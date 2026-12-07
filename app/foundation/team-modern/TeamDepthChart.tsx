@@ -243,7 +243,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
             <div className="tsm-trg kopf">
               <span />
               <span>Spieler</span>
-              <span className="r" title="Disziplinen, in denen er einen Einsatzplatz hält">
+              <span className="r" title="Disziplinen mit Einsatzplatz">
                 Start
               </span>
               <span className="r" title="Disziplinen unter den besten 6">

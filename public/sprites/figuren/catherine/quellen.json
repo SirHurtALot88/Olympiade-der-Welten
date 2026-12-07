@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+   "neue_gruppe": false,
+   "jobs": [
+    "877d8858-ea60-447a-8694-6e4196f2a879"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light on her armor flickers out, the hammer slips from her hand and thuds down, she sinks to her knees with bowed head as if in prayer, then slumps forward onto her blue shield while a few golden sparks drift upward, lies still",
+   "subject_description": "a blonde female paladin in golden plate armor with a long blue cape, a big golden hammer in one hand and a blue shield with a golden bird emblem on her other arm"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+   "neue_gruppe": false,
+   "jobs": [
+    "a95658a8-53a6-41b8-98b4-4ee686602953"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light on her armor flickers out, the hammer slips from her hand and thuds down, she sinks to her knees with bowed head as if in prayer, then slumps forward onto her blue shield while a few golden sparks drift upward, lies still",
+   "subject_description": "a blonde female paladin in golden plate armor with a long blue cape, a big golden hammer in one hand and a blue shield with a golden bird emblem on her other arm"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+   "neue_gruppe": false,
+   "jobs": [
+    "79533e93-316c-4ac7-8ae6-3ba0e31a15e8"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light on her armor flickers out, the hammer slips from her hand, she sinks to her knees with bowed head and falls forward away from the camera, face down, the blue cape settling over her, a few golden sparks drifting upward, lies still",
+   "subject_description": "a blonde female paladin seen from directly behind: long blonde hair, a long blue cape over golden plate armor, a big golden hammer and a blue shield at her sides"
+  }
+ }
+}

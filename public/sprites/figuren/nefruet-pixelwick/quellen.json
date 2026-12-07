@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9868f01b-dd8f-43ef-bb9f-0b42ab5ec260",
+   "neue_gruppe": false,
+   "jobs": [
+    "2a9a926b-7c8e-47d9-914f-53bd2dbe9e49"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a shuffling stride, then returns to the starting pose",
+   "subject_description": "a bandaged mummy man seen from directly behind: a bandage-wrapped head, a tattered brown coat"
+  }
+ }
+}

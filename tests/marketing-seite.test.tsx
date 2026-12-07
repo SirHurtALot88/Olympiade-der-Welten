@@ -66,7 +66,7 @@ describe("Marketing-Seite", () => {
 
   it("die drei Schritte, die drei Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
     const html = render(gs, A);
-    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Marketability", "Werbegeld", "ans Team", "an ihn"]) expect(html).toContain(t);
+    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Marketability", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
     for (const t of ["Fanprofil", "Spieler", "Verlauf"]) expect(html).toContain(t);
     expect(html.match(/aria-sort=/g)!.length).toBeGreaterThanOrEqual(8);
     expect(html).toContain("Dein Kader: wer wirbt, und warum?");

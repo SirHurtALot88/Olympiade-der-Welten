@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+   "neue_gruppe": false,
+   "jobs": [
+    "552d5aca-fed8-42cd-9ed6-35a2d94662d4"
+   ],
+   "generationen": 1.0,
+   "action_description": "the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees with a calm face and bows her head, then falls forward onto the crossed swords, lies still",
+   "subject_description": "a female sword master with a long white ponytail, a black sleeveless ninja outfit, fingerless gloves and long swords on her back and in her hands"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+   "neue_gruppe": false,
+   "jobs": [
+    "5dfd5542-92cb-49a3-8d1a-cf24a5ccc692"
+   ],
+   "generationen": 1.0,
+   "action_description": "the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees with a calm face and bows her head, then falls forward onto the crossed swords, lies still",
+   "subject_description": "a female sword master with a long white ponytail, a black sleeveless ninja outfit, fingerless gloves and long swords on her back and in her hands"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+   "neue_gruppe": false,
+   "jobs": [
+    "815ebd24-07e8-48ca-923b-b887a61cd39d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees and bows her head, then falls forward away from the camera onto the crossed swords, lies still",
+   "subject_description": "a female sword master seen from directly behind: a long white ponytail, a black ninja outfit, two long swords crossed on her back"
+  }
+ }
+}

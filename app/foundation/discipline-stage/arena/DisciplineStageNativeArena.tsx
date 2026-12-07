@@ -4496,7 +4496,7 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                       : prim === "peloton" || prim === "parcours"
                         ? "Position auf der Strecke = kumulierte Punkte"
                         : prim === "barbell"
-                          ? "Geforderte Last steigt — wer reißt, fällt auf sein Endgewicht (= Score)"
+                          ? "Geforderte Last steigt — wer reißt, fällt auf das Endgewicht (= Score)"
                         : TOWER_FAMILY.has(prim)
                           ? "Höhe = kumulierte Punkte"
                           : ROW_FAMILY.has(prim)

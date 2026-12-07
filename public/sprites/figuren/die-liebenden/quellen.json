@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "754e1993-837b-466d-baba-4b27584861eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "78603b53-01f4-4fd4-b217-7d886e253d2f"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes that drift upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+   "subject_description": "a man with dark hair in a green tunic and a woman with long brown hair in a white gown, embracing each other, a warm golden glow between them"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "754e1993-837b-466d-baba-4b27584861eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "8617c2c8-8805-4295-88be-7cafa407e259"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes that drift upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+   "subject_description": "a man with dark hair in a green tunic and a woman with long brown hair in a white gown, embracing each other, a warm golden glow between them"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "754e1993-837b-466d-baba-4b27584861eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "b1caea61-a047-4072-8444-4f5cfb733f9d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes drifting upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+   "subject_description": "a man in a green tunic and a woman with long brown hair in a white gown seen from behind, embracing each other, a warm golden glow between them"
+  }
+ }
+}

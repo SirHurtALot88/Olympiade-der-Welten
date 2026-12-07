@@ -153,7 +153,7 @@ function Stern({ an, onClick, titel }: { an: boolean; onClick: () => void; titel
 function RangAnzeige({ w }: { w: RangWirkung }) {
   const klasse = w.nachherBest < w.vorher ? "auf" : w.nachherSchlecht > w.vorher ? "ab" : "gl";
   return (
-    <span className="rg t" title="Kaderrang in der Liga: heute → mit ihm">
+    <span className="rg t" title="Kaderrang in der Liga: heute → mit dem Zugang">
       <s>{w.vorher}.</s>
       <u>→</u>
       <b className={klasse}>{rangText(w.nachherBest, w.nachherSchlecht)}</b>
@@ -571,7 +571,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                   <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
                   <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
                   <span title="Rang in der Liga · 1 = stärkstes Team">Rang</span>
-                  <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit ihm" : ""}</span>
+                  <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit Zugang" : ""}</span>
                 </div>
                 {disziplinReihenfolge.map((d, idx) => {
                   const w = fokusWirkungen.find((x) => x.disziplinId === d);
@@ -852,6 +852,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             fit={z.item.fit ?? null}
             mercenary={Boolean(z.item.mercenary)}
             name={z.item.name}
+            geschlecht={z.item.gender}
             klasse={z.item.className}
             rasse={z.item.race}
             bildUrl={bildUrlVon(z.item)}
@@ -897,6 +898,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             roomContext={props.roomContext}
             playerId={reihe.playerId}
             name={reihe.name}
+            geschlecht={reihe.gender}
             klasse={reihe.className}
             rasse={reihe.race ?? ""}
             bildUrl={reihe.portraitUrl ?? null}

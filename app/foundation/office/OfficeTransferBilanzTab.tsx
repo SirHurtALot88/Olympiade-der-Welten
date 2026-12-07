@@ -451,7 +451,7 @@ function BilanzSicht({
                   <span key={z.playerId}>{i > 0 ? " · " : ""}<b>{z.playerName.replace(/^Blood Cook /, "")} {Math.round(z.bilanzwert ?? 0)}</b></span>
                 ))}
                 {bewertet.length > 4 ? ` und ${bewertet.length - 4} weitere` : ""}.{" "}
-                {zeilen.some((z) => z.stufe === 0) ? `Wer unter ${TRANSFER_BILANZ_MINDEST_EINSAETZE} Einsätzen hat, zählt erst mit, wenn er sie hat.` : ""}
+                {zeilen.some((z) => z.stufe === 0) ? `Wer unter ${TRANSFER_BILANZ_MINDEST_EINSAETZE} Einsätzen hat, zählt erst mit, wenn die Einsätze erreicht sind.` : ""}
               </>
             ) : (
               <>Noch hat kein Neuzugang {TRANSFER_BILANZ_MINDEST_EINSAETZE} Einsätze: ein Urteil gibt es erst dann.</>

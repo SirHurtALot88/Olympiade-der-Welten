@@ -1,0 +1,74 @@
+{
+ "seraphene": {
+  "spieler_id": "player-2147-seraphene",
+  "beschreibung": "Seraphene, a Bard of race Human, archetype Vampire/Servant. A confident, powerful, cool and eerie female vampire priestess, menacing and dark, not cute, standing upright with her chin raised. Very pale skin, glowing crimson eyes, black hair under a long black nun's veil that falls over her shoulders. She wears a black gothic nun's habit of black lace and cloth with a low V-cut front showing one glowing red cross emblem on her chest, tattered black sleeves and a long ragged black skirt. Both bare hands are stained deep crimson up to the wrists and dripping, clearly visible, held open at her sides. A few thin red ribbons of magic curl close around her. No weapon, no second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a pale female vampire priestess in a long black nun's veil and a tattered black lace habit, glowing red eyes, a red cross emblem on her chest, both hands stained crimson, thin red ribbons of magic around her",
+  "konzeptbild": "public/portraits/seraphene.jpg"
+ },
+ "rahel": {
+  "spieler_id": "player-0603-rahel",
+  "beschreibung": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a tribal feathered priestess with a tall brown feathered bird headdress with a blue gem, long dark brown hair, a fur and teal feather mantle, wide flowing sleeves, a bronze belt, a glowing blue ring of light in her left hand",
+  "konzeptbild": "public/portraits/rahel.jpg"
+ },
+ "ithuriel": {
+  "spieler_id": "player-0678-ithuriel",
+  "beschreibung": "Ithuriel, a Sprinter of race Animal, archetype Isolated. A confident, powerful, cool dark winged valkyrie, fierce and menacing, not cute. Long wild silver-white hair, pale skin, glowing red eyes. Black plated armor over her whole body with sharp shoulder plates, gauntlets and greaves, and a short tattered skirt of black feathers. Two large black feathered wings folded halfway behind her, close to her body. She holds one single long thin black sword lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a dark winged valkyrie woman with wild silver-white hair and glowing red eyes, black plated armor with sharp shoulder plates, two large black feathered wings, a short skirt of black feathers, holding one long thin black sword low",
+  "konzeptbild": "public/portraits/ithuriel.jpg"
+ },
+ "runo": {
+  "spieler_id": "player-1694-runo",
+  "beschreibung": "Runo, a Hero of race Human, archetype Mage/Warrior. A confident, powerful, cool female battle mage knight with a stern determined face and long wavy brown hair. She wears ornate black plate armor with gold trim, a sculpted black breastplate with a deep neckline, spiked black pauldrons, black gauntlets, a dark layered skirt over armored thighs, black armored boots, and a long tattered dark grey cape flowing behind her. In her open left hand crackling blue-white lightning arcs around the palm. In her right hand she holds one single great sword with a glowing orange molten blade, lowered with the point toward the ground. No second sword. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a female battle mage knight with long wavy brown hair in ornate black plate armor with spiked pauldrons and a tattered grey cape, lightning crackling in her left hand, holding one great sword with a glowing orange blade",
+  "konzeptbild": "public/portraits/runo.jpg"
+ },
+ "alyssa": {
+  "spieler_id": "player-0845-alyssa",
+  "beschreibung": "Alyssa, a Rogue of race Demon, archetype Servant/Succubus. A confident, powerful, cool and sly dark demon rogue with a smirk. Long straight dark brown hair, tanned skin. Two large dark red and black bat-like wings folded halfway behind her, close to her body. She wears a black lace bra top with leather straps, black lace high-cut briefs with garter straps, black fishnet tights, black fingerless gloves, dark ink tattoos on her arms and shoulders, bare toned midriff and bare thighs, no shirt. She holds one single long broadsword with a black crossguard planted point down in front of her with both hands resting on the hilt. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a sly dark demon woman with long dark brown hair, two big dark red and black bat wings, a black lace bra top, lace briefs, fishnet tights, tattooed arms, black fingerless gloves, one broadsword planted point down in front of her",
+  "konzeptbild": "public/portraits/alyssa.jpg"
+ },
+ "amber": {
+  "spieler_id": "player-0780-amber",
+  "beschreibung": "Amber, a Rogue of race Human, archetype Pirate/Swashbuckler/Amazoness. A confident, powerful, cool, muscular tanned pirate warrior woman with a swaggering stance. Long wavy dark brown hair, strong toned arms and abs, black ink tattoos on her arms and a large butterfly tattoo on her stomach. She wears a black leather bikini top, short black denim shorts with a wide brown belt with pouches, black fingerless gloves and black boots, bare muscular midriff and bare strong legs, no shirt. She holds one single long black curved cutlass lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a muscular tanned pirate woman with long wavy dark brown hair, a black leather bikini top, black denim shorts with a brown belt, tattooed arms and a butterfly tattoo on her stomach, black fingerless gloves, one long black curved cutlass",
+  "konzeptbild": "public/portraits/amber.jpg"
+ },
+ "devlish": {
+  "spieler_id": "player-1269-devlish",
+  "beschreibung": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a wicked demon sorceress with long fiery red hair and two big curved black horns, spiked black demonic armor with red gems, a dark red cape, small bat wings, holding one tall black staff topped with a burning skull, a flame in her other palm",
+  "konzeptbild": "public/portraits/devlish.jpg"
+ },
+ "bubblegrim": {
+  "spieler_id": "player-2482-bubblegrim",
+  "beschreibung": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a pale gothic woman with a black bob haircut and dark makeup in a glossy dark maroon latex catsuit, a brass steampunk backpack with tanks and pipes, holding two chains each ending in a glass flask of dark bubbling liquid",
+  "konzeptbild": "public/portraits/bubblegrim.jpg"
+ },
+ "flimmera": {
+  "spieler_id": "player-2500-flimmera",
+  "beschreibung": "Flimmera, a Tactician of race Animal, archetype Beast. NOT a human and NOT humanoid: a cute fluffy giant moth creature sitting on six thin legs, no arms, no human body. Thick cream-white fur covering a round body like a coat, a small head with two huge round glossy black eyes and two large feathery cream antennae, two large translucent tan-gold wings folded behind its back. Next to its feet stands one single small golden ornate teapot with a curl of steam rising from the spout. A calm, clever, self-assured look. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a cute fluffy cream-white giant moth creature on six thin legs with two huge black eyes, large feathery antennae and folded translucent tan-gold wings, one small golden teapot with steam beside its feet",
+  "konzeptbild": "public/portraits/flimmera.jpg"
+ },
+ "lithara": {
+  "spieler_id": "player-1719-lithara",
+  "beschreibung": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a sly pale demoness with two curved black ram horns, pointed ears and long wavy black hair, glowing red eyes, an ornate black gothic gown with a tall lace collar, a dark bat wing behind her, holding one glossy red apple",
+  "konzeptbild": "public/portraits/lithara.jpg"
+ },
+ "tyriana": {
+  "spieler_id": "player-1265-tyriana",
+  "beschreibung": "Tyriana, an Overseer of race Demon, archetype Trickster/Succubus. A confident, powerful, cool and graceful dark winged sorceress with a playful smile. Long wavy fiery red hair, fair skin. She wears a skin-tight black bodysuit with fine silver filigree patterns and a deep neckline, black thigh-high armored boots with bare thighs above them, black gauntlets, and a long train of black feathers streaming behind her hips like a tail. Two large black feathered wings with glowing cyan tips folded halfway behind her, close to her body. In her right hand she holds one single tall black staff topped with a glowing cyan crystal blade. In her left hand floats a small swirl of cyan frost light. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a graceful dark winged sorceress with long fiery red hair, a skin-tight black filigree bodysuit, thigh-high black boots, two black feathered wings with glowing cyan tips, a feather tail, holding one tall black staff with a cyan crystal blade",
+  "konzeptbild": "public/portraits/tyriana.jpg"
+ },
+ "vision": {
+  "spieler_id": "player-1058-vision",
+  "beschreibung": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "subjekt": "a dark hooded sorceress with a pale face and closed eyes, a long black cloak with jagged spiked shoulders, a black corset top, a bare midriff with a glyph tattoo, a ragged black skirt, ember-red glowing fingertips",
+  "konzeptbild": "public/portraits/vision.jpg"
+ }
+}

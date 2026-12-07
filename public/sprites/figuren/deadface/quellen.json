@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+   "neue_gruppe": false,
+   "jobs": [
+    "dbebe780-bdff-46a2-9cde-04d9b122eb36"
+   ],
+   "generationen": 1.0,
+   "action_description": "the sword slips from his hand, the shadows clinging to him bleed off as thin black smoke, he sinks to his knees, the black hood sags and he topples onto his side, a small dark red pool spreading beneath him, lies still",
+   "subject_description": "a grim man in a black hood and spiked black plate armor over dark tattered cloth, a short dark sword hanging in his hand"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+   "neue_gruppe": false,
+   "jobs": [
+    "673f3062-d839-45dd-9ba2-2a502115dc8e"
+   ],
+   "generationen": 1.0,
+   "action_description": "the sword slips from his hand, the shadows clinging to him bleed off as thin black smoke, he sinks to his knees, the black hood sags and he topples onto his side, a small dark red pool spreading beneath him, lies still",
+   "subject_description": "a grim man in a black hood and spiked black plate armor over dark tattered cloth, a short dark sword hanging in his hand"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+   "neue_gruppe": false,
+   "jobs": [
+    "ad0640e9-d402-44b5-9c07-4e9da02eae0a"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the sword slips from his hand, thin black smoke bleeds off the shadows around him, he sinks to his knees and falls forward away from the camera, face down, the black cloak settling over him, lies still",
+   "subject_description": "a grim man seen from directly behind: a black hood, spiked black shoulder armor, a long tattered black cloak"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ff3fdbe8-da9d-4d90-a4bc-b3c0045cc9e4",
+   "neue_gruppe": false,
+   "jobs": [
+    "29174465-fc1e-40e8-9ece-b1f9994b3704"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the tattered cloak whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a grim man seen from directly behind: a black hood, spiked black shoulder armor, a long tattered black cloak"
+  }
+ }
+}

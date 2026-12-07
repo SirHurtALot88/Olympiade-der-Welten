@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "88dd63b4-3e45-46a9-8927-48349c287586",
+   "neue_gruppe": false,
+   "jobs": [
+    "4145aec8-8a14-4916-83bd-421cce887a46"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her golden glow flares and she sinks, falls forward away from the camera, face down, her large cream wings spreading flat, a soft golden light pouring out and rising as golden motes while a few white feathers drift down, lies still",
+   "subject_description": "a dark-haired angel woman seen from directly behind: short dark hair, two large cream feathered wings spread behind her, a long white dress"
+  }
+ }
+}

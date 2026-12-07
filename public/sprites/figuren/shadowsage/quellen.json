@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "1335b445-13c7-4b66-96c1-59551ed7f717",
+   "neue_gruppe": false,
+   "jobs": [
+    "4f9c1252-9808-453f-8613-7941914efd1e"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the staff above his head and a ring of purple sparks pulses close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a skeleton mage seen from directly behind: a blue-purple hood and a long purple robe with pink trim, a tall wooden staff with a glowing purple orb in his hand"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d49a3927-b619-4225-afb5-b24120cea88c",
+   "neue_gruppe": false,
+   "jobs": [
+    "224b5434-02cc-4e2b-a40f-257a94b87905"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the purple orb flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a skeleton mage seen from directly behind: a blue-purple hood and a long purple robe with pink trim, a tall wooden staff with a glowing purple orb in his hand"
+  }
+ }
+}

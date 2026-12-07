@@ -497,7 +497,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",
   morale_contract_length_limited: "Die Moral begrenzt die Laufzeit — wähle eine kürzere.",
   morale_refuses_extension: "Der Spieler lehnt eine Verlängerung aktuell ab (Moral).",
-  morale_refuses_former_team: "Der Spieler will nicht zu seinem früheren Team zurück.",
+  morale_refuses_former_team: "Der Spieler will nicht zum früheren Team zurück.",
   salary_expectation_high: "Die Forderung liegt deutlich über dem heutigen Gehalt.",
   contract_expiring: "Vertrag läuft aus.",
   free_agent_return_if_not_renewed: "Ohne Verlängerung geht der Spieler auf den Markt.",
@@ -508,9 +508,9 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   negotiation_verdict_rejected: "Der Spieler lehnt dieses Angebot ab.",
   werbeklausel_vom_spieler_abgelehnt: "Diese Werbeklausel lehnt der Spieler ab.",
   // LAUFZEIT-FORDERUNG (28.11., lib/contracts/laufzeit-forderung.ts)
-  laufzeit_unter_mindestlaufzeit: "Zu kurz: mehr als eine Saison unter seiner Mindestlaufzeit — er geht lieber.",
-  laufzeit_unter_mindest_aufschlag: "Kürzer als seine Mindestlaufzeit — das kostet Aufschlag.",
-  laufzeit_ueber_hoechst_aufschlag: "Länger als er sich binden will — das kostet Aufschlag.",
+  laufzeit_unter_mindestlaufzeit: "Zu kurz: mehr als eine Saison unter der Mindestlaufzeit — so kommt kein Vertrag zustande.",
+  laufzeit_unter_mindest_aufschlag: "Kürzer als die Mindestlaufzeit — das kostet Aufschlag.",
+  laufzeit_ueber_hoechst_aufschlag: "Länger als gewünscht — das kostet Aufschlag.",
 };
 
 export function formatNegotiationSignalLabel(value: string) {

@@ -454,7 +454,7 @@ export function buildLeagueSeasonAwards(gameState: GameState, ledgerInput?: Seas
   lege(
     "neuzugang",
     "Neuzugang der Saison",
-    "Die meisten Punkte, die ein gekaufter Spieler für seinen neuen Verein geholt hat.",
+    "Die meisten Punkte, die ein gekaufter Spieler für den neuen Verein geholt hat.",
     besterNach(neuzugaenge, (kandidat) => punkteFuerKaeufer.get(kandidat.playerId)?.punkte ?? null, nameVon),
     (treffer) => ({ displayValue: `${formatZahl(treffer.wert, 1)} PPs`, kontext: "für den neuen Verein" }),
   );

@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-1694-runo im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/runo/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur runo",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+  "job": "a8d1d66f-4486-41e6-8459-807c929c1730",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/runo.jpg",
+  "prompt": "Runo, a Hero of race Human, archetype Mage/Warrior. A confident, powerful, cool female battle mage knight with a stern determined face and long wavy brown hair. She wears ornate black plate armor with gold trim, a sculpted black breastplate with a deep neckline, spiked black pauldrons, black gauntlets, a dark layered skirt over armored thighs, black armored boots, and a long tattered dark grey cape flowing behind her. In her open left hand crackling blue-white lightning arcs around the palm. In her right hand she holds one single great sword with a glowing orange molten blade, lowered with the point toward the ground. No second sword. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "runo",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+  "jobs": {
+   "south": "b39db8a5-5b46-47f0-860a-ec38877f0279",
+   "east": "44519777-143f-40c7-9943-4d25b53b64fe",
+   "north": "40de8c0d-85b0-40f2-979d-22fbe6887da4"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "marches forward with a heavy steady stride, the tattered cape swaying, lightning flickering in her left hand, the sword held low, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: marches away from the camera with a heavy steady stride, the tattered cape swaying, the sword held low, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+  "jobs": {
+   "south": "bc8b5e0d-b0d1-4333-8a09-5a1b2925e0a7",
+   "east": "89cb6d87-5d7c-49cd-bdfa-be1daefb6fbb",
+   "north": "c8f8fb95-ecd2-4507-bb1a-6fd122d0b66a"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "plants her feet, lightning arcs from her left hand down along the blade, then she raises the one single great sword with both hands and brings it down in a heavy overhead chop in front of her, a short burst of orange sparks where it lands, then lifts it back and returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: lightning arcs along the blade, she raises the one single great sword high with both hands and brings it down in a heavy chop toward an unseen target beyond her at the top of the picture, a short burst of orange sparks, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "f7fca1d2-7afc-466b-9036-34af56328d83",
+  "jobs": {
+   "south": "769bd532-2c72-4386-8d1e-7953529fb4f4",
+   "east": "ef7bfce4-c1a7-4ede-9000-94fcb49168fa",
+   "north": "7de07af1-37c8-42cc-947d-f7609da83e5c"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "staggers back, her cape snapping, lightning in her palm flickering wildly for a moment, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the cape snapping, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+  "jobs": {
+   "south": "20a74d9b-25f0-4ff8-88fb-c24c925543c4",
+   "east": "5f7460a2-77c5-4149-96a4-30e0eb714724",
+   "north": "26edd44f-59c0-4027-984f-bb5689559dd4"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "the lightning in her palm gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, the black armor cracks along the seams with thin wisps of smoke, then she topples and the tattered cape settles over her, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the lightning gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, then falls forward away from the camera, face down, the tattered cape settling over her, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

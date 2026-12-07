@@ -46,7 +46,7 @@
     const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
     const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
     return {rolle:beste.rolle, sub:beste.sub, label,
-      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über seinem Schnitt ("+Math.round(u[beste.sub])+
+      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über dem eigenen Schnitt ("+Math.round(u[beste.sub])+
         "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
   }
   // Die Aufklapp-Karte selbst: Fit-Zeile plus eine Zeile je Sub-Skill (Wert absteigend
@@ -114,7 +114,7 @@
     frag.appendChild(el("h5",null,"Was jede Rolle braucht"));
     frag.appendChild(el("p","erhint",
       "Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. „Bester Fit“ oben in der Liste "+
-      "zeigt je Spieler, wo er am weitesten über seinem eigenen Schnitt liegt; hier steht "+
+      "zeigt je Spieler, wo der Abstand zum eigenen Schnitt am größten ist; hier steht "+
       "zusätzlich, wer aus der eigenen Aufstellung gerade am besten zu welcher Rolle passt. "+
       "Gilt unabhängig von der Kadergröße (Basketball läuft mit 2 bis 6 Spielern je Seite) — "+
       "nicht jede Rolle muss besetzt sein, und ein Spieler kann mehrere teilweise erfüllen."));
