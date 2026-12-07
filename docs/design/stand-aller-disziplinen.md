@@ -1,5 +1,10 @@
 # Der Stand aller zwanzig Disziplinen
 
+**Nachtrag 07.12. — Engine-Rückfall symmetrisch (Stempel `gastRueckfall`).** Ohne Aufstellung stellt jetzt auch die Gastseite ihre
+besten n nach Disziplinwert (Rückweg `OLY_GAST_RUECKFALL=alt`). Jede Sonde misst dadurch symmetrisch. TDM bleibt bitgleich (rho 0,929,
+Pp 12,5/12,6), Spurt rho 0,89 unverändert, **Pp 8,5/9,9 → 13,2/11,5**, Dauer k = 6 196 s. `pruefe-rangtreue-schranke` grün.
+Fingerabdruck GESAMT f9631712c6ab → 651201f3ecfb (nur TDM/Spurt). Einzelheiten: `docs/design/sonden-gast-symmetrie-07-12.md` Abschnitt 6.
+
 **Nachtrag 07.12. — Basketball: Regel „rang“ (symmetrische Aufstellung).** Mit `--gast-sortiert` lag Basketball bei 0,696
 (unter 0,75). Neue Regel „rang“ (Rebound-Gerangel Exponent 5, Beteiligungsboden nur nach 60 s ohne Anspiel; Stempel
 `seasonState.basketballRegel`, Rückweg `OLY_BASKETBALL_REGEL=defense`): rho je Spiel **0,769** (24×5) / **0,770** (48×5),
