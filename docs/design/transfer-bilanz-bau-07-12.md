@@ -126,6 +126,12 @@ symmetrisch), nur über Freigabe-Stufe und Vertrauen.
 * **Lieferweg:** `nebelKasseFuerBrowser` kürzt fremde Bilanzen auf Rang und Gesamt-Stufe (`kuerzeFremdeTransferBilanz`) und lässt fremde Erwartungen weg.
 * **Rückweg nach der Halbzeit:** gibt es einen Datensatz, steht der Zieleintrag immer da, ohne Wirkung mit Delta 0 (kein veraltetes Ziel mit altem Delta).
 * **Notbremse `aus-sofort`:** Office-Reiter, Karte und Meldung verschwinden (`transferBilanzenDesTeams` liefert nichts), die Wirkung fällt auf 0.
+* **Notbremse im Browser:** `NEXT_PUBLIC_OLY_TRANSFER_BILANZ` ist kein Build-Arg, die Browser-Lesestelle sieht sie also nicht. Deshalb liefert der Server
+  unter `aus-sofort` keine `transferBilanzen` aus (auch nicht die des eigenen Teams, auch nicht bei ausgeschaltetem Nebel).
+* **Nebel aus** (`scoutingNebelAus`): fremde Bilanzen gehen ungekürzt raus, gewollt („Nebel aus heißt alles exakt“).
+* **Menschen-Team erkennen:** ein Team zählt als Mensch, wenn `humanControlled` gesetzt ist oder sein `ownerId` nicht „ai“ ist. Ein komplett an die KI
+  delegiertes Menschenteam bleibt über `humanControlled` erkannt (das Team-Flag wird von der Delegation nicht angefasst); einen weiteren kanonischen
+  Weg gibt es nicht, `canOwnerManageTeam` wäre für delegierte Teams falsch.
 * **Neubuchung (`forceReplace`) von Spieltag 10 oder 20:** lässt die alte Bilanz stehen (gewollte Idempotenz, Test im echten Buchungsweg).
 * **Raster und Kader-PP** bekommen alle Teams mit menschlichem Besitzer (`ownerId` ungleich „ai“), unabhängig vom Steuermodus.
 

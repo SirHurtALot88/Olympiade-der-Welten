@@ -146,3 +146,14 @@ describe("Transfer-Bilanz: Notbremse aus-sofort (S2)", () => {
     expect(meldungen).toEqual([]);
   });
 });
+
+describe("Transfer-Bilanz: Notbremse im Lieferweg", () => {
+  it("unter aus-sofort liefert der Server keine Bilanzen aus, auch nicht die eigenen und auch nicht bei Nebel aus", () => {
+    const { server } = zweiMenschen();
+    expect(nebelKasseFuerBrowser(server, "user_local").seasonState.transferBilanzen!.length).toBeGreaterThan(0);
+    process.env.OLY_TRANSFER_BILANZ = "aus-sofort";
+    expect(nebelKasseFuerBrowser(server, "user_local").seasonState.transferBilanzen).toEqual([]);
+    const nebelAus = { ...server, scenarioMeta: { ...server.scenarioMeta, scoutingNebelAus: true } } as GameState;
+    expect(nebelKasseFuerBrowser(nebelAus, "user_local").seasonState.transferBilanzen).toEqual([]);
+  });
+});

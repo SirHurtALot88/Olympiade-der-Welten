@@ -18,6 +18,7 @@
  *
  * Reine Funktionen, client- und serversicher (keine Server-Importe).
  */
+import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
@@ -70,6 +71,16 @@ function snapshotZeilenGenebelt(zeilen: Zeile[] | undefined, fremd: Set<string>,
 
 /** Der Spielstand fuer den Browser eines Menschen: fremde Kassen der laufenden Saison als Stufe (siehe Kopf). */
 export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
+  const ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId);
+  // Notbremse `OLY_TRANSFER_BILANZ=aus-sofort` (nur Server-Variable, kein Build-Arg): der Server liefert KEINE Bilanzen aus, auch nicht die des eigenen
+  // Teams und auch nicht bei ausgeschaltetem Nebel. Die Lesestelle im Browser ist nur die zweite Absicherung.
+  if (transferBilanzNotbremse() && ((ergebnis.seasonState.transferBilanzen?.length ?? 0) > 0)) {
+    return { ...ergebnis, seasonState: { ...ergebnis.seasonState, transferBilanzen: [] } };
+  }
+  return ergebnis;
+}
+
+function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
   if (isScoutingNebelAus(gameState)) return gameState;
   const seasonId = gameState.season?.id;
   if (!seasonId) return gameState;
