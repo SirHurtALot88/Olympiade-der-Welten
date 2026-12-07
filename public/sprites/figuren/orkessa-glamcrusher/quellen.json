@@ -95,5 +95,25 @@
    "tod-east.png",
    "tod-north.png"
   ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/orkessa-glamcrusher/",
+  "dateien": {
+   "treffer-east.png": {
+    "job": "091d251d-ce49-46dd-b0a2-c488a1d999e0",
+    "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-north.png": {
+    "job": "b165dad6-8980-4b08-963d-e9e8820fa550",
+    "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off."
+   }
+  }
  }
 }

@@ -5,6 +5,16 @@ bestellen (pixminimax), auf die Jobs warten und `usage.generations` je Job ausge
 
     PIXELLAB_API_KEY=dummy flock /tmp/pixellab-bestell.lock \
         python3 -I scripts/figuren-repariere-richtung.py <auftraege.json> [--trocken] [--protokoll <datei.json>]
+            [--ohne-warten]
+    PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-repariere-richtung.py --nur-warten <protokoll.json>
+
+`--ohne-warten` (07.12., Blut-QS): nur loeschen und bestellen, die Job-IDs sofort ins Protokoll schreiben
+und den Bestell-Lock freigeben; `--nur-warten <protokoll>` wartet danach ohne Lock auf die Jobs und traegt
+`generations` und `status` nach. So haelt ein Lauf den Lock nur fuer die Bestellung (je Bild), nicht fuer
+die Minuten der Erzeugung.
+
+"art" ist der Streifenname aus dem Index (`angriff`, `angriff2`, `tod` ...); passt kein Name, zaehlt die
+erste Gruppe dieser Art (alter Weg).
 
 <auftraege.json>: Liste von
     {"slug": "conan", "art": "treffer", "richtung": "north",
@@ -65,17 +75,23 @@ def api(method, path, body=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("auftraege")
+    ap.add_argument("auftraege", nargs="?")
     ap.add_argument("--trocken", action="store_true")
     ap.add_argument("--protokoll")
+    ap.add_argument("--ohne-warten", action="store_true")
+    ap.add_argument("--nur-warten")
     args = ap.parse_args()
     key()
+    if args.nur_warten:
+        warte(args.nur_warten)
+        return
     idx = json.load(open(os.path.join(ROOT, "data/generated/figuren-sprites.json")))
     laufend = []
     for a in json.load(open(args.auftraege)):
         e = idx[a["slug"]]
         cid = e["pixellabId"]
-        grp = next(g for g in e["animationen"] if g["kind"] == a["art"])
+        grp = next((g for g in e["animationen"] if g["name"] == a["art"]), None) \
+            or next(g for g in e["animationen"] if g["kind"] == a["art"])
         gid, frames = grp["gid"], grp["frames"] - 1  # Index zaehlt das Startbild mit
         body = {"character_id": cid, "mode": "pixminimax", "frame_count": frames,
                 "action_description": a["text"], "animation_name": a["text"],
@@ -92,6 +108,11 @@ def main():
         jobs = r.get("background_job_ids") or []
         print(f"    -> status={r.get('status')} jobs={jobs}", flush=True)
         laufend.append({"slug": a["slug"], "art": a["art"], "richtung": a["richtung"], "gid": gid, "jobs": jobs, "text": a["text"]})
+        if args.protokoll:
+            alt = json.load(open(args.protokoll)) if os.path.exists(args.protokoll) else []
+            json.dump(alt + [laufend[-1]], open(args.protokoll, "w"), ensure_ascii=False, indent=1)
+    if args.ohne_warten or not laufend:
+        return
     summe = 0.0
     for l in laufend:
         l["generations"] = 0.0
@@ -107,11 +128,36 @@ def main():
             l["status"] = s.get("status")
         summe += l["generations"]
         print(f"{l['slug']}/{l['art']}-{l['richtung']}: {l.get('status')} generations={l['generations']}", flush=True)
-    if laufend:
-        print(f"SUMME generations={summe}")
-    if args.protokoll and laufend:
-        alt = json.load(open(args.protokoll)) if os.path.exists(args.protokoll) else []
-        json.dump(alt + laufend, open(args.protokoll, "w"), ensure_ascii=False, indent=1)
+    print(f"SUMME generations={summe}")
+    if args.protokoll:
+        alt = json.load(open(args.protokoll))
+        fertig = {(x["slug"], x["art"], x["richtung"], tuple(x["jobs"])): x for x in laufend}
+        json.dump([fertig.get((x["slug"], x["art"], x["richtung"], tuple(x["jobs"])), x) for x in alt],
+                  open(args.protokoll, "w"), ensure_ascii=False, indent=1)
+
+
+def warte(protokoll):
+    """Wartet auf alle Jobs im Protokoll, die noch keinen Status haben, und traegt usage.generations nach."""
+    liste = json.load(open(protokoll))
+    summe = 0.0
+    for l in liste:
+        if l.get("status") in ("completed", "failed"):
+            summe += l.get("generations") or 0
+            continue
+        l["generations"] = 0.0
+        for j in l["jobs"]:
+            t0 = time.time()
+            while True:
+                s = api("GET", f"/background-jobs/{j}")
+                if s.get("status") in ("completed", "failed") or time.time() - t0 > 3600:
+                    break
+                time.sleep(20)
+            l["generations"] += ((s.get("usage") or {}).get("generations")) or 0
+            l["status"] = s.get("status")
+        summe += l["generations"]
+        print(f"{l['slug']}/{l['art']}-{l['richtung']}: {l.get('status')} generations={l['generations']}", flush=True)
+        json.dump(liste, open(protokoll, "w"), ensure_ascii=False, indent=1)
+    print(f"SUMME generations={summe}")
 
 
 if __name__ == "__main__":

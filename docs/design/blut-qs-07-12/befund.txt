@@ -1,0 +1,141 @@
+A a-kalya treffer east: roter Hieb + Tropfen fliegen
+A angrod treffer east: rote Tropfen am Kopf
+B arachna treffer south: rote Hiebstriche mit Splittern
+A brobot treffer south: dunkelroter Hieb + Blutspritzer
+A delamare treffer east: Blutspritzer
+A delamare treffer north: roter Hieb + Tropfen
+A furomar treffer east: roter Hieb + Tropfen
+X byrnja angriff north: dreht zur Kamera (Nord-Drehung)
+X d-artagnon angriff north: dreht zur Kamera (Nord-Drehung)
+X corsair angriff east: fremde Figur im Bild
+B glorpix treffer east: roter Krallen-Hieb ohne Tropfen
+A grumpp treffer south: roter Hieb + Blutstreifen/Tropfen am Koerper
+X hegrun angriff north: dreht zur Kamera
+X hollow angriff north: dreht zur Kamera
+A impulse treffer east: roter Spritzer + Tropfen
+A impulse treffer north: roter Spritzer + Tropfen
+A isuzu angriff2 south: Sued-Richtung ist ein Tod (Zusammenbruch in Blutlache), Ost/Nord zeigen Lichtzauber
+A kaelthra angriff east: Blutfontaene aus Kadaver/Krallen
+A kaelthra angriff north: Blutspritzer
+A kaelthra angriff south: Blutspritzer
+A kaelthra treffer east: Blutfontaene
+A kaelthra treffer north: Blutspritzer
+A kaelthra treffer south: Blutexplosion
+A kaijo-murane treffer east: roter Blutschwall vor der Brust
+X isuzu tod north: dreht zur Kamera
+B knoedelsohn treffer east: rote Hiebstriche
+X lady-mournvale angriff north: dreht zur Kamera
+A lilly angriff south: nach dem Dolchstich Blutfleck/Tropfen am Boden
+B lilly angriff east: roter Hiebbogen, kleine Tropfen an der Klinge
+X lucien-valecroft angriff east: fremde Figur im Bild
+A moonscourge angriff east: roter Blut-Schwung mit Tropfenregen
+A moonscourge angriff north: roter Blut-Schwung mit Tropfen
+B moonscourge angriff south: rote Schwungspur, blutige Axt
+A moonscourge treffer east: Axt mit Blutspritzern ringsum
+B moonscourge treffer north: blutige Axt taucht auf, kein Spritzer
+B nytharos treffer south: roter Hieb, einzelne Splitter
+B orkessa-glamcrusher treffer east: roter Aufprallblitz, einzelne Splitter
+X salvador-mare angriff north: dreht zur Kamera (Farbklecks ist Farbe, kein Blut)
+B roddox-harthelm treffer south: roter Strich (Geschoss)
+B rubio-stone treffer north: einzelne rote Splitter
+B scavenger treffer east: roter Strich (Geschoss)
+A serena treffer east: roter Hieb + Blutstropfen
+X shadowforge treffer north: dreht zur Kamera (dazu roter Hieb)
+X shield angriff north: dreht ins Profil/zur Kamera
+A sloth treffer east: roter Aufprall + Blutstropfen auf der Echse
+B small-red-machine treffer north: rote Splitter (rote Ruestung, Funken?)
+A snow-eagle angriff east: Blut laeuft aus dem Helm in eine Lache (Tod statt Angriff)
+A snow-eagle angriff north: bricht zusammen, dunkelrote Blutexplosion (Tod statt Angriff)
+A steel-sinister treffer north: roter Hieb + Tropfen, dreht zur Kamera
+B stormfang treffer east: roter Hieb
+X stormfang angriff north: dreht zur Kamera
+X stormfang treffer north: dreht zur Kamera
+B tahra treffer south: roter Hiebstreifen
+A taryn angriff north: dreht zur Kamera, blutiger Kopf/Blutstropfen am Boden
+B the-dark-lady angriff east/south/north: rote Blutmagie-Explosion mit Spritzern (stilisiert)
+X titania angriff north: dreht zur Kamera
+X umbra angriff north: dreht zur Kamera
+B velkin angriff south: roter Hiebbogen mit Tropfen
+A venom angriff north: fremde Figur wird zerhackt, Blutstropfen, dreht zur Kamera
+A venom angriff south: fremde Figur wird zerhackt, Blutstropfen
+A vexon treffer south: Blutstropfen
+B vx-88 treffer east: roter Funke mit Splittern (Roboter)
+B wavepiercer treffer east: orangeroter Hieb mit Splittern
+A zephyra treffer south: rote Schnittwunde am Koerper + rote Splitter
+A zynara treffer south: dunkelroter Blutschlieren-Hieb mit Tropfen (D-P-Kader)
+X abyssalfin treffer north: dreht zur Kamera
+A abysskraken treffer north: rote Blutspritzer, dreht zur Kamera
+A barkwing treffer east: rote Blutspritzer (Baumwesen)
+A brightpaw treffer north: rote Blutspritzer am Kopf (D-P-Kader)
+A cyrn treffer north: rote Blutspritzer (Pflanzenwesen), dreht zur Kamera
+A don-micelio-valens treffer east: roter Hieb + Blutspritzer
+A elum-kaa treffer south: kleiner Blutspritzer
+A faith treffer east: roter Hieb + Blutspritzer
+X furomar treffer north: dreht zur Kamera
+B frayja-accounting treffer east: roter Hiebbogen
+A grumpp treffer east: roter Blutfleck auf der Brust
+B grossmutter-igid treffer south: roter Treffer-Pfeil mit Splittern
+B harbinger treffer south: roter Schnitt auf der Ruestung
+B hulk treffer east: roter Hieb mit Splittern
+B king-arlen-morgolor treffer east: rote Treffer-Striche mit Splittern
+B kyori treffer south: roter Hieb
+B lava-golem treffer east: rote Tropfen aus dem Maul (Lava?)
+X lucien-valecroft angriff north: dreht zur Kamera
+B lucien-valecroft treffer east: dunkelroter Hieb mit Tropfen
+X myrkos treffer north: dreht zur Kamera (kleine rote Tropfen)
+X nebrauk angriff north: dreht zur Kamera
+X nefar-safety treffer north: dreht zur Kamera
+X nefruet-pixelwick treffer north: dreht zur Kamera
+B nimri treffer east: rote Treffer-Striche
+X orichalcos treffer north: dreht zur Kamera
+B orkessa-glamcrusher treffer north: roter Hieb
+X puschelix angriff north: dreht zur Kamera
+X puschelix treffer north: dreht zur Kamera
+A puschelix treffer east: rote Blutspritzer (Pflanzenwesen)
+A riley-le-rouge treffer north: Blutspritzer, dreht zur Kamera
+A talahon treffer east: roter Treffer + Blutspritzer
+X tartarus treffer north: dreht zur Kamera
+A tremble treffer east: roter Hieb + Blutspritzer
+A umbrafond treffer south: roter Schnitt + Spritzer (Baumwesen)
+A vargan treffer north: roter Hieb + Blutstropfen, dreht zur Kamera
+A wheatley treffer north: kleine Blutspritzer
+A xerathis treffer east: roter Blutspritzer (Alien)
+A yinen treffer east: einzelner Blutstropfen
+T? a-kalya tod north: kleine rote Spuren (Alien) - pruefen
+T nahli-ke tod east/north/south: rote Blutlache (Alien -> gruen)
+T zeynorr-driftblade tod east/north/south: rote Blutlache (Alien -> gruen)
+T steel-sentinel tod east/north/south: rote Blutlache (Construct -> Oel/Funken)
+T? threnox tod north: roter Blutspritzer am Skelett (Construct/Apparition)
+T? vorrak tod east: dunkelrote Lache/Streifen (Construct); Nord ist braunes Oel, in Ordnung
+T waechterbot tod east/north/south: rote Blutlache (Construct Bot -> Oel/Funken)
+T zyra tod east/north/south: hellrote Blutlache (Demon -> schwarz-rot) D-P-Kader
+T amarie tod east/north/south: rotes Blut aus der Brust (Divine/Fallen Angel, Bild ohne Blut -> schwarz-rot) D-P-Kader
+E fyrn tod east/north/south: rote Blutlache mit Feuer (Drache, Tierwesen) - rotes Blut fuer Drachen zulaessig, belassen
+T jolia-noireclair tod east/north/south: rote Blutlache (Lizard -> gruen); Nord dreht zur Kamera
+T darkblade tod east/north/south: hellrote Wunde und Lache (Voidborn-Wraith -> Schatten statt Blut)
+X lady-mournvale tod north: dreht zur Kamera
+X lord-amaranth tod north: dreht zur Kamera
+T vorrak tod east: rote Streifen neben braunem Oel (Construct)
+T threnox tod north: roter Blutspritzer am Skelett
+T a-kalya tod north: roter Blutfleck (Alien)
+N snow-eagle: siehe angriff (Construct Bot blutet im Angriff)
+X rootheart angriff north: dreht zur Kamera (Kader T-G, Franky-Spielstand Juli)
+X rootheart treffer north: dreht zur Kamera (Kader T-G)
+X don-micelio-valens tod south: keine Todesbewegung, Figur bleibt stehen
+X chain tod south: keine Todesbewegung, Figur bleibt stehen
+X vexel tod south: kaum Bewegung
+X kloeschen tod south: keine Todesbewegung
+X italo-delta tod south: dunkelrote Spur unter dem Koerper (Construct Bot, vermutlich Umhang) - pruefen
+X rootheart angriff north: dreht zur Kamera (Kader T-G) - repariert
+X rootheart treffer north: dreht zur Kamera (Kader T-G) - repariert
+X akali angriff north: dreht ins Profil/zur Kamera (D-P) - repariert
+X akali treffer north: dreht zur Kamera (D-P) - repariert
+X akali tod north: dreht zur Kamera (D-P) - repariert
+X brightpaw angriff north: dreht zur Kamera (D-P) - repariert
+X brightpaw tod north: dreht zur Kamera (D-P) - repariert
+A blood-cook-brutta angriff south/east/north: Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader
+A blood-cook-brutta treffer south/east/north: Blutspritzer am Kopf/Schulter D-P-Kader
+A calista treffer east: roter Spritzer mit Tropfen D-P-Kader
+B camille treffer south: roter Hiebstrich quer uebers Gesicht D-P-Kader
+E blood-cook-brutta tod south/east/north: rotes Blut, Orc - erlaubt
+E camille tod south/east/north: rotes Blut, Elf - erlaubt

@@ -47,6 +47,25 @@ Herzinfarkt-Tod statt Kampf-K.o., Batch 10). Ein reines Vorne-/Hinten-Kippen ist
 Ordnung, wenn es wirklich wie ein K.o. wirkt — wirkt es nur wie ein Hinfallen, zählt das als
 Mangel und braucht eine charakterspezifischere Pose, kein 0815-Umkippen.
 
+## Blut: nicht in Angriff/Treffer einbacken, im Tod passend zur Kreatur (Chris, 07.12.)
+
+Wörtlich: „dann nimm das mit auf was deine beschreibungen die animationen etc angeht - heißt aber auch du musst noch mal ne
+QS machen und ggf diverse spieler mit ihren angriffen noch mal anpassen! Bei todesanimationen darf blut spritzen, da kann
+aber auch grünes kommen je nach kreatur - oder sowas wie das verwelken was du bei dem walddrachen hast das ist sehr schön!
+so kreatives gefällt mir sehr gut und gibt denen richtig charakter!“
+
+- **`angriff` und `treffer`: keine Blutspritzer, Fontänen oder Lachen in der Animation.** Blut im Prompt **nicht erwähnen,
+  auch nicht verneint**: „no blood effects, no blood splatter“ holt bei pixminimax das Blut erst herein (Blut-QS 07.12., Stilprobe
+  kam blutrot zurück). Stattdessen positiv beschreiben, z. B. „Only a small white impact flash, nothing else flies off“. Blut bei Treffern kommt später als eigener Effekt im Spiel (eingefärbt
+  je Kreatur, je nach Treffer stark/schwach/gar nicht) – Konzept und Mockup zuerst.
+- **Ausnahme Aussehen:** Was zum Charakter gehört (blutverschmierter Körper, blutiges Beil), bleibt an der Figur.
+- **`tod`: Blut erlaubt, aber in der Farbe der Kreatur** (rot für Menschen/Elfen, grün für Aliens/Echsen, blau für Aqua,
+  schwarz-rot für Untote/Dämonen, Öl/Funken für Konstrukte, Steinsplitter für Golems, Gold für Göttliche – im Zweifel
+  das Originalbild). **Kreative Tode statt Blut sind ausdrücklich erwünscht** (Vorbild Bluschel: welkt, wird braun,
+  zerfällt; Morphobrick zerfällt in Bausteine; Mortadellos Roller kippt, die Knochen fallen auseinander).
+- **QS-Pflicht für den Bestand:** Figuren mit eingebackenem Blut in `angriff`/`treffer` oder falscher Blutfarbe im `tod`
+  werden nachbestellt (Protokoll in `docs/design/blut-qs-07-12.md`).
+
 ## PixelLab-Charaktere und -Animationen: keine neuen ohne Freigabe — Requisiten bleiben frei
 
 Chris am 09.11., nachdem ein Agent für ein neues Spurt-Format ungefragt drei neue PixelLab-
