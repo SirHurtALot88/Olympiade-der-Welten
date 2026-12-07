@@ -1,0 +1,219 @@
+{
+ "slug": "rahel",
+ "spieler_id": "player-0603-rahel",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 36320 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/rahel.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "d7b0f293-fdc0-4dc4-adbf-cfb4f5db6a08",
+  "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+  "status": "processing"
+ },
+ "tag": "rahel",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "d7b0f293-fdc0-4dc4-adbf-cfb4f5db6a08",
+  "status": "completed",
+  "created_at": "2026-12-07T17:45:48.239798+00:00",
+  "last_response": {
+   "seed": 919775,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5704 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5636 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4268 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4824 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4432 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4868 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4296 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5724 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.7205357142857143,
+   "canvas_size": 80,
+   "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5704 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5636 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4268 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4824 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4432 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4868 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4296 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5724 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:45:48.317+00:00",
+   "original_image_n_colors": 7005,
+   "quantized_image_n_colors": 95
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+  "name": "Rahel, a Sprinter of race Demon, archetype Fallen ...",
+  "state_name": "Idle",
+  "prompt": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:45:48.269672+00:00",
+  "updated_at": "2026-12-07T17:46:58.372676+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/south.png?t=1796665618",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/west.png?t=1796665618",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/east.png?t=1796665618",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/north.png?t=1796665618",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/south-east.png?t=1796665618",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/north-east.png?t=1796665618",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/north-west.png?t=1796665618",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/b36458bd-ec8f-43cc-b607-bdb27e7759a8/rotations/south-west.png?t=1796665618"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "rahel"
+  ],
+  "group_id": "4e30981e-560c-480e-83c4-4c843ce1d4d7",
+  "skeletons": {}
+ },
+ "balance_nachher": 3411.04619942709
+}

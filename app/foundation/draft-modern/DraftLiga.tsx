@@ -116,7 +116,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
           )}
           <h4>Meine Spieler — ligaweit beste Ränge</h4>
           <div className="drl-sp" data-testid="draft-liga-spieler">
-            {kaderIds.length === 0 ? <div className="hin">Noch kein Spieler im Kader. Nach deinem ersten Pick erscheint er hier.</div> : null}
+            {kaderIds.length === 0 ? <div className="hin">Noch kein Spieler im Kader. Nach deinem ersten Pick erscheint hier der Kader.</div> : null}
             {kaderIds.map((id) => {
               const r = raenge.get(id);
               const bild = k.portrait(id);

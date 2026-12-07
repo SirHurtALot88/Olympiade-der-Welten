@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+   "neue_gruppe": false,
+   "jobs": [
+    "870344a1-a5c4-43e9-8ada-12d034fbd7e8"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee, the black cloak falls over her and a few golden sparks drift up, lies still",
+   "subject_description": "a woman with long black hair in dark bronze armor and a black cloak, holding one long golden spear"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+   "neue_gruppe": false,
+   "jobs": [
+    "70f579a5-57c9-4cfe-85eb-be18f2916e4b"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee, the black cloak falls over her and a few golden sparks drift up, lies still",
+   "subject_description": "a woman with long black hair in dark bronze armor and a black cloak, holding one long golden spear"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+   "neue_gruppe": false,
+   "jobs": [
+    "1351d090-2e59-481e-8803-d242ef69f545"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee and falls forward away from the camera, the black cloak falling over her, a few golden sparks drifting up, lies still",
+   "subject_description": "a woman seen from directly behind: long black hair, a long black cloak over dark bronze armor, one long golden spear in her right hand"
+  }
+ }
+}

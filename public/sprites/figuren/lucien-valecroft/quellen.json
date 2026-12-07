@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f81440da-5376-4dcf-b829-027cb41d78cd",
+   "neue_gruppe": false,
+   "jobs": [
+    "9c1e28e0-3c60-4229-b678-6b1556a95c6c"
+   ],
+   "generationen": 1.0,
+   "action_description": "lifts the wine glass, then sweeps his black cape open wide with a fast step forward and bares his fangs, a swirl of dark mist close around him, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a pale vampire lord with slicked black hair in a black high-collared cape, holding a wine glass in one hand"
+  }
+ }
+}

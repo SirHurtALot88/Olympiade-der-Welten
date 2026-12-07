@@ -1,0 +1,333 @@
+{
+ "slug": "lithara",
+ "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "glides forward with an elegant sashaying stride, the long gown swaying, tossing the red apple lightly in her raised hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a sly pale demoness with two curved black ram horns, pointed ears and long wavy black hair, glowing red eyes, an ornate black gothic gown with a tall lace collar, a dark bat wing behind her, holding one glossy red apple",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:37",
+   "antwort": {
+    "background_job_ids": [
+     "6e93193a-b671-45c0-86e8-cc02b3506de8",
+     "49d731cc-2676-411f-96fa-d9b40b146b59"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+   "jobs": [
+    "6e93193a-b671-45c0-86e8-cc02b3506de8",
+    "49d731cc-2676-411f-96fa-d9b40b146b59"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: glides away from the camera with an elegant sashaying stride, the long gown swaying, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a pale demoness seen from directly behind: long wavy black hair, two curved black ram horns, the back of an ornate black gothic gown with a tall collar, one dark bat wing folded on her back, a long flowing skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand held up at her side",
+    "animation_group_id": "bf15862a-34bc-48f4-9f45-1268683d0c66"
+   },
+   "gesendet": "17:51:04",
+   "antwort": {
+    "background_job_ids": [
+     "e6459323-ed76-424e-81d0-a04125990cd6"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+   "jobs": [
+    "e6459323-ed76-424e-81d0-a04125990cd6"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "tosses the one single red apple high, snaps her fingers so a ring of dark red sparks pulses outward close around her, and catches the apple again with a sly smile, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a sly pale demoness with two curved black ram horns, pointed ears and long wavy black hair, glowing red eyes, an ornate black gothic gown with a tall lace collar, a dark bat wing behind her, holding one glossy red apple",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:51:51",
+   "antwort": {
+    "background_job_ids": [
+     "78822d12-5dff-426b-aece-71b5d8baf1b3",
+     "8251691b-c2c2-49d3-a67f-c4f1e98a47b7"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "eaac045e-6268-4015-85c4-680ef9c7d372",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "eaac045e-6268-4015-85c4-680ef9c7d372",
+   "jobs": [
+    "78822d12-5dff-426b-aece-71b5d8baf1b3",
+    "8251691b-c2c2-49d3-a67f-c4f1e98a47b7"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: tosses the one single red apple high above her head toward an unseen target beyond her at the top of the picture, snaps her fingers so a ring of dark red sparks pulses close around her, and catches the apple again, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a pale demoness seen from directly behind: long wavy black hair, two curved black ram horns, the back of an ornate black gothic gown with a tall collar, one dark bat wing folded on her back, a long flowing skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand held up at her side",
+    "animation_group_id": "eaac045e-6268-4015-85c4-680ef9c7d372"
+   },
+   "gesendet": "17:55:54",
+   "antwort": {
+    "background_job_ids": [
+     "8b8b5fd9-42c0-4455-898c-f590e9076ae1"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "eaac045e-6268-4015-85c4-680ef9c7d372",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "eaac045e-6268-4015-85c4-680ef9c7d372",
+   "jobs": [
+    "8b8b5fd9-42c0-4455-898c-f590e9076ae1"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "flinches with a gasp, the wing flaring and the apple nearly slipping, her horns tilting, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a sly pale demoness with two curved black ram horns, pointed ears and long wavy black hair, glowing red eyes, an ornate black gothic gown with a tall lace collar, a dark bat wing behind her, holding one glossy red apple",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:56:35",
+   "antwort": {
+    "background_job_ids": [
+     "cbe44b76-97d9-4927-a64a-6f92e04d4e8c",
+     "dc52c9d6-80a4-43f2-b044-10e472ea6514"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+   "jobs": [
+    "cbe44b76-97d9-4927-a64a-6f92e04d4e8c",
+    "dc52c9d6-80a4-43f2-b044-10e472ea6514"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the wing flaring, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a pale demoness seen from directly behind: long wavy black hair, two curved black ram horns, the back of an ornate black gothic gown with a tall collar, one dark bat wing folded on her back, a long flowing skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand held up at her side",
+    "animation_group_id": "5a6bc114-d792-4170-9f7d-7552b4016b35"
+   },
+   "gesendet": "17:58:29",
+   "antwort": {
+    "background_job_ids": [
+     "ee194d0e-3c73-418c-8df6-67e55718e090"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+   "jobs": [
+    "ee194d0e-3c73-418c-8df6-67e55718e090"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she sinks to her knees and collapses into the black gown that settles like a heap of cloth, lies still",
+    "animation_name": "tod",
+    "subject_description": "a sly pale demoness with two curved black ram horns, pointed ears and long wavy black hair, glowing red eyes, an ornate black gothic gown with a tall lace collar, a dark bat wing behind her, holding one glossy red apple",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:59:50",
+   "antwort": {
+    "background_job_ids": [
+     "4a22d169-06f3-4a52-91ee-0dcbe395d600",
+     "0db7815a-312f-46d7-8c33-53f4b0a15cd0"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "50494266-402e-4f0e-ad7a-2d1c84990562",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "50494266-402e-4f0e-ad7a-2d1c84990562",
+   "jobs": [
+    "4a22d169-06f3-4a52-91ee-0dcbe395d600",
+    "0db7815a-312f-46d7-8c33-53f4b0a15cd0"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she falls forward away from the camera, face down, the black gown settling over her like a heap of cloth, lies still",
+    "animation_name": "tod",
+    "subject_description": "a pale demoness seen from directly behind: long wavy black hair, two curved black ram horns, the back of an ornate black gothic gown with a tall collar, one dark bat wing folded on her back, a long flowing skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand held up at her side",
+    "animation_group_id": "50494266-402e-4f0e-ad7a-2d1c84990562"
+   },
+   "gesendet": "18:01:38",
+   "antwort": {
+    "background_job_ids": [
+     "ea69a306-83cb-4bb5-8709-2bd97766dc73"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "50494266-402e-4f0e-ad7a-2d1c84990562",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "50494266-402e-4f0e-ad7a-2d1c84990562",
+   "jobs": [
+    "ea69a306-83cb-4bb5-8709-2bd97766dc73"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 12.0,
+ "balance_nachher": 3162.04619942709
+}

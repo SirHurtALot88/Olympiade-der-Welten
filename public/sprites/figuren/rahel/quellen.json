@@ -1,0 +1,114 @@
+{
+ "_hinweis": "Figur fuer player-0603-rahel im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/rahel/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur rahel",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+  "job": "d7b0f293-fdc0-4dc4-adbf-cfb4f5db6a08",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/rahel.jpg",
+  "prompt": "Rahel, a Sprinter of race Demon, archetype Fallen Angel. A confident, powerful, cool tribal feathered priestess with a sleek, athletic runner's build. A tall headdress of brown and rust-red feathers shaped like a bird's head with one glowing blue gem on the forehead, long wavy dark brown hair, warm tan skin with small tribal tattoos on her face, a calm piercing gaze. A mantle of brown fur with teal and brown feathers around her shoulders, a deep V neckline, wide flowing sleeves with bronze embroidery, an ornate bronze belt with a round medallion over a long layered sand-brown skirt. A glowing blue ring of arcane light circles her open left hand. No weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "rahel",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+  "jobs": {
+   "south": "188525dd-192f-4c42-98b2-1cfc66dc222c",
+   "east": "69663e06-4bb2-4b0c-a9e1-229c9c7ec9a7",
+   "north": "0948820b-b0f9-4378-97b4-6590e1e0a546"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "runs forward in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, the blue ring of light trailing her left hand, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: runs away from the camera in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+  "jobs": {
+   "south": "fe548d6c-a79c-4d75-9645-1d2c0eb7b8ab",
+   "east": "1d0fe967-e4a4-4d15-a4ca-069fe62b0e05",
+   "north": "7af2cac8-5218-43b6-8445-47820172d7a7"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "spins once on one foot, the feathers of her mantle fanning out, and sweeps her left hand in a tight arc so the blue ring of light flares and snaps shut close around her, a few loose feathers drifting down, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises her left hand high above her head toward an unseen target beyond her at the top of the picture, the blue ring of light flares and snaps shut close around her wrist, the feathers of her mantle fanning out, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+  "jobs": {
+   "south": "2d3b44d9-36fe-49b9-9117-2a9444fc5680",
+   "east": "b076d04d-bd97-40ce-ae82-2abc3ef2e072",
+   "north": "aad54c1c-39e6-484a-a044-da33203e4963"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flinches and ducks her head, the feathers of her headdress and mantle ruffling and flying up, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers of her mantle ruffling, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+  "jobs": {
+   "south": "4e1ad5cd-b7b6-477a-acd5-f964f21cc9a5",
+   "east": "86308608-d216-41f6-bc98-88fe3365d33a",
+   "north": "8b5e838d-005a-451e-9284-e1a43d44abd7"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the blue ring of light flickers out and the gem on her headdress goes dark, she sinks to her knees and her headdress and mantle molt in a drift of brown and teal feathers that settles over her body like a blanket, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue light flickers out, she sinks to her knees and falls forward away from the camera, face down, her headdress and mantle molting in a drift of brown and teal feathers that settles over her back, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ },
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+   "neue_gruppe": false,
+   "jobs": [
+    "97f725fb-271e-4abe-8876-25ae245aef02"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle, the arms swinging naturally, the hands relaxed, the feathers of the mantle swaying, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a tribal feathered priestess with a tall feathered headdress, long dark brown hair, a fur and teal feather mantle, wide sleeves and a long layered skirt"
+  }
+ }
+}

@@ -416,9 +416,9 @@
             // S-N5 TICKER FUER DIE SAUBERE STATION (nur mit QA-Schalter, kein rr()).
             if(A.spurt&&u.kriechK!=null)spurtStationSauber(u,meldeStation,wortAkk);
             if(meldeTyp==="stark"){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+              schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
               melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+                " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
             }
             continue;
           }
@@ -504,7 +504,7 @@
           // schwaechste Seite abfragt. Ersetzt die Standardzeile, statt sie zu verdoppeln.
           if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
             melde("schwach",u.n+" liegt an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-              " — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+              " — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
           } else {
             // T-STURZ (Takeshi-Ticker-Paket, 07.10., docs/design/takeshi-ticker-paket-plan-
             // 07-10.md, korrigiert nach Opus-Review): bisher ohne stufe, also "normal"
@@ -654,7 +654,7 @@
             // laeuferXY() statt camX/bahnY direkt, s. Begruendung beim Gedraenge-Effekt oben.
             { const p=laeuferXY(o); effekt({typ:"spur",x:p.x-10,y:p.y,x2:p.x+16,y2:p.y-16,seite:o.seite,dauer:.4}); }
             schwebe({x:camX(o.pos),y:bahnY(o.bahnZ)-20,txt:"weicht aus",life:.9,crit:false,_laeufer:o.id});
-            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen.");
+            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen.");
           } else {
             const stark=u.WUCHT/(u.WUCHT+o.ROBUST);
             if(rr()<stark){

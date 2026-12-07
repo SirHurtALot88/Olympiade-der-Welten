@@ -152,6 +152,16 @@
   }
   // Radius der gezeichneten Spur `i` (0 = innen) in ihrer MITTE.
   const ovalSpurR=(i)=>OVAL_R_AUSSEN-(OVAL_BAHNEN-i-0.5)*OVAL_BAHN_ABSTAND;
+  // LAUFRICHTUNG AUF DEM BILDSCHIRM an einem Oval-Anteil (07.12., Chris live: "models laufen zum teil
+  // falsch rum"): Einheitsvektor der Tangente in Laufrichtung (Anteil waechst = im Uhrzeigersinn: oben
+  // nach rechts, rechte Kurve nach unten, Gegengerade nach links, linke Kurve nach oben). Als Differenz
+  // zweier bahnPunkt()-Werte gerechnet, damit die Stauchung der Kurven von selbst drinsteckt. Reine
+  // Zeichengeometrie, liest keinen Laeufer.
+  function ovalTangente(anteil,r){
+    const e=0.0015, a=bahnPunkt(anteil-e,r), b=bahnPunkt(anteil+e,r);
+    const dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1;
+    return {x:dx/l, y:dy/l};
+  }
   // DIESELBE Stadionform als Canvas-Pfad. Die zwei Halbkreise werden nach der Stauchung zu
   // Halb-ELLIPSEN mit rx=r, ry=r*OVAL_STAUCH — deckungsgleich mit bahnPunkt() oben, damit
   // Boden und Laeufer nie auseinanderlaufen. Die Stauchung steckt in den Radien und NICHT
@@ -185,13 +195,18 @@
   const STAFFEL_WARTE_VORSPRUNG_PX=18;
   const STAFFEL_GEBER_ABGANG_S=1.2;
   const staffelUebergabeZeit=new WeakMap();
+  // Nehmer, deren Uebergabe ein echter Fehlwechsel war (stepStaffel, patzer) -- nur fuer die Taumel-Pose in
+  // staffelAnzeigeBewegung (u.wechselPatzer gibt es nur mit eingeschalteter Marke). Kein Laeuferfeld.
+  const staffelFehlwechselAnzeige=new WeakSet();
   let staffelSichtUhr=0;   // Zuschauer-Sekunden seit dem ersten Staffel-Schritt (waechst nur in stepStaffel)
   function staffelNaechsterAmStart(o){
     if(!BA().staffel||o.aktiv||o.fertig!=null||o.durch)return false;
     const vor=LAEUFER.find(q=>q.seite===o.seite&&q.bein===o.bein-1);
     return !!(vor&&vor.aktiv);
   }
-  function ovalPunkt(u){
+  // `endPunkt` (07.12.): fuer den Geber nach der Uebergabe den ZIELpunkt im Innenfeld liefern statt der
+  // Zwischenposition auf dem Weg dorthin (staffelAnzeigeBewegung braucht die Gehrichtung).
+  function ovalPunkt(u,endPunkt){
     const platz=rennFertig.indexOf(u);
     // GESTUERZTER/STOLPERNDER LAEUFER BLEIBT AUCH OPTISCH STEHEN (Chris' Meldung, s.
     // PR-Beschreibung). u.stolper ist bei der Staffel PHYSISCH (tempoVon() drosselt auf 35%
@@ -321,7 +336,7 @@
     // uebrigen Wartenden (vorher sprang er im selben Bild dorthin), s. staffelUebergabeZeit.
     const p=bahnPunkt(anteil,bahnR);
     const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
-    if(geberT!=null){
+    if(geberT!=null&&!endPunkt){
       const w=Math.max(0,Math.min(1,(staffelSichtUhr-geberT)/STAFFEL_GEBER_ABGANG_S));
       if(w<1){
         const e=w*w*(3-2*w);
@@ -330,6 +345,39 @@
       }
     }
     return {x:p.x+vx, y:p.y+vy};
+  }
+  // BLICK UND GANG AUF DEM OVAL (07.12., Chris live in der Staffel-Vierergruppe: "models laufen zum teil
+  // falsch rum und lumen serene laeuft nicht sondern greift an"). Vorher bekam JEDER laufende
+  // Staffellaeufer vx:4 (Blick nach rechts) -- auf der Gegengeraden lief er damit rueckwaerts, in den Kurven
+  // seitwaerts, und wer stand (vx:0), schaute je nach Seite nach links oder rechts (blickAus-Rueckfall
+  // `side%2`). Jetzt folgt der Blick der tatsaechlichen Bewegung:
+  //   - Laufender (auch waehrend der Uebergabe, u.stolper>0): Tangente des Ovals an seinem gezeichneten Punkt.
+  //     Die Uebergabe zeigt NICHT mehr die Treffer-/Sturz-Pose -- er nimmt den Stab und laeuft an. Nur ein
+  //     echter Fehlwechsel (u.wechselPatzer) taumelt wie bisher.
+  //   - Geber auf dem Weg ins Innenfeld (STAFFEL_GEBER_ABGANG_S): geht in Richtung seines Warteplatzes.
+  //   - Wartende, Naechster an der Linie, Eingelaufene: stehen und schauen in Laufrichtung der Bahn an ihrem
+  //     Punkt (an der Ziellinie also nach rechts); der Naechste laeuft ab vizAnlauf>0,4 an (Ziel 6 M1).
+  //   - Eigene Team-Feier: Blick nach vorn (zur Kamera).
+  // Die Richtung kommt aus blickAusWinkel() (Hysterese gegen Flackern in der Kurve, WeakMap neben dem
+  // Laeufer). Liest nur, schreibt kein Laeuferfeld, kein rr(). r im blickAus()-Schluessel (0..3).
+  // feierBild: staffelFeierBild(u) des Aufrufers (zeichneSpurt), sonst leer.
+  function staffelAnzeigeBewegung(u,feierBild){
+    const platz=rennFertig.indexOf(u);
+    const spurR=ovalSpurR(OVAL_SPUR0+u.bahnZ);
+    const anteil=(u.stolper>0&&u.vizStolperAnteil!=null)?u.vizStolperAnteil:ovalAnteil(u);
+    const tan=ovalTangente(anteil,spurR);
+    if(u.aktiv&&u.fertig==null&&platz<0){
+      return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:true, sturz:u.stolper>0&&(!!u.wechselPatzer||staffelFehlwechselAnzeige.has(u))};
+    }
+    if(feierBild&&feierBild.feiert){ blickAusWinkel(u,tan.x,tan.y); return {r:2, tx:0, ty:0, laeuft:false, sturz:false}; }
+    const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
+    if(geberT!=null&&(staffelSichtUhr-geberT)<STAFFEL_GEBER_ABGANG_S){
+      const von=bahnPunkt(anteil,spurR), nach=ovalPunkt(u,true);
+      const dx=nach.x-von.x, dy=nach.y-von.y, l=Math.hypot(dx,dy);
+      if(l>2)return {r:blickAusWinkel(u,dx/l,dy/l), tx:dx/l, ty:dy/l, laeuft:true, sturz:false};
+    }
+    const anlauf=staffelNaechsterAmStart(u)&&u.vizAnlauf>0.4;
+    return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:anlauf, sturz:false};
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): aus zeichneSpurt() gezogen (nach der Laeuferschleife), Aufruf dort als

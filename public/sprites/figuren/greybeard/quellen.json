@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+   "neue_gruppe": false,
+   "jobs": [
+    "635f6b76-e33b-493d-b0e4-c5d80a11c35e"
+   ],
+   "generationen": 2.0,
+   "action_description": "the blue tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward against the staff, lies still",
+   "subject_description": "a stocky old viking shaman with a very long grey beard and long grey hair, bare tattooed arms, a brown leather vest, holding a long wooden staff"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+   "neue_gruppe": false,
+   "jobs": [
+    "0da2a3e1-d878-4d7c-8931-48cd896691e7"
+   ],
+   "generationen": 2.0,
+   "action_description": "the blue tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward against the staff, lies still",
+   "subject_description": "a stocky old viking shaman with a very long grey beard and long grey hair, bare tattooed arms, a brown leather vest, holding a long wooden staff"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+   "neue_gruppe": false,
+   "jobs": [
+    "c0bb1d8d-1971-4cd5-9663-fbb3ca02828e"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward away from the camera against the staff, lies still",
+   "subject_description": "a stocky old viking shaman seen from directly behind: long grey hair, a broad back in a brown leather vest, tattooed bare arms, a long wooden staff"
+  },
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "29552e10-fb28-45f2-a314-926172a55c90",
+   "neue_gruppe": false,
+   "jobs": [
+    "b72dc9a4-d045-426b-84b1-e2bbd13f91a1"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: lifts the staff high above his head with both hands and slams it down in a tight chop, a ring of pale blue sparks close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a stocky old viking shaman seen from directly behind: long grey hair, a broad back in a brown leather vest, tattooed bare arms, a long wooden staff"
+  }
+ }
+}

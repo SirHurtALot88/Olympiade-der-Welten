@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+   "neue_gruppe": false,
+   "jobs": [
+    "5c2685ab-1d80-4a98-a6f2-e395cf610339"
+   ],
+   "generationen": 1.0,
+   "action_description": "he staggers, the shadows around him pool on the ground, he sinks to his knees and the black hood collapses over a spreading puddle of shadow that soaks into the floor, only the grappling hooks and the coil of rope remaining, lies still",
+   "subject_description": "a stocky bearded dwarf thief in a black hood and dark leather gear with belts, pouches and small grappling hooks"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+   "neue_gruppe": false,
+   "jobs": [
+    "816cf433-1977-4065-b479-b947beecf999"
+   ],
+   "generationen": 1.0,
+   "action_description": "he staggers, the shadows around him pool on the ground, he sinks to his knees and the black hood collapses over a spreading puddle of shadow that soaks into the floor, only the grappling hooks and the coil of rope remaining, lies still",
+   "subject_description": "a stocky bearded dwarf thief in a black hood and dark leather gear with belts, pouches and small grappling hooks"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+   "neue_gruppe": false,
+   "jobs": [
+    "b83b3954-2e78-4b32-91a3-03ad9fb87f37"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: he staggers, the shadows around him pool on the ground, he sinks forward away from the camera and the black hood collapses over a spreading puddle of shadow, only the grappling hooks and the rope remaining, lies still",
+   "subject_description": "a stocky dwarf thief seen from directly behind: a black hood and a dark cloak, belts and pouches, a coil of rope and small grappling hooks at his belt"
+  }
+ }
+}

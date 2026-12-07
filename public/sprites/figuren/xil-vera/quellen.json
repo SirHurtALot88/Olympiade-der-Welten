@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "af4144d1-1562-4645-b70e-96dc6fd28521",
+   "neue_gruppe": false,
+   "jobs": [
+    "aa8cc64b-e09c-44bc-bdb2-2d010dc86f27"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: rears up and stabs its front claws upward in a fast double strike toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a dark glossy spider-like creature seen from directly behind: a segmented dark carapace, long jointed legs"
+  }
+ }
+}

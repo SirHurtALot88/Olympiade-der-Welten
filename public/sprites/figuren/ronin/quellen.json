@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+   "neue_gruppe": false,
+   "jobs": [
+    "a81d4186-70ae-40f2-89aa-4be036b88b3f"
+   ],
+   "generationen": 1.0,
+   "action_description": "he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, silent, while a few pink cherry blossom petals drift down, then the sword and he tip over together, a small dark red pool spreading, lies still",
+   "subject_description": "a muscular middle-aged samurai with a black topknot, a torn grey sleeveless tunic, dark trousers and a katana in his hand"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+   "neue_gruppe": false,
+   "jobs": [
+    "aa27b7ba-cc0a-4a02-a16a-a47f09d7511c"
+   ],
+   "generationen": 1.0,
+   "action_description": "he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, silent, while a few pink cherry blossom petals drift down, then the sword and he tip over together, a small dark red pool spreading, lies still",
+   "subject_description": "a muscular middle-aged samurai with a black topknot, a torn grey sleeveless tunic, dark trousers and a katana in his hand"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+   "neue_gruppe": false,
+   "jobs": [
+    "fa883d6a-3296-4e4f-9e88-ac183b21c6a7"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, cherry blossom petals drifting down, then he falls forward away from the camera, face down, lies still",
+   "subject_description": "a muscular samurai seen from directly behind: a black topknot, a torn grey sleeveless tunic over a broad muscular back, a katana in his hand"
+  }
+ }
+}

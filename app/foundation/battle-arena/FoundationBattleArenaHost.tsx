@@ -229,6 +229,11 @@ export default function FoundationBattleArenaHost({
      * (dann haengt der Host keinen Motor ein, damit nicht kurz das Spiel von heute laeuft).
      */
     gebucht?: ArenaReplayZustand | null;
+    /**
+     * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
+     * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
+     */
+    weiter?: { label: string; onWeiter: () => void; gesperrt: boolean } | null;
   }) | null;
 }) {
   const teams = useMemo<ArenaTeamAuswahl[]>(
@@ -1422,65 +1427,21 @@ export default function FoundationBattleArenaHost({
       setVorstellungErledigt(true);
       starteQuickSim();
     };
+    // WEITER ZU DISZIPLIN 2 (07.12.): nach dem Spielende haengt der Weg zur naechsten Disziplin an der Kopfleiste der Vollflaeche,
+    // statt nur auf der Seite darunter -- der Spieler muss die Arena dafuer nicht verlassen. Gezeigt erst nach dem Ende des
+    // gezeigten Spiels; ob und wohin es weitergeht, entscheidet die Arena-Seite (dieselbe Bedingung wie ihr Wechsel-Screen).
+    const weiterKnopf = endeInfo != null && endeInfo.disziplin === disziplin && spieltag.weiter ? spieltag.weiter : null;
     return (
       <>
+        {/* 07.12. (Chris: „basketball plötzlich mit altem HUD?“): der alte Kasten „Battle Arena · … / Quick-Sim“ ueber der
+            Buehne ist weg -- Titel, Paarung und Quick-Sim stehen in der Kopfleiste der Vollflaeche, Laden und Vorstellung in der
+            Buehne. Nur ein fehlender Kader meldet sich noch als Zeile (dann gibt es kein Spiel, das die Buehne fuellen koennte). */}
         <style>{`
-          .oly-arena-spieltag-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 6px}
-          .oly-arena-spieltag-kopf h3{margin:0;font-size:1.02rem}
-          .oly-arena-spieltag-knopf{min-height:40px;padding:0 16px;border-radius:10px;cursor:pointer;
-            border:1px solid var(--nl-accent,#F2A03D);background:color-mix(in srgb,var(--nl-accent,#F2A03D) 16%,transparent);
-            color:inherit;font-weight:800;font-size:0.86rem;margin-left:auto}
-          .oly-arena-spieltag-knopf[disabled]{opacity:0.55;cursor:progress}
           .oly-arena-spieltag-status{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;
             border:1px dashed rgba(255,255,255,0.16);border-radius:12px;font-size:0.9rem}
           .oly-battle-arena.im-spieltag .tabs,
           .oly-battle-arena.im-spieltag .lede{display:none}
         `}</style>
-        <section
-          className="panel"
-          aria-label="Battle Arena — Spieltag"
-          data-testid="oly-arena-spieltag"
-          data-disziplin={disziplin}
-          data-motor-bereit={String(motorBereit)}
-          data-spiel-ende={endeInfo ? String(endeInfo.sieger ?? "offen") : ""}
-          style={{ marginBottom: 0 }}
-        >
-          <div className="oly-arena-spieltag-kopf">
-            <h3>
-              Battle Arena · {spieltag.disziplinName ?? disziplin}
-            </h3>
-            <span className="muted" style={{ fontSize: "0.85rem" }}>
-              {podTeams ? (
-                <><strong data-testid="oly-arena-podmarke" title="Vierergruppe: vier Teams gleichzeitig in einer Arena">4 Teams · Pod</strong> · Vierergruppe: {podTeams.map((name, index) => (
-                  <span key={name + index}>{index > 0 ? ", " : ""}<strong>{name}</strong></span>
-                ))}</>
-              ) : (
-                <><strong>{heimName}</strong> gegen <strong>{gastName}</strong></>
-              )}
-            </span>
-            <button
-              type="button"
-              className="oly-arena-spieltag-knopf"
-              data-testid="oly-arena-spieltag-quicksim"
-              onClick={quickSimMitStart}
-              disabled={!motorBereit || spultVor || endeInfo != null}
-              title="Spult das Spiel bis zum Ende vor — derselbe Verlauf wie beim Zuschauen, nur schneller."
-            >
-              {spultVor ? "⏩ spult vor …" : endeInfo ? "✓ Spiel zu Ende" : "⏩ Quick-Sim"}
-            </button>
-          </div>
-          {ladeKader || !motorBereit ? (
-            <div className="oly-arena-spieltag-status muted" role="status">
-              <span className="oly-arena-spin" aria-hidden />
-              {ladeKader ? "Kader werden geladen …" : "Arena wird aufgebaut …"}
-            </div>
-          ) : null}
-          {keinHeimKader || keinGastKader ? (
-            <div className="oly-arena-spieltag-status muted" role="status">
-              Ein Team dieses Spiels hat keinen Spieler mit vollständigem Attribut-Bogen.
-            </div>
-          ) : null}
-        </section>
         <style>{`
           .oly-arena-spin{width:14px;height:14px;flex:none;border-radius:50%;
             border:2px solid rgba(255,255,255,0.18);border-top-color:#F2A03D;
@@ -1490,8 +1451,15 @@ export default function FoundationBattleArenaHost({
         `}</style>
         {/* VOLLFLAECHE (Chris 18.11., s. ArenaVollflaecheBuehne): im Arena-Reiter liegt der Motor als
             Buehne ueber dem ganzen Fenster; Titel, Paarung und Quick-Sim wandern in ihre 40-px-Leiste. */}
+        <div
+          data-testid="oly-arena-spieltag"
+          data-disziplin={disziplin}
+          data-motor-bereit={String(motorBereit)}
+          data-spiel-ende={endeInfo ? String(endeInfo.sieger ?? "offen") : ""}
+        >
         <ArenaVollflaecheBuehne
           istSpieltag
+          spielKennung={vorstellungsSchluessel}
           titel={
             spieltag.regie ? (
               <ArenaRegieleiste regie={spieltag.regie} aktuellerTitel={spieltag.disziplinName ?? disziplin} />
@@ -1502,20 +1470,39 @@ export default function FoundationBattleArenaHost({
           paarung={
             spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
           }
-          seiteHervorheben={endeInfo != null}
+          seiteHervorheben={endeInfo != null && !weiterKnopf}
           zusatz={
-            <button
-              type="button"
-              className="ist-akzent"
-              data-testid="oly-arena-buehne-quicksim"
-              onClick={quickSimMitStart}
-              disabled={!motorBereit || spultVor || endeInfo != null}
-              title="Spult das Spiel bis zum Ende vor — derselbe Verlauf wie beim Zuschauen, nur schneller."
-            >
-              {spultVor ? "⏩ spult vor …" : endeInfo ? "✓ Spiel zu Ende" : "⏩ Quick-Sim"}
-            </button>
+            /* Nach dem Ende ersetzt „Weiter: Disziplin 2“ den Quick-Sim-Knopf (die Kopfleiste traegt die Regieleiste daneben). */
+            weiterKnopf ? (
+              <button
+                type="button"
+                className="ist-akzent"
+                data-testid="oly-arena-buehne-weiter"
+                onClick={weiterKnopf.onWeiter}
+                disabled={weiterKnopf.gesperrt}
+                title={weiterKnopf.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : `Weiter zu ${weiterKnopf.label} (das eigene Spiel)`}
+              >
+                Weiter: {weiterKnopf.label} →
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ist-akzent"
+                data-testid="oly-arena-buehne-quicksim"
+                onClick={quickSimMitStart}
+                disabled={!motorBereit || spultVor || endeInfo != null}
+                title="Spult das Spiel bis zum Ende vor — derselbe Verlauf wie beim Zuschauen, nur schneller."
+              >
+                {spultVor ? "⏩ spult vor …" : endeInfo ? "✓ Spiel zu Ende" : "⏩ Quick-Sim"}
+              </button>
+            )
           }
         >
+          {kaderFehlt ? (
+            <div className="oly-arena-spieltag-status muted" role="status">
+              Ein Team dieses Spiels hat keinen Spieler mit vollständigem Attribut-Bogen.
+            </div>
+          ) : null}
           {vorraumPhase === "laden" ? (
             <ArenaLadebild
               disziplinName={spieltag.disziplinName ?? disziplin}
@@ -1576,6 +1563,7 @@ export default function FoundationBattleArenaHost({
             />
           ) : null}
         </ArenaVollflaecheBuehne>
+        </div>
       </>
     );
   }
