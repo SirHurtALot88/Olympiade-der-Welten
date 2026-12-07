@@ -369,7 +369,7 @@
     const ersatz=[...SQUAD].sort((a,b)=>(b.d[d]||0)-(a.d[d]||0)).slice(0,n);
     const mine=(gesetzt.length?gesetzt:ersatz).slice(0,n);
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     return {mine,gegner,n};
   }
 

@@ -245,6 +245,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | EIN-MASS-ALT | `OLY_WERTUNG_EIN_MASS=alt` | `seasonState.wertungEinMass` |
 | WERTUNGSMODUS-ANDERS / WERTUNGSMODUS-HEUTE | `OLY_WERTUNGSMODUS=aus` | `seasonState.wertungsModi` |
 | TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
+| GAST-RUECKFALL-ALT (Gast ohne Aufstellung: besten n wie Heim, 07.12. → erste n im Array) | `OLY_GAST_RUECKFALL=alt` (ab Saisonwechsel) | `seasonState.gastRueckfall` |
 | TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
 | ZEITFAHREN-STRECKE-ALT | `OLY_ZEITFAHREN_STRECKE=alt` | `seasonState.zeitfahrenStrecke` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |

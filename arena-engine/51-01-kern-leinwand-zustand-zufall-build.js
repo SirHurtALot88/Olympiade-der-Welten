@@ -199,6 +199,22 @@
   // vorher unveraendert durch `saat*1664525` (JS koerziert numerische Strings klaglos), laufen
   // jetzt aber durch den Hash-Pfad und liefern damit einen ANDEREN Lauf als vor diesem Fix.
   // Nur echte, nicht-leere Text-Seeds waren vom Kollaps-Bug betroffen und sind das Ziel hier.
+  // GAST-RUECKFALL SYMMETRISCH (07.12., Chris: „ja korrigieren“, docs/design/sonden-gast-symmetrie-07-12.md): ohne jeden
+  // Eintrag in `place` fuer die Disziplin stellte die Heimseite ihre besten n nach `d[disz]`, die Gastseite aber die ersten n
+  // im OPP-Array. Neu stellen beide Seiten ihre besten n nach derselben Sortierung (stabil, derselbe Vergleich wie die Heimseite).
+  // Stempel `seasonState.gastRueckfall` (lib/resolve/gast-rueckfall.ts), Umschlag `formatByDisciplineId.gastRueckfall`: nur der
+  // Rueckweg "alt" reist mit; ohne Feld gilt "neu". Messhebel `window.__arena.gastRueckfall("alt"|"neu"|null)` vor dem Umschlag.
+  // Wirkt NUR, wenn die Gastseite fuer die Disziplin gar keinen Eintrag traegt; eine gesetzte Aufstellung bleibt unberuehrt.
+  let GAST_RUECKFALL_EXPLIZIT=null;
+  function gastRueckfallSym(){
+    if(GAST_RUECKFALL_EXPLIZIT!=null)return GAST_RUECKFALL_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gastRueckfall;
+    return f!=="alt";
+  }
+  // Die Reihe, aus der die Gastseite ohne Aufstellung ihre ersten n nimmt: "neu" sortiert wie die Heimseite, "alt" das OPP-Array.
+  function gastRueckfallReihe(disz){
+    return gastRueckfallSym()?[...OPP].sort((a,b)=>(b.d[disz]||0)-(a.d[disz]||0)):OPP;
+  }
   function normalisiereSaat(saat){
     if(typeof saat==="string"&&saat.length){
       let h=2166136261;
@@ -528,10 +544,10 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Arena immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung Zeichen fuer
-    // Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung die besten n wie
+    // die Heimseite (gastRueckfallReihe, Rueckweg "alt" = das alte `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     // BATTLEFIELD-GASTSEITE (27.10.): derselbe Weg wie die Heimseite — Slot aus der Aufstellung,
     // sonst reihum aus den Rollen fuer GENAU diese Kopfzahl (bfSlotsFuer), Reihe aus dem Slot.
     // Vorher bekam die Gastseite den Slot ihrer Reihe aus der VIERER-Liste, bei 2 gegen 2 also
