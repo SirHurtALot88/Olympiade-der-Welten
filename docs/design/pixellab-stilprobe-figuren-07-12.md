@@ -4,7 +4,7 @@
 
 **Kurz:** Beide günstigen Wege liefern eine saubere, erkennbare Amarie, aber **keiner trifft unseren Kanon-Stil**. Verbraucht: **8 Generationen** (v3 2, Pro Flash 6). **Empfehlung: Kaderfiguren weiter über den Kanon (`create-character-pro` mit Porträt) bestellen.** Pro Flash ist der nähere der beiden Wege und einen zweiten, gezielten Versuch wert; v3 passt stilistisch nicht.
 
-**Nachtrag Monster-Probe (07.12., Abschnitt „Monster-Probe und Gesamtkosten“ unten):** Leviathan über v3 mit der Kanon-Süd-Ansicht als Vorlage kostet gemessen **1 Generation** für die Basis und **2** für eine Walk-Richtung, genau wie beim Kanon. Fertige Figur hochgerechnet 22 statt 31 Generationen. Aber v3 stellt den liegenden Seeschlangen-Drachen in jeder Seitenansicht **aufrecht** hin; als Monster-Weg taugt es so nicht.
+**Nachtrag Monster-Probe (07.12., Abschnitt „Monster-Probe und Gesamtkosten“ unten):** Leviathan über v3 mit der Kanon-Süd-Ansicht als Vorlage kostet gemessen **1 Generation** für die Basis und **2** für eine Walk-Richtung, genau wie beim Kanon. Fertige Figur hochgerechnet 22 statt 31 Generationen. Aber v3 stellt den liegenden Seeschlangen-Drachen in jeder Seitenansicht **aufrecht** hin; als Monster-Weg taugt es so nicht. Zweiter Versuch mit **128×128 und einer Kreatur ohne Beine** (Abyssalfin, Textweg): Basis **3**, eine Animationsrichtung **1** (Canvas 168), fertige Figur hochgerechnet 15 bis 24. v3 hat ihr aber **zwei Beine dazugezeichnet**. Für Monster bleibt der Kanon. **Größen (Chris’ Ziel „höchste Auflösung, Animation 1 je Richtung, meiste Bilder“):** gemessen kostet eine Animationsrichtung 1 Generation auf der 128er-Figur mit 16 Bildern und auf der 168er mit 12 Bildern (Vorschau der Oberfläche bestätigt), auf der 256er mit 16 Bildern 2. **Favorit 128×128 mit 16 Bildern, fertige Figur 15 Generationen**; Bedenken und Plan B im Abschnitt „Größen 128 / 168 / 256“.
 
 Vergleichsbogen: `pixellab-stilprobe-figuren-07-12/vergleichsbogen.png`
 
@@ -103,9 +103,9 @@ Darauf **eine** Animation: walk, Süd, `/characters/animations` mit `mode=pixmin
 | v3-Basis, Referenzmodus, 8 Richtungen | 1 (Formel) | **1,0** | 80×80 | `9884b130-b5ae-40f1-87ae-e2f665e9a3fa` |
 | Walk Süd, pixminimax, 16 Bilder, auf der v3-Figur | 1 bis 2 | **2,0** | **108×108** | `48db3965-75a1-458f-8053-a8ac52216bf4` |
 | v3-Basis, Textweg 60×60 (siehe „Zurückgezogen“ unten) | 2 (Formel) | **2,0** | 60×60 | `d34166d4-f534-41b3-b7e8-a5e0297dedf6` |
-| **Summe Monster-Probe** | | **5,0** | | |
+| **Summe Leviathan** | | **5,0** | | |
 
-Zusammen mit Amarie hat die Stilprobe damit **13 Generationen** verbraucht. Je Bestellung genau ein POST unter `flock /tmp/pixellab-bestell.lock`, nichts wiederholt (`monster/bestelle-monster.py`, Protokolle `monster/bestellung-v3-*.json`). `/balance` als Nebenbeleg: 4759,41 → 4758,41 (Basis), 4757,41 → 4755,41 (Walk); dazwischen liefen fremde Bestellungen, maßgeblich sind die Job-Antworten.
+Mit den Größen-Proben weiter unten (128: 4,0; 168 und 256: 17,0) hat die Monster-Probe **26 Generationen** verbraucht, die ganze Stilprobe samt Amarie **34**. Je Bestellung genau ein POST unter `flock /tmp/pixellab-bestell.lock`, nichts wiederholt (`monster/bestelle-monster.py`, Protokolle `monster/bestellung-v3-*.json`). `/balance` als Nebenbeleg: 4759,41 → 4758,41 (Basis), 4757,41 → 4755,41 (Walk); dazwischen liefen fremde Bestellungen, maßgeblich sind die Job-Antworten.
 
 **Es gibt keinen kostenfreien Kosten-Endpunkt für v3 und für pixminimax** (nur `/pro-flash/cost` und `/estimate-skeleton`, beide hier nicht zuständig). Vorab bestätigt wurde deshalb über die Formeln der API-Doku; die Basis traf genau, die Animation lag am oberen Ende der Spanne.
 
@@ -156,17 +156,166 @@ Chris schlug zwischendurch vor, v3 mit kleinerem Rahmen zu probieren („ggf. mi
 - Die Figur füllt den 60er-Rahmen bis zum Rand (Inhalt 1 bis 59). v3 zeichnet also „rahmenfüllend“, egal wie groß der Rahmen ist; über die Rahmengröße ließe sich die Figurhöhe steuern (60er-Rahmen ergibt etwa Kanon-Höhe).
 - **Ob das Animationen billiger macht, ist nicht gemessen.** Laut API-Doku eher nicht: pixminimax rechnet nach dem hochskalierten Canvas (bis 64 px ×4, bis 128 px ×2), und nennt 64 px ausdrücklich als teuerste Klasse (2 für 16 Bilder). Billig ist nach den Ist-Zahlen das Fenster bis 92 px im Zweierbereich. Ein 60er-Canvas wäre demnach nicht günstiger als ein 80er mit kompakter Figur.
 
+### v3 mit 128×128: Kreatur ohne Beine (Abyssalfin)
+
+**Freigabe:** Chris am 07.12., wörtlich: „dann guck lieber wie der stand mit 128x128 mit v3 ist ob das funktioniert mit kreaturen die keine beine haben und was eine animation kostet“.
+
+Vergleichsbogen: `pixellab-stilprobe-figuren-07-12/monster/vergleichsbogen-128.png`
+
+![Vergleichsbogen 128](pixellab-stilprobe-figuren-07-12/monster/vergleichsbogen-128.png)
+
+**Kreatur:** Abyssalfin (Kanon-Figur vom 31.10., `4a011ffc-2424-4d8d-84d4-0ce99f0de3df`, 80×80, `custom`): Meermann mit Flossenschwanz statt Beinen. Beschreibung wortgleich der Kanon-Prompt: „A deep-sea humanoid merman creature with a long finned tail instead of legs, translucent fins, bioluminescent skin, full body pixel art character.“
+
+**Modus: Textweg** (`generation_mode: pixen_v3`), `image_size` 128×128, 8 Richtungen, `view` „low top-down“, `template_id` „custom“. Der Referenzmodus schied aus, weil er die Größe der Vorlage übernimmt und die Kanon-Vorlage 80×80 ist; so entsteht auch eine neue Figur, für die es noch kein Sprite gibt. Neue PixelLab-ID `9f8fbe07-8677-4107-a494-cc264206aa16`. Darauf eine Fortbewegungs-Animation Süd, pixminimax, 16 Bilder, Text „glides forward on its long finned tail, the tail undulating from side to side and the arms swinging naturally, then returns to the starting pose“ (bewusst ohne „walks“, damit der Text keine Beine nahelegt).
+
+| Bestellung | erwartet (Doku) | **gemessen** | Canvas | Job |
+|---|---:|---:|---|---|
+| v3-Basis Textweg 128×128, 8 Richtungen | 3 (Staffel 91 bis 128 px) | **3,0** | 128×128 | `f61c910e-6064-4732-9688-b42878140bfc` |
+| Fortbewegung Süd, pixminimax, 16 Bilder | 1 bis 2 | **1,0** | **168×168** | `4640045e-6ef6-4cba-9724-3e6e60e7acc0` |
+
+Vorab geprüft über die Preisstaffel im Werkzeugführer der API (einen kostenfreien Kosten-Endpunkt gibt es für v3 und pixminimax nicht): v3 aus Text 2 bis 90 px, 3 bis 128 px, 4 bis 156 px; zum Vergleich kostet der Kanon-Endpunkt bei 114 bis 128 px **25**. `/balance` als Nebenbeleg 4728,41 vor der Basis, 4721,41 → 4720,41 um die Animation. Die Abfrage nach dem Basis-POST brach ein Zeitlimit der Shell ab; Job und Figur wurden per kostenlosem GET nachgetragen, kein zweiter POST.
+
+**Die Animation kostet bei 128 weniger als bei 80, und das ist kein Zufall.** PixelLab hat den Animations-Canvas auf 168 px vergrößert. pixminimax rechnet nach dem hochskalierten Canvas: bis 128 px wird verdoppelt, darüber nicht mehr. 168 px bleibt also 168, während der 108er-Canvas des Leviathan als 216 abgerechnet wird. Deshalb 1,0 hier und 2,0 dort. Teuer (2) wäre ein Animations-Canvas von genau 96 bis 128 px; ob eine 128er-Figur dort landen kann, wenn die Bewegung keinen Platz braucht, ist nicht gemessen.
+
+**Hochrechnung fertige Figur (Basis + zwölf Animationsrichtungen):**
+
+| | Basis | Animationen | Summe |
+|---|---:|---:|---:|
+| Kanon 80×80, Abyssalfin (Streifen im Repo 104 bis 112 px, also 9·2 + 3·1) | 10 (Ist) | 21 (gerechnet nach der Grenze vom 21.11.) | **31** |
+| v3 128×128, wenn alle Richtungen wie Süd auf über 128 px wachsen | 3,0 (gemessen) | 12 (eine Richtung gemessen, elf gerechnet) | **15** |
+| v3 128×128, schlechtester Fall (alle neun 16-Bilder-Richtungen bei 2) | 3,0 | 21 | **24** |
+| Kanon-Endpunkt in 128×128 (nur zum Vergleich, nie bestellt) | 25 (Doku) | 12 bis 21 | 37 bis 46 |
+
+Rein nach Kosten ist v3 in 128 der günstigste Weg dieser Probe, etwa die Hälfte des Kanons. Nicht eingerechnet: 168er-Streifen sind als Dateien gut zweieinhalbmal so groß wie 104er (Fläche je Bild).
+
+**Bewertung: funktioniert v3 ohne Beine? In diesem Lauf nein; über alle drei Größen (Abschnitt „Größen 128 / 168 / 256“ unten) in einem von drei Läufen ja. Verlässlich ist es nicht.**
+
+| Kriterium | v3 128×128 gegen Kanon |
+|---|---|
+| **Beine** | **v3 hat zwei Beine dazugedichtet**, in allen acht Richtungen, mit Füßen, obwohl der Text „a long finned tail instead of legs“ sagt. Der Schwanz kommt zusätzlich als Anhängsel am Rücken. Das ist genau PixelLabs Warnung („assumes a standing, full-body subject and tends to add limbs“). Der Kanon zeigt den Schlangenleib ohne Beine. |
+| **Haltung** | Aufrecht stehender Mensch mit Flossen an Unterarmen und Hüfte. Artgerecht (aufgerollter Schwanz als Standfläche) ist nur der Kanon. In der Animation **geht** die Figur auf den Beinen, trotz „glides on its tail“. |
+| **Richtungen** | Blickrichtung stimmt in allen acht, Ost und West sind Gegenstücke. Zwei Brüche: von hinten hat die Figur langes, glattes Haar bis zur Hüfte, von vorn nur Kopfflossen; und die Schwanzflosse wechselt die Seite (Süd rechts, Südost verschwunden, Nord doppelt). |
+| **Detail und Stil** | Viel mehr Detail als der Kanon (Bauchschuppen, Muskeln, Flossenstrahlen; 46 Farben je Bild gegen 17 bis 18), realistische Proportionen (etwa 6 Köpfe hoch) statt gedrungen mit großem Kopf (etwa 2,5). Sauber gezeichnet, aber ein anderer Stil als unsere Figuren. |
+| **Größe** | 120 px hoch im 128er-Rahmen, füllt ihn fast ganz. In Originalgröße doppelt so hoch wie der Kanon-Abyssalfin (65 px). |
+| **Auf 80×80 gerechnet** | Faktor 0,625 ist kein ganzzahliges Verhältnis: Umrisse brechen auf, Gesicht und Bauchschuppen werden zu Rauschen, die Figur ist 75 px hoch und damit immer noch größer als Kanon-Figuren. Die feinen Details, für die man 128 bestellt, gehen dabei verloren. 128er-Figuren sind nur in Originalgröße sinnvoll (wie Voidrake und Lava-Golem im Bestand, `canvas: 128`). |
+| **Artefakte** | Keine losen Pixel, keine halbtransparenten Kanten. |
+| **Animation** | Flüssig, Farben und Gesicht stabil, keine Drehung zur Kamera; der Schwanz schwingt, die Beine schreiten. Technisch gut, inhaltlich die falsche Kreatur. |
+
+**Urteil:** v3 in 128×128 ist billig und zeichnet schön, hält aber die Körperform einer beinlosen Kreatur nicht verlässlich. Derselbe Text ergab in 128 und 256 einen stehenden Zweibeiner mit Schwanz und in 168 einen richtigen Meermann ohne Beine; das ist Würfelglück je Lauf, keine Frage der Größe. Zusammen mit dem Leviathan (mit Vorlage: aufgerichtet; ohne Vorlage: sitzender Drache statt Seeschlange) hielt v3 die Körperform in einem von fünf Monster-Versuchen. Ob eine deutlich schärfere Beschreibung („no legs, no feet, lower body is a single snake tail“) die Quote hebt, ist nicht getestet.
+
+### Größen 128 / 168 / 256 und die Ein-Generationen-Grenze der Animation
+
+**Freigabe und Ziel:** Chris am 07.12., wörtlich: „erstelle noch mal nur das haupt bild von einem 168x und 256x charakter. evtl können wir doch noch detaillierter werden, wichtig ist nur dass die animationen pro richtung immer 1 kosten! das ist das teure am ende!“ und: „was ich sehe bei 168x sind bis 12 frames nur 1 generation -> das wäre mega! (pixminimax) … Ich möchte dass du am ende bewertest und dass wir die höchste auflösung nehmen mit größtem detail und nähe an der vorlage die bei animationen 1 pro richtung kostet mit maximaler frame anzahl. Denke dann sieht es am smoothesten aus – bei bedenken sag mir gerne was anderes.“
+
+Vergleichsbogen: `pixellab-stilprobe-figuren-07-12/monster/vergleichsbogen-groessen.png`
+
+![Vergleichsbogen Größen](pixellab-stilprobe-figuren-07-12/monster/vergleichsbogen-groessen.png)
+
+Dieselbe Beschreibung (Abyssalfin) im Textweg, je Größe ein eigener Lauf; v3 liefert immer alle acht Rotationen, „nur das Hauptbild“ gibt es bei diesem Endpunkt nicht. Die drei Figuren sind deshalb drei verschiedene Zeichnungen, nicht dieselbe Figur in drei Auflösungen.
+
+#### Gemessen
+
+| Bestellung | erwartet (Doku) | **gemessen** | Canvas | Job |
+|---|---:|---:|---|---|
+| v3-Basis 128×128 | 3 | **3,0** | 128, Figur 120 px | `f61c910e-…` (oben) |
+| v3-Basis 168×168 | 5 | **5,0** | 168, Figur 153 px | `7caa3cbb-1945-46d3-9d6d-0baba355c855` |
+| v3-Basis 256×256 | 9 | **9,0** | 256, Figur 229 px | `38d87f1f-d04a-4703-bbe2-0d6403cbacb3` |
+| Animation Süd auf 128, **16** Bilder | 1 bis 2 | **1,0** | **168** | `4640045e-…` (oben) |
+| Animation Süd auf 168, **12** Bilder | 1 (Vorschau der Oberfläche) | **1,0** | **216** | `da55acab-2436-441b-93ce-56e62ed3a9c8` |
+| Animation Süd auf 256, **16** Bilder | 2 | **2,0** | **256** | `bfe94a08-fe73-4b9d-9dfc-52c03ce296dd` |
+
+**Die Vorschau der Oberfläche stimmt mit der Abrechnung überein:** 168er-Figur, Canvas 216, 12 Bilder, 1 Generation, genau wie in Chris’ Bildschirmfoto. PixelLab-IDs: 168 `fdba6eef-2a36-4b76-8b5c-806a42c478a3`, 256 `a4dbb5a4-f201-47f6-a83a-a4fe8c996a99`.
+
+Verbrauch dieses Abschnitts 17 Generationen; die ganze Monster-Probe **26**, die Stilprobe samt Amarie **34**.
+
+**Einen kostenfreien Kosten- oder Vorschau-Endpunkt für `/characters/animations` gibt es nicht** (geprüft: `openapi.json`, `llms.txt`, Werkzeugführer; nur `/pro-flash/cost` und `/estimate-skeleton`, beide nicht zuständig; kein Trockenlauf-Feld). Die Tabelle unten stützt sich deshalb auf die Regel im Werkzeugführer und auf sechs echte Abrechnungen.
+
+#### Wo die Grenze liegt
+
+Regel laut Werkzeugführer: pixminimax kostet 1 für jede Animation mit 4 oder 8 Bildern; längere folgen dem **hochskalierten Animations-Canvas** (Kante bis 64 px ×4, bis 128 px ×2, darüber ×1). Alle sechs Messpunkte passen auf eine Faustformel: **1 Generation, solange (hochskalierte Kante)² × Bildzahl unter 589.824 bleibt** (das ist 768²), sonst 2.
+
+| Messpunkt | hochskalierte Kante | Bilder | Kante² × Bilder | abgerechnet |
+|---|---:|---:|---:|---:|
+| 128er-Figur, Canvas 168 (heute) | 168 | 16 | 451.584 | 1 |
+| Kanon 80, Canvas 92 (21.11.) | 184 | 16 | 541.696 | 1 |
+| 168er-Figur, Canvas 216 (heute) | 216 | 12 | 559.872 | 1 |
+| Kanon 80, Canvas 96 (21.11.) | 192 | 16 | 589.824 | 2 |
+| Leviathan v3 80, Canvas 108 (heute) | 216 | 16 | 746.496 | 2 |
+| 256er-Figur, Canvas 256 (heute) | 256 | 16 | 1.048.576 | 2 |
+
+Die Formel ist aus den Messungen abgelesen, nicht von PixelLab bestätigt; für den oberen Bereich (40 Bilder) nennt die Doku höhere Werte als die Formel.
+
+**Entscheidend ist der Animations-Canvas, nicht die Figurgröße.** PixelLab wählt ihn selbst, etwa 30 % größer als die Figur, wenn die Bewegung Platz braucht (128 → 168, 168 → 216; 256 bleibt 256, das ist die Obergrenze).
+
+| Figur | Animations-Canvas (beobachtet) | 8 Bilder | 12 Bilder | 16 Bilder (Kanon) | 20 Bilder | **meiste Bilder für 1 Gen.** |
+|---|---|---:|---:|---:|---:|---|
+| 80, kompakt | 80 bis 92 (zählt 160 bis 184) | 1 | 1 | **1** (gemessen) | 1 bei Canvas 80 bis 84, sonst 2 (gerechnet) | 16, bei sehr kompakten 20 |
+| 80, ausladend | 96 bis 112 (zählt 192 bis 224) | 1 | 1 bis Canvas 108, bei 112 2 (gerechnet) | **2** (gemessen) | 2 | 12 |
+| 128 | 168 (bei Bestandsfiguren 132 bis 172) | 1 | 1 | **1** (gemessen) | 1 (gerechnet: 564.480) | **16 sicher, 20 wahrscheinlich** |
+| 128, Canvas wächst nicht | 128 (zählt 256) | 1 | 2 | 2 (Doku) | 2 | 8 |
+| 168 | 216 | 1 | **1** (gemessen) | 2 (gerechnet: 746.496, derselbe Wert wie die Leviathan-Messung) | 2 | **12** |
+| 256 | 256 | 1 (Doku) | 2 (gerechnet) | **2** (gemessen) | 3 (gerechnet) | **8** |
+
+Zwei Dinge fallen auf. Erstens: **128 ist die höchste Auflösung, bei der die volle Kanon-Bildzahl (16 + Startbild) 1 Generation kostet.** 168 schafft das nur mit 12 Bildern, 256 nur mit 8. Zweitens: es gibt bei 128 eine Falle. Bleibt der Animations-Canvas bei genau 128 (im Bestand: Lava-Golem), wird er verdoppelt gezählt und 16 Bilder kosten 2. v3-Figuren füllen den Rahmen fast ganz (120 von 128 px), darum ist das Wachsen auf 168 der Normalfall, garantiert ist es nicht.
+
+#### Gesamtkosten einer fertigen Figur (Basis + walk/angriff/treffer/tod in Süd/Ost/Nord)
+
+| Weg | Basis | Animationen | **Summe** | Bilder walk/angriff/tod | Herkunft |
+|---|---:|---:|---:|---|---|
+| Kanon 80 (`create-character-pro`, mit Porträt) | 10 | 12 bis 21 | **22 bis 31** (Schnitt 24,5) | 16 | Ist vom 21.11. |
+| v3 80, Textweg | 2 | 12 bis 21 | 14 bis 23 | 16 | Basis gemessen, Animation eine Richtung gemessen |
+| **v3 128, Textweg** | 3 | 12 | **15** | 16 | Basis und eine Richtung gemessen, elf gerechnet |
+| v3 168, Textweg, 12 Bilder | 5 | 12 | **17** | 12 | Basis und eine Richtung gemessen, elf gerechnet |
+| v3 168, Textweg, 16 Bilder | 5 | 21 | 26 | 16 | gerechnet |
+| v3 256, Textweg, 16 Bilder | 9 | 21 | 30 | 16 | Basis und eine Richtung gemessen |
+| v3 256, Textweg, 8 Bilder | 9 | 12 | 21 | 8 | gerechnet |
+| Kanon-Endpunkt in 128 (mit Porträt; 25 laut Doku, größer geht er nicht) | 25 | 12 | 37 | 16 | Doku, nicht bestellt |
+
+#### Bewertung gegen das Ziel, mit den Bedenken
+
+**(a) Kommt das Detail in der Arena an?** Nur zum Teil. Der Spiel-Motor zeichnet jede Figur auf dieselbe Höhe normiert: 52 px mal Arena-Maßstab, Faktor zwischen 0,3 und 1,8, ohne Glättung (`arena-engine/11-01-figur-pixel.js`, `zeichnePixelFigur`: `PIXEL_HOEHE`, `imageSmoothingEnabled=false`). Eine 120 px hohe Figur wird bei Maßstab 1 also auf 43 % verkleinert, eine 229 px hohe auf den Mindestfaktor 30 % (und steht dann mit 69 px sogar größer da als alle anderen). Der Bogen zeigt drei Maßstäbe:
+
+- **Maßstab 1,0 (52 px):** Der Kanon ist am besten lesbar. 128 und 168 werden zu dunklem Pixelrauschen, Gesicht und Schuppen sind weg; 256 ist ein dunkler Fleck.
+- **Maßstab 1,5 (78 px):** 128 und 168 lesbar, aber körnig; der Kanon wirkt grob, bleibt klar.
+- **Maßstab 2,0 (104 px):** Hier gewinnt die höhere Auflösung sichtbar, 128 sauber, 168 mit dem meisten Detail; der Kanon zeigt Klötzchen. 256 bleibt verrauscht, weil es immer noch auf 45 % verkleinert wird.
+
+Welchen Maßstab die Arena auf den Zielbildschirmen tatsächlich nutzt, ist hier **nicht gemessen**. Das lässt sich ohne eine einzige Generation prüfen, siehe (b).
+
+**(b) Stilbruch neben den vorhandenen Figuren?** Den Mix gibt es schon: von 367 Figuren im Index haben 328 den Canvas 80, **30 den Canvas 168** (darunter Lilithara aus Chris’ Kader, The Unseen, Noface, Draco; Figurhöhe 96 bis 126 px, Walk-Streifen mit 8 + 1 Bildern), **8 den Canvas 128** (A-Kalya, Kiti, Voidrake, Lava-Golem …) und eine 96. Wie eine hochaufgelöste Figur neben 80ern in der echten Arena aussieht, kann man also heute am Spielstand ansehen. Der eigentliche Bruch ist der Zeichenstil von v3 (realistische Proportionen, viele Farbstufen) gegen den gedrungenen Kanon, nicht die Pixelzahl.
+
+**(c) Datei- und Ladegröße.** Ein Walk-Süd als Einzelbilder: 78 kB (Canvas 108), 163 kB (168), 239 kB (216, nur 13 Bilder), 355 kB (256). Im Bestand wiegt eine ganze Figur im Median 92 kB (80), 178 kB (128), 260 kB (168). Schwerer wiegt der Speicher nach dem Entpacken, zwölf Streifen je Figur: rund 10 MB bei Canvas 108, 23 MB bei 168, 29 MB bei 216 (13 Bilder), 53 MB bei 256. Zwölf Figuren in einer Arena: etwa 115 MB, 275 MB, 350 MB, 640 MB. 128 ist damit gut tragbar, 256 nicht.
+
+**(d) Bildzahl.** Der Kanon hat 16 + 1 Bilder für walk, angriff und tod. 168 erzwingt für 1 Generation 12 Bilder, 256 nur 8; das ist weniger flüssig, also das Gegenteil von „am smoothesten“. Nur 128 hält die 16 (und laut Rechnung sogar 20). Der Motor kommt mit abweichender Bildzahl zurecht (der Index führt sie je Animation; die 168er im Bestand haben 9).
+
+**(e) Nähe zur Vorlage.** v3 nimmt **kein Porträt und kein Konzeptbild**, in keiner Größe. Es kennt nur Text oder ein fertiges Süd-Sprite (`reference_image`, höchstens 256×256), das es dann dreht. Das Porträt als Vorlage nimmt allein der Kanon-Endpunkt (`create-character-pro`, `create_from_concept`), und der endet bei 128 px und kostet dort 25. Höchste Auflösung und Nähe zur Vorlage gehen bei v3 also nicht zusammen. Dazu kommt die Körperform: Menschen trifft v3, Monster in dieser Probe in einem von fünf Läufen.
+
+**Optisch:** 128 ist der beste Kompromiss (klar gezeichnet, bei großem Maßstab deutlich feiner als der Kanon, verliert verkleinert am wenigsten). 168 hat am meisten Detail und in diesem Lauf die richtige Körperform, braucht aber großen Maßstab und 12 Bilder. 256 lohnt nicht: teuer, dunkel, verrauscht nach dem Verkleinern, 8 Bilder für 1 Generation, hoher Speicher.
+
+#### Empfehlung mit Zahlen
+
+**Favorit, wenn Chris bei v3 bleiben will: 128×128, Textweg, Animationen mit 16 Bildern (Kanon-Bildzahl), 1 Generation je Richtung. Fertige Figur 3 + 12 = 15 Generationen** statt 24,5 im Schnitt beim Kanon. Das ist nach Chris’ eigener Regel (höchste Auflösung, bei der die Animation mit den meisten Bildern 1 kostet) die richtige Größe: 168 wäre höher aufgelöst, hat aber nur 12 Bilder. Nur für Figuren mit Menschenkörper; nach jeder Animationsbestellung `usage.generations` und den Canvas prüfen (Falle Canvas 128).
+
+Vor einem Umstieg zwei Dinge, die kein oder wenig Guthaben kosten:
+
+1. **Sichtprüfung am echten Spielstand, 0 Generationen:** Lilithara (168) und A-Kalya (128) neben 80er-Figuren in Feldspiel, Bahn und Bühne bei 1920×1080 und 2560×1440 ansehen. Wirken sie dort schärfer oder nur körniger? Das entscheidet Bedenken (a) und (b) ehrlicher als jeder Bogen.
+2. **Eine vollständige 128er-Figur messen** (15 Generationen erwartet, eigene Freigabe): alle zwölf Richtungen, damit die elf gerechneten Werte belegt sind, und ob 20 Bilder wirklich noch 1 kosten.
+
+**Plan B, falls (a) oder (b) überwiegen oder die Porträt-Treue zählt: beim Kanon 80 bleiben** (`create-character-pro` mit Porträt, 10 + 12 bis 21). Den Animationsposten kann man auch dort drücken: ausladende Figuren (Canvas 96 bis 108) kosten mit 12 statt 16 Bildern 1 statt 2 je Richtung, das spart bis zu 9 Generationen je Figur, bei kompakten Figuren ändert sich nichts. Für Monster und alles ohne Menschenkörper ist der Kanon ohnehin der einzige verlässliche Weg.
+
+**Nicht empfohlen:** 256 (jede Rechnung dagegen) und 168 als Standard (12 Bilder, 17 Generationen, fast doppelter Speicher gegenüber 128).
+
 ### Empfehlung nach der Monster-Probe
 
-1. **Monster und alles ohne Menschenkörper: Kanon, nicht v3.** Aufrechte Haltung und menschliche Gliedmaßen sind ein Modellverhalten von v3, kein Zufallstreffer.
+1. **Monster und alles ohne Menschenkörper: Kanon, nicht v3.** Aufrechte Haltung und menschliche Gliedmaßen sind ein Modellverhalten von v3, kein Zufallstreffer; bei der beinlosen Kreatur kamen in zwei von drei Läufen zwei Beine dazu.
 2. **Wenn v3 für menschliche Kaderfiguren gewünscht ist** (Chris’ Favorit), dann mit zwei Auflagen: die Figur muss im 80er-Rahmen bei rund 60 px Höhe bleiben (sonst kosten die Animationen das Gesparte), und vor dem Umstieg gehört eine vollständige Figur mit allen zwölf Richtungen gemessen (etwa 14 bis 23 Generationen, braucht eigene Freigabe). Bisher ist für v3 genau eine Animationsrichtung gemessen.
-3. **Rechengröße für Planungen:** Basis 10 (Kanon), 2 (v3 Text) oder 1 (v3 mit Vorlage); Animationen 12 bis 21 je Figur, unabhängig vom Weg; die Vorschau „1 je Richtung“ gilt nur bis 92 px Canvas.
+3. **Größenwahl:** siehe „Empfehlung mit Zahlen“ im Abschnitt davor (Favorit v3 128×128 mit 16 Bildern für Figuren mit Menschenkörper, Plan B Kanon 80).
+4. **Rechengröße für Planungen:** Basis 10 (Kanon), 2 (v3 Text) oder 1 (v3 mit Vorlage); Animationen 12 bis 21 je Figur, unabhängig vom Weg; die Vorschau „1 je Richtung“ gilt bei 16 Bildern nur bis 92 px Animations-Canvas und wieder ab etwa 132 px, dazwischen 2.
 
 ## Dateien
 
 - `pixellab-stilprobe-figuren-07-12/vergleichsbogen.png`: Bogen (Zeilen Kanon / v3 / Pro Flash, 8 Richtungen in 2×, Lupe 3× Süd und Ost, Spielgröße auf dunklem Boden), gebaut mit `baue-vergleichsbogen.py`.
 - `pixellab-stilprobe-figuren-07-12/kanon/`, `v3/`, `proflash/`: je acht Rotationen 80×80.
 - `bestelle-stilprobe.py`, `bestellung-v3.json`, `bestellung-proflash.json`: Bestellweg und Job-Antworten.
-- `pixellab-stilprobe-figuren-07-12/monster/`: Monster-Probe. `vergleichsbogen-monster.png` (gebaut mit `baue-monsterbogen.py`: 8 Richtungen 2×, Lupe 3× Ost/Nord/West, Spielgröße auf Arena-Boden, Walk-Filmstreifen Kanon und v3), `kanon/`, `v3/`, `v3-60/` (je acht Rotationen), `v3-walk-south/` (17 Bilder 108×108), `bestelle-monster.py`, `bestellung-v3-basis.json`, `bestellung-v3-walk.json`, `bestellung-v3-basis60.json`.
+- `pixellab-stilprobe-figuren-07-12/monster/`: Monster-Probe. `vergleichsbogen-monster.png` (gebaut mit `baue-monsterbogen.py`: 8 Richtungen 2×, Lupe 3× Ost/Nord/West, Spielgröße auf Arena-Boden, Walk-Filmstreifen Kanon und v3), `kanon/`, `v3/`, `v3-60/` (je acht Rotationen), `v3-walk-south/` (17 Bilder 108×108), `bestelle-monster.py`, `bestellung-v3-basis.json`, `bestellung-v3-walk.json`, `bestellung-v3-basis60.json`. 128er-Probe: `vergleichsbogen-128.png` (`baue-bogen-128.py`: Kanon, v3 in Originalgröße, v3 auf 80 gerechnet, Arena-Boden, Filmstreifen), `kanon-abyssalfin/`, `v3-128/`, `v3-128-walk-south/` (17 Bilder 168×168), `bestellung-v3-basis128.json`, `bestellung-v3-walk128.json`. Größen-Probe: `vergleichsbogen-groessen.png` (`baue-bogen-groessen.py`: Originalgröße, Arena-Spielgröße in drei Maßstäben, drei Filmstreifen), `v3-168/`, `v3-256/`, `v3-168-walk-south/` (13 Bilder 216×216), `v3-256-walk-south/` (17 Bilder 256×256), `bestellung-v3-basis168.json`, `bestellung-v3-basis256.json`, `bestellung-v3-walk168.json`, `bestellung-v3-walk256.json`.
 
-Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60) sind nicht im Spiel.
+Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60, Abyssalfin v3 128, 168 und 256) sind nicht im Spiel.

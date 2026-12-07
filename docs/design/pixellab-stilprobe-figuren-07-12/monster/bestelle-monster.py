@@ -8,7 +8,15 @@ Zusatz (Chris, 07.12.: "v3 aber ggf. mit 60x60"): basis60 = dasselbe Monster im 
 (der Referenzmodus nimmt die Groesse der Vorlage, die Kanon-Sued ist 80x80 und 76 px breit). basis60 wurde
 bestellt (2,0 Gen.), dann zog Chris die 60er-Probe zurueck ("80x80 geht auf jeden Fall"): walk60 wurde NIE
 bestellt und ist unten gesperrt.
-Aufruf: PIXELLAB_API_KEY=... flock /tmp/pixellab-bestell.lock python3 -I bestelle-monster.py <basis|walk|basis60|walk60>
+Zweiter Zusatz (Chris, 07.12.: "128x128 mit v3 ... kreaturen die keine beine haben und was eine animation
+kostet"): basis128 = Abyssalfin (Kanon 4a011ffc-..., Meermann mit Flossenschwanz statt Beinen) im Textweg mit
+image_size 128x128, walk128 = eine Fortbewegungs-Animation Sued (pixminimax, 16 Bilder) darauf.
+Dritter Zusatz (Chris, 07.12.: "nur das haupt bild von einem 168x und 256x charakter ... wichtig ist nur dass die
+animationen pro richtung immer 1 kosten"): basis168 / basis256 = dieselbe Kreatur im Textweg in 168x168 und
+256x256 (v3 liefert immer alle 8 Rotationen), walk256 = dieselbe eine Animation auf der 256er-Figur.
+Vierter Zusatz (Chris, 07.12.: "bei 168x sind bis 12 frames nur 1 generation"): walk168 = Bestaetigung der
+Vorschau der Oberflaeche, dieselbe Animation auf der 168er-Figur mit frame_count 12.
+Aufruf: PIXELLAB_API_KEY=... flock /tmp/pixellab-bestell.lock python3 -I bestelle-monster.py <basis|walk|basis60|basis128|walk128|basis168|basis256|walk256|walk168>
 Schreibt bestellung-v3-<schritt>.json, v3/ bzw. v3-60/<richtung>.png, v3-walk-south/ bzw. v3-60-walk-south/<nn>.png."""
 import base64, json, os, subprocess, sys, time, urllib.request, urllib.error
 
@@ -26,7 +34,13 @@ SUBJEKT = ("a huge eastern sea serpent dragon with a long coiling dark blue-teal
            "golden mane and fins, large dark bat-like wings and two clawed forelegs")
 WALK = ("The sea serpent dragon slithers forward, its coiled body undulating in smooth waves and its wings "
         "beating slowly, then returns to the starting pose")
-MAX_GEN = {"basis": 1, "walk": 2, "basis60": 2, "walk60": 2}  # Erwartung laut Doku-Formel; mehr als 15 gesamt ist ausgeschlossen
+MAX_GEN = {"basis": 1, "walk": 2, "basis60": 2, "walk60": 2, "basis128": 3, "walk128": 2, "basis168": 5, "basis256": 9, "walk256": 2, "walk168": 2}
+# Abyssalfin: wortgleich der Erzeugungs-Prompt der Kanon-Figur (GET /characters/4a011ffc-2424-4d8d-84d4-0ce99f0de3df).
+BESCHREIBUNG_128 = ("A deep-sea humanoid merman creature with a long finned tail instead of legs, translucent fins, "
+                    "bioluminescent skin, full body pixel art character.")
+SUBJEKT_128 = "a deep-sea merman creature with a long finned tail instead of legs, translucent fins and bioluminescent skin"
+WALK_128 = ("glides forward on its long finned tail, the tail undulating from side to side and the arms swinging "
+            "naturally, then returns to the starting pose")  # Erwartung laut Doku-Formel; mehr als 15 gesamt ist ausgeschlossen
 
 
 def ruf(method, path, body=None):
@@ -90,16 +104,23 @@ def main():
         body = {"description": BESCHREIBUNG, "name": "Leviathan v3-Probe 60x60 07.12.",
                 "image_size": {"width": 60, "height": 60}, "view": "low top-down", "template_id": "custom"}
         zeig = body
-    elif schritt in ("walk", "walk60"):
-        quelle = "bestellung-v3-basis.json" if schritt == "walk" else "bestellung-v3-basis60.json"
+    elif schritt in ("basis128", "basis168", "basis256"):
+        g = int(schritt[5:])
+        endpoint = "/create-character-v3"
+        body = {"description": BESCHREIBUNG_128, "name": f"Abyssalfin v3-Probe {g}x{g} 07.12.",
+                "image_size": {"width": g, "height": g}, "view": "low top-down", "template_id": "custom"}
+        zeig = body
+    elif schritt in ("walk", "walk128", "walk256", "walk168"):
+        quelle = "bestellung-v3-basis" + schritt[4:] + ".json"
         cid = json.load(open(os.path.join(HIER, quelle)))["post_antwort"]["character_id"]
         endpoint = "/characters/animations"
-        body = {"character_id": cid, "mode": "pixminimax", "frame_count": 16,
-                "action_description": WALK, "animation_name": WALK,
-                "subject_description": SUBJEKT, "directions": ["south"]}
+        body = {"character_id": cid, "mode": "pixminimax", "frame_count": 12 if schritt == "walk168" else 16,
+                "action_description": WALK if schritt == "walk" else WALK_128,
+                "animation_name": WALK if schritt == "walk" else WALK_128,
+                "subject_description": SUBJEKT if schritt == "walk" else SUBJEKT_128, "directions": ["south"]}
         zeig = body
     else:
-        sys.exit("schritt: basis | walk | basis60 | walk60")
+        sys.exit("schritt: basis | walk | basis60 | basis128 | walk128 | basis168 | basis256 | walk256")
     log = {"schritt": schritt, "endpoint": endpoint, "body_ohne_bild": zeig, "erwartet_generationen_hoechstens": MAX_GEN[schritt],
            "balance_vorher": get("/balance")["subscription"]["generations"]}
     json.dump(log, open(ziel, "w"), indent=1, ensure_ascii=False)  # Sperrdatei VOR dem POST
@@ -128,7 +149,7 @@ def main():
     log["character"] = c
     log["balance_nachher"] = get("/balance")["subscription"]["generations"]
     json.dump(log, open(ziel, "w"), indent=1, ensure_ascii=False)
-    ordner = "v3" if schritt in ("basis", "walk") else "v3-60"
+    ordner = "v3" if schritt in ("basis", "walk") else "v3-" + schritt.replace("basis", "").replace("walk", "")
     if schritt.startswith("basis"):
         os.makedirs(os.path.join(HIER, ordner), exist_ok=True)
         for richtung, url in (c.get("rotation_urls") or {}).items():
