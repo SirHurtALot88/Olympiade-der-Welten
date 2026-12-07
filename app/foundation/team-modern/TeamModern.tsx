@@ -50,6 +50,9 @@ import { de } from "../transfermarkt-modern/tm-format";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamKopf, { type TeamReiterId } from "./TeamKopf";
+import KapitaenWahl from "./KapitaenWahl";
+import TeamKapitaen from "./TeamKapitaen";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
@@ -114,7 +117,7 @@ export type TeamModernProps = {
   openTeamProfileById: (teamId: string) => void;
   onOpenRanks?: () => void;
   selectedTeamCaptainPlayerId?: string | null;
-  assignTeamCaptainForSelectedTeam?: (playerId: string) => void | Promise<void>;
+  assignTeamCaptainForSelectedTeam?: (playerId: string, rolle?: "kapitaen" | "vize") => void | Promise<void>;
   assignTeamCaptainBusy?: boolean;
   gemerkteSpielerIds?: ReadonlySet<string> | null;
   onToggleSpielerMerken?: (playerId: string) => void;
@@ -395,6 +398,8 @@ export default function TeamModern(props: TeamModernProps) {
   const kapitaene = useMemo(() => (eigenesTeam ? buildCaptainCandidateProfiles(gameState, selectedTeam.teamId).slice(0, 8) : []), [eigenesTeam, gameState, selectedTeam.teamId]);
   const aktuellerKapitaen = kapitaene.find((k) => k.playerId === props.selectedTeamCaptainPlayerId) ?? null;
   const darfKapitaen = eigenesTeam && darfVerwalten && typeof props.assignTeamCaptainForSelectedTeam === "function";
+  // KAPITAENS-PROFIL (07.12.): mit Regel "profil" der neue Dialog und der Reiter „Kapitän“; mit "alt" die bisherige Wahl.
+  const profilAktiv = kapitaensProfilAktiv(gameState);
 
   function karte(s: KartenSpieler) {
     const { row } = s;
@@ -667,7 +672,7 @@ export default function TeamModern(props: TeamModernProps) {
                   </span>
                 ) : null}
                 {eigenesTeam ? (
-                  <button type="button" className={`tsm-chip kap${aktuellerKapitaen ? "" : " due"}`} onClick={() => { setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null); setKapitaenOffen(true); }} data-testid="team-kapitaen-knopf" id="foundation-teams-captain-picker" title={getTeamCaptainEffectsTooltip()}>
+                  <button type="button" className={`tsm-chip kap${aktuellerKapitaen ? "" : " due"}`} onClick={() => { setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null); setKapitaenOffen(true); }} data-testid="team-kapitaen-knopf" id="foundation-teams-captain-picker" title={getTeamCaptainEffectsTooltip(gameState)}>
                     {aktuellerKapitaen ? `Kapitän: ${aktuellerKapitaen.playerName}` : "Kapitän wählen"}
                   </button>
                 ) : null}
@@ -847,6 +852,27 @@ export default function TeamModern(props: TeamModernProps) {
           />
         ) : null}
 
+        {reiterTab === "kapitaen" ? (
+          <TeamKapitaen
+            gameState={gameState}
+            teamId={selectedTeam.teamId}
+            saveId={null}
+            eigenesTeam={darfKapitaen}
+            portraitVon={(player) => {
+              const m = props.getPlayerPortraitModel(player as unknown as TeamModernRow["player"]);
+              return { src: m.src, initials: m.initials };
+            }}
+            onWechseln={
+              darfKapitaen
+                ? () => {
+                    setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null);
+                    setKapitaenOffen(true);
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+
         {reiterTab === "liga" ? (
           <TeamLiga
             gameState={gameState}
@@ -862,9 +888,26 @@ export default function TeamModern(props: TeamModernProps) {
         ) : null}
       </div>
 
-      <BcSheet offen={kapitaenOffen} onSchliessen={() => setKapitaenOffen(false)} titel="Kapitän wählen" modal className="tsm-kapitaen">
+      {profilAktiv ? (
+        <KapitaenWahl
+          offen={kapitaenOffen}
+          gameState={gameState}
+          teamId={selectedTeam.teamId}
+          darfWaehlen={darfKapitaen}
+          busy={Boolean(props.assignTeamCaptainBusy)}
+          portraitVon={(player) => {
+            const m = props.getPlayerPortraitModel(player as unknown as TeamModernRow["player"]);
+            return { src: m.src, initials: m.initials };
+          }}
+          onSchliessen={() => setKapitaenOffen(false)}
+          onWaehlen={async (playerId, rolle) => {
+            await props.assignTeamCaptainForSelectedTeam?.(playerId, rolle);
+          }}
+        />
+      ) : null}
+      <BcSheet offen={kapitaenOffen && !profilAktiv} onSchliessen={() => setKapitaenOffen(false)} titel="Kapitän wählen" modal className="tsm-kapitaen">
         <div data-testid="team-kapitaen-blatt">
-          <p className="tsm-kap-intro">{getTeamCaptainEffectsTooltip()}</p>
+          <p className="tsm-kap-intro">{getTeamCaptainEffectsTooltip(gameState)}</p>
           {kapitaene.length === 0 ? (
             <p className="tsm-kap-intro">Erst nach den Käufen stehen Kapitäns-Kandidaten bereit.</p>
           ) : (

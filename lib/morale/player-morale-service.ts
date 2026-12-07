@@ -28,6 +28,15 @@ import {
   MORAL_UEBERTRAG_GLEICHE_SAISON,
 } from "@/lib/morale/morale-konstanten";
 import { buildPlayerDemands, selectTeamCaptain } from "@/lib/morale/player-demands-service";
+import {
+  anzahlGebuchterSpieltage,
+  kapitaensAufrichten,
+  kapitaensBindeFuer,
+  kapitaensKabinenfrieden,
+  kapitaensRueckhaltJeEreignis,
+} from "@/lib/morale/kapitaens-binde";
+import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { aktuellesTrainingsZielId, vorliebeArt, vorliebeMoral } from "@/lib/training/trainings-vorlieben";
@@ -544,7 +553,8 @@ function applyPlayerDemandMoraleImpact(input: {
   }
 
   const cappedDelta = roundValue(clamp(rawDelta, MORAL_FORDERUNGEN_UNTERGRENZE, MORAL_FORDERUNGEN_OBERGRENZE), 1);
-  if (cappedDelta < 0) {
+  // Alter Moral-Puffer nur mit Regel "alt"; mit "profil" rechnen Kabinenfrieden und Rueckhalt in `bucheKapitaensMoral`.
+  if (cappedDelta < 0 && !kapitaensProfilAktiv(input.gameState)) {
     const teamCaptain = selectTeamCaptain(input.gameState, input.team.teamId);
     const buffer = teamCaptain ? roundValue(Math.min(Math.abs(cappedDelta), teamCaptain.effects.moraleBuffer ?? 0), 1) : 0;
     if (buffer > 0) {
@@ -843,6 +853,88 @@ export function moralOhneWerbung(gameState: GameState, playerId: string, teamId:
   }
 }
 
+/** Mitschnitt der Kapitaens-Zeilen (nur waehrend `kapitaensMoralUrsachen` gesetzt); die Liste der Gruende ist auf 8 gekuerzt. */
+let kapitaensMitschnitt: PlayerMoraleReason[] | null = null;
+
+/**
+ * Die Kapitaens-Zeilen der Moral eines Spielers (Kabinenfrieden, Rueckhalt, Aufrichten, Wechsel), frisch gerechnet mit GENAU der Rechnung,
+ * die die Moral bucht. Fuer die Kachel „Moral gepuffert“ (gezeigt = gebucht), unabhaengig davon, ob die Zeile unter den acht gezeigten
+ * Gruenden steht.
+ */
+export function kapitaensMoralUrsachen(gameState: GameState, playerId: string, teamId: string): PlayerMoraleReason[] {
+  const player = gameState.players.find((entry) => entry.id === playerId) ?? null;
+  const rosterEntry = gameState.rosters.find((entry) => entry.playerId === playerId && entry.teamId === teamId) ?? null;
+  const team = gameState.teams.find((entry) => entry.teamId === teamId) ?? null;
+  if (!player || !rosterEntry || !team) return [];
+  const teamIdentity = gameState.teamIdentities.find((entry) => entry.teamId === teamId) ?? null;
+  const vorher = kapitaensMitschnitt;
+  kapitaensMitschnitt = [];
+  try {
+    computePlayerMorale({ gameState, player, rosterEntry, team, teamIdentity, renewalSalaryPreview: null });
+    return kapitaensMitschnitt;
+  } finally {
+    kapitaensMitschnitt = vorher;
+  }
+}
+
+/** Wie viele Spieltage der Moralpreis eines Wechsels mitten in der Saison den ganzen Kader trifft. */
+export const KAPITAENS_WECHSEL_MORAL = -3;
+export const KAPITAENS_WECHSEL_SPIELTAGE = 2;
+
+/**
+ * KAPITAENS-MORAL (Regel "profil"). Reihenfolge: erst Kabinenfrieden (prozentual auf Aerger aus Forderungen und Bank), dann Rueckhalt
+ * (je negativem Ereignis: Forderungen, Bank, Teamerfolg unter Erwartung), dann Aufrichten (nach verlorenem Spieltag, ganzer Kader), dann
+ * der Wechselpreis. Gibt die Summe zurueck und schreibt je Wirkung eine Zeile in `reasons`.
+ */
+function bucheKapitaensMoral(input: { gameState: GameState; team: Team; player: Player; reasons: PlayerMoraleReason[]; demandDelta: number }): number {
+  const { gameState, team, player, reasons } = input;
+  if (!kapitaensProfilAktiv(gameState)) return 0;
+  const binde = kapitaensBindeFuer(gameState, team.teamId);
+  if (!binde) return 0;
+  let summe = 0;
+  const wertVon = (id: string) => reasons.filter((r) => r.reasonId === id).reduce((s, r) => s + r.valueDelta, 0);
+  const bank = Math.min(0, wertVon("star_not_used") + wertVon("depth_not_used"));
+  const forderung = Math.min(0, input.demandDelta);
+  const teamErfolg = Math.min(0, wertVon("team_underperforming"));
+  // Kabinenfrieden
+  const kabine = kapitaensKabinenfrieden(gameState, team.teamId);
+  let aergerNachKabine = bank + forderung;
+  if (kabine && aergerNachKabine < 0) {
+    const delta = roundValue(-aergerNachKabine * kabine.anteil, 1);
+    if (delta !== 0) {
+      summe += delta;
+      aergerNachKabine += delta;
+      addReason(reasons, "kapitaen_kabinenfrieden", bindeGrund("Kabinenfrieden", binde.traeger), delta, "team_captain");
+    }
+  }
+  // Rueckhalt (nicht fuer den Traeger selbst)
+  const rueckhalt = kapitaensRueckhaltJeEreignis(gameState, team.teamId, player.id);
+  if (rueckhalt) {
+    const ereignisse = [bank, forderung, teamErfolg].filter((x) => x < 0);
+    let delta = 0;
+    for (const e of ereignisse) delta += rueckhalt.wert > 0 ? Math.min(Math.abs(e), rueckhalt.wert) : rueckhalt.wert;
+    delta = roundValue(delta, 1);
+    if (delta !== 0) {
+      summe += delta;
+      addReason(reasons, "kapitaen_rueckhalt", bindeGrund("Rückhalt", binde.traeger), delta, "team_captain");
+    }
+  }
+  // Aufrichten
+  const auf = kapitaensAufrichten(gameState, team.teamId);
+  if (auf) {
+    summe += auf.wert;
+    addReason(reasons, "kapitaen_aufrichten", bindeGrund("Aufrichten nach der Niederlage", binde.traeger), auf.wert, "team_captain");
+  }
+  // Wechselpreis: ganzer Kader −3 fuer zwei Spieltage nach dem Wechsel
+  const wechsel = binde.record?.wechsel;
+  if (wechsel && anzahlGebuchterSpieltage(gameState) - wechsel.anzahlGebuchtBeimWechsel < KAPITAENS_WECHSEL_SPIELTAGE) {
+    summe += KAPITAENS_WECHSEL_MORAL;
+    addReason(reasons, "kapitaen_wechsel_unruhe", "Unruhe nach dem Kapitänswechsel", KAPITAENS_WECHSEL_MORAL, "team_captain");
+  }
+  if (kapitaensMitschnitt) kapitaensMitschnitt.push(...reasons.filter((r) => r.reasonId.startsWith("kapitaen_")));
+  return roundValue(summe, 1);
+}
+
 function computePlayerMorale(input: {
   gameState: GameState;
   player: Player;
@@ -1077,6 +1169,10 @@ function computePlayerMorale(input: {
   });
   morale += demandDelta;
 
+  // KAPITAENS-PROFIL (07.12., lib/morale/kapitaens-binde.ts): Kabinenfrieden, Rueckhalt, Aufrichten und der Preis eines Wechsels. Nur mit
+  // Regel "profil"; jede Zeile traegt genau die gebuchten Punkte (gezeigt = gebucht).
+  morale += bucheKapitaensMoral({ gameState, team, player, reasons, demandDelta });
+
   // Team-Kapitän: Moral-Schub für den amtierenden Kapitän, Malus für einen abgesetzten Ego-Kapitän.
   // Es zählt nur der tatsächlich benannte (persistierte) Kapitän, nicht ein rechnerischer Vorschlag.
   const currentCaptain = (gameState.teamCaptains ?? []).find(
@@ -1085,6 +1181,11 @@ function computePlayerMorale(input: {
   if (currentCaptain && currentCaptain.playerId === player.id) {
     morale += 6;
     addReason(reasons, "team_captain_role_boost", "Traegt die Kapitaensbinde", 6, "team_captain");
+  } else if (currentCaptain?.wechsel?.vonPlayerId === player.id && kapitaensProfilAktiv(gameState)) {
+    // Mitten in der Saison abgesetzt (Regel "profil"): −5, mit Ego-Trait wie zur Saisonpause −12 bzw. −15; bis Saisonende.
+    const deposedDelta = hasTrait(player, "egomaniac") || hasTrait(player, "diva") ? -15 : hasTrait(player, "ambitious") || hasTrait(player, "eloquent") ? -12 : -5;
+    morale += deposedDelta;
+    addReason(reasons, "team_captain_deposed", abgesetztText(player), deposedDelta, "team_captain");
   } else {
     const priorCaptain = findPreviousSeasonTeamCaptain(gameState, team.teamId);
     if (priorCaptain && priorCaptain.playerId === player.id) {

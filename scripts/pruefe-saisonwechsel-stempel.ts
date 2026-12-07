@@ -56,6 +56,7 @@ import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaensProfilFuer } from "@/lib/resolve/kapitaens-profil";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { sponsorRegelFuer } from "@/lib/resolve/sponsor-regel";
@@ -150,6 +151,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wertungEinMass", "wertungEinMass", wertungEinMassFuer(gs, md)),
     z("wertungsModi", "wertungsModi", `solo=${modi.filter((m) => m === "solo").length}/team=${modi.filter((m) => m === "team").length} (${WERTUNGS_MODUS_BEIDE.length} mit beiden Modi)`),
     z("kapitaenRegel", "kapitaenRegel", `arena=${kapitaenArenaAktiv(gs)} verletzungHalb=${kapitaenVerletzungHalbiert(gs)}`),
+    z("kapitaensProfil", "kapitaensProfil", kapitaensProfilFuer(gs)),
     z("battlefieldFormat", "battlefieldFormat", battlefieldFormatFuer(gs, md)),
     z("basketballRegel", "basketballRegel", `${basketballRegelFuer(gs, md)} (Umschlag ${basketballFormatFuer(gs, md)})`),
     z("kampfRegel", "kampfRegel", kampfRegelFuer(gs, md)),

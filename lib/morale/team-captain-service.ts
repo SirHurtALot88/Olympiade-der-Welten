@@ -7,6 +7,8 @@ import {
   areTeamPowersEnabled,
 } from "@/lib/lineups/team-powers";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
+import { anzahlGebuchterSpieltage, baueKapitaensDatensatz, kapitaensVorschlag, naechsterSpieltag, profilStandVon } from "@/lib/morale/kapitaens-binde";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 
 const CAPTAIN_POSITIVE_TRAITS = new Set(["eloquent", "motivated", "ambitious", "disciplined", "resourceful", "loyal"]);
 
@@ -18,16 +20,22 @@ function getTraits(player: Pick<Player, "traitsPositive" | "traitsNegative">) {
   return [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map(normalizeTrait).filter(Boolean);
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
 
 function round(value: number, digits = 1) {
   return Number(value.toFixed(digits));
 }
 
-export function getTeamCaptainEffectsTooltip() {
-  return "Der Saison-Kapitän puffert Moral, dämpft Rivalitäts-Druck im Spieltag, nimmt Druck vom Vorstand und verstärkt eine gespielte Team-Power leicht.";
+/**
+ * Erklaersatz des Kapitaens. Verspricht nur, was wirkt (07.12.): Team-Powers sind abgeschaltet, der Rivalitaets-Druck kommt in der Arena nicht
+ * an; mit Regel "profil" nennt der Satz die acht Wirkungen.
+ */
+export function getTeamCaptainEffectsTooltip(gameState?: Parameters<typeof kapitaensProfilAktiv>[0]) {
+  if (gameState && kapitaensProfilAktiv(gameState)) {
+    return "Der Saison-Kapitän bringt ein Profil aus acht Wirkungen: Rückhalt, Aufrichten und Kabinenfrieden (Moral), Draht zum Vorstand, Strahlkraft (Werbegeld), Spielplan und Nervenstärke (Form in der Wertung, zusammen höchstens +3,0) und Härte (Erschöpfung). Jede Wirkung ist eine Stufe von −2 bis +5.";
+  }
+  return areTeamPowersEnabled()
+    ? "Der Saison-Kapitän puffert Moral, nimmt Druck vom Vorstand und verstärkt eine gespielte Team-Power leicht."
+    : "Der Saison-Kapitän puffert Moral bei verfehlten Forderungen und nimmt Druck vom Vorstand.";
 }
 
 /**
@@ -185,52 +193,9 @@ export function buildCaptainLeadershipBreakdown(
   ];
 }
 
+/** Datensatz eines Spielers als Kapitaen. EINE Rechenstelle (`baueKapitaensDatensatz`, lib/morale/kapitaens-binde.ts). */
 export function buildCaptainRecordForPlayer(gameState: GameState, teamId: string, player: Player): TeamCaptainRecord {
-  const ratings = getCachedPlayerRatingContractMap(gameState);
-  const traits = getTraits(player);
-  const stats = player.attributeSheetStats;
-  const traitBonus = traits.reduce(
-    (sum, trait) => sum + (CAPTAIN_POSITIVE_TRAITS.has(trait) ? 4 : trait === "renegade" || trait === "scandalous" ? 1.5 : 0),
-    0,
-  );
-  const leadershipScore = round(
-    (stats?.charisma ?? player.coreStats.soc ?? 0) * 0.32 +
-      (stats?.will ?? player.coreStats.men ?? 0) * 0.2 +
-      (stats?.determination ?? player.coreStats.pow ?? 0) * 0.18 +
-      (stats?.awareness ?? player.coreStats.men ?? 0) * 0.16 +
-      (ratings.get(player.id)?.mvs ?? player.ovr ?? 0) * 0.08 +
-      traitBonus,
-    1,
-  );
-  const style =
-    traits.includes("eloquent") || (stats?.charisma ?? 0) >= 70
-      ? "inspirer"
-      : traits.includes("renegade") || traits.includes("scandalous") || (stats?.torment ?? 0) >= 65
-        ? "enforcer"
-        : (stats?.awareness ?? 0) >= 70 || (stats?.intelligence ?? 0) >= 70
-          ? "operator"
-          : traits.includes("gambler")
-            ? "wildcard"
-            : "leader";
-
-  return {
-    seasonId: gameState.season.id,
-    teamId,
-    playerId: player.id,
-    playerName: player.name,
-    leadershipScore,
-    style,
-    effects: {
-      moraleBuffer: round(clamp(leadershipScore / 18, 1, 6), 1),
-      rivalryPressureReductionPct: round(clamp(leadershipScore / 3.5, 4, 24), 1),
-      teamPowerModifierPct: round(clamp(leadershipScore / 9, 1, 8), 1),
-      conflictSoftenChancePct: round(clamp(leadershipScore / 2.5, 6, 32), 1),
-    },
-    traitSignals: traits
-      .filter((trait) => CAPTAIN_POSITIVE_TRAITS.has(trait) || ["renegade", "scandalous", "gambler"].includes(trait))
-      .slice(0, 4),
-    source: "manual_assignment",
-  };
+  return baueKapitaensDatensatz(gameState, teamId, player, "manual_assignment");
 }
 
 export type TeamCaptainCandidateProfile = TeamCaptainRecord & {
@@ -271,7 +236,15 @@ export function hasPersistedTeamCaptain(gameState: GameState, teamId: string) {
   );
 }
 
-export function setTeamCaptain(gameState: GameState, teamId: string, playerId: string): GameState {
+export type KapitaensWahlRolle = "kapitaen" | "vize";
+
+/**
+ * SCHREIBWEG KAPITAEN / VIZE (07.12.). Zur Saisonpause und vor dem ersten gebuchten Spieltag frei; mitten in der Saison ist EIN Wechsel des
+ * Kapitaens erlaubt (Moralpreis in `player-morale-service.ts`: Kader −3 fuer zwei Spieltage, der Abgesetzte −5 bzw. mit Ego-Trait −12/−15,
+ * der Neue wirkt am ersten Spieltag halb). Ein zweiter Wechsel wird abgelehnt. Der Vize ist jederzeit frei. Kostet nie Geld.
+ */
+export function setTeamCaptain(gameState: GameState, teamId: string, playerId: string, opts: { rolle?: KapitaensWahlRolle } = {}): GameState {
+  const rolle = opts.rolle ?? "kapitaen";
   const player = gameState.players.find((entry) => entry.id === playerId);
   if (!player) {
     throw new Error("Spieler für Kapitänswahl nicht gefunden.");
@@ -280,13 +253,55 @@ export function setTeamCaptain(gameState: GameState, teamId: string, playerId: s
   if (!onRoster) {
     throw new Error("Nur Kader-Spieler können Kapitän werden.");
   }
+  const bisher = (gameState.teamCaptains ?? []).find((entry) => entry.seasonId === gameState.season.id && entry.teamId === teamId) ?? null;
+  const existing = (gameState.teamCaptains ?? []).filter((entry) => !(entry.seasonId === gameState.season.id && entry.teamId === teamId));
+  const gebucht = anzahlGebuchterSpieltage(gameState);
+
+  if (rolle === "vize") {
+    // Ohne ernannten Kapitaen wird der Vorschlag zugleich ernannt (sonst gaebe es einen Vize ohne Kapitaen).
+    const basis = bisher ?? (() => {
+      const v = kapitaensVorschlag(gameState, teamId, { ohneSpielerId: playerId });
+      return v ? buildCaptainRecordForPlayer(gameState, teamId, v.kapitaen) : null;
+    })();
+    if (!basis) throw new Error("Ohne Kapitän kann kein Vize ernannt werden.");
+    if (basis.playerId === playerId) throw new Error("Der Kapitän kann nicht zugleich Vize sein.");
+    const mitVize = { ...basis, vizePlayerId: player.id, vizePlayerName: player.name };
+    return { ...gameState, teamCaptains: [...existing, mitSchnappschuss(gameState, teamId, mitVize)] };
+  }
 
   const captain = buildCaptainRecordForPlayer(gameState, teamId, player);
-  const existing = (gameState.teamCaptains ?? []).filter(
-    (entry) => !(entry.seasonId === gameState.season.id && entry.teamId === teamId),
-  );
+  let wechsel: TeamCaptainRecord["wechsel"] = bisher?.wechsel ?? null;
+  if (bisher && bisher.playerId !== playerId && gebucht > 0 && kapitaensProfilAktiv(gameState)) {
+    if (bisher.wechsel) {
+      throw new Error("Der Kapitän wurde in dieser Saison schon einmal gewechselt. Der nächste Wechsel ist zur Saisonpause frei.");
+    }
+    wechsel = { matchdayId: naechsterSpieltag(gameState), vonPlayerId: bisher.playerId, vonPlayerName: bisher.playerName, anzahlGebuchtBeimWechsel: gebucht };
+  }
+  const vizeBleibt = bisher?.vizePlayerId && bisher.vizePlayerId !== playerId ? bisher.vizePlayerId : null;
   return {
     ...gameState,
-    teamCaptains: [...existing, captain],
+    teamCaptains: [
+      ...existing,
+      mitSchnappschuss(gameState, teamId, {
+        ...captain,
+        vizePlayerId: vizeBleibt,
+        vizePlayerName: vizeBleibt ? bisher?.vizePlayerName ?? null : null,
+        ...(wechsel ? { wechsel } : {}),
+      }),
+    ],
   };
+}
+
+function mitSchnappschuss(gameState: GameState, teamId: string, record: TeamCaptainRecord): TeamCaptainRecord {
+  return kapitaensProfilAktiv(gameState) ? { ...record, profilStand: profilStandVon(gameState, teamId, record) } : record;
+}
+
+/** Darf der Kapitaen jetzt noch gewechselt werden? Frei vor dem ersten gebuchten Spieltag; danach einmal je Saison (Regel "profil"). */
+export function kapitaensWechselStatus(gameState: GameState, teamId: string): { frei: boolean; moeglich: boolean; text: string } {
+  const bisher = (gameState.teamCaptains ?? []).find((entry) => entry.seasonId === gameState.season.id && entry.teamId === teamId) ?? null;
+  if (!bisher || anzahlGebuchterSpieltage(gameState) === 0 || !kapitaensProfilAktiv(gameState)) {
+    return { frei: true, moeglich: true, text: "Vor dem ersten Spieltag ist die Wahl frei." };
+  }
+  if (bisher.wechsel) return { frei: false, moeglich: false, text: "Der eine Wechsel dieser Saison ist verbraucht; zur Saisonpause wieder frei." };
+  return { frei: false, moeglich: true, text: "Ein Wechsel mitten in der Saison kostet den ganzen Kader 3 Moral; der Neue wirkt am ersten Spieltag halb." };
 }

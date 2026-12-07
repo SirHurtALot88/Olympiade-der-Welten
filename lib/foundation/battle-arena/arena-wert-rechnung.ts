@@ -32,7 +32,7 @@ import {
  * NUR LESEN: nichts hier schreibt in den Spielstand oder in den Motor.
  */
 
-export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator" | "ausruestung";
+export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator" | "ausruestung" | "saisonKapitaen";
 
 export type ArenaWertSchritt = {
   art: ArenaWertSchrittArt;
@@ -122,6 +122,8 @@ export function rechneArenaWert(input: {
   kapitaenHalbiert?: boolean;
   /** Ausruestungs-Aufschlag (Phase 2, `ausruestungWirkung`), im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
   ausruestung?: number | null;
+  /** Saison-Kapitaen (07.12., `kapitaensFormFuer`): Spielplan + Nervenstaerke im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
+  saisonKapitaen?: number | null;
 }): ArenaWertAufschluesselung {
   const basis = input.basis;
   const fm = input.formMoral && istZahl(input.formMoral.multiplier) ? input.formMoral : null;
@@ -139,7 +141,8 @@ export function rechneArenaWert(input: {
   const treffer = istZahl(input.mutatorTreffer) && input.mutatorTreffer > 0 ? input.mutatorTreffer : 0;
   const mutator = treffer * BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER;
   const ausruestung = istZahl(input.ausruestung) ? input.ausruestung : 0;
-  const formkanal = formkarte + kapitaen + ausruestung;
+  const saisonKapitaen = istZahl(input.saisonKapitaen) ? input.saisonKapitaen : 0;
+  const formkanal = formkarte + kapitaen + ausruestung + saisonKapitaen;
   const faktor = kapitaenArenaFaktor(input.disciplineId);
 
   const schritte: ArenaWertSchritt[] = [
@@ -165,6 +168,9 @@ export function rechneArenaWert(input: {
   ];
   if (ausruestung !== 0) {
     schritte.push({ art: "ausruestung", label: "Ausrüstung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
+  }
+  if (saisonKapitaen !== 0) {
+    schritte.push({ art: "saisonKapitaen", label: "Binde", delta: saisonKapitaen, text: "Saison-Kapitän: Spielplan und Nervenstärke als Form (zusammen höchstens +3,0)" });
   }
   return {
     disciplineId: input.disciplineId,

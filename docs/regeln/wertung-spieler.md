@@ -98,3 +98,26 @@ Verletzte trainieren nicht; Überlastung drückt die Form leicht. Kein Alter.
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
 Ausrüsten wirkt als flacher Eignungs-Aufschlag (`ausruestungWirkung`, `lib/ausruestung/ausruestung-wirkung.ts`, im Formkanal der Arena-Aufstellung): zwei Plätze je Spieler, ein Teil je Familie, Deckel +8, Regler 1,0 im Stempel `seasonState.ausruestungRegel`, kein Verschleiß, keine Bindung, Sperre ab Abgabe der Einsatzliste (auch zwischen D1 und D2), Captain verdoppelt nichts, verletzt halb; Vorgabe `OLY_AUSRUESTUNG` leer = `attribute` (seit Schritt 2 mit den Seiten, 06.12.; davor `besitz`), Rückweg `OLY_AUSRUESTUNG=besitz|aus|aus-sofort`; „abgegeben“ heißt Status `locked` (blosses Speichern sperrt nicht), die Belegung bei der Buchung steht als Schnappschuss im Spielstand. Alle acht Entscheidungen und die Schritt-1-API: `docs/design/ausruestung-phase2-mockup-06-12.md`.
+
+## Saison-Kapitän: Profil aus acht Wirkungen (Chris, 07.12.)
+
+Wörtlich: „ich finde beim kapitän sollte je nach stats oder traits des captains andere faktoren mehr oder weniger positiv sein die sich dann
+aufsummieren.“ Freigabe: „ja neues kapitänsmockup viel besser! … übernimm deine vorschläge direkt mit“, dazu: „Bitte auch darauf achten dass
+"SEIN/IHR" korrekt genutzt wird da wir einige weibliche charaktere haben!“
+
+Der Saison-Kapitän (Binde, `gameState.teamCaptains`, nicht das C der Einsatzliste) bringt acht Wirkungen, jede eine Stufe −2 … +5 als Summe aus
+Attribut-Mix, Rollen-Bonus (Rolle wie bisher hergeleitet), Traits und Teampassung: Rückhalt, Aufrichten, Kabinenfrieden (Moral), Draht zum
+Vorstand (gefühlter Druck, nie Geld), Strahlkraft (Posten „Kapitän“ im Team-Anteil am Werbegeld), Spielplan und Nervenstärke (Form im
+Formkanal der Arena-Aufstellung, zusammen −1,4 … +3,0 je Spieler und Disziplin, voll nur mit dem Kapitän auf dem Platz, sonst halb), Härte
+(Erschöpfungs-Aufbau). Gesamtdeckel 24 auf die positiven Stufen. **Eine Rechenstelle:** `lib/morale/kapitaens-profil-rechner.ts`
+(Profil), `lib/morale/kapitaens-binde.ts` (Träger, Vize, Wirkorte), `lib/morale/kapitaens-form.ts` (Form); Anzeige und Buchung lesen dieselben
+Funktionen. Vize gibt die Hälfte seiner besten Wirkung dazu und trägt die Binde mit eigenem Profil, solange der Kapitän verletzt ist oder das
+Team verlassen hat. Wechsel mitten in der Saison einmal (Kader −3 Moral für zwei Spieltage, der Neue wirkt am ersten Spieltag halb, der
+Abgesetzte −5 bzw. mit Ego-Trait −12/−15), zur Saisonpause frei, kostet nie Geld. Mensch und KI wählen mit derselben Funktion
+(`kapitaensVorschlag`); ohne Wahl wird der Vorschlag ernannt (Delegationsbereich „Kapitän und Vize“), ein Spieltag wartet nie.
+Texte geschlechtsrichtig über `lib/morale/kapitaens-sprache.ts` (m/f, neutral ohne Pronomen).
+Stempel `seasonState.kapitaensProfil = { seasonId, regel: "profil" | "alt" }` (`lib/resolve/kapitaens-profil.ts`, Abfrage nur
+`kapitaensProfilFuer(gameState)`): neues Battle-Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel, Manager-Modus bleibt
+`alt`. Rückweg `OLY_KAPITAENS_PROFIL=alt` (neue Saisons), Notbremse `=alt-sofort`, nur Server. Abnahme: rho/Pp unberührt (gemessen ohne
+Form), Fingerabdruck gleich Soll; Einfluss-Messung `scripts/miss-kapitaens-form.mjs --node`. Bau und Messwerte:
+`docs/design/kapitaen-bau-07-12.md`.

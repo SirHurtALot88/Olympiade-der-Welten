@@ -42,6 +42,7 @@ import { getSeasonDisciplineScheduleEntry, isDoubledBattleSeason } from "@/lib/s
 import { applyTrainingRecoveryImpact } from "@/lib/training/training-recovery-impact";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
+import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -485,11 +486,12 @@ function round(value: number, digits = 2) {
 function getPlayerMatchdayFatigueLoad(
   player: Pick<Player, "traitsPositive" | "traitsNegative">,
   intensity: MatchdayIntensityStage = "normal",
+  haerteFaktor = 1,
 ) {
   return berechneEinsatzLast({
     regel: "alt",
     altGrundlast: MATCHDAY_FATIGUE_LOAD,
-    traitMultiplikator: getPlayerFatigueLoadMultiplier(player),
+    traitMultiplikator: mitHaerte(getPlayerFatigueLoadMultiplier(player), haerteFaktor),
     einsatzMultiplikator: INTENSITY_FATIGUE_MULT[intensity],
   });
 }
@@ -505,11 +507,12 @@ function getPlayerMatchdayFatigueLoad(
 function getPlayerMatchdayFatigueLoadForUse(
   player: Pick<Player, "traitsPositive" | "traitsNegative" | "attributeSheetStats">,
   use: Pick<MatchdayUse, "intensity" | "slots">,
+  haerteFaktor = 1,
 ) {
   if (use.slots.length === 0) {
-    return getPlayerMatchdayFatigueLoad(player, use.intensity);
+    return getPlayerMatchdayFatigueLoad(player, use.intensity, haerteFaktor);
   }
-  const traitMultiplikator = getPlayerFatigueLoadMultiplier(player);
+  const traitMultiplikator = mitHaerte(getPlayerFatigueLoadMultiplier(player), haerteFaktor);
   let last = 0;
   for (const slot of use.slots) {
     const kandidat = berechneEinsatzLast({
@@ -522,6 +525,11 @@ function getPlayerMatchdayFatigueLoadForUse(
     if (kandidat > last) last = kandidat;
   }
   return last;
+}
+
+/** Trait-Multiplikator mal Haerte-Faktor des Kapitaens; Faktor 1 laesst die Zahl bit-gleich. */
+function mitHaerte(traitMultiplikator: number, haerteFaktor: number): number {
+  return haerteFaktor === 1 ? traitMultiplikator : traitMultiplikator * haerteFaktor;
 }
 
 /** Der Trait-Multiplikator der Last — für die Einsatzlisten-Vorschau, die die Last je Platz selbst rechnet. */
@@ -545,7 +553,8 @@ function getPlayerMatchdayFatigueDelta(input: {
   teamId: string;
   use: Pick<MatchdayUse, "intensity" | "slots">;
 }) {
-  const load = getPlayerMatchdayFatigueLoadForUse(input.player, input.use);
+  // KAPITAENS-PROFIL (07.12.): Haerte des Saison-Kapitaens (1,5 % je Stufe weniger Aufbau; Regel "alt" = Faktor 1, Zahl unveraendert).
+  const load = getPlayerMatchdayFatigueLoadForUse(input.player, input.use, kapitaensHaerteFaktor(input.gameState, input.teamId));
   const credit = getPlayerActiveRecoveryCredit(input.gameState, input.teamId, input.player.trainingMode);
   return credit === 0 ? load : round(load - credit);
 }
@@ -596,6 +605,8 @@ export function projectMatchdayInjuryRisk(input: {
    */
   regel?: BelastungsRegelVersion;
   slot?: { stufe: BelastungsStufe; resistenz: number | null | undefined } | null;
+  /** KAPITAENS-PROFIL: Haerte-Faktor des Teams (`kapitaensHaerteFaktor`), damit Anzeige und Buchung dieselbe Last sehen. Ohne Angabe 1. */
+  haerteFaktor?: number;
 }): MatchdayInjuryRiskProjection {
   const intensity = input.intensity ?? "normal";
   const matchdayLoad =
@@ -603,11 +614,11 @@ export function projectMatchdayInjuryRisk(input: {
       ? berechneEinsatzLast({
           regel: "v2",
           altGrundlast: MATCHDAY_FATIGUE_LOAD,
-          traitMultiplikator: getPlayerFatigueLoadMultiplier(input.player),
+          traitMultiplikator: mitHaerte(getPlayerFatigueLoadMultiplier(input.player), input.haerteFaktor ?? 1),
           einsatzMultiplikator: INTENSITY_FATIGUE_MULT[intensity],
           slot: input.slot,
         })
-      : getPlayerMatchdayFatigueLoad(input.player, intensity);
+      : getPlayerMatchdayFatigueLoad(input.player, intensity, input.haerteFaktor ?? 1);
   const activeRecovery = Math.max(0, input.activeRecovery ?? 0);
   // Gleiche Rechnung wie im Roll-Loop: getPlayerCurrentFatigue klemmt die aktuelle Fatigue,
   // danach klemmt die Summe erneut — beides hier gespiegelt, damit Randfaelle (>100) identisch fallen.

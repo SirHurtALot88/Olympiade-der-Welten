@@ -469,6 +469,51 @@ export type TeamCaptainRecord = {
   };
   traitSignals: string[];
   source: string;
+  /**
+   * KAPITAENS-PROFIL (07.12., docs/design/kapitaen-bau-07-12.md): der Vize-Kapitaen. Gibt die Haelfte seiner besten Wirkung dazu und
+   * traegt die Binde mit eigenem Profil, solange der Kapitaen verletzt ist oder das Team verlassen hat. Fehlt = kein Vize.
+   */
+  vizePlayerId?: string | null;
+  vizePlayerName?: string | null;
+  /**
+   * Der eine Wechsel mitten in der Saison (ganzer Kader −3 Moral fuer zwei Spieltage, der Neue wirkt am ersten Spieltag `matchdayId`
+   * halb, der Abgesetzte verliert Moral). Fehlt = kein Wechsel in dieser Saison. Zur Saisonpause frei.
+   */
+  wechsel?: { matchdayId: string | null; vonPlayerId: string; vonPlayerName: string; anzahlGebuchtBeimWechsel: number } | null;
+  /**
+   * Schnappschuss der Profile (Stufen je Wirkung vor dem Gesamtdeckel), vom Server bei Ernennung, beim Laden und nach jedem Spieltag frisch
+   * aus den Attributen gerechnet. Browser und Server lesen dieselben Stufen (der Browser kennt die Attributblaetter fremder Teams nicht).
+   */
+  profilStand?: {
+    kapitaen: Record<string, number>;
+    kapitaenRolle: TeamCaptainRecord["style"];
+    vize?: Record<string, number> | null;
+    vizeRolle?: TeamCaptainRecord["style"] | null;
+  } | null;
+};
+
+/**
+ * KAPITAENS-BILANZ (07.12.): was die Binde an einem gebuchten Spieltag bewirkt hat, je Team und Seite. Rein Anzeige (Kachel „Was die Binde
+ * in dieser Saison bewirkt hat“); die Wirkungen selbst bucht jede Stelle aus `lib/morale/kapitaens-binde.ts`.
+ */
+export type KapitaensBilanzEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  side: "d1" | "d2";
+  disciplineId: string;
+  traegerId: string;
+  traegerName: string;
+  vertretung: boolean;
+  halb: boolean;
+  gegnerTeamIds: string[];
+  rivale: boolean;
+  kapitaenAufgestellt: boolean;
+  /** Kapitaens-Karte dieser Seite (Spielplan), sonst null. */
+  karte: { farbe: string; wert: number } | null;
+  /** Gebuchte Kapitaens-Form je Aufgestelltem (nach Deckel). */
+  form: Array<{ playerId: string; plan: number; nerven: number; summe: number }>;
+  stufen: Record<string, number>;
 };
 
 export type StandingRecord = {
@@ -1407,7 +1452,7 @@ export type TeamControlSettings = {
 };
 
 /** Die Bereiche, die ein menschlicher Manager selbst entscheidet oder an die KI abgibt. */
-export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand";
+export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand" | "kapitaen";
 
 /** Die drei festen Stufen; Einzelschalter in `TeamDelegation.bereiche` gehen ihnen vor. */
 export type DelegationStufe = "voll_selbst" | "halbautomatik" | "voll_ki";
@@ -4522,6 +4567,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts, docs/design/kapitaen-bau-07-12.md): welche Regel der Saison-Kapitaen
+   * dieser Saison rechnet. "profil" = acht Wirkungen (Rueckhalt ... Haerte), "alt" = Fuehrungswert-Formel. Gesetzt beim Anlegen und
+   * beim Saisonwechsel; ein laufender Spielstand bekommt beim Laden "alt" fuer die laufende Saison.
+   */
+  kapitaensProfil?: { seasonId: string; regel: "profil" | "alt" } | null;
+  /** KAPITAENS-BILANZ (07.12.): gebuchte Kapitaens-Wirkungen je Spieltag, Team und Seite (nur Anzeige, `KapitaensBilanzEintrag`). */
+  kapitaensBilanz?: KapitaensBilanzEintrag[] | null;
   /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
   transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

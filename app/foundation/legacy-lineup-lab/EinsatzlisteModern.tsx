@@ -58,6 +58,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
+import { kapitaensFormVorschau, kapitaensKarteAusAuswahl } from "@/lib/morale/kapitaens-form";
 import { beitragText, deltaText, einsatzRechnung, platzTeile } from "@/lib/ausruestung/ausruestung-seite-modell";
 import { ATTRIBUT_LABEL, FAMILIE_BY_ID, SELTENHEIT_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { MiniTeil, SELTENHEIT_FARBE, TeilIcon } from "@/app/foundation/ausruestung/TeilIcon";
@@ -926,6 +927,30 @@ export default function EinsatzlisteModern(props: Props) {
     gs && eigenTeamId && gs.ausruestung
       ? ausruestungWirkung(gs, eigenTeamId, playerId, disziplinId, ausruestungMatchdayId, { verletzt: heuteVerletztGebucht.has(playerId) })
       : null;
+  // SAISON-KAPITAEN (07.12., lib/morale/kapitaens-form.ts): Spielplan + Nervenstaerke als Form, aus DERSELBEN Rechnung wie der Arena-Adapter,
+  // hier mit der aktuellen (auch ungespeicherten) Auswahl und Kartenwahl. Regel "alt": null, nichts aendert sich.
+  const kapitaensFormJeSeite = useMemo(() => {
+    const ergebnis = {} as Record<Seite, ReturnType<typeof kapitaensFormVorschau>>;
+    const md = ausruestungMatchdayId;
+    const karte = kapitaensKarteAusAuswahl(
+      {
+        d1: [formCardControlsBySide?.d1?.primarySelectedId, formCardControlsBySide?.d1?.secondarySelectedId],
+        d2: [formCardControlsBySide?.d2?.primarySelectedId, formCardControlsBySide?.d2?.secondarySelectedId],
+      },
+      context?.formCards ?? [],
+    );
+    for (const sd of SEITEN) {
+      const d = (sd === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2) ?? null;
+      const aufgestellt = slots
+        .filter((slot) => slot.disciplineSide === sd)
+        .map((slot) => selections[slot.key])
+        .filter((aid): aid is string => Boolean(aid))
+        .map((aid) => rosterCardByActivePlayerId.get(aid)?.id)
+        .filter((id): id is string => Boolean(id));
+      ergebnis[sd] = gs && eigenTeamId && md && d ? kapitaensFormVorschau({ gameState: gs, teamId: eigenTeamId, matchdayId: md, disciplineId: d.disciplineId, side: sd, aufgestellt, karte }) : null;
+    }
+    return ergebnis;
+  }, [gs, eigenTeamId, ausruestungMatchdayId, formCardControlsBySide, context, slots, selections, rosterCardByActivePlayerId]);
   const arenaWertFuer = (aid: string | null | undefined, slotKey: string | null | undefined): ArenaWertAufschluesselung | null => {
     if (!aid || !slotKey || !gs) return null;
     const slot = slots.find((entry) => entry.key === slotKey);
@@ -947,6 +972,7 @@ export default function EinsatzlisteModern(props: Props) {
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
       ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
+      saisonKapitaen: kapitaensFormJeSeite[slot.disciplineSide]?.jeSpieler.get(spieler.id)?.summe ?? 0,
     });
   };
 

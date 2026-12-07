@@ -85,6 +85,8 @@ type SaveActionBody =
       saveId: string;
       teamId: string;
       playerId: string;
+      /** KAPITAENS-PROFIL (07.12.): "vize" ernennt den Vize-Kapitaen; fehlt = Kapitaen. */
+      rolle?: "kapitaen" | "vize";
     } & RoomWriteContextFields)
   | ({
       action: "new-game-flow-step";
@@ -658,7 +660,8 @@ export async function POST(request: Request) {
 
     let nextGameState: GameState;
     try {
-      nextGameState = setTeamCaptain(sourceSave.gameState, body.teamId, body.playerId);
+      // KAPITAENS-PROFIL (07.12.): `rolle` "vize" ernennt den Vize; ein zweiter Wechsel mitten in der Saison wird abgelehnt (400 mit Grund).
+      nextGameState = setTeamCaptain(sourceSave.gameState, body.teamId, body.playerId, { rolle: body.rolle === "vize" ? "vize" : "kapitaen" });
     } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

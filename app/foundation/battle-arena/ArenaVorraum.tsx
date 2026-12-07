@@ -853,7 +853,7 @@ export function ArenaVorstellung({
       : (tafel.zeilenHinweis ?? "Gleiche Zeile = gleicher Slot auf beiden Seiten.");
   return (
     <div className="oly-vst-huelle" data-testid="arena-vorstellung" data-art={art}>
-      <div className="oly-vst" style={kulisse?.bild ? { ["--bild" as string]: `url(${kulisse.bild})` } : undefined}>
+      <div className={`oly-vst${tafel.kapitaensMoment ? " mit-moment" : ""}`} style={kulisse?.bild ? { ["--bild" as string]: `url(${kulisse.bild})` } : undefined}>
         <div className="bild" aria-hidden />
         <div className="kopf">
           <div className="dz">
@@ -924,6 +924,7 @@ export function ArenaVorstellung({
             {tafel.teams[1] ? <Teamtafel team={tafel.teams[1]} disziplinName={disziplinName} /> : <div />}
           </div>
         )}
+        {tafel.kapitaensMoment ? <KapitaensBauchbinde moment={tafel.kapitaensMoment} teams={tafel.teams} /> : null}
         <div className="fuss">
           <span className="hin" title={hinweis}>
             {slotText ? (
@@ -967,6 +968,39 @@ export function ArenaVorstellung({
             Zur Arena
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * KAPITAENS-MOMENT (07.12., Mockup `kapitaen-07-12.html?ansicht=moment`): Bauchbinde der Binde des eigenen Teams vor der Disziplin. Kein Wuerfel:
+ * sie zeigt die Form, die `kapitaensFormSeite` in genau dieser Disziplin bucht (gezeigt = gebucht). Negative Stufe: derselbe Moment in Rot.
+ */
+function KapitaensBauchbinde({ moment, teams }: { moment: NonNullable<VorstellungTafel["kapitaensMoment"]>; teams: VorstellungTafel["teams"] }) {
+  const eigen = teams.find((t) => t.eigen) ?? null;
+  const zelle = eigen?.zellen.find((z) => z?.playerId === moment.traegerId) ?? null;
+  const bild = zelle?.portraitUrl ?? null;
+  const minus = moment.moment.ton === "minus";
+  return (
+    <div className={`bauch${minus ? " minus" : ""}`} data-testid="arena-kapitaens-moment">
+      {bild ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={bild} alt="" />
+      ) : (
+        <span className="binde-gross">K</span>
+      )}
+      <div className="text">
+        <span className="gk">{moment.text.kopf}</span>
+        <b>{moment.text.titel}</b>
+        <span className="satz">{moment.text.satz}</span>
+      </div>
+      <div className="ch">
+        {moment.text.chips.map((c) => (
+          <span key={c} className={c.startsWith("Nerven") || c.startsWith("Spielplan") ? "g t" : "t"}>
+            {c}
+          </span>
+        ))}
       </div>
     </div>
   );

@@ -218,3 +218,21 @@
 /* Offene Aufschluesselung: Zelle und Zeile ueber die Nachbarn heben, sonst schneidet overflow:hidden der Zelle sie ab. */
 .oly-vst .spz.pop-an{overflow:visible;z-index:40}
 .oly-vst .zeile:has(.spz.pop-an){z-index:40}
+
+/* KAPITAENS-MOMENT (07.12., Mockup kapitaen-07-12.html?ansicht=moment): Bauchbinde als eigene Zeile zwischen Tafel und Fuss, damit nichts
+   ueberdeckt wird. Gold = Form in der Wertung, Rot bei negativer Stufe. */
+.oly-vst.mit-moment{grid-template-rows:auto minmax(0,1fr) auto calc(4.6*var(--u))}
+.oly-vst .bauch{display:grid;grid-template-columns:calc(6.4*var(--u)) minmax(0,1fr) auto;gap:calc(1.2*var(--u));align-items:center;margin:0 calc(1.2*var(--u)) calc(.8*var(--u));padding:calc(.7*var(--u)) calc(1.2*var(--u));border-radius:calc(.8*var(--u));border:1px solid rgba(240,195,90,.7);background:linear-gradient(90deg,rgba(28,22,8,.96),rgba(12,16,23,.96));box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) rgba(0,0,0,.6)}
+.oly-vst .bauch.minus{border-color:rgba(255,96,88,.7);background:linear-gradient(90deg,rgba(40,10,8,.96),rgba(12,16,23,.96))}
+.oly-vst .bauch>img{width:calc(6.4*var(--u));height:calc(6.4*var(--u));border-radius:calc(.6*var(--u));object-fit:cover;border:2px solid var(--gold)}
+.oly-vst .bauch.minus>img{border-color:var(--warn)}
+.oly-vst .bauch .binde-gross{display:grid;place-items:center;width:calc(6.4*var(--u));height:calc(6.4*var(--u));border-radius:calc(.6*var(--u));background:var(--gold);color:#17120a;font-weight:700;font-size:calc(3*var(--u))}
+.oly-vst .bauch .text{display:flex;flex-direction:column;gap:calc(.2*var(--u));min-width:0}
+.oly-vst .bauch .gk{color:var(--gold);font-size:calc(.85*var(--u));letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.oly-vst .bauch.minus .gk{color:var(--warn)}
+.oly-vst .bauch b{font-family:var(--haus);font-size:calc(2*var(--u));color:var(--creme);line-height:1.05}
+.oly-vst .bauch .satz{font-size:calc(1.05*var(--u));color:var(--tinte);line-height:1.25}
+.oly-vst .bauch .ch{display:flex;flex-wrap:wrap;gap:calc(.5*var(--u));justify-content:flex-end;max-width:calc(30*var(--u))}
+.oly-vst .bauch .ch span{padding:calc(.15*var(--u)) calc(.7*var(--u));border-radius:calc(.4*var(--u));background:var(--flaeche-3);border:1px solid var(--linie-2);font-weight:700;font-size:calc(1*var(--u));white-space:nowrap}
+.oly-vst .bauch .ch span.g{border-color:rgba(240,195,90,.7);color:var(--gold)}
+.oly-vst .bauch.minus .ch span.g{border-color:rgba(255,96,88,.7);color:var(--warn)}

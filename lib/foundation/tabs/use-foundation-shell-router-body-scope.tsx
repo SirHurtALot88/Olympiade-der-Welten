@@ -228,6 +228,7 @@ import { buildMatchdaySummary, getMatchdaySummaryOptions } from "@/lib/foundatio
 import { buildSeasonReadinessChecklist } from "@/lib/foundation/season-readiness-checklist";
 import { normalizeLineupDisciplineFieldName } from "@/lib/lineups/team-discipline-ranks";
 import { buildTeamPlayerDemandMap, selectTeamCaptain } from "@/lib/morale/player-demands-service";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import {
   buildCaptainCandidateProfiles,
   getTeamCaptainEffectsTooltip,
@@ -7026,8 +7027,8 @@ export function useFoundationShellRouterBodyScope({
       return;
     }
     if (targetPanel === "captain-picker") {
-      // Kapitänswahl ist jetzt im Kader-Tab eingebettet (wie die AI-Teams).
-      setSelectedTeamDetailTab("roster");
+      // Kapitänswahl ist jetzt im Kader-Tab eingebettet (wie die AI-Teams); mit Kapitaens-Profil (07.12.) fuehrt der Weg auf den Reiter „Kapitän“.
+      setSelectedTeamDetailTab(kapitaensProfilAktiv(gameState) ? "kapitaen" : "roster");
       setFoundationView(resolveFoundationViewTarget("teams"), setActiveView);
       setShowGameFlowPanel(false);
       scrollToFoundationTarget("foundation-teams-captain-picker");
@@ -10474,7 +10475,7 @@ export function useFoundationShellRouterBodyScope({
 
     setFoundationView("homeV2", setActiveView);
   };
-  const assignTeamCaptainForSelectedTeam = async (playerId: string) => {
+  const assignTeamCaptainForSelectedTeam = async (playerId: string, rolle: "kapitaen" | "vize" = "kapitaen") => {
     if (!selectedTeam || readMeta.readOnly || assignTeamCaptainBusy) {
       if (readMeta.readOnly) {
         showReadOnlyNotice();
@@ -10488,7 +10489,7 @@ export function useFoundationShellRouterBodyScope({
 
     setAssignTeamCaptainBusy(true);
     try {
-      const optimisticGameState = setTeamCaptain(gameState, selectedTeam.teamId, playerId);
+      const optimisticGameState = setTeamCaptain(gameState, selectedTeam.teamId, playerId, { rolle });
       setGameState(optimisticGameState);
       const response = await fetch(
         `/api/singleplayer-state?${new URLSearchParams({
@@ -10506,12 +10507,14 @@ export function useFoundationShellRouterBodyScope({
               saveId: activeSaveId,
               teamId: selectedTeam.teamId,
               playerId,
+              rolle,
             }),
           ),
         },
       );
       if (!response.ok) {
-        throw new Error("Kapitän konnte nicht gespeichert werden.");
+        const fehler = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(fehler?.error ?? "Kapitän konnte nicht gespeichert werden.");
       }
       updateNewGameFlowStepStatus("appoint_captain", "completed");
       const captain = optimisticGameState.teamCaptains?.find(

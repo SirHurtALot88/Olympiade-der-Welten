@@ -6,9 +6,10 @@ import type {
   RosterEntry,
   TeamCaptainRecord,
 } from "@/lib/data/olyDataTypes";
+import { baueKapitaensDatensatz, kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
-import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { buildTrainingModeDemandRecord } from "@/lib/training/training-mode-demand-service";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
@@ -79,9 +80,6 @@ function hasAnyTrait(player: Pick<Player, "traitsPositive" | "traitsNegative">, 
   return getTraits(player).some((trait) => traits.has(trait));
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
 
 function round(value: number, digits = 1) {
   return Number(value.toFixed(digits));
@@ -677,57 +675,17 @@ export function buildLineupPlayerDemandMap(input: {
 export function selectTeamCaptain(gameState: GameState, teamId: string): TeamCaptainRecord | null {
   const stored = (gameState.teamCaptains ?? []).find((entry) => entry.seasonId === gameState.season.id && entry.teamId === teamId);
   if (stored) return stored;
+  // KAPITAENS-PROFIL (07.12.): mit Regel "profil" traegt der Vorschlag (`kapitaensVorschlag`, dieselbe Funktion wie die KI) die Binde, bis die
+  // Spieltagsbuchung ihn ernennt; mit "alt" der rechnerisch Beste nach der alten Fuehrungsformel. Beide Datensaetze baut EINE Funktion.
+  if (kapitaensProfilAktiv(gameState)) {
+    const binde = kapitaensBindeFuer(gameState, teamId);
+    return binde ? baueKapitaensDatensatz(gameState, teamId, binde.kapitaen, "team_captain_vorschlag") : null;
+  }
   const rosterIds = new Set(gameState.rosters.filter((entry) => entry.teamId === teamId).map((entry) => entry.playerId));
   const players = gameState.players.filter((player) => rosterIds.has(player.id));
   if (players.length === 0) return null;
-  const ratings = getCachedPlayerRatingContractMap(gameState);
-  const candidates = players
-    .map((player) => {
-      const stats = player.attributeSheetStats;
-      const traits = getTraits(player);
-      const traitBonus = traits.reduce((sum, trait) => sum + (CAPTAIN_POSITIVE_TRAITS.has(trait) ? 4 : trait === "renegade" || trait === "scandalous" ? 1.5 : 0), 0);
-      const leadershipScore =
-        (stats?.charisma ?? player.coreStats.soc ?? 0) * 0.32 +
-        (stats?.will ?? player.coreStats.men ?? 0) * 0.2 +
-        (stats?.determination ?? player.coreStats.pow ?? 0) * 0.18 +
-        (stats?.awareness ?? player.coreStats.men ?? 0) * 0.16 +
-        (ratings.get(player.id)?.mvs ?? player.ovr ?? 0) * 0.08 +
-        traitBonus;
-      return { player, traits, leadershipScore: round(leadershipScore, 1) };
-    })
-    .sort((left, right) => right.leadershipScore - left.leadershipScore || left.player.name.localeCompare(right.player.name, "de"));
-  const best = candidates[0];
-  if (!best) return null;
-  const stats = best.player.attributeSheetStats;
-  const style =
-    best.traits.includes("eloquent") || (stats?.charisma ?? 0) >= 70
-      ? "inspirer"
-      : best.traits.includes("renegade") || best.traits.includes("scandalous") || (stats?.torment ?? 0) >= 65
-        ? "enforcer"
-        : (stats?.awareness ?? 0) >= 70 || (stats?.intelligence ?? 0) >= 70
-          ? "operator"
-          : best.traits.includes("gambler")
-            ? "wildcard"
-            : "leader";
-  return {
-    seasonId: gameState.season.id,
-    teamId,
-    playerId: best.player.id,
-    playerName: best.player.name,
-    leadershipScore: best.leadershipScore,
-    style,
-    effects: {
-      moraleBuffer: round(clamp(best.leadershipScore / 18, 1, 6), 1),
-      rivalryPressureReductionPct: round(clamp(best.leadershipScore / 3.5, 4, 24), 1),
-      teamPowerModifierPct: round(clamp(best.leadershipScore / 9, 1, 8), 1),
-      // Pflichtfeld des geteilten TeamCaptainRecord-Schemas. Wird bewusst NICHT hier konsumiert:
-      // Die "Konflikte abfedern"-Wirkung wurde in Board-Objectives-V2 direkt über `leadershipScore`
-      // umgesetzt (Captain-Damping der perceivedPressure in team-season-objectives-service.ts), nicht
-      // über dieses Feld. Wert bleibt konsistent zu den anderen Captain-Buildern (team-captain-service,
-      // ai-player-demand-fulfillment-service); es gibt keinen separaten Consumer.
-      conflictSoftenChancePct: round(clamp(best.leadershipScore / 2.5, 6, 32), 1),
-    },
-    traitSignals: best.traits.filter((trait) => CAPTAIN_POSITIVE_TRAITS.has(trait) || ["renegade", "scandalous", "gambler"].includes(trait)).slice(0, 4),
-    source: "team_captain_selector_v1",
-  };
+  const records = players
+    .map((player) => baueKapitaensDatensatz(gameState, teamId, player, "team_captain_selector_v1"))
+    .sort((left, right) => right.leadershipScore - left.leadershipScore || left.playerName.localeCompare(right.playerName, "de"));
+  return records[0] ?? null;
 }

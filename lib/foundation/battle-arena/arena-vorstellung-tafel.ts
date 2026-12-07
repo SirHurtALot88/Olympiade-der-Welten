@@ -23,6 +23,8 @@ import {
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import KULISSEN_NAMEN from "@/data/generated/arena-kulissen-namen.json";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
+import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -159,7 +161,51 @@ export type VorstellungTafel = {
   listenGesperrt: boolean;
   /** Ein Eintrag je Zeile, vom ERSTEN Team (= eigenes, sonst erstes) aus gesehen. */
   vergleich: Array<VorstellungVergleich | null>;
+  /**
+   * KAPITAENS-MOMENT (07.12., lib/morale/kapitaens-form.ts): Bauchbinde des eigenen Teams, wenn die Binde in dieser Disziplin eine Form-Wirkung
+   * bucht (Rivalen-Duell oder Kapitaens-Karte). Nur das eigene Team (die Kartenfarbe des Gegners bleibt verdeckt). Sonst null.
+   */
+  kapitaensMoment?: VorstellungKapitaensMoment | null;
 };
+
+export type VorstellungKapitaensMoment = {
+  moment: KapitaensMoment;
+  text: KapitaensMomentText;
+  traegerId: string;
+  /** Kapitaens-Form je Aufgestelltem dieser Seite (gebucht, nach Deckel). */
+  jeSpieler: Array<{ playerId: string; name: string; plan: number; nerven: number; summe: number }>;
+};
+
+function kapitaensMomentDerTafel(
+  gameState: GameState,
+  ownTeamId: string | null | undefined,
+  matchdayId: string | null | undefined,
+  disciplineId: string,
+  teams: ReadonlyArray<{ teamId: string; name?: string }>,
+): VorstellungKapitaensMoment | null {
+  if (!ownTeamId || !matchdayId) return null;
+  let side: "d1" | "d2" | null = null;
+  try {
+    const plan = getSeasonDisciplineScheduleEntry(gameState, matchdayId);
+    side = plan?.discipline1?.disciplineId === disciplineId ? "d1" : plan?.discipline2?.disciplineId === disciplineId ? "d2" : null;
+  } catch {
+    side = null;
+  }
+  if (!side) return null;
+  const moment = kapitaensMomentFuer(gameState, ownTeamId, matchdayId, disciplineId, side);
+  if (!moment) return null;
+  const seite = kapitaensFormSeite(gameState, ownTeamId, matchdayId, disciplineId, side);
+  const traeger = gameState.players.find((p) => p.id === moment.traegerId);
+  if (!seite || !traeger) return null;
+  const gegnerName = moment.gegnerTeamIds.length === 1 ? teams.find((t) => t.teamId === moment.gegnerTeamIds[0])?.name ?? gameState.teams.find((t) => t.teamId === moment.gegnerTeamIds[0])?.name ?? null : null;
+  const nameVon = new Map(gameState.players.map((p) => [p.id, p.name] as const));
+  return {
+    moment,
+    text: kapitaensMomentText(moment, traeger, gegnerName),
+    traegerId: traeger.id,
+    jeSpieler: [...seite.jeSpieler.entries()].map(([playerId, e]) => ({ playerId, name: nameVon.get(playerId) ?? playerId, plan: e.plan, nerven: e.nerven, summe: e.summe })),
+  };
+}
 
 const ATTRIBUT_NAMEN: Record<string, string> = {
   power: "Power",
@@ -516,6 +562,7 @@ export function baueVorstellungsTafel(input: {
     art,
     disciplineId,
     k,
+    kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,
     zeilenHinweis: zeilenName.hinweis,

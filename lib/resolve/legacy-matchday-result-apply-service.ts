@@ -3,6 +3,7 @@ import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
 import { bucheTransferBilanzNachSpieltag, friereTransferErwartungenEin } from "@/lib/board/transfer-bilanz";
 import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
@@ -973,13 +974,20 @@ export class LegacyMatchdayResultApplyService {
     // Ausruestung (Phase 1a, 22.11.): Ruhm, Holztruhen-Gutscheine, Platzierungs-Gold und die KI-Runde. Beruehrt die Wertung nicht
     // (nur `gameState.ausruestung`); ohne aktive Regel (Manager-Modus, Schalter aus) bleibt der Spielstand dieselbe Referenz.
     // Transfer-Bilanz (07.12.): nach Spieltag 10 (Halbzeit) und 20 (Ende), sobald der Spieltag komplett gewertet ist, fuer alle Teams; rein Ablage im Spielstand.
-    const nextGameState = bucheTransferBilanzNachSpieltag(
-      bucheAusruestungNachSpieltag(
-        bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
-        matchdayResultId,
+    // Kapitaens-Profil (07.12.): Kapitaens-Datensaetze nachfuehren (Vorschlag wird ernannt, frischer Profil-Schnappschuss) und die Bilanz dieser
+    // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
+    const nextGameState = bucheKapitaensSpieltag(
+      save.gameState,
+      bucheTransferBilanzNachSpieltag(
+        bucheAusruestungNachSpieltag(
+          bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
+          matchdayResultId,
+        ),
+        params.matchdayId,
+        now,
       ),
       params.matchdayId,
-      now,
+      neuGeschriebeneSeiten as Array<"d1" | "d2">,
     );
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu
