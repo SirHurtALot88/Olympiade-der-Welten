@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -140,15 +141,15 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
       </div>
       {nebel ? (
         <div className="spr-hinweis">
-          Die <b>Gewichte</b> sind für alle gleich und offen. Seine Attributwerte und die Beiträge sind ohne Scouting verdeckt.
+          Die <b>Gewichte</b> sind für alle gleich und offen. {pronomen(data.gender).Sein("e")} Attributwerte und die Beiträge sind ohne Scouting verdeckt.
         </div>
       ) : (
         <>
           <div className="spr-hinweis">
             <u className={`spr-wegmarke${weg.istPrimaer ? "" : " is-neben"}`}>{weg.istPrimaer ? "Primärweg" : "Nebenweg"}</u>{" "}
             {weg.istPrimaer
-              ? "Sein stärkstes Gewicht-mal-Wert-Attribut ist auch das wichtigste der Disziplin."
-              : `Er kommt über ${weg.tragendesAttribut ? ATTRIBUT_LABEL[weg.tragendesAttribut] : "ein anderes Attribut"} auf seinen Wert, nicht über ${weg.primaerAttribut ? ATTRIBUT_LABEL[weg.primaerAttribut] : "das Hauptattribut"}.`}{" "}
+              ? `${pronomen(data.gender).Sein("")} stärkstes Gewicht-mal-Wert-Attribut ist auch das wichtigste der Disziplin.`
+              : `${pronomen(data.gender).Er} kommt über ${weg.tragendesAttribut ? ATTRIBUT_LABEL[weg.tragendesAttribut] : "ein anderes Attribut"} auf ${pronomen(data.gender).sein("en")} Wert, nicht über ${weg.primaerAttribut ? ATTRIBUT_LABEL[weg.primaerAttribut] : "das Hauptattribut"}.`}{" "}
             Slot, Trait und Form kommen im Spiel dazu, die Beiträge summieren sich deshalb nicht exakt auf die Eignung.
           </div>
           {rang ? (

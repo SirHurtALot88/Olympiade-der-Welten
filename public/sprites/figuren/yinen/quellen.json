@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "5756ce78-700e-4bd1-864c-a682f4434c79",
+   "neue_gruppe": false,
+   "jobs": [
+    "ce9f7ca3-79e1-44aa-8b98-a2252471bba6"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: crouches low, then springs up in a quick upward stab, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "77154bf5-774c-44eb-b19d-b786108aa60b",
+   "neue_gruppe": false,
+   "jobs": [
+    "ce3bc4cc-0145-4f9d-8025-82629a03059b"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: sneaks away from the camera in a low stalking creep, then returns to the starting pose",
+   "subject_description": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f107a28d-4c2a-4233-9d5c-1ea9378e7083",
+   "neue_gruppe": false,
+   "jobs": [
+    "e9033c2d-7a12-444d-89b3-89a1159cfe22"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the dark cloth whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt"
+  }
+ }
+}

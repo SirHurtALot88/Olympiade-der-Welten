@@ -171,7 +171,7 @@
           sfx("gewichtheben","uebergabe");
         }
         if(tr.rutscher){
-          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht ihm weg.",false,undefined,"rutscher");
+          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht weg.",false,undefined,"rutscher");
           sfx("gewichtheben","sack_fall");
         }
         if(tr.pause){

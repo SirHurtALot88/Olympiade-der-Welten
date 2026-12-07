@@ -53,7 +53,7 @@ const KOPF_TIPP: Partial<Record<string, string>> = {
   intel: "Scouting-Fortschritt für diesen Spieler: 100 % = vollständig gescoutet, echte Werte statt Stufen.",
   stufe: "Erkenntnisstufe 0 bis 5 (Office-Stufe plus Intel / 25).",
   ca: "CA = Current Ability, das Können heute (gestuft nach Scouting-Stand).",
-  po: "PO-Decke = Potenzial, wie weit er kommen kann (gestuft nach Scouting-Stand).",
+  po: "PO-Decke = Potenzial, wie weit die Entwicklung reicht (gestuft nach Scouting-Stand).",
   fee: "Marktwert, immer exakt sichtbar.",
 };
 

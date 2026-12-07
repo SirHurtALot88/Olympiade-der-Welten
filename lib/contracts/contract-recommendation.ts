@@ -138,7 +138,7 @@ export function empfehleVertrag(input: ContractRecommendationInput): ContractRec
     return {
       ...basis,
       empfehlung: "verlaengern",
-      begruendung: `Verdient ${formatMio(input.gehalt!.abweichung)} weniger als für diese Leistung üblich — früh verlängern, solange er günstig ist.`,
+      begruendung: `Verdient ${formatMio(input.gehalt!.abweichung)} weniger als für diese Leistung üblich — früh verlängern, solange das Gehalt günstig ist.`,
     };
   }
 

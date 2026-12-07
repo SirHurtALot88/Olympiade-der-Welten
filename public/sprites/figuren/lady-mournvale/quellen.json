@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e0f67e0d-245b-44a5-81c9-2fcc1a2c8474",
+   "neue_gruppe": false,
+   "jobs": [
+    "8d36feb4-a538-479c-9385-d8d298483bfc"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her green brooch light flickers out, she sways and falls forward away from the camera, face down, her dark green gown sagging flat as a cloud of grey dust and thin black smoke rises from it, lies still",
+   "subject_description": "a tall pale lady seen from directly behind: dark grey hair in a bun, a long dark green Victorian gown with puffed sleeves"
+  }
+ }
+}

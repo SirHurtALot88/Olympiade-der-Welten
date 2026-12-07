@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "305871c9-5b99-46bf-9d48-74ab54e2649a",
+   "neue_gruppe": false,
+   "jobs": [
+    "46ba669d-3f8a-4eae-afe6-7b63cbdf4b89"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera with a heavy stride, the orange cracks glowing, then returns to the starting pose",
+   "subject_description": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b1d200fa-74e3-418c-807f-0767487c9b01",
+   "neue_gruppe": false,
+   "jobs": [
+    "f118b226-6515-4f86-86e5-36a6be43f983"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the orange cracks flaring for a moment, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "312d9660-9582-4dad-92a8-5e57dc75ceca",
+   "neue_gruppe": false,
+   "jobs": [
+    "6a1825f5-4ad3-45d7-ad94-cd7c7178355b"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: its glow dims, the rocky body cracks, it sinks and collapses forward away from the camera into a smoldering heap of cooling rock with fading embers, lies still",
+   "subject_description": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms"
+  }
+ }
+}

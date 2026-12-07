@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c9fc75df-9d20-484e-a657-c67f536f3665",
+   "neue_gruppe": false,
+   "jobs": [
+    "17b79fe6-6b8a-4f9c-b873-921d2d24a633"
+   ],
+   "generationen": 1.0,
+   "action_description": "she hugs the plush bunny tight, the pale blue glow flickers, her ghostly body fades into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny lying on the ground, lies still",
+   "subject_description": "a translucent pale blue ghost girl with long pale blonde curls, a black bow in her hair, a ruffled pale blue dress trailing wisps of smoke below, no legs, hugging a plush bunny"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c9fc75df-9d20-484e-a657-c67f536f3665",
+   "neue_gruppe": false,
+   "jobs": [
+    "cd6017ac-1bb5-444a-b2d4-274a283dce80"
+   ],
+   "generationen": 1.0,
+   "action_description": "she hugs the plush bunny tight, the pale blue glow flickers, her ghostly body fades into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny lying on the ground, lies still",
+   "subject_description": "a translucent pale blue ghost girl with long pale blonde curls, a black bow in her hair, a ruffled pale blue dress trailing wisps of smoke below, no legs, hugging a plush bunny"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c9fc75df-9d20-484e-a657-c67f536f3665",
+   "neue_gruppe": false,
+   "jobs": [
+    "62b3d537-1386-49d7-a51a-945d09185fc6"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she hugs the plush bunny tight, the glow flickers, her ghostly body fades away from the camera into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny, lies still",
+   "subject_description": "a translucent pale blue ghost girl seen from directly behind: long pale blonde curls with a dark bow, a translucent pale blue body trailing wisps of smoke below, no legs"
+  }
+ }
+}

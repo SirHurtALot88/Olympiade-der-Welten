@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e970b4ad-917e-4192-b294-4d5e9777502b",
+   "neue_gruppe": false,
+   "jobs": [
+    "f342431f-efec-4e7c-a47e-a87e9a731b88"
+   ],
+   "generationen": 1.0,
+   "action_description": "she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still",
+   "subject_description": "a young female elf with long wavy ginger hair, a cream blouse with a brown laced bodice, a green skirt and a pendant necklace"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e970b4ad-917e-4192-b294-4d5e9777502b",
+   "neue_gruppe": false,
+   "jobs": [
+    "6d757432-8f8c-4ef5-8423-8c1e2490ce42"
+   ],
+   "generationen": 1.0,
+   "action_description": "she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still",
+   "subject_description": "a young female elf with long wavy ginger hair, a cream blouse with a brown laced bodice, a green skirt and a pendant necklace"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e970b4ad-917e-4192-b294-4d5e9777502b",
+   "neue_gruppe": false,
+   "jobs": [
+    "b7fe4957-f2d3-457e-913e-0dfa0fcd0b75"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: a puff of brown cinnamon dust bursts up around her, she sinks to her knees and slumps forward away from the camera, face down, the dust slowly settling over her back like sugar powder, lies still",
+   "subject_description": "a young female elf seen from directly behind: long wavy ginger hair down her back, a brown bodice, a long green skirt"
+  }
+ }
+}

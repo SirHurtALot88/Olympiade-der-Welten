@@ -7,6 +7,7 @@
  * Alle Zahlen kommen aus den Diensten, die auch buchen (`berechneSpieltagsZuwachs` ueber `training-heatmap.ts`): die Seite rechnet nichts ein zweites
  * Mal. Das Standardmass der Heatmap sind die Skillpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import {
   useMemo,
@@ -1136,7 +1137,7 @@ function Vorschau({
                 </>
               ) : (
                 <>
-                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist ihm
+                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {pronomen(gameState.players.find((p) => p.id === zeile.playerId)).ihm}
                   gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
                   brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.

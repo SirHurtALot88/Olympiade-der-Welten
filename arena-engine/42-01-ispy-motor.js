@@ -1225,7 +1225,7 @@
           haenger:" — Gerangel mit "+g,foul:" — Foul an "+g+", Zeitstrafe"}[S.ausgang]||"")
         :({treffer:" — wird von "+g+" weggeschubst und sucht sich einen neuen Ort",
           ausgewichen:" — weicht "+g+" aus und sucht sich einen neuen Ort",abgeprallt:" — hält gegen "+g+" stand",
-          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult ihn, keine Zeit verloren"}[S.ausgang]||"");
+          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult, keine Zeit verloren"}[S.ausgang]||"");
       const ort=r.wechsel==="verdraengt"?u.n+" weicht aus und "
         :r.wechsel==="aussicht"?u.n+" sucht sich einen besseren Ort und "
         :r.reaktion?u.n+" eilt herbei und ":u.n+" ";
@@ -1237,7 +1237,7 @@
     }
     if(erfolg){
       const praefix=r.reaktion?u.n+" eilt herbei und untersucht "
-        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe und untersucht "
+        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe und untersucht "
         :u.n+" untersucht ";
       return praefix+(ISPY_STUFE_AKK[stufe]||"den Fund")+" ("+artLabel+", Stufe "+stufe+") — "
         +ereignis+"! +"+r.punkte;
@@ -1247,7 +1247,7 @@
     // s. Kommentar bei den Konstanten oben. ISPY_STUFE_AN traegt die Praeposition schon
     // mit ("am Tresor" ist "an dem Tresor", nicht "an" + "dem Tresor" zusammengesetzt).
     const praefix=r.reaktion?u.n+" eilt herbei, scheitert aber "
-      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe — scheitert "
+      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe — scheitert "
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;

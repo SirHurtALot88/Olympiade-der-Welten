@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { AwardEmblem, StufenZaehler } from "@/components/foundation/awards/AwardEmblem";
 import HistorieStapel from "@/components/foundation/historie/HistorieStapel";
 import { SPIELER_AWARDS, STUFEN_NAME } from "@/lib/awards/awards-katalog";
@@ -61,7 +62,7 @@ export function TabAchievements({ data }: { data: PlayerDetailDrawerData }) {
             <strong>{a?.tagesbester ?? 0}×</strong>
             <span><b>Tagesbester</b><small>Bester eines Spieltags</small></span>
           </div>
-          <div title="Spieltage, an denen er die meisten PP seines Teams hatte">
+          <div title={`Spieltage, an denen ${pronomen(data.gender).er} die meisten PP ${pronomen(data.gender).sein("es")} Teams hatte`}>
             <strong>{a?.teambester ?? 0}×</strong>
             <span><b>Teambester</b><small>Bester im eigenen Team</small></span>
           </div>

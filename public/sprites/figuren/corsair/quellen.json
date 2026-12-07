@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "45c76a7d-dc23-463d-9645-ff82d0fbf9d7",
+   "neue_gruppe": false,
+   "jobs": [
+    "b2f2230b-1983-43eb-b063-9b99ef7e51bc"
+   ],
+   "generationen": 2.0,
+   "action_description": "raises her glowing blue hand and fires one compact blue energy pulse in a short burst close in front of her, her long ponytail swaying, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a female augmented spec ops mage in sleek dark armor with glowing cyan lights, a long black ponytail and a glowing blue orb in her hand, blue flames at her feet"
+  }
+ }
+}
