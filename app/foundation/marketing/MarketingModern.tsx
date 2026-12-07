@@ -182,7 +182,7 @@ function KaderTabelle({
     },
     { key: "m", richtung: "ab" },
   );
-  const cols = "minmax(140px,1.3fr) minmax(150px,1.5fr) minmax(190px,1.9fr) 62px 80px minmax(150px,1.5fr) 92px 112px";
+  const cols = "minmax(140px,1.3fr) minmax(150px,1.5fr) minmax(190px,1.9fr) clamp(112px,5.9vw,170px) clamp(84px,3.6vw,140px) minmax(150px,1.5fr) 92px 112px";
   const summe = zeilen.reduce(
     (s, z) => ({ wg: s.wg + z.ergebnis.werbegeld, gt: s.gt + z.ergebnis.ansTeam, gs: s.gs + z.ergebnis.anIhn }),
     { wg: 0, gt: 0, gs: 0 },

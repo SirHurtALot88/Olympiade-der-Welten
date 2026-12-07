@@ -168,16 +168,13 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
   const bildStil = k.bild ? ({ "--bild": `url("${k.bild}")` } as CSSProperties) : undefined;
   const vierer = k.art === "vierer";
   const mx = Math.max(1, ...k.gruppe.map((g) => g.staerke));
-  const art = vierer ? "Vierergruppe · 2-1-0-0" : "Duell · 2 / 1 / 0";
+  const art = vierer ? "Vierergruppe · 2-1-0-0" : "Duell · 2/1/0";
+  const kopfText = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
   return (
     <button type="button" className={`hm-dz${vierer ? " hm-vierer" : ""}`} style={bildStil} onClick={onOpen}>
       <div className="hm-kopf">
         <b>{k.name}</b>
-        <small>
-          {art}
-          {k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}
-          {k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}
-        </small>
+        <small title={kopfText}>{kopfText}</small>
       </div>
       {vierer ? (
         <>
