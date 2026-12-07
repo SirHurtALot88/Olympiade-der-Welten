@@ -27,7 +27,7 @@
   // Teilnehmer selbst unberuehrt bleibt. Die Uhr ist die Simulationsuhr (dt), keine Zeitlupe.
   const FECHT_ANTIZIP_T=0.2;   // Ausfall: so lange vor der Enthuellung startet er (Spitze kommt bei der Enthuellung an)
   const FECHT_HALTE_T=0.1, FECHT_ERHOL_T=0.2, FECHT_TREFFER_T=0.35, FECHT_PARADE_T=0.3, FECHT_FUNKE_T=0.24;
-  const FECHT_LAMPE_T=2.5, FECHT_DOPPEL_T=1.4;
+  const FECHT_LAMPE_T=2.5, FECHT_DOPPEL_T=0.6;   // Doppeltreffer-Banner ~1 s Wanduhr (Dehnung 1,62), endet vor dem naechsten Gang
   // Masse in "Einheiten" = Pixel bei Figurgroesse 1 (die grosse Bahn zeichnet mit sk=1,45). Reichweite aus Degen-Requisite:
   // Hand (FECHTEN_HAND, ~8,5 vor der Figurmitte) + Klinge im Ausfall (30*1,16=34,8) = ~43 je Groessenfaktor.
   const FECHT_REICH=43, FECHT_KOERPER=12, FECHT_KLINGE_PARADE=17, FECHT_AUSFALL_U=34;
@@ -64,6 +64,7 @@
     const zn=fechtZ(n), zg=fechtZ(gegner);
     const gang=n.aktuell+1;
     zn.gezeigt=gang;
+    zn.doppelT=0; zg.doppelT=0;                // neue Aktion: ein altes Doppeltreffer-Banner verschwindet sofort
     if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
     const r=n.runden[gang]; if(!r)return;
     const erfolg=r.ereignis===art.erfolgWort;
