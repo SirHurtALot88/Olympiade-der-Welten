@@ -1,0 +1,10 @@
+{
+  "bluschel": {
+    "beschreibung": "Bluschel, a Tactician of race Dragon, archetype Jungle. NOT a human and NOT humanoid: a small cute chibi dragon made of flower petals, standing on four short sturdy legs with small claws, with chibi proportions like our other small pixel-art creatures: a big head, a compact rounded body and short legs. Pale mint-green body built from layered pointed petals, a soft pink shimmer on the throat, neck and chest, a feathery crest mane of pointed pale green leaf petals with pink tips running from the head down the neck, two large translucent pale white-green flower-petal wings raised from its back, and a long tapering petal tail ending in a leafy tuft. It stands on all four legs. No clothes, no rider. Compact pose with a small margin inside the frame. Full body pixel art character.",
+    "subjekt": "a small cute chibi petal dragon on four short legs, pale mint-green layered petals with a pink shimmer on throat and chest, a leafy petal crest mane, two large translucent pale petal wings and a long leafy petal tail",
+    "konzeptbild": "public/portraits/bluschel.jpg",
+    "walk": "The petal dragon walks forward on all four legs with a steady stride, its petal wings swaying gently and its long leafy tail swinging, then returns to the starting pose",
+    "angriff": "The petal dragon crouches, then lunges forward snapping its jaws at an enemy in front while beating its petal wings, a small burst of pink petals swirling around its head, then returns to the starting pose",
+    "tod": "The petal dragon is struck down: its petal wings tear and wilt, petals scatter and fall away, its four legs buckle, it collapses onto its side and withers like a dying flower, faded and lying still"
+  }
+}
