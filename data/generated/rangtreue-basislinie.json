@@ -1,178 +1,178 @@
 {
  "hinweis": "Kaderfeste Rho-Basislinie (docs/design/messgrundlage-kaderfest.md). schranke ist der groesste erlaubte Rueckgang von spielMedian, bevor scripts/pruefe-rangtreue-schranke.mjs die CI rot macht — max(0.05, 0.3*spielSpannweite), s. Kopfkommentar dieses Skripts. Neu bauen mit: node scripts/baue-rangtreue-basislinie.mjs [spiele]",
- "gemessenAm": "2026-10-02T07:46:00.782Z",
+ "gemessenAm": "2026-12-07T13:38:05.811Z",
  "spiele": 24,
- "kaderFamilieQuelle": "live-save (Oly New Game Custom 19.8.2026, 09:08:45, gezogen 2026-09-03T11:40:56.959Z)",
+ "gastModus": "sym",
+ "kaderFamilieQuelle": "live-save (Oly New Game Custom 31.10.2026, 20:56:51, gezogen 2026-11-15T13:24:17.984Z)",
  "disziplinen": {
   "tdm": {
    "chassis": "arena",
-   "spielMedian": 0.404,
-   "spielSpannweite": 0.912,
-   "saisonMedian": 0.413,
-   "saisonSpannweite": 0.916,
-   "schranke": 0.274
+   "spielMedian": 0.929,
+   "spielSpannweite": 0.04,
+   "saisonMedian": 0.944,
+   "saisonSpannweite": 0.063,
+   "schranke": 0.05
   },
   "mini-dm": {
    "chassis": "arena",
-   "spielMedian": 0.321,
-   "spielSpannweite": 0.805,
-   "saisonMedian": 0.443,
-   "saisonSpannweite": 1.357,
-   "schranke": 0.242
+   "spielMedian": 0.287,
+   "spielSpannweite": 0.479,
+   "saisonMedian": 0.262,
+   "saisonSpannweite": 0.833,
+   "schranke": 0.144
   },
   "battlefield": {
    "chassis": "arena",
-   "spielMedian": 0.228,
-   "spielSpannweite": 0.599,
-   "saisonMedian": 0.308,
-   "saisonSpannweite": 0.734,
-   "schranke": 0.18
+   "spielMedian": 0.332,
+   "spielSpannweite": 0.707,
+   "saisonMedian": 0.434,
+   "saisonSpannweite": 0.839,
+   "schranke": 0.212
   },
   "spurt": {
    "chassis": "bahn",
-   "spielMedian": 0.88,
-   "spielSpannweite": 0.154,
-   "saisonMedian": 0.939,
-   "saisonSpannweite": 0.105,
+   "spielMedian": 0.883,
+   "spielSpannweite": 0.098,
+   "saisonMedian": 0.923,
+   "saisonSpannweite": 0.098,
    "schranke": 0.05
   },
   "time-trial": {
    "chassis": "bahn",
-   "spielMedian": 0.923,
-   "spielSpannweite": 0.067,
-   "saisonMedian": 0.902,
-   "saisonSpannweite": 0.063,
+   "spielMedian": 0.916,
+   "spielSpannweite": 0.04,
+   "saisonMedian": 0.93,
+   "saisonSpannweite": 0.07,
    "schranke": 0.05
   },
   "climbing": {
    "chassis": "bahn",
-   "spielMedian": 0.867,
-   "spielSpannweite": 0.155,
+   "spielMedian": 0.874,
+   "spielSpannweite": 0.104,
    "saisonMedian": 0.916,
-   "saisonSpannweite": 0.11,
+   "saisonSpannweite": 0.075,
    "schranke": 0.05
   },
   "staffel": {
    "chassis": "bahn",
-   "spielMedian": 0.898,
-   "spielSpannweite": 0.081,
-   "saisonMedian": 0.944,
-   "saisonSpannweite": 0.084,
+   "spielMedian": 0.946,
+   "spielSpannweite": 0.022,
+   "saisonMedian": 0.972,
+   "saisonSpannweite": 0.035,
    "schranke": 0.05
   },
   "takeshis-castle": {
    "chassis": "bahn",
-   "spielMedian": 0.871,
-   "spielSpannweite": 0.125,
-   "saisonMedian": 0.972,
-   "saisonSpannweite": 0.028,
+   "spielMedian": 0.9,
+   "spielSpannweite": 0.086,
+   "saisonMedian": 0.965,
+   "saisonSpannweite": 0.042,
    "schranke": 0.05
   },
   "gewichtheben": {
    "chassis": "buehne",
-   "spielMedian": 0.836,
-   "spielSpannweite": 0.213,
-   "saisonMedian": 0.895,
-   "saisonSpannweite": 0.294,
-   "schranke": 0.064
+   "spielMedian": 0.882,
+   "spielSpannweite": 0.122,
+   "saisonMedian": 0.916,
+   "saisonSpannweite": 0.133,
+   "schranke": 0.05
   },
   "showcase": {
    "chassis": "buehne",
-   "spielMedian": 0.771,
-   "spielSpannweite": 0.135,
-   "saisonMedian": 0.965,
-   "saisonSpannweite": 0.044,
-   "schranke": 0.05,
-   "nachgezogen": "2026-11-17 von HAND (Chris: Mindestschranke 0,75; Showcase 0,771 besteht; vorher 0,835/0,148/0,937/0,084 vom 02.10.). Messung: node scripts/miss-alle-disziplinen.mjs 24 showcase, Kaderfamilie 15.11. NICHT ueber baue-rangtreue-basislinie.mjs (das ueberschreibt sonst die ganze Datei)"
+   "spielMedian": 0.905,
+   "spielSpannweite": 0.202,
+   "saisonMedian": 0.944,
+   "saisonSpannweite": 0.07,
+   "schranke": 0.061
   },
   "eiskunstlauf": {
    "chassis": "buehne",
-   "spielMedian": 0.866,
-   "spielSpannweite": 0.105,
-   "saisonMedian": 0.986,
-   "saisonSpannweite": 0.035,
+   "spielMedian": 0.868,
+   "spielSpannweite": 0.154,
+   "saisonMedian": 0.958,
+   "saisonSpannweite": 0.21,
    "schranke": 0.05
   },
   "breaking": {
    "chassis": "buehne",
-   "spielMedian": 0.808,
-   "spielSpannweite": 0.26,
-   "saisonMedian": 0.914,
-   "saisonSpannweite": 0.273,
-   "schranke": 0.078
+   "spielMedian": 0.91,
+   "spielSpannweite": 0.201,
+   "saisonMedian": 0.923,
+   "saisonSpannweite": 0.133,
+   "schranke": 0.06
   },
   "wettessen": {
    "chassis": "buehne",
-   "spielMedian": 0.866,
-   "spielSpannweite": 0.147,
-   "saisonMedian": 0.916,
-   "saisonSpannweite": 0.091,
+   "spielMedian": 0.901,
+   "spielSpannweite": 0.122,
+   "saisonMedian": 0.951,
+   "saisonSpannweite": 0.07,
    "schranke": 0.05
   },
   "speed-schach": {
    "chassis": "buehne",
-   "spielMedian": 0.898,
-   "spielSpannweite": 0.068,
-   "saisonMedian": 0.979,
-   "saisonSpannweite": 0.042,
+   "spielMedian": 0.923,
+   "spielSpannweite": 0.052,
+   "saisonMedian": 0.986,
+   "saisonSpannweite": 0.035,
    "schranke": 0.05
   },
   "i-spy": {
    "chassis": "buehne",
-   "spielMedian": 0.816,
-   "spielSpannweite": 0.15,
-   "saisonMedian": 0.895,
-   "saisonSpannweite": 0.294,
-   "schranke": 0.05
+   "spielMedian": 0.829,
+   "spielSpannweite": 0.2,
+   "saisonMedian": 0.888,
+   "saisonSpannweite": 0.147,
+   "schranke": 0.06
   },
   "tennis": {
    "chassis": "buehne",
-   "spielMedian": 0.813,
-   "spielSpannweite": 0.199,
-   "saisonMedian": 0.944,
-   "saisonSpannweite": 0.287,
-   "schranke": 0.06
+   "spielMedian": 0.8,
+   "spielSpannweite": 0.101,
+   "saisonMedian": 0.916,
+   "saisonSpannweite": 0.105,
+   "schranke": 0.05
   },
   "fechten": {
    "chassis": "buehne",
-   "spielMedian": 0.86,
-   "spielSpannweite": 0.191,
-   "saisonMedian": 0.937,
-   "saisonSpannweite": 0.14,
-   "schranke": 0.057
+   "spielMedian": 0.869,
+   "spielSpannweite": 0.062,
+   "saisonMedian": 0.972,
+   "saisonSpannweite": 0.07,
+   "schranke": 0.05
   },
   "basketball": {
    "chassis": "feldspiel",
-   "spielMedian": 0.78,
-   "spielSpannweite": 0.082,
-   "saisonMedian": 0.902,
-   "saisonSpannweite": 0.154,
+   "spielMedian": 0.769,
+   "spielSpannweite": 0.115,
+   "saisonMedian": 0.958,
+   "saisonSpannweite": 0.138,
    "schranke": 0.05
   },
   "football": {
    "chassis": "feldspiel",
-   "spielMedian": 0.814,
-   "spielSpannweite": 0.131,
-   "saisonMedian": 0.874,
-   "saisonSpannweite": 0.154,
-   "schranke": 0.05
+   "spielMedian": 0.845,
+   "spielSpannweite": 0.171,
+   "saisonMedian": 0.944,
+   "saisonSpannweite": 0.175,
+   "schranke": 0.051
   },
   "hockey": {
    "chassis": "feldspiel",
-   "spielMedian": 0.64,
-   "spielSpannweite": 0.222,
-   "saisonMedian": 0.797,
-   "saisonSpannweite": 0.098,
-   "schranke": 0.067
+   "spielMedian": 0.796,
+   "spielSpannweite": 0.137,
+   "saisonMedian": 0.895,
+   "saisonSpannweite": 0.154,
+   "schranke": 0.05
   }
  },
  "zusatzmessungen": {
   "spurt-mischung": {
    "formModus": "echt",
-   "spielMedian": 0.873,
-   "spielSpannweite": 0.053,
+   "spielMedian": 0.883,
+   "spielSpannweite": 0.061,
    "saisonMedian": 0.951,
-   "saisonSpannweite": 0.049,
+   "saisonSpannweite": 0.07,
    "schranke": 0.05,
    "formatAnteile": {
     "hatz": 90,
@@ -182,28 +182,28 @@
   },
   "spurt-klassisch": {
    "formModus": "echt",
-   "spielMedian": 0.876,
-   "spielSpannweite": 0.067,
-   "saisonMedian": 0.937,
-   "saisonSpannweite": 0.098,
+   "spielMedian": 0.898,
+   "spielSpannweite": 0.088,
+   "saisonMedian": 0.909,
+   "saisonSpannweite": 0.074,
    "schranke": 0.05
   },
   "spurt-hatz": {
    "formModus": "echt",
-   "spielMedian": 0.823,
-   "spielSpannweite": 0.053,
-   "saisonMedian": 0.951,
-   "saisonSpannweite": 0.093,
+   "spielMedian": 0.826,
+   "spielSpannweite": 0.11,
+   "saisonMedian": 0.942,
+   "saisonSpannweite": 0.062,
    "schranke": 0.05
   },
   "spurt-hyrox": {
    "formModus": "echt",
-   "spielMedian": 0.895,
-   "spielSpannweite": 0.077,
+   "spielMedian": 0.852,
+   "spielSpannweite": 0.056,
    "saisonMedian": 0.951,
-   "saisonSpannweite": 0.033,
+   "saisonSpannweite": 0.047,
    "schranke": 0.05
   }
  },
- "zusatzmessungenGemessenAm": "2026-11-16T13:53:06.637Z"
+ "zusatzmessungenGemessenAm": "2026-12-07T13:38:05.811Z"
 }

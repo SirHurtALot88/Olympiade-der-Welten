@@ -141,27 +141,27 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
 };
 
 /**
- * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 01.12.: Breaking in zwei Kaempfen, I-Spy mit zwei Hallen). Waechter
+ * Gemessene Rangtreue je Spiel (rho, `data/generated/disziplin-abnahme.json` -> `rhoJeSpiel`, Stand 07.12.: Gast-Modus sym, s. docs/regeln/abnahme-arena.md). Waechter
  * tests/arena-hud-erlebnis.test.ts haelt sie gleich. Wie gut die Eignung ein einzelnes Spiel vorhersagt -- daraus die
  * Streuung um die Erwartung.
  */
 export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
-  basketball: 0.833,
-  hockey: 0.829,
-  gewichtheben: 0.887,
-  "speed-schach": 0.949,
-  showcase: 0.905,
-  eiskunstlauf: 0.944,
-  breaking: 0.927,
-  wettessen: 0.95,
+  basketball: 0.762,
+  hockey: 0.809,
+  gewichtheben: 0.839,
+  "speed-schach": 0.913,
+  showcase: 0.872,
+  eiskunstlauf: 0.89,
+  breaking: 0.905,
+  wettessen: 0.908,
   tennis: 0.838,
-  fechten: 0.917,
-  staffel: 0.958,
-  "takeshis-castle": 0.89,
-  "time-trial": 0.932,
-  spurt: 0.89,
-  climbing: 0.901,
-  football: 0.818,
+  fechten: 0.871,
+  staffel: 0.947,
+  "takeshis-castle": 0.919,
+  "time-trial": 0.906,
+  spurt: 0.891,
+  climbing: 0.868,
+  football: 0.832,
   "i-spy": 0.829,
   battlefield: 0.882,
   tdm: 0.93,
