@@ -48,7 +48,10 @@ const PAARE = [
   { id: "p12", d1: "time-trial", d2: "staffel", formate: "" },
   { id: "p13", d1: "takeshis-castle", d2: "climbing", formate: "" },
   { id: "p14", d1: "i-spy", d2: "football", formate: "football:goalline" },
+  // Stichprobe Bahn -> Buehne in einem Spieltag (Wechsel ueber den Knopf in der Kopfleiste).
+  { id: "stich", d1: "staffel", d2: "tennis", formate: "" },
 ];
+const NUR_1920 = process.env.AHF_NUR_1920 === "1";
 const WAHL = process.argv[3] ? new Set(process.argv[3].split(",")) : null;
 const fest = ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
 
@@ -117,6 +120,7 @@ async function main() {
       };
       const beideGroessen = async (name) => {
         await messe(`${name}-1920`);
+        if (NUR_1920) return;
         await page.setViewportSize({ width: 2560, height: 1440 });
         await page.waitForTimeout(1800);
         await messe(`${name}-2560`);
@@ -144,8 +148,9 @@ async function main() {
       const url = `http://localhost:${PORT}/foundation?view=matchdayArena&team=${TEAM}&saveId=${SAVE}`;
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 600_000 });
       for (const n of [/^Erledigt$/, /^Später$/, /^Verstanden$/]) { const b = page.getByRole("button", { name: n }); if (await b.first().isVisible().catch(() => false)) await b.first().click().catch(() => undefined); }
+      // „Vor dem Anpfiff“: erst „Zur Battle Arena“ (isVisible wartet nicht, deshalb waitFor).
       const zur = page.getByText(/Zur Battle Arena/).first();
-      if (await zur.isVisible({ timeout: 20_000 }).catch(() => false)) await zur.click().catch(() => undefined);
+      await zur.waitFor({ state: "visible", timeout: 120_000 }).then(() => zur.click()).catch(() => console.log("  kein 'Zur Battle Arena'"));
 
       await spielAnsehen("d1", paar.d1);
       await page.getByTestId("oly-arena-buehne-quicksim").click().catch(() => console.log("  kein Quick-Sim-Knopf"));
