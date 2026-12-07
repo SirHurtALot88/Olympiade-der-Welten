@@ -1,4 +1,5 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { pronomen } from "@/lib/text/pronomen";
 import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
 import {
   computeCandidateAxisTeamRankEstimates,
@@ -230,6 +231,7 @@ export function buildScoutVerdict(input: {
     return null;
   }
   const forceVisible = input.forceVisible ?? false;
+  const pr = pronomen(player);
   const scoutingPercent = getScoutingProgressPercent(gameState, teamId, player.id);
   const visibility = getScoutGradeVisibility(scoutingPercent, forceVisible);
   const seen = visibility !== "unknown";
@@ -266,7 +268,7 @@ export function buildScoutVerdict(input: {
         id: "skill",
         label: "Skill",
         tone: "neutral",
-        text: "Noch zu wenig gesehen, um seine Klasse einzuschätzen.",
+        text: `Noch zu wenig gesehen, um ${pr.sein("e")} Klasse einzuschätzen.`,
         short: "ist noch kaum gesehen",
         score: skillScore,
       }
@@ -326,12 +328,12 @@ export function buildScoutVerdict(input: {
     }
     if (rosterBelowMin) {
       gapScore = Math.max(gapScore, 0.7);
-      gapText = `Unser Kader liegt unter dem Minimum (${rosterPlayers.length}/${playerMin}) — er füllt auf jeden Fall eine Lücke. ${gapText}`;
+      gapText = `Unser Kader liegt unter dem Minimum (${rosterPlayers.length}/${playerMin}) — ${pr.er} füllt auf jeden Fall eine Lücke. ${gapText}`;
       gapShort = "füllt unseren zu kleinen Kader auf";
     }
   }
   const gapCriterion: ScoutVerdictCriterion = !seen && !rosterBelowMin && weakest
-    ? { id: "gap", label: "Lücke", tone: "neutral", text: "Ob er unsere Lücken schließt, kann ich noch nicht sagen.", short: "", score: gapScore }
+    ? { id: "gap", label: "Lücke", tone: "neutral", text: `Ob ${pr.er} unsere Lücken schließt, kann ich noch nicht sagen.`, short: "", score: gapScore }
     : { id: "gap", label: "Lücke", tone: toneFromScore(gapScore, 0.5, 0.15), text: seen ? hedge(gapText) : gapText, short: gapShort, score: gapScore };
 
   // ── Ergänzung ────────────────────────────────────────────────────────────────────────────────
@@ -344,17 +346,17 @@ export function buildScoutVerdict(input: {
   let complementShort: string;
   if (compositeDelta == null) {
     complementScore = 0.5;
-    complementText = "Ohne Kader lässt sich noch nicht sagen, wie er ihn ergänzt.";
+    complementText = `Ohne Kader lässt sich noch nicht sagen, wie ${pr.er} ihn ergänzt.`;
     complementShort = "";
   } else {
     complementScore = clamp01(compositeDelta / 2.5);
     const redundant = strongest != null && strongest.axis === best.axis && (strongest.delta ?? 0) <= 0;
     if (compositeDelta >= 1) {
-      complementText = `Hebt unseren Top-6-Schnitt${firm ? ` um +${fmt(compositeDelta, 1)}` : " spürbar"} — sein Profil ergänzt uns gut.`;
+      complementText = `Hebt unseren Top-6-Schnitt${firm ? ` um +${fmt(compositeDelta, 1)}` : " spürbar"} — ${pr.sein("")} Profil ergänzt uns gut.`;
       complementShort = "ergänzt unser Profil gut";
     } else if (redundant) {
       complementScore = Math.min(complementScore, 0.2);
-      complementText = `Doppelt nur, was wir schon haben: ${AXIS_LABEL[best.axis]} ist ohnehin unsere Stärke, und dort käme er nicht in die Top 6.`;
+      complementText = `Doppelt nur, was wir schon haben: ${AXIS_LABEL[best.axis]} ist ohnehin unsere Stärke, und dort käme ${pr.er} nicht in die Top 6.`;
       complementShort = "doppelt nur unsere Stärke";
     } else if (compositeDelta > 0) {
       complementText = "Würde unsere Top 6 nur am Rand bewegen — eher Kaderbreite als Verstärkung.";
@@ -365,7 +367,7 @@ export function buildScoutVerdict(input: {
     }
   }
   const complementCriterion: ScoutVerdictCriterion = !seen
-    ? { id: "complement", label: "Ergänzung", tone: "neutral", text: "Wie er zu unserem Kader passt, sehe ich erst nach mehr Spielen.", short: "", score: complementScore }
+    ? { id: "complement", label: "Ergänzung", tone: "neutral", text: `Wie ${pr.er} zu unserem Kader passt, sehe ich erst nach mehr Spielen.`, short: "", score: complementScore }
     : { id: "complement", label: "Ergänzung", tone: toneFromScore(complementScore, 0.4, 0.15), text: hedge(complementText), short: complementShort, score: complementScore };
 
   // ── Fit (Basisinfos, immer sichtbar) ─────────────────────────────────────────────────────────
@@ -426,7 +428,7 @@ export function buildScoutVerdict(input: {
     if (team && Number.isFinite(team.cash) && marketValue > team.cash) {
       priceCriterion = {
         ...priceCriterion,
-        text: `${priceCriterion.text} Aktuell übersteigt er unser Cash (${fmtMoney(team.cash)}).`,
+        text: `${priceCriterion.text} Aktuell übersteigt der Preis unser Cash (${fmtMoney(team.cash)}).`,
       };
     }
   }
@@ -451,11 +453,11 @@ export function buildScoutVerdict(input: {
             potentialTone === "positive"
               ? `Da ist noch viel Luft nach oben (Potenzial ${bandLabel}).`
               : potentialTone === "negative"
-                ? "Viel mehr wird aus ihm nicht mehr."
+                ? `Viel mehr wird aus ${pr.ihm} nicht mehr.`
                 : "Etwas Entwicklung ist noch drin.";
           const text = firm
             ? `${base} Das fließt jetzt in die Note mit ein.`
-            : `${hedge(base)} Zählt erst in die Note, wenn er komplett gescoutet ist (aktuell ${scoutingPercent} %).`;
+            : `${hedge(base)} Zählt erst in die Note, wenn ${pr.er} komplett gescoutet ist (aktuell ${scoutingPercent} %).`;
           return {
             id: "potential" as const,
             label: "Potenzial",
@@ -501,19 +503,19 @@ export function buildScoutVerdict(input: {
   let summary: string;
   if (wholeForLabel == null) {
     summary = `Ich habe ${player.name} erst ${scoutingPercent} % gescoutet — für ein Urteil ist es zu früh.${
-      positives.length > 0 ? ` Was ich schon sagen kann: er ${join(positives.slice(0, 2))}.` : ""
+      positives.length > 0 ? ` Was ich schon sagen kann: ${pr.er} ${join(positives.slice(0, 2))}.` : ""
     }`;
   } else if (wholeForLabel <= 2) {
-    summary = `Ich würde ihn holen${positives.length > 0 ? ` — er ${join(positives.slice(0, 2))}` : ""}.${
-      negatives.length > 0 ? ` Einziger Haken: er ${negatives[0]}.` : ""
+    summary = `Ich würde ${pr.ihn} holen${positives.length > 0 ? ` — ${pr.er} ${join(positives.slice(0, 2))}` : ""}.${
+      negatives.length > 0 ? ` Einziger Haken: ${pr.er} ${negatives[0]}.` : ""
     }`;
   } else if (wholeForLabel === 3) {
-    summary = `Eine solide Option${positives.length > 0 ? `: er ${join(positives.slice(0, 2))}` : ""}.${
-      negatives.length > 0 ? ` Aber er ${join(negatives.slice(0, 2))}.` : ""
+    summary = `Eine solide Option${positives.length > 0 ? `: ${pr.er} ${join(positives.slice(0, 2))}` : ""}.${
+      negatives.length > 0 ? ` Aber ${pr.er} ${join(negatives.slice(0, 2))}.` : ""
     }`;
   } else {
-    summary = `Ich rate ab${negatives.length > 0 ? ` — er ${join(negatives.slice(0, 2))}` : ""}.${
-      positives.length > 0 ? ` Immerhin: er ${positives[0]}.` : ""
+    summary = `Ich rate ab${negatives.length > 0 ? ` — ${pr.er} ${join(negatives.slice(0, 2))}` : ""}.${
+      positives.length > 0 ? ` Immerhin: ${pr.er} ${positives[0]}.` : ""
     }`;
   }
   if (seen && !firm && wholeForLabel != null) {

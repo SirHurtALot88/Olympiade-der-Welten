@@ -1,4 +1,5 @@
 "use client";
+import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
@@ -12370,7 +12371,10 @@ export function useFoundationShellRouterBodyScope({
                     ? ` · Buyout von ${formatTransfermarktCurrency(applied.waivedBuyout)} entfällt`
                   : ""
               }.`
-            : `${applied.playerName} erfüllt seinen Vertrag weiter — das kostet ihn Moral. Nächste Saison darf er erneut fragen.`,
+            : (() => {
+                const pr = pronomen(gameState.players.find((p) => p.id === playerId));
+                return `${applied.playerName} erfüllt ${pr.sein("en")} Vertrag weiter — das kostet ${pr.ihn} Moral. Nächste Saison darf ${pr.er} erneut fragen.`;
+              })(),
       });
 
       await loadSave(activeSaveId);

@@ -344,7 +344,7 @@ export function bauWege(sicht: SpielerSicht, disziplinId: string): { zeilen: Weg
   if (zeilen.length === 0) {
     urteil = { art: "offen", titel: "offen", text: "Für diese Disziplin liegen keine Matrixgewichte vor." };
   } else if (primaerWert != null && primaerWert >= WEG_TRAGFAEHIG_AB) {
-    urteil = { art: "primaer", titel: "Primärweg", text: "Das schwerste Attribut der Disziplin trägt ihn." };
+    urteil = { art: "primaer", titel: "Primärweg", text: "Das schwerste Attribut der Disziplin trägt die Eignung." };
   } else if (bekannt.some((zeile) => zeile !== primaer && (wert(zeile) ?? 0) >= WEG_TRAGFAEHIG_AB)) {
     urteil = { art: "neben", titel: "Nebenweg", text: "Nicht über das schwerste Attribut, aber über ein anderes der Matrix." };
   } else if (bekannt.length < zeilen.length && bekannt.length < 3) {
@@ -354,7 +354,7 @@ export function bauWege(sicht: SpielerSicht, disziplinId: string): { zeilen: Weg
       text: "Zu wenige Attribute aufgedeckt, um einen Weg zu beurteilen. Scouten schärft das Bild.",
     };
   } else {
-    urteil = { art: "kein", titel: "kein Weg", text: "Keines der schweren Attribute trägt ihn in dieser Disziplin." };
+    urteil = { art: "kein", titel: "kein Weg", text: "Keines der schweren Attribute trägt die Eignung in dieser Disziplin." };
   }
   return { zeilen, urteil };
 }

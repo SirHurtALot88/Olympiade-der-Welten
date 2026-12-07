@@ -44,7 +44,7 @@ export const TAKT_WARUM: Record<string, string> = {
   review_previous_season: "Zeigt, was die letzte Saison gebracht hat: Platz, Vorstandsziele und Geld.",
   apply_rewards: "Bucht Prämien und Abrechnung der Saison auf die Kasse.",
   facilities: "Gebäude zahlen aus dem Investitionstopf und bringen Einnahmen, Erholung oder Trainingsfortschritt.",
-  player_development: "Zeigt, wer sich entwickelt hat und wer an seine Grenze kommt.",
+  player_development: "Zeigt, wer sich entwickelt hat und wer an die Grenze kommt.",
   sell_players: "Verkaufserlöse darfst du nur im Rahmen der Vorstandsfreigabe wieder ausgeben.",
   buy_players: "Der Kader braucht mindestens den Pflichtkader (8, mit der Kader-Regel 10); Käufe sind durch Transfertopf und Vorstandsfreigabe begrenzt.",
   set_training: "Training wirkt je Spieltag, aber nur in die Richtung, die du wählst.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import type { CSSProperties } from "react";
 
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -169,7 +170,7 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
             ? `Im Spiel der Verletzung zählte in ${v.halbeDisziplinen.map((d) => d.name).join(", ")} nur die Hälfte (× 50 %).`
             : v.bisSpieltag
               ? `Ausfall bis ${v.bisSpieltag}.`
-              : "Weder Mensch noch KI darf ihn aufstellen."}
+              : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen.`}
         </div>
       </section>
     );

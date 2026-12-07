@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { pronomen } from "@/lib/text/pronomen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
@@ -724,7 +725,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   };
   const vertragFreigeben = (input: { playerId: string; playerName: string }) => {
     if (!activeManagerTeamId) return;
-    if (!window.confirm(`${input.playerName} freigeben? Er wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht.`)) return;
+    if (!window.confirm(`${input.playerName} freigeben? ${pronomen(gameState.players.find((spieler: { id: string }) => spieler.id === input.playerId)).Er} wird zum aktuellen Verkaufspreis verkauft, der Erlös wird gebucht.`)) return;
     void (async () => {
       const ok = await runContractRenewalAction({
         teamId: activeManagerTeamId,
