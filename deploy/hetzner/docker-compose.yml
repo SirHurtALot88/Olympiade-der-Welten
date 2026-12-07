@@ -105,6 +105,9 @@ services:
       OLY_MEDIA_DROPBOX_ROOT: /app/media/dropbox
       # Phase-1-Login (optional, standardmaessig AUS). Siehe deploy/hetzner/.env.example.
       OLY_AUTH_ENABLED: ${OLY_AUTH_ENABLED:-}
+      # Rueckwege Stabilitaet 07.12. (docs/design/stabilitaet-07-12.md): API ohne Login (=aus), API-gzip aus (=aus).
+      OLY_API_LOGIN: ${OLY_API_LOGIN:-}
+      OLY_API_GZIP: ${OLY_API_GZIP:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}

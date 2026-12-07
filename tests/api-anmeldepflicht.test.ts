@@ -28,6 +28,9 @@ describe("API-Anmeldepflicht im proxy", () => {
     expect(apiBrauchtAnmeldung("/api/healthx", an)).toBe(true);
     expect(apiBrauchtAnmeldung("/foundation", an)).toBe(false);
     expect(apiBrauchtAnmeldung("/apix", an)).toBe(false);
+    // Spiegel der In-Game-Meldungen (bug-reports-mirror.yml) liest ohne Sitzung; Melden (POST) braucht sie.
+    expect(apiBrauchtAnmeldung("/api/bug-report", an, "GET")).toBe(false);
+    expect(apiBrauchtAnmeldung("/api/bug-report", an, "POST")).toBe(true);
     expect(apiBrauchtAnmeldung("/api/singleplayer-state", {} as NodeJS.ProcessEnv)).toBe(false);
     expect(apiBrauchtAnmeldung("/api/singleplayer-state", { OLY_AUTH_ENABLED: "1", OLY_API_LOGIN: "aus" } as NodeJS.ProcessEnv)).toBe(false);
   });
