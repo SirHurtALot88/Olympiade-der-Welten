@@ -23,7 +23,7 @@ Spalte „Stand“: **umgebaut** = Block ist weg, Text steht im Infofenster. **b
 | Marketing | `marketing/MarketingModern.tsx` | „Farbe der Fans“-Satz und Kasten „Die Regel“ (10/15/20 %, 6 Punkte) | ⓘ | umgebaut (`marketing`) |
 | Marketing | dito, `AushaengeschildAnsicht.tsx` | „gilt in dieser Saison noch nicht“, „Einmal je Saison …“ | bleibt (Stempel-Status) / ⓘ für die Regelzeile | offen (Regelzeile 265) |
 | Merkliste | `merkliste-v2/MerklisteClient.tsx` | Untertitel „… Die Liste gehört dir allein — im Koop führt jeder seine eigene“ | ⓘ (Mehrspieler) | umgebaut (`merkliste`) |
-| Transfermarkt | `transfermarkt-modern/TransfermarktModern.tsx` | Legende „Balken = Einsatz-Slots …“, Nebel-Zeile in der Fußzeile | ⓘ | umgebaut (`transfermarkt`) |
+| Transfermarkt | `transfermarkt-modern/TransfermarktModern.tsx` | Nebel-Zeile in der Fußzeile (die Streifen-Legende der Disziplin-Leiste bleibt, sie hängt am Umschalter) | ⓘ | umgebaut (`transfermarkt`) |
 | Transfermarkt → Verkauf | `transfermarkt-modern/VerkaufsTisch.tsx` | „Verkäufe unter Marktwert sind erlaubt …“, „Verkaufen ist immer erlaubt …“ | ⓘ | umgebaut |
 | Transfermarkt | `TransfermarktModern.tsx` (400, 796), `KaderAnsichten.tsx` (371, 382), `VerhandlungsTisch.tsx` (931), `VerkaufsEinschaetzung.tsx` (150) | kleine „hin“-Zeilen am Tisch | Hover am Element | offen |
 | Team → Tiefe | `team-modern/TeamDepthChart.tsx` | „Fähig misst gegen den Liga-Schnitt …“ | ⓘ | umgebaut (`team.tiefe`) |
