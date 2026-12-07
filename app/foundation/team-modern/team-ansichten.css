@@ -811,6 +811,16 @@
   color: var(--bc-gold);
   font: 400 calc(1.4 * var(--tsu)) var(--bc-haus);
 }
+.tsp-gmb {
+  flex: none;
+  width: calc(4.6 * var(--tsu));
+  height: calc(4.6 * var(--tsu));
+  border-radius: calc(0.5 * var(--tsu));
+  border: 2px solid var(--bc-gold);
+  object-fit: cover;
+  object-position: 50% 12%;
+  image-rendering: pixelated;
+}
 .tsp-gm h3 {
   margin: 0;
   font: 400 calc(1.5 * var(--tsu)) / 1.05 var(--bc-haus);

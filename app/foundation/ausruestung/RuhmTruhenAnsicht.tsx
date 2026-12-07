@@ -14,7 +14,7 @@ import {
   type ReactElement,
 } from "react";
 
-import { teilKurzzeile } from "@/lib/ausruestung/ausruestung-anzeige";
+import { teilKurzzeile, truheBildPfad } from "@/lib/ausruestung/ausruestung-anzeige";
 import {
   AUFWERTEN_TEILE,
   LAGER_PLAETZE,
@@ -69,57 +69,10 @@ function Ic({ name }: { name: string }) {
   );
 }
 
-/** Die Truhe des Mockups als SVG; Farbe ueber `--tf`. */
+/** Die Truhe als PixelLab-Bild (seit 07.12., vorher SVG des Mockups); der Farbschein dahinter kommt weiter ueber `--tf` der Karte. */
 export function TruheBild({ art }: { art: TruhenArt }) {
-  return (
-    <svg
-      viewBox="0 0 120 100"
-      aria-hidden="true"
-      style={{ "--tf": TRUHE_FARBE[art] } as CSSProperties}
-    >
-      <defs>
-        <linearGradient id="rr-glanz" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="rgba(255,255,255,.34)" />
-          <stop offset="1" stopColor="rgba(255,255,255,0)" />
-        </linearGradient>
-      </defs>
-      <path d="M14 46 Q14 14 60 14 Q106 14 106 46 Z" fill="var(--tf)" />
-      <path d="M14 46 Q14 14 60 14 Q106 14 106 46 Z" fill="url(#rr-glanz)" />
-      <rect x="14" y="46" width="92" height="42" rx="3" fill="var(--tf)" />
-      <rect
-        x="14"
-        y="46"
-        width="92"
-        height="42"
-        rx="3"
-        fill="rgba(0,0,0,.28)"
-      />
-      <rect x="12" y="42" width="96" height="8" rx="2" fill="rgba(0,0,0,.55)" />
-      <path
-        d="M30 18.5V88M90 18.5V88"
-        stroke="rgba(0,0,0,.5)"
-        strokeWidth="7"
-      />
-      <path
-        d="M30 18.5V88M90 18.5V88"
-        stroke="rgba(255,255,255,.22)"
-        strokeWidth="1.5"
-      />
-      <rect
-        x="52"
-        y="38"
-        width="16"
-        height="20"
-        rx="3"
-        fill="#10141c"
-        stroke="rgba(255,255,255,.4)"
-        strokeWidth="1.5"
-      />
-      <circle cx="60" cy="46" r="2.6" fill="var(--tf)" />
-      <path d="M60 47v6" stroke="var(--tf)" strokeWidth="2" />
-      <rect x="14" y="84" width="92" height="5" rx="2" fill="rgba(0,0,0,.45)" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="truhe-bild" src={truheBildPfad(art) ?? undefined} alt="" aria-hidden="true" />;
 }
 
 type SortSp = "tag" | "ant" | "pkt" | "fav" | "su";

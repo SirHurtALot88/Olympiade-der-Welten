@@ -40,3 +40,13 @@ export function gmPortraetPfad(gmId: string | null | undefined): string | null {
 export function listGmIdsMitPortraet(): string[] {
   return Object.keys(aussehenById).filter((gmId) => aussehenById[gmId].bestellt);
 }
+
+const gmIdNachName = new Map(Object.entries(aussehenById).map(([gmId, a]) => [a.name, gmId] as const));
+
+/**
+ * Porträt zu einem GM-Namen (07.12.). Die Namen sind je gmId eindeutig (`data/gm-namen.json`); Sichten, die nur den Namen
+ * tragen (Team-Profil), finden so das Bild. Unbekannter Name oder fehlendes Bild: `null`, die Anzeige zeigt dann ihr Monogramm.
+ */
+export function gmPortraetPfadNachName(name: string | null | undefined): string | null {
+  return name ? gmPortraetPfad(gmIdNachName.get(name)) : null;
+}

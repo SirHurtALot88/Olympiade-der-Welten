@@ -26,6 +26,7 @@ import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import {
   affixZeile,
   iconBildPfad,
+  materialBildPfad,
 } from "@/lib/ausruestung/ausruestung-anzeige";
 import {
   ATTRIBUT_LABEL,
@@ -111,7 +112,17 @@ function Icon({
 }
 
 function MaterialIcon({ material }: { material: MaterialId }) {
-  return <span className="aus-ic is-material">{MATERIAL_KURZ[material]}</span>;
+  const bild = materialBildPfad(material);
+  return (
+    <span className="aus-ic is-material" title={MATERIAL_LABEL[material]}>
+      {bild ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={bild} alt="" />
+      ) : (
+        MATERIAL_KURZ[material]
+      )}
+    </span>
+  );
 }
 
 function AffixListe({ affixe }: { affixe: readonly Affix[] }) {

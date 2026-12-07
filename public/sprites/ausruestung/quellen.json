@@ -1,5 +1,6 @@
 {
  "_hinweis": "Icon-Probe Ausrüstung (22.11.): drei der acht Familien, je eine Stufe. PixelLab /create-image-pixflux, no_background, je ein POST ohne Wiederholung unter flock, je 1,0 Generation. Bisher nur in public/mockups/gm-galerie-22-11.html genutzt.",
+ "_serie_07_12": "Serie 07.12.: die übrigen 29 Ausrüstungsbilder (8 Familien x 4 Stufen) und 8 Materialien; 39 Generationen einschließlich zweier Zweitaufträge. docs/design/pixellab-gm-sponsor-items-07-12.md",
  "helm-standard.png": {
   "paket": "PixelLab",
   "endpunkt": "/create-image-pixflux",
@@ -32,5 +33,438 @@
   "guthaben_vorher": 269.54,
   "guthaben_nachher": 268.54,
   "prompt": "legendary golden amulet on a chain with a glowing dark red heart shaped crystal wrapped in thorns, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "plattenpanzer-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie plattenpanzer, standard (Einfacher Plattenpanzer)",
+  "saat": 605,
+  "generationen": 1.0,
+  "guthaben_vorher": 4568.41,
+  "guthaben_nachher": 4567.41,
+  "prompt": "simple plain grey steel breastplate cuirass with rounded chest and two shoulder straps, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "64x64",
+    "bezug": "Familie plattenpanzer, standard (Einfacher Plattenpanzer)",
+    "saat": 105,
+    "generationen": 1.0,
+    "guthaben_vorher": 4711.41,
+    "guthaben_nachher": 4710.41,
+    "prompt": "simple plain grey steel plate chest armor, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+   }
+  ]
+ },
+ "robe-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie robe, episch (Verzierte Robe)",
+  "saat": 110,
+  "generationen": 1.0,
+  "guthaben_vorher": 4708.41,
+  "guthaben_nachher": 4707.41,
+  "prompt": "ornate violet with silver embroidered symbols and a jeweled collar, wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-seil.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material seil",
+  "saat": 130,
+  "generationen": 1.0,
+  "guthaben_vorher": 4706.41,
+  "guthaben_nachher": 4705.41,
+  "prompt": "coiled bundle of thick hemp rope, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "lederruestung-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie lederruestung, standard (Einfache Lederrüstung)",
+  "saat": 101,
+  "generationen": 1.0,
+  "guthaben_vorher": 4663.41,
+  "guthaben_nachher": 4662.41,
+  "prompt": "simple plain brown leather chest armor vest, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "lederruestung-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie lederruestung, selten (Verstärkte Lederrüstung)",
+  "saat": 102,
+  "generationen": 1.0,
+  "guthaben_vorher": 4634.41,
+  "guthaben_nachher": 4633.41,
+  "prompt": "studded dark brown with steel rivets and blue stitching, leather chest armor vest, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "lederruestung-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie lederruestung, episch (Verzierte Lederrüstung)",
+  "saat": 103,
+  "generationen": 1.0,
+  "guthaben_vorher": 4633.41,
+  "guthaben_nachher": 4632.41,
+  "prompt": "ornate black with silver embroidery and violet gem clasps, leather chest armor vest, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "lederruestung-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie lederruestung, legendaer (Schattenhaut)",
+  "saat": 104,
+  "generationen": 1.0,
+  "guthaben_vorher": 4632.41,
+  "guthaben_nachher": 4631.41,
+  "prompt": "legendary pitch black shadow leather with glowing golden runes and wisps of dark smoke, leather chest armor vest, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "plattenpanzer-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie plattenpanzer, episch (Verzierter Plattenpanzer)",
+  "saat": 106,
+  "generationen": 1.0,
+  "guthaben_vorher": 4631.41,
+  "guthaben_nachher": 4630.41,
+  "prompt": "ornate engraved silver with violet gems and filigree, steel plate chest armor, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "plattenpanzer-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie plattenpanzer, legendaer (Bollwerk)",
+  "saat": 107,
+  "generationen": 1.0,
+  "guthaben_vorher": 4630.41,
+  "guthaben_nachher": 4629.41,
+  "prompt": "legendary massive golden fortress-like with a glowing lion crest and towering shoulder plates, steel plate chest armor, torso armor only, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "robe-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie robe, standard (Einfache Robe)",
+  "saat": 608,
+  "generationen": 1.0,
+  "guthaben_vorher": 4567.41,
+  "guthaben_nachher": 4566.41,
+  "prompt": "simple plain light brown linen robe with a rope belt and wide sleeves, garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "64x64",
+    "bezug": "Familie robe, standard (Einfache Robe)",
+    "saat": 108,
+    "generationen": 1.0,
+    "guthaben_vorher": 4629.41,
+    "guthaben_nachher": 4628.41,
+    "prompt": "simple plain grey linen wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+   }
+  ]
+ },
+ "robe-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie robe, selten (Verstärkte Robe)",
+  "saat": 109,
+  "generationen": 1.0,
+  "guthaben_vorher": 4628.41,
+  "guthaben_nachher": 4627.41,
+  "prompt": "sturdy blue with a leather belt and silver trim, wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "robe-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie robe, legendaer (Sternenrobe)",
+  "saat": 111,
+  "generationen": 1.0,
+  "guthaben_vorher": 4627.41,
+  "guthaben_nachher": 4626.41,
+  "prompt": "legendary midnight blue covered in glowing golden stars and a shining moon clasp, wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "handschuhe-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie handschuhe, standard (Einfache Handschuhe)",
+  "saat": 112,
+  "generationen": 1.0,
+  "guthaben_vorher": 4626.41,
+  "guthaben_nachher": 4625.41,
+  "prompt": "simple plain brown leather pair of gloves, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "handschuhe-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie handschuhe, selten (Verstärkte Handschuhe)",
+  "saat": 113,
+  "generationen": 1.0,
+  "guthaben_vorher": 4625.41,
+  "guthaben_nachher": 4624.41,
+  "prompt": "reinforced leather with steel knuckle plates and blue straps, pair of gloves, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "handschuhe-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie handschuhe, episch (Verzierte Handschuhe)",
+  "saat": 114,
+  "generationen": 1.0,
+  "guthaben_vorher": 4624.41,
+  "guthaben_nachher": 4623.41,
+  "prompt": "ornate silver plated with violet gems on the back of the hand, pair of gloves, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "handschuhe-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie handschuhe, legendaer (Titanenfäuste)",
+  "saat": 115,
+  "generationen": 1.0,
+  "guthaben_vorher": 4623.41,
+  "guthaben_nachher": 4622.41,
+  "prompt": "legendary huge golden titan gauntlets with glowing cracks of fire, pair of gloves, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "schuhe-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie schuhe, standard (Einfache Schuhe)",
+  "saat": 116,
+  "generationen": 1.0,
+  "guthaben_vorher": 4622.41,
+  "guthaben_nachher": 4621.41,
+  "prompt": "simple plain brown leather pair of sports boots, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "schuhe-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie schuhe, selten (Verstärkte Schuhe)",
+  "saat": 117,
+  "generationen": 1.0,
+  "guthaben_vorher": 4621.41,
+  "guthaben_nachher": 4620.41,
+  "prompt": "sturdy leather with steel toe caps and blue laces, pair of sports boots, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "schuhe-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie schuhe, episch (Verzierte Schuhe)",
+  "saat": 118,
+  "generationen": 1.0,
+  "guthaben_vorher": 4620.41,
+  "guthaben_nachher": 4619.41,
+  "prompt": "ornate silver trimmed with violet gems and small feather ornaments, pair of sports boots, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "schuhe-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie schuhe, legendaer (Siebenmeiler)",
+  "saat": 119,
+  "generationen": 1.0,
+  "guthaben_vorher": 4619.41,
+  "guthaben_nachher": 4618.41,
+  "prompt": "legendary golden seven league winged with glowing wings at the heels and speed sparks, pair of sports boots, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "helm-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie helm, selten (Verstärkter Helm)",
+  "saat": 120,
+  "generationen": 1.0,
+  "guthaben_vorher": 4618.41,
+  "guthaben_nachher": 4617.41,
+  "prompt": "reinforced steel with cheek guards and a blue stripe, sports helmet, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "helm-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie helm, episch (Verzierter Helm)",
+  "saat": 121,
+  "generationen": 1.0,
+  "guthaben_vorher": 4617.41,
+  "guthaben_nachher": 4616.41,
+  "prompt": "ornate engraved silver with a violet plume and a gem on the forehead, sports helmet, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "helm-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie helm, legendaer (Krone der Wachsamkeit)",
+  "saat": 122,
+  "generationen": 1.0,
+  "guthaben_vorher": 4616.41,
+  "guthaben_nachher": 4615.41,
+  "prompt": "legendary golden crown-helmet with a glowing open eye gem in the middle, sports helmet, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "umhang-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie umhang, standard (Einfacher Umhang)",
+  "saat": 123,
+  "generationen": 1.0,
+  "guthaben_vorher": 4615.41,
+  "guthaben_nachher": 4614.41,
+  "prompt": "simple plain grey wool cape cloak garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "umhang-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie umhang, selten (Verstärkter Umhang)",
+  "saat": 124,
+  "generationen": 1.0,
+  "guthaben_vorher": 4614.41,
+  "guthaben_nachher": 4613.41,
+  "prompt": "heavy blue with a steel clasp and fur collar, cape cloak garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "umhang-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie umhang, episch (Verzierter Umhang)",
+  "saat": 125,
+  "generationen": 1.0,
+  "guthaben_vorher": 4613.41,
+  "guthaben_nachher": 4612.41,
+  "prompt": "ornate violet velvet with silver embroidery and a jeweled brooch, cape cloak garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "umhang-legendaer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie umhang, legendaer (Mantel des Phönix)",
+  "saat": 126,
+  "generationen": 1.0,
+  "guthaben_vorher": 4612.41,
+  "guthaben_nachher": 4611.41,
+  "prompt": "legendary cape made of burning red and golden phoenix feathers with glowing embers, cape cloak garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "amulett-standard.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie amulett, standard (Einfaches Amulett)",
+  "saat": 127,
+  "generationen": 1.0,
+  "guthaben_vorher": 4611.41,
+  "guthaben_nachher": 4610.41,
+  "prompt": "simple plain round iron amulet on a chain, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "amulett-selten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie amulett, selten (Verstärktes Amulett)",
+  "saat": 128,
+  "generationen": 1.0,
+  "guthaben_vorher": 4610.41,
+  "guthaben_nachher": 4609.41,
+  "prompt": "silver with a blue crystal in a sturdy frame, amulet on a chain, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "amulett-episch.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Familie amulett, episch (Verziertes Amulett)",
+  "saat": 129,
+  "generationen": 1.0,
+  "guthaben_vorher": 4609.41,
+  "guthaben_nachher": 4608.41,
+  "prompt": "ornate silver filigree with a large violet crystal, amulet on a chain, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-eisen.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material eisen",
+  "saat": 131,
+  "generationen": 1.0,
+  "guthaben_vorher": 4608.41,
+  "guthaben_nachher": 4607.41,
+  "prompt": "three stacked grey iron ingots, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-feder.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material feder",
+  "saat": 132,
+  "generationen": 1.0,
+  "guthaben_vorher": 4607.41,
+  "guthaben_nachher": 4606.41,
+  "prompt": "single large white and blue feather, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-linse.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material linse",
+  "saat": 133,
+  "generationen": 1.0,
+  "guthaben_vorher": 4606.41,
+  "guthaben_nachher": 4605.41,
+  "prompt": "round glass lens in a brass ring, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-rauchkraut.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material rauchkraut",
+  "saat": 134,
+  "generationen": 1.0,
+  "guthaben_vorher": 4605.41,
+  "guthaben_nachher": 4604.41,
+  "prompt": "bundle of dried grey-green herbs tied with string, a wisp of smoke rising, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-kristall.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material kristall",
+  "saat": 135,
+  "generationen": 1.0,
+  "guthaben_vorher": 4599.41,
+  "guthaben_nachher": 4598.41,
+  "prompt": "cluster of glowing violet crystals, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-banner.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material banner",
+  "saat": 136,
+  "generationen": 1.0,
+  "guthaben_vorher": 4598.41,
+  "guthaben_nachher": 4597.41,
+  "prompt": "small red cloth pennant banner on a short wooden pole, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+ },
+ "material-leder.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "64x64",
+  "bezug": "Material leder",
+  "saat": 137,
+  "generationen": 1.0,
+  "guthaben_vorher": 4597.41,
+  "guthaben_nachher": 4596.41,
+  "prompt": "rolled piece of brown leather hide tied with a strap, crafting material, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
  }
 }
