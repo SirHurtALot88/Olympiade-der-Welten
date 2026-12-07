@@ -763,3 +763,28 @@
     line-height: 1.15;
   }
 }
+
+/* ---- Karte „Transfer-Bilanz" (07.12., Mockup transfer-bilanz-vorstand-07-12 Ansicht „Meldung und Karte") ---- */
+.nds .nds-tb{flex:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr) auto;grid-template-areas:"kopf reihe knopf" "text reihe knopf";gap:4px 14px;align-items:center;margin:0 12px 8px;padding:10px 14px;border:1px solid var(--bc-gold);border-radius:10px;background:linear-gradient(180deg,rgba(240,195,90,.12),var(--bc-flaeche-2) 60%)}
+.nds .nds-tb header{grid-area:kopf;display:flex;align-items:center;gap:10px}
+.nds .nds-tb header svg{width:22px;height:22px;color:var(--bc-gold);flex:none}
+.nds .nds-tb h3{margin:0;font:400 clamp(17px,1.15vw,24px)/1.1 var(--bc-haus);color:#fff}
+.nds .nds-tb p{grid-area:text;margin:0;font-size:clamp(13px,0.78vw,17px);color:var(--bc-leise)}
+.nds .nds-tb p b{color:var(--bc-tinte)}
+.nds .nds-tb p .plus{color:var(--bc-gut)}
+.nds .nds-tb p .minus{color:var(--bc-warn)}
+.nds .nds-tb__reihe{grid-area:reihe;display:flex;gap:8px;min-width:0}
+.nds .nds-tb__reihe>span{position:relative;flex:1 1 0;min-width:0;height:clamp(64px,5.6vw,104px);border:2px solid var(--kf);border-radius:8px;overflow:hidden;background:#111}
+.nds .nds-tb__reihe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 16%}
+.nds .nds-tb__reihe>span::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(4,6,10,.95) 90%)}
+.nds .nds-tb__reihe em{position:absolute;z-index:1;left:5px;right:5px;bottom:4px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;font-style:normal;min-width:0}
+.nds .nds-tb__reihe em b{font:400 clamp(12px,0.75vw,16px)/1 var(--bc-haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nds .nds-tb__st{display:inline-flex;align-items:center;height:1.45em;padding:0 .7em;font:700 clamp(10px,0.62vw,13px)/1 var(--bc-zahl);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;clip-path:polygon(.4em 0,100% 0,calc(100% - .4em) 100%,0 100%);background:#c9cfda;color:#10130b;font-style:normal}
+.nds .nds-tb header .nds-tb__st{margin-left:auto;font-size:clamp(12px,0.8vw,17px)}
+.nds .nds-tb__st.u5{background:var(--bc-gold)}
+.nds .nds-tb__st.u4{background:var(--bc-gut)}
+.nds .nds-tb__st.u2{background:var(--bc-acht)}
+.nds .nds-tb__st.u1{background:var(--bc-warn);color:#fff}
+.nds .nds-tb__st.u0{background:none;color:var(--bc-leise);border:1px dashed var(--bc-stumm);clip-path:none}
+.nds .nds-tb button{grid-area:knopf;height:clamp(34px,2.3vw,48px);padding:0 18px;font:700 clamp(13px,0.8vw,17px)/1 var(--bc-zahl);letter-spacing:.06em;text-transform:uppercase;color:#17120a;background:var(--bc-gold);border:0;cursor:pointer;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+.nds .nds-tb button:hover{filter:brightness(1.08)}

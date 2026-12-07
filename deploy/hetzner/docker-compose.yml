@@ -262,6 +262,8 @@ services:
       OLY_LIGA_DRAFT_MODUS: ${OLY_LIGA_DRAFT_MODUS:-}
       # ruhm-regel (lib/resolve/ruhm-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
+      # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

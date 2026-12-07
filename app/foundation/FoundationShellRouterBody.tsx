@@ -1861,6 +1861,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               teamId: activeManagerTeamId,
               onVorstandAktion: vorstandBudgetAktion,
               kannVerwalten: kannVerwaltenAktivesTeam,
+              onTransferSpielerAktion: props.oeffneTransferBilanzSpieler,
             }}
             overview={{
               teamName: selectedTeam?.name ?? "Kein Team",

@@ -14,6 +14,7 @@ import type { ContractShape, ContractYearSalary, GameState, Player, RosterEntry,
 import { resolveTeamRosterMarketValue } from "@/lib/ai/planner-cash-buffer-policy";
 import { getContractShapeTeamContext } from "@/lib/market/contract-shape-context";
 import { gehaltAusJahresplan, resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { friereKaufErwartungEin } from "@/lib/board/transfer-bilanz";
 import { buildGameStateContentSignature, getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import { getTeamPlayerMax, deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -3179,11 +3180,16 @@ export function executeLocalTransfermarktBuy(params: TransfermarktBuyParams): Tr
    * Spieler in einen Kader, und nur dann ist etwas zu tun (611 µs je Aufruf ueber 2984 Spieler
    * gemessen — bei jedem Klick waere das eine Datenreparatur, hier ist es einmal je Kauf).
    */
-  const nextState = applyDefaultTrainingFieldsToRosteredPlayers(
-    entferneEntwurfNachUnterschrift(
-      applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice!),
-      { teamId: params.teamId, playerId: params.playerId },
+  // TRANSFER-BILANZ (07.12.): die Erwartung des Vorstands wird mit der Unterschrift eingefroren (OVR-Rang im Kader, Marktwert, Moral).
+  const nextState = friereKaufErwartungEin(
+    applyDefaultTrainingFieldsToRosteredPlayers(
+      entferneEntwurfNachUnterschrift(
+        applyTransferBudgetSpend(nextStateBase, params.teamId, preview.purchasePrice!),
+        { teamId: params.teamId, playerId: params.playerId },
+      ),
     ),
+    params.teamId,
+    params.playerId,
   );
 
   // Nur der direkte (nicht-Batch) Pfad liefert `gameStateAfter` zurück: der Fast-Batch-Pfad

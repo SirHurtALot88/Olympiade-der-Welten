@@ -8,7 +8,7 @@
  * Mehrspieler: das Team kommt aus dem aktiven Manager, jeder Schreibweg laeuft serverseitig durch `authorizeServerRoomWrite`.
  */
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -23,10 +23,14 @@ import BudgetGespraech from "./BudgetGespraech";
 import { OfficeGespraechTab } from "./OfficeGespraechTab";
 import { OfficePraemienTab } from "./OfficePraemienTab";
 import { OfficeVorstandTab } from "./OfficeVorstandTab";
+import { OfficeTransferBilanzTab, type TransferBilanzSpielerAktion } from "./OfficeTransferBilanzTab";
+import { neuesteTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
+import { TRANSFER_BILANZ_STUFEN_WORT } from "@/lib/board/transfer-bilanz";
+import { hoereAufOfficeReiterAnfrage, nimmOfficeReiterAnfrage } from "@/lib/foundation/office-reiter-anfrage";
 
 import "./office-modern.css";
 
-export type OfficeReiter = "vorstand" | "gespraech" | "praemien" | "kabine" | "budget";
+export type OfficeReiter = "vorstand" | "gespraech" | "praemien" | "transfer" | "kabine" | "budget";
 
 export type OfficeModernProps = {
   gameState: GameState;
@@ -37,10 +41,14 @@ export type OfficeModernProps = {
   /** Inhalt des Reiters Kabine (Kapitaen, Front Office). */
   kabine?: ReactNode;
   startReiter?: OfficeReiter;
+  /** Spieler-Aktionen der Transfer-Bilanz (Profil, Einsatzliste, Verkaufen); fehlt sie, sind die Knoepfe aus. */
+  onTransferSpielerAktion?: TransferBilanzSpielerAktion;
 };
 
-export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand" }: OfficeModernProps) {
-  const [reiter, setReiter] = useState<OfficeReiter>(startReiter);
+export default function OfficeModern({ gameState, teamId, onVorstandAktion, kannVerwalten = false, kabine, startReiter = "vorstand", onTransferSpielerAktion }: OfficeModernProps) {
+  // Transfer-Bilanz (07.12.): Postfach und „Nach dem Spieltag" oeffnen den Reiter ueber eine Anfrage (lib/foundation/office-reiter-anfrage.ts).
+  const [reiter, setReiter] = useState<OfficeReiter>(() => (nimmOfficeReiterAnfrage() === "transfer" ? "transfer" : startReiter));
+  useEffect(() => hoereAufOfficeReiterAnfrage((a) => { if (a === "transfer") setReiter("transfer"); }), []);
   const [startBitte, setStartBitte] = useState<VorstandBitteArt | null>(null);
   const m = useMemo(() => (teamId ? buildOfficeModell(gameState, teamId) : null), [gameState, teamId]);
 
@@ -69,6 +77,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
   if (reiter === "budget") {
     return <BudgetGespraech gameState={gameState} teamId={teamId} onAktion={onVorstandAktion} kannSchreiben={schreiben} onZurueck={() => wechsle("vorstand")} />;
   }
+  const transferBilanz = neuesteTransferBilanz(gameState, teamId);
   const budgetOffen = toepfeAbSaison1(gameState) && lesBudgetVereinbarung(gameState, teamId) == null;
 
   return (
@@ -124,6 +133,15 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
               wertNote="C fest geplant"
             />
             <BcReiter
+              aktiv={reiter === "transfer"}
+              onClick={() => wechsle("transfer")}
+              eyebrow={transferBilanz ? (transferBilanz.anlass === "ende" ? "Schlussbilanz" : "Halbzeit-Bilanz") : "Der Vorstand urteilt"}
+              titel="Transfer-Bilanz"
+              symbol={<BcIcon name="karte" />}
+              wert={transferBilanz ? TRANSFER_BILANZ_STUFEN_WORT[transferBilanz.gesamt.stufe] : "—"}
+              wertNote={transferBilanz ? `${transferBilanz.zeilen.length} Neuzugänge` : `nach Spieltag ${Math.floor((gameState.season.matchdayIds?.length ?? 20) / 2)}`}
+            />
+            <BcReiter
               aktiv={reiter === "kabine"}
               onClick={() => wechsle("kabine")}
               eyebrow="Kapitän · Front Office"
@@ -148,6 +166,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
           <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
         ) : null}
         {reiter === "praemien" ? <OfficePraemienTab m={m} onAktion={onVorstandAktion} kannSchreiben={schreiben} /> : null}
+        {reiter === "transfer" ? <OfficeTransferBilanzTab gameState={gameState} teamId={teamId} onSpielerAktion={onTransferSpielerAktion} /> : null}
         {reiter === "kabine" ? <div className="off-kabine">{kabine}</div> : null}
       </div>
     </div>

@@ -49,6 +49,12 @@ export type RegelStempelConfig<V extends string> = {
   zusatzAltWoerter?: readonly string[];
   /** Nur Battle-Spielstaende stempeln (Standard: true). */
   nurBattle?: boolean;
+  /**
+   * Regel greift erst ab dem NAECHSTEN Saisonwechsel (07.12., Transfer-Bilanz): ein laufender Spielstand ohne Stempel
+   * bleibt fuer die ganze laufende Saison auf `altWert` und wechselt nie mitten in der Saison auf `neuWert`. Der Rueckweg
+   * (`altWert`) und ein schon gesetzter Stempel wirken wie sonst. Standard: false.
+   */
+  neuErstAbSaisonwechsel?: boolean;
 };
 
 const ALT_WOERTER = ["alt", "aus", "0", "false", "nein", "off", "standard"];
@@ -92,7 +98,7 @@ export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<
     const vorhanden = gueltigerStempel(gs);
     if (!vorhanden) {
       // Neue Saison (nichts gewertet) oder Spielstand von vor der Regel: gebuchte Spieltage liefen "alt".
-      if (gebucht.size === 0 || sw === cfg.altWert) {
+      if (gebucht.size === 0 || sw === cfg.altWert || cfg.neuErstAbSaisonwechsel) {
         return { seasonId, wechsel: [{ ab: null, format: gebucht.size === 0 ? sw : cfg.altWert }] };
       }
       if (!naechster) return { seasonId, wechsel: [{ ab: null, format: cfg.altWert }] };
@@ -100,6 +106,8 @@ export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<
     }
     const letzter = vorhanden.wechsel[vorhanden.wechsel.length - 1];
     if (letzter.format === sw || !naechster) return vorhanden;
+    // Erst ab Saisonwechsel: ein "alt" aus der Lade-Migration dieser Saison wird mitten in der Saison nie zu "neu".
+    if (cfg.neuErstAbSaisonwechsel && sw === cfg.neuWert && gebucht.size > 0) return vorhanden;
     // Kein gewerteter Spieltag seit dem letzten Wechsel: der letzte Wechsel wird ersetzt statt gestapelt.
     if (letzter.ab === naechster || (letzter.ab === null && gebucht.size === 0)) {
       return { seasonId, wechsel: [...vorhanden.wechsel.slice(0, -1), { ab: letzter.ab, format: sw }] };
