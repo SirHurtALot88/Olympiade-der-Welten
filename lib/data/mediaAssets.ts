@@ -51,8 +51,6 @@ for (const filename of portraitFileBasenames) {
 // "player-2969-lakshmi-ekelemann" -> Datei "lakshmi-ekelmann.jpg" (Name im Datenblatt: Ekelmann).
 const PORTRAIT_DATEI_ALIAS: Record<string, string> = {
   "player-2969-lakshmi-ekelemann": "lakshmi-ekelmann",
-  // Id "Le Rouge", Datei "riley-le-rogue.jpg" (Battle-Arena-Testwerkzeug fragte /portraits/riley-le-rouge.jpg an, 404)
-  "player-0154-riley-le-rouge": "riley-le-rogue",
 };
 
 export function getStaticPortraitUrl(playerId: string): string | null {
