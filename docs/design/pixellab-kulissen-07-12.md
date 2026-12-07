@@ -181,4 +181,4 @@ für einen zweiten Turm; ein Tor in Laufrichtung lieferte PixelLab nicht).
 ## 7. Offen
 
 - Abgleich an Chris' laufender Saison, sobald dort ein Spieltag mit Climbing oder Takeshi ansteht (bisher am Testspiel des Abbilds).
-- I-Spy (zweite Halle) und Breaking (Runde 2): eigene Runde, sobald die Engine-Arbeiten dort fertig sind.
+- I-Spy (zweite Halle) und Breaking (Runde 2): erledigt 07.12., `docs/design/kulissen-ispy-breaking-07-12.md`.

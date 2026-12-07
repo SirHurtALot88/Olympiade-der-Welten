@@ -76,7 +76,7 @@ Gelernt: (1) Ein Stilbild mit Aufbau zieht den Aufbau mit; für „derselbe Raum
 eingetragen in `public/mockups/battle-mode.kulissen.js`, `data/generated/arena-kulissen-namen.json`, `lib/foundation/discipline-scenes.ts` und der alten Bau-Kette
 (`scripts/baue-kulisse-buehnen.py`, Rohbilder unter `data/generated/pixellab-requisiten/roh/ispy_halle_*.png`). Die Wahl je Spiel bleibt `kulisseWaehlen` (Hash über Disziplin, Saat, Teams, Spieltag),
 die zweite Halle bleibt „die nächste der Liste“. I-Spy hat kein Kulissen-Profil (nur Tennis hat eines): die Halle ist reine Anzeige.
-PR #2004 (I-Spy-Motor, `42-01`, `40-10`) war bei Abschluss noch offen; diese Runde berührt keines der I-Spy-Module und braucht ihn nicht.
+PR #2004 (I-Spy-Motor, `42-01`, `40-10`) wurde während dieser Runde gemergt; main ist hineingemergt, der Hallenwechsel auf dem neuen Motor nachgesehen (Aztekentempel → Lost Place, Saat 3). Diese Runde berührt keines der I-Spy-Module.
 
 **Breaking (Module `40-01`, `43-01`, `44-03`, alle EIGEN).**
 
@@ -138,9 +138,13 @@ Das Glutbecken steht dicht am linken Aktiven; große Figuren überdecken seinen 
 
 ## 6. Wertung, Tests
 
-- `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`: **Fingerabdruck gleich Soll** (GESAMT `4d715e0e0437`).
+- `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`: **Fingerabdruck gleich Soll**, vor dem Merge von main (GESAMT `4d715e0e0437`) und danach (GESAMT `12e97513cf76`, Soll aus PR #2004).
 - Geändert sind nur `40-01`, `43-01`, `44-03` (Breaking, EIGEN); `node scripts/engine-zusammensetzen.mjs --pruefen` sauber. Kein `rr()`, neue Daten in modulweiten Tabellen, nichts an Spieler- oder Zugobjekten.
-- Vitest (`--pool=forks --maxWorkers=2`): TESTS_ZEILE
+- Vitest (`--pool=forks --maxWorkers=2`): `engine-module-konsistent`, `arena-kulissen`, `arena-kulisse`, `arena-kulisse-bit-identisch`, `discipline-scenes`,
+  `discipline-scenes-schauplaetze-staffel2`, `einsatzliste-kulisse-bild`, `dauer-breaking-ispy-01-12`, `ispy-rho-sym-07-12`, `arena-sonden-schluessel`, `breaking-anker-je-format`, `breaking-format`,
+  `breaking-tagteam-regel`, `breaking-waffen-aufstellung`, `claude-md-groesse` grün (195 Tests). `tests/arena-kulissen.test.ts` ist nachgezogen (Breaking: genau die Variante `keller` plus Bild der Runde 2; I-Spy: sechs Hallen).
+  `arena-kulisse-motor` ist hier nicht gelaufen (braucht Chromium unter `/opt/pw-browsers/chromium-1194`, das es auf dieser Maschine nicht gibt; wie in der Runde davor).
+- Endstand in der App vorher = nachher (Abschnitt 5).
 
 ## 7. Dateien
 
@@ -153,4 +157,9 @@ Das Glutbecken steht dicht am linken Aktiven; große Figuren überdecken seinen 
 
 ## 8. Offen
 
-OFFEN_ABSCHNITT
+- **Runde 2 in Chris' laufender Saison:** greift erst mit der Dauer-Regel `neu2` ab dem nächsten Saisonwechsel (Abschnitt 5); bis dahin sieht er Keller, Geräte und Runde-1-Requisiten.
+- **Zweite Halle fest „die nächste der Liste“:** mit sechs Hallen sechs feste Paare. Eine freie Wahl der zweiten Halle (jede andere, aus der Saat) wäre eine kleine Änderung in `42-01` (`ispyHalleWechseln`), reine Anzeige; nicht gemacht.
+- **Nachtmuseum:** Lesbarkeit auf dem Schachbrett im Spiel beobachten; wenn es stört, Abdunklung weiter anheben oder die Halle neu bestellen (25 Gen.) mit ruhigerem Boden.
+- **Gerät in der Faust (Gauntlet)** bleibt die Strichfassung; ein mitdrehendes Bild bräuchte je Gerät eine Fassung in Griffrichtung (10 Gen.), nur für das Rückweg-Format.
+- **Richtblock** liegt als Rohbild bereit (`roh/ring_richtblock.png`), nicht eingebaut.
+- `public/szenen/breaking/` (alte Szenen) bleibt als Quelle der Werkzeug-Tests liegen; im Spiel wird nichts mehr daraus gezeigt.
