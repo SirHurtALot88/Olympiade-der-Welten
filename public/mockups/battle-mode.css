@@ -2397,3 +2397,17 @@
     .oly-battle-arena.oly-battle-arena .arenaraum>.ctrl,
     .oly-battle-arena.oly-battle-arena .mdffa-leinwand>.mdffa-ctrl{position:relative;right:auto;bottom:auto;max-width:none;justify-content:flex-start;border-radius:0;border-width:1px 0 0}
   }
+  /* BLUT-EFFEKTE (07.12.): Schalter Blutmenge je Zuschauer in der Bedienleiste (TDM, Battlefield) und in der Mini-DM-Leiste.
+     Segment wie im Mockup public/mockups/blut-effekte-07-12.html (Tafel "Blutmenge"): Titel klein, drei Knoepfe, gewaehlter in Gold.
+     Reine Darstellung; der Wert liegt im Browser (localStorage "oly-arena-blutmenge"), nie im Spielstand. */
+  .oly-battle-arena.oly-battle-arena .blutmenge{display:inline-flex;align-items:stretch;height:30px;border:1px solid var(--hud-linie-2,rgba(244,230,196,.30));
+    border-radius:7px;overflow:hidden;flex:none;font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif}
+  .oly-battle-arena.oly-battle-arena .blutmenge[hidden]{display:none}
+  .oly-battle-arena.oly-battle-arena .blutmenge .bm-titel{display:flex;align-items:center;padding:0 7px;font-size:10px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:#9aa7ba;border-right:1px solid rgba(244,230,196,.13)}
+  .oly-battle-arena.oly-battle-arena .blutmenge button{font:700 12px/1 "Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.08em;
+    text-transform:uppercase;color:#9aa7ba;background:transparent;border:0;border-right:1px solid rgba(244,230,196,.13);padding:0 9px;cursor:pointer}
+  .oly-battle-arena.oly-battle-arena .blutmenge button:last-child{border-right:0}
+  .oly-battle-arena.oly-battle-arena .blutmenge button:hover{color:#eef2f8}
+  .oly-battle-arena.oly-battle-arena .blutmenge button[aria-pressed="true"]{background:#f0c35a;color:#17120a}
+  .oly-battle-arena.oly-battle-arena .blutmenge button:focus-visible{outline:2px solid #f0c35a;outline-offset:-2px}

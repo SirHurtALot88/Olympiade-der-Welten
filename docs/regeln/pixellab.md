@@ -54,8 +54,9 @@ QS machen und ggf diverse spieler mit ihren angriffen noch mal anpassen! Bei tod
 aber auch grünes kommen je nach kreatur - oder sowas wie das verwelken was du bei dem walddrachen hast das ist sehr schön!
 so kreatives gefällt mir sehr gut und gibt denen richtig charakter!“
 
-- **`angriff` und `treffer`: keine Blutspritzer, Fontänen oder Lachen in der Animation.** In jede Aktionsbeschreibung
-  „no blood effects, no blood splatter“ schreiben. Blut bei Treffern kommt später als eigener Effekt im Spiel (eingefärbt
+- **`angriff` und `treffer`: keine Blutspritzer, Fontänen oder Lachen in der Animation.** Blut im Prompt **nicht erwähnen,
+  auch nicht verneint**: „no blood effects, no blood splatter“ holt bei pixminimax das Blut erst herein (Blut-QS 07.12., Stilprobe
+  kam blutrot zurück). Stattdessen positiv beschreiben, z. B. „Only a small white impact flash, nothing else flies off“. Blut bei Treffern kommt später als eigener Effekt im Spiel (eingefärbt
   je Kreatur, je nach Treffer stark/schwach/gar nicht) – Konzept und Mockup zuerst.
 - **Ausnahme Aussehen:** Was zum Charakter gehört (blutverschmierter Körper, blutiges Beil), bleibt an der Figur.
 - **`tod`: Blut erlaubt, aber in der Farbe der Kreatur** (rot für Menschen/Elfen, grün für Aliens/Echsen, blau für Aqua,

@@ -95,5 +95,49 @@
    "tod-east.png",
    "tod-north.png"
   ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/kaelthra/",
+  "dateien": {
+   "angriff-east.png": {
+    "job": "7efbe7b9-b765-40f2-aef4-1f27c8878e54",
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+    "generationen": 1.0,
+    "action_description": "swings the dead wolf carcass like a club and rakes her claws at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-north.png": {
+    "job": "2c2c5327-7ee6-41bb-96c9-5f5d2d98efb9",
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings the dead wolf carcass like a club and rakes her claws at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-south.png": {
+    "job": "ebf7b193-7a78-4267-a78f-2cfcfbf31a80",
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+    "generationen": 2.0,
+    "action_description": "swings the dead wolf carcass like a club and rakes her claws at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-east.png": {
+    "job": "3e8b1d0b-e6c3-49df-b7c1-58f1b5ff8b5a",
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, snarling. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-north.png": {
+    "job": "43dfb1d0-84c3-43a7-ba54-da76b2d72341",
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-south.png": {
+    "job": "2ff1e0b1-9bb8-4867-842c-b61bf56ce368",
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, snarling. Only a small white impact flash, nothing else flies off."
+   }
+  }
  }
 }

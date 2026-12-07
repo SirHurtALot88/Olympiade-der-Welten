@@ -431,6 +431,7 @@
   }
   function tdmReplayNaechstesGefecht(R){
     R.idx++; R.g=R.serie.gefechte[R.idx]; R.tStart=t; R.erledigt=new Set(); R.liveCache=null; R.gezaehlt=false; R.tafel=0; R.tafelInfo=null;
+    blutKampf.leeren(); // BLUT-EFFEKTE: Lachen und Flecken gehoeren zum abgelaufenen Gefecht
     R.ende=TDM_REPLAY_ANMARSCH+R.g.gefecht.gespielt*TDM_GEFECHT.taktSek;
     U.forEach((u,i)=>{ u.hp=u.max; u.down=false; u.lunge=0; u.tgt=null; u.vx=0; u.vy=0; u.x=R.aufbau[i].x; u.y=R.aufbau[i].y; });
     ersteAusschaltungVergeben=false;
@@ -497,11 +498,12 @@
     switch(e.typ){
       case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
-        const d=e.wucht||0;
+        const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
+          blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         break;
       }
@@ -510,7 +512,7 @@
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down)tdmReplayKo(Z,U_(e.wer),still); break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still); } break; }
       default: break;
     }
   }

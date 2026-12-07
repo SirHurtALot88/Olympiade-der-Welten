@@ -1,0 +1,1 @@
+Liquid fountain gushing from a wound, side-view pixel art fighter, plays once, 0.8 s. A thin jet spurts up and to the right in an arc, pulses twice, then thins and drips down. Greyscale only: dark grey outline, mid grey jet, near-white highlights. Transparent background, crisp pixels, no glow, no text, about 64 px tall.

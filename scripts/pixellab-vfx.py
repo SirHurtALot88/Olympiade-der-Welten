@@ -8,6 +8,10 @@ Ergebnis (17.11., H1-Effekte, docs/design/pixellab-hud-effekte-schiri-plan-17-11
   data/generated/pixellab-vfx/roh/<name>.json  Rahmen/Dauer/Anker
   data/generated/pixellab-vfx/roh/<name>.auftrag.json  Prompt, Job, effect_id, quoted/abgerechnete Generationen
 
+Seit 07.12. (Blut-Effekte) steht zusaetzlich `usage` aus der Job-Antwort im Auftrag (Regel: usage.generations
+protokollieren; die Kontodifferenz taugt nicht, solange mehrere bestellen). Aufruf immer unter
+`flock /tmp/pixellab-bestell.lock`, ein Aufruf = genau ein POST (scripts/lib/pixellab_api.py wiederholt POSTs nicht).
+
 Der Schluessel kommt aus dem Netzwerk-Proxy (PIXELLAB_API_KEY optional, s. scripts/lib/pixellab_api.py).
 Laenger als 400 Zeichen kostet pro 1,25x -- Prompts kurz halten.
 """
@@ -53,6 +57,7 @@ def main():
     nachher = guthaben()
     info = {"prompt": prompt, "artist": artist, "job": job, "effect_id": lr.get("effect_id"),
             "quoted": quote, "generationen_abgerechnet": vorher - nachher,
+            "usage": j.get("usage") or lr.get("usage"),
             "canvas": lr.get("canvas"), "frames": lr.get("frames"), "fps": lr.get("fps"),
             "loop": lr.get("loop"), "anchor": lr.get("anchor"), "message": lr.get("message"),
             "edit_url": lr.get("edit_url")}

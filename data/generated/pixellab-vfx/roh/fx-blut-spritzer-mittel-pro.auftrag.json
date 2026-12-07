@@ -1,0 +1,26 @@
+{
+ "prompt": "A liquid splatter from a sword hit in a side-view pixel art arena fighter, plays once, about 0.5 seconds. A fan of 6 to 8 thick droplets bursts from the left edge and flies to the right in an arc, the droplets fall down and land as small flat spots on the ground line. Greyscale only: dark grey outlines, mid grey droplets, a few near-white highlight pixels, so the game can recolour it. Transparent background, crisp pixels, no glow, no text, about 48 pixels across.",
+ "artist": "pro",
+ "job": "992a5e18-db08-4c6e-9773-7c28f3c2b5fb",
+ "effect_id": "84a16cf0-d628-425f-8f2a-b9e910c125ee",
+ "quoted": 8,
+ "generationen_abgerechnet": 10.0,
+ "usage": {
+  "type": "generations",
+  "generations": 8.0
+ },
+ "canvas": {
+  "h": 36,
+  "w": 58
+ },
+ "frames": 10,
+ "fps": 20,
+ "loop": false,
+ "anchor": {
+  "x": 8,
+  "y": 31,
+  "kind": "origin"
+ },
+ "message": "Made a 0.5-second, seven-droplet splatter that fans rightward and lands as flat spots. It uses crisp greyscale pixels on transparency, with no glow or text; toggle High droplets for a tighter six-droplet fan.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=84a16cf0-d628-425f-8f2a-b9e910c125ee"
+}

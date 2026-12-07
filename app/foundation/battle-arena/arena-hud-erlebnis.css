@@ -484,3 +484,13 @@ body:has(.oly-arena-buehne[data-voll="1"]) .foundation-action-feedback.is-toast 
 html:has(.oly-arena-buehne[data-voll="1"]),
 body:has(.oly-arena-buehne[data-voll="1"]){height:100dvh;max-height:100dvh;overflow:hidden}
 body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
+
+/* BLUT-EFFEKTE (07.12.): Schalter Blutmenge in der Bedienleiste des HUD-Modus, gleiche Hoehe wie die Knoepfe daneben. */
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge{height:calc(3.1*var(--r));
+  border-radius:calc(.35*var(--r));border-color:var(--linie-2)}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge .bm-titel,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge .bm-titel{
+  font:700 calc(.56*var(--r))/1 var(--zahl);letter-spacing:.14em;padding:0 calc(.4*var(--r));color:var(--stumm)}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge button,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge button{
+  font:700 calc(.66*var(--r))/1 var(--zahl);letter-spacing:.08em;padding:0 calc(.45*var(--r));color:var(--leise)}
+.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge button[aria-pressed="true"],.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge button[aria-pressed="true"]{
+  background:var(--gold);color:#17120a}

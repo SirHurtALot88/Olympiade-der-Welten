@@ -1,0 +1,2175 @@
+{
+ "_hinweis": "Eingebackenes Blut in PixelLab-Figurenanimationen (Blut-QS 07.12., docs/design/blut-qs-07-12.md). Erzeugt von docs/design/blut-qs-07-12/liste-schreiben.py, nicht von Hand pflegen. Das Blut-Effektsystem setzt keinen zusaetzlichen Blut-Effekt, solange ein Streifen hier mit status offen, belassen oder erlaubt steht.",
+ "stand": "2026-12-07",
+ "eintraege": [
+  {
+   "slug": "a-kalya",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "roter Blutfleck (Alien)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "a-kalya",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Tropfen fliegen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "abysskraken",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Blutspritzer, dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "alarm",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+151 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "alarm",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+1837 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "alarm",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+305 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "amarie",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut aus der Brust (Divine/Fallen Angel, Bild ohne Blut -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "amarie",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut aus der Brust (Divine/Fallen Angel, Bild ohne Blut -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "amarie",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut aus der Brust (Divine/Fallen Angel, Bild ohne Blut -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "angrod",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+273 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "angrod",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+471 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "angrod",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+279 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "angrod",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Tropfen am Kopf",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "arachna",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "rote Hiebstriche mit Splittern",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "ash",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+280 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "ash",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+639 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "aurora",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+253 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "aurora",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+255 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "aurora",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+362 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "avatar-of-slaughter",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+431 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "barkwing",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Blutspritzer (Baumwesen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "bearington",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+187 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "bloater",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+1865 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "bloater",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+384 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "bloater",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+787 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "bluschel",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+931 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "bluschel",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+614 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "bluschel",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+386 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "brightpaw",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Blutspritzer am Kopf (D-P-Kader)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "brobot",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "dunkelroter Hieb + Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "brontar",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+430 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "brontar",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+406 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "calawynn",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+391 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "caldor",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+374 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "caldor",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+373 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "calista",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Spritzer mit Tropfen D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebstrich quer uebers Gesicht D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "crucible-warden",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+191 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "crucible-warden",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+590 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "cyrn",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Blutspritzer (Pflanzenwesen), dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "d-artagnon",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+1183 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "darkblade",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Wunde und Lache (Voidborn-Wraith -> Schatten statt Blut)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "darkblade",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Wunde und Lache (Voidborn-Wraith -> Schatten statt Blut)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "darkblade",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Wunde und Lache (Voidborn-Wraith -> Schatten statt Blut)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "delamare",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "delamare",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "diana",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+205 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "diana",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+309 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "diana",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+201 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "don-micelio-valens",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "draco",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+186 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "elum-kaa",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "kleiner Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "emilia",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+573 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "enforcer",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+209 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "enforcer",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+238 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "enforcer",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+277 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "faith",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "frayja-accounting",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebbogen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "furomar",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "fyrn",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rote Blutlache mit Feuer (Drache, Tierwesen) - rotes Blut fuer Drachen zulaessig, belassen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "fyrn",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rote Blutlache mit Feuer (Drache, Tierwesen) - rotes Blut fuer Drachen zulaessig, belassen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "fyrn",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rote Blutlache mit Feuer (Drache, Tierwesen) - rotes Blut fuer Drachen zulaessig, belassen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "genta",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+377 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "genta",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+324 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "genta",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+579 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "glockenfresser",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+241 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "glockenfresser",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+345 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "glockenfresser",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+330 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "glorpix",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Krallen-Hieb ohne Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "goddess-of-rng",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+916 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "goddess-of-rng",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+272 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "grossmutter-igid",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Treffer-Pfeil mit Splittern",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "grumpp",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Blutfleck auf der Brust",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "grumpp",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutstreifen/Tropfen am Koerper",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "harbinger",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Schnitt auf der Ruestung",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "hargorin-todbringer",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+175 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hargorin-todbringer",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+456 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hargorin-todbringer",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+693 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hellvoice",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+166 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hippo",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+337 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hippo",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+430 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hippo",
+   "animation": "tod2",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+439 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "houndmaster-riaje",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+446 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "houndmaster-riaje",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+454 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "houndmaster-riaje",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+386 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "hulk",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hieb mit Splittern",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "impulse",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Spritzer + Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "impulse",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Spritzer + Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "inefinna",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+251 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "ironhoof",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+301 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "ironhoof",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+503 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "ironhoof",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+370 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "isuzu",
+   "animation": "angriff2",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Sued-Richtung ist ein Tod (Zusammenbruch in Blutlache), Ost/Nord zeigen Lichtzauber",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "isuzu",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+311 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "isuzu",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+392 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "jihanna",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+293 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "jihanna",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+282 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "jihanna",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+377 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "jolia-noireclair",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Lizard -> gruen); Nord dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "jolia-noireclair",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Lizard -> gruen); Nord dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "jolia-noireclair",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Lizard -> gruen); Nord dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "jorund",
+   "animation": "tod2",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+430 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene aus Kadaver/Krallen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+467 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+472 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+394 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaelthra",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutexplosion",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kaijo-murane",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Blutschwall vor der Brust",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "katniss",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+347 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "king-arlen-morgolor",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+378 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "king-arlen-morgolor",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+267 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "king-arlen-morgolor",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "rote Treffer-Striche mit Splittern",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "king-garawall",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+1132 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "king-garawall",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+202 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "kiti",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+334 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "knoedelsohn",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "rote Hiebstriche",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "kyori",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hieb",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "lava-golem",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "rote Tropfen aus dem Maul (Lava?) -- Lava aus dem Maul, kein Blut",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "lilly",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebbogen, kleine Tropfen an der Klinge",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "lilly",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "nach dem Dolchstich Blutfleck/Tropfen am Boden",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "lord-amaranth",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+202 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lucien-valecroft",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+386 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lucien-valecroft",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "dunkelroter Hieb mit Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "lucien-vellmoor",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+8580 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lucien-vellmoor",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+11727 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lucien-vellmoor",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+4907 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lyselith",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+203 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "lyselith",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+282 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "madcat",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+725 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "madcat",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+619 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "madcat",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+1140 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "midas",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+203 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Blut-Schwung mit Tropfenregen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Blut-Schwung mit Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "rote Schwungspur, blutige Axt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+325 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+323 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+393 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Axt mit Blutspritzern ringsum",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "moonscourge",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "blutige Axt taucht auf, kein Spritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "moonveil",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+331 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "moonveil",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+227 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "morphobrick",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+229 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "mortadello",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+157 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nachtschatten",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+224 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nachtschatten",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+320 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nachtschatten",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+536 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nahli-ke",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "nahli-ke",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "nahli-ke",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "nebrauk",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+242 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nefar-safety",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+613 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nefar-safety",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+292 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nimri",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "rote Treffer-Striche",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "nula",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+158 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "nytharos",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hieb, einzelne Splitter",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "orkessa-glamcrusher",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Aufprallblitz, einzelne Splitter",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "orkessa-glamcrusher",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hieb",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "phantomblade",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+211 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "pinkypie",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+325 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "pinkypie",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+440 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "pinkypie",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+261 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "puschelix",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Blutspritzer (Pflanzenwesen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "queen-loriana",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+417 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "rex",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+452 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "rex",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+646 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "riley-le-rouge",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer, dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "roddox-harthelm",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Strich (Geschoss)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "rubio-stone",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "einzelne rote Splitter",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "scavenger",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+330 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "scavenger",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Strich (Geschoss)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "serena",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutstropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "sloth",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Aufprall + Blutstropfen auf der Echse",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "small-red-machine",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "rote Splitter (rote Ruestung, Funken?) -- rote Funken an roter Ruestung, kein Blut",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "snow-eagle",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blut laeuft aus dem Helm in eine Lache (Tod statt Angriff)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "snow-eagle",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "bricht zusammen, dunkelrote Blutexplosion (Tod statt Angriff)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "steel-sentinel",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "steel-sentinel",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "steel-sentinel",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "steel-sinister",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Tropfen, dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "stormfang",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+373 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "stormfang",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hieb",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "tahra",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebstreifen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "talahon",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Treffer + Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "taryn",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "dreht zur Kamera, blutiger Kopf/Blutstropfen am Boden",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "tavascron",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+160 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "the-dark-lady",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "rote Blutmagie-Explosion mit Spritzern (stilisiert) -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "the-dark-lady",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "rote Blutmagie-Explosion mit Spritzern (stilisiert) -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "the-dark-lady",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "rote Blutmagie-Explosion mit Spritzern (stilisiert) -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde -- Blutmagie ist ihr Markenzeichen (Eigenheit), stilisiert, kein Spritzer aus einer Wunde",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "threnox",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "roter Blutspritzer am Skelett",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "titania",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+166 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "tremble",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+154 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "tremble",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "tucker",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+166 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "umbrafond",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Schnitt + Spritzer (Baumwesen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "valara",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+191 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "vargan",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Hieb + Blutstropfen, dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "varkon-darkheed",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+801 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "velkin",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebbogen mit Tropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "velkin",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+347 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "velkin",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+592 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "velkin",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+238 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "venom",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "fremde Figur wird zerhackt, Blutstropfen, dreht zur Kamera",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "venom",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "fremde Figur wird zerhackt, Blutstropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "vexon",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutstropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "vorrak",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Streifen neben braunem Oel (Construct)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "vorrak",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+300 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "vorrak",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+511 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "voryne-darkclaw",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "viel neues Rot im Tod (+219 px), Blut oder rote Effekte",
+   "quelle": "automatisch"
+  },
+  {
+   "slug": "vx-88",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "belassen",
+   "befund": "roter Funke mit Splittern (Roboter) -- roter Funke am Roboter, kein Blut",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "waechterbot",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct Bot -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "waechterbot",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct Bot -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "waechterbot",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Construct Bot -> Oel/Funken)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "wavepiercer",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "orangeroter Hieb mit Splittern",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "wheatley",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "kleine Blutspritzer",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "xerathis",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Blutspritzer (Alien)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "yinen",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "einzelner Blutstropfen",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zephyra",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "rote Schnittwunde am Koerper + rote Splitter",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zeynorr-driftblade",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zeynorr-driftblade",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zeynorr-driftblade",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rote Blutlache (Alien -> gruen)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zynara",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "dunkelroter Blutschlieren-Hieb mit Tropfen (D-P-Kader)",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zyra",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Blutlache (Demon -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zyra",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Blutlache (Demon -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "zyra",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "hellrote Blutlache (Demon -> schwarz-rot) D-P-Kader",
+   "quelle": "sichtpruefung"
+  }
+ ]
+}

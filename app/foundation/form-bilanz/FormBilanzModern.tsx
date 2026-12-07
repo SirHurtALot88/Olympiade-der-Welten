@@ -9,6 +9,7 @@
  * Gerechnet wird in `lib/foundation/form-bilanz-modell.ts` aus dem gebuchten Form-Verlauf (gezeigt = gebucht). Was die Engine nicht
  * kennt (Mockup: „grosse Tage voll“, Vergleich Regel v1/v2 an einem Saisonverlauf), steht nicht hier, sondern in der Bau-Doku.
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -429,7 +430,7 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
                     <span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {ik ? <img src={ik} alt="" /> : null}
-                      {s.className}
+                      <KlassenFarbTag className={s.className} mitAchse={false} />
                     </span>
                   </span>
                   <span className={`chip ${s.trainingsStufe === "hart" ? "hart" : ""}`}>{s.trainingsStufe ?? "–"}</span>

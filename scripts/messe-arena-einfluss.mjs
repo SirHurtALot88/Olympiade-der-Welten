@@ -31,7 +31,7 @@ import {
   staffelPaarSchalterAusArgs, setzeStaffelPaarSonde, staffelPaarSchalterText,
   kontaktSchalterAusArgs, setzeKontaktSchalter, kontaktSchalterText,
   strategieSchalterAusArgs, setzeStrategieSchalter, strategieSchalterText,
-  generischeChassisWarnung, setzeGastSortiert, stelleGastZurueck,
+  generischeChassisWarnung, setzeGastSortiert, stelleGastZurueck, IST_GAST_SCHALTER, gastModusAusArgs, gastModusText,
 } from "./lib/rangtreue-messung.mjs";
 import { messSchluessel, messeMitCache, cacheSchalterAusArgs, IST_CACHE_SCHALTER } from "./lib/messcache.mjs";
 
@@ -214,11 +214,14 @@ if (!motoren.includes(disziplin)) {
 // WARNUNG VOR DEM LANGEN MESSLAUF, NICHT NUR DANACH (Task #193, N4): wer das Skript
 // abbricht oder nur den Anfang sieht, soll die Einschraenkung trotzdem sehen -- s.
 // generischeChassisWarnung() in lib/rangtreue-messung.mjs.
-// --gast-sortiert (07.12., additiv, docs/design/sonden-gast-symmetrie-07-12.md): den geladenen Gastkader fuer diese Messung nach
-// Disziplinwert ordnen, damit der Aufstellungs-Rueckfall der Engine auf beiden Seiten die besten n stellt. Ohne den Schalter unveraendert.
-const GAST_SORTIERT = schalter.includes("--gast-sortiert");
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): STANDARD "sym" -- den geladenen Gastkader fuer diese Messung
+// nach Disziplinwert ordnen, damit der Aufstellungs-Rueckfall der Engine auf beiden Seiten die besten n stellt. Rueckweg:
+// --gast-unsortiert (oder --alt-sonde). Beim eingebauten Testkader ist das in 18 von 20 Disziplinen eingabegleich (dort ist OPP
+// schon nach Disziplinwert geordnet), nur TDM und Spurt aendern die Reihenfolge (Abschnitt 4 des Dokuments).
+const GAST_MODUS = gastModusAusArgs(schalter);
+const GAST_SORTIERT = GAST_MODUS === "sym";
 const gastVorher = GAST_SORTIERT ? await setzeGastSortiert(seite, disziplin) : null;
-if (GAST_SORTIERT) console.log("Gast sortiert (--gast-sortiert): beide Seiten stellen ohne Aufstellung die besten n");
+console.log(gastModusText(GAST_MODUS));
 
 const chassisWarnung = generischeChassisWarnung(disziplin);
 if (chassisWarnung) console.log(chassisWarnung + "\n");
@@ -232,7 +235,8 @@ const opt = kulisse ? { kulisse, ...(ZIEL ? { ziel: ZIEL } : {}) } : undefined;
 const start = Date.now();
 const schluessel = messSchluessel({
   disziplin, motor: NODE ? "node" : "chromium", skriptVersion: MESSSKRIPT_VERSION, mockupVerzeichnis: dirname(pfad),
-  parameter: { laeufe, saatVersatz: SAAT_VERSATZ, mutatoren: MUTATOR_MODUS, jeSeite: JE_SEITE, opt: opt ?? null, schalter: [...schalter].sort() },
+  parameter: { laeufe, saatVersatz: SAAT_VERSATZ, mutatoren: MUTATOR_MODUS, jeSeite: JE_SEITE, opt: opt ?? null, gastModus: GAST_MODUS,
+    schalter: schalter.filter((a) => !IST_GAST_SCHALTER(a)).sort() },
 });
 const { ergebnis: e, ausCache } = await messeMitCache({ disziplin: kulisse ? `${disziplin}@${kulisse}` : disziplin, schluessel, schalter: CACHE_SCHALTER },
   () => seite.evaluate(
@@ -274,7 +278,7 @@ if (ROHDATEN) {
   const rohPfad = resolve(kulissen.length > 1 && kulisse ? ROHDATEN.replace(/(\.json)?$/, `.${kulisse}.json`) : ROHDATEN);
   writeFileSync(rohPfad, JSON.stringify({
     disziplin: e.disziplin, laeufe: e.laeufe, anhebung: e.anhebung, mutatorModus: e.mutatorModus ?? null,
-    saatVersatz: SAAT_VERSATZ, kulisse: kulisse ?? null, ziel: e.ziel ?? "matrix", jeSeite: JE_SEITE, datei: pfad, dauerSekunden: ausCache ? null : Number(dauer),
+    saatVersatz: SAAT_VERSATZ, gastModus: GAST_MODUS, kulisse: kulisse ?? null, ziel: e.ziel ?? "matrix", jeSeite: JE_SEITE, datei: pfad, dauerSekunden: ausCache ? null : Number(dauer),
     abweichungPp: e.abweichungPp, seitenfehler: fehler.length, matrix,
     reihen: e.reihen.map((r) => ({ attribut: r.attribut, gewinn: r.gewinn, anteil: r.anteil })),
   }, null, 2) + "\n");

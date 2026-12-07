@@ -34,6 +34,10 @@
 //
 //   node scripts/miss-alle-disziplinen.mjs [spiele] [disziplin ...]
 //   node scripts/miss-alle-disziplinen.mjs [spiele] [disziplin ...] --einzelkader
+//   node scripts/miss-alle-disziplinen.mjs [spiele] [disziplin ...] --gast-unsortiert   (alte Sonde, s. GAST-MODUS)
+//
+// Seit 07.12. misst das Skript standardmaessig SYMMETRISCH (Gastkader je Disziplin wie die Heimseite
+// nach Disziplinwert geordnet, docs/design/sonden-gast-symmetrie-07-12.md).
 //
 // Ohne Disziplinliste laufen alle zwanzig. Das dauert; mit einer Liste misst man gezielt.
 // `--einzelkader` schaltet auf das alte Verhalten zurueck (ein einziger Kader, eine Zahl je
@@ -58,7 +62,7 @@ import {
   IST_KONTAKT_SCHALTER, kontaktSchalterAusArgs, setzeKontaktSchalter, kontaktSchalterText,
   IST_STRATEGIE_SCHALTER, strategieSchalterAusArgs, setzeStrategieSchalter, strategieSchalterText,
   generischeChassisWarnung, rhoAbnahmeLabel,
-  IST_GAST_SORTIERT, familieGastSortiert, setzeGastSortiert, stelleGastZurueck,
+  IST_GAST_SCHALTER, gastModusAusArgs, familieFuerGastModus, gastModusText, setzeGastSortiert, stelleGastZurueck,
 } from "./lib/rangtreue-messung.mjs";
 import { messSchluessel, messeMitCache, cacheSchalterAusArgs, IST_CACHE_SCHALTER } from "./lib/messcache.mjs";
 import { createHash } from "node:crypto";
@@ -165,12 +169,14 @@ const B_INHALT_SCHALTER = bInhaltArg ? bInhaltArg.slice("--buehne-inhalt=".lengt
 // Hatz-Wellen, docs/design/lange-disziplinen-kuerzen-30-11.md). Ohne den Schalter gilt die Motor-Vorgabe "kurz".
 const spielzeitArg = roheArgs.find((a) => a.startsWith("--spielzeit="));
 const SPIELZEIT_SCHALTER = spielzeitArg ? spielzeitArg.slice("--spielzeit=".length) : null;
-// --gast-sortiert (07.12., additiv, docs/design/sonden-gast-symmetrie-07-12.md): Gastkader vor der Messung nach Disziplinwert
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): STANDARD "sym" -- Gastkader vor der Messung nach Disziplinwert
 // ordnen, damit der Aufstellungs-Rueckfall der Engine auf BEIDEN Seiten die besten n stellt (Heim sortiert, Gast nahm bisher die
-// ersten n im Array). Nur im Messskript; ohne den Schalter unveraendertes Verhalten (und unveraenderter Cache-Schluessel).
-const GAST_SORTIERT = roheArgs.some(IST_GAST_SORTIERT);
+// ersten n im Array). Rueckweg auf die alte Sonde: --gast-unsortiert (oder --alt-sonde); --gast-sortiert nennt den Standard
+// ausdruecklich. Der Modus steht als eigenes Feld `gastModus` im Messcache-Schluessel (alte Eintraege treffen nie).
+const GAST_MODUS = gastModusAusArgs(roheArgs);
+const GAST_SORTIERT = GAST_MODUS === "sym";
 const CACHE_SCHALTER = cacheSchalterAusArgs(roheArgs);
-const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SORTIERT(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -234,14 +240,15 @@ try {
       : KULISSE === "alle" ? (profile[d] ? profile[d].varianten : [null])
       : [KULISSE];
     for (const kulisse of varianten) {
-      const familie = EINZELKADER ? null : (GAST_SORTIERT ? familieGastSortiert(kaderFamilie, d) : kaderFamilie);
+      const familie = EINZELKADER ? null : familieFuerGastModus(kaderFamilie, d, GAST_MODUS);
       const schluessel = messSchluessel({
         disziplin: d, motor: NODE ? "node" : "chromium", skriptVersion: MESSSKRIPT_VERSION,
         mockupVerzeichnis: process.env.OLY_SEITE ? path.dirname(path.resolve(process.env.OLY_SEITE)) : path.join(WURZEL, "public/mockups"),
         parameter: {
-          spiele: SPIELE, kulisse, einzelkader: EINZELKADER, bootstrap: BOOTSTRAP_UNSICHERHEIT,
-          // alle Schalter (Reihenfolge egal), ohne die Cache-Schalter; Kaderquelle als Inhaltshash
-          schalter: roheArgs.filter((a) => a.startsWith("--") && !IST_CACHE_SCHALTER(a)).sort(),
+          spiele: SPIELE, kulisse, einzelkader: EINZELKADER, bootstrap: BOOTSTRAP_UNSICHERHEIT, gastModus: GAST_MODUS,
+          // alle Schalter (Reihenfolge egal), ohne die Cache- und Gast-Schalter (der Gast-Modus steht oben als eigenes Feld);
+          // Kaderquelle als Inhaltshash
+          schalter: roheArgs.filter((a) => a.startsWith("--") && !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a)).sort(),
           kader: familie ? createHash("sha256").update(JSON.stringify(familie)).digest("hex") : null,
         },
       });
@@ -270,7 +277,7 @@ try {
 const titel = EINZELKADER
   ? `Rangtreue aller Disziplinen — ${SPIELE} Spiele je Disziplin, EIN Kader (--einzelkader, nicht abnahmefaehig)`
   : `Rangtreue aller Disziplinen — ${SPIELE} Spiele je Kader-Variante, ${kaderFamilie.length} Varianten je Disziplin\nKader-Quelle: ${kaderQuelle}`;
-console.log(titel + (GAST_SORTIERT ? "\nGast sortiert (--gast-sortiert): beide Seiten stellen ohne Aufstellung die besten n" : "") + (MUTATOREN ? `\nMutatoren: ${MUTATOREN}` : "") + (KULISSE ? `\nKulisse: ${KULISSE}` : "")
+console.log(titel + "\n" + gastModusText(GAST_MODUS) + (MUTATOREN ? `\nMutatoren: ${MUTATOREN}` : "") + (KULISSE ? `\nKulisse: ${KULISSE}` : "")
   + (schalterGesetzt ? `\n${buehneSchalterText(schalterGesetzt)}` : "")
   + (staffelPaarGesetzt ? `\n${staffelPaarSchalterText(staffelPaarGesetzt)}` : "")
   + (kontaktGesetzt ? `\n${kontaktSchalterText(kontaktGesetzt)}` : "")

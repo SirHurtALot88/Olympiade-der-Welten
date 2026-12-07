@@ -1,0 +1,26 @@
+{
+ "prompt": "Glowing embers and molten magma blobs spraying from a lava creature being hit, side-view pixel art arena fighter, plays once, about 0.6 seconds. Hot blobs and ember sparks fly from the left edge to the right in an arc, fall, and cool down as they land on the ground line. Greyscale only: white hot cores, light grey blobs, dark grey cooled crust. Transparent background, crisp pixels, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "c20ad27e-462e-4036-82cc-a0ae14db5b2d",
+ "effect_id": "db38d1e1-435d-4616-8a37-69f5cdbc5066",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 42,
+  "w": 76
+ },
+ "frames": 8,
+ "fps": 13,
+ "loop": false,
+ "anchor": {
+  "x": 4,
+  "y": 33,
+  "kind": "origin"
+ },
+ "message": "A one-shot lava spray in greyscale: a white-hot flash at the left, then blobs and ember sparks arc up and to the right, fall to the ground line, and cool from white to dark grey crust where they land. It runs about 0.6 seconds at 13 fps, and the spray itself spans about 49 px. The canvas is 76x42 because it had to grow to keep the arc from being clipped, so crop it to the spray in your game if you need exactly 48 px. Sliders for the blob and spark speed and gravity will tune the arc.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=db38d1e1-435d-4616-8a37-69f5cdbc5066"
+}

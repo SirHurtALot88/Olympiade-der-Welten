@@ -1,5 +1,6 @@
 "use client";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import {
   Fragment,
   useCallback,
@@ -2457,7 +2458,7 @@ export default function SeasonStandingsNewLook({
               <span className="nl-teams-rank-preview-rank nl-tnum">#{index + 1}</span>
               <span className="nl-teams-rank-preview-team">
                 {eintrag.name}
-                {eintrag.className ? <span className="nl-standings-hover-shape">{eintrag.className}</span> : null}
+                {eintrag.className ? <span className="nl-standings-hover-shape"><KlassenFarbTag className={eintrag.className} mitAchse={false} /></span> : null}
               </span>
               <span className="nl-teams-rank-preview-points nl-tnum">{formatNlMoney(eintrag.marketValue)}</span>
             </li>

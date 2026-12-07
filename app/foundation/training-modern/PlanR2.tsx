@@ -7,6 +7,7 @@
  * Alle Zahlen kommen aus den Diensten, die auch buchen (`berechneSpieltagsZuwachs` ueber `training-heatmap.ts`): die Seite rechnet nichts ein zweites
  * Mal. Das Standardmass der Heatmap sind die Skillpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import {
   useMemo,
   useState,
@@ -388,7 +389,7 @@ function Kaderliste({
               <span className="nm">
                 <b>{z.name}</b>
                 <span>
-                  {z.klasse}{" "}
+                  <KlassenFarbTag className={z.klasse} mitAchse={false} />{" "}
                   <i>
                     ·{" "}
                     {z.verletzt
@@ -1028,7 +1029,7 @@ function Vorschau({
           <div style={{ minWidth: 0 }}>
             <h3>{zeile.name}</h3>
             <div className="kl2">
-              {zeile.klasse} <i>· {zeile.rasse}</i>
+              <KlassenFarbTag className={zeile.klasse} mitAchse={false} /> <i>· {zeile.rasse}</i>
             </div>
             <div className="tr">{zeile.traits.join(" · ")}</div>
           </div>
@@ -1635,7 +1636,7 @@ function FremdesTeamTafel({
               </span>
               <span className="nm">
                 <b>{p.name}</b>
-                <span>{p.className}</span>
+                <span><KlassenFarbTag className={p.className} mitAchse={false} /></span>
               </span>
               <span>
                 <span className={`stufe s${stufe}`}>

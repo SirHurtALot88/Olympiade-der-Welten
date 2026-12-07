@@ -1,0 +1,1 @@
+Small twinkling star glints for a holy golden effect in a pixel art game, plays once, about 0.8 seconds. Five tiny four-point star sparkles pop up at different spots, flash and fade while drifting slightly upward. Greyscale only: white centres, light grey rays, so the game can tint them gold. Transparent background, crisp pixels, no glow halo, no text, about 48 pixels across.

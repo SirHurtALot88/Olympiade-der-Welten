@@ -1,0 +1,1 @@
+A heap of rubble collapsing and settling, seen from a 3/4 top-down view, pixel art, plays once, about 0.8 seconds. Chunks of broken stone tumble together into a low wide pile of rocks and grit; the last frame stays as the finished heap. Greyscale only: dark grey shadows, mid grey stones, near-white edges. Transparent background, crisp pixels, no text, about 64 pixels wide.
