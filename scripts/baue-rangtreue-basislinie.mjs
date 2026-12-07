@@ -99,7 +99,7 @@ try {
 
   if (MISCHUNG_NEU) {
     const fehlerSeite = [];
-    const ms = await oeffneSpurtMischungsSeite(browser, SEITE, kaderFamilie[0], { formModus: "echt", fehler: fehlerSeite });
+    const ms = await oeffneSpurtMischungsSeite(browser, SEITE, familieFuerGastModus(kaderFamilie, "spurt", GAST_MODUS)[0], { formModus: "echt", fehler: fehlerSeite });
     const anteile = await spurtFormatAnteile(ms);
     if (Object.keys(anteile).length < 3) throw new Error("Spurt-Mischung: Formatwahl liefert keine Mischung " + JSON.stringify(anteile));
     const r = await messeSpurtMischungRho(ms, { n: SPIELE, kaderFamilie: familieFuerGastModus(kaderFamilie, "spurt", GAST_MODUS) });

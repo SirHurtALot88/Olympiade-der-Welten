@@ -217,7 +217,7 @@ try {
   if (!basislinie.zusatzmessungen) {
     console.warn("WARNUNG: Basislinie ohne `zusatzmessungen` -- Spurt-Mischung/Formate werden NICHT geprueft (node scripts/baue-rangtreue-basislinie.mjs neu bauen).");
   } else try {
-    const zusatzSeite = await oeffneSpurtMischungsSeite(browser, SEITE, kaderFamilie[0], { formModus: "echt" });
+    const zusatzSeite = await oeffneSpurtMischungsSeite(browser, SEITE, familieFuerGastModus(kaderFamilie, "spurt", GAST_MODUS)[0], { formModus: "echt" });
     spurtAnteile = await spurtFormatAnteile(zusatzSeite);
     // Weniger als drei Formate: das Gate der Formatwahl ist kaputt, die "Mischung" waere ein Einzelformat.
     if (Object.keys(spurtAnteile).length < 3) { spurtGateDefekt = true; rot = true; }

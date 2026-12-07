@@ -67,6 +67,7 @@ describe("Gast-Modus der Sonden", () => {
       "scripts/miss-star-paartreue.mjs",
       "scripts/pruefe-rangtreue-schranke.mjs",
       "scripts/baue-rangtreue-basislinie.mjs",
+      "scripts/miss-spurt-mischung.mjs",
     ]) {
       const quelle = lies(datei);
       expect(quelle, datei).toContain("gastModusAusArgs(");
