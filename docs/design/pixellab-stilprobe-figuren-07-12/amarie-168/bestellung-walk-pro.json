@@ -1,0 +1,237 @@
+{
+ "schritt": "walk-pro",
+ "endpoint": "/characters/animations",
+ "body_ohne_bild": {
+  "character_id": "07e79ac4-7231-4531-9597-92ea179b30dc",
+  "mode": "pixminimax",
+  "frame_count": 12,
+  "action_description": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+  "animation_name": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+  "subject_description": "a slender female dark winged warrior with very long straight black hair, pale skin, large black curved horns, big dark bat-like wings, sleek black spiked armor with red accents, holding a long jagged black spear",
+  "directions": [
+   "south"
+  ]
+ },
+ "erwartet_generationen_hoechstens": 2,
+ "balance_vorher": 4484.41008651042,
+ "post_antwort": {
+  "background_job_ids": [
+   "ab5edab0-2c9f-4b92-9bd1-db171eeaff71"
+  ],
+  "directions": [
+   "south"
+  ],
+  "animation_group_id": "4e825456-3957-4c93-9a1d-3486c7e8eb34",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null,
+  "note": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   },
+   "id": "ab5edab0-2c9f-4b92-9bd1-db171eeaff71",
+   "status": "completed",
+   "created_at": "2026-12-07T10:20:52.369155+00:00",
+   "last_response": {
+    "seed": 1238778596,
+    "type": "done",
+    "action": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+    "images": [
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 11188 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10820 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10696 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10440 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10624 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10272 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10716 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10688 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10596 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10516 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10728 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10900 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 10400 Zeichen>",
+      "height": 168
+     }
+    ],
+    "status": "initializing",
+    "progress": 0.10187003838257772,
+    "direction": "south",
+    "frame_count": 13,
+    "animation_id": "42422f6d-66af-425f-9445-20e6a3248561",
+    "character_id": "07e79ac4-7231-4531-9597-92ea179b30dc",
+    "storage_urls": {
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/0.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/1.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/2.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/3.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/4.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/5.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/6.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/7.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/8.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/9.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/10.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/11.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/12.png"
+     ]
+    },
+    "billing_usage": {
+     "usd": 0.0,
+     "type": "generations",
+     "generations": 1
+    },
+    "generation_id": "597b289a-98b7-41cf-aba3-c9bf12f58886",
+    "animation_name": "custom-walks forward with a steady st",
+    "queue_position": 0,
+    "target_palette": null,
+    "billing_charged": true,
+    "generation_model": "pixminimax",
+    "keep_first_frame": true,
+    "saved_to_storage": true,
+    "direction_prompts": null,
+    "animation_group_id": "4e825456-3957-4c93-9a1d-3486c7e8eb34",
+    "input_frames_digest": null,
+    "generation_started_at": "2026-12-07T10:21:19.120555+00:00",
+    "requested_frame_count": 12,
+    "estimated_wait_seconds": 0
+   }
+  }
+ ],
+ "usage_generations": [
+  1.0
+ ],
+ "character": {
+  "id": "07e79ac4-7231-4531-9597-92ea179b30dc",
+  "name": "Amarie, a Charger of race Divine. Slender female d...",
+  "state_name": "Idle",
+  "prompt": "Amarie, a Charger of race Divine. Slender female dark winged warrior with very long straight black hair, pale skin, pointed ears, two large black curved horns, big dark bat-like wings with red-tinted membranes, a thin black tail, sleek black spiked plate armor with small red glowing accents, black thigh-high armored boots, holding a long jagged black spear. Full body pixel art character.",
+  "size": {
+   "width": 168,
+   "height": 168
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T10:17:04.079903+00:00",
+  "updated_at": "2026-12-07T10:18:44.304691+00:00",
+  "animation_count": 1,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/south.png?t=1796638724",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/west.png?t=1796638724",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/east.png?t=1796638724",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/north.png?t=1796638724",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/south-east.png?t=1796638724",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/north-east.png?t=1796638724",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/north-west.png?t=1796638724",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/rotations/south-west.png?t=1796638724"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "4e49f772-11fb-4606-b000-a32186ebd75e",
+  "skeletons": {},
+  "animations": [
+   {
+    "animation_type": "custom-walks forward with a steady st",
+    "display_name": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+    "animation_group_id": "4e825456-3957-4c93-9a1d-3486c7e8eb34",
+    "directions": [
+     {
+      "direction": "south",
+      "frame_count": 13,
+      "frames": [
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/0.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/1.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/2.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/3.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/4.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/5.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/6.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/7.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/8.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/9.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/10.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/11.png?t=1796638888",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/07e79ac4-7231-4531-9597-92ea179b30dc/animations/42422f6d-66af-425f-9445-20e6a3248561/south/12.png?t=1796638888"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "balance_nachher": 4483.41008651042
+}
