@@ -21,7 +21,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { canOwnerManageTeam, getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { formatSpanne, gehaltsSpanne10, kasseSpanne, type GeldSpanne } from "@/lib/foundation/team-seiten-ansichten";
+import { formatSpanne, gehaltsSpanne10, kasseSpanne, spanneAusStufenwert, type GeldSpanne } from "@/lib/foundation/team-seiten-ansichten";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
 /** Was der Betrachter von EINEM Geldwert eines Teams sehen darf. */
@@ -63,14 +63,21 @@ export function finanzSichtFuerTeam(
   viewerOwnerId: string | null | undefined,
   teamId: string,
   werte: { kasse?: number | null; gehalt?: number | null },
+  optionen: { vergangenheit?: boolean } = {},
 ): FinanzVergleichZeile {
-  const eigen = steuertTeam(gameState, teamId, viewerOwnerId);
-  const exakt = eigen || isScoutingNebelAus(gameState);
+  // Steht das Team im Marker des Servers (`nebelKasse`), hat der Server es fuer diese Sitzung als fremd behandelt: nie exakt anzeigen.
+  const serverFremd = gameState.nebelKasse?.seasonId === (gameState.season?.id ?? "") && gameState.nebelKasse.teamIds.includes(teamId);
+  const eigen = !serverFremd && steuertTeam(gameState, teamId, viewerOwnerId);
+  // Abgeschlossene Saisons bleiben exakt (Chris, 07.12., Entscheidung b); die laufende Saison ist fuer fremde Teams genebelt.
+  const exakt = eigen || isScoutingNebelAus(gameState) || optionen.vergangenheit === true;
   const seasonId = gameState.season?.id ?? "";
+  // Hat der Server die Kasse dieses Teams schon durch die Stufenzahl ersetzt (`gameState.nebelKasse`), ist der Eingang die Mitte der Spanne.
+  const alsStufe = !exakt && gameState.nebelKasse?.seasonId === seasonId && gameState.nebelKasse.teamIds.includes(teamId);
+  const kasseSicht = (kasse: number) => nebelSicht(alsStufe ? spanneAusStufenwert(kasse, teamId, seasonId) : kasseSpanne(kasse, teamId, seasonId));
   return {
     teamId,
     eigen,
-    kasse: istZahl(werte.kasse) ? (exakt ? exakteSicht(werte.kasse) : nebelSicht(kasseSpanne(werte.kasse, teamId, seasonId))) : null,
+    kasse: istZahl(werte.kasse) ? (exakt ? exakteSicht(werte.kasse) : kasseSicht(werte.kasse)) : null,
     gehalt: istZahl(werte.gehalt) ? (exakt ? exakteSicht(werte.gehalt) : nebelSicht(gehaltsSpanne10(werte.gehalt))) : null,
     kasseRang: null,
   };
@@ -78,6 +85,8 @@ export function finanzSichtFuerTeam(
 
 /** Woher die Zahlen kommen, wenn nicht `team.cash` (z. B. die Saisonzeile einer archivierten Saison). Liefert `null`/`undefined` = kein Wert. */
 export type FinanzVergleichQuelle = {
+  /** true: die Zahlen gehoeren zu einer abgeschlossenen Saison und bleiben exakt (Entscheidung Chris 07.12.). */
+  vergangenheit?: boolean;
   kasse?: (teamId: string) => number | null | undefined;
   gehalt?: (teamId: string) => number | null | undefined;
 };
@@ -108,7 +117,7 @@ export function baueFinanzVergleich(
   const nebelAus = isScoutingNebelAus(gameState);
   const kasseVon = quelle.kasse ?? ((teamId: string) => gameState.teams.find((t) => t.teamId === teamId)?.cash);
   const zeilen = gameState.teams.map((team) =>
-    finanzSichtFuerTeam(gameState, viewerOwnerId, team.teamId, { kasse: kasseVon(team.teamId), gehalt: quelle.gehalt?.(team.teamId) }),
+    finanzSichtFuerTeam(gameState, viewerOwnerId, team.teamId, { kasse: kasseVon(team.teamId), gehalt: quelle.gehalt?.(team.teamId) }, { vergangenheit: quelle.vergangenheit }),
   );
 
   // Rang aus der Stufe, nie aus dem wahren Wert: sortWert absteigend, Gleichstand nach Team-Id.
