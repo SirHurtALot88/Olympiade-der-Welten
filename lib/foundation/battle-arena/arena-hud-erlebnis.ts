@@ -154,7 +154,7 @@ export const HUD_RANGTREUE_JE_SPIEL: Readonly<Record<string, number>> = {
   eiskunstlauf: 0.944,
   breaking: 0.927,
   wettessen: 0.95,
-  tennis: 0.887,
+  tennis: 0.838,
   fechten: 0.917,
   staffel: 0.958,
   "takeshis-castle": 0.89,
