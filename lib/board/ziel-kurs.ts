@@ -16,7 +16,7 @@
  *
  * Wann ist ein Ziel mitten in der Saison wirklich verloren?
  *  - Rangziele nach Tabellenpunkten (`expectation-rank`, `sport-rank-N`): wenn selbst bei allen noch
- *    möglichen Punkten (Duell: 4 je Spieltag) zu viele Teams strikt davor bleiben
+ *    möglichen Punkten (Duell: 4 je Spieltag, mit Großdisziplinen bis 6) zu viele Teams strikt davor bleiben
  *    (`bestReachableRank`). Gleichstand zählt als offen.
  *  - Zähler, die nur wachsen (Signatursiege, Medaillen) und Obergrenzen für Zähler (Außenseiter-
  *    Niederlagen): deren Status prüft die Erreichbarkeit schon selbst (`current + remaining < target`),
@@ -28,6 +28,7 @@
 import type { GameState, TeamSeasonObjectiveRecord } from "@/lib/data/olyDataTypes";
 import { getRemainingMatchdays } from "@/lib/board/team-season-objectives-service";
 import { isBattleModeSave } from "@/lib/season/game-mode";
+import { maxRestPunkte } from "@/lib/season/punkte-je-spieltag";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 import { bestReachableRank, maxPointsPerMatchdayFor } from "@/lib/season/title-race";
 
@@ -131,7 +132,10 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
     const beste = bestReachableRank(
       objective.teamId,
       punkteListe(gameState),
-      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState)), remainingMatchdays: rest },
+      // PUNKTE NACH GROESSE (07.12.): im Battle-Spielstand die echten Hoechstpunkte der offenen Spieltage (4 bis 6 je Spieltag).
+      isBattleModeSave(gameState)
+        ? { maxRestPoints: maxRestPunkte(gameState) }
+        : { maxPointsPerMatchday: maxPointsPerMatchdayFor(false), remainingMatchdays: rest },
     );
     if (beste != null && beste > zielRang) {
       return info("verfehlt", `Selbst mit allen Punkten ${letzte} höchstens Platz ${beste}, Ziel war Platz ${zielRang}.`);

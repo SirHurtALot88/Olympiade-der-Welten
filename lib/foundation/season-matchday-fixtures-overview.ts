@@ -61,6 +61,7 @@ import { getLeagueOf, type LeagueTier } from "@/lib/season/league-split";
 import { berechneErgebnisNormiert, findeSpieltagsFixtures, outcomeAusPunkten } from "@/lib/resolve/battle-mode-pps-duell";
 import { getSeasonDisciplineScheduleEntry, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
 import { getPodsForMatchday } from "@/lib/season/mini-dm-pod-schedule";
+import { punkteTafelFuer } from "@/lib/resolve/punkte-regel";
 import { waehleKulisseAnzeige } from "@/lib/battle/arena-kulisse-anzeige";
 
 export type SpieltagsPaarungTeilnehmer = {
@@ -135,6 +136,13 @@ export type SpieltagsDuellDisziplin = {
    * gebuchte Zeile, sonst der Saison-Stempel. `null` bei Vierer-Pods.
    */
   wertungsModus: WertungsModus | null;
+  /** Starter je Team (Slots laut Saison-Spielplan), `null` ohne Spielplan-Eintrag. */
+  starter: number | null;
+  /**
+   * PUNKTE NACH GROESSE (07.12., lib/resolve/punkte-regel.ts): `true`, wenn diese Disziplin nach der grossen Tafel zaehlt (Sieg 3 /
+   * Remis 1,5). Gewertet: der Vermerk der gebuchten Zeile; offen: dieselbe Abfrage, mit der die Buchung rechnen wird.
+   */
+  grossdisziplin: boolean;
 };
 
 /** EIN Mitglied eines Mini-DM-Pods, mit seinem Ergebnis (falls schon gewertet). */
@@ -163,6 +171,8 @@ export type SpieltagsMiniDmPod = {
   gespielt: boolean;
   /** Nach Platz sortiert, sobald `gespielt`; sonst in Pod-Reihenfolge (`mini-dm-pod-schedule.ts`). */
   mitglieder: SpieltagsMiniDmPodMitglied[];
+  /** PUNKTE NACH GROESSE (07.12.): Platzpunkte 3-2-1-0 statt 2-1-0-0 (gebucht bzw. angekuendigt), s. `SpieltagsDuellDisziplin.grossdisziplin`. */
+  grossdisziplin: boolean;
 };
 
 export type SpieltagsPaarung = {
@@ -408,7 +418,7 @@ function findeFruehereBegegnung(
 function buildMiniDmPodsForSlot(
   gameState: GameState,
   matchdayId: string,
-  slot: { disciplineId: string; displayName: string; occurrenceInSeason?: 1 | 2 },
+  slot: { disciplineId: string; displayName: string; occurrenceInSeason?: 1 | 2; playerCount?: number | null },
   disciplineSide: "d1" | "d2",
   rowsByTeam: Map<string, Map<string, DisciplineResultRecord>>,
   leagueFilter?: LeagueTier,
@@ -453,8 +463,12 @@ function buildMiniDmPodsForSlot(
         };
       });
       const gespielt = mitgliederRoh.some((mitglied) => mitglied.teamPoints != null);
+      const gebuchteZeile = pod.teamIds.map((teamId) => rowsByTeam.get(teamId)?.get(slot.disciplineId) ?? null).find((row) => row?.teamPoints != null) ?? null;
       return {
         podId: pod.id,
+        grossdisziplin: gebuchteZeile
+          ? gebuchteZeile.punkteStufe === "gross"
+          : punkteTafelFuer(gameState, matchdayId, slot.playerCount ?? null).gross,
         leagueTier: pod.leagueTier,
         disciplineId: slot.disciplineId,
         disciplineName: slot.displayName,
@@ -576,6 +590,10 @@ export function buildSpieltagsUebersicht(
         wertungsModus: isViererPodDiscipline(slot.disciplineId)
           ? null
           : (gespielt ? homeRow?.wertungsModus ?? awayRow?.wertungsModus ?? null : null) ?? wertungsModusFuer(gameState, slot.disciplineId, matchdayId),
+        starter: slot.playerCount ?? null,
+        grossdisziplin: gespielt
+          ? (homeRow?.teamPoints != null ? homeRow : awayRow)?.punkteStufe === "gross"
+          : punkteTafelFuer(gameState, matchdayId, slot.playerCount ?? null).gross,
         kulisse: options?.saveId
           ? waehleKulisseAnzeige({
               disciplineId: slot.disciplineId,

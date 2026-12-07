@@ -1686,6 +1686,8 @@ button.elm-pr:hover {
 /* FORMAT JE SPIEL (29.11.): „Hockey · Shootout“ im Reiter; eine Variante in Gold. */
 .elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
 .elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }
+/* PUNKTE NACH GROESSE (07.12.): Grossdisziplin, Sieg 3 Punkte. */
+.elm .elm-fv.elm-gross { color: var(--bc-gold, #f0c35a); border-color: rgba(240, 195, 90, 0.6); background: rgba(240, 195, 90, 0.1); }
 .elm .elm-ti-lang { font-size: 0.8em; letter-spacing: -0.01em; }
 
 /* Sichtprüfung 07.12.: Ausrüstung und „bringt“ stehen übereinander in einer Spalte, der Spielername behält Platz. */

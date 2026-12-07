@@ -566,10 +566,10 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     term: "Duellpunkte",
     aliases: ["punkte", "points", "saisonpunkte", "tagespunkte", "season points", "matchday points", "bonuspunkte", "duellpunkte", "duell", "sieg", "remis", "niederlage", "tabellenpunkte", "ergebnisskala", "punkteverhältnis", "7 : 4"],
     category: "Spieltag",
-    short: "Sieg 2 Punkte, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.",
+    short: "Sieg 2 Punkte, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag. Großdisziplinen (5–6 Starter): Sieg 3, Remis 1,5.",
     meaning:
-      "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg, 1 für ein Remis, 0 für die Niederlage. Mehr als 4 Punkte sind an einem Spieltag nicht möglich. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen.",
-    factors: ["Sieg 2 · Remis 1 · Niederlage 0 je Disziplin", "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2)", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "S-U-N = Siege, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
+      "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg, 1 für ein Remis, 0 für die Niederlage. Große Disziplinen mit 5 oder 6 Startern je Team zählen mehr: 3 Punkte für den Sieg, 1,5 für ein Remis. An einem Spieltag sind so 4 bis 6 Punkte möglich. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen; in einer Großdisziplin 3-2-1-0.",
+    factors: ["Sieg 2 · Remis 1 · Niederlage 0 je Disziplin", "Großdisziplin (5–6 Starter): Sieg 3 · Remis 1,5 · Niederlage 0, Vierergruppe 3-2-1-0", "höchstens 4 bis 6 Punkte je Spieltag (2 Disziplinen)", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "S-U-N = Siege, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
     usage: "Plane je Spieltag zwei Duelle, nicht ein Spiel. Der Abstand auf der Ergebnisskala zählt nur als Tiebreaker, nicht als Extrapunkte.",
   },
   {

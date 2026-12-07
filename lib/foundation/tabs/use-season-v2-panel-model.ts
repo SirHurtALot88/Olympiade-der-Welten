@@ -20,6 +20,7 @@ import {
 } from "@/lib/facilities/facility-effects";
 import { hasFinalMatchdayBeenPlayed } from "@/lib/season/season-completion-state";
 import { buildTitleRace, maxPointsPerMatchdayFor, type TitleRaceResult } from "@/lib/season/title-race";
+import { maxPunkteDesSpieltagsOderStandard } from "@/lib/season/punkte-je-spieltag";
 import { isBattleModeSave } from "@/lib/season/game-mode";
 import { ligaVonAusSpielstand } from "@/lib/season/liga-raenge";
 
@@ -279,12 +280,18 @@ export function useSeasonV2PanelModel({
     if (!isLastMatchdayActive || hasFinalMatchdayBeenPlayed(gameState)) {
       return null;
     }
-    // Battle-Spielstand: Duellpunkte, höchstens 2 x 2 = 4 je Spieltag (nicht die alte Faustzahl 39,6);
+    // Battle-Spielstand: Duellpunkte, höchstens 2 x 2 = 4 je Spieltag, mit Großdisziplinen bis 6 (nicht die alte Faustzahl 39,6);
     // je Liga gerechnet, weil jede Liga ihre eigene Tabelle hat (`lib/season/title-race.ts`).
     const ligaVon = ligaVonAusSpielstand(gameState);
     return buildTitleRace(
       standingsRows.map((row) => ({ teamId: row.teamId, points: row.points, liga: ligaVon ? ligaVon(row.teamId) : null })),
-      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState)), remainingMatchdays: 1 },
+      // PUNKTE NACH GROESSE (07.12.): Obergrenze des letzten Spieltags aus dem Spielplan (4, 5 oder 6), sonst die alte Faustzahl.
+      {
+        maxPointsPerMatchday: isBattleModeSave(gameState)
+          ? maxPunkteDesSpieltagsOderStandard(gameState, matchdayIds[matchdayIds.length - 1] ?? "")
+          : maxPointsPerMatchdayFor(false),
+        remainingMatchdays: 1,
+      },
     );
   }, [gameState, isViewingArchivedSeason, standingsRows]);
 

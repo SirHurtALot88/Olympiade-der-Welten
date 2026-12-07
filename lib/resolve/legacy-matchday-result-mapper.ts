@@ -109,6 +109,11 @@ export type DisciplineResultWritePayload = {
    */
   ppSkala?: "c2";
   /**
+   * PUNKTE NACH GROESSE DER DISZIPLIN (07.12., lib/resolve/punkte-regel.ts): `"gross"`, wenn `teamPoints` dieser Zeile nach der
+   * grossen Tafel gebucht ist (5-6 Starter: Sieg 3 / Remis 1,5 / Niederlage 0, Vierergruppe 3-2-1-0). Fehlt = 2/1/0 bzw. 2-1-0-0.
+   */
+  punkteStufe?: "gross";
+  /**
    * MINI-DM-POD-RESOLVE (19.10.) -- s. `DisciplineResultRecord.miniDmPod` (olyDataTypes.ts).
    * `quelle`/`rundenPunkteSumme`/`teilnahme` additiv seit PR 4 (Opus-Plan 21.10.).
    */
@@ -306,6 +311,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
           // bekommen keinen neuen Schluessel.
           ...(teamResult.ergebnisSkala ? { ergebnisSkala: teamResult.ergebnisSkala } : {}),
           ...(teamResult.ppSkala ? { ppSkala: teamResult.ppSkala } : {}),
+          ...(teamResult.punkteStufe ? { punkteStufe: teamResult.punkteStufe } : {}),
         };
       }),
   );

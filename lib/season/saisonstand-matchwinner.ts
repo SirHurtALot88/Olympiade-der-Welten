@@ -7,6 +7,7 @@
  * Status `preview_applied` der gewählten Saison. Reine Projektion aus `seasonState`, keine neue Persistenz.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ausgangDerZeile } from "@/lib/standings/punkte-tafel";
 
 export type MatchwinnerEintrag = {
   playerId: string;
@@ -32,7 +33,11 @@ export function baueMatchwinnerListe(
   const gewonnen = new Set<string>();
   for (const row of gameState.seasonState.disciplineResults ?? []) {
     if (!gewertet.has(row.matchdayResultId)) continue;
-    if (typeof row.teamPoints === "number" && row.teamPoints >= 2) {
+    // PUNKTE NACH GROESSE (07.12.): gewonnen = Ausgang „Sieg“ (Duell) bzw. Platz 1 (Vierergruppe), nicht „mindestens 2 Punkte“.
+    if (
+      typeof row.teamPoints === "number" &&
+      ausgangDerZeile(row.teamPoints, { podPlatz: row.resolutionSource === "mini_dm_pod" ? row.miniDmPod?.platz ?? null : null, punkteStufe: row.punkteStufe ?? null }) === "sieg"
+    ) {
       gewonnen.add(`${row.matchdayResultId}|${row.teamId}|${row.disciplineId}`);
     }
   }

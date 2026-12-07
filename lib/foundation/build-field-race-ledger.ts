@@ -3,6 +3,7 @@ import { roundValue } from "@/lib/foundation/foundation-number-utils";
 import { getMatchdaySummaryOptions } from "@/lib/foundation/matchday-summary";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
+import { maxPunkteDerTafel, tafelDerZeile } from "@/lib/standings/punkte-tafel";
 
 /**
  * Feld-Rennen-Ledger — pro Team eine Zeitreihe über alle bereits gespielten
@@ -48,9 +49,30 @@ export type FieldRaceLedgerEntry = {
 
 export type FieldRaceLedger = {
   seasonId: string;
-  matchdays: Array<{ matchdayId: string; matchdayNumber: number; played: boolean }>;
+  /**
+   * `maxPunkte` (07.12., lib/resolve/punkte-regel.ts): hoechstens erreichbare Tabellenpunkte des Spieltags laut gebuchten Zeilen
+   * (2 bzw. 3 je Disziplin); `null`, solange ungewertet oder ohne Duellwertung.
+   */
+  matchdays: Array<{ matchdayId: string; matchdayNumber: number; played: boolean; maxPunkte?: number | null }>;
   rowsByTeamId: Map<string, FieldRaceLedgerEntry[]>;
 };
+
+/**
+ * PUNKTE NACH GROESSE (07.12.): hoechstens erreichbare Duellpunkte je gewertetem Spieltag aus den GEBUCHTEN Zeilen (gezeigt =
+ * gebucht): je Disziplin die Hoechstpunktzahl ihrer Tafel (2, in einer Grossdisziplin 3). Nur Duell- und Vierergruppen-Zeilen.
+ */
+export function maxDuellPunkteJeSpieltag(gameState: Pick<GameState, "seasonState">): Map<string, number> {
+  const matchdayIdVon = new Map((gameState.seasonState?.matchdayResults ?? []).map((r) => [r.id, r.matchdayId] as const));
+  const jeSpieltag = new Map<string, Map<string, number>>();
+  for (const row of gameState.seasonState?.disciplineResults ?? []) {
+    if (row.resolutionSource !== "arena" && row.resolutionSource !== "pps_duell" && row.resolutionSource !== "mini_dm_pod") continue;
+    const matchdayId = matchdayIdVon.get(row.matchdayResultId);
+    if (!matchdayId) continue;
+    const jeDisziplin = jeSpieltag.get(matchdayId) ?? jeSpieltag.set(matchdayId, new Map()).get(matchdayId)!;
+    jeDisziplin.set(row.disciplineId, Math.max(jeDisziplin.get(row.disciplineId) ?? 0, maxPunkteDerTafel(tafelDerZeile(row))));
+  }
+  return new Map([...jeSpieltag].map(([id, m]) => [id, [...m.values()].reduce((a, b) => a + b, 0)] as const));
+}
 
 /** Ordnet Teams nach Punkten (desc), Gleichstand alphabetisch — identisch zu matchday-summary. */
 function rankByPoints(
@@ -128,7 +150,8 @@ export function buildFieldRaceLedger(
   const ligaVon = ligaVonAusSpielstand(gameState);
   const cumulative = new Map<string, number>();
   const prevCumulativeRank = new Map<string, number | null>();
-  const matchdays: Array<{ matchdayId: string; matchdayNumber: number; played: boolean }> = [];
+  const matchdays: Array<{ matchdayId: string; matchdayNumber: number; played: boolean; maxPunkte?: number | null }> = [];
+  const maxPunkteJeSpieltag = maxDuellPunkteJeSpieltag(gameState);
 
   orderedMatchdays.forEach((option, index) => {
     const matchdayNumber = option.matchdayNumber ?? index + 1;
@@ -136,7 +159,7 @@ export function buildFieldRaceLedger(
     // Gewertet = es gibt ueberhaupt Punkt-Eintraege fuer diesen Spieltag. Bewusst ligaweit
     // gepruft und nicht pro Team: ein Team mit 0 Punkten hat trotzdem gespielt.
     const played = dayPoints.size > 0;
-    matchdays.push({ matchdayId: option.matchdayId, matchdayNumber, played });
+    matchdays.push({ matchdayId: option.matchdayId, matchdayNumber, played, maxPunkte: played ? maxPunkteJeSpieltag.get(option.matchdayId) ?? null : null });
     for (const team of teams) {
       cumulative.set(team.teamId, roundValue((cumulative.get(team.teamId) ?? 0) + (dayPoints.get(team.teamId) ?? 0), 4));
     }

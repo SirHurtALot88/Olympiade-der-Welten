@@ -22,6 +22,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { auslastungFan, rechneHeimspiel } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { programmEreignisZeile } from "@/lib/arena/arena-programm";
 import { holeArenaStand, istLiga1, ligaTabellenAnteil, sponsorStufen } from "@/lib/arena/arena-stand";
 import {
   baueLeadersModell,
@@ -46,6 +47,7 @@ import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { WERTUNGS_MODUS_MARKE, wertungsModusAnzeige, wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule, isViererPodDiscipline } from "@/lib/season/season-discipline-schedule";
+import { PUNKTE_TAFEL_GROSS, PUNKTE_TAFEL_KLEIN, ausgangDerZeile, punkteTafelFuer } from "@/lib/resolve/punkte-regel";
 
 export const SP_ACHSEN = ["pow", "spe", "men", "soc"] as const;
 export type SpAchse = (typeof SP_ACHSEN)[number];
@@ -84,6 +86,13 @@ export type SpSlot = {
   achse: SpAchse;
   /** Spieler je Team (Plaetze). */
   spieler: number | null;
+  /**
+   * PUNKTE NACH GROESSE (07.12., lib/resolve/punkte-regel.ts): Grossdisziplin (5–6 Starter) zahlt Sieg 3 / Remis 1,5, Vierergruppe
+   * 3-2-1-0. Gewertet: der Vermerk der gebuchten Zeilen; offen: dieselbe Abfrage, mit der gebucht wird.
+   */
+  grossdisziplin: boolean;
+  /** Punkte fuer den Sieg (bzw. Platz 1 der Gruppe): 2 oder 3. */
+  punkteSieg: number;
   /** 1. oder 2. Durchgang der Saison. */
   durchgang: 1 | 2 | null;
   pod: boolean;
@@ -156,8 +165,10 @@ export type SpTag = {
 /** Was ein Team an einem Spieltag in einem Slot erlebt hat (oder erleben wird). */
 export type SpSeite = {
   gewertet: boolean;
-  /** Teampunkte 2/1/0 (Duell) bzw. 2/1/0/0 (Gruppe). */
+  /** Teampunkte 2/1/0 (Duell) bzw. 2/1/0/0 (Gruppe); Grossdisziplin 3/1,5/0 bzw. 3-2-1-0. */
   punkte: number | null;
+  /** Ausgang (Gruppe: Platz 1 = Sieg, Platz 2 = Remis), `null`, solange nicht gewertet. */
+  ausgang: "sieg" | "remis" | "niederlage" | null;
   e1: number | null;
   e1Gegner: number | null;
   roh: [number, number] | null;
@@ -173,18 +184,23 @@ export type SpWeg = {
   /** Beide Slots sind Vierergruppen: die Paarung ist dann nur das Heimrecht. */
   nurGruppen: boolean;
   seiten: [SpSeite, SpSeite];
-  /** Punkte des Spieltags (0 bis 4), `null`, solange nicht gewertet. */
+  /** Punkte des Spieltags (0 bis 4, mit Grossdisziplinen bis 6), `null`, solange nicht gewertet. */
   punkte: number | null;
+  /** Hoechstpunkte des Spieltags (4, 5 oder 6). */
+  moeglich: number;
+  /** Anteil an den Hoechstpunkten in fuenf Stufen 0 bis 4 (Farbe), `null`, solange nicht gewertet. */
+  stufe: 0 | 1 | 2 | 3 | 4 | null;
   /** Saisonpunkte nach diesem Spieltag (Summe der gebuchten Teampunkte). */
   punkteNach: number | null;
   istRueckspiel: boolean;
   hinspielNr: number | null;
 };
 
+/** `programm`: Faktor des Spieltagsprogramms (07.12., lib/arena/arena-programm.ts), `null`, wenn es nicht gilt. */
 export type SpTicket =
   | { art: "aus" }
-  | { art: "einnahme"; wert: number; gebucht: boolean }
-  | { art: "auslastung"; prozent: number };
+  | { art: "einnahme"; wert: number; gebucht: boolean; programm: number | null }
+  | { art: "auslastung"; prozent: number; programm: number | null };
 
 export type SpTopSpieler = {
   playerId: string;
@@ -245,8 +261,19 @@ function ligaNr(gameState: GameState, teamId: string): 1 | 2 | null {
   return t === "liga1" ? 1 : t === "liga2" ? 2 : null;
 }
 
+/** Hoechstpunkte eines Spieltags: Sieg-Punkte beider Slots (4, 5 oder 6). */
+function moeglichAmTag(tag: Pick<SpTag, "slots">): number {
+  return tag.slots.reduce((s, slot) => s + (slot.disziplinId ? slot.punkteSieg : 0), 0) || 4;
+}
+
+/** Anteil an den Hoechstpunkten in Stufen 0 bis 4 (bei 4 Hoechstpunkten genau die Punktzahl). */
+export function punkteStufe4(punkte: number, moeglich: number): 0 | 1 | 2 | 3 | 4 {
+  const m = moeglich > 0 ? moeglich : 4;
+  return Math.max(0, Math.min(4, Math.floor((punkte / m) * 4 + 1e-9))) as 0 | 1 | 2 | 3 | 4;
+}
+
 function leerSeite(): SpSeite {
-  return { gewertet: false, punkte: null, e1: null, e1Gegner: null, roh: null, podId: null, platz: null, wert: null };
+  return { gewertet: false, punkte: null, ausgang: null, e1: null, e1Gegner: null, roh: null, podId: null, platz: null, wert: null };
 }
 
 export function baueSpielplanModell(input: {
@@ -323,12 +350,19 @@ export function baueSpielplanModell(input: {
       const mut = mutatorKarte.get(id);
       const name = roh?.displayName ?? disz?.name ?? id;
       const format = pod ? null : formatAnzeigeFuer(gameState, id, matchdayId, name);
+      // Gezeigt = gebucht: gebuchte Zeilen tragen ihren Vermerk; offen rechnet dieselbe Abfrage wie die Buchung.
+      const gross =
+        aus?.grossdisziplin ??
+        uebersicht?.miniDmPods.find((p) => p.disciplineId === id)?.grossdisziplin ??
+        punkteTafelFuer(gameState, matchdayId, roh?.playerCount ?? null).gross;
       return {
         slot,
         disziplinId: id,
         name,
         achse: disz?.achse ?? KATEGORIE_ACHSE[roh?.category ?? ""] ?? "soc",
         spieler: roh?.playerCount ?? null,
+        grossdisziplin: gross,
+        punkteSieg: gross ? PUNKTE_TAFEL_GROSS.sieg : PUNKTE_TAFEL_KLEIN.sieg,
         durchgang: (roh?.occurrenceInSeason as 1 | 2 | undefined) ?? null,
         pod,
         modus,
@@ -398,6 +432,7 @@ export function baueSpielplanModell(input: {
           seiten[i] = {
             gewertet: true,
             punkte: eigene,
+            ausgang: eigene != null ? ausgangDerZeile(eigene, { punkteStufe: tag.slots[i].grossdisziplin ? "gross" : null }) : null,
             e1: e.e1 ? (heim ? e.e1[0] : e.e1[1]) : null,
             e1Gegner: e.e1 ? (heim ? e.e1[1] : e.e1[0]) : null,
             roh: e.roh ? (heim ? [e.roh[0], e.roh[1]] : [e.roh[1], e.roh[0]]) : null,
@@ -406,24 +441,25 @@ export function baueSpielplanModell(input: {
             wert: null,
           };
         }
-        proTeam.set(ich, { nr: tag.nr, heim, gegnerId: nurGruppen ? null : gegner, nurGruppen, seiten, punkte: null, punkteNach: null, istRueckspiel: p.istRueckspiel, hinspielNr: p.hinspielNr });
+        proTeam.set(ich, { nr: tag.nr, heim, gegnerId: nurGruppen ? null : gegner, nurGruppen, seiten, punkte: null, moeglich: moeglichAmTag(tag), stufe: null, punkteNach: null, istRueckspiel: p.istRueckspiel, hinspielNr: p.hinspielNr });
       }
     }
     for (const pod of tag.pods) {
       for (const m of pod.mitglieder) {
         const weg = proTeam.get(m.teamId);
         if (!weg) continue;
-        weg.seiten[pod.slot] = { gewertet: m.punkte != null, punkte: m.punkte, e1: null, e1Gegner: null, roh: null, podId: pod.id, platz: m.platz, wert: m.wert };
+        weg.seiten[pod.slot] = { gewertet: m.punkte != null, punkte: m.punkte, ausgang: m.punkte != null ? ausgangDerZeile(m.punkte, { podPlatz: m.platz }) : null, e1: null, e1Gegner: null, roh: null, podId: pod.id, platz: m.platz, wert: m.wert };
       }
     }
     for (const t of teams) {
       const weg = proTeam.get(t.teamId);
       if (!weg) {
-        wege.get(t.teamId)!.push({ nr: tag.nr, heim: false, gegnerId: null, nurGruppen: false, seiten: [leerSeite(), leerSeite()], punkte: null, punkteNach: null, istRueckspiel: false, hinspielNr: null });
+        wege.get(t.teamId)!.push({ nr: tag.nr, heim: false, gegnerId: null, nurGruppen: false, seiten: [leerSeite(), leerSeite()], punkte: null, moeglich: moeglichAmTag(tag), stufe: null, punkteNach: null, istRueckspiel: false, hinspielNr: null });
         continue;
       }
       const gebucht = weg.seiten.filter((s) => s.gewertet);
       weg.punkte = tag.gewertet && gebucht.length > 0 ? gebucht.reduce((s, x) => s + (x.punkte ?? 0), 0) : null;
+      weg.stufe = weg.punkte != null ? punkteStufe4(weg.punkte, weg.moeglich) : null;
       wege.get(t.teamId)!.push(weg);
     }
   }
@@ -547,10 +583,15 @@ export function ticketFuer(gameState: GameState, teamId: string, matchdayId: str
   const stand = holeArenaStand(gameState, teamId);
   const gebucht = stand.heimspiele.find((h) => h.matchdayId === matchdayId);
   if (gebucht) {
-    if (eigen) return { art: "einnahme", wert: rund2(gebucht.tickets), gebucht: true };
-    return { art: "auslastung", prozent: Math.round(auslastungFan(gebucht.plaetze, gebucht.auslastung) * 100) };
+    const programm = gebucht.programm?.faktor ?? null;
+    if (eigen) return { art: "einnahme", wert: rund2(gebucht.tickets), gebucht: true, programm };
+    return { art: "auslastung", prozent: Math.round(auslastungFan(gebucht.plaetze, gebucht.auslastung) * 100), programm };
   }
+  // SPIELTAGS-PROGRAMM (07.12.): die erwartete Kasse rechnet das Programm des Spieltags mit (dieselbe Zeile wie die Buchung).
+  const programmZeile = programmEreignisZeile(gameState, matchdayId);
+  const programm = programmZeile?.faktor.steh ?? null;
   const erwartet = rechneHeimspiel({
+    ...(programmZeile ? { ereignis: programmZeile.faktor } : {}),
     plaetze: stand.plaetze,
     fanbasis: stand.fanbasis,
     stimmung: stand.stimmung,
@@ -559,8 +600,8 @@ export function ticketFuer(gameState: GameState, teamId: string, matchdayId: str
     tabellenAnteil: ligaTabellenAnteil(gameState, teamId),
     dauer: stand.dauerkarten?.plaetze,
   });
-  if (eigen) return { art: "einnahme", wert: rund2(erwartet.tickets), gebucht: false };
-  return { art: "auslastung", prozent: Math.round(auslastungFan(stand.plaetze, erwartet.auslastung) * 100) };
+  if (eigen) return { art: "einnahme", wert: rund2(erwartet.tickets), gebucht: false, programm };
+  return { art: "auslastung", prozent: Math.round(auslastungFan(stand.plaetze, erwartet.auslastung) * 100), programm };
 }
 
 /* ---------------------------------------------------------------------------------------------- Top-Spieler */

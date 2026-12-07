@@ -65,6 +65,8 @@
 .spl-tag.go { color: var(--bc-gold); border-color: rgba(240, 195, 90, 0.5); background: rgba(240, 195, 90, 0.08); }
 .spl-tag.g { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.45); }
 .spl-tag.w { color: var(--bc-warn); border-color: rgba(255, 96, 88, 0.45); }
+/* PUNKTE NACH GROESSE (07.12.): Grossdisziplin, Sieg 3 Punkte. */
+.spl-tag.gross { color: var(--bc-gold); border-color: rgba(240, 195, 90, 0.55); background: rgba(240, 195, 90, 0.1); }
 .spl-tag.modus.m-team { color: #9fe0f0; border-color: rgba(69, 176, 201, 0.6); background: rgba(69, 176, 201, 0.14); }
 .spl-tag.modus.m-solo { color: #d3c1ff; border-color: rgba(172, 138, 242, 0.6); background: rgba(172, 138, 242, 0.14); }
 

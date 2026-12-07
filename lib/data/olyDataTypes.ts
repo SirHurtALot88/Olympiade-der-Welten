@@ -3264,6 +3264,11 @@ export type DisciplineResultRecord = {
    */
   ppSkala?: "c2";
   /**
+   * PUNKTE NACH GROESSE DER DISZIPLIN (07.12., lib/resolve/punkte-regel.ts): `"gross"`, wenn `teamPoints` dieser Zeile nach der
+   * grossen Tafel gebucht ist (5-6 Starter: Sieg 3 / Remis 1,5 / Niederlage 0, Vierergruppe 3-2-1-0). Fehlt = 2/1/0 bzw. 2-1-0-0.
+   */
+  punkteStufe?: "gross";
+  /**
    * MINI-DM-POD-RESOLVE (19.10., docs/design/mini-dm-pod-resolve-19-10.md): additiv und optional,
    * NUR an `resolutionSource: "mini_dm_pod"`-Zeilen gesetzt -- jede andere Disziplin/jeder andere
    * Modus bleibt unberuehrt. Seit 01.11. fuer JEDE Vierer-Pod-Disziplin (Mini-DM, Battlefield, s.
@@ -4522,6 +4527,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** PUNKTE_REGEL (07.12., lib/resolve/punkte-regel.ts): Wechselliste der laufenden Saison. */
+  punkteRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
   transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

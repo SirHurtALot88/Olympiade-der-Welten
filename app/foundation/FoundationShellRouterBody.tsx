@@ -137,6 +137,7 @@ import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-ge
 import { zaehleUngelesenFuerTeams } from "@/lib/foundation/inbox-postfach";
 import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-action-step";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
+import { maxRestPunkte } from "@/lib/season/punkte-je-spieltag";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
 import { kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
 
@@ -2818,6 +2819,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               teamBilanzByTeamId={seasonV2TeamBilanzByTeamId}
               teamStrengthRankByTeamId={seasonV2TeamStrengthRankByTeamId}
               spielplanDisziplinen={disziplinReihenfolgeAusSpielplan(getSeasonDisciplineSchedule(gameState, { saveId: activeSaveId }))}
+              maxRestPunkte={isViewingArchivedSeason ? null : maxRestPunkte(gameState, undefined, activeSaveId)}
               teamStrengthValueByTeamId={seasonV2TeamStrengthValueByTeamId}
               verlauf={seasonV2Verlauf}
               matchwinner={seasonV2Matchwinner}

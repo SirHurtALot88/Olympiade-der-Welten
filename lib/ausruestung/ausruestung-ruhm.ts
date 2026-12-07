@@ -50,19 +50,26 @@ import type {
   TruhenArt,
 } from "@/lib/ausruestung/ausruestung-typen";
 import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
+import { grundPunkteDerZeile } from "@/lib/standings/punkte-tafel";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 
 type Env = Record<string, string | undefined>;
 
-/** Ruhm eines Ergebnis-Datensatzes (Duellpunkte, nie negativ, auf ganze Punkte gerundet). */
+/**
+ * Ruhm eines Ergebnis-Datensatzes (Duellpunkte, nie negativ, auf ganze Punkte gerundet).
+ * PUNKTE NACH GROESSE (07.12., lib/resolve/punkte-regel.ts): Ruhm bleibt bei „1 Ruhm je Duellpunkt, Sieg 2, Remis 1“ (Chris 05.12.);
+ * eine nach der grossen Tafel gebuchte Zeile (3 / 1,5 / 0, Vierergruppe 3-2-1-0) zaehlt mit ihren Grundpunkten (2 / 1 / 0, 2-1-0-0).
+ * Die Ruhm-Wirtschaft (Truhenpreise) bewegt sich dadurch nicht.
+ */
 export function ruhmFuerErgebnis(
-  r: Pick<DisciplineResultRecord, "teamPoints">,
+  r: Pick<DisciplineResultRecord, "teamPoints"> & Partial<Pick<DisciplineResultRecord, "punkteStufe" | "miniDmPod">>,
 ): number {
-  const p =
+  const roh =
     typeof r.teamPoints === "number" && Number.isFinite(r.teamPoints)
       ? r.teamPoints
       : 0;
+  const p = grundPunkteDerZeile(roh, { punkteStufe: r.punkteStufe ?? null, podPlatz: r.miniDmPod?.platz ?? null });
   return Math.max(0, Math.round(p * RUHM_JE_PUNKT));
 }
 

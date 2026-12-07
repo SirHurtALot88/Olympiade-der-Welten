@@ -8,6 +8,7 @@
  */
 import { LEAGUE_SIZE, RELEGATION_COUNT, type LeagueTier } from "@/lib/season/league-split";
 import type { SpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
+import { ausgangDerZeile, maxPunkteDerTafel, punkteText, tafelDerZeile } from "@/lib/standings/punkte-tafel";
 
 /** Titel (Liga 1, Platz 1), Aufstieg (Liga 2, Plätze 1–3), Abstieg (Liga 1, Plätze 14–16). */
 export type SaisonstandZone = "titel" | "aufstieg" | "abstieg";
@@ -59,7 +60,7 @@ export function teileNachLiga<T extends { leagueTier?: LeagueTier | null; rank: 
 }
 
 const punkte = (z: Pick<SaisonstandZeile, "points"> | undefined | null) => (z?.points != null && Number.isFinite(z.points) ? z.points : null);
-const pktText = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? "Pkt" : "Pkt"}`;
+const pktText = (n: number) => `${punkteText(Math.abs(n))} Pkt`;
 
 /**
  * Die Lage in einem Satz („1 Pkt hinter Aufstiegsplatz 3"). `liga` ist die nach Rang sortierte
@@ -97,12 +98,14 @@ export type StehtAufDemSpiel = { id: string; label: string; wert: string; ton: "
 
 /**
  * „Was auf dem Spiel steht": Abstand an Titel-, Aufstiegs- und Abstiegslinie, plus die höchstens noch
- * erreichbaren Punkte (Basis 2 Einsätze × 2 Punkte je Spieltag; Bonus und Mutator sind darin nicht gerechnet).
+ * erreichbaren Punkte (Basis 2 Einsätze × 2 Punkte je Spieltag, Großdisziplinen 3; Bonus und Mutator sind darin nicht gerechnet).
  */
 export function stehtAufDemSpiel(
   zeile: SaisonstandZeile,
   liga: readonly SaisonstandZeile[],
   verbleibendeSpieltage: number | null,
+  /** PUNKTE NACH GRÖSSE (07.12.): die noch zu holenden Höchstpunkte laut Spielplan; fehlt = 4 je Spieltag. */
+  maxRestPunkte?: number | null,
 ): StehtAufDemSpiel[] {
   const eigene = punkte(zeile);
   const tier = zeile.leagueTier ?? null;
@@ -110,7 +113,7 @@ export function stehtAufDemSpiel(
   const aus: StehtAufDemSpiel[] = [];
   if (eigene == null || !tier || rang == null) return aus;
   const beiRang = (r: number) => punkte(liga.find((z) => z.rank === r));
-  const vorzeichen = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0");
+  const vorzeichen = (n: number) => (n > 0 ? `+${punkteText(n)}` : n < 0 ? `−${punkteText(Math.abs(n))}` : "±0");
   if (tier === "liga1") {
     const erster = beiRang(1);
     if (erster != null && rang !== 1) aus.push({ id: "titel", label: "Zum Titel", wert: `${vorzeichen(eigene - erster)} Pkt`, ton: "leise" });
@@ -125,13 +128,20 @@ export function stehtAufDemSpiel(
     else if (darunter != null) aus.push({ id: "polster", label: "Polster auf Platz 4", wert: `${vorzeichen(eigene - darunter)} Pkt`, ton: "gut" });
   }
   if (verbleibendeSpieltage != null && verbleibendeSpieltage >= 0) {
-    aus.push({ id: "rest", label: `Noch ${verbleibendeSpieltage} Spieltage`, wert: `bis ${verbleibendeSpieltage * 4} Pkt`, ton: "leise" });
+    const bis = maxRestPunkte != null && Number.isFinite(maxRestPunkte) ? maxRestPunkte : verbleibendeSpieltage * DUELL_MAX_TAGESPUNKTE;
+    aus.push({ id: "rest", label: `Noch ${verbleibendeSpieltage} Spieltage`, wert: `bis ${punkteText(bis)} Pkt`, ton: "leise" });
   }
   return aus;
 }
 
 /** Zeile des Feld-Rennen-Ledgers, so schmal wie die Ansicht sie braucht. */
-export type VerlaufEintrag = { played: boolean; tagespunkte: number | null; cumulativePoints: number };
+export type VerlaufEintrag = {
+  played: boolean;
+  tagespunkte: number | null;
+  cumulativePoints: number;
+  /** Hoechstpunkte dieses Spieltags (07.12., 4 bis 6 je nach Groesse der Disziplinen); fehlt = 4 (zwei Duelle zu je 2). */
+  maxPunkte?: number | null;
+};
 export type SaisonVerlauf = {
   /** Spieltags-Nummern (1-basiert) in Reihenfolge — ALLE der Saison, gespielt oder nicht. */
   spieltage: Array<{ nummer: number; played: boolean }>;
@@ -150,13 +160,16 @@ export function istDuellVerlauf(verlauf: SaisonVerlauf | null | undefined): bool
     for (const e of eintraege) {
       if (!e.played || e.tagespunkte == null) continue;
       gesehen = true;
-      if (e.tagespunkte > 4) return false;
+      if (e.tagespunkte > (e.maxPunkte ?? DUELL_MAX_TAGESPUNKTE)) return false;
     }
   }
   return gesehen;
 }
 
 export type FormTon = "s" | "u" | "n";
+
+/** Hoechstpunkte eines Spieltags ohne Grossdisziplin: zwei Duelle zu je 2 Punkten. */
+const DUELL_MAX_TAGESPUNKTE = 4;
 
 /** Das Mockup zeigt die letzten sechs Spieltage. */
 export const FORM_ANZAHL = 6;
@@ -174,12 +187,15 @@ export function formPlaetze(form: ReadonlyArray<{ ton: FormTon; punkte: number }
  * Form aus den Tagespunkten der letzten gespielten Spieltage: 3–4 Punkte = Sieg (grün),
  * 2 = Unentschieden (grau), 0–1 = Niederlage (rot). Ältester zuerst. Ein Spieltag trägt zwei Einsätze
  * zu je 2/1/0 Punkten, daher höchstens 4 — die Schwellen sind Anzeige, keine Wertungsregel.
+ * PUNKTE NACH GRÖSSE (07.12.): mit Großdisziplinen (Sieg 3) sind es bis zu 6 Punkte; gewertet wird deshalb der Anteil an den
+ * Höchstpunkten des Spieltags (ab drei Vierteln Sieg, ab der Hälfte Unentschieden) — bei 4 Höchstpunkten genau die alten Schwellen.
  */
 export function formAusVerlauf(eintraege: readonly VerlaufEintrag[] | undefined | null, anzahl = FORM_ANZAHL): Array<{ ton: FormTon; punkte: number }> {
   const gespielt = (eintraege ?? []).filter((e) => e.played && e.tagespunkte != null);
   return gespielt.slice(-anzahl).map((e) => {
     const p = e.tagespunkte ?? 0;
-    return { ton: p >= 3 ? "s" : p >= 2 ? "u" : "n", punkte: p };
+    const max = e.maxPunkte && e.maxPunkte > 0 ? e.maxPunkte : DUELL_MAX_TAGESPUNKTE;
+    return { ton: p >= 0.75 * max ? "s" : p >= 0.5 * max ? "u" : "n", punkte: p };
   });
 }
 
@@ -271,18 +287,19 @@ export type DuellEinsatz = {
   platz: number | null;
 };
 
-/** Duellpunkte eines Teams in einer Disziplin: geholt und möglich (2 je gespieltem Einsatz), dazu die Einzeleinsätze. */
+/**
+ * Duellpunkte eines Teams in einer Disziplin: geholt und möglich (2 je gespieltem Einsatz, 3 in einer Großdisziplin mit 5–6 Startern,
+ * lib/resolve/punkte-regel.ts), dazu die Einzeleinsätze.
+ */
 export type DuellZelle = { punkte: number; moeglich: number; einsaetze: DuellEinsatz[] };
-
-const ausgangVon = (p: number): DuellEinsatz["ausgang"] => (p >= 2 ? "sieg" : p === 1 ? "remis" : "niederlage");
 
 /** Eine Tooltip-Zeile je Einsatz: „2 Pkt · Sieg 8–4 gegen Royal Court (Spieltag 3)". */
 export function einsatzZeile(e: DuellEinsatz, name: (teamId: string) => string): string {
   const wer = e.gegner.map(name).join(", ");
-  if (e.platz != null) return `${e.punkte} Pkt · Platz ${e.platz} von 4 · gegen ${wer} (Spieltag ${e.spieltag})`;
+  if (e.platz != null) return `${punkteText(e.punkte)} Pkt · Platz ${e.platz} von 4 · gegen ${wer} (Spieltag ${e.spieltag})`;
   const wort = e.ausgang === "sieg" ? "Sieg" : e.ausgang === "remis" ? "Unentschieden" : "Niederlage";
   const zahlen = e.eigene != null && e.gegnerZahl != null ? ` ${e.eigene}–${e.gegnerZahl}` : "";
-  return `${e.punkte} Pkt · ${wort}${zahlen} gegen ${wer} (Spieltag ${e.spieltag})`;
+  return `${punkteText(e.punkte)} Pkt · ${wort}${zahlen} gegen ${wer} (Spieltag ${e.spieltag})`;
 }
 
 /**
@@ -295,13 +312,14 @@ export function duellPunkteJeDisziplin(
   uebersichten: ReadonlyArray<Pick<SpieltagsUebersicht, "paarungen" | "miniDmPods"> & { matchdayIndex?: number } | null | undefined>,
 ): Map<string, Map<string, DuellZelle>> {
   const ergebnis = new Map<string, Map<string, DuellZelle>>();
-  const buche = (teamId: string, disciplineId: string, punkte: number, einsatz: Omit<DuellEinsatz, "punkte" | "ausgang">) => {
+  const buche = (teamId: string, disciplineId: string, punkte: number, gross: boolean | undefined, einsatz: Omit<DuellEinsatz, "punkte" | "ausgang">) => {
     let jeDisziplin = ergebnis.get(teamId);
     if (!jeDisziplin) ergebnis.set(teamId, (jeDisziplin = new Map()));
     const zelle = jeDisziplin.get(disciplineId) ?? { punkte: 0, moeglich: 0, einsaetze: [] };
+    const punkteStufe = gross ? ("gross" as const) : null;
     zelle.punkte += punkte;
-    zelle.moeglich += 2;
-    zelle.einsaetze.push({ ...einsatz, punkte, ausgang: ausgangVon(punkte) });
+    zelle.moeglich += maxPunkteDerTafel(tafelDerZeile({ punkteStufe }));
+    zelle.einsaetze.push({ ...einsatz, punkte, ausgang: ausgangDerZeile(punkte, { podPlatz: einsatz.platz, punkteStufe }) });
     jeDisziplin.set(disciplineId, zelle);
   };
   uebersichten.forEach((u, position) => {
@@ -314,14 +332,14 @@ export function duellPunkteJeDisziplin(
         // sonst würden die Punkte doppelt gebucht (Pkt-Spalte wäre kleiner als die Zeilensumme).
         // Zahlen aus Sicht der jeweiligen Seite: bevorzugt die 0–10-Normierung, sonst die gerundeten Rohwerte.
         const zahlen: [number, number] | null = d.ergebnisNormiert ?? (d.seiten ? [Math.round(d.seiten[0]), Math.round(d.seiten[1])] : null);
-        if (!d.miniDmPodIdHeim) buche(p.homeTeamId, d.disciplineId, d.punkteHeim, { spieltag, gegner: [p.awayTeamId], eigene: zahlen?.[0] ?? null, gegnerZahl: zahlen?.[1] ?? null, platz: null });
-        if (!d.miniDmPodIdGast) buche(p.awayTeamId, d.disciplineId, d.punkteGast, { spieltag, gegner: [p.homeTeamId], eigene: zahlen?.[1] ?? null, gegnerZahl: zahlen?.[0] ?? null, platz: null });
+        if (!d.miniDmPodIdHeim) buche(p.homeTeamId, d.disciplineId, d.punkteHeim, d.grossdisziplin, { spieltag, gegner: [p.awayTeamId], eigene: zahlen?.[0] ?? null, gegnerZahl: zahlen?.[1] ?? null, platz: null });
+        if (!d.miniDmPodIdGast) buche(p.awayTeamId, d.disciplineId, d.punkteGast, d.grossdisziplin, { spieltag, gegner: [p.homeTeamId], eigene: zahlen?.[1] ?? null, gegnerZahl: zahlen?.[0] ?? null, platz: null });
       }
     }
     for (const pod of u.miniDmPods ?? []) {
       for (const m of pod.mitglieder) {
         if (m.teamPoints == null) continue;
-        buche(m.teamId, pod.disciplineId, m.teamPoints, {
+        buche(m.teamId, pod.disciplineId, m.teamPoints, pod.grossdisziplin, {
           spieltag, gegner: pod.mitglieder.filter((x) => x.teamId !== m.teamId).map((x) => x.teamId), eigene: null, gegnerZahl: null, platz: m.platz,
         });
       }

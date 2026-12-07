@@ -84,6 +84,7 @@ import { runTransferWindowSession } from "@/lib/ai/ai-transfer-window-session-se
 import { LOCAL_TRANSFER_WINDOW_PHASE } from "@/lib/market/transfer-window-policy";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
 import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/season/matchday-progress-service";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
@@ -148,6 +149,56 @@ const BUDGET_VARIANTE = arg("budget-variante", "");
  * `--budget-plus <C>`: jedes Startbudget (und die Kasse) vor dem Draft um diese Zahl anheben (Frage „wie viel Geld braeuchten die Teams").
  */
 const KADER_MESSUNG = process.argv.includes("--kader-messung");
+/**
+ * PUNKTE NACH GROESSE (07.12., docs/design/punkte-grossdisziplinen-07-12.md): `--punkte-messung` haengt an `<saison>_03_nach_spieltagen`
+ * die gebuchten Duell- und Vierergruppen-Zeilen (Starter k laut Spielplan, Punkte, Tafel, Platz), die Tabelle, die Kaderbreite je Team
+ * (Eignung der Plaetze 1–4 und 5–6 je Disziplin) und die Heimspiele (Tageskasse, Programm-Faktor, Kasse ohne Programm). Ausgewertet von
+ * `scripts/auswerte-punkte-grossdisziplinen.ts`.
+ */
+const PUNKTE_MESSUNG = process.argv.includes("--punkte-messung");
+
+function punkteMessung(gs: GameState) {
+  const sid = gs.season.id;
+  const ergebnisse = (gs.seasonState.matchdayResults ?? []).filter((r) => r.seasonId === sid);
+  const mdVon = new Map(ergebnisse.map((r) => [r.id, r.matchdayId] as const));
+  const plan = getSeasonDisciplineSchedule(gs);
+  const kVon = new Map<string, number | null>();
+  for (const e of plan) {
+    if (e.discipline1) kVon.set(`${e.matchdayId}|${e.discipline1.disciplineId}`, e.discipline1.playerCount ?? null);
+    if (e.discipline2) kVon.set(`${e.matchdayId}|${e.discipline2.disciplineId}`, e.discipline2.playerCount ?? null);
+  }
+  const idx = new Map(gs.season.matchdayIds.map((id, i) => [id, i + 1] as const));
+  const zeilen = (gs.seasonState.disciplineResults ?? [])
+    .filter((z) => mdVon.has(z.matchdayResultId) && (z.resolutionSource === "arena" || z.resolutionSource === "pps_duell" || z.resolutionSource === "mini_dm_pod"))
+    .map((z) => {
+      const md = mdVon.get(z.matchdayResultId)!;
+      return [idx.get(md) ?? 0, z.teamId, z.disciplineId, kVon.get(`${md}|${z.disciplineId}`) ?? null, z.teamPoints, z.punkteStufe === "gross" ? 1 : 0, z.miniDmPod?.platz ?? null, z.verhaeltnis ?? 0] as const;
+    });
+  const spieler = new Map(gs.players.map((pl) => [pl.id, pl] as const));
+  const disziplinen = (gs.disciplines ?? []).map((d) => d.id);
+  const breite: Record<string, { top4: number; p56: number }> = {};
+  for (const t of gs.teams) {
+    const ids = gs.rosters.filter((r) => r.teamId === t.teamId).map((r) => r.playerId);
+    let top4 = 0;
+    let p56 = 0;
+    for (const d of disziplinen) {
+      const eig = ids.map((id) => spieler.get(id)?.disciplineRatings?.[d] ?? 0).sort((a, b) => b - a);
+      while (eig.length < 6) eig.push(0);
+      top4 += (eig[0]! + eig[1]! + eig[2]! + eig[3]!) / 4;
+      p56 += (eig[4]! + eig[5]!) / 2;
+    }
+    breite[t.teamId] = { top4: r2(top4 / Math.max(1, disziplinen.length)), p56: r2(p56 / Math.max(1, disziplinen.length)) };
+  }
+  const tabelle = Object.fromEntries(gs.teams.map((t) => [t.teamId, { punkte: gs.seasonState.standings?.[t.teamId]?.points ?? null, rang: gs.seasonState.standings?.[t.teamId]?.rank ?? null, liga: getLeagueOf(gs, t.teamId), vh: gs.seasonState.standings?.[t.teamId]?.verhaeltnis ?? 0 }]));
+  const heim: Array<[string, number, number, number | null, number | null]> = [];
+  for (const [teamId, stand] of Object.entries(gs.seasonState.arena ?? {})) {
+    for (const h of (stand as { heimspiele?: Array<{ seasonId: string; matchdayIndex: number; tickets: number; programm?: { faktor: number; ticketsOhne: number } }> }).heimspiele ?? []) {
+      if (h.seasonId !== sid) continue;
+      heim.push([teamId, h.matchdayIndex, h.tickets, h.programm?.faktor ?? null, h.programm?.ticketsOhne ?? null]);
+    }
+  }
+  return { seasonId: sid, punkteRegel: gs.seasonState.punkteRegel ?? null, arenaProgramm: gs.seasonState.arenaRegel?.programm ?? null, zeilen, breite, tabelle, heim };
+}
 const BUDGET_PLUS = Number(arg("budget-plus", "0")) || 0;
 /** `--form-regel v1|v2`: Stempel der Form-Regel (lib/resolve/form-regel.ts) fuer Saison 1 vor dem Draft setzen (paarweiser Vergleich). */
 const FORM_REGEL = arg("form-regel", "");
@@ -692,6 +743,7 @@ async function main() {
     const vorAbschluss = get().gameState;
     phasen[`${praefix}_03_nach_spieltagen`] = {
       snap: snap(vorAbschluss), kasseJeSpieltag, verletztJeSpieltag, marketing: marketingMessung(vorAbschluss),
+      ...(PUNKTE_MESSUNG ? { punkte: punkteMessung(vorAbschluss) } : {}),
       ...(KADER_MESSUNG
         ? {
             formLast: berechneFormLastKennzahlen(vorAbschluss),

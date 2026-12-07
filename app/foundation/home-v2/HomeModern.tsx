@@ -168,7 +168,8 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
   const bildStil = k.bild ? ({ "--bild": `url("${k.bild}")` } as CSSProperties) : undefined;
   const vierer = k.art === "vierer";
   const mx = Math.max(1, ...k.gruppe.map((g) => g.staerke));
-  const art = vierer ? "Vierergruppe · 2-1-0-0" : "Duell · 2/1/0";
+  // PUNKTE NACH GRÖSSE (07.12.): Großdisziplin (5–6 Starter) zahlt 3/1,5/0 bzw. 3-2-1-0.
+  const art = vierer ? (k.gross ? "Großdisziplin · Vierergruppe 3-2-1-0" : "Vierergruppe · 2-1-0-0") : k.gross ? "Großdisziplin · Sieg 3 Punkte" : "Duell · 2/1/0";
   const kopfText = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
   return (
     <button type="button" className={`hm-dz${vierer ? " hm-vierer" : ""}`} style={bildStil} onClick={onOpen}>
@@ -372,7 +373,7 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
           </>
         ) : null}
         <span className="hm-sp" />
-        <span className="hm-weg">S-U-N = Duelle · Sieg 2 · Remis 1 · Niederlage 0 · Gleichstand: Verhältnis</span>
+        <span className="hm-weg">S-U-N = Duelle · Sieg 2 · Remis 1 · Niederlage 0 (Großdisziplin 3 · 1,5 · 0) · Gleichstand: Verhältnis</span>
       </div>
     </section>
   );
@@ -622,7 +623,7 @@ function Band({ sd }: { sd: StartseiteDaten }) {
     );
   }
   if (teile.length === 0) {
-    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · Sieg 2, Remis 1, Niederlage 0</span>);
+    teile.push(<span key="start">{sd.ligaName} · {sd.zeilen.length} Teams · {sd.gesamtSpieltage} Spieltage · je Spieltag <b>2 Disziplinen</b> · Sieg 2, Remis 1, Niederlage 0 · Großdisziplin (5–6 Starter) Sieg 3, Remis 1,5</span>);
   }
   return (
     <div className="hm-ticker" data-testid="hm-band">

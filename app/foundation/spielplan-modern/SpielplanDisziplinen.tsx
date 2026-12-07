@@ -6,6 +6,7 @@
  * seine Punkte und der Medaillen-Kurs. Rechts Kennzahlen, Plaetze je Disziplin und die technischen Angaben.
  */
 import { useMemo } from "react";
+import { punkteText } from "@/lib/standings/punkte-tafel";
 
 import { baueDiszZeilen, SP_ACHSE_KURZ, SP_ACHSE_NAME, SP_ACHSEN, type SpAchse, type SpDiszZeile } from "@/lib/foundation/spielplan-modell";
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
@@ -29,7 +30,7 @@ const SPALTEN: Array<{ key: Key; kopf: string; breite: string; tipp?: string; re
   { key: "m1", kopf: "Mutator 1", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Erster gewürfelter Mutator, je Durchgang (Treffer nach der Wertung)" },
   { key: "m2", kopf: "Mutator 2", breite: "minmax(calc(var(--spu) * 5.2),1fr)", tipp: "Zweiter gewürfelter Mutator, je Durchgang" },
   { key: "rang", kopf: "Rang", breite: "calc(var(--spu) * 3.6)", rechts: true, tipp: "Kaderstärke-Rang in der Liga (Mittel der besten sechs). Rang 1 ist der beste." },
-  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis)" },
+  { key: "punkte", kopf: "Punkte", breite: "calc(var(--spu) * 5)", rechts: true, tipp: "Punkte in dieser Disziplin (2 je Sieg, 1 je Remis; Großdisziplin mit 5–6 Startern 3 je Sieg, 1,5 je Remis)" },
   { key: "medaille", kopf: "Medaillen-Kurs", breite: "calc(var(--spu) * 6.8)", rechts: true, tipp: "Kurs: Platz in der Disziplin-Wertung der Liga heute. Vergeben wird am Saisonende." },
 ];
 
@@ -167,7 +168,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "punkte":
         return (
           <span className="bz2">
-            <b className="bc-t">{z.punkte != null ? `${z.punkte} P` : "–"}</b>
+            <b className="bc-t">{z.punkte != null ? `${punkteText(z.punkte)} P` : "–"}</b>
             <small>{z.einsaetze ? `aus ${z.einsaetze}` : "noch offen"}</small>
           </span>
         );

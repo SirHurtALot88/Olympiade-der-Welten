@@ -20,6 +20,11 @@ export type ArenaRegelStempel = {
   saat: string;
   /** Spiegel der Notbremse `OLY_ARENA=aus-sofort`, vom Server beim naechsten Buchen gesetzt. */
   notbremse?: boolean;
+  /**
+   * SPIELTAGS-PROGRAMM (07.12., lib/arena/arena-programm.ts): "an" = die Nachfrage folgt der Groesse der Disziplinen des Spieltags
+   * (k=2 ×0,85 bis k=6 ×1,15, Vierer-Kampf ×1,10, Saisonmittel 1,00). Fehlt = ohne Programm (alte Saisons, Rueckweg).
+   */
+  programm?: "an";
 };
 
 /** Ein Ereignis eines Heimspiels (g.3) mit seinem Faktor je Platzart. */
@@ -50,6 +55,11 @@ export type ArenaHeimspiel = {
   ereignisse: string[];
   /** Summe der Tageskasse in C. */
   tickets: number;
+  /**
+   * SPIELTAGS-PROGRAMM (07.12.): der gebuchte Faktor des Programms und die Tageskasse, die ohne ihn gebucht worden waere (fuer Anzeige
+   * und Messung „Umverteilung, nicht Inflation“). Fehlt, wenn das Programm nicht galt.
+   */
+  programm?: { faktor: number; ticketsOhne: number };
 };
 
 /** Ein Grund fuer eine Aenderung der Fanbasis (Fan-Modell organisch, 23.11.): `delta` in Fans, mit Vorzeichen. */

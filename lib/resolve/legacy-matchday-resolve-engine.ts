@@ -50,6 +50,7 @@ import { BATTLEFIELD_DISCIPLINE_ID, isViererPodDiscipline, MINI_DM_DISCIPLINE_ID
 // wissen, fuer welche Disziplinen ein fehlendes Arena-Ergebnis ueberhaupt markiert werden soll.
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disciplines";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
+import { punkteNachTafel, punkteTafelFuer } from "@/lib/resolve/punkte-regel";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
@@ -1484,6 +1485,23 @@ export function buildLegacyMatchdayResolvePreview(
                             ? "spielzeitAlt"
                             : "standard"),
       });
+    }
+
+    // PUNKTE NACH GROESSE DER DISZIPLIN (07.12., lib/resolve/punkte-regel.ts, Chris: „5-6 spieler geben 3 punkte fuer den sieger,
+    // unentschieden 1,5, 4er battles 3-2-1-0"): NACH Ausgang, Pod-Platz, Spieler-PP und Ergebnisskala -- wer gewinnt, ist hier
+    // entschieden; umgebucht wird nur die Tabellen-Punktzahl der Duell- und Vierergruppen-Zeilen. Starter = Slots je Team laut
+    // Saison-Spielplan (dieselbe Zahl, nach der oben gewertet wird). Kleine Tafel (2-4 Starter, alte Regel, Manager-Modus): unveraendert.
+    if (isBattleModeArenaEligible) {
+      const tafel = punkteTafelFuer(base.gameState, base.matchdayId, legacyScorePlayerCountForThisDiscipline);
+      if (tafel.gross) {
+        for (const zeile of teamResultsRanked) {
+          if (zeile.teamPoints == null) continue;
+          if (zeile.resolutionSource !== "arena" && zeile.resolutionSource !== "pps_duell" && zeile.resolutionSource !== "mini_dm_pod") continue;
+          const platz = zeile.resolutionSource === "mini_dm_pod" ? zeile.miniDmPod?.platz ?? null : null;
+          zeile.teamPoints = punkteNachTafel(zeile.teamPoints, tafel, platz);
+          zeile.punkteStufe = "gross";
+        }
+      }
     }
 
     const topPlayers = rankDescending(rawPlayerEntries, (entry) => entry.finalPlayerScore).map<PlayerPerformancePreview>(({ item, rank }) => ({

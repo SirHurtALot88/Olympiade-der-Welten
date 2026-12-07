@@ -63,7 +63,15 @@ export function arenaRegelFuerNeueSaison(seasonId: string, vorher?: ArenaRegelSt
     regel,
     ...(regel === "an" && !wardAn ? { umstieg: true } : {}),
     saat: neueSaat(seasonId),
+    // SPIELTAGS-PROGRAMM (07.12., lib/arena/arena-programm.ts): neue Saisons und neue Spiele bekommen es, Rueckweg OLY_ARENA_PROGRAMM=aus.
+    ...(regel === "an" && programmSchalterFuerNeueSaison() ? { programm: "an" as const } : {}),
   };
+}
+
+/** Schalter `OLY_ARENA_PROGRAMM` fuer den Stempel einer NEUEN Saison (leer = an; "aus"/"aus-sofort" = ohne Programm). */
+function programmSchalterFuerNeueSaison(): boolean {
+  const w = (process.env.OLY_ARENA_PROGRAMM ?? "").trim().toLowerCase();
+  return w === "" || !["aus", "alt", "0", "false", "nein", "off", "standard", "aus-sofort", "aus_sofort", "alt-sofort", "notbremse"].includes(w);
 }
 
 /** Setzt den Stempel beim ANLEGEN eines Spiels (neues Spiel: keine Abbildung, die Grundarena gilt). Idempotent. */

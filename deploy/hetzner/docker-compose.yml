@@ -267,6 +267,10 @@ services:
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
       # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
+      # punkte-regel (lib/resolve/punkte-regel.ts, 07.12.): leer = Tabellenpunkte nach Groesse der Disziplin (5-6 Starter: Sieg 3 / Remis 1,5, Vierergruppe 3-2-1-0; neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel), "alt" = Rueckweg ab dem naechsten Saisonwechsel (2/1/0), "alt-sofort" = Notbremse ab dem naechsten gewerteten Spieltag (gebuchte Spieltage behalten ihre Punkte).
+      OLY_PUNKTE_REGEL: ${OLY_PUNKTE_REGEL:-}
+      # arena-programm (lib/arena/arena-programm.ts, 07.12.): leer = Arena-Nachfrage nach Groesse der Disziplinen des Spieltags (k=2 x0,85 bis k=6 x1,15, Vierer-Kampf x1,10, Saisonmittel 1,00; Stempel arenaRegel.programm, neue Saisons), "aus" = Rueckweg ab der naechsten Saison, "aus-sofort" = Notbremse ab dem naechsten Heimspiel.
+      OLY_ARENA_PROGRAMM: ${OLY_ARENA_PROGRAMM:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

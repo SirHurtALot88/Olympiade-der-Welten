@@ -6,6 +6,7 @@
  * hebt deren Spieltage hervor. Die Teamspalte ist sortierbar (Tabellenplatz, Name, Punkte); Rang 1 ist der beste.
  */
 import { Fragment, useMemo } from "react";
+import { punkteText } from "@/lib/standings/punkte-tafel";
 
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import type { SpTeam } from "@/lib/foundation/spielplan-modell";
@@ -85,7 +86,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 <Wappen team={team} klasse="s" />
                 <span className="nn">{team.name}</span>
                 <span className="pt bc-t" title="Tabellenpunkte heute">
-                  {team.tabellenPunkte ?? "–"}
+                  {team.tabellenPunkte != null ? punkteText(team.tabellenPunkte) : "–"}
                 </span>
               </button>
               {wege.map((w, i) => {
@@ -96,7 +97,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 const klassen = [
                   "kz2",
                   w.heim ? "h" : "a",
-                  w.punkte != null ? `q${w.punkte}` : "",
+                  w.stufe != null ? `q${w.stufe}` : "",
                   eigen ? "zeile" : blick ? "zb" : "",
                   matt ? "matt" : "",
                   tag.aktuell && !tag.gewertet ? "jetzt" : "",
@@ -104,7 +105,7 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const text = w.seiten.map((s) => (s.gewertet ? (s.podId ? `${s.platz}. Platz` : s.e1 != null ? `${s.e1} : ${s.e1Gegner}` : `${s.punkte} P`) : "–")).join(" und ");
+                const text = w.seiten.map((s) => (s.gewertet ? (s.podId ? `${s.platz}. Platz` : s.e1 != null ? `${s.e1} : ${s.e1Gegner}` : `${punkteText(s.punkte ?? 0)} P`) : "–")).join(" und ");
                 return (
                   <button
                     key={tag.nr}
@@ -114,11 +115,11 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                       ctx.setSt(tag.nr);
                       ctx.setAnsicht("saison");
                     }}
-                    title={`Spieltag ${tag.nr}: ${team.name}${gegner ? (w.heim ? ` (Heim) gegen ${gegner.name}` : ` (Auswärts) bei ${gegner.name}`) : " · Vierergruppen"}${w.punkte != null ? ` · ${w.punkte} von 4 Punkten · ${text}` : ""}`}
+                    title={`Spieltag ${tag.nr}: ${team.name}${gegner ? (w.heim ? ` (Heim) gegen ${gegner.name}` : ` (Auswärts) bei ${gegner.name}`) : " · Vierergruppen"}${w.punkte != null ? ` · ${punkteText(w.punkte)} von ${w.moeglich} Punkten · ${text}` : ""}`}
                   >
                     <i />
                     {gegner ? gegner.kuerzel : "4er"}
-                    {w.punkte != null ? <small className="bc-t">{w.punkte}</small> : null}
+                    {w.punkte != null ? <small className="bc-t">{punkteText(w.punkte)}</small> : null}
                   </button>
                 );
               })}

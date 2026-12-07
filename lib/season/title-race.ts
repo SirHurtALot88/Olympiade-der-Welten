@@ -27,7 +27,10 @@
  * für die alte Rang-Punkte-Wertung (Manager-Modus). Im Battle-Spielstand führt die Tabelle
  * DUELLPUNKTE (Sieg 2, Remis 1, Niederlage 0; `DUELL_TEAM_PUNKTE`, auch die Vierer-Pods vergeben
  * höchstens 2) und es spielen zwei Disziplinen je Spieltag: höchstens 2 x 2 = 4 Punkte je Spieltag.
- * Mit 39,6 wäre dort jedes Team bis zum Schluss "im Rennen" gewesen. Die Rechnung nimmt deshalb die
+ * Mit 39,6 wäre dort jedes Team bis zum Schluss "im Rennen" gewesen.
+ * PUNKTE NACH GRÖSSE (07.12., lib/resolve/punkte-regel.ts): Großdisziplinen (5–6 Starter) zahlen 3 für den Sieg, ein Spieltag
+ * bringt dann 4, 5 oder 6 Punkte. Die Aufrufer geben die Obergrenze des Spieltags bzw. `maxRestPoints` aus dem Spielplan
+ * (`lib/season/punkte-je-spieltag.ts`); `DUELL_MAX_POINTS_PER_MATCHDAY` bleibt der Rückfall ohne Spielplan. Die Rechnung nimmt deshalb die
  * Obergrenze und die Zahl der noch offenen Spieltage als Parameter und rechnet JE LIGA (zwei Ligen
  * à 16, jede mit eigener Tabelle): Titel, Aufstieg (Liga 2) und Abstieg (Liga 1).
  */
@@ -66,6 +69,11 @@ export type TitleRaceOptions = {
   maxPointsPerMatchday?: number;
   /** Noch offene (nicht gewertete) Spieltage inklusive des laufenden. Standard 1 = letzter Spieltag. */
   remainingMatchdays?: number;
+  /**
+   * PUNKTE NACH GROESSE (07.12., lib/season/punkte-je-spieltag.ts): die noch zu holenden Hoechstpunkte, wenn sie je Spieltag
+   * verschieden sind (4 bis 6 im Battle-Spielstand). Gesetzt ersetzt sie `maxPointsPerMatchday x remainingMatchdays`.
+   */
+  maxRestPoints?: number;
   /** Auf-/Absteiger je Liga (Standard 3 = `RELEGATION_COUNT`). */
   moveCount?: number;
 };
@@ -219,7 +227,7 @@ export function buildTitleRace(teams: TitleRaceTeam[], options: TitleRaceOptions
     else gruppen.set(team.liga, [team]);
   }
   const reihenfolge = [...gruppen.keys()].sort((a, b) => (a ?? "").localeCompare(b ?? ""));
-  const maxRest = maxPointsPerMatchday * remainingMatchdays;
+  const maxRest = options.maxRestPoints ?? maxPointsPerMatchday * remainingMatchdays;
   const leagues = reihenfolge.map((liga) => raceFuerLiga(liga, gruppen.get(liga) ?? [], maxRest, moveCount));
 
   for (const race of leagues) {
@@ -247,11 +255,11 @@ export function buildTitleRace(teams: TitleRaceTeam[], options: TitleRaceOptions
 export function bestReachableRank(
   teamId: string,
   teams: TitleRaceTeam[],
-  options: Pick<TitleRaceOptions, "maxPointsPerMatchday" | "remainingMatchdays"> = {},
+  options: Pick<TitleRaceOptions, "maxPointsPerMatchday" | "remainingMatchdays" | "maxRestPoints"> = {},
 ): number | null {
   const self = teams.find((team) => team.teamId === teamId);
   if (!self || typeof self.points !== "number" || !Number.isFinite(self.points)) return null;
-  const maxRest = (options.maxPointsPerMatchday ?? MAX_POINTS_PER_MATCHDAY) * Math.max(0, options.remainingMatchdays ?? 1);
+  const maxRest = options.maxRestPoints ?? (options.maxPointsPerMatchday ?? MAX_POINTS_PER_MATCHDAY) * Math.max(0, options.remainingMatchdays ?? 1);
   const maxReach = self.points + maxRest;
   const sicherDavor = teams.filter(
     (other) =>

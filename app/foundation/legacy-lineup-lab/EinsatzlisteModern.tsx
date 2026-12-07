@@ -49,6 +49,8 @@ import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/stra
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
+import { punkteTafelFuer } from "@/lib/resolve/punkte-regel";
+import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import {
   arenaMutatorTreffer,
   arenaWertKurztext,
@@ -326,6 +328,19 @@ export default function EinsatzlisteModern(props: Props) {
       d?.disciplineId ? formatAnzeigeFuer(gsF, d.disciplineId, md, d.displayName ?? null) : null;
     return { d1: fuer(context?.matchdayContract?.discipline1), d2: fuer(context?.matchdayContract?.discipline2) };
   }, [context?.gameState, context?.matchday?.id, context?.matchdayId, context?.matchdayContract?.discipline1, context?.matchdayContract?.discipline2]);
+  // PUNKTE NACH GROESSE (07.12., lib/resolve/punkte-regel.ts): Grossdisziplin (5–6 Starter laut Spielplan) zahlt Sieg 3 / Remis 1,5.
+  // Dieselbe Abfrage wie die Buchung; Starter aus dem Saison-Spielplan (gezeigt = gebucht).
+  const grossJeSeite = useMemo(() => {
+    const gsF = context?.gameState ?? null;
+    const md = context?.matchday?.id ?? context?.matchdayId ?? null;
+    if (!gsF || !md) return { d1: null, d2: null };
+    const eintrag = getSeasonDisciplineScheduleEntry(gsF, md);
+    const fuer = (starter: number | null | undefined) => {
+      const tafel = punkteTafelFuer(gsF, md, starter ?? null);
+      return tafel.gross ? { starter: starter ?? null, sieg: tafel.sieg } : null;
+    };
+    return { d1: fuer(eintrag?.discipline1?.playerCount), d2: fuer(eintrag?.discipline2?.playerCount) };
+  }, [context?.gameState, context?.matchday?.id, context?.matchdayId]);
   const slotsJeSeite = useMemo(
     () => ({
       d1: slots.filter((slot) => slot.disciplineSide === "d1").sort((a, b) => a.slotIndex - b.slotIndex),
@@ -2012,10 +2027,23 @@ export default function EinsatzlisteModern(props: Props) {
                   // FORMAT JE SPIEL (29.11.): die Marke als Kurzform in der Kopfzeile des Reiters (der Titel ist zu eng fuer
                   // „Basketball · Dreier-Shootout“); die volle Marke steht im Tooltip und in `data-marke`.
                   format={
-                    formatJeSeite[s] ? (
-                      <small data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
-                        {formatJeSeite[s]!.kurzName}
-                      </small>
+                    formatJeSeite[s] || grossJeSeite[s] ? (
+                      <>
+                        {formatJeSeite[s] ? (
+                          <small data-testid={`elm-format-${s}`} data-marke={formatJeSeite[s]!.marke} className={formatJeSeite[s]!.variante ? "elm-fv is-v" : "elm-fv"}>
+                            {formatJeSeite[s]!.kurzName}
+                          </small>
+                        ) : null}
+                        {grossJeSeite[s] ? (
+                          <small
+                            data-testid={`elm-gross-${s}`}
+                            className="elm-fv elm-gross"
+                            data-bc-tip={`Großdisziplin: ${grossJeSeite[s]!.starter ?? "5–6"} Starter je Team · Sieg ${grossJeSeite[s]!.sieg} Punkte, Remis 1,5 (Vierergruppe 3-2-1-0)`}
+                          >
+                            3 Pkt
+                          </small>
+                        ) : null}
+                      </>
                     ) : null
                   }
                 />
@@ -2036,7 +2064,7 @@ export default function EinsatzlisteModern(props: Props) {
                 return w.buchung.gebucht ? `erwartet · Karten ${vz(w.teamSumme)}` : "erwartet · Karte zählt hier nicht";
               })()}
               farbe={diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category)}
-              titelAttr={`${formatJeSeite[s]?.tipp ? `${formatJeSeite[s]!.tipp} · ` : `${d.displayName}: `}${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt`}
+              titelAttr={`${formatJeSeite[s]?.tipp ? `${formatJeSeite[s]!.tipp} · ` : `${d.displayName}: `}${liste.filter((slot) => selections[slot.key]).length} von ${liste.length} Plätzen besetzt${grossJeSeite[s] ? " · Großdisziplin · 3 Punkte für den Sieg" : ""}`}
             />
           );
         })}

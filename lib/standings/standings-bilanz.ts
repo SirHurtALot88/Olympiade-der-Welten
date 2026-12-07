@@ -23,6 +23,7 @@
  * traegt — jeder Manager-Save zeigt dann gar keine Bilanz-Spalte.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ausgangDerZeile } from "@/lib/standings/punkte-tafel";
 
 export type SaisonBilanz = {
   siege: number;
@@ -56,8 +57,13 @@ export function summiereSaisonBilanz(
     if (!istGewertet || typeof row.teamPoints !== "number") continue;
 
     const eintrag = bilanz.get(row.teamId) ?? leereBilanz();
-    if (row.teamPoints >= 2) eintrag.siege += 1;
-    else if (row.teamPoints >= 1) eintrag.unentschieden += 1;
+    // PUNKTE NACH GROESSE (07.12.): der Ausgang kommt aus Tafel und Pod-Platz, nicht aus der nackten Zahl (3-2-1-0: Platz 2 = 2 Punkte).
+    const ausgang = ausgangDerZeile(row.teamPoints, {
+      podPlatz: row.resolutionSource === "mini_dm_pod" ? row.miniDmPod?.platz ?? null : null,
+      punkteStufe: row.punkteStufe ?? null,
+    });
+    if (ausgang === "sieg") eintrag.siege += 1;
+    else if (ausgang === "remis") eintrag.unentschieden += 1;
     else eintrag.niederlagen += 1;
 
     if (row.resolutionSource === "mini_dm_pod") {

@@ -450,7 +450,7 @@ export default function LeadersModern(props: LeadersModernProps) {
           <div className="ld-th">
             <span className="m">#</span>
             <Kopf k="team" so={soT} onSo={onSo}>Team</Kopf>
-            <Kopf k="pkt" so={soT} onSo={onSo} cls="r" tip="Tabellenpunkte: Sieg 2, Remis 1 je Disziplin">Punkte</Kopf>
+            <Kopf k="pkt" so={soT} onSo={onSo} cls="r" tip="Tabellenpunkte: Sieg 2, Remis 1 je Disziplin (Großdisziplin mit 5–6 Startern: Sieg 3, Remis 1,5)">Punkte</Kopf>
             <Kopf k="sun" so={soT} onSo={onSo} cls="m">S-U-N</Kopf>
             <Kopf k="erg" so={soT} onSo={onSo} cls="r" tip="Verhältnis: Summe der Ergebnis-Abstände aller Begegnungen (Skala E1)">Verh.</Kopf>
             <Kopf k="pp" so={soT} onSo={onSo} tip="Summe der Player Points aller eingesetzten Spieler">Team-PP</Kopf>

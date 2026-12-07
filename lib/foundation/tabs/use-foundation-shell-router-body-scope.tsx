@@ -11507,9 +11507,11 @@ export function useFoundationShellRouterBodyScope({
    */
   const seasonV2Verlauf = useMemo(() => {
     if (isViewingArchivedSeason || fieldRaceLedger.matchdays.length === 0) return null;
-    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number }>> = {};
+    const byTeamId: Record<string, Array<{ played: boolean; tagespunkte: number | null; cumulativePoints: number; maxPunkte?: number | null }>> = {};
+    // PUNKTE NACH GROESSE (07.12.): die Hoechstpunkte des Spieltags reisen mit, damit die Form-Kaestchen den Anteil werten.
+    const maxPunkteVon = new Map(fieldRaceLedger.matchdays.map((m) => [m.matchdayId, m.maxPunkte ?? null] as const));
     for (const [teamId, eintraege] of fieldRaceLedger.rowsByTeamId) {
-      byTeamId[teamId] = eintraege.map((e) => ({ played: e.played, tagespunkte: e.tagespunkte, cumulativePoints: e.cumulativePoints }));
+      byTeamId[teamId] = eintraege.map((e) => ({ played: e.played, tagespunkte: e.tagespunkte, cumulativePoints: e.cumulativePoints, maxPunkte: maxPunkteVon.get(e.matchdayId) ?? null }));
     }
     return { spieltage: fieldRaceLedger.matchdays.map((m) => ({ nummer: m.matchdayNumber, played: m.played })), byTeamId };
   }, [fieldRaceLedger, isViewingArchivedSeason]);

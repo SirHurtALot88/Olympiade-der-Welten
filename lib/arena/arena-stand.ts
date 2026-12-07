@@ -18,6 +18,9 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/arena/arena-regel";
+import { programmEreignisZeile } from "@/lib/arena/arena-programm";
+import { maxPunkteDesSpieltagsOderStandard } from "@/lib/season/punkte-je-spieltag";
+import { DUELL_MAX_POINTS_PER_MATCHDAY } from "@/lib/season/title-race";
 import {
   DAUERKARTEN_ANTEIL,
   EINS_PLAETZE,
@@ -62,6 +65,15 @@ import {
 
 export function seasonIdVon(gameState: Pick<GameState, "season" | "seasonState">): string {
   return gameState.seasonState?.seasonId ?? gameState.season?.id ?? "";
+}
+
+/**
+ * PUNKTE NACH GROESSE (07.12.): Tagespunkte auf die Skala „hoechstens 4“ (zwei Duelle zu je 2) zurueckfuehren, auf der Stimmung, Serie
+ * und Fan-Gruende rechnen. Bei 4 Hoechstpunkten unveraendert (bit-gleich zur alten Regel).
+ */
+export function normiereTagespunkte(delta: number, maxPunkte: number): number {
+  if (!(maxPunkte > 0) || maxPunkte === DUELL_MAX_POINTS_PER_MATCHDAY) return delta;
+  return (delta * DUELL_MAX_POINTS_PER_MATCHDAY) / maxPunkte;
 }
 
 /** Tabellen-Anteil 0 (letzter) bis 1 (erster) eines Rangs in einer Liga mit `n` Teams. */
@@ -481,6 +493,11 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
   const fixtures = findeSpieltagsFixtures(gameState, matchdayId);
   const spieltage = gameState.season?.matchdayIds?.length ?? 0;
   const neueStaende: Record<string, ArenaTeamStand> = {};
+  // SPIELTAGS-PROGRAMM (07.12.): einmal je Spieltag, gilt fuer jedes Heimspiel dieses Spieltags gleich.
+  const programmZeile = programmEreignisZeile(gameState, matchdayId);
+  // PUNKTE NACH GROESSE (07.12.): Stimmung und Serie rechnen auf der Skala „hoechstens 4 je Spieltag“; ein Spieltag mit
+  // Grossdisziplinen bringt bis zu 6, das Ergebnis wird deshalb auf diese Skala zurueckgefuehrt (bei 4 Hoechstpunkten unveraendert).
+  const maxPunkteHeute = maxPunkteDesSpieltagsOderStandard(gameState, matchdayId);
 
   const team = (teamId: string): ArenaSpieltagTeil => {
     const stand = holeArenaStand(gameState, teamId);
@@ -507,7 +524,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const heimTage = heimSpieltage(gameState, teamId);
     if (heim) {
       const gegnerRang = gegnerId ? (raenge.get(gegnerId)?.rang ?? null) : null;
-      const zeilen = ereignisseFuerHeimspiel({
+      const zeilenOhneProgramm = ereignisseFuerHeimspiel({
         seasonId,
         saat: stempel.saat,
         index,
@@ -520,6 +537,8 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         ligaGroesse: rang.n,
         serie: stand.serie,
       });
+      // SPIELTAGS-PROGRAMM (07.12., lib/arena/arena-programm.ts): Groesse der Disziplinen und Vierer-Kampf als eigene Ereignis-Zeile.
+      const zeilen = programmZeile ? [...zeilenOhneProgramm, programmZeile] : zeilenOhneProgramm;
       // Tabellenplatz-Anteil der Logen: bis Spieltag 5 der Rang der Vorsaison, danach der laufende Rang.
       const tabelle = index >= 5 ? anteilVonRang(rang.rang, rang.n) : (stand.tabelleVorjahr ?? 0.5);
       const r = rechneHeimspiel({
@@ -533,6 +552,19 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         dauer: dauer?.plaetze,
       });
       kasse = r.tickets;
+      // Dieselbe Rechnung ohne die Programm-Zeile: nur fuer Anzeige und Messung (Umverteilung statt Inflation), gebucht wird `r`.
+      const ohneProgramm = programmZeile
+        ? rechneHeimspiel({
+            plaetze: stand.plaetze,
+            fanbasis: stand.fanbasis,
+            stimmung: stand.stimmung,
+            liga1,
+            ereignis: ereignisProdukt(zeilenOhneProgramm),
+            sponsorStufe: sponsor.get(teamId) ?? 0.5,
+            tabellenAnteil: tabelle,
+            dauer: dauer?.plaetze,
+          }).tickets
+        : null;
       heimspiel = {
         seasonId,
         matchdayId,
@@ -547,13 +579,14 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         zuschlag: mapBereiche((b) => Math.round(r.zuschlag[b] * 1000) / 1000),
         ereignisse: zeilen.map((z) => z.label),
         tickets: runde2(r.tickets),
+        ...(programmZeile && ohneProgramm != null ? { programm: { faktor: programmZeile.faktor.steh, ticketsOhne: runde2(ohneProgramm) } } : {}),
       };
     }
     // Fortschreibung: Ergebnis des Spieltags (Tabellenpunkte), Serie, Stimmung, Fanbasis.
     const punkteJetzt = gameState.seasonState?.standings?.[teamId]?.points ?? stand.punkte;
     // Wurde der Stand erst jetzt angelegt (erster Spieltag), zaehlen die Punkte dieses Spieltags ab 0.
     const punkteBasis = index <= 1 && stand.stand === 0 ? 0 : stand.punkte;
-    const delta = punkteJetzt - punkteBasis;
+    const delta = normiereTagespunkte(punkteJetzt - punkteBasis, maxPunkteHeute);
     const serie = serieNachSpieltag(stand.serie, delta);
     const stimmung = stimmungNachSpieltag(stand.stimmung, delta, heim, serie);
     // FAN-MODELL ORGANISCH (23.11.): die Fanbasis haengt nicht am Stadion. Ergebnis gegen die Erwartung der Kaderstaerke, Serien,

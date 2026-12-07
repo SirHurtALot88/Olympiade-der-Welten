@@ -17,6 +17,7 @@
  * Alles hier ist öffentlich (PP, Ergebnisse, Medaillen): kein Scouting-Nebel.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { ausgangDerZeile } from "@/lib/standings/punkte-tafel";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
@@ -54,8 +55,10 @@ export type LeadersEinsatz = {
   spieltag: number;
   teamId: string;
   disziplinId: string;
-  /** Tabellenpunkte: 2 Sieg, 1 Unentschieden, 0 Niederlage; Vierergruppe 2-1-0-0. */
+  /** Tabellenpunkte: 2 Sieg, 1 Unentschieden, 0 Niederlage; Vierergruppe 2-1-0-0 (Großdisziplin 3 / 1,5 / 0, Vierergruppe 3-2-1-0). */
   punkte: number;
+  /** PUNKTE NACH GRÖSSE (07.12.): nach der großen Tafel gebucht (5–6 Starter). */
+  gross?: boolean;
   /** Duell: eigene Seite 0 bis 10 (E1); Pod: `null`. */
   eigene: number | null;
   gegnerZahl: number | null;
@@ -169,10 +172,10 @@ export function baueLeadersModell(input: {
         merke(spieltag, d.disciplineId);
         const zahlen: [number, number] | null = d.ergebnisNormiert ?? (d.seiten ? [Math.round(d.seiten[0]), Math.round(d.seiten[1])] : null);
         if (!d.miniDmPodIdHeim) {
-          einsaetze.push({ spieltag, teamId: p.homeTeamId, disziplinId: d.disciplineId, punkte: d.punkteHeim, eigene: zahlen?.[0] ?? null, gegnerZahl: zahlen?.[1] ?? null, gegner: [p.awayTeamId], platz: null, verhaeltnis: zahlen ? zahlen[0] - zahlen[1] : 0, wertung: zahlen?.[0] ?? d.punkteHeim });
+          einsaetze.push({ spieltag, teamId: p.homeTeamId, disziplinId: d.disciplineId, punkte: d.punkteHeim, gross: d.grossdisziplin, eigene: zahlen?.[0] ?? null, gegnerZahl: zahlen?.[1] ?? null, gegner: [p.awayTeamId], platz: null, verhaeltnis: zahlen ? zahlen[0] - zahlen[1] : 0, wertung: zahlen?.[0] ?? d.punkteHeim });
         }
         if (!d.miniDmPodIdGast) {
-          einsaetze.push({ spieltag, teamId: p.awayTeamId, disziplinId: d.disciplineId, punkte: d.punkteGast, eigene: zahlen?.[1] ?? null, gegnerZahl: zahlen?.[0] ?? null, gegner: [p.homeTeamId], platz: null, verhaeltnis: zahlen ? zahlen[1] - zahlen[0] : 0, wertung: zahlen?.[1] ?? d.punkteGast });
+          einsaetze.push({ spieltag, teamId: p.awayTeamId, disziplinId: d.disciplineId, punkte: d.punkteGast, gross: d.grossdisziplin, eigene: zahlen?.[1] ?? null, gegnerZahl: zahlen?.[0] ?? null, gegner: [p.homeTeamId], platz: null, verhaeltnis: zahlen ? zahlen[1] - zahlen[0] : 0, wertung: zahlen?.[1] ?? d.punkteGast });
         }
       }
     }
@@ -185,7 +188,7 @@ export function baueLeadersModell(input: {
         const werte = andere.map((x) => x.wert).filter((w): w is number => w != null);
         const mittel = werte.length ? werte.reduce((s, w) => s + w, 0) / werte.length : null;
         const vh = m.wert != null && mittel != null ? rund(m.wert - mittel, 2) : 0;
-        einsaetze.push({ spieltag, teamId: m.teamId, disziplinId: pod.disciplineId, punkte: m.teamPoints, eigene: null, gegnerZahl: null, gegner: andere.map((x) => x.teamId), platz: m.platz, verhaeltnis: vh, wertung: vh });
+        einsaetze.push({ spieltag, teamId: m.teamId, disziplinId: pod.disciplineId, punkte: m.teamPoints, gross: pod.grossdisziplin, eigene: null, gegnerZahl: null, gegner: andere.map((x) => x.teamId), platz: m.platz, verhaeltnis: vh, wertung: vh });
       }
     }
   }
@@ -341,8 +344,9 @@ export function baueTeamZeilen(m: LeadersModell, zeit: LeadersZeit, spielerZeile
     for (const x of m.einsaetze) {
       if (x.teamId !== team.teamId || (zeit > 0 && x.spieltag !== zeit)) continue;
       punkte += x.punkte;
-      if (x.punkte >= 2) s += 1;
-      else if (x.punkte === 1) u += 1;
+      const ausgang = ausgangDerZeile(x.punkte, { podPlatz: x.platz, punkteStufe: x.gross ? "gross" : null });
+      if (ausgang === "sieg") s += 1;
+      else if (ausgang === "remis") u += 1;
       else n += 1;
       vh += x.verhaeltnis;
       pa[achseVon.get(x.disziplinId) ?? 3] += x.punkte;

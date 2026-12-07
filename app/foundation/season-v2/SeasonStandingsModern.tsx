@@ -149,6 +149,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     teamFormCardBonusByTeamId,
     teamStrengthRankByTeamId,
     spielplanDisziplinen,
+    maxRestPunkte,
     teamStrengthValueByTeamId,
     topPlayers,
     disciplineLeaders,
@@ -606,7 +607,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   );
 
   const verbleibend = gesamtSpieltage > 0 ? gesamtSpieltage - gespielteAnzahl : null;
-  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend) : [];
+  const stehtAuf = kartenTeam ? stehtAufDemSpiel(kartenTeam, kartenLiga, isSeasonEnded ? 0 : verbleibend, isSeasonEnded ? 0 : maxRestPunkte) : [];
 
   const stehtBlock = (liste: StehtAufDemSpiel[]) =>
     liste.length > 0 ? (
@@ -711,7 +712,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <div className="ssm-matrix-legende" aria-hidden>
         {duellMatrix && matrixModus === "punkte" ? (
           <>
-            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0 — Anteil der möglichen</span>
+            <span>Duellpunkte · Sieg 2 · Remis 1 · Niederlage 0 (Großdisziplin 3 · 1,5 · 0) — Anteil der möglichen</span>
             <i className="ssm-stufe-4">alle</i><i className="ssm-stufe-3">mehr als die Hälfte</i><i className="ssm-stufe-2">Hälfte</i><i className="ssm-stufe-1">weniger</i><i className="ssm-stufe-0">keine</i>
           </>
         ) : (
@@ -1225,7 +1226,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <h3 className="bc-gk">{naechsterSpieltag?.label ?? "Nächster Spieltag"} · Kaderstärke der Disziplin</h3>
       {showdownPaarungen.map(({ tag, paarung }) => showdownKarte(tag, paarung))}
       <p className="ssm-fussnote">Balken = Verhältnis der Kaderstärke beider Teams (Top-6-Eignung der Disziplin), kein Ergebnis und keine Prognose.</p>
-      {eigene ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend)) : null}
+      {eigene ? stehtBlock(stehtAufDemSpiel(eigene, ligaDerZeile(eigene), isSeasonEnded ? 0 : verbleibend, isSeasonEnded ? 0 : maxRestPunkte)) : null}
     </div>
   ) : null;
 

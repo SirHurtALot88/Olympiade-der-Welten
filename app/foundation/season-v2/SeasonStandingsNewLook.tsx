@@ -2646,7 +2646,9 @@ export default function SeasonStandingsNewLook({
     const maxPointsTooltip =
       titleRace.maxPointsPerMatchday === MAX_POINTS_PER_MATCHDAY
         ? `maximal ${maxPointsLabel} Punkte sind am letzten Spieltag noch zu holen (${formatNlNumber(MAX_PLAYERS_PER_MATCHDAY, 0)} Spieler × ${formatNlNumber(POINTS_PER_PARTICIPATING_PLAYER, 1)})`
-        : `maximal ${maxPointsLabel} Punkte sind am letzten Spieltag noch zu holen (${formatNlNumber(DUELL_DISCIPLINES_PER_MATCHDAY, 0)} Duelle × je ${formatNlNumber(DUELL_MAX_POINTS_PER_MATCHDAY / DUELL_DISCIPLINES_PER_MATCHDAY, 0)} Punkte)`;
+        : titleRace.maxPointsPerMatchday === DUELL_MAX_POINTS_PER_MATCHDAY
+          ? `maximal ${maxPointsLabel} Punkte sind am letzten Spieltag noch zu holen (${formatNlNumber(DUELL_DISCIPLINES_PER_MATCHDAY, 0)} Duelle × je ${formatNlNumber(DUELL_MAX_POINTS_PER_MATCHDAY / DUELL_DISCIPLINES_PER_MATCHDAY, 0)} Punkte)`
+          : `maximal ${maxPointsLabel} Punkte sind am letzten Spieltag noch zu holen (${formatNlNumber(DUELL_DISCIPLINES_PER_MATCHDAY, 0)} Disziplinen, Großdisziplinen mit 5–6 Startern zählen 3 Punkte)`;
 
     return (
       <>

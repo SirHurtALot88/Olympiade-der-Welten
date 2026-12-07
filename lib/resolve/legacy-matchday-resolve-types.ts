@@ -221,6 +221,11 @@ export type DisciplineTeamResolvePreview = {
    */
   ppSkala?: "c2";
   /**
+   * PUNKTE NACH GROESSE DER DISZIPLIN (07.12., lib/resolve/punkte-regel.ts): `"gross"`, wenn `teamPoints` dieser Zeile nach der
+   * grossen Tafel gebucht ist (5-6 Starter: Sieg 3 / Remis 1,5 / Niederlage 0, Vierergruppe 3-2-1-0). Fehlt = 2/1/0 bzw. 2-1-0-0.
+   */
+  punkteStufe?: "gross";
+  /**
    * Nur gesetzt, wenn `resolutionSource === "arena"`: der deterministische Seed
    * (`${saveId}:${seasonId}:${matchdayId}:arena:${homeTeamId}:${awayTeamId}`), mit dem sich genau
    * dieses Arena-Duell reproduzieren liesse. Die "Versionierung", die Chris fuer PR7 wollte — keine

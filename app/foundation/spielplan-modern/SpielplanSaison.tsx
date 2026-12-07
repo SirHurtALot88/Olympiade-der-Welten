@@ -20,8 +20,10 @@ import {
   type SpSeite,
   type SpSlot,
   type SpTag,
+  type SpTicket,
 } from "@/lib/foundation/spielplan-modell";
 import { SP_ACHSE_NAME } from "@/lib/foundation/spielplan-modell";
+import { punkteText } from "@/lib/standings/punkte-tafel";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -29,8 +31,9 @@ import { DiszIcon, DiszMarke, Ico, ModusMarke, Wappen, deZahl, kuerzelVon, platz
 
 const GRUPPE = ["A", "B", "C", "D", "E", "F"];
 
-function punkteKlasse(p: number | null | undefined): string {
-  return p == null ? "" : p >= 2 ? "g" : p === 1 ? "u" : "n";
+/** Farbe eines Einsatzes nach dem Ausgang (Gruppe: Platz 1 = Sieg, Platz 2 = Remis), nicht nach der nackten Punktzahl. */
+function punkteKlasse(s: SpSeite): string {
+  return s.ausgang == null ? "" : s.ausgang === "sieg" ? "g" : s.ausgang === "remis" ? "u" : "n";
 }
 
 /* ---------------------------------------------------------------------------------------------- Leiste */
@@ -39,7 +42,7 @@ function seiteText(s: SpSeite): string {
   if (!s.gewertet) return "–";
   if (s.podId) return s.platz != null ? `${s.platz}. Pl.` : "–";
   if (s.e1 != null && s.e1Gegner != null) return `${s.e1}:${s.e1Gegner}`;
-  return s.punkte != null ? `${s.punkte} P` : "–";
+  return s.punkte != null ? `${punkteText(s.punkte)} P` : "–";
 }
 
 function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
@@ -101,10 +104,10 @@ function Kachel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
           <>
             <span className="fm">
               {w.seiten.map((s, i) => (
-                <i key={i} className={punkteKlasse(s.punkte)} title={seiteText(s)} />
+                <i key={i} className={punkteKlasse(s)} title={seiteText(s)} />
               ))}
             </span>
-            <b className={`bc-t p${w.punkte ?? 0}`}>{w.punkte ?? 0} P</b>
+            <b className={`bc-t p${w.stufe ?? 0}`} data-bc-tip={`${punkteText(w.punkte ?? 0)} von ${w.moeglich} Punkten`}>{punkteText(w.punkte ?? 0)} P</b>
           </>
         ) : tag.aktuell ? (
           <span className="naechst">als Nächstes</span>
@@ -143,9 +146,9 @@ function Duell({ ctx, tag, p, slot, i }: { ctx: SpKontext; tag: SpTag; p: SpPaar
         {gewertet && e ? (
           <>
             <strong className="bc-t" data-bc-tip={tipp} tabIndex={0}>
-              {e.e1 ? e1Text(e.e1) : `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0}`}
+              {e.e1 ? e1Text(e.e1) : `${punkteText(e.punkteHeim ?? 0)} : ${punkteText(e.punkteGast ?? 0)}`}
             </strong>
-            <small className="bc-t">{e.e1 ? `${e.punkteHeim ?? 0} : ${e.punkteGast ?? 0} Punkte` : "Teampunkte"}</small>
+            <small className="bc-t">{e.e1 ? `${punkteText(e.punkteHeim ?? 0)} : ${punkteText(e.punkteGast ?? 0)} Punkte` : "Teampunkte"}</small>
           </>
         ) : (
           <>
@@ -189,7 +192,7 @@ function Gruppe({ ctx, pod, index, slot }: { ctx: SpKontext; pod: SpPod; index: 
                 <small className="bc-t" data-bc-tip="Wert 0 bis 10 (eigener Wert der Gruppe)">
                   Wert {m.wert != null ? deZahl(m.wert, 1) : "–"}
                 </small>
-                <strong className={`bc-t p${(m.punkte ?? 0) * 2}`}>{m.punkte ?? 0} P</strong>
+                <strong className={`bc-t p${m.platz === 1 ? 4 : m.platz === 2 ? 2 : 0}`}>{punkteText(m.punkte ?? 0)} P</strong>
               </>
             ) : (
               <>
@@ -208,6 +211,26 @@ function Gruppe({ ctx, pod, index, slot }: { ctx: SpKontext; pod: SpPod; index: 
 
 /* ---------------------------------------------------------------------------------------------- Spieltag */
 
+/** Tooltip der Tageskasse, mit dem Faktor des Spieltagsprogramms (07.12., lib/arena/arena-programm.ts), wenn er gilt. */
+function ticketTipp(ticket: SpTicket | null): string | undefined {
+  if (!ticket || ticket.art === "aus") return undefined;
+  const programm = ticket.programm != null ? ` · Spieltagsprogramm ×${deZahl(ticket.programm, 2)} (große Disziplinen und Vierer-Kämpfe ziehen mehr Publikum)` : "";
+  if (ticket.art === "einnahme") return `${ticket.gebucht ? "gebuchte Tageskasse" : "erwartete Tageskasse (Stand heute, ohne weitere Ereignisse)"}${programm}`;
+  return `Auslastung des Hauses (öffentlich), die Einnahme sieht nur der Besitzer${programm}`;
+}
+
+/** PUNKTE NACH GRÖSSE (07.12.): kleine Marke „3 Punkte“ an Großdisziplinen (5–6 Starter je Team). */
+function GrossMarke({ slot }: { slot: SpSlot }) {
+  const tipp = slot.pod
+    ? `Großdisziplin: ${slot.spieler ?? "5–6"} Starter je Team · Vierergruppe 3-2-1-0 statt 2-1-0-0`
+    : `Großdisziplin: ${slot.spieler ?? "5–6"} Starter je Team · Sieg 3 Punkte, Remis 1,5, Niederlage 0`;
+  return (
+    <span className="spl-tag gross" data-bc-tip={tipp} data-testid="spielplan-slot-gross">
+      3 Punkte
+    </span>
+  );
+}
+
 function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
   const bild = einsatzlisteKulisseBild(slot.disziplinId, slot.kulisseId);
   const hover = [slot.modusTipp, slot.kulisseLabel ? `Kulisse: ${slot.kulisseLabel}` : null].filter(Boolean).join(" · ");
@@ -222,6 +245,7 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
         </small>
       </span>
       <span className="sp" />
+      {slot.grossdisziplin ? <GrossMarke slot={slot} /> : null}
       {slot.formatName ? (
         <span className={`spl-tag fv${slot.formatVariante ? " v" : ""}`} data-bc-tip={slot.formatTipp ?? undefined} data-testid="spielplan-slot-format">
           {slot.formatVariante ? "Variante" : "Standard"}
@@ -254,7 +278,7 @@ function SpieltagTafel({ ctx, tag }: { ctx: SpKontext; tag: SpTag }) {
         <span className="sp" />
         <small className="u">
           {tag.gewertet ? (
-            "Ergebnis 0 bis 10 je Seite (E1) · Sieg 2, Remis 1 Punkt je Disziplin · Rohwert im Hover"
+            "Ergebnis 0 bis 10 je Seite (E1) · Sieg 2, Remis 1 Punkt je Disziplin (Großdisziplin 3 / 1,5) · Rohwert im Hover"
           ) : (
             <>
               Vor dem Spiel: Kaderstärke-Rang beider Teams in der Disziplin · <Ico name="haus" /> = Heimrecht
@@ -367,7 +391,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
                   </small>
                   {seite?.gewertet ? (
                     <b className="bc-t erg" data-bc-tip={rohText(seite.roh) ?? undefined}>
-                      {s.pod ? platzText(seite.platz) : seite.e1 != null ? `${seite.e1} : ${seite.e1Gegner}` : "–"} · {seite.punkte ?? 0} P
+                      {s.pod ? platzText(seite.platz) : seite.e1 != null ? `${seite.e1} : ${seite.e1Gegner}` : "–"} · {punkteText(seite.punkte ?? 0)} P
                     </b>
                   ) : null}
                 </span>
@@ -412,7 +436,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
           <span>
             <Ico name="ticket" /> {w?.heim ? "Heimspiel: Ticket-Einnahme" : "Auswärts: keine Ticket-Einnahme"}
           </span>
-          <b className={`bc-t ${ticket?.art === "einnahme" ? "plus" : "null"}`} data-bc-tip={ticket?.art === "einnahme" ? (ticket.gebucht ? "gebuchte Tageskasse" : "erwartete Tageskasse (Stand heute, ohne Ereignis)") : ticket?.art === "auslastung" ? "Auslastung des Hauses (öffentlich), die Einnahme sieht nur der Besitzer" : undefined}>
+          <b className={`bc-t ${ticket?.art === "einnahme" ? "plus" : "null"}`} data-bc-tip={ticketTipp(ticket)}>
             {!w?.heim ? "–" : ticket?.art === "einnahme" ? `+${deZahl(ticket.wert, 2)} C` : ticket?.art === "auslastung" ? `${ticket.prozent} % voll` : "Arena-Regel aus"}
           </b>
         </div>
@@ -428,7 +452,7 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
             {w?.istRueckspiel && w.hinspielNr ? (
               <>
                 Spieltag {w.hinspielNr} · {wege[w.hinspielNr - 1]?.heim ? "Heim" : "Auswärts"}
-                {wege[w.hinspielNr - 1]?.punkte != null ? ` · ${wege[w.hinspielNr - 1]!.punkte} von 4 P` : ""}
+                {wege[w.hinspielNr - 1]?.punkte != null ? ` · ${punkteText(wege[w.hinspielNr - 1]!.punkte!)} von ${wege[w.hinspielNr - 1]!.moeglich} P` : ""}
               </>
             ) : (
               "kein früheres Spiel"
@@ -439,9 +463,9 @@ function BlickTafel({ ctx, tag, gameState }: { ctx: SpKontext; tag: SpTag; gameS
           <span>{tag.gewertet ? "Punkte nach dem Spieltag" : "Tabellenplatz heute"}</span>
           <b className="bc-t">
             {tag.gewertet
-              ? `${w?.punkteNach ?? 0} Punkte${tag.nr === letzterGewerteter && blick?.tabellenRang != null ? ` · ${blick.tabellenRang}.` : ""}`
+              ? `${punkteText(w?.punkteNach ?? 0)} Punkte${tag.nr === letzterGewerteter && blick?.tabellenRang != null ? ` · ${blick.tabellenRang}.` : ""}`
               : blick?.tabellenRang != null
-                ? `${blick.tabellenRang}. · ${blick.tabellenPunkte ?? 0} Punkte`
+                ? `${blick.tabellenRang}. · ${punkteText(blick.tabellenPunkte ?? 0)} Punkte`
                 : "–"}
           </b>
         </div>
