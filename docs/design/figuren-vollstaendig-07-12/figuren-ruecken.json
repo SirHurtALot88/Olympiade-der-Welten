@@ -1,0 +1,573 @@
+{
+ "akali": {
+  "p": "her",
+  "wer": "a slim masked female ninja assassin",
+  "ruecken": "very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "angriff": "she raises both slim blades and sweeps them in a wide silver crescent arc over her head, leaving a pale grey blade trail in the air above her",
+  "tod": "a hidden blade strikes her in the back, she drops both blades, sinks to her knees and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood under her, long black hair spread over her back"
+ },
+ "brightpaw": {
+  "p": "its",
+  "wer": "a large fluffy white four-legged wolf",
+  "ruecken": "thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "koerper": "vierbeiner",
+  "gang": "pads away from the camera on all four legs with a clear trotting stride, tail swaying",
+  "angriff": "crouches low on all four legs and pounces one short leap away from the camera with a soft blue rune glow around its body",
+  "tod": "a heavy blow hits its back, its legs buckle and it sinks down flat onto its belly away from the camera, head down between its front paws, the blue rune glow fades out",
+  "zusatz": "Stays on all four legs."
+ },
+ "abysskraken": {
+  "p": "its",
+  "wer": "a hulking blue-grey deep-sea kraken brute",
+  "ruecken": "broad armored blue-grey back covered in spikes, many curling tentacles sprouting from its back and shoulders, two massive clawed crab arms at its sides, thick legs",
+  "gang": "stomps away from the camera with heavy lumbering steps, tentacles swaying",
+  "angriff": "raises both massive crab claws high and slams them down in a heavy overhead smash, tentacles lashing",
+  "tod": "staggers, its tentacles go limp and it collapses forward away from the camera onto its armored belly, face down, a pool of dark blue blood spreading"
+ },
+ "alarm": {
+  "p": "its",
+  "wer": "a hulking round alarm-siren robot",
+  "ruecken": "the round dark steel back hull with bolts and vents, thick mechanical arms and stubby legs, no red light visible from behind",
+  "angriff": "lurches one step away from the camera and swings both heavy mechanical arms down in a hammer blow",
+  "tod": "short-circuits with sparks and smoke from its back vents and topples forward away from the camera onto its front, oil and sparks, no blood"
+ },
+ "bana": {
+  "p": "her",
+  "wer": "a small shy girl in a huge oversized yellow hoodie",
+  "ruecken": "the back of the huge fluffy bright yellow hoodie with the hood pulled up, baggy blue jeans and sneakers, hands hidden in front",
+  "angriff": "hunches her shoulders and does a small clumsy shove with both hands toward the target, the hood stays up",
+  "tod": "faints, her knees give way and she tips forward away from the camera onto her stomach, face down, lying curled in the yellow hoodie, no blood"
+ },
+ "breeze": {
+  "p": "her",
+  "wer": "a young woman scholar mage",
+  "ruecken": "very long wavy dark brown hair down her back, long flowing cream-gold robe dress with wide sleeves, the spellbook held in front of her chest, hidden by her body",
+  "angriff": "raises the spellbook above her head with both hands and a swirl of golden magic bursts upward around her and the book, staying in the picture",
+  "tod": "the golden magic around her fades, she drops the spellbook and sinks forward away from the camera, lying face down with her long hair spread over the cream robe, no blood"
+ },
+ "bronzebrow": {
+  "p": "his",
+  "wer": "a green-skinned orc boxer",
+  "ruecken": "broad green back and shoulders, black hair on the back of the head, black tank top and dark trousers, fists wrapped",
+  "angriff": "throws a fast one-two punch combination with wrapped fists straight ahead, leaning in",
+  "tod": "takes a heavy hook from the side, staggers and falls forward away from the camera flat onto his stomach, face down, knocked out, a little dark red blood"
+ },
+ "byrd": {
+  "p": "her",
+  "wer": "a tiny stooped old onion-headed woman",
+  "ruecken": "the back of her huge shiny purple-red onion bulb head with a pointed tip, baggy mustard-yellow knitted cardigan, long red floral skirt, white slippers",
+  "angriff": "swings her handbag up and whacks it down in front of her, onion-skin flakes flying close around her",
+  "tod": "wobbles, her onion head droops and she topples forward away from the camera onto her stomach, face down, onion skin flakes scattered, no blood"
+ },
+ "cadrael": {
+  "p": "her",
+  "wer": "a slender golden angel warrior woman",
+  "ruecken": "large white feathered wings half folded behind her, long golden-strawberry hair, sheer pale gold veils, golden armored greaves, the long golden spear-staff with a flame tip held upright at her side",
+  "angriff": "keeps her wings half folded, raises the golden spear-staff and thrusts it straight up and forward toward the top of the picture in a short stab, a small flash of flame at the tip",
+  "tod": "the flame on her spear goes out, her wings droop and fold, she sinks forward away from the camera face down, golden light pours from her back instead of blood",
+  "zusatz": "The body stays fully visible the whole time."
+ },
+ "cassandra": {
+  "p": "her",
+  "wer": "an athletic red-haired archer woman",
+  "ruecken": "very long wavy fiery copper-red hair over a dark green hooded cloak, the quiver of arrows on her back, green thigh-high boots, the longbow held low at her side",
+  "angriff": "draws an arrow from the quiver on her back, raises the longbow and shoots straight up toward the top of the picture with a snap of the string",
+  "tod": "an arrow hits her back, she drops the longbow and falls forward away from the camera onto her stomach, face down, red hair spread over the green cloak, a little dark red blood"
+ },
+ "cogfina-skyforge": {
+  "p": "her",
+  "wer": "a steampunk owl-person",
+  "ruecken": "brown-grey feathered back and folded owl wings, the back of a round feathered head, brass harness straps and gears",
+  "angriff": "swings her brass wrench overhead and brings it down in a short chop",
+  "tod": "sparks burst from her harness, she falls forward away from the camera face down, wings spread flat, loose feathers and a few brass cogs scattered, no blood"
+ },
+ "crumbsage": {
+  "p": "its",
+  "wer": "a floating golem made of golden-brown chocolate chip cookies",
+  "ruecken": "the back of a big round chocolate chip cookie head, a body of stacked cookies, cookie arms, a swirl of stacked cookies below floating above the ground, small blue magic orbs",
+  "koerper": "beinlos",
+  "gang": "floats away from the camera, the cookie swirl bobbing",
+  "angriff": "raises both cookie arms and fires a burst of blue magic orbs straight up toward the top of the picture, staying close above it",
+  "tod": "the blue glow dies, it cracks apart and crumbles forward away from the camera into a heap of broken cookies and crumbs, no blood",
+  "zusatz": "No legs."
+ },
+ "cyra": {
+  "p": "her",
+  "wer": "a slim female sci-fi soldier",
+  "ruecken": "long dark braided hair over a dark teal armored back plate, the black rifle held low at her side",
+  "angriff": "shoulders the black rifle aiming straight ahead and fires a short burst with a small muzzle flash at the rifle tip",
+  "tod": "is shot in the back, drops the rifle and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood"
+ },
+ "enforcer": {
+  "p": "his",
+  "wer": "a golden-armored angelic knight",
+  "ruecken": "white hood and white tabard on his back, golden shoulder plates and golden wings folded close behind him, the warhammer held low at his side",
+  "angriff": "keeps his wings folded, raises the warhammer high over his head with both hands and brings it down in a tight overhead smash",
+  "tod": "is struck in the back, drops the warhammer, sinks to his knees and falls forward away from the camera face down, wings limp, golden light seeps from the wound instead of blood",
+  "zusatz": "The body stays fully visible the whole time."
+ },
+ "falcon": {
+  "p": "his",
+  "wer": "a tall bald-eagle-headed gentleman",
+  "ruecken": "the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "angriff": "steps forward away from the camera and swipes his right hand upward in a fast hooked-talon motion with a thin white motion trail",
+  "tod": "is struck in the back, staggers and falls forward away from the camera onto his stomach, face down, white feathers scattered, a little dark red blood"
+ },
+ "gary-the-keeper": {
+  "p": "his",
+  "wer": "a golden-armored knight",
+  "ruecken": "golden helmet seen from behind, a long dark blue cape over his back, golden armored legs, the greatsword held low at his side",
+  "angriff": "lifts the greatsword with both hands high above his head and delivers a heavy overhead chop straight down in front of him",
+  "tod": "is struck down, drops the greatsword and falls forward away from the camera onto his stomach, face down, the blue cape spread over his back"
+ },
+ "genta": {
+  "p": "his",
+  "wer": "a stocky young guardian in a cap",
+  "ruecken": "the back of a dark blue cap, dark blue hoodie jacket, brown trousers and boots",
+  "angriff": "raises a round wooden shield and shoves it forward in a short shield bash"
+ },
+ "glockenfresser": {
+  "p": "his",
+  "wer": "a hulking hooded brute",
+  "ruecken": "huge brown-grey muscular back with crossed leather straps, the back of a bald head, thick arms hanging",
+  "angriff": "raises both huge fists over his head and slams them down in a heavy hammer blow"
+ },
+ "gralakar": {
+  "p": "its",
+  "wer": "a floating black wraith in tattered rags",
+  "ruecken": "the back of a dark black hood, long tattered flowing black rags, long bony arms, rags trailing into wisps below with no legs",
+  "koerper": "beinlos",
+  "gang": "floats away from the camera, its rags trailing and swaying",
+  "angriff": "rears up and rakes both long skeletal claws down in a fast double swipe",
+  "treffer": "its rags flutter and it jerks forward",
+  "tod": "shrieks silently, its rags unravel and it collapses forward away from the camera into a heap of black rags that dissolves into dark smoke, no blood",
+  "zusatz": "No legs."
+ },
+ "greenkraut": {
+  "p": "his",
+  "wer": "a big hunched wooden tree golem",
+  "ruecken": "a broad back overgrown with green moss, twigs and small leaves, a large orange trumpet mushroom growing up from his back, pale grey bark arms",
+  "angriff": "swings both heavy bark arms up and smashes them down in front of him, a few leaves flying close around him"
+ },
+ "grimflora": {
+  "p": "its",
+  "wer": "a hulking dark green plant monster",
+  "ruecken": "a mass of dark green leaves and vines covering its back and the back of its head, thick vine arms",
+  "treffer": "leaves shake loose"
+ },
+ "grossmutter-igid": {
+  "p": "her",
+  "wer": "a pale undead old granny",
+  "ruecken": "messy grey hair on the back of her head, dark grey shawl over a hunched back, faded red skirt",
+  "angriff": "swings her bony arms wildly in a clawing double swipe with grey dust trails",
+  "tod": "her bones give out, she crumples forward away from the camera onto her stomach, face down, a puff of grave dust, black-red ichor"
+ },
+ "grumpp": {
+  "p": "his",
+  "wer": "a big green frog brute",
+  "ruecken": "a broad bumpy dark green back, thick green legs, short arms",
+  "angriff": "rears up and slaps both webbed hands down in a heavy smash",
+  "treffer": "his whole body wobbles"
+ },
+ "haldor": {
+  "p": "his",
+  "wer": "an old white-bearded dwarf",
+  "ruecken": "long white hair down his back, a teal-blue robe and dark belt, the golden teapot held low at his side",
+  "angriff": "swings the heavy golden teapot overhead and brings it down like a club, a puff of steam close around it",
+  "treffer": "steam puffs from the teapot",
+  "tod": "is struck down, drops the golden teapot and falls forward away from the camera onto his stomach, face down, steam escaping from the spilled teapot, no blood"
+ },
+ "hargorin-todbringer": {
+  "p": "his",
+  "wer": "a massive dark-armored warlord",
+  "ruecken": "spiked black plate armor on the back, a long dark red cape, a black horned helmet seen from behind, the flaming greatsword held low at his side",
+  "angriff": "raises the flaming greatsword above his head with both hands and brings it down in a tight overhead chop, a short burst of flame where it lands"
+ },
+ "harold": {
+  "p": "his",
+  "wer": "a jovial stout bearded viking",
+  "ruecken": "the back of his bald head with red hair at the sides, red plaid shirt over a broad back, dark trousers, the ale tankard held at his side",
+  "angriff": "swings the heavy ale tankard up and smashes it down in front of him, a splash of foam close around it",
+  "tod": "staggers, drops the tankard and falls forward away from the camera flat onto his belly, face down, ale spilling, a little dark red blood"
+ },
+ "horst-schlurff": {
+  "p": "his",
+  "wer": "a pale undead zombie janitor",
+  "ruecken": "the back of a bald grey head, a dark grey work jacket and trousers, the mop held low at his side",
+  "angriff": "lifts the heavy mop handle over his head with both hands and brings it down in a clumsy whack"
+ },
+ "jihanna": {
+  "p": "her",
+  "wer": "a battle-worn elf assassin",
+  "ruecken": "long pale blonde hair down her back, dark green leather armor, a dagger in each hand held low",
+  "angriff": "lunges one step away from the camera and stabs both daggers in a fast crossing strike with thin silver glints"
+ },
+ "knisterl": {
+  "p": "its",
+  "wer": "a small teal fairy imp with insect wings",
+  "ruecken": "translucent teal insect wings on its back, dark green spiky hair and antennae on the back of its head, a slim teal body",
+  "gang": "flutters away from the camera with small hovering steps, wings buzzing",
+  "angriff": "flutters up and flings a burst of glowing orange fire sparks from both hands straight up toward the top of the picture, the sparks staying close in front of it",
+  "treffer": "its wings crumple for a moment",
+  "tod": "its wings stop buzzing, it drops forward away from the camera face down and its body crackles into glowing orange embers that fade, no blood"
+ },
+ "krosis": {
+  "p": "his",
+  "wer": "a tall undead lich king",
+  "ruecken": "a spiked black crown on the back of his head, a long tattered dark purple cloak covering his back, the skull staff held at his side",
+  "gang": "walks away from the camera with a slow stately stride, cloak dragging",
+  "tod": "his crown slips off, his body crumbles forward away from the camera into a heap of dark purple cloak and bone dust, no blood",
+  "treffer": "his cloak billows"
+ },
+ "kyori": {
+  "p": "his",
+  "wer": "a black-and-white orca swordsman with a fish tail",
+  "ruecken": "a glossy black back with a tall dorsal fin, a red sash, a long black tail curving behind instead of legs, the katana held low",
+  "koerper": "beinlos",
+  "angriff": "draws the katana and slashes in a short vertical cut straight in front of him, tail bracing",
+  "treffer": "his tail jerks",
+  "zusatz": "No legs, the lower body is a tail."
+ },
+ "lady-mournvale": {
+  "p": "her",
+  "wer": "a slim noblewoman in a black Victorian gown",
+  "ruecken": "dark hair pulled back in a bun on the back of her head, high collar, a long black Victorian gown with puffed shoulders seen from behind",
+  "angriff": "lunges one step away from the camera, her head snapping forward, both hands clawing the air",
+  "tod": "staggers, clutches her throat and falls forward away from the camera onto her stomach, face down, the black gown spread out, black-red ichor"
+ },
+ "lilly": {
+  "p": "her",
+  "wer": "a fierce eyepatched woman fighter",
+  "ruecken": "long dark brown hair down her back with one thin red strand, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "angriff": "lunges one step away from the camera and thrusts the dagger forward in a fast stab with a thin silver glint",
+  "tod": "is stabbed in the back, drops her dagger and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood"
+ },
+ "lord-amaranth": {
+  "p": "his",
+  "wer": "a pale undead nobleman",
+  "ruecken": "short messy blond-brown hair on the back of his head, a long dark crimson coat, dark trousers",
+  "angriff": "sweeps his arm overhead casting a whirl of dark red rose petals that swirl close around him",
+  "tod": "rose petals wilt and fall from him as he crumples forward away from the camera onto his stomach, face down, black-red ichor"
+ },
+ "lumen-serene": {
+  "p": "her",
+  "wer": "a winged angelic woman",
+  "ruecken": "short dark hair on the back of her head, large cream-white feathered wings folded behind her, a flowing light cream robe dress",
+  "tod": "her wings droop and fold, she sinks forward away from the camera face down, golden light pours from her back instead of blood",
+  "zusatz": "The body stays fully visible the whole time."
+ },
+ "lyselith": {
+  "p": "her",
+  "wer": "an armored blonde elf knight",
+  "ruecken": "very long golden-blonde hair over a red cape, golden armored legs, the sword held low at her side",
+  "angriff": "raises her sword over her head and brings it down in a tight overhead chop in front of her",
+  "tod": "is struck down, drops her sword and falls forward away from the camera onto her stomach, face down, golden hair spread over the red cape, a small pool of dark red blood"
+ },
+ "marzipella": {
+  "p": "her",
+  "wer": "a candy-crowned girl",
+  "ruecken": "big curly golden-blonde hair with a candy crown on the back of her head, a puffy dark red dress",
+  "tod": "wobbles dizzily and topples forward away from the camera onto her stomach, face down, her candy crown rolling off, sprinkles scattered, no blood"
+ },
+ "myrkos": {
+  "p": "his",
+  "wer": "a gaunt haggard man with a mutated tentacle arm",
+  "ruecken": "a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "gang": "shuffles away from the camera leaning on his walking stick, tentacles swaying",
+  "angriff": "swings his huge tentacle arm overhead and slams it down in front of him",
+  "treffer": "his tentacles twitch",
+  "tod": "drops his walking stick and collapses forward away from the camera onto his stomach, face down, tentacles going limp, a little dark red blood"
+ },
+ "myrth": {
+  "p": "her",
+  "wer": "a translucent pale blue ghost girl",
+  "ruecken": "long pale blonde hair with a dark bow on the back of her head, a translucent pale blue ghostly body trailing wisps of smoke below, no legs",
+  "koerper": "beinlos",
+  "angriff": "raises both hands and a whirl of playing cards bursts up around her, staying close",
+  "treffer": "her ghostly wisps scatter",
+  "tod": "she fades, her ghostly body dissolves forward away from the camera into pale blue wisps of smoke and a few falling playing cards, no blood",
+  "zusatz": "No legs."
+ },
+ "nefar-safety": {
+  "p": "its",
+  "wer": "a ghostly skeletal apparition of dark swirling smoke",
+  "ruecken": "a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "koerper": "beinlos",
+  "gang": "drifts away from the camera, wisps of smoke trailing",
+  "angriff": "surges up and slams a smoky fist down in front of it, a burst of orange embers close around the fist",
+  "treffer": "its smoke scatters",
+  "tod": "its smoke unravels and it sinks forward away from the camera into a fading heap of dark smoke and dying orange embers, no blood",
+  "zusatz": "No legs."
+ },
+ "nekira": {
+  "p": "its",
+  "wer": "an undead skeletal cat-beast",
+  "ruecken": "a bony spine and ribcage on its back, the back of a horned cat skull, a long bony tail",
+  "angriff": "pounces one short step away from the camera and swipes both long bony claws in a frenzied double swipe with pale bone-white motion trails, tail lashing",
+  "tod": "its bones rattle apart and it collapses forward away from the camera into a heap of bones with the skull face down, bone dust, no blood"
+ },
+ "nezhet": {
+  "p": "his",
+  "wer": "an undead bark-skinned druid",
+  "ruecken": "long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "gang": "shuffles away from the camera leaning on his gnarled staff",
+  "angriff": "raises the gnarled staff above his head and fires a burst of sickly green energy straight up toward the top of the picture, staying close above him",
+  "treffer": "his root hair shakes",
+  "tod": "drops his staff and crumbles forward away from the camera into a heap of dry bark, roots and dust, sickly green sap, no red blood"
+ },
+ "nytharos": {
+  "p": "its",
+  "wer": "a massive dark green cobra serpent with no limbs",
+  "ruecken": "the back of a flared hood with dark green and black scales, a long coiled scaled body, no limbs",
+  "koerper": "beinlos",
+  "angriff": "rears up high and darts its head forward and down in a fast lunge",
+  "treffer": "its coils jerk",
+  "zusatz": "No legs, no arms.",
+  "tod": "its hood folds, it slumps forward away from the camera and its coils go limp in a heap, head face down, green blood"
+ },
+ "orakelpfropf": {
+  "p": "its",
+  "wer": "a very fat round brown tabby house cat with a plastic cup over its head",
+  "ruecken": "a round fat back with brown tabby stripes, a short tail, short stubby legs, a clear upside-down plastic cup over the back of its head",
+  "koerper": "vierbeiner",
+  "gang": "waddles away from the camera on four short stubby legs, belly swaying",
+  "angriff": "crouches low on four legs and pounces one short hop away from the camera, swiping one paw",
+  "tod": "flops over forward away from the camera, sprawled flat on its belly, the plastic cup tipping off its head, no blood",
+  "zusatz": "Stays on all four legs."
+ },
+ "orichalcos": {
+  "p": "his",
+  "wer": "a tall masked demon warlock",
+  "ruecken": "a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "gang": "walks away from the camera with a slow measured stride, robes swaying",
+  "angriff": "raises both hands above his head and a glowing green hexagram seal flares above his hands, staying close above him",
+  "treffer": "his robes jerk",
+  "tod": "the green seal above him cracks, he sinks to his knees and falls forward away from the camera face down, robes spread, black-red ichor"
+ },
+ "phantomblade": {
+  "p": "her",
+  "wer": "a slim blindfolded white-haired fighter woman",
+  "ruecken": "short messy white hair, the knot of a black blindfold on the back of her head, a black leather jacket and pants, a curved knife held low in each hand",
+  "angriff": "dashes one step away from the camera and sweeps both curved knives in a fast silver crossing arc over her head",
+  "tod": "drops both knives and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood"
+ },
+ "pinkypie": {
+  "p": "her",
+  "wer": "a short pink-haired dwarven witch",
+  "ruecken": "a wide dark purple witch hat seen from behind, long pink braided hair down her back, a dark purple robe",
+  "tod": "is struck down, her witch hat falls off and she topples forward away from the camera onto her stomach, face down, pink hair spread out, a small pool of dark red blood"
+ },
+ "ralazar-the-balanced": {
+  "p": "his",
+  "wer": "a broad-shouldered man in ornate dark steel plate armor",
+  "ruecken": "short dark slicked-back hair, a high dark collar, layered spiky dark steel shoulder pauldrons and back plate, a mustard-gold sash",
+  "angriff": "punches straight ahead with an armored fist, then follows with a second punch",
+  "tod": "staggers and falls forward away from the camera onto his stomach, face down, armor clanking, a little dark red blood"
+ },
+ "serena": {
+  "p": "her",
+  "wer": "an armored warrior-queen",
+  "ruecken": "very long silver-white hair down her back, a silver crown on the back of her head, a pale silver armored dress, the sword held low at her side",
+  "angriff": "raises her sword over her head and brings it down in a tight overhead strike in front of her",
+  "tod": "drops her sword and falls forward away from the camera onto her stomach, face down, silver hair spread out, a small pool of dark red blood"
+ },
+ "skittermind": {
+  "p": "its",
+  "wer": "a small wiry teal lizard goblin",
+  "ruecken": "scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "angriff": "rears back and throws both knives straight up toward the top of the picture with a quick overhead flick",
+  "treffer": "its tail whips",
+  "tod": "drops its knives and falls forward away from the camera flat onto its belly, face down, tail limp, a little green blood"
+ },
+ "skull-knight": {
+  "p": "his",
+  "wer": "a dark armored samurai knight",
+  "ruecken": "dark grey layered samurai armor plates on his back, the back of a horned dark helmet, the katana held low at his side",
+  "angriff": "draws the katana and slashes in a short vertical cut straight in front of him with a trail of blue ghost light",
+  "tod": "is struck down, drops the katana and falls forward away from the camera onto his stomach, face down, blue ghost light seeping from the armor instead of blood"
+ },
+ "stormfang": {
+  "p": "its",
+  "wer": "a hulking armored wolf-headed brute",
+  "ruecken": "a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "treffer": "its armor plates rattle",
+  "tod": "is struck down and falls forward away from the camera flat onto its armored front, face down, oil and sparks from the armor, a little dark red blood",
+  "angriff": "raises its armored arms and slams its shoulder shield forward in a heavy bash"
+ },
+ "sunny": {
+  "p": "her",
+  "wer": "a blonde angel warrior woman",
+  "ruecken": "long wavy golden-blonde hair between large white feathered wings folded behind her, dark steel back plate, a dark red skirt, the battle axe held low at her side",
+  "angriff": "keeps her wings folded, raises the battle axe over her head with both hands and brings it down in a tight chop in front of her",
+  "zusatz": "The body stays fully visible the whole time.",
+  "tod": "her wings droop, she drops the axe and falls forward away from the camera face down, wings spread flat, a small pool of dark red blood"
+ },
+ "therella": {
+  "p": "her",
+  "wer": "a pale blue water serpent dragon",
+  "ruecken": "a long pale icy-blue scaled serpent body coiled below, the back of her head with pale blue fins and frills, no legs",
+  "koerper": "beinlos",
+  "angriff": "rears up and lashes her head forward in a fast lunge, a small splash of pale blue water close around her",
+  "tod": "her coils go limp and she slumps forward away from the camera into a loose heap of coils, face down, blue blood",
+  "gang": "slithers away from the camera in smooth coils"
+ },
+ "tollim-ks": {
+  "p": "his",
+  "wer": "a golden eagle-griffin person",
+  "ruecken": "golden-orange feathered wings folded on his back, the back of a round golden feathered head with a headset band, a golden feathered tail",
+  "angriff": "lunges one step away from the camera and strikes with the edge of his tablet in a short overhead chop",
+  "tod": "his wings droop and he falls forward away from the camera onto his stomach, face down, golden feathers scattered, no blood"
+ },
+ "umbrafond": {
+  "p": "its",
+  "wer": "a dark fungal tree creature",
+  "ruecken": "a broad dark green leafy canopy on top, a gnarled dark bark trunk back, long root arms and root legs",
+  "tod": "its leaves wither and fall, its trunk cracks and it topples forward away from the camera into a heap of dry bark and dead leaves, dark green sap, no blood"
+ },
+ "untaught-scribe": {
+  "p": "her",
+  "wer": "a young woman scribe with a glowing spellbook",
+  "ruecken": "long wavy golden-blonde hair down her back, a long dark green dress, the spellbook held in front of her, hidden by her body",
+  "angriff": "raises the glowing spellbook above her head and a burst of golden light flares up from its pages, staying close above her",
+  "treffer": "her hair flies",
+  "tod": "the golden glow fades, she drops the spellbook and falls forward away from the camera onto her stomach, face down, blonde hair spread over the green dress, no blood"
+ },
+ "vaelynn": {
+  "p": "her",
+  "wer": "a grey-skinned elf ranger",
+  "ruecken": "the back of a grey hood, a dark grey leather cloak and armor, a quiver on her back, the bow held low at her side",
+  "angriff": "draws the bow, aims straight up toward the top of the picture and looses a crystal-tipped arrow with a sharp snap",
+  "treffer": "her hood jerks",
+  "tod": "an arrow hits her back, she drops the bow and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood"
+ },
+ "whispra": {
+  "p": "its",
+  "wer": "a small hunched black crow creature",
+  "ruecken": "a black hood over the back of its head, glossy black feathers, large black wings folded at its sides, black taloned bird feet",
+  "angriff": "spreads its black wings and beats them once, a burst of black feathers swirling close around it",
+  "treffer": "its feathers ruffle",
+  "tod": "its wings droop, it drops forward away from the camera face down in a heap of black feathers, a small dark red stain"
+ },
+ "wingless": {
+  "p": "her",
+  "wer": "a slender elf sorceress",
+  "ruecken": "very long flowing silver-white hair down her back, ornate spiky dark navy and black armor, a long dark skirt, a glowing blue magic orb hovering at one side",
+  "angriff": "raises both hands above her head and a swirling blue magic orb flares and pulses close above her hands",
+  "tod": "the blue flames go out, she sinks forward away from the camera onto her stomach, face down, silver hair spread out, a small pool of dark red blood"
+ },
+ "d-artagnon": {
+  "p": "his",
+  "wer": "a musketeer swordsman",
+  "ruecken": "a wide black feathered musketeer hat seen from behind, a long black cape covering his back, black boots, the rapier held low at his side",
+  "angriff": "draws the rapier and thrusts it straight ahead in a fast fencing lunge, one arm raised behind him"
+ },
+ "raven": {
+  "p": "his",
+  "wer": "a muscular raven-headed warrior",
+  "ruecken": "huge black feathered wings spread from his back, the back of a black-feathered raven head, black feathers down the neck, dark leather trousers",
+  "angriff": "beats his huge black wings once and slashes both hands downward, a swirl of black feathers close around him",
+  "tod": "his wings go limp, he falls forward away from the camera onto his stomach, face down, wings spread flat over his back, black feathers scattered, a little dark red blood",
+  "zusatz": "The body stays fully visible the whole time."
+ },
+ "blorgh": {
+  "p": "his",
+  "wer": "a hulking pale undead brute",
+  "ruecken": "a ragged dark green hooded cloak over a huge hunched back, pale grey arms, the huge rusty sledgehammer held low at his side",
+  "angriff": "raises the huge rusty sledgehammer high overhead with both hands and slams it down in front of him, a puff of dust",
+  "tod": "drops the sledgehammer and collapses forward away from the camera onto his stomach, face down, the green cloak over his back, black-red ichor"
+ },
+ "iska": {
+  "p": "her",
+  "wer": "a translucent pale blue water ghost girl",
+  "ruecken": "very long flowing pale cyan hair down her back, a translucent pale blue ghostly body trailing wisps below, no legs",
+  "koerper": "beinlos",
+  "angriff": "raises both hands and a swirl of icy blue water spirals up around her, staying close",
+  "tod": "her glow fades and she dissolves forward away from the camera into a puddle of pale blue water and drifting wisps, no blood",
+  "zusatz": "No legs."
+ },
+ "wu-tang": {
+  "p": "her",
+  "wer": "a tall kelp spirit woman",
+  "ruecken": "a crown of branching coral antlers, long dark green seaweed hair down her back, a body of olive-green and golden kelp strands flowing down to the ground",
+  "angriff": "spreads her kelp arms and whips long seaweed strands upward in a swirl close around her",
+  "tod": "her kelp body wilts and turns brown, she collapses forward away from the camera into a heap of limp seaweed, no blood"
+ },
+ "teravolt": {
+  "p": "his",
+  "wer": "a dark ghostly storm demon",
+  "ruecken": "a dark navy ghostly back with two curved horns on the back of his head, crackling blue lightning wisps at the shoulders, a smoky tail instead of legs",
+  "koerper": "beinlos",
+  "tod": "his lightning flickers out and his ghostly body sinks forward away from the camera into fading dark smoke, no blood",
+  "zusatz": "No legs."
+ },
+ "lord-gildnor": {
+  "p": "his",
+  "wer": "a demon lord in dark spiked plate armor",
+  "ruecken": "a dark horned helmet seen from behind, a long dark red cape over spiked black armor, the sword held low at his side",
+  "angriff": "raises his sword over his head with both hands and brings it down in a tight overhead chop in front of him"
+ },
+ "brontar": {
+  "p": "its",
+  "wer": "a hulking dark rock-armored construct beast",
+  "ruecken": "a huge craggy dark brown stone-plated back with spikes, thick stone arms and legs",
+  "tod": "cracks apart and collapses forward away from the camera into a heap of dark stone plates and dust, stone splinters, no blood"
+ },
+ "snow-eagle": {
+  "p": "its",
+  "wer": "a golden armored eagle-winged robot",
+  "ruecken": "golden armored back plate, large spiky golden wings spread behind it, the back of a round golden helmet",
+  "gang": "walks away from the camera with a steady mechanical stride, wings spread"
+ },
+ "rootheart": {
+  "p": "its",
+  "wer": "a big treant golem",
+  "ruecken": "a broad back of gnarled brown bark covered in green moss, a round wooden shield on one arm, a green-glowing staff in the other hand",
+  "angriff": "raises the green-glowing staff and bashes it down in front of it, a few leaves flying close around it"
+ },
+ "king-garawall": {
+  "p": "his",
+  "wer": "a grizzled old warrior king",
+  "ruecken": "long grey hair on the back of his head, a long brown fur-trimmed cloak covering heavy plate armor, the greatsword held low at his side",
+  "angriff": "lifts the massive greatsword over his head with both hands and brings it down in a heavy overhead chop in front of him",
+  "tod": "drops the greatsword, sinks to his knees and falls forward away from the camera onto his stomach, face down, the brown cloak over his back, a small pool of dark red blood"
+ },
+ "leviathan": {
+  "p": "its",
+  "wer": "a huge sea serpent dragon",
+  "ruecken": "a long coiling dark blue-teal scaly serpent body, a golden flowing mane and spiky golden fins down its back, dark bat-like wings spread, no legs",
+  "koerper": "beinlos",
+  "gang": "slithers away from the camera in smooth coils, wings half spread",
+  "treffer": "its coils jerk",
+  "zusatz": "No legs."
+ },
+ "wahiru": {
+  "p": "his",
+  "wer": "a bearded viking warrior",
+  "ruecken": "a horned helmet seen from behind, a huge shaggy brown fur cloak covering his back, the battle axe held low at his side",
+  "angriff": "raises the heavy battle axe over his head and brings it down in a tight overhead chop in front of him"
+ },
+ "hyperion": {
+  "p": "his",
+  "wer": "a slim augmented agent",
+  "ruecken": "short pale grey-blond hair on the back of his head, a dark teal armored suit with glowing blue lines on the back",
+  "tod": "his blue lines flicker out, he falls forward away from the camera onto his stomach, face down, sparks from his suit, a little dark red blood"
+ },
+ "venom": {
+  "p": "its",
+  "wer": "a hulking black alien symbiote monster",
+  "ruecken": "a huge glossy black muscular back with long writhing black tendrils sprouting from its shoulders, sharp claws",
+  "angriff": "lashes both black tentacle arms down in a sweeping claw strike, tendrils writhing close around it"
+ },
+ "burster": {
+  "p": "its",
+  "wer": "a hulking red flesh demon",
+  "ruecken": "a broad red muscular back with a ridge of bony spine plates, the back of a bald head, long curved bone blades on both forearms",
+  "angriff": "raises both forearm bone blades and brings them down in a tight crossing chop in front of it"
+ },
+ "fyrn": {
+  "p": "its",
+  "wer": "a small winged brown dragon",
+  "ruecken": "brown scaly back with a ridge of spikes, small brown bat wings folded, a long curling tail",
+  "angriff": "rears up and breathes a short burst of orange fire straight up toward the top of the picture, the flames staying close above it"
+ }
+}
