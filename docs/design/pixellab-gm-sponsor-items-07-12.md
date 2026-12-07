@@ -1,18 +1,18 @@
 # PixelLab: GM-Porträts, Sponsor-Wappen, Item-Bilder (07.12.)
 
 Freigabe Chris, 07.12. (wörtlich in `docs/regeln/pixellab.md`, oberster Abschnitt): offene Assets, neue Bilder für Items, die GMs
-und **alle** Sponsoren, mit Review. Topf dieses Auftrags: höchstens 1200 Generationen. **Verbraucht: 338** (erste Runde 291, QS-Runde 2 weitere 47).
+und **alle** Sponsoren, mit Review. Topf dieses Auftrags: höchstens 1200 Generationen. **Verbraucht: 340** (erste Runde 291, QS-Runde 2 weitere 47, QS-Runde 3 weitere 2).
 
 ## Ergebnis in Kürze
 
 | Gruppe | vorher | unverändert | ersetzt | neu | Bestand jetzt | Generationen |
 |---|---|---|---|---|---|---|
-| GM-Porträts (192×224) | 32 von 100 | 21 | 11 | 68 | 100 von 100 | 87 |
-| Sponsor-Wappen (96×96) | 55 von 200 | 0 | 55 | 145 | 200 von 200 | 207 |
+| GM-Porträts (192×224) | 32 von 100 | 21 | 11 | 68 | 100 von 100 | 88 |
+| Sponsor-Wappen (96×96) | 55 von 200 | 0 | 55 | 145 | 200 von 200 | 208 |
 | Ausrüstung (64×64, 8 Familien × 4 Stufen) | 3 von 32 | 3 | 0 | 29 | 32 von 32 | 32 |
 | Materialien (64×64) | 0 von 8 | – | – | 8 | 8 von 8 | 8 |
 | Truhen (128×128, zu/offen) | 2 von 6 | 2 | 0 | 4 | 6 von 6 | 4 |
-| **Summe** | | | | | | **338** |
+| **Summe** | | | | | | **340** |
 
 Je Bild genau ein POST auf `/v2/create-image-pixflux`, `usage.generations` jeweils 1,0 (steht je Datei in der `quellen.json`),
 alles unter `flock /tmp/pixellab-bestell.lock`, keine automatische Wiederholung, kein Abbruch durch Fehler. In den 291 der ersten Runde stecken
@@ -34,6 +34,13 @@ bestellt wurden.
 
 Die verworfenen Fassungen stehen in der jeweiligen `quellen.json` unter `ersetzt`, die Bilder in der git-Historie (Commit a16539ffc).
 Damit sind alle 200 Wappen im selben Stil (Schild mit Nietenrand, Sinnbild im Schild, leeres Banner).
+
+## QS-Runde 3 (07.12.)
+
+| Posten | Auftrag | Ergebnis | Generationen |
+|---|---|---|---|
+| `porsche-holding` | eigenes Sinnbild | geflügeltes silbernes Lenkrad auf dunkelrotem Feld im Stil 2; das steigende schwarze Pferd auf Gold (zu nah an einem echten Markenwappen) ist raus | 1 |
+| `gm-rivalry-hawk-08` (Gnom) | einmal als Büste | **Büste gewählt:** Kopf und Schultern wie die anderen GMs, große Spitzohren, rote Knollennase, großer Kopf und langer Bart bleiben; die Ganzkörper-Fassung aus Runde 2 war gnomiger überzeichnet, passte aber nicht in die Reihe und in den Ausschnitt des Team-Profils | 1 |
 
 ## Inventur
 
@@ -135,7 +142,7 @@ Zwei Lehren stecken jetzt in den Skripten:
 | rivalry-hawk-05 | Hexa Gnarlbone | Mutant w | neu |  |
 | rivalry-hawk-06 | Caladrel Nightbloom | Elf m | ok (22.11.) |  |
 | rivalry-hawk-07 | Vissra Bladetail | Lizard w | neu |  |
-| rivalry-hawk-08 | Rufus Spitegear | Gnom m | neu (2. Versuch) | QS-Runde 2: las sich als kleiner bärtiger Mensch; neu klar Gnom (Riesenohren, rote Knollennase), dafür ganze Figur statt Büste; neue Fassung gewählt |
+| rivalry-hawk-08 | Rufus Spitegear | Gnom m | neu (2. Versuch) | QS-Runde 2: las sich als kleiner bärtiger Mensch, neu klar Gnom, aber ganze Figur; QS-Runde 3: als Büste nachbestellt, Büste gewählt |
 | rivalry-hawk-09 | Kaelith Zorn | Alien w | neu |  |
 | rivalry-hawk-10 | Thornley Barbwood | Plant m | neu |  |
 | star-chaser-01 | Ssaryn Gleamback | Lizard w | neu |  |
@@ -169,7 +176,7 @@ Zwei Lehren stecken jetzt in den Skripten:
 | talent-builder-09 | Uzgha Bonecrest | Orc w | neu |  |
 | talent-builder-10 | Gorlub Twistmaw | Mutant m | ersetzt | alt: Mensch mit lila Flecken; 1. Neuversuch mit echtem Markenzeichen auf der Jacke, 2. Neuversuch sauber |
 
-Summe GMs: 21 unverändert, 11 ersetzt, 68 neu; **87 Generationen**.
+Summe GMs: 21 unverändert, 11 ersetzt, 68 neu; **88 Generationen**.
 
 ### Sponsoren (200)
 
@@ -316,7 +323,7 @@ Summe GMs: 21 unverändert, 11 ersetzt, 68 neu; **87 Generationen**.
 | pfizer-pharma | Pfeifer Pharma | neu |  |
 | philips-healthtech | Filipps Healthtech | neu |  |
 | pirelli-tyres | Pirelo Tyres | neu |  |
-| porsche-holding | Porschen Holding | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| porsche-holding | Porschen Holding | ersetzt | QS-Runde 2: auf Stil 2 gezogen; QS-Runde 3: eigenes Sinnbild (geflügeltes Lenkrad) statt steigendem Pferd |
 | procter-gamble | Prokter & Gambel | neu |  |
 | prosieben-media | ProAcht Media | ersetzt | alt: Fernseher ohne Schild |
 | puma-athletica | Pumao Athletica | neu |  |
@@ -377,7 +384,7 @@ Summe GMs: 21 unverändert, 11 ersetzt, 68 neu; **87 Generationen**.
 | zf-getriebe | ZG Getriebe | neu |  |
 | zurich-insurance | Zürick Insurance | neu |  |
 
-Summe Sponsoren: 0 unverändert, 55 ersetzt, 145 neu; **207 Generationen**.
+Summe Sponsoren: 0 unverändert, 55 ersetzt, 145 neu; **208 Generationen**.
 
 Zweit- und Drittaufträge unter den neuen Wappen: `audi-sport` (Kauderwelsch-Schrift im Schild), `asics-running` (zweimal Schuh mit
 fremdem Markenzeichen, dann anderes Sinnbild), `gucci-luxury` (Streifen zu nah am Vorbild, jetzt schlichte Ledertasche),
@@ -442,8 +449,7 @@ Nicht im Bild geprüft: Lagerzeile mit Material und der Fund-Dialog (Chris' Lage
 
 1. **GM-Porträts an weiteren Stellen** (Tabelle/Liga, Postfach, Transfer-Einschätzung, Budgetgespräch): bisher nur Team-Profil.
    Das ist Seitenbau, kein Bildauftrag; Vorschlag aus `docs/design/gm-portraets-22-11.md` Frage 4 steht noch.
-2. Geschmacksfragen und Stil-1-Wappen sind mit der QS-Runde 2 erledigt (Abschnitt oben). Offen bleibt nur: `gm-rivalry-hawk-08` ist jetzt eine ganze Figur statt Büste.
-3. `porsche-holding` (steigendes schwarzes Pferd auf Gold, Sinnbild vom 22.11.) ist von allen Wappen am nächsten an einem echten Markenwappen; ein anderes Sinnbild kostet 1 Generation.
-4. **`target_palette`** (neue API-Funktion für einheitliche Farben) wurde nicht benutzt: Wappen sollen je Marke eigene Farben tragen,
+2. Geschmacksfragen, Stil-1-Wappen, `porsche-holding` und die Gnom-Büste sind mit den QS-Runden 2 und 3 erledigt (Abschnitte oben).
+3. **`target_palette`** (neue API-Funktion für einheitliche Farben) wurde nicht benutzt: Wappen sollen je Marke eigene Farben tragen,
    die Item-Stufen eigene Stufenfarben.
-5. Signatur-Teile (Fund-Kategorie `signatur` der Goldtruhe) wurden nicht untersucht; ob sie ein eigenes Bild brauchen, ist offen.
+4. Signatur-Teile (Fund-Kategorie `signatur` der Goldtruhe) wurden nicht untersucht; ob sie ein eigenes Bild brauchen, ist offen.

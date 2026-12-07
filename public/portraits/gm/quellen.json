@@ -1345,11 +1345,11 @@
   "name": "Rufus Spitegear",
   "archetyp": "rivalry_hawk",
   "rasse": "Gnom",
-  "saat": 2867,
+  "saat": 2967,
   "generationen": 1.0,
-  "guthaben_vorher": 4046.41,
-  "guthaben_nachher": 4045.41,
-  "prompt": "tiny fantasy gnome with a huge head on a very small body, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, clearly not a human, tiny male gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "guthaben_vorher": 3968.41,
+  "guthaben_nachher": 3967.41,
+  "prompt": "close-up bust portrait cropped at the chest of a fantasy gnome, huge head filling the picture, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, no legs visible, clearly not a human, tiny male gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
   "ersetzt": [
    {
     "paket": "PixelLab",
@@ -1364,6 +1364,20 @@
     "guthaben_vorher": 4754.41,
     "guthaben_nachher": 4753.41,
     "prompt": "head and shoulders close-up of a gnome, tiny male gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "gmId": "gm-rivalry-hawk-08",
+    "name": "Rufus Spitegear",
+    "archetyp": "rivalry_hawk",
+    "rasse": "Gnom",
+    "saat": 2867,
+    "generationen": 1.0,
+    "guthaben_vorher": 4046.41,
+    "guthaben_nachher": 4045.41,
+    "prompt": "tiny fantasy gnome with a huge head on a very small body, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, clearly not a human, tiny male gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
    }
   ]
  },

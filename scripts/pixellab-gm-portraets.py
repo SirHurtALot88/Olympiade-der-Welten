@@ -37,7 +37,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 RESERVE = 150
 # Zweitauftraege (gm-neu): Saat = 2300 + Platz + Versatz. Je weiterem Versuch desselben GM von Hand erhoehen.
-GM_NEU_VERSATZ = {"gm-talent-builder-10": 600, "gm-risk-gambler-05": 600, "gm-systems-tinkerer-07": 600}
+GM_NEU_VERSATZ = {"gm-talent-builder-10": 600, "gm-risk-gambler-05": 600, "gm-systems-tinkerer-07": 600, "gm-rivalry-hawk-08": 600}
 GM_NEU_STANDARD = 500
 # Nachschaerfung vor dem Prompt (07.12.), nur fuer Rassen, die im Review als Mensch gelesen wurden.
 RASSE_VORSATZ = {
@@ -54,7 +54,7 @@ GM_VORSATZ = {
     "gm-systems-tinkerer-07": "black shadow silhouette figure without a face, the head is a dark smoke cloud with stars, no skin, no hair, no mouth, only two glowing white dot eyes",
     "gm-facility-architect-05": "adult gnome woman, head and shoulders portrait, realistic proportions, wrinkled leathery face",
     # QS-Runde 2 (07.12.): las sich als kleiner baertiger Mensch
-    "gm-rivalry-hawk-08": "tiny fantasy gnome with a huge head on a very small body, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, clearly not a human",
+    "gm-rivalry-hawk-08": "close-up bust portrait cropped at the chest of a fantasy gnome, huge head filling the picture, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, no legs visible, clearly not a human",
     "gm-star-chaser-06": "fantasy dwarf from a fantasy RPG, very short and very wide stocky body, oversized head, huge round potato nose, big pointed ears, enormous braided beard with golden rings reaching the belt, clearly not a human",
     "gm-systems-tinkerer-10": "gaunt old man with thin grey hair, deep wrinkles and sunken cheeks",
 }

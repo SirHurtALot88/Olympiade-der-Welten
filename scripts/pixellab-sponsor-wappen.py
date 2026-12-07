@@ -42,7 +42,7 @@ STIL2_VORN = "heraldic sponsor crest badge, classic pointed heater shield with a
 STIL2_HINTEN = ("empty blank ribbon banner across the bottom of the shield, flat bold shapes, centered, whole shield visible, "
                 "pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters")
 # "ersetze": Saat = 6000 + Platz + 300 + 100 je weiterem Versuch (von Hand hochzaehlen).
-ERSETZ_VERSUCH = {"asics-running": 1, "fiat-automobili": 1, "hilti-befestigung": 1}
+ERSETZ_VERSUCH = {"asics-running": 1, "fiat-automobili": 1, "hilti-befestigung": 1, "porsche-holding": 1}
 SAAT_VERSATZ = {"sennheiser-audio": 200, "fiat-automobili": 100, "trumpf-lasertechnik": 100, "reebok-athletics": 100, "hp-hardware": 200}
 
 # brandId -> (Spielname, Sinnbild). Reihenfolge = Saat (6000 + Platz).
@@ -52,7 +52,7 @@ WAPPEN = [
     ("evonik-materials", "Evonix Materials", "glowing violet hexagonal crystal with a small molecule of three linked spheres on a deep purple field"),
     ("sennheiser-audio", "Sennhauser Audio", "silver studio microphone with blue sound wave rings on a bright teal field"),
     ("kuka-automation", "Kuxa Automation", "orange industrial robot arm with a gripper claw on a light grey field with an orange band"),
-    ("porsche-holding", "Porschen Holding", "black rearing horse on a golden field with red and black stripes at the sides"),
+    ("porsche-holding", "Porschen Holding", "silver steering wheel with a pair of white feathered wings on a dark red field with a silver band"),
     ("rewe-united", "Rewo United", "red shopping basket filled with a carrot, an apple and a bread loaf on a white field with a red band"),
     ("hannover-rueck", "Hannober Rück", "open blue umbrella sheltering a small grey stone tower on a navy blue and white field"),
     ("hilti-befestigung", "Hilto Befestigung", "red power hammer drill with a steel drill bit on a white field with a red band"),

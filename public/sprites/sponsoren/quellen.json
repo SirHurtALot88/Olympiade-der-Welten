@@ -178,11 +178,11 @@
   "endpunkt": "/create-image-pixflux",
   "groesse": "96x96",
   "bezug": "Sponsor porsche-holding (Porschen Holding), Banner leer",
-  "saat": 6303,
+  "saat": 6403,
   "generationen": 1.0,
-  "guthaben_vorher": 4038.41,
-  "guthaben_nachher": 4037.41,
-  "prompt": "heraldic sponsor crest badge, classic pointed heater shield with a thick riveted steel border, inside the shield: black rearing horse on a golden field with red and black stripes at the sides, empty blank ribbon banner across the bottom of the shield, flat bold shapes, centered, whole shield visible, pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters",
+  "guthaben_vorher": 3969.41,
+  "guthaben_nachher": 3968.41,
+  "prompt": "heraldic sponsor crest badge, classic pointed heater shield with a thick riveted steel border, inside the shield: silver steering wheel with a pair of white feathered wings on a dark red field with a silver band, empty blank ribbon banner across the bottom of the shield, flat bold shapes, centered, whole shield visible, pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters",
   "ersetzt": [
    {
     "paket": "PixelLab",
@@ -194,6 +194,17 @@
     "guthaben_vorher": 258.54,
     "guthaben_nachher": 257.54,
     "prompt": "black rearing horse on a golden field with red and black stripes at the sides, heraldic sponsor crest, pointed shield shape with a thick riveted steel border, empty ribbon banner below the shield, flat bold shapes, centered, pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "96x96",
+    "bezug": "Sponsor porsche-holding (Porschen Holding), Banner leer",
+    "saat": 6303,
+    "generationen": 1.0,
+    "guthaben_vorher": 4038.41,
+    "guthaben_nachher": 4037.41,
+    "prompt": "heraldic sponsor crest badge, classic pointed heater shield with a thick riveted steel border, inside the shield: black rearing horse on a golden field with red and black stripes at the sides, empty blank ribbon banner across the bottom of the shield, flat bold shapes, centered, whole shield visible, pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters"
    }
   ]
  },
