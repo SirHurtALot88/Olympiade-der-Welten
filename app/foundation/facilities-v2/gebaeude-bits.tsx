@@ -60,6 +60,8 @@ export const TON_FARBE = {
   acht: "var(--bc-acht)",
   warn: "var(--bc-warn)",
   ng: "var(--bc-stumm)",
+  /** BAUZEIT: Filter „im Bau“. */
+  bau: "var(--bc-gold)",
 } as const;
 
 /** Karte "Vorstands-Freigabe": Balken (dieser Ausbau, frei danach, nicht freigegeben) und der Grund im Klartext. */
