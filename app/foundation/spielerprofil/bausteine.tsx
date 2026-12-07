@@ -202,12 +202,15 @@ export function FigurBuehne({
   const px = Math.max(96, Math.floor(Math.min(groesse.h * 1.25, groesse.b * 1.5)));
   const anim: FigurAnimationKind | "pose" = pose === "stand" ? "pose" : pose;
   const rang = modell.raenge?.ppGesamtLigaRang;
+  // Chris 07.12.: das ECHTE Profilbild ist das Hauptbild, die Pixel-Figur (mit Posen, Drehen, Kulisse) steht klein davor. Ohne Portrait
+  // bleibt die Figur groß; im Kurzprofil (`ohnePortrait`) bleibt alles wie es war.
+  const portraitGross = Boolean(data.portraitUrl) && !ohnePortrait;
   const kulisseName = modell.besteDisziplin ? modell.disziplinLabel(modell.besteDisziplin) : null;
   return (
     <section
-      className={`spr-fb${modell.verletzung.verletzt ? " is-verletzt" : ""}`}
+      className={`spr-fb${modell.verletzung.verletzt ? " is-verletzt" : ""}${portraitGross ? " is-portrait" : ""}`}
       data-testid={kompakt ? "spielerprofil-figur-kompakt" : "spielerprofil-figur"}
-      aria-label={`${data.name}${sprite ? ", Pixel-Figur" : ", Porträt"}`}
+      aria-label={`${data.name}${portraitGross ? ", Porträt und Pixel-Figur" : sprite ? ", Pixel-Figur" : ", Porträt"}`}
     >
       <div
         className="spr-fb__hg"
@@ -217,20 +220,28 @@ export function FigurBuehne({
       <div className="spr-fb__ob">
         {!modell.nebel && rang != null ? <span className="spr-fb__rg">PP-Rang Liga #{rang}</span> : null}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {data.portraitUrl && sprite && !ohnePortrait ? <img className="spr-fb__port" src={data.portraitUrl} alt="" /> : null}
+        {data.portraitUrl && sprite && ohnePortrait ? <img className="spr-fb__port" src={data.portraitUrl} alt="" /> : null}
       </div>
       <div className="spr-fb__platz" ref={ref}>
         <div className="spr-fb__boden" aria-hidden="true" />
+        {portraitGross ? (
+          <div className="spr-fb__ersatz spr-fb__haupt" data-testid="spielerprofil-portrait-gross">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={data.portraitUrl ?? undefined} alt={data.name} />
+          </div>
+        ) : null}
         {sprite ? (
-          <PlayerPixelSprite
-            key={`${data.playerId}-${pose}-${richtung}`}
-            playerId={data.playerId}
-            size={px}
-            dir={RICHTUNGEN[richtung % RICHTUNGEN.length]}
-            anim={anim}
-            className="spr-fb__figur"
-          />
-        ) : (
+          <div className={portraitGross ? "spr-fb__klein" : "spr-fb__gross"} data-testid={portraitGross ? "spielerprofil-figur-klein" : undefined}>
+            <PlayerPixelSprite
+              key={`${data.playerId}-${pose}-${richtung}`}
+              playerId={data.playerId}
+              size={portraitGross ? Math.max(64, Math.floor(groesse.h * 0.5)) : px}
+              dir={RICHTUNGEN[richtung % RICHTUNGEN.length]}
+              anim={anim}
+              className="spr-fb__figur"
+            />
+          </div>
+        ) : portraitGross ? null : (
           <div className="spr-fb__ersatz" data-testid="spielerprofil-portrait-ersatz">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {data.portraitUrl && !ohnePortrait ? <img src={data.portraitUrl} alt={data.name} /> : null}

@@ -442,3 +442,9 @@
 .spr-belast__zone.is-rot { stroke: rgba(255, 96, 88, 0.55); }
 .spr-belast small { color: var(--bc-stumm); font-size: 0.82em; }
 .spr-belast--leer { color: var(--bc-stumm); font-size: 0.85em; }
+
+/* Echtes Profilbild als Hauptbild, Pixel-Figur klein davor (Chris 07.12.). */
+.spr-fb__gross { display: contents; }
+.spr-fb.is-portrait .spr-fb__haupt { left: 58%; bottom: 4%; height: min(94cqh, 118cqw); }
+.spr-fb__klein { position: absolute; left: 3%; bottom: 4%; width: min(36cqw, 46cqh); aspect-ratio: 1; overflow: hidden; border-radius: 0.6em; border: 1px solid var(--bc-linie-2); background: rgba(6, 8, 12, 0.55); box-shadow: 0 0.6em 1.4em rgba(0, 0, 0, 0.6); z-index: 2; }
+.spr-fb__klein .spr-fb__figur { left: 50%; bottom: -8%; }

@@ -655,3 +655,10 @@
 /* Bestätigung der Board-Warnung im Verkaufsfenster (Sichtprüfung 07.12.: stand ungestaltet als winziges Kästchen im Fließtext). */
 .tmk .vk-ack{display:flex;align-items:center;gap:calc(.5 * var(--u));margin-top:calc(.5 * var(--u));color:var(--creme);font-weight:600;cursor:pointer}
 .tmk .vk-ack input{width:calc(1.1 * var(--u));height:calc(1.1 * var(--u));accent-color:var(--gold);flex:none;margin:0}
+
+/* Echtes Profilbild groß, Pixel-Figur klein daneben (Chris 07.12.). Gilt in Markt-Fokus, Verkauf-Fokus und Draft „Mein Draft“.
+   Maße in cqh (Höhe der Bühne): Bild 94 % hoch, 4:5 breit, Figur 42 % hoch links daneben. */
+.tmk .buehne-f.mit-bild { container-type: size; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .por { right: calc(1.2 * var(--u)); bottom: 3cqh; top: auto; height: 94cqh; width: 75cqh; object-fit: cover; object-position: center 12%; border-radius: calc(.3 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .6); z-index: 1; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .fig.klein { right: calc(1.2 * var(--u) + 72cqh); left: auto; bottom: 3cqh; height: 44cqh; width: 44cqh; z-index: 2; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .txt { right: calc(1.2 * var(--u) + 118cqh); }

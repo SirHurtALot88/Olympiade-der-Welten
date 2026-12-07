@@ -994,9 +994,10 @@ function FokusSpieler(props: {
 
   return (
     <>
-      <div className="buehne-f klickbar" style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined} onClick={props.onDetails} title="Profil öffnen" data-testid="tm-buehne">
+      <div className={`buehne-f klickbar${bild ? " mit-bild" : ""}`} style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined} onClick={props.onDetails} title="Profil öffnen" data-testid="tm-buehne">
         <span className="tag pf">Profil ›</span>
-        {sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : bild ? <img className="por" src={bild} alt="" /> : null}
+        {bild ? <img className="por" src={bild} alt="" data-testid="tm-buehne-portrait" /> : null}
+        {sprite ? <img className={bild ? "fig klein" : "fig"} src={figurPoseUrl(sprite, "south")} alt="" /> : null}
         <div className="ov">
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
           {props.gemerkt && <span className="tag go">★ Merkliste</span>}

@@ -931,10 +931,12 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
   return (
     <section className="pan" id="l-ich" data-testid="draft-mein">
       {z ? (
-        <div className="buehne-f klickbar" style={kulisse ? { backgroundImage: `url(${kulisse})` } : undefined} onClick={() => k.profil(z.item.playerId)} title="Profil öffnen" data-testid="draft-buehne">
+        <div className={`buehne-f klickbar${bild ? " mit-bild" : ""}`} style={kulisse ? { backgroundImage: `url(${kulisse})` } : undefined} onClick={() => k.profil(z.item.playerId)} title="Profil öffnen" data-testid="draft-buehne">
           <span className="tag pf">Profil ›</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figur ? <img className="fig" src={figur} alt="" /> : bild ? <img className="por" src={bild} alt="" /> : null}
+          {/* Chris 07.12.: das ECHTE Profilbild groß, die Pixel-Figur nur klein daneben; ohne Portrait bleibt die Figur groß. */}
+          {bild ? <img className="por" src={bild} alt="" data-testid="draft-buehne-portrait" /> : null}
+          {figur ? <img className={bild ? "fig klein" : "fig"} src={figur} alt="" /> : null}
           <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={z.item.className} /> · {z.item.race}</em><h3>{z.item.name}</h3></div>
         </div>
       ) : (
