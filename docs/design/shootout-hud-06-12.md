@@ -55,12 +55,4 @@ Live-Kader (`kaderfamilie-live-save.json`), ohne Seitenfehler.
 Leiste, größer. Regel-Blatt lag unter dem Banner der Motor-Seite (Titelzeile verdeckt) -> tiefer gesetzt (`y=78`), kein Text
 mehr verdeckt. Die Ansage-Tafel deckt die Bank-Beschriftung nicht ab (liegt darunter, über den Hütchen).
 
-**Ehrlich: die Endbilder aus der echten App (Arena-HUD des Hosts über der Leinwand) fehlen.** Vorbereitet war alles
-(Kopie des Live-Abbilds, Spieltag 2 mit Hockey belegt, Shootout-Stempel gesetzt, gebucht per Node-Quick-Sim; Dev-Server auf
-einer Kopie; Skript `scripts/hockey-shootout-hud-aufnahmen.mjs` mit Szenen Ansage, Lauf, Regeln, Ende bei 1920 und 2560).
-Der Dev-Server und die Chromium-Seite wurden aber in vier Versuchen vom Speicherlimit der gemeinsamen Umgebung beendet
-(`Memory cgroup out of memory`, parallel liefen Aufnahmen anderer Agenten); ein Lauf kam bis „Engine lädt“ und stürzte dann ab.
-Die Leinwand-Elemente sind in der App und auf der Motor-Seite dieselbe Zeichnung (`zeichneHockeyShootout`), die Host-Karten
-darüber wurden nicht angefasst. **Offen:** den App-Lauf in einer Umgebung mit mehr Speicher wiederholen
-(`HS_SAVE=... HS_PORT=... flock /tmp/oly-aufnahme.lock node scripts/hockey-shootout-hud-aufnahmen.mjs <ordner>`), besonders
-Regel-Blatt und Ablauf-Leiste bei 2560 gegen die Host-Karten.
+**Bilder aus der echten App (nachgeholt 07.12.):** `app-ansage|lauf|regeln|ende-1920|2560.jpg` in diesem Ordner, Prod-Build auf Kopie des Live-Abbilds (Spieltag 2 mit Hockey belegt, Shootout-Stempel, Team-Score), Skript `scripts/hockey-shootout-hud-aufnahmen.mjs` (an den Vorraum der Arena angepasst). Liste: Ablauf-Leiste drin, Ansage-Tafel mit Countdown drin, Regel-Blatt drin, Torwart-Karten und Schussreihe drin, Ende-Bild („Wiederholung · heutiger Spielstand“) drin. **Fund:** Die Taste R ist doppelt belegt: sie öffnet das Regel-Blatt, schaltet aber zugleich den Rahmen der Arena (Schiene und Kopfzeile, `FoundationShell.tsx`, `setArenaRahmen`); im Regel-Bild liegt die Schiene deshalb über dem linken Rand. Siehe `docs/design/sichtpruefung-07-12.md`.

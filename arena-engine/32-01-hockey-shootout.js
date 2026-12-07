@@ -565,11 +565,14 @@
     HS_TASTE_AN=true;
     const taste=(ev)=>{
       if(instanzGestoppt||cv.isConnected===false){ try{ document.removeEventListener("keydown",taste); }catch(e){} HS_TASTE_AN=false; return; }
-      if(!HS||ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat||!cv.offsetParent)return;
+      if(!HS||ev.ctrlKey||ev.metaKey||ev.altKey||!cv.offsetParent)return;
       const z=ev.target, tag=z&&z.tagName;
       if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
-      if(ev.key==="r"||ev.key==="R"){ ev.preventDefault(); hsRegelnUmschalten(); }
-      else if(ev.key==="Escape"&&HS_REGELN_AN){ HS_REGELN_AN=false; }
+      // 07.12. (Sichtpruefung Fund 6): Die Taste R gehoert im Shootout dem Regel-Blatt. Wer sie verbraucht, meldet das per
+      // preventDefault und die Marke ev.arenaVerbraucht (auch bei gehaltener Taste); die App-Huelle (FoundationShell,
+      // Zurueck-Navigation) prueft die Marke und schaltet ihren Rahmen dann nicht zugleich um. Escape schliesst zuerst das Blatt, erst danach verlaesst die Huelle die Arena.
+      if(ev.key==="r"||ev.key==="R"){ ev.preventDefault(); ev.arenaVerbraucht=true; if(!ev.repeat)hsRegelnUmschalten(); }
+      else if(ev.key==="Escape"&&HS_REGELN_AN){ ev.preventDefault(); ev.arenaVerbraucht=true; if(!ev.repeat)HS_REGELN_AN=false; }
     };
     document.addEventListener("keydown",taste);
     const klick=(ev)=>{

@@ -179,6 +179,9 @@ export default function FoundationShell({
       const el = event.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // Die Arena-Engine hört am document (vor dem window) und meldet verbrauchte Tasten mit `arenaVerbraucht`:
+      // R öffnet im Hockey-Shootout das Regel-Blatt, Escape schließt es oder eine Spielerkarte. Dann nicht zugleich den Rahmen umschalten bzw. die Arena verlassen.
+      if ((event as KeyboardEvent & { arenaVerbraucht?: boolean }).arenaVerbraucht) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (event.key === "r" || event.key === "R") {
         setArenaRahmen((offen) => !offen);

@@ -6,14 +6,14 @@ import { chromium } from "playwright";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-const PORT = process.env.HS_PORT || "3481";
+const PORT = process.env.HS_PORT || "3377";
 const SAVE = process.env.HS_SAVE || "new-game-1795114260527-nzr0z9";
 const TEAM = process.env.HS_TEAM || "D-P";
 const OUT = path.resolve(process.argv[2] || "docs/design/shootout-hud-06-12");
 const VPS = (process.env.HS_VPS || "1920x1080,2560x1440").split(",").map((x) => x.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"].find(existsSync);
-const url = `http://localhost:${PORT}/foundation?view=matchday-arena&team=${TEAM}&saveId=${SAVE}`;
+const url = `http://localhost:${PORT}/foundation?view=matchdayArena&team=${TEAM}&saveId=${SAVE}`;
 
 async function weg(page) {
   for (const n of [/^Erledigt$/, /^Später$/, /^Verstanden$/, /^Schließen$/]) {
@@ -29,22 +29,21 @@ try {
     page.setDefaultTimeout(240_000);
     const fehler = [];
     page.on("pageerror", (e) => fehler.push("pageerror: " + e.message.slice(0, 200)));
-    const bild = async (name) => { await page.mouse.move(2, 2); await page.screenshot({ path: path.join(OUT, `app-${name}-${w}.png`), timeout: 240_000 }); console.log(`app-${name}-${w}`); };
+    const bild = async (name) => { await page.mouse.move(w - 4, h - 4); await page.screenshot({ path: path.join(OUT, `app-${name}-${w}.png`), timeout: 240_000 }); console.log(`app-${name}-${w}`); };
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 600_000 });
     await weg(page);
-    const zur = page.getByText(/Zur Battle Arena/).first();
-    await zur.waitFor({ state: "visible", timeout: 200_000 }).catch(async () => { console.log("  kein 'Zur Battle Arena'"); await bild("diagnose-start"); });
-    await zur.click().catch(() => undefined);
+    // Vorraum (gebuchter Spieltag): Hockey im Auswahlfeld waehlen, "Zur Arena" oeffnet den Motor, "Auftakt" startet die Vorstellung.
     const sel = page.getByTestId("arena-discipline-select");
-    await sel.waitFor({ state: "visible", timeout: 150_000 }).catch(async () => { console.log("  keine Auswahl"); await bild("diagnose-auswahl"); });
+    await sel.waitFor({ state: "visible", timeout: 200_000 }).catch(async () => { console.log("  keine Auswahl"); await bild("diagnose-auswahl"); });
     const opts = await sel.locator("option").allTextContents().catch(() => []);
     console.log("  Disziplinen:", JSON.stringify(opts));
     const idx = opts.findIndex((t) => /hockey/i.test(t));
     if (idx >= 0) await sel.selectOption({ index: idx }).catch(() => undefined);
-    await page.waitForTimeout(3000);
-    const st = page.getByTestId("arena-vorstellung-start");
-    await st.waitFor({ state: "visible", timeout: 120_000 }).catch(() => console.log("  keine Vorstellung"));
-    await st.click().catch(() => undefined);
+    await page.waitForTimeout(4000);
+    await page.getByRole("button", { name: /Zur Arena/i }).first().click({ timeout: 120_000 }).catch(() => console.log("  kein 'Zur Arena'"));
+    await page.locator("#play").waitFor({ state: "visible", timeout: 150_000 }).catch(() => console.log("  kein Auftakt-Knopf"));
+    await page.waitForTimeout(2500);
+    await page.locator("#play").click().catch(() => undefined);
     await page.waitForTimeout(3000);
     const stand = await page.evaluate(() => (window.__arena && window.__arena.hockeyShootoutStand ? (({ dauer, n, wertung, fenster, schuesse }) => ({ dauer, n, wertung, fenster, schuesse }))(window.__arena.hockeyShootoutStand()) : null));
     if (!stand) { console.log("  KEIN Shootout aktiv"); await bild("kein-shootout"); await ctx.close(); continue; }

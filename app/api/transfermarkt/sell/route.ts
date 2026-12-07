@@ -165,7 +165,9 @@ export async function POST(request: Request) {
         summary,
         warnings: [...phaseGate.warnings, ...writeAuth.warnings, ...summary.warnings],
       },
-      { status: summary.canSell ? 200 : 409 },
+      // 07.12. (Sichtprüfung): eine Vorschau (dryRun), die „nicht verkaufbar“ meldet, ist ein regulärer Zustand (z. B. Fenster zu),
+      // kein Konflikt: 200 mit `canSell: false` und Gründen, damit der Browser keinen Fehler protokolliert. Der echte Verkauf bleibt 409.
+      { status: dryRun || summary.canSell ? 200 : 409 },
     );
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
