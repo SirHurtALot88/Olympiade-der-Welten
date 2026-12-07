@@ -1,0 +1,134 @@
+[
+ {
+  "art": "walk",
+  "richtungen": [
+   "south",
+   "east"
+  ],
+  "gid": "0991eb28-1628-4452-9431-574ee02af112",
+  "jobs": [
+   "3d532d2d-ed33-441c-bbd7-033085d151bd",
+   "41b5e110-25be-44ed-b661-d114c2d8a93d"
+  ],
+  "text": "prowls forward low and fast like a stalking lizard, both long swords held low, tail swaying, the eclair bouncing on her belt, then returns to the starting pose",
+  "generations": 2.0,
+  "status": [
+   "completed",
+   "completed"
+  ]
+ },
+ {
+  "art": "walk",
+  "richtungen": [
+   "north"
+  ],
+  "gid": "0991eb28-1628-4452-9431-574ee02af112",
+  "jobs": [
+   "2889dfa7-7d03-4b6f-bda3-5668ef5777d0"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: prowls forward away from the camera, both swords held low, tail swaying, then returns to the starting pose",
+  "generations": 1.0,
+  "status": [
+   "completed"
+  ]
+ },
+ {
+  "art": "angriff",
+  "richtungen": [
+   "south",
+   "east"
+  ],
+  "gid": "6327d2cd-55a6-41d7-82c2-d57221f0a464",
+  "jobs": [
+   "a251a133-7e27-4da0-be0f-a2e052972bf3",
+   "a2349db7-2b08-40eb-ad72-f4326bda5b6b"
+  ],
+  "text": "pulls the black-glazed eclair from her belt and hurls it at an enemy in front of her, it bursts into a spray of sharp black shards close in front of her, then she follows with a fast slash of her sword and returns to the starting pose",
+  "generations": 2.0,
+  "status": [
+   "completed",
+   "completed"
+  ]
+ },
+ {
+  "art": "angriff",
+  "richtungen": [
+   "north"
+  ],
+  "gid": "6327d2cd-55a6-41d7-82c2-d57221f0a464",
+  "jobs": [
+   "0869abeb-1240-4d29-b360-e2aca7581747"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn, hurls a black eclair overhead at an enemy beyond her at the top of the picture, it bursts into black shards, then a fast sword slash, returns to the starting pose",
+  "generations": 1.0,
+  "status": [
+   "completed"
+  ]
+ },
+ {
+  "art": "treffer",
+  "richtungen": [
+   "south",
+   "east"
+  ],
+  "gid": "735d3632-d6cb-458e-8678-d07bef9daee1",
+  "jobs": [
+   "695162bb-d6fe-462e-96be-21ebc665b608",
+   "205fd00c-9484-4f32-9b9c-27219ec4a29b"
+  ],
+  "text": "recoils backward sharply as if struck by a heavy hit, flinching and hissing, a few black scale shards flying off, then steadies with her swords raised",
+  "generations": 2.0,
+  "status": [
+   "completed",
+   "completed"
+  ]
+ },
+ {
+  "art": "treffer",
+  "richtungen": [
+   "north"
+  ],
+  "gid": "735d3632-d6cb-458e-8678-d07bef9daee1",
+  "jobs": [
+   "75ba3153-baae-4719-aced-f87627f586d8"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back by a heavy hit, flinches, then steadies",
+  "generations": 1.0,
+  "status": [
+   "completed"
+  ]
+ },
+ {
+  "art": "tod",
+  "richtungen": [
+   "south",
+   "east"
+  ],
+  "gid": "460d8369-0add-4c67-bda2-6bfa416038f8",
+  "jobs": [
+   "d846987a-b26f-4e69-8b7f-9fc440ca8bea",
+   "9dd5e5d5-368c-4057-be7e-dbe6c1d846be"
+  ],
+  "text": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and blood splatter into a dark pool around her, she lies still",
+  "generations": 2.0,
+  "status": [
+   "completed",
+   "completed"
+  ]
+ },
+ {
+  "art": "tod",
+  "richtungen": [
+   "north"
+  ],
+  "gid": "460d8369-0add-4c67-bda2-6bfa416038f8",
+  "jobs": [
+   "e55a66a9-b57f-4409-8e22-0ae5e84fa72d"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, drops both swords, falls forward away from the camera face down into a pool of blood and black cream, lies still",
+  "generations": 1.0,
+  "status": [
+   "completed"
+  ]
+ }
+]

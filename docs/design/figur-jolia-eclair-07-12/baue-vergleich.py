@@ -62,10 +62,26 @@ def zeile(ordner):
 def main():
     portrait = Image.open(os.path.join(WURZEL, "public/portraits/jolia-noireclair.jpg")).convert("RGBA").resize((400, 400))
     alt, neu = zeile("alt-pixellab-8"), zeile("neu")
+    # Neuer Angriff (Eclair-Wurf) aus dem Spiel-Export: Sued, Ost, Nord, jedes zweite Bild, 2x
     angr = None
-    streifen = os.path.join(ORD, "neu", "angriff-south.png")
-    if os.path.exists(streifen):
-        angr = Image.open(streifen).convert("RGBA")
+    reihen = []
+    for r in ("south", "east", "north"):
+        streifen = os.path.join(WURZEL, "public/sprites/figuren/jolia-noireclair", f"angriff-{r}.png")
+        if not os.path.exists(streifen):
+            continue
+        st = Image.open(streifen).convert("RGBA")
+        n = 17
+        b = st.size[0] // n
+        bilder = [st.crop((i * b, 0, (i + 1) * b, st.size[1])) for i in range(0, n, 2)]
+        reihen.append((r, [x.resize((x.size[0] * 2, x.size[1] * 2), Image.NEAREST) for x in bilder]))
+    if reihen:
+        zelle = max(x.size[0] for _, bs in reihen for x in bs)
+        angr = Image.new("RGBA", (ZELLE * 8, len(reihen) * (zelle + 26)), HG)
+        da = ImageDraw.Draw(angr)
+        for j, (r, bs) in enumerate(reihen):
+            da.text((0, j * (zelle + 26) + 2), r, font=F_KLEIN, fill=TXT)
+            for i, x in enumerate(bs):
+                angr.alpha_composite(x, (90 + i * (zelle + 6), j * (zelle + 26) + 24))
 
     # Arena-Probe: beide Figuren Sued und Ost in Arena-Groesse (1x und 2x) auf Boden
     probe = Image.new("RGBA", (ZELLE * 8, 220), BODEN)
@@ -95,7 +111,7 @@ def main():
     breite = ZELLE * 8 + 2 * RAND
     hoehe = RAND + 400 + 20 + 40 + alt.size[1] + 40 + neu.size[1] + 40 + lupe.size[1] + 40 + probe.size[1] + RAND
     if angr is not None:
-        hoehe += 40 + angr.size[1] * 2
+        hoehe += 40 + angr.size[1]
     blatt = Image.new("RGBA", (breite, hoehe), HG)
     d = ImageDraw.Draw(blatt)
     y = RAND
@@ -111,11 +127,10 @@ def main():
         blatt.alpha_composite(bild, (RAND, y))
         y += bild.size[1]
     if angr is not None:
-        d.text((RAND, y + 6), "Angriff Sued (neu)", font=F_TITEL, fill=TXT)
+        d.text((RAND, y + 6), "Angriff neu: Eclair-Wurf, Splitter, Schwerthieb (jedes 2. Bild, 2x)", font=F_TITEL, fill=TXT)
         y += 40
-        a2 = angr.resize((angr.size[0] * 2, angr.size[1] * 2), Image.NEAREST)
-        blatt.alpha_composite(a2, (RAND, y))
-        y += a2.size[1]
+        blatt.alpha_composite(angr, (RAND, y))
+        y += angr.size[1]
     d.text((RAND, y + 6), "Eclair-Lupe (neu)", font=F_TITEL, fill=TXT)
     y += 40
     blatt.alpha_composite(lupe, (RAND, y))
