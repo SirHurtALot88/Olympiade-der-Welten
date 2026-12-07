@@ -217,7 +217,7 @@ import {
   getScoutingWishlistSlotLimit,
   getTeamTransferWishlistEntries,
 } from "@/lib/scouting/scouting-wishlist-slots";
-import { shouldAutoOpenSeasonBriefing, type GameFlowView } from "@/lib/foundation/game-flow-controller";
+import { ersterSchrittNachTransfers, shouldAutoOpenSeasonBriefing, type GameFlowView } from "@/lib/foundation/game-flow-controller";
 import { formatGameFlowBlocker, formatGameFlowBlockerList } from "@/lib/foundation/game-flow-blocker-labels";
 import { holeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
@@ -7542,7 +7542,16 @@ export function useFoundationShellRouterBodyScope({
         // calling it with the current activeSaveId is a light, in-place refresh.
         await loadSave(activeSaveId);
         acknowledgeFlowStep("finalize_transfers");
-        navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
+        // Chris, 07.12.: nach den Transfers erst Gebaeude, dann Training, dann Taktik. `gameState` ist hier noch der
+        // Stand vor dem Finalisieren; `ersterSchrittNachTransfers` nimmt „finalisiert" an. Der Schritt gilt mit dem
+        // Hinspringen als gesehen, das naechste „Weiter" zeigt dann den folgenden. Nichts offen: wie bisher zur Taktik.
+        const folgeSchritt = ersterSchrittNachTransfers(gameState, teamId);
+        if (folgeSchritt) {
+          acknowledgeFlowStep(folgeSchritt.stepId);
+          navigateToGameFlowStep(folgeSchritt.targetView, folgeSchritt.teamId, folgeSchritt.targetPanel);
+        } else {
+          navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
+        }
       } catch (error) {
         console.error(error);
         setShowGameFlowPanel(true);
