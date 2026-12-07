@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Transfer-Bilanz des Vorstands – modern (Mockup 07.12.)</title>
+<!--
+TRANSFER-BILANZ DES VORSTANDS (Fable, 07.12.): der Vorstand bewertet zur Saisonhaelfte (Liga-Pause nach Spieltag 10) und am
+  Saisonende jeden Neuzugang der Saison. Idee von Chris, 07.12.; eigenstaendig im Oly-Stil, kein fremdes Spiel kopiert.
+  ECHT (aus dem live-save-Abbild vom 07.12., nur Kopie gelesen): Death Peaches, Saison 2; die vier Neuzugaenge Blood Cook Brutta, Camille,
+        Calista, Akali mit Klasse, Rasse, OVR, Abloese, Gehalt, Laufzeit; Bestandskader; die drei Abgaenge nach Saison 1 mit ihren
+        Saison-1-Zahlen; Spielplan Saison 2 Spieltag 1 bis 10; die PP von Spieltag 1; Vertrauen 6,9 (Freigabe 90 %); Vorstand
+        "Der Antreiber" (Sparneigung 2,05 aus Finanzen 3,05 und Ambition 6); Kasse 18,5 C; die 91 Kaeufe der Liga in Saison 2.
+  HOCHRECHNUNG (der echte Spielstand steht erst bei Spieltag 2): Einsaetze und PP fuer Spieltag 2 bis 10, gerechnet aus der echten
+        Eignung je Disziplin (beste N je Team aufgestellt, PP nach dem Rang beider Ligen aus der echten PP-Verteilung von Spieltag 1).
+        Ohne Form, Moral, Karten, Zufall.
+  ERFUNDEN: Marktwert jetzt, Moral-Werte, Camilles Verletzung, alle Texte des Vorstands, die Gewichte und Schwellen der Bilanz,
+        die Wirkung aufs Vertrauen (Vorschlag).
+  FESTE VORGABEN, die das Mockup nirgends bricht: der Vorstand verhaengt keine Geldstrafen und sperrt keinen Verkauf, Gehaelter gross
+        je Saison und klein je Spieltag, Rang 1 = bester (bei Kosten das guenstigste), Klassen in Klassenfarbe, Tabelle sortierbar,
+        kein vorzeitiges Verlaengern, keine Rollen-Etiketten, Moral als Gesicht mit Zahl.
+  URL: ?ansicht=bilanz|detail|meldung  ?spieler=brutta|camille|calista|akali  ?still=1 (ohne Mockup-Leiste)
+  Rahmen (Schiene, Regieband, Taktgeber, Bausteine) unveraendert aus office-vorstand-21-11.html / app-rahmen-modern-18-11.html.
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen (Vorstands-Portraet vorhanden).
+  Erklaerung und offene Fragen: docs/design/transfer-bilanz-vorstand-07-12.md
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+/* VOLLE FLAECHE: Entwurfsmass 120 x 67,5 rem (= 1920 x 1080 bei 16 px). Die Wurzelgroesse waechst mit Breite UND Hoehe. */
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)} .acht{color:var(--acht)}
+.demo{height:2.25rem;display:flex;align-items:center;gap:.9rem;padding:0 .9rem 0 5rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow-x:auto}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+body.still .demo{display:none}
+
+.app{--kopf:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--kopf));background:var(--grund)}
+body.still .app{--kopf:0rem}
+/* ICON-SCHIENE: kompakt 4 rem, klappt bei Hover als Ueberlagerung aus (wie PR #1576) */
+.railplatz{position:relative;z-index:60}
+.rail{position:absolute;left:0;top:0;bottom:0;width:4rem;display:flex;flex-direction:column;gap:.2rem;padding:.6rem .6rem;background:#080b11;border-right:1px solid var(--linie);overflow:hidden;transition:width .16s ease,box-shadow .16s ease}
+.rail:hover,body.navauf .rail{width:15rem;box-shadow:1.2rem 0 2.5rem rgba(0,0,0,.6);border-right-color:var(--linie-2)}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:.5rem;flex:none}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail .grp{height:1.1rem;padding-left:.2rem;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--stumm);font-weight:700;white-space:nowrap;opacity:0;transition:opacity .16s}
+.rail:hover .grp,body.navauf .rail .grp{opacity:1}
+.rail a{position:relative;height:2.75rem;border-radius:.55rem;display:flex;align-items:center;gap:.85rem;padding-left:.72rem;font-size:1.25rem;color:var(--stumm);white-space:nowrap;flex:none}
+.rail a span.n{font:400 1.06rem/1 var(--haus);color:inherit;opacity:0;transition:opacity .16s}
+.rail:hover a span.n,body.navauf .rail a span.n{opacity:1}
+.rail a:hover{background:var(--flaeche-2);color:var(--tinte)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-.6rem;top:.55rem;bottom:.55rem;width:.19rem;border-radius:2px;background:var(--gold)}
+.rail .zahl{position:absolute;left:1.7rem;top:.2rem;min-width:1rem;height:1rem;border-radius:.5rem;background:var(--warn);color:#fff;font:700 .69rem/1rem var(--zahl);text-align:center;padding:0 .2rem}
+.rail .luecke{flex:1}
+
+main{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+/* HERO mit geteilter Disziplin-Kulisse */
+.hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.6rem;align-items:center;padding:1.05rem 1.5rem 1rem;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero .kul{position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:1fr 1fr}
+.hero .kul i{background-position:center 42%;background-size:cover;filter:saturate(1.1);opacity:.62}
+.hero .kul i:first-child{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);margin-right:-12%}
+.hero .kul i:last-child{-webkit-mask-image:linear-gradient(270deg,#000 70%,transparent);mask-image:linear-gradient(270deg,#000 70%,transparent);margin-left:-12%}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,8,12,.96) 0%,rgba(6,8,12,.72) 30%,rgba(6,8,12,.5) 55%,rgba(6,8,12,.82) 100%),linear-gradient(180deg,rgba(6,8,12,.2) 30%,var(--grund) 100%)}
+.hk{display:flex;align-items:center;gap:1rem}
+.hk .crest{width:5.25rem;height:5.25rem;border-radius:.75rem;overflow:hidden;border:2px solid var(--heim);box-shadow:0 .5rem 1.4rem rgba(0,0,0,.5);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk em{font-style:normal;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.hk h1{margin:.12rem 0 .25rem;font:400 2.5rem/1 var(--haus);color:#fff;white-space:nowrap}
+.hk span.lage{font-size:.97rem;color:var(--leise)} .hk span.lage b{color:var(--creme);font-weight:600}
+.kpis{display:flex;gap:.5rem;justify-content:center;min-width:0}
+.kpi{min-width:7.2rem;padding:.55rem 1.15rem .62rem 1.25rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.kpi strong{display:flex;align-items:center;gap:.4rem;font-size:2rem;line-height:1;font-weight:700;color:var(--creme);white-space:nowrap;height:2rem}
+.kpi small{font-size:.82rem;color:var(--leise);white-space:nowrap}
+.kpi.zone{border-top:2px solid var(--gut)}
+.fm{display:inline-flex;gap:.18rem}
+.fm i{width:.82rem;height:.82rem;transform:skewX(-14deg);background:var(--gut);border-radius:1px;flex:none} .fm i.n{background:var(--warn)} .fm i.u{background:var(--stumm)} .fm i.x{background:rgba(255,255,255,.1)}
+.kpi .fm i{width:1rem;height:1rem}
+.cta{display:flex;flex-direction:column;align-items:flex-end;gap:.4rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;white-space:nowrap}
+.btn.haupt{height:3.1rem;padding:0 1.5rem;font-size:1.12rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%)}
+.btn.haupt:hover{filter:brightness(1.08)}
+.cta small{font-size:.82rem;color:var(--leise)}
+
+/* RASTER: fuellt die Resthoehe, nichts scrollt */
+.raster{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1.12fr) minmax(0,1fr) auto auto;gap:.72rem;padding:.8rem 1rem .8rem;min-height:0}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;min-width:0;min-height:0}
+#p-tag{grid-column:1/6;grid-row:1} #p-kad{grid-column:1/6;grid-row:2}
+#p-tab{grid-column:6/10;grid-row:1/3}
+#p-ent{grid-column:10/13;grid-row:1} #p-fin{grid-column:10/13;grid-row:2}
+#p-dis{grid-column:1/13;grid-row:3} .ticker{grid-column:1/13;grid-row:4}
+.pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.7rem;flex:none}
+.pk h2{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0;font:400 1.19rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .sp{flex:1} .pk a{font-size:.85rem;font-weight:600;color:var(--gold);white-space:nowrap}
+.pk .marke{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.12rem .5rem;border-radius:.2rem;background:rgba(242,160,61,.18);color:var(--heim);border:1px solid rgba(242,160,61,.5)}
+.pk .marke.g{background:rgba(69,176,201,.14);color:var(--gast);border-color:rgba(69,176,201,.5)}
+.pb{padding:.75rem .9rem;flex:1;min-height:0;display:flex;flex-direction:column}
+
+/* KADER MIT FORM & MORAL */
+.tfk{display:flex;align-items:center;gap:1.1rem;font-size:.88rem;color:var(--leise);white-space:nowrap;flex:none;margin-bottom:.6rem;overflow:hidden}
+.tfk .zz{display:inline-flex;align-items:center;gap:.7rem;padding:.25rem .7rem;border-radius:.4rem;background:var(--flaeche-2);border:1px solid var(--linie)}
+.tfk .zz span{display:inline-flex;align-items:baseline;gap:.25rem} .tfk .zz b{font-size:1.05rem;color:var(--tinte)}
+.pfeil{font-weight:700;letter-spacing:-.12em;font-size:.82em;padding-right:.12em}
+.pfeil.s2,.pfeil.s1{color:var(--gut)} .pfeil.s0{color:var(--stumm);letter-spacing:0} .pfeil.s-1,.pfeil.s-2{color:var(--warn)}
+svg.ges{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
+.kk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.55rem;flex:1;min-height:0}
+.sk{position:relative;border-radius:.55rem;overflow:hidden;border:1px solid var(--linie-2);background:#111;display:block;min-height:0}
+.sk:hover{border-color:var(--gold)}
+.sk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,rgba(4,6,10,.97) 80%)}
+.sk .rg{position:absolute;z-index:1;left:0;top:.5rem;padding:.05rem .6rem .05rem .5rem;background:var(--gold);color:#17120a;font-weight:700;font-size:.88rem;clip-path:polygon(0 0,100% 0,calc(100% - .45rem) 100%,0 100%)}
+.sk .un{position:absolute;z-index:1;left:.5rem;right:.5rem;bottom:.45rem}
+.sk b{display:block;font:400 1.1rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk small{font-size:.78rem;color:var(--leise);white-space:nowrap}
+.sk .ov{display:flex;align-items:center;gap:.22rem;margin-top:.2rem;font-size:.88rem} .sk .ov strong{font-size:1.3rem;line-height:1;color:var(--creme);margin-right:auto}
+.sk .ov .mo{display:inline-flex;align-items:center;gap:.12rem;font-weight:700}
+
+/* KASSE */
+.kas{display:flex;align-items:flex-end;gap:.9rem;flex:none}
+.kas strong{font-size:2.3rem;line-height:.95;color:var(--creme)} .kas small{font-size:.85rem;color:var(--leise);padding-bottom:.15rem}
+.kurve{flex:1;min-height:1.6rem;margin:.35rem 0 .1rem;position:relative}
+.kurve svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kx{display:flex;justify-content:space-between;font-size:.7rem;color:var(--stumm);letter-spacing:.08em;flex:none;margin-bottom:.3rem}
+.zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:baseline;padding:.2rem 0;border-top:1px solid rgba(244,230,196,.07);font-size:.94rem;flex:none;white-space:nowrap}
+.zeile span{overflow:hidden;text-overflow:ellipsis} .zeile small{color:var(--leise);font-size:.8rem;margin-left:.35rem}
+.zeile strong{font-size:1.1rem}
+.zeile.next small{display:block;margin:0}
+.zeile.next{align-items:center;margin-top:.25rem;padding:.3rem .55rem;border:1px solid var(--linie-2);border-radius:.4rem;background:var(--flaeche-2)}
+.apr{flex:none;margin-top:.45rem;font-size:.85rem;color:var(--leise)}
+.apr .kopfz{display:flex;justify-content:space-between} .apr b{color:var(--tinte)}
+.apr .bn{position:relative;height:.5rem;background:rgba(255,255,255,.08);margin-top:.25rem;transform:skewX(-14deg)}
+.apr .bn i{display:block;height:100%;background:var(--gut)} .apr .bn u{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:var(--acht)} .apr .bn u+u{background:var(--warn)}
+/* ===================== RAHMEN ===================== */
+.demo{padding-left:.9rem;position:relative;z-index:90}
+.demo i.tr{width:1px;height:1.1rem;background:#2a3344;flex:none}
+.demo a{cursor:pointer}
+.app{grid-template-rows:minmax(0,1fr);transition:grid-template-columns .22s ease}
+body.pin .app{grid-template-columns:15rem minmax(0,1fr)}
+body.arena:not(.rahmen) .app{grid-template-columns:0rem minmax(0,1fr)}
+
+/* --- Schiene --- */
+.rail{gap:.12rem;transition:width .16s ease,box-shadow .16s ease,transform .25s ease}
+body.pin .rail{width:15rem;box-shadow:none}
+body.pin .rail .grp,body.pin .rail a span.n,body.pin .rail .wer{opacity:1}
+.rail .kopf{display:flex;align-items:center;gap:.7rem;margin-bottom:.35rem;flex:none;white-space:nowrap}
+.rail .logo{margin:0;border-color:var(--heim);position:relative;overflow:visible}
+.rail .logo img{border-radius:.5rem}
+.rail .wer{opacity:0;transition:opacity .16s;line-height:1.1}
+.rail:hover .wer,body.navauf .rail .wer{opacity:1}
+.rail .wer b{display:block;font:400 1.05rem/1.1 var(--haus);color:#fff}
+.rail .wer small{font-size:.8rem;color:var(--leise)}
+.rail .grp{height:1rem;margin-top:.25rem}
+.rail a{height:2.55rem;transition:color .12s,background .12s}
+.rail a.an{background:linear-gradient(90deg,rgba(240,195,90,.2),rgba(240,195,90,.04))}
+.rail a.an::before{display:none}
+.rail .marker{position:absolute;left:0;width:.19rem;height:1.5rem;border-radius:0 2px 2px 0;background:var(--gold);box-shadow:0 0 .7rem rgba(240,195,90,.7);transition:top .26s cubic-bezier(.3,1.3,.5,1)}
+.rail .zahl{top:.1rem}
+.rail a.pinan{color:var(--gold)}
+body.arena:not(.rahmen) .rail{transform:translateX(-100%);box-shadow:none}
+body.arena:not(.rahmen) .railplatz:hover .rail,body.arena.griffauf .rail{transform:none;width:15rem;box-shadow:1.2rem 0 2.5rem rgba(0,0,0,.7)}
+body.arena:not(.rahmen) .railplatz:hover .rail .grp,body.arena:not(.rahmen) .railplatz:hover .rail a span.n,body.arena:not(.rahmen) .railplatz:hover .rail .wer{opacity:1}
+/* Griff: der einzige Rest des Rahmens im Arena-Vollbild */
+.griff{display:none;position:absolute;left:0;top:50%;width:.95rem;height:5.5rem;margin-top:-2.75rem;border-radius:0 .5rem .5rem 0;background:rgba(8,11,17,.78);border:1px solid var(--linie-2);border-left:0;place-items:center;color:var(--creme);font-size:.8rem}
+.griff u{position:absolute;right:-.3rem;top:-.3rem;width:.7rem;height:.7rem;border-radius:50%;background:var(--warn);display:none}
+body.arena:not(.rahmen) .griff{display:grid}
+body.arena:not(.rahmen) .railplatz{width:.95rem}
+body.arena:not(.rahmen) .railplatz:hover .griff{display:none}
+body.arena.wartet .griff u{display:block}
+
+.rechts{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:4.5rem minmax(0,1fr);min-width:0;min-height:0;position:relative;transition:grid-template-rows .28s ease}
+body.arena .rechts{grid-template-rows:0rem minmax(0,1fr)}
+
+/* --- Regieband: EINE Zeile fuer Ort, Unterreiter, Seiten-Slot, Saison, Kasse, Suche, Inbox, Weiter --- */
+.band{position:relative;z-index:40;display:flex;align-items:center;gap:.9rem;height:4.5rem;padding:0 1rem 0 1.25rem;border-bottom:1px solid var(--linie);isolation:isolate;white-space:nowrap;transition:transform .28s ease,opacity .2s}
+body.arena .band{transform:translateY(-100%);opacity:0;pointer-events:none}
+.band .bkul{position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.band .bkul i{background-position:center 36%;background-size:cover;opacity:.5;transition:background-image .4s}
+.band .bkul i:first-child{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);margin-right:-12%}
+.band .bkul i:last-child{-webkit-mask-image:linear-gradient(270deg,#000 70%,transparent);mask-image:linear-gradient(270deg,#000 70%,transparent);margin-left:-12%}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,8,12,.97) 0%,rgba(6,8,12,.8) 28%,rgba(6,8,12,.62) 55%,rgba(6,8,12,.9) 100%)}
+.ort{flex:none;min-width:0}
+.ort em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);height:1rem}
+.ort em span{color:var(--stumm)}
+.ort h1{margin:.1rem 0 0;font:400 1.95rem/1.05 var(--haus);color:#fff}
+.ort.neu em,.ort.neu h1{animation:hoch .3s both} .ort.neu h1{animation-delay:.04s}
+@keyframes hoch{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:none}}
+.reiter{display:flex;align-self:stretch;gap:.1rem;flex:none}
+.reiter a{position:relative;display:flex;align-items:flex-end;padding:0 .62rem .85rem;font-size:.9rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.reiter a:hover{color:var(--tinte)}
+.reiter a.an{color:var(--creme)}
+.reiter a.an::after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:-1px;height:.19rem;background:var(--gold);transform:skewX(-14deg)}
+.slot{flex:1;min-width:0;display:flex;justify-content:center;gap:.45rem;overflow:hidden}
+.slot.neu>*{animation:hoch .3s both} .slot.neu>:nth-child(2){animation-delay:.04s} .slot.neu>:nth-child(3){animation-delay:.08s} .slot.neu>:nth-child(4){animation-delay:.12s}
+.kpi.k{min-width:0;padding:.38rem 1.05rem .42rem 1.1rem}
+.kpi.k .gk{font-size:.64rem;display:block}
+.kpi.k strong{font-size:1.5rem;height:1.6rem}
+.kpi.k strong small{font-weight:500;font-size:.8rem;color:var(--leise)}
+.kpi.k .fm i{width:.82rem;height:.82rem}
+.sl{display:flex;align-items:center;gap:.5rem;padding:.4rem 1.05rem .4rem 1rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%);color:var(--leise)}
+.sl.an{background:linear-gradient(180deg,rgba(240,195,90,.22),rgba(14,19,29,.9));border-top:2px solid var(--gold);color:var(--tinte)}
+.sl u{text-decoration:none;font-weight:700;font-size:.8rem;padding:.1rem .4rem;border:1px solid var(--linie-2);border-radius:.2rem}
+.sl b{display:block;font:400 1.2rem/1 var(--haus);color:inherit}
+.sl small{display:block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.sl strong{font-size:1.5rem;line-height:1;color:var(--creme);margin-left:.5rem}
+.regie{display:flex;align-items:center;gap:.55rem;flex:none}
+.chip{display:flex;flex-direction:column;justify-content:center;gap:.22rem;height:3rem;padding:0 .75rem;border-radius:.5rem;background:rgba(14,19,29,.78);border:1px solid var(--linie)}
+.chip:hover,.ikn:hover{border-color:var(--linie-2);background:var(--flaeche-2)}
+.chip .o{display:flex;align-items:baseline;gap:.4rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--leise)}
+.chip .o b{font-size:1.12rem;letter-spacing:0;color:var(--creme);font-weight:700;text-transform:none}
+.chip .o span{letter-spacing:0;text-transform:none;font-size:.82rem}
+.tk{display:flex;gap:.14rem}
+.tk i{width:.34rem;height:.5rem;transform:skewX(-14deg);background:rgba(255,255,255,.13);border-radius:1px}
+.tk i.s{background:var(--gut)} .tk i.u{background:var(--acht)} .tk i.n{background:var(--warn)}
+.tk i.j{background:var(--gold);box-shadow:0 0 .4rem var(--gold);height:.7rem;margin-top:-.1rem}
+.ikn{position:relative;width:3rem;height:3rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.2rem;color:var(--leise);background:rgba(14,19,29,.78);border:1px solid var(--linie)}
+.ikn kbd{position:absolute;right:.2rem;bottom:.12rem;font:600 .56rem/1 var(--zahl);color:var(--stumm)}
+.ikn .zahl{position:absolute;right:-.3rem;top:-.3rem;min-width:1.05rem;height:1.05rem;border-radius:.55rem;background:var(--warn);color:#fff;font:700 .7rem/1.05rem var(--zahl);text-align:center;padding:0 .2rem}
+.ikn.wack{animation:wack .5s} @keyframes wack{25%{transform:rotate(-14deg)}60%{transform:rotate(10deg)}}
+
+/* --- Taktgeber: Status + Hauptaktion in einem --- */
+.takt{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:.22rem;width:16rem;margin-left:.25rem}
+.tb{position:relative;height:2.6rem;padding:0 1.3rem;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;font-size:1.02rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%);overflow:hidden;white-space:nowrap}
+.tb:hover{filter:brightness(1.08)}
+.tb .fuell{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--gold);z-index:0}
+.tb>*:not(.fuell){position:relative;z-index:1}
+.ts{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--leise);padding-left:.7rem;overflow:hidden}
+.ts:hover{color:var(--tinte)}
+.ts i{width:.5rem;height:.5rem;border-radius:50%;background:var(--acht);flex:none}
+.ts b{color:var(--tinte);font-weight:600}
+.ts span{overflow:hidden;text-overflow:ellipsis}
+/* gesperrt */
+.takt.zu .tb{background:var(--flaeche-3);color:var(--leise);box-shadow:inset 0 0 0 1px var(--linie-2)}
+.takt.zu .ts i{background:var(--warn)}
+.takt.ruck .tb{animation:ruck .3s} @keyframes ruck{25%{transform:translateX(-.3rem)}75%{transform:translateX(.3rem)}}
+/* Aktion laeuft */
+.takt.laeuft .tb{background:var(--flaeche-3);color:var(--creme);cursor:progress}
+.takt.laeuft .tb .fuell{background:linear-gradient(90deg,rgba(240,195,90,.25),rgba(240,195,90,.6));transition:width .18s linear}
+.takt.laeuft .ts i{background:var(--gold);animation:blink .8s infinite alternate} @keyframes blink{to{opacity:.25}}
+.band .lauf{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden;opacity:0}
+.band .lauf::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:lauf 1.1s linear infinite}
+@keyframes lauf{from{left:-30%}to{left:100%}}
+body.s-laeuft .band .lauf{opacity:1}
+/* Spieltag bereit */
+.takt.weiter .tb{animation:puls 1.6s ease-in-out infinite}
+.takt.weiter .tb::after{content:"";position:absolute;top:0;bottom:0;width:2.2rem;left:-3rem;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:glanz 2.4s ease-in-out infinite}
+@keyframes glanz{0%,55%{left:-3rem}100%{left:110%}}
+@keyframes puls{50%{filter:brightness(1.18) drop-shadow(0 0 .5rem rgba(240,195,90,.8))}}
+.takt.weiter .ts i{background:var(--gut)}
+.takt.weiter::before{content:"";position:absolute;inset:-.35rem -.3rem 1rem -.3rem;z-index:-1;background:radial-gradient(closest-side,rgba(240,195,90,.35),transparent);animation:blink 1.6s infinite alternate}
+
+/* --- Aufklapper (Ablauf, Inbox) --- */
+.klapp{position:absolute;z-index:70;top:4.2rem;width:23rem;background:var(--flaeche-1);border:1px solid var(--linie-2);border-radius:var(--r);box-shadow:0 1.2rem 3rem rgba(0,0,0,.7);display:none;white-space:normal;overflow:hidden}
+.klapp.auf{display:block;animation:hoch .18s both}
+.klapp h3{margin:0;padding:.7rem .9rem .55rem;font:400 1.1rem/1 var(--haus);color:var(--creme);border-bottom:1px solid var(--linie)}
+.klapp h3 small{font:600 .72rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--leise);margin-left:.5rem}
+.klapp .ent{max-height:none;min-height:3.2rem;flex:none}
+.klapp .fuss{padding:.5rem .9rem;border-top:1px solid var(--linie);font-size:.82rem;color:var(--leise)}
+#k-ablauf{right:1rem} #k-inbox{right:18rem}
+.ent.ok .tx{color:var(--leise)}
+
+/* --- Buehne und Seitenwechsel --- */
+main.buehne{display:block;position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--grund)}
+.seite{position:absolute;inset:0}
+.seite:not(.an){display:none!important}
+.seite.raus{opacity:0;transform:translateY(-.35rem);transition:opacity .11s ease,transform .11s ease}
+.seite.rein>*{animation:auf .34s cubic-bezier(.2,.8,.3,1) both}
+.seite.rein>:nth-child(2){animation-delay:.03s} .seite.rein>:nth-child(3){animation-delay:.06s} .seite.rein>:nth-child(4){animation-delay:.09s}
+.seite.rein>:nth-child(5){animation-delay:.12s} .seite.rein>:nth-child(6){animation-delay:.15s} .seite.rein>:nth-child(7){animation-delay:.18s}
+@keyframes auf{from{opacity:0;transform:translateY(.9rem)}to{opacity:1;transform:none}}
+/* Sendewisch: nur beim Wechsel in die Arena und zurueck */
+.wisch{position:fixed;inset:0;z-index:200;pointer-events:none;overflow:hidden;display:none}
+.wisch.an{display:block}
+.wisch i{position:absolute;top:-10%;bottom:-10%;width:140%;left:-160%;transform:skewX(-14deg)}
+.wisch i:nth-child(1){background:var(--gold);animation:wisch .72s cubic-bezier(.6,0,.3,1) both}
+.wisch i:nth-child(2){background:#06080c;animation:wisch .72s cubic-bezier(.6,0,.3,1) .07s both}
+.wisch b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 4.2rem/1 var(--haus);color:var(--creme);white-space:nowrap;opacity:0;animation:wtext .72s .07s both}
+.wisch b small{display:block;text-align:center;font:700 1rem/1.6 var(--zahl);letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+@keyframes wisch{0%{left:-160%}45%,55%{left:-20%}100%{left:120%}}
+@keyframes wtext{0%,25%{opacity:0}40%,60%{opacity:1}75%,100%{opacity:0}}
+
+/* --- Meldungen (Bauchbinden unten rechts) --- */
+.meld{position:fixed;z-index:80;right:1rem;bottom:1rem;display:flex;flex-direction:column;gap:.5rem;width:24rem}
+.mb{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem;align-items:center;padding:.65rem .9rem .7rem 1rem;background:rgba(12,16,23,.97);border:1px solid var(--linie-2);border-left:.25rem solid var(--gold);border-radius:.35rem;box-shadow:0 .8rem 2rem rgba(0,0,0,.6);animation:mrein .32s cubic-bezier(.2,.8,.3,1) both;overflow:hidden}
+.mb.w{border-left-color:var(--warn)} .mb.g{border-left-color:var(--gut)}
+.mb .ic{font-size:1.4rem;color:var(--gold)} .mb.w .ic{color:var(--warn)} .mb.g .ic{color:var(--gut)}
+.mb b{display:block;font:400 1.08rem/1.15 var(--haus);color:#fff}
+.mb small{font-size:.86rem;color:var(--leise)}
+.mb a{color:var(--gold);font-weight:600;font-size:.86rem}
+.mb u{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--gold);opacity:.6;animation:ablauf 6s linear both}
+.mb.geht{animation:mraus .25s both}
+@keyframes mrein{from{opacity:0;transform:translateX(2rem)}to{opacity:1;transform:none}}
+@keyframes mraus{to{opacity:0;transform:translateX(2rem)}}
+@keyframes ablauf{from{width:100%}to{width:0}}
+body.arena .meld{display:none}
+
+/* --- Suche (Befehlspalette) --- */
+.schleier{position:fixed;inset:0;z-index:100;background:rgba(2,3,5,.72);display:none;backdrop-filter:blur(3px)}
+.schleier.auf{display:block}
+.pal{position:absolute;left:50%;top:16%;width:38rem;margin-left:-19rem;background:var(--flaeche-1);border:1px solid var(--linie-2);border-radius:var(--r);box-shadow:0 2rem 5rem rgba(0,0,0,.8);overflow:hidden;animation:hoch .18s both}
+.pal input{width:100%;height:3.4rem;padding:0 1.1rem;background:none;border:0;border-bottom:1px solid var(--linie);color:var(--tinte);font:500 1.25rem var(--zahl);outline:0}
+.pal .gk{display:block;padding:.6rem 1.1rem .2rem}
+.pal a{display:flex;align-items:center;gap:.7rem;padding:.5rem 1.1rem;font-size:1.05rem;color:var(--tinte)}
+.pal a img{width:1.8rem;height:1.8rem;border-radius:.25rem;object-fit:cover}
+.pal a svg{font-size:1.2rem;color:var(--leise);width:1.8rem}
+.pal a small{margin-left:auto;color:var(--stumm);font-size:.82rem}
+.pal a.an,.pal a:hover{background:rgba(240,195,90,.14)}
+.pal .fuss{display:flex;gap:1.2rem;padding:.5rem 1.1rem;border-top:1px solid var(--linie);font-size:.8rem;color:var(--stumm)}
+/* --- Office als Blatt --- */
+.blatt{position:absolute;right:0;top:0;bottom:0;width:30rem;background:var(--flaeche-1);border-left:1px solid var(--linie-2);box-shadow:-2rem 0 4rem rgba(0,0,0,.7);display:flex;flex-direction:column;animation:brein .26s cubic-bezier(.2,.8,.3,1) both}
+@keyframes brein{from{transform:translateX(100%)}to{transform:none}}
+.blatt .pk{height:4.5rem} .blatt .pk h2{font-size:1.6rem}
+.blatt .ents{flex:none} .blatt .ent{min-height:4.2rem;flex:none}
+.blatt p{margin:auto 1rem 1rem;font-size:.86rem;color:var(--stumm)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+/* ===================== BEREICH ENTWICKLUNG: TRAINING UND GEBAEUDE (neu, 18.11.) ===================== */
+:root{--pow:#e2574c;--spe:#5fc27a;--men:#5aa2e6;--soc:#e8c34a;--reha:#9aa7ba;--z0:#62d394;--z1:#e8c34a;--z2:#f08a3c;--z3:#ff5a52}
+.reiter a small{font-size:.6rem;margin-left:.3rem;padding:.02rem .3rem;border-radius:.6rem;background:var(--warn);color:#fff;letter-spacing:0;align-self:flex-end;margin-bottom:.15rem}
+.takt.warn .ts i{background:var(--warn);animation:blink .7s infinite alternate}
+.seite{display:grid;gap:.72rem;padding:.8rem 1rem}
+.pk small{font-size:.86rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .seg{margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--linie-2);border-radius:.3rem;overflow:hidden;flex:none}
+.seg a{padding:.16rem .6rem;font-size:.82rem;font-weight:700;letter-spacing:.04em;color:var(--leise);border-left:1px solid var(--linie)}
+.seg a:first-child{border-left:0}
+.seg a:hover{color:var(--tinte);background:var(--flaeche-3)}
+.seg a.an{background:var(--gold);color:#17120a}
+.seg a.an.l{background:var(--z0)} .seg a.an.h{background:var(--z2)}
+.seg a.wu{box-shadow:inset 0 -2px 0 var(--gast)}
+.mk{display:inline-flex;align-items:center;gap:.25rem;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:.1rem .42rem;border-radius:.2rem;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.mk.p{color:var(--gut);border-color:rgba(98,211,148,.5);background:rgba(98,211,148,.1)}
+.mk.n{color:var(--gast);border-color:rgba(69,176,201,.5);background:rgba(69,176,201,.1)}
+.mk.w{color:var(--warn);border-color:rgba(255,96,88,.55);background:rgba(255,96,88,.12)}
+.mk.a{color:var(--acht);border-color:rgba(243,181,74,.5);background:rgba(243,181,74,.1)}
+.mk.g{color:var(--gold);border-color:rgba(240,195,90,.55);background:rgba(240,195,90,.12)}
+.mk.neu{color:#c9a7ff;border-color:rgba(201,167,255,.5);background:rgba(201,167,255,.1)}
+.ax{display:inline-block;width:.55rem;height:.55rem;border-radius:1px;transform:skewX(-14deg);flex:none}
+.ax.a0{background:var(--pow)} .ax.a1{background:var(--spe)} .ax.a2{background:var(--men)} .ax.a3{background:var(--soc)}
+.dk{display:inline-block;min-width:2.3rem;text-align:center;font-weight:700;font-size:.8rem;letter-spacing:.04em;padding:.08rem .3rem;border-radius:.2rem;background:var(--flaeche-3);color:var(--creme)}
+.kn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;height:2.3rem;padding:0 1rem;font-weight:700;font-size:.92rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--linie-2);border-radius:.3rem;color:var(--creme);white-space:nowrap}
+.kn:hover{border-color:var(--gold);color:#fff}
+.kn.gold{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.kn.rot{background:rgba(255,96,88,.16);border-color:var(--warn);color:#ffd9d6}
+.kn.zu{opacity:.45;cursor:not-allowed}
+.hinw{font-size:.84rem;color:var(--leise);line-height:1.3}
+/* ===================== GEMEINSAME BAUSTEINE DER VIER SEITEN-MOCKUPS (18.11., fehlende Seiten) ===================== */
+:root{--chris:#F2A03D;--franky:#45B0C9;--ramona:#c9a7ff;--ki:#66738a}
+.demo{gap:.6rem}
+.demo .dg{display:inline-flex;gap:.3rem;align-items:center}
+.pb.sc{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#2a3344 transparent}
+.pb.eng{padding:.45rem .5rem}
+.pk h2{flex:none}
+.pk small{min-width:0}
+.pk .zz{font-size:.8rem;font-weight:700;color:var(--leise);padding:.05rem .45rem;border:1px solid var(--linie-2);border-radius:.6rem}
+.pk .zz.w{color:#fff;background:var(--warn);border-color:var(--warn)}
+.ptr{width:2.5rem;height:2.5rem;border-radius:.4rem;object-fit:cover;object-position:center 18%;border:1px solid var(--linie-2);flex:none;background:#111}
+.ptr.k{width:1.9rem;height:1.9rem;border-radius:.3rem}
+.ptr.g{width:5.5rem;height:5.5rem;border-radius:.6rem}
+.lg{width:2.2rem;height:2.2rem;border-radius:.35rem;object-fit:cover;border:1px solid var(--linie-2);flex:none}
+.lg.k{width:1.5rem;height:1.5rem;border-radius:.25rem}
+/* Menschen am Tisch: Chris, Franky, Ramona, KI */
+.mn{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;font-weight:700;font-size:.92rem;color:#0b0e14;flex:none;background:var(--ki)}
+.mn.c{background:var(--chris)} .mn.f{background:var(--franky)} .mn.r{background:var(--ramona)} .mn.k{background:#2a3344;color:var(--leise)}
+.mn.g{width:3rem;height:3rem;font-size:1.4rem}
+.mn.s{width:1.3rem;height:1.3rem;font-size:.7rem}
+/* schraeger Balken */
+.bal{position:relative;height:.5rem;background:rgba(255,255,255,.08);transform:skewX(-14deg);border-radius:1px;min-width:2rem}
+.bal i{display:block;height:100%;background:var(--gold);border-radius:1px}
+.bal i.g{background:var(--gut)} .bal i.w{background:var(--warn)} .bal i.a{background:var(--acht)} .bal i.b{background:var(--gast)}
+.bal u{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:#fff}
+.bal s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(90deg,rgba(240,195,90,.5) 0 2px,transparent 2px 5px)}
+/* Kachel mit Zahl */
+.ka{padding:.5rem .7rem .55rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem;min-width:0}
+.ka strong{display:block;font-size:1.6rem;line-height:1.05;color:var(--creme);white-space:nowrap}
+.ka strong small{font-size:.85rem;font-weight:500;color:var(--leise)}
+.ka small{font-size:.82rem;color:var(--leise)}
+.kas3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.kas2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.kas4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+/* Abschnittstitel in einer Karte */
+.ab{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 .4rem;flex:none}
+.ab:first-child{margin-top:0}
+.ab::after{content:"";flex:1;height:1px;background:var(--linie)}
+.ab b{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:700;white-space:nowrap}
+.ab span{font-size:.82rem;color:var(--stumm);white-space:nowrap}
+/* Schalter */
+.sw{position:relative;width:2.9rem;height:1.5rem;border-radius:.2rem;background:var(--flaeche-3);border:1px solid var(--linie-2);flex:none;transform:skewX(-14deg);transition:background .15s}
+.sw::after{content:"";position:absolute;top:.14rem;left:.14rem;width:1.1rem;height:1.1rem;background:var(--leise);border-radius:1px;transition:left .15s,background .15s}
+.sw.an{background:rgba(240,195,90,.3);border-color:var(--gold)} .sw.an::after{left:1.55rem;background:var(--gold)}
+.txt{font-size:.95rem;line-height:1.35;color:var(--leise)} .txt b{color:var(--tinte);font-weight:600}
+.neu-m{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:.05rem .35rem;border-radius:.2rem;color:#c9a7ff;border:1px solid rgba(201,167,255,.5);background:rgba(201,167,255,.1);white-space:nowrap;vertical-align:.1em}
+.leer{margin:auto;text-align:center;color:var(--leise);font-size:1rem;max-width:26rem}
+.leer b{display:block;font:400 1.5rem/1.2 var(--haus);color:var(--creme);margin-bottom:.3rem}
+.leer svg{font-size:2.6rem;color:var(--gut);margin-bottom:.4rem}
+
+/* ===================== TRANSFER-BILANZ DES VORSTANDS (07.12.) ===================== */
+:root{--k-rot:#ff7a6e;--k-gruen:#5fd68a;--k-blau:#6fb0ff;--k-gelb:#f3cf5a;--neu:#c9a7ff}
+.kls{display:inline-flex;align-items:center;gap:.25rem;font-weight:700;font-size:.9rem;color:var(--kf,var(--leise));white-space:nowrap}
+.kls img{width:1.05rem;height:1.05rem;object-fit:contain;display:inline-block}
+.rs{display:inline-flex;align-items:center;gap:.22rem;font-size:.86rem;color:var(--leise);white-space:nowrap}
+.rs img{width:1rem;height:1rem;object-fit:contain;opacity:.85}
+.reiter a small{margin-left:.35rem;font-size:.62rem;letter-spacing:.1em;padding:.05rem .3rem;border-radius:.2rem;color:var(--neu);border:1px solid rgba(201,167,255,.5);align-self:flex-end;margin-bottom:.1rem}
+/* Stempel: das Urteil als Wort */
+.st{display:inline-flex;align-items:center;justify-content:center;height:1.7rem;padding:0 .85rem;font-weight:700;font-size:.86rem;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;clip-path:polygon(.45rem 0,100% 0,calc(100% - .45rem) 100%,0 100%);background:var(--sf);color:#10130b}
+.st.u5{--sf:var(--gold)} .st.u4{--sf:var(--gut)} .st.u3{--sf:#c9cfda} .st.u2{--sf:var(--acht)} .st.u1{--sf:var(--warn);color:#fff}
+.st.u0{background:none;color:var(--leise);box-shadow:inset 0 0 0 1px var(--linie-2);clip-path:none;border-radius:.2rem;border:1px dashed var(--stumm)}
+.st.g{height:2.5rem;padding:0 1.4rem;font-size:1.25rem}
+.vsb{position:relative;display:block;border-radius:.6rem;overflow:hidden;border:2px solid rgba(244,230,196,.3);background:#141a25;flex:none}
+.vsb img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;image-rendering:pixelated}
+.zitat{position:relative;font-size:1.22rem;line-height:1.28;color:var(--tinte);padding:.7rem 1rem .75rem 1.1rem;background:var(--flaeche-2);border:1px solid var(--linie);border-left:.19rem solid var(--k-rot);border-radius:0 .5rem .5rem 0}
+.zitat b{color:var(--creme);font-weight:600}
+.zitat.k{font-size:1.05rem;padding:.55rem .8rem .6rem .9rem}
+
+/* --- Ansicht 1: Halbzeit-Bilanz --- */
+.seite.tb1{grid-template-columns:minmax(0,1fr) 29rem;grid-template-rows:12.6rem minmax(0,1fr) 17.4rem}
+#b-kopf{grid-column:1;grid-row:1;flex-direction:row;align-items:stretch;gap:1rem;padding:.8rem 1rem}
+#b-tab{grid-column:1;grid-row:2}
+#b-unten{grid-column:1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.05fr);gap:.72rem;min-height:0}
+#b-urteil{grid-column:2;grid-row:1/4}
+#b-kopf .vsb{width:8.6rem}
+#b-kopf .mitte{flex:1;min-width:0;display:flex;flex-direction:column;gap:.5rem;justify-content:center}
+#b-kopf .wer{display:flex;align-items:baseline;gap:.7rem;white-space:nowrap}
+#b-kopf .wer h2{margin:0;font:400 1.7rem/1 var(--haus);color:#fff}
+#b-kopf .wer small{font-size:.9rem;color:var(--leise)}
+#b-kopf .rechts2{flex:none;width:34rem;display:flex;flex-direction:column;gap:.5rem;justify-content:center}
+.gesamt{display:flex;align-items:center;gap:.9rem;padding:.55rem .8rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem}
+.gesamt .gk{display:block} .gesamt span.e{font-size:.92rem;color:var(--leise);line-height:1.2} .gesamt span.e b{color:var(--tinte)}
+.gesamt .sp{flex:1}
+.ka strong.plus{color:var(--gut)} .ka strong.minus{color:var(--warn)}
+/* Tabelle */
+table.tt{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}
+.tt th{height:2.3rem;padding:0 .45rem;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise);text-align:right;white-space:nowrap;border-bottom:1px solid var(--linie);cursor:pointer;user-select:none;line-height:1.1}
+.tt th:hover{color:var(--tinte)} .tt th.an{color:var(--gold)} .tt th.an::after{content:" ▼"} .tt th.an.auf::after{content:" ▲"}
+.tt th.l,.tt td.l{text-align:left} .tt th.m,.tt td.m{text-align:center}
+.tt th small{display:block;font-size:.62rem;letter-spacing:.06em;color:var(--stumm);font-weight:600;text-transform:none}
+.tt td{padding:0 .45rem;text-align:right;font-size:1.22rem;font-weight:600;color:var(--tinte);border-bottom:1px solid var(--linie);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt tbody tr{cursor:pointer} .tt thead tr{height:2.3rem} .tt tbody tr:hover{background:rgba(240,195,90,.07)}
+.tt td small{display:block;font-size:.8rem;font-weight:500;color:var(--leise);line-height:1.15}
+.tt td.sp{padding-left:.7rem} .tt .spz{display:flex;align-items:center;gap:.7rem;min-width:0}
+.tt .spz img.p{width:4.2rem;height:4.2rem;border-radius:.45rem;object-fit:cover;object-position:center 18%;border:2px solid var(--kf);flex:none}
+.tt .spz b{display:block;font:400 1.22rem/1.1 var(--haus);color:#fff;white-space:nowrap}
+.tt .spz span.u{display:flex;gap:.6rem;margin-top:.2rem}
+.tt tfoot tr{height:2.6rem} .tt td:last-child,.tt th:last-child{padding-right:.8rem} .tt tfoot td{font-size:1.05rem;color:var(--creme);border-bottom:0;background:rgba(244,230,196,.04)}
+.tt tfoot td.l{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:700}
+.mo{display:inline-flex;align-items:center;gap:.25rem;justify-content:flex-end} .mo i{font-style:normal;color:var(--stumm);font-size:.9rem}
+/* unten: drei Karten */
+.zl{display:grid;grid-template-columns:7.2rem minmax(0,1fr) 3.4rem;gap:.6rem;align-items:center;flex:1;min-height:0}
+.zl b{font:400 1.02rem/1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.zl .v{font-size:1.1rem;font-weight:700;text-align:right}
+.spur{position:relative;height:1.15rem;background:rgba(255,255,255,.06);transform:skewX(-14deg);border-radius:1px}
+.spur i{position:absolute;left:0;top:0;bottom:0;background:var(--kf);opacity:.9;border-radius:1px}
+.spur u{position:absolute;top:-.3rem;bottom:-.3rem;width:.16rem;background:#fff;box-shadow:0 0 .3rem rgba(0,0,0,.8)}
+.leg{display:flex;gap:1rem;font-size:.82rem;color:var(--leise);margin-top:.35rem;flex:none;white-space:nowrap}
+.leg i{display:inline-block;vertical-align:-.1em;margin-right:.3rem}
+.leg i.ba{width:1.1rem;height:.6rem;background:var(--leise);transform:skewX(-14deg)} .leg i.ma{width:.16rem;height:.95rem;background:#fff} .leg i.pk1{width:.6rem;height:.6rem;border-radius:50%;background:#4a566b}
+svg.wolke{width:100%;flex:1;min-height:0;display:block}
+svg.wolke text{font-family:var(--zahl);fill:var(--leise);font-size:11px}
+svg.wolke text.n{fill:#fff;font-size:12.5px;font-weight:600}
+.gp{display:grid;grid-template-columns:minmax(0,1fr) 2.6rem 3.2rem 3.6rem 3.8rem;gap:.1rem .4rem;align-items:center;font-size:1.02rem;font-weight:600;flex:1;min-height:0;align-content:space-evenly}
+.gp>*{text-align:right;white-space:nowrap} .gp>.n{text-align:left;display:flex;align-items:center;gap:.45rem;min-width:0}
+.gp .n img{width:1.7rem;height:1.7rem;border-radius:.25rem;object-fit:cover;object-position:center 18%;flex:none}
+.gp .n b{font:400 1rem/1 var(--haus);color:#fff;overflow:hidden}
+.gp .h{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.gp .tr2{grid-column:1/-1;height:1px;background:var(--linie)}
+.gp .s{color:var(--creme)} .gp .s.n{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:700}
+/* rechte Spalte: so urteilt der Vorstand */
+.dok{display:grid;grid-template-columns:8.4rem minmax(0,1fr) 2.6rem;gap:.42rem .6rem;align-items:center;font-size:1rem}
+.dok span{color:var(--tinte);white-space:nowrap} .dok b{text-align:right;color:var(--creme)}
+.dok small{grid-column:1/-1;font-size:.84rem;color:var(--leise);line-height:1.2;margin-top:-.25rem}
+.stufen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.36rem .7rem;align-items:center;font-size:.92rem;color:var(--leise)}
+.stufen .st{justify-self:start;height:1.5rem;font-size:.78rem}
+.meter{position:relative;height:1.1rem;display:grid;grid-template-columns:30fr 15fr 13fr 12fr 30fr;gap:2px;transform:skewX(-14deg);margin:1.5rem .3rem .2rem}
+.meter i{border-radius:1px;opacity:.85} .meter i:nth-child(1){background:var(--warn)} .meter i:nth-child(2){background:var(--acht)} .meter i:nth-child(3){background:#c9cfda} .meter i:nth-child(4){background:var(--gut)} .meter i:nth-child(5){background:var(--gold)}
+.meter u{position:absolute;top:-.45rem;bottom:-.45rem;width:.2rem;margin-left:-.1rem;background:#fff;box-shadow:0 0 .5rem #000;text-decoration:none}
+.meter u b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%) skewX(14deg);font-size:1.25rem;line-height:1.1;color:#fff;white-space:nowrap}
+.mskala{display:grid;grid-template-columns:30fr 15fr 13fr 12fr 30fr;font-size:.74rem;color:var(--stumm);margin:0 .3rem}
+.vert{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:.4rem;align-items:center;text-align:center}
+.vert .ka strong{font-size:1.75rem} .vert>span{color:var(--stumm);font-size:1.1rem}
+.wirk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3rem;margin-top:.7rem}
+.wirk span{display:flex;flex-direction:column;align-items:center;gap:.25rem} .wirk .st{height:1.35rem;font-size:.62rem;padding:0 .4rem;letter-spacing:.04em;width:100%} .wirk b{font-size:1.15rem}
+.gen{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.45rem .7rem;align-items:center;font-size:1.02rem}
+.gen img{width:2rem;height:2rem;object-fit:contain} .gen span{color:var(--tinte)} .gen b{font-size:1.2rem;color:var(--creme);text-align:right} .gen b.n{font-size:.92rem;font-weight:600;color:var(--acht)}
+/* --- Ansicht 2: Detailkarte --- */
+.seite.tb2{grid-template-columns:26rem minmax(0,1fr) 32rem;grid-template-rows:minmax(0,1fr)}
+#d-mitte{display:grid;grid-template-rows:minmax(0,1fr) 20.5rem;gap:.72rem;min-height:0;min-width:0}
+#d-mitte2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:.72rem;min-height:0}
+.wahl{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;padding:.55rem .7rem;border-bottom:1px solid var(--linie);flex:none}
+.wahl a{position:relative;height:3.4rem;border-radius:.4rem;overflow:hidden;border:1px solid var(--linie-2);opacity:.55}
+.wahl a img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.wahl a.an{opacity:1;border:2px solid var(--gold)} .wahl a:hover{opacity:1}
+.bild{position:relative;flex:1;min-height:0;overflow:hidden;border-bottom:1px solid var(--linie)}
+.bild img.g{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 14%}
+.bild::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(6,8,12,.96) 92%)}
+.bild .un{position:absolute;z-index:1;left:1rem;right:1rem;bottom:.8rem}
+.bild .un h2{margin:0 0 .3rem;font:400 2.3rem/1 var(--haus);color:#fff}
+.bild .un .u{display:flex;gap:.8rem;align-items:center}
+.bild .un .ovr{margin-left:auto;font-size:1rem;color:var(--leise)} .bild .un .ovr b{font-size:1.7rem;color:var(--creme)}
+.bild .stp{position:absolute;z-index:1;left:1rem;top:1rem}
+.kauf{display:grid;grid-template-columns:1fr auto;gap:.34rem 1rem;font-size:1rem;color:var(--leise);padding:.7rem 1rem;flex:none}
+.kauf b{color:var(--tinte);text-align:right;font-weight:600;white-space:nowrap} .kauf b.gr{font-size:1.45rem;line-height:1;color:var(--creme)} .kauf b small{display:block;font-size:.82rem;font-weight:500;color:var(--leise)}
+.vz2{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:.7rem;padding:0 1rem .9rem;flex:none;align-items:start}
+.vz2 .vsb{width:4.2rem;height:4.9rem}
+/* Einsatz-Raster */
+.tage{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.4rem;flex:1;min-height:0}
+.tag{display:grid;grid-template-rows:1.3rem minmax(0,1fr) minmax(0,1fr);gap:.35rem;min-height:0}
+.tag>em{font-style:normal;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--stumm);text-align:center}
+.ez{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.1rem;padding:.4rem .2rem .45rem;border-radius:.45rem;background:var(--flaeche-2);border:1px solid var(--linie);overflow:hidden;min-height:0;text-align:center}
+.ez .dn{position:absolute;top:.4rem;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.8rem;color:var(--leise);font-weight:600;z-index:1;white-space:nowrap}
+.ez .dn img{width:2rem;height:2rem;object-fit:contain}
+.ez .saeule{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,var(--kf),transparent);opacity:.38}
+.ez strong{position:relative;font-size:1.85rem;line-height:1;color:#fff}
+.ez small{position:relative;font-size:.78rem;color:var(--leise);line-height:1.15;white-space:nowrap}
+.ez.b1{border-color:var(--gold)} .ez.b1 small b{color:var(--gold)}
+.ez.aus{background:none;border-style:dashed} .ez.aus .dn{opacity:.45} .ez.aus small{color:var(--stumm)}
+.ez.verl{background:repeating-linear-gradient(135deg,rgba(255,96,88,.14) 0 .4rem,transparent .4rem .8rem);border-color:rgba(255,96,88,.5)} .ez.verl small{color:var(--warn);font-weight:700}
+.bd{display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;gap:.2rem .7rem;align-items:center;flex:1;min-height:0;align-content:space-evenly}
+.bd img{width:2.4rem;height:2.4rem;object-fit:contain}
+.bd b{display:block;font:400 1.15rem/1.1 var(--haus);color:#fff} .bd small{font-size:.86rem;color:var(--leise)}
+.bd strong{font-size:1.7rem;color:var(--creme);text-align:right} .bd strong small{font-weight:500}
+.kr{display:grid;grid-template-columns:1.5rem 9.8rem minmax(0,1fr) 2.8rem;gap:0 .5rem;align-items:center;flex:1;min-height:0;font-size:.95rem;align-content:space-between}
+.kr span{color:var(--stumm);text-align:right;font-weight:700} .kr b{font-weight:600;color:var(--leise);white-space:nowrap;overflow:hidden}
+.kr b.ich{font:400 1rem/1 var(--haus);color:#fff} .kr em{font-style:normal;text-align:right;font-weight:700;color:var(--tinte)}
+.kr .bal{height:.55rem} .kr .cut{grid-column:1/-1;height:0;border-top:1px dashed var(--linie-2);position:relative;margin:.05rem 0}
+.kr .cut u{position:absolute;right:0;top:-.5rem;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);background:var(--flaeche-1);padding-left:.4rem;text-decoration:none;font-weight:700}
+/* Erwartung gegen heute */
+.eh{display:grid;grid-template-columns:minmax(0,1fr) 5.2rem 5.2rem 4.6rem;gap:.5rem .6rem;align-items:center;font-size:1.02rem}
+.eh .h{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:700;text-align:right} .eh .h:first-child{text-align:left}
+.eh span{color:var(--tinte);line-height:1.1} .eh span small{display:block;font-size:.8rem;color:var(--leise)}
+.eh b{text-align:right;font-size:1.25rem;color:var(--creme);white-space:nowrap} .eh b.s{color:var(--leise);font-weight:600}
+.eh em{font-style:normal;text-align:right;font-weight:700;font-size:1.1rem;white-space:nowrap}
+.eh .tr2{grid-column:1/-1;height:1px;background:var(--linie)}
+.teile{display:grid;grid-template-columns:8.2rem minmax(0,1fr) 2.4rem 3.4rem;gap:.42rem .6rem;align-items:center;font-size:1rem}
+.teile span{color:var(--tinte);white-space:nowrap} .teile b{text-align:right;color:var(--creme);font-size:1.15rem} .teile small{text-align:right;color:var(--stumm);font-size:.84rem}
+.akt{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.akt a{height:2.5rem;display:flex;align-items:center;justify-content:center;gap:.4rem;font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;color:var(--creme);background:var(--flaeche-2);border:1px solid var(--linie-2);border-radius:.4rem;white-space:nowrap}
+.akt a:hover{border-color:var(--gold);color:var(--gold)}
+/* --- Ansicht 3: Meldung und Karte --- */
+.seite.tb3{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 30rem;grid-template-rows:minmax(0,1fr)}
+.post{display:flex;gap:1rem;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid var(--linie);flex:none}
+.post .vsb{width:5.4rem;height:6.2rem}
+.post em{font-style:normal;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.post h3{margin:.15rem 0 .25rem;font:400 1.75rem/1.05 var(--haus);color:#fff}
+.post small{font-size:.9rem;color:var(--leise)}
+.brief{padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem;flex:1;min-height:0}
+.brief p{margin:0;font-size:1.15rem;line-height:1.35;color:var(--tinte)} .brief p b{color:var(--creme)}
+.bz{display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto auto;gap:1rem;align-items:center;padding:.75rem .9rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.45rem}
+.bz img{width:4.2rem;height:4.2rem;border-radius:.4rem;object-fit:cover;object-position:center 18%;border:2px solid var(--kf)}
+.bz b{display:block;font:400 1.4rem/1.15 var(--haus);color:#fff} .bz small{font-size:1rem;color:var(--leise)}
+.bz strong{font-size:1.35rem;color:var(--creme);text-align:right;white-space:nowrap} .bz strong small{display:block;font-weight:500;font-size:.78rem}
+.brief .fuss{margin-top:auto;display:flex;gap:.6rem;align-items:center}
+.btn.neben{height:3.1rem;padding:0 1.3rem;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--creme);border:1px solid var(--linie-2);border-radius:.3rem}
+.nds{display:flex;flex-direction:column;gap:.72rem;padding:.9rem;flex:1;min-height:0}
+.nk{display:flex;flex-direction:column;gap:.5rem;padding:.8rem .95rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.55rem;min-height:0}
+.nk.haupt{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.12),var(--flaeche-2) 55%);flex:1}
+.nk h4{margin:0;display:flex;align-items:center;gap:.6rem;font:400 1.3rem/1.1 var(--haus);color:#fff} .nk h4 svg{color:var(--gold);font-size:1.3rem} .nk h4 .st{margin-left:auto}
+.nk p{margin:0;font-size:1rem;line-height:1.3;color:var(--leise)} .nk p b{color:var(--tinte)}
+.nk .reihe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;flex:1;min-height:0}
+.nk .reihe a{position:relative;border-radius:.45rem;overflow:hidden;border:2px solid var(--kf);min-height:0;background:#111}
+.nk .reihe a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 16%}
+.nk .reihe a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(4,6,10,.96) 85%)}
+.nk .reihe a>span{position:absolute;z-index:1;left:.45rem;right:.45rem;bottom:.45rem;display:flex;flex-direction:column;gap:.25rem;align-items:flex-start}
+.nk .reihe a>span b{font:400 1.05rem/1 var(--haus);color:#fff;white-space:nowrap}
+.nk .reihe a>span .st{height:1.35rem;font-size:.68rem;padding:0 .55rem}
+.zs{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:0 .8rem}
+.zs i{position:relative;justify-self:center;width:.95rem;height:.95rem;margin-top:.2rem;border-radius:50%;border:2px solid var(--stumm);background:var(--flaeche-1)}
+.zs i.an{border-color:var(--gold);background:var(--gold);box-shadow:0 0 .6rem rgba(240,195,90,.7)}
+.zs i::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:4.6rem;margin-left:-1px;background:var(--linie-2)}
+.zs div:last-of-type{padding-bottom:0} .zs i.letzt::after{display:none}
+.zs div{padding-bottom:.75rem} .zs div b{display:block;font:400 1.1rem/1.15 var(--haus);color:#fff} .zs div small{font-size:.92rem;line-height:1.25;color:var(--leise);display:block}
+.wen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem .7rem;align-items:center;font-size:.98rem;color:var(--leise)} .wen b{color:var(--tinte);font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-spieler" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-bau" viewBox="0 0 24 24"><path d="M3 21V10l9-6 9 6v11M3 21h18M9 21v-7h6v7"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-scout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-5-1.5-5 .8 0 2.6 5 1.4 5 4.2 0 2.2-4.2 2.2-5.4.4M12 6v12"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-karte" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M8 21V9h8v12M2 21v-7h6M16 21v-9h6v9M1 21h22"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-buero" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></symbol>
+  <symbol id="i-flagge" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></symbol>
+  <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-ton" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9c1.5 1.5 1.5 4.5 0 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-rahmen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/></symbol>
+  <symbol id="i-stern" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></symbol>
+  <symbol id="i-waage" viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M4 8h16M4 8l-2 6h6zM20 8l-2 6h6z"/></symbol>
+  <symbol id="i-schloss" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-kreuz" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8M4 5v4h4M12 8v5l3 2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-hoch" viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-werk" viewBox="0 0 24 24"><path d="M14 6a4 4 0 005 5l-9 9-4-4 9-9zM5 19l-2 2"/></symbol>
+  <symbol id="i-herz" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+  <symbol id="i-ziel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+  <symbol id="i-ki" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="2"/><path d="M12 7V3M9 12v2M15 12v2M2 12v3M22 12v3"/></symbol>
+  <symbol id="i-g0" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-g1" viewBox="0 0 24 24"><path d="M3 18v-6h18v6M3 12V7M7 12V9h5v3M3 20v-2M21 20v-2"/></symbol>
+  <symbol id="i-g2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-g3" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-g4" viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></symbol>
+  <symbol id="i-g5" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6"/><ellipse cx="12" cy="12" rx="5" ry="2.5"/></symbol>
+  <symbol id="i-g6" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/></symbol>
+  <symbol id="i-g7" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></symbol>
+  <symbol id="i-rad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-pokal" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 5H4a3 3 0 003 4M17 5h3a3 3 0 01-3 4M12 14v3M8 20h8"/></symbol>
+  <symbol id="i-vertrag" viewBox="0 0 24 24"><path d="M6 3.5h9l4 4v13H6zM14.5 3.5V8H19M9 12h6M9 15.5h4"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 6.5l-3.5 3a1.6 1.6 0 002.2 2.3L13 9.5l5 4.5M2.5 7L7 5l5 1.5L17 5l4.5 2M6 13l4 4a1.5 1.5 0 002.1-2.1"/></symbol>
+  <symbol id="i-zeitung" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2h-1M7 9h7M7 12.5h7M7 16h4"/></symbol>
+  <symbol id="i-auge" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-nebel" viewBox="0 0 24 24"><path d="M4 8h13M7 12h13M4 16h10M17 16h3"/></symbol>
+  <symbol id="i-griff" viewBox="0 0 24 24"><path d="M9 6v.1M15 6v.1M9 12v.1M15 12v.1M9 18v.1M15 18v.1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5zM8 3v6h8V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-uhr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-kopie" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></symbol>
+  <symbol id="i-muell" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-krone" viewBox="0 0 24 24"><path d="M3 18l-1-10 6 4 4-7 4 7 6-4-1 10zM3 21h18"/></symbol>
+  <symbol id="i-u" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-o" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+</defs></svg>
+
+<div class="demo" id="demo"></div>
+
+<div class="app">
+  <div class="railplatz">
+    <nav class="rail" id="rail" aria-label="Hauptnavigation">
+      <i class="marker" id="marker"></i>
+      <div class="kopf"><span class="logo" title="Aktives Team wechseln"><img src="../team-logos/D-P.jpg" alt=""></span><span class="wer"><b>Death Peaches</b><small>Liga 1 · Team wechseln ▾</small></span></div>
+      <div class="grp">Spieltag</div>
+      <a><svg class="i"><use href="#i-home"/></svg><span class="n">Home</span></a>
+      <a><svg class="i"><use href="#i-post"/></svg><span class="zahl" id="r-post">3</span><span class="n">Inbox</span></a>
+      <a><svg class="i"><use href="#i-liste"/></svg><span class="n">Einsatzliste</span></a>
+      <a><svg class="i"><use href="#i-arena"/></svg><span class="n">Arena</span></a>
+      <a><svg class="i"><use href="#i-tab"/></svg><span class="n">Saisonstand</span></a>
+      <div class="grp">Team</div>
+      <a><svg class="i"><use href="#i-team"/></svg><span class="n">Teams</span></a>
+      <a><svg class="i"><use href="#i-spieler"/></svg><span class="n">Spieler</span></a>
+      <a><svg class="i"><use href="#i-train"/></svg><span class="n">Entwicklung</span></a>
+      <div class="grp">Markt</div>
+      <a><svg class="i"><use href="#i-markt"/></svg><span class="n">Transfermarkt</span></a>
+      <a><svg class="i"><use href="#i-scout"/></svg><span class="n">Scouting</span></a>
+      <a><svg class="i"><use href="#i-geld"/></svg><span class="n">Finanzen</span></a>
+      <div class="grp">Welt</div>
+      <a><svg class="i"><use href="#i-rank"/></svg><span class="n">Ranks</span></a>
+      <a><svg class="i"><use href="#i-kal"/></svg><span class="n">Spielplan</span></a>
+      <span class="luecke"></span>
+      <a><svg class="i"><use href="#i-buero"/></svg><span class="n">Office</span></a>
+      <a><svg class="i"><use href="#i-rad"/></svg><span class="n">Einstellungen</span></a>
+      <a><svg class="i"><use href="#i-flagge"/></svg><span class="n">Fehler melden</span></a>
+      <a><svg class="i"><use href="#i-pin"/></svg><span class="n">Schiene anheften</span></a>
+    </nav>
+  </div>
+
+  <div class="rechts">
+    <header class="band" id="band">
+      <div class="bkul"><i style="background-image:url(../sprites/kulissen/speed-schach/zug.jpg)"></i><i style="background-image:url(../sprites/kulissen/i-spy/lostplace.jpg)"></i></div>
+      <div class="ort" id="ort"><em id="b-krume"></em><h1 id="b-titel"></h1></div>
+      <nav class="reiter" id="b-reiter"></nav>
+      <div class="slot" id="b-slot"></div>
+      <div class="regie">
+        <a class="chip" title="Spielplan"><span class="o">Saison 2 · Spieltag <b class="t">10</b><span>/ 20</span></span><span class="tk" id="b-tk"></span></a>
+        <a class="chip" title="Finanzen"><span class="o">Kasse</span><span class="o"><b class="t">18,5 C</b></span></a>
+        <a class="ikn" title="Suche"><svg class="i"><use href="#i-scout"/></svg><kbd>⌘K</kbd></a>
+        <a class="ikn" title="Meldungen"><svg class="i"><use href="#i-glocke"/></svg><span class="zahl" id="b-gz">1</span></a>
+        <div class="takt" id="takt">
+          <button class="tb" id="tb" data-tu="takt"><span class="fuell"></span><span id="tbt"></span><svg class="i"><use href="#i-r"/></svg></button>
+          <button class="ts" id="ts"></button>
+        </div>
+      </div>
+      <i class="lauf"></i>
+    </header>
+
+    <main class="buehne" id="buehne">
+      <div class="seite tb1" id="s-bilanz">
+        <section class="pan" id="b-kopf"></section>
+        <section class="pan" id="b-tab"></section>
+        <div id="b-unten">
+          <section class="pan" id="b-soll"></section>
+          <section class="pan" id="b-wolke"></section>
+          <section class="pan" id="b-gegen"></section>
+        </div>
+        <section class="pan" id="b-urteil"></section>
+      </div>
+      <div class="seite tb2" id="s-detail">
+        <section class="pan" id="d-wer"></section>
+        <div id="d-mitte">
+          <section class="pan" id="d-tage"></section>
+          <div id="d-mitte2">
+            <section class="pan" id="d-beste"></section>
+            <section class="pan" id="d-kader"></section>
+          </div>
+        </div>
+        <section class="pan" id="d-rechnung"></section>
+      </div>
+      <div class="seite tb3" id="s-meldung">
+        <section class="pan" id="m-post"></section>
+        <section class="pan" id="m-karte"></section>
+        <section class="pan" id="m-wann"></section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="meld" id="meld"></div>
+
+<script>
+"use strict";
+/* ---------- Helfer (wie app-rahmen-modern-18-11 / training-modern-18-11) ---------- */
+var q=new URLSearchParams(location.search);
+var $=function(id){return document.getElementById(id)};
+function de(x,nk){return x.toFixed(nk==null?1:nk).replace(".",",")}
+function vz(x,nk){var r=+x.toFixed(nk==null?1:nk);return (r>0?"+":r<0?"−":"±")+de(Math.abs(x),nk)}
+function ic(n){return '<svg class="i"><use href="#i-'+n+'"/></svg>'}
+function schluessel(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}
+function port(n){return "../portraits/"+schluessel(n)+".jpg"}
+function logo(k){return "../team-logos/"+k+".jpg"}
+function kl(x,a,b){return Math.max(a,Math.min(b,x))}
+function pfeil(s){return '<span class="pfeil s'+s+'" title="Form">'+({"2":"▲▲","1":"▲","0":"–","-1":"▼","-2":"▼▼"})[s]+'</span>'}
+function moralFarbe(w){var R=[255,96,88],B=[243,181,74],G=[98,211,148],a=w<50?R:B,b=w<50?B:G,t=w<50?w/50:(w-50)/50;return "rgb("+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*t)}).join(",")+")"}
+function gesicht(w){var m=kl((w-50)/50,-1,1),f=moralFarbe(w),y=15+m*-1.2,c=y+m*4.2;
+  return '<svg class="ges" viewBox="0 0 24 24" aria-label="Moral '+w+'"><title>Moral '+w+'</title><circle cx="12" cy="12" r="10" fill="'+f+'" fill-opacity=".16" stroke="'+f+'" stroke-width="2"/><circle cx="8.6" cy="9.6" r="1.3" fill="'+f+'"/><circle cx="15.4" cy="9.6" r="1.3" fill="'+f+'"/><path d="M7.6 '+y.toFixed(1)+' Q12 '+c.toFixed(1)+' 16.4 '+y.toFixed(1)+'" fill="none" stroke="'+f+'" stroke-width="2" stroke-linecap="round"/></svg>'}
+function mensch(w,kl2){var m={c:"C",f:"F",r:"R",k:"KI"}[w];return '<span class="mn '+w+(kl2?" "+kl2:"")+'" title="'+({c:"Chris",f:"Franky",r:"Ramona",k:"KI"})[w]+'">'+m+'</span>'}
+var HEUTE=1;
+
+/* ---------- Rahmen: Ort, Reiter, Slot, Taktgeber, Demo-Leiste ---------- */
+var RAHMEN={rail:"",krume:"",titel:"",reiter:[],demo:[],notiz:""};
+function rahmenStart(o){RAHMEN=o;
+  var tk="",e=[];for(var i=1;i<=20;i++)tk+='<i class="'+(i<HEUTE?e[i-1]:i===HEUTE?"j":"")+'"></i>';$("b-tk").innerHTML=tk;
+  [].forEach.call(document.querySelectorAll("#rail a"),function(a){var n=a.querySelector(".n");if(n&&n.textContent===o.rail){a.classList.add("an");a.id="railan"}});
+  if(q.get("still")==="1")document.body.classList.add("still");
+  if(q.get("nav")==="auf")document.body.classList.add("navauf");
+}
+function rahmenZeichne(z){
+  $("b-krume").innerHTML=RAHMEN.krume;$("b-titel").textContent=RAHMEN.titel;
+  $("b-reiter").innerHTML=RAHMEN.reiter.map(function(r){return '<a data-s="ans:'+r[0]+'"'+(z.ans===r[0]?' class="an"':'')+'>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</a>'}).join("");
+  $("demo").innerHTML='<b>Mockup 07.12. · '+RAHMEN.titel+'</b>'+RAHMEN.demo.map(function(g){
+    return '<span>'+g[0]+'</span><span class="dg">'+g[2].map(function(w){return '<a data-s="'+g[1]+':'+w[0]+'"'+(String(z[g[1]])===String(w[0])?' class="an"':'')+'>'+w[1]+'</a>'}).join("")+'</span><i class="tr"></i>'}).join("")+'<span>'+RAHMEN.notiz+'</span>';
+  var m=$("marker"),a=$("railan");if(a)m.style.top=(a.offsetTop+a.offsetHeight/2-m.offsetHeight/2)+"px";
+  [].forEach.call(document.querySelectorAll(".seite"),function(s){s.classList.toggle("an",s.id==="s-"+z.ans)});
+}
+function takt(text,status,art,tu){var t=$("takt");t.className="takt"+(art?" "+art:"");$("tbt").textContent=text;$("ts").innerHTML='<i></i><span>'+status+'</span>';$("tb").dataset.tu=tu||"takt"}
+function slot(teile){$("b-slot").innerHTML=teile.map(function(k){return '<div class="kpi k'+(k[3]?" zone":"")+'"><span class="gk">'+k[0]+'</span><strong class="t"'+(k[2]?' style="color:'+k[2]+'"':'')+'>'+k[1]+'</strong></div>'}).join("")}
+function melde(titel,text,art){var d=document.createElement("div");d.className="mb "+(art||"");d.innerHTML='<span class="ic">'+ic(art==="w"?"warn":"check")+'</span><span><b>'+titel+'</b><small>'+text+'</small></span><u></u>';$("meld").appendChild(d);
+  setTimeout(function(){d.classList.add("geht");setTimeout(function(){d.remove()},260)},4200)}
+function urlSetzen(z,schl){var p=new URLSearchParams(location.search);schl.forEach(function(k){p.set(k[1],z[k[0]])});try{history.replaceState(null,"","?"+p.toString())}catch(e){}}
+/* Klicks: data-s="schluessel:wert" setzt Zustand, data-tu="aktion[:arg]" ruft TU[aktion](arg) */
+function klicks(z,zeichne,TU){document.addEventListener("click",function(ev){
+  var a=ev.target.closest("[data-s],[data-tu]");if(!a)return;
+  if(a.dataset.s){var i=a.dataset.s.indexOf(":"),k=a.dataset.s.slice(0,i),v=a.dataset.s.slice(i+1);z[k]=/^-?\d+$/.test(v)?+v:v;if(TU&&TU["_"+k])TU["_"+k](v);zeichne();return}
+  var t=a.dataset.tu.split(":");if(TU&&TU[t[0]]){TU[t[0]](t[1],a);zeichne()}
+})}
+window.addEventListener("resize",function(){var m=$("marker"),a=$("railan");if(a)m.style.top=(a.offsetTop+a.offsetHeight/2-m.offsetHeight/2)+"px"});
+
+/* ================= TRANSFER-BILANZ DES VORSTANDS (07.12.) ================= */
+var KLF={Hero:"gelb",Bard:"gelb",Badass:"gelb",Tactician:"gelb",Templar:"blau",Mage:"blau",Overseer:"blau",Sprinter:"gruen",Rogue:"gruen",Charger:"gruen",Berserker:"rot",Warlord:"rot",Tank:"rot"};
+function kf(k){return "var(--k-"+KLF[k]+")"}
+function kls(k){return '<span class="kls" style="--kf:'+kf(k)+'" title="Klasse '+k+'"><img src="../class-icons/'+k+'.png" alt="">'+k+'</span>'}
+function rasse(r){return '<span class="rs" title="Rasse '+r+'"><img src="../race-icons/'+r+'.png" alt="">'+r+'</span>'}
+function c(x,nk){return de(x,nk==null?2:nk)+" C"}
+function farbe(x){return x>0.004?"plus":x<-0.004?"minus":"null"}
+var DICON={"Mini DM":"MiniDM","Breaking":"Breaking Point"};
+function dicon(n){return "../discipline-icons/"+encodeURIComponent(DICON[n]||n)+".png"}
+/* Spielplan Saison 2, Spieltag 1 bis 10 (echt aus dem Abbild): jede der 20 Disziplinen genau einmal. [Spieltag, Name, Teilnehmer beider Ligen] */
+var SLOTS=[[1,"Basketball",160],[1,"Time Trial",192],[2,"Gewichtheben",160],[2,"Schach",96],[3,"Takeshi",192],[3,"Battlefield",96],[4,"Breaking",192],[4,"Staffel",128],[5,"TDM",64],[5,"Wettessen",160],[6,"Mini DM",128],[6,"I Spy",64],[7,"Eiskunst",64],[7,"Hockey",96],[8,"Football",192],[8,"Fechten",160],[9,"Climbing",64],[9,"Showcase",128],[10,"Tennis",128],[10,"Spurt",96]];
+/* Urteil: 5 Volltreffer, 4 Gut angelegt, 3 Solide, 2 Enttaeuschend, 1 Fehlgriff, 0 noch kein Urteil (unter 3 Einsaetzen) */
+var STUFE=[["Noch kein Urteil","unter 3 Einsätzen"],["Fehlgriff","unter 30"],["Enttäuschend","30 bis 44"],["Solide","45 bis 57"],["Gut angelegt","58 bis 69"],["Volltreffer","ab 70"]];
+function stufeVon(w){return w==null?0:w>=70?5:w>=58?4:w>=45?3:w>=30?2:1}
+function stempel(u,gross){return '<span class="st u'+u+(gross?" g":"")+'">'+STUFE[u][0]+'</span>'}
+var GEW={L:55,P:15,W:10,E:20};  /* Der Antreiber */
+var LIGA={ppc:3.67,einsatz:7.3,neu:91};
+/* Neuzugaenge der Death Peaches in Saison 2. ECHT: Name, Klasse, Rasse, OVR, Abloese, Gehalt, Laufzeit, Spieltag 1 (Slot 0/1).
+   HOCHRECHNUNG: Spieltag 2 bis 10 aus der echten Eignung je Disziplin. ERFUNDEN: Marktwert jetzt, Moral, Camilles Verletzung. */
+var NEU=[
+ {k:"brutta",n:"Blood Cook Brutta",kl:"Templar",ra:"Orc",ovr:41.3,fee:27.79,sal:7.51,bis:2,mw:30.40,soll:2.16,ovrRang:5,ppRang:2,ppcRang:19,mo:[58,71],aus:0,L:["Football","Breaking","Wettessen"],lt:"Alle drei gespielt, dreimal Teambeste. In der Rückrunde laufen sie je noch einmal.",
+  E:{1:[0.02,6,183],2:[0.92,5,97],4:[1.70,3,87],6:[4.78,1,8],9:[3.69,1,25],10:[4.37,1,11],13:[1.61,2,46],14:[4.85,1,1]},V:[],
+  T:{L:77,P:80,W:88,E:55},
+  z:"<b>Football Rang 1 der ganzen Liga</b>, viermal unsere Beste. Genau dafür haben wir bezahlt. Ihr Vertrag endet nach dieser Saison: das Gespräch führen wir am Saisonende, und ich erwarte, dass du es führst."},
+ {k:"camille",n:"Camille",kl:"Rogue",ra:"Elf",ovr:41.9,fee:25.12,sal:5.84,bis:3,mw:26.30,soll:2.16,ovrRang:4,ppRang:7,ppcRang:23,mo:[60,64],aus:2,L:["Fechten","Time Trial","Basketball"],lt:"Zwei von drei gespielt. Im Basketball stand sie am ersten Spieltag nicht auf der Liste.",
+  E:{1:[4.42,2,41],7:[2.23,3,47],14:[1.08,6,111],15:[3.64,2,26],17:[1.54,4,62],18:[1.78,3,56]},V:[8,9,10,11],
+  T:{L:63,P:69,W:69,E:51},
+  z:"Liefert über dem, was man für das Geld erwarten darf, und kostet am wenigsten Gehalt. <b>Zwei Spieltage verletzt</b>, sonst stünde hier mehr. So stelle ich mir einen Kauf vor."},
+ {k:"calista",n:"Calista",kl:"Badass",ra:"Human",ovr:42.4,fee:22.66,sal:6.00,bis:3,mw:21.50,soll:1.67,ovrRang:3,ppRang:8,ppcRang:32,mo:[61,49],aus:0,L:["Showcase","Tennis","Eiskunst"],lt:"Zehn Einsätze, aber nur einer in einer Lieblings-Disziplin. Das drückt ihre PP je Einsatz und damit das Urteil.",
+  E:{1:[0.41,5,118],2:[2.54,2,45],4:[1.53,4,94],5:[1.30,3,51],6:[0.63,5,135],8:[0.25,2,54],9:[0.68,5,111],10:[0.25,4,107],14:[1.80,3,83],17:[3.10,1,27]},V:[],
+  T:{L:25,P:57,W:30,E:68},
+  z:"Zehn Einsätze, <b>1,25 PP im Schnitt</b>. Beim Kauf war sie die Drittbeste im Kader, heute ist sie Achte. Showcase kann sie. Den Rest überlass anderen."},
+ {k:"akali",n:"Akali",kl:"Rogue",ra:"Human",ovr:37.2,fee:21.33,sal:6.89,bis:2,mw:21.60,soll:1.65,ovrRang:8,ppRang:10,ppcRang:57,mo:[57,44],aus:0,L:["Fechten","Time Trial","Spurt"],lt:"Zwei gespielt, zweimal Teambeste. Für alles andere fehlt ihr die Eignung: eine Spezialistin.",
+  E:{1:[3.79,1,29],15:[4.43,1,11]},V:[],
+  T:null,
+  z:"Zwei Einsätze reichen mir nicht für ein Urteil. Aber: Fechten 4,43, Time Trial 3,79, <b>beide Male unsere Beste</b>. Wer so trifft, gehört in der Rückrunde öfter auf die Liste."}
+];
+NEU.forEach(function(p){var s=0,e=0,t10=0,tb=0;for(var i in p.E){s+=p.E[i][0];e++;if(p.E[i][2]<=10)t10++;if(p.E[i][1]===1)tb++}
+  p.e=e;p.pp=+s.toFixed(1);p.ppe=s/e;p.t10=t10;p.tb=tb;p.dw=p.mw-p.fee;p.ppc=s/(p.sal/2);
+  p.wert=p.T?Math.round((p.T.L*GEW.L+p.T.P*GEW.P+p.T.W*GEW.W+p.T.E*GEW.E)/100):null;p.u=stufeVon(p.wert)});
+var GESAMT=(function(){var a=0,b=0;NEU.forEach(function(p){if(p.wert!=null){a+=p.wert*p.fee;b+=p.fee}});return Math.round(a/b)})();
+function sum(f){return NEU.reduce(function(s,p){return s+f(p)},0)}
+/* PP im Kader nach 10 Spieltagen (Bestand: echt Kader, Hochrechnung PP) */
+var KADER=[["Zynara",27.5],["Blood Cook Brutta",21.9],["Brightpaw",19.3],["Amarie",16.4],["Conan",16.0],["Zyra",14.7],["Camille",14.7],["Calista",12.5],["Lilithara",11.1],["Akali",8.2],["Emilia",6.5]];
+/* Alle 91 Neuzugaenge der Liga in Saison 2: [Gehalt je Saison, PP je Einsatz, Einsaetze, eigen] (Kaeufe echt, PP Hochrechnung) */
+var WOLKE=[[3.8,0.57,12,0],[2.0,0.18,4,0],[6,1.25,10,1],[13.7,2.83,13,0],[8.0,2.18,9,0],[3.9,2.18,6,0],[5.0,1.01,7,0],[5.7,1.15,6,0],[3.5,1.68,10,0],[15.4,2.94,15,0],[5.6,1.56,8,0],[2.1,0.02,1,0],[1.2,0.64,2,0],[2.0,0.23,1,0],[5.5,2.44,8,0],[3.3,0.68,9,0],[6.9,4.11,2,1],[8.3,3.45,13,0],[5.1,1.47,5,0],[5.3,1.66,7,0],[2.5,0.24,3,0],[2.3,0.02,1,0],[6.0,1.64,11,0],[4.1,0.7,2,0],[4.4,1.26,3,0],[1.6,0.2,1,0],[1.9,0.15,2,0],[5.1,2.48,3,0],[7.5,2.74,8,1],[4.0,1.25,2,0],[1.5,0.18,1,0],[5.6,0.94,6,0],[4.6,1.97,3,0],[5.6,1.46,6,0],[4.6,1.22,12,0],[4.8,0.87,10,0],[3.6,0.78,10,0],[5.4,1.2,10,0],[2.2,1.17,3,0],[4.2,0.87,13,0],[1.8,0.46,5,0],[5.1,1.09,8,0],[4.3,1.8,8,0],[6.7,2.2,6,0],[4.4,1.04,2,0],[1.9,0.35,4,0],[6.1,1.25,12,0],[7.9,2.16,14,0],[1.4,0.0,1,0],[2.9,1.29,5,0],[2.5,0.09,7,0],[6.8,1.58,5,0],[6.7,2.73,15,0],[3.9,1.58,10,0],[4.0,1.61,12,0],[2.4,0.77,5,0],[4.6,0.8,8,0],[5.0,1.74,9,0],[4.1,0.61,10,0],[4.9,1.77,5,0],[4.6,1.01,6,0],[5.4,0.86,3,0],[7.0,2.32,16,0],[3.5,0.78,9,0],[5.8,2.45,6,1],[5.9,0.47,6,0],[3.9,0.66,3,0],[5.1,1.09,2,0],[4.4,1.14,8,0],[9.6,3.1,10,0],[5.6,1.46,7,0],[4.6,2.41,3,0],[6.9,0.95,6,0],[6.4,2.07,12,0],[2.7,0.61,5,0],[6.2,2.16,14,0],[4.5,0.81,7,0],[3.2,0.02,1,0],[2.3,0.17,3,0],[2.9,0.74,4,0],[7.2,1.46,11,0],[5.6,0.54,5,0],[5.6,0.64,7,0],[3.1,0.1,2,0],[8.1,2.76,9,0],[5.2,0.86,11,0],[5.5,1.99,10,0],[2.8,0.15,2,0],[3.1,0.85,4,0]];
+var VS='../portraits/vorstand/antreiber-orc.png';
+function vsb(stil){return '<span class="vsb"'+(stil?' style="'+stil+'"':'')+'><img src="'+VS+'" alt="Vorstand: Der Antreiber (Orc)"></span>'}
+function moral(a,b){return '<span class="mo"><i>'+a+' →</i>'+gesicht(b)+'<b style="color:'+moralFarbe(b)+'">'+b+'</b></span>'}
+function spieler(k){return NEU.filter(function(p){return p.k===k})[0]||NEU[0]}
+
+var Z={ans:q.get("ansicht")||"bilanz",sp:q.get("spieler")||"brutta",sort:"wert",auf:0};
+
+/* ================= Ansicht 1: Halbzeit-Bilanz ================= */
+var SP=[["sp","Spieler","l",function(p){return p.n},16.8],["wert","Urteil","l",function(p){return p.wert==null?-1:p.wert},10.2],["e","Einsätze","",function(p){return p.e},4.2,"von 20"],["pp","PP","",function(p){return p.pp},3.8,"gesamt"],["ppe","PP je","",function(p){return p.ppe},4.4,"Einsatz"],["d","± Soll","",function(p){return p.ppe-p.soll},3.8,"je Einsatz"],["rang","Kaderrang","",function(p){return -p.ppRang},5.4,"nach PP"],["t10","Top 10","",function(p){return p.t10},3.3,"der Liga"],["aus","Ausfall","",function(p){return -p.aus},3.6,"Spieltage"],["fee","Ablöse","",function(p){return -p.fee},4.8],["mw","Marktwert","",function(p){return p.mw},4.8,"jetzt"],["dw","Wert ±","",function(p){return p.dw},4,"seit Kauf"],["sal","Gehalt","",function(p){return -p.sal},5,"je Saison"],["ppc","PP je C","",function(p){return p.ppc},4.4,"Gehalt"],["mo","Moral","",function(p){return p.mo[1]},6.2,"Kauf → jetzt"]];
+var SPB=SP.reduce(function(s,x){return s+x[4]},0);
+function zeichneBilanz(){
+  var bewertet=NEU.filter(function(p){return p.wert!=null});
+  $("b-kopf").innerHTML=vsb()+'<div class="mitte"><div class="wer"><h2>Der Antreiber</h2><small>Vorstand der Death Peaches · will Ergebnisse, Leistung zählt für ihn am meisten</small></div>'
+    +'<div class="zitat">Vier Neue für 96,90 C. <b>Brutta trägt uns in vier Disziplinen</b>, Camille liefert. Calista steht in jeder zweiten Liste und holt zu wenig. Und Akali? Zwei Einsätze, zweimal Teambeste: die will ich nach der Pause öfter sehen.</div></div>'
+    +'<div class="rechts2"><div class="gesamt"><span><span class="gk">Transferphase Saison 2</span>'+stempel(stufeVon(GESAMT),1)+'</span><span class="sp"></span><span class="e">Rang <b>10 von 16</b> in Liga 1<br>13 von 32 in beiden Ligen</span></div>'
+    +'<div class="kas4"><div class="ka"><strong class="t">4</strong><small>Neuzugänge</small></div><div class="ka"><strong class="t">'+de(sum(function(p){return p.fee}),2)+' <small>C</small></strong><small>Ablösen</small></div>'
+    +'<div class="ka"><strong class="t">'+de(sum(function(p){return p.pp}),1)+' <small>PP</small></strong><small>34 % der Team-PP</small></div><div class="ka"><strong class="t plus">'+vz(sum(function(p){return p.dw}),2)+' <small>C</small></strong><small>Wertzuwachs</small></div></div></div>';
+  var s=SP.filter(function(x){return x[0]===Z.sort})[0],liste=NEU.slice().sort(function(a,b){var d=s[3](b)-s[3](a);if(typeof s[3](a)==="string")d=s[3](a)<s[3](b)?-1:1;return Z.auf?-d:d});
+  var h='<div class="pk"><h2>Neuzugänge der Saison 2</h2><small class="txt">seit dem Saisonwechsel verpflichtet · Stand nach Spieltag 10 · Zeile anklicken für die Detailkarte</small><span class="sp"></span><a data-s="ans:detail">Detailkarte ›</a></div>'
+    +'<div style="flex:1;min-height:0;display:flex;flex-direction:column"><table class="tt"><colgroup>'+SP.map(function(x){return '<col style="width:'+(x[4]/SPB*100).toFixed(2)+'%">'}).join("")+'</colgroup><thead><tr>'
+    +SP.map(function(x){return '<th class="'+x[2]+(Z.sort===x[0]?" an"+(Z.auf?" auf":""):"")+'" data-tu="sort:'+x[0]+'">'+x[1]+(x[5]?'<small>'+x[5]+'</small>':'')+'</th>'}).join("")+'</tr></thead><tbody>';
+  liste.forEach(function(p){var d=p.ppe-p.soll;
+    h+='<tr data-tu="oeffne:'+p.k+'" style="--kf:'+kf(p.kl)+'"><td class="l sp"><span class="spz"><img class="p" src="'+port(p.n)+'" alt=""><span><b>'+p.n+'</b><span class="u">'+kls(p.kl)+rasse(p.ra)+'</span></span></span></td>'
+      +'<td class="l">'+stempel(p.u)+'</td><td>'+p.e+'<small>'+p.tb+'× Teambeste</small></td><td>'+de(p.pp,1)+'</td><td>'+de(p.ppe,2)+'<small>Soll '+de(p.soll,2)+'</small></td>'
+      +'<td class="'+farbe(d)+'">'+vz(d,2)+'</td><td>'+p.ppRang+'.<small>beim Kauf '+p.ovrRang+'.</small></td><td>'+p.t10+'</td><td'+(p.aus?' class="minus"':' class="null"')+'>'+p.aus+'</td>'
+      +'<td>'+de(p.fee,2)+'</td><td>'+de(p.mw,2)+'</td><td class="'+farbe(p.dw)+'">'+vz(p.dw,2)+'</td><td>'+de(p.sal,2)+'<small>'+de(p.sal/20,2)+' je Spieltag</small></td>'
+      +'<td class="'+farbe(p.ppc-LIGA.ppc)+'">'+de(p.ppc,2)+'<small>Liga '+de(LIGA.ppc,2)+'</small></td><td>'+moral(p.mo[0],p.mo[1])+'</td></tr>'});
+  var E=sum(function(p){return p.e}),PPs=sum(function(p){return p.pp}),SAL=sum(function(p){return p.sal});
+  h+='</tbody><tfoot><tr><td class="l" style="padding-left:.7rem">Alle vier</td><td class="l">'+stempel(stufeVon(GESAMT))+'</td><td>'+E+'</td><td>'+de(PPs,1)+'</td><td>'+de(PPs/E,2)+'</td><td class="plus">'+vz(PPs/E-1.93,2)+'</td><td></td><td>'+sum(function(p){return p.t10})+'</td><td>'+sum(function(p){return p.aus})+'</td>'
+    +'<td>'+de(sum(function(p){return p.fee}),2)+'</td><td>'+de(sum(function(p){return p.mw}),2)+'</td><td class="plus">'+vz(sum(function(p){return p.dw}),2)+'</td><td>'+de(SAL,2)+'</td><td class="plus">'+de(PPs/(SAL/2),2)+'</td><td></td></tr></tfoot></table></div>';
+  $("b-tab").innerHTML=h;
+  /* Erwartung gegen Ergebnis */
+  h='<div class="pk"><h2>Erwartung gegen Ergebnis</h2><span class="sp"></span><small class="txt">PP je Einsatz</small></div><div class="pb">';
+  NEU.forEach(function(p){var d=p.ppe-p.soll;h+='<div class="zl" style="--kf:'+kf(p.kl)+'"><b>'+p.n.replace("Blood Cook ","")+'</b><span class="spur"><i style="width:'+(p.ppe/5*100)+'%"></i><u style="left:'+(p.soll/5*100)+'%"></u></span><span class="v '+farbe(d)+'">'+vz(d,2)+'</span></div>'});
+  h+='<div class="leg"><span><i class="ba"></i>Ist</span><span><i class="ma"></i>Soll: Liga-Median im gleichen Marktwert-Band beim Kauf</span></div></div>';
+  $("b-soll").innerHTML=h;
+  /* Preis-Leistung: Punktwolke */
+  var W=430,H=178,L=26,B=20,T=6,R=6,x=function(v){return L+v/16*(W-L-R)},y=function(v){return H-B-v/4.5*(H-B-T)},sv='';
+  [0,1,2,3,4].forEach(function(v){sv+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(244,230,196,.1)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'});
+  [0,4,8,12,16].forEach(function(v){sv+='<text x="'+x(v)+'" y="'+(H-5)+'" text-anchor="middle">'+v+(v===16?" C":"")+'</text>'});
+  sv+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(1.25)+'" y2="'+y(1.25)+'" stroke="#f0c35a" stroke-dasharray="4 4" stroke-opacity=".8"/><text x="'+(W-R-2)+'" y="'+(y(1.25)-4)+'" text-anchor="end" style="fill:#f0c35a">Liga-Median 1,25</text>';
+  WOLKE.forEach(function(p){if(!p[3])sv+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="3.2" fill="'+(p[2]>=3?"#4a566b":"none")+'" stroke="#4a566b" stroke-width="1.2"/>'});
+  NEU.forEach(function(p){var links=p.k==="camille";sv+='<circle cx="'+x(p.sal)+'" cy="'+y(p.ppe)+'" r="5.5" fill="'+kf(p.kl)+'" stroke="#06080c" stroke-width="1.5"'+(p.wert==null?' fill-opacity=".35" stroke="'+kf(p.kl)+'"':'')+'/><text class="n" x="'+(x(p.sal)+(links?-9:9))+'" y="'+(y(p.ppe)+4)+'"'+(links?' text-anchor="end"':'')+'>'+p.n.replace("Blood Cook ","")+'</text>'});
+  $("b-wolke").innerHTML='<div class="pk"><h2>Preis-Leistung in der Liga</h2><span class="sp"></span><small class="txt">91 Neuzugänge beider Ligen</small></div><div class="pb"><svg class="wolke" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="PP je Einsatz gegen Gehalt je Saison">'+sv+'</svg>'
+    +'<div class="leg"><span>hoch: PP je Einsatz</span><span>quer: Gehalt je Saison</span><span><i class="pk1"></i>andere Teams, hohl unter 3 Einsätzen</span></div></div>';
+  /* Gegenprobe */
+  var AB=[["Queen Loriana",17,44.4,9.60],["Aeon Flux",15,29.7,6.09],["Maru",15,24.8,7.22]];
+  h='<div class="pk"><h2>Gegenprobe: wer ging, wer kam</h2><span class="sp"></span><span class="neu-m">Idee</span></div><div class="pb"><div class="gp"><span class="h n">Abgänge nach Saison 1</span><span class="h">Eins.</span><span class="h">PP</span><span class="h">je Eins.</span><span class="h">Gehalt</span>';
+  AB.forEach(function(a){h+='<span class="n"><img src="'+port(a[0])+'" alt=""><b>'+a[0]+'</b></span><span>'+a[1]+'</span><span>'+de(a[2],1)+'</span><span>'+de(a[2]/a[1],2)+'</span><span>'+de(a[3],2)+'</span>'});
+  h+='<i class="tr2"></i><span class="s n">3 Abgänge, ganze Saison 1</span><span class="s">47</span><span class="s">98,9</span><span class="s">2,10</span><span class="s">22,91</span>'
+    +'<span class="s n">4 Neue, halbe Saison 2</span><span class="s">'+E+'</span><span class="s">'+de(PPs,1)+'</span><span class="s plus">'+de(PPs/E,2)+'</span><span class="s minus">'+de(SAL,2)+'</span></div>'
+    +'<div class="leg"><span>Die Neuen holen je Einsatz 0,10 PP mehr und kosten 3,33 C mehr Gehalt je Saison.</span></div></div>';
+  $("b-gegen").innerHTML=h;
+  /* So urteilt der Vorstand */
+  h='<div class="pk"><h2>So urteilt der Vorstand</h2><span class="sp"></span><a data-s="ans:meldung">Wann und für wen ›</a></div><div class="pb">'
+    +'<div class="ab"><b>Gewichtung: Der Antreiber</b></div><div class="dok">'
+    +[["Leistung",GEW.L,"PP je Einsatz gegen das Soll beim Kauf"],["Preis-Leistung",GEW.P,"PP je C Gehalt gegen den Liga-Median der Neuzugänge"],["Wertentwicklung",GEW.W,"Marktwert jetzt gegen die Ablöse"],["Einsatz",GEW.E,"Einsätze gegen den Kaderschnitt, Verletzungstage zählen nicht"]].map(function(g){return '<span>'+g[0]+'</span><span class="bal"><i style="width:'+g[1]/55*100+'%"></i></span><b class="t">'+g[1]+' %</b><small>'+g[2]+'</small>'}).join("")
+    +'</div><p class="txt" style="margin:.5rem 0 0">Jeder Vorstand gewichtet nach seinem Charakter: <b>Kaufmann</b> 40 / 25 / 20 / 15, <b>Kassenwart</b> 30 / 30 / 30 / 10.</p>'
+    +'<div class="ab"><b>Fünf Stufen</b><span>Bilanzwert 0 bis 100</span></div><div class="stufen">'
+    +[5,4,3,2,1,0].map(function(u){return stempel(u)+'<span>'+STUFE[u][1]+'</span>'}).join("")+'</div>'
+    +'<div class="ab"><b>Transferphase gesamt</b><span>nach Ablöse gewichtet</span></div>'
+    +'<div class="meter"><i></i><i></i><i></i><i></i><i></i><u style="left:'+GESAMT+'%"><b class="t">'+GESAMT+'</b></u></div><div class="mskala"><span>0</span><span>30</span><span>45</span><span>58</span><span>70</span></div>'
+    +'<p class="txt" style="margin:.45rem 0 0">'+bewertet.map(function(p){return '<b>'+p.n.replace("Blood Cook ","")+' '+p.wert+'</b>'}).join(" · ")+'. Akali zählt erst ab 3 Einsätzen mit.</p>'
+    +'<div class="ab"><b>Wirkung aufs Vertrauen</b><span class="neu-m">Vorschlag</span></div>'
+    +'<div class="vert"><div class="ka"><strong class="t">6,9</strong><small>Vertrauen heute</small></div><span>+</span><div class="ka"><strong class="t plus">+0,15</strong><small>Stand der Bilanz</small></div><span>=</span><div class="ka"><strong class="t">7,05</strong><small>Freigabe bleibt 90 %</small></div></div>'
+    +'<p class="txt" style="margin:.55rem 0 0">Zur Halbzeit <b>nur angesagt</b>: jede Disziplin lief erst einmal. Gebucht wird am Saisonende mit der Schlussbilanz, höchstens <b>±0,30 je Saison</b>. Ab Vertrauen 7,5 gibt der Vorstand 100 % frei.</p>'
+    +'<div class="wirk">'+[[5,"+0,30","plus"],[4,"+0,15","plus"],[3,"±0","null"],[2,"−0,15","minus"],[1,"−0,30","minus"]].map(function(w){return '<span>'+stempel(w[0])+'<b class="t '+w[2]+'">'+w[1]+'</b></span>'}).join("")+'</div>'
+    +'<p class="txt" style="margin:auto 0 0;padding-top:.5rem;border-top:1px solid var(--linie)">Der Vorstand nimmt kein Geld und sperrt keinen Verkauf. Ein schwaches Urteil kostet nur Vertrauen, also Freigabe.</p></div>';
+  $("b-urteil").innerHTML=h;
+}
+/* ================= Ansicht 2: Detailkarte ================= */
+function zeichneDetail(){var p=spieler(Z.sp),i,h;
+  h='<div class="wahl">'+NEU.map(function(x){return '<a data-s="sp:'+x.k+'"'+(x.k===p.k?' class="an"':'')+' title="'+x.n+'"><img src="'+port(x.n)+'" alt="'+x.n+'"></a>'}).join("")+'</div>'
+    +'<div class="bild" style="--kf:'+kf(p.kl)+'"><img class="g" src="'+port(p.n)+'" alt="">'+'<span class="stp">'+stempel(p.u,1)+'</span>'
+    +'<div class="un"><h2>'+p.n+'</h2><div class="u">'+kls(p.kl)+rasse(p.ra)+'<span class="ovr">OVR <b class="t">'+de(p.ovr,1)+'</b></span></div></div></div>'
+    +'<div class="kauf"><span>Verpflichtet</span><b>Fenster vor Spieltag 1, Saison 2</b><span>Ablöse</span><b class="gr t">'+c(p.fee)+'<small>Marktwert beim Kauf '+c(p.fee)+'</small></b>'
+    +'<span>Gehalt</span><b class="gr t">'+c(p.sal)+' je Saison<small>'+c(p.sal/20)+' je Spieltag</small></b><span>Vertrag</span><b>bis Ende Saison '+p.bis+'</b><span>Kaderrang beim Kauf</span><b>'+p.ovrRang+'. von 11 nach OVR</b></div>'
+    +'<div class="vz2">'+vsb()+'<div class="zitat k">'+p.z+'</div></div>';
+  $("d-wer").innerHTML=h;
+  /* Einsaetze */
+  h='<div class="pk"><h2>Einsätze Spieltag 1 bis 10</h2><small class="txt">'+p.e+' von 20 Disziplinen · '+de(p.pp,1)+' PP · '+p.tb+'× Teambeste'+(p.aus?' · '+p.aus+' Spieltage verletzt':'')+'</small><span class="sp"></span><small class="txt">PP · Rang im Team · Rang beider Ligen</small></div><div class="pb"><div class="tage" style="--kf:'+kf(p.kl)+'">';
+  for(i=0;i<10;i++){h+='<div class="tag"><em>Spieltag '+(i+1)+'</em>';
+    [2*i,2*i+1].forEach(function(s){var sl=SLOTS[s],e=p.E[s],kopf='<span class="dn"><img src="'+dicon(sl[1])+'" alt="">'+sl[1]+'</span>';
+      if(e)h+='<div class="ez'+(e[1]===1?" b1":"")+'">'+kopf+'<i class="saeule" style="height:'+(e[0]/5*100)+'%"></i><strong class="t">'+de(e[0],2)+'</strong><small><b>'+e[1]+'.</b> im Team<br>'+e[2]+'. von '+sl[2]+'</small></div>';
+      else if(p.V.indexOf(s)>=0)h+='<div class="ez verl">'+kopf+'<small>verletzt</small></div>';
+      else h+='<div class="ez aus">'+kopf+'<small>nicht aufgestellt</small></div>'});
+    h+='</div>'}
+  $("d-tage").innerHTML=h+'</div></div>';
+  /* beste Disziplinen */
+  var best=Object.keys(p.E).map(function(s){return [SLOTS[s],p.E[s]]}).sort(function(a,b){return b[1][0]-a[1][0]}).slice(0,3);
+  h='<div class="pk"><h2>Beste Disziplinen</h2><span class="sp"></span><small class="txt">nach PP</small></div><div class="pb"><div class="bd">';
+  best.forEach(function(b){h+='<img src="'+dicon(b[0][1])+'" alt=""><span><b>'+b[0][1]+'</b><small>Spieltag '+b[0][0]+' · '+b[1][1]+'. im Team · '+b[1][2]+'. von '+b[0][2]+'</small></span><strong class="t">'+de(b[1][0],2)+' <small>PP</small></strong>'});
+  if(best.length<3)h+='<span></span><span><small>Erst '+best.length+' Einsätze: mehr Disziplinen gibt es noch nicht.</small></span><span></span>';
+  $("d-beste").innerHTML=h+'</div></div>';
+  /* Kaderrang */
+  h='<div class="pk"><h2>Kaderrang nach PP</h2><span class="sp"></span><small class="txt">Rang 1 = bester</small></div><div class="pb"><div class="kr">';
+  KADER.forEach(function(k,j){var ich=k[0]===p.n,neu=NEU.some(function(x){return x.n===k[0]});
+    h+='<span>'+(j+1)+'</span><b'+(ich?' class="ich"':'')+(neu&&!ich?' style="color:var(--tinte)"':'')+'>'+k[0]+'</b><span class="bal"><i class="'+(ich?"":"b")+'" style="width:'+k[1]/27.5*100+'%;'+(ich?"":neu?"opacity:.75":"background:#4a566b")+'"></i></span><em class="t">'+de(k[1],1)+'</em>';
+    if(j===5)h+='<i class="cut"><u>die besten 6</u></i>'});
+  $("d-kader").innerHTML=h+'</div></div>';
+  /* Erwartung und Rechnung */
+  var d=p.ppe-p.soll,rd=p.ovrRang-p.ppRang;
+  h='<div class="pk"><h2>Erwartung beim Kauf gegen heute</h2></div><div class="pb"><div class="eh"><span class="h">Maßstab</span><span class="h">Erwartung</span><span class="h">Heute</span><span class="h">±</span>'
+    +'<span>Kaderrang<small>OVR-Rang beim Kauf, PP-Rang heute</small></span><b class="s t">'+p.ovrRang+'.</b><b class="t">'+p.ppRang+'.</b><em class="'+farbe(rd)+'">'+(rd>0?"+":rd<0?"−":"±")+Math.abs(rd)+' Pl.</em><i class="tr2"></i>'
+    +'<span>PP je Einsatz<small>Liga-Median im Marktwert-Band</small></span><b class="s t">'+de(p.soll,2)+'</b><b class="t">'+de(p.ppe,2)+'</b><em class="'+farbe(d)+'">'+vz(d,2)+'</em><i class="tr2"></i>'
+    +'<span>PP je C Gehalt<small>Rang '+p.ppcRang+' von '+LIGA.neu+' Neuzugängen</small></span><b class="s t">'+de(LIGA.ppc,2)+'</b><b class="t">'+de(p.ppc,2)+'</b><em class="'+farbe(p.ppc-LIGA.ppc)+'">'+vz(p.ppc-LIGA.ppc,2)+'</em><i class="tr2"></i>'
+    +'<span>Marktwert<small>Ablöse gegen Marktwert jetzt</small></span><b class="s t">'+de(p.fee,2)+'</b><b class="t">'+de(p.mw,2)+'</b><em class="'+farbe(p.dw)+'">'+vz(p.dw,2)+' C</em><i class="tr2"></i>'
+    +'<span>Einsätze<small>Kaderschnitt nach 10 Spieltagen</small></span><b class="s t">'+de(LIGA.einsatz,1)+'</b><b class="t">'+p.e+'</b><em class="'+farbe(p.e-LIGA.einsatz)+'">'+vz(p.e-LIGA.einsatz,1)+'</em><i class="tr2"></i>'
+    +'<span>Moral<small>am Kauftag gegen heute</small></span><b class="s t">'+p.mo[0]+'</b><b class="t" style="display:flex;justify-content:flex-end;align-items:center;gap:.3rem;color:'+moralFarbe(p.mo[1])+'">'+gesicht(p.mo[1])+p.mo[1]+'</b><em class="'+farbe(p.mo[1]-p.mo[0])+'">'+vz(p.mo[1]-p.mo[0],0)+'</em></div>';
+  h+='<div class="ab" style="margin-top:1rem"><b>So rechnet der Antreiber</b><span>Teilwert × Gewicht</span></div>';
+  if(p.T){h+='<div class="teile">'+[["Leistung","L"],["Preis-Leistung","P"],["Wertentwicklung","W"],["Einsatz","E"]].map(function(t){var v=p.T[t[1]];return '<span>'+t[0]+'</span><span class="bal"><i class="'+(v>=58?"g":v>=45?"":v>=30?"a":"w")+'" style="width:'+v+'%"></i><u style="left:50%"></u></span><b class="t">'+v+'</b><small>× '+GEW[t[1]]+' %</small>'}).join("")+'</div>'
+    +'<div class="meter" style="margin-top:2.1rem"><i></i><i></i><i></i><i></i><i></i><u style="left:'+p.wert+'%"><b class="t">'+p.wert+'</b></u></div><div class="mskala"><span>Fehlgriff</span><span>Enttäuscht</span><span>Solide</span><span>Gut</span><span>Volltreffer</span></div>'
+    +'<p class="txt" style="margin:.5rem 0 0">50 heißt: genau wie erwartet. Der weiße Strich in jedem Balken ist diese Erwartung.</p>'}
+  else h+='<p class="txt">Unter <b>3 Einsätzen</b> rechnet der Vorstand keinen Bilanzwert: zwei Auftritte sagen zu wenig. Die Zahlen oben stehen trotzdem da, und der Einsatz-Teil zählt mit, sobald das Urteil fällt: wer gekauft wird und nicht spielt, wird dafür nicht belohnt.</p>'
+    +'<div class="kas2"><div class="ka"><strong class="t">'+p.e+' <small>von 3</small></strong><small>Einsätze bis zum Urteil</small></div><div class="ka"><strong class="t">Saisonende</strong><small>spätestens dann, mit dem was da ist</small></div></div>';
+  h+='<div class="ab" style="margin-top:1rem"><b>Richtig eingesetzt?</b><span>die drei Lieblings-Disziplinen aus dem Profil</span></div><div class="gen">'
+    +p.L.map(function(n){var s=-1;SLOTS.forEach(function(x,j){if(x[1]===n)s=j});var e=p.E[s];return '<img src="'+dicon(n)+'" alt=""><span>'+n+'</span>'+(e?'<b class="t">'+de(e[0],2)+' PP</b>':'<b class="n">'+(p.V.indexOf(s)>=0?"verletzt":"nicht aufgestellt")+'</b>')}).join("")+'</div>'
+    +'<p class="txt" style="margin:.5rem 0 0">'+p.lt+'</p>';
+  h+='<div style="margin-top:auto"><div class="ab"><b>Was jetzt?</b><span>deine Entscheidung, der Vorstand sperrt nichts</span></div><div class="akt"><a>'+ic("spieler")+'Spielerprofil</a><a>'+ic("liste")+'Einsatzliste</a><a>'+ic("markt")+'Verkaufen</a></div>'
+    +'<p class="txt" style="margin:.5rem 0 0;font-size:.86rem">Verkaufen ist immer erlaubt. Verlängern geht erst, wenn der Vertrag ausläuft.</p></div></div>';
+  $("d-rechnung").innerHTML=h;
+}
+/* ================= Ansicht 3: Meldung und Karte ================= */
+function zeichneMeldung(){var h;
+  h='<div class="pk"><h2>Inbox</h2><small class="txt">Absender Vorstand · nach der Buchung von Spieltag 10</small><span class="sp"></span><span class="zz w">neu</span></div>'
+    +'<div class="post">'+vsb()+'<div><em>Vorstand · Der Antreiber</em><h3>Halbzeit-Bilanz: deine vier Neuzugänge</h3><small>Saison 2 · Liga-Pause nach Spieltag 10 · geht an den Manager der Death Peaches</small></div></div>'
+    +'<div class="brief"><p>Die Hinrunde ist gespielt, ich habe mir die Neuen angesehen. <b>Brutta ist ein Volltreffer</b>, Camille gut angelegt. Bei Calista bin ich enttäuscht, und zu Akali sage ich erst etwas, wenn sie öfter gespielt hat.</p>';
+  NEU.forEach(function(p){h+='<a class="bz" data-tu="oeffne:'+p.k+'" style="--kf:'+kf(p.kl)+'"><img src="'+port(p.n)+'" alt=""><span><b>'+p.n+'</b><small>'+p.e+' Einsätze · '+de(p.pp,1)+' PP · '+de(p.ppe,2)+' je Einsatz, Soll '+de(p.soll,2)+'</small></span><strong class="t '+farbe(p.dw)+'">'+vz(p.dw,2)+' C<small style="color:var(--leise)">Wert seit Kauf</small></strong>'+stempel(p.u)+'</a>'});
+  h+='<p>Transferphase gesamt: '+stempel(stufeVon(GESAMT))+' &nbsp;Bleibt es dabei, steigt mein Vertrauen am Saisonende um <b class="plus">+0,15</b>.</p>'
+    +'<div class="fuss"><a class="btn haupt" data-s="ans:bilanz">Zur Transfer-Bilanz'+ic("r")+'</a><a class="btn neben">Später</a><span class="txt" style="margin-left:auto;font-size:.86rem">Keine Antwort nötig. Die Bilanz bleibt im Office.</span></div></div>';
+  $("m-post").innerHTML=h;
+  h='<div class="pk"><h2>Nach dem Spieltag 10</h2><small class="txt">Karten der Halbzeit, einmal je Saison</small></div><div class="nds">'
+    +'<div class="nk haupt"><h4>'+ic("buero")+'Transfer-Bilanz zur Halbzeit'+stempel(stufeVon(GESAMT))+'</h4><p>Der Vorstand bewertet deine <b>4 Neuzugänge</b>: 26 Einsätze, 57,3 PP, Wertzuwachs <b class="plus">+2,90 C</b>.</p><div class="reihe">'
+    +NEU.map(function(p){return '<a data-tu="oeffne:'+p.k+'" style="--kf:'+kf(p.kl)+'"><img src="'+port(p.n)+'" alt=""><span><b>'+p.n.replace("Blood Cook ","")+'</b>'+stempel(p.u)+'</span></a>'}).join("")
+    +'</div><a class="btn haupt" data-s="ans:bilanz" style="align-self:flex-start;height:2.6rem;font-size:1rem">Bilanz ansehen'+ic("r")+'</a></div>'
+    +'<div class="nk"><h4>'+ic("train")+'Liga-Pause: Erholung</h4><p>Schon gebaut. Alle Kader erholen sich nach Spieltag 10, die Karte zeigt Erschöpfung vorher und nachher.</p></div>'
+    +'<div class="nk"><h4>'+ic("rank")+'Ruhm-Gutscheine zur Halbzeit</h4><p>Schon gebaut. Platz 1 bis 3 und die drei Überflieger jeder Liga bekommen Truhen-Gutscheine.</p></div></div>';
+  $("m-karte").innerHTML=h;
+  h='<div class="pk"><h2>Wann und für wen</h2></div><div class="pb"><div class="ab"><b>Ablauf in einer Saison</b></div><div class="zs">'
+    +'<i></i><div><b>Kauf</b><small>Die Erwartung wird eingefroren: Kaderrang, Marktwert-Band, Moral am Kauftag.</small></div>'
+    +'<i class="an"></i><div><b>Spieltag 10 gebucht: Halbzeit-Bilanz</b><small>Urteil je Neuzugang, Meldung in der Inbox, Karte auf „Nach dem Spieltag“. Das Vertrauen wird nur angesagt.</small></div>'
+    +'<i></i><div><b>Rückrunde</b><small>Jede Disziplin läuft ein zweites Mal. Wer in der Pause kommt, wird erst am Saisonende bewertet.</small></div>'
+    +'<i class="letzt"></i><div><b>Spieltag 20 gebucht: Schlussbilanz</b><small>Endgültiges Urteil, Vertrauen wird gebucht (höchstens ±0,30), danach steht die Bilanz in der Historie.</small></div></div>'
+    +'<div class="ab"><b>Für wen</b></div><div class="wen">'
+    +'<span>'+mensch("c")+'</span><span><b>Chris</b>, Death Peaches: eigene Meldung, eigene Bilanz</span>'
+    +'<span>'+mensch("f")+' '+mensch("r")+'</span><span><b>Franky und Ramona</b>: je eigene Meldung für ihr Team, gelesen wird je Manager gemerkt</span>'
+    +'<span>'+mensch("k")+'</span><span><b>29 KI-Teams</b>: dieselbe Rechnung, dasselbe Vertrauen, ohne Meldung. Sichtbar wird davon nur der Rang der Transferphase.</span></div>'
+    +'<div class="ab"><b>Neuzugang ist</b></div><p class="txt" style="margin:0">Jeder, der <b>seit dem letzten Saisonwechsel</b> zum Team kam: Kauf im Transferfenster, Kauf aus der Liga, in Saison 1 der Draft. Leihen gibt es im Spiel nicht.</p>'
+    +'<p class="txt" style="margin:auto 0 0;padding-top:.5rem;border-top:1px solid var(--linie)">Niemand muss antworten: ein Spieltag wartet nie auf die Bilanz.</p></div>';
+  $("m-wann").innerHTML=h;
+}
+/* ================= Rahmen und Start ================= */
+HEUTE=10;
+rahmenStart({rail:"Office",krume:'Office <span>›</span> Vorstand',titel:"Transfer-Bilanz",
+  reiter:[["bilanz","Halbzeit-Bilanz","neu"],["detail","Spieler im Detail"],["meldung","Meldung und Karte"]],
+  demo:[["Ansicht","ans",[["bilanz","Halbzeit-Bilanz"],["detail","Detailkarte"],["meldung","Meldung und Karte"]]],["Spieler","sp",NEU.map(function(p){return [p.k,p.n.replace("Blood Cook ","")]})]],
+  notiz:"Echt: Kader, Käufe, Spielplan, Spieltag 1 · Hochrechnung: Spieltag 2 bis 10 aus der Eignung · erfunden: Marktwert jetzt, Moral, Verletzung"});
+(function(){var tk="",f=["s","n","s","u","s","s","n","s","u"];for(var i=1;i<=20;i++)tk+='<i class="'+(i<10?f[i-1]:i===10?"j":"")+'"></i>';$("b-tk").innerHTML=tk})();
+function zeichne(){rahmenZeichne(Z);
+  slot([["Vertrauen","6,9"],["Freigabe","90 %"],["Neuzugänge","4"],["Transferphase",STUFE[stufeVon(GESAMT)][0],"var(--gut)",1]]);
+  takt("Weiter zur Rückrunde","Liga-Pause · Transfer-Bilanz liegt vor","");
+  if(Z.ans==="detail")zeichneDetail();else if(Z.ans==="meldung")zeichneMeldung();else zeichneBilanz();
+  urlSetzen(Z,[["ans","ansicht"],["sp","spieler"]]);
+}
+klicks(Z,zeichne,{sort:function(k){if(Z.sort===k)Z.auf=Z.auf?0:1;else{Z.sort=k;Z.auf=0}},oeffne:function(k){Z.sp=k;Z.ans="detail"},takt:function(){melde("Mockup","Der Taktgeber führt im Spiel zum nächsten Spieltag.")}});
+zeichne();
+</script>
+</body>
+</html>
