@@ -16,7 +16,7 @@
 
 **Wächter** `tests/heben-bedarf-06-12.test.ts` (sechs Saaten, Endstand): für jede gezeigte Zeile gilt Reißen + Bedarf > Summe des anderen und Reißen + Bedarf - 1 <= Summe des anderen (reicht nach Sinclair genau zum Überholen); der Text trägt kg der Größe und die Sinclair-Zahl.
 
-**Bild:** offen. Die Aufnahme in der echten App (1920x1080, Kopie des Live-Spielstands, Spieltag 2 Saison 2, Hantel-Format erzwungen) scheiterte am Aufnahme-Lock `/tmp/oly-aufnahme.lock`, den ein anderer Lauf über eine Stunde hielt. Nachholen: Dev-Server auf der Kopie, Skript hakt `CanvasRenderingContext2D.fillText` auf den Text „braucht“, pausiert und nimmt auf.
+**Bild (nachgeholt 07.12.):** `heben-kg-ticker-06-12/app-heben-braucht-1920.jpg`, echte App (Prod-Build auf Kopie des Live-Abbilds, Spieltag 2 Saison 2, Hantel, Wertung Team-Score): mitten im Stoßen, Zeile „ETPPC braucht im Stoßen 195 kg (213 Sinclair) für den Duellsieg“, Banner „Duell 1 von 5 · läuft · Sinclair · Team-Score“, Zweikampf „320 kg · 366 Sinclair“ je Heber. Drin. Auffällig: die Bedarfszeile steht noch, während der 3. Stoßversuch („ungültig“) schon läuft. Aufnahme `scripts/heben-kg-ticker-aufnahmen.mjs`; Auswertung `docs/design/sichtpruefung-07-12.md`.
 
 ## Einheit der Team-Summe je Phase und Format (06.12., Klärung nach roter CI)
 
