@@ -43,7 +43,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "hulking male orc with dark green skin, two big lower tusks jutting from the jaw, heavy brow, pointed ears, broad flat nose, sports club general manager, young, messy untamed look, daring grin, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-bargain-hunter-03": {
    "name": "Veshka Mirewood",
@@ -55,7 +55,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "grotesque female mutant creature, lumpy mottled purple and grey skin all over, three eyes, no hair but short tentacles on the head, an extra pair of small arms, uneven jaw with jutting teeth, sports club general manager, elderly and wrinkled, calm patient gaze, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-bargain-hunter-04": {
    "name": "Aerendil Thorne",
@@ -67,7 +67,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "male high elf with very long pointed ears sticking far out, silver-white hair, pale lilac skin, glowing violet eyes, sharp angular face, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-bargain-hunter-05": {
    "name": "Sisska Dornscale",
@@ -79,7 +79,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "female lizardfolk with a full reptile head, long green scaled snout, yellow slit eyes, spiky crest on the head, no hair, sports club general manager, charming wide friendly smile, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-bargain-hunter-06": {
    "name": "Pip Ratchetwick",
@@ -115,7 +115,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "male plant creature with rough brown bark skin, green leaves and vines growing as hair, small flowers on the shoulders, glowing green eyes, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-bargain-hunter-09": {
    "name": "Brasilda Tickwell",
@@ -139,7 +139,7 @@
    "kleidungsstil": "Sparfuchs",
    "prompt": "stout broad male dwarf with a huge bulbous nose, large pointed ears, ruddy weathered rune-tattooed skin, bushy eyebrows hiding the eyes, very thick braided beard with metal rings, very short and wide build, sports club general manager, gaunt and thin, tired thrifty look, wearing a worn patched tweed jacket with elbow patches, a monocle, a small coin pouch on the lapel, holding a price tag",
    "portraet": "/portraits/gm/gm-bargain-hunter-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-01": {
    "name": "Seraphine Lumen",
@@ -151,7 +151,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "female divine celestial being, radiant golden glowing skin, floating golden halo above the head, blank white glowing eyes, small white feathered wings behind the shoulders, sports club general manager, middle-aged, composed confident look, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-02": {
    "name": "Torgan Hornwind",
@@ -163,7 +163,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "massive male minotaur with a full bull head covered in brown fur, long curved horns, wide bovine snout with a gold nose ring, sports club general manager, young, messy untamed look, daring grin, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-03": {
    "name": "Morvessa Cinder",
@@ -187,7 +187,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "male aquatic fishfolk with turquoise scaled skin, large fin ears, gills on the neck, webbed dorsal fin on the head instead of hair, big round fish eyes, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-05": {
    "name": "Nyxara Hollow",
@@ -199,7 +199,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "faceless female voidborn creature, the head is a swirling cloud of black-violet smoke filled with tiny stars, no nose, no mouth, no hair, only two glowing white eyes, smoke wisps rising, hands of dark smoke, sports club general manager, charming wide friendly smile, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-06": {
    "name": "Fenris Greymantle",
@@ -224,7 +224,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "female dragonborn with a full dragon head, dark red scales, long snout with fangs, two swept back horns, small smoke from the nostrils, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-08": {
    "name": "Aldric Penhallow",
@@ -236,7 +236,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "human man, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-09": {
    "name": "Uzgha Bonecrest",
@@ -248,7 +248,7 @@
    "kleidungsstil": "Trainer",
    "prompt": "hulking female orc with dark green skin, two big lower tusks jutting from the jaw, heavy brow, pointed ears, broad flat nose, sports club general manager, proud flamboyant pose, raised chin, smug smile, wearing a blue and white coach tracksuit jacket with a silver whistle around the neck and a stopwatch",
    "portraet": "/portraits/gm/gm-talent-builder-09.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-talent-builder-10": {
    "name": "Gorlub Twistmaw",
@@ -272,7 +272,7 @@
    "kleidungsstil": "Glamour",
    "prompt": "female lizardfolk with a full reptile head, long green scaled snout, yellow slit eyes, spiky crest on the head, no hair, sports club general manager, middle-aged, composed confident look, wearing a flashy white suit with a gold chain necklace, dark sunglasses and a gold star pin",
    "portraet": "/portraits/gm/gm-star-chaser-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-star-chaser-02": {
    "name": "Fizzwick Brightcap",
@@ -296,7 +296,7 @@
    "kleidungsstil": "Glamour",
    "prompt": "female alien with smooth teal-blue skin, huge black almond eyes, no nose, bald elongated head with two short antennae, sports club general manager, elderly and wrinkled, calm patient gaze, wearing a flashy white suit with a gold chain necklace, dark sunglasses and a gold star pin",
    "portraet": "/portraits/gm/gm-star-chaser-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-star-chaser-04": {
    "name": "Thistle Greenbough",
@@ -308,7 +308,7 @@
    "kleidungsstil": "Glamour",
    "prompt": "male plant creature with rough brown bark skin, green leaves and vines growing as hair, small flowers on the shoulders, glowing green eyes, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a flashy white suit with a gold chain necklace, dark sunglasses and a gold star pin",
    "portraet": "/portraits/gm/gm-star-chaser-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-star-chaser-05": {
    "name": "Gildenia Brightplate",
@@ -320,7 +320,7 @@
    "kleidungsstil": "Glamour",
    "prompt": "female clockwork construct robot, whole head made of riveted brass and steel plates, no skin, two round glowing lens eyes, visible gears on the neck, metal jaw, sports club general manager, charming wide friendly smile, wearing a flashy white suit with a gold chain necklace, dark sunglasses and a gold star pin",
    "portraet": "/portraits/gm/gm-star-chaser-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-star-chaser-06": {
    "name": "Thrain Gildhammer",
@@ -380,7 +380,7 @@
    "kleidungsstil": "Glamour",
    "prompt": "male demon with crimson red skin, two large curved black horns on the forehead, glowing yellow eyes, pointed ears, sharp fangs, sports club general manager, gaunt and thin, tired thrifty look, wearing a flashy white suit with a gold chain necklace, dark sunglasses and a gold star pin",
    "portraet": "/portraits/gm/gm-star-chaser-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-01": {
    "name": "Umbrielle Vael",
@@ -405,7 +405,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "anthropomorphic brown bear beast male, full animal head covered in fur or feathers, animal snout or beak, animal ears, sports club general manager, young, messy untamed look, daring grin, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-03": {
    "name": "Ignatha Scalecrest",
@@ -429,7 +429,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "human man, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-05": {
    "name": "Brogha Ironhide",
@@ -453,7 +453,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "grotesque male mutant creature, lumpy mottled purple and grey skin all over, three eyes, no hair but short tentacles on the head, an extra pair of small arms, uneven jaw with jutting teeth, sports club general manager, old and grim, hard scowl, clenched jaw, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-07": {
    "name": "Liriel Moonwhisper",
@@ -465,7 +465,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "female high elf with very long pointed ears sticking far out, silver-white hair, pale lilac skin, glowing violet eyes, sharp angular face, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-08": {
    "name": "Ketzal Dryscale",
@@ -477,7 +477,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "male lizardfolk with a full reptile head, long green scaled snout, yellow slit eyes, spiky crest on the head, no hair, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-09": {
    "name": "Tilda Pennywhistle",
@@ -489,7 +489,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "tiny female gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, proud flamboyant pose, raised chin, smug smile, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-09.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-depth-spammer-10": {
    "name": "Qorvax Illum",
@@ -501,7 +501,7 @@
    "kleidungsstil": "Praktiker",
    "prompt": "male alien with smooth teal-blue skin, huge black almond eyes, no nose, bald elongated head with two short antennae, sports club general manager, gaunt and thin, tired thrifty look, wearing a practical olive utility vest with many pockets over a shirt, holding a clipboard with a long list",
    "portraet": "/portraits/gm/gm-depth-spammer-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-01": {
    "name": "Aurelia Prismcore",
@@ -513,7 +513,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "female clockwork construct robot, whole head made of riveted brass and steel plates, no skin, two round glowing lens eyes, visible gears on the neck, metal jaw, sports club general manager, middle-aged, composed confident look, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-02": {
    "name": "Gimrik Deepvault",
@@ -525,7 +525,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "stout broad male dwarf with a huge bulbous nose, large pointed ears, ruddy weathered rune-tattooed skin, bushy eyebrows hiding the eyes, very thick braided beard with metal rings, very short and wide build, sports club general manager, young, messy untamed look, daring grin, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-03": {
    "name": "Vixa Silvertooth",
@@ -537,7 +537,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "small female goblin with yellow-green skin, enormous long pointed ears, long hooked nose, wide mouth with tiny sharp teeth, big yellow eyes, sports club general manager, elderly and wrinkled, calm patient gaze, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-04": {
    "name": "Lucien Halcyon",
@@ -549,7 +549,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "male divine celestial being, radiant golden glowing skin, floating golden halo above the head, blank white glowing eyes, small white feathered wings behind the shoulders, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-05": {
    "name": "Magra Stormhoof",
@@ -561,7 +561,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "massive female minotaur with a full bull head covered in brown fur, long curved horns, wide bovine snout with a gold nose ring, sports club general manager, charming wide friendly smile, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-06": {
    "name": "Belphor Vance",
@@ -573,7 +573,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "male demon with crimson red skin, two large curved black horns on the forehead, glowing yellow eyes, pointed ears, sharp fangs, sports club general manager, old and grim, hard scowl, clenched jaw, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-07": {
    "name": "Maris Coralsong",
@@ -585,7 +585,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "female aquatic fishfolk with turquoise scaled skin, large fin ears, gills on the neck, webbed dorsal fin on the head instead of hair, big round fish eyes, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-08": {
    "name": "Vorax Nihil",
@@ -610,7 +610,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "anthropomorphic black panther beast female, full animal head covered in fur or feathers, animal snout or beak, animal ears, sports club general manager, proud flamboyant pose, raised chin, smug smile, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-09.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-elite-curator-10": {
    "name": "Vermithrax Auric",
@@ -622,7 +622,7 @@
    "kleidungsstil": "Kenner",
    "prompt": "male dragonborn with a full dragon head, dark red scales, long snout with fangs, two swept back horns, small smoke from the nostrils, sports club general manager, gaunt and thin, tired thrifty look, wearing an elegant black velvet dinner jacket with a wine red bow tie and white gloves, holding a magnifying glass",
    "portraet": "/portraits/gm/gm-elite-curator-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-01": {
    "name": "Karga Stoneforge",
@@ -634,7 +634,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "hulking female orc with dark green skin, two big lower tusks jutting from the jaw, heavy brow, pointed ears, broad flat nose, sports club general manager, middle-aged, composed confident look, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-02": {
    "name": "Mugrim Lumpbrick",
@@ -646,7 +646,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "grotesque male mutant creature, lumpy mottled purple and grey skin all over, three eyes, no hair but short tentacles on the head, an extra pair of small arms, uneven jaw with jutting teeth, sports club general manager, young, messy untamed look, daring grin, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-03": {
    "name": "Elowen Silverbrook",
@@ -658,7 +658,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "female high elf with very long pointed ears sticking far out, silver-white hair, pale lilac skin, glowing violet eyes, sharp angular face, sports club general manager, elderly and wrinkled, calm patient gaze, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-04": {
    "name": "Tezcan Sunbrick",
@@ -670,7 +670,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "male lizardfolk with a full reptile head, long green scaled snout, yellow slit eyes, spiky crest on the head, no hair, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-05": {
    "name": "Nettle Cogwhistle",
@@ -682,7 +682,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "tiny female gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, charming wide friendly smile, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-06": {
    "name": "Yurex Domeline",
@@ -694,7 +694,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "male alien with smooth teal-blue skin, huge black almond eyes, no nose, bald elongated head with two short antennae, sports club general manager, old and grim, hard scowl, clenched jaw, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-07": {
    "name": "Fernella Rootwright",
@@ -706,7 +706,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "female plant creature with rough brown bark skin, green leaves and vines growing as hair, small flowers on the shoulders, glowing green eyes, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-08": {
    "name": "Corvin Steelbeam",
@@ -718,7 +718,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "male clockwork construct robot, whole head made of riveted brass and steel plates, no skin, two round glowing lens eyes, visible gears on the neck, metal jaw, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-facility-architect-09": {
    "name": "Brunhild Anvilhelm",
@@ -742,7 +742,7 @@
    "kleidungsstil": "Bauherr",
    "prompt": "small male goblin with yellow-green skin, enormous long pointed ears, long hooked nose, wide mouth with tiny sharp teeth, big yellow eyes, sports club general manager, gaunt and thin, tired thrifty look, wearing a yellow hard hat and an orange work vest over a shirt, rolled blueprints under the arm",
    "portraet": "/portraits/gm/gm-facility-architect-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-risk-gambler-01": {
    "name": "Vaska Longhorn",
@@ -754,7 +754,7 @@
    "kleidungsstil": "Zocker",
    "prompt": "massive female minotaur with a full bull head covered in brown fur, long curved horns, wide bovine snout with a gold nose ring, sports club general manager, middle-aged, composed confident look, wearing a loud purple pinstripe suit and a black fedora hat, fanning out playing cards, golden dice pin",
    "portraet": "/portraits/gm/gm-risk-gambler-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-risk-gambler-02": {
    "name": "Franky",
@@ -766,7 +766,7 @@
    "kleidungsstil": "Zocker",
    "prompt": "male demon with crimson red skin, two large curved black horns on the forehead, glowing yellow eyes, pointed ears, sharp fangs, sports club general manager, young, messy untamed look, daring grin, wearing a loud purple pinstripe suit and a black fedora hat, fanning out playing cards, golden dice pin",
    "portraet": "/portraits/gm/gm-risk-gambler-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-risk-gambler-03": {
    "name": "Lorelei Undertow",
@@ -790,7 +790,7 @@
    "kleidungsstil": "Zocker",
    "prompt": "faceless male voidborn creature, the head is a swirling cloud of black-violet smoke filled with tiny stars, no nose, no mouth, no hair, only two glowing white eyes, smoke wisps rising, hands of dark smoke, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a loud purple pinstripe suit and a black fedora hat, fanning out playing cards, golden dice pin",
    "portraet": "/portraits/gm/gm-risk-gambler-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-risk-gambler-05": {
    "name": "Corvina Blackwing",
@@ -815,7 +815,7 @@
    "kleidungsstil": "Zocker",
    "prompt": "male dragonborn with a full dragon head, dark red scales, long snout with fangs, two swept back horns, small smoke from the nostrils, sports club general manager, old and grim, hard scowl, clenched jaw, wearing a loud purple pinstripe suit and a black fedora hat, fanning out playing cards, golden dice pin",
    "portraet": "/portraits/gm/gm-risk-gambler-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-risk-gambler-07": {
    "name": "Rosalind Fairweather",
@@ -863,7 +863,7 @@
    "kleidungsstil": "Zocker",
    "prompt": "male high elf with very long pointed ears sticking far out, silver-white hair, pale lilac skin, glowing violet eyes, sharp angular face, sports club general manager, gaunt and thin, tired thrifty look, wearing a loud purple pinstripe suit and a black fedora hat, fanning out playing cards, golden dice pin",
    "portraet": "/portraits/gm/gm-risk-gambler-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-01": {
    "name": "Hazel Hearthbottom",
@@ -899,7 +899,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "female plant creature with rough brown bark skin, green leaves and vines growing as hair, small flowers on the shoulders, glowing green eyes, sports club general manager, elderly and wrinkled, calm patient gaze, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-04": {
    "name": "Basil Copperhand",
@@ -911,7 +911,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "male clockwork construct robot, whole head made of riveted brass and steel plates, no skin, two round glowing lens eyes, visible gears on the neck, metal jaw, sports club general manager, cold analytical stare, thin rectangular glasses, very neat, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-04.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-05": {
    "name": "Hilda Longhall",
@@ -935,7 +935,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "small male goblin with yellow-green skin, enormous long pointed ears, long hooked nose, wide mouth with tiny sharp teeth, big yellow eyes, sports club general manager, old and grim, hard scowl, clenched jaw, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-07": {
    "name": "Evangeline Haloway",
@@ -947,7 +947,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "female divine celestial being, radiant golden glowing skin, floating golden halo above the head, blank white glowing eyes, small white feathered wings behind the shoulders, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-08": {
    "name": "Brannoch Fieldhoof",
@@ -959,7 +959,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "massive male minotaur with a full bull head covered in brown fur, long curved horns, wide bovine snout with a gold nose ring, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-culture-keeper-09": {
    "name": "Lilitha Embergrace",
@@ -983,7 +983,7 @@
    "kleidungsstil": "Herbergsvater",
    "prompt": "male aquatic fishfolk with turquoise scaled skin, large fin ears, gills on the neck, webbed dorsal fin on the head instead of hair, big round fish eyes, sports club general manager, gaunt and thin, tired thrifty look, wearing a warm knitted moss green cardigan with a striped club scarf, holding a steaming mug",
    "portraet": "/portraits/gm/gm-culture-keeper-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-01": {
    "name": "Aquila Sharpwing",
@@ -1008,7 +1008,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "male dragonborn with a full dragon head, dark red scales, long snout with fangs, two swept back horns, small smoke from the nostrils, sports club general manager, young, messy untamed look, daring grin, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-03": {
    "name": "Isolde Grimshaw",
@@ -1044,7 +1044,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "grotesque female mutant creature, lumpy mottled purple and grey skin all over, three eyes, no hair but short tentacles on the head, an extra pair of small arms, uneven jaw with jutting teeth, sports club general manager, charming wide friendly smile, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-06": {
    "name": "Caladrel Nightbloom",
@@ -1068,7 +1068,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "female lizardfolk with a full reptile head, long green scaled snout, yellow slit eyes, spiky crest on the head, no hair, sports club general manager, young and lean, sharp alert eyes, slight smirk, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-07.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-08": {
    "name": "Rufus Spitegear",
@@ -1080,7 +1080,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "tiny male gnome with an oversized round red nose, huge bushy white eyebrows, big pointed ears, wrinkled leathery face, very large head, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-09": {
    "name": "Kaelith Zorn",
@@ -1092,7 +1092,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "female alien with smooth teal-blue skin, huge black almond eyes, no nose, bald elongated head with two short antennae, sports club general manager, proud flamboyant pose, raised chin, smug smile, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-09.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-rivalry-hawk-10": {
    "name": "Thornley Barbwood",
@@ -1104,7 +1104,7 @@
    "kleidungsstil": "Feldherr",
    "prompt": "male plant creature with rough brown bark skin, green leaves and vines growing as hair, small flowers on the shoulders, glowing green eyes, sports club general manager, gaunt and thin, tired thrifty look, wearing a dark military greatcoat with red epaulettes and medals, clenched fist, battle scar across the face",
    "portraet": "/portraits/gm/gm-rivalry-hawk-10.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-01": {
    "name": "Chris",
@@ -1116,7 +1116,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "stout broad female dwarf with a huge bulbous nose, large pointed ears, ruddy weathered rune-tattooed skin, bushy eyebrows hiding the eyes, very thick braided hair braids with metal rings, very short and wide build, sports club general manager, middle-aged, composed confident look, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-01.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-02": {
    "name": "Fizzgit Sparkwrench",
@@ -1128,7 +1128,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "small male goblin with yellow-green skin, enormous long pointed ears, long hooked nose, wide mouth with tiny sharp teeth, big yellow eyes, sports club general manager, young, messy untamed look, daring grin, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-02.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-03": {
    "name": "Ophaniel Lattice",
@@ -1140,7 +1140,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "female divine celestial being, radiant golden glowing skin, floating golden halo above the head, blank white glowing eyes, small white feathered wings behind the shoulders, sports club general manager, elderly and wrinkled, calm patient gaze, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-03.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-04": {
    "name": "Bovar Tallyhorn",
@@ -1164,7 +1164,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "female demon with crimson red skin, two large curved black horns on the forehead, glowing yellow eyes, pointed ears, sharp fangs, sports club general manager, charming wide friendly smile, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-05.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-06": {
    "name": "Pelagos Currentwright",
@@ -1176,7 +1176,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "male aquatic fishfolk with turquoise scaled skin, large fin ears, gills on the neck, webbed dorsal fin on the head instead of hair, big round fish eyes, sports club general manager, old and grim, hard scowl, clenched jaw, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-06.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-07": {
    "name": "Vesperia Nox",
@@ -1201,7 +1201,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "anthropomorphic raccoon beast male, full animal head covered in fur or feathers, animal snout or beak, animal ears, sports club general manager, weathered and sturdy, rolled up sleeves, determined look, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-08.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-09": {
    "name": "Aurelith Coilwing",
@@ -1213,7 +1213,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "female dragonborn with a full dragon head, dark red scales, long snout with fangs, two swept back horns, small smoke from the nostrils, sports club general manager, proud flamboyant pose, raised chin, smug smile, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-09.png",
-   "bestellt": false
+   "bestellt": true
   },
   "gm-systems-tinkerer-10": {
    "name": "Ignatius Brassfield",
@@ -1225,7 +1225,7 @@
    "kleidungsstil": "Tüftler",
    "prompt": "human man, sports club general manager, gaunt and thin, tired thrifty look, wearing a white lab coat over a hoodie, brass goggles pushed up on the forehead, holding a glowing tablet with charts",
    "portraet": "/portraits/gm/gm-systems-tinkerer-10.png",
-   "bestellt": false
+   "bestellt": true
   }
  }
 }

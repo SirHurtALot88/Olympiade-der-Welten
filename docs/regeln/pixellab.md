@@ -3,6 +3,38 @@
 Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.). Lesen: bei jeder Bestellung, jedem neuen Bildasset, jeder Figur- oder Animationsfrage.
 Überholtes und Verlauf stehen in `docs/CLAUDE-ALT.md`.
 
+## Freigabe und Rahmen Dezember (Chris, 07.12.) — gilt vor den älteren Rahmen unten
+
+Chris am 07.12., wörtlich: „ich habe wieder pixellab generationen freigeschaltet, 5k stück haben wir für den Monat! … du bekommst
+hiermit schon mal die freigabe die assets hintergründe etc zu bauen die du noch offen hattest, oder ggf. neue bilder für items,
+die GMs und ALLE benötigten für die Sponsoren! Bitte GMs und Sponsoren reviewen dass die auch sauber und passend dann aussehen!“
+
+- **Freigegeben:** offene Kulissen/Hintergründe, neue Item-Bilder, GM-Porträts, **alle** Sponsor-Wappen (alle 200 Dachmarken, nicht
+  mehr nur die gerade genutzten wie am 22.11.). **Weiter gesperrt:** neue Spielfiguren und Animationen (Abschnitt unten).
+- **Review ist Pflicht:** jedes GM-Porträt und jedes Wappen wird angesehen (rassengerecht, richtiges Geschlecht, Büste statt
+  Ganzkörper, kein echtes Markenzeichen auf Kleidung; Wappen mit Schild und leerem Banner, ohne Schrift, kein kopiertes Logo).
+  Missratene werden von Hand mit geändertem Prompt neu bestellt (`gm-neu` bzw. `ersetze` in den Skripten), nie automatisch.
+- **Rahmen Dezember (Chris, 07.12., Antwort „1 ja“):** 5000 Generationen im Monat; **höchstens 1200 für GMs, Sponsoren und Items,
+  höchstens 1500 für die Kulissen von Climbing und Takeshi, der Rest für I-Spy/Breaking-Kulissen, den neuen Kader und Reparaturen;
+  keine feste Reserve** — ungenutzte Generationen werden laut Konto in den nächsten Monat übernommen. Damit sind der Rahmen vom
+  17.11. (1000 für 10 Tage, Reserve 150) und „Reserve 0“ vom 24.11. überholt.
+- **Bestellregeln unverändert:** Kosten vorher schätzen, `/balance` lesen, je Bild genau ein POST, nie automatisch wiederholen,
+  `flock /tmp/pixellab-bestell.lock` (je Bild, damit andere Besteller dazwischenkommen), `usage.generations` protokollieren,
+  Stilprobe zuerst, Herkunft in die `quellen.json`. `scripts/lib/pixellab_api.py` wiederholt POSTs bei 5xx/Zeitablauf und wird
+  für Bestellungen nicht benutzt, solange das nicht behoben ist.
+- Stand GMs, Sponsoren, Items: `docs/design/pixellab-gm-sponsor-items-07-12.md`.
+
+## Haut, Ausschnitt, knappe Kleidung: ausdrücklich erlaubt, cool statt sexualisiert (Chris, 07.12.)
+
+Wörtlich: „tiefer Ausschnitt, knappe Klamotten und so, das ist auch genauso gewünscht. Das wollen wir ja auch bei den
+Pixelfiguren, weil wir ja teilweise Charaktere haben, die viel Haut zeigen und etwas sexier unterwegs sind. Und wir wollen halt
+diese Power, diese Selbstbestimmtheit der Frau. Sie kann anziehen, was sie will und sich darin wohlfühlen etc. Wir wollen halt
+nicht sexualisieren, sondern die sollen halt cool aussehen.“
+
+- Zeigt das Originalbild viel Haut, Ausschnitt oder knappe Kleidung, übernimmt die Figur bzw. das Porträt das. Kein Grund für
+  eine Neubestellung und kein QS-Mangel; nicht „entschärfen“.
+- Haltung und Ausdruck: selbstbewusst, stark, cool (Pose, Blick, Auftreten), nicht anzüglich inszeniert.
+
 ## PixelLab-Tod-Animationen: zum Charakter passend wählen, nicht generisch kippen lassen
 
 Chris am 07.11., im Kontext der 360-Charaktere-Animationsreparatur, wörtlich: „Generell darfst du

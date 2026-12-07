@@ -37,17 +37,20 @@ describe("Sponsor-Wappen (22.11.)", () => {
     expect(sponsorWappenPfad("sennheiser-audio:identity_special")).toBe("/sprites/sponsoren/sennheiser-audio.png");
   });
 
+  it("jede Dachmarke des Katalogs hat ein Wappen (07.12.)", () => {
+    for (const parent of SPONSOR_BRAND_PARENTS) {
+      expect(sponsorWappenPfad(parent.id), parent.id).toBe(`/sprites/sponsoren/${parent.id}.png`);
+    }
+  });
+
   it("fällt ohne Wappen auf null zurück (die Seite zeigt dann das Monogramm)", () => {
-    const ohne = SPONSOR_BRAND_PARENTS.find((parent) => !SPONSOR_WAPPEN_IDS.has(parent.id));
-    expect(ohne).toBeTruthy();
-    expect(sponsorWappenPfad(ohne!.id)).toBeNull();
     expect(sponsorWappenPfad(null)).toBeNull();
     expect(sponsorWappenPfad(undefined)).toBeNull();
     expect(sponsorWappenPfad("")).toBeNull();
     expect(sponsorWappenPfad("gibt-es-nicht")).toBeNull();
     expect(sponsorWappenPfad("../geheim")).toBeNull();
     expect(sponsorWappenPfadFuer(null)).toBeNull();
-    expect(sponsorWappenPfadFuer({ name: ohne!.name })).toBeNull();
+    expect(sponsorWappenPfadFuer({ name: "Kein Sponsor dieses Namens" })).toBeNull();
     expect(sponsorMonogramm("Evonix Materials")).toBe("EM");
     expect(sponsorMonogramm("")).toBe("?");
   });

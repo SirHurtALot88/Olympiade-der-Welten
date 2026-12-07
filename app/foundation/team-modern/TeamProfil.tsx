@@ -29,6 +29,7 @@ import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { saisonText, vertrauenGrob, wunschAnteile, zahlTausend } from "@/lib/foundation/team-seiten-ansichten";
 import { aushaengeschildFuer } from "@/lib/marketing/marketing-kontext";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
+import { gmPortraetPfadNachName } from "@/lib/foundation/gm-aussehen";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
@@ -170,9 +171,14 @@ export default function TeamProfil({
         <div className="tsp-in">
           {gm ? (
             <div className="tsp-gm" data-testid="team-gm">
-              <span className="tsp-gmw" aria-hidden="true">
-                GM
-              </span>
+              {gmPortraetPfadNachName(gm.name) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="tsp-gmb" src={gmPortraetPfadNachName(gm.name) ?? undefined} alt="" data-testid="team-gm-portraet" />
+              ) : (
+                <span className="tsp-gmw" aria-hidden="true">
+                  GM
+                </span>
+              )}
               <div>
                 <h3>{gmTitelDeutsch(gm)}</h3>
                 <p>{gm.description}</p>
