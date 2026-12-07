@@ -148,8 +148,8 @@ export function rundePick(e: { runde: number; platz: number | null; quelle?: str
 }
 
 /** Der Pick, der gerade ansteht (erster Eintrag der Zugfolge), als „R1-P17“; ohne Zugfolge „–“. */
-export function naechsterPickText(a: { naechste: ReadonlyArray<{ runde: number; platz: number }>; anzeigeVersatz: 0 | 1 }): string {
-  const z = a.naechste[0];
+export function naechsterPickText(a: { naechste?: ReadonlyArray<{ runde: number; platz: number }>; anzeigeVersatz: 0 | 1 }): string {
+  const z = a.naechste?.[0];
   return z ? rundePick(z, a.anzeigeVersatz) : "–";
 }
 

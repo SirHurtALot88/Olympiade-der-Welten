@@ -13,6 +13,7 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { sichereDraftMarke } from "./draft-tor";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -96,7 +97,7 @@ export default function LigaDraftSeite({
   }, []);
 
   const [ans, setAns] = useState<Ansicht>("live");
-  const [disziplin, setDisziplin] = useGemerkterFilter(filterSchluessel("draft-brett", activeSaveId, "disziplin"), "hockey");
+  const [disziplin, setDisziplin] = useGemerkterFilter(filterSchluessel("draft-brett", activeSaveId, "disziplin", ansicht?.mein?.teamId ?? null), "hockey");
   const [wahl, setWahl] = useState<string | null>(null);
   const [schau, setSchau] = useState<string | null>(null);
   const [skipOffen, setSkipOffen] = useState(false);
@@ -105,6 +106,11 @@ export default function LigaDraftSeite({
   const [fertigOffen, setFertigOffen] = useState(false);
   const [profilId, setProfilId] = useState<string | null>(null);
   // 21.11.: Zurück/Vor (Maustasten 4/5) führen aus dem Profilblatt und zwischen den Reitern, nicht aus der ganzen Draft-Seite.
+  // Vor jedem eigenen History-Push muss der aktuelle Eintrag die Marke „Draft offen“ tragen, sonst erbt der neue Eintrag sie nicht
+  // und Zurück aus dem Profil führte aus dem Draft heraus (Chris 07.12.). Layout-Effekt: läuft vor den Push-Effekten der Haken.
+  useLayoutEffect(() => {
+    sichereDraftMarke(activeSaveId);
+  }, [activeSaveId, profilId, ans]);
   useHistorienUnterzustand("draftProfil", profilId, setProfilId, { leer: null });
   useHistorienUnterzustand("draftReiter", ans, setAns, { leer: "live" as Ansicht, jedeAenderungPusht: true });
 
@@ -442,7 +448,7 @@ export default function LigaDraftSeite({
           hostProps={hostProps}
           playerId={profilId}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
-          onPicken={(id, name) => void aktionen.pick(id, name)}
+          onPicken={(id, name) => aktionen.pick(id, name)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
         />

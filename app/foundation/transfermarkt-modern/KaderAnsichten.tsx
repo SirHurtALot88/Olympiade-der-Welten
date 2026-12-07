@@ -20,6 +20,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import { postJson, schreibKontext } from "./tm-daten";
 import type { TransfermarktV2RosterRow } from "./tm-typen";
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 
 /**
  * VERKAUF und VERTRÄGE im selben Fenster wie der Markt (Mockup 18.11.). Beide Ansichten zeigen die Saison-Leistung
@@ -253,7 +254,7 @@ export default function KaderAnsichten(props: Props) {
             const name = (
               <span className="nm">
                 <b><u className="tmk-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil); }} data-testid="tm-kader-profil-link">{r.name}</u></b>
-                <small>{r.className} · {r.race ?? ""}{verletzt && <span className="tag w">verletzt</span>}</small>
+                <small><KlassenFarbTag className={r.className} mitAchse={false} /> · {r.race ?? ""}{verletzt && <span className="tag w">verletzt</span>}</small>
               </span>
             );
             const pp = (
@@ -301,7 +302,7 @@ export default function KaderAnsichten(props: Props) {
               <div className="pk"><h2>{gewaehlt.name} verkaufen</h2><span className="sp" /><button type="button" className="knopf klein" onClick={() => props.onProfil(gewaehlt.playerId)} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="tm-kader-profil">Profil ›</button><span className="gk">Stamm in {stamm} Disziplinen</span></div>
               <div className="vk-bildkopf" data-testid="tm-verkauf-bildkopf">
                 <SpielerBildUndFigur playerId={gewaehlt.playerId} name={gewaehlt.name} portraitUrl={gewaehlt.portraitUrl ?? null} hoehe="calc(7 * var(--u))" />
-                <span><em>{gewaehlt.className} · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
+                <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
               </div>
               <div className="fb" style={{ overflow: "auto" }}>
                 <h4>Erlös</h4>

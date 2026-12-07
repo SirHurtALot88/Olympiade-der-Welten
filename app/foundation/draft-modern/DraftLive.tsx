@@ -411,11 +411,11 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
 
 export function DanachAmZug({ k }: { k: DraftKontext }) {
   const a = k.ansicht;
-  const folge = a.naechste.slice(1, 7);
+  const folge = a.naechste.slice(1);
   return (
     <section className="pan" id="l-next" data-testid="draft-danach">
-      <div className="pk"><h2>Danach am Zug</h2><span className="sp" /><span className="gk">Portrait anklicken wählt aus</span></div>
-      <div className="nxl">
+      <div className="pk"><h2>Danach am Zug</h2><span className="sp" /><span className="gk">Portrait anklicken wählt aus · Liste scrollt</span></div>
+      <div className="nxl" tabIndex={0} aria-label="Folgende Züge, scrollbar" data-testid="draft-danach-liste">
         {folge.length === 0 ? <div className="wart"><p>Keine weiteren Züge in Sicht.</p></div> : null}
         {folge.map((z, i) => {
           const sk = z.art === "mensch" ? sitzKlasse(z.ownerId) : "";
@@ -561,13 +561,14 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
 export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontext; aktionen: DraftAktionen; tastenAktiv?: boolean }) {
   const a = k.ansicht;
   const mein = a.mein;
-  const [tab, setTab] = useState<"frei" | "picks">("frei");
   // Filter bleiben beim Reiterwechsel (Live / Pick-Tafel / Liga & Ränge) stehen (Chris 21.11.): `filter-gedaechtnis.ts`.
-  const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld);
+  // Seit 07.12. je Spielstand UND Manager-Team gespeichert (Mehrspieler), auch Reiter, Blatt und Sortierrichtung.
+  const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld, mein?.teamId ?? null);
+  const [tab, setTab] = useGemerkterFilter<"frei" | "picks">(fk("reiter"), "frei");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const [sort, setSort] = useGemerkterFilter<SortKey>(fk("sort"), "eignung");
   // Name und Gehalt: zweiter Klick dreht die Richtung (Name zuerst A–Z, Gehalt zuerst teuer, dann günstig = besser).
-  const [sortUm, setSortUm] = useState(false);
+  const [sortUm, setSortUm] = useGemerkterFilter(fk("sortUm"), false);
   const klickSort2 = (key: "name" | "gehalt") => {
     if (sort === key) setSortUm((u) => !u);
     else {
@@ -590,7 +591,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const [weitereOffen, setWeitereOffen] = useState(false);
   const aktiveWeitere = zaehleAktiveFilter(weitere);
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(k.zeilen.map((z) => z.item)), [k.zeilen]);
-  const [blatt, setBlatt] = useState(0);
+  const [blatt, setBlatt] = useGemerkterFilter<number>(fk("blatt"), 0);
   const spalten = useSpaltenLayout("draft-brett", DRAFT_SPALTEN);
   const vorschau = usePortraetVorschau();
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={DRAFT_DEF[id]} />;
