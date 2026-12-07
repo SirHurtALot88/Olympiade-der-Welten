@@ -348,7 +348,7 @@ export default function LigaDraftSeite({
             <div className="drf-kpis">
               {kpi("Runde", ansicht.status === "fertig" ? "–" : String(ansicht.runde), `von ${ansicht.regeln.maxRunden}`)}
               {kpi("Picks", String(ansicht.picks), "gemacht")}
-              {mein ? kpi("Kasse frei", de(mein.kasse), "C") : null}
+              {mein ? kpi("Frei (Vorstand)", de(mein.freigabeAbloese ?? mein.kasse), "C") : null}
               {mein ? kpi("Mein Kader", String(mein.kader), `/ ${ansicht.regeln.minKader} Pflicht`) : null}
               {onZumOffice && ansicht.status !== "fertig" ? (
                 <button type="button" className="knopf" onClick={onZumOffice} title="Der Draft pausiert, bis du zurückkommst. Der Hinweis oben bringt dich zurück." data-testid="draft-zum-office">← Office</button>
