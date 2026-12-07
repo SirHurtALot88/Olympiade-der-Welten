@@ -14,6 +14,7 @@
  */
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { apronAnzeige, type ApronAnzeige } from "@/lib/market/apron-anzeige";
 import { setzeUmschichtung } from "@/lib/finance/vorstand-budget-aktionen";
 import { kaufRahmen, pruefeKaufGegenRahmen, type KaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 
@@ -33,6 +34,8 @@ export type GeldDaten = {
   kaderpflicht: string | null;
   /** Umschichtung: + = Transfer -> Gehalt (C Jahresgehalt); `von`/`bis` ist der erlaubte Bereich des ABSOLUTEN Werts. */
   umschichtung: { aktuell: number; von: number; bis: number; grenze: number };
+  /** Apron-Balken des Verhandlungstischs (Verlängerung): Gehaltssumme gegen die Linien, Zone; `null`, wenn keine Linien vorliegen. */
+  apron?: ApronAnzeige | null;
 };
 
 export type KaufEingabe = { fee: number | null | undefined; salary: number | null | undefined };
@@ -115,6 +118,7 @@ export function baueGeldFreigabe(gameState: GameState, teamId: string): GeldFrei
       bis: stand.umschichten.moeglichBis,
       grenze: stand.umschichten.grenze,
     },
+    apron: apronAnzeige(gameState, teamId),
   };
   function pruefeRahmen(r: KaufRahmen, eingabe: KaufEingabe): KaufPruefung {
     const kaderIst = r.stand.kaderpflicht.kaderIst;

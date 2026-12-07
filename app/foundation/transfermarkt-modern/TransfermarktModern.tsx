@@ -26,6 +26,7 @@ import {
 } from "@/lib/market/transfermarkt-sicht";
 import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-discipline-weights";
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
+import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
 import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
@@ -868,6 +869,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             eignungText={null}
             wirkungen={DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, null))}
             raengeWennErGeht={DISZIPLINEN.map((d) => wirkungOhneSpieler({ spieler: staerkeSpieler, staerken, teamId, disziplinId: d, playerId: reihe.playerId, ausgeschlossen: verletzt }))}
+            erwartetePp={besteEignungMitPp(reihe.disciplineRatings, disziplinNamen)}
             disziplinNamen={disziplinNamen}
             cash={cash}
             teamGehalt={teamGehalt}
