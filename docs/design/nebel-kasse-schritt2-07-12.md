@@ -24,7 +24,16 @@ Betrachter = angemeldete Sitzung (`resolveSessionOwnerId`, ohne Login der lokale
 
 **Schreibweg (Schritt 3):** `PUT /api/singleplayer-state` ruft nach der Rehydrierung `uebernehmeServerKassen(client, existing.gameState, resolveAuthoritativeWriteOwnerId())`: für nicht verwaltete Teams kommen `teams[].cash/budget`, die Verlaufsprotokolle (Einträge fremder Teams der laufenden Saison werden aus dem Server-Stand an ihre alte Stelle zurückgesetzt), `marketingStand.ansKasse`, `standings`-Kassen/GuV, Snapshot-Kassen und das Belohnungs-Log IMMER vom Server, auch bei Nebel aus. Verwalter ist der Besitz laut Server-Spielstand, nie ein Body-Feld, frisch gelesen. Eigene Teams schreibt der Client wie bisher. `authorizeServerRoomWrite` passt hier nicht (es braucht ein einzelnes Zielteam; der Ganz-Blob-PUT hat keines). Alle anderen Teilschreib-Routen rechnen auf dem Server-Stand und nehmen keinen Client-Blob entgegen (geprüft: nur dieser PUT schreibt `body.gameState`).
 
+## Nachbesserung nach Review (07.12.)
+
+- **Vorstand:** `normalizeLoadedFoundationGameState` rechnet Ziele und Vertrauen fremder Teams (Marker `nebelKasse.teamIds`) nicht mehr neu; `uebernehmeServerKassen` holt zusätzlich `teamSeasonObjectives` der laufenden Saison und `boardConfidence` (samt `pressureMomentum`) fremder Teams vom Server. Am Live-Abbild: laden, filtern, normalisieren (kompakt und voll), PUT: Ziele, Vertrauen und Kassen fremder Teams bitgleich zum Server.
+- **Schutzmenge:** Vereinigung aus server-fremden Teams und `nebelKasse.teamIds` des Clients (Besitzwechsel zwischen Laden und Speichern speichert keine Stufenzahl als Kasse). Marker aus anderer Saison als der Server: PUT antwortet 409.
+- **Kauf-Antwort:** `POST /api/transfermarkt/buy` liefert `gameStateAfter` jetzt über `spielstandFuerBrowser` und `nebelKasseFuerBrowser`. Alle anderen Routen geprüft (`compactFoundationInitialGameState`/`gameState` in Antworten): nur `singleplayer-state` und diese.
+- **Anzeige:** Steht ein Team im Marker, zeigt `finanzSichtFuerTeam` immer die Spanne.
+
 ## Bewusst offen (ehrlich dokumentiert)
+
+- **Ligabezogene Ziele des eigenen Teams** im Browser rechnen mit Stufenwerten fremder Teams (Anzeige; gebucht wird serverseitig). **„AI Turn simulieren“** (Teams erweitert) schreibt eine auf Stufen gerechnete Zusammenfassung in `gameState.logs`.
 
 - **Klassische Ansichten** (Saisonstand klassisch, Teams klassisch, Teamprofil klassisch, Sponsoren klassisch, Drawer, Teams-Verträge, Teamprofil-Gehalt): lesen `team.cash` und zeigen für fremde Teams jetzt die Stufenzahl wie einen exakten Wert (nichts Wahres sichtbar, aber ohne Spanne-Darstellung). Sie fallen mit dem Seitenumbau weg; Umstellung auf den Slice bleibt Schritt 1b.
 - **Browser-Rechnungen mit Stufenwerten, nur Anzeige:** KI-Zug-Vorschau in Teams erweitert (`runAiTurn`, `buildAiTransferIntents`) für ein gewähltes fremdes KI-Team; Rückfall-Reihung des Saisonstands nach Kasse (nur wenn kein gebuchter Rang da ist); Vorstands-Vertrauen fremder Teams (`vertrauenGrob`, schon Stufe). Alle Buchungen laufen serverseitig auf dem exakten Stand (Spieltag, Saisonwechsel, Transfers, KI-Picks); der Browser bucht nichts, und der Schreibweg setzt fremde Kassen zurück, daher kann keine Stufenzahl als Kasse landen. Der gebuchte Rang kommt vom Server.

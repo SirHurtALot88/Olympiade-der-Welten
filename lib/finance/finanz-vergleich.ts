@@ -65,7 +65,9 @@ export function finanzSichtFuerTeam(
   werte: { kasse?: number | null; gehalt?: number | null },
   optionen: { vergangenheit?: boolean } = {},
 ): FinanzVergleichZeile {
-  const eigen = steuertTeam(gameState, teamId, viewerOwnerId);
+  // Steht das Team im Marker des Servers (`nebelKasse`), hat der Server es fuer diese Sitzung als fremd behandelt: nie exakt anzeigen.
+  const serverFremd = gameState.nebelKasse?.seasonId === (gameState.season?.id ?? "") && gameState.nebelKasse.teamIds.includes(teamId);
+  const eigen = !serverFremd && steuertTeam(gameState, teamId, viewerOwnerId);
   // Abgeschlossene Saisons bleiben exakt (Chris, 07.12., Entscheidung b); die laufende Saison ist fuer fremde Teams genebelt.
   const exakt = eigen || isScoutingNebelAus(gameState) || optionen.vergangenheit === true;
   const seasonId = gameState.season?.id ?? "";

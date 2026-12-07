@@ -192,7 +192,9 @@ export function uebernehmeServerKassen<T extends GameState>(vomClient: T, vomSer
   const client = ohneMarker as T;
   const seasonId = vomServer.season?.id;
   if (!seasonId) return client;
-  const fremdListe = fremdeTeamIds(vomServer, besitzer);
+  // Geschuetzt ist die Vereinigung aus den Teams, die der Server-Besitz als fremd kennt, und denen, die der Auslieferungs-Marker des Clients nennt
+  // (Besitzwechsel zwischen Laden und Speichern darf nie eine Stufenzahl als Kasse speichern).
+  const fremdListe = [...new Set([...fremdeTeamIds(vomServer, besitzer), ...(vomClient.nebelKasse?.teamIds ?? [])])];
   if (fremdListe.length === 0) return client;
   const fremd = new Set(fremdListe);
   const serverState = vomServer.seasonState;
@@ -304,6 +306,26 @@ export function uebernehmeServerKassen<T extends GameState>(vomClient: T, vomSer
     if (geaendert) sachen.objectiveRewardApplyLogs = neu;
   }
 
+  // Vorstandsziele der laufenden Saison und Vorstandsvertrauen fremder Teams: gehoeren dem Server (der Browser rechnet sie nie fuer Fremde).
+  const objectivesNeu = ersetzeGeschuetzte(
+    clientState.teamSeasonObjectives as unknown as Zeile[] | undefined,
+    serverState.teamSeasonObjectives as unknown as Zeile[] | undefined,
+    istGeschuetzt,
+  );
+  if (objectivesNeu !== (clientState.teamSeasonObjectives as unknown)) sachen.teamSeasonObjectives = objectivesNeu;
+  if (clientState.boardConfidence || serverState.boardConfidence) {
+    const bc: Record<string, unknown> = { ...(clientState.boardConfidence ?? {}) };
+    let bcGeaendert = false;
+    for (const teamId of fremd) {
+      const server = (serverState.boardConfidence as Record<string, unknown> | undefined)?.[teamId];
+      if (JSON.stringify(bc[teamId]) === JSON.stringify(server)) continue;
+      bcGeaendert = true;
+      if (server === undefined) delete bc[teamId];
+      else bc[teamId] = server;
+    }
+    if (bcGeaendert) sachen.boardConfidence = bc;
+  }
+
   if (!teamsGeaendert && Object.keys(sachen).length === 0) return client;
   return {
     ...client,
@@ -367,4 +389,9 @@ export function nebelKasseFuerSnapshots(snapshots: SeasonSnapshotRecord[], gameS
   if (!snapshots.some((snapshot) => snapshot.seasonId === gameState.season?.id)) return snapshots;
   const probe = nebelKasseFuerBrowser({ ...gameState, seasonState: { ...gameState.seasonState, seasonSnapshots: snapshots } }, ownerId);
   return probe.seasonState.seasonSnapshots ?? snapshots;
+}
+
+/** Der Marker des Clients stammt aus einer anderen Saison als der Server-Stand: Speichern wuerde Stufenzahlen einer alten Saison treffen (HTTP 409). */
+export function nebelKasseSaisonKonflikt(vomClient: Pick<GameState, "nebelKasse">, vomServer: Pick<GameState, "season">): boolean {
+  return vomClient.nebelKasse != null && vomClient.nebelKasse.seasonId !== vomServer.season?.id;
 }

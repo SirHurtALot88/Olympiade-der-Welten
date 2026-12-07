@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
-import { nebelKasseFuerBrowser, nebelKasseFuerSnapshots, nebelKasseFuerZeilen, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { nebelKasseSaisonKonflikt, nebelKasseFuerBrowser, nebelKasseFuerSnapshots, nebelKasseFuerZeilen, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 import { FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import { RAMONA_OWNER_ID } from "@/lib/foundation/team-delegation";
 import { kasseSpanne, kasseStufenwert } from "@/lib/foundation/team-seiten-ansichten";
@@ -118,5 +118,40 @@ describe("Nebel-Kasse Schritt 2 und 3", () => {
     const snaps = nebelKasseFuerSnapshots(z.seasonState.seasonSnapshots!, z, "user_local");
     expect(snaps[0]).toBe(z.seasonState.seasonSnapshots![0]);
     expect(text(snaps[1])).not.toContain("141.4");
+  });
+
+  it("Vorstandsziele und -vertrauen fremder Teams gehoeren dem Server (PUT stellt sie wieder her)", () => {
+    const server = zustand();
+    server.seasonState.teamSeasonObjectives = [
+      { seasonId: "season-2", teamId: "CHR", objectiveId: "a", status: "at_risk" },
+      { seasonId: "season-2", teamId: "K1", objectiveId: "b", status: "at_risk" },
+      { seasonId: "season-1", teamId: "K1", objectiveId: "c", status: "failed" },
+    ] as never;
+    server.seasonState.boardConfidence = { CHR: { v: 1 }, K1: { v: 2, pressureMomentum: 3 } } as never;
+    const client = JSON.parse(JSON.stringify(nebelKasseFuerBrowser(server, "user_local"))) as GameState;
+    client.seasonState.teamSeasonObjectives![1]!.status = "completed";
+    client.seasonState.teamSeasonObjectives![0]!.status = "completed";
+    (client.seasonState.boardConfidence as never as Record<string, { v: number }>).K1!.v = 99;
+    const zurueck = uebernehmeServerKassen(client, server, "user_local");
+    expect(zurueck.seasonState.teamSeasonObjectives![1]).toEqual(server.seasonState.teamSeasonObjectives![1]);
+    expect(zurueck.seasonState.teamSeasonObjectives![0]!.status).toBe("completed");
+    expect(zurueck.seasonState.boardConfidence).toEqual(server.seasonState.boardConfidence);
+  });
+
+  it("Marker schuetzt auch nach Besitzwechsel auf dem Server; andere Saison ist ein Konflikt", () => {
+    const server = zustand();
+    const client = JSON.parse(JSON.stringify(nebelKasseFuerBrowser(server, "user_local"))) as GameState;
+    // Server gibt K1 inzwischen an Chris: der Client hat aber nur die Stufenzahl.
+    (server.seasonState.teamControlSettings as Record<string, unknown>).K1 = { teamId: "K1", controlMode: "manual", ownerId: "user_local", ownerSlot: "user_local" };
+    const zurueck = uebernehmeServerKassen(client, server, "user_local");
+    expect(zurueck.teams.find((t) => t.teamId === "K1")!.cash).toBe(140.1);
+    expect(nebelKasseSaisonKonflikt(client, server)).toBe(false);
+    expect(nebelKasseSaisonKonflikt({ nebelKasse: { seasonId: "season-1", teamIds: ["K1"] } }, server)).toBe(true);
+  });
+
+  it("Anzeige: Team im Marker ist nie exakt, auch wenn die Sitzung ein anderes Besitzer-Bild hat", () => {
+    const aus = nebelKasseFuerBrowser(zustand(), "user_local");
+    const v = baueFinanzVergleich(aus, FRANKY_OWNER_ID);
+    expect(v.byTeamId.get("FRA")!.kasse!.exakt).toBe(false);
   });
 });
