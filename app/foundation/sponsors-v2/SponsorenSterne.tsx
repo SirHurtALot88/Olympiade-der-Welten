@@ -107,7 +107,14 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
                 {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
               </b>
             </div>
-            <div className="st-kpi" title="Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe)">
+            <div
+              className="st-kpi"
+              title={
+                u.ligaFaktor != null
+                  ? `Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe). Liga-Faktor ${zahlDe(u.ligaFaktor, 2)}: er trifft Sponsoren voll, Marketing zu 80 % und die Arena zu 60 % (Stammpublikum und Dauerkarten halten die Kasse stabiler); Medaillen bleiben gleich.`
+                  : "Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe)"
+              }
+            >
               <span className="st-gk">Liga-Topf</span>
               <b className="bc-t">{zahlDe(u.ligaTopf, 0)} C</b>
             </div>

@@ -9,7 +9,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spieltageDerSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
-import { gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
+import { einnahmenFaktorAktiv, einnahmenFaktorFuer, gueltigerSponsorStempel, sponsorLeistungAktiv, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
 import {
   FARBEN,
@@ -111,6 +111,8 @@ export type SterneUebersicht = {
   notbremse: boolean;
   ruf: SponsorRufStand & { ligaGroesse: number };
   ligaTopf: number;
+  /** Liga-Faktor der Saison auf die Sponsoren, wenn die Regel „alle Einnahmen“ gilt (sonst null). */
+  ligaFaktor: number | null;
   farben: SterneFarbZeile[];
   angebote: SterneAngebotKarte[];
   kiWahl: SterneKiWahl | null;
@@ -429,6 +431,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     notbremse: !aktiv,
     ruf: { ...ruf, ligaGroesse: n },
     ligaTopf,
+    ligaFaktor: einnahmenFaktorAktiv(gameState) ? einnahmenFaktorFuer(gameState) : null,
     farben,
     angebote,
     kiWahl,

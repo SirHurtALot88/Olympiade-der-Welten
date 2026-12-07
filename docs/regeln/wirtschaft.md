@@ -133,6 +133,26 @@ Empfehlungen des Konzepts** (`docs/design/sponsoren-sterne-konzept-07-12.md`, Ab
   aus einer Topf-Saison rechnen bis zu ihrem Ende nach „topf“. Rückweg `OLY_SPONSOR_STERNE=alt` (oder `topf`): neue Saisons wieder „topf“;
   Notbremse `aus-sofort`: nur noch die Garantie zahlt. Nur Server (compose + `.env.example`). Bau und Messung: `docs/design/sponsoren-sterne-bau-07-12.md`.
 
+### Liga-Faktor für alle Einnahmen, kein Kader-Ersatz (Chris, 07.12., nur neue Spiele)
+
+Chris, 07.12., wörtlich: „Kader Ersatz aufheben! ich verstehe nicht was das soll, als beispiel wenn wir eine Season haben mit 0,8 Sponsor Faktor ist
+ja der sinn das im Grunde wenn man keine Gegenmaßnahmen trifft die Liga um 20% weniger Wert ist als davor bzw man 20% weniger einnahmen erzielt -
+das trifft sponsoren aber auch Arena, marketing etc wird dadurch zurückahltender!“
+Präzisiert, 07.12., wörtlich: „du kannst marketing/arena ein wenig anders schwanken lassen als sponsoren aber bei 0,8 soll amn zurückhaltung spüren
+aber trifft die bereiche unterschiedlcih“ und „Medaillen geben immer den gleichen wert und sind konstant!“
+
+- **Kein Kader-Ersatz** (weder der Grundanteil 6 % noch der Saison-1-Zuschlag), **keine Bremse** des Betriebsteils, **keine Liga-Wert-Korrektur**:
+  der Topf ist `F × Σ (Kosten − übrige Plan-Einnahmen)`. Bei Faktor 1,0 und ohne Transfers liegt die Liga-GuV bei etwa 0. Die alte Abnahme
+  „Liga-Wert ±3 %“ (24.11.) ist damit ersetzt: der Liga-Wert darf in der Kaufphase fallen, wenn Teams Wert vernichten.
+- **Der Faktor der Saison wirkt auf alle Einnahmen, je Bereich verschieden stark** (Elastizität e, Bereichsfaktor `1 + e × (F − 1)`, im Stempel
+  festgeschrieben): Sponsoren e = 1 (verhandeln jede Saison neu über das Budget der Wirtschaft), Marketing e = 0,8 (Werbebudgets folgen der
+  Konjunktur fast so stark, die Teammarke federt ab), Arena/Tickets e = 0,6 (Stammpublikum und Dauerkarten halten die Kasse stabiler). Bei 0,8:
+  Sponsoren −20 %, Marketing −16 %, Arena −12 %. **Medaillen konstant** (kein Faktor). Vorstandsziele und Sponsorentermine tragen den Faktor nicht.
+- Regel im Spielstand: `seasonState.sponsorRegel.einnahmenFaktor = "alle"` mit `einnahmenElastizitaet` (Abfrage `einnahmenFaktorAktiv` /
+  `einnahmenFaktorFuer(gameState, bereich)`, `lib/resolve/sponsor-regel.ts`), Kader-Ersatz `kaderErsatz: 0`. **Nur neue Spiele ab Saison 1**; ein
+  Spielstand trägt die Regel über den Saisonwechsel weiter, ein laufender alter Spielstand bekommt sie nie. Rückweg `OLY_LIGA_FAKTOR=alt` (neue
+  Spiele und neue Saisons ohne die Regel), nur Server. Die Sterne bleiben summengleich mit diesem Topf. Messung: `docs/design/sponsoren-sterne-bau-07-12.md`.
+
 ## Ruhm und Truhen, Regel 2 (Chris, 02./05.12.)
 
 Chris, 05.12.: „bau das Ruhm-Mockup, Gold-Sperre streichen“. Ruhm ist eine eigene Währung (Ausrüstung, `lib/ausruestung/`); **Truhen nur für Ruhm, nie für Geld** (22.11. bleibt). Regel im Spielstand

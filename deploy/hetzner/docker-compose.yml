@@ -269,6 +269,8 @@ services:
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
       # sponsor-sterne (lib/resolve/sponsor-regel.ts, Version "sterne" im Stempel seasonState.sponsorRegel): leer = neue Saisons mit Sternen, "alt"/"topf" = Rueckweg (neue Saisons wieder "topf"), "aus-sofort" = Notbremse (nur noch die Garantie zahlt).
       OLY_SPONSOR_STERNE: ${OLY_SPONSOR_STERNE:-}
+      # liga-faktor (lib/resolve/sponsor-regel.ts, Stempel sponsorRegel.einnahmenFaktor, nur neue Spiele): leer = Faktor auf alle Einnahmen, kein Kader-Ersatz; "alt" = Rueckweg (neue Spiele und Saisons ohne).
+      OLY_LIGA_FAKTOR: ${OLY_LIGA_FAKTOR:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
