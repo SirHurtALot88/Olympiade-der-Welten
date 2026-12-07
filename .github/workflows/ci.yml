@@ -220,7 +220,12 @@ jobs:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      # Die Typpruefung im Next-Build (Worker-Thread) lief am 07.12. zweimal in Folge aus dem Heap
+      # („Worker terminated due to reaching memory limit“, #2002, vorher einmal #1995). Sie ist die einzige
+      # Typpruefung der App in der CI und bleibt an; der Runner hat 16 GB, also mehr Heap statt ausschalten.
       - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
   # DIE BROWSER-SMOKES (Gameplay, Coop-Sync, Multiplayer-E2E) gegen den Produktionsserver -- vorher Teil von
   # `test-and-smoke`. Eigener Job, damit die Wächter nicht 20 Minuten auf sie warten. Auf Pull Requests nur,
