@@ -61,6 +61,10 @@
 // Der Motor rechnet ohne Umschlag-Feld `gewichthebenFormat` die sechs Hantel-Duelle -- GESAMT bewegt sich nicht. Die Schicht steht als eigene
 // Summe `GEWICHTHEBEN-SCHICHT` AUSSERHALB von GESAMT: je Saat `spieleBuehneHeben gewichtheben/schicht` (Team-Score = Silo-kg) und
 // `.../schicht-solo` (Solo-Duelle, Slot gegen Slot) -- Seitenstand, Boxscore (Tragenoten), Silo-kg je Seite.
+// GESAMT-STAND (07.12., Basketball-Regel "rang", docs/design/basketball-rho-sym-07-12.md): `GESAMT 4d715e0e0437 (93)`; gegenueber
+// `7149de1b9551` aendern sich NUR `spiele basketball 1|7|42` (-> ea7611d60e8f/2f88474265c5/6586a572f3c5). Die Regel "defense" steht als
+// `BASKETBALL-RANG-ALT 636baebe474f` (drei Zeilen `spiele basketball/rang-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT;
+// SPIELZEIT-ALT bleibt `adac32a8d9b9` (Basketball-Zeilen dort unter basketballRang("aus")).
 // GESAMT-STAND (29.11., Hockey-Rollen mit Pp-Runde, docs/design/hockey-rollen-bau-28-11.md): `GESAMT 14f05085891d (93)` auf main mit der
 // Buehnen-Runde `04d6b45ae3ee`; es aendern sich NUR `spiele hockey 1|7|42` (-> 61abc6949cc7/0a5906b97aeb/90f40ebd443e), HOCKEY-ROLLEN-ALT bleibt.
 // Davor (28.11., Hockey-Rollen ohne Rezept der Regel): `GESAMT e69419d0a7aa (93 Eintraege)` auf main mit der
@@ -563,8 +567,7 @@ try {
     if (A.spielzeit) {
       const ohneRang = (f) => { if (!A.basketballRang) return f(); A.basketballRang("aus"); try { return f(); } finally { A.basketballRang(null); } };
       const zeilen = [
-        ...["hockey", "gewichtheben"].map((d) => [`spiele ${d}`, (s) => A.spiele(d, s)]),
-        ["spiele basketball", (s) => ohneRang(() => A.spiele("basketball", s))],
+        ...["hockey", "basketball", "gewichtheben"].map((d) => [`spiele ${d}`, (s) => (d === "basketball" ? ohneRang(() => A.spiele(d, s)) : A.spiele(d, s))]),
         ["spiele spurt/hatz", (s) => { A.bahnFlags({ spurtFormat: "hatz" }); try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); } }],
         ["spieleBuehneHeben gewichtheben", (s) => A.spieleBuehneHeben("gewichtheben", s)],
       ];

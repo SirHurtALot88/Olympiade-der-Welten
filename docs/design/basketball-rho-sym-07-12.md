@@ -47,11 +47,11 @@ Messhebel: `window.__arena.basketballRang("aus"|"defense"|obj|null)`, `basketbal
 
 ### Stempel, Rückweg, Anker (Regel-Stempel-Muster)
 
-- **Stempel** `seasonState.basketballRegel` (`lib/resolve/basketball-regel.ts`), neuer Wert `"rang"`, jetzt Vorgabe. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Die laufende Saison auf dem Server trägt „defense“ und behält es.
+- **Stempel** `seasonState.basketballRegel` (`lib/resolve/basketball-regel.ts`), neuer Wert `"rang"`, jetzt Vorgabe. Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. **Der aktive Spielstand auf dem Server** (`new-game-1795114260527-nzr0z9`, season-2, 1 Spieltag gebucht; Abbild `live-save` vom 07.12. 10:20) trägt in der Datenbank keinen `basketballRegel`-Stempel, nur `basketballPuste: neu` und `spielzeitRegel: alt`. Die Lade-Migration stempelt die begonnene Saison auf „puste“: Er rechnet diese Saison also mit **„puste“** (Umschlag „neu“, alte Spielzeit) und springt beim nächsten Saisonwechsel auf **„rang“** (sofern der Schalter leer bleibt). „defense“ hat er nie gespielt.
 - **Umschlag** `formatByDisciplineId.basketball`: `"rang"` neu. Der Motor schaltet das Paket nur bei `"defense"` ab (`"alt"`/`"neu"`/`"puste"` schalten ohnehin die ganze Defense-Regel ab). Fehlt der Wert (Sonden), gilt „rang“.
-- **Rückweg** `OLY_BASKETBALL_REGEL=defense` (neue Saisons), **Notbremse** `=defense-sofort` (ab dem nächsten gewerteten Spieltag). Die Notbremse wirkt nur rückwärts (nie von „puste“ nach „defense“). `puste`/`puste-sofort` bleiben wie bisher. Compose, `.env.example` und die Rückweg-Tabelle in `docs/regeln/abnahme-arena.md` sind nachgezogen. Neuer Wert eines bestehenden Schalters, also kein neuer Build-Arg.
+- **Rückweg** `OLY_BASKETBALL_REGEL=defense` (neue Saisons). **Achtung, Bedeutungswechsel:** bis 07.12. hieß `defense` „neue Regel“, jetzt heißt es „Rückweg“. Damit „rang“ live geht, muss der Schalter auf dem Server **leer** bleiben (steht so auch in `deploy/hetzner/.env.example`). **Notbremse** `=defense-sofort` (ab dem nächsten gewerteten Spieltag). Die Notbremse wirkt nur rückwärts (nie von „puste“ nach „defense“). `puste`/`puste-sofort` bleiben wie bisher. Compose, `.env.example` und die Rückweg-Tabelle in `docs/regeln/abnahme-arena.md` sind nachgezogen. Neuer Wert eines bestehenden Schalters, also kein neuer Build-Arg.
 - **Eingabe-Hash**: `basketballRegel: "rang"` nur bei der Regel „rang“. Ein Vorlauf mit „defense“ behält seinen Hash.
-- **Anker**: die bisherigen Werte stehen unverändert unter `basketballRangAlt` (PP) und `duellRangAlt` (E1). Der Standard `basketball` bzw. `duell` ist aus dem Motor abgeleitet, wie am 28.11. Gewählt wird über `basketballFormatFuer`: „defense“ → `rangAlt`, „rang“ → Standard (`arena-pp-referenz.ts`, `legacy-matchday-resolve-engine.ts`, `ergebnis-skala.ts`, `pp-skala.ts`). Regel „rang“ mit alter Spielzeit nimmt wie „defense“ die `spielzeitAlt`-Anker (Näherung; die Kombination entsteht nur über eine Notbremse).
+- **Anker**: die bisherigen Werte stehen unverändert unter `basketballRangAlt` (PP) und `duellRangAlt` (E1). Der Standard `basketball` bzw. `duell` ist aus dem Motor abgeleitet, wie am 28.11. Gewählt wird über `basketballFormatFuer`: „defense“ → `rangAlt`, „rang“ → Standard (`arena-pp-referenz.ts`, `legacy-matchday-resolve-engine.ts`, `ergebnis-skala.ts`, `pp-skala.ts`). **Die alte Spielzeit geht vor:** „defense“ mit alter Spielzeit bucht PP und E1 wie vor „rang“ mit den `spielzeitAlt`-Ankern (E1 über `basketballRangAltAnker` in `basketball-regel.ts`, Review-Fix S1; Test in `tests/basketball-rang-regel.test.ts`). Regel „rang“ mit alter Spielzeit nimmt ebenfalls die `spielzeitAlt`-Anker (Näherung; die Kombination entsteht nur über eine Notbremse).
 
 | PP-Anker (`miss-basketball-anker-proxy.mjs 48 400 4,5,6 --rang`, `OLY_FORM_MODUS=echt`) | 4 je Seite | 5 | 6 | Disziplin-weit |
 |---|---|---|---|---|
@@ -98,16 +98,20 @@ Regel „rang“, gleiche Messung: **16,3 / 19,9 Pp**. Strom 0: stamina +3,1, sp
 
 ## 4. Fingerabdruck
 
-`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: **GESAMT `7149de1b9551` → `4d715e0e0437`** (93 Einträge), Schutzsumme **SPIELZEIT-ALT `adac32a8d9b9` → `b3f4171870d1`**. Es bewegen sich nur diese sechs Zeilen:
+`env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node`: **GESAMT `7149de1b9551` → `4d715e0e0437`** (93 Einträge). Neue Schutzsumme **BASKETBALL-RANG-ALT `636baebe474f`** (drei Zeilen `spiele basketball/rang-alt <saat>` unter `basketballRang("aus")`, bitgleich zu den Werten vor „rang“). **SPIELZEIT-ALT bleibt `adac32a8d9b9`** (wie main): seit dem Review-Fix S2 rechnen ihre Basketball-Zeilen mit `basketballRang("aus")`, schützen also wieder die echte Altkombination „defense“ plus alte Spielzeit.
+
+Es bewegen sich nur diese drei Zeilen; die neuen `rang-alt`-Zeilen tragen genau die alten Werte:
 
 | Zeile | soll (alt) | ist (neu) |
 |---|---|---|
 | `spiele basketball 1` | 958c1504c74c | ea7611d60e8f |
 | `spiele basketball 7` | 74bc5c503454 | 2f88474265c5 |
 | `spiele basketball 42` | 2129ca6a3ebe | 6586a572f3c5 |
-| `spiele basketball/spielzeit-alt 1` | a62d94a20e86 | 5edf3b68a231 |
-| `spiele basketball/spielzeit-alt 7` | 27d3c5a79b5f | 823fc382b84c |
-| `spiele basketball/spielzeit-alt 42` | 051918eb90a5 | 31c6c24af609 |
+| `spiele basketball/rang-alt 1` (neu) | – | 958c1504c74c |
+| `spiele basketball/rang-alt 7` (neu) | – | 74bc5c503454 |
+| `spiele basketball/rang-alt 42` (neu) | – | 2129ca6a3ebe |
+
+Die Zeilen `spiele basketball/spielzeit-alt 1|7|42` bleiben a62d94a20e86 / 27d3c5a79b5f / 051918eb90a5.
 
 Alle anderen Disziplinen, die Zeilen `basketball/defense-alt` und alle übrigen Schutzsummen bleiben gleich (Feldspiel-Chassis-Module `34-01`/`34-03` geändert, Hockey und Football unberührt: `bbRang` ist außerhalb von Basketball immer null).
 

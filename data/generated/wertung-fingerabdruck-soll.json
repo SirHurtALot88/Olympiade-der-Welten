@@ -29,6 +29,10 @@
       "hash": "b10903296381",
       "eintraege": 3
     },
+    "BASKETBALL-RANG-ALT": {
+      "hash": "636baebe474f",
+      "eintraege": 3
+    },
     "HOCKEY-ROLLEN-ALT": {
       "hash": "9d5f54e16910",
       "eintraege": 3
@@ -126,7 +130,7 @@
       "eintraege": 18
     },
     "SPIELZEIT-ALT": {
-      "hash": "b3f4171870d1",
+      "hash": "adac32a8d9b9",
       "eintraege": 15
     }
   },
@@ -242,6 +246,9 @@
     "spiele basketball/defense-alt 1": "1dcbd995722b",
     "spiele basketball/defense-alt 7": "4aa24b3936d0",
     "spiele basketball/defense-alt 42": "0478707f7e77",
+    "spiele basketball/rang-alt 1": "958c1504c74c",
+    "spiele basketball/rang-alt 7": "74bc5c503454",
+    "spiele basketball/rang-alt 42": "2129ca6a3ebe",
     "spiele hockey/rollen-alt 1": "1e83d67c8161",
     "spiele hockey/rollen-alt 7": "86de5c3617bf",
     "spiele hockey/rollen-alt 42": "d7bf5303d471",
@@ -460,9 +467,9 @@
     "spiele hockey/spielzeit-alt 1": "61abc6949cc7",
     "spiele hockey/spielzeit-alt 7": "0a5906b97aeb",
     "spiele hockey/spielzeit-alt 42": "90f40ebd443e",
-    "spiele basketball/spielzeit-alt 1": "5edf3b68a231",
-    "spiele basketball/spielzeit-alt 7": "823fc382b84c",
-    "spiele basketball/spielzeit-alt 42": "31c6c24af609",
+    "spiele basketball/spielzeit-alt 1": "a62d94a20e86",
+    "spiele basketball/spielzeit-alt 7": "27d3c5a79b5f",
+    "spiele basketball/spielzeit-alt 42": "051918eb90a5",
     "spiele gewichtheben/spielzeit-alt 1": "0ecf03238a2c",
     "spiele gewichtheben/spielzeit-alt 7": "3e8a473c1525",
     "spiele gewichtheben/spielzeit-alt 42": "d21e1b55c0c6",
