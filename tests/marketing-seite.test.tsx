@@ -6,6 +6,7 @@
  *  - je Spieler die Zerlegung in drei Schritten, drei Reiter rechts, sortierbare Spalten
  *  - die Ansicht ist erreichbar (Routing-Liste, Navigation, Router) und lesend
  */
+import { SEITEN_INFO } from "@/lib/foundation/seiten-info";
 import { readFileSync } from "node:fs";
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -90,7 +91,8 @@ describe("Marketing-Seite", () => {
 
   it("Reiter Verlauf zeigt die Regel und mindestens die Startzeile", () => {
     const html = render(gs, A, "verlauf");
-    expect(html).toContain("Die Regel");
+    // Die Regel steht seit 07.12. im Infofenster (lib/foundation/seiten-info.ts), nicht mehr dauerhaft auf der Seite.
+    expect(SEITEN_INFO.marketing.abschnitte.map((a) => a.titel)).toContain("Die Regel");
     expect(html).toMatch(/S\d+/);
   });
 

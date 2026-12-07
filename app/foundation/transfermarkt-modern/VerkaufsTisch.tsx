@@ -115,9 +115,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                       <span>Markt · Sofortverkauf<small title={SAISON_MW_ERKLAERUNG}> Faktor {preview.saleFactor != null ? de(preview.saleFactor, 2) : "—"} auf Saison-MW</small></span>
                       <b className="t">{betragC(preis)}</b>
                     </div>
-                    <div className="hin">
-                      Verkäufe unter Marktwert sind erlaubt. Ob es sich lohnt, zeigt die Spalte rechts: Erlös, frei werdendes Gehalt und die Lücke im Kader.
-                    </div>
                   </>
                 ) : null}
                 {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
@@ -161,7 +158,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>
                 </div>
                 <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />
-                <div className="hin">Verkaufen ist immer erlaubt. Fällt der Kader unter die Pflichtgröße, wird im selben Fenster nachgekauft.</div>
               </div>
             </div>
           </div>

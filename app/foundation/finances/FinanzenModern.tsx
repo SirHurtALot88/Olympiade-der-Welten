@@ -8,6 +8,7 @@
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
 
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
@@ -629,7 +630,6 @@ function BudgetsAnsicht({
                 {s.stufe === "sparauflage" && !alle ? " Sparauflage: keine Gebäude, kein freiwilliger Kredit." : ""}{" "}
               </>
             )}
-            Die Sperre ist hart und gilt für jeden Kauf, jeden Vertrag und jedes Gebäude.
           </div>
         </div>
         <div className="fin-fuss">Nächste Festlegung: Transferfenster Saison {m.saisonNummer + 1}</div>
@@ -1262,14 +1262,6 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
           </div>
         ))}
       </div>
-      <div className="fin-ab2">
-        <div className="fin-gk">
-          <span>Gezeigt = gebucht</span>
-        </div>
-        <div className="fin-txt">
-          Diese Zahlen stehen genau so im Kontoauszug und in der GuV. Es gibt keine zweite Rechnung.
-        </div>
-      </div>
     </div>
   );
 }
@@ -1394,6 +1386,7 @@ export default function FinanzenModern({
 
   return (
     <div className="bc fin" data-testid="finanzen-modern">
+      <SeitenInfo seite="finanzen" />
       <BcHero
         wappen={wappen}
         wappenAlt={m.teamName}

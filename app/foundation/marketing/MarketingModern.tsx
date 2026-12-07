@@ -10,6 +10,7 @@
  */
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
@@ -351,7 +352,6 @@ function KontextFan({ u }: { u: ReturnType<typeof marketingTeamUebersicht> }) {
       <div className="mk-kopf">
         <span className="gk">Farbe der Fans</span>
         <FarbeBalken farbe={p.fanfarbe} start={start} />
-        <p className="mk-klein">Die Farbe driftet beim Saisonwechsel mit deinem Kader und deinem Erfolg und wirkt als Farb-Glied der Passung (höchstens ±5 %).</p>
       </div>
     </div>
   );
@@ -427,13 +427,6 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<
           ))}
         </div>
       </div>
-      <div className="mk-frage">
-        <h4>Die Regel</h4>
-        <p className="mk-klein">
-          Beim Saisonwechsel wandert jede Farbe ein Stück zum Ziel: je zur Hälfte der Anteil der Klassenfarben im Kader und der Anteil deiner Punkte nach Disziplinfarbe. Der Schritt ist
-          10 % (Saisonziel verfehlt), 15 % (erreicht) oder 20 % (Titel oder Farb-Meister). Keine Farbe entfernt sich mehr als 6 Punkte vom Startwert, die Summe bleibt 20. Ein Fanprofil kippt nicht in einer Saison.
-        </p>
-      </div>
     </div>
   );
 }
@@ -467,6 +460,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
 
   return (
     <div className="bc fin mk" data-testid="marketing-modern">
+      <SeitenInfo seite="marketing" />
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}
