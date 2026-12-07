@@ -1,0 +1,46 @@
+[
+ {
+  "slug": "isuzu",
+  "art": "angriff2",
+  "richtung": "south",
+  "text": "alone in the picture, no other characters: raises her hands and conjures a glowing golden orb of holy light, then releases it in a bright golden flash in front of her, then returns to the starting pose. She stays standing and the same size the whole time.",
+  "subjekt": "a young woman with long wavy golden hair and a white and gold dress",
+  "kategorie": "zweiter-versuch"
+ },
+ {
+  "slug": "taryn",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, the hood always faces away: raises her long blade overhead and brings it down in a fast vertical slash at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "seen from behind: a slim female ninja in a black hood and black clothes, a long blade on her back",
+  "pose": "standing with her back to the camera",
+  "kategorie": "zweiter-versuch"
+ },
+ {
+  "slug": "threnox",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stays the same size: a puff of pale bone dust bursts from the hit, the skeleton drops the harp, its bones come apart and tumble down into a scattered pile of loose bones on the ground right where it stood, lying still.",
+  "subjekt": "seen from behind: a pale skeleton carrying a large bone harp",
+  "pose": "standing with its back to the camera",
+  "kategorie": "zweiter-versuch"
+ },
+ {
+  "slug": "darkblade",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, he never turns around, the mask is never visible, only the back of the black hood: his blades fall from his hands, he slumps forward away from the camera face down, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood and the two blades lie on the ground.",
+  "subjekt": "seen from behind: a tall wraith assassin in tattered black robes and a deep black hood, two long dark blades held at its sides",
+  "pose": "standing with its back to the camera",
+  "kategorie": "zweiter-versuch"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, he never turns around, his face is never visible: bright yellow sparks burst from his back armor, grey smoke pours out, his knees buckle and he topples forward away from the camera onto his front, lying still, only his back armor visible.",
+  "subjekt": "seen from behind: a tall dark steel guardian robot with spiked shoulder plates",
+  "pose": "standing with his back to the camera",
+  "kategorie": "zweiter-versuch"
+ }
+]

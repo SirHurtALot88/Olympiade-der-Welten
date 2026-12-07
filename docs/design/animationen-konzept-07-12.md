@@ -357,7 +357,7 @@ Aktionstext, immer in dieser Reihenfolge:
 4. **Wo der Effekt bleibt:** „close around her“, „staying in the picture“, „through the empty air in front of him“.
 5. **Ende:** „then returns to the starting pose“ (alles außer `tod`), bei `tod` „lies still“.
 6. **Ausschlüsse als eigener Schlusssatz:**
-   - `angriff` und `treffer`: „No blood effects, no blood splatter.“ (Blut-Regel 07.12.)
+   - `angriff` und `treffer`: Blut **nicht erwähnen, auch nicht verneint** — „no blood …“ holt bei pixminimax das Blut erst herein (Blut-QS 07.12.). Positiv beschreiben: „Only a small white impact flash, nothing else flies off.“ Die Beispiel-Prompts unten tragen noch die alte Verneinung und sind vor einer Bestellung so umzuschreiben.
    - immer: „No second weapon, no other character anywhere in the picture.“
    - Körperform: „no legs“ bei Schlangen- und Fischwesen, „stays on all four legs“ bei Vierbeinern, „stays seated“ bei Fahrern.
    - bei Flügeln und Auren: „the body stays fully visible the whole time“.
@@ -367,7 +367,7 @@ Standardtexte, die sich bewährt haben (Kanon-Skript):
 | Art | Gerüst |
 |---|---|
 | `walk` | „walks forward with [Gangart der Figur], [Markenzeichen bewegt sich], then returns to the starting pose“ |
-| `treffer` | „recoils backward sharply as if struck by a heavy hit, [Reaktion der Figur], then steadies in the starting pose. No blood effects, no blood splatter.“ |
+| `treffer` | „recoils backward sharply as if struck by a heavy hit, [Reaktion der Figur], then steadies in the starting pose. Only a small white impact flash, nothing else flies off.“ |
 | `angriff` | Abschnitt 5.4 |
 | `tod` | Abschnitt 5.5 |
 
