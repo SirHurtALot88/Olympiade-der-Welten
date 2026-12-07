@@ -1,0 +1,117 @@
+{
+ "_hinweis": "Figur fuer player-0750-camille im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-dp-rest-07-12.md, docs/design/figuren-dp-rest-07-12/camille/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur camille",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "e237342b-6d80-4c0e-a705-6d1a65397e61",
+  "job": "54cfbf8b-2ee4-4873-b8bd-933f1a4720da",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/camille.jpg",
+  "prompt": "Camille, a Rogue of race Elf. A confident, powerful, cool female elf assassin archer, dark and menacing. A black hood pulled up over her head, a black mask covering her nose and mouth, glowing red eyes, long straight black hair falling from the hood. She wears form-fitting black leather armor with dark steel plated gauntlets and shoulder plates, a black belt with pouches, black leather trousers and boots, and a long black hooded cloak flowing behind her. A quiver of black-fletched arrows on her back. In her left hand she holds one single large black recurve bow with sharp, blade-like curved limbs. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "camille",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "97118d31-9fec-4288-822c-d69bd2e5fd9d",
+  "jobs": {
+   "south": "bc67ec1b-aee3-470f-a19b-d7c181c899fd",
+   "east": "67406c77-2513-44de-b86f-b3bb3c846e9c",
+   "north": "200081c0-da5d-4011-8717-186dc779f1e0"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "sneaks forward in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: sneaks away from the camera in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": {
+   "south": "721068bd-2487-4f7c-baa0-01105393d162",
+   "east": "946d5426-45b9-4c07-8cbb-5969259b0724",
+   "north": "60766638-5135-4dc3-9148-40079016be02"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "draws an arrow from her quiver, nocks it, pulls the bowstring back to her masked face aiming at an enemy in front, and releases with a snap of the string, the red eyes flaring, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "03e88d23-a868-4b9b-9158-be1191ec2182",
+  "jobs": {
+   "south": "669fd758-4d04-4b03-99de-ba2a7c936c83",
+   "east": "3dc25b19-916c-4da9-b966-45b9093cef8c",
+   "north": "cdf1238f-815b-4d7f-8508-6cafc0e0e45b"
+  },
+  "generationen": 5.0,
+  "action_description": {
+   "vorn": "flinches from a hit, the black cloak whipping around her, her red eyes flaring, then crouches ready again",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches from a hit, the black cloak whipping around her, then crouches ready again"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ],
+  "reparaturen": [
+   {
+    "richtung": "north",
+    "jobs": [
+     "43204888-316a-4731-9aec-fbed3e661888"
+    ],
+    "generationen": 1.0,
+    "text": "seen from behind, back to the camera the whole time, never turns around, never turns to the side, hood always facing away toward the top of the picture: she is hit in the back, jolts and hunches forward, stumbles a small step toward the top of the picture, the black cloak whipping, shoulders stay square to the camera, then stands ready again"
+   },
+   {
+    "richtung": "north",
+    "jobs": [
+     "c47d270a-efae-4c29-acdc-b3cca3d90e5d"
+    ],
+    "generationen": 1.0,
+    "text": "seen from behind, back to the camera the whole time, never turns around, hood and face never visible from the front: flinches forward from a hit in the back, the black cloak whipping, shoulders stay square to the camera, head does not turn, then crouches ready again"
+   }
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "76a4bf5c-7547-4de6-aa52-0ff8d68e5bd7",
+  "jobs": {
+   "south": "9ed4b9c0-bfc9-4540-a39a-b046e221cff5",
+   "east": "5e2cce1a-d6bc-443d-af84-3461f6355817",
+   "north": "a76e3858-a426-4a75-810d-d737ad36b4ed"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "is struck by an arrow in the chest: blood runs down her black armor, her glowing red eyes flicker and go dark, she drops the bow, falls to her knees and collapses into her black cloak, a dark pool of blood spreading beneath her, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back: blood runs down her black cloak, she drops the bow, falls to her knees and collapses forward away from the camera, face down into her black cloak, a dark pool of blood spreading, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}
