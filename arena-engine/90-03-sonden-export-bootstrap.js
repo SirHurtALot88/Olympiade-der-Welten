@@ -36,8 +36,8 @@
     if(done)return Promise.resolve({disc,done:true,ticks:0});
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
-    // Countdown/Einlauf weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); zeigeEinlauf(false); anpfiffErfolgt=true;
+    // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
+    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -529,8 +529,6 @@
       M.zurueck(g);
       return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
     },
-    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
-    einlaufSeitenProbe:()=>einlaufSeiten(),
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
     // Liefert null fuer jede Disziplin ohne Domination-Konfiguration (aktuell alle ausser

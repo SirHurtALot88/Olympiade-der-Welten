@@ -171,7 +171,7 @@ async function warteAufMotor(fristMs: number): Promise<boolean> {
 // Hinweistext sagt es.
 /**
  * Index des gesteuerten Teams und seines Spieltagsgegners in einer Vierergruppe (Pod-Reihenfolge der
- * Buchung). Nur fuer die Anzeige (Vorstellung im Motor, `einlaufSeiten()`), s. `podGegnerTeamId`.
+ * Buchung). Nur fuer die Anzeige (Pod-Tafeln im Motor lesen `eigeneSeite`), s. `podGegnerTeamId`.
  */
 function podSeitenFuer(
   podTeamIds: readonly string[],
@@ -265,8 +265,8 @@ export default function FoundationBattleArenaHost({
   // EIGENES TEAM UND SEIN GEGNER IN DER VIERERGRUPPE (18.11., Chris' Live-Befund D2 Battlefield: die
   // Vorstellung zeigte "Mayhem Mavericks vs Project Suicide" -- die ersten beiden Teams der Gruppe --,
   // obwohl er Nunchuck Ninjas steuert). Der Motor bekommt je Pod den Index des gesteuerten Teams und
-  // seines Spieltagsgegners in der Gruppe mit (`eigeneSeite`/`gegnerSeite`, gelesen von
-  // `einlaufSeiten()` in battle-mode.engine.js). Reine Anzeige: Gruppenreihenfolge, Saat und
+  // seines Spieltagsgegners in der Gruppe mit (`eigeneSeite`/`gegnerSeite`; die Einlauf-Vorstellung, die
+  // beide las, ist seit 07.12. entfernt, `eigeneSeite` lesen weiter die Pod-Tafeln). Reine Anzeige: Gruppenreihenfolge, Saat und
   // Aufstellung bleiben die der Buchung ("gezeigt = gebucht").
   const podGegnerTeamId = podBezugTeamId === heimTeamId ? gastTeamId : heimTeamId;
 
@@ -1218,8 +1218,8 @@ export default function FoundationBattleArenaHost({
       delete (window as unknown as { __arena?: unknown }).__arena;
       (window as unknown as { __olyArenaKader?: unknown }).__olyArenaKader = {
         ...umschlag,
-        // kurz/platz/punkte/spieltag sind reine ANZEIGE-Daten fuer den Motor (Einlauf-
-        // Tafel, Anzeigetafel, Kopfzeilen): shortCode bestimmt dort auch das Wappen
+        // kurz/platz/punkte/spieltag sind reine ANZEIGE-Daten fuer den Motor (Anzeigetafel,
+        // Score-Bug, Kopfzeilen; platz/punkte las nur die 07.12. entfernte Einlauf-Vorstellung): shortCode bestimmt dort auch das Wappen
         // unter /team-logos/<kurz>.jpg, Platz und Punkte kommen aus denselben
         // seasonState.standings wie Saisonstand und Home-KPI. Fehlt eine Zahl, laesst
         // der Motor die Zeile weg, statt die Beispielwerte zu zeigen.

@@ -7584,18 +7584,15 @@
   // bleibt der fest hinterlegte Text unangetastet.
   // ECHTE TEAM-IDENTITAET UEBERALL, NICHT NUR IN DER LEDE — reine Anzeige, keine Zeile
   // Kampflogik. Die Huelle traegt die beiden Beispielteams fest in fbar, Anzeigetafel,
-  // Gegner-Spalte und (unten) im Einlauf; ohne die Updates hier stand nach der Team-Wahl
+  // Gegner-Spalte; ohne die Updates hier stand nach der Team-Wahl
   // im Spiel weiterhin "Vigilante Wranglers" auf der Anzeigetafel. `echteVereine` liest
-  // spaeter auch der VEREIN-Block des Einlaufs (Name, Kuerzel, Tabellenplatz, Punkte —
+  // spaeter auch der VEREIN-Block (71-02: Name und Kuerzel —
   // das Kuerzel entscheidet zugleich, welches Wappen unter /team-logos/ geladen wird).
   // Standalone/Artefakt (kein meta): alles bleibt wortgleich beim Beispiel.
   const kurzVon=(name)=>String(name).trim().split(/\s+/).map(w=>w[0]).join("-").toUpperCase();
   const echteVereine=(echterKader&&echterKader.meta&&echterKader.meta.heimName&&echterKader.meta.gastName)?{
-    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName),
-       platz:echterKader.meta.heimPlatz??null,punkte:echterKader.meta.heimPunkte??null},
-    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName),
-       platz:echterKader.meta.gastPlatz??null,punkte:echterKader.meta.gastPunkte??null},
-    ligaGroesse:echterKader.meta.ligaGroesse??null,
+    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName)},
+    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName)},
     spieltag:echterKader.meta.spieltag??null
   }:null;
   if(echteVereine){
@@ -22040,8 +22037,7 @@
   // genau diesem Moment schon zeigt (Abschnitt 3.5: "Wiederholung derselben Zahl, kein
   // Ersatz fuer .scoreline") -- eine einzige Fuellfunktion fuer alle vier Chassis statt
   // vier eigener, weil die zugrundeliegenden Elemente bei allen vieren dieselben sind.
-  // Sichtbar nur waehrend des laufenden Spiels: weder waehrend des Einlaufs (die
-  // #einlauf-Vollflaeche deckt den Bug ohnehin ab) noch nach Spielende.
+  // Ausgeblendet nach Spielende (ausser im Endstand-Nachlauf) und im Pod.
   //
   // Q1-ERWEITERUNG (27.09.): Feldspiel bekommt zusaetzlich eine zweite Zeile unter Score/Uhr
   // (Periode+Restzeit abwaerts, Ballbesitz/PP/SOG, s. feldspielKontextZusatz oben) sowie die
@@ -22090,13 +22086,12 @@
   function aktualisiereBbug(){
     const bug=document.getElementById("bbug");
     if(!bug)return;
-    const einlauf=document.getElementById("einlauf");
     // ENDSTAND-NACHLAUF (2.6): waehrend der 3,5 s zwischen Schlusspfiff und Endstand-Overlay
     // bleibt der Bug mit dem Endstand stehen -- sonst verschwaende der Score im Moment des
     // Pfiffs und der Nachlauf zeigte eine Szene ohne Ergebnis.
     // POD (02.11.): der Bug kennt nur Heim/Gast — im Vier-Team-FFA uebernimmt die Tafel auf der
     // Leinwand (zeichneBfPodTafel) Namen, Stand und Uhr.
-    bug.hidden=!!(einlauf&&!einlauf.hidden)||(!!done&&!endstandNachlauf)||bfPodAktiv();
+    bug.hidden=(!!done&&!endstandNachlauf)||bfPodAktiv();
     if(bahnPodAnzeigeAktiv())bug.hidden=true; // Bahn-Pod: dieselbe Rolle hat zeichneBahnPodTafel
     if(bug.hidden){
       // B2: das Lauf-Band haengt lose neben #bbug (eigenes Overlay-Element, s.o.) und
@@ -22130,7 +22125,7 @@
     };
     const bl=document.getElementById("bbugL"),br=document.getElementById("bbugR"),
       mitte=document.getElementById("bbugMitte");
-    // C2: Wappen vor dem Namen, wie im Einlauf -- bbugWappenHtml() cached das Ergebnis
+    // C2: Wappen vor dem Namen -- bbugWappenHtml() cached das Ergebnis
     // selbst (s. dort), aktualisiereBbug() ruft es trotz des 60x/Sekunde-Takts hier also
     // unbesorgt bei jedem Tick auf.
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1, Zone A): der Teamstand steht in der Einheit des
@@ -51978,7 +51973,7 @@
       rand:Number.isFinite(v.rand)?v.rand:1};
     if(!kulisseBilder[v.bild]){
       const im=new Image();
-      // Steht das Spiel noch (Einlauf, vor dem Anpfiff), zeichnet niemand nach — also einmal
+      // Steht das Spiel noch (vor dem Anpfiff), zeichnet niemand nach — also einmal
       // selbst nachzeichnen, sobald das Bild da ist, statt bis zum Anpfiff den alten Boden zu zeigen.
       im.onload=()=>{ try{ if(!running&&kulisseAktiv&&kulisseAktiv.bild===v.bild&&kulisseAktiv.disc===disc)draw(); }catch(e){} };
       im.src=v.bild; kulisseBilder[v.bild]=im;
@@ -67622,7 +67617,7 @@
   // bei >=480px). Statt eine zweite Zahl zu raten, wird die tatsaechliche Bug-Unterkante
   // bei jedem Aufruf gemessen -- reine Anzeigeposition (getBoundingClientRect()), kein
   // Einfluss auf MESS/Wertung/RNG. Faellt auf den CSS-Wert zurueck, wenn #bbug fehlt,
-  // gerade ausgeblendet ist (Einlauf/Spielende) oder keinen passenden Bezugsrahmen hat.
+  // gerade ausgeblendet ist (Spielende) oder keinen passenden Bezugsrahmen hat.
   function positioniereCallout(banner){
     const bug=document.getElementById("bbug");
     const bezug=banner.offsetParent;
@@ -68469,7 +68464,7 @@
   // ---- A3 Stinger-Wischer ----
   // fable-ideen-broadcast-praesentation-30-09.md A3: zwei Keile in --home/--away, dazwischen
   // ein schwarzer Streifen, 450 ms von links nach rechts; das darunterliegende Overlay wird
-  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Einlauf
+  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Aufstellung
   // -> Anpfiff (Ende des A4-Countdowns) und Spiel -> Endstand (Ende des Nachlaufs). Laeuft
   // nur, wo eine dieser beiden Pausen auch wirklich laeuft -- bei uebersprungenem Countdown,
   // bei "Sofort starten" und mit ausgeschaltetem Nachlauf schneidet es hart wie bisher.
@@ -68540,11 +68535,9 @@
   let ticksSeitReset=0;         // loop()-Ticks seit reset() -- fuer warteAufAnpfiff() in Skripten
   function anpfiffOverlayAus(){
     const o=document.getElementById("anpfiff"); if(o)o.hidden=true;
-    const e=document.getElementById("einlauf"); if(e)e.classList.remove("anpfiff-laeuft");
   }
   function anpfiffCountdownStarten(ritual){
     anpfiffLauf={startWand:wandMs(), ritual, stufe:-1, stinger:false};
-    const e=document.getElementById("einlauf"); if(e)e.classList.add("anpfiff-laeuft");
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
@@ -68577,7 +68570,6 @@
   function anpfiffAusfuehren(mitSignal){
     const l=anpfiffLauf; anpfiffLauf=null;
     anpfiffOverlayAus();
-    zeigeEinlauf(false);
     if(mitSignal&&l&&l.ritual.ton)sfx(l.ritual.ton[0],l.ritual.ton[1]);
     spielLaeuft(true);
   }
@@ -70547,63 +70539,25 @@
 
 
   // ===================================================================================
-  // EINLAUF — was vor dem Anpfiff zu sehen ist.
+  // VEREINE — Name und Kuerzel beider Seiten (Score-Bug, Ansagen, Endstand).
   //
-  // Wappen, Tabellenplatz und beide Aufstellungen. Die Zahlen stammen aus dem
-  // Spielstand (teams, season_states.standings, Saison 2 nach Spieltag 10): die
-  // Vigilante Wranglers stehen auf 9 mit 112,2 Punkten, Armageddon Aftermath auf 22
-  // mit 78,1 von 32 Teams. Die Wappen liegen als statische Dateien unter
-  // /team-logos/<Kuerzel>.jpg — im Spiel laedt der Reiter sie von dort. Wird die Datei
-  // nicht gefunden (etwa beim Oeffnen ueber file://), tritt ein Monogramm an ihre
-  // Stelle, damit der Einlauf nie leer aussieht.
-  // platzDiszi: der DISZIPLIN-SPEZIFISCHE Rang jedes Teams unter allen 32 Ligateams —
-  // nicht die Tabellenplatzierung oben (die kommt aus Punkten/Ergebnissen), sondern wie
-  // stark der Kader FUER GENAU DIESE DISZIPLIN im Ligavergleich dasteht.
-  //
-  // Quelle: dieselbe Formel, die die echte App fuer Team-Disziplin-Raenge auch anzeigt
-  // (Teams-Tab und Team-Profil) — lib/foundation/team-discipline-rank-engine.ts,
-  // buildTeamDisciplineRankRowsFromGameState(). Team-Score je Disziplin = Summe der
-  // TOP-6 player.disciplineRatings[disciplineId] im Kader; disziplinRatings selbst kommt
-  // aus lib/player-formulas/discipline-rating-engine.ts (gewichtete Attributsumme ->
-  // Liga-Rang -> Rank-zu-Stat-Tabelle, dieselben Gewichte wie BASIS_JE_DISC oben). Kein
-  // neu erfundenes Mass — derselbe Live-Pfad, den Chris im Teams-Tab sieht.
-  //
-  // Gezogen am 25.08.2026 aus dem live-save-Abbild (git fetch origin live-save; siehe
-  // CLAUDE.md) mit: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx
-  // scripts/fable-discipline-rank-pull.ts — Spielstand new-game-1787123325719-swnjlk,
-  // Saison 2, 32 Teams/2984 Spieler/328 Kaderzeilen im Abbild. Gesamt-Teamstaerke-Rang
-  // laut derselben Formel: V-W 20 von 32, A-A 24 von 32 — deckt sich der RICHTUNG nach
-  // mit der Tabelle (Platz 9 vs. 22), auch wenn Kaderstaerke und Punktestand naturgemaess
-  // nicht dieselbe Zahl sind (Ergebnisse vs. Rohpotential). Um zukuenftig neu zu ziehen,
-  // dasselbe Skript erneut laufen lassen, sobald der Spielstand fortgeschritten ist.
+  // Kommt der Kader aus der App, stehen hier die echten Vereine (`echteVereine`, Host-Umschlag
+  // meta.heimName/gastName/heimKurz/gastKurz); das Kuerzel entscheidet zugleich, welches Wappen
+  // unter /team-logos/<Kuerzel>.jpg geladen wird (bbugWappenHtml unten). Ohne Host (Standalone/
+  // Artefakt) bleiben die beiden Beispielteams.
+  // Die alte Einlauf-Vorstellung (#einlauf, Wappen/Tabellenplatz/Aufstellung vor dem Anpfiff) ist
+  // seit 07.12. entfernt (Chris: „der ist alt und kann weg“); die Vorstellung vor dem Spiel zeigt
+  // die App selbst (ArenaVorstellungAusSpielstand), danach steht das HUD direkt auf ANPFIFF.
   const VEREIN=echteVereine?{0:echteVereine[0],1:echteVereine[1]}:{
-    0:{name:"Vigilante Wranglers",  kurz:"V-W", platz:9,  punkte:112.2,
-      platzDiszi:{tdm:6,spurt:29,"time-trial":32,climbing:31,"takeshis-castle":10,staffel:30,
-        "mini-dm":8,fechten:32,battlefield:7,gewichtheben:2,showcase:3,eiskunstlauf:11,
-        breaking:3,wettessen:14,basketball:18,football:4,hockey:19,tennis:27,
-        "speed-schach":24,"i-spy":19}},
-    1:{name:"Armageddon Aftermath", kurz:"A-A", platz:22, punkte:78.1,
-      platzDiszi:{tdm:20,spurt:16,"time-trial":7,climbing:12,"takeshis-castle":26,staffel:25,
-        "mini-dm":21,fechten:10,battlefield:30,gewichtheben:24,showcase:31,eiskunstlauf:27,
-        breaking:25,wettessen:24,basketball:27,football:27,hockey:15,tennis:14,
-        "speed-schach":10,"i-spy":26}}
+    0:{name:"Vigilante Wranglers",  kurz:"V-W"},
+    1:{name:"Armageddon Aftermath", kurz:"A-A"}
   };
-  const LIGAGROESSE=(echteVereine&&echteVereine.ligaGroesse)||32;
-
-  function wappen(v){
-    const box=el("div");box.className="ewappenbild mono";box.textContent=v.kurz;
-    const im=new Image();
-    im.onload=()=>{ if(box.parentNode){const b=el("img");b.className="ewappenbild";
-      b.src=im.src;b.alt=v.name;box.parentNode.replaceChild(b,box);} };
-    im.src="/team-logos/"+v.kurz+".jpg";
-    return box;
-  }
 
   // C2 (Fable-Ideen-Broadcast-Praesentation 30.09., Abschnitt 4, C2; Reihenfolge Abschnitt
-  // 7, Reihe 2) -- dasselbe Wappen wie im Einlauf, jetzt auch im Score-Bug. Anders als
-  // wappen() oben baut diese Variante eine HTML-STRING-Kachel statt eines DOM-Knotens:
+  // 7, Reihe 2) -- das Vereinswappen im Score-Bug. Diese Funktion baut eine HTML-STRING-Kachel
+  // statt eines DOM-Knotens:
   // aktualisiereBbug() setzt #bbugL/#bbugR per `innerHTML=` NEU bei JEDEM Tick (bis zu 60x/
-  // Sekunde, solange running) -- ein per appendChild() eingehaengter wappen()-Knoten wuerde
+  // Sekunde, solange running) -- ein per appendChild() eingehaengter Bild-Knoten wuerde
   // dabei bei jedem einzelnen Frame zerstoert und durch ein frisches `new Image()` ersetzt
   // (staendiges Neuladen/Neu-Decodieren, nur um danach doch dasselbe Bild zu zeigen). Diese
   // Variante probiert das Logo deshalb GENAU EINMAL je Seite und merkt sich das Ergebnis
@@ -70643,10 +70597,10 @@
     // 0`, s. dort); diese Zeile bekommt jetzt denselben Schutz, den drei andere Stellen in
     // dieser Datei fuer genau diesen Fall schon haben (Zeilen ~12052/12055/16916:
     // `SLOTVON[x]?SLOTVON[x].label:x`) -- vorher fehlte er hier und liess JEDE Seite mit einem
-    // in "endgame"/"gambit" gesetzten Spieler beim Einlauf-Rendern crashen (`renderEinlauf()`
-    // ruft `aufschluesselung()` fuer JEDEN gesetzten Spieler, unabhaengig von der Disziplin, in
-    // der er steht). Nie zuvor erreichbar, weil vor dieser Welle keine echte Aufstellung fuer
-    // Speed-Schach je durch die Arena-Bruecke lief.
+    // in "endgame"/"gambit" gesetzten Spieler crashen (damals in der inzwischen entfernten
+    // Einlauf-Vorstellung, die `aufschluesselung()` fuer JEDEN gesetzten Spieler rief). Nie zuvor
+    // erreichbar, weil vor dieser Welle keine echte Aufstellung fuer Speed-Schach je durch die
+    // Arena-Bruecke lief.
     if(sl){
       const slotDef=SLOTVON[sl];
       teile.push(["Slot",slotAufschlag(p,sl,dId),
@@ -70665,320 +70619,6 @@
     const summe=teile.reduce((a,[,v])=>a+v,0);
     return {teile,summe};
   }
-  const aufschlussText=(a)=>a.teile.map(([k,v],i)=>
-    (i===0?"":(v>0?"+ ":"− "))+(i===0?"":Math.abs(v).toFixed(1)+" ")+k+(i===0?" "+v.toFixed(1):"")
-  ).join("  ")+"   =  "+a.summe.toFixed(1);
-
-  // Dieselbe Perzentil-Logik wie getPoolHeatClass() in lib/foundation/player-league-heat.ts
-  // (App-Code, nicht Teil dieses Mockups) — 8 Baender, Rand 1=schwaechster Wert im Pool,
-  // Rand 8=staerkster. Ohne Liga-Pool (das Mockup kennt nur diese 24 Spieler) laeuft die
-  // Perzentil-Berechnung ueber genau diese 24, statt einer erfundenen Liga-Verteilung.
-  function heatBand(wert,pool){
-    const sortiert=[...new Set(pool.filter(x=>Number.isFinite(x)))].sort((a,b)=>a-b);
-    if(sortiert.length<2)return 5;
-    let idx=0; for(let i=0;i<sortiert.length;i++)if(sortiert[i]<=wert)idx=i;
-    const perzentil=idx/(sortiert.length-1);
-    return Math.min(7,Math.max(0,Math.floor(perzentil*8)))+1;
-  }
-
-  // ===================================================================================
-  // AUFGABE 2 — ATTRIBUT-EINFLUSS-TRANSPARENZ IM EINLAUF (nur Basketball).
-  //
-  // Chris' Wunsch (woertlich): "du musst zumindest angeben, welcher Stat sich überhaupt
-  // wie sehr auswirkt". Reine Anzeige-Ergaenzung: nichts hier veraendert eine
-  // Gameplay-Formel, alles liest nur, was bauSpieler laengst in u[SUBSKILL] berechnet hat
-  // und was FB().rezept ohnehin als Attribut-Gewichtung fuehrt. Chris hat einer
-  // Beispielkarte (Artifact) ausdruecklich zugestimmt — Sub-Skill-Liste mit Balken +
-  // Heat-Band-Farbe + Attribut-Herkunft in Prozent, plus eine kurze "Bester Fit"-Zeile
-  // und ein Rollen-Guide darunter. WICHTIG: die bestehenden Komfort-Features der
-  // Aufstellung (Slot-Sortierung per Klick, "Bester Freier"-Autopick — renderBoard/
-  // renderList weiter oben, ueber slotFokus/besterFuer) sind ein ANDERER Screen
-  // (plist/pitch) und werden von alldem hier nicht beruehrt.
-  const BASKETBALL_SKILL_LABEL={AUFBAU:"Aufbau",SCHUSS_NAH:"Schuss Nah",SCHUSS_FERN:"Schuss Fern",
-    TECHNIK:"Technik",ZWEITCHANCE:"Zweitchance",ABWEHR:"Abwehr",TEAMGEIST:"Teamgeist",
-    AUSDAUER:"Ausdauer",LAUFTEMPO:"Lauftempo"};
-  // Vier grobe Rollen, abgeleitet aus den neun Sub-Skills — dieselbe Gliederung wie die
-  // Beispielkarte. `primary` entscheidet sowohl den "Bester Fit"-Vorschlag je Spieler als
-  // auch, welcher eigene Spieler im Rollen-Guide als Vorschlag auftaucht.
-  const BASKETBALL_ROLLEN=[
-    {id:"scorer", label:"Scorer",
-      need:"Punktesammler. Braucht mindestens eine der beiden Schuss-Distanzen weit über Durchschnitt — Distanzschütze über Schuss Fern, Korbleger über Schuss Nah.",
-      primary:["SCHUSS_FERN","SCHUSS_NAH"], sek:["TECHNIK"]},
-    {id:"spielmacher", label:"Spielmacher",
-      need:"Bringt den Ball in Abschlussposition und hält den Zug am Laufen, ohne selbst abschließen zu müssen.",
-      primary:["AUFBAU"], sek:["TECHNIK","TEAMGEIST"]},
-    {id:"rebound", label:"Rebound-Anker",
-      need:"Holt zweite Chancen und blockt am Ring — meist am Center-Slot, mit hohem Power-Anteil.",
-      primary:["ZWEITCHANCE"], sek:["ABWEHR","SCHUSS_NAH"]},
-    {id:"verteidiger", label:"Verteidiger",
-      need:"Beendet gegnerische Züge per Steal oder Block, bevor es überhaupt zum Wurf kommt.",
-      primary:["ABWEHR"], sek:["LAUFTEMPO"]}
-  ];
-  // Wo ein Spieler am weitesten UEBER SEINEM EIGENEN Schnitt (nicht ueber dem Liga-
-  // Schnitt) liegt — genau die Frage, die Chris' Beispiel stellte ("worin sticht ER
-  // heraus"), nicht "ist er allgemein gut". Scorer unterscheidet danach zusaetzlich
-  // Distanzschuetze/Korbleger, je nachdem welcher der beiden Schuss-Skills vorn liegt.
-  function bestFitBasketball(u){
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
-    const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
-    let beste=null,besterWert=-Infinity;
-    for(const rl of BASKETBALL_ROLLEN)for(const sk of rl.primary){
-      const dev=(u[sk]||0)-schnitt;
-      if(dev>besterWert){besterWert=dev;beste={rolle:rl,sub:sk};}
-    }
-    const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
-    const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
-    return {rolle:beste.rolle, sub:beste.sub, label,
-      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über seinem Schnitt ("+Math.round(u[beste.sub])+
-        "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
-  }
-  // Die Aufklapp-Karte selbst: Fit-Zeile plus eine Zeile je Sub-Skill (Wert absteigend
-  // sortiert — der staerkste Skill zuerst, wie in der Beispielkarte), mit Balken, Wert als
-  // Heat-Band-Chip (dieselben acht Baender wie .edelta) und der Attribut-Herkunft in
-  // Prozent direkt aus FB().rezept[k] — derselben Gewichtung, mit der mische() den Wert
-  // in bauSpieler ueberhaupt erst berechnet hat.
-  function baueBasketballSkillkarte(u,pool){
-    const box=el("div","ekarte"); box.hidden=true;
-    const fit=bestFitBasketball(u);
-    const fitBox=el("p","ekfit");
-    fitBox.appendChild(el("b",null,"Bester Fit: "+fit.label+". "));
-    fitBox.appendChild(document.createTextNode(fit.text));
-    box.appendChild(fitBox);
-    const rezept=FB().rezept||{};
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL).sort((a,b)=>(u[b]||0)-(u[a]||0));
-    for(const k of keys){
-      const row=el("div","ekstat");
-      const links=el("div");
-      links.appendChild(el("div","eksname",BASKETBALL_SKILL_LABEL[k]));
-      const gew=rezept[k]||{};
-      const summeW=Object.values(gew).reduce((s,w)=>s+w,0)||1;
-      const feedTxt=Object.entries(gew).sort((a,b)=>b[1]-a[1])
-        .map(([at,w])=>Math.round(w/summeW*100)+"% "+at).join(" · ");
-      links.appendChild(el("div","eksfeed",feedTxt));
-      row.appendChild(links);
-      const val=Math.max(1,Math.min(99,Math.round(u[k]||0)));
-      const hb=heatBand(val,(pool&&pool[k])||[val]);
-      const track=el("div","ekbar");
-      const fill=el("span","heat-"+hb); fill.style.width=val+"%";
-      track.appendChild(fill);
-      row.appendChild(track);
-      row.appendChild(el("span","edelta heat-"+hb+" ekval",String(val)));
-      box.appendChild(row);
-    }
-    return box;
-  }
-  // Wer aus der EIGENEN Aufstellung am besten zu dieser Rolle passt (dieselbe
-  // Bester-Fit-Logik, nur ueber ALLE aktuell aufgestellten eigenen Spieler statt ueber die
-  // neun Sub-Skills eines einzelnen — bewusst ueber FSTEAM[0].length statt einer fest
-  // angenommenen Sechs: Basketball wird wie andere Disziplinen mit 2 bis 6 Spielern je
-  // Seite gespielt, s. rank-to-points.json/getRankToPointsValue, und diese Funktion nimmt
-  // nirgends an, dass es genau sechs oder genau einen Spieler je Rolle geben muss — bei
-  // zwei Spielern liefert sie trotzdem fuer jede der vier Rollen den besseren der beiden).
-  // Rein informativ im Rollen-Guide, kein Autopick-Button: das eigentliche "besten Spieler
-  // direkt reinsetzen" bleibt Aufgabe der Aufstellung (besterFuer/renderBoard), die dieser
-  // Screen nicht anfasst.
-  function erolleBesterEigener(rolle){
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
-    let beste=null,besterWert=-Infinity;
-    for(const u of FSTEAM[0]){
-      const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
-      for(const sk of rolle.primary){
-        const dev=(u[sk]||0)-schnitt;
-        if(dev>besterWert){besterWert=dev;beste=u;}
-      }
-    }
-    return beste;
-  }
-  // Baut nur den INHALT (Ueberschrift/Hinweis/Grid), kein eigener Wrapper — der Aufrufer
-  // (renderEinlauf) haelt den einen Container #erollen schon vor und setzt dessen Klasse
-  // selbst; sonst gaebe es zwei verschachtelte .erollen-Elemente.
-  function baueRollenGuide(){
-    const frag=document.createDocumentFragment();
-    frag.appendChild(el("h5",null,"Was jede Rolle braucht"));
-    frag.appendChild(el("p","erhint",
-      "Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. „Bester Fit“ oben in der Liste "+
-      "zeigt je Spieler, wo er am weitesten über seinem eigenen Schnitt liegt; hier steht "+
-      "zusätzlich, wer aus der eigenen Aufstellung gerade am besten zu welcher Rolle passt. "+
-      "Gilt unabhängig von der Kadergröße (Basketball läuft mit 2 bis 6 Spielern je Seite) — "+
-      "nicht jede Rolle muss besetzt sein, und ein Spieler kann mehrere teilweise erfüllen."));
-    const grid=el("div","erolgrid");
-    for(const rl of BASKETBALL_ROLLEN){
-      const card=el("div","erolcard");
-      const head=el("div","erolhead");
-      head.appendChild(el("span","eroltitel",rl.label));
-      const beste=erolleBesterEigener(rl);
-      if(beste)head.appendChild(el("span","erolbadge",beste.n+" passt"));
-      card.appendChild(head);
-      card.appendChild(el("p","erolneed",rl.need));
-      const pills=el("div","erolpills");
-      rl.primary.forEach(sk=>pills.appendChild(el("span","erolpill primary",BASKETBALL_SKILL_LABEL[sk])));
-      (rl.sek||[]).forEach(sk=>pills.appendChild(el("span","erolpill",BASKETBALL_SKILL_LABEL[sk])));
-      card.appendChild(pills);
-      grid.appendChild(card);
-    }
-    frag.appendChild(grid);
-    return frag;
-  }
-
-  // WELCHE ZWEI SEITEN DIE VORSTELLUNG ZEIGT (Chris' Live-Befund 18.11., Spieltag 1, D2 Battlefield:
-  // "Obwohl ich N-N steuere, geht er auf ein anderes Spiel, wenn ich zu Diszi 2 wechsle"). Die
-  // Vorstellung hat zwei Plaetze (L/R) und las immer Seite 0 und 1 -- im Vier-Team-Pod sind das die
-  // ersten beiden Teams der GRUPPE (Pod-Reihenfolge der Buchung), nicht das gesteuerte Team. Der Host
-  // reicht im Pod `eigeneSeite` (Index des gesteuerten Teams in der Gruppe) und `gegnerSeite` (sein
-  // Spieltagsgegner, falls in derselben Gruppe) mit; die Vorstellung zeigt dann diese beiden. Reine
-  // Anzeige: Seitennummern, Pod-Reihenfolge, Saat und Aufstellung des Laufs bleiben unberuehrt.
-  // Ohne Pod oder ohne Angabe bleibt es bei [0,1] wie bisher.
-  function einlaufSeiten(){
-    let roh=null;
-    try{
-      if(istKampf(disc)&&bfPodAktiv())roh=bfPodAnzeigeKontext();
-      else if(istBahn(disc)&&bahnPodAnzeigeAktiv())roh=bahnPodAnzeigeKontext();
-    }catch(e){ roh=null; }
-    if(!roh)return [0,1];
-    const N=roh.teams.length;
-    const gueltig=(s)=>Number.isInteger(s)&&s>=0&&s<N;
-    const eigen=gueltig(roh.eigeneSeite)?roh.eigeneSeite:0;
-    const gegner=gueltig(roh.gegnerSeite)&&roh.gegnerSeite!==eigen?roh.gegnerSeite:(eigen===0?1:0);
-    return [eigen,gegner];
-  }
-  function renderEinlauf(){
-    const seitenZuordnung=einlaufSeiten();
-    // Erster Durchlauf ueber beide Seiten: Basis+Anpassung je Spieler EINMAL berechnen
-    // (nicht pro Zeile neu, s.u.) und den Anpassungs-Pool fuer die Faerbung sammeln —
-    // braucht beide Teams, bevor die erste Zeile gezeichnet wird.
-    const aufschluesselungenJeSeite=[[],[]];
-    const deltaPool=[];
-    for(const platzL of [0,1]){
-      const seite=seitenZuordnung[platzL];
-      const feldRoh=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite)
-        :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite)
-        :istFeldspiel(disc)?FSTEAM[seite]
-        :U.filter(u=>u.side===seite);
-      for(const u of feldRoh){
-        const p=seite===0?SQUAD.find(x=>x.n===u.n):OPP.find(x=>x.n===u.n);
-        const auf=p?aufschluesselung(p,disc,seite===1):{teile:[["Basis",u.eig,""]],summe:u.eig};
-        aufschluesselungenJeSeite[platzL].push(auf);
-        deltaPool.push(auf.summe-auf.teile[0][1]);
-      }
-    }
-    // AUFGABE 2: Sub-Skill-Pool je Attribut ueber alle 12 sichtbaren Feldspieler, fuer die
-    // Heat-Band-Faerbung in der Aufklapp-Karte (baueBasketballSkillkarte) — dieselbe
-    // Perzentil-Idee wie deltaPool oben, nur je Sub-Skill statt fuer die eine Endzahl.
-    let basketballSkillPool=null;
-    if(disc==="basketball"){
-      basketballSkillPool={};
-      const alle=[...FSTEAM[0],...FSTEAM[1]];
-      for(const sk of Object.keys(BASKETBALL_SKILL_LABEL))
-        basketballSkillPool[sk]=alle.map(x=>x[sk]).filter(Number.isFinite);
-    }
-    for(const platzL of [0,1]){
-      const seite=seitenZuordnung[platzL];
-      const v=VEREIN[seite]||VEREIN[platzL];
-      const k=document.getElementById(platzL===0?"eteamL":"eteamR");
-      k.textContent="";
-      k.appendChild(wappen(v));
-      const txt=el("div");
-      txt.appendChild(el("h4",null,v.name));
-      // Platz-Zeile nur, wenn es die Zahlen wirklich gibt (echte Standings oder das
-      // Beispiel) — eine leere Behauptung saehe aus wie eine Messung.
-      if(v.platz!=null&&v.punkte!=null){
-        const pl=el("p");pl.className="eplatz";
-        pl.appendChild(el("b","","Platz "+v.platz));
-        pl.appendChild(document.createTextNode(" von "+LIGAGROESSE+" · "+v.punkte+" Punkte"));
-        txt.appendChild(pl);
-      }
-
-      // Zweite, eigene Zeile: der Rang ist der DISZIPLIN-Rang, nicht die Tabellenplatzierung
-      // oben — deshalb eigene Klasse, eigene Farbe und explizit "in <Disziplin>" im Text.
-      const dr=v.platzDiszi&&v.platzDiszi[disc];
-      const pd=el("p");pd.className="eplatzdiszi";
-      pd.appendChild(el("b","",dr?"Platz "+dr:"—"));
-      pd.appendChild(document.createTextNode(" von "+LIGAGROESSE+" in "+DISCS[disc].label));
-      txt.appendChild(pd);
-      k.appendChild(txt);
-
-      // Die Aufstellung kommt aus DENSELBEN Einheiten, die gleich kaempfen — nicht aus
-      // einer zweiten Liste, die auseinanderlaufen koennte.
-      const liste=document.getElementById(platzL===0?"elisteL":"elisteR");
-      liste.textContent="";
-      const feld=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite).map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite).map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :istFeldspiel(disc)?FSTEAM[seite].map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :U.filter(u=>u.side===seite);
-      const mitte=feld.length?feld.map(u=>u.eig).sort((a,b)=>a-b)[Math.floor(feld.length/2)]:0;
-      feld.forEach((u,i)=>{
-        const z=el("div");z.className="ezeile"+(u.eig>=mitte*1.35?" stern":"");
-        const pl=place[u.n];
-        // Fable-Playtest (25.08.): ein Spieler, der nur fuer eine ANDERE Disziplin
-        // aufgestellt war, zeigte hier trotzdem deren Rollen-Label (z.B. TDM-Slot
-        // "Shotcaller" beim Basketball-Einlauf) — place[n].d haelt fest, fuer welche
-        // Disziplin der Slot gilt, wurde hier aber nie geprueft.
-        let rolle=(pl&&pl.d===disc&&SLOTVON[pl.slot])?SLOTVON[pl.slot].label:(u.ord||"");
-        // WEG C PARALLEL (Stufe 3): vor dem Slot die STARTSTATION (nach LAST), exakt die
-        // Aufstellung, die baueSandsackParallelFrei() gebaut hat.
-        if(istBuehne(disc)&&BB().heben&&SANDSACK_PAR_SZENE){
-          const t=TEILNEHMER.find(x=>x.side===seite&&x.n===u.n);
-          if(t&&t.parStation!=null)rolle="Station "+t.parStation+" · "+(rolle||t.vizSlotLabel||"");
-        }
-        z.appendChild(el("span","erolle",rolle.toUpperCase()));
-        z.appendChild(el("span","ename",u.n));
-        // Chris' Fund (25.08.): hier stand nur die fertig verrechnete Endzahl — jetzt
-        // Basiswert (der reine Disziplinwert aus den zwoelf Attributen) plus die Anpassung
-        // (Slot/Form/Mutator/Intensitaet zusammen) in Klammern, z.B. "71 (+8,5)". Die
-        // Anpassung ist gefaerbt (heatBand, s.o.) — rot=verschlechtert den Spieler fuer
-        // diesen Slot spuerbar, blau=hebt ihn deutlich, dieselbe Skala wie im echten Spiel.
-        const auf=aufschluesselungenJeSeite[platzL][i];
-        const basis=auf.teile[0][1], deltaWert=auf.summe-basis;
-        const w=el("span","ewert");
-        w.appendChild(document.createTextNode(basis.toFixed(1)+" "));
-        const vz=deltaWert>=0?"+":"−";
-        w.appendChild(el("span","edelta heat-"+heatBand(deltaWert,deltaPool),
-          "("+vz+Math.abs(deltaWert).toFixed(1)+")"));
-        w.tabIndex=0;
-        tipOn(w,"Wie sich "+auf.summe.toFixed(1)+" zusammensetzt",
-          auf.teile.map(([k,v,warum])=>k+" "+(v>=0&&k!=="Basis"?"+":"")+v.toFixed(1)+" — "+warum).join("\n"));
-        z.appendChild(w);
-        // AUFGABE 2: Sub-Skill-Aufklappkarte, nur Basketball — `voll` ist die echte
-        // FSTEAM-Einheit mit den Sub-Skill-Feldern (u oben ist auf {n,eig,side}
-        // abgemagert, s. `feld` weiter oben). Klick/Enter auf der ganzen Zeile toggelt,
-        // der bestehende Hover-Tooltip auf `w` bleibt unveraendert bestehen.
-        if(disc==="basketball"&&istFeldspiel(disc)){
-          const voll=FSTEAM[seite][i];
-          z.classList.add("aufklappbar");
-          z.tabIndex=0; z.setAttribute("role","button"); z.setAttribute("aria-expanded","false");
-          const karte=baueBasketballSkillkarte(voll,basketballSkillPool);
-          const umschalten=()=>{karte.hidden=!karte.hidden; z.setAttribute("aria-expanded",String(!karte.hidden));};
-          z.addEventListener("click",umschalten);
-          z.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();umschalten();}});
-          liste.appendChild(z);
-          liste.appendChild(karte);
-        } else {
-          liste.appendChild(z);
-        }
-      });
-    }
-    // AUFGABE 2: Rollen-Guide, nur Basketball — rein informationell (s. Kommentar bei
-    // baueRollenGuide), ersetzt keine Bedienelemente der Aufstellung.
-    const erwrap=document.getElementById("erollen");
-    if(erwrap){
-      erwrap.textContent="";
-      erwrap.className="erollen"+(disc==="basketball"?" an":"");
-      if(disc==="basketball")erwrap.appendChild(baueRollenGuide());
-    }
-    document.getElementById("edisz").textContent=DISCS[disc].label;
-    const eg=document.querySelector(".egegen");
-    if(eg){
-      let mz=eg.querySelector(".emutator");
-      if(!mz){mz=el("div","emutator");eg.appendChild(mz);}
-      mz.textContent="";
-      // Beide mit "+": "ab" ist nur die FARBE eines thematisch negativ gelisteten Traits, die
-      // Wirkung ist dieselbe — siehe mutatorTreffer(). Seit "2 aus 36" (29.09.) kann jeder der
-      // beiden positiv oder negativ sein, deshalb je Trait nachgesehen statt nach Position.
-      for(const t of MUTATOREN)mz.appendChild(el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf"),"+"+t));
-    }
-  }
-  const zeigeEinlauf=(an)=>{const e=document.getElementById("einlauf");if(e)e.hidden=!an;};
-
 
   // ===================================================================================
   // KADERLEISTE und ENDSTAND.
@@ -73791,7 +73431,7 @@
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
     // ABGELAUFENEN Spiel und darf im naechsten Endstand nicht mehr auftauchen; ein noch
-    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber den neuen Einlauf stehen.
+    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber dem neuen Spiel stehen.
     HIGHLIGHTS=[];
     // T-4/T-5 (Arena Paket 1 "Arena sichtbar", Klasse A): dieselbe Logik wie bei HIGHLIGHTS
     // darueber -- die Anzeige-Gedaechtnisse gehoeren zum ABGELAUFENEN Spiel (alte
@@ -73939,7 +73579,7 @@
     // fuer jede andere Disziplin — exakt der bisherige Aufbau; die Pod-Teamnamen werden dann
     // wieder gegen die Duell-Namen getauscht.
     // FIGUREN DES NAECHSTEN SPIELS (03.11.): Liste neu, beide Kader sofort anfordern — so laedt
-    // es schon waehrend Einlauf und Countdown, nicht erst ab dem ersten Kampf-Frame.
+    // es schon vor dem Anpfiff und waehrend des Countdowns, nicht erst ab dem ersten Kampf-Frame.
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen([...SQUAD,...OPP].map(p=>p&&p.n)); }catch(e){}
@@ -74037,9 +73677,6 @@
     // Viertelpause-Overlay wie Endstand zuruecksetzen — ein Reset waehrend einer laufenden
     // Pause (z.B. Disziplinwechsel mitten im Spiel) darf keine Karteileiche stehenlassen.
     const vp=document.getElementById("viertelpause"); if(vp)vp.hidden=true;
-    // POD: die Einlauf-Karte kennt nur Heim/Gast — im Vier-Team-Rennen stellt die Tafel auf der
-    // Leinwand die Teams vor (zeichneBahnPodTafel), der Einlauf bleibt aus.
-    if(bahnPodAnzeigeAktiv())zeigeEinlauf(false); else { renderEinlauf();zeigeEinlauf(true); }
     // WELLE-2-FUND (time-trial-einzelzeitfahren-wertung-plan-05-09.md Abschnitt 1.5):
     // "Plan der KI" (#arenaplan) zeigte im Time-Trial den TDM-Text weiter an. Ursache war
     // nicht die istBahn-Fallunterscheidung in renderOpp() selbst (die baut fuer Bahn schon
@@ -74130,7 +73767,6 @@
     // ausdruecklich abgeschaltet hat.
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
-    zeigeEinlauf(false);
     spielLaeuft(!running);
   });
   document.getElementById("reset").addEventListener("click",reset);
@@ -74472,7 +74108,7 @@
   function bfPodVereineSetzen(teams){
     teams.forEach((tm,s)=>{
       const name=String((tm&&tm.name)||("Team "+(s+1)));
-      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name), platz:null, punkte:null};
+      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name)};
     });
   }
   function bfPodKaderVon(tm){ return Array.isArray(tm)?tm:(tm&&Array.isArray(tm.kader)?tm.kader:[]); }
@@ -80329,8 +79965,8 @@
     if(done)return Promise.resolve({disc,done:true,ticks:0});
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
-    // Countdown/Einlauf weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); zeigeEinlauf(false); anpfiffErfolgt=true;
+    // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
+    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -80822,8 +80458,6 @@
       M.zurueck(g);
       return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
     },
-    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
-    einlaufSeitenProbe:()=>einlaufSeiten(),
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
     // Liefert null fuer jede Disziplin ohne Domination-Konfiguration (aktuell alle ausser
