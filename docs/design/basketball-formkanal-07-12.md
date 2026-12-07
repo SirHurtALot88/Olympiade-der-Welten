@@ -94,6 +94,11 @@ Echt, aber gewollt: Basketball reagiert je Eignungspunkt nur etwa halb so stark 
 
 ## 4. Vorschlag (minimal, ohne Wertungsänderung)
 
+> **Umgesetzt 07.12. (Option A):** Das Regler-Skript sortiert die Gastkopie und nimmt `aufGast` aus den Gast-Teilnehmern. Alle 20 Disziplinen sind nachgemessen, siehe `docs/design/ausruestung-regler-messung-07-12.md`, Abschnitt „Nachmessung 07.12.“.
+> - Die gepoolte Kurve stieg stärker als hier geschätzt: bei 0,4 um +0,6 / +0,6 / +1,6 / +2,8 pp (Standard bis Legendär).
+> - Neue Empfehlung ist **0,35**.
+> - Basketball reagiert korrigiert mit 0,60 Kontroll-σ je Eignungspunkt.
+
 **A. Messung korrigieren (empfohlen, sofort).** Im Regler-Skript die Gastkopie nach Disziplinwert sortieren: `umbenannt([...heim].sort((a,b)=>(b.d?.[d]??0)-(a.d?.[d]??0)), " II")`, wie `--gast-sortiert` hier. Alternativ `aufGast` aus den Seite-1-Teilnehmern der Kontrolle bilden.
 - Danach ist der Spiegel echt. Die „bereinigte“ Quote und die rohe Quote fallen in Basketball, Tennis, vermutlich auch Speed-Schach, Eiskunstlauf und Staffel zusammen.
 - Den Lauf `kader1|alle|0.4` für die Feldspiel- und Bühnen-Disziplinen wiederholen.
