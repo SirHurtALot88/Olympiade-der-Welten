@@ -15,7 +15,8 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
- *   "neu3"  VORGABE seit 07.12.: wie "neu2", aber mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (Chris 07.12.: „wir hatten doch erst
+ *   "neu3"  VORGABE seit 07.12.: wie "neu2", aber Training und Abbau mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (1,3), Leistung und
+ *           Schwung wie "neu2" (Chris 07.12.: „wir hatten doch erst
  *           sowas wie 7-10 attributspunkte" und „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen! wähle eine
  *           enstprechende trainingsgeschwindigkeit die das gewährleistet"). Die Eignung bleibt ein Rang gegen ALLE Spieler (Option c);
  *           Kalibrierung und Messtabelle: docs/design/entwicklung-balance-22-11.md Abschnitt 10.

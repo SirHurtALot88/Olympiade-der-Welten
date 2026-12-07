@@ -14,7 +14,7 @@ import { accumulateMatchdayTrainingProgress } from "@/lib/training/matchday-trai
  *
  * Kleiner, deterministischer Liga-Lauf: Standard-Liga (alle Spieler, 32 Kader), Stempel neu3, 20 Spieltage Training je Spieltag mit den
  * KI-Zielen, ohne Arena (keine Leistung, keine Verletzung) -- also Training gegen Abbau samt Ligafaktor, genau der Teil, den das Tempo
- * bestimmt. Gemessen wie im Messlauf (`scripts/miss-entwicklung.ts`): Eignung je Kaderspieler als Mittel ueber alle Disziplinen, ligaweit
+ * von neu3 bestimmt (die Leistung bleibt beim Tempo von neu2 und ist um den Liga-Median zentriert). Gemessen wie im Messlauf (`scripts/miss-entwicklung.ts`): Eignung je Kaderspieler als Mittel ueber alle Disziplinen, ligaweit
  * neu gerechnet, Saisonende minus Saisonbeginn, gemittelt ueber alle Kaderspieler. Der volle Lauf mit Arena steht in
  * docs/design/entwicklung-balance-22-11.md Abschnitt 10.
  */
@@ -75,6 +75,6 @@ describe("Entwicklung neu3: Liga-Mittel der Eignung je Saison", () => {
     const neu2 = LAEUFE.get("neu2")!;
     expect(neu3.attributMax).toBeLessThan(neu2.attributMax);
     expect(Math.abs(neu3.attributMittel)).toBeLessThan(Math.abs(neu2.attributMittel));
-    expect(neu3.attributMax).toBeGreaterThan(5);
+    expect(neu3.attributMax).toBeGreaterThan(3);
   });
 });

@@ -65,7 +65,7 @@ describe("Entwicklung neu3: Vorgabe und Parameter", () => {
     expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu3" });
   });
 
-  it("neu3 rechnet wie neu2 (je Spieltag, Guete, Verteilung), nur mit dem kleineren Tempo", () => {
+  it("neu3 rechnet wie neu2 (je Spieltag, Guete, Verteilung), Training und Abbau mit dem kleineren Tempo, Leistung wie neu2", () => {
     expect(entwicklungNeuFuer(stand("neu3"))).toBe(true);
     expect(entwicklungVerteilungFuer(stand("neu3"))).toBe(true);
     const p3 = entwicklungsParameterFuer(stand("neu3"));
@@ -74,6 +74,8 @@ describe("Entwicklung neu3: Vorgabe und Parameter", () => {
     expect(p3.trainingsSkala).toBeLessThan(ENTWICKLUNGS_PARAMETER_NEU2.trainingsSkala);
     expect(entwicklungsParameterFuer(stand("neu2")).trainingsSkala).toBeCloseTo(ENTWICKLUNGS_PARAMETER_NEU2.trainingsSkala);
     expect(ENTWICKLUNGS_PARAMETER_NEU3.schwungStaerke).toBe(ENTWICKLUNGS_PARAMETER_NEU2.schwungStaerke);
+    expect(p3.leistungsSkala).toBeCloseTo(ENTWICKLUNGS_PARAMETER_NEU2.leistungsSkala);
+    expect(p3.schwungSumme).toBeCloseTo(ENTWICKLUNGS_PARAMETER_NEU2.schwungSumme);
   });
 });
 

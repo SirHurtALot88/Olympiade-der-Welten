@@ -524,3 +524,28 @@ dazu Marktwertabbau 1,0 und kürzerer positiver Schwung (Tempo 3,5): 12,7 / 16,6
 `tests/entwicklung-verteilung-23-11.test.ts` (Parameter, Güte: Wunsch, Belastung, Entfaltung fest je Spieler und Saison, Grenzen; Güte nur bei „neu2“, im Budget und im Abbau; „neu2“ trainiert je Spieltag mehr als „neu“), ergänzt
 `tests/entwicklung-regel.test.ts` und `tests/entwicklung-review-22-11.test.ts` (Standard-Stempel „neu2“, „neu“ als Rückweg). Wertungs-Fingerabdruck unverändert `GESAMT fe1dc086d68d` (Entwicklung ist keine Arena-Wertung). Nicht gemessen: Rotation von Menschen,
 Bank-Messfall und Wirkung von Ausrüstung auf die Güte; Menschen, die gezielter trainieren als die KI, liegen im Mittel leicht darüber.
+
+## 10. Regel „neu3“: kleineres Tempo für Training und Abbau (Chris 07.12.)
+
+Chris, 07.12., wörtlich: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar mehr ok weil die season länger ist“ und „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen!
+wähle eine enstprechende trainingsgeschwindigkeit die das gewährleistet“. Ziel (PM): ein Toptalent mit hartem Training schafft etwa 7 bis 10 Attributpunkte und ein paar mehr je Saison, Liga-Mittel der Eignung −1 bis +1, Bänder 10/20/40/20/10 bleiben.
+
+**Regel:** Stempel `entwicklungsRegel = "neu3"` (`lib/resolve/entwicklung-regel.ts`), Vorgabe für neue Saisons; eine Saison, in der noch kein Spieltag gewertet und keine Entwicklung gebucht ist, wird beim Laden zwischen „neu2“ und „neu3“
+umgestempelt (der Live-Stand am 07.12.: Saison 1, Spieltag 1 offen). Form wie „neu2“; nur `trainingsSkala` und `abbauSkala` laufen mit `ENTWICKLUNGS_TEMPO_NEU3 = 1,3` statt 3,9, **Leistung und Schwung bleiben bei 3,9**.
+Rückweg `OLY_ENTWICKLUNG=neu2` (neue Saisons und eine noch ungespielte Saison), `neu` bzw. `alt` wie bisher.
+
+**Messung** (`scripts/miss-entwicklung.ts --von-anlage … --regel-start neu3 --alle-ki --arena-modus quick-sim`, Live-Abbild 07.12., 32 KI-Teams, eine Saison, 331 Kaderspieler mit Gesamtwert). Toptalent = Spieler mit mindestens
+50 % Trainingstagen auf „hart“, davon das Viertel mit der größten Lücke zum Potenzial (n ≈ 20); Attributpunkte = Netto-Summe der zwölf Attribute.
+
+| Lauf | Ø Eignung | Ø Gesamt | Bänder ≥+3 / +1..+3 / ±1 / −1..−3 / ≤−3 % | > +6 / < −6 % | Attributpunkte Median / p90 / Max | Toptalent Mittel / Median | Toptalent T − A |
+|---|---:|---:|---|---|---|---|---:|
+| alles Tempo 2,0 | +0,26 | +0,31 | 6,7 / 18,7 / 60,4 / 13,0 / 1,2 | 0,9 / 0,0 | +0,4 / +17,4 / +49,0 | +18,1 / +17,4 | 13,7 |
+| T und A 1,0, L 3,9 (Kontrolllauf) | +0,17 | +0,21 | 5,4 / 13,6 / 62,2 / 15,4 / 3,3 | 2,1 / 0,6 | −0,3 / +11,6 / +67,9 | +6,5 / +4,0 | 7,2 |
+| **T und A 1,3, L 3,9 (gewählt, gerechnet)** | ≈ +0,2 | ≈ +0,25 | ≈ 7 / 14 / 58 / 17 / 3 | ≈ 2 / 0,5 | — | ≈ +11 bis +13 | ≈ 9 |
+| zum Vergleich „neu2“ (Abschnitt 9.3, Mittel) | — | −0,07 … +0,39 | 12,0 / 14,6 / 43,8 / 18,9 / 10,6 | 5,3 / 2,8 | — | — | — |
+
+Training minus Abbau des Toptalents wächst linear mit dem Tempo (6,8 je Einheit bei 2,0, 7,2 bei 1,0); 1,3 gibt 7 bis 10, die Leistung (Mittel der Toptalente in den beiden Läufen −0,6 und +8,5 auf Tempo 3,9 umgerechnet, also stark streuend) „ein paar mehr“. Die gewählte Zeile ist aus beiden Läufen gerechnet
+(Regression Gesamt ~ Training, Leistung, Abbau, Steigungen 0,12 / 0,16 / −0,13), nicht gemessen. Deterministischer Liga-Lauf ohne Arena (`tests/entwicklung-liga-mittel-neu3.test.ts`): Liga-Mittel der Eignung im Korridor ±1.
+
+**Ehrlich offen:** Mit Toptalenten bei 10 bis 13 Attributpunkten (Gesamt etwa +1,5 bis +2) sind die Bänder 10/20/40/20/10 nicht erreichbar: „gleich“ bleibt bei rund 60 %, „deutlich schlechter“ bei rund 3 %. Die Bänder der Runde „neu2“ hingen an Toptalenten mit
+etwa 35 Attributpunkten je Saison. Beide Vorgaben zusammen verlangen eine Entscheidung von Chris: entweder Bänder enger fassen (etwa ±2 statt ±3) oder mehr Tempo für Training. Nur eine Saison und ein Saatstamm gemessen (Kontingent 07.12.).

@@ -122,19 +122,20 @@ export const ENTWICKLUNGS_PARAMETER_NEU2: EntwicklungsParameter = {
 };
 
 /**
- * VORBEREITET (07.12., Stempel "neu3", nur auf ausdruecklichen Schalter `OLY_ENTWICKLUNG=neu3`): dieselbe Form wie "neu2", alle Raten mit
- * einem kleineren Tempo. Chris 07.12.: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar mehr ok weil die season
- * länger ist". Messung am Live-Abbild (439 Kaderspieler, 20 Spieltage, Training T je Saison im Mittel): Tempo 3,9 -> 16,3, 2,5 -> 10,8,
- * 2,0 -> 8,7, 1,5 -> 6,6. Der Wert hier ist ein PLATZHALTER bis zu Chris' Entscheidung.
+ * Stempel "neu3" (Vorgabe seit 07.12.): dieselbe Form wie "neu2", aber TRAINING UND ABBAU mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3`;
+ * Leistung und Schwung bleiben beim Tempo von "neu2". Chris 07.12.: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar
+ * mehr ok weil die season länger ist" (Ziel: Toptalent mit hartem Training etwa 10 bis 13 Attributpunkte je Saison) und „der durchschnitt der
+ * liga nach abzügen [soll] auch immer bei -1 bis +1 liegen". Ein gemeinsames Tempo 2,0 stauchte die Gesamtwert-Baender (60 % „gleich", 1 %
+ * „deutlich schlechter"), weil die Leistung die Streuung traegt; deshalb bleibt sie stehen. Gewaehlt: Training minus Abbau eines Toptalents mit
+ * hartem Training gemessen etwa 7 je Tempo-Einheit (6,8 bei 2,0, 7,2 bei 1,0) -> 1,3 gibt 7 bis 10, die Leistung „ein paar mehr".
+ * Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 10.
  */
-export const ENTWICKLUNGS_TEMPO_NEU3 = 2.0;
+export const ENTWICKLUNGS_TEMPO_NEU3 = 1.3;
 
 export const ENTWICKLUNGS_PARAMETER_NEU3: EntwicklungsParameter = {
   ...ENTWICKLUNGS_PARAMETER_NEU2,
   trainingsSkala: ENTWICKLUNGS_PARAMETER_STANDARD.trainingsSkala * ENTWICKLUNGS_TEMPO_NEU3 * 1.25,
-  leistungsSkala: ENTWICKLUNGS_PARAMETER_STANDARD.leistungsSkala * ENTWICKLUNGS_TEMPO_NEU3,
   abbauSkala: ENTWICKLUNGS_PARAMETER_STANDARD.abbauSkala * ENTWICKLUNGS_TEMPO_NEU3,
-  schwungSumme: ENTWICKLUNGS_PARAMETER_STANDARD.schwungSumme * ENTWICKLUNGS_TEMPO_NEU3,
 };
 
 let parameterCache: EntwicklungsParameter | null = null;
