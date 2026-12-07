@@ -389,7 +389,10 @@ export type FinanceLeagueTableRow = {
   logoUrl: string | null;
   /** Initialen-Fallback (max. 2 Buchstaben) für die Crest-Anzeige ohne Logo. */
   logoInitials: string;
-  cash: number;
+  /** Kasse nach Nebel-Stufe (Slice `baueFinanzVergleich`): exakt nur eigene Teams oder Nebel aus, sonst Spanne. Nie der wahre Wert fremder Teams. */
+  kasse: import("@/lib/finance/finanz-vergleich").GeldSicht | null;
+  /** Rang der Kasse (1 = meiste), aus der Stufe abgeleitet. */
+  kasseRang: number | null;
   /** Sponsor + Preisgeld p.a. (Näherungswert, ohne Transfer-Saldo). */
   incomeAnnual: number;
   /**

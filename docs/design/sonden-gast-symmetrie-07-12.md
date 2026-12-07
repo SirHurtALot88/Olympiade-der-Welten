@@ -6,7 +6,7 @@ Nur Messung und Doku. **Wertung und Engine sind unverändert**, Fingerabdruck gl
 ## Ergebnis in drei Sätzen
 
 1. **Ja, die rho-Abnahme ist verzerrt, und zwar nach oben.** Mit symmetrischer Aufstellung sinkt rho in EINEM Spiel in 17 von 20 Disziplinen. Am stärksten trifft es **Tennis 0,880 → 0,669, I-Spy 0,869 → 0,698 und Basketball 0,840 → 0,696**: alle drei **fallen unter die Schranke 0,75**. Eiskunstlauf (0,951 → 0,868) und Hockey bleiben darüber. Bei Hockey gilt das für die Zahl mit Torwart (0,826 → 0,796), die Feldspieler-Zahl sinkt von 0,744 auf 0,672.
-2. **Die Pp-Abnahme ist nicht verzerrt.** `einflussVon` misst mit dem eingebauten Testkader, dessen Gastseite nur 6 Spieler hat und in 18 von 20 Disziplinen schon nach Disziplinwert geordnet ist. `--gast-sortiert` ist dort eingabegleich. Bei TDM und Spurt ändert sich nur die Reihenfolge (Tabelle 3).
+2. **Die Pp-Abnahme ist nicht verzerrt.** `einflussVon` misst mit dem eingebauten Testkader, dessen Gastseite nur 6 Spieler hat und in 18 von 20 Disziplinen schon nach Disziplinwert geordnet ist. `--gast-sortiert` ist dort eingabegleich. Bei TDM und Spurt ändert sich nur die Reihenfolge. Dort bewegt sich Pp um −2,5 bis +4,2, bleibt aber unter 25 (Abschnitt 4).
 3. **Empfehlung:** Die rho-Sonden auf `--gast-sortiert` umstellen, nach einem Beschluss der Projektleitung, weil drei Disziplinen dadurch durchfallen. Die Engine-Rückfallregel symmetrisch zu machen, wäre zusätzlich sauber. Sie bewegt den Fingerabdruck nur in TDM und Spurt (46 Zeilen) und ändert an gebuchten Spielen nichts, solange beide Seiten eine Aufstellung tragen.
 
 ## 1. Ursache
@@ -76,14 +76,41 @@ Kontrolle mit einer Wegwerf-Kopie der Engine (Scratchpad, nicht im Repo), deren 
 
 `einflussVon` lädt keine Kader-Familie, sondern den eingebauten Testkader: SQUAD mit 11, OPP mit 6 Spielern. Auf der Gastseite treten also immer alle 6 an. Ob `OPP` schon nach Disziplinwert geordnet ist, wurde je Disziplin geprüft: **in 18 von 20 Disziplinen ist es das** (gleiches Array, gleiche Reihenfolge). `--gast-sortiert` liefert dort Eingaben, die Zeichen für Zeichen gleich sind, und damit dieselben Zahlen (Probe Tennis n = 48, Strom 0: 6,2 / 6,2 Pp). Nur in **TDM und Spurt** ändert die Sortierung die Reihenfolge (Auswahl gleich, alle 6).
 
-*Pp-Tabelle wird nachgetragen (Läufe laufen noch).*
+Pp-Abweichung zur Matrix, Strom 0 / Strom 10 000 000. Node-Motor, Mutatoren je Lauf, n = 48 (TDM, Mini-DM und Battlefield n = 12). Bei „eingabegleich“ liefert sym Zeichen für Zeichen dieselben Eingaben wie alt, also dieselbe Zahl (gemessen am Beispiel Tennis).
+
+| Disziplin | n | Pp alt | Pp sym | Δ | Schranke 25 |
+|---|---|---|---|---|---|
+| **tdm** | 12 | 17,0 / 16,4 | 20,3 / 13,9 | +3,3 / −2,5 | hält (Rauschen bei n = 12, keine Richtung) |
+| **spurt** | 48 | 9,7 / 11,0 | 13,9 / 13,1 | +4,2 / +2,1 | hält, auch unter 15 |
+| mini-dm ¹ | 12 | 67,4 / 84,8 | eingabegleich | 0 | (generisches Chassis, außerhalb der Wertung) |
+| battlefield ¹ | 12 | 42,3 / 50,9 | eingabegleich | 0 | (außerhalb der Wertung) |
+| time-trial | 48 | 11,4 / 12,2 | eingabegleich | 0 | hält |
+| climbing | 48 | 16,0 / 16,4 | eingabegleich | 0 | hält |
+| staffel | 48 | 13,1 / 14,4 | eingabegleich | 0 | hält |
+| takeshis-castle | 48 | 6,7 / 10,8 | eingabegleich | 0 | hält |
+| gewichtheben | 48 | 9,0 / 8,2 | eingabegleich | 0 | hält |
+| showcase | 48 | 10,3 / 10,4 | eingabegleich | 0 | hält |
+| eiskunstlauf | 48 | 10,6 / 11,4 | eingabegleich | 0 | hält |
+| breaking | 48 | 9,6 / 12,2 | eingabegleich | 0 | hält |
+| wettessen | 48 | 10,3 / 10,5 | eingabegleich | 0 | hält |
+| speed-schach | 48 | 11,2 / 11,7 | eingabegleich | 0 | hält |
+| i-spy | 48 | 11,5 / 13,5 | eingabegleich | 0 | hält |
+| tennis | 48 | 6,2 / 6,5 | 6,2 (Strom 0 nachgemessen) | 0 | hält |
+| fechten | 48 | 12,4 / 12,8 | eingabegleich | 0 | hält |
+| basketball | 48 | 16,3 / 16,9 | eingabegleich | 0 | hält |
+| football | 48 | 15,3 / 16,0 | eingabegleich | 0 | hält |
+| hockey | 48 | 22,8 / **27,0** | eingabegleich | 0 | Strom 2 über 25, **unabhängig von dieser Frage** ² |
+
+Durch die Symmetrie fällt **keine Disziplin über Pp 25**. Bei TDM und Spurt bleibt die Auswahl gleich (alle 6 Gast-Spieler treten an), nur die Reihenfolge ändert sich, und damit die Slot- und Startfolge. Die Verschiebung liegt im Rauschen zweier Ströme, eine gemeinsame Richtung gibt es nicht.
+
+² Nebenbefund: Hockey liegt im zweiten Strom bei n = 48 über 25. Abnahmefähig ist laut `docs/design/hockey-pp-messbasis-10-11.md` nur der Pool aus drei Strömen, weil der Rauschboden eines einzelnen Stroms bei n = 48 hoch ist. Die letzte gepoolte Zahl war 15,8 / 23,3 (Hockey kürzer, 06.12.). Mit der Gast-Frage hat das nichts zu tun, die Eingaben sind gleich.
 
 ## 5. Fazit und Vorschläge
 
 **Sonden korrigieren: ja.** Die Bedingung sym bildet das echte Spiel besser ab: Die KI stellt die Besten zuerst, beide Seiten stellen auf. Heute misst jede rho-Sonde ein Spiel, in dem der Gast im Mittel klar schwächer und in anderer Ordnung antritt. Das schmeichelt vor allem den Duell- und Bühnen-Disziplinen.
 
 1. **`--gast-sortiert` als neuen Standard** für `miss-alle-disziplinen.mjs`, `pruefe-rangtreue-schranke.mjs` und `miss-star-paartreue.mjs` übernehmen. Danach `stand-aller-disziplinen.md` neu ziehen. Folge: **Tennis, I-Spy und Basketball liegen unter 0,75** und brauchen Arbeit an der Validität (Paarung/Gegnerabhängigkeit des Werts bei Tennis und I-Spy, Rollenabhängigkeit bei Basketball). Eiskunstlauf fällt von 0,95 auf 0,87, Fechten und Wettessen auf etwa 0,87 bis 0,90. Weil drei Disziplinen dadurch die Schranke reißen, entscheidet die Projektleitung den Wechsel. Dieser Branch ändert den Standard nicht.
-2. **Pp:** keine Korrektur nötig. Der Testkader ist bereits symmetrisch, für TDM und Spurt siehe Tabelle 4. Eine Pp-Messung mit der Kader-Familie (statt mit dem Testkader) wäre die nächste ehrliche Frage, liegt aber außerhalb dieses Auftrags.
+2. **Pp:** keine Korrektur nötig. Der Testkader ist bereits symmetrisch, für TDM und Spurt siehe Abschnitt 4 (beide bleiben unter 25, Spurt unter 15). Eine Pp-Messung mit der Kader-Familie (statt mit dem Testkader) wäre die nächste ehrliche Frage, liegt aber außerhalb dieses Auftrags.
 3. **Engine-Rückfall symmetrisch (nur Vorschlag):** Gast-Rückfall wie Heim, also `[...OPP].sort((a,b)=>(b.d[disz]||0)-(a.d[disz]||0)).slice(0,n)` an den fünf Stellen (30-08, 40-21, 51-01, 63-02, 82-02). Die Wirkung ist mit der Wegwerf-Kopie gemessen (`pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` mit `OLY_MOCKUP_DIR`): **GESAMT `7149de1b9551` → `b882b6fca890`, 46 Zeilen**, und zwar nur `spiele tdm` (auch `/einzel`, `/max5`, `/alt`), `spieleTdmGefecht` (alle Varianten), `disziplinProbe tdm` (4), `spiele spurt` (`hatz`, `hyrox`, `spielzeit-alt`) sowie `spurt/modus-heute` und `spurt/modus-anders`. Alle anderen 18 Disziplinen bleiben gleich, weil der Testkader dort schon sortiert ist. Auf gebuchte Spiele wirkt die Änderung nur, wenn eine Gastseite gar keinen Eintrag in `place` für die Disziplin hat; mit `buildArenaAufstellungBeide` kommt das praktisch nicht vor. Nutzen: Jede künftige Sonde misst von selbst symmetrisch, auch ohne Schalter. Kosten: ein Soll-Neuschreiben mit den 46 Zeilen im PR. Ein Stempel ist nicht nötig, solange keine echte Buchung betroffen ist. Das sollte vor dem Bau einmal am Live-Abbild geprüft werden: Wie viele Gastseiten tragen keine Aufstellung?
 4. **Offene Frage für später:** Auch sym ist nur eine Näherung. Im echten Spiel verteilt die KI ihre Spieler über mehrere Disziplinen eines Spieltags, die gesetzten n sind also nicht immer die besten n je Disziplin. Eine Sonde mit den echten Aufstellungen aus dem Live-Abbild wäre der nächste Schritt.
 

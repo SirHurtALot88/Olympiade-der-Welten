@@ -1,0 +1,624 @@
+{
+ "hof_brunnen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   96,
+   96
+  ],
+  "prompt": "round medieval stone fountain with a carved central pillar and clear blue water in the basin, moss on the grey stone rim, standing in a castle courtyard, 3/4 top-down view as in a classic top-down RPG, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 701,
+  "zweck": "Takeshi Burghof: Brunnen in der Hofmitte",
+  "no_background": true,
+  "datum": "2026-12-07T08:23:03Z",
+  "gen_vorher": 4998.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4997.41,
+  "dateien": [
+   "hof_brunnen.png"
+  ]
+ },
+ "hof_fackel": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   48,
+   80
+  ],
+  "prompt": "tall black wrought iron brazier torch on a tripod stand with a bright burning orange fire in the bowl, medieval castle, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 702,
+  "zweck": "Takeshi Burghof: Fackel/Feuerkorb am Weg und an der Mauer",
+  "no_background": true,
+  "datum": "2026-12-07T08:23:20Z",
+  "gen_vorher": 4997.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4996.41,
+  "dateien": [
+   "hof_fackel.png"
+  ]
+ },
+ "hof_tor": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   176,
+   176
+  ],
+  "prompt": "big medieval stone castle gatehouse with one wide open arched gateway, two large wooden double doors with iron bands swung wide open to both sides, a raised portcullis, two round guard towers with red flags left and right of the gateway, crenellated top, grey stone with ivy, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 706,
+  "zweck": "Takeshi Burghof: Aussentor mit Doppelfluegel und Wachtuermen",
+  "no_background": true,
+  "datum": "2026-12-07T08:23:41Z",
+  "gen_vorher": 4996.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4995.41,
+  "dateien": [
+   "hof_tor.png"
+  ]
+ },
+ "uebergang_seilbruecke_canyon": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   384,
+   64
+  ],
+  "prompt": "one very long sagging rope suspension bridge with weathered wooden planks and hemp hand ropes, spanning the full width of the image from the left edge to the right edge, side view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 721,
+  "zweck": "Climbing lange Route: Seilbruecke Canyon -> Eisfall",
+  "no_background": true,
+  "datum": "2026-12-07T08:23:59Z",
+  "gen_vorher": 4995.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4994.41,
+  "dateien": [
+   "uebergang_seilbruecke_canyon.png"
+  ]
+ },
+ "hof_tor_seite": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   128,
+   208
+  ],
+  "prompt": "medieval stone castle gate seen in 3/4 top-down view as in a classic top-down RPG, the castle wall runs vertically from the top edge to the bottom edge of the image and a road passes through the gate from the left to the right, two round stone guard towers with red flags, one at the top and one at the bottom of the gateway, a crenellated stone bridge between the towers above the road, two big wooden door wings with iron bands standing wide open, grey stone with ivy, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 710,
+  "zweck": "Takeshi Burghof: Aussentor in Laufrichtung (Weg fuehrt von links nach rechts durch)",
+  "no_background": true,
+  "datum": "2026-12-07T08:24:49Z",
+  "gen_vorher": 4992.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4991.41,
+  "dateien": [
+   "hof_tor_seite.png"
+  ]
+ },
+ "hof_tor_seite_b": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   128,
+   208
+  ],
+  "prompt": "side view of an open medieval castle gate for a top-down RPG map where the road runs horizontally: a tall round grey stone guard tower with a red flag at the top of the image, a second identical guard tower at the bottom of the image, between them a stone arch walkway with battlements crossing over the road, two heavy wooden double door wings with iron bands opened towards the viewer, the middle of the image is the open passage, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 711,
+  "zweck": "Takeshi Burghof: Aussentor in Laufrichtung, zweite Fassung",
+  "no_background": true,
+  "datum": "2026-12-07T08:25:08Z",
+  "gen_vorher": 4991.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4990.41,
+  "dateien": [
+   "hof_tor_seite_b.png"
+  ]
+ },
+ "hof_galerie": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   160,
+   80
+  ],
+  "prompt": "wide wooden spectator gallery balcony with a red tiled roof and red and gold cloth draped over the railing, a cheering medieval crowd standing behind the railing, built on top of a castle wall, front view, the gallery runs across the full width, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 703,
+  "zweck": "Takeshi Burghof: Zuschauergalerie auf der Zinnenmauer",
+  "no_background": true,
+  "datum": "2026-12-07T08:26:08Z",
+  "gen_vorher": 4988.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4987.41,
+  "dateien": [
+   "hof_galerie.png"
+  ]
+ },
+ "hof_wappen": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   128,
+   128
+  ],
+  "prompt": "large round stone floor mosaic medallion with a golden rampant lion on a red shield in the middle and a ring of grey and beige stone slabs around it, set into a castle courtyard floor, seen straight from above, top-down, pixel art game asset, 16-bit RPG style",
+  "saat": 705,
+  "zweck": "Takeshi Burghof: Wappen-Medaillon im Hof-Boden",
+  "no_background": true,
+  "datum": "2026-12-07T08:26:55Z",
+  "gen_vorher": 4987.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4986.41,
+  "dateien": [
+   "hof_wappen.png"
+  ]
+ },
+ "hof_standarte": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   48,
+   96
+  ],
+  "prompt": "tall medieval standing banner on a wooden pole with a stone base, long red cloth with a golden lion, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 707,
+  "zweck": "Takeshi Burghof: Standarte im Hof",
+  "no_background": true,
+  "datum": "2026-12-07T08:27:44Z",
+  "gen_vorher": 4986.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4985.41,
+  "dateien": [
+   "hof_standarte.png"
+  ]
+ },
+ "hof_treppe": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   80,
+   80
+  ],
+  "prompt": "straight grey stone staircase with a low stone railing leading up onto a castle wall walk, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 708,
+  "zweck": "Takeshi Burghof: Treppe zum Zinnengang",
+  "no_background": true,
+  "datum": "2026-12-07T08:28:02Z",
+  "gen_vorher": 4985.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4984.41,
+  "dateien": [
+   "hof_treppe.png"
+  ]
+ },
+ "hof_karren": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   48,
+   64
+  ],
+  "prompt": "wooden market stall cart with barrels, crates and a striped red and white awning, medieval castle courtyard prop, 3/4 top-down view as in a classic top-down RPG, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 709,
+  "zweck": "Takeshi Burghof: Hof-Requisite (Karren mit Faessern)",
+  "no_background": true,
+  "datum": "2026-12-07T08:28:19Z",
+  "gen_vorher": 4984.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4983.41,
+  "dateien": [
+   "hof_karren.png"
+  ]
+ },
+ "uebergang_seilbruecke_eis": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   384,
+   64
+  ],
+  "prompt": "one very long sagging rope suspension bridge with frozen wooden planks, steel cables and hanging icicles, snow on the planks, spanning the full width of the image from the left edge to the right edge, side view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 722,
+  "zweck": "Climbing lange Route: Seilbruecke Eisfall -> Halle",
+  "no_background": true,
+  "datum": "2026-12-07T08:28:31Z",
+  "gen_vorher": 4983.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4982.41,
+  "dateien": [
+   "uebergang_seilbruecke_eis.png"
+  ]
+ },
+ "uebergang_abseilstand_eis": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   64,
+   64
+  ],
+  "prompt": "mountaineering rappel anchor station: two ice screws and steel bolts in blue ice joined by an orange sling and a chain with a big carabiner, a red climbing rope running down from it, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 723,
+  "zweck": "Climbing lange Route: Abseilstand am Kopf des Eisfalls",
+  "no_background": true,
+  "datum": "2026-12-07T08:28:41Z",
+  "gen_vorher": 4982.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4981.41,
+  "dateien": [
+   "uebergang_abseilstand_eis.png"
+  ]
+ },
+ "uebergang_abseilstand_halle": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   64,
+   64
+  ],
+  "prompt": "indoor climbing gym top anchor: steel plate bolted to a grey wall with two chains, a big steel ring and an auto belay device, a blue climbing rope running down from it, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 724,
+  "zweck": "Climbing lange Route: Abseilstand am Kopf der Halle",
+  "no_background": true,
+  "datum": "2026-12-07T08:28:54Z",
+  "gen_vorher": 4981.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4980.41,
+  "dateien": [
+   "uebergang_abseilstand_halle.png"
+  ]
+ },
+ "uebergang_seil": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   32,
+   128
+  ],
+  "prompt": "one straight vertical thick braided climbing rope hanging down, running from the top edge to the bottom edge of the image, red with white flecks, front view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 725,
+  "zweck": "Climbing lange Route: Abseil-Seil (senkrecht kachelbar)",
+  "no_background": true,
+  "datum": "2026-12-07T08:29:12Z",
+  "gen_vorher": 4980.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4979.41,
+  "dateien": [
+   "uebergang_seil.png"
+  ]
+ },
+ "uebergang_seilende": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "gen": [
+   64,
+   48
+  ],
+  "prompt": "coiled red climbing rope lying on the ground next to a small open rope bag and two carabiners, side view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+  "saat": 726,
+  "zweck": "Climbing lange Route: Seilende am Wandfuss",
+  "no_background": true,
+  "datum": "2026-12-07T08:29:33Z",
+  "gen_vorher": 4979.41,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 4978.41,
+  "dateien": [
+   "uebergang_seilende.png"
+  ]
+ },
+ "hof_boden_kacheln": {
+  "endpunkt": "/v2/create-tiles-pro",
+  "gen": [
+   32,
+   32
+  ],
+  "prompt": "1). castle courtyard floor of large flat light grey-beige flagstone slabs with thin dark joints 2). castle courtyard floor of large flat grey flagstone slabs with moss in the joints 3). worn dark grey square paving stones 4). red-brown brick paving in a herringbone pattern",
+  "saat": 712,
+  "zweck": "Takeshi Burghof: nahtlose Bodenkacheln (create-tiles-pro, Stilvorlage: boden_pflaster und boden_kies der Takeshi-Karte)",
+  "no_background": false,
+  "datum": "2026-12-07T08:29:52Z",
+  "gen_vorher": 4978.41,
+  "status": "ok",
+  "stilbild": [
+   "public/sprites/arena/boden_pflaster.png",
+   "public/sprites/arena/boden_kies.png",
+   "public/sprites/arena/boden_pfad.png"
+  ],
+  "job": "e8b05da1-eed8-48e3-aabd-4b6fd764e9ad",
+  "tile_id": "85bc69b2-eda3-4dde-ab25-1ce76e9edf61",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "generationen": 10.0,
+  "gen_nachher": 4968.41,
+  "dateien": [
+   "hof_boden_kacheln_00.png",
+   "hof_boden_kacheln_01.png",
+   "hof_boden_kacheln_02.png",
+   "hof_boden_kacheln_03.png",
+   "hof_boden_kacheln_04.png",
+   "hof_boden_kacheln_05.png",
+   "hof_boden_kacheln_06.png",
+   "hof_boden_kacheln_07.png",
+   "hof_boden_kacheln_08.png",
+   "hof_boden_kacheln_09.png",
+   "hof_boden_kacheln_10.png",
+   "hof_boden_kacheln_11.png",
+   "hof_boden_kacheln_12.png",
+   "hof_boden_kacheln_13.png",
+   "hof_boden_kacheln_14.png",
+   "hof_boden_kacheln_15.png"
+  ]
+ },
+ "eisfall_wand_oben": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the upper half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the image from the left edge to the right edge and from the bottom edge up to a jagged snowy summit ridge, dark night-blue sky above the ridge; in the exact middle a huge free-standing frozen waterfall pillar of pale blue ice columns rises from the bottom edge to the top, with a deep narrow dark vertical chimney crack running up right beside it; on the left third three broad stepped snow-covered ice terraces rise like a staircase towards the upper left; on the right third a long steep snow couloir ramp climbs diagonally from the lower right to the summit, beside it a bulging overhanging serac of cracked blue ice with a fringe of long icicles and a dark shadow below; a flat narrow snow ledge runs along the whole bottom edge; lit by cold morning light from the upper left with strong shadows for depth, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 731,
+  "zweck": "Climbing Eisfall: obere Wandhaelfte mit eigenem Gelaende (Eissaeule mit Kamin in der Mitte, Terrassen, Serac, Couloir)",
+  "no_background": false,
+  "datum": "2026-12-07T08:31:04Z",
+  "gen_vorher": 4968.41,
+  "status": "ok",
+  "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png",
+  "job": "68713657-feef-4de8-9c6e-01d12fdaef0a",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4943.41,
+  "dateien": [
+   "eisfall_wand_oben.png"
+  ]
+ },
+ "eisfall_wand_unten": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the lower half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no sky; in the exact middle the foot of a huge frozen waterfall pillar of pale blue ice columns runs from the top edge down to the ground, with a deep narrow dark vertical chimney crack right beside it; left of it a tall smooth steep wall of rippled blue ice with faint cracks, right of it a tall wall of blocky fractured ice with small bulges; a flat narrow snow ledge runs along the whole top edge, a strip of snow and ice rubble along the bottom edge; lit by cold morning light from the upper left, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 732,
+  "zweck": "Climbing Eisfall: untere Wandhaelfte (Einstiegswand, Kamin am Saeulenfuss in der Mitte)",
+  "no_background": false,
+  "datum": "2026-12-07T08:33:00Z",
+  "gen_vorher": 4940.41,
+  "status": "ok",
+  "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png",
+  "job": "01c15931-0976-43fb-9d25-39500cb0ab2f",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4915.41,
+  "dateien": [
+   "eisfall_wand_unten.png"
+  ]
+ },
+ "halle_wand_oben": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the upper half of one single very wide indoor competition climbing wall for a climbing game, grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the image from the left edge to the right edge and from the bottom edge up to an uneven top edge, dark hall background above; on the left third a group of four huge free-standing rounded boulder blocks in sand, teal and grey leans against the wall and forms a boulder passage with gaps between the blocks; in the middle a tall slender black steel truss tower with a narrow open gap behind it; on the right third a long wavy overhanging lead wall that leans far forward in three steps like a breaking wave, with a deep shadow below it, and at the far right edge a narrow vertical speed climbing lane; a flat narrow grey steel gallery walkway runs along the whole bottom edge; lit by warm spotlights from above with strong shadows for depth, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 741,
+  "zweck": "Climbing Halle: obere Wandhaelfte mit eigenem Gelaende (Boulderblock-Passage links, Stahlturm, Wellen-Ueberhang, Speed-Bahn)",
+  "no_background": false,
+  "datum": "2026-12-07T08:35:14Z",
+  "gen_vorher": 4915.41,
+  "status": "ok",
+  "stilbild": "public/sprites/kulissen/climbing-halle/wand_oben.png",
+  "job": "b034a89f-362f-4b89-be39-284280c9df92",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4890.41,
+  "dateien": [
+   "halle_wand_oben.png"
+  ]
+ },
+ "halle_wand_unten": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the lower half of one single very wide indoor competition climbing wall for a climbing game, grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the whole image from the left edge to the right edge and from the top edge to the bottom edge; on the left a wide flat vertical slab of light panels, in the middle a narrow dark vertical corner chimney between two panels, on the right a slightly overhanging wall of big triangular facets with a few large sand-coloured volumes; a flat narrow grey steel gallery walkway runs along the whole top edge, blue crash mats along the bottom edge; lit by warm spotlights from above, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 742,
+  "zweck": "Climbing Halle: untere Wandhaelfte (Einstiegsplatte, Kamin, Matten)",
+  "no_background": false,
+  "datum": "2026-12-07T08:36:30Z",
+  "gen_vorher": 4890.41,
+  "status": "ok",
+  "stilbild": "public/sprites/kulissen/climbing-halle/wand_oben.png",
+  "job": "35397d26-ec6c-4cfd-a804-b7eaf58888f1",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4865.41,
+  "dateien": [
+   "halle_wand_unten.png"
+  ]
+ },
+ "halle_wand_oben_b": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the upper half of a very wide indoor bouldering and lead climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the image from the left edge to the right edge and from the bottom edge up to an uneven top edge, dark hall with steel roof trusses above; LEFT THIRD: a huge rounded free-standing boulder block as big as a house, in front of the wall, with a second smaller boulder block leaning on it and a dark tunnel gap between the two blocks; MIDDLE: a smooth tall vertical wall section with a wide round arch shaped cave opening at the bottom and a long thin vertical crack above it; RIGHT THIRD: a wall that leans further and further forward in three big horizontal steps like a staircase turned upside down, each step casting a dark shadow, and at the far right edge a tall narrow straight vertical speed climbing lane in red; a flat narrow grey steel gallery walkway with a railing runs along the whole bottom edge; lit by warm spotlights from above with strong shadows for depth, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 751,
+  "zweck": "Climbing Halle: obere Wandhaelfte mit eigenem Gelaende, zweite Fassung (Boulderbloecke links, Bogen-Hoehle und Riss in der Mitte, Stufen-Ueberhang rechts, Speed-Bahn)",
+  "no_background": false,
+  "datum": "2026-12-07T08:40:44Z",
+  "gen_vorher": 4861.41,
+  "status": "ok",
+  "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png",
+  "job": "09d91c80-5239-4126-a5ff-620f078a1c40",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4836.41,
+  "dateien": [
+   "halle_wand_oben_b.png"
+  ]
+ },
+ "halle_wand_unten_b": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   792,
+   300
+  ],
+  "prompt": "front view of the lower half of a very wide indoor climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no ceiling, no sky; LEFT HALF: one very wide flat light grey vertical slab with a narrow dark vertical corner chimney at its left end; RIGHT HALF: a gently overhanging wall of large triangular facets in sand and teal with three big sand-coloured pyramid volumes bolted on; a flat narrow grey steel gallery walkway runs along the whole top edge, thick blue crash mats along the whole bottom edge; lit by warm spotlights from above, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 752,
+  "zweck": "Climbing Halle: untere Wandhaelfte, zweite Fassung (Einstiegsplatte mit Kamin links, Facetten mit Volumen rechts, Matten)",
+  "no_background": false,
+  "datum": "2026-12-07T08:44:31Z",
+  "gen_vorher": 4829.41,
+  "status": "ok",
+  "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png",
+  "job": "2fbc582c-f40a-429d-9d25-62527a59d68c",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4804.41,
+  "dateien": [
+   "halle_wand_unten_b.png"
+  ]
+ },
+ "uebergang_portal_halle": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   160,
+   600
+  ],
+  "prompt": "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: the left third is the rough edge of a blue glacier ice cliff with snow caps and hanging icicles; the right two thirds are the tall outer end wall of an indoor climbing hall, grey corrugated steel cladding with a strong dark vertical steel frame column, rivets, a small warm lit window and a red warning lamp; ice and snow have crept over the steel on the left, a big snow drift is piled against the steel wall at the bottom, flat snow covered ground along the bottom edge; cold light from the upper left, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 761,
+  "zweck": "Climbing lange Route: Uebergangsstueck in der Luecke Eisfall -> Halle (Eiskante trifft Hallen-Aussenwand)",
+  "no_background": false,
+  "datum": "2026-12-07T09:22:19Z",
+  "gen_vorher": 4698.41,
+  "status": "ok",
+  "stilbild": "data/generated/pixellab-kulissen-07-12/stil/eisfall_fels.png",
+  "job": "c80803fc-1b7f-4e29-82c4-616684a47c5a",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4673.41,
+  "dateien": [
+   "uebergang_portal_halle.png"
+  ]
+ },
+ "uebergang_portal_eis": {
+  "endpunkt": "/v2/generate-image-v2",
+  "gen": [
+   160,
+   600
+  ],
+  "prompt": "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: the left third is the edge of an orange-brown layered sandstone canyon cliff; the right two thirds are a blue glacier ice cliff with snow caps and icicles; in the middle frost, snow and ice creep over the sandstone, a narrow dark crevice runs down between rock and ice, at the bottom orange sand on the left changes into snow covered ground on the right; warm light from the upper left, 16-bit HD-2D RPG, pixel art, no characters, no text",
+  "saat": 762,
+  "zweck": "Climbing lange Route: Uebergangsstueck in der Luecke Canyon -> Eisfall (Sandstein geht in Eis ueber)",
+  "no_background": false,
+  "datum": "2026-12-07T09:32:43Z",
+  "gen_vorher": 4662.41,
+  "status": "ok",
+  "stilbild": "data/generated/pixellab-kulissen-07-12/stil/eisfall_fels.png",
+  "job": "a8539f5d-f355-4905-8e51-166119d353de",
+  "usage_post": null,
+  "usage": {
+   "type": "generations",
+   "generations": 25.0
+  },
+  "generationen": 25.0,
+  "gen_nachher": 4637.41,
+  "dateien": [
+   "uebergang_portal_eis.png"
+  ]
+ }
+}

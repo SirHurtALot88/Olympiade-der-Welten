@@ -1,6 +1,17 @@
   let takeshiPublikumAn=false;
+  // BURGHOF-KULISSEN (PixelLab 07.12., docs/design/pixellab-kulissen-07-12.md): Hof-Boden, Wappen, Brunnen, Galerie, Feuerkoerbe,
+  // Standarten, Treppenturm, Marktstand und das Doppelfluegel-Tor. Eigener Ordner /sprites/arena/takeshi-hof/, geladen beim ersten
+  // Takeshi-Bild und in aBild eingetragen (aDa()/aMust() und der Boden-Cache zaehlen sie mit). Fehlt ein Bild, bleibt die alte Zeichnung.
+  const TK_HOF_TEILE=["hof_boden","hof_boden_ziegel","hof_boden_dunkel","hof_wappen","hof_brunnen","hof_fackel","hof_galerie","hof_standarte",
+    "hof_treppe","hof_karren","hof_tor","hof_torfluegel_l","hof_torfluegel_r"];
+  let tkHofGeladen=false;
+  function tkHofLaden(){
+    if(tkHofGeladen||typeof Image==="undefined")return; tkHofGeladen=true;
+    for(const n of TK_HOF_TEILE){ const im=new Image(); im.src="/sprites/arena/takeshi-hof/"+n+".png"; aBild[n]=im; }
+  }
   function bodenTakeshiRoute(){
     if(!takeshiPublikumAn){ tonLoopStart("takeshis-castle"); takeshiPublikumAn=true; }
+    if(BA().innenhof)tkHofLaden();
     const R=routeTabelle(), z=cam.zoom, breite=BA().routeBreite||56, t=rennT;
     // GEOMETRIE (rein rechnerisch, zeichnet nichts): Zonen, Huellen von See/Hang/Hof. Steht VOR dem
     // Boden-Cache, weil Wellen, Baeume und Fallen dieselben Werte brauchen (Welle 4, 22.11.).
@@ -19,6 +30,19 @@
     if(hSee){ hSee.cy+=14; hSee.ry=Math.min(hSee.ry,hSee.cy-(e.y+18)); }   // nie bis unter die Burgmauer
     const baeume=["baum_1","baum_2","baum_3","baum_4"].filter(aDa);
     let wald_=null;
+    // BURGHOF (Kurs weit): feste Orte der Hof-Kulissen in Weltpixeln. hofMy = Unterkante der Zinnenmauer, hofX0 = Beginn der Hofmauer
+    // oestlich der Burg, Aussentor (hofG) wo die Route x = W ueberschreitet. Feuerkoerbe stehen am Mauerfuss, an beiden Toren und im
+    // Streifen zwischen den zwei Bahnen; ihr Lichtschein wird je Bild gezeichnet (zeichneFeuer), alles andere liegt im Boden-Cache.
+    const hofAn=!!BA().innenhof, hofWW=W*(BA().weltF||1), hofMy=Math.round(e.y)+10, hofX0=Math.round(e.x)+48+320, hofFeuer=[];
+    let hofG=null;
+    if(hofAn){
+      let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
+      const g=routeXY(gs); hofG={x:Math.round(g.x),y:Math.round(g.y)};
+      for(let x=hofX0+80;x<hofWW-60;x+=160)if(Math.round((x-hofX0-80)/160)%3!==1&&(x-hofX0-400)%960!==0)hofFeuer.push([x,hofMy+17,.8]);   // am Mauerfuss (nicht vor Galerien und Treppentuermen)
+      for(const dx of [-205,196])hofFeuer.push([Math.round(e.x)+dx,hofMy+20,.9]);                                         // Haupttor
+      hofFeuer.push([hofG.x-46,hofG.y-breite/2-4,.9],[hofG.x+50,hofG.y-breite/2-4,.9]);                                   // Aussentor
+      for(let x=W*1.17;x<hofWW-W*0.34;x+=215){ const mitte=(H*0.57+breite/2+H*0.88-breite/2)/2; hofFeuer.push([Math.round(x),Math.round(mitte+24),.75]); }   // zwischen den Bahnen
+    }
     // STATISCHER BODEN (Schritte 1-7: Wiese, Zonen, Route, Bauten, Waldplatzierung, Tor, Burg). Nimmt den
     // Zeichenkontext als PARAMETER (Schatten auf `ctx`), damit derselbe Code einmal in eine Offscreen-Leinwand
     // (takeshiBodenZeichnen) und im Notfall direkt auf die Hauptleinwand laufen kann. Wellen (Zeit t) laufen
@@ -78,11 +102,27 @@
     ell(hHof,M("boden_pflaster","#a08050"));
     // KURS WEIT: der BURGHOF als Kopfsteinpflaster-Flaeche hinter dem Aussentor (x ab 1,0 W) bis zum Ostwall, unter der Zinnenmauer.
     if(BA().innenhof){ const hx0=W*0.78, hy0=H*0.36;   // ab dem linken Burgfluegel (x = 1,10 W - 370 px), sonst bleibt unter der Mauer ein Wiesenstreifen
-      ctx.fillStyle=M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      const hofM=aMust("hof_boden");
+      ctx.fillStyle=hofM||M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      if(!hofM){
       ctx.strokeStyle="rgba(50,32,16,.22)"; ctx.lineWidth=1; ctx.beginPath();
       for(let x=hx0+40;x<WW+W;x+=72){ ctx.moveTo(x,hy0); ctx.lineTo(x,H+90); }
       for(let y=hy0+30;y<H+90;y+=44){ ctx.moveTo(hx0,y); ctx.lineTo(WW+W,y); }
       ctx.stroke();
+      } else {
+        // HOF-BODEN (PixelLab 07.12.): graue Platten, Ziegelband am Mauerfuss, Wappenplatz im Vorhof, weiche Lichtinseln und der
+        // Schlagschatten der Zinnenmauer (Licht von oben links wie bei allen Bauten der Karte).
+        const zg=aMust("hof_boden_ziegel"), wx=W*0.878, wy=H*0.615;
+        if(zg){ ctx.fillStyle=zg; ctx.fillRect(hx0,hofMy,WW-hx0+W,14);
+          ctx.beginPath(); ctx.arc(wx,wy,78,0,6.283); ctx.arc(wx,wy,60,0,6.283,true); ctx.fill();
+          ctx.strokeStyle="rgba(30,20,14,.5)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(wx,wy,78,0,6.283); ctx.moveTo(wx+60,wy); ctx.arc(wx,wy,60,0,6.283); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(hx0,hofMy+14.5); ctx.lineTo(WW+W,hofMy+14.5); ctx.stroke(); }
+        if(aDa("hof_wappen")){ const wp=aBild.hof_wappen; ctx.drawImage(wp,Math.round(wx-wp.naturalWidth/2),Math.round(wy-wp.naturalHeight/2)); }
+        for(let i=0;i<7;i++){ const lx=hx0+140+i*(WW-hx0)/7, ly=H*(i%2?0.73:0.47), lg=ctx.createRadialGradient(lx,ly,10,lx,ly,170);
+          lg.addColorStop(0,"rgba(255,236,190,.16)"); lg.addColorStop(1,"rgba(255,236,190,0)"); ctx.fillStyle=lg; ctx.fillRect(lx-170,ly-170,340,340); }
+        const ms=ctx.createLinearGradient(0,hofMy,0,hofMy+34); ms.addColorStop(0,"rgba(12,10,20,.42)"); ms.addColorStop(1,"rgba(12,10,20,0)");
+        ctx.fillStyle=ms; ctx.fillRect(hx0,hofMy,WW-hx0+W,34);
+      }
       ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(hx0-7,hy0,7,H*1.2);
       ctx.fillStyle=M("boden_wald","#1f3a2a"); ctx.beginPath(); ctx.ellipse(W*1.62,-H*0.02,W*0.75,H*0.26,0,0,6.283); ctx.fill(); }
     if(hSee){
@@ -183,6 +223,7 @@
         const d=Math.min(nahe(x,y),nahe(x,y-30));
         if(d<breite*0.5+22)continue;
         if(!BA().innenhof&&x>W*0.42&&y<H*0.36)continue;                   // Platz fuer die Burg (Kurs weit: die Burg steht im Hof)
+        if(BA().innenhof&&x>W*0.78-12&&y>H*0.36-46)continue;              // Kurs weit: kein Baum auf dem Pflaster des Vorhofs (07.12.)
         if(inEll(hSee,x,y,1.2)||inEll(hSee,x,y-30,1.2)||inEll(hHof,x,y,1.05)||inEll(hHof,x,y-30,1.05))continue;
         if((BA().tuempel||[]).some(([fx,fy,rx,ry])=>Math.hypot((x-fx*W)/(rx+12),(y-fy*H)/(ry+12))<1
           ||Math.hypot((x-fx*W)/(rx+12),(y-30-fy*H)/(ry+12))<1))continue;
@@ -214,10 +255,17 @@
       const mw=aBild.burg_mauer, tw=aBild.burg_turm, tor=aBild.burg_tor, top=by-140;
       for(const k of [0,1]){ ctx.drawImage(mw,bx-48-160*(k+1),top+86); ctx.drawImage(mw,bx+48+160*k,top+86); }
       ctx.drawImage(tw,bx-48-320-30,top-8); ctx.drawImage(tw,bx+48+320-40,top-8);
-      ctx.drawImage(tor,bx-48,top);
-      if(aDa("deko_banner")){const bn=aBild.deko_banner; for(const x of [bx-150,bx+150])ctx.drawImage(bn,0,0,96,80,x-48,top+20,96,80);}
+      const hofTor=hofAn&&aDa("hof_tor");
+      if(hofTor){
+        // HAUPTTOR (PixelLab 07.12.): echtes Doppelfluegel-Tor mit zwei Wachtuermen; die Durchfahrt liegt auf dem Routenende, dahinter Dunkel.
+        const ht=aBild.hof_tor, tx=bx-93, ty=by+12-ht.naturalHeight;
+        const dg=ctx.createLinearGradient(0,ty+91,0,ty+151); dg.addColorStop(0,"#0c0a10"); dg.addColorStop(1,"#2a2018");
+        ctx.fillStyle=dg; ctx.fillRect(tx+76,ty+88,34,64);
+        ctx.drawImage(ht,tx,ty);
+      } else ctx.drawImage(tor,bx-48,top);
+      if(aDa("deko_banner")){const bn=aBild.deko_banner; for(const x of (hofTor?[bx-190,bx+190]:[bx-150,bx+150]))ctx.drawImage(bn,0,0,96,80,x-48,top+20,96,80);}
       for(const [n,dx,dy] of [["deko_pranger",-150,-6],["deko_stock",-96,6],["deko_holz",70,-2],["falle_fass",130,-24]]){
-        if(aDa(n))ctx.drawImage(aBild[n],bx+dx,by+dy); }
+        if(aDa(n))ctx.drawImage(aBild[n],bx+dx+(hofTor?(dx<0?-44:34):0),by+dy); }
       const zl=routeXY(0.985); ctx.setLineDash([6,6]); ctx.lineWidth=3; ctx.strokeStyle="#fff";
       ctx.beginPath(); ctx.moveTo(zl.x-zl.nx*breite/2,zl.y-zl.ny*breite/2);
       ctx.lineTo(zl.x+zl.nx*breite/2,zl.y+zl.ny*breite/2); ctx.stroke(); ctx.setLineDash([]);
@@ -228,14 +276,40 @@
         for(let x=bx+48+320+480;x<WW+40;x+=480){ ctx.drawImage(tw,Math.round(x-48),top-8);
           if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,Math.round(x-48),top+60,96,80);} }
         ctx.drawImage(tw,Math.round(WW-70),top-8);
-        let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
-        const g=routeXY(gs), gx=Math.round(g.x), gy=Math.round(g.y);
+        const gx=hofG.x, gy=hofG.y, hofNeu=aDa("hof_torfluegel_l")&&aDa("hof_torfluegel_r");
+        // HOFMAUER (PixelLab 07.12.): Zuschauergalerien im mittleren Mauerfeld zwischen zwei Tuermen, Treppentuerme und Standarten davor
+        if(aDa("hof_galerie")){ const ga=aBild.hof_galerie;
+          for(let x=bx+48+320+160;x<WW-200;x+=480)ctx.drawImage(ga,Math.round(x+80-ga.naturalWidth/2),hofMy-ga.naturalHeight); }
+        if(aDa("hof_treppe")){ const tr=aBild.hof_treppe;
+          for(let x=bx+48+320+400;x<WW-200;x+=960)ctx.drawImage(tr,Math.round(x-tr.naturalWidth/2),hofMy+22-tr.naturalHeight); }
+        if(aDa("hof_standarte")){ const sd=aBild.hof_standarte;
+          for(let x=bx+48+320+320;x<WW-120;x+=480){ ctx.globalAlpha=0.22; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(x+4,hofMy+26,12,4,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
+            ctx.drawImage(sd,Math.round(x-sd.naturalWidth/2),hofMy+27-sd.naturalHeight); } }
+        // VORHOF westlich des Haupttors: Wappenplatz und Marktstand an der Mauer; der BRUNNEN steht in der Kehre am Ostwall, das Feld laeuft um ihn herum
+        const schatten=(x,y,rx,ry)=>{ ctx.globalAlpha=0.24; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(x+5,y,rx,ry,0,0,6.283); ctx.fill(); ctx.globalAlpha=1; };
+        if(aDa("hof_brunnen")){ const br=aBild.hof_brunnen, fx=Math.round(W*1.985), fy=Math.round(H*0.805), bw=br.naturalWidth*.85, bh=br.naturalHeight*.85; schatten(fx,fy-5,40,11); ctx.drawImage(br,Math.round(fx-bw/2),Math.round(fy-bh),bw,bh); }
+        if(aDa("hof_karren")){ const ka=aBild.hof_karren, kx=Math.round(W*0.80), ky=hofMy+58; schatten(kx,ky-4,24,7); ctx.drawImage(ka,kx-Math.round(ka.naturalWidth/2),ky-ka.naturalHeight); }
+        // AUSSENTOR (Uebergang von Abschnitt 1 zu 2): Torturm noerdlich des Wegs, Schwelle aus dunklem Pflaster, die zwei Torfluegel stehen offen
         ctx.drawImage(tw,gx-48,gy-34-150);
+        if(hofNeu){
+          const sw=aMust("hof_boden_dunkel"); ctx.fillStyle=sw||"#3a3a44"; ctx.fillRect(gx-9,gy-breite/2-6,18,breite+12);
+          ctx.strokeStyle="rgba(10,8,12,.6)"; ctx.lineWidth=1; ctx.strokeRect(gx-9.5,gy-breite/2-6.5,19,breite+13);
+          const fl=aBild.hof_torfluegel_l, fr=aBild.hof_torfluegel_r;
+          ctx.drawImage(fl,gx-4,Math.round(gy-breite/2+6-fl.naturalHeight));                                        // Nordfluegel am Turmfuss
+          ctx.drawImage(fr,gx-2,Math.round(gy+breite/2+40-fr.naturalHeight));                                       // Suedfluegel jenseits des Wegs
+          if(aDa("hof_standarte")){ const sd=aBild.hof_standarte; ctx.drawImage(sd,gx-92,Math.round(gy-breite/2-2-sd.naturalHeight)); }
+        } else {
         ctx.strokeStyle="#4a3320"; ctx.lineWidth=6; ctx.lineCap="square";
         ctx.beginPath(); ctx.moveTo(gx,gy-34); ctx.lineTo(gx,gy+breite/2+6); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(gx-6,gy-breite/2-4); ctx.lineTo(gx-6,gy+breite/2+6); ctx.stroke();
         ctx.lineWidth=3; ctx.strokeStyle="#e8c23a"; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(gx-3,gy-breite/2); ctx.lineTo(gx-3,gy+breite/2); ctx.stroke(); ctx.setLineDash([]);
         if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,gx-78,gy-130,96,80);}
+        }
+        // FEUERKOERBE (Bild im Cache, Lichtschein je Bild in zeichneFeuer)
+        if(aDa("hof_fackel")){ const fk=aBild.hof_fackel;
+          for(const [fx,fy,fs] of hofFeuer){ const fw=fk.naturalWidth*fs, fh=fk.naturalHeight*fs;
+            ctx.globalAlpha=0.24; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(fx+3,fy-1,9,3,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
+            ctx.drawImage(fk,Math.round(fx-fw/2),Math.round(fy-fh),fw,fh); } }
       }
     }
     };
@@ -245,11 +319,20 @@
       for(let k=0;k<8;k++){const ph=(t*0.4+k*0.125)%1; ctx.beginPath();
         ctx.ellipse(hSee.cx+(bodenSaat(k+900)-0.5)*hSee.rx*1.3,hSee.cy+(bodenSaat(k+950)-0.5)*hSee.ry*1.3,4+ph*12,2+ph*5,0,0,6.283); ctx.stroke();}
       ctx.restore(); };
+    // LICHT DER FEUERKOERBE (Burghof, 07.12.): flackernder warmer Schein um jede Flamme, je Bild ueber dem Boden-Cache. Reine Anzeige.
+    const zeichneFeuer=()=>{ if(!hofFeuer.length||!aDa("hof_fackel"))return;
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      hofFeuer.forEach(([fx,fy,fs],i)=>{ const cy=fy-56*fs, fl=0.5+0.5*Math.sin(t*9+i*2.1)*Math.sin(t*5.3+i), r=30+6*fl;
+        const lg=ctx.createRadialGradient(fx,cy,2,fx,cy,r); lg.addColorStop(0,"rgba(255,190,90,"+(0.34+0.12*fl).toFixed(3)+")"); lg.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.fillStyle=lg; ctx.fillRect(fx-r,cy-r,2*r,2*r);
+        const bg=ctx.createRadialGradient(fx,fy,2,fx,fy,r*1.25); bg.addColorStop(0,"rgba(255,170,70,"+(0.13+0.05*fl).toFixed(3)+")"); bg.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.save(); ctx.translate(fx,fy); ctx.scale(1,.45); ctx.translate(-fx,-fy); ctx.fillStyle=bg; ctx.fillRect(fx-r*1.25,fy-r*1.25,2.5*r,2.5*r); ctx.restore(); });
+      ctx.restore(); };
     ctx.save(); ctx.translate(W/2-camR.x*z, H/2-camR.y*z); ctx.scale(z,z);
-    if(takeshiBodenZeichnen(R,breite,Z,zeichneStatisch)){ zeichneWellen();
+    if(takeshiBodenZeichnen(R,breite,Z,zeichneStatisch)){ zeichneWellen(); zeichneFeuer();
       // Zeichenzustand wie nach dem direkten Zeichnen (Schritt 7 endet so), damit Fallen/Baeume unveraendert aussehen.
       ctx.lineJoin="round"; ctx.lineCap="round"; ctx.lineWidth=3; ctx.strokeStyle="#fff"; ctx.setLineDash([]); ctx.lineDashOffset=0; ctx.globalAlpha=1;
-    } else zeichneStatisch(ctx,true);
+    } else { zeichneStatisch(ctx,true); zeichneFeuer(); }
     if(!wald_&&waldCache)wald_=waldCache.wald_;
     // 8. DIE FALLEN an den Wegpunkten: DIESELBEN zehn Bilder wie in der Burgpunkte-Runde,
     //    nur einmal je Station statt einmal je Spur, und in Weltkoordinaten — sie wachsen

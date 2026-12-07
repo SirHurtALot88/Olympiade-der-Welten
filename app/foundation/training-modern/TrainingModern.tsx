@@ -1397,7 +1397,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                 <strong className="bc-t">{kenn.verletzt}</strong>
                 <small>in Reha</small>
               </div>
-              <div>
+              <div className="is-zentrum">
                 <em>Trainingszentrum</em>
                 <strong className="bc-t">{summary.trainingXpModifierPct > 0 ? `+${zahl(summary.trainingXpModifierPct)} %` : "—"}</strong>
                 <small>aufs Budget</small>

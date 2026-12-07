@@ -2,6 +2,8 @@
 
 Erzeugt mit `npx tsx scripts/miss-ausruestung-regler.mts --auswerten <Läufe> --je-disziplin=... ` aus den Läufen in `docs/design/ausruestung-regler-messung-07-12.md`. Teil A: bereinigte Siegquote (Hauptmaß). Teil B: rohe Siegquote W + ½U mit Seitentausch (nur zum Vergleich, sättigt durch den Sitzvorteil).
 
+**Teil A und B sind für 18 Disziplinen überholt** (ungleiche Gastkopie, s. Hauptdokument „Nachmessung 07.12.“). Gültig für `kader1` ist Teil C; die übrigen Szenarien in A und B (`typisch`, `einzeln`, `beste`, `ki`) sind nicht nachgemessen und liegen in diesen Disziplinen vermutlich zu niedrig.
+
 ## Teil A: bereinigt
 
 ### Gepoolte Siegquote der ausgeruesteten Seite (Mittel ueber 20 Disziplinen, je Disziplin gleich gewichtet), +-SE
@@ -397,3 +399,150 @@ Zelle: Quote % +-SE, darunter mittlerer Aufschlag je aufgestelltem Spieler (Δ),
 | eiskunstlauf | 3.70 | 0.74 | 0.200 |
 | fechten | 3.43 | 0.77 | 0.224 |
 | i-spy | 3.46 | 0.74 | 0.215 |
+
+## Teil C: Nachmessung 07.12. (Gastkopie nach Disziplinwert sortiert)
+
+Läufe: `kader1|alle|0.35/0.4/0.6`, alle 20 Disziplinen mit dem korrigierten Skript (Abschnitt „Nachmessung“ im Hauptdokument). TDM und Mini-DM sind bei 0,4 und 0,6 zahlengleich zu Teil A und Teil B (nicht betroffen). Überschriften eine Ebene tiefer als in der Skriptausgabe.
+
+### C1: bereinigt
+
+#### Gepoolte Siegquote der ausgeruesteten Seite (Mittel ueber 20 Disziplinen, je Disziplin gleich gewichtet), +-SE
+
+Zelle: Quote % +-SE, darunter mittlerer Aufschlag je aufgestelltem Spieler (Δ), Anteil der Aufgestellten mit Aufschlag, getragene Teile je Seite.
+
+#### kader1
+
+| Stufe | Korridor | Regler 0.35 | Regler 0.4 | Regler 0.6 |
+|---|---|---|---|---|
+| standard | 50.5-52.0 | **51.3 +-0.5**<br>Δ 0.07, 34 %, 3.0 T | **51.4 +-0.5**<br>Δ 0.08, 32 %, 3.0 T | **51.8 +-0.6**<br>Δ 0.12, 39 %, 3.7 T |
+| selten | 52.0-54.0 | **52.7 +-0.6**<br>Δ 0.18, 45 %, 4.1 T | **53.0 +-0.6**<br>Δ 0.20, 42 %, 4.1 T | 54.8 +-0.6<br>Δ 0.30, 44 %, 4.3 T |
+| episch | 54.0-57.0 | **55.0 +-0.7**<br>Δ 0.34, 54 %, 4.9 T | **56.0 +-0.7**<br>Δ 0.38, 50 %, 4.9 T | 58.9 +-0.7<br>Δ 0.58, 51 %, 5.1 T |
+| legendaer | 57.0-62.0 | **60.0 +-0.7**<br>Δ 0.62, 59 %, 5.4 T | **61.6 +-0.7**<br>Δ 0.70, 55 %, 5.4 T | 65.7 +-0.7<br>Δ 1.05, 55 %, 5.5 T |
+
+#### Regler-Bewertung kader1: Abstand zur Korridormitte in Prozentpunkten
+
+| Regler | Standard | Selten | Episch | Legendaer | Treffer | RMS |
+|---|---|---|---|---|---|---|
+| 0.35 | +0.0 | -0.3 | -0.5 | +0.5 | 4/4 | 0.4 |
+| 0.4 | +0.1 | +0.0 | +0.5 | +2.1 | 4/4 | 1.1 |
+| 0.6 | +0.6 | +1.8 | +3.4 | +6.2 | 1/4 | 3.7 |
+
+#### Je Disziplin, kader1, Regler 0.35 (Quote %, SE; ▲/▼ = mehr als 2 SE ueber/unter dem Korridor)
+
+| Disziplin | Standard | Selten | Episch | Legendaer | Δ Legendaer |
+|---|---|---|---|---|---|
+| tdm | 51.0 (0.5) | 54.0 (0.9) | 55.2 (0.9) | 63.3 (1.9) | 0.60 |
+| mini-dm | 48.8 (2.3) | 50.0 (2.3) | 51.2 (2.3) | 56.3 (2.3) | 0.54 |
+| battlefield | 52.1 (3.5) | 48.2 (4.9) | 50.1 (5.6) | 56.4 (5.3) | 0.60 |
+| gewichtheben | 50.6 (2.3) | 50.8 (2.5) | 52.8 (2.7) | 53.0 (3.6) | 0.60 |
+| climbing | 53.6 (2.7) | 53.2 (3.1) | 57.8 (3.7) | 58.0 (3.8) | 0.62 |
+| staffel | 53.6 (1.9) | 53.5 (2.4) | 53.9 (2.5) | 60.0 (3.0) | 0.58 |
+| time-trial | 51.4 (0.4) | 53.6 (0.7) | 56.3 (0.9) | 64.5 (1.4) | 0.70 |
+| spurt | 51.0 (3.8) | 51.9 (3.7) | 54.7 (3.8) | 60.5 (3.9) | 0.59 |
+| tennis | 50.6 (0.1) | 52.2 (0.2) | 53.7 (0.3) | 56.0 (0.3) ▼ | 0.55 |
+| hockey | 56.6 (3.9) | 52.6 (3.8) | 56.2 (4.2) | 62.5 (4.4) | 0.58 |
+| showcase | 51.1 (0.2) | 53.0 (0.3) | 55.1 (0.4) | 63.0 (0.6) | 0.69 |
+| speed-schach | 52.1 (0.3) | 55.6 (0.4) ▲ | 60.8 (0.5) ▲ | 67.5 (0.9) ▲ | 0.68 |
+| takeshis-castle | 52.1 (4.0) | 50.1 (4.4) | 52.0 (4.3) | 60.0 (4.6) | 0.66 |
+| breaking | 50.7 (0.5) | 53.3 (1.0) | 54.6 (2.9) | 57.3 (2.7) | 0.59 |
+| wettessen | 52.1 (0.3) | 52.9 (0.2) | 56.4 (0.6) | 66.7 (0.6) ▲ | 0.69 |
+| basketball | 47.3 (4.4) | 58.7 (5.8) | 55.4 (6.1) | 55.5 (5.7) | 0.51 |
+| football | 51.9 (1.5) | 51.5 (1.8) | 54.7 (2.2) | 60.1 (3.1) | 0.73 |
+| eiskunstlauf | 51.1 (0.2) | 53.8 (0.3) | 55.7 (0.4) | 60.3 (0.6) | 0.57 |
+| fechten | 51.1 (0.2) | 53.5 (0.3) | 57.2 (0.5) | 61.6 (0.6) | 0.68 |
+| i-spy | 46.9 (1.9) | 52.5 (2.5) | 56.9 (2.5) | 57.6 (2.8) | 0.59 |
+
+#### Je Disziplin, kader1, Regler 0.4 (Quote %, SE; ▲/▼ = mehr als 2 SE ueber/unter dem Korridor)
+
+| Disziplin | Standard | Selten | Episch | Legendaer | Δ Legendaer |
+|---|---|---|---|---|---|
+| tdm | 51.8 (0.7) | 55.1 (1.0) | 56.2 (0.9) | 64.9 (2.0) | 0.68 |
+| mini-dm | 47.9 (2.3) | 48.8 (2.3) | 51.7 (2.3) | 56.0 (2.3) | 0.62 |
+| battlefield | 50.6 (3.5) | 49.5 (5.0) | 47.2 (5.7) | 52.1 (5.1) | 0.69 |
+| gewichtheben | 49.8 (2.5) | 50.9 (2.6) | 53.1 (2.7) | 54.3 (2.5) | 0.68 |
+| climbing | 50.9 (3.0) | 49.5 (3.1) | 58.2 (3.6) | 58.6 (3.9) | 0.71 |
+| staffel | 53.0 (1.8) | 54.0 (2.4) | 55.3 (2.4) | 62.6 (3.1) | 0.66 |
+| time-trial | 51.4 (0.4) | 53.7 (0.6) | 57.0 (0.9) | 65.7 (1.4) ▲ | 0.80 |
+| spurt | 49.7 (4.2) | 52.8 (4.1) | 56.6 (4.0) | 59.8 (3.6) | 0.67 |
+| tennis | 50.6 (0.1) | 52.5 (0.3) | 54.1 (0.3) | 56.6 (0.3) | 0.63 |
+| hockey | 55.9 (3.8) | 53.9 (4.3) | 55.8 (3.9) | 63.4 (4.8) | 0.66 |
+| showcase | 51.3 (0.3) | 53.5 (0.3) | 55.8 (0.4) | 64.4 (0.6) ▲ | 0.78 |
+| speed-schach | 52.3 (0.3) | 56.0 (0.5) ▲ | 62.4 (0.5) ▲ | 70.1 (0.9) ▲ | 0.77 |
+| takeshis-castle | 56.3 (3.9) | 53.7 (4.7) | 60.1 (3.8) | 64.2 (4.8) | 0.75 |
+| breaking | 50.8 (0.5) | 54.1 (1.1) | 55.2 (2.8) | 60.7 (2.5) | 0.67 |
+| wettessen | 52.3 (0.3) | 53.0 (0.3) | 57.3 (0.7) | 69.1 (0.7) ▲ | 0.78 |
+| basketball | 51.3 (4.8) | 59.3 (6.0) | 58.3 (6.8) | 63.0 (5.4) | 0.58 |
+| football | 51.4 (1.4) | 53.2 (1.8) | 56.2 (2.4) | 61.0 (3.1) | 0.83 |
+| eiskunstlauf | 51.2 (0.2) | 54.4 (0.3) | 56.4 (0.4) | 61.5 (0.6) | 0.65 |
+| fechten | 51.1 (0.2) | 53.8 (0.3) | 58.2 (0.5) ▲ | 63.2 (0.7) | 0.77 |
+| i-spy | 47.7 (1.9) | 49.0 (2.5) | 55.8 (2.7) | 61.1 (2.4) | 0.68 |
+
+#### Je Disziplin, kader1, Regler 0.6 (Quote %, SE; ▲/▼ = mehr als 2 SE ueber/unter dem Korridor)
+
+| Disziplin | Standard | Selten | Episch | Legendaer | Δ Legendaer |
+|---|---|---|---|---|---|
+| tdm | 52.3 (0.7) | 57.1 (1.1) ▲ | 60.2 (1.1) ▲ | 69.8 (2.1) ▲ | 1.02 |
+| mini-dm | 47.5 (2.3) | 49.8 (2.3) | 52.7 (2.3) | 61.3 (2.2) | 0.93 |
+| battlefield | 48.5 (3.9) | 49.9 (4.9) | 48.0 (5.0) | 59.1 (5.7) | 1.03 |
+| gewichtheben | 50.0 (2.5) | 51.9 (2.6) | 52.0 (3.6) | 55.1 (3.6) | 1.03 |
+| climbing | 52.7 (2.8) | 54.4 (4.2) | 58.8 (3.8) | 65.0 (3.3) | 1.07 |
+| staffel | 52.7 (2.4) | 53.4 (2.6) | 59.5 (2.7) | 62.5 (3.3) | 0.99 |
+| time-trial | 52.3 (0.5) | 55.3 (0.8) | 60.5 (1.1) ▲ | 74.1 (1.7) ▲ | 1.20 |
+| spurt | 51.7 (3.7) | 57.3 (3.7) | 57.3 (4.4) | 61.7 (3.8) | 1.00 |
+| tennis | 51.3 (0.2) | 53.5 (0.3) | 56.1 (0.4) | 60.7 (0.5) | 0.94 |
+| hockey | 49.9 (4.9) | 54.2 (3.8) | 62.5 (4.1) | 59.8 (4.6) | 0.99 |
+| showcase | 52.4 (0.3) | 55.2 (0.3) ▲ | 58.8 (0.6) ▲ | 71.6 (0.7) ▲ | 1.17 |
+| speed-schach | 54.0 (0.5) ▲ | 59.7 (0.5) ▲ | 69.1 (0.6) ▲ | 78.1 (1.1) ▲ | 1.16 |
+| takeshis-castle | 54.3 (3.7) | 54.0 (3.9) | 62.6 (4.2) | 64.2 (4.1) | 1.12 |
+| breaking | 51.7 (0.6) | 56.0 (2.2) | 59.7 (3.1) | 67.3 (2.7) | 1.01 |
+| wettessen | 53.5 (0.4) ▲ | 54.9 (0.4) ▲ | 60.4 (0.9) ▲ | 77.4 (0.7) ▲ | 1.17 |
+| basketball | 54.9 (5.5) | 57.1 (6.0) | 62.3 (6.1) | 60.0 (6.2) | 0.86 |
+| football | 52.0 (1.8) | 53.5 (2.2) | 59.5 (2.9) | 66.0 (3.2) | 1.25 |
+| eiskunstlauf | 51.9 (0.2) | 56.8 (0.4) ▲ | 60.3 (0.5) ▲ | 67.2 (0.8) ▲ | 0.97 |
+| fechten | 51.9 (0.2) | 55.9 (0.4) ▲ | 62.0 (0.6) ▲ | 69.0 (0.7) ▲ | 1.16 |
+| i-spy | 50.7 (2.1) | 56.6 (2.9) | 56.8 (2.6) | 65.0 (2.6) | 1.01 |
+
+#### Wirkung je Eignungspunkt (kader1|legendaer|0.4): gepaarter Rand / Kontroll-Streuung, je +1 mittlerem Δ
+
+| Disziplin | Δ | Rand/σ | je +1 Δ |
+|---|---|---|---|
+| tdm | 0.68 | 0.40 | 0.591 |
+| mini-dm | - | FFA | - |
+| battlefield | 0.69 | 0.05 | 0.069 |
+| gewichtheben | 0.68 | 0.10 | 0.150 |
+| climbing | 0.71 | 0.21 | 0.293 |
+| staffel | 0.66 | 0.34 | 0.513 |
+| time-trial | 0.80 | 0.43 | 0.539 |
+| spurt | 0.67 | 0.26 | 0.389 |
+| tennis | 0.63 | 0.18 | 0.280 |
+| hockey | 0.66 | 0.35 | 0.524 |
+| showcase | 0.78 | 0.39 | 0.504 |
+| speed-schach | 0.77 | 0.56 | 0.722 |
+| takeshis-castle | 0.75 | 0.38 | 0.508 |
+| breaking | 0.67 | 0.29 | 0.429 |
+| wettessen | 0.78 | 0.52 | 0.667 |
+| basketball | 0.58 | 0.35 | 0.603 |
+| football | 0.83 | 0.29 | 0.353 |
+| eiskunstlauf | 0.65 | 0.31 | 0.478 |
+| fechten | 0.77 | 0.36 | 0.465 |
+| i-spy | 0.68 | 0.30 | 0.440 |
+
+### C2: roh (W + ½U mit Seitentausch; im echten Spiegel jetzt gleichwertig zur bereinigten Quote)
+
+#### kader1
+
+| Stufe | Korridor | Regler 0.35 | Regler 0.4 | Regler 0.6 |
+|---|---|---|---|---|
+| standard | 50.5-52.0 | **51.1 +-1.2**<br>Δ 0.07, 34 %, 3.0 T | **50.9 +-1.2**<br>Δ 0.08, 32 %, 3.0 T | **51.2 +-1.2**<br>Δ 0.12, 39 %, 3.7 T |
+| selten | 52.0-54.0 | **52.7 +-1.2**<br>Δ 0.18, 45 %, 4.1 T | **53.1 +-1.2**<br>Δ 0.20, 42 %, 4.1 T | 55.5 +-1.2<br>Δ 0.30, 44 %, 4.3 T |
+| episch | 54.0-57.0 | **55.7 +-1.2**<br>Δ 0.34, 54 %, 4.9 T | **57.0 +-1.2**<br>Δ 0.38, 50 %, 4.9 T | 59.7 +-1.2<br>Δ 0.58, 51 %, 5.1 T |
+| legendaer | 57.0-62.0 | **60.4 +-1.2**<br>Δ 0.62, 59 %, 5.4 T | **61.7 +-1.2**<br>Δ 0.70, 55 %, 5.4 T | 66.0 +-1.1<br>Δ 1.05, 55 %, 5.5 T |
+
+#### Regler-Bewertung kader1: Abstand zur Korridormitte in Prozentpunkten
+
+| Regler | Standard | Selten | Episch | Legendaer | Treffer | RMS |
+|---|---|---|---|---|---|---|
+| 0.35 | -0.2 | -0.3 | +0.2 | +0.9 | 4/4 | 0.5 |
+| 0.4 | -0.4 | +0.1 | +1.5 | +2.2 | 4/4 | 1.3 |
+| 0.6 | +0.0 | +2.5 | +4.2 | +6.5 | 1/4 | 4.0 |
+

@@ -2,7 +2,8 @@ import path from "node:path";
 
 import { NextResponse } from "next/server";
 
-import { getPlayerPortraitPathById, getStaticPortraitUrl } from "@/lib/data/mediaAssets";
+import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitPathById } from "@/lib/data/playerPortraitMap";
 import { serveMediaAsset } from "@/lib/media/serveMediaAsset";
 
 export const dynamic = "force-dynamic";

@@ -208,6 +208,18 @@ function umbenannt(kader: Spieler[], zusatz: string): Spieler[] {
   return kader.map((p) => ({ ...p, n: `${p.n}${zusatz}`, id: `${p.id}${zusatz.replace(/\s+/g, "-")}` }));
 }
 
+// GASTKOPIE NACH DISZIPLINWERT SORTIERT (Nachmessung 07.12., docs/design/basketball-formkanal-07-12.md): ohne Aufstellung
+// (`place` leer) stellt der Motor fuer Heim die besten n nach Disziplinwert auf, fuer Gast aber `OPP.slice(0,n)`, die ersten n
+// in Array-Reihenfolge (arena-engine/30-08:433-445, 40-21:129-136, 63-02, 82-02). Die unsortierte Kopie war deshalb in 18 von 19
+// Duell-Disziplinen kein Spiegel (Heim gewann die Kontrolle in Basketball, Tennis, Speed-Schach, Eiskunstlauf, Staffel 40/40), und
+// der Gast-Zuschlag landete zum Teil auf Bankspielern. Sortiert stellt Gast dieselben Spieler in derselben Reihenfolge wie Heim.
+// `--gast-roh` = altes Verhalten (unsortierte Kopie), nur zum Vergleich.
+const GAST_ROH = args.includes("--gast-roh");
+function gastKopie(heim: Spieler[], disziplin: string): Spieler[] {
+  const k = GAST_ROH ? heim : [...heim].sort((a, b) => (b.d?.[disziplin] ?? 0) - (a.d?.[disziplin] ?? 0));
+  return umbenannt(k, " II");
+}
+
 // ---- Hauptlauf -----------------------------------------------------------------------------------------------------------
 async function messen() {
   const SPIELE = Number(wert("spiele", "8"));
@@ -249,7 +261,7 @@ async function messen() {
     const roh = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
     let gleich = 0;
     for (const d of alleDisz) {
-      const v = [{ heim: familie[0]!.heim, gast: umbenannt(familie[0]!.heim, " II") }];
+      const v = [{ heim: familie[0]!.heim, gast: gastKopie(familie[0]!.heim, d) }];
       const probe = (s: typeof seite) => s.evaluate(([dd, vv]: [string, Variante[]]) => (window as any).__arena.disziplinProbe(dd, { n: 2, kaderFamilie: vv }), [d, v]);
       await setzeZusatz({});
       const a = JSON.stringify(await probe(seite));
@@ -283,7 +295,7 @@ async function messen() {
   const t0 = Date.now();
   for (const d of alleDisz) {
     const istFfa = d === "mini-dm";
-    const parameter = { d, SPIELE, K_VAR, bedingungen: bedingungen.map((b) => b.name), patch: PATCH_NEU, ffa: istFfa };
+    const parameter = { d, SPIELE, K_VAR, bedingungen: bedingungen.map((b) => b.name), patch: PATCH_NEU, ffa: istFfa, gast: GAST_ROH ? "roh" : "sortiert" };
     const schluessel = messSchluessel({ disziplin: d, motor: "node", skriptVersion: SKRIPT_VERSION as unknown as string /* Zahl bleibt im Schluessel (Cache-Treffer der Laeufe vom 07.12.) */, parameter: { ...parameter, ausruestungCode: ausruestungHash() } });
     const { ergebnis: r } = await messeMitCache({ disziplin: `ausruestung-regler/${d}`, schluessel, schalter }, async () => (istFfa ? messeFfa(d) : messeDuell(d)));
     (ergebnis.disziplinen as Record<string, unknown>)[d] = r;
@@ -303,15 +315,20 @@ async function messen() {
     const kontrolle: number[] = [];
     for (let vi = 0; vi < familie.length; vi += 1) {
       const heim = familie[vi]!.heim;
-      const gast = umbenannt(heim, " II");
+      const gast = gastKopie(heim, d);
       await setzeZusatz({});
       const basis = await probe([{ heim, gast }]);
       const randBasis = basis.map((sp) => punktFuer(sp, 0).rand);
       kontrolle.push(...randBasis);
-      // Aufgestellt = wer in der Kontrolle tatsaechlich antritt (die Auswahl haengt nicht an der Form).
-      const namen0 = new Set(basis.flatMap((sp) => sp.teilnehmer.filter((t) => t.seite === 0).map((t) => t.n)));
+      // Aufgestellt = wer in der Kontrolle tatsaechlich antritt (die Auswahl haengt nicht an der Form), JE SEITE aus deren eigenen
+      // Teilnehmern (bis 07.12. nahm die Gastseite die Namen der Heim-Starter, s. gastKopie()).
+      const namenVon = (s: number) => new Set(basis.flatMap((sp) => sp.teilnehmer.filter((t) => t.seite === s).map((t) => t.n)));
+      const namen0 = namenVon(0), namen1 = namenVon(1);
       const aufHeim = heim.filter((p) => namen0.has(p.n));
-      const aufGast = gast.filter((p) => namen0.has(p.n.replace(/ II$/, "")));
+      const aufGast = gast.filter((p) => namen1.has(p.n));
+      if (!GAST_ROH && [...namen0].sort().join("|") !== [...namen1].map((n) => n.replace(/ II$/, "")).sort().join("|")) {
+        console.warn(`${d}: Paarung ${vi}: Heim und Gast stellen trotz sortierter Gastkopie verschiedene Spieler.`);
+      }
       for (const b of bedingungen) {
         const e = (out[b.name] ??= { punkte: [], raender: [], delta: [], teile: [] });
         for (const [seiteIdx, kader, auf] of [[0, heim, aufHeim], [1, gast, aufGast]] as const) {

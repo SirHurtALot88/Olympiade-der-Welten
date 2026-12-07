@@ -152,7 +152,7 @@ describe("Technische Sperre: nur während die Saisonwechsel-Buchung läuft", () 
     expect(labels).toContain("sell_blocked_season_transition_running");
     const blocker = readFileSync(join(process.cwd(), "lib/foundation/game-flow-blocker-labels.ts"), "utf8");
     expect(blocker).toContain("sell_blocked:season_transition_running");
-    const drawer = readFileSync(join(process.cwd(), "app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx"), "utf8");
+    const drawer = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx"), "utf8");
     expect(drawer).toContain("roster-sell-peek-sperre");
   });
 });

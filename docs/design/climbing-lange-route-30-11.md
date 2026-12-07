@@ -81,7 +81,7 @@ unverändert. Die relative Siegmarge ist auf der langen Route im Median um das 0
 ## 6. Offene Punkte
 
 * **Zielzeit gezeigt gegen gebucht:** mein Vergleichsskript (bahnSpurProbe gegen sondenLauf) meldet Abweichungen der Zielzeiten bis 13 Sim-s (lang) bzw. 8,4 (kurz), aber gleiche Sieger (16/16). Auf `origin/main` (c51bb49bb, nur die kurze Wand) tritt es genauso auf (0/16 gleiche Zeiten, 8,4 Sim-s, 16/16 Sieger): kein Fehler dieser Route, vermutlich ein Artefakt des Vergleichs; hier nicht weiter verfolgt.
-* **Eigene Gebiets-Kulissen** (nur Wunsch, keine Bestellung, PixelLab-Guthaben abgelaufen): Eisfall und Halle sind die vorhandenen Varianten der Canyon-Wand mit demselben Gelände; ein eigenes Gelände je Gebiet
+* **Eigene Gebiets-Kulissen: erledigt 07.12.** (`docs/design/pixellab-kulissen-07-12.md`: eigene Wände, Ankertabellen, Brücken- und Abseil-Sprites). Stand davor: Eisfall und Halle sind die vorhandenen Varianten der Canyon-Wand mit demselben Gelände; ein eigenes Gelände je Gebiet
   (anderer Wandschnitt, Eisfall mit Kamin in der Mitte, Halle mit Boulderblock-Passage) und eigene Brücken-/Abseil-Sprites wären der nächste Schritt. Die Geometrie der Gebiete 2 und 3 wiederholt den Aufbau des Canyons.
 * **Wegwahl nur im Canyon:** der Wegwechsel an der Gabel (Schlüsselstelle belegt) gilt nur im ersten Gebiet; in Eisfall und Halle bleibt die Seilschaft auf ihrem Weg.
 * **Neuziehung der E1-Anker** aus echten Spielständen statt des Proxy-Faktors 0,92, sobald Climbing-Spieltage auf der langen Route gebucht sind.

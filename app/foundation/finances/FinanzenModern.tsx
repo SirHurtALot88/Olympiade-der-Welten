@@ -1279,7 +1279,7 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
     rows,
     {
       team: { wert: (r) => r.teamName, standard: "auf" },
-      kasse: { wert: (r) => r.cash },
+      kasse: { wert: (r) => r.kasse?.sortWert ?? Number.NEGATIVE_INFINITY },
       guv: { wert: (r) => r.guv },
     },
     { key: "kasse", richtung: "ab" },
@@ -1299,7 +1299,9 @@ function KontextLiga({ rows, eigene, onOpenTeam }: { rows: FinanceLeagueTableRow
               {r.teamName}
               {r.teamId === eigene ? " · Dein Team" : ""}
             </span>
-            <span className={`fin-bt bc-t ${r.cash < 0 ? "bc-delta bc-minus" : ""}`}>{zahl(r.cash, 1)}</span>
+            <span className={`fin-bt bc-t ${r.kasse?.exakt && (r.kasse.wert ?? 0) < 0 ? "bc-delta bc-minus" : ""}`} title={r.kasse && !r.kasse.exakt ? "Fremde Kasse nur als Spanne" : undefined}>
+              {r.kasse ? (r.kasse.exakt ? zahl(r.kasse.wert as number, 1) : r.kasse.spanneText) : "—"}
+            </span>
             <span className={`fin-bt bc-t ${vz(r.guv)}`}>{zahl(r.guv, 1)}</span>
           </>
         );
