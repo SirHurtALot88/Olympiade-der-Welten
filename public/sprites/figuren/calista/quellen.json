@@ -1,0 +1,109 @@
+{
+ "_hinweis": "Figur fuer player-2056-calista im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-dp-rest-07-12.md, docs/design/figuren-dp-rest-07-12/calista/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur calista",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "b578b8a3-b43f-4097-8e61-291f8dbf4e7f",
+  "job": "ac41475a-ec2a-4ec6-91da-15d611f39773",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/calista.jpg",
+  "prompt": "Calista, a Badass of race Human. A confident, powerful, cool noblewoman duelist with a calm, self-assured gaze and chin up. Dark brown hair pinned up in an elegant bun, fair skin, red lips. She wears a long crimson red brocade gown embroidered with gold patterns: a high stand-up collar with an open V-neckline showing some bare skin at the chest, long puffed red sleeves, a fitted red bodice with a wide gold-studded belt and a round gold medallion buckle, a long flowing red skirt and a long sheer crimson cape flowing behind her. In her right hand she holds one single golden-hilted longsword with a straight steel blade, pointed down at her side. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "calista",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "2325c4a9-6d05-4a80-9a31-540ff1a86762",
+  "jobs": {
+   "south": "35ed97b6-b160-4933-af7a-ee0099e30fdf",
+   "east": "112295d7-4812-49c1-96fa-fc8c6cbd6088",
+   "north": "cc817194-b084-4fdf-8057-7fd28f1419f9"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "walks forward with a poised, graceful stride, the long red gown and cape flowing, the sword held low and relaxed at her side, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a poised, graceful stride, the long red gown and cape flowing, the sword held low at her side, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "7396b032-43d4-49d1-a282-2c9fe81885a8",
+  "jobs": {
+   "south": "1dc70e95-8dbc-4c64-a2c8-7508c19e1718",
+   "east": "bb41cd93-7cf8-4e19-889a-e30c7b0bd7db",
+   "north": "2b6b4b22-381a-40aa-8d5a-bb8b3967e19c"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "raises the longsword into an elegant fencing guard, then makes a swift lunge and a sweeping slash at an enemy in front, her red cape swirling, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the longsword into an elegant fencing guard, then makes a swift lunge and a sweeping slash at an enemy beyond her at the top of the picture, her red cape swirling, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "9833df3d-e40d-496f-ad30-8ce031a7649e",
+  "jobs": {
+   "south": "c26e5530-035e-4934-87ff-7002c9b4c998",
+   "east": "6a9fb203-e81a-4440-b0a3-1359d4356240",
+   "north": "441a9cd9-55db-4ca2-8b9d-ec82f1003567"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "staggers back from a hit, her cape snapping, then straightens up with composure and raises her chin",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers from a hit, her cape snapping, then straightens up with composure"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "841508a4-1fc6-4310-8899-43846ae32a18",
+  "jobs": {
+   "south": "4dd73d3f-7331-417e-9f3e-a71c53e71b59",
+   "east": "5c78f55f-3600-4be8-9649-b87f815b8e35",
+   "north": "188940a3-d178-4a16-aa34-f76cdc8f8b1c"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "is run through: blood blooms on her bodice, the sword slips from her hand and clatters down, she sinks gracefully to her knees and collapses onto her side, the red gown spreading around her like a pool of blood, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: is run through: the sword slips from her hand, she sinks to her knees and collapses forward away from the camera, face down, the red gown and cape spreading around her like a pool of blood, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ],
+  "reparaturen": [
+   {
+    "richtung": "north",
+    "jobs": [
+     "c7a7b0a4-6285-4c36-90e4-25d7879dddd8"
+    ],
+    "generationen": 1.0,
+    "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she is run through from the front, staggers, the sword slips from her hand, she sinks straight down onto her knees and falls forward away from the camera toward the top of the picture, face down, shoulders stay square to the camera, head does not turn, the red gown and cape spreading on the ground like a pool of blood, lying still"
+   }
+  ]
+ }
+}
