@@ -2,6 +2,8 @@ import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
+import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { bucheTransferBilanzNachSpieltag, friereTransferErwartungenEin } from "@/lib/board/transfer-bilanz";
 import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
 import { stempleHockeyRollen } from "@/lib/resolve/hockey-rollen";
@@ -931,7 +933,8 @@ export class LegacyMatchdayResultApplyService {
     // das Ergebnis gebucht wird. Ohne das haette ein Spielstand, der zwischen Saisonwechsel und Spieltag 3 nie neu geladen
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
-    const gameStateMitLinien = stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState)))))))))))))))))))))))));
+    // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
+    const gameStateMitLinien = friereTransferErwartungenEin(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleTransferBilanzRegel(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState)))))))))))))))))))))))))), params.matchdayId);
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,
@@ -969,9 +972,14 @@ export class LegacyMatchdayResultApplyService {
     ];
     // Ausruestung (Phase 1a, 22.11.): Ruhm, Holztruhen-Gutscheine, Platzierungs-Gold und die KI-Runde. Beruehrt die Wertung nicht
     // (nur `gameState.ausruestung`); ohne aktive Regel (Manager-Modus, Schalter aus) bleibt der Spielstand dieselbe Referenz.
-    const nextGameState = bucheAusruestungNachSpieltag(
-      bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
-      matchdayResultId,
+    // Transfer-Bilanz (07.12.): nach Spieltag 10 (Halbzeit) und 20 (Ende), sobald der Spieltag komplett gewertet ist, fuer alle Teams; rein Ablage im Spielstand.
+    const nextGameState = bucheTransferBilanzNachSpieltag(
+      bucheAusruestungNachSpieltag(
+        bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
+        matchdayResultId,
+      ),
+      params.matchdayId,
+      now,
     );
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu

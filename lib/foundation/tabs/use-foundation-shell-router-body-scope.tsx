@@ -1,4 +1,5 @@
 "use client";
+import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
 import { applyTeamCashPatch } from "@/lib/foundation/apply-team-cash-patch";
@@ -7352,6 +7353,11 @@ export function useFoundationShellRouterBodyScope({
       setShowGameFlowPanel(false);
       return;
     }
+    // Transfer-Bilanz (07.12.): Office-Reiter direkt oeffnen.
+    if (resolvedView === "homeV2" && panel === "transfer-bilanz") {
+      setHomeV2Tab("office");
+      fordereOfficeReiterAn("transfer");
+    }
     setFoundationView(resolvedView, setActiveView);
     setShowGameFlowPanel(false);
     scrollToFoundationTarget(
@@ -7360,6 +7366,20 @@ export function useFoundationShellRouterBodyScope({
         panel,
       }),
     );
+  };
+  /** Transfer-Bilanz (07.12.): die Knoepfe der Detailkarte (Spielerprofil, Einsatzliste, Verkaufen) fuer das aktive Team. */
+  const oeffneTransferBilanzSpieler = (aktion: "profil" | "einsatzliste" | "verkaufen", playerId: string) => {
+    if (aktion === "profil") {
+      void openPlayerProfileById(playerId, null, { push: true });
+      return;
+    }
+    if (aktion === "einsatzliste") {
+      setFoundationView("lineup", setActiveView, { push: true });
+      return;
+    }
+    const verkaufsTeamId = activeManagerTeamId;
+    const subjekt = verkaufsTeamId ? resolveSellSubjectFromPlayerId(playerId, verkaufsTeamId) : null;
+    if (subjekt && verkaufsTeamId) void openMarketSellModal(subjekt, verkaufsTeamId);
   };
   /* Ebenfalls eine wortgleiche Kopie aus `foundation-global-next-actions.ts` — siehe unten. */
   const updateInboxItemStatus = createUpdateInboxItemStatus({
@@ -12123,6 +12143,12 @@ export function useFoundationShellRouterBodyScope({
     setSelectedMatchdaySummaryId,
     setActiveView,
     gameState,
+    // Transfer-Bilanz (07.12.): die Karte auf „Nach dem Spieltag" oeffnet den Office-Reiter.
+    onOeffneTransferBilanz: () => {
+      setHomeV2Tab("office");
+      fordereOfficeReiterAn("transfer");
+      setFoundationView("homeV2", setActiveView, { push: true });
+    },
   };
 
   const foundationSeasonPreviewHostProps: FoundationSeasonPreviewShellHostProps = {
@@ -13475,6 +13501,7 @@ export function useFoundationShellRouterBodyScope({
     standingsApplyFeed,
     standingsPreviewFeed,
     foundationNachDemSpieltagProps,
+    oeffneTransferBilanzSpieler,
     foundationHistoryV2HostProps,
     foundationSeasonPreviewHostProps,
     foundationTeamsViewHostProps,

@@ -12,6 +12,7 @@ import type {
   TeamStrategyProfile,
 } from "@/lib/data/olyDataTypes";
 import { ppSkalaUmrechnung } from "@/lib/resolve/pp-skala";
+import { istTransferBilanzZiel, transferBilanzZielEntwurf } from "@/lib/board/transfer-bilanz-ziel";
 import {
   bereichDesZiels,
   baueGespraechZusageZiele,
@@ -2402,6 +2403,11 @@ function buildTeamObjectives(input: {
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row }),
     ...festeVorstandZiele,
     ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null),
+    // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
+    ...((): ObjectiveDraft[] => {
+      const bilanz = transferBilanzZielEntwurf(gameState, team.teamId);
+      return bilanz ? [bilanz] : [];
+    })(),
   ];
 
   return {
@@ -2783,7 +2789,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.
     aiBiasByTeamId[team.teamId] = buildAiBias({
       teamId: team.teamId,
-      objectives: teamObjectives.filter((o) => !/^(board-lieblingsspieler|board-vertragslaufzeiten|vorstand-gespraech-)/.test(o.objectiveId)),
+      objectives: teamObjectives.filter((o) => !/^(board-lieblingsspieler|board-vertragslaufzeiten|vorstand-gespraech-|vorstand-transfer-bilanz)/.test(o.objectiveId)),
       board,
     });
   }
@@ -2813,7 +2819,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
     // bleibt als totes Altfeld an den Datensaetzen und wird weder gebucht noch gezeigt (Fund 21.11.: hier wurde es abgezogen).
     const cashDelta = isSponsorContractMirror ? 0 : objective.status === "completed" ? objective.rewardCash ?? 0 : 0;
     const boardConfidenceDelta =
-      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || objective.objectiveId === GESPRAECH_VERTRAUEN_ID
+      objective.status === "completed" || objective.status === "failed" || objective.status === "at_risk" || objective.objectiveId === GESPRAECH_VERTRAUEN_ID || istTransferBilanzZiel(objective.objectiveId)
         ? objective.boardConfidenceDelta ?? 0
         : 0;
     const visibleResult = cashDelta > 0 || boardConfidenceDelta > 0 ? "plus" : cashDelta < 0 || boardConfidenceDelta < 0 ? "minus" : "neutral";
@@ -2847,7 +2853,7 @@ export function buildTeamSeasonObjectiveSettlement(gameState: GameState): TeamSe
     if (row.status === "completed") summary.completed += 1;
     if (row.status === "failed") summary.failed += 1;
     if (row.status === "at_risk") summary.atRisk += 1;
-    if (row.status === "open") summary.open += 1;
+    if (row.status === "open" && !istTransferBilanzZiel(row.objectiveId)) summary.open += 1;
     summary.cashDelta = roundValue(summary.cashDelta + row.cashDelta, 1);
     summary.boardConfidenceDelta = roundValue(summary.boardConfidenceDelta + row.boardConfidenceDelta, 2);
     summary.resultLabel =

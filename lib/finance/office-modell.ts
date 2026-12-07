@@ -7,6 +7,7 @@
  */
 
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
+import { istTransferBilanzZiel, transferBilanzGebucht } from "@/lib/board/transfer-bilanz-ziel";
 import { buildTeamObjectiveOverview, istZielTauschbar, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import {
   bereichDesZiels,
@@ -161,7 +162,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   const nr = saisonNr(gameState) ?? 1;
   const overview = buildTeamObjectiveOverview(gameState);
   const alle = overview.objectives.filter((o) => o.teamId === teamId && o.seasonId === gameState.season.id);
-  const sichtbar = alle.filter((o) => !/sponsor_v2/.test(o.source ?? "") && !o.objectiveId.startsWith("sponsor-"));
+  // Die Transfer-Bilanz (07.12.) ist kein Ziel der Liste, sondern hat ihren eigenen Reiter; ihre gebuchte Wirkung zaehlt unten in die Hochrechnung.
+  const sichtbar = alle.filter((o) => !/sponsor_v2/.test(o.source ?? "") && !o.objectiveId.startsWith("sponsor-") && !istTransferBilanzZiel(o.objectiveId));
   const neuIds = new Set(["board-lieblingsspieler", "board-vertragslaufzeiten", "vorstand-gespraech-zielhoch", "vorstand-gespraech-binden", "vorstand-gespraech-vertrauen"]);
   const tauschFenster = zielTauschZeitfenster(gameState);
   const ziele: OfficeZiel[] = sichtbar.map((o) => {
@@ -240,6 +242,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   let vertrauenSumme = 0;
   let zielGeld = 0;
   let erfuellt = 0;
+  vertrauenSumme += transferBilanzGebucht(gameState, teamId);
   for (const o of sichtbar) {
     if (o.status === "completed") {
       erfuellt += 1;

@@ -24,4 +24,6 @@ export type NachDemSpieltagProps = {
   gameState?: GameState | null;
   /** Nur für Tests und Deep-Links: welcher Reiter zuerst offen ist (Standard: Form und Moral). */
   anfangsReiter?: "form" | "tag";
+  /** Transfer-Bilanz (07.12.): oeffnet den Office-Reiter „Transfer-Bilanz"; fehlt er, hat die Karte keinen Knopf. */
+  onOeffneTransferBilanz?: () => void;
 };

@@ -61,6 +61,7 @@ const PANEL_LABELS: Record<string, string> = {
   "season-review": "Saisonrückblick",
   "sponsor-choice": "Sponsor",
   "training-plan": "Trainingsplan",
+  "transfer-bilanz": "Transfer-Bilanz",
 };
 
 export type InboxTargetLike = {
