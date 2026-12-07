@@ -35,6 +35,7 @@ import { kaderPlusFuer, kaderRegelFuer, stempleKaderRegel } from "@/lib/resolve/
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
@@ -85,7 +86,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleTransferBilanzRegel(stempleGastRueckfall(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(gameState)))))),
+                                      stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(gameState))))))),
                                     ),
                                   ),
                                 ),
