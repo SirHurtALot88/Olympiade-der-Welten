@@ -331,7 +331,11 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
 
   // Je Team der Datensatz.
   const ergebnisse: TransferBilanzRecord[] = [];
-  const istMensch = (teamId: string) => Boolean(gameState.teams.find((t) => t.teamId === teamId)?.humanControlled);
+  // Mensch = hat einen menschlichen Besitzer (`ownerId` ungleich "ai"), unabhaengig vom Steuermodus (auch Voll KI delegiert bleibt ein Menschen-Team).
+  const istMensch = (teamId: string) => {
+    const besitzer = gameState.seasonState.teamControlSettings?.[teamId]?.ownerId;
+    return Boolean(gameState.teams.find((t) => t.teamId === teamId)?.humanControlled) || (typeof besitzer === "string" && besitzer !== "" && besitzer !== "ai");
+  };
   for (const team of ersteAlle) {
     const { charakter } = gespraechCharakter(gameState, team.teamId);
     const gewichte = TRANSFER_BILANZ_GEWICHTE[charakter];

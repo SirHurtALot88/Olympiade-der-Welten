@@ -119,6 +119,16 @@ symmetrisch), nur über Freigabe-Stufe und Vertrauen.
   KI-Teams rechnen dasselbe ohne Meldung. Nichts wird delegiert (es wird nichts entschieden), kein Spieltag wartet auf die Bilanz. **Fog of War:**
   fremde Teams zeigen nur den Rang der Transferphase.
 
+## Review-Nachträge (07.12.)
+
+* **Schreibweg:** `uebernehmeServerKassen` übernimmt `transferBilanzen` und `transferErwartungen` beim PUT immer vom Server (alle Teams, auch Solo und
+  ohne Nebel). Geschrieben werden sie nur im Spieltagsweg und im Kaufweg.
+* **Lieferweg:** `nebelKasseFuerBrowser` kürzt fremde Bilanzen auf Rang und Gesamt-Stufe (`kuerzeFremdeTransferBilanz`) und lässt fremde Erwartungen weg.
+* **Rückweg nach der Halbzeit:** gibt es einen Datensatz, steht der Zieleintrag immer da, ohne Wirkung mit Delta 0 (kein veraltetes Ziel mit altem Delta).
+* **Notbremse `aus-sofort`:** Office-Reiter, Karte und Meldung verschwinden (`transferBilanzenDesTeams` liefert nichts), die Wirkung fällt auf 0.
+* **Neubuchung (`forceReplace`) von Spieltag 10 oder 20:** lässt die alte Bilanz stehen (gewollte Idempotenz, Test im echten Buchungsweg).
+* **Raster und Kader-PP** bekommen alle Teams mit menschlichem Besitzer (`ownerId` ungleich „ai“), unabhängig vom Steuermodus.
+
 ## Abgleich gegen das Mockup (Bilder 1920×1080, 2560×1440, 1710×1112)
 
 Aufnahmen der echten App: `docs/design/transfer-bilanz-bau-07-12/` (`app-01-bilanz-*`, `app-02-detail-*`, `app-03-detail-letzter-*`, `app-04-karte-*`,

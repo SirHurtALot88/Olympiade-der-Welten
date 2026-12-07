@@ -52,7 +52,8 @@ export type RegelStempelConfig<V extends string> = {
   /**
    * Regel greift erst ab dem NAECHSTEN Saisonwechsel (07.12., Transfer-Bilanz): ein laufender Spielstand ohne Stempel
    * bleibt fuer die ganze laufende Saison auf `altWert` und wechselt nie mitten in der Saison auf `neuWert`. Der Rueckweg
-   * (`altWert`) und ein schon gesetzter Stempel wirken wie sonst. Standard: false.
+   * (`altWert`) und ein schon gesetzter Stempel wirken wie sonst; ein mitten in der Saison gesetzter Rueckweg ("aus") kehrt bei danach
+   * leerem Schalter ebenfalls erst am Saisonwechsel zu `neuWert` zurueck (nicht schon am naechsten Spieltag). Standard: false.
    */
   neuErstAbSaisonwechsel?: boolean;
 };

@@ -208,7 +208,7 @@ describe("Transfer-Bilanz: Buchung bei Spieltag 10 und 20", () => {
     expect(r1.vertrauen.wirkt).toBe(false);
     expect(r1.vertrauen.gebuchtGesamt).toBe(0);
     expect(transferBilanzGebucht(neu1, s1.team.teamId)).toBe(0);
-    expect(transferBilanzZielEntwurf(neu1, s1.team.teamId)).toBeNull();
+    expect(transferBilanzZielEntwurf(neu1, s1.team.teamId)!.boardConfidenceDelta).toBe(0);
     // Die Anzeige gibt es trotzdem.
     expect(r1.zeilen.length).toBeGreaterThan(0);
   });
@@ -260,13 +260,20 @@ describe("Transfer-Bilanz: Buchung bei Spieltag 10 und 20", () => {
 describe("Transfer-Bilanz: Vertrauen laeuft durch die Vorstandsziele", () => {
   it("der Zieleintrag traegt nur ein Vertrauens-Delta (kein Geld) und zaehlt in der Abrechnung", () => {
     const { gs, tage, team } = baue();
-    const neu = bucheTransferBilanzNachSpieltag(gs, tage[9]!, "t");
+    const gebucht = bucheTransferBilanzNachSpieltag(gs, tage[9]!, "t");
+    // Die Halbzeit von Hand auf "Volltreffer, wirkt" setzen, damit das Delta eindeutig ist.
+    const neu = {
+      ...gebucht,
+      seasonState: {
+        ...gebucht.seasonState,
+        transferBilanzen: gebucht.seasonState.transferBilanzen!.map((r) =>
+          r.teamId === team.teamId ? { ...r, gesamt: { ...r.gesamt, stufe: 5 as const }, vertrauen: { ...r.vertrauen, wirkt: true, gebuchtGesamt: 0.15, saisonSumme: 0.3 } } : r,
+        ),
+      },
+    } as GameState;
     const delta = transferBilanzGebucht(neu, team.teamId);
+    expect(delta).toBe(0.15);
     const z = transferBilanzZielEntwurf(neu, team.teamId);
-    if (delta === 0) {
-      expect(z?.boardConfidenceDelta ?? 0).toBe(0);
-      return;
-    }
     expect(z).not.toBeNull();
     expect(z!.status).toBe("open");
     expect(z!.boardConfidenceDelta).toBe(delta);
@@ -277,10 +284,9 @@ describe("Transfer-Bilanz: Vertrauen laeuft durch die Vorstandsziele", () => {
       seasonState: { ...neu.seasonState, teamSeasonObjectives: [{ seasonId: neu.season.id, teamId: team.teamId, objectiveId: z!.objectiveId, category: "roster", label: z!.label, targetValue: "Solide", currentValue: z!.currentValue, status: "open", boardConfidenceDelta: delta, source: z!.source }] },
     });
     const zeile = abrechnung.rows.find((r) => r.objectiveId === z!.objectiveId);
-    if (zeile) {
-      expect(zeile.boardConfidenceDelta).toBe(delta);
-      expect(zeile.cashDelta).toBe(0);
-    }
+    expect(zeile).toBeDefined();
+    expect(zeile!.boardConfidenceDelta).toBe(delta);
+    expect(zeile!.cashDelta).toBe(0);
   });
 });
 

@@ -9,6 +9,7 @@
  * Nie Geldstrafe, nie Verkaufssperre, keine Kadergroessen-Bremse: der Eintrag traegt nur `boardConfidenceDelta`, kein Geld.
  */
 import type { GameState, TransferBilanzAnlass, TransferBilanzRecord } from "@/lib/data/olyDataTypes";
+import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 
 export const TRANSFER_BILANZ_ZIEL_ID = "vorstand-transfer-bilanz";
 export const TRANSFER_BILANZ_ZIEL_QUELLE = "vorstand_transfer_bilanz";
@@ -31,6 +32,13 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** Die Bilanzen eines Teams in der laufenden Saison, Halbzeit zuerst. */
 export function transferBilanzenDesTeams(gameState: Pick<GameState, "seasonState" | "season">, teamId: string, seasonId: string = gameState.season.id): TransferBilanzRecord[] {
+  // Notbremse `aus-sofort`: nichts mehr zeigen (Office, Karte, Meldung) und nichts mehr wirken lassen.
+  if (transferBilanzNotbremse()) return [];
+  return transferBilanzenRoh(gameState, teamId, seasonId);
+}
+
+/** Die abgelegten Datensaetze, auch unter der Notbremse (nur fuer den Zieleintrag, der dann Delta 0 tragen muss). */
+function transferBilanzenRoh(gameState: Pick<GameState, "seasonState" | "season">, teamId: string, seasonId: string): TransferBilanzRecord[] {
   return (gameState.seasonState.transferBilanzen ?? [])
     .filter((b) => b.teamId === teamId && b.seasonId === seasonId)
     .sort((a, b) => (a.anlass === b.anlass ? 0 : a.anlass === "halbzeit" ? -1 : 1));
@@ -73,22 +81,51 @@ const STUFEN_WORT = ["Noch kein Urteil", "Fehlgriff", "Enttäuschend", "Solide",
  * und in der Abrechnung (Sonderfall in `team-season-objectives-service.ts`, wie beim Gespraechs-Vertrauen).
  */
 export function transferBilanzZielEntwurf(gameState: Pick<GameState, "seasonState" | "season">, teamId: string): TransferBilanzZielEntwurf | null {
-  const b = neuesteTransferBilanz(gameState, teamId);
-  if (!b || !b.vertrauen.wirkt) return null;
-  const delta = transferBilanzGebucht(gameState, teamId);
+  const roh = transferBilanzenRoh(gameState, teamId, gameState.season.id);
+  const b = roh[roh.length - 1];
+  if (!b) return null;
+  // Gibt es einen Datensatz, steht der Eintrag IMMER da (sonst bliebe ein frueher gebuchtes Delta als veraltetes Ziel stehen). Ohne Wirkung
+  // (Stempel alt, Saison 1, Notbremse) traegt er Delta 0: gezeigt = gebucht.
+  const wirkt = b.vertrauen.wirkt && !transferBilanzNotbremse();
+  const delta = wirkt ? transferBilanzGebucht(gameState, teamId) : 0;
   const wort = STUFEN_WORT[b.gesamt.stufe] ?? STUFEN_WORT[0];
+  const vz = `${delta >= 0 ? "+" : "−"}${Math.abs(delta).toFixed(2).replace(".", ",")}`;
   return {
     objectiveId: TRANSFER_BILANZ_ZIEL_ID,
     category: "roster",
     label: `Transfer-Bilanz: ${wort}`,
-    detail:
-      b.anlass === "halbzeit"
-        ? `Halbzeit-Urteil des Vorstands über die Neuzugänge (${b.gesamt.bewertet} bewertet). Gebucht ${delta >= 0 ? "+" : "−"}${Math.abs(delta).toFixed(2).replace(".", ",")}; das Saisonende ersetzt das Urteil, höchstens ±0,30 je Saison.`
-        : `Schlussbilanz des Vorstands über die Neuzugänge (${b.gesamt.bewertet} bewertet). Gebucht ${delta >= 0 ? "+" : "−"}${Math.abs(delta).toFixed(2).replace(".", ",")} (höchstens ±0,30 je Saison).`,
+    detail: !wirkt
+      ? `Urteil des Vorstands über die Neuzugänge (${b.gesamt.bewertet} bewertet). Ohne Wirkung aufs Vertrauen.`
+      : b.anlass === "halbzeit"
+        ? `Halbzeit-Urteil des Vorstands über die Neuzugänge (${b.gesamt.bewertet} bewertet). Gebucht ${vz}; das Saisonende ersetzt das Urteil, höchstens ±0,30 je Saison.`
+        : `Schlussbilanz des Vorstands über die Neuzugänge (${b.gesamt.bewertet} bewertet). Gebucht ${vz} (höchstens ±0,30 je Saison).`,
     targetValue: "Solide",
     currentValue: wort,
     status: "open",
     boardConfidenceDelta: delta,
     source: TRANSFER_BILANZ_ZIEL_QUELLE,
+  };
+}
+
+/**
+ * Fuer die Auslieferung an den Browser eines ANDEREN Menschen (Chris 07.12., Punkt 5): von einer fremden Bilanz bleibt nur der Rang und die Gesamt-Stufe,
+ * keine Einzelwerte, keine Teilwerte, keine Moral, kein Vertrauen. Die Form bleibt ein gueltiger `TransferBilanzRecord`, damit nichts im Browser bricht.
+ */
+export function kuerzeFremdeTransferBilanz(b: TransferBilanzRecord): TransferBilanzRecord {
+  return {
+    seasonId: b.seasonId,
+    teamId: b.teamId,
+    anlass: b.anlass,
+    matchdayId: b.matchdayId,
+    spieltag: b.spieltag,
+    spieltageGesamt: b.spieltageGesamt,
+    gebuchtAm: b.gebuchtAm,
+    charakter: b.charakter,
+    gewichte: { leistung: 0, preis: 0, wert: 0, einsatz: 0 },
+    zeilen: [],
+    liga: { medianPpJeC: null, kaderschnittEinsaetze: null, neuzugaenge: 0 },
+    gesamt: { bilanzwert: null, stufe: b.gesamt.stufe, abloese: 0, einsaetze: 0, pp: 0, wertzuwachs: 0, bewertet: 0 },
+    rang: b.rang,
+    vertrauen: { wirkt: false, saisonSumme: 0, gebuchtGesamt: 0, gebuchtNeu: 0, vorher: null, nachher: null },
   };
 }
