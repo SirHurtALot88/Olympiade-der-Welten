@@ -43,6 +43,9 @@ import { pruefeTopfWahl, ueberfuehreAltvertraege } from "@/lib/sponsors/sponsor-
 import { erwarteterSponsorFuerPlanung } from "@/lib/finance/sponsor-erwartung";
 
 // Die Zustaende (32 Teams, 552 Spieler, Angebote) sind teuer aufzubauen; unter Last reichen 20 s nicht.
+// STERNE (07.12.): diese Datei prueft die Topf-Regel ("topf") selbst. Neue Spiele bekommen seit dem Sterne-Bau "sterne"; der Rueckweg
+// OLY_SPONSOR_STERNE=alt haelt hier "topf" (die Regel bleibt fuer laufende Spielstaende und weitergerollte Vertraege gueltig).
+process.env.OLY_SPONSOR_STERNE = "alt";
 vi.setConfig({ testTimeout: 240_000 });
 
 function battleSpiel(): GameState {

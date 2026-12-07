@@ -48,6 +48,9 @@ import { topfPlanungSponsor } from "@/lib/sponsors/sponsor-topf-planung";
 import { berechneVorlaeufig, sichereSponsorTopf, stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
 import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 
+// STERNE (07.12.): diese Datei prueft die Topf-Regel ("topf") selbst. Neue Spiele bekommen seit dem Sterne-Bau "sterne"; der Rueckweg
+// OLY_SPONSOR_STERNE=alt haelt hier "topf" (die Regel bleibt fuer laufende Spielstaende und weitergerollte Vertraege gueltig).
+process.env.OLY_SPONSOR_STERNE = "alt";
 vi.setConfig({ testTimeout: 240_000 });
 
 afterEach(() => {

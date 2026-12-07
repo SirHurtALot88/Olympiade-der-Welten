@@ -207,6 +207,13 @@ export type TopfTeamEingabe = {
   kosten: number;
   planEinnahmen: number;
   kaderwert: number;
+  /**
+   * STERNE (07.12.): Wagnis-Faktor der Vertragsart (Fest 0,98 / Leistung 1 / Praemie 1,02). Der Grundbetrag jeder Liga wird so normiert, dass
+   * die Summe der ERWARTUNGEN (Faktor x G) gleich der Summe der Grundbetraege ist: der Wagniszuschlag ist topfneutral. Fehlt = 1.
+   */
+  wagnis?: number;
+  /** STERNE: Plan des Ziel-Bonus (50 % des Hoechstbetrags), vorab aus dem Topf genommen wie die Treueboni. Fehlt = 0. */
+  zielReserve?: number;
 };
 
 export type TopfEingabe = {
@@ -224,6 +231,8 @@ export type TopfEingabe = {
   wertKorrektur?: number;
   /** Untergrenze je Team (Vorab-Zusage = 90 % des vorlaeufigen Grundbetrags). */
   zusage?: Record<string, number>;
+  /** STERNE (07.12.): der Marktgroessen-Term entfaellt (die Beliebtheit steckt im Ruf und damit in den Sternen). */
+  ohneMarkt?: boolean;
 };
 
 export type TopfTeamErgebnis = { teamId: string; x: number; passung: number; grundbetrag: number };
@@ -240,6 +249,8 @@ export type TopfErgebnis = {
   hauptTopf: number;
   farbTopf: [number, number];
   treueSumme: number;
+  /** STERNE: Summe der Ziel-Reserven (0 ohne Sterne). */
+  zielReserve?: number;
   sigma: number;
   teams: Record<string, TopfTeamErgebnis>;
 };
@@ -295,9 +306,10 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const topf = F * (betriebsteil + kaderErsatz) - e.uebertrag - wertKorrektur;
   const farbTopf: [number, number] = [runde1(t.farbTopf[1] * F), runde1(t.farbTopf[2] * F)];
   const treueSumme = e.teams.reduce((s, x) => s + x.treue, 0);
+  const zielReserve = e.teams.reduce((s, x) => s + (Number.isFinite(x.zielReserve) ? x.zielReserve! : 0), 0);
   // Je Liga vier Farb-Toepfe (Summe fest, egal wie die Teams die Farben waehlen).
   const farbGesamt = (e.teams.some((x) => x.liga === 1) ? 4 * farbTopf[0] : 0) + (e.teams.some((x) => x.liga === 2) ? 4 * farbTopf[1] : 0);
-  const hauptTopf = topf - farbGesamt - treueSumme;
+  const hauptTopf = topf - farbGesamt - treueSumme - zielReserve;
   const n = e.teams.length;
   const steigung = e.kaderErsatz === 1 ? t.steigungKaderErsatz : t.steigung;
 
@@ -314,7 +326,7 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
     roh[x.teamId] =
       (hauptTopf / Math.max(1, n)) * (t.anteil[x.liga] / anteilMittel) +
       F * steigung[x.liga] * (mittel[x.liga]!.e - x.erwartungsrang) +
-      t.markt * (x.beliebtheit - mittel[x.liga]!.b);
+      (e.ohneMarkt ? 0 : t.markt * (x.beliebtheit - mittel[x.liga]!.b));
   }
   // Passung: topfneutral je Liga (Summe x bleibt Summe G).
   const grund: Record<string, number> = {};
@@ -328,6 +340,12 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
     for (const x of ids) {
       passungNormiert[x.teamId] = passungMittel > 0 ? x.passungRoh / passungMittel : 1;
       grund[x.teamId] = Math.abs(sxp) > 1e-9 ? roh[x.teamId]! * x.passungRoh * (sx / sxp) : roh[x.teamId]!;
+    }
+    // STERNE: Wagniszuschlag topfneutral (Summe der Erwartungen = Summe der Grundbetraege der Liga).
+    if (ids.some((x) => x.wagnis != null && x.wagnis !== 1)) {
+      const sg = ids.reduce((s, x) => s + grund[x.teamId]!, 0);
+      const swg = ids.reduce((s, x) => s + grund[x.teamId]! * (x.wagnis ?? 1), 0);
+      if (Math.abs(swg) > 1e-9) for (const x of ids) grund[x.teamId] = grund[x.teamId]! * (sg / swg);
     }
   }
   // Auf 0,1 mit exakter Liga-Summe runden.
@@ -349,7 +367,21 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   for (const x of e.teams) {
     teams[x.teamId] = { teamId: x.teamId, x: roh[x.teamId]!, passung: passungNormiert[x.teamId] ?? 1, grundbetrag: gerundet[x.teamId]! };
   }
-  return { faktor: F, betriebsteil, betriebsteilRoh, kaderErsatz, uebertrag: e.uebertrag, wertKorrektur, topf, hauptTopf, farbTopf, treueSumme, sigma: topfSigma(e.saison1), teams };
+  return {
+    faktor: F,
+    betriebsteil,
+    betriebsteilRoh,
+    kaderErsatz,
+    uebertrag: e.uebertrag,
+    wertKorrektur,
+    topf,
+    hauptTopf,
+    farbTopf,
+    treueSumme,
+    ...(zielReserve > 0 ? { zielReserve: Math.round(zielReserve * 10) / 10 } : {}),
+    sigma: topfSigma(e.saison1),
+    teams,
+  };
 }
 
 /** Hebt Teams unter ihrer Zusage an und holt den Betrag anteilig bei den Teams ueber ihrer Zusage (Liga-Summe bleibt). */

@@ -10,7 +10,53 @@ export type SponsorVertragsart = "fest" | "leistung" | "praemie";
 /** Die vier Farben, aus denen ein Team zwei Farb-Partner waehlt (Klassenfarbe = Disziplinfarbe). */
 export type SponsorFarbe = "pow" | "spe" | "men" | "soc";
 
-export type SponsorRegelVersion = "topf" | "alt";
+/**
+ * "sterne" (07.12., docs/design/sponsoren-sterne-konzept-07-12.md): derselbe Liga-Topf wie "topf", aber Marken mit 1 bis 5 Sternen, Ruf statt
+ * Passung, drei gestufte Angebote, neues Balancing Fest/Leistung/Praemie und Ziele als Bonus. Jede "topf"-Rechnung gilt auch unter "sterne"
+ * (`sponsorTopfAktiv`); Vertraege ohne `sponsorTopf.sterne` (aus einer "topf"-Saison weitergerollt) rechnen bis zu ihrem Ende nach "topf".
+ */
+export type SponsorRegelVersion = "topf" | "sterne" | "alt";
+
+/** Sterne einer Marke: 1 Lokal, 2 Regional, 3 National, 4 Premium, 5 Weltmarke. Feste Markeneigenschaft (`sponsor-marken-sterne.ts`). */
+export type SponsorSterne = 1 | 2 | 3 | 4 | 5;
+/** Worauf eine Marke besonders achtet: bestimmt, wem sie ein Angebot macht, welches Ziel sie stellt und (3 Sterne) Fest oder Praemie. */
+export type SponsorBlick = "erfolg" | "werbewert" | "entwicklung" | "soliditaet" | "treue";
+/** Die drei Angebote eines Teams: sicher (Stufe - 1), eigene Stufe, Griff nach oben (Stufe + 1). */
+export type SponsorAngebotsStufe = "sicher" | "eigen" | "oben";
+/** Die Aufgabe eines Sponsorziels (Konzept 6): jede mit messbarer Groesse, Start, Zielwert und Einfluss. */
+export type SponsorZielTyp = "aushaengeschild" | "werbegeld" | "farbplatz" | "entwicklung" | "saisonergebnis" | "termine";
+
+/** Was eine Marke unter "sterne" an ihrem Angebot und spaeter am Vertrag festschreibt. */
+export type SponsorSterneProfil = {
+  sterne: SponsorSterne;
+  hausfarbe: SponsorFarbe;
+  blick: SponsorBlick;
+  stufe: SponsorAngebotsStufe;
+  /** Angebotene Vertragsarten (nicht jede Marke bietet jede Art). */
+  arten: SponsorVertragsart[];
+  laufzeiten: Array<1 | 2 | 3>;
+  /** Ziel-Typ der Marke (aus dem Blick) und Hoechstbetrag des Ziel-Bonus in C; 1 Stern: kein Ziel. */
+  zielTyp: SponsorZielTyp | null;
+  zielMax: number;
+  /** Sponsorentermine je Saison (0 bis 2). */
+  termine: number;
+  /** Treuebonus im 1. / 2. / 3. Vertragsjahr in C. */
+  treue: [number, number, number];
+  /** Ein Satz: warum diese Marke anklopft (Ruf, Farbe, Blick). */
+  warum: string;
+};
+
+/** Eine Praemien-Marke: wer Rang `rang` oder besser erreicht, bekommt `betrag` (Trefferquote `quote` aus der festen Rangverteilung). */
+export type SponsorPraemienMarke = { name: "Soll" | "Ueberraschung" | "Sensation"; rang: number; quote: number; betrag: number };
+
+/** Ruf des Teams (0 bis 100), zerlegt, und die Ruf-Stufe 1 bis 5 nach dem Platz in der eigenen Liga. */
+export type SponsorRufStand = {
+  wert: number;
+  stufe: SponsorSterne;
+  platz: number;
+  saison1: boolean;
+  teile: Array<{ key: "beliebtheit" | "ambition" | "erfolg" | "werbewert" | "ruhm" | "verlaesslichkeit"; gewicht: number; wert: number }>;
+};
 
 /** Alles, was der Stichtag je Team festschreibt (Grundbetrag, Passung, Hebel, Erwartungsrang, Plan-Posten). */
 export type SponsorTopfTeamStand = {
@@ -35,6 +81,24 @@ export type SponsorTopfTeamStand = {
   kaderwert: number;
   /** Die zwei Farb-Partner; leer ohne Vertrag. */
   farben: SponsorFarbe[];
+  /**
+   * NUR UNTER "sterne" und nur fuer Vertraege mit Sternen: Sternfaktor (ersetzt die Passung), Wagnis-Faktor der Vertragsart (0,98 / 1 / 1,02),
+   * Zielrang, Garantie, Leistungs-Konditionen, Praemien-Marken und das eingefrorene Ziel. Alle Betraege in C je Saison.
+   */
+  sterne?: {
+    sterne: SponsorSterne;
+    sternfaktor: number;
+    wagnis: number;
+    zielrang: number;
+    garantie: number;
+    fest: number;
+    sockel: number;
+    jePlatz: number;
+    deckel: number;
+    marken: SponsorPraemienMarke[];
+    zielMax: number;
+    ziel: { typ: SponsorZielTyp; start: number; ziel: number; null: number } | null;
+  };
 };
 
 export type SponsorTopfEingefroren = {
@@ -51,6 +115,8 @@ export type SponsorTopfEingefroren = {
   farbTopf: [number, number];
   /** Summe der Treueboni (vorab aus dem Topf genommen). */
   treueSumme: number;
+  /** STERNE: Summe der Ziel-Reserven (Plan 50 % des Ziel-Bonus, vorab aus dem Topf genommen). */
+  zielReserve?: number;
   /**
    * LIGA-WERT-RUECKKOPPLUNG (Entscheidung 1, 23.11.: "die Liga bleibt im Wert"): Liga-Wert (Summe Kasse + Summe Kaderwert) am Stichtag, die Abweichung
    * gegen den Stichtag der Vorsaison und die daraus fortgeschriebene, angewandte Korrektur des Topfs (C, positiv = Topf kleiner).
@@ -105,6 +171,10 @@ export type SponsorRegelStempel = {
   termine?: SponsorTermin[];
   /** Notbremse (OLY_SPONSOR_REGEL=aus-sofort): Grundbetrag zahlt weiter, Leistungsteil und Farb-Partner sind aus. */
   notbremse?: boolean;
+  /** "sterne": Ruf je Team, beim Saisonwechsel bzw. Anlegen eingefroren (er bestimmt die Sterne der Angebote dieser Saison). */
+  ruf?: Record<string, SponsorRufStand>;
+  /** "sterne": Stand der Messgroesse des Sponsorziels je Team nach jedem gewerteten Spieltag (Verlauf auf der Seite, Postfach-Meldungen). */
+  zielVerlauf?: Record<string, Array<{ spieltag: number; wert: number }>>;
 };
 
 /** Der Vertragsteil des neuen Systems; haengt am `TeamSponsorContract` und rollt mit ihm ueber die Laufzeit. */
@@ -127,4 +197,6 @@ export type SponsorTopfVertrag = {
   vorherAnker?: number | null;
   /** Felder, die die KI gefuellt hat, obwohl ein Mensch gewaehlt hat ("von" je Feld); leer = alles vom Waehlenden. */
   kiFelder?: Array<"vertragsart" | "laufzeit" | "farben">;
+  /** "sterne": das Profil der Marke (Sterne, Hausfarbe, Blick, Arten, Ziel, Termine, Treue). Fehlt = Vertrag rechnet nach "topf". */
+  sterne?: SponsorSterneProfil;
 };

@@ -17,6 +17,16 @@
  *   "aus"                  Rueckweg: neue Saisons bekommen "alt"
  *   "aus-sofort"           Notbremse: `spiegleSponsorNotbremse` (laeuft beim Spieltagsabschluss auf dem Server) setzt `notbremse` im
  *                          Stempel. Danach zahlt der Grundbetrag weiter, Leistungsteil und Farb-Partner sind aus.
+ *
+ * STERNE (07.12., docs/design/sponsoren-sterne-konzept-07-12.md, Bau docs/design/sponsoren-sterne-bau-07-12.md): Version "sterne" ist der Topf mit
+ * Marken von 1 bis 5 Sternen. Jede Topf-Rechnung gilt weiter (`sponsorTopfAktiv` ist auch unter "sterne" wahr); `sponsorSterneAktiv` schaltet die
+ * neuen Teile (Ruf, gestufte Angebote, Fest/Leistung/Praemie neu, Ziel als Bonus, Hausfarbe). Eigener Schalter `OLY_SPONSOR_STERNE` (nur Server):
+ *   nicht gesetzt | "an"   neue Saisons bekommen "sterne" (sofern OLY_SPONSOR_REGEL den Topf erlaubt)
+ *   "alt" | "aus" | "topf" Rueckweg: neue Saisons bekommen "topf"; eine laufende Sterne-Saison rechnet zu Ende
+ *   "aus-sofort"           Notbremse wie oben (Stempel `notbremse`): nur noch die Garantie zahlt, Platzgeld, Praemien-Marken, Farb-Partner und
+ *                          Ziel-Bonus sind aus; neue Saisons bekommen "topf".
+ * Laufender Spielstand: ab dem naechsten Saisonwechsel (der Stempel der laufenden Saison bleibt, wie er ist). Vertraege aus einer "topf"-Saison
+ * (ohne `sponsorTopf.sterne`) rechnen bis zu ihrem Ende nach "topf".
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import type { SponsorRegelStempel, SponsorRegelVersion } from "@/lib/sponsors/sponsor-topf-typen";
@@ -34,6 +44,24 @@ function leseSchalter(wert: string | undefined): Schalter | null {
 /** Nur dort lesen, wo der Stempel gesetzt wird (Anlegen, Saisonwechsel, Notbremse-Spiegel). */
 export function sponsorRegelSchalter(): Schalter {
   return leseSchalter(process.env.OLY_SPONSOR_REGEL) ?? "an";
+}
+
+/** Schalter der Sterne (`OLY_SPONSOR_STERNE`); "topf" zaehlt als Rueckweg. Nur dort lesen, wo der Stempel gesetzt wird. */
+export function sponsorSterneSchalter(): Schalter {
+  const w = (process.env.OLY_SPONSOR_STERNE ?? "").trim().toLowerCase();
+  if (w === "topf") return "aus";
+  return leseSchalter(w) ?? "an";
+}
+
+/** Die Version einer NEUEN Saison aus beiden Schaltern. */
+export function sponsorVersionFuerNeueSaison(): SponsorRegelVersion {
+  if (sponsorRegelSchalter() !== "an") return "alt";
+  return sponsorSterneSchalter() === "an" ? "sterne" : "topf";
+}
+
+/** Gehoert die Version zum Liga-Topf ("topf" oder "sterne")? */
+export function istTopfVersion(version: SponsorRegelVersion | null | undefined): boolean {
+  return version === "topf" || version === "sterne";
 }
 
 export type SponsorRegelQuelle =
@@ -55,7 +83,7 @@ export function sponsorRegelFuerNeueSaison(
   vorher?: SponsorRegelStempel | null,
   uebertrag = 0,
 ): SponsorRegelStempel {
-  const version: SponsorRegelVersion = sponsorRegelSchalter() === "an" ? "topf" : "alt";
+  const version: SponsorRegelVersion = sponsorVersionFuerNeueSaison();
   return {
     seasonId,
     version,
@@ -63,7 +91,7 @@ export function sponsorRegelFuerNeueSaison(
     kaderErsatz: 1,
     betriebsteilVorjahr: vorher?.eingefroren?.betriebsteil ?? vorher?.betriebsteilVorjahr ?? null,
     uebertrag,
-    ...(vorher != null && vorher.version !== "topf" ? { ohneBremse: true } : {}),
+    ...(vorher != null && !istTopfVersion(vorher.version) ? { ohneBremse: true } : {}),
     ligaWertVorjahr: vorher?.eingefroren?.ligaWert ?? vorher?.ligaWertVorjahr ?? null,
     ligaWertKorrektur: vorher?.eingefroren?.wertKorrektur ?? vorher?.ligaWertKorrektur ?? 0,
     vorlaeufig: null,
@@ -116,15 +144,20 @@ export function sponsorRegelFuer(gameState: SponsorRegelQuelle): SponsorRegelVer
   return gueltigerSponsorStempel(gameState)?.version ?? "alt";
 }
 
-/** Kurzform: gilt in dieser Saison der Topf? */
+/** Kurzform: gilt in dieser Saison der Topf ("topf" oder "sterne")? */
 export function sponsorTopfAktiv(gameState: SponsorRegelQuelle): boolean {
-  return sponsorRegelFuer(gameState) === "topf";
+  return istTopfVersion(sponsorRegelFuer(gameState));
+}
+
+/** Gilt in dieser Saison die Sterne-Regel (07.12.)? */
+export function sponsorSterneAktiv(gameState: SponsorRegelQuelle): boolean {
+  return sponsorRegelFuer(gameState) === "sterne";
 }
 
 /** Leistungsteil und Farb-Partner zahlen? Nein bei "alt" und nach der Notbremse (der Grundbetrag zahlt weiter). */
 export function sponsorLeistungAktiv(gameState: SponsorRegelQuelle): boolean {
   const s = gueltigerSponsorStempel(gameState);
-  return s?.version === "topf" && !s.notbremse;
+  return istTopfVersion(s?.version) && !s!.notbremse;
 }
 
 /**
@@ -133,8 +166,9 @@ export function sponsorLeistungAktiv(gameState: SponsorRegelQuelle): boolean {
  */
 export function spiegleSponsorNotbremse(gameState: GameState): GameState {
   const stempel = gueltigerSponsorStempel(gameState);
-  if (!stempel || stempel.version !== "topf" || stempel.notbremse) return gameState;
-  if (sponsorRegelSchalter() !== "aus-sofort") return gameState;
+  if (!stempel || !istTopfVersion(stempel.version) || stempel.notbremse) return gameState;
+  const sterneNotbremse = stempel.version === "sterne" && sponsorSterneSchalter() === "aus-sofort";
+  if (sponsorRegelSchalter() !== "aus-sofort" && !sterneNotbremse) return gameState;
   return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: { ...stempel, notbremse: true } } };
 }
 
@@ -144,7 +178,7 @@ export function spiegleSponsorNotbremse(gameState: GameState): GameState {
  */
 export function sponsorAnkerFuer(gameState: SponsorRegelQuelle, teamId: string): number | null {
   const s = gueltigerSponsorStempel(gameState);
-  if (!s || s.version !== "topf") return null;
+  if (!s || !istTopfVersion(s.version)) return null;
   const e = s.eingefroren?.teams?.[teamId]?.erwartungsrang;
   return typeof e === "number" && Number.isFinite(e) ? e : null;
 }

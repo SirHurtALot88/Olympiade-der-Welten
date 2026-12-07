@@ -17,7 +17,8 @@ import { marketingJahresbetrag, marketingTeamUebersicht } from "@/lib/marketing/
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { aufAbsteigerPlaetze, wendeAufAbsteigerRahmenAn } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { gueltigeWirtschaftsRegeln, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
-import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
+import { SPONSOR_STERNE, sternfaktor, treueBonusSterne, wagnisFaktor } from "@/lib/sponsors/sponsor-sterne-modell";
 import { getCurrentSponsorSalaryFactor } from "@/lib/sponsor/sponsor-economy-calibration";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { getLeagueOf } from "@/lib/season/league-split";
@@ -144,6 +145,9 @@ export function kaderBeliebtheit(gameState: GameState, teamId: string): number {
 
 /** Plan-Posten (Jahr) des Teams: Kosten B und uebrige Einnahmen P. Jede Zeile ist ein gebauter Posten; ungebaute Posten stehen nicht drin. */
 export function teamPlanPosten(gameState: GameState, teamId: string): { kosten: number; planEinnahmen: number; zeilen: Record<string, number> } {
+  // STERNE: Termine je Marke (0 bis 2), Plan 50 % Zusage; ohne Sterne-Vertrag der bisherige Planwert.
+  const sterneProfil = sponsorSterneAktiv(gameState) ? getTeamSponsorContract(gameState, teamId)?.sponsorTopf?.sterne : undefined;
+  const planTermine = sterneProfil ? 0.5 * sterneProfil.termine * SPONSOR_STERNE.terminBetrag : SPONSOR_TOPF.planTermine;
   const gebaeude = berechneGebaeudeSaisonbetraege(gameState, teamId);
   const gehalt = kaderJahresgehaltAmSpieltag(gameState, teamId, null);
   const zins = getTeamAnnualLoanInterest(gameState, teamId);
@@ -157,7 +161,7 @@ export function teamPlanPosten(gameState: GameState, teamId: string): { kosten: 
     marketing,
     medaillen,
     vorstandsziele: SPONSOR_TOPF.planVorstandsziele,
-    termine: SPONSOR_TOPF.planTermine,
+    termine: planTermine,
   };
   return {
     kosten: gehalt + gebaeude.upkeep + zins,
@@ -206,6 +210,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
   const ligen = ligaVonAlle(gameState);
   const erwartung = berechneErwartungsraenge(gameState);
   const mittel = werbegeldMittel(gameState);
+  const sterne = sponsorSterneAktiv(gameState);
   const vertraege: Record<string, TeamSponsorContract | null> = {};
   const zeilen: Record<string, Record<string, number>> = {};
   const teams: TopfTeamEingabe[] = gameState.teams.map((team) => {
@@ -215,16 +220,19 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     const plan = teamPlanPosten(gameState, team.teamId);
     zeilen[team.teamId] = plan.zeilen;
     const tv = vertrag?.sponsorTopf ?? null;
+    const sp = sterne ? tv?.sterne ?? null : null;
     return {
       teamId: team.teamId,
       liga,
       erwartungsrang: erwartung[team.teamId] ?? (ligaGroesseVon(gameState, team.teamId) + 1) / 2,
       beliebtheit: popularitaet(gameState, team.teamId),
-      passungRoh: tv ? passungRoh(zBeliebtheit(kaderBeliebtheit(gameState, team.teamId), mittel[liga]), zTreue(tv.treueSaisons)) : 1,
-      treue: tv ? treueBonus(tv.jahr) : 0,
+      // STERNE: der Sternfaktor tritt an die Stelle der Passung (gleiche Normierung je Liga); ein weitergerollter "topf"-Vertrag behaelt seine Passung.
+      passungRoh: sp ? sternfaktor(sp.sterne) : tv ? passungRoh(zBeliebtheit(kaderBeliebtheit(gameState, team.teamId), mittel[liga]), zTreue(tv.treueSaisons)) : 1,
+      treue: sp ? treueBonusSterne(sp, tv!.jahr) : tv ? treueBonus(tv.jahr) : 0,
       kosten: plan.kosten,
       planEinnahmen: plan.planEinnahmen,
       kaderwert: teamKaderwert(gameState, team.teamId),
+      ...(sterne ? { wagnis: sp ? wagnisFaktor(tv!.vertragsart) : 1, zielReserve: sp ? SPONSOR_STERNE.zielPlan * sp.zielMax : 0 } : {}),
     };
   });
   const zusageFaktor = SPONSOR_TOPF.zusage;
@@ -246,6 +254,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     uebertrag: stempel?.uebertrag ?? 0,
     ...(stempel?.ohneBremse ? { ohneBremse: true } : {}),
     ...(zusage ? { zusage } : {}),
+    ...(sterne ? { ohneMarkt: true } : {}),
   };
   return { ligaWert, ligaWertDrift, eingabe, ligen, vertraege, zeilen };
 }

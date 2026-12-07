@@ -6,6 +6,8 @@ import FoundationSponsorsNewLook from "@/app/foundation/sponsors-v2/FoundationSp
 import SponsorenModern from "@/app/foundation/sponsors-v2/SponsorenModern";
 import type { GameState, SponsorCommercialRating, SponsorOffer, TeamSponsorContract } from "@/lib/data/olyDataTypes";
 import { baueSponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
+import { baueSterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
+import SponsorenSterne from "@/app/foundation/sponsors-v2/SponsorenSterne";
 import type { SponsorFarbe, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
 import "./sponsoren-modern.css";
@@ -46,6 +48,8 @@ export type FoundationSponsorsPanelProps = {
    * die Sponsorseite den Faktor lieber gar nicht als abweichend.
    */
   saveId?: string | null;
+  /** STERNE (07.12.): eine andere Ansicht der App oeffnen (Links „So nimmst du Einfluss“). */
+  onOeffne?: (ansicht: string) => void;
 };
 
 /**
@@ -56,14 +60,52 @@ export type FoundationSponsorsPanelProps = {
 export default function FoundationSponsorsPanel(props: FoundationSponsorsPanelProps) {
   const { gameState, selectedTeamId, answerSponsorTermin } = props;
   const [terminBusy, setTerminBusy] = useState<string | null>(null);
-  const uebersicht = useMemo(() => {
+  // STERNE (07.12.): unter der Sterne-Regel die neue Seite nach dem Mockup 07.12.; die Topf-Seite bleibt fuer Topf-Saisons zustaendig.
+  const sterne = useMemo(() => {
     if (!selectedTeamId) return null;
+    try {
+      return baueSterneUebersicht(gameState, selectedTeamId);
+    } catch {
+      return null;
+    }
+  }, [gameState, selectedTeamId]);
+  const uebersicht = useMemo(() => {
+    if (!selectedTeamId || sterne) return null;
     try {
       return baueSponsorUebersicht(gameState, selectedTeamId);
     } catch {
       return null;
     }
-  }, [gameState, selectedTeamId]);
+  }, [gameState, selectedTeamId, sterne]);
+
+  const terminAntwort = answerSponsorTermin
+    ? async (terminId: string, antwort: "zusagen" | "absagen" | "truhe" | "ki") => {
+        setTerminBusy(terminId);
+        try {
+          await answerSponsorTermin(terminId, antwort);
+        } finally {
+          setTerminBusy(null);
+        }
+      }
+    : undefined;
+
+  if (sterne && selectedTeamId) {
+    return (
+      <SponsorenSterne
+        gameState={gameState}
+        teamId={selectedTeamId}
+        teamName={props.selectedTeamName}
+        u={sterne}
+        kannVerwalten={props.selectedTeamCanManage}
+        onUnterschreiben={props.chooseTeamSponsor}
+        onTerminAntwort={terminAntwort}
+        onOeffne={props.onOeffne}
+        meldung={props.sponsorChoiceMessage}
+        beschaeftigt={props.sponsorChoiceBusy}
+        terminBeschaeftigt={terminBusy}
+      />
+    );
+  }
 
   if (!uebersicht || !selectedTeamId) {
     return (
@@ -84,18 +126,7 @@ export default function FoundationSponsorsPanel(props: FoundationSponsorsPanelPr
       uebersicht={uebersicht}
       kannVerwalten={props.selectedTeamCanManage}
       onUnterschreiben={props.chooseTeamSponsor}
-      onTerminAntwort={
-        answerSponsorTermin
-          ? async (terminId, antwort) => {
-              setTerminBusy(terminId);
-              try {
-                await answerSponsorTermin(terminId, antwort);
-              } finally {
-                setTerminBusy(null);
-              }
-            }
-          : undefined
-      }
+      onTerminAntwort={terminAntwort}
       meldung={props.sponsorChoiceMessage}
       beschaeftigt={props.sponsorChoiceBusy}
       terminBeschaeftigt={terminBusy}

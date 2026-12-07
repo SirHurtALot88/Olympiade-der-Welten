@@ -59,6 +59,7 @@ import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-se
 import { advanceSponsorContractsForNewSeason } from "@/lib/sponsor/sponsor-contract-lifecycle";
 import { sponsorRegelFuerSpielmodus } from "@/lib/resolve/sponsor-regel";
 import { stempleVorlaeufig } from "@/lib/sponsors/sponsor-topf-stichtag";
+import { verlaesslichkeitAusStempel } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { uebertragFuerSaisonwechsel } from "@/lib/sponsors/sponsor-topf-uebertrag";
 import { ueberfuehreAltvertraege } from "@/lib/sponsors/sponsor-topf-wahl";
 
@@ -965,7 +966,11 @@ function buildNextSeasonGameState(
 
   // SPONSOR-TOPF (24.11.): die Vorab-Zusage wird NACH der Sponsorwahl gerechnet (die Passung kennt die unterschriebenen Vertraege).
   // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
-  const nextGameState = bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(nextGameStateOhneVorab));
+  // STERNE (07.12.): der Ruf der neuen Saison wird mit eingefroren; die Verlaesslichkeit kommt aus den Terminen der abgelaufenen Saison.
+  const nextGameState = bucheKaderRegelZumSaisonwechsel(
+    save.gameState,
+    stempleVorlaeufig(nextGameStateOhneVorab, verlaesslichkeitAusStempel(save.gameState.seasonState.sponsorRegel)),
+  );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und
   // begruendete das mit "das Transferfenster ist zu diesem Zeitpunkt bereits durchlaufen" — das war

@@ -14,6 +14,7 @@ import { advancePlayerPotentialRevealTick } from "@/lib/progression/player-poten
 import { maybeGenerateSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { bucheSpieltagFinanzen } from "@/lib/finance/finanzen-je-spieltag-buchung";
 import { beantworteTermineDerKi, erzeugeTermine } from "@/lib/sponsors/sponsor-topf-termine";
+import { zeichneZielVerlauf } from "@/lib/sponsors/sponsor-sterne-verlauf";
 import { aktualisiereKiMerkliste } from "@/lib/ai/ki-merkliste";
 import { buildFrozenValuationSnapshot } from "@/lib/season/frozen-valuation-snapshot";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
@@ -376,9 +377,11 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
   const nextGameStateGebucht: GameState = bucheSpieltagFinanzen(nextGameStateOhneFinanzen, prepared.currentMatchdayId);
   // SPONSORENTERMIN (24.11., lib/sponsors/sponsor-topf-termine.ts): neue Termine nach diesem Spieltag; KI-Teams, passive Teams und
   // delegierte Menschen beantworten sie sofort, wer selbst fuehrt, entscheidet auf der Sponsorenseite. Ohne Topf-Stempel dieselbe Referenz.
-  const nextGameState: GameState = beantworteTermineDerKi(
-    erzeugeTermine(nextGameStateGebucht, (nextGameStateGebucht.season.matchdayIds ?? []).indexOf(prepared.currentMatchdayId) + 1),
-    { saveId: prepared.saveId },
+  // STERNE (07.12.): der Stand des Sponsorziels nach diesem Spieltag (Verlauf auf der Seite, Postfach bei 50 %, Erfuellung, Gefahr).
+  const spieltagNr = (nextGameStateGebucht.season.matchdayIds ?? []).indexOf(prepared.currentMatchdayId) + 1;
+  const nextGameState: GameState = zeichneZielVerlauf(
+    beantworteTermineDerKi(erzeugeTermine(nextGameStateGebucht, spieltagNr), { saveId: prepared.saveId }),
+    spieltagNr,
   );
 
   // Season-End (kein weiterer Matchday = MD10 abgeschlossen): OVR/MVS/PPs/MW + Sale-Factor-Bracket
