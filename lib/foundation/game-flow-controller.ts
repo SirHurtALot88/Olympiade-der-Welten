@@ -197,7 +197,11 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
       label: "Saisonabrechnung",
       cta: "Weiter: Saisonabrechnung",
       status: !hasSeasonHistory && isFirstSeason ? "completed" : cashApplied ? "completed" : "ready",
-      targetView: "prize",
+      // STABILITAET 07.12. (docs/design/stabilitaet-07-12.md, Befund A1): gebucht wird im Saisonabschluss des Saisonstands
+      // („Abrechnung buchen", FoundationSeasonFinalePanel). Die Sponsoren-Seite, auf die der Schritt vorher zeigte, hat
+      // keinen Buchungsknopf: Weiter/Leertaste landete dort immer wieder, der Saisonwechsel kam über den Taktgeber nie weiter.
+      targetView: "seasonV2",
+      targetPanel: "season-finale",
       teamId: activeTeamId,
       warnings: !cashApplied && hasSeasonHistory ? ["prize_money_not_applied"] : [],
     }),

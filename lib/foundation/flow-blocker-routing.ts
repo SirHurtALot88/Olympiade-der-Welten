@@ -72,9 +72,11 @@ export const PLAYTEST_BLOCKER_ROUTES: Record<string, FlowBlockerRoute> = {
     targetPanel: "resolve-lab",
     ctaLabel: "Resolve-Lab öffnen",
   },
+  // Gebucht wird im Saisonabschluss des Saisonstands, nicht auf der Sponsoren-Seite (Stabilitaet 07.12., Befund A1).
   prize_money_not_applied: {
-    targetView: "prize",
-    ctaLabel: "Preisgeld prüfen",
+    targetView: "seasonV2",
+    targetPanel: "season-finale",
+    ctaLabel: "Saisonabrechnung buchen",
   },
   player_development_pending: {
     targetView: "cockpit",

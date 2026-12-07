@@ -33,6 +33,7 @@ import {
 import { buildScenarioMeta } from "@/lib/persistence/scenario-meta";
 import type { PersistedSaveGame, PersistenceService, SaveSummary } from "@/lib/persistence/types";
 import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
+import { istSpielstandKoerper } from "@/lib/persistence/spielstand-koerper";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
@@ -364,6 +365,10 @@ export async function PUT(request: Request) {
   };
   if (!body.saveId || !body.gameState) {
     return NextResponse.json({ error: "saveId and gameState are required." }, { status: 400 });
+  }
+  // Unvollstaendiger Koerper: 400 statt 500 aus der Rehydrierung (lib/persistence/spielstand-koerper.ts).
+  if (!istSpielstandKoerper(body.gameState)) {
+    return NextResponse.json({ error: "game_state_incomplete", message: "gameState ist unvollstaendig (players, teams, rosters, season, seasonState, matchdayState)." }, { status: 400 });
   }
 
   const persistence = createPersistenceService();

@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import next from "next";
 
+import { mitApiKompression } from "@/lib/server/api-kompression";
 import { ensureSocketServer } from "@/lib/socket/server";
 import { startOnlineSaveAutoExport } from "@/lib/persistence/online-save-auto-export";
 import { rehydrateRuntimeRoomsFromPersistence } from "@/lib/room/room-store";
@@ -27,7 +28,8 @@ app
     const { restored, alreadyPresent } = rehydrateRuntimeRoomsFromPersistence();
     console.log(`Room-Rehydrierung: ${restored} Raum/Raeume aus der Ablage geladen, ${alreadyPresent} bereits im Speicher.`);
 
-    const httpServer = createServer((req, res) => handle(req, res));
+    // API-JSON gzip (07.12.): Nexts `compress` greift im eigenen Server nur fuer Seiten, nicht fuer App-Routen (lib/server/api-kompression.ts).
+    const httpServer = createServer(mitApiKompression(handle));
     ensureSocketServer(httpServer);
     httpServer.listen(port, hostname, () => {
       console.log(`Oly Room laeuft auf http://localhost:${port}`);
