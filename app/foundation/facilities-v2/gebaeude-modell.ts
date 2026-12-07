@@ -43,6 +43,7 @@ export function formatFacilityActionReason(reason: string): string {
     vorstand_transferbudget_nicht_freigegeben: "Der Vorstand gibt dafür nicht genug aus dem Investitionstopf frei.",
     vorstand_gebaeude_sparauflage: "Sparauflage: der Vorstand gibt keine Gebäude frei.",
     facility_max_level: "Höchste Stufe erreicht.",
+    facility_bau_laeuft: "An diesem Gebäude läuft schon ein Ausbau. Erst wenn er fertig ist, geht der nächste.",
     facility_min_level: "Das Gebäude ist nicht gebaut.",
     facility_disabled: "Das Gebäude ist ausgefallen. Erst warten.",
     specialist_wing_variant_required: "Erst eine Variante wählen.",
@@ -76,6 +77,22 @@ export function zustandsTon(row: Pick<FacilityRowView, "level" | "conditionPct" 
 }
 
 export const ZUSTANDS_LABEL: Record<ZustandsTon, string> = { gut: "in Schuss", acht: "Wartung bald", warn: "kritisch", ng: "nicht gebaut" };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Bauzeit (07.12.): die Zahlen kommen aus `lib/facilities/facility-bauzeit.ts` (Zeile `bau` / `nextBauzeit` der Gebaeude-Zeile)
+// ---------------------------------------------------------------------------------------------------------------------
+
+export { bauzeitText } from "@/lib/facilities/bauzeit-tabelle";
+
+/** „1 → 2 im Bau“ fuer die Stufen-Spalte. */
+export function bauStufenText(row: Pick<FacilityRowView, "level" | "bau">): string | null {
+  return row.bau ? `${row.level} → ${row.bau.zielStufe} im Bau` : null;
+}
+
+/** „fertig an Spieltag 7 (noch 3)“. */
+export function bauRestText(bau: NonNullable<FacilityRowView["bau"]>): string {
+  return `fertig an ${bau.fertigAnText} (noch ${bau.noch})`;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Einnahmen, Unterhalt

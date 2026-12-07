@@ -4660,8 +4660,11 @@ export function useFoundationShellRouterBodyScope({
         );
         return;
       }
+      const bauText = payload.summary.bauzeit
+        ? `${payload.summary.facility?.label ?? "Gebäude"}: Ausbau auf Stufe ${payload.summary.nextLevel} gestartet, fertig an ${payload.summary.bauzeit.fertigAnText} (${payload.summary.bauzeit.spieltage} ${payload.summary.bauzeit.spieltage === 1 ? "Spieltag" : "Spieltage"}). Bis dahin wirkt Stufe ${payload.summary.currentLevel} weiter · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)}.`
+        : null;
       setFacilityUpgradeSuccess(
-        `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
+        bauText ?? `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
         } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
           payload.summary.nextEffect ?? payload.summary.currentEffect,
@@ -4669,8 +4672,8 @@ export function useFoundationShellRouterBodyScope({
       );
       setFoundationActionFeedback({
         tone: "success",
-        title: payload.summary.action === "downgrade" ? "Gebäude gedowngradet" : "Gebäude aktualisiert",
-        detail: `${payload.summary.facility?.label ?? "Gebäude"}: Stufe ${payload.summary.currentLevel} → ${
+        title: payload.summary.action === "downgrade" ? "Gebäude gedowngradet" : payload.summary.bauzeit ? "Ausbau gestartet" : "Gebäude aktualisiert",
+        detail: bauText ?? `${payload.summary.facility?.label ?? "Gebäude"}: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
         } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
           payload.summary.nextEffect ?? payload.summary.currentEffect,

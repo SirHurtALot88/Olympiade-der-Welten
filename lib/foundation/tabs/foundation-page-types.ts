@@ -459,6 +459,8 @@ export type FacilityUpgradeSummary = {
   nextEffect: string | null;
   upgradeCost: number | null;
   refundAmount?: number | null;
+  /** BAUZEIT (07.12.): gesetzt, wenn der Ausbau Bauzeit hat; die neue Stufe gilt erst ab Fertigstellung. */
+  bauzeit?: { spieltage: number; fertigAn: { saisonNr: number; tag: number }; fertigAnText: string } | null;
   currentUpkeep: number;
   newUpkeep: number;
   currentIncome: number;

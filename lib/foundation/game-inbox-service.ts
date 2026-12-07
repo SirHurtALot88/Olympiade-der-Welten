@@ -1468,8 +1468,11 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId: event.teamId,
         category: "facility",
         severity: "info",
-        title: `${facilityName} ${event.nextLevel > event.previousLevel ? "ausgebaut" : "zurückgestuft"}`,
-        description: `${facilityName}: Stufe ${event.previousLevel} → ${event.nextLevel}.`,
+        title: `${facilityName} ${event.source === "facility_build_completed" ? "fertiggestellt" : event.nextLevel > event.previousLevel ? "ausgebaut" : "zurückgestuft"}`,
+        description:
+          event.source === "facility_build_completed"
+            ? `${facilityName}: Der Ausbau ist fertig, ab dem nächsten Spieltag gilt Stufe ${event.nextLevel} (vorher ${event.previousLevel}).`
+            : `${facilityName}: Stufe ${event.previousLevel} → ${event.nextLevel}.`,
         targetView: "trainingV2",
         targetParams: { team: event.teamId, panel: "facilities" },
         source: "facility_events",
