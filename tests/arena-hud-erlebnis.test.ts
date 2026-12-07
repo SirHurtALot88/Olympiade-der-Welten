@@ -205,14 +205,17 @@ describe("Eine Bedienleiste", () => {
   const css = readFileSync(join(process.cwd(), "app/foundation/battle-arena/arena-hud-erlebnis.css"), "utf8");
   it("das HUD haengt seine Knoepfe in die vorhandene Leiste des Motors (.ctrl bzw. .mdffa-ctrl), keine eigene", () => {
     expect(html.match(/class="ctrl"/g)?.length).toBe(1);
+    // Seit 07.12. zieht das HUD genau diese Leiste in die oberste Leiste der Buehne (bedienNachOben), es baut keine zweite.
     expect(quelle).toContain('wurzel.querySelector<HTMLElement>(".mdffa-ctrl") : wurzel.querySelector<HTMLElement>(".arenaraum>.ctrl")');
+    expect(quelle).toContain('".arenaraum > .ctrl"');
     expect(quelle).toContain("createPortal(bedien, ziele.leiste)");
     // Im HUD selbst gibt es keine Leiste mit Start/Tempo und kein #play.
     expect(quelle).not.toMatch(/className="[^"]*\b(bed|ctrl)\b/);
     expect(quelle).not.toContain('id="play"');
   });
-  it("im HUD-Modus liegt die Leiste unten rechts auf Hoehe der Top-3-Leiste; die alte Stand-Leiste und das Dock sind aus", () => {
-    expect(css).toMatch(/\[data-hud-erlebnis="1"\] #p2 \.arenaraum>\.ctrl\{[^}]*bottom:calc\(-1\*var\(--hud-unten-px/);
+  it("im HUD-Modus liegt die Leiste oben neben „Du steuerst“ (07.12.), unten steht das Impact-Rating; die alte Stand-Leiste und das Dock sind aus", () => {
+    expect(css).toMatch(/\.oly-arena-buehne-bedien>\.ctrl,\.oly-arena-buehne-bedien>\.mdffa-ctrl\{position:static;/);
+    expect(css).not.toContain("--hud-unten-px");
     for (const alt of [".scoreline", ".hpbars", ".hud-kopf", ".hud-dock", ".kaderleiste", ".bbug", ".livestand", "#lsKnopf"]) expect(css).toContain(alt);
     expect(css).toContain(".untenraum{display:none}");
   });

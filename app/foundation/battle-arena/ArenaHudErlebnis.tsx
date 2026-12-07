@@ -333,6 +333,8 @@ export default function ArenaHudErlebnis({
         // Neue Leiste im Motor (Neuaufbau) oder noch nicht umgezogen: nach oben holen. Schon umgezogene sind nicht mehr im Motor.
         if (wurzel.querySelector(".arenaraum > .ctrl, .mdffa-leinwand > .mdffa-ctrl")) bedienNachOben(wurzel, slot, umzuege);
         wurzel.toggleAttribute("data-bedien-oben", slot.childElementCount > 0);
+        // Welche der beiden Motor-Leisten gilt: Mini-DM hat seine eigene (.mdffa-ctrl), alle anderen die Hauptleiste (.ctrl).
+        slot.setAttribute("data-pod", s.pod?.art ?? "");
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
@@ -1162,6 +1164,11 @@ export default function ArenaHudErlebnis({
 
   // IMPACT-RATING UNTEN (07.12.): beide Teams, alle Spieler im Einsatz, nach Impact -- links das eigene Team (ownTeamId = aktives Team
   // des Betrachters), rechts der Gegner. Dieselbe Zahl wie Spielerkarte und Leistungsblatt (`spieler`, nichts Neues gerechnet).
+  // VIERERGRUPPE (Mini-DM, Bahn-Pod, Battlefield): der Motor liefert keine Spielerdaten, also die vier Teams mit Live-Platz (Rang 1 ist der beste).
+  const eigenerPodName = ownTeamId ? teamsById.get(ownTeamId)?.name ?? null : null;
+  const podZeile = (stand.pod?.teams ?? [])
+    .map((t, i) => ({ ...t, i, eigen: !!eigenerPodName && t.name === eigenerPodName }))
+    .sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99) || a.i - b.i);
   const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
@@ -1286,6 +1293,35 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
+      {istPod ? (
+        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" aria-label="Vierergruppe live">
+          <span className="rt" title="In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht">
+            <b>Vierergruppe</b>
+            <small>{stand.done ? "Endstand" : "live"}</small>
+          </span>
+          {podZeile.length ? (
+            podZeile.map((t) => (
+              <a
+                key={t.seite}
+                className={`rc pz ${t.eigen ? "eigen" : ""}`}
+                style={t.farbe ? ({ "--tf": t.farbe } as CSSProperties) : undefined}
+                onClick={() => setBlatt("tabelle")}
+                title={`${t.name} · ${t.platz ? `Platz ${t.platz}` : "noch ohne Platz"}${t.anzeige ? ` · ${t.anzeige}` : ""}`}
+              >
+                <i>{t.platz ?? "–"}</i>
+                <span>
+                  <b>{t.name}</b>
+                  {t.liga != null ? <em className="t">{t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
+                </span>
+                <strong className="t">{t.anzeige}</strong>
+              </a>
+            ))
+          ) : (
+            <span className="rhinweis">Die Platzierung der vier Teams erscheint mit dem Start.</span>
+          )}
+        </div>
+      ) : null}
+
       {!istPod && alle.length ? (
         <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
           {ratingGruppen.map((g) => (
@@ -1309,13 +1345,15 @@ export default function ArenaHudErlebnis({
                     }}
                     title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} · ${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)} zur Erwartung · Rang ${i + 1} im Team`}
                   >
-                    <i>{i + 1}</i>
-                    <Por src={x.portrait} name={x.n} />
-                    <span>
-                      <b>{x.n}</b>
+                    <span className="pw">
+                      <Por src={x.portrait} name={x.n} />
+                      <i>{i + 1}</i>
+                    </span>
+                    <b className="nm">{x.n}</b>
+                    <span className="zz">
+                      <strong className="t">{de1(x.impact)}</strong>
                       <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
                     </span>
-                    <strong className="t">{de1(x.impact)}</strong>
                   </a>
                 );
               })}

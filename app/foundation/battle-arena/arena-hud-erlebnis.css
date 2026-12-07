@@ -174,17 +174,28 @@
 .oly-hud-erlebnis .rt .wap{margin:0;width:calc(1.5*var(--r));height:calc(1.5*var(--r));vertical-align:baseline}
 .oly-hud-erlebnis .rt b{font:400 calc(1.05*var(--r))/1 var(--haus);color:var(--creme)}
 .oly-hud-erlebnis .rt small{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
-.oly-hud-erlebnis .rc{--kf:var(--stumm);flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(.35*var(--r));
+.oly-hud-erlebnis .rc{--kf:var(--stumm);flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(.4*var(--r));
   padding:0 calc(.5*var(--r)) 0 calc(.4*var(--r));border-right:1px solid var(--linie);box-shadow:inset 0 calc(-.16*var(--r)) 0 var(--tf);cursor:pointer}
 .oly-hud-erlebnis .rc:last-child{border-right:0}
 .oly-hud-erlebnis .rc:hover{background:rgba(255,255,255,.05)}
-.oly-hud-erlebnis .rc>i{font-style:normal;font-weight:700;font-size:calc(.95*var(--r));color:var(--gold);min-width:.7em;text-align:center}
+.oly-hud-erlebnis .rc .pw{position:relative;display:block}
 .oly-hud-erlebnis .rc .por{width:calc(1.9*var(--r));height:calc(1.9*var(--r));border-radius:calc(.25*var(--r));box-shadow:0 calc(.14*var(--r)) 0 var(--kf)}
-.oly-hud-erlebnis .rc>span{min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.05;overflow:hidden}
-.oly-hud-erlebnis .rc>span b{font:400 calc(.86*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.oly-hud-erlebnis .rc>span em{font-style:normal;font-size:calc(.66*var(--r));font-weight:600;color:var(--stumm);white-space:nowrap}
-.oly-hud-erlebnis .rc>span em.plus{color:var(--gut)} .oly-hud-erlebnis .rc>span em.minus{color:var(--warn)}
-.oly-hud-erlebnis .rc strong{font-size:calc(1.35*var(--r));line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .rc .pw>i{position:absolute;left:calc(-.2*var(--r));top:calc(-.25*var(--r));min-width:calc(.95*var(--r));height:calc(.95*var(--r));display:grid;place-items:center;font-style:normal;
+  font:700 calc(.62*var(--r))/1 var(--zahl);color:#17120a;background:var(--gold);border-radius:calc(.2*var(--r))}
+.oly-hud-erlebnis .rc .nm{min-width:0;font:400 calc(.9*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .rc .zz{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
+.oly-hud-erlebnis .rc .zz em{font-style:normal;font-size:calc(.62*var(--r));font-weight:600;color:var(--stumm);white-space:nowrap}
+.oly-hud-erlebnis .rc .zz em.plus{color:var(--gut)} .oly-hud-erlebnis .rc .zz em.minus{color:var(--warn)}
+.oly-hud-erlebnis .rc strong{font-size:calc(1.3*var(--r));line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .rating.pod{gap:0}
+.oly-hud-erlebnis .rc.pz{grid-template-columns:auto minmax(0,1fr) auto}
+.oly-hud-erlebnis .rc.pz>span{min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.05;overflow:hidden}
+.oly-hud-erlebnis .rc.pz>span b{font:400 calc(.9*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .rc.pz>span em{font-style:normal;font-size:calc(.62*var(--r));font-weight:600;color:var(--stumm);white-space:nowrap}
+.oly-hud-erlebnis .rc.pz>i{font-style:normal;font-weight:700;color:var(--gold)}
+.oly-hud-erlebnis .rc.pz>i{font-size:calc(1.3*var(--r))}
+.oly-hud-erlebnis .rc.pz.eigen{background:rgba(240,195,90,.14);box-shadow:inset 0 calc(-.16*var(--r)) 0 var(--gold)}
+.oly-hud-erlebnis .rhinweis{align-self:center;padding:0 calc(.9*var(--r));font-size:calc(.82*var(--r));color:var(--leise)}
 .oly-hud-erlebnis .rc.fire strong{color:var(--feuer)} .oly-hud-erlebnis .rc.kalt strong{color:var(--kalt)}
 .oly-hud-erlebnis .bogen{left:calc(21.2*var(--r));right:calc(21.2*var(--r));bottom:calc(3.6*var(--r));max-height:calc(100% - calc(17.2*var(--r)));display:none;flex-direction:column;overflow:hidden;box-shadow:0 calc(1.5*var(--r)) calc(4*var(--r)) rgba(0,0,0,.7);border-color:var(--linie-2);animation:ohe-hochb .22s ease both}
 @keyframes ohe-hochb{from{transform:translateY(calc(1.2*var(--r)));opacity:0}to{transform:none;opacity:1}}
@@ -309,6 +320,7 @@
   display:none;align-items:center;flex:none;min-width:0;margin-left:6px;padding-left:12px;border-left:1px solid var(--linie-2);font-family:var(--zahl)}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien[data-belegt]{display:flex}
 .oly-arena-buehne-bedien [hidden]{display:none!important}
+.oly-arena-buehne-bedien:not([data-pod="mini-dm"])>.mdffa-ctrl,.oly-arena-buehne-bedien[data-pod="mini-dm"]>.ctrl{display:none!important}
 .oly-arena-buehne-bedien :is(#lsKnopf,#vol,#reset,#fokusweg){display:none!important}
 .oly-arena-buehne-bedien>.ctrl,.oly-arena-buehne-bedien>.mdffa-ctrl{position:static;display:flex;align-items:center;flex-wrap:nowrap;gap:4px;margin:0;padding:0;border:0;
   background:none;box-shadow:none;backdrop-filter:none;max-width:none}
@@ -339,6 +351,27 @@
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button:last-child{border-right:0}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button:hover{color:var(--tinte);background:transparent}
 .oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button[aria-pressed="true"]{background:var(--gold);color:#17120a}
+/* Enge Leiste: die Leiste ist die Breite der Buehne minus Anmelde-Badge (bei 1920 etwa 1670 px). Stufe 1: die Reiter zeigen nur Symbol und Kuerzel
+   (der Name steht im Tooltip); Stufe 2: Schritte nur mit Disziplin, Ort einzeilig; Stufe 3: nur der aktuelle Schritt traegt noch Text. */
+.oly-arena-buehne[data-voll="1"]>.oly-arena-buehne-leiste{container:oly-leiste/inline-size}
+.oly-arena-buehne-leiste .oly-regie-ort,.oly-arena-buehne-leiste .oly-regie-du,.oly-arena-buehne-leiste .oly-regie-schritt{flex:none}
+.oly-arena-buehne-leiste .oly-regie-schritte{flex:none}
+@container oly-leiste (max-width:2300px){
+  .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien .ohe-tx{display:none}
+  .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn{padding:0 7px}
+}
+@container oly-leiste (max-width:1900px){
+  .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien kbd{display:none}
+  .oly-arena-buehne-leiste .oly-regie-ort span{display:none}
+  .oly-arena-buehne-leiste .oly-regie-schritt:has(small) .lbl{display:none}
+  .oly-arena-buehne-leiste .oly-regie-schritt small{font-size:12px;opacity:1}
+  .oly-arena-buehne-leiste .oly-regie{gap:10px}
+}
+@container oly-leiste (max-width:1560px){
+  .oly-arena-buehne-leiste .oly-regie-schritt:not([data-status="aktuell"]) span:not(.nr){display:none}
+  .oly-arena-buehne-leiste .oly-regie-schritt:not([data-status="aktuell"]) .nr{margin:0 -3px}
+  .oly-arena-buehne-bedien{margin-left:2px;padding-left:8px}
+}
 /* Die Regieleiste fuellt nicht mehr die ganze Zeile: die Steuerung folgt direkt auf „Du steuerst“. */
 .oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-regie{flex:0 1 auto}
 .oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-regie-schritte{margin:0 0 0 6px}
@@ -349,7 +382,7 @@
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{background:transparent;justify-content:flex-start;padding-top:calc(1.5*var(--r));pointer-events:none}
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{pointer-events:auto}
 /* Mini-DM (eigene Vier-Ecken-Buehne): Platz fuer den Stand oben, wie bei den anderen Disziplinen. */
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r));background:transparent;border-bottom:0}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .minidmffa{padding-top:calc(11*var(--r));padding-bottom:calc(3.4*var(--r));background:transparent;border-bottom:0}
 
 /* SZENE UEBER DIE GANZE FLAECHE (Chris 29.11.: „rechts ist zu viel ungenutzter Platz — entweder müssen die Spieler-Scores
    einblendbar sein ÜBER dem Bild … oder so, dass man wenigstens die ganze Breite und Höhe ausnutzt“; docs/design/
