@@ -164,7 +164,7 @@ export function rechneArenaWert(input: {
     { art: "mutator", label: "Mutator", delta: mutator, text: treffer > 0 ? `${treffer} Treffer × ${BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER.toLocaleString("de-DE")} auf jedes Attribut` : "kein Mutator-Treffer" },
   ];
   if (ausruestung !== 0) {
-    schritte.push({ art: "ausruestung", label: "Ausruestung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
+    schritte.push({ art: "ausruestung", label: "Ausrüstung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
   }
   return {
     disciplineId: input.disciplineId,

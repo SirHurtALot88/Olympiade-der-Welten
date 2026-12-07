@@ -10,7 +10,8 @@
   flex: none;
   /* Band (~108px) + Hero (~120px) + Dock (~70px) liegen ausserhalb: die Arbeitsflaeche fuellt den Rest, ohne Seitenscroll. */
   height: clamp(560px, calc(100vh - 302px - 2.2vh), 1500px);
-  grid-template-columns: minmax(300px, clamp(430px, 22.5vw, 620px)) minmax(0, 1fr) minmax(300px, clamp(330px, 17.5vw, 480px));
+  /* Ausruestung (06.12.): zwei Spalten mehr in der Kaderliste (Ausr., bringt), der Name soll lesbar bleiben: Kader waechst staerker mit. */
+  grid-template-columns: minmax(300px, clamp(430px, 28vw, 640px)) minmax(0, 1fr) minmax(300px, clamp(330px, 17.5vw, 480px));
   gap: clamp(12px, 0.8vw, 20px);
   padding: clamp(12px, 0.8vw, 20px) clamp(14px, 0.9vw, 22px);
 }
@@ -281,8 +282,12 @@
   }
 }
 
-/* ---------- Reiter-Leiste des Kontexts: fünf Reiter, eine Zeile ---------- */
+/* ---------- Reiter-Leiste des Kontexts: sechs Reiter (Ausruestung, 06.12.), bei Bedarf in zwei Zeilen ---------- */
+.elm .elm-ktabs {
+  flex-wrap: wrap;
+}
 .elm .elm-ktabs button {
+  flex: 1 1 auto;
   font-size: clamp(12.5px, 0.68vw, 15.5px);
   letter-spacing: 0.04em;
   padding: 0 6px;

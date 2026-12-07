@@ -147,11 +147,40 @@ export function wirkungAusTeilen(
   };
 }
 
-/** Die Teile, die `playerId` bei `teamId` gerade traegt (in Platzreihenfolge). Liest den Server-Stand oder den offenen Teil der Browser-Nutzlast. */
-export function getrageneTeileVon(gameState: Pick<GameState, "ausruestung" | "rosters">, teamId: string, playerId: string): Teil[] {
+type BelegungsQuelle = { belegung?: Record<string, [string | null, string | null]>; getragen?: Teil[] };
+
+/**
+ * Woher die Belegung eines Teams an einem Spieltag kommt (Review 06.12., gezeigt = gebucht):
+ *  - Gibt es zum Spieltag einen Schnappschuss, zaehlt NUR er; ein Team ohne Eintrag traegt dort nichts.
+ *  - Ist der Spieltag gebucht, aber ohne Schnappschuss (alter Stand, abgeschnitten), traegt niemand etwas: nie auf die Live-Belegung
+ *    zurueckfallen (die KI rueste danach fuer den naechsten Spieltag um). Eine Replay-Ablage der Belegung gibt es nicht; 0 ist die ehrliche Zahl.
+ *  - Sonst (offener Spieltag, kein Spieltag): die Live-Belegung (eigenes Team `teams`, fremdes `offen`).
+ */
+export function belegungsQuelle(
+  gameState: Pick<GameState, "ausruestung"> & { season?: { id?: string } | null; seasonState?: { matchdayResults?: Array<{ seasonId?: string; matchdayId?: string }> } | null },
+  teamId: string,
+  matchdayId?: string | null,
+): BelegungsQuelle | undefined {
   const a = gameState.ausruestung;
-  if (!a) return [];
-  const quelle = a.teams?.[teamId] ?? a.offen?.[teamId];
+  if (!a) return undefined;
+  const saison = gameState.season?.id;
+  if (matchdayId && saison) {
+    const eintrag = a.schnappschuss?.[`${saison}|${matchdayId}`];
+    if (eintrag) return eintrag[teamId];
+    const gebucht = (gameState.seasonState?.matchdayResults ?? []).some((r) => r.matchdayId === matchdayId && (!r.seasonId || r.seasonId === saison));
+    if (gebucht) return undefined;
+  }
+  return a.teams?.[teamId] ?? a.offen?.[teamId];
+}
+
+/** Die Teile, die `playerId` bei `teamId` gerade traegt (in Platzreihenfolge). Liest den Server-Stand oder den offenen Teil der Browser-Nutzlast. */
+export function getrageneTeileVon(
+  gameState: Pick<GameState, "ausruestung" | "rosters"> & { season?: { id?: string } | null; seasonState?: { matchdayResults?: Array<{ seasonId?: string; matchdayId?: string }> } | null },
+  teamId: string,
+  playerId: string,
+  matchdayId?: string | null,
+): Teil[] {
+  const quelle = belegungsQuelle(gameState, teamId, matchdayId);
   const belegung = quelle?.belegung?.[playerId];
   if (!belegung) return [];
   const getragen = quelle?.getragen ?? [];
@@ -184,7 +213,7 @@ export function ausruestungWirkung(
   const tag = matchdayId ?? naechsterOffenerSpieltag(gameState);
   const regel = ausruestungRegelFuer(gameState, tag, opts.env ?? process.env);
   if (!regel.besitz || regel.wirkung !== "attribute") return WIRKUNG_LEER;
-  const teile = getrageneTeileVon(gameState, teamId, playerId);
+  const teile = getrageneTeileVon(gameState, teamId, playerId, tag);
   if (teile.length === 0) return { ...WIRKUNG_LEER, aktiv: true, deckel: regel.deckel, regler: regel.regler, verletzt: opts.verletzt === true };
   return wirkungAusTeilen(teile, disziplinId, regel, opts.verletzt === true);
 }

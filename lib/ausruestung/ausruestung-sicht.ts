@@ -15,6 +15,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { ausruestungNotbremse } from "@/lib/ausruestung/ausruestung-regel";
 import type { AusruestungSpielstand } from "@/lib/ausruestung/ausruestung-typen";
 
 /** Die Ausruestung, die ein Browser des Besitzers `ownerId` sehen darf: nur eigene Teams, ohne Saat. */
@@ -25,15 +26,28 @@ export function ausruestungFuerBesitzer(
   const a = gameState.ausruestung;
   if (!a) return null;
   const eigener = ownerId?.trim() || DEFAULT_ACTIVE_OWNER_ID;
+  // NOTBREMSE (`OLY_AUSRUESTUNG=aus-sofort`, Review 06.12.): die Wirkung ist ab sofort aus, also zeigt auch der Browser kein Getragenes
+  // (Buehne = Buchung). Der Server-Stand bleibt unberuehrt; `uebernehmeServerAusruestung` setzt ihn beim Speichern wieder ein.
+  const bremse = ausruestungNotbremse();
   const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings);
   const teams: AusruestungSpielstand["teams"] = {};
   // PHASE 2: Getragenes ist OFFEN (Belegung und getragene Teile aller Teams), das Lager bleibt verdeckt (Konzept §54).
   const offen: NonNullable<AusruestungSpielstand["offen"]> = {};
   for (const [teamId, t] of Object.entries(a.teams ?? {})) {
-    if (canOwnerManageTeam(kontrolle[teamId], eigener)) teams[teamId] = t;
-    else if (t.getragen && t.getragen.length > 0) offen[teamId] = { belegung: t.belegung ?? {}, getragen: t.getragen };
+    if (canOwnerManageTeam(kontrolle[teamId], eigener)) teams[teamId] = bremse ? { ...t, belegung: {}, getragen: [] } : t;
+    else if (!bremse && t.getragen && t.getragen.length > 0) offen[teamId] = { belegung: t.belegung ?? {}, getragen: t.getragen };
   }
-  return { version: 1, saat: "", spieltage: a.spieltage, teams, gebucht: {}, platzierungGebucht: {}, ...(Object.keys(offen).length > 0 ? { offen } : {}) };
+  return {
+    version: 1,
+    saat: "",
+    spieltage: a.spieltage,
+    teams,
+    gebucht: {},
+    platzierungGebucht: {},
+    ...(bremse ? { bremse: true as const } : {}),
+    ...(Object.keys(offen).length > 0 ? { offen } : {}),
+    ...(!bremse && a.schnappschuss ? { schnappschuss: a.schnappschuss } : {}),
+  };
 }
 
 /** Der Spielstand fuer den Browser: `ausruestung` gefiltert. Gibt dieselbe Referenz zurueck, wenn es keine Ausruestung gibt. */
