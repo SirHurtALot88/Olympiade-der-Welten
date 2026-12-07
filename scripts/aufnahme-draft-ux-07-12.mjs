@@ -10,7 +10,7 @@ const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}
 const bericht = [];
 const log = (s) => { bericht.push(s); console.log(s); };
 
-for (const [w, h] of [[1920, 1080], [2560, 1440]]) {
+for (const [w, h] of [[1920, 1080], [2560, 1440], [1710, 1112]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => log(`[${w}] pageerror ${e.message}`));

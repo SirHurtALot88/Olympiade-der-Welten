@@ -443,9 +443,18 @@
 .spr-belast small { color: var(--bc-stumm); font-size: 0.82em; }
 .spr-belast--leer { color: var(--bc-stumm); font-size: 0.85em; }
 
-/* Echtes Profilbild als Hauptbild, Pixel-Figur klein davor (Chris 07.12.). */
-.spr-fb__gross { display: contents; }
-.spr-fb.is-portrait .spr-fb__haupt { left: 50%; bottom: 4%; height: min(94cqh, 118cqw); }
-.spr-fb.is-portrait.mit-figur .spr-fb__haupt { left: 60%; height: min(94cqh, 92cqw); }
-.spr-fb__klein { position: absolute; left: 3%; bottom: 4%; width: min(36cqw, 46cqh); aspect-ratio: 1; overflow: hidden; border-radius: 0.6em; border: 1px solid var(--bc-linie-2); background: rgba(6, 8, 12, 0.55); box-shadow: 0 0.6em 1.4em rgba(0, 0, 0, 0.6); z-index: 2; }
-.spr-fb__klein .spr-fb__figur { left: 50%; bottom: -22%; }
+/* Echtes Profilbild füllt die Bühne, Pixel-Figur als kleine Kachel mit Kulisse und Posen unten rechts (Chris 07.12.). */
+.spr-fb.is-portrait { background: #0b0e14; }
+.spr-fb__vollbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; z-index: -2; display: block; }
+.spr-fb.is-portrait::before { background: linear-gradient(180deg, rgba(6, 8, 12, 0.35) 0%, rgba(6, 8, 12, 0) 22%, rgba(6, 8, 12, 0) 52%, rgba(6, 8, 12, 0.88) 86%, rgba(6, 8, 12, 0.96) 100%); }
+.spr-fb__fuss { display: flex; align-items: flex-end; gap: 0.6em; padding: 0 0.8em 0.8em; flex: none; }
+.spr-fb__fuss .spr-fb__un { flex: 1; min-width: 0; padding: 0; }
+.spr-fb__kachel { flex: none; width: clamp(9em, 42%, 15em); border: 1px solid var(--bc-gold); border-radius: 0.6em; overflow: hidden; background: rgba(6, 8, 12, 0.9); box-shadow: 0 0.6em 1.4em rgba(0, 0, 0, 0.7); }
+.spr-fb__kbild { position: relative; aspect-ratio: 1.25; overflow: hidden; background: #0b0e14 center bottom / cover; image-rendering: pixelated; }
+.spr-fb__kbild .spr-fb__figur { left: 50%; bottom: -22%; }
+.spr-fb__kkul { position: absolute; left: 0.4em; top: 0.3em; font-size: 0.7em; color: var(--bc-creme); text-shadow: 0 1px 3px #000; letter-spacing: 0.08em; text-transform: uppercase; }
+.spr-fb__kachel .spr-fb__st { padding: 0.3em 0.4em; gap: 0.25em; border-top: 1px solid var(--bc-linie-2); }
+.spr-fb__kachel .spr-fb__st .spr-seg button { padding: 0.15em 0.35em; font-size: 0.72em; }
+.spr-fb__kachel .spr-fb__st .spr-dreh { width: 1.7em; height: 1.7em; }
+/* In Profil-Blättern (Draft, Markt) ist die Höhe der Platz unter der Leiste, nicht das ganze Fenster. */
+.drf-profil-koerper .spr { height: 100%; min-height: 0; }

@@ -129,3 +129,23 @@ describe("Klassen in Klassenfarbe im Kader", () => {
     expect(html).not.toMatch(/<small>\s*(Bard|Rogue|Sprinter)\s*<\/small>/);
   });
 });
+
+import { renderToStaticMarkup as rts } from "react-dom/server";
+import WeitereFilterPanel from "@/app/foundation/transfermarkt-modern/WeitereFilterPanel";
+import { LEERE_FILTER, setzeAttributFilterZurueck, zaehleAktiveFilter } from "@/lib/market/transfermarkt-weitere-filter";
+
+describe("Attribute-Filter zurücksetzen", () => {
+  const gesetzt = { ...LEERE_FILTER, farben: ["pow"] as never, mwMin: 5, attributMin: { speed: 4, dexterity: 3 } as never };
+  it("löscht nur die Mindestnoten je Attribut", () => {
+    const neu = setzeAttributFilterZurueck(gesetzt);
+    expect(neu.attributMin).toEqual({});
+    expect(neu.farben).toEqual(["pow"]);
+    expect(neu.mwMin).toBe(5);
+    expect(zaehleAktiveFilter(neu)).toBe(zaehleAktiveFilter(gesetzt) - 2);
+    expect(gesetzt.attributMin).not.toEqual({});
+  });
+  it("Knopf nur sichtbar, wenn eine Mindestnote gesetzt ist", () => {
+    expect(rts(createElement(WeitereFilterPanel, { filter: gesetzt, onChange: () => undefined }))).toContain("tm-attribute-zuruecksetzen");
+    expect(rts(createElement(WeitereFilterPanel, { filter: LEERE_FILTER, onChange: () => undefined }))).not.toContain("tm-attribute-zuruecksetzen");
+  });
+});
