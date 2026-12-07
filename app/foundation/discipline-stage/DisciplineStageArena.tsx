@@ -3019,6 +3019,28 @@ export default function DisciplineStageArena({
         })),
     };
   }, [matchdaySides.d2?.disciplineId, preview, ownTeamId, gameState]);
+  // WEITER ZU DISZIPLIN 2 IN DER ARENA (07.12., Chris: „basketball plötzlich mit altem HUD?“): derselbe Weg wie der
+  // Wechsel-Screen unten (`guideToSecondDiscipline`), aber als Knopf in der Kopfleiste der Vollflaeche -- man muss die Arena
+  // fuer Disziplin 2 nicht mehr verlassen. Der Host zeigt ihn erst nach dem Ende des gezeigten Spiels.
+  const zweiteDisziplinId = matchdaySides.d2?.disciplineId ?? null;
+  const andereSeiteGewertetOben =
+    activeDisciplineSide === "d1" ? (scoringProgress?.d2.scored ?? false) : (scoringProgress?.d1.scored ?? false);
+  const andereSeiteGeplantOben =
+    activeDisciplineSide === "d1" ? (scoringProgress?.d2.required ?? false) : (scoringProgress?.d1.required ?? false);
+  const weiterZuZweiter = useMemo(() => {
+    if (devMode || !zweiteDisziplinId || zweiteDisziplinId === disciplineId) return null;
+    // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung).
+    if (!activeSideScoredInSave || !andereSeiteGeplantOben || andereSeiteGewertetOben) return null;
+    const name = matchdayDisciplineOptions.find((option) => option.id === zweiteDisziplinId)?.name ?? "Disziplin 2";
+    return {
+      label: `Disziplin 2 · ${name}`,
+      gesperrt: arenaGuestLocked,
+      onWeiter: () => {
+        if (arenaGuestLocked) return;
+        setDisciplineId(zweiteDisziplinId);
+      },
+    };
+  }, [devMode, zweiteDisziplinId, disciplineId, activeSideScoredInSave, andereSeiteGeplantOben, andereSeiteGewertetOben, matchdayDisciplineOptions, arenaGuestLocked]);
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null }) => {
       if (info.disziplin !== disciplineId) return;
@@ -3525,6 +3547,7 @@ export default function DisciplineStageArena({
               onEnde: beimBattleArenaEnde,
               hud: battleArenaHudKontext,
               gebucht: battleArenaGebucht,
+              weiter: weiterZuZweiter,
             }}
           />
           {gebuchtesBattleErgebnis && (disciplineEnded || battleArenaSieger) ? (
