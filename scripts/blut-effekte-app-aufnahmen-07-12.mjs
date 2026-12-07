@@ -102,7 +102,9 @@ async function main() {
           await page.waitForTimeout(warte);
           const pk = await probe({});
           const jetzt = ((pk && pk.stoffe) || []).find((x) => x.n === traeger.n) || traeger;
-          await bild(`stoff-${stoff}-${stufe}`, { kaempfer: traeger.n, wie, stoff, stufe, x: jetzt.x, y: jetzt.y });
+          // Das Gefecht laeuft weiter: faellt der Traeger waehrend der Wartezeit wirklich, liegt seine eigene Lache (rot)
+          // ueber der Sonden-Lache (Review 07.12., Zelle "blau/Tod" der 1920er-Matrix). Vermerken, nicht verschweigen.
+          await bild(`stoff-${stoff}-${stufe}`, { kaempfer: traeger.n, wie, stoff, stufe, x: jetzt.x, y: jetzt.y, traegerGefallen: !!jetzt.down });
         }
       }
       await zeigeStufen("sonde");

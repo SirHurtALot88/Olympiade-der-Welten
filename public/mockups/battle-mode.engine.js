@@ -66676,7 +66676,8 @@
   // Schalter Blutmenge (aus/wenig/voll) je Zuschauer im Browser (localStorage), keine Spielregel, kein Stempel.
   const BLUT_TAB=(typeof window!=="undefined"&&window.__ARENA_STOFFE&&typeof window.__ARENA_STOFFE==="object")?window.__ARENA_STOFFE:null;
   const BLUT_AKTIV=!!BLUT_TAB&&PIXEL_FIGUR_AKTIV&&typeof document!=="undefined";
-  // Streifen aus scripts/baue-blut-streifen.py (neutral grau, n Bilder a w x h, Anker ax/ay, fps, boden = Bodenzeile).
+  // Streifen aus scripts/baue-blut-streifen.py (neutral grau, n Bilder a w x h, Anker ax/ay, fps, boden = Bodenzeile,
+  // rand = dunkle Kontur darunter, s. blutRand()).
   const BLUT_FX={
     spritzer_klein:{datei:"fx_blut_spritzer_klein",n:6,w:32,h:32,ax:5,ay:22,fps:15,boden:27},
     spritzer_mittel:{datei:"fx_blut_spritzer_mittel",n:8,w:58,h:36,ax:8,ay:31,fps:20,boden:32},
@@ -66685,14 +66686,14 @@
     tropfen:{datei:"fx_blut_tropfen",n:8,w:32,h:32,ax:16,ay:16,fps:12,boden:26},
     lache:{datei:"fx_blut_lache",n:24,w:104,h:64,ax:52,ay:33,fps:20,boden:53},
     funken:{datei:"fx_blut_funken",n:6,w:48,h:48,ax:24,ay:24,fps:15,boden:44},
-    splitter:{datei:"fx_blut_splitter",n:12,w:59,h:35,ax:5,ay:28,fps:20,boden:31},
+    splitter:{datei:"fx_blut_splitter",n:12,w:59,h:35,ax:5,ay:28,fps:20,boden:31,rand:1},
     glanz:{datei:"fx_blut_glanz",n:15,w:48,h:48,ax:24,ay:24,fps:18,boden:35},
     blaetter:{datei:"fx_blut_blaetter",n:12,w:56,h:40,ax:28,ay:20,fps:13,boden:34},
     bausteine:{datei:"fx_blut_bausteine",n:12,w:53,h:29,ax:23,ay:9,fps:17,boden:23},
     truemmer:{datei:"fx_blut_truemmer",n:10,w:64,h:44,ax:32,ay:32,fps:12,boden:41},
-    glut:{datei:"fx_blut_glut",n:8,w:76,h:42,ax:4,ay:33,fps:13,boden:38},
-    eissplitter:{datei:"fx_blut_eissplitter",n:8,w:48,h:40,ax:24,ay:20,fps:16,boden:36},
-    metallsplitter:{datei:"fx_blut_metallsplitter",n:9,w:48,h:48,ax:8,ay:18,fps:16,boden:41}};
+    glut:{datei:"fx_blut_glut",n:8,w:76,h:42,ax:4,ay:33,fps:13,boden:38,rand:1},
+    eissplitter:{datei:"fx_blut_eissplitter",n:8,w:48,h:40,ax:24,ay:20,fps:16,boden:36,rand:1},
+    metallsplitter:{datei:"fx_blut_metallsplitter",n:9,w:48,h:48,ax:8,ay:18,fps:16,boden:41,rand:1}};
   const BLUT_DECKEL=Object.freeze({oben:90,flecken:40,lachen:12,wartend:40});
   const BLUT_MENGEN=["aus","wenig","voll"], BLUT_SPEICHER="oly-arena-blutmenge";
   let blutMenge="voll";
@@ -66764,6 +66765,30 @@
     }catch{ c=null; }
     if(blutTonSpeicher.size>=240)blutTonSpeicher.clear();
     blutTonSpeicher.set(key,c);
+    return c;
+  }
+  // KONTUR (Review 07.12.): Splitter und Glut sind klein und haben die Farben von Stein- und Lavakulissen; ohne Rand
+  // verschwinden sie dort. Ein dunkler 1-Punkt-Rand um die Form, je Streifen EINMAL berechnet (haengt nur an der
+  // Deckkraft, nicht an der Farbe: hoechstens ein Eintrag je Streifen), vor dem Teil gezeichnet. Gesperrte Leinwand: kein Rand.
+  const blutRandSpeicher=new Map();
+  function blutRand(d){
+    let c=blutRandSpeicher.get(d.datei);
+    if(c!==undefined)return c;
+    const im=blutBild(d.datei); if(!im)return null;
+    c=null;
+    try{
+      const w=im.naturalWidth,h=im.naturalHeight, lw=document.createElement("canvas"); lw.width=w; lw.height=h;
+      const lx=lw.getContext("2d",{willReadFrequently:true}); lx.drawImage(im,0,0);
+      const q=lx.getImageData(0,0,w,h).data, aus=lx.createImageData(w,h), z=aus.data;
+      const voll=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&q[(y*w+x)*4+3]>40;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        if(voll(x,y))continue;
+        const fx=x%d.w;   // nicht ueber die Bildgrenze im Streifen greifen
+        if((fx>0&&voll(x-1,y))||(fx<d.w-1&&voll(x+1,y))||voll(x,y-1)||voll(x,y+1)){ const i=(y*w+x)*4; z[i]=14; z[i+1]=9; z[i+2]=7; z[i+3]=190; }
+      }
+      lx.clearRect(0,0,w,h); lx.putImageData(aus,0,0); c=lw;
+    }catch{ c=null; }
+    blutRandSpeicher.set(d.datei,c);
     return c;
   }
   // EINE SCHICHT = Listen + Zeichner. Die Kampf-Arena (TDM, Battlefield) hat eine (blutKampf, Uhr blutKampfUhr), die
@@ -66888,9 +66913,12 @@
       const d=BLUT_FX[o.fx], bild=d&&blutGetoent(d.datei,pal||o.pal);
       if(!bild)return;
       c.save(); c.imageSmoothingEnabled=false; c.globalAlpha=alpha;
-      if(o.glueh)c.globalCompositeOperation="lighter";
       c.translate(Math.round(o.x),Math.round(o.y)); if(o.dir<0)c.scale(-1,1);
-      c.drawImage(bild,f*d.w,0,d.w,d.h,Math.round(-d.ax*o.k),Math.round(-d.ay*o.k),Math.round(d.w*o.k),Math.round(d.h*o.k));
+      const zx=Math.round(-d.ax*o.k), zy=Math.round(-d.ay*o.k), zw=Math.round(d.w*o.k), zh=Math.round(d.h*o.k);
+      const rand=d.rand?blutRand(d):null;
+      if(rand)c.drawImage(rand,f*d.w,0,d.w,d.h,zx,zy,zw,zh);
+      if(o.glueh)c.globalCompositeOperation="lighter";
+      c.drawImage(bild,f*d.w,0,d.w,d.h,zx,zy,zw,zh);
       c.restore();
     }
     function obenZeichnen(c,jetzt){
@@ -66955,8 +66983,10 @@
     return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir};
   }
   // TREFFER: hpVorher = LP vor dem Schlag; Stufe nach dem, was wirklich an den LP ankam (Schild schluckt mit).
+  // Quick-Sim (schnelldurchAktiv): tausende Ereignisse in Sekunden bei stehender Effekt-Uhr -- nichts melden (wie der Ton
+  // in 61-01), sonst spielen danach bis zu 90 veraltete Teile auf einmal ab (Review 07.12.).
   function blutTreffer(A,Z,hpVorher,crit){
-    if(stumm||!BLUT_AKTIV||!Z||!Z.n)return;
+    if(stumm||!BLUT_AKTIV||schnelldurchAktiv||!Z||!Z.n)return;
     try{
       // Wer getroffen wird, steht (wieder): der naechste K.o. darf seinen Tod zeigen (Respawn, neues Gefecht).
       if(!Z.down)blutTotGezeigt.delete(Z);
@@ -66968,7 +66998,7 @@
   }
   // TOD: einmal je Ausschaltung (schalteAus und die Replay-Stellen koennen beide melden).
   function blutTod(A,Z){
-    if(stumm||!BLUT_AKTIV||!Z||!Z.n||blutTotGezeigt.has(Z))return;
+    if(stumm||!BLUT_AKTIV||schnelldurchAktiv||!Z||!Z.n||blutTotGezeigt.has(Z))return;
     try{
       blutTotGezeigt.add(Z);
       blutKampf.melden({stufe:"tod",name:Z.n,anteil:1,k:BLUT_K_KAMPF,...blutOrt(A,Z)},blutKampfUhr);

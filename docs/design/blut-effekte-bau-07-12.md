@@ -86,12 +86,23 @@ Mini-DM) und in der Mini-DM-Leiste.
 
 ## Eingebackenes Blut (QS-Runde)
 
-Die QS schreibt `data/generated/figuren-eingebackenes-blut.json`. Beide Formen gelten:
-`{"eintraege":[{"slug":"kaelthra","animation":"treffer","richtung":"east","status":"offen"}]}` oder eine Liste mit `art` statt
-`animation`. Status „offen“ heißt: Blut noch in der Animation. Dann setzt der Effekt für diese Figur und dieses Ereignis
-(Treffer -> `treffer`, Tod -> `tod`; eine offene Richtung genügt) kein Blut; Trockenes kommt weiter. Die Datei gibt es noch
-nicht, sie wird leer behandelt. Ist sie da: `node scripts/baue-arena-figuren.mjs` neu laufen lassen (Tabelle `blut` in
-`battle-mode.figuren.js`).
+Die QS (Branch `claude/blut-qs-07-12`, PR #2021, in diesen Branch gemergt) schreibt `data/generated/figuren-eingebackenes-blut.json`.
+Beide Formen gelten: `{"eintraege":[{"slug":"kaelthra","animation":"treffer","richtung":"east","status":"erlaubt"}]}` oder eine
+Liste mit `art` statt `animation`. Status:
+
+| Status | Bedeutung | Effekt-Schicht |
+|---|---|---|
+| `offen` | Blut noch in der Animation | sperrt |
+| `erlaubt` | eigenes Rot bewusst behalten (z. B. Tod mit viel eigenem Rot, „damit das Effektsystem dort nicht doppelt blutet“) | sperrt |
+| `belassen` | Rot ist kein Blut (Funken, Lava, Blutmagie) | sperrt |
+| `repariert` | Blut entfernt | sperrt nicht |
+
+„Sperrt“ heißt: für diese Figur und dieses Ereignis (Treffer -> `treffer…`, Tod -> `tod…`, also auch `tod2`; eine gesperrte
+Richtung genügt) setzt der Effekt kein NASSES Blut (Spritzer, Tropfen, Lache); Trockenes (Funken, Splitter, Glut, Blätter,
+Bausteine) kommt weiter. `angriff…` spielt keine Rolle (der Effekt sitzt am Getroffenen). Stand nach dem Merge (Review 07.12.):
+241 Einträge (127 erlaubt, 108 repariert, 6 belassen), Sperre für 69 Arena-Figuren (66 Tod, 3 Treffer), Tabelle `blut` in
+`battle-mode.figuren.js`. Nach jeder neuen QS-Datei: `node scripts/baue-arena-figuren.mjs`; der Test
+`tests/blut-effekte.test.ts` prüft, dass die eingecheckte Tabelle zur Datei passt.
 
 ## Wertung unberührt
 
@@ -193,7 +204,7 @@ lag 313 MB schwer und ist nicht eingecheckt, `aufnahmen.jsonl` führt alle):
 | Schwarz-Rot: dunkler Rauch | drin | `fx_bodenstaub` dunkel getönt |
 | Schalter Aus / Wenig / Voll | drin | in der Bedienleiste statt eigener Tafel; Seite Einstellungen nicht gebaut (siehe offen) |
 | Größe Spritzer zu Figur | angepasst | Kampf-Arena 1,25-fach, Mini-DM 1,35-fach; die Arena zeigt mehr Fläche als der Mockup-Ausschnitt, die Effekte wirken deshalb kleiner als im Mockup |
-| Figuren mit eingebackenem Blut | vorbereitet | Sperre greift, sobald die QS-Datei da ist |
+| Figuren mit eingebackenem Blut | drin | QS-Datei gemergt, Sperre bei offen/erlaubt/belassen (Review 07.12.) |
 | Mini-DM | gebaut, nicht aufgenommen | Schicht, Meldung je Takt und Tod sind drin; der aktuelle Spielstand hat keine Mini-DM-Runde auf dem Spieltag, Aufnahme fehlt |
 | Battlefield | gebaut, nicht aufgenommen | Meldestellen im Replay; Aufnahme fehlt |
 
@@ -222,4 +233,16 @@ Fingerabdruck nach allen Korrekturen erneut: gleich Soll (GESAMT f9631712c6ab).
   hinweg bräuchte eine Speicherstelle am Benutzer.
 - Mini-DM und Battlefield in der echten App ansehen, sobald ein Spieltag sie enthält.
 - Stufe 2 (Breaking, Fechten) nicht begonnen.
-- QS-Datei `data/generated/figuren-eingebackenes-blut.json` kommt aus der parallelen QS-Runde.
+- Lava-Treffer bleiben auf der Lava-Kulisse klein (der Glut-Streifen endet in wenigen Strichen); Vorschlag: Glut-Streifen
+  größer skalieren oder einen leuchtenden Magma-Spritzer (Spritzer-Streifen in Lavafarben, `glueh`) dazunehmen; Designfrage.
+
+## Unabhängiges Review (07.12., Opus)
+
+| Befund | Behebung |
+|---|---|
+| Sichtbefund `matrix-stoff-1920x1080.png`: Spalte „blau“, Zeile „Tod“ zeigt eine rote Lache | Keine Tönungs-Ursache. Die Aufnahme lief in einem laufenden Gefecht; der Träger Blood Cook Brutta (rot) fiel genau während der Wartezeit dieser Aufnahme wirklich (ab „schwarzrot“ fehlt die Figur in allen Zellen, Listenstand der Aufnahme: 1 Lache, 8 Flecken statt 2). Seine echte rote Lache lag noch in der fliegenden Liste und damit ÜBER der gelandeten blauen. In der 2560er-Matrix (Träger Calista) ist dieselbe Zelle blau. Gegenprobe mit dem echten Effekt-Block in Chromium: alle 13 Stoffe in allen drei Stufen und allen drei Schalterstellungen in ihrer Farbe. Die Ausschnitte sind zudem auf 256 Farben verdichtet, Grün und Blau wirken dort entsättigt (Grün-Lache in der 2560er-Matrix grau). Die Aufnahme-Datei vermerkt jetzt `traegerGefallen`. |
+| Splitter (Stein, Metall, Eis, Kristall) und Glut auf Lava- und Steinkulissen kaum zu sehen | Dunkle 1-Punkt-Kontur (`rand` in `BLUT_FX`, `blutRand()`): je Streifen einmal aus der Deckkraft berechnet (höchstens 4 Einträge), ein `drawImage` mehr je Splitter-Teil, Deckel unverändert |
+| Quick-Sim (`schnelldurchAktiv`): Effekt-Uhr steht, aber Treffer meldeten weiter; danach hätten bis zu 90 veraltete Teile und 12 Lachen an alten Orten auf einmal abgespielt | `blutTreffer`/`blutTod` melden im Quick-Sim nichts (wie der Ton in `61-01`) |
+| Sperre nur bei `offen`, die QS-Datei kennt `erlaubt`/`belassen` | siehe „Eingebackenes Blut“; Test ergänzt |
+| Wertung | kein `rr()`, kein `Math.random`, keine Felder an Kämpfern, Meldestellen lesen nur; Fingerabdruck gleich Soll (GESAMT f9631712c6ab) vor und nach den Korrekturen |
+

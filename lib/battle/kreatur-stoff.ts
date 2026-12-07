@@ -168,11 +168,20 @@ export function stoffFuer(
 // ---------------------------------------------------------------------------------------------------------------
 // EINGEBACKENES BLUT (QS-Runde 07.12., `docs/design/blut-qs-07-12.md`). Die QS schreibt
 // `data/generated/figuren-eingebackenes-blut.json`. Format (beide Schreibweisen gelten):
-//   { "eintraege": [ { "slug": "kaelthra", "animation": "treffer", "richtung": "east", "status": "offen" } ] }
-//   [ { "slug": "kaelthra", "art": "treffer", "richtung": "east", "status": "offen" } ]
-// „offen“ = in dieser Animation ist noch Blut eingebacken. Dann setzt der Effekt für diese Figur und dieses
-// Ereignis (Treffer -> `treffer`, Tod -> `tod`) kein zusätzliches Blut (trockene Stoffe dürfen kommen).
-// Fehlt die Datei oder ist sie leer, gilt: nirgends eingebacken.
+//   { "eintraege": [ { "slug": "kaelthra", "animation": "treffer", "richtung": "east", "status": "erlaubt" } ] }
+//   [ { "slug": "kaelthra", "art": "treffer", "richtung": "east", "status": "erlaubt" } ]
+// Status (Blut-QS, PR #2021):
+//   „offen“      Blut noch in der Animation (soll repariert werden),
+//   „erlaubt“    eigenes Rot bewusst behalten (z. B. Tod mit viel eigenem Rot, „damit das Effektsystem dort nicht
+//                doppelt blutet“),
+//   „belassen“   Rot ist kein Blut (Funken, Lava, Blutmagie) und bleibt,
+//   „repariert“  Blut entfernt.
+// „offen“, „erlaubt“ und „belassen“ sperren für genau diese Figur und dieses Ereignis (Treffer -> `treffer…`,
+// Tod -> `tod…`, also auch `tod2`) das zusätzliche NASSE Blut; Trockenes (Funken, Splitter, Glut …) bleibt.
+// „repariert“ und unbekannte Status sperren nicht. Fehlt die Datei oder ist sie leer, gilt: nirgends eingebacken.
+
+/** Status der QS-Datei, bei denen der Effekt kein zusätzliches Blut setzt. */
+export const BLUT_SPERR_STATUS: readonly string[] = ["offen", "erlaubt", "belassen"];
 
 export type BlutAnimation = "treffer" | "tod";
 
@@ -203,14 +212,14 @@ export function eingebackenesBlutEintraege(roh: unknown): EingebackenesBlutEintr
 
 /**
  * Je Slug die Ereignisse, für die der Effekt kein Blut setzen darf: Kürzel „t“ (Treffer) und/oder „d“ (Tod).
- * Eine Animation gilt als eingebacken, sobald EINE ihrer Richtungen „offen“ ist (vorsichtig: die Arena zeigt je nach
- * Blickrichtung Ost oder Süd).
+ * Eine Animation gilt als eingebacken, sobald EINE ihrer Richtungen gesperrt ist (vorsichtig: die Arena zeigt je nach
+ * Blickrichtung Ost oder Süd). Zweitfassungen (`tod2`, `treffer2`) zählen zu ihrem Ereignis.
  */
 export function blutSperreJeSlug(roh: unknown): Record<string, string> {
   const je: Record<string, Set<string>> = {};
   for (const e of eingebackenesBlutEintraege(roh)) {
-    if (e.status !== "offen") continue;
-    const k = e.animation === "treffer" ? "t" : e.animation === "tod" ? "d" : null;
+    if (!BLUT_SPERR_STATUS.includes(e.status)) continue;
+    const k = /^treffer\d*$/.test(e.animation) ? "t" : /^tod\d*$/.test(e.animation) ? "d" : null;
     if (!k) continue;
     (je[e.slug] ||= new Set()).add(k);
   }

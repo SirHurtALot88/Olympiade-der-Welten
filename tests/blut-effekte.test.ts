@@ -215,7 +215,7 @@ describe("Blut-Effekte · Ereignis -> Menge und Schalter", () => {
 });
 
 describe("Blut-Effekte · eingebackenes Blut (QS-Datei)", () => {
-  it("liest beide Schreibweisen, sperrt nur offene Treffer/Tod je Slug", () => {
+  it("liest beide Schreibweisen, sperrt offene Treffer/Tod je Slug", () => {
     const roh = {
       eintraege: [
         { slug: "kaelthra", animation: "treffer", richtung: "east", status: "offen" },
@@ -231,6 +231,42 @@ describe("Blut-Effekte · eingebackenes Blut (QS-Datei)", () => {
     expect(blutSperreJeSlug(roh.eintraege)).toEqual({ kaelthra: "td", tremble: "t" });
     expect(blutSperreJeSlug(null)).toEqual({});
     expect(blutSperreJeSlug(undefined)).toEqual({});
+  });
+
+  it("erlaubt und belassen sperren das nasse Blut wie offen, repariert nicht; tod2 zählt als Tod (Blut-QS PR #2021)", () => {
+    const roh = {
+      eintraege: [
+        { slug: "a", animation: "tod", richtung: "south", status: "erlaubt" },
+        { slug: "b", animation: "treffer", richtung: "east", status: "belassen" },
+        { slug: "c", animation: "treffer", richtung: "east", status: "repariert" },
+        { slug: "c", animation: "tod", richtung: "east", status: "repariert" },
+        { slug: "d", animation: "tod2", richtung: "east", status: "erlaubt" },
+        { slug: "d", animation: "treffer", richtung: "north", status: "repariert" },
+        { slug: "d", animation: "treffer", richtung: "east", status: "erlaubt" },
+        { slug: "e", animation: "angriff", richtung: "east", status: "belassen" },
+        { slug: "f", animation: "angriff2", richtung: "east", status: "erlaubt" },
+        { slug: "g", animation: "tod", richtung: "east", status: "unbekannt" },
+      ],
+    };
+    expect(blutSperreJeSlug(roh)).toEqual({ a: "d", b: "t", d: "td" });
+  });
+
+  it("die echte QS-Datei hat kein 'offen' mehr und jede Sperre trifft eine Arena-Figur", () => {
+    const roh = JSON.parse(readFileSync(path.join(WURZEL, "data", "generated", "figuren-eingebackenes-blut.json"), "utf8"));
+    const eintraege = eingebackenesBlutEintraege(roh);
+    expect(eintraege.length).toBeGreaterThan(0);
+    for (const e of eintraege) expect(["offen", "erlaubt", "belassen", "repariert"], `${e.slug}/${e.animation}`).toContain(e.status);
+    const sperre = blutSperreJeSlug(roh);
+    expect(Object.keys(sperre).length).toBeGreaterThan(0);
+    const { index, spieler } = leseArenaFigurenEingaben();
+    const figuren = baueArenaFigurenTabelle(index, spieler) as Record<string, { s: string }>;
+    const tabelle = baueArenaStoffTabelle(spieler, UEBERSCHREIBUNGEN, roh, figuren);
+    // Die generierte Arena-Datei trägt genau diese Sperren (nach `node scripts/baue-arena-figuren.mjs`).
+    const figurenJs = readFileSync(path.join(MOCKUPS, "battle-mode.figuren.js"), "utf8");
+    const zeile = figurenJs.split("\n").find((z) => z.trim().startsWith('"blut":'));
+    expect(zeile, "Tabelle blut in battle-mode.figuren.js").toBeTruthy();
+    expect(JSON.parse(`{${zeile!.trim().replace(/,$/, "")}}`).blut).toEqual(tabelle.blut);
+    expect(Object.keys(tabelle.blut).length).toBeGreaterThan(0);
   });
 
   it("die Arena-Tabelle trägt die Sperre unter dem Spielernamen, fehlende Datei = keine Sperre", () => {
@@ -264,6 +300,14 @@ describe("Blut-Effekte · reine Anzeige", () => {
     expect(block).toContain('const BLUT_AKTIV=!!BLUT_TAB&&PIXEL_FIGUR_AKTIV&&typeof document!=="undefined";');
     expect(block).toMatch(/function blutTreffer\(A,Z,hpVorher,crit\)\{\n\s+if\(stumm\|\|!BLUT_AKTIV/);
     expect(block).toMatch(/function blutTod\(A,Z\)\{\n\s+if\(stumm\|\|!BLUT_AKTIV/);
+  });
+
+  it("Quick-Sim meldet nichts; die Kontur der Splitter haengt nur an der Deckkraft (ein Eintrag je Streifen)", () => {
+    const block = blutBlock();
+    expect(block).toMatch(/function blutTreffer\(A,Z,hpVorher,crit\)\{\n\s+if\(stumm\|\|!BLUT_AKTIV\|\|schnelldurchAktiv\|\|/);
+    expect(block).toMatch(/function blutTod\(A,Z\)\{\n\s+if\(stumm\|\|!BLUT_AKTIV\|\|schnelldurchAktiv\|\|/);
+    expect(block).toContain("let c=blutRandSpeicher.get(d.datei);");
+    expect(block).toContain("blutRandSpeicher.set(d.datei,c);");
   });
 
   it("alle Listen sind gedeckelt, Flecken verblassen, Lachen bis Rundenende", () => {
