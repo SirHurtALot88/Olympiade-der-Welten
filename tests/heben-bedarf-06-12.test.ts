@@ -24,7 +24,11 @@ describe("Gewichtheben: Bedarfszeile reicht nach Sinclair genau zum Überholen",
         const r = (await seite.evaluate(
           (ss: number) => (window as unknown as { __arena: { hudDuellProbe: (a: string, b: number) => unknown } }).__arena.hudDuellProbe("gewichtheben", ss),
           saat,
-        )) as { bedarf: Z[] };
+        )) as { bedarf: (Z & { offen?: boolean })[]; offenMuster: boolean[] };
+        // 07.12.: noch Stoßversuche offen (Index 3 bis 5 liegen vor aktuell 2 bzw. 4); Stoßversuch 3/3 läuft (aktuell 5) = keiner mehr offen
+        expect(r.offenMuster, `Saat ${saat}`).toEqual([true, true, false]);
+        // Im Endstand ist nichts mehr offen: die Zeile würde im Bühnenbild nicht mehr gezeichnet
+        for (const z of r.bedarf) if (z.text != null) expect(z.offen, `Saat ${saat} ${z.n}`).toBe(false);
         for (const z of r.bedarf) {
           if (z.text == null) continue;
           gezeigt++;

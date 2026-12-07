@@ -44,6 +44,10 @@ describe("Verkaufs-Route: Vorschau auch ausserhalb des Verkaufsfensters", () => 
     expect(gateBlock).not.toMatch(/if \(!phaseGate\.allowed\) \{/);
   });
 
+  it("antwortet auf eine nicht verkaufbare Vorschau mit 200, nur der echte Verkauf mit 409 (Sichtprüfung 07.12.)", () => {
+    expect(ROUTE).toContain("{ status: dryRun || summary.canSell ? 200 : 409 }");
+  });
+
   it("rechnet die Vorschau weiterhin ueber den Vorschau-Pfad, nie ueber den Verkauf", () => {
     expect(ROUTE).toContain(
       "const summary = dryRun ? previewLocalTransfermarktSell(params) : executeLocalTransfermarktSell(params);",

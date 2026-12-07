@@ -1606,7 +1606,9 @@
           bedarf:art==="heben"?TEILNEHMER.map(u=>{ const g=hebenGegner(u), b=g?hebenBedarf(u,g):null;
             return b?{n:u.n,gegnerN:g.n,seite:u.side,duellNr:u.duellNr,fuehrt:b.fuehrt,wer:b.wer.n,ziel:b.ziel,werGroesse:b.wer.groesse,
               eigenReissen:b.eR,gegnerReissen:b.gR,eigenSumme:Math.round(u.zweikampf||0),gegnerSumme:Math.round(g.zweikampf||0),
-              text:hebenBedarfText(b,u,g),gewonnen:!!u.duellGewonnen}:{n:u.n,duellNr:u.duellNr,text:null}; }):null};
+              text:hebenBedarfText(b,u,g),gewonnen:!!u.duellGewonnen,offen:hebenStossenOffen(b.wer)}:{n:u.n,duellNr:u.duellNr,text:null}; }):null,
+          // 07.12.: hebenStossenOffen an Muster-Hebern (Stossversuch 3/3 laeuft = nicht mehr offen).
+          offenMuster:art==="heben"?[hebenStossenOffen({aktuell:2,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]}),hebenStossenOffen({aktuell:4,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]}),hebenStossenOffen({aktuell:5,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]})]:null};
       } finally { M.zurueck(g); }
     },
     // GEGENFAKTUS-SONDE (Konzept Abschnitt 7.3): "was ist ein Treffer wert?" — dieselbe Saat,

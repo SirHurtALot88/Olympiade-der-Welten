@@ -689,7 +689,7 @@
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
-    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); hudKarteOeffnen(null); }
+    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); ev.arenaVerbraucht=true; hudKarteOeffnen(null); } // Marke: die App-Huelle verlaesst die Arena dann nicht zugleich
   }
   // Leertaste LOS: der Browser klickt einen fokussierten Knopf erst beim Loslassen -- hudTaste hat die Pause schon gebucht, also den Klick abfangen.
   function hudTasteHoch(ev){

@@ -14873,11 +14873,14 @@
     HS_TASTE_AN=true;
     const taste=(ev)=>{
       if(instanzGestoppt||cv.isConnected===false){ try{ document.removeEventListener("keydown",taste); }catch(e){} HS_TASTE_AN=false; return; }
-      if(!HS||ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat||!cv.offsetParent)return;
+      if(!HS||ev.ctrlKey||ev.metaKey||ev.altKey||!cv.offsetParent)return;
       const z=ev.target, tag=z&&z.tagName;
       if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
-      if(ev.key==="r"||ev.key==="R"){ ev.preventDefault(); hsRegelnUmschalten(); }
-      else if(ev.key==="Escape"&&HS_REGELN_AN){ HS_REGELN_AN=false; }
+      // 07.12. (Sichtpruefung Fund 6): Die Taste R gehoert im Shootout dem Regel-Blatt. Wer sie verbraucht, meldet das per
+      // preventDefault und die Marke ev.arenaVerbraucht (auch bei gehaltener Taste); die App-Huelle (FoundationShell,
+      // Zurueck-Navigation) prueft die Marke und schaltet ihren Rahmen dann nicht zugleich um. Escape schliesst zuerst das Blatt, erst danach verlaesst die Huelle die Arena.
+      if(ev.key==="r"||ev.key==="R"){ ev.preventDefault(); ev.arenaVerbraucht=true; if(!ev.repeat)hsRegelnUmschalten(); }
+      else if(ev.key==="Escape"&&HS_REGELN_AN){ ev.preventDefault(); ev.arenaVerbraucht=true; if(!ev.repeat)HS_REGELN_AN=false; }
     };
     document.addEventListener("keydown",taste);
     const klick=(ev)=>{
@@ -44458,7 +44461,9 @@
           // 06.12. (docs/design/heben-kg-ticker-06-12.md): die Rechnung steht jetzt in hebenBedarf() (eine Quelle fuer Zeile und
           // Waechter), die Zeile nennt neben den kg der Groesse die Sinclair-Zahl, nach der das Duell entschieden wird.
           const bedarf=hebenBedarf(zu,gegner);
-          if(bedarf){
+          // 07.12. (Sichtpruefung): ist fuer den, der "braucht", kein Stossversuch mehr offen (der letzte laeuft schon oder ist vorbei), steht
+          // die Zeile nicht mehr: es gibt nichts mehr zu brauchen, das Urteil zeigt die Lampe.
+          if(bedarf&&hebenStossenOffen(bedarf.wer)){
             const txt=hebenBedarfText(bedarf,zu,gegner);
             ctx.font="700 10.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
             ctx.lineWidth=2.5;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -44966,6 +44971,11 @@
     if(gZ<=0)return null;
     const ziel=Math.round(gZ-eR)+1;
     return ziel>=1?{fuehrt:false,wer:zu,ziel,eZ,gZ,eR,gR}:null;
+  }
+  // Noch nicht begonnener Stossversuch (Index > aktuell) vorhanden? Reine Anzeige-Frage, kein rr().
+  function hebenStossenOffen(x){
+    const n=x&&x.aktuell!=null?x.aktuell:-1;
+    return !!(x&&(x.runden||[]).some((r,i)=>r&&r.uebung==="stossen"&&i>n));
   }
   function hebenBedarfBedarfTeil(b){ return "im Stoßen "+sinclairAnzeige(b.ziel,b.wer.groesse)+" kg ("+b.ziel+" Sinclair)"; }
   function hebenBedarfText(b,zu,gegner){
@@ -69333,7 +69343,7 @@
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
-    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); hudKarteOeffnen(null); }
+    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); ev.arenaVerbraucht=true; hudKarteOeffnen(null); } // Marke: die App-Huelle verlaesst die Arena dann nicht zugleich
   }
   // Leertaste LOS: der Browser klickt einen fokussierten Knopf erst beim Loslassen -- hudTaste hat die Pause schon gebucht, also den Klick abfangen.
   function hudTasteHoch(ev){
@@ -81095,7 +81105,9 @@
           bedarf:art==="heben"?TEILNEHMER.map(u=>{ const g=hebenGegner(u), b=g?hebenBedarf(u,g):null;
             return b?{n:u.n,gegnerN:g.n,seite:u.side,duellNr:u.duellNr,fuehrt:b.fuehrt,wer:b.wer.n,ziel:b.ziel,werGroesse:b.wer.groesse,
               eigenReissen:b.eR,gegnerReissen:b.gR,eigenSumme:Math.round(u.zweikampf||0),gegnerSumme:Math.round(g.zweikampf||0),
-              text:hebenBedarfText(b,u,g),gewonnen:!!u.duellGewonnen}:{n:u.n,duellNr:u.duellNr,text:null}; }):null};
+              text:hebenBedarfText(b,u,g),gewonnen:!!u.duellGewonnen,offen:hebenStossenOffen(b.wer)}:{n:u.n,duellNr:u.duellNr,text:null}; }):null,
+          // 07.12.: hebenStossenOffen an Muster-Hebern (Stossversuch 3/3 laeuft = nicht mehr offen).
+          offenMuster:art==="heben"?[hebenStossenOffen({aktuell:2,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]}),hebenStossenOffen({aktuell:4,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]}),hebenStossenOffen({aktuell:5,runden:[{uebung:"reissen"},{uebung:"reissen"},{uebung:"reissen"},{uebung:"stossen"},{uebung:"stossen"},{uebung:"stossen"}]})]:null};
       } finally { M.zurueck(g); }
     },
     // GEGENFAKTUS-SONDE (Konzept Abschnitt 7.3): "was ist ein Treffer wert?" — dieselbe Saat,

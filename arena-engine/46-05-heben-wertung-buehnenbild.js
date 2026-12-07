@@ -166,7 +166,9 @@
           // 06.12. (docs/design/heben-kg-ticker-06-12.md): die Rechnung steht jetzt in hebenBedarf() (eine Quelle fuer Zeile und
           // Waechter), die Zeile nennt neben den kg der Groesse die Sinclair-Zahl, nach der das Duell entschieden wird.
           const bedarf=hebenBedarf(zu,gegner);
-          if(bedarf){
+          // 07.12. (Sichtpruefung): ist fuer den, der "braucht", kein Stossversuch mehr offen (der letzte laeuft schon oder ist vorbei), steht
+          // die Zeile nicht mehr: es gibt nichts mehr zu brauchen, das Urteil zeigt die Lampe.
+          if(bedarf&&hebenStossenOffen(bedarf.wer)){
             const txt=hebenBedarfText(bedarf,zu,gegner);
             ctx.font="700 10.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
             ctx.lineWidth=2.5;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -674,6 +676,11 @@
     if(gZ<=0)return null;
     const ziel=Math.round(gZ-eR)+1;
     return ziel>=1?{fuehrt:false,wer:zu,ziel,eZ,gZ,eR,gR}:null;
+  }
+  // Noch nicht begonnener Stossversuch (Index > aktuell) vorhanden? Reine Anzeige-Frage, kein rr().
+  function hebenStossenOffen(x){
+    const n=x&&x.aktuell!=null?x.aktuell:-1;
+    return !!(x&&(x.runden||[]).some((r,i)=>r&&r.uebung==="stossen"&&i>n));
   }
   function hebenBedarfBedarfTeil(b){ return "im Stoßen "+sinclairAnzeige(b.ziel,b.wer.groesse)+" kg ("+b.ziel+" Sinclair)"; }
   function hebenBedarfText(b,zu,gegner){
