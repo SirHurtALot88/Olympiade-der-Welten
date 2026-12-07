@@ -128,9 +128,19 @@ const PRUEFUNG = `(() => {
     const ellipsis = st.textOverflow === "ellipsis";
     const klemmt = (st.webkitLineClamp && st.webkitLineClamp !== "none") || (st.getPropertyValue("-webkit-line-clamp") || "none") !== "none";
     // Wirklich gekappt nur, wenn der TEXT ueber den Kasten hinausragt (nicht bloss eine breitere Dekoration/Schraegung):
-    const r = document.createRange();
-    r.selectNodeContents(e);
-    const tb = r.getBoundingClientRect(), eb = e.getBoundingClientRect();
+    // Nur die Textknoten messen (nicht Dekorations-Kinder wie die Schraegung im bc-hero, 07.12.): Vereinigung ihrer Boxen.
+    const tb = { left: Infinity, right: -Infinity, bottom: -Infinity };
+    const tbw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let tn = tbw.nextNode(); tn; tn = tbw.nextNode()) {
+      if (!(tn.nodeValue || "").trim()) continue;
+      const r = document.createRange();
+      r.selectNodeContents(tn);
+      const b = r.getBoundingClientRect();
+      if (b.width < 1) continue;
+      tb.left = Math.min(tb.left, b.left); tb.right = Math.max(tb.right, b.right); tb.bottom = Math.max(tb.bottom, b.bottom);
+    }
+    const eb = e.getBoundingClientRect();
+    if (tb.right === -Infinity) continue;
     if (/^[\s\u2605\u2606\u2022\u00b7*]+$/.test(text) || /fill|bar|balken|meter/i.test(typeof e.className === "string" ? e.className : "")) continue; // Sterne-/Fuellbalken kappen absichtlich
     const textRaus = tb.right > eb.right + 1.5 || tb.left < eb.left - 1.5;
     const textUnten = tb.bottom > eb.bottom + 1.5;
@@ -187,10 +197,15 @@ const PRUEFUNG = `(() => {
     if (!sichtbar(e)) continue;
     if (e.closest("input, select, textarea, [contenteditable]")) continue;
     if (hatFarbklasse(e)) continue;
+    // Delta-Baustein: traegt ein Kind (Klasse bc-delta) die Farbe, ist die Zahl gefaerbt (Fehlalarm 06.12.)
+    if (e.querySelector('[class*="bc-delta"]')) continue;
     const eltern = e.parentElement;
     const farbe = getComputedStyle(e).color;
     const elternFarbe = eltern ? getComputedStyle(eltern).color : farbe;
     if (farbe !== elternFarbe) continue; // eigene Farbe gesetzt
+    // Farbe kommt von einer Klasse weiter oben (z. B. .bz.pos b): als gefaerbt gelten gesaettigte Farben (Gruen/Rot/Gold), nicht Grau/Weiss
+    const kan = (farbe.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
+    if (kan.length === 3 && Math.max(...kan) - Math.min(...kan) > 45) continue;
     add("plusminus", e, t, "Farbe " + farbe + " = Elternfarbe, keine Farbklasse");
   }
 
@@ -212,6 +227,9 @@ const PRUEFUNG = `(() => {
     const e = n.parentElement;
     if (!e || ["SCRIPT", "STYLE", "NOSCRIPT", "OPTION", "TEXTAREA"].includes(e.tagName)) continue;
     if (e.closest("script, style, [data-nextjs-dialog], nextjs-portal, [data-nextjs-toast]")) continue;
+    // Inhalt eines zugeklappten <details> ist nicht zu sehen (Fehlalarm Saison-Vorschau 07.12.)
+    const dt = e.closest("details");
+    if (dt && !dt.open && !e.closest("summary")) continue;
     const text = n.nodeValue || "";
     if (!text.trim() || !sichtbar(e)) continue;
     for (const [re, name] of ID_MUSTER) {
@@ -272,13 +290,26 @@ async function bereit(page, aktiveSchiene) {
   return erreicht;
 }
 
+async function offeneBlaetterSchliessen(page) {
+  for (const n of [/^Erledigt$/, /^Sp(ä|ae)ter$/, /^Verstanden$/, /^Schlie(ß|ss)en$/]) {
+    const b = page.getByRole("dialog").getByRole("button", { name: n });
+    if (await b.first().isVisible().catch(() => false)) await b.first().click({ timeout: 3000 }).catch(() => {});
+  }
+}
+
 async function pruefeSeite(page, ctx, name, vp, fehlerSammler, aktiveSchiene) {
   const [w, h] = vp;
-  await page.keyboard.press("Escape").catch(() => {});
+  // KEIN Escape/Backspace: beides ist in der App "zurueck" (use-foundation-keyboard-navigation.ts) und warf den Waechter auf die
+  // vorherige Ansicht bzw. nach about:blank zurueck (Ursache des "Schienenklick kommt nicht an", 07.12.). Offene Blaetter per Knopf schliessen.
+  await offeneBlaetterSchliessen(page);
+  // Maus aus der Schiene nehmen: nach einem Schienenklick liegt sie dort, die Schiene bleibt aufgeklappt und deckt die Ansicht im Bild ab.
+  await page.mouse.move(vp[0] - 3, Math.round(vp[1] / 2)).catch(() => {});
   const erreicht = await bereit(page, aktiveSchiene);
   if (!erreicht) {
     // Nicht die falsche (alte) Seite pruefen: als Fund melden und weiter.
-    const f = { art: "navigation", selektor: `foundation-nav-${aktiveSchiene}`, text: "", detail: "Ansicht nach 90 s nicht aktiv (Schienenpunkt ohne aria-current)", ansicht: name, breite: w, hoehe: h, schwere: "hoch", bild: null };
+    const diag = await page.evaluate(() => `url=${location.pathname}${location.search} aktiv=${[...document.querySelectorAll('[data-testid^="foundation-nav-"][aria-current="page"]')].map((e) => e.getAttribute("data-testid")).join(",") || "-"}`).catch(() => "keine Diagnose");
+    console.log("  Diagnose:", diag);
+    const f = { art: "navigation", selektor: `foundation-nav-${aktiveSchiene}`, text: "", detail: "Ansicht nach 90 s nicht aktiv (Schienenpunkt ohne aria-current), " + diag, ansicht: name, breite: w, hoehe: h, schwere: "hoch", bild: null };
     alleFunde.push(f);
     ansichtenErgebnis.push({ ansicht: name, breite: w, hoehe: h, funde: 1, bild: null });
     console.log(`${name.padEnd(34)} ${w}x${h}  NICHT ERREICHT`);
@@ -352,7 +383,11 @@ async function main() {
             // Klick kann vor der Hydration verpuffen: bis zu dreimal klicken, sonst per URL laden.
             for (let v = 0; v < 3 && !geklickt; v++) {
               await btn.first().click({ timeout: 20000 });
-              geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: v === 0 ? 90000 : 30000 }).then(() => true).catch(() => false);
+              geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: v === 0 ? 25000 : 15000 }).then(() => true).catch(() => false);
+            }
+            if (!geklickt) {
+              // App-Fund: der Schienenklick selbst kam nicht an (Ersatz: URL laden, damit die Ansicht trotzdem geprueft wird)
+              alleFunde.push({ art: "navigation", selektor: `foundation-nav-${a.id}`, text: "", detail: "Schienenklick kam nach 3 Versuchen nicht an (Ansicht per URL geladen), aktiv: " + await page.evaluate(() => [...document.querySelectorAll('[data-testid^="foundation-nav-"][aria-current="page"]')].map((e) => e.getAttribute("data-testid")).join(",") || "-").catch(() => "?"), ansicht: a.id, breite: w, hoehe: h, schwere: "hoch", bild: null });
             }
           }
           if (!geklickt) {
@@ -365,19 +400,40 @@ async function main() {
           await pruefeSeite(page, ctx, a.id, vp, sammler, a.schiene ? getDefaultAktiv(a.id) : null);
           // Reiter der Ansicht durchklicken (nur die, die in der Seite selbst liegen, nicht die Schiene)
           if (MIT_REITER) {
-            const reiter = await page.evaluate(() => {
+            const holeReiter = () => page.evaluate(() => {
               const sicht = (e) => { const b = e.getBoundingClientRect(); const st = getComputedStyle(e); return b.width > 4 && b.height > 4 && st.visibility !== "hidden" && st.display !== "none"; };
+              document.querySelectorAll("[data-sw-reiter]").forEach((e) => e.removeAttribute("data-sw-reiter"));
               const kandidaten = [...document.querySelectorAll('[role="tab"], [data-testid*="reiter"], [data-testid*="-tab-"], [data-testid$="-tab"]')].filter((e) => sicht(e) && !e.closest(".foundation-sidebar, nav.foundation-sidebar"));
               const gesehen = new Set();
-              return kandidaten.map((e) => ({ id: e.getAttribute("data-testid") || "", text: (e.textContent || "").trim().slice(0, 30), aktiv: e.getAttribute("aria-selected") === "true" || /is-active|aktiv|active/.test(e.className || "") })).filter((r) => { const k = r.id || r.text; if (!k || gesehen.has(k)) return false; gesehen.add(k); return true; });
+              const aus = [];
+              kandidaten.forEach((e, i) => {
+                const id = e.getAttribute("data-testid") || "";
+                const text = (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30);
+                const aktiv = e.getAttribute("aria-selected") === "true" || /is-active|aktiv|active/.test(e.className || "");
+                const k = id || text;
+                if (!k || gesehen.has(k)) return;
+                gesehen.add(k);
+                e.setAttribute("data-sw-reiter", String(i));
+                aus.push({ nr: i, id, text, aktiv });
+              });
+              return aus;
             });
-            for (const r of reiter.filter((x) => !x.aktiv).slice(0, 8)) {
+            const reiter = await holeReiter();
+            for (const r of reiter.filter((x) => !x.aktiv).slice(0, 12)) {
+              const name = r.id || r.text;
               try {
-                const loc = r.id ? page.getByTestId(r.id).first() : page.getByRole("tab", { name: r.text }).first();
-                await loc.click({ timeout: 8000 });
-                await pruefeSeite(page, ctx, `${a.id}#${r.id || r.text}`, vp, sammler, null);
+                // Reiter-Markierung kann nach einem Klick (Neuaufbau) fehlen: neu markieren und per Namen wiederfinden
+                let loc = page.locator(`[data-sw-reiter="${r.nr}"]`).first();
+                if (!(await loc.count())) {
+                  const neu = await holeReiter();
+                  const m = neu.find((x) => (x.id || x.text) === name);
+                  if (!m) { console.log(`  Reiter ${name} nach Neuaufbau weg`); continue; }
+                  loc = page.locator(`[data-sw-reiter="${m.nr}"]`).first();
+                }
+                await loc.click({ timeout: 5000 }).catch(async () => { await loc.evaluate((e) => e.click()); });
+                await pruefeSeite(page, ctx, `${a.id}#${name}`, vp, sammler, null);
               } catch (e) {
-                console.log(`  Reiter ${r.id || r.text} nicht klickbar: ${String(e.message).split("\n")[0]}`);
+                console.log(`  Reiter ${name} nicht klickbar: ${String(e.message).split("\n")[0]}`);
               }
             }
           }

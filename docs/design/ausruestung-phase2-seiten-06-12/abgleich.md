@@ -43,4 +43,4 @@ Platzbedarf: Die Kaderliste der Einsatzliste hatte keinen Platz für zwei Spalte
 
 ## Arena
 
-Die Aufschlüsselung zeigt „Ausrüstung“ als eigenen Schritt (Kern, `arena-wert-rechnung.ts`, Test `ausruestung-phase2-wirkung.test.ts`); die Einsatzliste speist denselben Schritt (`rechneArenaWert(…, ausruestung)`). Eine Aufnahme der Arena-Seite gehört nicht zu diesem Schritt (keine Seitenänderung).
+Die Aufschlüsselung zeigt „Ausrüstung“ als eigenen Schritt (Kern, `arena-wert-rechnung.ts`, Test `ausruestung-phase2-wirkung.test.ts`); die Einsatzliste speist denselben Schritt (`rechneArenaWert(…, ausruestung)`). Nachgeholt am 07.12. (Prod-Build, Kopie des Live-Abbilds, neun Teile im Lager, Automatisch ausgerüstet): `app-arena-aufschluesselung-1920x1080.jpg` und `-2560x1440.jpg` zeigen die Aufschlüsselung von Blood Cook Brutta mit der Zeile „Ausrüstung +0,1“ zwischen „Mutator“ und „Arena-Wert“ (Summe 50,3, passt zur Einsatzliste). `app-einsatz-rechnung-2560x1440-07-12.jpg` (und 1920): Rechnung je Affix, der Grund „nur in SOC-Disziplinen“ des blassen Affixes steht vollständig, nichts abgeschnitten. Drin.
