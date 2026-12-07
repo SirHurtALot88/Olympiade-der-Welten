@@ -49,7 +49,9 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
     `POST /api/finance/vorstand` hinter `authorizeServerRoomWrite`.
 - **Verkaufen ist immer erlaubt — keine Kadergrößen-Bremse (Chris, 24.11., „für immer“).** Ob ein Spieler geht (Verkauf,
   Vertragsende, Auflösung), entscheidet allein der Wert, nie Opt, Soll, Minimum oder Pflichtkader als Grenze; die Kadergröße
-  steuert nur, wie viel danach nachgekauft wird. Wer unter das Minimum verkauft, kauft im selben Fenster nach. Kein Agent baut
+  steuert nur, wie viel danach nachgekauft wird. **Vertragsende (Chris, 07.12., wörtlich: „vertragsende ist immer MIT verkaufswert dem
+  aktuellen also dem MW*FAktor = VK“):** Läuft ein Vertrag aus bzw. wird ein Spieler freigegeben, bucht das Team den aktuellen
+  Verkaufswert (Marktwert × Verkaufsfaktor) als Erlös, so wie der Code es heute tut; „ablösefrei“ gilt nicht mehr. Wer unter das Minimum verkauft, kauft im selben Fenster nach. Kein Agent baut
   wieder eine Größenbremse auf Verkäufe ein. **Ob verkauft wird, ist eine Kosten-Nutzen-Abwägung** (Angebot, Leistung, Ersatz,
   Gehalt, Kadertiefe als Belastung, Finanzierung), **kein fester Preisfaktor; Verkäufe unter Marktwert sind erlaubt** (Chris,
   24.11.; `verkaufsAbwaegung` in `lib/ai/organic-squad/utility.ts`, Stempel `wirtschaftsRegeln.verkaufSchwellen`, Doku
