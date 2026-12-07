@@ -1,5 +1,6 @@
 "use client";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState } from "react";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { getInitials } from "@/lib/foundation/tabs/foundation-format-render-helpers";
@@ -894,7 +895,7 @@ function NlTrainingPlayerRow({
                   : `Klasse ${row.player.className} — trainiert die eigene Klasse.`
               }
             >
-              {row.player.className}
+              <KlassenFarbTag className={row.player.className} mitAchse={false} />
               {trainsOtherClass ? ` · trainiert ${currentTrainingClassLabel}` : " · aktiv"}
             </small>
           </span>

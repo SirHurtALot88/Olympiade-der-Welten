@@ -1,5 +1,6 @@
 "use client";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useMemo, useState, type CSSProperties } from "react";
 
@@ -971,7 +972,7 @@ function ListenAnsicht({
             <tr key={s.id} onClick={() => onOpen(s)} className={s.verletzt ? "verl" : undefined}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b>{s.name}</b> <small>{s.row.player.className}</small>
+                <b>{s.name}</b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} /></small>
               </td>
               <td className="bc-t">{s.ovr != null ? de(s.ovr, 0) : "—"}</td>
               <td className="bc-t">{formatPpKarte(s.pps)}</td>

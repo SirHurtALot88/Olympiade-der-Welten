@@ -927,7 +927,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
       ? { playerId: z.item.playerId, name: z.item.name, className: z.item.className, portraitUrl: bild, wert: kandidatWert.schaetzung, text: kandidatWert.text }
       : null;
   const wirkungen: RangWirkung[] = z && k.vorbereitung ? DISZIPLINEN.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(z.sicht, d))) : [];
-  const kasse = baueKasseDraft({ kasse: mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z ? preis : null, maxAbloese: mein.maxAbloese });
+  const kasse = baueKasseDraft({ kasse: mein.freigabeAbloese ?? mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z ? preis : null, maxAbloese: mein.maxAbloese });
   return (
     <section className="pan" id="l-ich" data-testid="draft-mein">
       {z ? (

@@ -11,6 +11,7 @@
  * Mehrspieler: das aktive Team kommt aus `viewerTeamId` (= `activeManagerTeamId`), die Merkliste aus dem aktiven Besitzer.
  * Schrift nur ueber die Tokens `--bc-haus` / `--bc-zahl` (= `--schrift-haus` / `--schrift-zahl`).
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -1049,7 +1050,7 @@ export default function SpielerModern(props: SpielerModernProps) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={(getPlayerPortraitModel(z.player).thumbSrc ?? getPlayerPortraitModel(z.player).src) as string} alt="" loading="lazy" />
               ) : null}</span>
-              <span><b>{z.name}</b><small>{z.klasse} · MW {de(z.mw ?? 0)} C</small></span>
+              <span><b>{z.name}</b><small><KlassenFarbTag className={z.klasse} mitAchse={false} /> · MW {de(z.mw ?? 0)} C</small></span>
               <strong className="t" title="Player Points je 10 C Marktwert">{de(z.ppJe10 ?? 0, 2)}<small> PP/10 C</small></strong>
             </div>
           ))}
