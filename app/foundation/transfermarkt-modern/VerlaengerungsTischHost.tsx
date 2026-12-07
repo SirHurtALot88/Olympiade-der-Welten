@@ -6,6 +6,7 @@ import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import "./transfermarkt-modern.css";
@@ -63,6 +64,7 @@ export default function VerlaengerungsTischHost(props: {
         eignungText={null}
         wirkungen={[]}
         raengeWennErGeht={kaderraengeWennErGeht(gameState, subjekt.teamId, subjekt.playerId)}
+        erwartetePp={besteEignungMitPp(player?.disciplineRatings, disziplinNamen)}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? null}
         teamGehalt={teamGehalt}

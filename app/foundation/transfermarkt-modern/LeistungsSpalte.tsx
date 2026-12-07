@@ -155,6 +155,14 @@ export default function LeistungsSpalte({ info, modus, laedt }: { info: Verhandl
                     </b>
                   </div>
                 ) : null}
+                {info.kader.ligaOvrRang != null ? (
+                  <div className="gz" data-testid="tisch-liga-ovr-rang">
+                    <span>Liga-Rang OVR</span>
+                    <b className="t">
+                      {info.kader.ligaOvrRang}.<small>von {info.kader.ligaOvrVon}</small>
+                    </b>
+                  </div>
+                ) : null}
               </>
             ) : (
               <div className="hin">{modus === "kauf" ? "Ohne Scouting kein Vergleich mit deinem Kader." : "—"}</div>

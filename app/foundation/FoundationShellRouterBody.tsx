@@ -168,7 +168,7 @@ const SpielerKurzprofilHost = dynamic(() => import("@/app/foundation/spielerprof
   ssr: false,
   loading: () => null,
 });
-const FoundationRosterSellPeekDrawer = dynamic(() => import("@/app/foundation/teams-v2/FoundationRosterSellPeekDrawer"), {
+const VerkaufsEinschaetzung = dynamic(() => import("@/app/foundation/transfermarkt-modern/VerkaufsEinschaetzung"), {
   ssr: false,
   loading: () => null,
 });
@@ -2151,10 +2151,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
           />
-          {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte den
-              Drawer selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
+          {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
+              Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
           {props.marketSellPeekSubject ? (
-            <FoundationRosterSellPeekDrawer
+            <VerkaufsEinschaetzung
+              gameState={gameState}
               subject={props.marketSellPeekSubject}
               preview={props.marketSellPeekPreview}
               busy={props.marketSellPeekBusy}

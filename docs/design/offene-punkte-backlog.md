@@ -114,8 +114,8 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | erledigt 06.12. (Kommentar nennt jetzt das tatsächliche Verhalten: laufender Build wird nie abgebrochen, wartende Läufe ersetzt GitHub durch den neuesten; Server holt immer das Tag des neuesten main-Commits) | Liste 29.11. |
 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
 | `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | erledigt 06.12. (Datei samt `NlMarketBeforeAfterRow` und altem Rendertest weg, Wächter auf `VerkaufsTisch` umgezogen; Funde: Board-Bilanz im Fenster fehlt, toter Hook `useMarketSellDerivations`) | Liste 29.11., Branch `claude/verkauf-alt-host-weg-06-12` |
-| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
-| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
+| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | erledigt 07.12. (neues Fenster `VerkaufsEinschaetzung`, alte Randleiste samt CSS weg; `docs/design/transfermarkt-verkauf-verhandlung-07-12.md`) | Liste 29.11. |
+| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | teils gebaut 07.12. (Apron-Balken, erwartete PP, Liga-Rang OVR); offen: Kassensturz, Nachher-Gehalt, Potenzial, Einsatzplätze/Depth-Chart-Link, Nebenweg-Etikett, Teamangebote (kein Konzept) | Liste 29.11. |
 | Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
 | Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | gebaut 06.12. (Ablauf-Leiste, Ansage-Tafel, Regel-Blatt R); offen: Sichtprüfung in der echten App (Speicherlimit), Sprungsteuerung N/E bewusst nicht | `docs/design/shootout-hud-06-12.md` |
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |

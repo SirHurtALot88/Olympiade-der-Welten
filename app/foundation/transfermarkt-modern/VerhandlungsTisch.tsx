@@ -24,6 +24,7 @@ import WerbeklauselBlock from "./WerbeklauselBlock";
 import LeistungsSpalte from "./LeistungsSpalte";
 import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstand";
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
+import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 
 /**
@@ -62,6 +63,8 @@ export type TischProps = {
   wirkungen: RangWirkung[];
   /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
   raengeWennErGeht?: RangWirkung[] | null;
+  /** Verlängerung (Mockup): erwartete PP je Einsatz in seiner besten Disziplin, aus der Eignung (`erwartetePp`, Näherung „≈“). */
+  erwartetePp?: { disziplinName: string; eignung: number; pp: number } | null;
   disziplinNamen: Record<string, string>;
   cash: number | null;
   teamGehalt: number | null;
@@ -560,6 +563,8 @@ export default function VerhandlungsTisch(props: TischProps) {
   const warumZeilen = [...warumGruende, ...warumHinweise];
   // Team-Fit nur, wo es eine Quelle gibt (Kauf-Liste oder Aufschlüsselung der Vorschau) — kein „–“-Platzhalter.
   const fitZeigen = props.fit != null || fitPunkte != null || Boolean(props.mercenary);
+  // Apron (Mockup „Verlängerung“): aus der Geld-Tafel des Teams, dieselben Linien wie die Abrechnung am Saisonende.
+  const apron = props.geld?.daten.apron ?? null;
   const kannVerhandeln = Boolean(stand) && !laedt && !beschaeftigt;
   const kannAbschliessen = antwort?.art === "ja" && stand?.canDo === true && !gesperrt && !beschaeftigt;
   const sliderMin = forderung != null ? forderung * 0.7 : 0;
@@ -649,6 +654,17 @@ export default function VerhandlungsTisch(props: TischProps) {
                 {!stand && <div className="n"><i>·</i><span>Vorschau lädt …</span></div>}
               </div> : null}
             </div>
+            {props.erwartetePp ? (
+              <div className="dsp tisch-pp" data-testid="tisch-erwartete-pp">
+                <h4>{props.erwartetePp.disziplinName} · erwartete PP je Einsatz</h4>
+                <div className="regler">
+                  <div className="o">
+                    <strong className="t">{de(props.erwartetePp.pp, 1)}</strong>
+                    <small>Eignung {Math.round(props.erwartetePp.eignung)}<br />Top ≈ 5 PP</small>
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
           {/* Leistung (28.11.): was der Spieler gebracht hat und wie er drauf ist — gezeigt = gebucht, im Nebel vom Server vergroebert. */}
           <LeistungsSpalte info={stand?.info ?? null} modus={modus} laedt={!stand} />
@@ -843,6 +859,23 @@ export default function VerhandlungsTisch(props: TischProps) {
                   <div className="z"><span>Kader</span><b className="t">{stand?.rosterBefore ?? props.kader ?? "—"}{stand?.rosterAfter != null && <> → {stand.rosterAfter}</>}<small>Minimum {props.kaderMin ?? 8}</small></b></div>
                 )}
               </div>
+              {modus === "verl" && apron ? (
+                <>
+                  <h4>Apron · Gehaltssumme gegen Liga-Median</h4>
+                  <div className="apron" data-testid="tisch-apron" title="Bemessen wird das verhandelte Jahresgehalt aller Verträge; die Linien liegen am Median der Liga und wandern mit ihm (Abrechnung am Saisonende).">
+                    <div className="apron-kopf">
+                      <span className="t">{betragC(apron.basis)}</span>
+                      <b className={apron.zone === "unter" ? "plus" : "minus"}>{APRON_ZONE_TEXT[apron.zone]}</b>
+                    </div>
+                    <div className="apron-balken">
+                      <i className={`fuellung ${apron.zone}`} style={{ width: `${Math.min(100, (apron.basis / (apron.linie2 * 1.15)) * 100)}%` }} />
+                      <i className="marke" style={{ left: `${(apron.linie1 / (apron.linie2 * 1.15)) * 100}%` }} />
+                      <i className="marke" style={{ left: `${(apron.linie2 / (apron.linie2 * 1.15)) * 100}%` }} />
+                    </div>
+                    <div className="apron-fuss"><span>Linie 1: {de(apron.linie1, 1)} · Linie 2: {de(apron.linie2, 1)}</span></div>
+                  </div>
+                </>
+              ) : null}
               {stand?.klausel ? (
                 <WerbeklauselBlock
                   zeilen={stand.klausel.zeilen}
