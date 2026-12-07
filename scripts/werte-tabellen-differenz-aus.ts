@@ -40,6 +40,7 @@ type Zeile = {
   variante: string;
   marge: number;
   feld: number | null;
+  wertungsModus: "team" | "solo" | null;
 };
 
 const args = process.argv.slice(2);
@@ -75,9 +76,11 @@ const holen = (k: string) => {
 for (const z of zeilen) {
   if (z.pod || !(typeof z.verhaeltnis === "number" && z.verhaeltnis > 0)) continue;
   const m = holen(`${z.d}|duell|${z.variante}`);
-  m.margen.push(z.marge);
+  // Solo: die Duellbilanz selbst (wie die Buchung seit 07.12., ohne Dauer-Faktor); Abzuege vor dieser Aenderung trugen die geteilte Marge.
+  const marge = z.wertungsModus === "solo" && z.seiten ? Math.abs(z.seiten[0] - z.seiten[1]) : z.marge;
+  m.margen.push(marge);
   if (z.seiten) m.nativ.push(Math.abs(z.seiten[0] - z.seiten[1]));
-  if (z.feld != null) m.jeFeld.set(z.feld, [...(m.jeFeld.get(z.feld) ?? []), z.marge]);
+  if (z.feld != null) m.jeFeld.set(z.feld, [...(m.jeFeld.get(z.feld) ?? []), marge]);
   m.quellen.add(z.quelle);
 }
 // PODS: Paar-Abstaende je Pod.

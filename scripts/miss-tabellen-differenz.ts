@@ -37,6 +37,14 @@ const QUELLE = opt("quelle") ?? "live";
 const KLONE = Number(opt("klone") ?? 4);
 const AUS = opt("aus") ?? "/tmp/tabellen-differenz.jsonl";
 const START = Number(opt("start") ?? 0);
+/**
+ * `--fokus basketball:dreier,football:goalline`: jeder Spieltag des Klons spielt diese beiden Disziplinen im genannten Format
+ * (Kadergroessen des Spielplans bleiben je Spieltag), damit die Varianten aus Chris' Beispiel dicht gemessen werden.
+ */
+const FOKUS = (opt("fokus") ?? "")
+  .split(",")
+  .filter(Boolean)
+  .map((x) => x.split(":") as [string, string]);
 
 if (!argv.includes("--wegwerf")) {
   console.error("Nur mit --wegwerf (und OLY_APP_SQLITE_PATH auf eine Wegwerf-Kopie).");
@@ -76,6 +84,19 @@ const ANDERS = (m: string) => (m === "solo" ? "team" : m === "team" ? "solo" : m
 function richteKlonEin(gs: GameState, i: number): GameState {
   const ss = gs.seasonState as unknown as Record<string, unknown>;
   const fv = ss.formatVarianten as { ziehung?: Record<string, Record<string, string>>; wertung?: Record<string, string> } | undefined;
+  if (FOKUS.length === 2) {
+    const alle = (gs.seasonState.disciplineSchedule ?? []).flatMap((e) => [e.discipline1, e.discipline2]).filter((x) => x != null);
+    const vorlage = (d: string) => alle.find((x) => x!.disciplineId === d);
+    const setze = (slot: (typeof alle)[number], d: string) => {
+      const v = vorlage(d);
+      return slot && v ? { ...slot, disciplineId: d, displayName: v.displayName, category: v.category } : slot;
+    };
+    gs.seasonState.disciplineSchedule = (gs.seasonState.disciplineSchedule ?? []).map((e) => ({
+      ...e,
+      discipline1: setze(e.discipline1, FOKUS[0]![0]),
+      discipline2: setze(e.discipline2, FOKUS[1]![0]),
+    })) as typeof gs.seasonState.disciplineSchedule;
+  }
   const plan = gs.seasonState.disciplineSchedule ?? [];
   if (fv?.ziehung) {
     const ziehung: Record<string, Record<string, string>> = { ...fv.ziehung };
@@ -86,7 +107,8 @@ function richteKlonEin(gs: GameState, i: number): GameState {
         const eintrag = d ? FORMAT_VARIANTEN[d] : undefined;
         const varianten = eintrag?.freigegeben ? eintrag.formate : undefined;
         if (!d || !varianten || varianten.length < 2) continue;
-        ziehung[e.matchdayId] = { ...(ziehung[e.matchdayId] ?? {}), [d]: varianten[zaehler % varianten.length]!.id };
+        const fokus = FOKUS.find(([fd]) => fd === d)?.[1];
+        ziehung[e.matchdayId] = { ...(ziehung[e.matchdayId] ?? {}), [d]: fokus ?? varianten[zaehler % varianten.length]!.id };
         zaehler += 1;
       }
     }

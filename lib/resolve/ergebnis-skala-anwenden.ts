@@ -99,7 +99,14 @@ export function wendeErgebnisSkalaE1An(input: {
     zeile.ergebnisSkala = "e1";
     // Dieselbe Marge, die E1 liest (Quelle der Disziplin: nativ, relativ oder Leistung) -- Grundlage der Tabellen-Differenz
     // und ihrer kuenftigen Nachmessung an echten Spieltagen.
-    const skalaMarge = margeFuerAnker(ergebnisSkalaAnker(input.disciplineId, "duell", input.playerCount, variante), e1Eingabe);
+    // WERTUNGSMODUS (Chris 07.12.: „bei 1v1 müsste es dann 5:0 direkt da stehen ... gilt für ALLE Berechnugen vno solo und
+    // team“): im Solo-Modus ist die Marge die Duellbilanz -- der Dauer-Faktor (Punkte je Blockzahl) gilt dort nicht. E1 teilt
+    // sie trotzdem (ein 6:0 im Eiskunstlauf-Solo wurde so zu D = 1); die Tabellen-Differenz nimmt die echte Bilanz.
+    const soloOhneFaktor = zeile.wertungsModus === "solo" && mf !== 1;
+    const skalaEingabe = soloOhneFaktor
+      ? { ...e1Eingabe, marge: typeof zeile.marge === "number" ? zeile.marge : 0, seiten: zeile.duellSeiten ?? null }
+      : e1Eingabe;
+    const skalaMarge = margeFuerAnker(ergebnisSkalaAnker(input.disciplineId, "duell", input.playerCount, variante), skalaEingabe);
     zeile.tabellenSkala = { variante, marge: rundeMarge(skalaMarge), feld: feldVon(input.playerCount) };
     if (td) {
       const wert = tabellenDifferenzDuell({ disciplineId: input.disciplineId, playerCount: input.playerCount, variante, outcome, marge: skalaMarge });

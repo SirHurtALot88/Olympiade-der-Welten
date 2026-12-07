@@ -14,6 +14,7 @@
 
 import { WERTUNGS_MODUS_MARKE } from "@/lib/resolve/wertungs-modus";
 import { useMemo, useState } from "react";
+import { tabellenDifferenzText, tabellenDifferenzTitel } from "@/lib/foundation/tabellen-differenz-anzeige";
 
 import "./spieltagswertung-modern.css";
 import { mutatorAufloesung, mutatorTrefferSumme } from "@/lib/foundation/discipline-stage/mutator-aufloesung";
@@ -83,16 +84,9 @@ function vz(wert: number): string {
 function ton(wert: number): string {
   return Math.abs(wert) < 0.05 ? "null" : wert > 0 ? "plus" : "minus";
 }
-/** Tabellen-Differenz immer mit einer Nachkommastelle und Vorzeichen: „+7,2“, „−1,0“, „±0,0“. */
-function tdText(wert: number): string {
-  if (Math.abs(wert) < 0.05) return "±0,0";
-  return `${wert > 0 ? "+" : "−"}${de(Math.abs(wert))}`;
-}
-/** Tooltip der Tabellen-Differenz: was sie ist und die rohe Differenz der Disziplin daneben. */
-function tdTitel(wert: number, roh: string | null | undefined, einheit: string | null | undefined): string {
-  const rohTeil = roh ? ` · rohe Differenz ${roh}${einheit ? ` ${einheit}` : ""}` : "";
-  return `Tabellen-Differenz ${tdText(wert)}: so fließt das Ergebnis ins Punkteverhältnis der Tabelle ein${rohTeil}`;
-}
+/** Text und Tooltip der Tabellen-Differenz: dieselben Helfer wie `ergebnisMitTabellenDifferenz` (gezeigt = gebucht). */
+const tdText = tabellenDifferenzText;
+const tdTitel = tabellenDifferenzTitel;
 /** Chip der Tabellen-Differenz einer Seite (gezeigt = gebucht = sortiert); `null` ohne gebuchten Wert. */
 function TdChip({ seite, className = "df" }: { seite: WertungsSeitenWerte; className?: string }) {
   const td = seite.tabellenDifferenz;

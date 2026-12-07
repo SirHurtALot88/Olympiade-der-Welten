@@ -36,6 +36,7 @@ import {
 } from "@/lib/foundation/ergebnis-anzeige";
 import type { MatchdayTeamModifiers } from "@/lib/foundation/matchday-team-modifiers";
 import { teileNachLiga } from "@/lib/season/liga-raenge";
+import { ergebnisMitTabellenDifferenz, gebuchteTabellenDifferenz } from "@/lib/foundation/tabellen-differenz-anzeige";
 
 export type WertungsSeite = "d1" | "d2";
 export type WertungsLiga = "liga1" | "liga2";
@@ -134,8 +135,7 @@ export type WertungsEingabe = {
  * Vierergruppe. Eine Nachkommastelle; `null` ohne gebuchten Wert.
  */
 export function tabellenDifferenzVon(ergebnis: MatchdayPanelSideResult | null | undefined): number | null {
-  const v = ergebnis?.verhaeltnis;
-  return typeof v === "number" && Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
+  return gebuchteTabellenDifferenz(ergebnis?.verhaeltnis);
 }
 
 /** Offensive einer Seite: eigenes Ergebnis auf der 0-10-Skala (Duell `skala[0]`, Gruppe `skala`), sonst 0. */
@@ -200,21 +200,24 @@ function seitenWerte(
       zahl = { art: "besiegt", werte: [nGegner - duell.gegner, nEigen - duell.eigen] };
     }
   }
-  const tabellenDifferenz = tabellenDifferenzVon(ergebnis);
+  const duellMitTd = duell
+    ? ergebnisMitTabellenDifferenz({
+        disciplineId: disziplin?.disciplineId ?? null,
+        seiten: [duell.eigen, duell.gegner],
+        verhaeltnis: duell.verhaeltnis,
+        anzeige: zahl,
+        skala: duell.skala ?? null,
+        wertungsModus: duell.wertungsModus ?? null,
+        gewichthebenFormat: duell.gewichthebenFormat ?? null,
+      })
+    : null;
+  const tabellenDifferenz = duellMitTd ? duellMitTd.tabellenDifferenz : tabellenDifferenzVon(ergebnis);
   return {
     aufgedeckt: true,
     punkte,
     ergebnis,
-    anzeige: duell
-      ? duellErgebnisAnzeige({
-          disciplineId: disziplin?.disciplineId ?? null,
-          seiten: [duell.eigen, duell.gegner],
-          anzeige: zahl,
-          skala: duell.skala ?? null,
-          wertungsModus: duell.wertungsModus ?? null,
-          gewichthebenFormat: duell.gewichthebenFormat ?? null,
-        })
-      : null,
+    // Rohergebnis in der Einheit des Wertungsmodus und Tabellen-Differenz aus EINER Funktion (gezeigt = gebucht).
+    anzeige: duellMitTd?.roh ?? null,
     verhaeltnis: duell?.verhaeltnis ?? null,
     gruppe: gruppe
       ? {

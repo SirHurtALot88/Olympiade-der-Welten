@@ -151,3 +151,31 @@ describe.runIf(gemessen)("Tabellen-Differenz: Chris' Beispiele (gemessene Knoten
     expect(goal(4)).toBeLessThan(dreier(56));
   });
 });
+
+describe("ergebnisMitTabellenDifferenz: Rohergebnis in der Einheit des Modus plus Tabellen-Differenz (eine Funktion)", () => {
+  it("Fechten Team-Score: 85 : 57 Treffer, daneben die gebuchte Tabellen-Differenz", async () => {
+    const { ergebnisMitTabellenDifferenz } = await import("@/lib/foundation/tabellen-differenz-anzeige");
+    const e = ergebnisMitTabellenDifferenz({ disciplineId: "fechten", seiten: [85, 57], verhaeltnis: 4.04, wertungsModus: "team" });
+    expect(e.roh.nativ).toBe("85 : 57");
+    expect(e.roh.diff).toBe("+28");
+    expect(e.roh.wertungsModus).toBe("team");
+    expect(e.tabellenDifferenz).toBe(4);
+    expect(e.text).toBe("+4,0");
+    expect(e.titel).toContain("+28");
+  });
+
+  it("Fechten Solo: 5 : 0 Duelle, Verlierer mit Minus", async () => {
+    const { ergebnisMitTabellenDifferenz } = await import("@/lib/foundation/tabellen-differenz-anzeige");
+    const e = ergebnisMitTabellenDifferenz({ disciplineId: "fechten", seiten: [0, 5], verhaeltnis: -6.3, wertungsModus: "solo" });
+    expect(e.roh.nativ).toBe("0 : 5");
+    expect(e.roh.wertungsModus).toBe("solo");
+    expect(e.text).toBe("−6,3");
+  });
+
+  it("ohne gebuchten Wert keine erfundene Zahl", async () => {
+    const { ergebnisMitTabellenDifferenz } = await import("@/lib/foundation/tabellen-differenz-anzeige");
+    const e = ergebnisMitTabellenDifferenz({ disciplineId: "basketball", seiten: [152, 96], verhaeltnis: null });
+    expect(e.tabellenDifferenz).toBeNull();
+    expect(e.text).toBeNull();
+  });
+});
