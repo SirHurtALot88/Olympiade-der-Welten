@@ -134,7 +134,7 @@ const KADERFAMILIE_PFAD = process.env.OLY_KADER_FAMILIE
   || path.join(WURZEL, "data/generated/kaderfamilie-live-save.json");
 const BASISLINIE_PFAD = process.env.OLY_RANGTREUE_BASISLINIE
   || path.join(WURZEL, "data/generated/rangtreue-basislinie.json");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync) ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
 if (!existsSync(BASISLINIE_PFAD)) {
   console.error(`Keine Basislinie unter ${BASISLINIE_PFAD} — erst mit scripts/baue-rangtreue-basislinie.mjs bauen.`);

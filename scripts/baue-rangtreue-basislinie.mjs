@@ -46,7 +46,7 @@ const SEITE = pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")
 const KADERFAMILIE_PFAD = process.env.OLY_KADER_FAMILIE
   || path.join(WURZEL, "data/generated/kaderfamilie-live-save.json");
 const ZIEL = path.join(WURZEL, "data/generated/rangtreue-basislinie.json");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync) ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
 // GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): Standard "sym" (Gastkader je Disziplin wie die Heimseite
 // nach Disziplinwert geordnet), Rueckweg --gast-unsortiert / --alt-sonde. Der Modus wird als `gastModus` in die Basislinie
