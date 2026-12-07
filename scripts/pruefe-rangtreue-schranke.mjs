@@ -76,6 +76,7 @@ import path from "node:path";
 import {
   disziplinMessen, ladeKaderFamilieAusDatei, baueSynthetischeKaderFamilie,
   oeffneSpurtMischungsSeite, spurtFormatAnteile, messeSpurtMischungRho, RHO_MINDESTSCHRANKE,
+  gastModusAusArgs, familieFuerGastModus, gastModusText,
 } from "./lib/rangtreue-messung.mjs";
 import { ARENA_RESOLVED_DISCIPLINE_IDS } from "../lib/resolve/battle-mode-arena-team-points";
 
@@ -142,6 +143,20 @@ if (!existsSync(BASISLINIE_PFAD)) {
 const basislinie = JSON.parse(readFileSync(BASISLINIE_PFAD, "utf8"));
 const disziplinIds = Object.keys(basislinie.disziplinen);
 
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): Standard "sym" -- der Gastkader jeder Paarung wird je
+// Disziplin wie die Heimseite nach Disziplinwert geordnet, damit der Aufstellungs-Rueckfall der Engine auf beiden Seiten die
+// besten n stellt (wie im echten Spiel, in dem beide Seiten aufstellen). Rueckweg: --gast-unsortiert / --alt-sonde.
+// Eine Basislinie ohne Feld `gastModus` stammt aus der alten Sonde ("alt"). Basislinie und Messung muessen denselben Modus
+// haben, sonst vergleicht der relative Waechter zwei verschiedene Messgroessen -- das ist rot, nicht still.
+const GAST_MODUS = gastModusAusArgs(process.argv.slice(2));
+const BASIS_GAST_MODUS = basislinie.gastModus ?? "alt";
+if (BASIS_GAST_MODUS !== GAST_MODUS) {
+  console.error(`Basislinie (${BASISLINIE_PFAD}) steht im Gast-Modus "${BASIS_GAST_MODUS}", die Messung im Modus "${GAST_MODUS}".`);
+  console.error("Basislinie im passenden Modus neu bauen: node scripts/baue-rangtreue-basislinie.mjs [spiele]");
+  process.exit(1);
+}
+console.log(gastModusText(GAST_MODUS));
+
 let kaderFamilie;
 const geladen = ladeKaderFamilieAusDatei(KADERFAMILIE_PFAD);
 if (geladen) kaderFamilie = geladen.familie;
@@ -166,7 +181,7 @@ try {
 
   for (const d of disziplinIds) {
     const basis = basislinie.disziplinen[d];
-    const z = await disziplinMessen(seite, d, { n: basislinie.spiele, kaderFamilie });
+    const z = await disziplinMessen(seite, d, { n: basislinie.spiele, kaderFamilie: familieFuerGastModus(kaderFamilie, d, GAST_MODUS) });
     if (z.fehler) {
       zeilen.push({ d, fehler: z.fehler });
       rot = true;
@@ -206,7 +221,7 @@ try {
     spurtAnteile = await spurtFormatAnteile(zusatzSeite);
     // Weniger als drei Formate: das Gate der Formatwahl ist kaputt, die "Mischung" waere ein Einzelformat.
     if (Object.keys(spurtAnteile).length < 3) { spurtGateDefekt = true; rot = true; }
-    const r = await messeSpurtMischungRho(zusatzSeite, { n: basislinie.spiele, kaderFamilie });
+    const r = await messeSpurtMischungRho(zusatzSeite, { n: basislinie.spiele, kaderFamilie: familieFuerGastModus(kaderFamilie, "spurt", GAST_MODUS) });
     const spurtAbsolutPflicht = ARENA_RESOLVED_DISCIPLINE_IDS.has("spurt") && !ABNAHME_OFFEN.has("spurt");
     for (const [name, z] of [["spurt-mischung", r.mischung], ["spurt-klassisch", r.einzelformate.klassisch],
                              ["spurt-hatz", r.einzelformate.hatz], ["spurt-hyrox", r.einzelformate.hyrox]]) {

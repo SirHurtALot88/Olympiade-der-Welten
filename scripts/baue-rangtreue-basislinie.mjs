@@ -35,6 +35,7 @@ import path from "node:path";
 import {
   disziplinMessen, ladeKaderFamilieAusDatei, baueSynthetischeKaderFamilie,
   oeffneSpurtMischungsSeite, spurtFormatAnteile, messeSpurtMischungRho,
+  IST_GAST_SCHALTER, gastModusAusArgs, familieFuerGastModus, gastModusText,
 } from "./lib/rangtreue-messung.mjs";
 
 const SCHRANKE_BODEN = 0.05;
@@ -47,8 +48,13 @@ const KADERFAMILIE_PFAD = process.env.OLY_KADER_FAMILIE
 const ZIEL = path.join(WURZEL, "data/generated/rangtreue-basislinie.json");
 const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
-const SPIELE = Number(process.argv[2] || 24);
-const NUR_ROH = process.argv.slice(3);
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): Standard "sym" (Gastkader je Disziplin wie die Heimseite
+// nach Disziplinwert geordnet), Rueckweg --gast-unsortiert / --alt-sonde. Der Modus wird als `gastModus` in die Basislinie
+// geschrieben; pruefe-rangtreue-schranke.mjs misst nur gegen eine Basislinie desselben Modus.
+const GAST_MODUS = gastModusAusArgs(process.argv.slice(2));
+const posArgs = process.argv.slice(2).filter((a) => !IST_GAST_SCHALTER(a));
+const SPIELE = Number(posArgs[0] || 24);
+const NUR_ROH = posArgs.slice(1);
 const MISCHUNG_NEU = NUR_ROH.length === 0 || NUR_ROH.includes("spurt-mischung");
 const NUR = NUR_ROH.filter((d) => d !== "spurt-mischung");
 
@@ -58,6 +64,7 @@ if (geladen) { kaderFamilie = geladen.familie; kaderQuelle = geladen.quelle; }
 
 // try/finally: ein abgestuerzter Browser darf keinen Chromium-Prozess hinterlassen (s.
 // derselbe Kommentar in miss-alle-disziplinen.mjs).
+console.log(gastModusText(GAST_MODUS));
 const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 const disziplinen = {};
 let zusatzmessungen = null;
@@ -76,7 +83,7 @@ try {
   const alleDisz = (NUR_ROH.length && !NUR.length) ? [] : (NUR.length ? NUR : await seite.evaluate(() => window.__arena.motoren()));
 
   for (const d of alleDisz) {
-    const z = await disziplinMessen(seite, d, { n: SPIELE, kaderFamilie });
+    const z = await disziplinMessen(seite, d, { n: SPIELE, kaderFamilie: familieFuerGastModus(kaderFamilie, d, GAST_MODUS) });
     if (z.fehler) { console.log(`${d.padEnd(20)} — ${z.fehler}`); continue; }
     const schranke = Math.round(Math.max(SCHRANKE_BODEN, SCHRANKE_ANTEIL * z.spielSpan) * 1000) / 1000;
     disziplinen[d] = {
@@ -95,7 +102,7 @@ try {
     const ms = await oeffneSpurtMischungsSeite(browser, SEITE, kaderFamilie[0], { formModus: "echt", fehler: fehlerSeite });
     const anteile = await spurtFormatAnteile(ms);
     if (Object.keys(anteile).length < 3) throw new Error("Spurt-Mischung: Formatwahl liefert keine Mischung " + JSON.stringify(anteile));
-    const r = await messeSpurtMischungRho(ms, { n: SPIELE, kaderFamilie });
+    const r = await messeSpurtMischungRho(ms, { n: SPIELE, kaderFamilie: familieFuerGastModus(kaderFamilie, "spurt", GAST_MODUS) });
     zusatzmessungen = {};
     for (const [name, z] of [["spurt-mischung", r.mischung], ["spurt-klassisch", r.einzelformate.klassisch],
                              ["spurt-hatz", r.einzelformate.hatz], ["spurt-hyrox", r.einzelformate.hyrox]]) {
@@ -118,6 +125,10 @@ if (!zusatzmessungen && existsSync(ZIEL)) zusatzmessungen = JSON.parse(readFileS
 // Zusatzblock wird ersetzt (kein Totalueberschreiben wie bei einer Disziplinliste, s. Kopfkommentar).
 if (NUR_ROH.length && !NUR.length) {
   const alt = JSON.parse(readFileSync(ZIEL, "utf8"));
+  if ((alt.gastModus ?? "alt") !== GAST_MODUS) {
+    console.error(`Basislinie steht im Gast-Modus ${alt.gastModus ?? "alt"}, diese Messung in ${GAST_MODUS}: erst die ganze Basislinie neu bauen.`);
+    process.exit(1);
+  }
   alt.zusatzmessungen = zusatzmessungen;
   alt.zusatzmessungenGemessenAm = new Date().toISOString();
   writeFileSync(ZIEL, JSON.stringify(alt, null, 1));
@@ -133,6 +144,7 @@ const basislinie = {
     "bauen mit: node scripts/baue-rangtreue-basislinie.mjs [spiele]",
   gemessenAm: new Date().toISOString(),
   spiele: SPIELE,
+  gastModus: GAST_MODUS,
   kaderFamilieQuelle: kaderQuelle,
   disziplinen,
   ...(zusatzmessungen ? { zusatzmessungen, zusatzmessungenGemessenAm: new Date().toISOString() } : {}),

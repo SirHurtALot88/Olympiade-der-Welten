@@ -29,6 +29,8 @@
 //   node scripts/miss-star-paartreue.mjs [spiele] <disziplin> [disziplin ...]
 //   node scripts/miss-star-paartreue.mjs 24 basketball
 //   node scripts/miss-star-paartreue.mjs 24 basketball hockey     (Kontrollzahl Hockey)
+//   node scripts/miss-star-paartreue.mjs 24 tennis --node --gast-unsortiert   (Node-Motor, alte Sonde)
+// Seit 07.12. misst das Skript standardmaessig symmetrisch (Gast sortiert, s. GAST-MODUS unten).
 // ===================================================================================
 import { chromium } from "playwright";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -39,6 +41,7 @@ import {
   ladeKaderFamilieAusDatei, baueSynthetischeKaderFamilie,
   IST_STAFFEL_PAAR_SCHALTER, staffelPaarSchalterAusArgs, setzeStaffelPaarSonde, staffelPaarSchalterText,
   IST_KONTAKT_SCHALTER, kontaktSchalterAusArgs, setzeKontaktSchalter, kontaktSchalterText,
+  IST_GAST_SCHALTER, gastModusAusArgs, familieFuerGastModus, gastModusText,
 } from "./lib/rangtreue-messung.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,7 +55,12 @@ const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const alleArgs = process.argv.slice(2);
 const STAFFEL_PAAR_SCHALTER = staffelPaarSchalterAusArgs(alleArgs);
 const KONTAKT_SCHALTER = kontaktSchalterAusArgs(alleArgs);   // --kontakt=..., s. rangtreue-messung.mjs
-const roheArgs = alleArgs.filter((a) => !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a));
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): Standard "sym" (Gastkader je Disziplin wie die Heimseite
+// nach Disziplinwert geordnet), Rueckweg --gast-unsortiert / --alt-sonde. --node: Node-Motor statt Chromium (wie
+// miss-alle-disziplinen.mjs; gleiche Zahlen, ohne Browser).
+const GAST_MODUS = gastModusAusArgs(alleArgs);
+const NODE = alleArgs.includes("--node");
+const roheArgs = alleArgs.filter((a) => !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_GAST_SCHALTER(a) && a !== "--node");
 const SPIELE = Number(roheArgs[0] || 24);
 const DISZIPLINEN = roheArgs.slice(1);
 if (!DISZIPLINEN.length) {
@@ -130,13 +138,20 @@ function population(spieleListe) {
 }
 
 // -----------------------------------------------------------------------------------
-const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+const browser = NODE ? null : await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+let nodeSeite = null;
 let zeilen = [], fehler = [];
 try {
-  const seite = await browser.newPage();
-  seite.on("pageerror", (e) => fehler.push(String(e)));
-  await seite.goto(SEITE, { waitUntil: "domcontentloaded" });
-  await seite.waitForFunction(() => window.__arena && window.__arena.disziplinProbe, null, { timeout: 30000 });
+  let seite;
+  if (NODE) {
+    const { oeffneNodeSeite } = await import("./lib/node-arena-seite.mjs");
+    seite = nodeSeite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
+  } else {
+    seite = await browser.newPage();
+    seite.on("pageerror", (e) => fehler.push(String(e)));
+    await seite.goto(SEITE, { waitUntil: "domcontentloaded" });
+    await seite.waitForFunction(() => window.__arena && window.__arena.disziplinProbe, null, { timeout: 30000 });
+  }
   // OLY_FORM_MODUS=echt (wie miss-alle-disziplinen.mjs, P4 docs/design/formkarten-motor-p4-11-11.md):
   // Einsatzlisten-Szenario je Seite statt der Ersatzkarte. Ohne die Variable unveraendert.
   // Ergaenzt 17.11. fuer die Star-Abnahme beim Scharfschalten des Spurt-Kontakts (Ersatz- UND Echtmodus).
@@ -156,7 +171,8 @@ try {
     const gebaut = await baueSynthetischeKaderFamilie(seite);
     kaderFamilie = gebaut.familie; kaderQuelle = gebaut.quelle;
   }
-  console.log(`Kader-Quelle: ${kaderQuelle} (${kaderFamilie.length} Paarungen)\n`);
+  console.log(`Kader-Quelle: ${kaderQuelle} (${kaderFamilie.length} Paarungen)`);
+  console.log(gastModusText(GAST_MODUS) + (NODE ? "\nMotor: Node (--node)" : "") + "\n");
 
   for (const d of DISZIPLINEN) {
     const start = Date.now();
@@ -164,7 +180,7 @@ try {
     try {
       x = await seite.evaluate(
         ([d, n, familie]) => window.__arena.disziplinProbe(d, { n, kaderFamilie: familie }),
-        [d, SPIELE, kaderFamilie],
+        [d, SPIELE, familieFuerGastModus(kaderFamilie, d, GAST_MODUS)],
       );
     } catch (e) { zeilen.push({ d, fehler: String(e).slice(0, 100) }); continue; }
     if (x.fehler) { zeilen.push({ d, fehler: x.fehler }); continue; }
@@ -201,7 +217,8 @@ try {
     });
   }
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
+  if (nodeSeite) nodeSeite.schliessen();
 }
 
 console.log("G1*-Sternspieler-/Paartreue-Messung — kaderfest, " + SPIELE + " Spiele je Kader-Paarung\n");
