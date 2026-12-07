@@ -52,8 +52,8 @@ export interface WidgetInput {
   /** Umsatz je Berliner Kalendertag (Schlüssel JJJJ-MM-TT, Umsatz inkl. Käufer-Versand wie `monat`); fehlender Tag = 0. null = nicht geladen. */
   tageUmsatz?: Record<string, number> | null;
   versand?: WidgetVersandInput | null;
-  /** Meistverkauft diese Kalenderwoche, bereits sortiert (`topSellersThisWeek`), Name wie im Einkauf. */
-  topSeller?: { name: string; stueck: number; id?: string | null }[] | null;
+  /** Umsatzstärkste Artikel im laufenden Monat, bereits sortiert (`topSellersThisMonthByRevenue`), Name wie im Einkauf. */
+  topSeller?: { name: string; stueck: number; umsatz: number; id?: string | null }[] | null;
   /** Je Teil der Name eines fehlgeschlagenen Ladevorgangs (nur zur Diagnose, ohne Details). */
   fehler?: string[];
 }
@@ -122,6 +122,10 @@ export interface WidgetVersand {
 export interface WidgetTopSeller {
   name: string;
   stueck: number;
+  umsatz: number;
+  /** Umsatz im Monat, „86 €“. */
+  wertText: string;
+  /** Wie `wertText`: die App bis Version 1.2 zeigt dieses Feld rechts in der Zeile an. */
   stueckText: string;
   /** Artikel in LEC, null ohne Artikel. */
   link: string | null;
@@ -139,6 +143,8 @@ export interface WidgetAntwort {
   tage: WidgetTage | null;
   versand: WidgetVersand | null;
   topSeller: WidgetTopSeller[] | null;
+  /** Überschrift der Top-Seller, „Top-Seller Dezember · Umsatz“ (App ab 1.3). */
+  topSellerTitel: string;
   /** Absolute Pfade für Tipp-Ziele (KWGT setzt den Host davor). */
   links: { lec: string; bestellungen: string; einkauf: string; forecast: string };
   /** Teile, die nicht geladen werden konnten (dann ist der Teil null). */
@@ -194,6 +200,7 @@ export function standText(now: Date): string {
 }
 
 const berlinTag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" });
+const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const tagKurz = (key: string): string => `${key.slice(8, 10)}.${key.slice(5, 7)}.`;
 
 /** Berliner Kalendertag (JJJJ-MM-TT) zu einem Zeitpunkt; dieselbe Rechnung wie `dayKey` in orders/days.ts. */
@@ -309,7 +316,8 @@ export function baueWidget(input: WidgetInput): WidgetAntwort {
     renner: renner(input.renner),
     tage: tage(key, input.tageUmsatz, input.plan),
     versand: versand(key, input.versand),
-    topSeller: input.topSeller ? input.topSeller.map((z) => ({ name: z.name, stueck: z.stueck, stueckText: `${z.stueck} St.`, link: artikelLink(z.id) })) : null,
+    topSeller: input.topSeller ? input.topSeller.map((z) => ({ name: z.name, stueck: z.stueck, umsatz: cent(z.umsatz), wertText: euroText(z.umsatz), stueckText: euroText(z.umsatz), link: artikelLink(z.id) })) : null,
+    topSellerTitel: `Top-Seller ${MONATE[Number(key.slice(5, 7)) - 1]} · Umsatz`,
     links: { lec: "/", bestellungen: "/bestellungen", einkauf: "/einkauf", forecast: "/forecast" },
     fehlerTeile: input.fehler ?? [],
   };
@@ -328,8 +336,8 @@ export function widgetAlsText(w: WidgetAntwort): string {
   } else out.push("Renner leer: –");
   if (w.versand) out.push(w.versand.offen > 0 ? `Zu verschicken: ${w.versand.offen} (${w.versand.aeltesteText})` : "Zu verschicken: 0");
   if (w.topSeller && w.topSeller.length > 0) {
-    out.push("Top-Seller Woche:");
-    w.topSeller.forEach((z, i) => out.push(`${i + 1}. ${z.name} ${z.stueckText}`));
+    out.push(`${w.topSellerTitel}:`);
+    w.topSeller.forEach((z, i) => out.push(`${i + 1}. ${z.name} ${z.wertText}`));
   }
   out.push(`Stand ${w.standText}`);
   return out.join("\n");
