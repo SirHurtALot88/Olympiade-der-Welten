@@ -119,6 +119,70 @@ symmetrisch), nur über Freigabe-Stufe und Vertrauen.
   KI-Teams rechnen dasselbe ohne Meldung. Nichts wird delegiert (es wird nichts entschieden), kein Spieltag wartet auf die Bilanz. **Fog of War:**
   fremde Teams zeigen nur den Rang der Transferphase.
 
-## Prüfungen
+## Abgleich gegen das Mockup (Bilder 1920×1080, 2560×1440, 1710×1112)
 
-Ergebnisse siehe Abschnitt „Prüfergebnisse“ unten.
+Aufnahmen der echten App: `docs/design/transfer-bilanz-bau-07-12/` (`app-01-bilanz-*`, `app-02-detail-*`, `app-03-detail-letzter-*`, `app-04-karte-*`,
+`app-05-postfach-*`), daneben die Mockup-Bilder in `docs/design/transfer-bilanz-vorstand-07-12/`. Keine Seitenscroll, keine Überlappung, kein
+gekappter Text in den beiden Reiter-Ansichten (Messung im Browser: `scrollHeight`/`scrollWidth` der Wurzel gleich der Sichtfläche, keine
+Ellipsis-Funde in `.tbl`). Auf „Nach dem Spieltag“ scrollen die schon vorhandenen Listen in sich (wie vorher), die Karte kostet dort eine Zeile Höhe.
+
+| Mockup-Element | Stand |
+|---|---|
+| Kopf: Vorstand, Satz, Stempel „Transferphase“, Rang, vier Kacheln | drin |
+| Tabelle der Neuzugänge, 15 Spalten, sortierbar, Zeilenklick öffnet das Detail | drin (Plus grün, Minus rot, Null grau; langer Name bricht um statt zu überlappen) |
+| Erwartung gegen Ergebnis, Preis-Leistung als Punktwolke | drin (Punktwolke aus den echten Neuzugängen der Liga, Liga-Median aus den Daten) |
+| Karte „Gegenprobe: wer ging, wer kam“ (im Mockup als „Idee“ markiert) | **angepasst**: ersetzt durch „Transferphase der Liga“ (Rang und Kürzel aller Teams der Liga). Das erfüllt Entscheidung 5 sichtbar; die Gegenprobe braucht die Abgänge mit ihren Vorjahres-Zahlen und bleibt eine Idee |
+| „So urteilt der Vorstand“: Gewichte, Stufen, Meter, Wirkung aufs Vertrauen | drin; „Vorschlag“ ist jetzt „gebucht“ bzw. „nur Anzeige“; Halbzeit und Saison-Wert stehen in der Stufenzeile (+0,30 … −0,30 als Saison-Summe) |
+| Detail: Auswahl, Bild, Kaufdaten, Vorstandssatz | drin |
+| Detail: Raster der Einsätze, Teambeste gold, nicht aufgestellt gestrichelt, verletzt schraffiert | drin (verletzt aus den Verletzungsereignissen, `ausfallTage`) |
+| Detail: Beste Disziplinen, Kaderrang nach PP mit Linie „die besten 6“, Erwartung gegen heute, Rechenweg, „Richtig eingesetzt?“, Knöpfe | drin; die Knöpfe öffnen Spielerprofil, Einsatzliste, Verkaufen-Dialog des aktiven Teams |
+| Ansicht „Meldung und Karte“ | nicht als Reiter (war Erklärung): die **Inbox-Meldung** (Absender Vorstand) und die **Karte auf „Nach dem Spieltag“** sind drin |
+| Hero-Band mit Slots (Vertrauen, Freigabe, Neuzugänge, Transferphase) | **angepasst**: der Kopf ist der des Office; der Reiter „Bilanz“ zeigt das Urteil als Wert, Vertrauen und Freigabe stehen im Reiter „Vorstand“. Bis 2100 px zeigen alle Office-Reiter ohne Symbol und Zusatzzeile (sonst kappte der sechste Reiter die Titel) |
+| „Form- und Moral-Verlauf“ | fehlt bewusst (steht auch im Entwurf: nur „Kauf gegen heute“) |
+| Moral am Kauftag (Spalte, Detail) | drin, bei Käufen ohne Schnappschuss der Stand beim nächsten Spieltag (Rückfallregel) |
+
+Korrekturschleife: erste Aufnahme zeigte (1) abgeschnittene Reiter-Titel im Kopf, (2) zusammengequetschte Umschalter, (3) Plus/Minus der Tabelle weiß,
+(4) langen Namen über dem Stempel, (5) „Rang 1 von 1“ (Rang nur über das ausgegebene Team), (6) Absender „Liga & Spielplan“ statt „Vorstand“;
+alle behoben und neu aufgenommen.
+
+## Review und Verbesserungen gegenüber dem Mockup
+
+* Wirkung als Vorstandsziel statt eigener Schreibweg (kein Doppelbuchen, Halbzeit sofort im Wert und in der Freigabe); Eintrag zählt nicht als
+  verfehltes Ziel (kein Druck, kein Flow-Blocker) und fließt nicht in den KI-Bias.
+* PP aus dem Ledger (normiert), nicht aus `scoreContribution`; Einsätze je Team getrennt.
+* Rang über alle 32 Teams, auch wenn nur ein Team ausgegeben wird; Teile ohne Daten (Draft ohne Ablöse) werden aus den Gewichten herausgenommen statt
+  als 0 gezählt.
+* Erwartung wird beim manuellen Kauf mit der Unterschrift eingefroren, überall sonst vor dem nächsten Spieltag (Rückfallregel).
+* Postfach-Absender „Vorstand“, Titel „dein Neuzugang“/„deine 4 Neuzugänge“, kompakter Meldungstext.
+* Moral-Gesicht in Farbe plus Zahl, Klassen in Klassenfarbe mit Icon, Zahlen ohne Notenstufe daneben (Stil-Regeln).
+
+## Prüfergebnisse
+
+* Fingerabdruck der Wertung: `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` → **gleich Soll** (GESAMT 7149de1b9551).
+* Tests (`npx vitest run … --pool=forks --maxWorkers=2`): `tests/transfer-bilanz.test.ts` (Stufen, Gewichte, Mindestprobe, Ledger-Gleichheit,
+  Draft Saison 1 ohne Vertrauen, Saisongrenze ±0,30, Halbzeit plus Ende, Buchung bei Spieltag 10 und 20, Idempotenz, Notbremse, Mehrspieler, Postfach,
+  lebendes Vertrauen, Verletzung), `tests/transfer-bilanz-regel-stempel.test.ts` (Stempel, Rückweg, Notbremse, nur ab Saisonwechsel),
+  `tests/transfer-bilanz-ansicht.test.tsx` (Ansichten, Fog), dazu die bestehenden Suiten zu Zielen, Office, Postfach, Stempeln und Buchungsweg (alle grün).
+* `tsc --noEmit -p tsconfig.next.json` ohne Fehler, ESLint auf allen neuen und geänderten Dateien ohne Meldung.
+* `scripts/pruefe-saisonwechsel-stempel.ts stempel <save>` am Live-Abbild: roh „–“, geladen „S2 alt“, Abfrage „alt wirkt=false“, 0 Fehler.
+* **Messung an drei echten Spielständen auf Spieltag 10** (Abbild-Kopien `swnjlk`, `hwz8fk`, `1hf25q`, je 32 KI-Teams, Rechnung 50 bis 75 ms):
+  Team-Gesamtstufen (kein Urteil / Fehlgriff / Enttäuschend / Solide / Gut / Volltreffer) 5/2/10/7/5/3, 1/3/6/11/6/5, 2/2/7/11/4/6; Liga-Schnitt der
+  Saison-Wirkung −0,014 / +0,019 / +0,023 (nahe 0, symmetrisch), mittlerer Betrag 0,12 bis 0,13. Je Spieler liegen Fehlgriff und Volltreffer bei
+  14 bis 22 %, also über den im Entwurf angepeilten rund 10 %; die Schwellen sind Chris' freigegebene Startwerte und bleiben, ein Nachziehen
+  (flachere Leistungs-Steigung) wäre eine eigene Entscheidung.
+
+## Sichtprüfung (wie gemacht)
+
+Abbild aus `live-save` (frisch, `pruefe-spiegel-frische`), Kopie in `/tmp`. Chris' Spielstand steht in Saison 2, Spieltag 2: die Kopie wurde mit dem
+Auto-Run der App bis Spieltag 10 gespielt (Menschen-Team für den Lauf auf KI gestellt, danach zurück; die Bilanz von Death Peaches wurde danach mit dem
+Menschen-Flag neu gerechnet, damit das Raster und die Moral im Bild stehen). Prod-Build, ein Server, Browser unter `flock -w 1800 /tmp/oly-aufnahme.lock`,
+nie Escape. Variante A ist der Zustand wie am Live-Spielstand (Stempel „alt“, nur Anzeige), Variante C ein von Hand auf „Gut angelegt“ gesetzter Stand,
+nur um die gebuchte Wirkung (+0,10, Vertrauen 8,2) zu sehen. Schluss-Bilanz (Spieltag 20, 20 Spieltage im Raster) ist nur durch Tests und den
+kompakten Raster-Stil abgedeckt, nicht im Bild.
+
+## Offene Punkte
+
+* Karte „Gegenprobe“ (Idee im Mockup) nicht gebaut.
+* Schluss-Bilanz nicht im Bild geprüft (Raster mit 20 Spieltagen im kompakten Stil).
+* Verteilung der Stufen je Spieler etwas breiter als „jeder Zehnte“ (siehe Messung); Entscheidung bei Chris, ob die Steigung flacher werden soll.
+* Moral-Verlauf und Form je Spieltag werden nicht gespeichert (nur Kauf gegen heute).

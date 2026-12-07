@@ -135,11 +135,11 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
             <BcReiter
               aktiv={reiter === "transfer"}
               onClick={() => wechsle("transfer")}
-              eyebrow={transferBilanz ? (transferBilanz.anlass === "ende" ? "Schlussbilanz" : "Halbzeit-Bilanz") : "Der Vorstand urteilt"}
-              titel="Transfer-Bilanz"
-              symbol={<BcIcon name="karte" />}
-              wert={transferBilanz ? TRANSFER_BILANZ_STUFEN_WORT[transferBilanz.gesamt.stufe] : "—"}
-              wertNote={transferBilanz ? `${transferBilanz.zeilen.length} Neuzugänge` : `nach Spieltag ${Math.floor((gameState.season.matchdayIds?.length ?? 20) / 2)}`}
+              eyebrow="Transfer-Bilanz"
+              titel="Bilanz"
+              symbol={<BcIcon name="check" />}
+              wert={transferBilanz ? <span className="off-tb-wert">{TRANSFER_BILANZ_STUFEN_WORT[transferBilanz.gesamt.stufe]}</span> : "—"}
+              wertNote={transferBilanz ? `${transferBilanz.anlass === "ende" ? "Schluss" : "Halbzeit"} · ${transferBilanz.zeilen.length} Neuzugänge` : `nach Spieltag ${Math.floor((gameState.season.matchdayIds?.length ?? 20) / 2)}`}
             />
             <BcReiter
               aktiv={reiter === "kabine"}
