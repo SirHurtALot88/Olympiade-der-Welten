@@ -212,6 +212,9 @@ function RangEyebrow({ seite, rang, fallback, gegner = [], format = null }: { se
   );
 }
 
+/** Anteil des Feldes (Breite) fuer die eigenen Karten bei zweireihigen Leisten mit geteiltem Feld; der Rest gehoert der erwarteten Gegner-Aufstellung. */
+const ANTEIL_EIGEN_REIHIG = 0.54;
+
 export default function EinsatzlisteModern(props: Props) {
   const {
     context,
@@ -952,6 +955,34 @@ export default function EinsatzlisteModern(props: Props) {
   const entzerre = useCallback(() => {
     const box = feldBoxRef.current;
     if (!box) return;
+    // Zweireihige Leisten (Platzkarten ohne data-bx, Position per CSS-Prozent): zwei Reihen untereinander, ohne Figuren, die Karten
+    // so weit verkleinert, dass die untere Reihe die obere nicht ueberdeckt (Ausruestung 06.12.: Safe Lift / Grip Anchor ueber Amarie / Zynara).
+    const reihige = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot:not([data-bx])"));
+    if (reihige.length >= 2) {
+      box.dataset.eng = "1";
+      reihige.forEach((k) => k.style.setProperty("--z", "1"));
+      const hoehe = box.clientHeight;
+      const hn = Math.max(...reihige.map((k) => k.offsetHeight));
+      if (!hoehe || !hn) return;
+      const hinw = (box.querySelector<HTMLElement>(".elm-hinw")?.offsetHeight ?? 0) + 6;
+      const frei = hoehe - hinw - 8;
+      const z = Math.max(0.6, Math.min(1, (frei - 6) / (2 * hn)));
+      const ch = hn * z;
+      const zeile1 = 4 + ch / 2;
+      const zeile2 = zeile1 + ch + 6;
+      const sp = Math.ceil(reihige.length / 2);
+      const links = box.dataset.links === "1";
+      reihige.forEach((k, i) => {
+        const y = i < sp ? zeile1 : zeile2;
+        k.style.top = `${y}px`;
+        k.style.setProperty("--z", String(z));
+        if (links) {
+          const geist = box.querySelector<HTMLElement>(`.elm-geist[data-gsk="${k.dataset.sk}"]`);
+          if (geist) geist.style.top = `${y}px`;
+        }
+      });
+      return;
+    }
     const karten = Array.from(box.querySelectorAll<HTMLElement>(".elm-slot[data-bx]"));
     if (karten.length < 2) return;
     const W = box.clientWidth;
@@ -1122,13 +1153,16 @@ export default function EinsatzlisteModern(props: Props) {
       y = i < spaltenZahl ? 0.27 : 0.73;
     }
     // Eigene Karten links, die erwartete Gegner-Aufstellung rechts (Chris 18.11.): nur wo der Gegner auf dem Feld steht.
-    if (geteiltFeld) x = 0.03 + x * 0.44;
+    // Zweireihige Leisten (mehr als drei Plaetze je Seite) bekommen 54 % statt 44 % des Feldes: drei Karten brauchen mindestens 3 x 150 px
+    // (Mindestbreite der Karte); bei schmalem Feld (Ausruestung verbreitert die Kader-Spalte, 06.12.) ueberdeckten sie sich sonst.
+    if (geteiltFeld) x = 0.03 + x * (reihig ? ANTEIL_EIGEN_REIHIG : 0.44);
     return { platz, x, y, reihig, spaltenZahl };
   };
   /** Gegner-Platz: bei geteiltem Feld rechts, auf derselben Höhe wie der eigene Platz (Duell Platz gegen Platz). */
   const geisterPos = (slot: (typeof slots)[number], g: { x: number; y: number }) => {
     if (!geteiltFeld) return g;
     const e = eigenPos(slot);
+    if (e.reihig) return { x: 0.57 + ((e.x - 0.03) / ANTEIL_EIGEN_REIHIG) * 0.43, y: e.y };
     return { x: e.x + 0.5, y: e.y };
   };
   const platzKarte = (slot: (typeof slots)[number]) => {
@@ -1171,7 +1205,7 @@ export default function EinsatzlisteModern(props: Props) {
         role="button"
         tabIndex={0}
         className={klassen}
-        style={{ "--x": x, "--y": y, "--x2": x2, "--pc": farbe, ...(reihig ? { "--w": `calc(${(geteiltFeld ? 44 : 100) / spaltenZahl}% - 14px)` } : {}) } as React.CSSProperties}
+        style={{ "--x": x, "--y": y, "--x2": x2, "--pc": farbe, ...(reihig ? { "--w": `calc(${(geteiltFeld ? ANTEIL_EIGEN_REIHIG * 100 : 100) / spaltenZahl}% - 14px)` } : {}) } as React.CSSProperties}
         data-testid={`elm-slot-${slot.key}`}
         data-sk={slot.key}
         data-bx={reihig ? undefined : x}
