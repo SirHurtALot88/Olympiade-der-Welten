@@ -1,0 +1,267 @@
+{
+ "schritt": "walk",
+ "endpoint": "/characters/animations",
+ "body_ohne_bild": {
+  "character_id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+  "mode": "pixminimax",
+  "frame_count": 16,
+  "action_description": "The sea serpent dragon slithers forward, its coiled body undulating in smooth waves and its wings beating slowly, then returns to the starting pose",
+  "animation_name": "The sea serpent dragon slithers forward, its coiled body undulating in smooth waves and its wings beating slowly, then returns to the starting pose",
+  "subject_description": "a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly body, golden belly scales, golden mane and fins, large dark bat-like wings and two clawed forelegs",
+  "directions": [
+   "south"
+  ]
+ },
+ "erwartet_generationen_hoechstens": 2,
+ "balance_vorher": 4757.41008651042,
+ "post_antwort": {
+  "background_job_ids": [
+   "48db3965-75a1-458f-8053-a8ac52216bf4"
+  ],
+  "directions": [
+   "south"
+  ],
+  "animation_group_id": "4a1984f6-dac5-400c-bfb8-563b5b0ef42e",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null,
+  "note": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 2.0
+   },
+   "id": "48db3965-75a1-458f-8053-a8ac52216bf4",
+   "status": "completed",
+   "created_at": "2026-12-07T09:02:30.755964+00:00",
+   "last_response": {
+    "seed": 2352236392,
+    "type": "done",
+    "action": "The sea serpent dragon slithers forward, its coiled body undulating in smooth waves and its wings beating slowly, then returns to the starting pose",
+    "images": [
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 7472 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6344 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6312 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6168 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5780 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5780 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5884 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5792 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5760 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5744 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 5800 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6020 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6156 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6180 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6160 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6156 Zeichen>",
+      "height": 108
+     },
+     {
+      "type": "base64",
+      "width": 108,
+      "base64": "<base64 6044 Zeichen>",
+      "height": 108
+     }
+    ],
+    "status": "initializing",
+    "progress": 0.18822651634873908,
+    "direction": "south",
+    "frame_count": 17,
+    "animation_id": "f49eda41-e089-462f-aacf-8b0cc93da7c8",
+    "character_id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+    "storage_urls": {
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/0.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/1.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/2.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/3.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/4.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/5.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/6.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/7.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/8.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/9.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/10.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/11.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/12.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/13.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/14.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/15.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/16.png"
+     ]
+    },
+    "billing_usage": {
+     "usd": 0.0,
+     "type": "generations",
+     "generations": 2
+    },
+    "generation_id": "b91f6bc2-2c47-42e9-9cff-b44f250bc22d",
+    "animation_name": "custom-The sea serpent dragon slither",
+    "queue_position": 0,
+    "target_palette": null,
+    "billing_charged": true,
+    "generation_model": "pixminimax",
+    "keep_first_frame": true,
+    "saved_to_storage": true,
+    "direction_prompts": null,
+    "animation_group_id": "4a1984f6-dac5-400c-bfb8-563b5b0ef42e",
+    "input_frames_digest": null,
+    "generation_started_at": "2026-12-07T09:02:57.760057+00:00",
+    "requested_frame_count": 16,
+    "estimated_wait_seconds": 0
+   }
+  }
+ ],
+ "usage_generations": [
+  2.0
+ ],
+ "character": {
+  "id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+  "name": "Leviathan v3-Probe 07.12.",
+  "state_name": "Idle",
+  "prompt": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T09:01:19.657714+00:00",
+  "updated_at": "2026-12-07T09:02:09.973661+00:00",
+  "animation_count": 1,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south.png?t=1796634129",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/west.png?t=1796634129",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/east.png?t=1796634129",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north.png?t=1796634129",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-east.png?t=1796634129",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-east.png?t=1796634129",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-west.png?t=1796634129",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-west.png?t=1796634129"
+  },
+  "style_settings": {
+   "generation_mode": "v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "e6f93446-9a17-455e-a0fa-cc5330a25bef",
+  "skeletons": null,
+  "animations": [
+   {
+    "animation_type": "custom-The sea serpent dragon slither",
+    "display_name": "The sea serpent dragon slithers forward, its coiled body undulating in smooth waves and its wings beating slowly, then returns to the starting pose",
+    "animation_group_id": "4a1984f6-dac5-400c-bfb8-563b5b0ef42e",
+    "directions": [
+     {
+      "direction": "south",
+      "frame_count": 17,
+      "frames": [
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/0.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/1.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/2.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/3.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/4.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/5.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/6.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/7.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/8.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/9.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/10.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/11.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/12.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/13.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/14.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/15.png?t=1796634210",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/animations/f49eda41-e089-462f-aacf-8b0cc93da7c8/south/16.png?t=1796634210"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "balance_nachher": 4755.41008651042
+}
