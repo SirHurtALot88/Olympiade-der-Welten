@@ -1,0 +1,2042 @@
+[
+ {
+  "slug": "ashanti",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+  "frames": 16,
+  "jobs": [
+   "4405a3c3-ff96-49e6-83a7-8a8339e13a8f"
+  ],
+  "guthaben_vorher": 3158.04619942709,
+  "text": "an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still",
+  "subjekt": "a blonde female elf archer with pointed ears in dark leather armor and trousers, a bow and a quiver of arrows on her back",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ashanti",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+  "frames": 16,
+  "jobs": [
+   "64b17460-289c-4041-9293-f1ab5ca06f95"
+  ],
+  "guthaben_vorher": 3155.04619942709,
+  "text": "an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still",
+  "subjekt": "a blonde female elf archer with pointed ears in dark leather armor and trousers, a bow and a quiver of arrows on her back",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ashanti",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+  "frames": 16,
+  "jobs": [
+   "73fec684-55ab-4a29-98cd-7c1ad32dd178"
+  ],
+  "guthaben_vorher": 3155.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: an arrow hits her in the back, she staggers, sinks to her knees and falls forward away from the camera, face down, green forest leaves drifting down and settling over her back, lies still",
+  "subjekt": "a blonde female elf archer seen from directly behind: long blonde hair down her back, a long bow and a quiver of arrows across her back, dark leather armor",
+  "pose": "standing with her back to the camera, the bow on her back",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "buttercup",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+  "frames": 16,
+  "jobs": [
+   "9223154b-8696-466a-a31d-0f1deae1a178"
+  ],
+  "guthaben_vorher": 3154.04619942709,
+  "text": "the lantern at its chest flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then rolls onto its side, the iron armor plates clatter loose and a puff of dust rises, lies still",
+  "subjekt": "a huge armored black bull on four legs with big curved horns, iron armor plates and a glowing lantern hanging at its chest",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "buttercup",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+  "frames": 16,
+  "jobs": [
+   "555c2953-b9f5-46ce-a103-9d7c782d8a51"
+  ],
+  "guthaben_vorher": 3154.04619942709,
+  "text": "the lantern at its chest flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then rolls onto its side, the iron armor plates clatter loose and a puff of dust rises, lies still",
+  "subjekt": "a huge armored black bull on four legs with big curved horns, iron armor plates and a glowing lantern hanging at its chest",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "buttercup",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+  "frames": 16,
+  "jobs": [
+   "9a1bce38-3c83-459f-b64e-379087b7afc1"
+  ],
+  "guthaben_vorher": 3154.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the lantern flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then collapses forward away from the camera onto its belly, the iron armor plates clattering loose and a puff of dust rising, lies still",
+  "subjekt": "a huge armored black bull seen from directly behind: a broad back with iron armor plates, big curved horns, a thin tail, four legs",
+  "pose": "standing on all four legs with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "catherine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+  "frames": 16,
+  "jobs": [
+   "877d8858-ea60-447a-8694-6e4196f2a879"
+  ],
+  "guthaben_vorher": 3154.04619942709,
+  "text": "the golden light on her armor flickers out, the hammer slips from her hand and thuds down, she sinks to her knees with bowed head as if in prayer, then slumps forward onto her blue shield while a few golden sparks drift upward, lies still",
+  "subjekt": "a blonde female paladin in golden plate armor with a long blue cape, a big golden hammer in one hand and a blue shield with a golden bird emblem on her other arm",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "catherine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+  "frames": 16,
+  "jobs": [
+   "a95658a8-53a6-41b8-98b4-4ee686602953"
+  ],
+  "guthaben_vorher": 3154.04619942709,
+  "text": "the golden light on her armor flickers out, the hammer slips from her hand and thuds down, she sinks to her knees with bowed head as if in prayer, then slumps forward onto her blue shield while a few golden sparks drift upward, lies still",
+  "subjekt": "a blonde female paladin in golden plate armor with a long blue cape, a big golden hammer in one hand and a blue shield with a golden bird emblem on her other arm",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "catherine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "19682df4-87f6-4a3a-9230-e7cee45bbfe0",
+  "frames": 16,
+  "jobs": [
+   "79533e93-316c-4ac7-8ae6-3ba0e31a15e8"
+  ],
+  "guthaben_vorher": 3152.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light on her armor flickers out, the hammer slips from her hand, she sinks to her knees with bowed head and falls forward away from the camera, face down, the blue cape settling over her, a few golden sparks drifting upward, lies still",
+  "subjekt": "a blonde female paladin seen from directly behind: long blonde hair, a long blue cape over golden plate armor, a big golden hammer and a blue shield at her sides",
+  "pose": "standing with her back to the camera, the hammer held low at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "deadface",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+  "frames": 16,
+  "jobs": [
+   "dbebe780-bdff-46a2-9cde-04d9b122eb36"
+  ],
+  "guthaben_vorher": 3148.04619942709,
+  "text": "the sword slips from his hand, the shadows clinging to him bleed off as thin black smoke, he sinks to his knees, the black hood sags and he topples onto his side, a small dark red pool spreading beneath him, lies still",
+  "subjekt": "a grim man in a black hood and spiked black plate armor over dark tattered cloth, a short dark sword hanging in his hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "deadface",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+  "frames": 16,
+  "jobs": [
+   "673f3062-d839-45dd-9ba2-2a502115dc8e"
+  ],
+  "guthaben_vorher": 3147.04619942709,
+  "text": "the sword slips from his hand, the shadows clinging to him bleed off as thin black smoke, he sinks to his knees, the black hood sags and he topples onto his side, a small dark red pool spreading beneath him, lies still",
+  "subjekt": "a grim man in a black hood and spiked black plate armor over dark tattered cloth, a short dark sword hanging in his hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "deadface",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a59385d8-ebdb-4cfa-893b-c5082a5f7622",
+  "frames": 16,
+  "jobs": [
+   "ad0640e9-d402-44b5-9c07-4e9da02eae0a"
+  ],
+  "guthaben_vorher": 3147.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the sword slips from his hand, thin black smoke bleeds off the shadows around him, he sinks to his knees and falls forward away from the camera, face down, the black cloak settling over him, lies still",
+  "subjekt": "a grim man seen from directly behind: a black hood, spiked black shoulder armor, a long tattered black cloak",
+  "pose": "standing with his back to the camera, the sword held low at his side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "die-liebenden",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "754e1993-837b-466d-baba-4b27584861eb",
+  "frames": 16,
+  "jobs": [
+   "78603b53-01f4-4fd4-b217-7d886e253d2f"
+  ],
+  "guthaben_vorher": 3147.04619942709,
+  "text": "the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes that drift upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+  "subjekt": "a man with dark hair in a green tunic and a woman with long brown hair in a white gown, embracing each other, a warm golden glow between them",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "die-liebenden",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "754e1993-837b-466d-baba-4b27584861eb",
+  "frames": 16,
+  "jobs": [
+   "8617c2c8-8805-4295-88be-7cafa407e259"
+  ],
+  "guthaben_vorher": 3147.04619942709,
+  "text": "the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes that drift upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+  "subjekt": "a man with dark hair in a green tunic and a woman with long brown hair in a white gown, embracing each other, a warm golden glow between them",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "die-liebenden",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "754e1993-837b-466d-baba-4b27584861eb",
+  "frames": 16,
+  "jobs": [
+   "b1caea61-a047-4072-8444-4f5cfb733f9d"
+  ],
+  "guthaben_vorher": 3144.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden glow between them dims, they hold each other tighter and sink to their knees together, then their embrace dissolves into golden light motes drifting upward, only the green tunic and the white gown lie entwined on the ground, lies still",
+  "subjekt": "a man in a green tunic and a woman with long brown hair in a white gown seen from behind, embracing each other, a warm golden glow between them",
+  "pose": "standing with their backs to the camera, embracing",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "dyrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+  "frames": 16,
+  "jobs": [
+   "a835db98-75be-4e3c-818c-a29f86c59458"
+  ],
+  "guthaben_vorher": 3144.04619942709,
+  "text": "its white eyes dim, the stone-like black body cracks, it sinks onto its knees folding the wings around itself, then crumbles into black dust and drifting shadow wisps, leaving a heap of black feathers and dust with the arrows sticking in it, lies still",
+  "subjekt": "a huge black voidborn gargoyle with a horned head, glowing white eyes, a muscular dark body and two big black feathered wings with arrows stuck in them",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "dyrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+  "frames": 16,
+  "jobs": [
+   "f173df14-c2fb-436e-9e5b-fe996ea179b0"
+  ],
+  "guthaben_vorher": 3142.04619942709,
+  "text": "its white eyes dim, the stone-like black body cracks, it sinks onto its knees folding the wings around itself, then crumbles into black dust and drifting shadow wisps, leaving a heap of black feathers and dust with the arrows sticking in it, lies still",
+  "subjekt": "a huge black voidborn gargoyle with a horned head, glowing white eyes, a muscular dark body and two big black feathered wings with arrows stuck in them",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "dyrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+  "frames": 16,
+  "jobs": [
+   "928566a0-959b-4ad9-9570-0e7327e99b6c"
+  ],
+  "guthaben_vorher": 3141.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its glow dims, the black body cracks, it sinks onto its knees folding the wings around itself, then crumbles away from the camera into black dust and drifting shadow wisps, leaving a heap of black feathers with the arrows sticking in it, lies still",
+  "subjekt": "a huge black voidborn gargoyle seen from directly behind: a broad muscular dark back, two big black feathered wings with arrows stuck in them, a horned head",
+  "pose": "standing with its back to the camera, wings folded",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elea-cinnamora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "e970b4ad-917e-4192-b294-4d5e9777502b",
+  "frames": 16,
+  "jobs": [
+   "f342431f-efec-4e7c-a47e-a87e9a731b88"
+  ],
+  "guthaben_vorher": 3139.04619942709,
+  "text": "she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still",
+  "subjekt": "a young female elf with long wavy ginger hair, a cream blouse with a brown laced bodice, a green skirt and a pendant necklace",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elea-cinnamora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "e970b4ad-917e-4192-b294-4d5e9777502b",
+  "frames": 16,
+  "jobs": [
+   "6d757432-8f8c-4ef5-8423-8c1e2490ce42"
+  ],
+  "guthaben_vorher": 3134.04619942709,
+  "text": "she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still",
+  "subjekt": "a young female elf with long wavy ginger hair, a cream blouse with a brown laced bodice, a green skirt and a pendant necklace",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elea-cinnamora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e970b4ad-917e-4192-b294-4d5e9777502b",
+  "frames": 16,
+  "jobs": [
+   "b7fe4957-f2d3-457e-913e-0dfa0fcd0b75"
+  ],
+  "guthaben_vorher": 3133.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a puff of brown cinnamon dust bursts up around her, she sinks to her knees and slumps forward away from the camera, face down, the dust slowly settling over her back like sugar powder, lies still",
+  "subjekt": "a young female elf seen from directly behind: long wavy ginger hair down her back, a brown bodice, a long green skirt",
+  "pose": "standing with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+  "frames": 16,
+  "jobs": [
+   "07075461-7eef-4b25-9aa4-c0100bf51cc5"
+  ],
+  "guthaben_vorher": 3133.04619942709,
+  "text": "the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still",
+  "subjekt": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, two small robin birds near his hands",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+  "frames": 16,
+  "jobs": [
+   "8c1a6570-58c2-40f7-98ef-ec9582c57ba1"
+  ],
+  "guthaben_vorher": 3133.04619942709,
+  "text": "the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still",
+  "subjekt": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, two small robin birds near his hands",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+  "frames": 16,
+  "jobs": [
+   "5eaa3272-fa3b-48cb-b313-b8a6ec20b678"
+  ],
+  "guthaben_vorher": 3132.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: he sinks to his knees and falls forward away from the camera, face down, green moss, tiny sprouts and small white flowers growing out of his robe and spreading over his back, lies still",
+  "subjekt": "a dark-skinned man seen from directly behind: long dreadlocks, a brown hooded wanderer's robe with green vines at the wrists",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "faith",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+  "frames": 16,
+  "jobs": [
+   "2fe3a325-4e30-4a84-a749-7a27a881ccd3"
+  ],
+  "guthaben_vorher": 3132.04619942709,
+  "text": "the golden light of the staff fades and the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes that rise upward, only the empty white robe and the staff remain on the ground, lies still",
+  "subjekt": "a dark-haired bearded priest in long white and gold robes holding a tall golden staff with a glowing tip",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "faith",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+  "frames": 16,
+  "jobs": [
+   "696cb00a-6e1e-48f8-bf7f-41409c484ce6"
+  ],
+  "guthaben_vorher": 3132.04619942709,
+  "text": "the golden light of the staff fades and the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes that rise upward, only the empty white robe and the staff remain on the ground, lies still",
+  "subjekt": "a dark-haired bearded priest in long white and gold robes holding a tall golden staff with a glowing tip",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "faith",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+  "frames": 16,
+  "jobs": [
+   "12c578ea-72d0-413d-b118-b1c5de8c2772"
+  ],
+  "guthaben_vorher": 3130.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light of the staff fades, the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes rising upward, only the empty white robe and the staff remain on the ground, lies still",
+  "subjekt": "a dark-haired priest seen from directly behind: short black hair, a long white robe with golden embroidery on the back, a tall golden staff in his hand",
+  "pose": "standing with his back to the camera, the staff upright in his hand",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "frayja-accounting",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+  "frames": 16,
+  "jobs": [
+   "4e96f867-f72e-47c0-b98d-2c7ac529c7b6"
+  ],
+  "guthaben_vorher": 3124.04619942709,
+  "text": "the sheets of paper flutter out of its claws, it staggers, black feathers molt and fly up in a cloud and the body shrinks into a heap of black feathers with the pale beak sticking out, a few loose papers settling on top, lies still",
+  "subjekt": "a hunched crow-like accountant with a pale bone beak, a shaggy dark feathered body and thin claws holding sheets of paper",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "frayja-accounting",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+  "frames": 16,
+  "jobs": [
+   "58d1f43c-9d5f-4c89-a1a1-1ef5594eb08c"
+  ],
+  "guthaben_vorher": 3123.04619942709,
+  "text": "the sheets of paper flutter out of its claws, it staggers, black feathers molt and fly up in a cloud and the body shrinks into a heap of black feathers with the pale beak sticking out, a few loose papers settling on top, lies still",
+  "subjekt": "a hunched crow-like accountant with a pale bone beak, a shaggy dark feathered body and thin claws holding sheets of paper",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "frayja-accounting",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+  "frames": 16,
+  "jobs": [
+   "70b53bb1-c45f-4e44-86f3-b0f4bf8f6da6"
+  ],
+  "guthaben_vorher": 3122.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the sheets of paper flutter away, it staggers, black feathers molt and fly up in a cloud and the body sinks away from the camera into a heap of black feathers, a few loose papers settling on top, lies still",
+  "subjekt": "a hunched crow-like accountant seen from directly behind: a shaggy dark feathered back, a spiky feather crest, thin legs",
+  "pose": "standing hunched with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "greybeard",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+  "frames": 16,
+  "jobs": [
+   "635f6b76-e33b-493d-b0e4-c5d80a11c35e"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "the blue tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward against the staff, lies still",
+  "subjekt": "a stocky old viking shaman with a very long grey beard and long grey hair, bare tattooed arms, a brown leather vest, holding a long wooden staff",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "greybeard",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+  "frames": 16,
+  "jobs": [
+   "0da2a3e1-d878-4d7c-8931-48cd896691e7"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "the blue tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward against the staff, lies still",
+  "subjekt": "a stocky old viking shaman with a very long grey beard and long grey hair, bare tattooed arms, a brown leather vest, holding a long wooden staff",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "greybeard",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "be5c7c97-a423-4ca2-82ec-2479bc48e475",
+  "frames": 16,
+  "jobs": [
+   "c0bb1d8d-1971-4cd5-9663-fbb3ca02828e"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the tattoos on his arms glow pale and fade, he sinks to his knees leaning on the staff, a pale blue spirit wisp rises from him, then he slumps forward away from the camera against the staff, lies still",
+  "subjekt": "a stocky old viking shaman seen from directly behind: long grey hair, a broad back in a brown leather vest, tattooed bare arms, a long wooden staff",
+  "pose": "standing with his back to the camera, the staff in his hand",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grimflora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+  "frames": 16,
+  "jobs": [
+   "1cffd2e6-4d17-4053-8ae5-5dcc1e42ddfd"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "the toothy maw gapes in a last hiss, the leaves wilt and turn brown, the vines go limp and the whole body shrivels and collapses into a heap of dry brown leaves with a few drops of green sap, lies still",
+  "subjekt": "a hulking dark green carnivorous plant monster with a big toothy flower-trap maw, a body of leaves and thick vine arms",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grimflora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+  "frames": 16,
+  "jobs": [
+   "2ff5d80b-8900-4581-848c-6c1eccc2edea"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "the toothy maw gapes in a last hiss, the leaves wilt and turn brown, the vines go limp and the whole body shrivels and collapses into a heap of dry brown leaves with a few drops of green sap, lies still",
+  "subjekt": "a hulking dark green carnivorous plant monster with a big toothy flower-trap maw, a body of leaves and thick vine arms",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grimflora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+  "frames": 16,
+  "jobs": [
+   "116e5469-b1a2-4fb5-b9b9-821213cf0ba2"
+  ],
+  "guthaben_vorher": 3119.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the leaves wilt and turn brown, the vines go limp and the whole body shrivels and sags away from the camera into a heap of dry brown leaves with a few drops of green sap, lies still",
+  "subjekt": "a hulking dark green plant monster seen from directly behind: a mass of dark green leaves and vines covering its back and the back of its head, thick vine arms",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+  "frames": 16,
+  "jobs": [
+   "9da758ba-4cb3-486f-8473-211765e6a6e4"
+  ],
+  "guthaben_vorher": 3114.04619942709,
+  "text": "her head lolls, tufts of white hair drop out, she groans and sags, then folds in on herself and crumbles into a heap of rags, grey dust and old bones with her sandals on top, lies still",
+  "subjekt": "a hunched undead granny with wild white hair, grey rotting skin, a dark blue vest, faded red trousers and long arms hanging",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+  "frames": 16,
+  "jobs": [
+   "a14a3fd8-020d-4e71-9cde-7da6f0d09cc2"
+  ],
+  "guthaben_vorher": 3114.04619942709,
+  "text": "her head lolls, tufts of white hair drop out, she groans and sags, then folds in on herself and crumbles into a heap of rags, grey dust and old bones with her sandals on top, lies still",
+  "subjekt": "a hunched undead granny with wild white hair, grey rotting skin, a dark blue vest, faded red trousers and long arms hanging",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+  "frames": 16,
+  "jobs": [
+   "14018900-6d10-45f9-bc8d-9c2ccc21d611"
+  ],
+  "guthaben_vorher": 3114.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her head lolls, tufts of grey hair drop out, she groans and sags, then folds in on herself and crumbles away from the camera into a heap of rags, grey dust and old bones, lies still",
+  "subjekt": "a hunched undead granny seen from directly behind: messy grey hair on the back of her head, a dark grey shawl over a hunched back, faded red trousers",
+  "pose": "standing hunched with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grok-na",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+  "frames": 16,
+  "jobs": [
+   "606b546d-3fb6-4446-9438-88e60a87334d"
+  ],
+  "guthaben_vorher": 3112.04619942709,
+  "text": "the pale blue eyes go dark, cracks run through its stony hide, it sinks onto its knees and topples, its body breaks apart into boulders and gravel with a rolling cloud of dust, lies still",
+  "subjekt": "a giant hulking rock ape monster with a mossy brown stone-like hide, a spiked back ridge, long thick arms and glowing pale blue eyes",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grok-na",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+  "frames": 16,
+  "jobs": [
+   "959df840-34d5-4441-9f52-5ddb0072cec2"
+  ],
+  "guthaben_vorher": 3111.04619942709,
+  "text": "the pale blue eyes go dark, cracks run through its stony hide, it sinks onto its knees and topples, its body breaks apart into boulders and gravel with a rolling cloud of dust, lies still",
+  "subjekt": "a giant hulking rock ape monster with a mossy brown stone-like hide, a spiked back ridge, long thick arms and glowing pale blue eyes",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grok-na",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+  "frames": 16,
+  "jobs": [
+   "e2057702-4ca0-46da-b0b7-f752a3133ef1"
+  ],
+  "guthaben_vorher": 3111.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the pale blue glow goes dark, cracks run through its stony back, it sinks onto its knees and topples forward away from the camera, its body breaking apart into boulders and gravel with a cloud of dust, lies still",
+  "subjekt": "a giant hulking rock ape monster seen from directly behind: a broad cracked stone-like back with a spiked ridge, thick arms",
+  "pose": "standing hunched with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jara",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+  "frames": 16,
+  "jobs": [
+   "cdadc753-2fe6-4e52-ac3c-2506caa6da97"
+  ],
+  "guthaben_vorher": 3111.04619942709,
+  "text": "she plants the sword and sinks to one knee leaning on it with her head bowed, the dented shield slips from her arm and rolls away spinning, then the sword tips over and she falls onto her side, a small dark red pool spreading beneath her, lies still",
+  "subjekt": "a blonde female knight with her hair in a bun, silver plate armor with gold trim, a round wooden shield on one arm and a sword in her other hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jara",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+  "frames": 16,
+  "jobs": [
+   "51c6c199-921d-4c19-8a88-48fc102a34c0"
+  ],
+  "guthaben_vorher": 3104.04619942709,
+  "text": "she plants the sword and sinks to one knee leaning on it with her head bowed, the dented shield slips from her arm and rolls away spinning, then the sword tips over and she falls onto her side, a small dark red pool spreading beneath her, lies still",
+  "subjekt": "a blonde female knight with her hair in a bun, silver plate armor with gold trim, a round wooden shield on one arm and a sword in her other hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jara",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+  "frames": 16,
+  "jobs": [
+   "231359d3-f020-49ab-9d49-408cb9e39249"
+  ],
+  "guthaben_vorher": 3102.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she plants the sword and sinks to one knee leaning on it with her head bowed, the shield slips from her arm and rolls away, then she falls forward away from the camera, face down, lies still",
+  "subjekt": "a blonde female knight seen from directly behind: her blonde hair in a bun, silver plate armor with gold trim, a round wooden shield on her arm, a sword at her side",
+  "pose": "standing with her back to the camera, the sword held low at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kento",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "22ef9159-1a43-449a-b932-b4e780026f34",
+  "frames": 16,
+  "jobs": [
+   "b902136b-aa2e-406a-983c-46a7f803851f"
+  ],
+  "guthaben_vorher": 3101.04619942709,
+  "text": "the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+  "subjekt": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kento",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "22ef9159-1a43-449a-b932-b4e780026f34",
+  "frames": 16,
+  "jobs": [
+   "49ebbf20-ff6f-4ba5-b2ba-e494215e967b"
+  ],
+  "guthaben_vorher": 3101.04619942709,
+  "text": "the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+  "subjekt": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kento",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "22ef9159-1a43-449a-b932-b4e780026f34",
+  "frames": 16,
+  "jobs": [
+   "e3c4ad18-8f72-41e6-8bde-5a6ff4d0a689"
+  ],
+  "guthaben_vorher": 3101.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+  "subjekt": "a young ninja seen from directly behind: short black hair, black clothes, a thin curved blade in each hand held low at his sides",
+  "pose": "standing with his back to the camera, a blade in each hand held low",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+  "frames": 16,
+  "jobs": [
+   "aad4b647-c744-4aad-a573-1ddfe973a080"
+  ],
+  "guthaben_vorher": 3100.04619942709,
+  "text": "she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees with a snort of breath, then topples onto her side, a small dark red pool spreading beneath her, lies still",
+  "subjekt": "a muscular minotaur woman with a brown bull head and curved horns, brown fur, leather armor and a fur skirt, a huge spiked mace on her shoulder",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+  "frames": 16,
+  "jobs": [
+   "710583ea-0893-4376-a46c-5f6d9bac72e0"
+  ],
+  "guthaben_vorher": 3100.04619942709,
+  "text": "she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees with a snort of breath, then topples onto her side, a small dark red pool spreading beneath her, lies still",
+  "subjekt": "a muscular minotaur woman with a brown bull head and curved horns, brown fur, leather armor and a fur skirt, a huge spiked mace on her shoulder",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kora",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+  "frames": 16,
+  "jobs": [
+   "f05d4f08-a21c-4b3a-ab62-e186a47cdafb"
+  ],
+  "guthaben_vorher": 3100.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees and falls forward away from the camera, face down, lies still",
+  "subjekt": "a muscular minotaur woman seen from directly behind: a brown bull head with curved horns, brown fur, a leather harness across her back, a tail, a huge spiked mace on her shoulder",
+  "pose": "standing with her back to the camera, the mace on her shoulder",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-gildnor",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+  "frames": 16,
+  "jobs": [
+   "ce72d2c5-f15a-4521-af95-c6f066768807"
+  ],
+  "guthaben_vorher": 3100.04619942709,
+  "text": "the red eyes in the helmet go dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+  "subjekt": "a demon lord in dark spiked plate armor with a horned helmet, glowing red eyes and a long dark red cape",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-gildnor",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+  "frames": 16,
+  "jobs": [
+   "a254ad35-e6aa-4ee0-a6cd-894a349aaad5"
+  ],
+  "guthaben_vorher": 3095.04619942709,
+  "text": "the red eyes in the helmet go dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+  "subjekt": "a demon lord in dark spiked plate armor with a horned helmet, glowing red eyes and a long dark red cape",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-gildnor",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+  "frames": 16,
+  "jobs": [
+   "f387c595-b89b-415e-977a-ce22e1240364"
+  ],
+  "guthaben_vorher": 3095.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red glow goes dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself away from the camera, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+  "subjekt": "a demon lord seen from directly behind: a dark horned helmet, a long dark red cape over spiked black armor, the sword held low at his side",
+  "pose": "standing with his back to the camera, the sword held low at his side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "marin-solis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+  "frames": 16,
+  "jobs": [
+   "72664a12-b4c0-45c8-9e0a-b4d42cf2a7b7"
+  ],
+  "guthaben_vorher": 3094.04619942709,
+  "text": "the cyan lines on its suit flicker and go dark, it sinks to its knees, then its body collapses into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+  "subjekt": "a slim teal-skinned aquatic humanoid with a smooth fish-like head, large black eyes, fins on its head and arms, a dark swimsuit with glowing cyan lines",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "marin-solis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+  "frames": 16,
+  "jobs": [
+   "71332389-cb36-4260-b4f4-90aeebf26c37"
+  ],
+  "guthaben_vorher": 3093.04619942709,
+  "text": "the cyan lines on its suit flicker and go dark, it sinks to its knees, then its body collapses into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+  "subjekt": "a slim teal-skinned aquatic humanoid with a smooth fish-like head, large black eyes, fins on its head and arms, a dark swimsuit with glowing cyan lines",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "marin-solis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+  "frames": 16,
+  "jobs": [
+   "5fb49e5f-61e3-412c-8f96-9af4bbd76376"
+  ],
+  "guthaben_vorher": 3093.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan lines flicker and go dark, it sinks to its knees, then its body collapses away from the camera into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+  "subjekt": "a slim teal-skinned aquatic humanoid seen from directly behind: a smooth fish-like head with fins, a dark swimsuit with glowing cyan lines",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mictone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "10a7064c-331c-452e-a313-98690337d5d1",
+  "frames": 16,
+  "jobs": [
+   "e2abafdd-7213-4001-8072-c4c7d5ba9671"
+  ],
+  "guthaben_vorher": 3092.04619942709,
+  "text": "she rears up on her hind legs with a cry, the bow slips from her hand, her legs fold and she topples onto her side while green leaves drift down around her, lies still",
+  "subjekt": "a dark horned centaur huntress with a black bull-like head, big curved horns, dark armor trimmed with green leaves and four horse legs, a bow",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mictone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "10a7064c-331c-452e-a313-98690337d5d1",
+  "frames": 16,
+  "jobs": [
+   "ba86706d-c765-4557-99ae-8b4676d2ec55"
+  ],
+  "guthaben_vorher": 3090.04619942709,
+  "text": "she rears up on her hind legs with a cry, the bow slips from her hand, her legs fold and she topples onto her side while green leaves drift down around her, lies still",
+  "subjekt": "a dark horned centaur huntress with a black bull-like head, big curved horns, dark armor trimmed with green leaves and four horse legs, a bow",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mictone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "10a7064c-331c-452e-a313-98690337d5d1",
+  "frames": 16,
+  "jobs": [
+   "8000b074-04e3-47fe-ae52-97f69aa3fba6"
+  ],
+  "guthaben_vorher": 3089.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she rears up with a cry, the bow slips from her hand, her legs fold and she collapses forward away from the camera onto her belly while green leaves drift down around her, lies still",
+  "subjekt": "a dark horned centaur huntress seen from directly behind: a black bull-like head with big curved horns, dark armor trimmed with green leaves, a dark horse body and tail, four legs",
+  "pose": "standing on four legs with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mindtamer",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+  "frames": 16,
+  "jobs": [
+   "9fc9d5dd-d236-458a-9f77-ecebf1858e4f"
+  ],
+  "guthaben_vorher": 3082.04619942709,
+  "text": "the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still",
+  "subjekt": "a slim grey alien woman with a big glass dome helmet with a glowing orange brain inside, a dark bodysuit and drifting orange sparks around her",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mindtamer",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+  "frames": 16,
+  "jobs": [
+   "362f8917-7f44-4f40-912e-bc6d841ca705"
+  ],
+  "guthaben_vorher": 3081.04619942709,
+  "text": "the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still",
+  "subjekt": "a slim grey alien woman with a big glass dome helmet with a glowing orange brain inside, a dark bodysuit and drifting orange sparks around her",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mindtamer",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+  "frames": 16,
+  "jobs": [
+   "581d1076-8999-483e-b933-7fe9971711f2"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass, she sinks to her knees and tips forward away from the camera, face down, lies still",
+  "subjekt": "a slim grey alien woman seen from directly behind: a big round glass dome helmet with a glowing orange brain inside, a dark bodysuit, orange sparks around her",
+  "pose": "standing with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "c9fc75df-9d20-484e-a657-c67f536f3665",
+  "frames": 16,
+  "jobs": [
+   "17b79fe6-6b8a-4f9c-b873-921d2d24a633"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "she hugs the plush bunny tight, the pale blue glow flickers, her ghostly body fades into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny lying on the ground, lies still",
+  "subjekt": "a translucent pale blue ghost girl with long pale blonde curls, a black bow in her hair, a ruffled pale blue dress trailing wisps of smoke below, no legs, hugging a plush bunny",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "c9fc75df-9d20-484e-a657-c67f536f3665",
+  "frames": 16,
+  "jobs": [
+   "cd6017ac-1bb5-444a-b2d4-274a283dce80"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "she hugs the plush bunny tight, the pale blue glow flickers, her ghostly body fades into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny lying on the ground, lies still",
+  "subjekt": "a translucent pale blue ghost girl with long pale blonde curls, a black bow in her hair, a ruffled pale blue dress trailing wisps of smoke below, no legs, hugging a plush bunny",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c9fc75df-9d20-484e-a657-c67f536f3665",
+  "frames": 16,
+  "jobs": [
+   "62b3d537-1386-49d7-a51a-945d09185fc6"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she hugs the plush bunny tight, the glow flickers, her ghostly body fades away from the camera into drifting wisps of pale smoke and a few falling playing cards, leaving only the black bow and the plush bunny, lies still",
+  "subjekt": "a translucent pale blue ghost girl seen from directly behind: long pale blonde curls with a dark bow, a translucent pale blue body trailing wisps of smoke below, no legs",
+  "pose": "floating with her back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nyrell-winterfang",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+  "frames": 16,
+  "jobs": [
+   "86fc34a4-25a7-4f27-b776-8c1abcff96fa"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls onto her back, a thin layer of white frost spreading over her armor and silver hair, her breath fogging, lies still",
+  "subjekt": "a female elf hunter with long silver-white hair, pointed ears, dark leather straps and bracers, a long bow and a quiver of arrows",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nyrell-winterfang",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+  "frames": 16,
+  "jobs": [
+   "b6b6ba9f-6ec0-41dd-b664-5df0c12bc272"
+  ],
+  "guthaben_vorher": 3080.04619942709,
+  "text": "a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls onto her back, a thin layer of white frost spreading over her armor and silver hair, her breath fogging, lies still",
+  "subjekt": "a female elf hunter with long silver-white hair, pointed ears, dark leather straps and bracers, a long bow and a quiver of arrows",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nyrell-winterfang",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+  "frames": 16,
+  "jobs": [
+   "f7780a1a-067a-41bb-8c87-cce80234cb9d"
+  ],
+  "guthaben_vorher": 3077.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls forward away from the camera, face down, a thin layer of white frost spreading over her back and silver hair, lies still",
+  "subjekt": "a female elf hunter seen from directly behind: long silver-white hair down her back, a quiver of arrows and a long bow slung across her back, dark leather straps",
+  "pose": "standing with her back to the camera, the bow on her back",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ronin",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+  "frames": 16,
+  "jobs": [
+   "a81d4186-70ae-40f2-89aa-4be036b88b3f"
+  ],
+  "guthaben_vorher": 3077.04619942709,
+  "text": "he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, silent, while a few pink cherry blossom petals drift down, then the sword and he tip over together, a small dark red pool spreading, lies still",
+  "subjekt": "a muscular middle-aged samurai with a black topknot, a torn grey sleeveless tunic, dark trousers and a katana in his hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ronin",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+  "frames": 16,
+  "jobs": [
+   "aa27b7ba-cc0a-4a02-a16a-a47f09d7511c"
+  ],
+  "guthaben_vorher": 3076.04619942709,
+  "text": "he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, silent, while a few pink cherry blossom petals drift down, then the sword and he tip over together, a small dark red pool spreading, lies still",
+  "subjekt": "a muscular middle-aged samurai with a black topknot, a torn grey sleeveless tunic, dark trousers and a katana in his hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ronin",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a40936e7-ea9b-46b2-8294-a6a970507dc6",
+  "frames": 16,
+  "jobs": [
+   "fa883d6a-3296-4e4f-9e88-ac183b21c6a7"
+  ],
+  "guthaben_vorher": 3074.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: he plants the katana in the ground and kneels with both hands on the hilt and his head bowed, cherry blossom petals drifting down, then he falls forward away from the camera, face down, lies still",
+  "subjekt": "a muscular samurai seen from directly behind: a black topknot, a torn grey sleeveless tunic over a broad muscular back, a katana in his hand",
+  "pose": "standing with his back to the camera, the katana held low at his side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rubio-stone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+  "frames": 16,
+  "jobs": [
+   "257dc769-1c79-435b-a7d6-9bb473b08e8a"
+  ],
+  "guthaben_vorher": 3073.04619942709,
+  "text": "the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the stone-like armor, which crumbles into dark rubble and dust, lies still",
+  "subjekt": "a huge dark-skinned warrior in dark stone-like armor with glowing red gems on the chest and shoulders, a massive stone hammer in one hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rubio-stone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+  "frames": 16,
+  "jobs": [
+   "fd7211fb-4b0e-4910-b8ba-1780f385dce3"
+  ],
+  "guthaben_vorher": 3070.04619942709,
+  "text": "the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the stone-like armor, which crumbles into dark rubble and dust, lies still",
+  "subjekt": "a huge dark-skinned warrior in dark stone-like armor with glowing red gems on the chest and shoulders, a massive stone hammer in one hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rubio-stone",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+  "frames": 16,
+  "jobs": [
+   "9d56a9a6-1bff-425c-9f99-fa86f8c9ad96"
+  ],
+  "guthaben_vorher": 3070.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the armor, which crumbles away from the camera into dark rubble and dust, lies still",
+  "subjekt": "a huge dark-skinned warrior seen from directly behind: dark rocky armor on a broad back with glowing red gems, a massive stone hammer at his side",
+  "pose": "standing with his back to the camera, the hammer held low at his side",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ser-camelot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+  "frames": 16,
+  "jobs": [
+   "81dd7994-b1f9-4915-ae7e-269d17838ccd"
+  ],
+  "guthaben_vorher": 3070.04619942709,
+  "text": "the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and the red cape collapses over him like a blanket, lies still",
+  "subjekt": "a dark knight in spiked black plate armor with gold trim, a deep red hood and a long red cape, glowing red embers in the armor seams",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ser-camelot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+  "frames": 16,
+  "jobs": [
+   "4fa2e6f2-1489-4c22-a93b-4e1ee502580a"
+  ],
+  "guthaben_vorher": 3067.04619942709,
+  "text": "the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and the red cape collapses over him like a blanket, lies still",
+  "subjekt": "a dark knight in spiked black plate armor with gold trim, a deep red hood and a long red cape, glowing red embers in the armor seams",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ser-camelot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+  "frames": 16,
+  "jobs": [
+   "da37a198-06ea-44fb-adb5-42e4c91ea9ac"
+  ],
+  "guthaben_vorher": 3065.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and falls forward away from the camera, the red cape collapsing over him like a blanket, lies still",
+  "subjekt": "a dark knight seen from directly behind: a deep red hood, spiked black shoulder armor with gold trim, a long red cape covering his back",
+  "pose": "standing with his back to the camera, the red cape hanging",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "shadowforge",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+  "frames": 16,
+  "jobs": [
+   "5c2685ab-1d80-4a98-a6f2-e395cf610339"
+  ],
+  "guthaben_vorher": 3064.04619942709,
+  "text": "he staggers, the shadows around him pool on the ground, he sinks to his knees and the black hood collapses over a spreading puddle of shadow that soaks into the floor, only the grappling hooks and the coil of rope remaining, lies still",
+  "subjekt": "a stocky bearded dwarf thief in a black hood and dark leather gear with belts, pouches and small grappling hooks",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "shadowforge",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+  "frames": 16,
+  "jobs": [
+   "816cf433-1977-4065-b479-b947beecf999"
+  ],
+  "guthaben_vorher": 3062.04619942709,
+  "text": "he staggers, the shadows around him pool on the ground, he sinks to his knees and the black hood collapses over a spreading puddle of shadow that soaks into the floor, only the grappling hooks and the coil of rope remaining, lies still",
+  "subjekt": "a stocky bearded dwarf thief in a black hood and dark leather gear with belts, pouches and small grappling hooks",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "shadowforge",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "baa929dd-a22e-4855-8c56-99f5156ce7b6",
+  "frames": 16,
+  "jobs": [
+   "b83b3954-2e78-4b32-91a3-03ad9fb87f37"
+  ],
+  "guthaben_vorher": 3062.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: he staggers, the shadows around him pool on the ground, he sinks forward away from the camera and the black hood collapses over a spreading puddle of shadow, only the grappling hooks and the rope remaining, lies still",
+  "subjekt": "a stocky dwarf thief seen from directly behind: a black hood and a dark cloak, belts and pouches, a coil of rope and small grappling hooks at his belt",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "soulsinger",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+  "frames": 16,
+  "jobs": [
+   "b4e1a423-b0b7-4201-8633-d79dddfc859f"
+  ],
+  "guthaben_vorher": 3062.04619942709,
+  "text": "her song breaks off, the pale blue ghost spirits around her scatter, she sinks to her knees with her hands pressed to her chest, glowing blue motes rise from her and fade, then she slumps onto her gown, lies still",
+  "subjekt": "a pale elf songstress with long silver-white hair and pointed ears in a long blue and gold gown, her arms spread wide as she sings",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "soulsinger",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+  "frames": 16,
+  "jobs": [
+   "5d01de7b-87e3-4633-af8e-49578db597b3"
+  ],
+  "guthaben_vorher": 3062.04619942709,
+  "text": "her song breaks off, the pale blue ghost spirits around her scatter, she sinks to her knees with her hands pressed to her chest, glowing blue motes rise from her and fade, then she slumps onto her gown, lies still",
+  "subjekt": "a pale elf songstress with long silver-white hair and pointed ears in a long blue and gold gown, her arms spread wide as she sings",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "soulsinger",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+  "frames": 16,
+  "jobs": [
+   "ef47b5d1-07b3-4b8e-aeff-2497854c6ca7"
+  ],
+  "guthaben_vorher": 3062.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her song breaks off, pale blue ghost spirits scatter above her, she sinks to her knees and falls forward away from the camera, face down, glowing blue motes rising from her back and fading, lies still",
+  "subjekt": "a pale elf songstress seen from directly behind: long silver-white hair down her back, a long blue and gold gown, her arms spread wide",
+  "pose": "standing with her back to the camera, arms spread wide",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sunny",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+  "frames": 16,
+  "jobs": [
+   "b7678e21-5fba-44c1-b07c-c9fc6bafbad9"
+  ],
+  "guthaben_vorher": 3054.04619942709,
+  "text": "the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward with her wings spread flat, feathers floating down over her, lies still",
+  "subjekt": "a blonde angel warrior woman with large white feathered wings, dark steel armor, a dark red skirt and a battle axe",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sunny",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+  "frames": 16,
+  "jobs": [
+   "ccbd447b-0343-4a71-bfda-1bd068d3ca88"
+  ],
+  "guthaben_vorher": 3053.04619942709,
+  "text": "the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward with her wings spread flat, feathers floating down over her, lies still",
+  "subjekt": "a blonde angel warrior woman with large white feathered wings, dark steel armor, a dark red skirt and a battle axe",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sunny",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+  "frames": 16,
+  "jobs": [
+   "079ce621-09b9-4764-bf1c-8aa26dfdecf3"
+  ],
+  "guthaben_vorher": 3052.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward away from the camera, face down, wings spread flat, feathers floating down over her, lies still",
+  "subjekt": "a blonde angel warrior seen from directly behind: long wavy golden-blonde hair between large white feathered wings folded behind her, dark steel back plate, a dark red skirt, the battle axe held low at her side",
+  "pose": "standing with her back to the camera, wings folded behind her",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swiftfoot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+  "frames": 16,
+  "jobs": [
+   "a726eef4-7d95-4d83-b05a-3cca3b91ecd6"
+  ],
+  "guthaben_vorher": 3052.04619942709,
+  "text": "she takes one last desperate running stride, her legs give out, she slides along the ground in a cloud of dust and tumbles to a stop on her back, a small dark red scrape on her arm, lies still",
+  "subjekt": "a short brown-haired female runner in tight dark brown and grey scout armor with shoulder plates and boots",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swiftfoot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+  "frames": 16,
+  "jobs": [
+   "f027c6a6-cd4e-43f1-80ea-04a55b803a4e"
+  ],
+  "guthaben_vorher": 3051.04619942709,
+  "text": "she takes one last desperate running stride, her legs give out, she slides along the ground in a cloud of dust and tumbles to a stop on her back, a small dark red scrape on her arm, lies still",
+  "subjekt": "a short brown-haired female runner in tight dark brown and grey scout armor with shoulder plates and boots",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swiftfoot",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+  "frames": 16,
+  "jobs": [
+   "da40448f-75ef-491e-b981-2b367991ae58"
+  ],
+  "guthaben_vorher": 3051.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she takes one last desperate running stride away, her legs give out, she slides forward away from the camera in a cloud of dust and comes to a stop face down, lies still",
+  "subjekt": "a short brown-haired female runner seen from directly behind: short brown hair, tight dark brown and grey scout armor with a backpack plate and shoulder plates",
+  "pose": "standing with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swordmaster-yamira",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+  "frames": 16,
+  "jobs": [
+   "552d5aca-fed8-42cd-9ed6-35a2d94662d4"
+  ],
+  "guthaben_vorher": 3051.04619942709,
+  "text": "the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees with a calm face and bows her head, then falls forward onto the crossed swords, lies still",
+  "subjekt": "a female sword master with a long white ponytail, a black sleeveless ninja outfit, fingerless gloves and long swords on her back and in her hands",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swordmaster-yamira",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+  "frames": 16,
+  "jobs": [
+   "5dfd5542-92cb-49a3-8d1a-cf24a5ccc692"
+  ],
+  "guthaben_vorher": 3051.04619942709,
+  "text": "the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees with a calm face and bows her head, then falls forward onto the crossed swords, lies still",
+  "subjekt": "a female sword master with a long white ponytail, a black sleeveless ninja outfit, fingerless gloves and long swords on her back and in her hands",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "swordmaster-yamira",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "b2412cad-ee81-4d2f-a84c-69b5bc09d297",
+  "frames": 16,
+  "jobs": [
+   "815ebd24-07e8-48ca-923b-b887a61cd39d"
+  ],
+  "guthaben_vorher": 3051.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the swords slip from her hands and clatter crossed on the ground, the white ponytail falls over her shoulder, she sinks to her knees and bows her head, then falls forward away from the camera onto the crossed swords, lies still",
+  "subjekt": "a female sword master seen from directly behind: a long white ponytail, a black ninja outfit, two long swords crossed on her back",
+  "pose": "standing with her back to the camera, two swords crossed on her back",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "timantha",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+  "frames": 16,
+  "jobs": [
+   "e592e31d-7394-4279-b770-9904b2dbfa00"
+  ],
+  "guthaben_vorher": 3046.04619942709,
+  "text": "the blue lights on her suit flicker out one by one, a crack runs across the dark visor, a puff of white steam hisses from the suit, she sinks to her knees and tips over, lies still",
+  "subjekt": "a mage in a round copper space helmet with a dark glass visor and a bronze and grey armored suit with glowing blue lights",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "timantha",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+  "frames": 16,
+  "jobs": [
+   "1c3f4e23-4f74-4b71-83b9-6bc8327cf9f6"
+  ],
+  "guthaben_vorher": 3045.04619942709,
+  "text": "the blue lights on her suit flicker out one by one, a crack runs across the dark visor, a puff of white steam hisses from the suit, she sinks to her knees and tips over, lies still",
+  "subjekt": "a mage in a round copper space helmet with a dark glass visor and a bronze and grey armored suit with glowing blue lights",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "timantha",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+  "frames": 16,
+  "jobs": [
+   "f201545d-6691-438f-af2b-a2e4c5e51a45"
+  ],
+  "guthaben_vorher": 3044.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue lights on her suit flicker out one by one, a puff of white steam hisses from the backpack unit, she sinks to her knees and falls forward away from the camera, face down, lies still",
+  "subjekt": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights",
+  "pose": "standing with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xerathis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+  "frames": 16,
+  "jobs": [
+   "5e6b6118-2324-4977-b0fa-2cb5df95a864"
+  ],
+  "guthaben_vorher": 3040.04619942709,
+  "text": "the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps onto its side, a small pool of pale green fluid spreading beneath it, lies still",
+  "subjekt": "a slim grey alien with a large head, huge black almond eyes and a dark bodysuit with glowing cyan lines",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xerathis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+  "frames": 16,
+  "jobs": [
+   "d637b96a-7669-415f-9876-f5a97bc12ef0"
+  ],
+  "guthaben_vorher": 3040.04619942709,
+  "text": "the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps onto its side, a small pool of pale green fluid spreading beneath it, lies still",
+  "subjekt": "a slim grey alien with a large head, huge black almond eyes and a dark bodysuit with glowing cyan lines",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xerathis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+  "frames": 16,
+  "jobs": [
+   "98e432e1-c072-445b-8435-8fa279f42613"
+  ],
+  "guthaben_vorher": 3039.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps forward away from the camera, face down, a small pool of pale green fluid spreading, lies still",
+  "subjekt": "a slim grey alien seen from directly behind: a large smooth grey head, a dark bodysuit with glowing cyan lines on the back",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yukine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+  "frames": 16,
+  "jobs": [
+   "870344a1-a5c4-43e9-8ada-12d034fbd7e8"
+  ],
+  "guthaben_vorher": 3039.04619942709,
+  "text": "the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee, the black cloak falls over her and a few golden sparks drift up, lies still",
+  "subjekt": "a woman with long black hair in dark bronze armor and a black cloak, holding one long golden spear",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yukine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+  "frames": 16,
+  "jobs": [
+   "70f579a5-57c9-4cfe-85eb-be18f2916e4b"
+  ],
+  "guthaben_vorher": 3039.04619942709,
+  "text": "the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee, the black cloak falls over her and a few golden sparks drift up, lies still",
+  "subjekt": "a woman with long black hair in dark bronze armor and a black cloak, holding one long golden spear",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yukine",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2583bf23-c798-42e2-9e54-0f92d08d5f23",
+  "frames": 16,
+  "jobs": [
+   "1351d090-2e59-481e-8803-d242ef69f545"
+  ],
+  "guthaben_vorher": 3039.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light on the spearhead flickers out, the spear slips from her hand, she sinks to one knee and falls forward away from the camera, the black cloak falling over her, a few golden sparks drifting up, lies still",
+  "subjekt": "a woman seen from directly behind: long black hair, a long black cloak over dark bronze armor, one long golden spear in her right hand",
+  "pose": "standing with her back to the camera, the spear held at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yurei",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+  "frames": 16,
+  "jobs": [
+   "25afa316-2301-4050-9d71-44065decf861"
+  ],
+  "guthaben_vorher": 3039.04619942709,
+  "text": "it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it rolls onto its back with the legs curled up, a pale ghostly wisp rising from the body, lies still",
+  "subjekt": "a slender brown praying mantis standing on four thin legs with folded spiked forelegs, a triangular head and long thin antennae",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yurei",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+  "frames": 16,
+  "jobs": [
+   "32ca55e2-e6fa-4aa8-8513-7e2493494ed7"
+  ],
+  "guthaben_vorher": 3034.04619942709,
+  "text": "it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it rolls onto its back with the legs curled up, a pale ghostly wisp rising from the body, lies still",
+  "subjekt": "a slender brown praying mantis standing on four thin legs with folded spiked forelegs, a triangular head and long thin antennae",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yurei",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+  "frames": 16,
+  "jobs": [
+   "fcc42dca-8510-4a12-b148-0353cb4c8acc"
+  ],
+  "guthaben_vorher": 3034.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it sinks away from the camera onto its belly, a pale ghostly wisp rising from the body, lies still",
+  "subjekt": "a slender brown praying mantis seen from directly behind: a long segmented body, folded wings on its back, four thin legs, long antennae",
+  "pose": "standing on its legs with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "don-micelio-valens",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+  "frames": 16,
+  "jobs": [
+   "26a2abe9-6874-40fc-a972-636b242bfeff"
+  ],
+  "guthaben_vorher": 3033.04619942709,
+  "text": "the cigar drops from his mouth and lies smoking on the ground, he clutches his chest, staggers, and topples over backward with his tiny feet in the air, lies still while the thin smoke curls up from the cigar",
+  "subjekt": "a small mouse mobster boss with round grey ears, a black suit and tie, a cigar in his mouth and a thin pink tail",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "don-micelio-valens",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+  "frames": 16,
+  "jobs": [
+   "0edaa807-8eaf-487e-9ceb-a9ccf8e8ac5f"
+  ],
+  "guthaben_vorher": 3030.04619942709,
+  "text": "the cigar drops from his mouth and lies smoking on the ground, he clutches his chest, staggers, and topples over backward with his tiny feet in the air, lies still while the thin smoke curls up from the cigar",
+  "subjekt": "a small mouse mobster boss with round grey ears, a black suit and tie, a cigar in his mouth and a thin pink tail",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "don-micelio-valens",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+  "frames": 16,
+  "jobs": [
+   "646d7ab0-8123-4d08-9b10-966fbe314ced"
+  ],
+  "guthaben_vorher": 3030.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: he clutches his chest, staggers, the cigar drops smoking to the ground, he falls forward away from the camera, face down, the thin pink tail twitching once, lies still while the thin smoke curls up from the cigar",
+  "subjekt": "a small mouse mobster seen from directly behind: round grey ears, a black suit, a thin pink tail",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "chain",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "bccb478e-cfce-484e-9801-c3441fa14da6",
+  "frames": 16,
+  "jobs": [
+   "4b4489a8-71a1-4316-95ba-29e6cc6fc003"
+  ],
+  "guthaben_vorher": 3029.04619942709,
+  "text": "the green eyes flicker and go out, sparks jump from the chains, they rattle loose and fall around it in a heap, thin oily smoke rises as the empty green cloak sags to the ground, lies still",
+  "subjekt": "a hooded dark green figure with a black empty face and two glowing green eyes, chains wrapped across its torso, a tattered cloak",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "chain",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "bccb478e-cfce-484e-9801-c3441fa14da6",
+  "frames": 16,
+  "jobs": [
+   "10927708-0b10-4f0f-8920-03599c6ed6df"
+  ],
+  "guthaben_vorher": 3029.04619942709,
+  "text": "the green eyes flicker and go out, sparks jump from the chains, they rattle loose and fall around it in a heap, thin oily smoke rises as the empty green cloak sags to the ground, lies still",
+  "subjekt": "a hooded dark green figure with a black empty face and two glowing green eyes, chains wrapped across its torso, a tattered cloak",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "chain",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "bccb478e-cfce-484e-9801-c3441fa14da6",
+  "frames": 16,
+  "jobs": [
+   "515e7cc4-10e8-4dd6-8b8a-1de173eddf8f"
+  ],
+  "guthaben_vorher": 3029.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green glow flickers out, sparks jump from the chains, they rattle loose and fall in a heap, thin oily smoke rises as the cloak sags away from the camera to the ground, lies still",
+  "subjekt": "a hooded dark green figure seen from directly behind: a dark green hood, a tattered dark green cloak, chains wrapped over the back",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kloeschen",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "637d44df-7ce3-4594-a973-925dcf262449",
+  "frames": 16,
+  "jobs": [
+   "27989f7f-1456-4c0f-bacb-3f37f5bcba46"
+  ],
+  "guthaben_vorher": 3029.04619942709,
+  "text": "it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+  "subjekt": "a plump pale cream larva-like creature with a round segmented body, no legs and a tiny sleepy face",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kloeschen",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "637d44df-7ce3-4594-a973-925dcf262449",
+  "frames": 16,
+  "jobs": [
+   "b37a2a5f-f691-4c99-b9d8-42a74b1a616a"
+  ],
+  "guthaben_vorher": 3029.04619942709,
+  "text": "it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+  "subjekt": "a plump pale cream larva-like creature with a round segmented body, no legs and a tiny sleepy face",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kloeschen",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "637d44df-7ce3-4594-a973-925dcf262449",
+  "frames": 16,
+  "jobs": [
+   "8941969e-d7f2-4465-a570-a47796e9e2de"
+  ],
+  "guthaben_vorher": 3027.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+  "subjekt": "a plump pale cream larva-like creature seen from directly behind: a round segmented body, no legs, no face visible",
+  "pose": "resting with its back to the camera, no legs",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vexel",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+  "frames": 16,
+  "jobs": [
+   "cb11e45c-8aa7-4fb2-90e8-c6b47b567798"
+  ],
+  "guthaben_vorher": 3027.04619942709,
+  "text": "the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away one by one, the blade clattering down last, lies still",
+  "subjekt": "a coiled steel armored centipede-like robot worm with a segmented metal body, a bright white eye and a long blade at its tail",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vexel",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+  "frames": 16,
+  "jobs": [
+   "b54f5386-94cf-4df7-a7d3-d24e01823ecb"
+  ],
+  "guthaben_vorher": 3026.04619942709,
+  "text": "the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away one by one, the blade clattering down last, lies still",
+  "subjekt": "a coiled steel armored centipede-like robot worm with a segmented metal body, a bright white eye and a long blade at its tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vexel",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+  "frames": 16,
+  "jobs": [
+   "33bbf079-261c-4166-905e-acb0aadb4dca"
+  ],
+  "guthaben_vorher": 3017.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away from the camera one by one, the blade clattering down last, lies still",
+  "subjekt": "a coiled steel armored robot worm seen from directly behind: a segmented metal body in coils, a long blade pointing up",
+  "pose": "coiled with its back to the camera, no legs",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mushu",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "south",
+  "gid": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+  "frames": 16,
+  "jobs": [
+   "5a8b180f-b741-4f34-ac42-f76d07a6ad66"
+  ],
+  "guthaben_vorher": 3016.04619942709,
+  "text": "it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and lies down, lies still",
+  "subjekt": "a slender cream-white feathered dragon on four legs with a horned head, two large feathered wings and a long curling tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mushu",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "east",
+  "gid": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+  "frames": 16,
+  "jobs": [
+   "e62e2288-e666-4845-8d23-94a028299598"
+  ],
+  "guthaben_vorher": 3016.04619942709,
+  "text": "it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and lies down, lies still",
+  "subjekt": "a slender cream-white feathered dragon on four legs with a horned head, two large feathered wings and a long curling tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mushu",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+  "frames": 16,
+  "jobs": [
+   "0ae04a14-f113-492c-bde2-79e384c80f5f"
+  ],
+  "guthaben_vorher": 3016.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and sinks away from the camera onto its belly, lies still",
+  "subjekt": "a slender cream-white feathered dragon seen from directly behind: two large feathered wings spread on its back, a long curling tail, four legs",
+  "pose": "standing on four legs with its back to the camera, wings half open",
+  "generations": 2.0,
+  "status": "completed"
+ }
+]

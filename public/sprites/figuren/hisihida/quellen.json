@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d9391016-8662-4f04-8490-77622505d045",
+   "neue_gruppe": false,
+   "jobs": [
+    "3b1dc577-9bd5-42cb-a415-b1edb391b163"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the staff above his head and a swirl of golden sparks pulses close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a stag-headed old wizard seen from directly behind: big branching antlers, a long white mane down his back, a long olive-brown robe, a wooden staff in his hand"
+  }
+ }
+}

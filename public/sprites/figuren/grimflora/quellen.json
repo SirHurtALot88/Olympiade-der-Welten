@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+   "neue_gruppe": false,
+   "jobs": [
+    "1cffd2e6-4d17-4053-8ae5-5dcc1e42ddfd"
+   ],
+   "generationen": 1.0,
+   "action_description": "the toothy maw gapes in a last hiss, the leaves wilt and turn brown, the vines go limp and the whole body shrivels and collapses into a heap of dry brown leaves with a few drops of green sap, lies still",
+   "subject_description": "a hulking dark green carnivorous plant monster with a big toothy flower-trap maw, a body of leaves and thick vine arms"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+   "neue_gruppe": false,
+   "jobs": [
+    "2ff5d80b-8900-4581-848c-6c1eccc2edea"
+   ],
+   "generationen": 1.0,
+   "action_description": "the toothy maw gapes in a last hiss, the leaves wilt and turn brown, the vines go limp and the whole body shrivels and collapses into a heap of dry brown leaves with a few drops of green sap, lies still",
+   "subject_description": "a hulking dark green carnivorous plant monster with a big toothy flower-trap maw, a body of leaves and thick vine arms"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f4a11576-f7fd-4809-b91b-8ef2a4b7fc55",
+   "neue_gruppe": false,
+   "jobs": [
+    "116e5469-b1a2-4fb5-b9b9-821213cf0ba2"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the leaves wilt and turn brown, the vines go limp and the whole body shrivels and sags away from the camera into a heap of dry brown leaves with a few drops of green sap, lies still",
+   "subject_description": "a hulking dark green plant monster seen from directly behind: a mass of dark green leaves and vines covering its back and the back of its head, thick vine arms"
+  }
+ }
+}

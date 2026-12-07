@@ -1,0 +1,65 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "07075461-7eef-4b25-9aa4-c0100bf51cc5"
+   ],
+   "generationen": 1.0,
+   "action_description": "the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still",
+   "subject_description": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, two small robin birds near his hands"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "8c1a6570-58c2-40f7-98ef-ec9582c57ba1"
+   ],
+   "generationen": 1.0,
+   "action_description": "the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still",
+   "subject_description": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, two small robin birds near his hands"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "aa62dbd1-54ac-4273-93cc-4120ebe067eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "5eaa3272-fa3b-48cb-b313-b8a6ec20b678"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: he sinks to his knees and falls forward away from the camera, face down, green moss, tiny sprouts and small white flowers growing out of his robe and spreading over his back, lies still",
+   "subject_description": "a dark-skinned man seen from directly behind: long dreadlocks, a brown hooded wanderer's robe with green vines at the wrists"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "fa8c7243-a903-4c22-9a78-61621921942f",
+   "neue_gruppe": false,
+   "jobs": [
+    "9cf17aa9-4160-4923-9391-d18bf8258d90"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm wanderer's stride, his brown robe swaying, his empty hands swinging naturally, then returns to the starting pose",
+   "subject_description": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, hands empty"
+  },
+  "angriff-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "371a74af-30c0-4dda-8ee4-66a5b6a6b6d7",
+   "neue_gruppe": false,
+   "jobs": [
+    "28d60f7c-7482-4b96-b211-64ad6bb88630"
+   ],
+   "generationen": 1.0,
+   "action_description": "raises both open hands and a ring of green leaves and small vines swirls close around him, then he lowers his hands and the leaves settle, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, hands empty"
+  }
+ }
+}

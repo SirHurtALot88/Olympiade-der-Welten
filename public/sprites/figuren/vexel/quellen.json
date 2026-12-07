@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+   "neue_gruppe": false,
+   "jobs": [
+    "cb11e45c-8aa7-4fb2-90e8-c6b47b567798"
+   ],
+   "generationen": 1.0,
+   "action_description": "the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away one by one, the blade clattering down last, lies still",
+   "subject_description": "a coiled steel armored centipede-like robot worm with a segmented metal body, a bright white eye and a long blade at its tail"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+   "neue_gruppe": false,
+   "jobs": [
+    "b54f5386-94cf-4df7-a7d3-d24e01823ecb"
+   ],
+   "generationen": 2.0,
+   "action_description": "the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away one by one, the blade clattering down last, lies still",
+   "subject_description": "a coiled steel armored centipede-like robot worm with a segmented metal body, a bright white eye and a long blade at its tail"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dedab35c-98ca-4ade-b4a6-5f5215466c0b",
+   "neue_gruppe": false,
+   "jobs": [
+    "33bbf079-261c-4166-905e-acb0aadb4dca"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the white eye flickers out, sparks and oily smoke leak between the armored segments, the coils loosen and the segments come apart and roll away from the camera one by one, the blade clattering down last, lies still",
+   "subject_description": "a coiled steel armored robot worm seen from directly behind: a segmented metal body in coils, a long blade pointing up"
+  }
+ }
+}

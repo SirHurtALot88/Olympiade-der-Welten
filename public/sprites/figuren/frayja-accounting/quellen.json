@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+   "neue_gruppe": false,
+   "jobs": [
+    "4e96f867-f72e-47c0-b98d-2c7ac529c7b6"
+   ],
+   "generationen": 1.0,
+   "action_description": "the sheets of paper flutter out of its claws, it staggers, black feathers molt and fly up in a cloud and the body shrinks into a heap of black feathers with the pale beak sticking out, a few loose papers settling on top, lies still",
+   "subject_description": "a hunched crow-like accountant with a pale bone beak, a shaggy dark feathered body and thin claws holding sheets of paper"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+   "neue_gruppe": false,
+   "jobs": [
+    "58d1f43c-9d5f-4c89-a1a1-1ef5594eb08c"
+   ],
+   "generationen": 1.0,
+   "action_description": "the sheets of paper flutter out of its claws, it staggers, black feathers molt and fly up in a cloud and the body shrinks into a heap of black feathers with the pale beak sticking out, a few loose papers settling on top, lies still",
+   "subject_description": "a hunched crow-like accountant with a pale bone beak, a shaggy dark feathered body and thin claws holding sheets of paper"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ceb072c7-8e7b-4fd9-b20a-da9e59c843b0",
+   "neue_gruppe": false,
+   "jobs": [
+    "70b53bb1-c45f-4e44-86f3-b0f4bf8f6da6"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the sheets of paper flutter away, it staggers, black feathers molt and fly up in a cloud and the body sinks away from the camera into a heap of black feathers, a few loose papers settling on top, lies still",
+   "subject_description": "a hunched crow-like accountant seen from directly behind: a shaggy dark feathered back, a spiky feather crest, thin legs"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d5d491a0-11c2-4db0-8262-2554393ad16f",
+   "neue_gruppe": false,
+   "jobs": [
+    "2da16cf9-223d-4d16-a8a3-c25a538b01aa"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hunched crow-like accountant seen from directly behind: a shaggy dark feathered back, a spiky feather crest, thin legs"
+  }
+ }
+}

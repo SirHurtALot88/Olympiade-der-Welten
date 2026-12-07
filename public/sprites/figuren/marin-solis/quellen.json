@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+   "neue_gruppe": false,
+   "jobs": [
+    "72664a12-b4c0-45c8-9e0a-b4d42cf2a7b7"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cyan lines on its suit flicker and go dark, it sinks to its knees, then its body collapses into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+   "subject_description": "a slim teal-skinned aquatic humanoid with a smooth fish-like head, large black eyes, fins on its head and arms, a dark swimsuit with glowing cyan lines"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+   "neue_gruppe": false,
+   "jobs": [
+    "71332389-cb36-4260-b4f4-90aeebf26c37"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cyan lines on its suit flicker and go dark, it sinks to its knees, then its body collapses into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+   "subject_description": "a slim teal-skinned aquatic humanoid with a smooth fish-like head, large black eyes, fins on its head and arms, a dark swimsuit with glowing cyan lines"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "83c489f9-794c-4579-983f-d6a55bf4dfc9",
+   "neue_gruppe": false,
+   "jobs": [
+    "5fb49e5f-61e3-412c-8f96-9af4bbd76376"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan lines flicker and go dark, it sinks to its knees, then its body collapses away from the camera into a splash of water that spreads into a shallow puddle with a few small bubbles, only the dark swimsuit lying in it, lies still",
+   "subject_description": "a slim teal-skinned aquatic humanoid seen from directly behind: a smooth fish-like head with fins, a dark swimsuit with glowing cyan lines"
+  }
+ }
+}
