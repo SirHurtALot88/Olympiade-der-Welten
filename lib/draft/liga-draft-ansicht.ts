@@ -17,6 +17,7 @@ import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/o
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 
 export type LigaDraftSpielerKarte = {
@@ -167,6 +168,14 @@ export type LigaDraftAnsicht = {
     darfUeberspringen: boolean;
     kader: number;
     kasse: number;
+    /**
+     * Was der Vorstand fuer Abloesen JETZT freigibt (07.12., Chris: „das angezeigte budget stimmt also nicht mit dem vereinbarten
+     * ueberein“): min(Kasse, freie Vorstands-Freigabe). Unter dem Pflichtkader gilt die Kasse (dort sperrt der Vorstand nie). Dieselbe
+     * Rechnung wie die harte Sperre im Kaufweg (`kaufRahmen`/`pruefeKaufGegenRahmen`): gezeigt = gebucht.
+     */
+    freigabeAbloese: number;
+    /** Freies Jahresgehalt laut Vorstands-Freigabe (Infinity-frei: ohne Deckel = null). */
+    freigabeGehalt: number | null;
     /** Reserve fuer die noch fehlenden Pflichtplaetze (billigste freie Spieler) nach einem Pick. */
     pflichtReserve: number;
     /** Hoechstens so viel Abloese fuer diesen Pick (Kasse − Pflichtreserve; unter dem Minimum bleibt der billigste immer). */
@@ -341,6 +350,12 @@ export function baueLigaDraftAnsicht(input: {
     const amZug = jetzt?.teamId === teamId;
     const imNachzugOffen = betrachter.status === "nachzug" && draft.status === "nachzug";
     const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader);
+    // Vorstands-Freigabe: dieselbe Grenze wie die harte Sperre im Kaufweg. Unter dem Pflichtkader sperrt der Vorstand nie.
+    const rahmen = kaufRahmen(gameState, teamId);
+    const grenze = rahmen.grenzeFuer(kader, 0, 0);
+    const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
+    const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, grenze.fee);
+    const vorstandGehalt = unterPflicht ? Number.POSITIVE_INFINITY : Math.max(rahmen.gehaltFrei, grenze.salary);
     const billigster = pool.reduce(
       (min, spieler) => Math.min(min, Math.max(0, spieler.marketValue ?? spieler.displayMarketValue ?? 0)),
       Number.POSITIVE_INFINITY,
@@ -368,7 +383,15 @@ export function baueLigaDraftAnsicht(input: {
       kader,
       kasse: Math.round(kasse * 100) / 100,
       pflichtReserve: Math.round(reserve * 100) / 100,
-      maxAbloese: Math.round(Math.max(kasse - reserve, kader < draft.regeln.minKader && Number.isFinite(billigster) && billigster <= kasse ? billigster : 0) * 100) / 100,
+      freigabeAbloese: Math.round(Math.max(0, Math.min(kasse, vorstandAbloese)) * 100) / 100,
+      freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
+      maxAbloese:
+        Math.round(
+          Math.min(
+            vorstandAbloese,
+            Math.max(kasse - reserve, kader < draft.regeln.minKader && Number.isFinite(billigster) && billigster <= kasse ? billigster : 0),
+          ) * 100,
+        ) / 100,
       vorschlag,
       startWahl: betrachter.startWahl ?? null,
       kaderOpt: kaderOptFuer(gameState, teamId, draft.regeln),

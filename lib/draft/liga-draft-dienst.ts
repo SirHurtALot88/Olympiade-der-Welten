@@ -15,6 +15,7 @@
  * Seit der Abnahme 19.11. ist dieser Draft der Standard fuer neue Ligen; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg.
  */
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
 import { meldeHintergrundArbeit } from "@/lib/hintergrund/hintergrund-arbeit";
 import { istKaderplanAktiv } from "@/lib/ai/organic-squad/draft-adapter";
@@ -104,15 +105,20 @@ function preisVon(spieler: { marketValue?: number | null; displayMarketValue?: n
 }
 
 /**
- * Ist fuer dieses Team nichts mehr leistbar? Kader voll, oder kein freier Spieler mit Ablöse ≤ Kasse. Grundlage fuer die
+ * Ist fuer dieses Team nichts mehr leistbar? Kader voll, oder kein freier Spieler mit Ablöse ≤ Kasse (ab dem Pflichtkader ≤ Vorstands-Freigabe). Grundlage fuer die
  * Ausnahmen der Mindestkader-Regel (Auslassen, „Ich bin fertig“; Review #1619, A5).
  */
 export function nichtsLeistbar(gameState: GameState, teamId: string): boolean {
   if (kaderGroesse(gameState, teamId) >= rosterMaxFuer(gameState, teamId)) return true;
   const kasse = gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0;
+  // Ab dem Pflichtkader zaehlt auch die Vorstands-Freigabe (07.12.): sonst hiesse es „leistbar“, obwohl der Kauf gesperrt ist.
+  const kader = kaderGroesse(gameState, teamId);
+  const rahmen = kaufRahmen(gameState, teamId);
+  const vorstand = !rahmen.gedeckelt || kader < rahmen.pflichtKader ? Number.POSITIVE_INFINITY : Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(kader, 0, 0).fee);
+  const grenze = Math.min(kasse, vorstand);
   return !freieSpieler(gameState).some((spieler) => {
     const preis = preisVon(spieler);
-    return preis > 0 && preis <= kasse;
+    return preis > 0 && preis <= grenze;
   });
 }
 
