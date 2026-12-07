@@ -89,6 +89,16 @@ Die Android-App (`apps/game-ranking-android`) liest dieselben Daten über `GET /
 `POST /api/ranking/widget/ausblenden?t=…` aus (nur `meta/widget.ausgeblendet`/`namen`). `…/game-ranking#app=<appid>`
 öffnet das Spiel im Ranking oder, wenn es dort fehlt, den Forecast nur mit diesem Spiel.
 
+**Angebote:** Reiter „Angebote“ zeigt Top-Deals aus der Steam-Wishlist und aus Hype-Spielen (Steam-Topseller und
+„Beliebt, neu erschienen“ mit Hype ab 55, mindestens 200 Reviews und 70 % positiv, nicht im Ranking, nicht im Forecast
+abgelehnt). Derselbe Hintergrundlauf wie fürs Widget (`src/lib/ranking/angebote.ts`, alle 12 Stunden, höchstens 60
+Wishlist- und 50 Hype-Spiele) legt je Spiel Steam-Preis, Steam-Normalpreis, bestes Key-Angebot und Key-Tiefstpreis unter
+`cache/deals` ab. Bester Preis ist der günstigere aus Key und Steam, der Rabatt zählt gegen den Steam-Normalpreis.
+`GET /api/ranking/angebote` liefert die Liste ohne Ausgeblendetes (`d:<appid>`, gilt auch fürs Widget), `POST` stößt den
+Lauf sofort an (höchstens alle 30 Minuten). Die Seite sortiert nach Top-Deal (halb Tipp aus Passt und Hype, halb Rabatt,
+Wishlist +10); „Kein Interesse“ schreibt `forecast/<appid>` als abgelehnt. Das Widget nimmt weiter nur Wishlist-Keys ab
+40 %; die Überschrift „Key-Deals“ im Widget öffnet `#tab=angebote`.
+
 ## Zugangsschutz
 
 Single-User-Login ("Chris"), kein OAuth/Nutzerverwaltung — analog zum `OLY_AUTH`-Muster

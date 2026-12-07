@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ausblendenPatch, datumBlock, datumTexte, dealsAus, istAusgeblendet, preisZahl, releasesAus } from "./widget";
+import { angeboteAus, ausblendenPatch, datumBlock, datumTexte, dealsAus, istAusgeblendet, preisZahl, releasesAus } from "./widget";
 import type { ForecastSpiel } from "./forecast";
 
 const JETZT = new Date("2026-12-06T10:00:00Z");
@@ -52,6 +52,16 @@ describe("Game-Ranking-Widget", () => {
     const cache = { stand: "x", deals: [d(1, 0.5), d(2, 0.88), d(3, 0.3), d(4, 0.7)] };
     expect(dealsAus(cache, { "d:4": "2026-12-10T00:00:00Z" }, JETZT, 8).map((x) => x.appid)).toEqual([2, 1]);
     expect(dealsAus(null, null, JETZT, 8)).toEqual([]);
+  });
+
+  it("nimmt fürs Widget nur Wishlist-Keys, die Seite bekommt auch Hype-Angebote", () => {
+    const d = (appid: number, quelle: string, key: number | null) => ({ appid, name: "x", bild: null, key, steam: 10, ersparnis: key ? 1 - key / 10 : 0, haendler: "Loaded", link: null, quelle, rabatt: 0.5 });
+    const cache = { stand: "x", deals: [d(1, "wunsch", 5), d(2, "hype", 2), d(3, "wunsch", null), d(4, "hype", 4), d(5, "wunsch", 3)] };
+    expect(dealsAus(cache, null, JETZT, 8).map((x) => x.appid)).toEqual([5, 1]);
+    expect(dealsAus(cache, null, JETZT, 8)[0]).not.toHaveProperty("quelle");
+    const seite = angeboteAus(cache, { "d:1": "2026-12-10T00:00:00Z" }, new Set([5]), new Set([4]), JETZT);
+    expect(seite.map((x) => x.appid)).toEqual([2, 3]);
+    expect(angeboteAus({ deals: [{ appid: 9, ersparnis: 0.5 }] }, null, new Set(), new Set(), JETZT)).toEqual([]);
   });
 
   it("baut Ausblende-Einträge nur für gültige Schlüssel", () => {

@@ -660,9 +660,9 @@ const tipAttr=t=>` data-tip="${esc(t)}"`;
 /* ============================ TABS ============================ */
 /* Reihenfolge (Chris 06.12.): Kalibrierung weiter rechts; der Spiel-Report ist kein Reiter mehr, er geht nur über ein Spiel auf.
    Während ein Spiel offen ist, bleibt der Reiter markiert, aus dem es geöffnet wurde. */
-const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
+const TABS=[['ranking','Ranking'],['empf','Empfehlungen'],['forecast','Game Forecast'],['angebote','Angebote'],['profil','Dein Profil'],['koop','Koop'],['steam','Steam & Community'],['kalib','Kalibrierung & Vorschläge'],['widget','Handy & Widget'],['neu','+ Spiel']];
 const TAB_NAMEN=Object.fromEntries(TABS);
-const sichtbareTabs=()=>TABS.filter(([k])=>k!=='widget'||SERVER);
+const sichtbareTabs=()=>TABS.filter(([k])=>(k!=='widget'&&k!=='angebote')||SERVER);
 const tabMarke=()=>state.tab==='detail'?(state.tabVon||'ranking'):state.tab;
 function renderTabs(){const n=offene().filter(o=>o.s==='stark').length;
   const mk=tabMarke();const tabNeu=mk!==renderTabs.zuletzt;renderTabs.zuletzt=mk;$('#tabs').innerHTML=sichtbareTabs().map(([k,t])=>`<button role="tab" id="tab-${k}" aria-selected="${mk===k}" data-act="tab" data-v="${k}">${t}${k==='kalib'&&n?`<span class="cnt" title="Vorschläge mit starker Abweichung">${n}</span>`:''}</button>`).join('');if(tabNeu){const b=$('#tab-'+mk);if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}
@@ -979,7 +979,7 @@ async function wiLaden(){state.wiLaedt=true;try{const r=await fetch('/api/rankin
 async function wiAusblenden(key,name,an){const bis=an?new Date(Date.now()+AUSBLENDEN_TAGE*864e5).toISOString():null;const patch={ausgeblendet:{[key]:bis},namen:{[key]:name||''}};
   try{const d=DB.doc('meta/widget');const cur=await d.get();if(cur.exists)await d.update(patch);else await d.set(patch);
     toast(an?`${esc(name)} ist ${AUSBLENDEN_TAGE} Tage ausgeblendet`:`${esc(name)} wird wieder gezeigt`);}catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}
-  await wiLaden();}
+  await wiLaden();if(state.ang)await angLaden();}
 /* Meldungen: eigene Anmeldung über den Service Worker der Game-Ranking-App, Kanal "ranking" (getrennt von den LEC-Meldungen). */
 const pushGeht=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 async function pushReg(){return navigator.serviceWorker.register('/game-ranking-sw.js',{scope:'/game-ranking'}).then(()=>navigator.serviceWorker.getRegistration('/game-ranking'));}
@@ -1274,6 +1274,65 @@ function keyKarte(g){const lauf=state.keys[keyName(g)];
     <p class="small" style="margin:8px 0 0"><a href="${esc(k.link)}" target="_blank" rel="noopener">Alle ${k.angebote||''} Angebote bei KeyForSteam ↗</a> · Keyshops verkaufen oft Keys aus anderen Regionen, Gutscheine und Gebühren prüfen.</p>`;
   return `<div class="card mt"><h2${tipAttr('Aktueller Preis bei Keyshops laut KeyForSteam, Loaded als Benchmark, verglichen mit dem Steam-Preis')}>Key-Preise</h2>${inhalt}</div>`;}
 
+/* ============================ ANGEBOTE ============================ */
+/* Chris 07.12.: „so ne Top-Angebote-Seite mit Top-Deals von meiner Wishlist oder Hype-Games“. Die Preise holt der Server
+   alle 12 Stunden (src/lib/ranking/angebote.ts): Wishlist plus Hype-Spiele (Steam-Topseller, beliebte Neuerscheinungen),
+   die nicht im Ranking stehen. Bester Preis = günstiger aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis.
+   Top-Deal = halb Tipp (Passt + Hype), halb Rabatt; Wishlist-Spiele bekommen 10 Punkte dazu, weil du sie selbst vorgemerkt hast. */
+state.angF=Object.assign({q:'alle',koop:false,ab:'25',tief:false,sort:'top',n:40},state.angF||{});
+const ANG_WUNSCH_BONUS=10;
+const angObj=d=>{const o=fcObj(Object.assign({quellen:d.quelle==='wunsch'?['wunsch']:[]},d));o.ang=d;return o;};
+const angRabatt=o=>Math.round(o.ang.rabatt*100);
+const angTief=d=>d.key!=null&&d.tiefst!=null&&d.besterBei==='key'&&d.key<=d.tiefst*1.05;
+const angTop=o=>Math.round(.5*tipp(o)+.5*angRabatt(o))+(o.ang.quelle==='wunsch'?ANG_WUNSCH_BONUS:0);
+const angTopTip=o=>`Top-Deal ${angTop(o)} = halb Tipp ${tipp(o)} (Passt ${fit(o).v}, Hype ${hypeVon(o)}) + halb Rabatt ${angRabatt(o)} %${o.ang.quelle==='wunsch'?` + ${ANG_WUNSCH_BONUS} für deine Wishlist`:''}`;
+async function angLaden(){state.angLaedt=true;try{const r=await fetch('/api/ranking/angebote',{credentials:'same-origin'});if(!r.ok)throw 0;const j=await r.json();state.ang=j;state.angObjs=j.deals.map(angObj);}catch(e){state.ang=null;}state.angLaedt=false;if(state.tab==='angebote')render();}
+async function angNeu(){try{const r=await fetch('/api/ranking/angebote',{method:'POST',credentials:'same-origin'});const j=await r.json();
+    if(j.status==='frisch'){toast('Die Preise sind keine halbe Stunde alt, neu holen geht danach wieder.');return;}
+    toast(j.status==='laeuft'?'Die Preise werden schon geholt, das dauert ein paar Minuten.':'Hole die Preise neu, das dauert ein paar Minuten. Die Seite aktualisiert sich selbst.');
+    const alt=state.ang&&state.ang.stand;state.angWartet=true;render();
+    for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,20000));await angLaden();if(state.ang&&state.ang.stand!==alt&&!state.ang.laeuft)break;}
+  }catch(e){toast('Hat nicht geklappt, bitte nochmal versuchen');}state.angWartet=false;if(state.tab==='angebote')render();}
+async function angKeinInteresse(appid,name){const e={status:'abgelehnt',grund:'Kein Interesse (Angebote)',gruende:[],stoerTags:[],am:new Date().toISOString()};
+  try{await withRetry(()=>DB.doc('forecast/'+appid).set(e));state.fcEnt&&state.fcEnt.set(appid,e);state.fcLern=null;toast(`${esc(name)} taucht nicht mehr auf (im Forecast unter „Abgelehnte“ zurückholbar)`);}catch(err){toast('Speichern fehlgeschlagen');}
+  await angLaden();}
+function angPreise(d){const steam=d.steamRabatt>0?`<s>${eur(d.steamNormal)}</s> ${eur(d.steam)} <span class="pos">−${d.steamRabatt} %</span>`:eur(d.steam);
+  const key=d.key!=null?`<a href="${esc(d.link)}" target="_blank" rel="noopener"${tipAttr(`${d.haendler}${d.gutschein?' · Gutschein '+d.gutschein:''}${d.tiefst!=null?' · Key-Tiefstpreis bisher '+eur(d.tiefst):''}`)}>${eur(d.key)}</a> <span class="small">${esc(d.haendler)}</span>`:'<span class="small">kein Key gefunden</span>';
+  return {steam,key};}
+function angZiel(d){return d.besterBei==='key'&&d.link?d.link:`https://store.steampowered.com/app/${Number(d.appid)}/`;}
+function angKnoepfe(o){const d=o.ang;return `<a class="btn sm gold" href="${esc(angZiel(d))}" target="_blank" rel="noopener">${d.besterBei==='key'?'Zum Key-Angebot':'Zu Steam'} ↗</a><button class="btn sm" data-act="wiaus" data-v="d:${d.appid}" data-k="${esc(d.name)}"${tipAttr(`Taucht ${AUSBLENDEN_TAGE} Tage hier und im Widget nicht auf`)}>${AUSBLENDEN_TAGE} Tage ausblenden</button>${d.quelle==='hype'?`<button class="btn sm" data-act="angnein" data-v="${d.appid}" data-k="${esc(d.name)}"${tipAttr('Interessiert dich nicht: fliegt dauerhaft raus und zählt im Forecast als abgelehnt')}>Kein Interesse</button>`:''}`;}
+function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr(d.hypeText)}>🔥 Hype</span>`}${d.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${d.earlyAccess?'<span class="tag warn">Early Access</span>':''}${angTief(d)?`<span class="tag" style="border-color:var(--green);color:var(--green)"${tipAttr('Key liegt höchstens 5 % über dem bisherigen Tiefstpreis')}>Tiefstpreis</span>`:''}`;}
+function renderAngebote(){compute();const F=state.angF;
+  if(!SERVER){$('#main').innerHTML='<div class="card"><h2>Angebote</h2><p class="sub">Die Angebote kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
+  if(state.ang===undefined&&!state.angLaedt)angLaden();
+  if(!state.ang){$('#main').innerHTML=`<div class="card"><h2>Top-Angebote</h2><p class="sub">${state.angLaedt||state.ang===undefined?'lädt …':'Konnte nicht geladen werden. <a href="#" data-act="angladen">Nochmal versuchen</a>'}</p></div>`;return;}
+  const A=state.ang,alle=state.angObjs||[];
+  const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(!F.koop||o.ang.koop==='online')&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
+  const sorts={top:o=>angTop(o),rabatt:o=>angRabatt(o),preis:o=>-o.ang.bester,tipp:o=>tipp(o),hype:o=>hypeVon(o)};
+  const list=alle.filter(passt).sort((a,b)=>sorts[F.sort](b)-sorts[F.sort](a));
+  const zahl=q=>alle.filter(o=>(q==='alle'||o.ang.quelle===q)&&angRabatt(o)>=Number(F.ab)).length;
+  const stand=A.stand?new Date(A.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):null;
+  const kopf=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>ANGEBOTE</small></div>
+    <div><h2>Top-Angebote</h2><div class="small">Deine Steam-Wishlist und Hype-Spiele (Steam-Topseller und beliebte Neuerscheinungen), die noch nicht in deinem Ranking stehen. Bester Preis aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis. ${stand?`Stand ${stand}`:'Noch keine Preise geholt'}${A.laeuft||state.angWartet?' · <b>holt gerade neu …</b>':` · <a href="#" data-act="angneu">jetzt neu holen</a>`}</div>
+    <div class="chips" style="margin-top:8px"><span class="l">Woher</span>${[['alle','Alle'],['wunsch','★ Wishlist'],['hype','🔥 Hype-Spiele']].map(([k,t])=>fchip('angF','fset','q',k,`${t} <span class="small">${zahl(k)}</span>`,F.q===k)).join('')}${fchip('angF','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop)}${fchip('angF','fbool','tief','1','Nur nahe Tiefstpreis',F.tief,'Key höchstens 5 % über dem bisherigen Tiefstpreis')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Rabatt ab</span>${[['0','alle'],['25','25 %'],['50','50 %'],['75','75 %']].map(([k,t])=>fchip('angF','fset','ab',k,t,F.ab===k)).join('')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['top','Top-Deal','Halb Tipp (Passt + Hype), halb Rabatt; Wishlist +10'],['rabatt','Rabatt',''],['preis','Preis','Günstigste zuerst'],['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['hype','Hype','']].map(([k,t,ti])=>fchip('angF','fset','sort',k,t,F.sort===k,ti)).join('')}</div></div></div>`;
+  const leer=`<p class="small">${!A.stand?'Die Preise werden im Hintergrund geholt (alle 12 Stunden, beim ersten Mal ein paar Minuten). Oder oben „jetzt neu holen“.':'Gerade kein Angebot mit diesen Filtern. Rabatt-Schwelle runter oder „Alle“ wählen.'}</p>`;
+  const sicht=list.slice(0,F.n);
+  const karten=`<div class="mlist mt">${sicht.map(o=>{const d=o.ang,P=angPreise(d);return `<div class="mcard fckarte"><div class="mcv">${coverHtml(o,false)}</div>
+    <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="tags">${angTags(o)}</div><div class="small" style="margin-top:4px">Steam ${P.steam}</div><div class="small">Key ${P.key}</div></div>
+    <div class="mright"${tipAttr(angTopTip(o))}><div class="mbig" style="color:var(--green)">${eur(d.bester)}</div><div class="small"><span class="pos">−${angRabatt(o)} %</span></div><div class="small">Top ${angTop(o)}</div></div>
+    <div class="mfuss"><div class="small mhype">${esc(d.hypeText)}</div><div class="acts mact">${angKnoepfe(o)}</div></div></div>`;}).join('')||leer}</div>`;
+  const tabelle=`<div class="scroll mt"><table><thead><tr><th></th><th>Spiel</th><th class="n"${tipAttr('Halb Tipp (Passt + Hype), halb Rabatt; Wishlist +10')}>Top-Deal</th><th class="n">Bester Preis</th><th class="n">Steam</th><th class="n">Key</th><th>Tipp</th><th class="n">Steam-Wertung</th><th></th></tr></thead><tbody>
+    ${sicht.map(o=>{const d=o.ang,P=angPreise(d),p=pct(o.steam);return `<tr><td class="cv">${coverHtml(o,false)}</td>
+      <td>${nameLink(o)}<div class="small">${esc(CFG.genres[o.genre].name)} · ${esc(subName(o))}</div><div class="tags">${angTags(o)}</div>${d.kurz?`<div class="small" style="max-width:460px;margin-top:4px">${esc(d.kurz)}</div>`:''}</td>
+      <td class="n"${tipAttr(angTopTip(o))}><b style="font:700 24px/1 var(--disp);color:${passFarbe(angTop(o))}">${angTop(o)}</b></td>
+      <td class="n" style="white-space:nowrap"><b style="font:700 22px/1 var(--disp);color:var(--green)">${eur(d.bester)}</b><div class="small"><span class="pos">−${angRabatt(o)} %</span> ${d.besterBei==='key'?'als Key':'auf Steam'}</div></td>
+      <td class="n" style="white-space:nowrap">${P.steam}</td><td class="n" style="white-space:nowrap">${P.key}</td><td>${tippCell(o)}</td>
+      <td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${fi(nrev(o.steam))}</div></td>
+      <td><div class="acts" style="flex-direction:column;align-items:stretch;gap:6px">${angKnoepfe(o)}</div></td></tr>`;}).join('')||`<tr><td colspan="9">${leer}</td></tr>`}</tbody></table></div>`;
+  $('#main').innerHTML=kopf+(MOBIL()?karten:tabelle)+mehrKnopf('angF',F.n,list.length)+`<p class="note mt">Keyshops verkaufen oft Keys aus anderen Regionen, Gutscheine und Gebühren beim Händler prüfen. Ausgeblendetes verwaltest du unter „Handy &amp; Widget“.</p>`;}
+
 /* ============================ KOOP ============================ */
 function renderKoop(){compute();const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
   const done=on.filter(o=>!o.s.prov).sort((a,b)=>b.s.v-a.s.v),pv=on.filter(o=>o.s.prov).sort((a,b)=>b.s.v-a.s.v),lokal=aktiv().filter(g=>g.koop&&g.koop.modus==='lokal');
@@ -1392,7 +1451,7 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
 
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
-  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
   <li><b>Neue Spiele:</b> Oben auf „+ Spiel“. Oder schreib mir im Chat, z. B. „Füg Football Manager 28 hinzu, Fun 18“, dann trage ich es ein.</li>
@@ -1458,6 +1517,9 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
   else if(a==='wzkopie'){const i=$('#'+v);if(i){navigator.clipboard.writeText(i.value).then(()=>toast('Adresse kopiert, jetzt in KWGT einfügen'),()=>{i.select();toast('Markiert, jetzt kopieren');});}}
   else if(a==='wzneuladen'){state.wv=Date.now();render();}
   else if(a==='wiaus'){el.disabled=true;wiAusblenden(v,k,true);}
+  else if(a==='angneu'){angNeu();}
+  else if(a==='angladen'){state.ang=undefined;render();}
+  else if(a==='angnein'){el.disabled=true;angKeinInteresse(Number(v),k);}
   else if(a==='wiein'){el.disabled=true;wiAusblenden(v,k,false);}
   else if(a==='pushan'){el.disabled=true;pushAn();}
   else if(a==='pushaus'){el.disabled=true;pushAus();}
