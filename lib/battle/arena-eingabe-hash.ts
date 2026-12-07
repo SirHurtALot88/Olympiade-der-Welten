@@ -24,6 +24,7 @@ import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { istSpielzeitDisziplin, spielzeitRegelFuer } from "@/lib/resolve/spielzeit-regel";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { basketballDreierUhrUmschlag } from "@/lib/resolve/basketball-dreier-uhr";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -153,6 +154,11 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // BASKETBALL-DREIER (29.11.): nur im Dreier-Shootout -- ein Standard-Vorlauf behaelt seinen Hash.
       ...(input.disciplineId === "basketball" ? basketballFormatUmschlag(input.gameState, input.matchdayId) : {}),
+      // BASKETBALL-DREIER-UHR (07.12., lib/resolve/basketball-dreier-uhr.ts): nur im Dreier-Shootout mit knapper Uhr -- ein Dreier-Vorlauf
+      // mit der alten Uhr (und jeder Standard-Vorlauf) behaelt seinen Hash.
+      ...(input.disciplineId === "basketball"
+        ? basketballDreierUhrUmschlag(input.gameState, input.matchdayId, !!basketballFormatUmschlag(input.gameState, input.matchdayId).basketballFormat)
+        : {}),
       // FOOTBALL-GOAL-LINE-STAND (30.11.): nur im Goal-Line-Stand -- ein Standard-Vorlauf behaelt seinen Hash.
       ...(input.disciplineId === "football" ? footballFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // GEWICHTHEBEN-SCHICHT (29.11.): nur in der Schicht -- ein Hantel-Vorlauf behaelt seinen Hash.

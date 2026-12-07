@@ -60,6 +60,8 @@ import { stempleSpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { stempleAusruestungRegel } from "@/lib/ausruestung/ausruestung-regel";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+// BASKETBALL-DREIER-UHR (07.12.): knapper Countdown im Dreier-Shootout, Lade-Migration (laufender Spielstand ab dem naechsten Spieltag).
+import { stempleBasketballDreierUhr } from "@/lib/resolve/basketball-dreier-uhr";
 import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { withSponsorSalaryFactorOfCurrentSeason } from "@/lib/sponsor/sponsor-salary-factor-backfill";
 import { migriereSponsorNamen } from "@/lib/sponsor/sponsor-namen-migration";
@@ -1516,7 +1518,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(gameStateWithoutBaseline)), {
+  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleBasketballDreierUhr(gameStateWithoutBaseline))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

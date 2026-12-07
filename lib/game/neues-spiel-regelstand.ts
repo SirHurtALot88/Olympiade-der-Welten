@@ -17,6 +17,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer, stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
+import { stempleBasketballDreierUhr } from "@/lib/resolve/basketball-dreier-uhr";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer, stempleBreakingFormat } from "@/lib/resolve/breaking-format";
 import { buehneInhaltFuer, stempleShowcaseFormat, stempleSpeedSchachFormat, stempleWettessenFormat } from "@/lib/resolve/buehne-inhalt";
@@ -84,7 +85,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleTransferBilanzRegel(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(gameState))))),
+                                      stempleBasketballDreierUhr(stempleTransferBilanzRegel(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(gameState)))))),
                                     ),
                                   ),
                                 ),

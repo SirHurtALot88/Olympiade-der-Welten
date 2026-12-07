@@ -46,6 +46,7 @@ import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { basketballDreierUhrFuer } from "@/lib/resolve/basketball-dreier-uhr";
 import { basketballFormatFuer, basketballRegelFuer } from "@/lib/resolve/basketball-regel";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -201,6 +202,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
+    z("basketballDreierUhr", "basketballDreierUhr", basketballDreierUhrFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),

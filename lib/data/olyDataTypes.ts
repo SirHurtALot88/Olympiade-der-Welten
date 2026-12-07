@@ -4522,6 +4522,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BASKETBALL_DREIER_UHR (07.12., lib/resolve/basketball-dreier-uhr.ts): Wechselliste der laufenden Saison. */
+  basketballDreierUhr?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
   transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

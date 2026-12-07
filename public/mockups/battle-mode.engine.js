@@ -15313,6 +15313,34 @@
   // Der Zustand des laufenden Dreier-Shootouts (null = Feldspiel). Mitgesichert in MOTOREN.basketball.sichern/zurueck.
   let BD=null;
   let BD_SKILL=new WeakMap();
+  // ===================================================================================
+  // DREIER-COUNTDOWN „KNAPP“ (07.12., Regel-Stempel `seasonState.basketballDreierUhr`, lib/resolve/basketball-dreier-uhr.ts,
+  // Doku docs/design/basketball-dreier-countdown-07-12.md). Chris am 07.12., woertlich: „und beim shootout muss n knapper coutner
+  // runter laufen damit geschwindigkeit auch was bringt, leute die genau schißeen aber langsam sind schaffen dann nicht alle bälle
+  // zb“ und „geschwindigkeit soll sich im movement etc zeigen“.
+  // NUR MIT UMSCHLAG `formatByDisciplineId.basketballDreierUhr = "knapp"` (bzw. Messhebel `basketballDreierUhr("knapp")`); ohne ihn
+  // rechnet der Dreier-Shootout Zeichen fuer Zeichen wie am 29.11. (bdDurchgang, Schutzsumme BASKETBALL-DREIER im Fingerabdruck).
+  //  * Die 30 Sekunden bleiben, aber jeder Ball kostet Arbeit in drei Teilen: AUFNEHMEN (Ball vom Staender), WURFVORBEREITUNG
+  //    (sauber: Fuesse setzen, zielen; Schnellfeuer: kurz) und ABWURF. Aufnehmen und Vorbereitung skalieren mit dem Tempo-Faktor
+  //    `tf`, der Abwurf (Armzug, Flug) nicht.
+  //  * LAUFWEGE AUS DER GEOMETRIE: Strecke Staender -> Staender (bzw. Staender -> tiefer Ball -> Staender) in Metern, geteilt durch
+  //    die Laufgeschwindigkeit `lauf / tf` (m/s). Dieselbe Zahl legt die Weg-Stuetzpunkte der Figur (Bildschirm) und die Uhr fest;
+  //    der Gehzyklus der Figur folgt der gelaufenen Strecke (`schritt` m je Zyklus) -- gezeigt = gebucht.
+  //  * KNAPP BEMESSEN: ein mittelschneller Schuetze schafft nicht alle 22 Baelle, ein langsamer deutlich weniger, nur die schnellen
+  //    werfen alle. Was bei Ablauf der Uhr im Staender liegt, bleibt liegen (Zaehler `liegen`, am Ende rot markiert) und zaehlt nichts.
+  //  * Die Trefferchance je Wurf ist unveraendert (Rezept, Kanaele, Logit wie oben): die Quote bestimmt, wie viele fallen.
+  // Budget (Matrix nur gelesen, Rezept unveraendert): nur die Tempo-Steilheit ist eine eigene Konstante, weil die knappe Uhr jede
+  // gesparte Sekunde mehr wert macht (Pp-Abnahme in der Doku).
+  // ===================================================================================
+  const BD_UHR_KONSTANTE={aufnehmen:0.40, vorSauber:0.70, vorSchnell:0.28, abwurf:0.36, lauf:1.9, tempoSteil:0.016, schritt:1.45};
+  // Messhebel: null = Kader-Umschlag; "knapp" / "alt".
+  let BD_UHR_EXPLIZIT=null;
+  let BD_UHR_REGEL=bdKopie(BD_UHR_KONSTANTE);
+  function bdUhrAn(){
+    if(BD_UHR_EXPLIZIT!=null)return BD_UHR_EXPLIZIT==="knapp";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballDreierUhr;
+    return f==="knapp";
+  }
   function bdAn(){
     if(BD_EXPLIZIT!=null)return BD_EXPLIZIT==="dreier";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketballFormat;
@@ -15346,24 +15374,25 @@
     // Bank an der oberen Seitenlinie, zwischen Mannschaftsschild (Ecke) und Spielstand-Band (Mitte) der Motor-Seite.
     return {wx:4.6+i*0.85,wy:-8.1};
   }
-  function bdWeg(u){ let w=BD.wege.get(u); if(!w){ const b=bdBankPlatz(u); w=[{t:0,wx:b.wx,wy:b.wy}]; BD.wege.set(u,w); } return w; }
+  function bdWeg(u){ let w=BD.wege.get(u); if(!w){ const b=bdBankPlatz(u); w=[{t:0,wx:b.wx,wy:b.wy,s:0}]; BD.wege.set(u,w); } return w; }
+  // `s` = bis zu diesem Stuetzpunkt gelaufene Strecke in Metern (nur Anzeige: Gehzyklus der Figur, DREIER-COUNTDOWN 07.12.).
   function bdGehe(u,t0,t1,wx,wy){
     const w=bdWeg(u), l=w[w.length-1];
     const a=Math.max(t0,l.t);
     if(Math.hypot(l.wx-wx,l.wy-wy)<1e-6)return;
-    if(a>l.t)w.push({t:a,wx:l.wx,wy:l.wy});
-    w.push({t:Math.max(t1,a+0.05),wx,wy});
+    if(a>l.t)w.push({t:a,wx:l.wx,wy:l.wy,s:l.s||0});
+    w.push({t:Math.max(t1,a+0.05),wx,wy,s:(l.s||0)+Math.hypot(l.wx-wx,l.wy-wy)});
   }
   function bdPos(u,t){
     const w=BD.wege.get(u);
-    if(!w){ const b=bdBankPlatz(u); return {wx:b.wx,wy:b.wy,vx:0,vy:0}; }
-    if(t<=w[0].t)return {wx:w[0].wx,wy:w[0].wy,vx:0,vy:0};
+    if(!w){ const b=bdBankPlatz(u); return {wx:b.wx,wy:b.wy,vx:0,vy:0,s:0}; }
+    if(t<=w[0].t)return {wx:w[0].wx,wy:w[0].wy,vx:0,vy:0,s:0};
     for(let i=1;i<w.length;i++){
       const a=w[i-1], b=w[i];
       if(t<=b.t){ const dt=Math.max(1e-6,b.t-a.t), f=(t-a.t)/dt;
-        return {wx:a.wx+(b.wx-a.wx)*f, wy:a.wy+(b.wy-a.wy)*f, vx:(b.wx-a.wx)/dt, vy:(b.wy-a.wy)/dt}; }
+        return {wx:a.wx+(b.wx-a.wx)*f, wy:a.wy+(b.wy-a.wy)*f, vx:(b.wx-a.wx)/dt, vy:(b.wy-a.wy)/dt, s:(a.s||0)+((b.s||0)-(a.s||0))*f}; }
     }
-    const l=w[w.length-1]; return {wx:l.wx,wy:l.wy,vx:0,vy:0};
+    const l=w[w.length-1]; return {wx:l.wx,wy:l.wy,vx:0,vy:0,s:l.s||0};
   }
   // EIN DURCHGANG eines Schuetzen im Fenster f, Start `start` (Sim-Zeit des Spiels). Schreibt Wuerfe (BD.wuerfe) und Wege.
   // Ablauf und Konstanten wie das Zufallsmodell scripts/miss-basketball-dreier-modell.mjs, nur mit Zeitstempeln und Wegen.
@@ -15419,11 +15448,82 @@
     }
     f.ende=Math.max(f.ende,Math.max(start+R.sek,letzter)+R.nachWurf);
   }
+  // DREIER-COUNTDOWN „KNAPP“ (07.12.): EIN DURCHGANG mit Arbeit je Ball (Aufnehmen + Vorbereitung + Abwurf) und Laufwegen aus der
+  // Geometrie. Zufall in derselben Reihenfolge wie bdDurchgang (je Wurf hsNormal(), dann rr()); Wahl sauber/Schnellfeuer wie dort:
+  // reicht die Zeit im sauberen Takt fuer den Rest (Baelle UND Wege)? Wer bei Ablauf der Uhr unterwegs ist, bleibt dort stehen.
+  function bdStaenderWeg(st){ const a=bdStaender(st), b=bdStaender(st+1), tp=bdTiefPunkt(st);
+    return BD_REGEL.tiefNach.includes(st+1)?{tief:true,a:Math.hypot(a.wx-tp.wx,a.wy-tp.wy),b:Math.hypot(tp.wx-b.wx,tp.wy-b.wy)}:{tief:false,a:Math.hypot(a.wx-b.wx,a.wy-b.wy),b:0}; }
+  function bdDurchgangUhr(f,sch,start){
+    const R=BD_REGEL, U=BD.uhr, sk=BD_SKILL.get(sch)||{WURF:50,NERVEN:50,TEMPO:50,WEITE:50};
+    const GW={WURF:R.kanal.WURF/25,NERVEN:R.kanal.NERVEN/25,TEMPO:R.kanal.TEMPO/25,WEITE:R.kanal.WEITE/25};
+    const tf=hsKl(1/Math.max(0.45,1+(sk.TEMPO-50)*U.tempoSteil*GW.TEMPO),0.5,2.2);
+    // Laufgeschwindigkeit (m/s): dieselbe Zahl fuer Uhr und Bildschirm.
+    const v=U.lauf/tf;
+    const zz=BD.zahl.get(sch); if(zz)zz.laufMs=v;
+    const ballZeit=(schnell)=>(U.aufnehmen+(schnell?U.vorSchnell:U.vorSauber))*tf+U.abwurf;
+    let zeit=0, serie=0, letzter=start, geworfen=0;
+    const seite=sch.side;
+    const wurf=(art,st,idx,basisP,wert,extra,schnell,pos)=>{
+      const z=ballZeit(schnell);
+      if(zeit+z>R.sek)return false;
+      const t0=start+zeit; zeit+=z;
+      const q=hsLogit(basisP)+(sk.WURF-50)*R.wurfSteil*GW.WURF+extra+(schnell?R.schnellMalus:0)
+        +(serie>=2?R.heiss+(sk.NERVEN-50)*R.heissSteil*GW.NERVEN:0)+hsNormal()*R.streuung;
+      const p=hsSigm(q), tor=rr()<p;
+      const tGriff=t0+U.aufnehmen*tf, tRel=t0+z-U.abwurf*0.55, tAus=tRel+R.flug;
+      BD.wuerfe.push({fenster:f.nr,seite,schuetze:sch,art,stand:st,idx,wert,p,tor,schnell,heiss:serie>=2,t0,tGriff,tRel,tAus,tEnde:t0+z,wx:pos.wx,wy:pos.wy});
+      serie=tor?serie+1:0; geworfen++;
+      letzter=Math.max(letzter,tAus);
+      return true;
+    };
+    const gehe=(t0,t1,p)=>bdGehe(sch,t0,t1,p.wx,p.wy);
+    // Laufen bis zur Uhr: reicht die Zeit nicht fuer die ganze Strecke, endet der Weg dort, wo die Uhr ablaeuft.
+    const laufe=(von,nach,dist)=>{
+      const dt=dist/v;
+      if(zeit+dt<=R.sek){ const ta=start+zeit; zeit+=dt; gehe(ta,start+zeit,nach); return true; }
+      const anteil=Math.max(0,(R.sek-zeit)/dt), ta=start+zeit; zeit=R.sek;
+      if(anteil>0.02)gehe(ta,start+zeit,{wx:von.wx+(nach.wx-von.wx)*anteil,wy:von.wy+(nach.wy-von.wy)*anteil});
+      return false;
+    };
+    const s0=bdStaender(0); gehe(start-R.pause*0.35,start,s0);
+    const wegZeitAb=(st)=>{ let t=0; for(let k=st;k<R.staender-1;k++){ const w=bdStaenderWeg(k); t+=(w.a+w.b)/v; } return t; };
+    for(let st=0;st<R.staender;st++){
+      if(zeit>=R.sek)break;
+      const tiefRest=R.tiefNach.filter(x=>x>=st+1).length;
+      const rest=(R.staender-st)*R.baelle;
+      const schnell=zeit+(rest+tiefRest)*ballZeit(false)+wegZeitAb(st)>R.sek;
+      const beine=-st*hsKl(R.beine-(sk.WEITE-50)*R.beineSteil*GW.WEITE,0,0.3);
+      const sp=bdStaender(st);
+      let ok=true;
+      for(let b=0;b<R.baelle;b++){
+        const money=b===R.baelle-1;
+        ok=wurf(money?"money":"normal",st,b,R.pNormal,money?R.wertMoney:R.wertNormal,
+          beine+(money?R.moneyDruck+(sk.NERVEN-50)*R.nervenSteil*GW.NERVEN:0),schnell,sp);
+        if(!ok)break;
+      }
+      if(!ok){ zeit=R.sek; break; }
+      if(st<R.staender-1){
+        const w=bdStaenderWeg(st), sn=bdStaender(st+1);
+        if(w.tief){
+          const tp=bdTiefPunkt(st);
+          if(!laufe(sp,tp,w.a))break;
+          if(!wurf("tief",st,R.baelle,R.pTief,R.wertTief,beine+(sk.WEITE-50)*R.weiteSteil*GW.WEITE,false,tp)){ zeit=R.sek; break; }
+          if(!laufe(tp,sn,w.b))break;
+        } else if(!laufe(sp,sn,w.a))break;
+      }
+    }
+    // Liegengebliebene Baelle dieses Durchgangs: gebucht beim Ablauf der Uhr (bdVerbucheBis), gezeigt am Staender und im Streifen.
+    const gesamt=R.staender*R.baelle+R.tiefNach.length;
+    BD.liegen.push({t:start+R.sek,schuetze:sch,n:Math.max(0,gesamt-geworfen),fenster:f.nr});
+    f.ende=Math.max(f.ende,Math.max(start+R.sek,letzter)+R.nachWurf);
+  }
   function bdBauen(){
     const R=BD_REGEL;
     BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
-      n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
-    for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
+      n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0],
+      // DREIER-COUNTDOWN (07.12.): Regel der knappen Uhr dieses Spiels (null = Ablauf vom 29.11.), liegengebliebene Baelle je Fenster.
+      uhr:bdUhrAn()?bdKopie(BD_UHR_REGEL):null,liegen:[],liegenZeiger:0};
+    for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0,liegen:0});
     const A=FSTEAM[0], B=FSTEAM[1];
     const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
     const maxS=Math.max(A.length,B.length);
@@ -15448,18 +15548,25 @@
       const p=j===0?R.vorlauf:R.pause;
       f.ansage=cursor; f.start=cursor+p; f.ende=f.start+R.sek;
       platziere(cursor,cursor+p*0.9,f);
-      for(const s of f.schuetzen)if(s)bdDurchgang(f,s,f.start);
+      for(const s of f.schuetzen)if(s)(BD.uhr?bdDurchgangUhr:bdDurchgang)(f,s,f.start);
       // zurueck zur Bank am Ende des Duells (die naechste Platzierung ueberschreibt das ohnehin; bdGehe haengt nur an)
       cursor=f.ende;
     });
     platziere(cursor,cursor+R.nachlauf*0.9,null);
     BD.dauer=cursor+R.nachlauf;
     BD.wuerfe.sort((a,b)=>a.tAus-b.tAus||a.t0-b.t0);
+    BD.liegen.sort((a,b)=>a.t-b.t);
     fsPunkte=[0,0];
     for(const u of alle){ const p=bdPos(u,0), px=bdPx(u.side,p.wx,p.wy); u.x=px.x; u.y=px.y; }
   }
   // Wuerfe bis zur Zeit t verbuchen (gezeigt = gebucht: Stand und Spielerwerte wachsen mit dem Abspielen).
   function bdVerbucheBis(t){
+    // DREIER-COUNTDOWN (07.12.): beim Ablauf der Uhr zaehlt, was noch im Staender liegt (nur Anzeige/Tabelle, kein Wertanteil).
+    while(BD.liegen&&BD.liegenZeiger<BD.liegen.length&&BD.liegen[BD.liegenZeiger].t<=t+1e-9){
+      const l=BD.liegen[BD.liegenZeiger++], z=BD.zahl.get(l.schuetze);
+      if(z)z.liegen+=l.n;
+      if(!stumm&&l.n>0)feed(l.schuetze.side,l.schuetze.n+": Zeit um — "+l.n+(l.n===1?" Ball bleibt":" Bälle bleiben")+" liegen",false);
+    }
     while(BD.zeiger<BD.wuerfe.length&&BD.wuerfe[BD.zeiger].tAus<=t+1e-9){
       const e=BD.wuerfe[BD.zeiger++];
       const z=BD.zahl.get(e.schuetze);
@@ -15526,10 +15633,27 @@
       u.vizArt=null; u.vizArtProg=0;
     }
     for(const e of BD.wuerfe){
-      if(tt<e.tRel-0.3||tt>e.tRel+0.3)continue;
-      const s=e.schuetze, a0=e.tRel-0.3;
-      s.vizArt="angriff"; s.vizArtProg=hsKl((tt-a0)/0.6,0,1); s.vx=(s.side===0?-0.5:0.5); s.vy=0;
+      // DREIER-COUNTDOWN (07.12.): mit knapper Uhr laeuft die Wurfbewegung vom Griff (Ball aufgenommen) bis kurz nach dem
+      // Abwurf -- ihre Dauer ist die gebuchte Vorbereitung, ein schneller Schuetze wirft sichtbar schneller hintereinander.
+      const a0=e.tGriff!=null?e.tGriff:e.tRel-0.3, a1=e.tGriff!=null?e.tRel+0.18:e.tRel+0.3;
+      if(tt<a0||tt>a1)continue;
+      const s=e.schuetze;
+      s.vizArt="angriff"; s.vizArtProg=hsKl((tt-a0)/Math.max(0.05,a1-a0),0,1); s.vx=(s.side===0?-0.5:0.5); s.vy=0;
     }
+  }
+  // DREIER-COUNTDOWN (07.12.): Uhr eines Duells (eine Quelle fuer Leinwand-Countdown, Kopfzeile und Lesesonde). Restzeit, Baelle je
+  // Seite (geworfen / gesamt / liegen geblieben) -- alles aus BD (gezeigt = gebucht), kein rr(), kein Schreiben.
+  function bdUhrStand(f,tt){
+    if(!BD||!f)return null;
+    const R=BD_REGEL, gesamt=R.staender*R.baelle+R.tiefNach.length;
+    const rest=Math.max(0,Math.min(R.sek,f.start+R.sek-tt));
+    const seiten=f.schuetzen.map(s=>{
+      if(!s)return null;
+      const geworfen=BD.wuerfe.filter(e=>e.fenster===f.nr&&e.schuetze===s&&tt>=e.t0).length;
+      const ab=tt>=f.start+R.sek;
+      return {n:s.n,geworfen,gesamt,liegen:ab?gesamt-geworfen:0,fertig:geworfen>=gesamt};
+    });
+    return {sek:R.sek,rest,vorStart:tt<f.start,laeuft:tt>=f.start&&tt<f.start+R.sek,abgelaufen:tt>=f.start+R.sek,knapp:!!BD.uhr,seiten};
   }
 
   // ===================================================================================
@@ -15564,7 +15688,7 @@
     ctx.restore();
   }
   // Ballstaender: kleine Saeule mit den noch liegenden Baellen (drei normale, oben der Moneyball in Gold).
-  function bdStaenderZeichnen(seite,st,uebrig){
+  function bdStaenderZeichnen(seite,st,uebrig,liegen){
     const sp=bdStaender(st), z=seite===0?1:-1;
     const p=bdPx(seite,sp.wx+z*0+0.9*Math.cos(BD_WINKEL[st]*Math.PI/180),sp.wy+0.9*Math.sin(BD_WINKEL[st]*Math.PI/180));
     ctx.save();
@@ -15576,10 +15700,13 @@
       if(b>=uebrig)continue;
       const money=b===3;
       bdBall(p.x+(b%2?5.5:-5.5),p.y-23-(b>>1)*10,5,money);
+      // DREIER-COUNTDOWN (07.12.): nach Ablauf der Uhr rot umrandet -- liegen geblieben.
+      if(liegen){ ctx.save(); ctx.strokeStyle="#ff4a3d"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(p.x+(b%2?5.5:-5.5),p.y-23-(b>>1)*10,6.8,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
     }
-    if(uebrig>0)bdText(String(st+1),p.x,p.y+11,{px:8,farbe:"rgba(255,255,255,.85)",gewicht:"800"});
+    if(liegen&&uebrig>0)bdText("liegen "+uebrig,p.x,p.y+11,{px:7.5,farbe:"#fff",gewicht:"800",box:"rgba(179,38,30,.92)",pad:3});
+    else if(uebrig>0)bdText(String(st+1),p.x,p.y+11,{px:8,farbe:"rgba(255,255,255,.85)",gewicht:"800"});
   }
-  function bdTiefBall(seite,st,da){
+  function bdTiefBall(seite,st,da,liegen){
     const tp=bdTiefPunkt(st), ein=0.9, a=(BD_WINKEL[st]+BD_WINKEL[st+1])/2*Math.PI/180;
     const p=bdPx(seite,tp.wx+ein*Math.cos(a),tp.wy+ein*Math.sin(a));
     ctx.save();
@@ -15587,7 +15714,8 @@
     ctx.strokeStyle="#59677d"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(p.x,p.y+1); ctx.lineTo(p.x,p.y-9); ctx.stroke();
     ctx.restore();
     if(da)bdBall(p.x,p.y-13,4.6,true);
-    bdText("3",p.x,p.y+10,{px:8,farbe:"#9ec9ff",gewicht:"800"});
+    if(da&&liegen){ ctx.save(); ctx.strokeStyle="#ff4a3d"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(p.x,p.y-13,6.4,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+    bdText("3",p.x,p.y+10,{px:8,farbe:da&&liegen?"#ff8a80":"#9ec9ff",gewicht:"800"});
   }
   function bdText(txt,x,y,o){
     const k=o||{};
@@ -15633,13 +15761,14 @@
     const wuerfe=f?bdWuerfeVon(f):[];
     const imFenster=f&&tt>=f.ansage-0.01;
     // Ballstaender und tiefe Baelle des laufenden Duells (je Seite mit Schuetze).
+    const abgelaufen=f&&tt>=f.start+R.sek;
     if(imFenster)for(const s of f.schuetzen){
       if(!s)continue;
       const mine=wuerfe.filter(e=>e.schuetze===s&&tt>=e.t0);
       for(let st=0;st<R.staender;st++){
         const n=mine.filter(e=>e.stand===st&&e.art!=="tief").length;
-        bdStaenderZeichnen(s.side,st,Math.max(0,R.baelle-n));
-        if(st<R.staender-1&&R.tiefNach.includes(st+1))bdTiefBall(s.side,st,!mine.some(e=>e.stand===st&&e.art==="tief"));
+        bdStaenderZeichnen(s.side,st,Math.max(0,R.baelle-n),abgelaufen);
+        if(st<R.staender-1&&R.tiefNach.includes(st+1))bdTiefBall(s.side,st,!mine.some(e=>e.stand===st&&e.art==="tief"),abgelaufen);
       }
     }
     // Figuren nach Tiefe.
@@ -15650,8 +15779,21 @@
       const amBank=u.y<H/2-F.my*7.6, versatz=amBank&&((FSTEAM[u.side]||[]).indexOf(u)%2===1)?13:0;
       ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
       if(istSch){ ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.globalAlpha=0.85; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,16,5.5,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+      // DREIER-COUNTDOWN (07.12.): Gehzyklus = gelaufene Strecke / Schrittlaenge (Weg-Stuetzpunkte, dieselben Zeiten wie die Uhr):
+      // ein schneller Laeufer setzt die Beine sichtbar schneller. Nur waehrend des Zeichnens gesetzt, danach wieder entfernt.
+      const pz=bdPos(u,tt), laeuftJetzt=Math.hypot(pz.vx,pz.vy)>0.25&&!u.vizArt;
+      const aniVorher=u.vizAniPhase, hatteAni=Object.prototype.hasOwnProperty.call(u,"vizAniPhase");
+      if(laeuftJetzt)u.vizAniPhase=pz.s/(BD.uhr?BD.uhr.schritt:BD_UHR_KONSTANTE.schritt);
       zeichneSprite(ctx,u,u.x,u.y,true);
+      if(laeuftJetzt){ if(hatteAni)u.vizAniPhase=aniVorher; else delete u.vizAniPhase; }
       bdText(u.n,u.x,u.y+34+versatz,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",box:istSch?"rgba(17,24,35,.86)":"rgba(17,24,35,.62)",rand:istSch?farbe:null,pad:4});
+    }
+    // DREIER-COUNTDOWN (07.12.): Ball in den Haenden vom Aufnehmen bis zum Abwurf (knappe Uhr: Aufnehmen und Zielen sind gebuchte Zeit).
+    if(BD.uhr)for(const e of wuerfe){
+      if(e.tGriff==null||tt<e.t0||tt>=e.tRel)continue;
+      const s=e.schuetze, z=s.side===0?1:-1, a=hsKl((tt-e.t0)/Math.max(0.05,e.tGriff-e.t0),0,1);
+      // vom Staender (seitlich, Huefte) in die Wurfhaltung ueber dem Kopf
+      bdBall(s.x+z*(10-6*a),s.y-6-24*a,F.ballD/2+0.5,e.art==="money");
     }
     // Baelle im Flug (alle Wuerfe im Zeitfenster).
     for(const e of BD.wuerfe){ if(tt>=e.tRel-0.01&&tt<e.tAus+0.7)bdBallFlug(e,tt); }
@@ -15665,6 +15807,7 @@
         bdText(rest>0?hsKomma(Math.max(0,rest))+" s":"letzter Ball",s.x,s.y<H*0.4?s.y+58:s.y-54,{px:12,box:rest>5?"rgba(17,24,35,.86)":"#b3261e",farbe:"#fff",gewicht:"800",pad:5});
       }
     }
+    bdZeichneCountdown(f,tt);
     for(const seite of [0,1]){
       const ruf=BD.wuerfe.filter(e=>e.seite===seite&&tt>=e.tAus&&tt<e.tAus+0.9).slice(-1)[0];
       if(!ruf)continue;
@@ -15674,6 +15817,44 @@
     }
     bdZeichneHud(f,tt);
   }
+  // ===================================================================================
+  // ANZEIGE-ELEMENT „COUNTDOWN“ (07.12., Chris: „knapper counter runter laufen“). EIN abgegrenztes Element, gezeichnet im
+  // Mittelkreis zwischen den beiden Halbfeldern (dort steht nie eine Figur: die Schuetzen werfen am eigenen Korb, die Bank sitzt
+  // oben). Inhalt: Restzeit gross (unter 10 s mit Zehnteln), Zeitbalken, je Seite „geworfen / 22“ in Teamfarbe; die letzten 5 s rot
+  // und pulsierend, danach „ZEIT!“ mit den liegengebliebenen Baellen. Daten nur aus bdUhrStand() (dieselbe Lesesonde
+  // `basketballDreierUhrStand` fuer das Arena-HUD des Hosts). Ein anderes HUD kann das Element abschalten:
+  // window.__arena.basketballDreierCountdown(false).
+  // ===================================================================================
+  let BD_COUNTDOWN_AN=true;
+  function bdZeichneCountdown(f,tt){
+    if(!BD_COUNTDOWN_AN||!f||tt<f.ansage-0.01)return;
+    const u=bdUhrStand(f,tt); if(!u)return;
+    const cx=W/2, cy=H/2, bw=150, bh=88, x0=cx-bw/2, y0=cy-bh/2;
+    const rot=u.laeuft&&u.rest<=5, puls=rot?1+0.07*Math.abs(Math.sin(tt*Math.PI*2)):1;
+    ctx.save();
+    ctx.fillStyle="rgba(10,13,19,.9)";
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,bw,bh,10); else ctx.rect(x0,y0,bw,bh); ctx.fill();
+    ctx.strokeStyle=u.abgelaufen?"#e2685f":rot?"#ff4a3d":"rgba(255,255,255,.22)"; ctx.lineWidth=rot||u.abgelaufen?2.4:1.4; ctx.stroke();
+    ctx.restore();
+    bdText(u.vorStart?"GLEICH GEHT'S LOS":u.abgelaufen?"ZEIT!":"RESTZEIT",cx,y0+10,{px:7.5,farbe:u.abgelaufen?"#ff8a80":"#9aa6b5",gewicht:"800"});
+    const zahl=u.vorStart?hsKomma(u.sek,0):u.rest<10?hsKomma(u.rest,1):hsKomma(Math.ceil(u.rest-1e-9),0);
+    ctx.save(); ctx.translate(cx,y0+33); ctx.scale(puls,puls);
+    bdText(zahl,0,0,{px:31,gewicht:"800",farbe:u.abgelaufen?"#ff6b5f":rot?"#ff4a3d":u.vorStart?"rgba(255,255,255,.55)":"#fff"});
+    ctx.restore();
+    // Zeitbalken
+    const bx=x0+12, bwi=bw-24, by=y0+52;
+    ctx.save(); ctx.fillStyle="rgba(255,255,255,.12)"; ctx.fillRect(bx,by,bwi,4);
+    ctx.fillStyle=rot||u.abgelaufen?"#ff4a3d":"#e8c25a"; ctx.fillRect(bx,by,bwi*(u.rest/u.sek),4); ctx.restore();
+    // Baelle je Seite (Heim links, Gast rechts)
+    for(const i of [0,1]){
+      const sd=u.seiten[i]; if(!sd)continue;
+      const xx=i===0?x0+12:x0+bw-12, aus=i===0?"left":"right";
+      const txt=u.abgelaufen&&sd.liegen>0?sd.liegen+" liegen":sd.fertig?"alle "+sd.gesamt:sd.geworfen+"/"+sd.gesamt;
+      bdText(txt,xx,y0+68,{ausrichtung:aus,px:9.5,gewicht:"800",farbe:u.abgelaufen&&sd.liegen>0?"#ff8a80":(i===0?css("--home"):css("--away"))});
+      bdText("BÄLLE",xx,y0+79,{ausrichtung:aus,px:6.5,farbe:"#9aa6b5",gewicht:"700"});
+    }
+  }
+
   // HUD IN DER LEINWAND (unten): je Halbfeld ein Streifen mit allen 22 Baellen des laufenden Duells (Treffer gruen, Moneyball
   // gold umrandet, tiefer Ball blau, Schnellfeuer mit Blitz), in der Mitte Uhr-Ring und Duellstand. Stand (Team-Score / Solo-Duelle),
   // Duell-Leiste und Spielerkarten zeigt das Arena-HUD des Hosts darueber (ArenaHudErlebnis, Lesesonde hudErlebnis).
@@ -15692,15 +15873,19 @@
       ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=1; ctx.stroke(); ctx.restore();
       const imD=wuerfe.filter(e=>e.schuetze===s&&tt>=e.tAus);
       const pDuell=imD.reduce((a,e)=>a+(e.tor?e.wert:0),0);
-      bdText(s.n+"  ·  "+pDuell+" P  ·  "+imD.filter(e=>e.tor).length+"/"+imD.length+" Treffer",bx0+12,y0+10,{ausrichtung:"left",px:10.5,farbe:"#fff",gewicht:"700"});
+      const nLiegen=tt>=f.start+R.sek?reihe.length-wuerfe.filter(e=>e.schuetze===s).length:0;
+      bdText(s.n+"  ·  "+pDuell+" P  ·  "+imD.filter(e=>e.tor).length+"/"+imD.length+" Treffer"+(nLiegen>0?"  ·  "+nLiegen+" liegen":""),bx0+12,y0+10,{ausrichtung:"left",px:10.5,farbe:"#fff",gewicht:"700"});
       let x=bx0+12, lastSt=0;
       for(const c of reihe){
         if(c.st!==lastSt){ x+=5; lastSt=c.st; }
         const e=wuerfe.find(w=>w.schuetze===s&&w.stand===c.st&&((c.art==="tief"&&w.art==="tief")||(c.art!=="tief"&&w.art!=="tief"&&w.idx===c.b)));
         const fertig=e&&tt>=e.tAus, unterwegs=e&&tt>=e.tRel&&!fertig;
+        // DREIER-COUNTDOWN (07.12.): nach Ablauf der Uhr ist ein nie geworfener Ball „liegen geblieben“ (rot, Strich).
+        const liegen=!e&&tt>=f.start+R.sek;
         ctx.save();
-        ctx.fillStyle=fertig?(e.tor?"rgba(46,160,67,.55)":"rgba(255,255,255,.10)"):unterwegs?"rgba(255,255,255,.30)":"rgba(255,255,255,.05)";
+        ctx.fillStyle=fertig?(e.tor?"rgba(46,160,67,.55)":"rgba(255,255,255,.10)"):unterwegs?"rgba(255,255,255,.30)":liegen?"rgba(179,38,30,.55)":"rgba(255,255,255,.05)";
         ctx.fillRect(x,y0+19,bw,20);
+        if(liegen){ ctx.strokeStyle="#ff8a80"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(x+2.5,y0+29); ctx.lineTo(x+bw-2.5,y0+29); ctx.stroke(); }
         if(c.art==="money"){ ctx.strokeStyle="#f2c24a"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
         else if(c.art==="tief"){ ctx.strokeStyle="#6fb4ff"; ctx.lineWidth=1.3; ctx.strokeRect(x+0.5,y0+19.5,bw-1,19); }
         ctx.restore();
@@ -15712,8 +15897,11 @@
         x+=bw+gap;
       }
     }
-    // Mitte: Uhr-Ring, Duellstand
+    // Mitte: Uhr-Ring, Duellstand. Seit dem grossen Countdown im Mittelkreis (07.12.) nur noch, wenn der abgeschaltet ist.
     const cx=W/2, cy=y0+h/2, farbeUhr=rest>5?"#e8c25a":"#e2685f";
+    const ft=bdFensterText(f);
+    bdText((ft.kopf+(ft.durchgang?" · "+ft.durchgang:"")).toUpperCase(),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
+    if(BD_COUNTDOWN_AN)return;
     ctx.save();
     ctx.fillStyle="rgba(13,17,24,.88)"; ctx.beginPath(); ctx.arc(cx,cy,25,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.14)"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,21,0,Math.PI*2); ctx.stroke();
@@ -15721,8 +15909,6 @@
     ctx.restore();
     bdText(hsKomma(rest,0),cx,cy-1,{px:15,gewicht:"800",farbe:"#fff"});
     bdText("SEK",cx,cy+11,{px:6.5,farbe:"#9aa6b5"});
-    const ft=bdFensterText(f);
-    bdText((ft.kopf+(ft.durchgang?" · "+ft.durchgang:"")).toUpperCase(),cx,y0-9,{px:9,farbe:"#fff",gewicht:"800",box:"rgba(13,17,24,.8)",pad:6});
   }
   // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist bdSeiten().
   function bdUpdateHud(){
@@ -15875,16 +16061,22 @@
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
     // Wertungsmodus; `jeSeite` die Kadergroesse der Anzeige), null = Kader-Umschlag (`formatByDisciplineId.basketballFormat`).
     // Liefert den vorherigen Stand zurueck. Baut neu auf, wenn Basketball gerade gezeigt wird (Sichtpruefung).
+    // DREIER-COUNTDOWN (07.12.): "dreier-knapp" bzw. ein Objekt mit `uhr` ("knapp" | "alt" | {Konstanten der knappen Uhr}) schalten
+    // die knappe Uhr mit; jeder andere Aufruf setzt sie auf den Umschlag zurueck (null), damit "dreier" immer der Ablauf vom 29.11. ist.
     basketballFormat:(m)=>{
-      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL)};
+      const vorher={explizit:BD_EXPLIZIT,wertung:BD_WM_EXPLIZIT,regel:bdKopie(BD_REGEL),uhr:BD_UHR_EXPLIZIT};
       const basis=bdKopie(BD_KONSTANTE);
-      BD_WM_EXPLIZIT=null;
+      BD_WM_EXPLIZIT=null; BD_UHR_EXPLIZIT=null; BD_UHR_REGEL=bdKopie(BD_UHR_KONSTANTE);
       if(m==null){ BD_EXPLIZIT=null; BD_REGEL=basis; if(BD_JE_SEITE_VORHER!=null){ FELDSPIEL_ART.basketball.jeSeite=BD_JE_SEITE_VORHER; BD_JE_SEITE_VORHER=null; } }
       else if(m==="standard"||m==="feld"||m==="aus"){ BD_EXPLIZIT="standard"; BD_REGEL=basis; }
       else if(m==="dreier"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; }
+      else if(m==="dreier-knapp"){ BD_EXPLIZIT="dreier"; BD_REGEL=basis; BD_UHR_EXPLIZIT="knapp"; }
       else if(typeof m==="object"){
         BD_EXPLIZIT="dreier";
         const o=bdKopie(m); const w=o.wertung; delete o.wertung;
+        const uhr=o.uhr; delete o.uhr;
+        if(uhr==="knapp"||uhr==="alt")BD_UHR_EXPLIZIT=uhr;
+        else if(uhr&&typeof uhr==="object"){ BD_UHR_EXPLIZIT="knapp"; BD_UHR_REGEL={...bdKopie(BD_UHR_KONSTANTE),...uhr}; }
         if(o.jeSeite){ if(BD_JE_SEITE_VORHER==null)BD_JE_SEITE_VORHER=FELDSPIEL_ART.basketball.jeSeite; FELDSPIEL_ART.basketball.jeSeite=o.jeSeite; } delete o.jeSeite;
         BD_REGEL={...basis,...o,rezept:{...basis.rezept,...(o.rezept||{})},kanal:{...basis.kanal,...(o.kanal||{})},durchgaenge:{...basis.durchgaenge,...(o.durchgaenge||{})}};
         if(w==="team"||w==="solo")BD_WM_EXPLIZIT=w;
@@ -15893,6 +16085,21 @@
       return vorher;
     },
     basketballFormatKonstante:()=>bdKopie(BD_KONSTANTE),
+    // DREIER-COUNTDOWN (07.12.): Messhebel der knappen Uhr allein ("knapp" | "alt" | null = Umschlag | {Konstanten}); gibt den
+    // vorherigen Zustand zurueck. basketballFormat(...) setzt ihn zurueck -- also NACH basketballFormat aufrufen.
+    basketballDreierUhr:(m)=>{
+      const vorher={explizit:BD_UHR_EXPLIZIT,regel:bdKopie(BD_UHR_REGEL)};
+      if(m==null){ BD_UHR_EXPLIZIT=null; BD_UHR_REGEL=bdKopie(BD_UHR_KONSTANTE); }
+      else if(m==="knapp"||m==="alt"){ BD_UHR_EXPLIZIT=m; BD_UHR_REGEL=bdKopie(BD_UHR_KONSTANTE); }
+      else if(typeof m==="object"){ BD_UHR_EXPLIZIT="knapp"; BD_UHR_REGEL={...bdKopie(BD_UHR_KONSTANTE),...bdKopie(m)}; }
+      if(disc==="basketball"&&!running&&!(typeof sondenAktiv!=="undefined"&&sondenAktiv)){ try{ reset(); }catch(e){} }
+      return vorher;
+    },
+    basketballDreierUhrKonstante:()=>bdKopie(BD_UHR_KONSTANTE),
+    // Lesesonde des Countdowns (07.12.) fuer das Arena-HUD des Hosts: Restzeit, Baelle je Seite (geworfen / gesamt / liegen), knapp ja/nein.
+    basketballDreierUhrStand:()=>BD?bdUhrStand(bdFensterJetzt(fsT),fsT):null,
+    // Anzeige-Schalter des Countdown-Elements im Mittelkreis (true/false), gibt den Zustand zurueck. Reine Anzeige.
+    basketballDreierCountdown:(an)=>{ if(an!=null)BD_COUNTDOWN_AN=!!an; return BD_COUNTDOWN_AN; },
     // Lesesonde fuer Tests und Sichtpruefung: Duelle, Wuerfe, Zaehler, Stand (gezeigt = gebucht). Read-only.
     basketballDreierStand:()=>BD?{dauer:BD.dauer,n:BD.n,wertung:BD.wertung,t:fsT,done,seiten:bdSeiten(),punkte:[BD.punkte[0],BD.punkte[1]],
       fenster:BD.fenster.map(f=>({nr:f.nr,durchgang:f.durchgang,index:f.index,schuetzen:f.schuetzen.map(u=>u?u.n:null),ansage:+f.ansage.toFixed(3),start:+f.start.toFixed(3),ende:+f.ende.toFixed(3)})),
@@ -82114,7 +82321,9 @@
               // BASKETBALL-DREIER-DIAGNOSE (29.11., nur mit `o.dreierDiag`): Wertteile und Zaehler je Spieler.
               ...(o.dreierDiag&&dId==="basketball"&&BD?{bd:(()=>{ const t=bdWertTeile(u)||{}; const z=BD.zahl.get(u)||{};
                 return {punkte:z.punkte||0,guete:+(z.xp||0).toFixed(4),wuerfe:z.wuerfe||0,treffer:z.treffer||0,schnell:z.schnell||0,
-                  money:z.money||0,moneyT:z.moneyT||0,tief:z.tief||0,tiefT:z.tiefT||0}; })()}:{}),
+                  money:z.money||0,moneyT:z.moneyT||0,tief:z.tief||0,tiefT:z.tiefT||0,
+                // DREIER-COUNTDOWN (07.12., nur Diagnose): die vier Kanaele, liegengebliebene Baelle, Laufgeschwindigkeit (m/s).
+                sk:BD_SKILL.get(u)||null,liegen:z.liegen||0,laufMs:z.laufMs!=null?+z.laufMs.toFixed(3):null}; })()}:{}),
               ...(o.hockeyRollenDiag&&dId==="hockey"?{hk:(()=>{ const r=hkRolleRoh(u), t=hkWertTeile(u)||{};
                 return {rolle:u.torwart?"tor":r?r.fokus:null,off:t.off||0,def:t.def||0,minus:t.minus||0,xgv:t.xgv||0,xa:t.xa||0,
                   gest:t.gest||0,linie:t.linie||0,tore:u.punkte,schuesse:u.feldwuerfe,vorlagen:u.assists,steals:u.steals,

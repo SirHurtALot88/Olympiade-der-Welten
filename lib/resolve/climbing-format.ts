@@ -35,6 +35,7 @@ import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { basketballFormatFuer, type BasketballFormat } from "@/lib/resolve/basketball-regel";
+import { basketballDreierUhrFuer, basketballDreierUhrUmschlag } from "@/lib/resolve/basketball-dreier-uhr";
 import { hockeyFormatFuer, type HockeyFormat } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusUmschlag } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer, type BreakingFormat } from "@/lib/resolve/breaking-format";
@@ -212,6 +213,11 @@ export type ArenaFormatByDisciplineId = {
   spurtFormat?: SpurtFormat;
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
+  /**
+   * BASKETBALL-DREIER-UHR (07.12., lib/resolve/basketball-dreier-uhr.ts): knapper Countdown im Dreier-Shootout. Nur gesetzt, wenn das
+   * Spiel als Dreier gezogen ist UND der Spieltag die neue Regel spielt; fehlt sonst (Umschlag und Eingabe-Hash byte-gleich).
+   */
+  basketballDreierUhr?: "knapp";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
   gewichthebenFormat?: "schicht";
 };
@@ -229,7 +235,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
-    Parameters<typeof dauerRegelFuer>[0],
+    Parameters<typeof dauerRegelFuer>[0] &
+    Parameters<typeof basketballDreierUhrFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -250,7 +257,7 @@ function arenaFormatOhneModus(
   if (disziplin === "climbing") return { climbing: climbingFormatFuer(gameState, matchdayId), climbingRoute: climbingRouteFuer(gameState, matchdayId) };
   if (disziplin === "tdm" || disziplin === "mini-dm") return { kampf: kampfRegelFuer(gameState, matchdayId) };
   if (disziplin === "hockey") return { hockey: hockeyFormatFuer(gameState, matchdayId), ...hockeyModusUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
-  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+  if (disziplin === "basketball") return { basketball: basketballFormatFuer(gameState, matchdayId), ...basketballFormatUmschlag(gameState, matchdayId), ...basketballDreierUhrUmschlag(gameState, matchdayId, !!basketballFormatUmschlag(gameState, matchdayId).basketballFormat), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   // FORMAT-VARIANTEN (30.11.): Football nur im Goal-Line-Stand (sonst bleibt der Umschlag wie vorher: kein Eintrag).
   if (disziplin === "football") {
     const fb = footballFormatUmschlag(gameState, matchdayId);
@@ -280,6 +287,7 @@ function arenaFormatOhneModus(
       ...hockeyModusUmschlag(gameState, matchdayId),
       basketball: basketballFormatFuer(gameState, matchdayId),
       ...basketballFormatUmschlag(gameState, matchdayId),
+      ...basketballDreierUhrUmschlag(gameState, matchdayId, !!basketballFormatUmschlag(gameState, matchdayId).basketballFormat),
       ...footballFormatUmschlag(gameState, matchdayId),
       ...gewichthebenFormatUmschlag(gameState, matchdayId),
       breaking: breakingFormatFuer(gameState, matchdayId),

@@ -56,6 +56,10 @@
 // das Feldspiel -- GESAMT bewegt sich nicht. Der Dreier-Shootout steht als eigene Summe `BASKETBALL-DREIER` AUSSERHALB von GESAMT: je Saat
 // `spieleFeldspiel basketball/dreier` (Team-Score) und `spieleFeldspiel basketball/dreier-solo` (Solo-Duelle) -- Seitenstand, Boxscore
 // (Spielerwerte) und Treffer-Punkte.
+// BASKETBALL-DREIER-UHR (07.12., docs/design/basketball-dreier-countdown-07-12.md): knapper Countdown im Dreier-Shootout (Stempel
+// seasonState.basketballDreierUhr, Umschlag `basketballDreierUhr: "knapp"`). Die neue Uhr steht als eigene Summe `BASKETBALL-DREIER-UHR`
+// AUSSERHALB von GESAMT (je Saat `.../dreier-knapp` und `.../dreier-knapp-solo`); `BASKETBALL-DREIER` bleibt die Schutzsumme der alten Uhr
+// (Rueckweg OLY_BASKETBALL_DREIER_UHR=alt).
 //
 // GEWICHTHEBEN „DIE SCHICHT“ (29.11., docs/design/gewichtheben-schicht-bau-29-11.md): zweites Gewichtheben-Format (Sandsack-Schicht, Flag 10).
 // Der Motor rechnet ohne Umschlag-Feld `gewichthebenFormat` die sechs Hantel-Duelle -- GESAMT bewegt sich nicht. Die Schicht steht als eigene
@@ -399,6 +403,13 @@ try {
       catch (e) { dreier.push([`spieleFeldspiel basketball/${name} ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballFormat(null); }
     }
+    // BASKETBALL-DREIER-UHR (07.12.): knappe Uhr, eigene Summe AUSSERHALB von GESAMT (s. Kopf).
+    const dreierUhr = [];
+    if (A.basketballDreierUhr) for (const s of SAATEN) for (const [name, m] of [["dreier-knapp", "dreier-knapp"], ["dreier-knapp-solo", { wertung: "solo", uhr: "knapp" }]]) {
+      try { A.basketballFormat(m); dreierUhr.push([`spieleFeldspiel basketball/${name} ${s}`, A.spieleFeldspiel("basketball", s)]); }
+      catch (e) { dreierUhr.push([`spieleFeldspiel basketball/${name} ${s}`, "FEHLER " + String(e)]); }
+      finally { A.basketballFormat(null); }
+    }
     // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): eigene Eintraege AUSSERHALB von GESAMT (s. Kopf). Messhebel `gewichthebenFormat`, danach zurueck (null).
     const schicht = [];
     if (A.gewichthebenFormat) for (const s of SAATEN) for (const [name, m] of [["schicht", { wertung: "team" }], ["schicht-solo", { wertung: "solo" }]]) {
@@ -640,7 +651,7 @@ try {
       catch (e) { tdmSerieMax5.push(["disziplinProbe tdm/max5", "FEHLER " + String(e)]); }
       finally { A.tdmSerieMax(null); }
     }
-    return { dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, dreierUhr, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -665,6 +676,8 @@ try {
   if (ergebnis.shootout?.length) console.log(`HOCKEY-SHOOTOUT ${h(ergebnis.shootout)} (${ergebnis.shootout.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.dreier || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.dreier?.length) console.log(`BASKETBALL-DREIER ${h(ergebnis.dreier)} (${ergebnis.dreier.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.dreierUhr || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.dreierUhr?.length) console.log(`BASKETBALL-DREIER-UHR ${h(ergebnis.dreierUhr)} (${ergebnis.dreierUhr.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.schicht || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.schicht?.length) console.log(`GEWICHTHEBEN-SCHICHT ${h(ergebnis.schicht)} (${ergebnis.schicht.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.goalline || []) console.log(`${h(wert)}  ${name}`);
