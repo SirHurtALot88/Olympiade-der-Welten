@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { Fragment, useEffect, useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { VeloImpactStrip, VeloStatOrbitRow } from "@/components/foundation/velo-ui";
@@ -476,9 +477,12 @@ export function ManagerOfficeClient({
               <button type="button" className="foundation-hq-notes-row" onClick={() => onNavigate("marketV2")}>
                 <span className="foundation-hq-notes-label">Wunschliste</span>
                 <strong>
-                  {wishlistRows
-                    .map((entry) => `${entry.playerName} (${entry.className}${entry.marketValue != null ? ` · MW ${formatTransfermarktCurrency(entry.marketValue)}` : ""})`)
-                    .join(" · ")}
+                  {wishlistRows.map((entry, index) => (
+                    <Fragment key={`${entry.playerName}-${index}`}>
+                      {index > 0 ? " · " : null}
+                      {entry.playerName} (<KlassenFarbTag className={entry.className} mitAchse={false} />{entry.marketValue != null ? ` · MW ${formatTransfermarktCurrency(entry.marketValue)}` : ""})
+                    </Fragment>
+                  ))}
                 </strong>
                 <small>{hqTransferWishlistEntries.length} vorgemerkt — zum Transfermarkt</small>
               </button>

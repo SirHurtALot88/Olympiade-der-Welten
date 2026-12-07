@@ -59,7 +59,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf (ablösefrei).
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` bleibt aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz des Vorstands (Chris, 07.12.):** wirkt klein aufs Vertrauen (höchstens ±0,30 je Saison, Halbzeit höchstens ±0,15), nie Geldstrafe oder Verkaufssperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`/`aus-sofort`; Details `docs/regeln/wirtschaft.md`.
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/zwischen-den-spieltagen-22-11.md`; Neufassung `docs/design/ruhm-truhen-rework-konzept-02-12.md`).

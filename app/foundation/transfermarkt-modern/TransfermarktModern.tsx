@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
@@ -51,6 +51,8 @@ import { usePortraetVorschau, type VorschauDaten } from "@/app/foundation/shared
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
 import { GrossesProfil } from "@/app/foundation/shared/GrossesProfil";
+import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
+import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { FitZelle } from "@/app/foundation/shared/FitMarke";
 import KaderAnsichten from "./KaderAnsichten";
 import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
@@ -96,7 +98,6 @@ const STAERKE_SORTEN: Array<{ id: StaerkeSort; text: string; titel: string }> = 
   { id: "liste", text: "Matrix", titel: "Feste Reihenfolge nach Achsen (POW, SPE, MEN, SOC)" },
 ];
 /** Mehr als 6 Einsatz-Slots je Disziplin gibt es nicht; 6 = Balken voll. */
-const SLOTS_MAX = 6;
 
 /** Spalten der Markt-Liste (Breiten in u); per Ziehen anpassbar und je Benutzer gespeichert (Chris 19.11.). */
 export const TM_SPALTEN: SpaltenDef[] = [
@@ -202,7 +203,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   }, []);
   const [ansicht, setAnsicht] = useState<Ansicht>("markt");
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
-  const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld);
+  const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const verzoegerteSuche = useDeferredValue(suche);
@@ -236,6 +237,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const [dialog, setDialog] = useState<null | { art: "kauf" | "vergleich" | "verl"; id?: string }>(null);
   const [neuLaden, setNeuLaden] = useState(0);
   const [hinweis, setHinweis] = useState<string | null>(null);
+  const [staerkeAnsicht, setStaerkeAnsicht] = useGemerkterFilter<"kader" | "liga">(fk("staerkeAnsicht"), "kader");
   const [staerkeSort, setStaerkeSort] = useGemerkterFilter<StaerkeSort>(fk("staerkeSort"), "wichtigkeit");
 
   const feed = useMarktFeed({
@@ -453,6 +455,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     ligaGroesse: ligaTeamIds.length,
   });
   const eigeneKaderStaerken = staerken[teamId] ?? {};
+  // Liga-Vergleich (07.12.): dieselben `staerken` wie die Rangspalte (gezeigt = gebucht), in der Reihenfolge der Kaderstärke.
+  const ligaVergleich = useMemo(
+    () => baueLigaVergleich({ staerken, teamId, disziplinIds: disziplinReihenfolge }),
+    [staerken, teamId, disziplinReihenfolge],
+  );
 
   function dialogDatenFuerKauf(z: Zeile) {
     const wirk = DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, kandidatSpanne(z.sicht, d)));
@@ -531,44 +538,72 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             </section>
             <section className="pan voll" id="g-stark" aria-label="Kaderstärke je Disziplin">
               <div className="pk"><h2>Kaderstärke</h2><span className="sp" />
-                <span className="sortwahl" role="group" aria-label="Sortierung der Disziplinen" data-testid="tm-staerke-sort">
-                  {STAERKE_SORTEN.map((o) => (
-                    <button type="button" key={o.id} className={staerkeSort === o.id ? "an" : ""} aria-pressed={staerkeSort === o.id} title={o.titel} onClick={() => setStaerkeSort(o.id)} data-testid={`tm-staerke-sort-${o.id}`}>{o.text}</button>
-                  ))}
+                <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="tm-staerke-ansicht">
+                  <button type="button" className={staerkeAnsicht === "kader" ? "an" : ""} aria-pressed={staerkeAnsicht === "kader"} title="Meine Kaderstärke je Disziplin, mit Wirkung des gewählten Spielers" onClick={() => setStaerkeAnsicht("kader")} data-testid="tm-staerke-ansicht-kader">Kader</button>
+                  <button type="button" className={staerkeAnsicht === "liga" ? "an" : ""} aria-pressed={staerkeAnsicht === "liga"} title="Meine Stärke je Disziplin im Vergleich mit allen Teams der Liga" onClick={() => setStaerkeAnsicht("liga")} data-testid="tm-staerke-ansicht-liga">Liga-Vergleich</button>
                 </span>
               </div>
-              <div className="ks">
-                <div className="kz kopf"><span title="Stärke = Ø der besten 6">Disziplin</span><span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span><span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span><span title="Kaderstärke: Ø der besten 6, grün = mit dem gewählten Spieler">Stärke</span><span>Rang</span><span>{fokus ? "mit ihm" : ""}</span></div>
-                {disziplinReihenfolge.map((d) => {
+              {staerkeAnsicht === "kader" ? (
+                <div className="ks-leiste"><span className="gk">Sortierung</span>
+                                  <span className="sortwahl" role="group" aria-label="Sortierung der Disziplinen" data-testid="tm-staerke-sort">
+                    {STAERKE_SORTEN.map((o) => (
+                      <button type="button" key={o.id} className={staerkeSort === o.id ? "an" : ""} aria-pressed={staerkeSort === o.id} title={o.titel} onClick={() => setStaerkeSort(o.id)} data-testid={`tm-staerke-sort-${o.id}`}>{o.text}</button>
+                    ))}
+                  </span>
+                </div>
+              ) : null}
+              {staerkeAnsicht === "liga" ? (
+                <LigaVergleichTafel
+                  zeilen={ligaVergleich}
+                  disziplinNamen={disziplinNamen}
+                  teamName={(id) => teams.find((t) => t.teamId === id)?.name ?? id}
+                  aktiveDisziplin={disziplin}
+                  onDisziplin={(d) => { setDisziplin(d); setBlatt(0); }}
+                  standardSortierung="rang"
+                />
+              ) : (
+              <div className="ks" data-testid="tm-kaderstaerke">
+                <div className="kz kopf">
+                  <span title="Disziplin · bei „Matrix“ nach Achse gruppiert">Disziplin</span>
+                  <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
+                  <span title="Einsatz-Slots je Auftritt (höchstens 6)">Slots</span>
+                  <span title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler">Stärke Ø6</span>
+                  <span title="Rang in der Liga · 1 = stärkstes Team">Rang</span>
+                  <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit ihm" : ""}</span>
+                </div>
+                {disziplinReihenfolge.map((d, idx) => {
                   const w = fokusWirkungen.find((x) => x.disziplinId === d);
                   const v = eigeneKaderStaerken[d] ?? 20;
                   const vn = w?.staerkeNachherMitte ?? v;
                   const r = w?.vorher ?? 0;
                   const b = bedarf[d];
                   const u = bedarfUrteil({ eintrag: b, schnittVorkommen: bedarfSchnitt, rang: r, ligaGroesse: ligaTeamIds.length });
+                  const achse = achseDerDisziplin(d);
+                  const neueGruppe = staerkeSort === "liste" && achse && (idx === 0 || achseDerDisziplin(disziplinReihenfolge[idx - 1]!) !== achse);
                   return (
-                    <button type="button" key={d} className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
-                      <span className="n" style={staerkeSort === "liste" && achseDerDisziplin(d) ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achseDerDisziplin(d)!]}`, paddingLeft: "calc(.4 * var(--u))" } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</span>
-                      <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
-                      <span className="slotpips" aria-label={`Slots je Auftritt: ${slotsKurz(b)}`}>
-                        {(b?.auftritte.length ? b.auftritte : [{ nr: 0, slots: null }]).map((a) => (
-                          <span key={a.nr} className="reihe">
-                            {Array.from({ length: SLOTS_MAX }, (_, i) => <i key={i} className={a.slots != null && i < a.slots ? "voll" : ""} />)}
-                          </span>
-                        ))}
-                      </span>
-                      <span className="bal"><i className="z" style={{ width: `${begrenze(vn - 20, 0, 70) / 0.7}%` }} /><i style={{ width: `${begrenze(v - 20, 0, 70) / 0.7}%` }} /></span>
-                      <span className={`r t ${r <= 4 ? "gutr" : r >= 12 ? "schl" : ""}`}>{r}.</span>
-                      <span className={`w t ${w && w.nachherBest < w.vorher ? "auf" : w && w.nachherSchlecht > w.vorher ? "ab" : "gl"}`}>
-                        {w && fokus ? (w.nachherBest < w.vorher ? `▲ ${rangText(w.nachherBest, w.nachherSchlecht)}` : w.nachherSchlecht > w.vorher ? `▼ ${rangText(w.nachherBest, w.nachherSchlecht)}` : "·") : ""}
-                      </span>
-                    </button>
+                    <Fragment key={d}>
+                      {neueGruppe ? <div className="kg" style={{ color: ACHSEN_FARBE_HEX[achse!], borderColor: ACHSEN_FARBE_HEX[achse!] }} data-testid="tm-staerke-gruppe"><b>{achse}</b></div> : null}
+                      <button type="button" className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
+                        <span className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</span>
+                        <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
+                        <span className="t sz">{slotsKurz(b)}</span>
+                        <span className="stk" aria-label={`Stärke ${de(v)}`}>
+                          <span className="bal"><i className="z" style={{ width: `${begrenze(vn - 20, 0, 70) / 0.7}%` }} /><i style={{ width: `${begrenze(v - 20, 0, 70) / 0.7}%` }} /></span>
+                          <b className="t">{de(v)}</b>
+                        </span>
+                        <span className={`r t ${r <= 4 ? "gutr" : r >= 12 ? "schl" : ""}`}>{r}.</span>
+                        <span className={`w t ${w && w.nachherBest < w.vorher ? "auf" : w && w.nachherSchlecht > w.vorher ? "ab" : "gl"}`}>
+                          {w && fokus ? (w.nachherBest < w.vorher ? `▲ ${rangText(w.nachherBest, w.nachherSchlecht)}` : w.nachherSchlecht > w.vorher ? `▼ ${rangText(w.nachherBest, w.nachherSchlecht)}` : "·") : ""}
+                        </span>
+                      </button>
+                    </Fragment>
                   );
                 })}
               </div>
+              )}
               <div className="mfuss" data-testid="tm-bedarf-hinweis">
                 <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? "–"}. {fokusBedarf.text}</span>
-                <span className="stumm" data-testid="tm-slots-legende">Balken = Einsatz-Slots je Auftritt: 6 = voll, 2 = fast leer, mehr als 6 gibt es nicht. Spieltag = wann die Disziplin drankommt.</span>
+                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt"}</span>
               </div>
             </section>
           </div>
@@ -961,15 +996,16 @@ function FokusSpieler(props: {
 
   return (
     <>
-      <div className="buehne-f klickbar" style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined} onClick={props.onDetails} title="Profil öffnen" data-testid="tm-buehne">
+      <div className={`buehne-f klickbar${bild ? " mit-bild" : ""}`} style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined} onClick={props.onDetails} title="Profil öffnen" data-testid="tm-buehne">
         <span className="tag pf">Profil ›</span>
-        {sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : bild ? <img className="por" src={bild} alt="" /> : null}
+        {bild ? <img className="por" src={bild} alt="" data-testid="tm-buehne-portrait" /> : null}
+        {sprite ? <img className={bild ? "fig klein" : "fig"} src={figurPoseUrl(sprite, "south")} alt="" /> : null}
         <div className="ov">
           {props.nebelAus ? <span className="tag go">Nebel aus (Test)</span> : (it.scoutingLevel ?? 0) >= 5 ? <span className="tag g">voll gescoutet</span> : (it.scoutingLevel ?? 0) === 0 ? <span className="tag a">ungescoutet · Nebel</span> : <span className="tag a">teilweise gescoutet · Stufe {it.scoutingLevel}</span>}
           {props.gemerkt && <span className="tag go">★ Merkliste</span>}
         </div>
         <div className="gr"><strong className="t">{potenzial}</strong><small>Potenzial (Spanne)</small></div>
-        <div className="txt"><em>Ausgewählt · {it.className} · {it.race}</em><h3>{it.name}</h3></div>
+        <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><h3>{it.name}</h3></div>
       </div>
       <div className="fb">
         <div className="kost">

@@ -31,7 +31,7 @@ import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalt
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -149,7 +149,7 @@ export function Kopfleiste({
     <>
       <div className="rd">
         <b>{vorbei ? "Draft beendet" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
-        <small>{vorbei ? `${a.picks} Picks` : `Pick ${a.picks + 1 + a.anzeigeVersatz} · schwächstes Team zuerst`}</small>
+        <small>{vorbei ? `${a.picks} Picks` : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
       </div>
       <div className="kette" data-testid="draft-kette">
         {a.kette.map((c) => {
@@ -251,7 +251,7 @@ function FavKarte({
   rang: number;
   grund?: LigaDraftPickGrund;
   zustand?: "pick" | "raus";
-  pickNr?: number | null;
+  pickNr?: string | null;
   konflikt?: boolean;
   aktiv?: boolean;
   onClick?: () => void;
@@ -263,7 +263,7 @@ function FavKarte({
     <button
       type="button"
       className={`fk e${rang}${zustand ? ` ${zustand}` : ""}${konflikt ? " konf" : ""}${aktiv ? " an" : ""}`}
-      data-st={zustand === "pick" && pickNr ? `PICK ${pickNr}` : undefined}
+      data-st={zustand === "pick" && pickNr ? pickNr : undefined}
       onClick={onClick}
       title={aktiv ? "Ausgewählt · nochmal klicken öffnet das Profil" : "Klick wählt aus"}
       aria-pressed={aktiv ? true : undefined}
@@ -362,7 +362,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
         ) : meinZug ? (
           <span className="tag go">Du bist dran · kein Zeitlimit</span>
         ) : zeig ? (
-          <span className="tag g">Pick {zeig.eintrag.pickNr ?? ""}</span>
+          <span className="tag g">Pick {rundePick(zeig.eintrag, a.anzeigeVersatz)}</span>
         ) : teamArt?.autoPick ? (
           <span className="tag go">Auto-Draft</span>
         ) : (
@@ -384,7 +384,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
               rang={i + 1}
               grund={gruende[i]}
               zustand={gewaehlt ? (gewaehlt === id ? "pick" : "raus") : undefined}
-              pickNr={zeig?.eintrag.pickNr}
+              pickNr={zeig ? rundePick(zeig.eintrag, a.anzeigeVersatz) : null}
               konflikt={konflikte.has(id)}
               aktiv={k.wahl === id}
               onClick={() => (gewaehlt === id ? k.profil(id) : k.klick(id))}
@@ -411,21 +411,21 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
 
 export function DanachAmZug({ k }: { k: DraftKontext }) {
   const a = k.ansicht;
-  const folge = a.naechste.slice(1, 7);
+  const folge = a.naechste.slice(1);
   return (
     <section className="pan" id="l-next" data-testid="draft-danach">
-      <div className="pk"><h2>Danach am Zug</h2><span className="sp" /><span className="gk">Portrait anklicken wählt aus</span></div>
-      <div className="nxl">
+      <div className="pk"><h2>Danach am Zug</h2><span className="sp" /><span className="gk">Portrait anklicken wählt aus · Liste scrollt</span></div>
+      <div className="nxl" tabIndex={0} aria-label="Folgende Züge, scrollbar" data-testid="draft-danach-liste">
         {folge.length === 0 ? <div className="wart"><p>Keine weiteren Züge in Sicht.</p></div> : null}
         {folge.map((z, i) => {
           const sk = z.art === "mensch" ? sitzKlasse(z.ownerId) : "";
           const ich = z.teamId === a.mein?.teamId;
-          const nr = a.picks + 2 + a.anzeigeVersatz + i;
+          const nr = rundePick(z, a.anzeigeVersatz);
           if (z.art === "mensch" && !z.automatisch) {
             const vorgemerkt = ich && k.wahl ? spielerName(k, k.wahl) : null;
             return (
               <div key={`${z.teamId}-${i}`} className={`nx ${ich ? "ich" : sk}`}>
-                <span className="nr t">#{nr}</span>
+                <span className="nr t">{nr}</span>
                 <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
                 <span className="tx">
                   <b>{ich ? `Du · ${k.teamName(z.teamId)}` : `${sitzName(z.ownerId)} · ${k.teamName(z.teamId)}`}</b>
@@ -438,7 +438,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
           const top = z.top3 ?? [];
           return (
             <button type="button" key={`${z.teamId}-${i}`} className={`nx${k.schau === z.teamId ? " an" : ""}`} onClick={() => k.setSchau(k.schau === z.teamId ? null : z.teamId)}>
-              <span className="nr t">#{nr}</span>
+              <span className="nr t">{nr}</span>
               <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
               <span className="tx">
                 <b>{k.teamName(z.teamId)}</b>
@@ -486,7 +486,7 @@ export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | nul
         const sk = t?.art === "mensch" ? sitzKlasse(t.ownerId) : "";
         return (
           <span key={e.nr} className={`tc ${sk}${i === 0 && zeig ? " neu" : ""}`}>
-            <span className="nr t">#{e.pickNr}</span>
+            <span className="nr t">{rundePick(e, k.ansicht.anzeigeVersatz)}</span>
             <Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} />
             <b className="drf-pl" role="link" title="Vergeben · Klick öffnet das Profil" onClick={() => { if (e.playerId) k.profil(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b>
             <small>{k.teamKuerzel(e.teamId)}</small>
@@ -561,13 +561,14 @@ function vorschauDaten(it: DraftZeile["item"], sicht: DraftZeile["sicht"], bild:
 export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontext; aktionen: DraftAktionen; tastenAktiv?: boolean }) {
   const a = k.ansicht;
   const mein = a.mein;
-  const [tab, setTab] = useState<"frei" | "picks">("frei");
   // Filter bleiben beim Reiterwechsel (Live / Pick-Tafel / Liga & Ränge) stehen (Chris 21.11.): `filter-gedaechtnis.ts`.
-  const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld);
+  // Seit 07.12. je Spielstand UND Manager-Team gespeichert (Mehrspieler), auch Reiter, Blatt und Sortierrichtung.
+  const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld, mein?.teamId ?? null);
+  const [tab, setTab] = useGemerkterFilter<"frei" | "picks">(fk("reiter"), "frei");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const [sort, setSort] = useGemerkterFilter<SortKey>(fk("sort"), "eignung");
   // Name und Gehalt: zweiter Klick dreht die Richtung (Name zuerst A–Z, Gehalt zuerst teuer, dann günstig = besser).
-  const [sortUm, setSortUm] = useState(false);
+  const [sortUm, setSortUm] = useGemerkterFilter(fk("sortUm"), false);
   const klickSort2 = (key: "name" | "gehalt") => {
     if (sort === key) setSortUm((u) => !u);
     else {
@@ -590,7 +591,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const [weitereOffen, setWeitereOffen] = useState(false);
   const aktiveWeitere = zaehleAktiveFilter(weitere);
   const fitAusgeblendet = useMemo(() => zaehleFitAusgeblendet(k.zeilen.map((z) => z.item)), [k.zeilen]);
-  const [blatt, setBlatt] = useState(0);
+  const [blatt, setBlatt] = useGemerkterFilter<number>(fk("blatt"), 0);
   const spalten = useSpaltenLayout("draft-brett", DRAFT_SPALTEN);
   const vorschau = usePortraetVorschau();
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={DRAFT_DEF[id]} />;
@@ -702,7 +703,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             const gehalt = z?.item.salary ?? info?.gehalt ?? 0;
             return (
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}`} onClick={() => { if (e.playerId) k.profil(e.playerId); }} title="Vergeben · Klick öffnet das Profil" data-testid="draft-pick-zeile">
-                <b className="t" style={{ color: "var(--stumm)" }}>#{e.pickNr}</b>
+                <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
                 <span className="t">{e.quelle === "nachzug" ? "N" : e.runde}</span>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
                 <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
@@ -926,14 +927,16 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
       ? { playerId: z.item.playerId, name: z.item.name, className: z.item.className, portraitUrl: bild, wert: kandidatWert.schaetzung, text: kandidatWert.text }
       : null;
   const wirkungen: RangWirkung[] = z && k.vorbereitung ? DISZIPLINEN.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(z.sicht, d))) : [];
-  const kasse = baueKasseDraft({ kasse: mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z ? preis : null, maxAbloese: mein.maxAbloese });
+  const kasse = baueKasseDraft({ kasse: mein.freigabeAbloese ?? mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z ? preis : null, maxAbloese: mein.maxAbloese });
   return (
     <section className="pan" id="l-ich" data-testid="draft-mein">
       {z ? (
-        <div className="buehne-f klickbar" style={kulisse ? { backgroundImage: `url(${kulisse})` } : undefined} onClick={() => k.profil(z.item.playerId)} title="Profil öffnen" data-testid="draft-buehne">
+        <div className={`buehne-f klickbar${bild ? " mit-bild" : ""}`} style={kulisse ? { backgroundImage: `url(${kulisse})` } : undefined} onClick={() => k.profil(z.item.playerId)} title="Profil öffnen" data-testid="draft-buehne">
           <span className="tag pf">Profil ›</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {figur ? <img className="fig" src={figur} alt="" /> : bild ? <img className="por" src={bild} alt="" /> : null}
+          {/* Chris 07.12.: das ECHTE Profilbild groß, die Pixel-Figur nur klein daneben; ohne Portrait bleibt die Figur groß. */}
+          {bild ? <img className="por" src={bild} alt="" data-testid="draft-buehne-portrait" /> : null}
+          {figur ? <img className={bild ? "fig klein" : "fig"} src={figur} alt="" /> : null}
           <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={z.item.className} /> · {z.item.race}</em><h3>{z.item.name}</h3></div>
         </div>
       ) : (

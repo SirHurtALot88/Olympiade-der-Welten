@@ -1,0 +1,19 @@
+/* Liga-Vergleich der Kaderstärke (Transfermarkt `.tmk` und Draft `.tmk.drf`, beide setzen --u). */
+.tmk .lgv { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 0 calc(.35 * var(--u)) calc(.3 * var(--u)); scrollbar-width: thin; }
+.tmk .lgv-z { display: grid; grid-template-columns: minmax(0, 1fr) calc(3.2 * var(--u)) calc(2.6 * var(--u)) minmax(calc(7 * var(--u)), 1.1fr) calc(3.4 * var(--u)); gap: calc(.5 * var(--u)); align-items: center; flex: none; min-height: calc(1.9 * var(--u)); padding: 0 calc(.5 * var(--u)); border: 0; border-left: calc(.18 * var(--u)) solid transparent; border-top: 1px solid rgba(244, 230, 196, .06); border-radius: calc(.3 * var(--u)); background: none; color: var(--tinte); font: 500 calc(1 * var(--u))/1.1 var(--zahl); text-align: left; white-space: nowrap; cursor: pointer; }
+.tmk .lgv-z.kopf { position: sticky; top: 0; z-index: 1; min-height: calc(1.7 * var(--u)); background: var(--flaeche, #0b0f17); border-top: 0; cursor: default; font-size: calc(.68 * var(--u)); letter-spacing: .1em; text-transform: uppercase; color: var(--stumm); font-weight: 700; }
+.tmk .lgv-z.kopf button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.tmk .lgv-z.kopf button:hover, .tmk .lgv-z.kopf button.an { color: var(--gold); }
+.tmk .lgv-z.kopf > :nth-child(2), .tmk .lgv-z.kopf > :nth-child(3), .tmk .lgv-z.kopf > :nth-child(5) { text-align: right; }
+.tmk .lgv-z:not(.kopf):hover, .tmk .lgv-z:not(.kopf):focus-visible { background: var(--flaeche-2); outline: 0; }
+.tmk .lgv-z.an { background: linear-gradient(90deg, rgba(240, 195, 90, .2), rgba(240, 195, 90, .03)); border-left-color: var(--gold); color: #fff; }
+.tmk .lgv-z .n { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.tmk .lgv-z .w { text-align: right; color: var(--creme); font-weight: 700; font-size: calc(1.08 * var(--u)); }
+.tmk .lgv-z .r { text-align: right; font-weight: 700; color: var(--leise); font-size: calc(1.08 * var(--u)); }
+.tmk .lgv-z.top .r { color: var(--gut); }
+.tmk .lgv-z.tief .r { color: var(--warn); }
+.tmk .lgv-z .streifen { display: grid; gap: 1px; height: calc(.85 * var(--u)); align-items: stretch; }
+.tmk .lgv-z .streifen i { display: block; background: var(--creme); border-radius: 1px; }
+.tmk .lgv-z .streifen i.ich { background: var(--gold); opacity: 1; box-shadow: 0 0 0 1px #fff inset; }
+.tmk .lgv-z .ab { text-align: right; color: var(--leise); font-weight: 600; }
+.tmk .lgv-z .ab.spitze { color: var(--gut); }

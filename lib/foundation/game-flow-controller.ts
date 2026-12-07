@@ -22,6 +22,7 @@ import { hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
 import { findPlayersWithoutTrainingMode, isTeamTrainingComplete } from "@/lib/foundation/team-training-status";
 import { isMatchdayResultFullyCommitted } from "@/lib/season/season-discipline-schedule";
 import { isLegacySeasonCompletedFlagSet } from "@/lib/season/season-completion-state";
+import { POST_TRANSFER_FACILITIES_STEP_ID, POST_TRANSFER_TRAINING_STEP_ID } from "@/lib/foundation/resolve-game-flow-action-step";
 
 export type GameFlowPhase =
   | "preseason"
@@ -197,7 +198,11 @@ function buildPreseasonSteps(gameState: GameState, activeTeamId: string | null):
       label: "Saisonabrechnung",
       cta: "Weiter: Saisonabrechnung",
       status: !hasSeasonHistory && isFirstSeason ? "completed" : cashApplied ? "completed" : "ready",
-      targetView: "prize",
+      // STABILITAET 07.12. (docs/design/stabilitaet-07-12.md, Befund A1): gebucht wird im Saisonabschluss des Saisonstands
+      // („Abrechnung buchen", FoundationSeasonFinalePanel). Die Sponsoren-Seite, auf die der Schritt vorher zeigte, hat
+      // keinen Buchungsknopf: Weiter/Leertaste landete dort immer wieder, der Saisonwechsel kam über den Taktgeber nie weiter.
+      targetView: "seasonV2",
+      targetPanel: "season-finale",
       teamId: activeTeamId,
       warnings: !cashApplied && hasSeasonHistory ? ["prize_money_not_applied"] : [],
     }),
@@ -566,6 +571,89 @@ function mergeOnboardingFlowSteps(steps: GameFlowStep[], gameState: GameState, a
   return [...onboardingSteps, ...steps.filter((entry) => !onboardingIds.has(entry.stepId))];
 }
 
+/**
+ * GEBAEUDE UND TRAINING NACH DEN TRANSFERS (Chris, 07.12.: „im flow nach den transfers wenn sie
+ * finalisiert sind fehlt der step zu den gebaeuden zu gehen, und training").
+ *
+ * Vorher sprang der Ablauf von „Transfers finalisieren" direkt auf „Taktik setzen". Jetzt folgen
+ * zwei EMPFOHLENE Schritte (Status `optional`, nie blockierend, nie Pflicht fuer die Aufstellung):
+ *
+ *   Transfers finalisiert -> Gebaeude pruefen -> Training planen -> Taktik setzen
+ *
+ * Wann sie erscheinen (Entscheidung 07.12., damit der Spieltag-Ablauf nicht laenger wird):
+ * - Gebaeude: nur nach einer Transferphase (Transferfenster offen: Saisonstart bzw. ein kuenftiges
+ *   Halbzeitfenster). An gewoehnlichen Spieltagen ohne Transfers bleibt der Ablauf unveraendert.
+ * - Training: ebenfalls nur nach einer Transferphase (neue Spieler brauchen einen Plan). Ein
+ *   leerer/ungueltiger Plan (Spieler ohne Trainingsmodus) ist schon `check_training`
+ *   („ready", vor der Taktik) und braucht deshalb keinen zweiten Schritt.
+ * - Delegierte Bereiche (`isBereichDelegiert`, Bereich `gebaeude` bzw. `training`) entfallen ganz:
+ *   die KI erledigt sie, der Mensch wird nicht aufgehalten.
+ * - Nur fuer ein menschlich gefuehrtes aktives Team; sobald die Aufstellung steht oder ein
+ *   Ergebnis vorliegt, sind beide Schritte erledigt.
+ *
+ * „Erledigt" je Team/Manager: die Quittierung (Klick/Leertaste auf „Weiter") lebt je Flow-Zyklus
+ * `Saison:Spieltag:Phase:Team` im Hook `use-foundation-cross-tab-game-flow`, nie global und nie
+ * hart ein Team. Ein abwesender Mensch haelt keinen Spieltag auf: beide Schritte sind `optional`,
+ * die KI/der Spieltag laeuft ohne sie.
+ */
+function buildPostTransferSteps(
+  gameState: GameState,
+  activeTeamId: string | null,
+  input: { transfersFinalized: boolean; hasLineup: boolean; hasResults: boolean },
+): GameFlowStep[] {
+  const team = activeTeamId ? gameState.teams.find((entry) => entry.teamId === activeTeamId) ?? null : null;
+  const rosterCount = getActiveTeamRosterPlayerIds(gameState, activeTeamId).length;
+  const einstellung = activeTeamId
+    ? buildTeamControlSettingsMap(gameState.teams, gameState.seasonState.teamControlSettings)[activeTeamId]
+    : undefined;
+  const nachTransfer =
+    Boolean(team?.humanControlled) &&
+    rosterCount > 0 &&
+    input.transfersFinalized &&
+    !input.hasLineup &&
+    !input.hasResults &&
+    getTransferWindowStatus(gameState).open;
+  const gebaeudeOffen = nachTransfer && !isBereichDelegiert(einstellung, "gebaeude");
+  const trainingOffen = nachTransfer && !isBereichDelegiert(einstellung, "training");
+  return [
+    step({
+      stepId: POST_TRANSFER_FACILITIES_STEP_ID,
+      label: "Gebäude prüfen",
+      cta: "Weiter: Gebäude prüfen",
+      status: gebaeudeOffen ? "optional" : "completed",
+      targetView: "trainingV2",
+      targetPanel: "facilities",
+      teamId: activeTeamId,
+      optional: gebaeudeOffen,
+    }),
+    step({
+      stepId: POST_TRANSFER_TRAINING_STEP_ID,
+      label: "Training planen",
+      cta: "Weiter: Training planen",
+      status: trainingOffen ? "optional" : "completed",
+      targetView: "trainingCompact",
+      targetPanel: "training-plan",
+      teamId: activeTeamId,
+      optional: trainingOffen,
+    }),
+  ];
+}
+
+/**
+ * Der erste empfohlene Schritt NACH dem Finalisieren (oder `null`). Die Oberflaeche fragt das im
+ * Moment des Finalisierens, wo der Spielstand noch den Zustand davor traegt: Finalisiert wird
+ * angenommen, Aufstellung/Ergebnis kommen aus dem echten Stand.
+ */
+export function ersterSchrittNachTransfers(gameState: GameState, activeTeamId: string | null): GameFlowStep | null {
+  const hasResults = hasCurrentMatchdayResult(gameState) || gameState.matchdayState.status === "resolved";
+  const hasLineup = isCurrentMatchdayLineupComplete(gameState, getActiveTeamLineup(gameState, activeTeamId));
+  return (
+    buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized: true, hasLineup, hasResults }).find(
+      (entry) => entry.status === "optional",
+    ) ?? null
+  );
+}
+
 function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): GameFlowStep[] {
   const hasActiveTeam = activeTeamId != null && gameState.teams.some((team) => team.teamId === activeTeamId);
   const activeRosterCount = getActiveTeamRosterPlayerIds(gameState, activeTeamId).length;
@@ -768,6 +856,7 @@ function buildMatchdaySteps(gameState: GameState, activeTeamId: string | null): 
           : [],
       warnings: hasActiveTeam && activeRosterCount > 0 && !transfersFinalized ? ["transfers_finalize_pending"] : [],
     }),
+    ...buildPostTransferSteps(gameState, activeTeamId, { transfersFinalized, hasLineup, hasResults }),
     step({
       stepId: "set_lineup",
       label: GAME_LANGUAGE.flow.setLineupLabel,

@@ -1,5 +1,6 @@
 "use client";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -258,7 +259,7 @@ export default function TransfermarktLabClient({ initialData = null, initialErro
                             </td>
                           );
                         }
-                        if (column.id === "className") return <td key={column.id}>{item.className}</td>;
+                        if (column.id === "className") return <td key={column.id}><KlassenFarbTag className={item.className} mitAchse={false} /></td>;
                         if (column.id === "race") return <td key={column.id}>{item.race}</td>;
                         if (column.id === "marketValue") return <td key={column.id}>{formatTransfermarktCurrency(item.marketValue)}</td>;
                         if (column.id === "salary") return <td key={column.id}>{formatTransfermarktCurrency(item.salary)}</td>;

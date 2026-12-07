@@ -13,6 +13,7 @@
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { sichereDraftMarke } from "./draft-tor";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { getTeamLogoModel, getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
@@ -36,7 +37,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftKopfSchluessel } from "./draft-format";
+import { betragC, de, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
@@ -96,7 +97,7 @@ export default function LigaDraftSeite({
   }, []);
 
   const [ans, setAns] = useState<Ansicht>("live");
-  const [disziplin, setDisziplin] = useGemerkterFilter(filterSchluessel("draft-brett", activeSaveId, "disziplin"), "hockey");
+  const [disziplin, setDisziplin] = useGemerkterFilter(filterSchluessel("draft-brett", activeSaveId, "disziplin", ansicht?.mein?.teamId ?? null), "hockey");
   const [wahl, setWahl] = useState<string | null>(null);
   const [schau, setSchau] = useState<string | null>(null);
   const [skipOffen, setSkipOffen] = useState(false);
@@ -105,6 +106,11 @@ export default function LigaDraftSeite({
   const [fertigOffen, setFertigOffen] = useState(false);
   const [profilId, setProfilId] = useState<string | null>(null);
   // 21.11.: Zurück/Vor (Maustasten 4/5) führen aus dem Profilblatt und zwischen den Reitern, nicht aus der ganzen Draft-Seite.
+  // Vor jedem eigenen History-Push muss der aktuelle Eintrag die Marke „Draft offen“ tragen, sonst erbt der neue Eintrag sie nicht
+  // und Zurück aus dem Profil führte aus dem Draft heraus (Chris 07.12.). Layout-Effekt: läuft vor den Push-Effekten der Haken.
+  useLayoutEffect(() => {
+    sichereDraftMarke(activeSaveId);
+  }, [activeSaveId, profilId, ans]);
   useHistorienUnterzustand("draftProfil", profilId, setProfilId, { leer: null });
   useHistorienUnterzustand("draftReiter", ans, setAns, { leer: "live" as Ansicht, jedeAenderungPusht: true });
 
@@ -302,7 +308,7 @@ export default function LigaDraftSeite({
     if (mein?.art === "mensch") {
       return {
         label: "Vor zu meinem Pick",
-        title: `KI pickt · Pick ${ansicht.picks + 1 + ansicht.anzeigeVersatz}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
+        title: `KI pickt · Pick ${naechsterPickText(ansicht)}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
         statusClass: "is-warning",
         onClick: () => void aktionen.kiHintergrund(),
       };
@@ -348,7 +354,7 @@ export default function LigaDraftSeite({
             <div className="drf-kpis">
               {kpi("Runde", ansicht.status === "fertig" ? "–" : String(ansicht.runde), `von ${ansicht.regeln.maxRunden}`)}
               {kpi("Picks", String(ansicht.picks), "gemacht")}
-              {mein ? kpi("Kasse frei", de(mein.kasse), "C") : null}
+              {mein ? kpi("Frei (Vorstand)", de(mein.freigabeAbloese ?? mein.kasse), "C") : null}
               {mein ? kpi("Mein Kader", String(mein.kader), `/ ${ansicht.regeln.minKader} Pflicht`) : null}
               {onZumOffice && ansicht.status !== "fertig" ? (
                 <button type="button" className="knopf" onClick={onZumOffice} title="Der Draft pausiert, bis du zurückkommst. Der Hinweis oben bringt dich zurück." data-testid="draft-zum-office">← Office</button>
@@ -442,7 +448,7 @@ export default function LigaDraftSeite({
           hostProps={hostProps}
           playerId={profilId}
           darfPicken={Boolean(mein?.darfPicken && kontext.zeilenById.has(profilId))}
-          onPicken={(id, name) => void aktionen.pick(id, name)}
+          onPicken={(id, name) => aktionen.pick(id, name)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
         />

@@ -18,6 +18,9 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import type { DraftKontext } from "./draft-kontext";
 import { baueDraftKaderSicht, baueSpielerRaenge } from "./draft-liga";
 import { betragC, de } from "./draft-format";
+import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
+import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
+import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 
 const DISZIPLINEN = [...officialDisciplineWeightOrder];
 const NAMEN = officialDisciplineWeightLabels as Record<string, string>;
@@ -32,6 +35,12 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
   const sicht = useMemo(
     () => (meinTeamId ? baueDraftKaderSicht({ gameState, ansicht: a, teamId: meinTeamId, disziplinIds: DISZIPLINEN }) : null),
     [gameState, a, meinTeamId],
+  );
+  // Ansicht „Meine Ränge“ oder „Liga-Vergleich“ (Chris 07.12.), je Spielstand und Team gemerkt. Derselbe Stand wie die Ränge: `sicht.staerken`.
+  const [ansichtLinks, setAnsichtLinks] = useGemerkterFilter<"raenge" | "vergleich">(filterSchluessel("draft-liga", k.saveId, "ansicht", meinTeamId), "raenge");
+  const vergleich = useMemo(
+    () => (sicht && meinTeamId ? baueLigaVergleich({ staerken: sicht.staerken, teamId: meinTeamId, disziplinIds: DISZIPLINEN }) : []),
+    [sicht, meinTeamId],
   );
   const meineIds = useMemo(
     () => a.verlauf.filter((e) => e.art === "pick" && e.teamId === meinTeamId && e.playerId).map((e) => e.playerId as string),
@@ -77,9 +86,17 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
   return (
     <div className="drl" data-testid="draft-liga">
       <section className="pan drl-links">
-        <div className="pk"><h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {a.teams.length} Teams · live nach jedem Pick</small></div>
+        <div className="pk">
+          <h2>Meine Kaderstärke in der Liga</h2><small>Rang unter {a.teams.length} Teams · live nach jedem Pick</small><span className="sp" />
+          <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="draft-liga-ansicht">
+            <button type="button" className={ansichtLinks === "raenge" ? "an" : ""} aria-pressed={ansichtLinks === "raenge"} onClick={() => setAnsichtLinks("raenge")} data-testid="draft-liga-ansicht-raenge">Meine Ränge</button>
+            <button type="button" className={ansichtLinks === "vergleich" ? "an" : ""} aria-pressed={ansichtLinks === "vergleich"} title="Meine Stärke je Disziplin im Vergleich mit allen Teams der Liga" onClick={() => setAnsichtLinks("vergleich")} data-testid="draft-liga-ansicht-vergleich">Liga-Vergleich</button>
+          </span>
+        </div>
         <div className="fb">
-          {sicht ? (
+          {sicht && ansichtLinks === "vergleich" ? (
+            <LigaVergleichTafel zeilen={vergleich} disziplinNamen={NAMEN} teamName={k.teamName} standardSortierung="matrix" />
+          ) : sicht ? (
             <div className="drl-disz" data-testid="draft-liga-raenge">
               {sicht.zeilen.map((z) => {
                 const anteil = Math.max(4, Math.min(100, ((z.ligaGroesse - z.rang + 1) / z.ligaGroesse) * 100));

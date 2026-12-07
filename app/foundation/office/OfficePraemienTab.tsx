@@ -7,6 +7,7 @@
  * Praemien bewegen die Moral, nie direkt die Leistung.
  */
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState } from "react";
 
 import { BcIcon, BcMoralGesicht, BcPanel } from "@/components/foundation/broadcast";
@@ -172,7 +173,7 @@ export function OfficePraemienTab({
                     <span>
                       <b>{z.name}</b>
                       <small style={z.farbe ? { color: FARBE[z.farbe] } : undefined}>
-                        {z.className}
+                        <KlassenFarbTag className={z.className} mitAchse={false} />
                         {z.liebling ? " · Lieblingsspieler" : ""}
                       </small>
                     </span>

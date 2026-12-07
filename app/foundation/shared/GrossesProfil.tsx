@@ -28,6 +28,26 @@ export type ProfilHost = {
   effectiveActiveOwnerId: string;
 };
 
+/**
+ * Pick aus dem Profil (Chris 07.12.): erst picken, bei Erfolg das Profil schließen (man sieht, wie der Draft weitergeht), bei
+ * Fehler offen lassen. `onPicken` meldet Erfolg als `true`/`undefined` oder Misserfolg als `false`; ein Wurf zählt als Fehler.
+ */
+export async function pickeAusProfil(
+  onPicken: (playerId: string, name: string) => boolean | void | Promise<boolean | void>,
+  onZu: () => void,
+  playerId: string,
+  name: string,
+): Promise<boolean> {
+  let ok = false;
+  try {
+    ok = (await onPicken(playerId, name)) !== false;
+  } catch {
+    ok = false;
+  }
+  if (ok) onZu();
+  return ok;
+}
+
 export function GrossesProfil({
   hostProps,
   playerId,
@@ -42,7 +62,7 @@ export function GrossesProfil({
   hostProps: ProfilHost;
   playerId: string;
   darfPicken: boolean;
-  onPicken?: (playerId: string, name: string) => void;
+  onPicken?: (playerId: string, name: string) => boolean | void | Promise<boolean | void>;
   onWechsel: (playerId: string) => void;
   onZu: () => void;
   zuLabel?: string;
@@ -55,6 +75,8 @@ export function GrossesProfil({
   const [fehler, setFehler] = useState<string | null>(null);
   const [tab, setTab] = useState<PlayerProfileTabId>("overview");
   const [startDisziplin, setStartDisziplin] = useState<string | null>(null);
+  const [pickLaeuft, setPickLaeuft] = useState(false);
+  const [pickFehler, setPickFehler] = useState<string | null>(null);
 
   useEffect(() => {
     let abgebrochen = false;
@@ -105,9 +127,14 @@ export function GrossesProfil({
           <button
             type="button"
             className="knopf haupt"
+            disabled={pickLaeuft}
             onClick={() => {
-              onZu();
-              onPicken(playerId, data?.name ?? "Spieler");
+              setPickLaeuft(true);
+              setPickFehler(null);
+              void pickeAusProfil(onPicken, onZu, playerId, data?.name ?? "Spieler").then((ok) => {
+                setPickLaeuft(false);
+                if (!ok) setPickFehler("Pick nicht möglich — das Profil bleibt offen, der Grund steht in der Meldung unten rechts.");
+              });
             }}
             data-testid={`${testidPrefix}-picken`}
           >
@@ -116,6 +143,7 @@ export function GrossesProfil({
         ) : (
           <small>{onPicken ? "Du bist gerade nicht am Zug." : ""}</small>
         )}
+        {pickFehler ? <small role="alert" data-testid={`${testidPrefix}-pickfehler`} style={{ color: "var(--warn, #ff7a6e)" }}>{pickFehler}</small> : null}
         {/* Reiter des Profils: im App-Profil stehen sie im Band der Shell, hier gehört das Band dem Draft — eigene kleine Leiste. */}
         <nav className="drf-profil-reiter" aria-label="Profil-Reiter" data-testid={`${testidPrefix}-reiter`}>
           {PLAYER_PROFILE_TABS.map((t) => (

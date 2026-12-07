@@ -74,6 +74,11 @@ export type WeitereFilter = {
 
 export const LEERE_FILTER: WeitereFilter = { achsenMin: {}, farben: [], geschlecht: [], mwMin: null, mwMax: null, gehaltMax: null, valueMin: null, attributMin: {} };
 
+/** Setzt NUR die Mindestnoten je Attribut zurück (Chris 07.12.); alle anderen Filter bleiben, das Ergebnis ist ein neues Objekt. */
+export function setzeAttributFilterZurueck(f: WeitereFilter): WeitereFilter {
+  return { ...f, attributMin: {} };
+}
+
 export function zaehleAktiveFilter(f: WeitereFilter): number {
   return (
     Object.keys(f.achsenMin).length +

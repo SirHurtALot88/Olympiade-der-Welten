@@ -55,6 +55,8 @@ export const TAKT_WARUM: Record<string, string> = {
   review_last_matchday: "Zeigt, wie der letzte Spieltag ausging und wer sich verletzt hat.",
   check_training: "Training läuft je Spieltag weiter; Verletzte trainieren nicht.",
   finalize_transfers: "Erst danach stehen deine Formkarten für den Spieltag fest.",
+  facilities_after_transfers: "Neue Kader-Lage, neue Kasse: Gebäude zahlen aus dem Investitionstopf und wirken auf Training, Erholung und Einnahmen.",
+  training_after_transfers: "Neue Spieler brauchen einen Trainingsplan; Training wirkt je Spieltag in die Richtung, die du wählst.",
   set_lineup: "Wer auf welchem Platz steht, entscheidet das Duell: Eignung, Platzrolle und Belastung zählen.",
   assign_formcards: "Karten geben Bonus oder Malus je Disziplin; Pflicht-Minuskarten müssen bis Saisonende gelegt sein.",
   confirm_lineup: "Nur bestätigte Taktiken gehen in den Spieltag.",

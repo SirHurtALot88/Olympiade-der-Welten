@@ -320,9 +320,22 @@ export async function POST(request: Request) {
       case "auslassen":
         ergebnis = { draft: bucheMenschAuslassen({ persistence, saveId, teamId, erwarteteNr }) };
         break;
-      case "fertig":
-        ergebnis = { draft: bucheMenschFertig({ persistence, saveId, teamId, erwarteteNr: standFuerDienst }) };
+      case "fertig": {
+        const draft = bucheMenschFertig({ persistence, saveId, teamId, erwarteteNr: standFuerDienst });
+        // 07.12. (Chris: „wenn meine teams fertig gemeldet sind dann soll die ki bis zum ende berechnen automatisch“): spielt danach
+        // kein Mensch mehr mit, rechnet die KI den Rest sofort durch — wie bei „Selbst kaufen“, ein Happen, ein Schreiben.
+        if (draft.status === "laeuft" && !wartetAufStartWahl(draft) && !spieltNochEinMensch(draft)) {
+          void laufeKiImHintergrund({
+            persistence,
+            saveId,
+            logPrefix: "[api/draft]",
+            jeHappen: LIGA_DRAFT_VOR_JE_HAPPEN,
+            happenBudgetMs: LIGA_DRAFT_VOR_HAPPEN_BUDGET_MS,
+          }).catch(() => undefined);
+        }
+        ergebnis = { draft };
         break;
+      }
       case "ueberspringen": {
         const variante = body.variante === "B" ? "B" : body.variante === "A" ? "A" : null;
         if (!variante) return fehler("variante_fehlt", 400);
@@ -346,7 +359,7 @@ export async function POST(request: Request) {
 
     const save = persistence.getSaveById(saveId);
     const ansicht = save
-      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 6 })
+      ? baueLigaDraftAnsicht({ gameState: save.gameState, saveId, betrachterTeamId: meinTeamId, vorschau: 12 })
       : null;
     // Den rohen Draft-Zustand nicht doppelt schicken — die Sicht traegt alles, was die Seite braucht.
     const { draft: _draft, ...rest } = ergebnis as { draft?: unknown };

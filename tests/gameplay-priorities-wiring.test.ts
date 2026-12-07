@@ -4,6 +4,7 @@ import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { buildGameFlowState } from "@/lib/foundation/game-flow-controller";
 import { buildMatchdayArenaBlockerSummary } from "@/lib/foundation/matchday-arena-blocker-summary";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
+import { PLAYTEST_BLOCKER_ROUTES } from "@/lib/foundation/flow-blocker-routing";
 import { resolvePrizeMoneySponsorBasis } from "@/lib/season/prize-money-sponsor-source";
 import { getTeamBoardFlowSignals } from "@/lib/board/team-season-objectives-service";
 
@@ -330,6 +331,12 @@ describe("gameplay priorities wiring", () => {
     });
 
     expect(flow.steps.find((entry) => entry.stepId === "apply_rewards")?.warnings).toContain("prize_money_not_applied");
+    // Stabilitaet 07.12. (Befund A1): der Schritt fuehrt dorthin, wo gebucht wird (Saisonabschluss im Saisonstand), nicht auf
+    // die Sponsoren-Seite ohne Buchungsknopf — sonst drehte sich Weiter/Leertaste am Saisonende im Kreis.
+    const abrechnung = flow.steps.find((entry) => entry.stepId === "apply_rewards");
+    expect(abrechnung?.targetView).toBe("seasonV2");
+    expect(abrechnung?.targetPanel).toBe("season-finale");
+    expect(PLAYTEST_BLOCKER_ROUTES.prize_money_not_applied).toMatchObject({ targetView: "seasonV2", targetPanel: "season-finale" });
     expect(flow.steps.find((entry) => entry.stepId === "player_development")?.warnings).toContain("player_development_pending");
     expect(flow.steps.find((entry) => entry.stepId === "prepare_season")?.warnings).toEqual(
       expect.arrayContaining(["prize_money_not_applied", "player_development_pending"]),

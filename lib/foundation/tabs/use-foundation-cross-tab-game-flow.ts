@@ -26,7 +26,12 @@ import {
   isInboxItemOwnedByTeam,
   normalizeInboxTargetView,
 } from "@/lib/foundation/tabs/foundation-page-module-helpers";
-import { canAcknowledgeFlowStep, resolveGameFlowActionStep } from "@/lib/foundation/resolve-game-flow-action-step";
+import {
+  canAcknowledgeFlowStep,
+  POST_TRANSFER_FACILITIES_STEP_ID,
+  POST_TRANSFER_TRAINING_STEP_ID,
+  resolveGameFlowActionStep,
+} from "@/lib/foundation/resolve-game-flow-action-step";
 import {
   shouldBuildFoundationGameFlow,
   useFoundationGameInboxItems,
@@ -313,6 +318,8 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.stepId === "appoint_captain" ||
       gameFlowActionStep.stepId === "matchday_facilities" ||
       gameFlowActionStep.stepId === "facilities" ||
+      gameFlowActionStep.stepId === POST_TRANSFER_FACILITIES_STEP_ID ||
+      gameFlowActionStep.stepId === POST_TRANSFER_TRAINING_STEP_ID ||
       gameFlowActionStep.targetView === "market");
 
   const flowOverrideInboxItem = useMemo(() => {
