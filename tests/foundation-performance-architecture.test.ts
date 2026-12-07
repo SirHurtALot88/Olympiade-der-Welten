@@ -142,7 +142,7 @@ describe("foundation performance architecture helpers", () => {
     expect(shouldBuildFoundationGameInboxDerivations("teams")).toBe(false);
     expect(shouldBuildFoundationMatchdayFlowDerivations("matchdayArena")).toBe(true);
     expect(shouldBuildFoundationMatchdayFlowDerivations("marketV2")).toBe(false);
-    expect(shouldBuildFoundationMatchdaySummaryDerivations("matchdayResult")).toBe(true);
+    expect(shouldBuildFoundationMatchdaySummaryDerivations("nachDemSpieltag")).toBe(true);
     expect(shouldBuildFoundationMatchdaySummaryDerivations("teams")).toBe(false);
     expect(shouldBuildFoundationSeasonTransitionGate("cockpit")).toBe(true);
     expect(shouldBuildFoundationSeasonTransitionGate("lineupV2")).toBe(false);
@@ -572,7 +572,7 @@ describe("foundation performance architecture helpers", () => {
     // directly (see the "Arena = die (ehemalige) Disziplin-Bühne" comment in
     // FoundationShellRouterBody.tsx).
     expect(foundationSurfaceText).toContain("FoundationDisciplineStageHost");
-    expect(foundationSurfaceText).toContain("FoundationShellRouterMatchdayResult");
+    expect(foundationSurfaceText).toContain("NachDemSpieltagHost");
     expect(foundationSurfaceText).toContain("FoundationShellRouterHistoryV2");
     expect(foundationSurfaceText).toContain("FoundationShellRouterSeasonPreview");
     expect(foundationSurfaceText).toContain("FoundationTeamsViewHost");
@@ -643,46 +643,8 @@ describe("foundation performance architecture helpers", () => {
       "utf8",
     );
     expect(transfermarktModernText).toContain("VerhandlungsTisch");
-    const resultHostShellText = await fs.readFile(
-      path.join(root, "app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost.tsx"),
-      "utf8",
-    );
-    // FoundationMatchdayResultShellHost.tsx is now a thin wrapper around
-    // MatchdayResultNewLook.tsx, which owns the actual panel markup (including
-    // the id landmark). Combine both so this check still reflects real wiring.
-    const resultHostNewLookText = await fs.readFile(
-      path.join(root, "app/foundation/matchday-result-v2/MatchdayResultNewLook.tsx"),
-      "utf8",
-    );
-    const resultHostText = `${resultHostShellText}\n${resultHostNewLookText}`;
-    /**
-     * HIER STAND EINE ABSICHTLICH ROTE ZUSICHERUNG auf „use-matchday-result-derivations", mit dem
-     * Verdacht, der Umschalter „Spieltag / Saisonstand" sei verlorengegangen. Nachgesehen: er ist
-     * nicht verloren, er ist ueberfluessig geworden.
-     *
-     * Der alte Host (`32683df8^`) hatte zwei Knoepfe. Unter „Saisonstand" lag eine zweite Tabelle
-     * mit Tagesrang, Tagespunkten, D1/D2-Score, Rang vorher und nachher, Δ Rang und kumulierten
-     * Punkten. Genau diese Spalten zeigt `MatchdayResultNewLook` heute in EINER Tabelle — es gibt
-     * nichts mehr, zwischen dem man umschalten koennte.
-     *
-     * Der Hook war seit #211 von niemandem mehr importiert, sein Zustand hing nur noch als
-     * durchgereichte, nirgends gelesene Prop in der Wurzel. Beides ist jetzt entfernt. Statt der
-     * toten Verdrahtung sichert dieser Test, dass die Zusammenlegung haelt: beide Haelften des
-     * frueheren Umschalters muessen in derselben Tabelle stehen.
-     */
-    expect(resultHostText).toContain('id="foundation-matchday-result"');
-    for (const spalte of [
-      "matchdayRank",
-      "matchdayPoints",
-      "d1Score",
-      "d2Score",
-      "seasonRankBeforeMatchday",
-      "seasonRankAfterMatchday",
-      "rankDelta",
-      "cumulativePoints",
-    ]) {
-      expect(resultHostNewLookText).toContain(spalte);
-    }
+    const nachDemSpieltagText = await fs.readFile(path.join(root, "app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx"), "utf8");
+    expect(nachDemSpieltagText).toContain('id="foundation-nach-dem-spieltag"');
     const historyHostText = await fs.readFile(
       path.join(root, "app/foundation/transfer-history-v2/FoundationHistoryV2ShellHost.tsx"),
       "utf8",
@@ -753,7 +715,8 @@ describe("foundation performance architecture helpers", () => {
     expect(foundationText).toContain("useSeasonStandRows");
     expect(foundationText).toContain("shouldBuildFullSeasonStandRows");
     expect(foundationSurfaceText).toContain('activeView === "playerProfile"');
-    expect(foundationSurfaceText).toContain('active={activeView === "matchdayResult"}');
+    expect(foundationSurfaceText).toContain('activeView === "nachDemSpieltag"');
+    expect(foundationSurfaceText).not.toContain('"matchdayResult"');
     expect(foundationText).not.toContain("FoundationViewMount");
     const seasonFeedActionsText = await fs.readFile(
       path.join(root, "lib/foundation/tabs/use-foundation-season-feed-actions.ts"),

@@ -7,7 +7,7 @@ import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
-import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterMatchdayResult, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
+import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
@@ -429,7 +429,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationMerklisteHostProps,
   spielplanModernProps,
   foundationMarketV2ShellHostProps,
-  foundationMatchdayResultHostProps,
+  foundationNachDemSpieltagProps,
   foundationHistoryV2HostProps,
   foundationSeasonPreviewHostProps,
   foundationTeamsViewHostProps,
@@ -2734,12 +2734,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           </div>
           ) : null}
 
-          {activeView === "nachDemSpieltag" ? <NachDemSpieltagHost {...foundationMatchdayResultHostProps} /> : null}
-
-          <FoundationShellRouterMatchdayResult
-            active={activeView === "matchdayResult"}
-            hostProps={foundationMatchdayResultHostProps}
-          />
+          {activeView === "nachDemSpieltag" ? <NachDemSpieltagHost {...foundationNachDemSpieltagProps} /> : null}
 
           {/* SAISONABSCHLUSS. Sichtbar, sobald die Saison durch ist — genau dann, wenn der
               Flow bisher ins Cockpit zeigte. Steht UEBER der Tabelle, weil am Saisonende

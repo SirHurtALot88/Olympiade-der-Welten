@@ -32,6 +32,7 @@ import type { FoundationTableColumn } from "@/lib/foundation/foundation-table-ui
 import {
   FOUNDATION_VIEW_IDS,
   getDefaultFoundationViewTarget,
+  istAlterSpieltagsergebnisLink,
   normalizeFoundationViewParam,
   type FoundationViewId,
 } from "@/lib/foundation/foundation-view-routing";
@@ -185,7 +186,6 @@ export const foundationSecondaryViews: Array<{ id: FoundationView; label: string
 ];
 
 export const foundationInternalViews: Array<{ id: FoundationView; label: string }> = [
-  { id: "matchdayResult", label: "Spieltagsergebnis" },
   { id: "nachDemSpieltag", label: "Nach dem Spieltag" },
   { id: "homeV2", label: "Home v2" },
   { id: "facilitiesOverviewV2", label: "Facilities Overview v2" },
@@ -217,6 +217,7 @@ export function normalizeInboxTargetView(view: string | null | undefined): Found
   // e.g. flow-blocker-routing.ts / season-readiness-checklist.ts) would fail
   // that membership check and silently fall back to "home" instead of
   // resolving to the intended view (e.g. the Transfermarkt).
+  if (istAlterSpieltagsergebnisLink(view)) return "nachDemSpieltag";
   return (FOUNDATION_VIEW_IDS as readonly string[]).includes(view ?? "")
     ? resolveFoundationViewTarget(view as FoundationView)
     : "home";
@@ -245,8 +246,6 @@ export function getFoundationViewScrollTarget(view: FoundationView | GameFlowVie
       return "foundation-lineup-v2";
     case "matchdayArena":
       return "foundation-matchday-arena";
-    case "matchdayResult":
-      return "foundation-matchday-result";
     case "nachDemSpieltag":
       return "foundation-nach-dem-spieltag";
     case "season":

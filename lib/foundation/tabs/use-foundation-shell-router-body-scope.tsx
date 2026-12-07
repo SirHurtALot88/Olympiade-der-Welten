@@ -416,7 +416,7 @@ import {
 } from "@/lib/foundation/league-leaders-service";
 import { buildMostImprovedRows, formatMostImprovedValue } from "@/lib/foundation/most-improved-service";
 import { resolveShouldBuildTeamsScopedRatings, shouldBuildTeamsView as resolveShouldBuildTeamsView } from "@/lib/foundation/tabs/teams-view-derivations";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
+import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
 import type { FoundationHistoryV2ShellHostProps } from "@/app/foundation/transfer-history-v2/FoundationHistoryV2ShellHost";
 import type { FoundationSeasonPreviewShellHostProps } from "@/app/foundation/season-preview-v2/FoundationSeasonPreviewShellHost";
 import type { FoundationTeamsViewHostProps } from "@/app/foundation/teams-v2/FoundationTeamsViewHost";
@@ -12100,24 +12100,15 @@ export function useFoundationShellRouterBodyScope({
   void seasonV2HydrationPhase;
   void seasonRatingsPlayerIds;
 
-  const matchdayResultSourceBadgeLabel = useMemo(
-    () => getViewSourceBadgeLabel("matchdayResult", activeContextMeta),
-    [activeContextMeta],
-  );
-
-  const foundationMatchdayResultHostProps: FoundationMatchdayResultShellHostProps = {
-    sourceBadgeLabel: matchdayResultSourceBadgeLabel,
+  const foundationNachDemSpieltagProps: NachDemSpieltagProps = {
     matchdaySummary,
     activeMatchdaySummaryId,
     matchdaySummaryOptions,
     activeTeamMatchdaySummaryRow,
     activeManagerTeamId,
     selectedTeam,
-    resolvedTeamControlSettings,
     setSelectedMatchdaySummaryId,
     setActiveView,
-    openTeamProfileById,
-    triggerGlobalNext,
     gameState,
   };
 
@@ -13470,7 +13461,7 @@ export function useFoundationShellRouterBodyScope({
     specialistWingVariantDraft,
     standingsApplyFeed,
     standingsPreviewFeed,
-    foundationMatchdayResultHostProps,
+    foundationNachDemSpieltagProps,
     foundationHistoryV2HostProps,
     foundationSeasonPreviewHostProps,
     foundationTeamsViewHostProps,
