@@ -87,19 +87,51 @@ export async function parsePurchaseSheet(buf: ArrayBuffer): Promise<Map<string, 
 }
 
 let cache: { at: number; url: string; data: Map<string, number> } | null = null;
+/** Laufender Abruf (je Link nur einer gleichzeitig) und Zeitpunkt des letzten Fehlschlags (dann 5 Minuten Pause). */
+let loading: { url: string; p: Promise<void> } | null = null;
+let failedAt: { url: string; at: number } | null = null;
+const FETCH_TIMEOUT_MS = 20_000;
+const RETRY_MS = 5 * 60_000;
 
-/** Einkauf des Monats laut Tabelle; null ohne Link, bei Fehler oder fehlender Zeile. Lädt höchstens alle 30 Minuten neu. */
-export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch): Promise<number | null> {
+function refresh(url: string, fetchFn: typeof fetch): Promise<void> {
+  if (loading && loading.url === url) return loading.p;
+  const p = (async () => {
+    try {
+      const res = await fetchFn(url, { redirect: "follow", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
+      failedAt = null;
+    } catch {
+      failedAt = { url, at: Date.now() };
+    } finally {
+      loading = null;
+    }
+  })();
+  loading = { url, p };
+  return p;
+}
+
+/**
+ * Einkauf des Monats laut Tabelle; null ohne Link, bei Fehler oder fehlender Zeile. Lädt höchstens alle 30 Minuten neu, nach einem Fehler erst nach
+ * 5 Minuten wieder. `waitMs`: so lange wartet eine Seite höchstens auf den Abruf (Dropbox kann hängen, die Seite nicht); bis dahin gilt der letzte
+ * bekannte Wert, der Abruf läuft im Hintergrund weiter.
+ */
+export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch, waitMs?: number): Promise<number | null> {
   const url = await loadPurchaseSheetUrl(prisma);
   if (!url) return null;
-  try {
-    if (!cache || cache.url !== url || Date.now() - cache.at > CACHE_MS) {
-      const res = await fetchFn(url, { redirect: "follow" });
-      if (!res.ok) return null;
-      cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
-    }
-    return cache.data.get(month) ?? null;
-  } catch {
-    return null;
+  const fresh = cache && cache.url === url && Date.now() - cache.at <= CACHE_MS;
+  const pause = failedAt && failedAt.url === url && Date.now() - failedAt.at < RETRY_MS;
+  if (!fresh && !pause) {
+    const p = refresh(url, fetchFn);
+    if (waitMs === undefined) await p;
+    else await Promise.race([p, new Promise((r) => setTimeout(r, waitMs))]);
   }
+  return cache && cache.url === url ? (cache.data.get(month) ?? null) : null;
+}
+
+/** Nur für Tests: Zwischenspeicher leeren. */
+export function resetPurchaseSheetCache(): void {
+  cache = null;
+  loading = null;
+  failedAt = null;
 }
