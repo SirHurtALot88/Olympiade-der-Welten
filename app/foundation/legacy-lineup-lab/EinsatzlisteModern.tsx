@@ -86,6 +86,7 @@ import { baueFormMoralAnzeige, moralUrsachen, type FormMoralAnzeige } from "@/li
 import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wirkung";
 import { getFormCardColorForDisciplineCategory, getPlayerClassColor } from "@/lib/lineups/legacy-lineup-modifiers";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+import { hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
 import "./einsatzliste-modern.css";
 import "./einsatzliste-optik.css";
 
@@ -1567,6 +1568,12 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---- Kontext: Rolle ---- */
   const rolle = fokusSlot ? slotRoleByKey.get(fokusSlot.key) ?? null : null;
+  // HOCKEY-ROLLEN „bringt / kostet“ (06.12., 07.12.): nur wenn der Motor an diesem Spieltag Rollen rechnet (hockeyFormatFuer =
+  // "rollen") und nur auf dem Platz der Defensiven, der einzigen Rolle, die im Ergebnis spuerbar anders spielt.
+  const hockeyRolle =
+    fokusSlot && fokusSlot.disciplineId === "hockey"
+      ? hockeyRollenAnzeigeFuer(context?.gameState ?? null, context?.matchday?.id ?? context?.matchdayId ?? null, fokusSlot.slotIndex, slotsJeSeite[seite].length)
+      : null;
   const fokusFarbe = fokusSlot ? slotFarbe(fokusSlot.slotIndex) : "var(--bc-leise)";
   const fokusKarte: Karte | null = fokusBesetzer ? rosterCardByActivePlayerId.get(fokusBesetzer) ?? null : hoverZeile ? rosterCardByActivePlayerId.get(hoverZeile.id) ?? null : null;
   const fokusVorschau = fokusSlot ? slotPreviewByKey.get(fokusSlot.key)?.projected ?? null : null;
@@ -1605,6 +1612,39 @@ export default function EinsatzlisteModern(props: Props) {
           <p style={{ marginTop: 6, color: "var(--bc-stumm)" }}>{form.plaetze.find((p) => p.slotIndex === fokusSlot.slotIndex)?.zeile}</p>
         ) : null}
       </div>
+
+      {hockeyRolle ? (
+        <div className="elm-ab elm-bk" data-testid="elm-hockey-rolle" data-fokus={hockeyRolle.fokus} data-zeilen={hockeyRolle.zeilen.length}>
+          <span className="bc-gk">
+            <span>Bringt / kostet</span>
+            <span>{hockeyRolle.name} · {hockeyRolle.marke}</span>
+          </span>
+          <p className="elm-bk__mix">
+            Abwehrstärke bei Block, Schusslinie und Check: <b>{hockeyRolle.abwehrPct} %</b> Abwehr, <b>{hockeyRolle.koerperPct} %</b> Körper
+          </p>
+          {hockeyRolle.koerper.map((z) => {
+            const wert = werteAttr(z.attribut);
+            return (
+              <div key={z.attribut} className="elm-attr">
+                <span className="nm">
+                  <span>{attrName(z.attribut)}</span>
+                </span>
+                <span className="gw bc-t" data-bc-tip="Gewicht im Körper-Rezept des Motors">{z.gewichtPct} %</span>
+                <span className="wt bc-t">{f0(wert)}</span>
+                <span className="elm-attr__bn"><i style={{ width: `${Math.max(0, Math.min(100, wert ?? 0))}%` }} /></span>
+              </div>
+            );
+          })}
+          <ul className="elm-bk__liste">
+            {hockeyRolle.zeilen.map((z) => (
+              <li key={z.text} className={`elm-bk__z elm-bk__z--${z.art}`}>
+                <i aria-hidden>{z.art === "bringt" ? "+" : "−"}</i>
+                <span>{z.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="elm-ab">
         <span className="bc-gk">Besetzt mit</span>

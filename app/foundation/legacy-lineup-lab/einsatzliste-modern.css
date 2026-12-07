@@ -783,6 +783,52 @@
   color: var(--bc-warn);
   font-weight: 700;
 }
+/* Hockey-Rollen: bringt / kostet (06.12., 07.12. nur die Defensive) */
+.elm-bk__mix {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.elm-bk__mix b {
+  font-family: var(--schrift-zahl);
+  font-weight: 700;
+}
+.elm-bk__liste {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.elm-bk__z {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.elm-bk__z > i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 4px;
+  font-family: var(--schrift-zahl);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+.elm-bk__z--bringt > i {
+  color: var(--bc-gut);
+  background: rgba(98, 211, 148, 0.14);
+}
+.elm-bk__z--kostet > i {
+  color: var(--bc-warn);
+  background: rgba(255, 96, 88, 0.14);
+}
 .elm-bes {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
