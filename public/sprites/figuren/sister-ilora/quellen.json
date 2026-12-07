@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+   "neue_gruppe": false,
+   "jobs": [
+    "eca21aad-79a2-4936-a627-9e0b7f4a4861"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady shuffling walking cycle, the arms hanging loosely at her sides, the hands relaxed, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a pale zombie nurse woman with blond hair, a blood-stained white shirt and a black skirt, hands hanging relaxed with a few small faint sparks"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+   "neue_gruppe": false,
+   "jobs": [
+    "a1b0a8d7-c334-43a8-99e0-889358a85ae5"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady shuffling walking cycle, the arms hanging loosely at her sides, the hands relaxed, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a pale zombie nurse woman with blond hair, a blood-stained white shirt and a black skirt, hands hanging relaxed with a few small faint sparks"
+  }
+ }
+}

@@ -12,6 +12,42 @@
    "generationen": 1.0,
    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her golden glow flares and she sinks, falls forward away from the camera, face down, her large cream wings spreading flat, a soft golden light pouring out and rising as golden motes while a few white feathers drift down, lies still",
    "subject_description": "a dark-haired angel woman seen from directly behind: short dark hair, two large cream feathered wings spread behind her, a long white dress"
+  },
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "4a867278-bbfd-4151-be0d-3db77864bb15",
+   "neue_gruppe": false,
+   "jobs": [
+    "7ebedda9-6095-4580-a587-edf4b18ebfcf"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle in gliding steps, the wings folded and still behind her, her hands relaxed at her sides, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a dark-haired angel woman with short dark hair, two large cream feathered wings folded behind her and a long white dress"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "4a867278-bbfd-4151-be0d-3db77864bb15",
+   "neue_gruppe": false,
+   "jobs": [
+    "3f914bfa-4d64-4d62-b252-297e94e91c26"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle in gliding steps, the wings folded and still behind her, her hands relaxed at her sides, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a dark-haired angel woman with short dark hair, two large cream feathered wings folded behind her and a long white dress"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "4a867278-bbfd-4151-be0d-3db77864bb15",
+   "neue_gruppe": false,
+   "jobs": [
+    "733acc54-8b5d-4be6-a4b7-e2f1c581d624"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in gliding steps, the wings folded and still behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "an angel woman seen from directly behind: short dark hair, two large cream feathered wings folded behind her, a long white dress"
   }
  }
 }
