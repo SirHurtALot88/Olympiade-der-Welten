@@ -86,6 +86,19 @@ Alle Zahlen Node-Motor, Kader-Familie live-save, `--gast-sortiert`.
 
 Werkzeuge: `miss-alle-disziplinen.mjs 24|48 basketball --node --gast-sortiert`, `miss-sonden-gast-symmetrie.mjs 24 basketball --bedingungen=sym` (Star, Paartreue), Beteiligung mit `disziplinProbe({beteiligungDiag})` und `basketballRang("aus"|null)` (Definition wie `miss-basketball-beteiligung.mjs`).
 
+### 3b. Gegenprobe außerhalb der Stichprobe (Review K6, 07.12.)
+
+`rebKappa` und `bodenNach` wurden an der Kader-Familie live-save (5 Paarungen, Spielstand 31.10.) ausgewählt. Gegenprobe mit der Regel „rang“, unveränderte Engine, `--node --ohne-cache`, 48 Spiele je Paarung:
+
+| Sonde | Kader-Familie | Paarungen | rho je Spiel (Median) | Spannweite | rho Saison |
+|---|---|---|---|---|---|
+| `--gast-sortiert` (Auswahl-Stichprobe, s. oben) | live-save 31.10. | 5 | 0,770 | 0,085 | 0,958 |
+| **`--gast-sortiert`, andere Familie** (`OLY_KADER_FAMILIE=data/generated/kaderfamilie-arena-erweitert.json`) | anderer Spielstand (19.08.), alle 32 Teams disjunkt | 16 | **0,791** | 0,291 | 0,944 |
+| `--gast-sortiert`, synthetische Familie (`OLY_KADER_FAMILIE` auf eine fehlende Datei) | synthetisch | 5 | 0,861 | 0,050 | 0,944 |
+| **Standardsonde ohne `--gast-sortiert`** | live-save 31.10. | 5 | **0,850** | 0,163 | 0,930 |
+
+Die Auswahl ist nicht überangepasst: Auf der unabhängigen Familie liegt rho sogar etwas höher (0,791). Die Spannweite ist dort breit (16 Paarungen, auch sehr ungleiche Kader), der Median liegt klar über der Schranke. Die Standardsonde (bisheriger Abnahmestandard) besteht mit 0,850 (vor „rang“: 0,840).
+
 Spieldauer bleibt im Rahmen 3 bis 5 Minuten (rund 4 bis 4,4), keine Zeitlupe.
 
 **Preis:** Bei 6 je Seite gibt es wieder etwas mehr Zuschauer (5,6 % der Einsätze, der Stand direkt nach dem Boden vom 22.11.). Im Maru-Fall (4 je Seite) bleibt es bei praktisch null. Wer mehr Beteiligung will, dreht `bodenNach` herunter (30 s ohne die Rebound-Stellschraube: rho 0,715 bei 24×5, Geist 3,7 %), verliert aber rho.
@@ -127,5 +140,5 @@ Alle anderen Disziplinen, die Zeilen `basketball/defense-alt` und alle übrigen 
 
 ## 6. Offen
 
-- Ziel 0,80 ist nicht erreicht (0,77). Der nächste Hebel wäre die steilere Pass-Lotterie (0,776 bis 0,79), dann aber mit einem Pp-Ausgleich im Rezept (charisma, speed); oder ein Blick auf den Formkanal (ohne Formkarten 0,756 statt 0,696; laut `basketball-formkanal-07-12.md` reagiert Basketball je Eignungspunkt nur etwa halb so stark wie Hockey, die Formkarte zählt in `eig` aber voll).
+- **Abnahme: besteht (≥ 0,75), Ziel 0,80 verfehlt** (0,77 an der Auswahl-Familie, 0,79 an der Gegenprobe). Der nächste Hebel wäre die steilere Pass-Lotterie (0,776 bis 0,79), dann aber mit einem Pp-Ausgleich im Rezept (charisma, speed); oder ein Blick auf den Formkanal (ohne Formkarten 0,756 statt 0,696; laut `docs/design/basketball-formkanal-07-12.md` reagiert Basketball je Eignungspunkt nur etwa halb so stark wie Hockey, die Formkarte zählt in `eig` aber voll).
 - `stand-aller-disziplinen.md` und `pruefe-rangtreue-schranke.mjs` messen noch ohne `--gast-sortiert`; der Wechsel des Standards ist ein Beschluss der Projektleitung (siehe Sonden-Doku).
