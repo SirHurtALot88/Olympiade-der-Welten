@@ -585,6 +585,7 @@
   }
   function zeichneBreakingTagTeam(art){
     if(!TEILNEHMER.length||!gauntletReihen)return;
+    breakingKulisseNachRunde();
     const u0=ttAktive(), sn=ttGezeigt?ttGezeigt.snap:null, r=ttGezeigt;
     const farbe=[css("--home")||"#F2A03D",css("--away")||"#45B0C9"];
     // Entwurfsmasse: Leinwand 1240 x 470 (Standard der Motor-Seite); alles wird mit E auf die echte Leinwand skaliert.
@@ -600,6 +601,8 @@
     const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8);
     // SEITENRAND (05.12.): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host misst sie, __arena.seitenRand); Kopf und Bank bleiben zwischen ihnen.
     const rl=rand+SEITEN_RAND_L, rr=rand+SEITEN_RAND_R, seitenW=(px(1240)-rl-rr-mitteW-2*luecke)/2, mcx=rl+seitenW+luecke+mitteW/2;
+    // ---- Requisiten am Ring (07.12.): unter Kopf und Bank, hinter den Aktiven; in Runde 2 die haerteren ----
+    breakingRingZeichnen(px,E,rl,px(1240)-rr);
     for(let t=0;t<2;t++){
       const u=u0[t]; if(!u)continue;
       const x=t===0?rl:px(1240)-rr-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
@@ -661,7 +664,8 @@
       const w=TT.waffen[r.waffe], dev=FOLTER_GERAETE[r.stufe], pw=px(330), ph=px(34), gx=px(620)-pw/2, gy=bankY+kH+px(14);
       ttFlaeche(gx,gy,pw,ph,TT_WAFFEN_FARBE[r.waffe]);
       ctx.fillStyle=TT_WAFFEN_FARBE[r.waffe]; ctx.fillRect(gx,gy,px(4),ph);
-      ctx.save(); ctx.translate(gx+px(24),gy+ph/2); ctx.scale(E*0.9,E*0.9); try{dev.zeichne(ctx);}catch(e){} ctx.restore();
+      // Geraet als PixelLab-Bild (07.12.), in Runde 2 die haertere Fassung; ohne Bild die Strichfassung
+      if(!folterGeraetBildZeichnen(ctx,r.stufe,(r.runde||0)>=1,gx+px(27),gy+ph/2,px(30))){ ctx.save(); ctx.translate(gx+px(24),gy+ph/2); ctx.scale(E*0.9,E*0.9); try{dev.zeichne(ctx);}catch(e){} ctx.restore(); }
       ttText(dev.name+" "+(["I","II","III"][Math.min(2,r.umlauf-1)]),gx+px(52),gy+px(16),px(17),"#f4e6c4","left",true);
       ttText(w.name+" · "+r.anschlagNr+" von "+r.phasenN+" · trifft "+(w.kanal==="NERVEN"?"Nerven":w.kanal==="TECHNIK"?"Technik":"Spitzenmoment")+(r.waffeQuelle==="plan"?" · Plan":" · KI-Wahl"),gx+px(52),gy+px(29),px(10),"#9aa7ba","left");
       const jetzt=buehneT-(r.zeigeT!=null?r.zeigeT:buehneT), ertr=u0[sn.ertrager];

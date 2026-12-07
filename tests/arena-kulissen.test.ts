@@ -45,9 +45,14 @@ describe("Arena-Kulissen fuer die Battle Arena", () => {
   it("Buehnen-Kulissen (Batch 2/3) passen zur Motor-Geometrie (Tennis-Trapez, Eis-Rundweg, I-Spy-Steg)", () => {
     // scripts/baue-kulisse-buehnen.py rechnet mit tennisPlatzGeometrie() (topY=H*0.17, botY=H*0.615,
     // halbe Breite W*0.145..W*0.30). Aendert sich die Motor-Geometrie, muss die Kulisse neu gebaut werden.
-    for (const d of ["tennis", "fechten", "speed-schach", "showcase", "eiskunstlauf", "breaking", "i-spy", "gewichtheben", "basketball", "football", "hockey"]) {
+    for (const d of ["tennis", "fechten", "speed-schach", "showcase", "eiskunstlauf", "i-spy", "gewichtheben", "basketball", "football", "hockey"]) {
       expect(kulissen[d]?.length ?? 0, d).toBeGreaterThanOrEqual(2);
     }
+    // Breaking (07.12.): EIN PixelLab-Folterkeller statt der zwei Hintergruende aus den alten Szenen; das Bild der Runde 2
+    // (keller-runde2.jpg) schaltet der Motor selbst um (breakingKulisseNachRunde), es ist keine eigene Variante.
+    expect((kulissen.breaking ?? []).map((k) => k.id)).toEqual(["keller"]);
+    expect(existsSync(path.join(wurzel, "public/sprites/kulissen/breaking/keller-runde2.jpg"))).toBe(true);
+    expect((kulissen["i-spy"] ?? []).map((k) => k.id)).toEqual(["ruinengarten", "aztec", "lostplace", "horror", "archiv", "museum"]);
     const motor = readFileSync(path.join(wurzel, "public/mockups/battle-mode.engine.js"), "utf8");
     expect(motor).toContain("const topY=H*0.17, botY=H*0.615, netY=(topY+botY)/2;");
     expect(motor).toContain("const topHalfAus=W*0.145, botHalfAus=W*0.30;");
@@ -66,7 +71,7 @@ describe("Arena-Kulissen fuer die Battle Arena", () => {
     // 17.11.: die Halle kommt aus je einem PixelLab-Breitformatbild (roh/ispy_halle_<variante>.png,
     // Seitenverhaeltnis der Leinwand); die Szenen-Kopie mit Naht ist nur noch der Rueckfall.
     expect(skript).toContain('halle = IS_HALLE_ROH / f"ispy_halle_{variante}.png"');
-    for (const v of ["aztec", "horror", "lostplace", "ruinengarten"]) {
+    for (const v of ["aztec", "horror", "lostplace", "ruinengarten", "archiv", "museum"]) {
       expect(existsSync(path.join(wurzel, "data/generated/pixellab-requisiten/roh", `ispy_halle_${v}.png`)), v).toBe(true);
     }
     // Basketball: das Feld der Kulisse liegt auf W*0.06..W*0.94 x 60..H-60
