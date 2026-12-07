@@ -454,7 +454,10 @@ describe("KI-Schonung R4: Reha-Bau im laufenden Spiel", () => {
     const erster = bauKiRehaBeiSpieltagsabschluss({ saveId: "save-reha", persistence });
     expect(erster.gebaut.map((b) => b.teamId)).toEqual(["KI-D"]);
     const nachher = lies();
-    expect(nachher.seasonState.teamFacilities?.["KI-D"]?.facilities.recovery_center?.level).toBe(1);
+    // BAUZEIT (07.12.): bezahlt wird jetzt, die Stufe im Bestand bleibt bis zur Fertigstellung die alte; der Bau ist eingetragen.
+    expect(nachher.seasonState.teamFacilities?.["KI-D"]?.facilities.recovery_center?.level ?? 0).toBe(0);
+    expect(nachher.seasonState.gebaeudeBauten?.["KI-D"]?.recovery_center).toMatchObject({ vonStufe: 0, zielStufe: 1, bauzeit: 1 });
+    expect(nachher.seasonState.gebaeudeBauten?.["KI-T"]?.recovery_center).toBeUndefined();
     expect(nachher.seasonState.teamFacilities?.["KI-T"]?.facilities.recovery_center?.level ?? 0).toBe(0);
     expect(nachher.teams.find((t) => t.teamId === "KI-D")!.cash).toBeLessThan(40);
 
@@ -476,7 +479,7 @@ describe("KI-Schonung R4: Reha-Bau im laufenden Spiel", () => {
     const { persistence, lies } = speicher(gs);
     const ergebnis = bauKiRehaBeiSpieltagsabschluss({ saveId: "save-reha", persistence });
     expect(ergebnis.gebaut.map((b) => b.teamId)).toEqual(["KI-D"]);
-    expect(lies().seasonState.teamFacilities?.["KI-D"]?.facilities.recovery_center?.level).toBe(1);
+    expect(lies().seasonState.gebaeudeBauten?.["KI-D"]?.recovery_center?.zielStufe).toBe(1);
   });
 
   it("fasst Menschen-Teams nur bei delegiertem Bereich Gebaeude an", () => {

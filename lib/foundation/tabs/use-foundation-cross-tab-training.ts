@@ -1,3 +1,4 @@
+import { bauPosition, bauzeitAktiv, fertigAnText, leseGebaeudeBau, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
 import { berechneAusbauKosten, berechneAusbauLeiter } from "@/lib/facilities/facility-upgrade-kosten";
 import { useMemo } from "react";
 
@@ -361,6 +362,9 @@ export function useFoundationCrossTabTraining(input: {
       return [];
     }
 
+    // BAUZEIT (07.12.): Seite und Buchung lesen dieselben Funktionen (`lib/facilities/facility-bauzeit.ts`); der Takt wird einmal gelesen.
+    const bauzeitAn = bauzeitAktiv(input.gameState);
+    const bauPos = bauPosition(input.gameState);
     return FACILITY_CATALOG.map((facility) => {
       const level = getFacilityLevel(input.selectedTeamFacilityState, facility.facilityId);
       const currentLevel = facility.levels.find((entry) => entry.level === level) ?? null;
@@ -400,6 +404,17 @@ export function useFoundationCrossTabTraining(input: {
         currentEffect: currentLevel?.effectDescription ?? "Level 0: kein Effekt",
         nextLevelEffect: nextLevelDefinition?.effectDescription ?? "Max Level erreicht",
         variant: facility.facilityId === "specialist_wing" && level > 0 ? (state?.activeVariant ?? null) : null,
+        bauzeitAktiv: bauzeitAn,
+        bau: (() => {
+          const bau = leseGebaeudeBau(input.gameState, input.selectedTeam.teamId, facility.facilityId, bauPos);
+          return bau
+            ? { zielStufe: bau.zielStufe, bauzeit: bau.bauzeit, noch: bau.noch, fortschritt: bau.fortschritt, fertigAnText: fertigAnText(input.gameState, bau.fertigAn) }
+            : null;
+        })(),
+        nextBauzeit: (() => {
+          const plan = level >= facility.maxLevel ? null : planeBauzeit(input.gameState, nextLevel, bauPos);
+          return plan ? { spieltage: plan.spieltage, fertigAnText: fertigAnText(input.gameState, plan.fertigAn) } : null;
+        })(),
       };
     });
   }, [input.gameState, input.readMeta.readOnly, input.readMeta.source, input.selectedTeam.teamId, input.selectedTeamFacilityState, shouldBuildTrainingFacilitiesDerivations]);

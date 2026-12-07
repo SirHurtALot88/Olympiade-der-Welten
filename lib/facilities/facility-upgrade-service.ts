@@ -16,6 +16,7 @@ import {
   getTeamFacilityState,
 } from "@/lib/facilities/facility-effects";
 import { berechneAusbauKosten } from "@/lib/facilities/facility-upgrade-kosten";
+import { fertigAnText, legeBauAn, leseGebaeudeBau, planeBauzeit } from "@/lib/facilities/facility-bauzeit";
 import { FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
 import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
@@ -40,6 +41,11 @@ export type FacilityUpgradePreview = {
   newIncome: number;
   cashBefore: number | null;
   cashAfter: number | null;
+  /**
+   * BAUZEIT (07.12.): gesetzt, wenn dieser Ausbau Bauzeit hat (Stempel „neu“). Dann steht die neue Stufe erst nach `spieltage` gebuchten
+   * Spieltagen im Bestand; bezahlt wird jetzt. `null` = sofort fertig wie bisher (Rueckbau, Regel aus, Arena).
+   */
+  bauzeit: { spieltage: number; fertigAn: { saisonNr: number; tag: number }; fertigAnText: string } | null;
   warnings: string[];
   blockingReasons: string[];
   saveContext: {
@@ -80,6 +86,7 @@ function buildConfirmToken(input: {
   cashBefore: number;
   action: FacilityUpgradeAction;
   variant?: string | null;
+  bauzeit?: number | null;
 }) {
   return createHash("sha256")
     .update(
@@ -94,6 +101,7 @@ function buildConfirmToken(input: {
         input.cashBefore,
         input.action,
         input.variant ?? "none",
+        ...(input.bauzeit ? [`bau${input.bauzeit}`] : []),
       ].join(":"),
     )
     .digest("hex");
@@ -221,12 +229,16 @@ export function previewFacilityUpgrade(
     cashBefore != null && upgradeCost != null
       ? roundValue(cashBefore - upgradeCost + (refundAmount ?? 0))
       : cashBefore;
+  const bauPlan = action === "upgrade" && facility && nextLevel != null && nextLevel > currentLevel ? planeBauzeit(gameState, nextLevel) : null;
+  const laufenderBau = facility ? leseGebaeudeBau(gameState, teamId, facilityId) : null;
   const blockingReasons: string[] = [];
 
   if (save.status !== "active") blockingReasons.push("save_not_active");
   if (!team) blockingReasons.push("team_not_found");
   if (!facility) blockingReasons.push("facility_not_found");
   if (facility && action === "upgrade" && currentLevel >= facility.maxLevel) blockingReasons.push("facility_max_level");
+  // BAUZEIT: je Gebaeude hoechstens ein Ausbau gleichzeitig; ein Rueckbau waehrend des Baus waere ein Widerspruch.
+  if (laufenderBau) blockingReasons.push("facility_bau_laeuft");
   if (facility && action === "downgrade" && currentLevel <= 0) blockingReasons.push("facility_min_level");
   if (action === "upgrade" && teamFacilities.facilities[facilityId]?.disabledReason && currentLevel > 0) {
     blockingReasons.push("facility_disabled");
@@ -259,6 +271,7 @@ export function previewFacilityUpgrade(
           cashBefore,
           action,
           variant: normalizedVariant,
+          bauzeit: bauPlan?.spieltage ?? null,
         })
       : null;
 
@@ -281,6 +294,7 @@ export function previewFacilityUpgrade(
     newIncome,
     cashBefore,
     cashAfter,
+    bauzeit: bauPlan ? { spieltage: bauPlan.spieltage, fertigAn: bauPlan.fertigAn, fertigAnText: fertigAnText(gameState, bauPlan.fertigAn) } : null,
     warnings: buildWarnings({
       cashBefore,
       cashAfter,
@@ -333,6 +347,57 @@ export function applyFacilityUpgrade(
   }
 
   const currentFacilities = getTeamFacilityState(save.gameState, teamId);
+  const bauPlan = action === "upgrade" && preview.bauzeit ? planeBauzeit(save.gameState, preview.nextLevel) : null;
+  if (bauPlan && action === "upgrade") {
+    // BAUZEIT: nur bezahlen und den Bau eintragen. Die Stufe im Bestand bleibt die alte bis zur Fertigstellung.
+    const eventId = `facility-event-${randomUUID()}`;
+    const now = new Date().toISOString();
+    const mitBau = legeBauAn(
+      {
+        ...save.gameState,
+        teams: save.gameState.teams.map((team) =>
+          team.teamId === teamId ? { ...team, cash: roundValue(team.cash - preview.upgradeCost!) } : team,
+        ),
+      },
+      teamId,
+      {
+        facilityId,
+        vonStufe: preview.currentLevel,
+        zielStufe: preview.nextLevel,
+        bauzeit: bauPlan.spieltage,
+        startPos: bauPlan.startPos,
+        fertigPos: bauPlan.fertigPos,
+        kosten: preview.upgradeCost,
+        variante: preview.facility.variant,
+        gestartetAm: now,
+      },
+    );
+    const nextGameState: GameState = {
+      ...mitBau,
+      seasonState: {
+        ...mitBau.seasonState,
+        facilityEvents: [
+          {
+            eventId,
+            seasonId: save.gameState.season.id,
+            teamId,
+            facilityId,
+            // Stufe unveraendert: der Ereignis-Eintrag traegt die Kosten (Investitionstopf, Ledger), die Meldung kommt bei Fertigstellung.
+            previousLevel: preview.currentLevel,
+            nextLevel: preview.currentLevel,
+            cost: preview.upgradeCost,
+            timestamp: now,
+            source: "facility_build_started",
+            previousConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
+            nextConditionPct: getFacilityEfficiency(currentFacilities, facilityId).conditionPct,
+          },
+          ...(save.gameState.seasonState.facilityEvents ?? []),
+        ],
+      },
+    };
+    const persistedSave = persistence.saveSingleplayerState(save.saveId, nextGameState);
+    return { ...preview, dryRun: false, applied: true, facilityEventId: eventId, blockingReasons: [], save: persistedSave };
+  }
   const nextFacilities = buildNextFacilityState({
     current: currentFacilities,
     facilityId,

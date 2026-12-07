@@ -269,6 +269,8 @@ services:
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
       # trainings-wunsch (lib/resolve/trainings-wunsch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRAININGS_WUNSCH: ${OLY_TRAININGS_WUNSCH:-}
+      # bauzeit-regel (lib/resolve/bauzeit-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_BAUZEIT: ${OLY_BAUZEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
