@@ -89,9 +89,67 @@ Alle Schutzsummen sind gleich, auch `DAUER-NEU 4492c111f5ee` und `DAUER-ALT b387
 ## 6. Offen / für die Projektleitung
 
 - **k=2 bleibt unter 0,75** (sym 0,633 → 0,700, Standard 0,720 → 0,725 mit `echt`). Vier Teilnehmer, Spannweite über die Paarungen 0,4 bis 0,7, Median springt. Mittel sym k=2 ≈ 0,62 in allen Varianten. Mit vier Teilnehmern ist rho grob gestuft; ein Hebel am Motor bewegte es nicht messbar. Vorschlag: k=2 wie bisher als offenen Punkt führen.
-- **Kein eigener Rückweg-Schalter** nur für die Knack-Kalibrierung; sie hängt an `neu2`. Ein eigener Stempel (`node scripts/neue-regel.mjs ispy-knack --env OLY_ISPY_KNACK`) ist machbar, braucht aber Umschlag, Eingabe-Hash und eine zweite Wert-Faktor-Spalte. Das lohnt nur, wenn die Projektleitung die Knack-Kalibrierung getrennt von den zwei Hallen zurücknehmen können will.
+- **Kein eigener Rückweg-Schalter** nur für die Knack-Kalibrierung; sie hängt an `neu2` (Vorschlag ohne neuen Stempel: Abschnitt 8). Ein eigener Stempel (`node scripts/neue-regel.mjs ispy-knack --env OLY_ISPY_KNACK`) ist machbar, braucht aber Umschlag, Eingabe-Hash und eine zweite Wert-Faktor-Spalte. Das lohnt nur, wenn die Projektleitung die Knack-Kalibrierung getrennt von den zwei Hallen zurücknehmen können will.
 - Paarung 2 bleibt die schwächste (0,678): Gast mit ausgeprägten Spezialisten (Serena, Fizzwick). Mehr Allround-Anteil (0,9) hebt sie auf 0,70, schwächt aber den Primär-/Nebenweg.
-- `disziplin-abnahme.json` (Eintrag `i-spy`) nachgezogen; `stand-aller-disziplinen.md` wird nach dem Beschluss zur Sonden-Umstellung neu gezogen.
+- `disziplin-abnahme.json` (Eintrag `i-spy`) nachgezogen, seit Abschnitt 7 mit dem sym-Wert als maßgeblicher Zahl; `stand-aller-disziplinen.md` wird nach dem Beschluss zur Sonden-Umstellung neu gezogen.
+
+## 7. Nachprüfung nach Review: Wegeanteil 35–40 % (07.12.)
+
+Auftrag der Projektleitung (Leitlinie „Mehrere Wege zum Erfolg“): Der Anteil des Wegs am Knack-Tempo fiel von 60 % auf 20 %. Prüfen, ob 35–40 % Weg (Mischung 0,65 bzw. 0,60) rho sym (Median, `miss-alle-disziplinen.mjs 24 i-spy --node --gast-sortiert`) noch über 0,80 halten.
+
+**Entscheidung: bleibt bei 20 % Weg (Mischung 0,8, Exponent 2,75).** 40 % besteht die Zahl nur bei n=24 knapp (0,806) und fällt bei n=48 auf 0,772; das Mittel liegt bei jedem Exponenten 0,03 bis 0,04 unter dem 20-%-Stand, die schwächste Paarung (Coldsteel/Direlegion) rutscht von 0,69 auf etwa 0,61. 35 % liegt schon bei n=24 unter 0,80. Das hält nicht, es wackelt um die Schwelle.
+
+rho sym Median (Paarungsmedian, 5 Paarungen):
+
+| Weg | Exponent | n=24 | n=48 |
+|---:|---:|---:|---:|
+| **20 %** | **2,75** | **0,829** | **0,809** |
+| 30 % | 2,75 | – | 0,781 |
+| 35 % | 2,5 / 2,75 / 3,0 / 3,25 / 3,5 | 0,784 / 0,781 / 0,793 / 0,809 / 0,798 | 0,777 / 0,768 / 0,788 / 0,794 / 0,785 |
+| 40 % | 2,5 / 2,75 / 3,0 / 3,25 / 3,5 | 0,780 / 0,806 / 0,794 / 0,812 / 0,798 | 0,767 / 0,772 / 0,783 / 0,802 / 0,788 |
+
+Gesamtbild, sym, n=48 je Paarung (`miss-sonden-gast-symmetrie.mjs 48 i-spy --bedingungen=sym`):
+
+| Weg / Exp | Median | Mittel ± SE | je Paarung | Star 1 | Top 2 | Paartreue ≥ 15 |
+|---|---:|---:|---|---:|---:|---:|
+| **20 % / 2,75** | **0,809** | **0,797 ± 0,007** | 0,859 / 0,691 / 0,833 / 0,791 / 0,809 | 49 % | 74 % | 98,9 % |
+| 40 % / 2,75 | 0,772 | 0,760 ± 0,009 | 0,830 / 0,619 / 0,809 / 0,771 / 0,772 | 44 % | 76 % | 97,9 % |
+| 40 % / 3,25 (Gitterspitze) | 0,802 | 0,768 ± 0,009 | 0,836 / 0,609 / 0,802 / 0,788 / 0,805 | 40 % | 68 % | 97,9 % |
+
+Die einzige Stelle mit 40 % über 0,80 auf beiden Stichproben (Exponent 3,25) ist eine Spitze im Rauschen der Nachbarn (3,0: 0,783, 3,5: 0,788 bei n=48), mit schlechterem Mittel, Star 1 und Top 2. Ursache wie in Abschnitt 2: Bei symmetrischer Aufstellung sind die sechs Besten eines Teams eng beieinander, jeder Weg-Anteil gibt dem Spezialisten mit einem starken Sub-Skill einen Vorsprung, den die Matrix-Eignung nicht trägt.
+
+Wie I-Spy die Leitlinie trotzdem einhält: Der Weg bleibt der schnellere (20 % Sub-Skill des Primär- bzw. Nebenwegs, Nebenweg mit 65 % Punktwert), dazu kommen SPÜRSINN (Sicht, ohne ihn fällt rho auf 0,570), die Raumwahl, NERVEN im Reihenfolge-Schlüssel und das Schubsen (DURCHSETZEN). Mehrere Attribute führen also zum Erfolg, nur bestimmt der Weg nicht mehr das Tempo.
+
+Gemessen am unveränderten Stand (Arbeitsbaum = Commit `8e1cdc95`), zur Bestätigung frisch:
+
+| Größe | Wert |
+|---|---|
+| rho sym n=24, Median / Mittel ± SE | 0,829 / 0,803 ± 0,010 |
+| rho sym je Paarung (Spannweite 0,200) | 0,878 / 0,678 / 0,833 / 0,797 / 0,829 |
+| Star Rang 1 / Top 2 / Paartreue ≥ 15 (sym, n=24) | 49 % / 73 % / 99,1 % |
+| Pp (`messe-arena-einfluss.mjs i-spy 48 --node`, Strom 0 / 1e7) | 11,3 / 8,9 (Optimum < 15) |
+| Spieldauer k=6 (`miss-spieldauer-gebucht.mjs i-spy --k=6 --saaten=1,7,42`) | 264 s (Wand 261 s) |
+
+Weil die Werte bleiben, ändern sich `dauer-wert-faktor.json` und das Fingerabdruck-Soll nicht.
+
+## 8. Zwei Bedeutungen von `neu2` und Vorschlag für einen kleinen Rückweg
+
+`dauerRegel = "neu2"` heißt seit dem Deploy dieser Änderung für I-Spy etwas anderes als vorher:
+
+- **01.12. bis zum Deploy:** zwei Hallen, Knack-Tempo wie 17.11. (60 % Weg, Exponent 1,3).
+- **ab dem Deploy:** zwei Hallen plus Knack-Kalibrierung vom 07.12. (KOMBINIEREN 80 %, Exponent 2,75).
+
+Eine Saison, die schon vor dem Deploy mit `neu2` gestempelt wurde, rechnet ihre noch offenen Spieltage danach mit der neuen Kalibrierung; gebuchte Spieltage bleiben, weil ihre Ergebnisse gespeichert sind. Stand Abbild `live-save` vom 07.12.: keiner der vier Spielstände mit `seasonState` trägt einen `dauerRegel`-Stempel, es trifft also heute keine laufende Saison. Hinweis: Der SessionStart-Hook meldet für dieses Abbild, dass der jüngste Schreibvorgang 235 h vor dem Push liegt (WAL vermutlich nicht drin); die Aussage gilt nur für das Abbild.
+
+**Vorschlag (nicht gebaut): Unterschalter im bestehenden Dauer-Stempel, kein neuer Stempel.**
+
+1. `DauerStempel` bekommt ein optionales Feld `ispyKnack?: "vor0712"`. Fehlt es, gilt die neue Kalibrierung.
+2. Neuer Schalterwert `OLY_DAUER_REGEL=neu2-knack-alt`: stempelt neue Saisons mit `{ regel: "neu2", ispyKnack: "vor0712" }`. `dauerRegelFuer` bleibt unverändert (liefert `neu2`), dazu eine Abfrage `ispyKnackFuer(gameState)`.
+3. Der Umschlag trägt `formatByDisciplineId.ispyKnack = "vor0712"` nur, wenn gesetzt; ohne das Feld sind Umschlag und Eingabe-Hash bit-gleich wie heute. Der Motor setzt in `ispyKnackSetzen()` dann `ISPY_KNACK_VOR_0712` auch unter `neu2`.
+4. Anker: Für `vor0712` gilt der Wert-Faktor von vor dem 07.12. Er müsste als zweiter Eintrag in `dauer-wert-faktor.json` stehen (`i-spy-knack-vor0712`, Werte aus der Historie: p50 ×1,363, p99,5 ×1,362, Marge ×1,386).
+5. Fingerabdruck: eine Schutzsumme `ISPY-KNACK-VOR0712` außerhalb von GESAMT, gleich der heutigen `spiele i-spy`-Zeilen vor dem 07.12.
+
+Aufwand etwa ein halber Tag mit Tests. Nur sinnvoll, wenn die Projektleitung die Knack-Kalibrierung getrennt von den zwei Hallen zurücknehmen können will; heute deckt `OLY_DAUER_REGEL=neu` beides gemeinsam ab.
 
 ## Dateien
 
