@@ -59,9 +59,9 @@ export function wirkungsText(key: KapitaensWirkungKey, stufe: number): string {
     case "strahl":
       return `Team-Anteil am Werbegeld ${vz(v, 1)} Punkte`;
     case "plan":
-      return `Kapitäns-Karte ${vz(v, 1)} Form`;
+      return `Kapitäns-Karte bis ${vz(v, 1)} Form`;
     case "nerven":
-      return `${vz(v, 1)} Form im Rivalen-Duell`;
+      return `bis ${vz(v, 1)} Form im Rivalen-Duell`;
     case "haerte":
       return `Erschöpfungs-Aufbau ${vz(-v, 1)} %`;
   }
