@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "10a7064c-331c-452e-a313-98690337d5d1",
+   "neue_gruppe": false,
+   "jobs": [
+    "e2abafdd-7213-4001-8072-c4c7d5ba9671"
+   ],
+   "generationen": 1.0,
+   "action_description": "she rears up on her hind legs with a cry, the bow slips from her hand, her legs fold and she topples onto her side while green leaves drift down around her, lies still",
+   "subject_description": "a dark horned centaur huntress with a black bull-like head, big curved horns, dark armor trimmed with green leaves and four horse legs, a bow"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "10a7064c-331c-452e-a313-98690337d5d1",
+   "neue_gruppe": false,
+   "jobs": [
+    "ba86706d-c765-4557-99ae-8b4676d2ec55"
+   ],
+   "generationen": 1.0,
+   "action_description": "she rears up on her hind legs with a cry, the bow slips from her hand, her legs fold and she topples onto her side while green leaves drift down around her, lies still",
+   "subject_description": "a dark horned centaur huntress with a black bull-like head, big curved horns, dark armor trimmed with green leaves and four horse legs, a bow"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "10a7064c-331c-452e-a313-98690337d5d1",
+   "neue_gruppe": false,
+   "jobs": [
+    "8000b074-04e3-47fe-ae52-97f69aa3fba6"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she rears up with a cry, the bow slips from her hand, her legs fold and she collapses forward away from the camera onto her belly while green leaves drift down around her, lies still",
+   "subject_description": "a dark horned centaur huntress seen from directly behind: a black bull-like head with big curved horns, dark armor trimmed with green leaves, a dark horse body and tail, four legs"
+  }
+ }
+}

@@ -1,0 +1,333 @@
+{
+ "slug": "runo",
+ "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "marches forward with a heavy steady stride, the tattered cape swaying, lightning flickering in her left hand, the sword held low, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a female battle mage knight with long wavy brown hair in ornate black plate armor with spiked pauldrons and a tattered grey cape, lightning crackling in her left hand, holding one great sword with a glowing orange blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:31",
+   "antwort": {
+    "background_job_ids": [
+     "b39db8a5-5b46-47f0-860a-ec38877f0279",
+     "44519777-143f-40c7-9943-4d25b53b64fe"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+   "jobs": [
+    "b39db8a5-5b46-47f0-860a-ec38877f0279",
+    "44519777-143f-40c7-9943-4d25b53b64fe"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: marches away from the camera with a heavy steady stride, the tattered cape swaying, the sword held low, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a female battle mage knight seen from directly behind: long wavy brown hair, a long tattered dark grey cape over black plate armor with spiked pauldrons, one great sword with a glowing orange blade in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the great sword held low at her side",
+    "animation_group_id": "cbd1481d-087e-4ffa-bb7f-ae22fca21209"
+   },
+   "gesendet": "17:48:40",
+   "antwort": {
+    "background_job_ids": [
+     "40de8c0d-85b0-40f2-979d-22fbe6887da4"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+   "jobs": [
+    "40de8c0d-85b0-40f2-979d-22fbe6887da4"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "plants her feet, lightning arcs from her left hand down along the blade, then she raises the one single great sword with both hands and brings it down in a heavy overhead chop in front of her, a short burst of orange sparks where it lands, then lifts it back and returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a female battle mage knight with long wavy brown hair in ornate black plate armor with spiked pauldrons and a tattered grey cape, lightning crackling in her left hand, holding one great sword with a glowing orange blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:52:44",
+   "antwort": {
+    "background_job_ids": [
+     "bc8b5e0d-b0d1-4333-8a09-5a1b2925e0a7",
+     "89cb6d87-5d7c-49cd-bdfa-be1daefb6fbb"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+   "jobs": [
+    "bc8b5e0d-b0d1-4333-8a09-5a1b2925e0a7",
+    "89cb6d87-5d7c-49cd-bdfa-be1daefb6fbb"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: lightning arcs along the blade, she raises the one single great sword high with both hands and brings it down in a heavy chop toward an unseen target beyond her at the top of the picture, a short burst of orange sparks, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a female battle mage knight seen from directly behind: long wavy brown hair, a long tattered dark grey cape over black plate armor with spiked pauldrons, one great sword with a glowing orange blade in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the great sword held low at her side",
+    "animation_group_id": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6"
+   },
+   "gesendet": "17:54:59",
+   "antwort": {
+    "background_job_ids": [
+     "c8f8fb95-ecd2-4507-bb1a-6fd122d0b66a"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+   "jobs": [
+    "c8f8fb95-ecd2-4507-bb1a-6fd122d0b66a"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "staggers back, her cape snapping, lightning in her palm flickering wildly for a moment, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a female battle mage knight with long wavy brown hair in ornate black plate armor with spiked pauldrons and a tattered grey cape, lightning crackling in her left hand, holding one great sword with a glowing orange blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:55:14",
+   "antwort": {
+    "background_job_ids": [
+     "769bd532-2c72-4386-8d1e-7953529fb4f4",
+     "ef7bfce4-c1a7-4ede-9000-94fcb49168fa"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "f7fca1d2-7afc-466b-9036-34af56328d83",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f7fca1d2-7afc-466b-9036-34af56328d83",
+   "jobs": [
+    "769bd532-2c72-4386-8d1e-7953529fb4f4",
+    "ef7bfce4-c1a7-4ede-9000-94fcb49168fa"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the cape snapping, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a female battle mage knight seen from directly behind: long wavy brown hair, a long tattered dark grey cape over black plate armor with spiked pauldrons, one great sword with a glowing orange blade in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the great sword held low at her side",
+    "animation_group_id": "f7fca1d2-7afc-466b-9036-34af56328d83"
+   },
+   "gesendet": "17:57:44",
+   "antwort": {
+    "background_job_ids": [
+     "7de07af1-37c8-42cc-947d-f7609da83e5c"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "f7fca1d2-7afc-466b-9036-34af56328d83",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f7fca1d2-7afc-466b-9036-34af56328d83",
+   "jobs": [
+    "7de07af1-37c8-42cc-947d-f7609da83e5c"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the lightning in her palm gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, the black armor cracks along the seams with thin wisps of smoke, then she topples and the tattered cape settles over her, lies still",
+    "animation_name": "tod",
+    "subject_description": "a female battle mage knight with long wavy brown hair in ornate black plate armor with spiked pauldrons and a tattered grey cape, lightning crackling in her left hand, holding one great sword with a glowing orange blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:59:07",
+   "antwort": {
+    "background_job_ids": [
+     "20a74d9b-25f0-4ff8-88fb-c24c925543c4",
+     "5f7460a2-77c5-4149-96a4-30e0eb714724"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+   "jobs": [
+    "20a74d9b-25f0-4ff8-88fb-c24c925543c4",
+    "5f7460a2-77c5-4149-96a4-30e0eb714724"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "05c6f10d-22f2-4c68-9184-e2e89f363255",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the lightning gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, then falls forward away from the camera, face down, the tattered cape settling over her, lies still",
+    "animation_name": "tod",
+    "subject_description": "a female battle mage knight seen from directly behind: long wavy brown hair, a long tattered dark grey cape over black plate armor with spiked pauldrons, one great sword with a glowing orange blade in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the great sword held low at her side",
+    "animation_group_id": "4a19e63e-95c9-470c-805f-f92c16c3422f"
+   },
+   "gesendet": "18:00:27",
+   "antwort": {
+    "background_job_ids": [
+     "26edd44f-59c0-4027-984f-bb5689559dd4"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+   "jobs": [
+    "26edd44f-59c0-4027-984f-bb5689559dd4"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 15.0,
+ "balance_nachher": 3164.04619942709
+}

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+   "neue_gruppe": false,
+   "jobs": [
+    "5a8b180f-b741-4f34-ac42-f76d07a6ad66"
+   ],
+   "generationen": 2.0,
+   "action_description": "it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and lies down, lies still",
+   "subject_description": "a slender cream-white feathered dragon on four legs with a horned head, two large feathered wings and a long curling tail"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+   "neue_gruppe": false,
+   "jobs": [
+    "e62e2288-e666-4845-8d23-94a028299598"
+   ],
+   "generationen": 2.0,
+   "action_description": "it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and lies down, lies still",
+   "subject_description": "a slender cream-white feathered dragon on four legs with a horned head, two large feathered wings and a long curling tail"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "dfe9610b-37b6-49bc-bf6e-d509bb3a9b44",
+   "neue_gruppe": false,
+   "jobs": [
+    "0ae04a14-f113-492c-bde2-79e384c80f5f"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: it tries to take off one last time, flutters and drops, the wings droop and cream-white feathers drift down like snow, it curls its long tail around itself and sinks away from the camera onto its belly, lies still",
+   "subject_description": "a slender cream-white feathered dragon seen from directly behind: two large feathered wings spread on its back, a long curling tail, four legs"
+  }
+ }
+}

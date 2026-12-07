@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-2147-seraphene im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/seraphene/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur seraphene",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+  "job": "76910075-ce90-475f-ac01-51960bfa1572",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/seraphene.jpg",
+  "prompt": "Seraphene, a Bard of race Human, archetype Vampire/Servant. A confident, powerful, cool and eerie female vampire priestess, menacing and dark, not cute, standing upright with her chin raised. Very pale skin, glowing crimson eyes, black hair under a long black nun's veil that falls over her shoulders. She wears a black gothic nun's habit of black lace and cloth with a low V-cut front showing one glowing red cross emblem on her chest, tattered black sleeves and a long ragged black skirt. Both bare hands are stained deep crimson up to the wrists and dripping, clearly visible, held open at her sides. A few thin red ribbons of magic curl close around her. No weapon, no second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "seraphene",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+  "jobs": {
+   "south": "7c858e3e-f005-4276-88e3-50e7496e1b97",
+   "east": "afff62f6-6956-47d6-bc23-297830ae2a1a",
+   "north": "aa8934a8-f4bb-4305-9d9e-83c0191ffe74"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "glides forward in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, thin red ribbons trailing close behind her, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: glides away from the camera in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+  "jobs": {
+   "south": "4294bb6f-f846-4e73-8bba-de4456c04723",
+   "east": "ea60825c-1b17-4e37-96cf-2454320fb595",
+   "north": "6003dfb7-1712-4fc5-94b8-c73a3c1bddf3"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "plants her feet, raises both crimson hands high and thin red ribbons of magic whip out and spiral in a tight ring close around her, then she claps her hands together and the ribbons snap back into her palms, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises both crimson hands high above her head and thin red ribbons of magic spiral upward close around her, aiming at an unseen target beyond her at the top of the picture, then she claps her hands and the ribbons snap back, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+  "jobs": {
+   "south": "c40d3e82-8786-4a95-af1e-f8fe3e9d6f70",
+   "east": "1465d690-2356-4567-80a7-12d9bbeb3530",
+   "north": "6728143d-9eeb-4e2e-a066-5cf866972f84"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "hunches forward and sways, the black veil whipping to one side, her glowing red eyes squeezed shut for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the black veil whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+  "jobs": {
+   "south": "e6cea432-758c-4c79-b217-9585fbb2a896",
+   "east": "114acc6a-b280-4d7c-a961-bc3694193375",
+   "north": "3ba8ac0c-4878-49a3-a09a-23f5eda21dc5"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "her glowing red eyes flicker and go dark and the red cross on her chest fades, she sinks to her knees with her crimson hands open, then her body crumbles into pale grey ash and dust from the edges inward, the black veil and the tattered habit settling on the small pile of ash, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: her red glow flickers out, she sinks to her knees and falls forward away from the camera, face down, her body crumbles into pale grey ash and dust, the black veil settling on the small pile of ash, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+   "neue_gruppe": false,
+   "jobs": [
+    "606b546d-3fb6-4446-9438-88e60a87334d"
+   ],
+   "generationen": 1.0,
+   "action_description": "the pale blue eyes go dark, cracks run through its stony hide, it sinks onto its knees and topples, its body breaks apart into boulders and gravel with a rolling cloud of dust, lies still",
+   "subject_description": "a giant hulking rock ape monster with a mossy brown stone-like hide, a spiked back ridge, long thick arms and glowing pale blue eyes"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+   "neue_gruppe": false,
+   "jobs": [
+    "959df840-34d5-4441-9f52-5ddb0072cec2"
+   ],
+   "generationen": 1.0,
+   "action_description": "the pale blue eyes go dark, cracks run through its stony hide, it sinks onto its knees and topples, its body breaks apart into boulders and gravel with a rolling cloud of dust, lies still",
+   "subject_description": "a giant hulking rock ape monster with a mossy brown stone-like hide, a spiked back ridge, long thick arms and glowing pale blue eyes"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cdee64f4-be12-4484-9170-e71f7811bd7c",
+   "neue_gruppe": false,
+   "jobs": [
+    "e2057702-4ca0-46da-b0b7-f752a3133ef1"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the pale blue glow goes dark, cracks run through its stony back, it sinks onto its knees and topples forward away from the camera, its body breaking apart into boulders and gravel with a cloud of dust, lies still",
+   "subject_description": "a giant hulking rock ape monster seen from directly behind: a broad cracked stone-like back with a spiked ridge, thick arms"
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "67969594-9b0a-488e-ad2d-937520940b93",
+   "neue_gruppe": false,
+   "jobs": [
+    "ad124043-bc26-4166-9591-d40e6a84d71c"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a brief burst of golden light flashes above her toward an unseen target beyond her at the top of the picture, the wings staying folded, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "be47ed72-596c-4317-bcd5-e60642235853",
+   "neue_gruppe": false,
+   "jobs": [
+    "e67cbdfd-9475-4a46-8cc3-315583ab1029"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the white wings ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "39d6d0c8-fbfc-48c2-9f8b-b6175d1c8c99",
+   "neue_gruppe": false,
+   "jobs": [
+    "2d945d8a-a567-49a7-b48f-bb41149237b9"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light gliding stride, the wings folded, then returns to the starting pose",
+   "subject_description": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e9878ec4-420e-44de-aede-9cd56979dcb4",
+   "neue_gruppe": false,
+   "jobs": [
+    "f00aa992-b6a2-4972-8031-d65f691caf54"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her golden glow fades, her wings droop, she falls forward away from the camera, face down, white feathers floating down over her, lies still",
+   "subject_description": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress"
+  }
+ }
+}

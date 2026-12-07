@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ef98b961-af77-4977-9b39-1ec869d499d8",
+   "neue_gruppe": false,
+   "jobs": [
+    "c60c0874-f418-4516-aae4-0d72b149bafb"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws both cyan blades and brings them down in a tight crossing chop toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a dark blue armored cyber ninja seen from directly behind: a dark blue helmet, armored back plates with a glowing cyan core, two cyan blades crossed on its back"
+  }
+ }
+}

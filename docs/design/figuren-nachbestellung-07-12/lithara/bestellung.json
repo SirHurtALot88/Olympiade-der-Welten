@@ -1,0 +1,219 @@
+{
+ "slug": "lithara",
+ "spieler_id": "player-1719-lithara",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 41596 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/lithara.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "9ee21fb0-87a2-4c21-8c25-75d9d87aa2da",
+  "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+  "status": "processing"
+ },
+ "tag": "lithara",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "9ee21fb0-87a2-4c21-8c25-75d9d87aa2da",
+  "status": "completed",
+  "created_at": "2026-12-07T17:46:04.238663+00:00",
+  "last_response": {
+   "seed": 106698,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5484 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4968 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4200 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4136 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3984 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3832 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4236 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4868 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.6629464285714286,
+   "canvas_size": 80,
+   "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5484 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4968 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4200 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4136 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3984 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3832 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4236 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4868 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:46:04.33751+00:00",
+   "original_image_n_colors": 4070,
+   "quantized_image_n_colors": 73
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+  "name": "Lithara, a Bard of race Demon, archetype Succubus/...",
+  "state_name": "Idle",
+  "prompt": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:46:04.279223+00:00",
+  "updated_at": "2026-12-07T17:47:19.818629+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/south.png?t=1796665639",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/west.png?t=1796665639",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/east.png?t=1796665639",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/north.png?t=1796665639",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/south-east.png?t=1796665639",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/north-east.png?t=1796665639",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/north-west.png?t=1796665639",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca/rotations/south-west.png?t=1796665639"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "lithara"
+  ],
+  "group_id": "7b0cbf9a-8c6f-4a15-8889-7243a19a2352",
+  "skeletons": {}
+ },
+ "balance_nachher": 3371.04619942709
+}

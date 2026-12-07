@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+   "neue_gruppe": false,
+   "jobs": [
+    "1672f5d7-6d2d-44c7-9ffb-920d9cd69354"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light stalking stride, the dagger held low in her right hand, her hair swaying, then returns to the starting pose",
+   "subject_description": "an elf rogue woman seen from directly behind: long plain dark brown hair down her back, a dark leather top, dark trousers, a dagger in her right hand"
+  },
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+   "neue_gruppe": false,
+   "jobs": [
+    "7f84f643-4a58-4934-aa90-96954225e841"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: ducks low, then lunges upward in a quick dagger stab toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "an elf rogue woman seen from directly behind: long plain dark brown hair down her back, a dark leather top, dark trousers, a dagger in her right hand"
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+   "neue_gruppe": false,
+   "jobs": [
+    "81dd7994-b1f9-4915-ae7e-269d17838ccd"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and the red cape collapses over him like a blanket, lies still",
+   "subject_description": "a dark knight in spiked black plate armor with gold trim, a deep red hood and a long red cape, glowing red embers in the armor seams"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+   "neue_gruppe": false,
+   "jobs": [
+    "4fa2e6f2-1489-4c22-a93b-4e1ee502580a"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and the red cape collapses over him like a blanket, lies still",
+   "subject_description": "a dark knight in spiked black plate armor with gold trim, a deep red hood and a long red cape, glowing red embers in the armor seams"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3aeb85ab-55a6-44e9-a313-28b82675f893",
+   "neue_gruppe": false,
+   "jobs": [
+    "da37a198-06ea-44fb-adb5-42e4c91ea9ac"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red embers in the armor seams die out one by one, a thin wisp of smoke rises, he sinks to his knees and falls forward away from the camera, the red cape collapsing over him like a blanket, lies still",
+   "subject_description": "a dark knight seen from directly behind: a deep red hood, spiked black shoulder armor with gold trim, a long red cape covering his back"
+  }
+ }
+}
