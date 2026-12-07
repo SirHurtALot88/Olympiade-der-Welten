@@ -44,3 +44,14 @@ describe("Einsatzliste: Captain-Anzeige = Buchung", () => {
     expect(kapitaenAnzeigeBonus(eingabe(gs("aus")))).toBeNull();
   });
 });
+
+describe("Einsatzliste: Rollenpassung in der Aufschlüsselung (07.12.)", () => {
+  it("Eignung im Slot = Arena-Wert + Rollenaufschlag; ohne Rolle null", () => {
+    const mit = rechneArenaWert({ disciplineId: "basketball", basis: 52, rolle: { label: "Observer", aufschlag: 6.1 } });
+    expect(mit.rolle?.aufschlag).toBe(6.1);
+    expect(mit.rolle?.eignungImSlot).toBeCloseTo(mit.arenaWert + 6.1, 5);
+    expect(mit.arenaWert).toBe(52);
+    expect(rechneArenaWert({ disciplineId: "basketball", basis: 52 }).rolle).toBeNull();
+    expect(rechneArenaWert({ disciplineId: "basketball", basis: 52, rolle: { label: "X", aufschlag: null } }).rolle).toBeNull();
+  });
+});

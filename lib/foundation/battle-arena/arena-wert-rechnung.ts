@@ -58,6 +58,12 @@ export type ArenaWertAufschluesselung = {
   mutator: number;
   /** Verletzt sich an diesem Spieltag: tritt mit 50 % an. */
   verletzt: boolean;
+  /**
+   * Rollenpassung im Slot (07.12.): der Aufschlag, den der Motor SELBST auf die Eignung legt (`slotAufschlag()`, Slotprofil gegen Grundprofil der
+   * Disziplin x 2,2, geklemmt +-8,5; Football x 0,35). Er ist NICHT in `arenaWert` (Eingang in den Motor) enthalten, sondern kommt danach dazu:
+   * `eignungImSlot = arenaWert + aufschlag`. `null`, wenn die Rolle oder der Attributbogen fehlt.
+   */
+  rolle: { label: string; aufschlag: number; eignungImSlot: number; text: string } | null;
 };
 
 export type ArenaFormMoralEingang = { multiplier: number; formPct: number; moralePct: number };
@@ -150,6 +156,8 @@ export function rechneArenaWert(input: {
   kapitaenHalbiert?: boolean;
   /** Ausruestungs-Aufschlag (Phase 2, `ausruestungWirkung`), im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
   ausruestung?: number | null;
+  /** Rollenpassung aus `berechneSlotAufschlag` (Name der Rolle, Aufschlag in Punkten, Football-Skala schon enthalten). */
+  rolle?: { label: string; aufschlag: number | null; skala?: number | null } | null;
 }): ArenaWertAufschluesselung {
   const basis = input.basis;
   const fm = input.formMoral && istZahl(input.formMoral.multiplier) ? input.formMoral : null;
@@ -194,15 +202,27 @@ export function rechneArenaWert(input: {
   if (ausruestung !== 0) {
     schritte.push({ art: "ausruestung", label: "Ausrüstung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
   }
+  const arenaWert = eignungImKader + formkanal + mutator;
+  const rolleAufschlag = input.rolle && istZahl(input.rolle.aufschlag) ? input.rolle.aufschlag : null;
+  const rolle =
+    input.rolle && rolleAufschlag != null
+      ? {
+          label: input.rolle.label,
+          aufschlag: rolleAufschlag,
+          eignungImSlot: arenaWert + rolleAufschlag,
+          text: `Attribut-Profil im Slot gegen das Grundprofil der Disziplin × 2,2, höchstens ±8,5${input.rolle.skala && input.rolle.skala !== 1 ? ` (hier × ${input.rolle.skala.toLocaleString("de-DE")})` : ""}. Die Simulation legt diesen Aufschlag selbst auf die Eignung.`,
+        }
+      : null;
   return {
     disciplineId: input.disciplineId,
     basis,
     schritte,
-    arenaWert: eignungImKader + formkanal + mutator,
+    arenaWert,
     eignungImKader,
     formkanal,
     mutator,
     verletzt,
+    rolle,
   };
 }
 
@@ -210,5 +230,6 @@ export function rechneArenaWert(input: {
 export function arenaWertKurztext(a: ArenaWertAufschluesselung): string {
   const z = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const teile = a.schritte.filter((s) => Math.abs(s.delta) >= 0.05).map((s) => `${s.label} ${s.delta > 0 ? "+" : "−"}${z(Math.abs(s.delta))}`);
-  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}`;
+  const rolle = a.rolle ? ` · Rolle ${a.rolle.label} ${a.rolle.aufschlag >= 0 ? "+" : "−"}${z(Math.abs(a.rolle.aufschlag))} = im Slot ${z(a.rolle.eignungImSlot)}` : "";
+  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}${rolle}`;
 }
