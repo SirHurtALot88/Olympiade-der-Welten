@@ -18,7 +18,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
-import { affixZeile } from "@/lib/ausruestung/ausruestung-anzeige";
+import { affixZeile, materialBildPfad } from "@/lib/ausruestung/ausruestung-anzeige";
 import { FAMILIE_BY_ID, LAGER_PLAETZE, MATERIAL_LABEL, SELTENHEIT_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { traegerVon } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { leseTeam } from "@/lib/ausruestung/ausruestung-lager";
@@ -678,9 +678,19 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
               {filter === "lager"
                 ? materialien.map((m) => (
                     <div key={m.material} className="ausr2-lz ausr2-mat">
-                      <span className="ausr2-ico ausr2-mat" style={{ "--sf": "#e8dcc0" } as CSSProperties}>×{m.anzahl}</span>
+                      <span className="ausr2-ico ausr2-mat" style={{ "--sf": "#e8dcc0" } as CSSProperties}>
+                        {materialBildPfad(m.material) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={materialBildPfad(m.material) ?? undefined} alt="" />
+                        ) : (
+                          `×${m.anzahl}`
+                        )}
+                      </span>
                       <span>
-                        <b className="ausr2-nm" style={{ color: "var(--tinte)" }}>{materialName(m.material)}</b>
+                        <b className="ausr2-nm" style={{ color: "var(--tinte)" }}>
+                          {materialName(m.material)}
+                          {materialBildPfad(m.material) ? ` ×${m.anzahl}` : ""}
+                        </b>
                         <span className="ausr2-tr2">MATERIAL · STAPEL BIS 10 · FÜR DIE SCHMIEDE</span>
                       </span>
                       <span />

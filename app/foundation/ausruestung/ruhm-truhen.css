@@ -120,6 +120,7 @@
 .rr .truhe::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(.3 * var(--u));background:var(--tf)}
 .rr .truhe .bild{flex:1 1 0;min-height:calc(7 * var(--u));display:grid;place-items:center;padding:calc(1 * var(--u)) 0 0}
 .rr .truhe .bild svg{height:100%;max-height:calc(13 * var(--u));width:auto;filter:drop-shadow(0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,.55))}
+.rr .truhe .bild img{height:100%;max-height:calc(13 * var(--u));width:auto;image-rendering:pixelated;filter:drop-shadow(0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0,0,0,.55))}
 .rr .truhe h3{margin:calc(.6 * var(--u)) 0 0;text-align:center;font:400 calc(2.3 * var(--u))/1 var(--haus);color:#fff}
 .rr .truhe .preis{display:flex;align-items:baseline;justify-content:center;gap:calc(.6 * var(--u));margin-top:calc(.5 * var(--u))}
 .rr .truhe .preis strong{font-size:calc(4.6 * var(--u));line-height:.95;font-weight:700;color:var(--tf)}
@@ -170,6 +171,7 @@
 .rr .guts{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--linie);border-bottom:1px solid var(--linie)}
 .rr .gut{background:var(--flaeche-1);display:flex;align-items:center;gap:calc(.9 * var(--u));padding:calc(.8 * var(--u)) calc(1.1 * var(--u));min-width:0}
 .rr .gut svg{width:calc(3.6 * var(--u));height:calc(3 * var(--u));flex:none}
+.rr .gut img{width:calc(3.6 * var(--u));height:calc(3.6 * var(--u));flex:none;image-rendering:pixelated}
 .rr .gut strong{font-size:calc(2.8 * var(--u));line-height:1;font-weight:700;color:var(--tf)}
 .rr .gut span{font-size:calc(1.25 * var(--u));line-height:1.15;color:var(--leise);font-weight:600}
 .rr .gut.null strong{color:var(--stumm)}
