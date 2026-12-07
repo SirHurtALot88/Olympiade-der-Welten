@@ -1,7 +1,37 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { SESSION_COOKIE_NAME, verifySession } from "@/lib/auth/session-cookie";
+
+/**
+ * API-ANMELDEPFLICHT (Stabilitaets-Durchlauf 07.12., docs/design/stabilitaet-07-12.md, Befund S1).
+ *
+ * Gemessen am Live-Server: `GET /api/singleplayer-state` antwortete OHNE Anmeldung mit dem kompletten aktiven Spielstand
+ * (15 MB). Die Login-Pflicht sass nur in den Layouts (`app/foundation/layout.tsx`, `app/room/layout.tsx`); die API-Routen
+ * pruefen die Sitzung nicht, und Schreibwege ohne Sitzung fallen in `resolveAuthoritativeWriteOwnerId` auf den lokalen
+ * Standard-Besitzer zurueck. Mit `OLY_AUTH_ENABLED=1` braucht deshalb jede `/api/`-Anfrage eine gueltige Sitzung.
+ *
+ * Frei bleiben nur Anmeldung/Abmeldung/Sitzungsabfrage (`/api/auth/...`) und der Healthcheck (`/api/health`). Der Server ruft
+ * seine eigene API nicht auf (Arena-Chromium laedt per `file://`, Spiegel und Crons lesen die SQLite), Browser-Anfragen
+ * derselben Herkunft tragen das Sitzungs-Cookie. Rueckweg nur Server: `OLY_API_LOGIN=aus`.
+ */
+export function apiBrauchtAnmeldung(pathname: string, env: NodeJS.ProcessEnv = process.env, method = "GET"): boolean {
+  if (env.OLY_AUTH_ENABLED !== "1" || env.OLY_API_LOGIN === "aus") return false;
+  const p = pathname.toLowerCase().replace(/\/+$/, "");
+  if (p !== "/api" && !p.startsWith("/api/")) return false;
+  if (p === "/api/health" || p === "/api/auth" || p.startsWith("/api/auth/")) return false;
+  // Der GitHub-Workflow `bug-reports-mirror.yml` holt Chris' In-Game-Meldungen per `GET /api/bug-report` ohne Sitzung ab
+  // (Spiegel auf den Branch `bug-reports`). Nur dieses Lesen bleibt frei; das Melden selbst (POST) braucht die Sitzung.
+  if (p === "/api/bug-report" && method.toUpperCase() === "GET") return false;
+  return true;
+}
+
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  if (apiBrauchtAnmeldung(pathname, process.env, request.method) && !verifySession(request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null)) {
+    return NextResponse.json({ error: "nicht_angemeldet", message: "Bitte anmelden." }, { status: 401 });
+  }
+
   const normalizedPathname = pathname.trim().replace(/\/+$/, "").toLowerCase();
 
   if (normalizedPathname === "/foundation" && pathname !== "/foundation") {

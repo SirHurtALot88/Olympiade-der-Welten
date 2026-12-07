@@ -85,6 +85,17 @@ manuelles Durchklicken), setzt deshalb vorher:
 OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev
 ```
 
+## API: Anmeldepflicht und gzip (07.12.)
+
+Seit dem Stabilitäts-Durchlauf (`docs/design/stabilitaet-07-12.md`): Mit `OLY_AUTH_ENABLED=1` beantwortet `proxy.ts` jede
+`/api/`-Anfrage ohne gültige Sitzung mit 401 (frei: `/api/auth/*`, `/api/health`); vorher lieferte die API live den ganzen
+Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB → 1,8 MB). Rückwege nur Server:
+`OLY_API_LOGIN=aus`, `OLY_API_GZIP=aus`.
+
+Lokale Prod-Starts für Prüfläufe zusätzlich mit `OLY_FEHLERPROTOKOLL=aus` (sonst schiebt der lokale Server Auto-Fehlermeldungen
+auf den Branch `bug-reports`) und, wenn der Arena-Vorlauf über Chromium laufen soll,
+`OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+
 ## An Chris' In-Game-Meldungen kommen
 
 Dieselbe Mechanik, anderer Branch: der Server pusht jede über die Flagge im Spiel abgeschickte

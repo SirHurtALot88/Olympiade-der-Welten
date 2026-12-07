@@ -25,9 +25,11 @@ describe("Saisonabschluss: eine Bühne statt des Cockpits", () => {
   it("führt der Flow nicht mehr ins Cockpit", () => {
     const seasonBlock = FLOW.slice(FLOW.indexOf('stepId: "review_previous_season"'), FLOW.indexOf('stepId: "start_matchday_1"'));
     expect(seasonBlock).not.toContain('targetView: "cockpit"');
-    // Beide Saisonende-Schritte zeigen auf dieselbe Ansicht.
-    expect(seasonBlock.match(/targetPanel: "season-finale"/g)?.length).toBe(2);
-    expect(seasonBlock.match(/targetView: "seasonV2"/g)?.length).toBe(2);
+    // Die Saisonende-Schritte zeigen auf dieselbe Ansicht — seit 07.12. auch die Saisonabrechnung (Stabilitaet, Befund A1:
+    // sie zeigte auf die Sponsoren-Seite ohne Buchungsknopf, gebucht wird nur im Saisonabschluss).
+    expect(seasonBlock.match(/targetPanel: "season-finale"/g)?.length).toBe(3);
+    expect(seasonBlock.match(/targetView: "seasonV2"/g)?.length).toBe(3);
+    expect(seasonBlock).not.toContain('targetView: "prize"');
   });
 
   it("trägt das Panel den Sprunganker, auf den der Flow zeigt", () => {
