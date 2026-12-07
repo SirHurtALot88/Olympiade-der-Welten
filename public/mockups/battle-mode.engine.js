@@ -12542,9 +12542,9 @@
     // ueberhaupt antritt, las bisher nur die Heimseite aus der Aufstellung.
     //
     // Dieselbe Regel wie oben, Unterzahl eingeschlossen: wer gesetzt ist, spielt. Ohne
-    // Aufstellung Zeichen fuer Zeichen das alte `OPP.slice(0,n)`.
+    // Aufstellung die besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===feldspielDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(feldspielDisc)).slice(0,n);
     // Eine Slot-Kennung, die der Motor nicht kennt, liefert stillschweigend Aufschlag 0.
     // Das passiert real: vier Disziplinen fuehren im Motor nur vier Slots, ihre
     // Themenliste im Spiel aber sechs — ein gespeicherter slotIndex 4 oder 5 zeigt dann
@@ -26513,7 +26513,7 @@
     // Fehler #1, hier nie geschlossen): vorher immer `OPP.slice(0,n)`, unabhaengig von der
     // tatsaechlich gesetzten Aufstellung. Zeichen fuer Zeichen wie bauFeldspiel.
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===buehneDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(buehneDisc)).slice(0,n);
     const slotFuer=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc)?place[p.n].slot
                           :((slotListe[i%Math.max(1,slotListe.length)]||{}).id||null);
     // NACH SLOT GEORDNET, NICHT NACH KADERLISTE (Chris, 08.11.): `mine`/`gegner` stehen in
@@ -47646,6 +47646,22 @@
   // vorher unveraendert durch `saat*1664525` (JS koerziert numerische Strings klaglos), laufen
   // jetzt aber durch den Hash-Pfad und liefern damit einen ANDEREN Lauf als vor diesem Fix.
   // Nur echte, nicht-leere Text-Seeds waren vom Kollaps-Bug betroffen und sind das Ziel hier.
+  // GAST-RUECKFALL SYMMETRISCH (07.12., Chris: „ja korrigieren“, docs/design/sonden-gast-symmetrie-07-12.md): ohne jeden
+  // Eintrag in `place` fuer die Disziplin stellte die Heimseite ihre besten n nach `d[disz]`, die Gastseite aber die ersten n
+  // im OPP-Array. Neu stellen beide Seiten ihre besten n nach derselben Sortierung (stabil, derselbe Vergleich wie die Heimseite).
+  // Stempel `seasonState.gastRueckfall` (lib/resolve/gast-rueckfall.ts), Umschlag `formatByDisciplineId.gastRueckfall`: nur der
+  // Rueckweg "alt" reist mit; ohne Feld gilt "neu". Messhebel `window.__arena.gastRueckfall("alt"|"neu"|null)` vor dem Umschlag.
+  // Wirkt NUR, wenn die Gastseite fuer die Disziplin gar keinen Eintrag traegt; eine gesetzte Aufstellung bleibt unberuehrt.
+  let GAST_RUECKFALL_EXPLIZIT=null;
+  function gastRueckfallSym(){
+    if(GAST_RUECKFALL_EXPLIZIT!=null)return GAST_RUECKFALL_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gastRueckfall;
+    return f!=="alt";
+  }
+  // Die Reihe, aus der die Gastseite ohne Aufstellung ihre ersten n nimmt: "neu" sortiert wie die Heimseite, "alt" das OPP-Array.
+  function gastRueckfallReihe(disz){
+    return gastRueckfallSym()?[...OPP].sort((a,b)=>(b.d[disz]||0)-(a.d[disz]||0)):OPP;
+  }
   function normalisiereSaat(saat){
     if(typeof saat==="string"&&saat.length){
       let h=2166136261;
@@ -47975,10 +47991,10 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Arena immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung Zeichen fuer
-    // Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung die besten n wie
+    // die Heimseite (gastRueckfallReihe, Rueckweg "alt" = das alte `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     // BATTLEFIELD-GASTSEITE (27.10.): derselbe Weg wie die Heimseite — Slot aus der Aufstellung,
     // sonst reihum aus den Rollen fuer GENAU diese Kopfzahl (bfSlotsFuer), Reihe aus dem Slot.
     // Vorher bekam die Gastseite den Slot ihrer Reihe aus der VIERER-Liste, bei 2 gegen 2 also
@@ -59589,11 +59605,11 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Bahn immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung Zeichen
-    // fuer Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung die
+    // besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
     // Staffel: dieselbe Slot-Reihenfolge fuer die Gastseite (s. staffelNachSlot oben).
-    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):OPP).slice(0,n);
+    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):gastRueckfallReihe(d)).slice(0,n);
     // STAFFEL: BEINZAHL JE SEITE = TATSAECHLICH AUFGESTELLTE LAEUFER, NICHT art.jeSeite
     // (Opus-Review PR #1295, 19.10., Chris' Meldung "Staffel zeigt 0,0"). Die Saison wuerfelt die
     // Feldgroesse JEDER Disziplin gleichverteilt 2..6 (`buildSeasonPlayerCountByDiscipline()`),
@@ -76637,7 +76653,7 @@
     const ersatz=[...SQUAD].sort((a,b)=>(b.d[d]||0)-(a.d[d]||0)).slice(0,n);
     const mine=(gesetzt.length?gesetzt:ersatz).slice(0,n);
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     return {mine,gegner,n};
   }
 
@@ -80955,6 +80971,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // GAST-RUECKFALL (07.12., s. gastRueckfallReihe in 51-01) -- MESSHEBEL: gastRueckfall("alt"|"neu"|null): "alt" = Gast ohne
+    // Aufstellung nimmt die ersten n im Array (Stand vor dem 07.12.), "neu" = die besten n wie die Heimseite, null = Umschlag/Vorgabe "neu".
+    // Wirkt ab dem naechsten gebauten Spiel. Liefert den vorherigen Hebel zurueck.
+    gastRueckfall:(r)=>{ const vorher=GAST_RUECKFALL_EXPLIZIT; GAST_RUECKFALL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },

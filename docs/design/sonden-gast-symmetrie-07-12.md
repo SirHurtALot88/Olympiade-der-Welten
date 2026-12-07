@@ -116,6 +116,50 @@ Durch die Symmetrie fällt **keine Disziplin über Pp 25**. Bei TDM und Spurt bl
 3. **Engine-Rückfall symmetrisch (nur Vorschlag):** Gast-Rückfall wie Heim, also `[...OPP].sort((a,b)=>(b.d[disz]||0)-(a.d[disz]||0)).slice(0,n)` an den fünf Stellen (30-08, 40-21, 51-01, 63-02, 82-02). Die Wirkung ist mit der Wegwerf-Kopie gemessen (`pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` mit `OLY_MOCKUP_DIR`): **GESAMT `7149de1b9551` → `b882b6fca890`, 46 Zeilen**, und zwar nur `spiele tdm` (auch `/einzel`, `/max5`, `/alt`), `spieleTdmGefecht` (alle Varianten), `disziplinProbe tdm` (4), `spiele spurt` (`hatz`, `hyrox`, `spielzeit-alt`) sowie `spurt/modus-heute` und `spurt/modus-anders`. Alle anderen 18 Disziplinen bleiben gleich, weil der Testkader dort schon sortiert ist. Auf gebuchte Spiele wirkt die Änderung nur, wenn eine Gastseite gar keinen Eintrag in `place` für die Disziplin hat; mit `buildArenaAufstellungBeide` kommt das praktisch nicht vor. Nutzen: Jede künftige Sonde misst von selbst symmetrisch, auch ohne Schalter. Kosten: ein Soll-Neuschreiben mit den 46 Zeilen im PR. Ein Stempel ist nicht nötig, solange keine echte Buchung betroffen ist. Das sollte vor dem Bau einmal am Live-Abbild geprüft werden: Wie viele Gastseiten tragen keine Aufstellung?
 4. **Offene Frage für später:** Auch sym ist nur eine Näherung. Im echten Spiel verteilt die KI ihre Spieler über mehrere Disziplinen eines Spieltags, die gesetzten n sind also nicht immer die besten n je Disziplin. Eine Sonde mit den echten Aufstellungen aus dem Live-Abbild wäre der nächste Schritt.
 
+## 6. Nachtrag 07.12.: Engine-Rückfall symmetrisch gebaut (Chris: „ja korrigieren“)
+
+Vorschlag 3 ist umgesetzt (Branch `claude/engine-rueckfall-symmetrisch-07-12`). Ohne Eintrag in `place` stellen jetzt beide Seiten ihre besten n nach `d[disz]` (`gastRueckfallReihe` in `arena-engine/51-01`, fünf Stellen 30-08, 40-21, 51-01, 63-02, 82-02).
+
+- **Stempel nötig:** Am Live-Abbild vom 07.12. tragen in zwei von sechs Spielständen einzelne Teams für eine Disziplin keinen Entwurfseintrag (3 von 640 bzw. 2 von 256 Team-Disziplinen). Der Rückfall kann also gebucht werden. Daher Regel-Stempel `seasonState.gastRueckfall` (`lib/resolve/gast-rueckfall.ts`): neues Spiel ab Saison 1, laufender Spielstand erst ab Saisonwechsel, Rückweg `OLY_GAST_RUECKFALL=alt`. Umschlag und Eingabe-Hash tragen nur „alt“; unter „neu“ bleiben sie Zeichen für Zeichen wie vorher.
+- **Fingerabdruck:** GESAMT `f9631712c6ab` → `651201f3ecfb` (93), nur TDM- und Spurt-Zeilen (46 samt Schutzsummen). Neue Schutzsumme `GAST-RUECKFALL-ALT` (16 Zeilen) trifft bitgleich die alten Werte. Dass sich die anderen 18 Disziplinen nicht bewegen, liegt am Standalone-Testkader: Er trägt dort keine Disziplinwerte (d = 0, die Sortierung ist die Identität). Die Wirkung dort prüft `tests/gast-rueckfall-motor.test.ts`.
+- **Folge für alle Sonden:** Jede Sonde ohne Aufstellung misst jetzt symmetrisch, auch ohne `--gast-sortiert` (der Schalter ist damit wirkungslos, aber unschädlich). `pruefe-rangtreue-schranke` ist mit dem neuen Motor grün: keine Disziplin unter 0,75, Tennis 0,790, I-Spy 0,805, Basketball 0,766 (nach den Nachbesserungen vom 07.12.); `spurt-hyrox` −0,043 bei relativer Schranke 0,050.
+- **Abnahme TDM und Spurt:**
+
+| Größe | TDM alt | TDM neu | Spurt alt | Spurt neu |
+|---|---|---|---|---|
+| rho je Spiel, `miss-alle-disziplinen.mjs 24 --node` | 0,929 | 0,929 | 0,903 | 0,884 |
+| dto. `--gast-sortiert` | 0,929 | 0,929 | 0,883 | 0,883 |
+| rho maßgeblich (Spurt: 96, Formkarten echt) | – | – | 0,890 | 0,891 |
+| Pp maßgeblich (TDM: Gefecht k = 6; Spurt: 48, echt) | 12,5 / 12,6 | 12,5 / 12,6 | 8,5 / 9,9 | **13,2 / 11,5** |
+| Pp `messe-arena-einfluss.mjs --node` (TDM n = 12, Spurt n = 48) | 17,0 / 16,4 | 17,4 / 14,6 | 9,7 / 11,0 | 14,8 / 13,9 |
+| Spieldauer k = 6 (60stel) klassisch / Hatz / HYROX | 284 s | 284 s | 208 / 274 / 212 s | 196 / 274 / 210 s |
+
+TDM bleibt bitgleich, weil die Kader-Familie dort schon nach TDM-Eignung sortiert ist. Spurt: rho bleibt 0,89, Pp steigt auf 13,2 / 11,5 (unter dem Optimum 15). Eingetragen in `data/generated/disziplin-abnahme.json`; `HUD_RANGTREUE_JE_SPIEL` bleibt.
+
+### 6a. Unabhängiges Review nach dem Merge mit main (07.12., abends)
+
+Stand: Branch gemergt mit `origin/main` 55e446e7 (Sonden sym als Standard #2018, Blut-Effekte #2025). Fingerabdruck gleich Soll des Branches
+(GESAMT `651201f3ecfb`, `GAST-RUECKFALL-ALT 3a999bec9f73`); die 46 geänderten Zeilen sind nur TDM/Spurt, die 16 `…/gast-alt`-Zeilen treffen
+bitgleich die Werte von main.
+
+- **Messungen am gemergten Stand (Node-Motor, 24 Spiele × 5 Paarungen, Gast-Modus sym = Standard):** TDM rho 0,929 (main 0,929), Spurt 0,883
+  (main 0,883). Mit `--gast-unsortiert`: Branch TDM 0,929 / Spurt 0,884, main TDM 0,929 / Spurt 0,903. **`--gast-unsortiert` misst auf dem
+  neuen Motor also nicht mehr die alte Sonde** (der Motor sortiert jetzt selbst); dafür müsste das Skript zusätzlich
+  `window.__arena.gastRueckfall("alt")` setzen (offen, Messwerkzeug, keine Wertung).
+- **Pp** (`messe-arena-einfluss.mjs --node`, sym): Spurt 48 echt 13,2 / 11,5 (bitgleich zum Abnahmeeintrag von main), TDM n = 12 20,3 / 13,9
+  (main n = 12 Stamm 0: 20,3, also unverändert; die 17,4 / 14,6 der Tabelle oben stammen aus der Zeit vor der sym-Sonde); alle unter 25.
+- **Rangtreue-Wächter** gegen die sym-Basislinie von main: alle 20 Disziplinen und die Spurt-Mischung ±0,000 (16 im Wächterlauf,
+  Fechten/Basketball/Football/Hockey und Mischung einzeln nachgemessen, der Wächterlauf selbst lief in die Zeitgrenze).
+- **Rote Tests, die der Branch übersehen hatte (behoben):** `wertung-ein-mass` (Football-Umschlag eines laufenden Spielstands trägt jetzt
+  `gastRueckfall: "alt"`), `wertungsmodus-team-solo` (WERTUNGSMODUS-HEUTE nur mit Rückweg `alt` bitgleich), `kontakt-spurt-schritt1`
+  (Hänger), `basketball-puste-regel` (Spearman Anteil/Aktionen) und `hockey-torwart-regel` (Eignung/Fangquote neu gegen alt). Die letzten
+  drei sind Wirkungstests auf einem Testkader ohne Aufstellung; sie laufen jetzt mit Messhebel `gastRueckfall("alt")`. **Offen:** Unter der
+  neuen Vorgabe verfehlen sie ihre Schwellen (Hockey 0,307 gegen 0,335, Basketball −0,135 statt < −0,2, Spurt 0 Hänger in 24 Rennen);
+  Neukalibrierung bzw. Prüfung der Aussage unter symmetrischer Aufstellung als eigener Auftrag.
+- **Rückweg:** `OLY_GAST_RUECKFALL=alt` wirkt ab dem nächsten gewerteten Spieltag (nicht erst ab Saisonwechsel; nur die neue Regel wartet im
+  laufenden Spielstand auf den Saisonwechsel). `aus-sofort`/`alt-sofort` werden jetzt wie `alt` gelesen (vorher als „neu“).
+- **Live-Abbild 07.12.:** CF1 (Saison 1, noch kein Spieltag gewertet) bekommt „neu“; der laufende Spielstand in Saison 2 bleibt „alt“.
+
 ## Dateien
 
 - `scripts/miss-sonden-gast-symmetrie.mjs` (neu): Vergleich alt / sym / mix.
