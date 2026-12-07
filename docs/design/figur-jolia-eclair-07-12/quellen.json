@@ -1,0 +1,23 @@
+{
+ "_hinweis": "Neue Grundfigur Jolia Noireclair mit Eclair (07.12., Chris-Freigabe). Noch NICHT im Spiel: Dateien liegen nur hier, public/sprites/figuren/jolia-noireclair/ und der Index sind unveraendert, bis Chris die Figur abnimmt. Doku: docs/design/figur-jolia-eclair-07-12.md",
+ "spieler": "player-2529-jolia-noireclair",
+ "vorlage": "public/portraits/jolia-noireclair.jpg",
+ "neu": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept mit Portraet, template custom, view low top-down, 80x80)",
+  "character_id": "9fcae0d6-6b80-441b-b8c2-061e3c08f3d3",
+  "job": "6dc8a423-5ac6-48f2-b2a3-8008b3495839",
+  "generationen": 10.0,
+  "datum": "2026-12-07",
+  "tag": "jolia-noireclair-eclair",
+  "prompt": "Jolia Noireclair, a Rogue of race Lizard, archetype Assassin/Ninja/Trickster. Slender female black lizard warrior with a long crocodile-like black scaled head, glowing amber eyes and a row of sharp black spikes running down her head and back, wearing dark glossy black plate armor, holding two long straight dark steel swords, one in each hand. A large chocolate eclair pastry, long golden-brown choux bun with shiny black glaze on top, hangs clearly visible from her belt at her hip. Full body pixel art character.",
+  "dateien": "neu/<richtung>.png (8 Richtungen)"
+ },
+ "alt": {
+  "paket": "PixelLab",
+  "character_id": "77752f9f-65e2-4d0b-b903-a245816108cd",
+  "datum": "2026-10-31",
+  "prompt": "Jolia Noireclair, a Rogue of race Lizard, archetype Assassin/Ninja/Trickster. Full body pixel art character.",
+  "dateien": "alt-pixellab-8/<richtung>.png (8 Rotationen per GET /characters, kostenlos)"
+ }
+}
