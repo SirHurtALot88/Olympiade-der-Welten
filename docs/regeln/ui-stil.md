@@ -120,3 +120,8 @@ bekannt, hier eintragen.
   exakt), nie „~Zahl“ um den wahren Wert; Sortieren nach Stufe, Gleichstand nach Name. **Marktwert ist immer exakt
   sichtbar.** Kaderstärke fremder Teams als grobe Stufe, exakt nur bei vollem Scouting. **Eine Einstellung schaltet den Fog
   of War ganz aus** (Testzwecke, Spielbeginn). Ränge gegen die eigene Liga, klein daneben gegen alle 32.
+
+## Taktik-Seite (Einsatzliste), Mitte: Reihenfolge und Feldgröße (Chris, 07.12.)
+
+Wörtlich: „meiner meinung nach muss die mitte immernoch größer werden und die Auswahl von Captain und Einsatz muss in den oberen bereich rücken -> die Zeile mit dem Vergleich + auffüllen und optimieren kommt zuerst, dann captain + einsatz und die statuszeile dort kann weg weil das sieht man ja auch oben schon“.
+Reihenfolge der Mitte von oben: (1) Vergleichszeile mit Auffüllen/Optimieren/Rückgängig, (2) Zeile Einsatz + Captain (+ Team-Power, Spielweise, bei Breaking „Waffen je Gang“, Waffenblatt klappt unter der Zeile über dem Feld auf), (3) Feld (bekommt den frei werdenden Platz), (4) Formkarten. Die Pause-Statuszeile entfällt; der Text hängt als Tooltip an „Taktik · Spieltag N · Pause“ im Kopf. Bericht und Bilder: `docs/design/einsatzliste-mitte-07-12/`.
