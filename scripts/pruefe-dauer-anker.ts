@@ -24,12 +24,13 @@ async function main() {
   let schlecht = 0;
   // 01.12.: dazu i-spy, breaking, breaking-gauntlet (dort heisst "alt" die Regel "neu" vom 30.11., "neu" die Regel "neu2"; der Gauntlet rechnet im Motor mit dem Format-Hebel).
   for (const schluessel of DAUER_FAKTOR_SCHLUESSEL.filter((x) => NUR.length === 0 || NUR.includes(x))) {
-    const d: string = schluessel === "breaking-gauntlet" ? "breaking" : schluessel;
+    const d: string = schluessel === "breaking-gauntlet" ? "breaking" : schluessel === "tennis-neu2" ? "tennis" : schluessel;
     const neu2 = schluessel === "i-spy" || schluessel === "breaking" || schluessel === "breaking-gauntlet";
     const gauntlet = schluessel === "breaking-gauntlet";
     for (const k of [2, 3, 4, 5, 6]) {
       const werte = async (regelRoh: string) => {
-        const regel = neu2 ? (regelRoh === "alt" ? "neu" : "neu2") : regelRoh;
+        // tennis-neu2 (07.12.): "alt" gegen "neu2" (Wurfstreuung nur unter neu2).
+        const regel = neu2 ? (regelRoh === "alt" ? "neu" : "neu2") : schluessel === "tennis-neu2" ? (regelRoh === "alt" ? "alt" : "neu2") : regelRoh;
         return (await seite.evaluate(({ d, k, regel, n, familie, gauntlet }: { d: string; k: number; regel: string; n: number; familie: unknown; gauntlet: boolean }) => {
           const A = (window as never as { __arena: { dauerBloecke: (r: unknown) => void; disziplinProbe: (d: string, o: unknown) => { varianten?: Array<{ spiele: Array<{ teilnehmer: Array<{ wert: number }> }> }>; spiele: Array<{ teilnehmer: Array<{ wert: number }> }> } } }).__arena;
           A.dauerBloecke(regel);

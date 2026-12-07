@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "12e97513cf76",
+    "hash": "f9631712c6ab",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -174,9 +174,9 @@
     "spiele i-spy 1": "3cb848c8299a",
     "spiele i-spy 7": "28f885a35518",
     "spiele i-spy 42": "b2b8efad7b72",
-    "spiele tennis 1": "6cf295124c3d",
-    "spiele tennis 7": "055a4510b7d7",
-    "spiele tennis 42": "68f91d0cc2f1",
+    "spiele tennis 1": "bfbccec2350a",
+    "spiele tennis 7": "a42e2fd065f4",
+    "spiele tennis 42": "99b387aba6f8",
     "spiele fechten 1": "2359fa89a14c",
     "spiele fechten 7": "ec5a9113e518",
     "spiele fechten 42": "85dd8cf621a8",
@@ -213,9 +213,9 @@
     "spieleBuehneDuell fechten 1": "c2332f4a498e",
     "spieleBuehneDuell fechten 7": "9ebe9be59e75",
     "spieleBuehneDuell fechten 42": "26841d03f780",
-    "spieleBuehneDuell tennis 1": "90b94782c750",
-    "spieleBuehneDuell tennis 7": "6b582865ff4a",
-    "spieleBuehneDuell tennis 42": "82fcebbf5575",
+    "spieleBuehneDuell tennis 1": "c83909056d03",
+    "spieleBuehneDuell tennis 7": "f0af1e273121",
+    "spieleBuehneDuell tennis 42": "02cf3b8436cf",
     "spieleBuehneDuell speed-schach 1": "e2aa96b85f49",
     "spieleBuehneDuell speed-schach 7": "6c0be403c7b2",
     "spieleBuehneDuell speed-schach 42": "6e275104e8db",

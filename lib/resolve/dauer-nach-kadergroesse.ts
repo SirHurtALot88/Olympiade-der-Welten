@@ -196,8 +196,10 @@ const FAKTOREN = (dauerWertFaktorJson as { faktoren: Record<string, Record<strin
 /**
  * Schluessel der Faktoren-Tabelle: Disziplin, bei Breaking dazu das Format (Tag-Team = "breaking", Gauntlet = "breaking-gauntlet": eigene Referenz, eigene Anker).
  * "alt" gilt hier fuer den Stand der Referenz (bei I-Spy/Breaking: die Regel "neu" vom 30.11.), "neu" fuer die Regel "neu2".
+ * TENNIS-NEU2 (07.12., docs/design/tennis-rho-sym-07-12.md): unter "neu2" staucht der Motor den Wurf je Ballwechsel (`wurfStreuung`), unter "neu" nicht.
+ * Die Roh-Verteilung unterscheidet sich, deshalb traegt "neu2" einen eigenen Faktor ("tennis-neu2": "alt" gegen "neu2"); "tennis" bleibt "alt" gegen "neu".
  */
-export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet"] as const;
+export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2"] as const;
 
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
@@ -217,7 +219,8 @@ export function dauerWertFaktorFuer(
   matchdayId?: string | null,
 ): DauerWertFaktor | null {
   if (!d || !dauerWirksam(gameState, d, matchdayId)) return null;
-  const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet" : d;
+  const schluessel = d === "breaking" && breakingFormatFuer(gameState as Parameters<typeof breakingFormatFuer>[0], matchdayId) === "gauntlet" ? "breaking-gauntlet"
+    : d === "tennis" && dauerRegelFuer(gameState, matchdayId) === "neu2" ? "tennis-neu2" : d;
   const f = dauerWertFaktor(schluessel, k);
   if (!f) return null;
   return schluessel === "showcase" || schluessel === "eiskunstlauf" || schluessel === "i-spy" || schluessel === "breaking" || schluessel === "breaking-gauntlet" ? f : { ...f, marge: 1 };
