@@ -682,7 +682,7 @@ function LeistungGruppe({
     ...(mitPp ? ([["pp", zeilen.every((x) => x.gebucht) && zeilen.length ? "PP" : "PP live", true], ["dif", "± Feldmittel", true]] as Array<[string, string, boolean]>) : []),
     ...kz.map((c) => [c.id, c.kopf, true] as [string, string, boolean]),
   ];
-  const sp = ["calc(1.8*var(--r))", "minmax(calc(9*var(--r)),1.6fr)", "calc(3.4*var(--r))", ...(mitPp ? ["calc(4.4*var(--r))", "calc(5*var(--r))"] : []), ...kz.map(() => "minmax(calc(3.4*var(--r)),1fr)")].join(" ");
+  const sp = ["calc(1.8*var(--r))", "minmax(calc(9*var(--r)),1.6fr)", "calc(3.4*var(--r))", ...(mitPp ? ["calc(5.6*var(--r))", "calc(7.4*var(--r))"] : []), ...kz.map(() => "minmax(calc(3.4*var(--r)),1fr)")].join(" ");
   return (
     <div className="ohe-lei" data-testid="arena-overlay-leistung" data-art="gruppe">
       <div className="ohe-lei-k">
