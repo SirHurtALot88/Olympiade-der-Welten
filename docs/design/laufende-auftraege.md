@@ -27,7 +27,7 @@ Stand 07.12. 04:10.
 | Verkaufs-Einschätzung alter Stil, Verhandlungstisch-Lücken | nächster Transfermarkt-Auftrag |
 | `player-portrait-map.json` aus dem Client, Seite `/foundation` (965 KB) | Rest von #17 (`docs/design/bundle-groessen-06-12.md`) |
 | HUD-Funktionen der Engine je Disziplin | letzter geteilter Rest der Engine |
-| Breaking: Einsatzliste bei 1080 eng | kompakterer Einsatz-Block |
+| Breaking: Einsatzliste bei 1080 eng | erledigt 07.12. (siehe `docs/design/breaking-einsatzliste-rest-07-12/`) |
 | I-Spy bei k=2: rho 0,68 | eigene Runde für Feldgröße 2 |
 
 ## Erledigt (07.12.)

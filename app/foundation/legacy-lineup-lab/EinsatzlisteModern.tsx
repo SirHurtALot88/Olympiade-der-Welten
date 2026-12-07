@@ -995,7 +995,9 @@ export default function EinsatzlisteModern(props: Props) {
     const links = box.dataset.links === "1";
     const hatFigur = karten.some((k) => k.querySelector(".elm-slot__fig"));
     const figNatur = hatFigur ? Math.max(80, Math.min(300, Math.min(0.13 * W, 0.2 * H))) : 0; // wie --fh in einsatzliste-optik.css
-    const versuch = (mitFigur: boolean, z: number) => {
+    const hinwEl = box.querySelector<HTMLElement>(".elm-hinw");
+    const hinwBox = hinwEl ? { l: hinwEl.offsetLeft, t: hinwEl.offsetTop, r: hinwEl.offsetLeft + hinwEl.offsetWidth, b: hinwEl.offsetTop + hinwEl.offsetHeight } : null;
+    const versuch = (mitFigur: boolean, z: number, schutz = false) => {
       const cw = w * z;
       const ch = h * z;
       const figH = mitFigur ? figNatur * z : 0;
@@ -1007,7 +1009,7 @@ export default function EinsatzlisteModern(props: Props) {
       const pos = karten.map((k) => ({ x: Number(k.dataset.bx) * W, y: Number(k.dataset.by) * H }));
       const begrenze = () => pos.forEach((q) => {
         q.x = klemme(q.x, cw / 2 + 4, maxX);
-        q.y = klemme(q.y, kopf, H - ch / 2 - 8);
+        q.y = klemme(q.y, kopf, H - ch / 2 - 8 - (schutz && hinwBox ? H - hinwBox.t + 2 : 0));
       });
       begrenze();
       let rest = false;
@@ -1035,15 +1037,23 @@ export default function EinsatzlisteModern(props: Props) {
         rest = bewegt;
         if (!bewegt) break;
       }
-      return { pos, rest, mitFigur, z };
+      return { pos, rest, mitFigur, z, ch, cw };
     };
     // Erst mit Figuren in voller Größe; reicht der Platz nicht, ohne Figuren, dann Karten schrittweise kleiner.
     const reihe: Array<[boolean, number]> = [[true, 1], [false, 1], [false, 0.86], [false, 0.74], [false, 0.64]];
-    let ergebnis = versuch(reihe[0]![0], reihe[0]![1]);
-    for (const [fig, z] of reihe.slice(1)) {
-      if (!ergebnis.rest) break;
-      ergebnis = versuch(fig, z);
-    }
+    // Beschriftung am unteren Rand (07.12., Breaking bei 2560x1440: unterste Karte der Kette lag darueber): deckt ein Ergebnis die
+    // Beschriftung, laeuft die Suche noch einmal mit freigehaltenem Streifen; sonst bleibt alles wie zuvor.
+    const deckt = (e: { pos: Array<{ x: number; y: number }>; ch: number; cw: number }) => !!hinwBox && e.pos.some((q) => q.x + e.cw / 2 > hinwBox.l && q.x - e.cw / 2 < hinwBox.r && q.y + e.ch / 2 > hinwBox.t && q.y - e.ch / 2 < hinwBox.b);
+    const suche1 = (schutz: boolean) => {
+      let e = versuch(reihe[0]![0], reihe[0]![1], schutz);
+      for (const [fig, z] of reihe.slice(1)) {
+        if (!e.rest) break;
+        e = versuch(fig, z, schutz);
+      }
+      return e;
+    };
+    let ergebnis = suche1(false);
+    if (!ergebnis.rest && deckt(ergebnis)) ergebnis = suche1(true);
     // Letzter Ausweg (06.12., Breaking bei 1920x1080: Folter-Kette aus sechs Karten in 260 px Höhe): bleiben auch die kleinsten Karten
     // überlappt, liegen sie als Raster (Lesereihenfolge der Plätze), die größte Kartenform, die ins Feld passt; die Beschriftung am
     // unteren Rand bleibt frei.
@@ -1070,7 +1080,7 @@ export default function EinsatzlisteModern(props: Props) {
       }
     }
     if (raster) {
-      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z };
+      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z, ch: 0, cw: 0 };
     }
     box.dataset.eng = ergebnis.mitFigur ? "0" : "1";
     box.dataset.z = String(ergebnis.z);

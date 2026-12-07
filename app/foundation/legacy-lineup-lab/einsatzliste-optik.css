@@ -881,8 +881,8 @@
 /* ---------- Layout-Reste 07.12.: Namen nicht mehr mit „…“ kappen ---------- */
 /* Formkarten-Knopf: Name darf auf zwei Zeilen umbrechen (Karte etwas höher, Namenszeile bekommt den Platz). */
 .elm .elm-hka {
-  height: clamp(84px, 4.6vw, 122px);
-  grid-template-rows: 1.3fr 1fr 2.4fr auto;
+  height: clamp(94px, 5.1vw, 132px);
+  grid-template-rows: 1.3fr 1fr 2.2fr auto;
 }
 .elm .elm-hka__vo {
   align-content: center;
