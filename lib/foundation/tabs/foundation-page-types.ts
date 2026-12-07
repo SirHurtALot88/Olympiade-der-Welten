@@ -76,7 +76,6 @@ export type FoundationView =
   | "lineupV2"
   | "matchdayArena"
   | "disciplineStage"
-  | "matchdayResult"
   | "nachDemSpieltag"
   | "teams"
   | "training"

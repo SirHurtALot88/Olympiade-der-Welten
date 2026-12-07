@@ -149,18 +149,15 @@ describe("getMatchdayScoringProgress — die EINE dreiwertige Zustandsfrage", ()
   });
 });
 
-describe("Spieltagsergebnis benennt den Zwischenstand statt eines Tagessiegers auf halber Strecke", () => {
-  const RESULT = readFileSync(join(process.cwd(), "app/foundation/matchday-result-v2/MatchdayResultNewLook.tsx"), "utf8");
+describe("Nach dem Spieltag benennt den Zwischenstand statt eines Tagessiegers auf halber Strecke", () => {
+  const SEITE = readFileSync(join(process.cwd(), "app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx"), "utf8");
   const ARENA = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
-  const CSS = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
 
-  it("partial gated Reveal, Podium und Medaillen — und der Hinweis ist beidseitig (JSX + CSS) abgesichert", () => {
-    expect(RESULT).toContain('const isPartial = matchdaySummary.completion === "partial";');
-    expect(RESULT).toContain('data-testid="nl-result-partial-note"');
-    expect(RESULT).toContain("championRow && !isPartial && !tagessiegerDismissed");
-    expect(RESULT).toContain("podiumRows.length > 0 && !isPartial");
-    expect(RESULT).toContain('label={isPartial ? "Zwischenführung" : "Tagessieger"}');
-    expect(CSS).toMatch(/\.nl-result-partial-note[\s.,:{[>)]/);
+  it("partial zeigt „läuft“ und keinen Tagessieger und keinen Tages-MVP", () => {
+    expect(SEITE).toContain('matchdaySummary.completion === "partial" ? " · läuft"');
+    expect(SEITE).toContain('const fertig = matchdaySummary.completion === "complete";');
+    expect(SEITE).toContain("const tagessieger = fertig ?");
+    expect(SEITE).toContain("const mvp = fertig ?");
   });
 
   it("die Arena liest denselben Save-Zustand (kein Session-Raten nach dem Reload)", () => {

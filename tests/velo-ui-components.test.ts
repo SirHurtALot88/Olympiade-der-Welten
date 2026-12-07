@@ -47,7 +47,7 @@ describe("velo ui rollout contract", () => {
      * gar nicht mehr erreichbar; `32683df8` hat den toten Zweig dann physisch entfernt. Sein Inhalt
      * lebt weiter: Tagesrang, Saisonrang vorher→nachher, D1/D2, Form-, Captain- und Mutator-Beitrag
      * stehen heute in `DisciplineStageMatchdayPanel`, die Netto-Werte je Etappe in
-     * `DisciplineStageResultTable`, die Gesamtsicht im „Daten"-Tab von `MatchdayResultNewLook`.
+     * `DisciplineStageResultTable`, die Gesamtsicht in `DisciplineStageMatchdayPanel` und `NachDemSpieltag` (die frühere Alt-Ansicht `MatchdayResultNewLook` ist am 07.12. entfernt).
      *
      * Auch die Portrait-Karte ist nicht weg, sondern umgezogen: `LineupNewLook` zeigt Mini-Avatare
      * mit Hover-Vorschau (`FoundationPlayerPortraitPreview`), und die rendert die volle

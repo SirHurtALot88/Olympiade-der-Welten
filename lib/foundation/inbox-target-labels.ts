@@ -29,7 +29,7 @@ const NAV_LABEL_BY_VIEW: Record<string, string> = Object.fromEntries(
  */
 const EXTRA_VIEW_LABELS: Record<string, string> = {
   cockpit: "Cockpit",
-  matchdayResult: "Spieltagsergebnis",
+  nachDemSpieltag: "Nach dem Spieltag",
   disciplineStage: "Disziplin-Bühne",
   seasonPreview: "Saisonvorschau",
   playerProfile: "Spielerprofil",

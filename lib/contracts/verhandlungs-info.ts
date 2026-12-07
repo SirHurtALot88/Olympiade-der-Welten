@@ -61,6 +61,9 @@ export type VerhandlungsInfo = {
     /** Rang nach OVR im (eigenen bzw. kuenftigen) Kader. */
     ovrRang: number | null;
     kaderGroesse: number;
+    /** Rang nach OVR unter allen Spielern der eigenen Liga (bzw. unter allen, ohne Ligen) und deren Zahl; nur für den eigenen Kader, nie im Nebel. */
+    ligaOvrRang?: number | null;
+    ligaOvrVon?: number;
     /** Gilt fuer den Kader des Betrachters (Kauf) statt fuer den Kader des Spielers. */
     hypothetisch: boolean;
   } | null;
@@ -221,11 +224,18 @@ export function baueVerhandlungsInfo(input: {
     const raenge = berechneSpielerRaenge(gameState, player.id, disziplinIds, viewerTeamId);
     const kaderSpieler = gameState.players.filter((p) => gameState.rosters.some((r) => r.teamId === teamId && r.playerId === p.id));
     const ovrRaenge = buildSharedRankMap(kaderSpieler.map((p) => ({ playerId: p.id, value: typeof p.ovr === "number" ? p.ovr : null })));
+    // Liga-Rang nach OVR (Mockup „Liga-Rang OVR“): derselbe Liga-Umfang wie der PP-Rang je Saison (`ligaIdsFuer`).
+    const liga = ligaIdsFuer(gameState, teamId);
+    const ligaSpieler = gameState.rosters.filter((r) => !liga || liga.has(r.teamId)).map((r) => r.playerId);
+    const ovrVon = new Map(gameState.players.map((p) => [p.id, typeof p.ovr === "number" ? p.ovr : null] as const));
+    const ligaOvrRaenge = buildSharedRankMap(ligaSpieler.map((id) => ({ playerId: id, value: ovrVon.get(id) ?? null })));
     kader = {
       besten6In: [...raenge.disziplinen.values()].filter((d) => d.inBesten6).length,
       disziplinen: disziplinIds.length,
       ovrRang: ovrRaenge.get(player.id) ?? null,
       kaderGroesse: kaderSpieler.length,
+      ligaOvrRang: ligaOvrRaenge.get(player.id) ?? null,
+      ligaOvrVon: ligaSpieler.filter((id) => ovrVon.get(id) != null).length,
       hypothetisch: false,
     };
   } else if (stufe >= 1) {

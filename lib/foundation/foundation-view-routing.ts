@@ -18,7 +18,6 @@ export const FOUNDATION_VIEW_IDS = [
   "lineupV2",
   "matchdayArena",
   "disciplineStage",
-  "matchdayResult",
   "nachDemSpieltag",
   "teams",
   "training",
@@ -62,6 +61,14 @@ export function istAlterMerklisteLink(view: string | null | undefined): boolean 
   return view === "merkliste" || view === "watchlist" || view === "lesezeichen";
 }
 
+/**
+ * Die Alt-Ansicht „Spieltagsergebnis“ (`matchdayResult`) ist entfernt (07.12.); „Nach dem Spieltag“ ist die einzige Seite.
+ * Alte Links, gespeicherte Ansichten und Inbox-Ziele mit diesem Namen landen dort.
+ */
+export function istAlterSpieltagsergebnisLink(view: string | null | undefined): boolean {
+  return view === "matchdayResult" || view === "matchday-result" || view === "spieltagsergebnis";
+}
+
 export function normalizeFoundationViewParam(view: string | null | undefined): FoundationViewId | null {
   if (!view) {
     return null;
@@ -77,7 +84,7 @@ export function normalizeFoundationViewParam(view: string | null | undefined): F
   if (view === "matchday-arena" || view === "matchday-arena-v2") {
     return "matchdayArena";
   }
-  if (view === "nach-dem-spieltag" || view === "nachdemspieltag") {
+  if (view === "nach-dem-spieltag" || view === "nachdemspieltag" || istAlterSpieltagsergebnisLink(view)) {
     return "nachDemSpieltag";
   }
   if (view === "season-v2" || view === "season") {

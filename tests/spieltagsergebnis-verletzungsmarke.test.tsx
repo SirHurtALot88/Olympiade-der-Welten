@@ -13,17 +13,22 @@
  * DIESE DATEI PRÜFT WERTE UND MARKUP, keine Quelltext-Zeichenketten:
  *  1. `buildMatchdaySummary` trägt die Marke an der ZEILE (nicht als separater Prop) — mit den
  *     Zahlen, die in den `injuryEvents` stehen.
- *  2. `MatchdayResultNewLook` rendert sie tatsächlich, für genau die betroffenen Teams.
+ *  2. `NachDemSpieltag` rendert sie tatsächlich, für genau die betroffenen Teams.
  * Punkt 2 ist der eigentliche Grund für diese Datei: die bekannte Fehlerklasse dieses Repos ist
  * „die Rechnung existiert, die Verdrahtung fehlt". Ein reiner Rechen-Test wäre grün geblieben,
  * während die Seite nichts zeigt.
+ *
+ * 07.12.: Die Alt-Ansicht „Spieltagsergebnis“ (`matchdayResult`, `MatchdayResultNewLook`) ist entfernt. Die Tabelle, auf die Chris
+ * NACH dem Spieltag schaut, ist jetzt der Reiter „Tageswertung“ auf „Nach dem Spieltag“ (`Tageswertung.tsx`); die Arena zeigt dieselbe
+ * Marke in ihrer Spieltags-Wertung (`DisciplineStageMatchdayPanel`).
  */
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import MatchdayResultNewLook from "@/app/foundation/matchday-result-v2/MatchdayResultNewLook";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
+import NachDemSpieltag from "@/app/foundation/nach-dem-spieltag/NachDemSpieltag";
+import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
+
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { buildMatchdaySummary, type MatchdaySummary } from "@/lib/foundation/matchday-summary";
 
@@ -151,24 +156,6 @@ function zeile(summary: MatchdaySummary, teamId: string) {
   return treffer!;
 }
 
-function rendere(summary: MatchdaySummary) {
-  const props: FoundationMatchdayResultShellHostProps = {
-    sourceBadgeLabel: "SQLite",
-    matchdaySummary: summary,
-    activeMatchdaySummaryId: MD,
-    matchdaySummaryOptions: [{ matchdayId: MD, matchdayNumber: 3, resultId: RESULT_ID }],
-    activeTeamMatchdaySummaryRow: summary.teamRows.find((row) => row.teamId === "D-L") ?? null,
-    activeManagerTeamId: "D-L",
-    selectedTeam: { teamId: "D-L", name: "Dire Legion", shortCode: "D-L" } as unknown as Team,
-    resolvedTeamControlSettings: {},
-    setSelectedMatchdaySummaryId: () => {},
-    setActiveView: () => {},
-    openTeamProfileById: () => {},
-    triggerGlobalNext: () => {},
-  };
-  return renderToString(<MatchdayResultNewLook {...props} />);
-}
-
 describe("Die Spieltags-Zeile traegt ihre Verletzungsbuchung selbst", () => {
   const summary = buildMatchdaySummary(baueSpielstand(), { seasonId: SEASON, matchdayId: MD });
 
@@ -198,12 +185,32 @@ describe("Die Spieltags-Zeile traegt ihre Verletzungsbuchung selbst", () => {
   });
 });
 
-describe("Die Marke kommt im gerenderten Spieltagsergebnis an", () => {
+function rendere(summary: MatchdaySummary, reiter: "form" | "tag" = "tag") {
+  const props: NachDemSpieltagProps = {
+    matchdaySummary: summary,
+    activeMatchdaySummaryId: MD,
+    matchdaySummaryOptions: [{ matchdayId: MD, matchdayNumber: 3, resultId: RESULT_ID }],
+    activeTeamMatchdaySummaryRow: summary.teamRows.find((row) => row.teamId === "D-L") ?? null,
+    activeManagerTeamId: "D-L",
+    selectedTeam: { teamId: "D-L", name: "Dire Legion", shortCode: "D-L" } as unknown as Team,
+    setSelectedMatchdaySummaryId: () => {},
+    setActiveView: () => {},
+    gameState: baueSpielstand(),
+    anfangsReiter: reiter,
+  };
+  return renderToString(<NachDemSpieltag {...props} />);
+}
+
+describe("Die Marke kommt in der Tageswertung von „Nach dem Spieltag“ an", () => {
   const markup = rendere(buildMatchdaySummary(baueSpielstand(), { seasonId: SEASON, matchdayId: MD }));
 
+  it("zeigt alle Teams des Spieltags und hebt das eigene hervor", () => {
+    expect((markup.match(/data-testid="nds-tw-zeile"/g) ?? []).length).toBe(3);
+    expect((markup.match(/is-eigene/g) ?? []).length).toBe(1);
+  });
+
   it("rendert genau eine Marke je betroffenem Team", () => {
-    const treffer = markup.match(/data-testid="matchday-injury-mark"/g) ?? [];
-    expect(treffer.length).toBe(2);
+    expect((markup.match(/data-testid="matchday-injury-mark"/g) ?? []).length).toBe(2);
   });
 
   it("nennt die Einheit — in dieser Tabelle stehen daneben Punkte und Scores", () => {
@@ -219,7 +226,12 @@ describe("Die Marke kommt im gerenderten Spieltagsergebnis an", () => {
   it("ohne jede Verletzung bleibt die Tabelle frei von Marken", () => {
     const sauber = baueSpielstand();
     (sauber.seasonState as { injuryEvents: unknown[] }).injuryEvents = [];
-    const ohne = rendere(buildMatchdaySummary(sauber, { seasonId: SEASON, matchdayId: MD }));
-    expect(ohne).not.toContain('data-testid="matchday-injury-mark"');
+    expect(rendere(buildMatchdaySummary(sauber, { seasonId: SEASON, matchdayId: MD }))).not.toContain('data-testid="matchday-injury-mark"');
+  });
+
+  it("im Reiter „Form und Moral“ steht die Tabelle nicht, der Umschalter aber schon", () => {
+    const form = rendere(buildMatchdaySummary(baueSpielstand(), { seasonId: SEASON, matchdayId: MD }), "form");
+    expect(form).not.toContain('data-testid="nds-tageswertung"');
+    expect(form).toContain("Tageswertung");
   });
 });
