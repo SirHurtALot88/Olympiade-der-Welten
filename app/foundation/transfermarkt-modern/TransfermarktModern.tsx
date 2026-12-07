@@ -539,17 +539,19 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             <section className="pan voll" id="g-stark" aria-label="Kaderstärke je Disziplin">
               <div className="pk"><h2>Kaderstärke</h2><span className="sp" />
                 <span className="sortwahl" role="group" aria-label="Ansicht der Kaderstärke" data-testid="tm-staerke-ansicht">
-                  <button type="button" className={staerkeAnsicht === "kader" ? "an" : ""} aria-pressed={staerkeAnsicht === "kader"} title="Meine Kaderstärke je Disziplin, mit Wirkung des gewählten Spielers" onClick={() => setStaerkeAnsicht("kader")} data-testid="tm-staerke-ansicht-kader">Mein Kader</button>
+                  <button type="button" className={staerkeAnsicht === "kader" ? "an" : ""} aria-pressed={staerkeAnsicht === "kader"} title="Meine Kaderstärke je Disziplin, mit Wirkung des gewählten Spielers" onClick={() => setStaerkeAnsicht("kader")} data-testid="tm-staerke-ansicht-kader">Kader</button>
                   <button type="button" className={staerkeAnsicht === "liga" ? "an" : ""} aria-pressed={staerkeAnsicht === "liga"} title="Meine Stärke je Disziplin im Vergleich mit allen Teams der Liga" onClick={() => setStaerkeAnsicht("liga")} data-testid="tm-staerke-ansicht-liga">Liga-Vergleich</button>
                 </span>
-                {staerkeAnsicht === "kader" ? (
-                  <span className="sortwahl" role="group" aria-label="Sortierung der Disziplinen" data-testid="tm-staerke-sort">
+              </div>
+              {staerkeAnsicht === "kader" ? (
+                <div className="ks-leiste"><span className="gk">Sortierung</span>
+                                  <span className="sortwahl" role="group" aria-label="Sortierung der Disziplinen" data-testid="tm-staerke-sort">
                     {STAERKE_SORTEN.map((o) => (
                       <button type="button" key={o.id} className={staerkeSort === o.id ? "an" : ""} aria-pressed={staerkeSort === o.id} title={o.titel} onClick={() => setStaerkeSort(o.id)} data-testid={`tm-staerke-sort-${o.id}`}>{o.text}</button>
                     ))}
                   </span>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
               {staerkeAnsicht === "liga" ? (
                 <LigaVergleichTafel
                   zeilen={ligaVergleich}
@@ -601,7 +603,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               )}
               <div className="mfuss" data-testid="tm-bedarf-hinweis">
                 <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? "–"}. {fokusBedarf.text}</span>
-                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams der Liga, stärkstes links, goldene Zelle = ich. Rang 1 = stärkstes Team." : "Spieltag = wann die Disziplin drankommt, Slots = Einsatzplätze je Auftritt (höchstens 6)."}</span>
+                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt"}</span>
               </div>
             </section>
           </div>

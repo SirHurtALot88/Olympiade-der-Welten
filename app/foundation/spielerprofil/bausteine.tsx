@@ -208,7 +208,7 @@ export function FigurBuehne({
   const kulisseName = modell.besteDisziplin ? modell.disziplinLabel(modell.besteDisziplin) : null;
   return (
     <section
-      className={`spr-fb${modell.verletzung.verletzt ? " is-verletzt" : ""}${portraitGross ? " is-portrait" : ""}`}
+      className={`spr-fb${modell.verletzung.verletzt ? " is-verletzt" : ""}${portraitGross ? " is-portrait" : ""}${portraitGross && sprite ? " mit-figur" : ""}`}
       data-testid={kompakt ? "spielerprofil-figur-kompakt" : "spielerprofil-figur"}
       aria-label={`${data.name}${portraitGross ? ", Porträt und Pixel-Figur" : sprite ? ", Pixel-Figur" : ", Porträt"}`}
     >

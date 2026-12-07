@@ -48,8 +48,8 @@ export function LigaVergleichTafel({
         {kopf("name", "Disziplin", "Nach Name sortieren")}
         {kopf("meine", "Stärke", "Meine Stärke = Ø der besten 6 · höher ist besser")}
         {kopf("rang", "Rang", "Rang in der Liga · 1 = stärkstes Team")}
-        <span title="Alle Teams der Liga, stärkstes links · goldene Zelle = ich">Liga, stark → schwach</span>
-        {kopf("abstand", "Zur Spitze", "Abstand zum stärksten Team · kleiner ist besser")}
+        <span title="Alle Teams der Liga, stärkstes links · goldene Zelle = ich">Liga</span>
+        {kopf("abstand", "Spitze", "Abstand zum stärksten Team · kleiner ist besser")}
       </div>
       {sortiert.map((z) => {
         const spanne = Math.max(1, z.beste - Math.min(...z.teams.map((t) => t.staerke)));
