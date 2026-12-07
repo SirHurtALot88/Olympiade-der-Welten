@@ -37,7 +37,7 @@ describe("Leertaste = Pause, auch mit Fokus auf einem anderen Knopf", () => {
 
 describe("Spielpause (Viertel/Drittel/Halbzeit) haelt das Spiel an", () => {
   it("loop() laesst die Anzeige-Zeit stehen, solange die Tafel eingeblendet ist, und aendert keinen Tick", () => {
-    const loop = teil("function loop(ts){", "// EINLAUF");
+    const loop = teil("function loop(ts){", "// VEREINE — Name und Kuerzel");
     expect(loop).toContain("const spielpauseHalt=running&&spielpauseHaelt();");
     expect(loop).toContain("if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();");
     expect(loop).toContain("if(!spielpauseHalt)stepFloats();");
@@ -47,7 +47,7 @@ describe("Spielpause (Viertel/Drittel/Halbzeit) haelt das Spiel an", () => {
     expect(halt).toContain("sondenAktiv||done");
   });
   it("haelt der Mensch an, steht auch die Restzeit der Tafel (Wandzeit) und laeuft nach Weiter fort", () => {
-    const loop = teil("function loop(ts){", "// EINLAUF");
+    const loop = teil("function loop(ts){", "// VEREINE — Name und Kuerzel");
     expect(loop).toMatch(/if\(!running&&vpSichtbarBis>0&&!sondenAktiv\)vpSichtbarBis\+=dt\*1000;/);
   });
 });

@@ -14,7 +14,7 @@
   function bfPodVereineSetzen(teams){
     teams.forEach((tm,s)=>{
       const name=String((tm&&tm.name)||("Team "+(s+1)));
-      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name), platz:null, punkte:null};
+      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name)};
     });
   }
   function bfPodKaderVon(tm){ return Array.isArray(tm)?tm:(tm&&Array.isArray(tm.kader)?tm.kader:[]); }
