@@ -1,0 +1,65 @@
+{
+  "calista": {
+    "subjekt": "a confident noblewoman duelist with dark hair in a bun, a long crimson and gold brocade gown with high collar, gold belt, a flowing red cape, holding one golden-hilted longsword",
+    "subjekt_ruecken": "a noblewoman duelist seen from behind: dark hair pinned up in a bun, the back of a long crimson cape and red gown flowing to the ground, one golden-hilted longsword held low at her side",
+    "pose_ruecken": "standing with her back to the camera, the sword held low at her side",
+    "walk": {
+      "text": "walks forward with a poised, graceful stride, the long red gown and cape flowing, the sword held low and relaxed at her side, then returns to the starting pose",
+      "nord": "walks away from the camera with a poised, graceful stride, the long red gown and cape flowing, the sword held low at her side, then returns to the starting pose"
+    },
+    "angriff": {
+      "text": "raises the longsword into an elegant fencing guard, then makes a swift lunge and a sweeping slash at an enemy in front, her red cape swirling, then returns to the starting pose",
+      "nord": "raises the longsword into an elegant fencing guard, then makes a swift lunge and a sweeping slash at an enemy beyond her at the top of the picture, her red cape swirling, then returns to the starting pose"
+    },
+    "treffer": {
+      "text": "staggers back from a hit, her cape snapping, then straightens up with composure and raises her chin",
+      "nord": "staggers from a hit, her cape snapping, then straightens up with composure"
+    },
+    "tod": {
+      "text": "is run through: blood blooms on her bodice, the sword slips from her hand and clatters down, she sinks gracefully to her knees and collapses onto her side, the red gown spreading around her like a pool of blood, lying still",
+      "nord": "is run through: the sword slips from her hand, she sinks to her knees and collapses forward away from the camera, face down, the red gown and cape spreading around her like a pool of blood, lying still"
+    }
+  },
+  "blood-cook-brutta": {
+    "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare blood-splattered arms, a blood-soaked leather butcher apron, holding one huge bloody meat cleaver",
+    "subjekt_ruecken": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare blood-splattered back and shoulders, the apron strings tied behind, one huge bloody meat cleaver in her hand",
+    "pose_ruecken": "standing with her back to the camera, the bloody cleaver in her hand",
+    "walk": {
+      "text": "lumbers forward with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand and dripping blood, then returns to the starting pose",
+      "nord": "lumbers away from the camera with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand, the braid swinging on her back, then returns to the starting pose"
+    },
+    "angriff": {
+      "text": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, blood splattering, grinning, then returns to the starting pose",
+      "nord": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, blood splattering, then returns to the starting pose"
+    },
+    "treffer": {
+      "text": "takes a heavy hit, blood spatters from her shoulder, she grunts, then grins and tightens her grip on the cleaver",
+      "nord": "takes a heavy hit, blood spatters from her shoulder, she grunts and steadies"
+    },
+    "tod": {
+      "text": "is hacked down: blood gushes from her chest and mouth, the cleaver drops from her hand, she crashes heavily onto her knees and falls face down like a slaughtered beast into a spreading pool of blood, lying still",
+      "nord": "is hacked down: blood gushes out, the cleaver drops from her hand, she crashes onto her knees and falls forward away from the camera, face down into a spreading pool of blood, lying still"
+    }
+  },
+  "camille": {
+    "subjekt": "a female elf assassin archer in a black hood and face mask with glowing red eyes, long black hair, black leather armor with steel gauntlets, a black cloak, an arrow quiver on her back, holding one large black recurve bow",
+    "subjekt_ruecken": "a female elf assassin archer seen from behind: black hood, long black hair, a long black cloak, a quiver of black-fletched arrows on her back, one large black recurve bow in her hand",
+    "pose_ruecken": "standing with her back to the camera, the bow in her hand",
+    "walk": {
+      "text": "sneaks forward in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose",
+      "nord": "sneaks away from the camera in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose"
+    },
+    "angriff": {
+      "text": "draws an arrow from her quiver, nocks it, pulls the bowstring back to her masked face aiming at an enemy in front, and releases with a snap of the string, the red eyes flaring, then returns to the starting pose",
+      "nord": "draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose"
+    },
+    "treffer": {
+      "text": "flinches from a hit, the black cloak whipping around her, her red eyes flaring, then crouches ready again",
+      "nord": "flinches from a hit, the black cloak whipping around her, then crouches ready again"
+    },
+    "tod": {
+      "text": "is struck by an arrow in the chest: blood runs down her black armor, her glowing red eyes flicker and go dark, she drops the bow, falls to her knees and collapses into her black cloak, a dark pool of blood spreading beneath her, lying still",
+      "nord": "is struck in the back: blood runs down her black cloak, she drops the bow, falls to her knees and collapses forward away from the camera, face down into her black cloak, a dark pool of blood spreading, lying still"
+    }
+  }
+}

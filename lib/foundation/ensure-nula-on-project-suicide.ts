@@ -8,7 +8,8 @@ import { getCanonicalSeasonLabel } from "@/lib/season/season-label";
  * Zeichenkette — zwei Kopien liefen beim naechsten Umbau auseinander.
  */
 export const NULA_PLAYER_ID = "player-2311-nula";
-const NULA_TEAM_ID = "P-S";
+/** Exportiert: die Draft-Sicht braucht dieselbe Team-Kennung (Sonderregel-Pick #1), keine zweite Kopie. */
+export const NULA_TEAM_ID = "P-S";
 
 /**
  * Quellen-/Phasenmarken der Sonderregel-Buchungen. Eigene `phase` (NICHT `manual_transfer_window`),

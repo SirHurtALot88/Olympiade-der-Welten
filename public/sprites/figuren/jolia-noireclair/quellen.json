@@ -122,5 +122,31 @@
   "character_id": "77752f9f-65e2-4d0b-b903-a245816108cd",
   "datum": "2026-10-31",
   "prompt": "Jolia Noireclair, a Rogue of race Lizard, archetype Assassin/Ninja/Trickster. Full body pixel art character."
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/jolia-noireclair/",
+  "dateien": {
+   "tod-east.png": {
+    "job": "e6f742d7-d614-41f7-88e8-4b612fd1abef",
+    "animation_group_id": "460d8369-0add-4c67-bda2-6bfa416038f8",
+    "generationen": 1.0,
+    "action_description": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still."
+   },
+   "tod-north.png": {
+    "job": "264b5e33-ea2f-480e-b2ef-a3ce2e71f620",
+    "animation_group_id": "460d8369-0add-4c67-bda2-6bfa416038f8",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, drops both swords, falls forward away from the camera face down into a splash of black cream and bright green lizard slime, lies still."
+   },
+   "tod-south.png": {
+    "job": "18a0111d-fcb6-470b-a630-447b97c33100",
+    "animation_group_id": "460d8369-0add-4c67-bda2-6bfa416038f8",
+    "generationen": 1.0,
+    "action_description": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still."
+   }
+  }
  }
 }

@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blut-spritzer-gross-pro 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 1.png",
+   "frame": {
+    "x": 73,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 2.png",
+   "frame": {
+    "x": 146,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 3.png",
+   "frame": {
+    "x": 219,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 4.png",
+   "frame": {
+    "x": 0,
+    "y": 47,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 5.png",
+   "frame": {
+    "x": 73,
+    "y": 47,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 6.png",
+   "frame": {
+    "x": 146,
+    "y": 47,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 7.png",
+   "frame": {
+    "x": 219,
+    "y": 47,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 8.png",
+   "frame": {
+    "x": 0,
+    "y": 94,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 9.png",
+   "frame": {
+    "x": 73,
+    "y": 94,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 10.png",
+   "frame": {
+    "x": 146,
+    "y": 94,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-spritzer-gross-pro 11.png",
+   "frame": {
+    "x": 219,
+    "y": 94,
+    "w": 73,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 47
+   },
+   "pivot": {
+    "x": 0.0821917808219178,
+    "y": 0.851063829787234
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blut-spritzer-gross-pro.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 292,
+   "h": 141
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 6,
+   "y": 40
+  },
+  "frameTags": [
+   {
+    "name": "fx-blut-spritzer-gross-pro",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}

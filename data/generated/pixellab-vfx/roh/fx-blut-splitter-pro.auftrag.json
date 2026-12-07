@@ -1,0 +1,26 @@
+{
+ "prompt": "Stone shards breaking off from a hit, side-view pixel art fighter, plays once, 0.6 s. Angular chunks and small grit burst from the left edge to the right, tumble, bounce and settle on the ground line; the last frame keeps them. Greyscale only: dark grey shading, mid grey faces, near-white edges. Transparent background, crisp pixels, no text, about 56 px wide.",
+ "artist": "pro",
+ "job": "7c92361e-9503-46a3-b44f-bfafddb088d1",
+ "effect_id": "07162584-9fe6-4c9d-ac95-a52d653585db",
+ "quoted": 6,
+ "generationen_abgerechnet": 7.0,
+ "usage": {
+  "type": "generations",
+  "generations": 6.0
+ },
+ "canvas": {
+  "h": 35,
+  "w": 59
+ },
+ "frames": 12,
+ "fps": 20,
+ "loop": false,
+ "anchor": {
+  "x": 5,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "Made a 0.6-second, one-shot stone burst with angular grey shards and fine grit flying right, tumbling, bouncing, and remaining on the final frame. It’s about 56 pixels wide on a transparent background; try the chunk, grit, and bounce sliders.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=07162584-9fe6-4c9d-ac95-a52d653585db"
+}

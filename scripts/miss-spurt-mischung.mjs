@@ -29,7 +29,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import {
   ladeKaderFamilieAusDatei, oeffneSpurtMischungsSeite, spurtFormatAnteile, messeSpurtMischungRho,
-  rhoAbnahmeLabel,
+  rhoAbnahmeLabel, IST_GAST_SCHALTER, gastModusAusArgs, familieFuerGastModus, gastModusText,
 } from "./lib/rangtreue-messung.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,6 +44,9 @@ const FORM_MODUS = process.env.OLY_FORM_MODUS || "echt";
 const args = process.argv.slice(2);
 const schalter = args.filter((a) => a.startsWith("--"));
 const SPIELE = Number(args.find((a) => !a.startsWith("--")) || 24);
+// GAST-MODUS (07.12., docs/design/sonden-gast-symmetrie-07-12.md): Standard "sym" (Gastkader nach Spurt-Wert geordnet, wie die
+// Heimseite), Rueckweg --gast-unsortiert / --alt-sonde. Gilt fuer die Kader-Familie (rho) und den eingehaengten Kader (Pp).
+const GAST_MODUS = gastModusAusArgs(schalter.filter(IST_GAST_SCHALTER));
 const PP = schalter.find((a) => a === "--pp" || a.startsWith("--pp="));
 const PP_LAEUFE = PP && PP.includes("=") ? Number(PP.split("=")[1]) : 48;
 const JE_FORMAT = schalter.includes("--je-format");
@@ -54,11 +57,12 @@ if (!geladen) {
   console.error("Keine Kader-Familie (data/generated/kaderfamilie-live-save.json / OLY_KADER_FAMILIE) -- die Mischungs-Sonde braucht einen echten Kader.");
   process.exit(1);
 }
-const { familie: kaderFamilie, quelle: kaderQuelle } = geladen;
+const { quelle: kaderQuelle } = geladen;
+const kaderFamilie = familieFuerGastModus(geladen.familie, "spurt", GAST_MODUS);
 
 const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 const fehler = [];
-const ergebnis = { spiele: SPIELE, formModus: FORM_MODUS, kaderVarianten: kaderFamilie.length, kaderQuelle };
+const ergebnis = { spiele: SPIELE, formModus: FORM_MODUS, gastModus: GAST_MODUS, kaderVarianten: kaderFamilie.length, kaderQuelle };
 const zeile = (z) => (z.fehler ? { fehler: z.fehler } : {
   teilnehmer: z.teilnehmer, rhoJeSpiel: z.spielMed, spannweite: z.spielSpan, rhoSaison: z.saisonMed, saisonSpannweite: z.saisonSpan,
 });
@@ -96,6 +100,7 @@ if (JSON_AUS) {
   const ok = rhoAbnahmeLabel;
   console.log(`Spurt-MISCHUNG (Format je Saat per Hash) — ${SPIELE} Spiele je Kader-Variante, ${ergebnis.kaderVarianten} Varianten, Kartenmodus ${FORM_MODUS}`);
   console.log(`Kader-Quelle: ${kaderQuelle}`);
+  console.log(gastModusText(GAST_MODUS));
   console.log(`Formatwahl ueber Saaten 1..300: ${JSON.stringify(ergebnis.formatAnteile)}\n`);
   console.log("Format       Teiln.  rho je Spiel (Median)  Spannweite  rho Saison (Median)  Spannweite   Abnahme");
   for (const [label, z] of [["mischung", ergebnis.mischung], ...Object.entries(ergebnis.einzelformate)]) {

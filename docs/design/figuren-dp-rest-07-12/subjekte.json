@@ -1,0 +1,20 @@
+{
+  "calista": {
+    "spieler_id": "player-2056-calista",
+    "beschreibung": "Calista, a Badass of race Human. A confident, powerful, cool noblewoman duelist with a calm, self-assured gaze and chin up. Dark brown hair pinned up in an elegant bun, fair skin, red lips. She wears a long crimson red brocade gown embroidered with gold patterns: a high stand-up collar with an open V-neckline showing some bare skin at the chest, long puffed red sleeves, a fitted red bodice with a wide gold-studded belt and a round gold medallion buckle, a long flowing red skirt and a long sheer crimson cape flowing behind her. In her right hand she holds one single golden-hilted longsword with a straight steel blade, pointed down at her side. Chibi proportions like a cute game sprite. Full body pixel art character.",
+    "subjekt": "a confident noblewoman duelist with dark hair in a bun, a long crimson and gold brocade gown with high collar and deep neckline, gold medallion belt, a flowing red cape, holding a golden-hilted longsword",
+    "konzeptbild": "public/portraits/calista.jpg"
+  },
+  "blood-cook-brutta": {
+    "spieler_id": "player-0400-blood-cook-brutta",
+    "beschreibung": "Blood Cook Brutta, a Templar of race Orc. A confident, powerful, brutal female orc butcher cook with a wide evil grin. Huge, very muscular, massive body with grey-green skin, big lower tusks, a scarred face with bloody cuts, small pointed ears, black hair tied in a top-knot with a red band and a long thick black braid wrapped with red cords. A necklace of bones and teeth. She wears only a dirty, blood-soaked leather butcher's apron with a leather neck strap; her massive arms and shoulders are bare, muscular and splattered with blood, with leather wraps around her upper arms and wrists. She holds one single huge bloody meat cleaver in her right hand, blood dripping from the blade. Gory and brutal, blood spattered all over her apron and arms. Chibi proportions like a cute game sprite. Full body pixel art character.",
+    "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bone necklace, bare blood-splattered arms, a blood-soaked leather butcher apron, holding a huge bloody meat cleaver",
+    "konzeptbild": "public/portraits/blood-cook-brutta.jpg"
+  },
+  "camille": {
+    "spieler_id": "player-0750-camille",
+    "beschreibung": "Camille, a Rogue of race Elf. A confident, powerful, cool female elf assassin archer, dark and menacing. A black hood pulled up over her head, a black mask covering her nose and mouth, glowing red eyes, long straight black hair falling from the hood. She wears form-fitting black leather armor with dark steel plated gauntlets and shoulder plates, a black belt with pouches, black leather trousers and boots, and a long black hooded cloak flowing behind her. A quiver of black-fletched arrows on her back. In her left hand she holds one single large black recurve bow with sharp, blade-like curved limbs. Chibi proportions like a cute game sprite. Full body pixel art character.",
+    "subjekt": "a female elf assassin archer in a black hood and face mask with glowing red eyes, long black hair, black leather armor with steel gauntlets, a black cloak, an arrow quiver on her back, holding a large black blade-limbed recurve bow",
+    "konzeptbild": "public/portraits/camille.jpg"
+  }
+}

@@ -1,0 +1,26 @@
+{
+ "prompt": "A burst of small leaves and petals from a plant creature being hit, side-view pixel art arena fighter, plays once, about 0.9 seconds. 8 small leaves fly from the left edge to the right, flutter and spin while drifting down, and settle flat on the ground line in the last frame. Greyscale only: dark grey veins and edges, mid grey leaves, light grey highlights. Transparent background, crisp pixels, no text, about 56 pixels across.",
+ "artist": "lite",
+ "job": "2051c911-4f4f-4afc-86ef-bc83ba22158b",
+ "effect_id": "8803ba32-f6f5-425d-b59b-9c58b0808788",
+ "quoted": 1,
+ "generationen_abgerechnet": 3.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 40,
+  "w": 56
+ },
+ "frames": 12,
+ "fps": 13,
+ "loop": false,
+ "anchor": {
+  "x": 28,
+  "y": 20,
+  "kind": "origin"
+ },
+ "message": "A one-shot burst of eight small grey leaves (about 0.9 seconds, 56×40 canvas, transparent background). They shoot from the left edge toward the right, tumble and sway as they go, then drift down and settle flat on the ground line in the last frame. Greyscale with dark grey veins, mid grey leaf bodies and light grey highlights. There is no ground line drawn, so the leaves rest where it would be (about y 34). Try the Wobble and Spread sliders for flutter and spread, or Speed for how far they travel.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=8803ba32-f6f5-425d-b59b-9c58b0808788"
+}

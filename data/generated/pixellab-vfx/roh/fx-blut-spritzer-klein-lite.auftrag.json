@@ -1,0 +1,26 @@
+{
+ "prompt": "A small liquid splatter from a light hit in a side-view pixel art arena fighter, plays once, about 0.4 seconds. 4 to 6 small droplets spray from the left edge to the right in a short arc and drop to the ground line. Greyscale only: dark grey outlines, mid grey droplets, near-white highlights, so the game can recolour it. Transparent background, crisp pixels, no glow, no text, about 32 pixels across.",
+ "artist": "lite",
+ "job": "648f4ab7-dd33-4d68-96b6-a73c2ec51b73",
+ "effect_id": "b6ef8c3b-d7b0-46d9-877b-f979d2b1fc98",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 32,
+  "w": 32
+ },
+ "frames": 6,
+ "fps": 15,
+ "loop": false,
+ "anchor": {
+  "x": 5,
+  "y": 22,
+  "kind": "origin"
+ },
+ "message": "A one-shot greyscale liquid splatter, 32x32 with a transparent background, about 0.4 seconds. Six small droplets spray up and right from the left side in a short arc, land on the ground line, and clear by the last frame. The grey ramp (dark outline, mid-grey body, near-white highlights) is ready for recolouring. To tune it, try the droplet count, the speed for reach, and the gravity for how quickly they drop.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=b6ef8c3b-d7b0-46d9-877b-f979d2b1fc98"
+}

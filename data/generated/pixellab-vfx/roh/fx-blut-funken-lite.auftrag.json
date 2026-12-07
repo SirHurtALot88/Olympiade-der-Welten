@@ -1,0 +1,26 @@
+{
+ "prompt": "A short burst of sparks from metal being hit, pixel art arena fighter, plays once, about 0.4 seconds. Bright short spark streaks fly out in all directions from the centre, a few fall with gravity, all fade fast. Greyscale only: white cores, light and mid grey tails, so the game can tint them orange or gold. Transparent background, crisp pixels, no glow halo, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "a81a34ab-bb52-49d7-9004-4657b10c60e2",
+ "effect_id": "18460ebf-7e81-4401-b9a5-4919049e7000",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.3363417708296765,
+ "usage": {
+  "type": "generations",
+  "generations": 1.3363417708333336
+ },
+ "canvas": {
+  "h": 48,
+  "w": 48
+ },
+ "frames": 6,
+ "fps": 15,
+ "loop": false,
+ "anchor": {
+  "x": 24,
+  "y": 24,
+  "kind": "origin"
+ },
+ "message": "A one-shot spark burst on a 48×48 transparent canvas, about 0.4 s: short bright grey streaks fly out from the centre, the lower ones falling with a little gravity, and everything fades within the clip. It is greyscale only (white cores, light and mid grey tails) with no glow or outline, so the game can tint it gold or orange. Try the burst speed slider for reach, and the spark colour slider to change the grey ramp.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=18460ebf-7e81-4401-b9a5-4919049e7000"
+}

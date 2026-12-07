@@ -1,0 +1,24 @@
+[
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and slashes both slim blades in a fast crossing cut, only a thin silver glint along the blades, aimed at an unseen target beyond her at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter, no red impact burst, no red color effects. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "akali",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ }
+]

@@ -120,6 +120,8 @@
             <button class="btn" id="mdffaStart" type="button">Erste Runde aufdecken</button>
             <button class="btn g" id="mdffaAlles" type="button">Alles zeigen</button>
             <button class="btn g" id="mdffaSpeedBtn" type="button">Tempo 1×</button>
+            <!-- BLUT-EFFEKTE (07.12.): Schalter Blutmenge je Zuschauer, wie im Mockup public/mockups/blut-effekte-07-12.html -->
+            <div class="blutmenge" data-blutmenge="mini-dm" role="group" aria-label="Blutmenge, je Zuschauer" title="Blutmenge (nur Anzeige, gilt fuer diesen Browser): aus = nur Trockenes (Funken, Splitter, Blaetter, Glut), wenig = Volltreffer wie Treffer, voll = alles" hidden><span class="bm-titel">Blut</span><button type="button" data-m="aus" aria-pressed="false">Aus</button><button type="button" data-m="wenig" aria-pressed="false">Wenig</button><button type="button" data-m="voll" aria-pressed="true">Voll</button></div>
           </div>
         </div>
         <div class="mdffa-teams" id="mdffaTeams"></div>
@@ -328,6 +330,9 @@
         <button class="btn g" id="reset">Zurücksetzen</button>
         <button class="btn g" id="spd" title="Tempo umschalten (T)">Tempo 1×</button>
         <button class="btn g" id="lsKnopf" type="button" aria-pressed="true" title="Live-Stand: Band → Tafel → aus (Taste L, Messpunkt 1–4, 0 = Auto)">Stand: Band</button>
+        <!-- BLUT-EFFEKTE (07.12.): Schalter Blutmenge je Zuschauer (localStorage), nur TDM/Battlefield/Mini-DM sichtbar
+             (blutSchalterPflegen() in der Engine). Mockup: public/mockups/blut-effekte-07-12.html, Tafel "Blutmenge". -->
+        <div class="blutmenge" data-blutmenge="kampf" role="group" aria-label="Blutmenge, je Zuschauer" title="Blutmenge (nur Anzeige, gilt fuer diesen Browser): aus = nur Trockenes (Funken, Splitter, Blaetter, Glut), wenig = Volltreffer wie Treffer, voll = alles" hidden><span class="bm-titel">Blut</span><button type="button" data-m="aus" aria-pressed="false">Aus</button><button type="button" data-m="wenig" aria-pressed="false">Wenig</button><button type="button" data-m="voll" aria-pressed="true">Voll</button></div>
         <button class="btn g" id="ton" title="Ton an/aus" aria-pressed="false">🔊 Ton</button>
         <input type="range" id="vol" min="0" max="100" value="60" title="Lautstärke"
           style="width:90px;accent-color:var(--home,#4c8);align-self:center" aria-label="Lautstärke">

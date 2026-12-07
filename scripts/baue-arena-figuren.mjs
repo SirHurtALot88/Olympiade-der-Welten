@@ -16,10 +16,19 @@
 // der Simulation. Neu bauen nach jedem Figuren-Export:
 //   node scripts/baue-arena-figuren.mjs
 // tests/arena-pixel-figuren.test.ts prueft, dass die eingecheckte Datei zum Index passt.
+//
+// STOFF JE SPIELER (Blut- und Treffer-Effekte, 07.12., docs/design/blut-effekte-bau-07-12.md): eine zweite Tabelle
+// `window.__ARENA_STOFFE` fuer ALLE Spieler (nicht nur die mit PixelLab-Figur) -- welcher Stoff bei einem Treffer
+// spritzt (rot, gruen, Oel, Glut ...), aus lib/battle/kreatur-stoff.ts plus data/figuren-stoff-overrides.json, dazu
+// die Farbstufen je Stoff und die Sperre fuer Figuren mit eingebackenem Blut
+// (data/generated/figuren-eingebackenes-blut.json, fehlt sie: leer). Ebenfalls reine Anzeige-Daten; die Datei gehoert
+// nicht zum Eingabe-Hash des Vorlaufs (lib/battle/arena-eingabe-hash.ts hasht nur Engine und Rezepte).
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { STOFF_ART, STOFF_STANDARD, STOFFE, blutSperreJeSlug, pruefeUeberschreibung, stoffFuer } from "../lib/battle/kreatur-stoff.ts";
 
 const hier = dirname(fileURLToPath(import.meta.url));
 const wurzel = resolve(hier, "..");
@@ -78,10 +87,60 @@ export function baueArenaFigurenTabelle(index, spieler) {
   return tabelle;
 }
 
-export function baueArenaFigurenQuelle(index, spieler) {
+/**
+ * Stoff-Tabelle fuer den Motor: `je` listet je Stoff die Spielernamen (der Standard `std` faellt weg, das ist die
+ * grosse Mehrheit), `farben` eigene Farben einzelner Figuren, `pal` die Farbstufen je Stoff, `blut` je Spielername
+ * die Ereignisse mit eingebackenem Blut ("t" Treffer, "d" Tod).
+ * @param {{id:string,name:string,race?:string,subclasses?:string[]}[]} spieler
+ * @param {{spieler?:Record<string,{stoff:string,farben?:string[]}>}} ueberschreibungen
+ * @param {unknown} blutRoh Inhalt von data/generated/figuren-eingebackenes-blut.json (oder null)
+ * @param {Record<string,{s:string}>} figurenTabelle Ergebnis von baueArenaFigurenTabelle (Name -> Slug)
+ */
+export function baueArenaStoffTabelle(spieler, ueberschreibungen, blutRoh, figurenTabelle) {
+  const ue = (ueberschreibungen && ueberschreibungen.spieler) || {};
+  for (const [id, e] of Object.entries(ue)) {
+    const fehler = pruefeUeberschreibung(e);
+    if (fehler) throw new Error(`data/figuren-stoff-overrides.json, ${id}: ${fehler}`);
+  }
+  const je = {};
+  const farben = {};
+  const gesehen = new Set();
+  for (const p of [...spieler].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (gesehen.has(p.name)) continue; // doppelte Namen: der erste nach ID gewinnt (wie bei den Figuren)
+    gesehen.add(p.name);
+    const e = stoffFuer({ id: p.id, race: p.race, subclasses: p.subclasses }, ue);
+    if (e.stoff !== STOFF_STANDARD) (je[e.stoff] ||= []).push(p.name);
+    if (e.farben) farben[p.name] = e.farben;
+  }
+  for (const k of Object.keys(je)) je[k].sort();
+  const sperre = blutSperreJeSlug(blutRoh);
+  const blut = {};
+  for (const name of Object.keys(figurenTabelle).sort()) {
+    const slug = figurenTabelle[name].s;
+    if (sperre[slug]) blut[name] = sperre[slug];
+  }
+  const pal = {};
+  for (const st of STOFFE) pal[st] = STOFF_ART[st].zweit ? [...STOFF_ART[st].pal, ...STOFF_ART[st].zweit] : [...STOFF_ART[st].pal];
+  const nass = STOFFE.filter((st) => STOFF_ART[st].nass);
+  const trocken = STOFFE.filter((st) => STOFF_ART[st].trocken);
+  const jeSortiert = {};
+  for (const st of STOFFE) if (je[st]) jeSortiert[st] = je[st];
+  return { std: STOFF_STANDARD, pal, nass, trocken, je: jeSortiert, farben, blut };
+}
+
+export function leseStoffZusatz() {
+  const ueberschreibungen = JSON.parse(readFileSync(resolve(wurzel, "data", "figuren-stoff-overrides.json"), "utf8"));
+  const blutPfad = resolve(wurzel, "data", "generated", "figuren-eingebackenes-blut.json");
+  const blutRoh = existsSync(blutPfad) ? JSON.parse(readFileSync(blutPfad, "utf8")) : null;
+  return { ueberschreibungen, blutRoh };
+}
+
+export function baueArenaFigurenQuelle(index, spieler, zusatz = leseStoffZusatz()) {
   const tabelle = baueArenaFigurenTabelle(index, spieler);
   const namen = Object.keys(tabelle).sort();
   const zeilen = namen.map((n) => `  ${JSON.stringify(n)}:${JSON.stringify(tabelle[n])}`);
+  const stoffe = baueArenaStoffTabelle(spieler, zusatz.ueberschreibungen, zusatz.blutRoh, tabelle);
+  const stoffZeilen = Object.entries(stoffe).map(([k, v]) => `  ${JSON.stringify(k)}:${JSON.stringify(v)}`);
   return [
     "// GENERIERT von scripts/baue-arena-figuren.mjs — nicht von Hand bearbeiten.",
     "// PixelLab-Figuren fuer den Arena-Motor: Spielername -> Ordner unter public/sprites/figuren/.",
@@ -89,6 +148,11 @@ export function baueArenaFigurenQuelle(index, spieler) {
     "// + data/generated/oly-player-stats.json (Name <-> Spieler-ID).",
     "window.__ARENA_FIGUREN={",
     zeilen.join(",\n"),
+    "};",
+    "// Stoff des Treffer-Effekts je Spieler (Blut- und Treffer-Effekte 07.12.): lib/battle/kreatur-stoff.ts,",
+    "// data/figuren-stoff-overrides.json, data/generated/figuren-eingebackenes-blut.json. Reine Anzeige.",
+    "window.__ARENA_STOFFE={",
+    stoffZeilen.join(",\n"),
     "};",
     "",
   ].join("\n");

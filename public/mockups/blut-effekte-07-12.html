@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blut und Treffer als eigener Effekt (Mockup 07.12.)</title>
+<!--
+  BLUT UND TREFFER ALS EIGENER EFFEKT (Mockup 07.12., Auftrag Chris 07.12.). Kein App-Code, keine Engine-Aenderung, keine Bestellung.
+  Erklaerung: docs/design/blut-effekte-konzept-07-12.md. Aufnahmen: docs/design/blut-effekte-07-12/.
+
+  ECHT: alle Figuren (public/sprites/figuren/<slug>/, PixelLab), der Hieb-Bogen (public/sprites/arena/fx_hieb.png), der
+    Klingenfunke (fx_klingen.png), der Sandboden (boden_sand.png). Rassen und Unterklassen aus data/generated/oly-player-stats.json.
+  ENTWURF: jeder Spritzer, Tropfen, Funke, Splitter, jedes Blatt, jeder Baustein und jede Lache ist hier mit Rechtecken
+    GEZEICHNET (Platzhalter). Im Spiel kommen diese Effekte als neutrale PixelLab-Streifen und werden je Kreatur eingefaerbt.
+  Die Figuren zeigen bewusst nur Bilder ohne eingebackenes Blut (Stand, fruehe Treffer-Bilder, letztes Tod-Bild).
+
+  URL: ?still=1 (ohne Mockup-Leiste, eingefrorenes Bild)  &menge=voll|wenig|aus
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+}
+/* 1rem = 10px bei 1920 Breite; die Seite waechst mit dem Fenster (2560 -> 13,3px). */
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem;line-height:1.25}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.gk{font-size:1.2rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zum UI) ---------- */
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:4px}
+.demo button{padding:3px 10px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+body.still .demo{display:none}
+
+/* ---------- Geruest ---------- */
+.app{display:grid;grid-template-rows:6.6rem minmax(0,1fr);height:calc(100vh - 38px);background:var(--grund)}
+body.still .app{height:100vh}
+.kopf{display:flex;align-items:center;gap:2rem;padding:0 1.8rem;border-bottom:1px solid var(--linie);background:linear-gradient(90deg,#0d1119,#080b11)}
+.kopf h1{margin:0;font-family:var(--haus);font-size:3.4rem;color:var(--creme);font-weight:700;white-space:nowrap}
+.kopf p{margin:0;color:var(--leise);font-size:1.7rem}
+.kopf .marke{margin-left:auto;display:flex;gap:.8rem;align-items:center}
+.pille{padding:.35rem 1.1rem;border-radius:99rem;border:1px solid var(--linie-2);font-size:1.3rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--creme);white-space:nowrap}
+.pille.entwurf{border-color:var(--gold);color:var(--gold);border-style:dashed}
+.haupt{display:grid;grid-template-columns:60rem minmax(0,1fr);gap:1.2rem;padding:1.2rem;min-height:0}
+.spalte{display:grid;gap:1.2rem;min-height:0;min-width:0}
+.links{grid-template-rows:minmax(0,1fr) auto auto}
+.rechts{grid-template-rows:auto minmax(0,1fr)}
+.tafel{background:var(--flaeche-1);border:1px solid var(--linie);border-radius:1rem;padding:1.1rem 1.3rem;min-height:0;min-width:0;display:flex;flex-direction:column}
+.tafel>header{display:flex;align-items:baseline;gap:1rem;margin-bottom:.8rem}
+.tafel>header h2{margin:0;font-family:var(--haus);font-size:2.2rem;color:var(--creme);font-weight:700;white-space:nowrap}
+.tafel>header span{color:var(--leise);font-size:1.4rem}
+.tafel>header .rechtsb{margin-left:auto}
+
+/* ---------- Arena-Ausschnitt ---------- */
+.arena{position:relative;flex:1;min-height:0;border-radius:.7rem;overflow:hidden;border:1px solid var(--linie-2);background:#2a2018}
+.nadel{position:absolute;width:2.6rem;height:2.6rem;margin:-1.3rem 0 0 -1.3rem;border-radius:50%;background:#0b0e14;border:2px solid var(--gold);color:var(--gold);font-weight:700;font-size:1.5rem;display:grid;place-items:center}
+.nadel.alt{border-color:var(--leise);color:var(--tinte)}
+.nadeln{display:grid;grid-template-columns:1fr 1.25fr;gap:0 1.6rem;margin:.9rem 0 0;font-size:1.45rem;color:var(--tinte)}
+.nadeln ul{margin:0;padding:0;list-style:none;display:grid;gap:.3rem;align-content:start}
+.nadeln li{display:flex;gap:.7rem;align-items:baseline}
+.nadeln b{flex:none;width:2rem;height:2rem;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);font-size:1.25rem;display:grid;place-items:center;transform:translateY(.25rem)}
+.nadeln b.alt{border-color:var(--leise);color:var(--tinte)}
+.nadeln em{font-style:normal;color:var(--leise)}
+
+/* ---------- Ereignis-Tabelle ---------- */
+table.er{width:100%;border-collapse:collapse;font-size:1.45rem}
+table.er th{font-size:1.15rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:left;padding:0 .8rem .4rem 0}
+table.er td{padding:.45rem .8rem .45rem 0;border-top:1px solid var(--linie);vertical-align:top}
+table.er td:first-child{white-space:nowrap}
+table.er .st{display:inline-block;min-width:6.4rem;text-align:center;padding:.05rem .7rem;border-radius:.5rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:1.25rem;border:1px solid var(--linie-2)}
+.st.s0{color:var(--leise)} .st.s1{color:#ffb0a8;border-color:#7a2d2a} .st.s2{color:#fff;background:#8f1620;border-color:#c7232f} .st.s3{color:#17120a;background:var(--gold);border-color:var(--gold)}
+table.er code{font-family:var(--zahl);color:var(--gold);font-size:1.35rem}
+.fuss{margin:.6rem 0 0;color:var(--leise);font-size:1.3rem}
+
+/* ---------- Schalter ---------- */
+.schalter{display:flex;align-items:center;gap:1.4rem}
+.seg{display:flex;border:1px solid var(--linie-2);border-radius:.7rem;overflow:hidden;flex:none}
+.seg button{padding:.5rem 1.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:1.4rem;color:var(--leise);border-right:1px solid var(--linie)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--gold);color:#17120a}
+.schalter p{margin:0;font-size:1.4rem;color:var(--leise)}
+.schalter p b{color:var(--tinte);font-weight:600}
+
+/* ---------- Matrix ---------- */
+.matrix{display:grid;grid-template-columns:13.5rem repeat(7,minmax(0,1fr));gap:.5rem}
+.mk{padding:.2rem .2rem .5rem;min-width:0}
+.mk .farben{display:flex;gap:.25rem;margin-bottom:.35rem}
+.mk .farben i{height:.9rem;flex:1;border-radius:.2rem;border:1px solid rgba(255,255,255,.14)}
+.mk strong{display:block;font-size:1.65rem;font-weight:700;color:var(--creme);white-space:nowrap}
+.mk small{display:block;font-size:1.25rem;color:var(--leise);white-space:nowrap}
+.mz{display:flex;flex-direction:column;justify-content:center;padding-right:.6rem;min-width:0}
+.mz strong{font-family:var(--haus);font-size:1.9rem;color:var(--creme);line-height:1.05}
+.mz span{font-size:1.3rem;color:var(--leise);line-height:1.2;margin-top:.2rem}
+.zelle{aspect-ratio:96/64;border-radius:.5rem;overflow:hidden;border:1px solid var(--linie);background:#2a2018;min-width:0}
+
+/* ---------- Kreative Tode ---------- */
+.tode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;flex:1;min-height:0}
+.tod{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.8rem;padding:.9rem 1rem}
+.tod h3{margin:0;font-family:var(--haus);font-size:2rem;color:var(--creme);font-weight:700;white-space:nowrap}
+.tod h3 small{font-family:var(--zahl);font-size:1.35rem;color:var(--leise);font-weight:500;margin-left:.6rem}
+.tod .film{flex:1;min-height:0;margin:.6rem 0 .4rem;border-radius:.5rem;overflow:hidden;border:1px solid var(--linie);background:#2a2018}
+.tod ol{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:0;padding:0;list-style:none;font-size:1.3rem;color:var(--tinte);text-align:center;line-height:1.15}
+.tod ol b{color:var(--gold);margin-right:.3rem}
+.tod p{margin:.5rem 0 0;font-size:1.35rem;color:var(--leise)}
+.tod p b{color:var(--tinte);font-weight:600}
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>Mockup</b>
+  <button id="d-lauf" aria-pressed="true">Bewegung</button>
+  <span>Blutmenge links unten umschalten. Alle Spritzer, Funken, Splitter und Lachen sind gezeichnete Platzhalter.</span>
+</div>
+
+<div class="app">
+  <div class="kopf">
+    <h1>Blut und Treffer</h1>
+    <p>Nicht mehr in die Figur gebacken, sondern ein eigener Effekt aus dem Spiel: Farbe je Kreatur, Menge je Ereignis.</p>
+    <div class="marke">
+      <span class="pille">Figuren, Hieb, Boden: echt</span>
+      <span class="pille entwurf">Effekte: Entwurf, gezeichnet</span>
+    </div>
+  </div>
+
+  <div class="haupt">
+    <!-- ================= LINKS ================= -->
+    <div class="spalte links">
+      <section class="tafel">
+        <header><h2>In der Arena</h2><span>Team-Deathmatch, Ausschnitt</span></header>
+        <div class="arena">
+          <canvas id="arena"></canvas>
+          <span class="nadel alt" id="n1">1</span><span class="nadel alt" id="n2">2</span>
+          <span class="nadel" id="n3">3</span><span class="nadel" id="n4">4</span><span class="nadel" id="n5">5</span>
+        </div>
+        <div class="nadeln">
+          <ul>
+            <li><b class="alt">1</b><span>Hieb-Bogen in Teamfarbe <em>(heute schon da)</em></span></li>
+            <li><b class="alt">2</b><span>Schadenszahl <em>(heute schon da)</em></span></li>
+            <li><span><em>Keine Zeitlupe, kein Anhalten: der Effekt läuft neben dem Spiel her.</em></span></li>
+          </ul>
+          <ul>
+            <li><b>3</b><span>Neu: Spritzer in Kreaturfarbe, fliegt vom Angreifer weg</span></li>
+            <li><b>4</b><span>Neu: Flecken bleiben etwa 8 Sekunden am Boden</span></li>
+            <li><b>5</b><span>Neu: Tod eines Roboters, Öllache und Funken</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="tafel">
+        <header><h2>Ereignis und Menge</h2><span>was der Motor heute schon meldet</span></header>
+        <table class="er">
+          <tr><th>Menge</th><th>Auslöser im Motor</th><th>Effekt</th></tr>
+          <tr><td><span class="st s0">nichts</span></td><td>„unverwundbar“, Schild fängt alles, Geschoss „daneben“, Ausweichrolle</td><td>kein Stoff. Bei Block nur der Klingenfunke.</td></tr>
+          <tr><td><span class="st s1">wenig</span></td><td>Treffer mit Schaden (<code>nahschlag</code>, Geschoss)</td><td>Spritzer klein, ab 15 % der Lebenspunkte mittel, 1 bis 2 Tropfen</td></tr>
+          <tr><td><span class="st s2">viel</span></td><td>großer Treffer (<code>grosserTreffer</code>)</td><td>Spritzer groß, Fontäne, Flecken am Boden</td></tr>
+          <tr><td><span class="st s3">Tod</span></td><td>Ausschaltung (<code>schalteAus</code>)</td><td>Lache oder das eigene Ende der Figur</td></tr>
+        </table>
+        <p class="fuss">Kritische Treffer würfelt der Motor zurzeit nicht. „Volltreffer“ ist deshalb der große Treffer: mindestens 35 % der Lebenspunkte auf einen Schlag, oder der Schlag drückt das Ziel unter 15 %.</p>
+      </section>
+
+      <section class="tafel">
+        <div class="schalter">
+          <div>
+            <div class="gk" style="margin-bottom:.4rem">Blutmenge, je Zuschauer</div>
+            <div class="seg" id="menge">
+              <button data-m="aus">Aus</button><button data-m="wenig">Wenig</button><button data-m="voll">Voll</button>
+            </div>
+          </div>
+          <p id="menge-text"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= RECHTS ================= -->
+    <div class="spalte rechts">
+      <section class="tafel">
+        <header><h2>Derselbe Treffer, sieben Stoffe</h2><span>Farbe kommt von der Kreatur, Menge vom Ereignis</span><span class="rechtsb gk">Schlag kommt von rechts</span></header>
+        <div class="matrix" id="matrix"></div>
+      </section>
+
+      <section class="tafel">
+        <header><h2>Tod mit Charakter</h2><span>statt Lache: ein Ende, das zur Figur passt. Die Bewegung steckt in der Tod-Animation, der Effekt legt die Teile dazu.</span></header>
+        <div class="tode">
+          <div class="tod">
+            <h3>Welken<small>Bluschel, Walddrache</small></h3>
+            <div class="film"><canvas id="tod-welken"></canvas></div>
+            <ol><li><b>1</b>Blüten fliegen</li><li><b>2</b>wird gelb</li><li><b>3</b>wird braun, sinkt</li><li><b>4</b>Laubhaufen</li></ol>
+            <p><b>Stoff „Blätter“.</b> Kein Tropfen Blut. Schon der Treffer wirft Blüten statt Spritzer.</p>
+          </div>
+          <div class="tod">
+            <h3>Zerfällt in Bausteine<small>Morphobrick</small></h3>
+            <div class="film"><canvas id="tod-steine"></canvas></div>
+            <ol><li><b>1</b>Steine platzen ab</li><li><b>2</b>bröckelt</li><li><b>3</b>sackt zusammen</li><li><b>4</b>Steine liegen verstreut</li></ol>
+            <p><b>Stoff „Bausteine“.</b> Splitter-Streifen in den vier Farben der Figur, bleiben liegen.</p>
+          </div>
+          <div class="tod">
+            <h3>Funken und Öl<small>Brobot, Roboter</small></h3>
+            <div class="film"><canvas id="tod-oel"></canvas></div>
+            <ol><li><b>1</b>Funken sprühen</li><li><b>2</b>Öl tropft, Rauch</li><li><b>3</b>knickt ein</li><li><b>4</b>Öllache, letzter Funke</li></ol>
+            <p><b>Stoff „Öl und Funken“.</b> Die Lache schillert, der letzte Funke zuckt nach.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const Q=new URLSearchParams(location.search);
+const STILL=Q.get("still")==="1";
+if(STILL)document.body.classList.add("still");
+let MENGE=["aus","wenig","voll"].includes(Q.get("menge"))?Q.get("menge"):"voll";
+let LAUF=!STILL;
+
+/* ---------------- Stoffe: Farbe je Kreatur (Vorschlag der Farbwerte) ---------------- */
+// pal = [dunkel, mittel, hell]; im Spiel wird ein neutraler Graustufen-Streifen ueber genau diese drei Stufen eingefaerbt.
+const STOFF={
+  rot:       {titel:"Rot",           wer:"Menschen, Elfen",     art:"nass",  pal:["#5e0b12","#b8161f","#ff6a58"]},
+  gruen:     {titel:"Grün",          wer:"Aliens, Echsen",      art:"nass",  pal:["#1c4a10","#4fae22","#b9f45c"]},
+  blau:      {titel:"Blau",          wer:"Aqua",                art:"nass",  pal:["#102e6c","#2f7fe0","#a6dcff"]},
+  schwarzrot:{titel:"Schwarz-Rot",   wer:"Untote, Dämonen",     art:"nass",  pal:["#070304","#2c060c","#a3121c"], rauch:true},
+  oel:       {titel:"Öl und Funken", wer:"Konstrukte, Roboter", art:"oel",   pal:["#050608","#1e1b18","#566a80"], funke:["#ff9d1e","#ffd75a","#fffbe0"]},
+  stein:     {titel:"Steinsplitter", wer:"Golems",              art:"stein", pal:["#33261e","#7b5f49","#c2a686"]},
+  gold:      {titel:"Gold",          wer:"Göttliche",           art:"nass",  pal:["#7c4a06","#f0b52c","#fff4b4"], glanz:true},
+};
+const SPALTEN=[
+  {slug:"skenhylde",     name:"Skenhylde",      stoff:"rot",tf:2},
+  {slug:"gram",          name:"Gram",           stoff:"gruen",tf:2},
+  {slug:"chyros",        name:"Chyros",         stoff:"blau",tf:2},
+  {slug:"tremble",       name:"Tremble",        stoff:"schwarzrot",tf:1},
+  {slug:"brobot",        name:"Brobot",         stoff:"oel",tf:3},
+  {slug:"rustfire-golem",name:"Rustfire Golem", stoff:"stein",tf:2},
+  {slug:"faith",         name:"Faith",          stoff:"gold",tf:0},
+];
+const ZEILEN=[
+  {titel:"Block, Ausweichen", text:"nichts"},
+  {titel:"Treffer",           text:"wenig: Spritzer klein, Tropfen"},
+  {titel:"Volltreffer",       text:"viel: Spritzer groß, Fontäne, Flecken"},
+  {titel:"Tod",               text:"Lache, Trümmer oder eigenes Ende"},
+];
+const MENGE_TEXT={
+  voll:"<b>Voll:</b> alles wie rechts gezeigt.",
+  wenig:"<b>Wenig:</b> Volltreffer sieht aus wie ein Treffer, keine Fontäne, Lache halb so groß, Flecken verschwinden schneller.",
+  aus:"<b>Aus:</b> nichts Nasses mehr, keine Lache. Trockenes (Funken, Splitter, Blätter, Bausteine) bleibt in kleiner Menge. Hieb und Schadenszahl wie heute.",
+};
+
+/* ---------------- Bilder ---------------- */
+const BILD={};
+function lade(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{BILD[key]=i;r()};i.onerror=()=>{console.error("fehlt",src);r()};i.src=src;});}
+const FIG="../sprites/figuren/", AR="../sprites/arena/";
+const ladeliste=[lade("sand",AR+"boden_sand.png"),lade("hieb",AR+"fx_hieb.png"),lade("klingen",AR+"fx_klingen.png")];
+for(const s of [...SPALTEN.map(s=>s.slug),"bluschel","morphobrick"])
+  for(const a of ["east","treffer-east","tod-east","angriff-east"])ladeliste.push(lade(s+"/"+a,FIG+s+"/"+a+".png"));
+
+/* ---------------- Zeichen-Werkzeug ---------------- */
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function px(c,x,y,w,h,col,a){c.globalAlpha=a==null?1:Math.max(0,Math.min(1,a));c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);c.globalAlpha=1;}
+// Leinwand: logische Einheiten (eine Einheit = ein "Effekt-Pixel"), Speicher in Geraetepixeln.
+function leinwand(el,LW,LH){
+  const b=el.getBoundingClientRect(), k=Math.max(1,Math.ceil(b.width*2/LW));
+  el.width=LW*k; el.height=LH*k;
+  const c=el.getContext("2d"); c.setTransform(k,0,0,k,0,0); c.imageSmoothingEnabled=false;
+  return c;
+}
+let sandMuster=null;
+function boden(c,W,H){
+  if(BILD.sand){ if(!sandMuster)sandMuster=c.createPattern(BILD.sand,"repeat"); c.fillStyle=sandMuster; c.fillRect(0,0,W,H); }
+  else{ c.fillStyle="#6b5539"; c.fillRect(0,0,W,H); }
+  c.fillStyle="rgba(22,14,8,.50)"; c.fillRect(0,0,W,H);
+}
+const FH=62;                         // Hoehe eines Figurenbilds in Einheiten
+function bilder(key){const i=BILD[key];return i?Math.round(i.naturalWidth/i.naturalHeight):1;}
+function figur(c,key,f,cx,fussY,spiegel,alpha){
+  const i=BILD[key]; if(!i)return;
+  const h=i.naturalHeight, n=Math.round(i.naturalWidth/h); f=Math.max(0,Math.min(n-1,f));
+  c.save(); c.globalAlpha=alpha==null?1:alpha; c.translate(Math.round(cx),Math.round(fussY-FH*0.86));
+  if(spiegel)c.scale(-1,1);
+  c.drawImage(i,f*h,0,h,h,-FH/2,0,FH,FH);
+  c.restore();
+}
+function schatten(c,cx,y,rx,farbe){c.save();c.globalAlpha=farbe?.55:.32;c.fillStyle=farbe||"#000";c.beginPath();c.ellipse(cx,y,rx,rx*.3,0,0,Math.PI*2);c.fill();c.restore();}
+const hiebCache={};
+function hiebBild(farbe){
+  if(!BILD.hieb)return null; if(hiebCache[farbe])return hiebCache[farbe];
+  const im=BILD.hieb,l=document.createElement("canvas");l.width=im.naturalWidth;l.height=im.naturalHeight;
+  const x=l.getContext("2d");x.drawImage(im,0,0);x.globalCompositeOperation="multiply";x.fillStyle=farbe;x.fillRect(0,0,l.width,l.height);
+  x.globalCompositeOperation="destination-in";x.drawImage(im,0,0);return hiebCache[farbe]=l;
+}
+// Hieb-Bogen (echtes Asset). dir=+1: Bogen oeffnet nach rechts (Angreifer links), -1 gespiegelt.
+function hieb(c,x,y,p,dir,schwer,farbe){
+  const b=hiebBild(farbe); if(!b||p<0||p>=1)return;
+  const f=Math.min(6,Math.floor(p*7)), g=schwer?44:32;
+  c.save();c.globalAlpha=.92;c.translate(x,y);c.scale(dir,1);c.drawImage(b,f*56,0,56,56,-g/2-2,-g/2,g,g);c.restore();
+}
+function zahl(c,x,y,txt,gross,farbe){
+  c.save();c.font=(gross?"700 11px":"600 8px")+" 'RaniraSeason',Georgia,serif";c.textAlign="center";
+  c.lineWidth=2;c.strokeStyle="rgba(0,0,0,.75)";c.strokeText(txt,x,y);c.fillStyle=farbe;c.fillText(txt,x,y);c.restore();
+}
+
+/* ---------------- ENTWURF: gezeichnete Platzhalter-Effekte ---------------- */
+const G=240;
+// Fliegende Teile. form: "tropfen" | "splitter" | "blatt" | "baustein". Gelandete bleiben liegen.
+function wurf(c,o){
+  const r=rng(o.seed);
+  for(let i=0;i<o.n;i++){
+    const a=-0.12+r()*1.2, v=o.v*(0.4+r()*0.8), vx=o.dir*Math.cos(a)*v*(o.breit||1), vy=-Math.sin(a)*v;
+    const gr=r()<(o.gross||0)?2:1, ton=r(), tief=(r()-.5)*(o.tiefe==null?12:o.tiefe), verz=r()*0.07, fz=Math.floor(r()*4), dr=r();
+    const tt=o.t-verz; if(tt<0)continue;
+    const gy=o.gy+tief, g=o.form==="blatt"?70:G;
+    const tl=(-vy+Math.sqrt(Math.max(0,vy*vy+2*g*(gy-o.y))))/g;
+    const q=Math.min(tt,tl), X=o.x+vx*q+(o.form==="blatt"?Math.sin(q*9+dr*6)*3:0), Y=o.y+vy*q+.5*g*q*q, liegt=tt>=tl;
+    if(o.form==="tropfen"){
+      if(liegt){px(c,X,gy,gr+1,1,o.pal[0],.9);if(gr>1)px(c,X+1,gy-1,1,1,o.pal[1],.9);continue;}
+      for(let k=2;k>=1;k--){const q2=q-k*0.022;if(q2>0)px(c,o.x+vx*q2,o.y+vy*q2+.5*g*q2*q2,1,1,o.pal[0],.75);}
+      px(c,X,Y,gr,gr,ton<.22?o.pal[2]:o.pal[1]);
+      if(o.kern&&gr>1)px(c,X,Y,1,1,o.pal[2]);
+    }else if(o.form==="splitter"){
+      const w=2+Math.floor(dr*3)+(o.grob||0), h=2+Math.floor(ton*2)+(o.grob||0);
+      px(c,X,Y-(liegt?h-1:0),w,h,o.pal[1]); px(c,X,Y-(liegt?h-1:0),w,1,o.pal[2]); px(c,X+w-1,Y-(liegt?h-1:0)+h-1,1,1,o.pal[0]); px(c,X,Y-(liegt?h-1:0)+h-1,w-1,1,o.pal[0],.6);
+    }else if(o.form==="blatt"){
+      const col=o.farben[Math.min(o.farben.length-1,Math.floor(ton*o.farben.length))];
+      px(c,X,Y,2,1,col); px(c,X+(fz&1),Y+(liegt?0:1),1,1,col,.8);
+    }else if(o.form==="baustein"){
+      const col=o.farben[fz%o.farben.length];
+      px(c,X,Y-(liegt?2:0),3,2,col); px(c,X,Y-(liegt?2:0),3,1,"#ffffff",.35); px(c,X,Y-(liegt?2:0)+2,3,1,"#000",.35);
+    }
+  }
+}
+function fontaene(c,o){
+  const r=rng(o.seed+7);
+  for(let i=0;i<20;i++){
+    const j1=r(),j2=r(), q=o.t-i*0.02; if(q<0||q>0.62)continue;
+    const vx=o.dir*(44+j1*10), vy=-(112+j2*14), X=o.x+vx*q, Y=o.y+vy*q+.5*G*q*q;
+    const s=i%3===0?3:2; px(c,X,Y,s,s,o.pal[1]); px(c,X,Y,1,1,o.pal[2]); px(c,X+(o.dir>0?-1:s),Y+1,1,1,o.pal[0],.8);
+  }
+}
+function funken(c,o){
+  const r=rng(o.seed+3); c.save(); c.globalCompositeOperation="lighter"; c.lineWidth=1; c.lineCap="butt";
+  for(let i=0;i<o.n;i++){
+    const a=r()*Math.PI*2, v=50+r()*110, leben=.22+r()*.34, ton=r(); if(o.t>leben)continue;
+    const q=o.t, X=o.x+Math.cos(a)*v*q, Y=o.y+Math.sin(a)*v*q*0.8+60*q*q, L=3+ton*4;
+    c.globalAlpha=1-q/leben; c.strokeStyle=o.pal[ton<.3?2:ton<.7?1:0];
+    c.beginPath(); c.moveTo(X,Y); c.lineTo(X-Math.cos(a)*L,Y-Math.sin(a)*L*0.8); c.stroke();
+  }
+  c.globalAlpha=Math.max(0,1-o.t/0.18); c.fillStyle=o.pal[2]; c.fillRect(Math.round(o.x)-2,Math.round(o.y)-2,4,4);
+  c.restore();
+}
+function glanz(c,o){
+  const r=rng(o.seed+11); c.save(); c.globalCompositeOperation="lighter";
+  for(let i=0;i<o.n;i++){
+    const X=o.x+(r()-.5)*o.w, Y=o.y+(r()-.5)*o.h-(o.steigt?((o.t*14*(.4+r()))%18):0), ph=r(), s=1+Math.floor(r()*2);
+    const a=.35+.65*Math.abs(Math.sin(o.t*6+ph*6.28)); c.globalAlpha=a; c.fillStyle="#fff7c8";
+    c.fillRect(Math.round(X)-s,Math.round(Y),2*s+1,1); c.fillRect(Math.round(X),Math.round(Y)-s,1,2*s+1);
+  }
+  c.restore();
+}
+function rauch(c,o){
+  const r=rng(o.seed+5);
+  for(let i=0;i<o.n;i++){
+    const ph=r(), sp=.5+r()*.8, q=((o.t*sp+ph)%1), X=o.x+(r()-.5)*o.w+Math.sin(q*5+ph*6)*2, Y=o.y-q*o.hoch, s=2+Math.floor(q*4);
+    px(c,X-s/2,Y-s/2,s,s,o.farbe,(1-q)*.42);
+  }
+}
+function staub(c,o){
+  c.save(); const r=rng(o.seed+9);
+  for(let i=0;i<o.n;i++){const X=o.x+(r()-.5)*o.w-o.dir*o.t*10, Y=o.y+(r()-.5)*o.h-o.t*5, R=3+r()*4+o.t*5;
+    c.globalAlpha=Math.max(0,.2*(1-o.t/1.1)); c.fillStyle="#d9c7ae"; c.beginPath(); c.arc(X,Y,R,0,6.28); c.fill();}
+  c.restore();
+}
+// Lache: unregelmaessige Flaeche aus ueberlagerten Ellipsen, auf dem Einheiten-Raster.
+function lache(c,cx,cy,rx,ry,pal,seed,p,schiller){
+  const r=rng(seed), bl=[]; rx*=p; ry*=p;
+  for(let i=0;i<7;i++)bl.push({x:(r()-.5)*rx*1.1,y:(r()-.5)*ry*0.9,a:rx*(.35+r()*.4),b:ry*(.4+r()*.45)});
+  bl.push({x:0,y:0,a:rx*.72,b:ry*.72});
+  const drin=(x,y,k)=>bl.some(e=>{const dx=(x-e.x)/(e.a*k),dy=(y-e.y)/(e.b*k);return dx*dx+dy*dy<=1;});
+  const r2=rng(seed+1);
+  for(let y=-Math.ceil(ry*1.5);y<=ry*1.5;y++)for(let x=-Math.ceil(rx*1.6);x<=rx*1.6;x++){
+    const z=r2();
+    if(!drin(x,y,1))continue;
+    let col=drin(x,y,.72)?pal[1]:pal[0];
+    if(drin(x,y,.5)&&y<0&&z<.10)col=pal[2];
+    if(schiller&&z>.90)col=["#3fd0c0","#b05cd8","#e0c040"][Math.floor(z*1000)%3];
+    px(c,cx+x,cy+y,1,1,col,col===pal[0]?.92:1);
+  }
+}
+function truemmer(c,cx,cy,pal,seed,n,w,farben){
+  const r=rng(seed);
+  for(let i=0;i<n;i++){const X=cx+(r()-.5)*w,Y=cy+(r()-.5)*w*.28,bw=2+Math.floor(r()*4),bh=2+Math.floor(r()*2),f=Math.floor(r()*4);
+    if(farben){px(c,X,Y,3,2,farben[f%farben.length]);px(c,X,Y,3,1,"#fff",.35);px(c,X,Y+2,3,1,"#000",.35);}
+    else{px(c,X,Y,bw,bh,pal[1]);px(c,X,Y,bw,1,pal[2]);px(c,X,Y+bh-1,bw,1,pal[0]);}}
+}
+
+/* ---------------- Ein Treffer in einem Stoff: stufe 0..3, t = Sekunden seit dem Treffer ---------------- */
+// dir = Flugrichtung (vom Angreifer weg). Beruecksichtigt den Schalter MENGE.
+function stoffEffekt(c,stoff,stufe,t,x,y,gy,dir,seed,vorFigur){
+  const S=STOFF[stoff], trocken=S.art==="stein";
+  let st=stufe;
+  if(MENGE==="wenig"&&st===2)st=1;
+  if(MENGE==="aus"&&S.art!=="stein"&&S.art!=="oel")return;
+  const klein=MENGE==="aus";
+  if(st===1||st===2){
+    const viel=st===2;
+    if(S.art==="nass"){
+      if(!vorFigur)return;
+      wurf(c,{form:"tropfen",x,y,gy,dir,t,seed,n:viel?34:8,v:viel?150:95,gross:viel?.55:.2,pal:S.pal,kern:stoff==="schwarzrot"});
+      wurf(c,{form:"tropfen",x:x+dir*12,y:gy-2,gy,dir,t:9,seed:seed+50,n:viel?7:2,v:60,gross:.6,pal:S.pal});   // aeltere Flecken
+      if(viel)fontaene(c,{x,y,dir,t,seed,pal:S.pal});
+      if(S.rauch)rauch(c,{x:x+dir*4,y:y+2,w:10,hoch:viel?26:14,n:viel?7:3,t,seed,farbe:"#12070a"});
+      if(S.glanz)glanz(c,{x:x+dir*14,y:y-6,w:viel?44:22,h:viel?30:16,n:viel?7:3,t,seed});
+    }else if(S.art==="oel"){
+      if(!vorFigur)return;
+      if(!klein){wurf(c,{form:"tropfen",x,y,gy,dir,t,seed,n:viel?16:4,v:viel?120:80,gross:viel?.6:.3,pal:S.pal});
+        wurf(c,{form:"tropfen",x:x+dir*12,y:gy-2,gy,dir,t:9,seed:seed+50,n:viel?5:1,v:55,gross:.7,pal:S.pal});}
+      funken(c,{x,y,t,seed,n:klein?6:viel?30:11,pal:S.funke});
+      if(viel&&!klein)rauch(c,{x,y:y-2,w:8,hoch:24,n:5,t,seed,farbe:"#2a2a2e"});
+    }else{
+      if(!vorFigur){if(!klein)staub(c,{x:x+dir*6,y,w:viel?22:12,h:14,n:viel?6:3,t,dir,seed});return;}
+      wurf(c,{form:"splitter",x,y,gy,dir,t,seed,n:klein?3:viel?17:6,v:viel?135:90,pal:S.pal,grob:viel?1:0});
+      wurf(c,{form:"splitter",x:x+dir*14,y:gy-2,gy,dir,t:9,seed:seed+50,n:klein?1:viel?5:2,v:50,pal:S.pal});
+    }
+  }
+}
+// Tod: liegt UNTER der Figur (Lache, Truemmer) bzw. darueber (Funken, Rauch, Glanz).
+function todUnten(c,stoff,cx,gy,seed,p){
+  const S=STOFF[stoff], k=MENGE==="wenig"?.55:1;
+  if(MENGE==="aus"&&S.art!=="stein")return;
+  if(S.art==="stein"){truemmer(c,cx-2,gy+1,S.pal,seed,MENGE==="aus"?7:MENGE==="wenig"?13:24,54);return;}
+  lache(c,cx,gy+1,27*k,8.5*k,S.pal,seed,p,S.art==="oel");
+  if(stoff==="gold"){c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(cx,gy,2,cx,gy,34*k);g.addColorStop(0,"rgba(255,214,90,.35)");g.addColorStop(1,"rgba(255,214,90,0)");c.fillStyle=g;c.fillRect(cx-40,gy-20,80,40);c.restore();}
+}
+function todOben(c,stoff,cx,gy,t,seed){
+  const S=STOFF[stoff];
+  if(S.art==="oel"){ const z=(t*1.3)%1; funken(c,{x:cx+6,y:gy-9,t:z*.6,seed:seed+Math.floor(t*1.3),n:MENGE==="aus"?4:9,pal:S.funke});
+    if(MENGE!=="aus")rauch(c,{x:cx-4,y:gy-10,w:8,hoch:30,n:6,t,seed,farbe:"#2a2a2e"}); }
+  if(MENGE==="aus")return;
+  if(S.rauch)rauch(c,{x:cx,y:gy-4,w:40,hoch:26,n:9,t,seed,farbe:"#12070a"});
+  if(S.glanz)glanz(c,{x:cx,y:gy-8,w:54,h:22,n:8,t,seed,steigt:true});
+  if(S.art==="stein")staub(c,{x:cx,y:gy-6,w:44,h:10,n:5,t:(t%1.1),dir:0,seed});
+}
+
+/* ---------------- Matrix-Zelle ---------------- */
+const ZW=96, ZH=64, ZGY=55, ZCX=42, STILL_T=0.27;
+function zelle(c,sp,stufe,t,nr){
+  const S=STOFF[sp.stoff], seed=nr*97+stufe*13+5, hx=ZCX+9, hy=ZGY-27, dir=-1;
+  c.clearRect(0,0,ZW,ZH); boden(c,ZW,ZH);
+  if(stufe===0){
+    if(nr%2===0){   // Block: Klingenfunke (echtes Asset), kein Stoff
+      schatten(c,ZCX,ZGY,13); figur(c,sp.slug+"/east",0,ZCX,ZGY);
+      const p=STILL||!LAUF?.3:Math.min(.99,t/0.3); if(BILD.klingen){c.save();c.globalCompositeOperation="lighter";c.drawImage(BILD.klingen,Math.floor(p*7)*32,0,32,32,hx-2,hy-14,28,28);c.restore();}
+      zahl(c,ZW-24,ZGY-42,"geblockt",false,"#eef2f8");
+    }else{          // Ausweichen: Figur weicht zurueck, Schlag geht ins Leere
+      schatten(c,ZCX-10,ZGY,13); figur(c,sp.slug+"/east",0,ZCX+2,ZGY,false,.18); figur(c,sp.slug+"/east",0,ZCX-4,ZGY,false,.32); figur(c,sp.slug+"/east",0,ZCX-10,ZGY);
+      hieb(c,hx+10,hy,STILL||!LAUF?.36:Math.min(.99,t/0.3),-1,false,"#F2A03D");
+      zahl(c,ZW-31,ZGY-43,"ausgewichen",false,"#eef2f8");
+    }
+    return;
+  }
+  if(stufe===3){
+    const n=bilder(sp.slug+"/tod-east");
+    const ty=ZGY-8, tx=ZW/2;
+    todUnten(c,sp.stoff,tx,ty,seed,1);
+    figur(c,sp.slug+"/tod-east",n-1,tx,ty+2);
+    todOben(c,sp.stoff,tx,ty,t+nr*.3,seed);
+    return;
+  }
+  const viel=stufe===2;
+  schatten(c,ZCX,ZGY,13);
+  stoffEffekt(c,sp.stoff,stufe,t,hx,hy,ZGY+3,dir,seed,false);
+  figur(c,sp.slug+"/treffer-east",sp.tf,ZCX-(viel?2:0),ZGY);
+  hieb(c,hx+7,hy,STILL||!LAUF?.36:Math.min(.99,t/(viel?.42:.3)),-1,viel,"#F2A03D");
+  stoffEffekt(c,sp.stoff,stufe,t,hx,hy,ZGY+3,dir,seed,true);
+  zahl(c,ZCX+36,ZGY-40-Math.min(6,t*10),viel?"−41":"−12",viel,viel?"#ff6058":"#eef2f8");
+}
+
+/* ---------------- Arena-Ausschnitt ---------------- */
+const AW=210; let AH=170, NADEL=[];
+function balken(c,x,y,name,p,farbe){
+  c.save(); c.font="600 7px 'Barlow Condensed',sans-serif"; c.textAlign="center"; c.lineWidth=2; c.strokeStyle="rgba(0,0,0,.7)"; c.strokeText(name,x,y); c.fillStyle=farbe; c.fillText(name,x,y);
+  c.fillStyle="rgba(0,0,0,.65)"; c.fillRect(x-14,y+2,28,3); c.fillStyle=p<.34?"#ff6058":"#62d394"; c.fillRect(x-14,y+2,28*p,3); c.restore();
+}
+function arena(c,T){
+  const W=AW,H=AH; c.clearRect(0,0,W,H); boden(c,W,H);
+  c.save(); c.globalAlpha=.16; c.fillStyle="#fff"; c.fillRect(W/2,0,1,H); c.restore();
+  const v=c.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.5)"); c.fillStyle=v; c.fillRect(0,0,W,H);
+  const gy=H*.52, ax=W*.27, zx=W*.47, t=T-0.42;          // Treffer bei T=0.42
+  // 5: gefallener Roboter, links unten
+  const bx=W*.24, by=H*.88;
+  todUnten(c,"oel",bx,by,31,1); figur(c,"brobot/tod-east",bilder("brobot/tod-east")-1,bx,by+2); todOben(c,"oel",bx,by,T,31);
+  balken(c,bx,by-26,"Brobot",0,"#F2A03D");
+  // aeltere gruene Flecken hinter dem Ziel (bleiben ~8 s)
+  wurf(c,{form:"tropfen",x:zx+18,y:gy-2,gy:gy+2,dir:1,t:9,seed:77,n:MENGE==="aus"?0:MENGE==="wenig"?5:13,v:120,gross:.6,pal:STOFF.gruen.pal,tiefe:26});
+  // Angreifer (Mensch, Heim) und Ziel (Echse, Gast)
+  schatten(c,ax,gy,15,"#F2A03D"); schatten(c,zx,gy,15,"#45B0C9");
+  const na=bilder("skenhylde/angriff-east");
+  figur(c,"skenhylde/angriff-east",Math.floor(Math.min(.999,T/0.9)*na),ax,gy);
+  const hx=zx-8, hy=gy-27;
+  if(t>=0){
+    figur(c,"gram/treffer-east",Math.min(2,Math.floor(t/0.12)),zx+2,gy,true);
+    hieb(c,hx-4,hy,STILL||!LAUF?.36:t/0.42,1,true,"#F2A03D");
+    stoffEffekt(c,"gruen",2,t,hx+6,hy,gy+3,1,404,true);
+    zahl(c,zx+30,gy-50-Math.min(8,t*12),"−41",true,"#ff6058");
+  }else figur(c,"gram/east",0,zx,gy,true);
+  balken(c,ax,gy-52,"Skenhylde",.8,"#F2A03D");
+  balken(c,zx+2,gy-54,"Gram",t>=0?.22:.63,"#45B0C9");
+  NADEL=[[hx-10,gy-51],[zx+46,gy-62],[zx+58,gy-30],[zx+50,gy+20],[bx+40,by-8]];
+}
+
+/* ---------------- Kreative Tode: vier Schritte aus der echten Tod-Animation ---------------- */
+const TW=232; let TH=84;
+function film(c,art,t){
+  const W=TW,H=TH,gy=H*.68; c.clearRect(0,0,W,H); boden(c,W,H);
+  const slug=art==="welken"?"bluschel":art==="steine"?"morphobrick":"brobot", n=bilder(slug+"/tod-east");
+  const idx=art==="welken"?[0,3,6,n-1]:art==="steine"?[1,6,10,n-1]:[1,3,5,n-1];
+  const lautlos=MENGE==="aus";
+  for(let k=0;k<4;k++){
+    const cx=W*(k+.5)/4+(art==="oel"?(k>1?-9:0):(k===3?-5:2)), seed=900+k*31, tt=STILL?0.3:(t%1.6);
+    c.save(); c.beginPath(); c.rect(W*k/4,0,W/4,H); c.clip();
+    if(k>0){c.fillStyle="rgba(0,0,0,.28)";c.fillRect(W*k/4,0,1,H);}
+    if(art==="welken"){
+      const rosa=["#ffd6e4","#f3a8c2","#e8f3d0"], gelb=["#e6d36a","#c9a03a","#d7e08a"], braun=["#b0702a","#8a4f1c","#6a3a14"];
+      if(k===3)wurf(c,{form:"blatt",x:cx-22,y:gy-1,gy:gy+1,dir:1,t:9,seed,n:26,v:42,farben:braun,breit:1.6,tiefe:10});
+      if(k===2)wurf(c,{form:"blatt",x:cx-16,y:gy-1,gy:gy+1,dir:1,t:9,seed,n:10,v:36,farben:braun,breit:1.6,tiefe:8});
+      schatten(c,cx,gy,k<2?15:11); figur(c,slug+"/tod-east",idx[k],cx,gy+(k>1?2:0));
+      if(k===0)wurf(c,{form:"blatt",x:cx-4,y:gy-28,gy:gy+2,dir:-1,t:tt,seed,n:14,v:70,farben:rosa});
+      if(k===1)wurf(c,{form:"blatt",x:cx-2,y:gy-30,gy:gy+2,dir:-1,t:tt+.25,seed,n:12,v:38,farben:gelb,breit:1.3});
+      if(k===2)wurf(c,{form:"blatt",x:cx,y:gy-16,gy:gy+2,dir:-1,t:tt+.3,seed:seed+3,n:9,v:30,farben:braun,breit:1.4});
+      if(k===3)wurf(c,{form:"blatt",x:cx+6,y:gy-22,gy:gy+2,dir:-1,t:tt+.5,seed:seed+4,n:3,v:16,farben:braun});
+    }else if(art==="steine"){
+      const far=["#d83a2e","#2f6fd6","#f0c530","#3aa64a","#ecebe6"];
+      if(k>=2)truemmer(c,cx,gy+2,null,seed,k===3?30:12,k===3?60:46,far);
+      schatten(c,cx,gy,k<2?16:12); figur(c,slug+"/tod-east",idx[k],cx,gy+(k>1?2:0));
+      if(k===0)wurf(c,{form:"baustein",x:cx+4,y:gy-26,gy:gy+3,dir:-1,t:tt,seed,n:8,v:105,farben:far});
+      if(k===1){wurf(c,{form:"baustein",x:cx,y:gy-24,gy:gy+3,dir:-1,t:tt+.1,seed,n:9,v:80,farben:far});wurf(c,{form:"baustein",x:cx,y:gy-24,gy:gy+3,dir:1,t:tt+.1,seed:seed+2,n:7,v:70,farben:far});}
+      if(k===2){wurf(c,{form:"baustein",x:cx,y:gy-14,gy:gy+3,dir:1,t:tt+.15,seed:seed+5,n:8,v:60,farben:far});staub(c,{x:cx,y:gy-4,w:34,h:8,n:4,t:tt,dir:0,seed});}
+    }else{
+      const S=STOFF.oel;
+      if(!lautlos){ if(k===1)wurf(c,{form:"tropfen",x:cx-2,y:gy,gy:gy+1,dir:-1,t:9,seed,n:5,v:30,gross:.7,pal:S.pal,tiefe:5});
+        if(k===2)lache(c,cx,gy+1,14,5,S.pal,seed,1,true);
+        if(k===3)lache(c,cx,gy+1,27,8.5,S.pal,seed,1,true); }
+      schatten(c,cx,gy,k<2?12:9); figur(c,slug+"/tod-east",idx[k],cx,gy+(k>1?2:0));
+      if(k===0){funken(c,{x:cx+7,y:gy-27,t:tt*.7,seed,n:lautlos?8:30,pal:S.funke});if(!lautlos)wurf(c,{form:"tropfen",x:cx+5,y:gy-26,gy:gy+2,dir:-1,t:tt,seed,n:9,v:95,gross:.5,pal:S.pal});}
+      if(k===1){funken(c,{x:cx+4,y:gy-30,t:(tt*.7+.1)%.5,seed:seed+1,n:lautlos?5:14,pal:S.funke});if(!lautlos){rauch(c,{x:cx,y:gy-30,w:8,hoch:26,n:6,t,seed,farbe:"#2a2a2e"});wurf(c,{form:"tropfen",x:cx-1,y:gy-18,gy:gy+1,dir:-1,t:tt+.1,seed:seed+8,n:4,v:14,gross:.8,pal:S.pal});}}
+      if(k===2){funken(c,{x:cx-2,y:gy-18,t:(tt*.7+.2)%.5,seed:seed+2,n:lautlos?4:10,pal:S.funke});if(!lautlos)rauch(c,{x:cx-2,y:gy-18,w:10,hoch:30,n:7,t,seed,farbe:"#2a2a2e"});}
+      if(k===3){funken(c,{x:cx+8,y:gy-7,t:STILL?.1:(t*1.1%1)*.6,seed:seed+3,n:lautlos?3:7,pal:S.funke});if(!lautlos)rauch(c,{x:cx-6,y:gy-8,w:8,hoch:28,n:5,t,seed,farbe:"#2a2a2e"});}
+    }
+    c.restore();
+  }
+}
+
+/* ---------------- Aufbau ---------------- */
+const M=document.getElementById("matrix"), zellen=[];
+M.insertAdjacentHTML("beforeend",'<div></div>');
+for(const sp of SPALTEN){const S=STOFF[sp.stoff];
+  M.insertAdjacentHTML("beforeend",`<div class="mk"><div class="farben">${S.pal.map(f=>`<i style="background:${f}"></i>`).join("")}${S.funke?`<i style="background:${S.funke[1]}"></i>`:""}</div><strong>${S.titel}</strong><small>${S.wer} · ${sp.name}</small></div>`);}
+ZEILEN.forEach((z,zi)=>{
+  M.insertAdjacentHTML("beforeend",`<div class="mz"><strong>${z.titel}</strong><span>${z.text}</span></div>`);
+  SPALTEN.forEach((sp,si)=>{const d=document.createElement("div");d.className="zelle";const cv=document.createElement("canvas");d.append(cv);M.append(d);zellen.push({cv,sp,zi,si});});
+});
+const cvArena=document.getElementById("arena"), filme=[["welken","tod-welken"],["steine","tod-steine"],["oel","tod-oel"]].map(([a,id])=>({a,cv:document.getElementById(id)}));
+
+function einrichten(){
+  for(const z of zellen)z.c=leinwand(z.cv,ZW,ZH);
+  const ab=cvArena.getBoundingClientRect(); AH=Math.round(AW*ab.height/ab.width); cvArena._c=leinwand(cvArena,AW,AH);
+  const fb=filme[0].cv.getBoundingClientRect(); TH=Math.round(TW*fb.height/fb.width); for(const f of filme)f.c=leinwand(f.cv,TW,TH);
+  sandMuster=null;
+}
+function zeichne(T){
+  for(const z of zellen){const t=STILL||!LAUF?STILL_T:((T+z.si*.17+z.zi*.31)%2.2); zelle(z.c,z.sp,z.zi,t,z.si);}
+  arena(cvArena._c,STILL||!LAUF?0.42+STILL_T:(T%2.6));
+  for(const f of filme)film(f.c,f.a,STILL||!LAUF?0.3:T);
+  NADEL.forEach((p,i)=>{const e=document.getElementById("n"+(i+1));e.style.left=(p[0]/AW*100)+"%";e.style.top=(p[1]/AH*100)+"%";});
+}
+function mengeSetzen(m){
+  MENGE=m; for(const b of document.querySelectorAll("#menge button"))b.setAttribute("aria-pressed",b.dataset.m===m);
+  document.getElementById("menge-text").innerHTML=MENGE_TEXT[m]+" Der Schalter ändert nur das Bild, nie die Wertung.";
+  if(bereit)zeichne(letztesT);
+}
+let bereit=false, letztesT=0, letzterTakt=0;
+document.getElementById("menge").addEventListener("click",e=>{const b=e.target.closest("button");if(b)mengeSetzen(b.dataset.m);});
+document.getElementById("d-lauf").addEventListener("click",e=>{LAUF=!LAUF;e.currentTarget.setAttribute("aria-pressed",LAUF);zeichne(letztesT);});
+mengeSetzen(MENGE);
+Promise.all([...ladeliste,document.fonts?document.fonts.load("700 11px RaniraSeason").catch(()=>{}):0,document.fonts?document.fonts.load("600 7px 'Barlow Condensed'").catch(()=>{}):0]).then(()=>{
+  einrichten(); bereit=true; zeichne(0); document.body.dataset.bereit="1";
+  addEventListener("resize",()=>{einrichten();zeichne(letztesT);});
+  if(!STILL)requestAnimationFrame(function takt(ms){ if(LAUF&&ms-letzterTakt>48){letzterTakt=ms;letztesT=ms/1000;zeichne(letztesT);} requestAnimationFrame(takt); });
+});
+</script>
+</body>
+</html>

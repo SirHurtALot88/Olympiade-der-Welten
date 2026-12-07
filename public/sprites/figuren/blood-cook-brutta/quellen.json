@@ -1,0 +1,143 @@
+{
+ "_hinweis": "Figur fuer player-0400-blood-cook-brutta im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-dp-rest-07-12.md, docs/design/figuren-dp-rest-07-12/blood-cook-brutta/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur blood-cook-brutta",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+  "job": "a7b8c7e4-2326-495f-881e-35467a5df5ea",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/blood-cook-brutta.jpg",
+  "prompt": "Blood Cook Brutta, a Templar of race Orc. A confident, powerful, brutal female orc butcher cook with a wide evil grin. Huge, very muscular, massive body with grey-green skin, big lower tusks, a scarred face with bloody cuts, small pointed ears, black hair tied in a top-knot with a red band and a long thick black braid wrapped with red cords. A necklace of bones and teeth. She wears only a dirty, blood-soaked leather butcher's apron with a leather neck strap; her massive arms and shoulders are bare, muscular and splattered with blood, with leather wraps around her upper arms and wrists. She holds one single huge bloody meat cleaver in her right hand, blood dripping from the blade. Gory and brutal, blood spattered all over her apron and arms. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "blood-cook-brutta",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+  "jobs": {
+   "south": "fcafe314-fd61-44d7-ae91-32be48d00ea3",
+   "east": "4c33b4f6-4c06-48d3-8ace-ffd297e43a72",
+   "north": "c3b004af-9bf0-4ee8-a430-a0a9cdaea365"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "lumbers forward with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand and dripping blood, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: lumbers away from the camera with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand, the braid swinging on her back, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+  "jobs": {
+   "south": "b49debc0-d91f-4491-a7d2-8f31cb27638a",
+   "east": "8265f0b5-f107-4a6a-b79c-d78999988a1e",
+   "north": "772f2d46-53a3-4932-abdf-d0279cc511bb"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, blood splattering, grinning, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, blood splattering, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+  "jobs": {
+   "south": "a0219434-1cd7-4b67-9ddf-4a27104f3462",
+   "east": "af6896aa-d0f7-4708-8cd5-3dcf8f268c71",
+   "north": "d06d5788-a37e-49e2-beb0-d637c1810f9e"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "takes a heavy hit, blood spatters from her shoulder, she grunts, then grins and tightens her grip on the cleaver",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: takes a heavy hit, blood spatters from her shoulder, she grunts and steadies"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "54d490a4-61e2-4fdd-af0d-52611fc88271",
+  "jobs": {
+   "south": "e010a292-e45b-45b9-9f16-c539aaacbd00",
+   "east": "51f32ffa-af12-4b35-9242-0431a141b76e",
+   "north": "49ad13a4-c8cc-4c1f-bd3f-86ef70bb5a71"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "is hacked down: blood gushes from her chest and mouth, the cleaver drops from her hand, she crashes heavily onto her knees and falls face down like a slaughtered beast into a spreading pool of blood, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: is hacked down: blood gushes out, the cleaver drops from her hand, she crashes onto her knees and falls forward away from the camera, face down into a spreading pool of blood, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/blood-cook-brutta/",
+  "dateien": {
+   "angriff-east.png": {
+    "job": "72397a16-439f-4362-84ad-62c33796c346",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-north.png": {
+    "job": "ea92fca8-ee51-432e-9efc-24fa4a739827",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-south.png": {
+    "job": "bcc6eb1a-5574-4a94-9ff5-1a09ca9ba590",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-east.png": {
+    "job": "33c33947-dd5e-4f94-9269-89f09beb5fae",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-north.png": {
+    "job": "535b5e2e-a105-4aaa-a347-6ab268d7c414",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-south.png": {
+    "job": "3cb182e5-6068-4988-9d7c-0d35b69f7802",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off."
+   }
+  }
+ }
+}

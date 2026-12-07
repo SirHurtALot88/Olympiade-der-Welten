@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blut-splitter-pro 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 1.png",
+   "frame": {
+    "x": 59,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 2.png",
+   "frame": {
+    "x": 118,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 3.png",
+   "frame": {
+    "x": 177,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 4.png",
+   "frame": {
+    "x": 0,
+    "y": 35,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 5.png",
+   "frame": {
+    "x": 59,
+    "y": 35,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 6.png",
+   "frame": {
+    "x": 118,
+    "y": 35,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 7.png",
+   "frame": {
+    "x": 177,
+    "y": 35,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 8.png",
+   "frame": {
+    "x": 0,
+    "y": 70,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 9.png",
+   "frame": {
+    "x": 59,
+    "y": 70,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 10.png",
+   "frame": {
+    "x": 118,
+    "y": 70,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-splitter-pro 11.png",
+   "frame": {
+    "x": 177,
+    "y": 70,
+    "w": 59,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 59,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 59,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.0847457627118644,
+    "y": 0.8
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blut-splitter-pro.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 236,
+   "h": 105
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 5,
+   "y": 28
+  },
+  "frameTags": [
+   {
+    "name": "fx-blut-splitter-pro",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}
