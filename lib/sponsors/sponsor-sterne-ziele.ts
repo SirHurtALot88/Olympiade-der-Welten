@@ -209,7 +209,9 @@ export function zielLatte(
     }
     case "entwicklung": {
       const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
-      return { start: 0, ziel: Math.min(10, Math.max(4, Math.round(kader * 0.55))), null: 0 };
+      // Gemessen 07.12. (Lauf STERNE-S1, Saison 1): mit Training je Spieltag legen 9 bis 10 von 14 Spielern netto 2 Punkte zu; die Latte liegt
+      // deshalb bei 85 % des Kaders (voll) und 45 % (nichts), damit die Trefferquote in der Mitte liegt (Konzept: 35 bis 65 %).
+      return { start: 0, ziel: Math.max(4, Math.round(kader * 0.85)), null: Math.max(0, Math.round(kader * 0.45)) };
     }
     case "saisonergebnis": {
       // Latte aus der Hochrechnung (Konzept 6.2: „Latte je Team aus der Hochrechnung bei Unterschrift“): voll 15 C ueber, nichts 20 C unter ihr.
@@ -235,7 +237,7 @@ function texte(
         wasZaehlt: `Der Werbewert (0 bis 100) deines Aushängeschilds am Saisonende. Start war ${l.start}, voll erfüllt bei ${l.ziel}. Dazwischen gibt es anteilig Geld.${
           spieler?.name ? ` Heute vorne: ${spieler.name}, ${besitzWort(spieler.gender, spieler.name)} Werbewert folgt der Leistung.` : ""
         }`,
-        einfluss: [{ text: "Marketing › Aushängeschild", ansicht: "marketing" }, { text: "Einsatzliste", ansicht: "lineup" }],
+        einfluss: [{ text: "Marketing › Aushängeschild wählen", ansicht: "marketing" }, { text: "Einsatzliste", ansicht: "lineup" }],
         woSehen: "Hier, auf der Office-Startseite (Kachel Sponsorziel), im Spieltag-Abschluss und im Postfach bei 50 %, bei Erfüllung und bei Gefahr.",
         einheit: "Werbewert",
         kleinerBesser: false,
@@ -261,7 +263,7 @@ function texte(
     case "entwicklung":
       return {
         aufgabe: `${l.ziel} deiner Spieler sollen sich um je 2 Attributpunkte verbessern.`,
-        wasZaehlt: `Spieler deines Kaders, die in dieser Saison mindestens 2 Attributpunkte zulegen (Training, Einsätze). Voll bei ${l.ziel}.`,
+        wasZaehlt: `Spieler deines Kaders, die in dieser Saison netto mindestens 2 Attributpunkte zulegen (Training, Einsätze; dieselbe Saisonbilanz wie auf der Trainingsseite). Voll bei ${l.ziel}, nichts bis ${l.null}.`,
         einfluss: [{ text: "Training (Ziel-Disziplin, Vorlieben)", ansicht: "trainingV2" }, { text: "Einsatzliste", ansicht: "lineup" }],
         woSehen: "Hier, auf der Trainingsseite (Zuwachs) und auf der Office-Startseite.",
         einheit: "Spieler",

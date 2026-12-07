@@ -611,7 +611,9 @@ async function main() {
     const transferBeginn = get().gameState.transferHistory.length;
     const imMittenDerSaison = RESUME && saison === startSaison && !arg("skip-kauf", "");
     void imMittenDerSaison;
-    if (saison > 1 && !arg("skip-kauf", "")) {
+    // --skip-kauf gilt nur fuer die Saison, in der die Wiederaufnahme beginnt (07.12.: sonst lief Saison 3 nach einem Abbruch in Saison 2 ohne Kaufphase).
+    const kaufUeberspringen = Boolean(arg("skip-kauf", "")) && RESUME !== "" && saison === startSaison;
+    if (saison > 1 && !kaufUeberspringen) {
       // Kaufphase der KI in der neuen Saison -- derselbe Dienst wie die Route.
       const vorKauf = get().gameState;
       phasen[`${praefix}_00_vor_kaufphase`] = { snap: snap(vorKauf) };
