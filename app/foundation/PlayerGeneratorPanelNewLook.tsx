@@ -1,5 +1,6 @@
 "use client";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
@@ -1056,7 +1057,7 @@ export default function PlayerGeneratorPanelNewLook({
                     </span>
                     <h3>{currentDraft.generated.name}</h3>
                     <p className="nl-gen-muted">
-                      {currentDraft.generated.className} · {currentDraft.generated.race} · {currentDraft.generated.projectedRole ?? "draft"}
+                      <KlassenFarbTag className={currentDraft.generated.className} mitAchse={false} /> · {currentDraft.generated.race} · {currentDraft.generated.projectedRole ?? "draft"}
                     </p>
                     <div className="nl-gen-portrait-controls">
                       <input
@@ -1318,7 +1319,7 @@ export default function PlayerGeneratorPanelNewLook({
                       <div className="nl-gen-diag-block">
                         <span className="nl-gen-diag-title">Klassenvorschlag</span>
                         <p>
-                          {currentDraft.generated.classSuggestion.className} · Fit {formatValue(currentDraft.generated.classSuggestion.fitScore, 0)}
+                          <KlassenFarbTag className={currentDraft.generated.classSuggestion.className} mitAchse={false} /> · Fit {formatValue(currentDraft.generated.classSuggestion.fitScore, 0)}
                           {currentDraft.generated.formulaStatus.classEngineStatus === "heuristic" ? " · heuristic" : ""}
                         </p>
                         {currentDraft.generated.classSuggestion.reasons.length ? (
@@ -1511,7 +1512,7 @@ export default function PlayerGeneratorPanelNewLook({
                               <span className={`nl-gen-quality-badge is-compact ${nlToneClass(coherenceTone(score))}`}>{score}</span>
                             </header>
                             <small className="nl-gen-muted">
-                              {candidate.generated.className} · {candidate.generated.race}
+                              <KlassenFarbTag className={candidate.generated.className} mitAchse={false} /> · {candidate.generated.race}
                             </small>
                             <div className="nl-gen-batch-stats">
                               <span>CA {formatValue(candidate.generated.ovr, 0)}</span>
@@ -1556,7 +1557,7 @@ export default function PlayerGeneratorPanelNewLook({
               <article key={draft.draftId} className={`nl-gen-saved-item${selectedDraftId === draft.draftId ? " is-active" : ""}`}>
                 <strong>{draft.generated.name}</strong>
                 <span className="nl-gen-muted">
-                  {draft.generated.className} · {draft.generated.race}
+                  <KlassenFarbTag className={draft.generated.className} mitAchse={false} /> · {draft.generated.race}
                 </span>
                 <span className="nl-gen-muted">
                   Seed {draft.input.seed ?? "—"} · Update {formatGermanDateTime(draft.updatedAt ?? draft.createdAt)}

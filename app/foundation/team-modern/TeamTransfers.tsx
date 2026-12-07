@@ -6,6 +6,7 @@
  * die Bilanz summiert genau diese Zeilen (gezeigt = gebucht). Rechts Bilanz, Top-Kauf, Top-Verkauf und der Transferbedarf
  * (schwaechste Disziplinen nach Liga-Rang aus der Rangmaschine der Kaderstaerke).
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -143,7 +144,7 @@ export default function TeamTransfers({
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={ik} alt="" width={16} height={16} loading="lazy" />
                               ) : null}
-                              {z.klasse}
+                              <KlassenFarbTag className={z.klasse} mitAchse={false} />
                             </span>
                           </span>
                         ) : null}
