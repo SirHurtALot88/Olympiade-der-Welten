@@ -42,6 +42,19 @@ export function urteilGilt(urteil: Urteil | null, saveId: string, schluessel: st
   return urteil.wert === "ja" || urteil.schluessel === schluessel;
 }
 
+/**
+ * Der History-Eintrag trägt die Marke „Draft offen“ (`draftOffen`). Schiebt die Shell nach dem Öffnen einen NEUEN Eintrag
+ * (Push einer Ansicht, Reiter), fehlt sie dort — und der Weg zurück aus dem Spielerprofil las das als „Draft verlassen“: man landete
+ * in der normalen Kaufansicht statt im Draft (Chris 07.12.). Die Draft-Seite ruft das vor jedem eigenen Push (Profil, Reiter)
+ * auf; der neue Eintrag erbt die Marke dann. Gibt `true` zurück, wenn der Eintrag neu beschriftet wurde.
+ */
+export function sichereDraftMarke(saveId: string): boolean {
+  if (!saveId || typeof window === "undefined") return false;
+  if (leseUnterzustand<string>("draftOffen") === saveId) return false;
+  schreibeUnterzustand("draftOffen", saveId, "replace");
+  return true;
+}
+
 const WIEDERHOLUNGEN = 3;
 const WIEDERHOLUNG_MS = 2500;
 

@@ -6,7 +6,7 @@
  */
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { DraftKontext } from "./draft-kontext";
-import { betragC, de, fertigGrundText, sitzKlasse, sitzName } from "./draft-format";
+import { betragC, de, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
 
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -82,7 +82,7 @@ export function PickTafel({ k }: { k: DraftKontext }) {
             if (e && e.art === "pick" && e.playerId) {
               const bild = k.portrait(e.playerId);
               return (
-                <div key={`${r}|${id}`} className={`ze${sk}`} title={`#${e.pickNr} ${k.ansicht.spieler[e.playerId]?.name ?? ""} · ${k.teamName(id)} · ${de(e.abloese ?? 0)} C`}>
+                <div key={`${r}|${id}`} className={`ze${sk}`} title={`${rundePick(e, k.ansicht.anzeigeVersatz)} ${k.ansicht.spieler[e.playerId]?.name ?? ""} · ${k.teamName(id)} · ${de(e.abloese ?? 0)} C`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {bild ? <img src={bild} alt="" /> : null}
                   <u className="t">{de(e.abloese ?? 0, 0)}</u>
@@ -179,7 +179,7 @@ export function AuslassenDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy
   return (
     <div className="schleier" onClick={(e) => { if (e.target === e.currentTarget) onZu(); }} data-testid="draft-auslassen-dialog">
       <div className="dlg skip kurz" role="dialog" aria-modal="true" aria-label="Pick auslassen">
-        <div className="dk"><em>Draft · Runde {a.runde} · Pick {a.picks + 1 + a.anzeigeVersatz}</em><h2>Diesen Pick auslassen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
+        <div className="dk"><em>Draft · Runde {a.runde} · Pick {naechsterPickText(a)}</em><h2>Diesen Pick auslassen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
         <div className="sk2 eins">
           <div className="sopt">
             <p>Du nimmst in dieser Runde <b>niemanden</b>. In <b>Runde {a.runde + 1}</b> bist du wieder an deinem Platz dran. Kasse und Wunschliste bleiben, wie sie sind. Der nächste Zug läuft sofort.</p>

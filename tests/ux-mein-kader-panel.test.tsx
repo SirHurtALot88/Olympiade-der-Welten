@@ -150,7 +150,9 @@ describe("Panel-Markup", () => {
     const h = liste(true);
     expect(h).toContain("Mein Kader in Hockey");
     expect(h).toContain("ab hier zählt die Eignung nicht mehr zur Kaderstärke");
-    expect(h).toContain("NEU · Charger");
+    // 07.12.: Klasse als farbiges Abzeichen (KlassenFarbTag) hinter „NEU ·“.
+    expect(h).toContain("NEU · ");
+    expect(h).toContain("Charger");
     expect(h).toContain("80-89");
     expect(h).toContain("raus aus Top 6");
     expect(h).toContain("8 → 9");

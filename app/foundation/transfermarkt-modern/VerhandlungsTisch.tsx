@@ -26,6 +26,7 @@ import type { VertragswertAnzeige } from "@/lib/contracts/vertragswert-spielstan
 import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -589,7 +590,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="buehne-f" style={props.kulisseUrl ? { backgroundImage: `url(${props.kulisseUrl})` } : undefined}>
               <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9.5 * var(--u))" />
               <div className="txt">
-                <em>{props.klasse} · {props.rasse}</em>
+                <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
                 <small>{props.eignungText ?? ""}</small>
               </div>

@@ -247,7 +247,11 @@ jobs:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      # Derselbe Heap-Engpass wie im Job `build` (07.12.: browser-smokes auf #2027 mit
+      # „Worker terminated due to reaching memory limit“ in der Typpruefung des Next-Builds).
       - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       # DER EINZIGE SCHRITT HIER OHNE ZEITGRENZE — UND GENAU DER HAT SICH AUFGEHAENGT.
       #
       # `--with-deps` faehrt `apt-get update` auf dem Runner. Am 19.08. abends stand das in SECHS

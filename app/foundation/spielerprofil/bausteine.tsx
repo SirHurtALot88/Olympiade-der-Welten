@@ -198,14 +198,107 @@ export function FigurBuehne({
   const [pose, setPose] = useState<Pose>("walk");
   const [richtung, setRichtung] = useState(0);
   const { ref, groesse } = useKastenGroesse();
+  const kachel = useKastenGroesse();
   // Die Figur füllt nur die Mitte ihres Bildes: das Bild darf über den Kasten hinausragen (der Rest ist durchsichtig).
   const px = Math.max(96, Math.floor(Math.min(groesse.h * 1.25, groesse.b * 1.5)));
   const anim: FigurAnimationKind | "pose" = pose === "stand" ? "pose" : pose;
   const rang = modell.raenge?.ppGesamtLigaRang;
+  // Chris 07.12.: das ECHTE Profilbild füllt die Bühne, die Pixel-Figur (Kulisse, Posen, Drehen) steht als kleine Kachel unten rechts.
+  // Ohne Portrait bleibt die Figur groß; im Kurzprofil (`ohnePortrait`) bleibt alles wie es war.
+  const portraitGross = Boolean(data.portraitUrl) && !ohnePortrait;
   const kulisseName = modell.besteDisziplin ? modell.disziplinLabel(modell.besteDisziplin) : null;
+  const verletztClass = modell.verletzung.verletzt ? " is-verletzt" : "";
+
+  const traits = kompakt ? null : (
+    <div className="spr-fb__un">
+      <h3>{data.name}</h3>
+      <p>
+        {[data.className, data.race].filter(Boolean).join(" · ")}
+        {data.subclasses.length > 0 ? ` · ${data.subclasses.slice(0, 2).join(", ")}` : ""}
+      </p>
+      <div className="spr-fb__tr">
+        {data.traitsPositive.map((trait) => (
+          <span key={`p-${trait}`}>{trait}</span>
+        ))}
+        {data.traitsNegative.map((trait) => (
+          <span key={`n-${trait}`} className="is-neg">
+            {trait}
+          </span>
+        ))}
+        {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount > 0 ? (
+          <span className="is-nebel" title="Nicht gescoutet">
+            {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount} verdeckt
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  const posen = sprite ? (
+    <div className="spr-fb__st" data-testid="spielerprofil-posen">
+      {portraitGross ? null : <span className="spr-gk">Pose</span>}
+      <div className="spr-seg" role="group" aria-label="Pose der Figur">
+        {POSEN.map((eintrag) => {
+          const vorhanden = eintrag.art == null || figurAnimation(sprite, eintrag.art) != null;
+          return (
+            <button
+              key={eintrag.id}
+              type="button"
+              className={pose === eintrag.id ? "is-an" : undefined}
+              aria-pressed={pose === eintrag.id}
+              disabled={!vorhanden}
+              title={vorhanden ? undefined : "Diese Pose gibt es für die Figur nicht"}
+              onClick={() => setPose(eintrag.id)}
+            >
+              {eintrag.label}
+            </button>
+          );
+        })}
+      </div>
+      <span className="spr-sp" />
+      <button type="button" className="spr-dreh" aria-label="Figur drehen" title="Figur drehen" onClick={() => setRichtung((alt) => alt + 1)}>
+        <BcIcon name="zurueck" />
+      </button>
+    </div>
+  ) : null;
+
+  if (portraitGross) {
+    return (
+      <section
+        className={`spr-fb is-portrait${verletztClass}`}
+        data-testid={kompakt ? "spielerprofil-figur-kompakt" : "spielerprofil-figur"}
+        aria-label={`${data.name}, Porträt${sprite ? " und Pixel-Figur" : ""}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="spr-fb__vollbild" src={data.portraitUrl ?? undefined} alt={data.name} data-testid="spielerprofil-portrait-gross" />
+        <div className="spr-fb__ob">{!modell.nebel && rang != null ? <span className="spr-fb__rg">PP-Rang Liga #{rang}</span> : null}</div>
+        <div className="spr-fb__platz" ref={ref}>{modell.verletzung.verletzt ? <div className="spr-fb__band">Verletzt</div> : null}</div>
+        <div className="spr-fb__fuss">
+          {traits}
+          {sprite ? (
+            <div className="spr-fb__kachel" data-testid="spielerprofil-figur-klein">
+              <div className="spr-fb__kbild" ref={kachel.ref} style={modell.kulisseUrl ? { backgroundImage: `url(${modell.kulisseUrl})` } : undefined}>
+                <PlayerPixelSprite
+                  key={`${data.playerId}-${pose}-${richtung}`}
+                  playerId={data.playerId}
+                  size={Math.max(80, Math.floor(kachel.groesse.b * 1.45))}
+                  dir={RICHTUNGEN[richtung % RICHTUNGEN.length]}
+                  anim={anim}
+                  className="spr-fb__figur"
+                />
+                {kulisseName ? <span className="spr-fb__kkul">{kulisseName}</span> : null}
+              </div>
+              {posen}
+            </div>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
-      className={`spr-fb${modell.verletzung.verletzt ? " is-verletzt" : ""}`}
+      className={`spr-fb${verletztClass}`}
       data-testid={kompakt ? "spielerprofil-figur-kompakt" : "spielerprofil-figur"}
       aria-label={`${data.name}${sprite ? ", Pixel-Figur" : ", Porträt"}`}
     >
@@ -217,7 +310,7 @@ export function FigurBuehne({
       <div className="spr-fb__ob">
         {!modell.nebel && rang != null ? <span className="spr-fb__rg">PP-Rang Liga #{rang}</span> : null}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {data.portraitUrl && sprite && !ohnePortrait ? <img className="spr-fb__port" src={data.portraitUrl} alt="" /> : null}
+        {data.portraitUrl && sprite && ohnePortrait ? <img className="spr-fb__port" src={data.portraitUrl} alt="" /> : null}
       </div>
       <div className="spr-fb__platz" ref={ref}>
         <div className="spr-fb__boden" aria-hidden="true" />
@@ -239,57 +332,8 @@ export function FigurBuehne({
         )}
         {modell.verletzung.verletzt ? <div className="spr-fb__band">Verletzt</div> : null}
       </div>
-      {kompakt ? null : (
-        <div className="spr-fb__un">
-          <h3>{data.name}</h3>
-          <p>
-            {[data.className, data.race].filter(Boolean).join(" · ")}
-            {data.subclasses.length > 0 ? ` · ${data.subclasses.slice(0, 2).join(", ")}` : ""}
-          </p>
-          <div className="spr-fb__tr">
-            {data.traitsPositive.map((trait) => (
-              <span key={`p-${trait}`}>{trait}</span>
-            ))}
-            {data.traitsNegative.map((trait) => (
-              <span key={`n-${trait}`} className="is-neg">
-                {trait}
-              </span>
-            ))}
-            {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount > 0 ? (
-              <span className="is-nebel" title="Nicht gescoutet">
-                {data.hiddenPositiveTraitCount + data.hiddenNegativeTraitCount} verdeckt
-              </span>
-            ) : null}
-          </div>
-        </div>
-      )}
-      {sprite ? (
-        <div className="spr-fb__st" data-testid="spielerprofil-posen">
-          <span className="spr-gk">Pose</span>
-          <div className="spr-seg" role="group" aria-label="Pose der Figur">
-            {POSEN.map((eintrag) => {
-              const vorhanden = eintrag.art == null || figurAnimation(sprite, eintrag.art) != null;
-              return (
-                <button
-                  key={eintrag.id}
-                  type="button"
-                  className={pose === eintrag.id ? "is-an" : undefined}
-                  aria-pressed={pose === eintrag.id}
-                  disabled={!vorhanden}
-                  title={vorhanden ? undefined : "Diese Pose gibt es für die Figur nicht"}
-                  onClick={() => setPose(eintrag.id)}
-                >
-                  {eintrag.label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="spr-sp" />
-          <button type="button" className="spr-dreh" aria-label="Figur drehen" title="Figur drehen" onClick={() => setRichtung((alt) => alt + 1)}>
-            <BcIcon name="zurueck" />
-          </button>
-        </div>
-      ) : null}
+      {traits}
+      {posen}
       {kulisseName ? <span className="spr-fb__kul">Kulisse: {kulisseName}</span> : null}
     </section>
   );

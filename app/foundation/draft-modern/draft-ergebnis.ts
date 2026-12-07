@@ -14,6 +14,7 @@ import { berechneVorstandBudgetStand, type VorstandBudgetStand } from "@/lib/fin
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { berechneStaerke, type LigaStaerken } from "@/lib/market/transfermarkt-kaderstaerke";
 import { getLeagueOf } from "@/lib/season/league-split";
+import { rundePick } from "./draft-format";
 import { baueDraftKaderSicht, kaderMitPicks } from "./draft-liga";
 
 /** Ab dieser Eignung zählt ein Spieler für „Abdeckung“ und „Bedarf“ (Mockup: ein Spieltag braucht bis zu 6). */
@@ -49,6 +50,8 @@ export type ErgebnisSpieler = {
   race: string;
   runde: number;
   pickNr: number | null;
+  /** „R1-P17“ (Runde, Pick in der Runde) für die Anzeige; „–“ ohne Pick. */
+  pickText: string;
   quelle: string;
   ovr: number;
   pow: number;
@@ -176,6 +179,7 @@ export function baueDraftErgebnis(input: {
       race: p?.race ?? karte?.race ?? "",
       runde: pick?.runde ?? 0,
       pickNr: pick?.pickNr ?? null,
+      pickText: pick ? rundePick(pick, ansicht.anzeigeVersatz) : "–",
       quelle: pick?.quelle ?? "",
       ovr: p?.ovr ?? p?.rating ?? 0,
       pow: p?.coreStats?.pow ?? 0,

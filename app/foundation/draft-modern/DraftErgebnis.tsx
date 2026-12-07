@@ -138,7 +138,7 @@ const mittel = (xs: number[]) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs
 function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
   const spalten: Array<Spalte<ErgebnisSpieler>> = useMemo(
     () => [
-      { k: "nr", titel: "Pick", breite: "4.7", erstAuf: true, wert: (p) => p.pickNr ?? 9999, zelle: (p) => <span className="pick t"><b>{p.quelle === "nachzug" ? "N" : `R${p.runde}`}</b> · #{p.pickNr ?? "–"}</span>, fuss: (z) => `${z.length} Picks` },
+      { k: "nr", titel: "Pick", breite: "4.7", erstAuf: true, wert: (p) => p.pickNr ?? 9999, zelle: (p) => <span className="pick t"><b>{p.pickText}</b></span>, fuss: (z) => `${z.length} Picks` },
       {
         k: "n",
         titel: "Spieler",

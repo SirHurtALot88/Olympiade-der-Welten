@@ -106,7 +106,7 @@
 .tmk .phase span{flex:1;text-align:center;padding:calc(.16 * var(--u)) 0;border-bottom:calc(.16 * var(--u)) solid var(--flaeche-3)}
 .tmk .phase span.ok{color:var(--leise);border-color:var(--gut)}
 .tmk .phase span.an{color:var(--gold);border-color:var(--gold)}
-.tmk .ks{display:grid;grid-template-rows:calc(1.5 * var(--u)) repeat(20,minmax(0,1fr));flex:1;min-height:0;padding:0 calc(.35 * var(--u)) calc(.3 * var(--u))}
+.tmk .ks{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 calc(.35 * var(--u)) calc(.3 * var(--u))}
 .tmk .kz{display:grid;grid-template-columns:minmax(0,1fr) calc(4.6 * var(--u)) calc(2.4 * var(--u)) calc(3.6 * var(--u));gap:calc(.4 * var(--u));align-items:center;padding:0 calc(.5 * var(--u));border-radius:calc(.3 * var(--u));font-size:calc(.92 * var(--u));white-space:nowrap;min-height:0;border-left:calc(.18 * var(--u)) solid transparent}
 .tmk .kz.kopf{font-size:calc(.64 * var(--u));letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);font-weight:600}
 .tmk :is(a,button).kz:hover{background:var(--flaeche-2)}
@@ -392,10 +392,21 @@
 .tmk .reiter button.an::after { content: ""; position: absolute; left: calc(0.5 * var(--u)); right: calc(0.5 * var(--u)); bottom: -1px; height: calc(0.19 * var(--u)); background: var(--gold); transform: skewX(-14deg); }
 .tmk .akt { flex-wrap: wrap; }
 .tmk .akt .knopf { height: calc(2.1 * var(--u)); padding: 0 calc(0.8 * var(--u)); }
-.tmk .kz { grid-template-columns: minmax(0, 1fr) calc(2.7 * var(--u)) calc(2.6 * var(--u)) calc(2.6 * var(--u)) calc(2.2 * var(--u)) calc(3.2 * var(--u)); }
-.tmk .kz > :nth-child(2), .tmk .kz > :nth-child(3) { text-align: right; }
-.tmk .kz > :nth-child(5), .tmk .kz > :nth-child(6) { text-align: right; }
-.tmk .kz .sz { color: var(--leise); font-size: calc(0.86 * var(--u)); }
+.tmk .kz { grid-template-columns: minmax(0, 1fr) calc(3 * var(--u)) calc(3 * var(--u)) calc(6.6 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u)); gap: calc(.35 * var(--u)); flex: 1 0 calc(1.75 * var(--u)); min-height: calc(1.75 * var(--u)); }
+.tmk .kz > :nth-child(2), .tmk .kz > :nth-child(3), .tmk .kz > :nth-child(5), .tmk .kz > :nth-child(6) { text-align: right; }
+.tmk .kz.kopf { flex: none; position: sticky; top: 0; z-index: 1; min-height: calc(1.7 * var(--u)); background: var(--flaeche, #0b0f17); font-size: calc(.68 * var(--u)); }
+.tmk .kz.kopf > :nth-child(4) { text-align: left; }
+.tmk .kz { font-size: calc(1 * var(--u)); border-top: 1px solid rgba(244, 230, 196, .06); }
+.tmk .kz.kopf { border-top: 0; }
+.tmk .kz:focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
+.tmk .kz .sz { color: var(--leise); font-size: calc(0.88 * var(--u)); }
+.tmk .kz .n { padding-left: calc(.4 * var(--u)); font-weight: 600; }
+.tmk .kz .stk { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.3 * var(--u)); gap: calc(.35 * var(--u)); align-items: center; }
+.tmk .kz .stk b { text-align: right; font-size: calc(1.05 * var(--u)); color: var(--creme); }
+.tmk .kz .stk .bal { height: calc(.7 * var(--u)); transform: none; border-radius: 2px; }
+.tmk .kz .r { font-size: calc(1.05 * var(--u)); }
+.tmk .kg { flex: none; display: flex; align-items: center; gap: calc(.4 * var(--u)); min-height: calc(1.3 * var(--u)); margin-top: calc(.25 * var(--u)); padding: 0 calc(.5 * var(--u)); border-bottom: 1px solid; font-size: calc(.68 * var(--u)); letter-spacing: .14em; font-weight: 700; }
+.tmk .kg b { font-weight: 700; }
 .tmk .kz .bd { display: inline-block; width: calc(0.5 * var(--u)); height: calc(0.5 * var(--u)); border-radius: 50%; margin-right: calc(0.4 * var(--u)); background: var(--stumm); }
 .tmk .kz .bd.luecke { background: var(--warn); } .tmk .kz .bd.stark { background: var(--gut); } .tmk .kz .bd.solide { background: var(--creme); }
 .tmk #g-stark .mfuss { height: auto; min-height: calc(2.1 * var(--u)); white-space: normal; padding-top: calc(0.3 * var(--u)); padding-bottom: calc(0.3 * var(--u)); line-height: 1.2; }
@@ -411,7 +422,7 @@
 .tmk .tmk-status small { font-size: calc(0.78 * var(--u)); color: var(--leise); }
 .tmk .tmk-meldung { padding: calc(0.45 * var(--u)) calc(1.2 * var(--u)); background: rgba(98, 211, 148, 0.1); border-bottom: 1px solid rgba(98, 211, 148, 0.4); color: var(--gut); font-size: calc(0.95 * var(--u)); cursor: pointer; flex: none; }
 .tmk .mk, .tmk .vk { flex: 1; min-height: 0; }
-.tmk .mk { grid-template-columns: calc(24 * var(--u)) minmax(0, 1fr) calc(27 * var(--u)); }
+.tmk .mk { grid-template-columns: calc(27 * var(--u)) minmax(0, 1fr) calc(27 * var(--u)); }
 .tmk .mk .sp2 { min-height: 0; }
 .tmk .mk > .pan { min-height: 0; }
 .tmk .gf { overflow: hidden; }
@@ -644,3 +655,15 @@
 /* Bestätigung der Board-Warnung im Verkaufsfenster (Sichtprüfung 07.12.: stand ungestaltet als winziges Kästchen im Fließtext). */
 .tmk .vk-ack{display:flex;align-items:center;gap:calc(.5 * var(--u));margin-top:calc(.5 * var(--u));color:var(--creme);font-weight:600;cursor:pointer}
 .tmk .vk-ack input{width:calc(1.1 * var(--u));height:calc(1.1 * var(--u));accent-color:var(--gold);flex:none;margin:0}
+
+/* Echtes Profilbild groß, Pixel-Figur klein daneben (Chris 07.12.). Gilt in Markt-Fokus, Verkauf-Fokus und Draft „Mein Draft“.
+   Maße in cqh (Höhe der Bühne): Bild 94 % hoch, 4:5 breit, Figur 42 % hoch links daneben. */
+.tmk .buehne-f.mit-bild { container-type: size; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .por { right: calc(1.2 * var(--u)); bottom: 3cqh; top: auto; height: 94cqh; width: 75cqh; object-fit: cover; object-position: center 12%; border-radius: calc(.3 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .6); z-index: 1; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .fig.klein { right: calc(1.2 * var(--u) + 72cqh); left: auto; bottom: 3cqh; height: 44cqh; width: 44cqh; z-index: 2; }
+.tmk :is(.pan, #l-ich, #m-fokus, #v-fokus) .buehne-f.mit-bild .txt { right: calc(1.2 * var(--u) + 118cqh); }
+
+.tmk .ks-leiste { display: flex; align-items: center; gap: calc(.5 * var(--u)); padding: calc(.2 * var(--u)) calc(.8 * var(--u)) calc(.25 * var(--u)); flex: none; }
+.tmk .kg { font-size: calc(.78 * var(--u)); }
+.tmk .kg b { text-transform: uppercase; }
+.tmk #g-stark .pk h2 { white-space: nowrap; }

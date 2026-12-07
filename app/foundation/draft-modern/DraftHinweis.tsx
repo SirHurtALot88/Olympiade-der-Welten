@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { budgetWartetText, fehlerText } from "./draft-format";
+import { budgetWartetText, fehlerText, naechsterPickText } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
 import "./draft-hinweis.css";
 
@@ -31,7 +31,7 @@ export function StartWahlDialog({
   onWahl,
   onSpaeter,
 }: {
-  nr: number;
+  nr: string;
   teams: number;
   maxRunden: number;
   busy: boolean;
@@ -45,7 +45,7 @@ export function StartWahlDialog({
         <small>Saisonstart · Kader aufbauen</small>
         <h2 id="drf-wahl-titel">Wie baust du deinen Kader auf?</h2>
         <p>
-          Dein Team ist noch leer. Der Liga-Draft steht bei Pick {nr} von {teams} in Runde 1 (bis zu {maxRunden} Runden) — es ist noch
+          Dein Team ist noch leer. Der Liga-Draft steht bei {nr} (Runde 1 hat {teams} Picks, bis zu {maxRunden} Runden) — es ist noch
           nichts gepickt, und kein KI-Team pickt, bevor du gewählt hast.
         </p>
         <div className="drf-wahl-optionen">
@@ -151,26 +151,26 @@ export function DraftHinweis({
   if (!ansicht || ansicht.status === "fertig") return null;
   const mein = ansicht.mein;
   const offen = mein?.startWahl === "offen";
-  const nr = ansicht.picks + 1 + ansicht.anzeigeVersatz;
+  const nr = naechsterPickText(ansicht);
   const dran = Boolean(mein?.amZug && !ansicht.wartetAufStart);
   const text = rechnet && !offen
     ? "Die KI rechnet gerade alle Picks durch — gleich kaufst du aus dem Rest im Transfermarkt."
     : offen
-    ? `Pick ${nr} von ${ansicht.teams.length} in Runde 1 (bis zu ${ansicht.regeln.maxRunden} Runden) — noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
+    ? `Erster Zug ${nr} (Runde 1 hat ${ansicht.teams.length + ansicht.anzeigeVersatz} Picks, bis zu ${ansicht.regeln.maxRunden} Runden) — noch ist nichts gepickt. Richte erst dein Office ein, dann entscheidest du:`
     : ansicht.wartetAufStart
       ? "Du hast gewählt — der Draft startet, sobald alle Mitspieler gewählt haben."
       : mein?.status === "nachzug"
         ? "Die KI-Teams sind durch — du kaufst jetzt aus dem Rest."
         : dran
-          ? `Du bist dran (Pick ${nr}). Kein Zeitlimit.`
-          : `Pick ${nr} · der Draft pausiert, solange du nicht auf der Draft-Seite bist — dort geht er genau hier weiter.`;
+          ? `Du bist dran (${nr}). Kein Zeitlimit.`
+          : `${nr} · der Draft pausiert, solange du nicht auf der Draft-Seite bist — dort geht er genau hier weiter.`;
 
   return (
     <>
     {offen && !spaeter ? (
       <StartWahlDialog
         nr={nr}
-        teams={ansicht.teams.length}
+        teams={ansicht.teams.length + ansicht.anzeigeVersatz}
         maxRunden={ansicht.regeln.maxRunden}
         busy={busy}
         fehler={fehler}

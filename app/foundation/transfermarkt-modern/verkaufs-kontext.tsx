@@ -13,6 +13,7 @@ import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 import { betragC, jeSpieltag, rangText } from "./tm-format";
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 
 /**
  * GEMEINSAME LESE-SEITE von Verkaufsfenster (`VerkaufsTisch`) und Verkaufs-Einschätzung (`VerkaufsEinschaetzung`, 07.12.): beide zeigen
@@ -64,7 +65,7 @@ export function VerkaufsSpielerSpalte(props: {
       <div className="buehne-f" style={{ backgroundImage: `url(${einsatzlisteKulisseBild(props.besteDisziplin)})` }}>
         <SpielerBildUndFigur className="bf-paar" playerId={subject.playerId} name={subject.playerName} portraitUrl={props.bild} hoehe="calc(9.5 * var(--u))" />
         <div className="txt">
-          <em>{subject.className} · {subject.race}</em>
+          <em><KlassenFarbTag className={subject.className} mitAchse={false} /> · {subject.race}</em>
           <h3>{subject.playerName}</h3>
         </div>
       </div>

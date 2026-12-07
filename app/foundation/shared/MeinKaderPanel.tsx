@@ -10,6 +10,8 @@
  */
 import { Fragment } from "react";
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+
 import { hebtInDisziplinen, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { de, rangText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { baueKaderListe, baueZaehler, groessteSpruenge, type EigenerSpieler, type KandidatEintrag, type KasseAnsicht } from "./mein-kader-daten";
@@ -81,7 +83,8 @@ export function MeinKaderListe({
               <span className="n">
                 {z.name}
                 <small>
-                  {z.neu ? `NEU · ${z.className}` : z.raus ? <i className="rausmark">raus aus Top 6</i> : z.verletzt ? <>{z.className} · <i className="rausmark">verletzt</i></> : z.className}
+                  {/* Klassen immer in Klassenfarbe (Chris 07.12.: wegen der Formkarten relevant) */}
+                  {z.neu ? <>NEU · <KlassenFarbTag className={z.className} mitAchse={false} /></> : z.raus ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">raus aus Top 6</i></> : z.verletzt ? <><KlassenFarbTag className={z.className} mitAchse={false} /> · <i className="rausmark">verletzt</i></> : <KlassenFarbTag className={z.className} mitAchse={false} />}
                 </small>
               </span>
               <span className="mkbal"><i className={z.neu ? "" : "z"} style={{ width: `${Math.max(0, Math.min(100, z.wert))}%` }} /></span>

@@ -7,6 +7,7 @@ import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read
 import { MARKT_ACHSEN, type SpielerSicht } from "@/lib/market/transfermarkt-sicht";
 
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -115,7 +116,7 @@ export default function VergleichDialog(props: {
                   {sprite && <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" />}
                   <div className="txt">
                     <h3>{z.item.name}</h3>
-                    <small>{z.item.className} · {z.item.race}</small>
+                    <small><KlassenFarbTag className={z.item.className} mitAchse={false} /> · {z.item.race}</small>
                     <div><button type="button" className="knopf klein" onClick={() => props.onVerhandeln(z.item.playerId)}>Verhandeln</button></div>
                   </div>
                 </div>

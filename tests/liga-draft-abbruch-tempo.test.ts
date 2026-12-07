@@ -270,7 +270,7 @@ describe("3. Startwahl", () => {
   it("der Startwahl-Dialog nennt beide Wege und ist modal", async () => {
     const { StartWahlDialog } = await import("@/app/foundation/draft-modern/DraftHinweis");
     const html = renderToStaticMarkup(
-      createElement(StartWahlDialog, { nr: 1, teams: 32, maxRunden: 8, busy: false, fehler: null, onWahl: () => undefined, onSpaeter: () => undefined }),
+      createElement(StartWahlDialog, { nr: "R1-P1", teams: 32, maxRunden: 8, busy: false, fehler: null, onWahl: () => undefined, onSpaeter: () => undefined }),
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
@@ -278,9 +278,11 @@ describe("3. Startwahl", () => {
     expect(html).toContain("Selbst kaufen");
     expect(html).toContain("draft-startwahl-spielen");
     expect(html).toContain("draft-startwahl-selbst");
-    expect(html).toContain("Pick 1 von 32");
+    // 07.12.: Runde und Pick statt Gesamtnummer (Chris: „R1-P17 zb für runde 1 Pick 17“).
+    expect(html).toContain("R1-P1");
+    expect(html).toContain("Runde 1 hat 32 Picks");
     const mitFehler = renderToStaticMarkup(
-      createElement(StartWahlDialog, { nr: 1, teams: 32, maxRunden: 8, busy: true, fehler: "Netz weg", onWahl: () => undefined, onSpaeter: () => undefined }),
+      createElement(StartWahlDialog, { nr: "R1-P1", teams: 32, maxRunden: 8, busy: true, fehler: "Netz weg", onWahl: () => undefined, onSpaeter: () => undefined }),
     );
     expect(mitFehler).toContain("Netz weg");
     expect(mitFehler).toContain("disabled");

@@ -135,6 +135,24 @@ export function picksMitSonder<T extends { art: string }>(a: { sonderPick: T | n
   return a.sonderPick ? [a.sonderPick, ...picks] : picks;
 }
 
+/**
+ * Pick als „R1-P17“ (Runde 1, Pick 17 in der Runde) statt einer laufenden Gesamtnummer (Chris 07.12.: „Pick 117“ sagt nichts).
+ * Rechnet aus Runde und Platz der Sicht, nie aus Nummer ÷ Teams. Mit Nula-Sonderpick (`versatz` 1) hat Runde 1 einen Pick mehr:
+ * Nula ist R1-P1, alle regulären Plätze der Runde 1 rücken um eins nach hinten. Nachzug-Picks (ohne Reihenfolge) heißen „Nachzug“.
+ */
+export function rundePick(e: { runde: number; platz: number | null; quelle?: string | null }, versatz: 0 | 1 = 0): string {
+  if (e.quelle === "nachzug") return "Nachzug";
+  if (e.quelle === "sonderregel") return "R1-P1";
+  if (e.platz == null) return `R${e.runde}`;
+  return `R${e.runde}-P${e.platz + (e.runde === 1 ? versatz : 0)}`;
+}
+
+/** Der Pick, der gerade ansteht (erster Eintrag der Zugfolge), als „R1-P17“; ohne Zugfolge „–“. */
+export function naechsterPickText(a: { naechste?: ReadonlyArray<{ runde: number; platz: number }>; anzeigeVersatz: 0 | 1 }): string {
+  const z = a.naechste?.[0];
+  return z ? rundePick(z, a.anzeigeVersatz) : "–";
+}
+
 /** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */
 export function budgetWartetText(wartetAufTeamIds: string[]): string {
   if (wartetAufTeamIds.length === 0) return FEHLER_TEXTE.budget_vereinbarung_fehlt;

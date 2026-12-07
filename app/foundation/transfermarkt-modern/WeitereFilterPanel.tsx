@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   GESCHLECHTER,
   MINDEST_NOTEN,
+  setzeAttributFilterZurueck,
   type GeschlechtKey,
   type WeitereFilter,
 } from "@/lib/market/transfermarkt-weitere-filter";
@@ -131,7 +132,20 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
       <span className="gk" title="Value = Marktwert ÷ Gehalt">Value ab</span>
       <ZahlFeld wert={filter.valueMin} onChange={(w) => onChange({ ...filter, valueMin: w })} label="Value mindestens" platz="min" titel="Value = Marktwert ÷ Gehalt. Komma erlaubt (z. B. 1,5), Pfeil hoch/runter oder ± in 0,5er-Schritten." />
       <span className="sp" />
-      <span className="gk" style={{ flexBasis: "100%" }}>Mindestnote je Attribut (nur sichtbare Werte)</span>
+      <span className="gk" style={{ flexBasis: "100%", display: "flex", alignItems: "center", gap: "calc(.6 * var(--u))" }}>
+        Mindestnote je Attribut (nur sichtbare Werte)
+        {Object.keys(filter.attributMin).length > 0 ? (
+          <button
+            type="button"
+            className="fc"
+            onClick={() => onChange(setzeAttributFilterZurueck(filter))}
+            title="Setzt nur die zwölf Mindestnoten auf „–“, alle anderen Filter bleiben"
+            data-testid="tm-attribute-zuruecksetzen"
+          >
+            ↺ Attribute zurücksetzen
+          </button>
+        ) : null}
+      </span>
       {TRANSFERMARKT_ATTRIBUTE_KEYS.map((key) => {
         const meta = TRANSFERMARKT_ATTRIBUTE_META[key];
         const wert = filter.attributMin[key];

@@ -105,7 +105,7 @@ export function useLigaDraft(input: {
   const lade = useCallback(async () => {
     if (!saveId || saveId === "loading-save") return;
     try {
-      const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 6, verlauf: 0 });
+      const parameter = baueDraftLeseParameter({ saveId, teamId, roomContext: roomRef.current, vorschau: 12, verlauf: 0 });
       const antwort = await fetch(`/api/draft?${parameter.toString()}`, { cache: "no-store" });
       const daten = (await antwort.json()) as { ansicht?: LigaDraftAnsicht | null; hintergrundLaeuft?: boolean; error?: string };
       if (!antwort.ok) return;

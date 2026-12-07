@@ -110,8 +110,8 @@
 .drf .wart p b { color:var(--tinte) }
 .drf .wart .mock { font-size:calc(.8 * var(--u));color:var(--stumm);border:1px dashed var(--linie-2);border-radius:calc(.35 * var(--u));padding:calc(.25 * var(--u)) calc(.7 * var(--u)) }
 .drf .wart .mock:hover { color:var(--gold);border-color:var(--gold) }
-.drf .nxl { display:flex;flex-direction:column;flex:1;min-height:0 }
-.drf .nx { display:grid;grid-template-columns:calc(2.3 * var(--u)) calc(2.1 * var(--u)) minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:center;padding:0 calc(.8 * var(--u));flex:1;min-height:0;max-height:calc(4.2 * var(--u));border-top:1px solid rgba(244,230,196,.06);white-space:nowrap;cursor:pointer;border-left:calc(.2 * var(--u)) solid transparent }
+.drf .nxl { display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--linie-2) transparent }
+.drf .nx { display:grid;grid-template-columns:calc(2.3 * var(--u)) calc(2.1 * var(--u)) minmax(0,1fr) auto;gap:calc(.5 * var(--u));align-items:center;padding:0 calc(.8 * var(--u));flex:none;min-height:calc(3.5 * var(--u));border-top:1px solid rgba(244,230,196,.06);white-space:nowrap;cursor:pointer;border-left:calc(.2 * var(--u)) solid transparent }
 .drf .nx:first-child { border-top:0 }
 .drf .nx:hover { background:var(--flaeche-2) }
 .drf .nx .nr { color:var(--stumm);font-weight:700;font-size:calc(.82 * var(--u)) }
