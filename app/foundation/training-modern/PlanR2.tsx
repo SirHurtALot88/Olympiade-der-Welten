@@ -507,8 +507,12 @@ function zellenTipp(
       ))}
       <b>Summe {pm(zelle.sp)} SP bis Saisonende</b>
       <div>
-        Eignung {zeile.label}: {zahl(eignungHeute, 1)} (Zuwachs über die Matrix{" "}
-        {pm(zelle.eignung)})
+        Training brutto, vor dem Abbau der Saison. Netto und Eignung bis
+        Saisonende rechnet die Vorschau rechts mit dem Abbau.
+      </div>
+      <div>
+        Eignung {zeile.label}: {zahl(eignungHeute, 1)} (Training × Matrix{" "}
+        {pm(zelle.eignung)} Rohpunkte, keine Eignungspunkte)
       </div>
       {zeile.vorliebe !== 0 ? (
         <div>

@@ -60,6 +60,8 @@ import { stempleSpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { stempleAusruestungRegel } from "@/lib/ausruestung/ausruestung-regel";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+// TRAININGS-WUNSCH (07.12., lib/resolve/trainings-wunsch.ts): Moral des erfuellten Wunsches und Team-Stimmung; ohne Stempel rechnet die laufende Saison "alt" zu Ende.
+import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
 import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { withSponsorSalaryFactorOfCurrentSeason } from "@/lib/sponsor/sponsor-salary-factor-backfill";
 import { migriereSponsorNamen } from "@/lib/sponsor/sponsor-namen-migration";
@@ -1516,7 +1518,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   // SPONSOR-NAMEN (22.11.): gespeicherte Angebots-/Vertrags-/Ereignis-Namen auf die Parodienamen setzen (nur Anzeige, id bleibt).
   mark("legacy normalization done");
   // ROLLEN-ETIKETT (Chris 25.11., lib/contracts/rollen-etikett-entfernen.ts): alter Kadereintrag-Wert wird beim Laden entfernt.
-  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(gameStateWithoutBaseline)), {
+  const baselineResult = ensurePlayerBaselines(stempleFeierNachLaden(entferneRollenEtikettNachLaden(stempleTrainingsWunsch(gameStateWithoutBaseline))), {
     sourcePlayers: loadBaselineSourcePlayers(),
     createdAt: row.created_at,
   });

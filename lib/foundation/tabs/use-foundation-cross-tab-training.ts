@@ -26,6 +26,7 @@ import {
 } from "@/lib/training/organic-season-progression";
 import { buildPlayerProgressionForecast } from "@/lib/training/player-progression-forecast";
 import { buildTrainingModeDemand } from "@/lib/training/training-mode-demand-service";
+import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { getAllTrainingModePresentations } from "@/lib/training/training-mode-presentation";
 import { applyTrainingRecoveryImpact } from "@/lib/training/training-recovery-impact";
@@ -174,6 +175,7 @@ export function useFoundationCrossTabTraining(input: {
           seasonId: input.gameState.season.id,
           teamId: playerTeamId,
           matchdayIndex: currentSchedule?.matchdayIndex ?? null,
+          moralZuschlagErfuellt: wunschMoralZuschlagFuer(input.gameState),
         },
         player: {
           ...trainingPlayer,
