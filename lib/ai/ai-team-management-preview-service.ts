@@ -12,6 +12,7 @@ import { previewFacilitySeasonEndFinance } from "@/lib/facilities/facility-seaso
 import { FACILITY_CATALOG, getFacilityLevelDefinition, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { calculateFacilityMaintenanceCost, FACILITY_CONDITION_FULL } from "@/lib/facilities/facility-condition";
 import { applyRecoveryFacilityModifiers, applyTrainingXpFacilityModifiers, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { countTeamRosterFocusAxes } from "@/lib/facilities/specialist-wing-variant-choice";
 import { countTeamInjuredPlayers, getInjuryRiskPercent } from "@/lib/fatigue/fatigue-injury-service";
 import { assessPlayerMorale, type PlayerMoraleAssessment } from "@/lib/morale/player-morale-service";
@@ -1040,8 +1041,13 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
       score < 42 ||
       ((profile.strategicIntent === "cash_recovery" || profile.strategicIntent === "salary_control") && score < 58);
     const isNetPositiveIncomeFacility = currentIncome > maintenanceCost;
+    // BAUZEIT (07.12.): je Gebaeude nur ein Bau gleichzeitig; und mitten in der Saison baut die KI nur, was noch vor dem Saisonende fertig wird
+    // (sie plant die Bauzeit ein, statt kurz vor Schluss Geld in etwas zu stecken, das nie wirkt). Dieselben Funktionen wie Seite und Buchung.
+    const bauLaeuft = leseGebaeudeBau(gameState, context.team.teamId, facility.facilityId) != null;
+    const bauPasstInSaison = !bauzeitAktiv(gameState) || bauzeitPasstInSaison(gameState, bauzeitFuerStufe(nextLevel));
     const shouldDowngrade =
       currentLevel > 0 &&
+      !bauLaeuft &&
       hasCashPressure &&
       lowStrategicValue &&
       !isNetPositiveIncomeFacility;
@@ -1077,7 +1083,7 @@ function buildBuildingPlan(gameState: GameState, context: TeamContext, budgetPla
      * Was wirklich fehlte, war nicht das OB, sondern das WARUM — siehe die Gebäude-Zweige oben.
      */
     const wantsBuildOrUpgrade =
-      score >= buildScoreThreshold && currentLevel < facility.maxLevel && canSpend;
+      score >= buildScoreThreshold && currentLevel < facility.maxLevel && canSpend && !bauLaeuft && bauPasstInSaison;
     const action: AiManagementBuildingAction = shouldDowngrade
       ? "downgrade_or_ignore_if_no_cash"
       : wantsBuildOrUpgrade

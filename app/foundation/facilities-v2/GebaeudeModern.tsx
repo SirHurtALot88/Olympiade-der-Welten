@@ -28,6 +28,9 @@ import {
   C,
   MAX_STUFE,
   ZUSTANDS_LABEL,
+  bauRestText,
+  bauStufenText,
+  bauzeitText,
   baueRadar,
   berechnePortfolio,
   einnahmeJetzt,
@@ -44,12 +47,15 @@ import "./gebaeude-modern.css";
 
 type SortKey = "name" | "stufe" | "kosten" | "unterhalt" | "einnahmen" | "zustand";
 
-const FILTER: ReadonlyArray<{ id: ZustandsTon | "alle"; label: string }> = [
+type FilterId = ZustandsTon | "alle" | "bau";
+
+const FILTER: ReadonlyArray<{ id: FilterId; label: string }> = [
   { id: "alle", label: "Alle" },
   { id: "gut", label: ZUSTANDS_LABEL.gut },
   { id: "acht", label: ZUSTANDS_LABEL.acht },
   { id: "warn", label: ZUSTANDS_LABEL.warn },
   { id: "ng", label: ZUSTANDS_LABEL.ng },
+  { id: "bau", label: "im Bau" },
 ];
 
 const istArenaBereich = (id: string): id is ArenaBereich => (ARENA_BEREICHE as readonly string[]).includes(id);
@@ -91,7 +97,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const [sel, setSel] = useState<string>(() => rows.find((r) => r.level > 0 && r.level < MAX_STUFE)?.id ?? rows[0]?.id ?? "steh");
   const [tab, setTab] = useState<BlattTab>("ausbau");
   const [ansicht, setAnsicht] = useState<"liste" | "karten">("liste");
-  const [filter, setFilter] = useState<ZustandsTon | "alle">("alle");
+  const [filter, setFilter] = useState<FilterId>("alle");
   const [ziele, setZiele] = useState<Partial<Record<FacilityId, number>>>({});
 
   // Sprung von woanders her (Postfach, Startseite): Gebaeude waehlen und Reiter setzen. Das Ziel wird beim Rendern uebernommen (kein Effekt),
@@ -110,10 +116,16 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- die Vorschau-Funktionen sind je Render neu, der Sprung soll nur beim Wechsel des Ziels laufen
   }, [zielSchluessel]);
 
-  const gefiltert = useMemo(() => (filter === "alle" ? rows : rows.filter((r) => zustandsTon(r) === filter)), [rows, filter]);
+  const gefiltert = useMemo(
+    () => (filter === "alle" ? rows : filter === "bau" ? rows.filter((r) => r.bau != null) : rows.filter((r) => zustandsTon(r) === filter)),
+    [rows, filter],
+  );
   const zaehler = useMemo(() => {
-    const z: Record<ZustandsTon | "alle", number> = { alle: rows.length, gut: 0, acht: 0, warn: 0, ng: 0 };
-    for (const r of rows) z[zustandsTon(r)] += 1;
+    const z: Record<FilterId, number> = { alle: rows.length, gut: 0, acht: 0, warn: 0, ng: 0, bau: 0 };
+    for (const r of rows) {
+      z[zustandsTon(r)] += 1;
+      if (r.bau) z.bau += 1;
+    }
     return z;
   }, [rows]);
 
@@ -241,7 +253,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
           titel="Gebäude"
           kopfInhalt={
             <small className="geb-kl" data-testid="gebaeude-zaehler">
-              {portfolio.gebaut} von {rows.length} gebaut · Ausbaustufen {portfolio.summeStufen} von {portfolio.maxStufen}
+              {portfolio.gebaut} von {rows.length} gebaut · Ausbaustufen {portfolio.summeStufen} von {portfolio.maxStufen}{zaehler.bau > 0 ? ` · ${zaehler.bau} im Bau` : ""}
             </small>
           }
           aktionen={
@@ -288,10 +300,21 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                       </span>
                     </span>
                     <small>{r.level > 0 ? effektText(r.currentEffect) : "noch nicht gebaut"}</small>
+                    {r.bau ? (
+                      <small data-testid={`gebaeude-karte-bau-${r.id}`}>
+                        <b className="bc-t" style={{ color: TON_FARBE.bau }}>{bauStufenText(r)}</b> · {bauRestText(r.bau)}
+                        <span className="geb-bauband" role="img" aria-label={`Baufortschritt ${Math.round(r.bau.fortschritt * 100)} %`}>
+                          <b style={{ width: `${Math.round(r.bau.fortschritt * 100)}%` }} />
+                        </span>
+                      </small>
+                    ) : null}
                     <small>
-                      {r.level < MAX_STUFE ? (
+                      {r.bau ? (
+                        "Stufe " + r.bau.zielStufe + " bezahlt"
+                      ) : r.level < MAX_STUFE ? (
                         <>
                           Stufe {r.level + 1}: <b className="bc-t" style={{ color: sperrGrund(f, r.upgradeCost ?? 0) ? "var(--bc-warn)" : "var(--bc-creme)" }}>{C(r.upgradeCost)}</b>
+                          {r.nextBauzeit ? <> · {bauzeitText(r.nextBauzeit.spieltage)}</> : null}
                         </>
                       ) : (
                         "höchste Stufe"
@@ -355,14 +378,36 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                           </span>
                         </td>
                         <td>
-                          <Stufen stufe={r.level} ziel={r.level < MAX_STUFE ? zielStufe : r.level} /> <span className="bc-t geb-leise">{r.level} / {MAX_STUFE}</span>
+                          <Stufen stufe={r.level} ziel={r.bau ? r.bau.zielStufe : r.level < MAX_STUFE ? zielStufe : r.level} />{" "}
+                          {r.bau ? (
+                            <span className="bc-t geb-im-bau" data-testid={`gebaeude-bau-${r.id}`}>{bauStufenText(r)}</span>
+                          ) : (
+                            <span className="bc-t geb-leise">{r.level} / {MAX_STUFE}</span>
+                          )}
+                          {r.bau ? (
+                            <small className="geb-bauzeile">
+                              <span className="geb-bauband" role="img" aria-label={`Baufortschritt ${Math.round(r.bau.fortschritt * 100)} %`}>
+                                <b style={{ width: `${Math.round(r.bau.fortschritt * 100)}%` }} />
+                              </span>
+                              {bauRestText(r.bau)}
+                            </small>
+                          ) : null}
                         </td>
                         <td>
                           {r.level > 0 ? effektText(r.currentEffect) : <span className="geb-leise">noch nicht gebaut</span>}
                           <small>{r.level < MAX_STUFE ? `danach: ${effektText(r.nextLevelEffect)}` : "höchste Stufe erreicht"}</small>
                         </td>
                         <td className="bc-r bc-t">
-                          {r.upgradeCost != null ? <b className={gesperrt ? "geb-rot" : "geb-creme"} title={gesperrt ? (sperrGrund(f, r.upgradeCost) ?? undefined) : undefined}>{C(r.upgradeCost)}</b> : "–"}
+                          {r.bau ? (
+                            <span className="geb-leise">Stufe {r.bau.zielStufe} bezahlt</span>
+                          ) : r.upgradeCost != null ? (
+                            <>
+                              <b className={gesperrt ? "geb-rot" : "geb-creme"} title={gesperrt ? (sperrGrund(f, r.upgradeCost) ?? undefined) : undefined}>{C(r.upgradeCost)}</b>
+                              {r.nextBauzeit ? <span className="geb-leise" data-testid={`gebaeude-bauzeit-${r.id}`}> · {bauzeitText(r.nextBauzeit.spieltage)}</span> : null}
+                            </>
+                          ) : (
+                            "–"
+                          )}
                         </td>
                         <td className="bc-r bc-t">{r.level > 0 ? C(r.currentUpkeep) : "–"}</td>
                         <td className={`bc-r bc-t ${einn > 0 ? "" : "geb-leise"}`}>{einn > 0 ? <Delta wert={einn} nk={1} suffix="C" /> : "–"}</td>
@@ -381,7 +426,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
                             "–"
                           )}
                         </td>
-                        <td className="bc-t">{r.level >= MAX_STUFE ? <span className="geb-leise">fertig</span> : `bis Stufe ${zielStufe}`}</td>
+                        <td className="bc-t">{r.bau ? <span className="geb-im-bau">im Bau</span> : r.level >= MAX_STUFE ? <span className="geb-leise">fertig</span> : `bis Stufe ${zielStufe}`}</td>
                       </tr>
                     );
                   })

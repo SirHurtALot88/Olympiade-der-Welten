@@ -91,6 +91,17 @@ Obergrenzen 15.000 / 10.000 / 1.200) aus dem Investitionstopf, harte Vorstands-F
 bezahlt aus dem Rangprämien-Topf. Regeln im Spielstand (`seasonState.arenaRegel`, `medaillenRegel`; Abfrage nur `arenaAktiv` / `medaillenAktiv`), Rückweg `OLY_ARENA=aus` /
 `OLY_MEDAILLEN=aus` (`aus-sofort` = Notbremse), nur Server. Bau, Messung, Abbildung des alten Gebäudes: `docs/design/arena-tickets-medaillen-22-11.md`.
 
+## Bauzeit für Gebäude (Chris, 07.12.)
+
+Chris (07.12., wörtlich): „bitte bei den gebäuden noch eine bauzeit mit einbauen je höher die stufe desto länger dauert es“. Entscheidungen des PM (Doku `docs/design/bauzeit-07-12.md`):
+- **Bauzeit in gebuchten Spieltagen je Zielstufe: Stufe 1 = 1, Stufe 2 = 2, Stufe 3 = 3, Stufe 4 = 5, Stufe 5 = 7** (`BAUZEIT_SPIELTAGE`, eine Stelle: `lib/facilities/bauzeit-tabelle.ts`).
+- **Bezahlt wird beim Baubeginn** (Investitionstopf, harte Vorstands-Freigabe unverändert). **Wirkung, Unterhalt, Einnahmen und Zustand der neuen Stufe gelten erst ab Fertigstellung**; bis dahin wirkt die alte Stufe (der Bestand `teamFacilities` bleibt unverändert, nur `seasonState.gebaeudeBauten` hält den Bau).
+- **Je Gebäude höchstens ein Ausbau gleichzeitig** (auch kein Rückbau währenddessen), verschiedene Gebäude bauen parallel. Fertig wird beim Buchen des Spieltags, an dem die Zeit abläuft (`schliesseBauzeitAb` im Spieltags-Buchen); der Bau läuft über den Saisonwechsel weiter. Kein Abbrechen, kein Geld zurück. Rückbau gilt nur für fertige Stufen.
+- **Arena-Ausbauten (Steh, Sitz, Loge) haben keine Bauzeit** (offene Frage an Chris).
+- **KI wie Mensch:** ein Bau je Gebäude; mitten in der Saison baut die KI nur, was vor dem letzten Spieltag fertig wird (`bauzeitPasstInSaison`); Preseason immer.
+- **Regel-Stempel** `seasonState.bauzeitRegel` (`lib/resolve/bauzeit-regel.ts`, Abfrage nur `bauzeitWirktFuer`/`bauzeitRegelFuer`). Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten gewerteten Spieltag; Bauten vor dem Stempel waren sofort fertig. Rückweg `OLY_BAUZEIT=aus` (ab nächstem gewerteten Spieltag sofort fertig; laufende Bauten werden beim nächsten Buchen fertig), Notbremse `aus-sofort`; nur Server (compose + `.env.example`).
+- **Gezeigt = gebucht:** Seite „Gebäude“, Vorschau und Buchung lesen `facility-bauzeit.ts`. Postfach: bei Fertigstellung ein Ereignis `facility_build_completed` (Meldung „… fertiggestellt“ über die vorhandene Gebäude-Ereignisliste).
+
 ## Sponsoren: Liga-Topf und Saisonfaktor (Chris, 22./23.11., gebaut 24.11.)
 
 Der Sponsor-Topf wird aus den Kosten der Liga gerechnet, nicht fest vorgegeben: `Topf = Saisonfaktor × (Betriebsteil + Kader-Ersatz)`
