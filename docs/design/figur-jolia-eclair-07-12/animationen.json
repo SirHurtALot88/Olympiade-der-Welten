@@ -1,0 +1,97 @@
+{
+ "character_id": "9fcae0d6-6b80-441b-b8c2-061e3c08f3d3",
+ "gruppen": [
+  {
+   "art": "walk",
+   "name": "walk",
+   "frames": 16,
+   "teile": [
+    {
+     "richtungen": [
+      "south",
+      "east"
+     ],
+     "subjekt": "a slender black lizard warrior woman in glossy black plate armor with amber eyes, a spiky black crest, a long black tail, two long dark swords in her hands and a black-glazed eclair pastry hanging on her belt",
+     "text": "prowls forward low and fast like a stalking lizard, both long swords held low, tail swaying, the eclair bouncing on her belt, then returns to the starting pose"
+    },
+    {
+     "richtungen": [
+      "north"
+     ],
+     "subjekt": "seen from behind: a slender black lizard warrior woman, spiky black crest on the back of her head, glossy black back plate armor, long black tail, two long dark swords held in her hands",
+     "pose": "standing with her back to the camera, two long swords held low",
+     "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: prowls forward away from the camera, both swords held low, tail swaying, then returns to the starting pose"
+    }
+   ]
+  },
+  {
+   "art": "angriff",
+   "name": "angriff eclair-wurf",
+   "frames": 16,
+   "teile": [
+    {
+     "richtungen": [
+      "south",
+      "east"
+     ],
+     "subjekt": "a slender black lizard warrior woman in glossy black plate armor with amber eyes, a spiky black crest, a long black tail, two long dark swords in her hands and a black-glazed eclair pastry hanging on her belt",
+     "text": "pulls the black-glazed eclair from her belt and hurls it at an enemy in front of her, it bursts into a spray of sharp black shards close in front of her, then she follows with a fast slash of her sword and returns to the starting pose"
+    },
+    {
+     "richtungen": [
+      "north"
+     ],
+     "subjekt": "seen from behind: a slender black lizard warrior woman, spiky black crest on the back of her head, glossy black back plate armor, long black tail, two long dark swords held in her hands",
+     "pose": "standing with her back to the camera, two long swords held low",
+     "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn, hurls a black eclair overhead at an enemy beyond her at the top of the picture, it bursts into black shards, then a fast sword slash, returns to the starting pose"
+    }
+   ]
+  },
+  {
+   "art": "treffer",
+   "name": "treffer",
+   "frames": 8,
+   "teile": [
+    {
+     "richtungen": [
+      "south",
+      "east"
+     ],
+     "subjekt": "a slender black lizard warrior woman in glossy black plate armor with amber eyes, a spiky black crest, a long black tail, two long dark swords in her hands and a black-glazed eclair pastry hanging on her belt",
+     "text": "recoils backward sharply as if struck by a heavy hit, flinching and hissing, a few black scale shards flying off, then steadies with her swords raised"
+    },
+    {
+     "richtungen": [
+      "north"
+     ],
+     "subjekt": "seen from behind: a slender black lizard warrior woman, spiky black crest on the back of her head, glossy black back plate armor, long black tail, two long dark swords held in her hands",
+     "pose": "standing with her back to the camera, two long swords held low",
+     "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back by a heavy hit, flinches, then steadies"
+    }
+   ]
+  },
+  {
+   "art": "tod",
+   "name": "tod",
+   "frames": 16,
+   "teile": [
+    {
+     "richtungen": [
+      "south",
+      "east"
+     ],
+     "subjekt": "a slender black lizard warrior woman in glossy black plate armor with amber eyes, a spiky black crest, a long black tail, two long dark swords in her hands and a black-glazed eclair pastry hanging on her belt",
+     "text": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and blood splatter into a dark pool around her, she lies still"
+    },
+    {
+     "richtungen": [
+      "north"
+     ],
+     "subjekt": "seen from behind: a slender black lizard warrior woman, spiky black crest on the back of her head, glossy black back plate armor, long black tail, two long dark swords held in her hands",
+     "pose": "standing with her back to the camera, two long swords held low",
+     "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, drops both swords, falls forward away from the camera face down into a pool of blood and black cream, lies still"
+    }
+   ]
+  }
+ ]
+}
