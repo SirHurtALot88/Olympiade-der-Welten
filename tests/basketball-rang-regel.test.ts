@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import {
   basketballFormatFuer,
+  basketballRangAltAnker,
   basketballRegelFuer,
   basketballRegelSchalter,
   stempleBasketballRegel,
@@ -111,7 +112,26 @@ describe("Basketball-Regel 'rang': Anker, Hash, Motor", () => {
     const punkte = readFileSync("lib/resolve/arena-pp-referenz.ts", "utf8");
     expect(punkte).toMatch(/input\.disciplineId === "basketball" && regel === "defense"\s*\?\s*"rangAlt"/);
     const engine = readFileSync("lib/resolve/legacy-matchday-resolve-engine.ts", "utf8");
-    expect(engine).toMatch(/basketballFormatFuer\(base\.gameState, base\.matchdayId\) === "defense"\s*\?\s*"rangAlt"/);
+    expect(engine).toMatch(/disciplineId === "basketball" && basketballRangAltAnker\(base\.gameState, base\.matchdayId\)\s*\?\s*"rangAlt"/);
+    // Reihenfolge: der rangAlt-Zweig steht vor dem spielzeitAlt-Zweig, darf ihn aber nur ohne alte Spielzeit ueberholen (Helfer unten).
+    expect(engine.indexOf('"rangAlt"')).toBeLessThan(engine.indexOf('? "spielzeitAlt"'));
+  });
+
+  it("E1-Anker: 'defense' mit alter Spielzeit bucht wie vor 'rang' die spielzeitAlt-Anker, nicht rangAlt (Review S1)", () => {
+    leer();
+    const defense = { seasonId: "s1", wechsel: [{ ab: null, format: "defense" }] };
+    const rang = { seasonId: "s1", wechsel: [{ ab: null, format: "rang" }] };
+    const altZeit = { seasonId: "s1", regel: "alt" };
+    const kurzZeit = { seasonId: "s1", regel: "kurz" };
+    const g = (regel: unknown, zeit: unknown) => spielstand(["md-1"], { basketballRegel: regel, spielzeitRegel: zeit, basketballPuste: { seasonId: "s1", wechsel: [{ ab: null, format: "neu" }] } });
+    // Altkombination: Defense + alte Spielzeit -> kein rangAlt (die Kette faellt weiter auf spielzeitAlt).
+    expect(basketballFormatFuer(g(defense, altZeit), "md-2")).toBe("defense");
+    expect(basketballRangAltAnker(g(defense, altZeit), "md-2")).toBe(false);
+    // Defense + neue Spielzeit -> rangAlt.
+    expect(basketballRangAltAnker(g(defense, kurzZeit), "md-2")).toBe(true);
+    // Rang -> Standard bzw. spielzeitAlt, nie rangAlt.
+    expect(basketballRangAltAnker(g(rang, kurzZeit), "md-2")).toBe(false);
+    expect(basketballRangAltAnker(g(rang, altZeit), "md-2")).toBe(false);
   });
 
   it("Motor: Umschlag 'defense' schaltet das Paket ab, fehlend/'rang' schaltet es ein; Lesestellen nur ueber bbRang", () => {

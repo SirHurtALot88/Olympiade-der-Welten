@@ -62,7 +62,7 @@ import { climbingRouteAnkerVariante } from "@/lib/resolve/climbing-route";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 import { buehneInhaltAnkerVariante } from "@/lib/resolve/buehne-inhalt";
 import { dauerAnkerVariante, dauerWertFaktorFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
-import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
+import { basketballFormatFuer, basketballRangAltAnker } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer, hockeyWertungFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
@@ -1446,7 +1446,9 @@ export function buildLegacyMatchdayResolvePreview(
                   disciplineId === "basketball" && basketballFormatFuer(base.gameState, base.matchdayId) === "neu"
                   ? "defenseAlt"
                 : // BASKETBALL-REGEL "RANG" (07.12.): Defense-Regel ohne Rang-Paket -> die Anker davor (`duellRangAlt`).
-                  disciplineId === "basketball" && basketballFormatFuer(base.gameState, base.matchdayId) === "defense"
+                  // Nur mit der neuen Spielzeit: "defense" mit alter Spielzeit bucht weiter `duellSpielzeitAlt` (wie vor "rang",
+                  // gleiche Reihenfolge wie die PP-Seite in arena-pp-referenz.ts).
+                  disciplineId === "basketball" && basketballRangAltAnker(base.gameState, base.matchdayId)
                   ? "rangAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"

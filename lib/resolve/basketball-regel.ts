@@ -30,6 +30,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
+import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
 
 export type BasketballRegel = "puste" | "defense" | "rang";
 export type BasketballFormat = "alt" | "neu" | "defense" | "rang";
@@ -170,4 +171,16 @@ export function basketballFormatFuer(
   if (basketballPusteFuer(gameState, matchdayId) === "alt") return "alt";
   const regel = basketballRegelFuer(gameState, matchdayId);
   return regel === "rang" ? "rang" : regel === "defense" ? "defense" : "neu";
+}
+
+/**
+ * E1-/PP-ANKER "rangAlt" (07.12.): ein Spieltag mit der Defense-Regel (ohne Rang-Paket) liest die Anker von vor "rang" -- aber nur mit der
+ * neuen Spielzeit. "defense" mit der alten Spielzeit bucht wie vor "rang" die `spielzeitAlt`-Anker (laufende Spielstaende aendern ihre
+ * Werte nicht). Gleiche Reihenfolge wie die PP-Seite (`arena-pp-referenz.ts`, `battle-mode-arena-team-points.ts`, `ArenaHudErlebnis.tsx`).
+ */
+export function basketballRangAltAnker(
+  gameState: RegelQuelle & Parameters<typeof basketballPusteFuer>[0] & Parameters<typeof spielzeitAnkerVariante>[0],
+  matchdayId?: string | null,
+): boolean {
+  return basketballFormatFuer(gameState, matchdayId) === "defense" && spielzeitAnkerVariante(gameState, "basketball", matchdayId) !== "spielzeitAlt";
 }
