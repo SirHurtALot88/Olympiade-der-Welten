@@ -219,9 +219,12 @@
   // Klinge zeigt exakt zum Gegner), `laenge` ein Reichweiten-Faktor je Phase — beim Ausfall
   // reicht die Klinge sichtbar weiter, bei der Parade wird sie verkuerzt gehalten.
   const FECHTEN_PHASEN={
-    engarde: {winkel:0.55, laenge:0.74},
+    // 07.12. (Chris: Klingen zeigten "in die Luft"): Grundstellung mit der Spitze auf den Gegner (0,22 statt 0,55 rad),
+    // dazu "getroffen" (Klinge sinkt) fuer die Treffer-Reaktion der Regie in stepFechten().
+    engarde: {winkel:0.22, laenge:0.8},
     ausfall: {winkel:0.05, laenge:1.16},
     parade:  {winkel:1.05, laenge:0.62},
+    getroffen:{winkel:-0.45, laenge:0.72},
   };
   // x/y ist die Hand (aus FECHTEN_HAND), s die Groesse (Z), richtung 0..3 wie blickAus() (0
   // hinten, 1 links, 2 vorn, 3 rechts), phase eine der drei FECHTEN_PHASEN-Schluessel

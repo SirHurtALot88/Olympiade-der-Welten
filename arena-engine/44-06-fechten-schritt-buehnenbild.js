@@ -1,122 +1,215 @@
   // ================== ZIEL 10: FECHTEN BEWEGT SICH (stepFechten) ==================
-  // Scorecard-Fund (docs/design/gesamtstand-fertigstellungsgrad-alle-disziplinen-09-10.md,
-  // Fechten-Zeile, 16.09.): Movement 35 %, Assets 55 % — mit Abstand die schwaechsten zwei
-  // Achsen. Seit dem Chassis-Umzug (03.09., docs/design/tennis-fechten-buehne-umsetzung.md)
-  // lief Fechten rein optisch ueber den generischen Buehnen-Duell-Zweig (wie Speed-Schach/
-  // Tennis VOR deren eigener Politur): kein eigenes Buehnenbild, keine eigene Bewegung, keine
-  // Waffen-Requisite in der Hand (s. FECHTEN_HAND-Kommentar oben bei DISZIPLIN_PROP).
-  // `BUEHNE_ART.fechten` traegt das Flag `fechten:true` und buehnenBewegung() den
-  // typeof-gewachten Aufruf schon seit PR 0.3 ("Ziel 10") — diese Funktion ist der Nachzug,
-  // den der Kommentar dort ankuendigt.
+  // NEUFASSUNG 07.12. (Chris live an Spieltag 2: "beim fechten wird sich immernoch nicht getroffen" und "man kann beim
+  // fechten kein ausweichen erkennen, es wird sich nicht physisch getroffen, keine taktik kein vor und zurueckweichen").
+  // Befund der alten Fassung (16.09., Ziel 10): die Fechter standen an En-garde-Linien je 15 % der Bahnlaenge von der Mitte
+  // (Luecke ~290 px), der Ausfall schob die Figur nur 30 px vor und lief erst NACH der Enthuellung an -- die Klinge kam nie
+  // auch nur in die Naehe des Gegners, der "Funke" sass in der leeren Bahnmitte. Der Degen stand in der Grundstellung
+  // 0,55 rad in der Luft. "DOPPELTREFFER" leuchtete, sobald beide Trefferlampen (2,5 s Nachleuchten) zugleich an waren,
+  // also auch bei zwei Treffern in verschiedenen Gaengen.
   //
-  // HARTER VERTRAG WIE BEI stepSchach()/stepCypher() (Kommentar dort woertlich uebernommen):
-  // niemals rr(), niemals u.summe/u.runden/u.aktuell/u.vorteil/u.zweikampf/u.lunge/buehneAkt/
-  // buehneZeiger/done anfassen — nur neue, praesentationale `viz*`-Felder auf `u`.
-  // disziplinProbe()/miss-alle-disziplinen.mjs duerfen diese Funktion mit jedem Frame
-  // mitlaufen lassen, ohne dass sich eine Rangtreue-Zahl bewegt. Rezept/wert()/Erfolgskurve/
-  // rundenN/failAbzug (BUEHNE_ART.fechten) sind in dieser PR nicht angefasst.
+  // NEU: eine Regie je Gefecht, die jeden Gang als Schlagabtausch zeigt. Ein Gang besteht aus zwei Enthuellungen (Heim,
+  // dann Gast; `runden[]` beider Fechter stehen seit bauBuehne() fest). Die Regie schaut in die Warteschlange
+  // (buehneQueue[buehneZeiger], Restzeit buehneAkt bzw. Zwischenstand-Pause) und startet den Ausfall des naechsten
+  // Fechters so, dass die Klingenspitze GENAU im Moment seiner Enthuellung ankommt:
+  //   Treffer           -> Ausfall bis an den Koerper, Treffer-Reaktion (Pose `treffer`, Rueckstoss), Lampe, Funke am Koerper.
+  //   kommt zu spaet    -> knapp: Parade des Gegners mit Klingenkontakt (Funke zwischen den Klingen);
+  //                        sonst je nach Stil des Verteidigers Parade (Geschick+Uebersicht) oder Ausweichen nach hinten (Tempo).
+  //   zweite Aktion     -> Riposte/Gegenangriff des Gasts auf die Heim-Aktion desselben Gangs.
+  //   beide treffen     -> echter Doppeltreffer: beide fallen gleichzeitig aus (bei der Heim-Enthuellung), Banner nur dann.
+  //   nach einem Treffer-> beide weichen zur En-garde-Linie zurueck; der naechste Angriff kommt dann mit langem Ausfall.
+  // Dazwischen Beinarbeit: Abstand suchen, vor und zurueck, Finten (Tempo, Wagnis und Uebersicht des Fechters bestimmen
+  // Schrittweite, Takt und wie weit er die Mitte sucht).
   //
-  // WARUM EINE ECHTE ZUSTANDSMASCHINE, NICHT NUR u.lunge ABLESEN (wie zeichneTennis() es fuer
-  // den Ballwechsel tut): ein Ausfallschritt braucht drei sichtbar unterschiedene Phasen (hin,
-  // zurueck, Grundstellung), eine Parade eine vierte, unabhaengige — die noetig ist, WEIL sie
-  // an ein Ereignis (den Fehlschlag) auf einem ANDEREN Teilnehmer haengt als dem, der gerade
-  // enthuellt wurde (dem Angreifer). Dafuer gibt es kein bestehendes viz*-Feld, deshalb der
-  // eigene, u.aktuell-getriebene Zustandsautomat wie bei stepSchach()/stepCypher().
-  //
-  // ZUSTAENDE (u.vizFechtPhase): "engarde" (Grundstellung, Default/nach Rueckkehr), "ausfall"
-  // (der Angreifer stoesst nach vorn), "erholung" (derselbe Angreifer geht zurueck in die
-  // Grundstellung), "parade" (der GEGNER weicht/pariert bei einem Fehlschlag des Angreifers,
-  // s. Auftrag Punkt 1). u.vizFunkeT ist unabhaengig davon ein reiner Anzeige-Timer fuer den
-  // Klingenkontakt-Effekt bei einem Treffer (auf BEIDEN Beteiligten gesetzt, s.
-  // zeichneFechten()).
-  //
-  // ANTI-FREEZE (M1, dasselbe wiederkehrende Risikomuster wie in der Scorecard unter
-  // "eingefrorene Sprite-Animation" beschrieben): u.vizFechtBounceT laeuft IMMER, auch
-  // ausserhalb von Ausfall/Parade — ein sehr kleiner, dauerhafter Grundstellungs-Wipper
-  // (zeichneFechten() liest ihn als vizFechtBob), damit ein wartender Fechter nie als
-  // Standbild einfriert, selbst wenn gerade kein Treffer/Fehlschlag enthuellt wird.
-  const FECHT_AUSFALL_T=0.22, FECHT_ERHOL_T=0.24, FECHT_PARADE_T=0.28, FECHT_FUNKE_T=0.24;
-  const FECHT_AUSFALL_PX=30, FECHT_PARADE_PX=11;
-  // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1): 2,5 s
-  // Nachleuchten, genau das "Nachleuchten"-Prinzip aus Abschnitt 2.4 des Dokuments (ein
-  // Ereignis von 0,5 s hinterlaesst eine Spur, die laenger stehen bleibt als das Ereignis
-  // selbst).
-  const FECHT_LAMPE_T=2.5;
-  function stepFechten(dt,art){
-    if(!TEILNEHMER.length)return;
-    // ERKENNUNG "FRISCH ENTHUELLT" (Vorbild schachUhrWert()/vizSchachHalb-Vergleich bei
-    // stepSchach oben): u.vizFechtAktuell haelt fest, welchen Durchgang diese Funktion fuer
-    // `u` zuletzt gesehen hat. Anders als bei Speed-Schach (ein einzelnes Fokus-Brett) laeuft
-    // Fechten OHNE Spotlight — alle Bretter gleichzeitig, wie bei Tennis — deshalb hier eine
-    // Schleife ueber ALLE Teilnehmer statt nur ueber ein Brettpaar.
-    for(const u of TEILNEHMER){
-      if(u.brett==null)continue; // Sicherheitsnetz, sollte bei art.duell nie greifen.
-      if(u.vizFechtAktuell==null)u.vizFechtAktuell=-1;
-      if(u.aktuell>=0 && u.aktuell!==u.vizFechtAktuell){
-        u.vizFechtAktuell=u.aktuell;
-        u.vizFechtPhase="ausfall"; u.vizFechtT=0;
-        const r=u.runden[u.aktuell];
-        // F-B1 -- TREFFERLAMPE (s. FECHT_LAMPE_T-Kommentar oben): leuchtet auf der Seite
-        // dieses Fechters, unabhaengig vom Gegner (der eigene Erfolg zaehlt, auch wenn der
-        // Gegner denselben Gang ebenfalls trifft -- Doppeltreffer, Dokument-Tabelle
-        // Abschnitt 5: beide Lampen leuchten dann unabhaengig voneinander, eine je Seite).
-        if(r&&r.ereignis===art.erfolgWort)u.vizLampeT=FECHT_LAMPE_T;
-        const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
-        if(gegner){
-          if(r&&r.ereignis===art.erfolgWort){
-            // TREFFER: Klingenkontakt-Funke auf BEIDEN Fechtern dieses Brettes
-            // (zeichneFechten() zeichnet ihn einmal am Beruehrungspunkt, s. dort) — der Gegner
-            // bleibt sonst in seiner aktuellen Phase (kein Ausweich-Sonderfall bei einem
-            // Treffer, nur bei einem Fehlschlag, s. Auftrag Punkt 1).
-            u.vizFunkeT=FECHT_FUNKE_T; gegner.vizFunkeT=FECHT_FUNKE_T;
-            sfx("fechten","klingen"); sfx("fechten","treffer");
-          } else {
-            // FEHLSCHLAG: der Gegner pariert/weicht aus — eigener Zustand auf dem GEGNER,
-            // nicht auf dem Angreifer (der bleibt im Ausfall, s. Auftrag Punkt 1: "ein
-            // Parade-Ausweichen bei Fehlschlag" ist eine Reaktion des Verteidigers).
-            gegner.vizFechtPhase="parade"; gegner.vizFechtT=0;
-            sfx("fechten","klingen"); sfx("fechten","halt");
-          }
-        }
-      }
+  // HARTER VERTRAG (unveraendert): niemals rr(), niemals u.summe/u.runden/u.aktuell/u.vorteil/u.lunge/u.treffer/
+  // buehneAkt/buehneZeiger/buehneQueue/done schreiben -- nur lesen. ALLER neue Zustand liegt in WeakMaps (FECHT_ZUSTAND je
+  // Fechter, FECHT_SICHT je Fechter als Zeichen-Sicht), nichts davon am Teilnehmer-Objekt. Gezeichnet wird eine Sicht
+  // `Object.create(u)` mit eigenen Anzeige-Feldern (vizArt/vizArtProg/vizAniPhase/lunge/vizFechtPhase), damit der
+  // Teilnehmer selbst unberuehrt bleibt. Die Uhr ist die Simulationsuhr (dt), keine Zeitlupe.
+  const FECHT_ANTIZIP_T=0.2;   // Ausfall: so lange vor der Enthuellung startet er (Spitze kommt bei der Enthuellung an)
+  const FECHT_HALTE_T=0.1, FECHT_ERHOL_T=0.2, FECHT_TREFFER_T=0.35, FECHT_PARADE_T=0.3, FECHT_FUNKE_T=0.24;
+  const FECHT_LAMPE_T=2.5, FECHT_DOPPEL_T=1.4;
+  // Masse in "Einheiten" = Pixel bei Figurgroesse 1 (die grosse Bahn zeichnet mit sk=1,45). Reichweite aus Degen-Requisite:
+  // Hand (FECHTEN_HAND, ~8,5 vor der Figurmitte) + Klinge im Ausfall (30*1,16=34,8) = ~43 je Groessenfaktor.
+  const FECHT_REICH=43, FECHT_KOERPER=12, FECHT_KLINGE_PARADE=17, FECHT_AUSFALL_U=34;
+  let fechtGardeU=69;          // Abstand Bahnmitte -> En-garde-Linie in Einheiten (zeichneFechten() setzt ihn, s. dort)
+  const FECHT_ZUSTAND=new WeakMap();  // Teilnehmer -> Anzeige-Zustand (Beinarbeit, Aktion, Reaktion, Lampe)
+  const FECHT_SICHT=new WeakMap();    // Teilnehmer -> Object.create(u) zum Zeichnen
+  let fechtUhr=0;                     // reine Anzeige-Uhr (Summe der dt dieser Funktion)
+  const fechtZ=(u)=>{
+    let z=FECHT_ZUSTAND.get(u);
+    if(!z){
+      const a=u.attr||{};
+      const tempo=Math.max(0,Math.min(100,a.speed??50)), wag=Math.max(0,Math.min(100,u.WAGNIS??50));
+      const sicht=Math.max(0,Math.min(100,((a.awareness??50)+(a.dexterity??50))/2));
+      z={f:0,lauf:0,laufV:0,akt:null,reakt:null,lampeT:0,funkeT:0,doppelT:0,gezeigt:-1,ueberspringe:-1,vorTreffer:-1,
+        zurueck:false,funkeArt:null,gesehen:u.aktuell,tempo,wag,sicht,phase:(u.id*1.7)%6.283};
+      FECHT_ZUSTAND.set(u,z);
     }
-    // PHASEN-UHREN. Getrennt von der Erkennungs-Schleife oben, damit ein FRISCH auf
-    // "ausfall"/"parade" gesetzter Teilnehmer in DEMSELBEN Frame schon eine (winzige)
-    // Fortschrittszahl bekommt statt einen Frame lang bei 0 zu haengen — dieselbe Reihenfolge
-    // wie bei stepKuer/stepCypher (erst Ereignis erkennen, danach alle Uhren einmal
-    // weiterlaufen lassen).
-    for(const u of TEILNEHMER){
-      if(u.brett==null)continue;
-      if(u.vizFunkeT>0)u.vizFunkeT=Math.max(0,u.vizFunkeT-dt);
-      if(u.vizLampeT>0)u.vizLampeT=Math.max(0,u.vizLampeT-dt);
-      const phase=u.vizFechtPhase;
-      if(phase==="ausfall"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_AUSFALL_T){ u.vizFechtPhase="erholung"; u.vizFechtT=0; }
-      } else if(phase==="erholung"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_ERHOL_T){ u.vizFechtPhase="engarde"; u.vizFechtT=0; }
-      } else if(phase==="parade"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_PARADE_T){ u.vizFechtPhase="engarde"; u.vizFechtT=0; }
-      }
-      // GRUNDSTELLUNGS-WIPPER (M1, Anti-Freeze) — laeuft immer, unabhaengig von der Phase
-      // oben; `+u.id` phasenverschiebt jedes Brett gegen die anderen, damit nicht alle
-      // Fechter im Gleichtakt wippen.
-      u.vizFechtBounceT=(u.vizFechtBounceT||0)+dt;
-      u.vizFechtBob=Math.sin(u.vizFechtBounceT*6.2+u.id)*1.4;
+    return z;
+  };
+  const fechtGF=(u)=>(typeof groesseFaktor==="function"?groesseFaktor(u.groesse):1);
+  const fechtReich=(u)=>FECHT_REICH*fechtGF(u);
+  const fechtEase=(p)=>{ const q=Math.max(0,Math.min(1,p)); return 1-(1-q)*(1-q); };
+  // Naechste Enthuellung dieses Gefechts: wer, und in wie vielen Sim-Sekunden (inkl. Zwischenstand-Pause). Nur lesen.
+  function fechtNaechste(a,b){
+    if(typeof buehneQueue==="undefined"||!buehneQueue||buehneZeiger>=buehneQueue.length)return null;
+    const n=buehneQueue[buehneZeiger];
+    if(n!==a&&n!==b)return null;
+    let rest=Math.max(buehneAkt,buehneBlockPauseBis-buehneT);
+    if(buehneBlockGrenzen&&buehneBlockGrenzen.has(buehneZeiger)&&buehneBlockPauseGedient!==buehneZeiger)rest+=BUEHNE_BLOCK_PAUSE;
+    return {n,rest};
+  }
+  function fechtAktionStarten(art,n,g,rest){
+    const gegner=n===g.a?g.b:g.a;
+    const zn=fechtZ(n), zg=fechtZ(gegner);
+    const gang=n.aktuell+1;
+    zn.gezeigt=gang;
+    if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
+    const r=n.runden[gang]; if(!r)return;
+    const erfolg=r.ereignis===art.erfolgWort;
+    const rg=gegner.runden[gang];
+    const doppel=erfolg&&gegner.aktuell<gang&&!!rg&&rg.ereignis===art.erfolgWort;
+    // Abwehr bei "kommt zu spaet": knapp -> Parade mit Klingenkontakt; sonst Stil des Verteidigers.
+    const abwehr=erfolg?null:((r.knapp||zg.sicht>=zg.tempo)?"parade":"ausweichen");
+    const t0=fechtUhr, tTreff=fechtUhr+Math.max(0.05,rest);
+    zn.akt={t0,tTreff,gang,erfolg,abwehr,doppel,gegner,gapStart:null,beruehrt:false};
+    zn.zurueck=false; zg.zurueck=false;
+    if(doppel){
+      zg.akt={t0,tTreff,gang,erfolg:true,abwehr:null,doppel:true,gegner:n,gapStart:null,beruehrt:false};
+      zg.ueberspringe=gang;
+    } else if(abwehr==="ausweichen"){
+      zg.reakt={typ:"ausweichen",t0:tTreff-0.12};
     }
   }
-  // Vorschub in Pixeln Richtung Gegner (positiv) bzw. von ihm weg (negativ), aus dem
-  // aktuellen u.vizFechtPhase/u.vizFechtT — reine Ableitung, kein weiterer Zustand. Von
-  // zeichneFechten() gelesen, direkt neben der Zustandsmaschine platziert, deren Felder sie
-  // liest.
-  function fechtVersatz(u){
-    const t=u.vizFechtT||0;
-    if(u.vizFechtPhase==="ausfall")return FECHT_AUSFALL_PX*Math.min(1,t/FECHT_AUSFALL_T);
-    if(u.vizFechtPhase==="erholung")return FECHT_AUSFALL_PX*Math.max(0,1-t/FECHT_ERHOL_T);
-    if(u.vizFechtPhase==="parade")return -FECHT_PARADE_PX*Math.sin(Math.PI*Math.min(1,t/FECHT_PARADE_T));
-    return 0;
+  function stepFechten(dt,art){
+    if(!TEILNEHMER.length)return;
+    fechtUhr+=dt;
+    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
+    for(let i=0;i<bretter;i++){
+      const a=TEILNEHMER.find(u=>u.side===0&&u.brett===i), b=TEILNEHMER.find(u=>u.side===1&&u.brett===i);
+      if(!a||!b)continue;
+      const za=fechtZ(a), zb=fechtZ(b), g={a,b};
+      // 1) Vorausschau: der naechste Fechter dieses Gefechts beginnt seinen Ausfall FECHT_ANTIZIP_T vor der Enthuellung.
+      const nx=fechtNaechste(a,b);
+      if(nx&&nx.rest<=FECHT_ANTIZIP_T&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
+        fechtAktionStarten(art,nx.n,g,nx.rest);
+      // 2) Enthuellungen nachfassen: Mensur-Treffer (Grenze ueberschritten) zuenden die Lampe bei der Enthuellung;
+      //    ein Treffer ohne gezeigten Ausfall (z. B. Seite im Spiel neu geladen) ebenso.
+      for(const [u,z] of [[a,za],[b,zb]]){
+        if(z.gesehen!==u.aktuell){
+          z.gesehen=u.aktuell;
+          const r=u.runden[u.aktuell];
+          if(r&&(r.mensurTreffer||(r.ereignis===art.erfolgWort&&z.gezeigt<u.aktuell)))z.lampeT=FECHT_LAMPE_T;
+          if(z.gezeigt<u.aktuell)z.gezeigt=u.aktuell;
+        }
+      }
+      // 3) Aktionen und Reaktionen weiterschalten.
+      const gap=()=>2*fechtGardeU-za.f-zb.f;
+      for(const [u,z,zo] of [[a,za,zb],[b,zb,za]]){
+        const ak=z.akt; if(!ak)continue;
+        if(ak.gapStart==null)ak.gapStart=gap();
+        if(!ak.beruehrt&&fechtUhr>=ak.tTreff){
+          ak.beruehrt=true;
+          if(ak.erfolg){
+            z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
+            zo.reakt={typ:"treffer",t0:fechtUhr};
+            if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
+            sfx("fechten","klingen"); sfx("fechten","treffer");
+          } else if(ak.abwehr==="parade"){
+            zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
+            sfx("fechten","klingen"); sfx("fechten","halt");
+          } else {
+            sfx("fechten","halt");
+          }
+        }
+        if(ak.beruehrt&&fechtUhr>=ak.tTreff+FECHT_HALTE_T+FECHT_ERHOL_T){
+          if(ak.erfolg){ z.zurueck=true; zo.zurueck=true; }
+          z.akt=null;
+        }
+      }
+      for(const z of [za,zb]){
+        if(z.lampeT>0)z.lampeT=Math.max(0,z.lampeT-dt);
+        if(z.funkeT>0)z.funkeT=Math.max(0,z.funkeT-dt);
+        if(z.doppelT>0)z.doppelT=Math.max(0,z.doppelT-dt);
+        if(z.reakt){
+          const lang=z.reakt.typ==="treffer"?FECHT_TREFFER_T:z.reakt.typ==="parade"?FECHT_PARADE_T:0.4;
+          if(fechtUhr-z.reakt.t0>lang)z.reakt=null;
+        }
+      }
+      // 4) Beinarbeit: Ziel-Abstand je Lage, Finten-Wippen, begrenzte Schrittgeschwindigkeit (Tempo des Fechters).
+      const fertigA=a.aktuell+1>=art.rundenN, fertigB=b.aktuell+1>=art.rundenN;
+      const gefechtAus=fertigA&&fertigB&&!za.akt&&!zb.akt;
+      const laufend=typeof duellLaufendesBrett==="function"?duellLaufendesBrett():null;
+      const laeuft=!!nx||!!za.akt||!!zb.akt||(laufend===i&&a.aktuell>=0);
+      const nahGap=Math.max(fechtReich(a)+FECHT_KOERPER*fechtGF(b),fechtReich(b)+FECHT_KOERPER*fechtGF(a))+FECHT_AUSFALL_U;
+      const vorRaum=Math.max(0,2*fechtGardeU-nahGap);
+      const gleich=nx&&nx.rest<=0.6;                         // gleich wird angegriffen: auf Ausfall-Distanz gehen
+      for(const [u,z,zo] of [[a,za,zb],[b,zb,za]]){
+        const anteil=(0.6+z.wag/100)/((0.6+z.wag/100)+(0.6+zo.wag/100));
+        let ziel=0;
+        if(laeuft&&!gefechtAus){
+          // Nach einem Treffer zurueck zur Linie, bis die naechste Aktion anlaeuft (dann langer Ausfall aus der Distanz).
+          ziel=z.zurueck?0:vorRaum*anteil*(gleich||z.akt||zo.akt?1:0.55);
+          // Finte/Abstand suchen: wippt vor und zurueck, aber nicht waehrend der eigenen Aktion.
+          if(!z.akt){
+            const amp=(3+z.tempo/22)*(zo.akt?0.4:1);
+            ziel+=amp*Math.sin(fechtUhr*(4.2+z.tempo/30)+z.phase)+amp*0.5*Math.sin(fechtUhr*9.1+z.phase*2);
+          }
+        }
+        if(z.reakt&&z.reakt.typ==="ausweichen")ziel=Math.min(ziel,z.f)-22;   // Satz nach hinten
+        ziel=Math.max(-fechtGardeU*0.35,Math.min(fechtGardeU*0.95,ziel));
+        const vMax=(z.reakt&&z.reakt.typ==="ausweichen")?220:(120+1.3*z.tempo);
+        const d=ziel-z.f, schritt=Math.sign(d)*Math.min(Math.abs(d),vMax*dt, Math.abs(d)*Math.min(1,dt*14));
+        z.f+=schritt;
+        z.laufV=dt>0?schritt/dt:0;
+        z.lauf+=schritt/24;
+      }
+    }
+  }
+  // Ausfall-Weg (Einheiten, Richtung Gegner) und Pose eines Fechters aus seiner Aktion -- reine Ableitung.
+  function fechtAusfall(u,z,gapJetzt){
+    const ak=z.akt; if(!ak)return {l:0,prog:null,phase:null};
+    const reichGap=ak.erfolg?fechtReich(u)+FECHT_KOERPER*fechtGF(ak.gegner)*(ak.doppel?0.4:0.8)
+      :ak.abwehr==="parade"?fechtReich(u)+FECHT_KLINGE_PARADE*fechtGF(ak.gegner):fechtReich(u)+FECHT_KOERPER*fechtGF(ak.gegner);
+    // Treffer/Parade: der Weg folgt dem aktuellen Abstand (Spitze trifft genau); Ausweichen: Weg aus dem Startabstand,
+    // der Verteidiger springt waehrenddessen zurueck -- die Spitze geht ins Leere.
+    const basisGap=ak.erfolg||ak.abwehr==="parade"?gapJetzt:(ak.gapStart??gapJetzt);
+    // Doppeltreffer: beide fallen aus, jeder deckt die Haelfte des Weges.
+    const voll=Math.max(6,ak.doppel?(gapJetzt-reichGap)/2:basisGap-reichGap);
+    const T=Math.max(0.05,ak.tTreff-ak.t0);
+    const s=fechtUhr-ak.t0;
+    if(s<T){ const p=s/T; return {l:voll*fechtEase(p),prog:0.72*p,phase:p>0.25?"ausfall":"engarde"}; }
+    const nach=s-T;
+    if(nach<FECHT_HALTE_T)return {l:voll,prog:0.72+0.13*(nach/FECHT_HALTE_T),phase:"ausfall"};
+    const q=Math.min(1,(nach-FECHT_HALTE_T)/FECHT_ERHOL_T);
+    return {l:voll*(1-fechtEase(q)),prog:0.85+0.15*q,phase:q<0.5?"ausfall":"engarde"};
+  }
+  // Aktiv fuer die Nahansicht-Regie (duellFokusWaehlen): Aktion oder Reaktion laeuft.
+  const fechtAktiv=(u)=>{ const z=FECHT_ZUSTAND.get(u); return !!z&&(!!z.akt||!!z.reakt||z.funkeT>0); };
+  // Gezeigter Trefferstand: der gebuchte plus ein schon gezeigter, noch nicht enthuellter Doppeltreffer des Gasts.
+  const fechtTrefferGezeigt=(u)=>{ const z=FECHT_ZUSTAND.get(u); return (u.treffer||0)+((z&&z.vorTreffer===u.aktuell+1)?1:0); };
+  // Zeichen-Sicht: Object.create(u) mit eigenen Anzeige-Feldern; u selbst bekommt kein neues Feld.
+  function fechtSicht(u,z,aus,pixel){
+    let s=FECHT_SICHT.get(u);
+    if(!s){ s=Object.create(u); FECHT_SICHT.set(u,s); }
+    s.vx=0; s.vy=0; s.vizArt=null; s.vizArtProg=0; s.lunge=0; s.vizFechtPhase="engarde";
+    const re=z.reakt, seit=re?fechtUhr-re.t0:0;
+    if(aus.prog!=null){
+      s.vizArt="angriff"; s.vizArtProg=Math.min(0.999,aus.prog); s.vizFechtPhase=aus.phase||"engarde";
+      s.lunge=0.2*(1-Math.min(0.999,aus.prog));
+    } else if(re&&re.typ==="treffer"){
+      s.vizArt="treffer"; s.vizArtProg=Math.min(0.999,seit/FECHT_TREFFER_T); s.vizFechtPhase="getroffen";
+    } else if(re&&re.typ==="parade"){
+      s.vizFechtPhase="parade";
+    }
+    const bewegt=Math.abs(z.laufV)>18;
+    if(!s.vizArt){
+      if(pixel){ s.vizAniPhase=bewegt?z.lauf:null; }
+      else s.vizAniPhase=z.lauf;      // Rueckfall-Figur: Laufbild nur, wenn sie wirklich geht (sonst steht das Bild)
+      if(re&&re.typ==="parade")s.vizAniPhase=pixel?null:z.lauf;
+    } else s.vizAniPhase=null;
+    if(s.vizArt==="treffer"&&!pixel){ s.vizArt=null; }
+    return s;
   }
 
   // FECHTEN-VARIANTE (Dokument Abschnitt 3, Q1): eine Treffer-Treppe statt einer Vorteils-
@@ -178,8 +271,8 @@
   // Paaren, s. Kommentar bei "WER NICHT LAEUFT, WIRD KLEIN..." weiter unten), damit sich die
   // Bahnen bei jeSeite:6 nicht ueberlappen.
   //
-  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH stepFechten()s viz*-Felder (vizFechtPhase/
-  // vizFechtT ueber fechtVersatz(), vizFechtBob, vizFunkeT) — kein neuer buehnenBewegung()-
+  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH die Regie von stepFechten() (FECHT_ZUSTAND, seit 07.12.;
+  // vorher viz*-Felder am Teilnehmer) — kein neuer buehnenBewegung()-
   // Zweig hier, kein rr()-Aufruf.
   function zeichneFechten(art){
     if(!TEILNEHMER.length)return;
@@ -190,13 +283,17 @@
     // Treffers ist noch sichtbar — alles ausser der ruhenden En-garde-Stellung. Fuettert
     // duellFokusWaehlen()s aktivFn (s. Kommentar dort): ein Ausfallschritt ist kurz genug,
     // dass die reine 3s-Uhr ihn oft verpassen wuerde.
-    const fechtenAktiv=(u)=>(u.vizFechtPhase&&u.vizFechtPhase!=="engarde")||((u.vizFunkeT||0)>0);
-    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtenAktiv);
+    // 07.12.: liest die Regie (FECHT_ZUSTAND), nicht mehr u.vizFechtPhase.
+    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtAktiv);
     const xL=140, xR=W-140, mitte=(xL+xR)/2, bahnLen=xR-xL;
     // En-garde-Abstand ~15% der Bahnlaenge vom Zentrum je Seite — das FIE-Regelwerk setzt die
     // En-garde-Linien 2 m von der Mitte auf einer 14 m langen Bahn (~14%), hier aufgerundet
     // fuer sichtbaren Abstand zwischen den Sprites.
-    const gardeAbstand=bahnLen*0.15;
+    // 07.12.: 15 % liessen ~290 px zwischen den Fechtern -- bei Figuren von ~90 px (~1,8 m, also ~50 px je Meter) sind
+    // das fast 6 m statt der 4 m des FIE-Regelwerks. 10,5 % der Bahnlaenge (~100 px je Seite) sind die 2 m im Massstab der
+    // Figuren; von dort aus erreicht ein Ausfall nach einem Schritt vor den Gegner (s. Regie oben).
+    const gardeAbstand=bahnLen*0.105;
+    fechtGardeU=gardeAbstand/1.45;
     // TAUZIEH-VERSATZ (s. buehneTauziehVersatz()-Kommentar oben): hoechstens 30 % des
     // En-garde-Abstands. Selbst im Extremfall (voller Versatz UND volle gleichzeitige
     // Ausfallschritt-Auslenkung, FECHT_AUSFALL_PX=30) bleibt jeder Fechter auf seiner
@@ -231,7 +328,7 @@
       // EIN MASS (0b): Treffergleichstand = "½" ohne Teamfarbe statt eines verdeckten Prioritaets-Siegers.
       if(brettFertig)return pa.gefechtRemis?{fertig:true,text:"½",farbVar:null,fokus:i===fechtenFokus}
         :{fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
-      return {fertig:false,text:(pa.treffer||0)+":"+(pb.treffer||0),farbVar:null,fokus:i===fechtenFokus};
+      return {fertig:false,text:fechtTrefferGezeigt(pa)+":"+fechtTrefferGezeigt(pb),farbVar:null,fokus:i===fechtenFokus};
     });
     zeichneMannschaftsLeiste(W/2,H*0.145,Math.min(W-40,bretter*50),leisteBoxen);
 
@@ -260,7 +357,7 @@
         [xL,xR].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
         ctx.lineWidth=1;
         // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1):
-        // liest ausschliesslich a.vizLampeT/b.vizLampeT (stepFechten() setzt sie beim frisch
+        // liest ausschliesslich die Lampen-Uhr der Regie (seit 07.12. FECHT_ZUSTAND; stepFechten() setzt sie beim
         // enthuellten Erfolg, 2,5 s Nachleuchten), zeichnet nur. ECHTE FARBEN (Q4/offene
         // Frage 1, Voreinstellung Chris): rot links (Heim steht immer links), gruen rechts --
         // unabhaengig von --home/--away, weil die Lampe an einem festen Bahnende haengt, nie
@@ -270,12 +367,15 @@
         const lampY=laneY-halbH-14;
         const lampeAn=(t)=>(t||0)>0;
         ctx.beginPath(); ctx.arc(xL+14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(a.vizLampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
+        const zA=fechtZ(a), zB=fechtZ(b);
+        ctx.fillStyle=lampeAn(zA.lampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
         ctx.strokeStyle="rgba(230,232,240,.4)"; ctx.lineWidth=1; ctx.stroke();
         ctx.beginPath(); ctx.arc(xR-14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(b.vizLampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
+        ctx.fillStyle=lampeAn(zB.lampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
         ctx.stroke();
-        if(lampeAn(a.vizLampeT)&&lampeAn(b.vizLampeT)){
+        // 07.12.: nur bei einem ECHTEN Doppeltreffer (beide treffen im selben Gang, Regie setzt doppelT), nicht mehr,
+        // sobald beide Lampen aus verschiedenen Gaengen noch nachleuchten.
+        if(zA.doppelT>0||zB.doppelT>0){
           ctx.font="800 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
           ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.textAlign="center";
           ctx.strokeText("DOPPELTREFFER",cx,laneY-halbH-30); ctx.fillText("DOPPELTREFFER",cx,laneY-halbH-30);
@@ -288,16 +388,26 @@
       // nach rechts, von a weg (zurueckweichen), weil b schon rechts von a steht.
       const tDiff=(a.treffer||0)-(b.treffer||0);
       const zug=buehneTauziehVersatz(tDiff,5,vorteilVersatzPx);
-      // FECHTER-POSITIONEN: Grundstand +/- fechtVersatz() (Ausfall/Parade) +/- Tauzieh-Versatz,
-      // plus der Grundstellungs-Wipper aus stepFechten() fuer den y-Versatz. Mini-Bahnen
-      // (gross===false) lassen Ausfall/Tauzieh-Versatz weg (dxA/dxB/zug*0) — bei sk=0.42 wuerde
-      // der volle Ausschlag Nachbar-Chips beruehren, und die Bewegung ist ohnehin kaum zu
-      // erkennen, solange das Gefecht nicht im Fokus steht.
-      const dxA=gross?fechtVersatz(a):0, dxB=gross?fechtVersatz(b):0, zugEff=gross?zug:0;
-      const ax=baseX0+dxA+zugEff, ay=laneY+(gross?(a.vizFechtBob||0):0);
-      const bx=baseX1-dxB+zugEff, by=laneY+(gross?(b.vizFechtBob||0):0);
+      // FECHTER-POSITIONEN: Grundstand + Regie (Beinarbeit/Ausfall/Rueckstoss, s. unten) +/- Tauzieh-Versatz,
+      // plus ein leichtes Wippen fuer den y-Versatz. Mini-Bahnen (gross===false) lassen den Tauzieh-Versatz weg (zug*0).
+      // 07.12.: Positionen aus der Regie (Beinarbeit f + Ausfall l + Rueckstoss beim Treffer), in Einheiten; k rechnet
+      // Einheiten in Pixel dieser Bahn um (gross: k = sk = 1,45; Mini-Bahn: k = miniCw/fechtGardeU). Auch die Mini-Bahnen
+      // zeigen damit dieselbe Beinarbeit, nur kleiner (begrenzt auf 85 % ihres Abstands, damit sich nichts kreuzt).
+      const zA=fechtZ(a), zB=fechtZ(b);
+      const k=cw/fechtGardeU, gapU=2*fechtGardeU-zA.f-zB.f;
+      const ausA=fechtAusfall(a,zA,gapU), ausB=fechtAusfall(b,zB,gapU);
+      const rueck=(z)=>(z.reakt&&z.reakt.typ==="treffer")?-7*Math.sin(Math.PI*Math.min(1,(fechtUhr-z.reakt.t0)/FECHT_TREFFER_T)):0;
+      let vorA=(zA.f+ausA.l+rueck(zA))*k, vorB=(zB.f+ausB.l+rueck(zB))*k;
+      if(!gross){ const lim=cw*0.85; vorA=Math.min(vorA,lim); vorB=Math.min(vorB,lim); }
+      const zugEff=gross?zug:0;
+      // Anti-Freeze: leichtes Wippen in der Grundstellung (wie zuvor vizFechtBob, jetzt aus der Regie-Uhr).
+      const wipp=(u)=>gross?Math.sin(fechtUhr*6.2+u.id)*1.4:0;
+      const ax=baseX0+vorA+zugEff, ay=laneY+wipp(a);
+      const bx=baseX1-vorB+zugEff, by=laneY+wipp(b);
+      const pixA=!!pixelFigurBereit(a.n), pixB=!!pixelFigurBereit(b.n);
+      const sichtA=fechtSicht(a,zA,ausA,pixA), sichtB=fechtSicht(b,zB,ausB,pixB);
       posMap.set(a.id,{x:ax,y:ay}); posMap.set(b.id,{x:bx,y:by});
-      [[a,ax,ay,"--home"],[b,bx,by,"--away"]].forEach(([u,px,py,farbVar])=>{
+      [[a,ax,ay,"--home",sichtA],[b,bx,by,"--away",sichtB]].forEach(([u,px,py,farbVar,sicht])=>{
         const c=css(farbVar);
         // KOPF-KACHEL-KOLLISION BEI VOLLBILD-KREATUREN (Review-Fund, 30.09., zu Punkt 23):
         // die Spielerkachel (zeichneSpielerKachel() unten, fest bei py-70, Radius 11 ->
@@ -333,7 +443,8 @@
         ctx.globalAlpha=1;
         // `true` schaltet den istFechten()-Requisitenblock in zeichneSprite() frei (Degen an
         // der Hand statt des alten Schwert-Overlays, s. FECHTEN_HAND-Kommentar oben).
-        zeichneSprite(ctx,u,px,py,true);
+        // 07.12.: gezeichnet wird die Sicht (Object.create(u)) mit den Posen der Regie: angriff/treffer/walk.
+        zeichneSprite(ctx,sicht,px,py,true);
         ctx.restore();
         // NAMEN NUR AM FOKUS-GEFECHT — bei den engen Mini-Bahnen (miniCw=22) wuerden zwei
         // Namenszuege nebeneinander kollidieren; die kombinierte "Bahn X · Treffer"-Zeile
@@ -378,9 +489,9 @@
         const prioA=beideFertig&&a.gefechtGleichstand&&a.prioritaet;
         const prioB=beideFertig&&b.gefechtGleichstand&&b.prioritaet;
         const tafelY=laneY-halbH-14;
-        const segA=(prioA?"[P] ":"")+(a.treffer||0);
+        const segA=(prioA?"[P] ":"")+fechtTrefferGezeigt(a);
         const segMid="  ·  "+periode+". PERIODE  "+uhrTxt+"  ·  Gang "+gangJetzt+"/"+art.rundenN+"  ·  ";
-        const segB=(b.treffer||0)+(prioB?" [P]":"");
+        const segB=fechtTrefferGezeigt(b)+(prioB?" [P]":"");
         ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
         const wA=ctx.measureText(segA).width, wB=ctx.measureText(segB).width;
         ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
@@ -396,10 +507,15 @@
         ctx.textAlign="center";
         // KLINGENKONTAKT-FUNKE (Auftrag Punkt 1, Treffer-Fall): stepFechten() setzt vizFunkeT
         // auf BEIDEN Beteiligten gleichzeitig — genau EINE Zeichnung am Beruehrungspunkt reicht.
-        const funke=Math.max(a.vizFunkeT||0,b.vizFunkeT||0);
+        // 07.12.: der Funke sitzt dort, wo die Klinge ankommt -- beim Treffer am Koerper des Getroffenen (Hoehe der
+        // Klingenspitze), bei der Parade an der Spitze des Angreifers, wo sie auf die Klinge des Verteidigers trifft. Beim
+        // Doppeltreffer zwei Funken (je Angreifer einer).
+        for(const [z,vonX,vonY,zuX,dir,att] of [[zA,ax,ay,bx,1,a],[zB,bx,by,ax,-1,b]]){
+        const funke=z.funkeT||0;
         if(funke>0){
           const leben=funke/FECHT_FUNKE_T;
-          const fx=(ax+bx)/2, fy=(ay+by)/2;
+          const fx=z.funkeArt==="klinge"?vonX+dir*fechtReich(att)*sk:zuX-dir*FECHT_KOERPER*0.7*sk;
+          const fy=vonY-4*sk;
           // PixelLab-Funke (17.11., fx_klingen, 2-fach, 7 Bilder ueber FECHT_FUNKE_T); Rueckfall: Canvas-Funke.
           if(!zeichneFxBild("fx_klingen",fx,fy,1-leben,null,2)){
           ctx.save(); ctx.globalAlpha=leben; ctx.globalCompositeOperation="lighter";
@@ -414,6 +530,7 @@
           ctx.restore();
           }
         }
+        }
         // Q1 -- TREFFER-TREPPE unter der Bahn (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
         // die Fechten-Variante der Verlaufskurve, weil seit F1 der Trefferstand das Ergebnis
         // ist, nicht der Vorteil.
@@ -423,14 +540,14 @@
         // 3.5: "Nebenbahnen winzig, Trefferstand kaum lesbar") -- 1.5px groessere Schrift,
         // hellerer Ton (naeher an --ink als am gedaempften --faint-Grau), reine Anzeige.
         ctx.font="600 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7cedb";
-        const bahnTxt="Bahn "+(i+1)+" · "+(a.treffer||0)+":"+(b.treffer||0);
+        const bahnTxt="Bahn "+(i+1)+" · "+fechtTrefferGezeigt(a)+":"+fechtTrefferGezeigt(b);
         ctx.fillText(bahnTxt,cx,laneY-halbH-8);
         // F-B1 MINI-LAMPE (Dokument Abschnitt 5): "wo passiert gerade was" der uebrigen
         // Bahnen auf einen Blick, ohne die kompakte Zeile zu sprengen.
-        if((a.vizLampeT||0)>0||(b.vizLampeT||0)>0){
+        if(zA.lampeT>0||zB.lampeT>0){
           const tw=ctx.measureText(bahnTxt).width;
           ctx.beginPath(); ctx.arc(cx+tw/2+7,laneY-halbH-10,2,0,Math.PI*2);
-          ctx.fillStyle=(a.vizLampeT||0)>0?"#e0463c":"#3fb56a"; ctx.fill();
+          ctx.fillStyle=zA.lampeT>0?"#e0463c":"#3fb56a"; ctx.fill();
         }
       }
     };
