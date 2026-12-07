@@ -171,6 +171,17 @@ export type SponsorRegelStempel = {
   termine?: SponsorTermin[];
   /** Notbremse (OLY_SPONSOR_REGEL=aus-sofort): Grundbetrag zahlt weiter, Leistungsteil und Farb-Partner sind aus. */
   notbremse?: boolean;
+  /**
+   * LIGA-FAKTOR FUER ALLE EINNAHMEN (Chris, 07.12., nur neue Spiele): "alle" = kein Kader-Ersatz, keine Bremse, keine Liga-Wert-Korrektur; der
+   * Faktor der Saison wirkt voll auf den Sponsor-Topf und gedaempft (Elastizitaet) auf Tickets und Marketing; Medaillen konstant
+   * (Abfrage `einnahmenFaktorFuer`). Fehlt = bisher.
+   */
+  einnahmenFaktor?: "alle";
+  /**
+   * Elastizitaet je Bereich (Chris 07.12.: „marketing/arena ein wenig anders schwanken lassen als sponsoren … trifft die bereiche unterschiedlich“):
+   * Bereichsfaktor = 1 + e x (F - 1). Sponsor 1 (voll), Arena 0,6, Marketing 0,8. Medaillen sind konstant (kein Faktor). Beim Anlegen festgeschrieben.
+   */
+  einnahmenElastizitaet?: { arena: number; marketing: number };
   /** "sterne": Verlaesslichkeit der Vorsaison je Team (0..100, zugesagte Termine), vom Saisonwechsel aus dem alten Stempel uebernommen. */
   verlaesslichkeit?: Record<string, number>;
   /** "sterne": Ruf je Team, beim Saisonwechsel bzw. Anlegen eingefroren (er bestimmt die Sterne der Angebote dieser Saison). */

@@ -157,6 +157,46 @@ export function entwickelteSpieler(gameState: GameState, teamId: string): number
   return Math.max(n, zaehleEntwickelteSpieler(gameState, teamId));
 }
 
+/** Das Aushaengeschild des Teams: gewaehlt (Marketing), sonst der Spieler mit der hoechsten Bewertung im Kader. */
+export function aushaengeschildSpieler(gameState: GameState, teamId: string): { id: string; name: string; gender: string | null } | null {
+  const wahl = gameState.seasonState.marketingAushaengeschild?.[teamId]?.playerId ?? null;
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => gameState.players.find((p) => p.id === r.playerId)).filter((p): p is NonNullable<typeof p> => p != null);
+  const p = (wahl ? kader.find((x) => x.id === wahl) : null) ?? [...kader].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.id.localeCompare(b.id))[0] ?? null;
+  return p ? { id: p.id, name: p.name, gender: p.gender ?? null } : null;
+}
+
+const ppCache = new WeakMap<object, Map<string, number>>();
+function ppJeSpieler(gameState: GameState): Map<string, number> {
+  let hit = ppCache.get(gameState);
+  if (!hit) {
+    const ledger = buildSeasonPointsLedger(gameState);
+    hit = new Map([...ledger.playerSummariesByPlayerId.entries()].map(([id, x]) => [id, x.totalPoints] as const));
+    ppCache.set(gameState, hit);
+  }
+  return hit;
+}
+
+/**
+ * Platz des Aushaengeschilds unter allen Spielern der eigenen Liga: nach gesammelten PP der Saison (Einsaetze, Leistung, Podeste), vor dem ersten
+ * Spieltag nach der Bewertung (die Erwartung). Kleiner ist besser.
+ */
+export function aushaengeschildPlatz(gameState: GameState, teamId: string): number {
+  const spieler = aushaengeschildSpieler(gameState, teamId);
+  if (!spieler) return 99;
+  const ligen = ligaVonAlle(gameState);
+  const teamVon = new Map(gameState.rosters.map((r) => [r.playerId, r.teamId] as const));
+  const ligaSpieler = gameState.players.filter((p) => {
+    const t = teamVon.get(p.id);
+    return t != null && ligen[t] === ligen[teamId];
+  });
+  const mitPunkten = gebuchteSpieltage(gameState) > 0;
+  const pp = mitPunkten ? ppJeSpieler(gameState) : null;
+  const wert = (id: string, rating: number) => (pp ? pp.get(id) ?? 0 : rating);
+  const sortiert = [...ligaSpieler].sort((a, b) => wert(b.id, b.rating ?? 0) - wert(a.id, a.rating ?? 0) || a.id.localeCompare(b.id));
+  const i = sortiert.findIndex((p) => p.id === spieler.id);
+  return i < 0 ? 99 : i + 1;
+}
+
 function termineZugesagt(gameState: GameState, teamId: string): number {
   const id = gameState.seasonState.seasonId ?? gameState.season.id;
   return (gueltigerSponsorStempel(gameState)?.termine ?? []).filter((t) => t.seasonId === id && t.teamId === teamId && (t.status === "zugesagt" || t.status === "truhe")).length;
@@ -166,7 +206,7 @@ function termineZugesagt(gameState: GameState, teamId: string): number {
 export function zielMesswert(gameState: GameState, teamId: string, typ: SponsorZielTyp, hausfarbe: SponsorFarbe): number {
   switch (typ) {
     case "aushaengeschild":
-      return aushaengeschildWert(gameState, teamId).wert;
+      return aushaengeschildPlatz(gameState, teamId);
     case "werbegeld":
       try {
         return r1(marketingTeamUebersicht(gameState, teamId).werbegeld);
@@ -197,8 +237,10 @@ export function zielLatte(
   const start = zielMesswert(gameState, teamId, typ, hausfarbe);
   switch (typ) {
     case "aushaengeschild": {
-      const ziel = Math.min(95, Math.max(start + 5, Math.round((start + 10) / 5) * 5));
-      return { start, ziel, null: start };
+      // Erwartung = Platz nach Bewertung unter den Spielern der Liga. Voll bei 60 % davon (also besser als erwartet), nichts bei 140 %: liegt der
+      // Spieler am Saisonende auf seiner Erwartung, gibt es die Haelfte (Konzept: Trefferquote 30 bis 60 %).
+      const ziel = Math.max(1, Math.round(start * 0.6));
+      return { start, ziel, null: Math.max(ziel + 5, Math.round(start * 1.4)) };
     }
     case "werbegeld":
       return { start, ziel: r1(Math.max(start + 2, start * 1.15)), null: start };
@@ -231,17 +273,22 @@ function texte(
 ): Pick<SterneZielStand, "aufgabe" | "wasZaehlt" | "einfluss" | "woSehen" | "einheit" | "kleinerBesser"> {
   const F = hausfarbe.toUpperCase();
   switch (typ) {
-    case "aushaengeschild":
+    case "aushaengeschild": {
+      const name = spieler?.name ?? "Dein Aushängeschild";
+      const sein = spieler?.name ? besitzWort(spieler.gender, spieler.name) : "sein";
       return {
-        aufgabe: `Mach einen Spieler zum Aushängeschild mit Werbewert ${l.ziel}.`,
-        wasZaehlt: `Der Werbewert (0 bis 100) deines Aushängeschilds am Saisonende. Start war ${l.start}, voll erfüllt bei ${l.ziel}. Dazwischen gibt es anteilig Geld.${
-          spieler?.name ? ` Heute vorne: ${spieler.name}, ${besitzWort(spieler.gender, spieler.name)} Werbewert folgt der Leistung.` : ""
-        }`,
-        einfluss: [{ text: "Marketing › Aushängeschild wählen", ansicht: "marketing" }, { text: "Einsatzliste", ansicht: "lineup" }],
-        woSehen: "Hier, auf der Office-Startseite (Kachel Sponsorziel), im Spieltag-Abschluss und im Postfach bei 50 %, bei Erfüllung und bei Gefahr.",
-        einheit: "Werbewert",
-        kleinerBesser: false,
+        aufgabe: `Mach ${name} zum Star: unter die besten ${l.ziel} PP-Sammler deiner Liga.`,
+        wasZaehlt: `Der Platz deines Aushängeschilds (${name}) unter allen Spielern deiner Liga nach PP dieser Saison. Erwartet war Platz ${l.start} (nach Bewertung); voll bei Platz ${l.ziel}, nichts ab Platz ${l.null}, dazwischen anteilig. ${sein.charAt(0).toUpperCase()}${sein.slice(1)} Werbewert steigt mit.`,
+        einfluss: [
+          { text: "Einsatzliste (Einsätze, starke Disziplinen)", ansicht: "lineup" },
+          { text: "Marketing › Aushängeschild wählen", ansicht: "marketing" },
+          { text: "Training", ansicht: "trainingV2" },
+        ],
+        woSehen: "Hier (Platz je Spieltag), im Postfach bei 50 %, bei Erfüllung und bei Gefahr, und in der Rangliste der Spieler.",
+        einheit: "Platz (PP)",
+        kleinerBesser: true,
       };
+    }
     case "werbegeld":
       return {
         aufgabe: `Bring das Werbegeld deines Kaders auf ${l.ziel.toFixed(1).replace(".", ",")} C.`,
@@ -294,7 +341,7 @@ function texte(
 function prognoseVon(typ: SponsorZielTyp, l: ZielLatte, stand: number, gebucht: number, n: number): number {
   if (gebucht <= 0 || n <= 0) return stand;
   if (typ === "saisonergebnis" || typ === "entwicklung") return r1((stand * n) / gebucht);
-  if (typ === "aushaengeschild" || typ === "werbegeld") return r1(l.start + ((stand - l.start) * n) / gebucht);
+  if (typ === "werbegeld") return r1(l.start + ((stand - l.start) * n) / gebucht);
   return stand;
 }
 
@@ -322,7 +369,7 @@ export function messeSterneZiel(
   const verlauf = gueltigerSponsorStempel(gameState)?.zielVerlauf?.[teamId] ?? [];
   return {
     typ,
-    ...texte(typ, l, vertrag.hausfarbe, typ === "aushaengeschild" ? (() => { const a = aushaengeschildWert(gameState, teamId); return { name: a.spielerName, gender: a.gender }; })() : null),
+    ...texte(typ, l, vertrag.hausfarbe, typ === "aushaengeschild" ? aushaengeschildSpieler(gameState, teamId) : null),
     start: l.start,
     ziel: l.ziel,
     nullWert: l.null,

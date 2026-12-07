@@ -17,7 +17,7 @@ import { marketingJahresbetrag, marketingTeamUebersicht } from "@/lib/marketing/
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { aufAbsteigerPlaetze, wendeAufAbsteigerRahmenAn } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import { gueltigeWirtschaftsRegeln, wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
-import { gueltigerSponsorStempel, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
+import { einnahmenFaktorAktiv, einnahmenFaktorFuer, gueltigerSponsorStempel, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_STERNE, sternfaktor, treueBonusSterne, wagnisFaktor } from "@/lib/sponsors/sponsor-sterne-modell";
 import { getCurrentSponsorSalaryFactor } from "@/lib/sponsor/sponsor-economy-calibration";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
@@ -57,6 +57,8 @@ export function ligaVonAlle(gameState: GameState): Record<string, SponsorLiga> {
 
 /** Gesamtfaktor F: Grundwert des Stempels x Konjunktur der Saison. */
 export function sponsorFaktor(gameState: GameState): number {
+  // LIGA-FAKTOR (07.12.): ungedaempft und derselbe Faktor wie auf allen anderen Einnahmen.
+  if (einnahmenFaktorAktiv(gameState)) return einnahmenFaktorFuer(gameState);
   const stempel = gueltigerSponsorStempel(gameState);
   const grund = stempel?.saisonfaktor ?? 1;
   return Math.round(grund * sponsorKonjunktur(getCurrentSponsorSalaryFactor(gameState)) * 1e6) / 1e6;
@@ -152,8 +154,9 @@ export function teamPlanPosten(gameState: GameState, teamId: string): { kosten: 
   const gehalt = kaderJahresgehaltAmSpieltag(gameState, teamId, null);
   const zins = getTeamAnnualLoanInterest(gameState, teamId);
   const liga = sponsorLigaVon(gameState, teamId);
-  const tickets = ticketsSaisonbetrag(gameState, teamId);
-  const marketing = marketingAktiv(gameState) ? marketingJahresbetrag(gameState, teamId) : 0;
+  // LIGA-FAKTOR (07.12.): Tickets und Marketing tragen den Faktor schon selbst; im Topf (T = F x Summe(B - P)) steht P OHNE Faktor, sonst zaehlte er doppelt.
+  const tickets = ticketsSaisonbetrag(gameState, teamId) / einnahmenFaktorFuer(gameState, "arena");
+  const marketing = (marketingAktiv(gameState) ? marketingJahresbetrag(gameState, teamId) : 0) / einnahmenFaktorFuer(gameState, "marketing");
   const medaillen = medaillenAktiv(gameState) ? planMedaillen(liga) : 0;
   const zeilen = {
     gebaeudeEinnahme: gebaeude.income,
@@ -243,7 +246,10 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
   const ligaWert = gameState.teams.reduce((a, t) => a + t.cash, 0) + teams.reduce((a, t) => a + t.kaderwert, 0);
   const wertVorjahr = stempel?.ligaWertVorjahr ?? null;
   const ligaWertDrift = wertVorjahr != null && wertVorjahr > 0 ? ligaWert - wertVorjahr : null;
-  const wertKorrektur = (stempel?.ligaWertKorrektur ?? 0) + (ligaWertDrift != null ? SPONSOR_TOPF.wertRueckkopplung * ligaWertDrift : 0);
+  // LIGA-FAKTOR (07.12.): keine Liga-Wert-Korrektur und keine Bremse (die Abnahme „Liga-Wert ±3 %“ ist durch Chris' Entscheidung ersetzt: der Topf
+  // folgt den Kosten der Liga, GuV ≈ 0 bei Faktor 1).
+  const alle = einnahmenFaktorAktiv(gameState);
+  const wertKorrektur = alle ? 0 : (stempel?.ligaWertKorrektur ?? 0) + (ligaWertDrift != null ? SPONSOR_TOPF.wertRueckkopplung * ligaWertDrift : 0);
   const eingabe: TopfEingabe = {
     teams,
     wertKorrektur,
@@ -252,7 +258,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
     kaderErsatz: stempel?.kaderErsatz ?? 1,
     betriebsteilVorjahr: stempel?.betriebsteilVorjahr ?? null,
     uebertrag: stempel?.uebertrag ?? 0,
-    ...(stempel?.ohneBremse ? { ohneBremse: true } : {}),
+    ...(stempel?.ohneBremse || alle ? { ohneBremse: true } : {}),
     ...(zusage ? { zusage } : {}),
     ...(sterne ? { ohneMarkt: true } : {}),
   };

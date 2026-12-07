@@ -54,6 +54,19 @@ export function sponsorSterneSchalter(): Schalter {
   return leseSchalter(w) ?? "an";
 }
 
+/** Schalter des Liga-Faktors fuer alle Einnahmen (`OLY_LIGA_FAKTOR`, Chris 07.12.). "alt"/"aus" = Rueckweg. Nur beim Stempeln lesen. */
+export function ligaFaktorSchalter(): Schalter {
+  return leseSchalter(process.env.OLY_LIGA_FAKTOR) ?? "an";
+}
+
+/**
+ * Elastizitaet der Einnahmen gegen den Liga-Faktor (Chris 07.12.). Sponsoren reagieren voll (sie verhandeln jede Saison neu ueber das Budget der
+ * Wirtschaft). Marketing 0,8: Werbebudgets der Marken folgen der Konjunktur fast so stark wie Sponsoring, die Teammarke federt etwas ab. Arena 0,6:
+ * Fans kommen auch in schlechten Zeiten, Dauerkarten und Stammpublikum halten die Kasse stabiler; nur Zuschlag und Laufkundschaft fallen weg.
+ * Bei Faktor 0,8: Sponsor −20 %, Marketing −16 %, Arena −12 %. Medaillen bleiben konstant.
+ */
+export const LIGA_FAKTOR_ELASTIZITAET = { arena: 0.6, marketing: 0.8 } as const;
+
 /** Die Version einer NEUEN Saison aus beiden Schaltern. */
 export function sponsorVersionFuerNeueSaison(): SponsorRegelVersion {
   if (sponsorRegelSchalter() !== "an") return "alt";
@@ -83,13 +96,20 @@ export function sponsorRegelFuerNeueSaison(
   seasonId: string,
   vorher?: SponsorRegelStempel | null,
   uebertrag = 0,
+  /** Nur beim ANLEGEN eines neuen Spiels: der Liga-Faktor fuer alle Einnahmen (Chris 07.12.) gilt nur fuer neue Spiele. */
+  neuesSpiel = false,
 ): SponsorRegelStempel {
   const version: SponsorRegelVersion = sponsorVersionFuerNeueSaison();
+  // LIGA-FAKTOR (07.12.): neue Spiele ab Saison 1; ein Spielstand traegt ihn ueber den Saisonwechsel weiter, ein laufender alter Spielstand bekommt
+  // ihn nie. Rueckweg OLY_LIGA_FAKTOR=alt: neue Saisons ohne.
+  const alle = istTopfVersion(version) && ligaFaktorSchalter() === "an" && (neuesSpiel || vorher?.einnahmenFaktor === "alle");
   return {
     seasonId,
     version,
     saisonfaktor: vorher?.saisonfaktor ?? 1,
-    kaderErsatz: 1,
+    // Chris 07.12.: „Kader Ersatz aufheben!“ (nur unter dem Liga-Faktor; laufende Spielstaende behalten ihn)
+    kaderErsatz: alle ? 0 : 1,
+    ...(alle ? { einnahmenFaktor: "alle" as const, einnahmenElastizitaet: { ...(vorher?.einnahmenElastizitaet ?? LIGA_FAKTOR_ELASTIZITAET) } } : {}),
     betriebsteilVorjahr: vorher?.eingefroren?.betriebsteil ?? vorher?.betriebsteilVorjahr ?? null,
     uebertrag,
     ...(vorher != null && !istTopfVersion(vorher.version) ? { ohneBremse: true } : {}),
@@ -116,7 +136,7 @@ export function stempleSponsorRegelBeimAnlegen(gameState: GameState): GameState 
   const seasonId = gameState.seasonState?.seasonId ?? gameState.season?.id;
   if (!seasonId || !istBattle(gameState)) return gameState;
   if (gameState.seasonState?.sponsorRegel?.seasonId === seasonId) return gameState;
-  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: sponsorRegelFuerNeueSaison(seasonId) } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: sponsorRegelFuerNeueSaison(seasonId, null, 0, true) } };
 }
 
 /**
@@ -183,4 +203,27 @@ export function sponsorAnkerFuer(gameState: SponsorRegelQuelle, teamId: string):
   if (!s || !istTopfVersion(s.version)) return null;
   const e = s.eingefroren?.teams?.[teamId]?.erwartungsrang;
   return typeof e === "number" && Number.isFinite(e) ? e : null;
+}
+
+/** Gilt in dieser Saison der Liga-Faktor fuer alle Einnahmen (Chris 07.12.)? */
+export function einnahmenFaktorAktiv(gameState: SponsorRegelQuelle): boolean {
+  const s = gueltigerSponsorStempel(gameState);
+  return Boolean(s && istTopfVersion(s.version) && s.einnahmenFaktor === "alle");
+}
+
+type FaktorQuelle = SponsorRegelQuelle & { seasonState?: { seasonEconomyFactors?: Array<{ factor?: number }> | null } | null };
+
+/**
+ * DER FAKTOR DER SAISON AUF ALLE EINNAHMEN (Chris, 07.12.: „wenn wir eine Season haben mit 0,8 Sponsor Faktor ist ja der sinn das im Grunde wenn
+ * man keine Gegenmaßnahmen trifft die Liga um 20% weniger Wert ist … das trifft sponsoren aber auch Arena, marketing etc“). 1 ohne die Regel.
+ * Grundwert des Stempels x Liga-Faktor der Saison (`seasonEconomyFactors[0]`): Sponsor voll, Arena und Marketing mit ihrer Elastizitaet
+ * (Chris 07.12.: „trifft die bereiche unterschiedlich“), Medaillen nie („Medaillen geben immer den gleichen wert und sind konstant!“).
+ */
+export function einnahmenFaktorFuer(gameState: FaktorQuelle, bereich: "sponsor" | "arena" | "marketing" = "sponsor"): number {
+  if (!einnahmenFaktorAktiv(gameState)) return 1;
+  const f = (gameState as { seasonState?: { seasonEconomyFactors?: Array<{ factor?: number }> | null } | null })?.seasonState?.seasonEconomyFactors?.[0]?.factor;
+  const roh = typeof f === "number" && Number.isFinite(f) && f > 0 ? f : 1;
+  const F = (gueltigerSponsorStempel(gameState)?.saisonfaktor ?? 1) * roh;
+  const e = bereich === "sponsor" ? 1 : gueltigerSponsorStempel(gameState)?.einnahmenElastizitaet?.[bereich] ?? LIGA_FAKTOR_ELASTIZITAET[bereich];
+  return Math.round((1 + e * (F - 1)) * 1e6) / 1e6;
 }

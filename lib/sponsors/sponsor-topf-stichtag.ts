@@ -13,7 +13,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
-import { gueltigerSponsorStempel, istTopfVersion, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { einnahmenFaktorAktiv, gueltigerSponsorStempel, istTopfVersion, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { SPONSOR_STERNE } from "@/lib/sponsors/sponsor-sterne-modell";
 import { kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
 import { rufFuer, stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
@@ -54,6 +54,12 @@ export function berechneVorlaeufig(gameState: GameState): SponsorTopfVorlaeufig 
   }));
   // Die Rueckkopplung kennt die Abweichung des Liga-Werts erst am Stichtag: vorlaeufig gilt nur die bisher angewandte Korrektur.
   const wertKorrektur = gueltigerSponsorStempel(gameState)?.ligaWertKorrektur ?? 0;
+  if (einnahmenFaktorAktiv(gameState)) {
+    // LIGA-FAKTOR (07.12.): ohne Bremse; ohne Kader (vor dem Draft) mit dem gemessenen Richtwert der Kosten je Team, sonst mit den heutigen Kosten.
+    const tAlle = teamsRoh.map((t) => ({ ...t, ...sterneNeutral(t), ...(ohneKader ? { kosten: SPONSOR_TOPF.richtwertKostenLigaFaktor, kaderwert: 0 } : {}) }));
+    const roh = berechneTopf({ ...sammlung.eingabe, teams: tAlle, ohneBremse: true, wertKorrektur: 0, zusage: undefined });
+    return { topf: roh.topf, grund: Object.fromEntries(Object.values(roh.teams).map((x) => [x.teamId, x.grundbetrag])) };
+  }
   if (sammlung.eingabe.ohneBremse) {
     // Erste Topf-Saison nach dem alten System: keine Bremse, vorlaeufig gelten die heutigen Kosten (kein Bezug zur Vorsaison).
     const roh = berechneTopf({ ...sammlung.eingabe, teams: teamsRoh.map((t) => ({ ...t, ...sterneNeutral(t) })), wertKorrektur, zusage: undefined });

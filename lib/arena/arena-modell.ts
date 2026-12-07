@@ -129,6 +129,8 @@ export type HeimspielEingabe = {
   tabellenAnteil: number;
   /** Verkaufte Dauerkarten je Platzart (absolut). */
   dauer?: ArenaPlaetze;
+  /** LIGA-FAKTOR (07.12., `einnahmenFaktorFuer`): wirkt auf die Tageskasse; 1 ohne die Regel. */
+  faktor?: number;
 };
 
 export type HeimspielErgebnis = {
@@ -191,7 +193,7 @@ export function rechneHeimspiel(e: HeimspielEingabe): HeimspielErgebnis {
     const tages = a * (pl - d);
     auslastung[b] = a;
     zuschlag[b] = z;
-    kasse[b] = tages * preisJePlatz(b, e.liga1) * (1 + z);
+    kasse[b] = tages * preisJePlatz(b, e.liga1) * (1 + z) * (e.faktor ?? 1);
     besucher += d + tages;
   }
   const tickets = kasse.steh + kasse.sitz + kasse.loge;

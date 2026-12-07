@@ -64,6 +64,11 @@ export const SPONSOR_TOPF = {
    */
   richtwertKostenSaison1: 59,
   /**
+   * LIGA-FAKTOR (07.12.): Richtwert der Kosten je Team fuer die Vorab-Zusage VOR dem Draft (ohne Bremse): Gehalt + Unterhalt eines KI-Kaders nach dem
+   * Draft, gemessen am live-save 07.12. (Gehaelter im Mittel 75,6 C, Unterhalt 0,2 C).
+   */
+  richtwertKostenLigaFaktor: 76,
+  /**
    * Liga-Wert-Rueckkopplung: der Topf wird um `wertRueckkopplung x (Liga-Wert heute - Liga-Wert zum Stichtag der Vorsaison)` gesenkt (waechst der
    * Wert, sinkt der Topf; schrumpft er, steigt er), die Korrektur schreibt sich fort (integrierend) und ist auf `wertKorrekturDeckel` des Topfs begrenzt.
    * 0,75 = 1 / (1 + Rueckfluss): ein Teil des Geldes kommt als Kaufphasen-Verlust ohnehin wieder heraus.

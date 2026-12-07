@@ -374,3 +374,26 @@ describe("Sterne: Verlaesslichkeit wandert in den Stempel der neuen Saison", () 
     expect(neu.verlaesslichkeit).toEqual({ X: 50, Y: 100 });
   });
 });
+
+describe("Liga-Faktor fuer alle Einnahmen (Chris 07.12., nur neue Spiele)", () => {
+  it("neues Spiel: kein Kader-Ersatz, Faktor 'alle' mit Elastizitaet; laufender Spielstand bleibt; Rueckweg OLY_LIGA_FAKTOR=alt", async () => {
+    const { einnahmenFaktorAktiv, einnahmenFaktorFuer, LIGA_FAKTOR_ELASTIZITAET } = await import("@/lib/resolve/sponsor-regel");
+    const gs = stempleSponsorRegelBeimAnlegen(battleSpiel());
+    const s = gueltigerSponsorStempel(gs)!;
+    expect(s.kaderErsatz).toBe(0);
+    expect(s.einnahmenFaktor).toBe("alle");
+    expect(einnahmenFaktorAktiv(gs)).toBe(true);
+    const mit = (f: number) => ({ ...gs, seasonState: { ...gs.seasonState, seasonEconomyFactors: [{ factor: f }] } }) as unknown as GameState;
+    expect(einnahmenFaktorFuer(mit(0.8))).toBeCloseTo(0.8, 6);
+    expect(einnahmenFaktorFuer(mit(0.8), "marketing")).toBeCloseTo(1 - 0.2 * LIGA_FAKTOR_ELASTIZITAET.marketing, 6);
+    expect(einnahmenFaktorFuer(mit(0.8), "arena")).toBeCloseTo(1 - 0.2 * LIGA_FAKTOR_ELASTIZITAET.arena, 6);
+    // Saisonwechsel traegt die Regel weiter, ein alter Stempel ohne sie bekommt sie nie
+    expect(sponsorRegelFuerNeueSaison("season-2", s).einnahmenFaktor).toBe("alle");
+    expect(sponsorRegelFuerNeueSaison("season-2", { ...s, einnahmenFaktor: undefined, kaderErsatz: 1 }).einnahmenFaktor).toBeUndefined();
+    expect(sponsorRegelFuerNeueSaison("season-2", { ...s, einnahmenFaktor: undefined, kaderErsatz: 1 }).kaderErsatz).toBe(1);
+    process.env.OLY_LIGA_FAKTOR = "alt";
+    expect(sponsorRegelFuerNeueSaison("season-2", s).einnahmenFaktor).toBeUndefined();
+    expect(gueltigerSponsorStempel(stempleSponsorRegelBeimAnlegen(battleSpiel()))!.kaderErsatz).toBe(1);
+    delete process.env.OLY_LIGA_FAKTOR;
+  });
+});
