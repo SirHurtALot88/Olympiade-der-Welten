@@ -252,7 +252,7 @@ services:
       # fuer alle Teams), "besitz" = Rueckweg auf Phase 1a (Lager/Truhen/Ruhm ohne Wirkung), "aus" = ab dem naechsten gewerteten Spieltag aus, "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.
       OLY_AUSRUESTUNG: ${OLY_AUSRUESTUNG:-}
-      # Phase 2: Deckel (Standard 8, Eignungspunkte je Spieler und Disziplin) und Regler (Standard 1,0) gehen beim naechsten Wechsel in den Stempel.
+      # Phase 2: Deckel (Standard 8, Eignungspunkte je Spieler und Disziplin) und Regler (Standard 0,35 seit 07.12.) gehen beim naechsten Wechsel in den Stempel.
       OLY_AUSRUESTUNG_DECKEL: ${OLY_AUSRUESTUNG_DECKEL:-}
       OLY_AUSRUESTUNG_REGLER: ${OLY_AUSRUESTUNG_REGLER:-}
       # Liga-Draft (Draft-Seite, #1619/#1623, docs/design/draft-neubau-kern-18-11.md): DIESELBE Falle wie oben -- ohne diese
