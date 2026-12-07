@@ -400,6 +400,55 @@ Weg B ist 6 Generationen billiger und dem Bild in Silhouette und Farbe am nächs
 
 > **Erst Standfigur, dann QS gegen das Originalbild, erst dann Animationen (Chris, 07.12.):** „sinnvoll wäre eh immer eine QS zu machen beim generieren BEVOR man dann in die animationen geht, also immer nur den stillstehenden charakter zeigen und animationen nur wenn der wirklich aussieht wie die vorlage.“ Ablauf für jede neue Figur: (1) nur die Standfigur bestellen (acht Richtungen), Vorlage ist das Originalbild des Spielers, nicht eine ältere Pixelfigur; (2) Bogen bauen: Originalbild links, acht Richtungen 1:1, jede Richtung in 3×-Lupe, Arena-Größe; (3) QS je Richtung: Körperform (bei beinlosen Wesen kein Bein, kein Fuß, auch kein einzelner, kein Stand auf zwei Punkten), Silhouette, Farben, Merkmale und Ausdruck wie im Bild, Stil wie der Kanon; (4) fällt eine Richtung durch, wird nicht animiert, sondern berichtet bzw. neu erzeugt; (5) erst nach bestandener QS (bei neuen Wegen oder Zweifeln: Freigabe am Bogen) die Animationen, und nach der ersten Richtung `usage.generations` und Canvas prüfen, bevor die übrigen elf bestellt werden.
 
+## Amarie in 168 über den Kanon-Weg (Nachtrag 07.12.)
+
+**Freigabe (Chris, 07.12., wörtlich):** „das mit amarie auch noch mal machen“. Gemeint: Amarie bei 168 über den alten Weg, genau wie der Pro-168-Abyssalfin. Deckel 30 Generationen. Während der Bestellung kam der Hinweis, anzuhalten, falls der POST noch nicht raus ist (Chris überlegt, ob größer als 80 überhaupt nötig ist); **der Basis-POST war zu diesem Zeitpunkt schon raus**, es lief also wie vorgesehen weiter (QS, dann eine Walk-Richtung).
+
+Vergleichsblatt: `pixellab-stilprobe-figuren-07-12/amarie-168/vergleichsblatt-amarie-168.png` (Originalbild, Kanon 80 in 4× und Pro 168 in 2× in gleicher Anzeigegröße, je acht Richtungen, Arena-Spielgröße in drei Maßstäben, beide Walk-Süd-Streifen).
+
+![Vergleichsblatt Amarie 168](pixellab-stilprobe-figuren-07-12/amarie-168/vergleichsblatt-amarie-168.png)
+
+**Bestellt:** `/create-character-pro`, `image_size` 168×168, `create_from_concept` mit `public/portraits/amarie.jpg` als `concept_image`, Beschreibung **wortgleich** der Kanon-Amarie (`docs/design/figuren-kader-dp-21-11/subjekte.json`), `template_id` custom, `view` low top-down, kein Stil-Anker. Danach eine Walk-Richtung Süd, pixminimax, 12 Bilder, Kanon-Walk-Text („walks forward with a steady stride, arms swinging naturally, then returns to the starting pose“). Skript und Protokolle: `amarie-168/bestelle-amarie.py`, `bestellung-pro-basis.json`, `bestellung-walk-pro.json`.
+
+| Schritt | erwartet | **gemessen** | Ergebnis | Job |
+|---|---:|---:|---|---|
+| Pro-Basis 168, 8 Richtungen | 25 | **25,0** | Canvas 168, Figur 118 bis 123 px | `64fe9f75-2fde-4ede-bf9a-b8cb478a1080` |
+| Walk Süd, 12 Bilder | 1 | **1,0** | 13 Bilder, **Canvas 168** (nicht gewachsen) | `ab5edab0-2c9f-4b92-9bd1-db171eeaff71` |
+
+Summe 26 (Deckel 30). `/balance` 4515,41 → 4490,41 (Basis), 4484,41 → 4483,41 (Walk). PixelLab-ID `07e79ac4-7231-4531-9597-92ea179b30dc`. Die Pro-168-Basis kostet damit in zwei von zwei Läufen 25, die 12-Bilder-Richtung in zwei von zwei Läufen 1 (Canvas 168 bzw. 172).
+
+**QS der Standfigur (alle acht Richtungen in 3× angesehen), bestanden:**
+
+| Kriterium | Befund |
+|---|---|
+| **Treue zum Originalbild** | Gut: zwei große gebogene Hörner, langes glattes schwarzes Haar, blasse Haut, spitze Ohren, große Fledermausflügel mit roten Membranen, dünner Schwanz, schwarze Stachelrüstung mit Ausschnitt und kleinen roten Punkten, hohe Stiefel mit freiem Oberschenkel, langer gezackter schwarzer Speer. Es fehlt wie beim Kanon das rote Leuchten in der linken Hand. |
+| **Ausdruck** | Kühl und streng (schmale Augen), passt zum Bild; kein Lächeln, nicht niedlich-brav. |
+| **Chibi-Stil** | Ja, dieselben Proportionen wie die Kanon-Amarie (großer Kopf, kurzer Körper), klare Flächen, dunkler Umriss. Nur 14 Farben je Bild (Kanon 65 bis 123): ruhiger und sauberer als der Kanon, der verrauschte Flächen hat. |
+| **Drehfehler** | Keine. Blickrichtung stimmt in allen acht, Ost und West sind Gegenstücke, der Rücken zeigt Haar, Flügelansatz und Schwanz. |
+| **Waffen** | Genau ein Speer in jeder Richtung, immer in der rechten Hand, Spitze nach vorn unten. Keine doppelte Waffe. |
+| **Kleine Mängel** | Die Flügelmembran ist von hinten uneinheitlich: in Nord rot, in Nordost fast schwarz, in Nordwest ein Flügel rot und einer dunkel. In Nord liegt der Speer quer über dem Rücken. Beides hat der Kanon ähnlich. |
+| **Gegen den Kanon 80** | Gesicht, Hörner, Rüstungskanten und Speerspitze sind deutlich klarer; in Arena-Größe ist der Unterschied bei Maßstab 1,0 klein, bei 1,5 und 2,0 sichtbar (der Kanon zeigt Klötzchen, Pro 168 bleibt glatt). |
+
+**Walk Süd:** Beine schreiten sichtbar (zwei Schritte), Flügel und Schwanz schwingen leicht mit, Speer und Gesicht bleiben stabil, keine Drehung, letztes Bild schließt ans erste an. Mit 12 statt 16 Bildern etwas weniger weich als der Kanon, im Streifen kaum zu merken. Der Animations-Canvas blieb bei 168; beim Kanon wuchs er für dieselbe Figur von 80 auf 92 bis 96 (deshalb dort 2 Generationen für Nord).
+
+**Was das für die Größenfrage heißt:** Der Kanon-Weg skaliert sauber auf 168 und trifft das Bild bei einer Menschenfigur wie bei der beinlosen Kreatur. Der Preis ist die Basis (25 statt 10) und die Bildzahl (12 statt 16); die Animationsrichtungen bleiben bei 1. Fertige Figur gerechnet 25 + 12 = **37** gegen 22 bis 31 beim Kanon 80 (Amarie am 21.11.: 25). Ob das Mehr an Schärfe in der Arena den Aufpreis trägt, entscheidet der Maßstab, in dem die Arena tatsächlich zeichnet; bei Maßstab 1,0 sieht man es kaum.
+
+### Gesamtausgabe dieses Tages-Nachtrags und der Deckel von 40
+
+Der ursprüngliche Topf für „168 ohne Beine“ war 40 Generationen. **Ausgegeben wurden über alle drei Freigaben 77**, also deutlich mehr; innerhalb des ersten Topfs blieb es bei 25, die beiden Pro-Bestellungen hatten je eine eigene Freigabe mit eigenem Deckel von 30.
+
+| Posten | Generationen | Freigabe |
+|---|---:|---|
+| v3 Textweg 168 (Weg A) | 5,0 | Topf 40 |
+| `/generate-image-v2` 168, Süd-Ansicht aus dem Originalbild (Weg B Stufe 1) | 15,0 | Topf 40 |
+| v3 Referenzmodus 168 (Weg B Stufe 2) | 4,0 | Topf 40 |
+| Walk Süd auf Weg B | 1,0 | Topf 40 |
+| Pro 168 Abyssalfin + Walk Süd | 25,0 + 1,0 | Kurswechsel, Deckel 30 |
+| Pro 168 Amarie + Walk Süd | 25,0 + 1,0 | „amarie auch noch mal“, Deckel 30 |
+| **Summe** | **77,0** | |
+
+**Wofür die 15 bei `/generate-image-v2` waren:** Chris’ erste Präzisierung verlangte, die 168er-Süd-Ansicht aus dem **Originalbild** zu bauen, und v3 nimmt kein Bild. `/generate-image-v2` war der einzige Einzelbild-Endpunkt, der bei 168 px ein Konzeptbild als `reference_images` annimmt; er liefert in einem Auftrag vier Kandidaten, aus denen die Süd-Vorlage für den v3-Referenzmodus gewählt wurde. Geschätzt waren 10 (Preisliste „bis 256×256“), abgerechnet wurden 15; der Aufschlag kommt offenbar vom Referenzbild und steht nicht in der Doku. Mit dem Kurswechsel weg von v3 ist dieser Weg überholt.
+
 ## Dateien
 
 - `pixellab-stilprobe-figuren-07-12/vergleichsbogen.png`: Bogen (Zeilen Kanon / v3 / Pro Flash, 8 Richtungen in 2×, Lupe 3× Süd und Ost, Spielgröße auf dunklem Boden), gebaut mit `baue-vergleichsbogen.py`.
@@ -409,4 +458,6 @@ Weg B ist 6 Generationen billiger und dem Bild in Silhouette und Farbe am nächs
 
 - `pixellab-stilprobe-figuren-07-12/beinlos-168/`: Probe „168 ohne Beine“. `vergleichsbogen-beinlos-168.png` und `lupe-pro.png`, `lupe-b.png`, `lupe-a.png`, `lupe-v3-168.png` (gebaut mit `baue-bogen-beinlos.py`), `portraet.jpg` (Originalbild), `kanon/`, `a/`, `b/`, `pro/` (je acht Rotationen), `b-sued/` (vier Süd-Kandidaten und `gewaehlt.png`), `b-walk-south/` (13 Bilder 200×200), `pro-walk-south/` (13 Bilder 172×172), `bestelle-beinlos.py`, `bestellung-a-basis.json`, `bestellung-b-sued.json`, `bestellung-b-basis.json`, `bestellung-walk-b.json`, `bestellung-pro-basis.json`, `bestellung-walk-pro.json`.
 
-Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60, Abyssalfin v3 128, 168 und 256, Abyssalfin 168 Weg A, Weg B und PRO) sind nicht im Spiel.
+- `pixellab-stilprobe-figuren-07-12/amarie-168/`: Amarie Pro 168. `vergleichsblatt-amarie-168.png` (gebaut mit `baue-bogen-amarie.py`), `portraet.jpg`, `pro/` (acht Rotationen 168×168), `pro-walk-south/` (13 Bilder 168×168), `bestelle-amarie.py`, `bestellung-pro-basis.json`, `bestellung-walk-pro.json`.
+
+Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60, Abyssalfin v3 128, 168 und 256, Abyssalfin 168 Weg A, Weg B und PRO, Amarie PRO 168) sind nicht im Spiel.
