@@ -1,0 +1,333 @@
+{
+ "slug": "orkessa-glamcrusher",
+ "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "struts forward in a confident catwalk walk on her high-heeled latex boots, hips swaying, one hand on her hip, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:57:45",
+   "antwort": {
+    "background_job_ids": [
+     "7e3f6512-231b-42fc-93a2-b1e0eda3d9ad",
+     "8fc2b7b5-d727-496b-8eab-0ffd6789d1ea"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+   "jobs": [
+    "7e3f6512-231b-42fc-93a2-b1e0eda3d9ad",
+    "8fc2b7b5-d727-496b-8eab-0ffd6789d1ea"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: struts away from the camera in a confident catwalk walk on her high-heeled latex boots, hips swaying, pink hair bouncing, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a muscular green-skinned female orc seen from behind: long flowing pink hair down her back, the laced back of a black latex corset, black latex gloves, red tulle tutu, black latex thigh-high boots",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand on her hip",
+    "animation_group_id": "8ce9d546-1ac1-4f57-a366-ef38bb730d67"
+   },
+   "gesendet": "10:57:47",
+   "antwort": {
+    "background_job_ids": [
+     "ec66e9b4-3e2b-49f9-a9d2-5a1b55377c99"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+   "jobs": [
+    "ec66e9b4-3e2b-49f9-a9d2-5a1b55377c99"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy in front, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:57:49",
+   "antwort": {
+    "background_job_ids": [
+     "133d47c7-ec4a-44b4-bda1-b1cb4c48be0f",
+     "7c354794-19b3-421f-9f03-b7f910904ff9"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "37d659f2-8aa2-43dc-9640-4e7134959128",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "37d659f2-8aa2-43dc-9640-4e7134959128",
+   "jobs": [
+    "133d47c7-ec4a-44b4-bda1-b1cb4c48be0f",
+    "7c354794-19b3-421f-9f03-b7f910904ff9"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy beyond her at the top of the picture, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a muscular green-skinned female orc seen from behind: long flowing pink hair down her back, the laced back of a black latex corset, black latex gloves, red tulle tutu, black latex thigh-high boots",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand on her hip",
+    "animation_group_id": "37d659f2-8aa2-43dc-9640-4e7134959128"
+   },
+   "gesendet": "10:57:52",
+   "antwort": {
+    "background_job_ids": [
+     "dcdbfb02-e512-4141-a40b-239c3a6ccf21"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "37d659f2-8aa2-43dc-9640-4e7134959128",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "37d659f2-8aa2-43dc-9640-4e7134959128",
+   "jobs": [
+    "dcdbfb02-e512-4141-a40b-239c3a6ccf21"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "recoils backward from a heavy hit with an offended diva gasp, hand to her chest, then steadies and strikes a pose again",
+    "animation_name": "treffer",
+    "subject_description": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:57:54",
+   "antwort": {
+    "background_job_ids": [
+     "87f6d6a7-4e59-46a0-be21-fdc3cea79f4e",
+     "11431f5f-b004-4c75-afb8-76356c2fea5a"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "6412653c-85d7-462a-bc06-22ad87876fc8",
+   "jobs": [
+    "87f6d6a7-4e59-46a0-be21-fdc3cea79f4e",
+    "11431f5f-b004-4c75-afb8-76356c2fea5a"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, her pink hair whipping, then steadies with a hand on her hip",
+    "animation_name": "treffer",
+    "subject_description": "a muscular green-skinned female orc seen from behind: long flowing pink hair down her back, the laced back of a black latex corset, black latex gloves, red tulle tutu, black latex thigh-high boots",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand on her hip",
+    "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8"
+   },
+   "gesendet": "10:57:56",
+   "antwort": {
+    "background_job_ids": [
+     "25dde0e1-5632-4801-a585-fa9eec5c5f03"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "6412653c-85d7-462a-bc06-22ad87876fc8",
+   "jobs": [
+    "25dde0e1-5632-4801-a585-fa9eec5c5f03"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "dramatically clutches her chest, swoons theatrically, sinks to her knees and collapses in a dramatic diva faint, red tutu spread around her, lying still",
+    "animation_name": "tod",
+    "subject_description": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:57:58",
+   "antwort": {
+    "background_job_ids": [
+     "3abbc2fd-df67-4cee-adb0-c67e3ef5ce0d",
+     "3cab7d5d-087f-46ab-825f-3b3c69604818"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "93c29c66-815c-4772-9a04-303c19a154de",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "93c29c66-815c-4772-9a04-303c19a154de",
+   "jobs": [
+    "3abbc2fd-df67-4cee-adb0-c67e3ef5ce0d",
+    "3cab7d5d-087f-46ab-825f-3b3c69604818"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: swoons theatrically, sinks to her knees and collapses forward away from the camera, face down, red tutu spread around her, lying still",
+    "animation_name": "tod",
+    "subject_description": "a muscular green-skinned female orc seen from behind: long flowing pink hair down her back, the laced back of a black latex corset, black latex gloves, red tulle tutu, black latex thigh-high boots",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, one hand on her hip",
+    "animation_group_id": "93c29c66-815c-4772-9a04-303c19a154de"
+   },
+   "gesendet": "10:58:30",
+   "antwort": {
+    "background_job_ids": [
+     "d7cc91de-4667-4bb0-8365-28fe99db71dd"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "93c29c66-815c-4772-9a04-303c19a154de",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "93c29c66-815c-4772-9a04-303c19a154de",
+   "jobs": [
+    "d7cc91de-4667-4bb0-8365-28fe99db71dd"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 4324.41008651042,
+ "summe_animationen": 12.0,
+ "balance_nachher": 4309.41008651042
+}

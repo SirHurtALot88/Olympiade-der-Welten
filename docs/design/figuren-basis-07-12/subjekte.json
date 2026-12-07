@@ -1,0 +1,34 @@
+{
+  "morphobrick": {
+    "spieler_id": "player-2872-morphobrick",
+    "beschreibung": "Morphobrick, a Tank of race Construct. NOT a human and NOT humanoid: a huge furious monster built entirely from individual colorful toy building bricks (red, blue, yellow, black, grey, beige and green interlocking plastic bricks with little studs on top), shaped like a dinosaur or Godzilla kaiju standing on two thick brick legs, with a long brick tail, a big open jaw full of jagged teeth made of white and beige bricks, one brightly glowing red eye and clawed brick hands. Loose bricks spray out of its roaring mouth and a few loose bricks fly around it. Clearly assembled from separate blocky bricks, not a lizard with a brick pattern. Full body pixel art character.",
+    "subjekt": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "konzeptbild": "public/portraits/morphobrick.jpg"
+  },
+  "orkessa-glamcrusher": {
+    "spieler_id": "player-2820-orkessa-glamcrusher",
+    "beschreibung": "Orkessa Glamcrusher, a Warlord of race Orc. Muscular female orc drag queen with green skin, long flowing pink hair, pointed ears with gold earrings, glamorous drag make-up with dark lips and long eyelashes, a shiny black latex corset, long black latex opera gloves, a fluffy red tulle tutu skirt and shiny black latex thigh-high boots. Sparkling glitter glamour on her outfit and make-up. Confident, glamorous diva pose with one hand on her hip and her chin raised. Full body pixel art character.",
+    "subjekt": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "konzeptbild": "public/portraits/orkessa-glamcrusher.jpg"
+  },
+  "kaelthra": {
+    "spieler_id": "player-2838-kaelthra",
+    "beschreibung": "Kaelthra, a Charger of race Human. Savage, brutal, muscular barbarian woman with pointed elf ears and wild messy dark hair, a shaggy fur cape, a fur loincloth and fur boots, a necklace of predator teeth, bloody claws on her hands and a furry tail. She carries a bloody dead wolf-like beast carcass slung over her shoulder, its blood dripping down. She is blood-soaked all over her body, dripping blood, with a bloody mouth and an evil, menacing glare. Gory. Full body pixel art character.",
+    "subjekt": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "konzeptbild": "public/portraits/kaelthra.jpg"
+  },
+  "korgo-velvetmane": {
+    "spieler_id": "player-2821-korgo-velvetmane",
+    "beschreibung": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. He holds a single black walking cane with a gold knob in one hand and a lit cigar with a visible wisp of grey smoke in the other hand. Full body pixel art character.",
+    "subjekt": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "konzeptbild": "public/portraits/korgo-velvetmane.jpg",
+    "beschreibung_2": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+    "grund_2": "Erstbestellung: Zigarre nur in Sued/Suedost winzig, Rauch kaum sichtbar, runde Goldbrille fehlt, Gehstock in West verdeckt."
+  },
+  "mortadello": {
+    "spieler_id": "player-2368-mortadello",
+    "beschreibung": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+    "subjekt": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark Vespa scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "konzeptbild": "public/portraits/mortadello.jpg"
+  }
+}

@@ -1,0 +1,26 @@
+[
+ {
+  "slug": "mortadello",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+  "jobs": [
+   "a21228ff-fdf8-4729-9d7f-b11cf227ab54"
+  ],
+  "text": "stays seated on his scooter and swings his rusty scythe in a wide arc through the empty air in front of him, no other character anywhere in the picture, then returns to the starting pose",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "mortadello",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+  "jobs": [
+   "466bec4b-d26f-4b82-965a-1ee7ab7cf99f"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, skull never visible: stays seated on his scooter and swings his rusty scythe overhead and down toward the top of the picture, shoulders stay square to the camera, head does not turn, then returns to the starting pose",
+  "generations": 2.0,
+  "status": "completed"
+ }
+]

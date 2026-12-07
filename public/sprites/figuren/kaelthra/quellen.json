@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-2838-kaelthra (Chris 07.12.: 'bitte die mal alle bauen' / 'wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Protokolle und QS: docs/design/figuren-basis-07-12.md, docs/design/figuren-basis-07-12/kaelthra/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur kaelthra",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+  "job": "2149d86b-bf9b-4676-a32a-210b2e12a57f",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/kaelthra.jpg",
+  "prompt": "Kaelthra, a Charger of race Human. Savage, brutal, muscular barbarian woman with pointed elf ears and wild messy dark hair, a shaggy fur cape, a fur loincloth and fur boots, a necklace of predator teeth, bloody claws on her hands and a furry tail. She carries a bloody dead wolf-like beast carcass slung over her shoulder, its blood dripping down. She is blood-soaked all over her body, dripping blood, with a bloody mouth and an evil, menacing glare. Gory. Full body pixel art character.",
+  "tag": "kaelthra",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+  "jobs": {
+   "south": "c3ad5b63-1eaa-49c9-99b3-ce3b6e2e44c4",
+   "east": "0bbac9d8-d9cd-4948-9f40-98859fc059d4",
+   "north": "828cbaac-8057-44d4-940f-9fbed47551e7"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "prowls forward with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: prowls away from the camera with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+  "jobs": {
+   "south": "6572afa4-9729-4d3f-bb13-381d6eeb3ccc",
+   "east": "99a272a5-e16a-454a-87e8-021c5cd37840",
+   "north": "7bfd306d-bb28-4715-ad19-2c22cf259d0e"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "swings the bloody animal carcass like a club and rakes her bloody claws at an enemy in front, blood spraying, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings the bloody animal carcass like a club and rakes her bloody claws at an enemy beyond her at the top of the picture, blood spraying, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+  "jobs": {
+   "south": "8d7599d6-260d-4c74-981e-ddcc5d143d5a",
+   "east": "bb04574e-778d-46d2-afc1-fb5bfc2c51b0",
+   "north": "ebc79f9c-94a9-47cd-9c98-7e6743b44e43"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils backward from a heavy hit, blood spattering from her body, snarls and steadies",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, blood spattering, then steadies"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726",
+  "jobs": {
+   "south": "171b59e7-9896-442b-9009-9c797a227abf",
+   "east": "2b3b4004-a970-4ae5-b78d-d7bc4c6f0663",
+   "north": "bf7e6038-5705-4080-b5b3-f1b363621375"
+  },
+  "generationen": 4.0,
+  "action_description": {
+   "vorn": "is struck down: blood gushes from her chest and mouth, she drops the carcass, falls to her knees and collapses face down into a spreading pool of blood, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: blood gushes out, she drops the carcass, falls to her knees and collapses forward away from the camera, face down into a spreading pool of blood, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

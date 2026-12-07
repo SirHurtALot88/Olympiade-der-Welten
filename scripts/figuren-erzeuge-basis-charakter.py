@@ -130,6 +130,7 @@ def main():
     ap.add_argument("--warte-basis", action="store_true", help="pollen, bis die Basis-Figur status=='completed' ist")
     ap.add_argument("--warte-animationen", action="store_true", help="pollen, bis alle vier Gruppen fertig sind (impliziert --warte-basis)")
     ap.add_argument("--tag", default=None, help="Tag, das der neuen Figur per PATCH gesetzt wird (nur Organisation, keine Spielanbindung)")
+    ap.add_argument("--protokoll", default=None, help="Animations-Bestellungen samt usage.generations je Job als JSON hierhin schreiben (nur mit --warte-animationen)")
     args = ap.parse_args()
     key()
     subj = json.load(open(args.subjekte))
@@ -213,6 +214,13 @@ def main():
         print("Weiter mit: ... --character-id " + cid + " --warte-animationen")
         return
 
+    # Nord getrennt (07.12., Lehre aus der D-P-Reparatur 21.11.): hat der Eintrag einen Block "nord"
+    # ({subjekt, pose, walk, angriff, treffer, tod}), gehen je Gruppe erst Sued+Ost mit dem normalen
+    # Subjekt raus und, wenn die fertig sind, Nord mit Ruecken-Subjekt, Ruecken-Startpose und eigenem
+    # Text an DIESELBE Gruppe (animation_group_id). Gleiche Kosten je Richtung, aber Nord dreht nicht
+    # zur Kamera. Ohne "nord" bleibt alles wie bisher (ein POST je Gruppe, Sued/Ost/Nord).
+    nord = s.get("nord")
+    dirs_1 = ["south", "east"] if nord else DIRS
     bestellt = []
     for art, frames, default_text in ARTEN_KANON:
         text = s.get(art) or default_text or "lunges forward and swings a heavy strike at an enemy in front, then returns to the starting pose"
@@ -220,33 +228,86 @@ def main():
             "character_id": cid, "mode": "pixminimax", "frame_count": frames,
             "action_description": text, "animation_name": text,
             "subject_description": s["subjekt"][:300],
-            "directions": DIRS,
+            "directions": dirs_1,
         }
-        print(f"{args.slug}: {art:8} NEU {DIRS} frames={frames}", flush=True)
+        print(f"{args.slug}: {art:8} NEU {dirs_1} frames={frames}", flush=True)
+        if args.trocken:
+            print("   ", json.dumps({k: v for k, v in body.items() if k != "character_id"}, ensure_ascii=False))
+            bestellt.append({"art": art, "gid": None, "frames": frames, "richtungen": dirs_1, "jobs": [], "text": text})
+            continue
         rr = api("POST", "/characters/animations", body)
         gid = rr.get("animation_group_id")
-        print(f"    {args.slug}/{art} -> gid={gid} status={rr.get('status')} jobs={len(rr.get('background_job_ids', []))} usage={rr.get('usage')} job_ids={rr.get('background_job_ids')}", flush=True)
-        bestellt.append((art, gid, frames))
+        jobs = rr.get("background_job_ids") or []
+        print(f"    {args.slug}/{art} -> gid={gid} status={rr.get('status')} job_ids={jobs}", flush=True)
+        bestellt.append({"art": art, "gid": gid, "frames": frames, "richtungen": dirs_1, "jobs": jobs, "text": text})
 
-    print("\nZusammenfassung:")
-    print(json.dumps({"character_id": cid, "animationen": [{"art": a, "gid": g, "frames": f} for a, g, f in bestellt]}, indent=2))
-
-    if args.warte_animationen:
-        print("warte auf Animations-Frames ...")
-        offen = {(a, g) for a, g, _ in bestellt}
+    def warte_auf(posten, richtungen_von):
+        offen = {(b["art"], b["gid"]) for b in posten}
         t0 = time.time()
         while offen and time.time() - t0 < 3600:
             time.sleep(45)
             d = api("GET", f"/characters/{cid}")
             hab = {(a.get("animation_group_id"), dd["direction"]) for a in d.get("animations", []) for dd in a["directions"] if dd.get("frames")}
-            fertig = {(a, g) for a, g in offen if all((g, dr) in hab for dr in DIRS)}
-            offen -= fertig
-            print(f"  fertig: {len(bestellt) - len(offen)}/{len(bestellt)}  ({int(time.time() - t0)} s)", flush=True)
-        if offen:
-            print("NICHT fertig:", sorted(offen))
-        else:
-            print("alle Animationsgruppen fertig.")
+            offen = {(a, g) for a, g in offen if not all((g, dr) in hab for dr in richtungen_von(a))}
+            print(f"  fertig: {len(posten) - len(offen)}/{len(posten)}  ({int(time.time() - t0)} s)", flush=True)
+        return offen
 
+    if nord:
+        if args.trocken:
+            for art, frames, _ in ARTEN_KANON:
+                print(f"{args.slug}: {art:8} NORD an dieselbe Gruppe frames={frames}: {nord[art]!r}")
+            print("--trocken: kein Call gesendet.")
+            return
+        print("warte auf Sued/Ost, bevor Nord an dieselben Gruppen geht ...")
+        offen = warte_auf(bestellt, lambda a: dirs_1)
+        if offen:
+            sys.exit(f"Sued/Ost nach 60 min nicht fertig: {sorted(offen)} -- Nord NICHT bestellt")
+        for b in list(bestellt):
+            body = {
+                "character_id": cid, "mode": "pixminimax", "frame_count": b["frames"],
+                "action_description": nord[b["art"]], "animation_name": nord[b["art"]],
+                "subject_description": nord["subjekt"][:300], "directions": ["north"],
+                "animation_group_id": b["gid"],
+            }
+            if nord.get("pose"):
+                body["initial_pose"] = nord["pose"][:300]
+            print(f"{args.slug}: {b['art']:8} NORD -> gid={b['gid']}", flush=True)
+            rr = api("POST", "/characters/animations", body)
+            jobs = rr.get("background_job_ids") or []
+            print(f"    -> status={rr.get('status')} job_ids={jobs}", flush=True)
+            bestellt.append({"art": b["art"], "gid": b["gid"], "frames": b["frames"], "richtungen": ["north"], "jobs": jobs, "text": nord[b["art"]]})
+    elif args.trocken:
+        print("--trocken: kein Call gesendet.")
+        return
+
+    print("\nZusammenfassung:")
+    print(json.dumps({"character_id": cid, "animationen": bestellt}, indent=2, ensure_ascii=False))
+
+    if args.warte_animationen:
+        print("warte auf Animations-Frames ...")
+        gruppen = {}
+        for b in bestellt:
+            gruppen.setdefault((b["art"], b["gid"]), set()).update(b["richtungen"])
+        posten = [{"art": a, "gid": g} for a, g in gruppen]
+        offen = warte_auf(posten, lambda a: next(r for (aa, _), r in gruppen.items() if aa == a))
+        print("NICHT fertig: " + str(sorted(offen)) if offen else "alle Animationsgruppen fertig.")
+        summe = 0.0
+        for b in bestellt:
+            b["generations"] = 0.0
+            for j in b["jobs"]:
+                t0 = time.time()
+                while True:
+                    st = api("GET", f"/background-jobs/{j}")
+                    if st.get("status") in ("completed", "failed") or time.time() - t0 > 600:
+                        break
+                    time.sleep(20)
+                b["generations"] += float(((st.get("usage") or {}).get("generations")) or 0)
+                b["status"] = st.get("status")
+            summe += b["generations"]
+            print(f"  {args.slug}/{b['art']} {b['richtungen']}: {b.get('status')} generations={b['generations']}")
+        print(f"SUMME generations={summe}")
+        if args.protokoll:
+            json.dump({"character_id": cid, "animationen": bestellt, "summe": summe}, open(args.protokoll, "w"), ensure_ascii=False, indent=1)
 
 if __name__ == "__main__":
     main()

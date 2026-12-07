@@ -24660,7 +24660,11 @@
         // DURCHSETZEN (17.11., Knack-Motor V2 + Schubsen, docs/design/ispy-knacken-ortswahl-
         // schubsen-17-11.md): der Duellwert beim Schubsen am Doppelmoebel (ispyV2Kontakt()).
         // Nur Attribute mit Matrixgewicht (Budget-Guard); Mischung per Pp-Messung gewaehlt.
-        DURCHSETZEN:      {torment:65,spirit:20,will:15}
+        DURCHSETZEN:      {torment:65,spirit:20,will:15},
+        // KOMBINIEREN (07.12., docs/design/i-spy-rho-sym-07-12.md): die allgemeine Ermittler-
+        // Kompetenz im Knack-Tempo (ispyKEff, 80 %) und im Reihenfolge-Schluessel. Gewichte = exakt
+        // die Matrixzeile, damit der Allround-Anteil das Budget von selbst einhaelt.
+        KOMBINIEREN:      {intelligence:18,torment:17,spirit:13,will:12,charisma:9,determination:8,speed:8,dexterity:8,awareness:5,health:2}
       },
       // ZWOELF FUNDORTE (Konzept 2.1, KORRIGIERTES Layout aus dem Gegencheck Abschnitt 3.4/T5
       // — nicht die Drittel-Anzahl-Fassung des ersten Entwurfs): Logik 5 (4x Notiz/Akte + EIN
@@ -31851,6 +31855,17 @@
   //    alles 50) fuellt den Balken 1,55-mal so schnell, der eigene Paradeweg gegen den
   //    schwaechsten (80 gegen 40) 1,7-mal. Ohne Kompetenzanteil gewannen Spezialisten zu viel
   //    gegen den Eignungsbesten (Star Rang 1 42 % statt 51 %, Top 2 63 % statt 79 %, n=96).
+  //  - SYMMETRIE-RUNDE 07.12. (docs/design/i-spy-rho-sym-07-12.md): mit symmetrischer Aufstellung
+  //    (beide Seiten stellen ihre Besten, wie im echten Spiel) fiel rho je Spiel auf 0,698. Ursache:
+  //    die Wegwahl im Team belohnte Spezialisten (Tempo am Paradeweg) staerker als die Eignung, und
+  //    die flache Kurve ^1,3 trennte nahe Eignungen kaum. Seither: allgemeine Kompetenz = neuer
+  //    Sub-Skill KOMBINIEREN (exakt die Matrixgewichte, BUEHNE_ART["i-spy"].rezept) mit Anteil 80 %
+  //    (kombi:1, tempoMischung 0,8; vorher 40 % aus LOGIK/MENSCHENKENNTNIS/FINGERFERTIGKEIT/
+  //    3*SPUERSINN), dieselbe Kompetenz im Reihenfolge-Schluessel (kombiSchluessel:1), Tempo-
+  //    Exponent 2,75 statt 1,3. rho sym 0,698 -> 0,829, Pp 11,5/13,5 -> 11,3/8,9.
+  //    Gilt nur unter der Dauer-Regel "neu2" (ispyKnackSetzen(), s. ISPY_KNACK_VOR_0712); "alt"/"neu"
+  //    rechnen bit-gleich wie vorher. Messhebel zurueck unter "neu2": window.__arena.ispyParameter(
+  //    {v2:{tempoMischung:0.4,tempoExp:1.3,kombi:0,kombiSchluessel:0}}).
   //  - UEBERSCHUSS: was nach dem Knacken vom Tempo dieses Ticks uebrig ist, fliesst in die
   //    nachgefuellte Truhe am selben Ort (hoechstens 90 % von deren Aufwand).
   //  - PUNKTE: Spur-Punkte proportional zum Fortschritt (70 % des Punktwerts, wie der alte
@@ -31880,15 +31895,22 @@
   // ===================================================================================
   const ISPY_V2={
     aufwand:{1:1.0,2:1.8,3:3.0}, aufwandSkala:0.6,
-    tempoRef:50, tempoExp:1.3, tempoMin:0.12, tempoMax:4,
+    tempoRef:50, tempoExp:2.75, tempoMin:0.12, tempoMax:4,
     zufallBreite:0.3, teilAnteil:0.7, laufVerlust:0.35, haftMax:0.40, inhaber:false, uebertrag:1,
-    tempoMischung:0.4, tempoSpuer:3
+    tempoMischung:0.8, tempoSpuer:3, kombi:1, kombiSchluessel:1
   };
   const ISPY_KONTAKT={
     gelegenheit:1.0, trefferVerlust:0.6, grundpreis:0.1, missVerlust:0.5, ausweichVerlust:0.2,
     haengerFenster:0.06, haengerVerlust:0.3, foulBasis:0.04, foulVerlust:0.8,
     schonTicks:2, deckel:3, sperreTicks:2, dosis:1
   };
+  // KNACK-KALIBRIERUNG JE DAUER-REGEL (07.12.): die Werte oben (Kompetenz KOMBINIEREN 80 %, Exponent 2,75) gelten
+  // unter der Dauer-Regel "neu2" (zwei Hallen, Vorgabe fuer neue Saisons). Saisons mit Stempel "alt"/"neu" rechnen mit
+  // dem Stand davor (ISPY_KNACK_VOR_0712), Zeichen fuer Zeichen: gebuchte Spieltage und die PP-Referenz dieser Saisons
+  // bleiben unberuehrt, die Abbildung neu2 -> Referenz traegt data/generated/dauer-wert-faktor.json ("i-spy").
+  const ISPY_KNACK_VOR_0712=Object.freeze({tempoMischung:0.4, tempoExp:1.3, kombi:0, kombiSchluessel:0});
+  let ISPY_KNACK=ISPY_V2;
+  function ispyKnackSetzen(){ ISPY_KNACK=dauerRegel()==="neu2"?ISPY_V2:{...ISPY_V2,...ISPY_KNACK_VOR_0712}; }
   const ISPY_KONTAKT_STANDARD=Object.freeze({stufe:3});
   let ISPY_MOTOR="v2";
   // Zustand je Teilnehmer fuer das laufende Spiel (Ort, verdraengt, Schonfrist, Rundungsrest,
@@ -31904,8 +31926,8 @@
     return kontaktStufenVon(f==null?ISPY_KONTAKT_STANDARD:f);
   }
   function ispyTempo(K){
-    return Math.max(ISPY_V2.tempoMin,Math.min(ISPY_V2.tempoMax,
-      Math.pow(Math.max(1,K||0)/ISPY_V2.tempoRef,ISPY_V2.tempoExp)));
+    return Math.max(ISPY_KNACK.tempoMin,Math.min(ISPY_KNACK.tempoMax,
+      Math.pow(Math.max(1,K||0)/ISPY_KNACK.tempoRef,ISPY_KNACK.tempoExp)));
   }
   function ispyAufwand(stufe){ return (ISPY_V2.aufwand[stufe]||1)*ISPY_V2.aufwandSkala; }
   // ERWARTETE PUNKTE JE TICK an Truhe t bei Tempo `tempo` (ohne Zufall), Restzeit beachtet.
@@ -31922,9 +31944,12 @@
   // ALLGEMEINE KOMPETENZ (Mittel der drei Knack-Sub-Skills, wie im Reihenfolge-Schluessel)
   // fliesst mit ISPY_V2.tempoMischung in das Tempo jedes Wegs ein: der Weg, der einem liegt,
   // bleibt klar der schnellste, aber ein Allrounder ist nirgends ein Anfaenger.
+  // Seit 07.12. ist die Kompetenz (kombi:1) der Sub-Skill KOMBINIEREN (Matrixgewichte); kombi:0
+  // rechnet die alte Mischung, Zeichen fuer Zeichen.
   function ispyKEff(u,skill){
-    const m=ISPY_V2.tempoMischung, ws=ISPY_V2.tempoSpuer;
-    const kompetenz=(u.LOGIK+u.MENSCHENKENNTNIS+u.FINGERFERTIGKEIT+ws*(u.SPUERSINN||0))/(3+ws);
+    const m=ISPY_KNACK.tempoMischung, ws=ISPY_KNACK.tempoSpuer;
+    const kb=ISPY_KNACK.kombi;
+    const kompetenz=(1-kb)*(u.LOGIK+u.MENSCHENKENNTNIS+u.FINGERFERTIGKEIT+ws*(u.SPUERSINN||0))/(3+ws)+kb*(u.KOMBINIEREN||0);
     return (1-m)*(u[skill]||0)+m*kompetenz;
   }
   function ispyWegV2(u,t,ermued,istAktuell,restTicks){
@@ -31964,7 +31989,8 @@
   function ispyV2Waehle(art,teilnehmer,truhen,tick,sichtbareEreignisse,avgTeamgeist){
     const {laeufer,zielIdx}=ispyReaktion(teilnehmer,truhen,tick,sichtbareEreignisse,avgTeamgeist);
     const NA=0.3;
-    const schluessel=(u)=>NA*u.NERVEN+(1-NA)*((u.LOGIK+u.MENSCHENKENNTNIS+u.FINGERFERTIGKEIT)/3);
+    const ks=ISPY_KNACK.kombiSchluessel;
+    const schluessel=(u)=>NA*u.NERVEN+(1-NA)*((1-ks)*(u.LOGIK+u.MENSCHENKENNTNIS+u.FINGERFERTIGKEIT)/3+ks*(u.KOMBINIEREN||0));
     const reihenfolge=[...teilnehmer].sort((a,b)=>(schluessel(b)-schluessel(a))||(a.id-b.id));
     const restTicks=art.rundenN-tick;
     const belegt=new Map();
@@ -32362,6 +32388,7 @@
     // wandert; die Geometrie-Transformation ist deshalb raumunabhaengig und braucht keine
     // zweite, seitengetrennte Berechnung. Die Kartenwahl wirkt NUR auf die beiden
     // Zeichen-Verbraucher (bodenSchatzsuche()/stepSchatzsuche()).
+    ispyKnackSetzen();
     const layoutVariante=ispyWaehleLayoutVariante(seed);
     ISPY_VISUELLES_LAYOUT=art.fundorte.map(f=>layoutVariante.transform(f));
     // ZWEI HALLEN (01.12.): Block-Zahl und Zuege je Halle; mit einem Block (Regel "alt"/"neu") bleibt alles wie bisher (ISPY_HALLEN null).

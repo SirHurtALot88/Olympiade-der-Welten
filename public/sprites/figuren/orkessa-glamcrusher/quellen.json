@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-2820-orkessa-glamcrusher (Chris 07.12.: 'bitte die mal alle bauen' / 'wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Protokolle und QS: docs/design/figuren-basis-07-12.md, docs/design/figuren-basis-07-12/orkessa-glamcrusher/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur orkessa-glamcrusher",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "22bc5280-468a-4207-afe2-02b6473ba677",
+  "job": "89a4d32f-8498-444f-8f06-8d927c39b32d",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/orkessa-glamcrusher.jpg",
+  "prompt": "Orkessa Glamcrusher, a Warlord of race Orc. Muscular female orc drag queen with green skin, long flowing pink hair, pointed ears with gold earrings, glamorous drag make-up with dark lips and long eyelashes, a shiny black latex corset, long black latex opera gloves, a fluffy red tulle tutu skirt and shiny black latex thigh-high boots. Sparkling glitter glamour on her outfit and make-up. Confident, glamorous diva pose with one hand on her hip and her chin raised. Full body pixel art character.",
+  "tag": "orkessa-glamcrusher",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "8ce9d546-1ac1-4f57-a366-ef38bb730d67",
+  "jobs": {
+   "south": "7e3f6512-231b-42fc-93a2-b1e0eda3d9ad",
+   "east": "8fc2b7b5-d727-496b-8eab-0ffd6789d1ea",
+   "north": "ec66e9b4-3e2b-49f9-a9d2-5a1b55377c99"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "struts forward in a confident catwalk walk on her high-heeled latex boots, hips swaying, one hand on her hip, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: struts away from the camera in a confident catwalk walk on her high-heeled latex boots, hips swaying, pink hair bouncing, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "37d659f2-8aa2-43dc-9640-4e7134959128",
+  "jobs": {
+   "south": "133d47c7-ec4a-44b4-bda1-b1cb4c48be0f",
+   "east": "7c354794-19b3-421f-9f03-b7f910904ff9",
+   "north": "dcdbfb02-e512-4141-a40b-239c3a6ccf21"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy in front, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy beyond her at the top of the picture, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "6412653c-85d7-462a-bc06-22ad87876fc8",
+  "jobs": {
+   "south": "87f6d6a7-4e59-46a0-be21-fdc3cea79f4e",
+   "east": "11431f5f-b004-4c75-afb8-76356c2fea5a",
+   "north": "25dde0e1-5632-4801-a585-fa9eec5c5f03"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils backward from a heavy hit with an offended diva gasp, hand to her chest, then steadies and strikes a pose again",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, her pink hair whipping, then steadies with a hand on her hip"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "93c29c66-815c-4772-9a04-303c19a154de",
+  "jobs": {
+   "south": "3abbc2fd-df67-4cee-adb0-c67e3ef5ce0d",
+   "east": "3cab7d5d-087f-46ab-825f-3b3c69604818",
+   "north": "d7cc91de-4667-4bb0-8365-28fe99db71dd"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "dramatically clutches her chest, swoons theatrically, sinks to her knees and collapses in a dramatic diva faint, red tutu spread around her, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: swoons theatrically, sinks to her knees and collapses forward away from the camera, face down, red tutu spread around her, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}
