@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sponsoren mit Sternen – Angebote, Vertrag, Ziele (Mockup 07.12.)</title>
+<!--
+  SPONSOREN MIT STERNEN, MOCKUP 07.12. Konzept: docs/design/sponsoren-sterne-konzept-07-12.md.
+  Anlass (Chris, 07.12.): "die grafiken sehen richtig scheisse aus! und alle sponsoren bieten genau das gleiche ... dass es 5 star sponsoren gibt
+  und 1 star sponsoren"; "es wird nicht klar was die ziele genau sind, also WAS muss man genau tun wie nimmt man einfluss und wo kann man das
+  tracken"; "fest gibt fast 10 mio mehr wenn ich letzter werde im vergleich zu praemie, aber praemie nur 1 mio mehr wenn ich besser bin";
+  "die farben der sponsoren muessen klar sein und sich auswirken und gehen auf die philosophie des teams als ratings + GM anpassung".
+  Kein App-Code, kein PixelLab (0 Generationen): Wappen aus public/sprites/sponsoren/, Teamlogo aus public/team-logos/.
+  ECHT: Markennamen (lib/sponsor/sponsor-brand-parents.ts), Philosophie der Black Panthers (data/source/team-identities.json: POW 6, SPE 4, MEN 7,
+        SOC 3, Beliebtheit 8,5, Ambition 8), Disziplinen je Farbe, Farb-Topf 12 C, Verteilung 40/25/15/10/5/5 %.
+  GERECHNET: alle Vertragsbetraege mit scripts/sponsor-vertragsarten-tabelle.mjs (--saison1, Erwartungsrang Mitte, Grundbetrag 62 / 66 / 70 C).
+  BEISPIEL: Sterne der drei Marken, Sponsor-Ruf, GM-Anpassung, Spielstand am Spieltag 11, Farbpunkte, Werbewert des Aushaengeschilds.
+  URL: ?ansicht=angebote|vertrag|saison &still=1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#e0637a; --spe:#4fc7b2; --men:#62a0f4; --soc:#ac8af2;
+  --schrift-haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --schrift-zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem; --r-s:.375rem;
+}
+html{font-size:clamp(11px,min(.8333vw,1.4815vh),30px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#020305;color:var(--tinte);font-family:var(--schrift-zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;line-height:1.25}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .leise{color:var(--leise)} .gold{color:var(--gold)} .creme{color:var(--creme)} .stumm{color:var(--stumm)}
+.pow{--f:var(--pow)} .spe{--f:var(--spe)} .men{--f:var(--men)} .soc{--f:var(--soc)}
+
+.demo{height:2.375rem;display:flex;align-items:center;gap:.5rem;padding:0 .875rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem;margin-right:.25rem}
+.demo a{padding:.15rem .6rem;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo a.an{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600}
+body.still .demo{display:none}
+
+.app{display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - 2.375rem);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.625rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:2.5rem;height:2.5rem;border-radius:.56rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:.625rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail i{width:2.75rem;height:2.75rem;border-radius:.56rem;display:grid;place-items:center;color:var(--stumm)}
+.rail i svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail i.an{position:relative;background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail i.an::before{content:"";position:absolute;left:-.625rem;top:.56rem;bottom:.56rem;width:3px;border-radius:2px;background:var(--gold)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+.hero{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:1.375rem;padding:.75rem 1.25rem 0;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 140% at 30% 0%,rgba(240,195,90,.13),transparent 70%),linear-gradient(90deg,#0b0f16,#06080c 60%)}
+.hk{display:flex;align-items:center;gap:.875rem;padding-bottom:.75rem}
+.hk .crest{width:3.5rem;height:3.5rem;border-radius:.625rem;overflow:hidden;border:2px solid var(--heim);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk h1{margin:0;font:400 2rem/1 var(--schrift-haus);color:#fff;white-space:nowrap}
+.hk .sub{margin-top:.3rem;font-size:.94rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.hk .sub b{color:var(--creme);font-weight:600}
+.tabs{display:flex;align-items:flex-end;gap:.5rem;min-width:0}
+.dtab{position:relative;flex:1 1 0;min-width:0;max-width:21rem;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.7rem;padding:.6rem 1.4rem .65rem 1.1rem;
+  background:rgba(18,24,36,.72);border:1px solid var(--linie);border-bottom:0;clip-path:polygon(.875rem 0,100% 0,calc(100% - .875rem) 100%,0 100%);color:var(--leise)}
+.dtab.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(18,24,36,.92) 70%);color:var(--tinte)}
+.dtab.an::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--gold)}
+.dtab .nr{width:2.2rem;height:2.2rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.2rem;font-weight:700;background:rgba(0,0,0,.35);border:1px solid var(--linie);color:var(--creme)}
+.dtab.an .nr{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.dtab em{display:block;font-style:normal;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap}
+.dtab b{display:block;font:400 1.25rem/1.1 var(--schrift-haus);white-space:nowrap}
+.hr{display:flex;align-items:center;gap:.75rem;padding-bottom:.75rem}
+.kpi{padding:.4rem .8rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(12,16,23,.7);min-width:7.5rem}
+.kpi b{display:block;font-size:1.5rem;font-weight:700;line-height:1.05;color:var(--creme)}
+
+.sicht{flex:1;min-height:0;padding:1rem 1.25rem 1.125rem;display:none;gap:1rem}
+body[data-ansicht=angebote] #s-angebote, body[data-ansicht=vertrag] #s-vertrag, body[data-ansicht=saison] #s-saison{display:grid}
+.karte{position:relative;min-width:0;min-height:0;background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.karte > header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem .9rem;border-bottom:1px solid var(--linie)}
+.karte > header h2{margin:0;font:400 1.3rem/1.1 var(--schrift-haus);color:#fff;white-space:nowrap}
+.inh{flex:1;min-height:0;padding:.75rem .9rem;display:flex;flex-direction:column;gap:.7rem}
+
+/* Sterne */
+.sterne{display:inline-flex;gap:.12rem;vertical-align:middle}
+.sterne svg{width:1.25rem;height:1.25rem;fill:rgba(244,230,196,.14);stroke:rgba(244,230,196,.25);stroke-width:1}
+.sterne svg.v{fill:var(--gold);stroke:#b98d2c}
+.sterne.gross svg{width:1.6rem;height:1.6rem}
+.sterne.klein svg{width:.95rem;height:.95rem}
+
+/* Angebotskarte */
+#s-angebote{grid-template-columns:repeat(3,minmax(0,1fr)) 35rem}
+.angebot{border-top:4px solid var(--f)}
+.angebot.gewaehlt{border-color:var(--gold);border-top-color:var(--f);box-shadow:0 0 0 1px var(--gold),0 12px 30px rgba(0,0,0,.5)}
+.ak{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.8rem;align-items:center;padding:.75rem .9rem .65rem}
+.wappen{width:4.5rem;height:4.5rem;border-radius:.6rem;border:1px solid var(--linie-2);background:#0a0d13;overflow:hidden;flex:none}
+.wappen img{width:100%;height:100%;image-rendering:pixelated}
+.ak h3{margin:0 0 .2rem;font:400 1.55rem/1.05 var(--schrift-haus);color:#fff;white-space:nowrap}
+.ak .stufe{display:flex;align-items:center;gap:.5rem;font-size:.95rem;font-weight:600;color:var(--creme);white-space:nowrap}
+.marken{flex:none;display:flex;gap:.4rem;padding:0 .9rem .65rem;flex-wrap:nowrap}
+.pille{display:inline-flex;align-items:center;gap:.35rem;padding:.16rem .55rem;border-radius:999px;border:1px solid var(--linie-2);font-size:.86rem;font-weight:600;white-space:nowrap;color:var(--tinte)}
+.pille.farbe{border-color:var(--f);color:var(--f);background:color-mix(in srgb,var(--f) 12%,transparent)}
+.pille.farbe::before{content:"";width:.6rem;height:.6rem;border-radius:2px;background:var(--f)}
+.geld{flex:none;margin:0 .9rem;padding:.65rem .75rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28)}
+.geld .zeile{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem}
+.geld .gross{font-size:2.5rem;font-weight:700;line-height:1;color:#fff}
+.geld .gross small{font-size:1.1rem;font-weight:600;color:var(--leise);margin-left:.15rem}
+.geld .je{font-size:.9rem;color:var(--leise);font-weight:500}
+/* Spanne: Garantie bis Maximum auf gemeinsamer Skala 40..115 C */
+.spanne{position:relative;height:1.9rem;margin-top:.55rem}
+.spanne .achse{position:absolute;left:0;right:0;top:.55rem;height:.5rem;border-radius:999px;background:rgba(244,230,196,.08)}
+.spanne .band{position:absolute;top:.55rem;height:.5rem;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--f) 55%,#000),var(--f))}
+.spanne .punkt{position:absolute;top:.3rem;width:.2rem;height:1rem;margin-left:-.1rem;background:#fff;border-radius:1px}
+.spanne span{position:absolute;top:1.15rem;font-size:.78rem;font-weight:600;color:var(--leise);transform:translateX(-50%);white-space:nowrap}
+.spanne span.l{transform:none} .spanne span.r{transform:translateX(-100%)}
+.arten{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;padding:.65rem .9rem 0}
+.art{padding:.35rem .5rem .4rem;border:1px solid var(--linie-2);border-radius:var(--r-s);background:rgba(18,24,36,.8);min-width:0}
+.art b{display:block;font-size:1rem;font-weight:700;color:var(--tinte);white-space:nowrap}
+.art span{display:block;font-size:.8rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.art.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.22),rgba(240,195,90,.05))}
+.art.an b{color:var(--gold)}
+.art.aus{border-style:dashed;border-color:var(--linie);background:none;opacity:.55}
+.art.aus b{color:var(--stumm);text-decoration:line-through}
+.wenn{flex:1;min-height:0;display:flex;flex-direction:column;padding:.6rem .9rem 0}
+.wenn .kopf{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+/* Auszahlungs-Balken */
+.balken{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;align-items:end;padding-top:1.3rem;position:relative}
+.balken .b{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.balken .s{position:relative;border-radius:.2rem .2rem 0 0;background:color-mix(in srgb,var(--f) 70%,#10141c);min-height:2px}
+.balken .b.ziel .s{background:var(--f);box-shadow:0 0 0 1px #fff inset}
+.balken .b.unter .s{background:color-mix(in srgb,var(--f) 32%,#10141c)}
+.balken .w{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:.1rem;font-size:.86rem;font-weight:700;color:var(--tinte);white-space:nowrap}
+.balken.eng .w{font-size:.78rem}
+.raenge{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;border-top:1px solid var(--linie-2);padding-top:.2rem}
+.raenge span{text-align:center;font-size:.82rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.raenge span.ziel{color:#fff}
+.raenge span.ziel::after{content:" ▲";font-size:.6rem;color:var(--gold)}
+.bed{flex:none;margin:.6rem .9rem 0;border-top:1px solid var(--linie)}
+.bed div{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.5rem;align-items:baseline;padding:.32rem 0;border-bottom:1px solid var(--linie);font-size:.95rem}
+.bed div b{font-weight:600;color:var(--tinte)}
+.bed div span{color:var(--leise);font-weight:500}
+.fuss{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .9rem .75rem}
+.fuss .warum{font-size:.88rem;color:var(--leise);font-weight:500;line-height:1.2}
+.knopf{flex:none;padding:.5rem 1rem;border-radius:var(--r-s);border:1px solid var(--linie-2);font-weight:700;font-size:1rem;white-space:nowrap;color:var(--tinte);background:rgba(26,34,49,.9)}
+.knopf.haupt{background:var(--gold);color:#17120a;border-color:var(--gold)}
+
+/* rechte Spalte Angebote */
+.rechts{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1rem;min-height:0}
+.ruf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.9rem;align-items:center}
+.ruf .zahl{width:5.4rem;height:5.4rem;border-radius:50%;display:grid;place-items:center;text-align:center;border:.35rem solid var(--gold);background:rgba(240,195,90,.08)}
+.ruf .zahl b{display:block;font-size:2rem;font-weight:700;line-height:.9;color:#fff}
+.ruf .zahl small{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.mess{display:grid;grid-template-columns:8.2rem minmax(0,1fr) 2.6rem;gap:.5rem;align-items:center;font-size:.92rem;font-weight:600;padding:.14rem 0}
+.mess i{display:block;height:.5rem;border-radius:999px;background:rgba(244,230,196,.08);overflow:hidden}
+.mess i u{display:block;height:100%;border-radius:999px;background:var(--gold)}
+.mess.spaeter{color:var(--stumm)} .mess.spaeter i u{background:var(--stumm);opacity:.5}
+.mess em{font-style:normal;text-align:right;color:var(--creme)}
+.hinweis{font-size:.88rem;color:var(--leise);font-weight:500;line-height:1.25}
+.hinweis b{color:var(--creme);font-weight:600}
+.farbzeile{display:grid;grid-template-columns:3.3rem minmax(0,1fr) 5.2rem;gap:.7rem;align-items:center;padding:.5rem .6rem;border:1px solid var(--linie);border-left:4px solid var(--f);border-radius:var(--r-s);background:rgba(0,0,0,.22)}
+.farbzeile.fix{border-color:var(--f);background:color-mix(in srgb,var(--f) 10%,transparent)}
+.farbzeile.frei{border-color:var(--gold);border-left-color:var(--f)}
+.farbzeile .kz{font-size:1.5rem;font-weight:700;color:var(--f);line-height:1}
+.farbzeile .kz small{display:block;font-size:.72rem;letter-spacing:.06em;color:var(--leise);font-weight:600;text-transform:uppercase}
+.farbzeile .mitte b{display:block;font-size:.98rem;font-weight:600;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.farbzeile .mitte span{display:block;font-size:.82rem;color:var(--leise);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.farbzeile .mitte i{display:block;height:.4rem;margin-top:.3rem;border-radius:999px;background:rgba(244,230,196,.08);overflow:hidden}
+.farbzeile .mitte i u{display:block;height:100%;background:var(--f);border-radius:999px}
+.farbzeile .re{text-align:right;font-size:.82rem;color:var(--leise);font-weight:600;white-space:nowrap}
+.farbzeile .re b{display:block;font-size:1.25rem;color:#fff;font-weight:700;line-height:1}
+.farbzeile .re .wahl{display:inline-block;margin-top:.2rem;padding:.05rem .4rem;border-radius:999px;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase}
+.farbzeile.fix .wahl{background:var(--f);color:#0b0d12} .farbzeile.frei .wahl{background:var(--gold);color:#17120a} .farbzeile .wahl.offen{border:1px solid var(--linie-2);color:var(--leise)}
+
+/* Vertrag */
+#s-vertrag{grid-template-columns:minmax(0,1fr) 41rem}
+.vkopf{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--linie)}
+.vkopf h3{margin:0 0 .25rem;font:400 1.9rem/1 var(--schrift-haus);color:#fff;white-space:nowrap}
+.schalter{display:flex;gap:.4rem}
+.schalter .art{min-width:8.5rem}
+.drei{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.kz3{padding:.55rem .8rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.28)}
+.kz3 b{display:block;font-size:2.1rem;font-weight:700;line-height:1.05;color:#fff}
+.kz3 b small{font-size:1rem;color:var(--leise);font-weight:600;margin-left:.15rem}
+.kz3 span{display:block;font-size:.9rem;color:var(--leise);font-weight:500}
+.gross-chart{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.gross-chart .balken{gap:.5rem;padding-top:.4rem}
+.gross-chart .raenge{gap:.5rem}
+.gross-chart .balken .w{font-size:1rem;bottom:auto;top:.3rem;margin:0;color:#fff}
+.gross-chart .balken .b.unter .w{color:var(--tinte)}
+.gross-chart .balken .b .alt{z-index:2}
+.gross-chart .balken .b .alt{position:absolute;left:8%;right:8%;height:0;border-top:2px dashed var(--creme);opacity:.75}
+.legende{flex:none;display:flex;gap:1.2rem;font-size:.9rem;color:var(--leise);font-weight:600;white-space:nowrap}
+.legende i{display:inline-block;width:1.1rem;height:.6rem;border-radius:2px;margin-right:.35rem;vertical-align:middle}
+.legende i.str{height:0;border-top:2px dashed var(--creme);border-radius:0;vertical-align:.2rem}
+.mstufen{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+.mstufe{padding:.5rem .7rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.25);border-left:4px solid var(--f)}
+.mstufe em{display:block;font-style:normal;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;white-space:nowrap}
+.mstufe b{display:block;font-size:1.15rem;font-weight:700;color:#fff;white-space:nowrap}
+.mstufe span{display:block;font-size:.88rem;color:var(--leise);font-weight:500;white-space:nowrap}
+table.profil{width:100%;border-collapse:collapse;font-size:.95rem}
+table.profil th,table.profil td{padding:.36rem .4rem;border-bottom:1px solid var(--linie);text-align:center;font-weight:600;white-space:nowrap}
+table.profil th:first-child,table.profil td:first-child{text-align:left;color:var(--leise);font-weight:600}
+table.profil thead th{font-size:.82rem;color:var(--leise);vertical-align:bottom}
+table.profil thead th b{display:block;font-size:.9rem;color:var(--creme);font-weight:600}
+table.profil .ich{background:rgba(240,195,90,.12);color:#fff;box-shadow:inset 1px 0 0 rgba(240,195,90,.5),inset -1px 0 0 rgba(240,195,90,.5)}
+.vr{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:1rem;min-height:0}
+
+/* Saison */
+#s-saison{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 19.5rem}
+#s-saison .ziel{grid-row:1;grid-column:1}
+.aufgabe{font:400 1.75rem/1.1 var(--schrift-haus);color:#fff}
+.dreier{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.kasten{padding:.5rem .7rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.25);min-width:0}
+.kasten em{display:block;font-style:normal;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:.15rem;white-space:nowrap}
+.kasten p{margin:0;font-size:.93rem;line-height:1.25;color:var(--tinte);font-weight:500}
+.kasten p u{text-decoration:none;color:var(--creme);border-bottom:1px dotted var(--linie-2)}
+.fort{position:relative;height:4.6rem;margin:.2rem 0 0}
+.fort .bahn{position:absolute;left:0;right:0;top:1.75rem;height:1.1rem;border-radius:999px;background:rgba(244,230,196,.08);overflow:hidden}
+.fort .bahn u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3f9a6c,var(--gut));border-radius:999px}
+.fort .bahn s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(98,211,148,.35) 0 .3rem,transparent .3rem .6rem)}
+.fort .m{position:absolute;top:1.45rem;width:2px;height:1.7rem;background:#fff;margin-left:-1px}
+.fort .m.prog{background:var(--acht)} .fort .m.zielm{background:var(--gold);width:3px}
+.fort .o{position:absolute;top:0;transform:translateX(-50%);font-size:.88rem;font-weight:700;white-space:nowrap;color:#fff}
+.fort .o small{font-weight:600;color:var(--leise);margin-right:.25rem}
+.fort .u{position:absolute;top:3.25rem;transform:translateX(-50%);font-size:.84rem;font-weight:600;white-space:nowrap;color:var(--leise)}
+.fort .l0{transform:none} .fort .r0{transform:translateX(-100%)}
+.verlauf{display:grid;grid-template-columns:repeat(20,1fr);gap:.3rem;align-items:end;height:100%;min-height:3rem;padding-top:1.2rem;border-bottom:1px solid var(--linie-2)}
+.verlauf i{position:relative}
+.verlauf i b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:.8rem;font-weight:700;color:var(--tinte);font-style:normal}
+.verlauf i.zielh{background:none!important;border-top:2px dashed var(--gold);border-radius:0;opacity:1}
+.vtage{display:grid;grid-template-columns:repeat(20,1fr);gap:.3rem;margin-top:.15rem}
+.vtage span{text-align:center;font-size:.76rem;color:var(--stumm);font-weight:600}
+.tab5{display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r-s);overflow:hidden}
+.tab5 div{display:grid;grid-template-columns:2rem minmax(0,1fr) 3.4rem 5.2rem;gap:.5rem;padding:.26rem .6rem;font-size:.95rem;font-weight:600;border-bottom:1px solid var(--linie);white-space:nowrap}
+.tab5 div:last-child{border-bottom:0}
+.tab5 div span:nth-child(3),.tab5 div span:nth-child(4){text-align:right}
+.tab5 div.ich{background:rgba(240,195,90,.14);color:#fff}
+.tab5 div.kopf5{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.stapel{display:flex;height:1.5rem;border-radius:var(--r-s);overflow:hidden;background:rgba(244,230,196,.08)}
+.stapel i{display:block;height:100%}
+.stapelz{display:grid;grid-template-columns:5.5rem minmax(0,1fr) 4.2rem;gap:.6rem;align-items:center;font-size:.92rem;font-weight:600;padding:.25rem 0}
+.stapelz b{text-align:right}
+.verlauf i{display:block;background:var(--gut);border-radius:2px 2px 0 0;opacity:.85}
+.verlauf i.offen{background:rgba(244,230,196,.1);height:12%!important}
+.zeilen{display:flex;flex-direction:column}
+.zl{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--linie)}
+.zl:last-child{border-bottom:0}
+.zl .hk2{width:1.5rem;height:1.5rem;border-radius:50%;display:grid;place-items:center;font-size:.9rem;font-weight:700;border:2px solid var(--linie-2);color:var(--stumm)}
+.zl.ja .hk2{background:var(--gut);border-color:var(--gut);color:#06110b}
+.zl.nah .hk2{border-color:var(--acht);color:var(--acht)}
+.zl b{display:block;font-size:1.05rem;font-weight:600;color:var(--tinte);white-space:nowrap}
+.zl span{display:block;font-size:.86rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.zl .bt{font-size:1.3rem;font-weight:700;color:var(--stumm);white-space:nowrap}
+.zl.ja .bt{color:var(--gut)}
+.summe{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.5rem .7rem;border-radius:var(--r-s);background:rgba(240,195,90,.1);border:1px solid rgba(240,195,90,.35)}
+.summe b{font-size:1.7rem;font-weight:700;color:#fff;white-space:nowrap}
+.summe span{font-size:.92rem;color:var(--creme);font-weight:600}
+.vorschau{border:1px dashed var(--linie-2);border-radius:var(--r-s);padding:.5rem .65rem;background:rgba(0,0,0,.3)}
+.vorschau em{display:block;font-style:normal;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:.2rem}
+.vorschau p{margin:0;font-size:.93rem;font-weight:500;line-height:1.25}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:center}
+.mini i{display:block;height:.45rem;border-radius:999px;background:rgba(244,230,196,.1);overflow:hidden}
+.mini i u{display:block;height:100%;background:var(--gut)}
+.rechnung > div:not(.summe):not(.stapelz):not(.stapel){display:flex;justify-content:space-between;gap:.6rem;padding:.34rem 0;border-bottom:1px solid var(--linie);font-size:1rem;font-weight:600}
+.rechnung > div:not(.summe) > span{color:var(--leise);font-weight:500}
+.rechnung div small{color:var(--stumm);font-weight:500;margin-left:.3rem}
+</style>
+</head>
+<body data-ansicht="angebote">
+<svg width="0" height="0" style="position:absolute"><defs><path id="st" d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></defs></svg>
+
+<div class="demo"><b>Mockup 07.12.</b>
+  <a href="?ansicht=angebote" data-a="angebote">1 Angebote (Saison 1, vor dem Draft)</a>
+  <a href="?ansicht=vertrag" data-a="vertrag">2 Vertrag im Detail</a>
+  <a href="?ansicht=saison" data-a="saison">3 Ziele verfolgen (Spieltag 11)</a>
+  <span class="welle">Zahlen: scripts/sponsor-vertragsarten-tabelle.mjs --saison1 · Konzept: docs/design/sponsoren-sterne-konzept-07-12.md</span>
+</div>
+
+<div class="app">
+  <nav class="rail" aria-label="Hauptnavigation">
+    <div class="logo"><img src="../team-logos/B-P.jpg" alt=""></div>
+    <i><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></i>
+    <i><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5c2 .7 3.2 2.5 3.5 5.5"/></svg></i>
+    <i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></i>
+    <i class="an"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 16.9 6.1 20l1.2-6.5L2.5 8.9 9.1 8z"/></svg></i>
+    <i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></i>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hk">
+        <div class="crest"><img src="../team-logos/B-P.jpg" alt=""></div>
+        <div><h1>Sponsoren</h1><div class="sub">Black Panthers · <b>Liga 1</b> · <span id="phase">Saison 1, vor dem Draft</span></div></div>
+      </div>
+      <div class="tabs">
+        <a class="dtab" data-a="angebote" href="?ansicht=angebote"><span class="nr">1</span><span><em>Wählen</em><b>Angebote</b></span></a>
+        <a class="dtab" data-a="vertrag" href="?ansicht=vertrag"><span class="nr">2</span><span><em>Prüfen</em><b>Vertrag im Detail</b></span></a>
+        <a class="dtab" data-a="saison" href="?ansicht=saison"><span class="nr">3</span><span><em>Verfolgen</em><b>Ziele und Prämien</b></span></a>
+      </div>
+      <div class="hr">
+        <div class="kpi"><span class="gk">Sponsor-Ruf</span><b class="t">84 <span class="sterne klein" data-n="4"></span></b></div>
+        <div class="kpi"><span class="gk">Liga-Topf</span><b class="t">1.056 C</b></div>
+      </div>
+    </header>
+
+    <!-- ═══════════════ 1 ANGEBOTE ═══════════════ -->
+    <section class="sicht" id="s-angebote">
+
+      <article class="karte angebot pow">
+        <div class="ak">
+          <div class="wappen"><img src="../sprites/sponsoren/toom-werkstadt.png" alt=""></div>
+          <div><h3>Tumm Werkstatt</h3><div class="stufe"><span class="sterne" data-n="1"></span>Lokaler Partner</div></div>
+        </div>
+        <div class="marken"><span class="pille farbe pow">Hausfarbe POW</span><span class="pille">achtet auf Treue</span></div>
+        <div class="geld pow">
+          <div class="zeile"><span class="gk">Sicher je Saison</span><span class="je t">3,04 C je Spieltag</span></div>
+          <div class="zeile"><span class="gross t">60,8<small>C</small></span><span class="je">ohne Wenn und Aber</span></div>
+          <div class="spanne" data-min="60.8" data-erw="60.8" data-max="60.8"></div>
+        </div>
+        <div class="arten">
+          <div class="art an"><b>Fest</b><span>60,8 C</span></div>
+          <div class="art aus"><b>Leistung</b><span>nicht im Angebot</span></div>
+          <div class="art aus"><b>Prämie</b><span>nicht im Angebot</span></div>
+        </div>
+        <div class="wenn pow">
+          <div class="kopf"><span class="gk">Wenn du Rang … wirst</span><span class="hinweis">jeder Rang zahlt gleich</span></div>
+          <div class="balken" data-werte="60.8,60.8,60.8,60.8,60.8,60.8" data-ziel="3"></div>
+          <div class="raenge" data-ziel="3"></div>
+        </div>
+        <div class="bed">
+          <div><b>Ziel</b><span>keines, keine Auflagen</span></div>
+          <div><b>Laufzeit</b><span>1 bis 3 Saisons</span></div>
+          <div><b>Treue</b><span class="plus">+1,5 C im 2. Jahr, +3,0 C im 3. Jahr</span></div>
+          <div><b>Termine</b><span>keine Sponsorentermine</span></div>
+        </div>
+        <div class="fuss"><span class="warum">Passt zu deiner Philosophie: POW ist deine zweitstärkste Farbe.</span><button class="knopf">Wählen</button></div>
+      </article>
+
+      <article class="karte angebot men">
+        <div class="ak">
+          <div class="wappen"><img src="../sprites/sponsoren/sap-business.png" alt=""></div>
+          <div><h3>SOP Business Cloud</h3><div class="stufe"><span class="sterne" data-n="3"></span>Nationale Marke</div></div>
+        </div>
+        <div class="marken"><span class="pille farbe men">Hausfarbe MEN</span><span class="pille">achtet auf Entwicklung</span></div>
+        <div class="geld men">
+          <div class="zeile"><span class="gk">Erwartung je Saison</span><span class="je t">3,30 C je Spieltag</span></div>
+          <div class="zeile"><span class="gross t">66,0<small>C</small></span><span class="je t">58,3 bis 74,3 C</span></div>
+          <div class="spanne" data-min="58.3" data-erw="66" data-max="74.3"></div>
+        </div>
+        <div class="arten">
+          <div class="art"><b>Fest</b><span>64,7 C</span></div>
+          <div class="art an"><b>Leistung</b><span>±2,0 C je Platz</span></div>
+          <div class="art aus"><b>Prämie</b><span>nicht im Angebot</span></div>
+        </div>
+        <div class="wenn men">
+          <div class="kopf"><span class="gk">Wenn du Rang … wirst</span><span class="hinweis">höchstens 4 Plätze rauf oder runter</span></div>
+          <div class="balken" data-werte="74.3,74.3,74.3,66.3,58.3,58.3" data-ziel="3"></div>
+          <div class="raenge" data-ziel="3"></div>
+        </div>
+        <div class="bed">
+          <div><b>Ziel</b><span><b class="creme">8 Spieler verbessern</b> (je +2 Attributpunkte): <span class="plus">bis +6 C</span></span></div>
+          <div><b>Laufzeit</b><span>1 bis 3 Saisons</span></div>
+          <div><b>Treue</b><span class="plus">+1,0 C im 2. Jahr, +2,0 C im 3. Jahr</span></div>
+          <div><b>Termine</b><span>1 Sponsorentermin (+1,5 C, Form −1)</span></div>
+        </div>
+        <div class="fuss"><span class="warum">Passt sehr gut: MEN ist deine stärkste Farbe (7 von 20).</span><button class="knopf">Wählen</button></div>
+      </article>
+
+      <article class="karte angebot soc gewaehlt">
+        <div class="ak">
+          <div class="wappen"><img src="../sprites/sponsoren/prosieben-media.png" alt=""></div>
+          <div><h3>ProAcht Media</h3><div class="stufe"><span class="sterne" data-n="5"></span>Weltmarke</div></div>
+        </div>
+        <div class="marken"><span class="pille farbe soc">Hausfarbe SOC</span><span class="pille">achtet auf Werbewert</span></div>
+        <div class="geld soc">
+          <div class="zeile"><span class="gk">Erwartung je Saison</span><span class="je t">Garantie 2,98 C je Spieltag</span></div>
+          <div class="zeile"><span class="gross t">71,4<small>C</small></span><span class="je t">59,5 bis 111,6 C</span></div>
+          <div class="spanne" data-min="59.5" data-erw="71.4" data-max="111.6"></div>
+        </div>
+        <div class="arten">
+          <div class="art aus"><b>Fest</b><span>nicht im Angebot</span></div>
+          <div class="art"><b>Leistung</b><span>±2,1 C je Platz</span></div>
+          <div class="art an"><b>Prämie</b><span>3 Prämien-Marken</span></div>
+        </div>
+        <div class="wenn soc">
+          <div class="kopf"><span class="gk">Wenn du Rang … wirst</span><span class="hinweis">nie unter 59,5 C</span></div>
+          <div class="balken" data-werte="111.6,111.6,85.1,70.3,59.5,59.5" data-ziel="3"></div>
+          <div class="raenge" data-ziel="3"></div>
+        </div>
+        <div class="bed">
+          <div><b>Ziel</b><span><b class="creme">Aushängeschild mit Werbewert 70</b>: <span class="plus">bis +10 C</span></span></div>
+          <div><b>Laufzeit</b><span>2 oder 3 Saisons</span></div>
+          <div><b>Treue</b><span>kein Treuebonus</span></div>
+          <div><b>Termine</b><span>2 Sponsorentermine (je +1,5 C, Form −1)</span></div>
+        </div>
+        <div class="fuss"><span class="warum">Kommt wegen deiner Beliebtheit (8,5). SOC ist deine schwächste Farbe.</span><button class="knopf haupt">Ausgewählt</button></div>
+      </article>
+
+      <div class="rechts">
+        <article class="karte">
+          <header><h2>Dein Sponsor-Ruf</h2><span class="gk">bestimmt, welche Sterne anklopfen</span></header>
+          <div class="inh">
+            <div class="ruf">
+              <div class="zahl"><div><b class="t">84</b><small>von 100</small></div></div>
+              <div>
+                <div class="mess"><span>Beliebtheit</span><i><u style="width:85%"></u></i><em class="t">8,5</em></div>
+                <div class="mess"><span>Ambition</span><i><u style="width:80%"></u></i><em class="t">8,0</em></div>
+                <div class="mess spaeter"><span>Erfolg der Vorsaison</span><i><u style="width:0"></u></i><em>ab S2</em></div>
+                <div class="mess spaeter"><span>Werbewert des Kaders</span><i><u style="width:0"></u></i><em>ab S2</em></div>
+                <div class="mess spaeter"><span>Ruhm, Verlässlichkeit</span><i><u style="width:0"></u></i><em>ab S2</em></div>
+              </div>
+            </div>
+            <p class="hinweis" style="margin:0">Vor dem Draft gibt es keinen Kader und keinen Rang: der Ruf kommt allein aus der <b>Philosophie deines Teams</b> (Team-Werte plus Anpassung deines GM, hier Beliebtheit +0,5). Ruf 84 ist <b>Platz 3 der Liga = Stufe 4</b>: du bekommst ein sicheres Angebot, eines auf deiner Höhe und einen Griff nach oben.</p>
+          </div>
+        </article>
+
+        <article class="karte">
+          <header><h2>Farb-Partner</h2><span class="gk">Hausfarbe + eine freie Farbe</span></header>
+          <div class="inh" style="gap:.5rem">
+            <p class="hinweis" style="margin:0">Jede Farbe hat fünf Disziplinen. Je Farbe liegen <b>12 C</b> im Topf der Liga; die Teams mit dieser Farbe im Vertrag teilen ihn am Saisonende nach ihren <b>Farbpunkten</b> (Punkte aus diesen fünf Disziplinen): 40 / 25 / 15 / 10 / 5 / 5 %.</p>
+            <div class="farbzeile men frei">
+              <div class="kz">MEN<small>Mental</small></div>
+              <div class="mitte"><b>Philosophie 7 von 20 · Platz 2 der Liga</b><span>I Spy, Schach, Takeshi, Tennis, Wettessen</span><i><u style="width:88%"></u></i></div>
+              <div class="re"><b class="t">≈ 3,0 C</b><span class="wahl">frei gewählt</span></div>
+            </div>
+            <div class="farbzeile pow">
+              <div class="kz">POW<small>Power</small></div>
+              <div class="mitte"><b>Philosophie 6 von 20 · Platz 5 der Liga</b><span>Mini DM, Breaking, Gewichtheben, Hockey, TDM</span><i><u style="width:70%"></u></i></div>
+              <div class="re"><b class="t">≈ 1,2 C</b><span class="wahl offen">wählbar</span></div>
+            </div>
+            <div class="farbzeile spe">
+              <div class="kz">SPE<small>Speed</small></div>
+              <div class="mitte"><b>Philosophie 4 von 20 · Platz 11 der Liga</b><span>Time Trial, Climbing, Fechten, Spurt, Staffel</span><i><u style="width:34%"></u></i></div>
+              <div class="re"><b class="t">≈ 0,0 C</b><span class="wahl offen">wählbar</span></div>
+            </div>
+            <div class="farbzeile soc fix">
+              <div class="kz">SOC<small>Social</small></div>
+              <div class="mitte"><b>Philosophie 3 von 20 · Platz 13 der Liga</b><span>Basketball, Battlefield, Eiskunst, Football, Showcase</span><i><u style="width:20%"></u></i></div>
+              <div class="re"><b class="t">≈ 0,0 C</b><span class="wahl">Hausfarbe</span></div>
+            </div>
+            <p class="hinweis" style="margin:0">Die <b>Hausfarbe</b> bringt der Sponsor mit (ProAcht Media: SOC). Die zweite Farbe wählst du und darfst sie <b>bis zum Stichtag nach dem Draft</b> ändern. Ab dann zählt die Mischung 40 % Philosophie, 60 % Kader. „≈“ ist die Auszahlung bei diesem Liga-Platz.</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:auto">
+              <span class="hinweis">ProAcht Media · Prämie · 2 Saisons · SOC + MEN</span>
+              <span style="display:flex;gap:.4rem"><button class="knopf">KI wählen lassen</button><button class="knopf haupt">Unterschreiben</button></span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════ 2 VERTRAG ═══════════════ -->
+    <section class="sicht" id="s-vertrag">
+      <article class="karte soc" style="border-top:4px solid var(--soc)">
+        <div class="vkopf">
+          <div class="wappen"><img src="../sprites/sponsoren/prosieben-media.png" alt=""></div>
+          <div><h3>ProAcht Media</h3><div class="stufe" style="display:flex;gap:.6rem;align-items:center;font-weight:600;color:var(--creme)"><span class="sterne gross" data-n="5"></span>Weltmarke<span class="pille farbe soc">Hausfarbe SOC</span><span class="pille">achtet auf Werbewert</span></div></div>
+          <div class="schalter">
+            <div class="art aus"><b>Fest</b><span>nicht im Angebot</span></div>
+            <div class="art"><b>Leistung</b><span>61,9 bis 78,7 C</span></div>
+            <div class="art an"><b>Prämie</b><span>59,5 bis 111,6 C</span></div>
+          </div>
+        </div>
+        <div class="inh" style="gap:.8rem;padding:.9rem 1rem">
+          <div class="drei">
+            <div class="kz3"><span class="gk">Garantie</span><b class="t">59,5<small>C</small></b><span>bekommst du auch als Letzter, je Spieltag 2,98 C</span></div>
+            <div class="kz3" style="border-color:rgba(240,195,90,.45)"><span class="gk gold">Erwartung</span><b class="t">71,4<small>C</small></b><span>im Mittel, wenn du so spielst wie erwartet</span></div>
+            <div class="kz3"><span class="gk">Maximum</span><b class="t plus">111,6<small>C</small></b><span>bei Rang 1 oder 2, dazu Ziel und Farben</span></div>
+          </div>
+          <div class="kopf" style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+            <span class="gk">Auszahlung je Endrang · Prämienvertrag</span>
+            <span class="legende"><span><i style="background:var(--soc)"></i>Prämie</span><span><i class="str"></i>zum Vergleich: Leistung</span><span><i style="background:#fff;width:.2rem;height:.9rem"></i>Zielrang 8</span></span>
+          </div>
+          <div class="gross-chart soc">
+            <div class="balken eng" data-werte="111.6,111.6,85.1,85.1,70.3,70.3,70.3,70.3,59.5,59.5,59.5,59.5,59.5,59.5,59.5,59.5" data-alt="78.7,78.7,78.7,78.7,76.6,74.5,72.4,70.3,68.2,66.1,64,61.9,61.9,61.9,61.9,61.9" data-ziel="7" data-voll="1"></div>
+            <div class="raenge" data-ziel="7" data-voll="1"></div>
+          </div>
+          <div class="mstufen soc">
+            <div class="mstufe" style="--f:var(--stumm)"><em>Garantie</em><b class="t">59,5 C</b><span>fest, je Spieltag gebucht</span></div>
+            <div class="mstufe"><em>Soll · Trefferquote 52 %</em><b class="t">Rang 8 oder besser: <span class="plus">+10,8 C</span></b><span>dein Zielrang</span></div>
+            <div class="mstufe"><em>Überraschung · 24 %</em><b class="t">Rang 4 oder besser: <span class="plus">+14,8 C</span></b><span>zusätzlich zum Soll</span></div>
+            <div class="mstufe"><em>Sensation · 11 %</em><b class="t">Rang 2 oder besser: <span class="plus">+26,5 C</span></b><span>zusätzlich zu beiden</span></div>
+          </div>
+          <p class="hinweis" style="margin:0">Vor dem Draft steht jedes Team in der Mitte (Zielrang 8). Am <b>Stichtag nach dem Draft</b> setzt der Sponsor die drei Marken aus deinem Erwartungsrang neu; <b>Garantie und Erwartung bleiben wie unterschrieben</b>. Die Garantie kommt je Spieltag, Prämien, Ziel und Farben am Saisonende.</p>
+        </div>
+      </article>
+
+      <div class="vr">
+        <article class="karte">
+          <header><h2>Was die Sterne bedeuten</h2><span class="gk">dein Vertrag: 5 Sterne</span></header>
+          <div class="inh" style="padding:.4rem .9rem .6rem">
+            <table class="profil t">
+              <thead><tr><th></th><th><span class="sterne klein" data-n="1"></span><b>Lokal</b></th><th><span class="sterne klein" data-n="2"></span><b>Regional</b></th><th><span class="sterne klein" data-n="3"></span><b>National</b></th><th><span class="sterne klein" data-n="4"></span><b>Premium</b></th><th class="ich"><span class="sterne klein" data-n="5"></span><b>Weltmarke</b></th></tr></thead>
+              <tbody>
+                <tr><td>Grundbetrag</td><td>−6 %</td><td>−3 %</td><td>±0</td><td>+3 %</td><td class="ich">+6 %</td></tr>
+                <tr><td>Fest</td><td class="plus">ja</td><td class="plus">ja</td><td class="plus">ja*</td><td class="stumm">nein</td><td class="ich stumm">nein</td></tr>
+                <tr><td>Leistung</td><td class="stumm">nein</td><td class="plus">ja</td><td class="plus">ja</td><td class="plus">ja</td><td class="ich plus">ja</td></tr>
+                <tr><td>Prämie</td><td class="stumm">nein</td><td class="stumm">nein</td><td class="plus">ja*</td><td class="plus">ja</td><td class="ich plus">ja</td></tr>
+                <tr><td>Ziel-Bonus bis</td><td>kein Ziel</td><td>4 C</td><td>6 C</td><td>8 C</td><td class="ich">10 C</td></tr>
+                <tr><td>Laufzeit</td><td>1–3</td><td>1–3</td><td>1–3</td><td>2–3</td><td class="ich">2–3</td></tr>
+                <tr><td>Treue 2. / 3. Jahr</td><td>+1,5 / +3</td><td>+1 / +2</td><td>+1 / +2</td><td>+0,5 / +1</td><td class="ich">keine</td></tr>
+                <tr><td>Termine je Saison</td><td>0</td><td>1</td><td>1</td><td>2</td><td class="ich">2</td></tr>
+              </tbody>
+            </table>
+            <p class="hinweis" style="margin:.35rem 0 0">* Nationale Marken bieten Leistung und dazu je nach Charakter Fest oder Prämie. Sterne verteilen den Liga-Topf nur um: die Summe der Liga bleibt gleich.</p>
+          </div>
+        </article>
+
+        <article class="karte">
+          <header><h2>Warum dieses Angebot</h2><span class="gk">ProAcht Media schaut auf</span></header>
+          <div class="inh" style="gap:.35rem">
+            <div class="mess"><span>Beliebtheit (doppelt)</span><i><u style="width:85%"></u></i><em class="t">8,5</em></div>
+            <div class="mess"><span>Ambition</span><i><u style="width:80%"></u></i><em class="t">8,0</em></div>
+            <div class="mess"><span>Farbe SOC</span><i><u style="width:20%;background:var(--soc)"></u></i><em class="t">3/20</em></div>
+            <p class="hinweis" style="margin:.2rem 0 0">Medienmarken gewichten Beliebtheit und (ab Saison 2) den <b>Werbewert deiner Spieler</b> doppelt. Die schwache Hausfarbe kostet dich hier nichts am Grundbetrag, aber die SOC-Prämie wird schwer.</p>
+          </div>
+        </article>
+
+        <article class="karte">
+          <header><h2>Was der Vorstand einplant</h2><span class="gk">für Transfers und Gehälter</span></header>
+          <div class="inh rechnung" style="gap:0">
+            <div><span>Garantie (fest eingeplant)</span><b class="t">59,5 C</b></div>
+            <div><span>Prämien-Marken<small>erst wenn erreicht</small></span><b class="t stumm">0 bis 52,1 C</b></div>
+            <div><span>Ziel „Aushängeschild“<small>erst wenn erreicht</small></span><b class="t stumm">0 bis 10,0 C</b></div>
+            <div><span>Farb-Partner SOC + MEN<small>am Saisonende</small></span><b class="t stumm">≈ 3,0 C</b></div>
+            <div><span>Sponsorentermine<small>bei Zusage</small></span><b class="t stumm">bis 3,0 C</b></div>
+            <p class="hinweis" style="margin:.5rem 0 0">Mit Fest plant der Vorstand den ganzen Betrag ein, mit Prämie nur die Garantie. Das ist der Preis für die Chance nach oben.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════ 3 SAISON ═══════════════ -->
+    <section class="sicht" id="s-saison">
+      <article class="karte ziel">
+        <header><h2>Sponsorziel von ProAcht Media</h2><span class="gk">bis +10 C · kein Abzug bei Verfehlen</span></header>
+        <div class="inh">
+          <div class="aufgabe">Mach einen Spieler zum Aushängeschild mit Werbewert 70.</div>
+          <div class="dreier">
+            <div class="kasten"><em>Was zählt</em><p>Der Werbewert (0 bis 100) deines Aushängeschilds am Saisonende. Start war 52, voll erfüllt bei 70. Dazwischen gibt es anteilig Geld.</p></div>
+            <div class="kasten"><em>So nimmst du Einfluss</em><p><u>Marketing › Aushängeschild</u> wählen. Spielzeit und starke Leistungen heben den Wert, Awards geben einen Schub, Verletzung senkt ihn.</p></div>
+            <div class="kasten"><em>Wo du es siehst</em><p>Hier, auf der <u>Office-Startseite</u> (Kachel Sponsorziel), im <u>Spieltag-Abschluss</u> und im <u>Postfach</u> bei 50 %, bei Erfüllung und bei Gefahr.</p></div>
+          </div>
+          <div>
+            <div class="fort">
+              <span class="o" style="left:61%"><small>heute</small>63</span>
+              <span class="o gold" style="left:100%;transform:translateX(-100%)"><small>Ziel</small>70</span>
+              <div class="bahn"><u style="width:61%"></u><s style="left:61%;width:28%"></s></div>
+              <i class="m" style="left:61%"></i><i class="m prog" style="left:89%"></i><i class="m zielm" style="left:100%"></i>
+              <span class="u l0" style="left:0">Start 52</span>
+              <span class="u" style="left:89%;color:var(--acht)">Prognose Saisonende 68</span>
+            </div>
+          </div>
+          <div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:end">
+            <div style="height:100%;display:flex;flex-direction:column;min-height:0"><span class="gk">Werbewert je Spieltag · Vex Nightclaw · gestrichelt: Zielwert 70</span>
+              <div style="flex:1;min-height:0"><div class="verlauf" id="verlauf"></div></div>
+              <div class="vtage" id="vtage"></div>
+            </div>
+            <div class="summe" style="flex-direction:column;align-items:flex-end;gap:0;min-width:15rem"><span>Bei Abrechnung heute</span><b class="t plus">+6,1 C <span class="leise" style="font-size:1rem">von 10 C</span></b><span class="leise">Prognose +8,9 C</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="karte soc">
+        <header><h2>Prämien-Marken</h2><span class="gk">Rang 5 · Spieltag 11 von 20</span></header>
+        <div class="inh" style="gap:.5rem">
+          <div class="zeilen">
+            <div class="zl ja"><span class="hk2">✓</span><div><b>Garantie</b><span>32,7 C gebucht, 26,8 C folgen je Spieltag</span></div><span class="bt t">59,5 C</span></div>
+            <div class="zl ja"><span class="hk2">✓</span><div><b>Soll: Rang 8 oder besser</b><span>derzeit erfüllt, 3 Plätze Luft</span></div><span class="bt t">+10,8 C</span></div>
+            <div class="zl nah"><span class="hk2">1</span><div><b>Überraschung: Rang 4 oder besser</b><span>1 Platz fehlt, 3 Punkte auf Rang 4</span></div><span class="bt t">+14,8 C</span></div>
+            <div class="zl"><span class="hk2">3</span><div><b>Sensation: Rang 2 oder besser</b><span>3 Plätze fehlen, 11 Punkte auf Rang 2</span></div><span class="bt t">+26,5 C</span></div>
+          </div>
+          <span class="gk" style="margin-top:.3rem">Tabelle um dich herum</span>
+          <div class="tab5 t">
+            <div class="kopf5"><span>Rang</span><span>Team</span><span>Punkte</span><span>Prämie dort</span></div>
+            <div><span>3</span><span>Golden Gladiators</span><span>171</span><span class="plus">+25,6 C</span></div>
+            <div><span>4</span><span>Cold Steel</span><span>166</span><span class="plus">+25,6 C</span></div>
+            <div class="ich"><span>5</span><span>Black Panthers</span><span>163</span><span class="plus">+10,8 C</span></div>
+            <div><span>6</span><span>Royal Court</span><span>161</span><span class="plus">+10,8 C</span></div>
+            <div><span>9</span><span>Hell Raisers (ab hier keine Marke)</span><span>148</span><span class="stumm">0 C</span></div>
+          </div>
+          <div class="summe" style="margin-top:auto"><span>Stand bei Rang 5</span><b class="t">70,3 C</b></div>
+        </div>
+      </article>
+
+      <article class="karte">
+        <header><h2>Hochrechnung</h2><span class="gk">alles zusammen</span></header>
+        <div class="inh rechnung" style="gap:0">
+          <div><span>Garantie</span><b class="t">59,5 C</b></div>
+          <div><span>Prämien-Marken<small>bei Rang 5</small></span><b class="t plus">+10,8 C</b></div>
+          <div><span>Sponsorziel<small>Stand heute</small></span><b class="t plus">+6,1 C</b></div>
+          <div><span>Farb-Partner<small>SOC + MEN</small></span><b class="t plus">+4,2 C</b></div>
+          <div><span>Sponsorentermine<small>1 von 2 zugesagt</small></span><b class="t plus">+1,5 C</b></div>
+          <div class="summe" style="margin-top:.7rem;border-bottom:1px solid rgba(240,195,90,.35)"><span>Je Saison<br><span class="leise">4,11 C je Spieltag</span></span><b class="t">82,1 C</b></div>
+          <span class="gk" style="margin:.9rem 0 .2rem">Im Vergleich</span>
+          <div class="stapelz"><span>Dein Vertrag</span><div class="stapel"><i style="width:51.7%;background:var(--stumm)"></i><i style="width:9.4%;background:var(--soc)"></i><i style="width:5.3%;background:var(--gut)"></i><i style="width:3.7%;background:var(--men)"></i><i style="width:1.3%;background:var(--gold)"></i></div><b class="t">82,1 C</b></div>
+          <div class="stapelz"><span>Höchstens</span><div class="stapel"><i style="width:51.7%;background:var(--stumm)"></i><i style="width:45.3%;background:color-mix(in srgb,var(--soc) 45%,transparent)"></i></div><b class="t">bis 111,6 C</b></div>
+          <div class="stapelz"><span>3 Sterne, Fest</span><div class="stapel"><i style="width:56.3%;background:var(--stumm)"></i></div><b class="t">64,7 C</b></div>
+          <div class="stapelz"><span>1 Stern, Fest</span><div class="stapel"><i style="width:52.9%;background:var(--stumm)"></i></div><b class="t">60,8 C</b></div>
+          <p class="hinweis" style="margin:auto 0 0">Grau: Garantie. Farbig: Prämien-Marken, Ziel, Farb-Partner, Termine. Gebucht bis heute: <b>34,2 C</b>, der Rest der Garantie folgt je Spieltag, alles andere am Saisonende.</p>
+        </div>
+      </article>
+
+      <article class="karte" style="grid-column:1">
+        <header><h2>Farb-Partner</h2><span class="gk">Farbpunkte nach 11 Spieltagen</span></header>
+        <div class="inh" style="gap:.5rem">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
+            <div class="farbzeile soc fix" style="grid-template-columns:3.3rem minmax(0,1fr) 5.6rem">
+              <div class="kz">SOC<small>Hausfarbe</small></div>
+              <div class="mitte"><b>118 Punkte · Platz 4 von 6</b><span>9 Punkte bis Platz 3 (15 % = 1,8 C)</span><i><u style="width:46%"></u></i></div>
+              <div class="re"><b class="t">1,2 C</b>10 % von 12 C</div>
+            </div>
+            <div class="farbzeile men frei" style="grid-template-columns:3.3rem minmax(0,1fr) 5.6rem">
+              <div class="kz">MEN<small>frei gewählt</small></div>
+              <div class="mitte"><b>164 Punkte · Platz 2 von 7</b><span>12 Punkte bis Platz 1 (40 % = 4,8 C)</span><i><u style="width:84%"></u></i></div>
+              <div class="re"><b class="t">3,0 C</b>25 % von 12 C</div>
+            </div>
+          </div>
+          <div class="dreier">
+            <div class="kasten"><em>Was zählt</em><p>Deine Punkte in den fünf Disziplinen der Farbe, verglichen mit den anderen Teams, die diese Farbe im Vertrag haben.</p></div>
+            <div class="kasten"><em>So nimmst du Einfluss</em><p>In der <u>Einsatzliste</u> die besten Spieler in SOC- und MEN-Disziplinen stellen, im <u>Training</u> darauf zielen, passend einkaufen.</p></div>
+            <div class="kasten"><em>Als Nächstes</em><p>Spieltag 12: <b class="creme">Showcase</b> (SOC) und <b class="creme">Schach</b> (MEN). Ein Sieg in Showcase bringt dich voraussichtlich auf Platz 3.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="karte" style="grid-column:2 / span 2">
+        <header><h2>Hier siehst du es auch</h2><span class="gk">drei weitere Stellen im Spiel</span></header>
+        <div class="inh" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;align-content:start">
+          <div class="vorschau">
+            <em>Office-Startseite · Kachel</em>
+            <p><b>Sponsorziel: Aushängeschild 70</b></p>
+            <div class="mini" style="margin:.35rem 0"><i><u style="width:61%"></u></i><b class="t">63 / 70</b></div>
+            <p class="leise">heute +6,1 C · Prämien: Rang 5, 1 Platz bis +14,8 C</p>
+          </div>
+          <div class="vorschau">
+            <em>Spieltag-Abschluss · Zeile</em>
+            <p><b>Sponsor</b> <span class="plus t">+3,0 C</span> Garantie gebucht</p>
+            <p class="leise" style="margin-top:.3rem">Ziel: Werbewert 61 → 63 (<span class="plus">+1,1 C</span>)<br>Rang 6 → 5, Marke „Soll“ gehalten<br>MEN: +14 Punkte, Platz 2 gehalten</p>
+          </div>
+          <div class="vorschau">
+            <em>Postfach · Meldung</em>
+            <p><b>ProAcht Media: Halbzeit erreicht</b></p>
+            <p class="leise" style="margin-top:.3rem">„Vex Nightclaw steht bei Werbewert 63. Noch 7 Punkte bis zum vollen Bonus von 10 C. Tipp: zwei Einsätze in Showcase.“</p>
+          </div>
+          <p class="hinweis" style="grid-column:1 / -1;margin:0">Alle drei Stellen lesen dieselbe Rechnung wie diese Seite (gezeigt = gebucht). Bei delegiertem Sponsor-Bereich entscheidet die KI Termine und Farbe, die Anzeige bleibt.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), a=q.get("ansicht")||"angebote";
+  if(["angebote","vertrag","saison"].indexOf(a)<0) a="angebote";
+  document.body.dataset.ansicht=a;
+  if(q.get("still")==="1") document.body.classList.add("still");
+  document.querySelectorAll("[data-a]").forEach(function(e){ if(e.dataset.a===a) e.classList.add("an"); if(q.get("still")==="1") e.href+= "&still=1"; });
+  document.getElementById("phase").textContent = a==="saison" ? "Saison 1, Spieltag 11 von 20" : "Saison 1, vor dem Draft";
+
+  // Sterne
+  document.querySelectorAll(".sterne").forEach(function(s){
+    var n=+s.dataset.n, h="";
+    for(var i=1;i<=5;i++) h+='<svg viewBox="0 0 20 20"'+(i<=n?' class="v"':'')+'><use href="#st"/></svg>';
+    s.innerHTML=h; s.setAttribute("aria-label", n+" von 5 Sternen");
+  });
+
+  // Gemeinsame Geldskala fuer alle Karten: 40 bis 115 C
+  var LO=40, HI=115, pz=function(v){ return Math.max(0,Math.min(100,(v-LO)/(HI-LO)*100)); };
+  // Balken stehen ehrlich auf 0 (keine abgeschnittene Achse), gemeinsame Hoehe 115 C fuer alle Karten
+  var pb=function(v){ return Math.max(0,Math.min(100,v/HI*100)); };
+  var de=function(v){ return v.toFixed(1).replace(".",","); };
+
+  document.querySelectorAll(".spanne").forEach(function(s){
+    var mi=+s.dataset.min, er=+s.dataset.erw, ma=+s.dataset.max, fix=ma-mi<0.05;
+    var h='<div class="achse"></div><div class="band" style="left:'+pz(mi)+'%;width:'+Math.max(1.2,pz(ma)-pz(mi))+'%"></div><i class="punkt" style="left:'+pz(er)+'%"></i>';
+    if(fix) h+='<span style="left:'+pz(mi)+'%">'+de(mi)+' C fest</span>';
+    else h+='<span class="l" style="left:'+Math.max(0,pz(mi)-9)+'%">Garantie '+de(mi)+'</span><span class="r" style="left:100%">Maximum '+de(ma)+'</span>';
+    s.innerHTML=h;
+  });
+
+  var KURZ=[1,2,4,8,12,16];
+  document.querySelectorAll(".balken").forEach(function(b){
+    var w=b.dataset.werte.split(",").map(Number), alt=b.dataset.alt?b.dataset.alt.split(",").map(Number):null, z=+b.dataset.ziel, h="";
+    w.forEach(function(v,i){
+      var kl=i===z?" ziel":(i>z?" unter":"");
+      h+='<div class="b'+kl+'">'+(alt?'<i class="alt" style="bottom:'+pb(alt[i])+'%"></i>':'')+'<div class="s" style="height:'+pb(v)+'%"><span class="w">'+de(v)+'</span></div></div>';
+    });
+    b.innerHTML=h;
+  });
+  document.querySelectorAll(".raenge").forEach(function(r){
+    var z=+r.dataset.ziel, voll=r.dataset.voll==="1", h="", n=voll?16:6;
+    for(var i=0;i<n;i++){ var rg=voll?i+1:KURZ[i]; h+='<span'+(i===z?' class="ziel"':'')+'>'+(voll?'':'Rang ')+rg+'</span>'; }
+    r.innerHTML=h;
+  });
+
+  // Verlauf des Werbewerts (11 gespielte von 20 Spieltagen)
+  var v=[52,53,53,55,56,56,58,59,61,61,63], el=document.getElementById("verlauf"), h="";
+  for(var i=0;i<20;i++){ h+= i<v.length ? '<i style="height:'+(v[i]/70*100)+'%"><b>'+v[i]+'</b></i>' : '<i class="zielh" style="height:100%"></i>'; }
+  el.innerHTML=h;
+  var t=""; for(var j=1;j<=20;j++) t+='<span>'+j+'</span>'; document.getElementById("vtage").innerHTML=t;
+})();
+</script>
+</body>
+</html>
