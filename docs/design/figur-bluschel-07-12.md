@@ -1,123 +1,214 @@
-# PixelLab-Figur Bluschel: Grundfigur und QS (07.12.)
+# PixelLab-Figur Bluschel (07.12.)
 
-**Freigabe:** Chris am 07.12., wörtlich: „bleib beim alten chibi look mit 80px probier das mal mit bluschel“. Gilt nur für
-diese eine Figur (`player-2967-bluschel`, Tactician / Dragon, Subklasse Jungle). **Nachtrag am selben Tag (über den
-Koordinator):** erst nur die Grundfigur (8 Richtungen) mit QS, **keine Animationen**, Grundfigur **nicht** unter
-`public/sprites/figuren/` einbinden; die Animationen kommen nach Chris' Durchsicht.
+**Freigaben (Chris, 07.12.):**
+- Erste Freigabe, wörtlich: „bleib beim alten chibi look mit 80px probier das mal mit bluschel“. Danach zunächst nur die
+  Grundfigur mit QS, keine Animationen.
+- Zweite Freigabe nach der Durchsicht, wörtlich: „mach das in ruhe dann fertig und wenn die nach QS gut aussehen statte
+  sie mit den bisherigen animationen aus“. Dazu (über den Koordinator): eine neue Grundfigur wegen der QS-Mängel und ein
+  Deckel von **45 Generationen** für Bluschel insgesamt.
+- Regel vom selben Tag: Die Eigenheiten eines Charakters sollen sich in der fertigen Figur und in ihren Angriffen und
+  Bewegungen wiederfinden.
 
-**Stand:** Grundfigur bestellt und geprüft, **keine Animation bestellt**, nichts im Spiel eingebunden
-(`data/generated/figuren-sprites.json` und `public/sprites/figuren/` unverändert). Verbraucht: **10 Generationen**.
+Gilt nur für diese eine Figur (`player-2967-bluschel`, Tactician / Dragon, Subklasse Jungle).
+
+**Ergebnis:**
+- Bluschel ist als Kanon-Figur eingebunden: zweite Grundfigur `1ca21551-1179-4714-91c6-77419d71e2be` mit
+  walk/angriff/treffer/tod in Süd, Ost und Nord.
+- Verbraucht: **40 von 45 Generationen** (zwei Grundfiguren je 10, Animationen 18, Reparatur 2).
+- Fingerabdruck unverändert, Figurentests grün.
+- Bluschel steht in keinem Team (freier Spieler im aktiven Spielstand). Er erscheint deshalb automatisch in der Arena,
+  sobald ihn ein Team aufstellt; die Zuordnung läuft wie bei allen Figuren über den Namens-Slug der Spieler-ID.
 
 ![Vergleichsblatt](figur-bluschel-07-12/vergleichsblatt.png)
 
+Weitere Blätter:
+- `figur-bluschel-07-12/vergleich-v1-v2.png`: erste gegen zweite Grundfigur, je 8 Richtungen.
+- `figur-bluschel-07-12/animationen-bogen.png`: alle 12 Streifen, jedes zweite Bild, ×2.
+- Arena-Aufnahmen unter `figur-bluschel-07-12/app/` (siehe „Sichtprüfung“).
+
 ## Weg
 
-Kanon wie bei den D-P-Figuren (`docs/design/figuren-kader-dp-21-11.md`) und allen Tierfiguren (Leviathan, Mushu,
-Brightpaw, Barkwing, Fyrn: per `GET /characters/<id>` geprüft, alle `template_id: custom`, `view: low top-down`, 80×80):
+Kanon wie bei den D-P-Figuren (`docs/design/figuren-kader-dp-21-11.md`) und allen Tierfiguren. Leviathan, Mushu,
+Brightpaw, Barkwing und Fyrn sind per `GET /characters/<id>` geprüft: alle `template_id: custom`,
+`view: low top-down`, 80×80.
 
 ```sh
 PIXELLAB_API_KEY=dummy flock /tmp/pixellab-bestell.lock python3 -I scripts/figuren-erzeuge-basis-charakter.py docs/design/figur-bluschel-07-12/subjekte.json bluschel --nur-basis --tag bluschel
+PIXELLAB_API_KEY=dummy flock /tmp/pixellab-bestell.lock python3 -I scripts/figuren-erzeuge-basis-charakter.py docs/design/figur-bluschel-07-12/subjekte.json bluschel --character-id 1ca21551-1179-4714-91c6-77419d71e2be --warte-animationen --protokoll docs/design/figur-bluschel-07-12/bestellung-animationen.json
+PIXELLAB_API_KEY=dummy flock /tmp/pixellab-bestell.lock python3 -I scripts/figuren-repariere-richtung.py docs/design/figur-bluschel-07-12/reparatur-auftraege.json --protokoll docs/design/figur-bluschel-07-12/reparatur-bestellungen.json
+PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur bluschel
+node scripts/baue-arena-figuren.mjs
 ```
 
-- `POST /create-character-pro`, `method: create_from_concept`, `concept_image` = `public/portraits/bluschel.jpg`,
-  `image_size` 80×80, 8 Richtungen, `template_id: custom`, `view: low top-down`, keine Stilangaben.
-- **`template_id`:** PixelLab bietet für Vierbeiner `bear`/`cat`/`dog`/`horse`/`lion` (Skelett, hängt „, on all fours“
-  an die Beschreibung). Gewählt wurde trotzdem `custom` wie bei allen Bestands-Tierfiguren, weil wir nur skelettfreie
-  `pixminimax`-Animationen bestellen und kein Hunde-/Pferdeskelett zu einem geflügelten Drachen passt; „It stands on all
-  four legs“ steht stattdessen im Text (so auch bei Mushu und Brightpaw).
-- Beschreibung und Animations-Subjekt: `figur-bluschel-07-12/subjekte.json` (Kanon-Vorlage „<Name>, a <Klasse> of race
-  <Rasse> …“, dazu Chibi-Proportionen, vier Beine, blassgrün mit rosa Schimmer, Blütenblatt-Flügel, Blattmähne, langer
-  Schweif). Die Animationstexte stehen dort für später (Abschnitt „Eigenheiten und Animationsvorschlag“), bestellt ist nichts.
-- PixelLab-ID **`a7fb2d54-9255-4f11-9d19-2bf982562c25`**, Tag `bluschel`, Seed 666532. Protokoll:
-  `figur-bluschel-07-12/bestellung-basis.json`. Die acht Rotationen liegen unter `figur-bluschel-07-12/grundfigur/`.
+**Grundfigur:**
+- `POST /create-character-pro` mit `method: create_from_concept` und dem Originalbild `public/portraits/bluschel.jpg`.
+- `image_size` 80×80, 8 Richtungen, `template_id: custom`, `view: low top-down`, keine Stilangaben.
+- **Warum `template_id: custom`:** PixelLab bietet für Vierbeiner `bear`/`cat`/`dog`/`horse`/`lion` an. Diese Vorlagen
+  bringen ein Skelett und hängen „, on all fours“ an die Beschreibung. Gewählt wurde trotzdem `custom`, wie bei allen
+  Bestands-Tierfiguren: Wir bestellen nur skelettfreie `pixminimax`-Animationen, und kein Hunde- oder Pferdeskelett passt
+  zu einem geflügelten Drachen. „It stands on all four legs“ steht stattdessen im Text, so wie bei Mushu und Brightpaw.
+- Beschreibung, Subjekte und Aktionstexte: `figur-bluschel-07-12/subjekte.json`. `beschreibung` ist die zweite Fassung,
+  `beschreibung_v1` die erste.
+
+**Neu am Kanon-Skript (`scripts/figuren-erzeuge-basis-charakter.py`):** Hat ein Eintrag einen Block `nord`, gehen die
+Animationen in zwei Schritten raus:
+1. Je Gruppe zuerst Süd und Ost mit dem normalen Subjekt.
+2. Sobald die fertig sind, Nord an dieselbe Gruppe (`animation_group_id`), mit Rücken-Subjekt, Rücken-Startpose und
+   eigenem Text.
+
+Das ist die Lehre aus der D-P-Reparatur vom 21.11., diesmal gleich bei der Erstbestellung angewendet: Alle vier
+Nord-Streifen saßen im ersten Versuch. Die Kosten je Richtung sind dieselben. Außerdem neu im Skript:
+- `--protokoll` schreibt `usage.generations` je Job.
+- `--trocken` gilt jetzt auch mit `--character-id`. Vorher hätte ein Trockenlauf mit `--character-id` echte Animationen
+  bestellt.
 
 ## Kosten
 
-| Bestellung | erwartet | gemessen (`usage.generations`, Job) | Job |
+Jede Zahl stammt aus `usage.generations` der Job-Antwort. Jeder POST ging genau einmal raus, alles unter
+`flock /tmp/pixellab-bestell.lock`.
+
+| Bestellung | erwartet | gemessen | Jobs / Protokoll |
 |---|---:|---:|---|
-| Grundfigur, `create-character-pro`, 80×80, 8 Richtungen | 10 | **10,0** | `7d7ff655-a41f-469f-b48d-6e4a933f7ed7` |
-| Animationen | – | nicht bestellt | |
-| **Summe** | | **10,0** (Deckel 35) | |
+| Grundfigur v1 (`a7fb2d54-…`, verworfen) | 10 | **10,0** | `7d7ff655-…`, `bestellung-basis-v1.json` |
+| Grundfigur v2 (`1ca21551-…`, eingebunden) | 10 | **10,0** | `84ea5c2b-…`, `bestellung-basis-v2.json` |
+| walk Süd+Ost (16 Bilder) | 2 bis 4 | **3,0** | `bestellung-animationen.json` |
+| angriff Süd+Ost (16) | 2 bis 4 | **3,0** | 〃 |
+| treffer Süd+Ost (8) | 2 | **2,0** | 〃 |
+| tod Süd+Ost (16) | 2 bis 4 | **3,0** | 〃 |
+| walk / angriff / tod Nord (16) | je 1 bis 2 | **je 2,0** | 〃 |
+| treffer Nord (8) | 1 | **1,0** | 〃 |
+| Reparatur treffer Süd und Ost (8) | 2 | **2,0** | `reparatur-bestellungen.json` |
+| **Summe** | 41 geschätzt (10 + 10 + 21) | **40,0** von 45 | |
 
-`/balance` unmittelbar vor dem POST (unter dem Lock) **4459,41**, danach **4449,41** (Differenz 10,0, deckt sich mit
-dem Job). Vor Arbeitsbeginn stand das Konto bei 4465,41; die 6 dazwischen waren fremde Bestellungen. Ein POST, nicht
-wiederholt.
+**`/balance`:**
 
-**Schätzung für die Animationen** (wenn Chris freigibt, Kanon-Set walk 16 / angriff 16 / treffer 8 / tod 16, je
-Süd/Ost/Nord): Bluschel füllt in Ost/West den Rahmen fast ganz (Schweif bis 1 px an den Rand), der Animations-Canvas
-wird also wie bei Mushu (108 bis 112) und Brightpaw (96 bis 108) über 92 px wachsen: 9 × 2 + 3 × 1 = **21**, fertige
-Figur **31**, Rest bis zum Deckel 35 also 4 für Reparaturen (zwei Nord-Streifen). Bei Nord empfiehlt sich gleich das
-Rücken-Subjekt aus der D-P-Reparatur.
+| Abschnitt | vorher | nachher | Differenz |
+|---|---:|---:|---:|
+| Grundfigur v1 | 4459,41 | 4449,41 | 10 |
+| Grundfigur v2 | 4411,41 | 4401,41 | 10 |
+| Animationen | 4352,41 | 4334,41 | 18 |
+| Reparatur | 4296,41 | 4294,41 | 2 |
 
-## QS der Standfigur (3×- und 6×-Lupe, gegen das Originalbild)
+Jede Differenz deckt sich mit den Jobs. Zwischen den Abschnitten liefen fremde Bestellungen.
+
+**Größe der Animationsstreifen:**
+- Süd: 88 px. Mit 16 Bildern kostet das 1 Generation je Richtung.
+- Ost: 112 px, je 2 Generationen.
+- Nord: 96 px, je 2 Generationen.
+- Treffer (8 Bilder) kostet immer 1.
+
+## QS der Grundfigur gegen das Originalbild (3×- bis 6×-Lupe)
+
+**Erste Grundfigur (verworfen, `grundfigur-v1/`):**
+- Form, vier Beine, Richtungen und Chibi-Stil bestanden.
+- Der Körper war kühles, gesättigtes Mint (`#abecc2`). Das Original ist warmes, blasses Salbei- bzw. Pistaziengrün
+  (`#d6d5b7`, `#afaa80`).
+- Die Flügel waren zu klein, die Mähne ein kurzer Stachelkamm.
+- In PixelLab ist sie jetzt als `bluschel-superseded` getaggt, damit der Export sie überspringt.
+
+**Zweite Grundfigur (eingebunden, `grundfigur-v2/`).** Text zusätzlich „muted warm sage/pistachio green body (not mint),
+very large pale petal wings, long swept-back feathery leaf mane, pink sheen on the front of the neck“.
 
 | Kriterium | Ergebnis |
 |---|---|
-| **Vier Beine** | **erfüllt.** Ost/West/Südost/Südwest zeigen vier Beine (die fernen dunkler), Süd die zwei Vorderbeine, Nord die Hinterbeine mit den Vorderbeinen seitlich. Keine zusätzlichen Gliedmaßen, keine Arme. |
-| **Drehfehler** | **keine.** Alle acht Richtungen blicken richtig; West ist ein sauberes Gegenstück zu Ost; Nord, Nordost und Nordwest zeigen den Rücken, kein Gesicht zur Kamera. |
-| **Chibi-Stil** | **erfüllt.** Großer Kopf, kompakter Körper, kurze Beine; neben Barkwing und Fyrn stimmig, deutlich chibi-hafter als Mushu. Umriss schwarz, flächige Schattierung wie der Kanon. |
-| **Merkmale** | Blütenblatt-Flügel (groß, blass weißgrün, hell geädert), Mähne als Kamm spitzer Blätter mit rosa Spitzen, langer Schweif mit Blattbüschel, rosa Brust/Kehle: alles da. |
-| **Markenzeichen in allen Richtungen** (Chris, 07.12.: Eigenheiten müssen sich in der fertigen Figur wiederfinden) | **erfüllt.** Gezählt je Rotation (deckende Pixel): Blütenblatt-Flügel in allen acht sichtbar (195 bis 563 helle Flügelpixel, am wenigsten in Nordost/Nordwest, wo ein Flügel den anderen verdeckt). Blattmähne in allen acht (Kamm über Kopf und Nacken, auch von hinten). Rosa Schimmer in allen acht: Süd/Südost/Südwest/Ost/West 128 bis 179 rosa Pixel (Brust, Kehle, Mähnenspitzen), Nordost/Nordwest 61 bis 66, **Nord nur 34, und zwar nur an den Mähnenspitzen** (y 10 bis 19); die rosa Brust ist von hinten naturgemäß nicht zu sehen. |
-| **Rahmen 80×80** | **knapp erfüllt.** Inhalt Süd 13–67 × 12–66, Nord 13–66 × 9–70. In Ost reicht die Schweifspitze bis x = 1, in West bis x = 78: 1 px Rand, nichts abgeschnitten, aber kein Spielraum. |
-| **Farbe gegen Original** | **Mangel.** Der Körper ist ein kühles, gesättigtes Mint (`#abecc2`); das Original ist ein warmes, blasses Salbei-/Pistaziengrün (`#d6d5b7`, `#afaa80`, Schatten olivgrün). Das Rosa (`#ebc9e1` im Original) sitzt als Brustplatte statt als Streifen an der Halsvorderseite. |
-| **Gestalt gegen Original** | Bewusst chibi statt der schlanken, hochbeinigen Gestalt des Originals (Chris' Vorgabe). Die Flügel sind im Verhältnis kleiner als im Bild (dort riesig, weiß mit rosa-grünem Ansatz); die Mähne ist ein kurzer Stachelkamm statt der langen, nach hinten fließenden Federmähne. |
+| **Farbe** | **erfüllt.** Körper Salbei/Pistazie (`#b3c78c`, `#a5ba7f`, Schatten `#718a61`) wie im Original statt Mint. |
+| **Flügel** | **erfüllt.** Deutlich größer als bei v1, weiß mit rosa Hauch und grünem Ansatz wie im Bild. |
+| **Mähne** | **erfüllt.** Lange, nach hinten gestrichene Blattmähne mit rosa Spitzen statt Stachelkamm. |
+| **Rosa Schimmer** | **erfüllt.** Rosa an Halsvorderseite und Brust, in den Seitenansichten als Streifen vorn am Hals wie im Original. |
+| **Markenzeichen in allen Richtungen** | **erfüllt.** Gezählt je Rotation (deckende Pixel): Flügel 261 bis 490 helle Pixel, rosa Anteile 285 bis 480 in jeder Richtung. Auch in Nord ist Rosa an Mähne und Flügelansatz zu sehen (476). Die Mähne ist in allen acht Richtungen sichtbar. |
+| **Vier Beine** | **erfüllt.** In Ost, West, Südost und Südwest vier Beine; in Süd die Vorderbeine; in Nord die Hinterbeine. Keine zusätzlichen Gliedmaßen. |
+| **Drehfehler** | **keine.** West ist ein sauberes Gegenstück zu Ost. Nord, Nordost und Nordwest zeigen den Rücken. |
+| **Chibi-Stil** | **erfüllt, etwas weniger chibi als v1.** Großer Kopf, kompakter Körper, kurze Beine; sitzt zwischen Barkwing/Fyrn und Mushu. |
+| **Rahmen 80×80** | **knapp erfüllt.** Die Schweifspitze reicht in Ost bis x = 1 und in West bis x = 78: 1 px Rand, nichts abgeschnitten. Alle anderen Richtungen haben 4 px Rand oder mehr. |
 
-**Urteil:** Form, Beine, Richtungen und Stil bestehen; erkennbar Bluschel. **Mangel ist der Farbton** (Mint statt
-Salbeigrün), dazu kleinere Flügel und kürzere Mähne als im Original. Ob das reicht oder die Grundfigur neu soll
-(weitere 10 Generationen, Text etwa „muted warm sage-green / pistachio, not mint“, „very large wings“, „long swept-back
-feathery mane“), entscheidet Chris bei der Durchsicht. Erst danach Animationen.
+**Urteil:** Die zweite Grundfigur ist klar besser und trifft die Vorlage. Sie wurde eingebunden.
 
-## Eigenheiten und Animationsvorschlag (nichts bestellt)
+## QS der Animationen (Bild für Bild, ×2)
 
-**Regel (Chris, 07.12., über den Koordinator):** Die Eigenheiten eines Charakters sollen sich in der fertigen Figur und
-in ihren Angriffen und Bewegungen wiederfinden. **Bestellt ist davon nichts**; das ist der Vorschlag für Chris' Durchsicht.
+| Animation | Süd | Ost | Nord |
+|---|---|---|---|
+| **walk** | sauber, Beine und Flügel wippen | sauber, vier Beine im Schritt, Schweif schwingt | Rücken in allen 17 Bildern, keine Drehung |
+| **angriff** | Blütenblattsturm als Ring um ihn, zurück zur Grundpose | Sturm wirbelt nach vorn und um ihn, Blick bleibt rechts | Rücken in allen Bildern, Blätter fliegen nach oben zum Gegner |
+| **treffer** | **repariert**, siehe unten | **repariert**, siehe unten | Blätter stieben ab, Flügel kurz gefaltet, ab Bild 5 wieder Grundpose |
+| **tod** | welkt, färbt sich braun-orange, sinkt flach zusammen | welkt, sackt seitlich zu Boden, liegt still | Rücken, welkt und sinkt flach, keine Drehung |
 
-**Eigenheiten Bluschels** (Originalbild und Spielerdaten: Tactician / Dragon, Subklasse Jungle, Fearless, Cool,
-Ambitious, Egomaniac, ColdBlooded): ein Drache, der aus Blütenblättern *besteht*, nicht nur damit geschmückt ist;
-durchscheinende Blütenblatt-Flügel, federartige Blattmähne, rosa Schimmer an Hals und Brust, langer Blattschweif.
-Ruhig, elegant, kaltblütig: er kämpft nicht mit Klauen und Feuer, sondern mit den eigenen Blättern. Daraus:
+- **Reparatur treffer Süd und Ost:** Im ersten Lauf blieben die Flügel am Ende vor dem Körper eingefaltet. Beim Rücksprung
+  in die Grundpose wäre das ein sichtbarer Sprung gewesen. Beide Richtungen wurden mit
+  `scripts/figuren-repariere-richtung.py` neu bestellt (je 1 Generation; Text „wings stay spread open … never folded in
+  front of the body“). Jetzt enden sie in der Grundpose.
+- **Restbefund tod:** Die Figur welkt und färbt sich braun bis rostorange, zerfällt aber nicht sichtbar in einzelne
+  Blätter. Sie liegt am Ende als flacher, welker Drache da. In Süd und Ost blitzt der rosa Schimmer in Bild 1 bis 2 noch
+  einmal kräftig auf, bevor er erlischt. Beides passt zum Charakter. Nicht nachbestellt, weil das keine Drehung und kein
+  Bruch ist; eine weitere Tod-Bestellung kostete 2 je Richtung.
 
-- **Bewegung:** leichtfüßig, die Flügel wippen wie Blüten im Wind, Blätter der Mähne und des Schweifs wehen nach.
-- **Angriff:** ein Blütenblattsturm aus den Flügeln, kein Biss, kein Feuer.
-- **Treffer:** Blätter stieben vom Körper ab, er faltet die Flügel schützend, fängt sich.
-- **Tod:** er welkt wie eine Blume und zerfällt in welke, braune Blätter.
+## Eigenheiten und Aktionstexte (bestellt)
 
-**Aktionsbeschreibungen** (Kanon-Set: Bildanzahl walk 16, angriff 16, treffer 8, tod 16; Richtungen Süd/Ost/Nord). Für
-Nord gelten die Lehren der D-P-Reparatur (`figuren-kader-dp-21-11.md`): eigener Text mit Rückenansicht, Rücken-Subjekt
-und Rücken-Startpose, damit die Figur sich nicht zur Kamera dreht. Wortgleich in `figur-bluschel-07-12/subjekte.json`
-(Schlüssel `walk`, `angriff`, `treffer`, `tod`, dazu `nord` mit Subjekt, Startpose und den vier Nord-Texten).
+**Eigenheiten Bluschels**, aus dem Originalbild und den Spielerdaten (Tactician / Dragon, Subklasse Jungle, Fearless,
+Cool, Ambitious, Egomaniac, ColdBlooded):
+- Ein Drache, der aus Blütenblättern *besteht*, nicht nur damit geschmückt ist.
+- Durchscheinende Blütenblatt-Flügel, federartige Blattmähne, rosa Schimmer an Hals und Brust, langer Blattschweif.
+- Ruhig, elegant, kaltblütig: Er kämpft nicht mit Klauen und Feuer, sondern mit den eigenen Blättern.
+
+Umgesetzt in den Animationen:
+- **Bewegung:** leichtfüßig, die Flügel wippen wie Blüten im Wind.
+- **Angriff:** ein Blütenblattsturm aus den Flügeln.
+- **Treffer:** Blätter stieben vom Körper ab.
+- **Tod:** er welkt wie eine Blume.
+
+Die Texte stehen wortgleich in `figur-bluschel-07-12/subjekte.json`.
 
 | Art | Süd / Ost |
 |---|---|
 | `walk` | The petal dragon walks forward lightly on all four legs with a graceful steady stride, its translucent petal wings bobbing like blossoms in the wind, the leafy mane and long petal tail fluttering behind it, then returns to the starting pose |
 | `angriff` | The petal dragon plants its four legs, spreads its large petal wings wide and beats them forward once, unleashing a swirling storm of pale green and pink petals that sweeps at an enemy in front, the petals whirling close around it and staying in the picture, then folds its wings and returns to the starting pose |
-| `treffer` | The petal dragon recoils backward sharply as if struck by a heavy hit, a puff of loose petals bursting off its body, it flinches and folds its petal wings around itself, then steadies |
+| `treffer` | The petal dragon recoils backward sharply as if struck by a heavy hit, a puff of loose petals bursting off its body, it flinches and folds its petal wings around itself, then steadies (Süd und Ost danach ersetzt, Texte in `reparatur-auftraege.json`) |
 | `tod` | The petal dragon is struck down: its pink shimmer fades and its petals turn brown and wilted, its petal wings droop and crumble, its four legs buckle and it sinks to the ground, then its whole body falls apart into a heap of withered brown leaves that settle and lie still |
 
 | Art | Nord (Rückenansicht) |
 |---|---|
-| Subjekt | a small chibi petal dragon seen from behind: the back of its leafy petal crest mane, its pale green petal-covered back, two large translucent pale petal wings and a long leafy petal tail |
+| Subjekt | a small chibi petal dragon seen from behind: the back of its long swept-back leafy petal mane, its muted sage-green petal-covered back, two very large translucent pale petal wings and a long leafy petal tail |
 | Startpose | standing on all four legs with its back to the camera, wings raised |
 | `walk` | seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon walks away from the camera on all four legs with a light steady stride, petal wings bobbing, leafy tail swaying, then returns to the starting pose |
 | `angriff` | seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon spreads its petal wings and beats them once, sending a swirling storm of pale green and pink petals at an enemy beyond it at the top of the picture, then folds its wings and returns to the starting pose |
 | `treffer` | seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon flinches from a heavy hit, a puff of loose petals bursting off its back, wings folding for a moment, then steadies in the starting pose |
 | `tod` | seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon's petals wilt and turn brown, its wings droop and crumble, it sinks down forward away from the camera and falls apart into a heap of withered brown leaves, lying still |
 
-**Kostenrisiko:** Der Blütenblattsturm im Angriff ist ein ausladender Effekt und kann den Bildausschnitt der Animation
-vergrößern. Bei Bluschel liegt er ohnehin wahrscheinlich über 92 px, sodass eine Richtung mit 16 Bildern 2 Generationen
-kostet. Der Text hält die Blätter deshalb „close around it and staying in the picture“ (Lehre aus Conans Strahl). Die
-Schätzung oben (21 für die Animationen, 31 für die fertige Figur) gilt auch für diesen Vorschlag.
+## Einbindung
 
-**Bestellweg später:** Das Kanon-Skript bestellt je Gruppe Süd/Ost/Nord in einem POST mit einem Subjekt. Damit Nord
-gleich mit Rücken-Subjekt läuft, wäre je Gruppe Süd/Ost über das Kanon-Skript und Nord als zweiter POST an dieselbe
-Gruppe (`animation_group_id`, wie in `scripts/figuren-repariere-richtung.py`, nur ohne vorheriges Löschen) zu bestellen;
-gleiche Kosten je Richtung, aber weniger Reparaturen.
+- **`public/sprites/figuren/bluschel/`:**
+  - 4 Grundposen (south/east/west/north).
+  - 12 Animationsstreifen (walk/angriff/tod je 17 Bilder, treffer 9).
+  - `quellen.json` mit Herkunft, PixelLab-ID, Jobs, Reparaturen und der verworfenen ersten Fassung.
+- **`data/generated/figuren-sprites.json`:** ein neuer Eintrag `bluschel`, 367 auf 368 Figuren. Kein anderer Eintrag
+  hat sich geändert.
+- **`data/generated/figuren-sprites-animationsarten.json`:** die vier neuen Gruppen mit ihrer Art, Quelle `gespeichert`.
+- **`public/mockups/battle-mode.figuren.js`:** neu gebaut. Bluschel ist über den Spielernamen zugeordnet; die Zuordnung
+  läuft über den Namens-Slug `player-2967-bluschel` → `bluschel`.
+- Nichts wird zur Laufzeit von PixelLab geladen.
 
-## Nicht gemacht (mit Absicht)
+## Prüfung
 
-- Keine Animation, kein Export nach `public/sprites/figuren/bluschel/`, kein Eintrag im Index, kein
-  `node scripts/baue-arena-figuren.mjs`. Damit auch kein App-Screenshot und kein Fingerabdruck-Lauf nötig (reine Doku,
-  nichts im Spiel).
-- Zum Einbinden später: Animationen mit `--character-id a7fb2d54-9255-4f11-9d19-2bf982562c25 --warte-animationen`,
-  Arten der neuen Gruppen in `data/generated/figuren-sprites-animationsarten.json` eintragen, dann
-  `python3 -I scripts/figuren-sprites-export.py --nur bluschel` und `node scripts/baue-arena-figuren.mjs`.
+- `npx vitest run tests/arena-pixel-figuren.test.ts tests/battlefield-aufklaerungsnebel-bug69.test.ts tests/verhandlung-bild-sprite.test.tsx --pool=forks --maxWorkers=2`:
+  32 grün, 5 übersprungen. Die übersprungenen Browser-Fälle des Nebel-Tests werden auch ohne diese Änderung
+  übersprungen.
+- `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`: **„Fingerabdruck gleich
+  Soll (GESAMT 7149de1b9551)“**. Die Figur ist reine Anzeige; ihre Größe kommt weiter aus den Spielerdaten.
+
+## Sichtprüfung (1920×1080)
+
+**Warum nicht über einen Spieltag:** Bluschel steht im aktiven Spielstand (`live-save` vom 07.12., 10:40) in keinem
+Kader. Eine Aufnahme über einen Spieltag hätte einen Eingriff in eine Spielstand-Kopie gebraucht.
+
+**Stattdessen:** Aufgenommen wurde die Arena-Seite, die die App einbettet (`public/mockups/battle-mode.html`, Motor und
+Figurentabelle wie in der App). Dazu dient `scripts/screenshot-kader-figuren.mjs`, das schon die D-P-Kaderprüfung vom
+21.11. benutzt hat, gelaufen unter `flock -w 1800 /tmp/oly-aufnahme.lock timeout 1800`.
+- Heimkader: Bluschel, Mushu, Brightpaw, Barkwing, Fyrn, Zyra (`figur-bluschel-07-12/baue-kader.mjs`).
+- Im Skript ist der Browserpfad repariert: Der feste Chromium 1194 existiert nicht mehr.
+
+**Ergebnis:**
+- `figurenStand()` meldet in allen drei Disziplinen `ohneGrundpose: []` und `ohneAlleBilder: []`, keine Seitenfehler.
+- Aufnahmen unter `figur-bluschel-07-12/app/`: `staffel-*`, `hockey-*`, `tdm-*` (je Start, Lauf, nur Spielfläche).
+- Ausschnitte ×3: `tdm-ausschnitt-3x.png` (Bluschel im Lauf nach Osten neben Mushu, Brightpaw, Barkwing, Fyrn) und
+  `hockey-ausschnitt-3x.png`.
+- In der Staffel liegt im Bild „Lauf“ eine Einblendung über dem Startpulk. Bluschel ist dort in der Läuferkarte und im
+  Pulk zu sehen, aber verdeckt.
