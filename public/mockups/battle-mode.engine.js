@@ -24612,7 +24612,15 @@
       // (Schlaeger an der Hand, DISZIPLIN_PROP.tennis). Aendert nichts an rezept/wert() —
       // rein praesentational, s. zeichneTennis()-Kommentar unten.
       label:"Tennis", jeSeite:6, rundenN:10, rundenDauer:60/(10*6*2), duell:true, tennis:true,
-      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel",
+      // WURFSTREUUNG 0,35 (07.12., docs/design/tennis-rho-sym-07-12.md): mit symmetrischer Aufstellung (beide Seiten stellen
+      // ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,880 auf 0,669. Der Messwert u.summe ist die eigene
+      // Punktsumme, gegnerunabhaengig; der Fehlbetrag war reines Wurfrauschen: Erfolg/Fehlschlag je Ballwechsel lag
+      // ~40 Punkte auseinander, die Streuung innerhalb eines Platzes (26,9) war groesser als der Staerkeunterschied. Der
+      // ohnehin gezogene Wurf wird in bauBuehne() um den Erwartungswert des Durchgangs gestaucht (punkte = E + 0,35 * (roh - E)):
+      // Erwartung und damit jedes Kanalgewicht bleiben gleich (Pp 6,2/6,5 -> 5,8/5,8), kein zusaetzlicher rr(), keine
+      // zusaetzlichen Ereignisse. rho sym 0,669 -> 0,816 (48x5: 0,823), Star 1 48 -> 73 %, Paartreue 93,3 -> 98,6 %.
+      // Raster: 0,5 -> 0,800, 0,4 -> 0,809, 0,35 -> 0,816, 0,3 -> 0,827, 0 -> 0,855 (Rest = Formkarten/Mutatoren/Slot).
+      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel", wurfStreuung:0.35,
       // TENNIS-EIGENE KALIBRIERUNG (07.09., docs/pm-briefings/pm-gesamtstand-07-09.md
       // Abschnitt 6 Punkt 5). Das Rezept oben war bis hierher Zeile fuer Zeile aus
       // FELDSPIEL_ART.tennis uebernommen (s. Kommentar am alten Standort, engine.js
@@ -24995,7 +25003,10 @@
   // Ehrlich: das ist deutlich weniger Drama als das Rennen bis 7 haette (Papier: ~5
   // "abgewehrt" je Kampf) -- der Summen-Vorteil wird frueh deutlich, und genau das zeigen die
   // Zahlen jetzt, statt es zu ueberschreien.
-  const TENNIS_DRUCK_SIGMA=30;
+  // NACHGEZOGEN 07.12. (docs/design/tennis-rho-sym-07-12.md): BUEHNE_ART.tennis.wurfStreuung 0,35 staucht den Zufall je
+  // Ballwechsel um den Erwartungswert, die Streuung innerhalb eines Platzes faellt mit (Testkader 26,9 -> 9,4, Faktor 0,35).
+  // Das Modell bleibt dasselbe, nur SIGMA folgt: 30 x 0,35 = 10,5 -> 10. Reine Anzeige (Klasse A*), kein rr().
+  const TENNIS_DRUCK_SIGMA=10;
   const TENNIS_DRUCK_MB_GEW=0.95, TENNIS_DRUCK_MB_VER=0.80;
   const TENNIS_DRUCK_ENTSCHEIDUNG=0.50, TENNIS_DRUCK_COMEBACK=0.15, TENNIS_DRUCK_TICKER=0.30;
   // erf nach Abramowitz/Stegun 7.1.26 (Fehler < 1,5e-7) -- Math kennt keine erf.
@@ -26414,6 +26425,13 @@
           punkte=basis*art.failAbzug;
           ereignis=art.failWort;
           knapp=(wurf-erfolg)<(1-erfolg)*KUER_KNAPP_ANTEIL;
+        }
+        // STREUUNG (nur Disziplinen mit art.wurfStreuung, heute Tennis; 07.12., docs/design/tennis-rho-sym-07-12.md): der schon
+        // gezogene Wurf wird um den Erwartungswert dieses Durchgangs gestaucht -- Erwartung (und damit jedes Kanalgewicht, Pp)
+        // bleibt gleich, nur der Zufallsanteil schrumpft auf art.wurfStreuung. Kein zusaetzlicher rr(). Ohne Feld bitgleich.
+        if(art.wurfStreuung!=null){
+          const erw=erfolg*(basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L))+(1-erfolg)*basis*art.failAbzug;
+          punkte=erw+art.wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der

@@ -83,7 +83,10 @@
   // Ehrlich: das ist deutlich weniger Drama als das Rennen bis 7 haette (Papier: ~5
   // "abgewehrt" je Kampf) -- der Summen-Vorteil wird frueh deutlich, und genau das zeigen die
   // Zahlen jetzt, statt es zu ueberschreien.
-  const TENNIS_DRUCK_SIGMA=30;
+  // NACHGEZOGEN 07.12. (docs/design/tennis-rho-sym-07-12.md): BUEHNE_ART.tennis.wurfStreuung 0,35 staucht den Zufall je
+  // Ballwechsel um den Erwartungswert, die Streuung innerhalb eines Platzes faellt mit (Testkader 26,9 -> 9,4, Faktor 0,35).
+  // Das Modell bleibt dasselbe, nur SIGMA folgt: 30 x 0,35 = 10,5 -> 10. Reine Anzeige (Klasse A*), kein rr().
+  const TENNIS_DRUCK_SIGMA=10;
   const TENNIS_DRUCK_MB_GEW=0.95, TENNIS_DRUCK_MB_VER=0.80;
   const TENNIS_DRUCK_ENTSCHEIDUNG=0.50, TENNIS_DRUCK_COMEBACK=0.15, TENNIS_DRUCK_TICKER=0.30;
   // erf nach Abramowitz/Stegun 7.1.26 (Fehler < 1,5e-7) -- Math kennt keine erf.

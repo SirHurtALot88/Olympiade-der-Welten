@@ -301,6 +301,13 @@
           ereignis=art.failWort;
           knapp=(wurf-erfolg)<(1-erfolg)*KUER_KNAPP_ANTEIL;
         }
+        // STREUUNG (nur Disziplinen mit art.wurfStreuung, heute Tennis; 07.12., docs/design/tennis-rho-sym-07-12.md): der schon
+        // gezogene Wurf wird um den Erwartungswert dieses Durchgangs gestaucht -- Erwartung (und damit jedes Kanalgewicht, Pp)
+        // bleibt gleich, nur der Zufallsanteil schrumpft auf art.wurfStreuung. Kein zusaetzlicher rr(). Ohne Feld bitgleich.
+        if(art.wurfStreuung!=null){
+          const erw=erfolg*(basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L))+(1-erfolg)*basis*art.failAbzug;
+          punkte=erw+art.wurfStreuung*(punkte-erw);
+        }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der
         // schon gezogene `wurf`, kein zweiter rr(). Stufe 1 schreibt nur die Uhr mit; erst

@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "7149de1b9551",
+    "hash": "406330f229c1",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -54,11 +54,11 @@
       "eintraege": 3
     },
     "EIN-MASS-ALT": {
-      "hash": "452d4b4e64e0",
+      "hash": "e872b6c70a34",
       "eintraege": 18
     },
     "WERTUNGSMODUS-ANDERS": {
-      "hash": "822925fd3535",
+      "hash": "db2a3034c33f",
       "eintraege": 30
     },
     "WERTUNGSMODUS-HEUTE": {
@@ -118,7 +118,7 @@
       "eintraege": 3
     },
     "DAUER-ALT": {
-      "hash": "b387ed1c799b",
+      "hash": "32ccd37aeb67",
       "eintraege": 30
     },
     "BUEHNE-INHALT-ALT": {
@@ -170,9 +170,9 @@
     "spiele i-spy 1": "c2d37375afc2",
     "spiele i-spy 7": "ab9be616e917",
     "spiele i-spy 42": "a931a0b30ab5",
-    "spiele tennis 1": "6cf295124c3d",
-    "spiele tennis 7": "055a4510b7d7",
-    "spiele tennis 42": "68f91d0cc2f1",
+    "spiele tennis 1": "4378f0d167fd",
+    "spiele tennis 7": "1662b3106443",
+    "spiele tennis 42": "a5d1bc79434c",
     "spiele fechten 1": "2359fa89a14c",
     "spiele fechten 7": "ec5a9113e518",
     "spiele fechten 42": "85dd8cf621a8",
@@ -209,9 +209,9 @@
     "spieleBuehneDuell fechten 1": "c2332f4a498e",
     "spieleBuehneDuell fechten 7": "9ebe9be59e75",
     "spieleBuehneDuell fechten 42": "26841d03f780",
-    "spieleBuehneDuell tennis 1": "90b94782c750",
-    "spieleBuehneDuell tennis 7": "6b582865ff4a",
-    "spieleBuehneDuell tennis 42": "82fcebbf5575",
+    "spieleBuehneDuell tennis 1": "9eba4de57f60",
+    "spieleBuehneDuell tennis 7": "968b12a31615",
+    "spieleBuehneDuell tennis 42": "4d3d42b347e8",
     "spieleBuehneDuell speed-schach 1": "e2aa96b85f49",
     "spieleBuehneDuell speed-schach 7": "6c0be403c7b2",
     "spieleBuehneDuell speed-schach 42": "6e275104e8db",
@@ -275,9 +275,9 @@
     "spieleBuehneDuell fechten/alt 1": "809a4dac5928",
     "spieleBuehneDuell fechten/alt 7": "4d9a8bf9ab62",
     "spieleBuehneDuell fechten/alt 42": "b538eccd6941",
-    "spieleBuehneDuell tennis/alt 1": "af50409611d6",
-    "spieleBuehneDuell tennis/alt 7": "a8d3f6e78578",
-    "spieleBuehneDuell tennis/alt 42": "5573519e1e71",
+    "spieleBuehneDuell tennis/alt 1": "96cd23f4d037",
+    "spieleBuehneDuell tennis/alt 7": "aba82a10e002",
+    "spieleBuehneDuell tennis/alt 42": "7278a231adb5",
     "spieleBuehneDuell speed-schach/alt 1": "fb574a20938b",
     "spieleBuehneDuell speed-schach/alt 7": "94652c8f11f5",
     "spieleBuehneDuell speed-schach/alt 42": "eef80a947a54",
@@ -293,9 +293,9 @@
     "gewichtheben/modus-anders 1": "f37bb2f350e3",
     "gewichtheben/modus-anders 7": "1033fc845f54",
     "gewichtheben/modus-anders 42": "22473b9f4717",
-    "tennis/modus-anders 1": "238ac17740f0",
-    "tennis/modus-anders 7": "100ac778556f",
-    "tennis/modus-anders 42": "177834e7f61e",
+    "tennis/modus-anders 1": "82b5f990dedd",
+    "tennis/modus-anders 7": "d208e0f15b4f",
+    "tennis/modus-anders 42": "a32351ea1453",
     "fechten/modus-anders 1": "809a4dac5928",
     "fechten/modus-anders 7": "4d9a8bf9ab62",
     "fechten/modus-anders 42": "b538eccd6941",
@@ -421,15 +421,15 @@
     "spiele fechten/dauer-alt 1": "1afae403e2d8",
     "spiele fechten/dauer-alt 7": "1501a504b945",
     "spiele fechten/dauer-alt 42": "34ac18790de1",
-    "spiele tennis/dauer-alt 1": "4398290573f5",
-    "spiele tennis/dauer-alt 7": "f9252210be9b",
-    "spiele tennis/dauer-alt 42": "c9d37ddae326",
+    "spiele tennis/dauer-alt 1": "d687b44094d5",
+    "spiele tennis/dauer-alt 7": "6c680a77c4a0",
+    "spiele tennis/dauer-alt 42": "51e3fde6bab3",
     "spieleBuehneDuell fechten/dauer-alt 1": "1fe6e09622ea",
     "spieleBuehneDuell fechten/dauer-alt 7": "a054fb9af31a",
     "spieleBuehneDuell fechten/dauer-alt 42": "74c7968cae2e",
-    "spieleBuehneDuell tennis/dauer-alt 1": "7caa6dfb187f",
-    "spieleBuehneDuell tennis/dauer-alt 7": "d13f221da3ae",
-    "spieleBuehneDuell tennis/dauer-alt 42": "ab7a8e46c2d4",
+    "spieleBuehneDuell tennis/dauer-alt 1": "96cd23f4d037",
+    "spieleBuehneDuell tennis/dauer-alt 7": "a5b65fe91065",
+    "spieleBuehneDuell tennis/dauer-alt 42": "276ddde5c25f",
     "spieleBuehneDuell speed-schach/dauer-alt 1": "e2aa96b85f49",
     "spieleBuehneDuell speed-schach/dauer-alt 7": "6c0be403c7b2",
     "spieleBuehneDuell speed-schach/dauer-alt 42": "6e275104e8db",
