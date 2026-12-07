@@ -166,7 +166,7 @@
 .hist .tz.zd::before{background:var(--warn)}
 .hist .tz .rg{text-align:center;font-weight:700;font-size:1.12rem;color:var(--creme)}
 .hist .tz .nm{display:flex;align-items:center;gap:.5rem;min-width:0;text-align:left;font-weight:600;color:var(--tinte)}
-.hist .tz .nm>span{overflow:hidden;text-overflow:ellipsis}
+.hist .tz .nm>span{min-width:0;overflow:hidden;white-space:normal;line-height:1.05;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 .hist .tz .nm small{display:block;font-size:.76rem;font-weight:500;color:var(--stumm);line-height:1}
 .hist .tz b.gr{font-size:1.18rem;color:var(--creme)}
 .hist .tz .lz{color:var(--leise)}
@@ -191,7 +191,7 @@
 .hist .mei img{width:2.9rem;height:2.9rem;border-radius:.4rem;object-fit:cover;flex:none}
 .hist .mei span{min-width:0}
 .hist .mei small{display:block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise)}
-.hist .mei b{display:block;font:400 1.02rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist .mei b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:400 1.02rem/1.1 var(--haus);color:#fff;overflow:hidden;white-space:normal}
 .hist .mei em{font-style:normal;font-size:.84rem;color:var(--leise)}
 .hist .wechsel{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem}
 .hist .wechsel>div{padding:.45rem .6rem;border-radius:.45rem;border:1px solid var(--linie);background:var(--flaeche-2)}
@@ -299,12 +299,21 @@
 .hi-bandkpis{
   --linie:rgba(244,230,196,.13); --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
   --gut:#62d394; --warn:#ff6058;
-  display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;max-width:100%;
+  display:flex;align-items:center;justify-content:center;gap:.25em;min-width:0;max-width:100%;
   font-family:var(--schrift-zahl,"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif);font-variant-numeric:tabular-nums;
 }
-.hi-bk{min-width:0;padding:.28em 1em .32em 1.05em;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.7em 0,100% 0,calc(100% - .7em) 100%,0 100%);color:var(--tinte)}
+.hi-bk{min-width:0;padding:.28em .68em .32em .8em;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.7em 0,100% 0,calc(100% - .7em) 100%,0 100%);color:var(--tinte)}
 .hi-bk .hi-gk{display:block;font-size:.62em;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
-.hi-bk strong{display:flex;align-items:baseline;gap:.3em;font-size:1.45em;line-height:1;height:1.1em;font-weight:700;color:var(--creme);white-space:nowrap}
+.hi-bk strong{display:flex;align-items:baseline;gap:.25em;font-size:1.3em;line-height:1;height:1.1em;font-weight:700;color:var(--creme);white-space:nowrap}
 .hi-bk strong small,.hi-bk small{font-size:.76em;color:var(--leise);white-space:nowrap;font-weight:500}
 .hi-bk strong.hi-minus{color:var(--warn)} .hi-bk strong.hi-plus{color:var(--gut)}
 @media (max-width:1100px){.hi-bk small{display:none}}
+
+/* Sichtprüfung 07.12. (Fund 1): Reiter, sechs Kennzahlen, Spieltag, Kasse und „Weiter“ passten nicht in ein Band (+77 px Seitenscroll).
+   Mit Kennzahlen im Band rücken die Reiter enger (em-Maße, wirkt in 1920, 2560 und 1710 gleich). Klassenname historie-eigen, kein Kollisionsrisiko. */
+.fb-band:has(.hi-bandkpis) .foundation-subnav-item{padding:.4em .42em;letter-spacing:.07em}
+.foundation-shell.app-shell .foundation-shell-header.fb-band:has(.hi-bandkpis){gap:.55em}
+.foundation-shell.app-shell .foundation-shell-header.fb-band:has(.hi-bandkpis) .fb-rechts{gap:.4em}
+
+.hist .tgkurz{display:none}
+@media (max-width:1800px){.hist .tz .nm .tgtx{display:none}.hist .tz .nm .tgkurz{display:inline}}

@@ -645,7 +645,7 @@ function NeuerKredit({
                 <span className="is-re bc-t kre-leise">{z.alt == null ? "–" : geld(z.alt)}</span>
                 <span className="kre-pfeil">→</span>
                 <span className="is-re bc-t">
-                  <b>{z.neu == null ? "–" : geld(z.neu)}</b>
+                  <b className={z.neu != null && z.neu < 0 ? "bc-delta bc-minus" : undefined}>{z.neu == null ? "–" : geld(z.neu)}</b>
                 </span>
                 <span className={`is-re bc-t bc-delta ${z.gut == null ? "bc-null" : z.gut ? "bc-plus" : "bc-minus"}`}>{z.aenderung == null ? "–" : `${formatDelta(z.aenderung, 1)} C`}</span>
               </div>

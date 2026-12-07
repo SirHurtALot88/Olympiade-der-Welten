@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { HistorieTeamSaison } from "@/lib/foundation/historie-modern";
@@ -30,9 +31,8 @@ export function fmtVz(wert: number | null | undefined, stellen = 1): string {
 /** Vorzeichen-Geld mit Farbe (grün/rot), Einheit C. */
 export function Cv({ wert, einheit = true }: { wert: number | null | undefined; einheit?: boolean }) {
   if (wert == null || !Number.isFinite(wert)) return <span className="null" style={{ color: "var(--stumm)" }}>—</span>;
-  const farbe = wert > 0 ? "var(--gut)" : wert < 0 ? "var(--warn)" : undefined;
   return (
-    <span style={farbe ? { color: farbe } : undefined}>
+    <span className={deltaKlasse(wert, 0.05)}>
       {fmtVz(wert)}
       {einheit ? " C" : ""}
     </span>
@@ -118,10 +118,12 @@ export function LigaMarke({ liga }: { liga: number | null }) {
 
 /** Marken einer Team-Saison: Meister / Meister Liga 2 / Aufstieg / Abstieg. */
 export function ZeilenMarke({ zeile, mitText = true }: { zeile: HistorieTeamSaison; mitText?: boolean }) {
-  if (zeile.meister) return <span className="tg voll2">{mitText ? "Meister" : "★"}</span>;
-  if (zeile.meisterLiga2) return <span className="tg g">▲ {mitText ? "Meister Liga 2" : "M2"}</span>;
-  if (zeile.aufstieg) return <span className="tg g">▲ {mitText ? "Aufstieg" : "auf"}</span>;
-  if (zeile.abstieg) return <span className="tg w">▼ {mitText ? "Abstieg" : "ab"}</span>;
+  // Der Text steht in `.tgtx`: in schmalen Tabellenzeilen (historie-modern.css) bleibt nur das Zeichen, der Teamname behält Platz.
+  const tx = (text: string, kurz: string) => (mitText ? <span className="tgtx">{text}</span> : kurz);
+  if (zeile.meister) return <span className="tg voll2">{mitText ? <><span className="tgtx">Meister</span><span className="tgkurz">★</span></> : "★"}</span>;
+  if (zeile.meisterLiga2) return <span className="tg g">▲ {tx("Meister Liga 2", "M2")}</span>;
+  if (zeile.aufstieg) return <span className="tg g">▲ {tx("Aufstieg", "auf")}</span>;
+  if (zeile.abstieg) return <span className="tg w">▼ {tx("Abstieg", "ab")}</span>;
   return null;
 }
 

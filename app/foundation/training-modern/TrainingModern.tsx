@@ -9,6 +9,7 @@
  * `?training=klassisch` erreichbar (`lib/training/training-look.ts`).
  */
 
+import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
@@ -1187,7 +1188,7 @@ function SpielerAnsicht({
                 ))}
               </div>
               <p className="te-hinweis">
-                Gebucht bisher <b className="bc-t">{vz(gesamtVerlauf, 2)}</b> SP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
+                Gebucht bisher <b className={`bc-t ${deltaKlasse(gesamtVerlauf, 0.005)}`}>{vz(gesamtVerlauf, 2)}</b> SP in {verlauf.filter((v) => v.status === "trainiert").length}{" "}
                 Spieltagen.
               </p>
             </>

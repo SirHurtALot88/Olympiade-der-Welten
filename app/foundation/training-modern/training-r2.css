@@ -93,7 +93,7 @@
 .tr2 .kz .po img {width:100%;height:100%;object-fit:cover;object-position:center 18%}
 .tr2 .kz.verl .po img {filter:grayscale(1) brightness(.6)}
 .tr2 .kz .nm {min-width:0}
-.tr2 .kz .nm b {display:block;font:italic 700 calc(var(--u)*1.08)/1.05 var(--bc-haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr2 .kz .nm b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:italic 700 calc(var(--u)*1.08)/1.05 var(--bc-haus);color:#fff;white-space:normal;overflow:hidden}
 .tr2 .kz .nm span {font-size:calc(var(--u)*.8);color:var(--c);font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .tr2 .kz .nm span i {font-style:normal;color:var(--leise);font-weight:500}
 .tr2 .kz .zi {min-width:0;font-size:calc(var(--u)*.9);line-height:1.1;white-space:nowrap}

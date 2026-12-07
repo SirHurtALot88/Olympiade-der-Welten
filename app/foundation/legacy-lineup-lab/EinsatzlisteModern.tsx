@@ -1382,7 +1382,7 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "disz",
       kopf: "Eig.",
-      breite: "38px",
+      breite: "30px",
       rechts: true,
       onKopf: () => klickSort("disz"),
       aktiv: sortKey === "disz",
@@ -1391,7 +1391,7 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "res",
       kopf: "Res.",
-      breite: "30px",
+      breite: "28px",
       rechts: true,
       onKopf: () => klickSort("res"),
       aktiv: sortKey === "res",
@@ -1402,14 +1402,14 @@ export default function EinsatzlisteModern(props: Props) {
             data-bc-tip={`Resistenz: ${attrName(z.hier.strainAttribute ?? "")} ${Math.round(z.hier.resistenz)}${z.hier.teile ? ` (Schwelle ${z.hier.teile.schwelle}${z.hier.zusatzText ? `, ${z.hier.zusatzText}` : ""})` : ""}`}
           >
             {Math.round(z.hier.resistenz)}
-            {z.hier.teile ? <small>{z.hier.teile.abstand >= 0 ? `+${Math.round(z.hier.teile.abstand)}` : `−${Math.round(-z.hier.teile.abstand)}`}</small> : null}
+            {z.hier.teile ? <small className={`bc-delta ${z.hier.teile.abstand > 0 ? "bc-plus" : z.hier.teile.abstand < 0 ? "bc-minus" : "bc-null"}`}>{z.hier.teile.abstand >= 0 ? `+${Math.round(z.hier.teile.abstand)}` : `−${Math.round(-z.hier.teile.abstand)}`}</small> : null}
           </span>
         ) : null,
     },
     {
       key: "lasthier",
       kopf: "Last",
-      breite: "40px",
+      breite: "30px",
       rechts: true,
       onKopf: () => klickSort("lasthier"),
       aktiv: sortKey === "lasthier",
@@ -1418,7 +1418,7 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "platz",
       kopf: "Platz",
-      breite: "52px",
+      breite: "42px",
       rechts: true,
       onKopf: () => klickSort("platz"),
       aktiv: sortKey === "platz",
@@ -1434,7 +1434,7 @@ export default function EinsatzlisteModern(props: Props) {
       kopf: "Form",
       onKopf: () => klickSort("form"),
       aktiv: sortKey === "form",
-      breite: "24px",
+      breite: "22px",
       render: (z) => {
         const a = fmVon(z.id);
         return a && a.formVerfuegbar ? (
@@ -1457,7 +1457,7 @@ export default function EinsatzlisteModern(props: Props) {
       kopf: "Moral",
       onKopf: () => klickSort("moral"),
       aktiv: sortKey === "moral",
-      breite: "44px",
+      breite: "38px",
       render: (z) => {
         const a = fmVon(z.id);
         return a && a.moral != null ? (
@@ -1480,7 +1480,7 @@ export default function EinsatzlisteModern(props: Props) {
       kopf: "Karte",
       onKopf: () => klickSort("karte"),
       aktiv: sortKey === "karte",
-      breite: "42px",
+      breite: "34px",
       rechts: true,
       render: (z) => {
         const kk = spielerKarten.get(z.karte.name);
@@ -1504,39 +1504,36 @@ export default function EinsatzlisteModern(props: Props) {
       },
     },
     {
+      // Ausrüstung und „bringt“ teilen sich eine Spalte (Sichtprüfung 07.12.): oben die Teile, darunter der Eignungsgewinn hier.
       key: "ausr",
       kopf: "Ausr.",
-      breite: "52px",
-      render: (z) => {
-        const pid = rosterCardByActivePlayerId.get(z.id)?.id;
-        const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid, ausruestungMatchdayId) : [null, null];
-        if (!teile[0] && !teile[1]) return <span className="fm-leise" data-bc-tip="Nichts angelegt.">–</span>;
-        return (
-          <span className="ausr2-mini elm-ausr" data-testid={`elm-ausr-${z.id}`}>
-            <MiniTeil teil={teile[0]} />
-            <MiniTeil teil={teile[1]} />
-          </span>
-        );
-      },
-    },
-    {
-      key: "bringt",
-      kopf: "bringt",
-      breite: "42px",
+      breite: "50px",
       rechts: true,
       render: (z) => {
         const pid = rosterCardByActivePlayerId.get(z.id)?.id;
+        const teile = gs && eigenTeamId && pid ? platzTeile(gs, eigenTeamId, pid, ausruestungMatchdayId) : [null, null];
         const diszId = fokusSlot?.disciplineId ?? null;
         const w = pid && diszId ? ausruestungVon(pid, diszId) : null;
-        if (!w || !w.aktiv) return <span className="bc-null">–</span>;
-        const delta = w.eignungDelta;
+        const delta = w && w.aktiv ? w.eignungDelta : null;
+        const hatTeile = Boolean(teile[0] || teile[1]);
+        if (!hatTeile && delta == null) return <span className="fm-leise" data-bc-tip="Nichts angelegt.">–</span>;
         return (
-          <span
-            className={`elm-kz__ausr bc-t ${delta > 0 ? "bc-plus" : delta < 0 ? "bc-minus" : "bc-null"}`}
-            data-bc-tip={`Ausrüstung bringt hier ${deltaText(delta)} Eignung${w.gedeckelt ? " (Deckel)" : ""}. Kaderstärke und Ränge bleiben ohne Ausrüstung.`}
-            data-testid={`elm-bringt-${z.id}`}
-          >
-            {deltaText(delta)}
+          <span className="elm-ausr-zelle">
+            {hatTeile ? (
+              <span className="ausr2-mini elm-ausr" data-testid={`elm-ausr-${z.id}`}>
+                <MiniTeil teil={teile[0]} />
+                <MiniTeil teil={teile[1]} />
+              </span>
+            ) : null}
+            {delta != null && w ? (
+              <span
+                className={`elm-kz__ausr bc-t bc-delta ${delta > 0 ? "bc-plus" : delta < 0 ? "bc-minus" : "bc-null"}`}
+                data-bc-tip={`Ausrüstung bringt hier ${deltaText(delta)} Eignung${w.gedeckelt ? " (Deckel)" : ""}. Kaderstärke und Ränge bleiben ohne Ausrüstung.`}
+                data-testid={`elm-bringt-${z.id}`}
+              >
+                {deltaText(delta)}
+              </span>
+            ) : null}
           </span>
         );
       },
@@ -1544,7 +1541,7 @@ export default function EinsatzlisteModern(props: Props) {
     {
       key: "last",
       kopf: "Ersch.",
-      breite: "34px",
+      breite: "32px",
       rechts: true,
       onKopf: () => klickSort("last"),
       aktiv: sortKey === "last",

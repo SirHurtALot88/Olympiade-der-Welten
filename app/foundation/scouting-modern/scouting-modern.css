@@ -123,7 +123,7 @@
 .scm-wz .zg button:hover:not(:disabled) { color: var(--bc-gold); background: var(--bc-flaeche-3); }
 .scm-wz .zg button:disabled { opacity: 0.25; cursor: default; }
 .scm-wz .nm { min-width: 0; display: block; }
-.scm-wz .nm b { display: block; font: 400 1.05em/1.15 var(--scm-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scm-wz .nm b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font: 400 1.05em/1.1 var(--scm-haus); color: #fff; white-space: normal; overflow: hidden; }
 .scm-kl { display: flex; align-items: center; gap: 0.35em; font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scm-kl img { width: 1.05em; height: 1.05em; flex: none; }
 .scm-ptr { width: 2.9em; height: 2.9em; border-radius: 7px; object-fit: cover; border: 1px solid var(--bc-linie-2); background: #111; display: block; }
@@ -136,6 +136,8 @@
 .scm .bal i.g { background: var(--bc-gut); }
 .scm .bal i.b { background: var(--bc-gast); }
 .scm-wz .z { text-align: right; font-weight: 700; color: var(--bc-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sichtprüfung 07.12.: lange Sternezeilen („POW ★★★ · SPE ★★★ …“) in der Warteschlange umbrechen statt mit „…“ zu enden. */
+.scm-wz .z { white-space: normal; overflow-wrap: anywhere; line-height: 1.08; font-size: 0.86em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .scm-wz .z small { font-size: 0.72em; color: var(--bc-stumm); font-weight: 600; }
 .scm-st5 { display: inline-flex; gap: 2px; }
 .scm-st5 i { width: 0.55em; height: 1.1em; border-radius: 1px; background: rgba(255, 255, 255, 0.12); transform: skewX(-12deg); }

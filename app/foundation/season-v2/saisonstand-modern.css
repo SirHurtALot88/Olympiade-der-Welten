@@ -291,7 +291,11 @@
 }
 .ssm-tabelle .bc-tbl__zeile { min-height: clamp(34px, calc((100vh - 400px) / 16), 46px); }
 @media (min-width: 1101px) {
-  .ssm-arbeit { height: clamp(520px, calc(100vh - 215px), 1100px); min-height: 520px; }
+  /* Sichtprüfung 07.12. (Fund 5): die Seite füllt den Bildschirm unter dem Regieband und scrollt nicht mehr (vorher feste
+     Arbeitshöhe 100vh - 215px: +141 px bei 1920, +151 bei 1710). Abzug: 32 px oben und 48 px unten am App-Rahmen, dazu das
+     Regieband (4,85 * --fb-u, gleiche Formel wie in rahmen.css) und 1 px Rand. */
+  .ssm { --ssm-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px); height: max(600px, calc(100dvh - 81px - var(--ssm-u) * 4.85)); min-height: 0; }
+  .ssm-arbeit { height: auto; min-height: 0; flex: 1 1 0; }
 }
 /* Ab 2200 px begrenzt die Shell die Inhaltsbreite selbst (~1420 px); ein `zoom` auf .ssm quetschte die Spalten und ist entfallen. */
 
@@ -302,4 +306,9 @@
   /* Mockup: die Karten einer Liga stehen in zwei Spalten. */
   .ssm-spalten:not(.is-zwei) .ssm-spalte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .ssm-spalten:not(.is-zwei) .ssm-spalte > h3 { grid-column: 1 / -1; }
+}
+
+/* Sichtprüfung 07.12.: bei 1710 px passte „Armageddon Aftermath“ (189 von 191 px) in „32 Alle“ nicht ganz in die Zelle. */
+@media (min-width: 761px) and (max-width: 1800px) {
+  .ssm-team__name { font-size: 15px; }
 }

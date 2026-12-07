@@ -253,9 +253,9 @@
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 3px, transparent 3px 6px);
 }
 .elm-waage__txt > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
+  white-space: normal;
+  line-height: 1.1;
 }
 .elm-waage__txt {
   margin-top: 4px;
@@ -490,10 +490,17 @@
 .elm-slot__tipp {
   grid-column: 2;
   font-size: 13px;
+  line-height: 1.12;
   color: var(--bc-leise);
-  white-space: nowrap;
+  /* Zwei Zeilen statt hart gekappt (Sichtprüfung 07.12.): der Name bricht um, die Zahl bleibt dran. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
 }
 .elm-slot__tipp b {
   color: var(--bc-creme);
@@ -1695,3 +1702,24 @@ button.elm-pr:hover {
 .elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
 .elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }
 .elm .elm-ti-lang { font-size: 0.8em; letter-spacing: -0.01em; }
+
+/* Sichtprüfung 07.12.: Ausrüstung und „bringt“ stehen übereinander in einer Spalte, der Spielername behält Platz. */
+.elm-ausr-zelle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  line-height: 1;
+}
+.elm-ausr-zelle .elm-kz__ausr {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.elm-kz__nm b {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.05;
+}
