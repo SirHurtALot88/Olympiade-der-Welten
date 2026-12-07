@@ -16,7 +16,7 @@ sobald es behoben ist.
 | Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
 | ~~Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft~~ erledigt 06.12. (#1939, Kamera-Label vom Band gelöst, Kopfzeile gekürzt) | Arena, HUD | erledigt | `docs/design/sichtpruefung-06-12.md` |
 | Taktik-Seite bei 1920×1080, Football: Feldkasten reicht bis in die Einsatz-Regler (Beschriftung „EINSATZ · FOOTBALL“ liegt auf dem Feldrand) | Seiten, Taktik | erledigt 06.12. (Feldkasten-Mindesthöhe 320 px entfernt, `einsatzliste-optik.css`; Bilder `docs/design/taktik-feld-1920-06-12/`) | `docs/design/sichtpruefung-06-12.md` |
-| Taktik-Seite, Breaking bei 1920×1080: Feldkasten 2 bis 198 px, Folter-Kette überdeckt sich (Waffenplan-Block mit sechs Zeilen plus Erklärtext zu hoch) | Seiten, Taktik | erledigt 06.12. (Waffenplan als Zusammenfassungsknopf, Blatt klappt über dem Feld auf; Kartenraster als letzter Ausweg in `entzerre`; Bilder `docs/design/breaking-einsatzliste-06-12/`). Offen, klein: bei 2560 liegt die unterste Karte der Kette über der Feld-Beschriftung | `docs/design/breaking-einsatzliste-06-12/` |
+| Taktik-Seite, Breaking bei 1920×1080: Feldkasten 2 bis 198 px, Folter-Kette überdeckt sich (Waffenplan-Block mit sechs Zeilen plus Erklärtext zu hoch) | Seiten, Taktik | erledigt 06.12. (Waffenplan als Zusammenfassungsknopf, Blatt klappt über dem Feld auf; Kartenraster als letzter Ausweg in `entzerre`; Bilder `docs/design/breaking-einsatzliste-06-12/`). Rest erledigt 07.12.: Beschriftung bei 2560 frei (`entzerre` hält den Streifen frei), Formkarten-Namen nicht mehr gekappt. Offen, klein: Kader-Name „Blood Cook Brutta“ bei 1710 mit „…“ | `docs/design/breaking-einsatzliste-rest-07-12/` |
 | Climbing-Wand mit horizontaler Stoßkante | Arena, Climbing | offen | `docs/design/climbing-lange-route-30-11.md` |
 | PixelLab-Kulissen für die Climbing-Gebiete und den Takeshi-Burghof, sobald Guthaben da ist | Assets | wartet auf Guthaben | `docs/design/climbing-assets-18-11.md`, `docs/design/takeshi-langer-kurs-30-11.md` |
 | Takeshi Pp ~22 → gepoolt 8,5 / 8,3 (Rezept des Kurses weit nach Kanalgewicht, rho k=6 0,875 → 0,890) | Arena, Pp-Abnahme | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
@@ -110,12 +110,12 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
-| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten), nicht gebaut: Blob-Fall, eigener Schritt** | Liste 29.11. |
+| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten); Schritt 0 (Inventur, `docs/design/nebel-kasse-inventur-07-12.md`) und Schritt 1 gebaut 07.12. (Slice `baueFinanzVergleich`, `lib/finance/finanz-vergleich.ts`: Liga, Finanzen-Vergleich, Saisonstand neu); Schritt 2 und 3 (Auslieferung gefiltert, Schreibweg `uebernehmeServerKassen`) gebaut 07.12., Rest siehe `docs/design/nebel-kasse-schritt2-07-12.md` (klassische Ansichten, Cockpit ohne Admin-Begriff)** | Liste 29.11. |
 | Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | erledigt 06.12. (Kommentar nennt jetzt das tatsächliche Verhalten: laufender Build wird nie abgebrochen, wartende Läufe ersetzt GitHub durch den neuesten; Server holt immer das Tag des neuesten main-Commits) | Liste 29.11. |
 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
 | `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | erledigt 06.12. (Datei samt `NlMarketBeforeAfterRow` und altem Rendertest weg, Wächter auf `VerkaufsTisch` umgezogen; Funde: Board-Bilanz im Fenster fehlt, toter Hook `useMarketSellDerivations`) | Liste 29.11., Branch `claude/verkauf-alt-host-weg-06-12` |
-| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
-| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
+| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | erledigt 07.12. (neues Fenster `VerkaufsEinschaetzung`, alte Randleiste samt CSS weg; `docs/design/transfermarkt-verkauf-verhandlung-07-12.md`) | Liste 29.11. |
+| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | teils gebaut 07.12. (Apron-Balken, erwartete PP, Liga-Rang OVR); offen: Kassensturz, Nachher-Gehalt, Potenzial, Einsatzplätze/Depth-Chart-Link, Nebenweg-Etikett, Teamangebote (kein Konzept) | Liste 29.11. |
 | Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
 | Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | gebaut 06.12. (Ablauf-Leiste, Ansage-Tafel, Regel-Blatt R); offen: Sichtprüfung in der echten App (Speicherlimit), Sprungsteuerung N/E bewusst nicht | `docs/design/shootout-hud-06-12.md` |
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
@@ -141,8 +141,8 @@ Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
 
 | Wofür | Was | Quelle |
 |---|---|---|
-| Climbing, Gebiete 2 und 3 | eigenes Gelände für Eisfall und Halle (heute Canyon-Aufbau auf anderer Wand), Sprites für Seilbrücke und Abseilstelle | `docs/design/climbing-lange-route-30-11.md` |
-| Takeshi, Burghof | Brunnen, Galerie, Fackeln, echtes Doppelflügel-Tor, Hof-Boden | `docs/design/takeshi-langer-kurs-30-11.md` |
+| Climbing, Gebiete 2 und 3 | **erledigt 07.12.** (Freigabe Chris 07.12.): eigene Wände und eigene Ankertabellen für Eisfall und Halle, Seilbrücken und Abseilstellen als Sprites | `docs/design/pixellab-kulissen-07-12.md` |
+| Takeshi, Burghof | **erledigt 07.12.**: Hof-Boden, Wappenplatz, Brunnen, Galerien, Feuerkörbe mit Lichtschein, Standarten, Treppentürme, Doppelflügel-Haupttor, Außentor mit Torflügeln | `docs/design/pixellab-kulissen-07-12.md` |
 | I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
 | Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
 

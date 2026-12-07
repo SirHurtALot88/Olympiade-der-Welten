@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { nebelKasseFuerAntwort } from "@/lib/finance/nebel-kasse-filter";
 
 import { AUTO_ROSTER_FILL_CONFIRM_TOKEN } from "@/lib/ai/auto-roster-fill-contract";
 import {
@@ -110,7 +111,8 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json(result);
+    // Nebel-Kasse (07.12.): Kasse vorher/nachher nicht verwalteter Teams nur als Stufe.
+    return NextResponse.json(freshSaveForScope ? nebelKasseFuerAntwort(result, freshSaveForScope.gameState, scopeOwnerId) : result);
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

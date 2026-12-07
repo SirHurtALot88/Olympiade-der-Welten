@@ -10,7 +10,9 @@ import { compactFoundationInitialGameState } from "@/lib/persistence/foundation-
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
-import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
+import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
+import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { ligaDraftDieserSaison, ligaDraftSperrtMarktkauf, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { bucheMenschPick, LigaDraftFehler } from "@/lib/draft/liga-draft-dienst";
@@ -215,7 +217,9 @@ export async function POST(request: Request) {
     } else {
       const executed = executeLocalTransfermarktBuy(params);
       if (executed.gameStateAfter) {
-        gameStateAfter = compactFoundationInitialGameState(executed.gameStateAfter);
+        // Wie GET /api/singleplayer-state: Ausruestung und fremde Kassen (Nebel-Kasse) verlassen den Server nur gefiltert.
+        const betrachter = await resolveSessionOwnerId();
+        gameStateAfter = nebelKasseFuerBrowser(spielstandFuerBrowser(compactFoundationInitialGameState(executed.gameStateAfter), betrachter), betrachter);
       }
       const { gameStateAfter: _executedGameStateAfter, ...summaryWithoutState } = executed;
       summary = summaryWithoutState;

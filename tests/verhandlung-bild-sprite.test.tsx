@@ -147,8 +147,8 @@ describe("Bild und Sprite in der Verhandlung", () => {
 
   it("Verkaufsfenster, Verkaufs-Einschätzung und Kader-Verkauf binden den Baustein ein", () => {
     for (const datei of [
-      "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx",
-      "app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx",
+      // Seit 07.12. steht die Bühne mit Porträt UND Figur einmal in `verkaufs-kontext.tsx`; Verkaufsfenster und Einschätzung binden sie ein.
+      "app/foundation/transfermarkt-modern/verkaufs-kontext.tsx",
       "app/foundation/transfermarkt-modern/KaderAnsichten.tsx",
       "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx",
     ]) {
@@ -178,7 +178,11 @@ describe("Sichtprüfung 29.11.: Funde aus der echten App", () => {
     expect(lies("app/foundation/transfermarkt-modern/VerlaengerungsTischHost.tsx")).toContain("kaderraengeWennErGeht(");
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("raengeWennErGeht={");
     const verkauf = lies("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");
-    expect(verkauf).toContain('data-testid="tm-verkauf-raenge"');
+    expect(verkauf).toContain("<VerkaufsSpielerSpalte");
+    expect(lies("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx")).toContain("<VerkaufsSpielerSpalte");
+    expect(verkauf).toContain("<KaderraengeWennErGeht");
+    expect(lies("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx")).toContain("<KaderraengeWennErGeht");
+    expect(lies("app/foundation/transfermarkt-modern/verkaufs-kontext.tsx")).toContain('data-testid="tm-verkauf-raenge"');
     expect(verkauf).not.toContain("<h4>Was er dem Kader bedeutet</h4>");
   });
 
@@ -188,7 +192,7 @@ describe("Sichtprüfung 29.11.: Funde aus der echten App", () => {
     expect(bodyProps).toContain("marketSellPeekSubject,");
     expect(bodyProps).toContain("marketSellPeekPreview,");
     expect(lies("app/foundation/FoundationShellRouterBody.tsx")).not.toContain('activeView !== "teams" && props.marketSellPeekSubject');
-    const drawer = lies("app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx");
+    const drawer = lies("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx");
     expect(drawer).toContain("betragC(");
     expect(drawer).not.toContain("formatTransfermarktCurrency(");
   });

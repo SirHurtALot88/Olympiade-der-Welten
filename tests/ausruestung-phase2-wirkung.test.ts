@@ -201,7 +201,7 @@ describe("Wirkung: Spielstand, Stempel", () => {
     const alt = { ...vorher, seasonState: { ...vorher.seasonState, ausruestungRegel: stempel } } as GameState;
     const neu = ausruestungRegelStempelNachLaden(alt as never, "attribute", {});
     expect(neu!.wechsel).toHaveLength(2);
-    expect(neu!.wechsel[1]).toMatchObject({ ab: "s1-md-2", wirkung: "attribute", deckel: 8, regler: 1 });
+    expect(neu!.wechsel[1]).toMatchObject({ ab: "s1-md-2", wirkung: "attribute", deckel: 8, regler: 0.35 });
     const g = { ...alt, seasonState: { ...alt.seasonState, ausruestungRegel: neu } } as GameState;
     expect(ausruestungRegelFuer(g, "s1-md-1", REGEL_ENV).wirkung).toBe("keine");
     expect(ausruestungRegelFuer(g, "s1-md-2", REGEL_ENV).wirkung).toBe("attribute");
@@ -211,7 +211,7 @@ describe("Wirkung: Spielstand, Stempel", () => {
   it("neues Spiel (keine Spieltage gebucht): ab Saison 1 mit Deckel 8 und Regler 1,0; Rueckweg =besitz und =aus", () => {
     const g = fixture();
     const s = ausruestungRegelStempelNachLaden({ ...g, seasonState: { ...g.seasonState, ausruestungRegel: null } } as never, "attribute", {});
-    expect(s!.wechsel).toEqual([{ ab: null, besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 }]);
+    expect(s!.wechsel).toEqual([{ ab: null, besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 0.35 }]);
     expect(regelAusSchalter("besitz", {}).wirkung).toBe("keine");
     expect(regelAusSchalter("aus", {})).toMatchObject({ besitz: false, wirkung: "keine" });
   });

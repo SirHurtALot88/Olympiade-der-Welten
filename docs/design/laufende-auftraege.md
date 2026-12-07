@@ -5,30 +5,25 @@ Stand. Erledigtes wandert mit PR-Nummer in die letzte Tabelle.
 
 ## Laufend
 
-Stand 07.12. 04:10.
+Stand 07.12. 07:35.
 
 | Auftrag | Ort | Branch | Stand |
 |---|---|---|---|
-| Basketball: kommt der Formkanal (Formkarten, Captain, Ausrüstung) an? | Agent lokal | `claude/basketball-formkanal-07-12` | Diagnose läuft (Befund aus der Regler-Messung) |
-| Sponsoren und Spieltag-Ergebnis zeigen im Live-Spiel die Alt-Seiten (Sichtprüfung Funde 7, 8) | Agent lokal | `claude/sponsoren-ergebnis-altansicht-07-12` | Diagnose läuft |
-| Ausrüstung: Regler-Messung (Empfehlung 0,4) | PR #1983 | `claude/ausruestung-regler-messung-07-12` | CI läuft; Regler-Wert entscheidet Chris |
+| Mess-Sonden: rho und Pp mit symmetrischer Gast-Aufstellung | Cloud-Sitzung | `claude/sonden-gast-symmetrie-07-12` | rho fertig (Tennis, I-Spy, Basketball unter 0,75), Pp-Läufe rechnen |
+| Tennis: rho bei symmetrischer Aufstellung über 0,75 | Cloud-Sitzung | `claude/tennis-rho-sym-07-12` | läuft |
+| I-Spy: rho bei symmetrischer Aufstellung über 0,75 | Cloud-Sitzung | `claude/ispy-rho-sym-07-12` | läuft |
+| Basketball: rho bei symmetrischer Aufstellung über 0,75 | Cloud-Sitzung | `claude/basketball-rho-sym-07-12` | läuft |
 | Hockey-Rollen „Bringt / kostet“ in der Einsatzliste | PR #1967 | `claude/hockey-rollen-bringt-kostet-06-12` | grün, wartet auf Chris' Blick |
 
 ## Warteschlange
 
 | Auftrag | Warum wartet |
 |---|---|
-| Ausrüstungs-Regler auf 0,4 (`OLY_AUSRUESTUNG_REGLER`) | Entscheidung Chris; Server-`.env` |
+| Ausrüstungs-Regler auf 0,35 (`OLY_AUSRUESTUNG_REGLER`, Nachmessung #1987) | Entscheidung Chris; Server-`.env` |
+| Nebel-Kasse Schritt 2/3 (Auslieferung filtern, Schreibweg absichern) | Fragen an Chris: Transfers/GuV fremder Teams, Historie, Lobby-Startbudget, Cockpit |
 | `OLY_AUSRUESTUNG` in der Server-`.env`? | Antwort Chris |
 | Verkaufsfenster: Board-Bilanz „Verkaufen X · Halten Y“ zurück? | Entscheidung Chris (Fund aus #1965) |
-| Training: Band „Zur Taktik“ gekappt (Rest aus #1982) | eigene Entscheidung zum Band |
-| Einsatzliste: Formkarten-Knopfnamen gekappt (Rest aus #1982) | nächster Layout-Auftrag |
-| Fremde Kasse serverseitig (Slice, Filter, Schreibsperre) | Plan im Backlog (#1961), 2 bis 3 Tage, zusammen mit #13/#16 |
-| Verkaufs-Einschätzung alter Stil, Verhandlungstisch-Lücken | nächster Transfermarkt-Auftrag |
-| `player-portrait-map.json` aus dem Client, Seite `/foundation` (965 KB) | Rest von #17 (`docs/design/bundle-groessen-06-12.md`) |
 | HUD-Funktionen der Engine je Disziplin | letzter geteilter Rest der Engine |
-| Breaking: Einsatzliste bei 1080 eng | kompakterer Einsatz-Block |
-| I-Spy bei k=2: rho 0,68 | eigene Runde für Feldgröße 2 |
 
 ## Erledigt (07.12.)
 
@@ -45,6 +40,15 @@ Stand 07.12. 04:10.
 | Sichtprüfung 07.12.: Wächter repariert, Lauf über alle Ansichten | #1980 |
 | Sichtprüfung-Funde: Inbox-Namen, Spielplan, Tastenkonflikt Shootout, Heben-Bedarf, Verkauf-Vorschau | #1981 |
 | Sichtprüfung-Funde Layout: Seitenscroll 32 → 0, gekappte Namen, Plus/Minus-Farbe | #1982 |
+| Ausrüstung: Regler-Messung (Erstmessung) | #1983 |
+| Register Stand 07.12. früh | #1984 |
+| Spieltagsergebnis: Alt-Ansicht raus, Tageswertung mit Verletzungsmarke | #1985 |
+| Transfermarkt: Verkaufs-Einschätzung neu, Verhandlungstisch mit Apron und erwarteten PP | #1986 |
+| Regler-Nachmessung (Gastkopie korrigiert, Empfehlung 0,35), Basketball-Formkanal ist Messartefakt | #1987 |
+| Layout-Reste: „Zur Taktik“, Formkarten-Namen, Gegner-Reiter | #1988 |
+| Bundle: Porträt-Karte aus dem Browser-Paket (471 → 142 KB) | #1989 |
+| Einsatzliste Breaking: Folter-Kette lässt Beschriftung frei | #1990 |
+| Nebel-Kasse Schritt 1: Finanz-Slice je Betrachter, Inventur | #1991 |
 
 ## Erledigt (06.12.)
 

@@ -26,6 +26,7 @@ import {
 import { respondWithSliceEtag } from "@/lib/foundation/season-slice-http";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { nebelKasseFuerZeilen, nebelSliceSchluessel } from "@/lib/finance/nebel-kasse-filter";
 
 function roundValue(value: number, digits = 1) {
   return Number(value.toFixed(digits));
@@ -137,6 +138,13 @@ export async function GET(request: Request) {
       requestedContentSignature ??
       (localSave ? createPersistenceService().getSaveVersionMetadata(localSave.saveId)?.contentSignature ?? null : null);
 
+    // Nebel-Kasse (07.12.): Cache und Berechnung bleiben exakt; erst die Antwort an den Betrachter vergroebert fremde Kassen der laufenden Saison.
+    const fuerBetrachter = <P extends { items: Array<{ teamId: string | null }> }>(payload: P): P =>
+      source === "sqlite" && localSave
+        ? { ...payload, items: nebelKasseFuerZeilen(payload.items as never[], localSave.gameState, ownerId, seasonId) as P["items"] }
+        : payload;
+    const sliceName = nebelSliceSchluessel("standings-overview", ownerId);
+
     if (source === "sqlite" && localSave) {
       const activeSeasonId = localSave.gameState.season.id;
       const isCurrentSeason = seasonId === activeSeasonId;
@@ -173,14 +181,14 @@ export async function GET(request: Request) {
       if (cached) {
         if (contentSignature) {
           return respondWithSliceEtag(request, {
-            slice: "standings-overview",
+            slice: sliceName,
             saveId: localSave.saveId,
             seasonId,
             contentSignature,
-            payload: cached as Record<string, unknown>,
+            payload: fuerBetrachter(cached as { items: Array<{ teamId: string | null }> }) as Record<string, unknown>,
           });
         }
-        return NextResponse.json(cached);
+        return NextResponse.json(fuerBetrachter(cached as { items: Array<{ teamId: string | null }> }));
       }
 
       if (archivedSnapshot) {
@@ -578,15 +586,15 @@ export async function GET(request: Request) {
 
     if (source === "sqlite" && localSave && contentSignature) {
       return respondWithSliceEtag(request, {
-        slice: "standings-overview",
+        slice: sliceName,
         saveId: localSave.saveId,
         seasonId,
         contentSignature,
-        payload: responsePayload,
+        payload: fuerBetrachter(responsePayload),
       });
     }
 
-    return NextResponse.json(responsePayload);
+    return NextResponse.json(fuerBetrachter(responsePayload));
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

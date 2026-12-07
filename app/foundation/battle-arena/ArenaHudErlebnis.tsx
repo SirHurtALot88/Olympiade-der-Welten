@@ -436,7 +436,7 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel = useMemo((): "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" => {
+  const regel = useMemo((): "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" => {
     // FORMAT-VARIANTEN (29.11.): als Sandsack-Schicht gezogenes Gewichtheben-Spiel -> Referenz und Anker der Schicht.
     // FORMAT-VARIANTEN (30.11.): als Goal-Line-Stand gezogenes Football-Spiel -> Referenz und Anker des Goal-Line-Stands.
     if (disc === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "neu";
@@ -448,7 +448,7 @@ export default function ArenaHudErlebnis({
     // FORMAT-VARIANTEN (29.11.): als Dreier-Shootout gezogenes Spiel -> Referenz und Anker des Dreiers.
     if (disc === "basketball") {
       const bf = basketballFormatVarianteFuer(gameState, matchdayId) ?? basketballFormatFuer(gameState, matchdayId);
-      return bf === "defense" && spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : bf;
+      return (bf === "defense" || bf === "rang") && spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : bf;
     }
     if (disc === "breaking") return breakingFormatFuer(gameState, matchdayId) === "gauntlet" ? "alt" : "neu";
     // KAMPF-REGEL (28.11., lib/resolve/kampf-regel.ts): TDM-Gefecht mit der alten Zielwahl -> alte Referenz und Anker.

@@ -38,7 +38,7 @@ services:
         # Server-Schalter OLY_BASKETBALL_PUSTE. Leer = neue Regel.
         NEXT_PUBLIC_OLY_BASKETBALL_PUSTE: ${NEXT_PUBLIC_OLY_BASKETBALL_PUSTE:-${OLY_BASKETBALL_PUSTE:-}}
         # Basketball-Regel "defense" (28.11., lib/resolve/basketball-regel.ts): derselbe Weg, ohne eigenen Wert gilt der
-        # Server-Schalter OLY_BASKETBALL_REGEL. Leer = Defense-Regel.
+        # Server-Schalter OLY_BASKETBALL_REGEL. Leer = Regel "rang" (07.12.), "defense" = Regel vom 28.11.
         NEXT_PUBLIC_OLY_BASKETBALL_REGEL: ${NEXT_PUBLIC_OLY_BASKETBALL_REGEL:-${OLY_BASKETBALL_REGEL:-}}
         # Hockey-Rollen (28.11., lib/resolve/hockey-rollen.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_HOCKEY_ROLLEN. Leer = Rollen-Regel.
@@ -252,7 +252,7 @@ services:
       # fuer alle Teams), "besitz" = Rueckweg auf Phase 1a (Lager/Truhen/Ruhm ohne Wirkung), "aus" = ab dem naechsten gewerteten Spieltag aus, "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.
       OLY_AUSRUESTUNG: ${OLY_AUSRUESTUNG:-}
-      # Phase 2: Deckel (Standard 8, Eignungspunkte je Spieler und Disziplin) und Regler (Standard 1,0) gehen beim naechsten Wechsel in den Stempel.
+      # Phase 2: Deckel (Standard 8, Eignungspunkte je Spieler und Disziplin) und Regler (Standard 0,35 seit 07.12.) gehen beim naechsten Wechsel in den Stempel.
       OLY_AUSRUESTUNG_DECKEL: ${OLY_AUSRUESTUNG_DECKEL:-}
       OLY_AUSRUESTUNG_REGLER: ${OLY_AUSRUESTUNG_REGLER:-}
       # Liga-Draft (Draft-Seite, #1619/#1623, docs/design/draft-neubau-kern-18-11.md): DIESELBE Falle wie oben -- ohne diese

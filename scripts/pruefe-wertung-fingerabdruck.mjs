@@ -61,6 +61,10 @@
 // Der Motor rechnet ohne Umschlag-Feld `gewichthebenFormat` die sechs Hantel-Duelle -- GESAMT bewegt sich nicht. Die Schicht steht als eigene
 // Summe `GEWICHTHEBEN-SCHICHT` AUSSERHALB von GESAMT: je Saat `spieleBuehneHeben gewichtheben/schicht` (Team-Score = Silo-kg) und
 // `.../schicht-solo` (Solo-Duelle, Slot gegen Slot) -- Seitenstand, Boxscore (Tragenoten), Silo-kg je Seite.
+// GESAMT-STAND (07.12., Basketball-Regel "rang", docs/design/basketball-rho-sym-07-12.md): `GESAMT 4d715e0e0437 (93)`; gegenueber
+// `7149de1b9551` aendern sich NUR `spiele basketball 1|7|42` (-> ea7611d60e8f/2f88474265c5/6586a572f3c5). Die Regel "defense" steht als
+// `BASKETBALL-RANG-ALT 636baebe474f` (drei Zeilen `spiele basketball/rang-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT;
+// SPIELZEIT-ALT bleibt `adac32a8d9b9` (Basketball-Zeilen dort unter basketballRang("aus")).
 // GESAMT-STAND (29.11., Hockey-Rollen mit Pp-Runde, docs/design/hockey-rollen-bau-28-11.md): `GESAMT 14f05085891d (93)` auf main mit der
 // Buehnen-Runde `04d6b45ae3ee`; es aendern sich NUR `spiele hockey 1|7|42` (-> 61abc6949cc7/0a5906b97aeb/90f40ebd443e), HOCKEY-ROLLEN-ALT bleibt.
 // Davor (28.11., Hockey-Rollen ohne Rezept der Regel): `GESAMT e69419d0a7aa (93 Eintraege)` auf main mit der
@@ -363,6 +367,15 @@ try {
       catch (e) { defenseAlt.push([`spiele basketball/defense-alt ${s}`, "FEHLER " + String(e)]); }
       finally { A.basketballRegel(null); }
     }
+    // BASKETBALL OHNE RANG-PAKET (Rueckweg seit Basketball-Regel "rang", 07.12., docs/design/basketball-rho-sym-07-12.md): eigene
+    // Eintraege AUSSERHALB von GESAMT; GESAMT rechnet Basketball mit der Regel "rang" (Motor-Vorgabe). Die Regel "defense" (Stand 28.11.
+    // mit der gekuerzten Spielzeit) muss die frueheren `spiele basketball`-Zeilen treffen (958c1504c74c/74bc5c503454/2129ca6a3ebe).
+    const rangAlt = [];
+    if (A.basketballRang) for (const s of SAATEN) {
+      try { A.basketballRang("aus"); rangAlt.push([`spiele basketball/rang-alt ${s}`, A.spiele("basketball", s)]); }
+      catch (e) { rangAlt.push([`spiele basketball/rang-alt ${s}`, "FEHLER " + String(e)]); }
+      finally { A.basketballRang(null); }
+    }
     // HOCKEY OHNE ROLLEN-REGEL (Rueckweg seit Hockey-Rollen, 28.11., docs/design/hockey-rollen-bau-28-11.md): eigene Eintraege
     // AUSSERHALB von GESAMT; GESAMT rechnet Hockey mit der Regel "rollen" (Motor-Vorgabe). Die Torwart-Regel vom 22.11. ohne
     // Rollen (kein xGV, keine erwarteten Vorlagen, kein Rollen-Verhalten) muss die frueheren `spiele hockey`-Zeilen treffen.
@@ -548,10 +561,13 @@ try {
     // SPIELZEIT-REGEL (30.11., docs/design/lange-disziplinen-kuerzen-30-11.md): GESAMT rechnet die gekuerzte Spielzeit (Motor-Vorgabe "kurz").
     // Die alte Spielzeit (Rueckweg OLY_SPIELZEIT=alt) als `SPIELZEIT-ALT` AUSSERHALB von GESAMT -- die Zeilen muessen die frueheren
     // GESAMT-Zeilen (`spiele hockey|basketball|gewichtheben 1|7|42`, `spiele spurt/hatz`, `spieleBuehneHeben gewichtheben`) treffen.
+    // BASKETBALL (07.12., Regel "rang"): die Basketball-Zeilen rechnen mit basketballRang("aus"), also die echte Altkombination
+    // "defense" plus alte Spielzeit (a62d94a20e86/27d3c5a79b5f/051918eb90a5); "rang" mit alter Spielzeit entsteht nur ueber eine Notbremse.
     const spielzeitAlt = [];
     if (A.spielzeit) {
+      const ohneRang = (f) => { if (!A.basketballRang) return f(); A.basketballRang("aus"); try { return f(); } finally { A.basketballRang(null); } };
       const zeilen = [
-        ...["hockey", "basketball", "gewichtheben"].map((d) => [`spiele ${d}`, (s) => A.spiele(d, s)]),
+        ...["hockey", "basketball", "gewichtheben"].map((d) => [`spiele ${d}`, (s) => (d === "basketball" ? ohneRang(() => A.spiele(d, s)) : A.spiele(d, s))]),
         ["spiele spurt/hatz", (s) => { A.bahnFlags({ spurtFormat: "hatz" }); try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); } }],
         ["spieleBuehneHeben gewichtheben", (s) => A.spieleBuehneHeben("gewichtheben", s)],
       ];
@@ -624,7 +640,7 @@ try {
       catch (e) { tdmSerieMax5.push(["disziplinProbe tdm/max5", "FEHLER " + String(e)]); }
       finally { A.tdmSerieMax(null); }
     }
-    return { dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -641,6 +657,8 @@ try {
   if (ergebnis.pusteAlt?.length) console.log(`BASKETBALL-PUSTE-ALT ${h(ergebnis.pusteAlt)} (${ergebnis.pusteAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.defenseAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.defenseAlt?.length) console.log(`BASKETBALL-DEFENSE-ALT ${h(ergebnis.defenseAlt)} (${ergebnis.defenseAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.rangAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.rangAlt?.length) console.log(`BASKETBALL-RANG-ALT ${h(ergebnis.rangAlt)} (${ergebnis.rangAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.rollenAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.rollenAlt?.length) console.log(`HOCKEY-ROLLEN-ALT ${h(ergebnis.rollenAlt)} (${ergebnis.rollenAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.shootout || []) console.log(`${h(wert)}  ${name}`);

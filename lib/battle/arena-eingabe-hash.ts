@@ -142,6 +142,8 @@ export function berechneArenaEingabeHash(input: {
       // BASKETBALL-REGEL "DEFENSE" (28.11., lib/resolve/basketball-regel.ts): nur wenn sie gilt -- ein Vorlauf mit der Regel
       // "puste" behaelt seinen bisherigen Hash.
       ...(input.disciplineId === "basketball" && basketballFormatFuer(input.gameState, input.matchdayId) === "defense" ? { basketballRegel: "defense" } : {}),
+      // BASKETBALL-REGEL "RANG" (07.12.): eigener Wert, damit ein Vorlauf mit der Regel "defense" seinen Hash behaelt.
+      ...(input.disciplineId === "basketball" && basketballFormatFuer(input.gameState, input.matchdayId) === "rang" ? { basketballRegel: "rang" } : {}),
       // HOCKEY-ROLLEN (28.11., lib/resolve/hockey-rollen.ts): nur wenn sie gilt -- ein Vorlauf ohne Rollen behaelt seinen Hash.
       ...(input.disciplineId === "hockey" && hockeyFormatFuer(input.gameState, input.matchdayId) === "rollen" ? { hockeyRollen: "rollen" } : {}),
       // HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur im Shootout -- ein Feldspiel-Vorlauf behaelt seinen Hash.

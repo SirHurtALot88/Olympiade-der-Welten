@@ -107,3 +107,42 @@ Arbeitsauftrag, kein Geschmacksthema. Die Ersatz-Reihenfolge steht im Audit
 `docs/design/pixellab-nur-neue-assets-audit-17-11.md` (Wellen A/B/C) und im HYROX-Optikkonzept
 `docs/design/hyrox-optik-konzept-17-11.md`. Chris hat am 17.11. zusätzlich HUD, Effekte und den
 Schiedsrichter (als einzige freigegebene neue Figur) ausdrücklich in den PixelLab-Stil einbezogen.
+
+## Figuren: Maßstab ist das Originalbild, QS der Standfigur vor jeder Animation (Chris, 07.12.)
+
+Wörtlich: „kannst du als referenz nicht das ursprüngliche BILD nehmen anstatt die ursprüngliche figur? so wollen wir das ja
+generell machen und daran müssen wir messen. Und sinnvoll wäre eh immer eine QS zu machen beim generieren BEVOR man dann in die
+animationen geht, also immer nur den stillstehenden charakter zeigen und animationen nur wenn der wirklich aussieht wie die vorlage.“
+
+- **Vorlage jeder Figur ist das Originalbild** (Porträt/Konzeptbild des Spielers), nicht eine schon vorhandene Pixel-Figur.
+  Treue wird immer gegen dieses Bild gemessen.
+- **Zwei Stufen:** erst nur die Standfigur (alle Richtungen) erzeugen, im Vergleichsbogen neben dem Originalbild zeigen und
+  prüfen (Silhouette, Farben, Merkmale, Körperform – z. B. keine Beine bei Schlangen-/Fischwesen). **Animationen werden erst
+  bestellt, wenn die Standfigur die Vorlage trifft.** Trifft sie nicht: Standfigur neu, keine Animationen auf einen Fehlgriff.
+- Animationskosten bleiben das Maß: eine Animation darf je Richtung nur 1 Generation kosten (Chris, 07.12.: „wichtig ist nur
+  dass die animationen pro richtung immer 1 kosten! das ist das teure am ende!“). Messgrundlage und Grenzen je Größe:
+  `docs/design/pixellab-stilprobe-figuren-07-12.md`.
+- **Größe: 80×80 Chibi bleibt Standard** (Chris, 07.12., nach der 168er-Probe: „ok bleib beim alten chibi look mit 80px“).
+  168 über `create-character-pro` ist erprobt (Basis 25, Animation 1 je Richtung bei 12 Bildern), aber nur für Ausnahmen wie
+  echte Nahaufnahmen; v3 nicht für Figuren (nimmt kein Bild als Vorlage).
+- **Ausdruck wie im Bild:** Ist das Originalbild brutal, blutig oder böse, wird die Figur genauso gebaut (Chris, 07.12.:
+  „bitte auch so brutal bauen wie auf dem bild“) – ausdrücklich in den Prompt schreiben, in der QS prüfen, nicht „brav“.
+
+## Figuren: Eigenheiten des Charakters in Figur und Bewegung (Chris, 07.12.)
+
+Wörtlich: „die charaktere haben ihre eigenheiten und diese soll man auch in der fertigen figur oder ihren angriffen
+bewegungen etc wiederfinden“.
+
+- **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
+  Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
+  Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
+- **Standfigur:** die Markenzeichen müssen in allen Richtungen sichtbar sein (QS-Punkt).
+- **Animationen:** Angriff, Treffer, Tod und, wo es passt, Walk greifen die Eigenheit auf (Eclair-Wurf, Stockhieb und
+  Zigarrenrauch, Kadaver als Waffe, Zerfall in Bausteine beim Tod) statt generischer Bewegungen. Die Aktionsbeschreibung je
+  Animation steht vor der Bestellung im Doku-Abschnitt der Figur.
+- Was die Engine nicht als Sprite-Animation abbilden kann (z. B. ein fliegendes Wurfgeschoss), wird als Requisite/VFX
+  vorgeschlagen; Requisiten und VFX sind frei bestellbar.
+
+## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
+
+Chris am 07.12., wörtlich: „bitte prüfe changes bei pixellab ob es dinge gibt die unsere vorgaben verändern könnten, das muss immer gemacht werden wenn ich neues budget freigebe bzw iwr einen neuen monat buchen, kann ja sein dass es verbesserungen gab etc“. **Immer wenn Chris neues PixelLab-Budget freigibt oder einen neuen Monat bucht, prüft ein Agent vor der ersten Bestellung die Neuerungen** (nur lesen, nichts bestellen): OpenAPI und `llms.txt` auf `api.pixellab.ai`, MCP-Doku, Preis-/AGB-Seiten, `GET /v2/balance` und `GET /v2/pro-flash/cost`, dazu Abgleich der von unseren Skripten genutzten Endpunkte und Felder. Ergebnis: neues Prüfdokument `docs/design/pixellab-neuerungen-<TT-MM>.md` nach der Vorlage `docs/design/pixellab-neuerungen-07-12.md` (Quellen mit Abrufdatum, Änderungen, je „betrifft uns?“ und Empfehlung); Skriptänderungen nur als Empfehlung, bestellt wird erst danach.

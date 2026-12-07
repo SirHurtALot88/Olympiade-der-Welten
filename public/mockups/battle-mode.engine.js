@@ -13913,8 +13913,41 @@
   // damit auch Awareness/Spirit/Intelligenz, die Attribute, die heute unter ihrem Matrixgewicht liegen.
   const bbDeckAbwehr=(v)=>{ const a=bbDef(v).antiz; return a?(1-bbR.kontestAntiz)*v.ABWEHR+bbR.kontestAntiz*(a-bbR.antizVersatz):v.ABWEHR; };
   const BB_TO_WORT={abgefangen:"abgefangen",amMann:"am Mann",fehlpass:"Fehlpass",schritt:"Schritte",aus:"Aus",offensivfoul:"Offensivfoul"};
+  // ===================================================================================
+  // BASKETBALL-REGEL "RANG" (07.12., docs/design/basketball-rho-sym-07-12.md). Anlass: mit symmetrischer Aufstellung
+  // (beide Seiten stellen ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,840 auf 0,696, unter die Schranke
+  // 0,75. Diagnose: der Spielerwert streut je Spiel fast so stark wie die Eignung selbst (Signal 26,8 zu Rauschen 25,6), und
+  // der groesste Gleichmacher ist der Beteiligungsboden der Pass-Lotterie (22.11., Maru-Fall): er gab JEDEM Anspielpartner
+  // pauschal die Haelfte des mittleren Passgewichts dazu und verteilte damit Wuerfe unabhaengig vom Koennen.
+  // Zwei Stellschrauben, beide nur Basketball, beide ohne neues Matrixgewicht und ohne neuen rr()-Aufruf:
+  //   rebKappa   Rebound-Gerangel: losGewicht(ZWEITCHANCE) mit Exponent 5 statt 3 -- der bessere Rebounder setzt sich
+  //              oefter durch (Achse 2 des Ausbox-Kommentars), REB_BOXOUT (Achse 1) bleibt.
+  //   bodenNach  der Beteiligungsboden gilt nur noch fuer Mitspieler, die seit `bodenNach` Sekunden Spielzeit nicht mehr
+  //              angespielt wurden -- er holt Zuschauer ins Spiel (Maru-Fall), statt die ganze Verteilung zu verflachen.
+  // Gemessen und verworfen: Pass-Lotterie steiler (USAGE_KAPPA 3 statt 2) hob rho weiter, kostete aber Pp (31,5 statt 20,4 bei
+  // n=12: charisma und speed fielen, torment stieg); Erwartungs-Buchung von Rebounds/Assists (xAnteil wie B2) brachte mit den
+  // beiden Stellschrauben nichts mehr.
+  // Rueckweg: Stempel `seasonState.basketballRegel` (lib/resolve/basketball-regel.ts), Kader-Umschlag
+  // `formatByDisciplineId.basketball`: "defense" = Regel vom 28.11. ohne dieses Paket; "rang" oder fehlend = dieses Paket.
+  // Messhebel `basketballRang("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_RANG_KONSTANTE={an:true, rebKappa:5, bodenNach:60};
+  let BB_RANG={...BB_RANG_KONSTANTE};
+  let BB_RANG_EXPLIZIT=false;
+  // Die Rang-Regel DIESES Spiels (null = Regel ohne Paket). Gesetzt in bbNeuesSpiel.
+  let bbRang=null;
+  // Spielzeit, zu der ein Spieler zuletzt aus der Pass-Lotterie gezogen wurde (WeakMap, kein Spielerfeld: Fingerabdruck).
+  let BB_ANGESPIELT=new WeakMap();
+  function bbRangAn(){
+    if(!bbRegelAn())return false;  // das Paket setzt auf der Defense-Regel auf
+    if(BB_RANG_EXPLIZIT)return BB_RANG.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
+    return f==="defense"?false:BB_RANG.an;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
+    bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
   }
@@ -15825,6 +15858,18 @@
       return vorher;
     },
     basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // BASKETBALL-REGEL "RANG" (07.12.) -- MESSHEBEL, Muster `basketballRegel`: `basketballRang("aus"|"defense"|obj|null)`.
+    // "aus"/"defense" = Rueckweg (Defense-Regel vom 28.11. ohne das Paket), Objekt = Ueberschreibung (flach), null = Spielkonstante
+    // bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRang:(r)=>{
+      const vorher={...BB_RANG,explizit:BB_RANG_EXPLIZIT};
+      BB_RANG_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="defense"||r==="alt")BB_RANG={...BB_RANG_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")BB_RANG={...BB_RANG_KONSTANTE,...r};
+      else BB_RANG={...BB_RANG_KONSTANTE};
+      return vorher;
+    },
+    basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
@@ -18736,6 +18781,13 @@
     if(boden>0){
       let sw=0; for(const m of mitspieler)sw+=Math.max(0.01,passGewicht(m));
       const zusatz=boden*sw/mitspieler.length;
+      // BASKETBALL-REGEL "RANG" (07.12., s. BB_RANG_KONSTANTE): der Boden nur fuer Mitspieler, die seit `bodenNach` s nicht mehr
+      // angespielt wurden. Ohne die Regel (bbRang null) zeichengleich der alte Aufruf.
+      if(bbRang){
+        const wahl=gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+((fsT-(BB_ANGESPIELT.get(m)||0))>=bbRang.bodenNach?zusatz:0));
+        BB_ANGESPIELT.set(wahl,fsT);
+        return wahl;
+      }
       return gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+zusatz);
     }
     return gewichtetesLosNach(mitspieler,passGewicht);
@@ -21572,7 +21624,8 @@
           // der Faktor exakt 1 und die Zeile rechnerisch nicht vorhanden.
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
-            k=>losGewicht(k.ZWEITCHANCE)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
+            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)
@@ -53086,8 +53139,19 @@
     }catch(err){ bodenCacheT=false; return false; }
   }
   let takeshiPublikumAn=false;
+  // BURGHOF-KULISSEN (PixelLab 07.12., docs/design/pixellab-kulissen-07-12.md): Hof-Boden, Wappen, Brunnen, Galerie, Feuerkoerbe,
+  // Standarten, Treppenturm, Marktstand und das Doppelfluegel-Tor. Eigener Ordner /sprites/arena/takeshi-hof/, geladen beim ersten
+  // Takeshi-Bild und in aBild eingetragen (aDa()/aMust() und der Boden-Cache zaehlen sie mit). Fehlt ein Bild, bleibt die alte Zeichnung.
+  const TK_HOF_TEILE=["hof_boden","hof_boden_ziegel","hof_boden_dunkel","hof_wappen","hof_brunnen","hof_fackel","hof_galerie","hof_standarte",
+    "hof_treppe","hof_karren","hof_tor","hof_torfluegel_l","hof_torfluegel_r"];
+  let tkHofGeladen=false;
+  function tkHofLaden(){
+    if(tkHofGeladen||typeof Image==="undefined")return; tkHofGeladen=true;
+    for(const n of TK_HOF_TEILE){ const im=new Image(); im.src="/sprites/arena/takeshi-hof/"+n+".png"; aBild[n]=im; }
+  }
   function bodenTakeshiRoute(){
     if(!takeshiPublikumAn){ tonLoopStart("takeshis-castle"); takeshiPublikumAn=true; }
+    if(BA().innenhof)tkHofLaden();
     const R=routeTabelle(), z=cam.zoom, breite=BA().routeBreite||56, t=rennT;
     // GEOMETRIE (rein rechnerisch, zeichnet nichts): Zonen, Huellen von See/Hang/Hof. Steht VOR dem
     // Boden-Cache, weil Wellen, Baeume und Fallen dieselben Werte brauchen (Welle 4, 22.11.).
@@ -53106,6 +53170,19 @@
     if(hSee){ hSee.cy+=14; hSee.ry=Math.min(hSee.ry,hSee.cy-(e.y+18)); }   // nie bis unter die Burgmauer
     const baeume=["baum_1","baum_2","baum_3","baum_4"].filter(aDa);
     let wald_=null;
+    // BURGHOF (Kurs weit): feste Orte der Hof-Kulissen in Weltpixeln. hofMy = Unterkante der Zinnenmauer, hofX0 = Beginn der Hofmauer
+    // oestlich der Burg, Aussentor (hofG) wo die Route x = W ueberschreitet. Feuerkoerbe stehen am Mauerfuss, an beiden Toren und im
+    // Streifen zwischen den zwei Bahnen; ihr Lichtschein wird je Bild gezeichnet (zeichneFeuer), alles andere liegt im Boden-Cache.
+    const hofAn=!!BA().innenhof, hofWW=W*(BA().weltF||1), hofMy=Math.round(e.y)+10, hofX0=Math.round(e.x)+48+320, hofFeuer=[];
+    let hofG=null;
+    if(hofAn){
+      let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
+      const g=routeXY(gs); hofG={x:Math.round(g.x),y:Math.round(g.y)};
+      for(let x=hofX0+80;x<hofWW-60;x+=160)if(Math.round((x-hofX0-80)/160)%3!==1&&(x-hofX0-400)%960!==0)hofFeuer.push([x,hofMy+17,.8]);   // am Mauerfuss (nicht vor Galerien und Treppentuermen)
+      for(const dx of [-205,196])hofFeuer.push([Math.round(e.x)+dx,hofMy+20,.9]);                                         // Haupttor
+      hofFeuer.push([hofG.x-46,hofG.y-breite/2-4,.9],[hofG.x+50,hofG.y-breite/2-4,.9]);                                   // Aussentor
+      for(let x=W*1.17;x<hofWW-W*0.34;x+=215){ const mitte=(H*0.57+breite/2+H*0.88-breite/2)/2; hofFeuer.push([Math.round(x),Math.round(mitte+24),.75]); }   // zwischen den Bahnen
+    }
     // STATISCHER BODEN (Schritte 1-7: Wiese, Zonen, Route, Bauten, Waldplatzierung, Tor, Burg). Nimmt den
     // Zeichenkontext als PARAMETER (Schatten auf `ctx`), damit derselbe Code einmal in eine Offscreen-Leinwand
     // (takeshiBodenZeichnen) und im Notfall direkt auf die Hauptleinwand laufen kann. Wellen (Zeit t) laufen
@@ -53165,11 +53242,27 @@
     ell(hHof,M("boden_pflaster","#a08050"));
     // KURS WEIT: der BURGHOF als Kopfsteinpflaster-Flaeche hinter dem Aussentor (x ab 1,0 W) bis zum Ostwall, unter der Zinnenmauer.
     if(BA().innenhof){ const hx0=W*0.78, hy0=H*0.36;   // ab dem linken Burgfluegel (x = 1,10 W - 370 px), sonst bleibt unter der Mauer ein Wiesenstreifen
-      ctx.fillStyle=M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      const hofM=aMust("hof_boden");
+      ctx.fillStyle=hofM||M("boden_pflaster","#a08050"); ctx.fillRect(hx0,hy0,WW-hx0+W,H*1.2);
+      if(!hofM){
       ctx.strokeStyle="rgba(50,32,16,.22)"; ctx.lineWidth=1; ctx.beginPath();
       for(let x=hx0+40;x<WW+W;x+=72){ ctx.moveTo(x,hy0); ctx.lineTo(x,H+90); }
       for(let y=hy0+30;y<H+90;y+=44){ ctx.moveTo(hx0,y); ctx.lineTo(WW+W,y); }
       ctx.stroke();
+      } else {
+        // HOF-BODEN (PixelLab 07.12.): graue Platten, Ziegelband am Mauerfuss, Wappenplatz im Vorhof, weiche Lichtinseln und der
+        // Schlagschatten der Zinnenmauer (Licht von oben links wie bei allen Bauten der Karte).
+        const zg=aMust("hof_boden_ziegel"), wx=W*0.878, wy=H*0.615;
+        if(zg){ ctx.fillStyle=zg; ctx.fillRect(hx0,hofMy,WW-hx0+W,14);
+          ctx.beginPath(); ctx.arc(wx,wy,78,0,6.283); ctx.arc(wx,wy,60,0,6.283,true); ctx.fill();
+          ctx.strokeStyle="rgba(30,20,14,.5)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(wx,wy,78,0,6.283); ctx.moveTo(wx+60,wy); ctx.arc(wx,wy,60,0,6.283); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(hx0,hofMy+14.5); ctx.lineTo(WW+W,hofMy+14.5); ctx.stroke(); }
+        if(aDa("hof_wappen")){ const wp=aBild.hof_wappen; ctx.drawImage(wp,Math.round(wx-wp.naturalWidth/2),Math.round(wy-wp.naturalHeight/2)); }
+        for(let i=0;i<7;i++){ const lx=hx0+140+i*(WW-hx0)/7, ly=H*(i%2?0.73:0.47), lg=ctx.createRadialGradient(lx,ly,10,lx,ly,170);
+          lg.addColorStop(0,"rgba(255,236,190,.16)"); lg.addColorStop(1,"rgba(255,236,190,0)"); ctx.fillStyle=lg; ctx.fillRect(lx-170,ly-170,340,340); }
+        const ms=ctx.createLinearGradient(0,hofMy,0,hofMy+34); ms.addColorStop(0,"rgba(12,10,20,.42)"); ms.addColorStop(1,"rgba(12,10,20,0)");
+        ctx.fillStyle=ms; ctx.fillRect(hx0,hofMy,WW-hx0+W,34);
+      }
       ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(hx0-7,hy0,7,H*1.2);
       ctx.fillStyle=M("boden_wald","#1f3a2a"); ctx.beginPath(); ctx.ellipse(W*1.62,-H*0.02,W*0.75,H*0.26,0,0,6.283); ctx.fill(); }
     if(hSee){
@@ -53270,6 +53363,7 @@
         const d=Math.min(nahe(x,y),nahe(x,y-30));
         if(d<breite*0.5+22)continue;
         if(!BA().innenhof&&x>W*0.42&&y<H*0.36)continue;                   // Platz fuer die Burg (Kurs weit: die Burg steht im Hof)
+        if(BA().innenhof&&x>W*0.78-12&&y>H*0.36-46)continue;              // Kurs weit: kein Baum auf dem Pflaster des Vorhofs (07.12.)
         if(inEll(hSee,x,y,1.2)||inEll(hSee,x,y-30,1.2)||inEll(hHof,x,y,1.05)||inEll(hHof,x,y-30,1.05))continue;
         if((BA().tuempel||[]).some(([fx,fy,rx,ry])=>Math.hypot((x-fx*W)/(rx+12),(y-fy*H)/(ry+12))<1
           ||Math.hypot((x-fx*W)/(rx+12),(y-30-fy*H)/(ry+12))<1))continue;
@@ -53301,10 +53395,17 @@
       const mw=aBild.burg_mauer, tw=aBild.burg_turm, tor=aBild.burg_tor, top=by-140;
       for(const k of [0,1]){ ctx.drawImage(mw,bx-48-160*(k+1),top+86); ctx.drawImage(mw,bx+48+160*k,top+86); }
       ctx.drawImage(tw,bx-48-320-30,top-8); ctx.drawImage(tw,bx+48+320-40,top-8);
-      ctx.drawImage(tor,bx-48,top);
-      if(aDa("deko_banner")){const bn=aBild.deko_banner; for(const x of [bx-150,bx+150])ctx.drawImage(bn,0,0,96,80,x-48,top+20,96,80);}
+      const hofTor=hofAn&&aDa("hof_tor");
+      if(hofTor){
+        // HAUPTTOR (PixelLab 07.12.): echtes Doppelfluegel-Tor mit zwei Wachtuermen; die Durchfahrt liegt auf dem Routenende, dahinter Dunkel.
+        const ht=aBild.hof_tor, tx=bx-93, ty=by+12-ht.naturalHeight;
+        const dg=ctx.createLinearGradient(0,ty+91,0,ty+151); dg.addColorStop(0,"#0c0a10"); dg.addColorStop(1,"#2a2018");
+        ctx.fillStyle=dg; ctx.fillRect(tx+76,ty+88,34,64);
+        ctx.drawImage(ht,tx,ty);
+      } else ctx.drawImage(tor,bx-48,top);
+      if(aDa("deko_banner")){const bn=aBild.deko_banner; for(const x of (hofTor?[bx-190,bx+190]:[bx-150,bx+150]))ctx.drawImage(bn,0,0,96,80,x-48,top+20,96,80);}
       for(const [n,dx,dy] of [["deko_pranger",-150,-6],["deko_stock",-96,6],["deko_holz",70,-2],["falle_fass",130,-24]]){
-        if(aDa(n))ctx.drawImage(aBild[n],bx+dx,by+dy); }
+        if(aDa(n))ctx.drawImage(aBild[n],bx+dx+(hofTor?(dx<0?-44:34):0),by+dy); }
       const zl=routeXY(0.985); ctx.setLineDash([6,6]); ctx.lineWidth=3; ctx.strokeStyle="#fff";
       ctx.beginPath(); ctx.moveTo(zl.x-zl.nx*breite/2,zl.y-zl.ny*breite/2);
       ctx.lineTo(zl.x+zl.nx*breite/2,zl.y+zl.ny*breite/2); ctx.stroke(); ctx.setLineDash([]);
@@ -53315,14 +53416,40 @@
         for(let x=bx+48+320+480;x<WW+40;x+=480){ ctx.drawImage(tw,Math.round(x-48),top-8);
           if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,Math.round(x-48),top+60,96,80);} }
         ctx.drawImage(tw,Math.round(WW-70),top-8);
-        let gs=0.40; for(let q=0.30;q<0.6;q+=0.002){ if(routeXY(q).x>=W){ gs=q; break; } }
-        const g=routeXY(gs), gx=Math.round(g.x), gy=Math.round(g.y);
+        const gx=hofG.x, gy=hofG.y, hofNeu=aDa("hof_torfluegel_l")&&aDa("hof_torfluegel_r");
+        // HOFMAUER (PixelLab 07.12.): Zuschauergalerien im mittleren Mauerfeld zwischen zwei Tuermen, Treppentuerme und Standarten davor
+        if(aDa("hof_galerie")){ const ga=aBild.hof_galerie;
+          for(let x=bx+48+320+160;x<WW-200;x+=480)ctx.drawImage(ga,Math.round(x+80-ga.naturalWidth/2),hofMy-ga.naturalHeight); }
+        if(aDa("hof_treppe")){ const tr=aBild.hof_treppe;
+          for(let x=bx+48+320+400;x<WW-200;x+=960)ctx.drawImage(tr,Math.round(x-tr.naturalWidth/2),hofMy+22-tr.naturalHeight); }
+        if(aDa("hof_standarte")){ const sd=aBild.hof_standarte;
+          for(let x=bx+48+320+320;x<WW-120;x+=480){ ctx.globalAlpha=0.22; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(x+4,hofMy+26,12,4,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
+            ctx.drawImage(sd,Math.round(x-sd.naturalWidth/2),hofMy+27-sd.naturalHeight); } }
+        // VORHOF westlich des Haupttors: Wappenplatz und Marktstand an der Mauer; der BRUNNEN steht in der Kehre am Ostwall, das Feld laeuft um ihn herum
+        const schatten=(x,y,rx,ry)=>{ ctx.globalAlpha=0.24; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(x+5,y,rx,ry,0,0,6.283); ctx.fill(); ctx.globalAlpha=1; };
+        if(aDa("hof_brunnen")){ const br=aBild.hof_brunnen, fx=Math.round(W*1.985), fy=Math.round(H*0.805), bw=br.naturalWidth*.85, bh=br.naturalHeight*.85; schatten(fx,fy-5,40,11); ctx.drawImage(br,Math.round(fx-bw/2),Math.round(fy-bh),bw,bh); }
+        if(aDa("hof_karren")){ const ka=aBild.hof_karren, kx=Math.round(W*0.80), ky=hofMy+58; schatten(kx,ky-4,24,7); ctx.drawImage(ka,kx-Math.round(ka.naturalWidth/2),ky-ka.naturalHeight); }
+        // AUSSENTOR (Uebergang von Abschnitt 1 zu 2): Torturm noerdlich des Wegs, Schwelle aus dunklem Pflaster, die zwei Torfluegel stehen offen
         ctx.drawImage(tw,gx-48,gy-34-150);
+        if(hofNeu){
+          const sw=aMust("hof_boden_dunkel"); ctx.fillStyle=sw||"#3a3a44"; ctx.fillRect(gx-9,gy-breite/2-6,18,breite+12);
+          ctx.strokeStyle="rgba(10,8,12,.6)"; ctx.lineWidth=1; ctx.strokeRect(gx-9.5,gy-breite/2-6.5,19,breite+13);
+          const fl=aBild.hof_torfluegel_l, fr=aBild.hof_torfluegel_r;
+          ctx.drawImage(fl,gx-4,Math.round(gy-breite/2+6-fl.naturalHeight));                                        // Nordfluegel am Turmfuss
+          ctx.drawImage(fr,gx-2,Math.round(gy+breite/2+40-fr.naturalHeight));                                       // Suedfluegel jenseits des Wegs
+          if(aDa("hof_standarte")){ const sd=aBild.hof_standarte; ctx.drawImage(sd,gx-92,Math.round(gy-breite/2-2-sd.naturalHeight)); }
+        } else {
         ctx.strokeStyle="#4a3320"; ctx.lineWidth=6; ctx.lineCap="square";
         ctx.beginPath(); ctx.moveTo(gx,gy-34); ctx.lineTo(gx,gy+breite/2+6); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(gx-6,gy-breite/2-4); ctx.lineTo(gx-6,gy+breite/2+6); ctx.stroke();
         ctx.lineWidth=3; ctx.strokeStyle="#e8c23a"; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(gx-3,gy-breite/2); ctx.lineTo(gx-3,gy+breite/2); ctx.stroke(); ctx.setLineDash([]);
         if(aDa("deko_banner")){const bn=aBild.deko_banner; ctx.drawImage(bn,0,0,96,80,gx-78,gy-130,96,80);}
+        }
+        // FEUERKOERBE (Bild im Cache, Lichtschein je Bild in zeichneFeuer)
+        if(aDa("hof_fackel")){ const fk=aBild.hof_fackel;
+          for(const [fx,fy,fs] of hofFeuer){ const fw=fk.naturalWidth*fs, fh=fk.naturalHeight*fs;
+            ctx.globalAlpha=0.24; ctx.fillStyle="#0a0e08"; ctx.beginPath(); ctx.ellipse(fx+3,fy-1,9,3,0,0,6.283); ctx.fill(); ctx.globalAlpha=1;
+            ctx.drawImage(fk,Math.round(fx-fw/2),Math.round(fy-fh),fw,fh); } }
       }
     }
     };
@@ -53332,11 +53459,20 @@
       for(let k=0;k<8;k++){const ph=(t*0.4+k*0.125)%1; ctx.beginPath();
         ctx.ellipse(hSee.cx+(bodenSaat(k+900)-0.5)*hSee.rx*1.3,hSee.cy+(bodenSaat(k+950)-0.5)*hSee.ry*1.3,4+ph*12,2+ph*5,0,0,6.283); ctx.stroke();}
       ctx.restore(); };
+    // LICHT DER FEUERKOERBE (Burghof, 07.12.): flackernder warmer Schein um jede Flamme, je Bild ueber dem Boden-Cache. Reine Anzeige.
+    const zeichneFeuer=()=>{ if(!hofFeuer.length||!aDa("hof_fackel"))return;
+      ctx.save(); ctx.globalCompositeOperation="lighter";
+      hofFeuer.forEach(([fx,fy,fs],i)=>{ const cy=fy-56*fs, fl=0.5+0.5*Math.sin(t*9+i*2.1)*Math.sin(t*5.3+i), r=30+6*fl;
+        const lg=ctx.createRadialGradient(fx,cy,2,fx,cy,r); lg.addColorStop(0,"rgba(255,190,90,"+(0.34+0.12*fl).toFixed(3)+")"); lg.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.fillStyle=lg; ctx.fillRect(fx-r,cy-r,2*r,2*r);
+        const bg=ctx.createRadialGradient(fx,fy,2,fx,fy,r*1.25); bg.addColorStop(0,"rgba(255,170,70,"+(0.13+0.05*fl).toFixed(3)+")"); bg.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.save(); ctx.translate(fx,fy); ctx.scale(1,.45); ctx.translate(-fx,-fy); ctx.fillStyle=bg; ctx.fillRect(fx-r*1.25,fy-r*1.25,2.5*r,2.5*r); ctx.restore(); });
+      ctx.restore(); };
     ctx.save(); ctx.translate(W/2-camR.x*z, H/2-camR.y*z); ctx.scale(z,z);
-    if(takeshiBodenZeichnen(R,breite,Z,zeichneStatisch)){ zeichneWellen();
+    if(takeshiBodenZeichnen(R,breite,Z,zeichneStatisch)){ zeichneWellen(); zeichneFeuer();
       // Zeichenzustand wie nach dem direkten Zeichnen (Schritt 7 endet so), damit Fallen/Baeume unveraendert aussehen.
       ctx.lineJoin="round"; ctx.lineCap="round"; ctx.lineWidth=3; ctx.strokeStyle="#fff"; ctx.setLineDash([]); ctx.lineDashOffset=0; ctx.globalAlpha=1;
-    } else zeichneStatisch(ctx,true);
+    } else { zeichneStatisch(ctx,true); zeichneFeuer(); }
     if(!wald_&&waldCache)wald_=waldCache.wald_;
     // 8. DIE FALLEN an den Wegpunkten: DIESELBEN zehn Bilder wie in der Burgpunkte-Runde,
     //    nur einmal je Station statt einmal je Spur, und in Weltkoordinaten — sie wachsen
@@ -64654,19 +64790,43 @@
     "1516,186":[771,206], "1512,64":[770,72], "1420,34":[724,24], // Ausdauerweg: Flanke, Leiter, Grat
     "200,40":[100,36]                                              // lange Route: Bruecken-Ende / Abseil-Kopf an der linken Kante des Gebiets
   };
-  const canyonBandX=(x)=>{
-    const T=CANYON_BAND_X;
+  // EIGENES GELAENDE JE GEBIET (07.12., docs/design/pixellab-kulissen-07-12.md): Eisfall und Halle haben eigene Waende (PixelLab, neu
+  // gestaltet) und deshalb eigene Tabellen -- derselbe Routengraph des Motors, andere Orte im Bild. Eisfall: Einstieg an der glatten
+  // Eiswand links, Engstelle = Querung der gefrorenen Saeule, Technikweg im Kamin neben der Saeule und ueber die Leiterbruecke zum
+  // Couloir, Kraftweg unter dem Serac mit den Zapfen, Ausdauerweg an der rechten Flanke. Halle: Kamin ganz links, Einstiegsplatte,
+  // Engstelle = Boulderblock-Passage, Technikweg ueber den Bogen und den Riss, Kraftweg unter dem Stufen-Ueberhang, Ausdauerweg auf der
+  // roten Speed-Bahn. `band` bildet Motor-x auf Band und Boden ab (stueckweise linear, muss nicht steigen), `anker` die uebrigen Knoten,
+  // `glocke` den Gipfel (Ziel-Aufstellung, Ausgang der naechsten Seilbruecke). Reine Anzeige: der Motor liest nichts davon.
+  const CANYON_GELAENDE=[
+    {band:CANYON_BAND_X, anker:CANYON_ANKER, glocke:[640,16]},
+    {band:[[200,40],[342,76],[346,78],[405,112],[705,318],[720,332],[802,432],[915,455],[1180,655],[1512,774],[1600,790]], glocke:[742,22], boden:["#d7e8f4","#9dbcd9","#2c4566"], anker:{
+      "762,318":[386,266], "738,296":[350,232], "808,296":[424,232],
+      "1180,228":[670,236], "1014,206":[628,202], "998,150":[630,166], "1040,84":[690,114], "1075,60":[684,66],
+      "1200,46":[712,44], "1328,14":[734,26], "1348,14":[742,22],
+      "911,205":[455,205], "915,104":[455,110], "886,52":[486,36], "1062,58":[672,66],
+      "1516,186":[776,190], "1512,64":[778,74], "1420,34":[768,34],
+      "200,40":[40,74] }},
+    {band:[[200,12],[342,48],[346,48],[405,90],[705,200],[720,208],[802,305],[915,372],[1180,560],[1512,752],[1600,790]], glocke:[640,20], boden:["#434a5c","#2c313f","#12141b",0], anker:{
+      "762,318":[258,180], "738,296":[215,130], "808,296":[285,170],
+      "1180,228":[548,240], "1014,206":[512,174], "998,150":[506,140], "1040,84":[520,86], "1075,60":[562,29],
+      "1200,46":[596,24], "1328,14":[628,21], "1348,14":[652,22],
+      "911,205":[385,212], "915,104":[397,110], "886,52":[400,50], "1062,58":[550,30],
+      "1516,186":[752,200], "1512,64":[752,70], "1420,34":[720,36],
+      "200,40":[12,37] }}];
+  const canyonBandXg=(g,x)=>{
+    const T=(CANYON_GELAENDE[g]||CANYON_GELAENDE[0]).band;
     if(x<=T[0][0])return T[0][1];
     for(let i=1;i<T.length;i++)if(x<=T[i][0]){ const [a,pa]=T[i-1],[b,pb]=T[i]; return pa+(pb-pa)*(x-a)/(b-a); }
     return T[T.length-1][1];
   };
+  const canyonBandX=(x)=>canyonBandXg(0,x);
   function canyonBildPunkt(x,y){
     // Gebiet g der langen Route: dieselbe Tabelle, um g*IX nach rechts (Motor-x ab DX*g)
-    let ix=0;
-    if(x>=CANYON_LANG.DX){ const g=Math.floor(x/CANYON_LANG.DX); x-=g*CANYON_LANG.DX; ix=g*CANYON_LANG.IX; }
-    if(y===CANYON_WELT.BAND)return [canyonBandX(x)+ix,CANYON_BILD.BAND];
-    if(y===CANYON_WELT.BODEN)return [canyonBandX(x)+ix,CANYON_BILD.FUSS];
-    const a=CANYON_ANKER[Math.round(x)+","+Math.round(y)];
+    let ix=0, g=0;
+    if(x>=CANYON_LANG.DX){ g=Math.floor(x/CANYON_LANG.DX); x-=g*CANYON_LANG.DX; ix=g*CANYON_LANG.IX; }
+    if(y===CANYON_WELT.BAND)return [canyonBandXg(g,x)+ix,CANYON_BILD.BAND];
+    if(y===CANYON_WELT.BODEN)return [canyonBandXg(g,x)+ix,CANYON_BILD.FUSS];
+    const a=(CANYON_GELAENDE[g]||CANYON_GELAENDE[0]).anker[Math.round(x)+","+Math.round(y)];
     return a?[a[0]+ix,a[1]]:[x/2+ix,y*0.5];
   }
   // Breite der Bildwelt: eine Wand (kurz) oder drei Waende mit Luecke (lang)
@@ -64699,7 +64859,13 @@
   const CANYON_KULISSE_LANG=[["e1_","climbing-eisfall/"],["h2_","climbing-halle/"]];
   const CANYON_REQUISITEN_LANG=["eisfall_startbogen","eisfall_wegweiser","eisfall_rastpodest","eisfall_leiter","eisfall_aluleiter_bruecke","eisfall_tanne",
     "eisfall_griffe_rot","eisfall_griffe_blau","eisfall_griffe_gelb","halle_startbogen","halle_wegweiser","halle_rastpodest","halle_leiter","halle_haengebruecke",
-    "halle_griffe_rot","halle_griffe_blau","halle_griffe_gelb"];
+    "halle_griffe_rot","halle_griffe_blau","halle_griffe_gelb",
+    // Uebergaenge der langen Route (PixelLab 07.12.): Seilbruecke je Luecke, Abseilstand je Gebiet, Seil und Seilende
+    "uebergang_seilbruecke_canyon","uebergang_seilbruecke_eis","uebergang_abseilstand_eis","uebergang_abseilstand_halle","uebergang_seil","uebergang_seilende",
+    "uebergang_portal_eis","uebergang_portal_halle","halle_buzzer","fx-climbing-buzzer-lite"];
+  // je Uebergang zum Gebiet g: Bruecke ueber die Luecke und Abseilstand am Kopf des Gebiets
+  const CANYON_UEBERGANG_BILD=[null,{bruecke:"uebergang_seilbruecke_canyon",stand:"uebergang_abseilstand_eis",portal:"uebergang_portal_eis"},
+    {bruecke:"uebergang_seilbruecke_eis",stand:"uebergang_abseilstand_halle",portal:"uebergang_portal_halle"}];
   const canyonBild={};
   let canyonBilderGeladen=false;
   function canyonBilderLaden(){
@@ -64721,7 +64887,7 @@
   const CANYON_WEG_KUERZEL={kraft:"K", technik:"T", ausdauer:"A"};
   const CANYON_WEG_GRIFFE={kraft:"canyon_griffe_rot", technik:"canyon_griffe_blau", ausdauer:"canyon_griffe_gelb"};
   // VFX lite (PR #1632): Zellgroesse und Bildzahl je Blatt
-  const CANYON_FX={kreide:["fx-climbing-kreide-lite",32,32,8], stein:["fx-climbing-steinschlag-lite",32,64,10], glocke:["fx-climbing-glocke-lite",64,64,10]};
+  const CANYON_FX={kreide:["fx-climbing-kreide-lite",32,32,8], stein:["fx-climbing-steinschlag-lite",32,64,10], glocke:["fx-climbing-glocke-lite",64,64,10], buzzer:["fx-climbing-buzzer-lite",64,64,8]};
   let canyonAnzeige=null;   // {kam, teilchen, fx, glocke, gelesen, wackelBis, letzteUz, fuer}
   function canyonAnzeigeFuer(){
     if(!canyonAnzeige||canyonAnzeige.fuer!==CANYON)
@@ -64736,7 +64902,7 @@
   // Ziel-Aufstellung auf dem Grat: Reihenfolge der Glocke, links und rechts der Glocke
   const CANYON_GLOCKE=[640,16];
   // Die Glocke steht auf dem Grat des letzten Gebiets (lange Route) bzw. der einen Wand (kurz).
-  const canyonGlocke=()=>[CANYON_GLOCKE[0]+(bahnCanyonLang?(CANYON_LANG.N-1)*CANYON_LANG.IX:0),CANYON_GLOCKE[1]];
+  const canyonGlocke=()=>{ if(!bahnCanyonLang)return CANYON_GLOCKE; const g=CANYON_LANG.N-1, gl=CANYON_GELAENDE[g].glocke; return [gl[0]+g*CANYON_LANG.IX,gl[1]]; };
   function canyonSicht(K,uz){
     const B=canyonBildOrt(K), s=B.s, ux=B.ux, uy=B.uy;
     // Weglaenge in Bildpixeln fuer den Ruck-Takt (der Motor zaehlt in Mockup-Pixeln)
@@ -64922,14 +65088,35 @@
   // Uebergaenge der langen Route zeichnen: Seilbruecke oben ueber die Luecke, Strickleiter links am naechsten Gebiet
   function canyonUebergaengeZeichnen(){
     for(let g=1;g<CANYON_LANG.N;g++){
-      const x0=(g-1)*CANYON_LANG.IX+652, y0=16, x1=g*CANYON_LANG.IX+100, y1=36;
-      const br=canyonSatzBild(g,"bruecke"), len=Math.hypot(x1-x0,y1-y0), n=Math.max(1,Math.round(len/(br?br.naturalWidth:160))), w=len/n, h=br?br.naturalHeight*w/br.naturalWidth:24;
-      ctx.save(); ctx.translate(x0,y0+4); ctx.rotate(Math.atan2(y1-y0,x1-x0));
-      for(let i=0;i<n;i++){ if(br)ctx.drawImage(br,i*w,-h*.4,w,h); else { ctx.fillStyle="#6b4a2b"; ctx.fillRect(i*w,0,w,4); } }
+      // Ausgang am Gipfel des vorigen Gebiets, Ankunft am Abseil-Kopf dieses Gebiets (beide aus den Gelaende-Tabellen)
+      const gl=CANYON_GELAENDE[g-1].glocke, kopf=CANYON_GELAENDE[g].anker["200,40"];
+      const x0=(g-1)*CANYON_LANG.IX+gl[0], y0=gl[1], x1=g*CANYON_LANG.IX+kopf[0], y1=kopf[1];
+      const len=Math.hypot(x1-x0,y1-y0), U=CANYON_UEBERGANG_BILD[g]||{};
+      const nb=U.bruecke&&canyonDa(U.bruecke)?canyonBild[U.bruecke]:null;
+      ctx.save(); ctx.translate(x0,y0); ctx.rotate(Math.atan2(y1-y0,x1-x0));
+      if(nb){
+        // EINE Bruecke ueber die ganze Luecke: Massstab 0,75 bis 1; ist die Luecke kuerzer als das Bild, faellt die Mitte der Planken weg
+        // (linke und rechte Haelfte mit den Pfosten bleiben). Die Planken liegen auf der Lauflinie (Figuren haengen 8 px durch, s. canyonSicht).
+        const bw=nb.naturalWidth, bh=nb.naturalHeight, sk=Math.max(.75,Math.min(1,len/bw)), sicht=Math.min(bw,len/sk), halb=sicht/2;
+        ctx.drawImage(nb,0,0,halb,bh,0,-bh*sk*.55,halb*sk,bh*sk);
+        ctx.drawImage(nb,bw-halb,0,halb,bh,len-halb*sk,-bh*sk*.55,halb*sk,bh*sk);
+      } else {
+        const br=canyonSatzBild(g,"bruecke"), n=Math.max(1,Math.round(len/(br?br.naturalWidth:160))), w=len/n, h=br?br.naturalHeight*w/br.naturalWidth:24;
+        for(let i=0;i<n;i++){ if(br)ctx.drawImage(br,i*w,-h*.4+4,w,h); else { ctx.fillStyle="#6b4a2b"; ctx.fillRect(i*w,4,w,4); } }
+      }
       ctx.restore();
-      const le=canyonSatzBild(g,"leiter"), lx=x1, top=y1+6, bot=CANYON_BILD.FUSS-4;
-      ctx.strokeStyle="rgba(40,24,18,.55)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(lx-11,top); ctx.lineTo(lx-11,bot); ctx.moveTo(lx+11,top); ctx.lineTo(lx+11,bot); ctx.stroke();
-      if(le){ const lh=le.naturalHeight*(30/le.naturalWidth), m=Math.max(1,Math.round((bot-top)/lh)), eh=(bot-top)/m; for(let i=0;i<m;i++)ctx.drawImage(le,lx-15,top+i*eh,30,eh+1); }
+      // ABSEILSTELLE: Stand am Kopf, Seil bis zum Wandfuss, Seilende am Boden
+      const lx=x1, top=y1+6, bot=CANYON_BILD.FUSS-4;
+      const st=U.stand&&canyonDa(U.stand)?canyonBild[U.stand]:null, sl=canyonDa("uebergang_seil")?canyonBild.uebergang_seil:null;
+      if(sl){ const sw=sl.naturalWidth*.8, sh=sl.naturalHeight*.8; ctx.save(); ctx.beginPath(); ctx.rect(lx-sw,top,sw*2,bot-top); ctx.clip();
+        for(let y=top;y<bot;y+=sh)ctx.drawImage(sl,lx-sw/2,y,sw,sh); ctx.restore();
+        if(canyonDa("uebergang_seilende")){ const se=canyonBild.uebergang_seilende; ctx.drawImage(se,lx+4,bot+4-se.naturalHeight*.7,se.naturalWidth*.7,se.naturalHeight*.7); }
+      } else {
+        const le=canyonSatzBild(g,"leiter");
+        ctx.strokeStyle="rgba(40,24,18,.55)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(lx-11,top); ctx.lineTo(lx-11,bot); ctx.moveTo(lx+11,top); ctx.lineTo(lx+11,bot); ctx.stroke();
+        if(le){ const lh=le.naturalHeight*(30/le.naturalWidth), m=Math.max(1,Math.round((bot-top)/lh)), eh=(bot-top)/m; for(let i=0;i<m;i++)ctx.drawImage(le,lx-15,top+i*eh,30,eh+1); }
+      }
+      if(st){ const w=st.naturalWidth*.8, h=st.naturalHeight*.8; ctx.drawImage(st,lx-w/2,top-h*.45,w,h); }
     }
   }
   function zeichneCanyon(){
@@ -64952,7 +65139,7 @@
       const e=CANYON.ereignisse[A.gelesen++], K=CANYON.K.get(e.id), p=K?canyonBildOrt(K):{x:e.x/2,y:e.y/2};
       if(e.typ==="rangel"){ A.wackelBis=uz+0.45; for(let i=0;i<12;i++)A.teilchen.push({x:p.x+(Math.random()-.5)*16,y:p.y-4,vx:(Math.random()-.5)*40,vy:-8-Math.random()*16,g:50,t:0,l:.8,r:2.4,a:.6,f:"190,140,90",wachs:1}); }
       if(e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")A.fx.push({art:"stein",x:p.x,y:p.y+10,t:0});
-      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
+      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:LANG&&canyonDa("fx-climbing-buzzer-lite")?"buzzer":"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
     }
     const z=A.kam.z;
     ctx.save();
@@ -64987,17 +65174,28 @@
     ctx.translate(W/2-A.kam.x*z+Math.sin(uz*61)*wk,H/2-A.kam.y*z+Math.cos(uz*53)*wk); ctx.scale(z,z);
     const bg=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); bg.addColorStop(0,"#b8672f"); bg.addColorStop(.25,"#8f4a24"); bg.addColorStop(1,"#3d1c14");
     ctx.fillStyle=bg; ctx.fillRect(-900,FUSS-2,WB+1800,300);
+    // Boden je Gebiet (07.12.): Schnee unter dem Eisfall, Hallenboden unter der Halle -- der Canyon-Sand endet in der Luecke vor dem Eisfall
+    for(let g=1;g<NG;g++){ const bf=CANYON_GELAENDE[g].boden; if(!bf)continue;
+      const x0=g*IX-(bf[3]==null?(IX-CANYON_BILD.B)/2:bf[3]), b2=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); b2.addColorStop(0,bf[0]); b2.addColorStop(.25,bf[1]); b2.addColorStop(1,bf[2]);
+      ctx.fillStyle=b2; ctx.fillRect(x0,FUSS-2,g===NG-1?IX+900:IX+60,300); }
     for(let g=0;g<NG;g++){ const wim=canyonWandGlatt(canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null))), ox=g*IX;
       if(wim)ctx.drawImage(wim,ox,0,CANYON_BILD.B,WH);
       else { ctx.fillStyle="#a8643a"; ctx.fillRect(ox,20,CANYON_BILD.B,WH-20); }
       const fim=canyonSatzBild(g,"fuss")||(g===0?null:null);
       if(g===0){ if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); } }
-      else if(fim){ ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); }
+      else if(fim){ // Wandfuss durchgehend von der Mitte der linken Luecke bis zur Kante der naechsten Wand (07.12.: endete vorher mitten in der Luecke in der Luft)
+        ctx.save(); ctx.beginPath(); ctx.rect(ox-(IX-CANYON_BILD.B)/2,FUSS-60,IX+(IX-CANYON_BILD.B)/2,90); ctx.clip();
+        ctx.drawImage(fim,ox-120,FUSS-46,400,57); ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); ctx.drawImage(fim,ox+690,FUSS-47,400,57);
+        ctx.restore(); }
     }
     // FUGE zwischen den Waenden (lange Route): die Randstreifen beider Waende, gestreckt und nach innen abgedunkelt -- kein Panorama-Kasten in der Luecke
     for(let g=1;g<NG;g++){
       const lw=canyonWandGlatt(canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null)), rw=canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null));
       const gx=(g-1)*IX+CANYON_BILD.B, gb=IX-CANYON_BILD.B;
+      // UEBERGANGSSTUECK (PixelLab 07.12., Nachtrag): ein eigenes Bild in der Luecke, 30 px ueber den Rand jeder Wand, statt der gestreckten
+      // Randstreifen -- Sandstein geht in Eis ueber, die Eiskante trifft die Aussenwand der Halle. Fehlt es, bleibt die alte Fuge.
+      const pn=(CANYON_UEBERGANG_BILD[g]||{}).portal;
+      if(pn&&canyonDa(pn)){ const pim=canyonBild[pn]; ctx.drawImage(pim,gx+gb/2-pim.naturalWidth/2,0,pim.naturalWidth,WH); continue; }
       if(lw)ctx.drawImage(lw,CANYON_BILD.B-40,0,40,WH,gx,0,gb/2+1,WH);
       if(rw)ctx.drawImage(rw,0,0,40,WH,gx+gb/2,0,gb/2,WH);
       const fg=ctx.createLinearGradient(gx,0,gx+gb,0); fg.addColorStop(0,"rgba(18,10,16,.15)"); fg.addColorStop(.5,"rgba(18,10,16,.72)"); fg.addColorStop(1,"rgba(18,10,16,.15)");
@@ -65017,10 +65215,19 @@
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
     for(let g=0;g<NG;g++){ const ox=g*IX, gr=CANYON_SAETZE[g].griffe, gl=(a,b,c,d,n,k,sa)=>griffLinie(a+ox,b,c+ox,d,n,gr[k]||CANYON_WEG_GRIFFE[k],sa+g*31);
       if(g===0){ for(const K of alle)if(!K.kamin)griffLinie(canyonBandX(K.sx),FUSS-14,canyonBandX(K.sx),BAND+10,6,CANYON_WEG_GRIFFE[K.wegStart],K.u.id*977+13); }
+      if(g===0){
       gl(620,290,620,212,3,"kraft",5); gl(612,198,512,190,5,"kraft",7);
       gl(484,170,500,80,4,"kraft",9); gl(770,290,770,212,3,"ausdauer",11);
       gl(302,290,304,186,4,"technik",3);
-      if(g>0)for(const K of alle){ const wg=K.weg; if(wg==="technik"&&CANYON_P.kaminStart)continue; const lx=canyonBandX(canyonLaneSx(K,false)); griffLinie(lx+ox,FUSS-14,lx+ox,BAND+10,6,gr[wg]||CANYON_WEG_GRIFFE[wg],K.u.id*977+13+g*57); }
+      } else {
+        // Gebiete 2 und 3: dieselben Griffreihen, an den Knoten des eigenen Gelaendes
+        const an=CANYON_GELAENDE[g].anker, bx=(x)=>canyonBandXg(g,x), q=(k)=>an[k];
+        const ga=(a,b,n,k,sa)=>gl(a[0],a[1]-8,b[0],b[1]-8,n,k,sa);
+        ga([bx(1180),BAND],q("1180,228"),3,"kraft",5); ga(q("1180,228"),q("1014,206"),4,"kraft",7); ga(q("998,150"),q("1040,84"),4,"kraft",9);
+        ga([bx(1512),BAND],q("1516,186"),4,"ausdauer",11); ga(q("1516,186"),q("1512,64"),5,"ausdauer",15);
+        ga([bx(915),BAND],q("911,205"),4,"technik",3); ga(q("911,205"),q("915,104"),4,"technik",17);
+        for(const K of alle){ const wg=K.weg; if(wg==="technik"&&CANYON_P.kaminStart)continue; const lx=bx(canyonLaneSx(K,false)); griffLinie(lx+ox,FUSS-14,lx+ox,BAND+10,6,gr[wg]||CANYON_WEG_GRIFFE[wg],K.u.id*977+13+g*57); }
+      }
     }
     // Requisiten hinter den Figuren
     if(canyonDa("canyon_kiefer"))ctx.drawImage(canyonBild.canyon_kiefer,8,BAND-73,48,75);
@@ -65029,11 +65236,12 @@
     if(canyonDa("canyon_strickleiter"))ctx.drawImage(canyonBild.canyon_strickleiter,753,64,35,120);
     if(canyonDa("canyon_startbogen"))ctx.drawImage(canyonBild.canyon_startbogen,canyonBandX(555)-63,FUSS-80,126,80);
     for(let g=1;g<NG;g++){ const ox=g*IX;   // Gebiete 2 und 3: dieselben Stellen, eigene Requisiten
-      canyonProp(canyonSatzBild(g,"baum"),ox+30,BAND+2,36);
-      canyonProp(canyonSatzBild(g,"rast"),ox+canyonBandX(470),BAND+3,60);
-      canyonProp(canyonSatzBild(g,"wegw"),ox+452,BAND+2,84);
-      canyonProp(canyonSatzBild(g,"start"),ox+canyonBandX(555),FUSS,126);
-      canyonProp(canyonSatzBild(g,"leiter"),ox+770,184,32);
+      const an=CANYON_GELAENDE[g].anker, l0=an["1516,186"], l1=an["1512,64"], le=canyonSatzBild(g,"leiter");
+      canyonProp(canyonSatzBild(g,"baum"),ox+24,BAND+2,36);
+      canyonProp(canyonSatzBild(g,"rast"),ox+canyonBandXg(g,470),BAND+3,60);
+      canyonProp(canyonSatzBild(g,"wegw"),ox+canyonBandXg(g,915)+50,BAND+2,72);
+      canyonProp(canyonSatzBild(g,"start"),ox+canyonBandXg(g,555),FUSS,126);
+      if(le)ctx.drawImage(le,ox+(l0[0]+l1[0])/2-14,l1[1]-6,28,l0[1]-l1[1]+8);   // Leiter des Ausdauerwegs zwischen ihren zwei Knoten
     }
     if(aDa("climbing_kreidebeutel"))ctx.drawImage(aBild.climbing_kreidebeutel,636,BAND-21,16,21);
     if(aDa("climbing_seilsack")){ ctx.drawImage(aBild.climbing_seilsack,120,FUSS-26,30,26); ctx.drawImage(aBild.climbing_seilsack,330,FUSS-26,30,26); }
@@ -65046,7 +65254,7 @@
     wegLinie(CANYON_WEG_FARBE.ausdauer,sh([[915,352],[1512,352],[1516,186],[1512,64],[1420,34],[1348,14]]));
     wegLinie("#f0c35a",sh([[720,352],[738,296],[808,296],[828,352]])); }
     ctx.setLineDash([]); ctx.globalAlpha=1;
-    for(let g=0;g<NG;g++)for(const b of CANYON_P.buchten){ const x0=canyonBandX(b[0])+g*IX, x1=canyonBandX(b[1])+g*IX; ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(x0,BAND+2,x1-x0,3); }
+    for(let g=0;g<NG;g++)for(const b of CANYON_P.buchten){ const x0=canyonBandXg(g,b[0])+g*IX, x1=canyonBandXg(g,b[1])+g*IX; ctx.fillStyle="rgba(240,195,90,.25)"; ctx.fillRect(Math.min(x0,x1),BAND+2,Math.abs(x1-x0),3); }
     if(LANG)canyonUebergaengeZeichnen();
     const sichten=new Map(alle.map(K=>[K,canyonSicht(K,uz)]));
     // Seile: vom Wandfuss ueber jeden passierten Knoten bis zur Huefte (zeichnet den Weg nach)
@@ -65075,12 +65283,16 @@
       ctx.beginPath(); ctx.moveTo(pa.x,pa.hy); ctx.quadraticCurveTo((pa.x+pb.x)/2,(pa.hy+pb.hy)/2+hang,pb.x,pb.hy); ctx.stroke(); ctx.setLineDash([]);
     }
     if(canyonDa("canyon_seilbruecke"))ctx.drawImage(canyonBild.canyon_seilbruecke,374,40,150,26);
-    for(let g=1;g<NG;g++)canyonProp(canyonSatzBild(g,"bruecke"),g*IX+449,66,150);
+    for(let g=1;g<NG;g++){ const an=CANYON_GELAENDE[g].anker, a=an["886,52"], b=an["1062,58"], br=canyonSatzBild(g,"bruecke");   // Bruecke des Technikwegs zwischen ihren Knoten
+      if(br){ const len=Math.hypot(b[0]-a[0],b[1]-a[1])+16, bh=br.naturalHeight*Math.min(1,len/br.naturalWidth);
+        ctx.save(); ctx.translate(g*IX+a[0],a[1]); ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])); ctx.drawImage(br,-8,-bh*.45,len,bh); ctx.restore(); } }
     // Glocke
     A.glocke.schwung*=Math.exp(-dt*1.6);
     ctx.save(); ctx.translate(canyonGlocke()[0],canyonGlocke()[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
     ctx.rotate(Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);
-    if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
+    if(LANG&&canyonDa("halle_buzzer")){ ctx.rotate(-Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);   // Halle: Buzzer statt Glocke (steht fest, federt beim Anschlag)
+      ctx.drawImage(canyonBild.halle_buzzer,-18,-2+A.glocke.schwung*3,36,34); }
+    else if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
     ctx.restore();
     A.wellen=A.wellen.filter(w=>{ w.r+=dt*60; w.a-=dt*.9; if(w.a<=0)return false;
       ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(canyonGlocke()[0],canyonGlocke()[1]-40,w.r,0,7); ctx.stroke(); return true; });

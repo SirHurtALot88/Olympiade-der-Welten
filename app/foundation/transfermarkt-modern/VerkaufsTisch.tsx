@@ -2,21 +2,17 @@
 
 import { useMemo } from "react";
 
-import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { describeSellPreviewIssue, translateSellBlockingReason, translateSellWarning } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
-import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
-import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
-import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import { pflichtKaderFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
-import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
-import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsam";
 
 import LeistungsSpalte from "./LeistungsSpalte";
-import { betragC, de, jeSpieltag, rangText } from "./tm-format";
+import { betragC, de } from "./tm-format";
+import { KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
 
 /**
@@ -49,25 +45,11 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const beschaeftigt = props.busy && preview != null;
   useEscSchliesst(!beschaeftigt, props.onSchliessen);
 
-  const player = gameState.players.find((p) => p.id === subject.playerId) ?? null;
-  const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === subject.playerId) ?? null;
-  const info = useMemo(
-    () => (player ? baueVerhandlungsInfo({ gameState, viewerTeamId: teamId, player, rosterEntry: eintrag }) : null),
-    [gameState, teamId, player, eintrag],
-  );
-  const besteDisziplin = Object.entries(player?.disciplineRatings ?? {}).sort((a, b) => Number(b[1] ?? 0) - Number(a[1] ?? 0))[0]?.[0] ?? "hockey";
-  const bild = player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? subject.portraitUrl ?? null : subject.portraitUrl ?? null;
-
-  const gehalt = preview?.activePlayer?.salary ?? eintrag?.salary ?? null;
-  const laufzeit = preview?.activePlayer?.contractLength ?? eintrag?.contractLength ?? null;
-  const mw = preview?.marketValueReference ?? null;
-  const preis = preview?.salePrice ?? null;
+  const { info, besteDisziplin, bild, gehalt, laufzeit, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
   const restgehalt = preview?.buyoutCost ?? 0;
   const netto = preview?.netProceeds ?? preis;
   const zumMw = preis != null && mw != null ? preis - mw : null;
   const freigabe = useMemo(() => resolveVorstandFreigabe(gameState, teamId), [gameState, teamId]);
-  const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, subject.playerId), [gameState, teamId, subject.playerId]);
-  const disziplinNamen = useMemo(() => Object.fromEntries((gameState.disciplines ?? []).map((d) => [d.id, d.name] as const)), [gameState.disciplines]);
   const quote = freigabe.anteil;
   const freiAnteil = verkaufserloeseFreiAnteil(quote);
   const ausgebbar = netto != null ? netto * freiAnteil : null;
@@ -106,25 +88,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
           </div>
           <div className="dg">
             {/* Spieler und Vertrag heute */}
-            <div>
-              <div className="buehne-f" style={{ backgroundImage: `url(${einsatzlisteKulisseBild(besteDisziplin)})` }}>
-                <SpielerBildUndFigur className="bf-paar" playerId={subject.playerId} name={subject.playerName} portraitUrl={bild} hoehe="calc(9.5 * var(--u))" />
-                <div className="txt">
-                  <em>{subject.className} · {subject.race}</em>
-                  <h3>{subject.playerName}</h3>
-                </div>
-              </div>
-              <div className="dsp">
-                <h4>Vertrag heute</h4>
-                <div className="gz"><span>Gehalt je Saison</span><b className="t">{betragC(gehalt)}<small>{betragC(jeSpieltag(gehalt), 2)} je Spieltag</small></b></div>
-                <div className="gz"><span>Restlaufzeit</span><b className="t">{laufzeit == null ? "—" : vertragLaeuftAus(laufzeit) ? "läuft aus" : `${laufzeit} ${laufzeit === 1 ? "Saison" : "Saisons"}`}</b></div>
-                {/* Zwei Marktwerte, zwei Namen (Chris-Meldung zuxbr3): der Verkauf rechnet gegen den zum Saisonende EINGEFRORENEN Saison-MW, das Profil zeigt den laufenden. */}
-                <div className="gz" title={SAISON_MW_ERKLAERUNG} data-testid="tm-verkauf-saison-mw"><span>Saison-MW</span><b className="t">{betragC(mw)}</b></div>
-                <div className="gz"><span>MW aktuell</span><b className="t">{betragC(info?.marktwert ?? mw)}</b></div>
-                <div className="gz"><span>Aktueller VK</span><b className="t">{betragC(preis)}</b></div>
-                {/* „Unter den besten 6“ und „OVR-Rang im Kader“ stehen in der Leistungsspalte („Im Kader“); hier standen sie doppelt (Sichtprüfung 29.11.). */}
-              </div>
-            </div>
+            <VerkaufsSpielerSpalte subject={subject} besteDisziplin={besteDisziplin} bild={bild} gehalt={gehalt} laufzeit={laufzeit} mw={mw} mwAktuell={info?.marktwert ?? null} preis={preis} />
             {/* Leistung und Zustand */}
             <LeistungsSpalte info={info} modus="verl" laedt={false} />
             {/* Verkauf jetzt */}
@@ -143,7 +107,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     <div className="regler">
                       <div className="o">
                         <strong className="t">{preis != null ? de(preis, 1) : "—"}</strong>
-                        <small title={SAISON_MW_ERKLAERUNG}>C Ablöse<br />{zumMw != null ? `${zumMw >= 0 ? "+" : "−"}${de(Math.abs(zumMw), 1)} zum Saison-MW` : ""}</small>
+                        <small title={SAISON_MW_ERKLAERUNG}>C Ablöse<br />{zumMw != null ? <><Delta wert={zumMw} nk={1} /> zum Saison-MW</> : ""}</small>
                       </div>
                     </div>
                     <h4>Angebot</h4>
@@ -194,17 +158,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                   <div className="z"><span>Kader danach</span><b className="t">{preview?.rosterAfter ?? "—"}<small>Pflicht {pflichtKaderFuer(gameState)}</small></b></div>
                   <div className="z"><span>Kasse danach</span><b className="t">{betragC(preview?.cashAfter ?? null)}</b></div>
                 </div>
-                {raenge.length > 0 ? (
-                  <>
-                    <h4>Kaderränge, wenn er geht</h4>
-                    <div className="rw" data-testid="tm-verkauf-raenge">
-                      {raenge.filter((w) => w.nachherBest !== w.vorher).slice(0, 8).map((w) => (
-                        <div key={w.disziplinId}><span>{disziplinNamen[w.disziplinId] ?? w.disziplinId}</span><b className="t">{w.vorher}. → <span className="minus">{rangText(w.nachherBest, w.nachherSchlecht)}</span></b></div>
-                      ))}
-                      {raenge.every((w) => w.nachherBest === w.vorher) ? <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div> : null}
-                    </div>
-                  </>
-                ) : null}
+                <KaderraengeWennErGeht gameState={gameState} teamId={teamId} playerId={subject.playerId} />
                 <div className="hin">Verkaufen ist immer erlaubt. Fällt der Kader unter die Pflichtgröße, wird im selben Fenster nachgekauft.</div>
               </div>
             </div>

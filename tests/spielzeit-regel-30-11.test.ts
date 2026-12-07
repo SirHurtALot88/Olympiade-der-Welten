@@ -28,6 +28,7 @@ import {
 type Arena = {
   spielzeit: (r: unknown) => unknown;
   spielzeitStand: () => { hockeyDauer: number; basketballDauer: number; hebenRundenN: number; hatzWellenDauer: number };
+  basketballRang: (v: "aus" | null) => unknown;
   spiele: (d: string, saat: number) => unknown;
   spieleBuehneHeben: (d: string, saat: number) => { seiten: [number, number] };
   bahnFlags: (f: unknown) => unknown;
@@ -144,9 +145,12 @@ describe("Spielzeit-Regel: Motor", () => {
   it("Rueckweg alt ist bit-identisch zum Motor vor der Aenderung", async () => {
     const A = await oeffne();
     A.spielzeit("alt");
+    // Basketball (07.12.): die Altkombination ist Regel "defense" plus alte Spielzeit -> ohne Rang-Paket (docs/design/basketball-rho-sym-07-12.md).
+    A.basketballRang("aus");
     for (const [d, soll] of Object.entries(ALT)) {
       expect([1, 7, 42].map((s) => h(A.spiele(d, s)))).toEqual(soll);
     }
+    A.basketballRang(null);
     A.spielzeit(null);
   });
 

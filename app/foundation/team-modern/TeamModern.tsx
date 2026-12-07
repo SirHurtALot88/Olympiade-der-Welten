@@ -130,6 +130,8 @@ export type TeamModernProps = {
   onOpenMarkt?: () => void;
   /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
   meinTeamId?: string | null;
+  /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen die Liga-Ansicht exakt zeigt (Nebel-Kasse). */
+  viewerOwnerId?: string | null;
 };
 
 
@@ -383,9 +385,10 @@ export default function TeamModern(props: TeamModernProps) {
       rangAlle,
       eigenesTeamId: props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId,
       darfEigenes: props.meinTeamId !== undefined ? props.meinTeamId != null : Boolean(props.selectedTeamCanManage),
+      viewerOwnerId: props.viewerOwnerId !== undefined && props.viewerOwnerId !== null ? props.viewerOwnerId : undefined,
       sponsorNamen,
     });
-  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId]);
+  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId, props.viewerOwnerId]);
 
   /* ---- Kapitaen ---- */
   const kapitaene = useMemo(() => (eigenesTeam ? buildCaptainCandidateProfiles(gameState, selectedTeam.teamId).slice(0, 8) : []), [eigenesTeam, gameState, selectedTeam.teamId]);

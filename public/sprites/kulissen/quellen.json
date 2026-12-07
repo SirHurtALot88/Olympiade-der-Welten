@@ -804,72 +804,34 @@
       792,
       300
     ],
-    "bearbeitung": "dunkelblauer Himmel per Flutfuellung von der Oberkante entfernt (Toleranz 14), Himmelsreste entfernt; Masse unveraendert 792x300",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand eisfall: Wandebene E4, obere Haelfte (y 0-299): Band an der Unterkante, Engstelle, Spalt/Kamin, Dach mit Lippe, Flanke, Gipfelgrat; Himmel transparent",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+    "bearbeitung": "Himmel per Flutfuellung von der Oberkante entfernt; Masse unveraendert 792x300",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Eisfall: Wandebene E4, obere Haelfte (y 0-299), eigenes Gelaende (07.12.)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
     "auftrag": {
-      "prompt": "<b64 1220>",
-      "seed": 71,
+      "prompt": "front view of the upper half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the image from the left edge to the right edge and from the bottom edge up to a jagged snowy summit ridge, dark night-blue sky above the ridge; in the exact middle a huge free-standing frozen waterfall pillar of pale blue ice columns rises from the bottom edge to the top, with a deep narrow dark vertical chimney crack running up right beside it; on the left third three broad stepped snow-covered ice terraces rise like a staircase towards the upper left; on the right third a long steep snow couloir ramp climbs diagonally from the lower right to the summit, beside it a bulging overhanging serac of cracked blue ice with a fringe of long icicles and a dark shadow below; a flat narrow snow ledge runs along the whole bottom edge; lit by cold morning light from the upper left with strong shadows for depth, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 731,
       "endpunkt": "/v2/generate-image-v2",
-      "generationen": 25.0,
-      "gen_vorher": 672.735,
-      "gen_nachher": 647.735,
-      "datum": "2026-11-18T20:23:57Z",
       "gen": [
         792,
         300
       ],
-      "job": "79a651f9-1a98-4d91-a827-93dffa446f60",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
-    }
-  },
-  "climbing-eisfall/wand_unten.png": {
-    "paket": "PixelLab",
-    "datei": "public/sprites/kulissen/climbing-eisfall/wand_unten.png",
-    "groesse": [
-      792,
-      300
-    ],
-    "bearbeitung": "unveraendert 792x300, deckend",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand eisfall: Wandebene E4, untere Haelfte (y 300-599): Einstiegswand, Kamin, Wandfuss; deckend",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
-    "auftrag": {
-      "prompt": "<b64 980>",
-      "seed": 72,
-      "endpunkt": "/v2/generate-image-v2",
       "generationen": 25.0,
-      "gen_vorher": 647.735,
-      "gen_nachher": 622.735,
-      "datum": "2026-11-18T20:27:51Z",
-      "gen": [
-        792,
-        300
-      ],
-      "job": "b67a8d28-186a-437f-aec4-920b499b5572",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
-    }
-  },
-  "climbing-eisfall/wand.png": {
-    "paket": "PixelLab",
-    "datei": "public/sprites/kulissen/climbing-eisfall/wand.png",
-    "groesse": [
-      792,
-      600
+      "gen_vorher": 4968.41,
+      "gen_nachher": 4943.41,
+      "datum": "2026-12-07T08:31:04Z",
+      "job": "68713657-feef-4de8-9c6e-01d12fdaef0a",
+      "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/eisfall_wand_oben.png"
     ],
-    "bearbeitung": "obere Haelfte (y 0-299) ueber unterer Haelfte (y 300-599) zusammengesetzt, Naht = Band; 0 Gen.",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand eisfall: Wandebene E4 komplett 792x600, Wandpixel = Figurenpixel (1-fach zeichnen)",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "zusammengesetzt aus eigenen PixelLab-Erzeugnissen",
-    "auftrag": [
-      {
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
         "prompt": "<b64 1220>",
         "seed": 71,
         "endpunkt": "/v2/generate-image-v2",
@@ -884,7 +846,44 @@
         "job": "79a651f9-1a98-4d91-a827-93dffa446f60",
         "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
       },
-      {
+      "bearbeitung": "dunkelblauer Himmel per Flutfuellung von der Oberkante entfernt (Toleranz 14), Himmelsreste entfernt; Masse unveraendert 792x300"
+    }
+  },
+  "climbing-eisfall/wand_unten.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/kulissen/climbing-eisfall/wand_unten.png",
+    "groesse": [
+      792,
+      300
+    ],
+    "bearbeitung": "unveraendert 792x300, deckend",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Eisfall: Wandebene E4, untere Haelfte (y 300-599)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": {
+      "prompt": "front view of the lower half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no sky; in the exact middle the foot of a huge frozen waterfall pillar of pale blue ice columns runs from the top edge down to the ground, with a deep narrow dark vertical chimney crack right beside it; left of it a tall smooth steep wall of rippled blue ice with faint cracks, right of it a tall wall of blocky fractured ice with small bulges; a flat narrow snow ledge runs along the whole top edge, a strip of snow and ice rubble along the bottom edge; lit by cold morning light from the upper left, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 732,
+      "endpunkt": "/v2/generate-image-v2",
+      "gen": [
+        792,
+        300
+      ],
+      "generationen": 25.0,
+      "gen_vorher": 4940.41,
+      "gen_nachher": 4915.41,
+      "datum": "2026-12-07T08:33:00Z",
+      "job": "01c15931-0976-43fb-9d25-39500cb0ab2f",
+      "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/eisfall_wand_unten.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
         "prompt": "<b64 980>",
         "seed": 72,
         "endpunkt": "/v2/generate-image-v2",
@@ -898,8 +897,96 @@
         ],
         "job": "b67a8d28-186a-437f-aec4-920b499b5572",
         "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      },
+      "bearbeitung": "unveraendert 792x300, deckend"
+    }
+  },
+  "climbing-eisfall/wand.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/kulissen/climbing-eisfall/wand.png",
+    "groesse": [
+      792,
+      600
+    ],
+    "bearbeitung": "obere Haelfte ueber unterer Haelfte zusammengesetzt, Naht = Band; 0 Gen.",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Eisfall: Wandebene E4 komplett 792x600, eigene Ankertabelle im Motor (CANYON_GELAENDE)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": [
+      {
+        "prompt": "front view of the upper half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the image from the left edge to the right edge and from the bottom edge up to a jagged snowy summit ridge, dark night-blue sky above the ridge; in the exact middle a huge free-standing frozen waterfall pillar of pale blue ice columns rises from the bottom edge to the top, with a deep narrow dark vertical chimney crack running up right beside it; on the left third three broad stepped snow-covered ice terraces rise like a staircase towards the upper left; on the right third a long steep snow couloir ramp climbs diagonally from the lower right to the summit, beside it a bulging overhanging serac of cracked blue ice with a fringe of long icicles and a dark shadow below; a flat narrow snow ledge runs along the whole bottom edge; lit by cold morning light from the upper left with strong shadows for depth, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+        "saat": 731,
+        "endpunkt": "/v2/generate-image-v2",
+        "gen": [
+          792,
+          300
+        ],
+        "generationen": 25.0,
+        "gen_vorher": 4968.41,
+        "gen_nachher": 4943.41,
+        "datum": "2026-12-07T08:31:04Z",
+        "job": "68713657-feef-4de8-9c6e-01d12fdaef0a",
+        "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png"
+      },
+      {
+        "prompt": "front view of the lower half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no sky; in the exact middle the foot of a huge frozen waterfall pillar of pale blue ice columns runs from the top edge down to the ground, with a deep narrow dark vertical chimney crack right beside it; left of it a tall smooth steep wall of rippled blue ice with faint cracks, right of it a tall wall of blocky fractured ice with small bulges; a flat narrow snow ledge runs along the whole top edge, a strip of snow and ice rubble along the bottom edge; lit by cold morning light from the upper left, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+        "saat": 732,
+        "endpunkt": "/v2/generate-image-v2",
+        "gen": [
+          792,
+          300
+        ],
+        "generationen": 25.0,
+        "gen_vorher": 4940.41,
+        "gen_nachher": 4915.41,
+        "datum": "2026-12-07T08:33:00Z",
+        "job": "01c15931-0976-43fb-9d25-39500cb0ab2f",
+        "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png"
       }
-    ]
+    ],
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/eisfall_wand_oben.png",
+      "data/generated/pixellab-kulissen-07-12/roh/eisfall_wand_unten.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "zusammengesetzt aus eigenen PixelLab-Erzeugnissen",
+      "auftrag": [
+        {
+          "prompt": "<b64 1220>",
+          "seed": 71,
+          "endpunkt": "/v2/generate-image-v2",
+          "generationen": 25.0,
+          "gen_vorher": 672.735,
+          "gen_nachher": 647.735,
+          "datum": "2026-11-18T20:23:57Z",
+          "gen": [
+            792,
+            300
+          ],
+          "job": "79a651f9-1a98-4d91-a827-93dffa446f60",
+          "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+        },
+        {
+          "prompt": "<b64 980>",
+          "seed": 72,
+          "endpunkt": "/v2/generate-image-v2",
+          "generationen": 25.0,
+          "gen_vorher": 647.735,
+          "gen_nachher": 622.735,
+          "datum": "2026-11-18T20:27:51Z",
+          "gen": [
+            792,
+            300
+          ],
+          "job": "b67a8d28-186a-437f-aec4-920b499b5572",
+          "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+        }
+      ],
+      "bearbeitung": "obere Haelfte (y 0-299) ueber unterer Haelfte (y 300-599) zusammengesetzt, Naht = Band; 0 Gen."
+    }
   },
   "climbing-eisfall/reihe_e3.png": {
     "paket": "PixelLab",
@@ -909,25 +996,48 @@
       300
     ],
     "bearbeitung": "aus wand_oben.png: gespiegelt, zu 55 % in Dunstfarbe (120, 140, 200) getoent, Kontrast 0,7; 0 Gen.",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand eisfall: Ebene E3: zweite Reihe hinter dem Grat (Parallax 0,45)",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Eisfall: Ebene E3, zweite Reihe hinter dem Grat (Parallax 0,45)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
     "auftrag": {
-      "prompt": "<b64 1220>",
-      "seed": 71,
+      "prompt": "front view of the upper half of one single very wide blue glacier ice cliff for an ice climbing game, the ice fills the image from the left edge to the right edge and from the bottom edge up to a jagged snowy summit ridge, dark night-blue sky above the ridge; in the exact middle a huge free-standing frozen waterfall pillar of pale blue ice columns rises from the bottom edge to the top, with a deep narrow dark vertical chimney crack running up right beside it; on the left third three broad stepped snow-covered ice terraces rise like a staircase towards the upper left; on the right third a long steep snow couloir ramp climbs diagonally from the lower right to the summit, beside it a bulging overhanging serac of cracked blue ice with a fringe of long icicles and a dark shadow below; a flat narrow snow ledge runs along the whole bottom edge; lit by cold morning light from the upper left with strong shadows for depth, no climbing holds, no plants, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 731,
       "endpunkt": "/v2/generate-image-v2",
-      "generationen": 25.0,
-      "gen_vorher": 672.735,
-      "gen_nachher": 647.735,
-      "datum": "2026-11-18T20:23:57Z",
       "gen": [
         792,
         300
       ],
-      "job": "79a651f9-1a98-4d91-a827-93dffa446f60",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      "generationen": 25.0,
+      "gen_vorher": 4968.41,
+      "gen_nachher": 4943.41,
+      "datum": "2026-12-07T08:31:04Z",
+      "job": "68713657-feef-4de8-9c6e-01d12fdaef0a",
+      "stilbild": "public/sprites/kulissen/climbing-eisfall/wand_oben.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/eisfall_wand_oben.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
+        "prompt": "<b64 1220>",
+        "seed": 71,
+        "endpunkt": "/v2/generate-image-v2",
+        "generationen": 25.0,
+        "gen_vorher": 672.735,
+        "gen_nachher": 647.735,
+        "datum": "2026-11-18T20:23:57Z",
+        "gen": [
+          792,
+          300
+        ],
+        "job": "79a651f9-1a98-4d91-a827-93dffa446f60",
+        "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      },
+      "bearbeitung": "aus wand_oben.png: gespiegelt, zu 55 % in Dunstfarbe (120, 140, 200) getoent, Kontrast 0,7; 0 Gen."
     }
   },
   "climbing-halle/wand_oben.png": {
@@ -937,72 +1047,34 @@
       792,
       300
     ],
-    "bearbeitung": "dunkler Hintergrund per Flutfuellung von der Oberkante entfernt (Toleranz 10); Masse unveraendert 792x300",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand halle: Wandebene E4, obere Haelfte (y 0-299): Band an der Unterkante, Engstelle, Spalt/Kamin, Dach mit Lippe, Flanke, Gipfelgrat; Himmel transparent",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+    "bearbeitung": "Hallendecke ueber der Wandoberkante spaltenweise entfernt (Kante geglaettet); Masse unveraendert 792x300",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Halle: Wandebene E4, obere Haelfte (y 0-299), eigenes Gelaende (07.12.)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
     "auftrag": {
-      "prompt": "<b64 1298>",
-      "seed": 101,
+      "prompt": "front view of the upper half of a very wide indoor bouldering and lead climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the image from the left edge to the right edge and from the bottom edge up to an uneven top edge, dark hall with steel roof trusses above; LEFT THIRD: a huge rounded free-standing boulder block as big as a house, in front of the wall, with a second smaller boulder block leaning on it and a dark tunnel gap between the two blocks; MIDDLE: a smooth tall vertical wall section with a wide round arch shaped cave opening at the bottom and a long thin vertical crack above it; RIGHT THIRD: a wall that leans further and further forward in three big horizontal steps like a staircase turned upside down, each step casting a dark shadow, and at the far right edge a tall narrow straight vertical speed climbing lane in red; a flat narrow grey steel gallery walkway with a railing runs along the whole bottom edge; lit by warm spotlights from above with strong shadows for depth, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 751,
       "endpunkt": "/v2/generate-image-v2",
-      "generationen": 25.0,
-      "gen_vorher": 606.54,
-      "gen_nachher": 581.54,
-      "datum": "2026-11-18T20:40:42Z",
       "gen": [
         792,
         300
       ],
-      "job": "2005084a-8063-4409-a672-0e9b3e913055",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
-    }
-  },
-  "climbing-halle/wand_unten.png": {
-    "paket": "PixelLab",
-    "datei": "public/sprites/kulissen/climbing-halle/wand_unten.png",
-    "groesse": [
-      792,
-      300
-    ],
-    "bearbeitung": "unveraendert 792x300, deckend",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand halle: Wandebene E4, untere Haelfte (y 300-599): Einstiegswand, Kamin, Wandfuss; deckend",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
-    "auftrag": {
-      "prompt": "<b64 1018>",
-      "seed": 103,
-      "endpunkt": "/v2/generate-image-v2",
       "generationen": 25.0,
-      "gen_vorher": 556.54,
-      "gen_nachher": 531.54,
-      "datum": "2026-11-18T20:49:08Z",
-      "gen": [
-        792,
-        300
-      ],
-      "job": "3d3b551a-0d5a-4b5d-9e09-2ecbea97c96e",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
-    }
-  },
-  "climbing-halle/wand.png": {
-    "paket": "PixelLab",
-    "datei": "public/sprites/kulissen/climbing-halle/wand.png",
-    "groesse": [
-      792,
-      600
+      "gen_vorher": 4861.41,
+      "gen_nachher": 4836.41,
+      "datum": "2026-12-07T08:40:44Z",
+      "job": "09d91c80-5239-4126-a5ff-620f078a1c40",
+      "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/halle_wand_oben_b.png"
     ],
-    "bearbeitung": "obere Haelfte (y 0-299) ueber unterer Haelfte (y 300-599) zusammengesetzt, Naht = Band; 0 Gen.",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand halle: Wandebene E4 komplett 792x600, Wandpixel = Figurenpixel (1-fach zeichnen)",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "zusammengesetzt aus eigenen PixelLab-Erzeugnissen",
-    "auftrag": [
-      {
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
         "prompt": "<b64 1298>",
         "seed": 101,
         "endpunkt": "/v2/generate-image-v2",
@@ -1017,7 +1089,44 @@
         "job": "2005084a-8063-4409-a672-0e9b3e913055",
         "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
       },
-      {
+      "bearbeitung": "dunkler Hintergrund per Flutfuellung von der Oberkante entfernt (Toleranz 10); Masse unveraendert 792x300"
+    }
+  },
+  "climbing-halle/wand_unten.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/kulissen/climbing-halle/wand_unten.png",
+    "groesse": [
+      792,
+      300
+    ],
+    "bearbeitung": "unveraendert 792x300, deckend",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Halle: Wandebene E4, untere Haelfte (y 300-599)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": {
+      "prompt": "front view of the lower half of a very wide indoor climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no ceiling, no sky; LEFT HALF: one very wide flat light grey vertical slab with a narrow dark vertical corner chimney at its left end; RIGHT HALF: a gently overhanging wall of large triangular facets in sand and teal with three big sand-coloured pyramid volumes bolted on; a flat narrow grey steel gallery walkway runs along the whole top edge, thick blue crash mats along the whole bottom edge; lit by warm spotlights from above, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 752,
+      "endpunkt": "/v2/generate-image-v2",
+      "gen": [
+        792,
+        300
+      ],
+      "generationen": 25.0,
+      "gen_vorher": 4829.41,
+      "gen_nachher": 4804.41,
+      "datum": "2026-12-07T08:44:31Z",
+      "job": "2fbc582c-f40a-429d-9d25-62527a59d68c",
+      "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/halle_wand_unten_b.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
         "prompt": "<b64 1018>",
         "seed": 103,
         "endpunkt": "/v2/generate-image-v2",
@@ -1031,8 +1140,96 @@
         ],
         "job": "3d3b551a-0d5a-4b5d-9e09-2ecbea97c96e",
         "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      },
+      "bearbeitung": "unveraendert 792x300, deckend"
+    }
+  },
+  "climbing-halle/wand.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/kulissen/climbing-halle/wand.png",
+    "groesse": [
+      792,
+      600
+    ],
+    "bearbeitung": "obere Haelfte ueber unterer Haelfte zusammengesetzt, Naht = Band; 0 Gen.",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Halle: Wandebene E4 komplett 792x600, eigene Ankertabelle im Motor (CANYON_GELAENDE)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": [
+      {
+        "prompt": "front view of the upper half of a very wide indoor bouldering and lead climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the image from the left edge to the right edge and from the bottom edge up to an uneven top edge, dark hall with steel roof trusses above; LEFT THIRD: a huge rounded free-standing boulder block as big as a house, in front of the wall, with a second smaller boulder block leaning on it and a dark tunnel gap between the two blocks; MIDDLE: a smooth tall vertical wall section with a wide round arch shaped cave opening at the bottom and a long thin vertical crack above it; RIGHT THIRD: a wall that leans further and further forward in three big horizontal steps like a staircase turned upside down, each step casting a dark shadow, and at the far right edge a tall narrow straight vertical speed climbing lane in red; a flat narrow grey steel gallery walkway with a railing runs along the whole bottom edge; lit by warm spotlights from above with strong shadows for depth, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+        "saat": 751,
+        "endpunkt": "/v2/generate-image-v2",
+        "gen": [
+          792,
+          300
+        ],
+        "generationen": 25.0,
+        "gen_vorher": 4861.41,
+        "gen_nachher": 4836.41,
+        "datum": "2026-12-07T08:40:44Z",
+        "job": "09d91c80-5239-4126-a5ff-620f078a1c40",
+        "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png"
+      },
+      {
+        "prompt": "front view of the lower half of a very wide indoor climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the whole image from the left edge to the right edge and from the top edge to the bottom edge, no ceiling, no sky; LEFT HALF: one very wide flat light grey vertical slab with a narrow dark vertical corner chimney at its left end; RIGHT HALF: a gently overhanging wall of large triangular facets in sand and teal with three big sand-coloured pyramid volumes bolted on; a flat narrow grey steel gallery walkway runs along the whole top edge, thick blue crash mats along the whole bottom edge; lit by warm spotlights from above, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+        "saat": 752,
+        "endpunkt": "/v2/generate-image-v2",
+        "gen": [
+          792,
+          300
+        ],
+        "generationen": 25.0,
+        "gen_vorher": 4829.41,
+        "gen_nachher": 4804.41,
+        "datum": "2026-12-07T08:44:31Z",
+        "job": "2fbc582c-f40a-429d-9d25-62527a59d68c",
+        "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png"
       }
-    ]
+    ],
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/halle_wand_oben_b.png",
+      "data/generated/pixellab-kulissen-07-12/roh/halle_wand_unten_b.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "zusammengesetzt aus eigenen PixelLab-Erzeugnissen",
+      "auftrag": [
+        {
+          "prompt": "<b64 1298>",
+          "seed": 101,
+          "endpunkt": "/v2/generate-image-v2",
+          "generationen": 25.0,
+          "gen_vorher": 606.54,
+          "gen_nachher": 581.54,
+          "datum": "2026-11-18T20:40:42Z",
+          "gen": [
+            792,
+            300
+          ],
+          "job": "2005084a-8063-4409-a672-0e9b3e913055",
+          "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+        },
+        {
+          "prompt": "<b64 1018>",
+          "seed": 103,
+          "endpunkt": "/v2/generate-image-v2",
+          "generationen": 25.0,
+          "gen_vorher": 556.54,
+          "gen_nachher": 531.54,
+          "datum": "2026-11-18T20:49:08Z",
+          "gen": [
+            792,
+            300
+          ],
+          "job": "3d3b551a-0d5a-4b5d-9e09-2ecbea97c96e",
+          "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+        }
+      ],
+      "bearbeitung": "obere Haelfte (y 0-299) ueber unterer Haelfte (y 300-599) zusammengesetzt, Naht = Band; 0 Gen."
+    }
   },
   "climbing-halle/reihe_e3.png": {
     "paket": "PixelLab",
@@ -1042,25 +1239,48 @@
       300
     ],
     "bearbeitung": "aus wand_oben.png: gespiegelt, zu 55 % in Dunstfarbe (40, 45, 80) getoent, Kontrast 0,7; 0 Gen.",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-18",
-    "verwendung": "Climbing neu (Format canyon/eisfall/halle), Wand halle: Ebene E3: zweite Reihe hinter dem Grat (Parallax 0,45)",
-    "status": "bestellt und abgelegt 18.11. (PR claude/climbing-assets-18-11); Einbau in den Motor durch claude/climbing-canyon-bau-18-11. Doku: docs/design/climbing-assets-18-11.md",
-    "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route, Gebiet Halle: Ebene E3, zweite Reihe hinter dem Grat (Parallax 0,45)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
     "auftrag": {
-      "prompt": "<b64 1298>",
-      "seed": 101,
+      "prompt": "front view of the upper half of a very wide indoor bouldering and lead climbing wall in a sports hall, built from grey, sand and teal angular plywood panels with bolt hole grids, the wall fills the image from the left edge to the right edge and from the bottom edge up to an uneven top edge, dark hall with steel roof trusses above; LEFT THIRD: a huge rounded free-standing boulder block as big as a house, in front of the wall, with a second smaller boulder block leaning on it and a dark tunnel gap between the two blocks; MIDDLE: a smooth tall vertical wall section with a wide round arch shaped cave opening at the bottom and a long thin vertical crack above it; RIGHT THIRD: a wall that leans further and further forward in three big horizontal steps like a staircase turned upside down, each step casting a dark shadow, and at the far right edge a tall narrow straight vertical speed climbing lane in red; a flat narrow grey steel gallery walkway with a railing runs along the whole bottom edge; lit by warm spotlights from above with strong shadows for depth, no climbing holds, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 751,
       "endpunkt": "/v2/generate-image-v2",
-      "generationen": 25.0,
-      "gen_vorher": 606.54,
-      "gen_nachher": 581.54,
-      "datum": "2026-11-18T20:40:42Z",
       "gen": [
         792,
         300
       ],
-      "job": "2005084a-8063-4409-a672-0e9b3e913055",
-      "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      "generationen": 25.0,
+      "gen_vorher": 4861.41,
+      "gen_nachher": 4836.41,
+      "datum": "2026-12-07T08:40:44Z",
+      "job": "09d91c80-5239-4126-a5ff-620f078a1c40",
+      "stilbild": "data/generated/pixellab-kulissen-07-12/stil/halle_paneele.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/halle_wand_oben_b.png"
+    ],
+    "vorher": {
+      "erzeugt": "2026-11-18",
+      "quelle": "api.pixellab.ai /v2/generate-image-v2 (Climbing-Assets 18.11.)",
+      "auftrag": {
+        "prompt": "<b64 1298>",
+        "seed": 101,
+        "endpunkt": "/v2/generate-image-v2",
+        "generationen": 25.0,
+        "gen_vorher": 606.54,
+        "gen_nachher": 581.54,
+        "datum": "2026-11-18T20:40:42Z",
+        "gen": [
+          792,
+          300
+        ],
+        "job": "2005084a-8063-4409-a672-0e9b3e913055",
+        "stilbild": "ja (siehe docs/design/climbing-assets-18-11.md)"
+      },
+      "bearbeitung": "aus wand_oben.png: gespiegelt, zu 55 % in Dunstfarbe (40, 45, 80) getoent, Kontrast 0,7; 0 Gen."
     }
   },
   "climbing-canyon/panorama.png": {
