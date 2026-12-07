@@ -14,7 +14,8 @@ import { sendungsrahmenAus, warteAufAnpfiff } from "./lib/arena-anpfiff.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(WURZEL, "public");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+// Browser: der fest installierte, soweit vorhanden (Pfade wie scripts/kulissen-app-aufnahmen-07-12.mjs; 1194 ist nicht mehr da).
+const fest = ["/opt/pw-browsers/chromium-1194/chrome-linux/chrome", "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"].find(existsSync);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp",
   ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
@@ -42,7 +43,7 @@ const server = await new Promise((resolve) => {
 
 let browser;
 try {
-  browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
+  browser = await chromium.launch(fest ? { executablePath: fest } : {});
   for (const disziplin of disziplinen) {
     const seite = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     const fehler = [];
