@@ -133,3 +133,9 @@ X akali treffer north: dreht zur Kamera (D-P) - repariert
 X akali tod north: dreht zur Kamera (D-P) - repariert
 X brightpaw angriff north: dreht zur Kamera (D-P) - repariert
 X brightpaw tod north: dreht zur Kamera (D-P) - repariert
+A blood-cook-brutta angriff south/east/north: Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader
+A blood-cook-brutta treffer south/east/north: Blutspritzer am Kopf/Schulter D-P-Kader
+A calista treffer east: roter Spritzer mit Tropfen D-P-Kader
+B camille treffer south: roter Hiebstrich quer uebers Gesicht D-P-Kader
+E blood-cook-brutta tod south/east/north: rotes Blut, Orc - erlaubt
+E camille tod south/east/north: rotes Blut, Elf - erlaubt

@@ -120,6 +120,12 @@ S = {
     "darkblade": ("a tall faceless wraith assassin in tattered black robes and a deep black hood with a pale white mask, holding two long dark blades crossed",
                   "seen from behind: a tall wraith assassin in tattered black robes and a deep black hood, two long dark blades held at its sides",
                   "standing with its back to the camera"),
+    # D-P-Rest (07.12., nach dem Rebase auf main dazugekommen)
+    "blood-cook-brutta": ("a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare stained arms, a dark stained leather butcher apron, holding one huge stained meat cleaver",
+                          "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare stained back and shoulders, the apron strings tied behind, one huge meat cleaver in her hand",
+                          "standing with her back to the camera, the cleaver in her hand"),
+    "calista": ("a confident noblewoman duelist with dark hair in a bun, a long crimson and gold brocade gown with high collar, gold belt, a flowing red cape, holding one golden-hilted longsword", None, None),
+    "camille": ("a female elf assassin archer in a black hood and face mask with glowing red eyes, long black hair, black leather armor with steel gauntlets, a black cloak, holding one large black recurve bow", None, None),
     "akali": (None, "seen from behind: a slim female ninja with very long black hair down her back, black clothes, holding twin blades", "standing with her back to the camera"),
 }
 
@@ -214,6 +220,17 @@ for r in ["south", "east", "north"]:
 # --- Nord-Drehung im Kader T-G (Franky-Spielstand), gleiche Freigabe wie D-P ---------------------------------
 auftrag("rootheart", "angriff", "north", "shoulders stay square, head does not turn: raises the staff and the green crystal flares, then it slams the staff down toward an enemy beyond it at the top of the picture, green roots burst from the ground in front of it, then returns to the starting pose.", "nord-drehung-mensch")
 auftrag("rootheart", "treffer", "north", TREFFER_N + "." + NB, "nord-drehung-mensch")
+
+# --- D-P-Rest: Brutta (Angriff/Treffer spritzten Blut), Calista (roter Treffer-Spritzer), Camille (roter Hieb im Gesicht)
+CHOP = "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy "
+auftrag("blood-cook-brutta", "angriff", "south", CHOP + "in front, grinning, then returns to the starting pose." + NB, "blut-angriff-treffer")
+auftrag("blood-cook-brutta", "angriff", "east", CHOP + "in front, grinning, then returns to the starting pose." + NB, "blut-angriff-treffer")
+auftrag("blood-cook-brutta", "angriff", "north", "shoulders stay square, head does not turn: " + CHOP + "beyond her at the top of the picture, then returns to the starting pose." + NB, "blut-angriff-treffer")
+auftrag("blood-cook-brutta", "treffer", "south", TREFFER + ", growling." + NB, "blut-angriff-treffer")
+auftrag("blood-cook-brutta", "treffer", "east", TREFFER + ", growling." + NB, "blut-angriff-treffer")
+auftrag("blood-cook-brutta", "treffer", "north", TREFFER_N + "." + NB, "blut-angriff-treffer")
+auftrag("calista", "treffer", "east", TREFFER + ", her red cape swirling." + NB, "blut-angriff-treffer")
+auftrag("camille", "treffer", "south", TREFFER + ", her black cloak swirling." + NB, "roter-treffer-effekt")
 
 # --- zweite Versuche nach der Sichtpruefung (07.12.) ----------------------------------------------------------
 # isuzu angriff2 Sued: erster Versuch hatte einen fremden Kopf am unteren Bildrand; taryn angriff Nord drehte das

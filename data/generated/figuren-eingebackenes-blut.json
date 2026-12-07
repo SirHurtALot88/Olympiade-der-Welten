@@ -228,6 +228,87 @@
    "quelle": "automatisch"
   },
   {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutfontaene beim Hieb (Beil und Schuerze sind Aussehen, bleiben) D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Orc - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "north",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "blood-cook-brutta",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "Blutspritzer am Kopf/Schulter D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
    "slug": "bluschel",
    "animation": "tod",
    "richtung": "east",
@@ -316,6 +397,51 @@
    "status": "erlaubt",
    "befund": "viel neues Rot im Tod (+373 px), Blut oder rote Effekte",
    "quelle": "automatisch"
+  },
+  {
+   "slug": "calista",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "blut-angriff-treffer",
+   "status": "repariert",
+   "befund": "roter Spritzer mit Tropfen D-P-Kader",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "rotes Blut, Elf - erlaubt",
+   "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "camille",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "roter-treffer-effekt",
+   "status": "repariert",
+   "befund": "roter Hiebstrich quer uebers Gesicht D-P-Kader",
+   "quelle": "sichtpruefung"
   },
   {
    "slug": "crucible-warden",

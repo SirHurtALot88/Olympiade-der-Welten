@@ -105,5 +105,19 @@
     "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she is run through from the front, staggers, the sword slips from her hand, she sinks straight down onto her knees and falls forward away from the camera toward the top of the picture, face down, shoulders stay square to the camera, head does not turn, the red gown and cape spreading on the ground like a pool of blood, lying still"
    }
   ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/calista/",
+  "dateien": {
+   "treffer-east.png": {
+    "job": "e9588c58-322d-4a27-a95e-10a08db84890",
+    "animation_group_id": "9833df3d-e40d-496f-ad30-8ce031a7649e",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her red cape swirling. Only a small white impact flash, nothing else flies off."
+   }
+  }
  }
 }

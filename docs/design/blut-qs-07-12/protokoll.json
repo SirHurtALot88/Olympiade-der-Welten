@@ -1390,5 +1390,101 @@
   "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, he never turns around, the mask is never visible, only the back of the black hood: his blades fall from his hands, he slumps forward away from the camera face down, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood and the two blades lie on the ground.",
   "generations": 2.0,
   "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "74bbd662-7625-4803-b6be-008c44897a3a",
+  "jobs": [
+   "bcc6eb1a-5574-4a94-9ff5-1a09ca9ba590"
+  ],
+  "text": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "74bbd662-7625-4803-b6be-008c44897a3a",
+  "jobs": [
+   "72397a16-439f-4362-84ad-62c33796c346"
+  ],
+  "text": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "74bbd662-7625-4803-b6be-008c44897a3a",
+  "jobs": [
+   "ea92fca8-ee51-432e-9efc-24fa4a739827"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "86825542-2b0e-42ce-bb50-9306a339260e",
+  "jobs": [
+   "3cb182e5-6068-4988-9d7c-0d35b69f7802"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "86825542-2b0e-42ce-bb50-9306a339260e",
+  "jobs": [
+   "33c33947-dd5e-4f94-9269-89f09beb5fae"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "86825542-2b0e-42ce-bb50-9306a339260e",
+  "jobs": [
+   "535b5e2e-a105-4aaa-a347-6ab268d7c414"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "calista",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "9833df3d-e40d-496f-ad30-8ce031a7649e",
+  "jobs": [
+   "e9588c58-322d-4a27-a95e-10a08db84890"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her red cape swirling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "03e88d23-a868-4b9b-9158-be1191ec2182",
+  "jobs": [
+   "4df6cf97-70b9-465c-a52a-5143d4b18516"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her black cloak swirling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
  }
 ]

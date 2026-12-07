@@ -889,5 +889,71 @@
   "subjekt": "seen from behind: a wooden treant guardian with a bark body, mossy green shoulders, a round wooden shield and a staff with a green crystal",
   "pose": "standing with its back to the camera",
   "kategorie": "nord-drehung-mensch"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "south",
+  "text": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare stained arms, a dark stained leather butcher apron, holding one huge stained meat cleaver",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "east",
+  "text": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare stained arms, a dark stained leather butcher apron, holding one huge stained meat cleaver",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare stained back and shoulders, the apron strings tied behind, one huge meat cleaver in her hand",
+  "pose": "standing with her back to the camera, the cleaver in her hand",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "south",
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare stained arms, a dark stained leather butcher apron, holding one huge stained meat cleaver",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "east",
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare stained arms, a dark stained leather butcher apron, holding one huge stained meat cleaver",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "blood-cook-brutta",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare stained back and shoulders, the apron strings tied behind, one huge meat cleaver in her hand",
+  "pose": "standing with her back to the camera, the cleaver in her hand",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "calista",
+  "art": "treffer",
+  "richtung": "east",
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her red cape swirling. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a confident noblewoman duelist with dark hair in a bun, a long crimson and gold brocade gown with high collar, gold belt, a flowing red cape, holding one golden-hilted longsword",
+  "kategorie": "blut-angriff-treffer"
+ },
+ {
+  "slug": "camille",
+  "art": "treffer",
+  "richtung": "south",
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her black cloak swirling. Only a small white impact flash, nothing else flies off.",
+  "subjekt": "a female elf assassin archer in a black hood and face mask with glowing red eyes, long black hair, black leather armor with steel gauntlets, a black cloak, holding one large black recurve bow",
+  "kategorie": "roter-treffer-effekt"
  }
 ]
