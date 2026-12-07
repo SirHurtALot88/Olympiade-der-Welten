@@ -190,6 +190,9 @@ export const DISCIPLINE_SCENES: Record<string, DisciplineScene> = {
       v("i-spy", "aztec", "Aztekentempel"),
       v("i-spy", "lostplace", "Lost Place"),
       v("i-spy", "horror", "Horror"),
+      // 07.12.: zwei weitere PixelLab-Hallen (docs/design/kulissen-ispy-breaking-07-12.md); keine Demo-Szene, Standbild = die Kulisse.
+      v("i-spy", "archiv", "Geheimarchiv", { demo: null, poster: `${K}/i-spy/archiv.jpg` }),
+      v("i-spy", "museum", "Nachtmuseum", { demo: null, poster: `${K}/i-spy/museum.jpg` }),
     ],
   },
   basketball: {
@@ -264,7 +267,9 @@ export const DISCIPLINE_SCENES: Record<string, DisciplineScene> = {
     disciplineId: "breaking",
     title: "Breaking",
     note: "Ausdauer-Zweikampf (Folter, nicht Breakdance): PEINIGT/ERTRÄGT im Wechsel, bis einer aufgibt.",
-    variants: [v("breaking", "brutal", "Gauntlet"), v("breaking", "standard", "Erste Fassung")],
+    // 07.12.: ein PixelLab-Folterkeller ersetzt die zwei Hintergründe aus den alten Szenen (public/szenen/breaking/ bleibt nur Quelle);
+    // in Runde 2 schaltet der Motor auf keller-runde2.jpg (docs/design/kulissen-ispy-breaking-07-12.md).
+    variants: [v("breaking", "keller", "Folterkeller", { demo: `${S}/breaking/brutal.html`, poster: `${K}/breaking/keller.jpg` })],
   },
   tdm: {
     disciplineId: "tdm",

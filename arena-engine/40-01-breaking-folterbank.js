@@ -160,4 +160,86 @@
   const QUAL_ZAHLEN=[1200,2500,6000,15000,40000,100000,250000,600000,1200000,2000000];
   const qualAnzeige=(n)=>n>=1000000?(n/1000000).toFixed(1).replace(".0","")+" Mio":
     n>=1000?Math.round(n/1000)+" Tsd":String(n);
+  // ================== PIXELLAB-GERAETE, RING-REQUISITEN UND KELLER RUNDE 2 (07.12.) ==================
+  // docs/design/kulissen-ispy-breaking-07-12.md. REINE ANZEIGE: kein rr(), nichts an Spieler- oder Zugobjekten, keine Zahl fliesst in
+  // rezept/wert()/punkte ein. Die zehn Geraete liegen seit dem 24.11. als PixelLab-Bilder vor (folter-<name>.png) und waren nie verdrahtet;
+  // fuer den zweiten Kampf (Tag-Team Runde 2, Gauntlet Kette 2: "die Geraete werden haerter") gibt es je Geraet eine haertere Fassung
+  // (folter2-<name>.png). Dazu Requisiten am Ring (Runde 1: Holzbank, Eimer; Runde 2: Eiserne Jungfrau, Glutbecken, Streckbank,
+  // Stachelstuhl, Kaefig, Ketten) und der Folterkeller der Runde 2 als zweites Kulissenbild. Fehlt ein Bild, bleibt je Teil
+  // die alte Zeichnung (Strichfassung der Geraete, kein Requisit, Keller der Runde 1).
+  const FOLTER_SPRITE=["strick","rute","peitsche","daumenschraube","zange","brandeisen","keil","nagelkeule","saege","vorschlaghammer"];
+  const BREAKING_RING_TEILE=["eimer","bock","glutbecken","streckbank","jungfrau","stachelstuhl","kaefig","ketten"];
+  const BREAKING_KELLER_R2="/sprites/kulissen/breaking/keller-runde2.jpg";
+  const breakingBild={};
+  let breakingBilderAngefragt=false;
+  function breakingBilderLaden(){
+    if(breakingBilderAngefragt||typeof Image==="undefined")return;
+    breakingBilderAngefragt=true;
+    const lade=(schluessel,src)=>{
+      const im=new Image();
+      im.onload=()=>{ try{ if(!running&&disc==="breaking")draw(); }catch(e){} };
+      im.src=src; breakingBild[schluessel]=im;
+    };
+    FOLTER_SPRITE.forEach(n=>{ lade("g1-"+n,"/sprites/arena/breaking/folter-"+n+".png"); lade("g2-"+n,"/sprites/arena/breaking/folter2-"+n+".png"); });
+    BREAKING_RING_TEILE.forEach(n=>lade("ring-"+n,"/sprites/arena/breaking/ring-"+n+".png"));
+  }
+  const breakingBildDa=(k)=>{ const im=breakingBild[k]; return im&&im.complete&&im.naturalWidth?im:null; };
+  // Geraet `stufe` als Bild in ein Feld der Kantenlaenge `gr` um (x,y), `haerter` = Fassung des zweiten Kampfs.
+  // false = Bild fehlt, der Aufrufer zeichnet die Strichfassung.
+  function folterGeraetBildZeichnen(c,stufe,haerter,x,y,gr){
+    breakingBilderLaden();
+    const n=FOLTER_SPRITE[stufe], im=(haerter&&breakingBildDa("g2-"+n))||breakingBildDa("g1-"+n);
+    if(!im)return false;
+    const f=gr/Math.max(im.naturalWidth,im.naturalHeight), w=im.naturalWidth*f, h=im.naturalHeight*f;
+    const glatt=c.imageSmoothingEnabled; c.imageSmoothingEnabled=false;
+    c.drawImage(im,Math.round(x-w/2),Math.round(y-h/2),Math.round(w),Math.round(h));
+    c.imageSmoothingEnabled=glatt;
+    return true;
+  }
+  // Der Keller wechselt mit dem gezeigten Kampf: Runde 1 das Bild der Variante "keller", ab Runde 2 derselbe Keller eskaliert (Schmiedefeuer,
+  // Blut, Kaefige). Abgeleitet je Bild aus gauntletAnzeigeRunde (kein eigener Zustand: Neustart und Wiederholung stimmen von selbst).
+  function breakingKulisseNachRunde(){
+    breakingBilderLaden();
+    if(!kulisseAktiv||kulisseAktiv.disc!=="breaking"||kulisseAktiv.id!=="keller"||typeof Image==="undefined")return;
+    const liste=KULISSEN.breaking, v=Array.isArray(liste)?liste.find(k=>k.id==="keller"):null;
+    if(!v)return;
+    if(!kulisseBilder[BREAKING_KELLER_R2]){ const im=new Image(); im.src=BREAKING_KELLER_R2; kulisseBilder[BREAKING_KELLER_R2]=im; }
+    const soll=gauntletAnzeigeRunde>=1?BREAKING_KELLER_R2:v.bild;
+    if(kulisseAktiv.bild===soll)return;
+    const im=kulisseBilder[soll];
+    if(im&&im.complete&&im.naturalWidth)kulisseAktiv={...kulisseAktiv,bild:soll};
+  }
+  // Requisiten links und rechts der zwei Aktiven (Tag-Team). Entwurfsmasse 1240 x 470 wie zeichneBreakingTagTeam (px = Entwurf -> Leinwand),
+  // Pixelgroesse = die der Figuren (1,55 x E). xl/xr = innere Kanten der Spielerkarten der App (SEITEN_RAND): die Zonen liegen dazwischen.
+  // Eintrag: [Bild, Seite 0 links/1 rechts, Lage 0..1 in der Zone, "s" steht am Boden/"h" haengt von oben, gespiegelt, Versatz der Standlinie]
+  const BREAKING_RING={
+    0:[["bock",0,0.3,"s",0,0],["eimer",0,0.86,"s",0,0],["eimer",1,0.14,"s",1,0],["bock",1,0.7,"s",1,0]],
+    1:[["ketten",0,0,"h",0,0],["jungfrau",0,0.42,"s",0,-6],["glutbecken",0,1,"s",0,0],
+       ["streckbank",1,0,"s",0,-4],["stachelstuhl",1,0.76,"s",1,-6],["kaefig",1,1,"h",0,0]]};
+  function breakingRingZeichnen(px,E,xl,xr){
+    breakingBilderLaden();
+    const liste=BREAKING_RING[gauntletAnzeigeRunde>=1?1:0], S=1.55*E, glatt=ctx.imageSmoothingEnabled;
+    // Die Spielerkarten der App liegen nur oben ueber der Leinwand: endet ihr Stapel ueber dem Ring (Unterkante bis y 170), nutzen die
+    // Requisiten die volle Breite und haengende Teile beginnen unter dem Stapel; reicht er tiefer, bleiben sie zwischen den Karten (xl/xr).
+    const unten=[SEITEN_RAND_L>0?SEITEN_UNTEN_L:0,SEITEN_RAND_R>0?SEITEN_UNTEN_R:0], frei=[unten[0]<=170,unten[1]<=170];
+    ctx.imageSmoothingEnabled=false;
+    for(const [n,seite,lage,art,spiegeln,dy] of liste){
+      const im=breakingBildDa("ring-"+n); if(!im)continue;
+      const w=Math.round(im.naturalWidth*S), h=Math.round(im.naturalHeight*S);
+      const z0=seite===0?(frei[0]?px(10):xl+px(6)):px(892), z1=seite===0?px(344):(frei[1]?px(1230):xr-px(6));
+      const cx=Math.round(z0+w/2+Math.max(0,z1-z0-w)*lage), y=art==="h"?px(Math.max(140,frei[seite]?unten[seite]+2:0)):px(328+dy)-h;
+      if(art==="s"){ ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(cx,y+h-px(3),w*0.5,px(6),0,0,6.2832); ctx.fill(); }
+      ctx.save(); ctx.translate(cx,Math.round(y)); if(spiegeln)ctx.scale(-1,1);
+      ctx.drawImage(im,-Math.round(w/2),0,w,h);
+      ctx.restore();
+      if(n==="glutbecken"){
+        // Glut flackert (Anzeige-Uhr buehneT, kein Zufall)
+        const a=0.2+0.07*Math.sin(buehneT*9.1)+0.05*Math.sin(buehneT*23.7), gx=cx, gy=y+h*0.34, gr=w*1.5;
+        const g=ctx.createRadialGradient(gx,gy,2,gx,gy,gr);
+        g.addColorStop(0,"rgba(255,150,50,"+a.toFixed(3)+")"); g.addColorStop(1,"rgba(255,90,20,0)");
+        ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; ctx.fillRect(gx-gr,gy-gr,2*gr,2*gr); ctx.restore();
+      }
+    }
+    ctx.imageSmoothingEnabled=glatt;
+  }
 

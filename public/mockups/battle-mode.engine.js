@@ -23873,6 +23873,88 @@
   const QUAL_ZAHLEN=[1200,2500,6000,15000,40000,100000,250000,600000,1200000,2000000];
   const qualAnzeige=(n)=>n>=1000000?(n/1000000).toFixed(1).replace(".0","")+" Mio":
     n>=1000?Math.round(n/1000)+" Tsd":String(n);
+  // ================== PIXELLAB-GERAETE, RING-REQUISITEN UND KELLER RUNDE 2 (07.12.) ==================
+  // docs/design/kulissen-ispy-breaking-07-12.md. REINE ANZEIGE: kein rr(), nichts an Spieler- oder Zugobjekten, keine Zahl fliesst in
+  // rezept/wert()/punkte ein. Die zehn Geraete liegen seit dem 24.11. als PixelLab-Bilder vor (folter-<name>.png) und waren nie verdrahtet;
+  // fuer den zweiten Kampf (Tag-Team Runde 2, Gauntlet Kette 2: "die Geraete werden haerter") gibt es je Geraet eine haertere Fassung
+  // (folter2-<name>.png). Dazu Requisiten am Ring (Runde 1: Holzbank, Eimer; Runde 2: Eiserne Jungfrau, Glutbecken, Streckbank,
+  // Stachelstuhl, Kaefig, Ketten) und der Folterkeller der Runde 2 als zweites Kulissenbild. Fehlt ein Bild, bleibt je Teil
+  // die alte Zeichnung (Strichfassung der Geraete, kein Requisit, Keller der Runde 1).
+  const FOLTER_SPRITE=["strick","rute","peitsche","daumenschraube","zange","brandeisen","keil","nagelkeule","saege","vorschlaghammer"];
+  const BREAKING_RING_TEILE=["eimer","bock","glutbecken","streckbank","jungfrau","stachelstuhl","kaefig","ketten"];
+  const BREAKING_KELLER_R2="/sprites/kulissen/breaking/keller-runde2.jpg";
+  const breakingBild={};
+  let breakingBilderAngefragt=false;
+  function breakingBilderLaden(){
+    if(breakingBilderAngefragt||typeof Image==="undefined")return;
+    breakingBilderAngefragt=true;
+    const lade=(schluessel,src)=>{
+      const im=new Image();
+      im.onload=()=>{ try{ if(!running&&disc==="breaking")draw(); }catch(e){} };
+      im.src=src; breakingBild[schluessel]=im;
+    };
+    FOLTER_SPRITE.forEach(n=>{ lade("g1-"+n,"/sprites/arena/breaking/folter-"+n+".png"); lade("g2-"+n,"/sprites/arena/breaking/folter2-"+n+".png"); });
+    BREAKING_RING_TEILE.forEach(n=>lade("ring-"+n,"/sprites/arena/breaking/ring-"+n+".png"));
+  }
+  const breakingBildDa=(k)=>{ const im=breakingBild[k]; return im&&im.complete&&im.naturalWidth?im:null; };
+  // Geraet `stufe` als Bild in ein Feld der Kantenlaenge `gr` um (x,y), `haerter` = Fassung des zweiten Kampfs.
+  // false = Bild fehlt, der Aufrufer zeichnet die Strichfassung.
+  function folterGeraetBildZeichnen(c,stufe,haerter,x,y,gr){
+    breakingBilderLaden();
+    const n=FOLTER_SPRITE[stufe], im=(haerter&&breakingBildDa("g2-"+n))||breakingBildDa("g1-"+n);
+    if(!im)return false;
+    const f=gr/Math.max(im.naturalWidth,im.naturalHeight), w=im.naturalWidth*f, h=im.naturalHeight*f;
+    const glatt=c.imageSmoothingEnabled; c.imageSmoothingEnabled=false;
+    c.drawImage(im,Math.round(x-w/2),Math.round(y-h/2),Math.round(w),Math.round(h));
+    c.imageSmoothingEnabled=glatt;
+    return true;
+  }
+  // Der Keller wechselt mit dem gezeigten Kampf: Runde 1 das Bild der Variante "keller", ab Runde 2 derselbe Keller eskaliert (Schmiedefeuer,
+  // Blut, Kaefige). Abgeleitet je Bild aus gauntletAnzeigeRunde (kein eigener Zustand: Neustart und Wiederholung stimmen von selbst).
+  function breakingKulisseNachRunde(){
+    breakingBilderLaden();
+    if(!kulisseAktiv||kulisseAktiv.disc!=="breaking"||kulisseAktiv.id!=="keller"||typeof Image==="undefined")return;
+    const liste=KULISSEN.breaking, v=Array.isArray(liste)?liste.find(k=>k.id==="keller"):null;
+    if(!v)return;
+    if(!kulisseBilder[BREAKING_KELLER_R2]){ const im=new Image(); im.src=BREAKING_KELLER_R2; kulisseBilder[BREAKING_KELLER_R2]=im; }
+    const soll=gauntletAnzeigeRunde>=1?BREAKING_KELLER_R2:v.bild;
+    if(kulisseAktiv.bild===soll)return;
+    const im=kulisseBilder[soll];
+    if(im&&im.complete&&im.naturalWidth)kulisseAktiv={...kulisseAktiv,bild:soll};
+  }
+  // Requisiten links und rechts der zwei Aktiven (Tag-Team). Entwurfsmasse 1240 x 470 wie zeichneBreakingTagTeam (px = Entwurf -> Leinwand),
+  // Pixelgroesse = die der Figuren (1,55 x E). xl/xr = innere Kanten der Spielerkarten der App (SEITEN_RAND): die Zonen liegen dazwischen.
+  // Eintrag: [Bild, Seite 0 links/1 rechts, Lage 0..1 in der Zone, "s" steht am Boden/"h" haengt von oben, gespiegelt, Versatz der Standlinie]
+  const BREAKING_RING={
+    0:[["bock",0,0.3,"s",0,0],["eimer",0,0.86,"s",0,0],["eimer",1,0.14,"s",1,0],["bock",1,0.7,"s",1,0]],
+    1:[["ketten",0,0,"h",0,0],["jungfrau",0,0.42,"s",0,-6],["glutbecken",0,1,"s",0,0],
+       ["streckbank",1,0,"s",0,-4],["stachelstuhl",1,0.76,"s",1,-6],["kaefig",1,1,"h",0,0]]};
+  function breakingRingZeichnen(px,E,xl,xr){
+    breakingBilderLaden();
+    const liste=BREAKING_RING[gauntletAnzeigeRunde>=1?1:0], S=1.55*E, glatt=ctx.imageSmoothingEnabled;
+    // Die Spielerkarten der App liegen nur oben ueber der Leinwand: endet ihr Stapel ueber dem Ring (Unterkante bis y 170), nutzen die
+    // Requisiten die volle Breite und haengende Teile beginnen unter dem Stapel; reicht er tiefer, bleiben sie zwischen den Karten (xl/xr).
+    const unten=[SEITEN_RAND_L>0?SEITEN_UNTEN_L:0,SEITEN_RAND_R>0?SEITEN_UNTEN_R:0], frei=[unten[0]<=170,unten[1]<=170];
+    ctx.imageSmoothingEnabled=false;
+    for(const [n,seite,lage,art,spiegeln,dy] of liste){
+      const im=breakingBildDa("ring-"+n); if(!im)continue;
+      const w=Math.round(im.naturalWidth*S), h=Math.round(im.naturalHeight*S);
+      const z0=seite===0?(frei[0]?px(10):xl+px(6)):px(892), z1=seite===0?px(344):(frei[1]?px(1230):xr-px(6));
+      const cx=Math.round(z0+w/2+Math.max(0,z1-z0-w)*lage), y=art==="h"?px(Math.max(140,frei[seite]?unten[seite]+2:0)):px(328+dy)-h;
+      if(art==="s"){ ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(cx,y+h-px(3),w*0.5,px(6),0,0,6.2832); ctx.fill(); }
+      ctx.save(); ctx.translate(cx,Math.round(y)); if(spiegeln)ctx.scale(-1,1);
+      ctx.drawImage(im,-Math.round(w/2),0,w,h);
+      ctx.restore();
+      if(n==="glutbecken"){
+        // Glut flackert (Anzeige-Uhr buehneT, kein Zufall)
+        const a=0.2+0.07*Math.sin(buehneT*9.1)+0.05*Math.sin(buehneT*23.7), gx=cx, gy=y+h*0.34, gr=w*1.5;
+        const g=ctx.createRadialGradient(gx,gy,2,gx,gy,gr);
+        g.addColorStop(0,"rgba(255,150,50,"+a.toFixed(3)+")"); g.addColorStop(1,"rgba(255,90,20,0)");
+        ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; ctx.fillRect(gx-gr,gy-gr,2*gr,2*gr); ctx.restore();
+      }
+    }
+    ctx.imageSmoothingEnabled=glatt;
+  }
 
   // ============ I-SPY: DREI RAEUME (I-1 "Jede Seite waehlt ihren Raum", Fable-Ideen
   // 30.09., docs/design/fable-ideen-arena-ispy-30-09.md Abschnitt 6/I-1, aufgegriffen
@@ -33248,6 +33330,7 @@
   }
   function zeichneBreakingTagTeam(art){
     if(!TEILNEHMER.length||!gauntletReihen)return;
+    breakingKulisseNachRunde();
     const u0=ttAktive(), sn=ttGezeigt?ttGezeigt.snap:null, r=ttGezeigt;
     const farbe=[css("--home")||"#F2A03D",css("--away")||"#45B0C9"];
     // Entwurfsmasse: Leinwand 1240 x 470 (Standard der Motor-Seite); alles wird mit E auf die echte Leinwand skaliert.
@@ -33263,6 +33346,8 @@
     const kopfY=px(70), kopfH=px(52), rand=px(8), mitteW=px(150), luecke=px(8);
     // SEITENRAND (05.12.): die Spielerkarten der App liegen links/rechts ueber der Leinwand (Host misst sie, __arena.seitenRand); Kopf und Bank bleiben zwischen ihnen.
     const rl=rand+SEITEN_RAND_L, rr=rand+SEITEN_RAND_R, seitenW=(px(1240)-rl-rr-mitteW-2*luecke)/2, mcx=rl+seitenW+luecke+mitteW/2;
+    // ---- Requisiten am Ring (07.12.): unter Kopf und Bank, hinter den Aktiven; in Runde 2 die haerteren ----
+    breakingRingZeichnen(px,E,rl,px(1240)-rr);
     for(let t=0;t<2;t++){
       const u=u0[t]; if(!u)continue;
       const x=t===0?rl:px(1240)-rr-seitenW, rolle=(sn&&sn.peiniger===t)?"PEINIGT":(sn&&sn.ertrager===t)?"HÄLT AUS":"BEREIT";
@@ -33324,7 +33409,8 @@
       const w=TT.waffen[r.waffe], dev=FOLTER_GERAETE[r.stufe], pw=px(330), ph=px(34), gx=px(620)-pw/2, gy=bankY+kH+px(14);
       ttFlaeche(gx,gy,pw,ph,TT_WAFFEN_FARBE[r.waffe]);
       ctx.fillStyle=TT_WAFFEN_FARBE[r.waffe]; ctx.fillRect(gx,gy,px(4),ph);
-      ctx.save(); ctx.translate(gx+px(24),gy+ph/2); ctx.scale(E*0.9,E*0.9); try{dev.zeichne(ctx);}catch(e){} ctx.restore();
+      // Geraet als PixelLab-Bild (07.12.), in Runde 2 die haertere Fassung; ohne Bild die Strichfassung
+      if(!folterGeraetBildZeichnen(ctx,r.stufe,(r.runde||0)>=1,gx+px(27),gy+ph/2,px(30))){ ctx.save(); ctx.translate(gx+px(24),gy+ph/2); ctx.scale(E*0.9,E*0.9); try{dev.zeichne(ctx);}catch(e){} ctx.restore(); }
       ttText(dev.name+" "+(["I","II","III"][Math.min(2,r.umlauf-1)]),gx+px(52),gy+px(16),px(17),"#f4e6c4","left",true);
       ttText(w.name+" · "+r.anschlagNr+" von "+r.phasenN+" · trifft "+(w.kanal==="NERVEN"?"Nerven":w.kanal==="TECHNIK"?"Technik":"Spitzenmoment")+(r.waffeQuelle==="plan"?" · Plan":" · KI-Wahl"),gx+px(52),gy+px(29),px(10),"#9aa7ba","left");
       const jetzt=buehneT-(r.zeigeT!=null?r.zeigeT:buehneT), ertr=u0[sn.ertrager];
@@ -35327,6 +35413,7 @@
   }
   function zeichneBreaking(art){
     if(!TEILNEHMER.length)return;
+    breakingKulisseNachRunde();
     const cx=W/2, cy=H*0.54, rOut=Math.min(W*0.46,H*0.44), rIn=rOut*0.14, KY=0.82;
     // `paar` wird hier vorgezogen (frueher erst kurz vor Rang 1 berechnet), weil B3
     // (Herzschlag statt Beat, s.u.) den Ertragenden schon fuer den Kern-Puls braucht, der
@@ -35594,6 +35681,11 @@
         ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
         continue;
       }
+      // PIXELLAB-GERAET (07.12.): liegt das Bild vor, ersetzt es die Strichfassung auf dem Tisch (benutzt = blass), in Kette 2 die haertere Fassung.
+      ctx.save(); ctx.globalAlpha=i<stufe?0.3:0.92;
+      const geraetAlsBild=folterGeraetBildZeichnen(ctx,i,gauntletAnzeigeRunde>=1,fx,fy-3,24);
+      ctx.restore();
+      if(!geraetAlsBild){
       ctx.save();
       // Schon benutzt: ausgegraut und schwach. Kommt noch: fast voll sichtbar -- WEIL der Blick
       // nach rechts auf das gehen soll, was noch bevorsteht.
@@ -35610,6 +35702,7 @@
         FOLTER_GERAETE[i].zeichne(ctx);
       }
       ctx.restore();
+      }
       // B4.2 (Broadcast-Optik-Recherche 27.09., Klasse A): QUAL-ZAHL je Geraet, klein, im
       // Tischbrett selbst -- "die Leiter wird damit zur Zahl, die man vorher sieht" (Doku).
       // Ausdruecklich KEINE Schadenszahl/kein "+X%" (Doku-Wortlaut), rein die aufsteigende

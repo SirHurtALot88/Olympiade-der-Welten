@@ -21,12 +21,8 @@
  ],
  "breaking": [
   {
-   "id": "brutal",
-   "label": "Gauntlet"
-  },
-  {
-   "id": "standard",
-   "label": "Erste Fassung"
+   "id": "keller",
+   "label": "Folterkeller"
   }
  ],
  "climbing": [
@@ -113,6 +109,14 @@
   {
    "id": "horror",
    "label": "Horror"
+  },
+  {
+   "id": "archiv",
+   "label": "Geheimarchiv"
+  },
+  {
+   "id": "museum",
+   "label": "Nachtmuseum"
   }
  ],
  "mini-dm": [

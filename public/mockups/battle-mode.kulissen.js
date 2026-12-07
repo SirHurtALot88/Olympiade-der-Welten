@@ -32,16 +32,9 @@ window.__ARENA_KULISSEN={
  ],
  "breaking": [
   {
-   "id": "brutal",
-   "label": "Gauntlet",
-   "bild": "/sprites/kulissen/breaking/brutal.jpg",
-   "dunkel": 0.04,
-   "rand": 0.35
-  },
-  {
-   "id": "standard",
-   "label": "Erste Fassung",
-   "bild": "/sprites/kulissen/breaking/standard.jpg",
+   "id": "keller",
+   "label": "Folterkeller",
+   "bild": "/sprites/kulissen/breaking/keller.jpg",
    "dunkel": 0.04,
    "rand": 0.35
   }
@@ -166,6 +159,18 @@ window.__ARENA_KULISSEN={
    "label": "Horror",
    "bild": "/sprites/kulissen/i-spy/horror.jpg",
    "dunkel": 0.1
+  },
+  {
+   "id": "archiv",
+   "label": "Geheimarchiv",
+   "bild": "/sprites/kulissen/i-spy/archiv.jpg",
+   "dunkel": 0.1
+  },
+  {
+   "id": "museum",
+   "label": "Nachtmuseum",
+   "bild": "/sprites/kulissen/i-spy/museum.jpg",
+   "dunkel": 0.26
   }
  ],
  "mini-dm": [

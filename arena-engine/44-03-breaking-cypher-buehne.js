@@ -341,6 +341,7 @@
   }
   function zeichneBreaking(art){
     if(!TEILNEHMER.length)return;
+    breakingKulisseNachRunde();
     const cx=W/2, cy=H*0.54, rOut=Math.min(W*0.46,H*0.44), rIn=rOut*0.14, KY=0.82;
     // `paar` wird hier vorgezogen (frueher erst kurz vor Rang 1 berechnet), weil B3
     // (Herzschlag statt Beat, s.u.) den Ertragenden schon fuer den Kern-Puls braucht, der
@@ -608,6 +609,11 @@
         ctx.fillText(qualAnzeige(QUAL_ZAHLEN[i]),fx,tischY+4.5);
         continue;
       }
+      // PIXELLAB-GERAET (07.12.): liegt das Bild vor, ersetzt es die Strichfassung auf dem Tisch (benutzt = blass), in Kette 2 die haertere Fassung.
+      ctx.save(); ctx.globalAlpha=i<stufe?0.3:0.92;
+      const geraetAlsBild=folterGeraetBildZeichnen(ctx,i,gauntletAnzeigeRunde>=1,fx,fy-3,24);
+      ctx.restore();
+      if(!geraetAlsBild){
       ctx.save();
       // Schon benutzt: ausgegraut und schwach. Kommt noch: fast voll sichtbar -- WEIL der Blick
       // nach rechts auf das gehen soll, was noch bevorsteht.
@@ -624,6 +630,7 @@
         FOLTER_GERAETE[i].zeichne(ctx);
       }
       ctx.restore();
+      }
       // B4.2 (Broadcast-Optik-Recherche 27.09., Klasse A): QUAL-ZAHL je Geraet, klein, im
       // Tischbrett selbst -- "die Leiter wird damit zur Zahl, die man vorher sieht" (Doku).
       // Ausdruecklich KEINE Schadenszahl/kein "+X%" (Doku-Wortlaut), rein die aufsteigende

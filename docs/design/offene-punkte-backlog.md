@@ -143,8 +143,8 @@ Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
 |---|---|---|
 | Climbing, Gebiete 2 und 3 | **erledigt 07.12.** (Freigabe Chris 07.12.): eigene Wände und eigene Ankertabellen für Eisfall und Halle, Seilbrücken und Abseilstellen als Sprites | `docs/design/pixellab-kulissen-07-12.md` |
 | Takeshi, Burghof | **erledigt 07.12.**: Hof-Boden, Wappenplatz, Brunnen, Galerien, Feuerkörbe mit Lichtschein, Standarten, Treppentürme, Doppelflügel-Haupttor, Außentor mit Torflügeln | `docs/design/pixellab-kulissen-07-12.md` |
-| I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
-| Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
+| I-Spy, zweite Halle | **erledigt 07.12.**: geprüft, eine eigene zweite Halle ist nicht nötig (jedes Match zeigt zwei verschiedene); für die Abwechslung zwei weitere Hallen (Geheimarchiv, Nachtmuseum), jetzt sechs | `docs/design/kulissen-ispy-breaking-07-12.md` |
+| Breaking, Runde 2 | **erledigt 07.12.**: PixelLab-Folterkeller (ersetzt die alten Szenen-Hintergründe), in Runde 2 eskaliert; härtere Geräte und Ring-Requisiten für den zweiten Kampf, PixelLab-Geräte verdrahtet | `docs/design/kulissen-ispy-breaking-07-12.md` |
 
 ## Verbesserungen (Audit 02.12.)
 

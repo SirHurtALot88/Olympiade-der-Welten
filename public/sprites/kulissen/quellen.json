@@ -99,32 +99,6 @@
       }
     }
   },
-  "breaking/standard.jpg": {
-    "paket": "PixelLab",
-    "quelle": "Szene public/szenen/breaking/standard.html (world); Licht gebacken (breaking_licht(): Schatten angehoben, Fackelglut, Lichtschacht, Lichtinsel auf dem Motor-Druck-Rund), keine neue Erzeugung",
-    "bau": "python3 -I scripts/baue-kulisse-buehnen.py breaking && python3 -I scripts/baue-arena-kulissen.py",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-08",
-    "verwendung": "Breaking (Folter-Gauntlet), Variante Erste Fassung",
-    "vorher": {
-      "paket": "PixelLab (Szene der Asset-Runde)",
-      "quelle": "public/szenen/breaking/standard.html world, zugeschnitten ohne Licht (Batch 3, 07.11.)",
-      "befund": "dunkelvioletter Schleier, Fackeln und Publikum nur Schemen (Kulissen-Audit 08.11., Rang 6)"
-    }
-  },
-  "breaking/brutal.jpg": {
-    "paket": "PixelLab",
-    "quelle": "Szene public/szenen/breaking/brutal.html (world); Licht gebacken wie breaking/standard.jpg, keine neue Erzeugung",
-    "bau": "python3 -I scripts/baue-kulisse-buehnen.py breaking && python3 -I scripts/baue-arena-kulissen.py",
-    "lizenz": "PixelLab-Abonnement (Tier 3), eigene Erzeugung fuer dieses Projekt",
-    "erzeugt": "2026-11-08",
-    "verwendung": "Breaking (Folter-Gauntlet), Variante Gauntlet",
-    "vorher": {
-      "paket": "PixelLab (Szene der Asset-Runde)",
-      "quelle": "public/szenen/breaking/brutal.html world, zugeschnitten ohne Licht (Batch 3, 07.11.)",
-      "befund": "dunkelvioletter Schleier, Fackeln und Publikum nur Schemen (Kulissen-Audit 08.11., Rang 6)"
-    }
-  },
   "i-spy/aztec.jpg": {
     "paket": "PixelLab",
     "quelle": "api.pixellab.ai /v2/generate-image-v2, Breitformat-Halle 792x300 (eine grosse Halle statt zwei Pavillons)",
@@ -1494,5 +1468,87 @@
         224
       ]
     }
+  },
+  "i-spy/archiv.jpg": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2, Breitformat-Halle 792x300 (eine grosse Halle, wie die vier Hallen vom 17.11.)",
+    "auftrag": {
+      "prompt": "top-down view of one single very wide empty hall of a secret spy archive in an old library, tall dark wooden bookshelves and filing cabinets with a few green banker lamps along the top edge only, the whole rest is open flat floor of warm brown herringbone parquet with a long faded dark red carpet runner, a few stacked paper boxes and a globe at the left and right borders, warm amber and dark red colours, even soft light, no furniture in the middle, no characters, no text, 16-bit RPG top-down map, pixel art",
+      "seed": 811,
+      "gen": [
+        792,
+        300
+      ],
+      "job": "c21b6284-1ad9-4316-993c-cf959cf60cde",
+      "generationen": 25.0
+    },
+    "roh": "data/generated/pixellab-requisiten/roh/ispy_halle_archiv.png",
+    "bau": "python3 scripts/baue-kulissen-ispy-breaking-07-12.py (ganzzahlig NEAREST, dann LANCZOS auf 1240x470; deterministisch, ohne Netz)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "I-Spy, Halle archiv (Geheimarchiv)",
+    "doku": "docs/design/kulissen-ispy-breaking-07-12.md",
+    "hinweis": "PixelLab liess einen Rand in Leerfarbe stehen; weggeschnitten ([19, 1, 772, 298]) und der Inhalt auf 792x300 aufgezogen."
+  },
+  "i-spy/museum.jpg": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2, Breitformat-Halle 792x300 (eine grosse Halle, wie die vier Hallen vom 17.11.)",
+    "auftrag": {
+      "prompt": "top-down view of one single very wide empty exhibition hall of a museum at night, marble wall with gilded picture frames, glass display cases and two knight armours along the top edge only, the whole rest is open flat floor of polished dark blue and white checkered marble tiles with pale moonlight patches, red velvet rope barriers and a few potted palms at the left and right borders, cool blue and gold colours, even soft light, no furniture in the middle, no characters, no text, 16-bit RPG top-down map, pixel art",
+      "seed": 812,
+      "gen": [
+        792,
+        300
+      ],
+      "job": "e4d83867-c32c-4f98-815d-6668f5308f0d",
+      "generationen": 25.0
+    },
+    "roh": "data/generated/pixellab-requisiten/roh/ispy_halle_museum.png",
+    "bau": "python3 scripts/baue-kulissen-ispy-breaking-07-12.py (ganzzahlig NEAREST, dann LANCZOS auf 1240x470; deterministisch, ohne Netz)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "I-Spy, Halle museum (Nachtmuseum)",
+    "doku": "docs/design/kulissen-ispy-breaking-07-12.md"
+  },
+  "breaking/keller.jpg": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2, Breitformat-Kulisse 792x300 (Seitenansicht, Boden im unteren Drittel)",
+    "auftrag": {
+      "prompt": "side view of the inside of one single very wide medieval torture cellar used as a fighting pit, the upper two thirds are a long back wall of big dark grey stone blocks with heavy wooden beams, iron rings, hanging chains and shackles and four burning wall torches, on top of the wall a wooden spectator gallery with a balustrade and a dark silhouetted crowd watching, the lower third is one flat empty floor of sand strewn stone slabs running from the left edge to the right edge, warm torch light in the middle, dark corners, no characters in the foreground, no text, 16-bit HD-2D RPG, pixel art",
+      "seed": 821,
+      "gen": [
+        792,
+        300
+      ],
+      "job": "cebea95b-723a-48ba-b30d-8d10dabe4072",
+      "generationen": 25.0
+    },
+    "roh": "data/generated/pixellab-kulissen-ispy-breaking-07-12/roh/breaking_keller_r1.png",
+    "bau": "python3 scripts/baue-kulissen-ispy-breaking-07-12.py (ganzzahlig NEAREST, dann LANCZOS auf 1240x470; deterministisch, ohne Netz)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Breaking (Folter), Folterkeller, Runde 1",
+    "doku": "docs/design/kulissen-ispy-breaking-07-12.md"
+  },
+  "breaking/keller-runde2.jpg": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2, Breitformat-Kulisse 792x300 (Seitenansicht, Boden im unteren Drittel)",
+    "auftrag": {
+      "prompt": "the same medieval torture cellar fighting pit later in the night, escalated and much more brutal: side view, the upper two thirds are the long back wall of big dark stone blocks, now lit deep red by glowing forges, more hanging chains with meat hooks, iron cages with skeletons hanging from the beams, blood splatter and bloody hand prints on the wall, the silhouetted crowd on the wooden gallery raises fists and torches, the lower third is one flat empty floor of stone slabs with dark blood stains and drag marks running from the left edge to the right edge, red and orange fire light, black corners, no characters in the foreground, no text, 16-bit HD-2D RPG, pixel art",
+      "seed": 822,
+      "gen": [
+        792,
+        300
+      ],
+      "job": "44fdcf5b-5ff5-49f2-9115-b1f7aee5bc8a",
+      "generationen": 25.0
+    },
+    "roh": "data/generated/pixellab-kulissen-ispy-breaking-07-12/roh/breaking_keller_r2.png",
+    "bau": "python3 scripts/baue-kulissen-ispy-breaking-07-12.py (ganzzahlig NEAREST, dann LANCZOS auf 1240x470; deterministisch, ohne Netz)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Breaking (Folter), Folterkeller, Runde 2 (Eskalation)",
+    "doku": "docs/design/kulissen-ispy-breaking-07-12.md",
+    "stilbild": "data/generated/pixellab-kulissen-ispy-breaking-07-12/roh/breaking_keller_r1.png"
   }
 }

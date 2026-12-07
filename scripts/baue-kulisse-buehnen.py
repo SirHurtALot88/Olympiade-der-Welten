@@ -1259,8 +1259,8 @@ BAUER = {"tennis": baue_tennis, "fechten": baue_fechten, "speed-schach": baue_sc
 # und saehe aus wie zwei weitere Duelle. Kommt sie spaeter linienfrei neu, reicht ein Eintrag hier.
 VARIANTEN = {"tennis": ["court", "dach", "riviera"], "fechten": ["piste", "schlosshof"],
              "speed-schach": ["park", "zug"], "showcase": ["buehne", "festival", "zirkus"],
-             "eiskunstlauf": ["kuer", "waldsee"], "breaking": ["standard", "brutal"],
-             "i-spy": ["aztec", "horror", "lostplace", "ruinengarten"],
+             "eiskunstlauf": ["kuer", "waldsee"], "breaking": ["keller"],  # 07.12.: PixelLab-Breitform roh/kulisse_breaking_keller.png (pixellab_breitform)
+             "i-spy": ["aztec", "horror", "lostplace", "ruinengarten", "archiv", "museum"],
              "gewichtheben": ["hafen", "oase", "sandsack"], "basketball": ["parkett", "streetcourt"],
              "football": ["feld", "strand"], "hockey": ["eis", "bergsee"],
              "spurt": ["kurs"], "staffel": ["arena"], "climbing": ["wand", "fels", "eis"]}
