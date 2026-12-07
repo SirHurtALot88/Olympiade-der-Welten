@@ -1135,7 +1135,8 @@
     // BASKETBALL: Sonden und Messhebel stehen in 32-02-basketball-dreier-shootout (`sondenBasketball()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBasketball(),
     // KAMERA-MODUL: an/aus (Totale), gibt den neuen Zustand zurueck. Reine Anzeige.
-    feldKamera:(an)=>{ if(an!=null)fkAn=!!an; fkZustand=null; return fkAn; },
+    feldKamera:(an)=>{ if(an!=null)feldKameraModusSetzen(an,false); return fkAn; }, // FELDSPIEL-KAMERA: ohne Speichern
+    feldKameraProbe:()=>feldKameraProbe(),
     diagSpielzuege:(n,dId)=>{
       const N=n||12, summe={}; let wuerfe=0, mitBoxout=0, boxerSumme=0, besitze=0, proben=0, aussen=0, maxQuer=0;
       // SEITENLINIEN-PROBE (Review PR #1562): jede Spielerposition je Tick gegen das gezeichnete

@@ -23055,7 +23055,7 @@
         const verdecktImKnaeuel=nahAmBall&&knaeuelErlaubt&&u!==namensAnker&&!istFokus
           &&!knaeuelErlaubt.has(u.id);
         const zeigName=(!namensAnker||u===namensAnker||istFokus||nahAmBall)&&!verdecktImKnaeuel;
-        if(zeigName)schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,44*vz,c,9.5);
+        if(zeigName)schrift(u.n.length>13?u.n.slice(0,12)+"…":u.n,feldKameraNameDy(x,y,44*vz),c,9.5); // FELDSPIEL-KAMERA: nicht unter die Leisten
         // Chris' Fund (29.08.): eine Box-Score-Zeile UNTER JEDER der zwoelf Figuren
         // gleichzeitig war unlesbar — zwoelf ueberlappende Zahlenwolken auf engem Raum.
         // Die vollen Werte stehen bereits geordnet in der Wertungstabelle (renderWertung-
@@ -23197,73 +23197,323 @@
   // (60/100 = 0,6 s je Schlag). Rein praesentational: fliesst in keine Formel ein.
 
   // ===================================================================================
-  // KAMERA-MODUL — Halbfeld-/Folgekamera fuer die Feldspiele (Benchmark Basketball Runde 2,
-  // 17.11., docs/design/benchmark-basketball-17-11.md Abschnitt 7.3). REINE ANZEIGE: liest den
-  // Ball, den Ballbesitz und den laufenden Wurf, schreibt nichts, das eine Formel liest
-  // (Fingerabdruck unveraendert, gezeigt = gebucht unberuehrt — die Linien liegen weiter genau
-  // dort, wo die Logik misst; die Kamera schiebt und vergroessert nur das ganze Bild).
-  //   * Halbfeld: Bildausschnitt mit `zoom` auf die Angriffshaelfte, Mitte zwischen Ball und
-  //     angegriffenem Korb (`korbZug`), quer weich zur Feldmitte gezogen (`querZug`).
-  //   * Weicher Schwenk: kritisch gedaempfte Annaeherung in Wandzeit (`daempfung` je Sekunde),
-  //     beim Ballbesitzwechsel faehrt das Bild also sichtbar mit statt zu springen.
-  //   * Kurzer Zoom bei Dunk und Dreier: `nahZoom` auf den Ring, `nahDauer` s lang ab Abwurf.
-  //   * Der Ausschnitt bleibt immer innerhalb der Leinwand (kein schwarzer Rand).
-  // Parameter je Disziplin in FELDSPIEL_ART[d].kamera; ohne Block steht die alte Totale.
-  // Abschaltbar: window.__arena.feldKamera(false) (Totale), Vorgabe an.
+  // FELDSPIEL-KAMERA (07.12., docs/design/feldspiel-kamera-feldgroesse-07-12.md). Chris, 07.12.: "wir muessen
+  // generell mit der logik arbeiten das feld quasi im verhaeltnis was groesser zu machen damit mehr bewegung kommt
+  // bei allen feld disziplinen aber dass dann gezoomt wird wo gerade action passiert etc [...] in spielen wie NBA 2K
+  // wird ja auch nicht permanent der ganze court gezeigt". Eine gemeinsame Kamera fuer Basketball, Football und
+  // Hockey (Feldspiel-Format; Shootout, Dreier-Shootout und Goal-Line-Stand zeichnen eigene Buehnen).
+  // Vorlaeufer: die Halbfeld-Kamera von Basketball (Benchmark Runde 2, 17.11., FELDSPIEL_ART.basketball.kamera).
+  //
+  // REINE ANZEIGE. Liest Ball, Ballbesitz, Wurf/Pass im Flug, Spielerorte und Punkte; schreibt nichts, das eine
+  // Formel liest, zieht keinen Zufall (kein rr()), haengt nichts an Spieler-Objekte (eigener Zustand nur in
+  // Modulvariablen, FK_GESEHEN ist eine WeakSet). Wertungs-Fingerabdruck unveraendert, gezeigt = gebucht
+  // unberuehrt: die Linien liegen weiter genau dort, wo die Logik misst; die Kamera verschiebt und vergroessert
+  // nur das ganze Bild. Im Node-Motor (kein document) wird nie gezeichnet, die Kamera laeuft dort gar nicht.
+  //
+  //   * Ausschnitt statt Totale: der Zoom folgt der STREUUNG der Spieler um den Ball (die naechsten `zoomKern`
+  //     ohne Torwart), zwischen `zoomWeit` (Spiel auseinandergezogen) und `zoomEng` (alle im Knaeuel).
+  //   * Fokus: Ball (sonst Ballfuehrer, sonst Schwerpunkt) mit VORLAUF in Spielrichtung (Anteil `korbZug` des
+  //     Wegs zum angegriffenen Tor, hoechstens `vorlauf` px), quer weich zur Feldmitte (`querZug`).
+  //   * Totzone (`totzoneX/Y`): kleine Ballbewegungen (Dribbeln, Puck am Schlaeger) bewegen das Bild nicht.
+  //   * Gedaempftes Nachziehen in Wandzeit (`daempfung`, `zoomDaempfung` je Sekunde) -- keine Spruenge; beim
+  //     Ballbesitzwechsel faellt die Totzone weg, das Bild schwenkt weich hinueber. Keine Zeitlupe.
+  //   * Kurzer Nahzoom (`nahZoom`, `nahDauer` s): Basketball bei Dunk/Dreier/Alley-Oop (wie bisher), Football
+  //     und Hockey bei Touchdown/Field Goal/Tor (`nahBeiTreffer`).
+  //   * SICHERE ZONE: das Bild zielt auf die Mitte der Flaeche, die kein HUD bedeckt -- GEMESSEN an den
+  //     Overlays ueber der Leinwand (Kopfleiste, Bedienleiste, Kartenspalten des App-HUD, s. feldKameraRaender),
+  //     keine festen Pixel. Namensschilder klappen auf die andere Seite der Figur, statt unter einer Leiste zu
+  //     verschwinden (feldKameraNameDy).
+  //   * Der Ausschnitt bleibt immer innerhalb der Leinwand (Kulisse), kein leerer Rand.
+  //   * Minimap (zeichneFeldMinimap): Lage aller Spieler und des Balls plus sichtbarer Ausschnitt, unten in der
+  //     freien Zone, weicht dem Ball aus. Nur solange wirklich gezoomt ist.
+  // Schalter "Kamera: Aktion / Ganzes Feld" in der Bedienleiste (.ctrl, wandert mit ihr) und Taste K, je
+  // Zuschauer im Browser gemerkt (localStorage wie Ton und Blutmenge); Vorgabe "Aktion". Anzeige-Option, kein
+  // Regel-Stempel. Sonde: window.__arena.feldKamera(an) (ohne Speichern), window.__arena.feldKameraProbe().
   // ===================================================================================
-  let fkAn=true, fkZustand=null, fkLetzteWand=0;
+  const FK_SPEICHER="oly-arena-feldkamera";
+  let fkAn=(()=>{ try{ return localStorage.getItem(FK_SPEICHER)!=="feld"; }catch(e){ return true; } })();
+  let fkZustand=null, fkLetzteWand=0;
   const FK_GESEHEN=new WeakSet();
-  const feldKameraVon=()=>{ const a=(typeof FELDSPIEL_ART!=="undefined")&&FELDSPIEL_ART[feldspielDisc]; return a&&a.kamera?a.kamera:null; };
-  function feldKameraZiel(k){
+  // Vorgaben je Disziplin. Reihenfolge beim Mischen: alle -> FELDSPIEL_ART[d].kamera (Basketball-Rezept, 17.11.)
+  // -> FK_VORGABE[d]. Die Kamera-eigenen Schluessel (Zoom nach Streuung, Totzone, Vorlauf) stehen hier, damit
+  // die Rezept-Module der Disziplinen unberuehrt bleiben. PLATZHALTER, an Chris' Auge abzunehmen.
+  const FK_VORGABE={
+    alle:{korbZug:0.32, vorlauf:110, querZug:0.55, totzoneX:26, totzoneY:16, daempfung:2.6, zoomDaempfung:1.3,
+      zoomEng:1.62, zoomWeit:1.3, zoomRand:70, zoomKern:0.67, nahZoom:1.8, nahDauer:1.2, nahVersatz:0.18,
+      nahBeiTreffer:false, freiwurfZoom:1.45},
+    // Basketball: Halbfeld-Zug wie im Rezept (korbZug 0,38 ohne Deckel), Zoom jetzt nach Streuung statt fest 1,32.
+    basketball:{vorlauf:9999, zoomEng:1.55, zoomWeit:1.3, zoomDaempfung:1.3},
+    football:{korbZug:0.28, vorlauf:120, querZug:0.5, zoomEng:1.62, zoomWeit:1.28, nahBeiTreffer:true},
+    hockey:{korbZug:0.3, vorlauf:100, zoomEng:1.6, zoomWeit:1.3, nahBeiTreffer:true}
+  };
+  const fkMischCache=new Map();
+  const feldKameraVon=()=>{
+    const v=FK_VORGABE[feldspielDisc]; if(!v)return null;
+    const a=(typeof FELDSPIEL_ART!=="undefined")&&FELDSPIEL_ART[feldspielDisc];
+    const rez=a&&a.kamera?a.kamera:null;
+    let m=fkMischCache.get(feldspielDisc);
+    if(!m||m.rez!==rez){ m={rez,k:Object.assign({},FK_VORGABE.alle,rez||{},v)}; fkMischCache.set(feldspielDisc,m); }
+    return m.k;
+  };
+  const fkJetzt=()=>(typeof performance!=="undefined"&&performance.now)?performance.now()/1000:0;
+
+  // ---------- Sichere Zone: was bedeckt das HUD gerade? ------------------------------------------------------
+  // Gemessen werden die Overlays UEBER der Leinwand: die Geschwister von #cv in der Arena (Kopfleiste #hudKopf/#bbug,
+  // Bedienleiste .ctrl, Live-Stand ...) und die Teile des App-HUD (.oly-hud-erlebnis: Stand oben, Kartenspalten,
+  // Leisten unten). Breite Teile oben/unten setzen die Ober-/Unterkante, hohe Teile am Rand die Seiten; dazu die
+  // Kartenspalten, die der Host ohnehin meldet (SEITEN_RAND_L/R, __arena.seitenRand). Vollflaechen (Einlauf,
+  // Endstand, Stinger, Viertelpause) und kleine Eckknoepfe zaehlen nicht. Hoechstens alle 0,4 s gemessen; ziehen
+  // Leisten um (z. B. Bedienleiste nach oben), folgt die Zone von selbst. Ohne document: ganze Leinwand.
+  const FK_FLUECHTIG=/^(einlauf|stinger|anpfiff|viertelpause|hudKarte|hudEinblender|endstand)/i;
+  let fkRand={t:-1e9,v:null}; // W/H entstehen erst in 51-01 (Leinwand): Zone erst beim ersten Bild messen
+  function feldKameraRaender(){
+    const jetzt=fkJetzt();
+    if(fkRand.v&&jetzt-fkRand.t<0.4)return fkRand.v;
+    fkRand.t=jetzt;
+    let l=0,o=0,r=W,u=H;
+    try{
+      if(typeof document!=="undefined"&&cv.getBoundingClientRect){
+        const cb=cv.getBoundingClientRect();
+        if(cb.width>0&&cb.height>0){
+          const sx=W/cb.width, sy=H/cb.height, kand=new Set();
+          const raum=cv.parentElement; if(raum)for(const e of raum.children)if(e!==cv)kand.add(e);
+          const hud=document.querySelector(".oly-hud-erlebnis");
+          if(hud)for(const e of hud.children)kand.add(e);
+          for(const e of kand){
+            if(e.hidden||FK_FLUECHTIG.test(e.id||"")||e.tagName==="CANVAS")continue;
+            const st=getComputedStyle(e);
+            if(st.display==="none"||st.visibility==="hidden"||+st.opacity<0.05)continue;
+            if(st.position!=="absolute"&&st.position!=="fixed"&&st.position!=="sticky")continue;
+            const b=e.getBoundingClientRect();
+            const x0=Math.max(0,(b.left-cb.left)*sx), x1=Math.min(W,(b.right-cb.left)*sx);
+            const y0=Math.max(0,(b.top-cb.top)*sy), y1=Math.min(H,(b.bottom-cb.top)*sy);
+            if(x1-x0<6||y1-y0<6)continue;
+            const bw=(x1-x0)/W, bh=(y1-y0)/H;
+            if(bw>0.85&&bh>0.55)continue;                       // Vollflaeche (Einlauf, Endstand, Tafel)
+            if(bh>0.45&&bw<0.4){ if((x0+x1)/2<W/2)l=Math.max(l,x1); else r=Math.min(r,x0); continue; } // Spalte
+            const amRand=x0<W*0.04||x1>W*0.96;
+            if(amRand&&bw<0.35&&(y0+y1)/2<H/2)continue;          // Ecke oben (kurzer Kartenstapel, Eck-Links)
+            if(bw<0.1)continue;                                 // kleiner Eckknopf
+            if((y0+y1)/2<H/2)o=Math.max(o,y1); else u=Math.min(u,y0);
+          }
+        }
+      }
+    }catch(e){}
+    // Kartenspalten des App-HUD (Host-Messung): nur, wenn sie wirklich weit herunterreichen.
+    if(typeof SEITEN_RAND_L!=="undefined"){
+      if(SEITEN_RAND_L>0&&SEITEN_UNTEN_L>H*0.45)l=Math.max(l,SEITEN_RAND_L);
+      if(SEITEN_RAND_R>0&&SEITEN_UNTEN_R>H*0.45)r=Math.min(r,W-SEITEN_RAND_R);
+    }
+    // Deckel: eine fehlgedeutete Leiste darf die Zone nicht zusammenfallen lassen.
+    l=Math.min(l,W*0.3); r=Math.max(r,W*0.7); o=Math.min(o,H*0.35); u=Math.max(u,H*0.65);
+    fkRand.v={l,o,r,u};
+    return fkRand.v;
+  }
+
+  // ---------- Ziel: wohin und wie nah ----------------------------------------------------------------------
+  function fkFokusPunkt(){
+    const tr=fsLive&&fsLive.ball.traeger;
+    if(fsBall&&fsBall.sichtbar)return {x:fsBall.x,y:fsBall.y};
+    if(tr)return {x:tr.x,y:tr.y};
+    const alle=[...FSTEAM[0],...FSTEAM[1]].filter(u=>u&&isFinite(u.x)&&isFinite(u.y));
+    if(!alle.length)return {x:W/2,y:H/2};
+    return {x:alle.reduce((s,u)=>s+u.x,0)/alle.length, y:alle.reduce((s,u)=>s+u.y,0)/alle.length};
+  }
+  function feldKameraZiel(k,R){
     const fl=fsLive&&fsLive.ball.flug, tr=fsLive&&fsLive.ball.traeger;
     const seite=fl&&fl.schuetze?fl.schuetze.side:fl&&fl.passgeber?fl.passgeber.side:tr?tr.side:(fsLive?fsLive.amBall:0);
     const korbX=korbXVon(seite);
-    const bx=fsBall&&fsBall.sichtbar?fsBall.x:W/2, by=fsBall&&fsBall.sichtbar?fsBall.y:H/2;
-    let z=k.zoom, cx=bx+(korbX-bx)*k.korbZug, cy=by+(H/2-by)*k.querZug;
-    if(!fsLive||fsLive.phase==="viertelpause"||done){ z=1; cx=W/2; cy=H/2; }
-    else if(fsLive.phase==="freiwurf"){ z=k.zoom; cx=korbX+(W/2-korbX)*0.25; cy=H/2; }
+    const f=fkFokusPunkt(), bx=f.x, by=f.y;
+    const zs=fkZustand, jetzt=fkLetzteWand;
+    if(!fsLive||fsLive.phase==="viertelpause"||done)return {z:1,cx:W/2,cy:H/2,ruhe:true};
+    // Vorlauf in Spielrichtung, quer zur Mitte gezogen.
+    const zug=Math.max(-k.vorlauf,Math.min(k.vorlauf,(korbX-bx)*k.korbZug));
+    let cx=bx+zug, cy=by+(H/2-by)*k.querZug;
+    // Totzone um den gehaltenen Anker; ein Ballbesitzwechsel setzt den Anker neu (weicher Schwenk ueber die Daempfung).
+    const besitz=fsLive.amBall;
+    if(zs.anker==null||zs.besitz!==besitz){ zs.anker={x:cx,y:cy}; zs.besitz=besitz; }
+    else {
+      const dx=cx-zs.anker.x, dy=cy-zs.anker.y;
+      if(Math.abs(dx)>k.totzoneX)zs.anker.x=cx-Math.sign(dx)*k.totzoneX;
+      if(Math.abs(dy)>k.totzoneY)zs.anker.y=cy-Math.sign(dy)*k.totzoneY;
+    }
+    cx=zs.anker.x; cy=zs.anker.y;
+    // Zoom nach Streuung: die naechsten Spieler um den Ball (ohne Torwart) plus der Ball muessen in die sichere Zone passen.
+    const feld=[...FSTEAM[0],...FSTEAM[1]].filter(u=>u&&!u.torwart&&isFinite(u.x)&&isFinite(u.y))
+      .sort((a,b)=>Math.hypot(a.x-bx,a.y-by)-Math.hypot(b.x-bx,b.y-by));
+    const kern=feld.slice(0,Math.max(2,Math.ceil(feld.length*k.zoomKern)));
+    let hx=Math.abs(bx-cx), hy=Math.abs(by-cy);
+    for(const u of kern){ hx=Math.max(hx,Math.abs(u.x-cx)); hy=Math.max(hy,Math.abs(u.y-cy)); }
+    const sw=Math.max(200,R.r-R.l), sh=Math.max(120,R.u-R.o);
+    const zFit=Math.min(sw/(2*(hx+k.zoomRand)), sh/(2*(hy+k.zoomRand*0.8)));
+    let z=Math.max(k.zoomWeit,Math.min(k.zoomEng,zFit));
+    // Gegen Pumpen: kleine Aenderungen des Zielzooms bleiben liegen.
+    if(zs.zielZ!=null&&Math.abs(z-zs.zielZ)<0.05)z=zs.zielZ; else zs.zielZ=z;
+    if(fsLive.phase==="freiwurf"){ z=k.freiwurfZoom; cx=korbX+(W/2-korbX)*0.25; cy=H/2; zs.anker={x:cx,y:cy}; }
+    // Nahzoom 1: Basketball beim Abwurf von Dunk/Dreier/Alley-Oop (Benchmark 17.11.).
     if(fl&&(fl.art==="wurf"||fl.art==="alley")&&(fl.tier==="dunk"||fl.fern||fl.art==="alley")&&!FK_GESEHEN.has(fl)){
-      FK_GESEHEN.add(fl); fkZustand.nahBis=fkLetzteWand+k.nahDauer; fkZustand.nahX=korbX;
+      FK_GESEHEN.add(fl); zs.nahBis=jetzt+k.nahDauer; zs.nahX=korbX; zs.nahY=H/2-H*0.04;
     }
-    // EFFEKT-/TON-MODUL: ein Dunk/Dreier, der eben am Ring ankam (Spielzeit), haelt den
-    // Nahzoom ebenfalls — so steht er auch im Standbild (Sonde szeneFeldspiel) und nach Sprung.
-    if(typeof bkFx!=="undefined"&&bkFx.length){
+    // EFFEKT-/TON-MODUL: ein Dunk/Dreier, der eben am Ring ankam (Spielzeit), haelt den Nahzoom ebenfalls.
+    if(feldspielDisc==="basketball"&&typeof bkFx!=="undefined"&&bkFx.length){
       const e=bkFx[bkFx.length-1];
-      if(e.art==="treffer"&&(e.dunk||e.fern)&&bkAnzeigeUhr-e.t0<k.nahDauer*0.7){ fkZustand.nahBis=Math.max(fkZustand.nahBis,fkLetzteWand+0.05); fkZustand.nahX=e.x; }
+      if(e.art==="treffer"&&(e.dunk||e.fern)&&bkAnzeigeUhr-e.t0<k.nahDauer*0.7){ zs.nahBis=Math.max(zs.nahBis,jetzt+0.05); zs.nahX=e.x; zs.nahY=H/2-H*0.04; }
     }
-    if(fkZustand.nahBis>fkLetzteWand){ z=k.nahZoom; cx=fkZustand.nahX+(W/2-fkZustand.nahX)*k.nahVersatz; cy=H/2-H*0.04; }
-    return {z,cx,cy};
+    // Nahzoom 2: Touchdown/Field Goal/Tor -- dort, wo der Ball gerade ist (Endzone, Tor).
+    const summe=(fsPunkte[0]||0)+(fsPunkte[1]||0);
+    if(zs.punkte==null)zs.punkte=summe;
+    if(summe>zs.punkte&&k.nahBeiTreffer){ zs.nahBis=jetzt+k.nahDauer; zs.nahX=bx; zs.nahY=by; }
+    zs.punkte=summe;
+    if(zs.nahBis>jetzt){ z=k.nahZoom; cx=zs.nahX+(W/2-zs.nahX)*k.nahVersatz; cy=zs.nahY+(H/2-zs.nahY)*0.3; }
+    return {z,cx,cy,ruhe:false};
   }
-  // Einmal je Bild: Zustand weich nachfuehren, dann Transformation setzen. Gibt true zurueck,
-  // wenn transformiert wurde (Aufrufer macht ctx.save/restore).
+  // Einmal je Bild: Zustand weich nachfuehren, dann Transformation setzen. Gibt true zurueck, wenn transformiert
+  // wurde (Aufrufer macht ctx.save/restore). Abbildung: Bildschirm = Anker + (Welt - Mitte) * z; der Anker ist
+  // die Mitte der sicheren Zone, bei z=1 faellt alles auf die Totale zurueck (Mitte = Anker).
   function feldKameraAnwenden(){
     const k=feldKameraVon();
-    const jetzt=(typeof performance!=="undefined"&&performance.now)?performance.now()/1000:0;
+    const jetzt=fkJetzt();
     const dt=fkLetzteWand?Math.min(0.1,Math.max(0,jetzt-fkLetzteWand)):0; fkLetzteWand=jetzt;
+    const R=feldKameraRaender();
     if(!k||!fkAn){ fkZustand=null; return false; }
-    if(!fkZustand)fkZustand={z:1,cx:W/2,cy:H/2,nahBis:0,nahX:W/2};
-    const ziel=feldKameraZiel(k);
-    const a=1-Math.exp(-k.daempfung*dt), az=1-Math.exp(-k.zoomDaempfung*dt);
+    if(!fkZustand)fkZustand={z:1,cx:W/2,cy:H/2,nahBis:0,nahX:W/2,nahY:H/2,anker:null,besitz:null,zielZ:null,punkte:null,anzeige:null};
+    const ziel=feldKameraZiel(k,R);
+    const a=1-Math.exp(-k.daempfung*dt), az=1-Math.exp(-(ziel.ruhe?2.2:k.zoomDaempfung)*dt);
     fkZustand.z+=(ziel.z-fkZustand.z)*az;
     fkZustand.cx+=(ziel.cx-fkZustand.cx)*a; fkZustand.cy+=(ziel.cy-fkZustand.cy)*a;
-    const z=Math.max(1,fkZustand.z), hw=W/(2*z), hh=H/(2*z);
-    const cx=Math.max(hw,Math.min(W-hw,fkZustand.cx)), cy=Math.max(hh,Math.min(H-hh,fkZustand.cy));
-    if(z<1.001&&Math.abs(cx-W/2)<0.5&&Math.abs(cy-H/2)<0.5)return false;
-    ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-cx,-cy);
-    fkZustand.anzeige={z,cx,cy};
+    const z=Math.max(1,fkZustand.z), ax=(R.l+R.r)/2, ay=(R.o+R.u)/2;
+    // Im Bild bleiben: der Ausschnitt [cx-ax/z, cx+(W-ax)/z] liegt ganz in der Leinwand (Kulisse), kein leerer Rand.
+    const cx=Math.max(ax/z,Math.min(W-(W-ax)/z,fkZustand.cx)), cy=Math.max(ay/z,Math.min(H-(H-ay)/z,fkZustand.cy));
+    if(z<1.002){ fkZustand.anzeige=null; return false; }
+    ctx.translate(ax,ay); ctx.scale(z,z); ctx.translate(-cx,-cy);
+    fkZustand.anzeige={z,cx,cy,ax,ay};
     return true;
   }
-  // Bildschirm -> Feld (fuer Klicks auf Figuren, s. Fokus-Klick auf der Leinwand).
+  // Welt -> Bildschirm und zurueck (Klicks auf Figuren, s. Fokus-Klick auf der Leinwand).
+  function feldKameraBild(x,y){
+    const a=fkZustand&&fkZustand.anzeige; if(!a)return {x,y};
+    return {x:a.ax+(x-a.cx)*a.z, y:a.ay+(y-a.cy)*a.z};
+  }
   function feldKameraInvers(mx,my){
     const a=fkZustand&&fkZustand.anzeige; if(!a||!fkAn||!feldKameraVon())return {x:mx,y:my};
-    return {x:(mx-W/2)/a.z+a.cx, y:(my-H/2)/a.z+a.cy};
+    return {x:(mx-a.ax)/a.z+a.cx, y:(my-a.ay)/a.z+a.cy};
+  }
+  // NAMENSSCHILD NICHT UNTER DIE LEISTEN: liegt das Schild (dy ueber/unter der Figur) auf dem Bildschirm unter der
+  // Kopf- oder Bedienleiste, steht es auf der anderen Seite der Figur. Gilt auch in der Totale.
+  function feldKameraNameDy(x,y,dy){
+    const R=fkRand.v; if(!R)return dy;
+    const sy=feldKameraBild(x,y+dy).y, z=fkZustand&&fkZustand.anzeige?fkZustand.anzeige.z:1;
+    if(dy<0&&sy<R.o+8*z)return -dy;
+    if(dy>0&&sy>R.u-8*z)return -dy;
+    return dy;
+  }
+
+  // ---------- Minimap -------------------------------------------------------------------------------------
+  function fkFeldRahmen(){
+    if(feldspielDisc==="hockey"&&typeof RINK==="function"){ const k=RINK(); return {l:k.l,r:k.r,o:k.o,u:k.u}; }
+    if(feldspielDisc==="football")return {l:W*0.04,r:W*0.96,o:50,u:H-50};
+    return {l:W*0.06,r:W*0.94,o:60,u:H-60};
+  }
+  function zeichneFeldMinimap(){
+    const a=fkZustand&&fkZustand.anzeige; if(!a||a.z<1.06||done)return;
+    const R=fkRand.v; if(!R)return;
+    const F=fkFeldRahmen();
+    const mw=Math.round(Math.max(118,Math.min(168,(R.r-R.l)*0.14))), mh=Math.round(mw*(F.u-F.o)/(F.r-F.l));
+    const pad=6, rand=10;
+    let mx=R.l+rand, my=R.u-rand-mh-2*pad;
+    // Dem Geschehen ausweichen: liegt der Ball (Bildschirm) in der Ecke, wandert die Karte nach rechts.
+    const b=feldKameraBild(fkFokusPunkt().x,fkFokusPunkt().y);
+    if(b.x<mx+mw+2*pad+60&&b.y>my-60)mx=R.r-rand-mw-2*pad;
+    const sx=mw/(F.r-F.l), sy=mh/(F.u-F.o);
+    const px=(x)=>mx+pad+(Math.max(F.l,Math.min(F.r,x))-F.l)*sx, py=(y)=>my+pad+(Math.max(F.o,Math.min(F.u,y))-F.o)*sy;
+    ctx.save();
+    ctx.globalAlpha=0.92;
+    ctx.fillStyle="rgba(8,12,18,.66)"; ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.rect(mx,my,mw+2*pad,mh+2*pad); ctx.fill(); ctx.stroke();
+    // Feld: Rahmen und Mittellinie.
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.strokeRect(mx+pad,my+pad,mw,mh);
+    ctx.beginPath(); ctx.moveTo(mx+pad+mw/2,my+pad); ctx.lineTo(mx+pad+mw/2,my+pad+mh); ctx.stroke();
+    // Sichtbarer Ausschnitt (die freie Zone, nicht das, was unter den Leisten liegt).
+    const vl=a.cx+(R.l-a.ax)/a.z, vr=a.cx+(R.r-a.ax)/a.z, vo=a.cy+(R.o-a.ay)/a.z, vu=a.cy+(R.u-a.ay)/a.z;
+    ctx.strokeStyle="rgba(255,236,170,.85)"; ctx.lineWidth=1.25;
+    ctx.strokeRect(px(vl),py(vo),Math.max(4,px(vr)-px(vl)),Math.max(4,py(vu)-py(vo)));
+    // Spieler (Teamfarbe), Ball obenauf.
+    for(let s=0;s<2;s++){
+      ctx.fillStyle=css(s===0?"--home":"--away");
+      for(const u of FSTEAM[s]){ if(!u||!isFinite(u.x))continue; ctx.beginPath(); ctx.arc(px(u.x),py(u.y),2.4,0,6.3); ctx.fill(); }
+    }
+    if(fsBall&&fsBall.sichtbar){
+      ctx.fillStyle="#ffd84a"; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(px(fsBall.x),py(fsBall.y),2.6,0,6.3); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---------- Schalter "Kamera: Aktion / Ganzes Feld" -------------------------------------------------------
+  // Ein Knopf in der Bedienleiste .ctrl (dort, wo Ton, Blutmenge und "Finale in Echtzeit" haengen): er wird zur
+  // Laufzeit in die vorhandene Knopfliste eingehaengt (kein fester Ort), zieht die Leiste um, wandert er mit.
+  // Sichtbar nur im Feldspiel-Format mit Kamera. Taste K (hudTaste / eigener Griff, s. unten).
+  function feldKameraModusSetzen(an,merken){
+    fkAn=!!an; fkZustand=null;
+    if(merken!==false){ try{ localStorage.setItem(FK_SPEICHER,fkAn?"aktion":"feld"); }catch(e){} }
+    feldKameraKnopfPflegen(true);
+    return fkAn;
+  }
+  const feldKameraText=()=>fkAn?"Aktion":"Ganzes Feld";
+  let fkKnopf=null, fkKnopfSig="";
+  function feldKameraKnopfPflegen(erzwingen){
+    try{
+      if(typeof document==="undefined")return;
+      const sichtbar=istFeldspiel(disc)&&!HS&&!BD&&!GF&&!!feldKameraVon();
+      if(!fkKnopf||!fkKnopf.isConnected){
+        const raum=cv.parentElement, leiste=raum&&raum.querySelector(".ctrl");
+        if(!leiste)return;
+        fkKnopf=leiste.querySelector("#kameraschalter");
+        if(!fkKnopf){
+          fkKnopf=document.createElement("button");
+          fkKnopf.type="button"; fkKnopf.id="kameraschalter"; fkKnopf.className="btn g";
+          fkKnopf.addEventListener("click",()=>feldKameraModusSetzen(!fkAn));
+          const vor=leiste.querySelector("#ton");
+          if(vor)leiste.insertBefore(fkKnopf,vor); else leiste.appendChild(fkKnopf);
+        }
+        fkKnopfSig="";
+      }
+      const sig=sichtbar+"|"+fkAn;
+      if(sig===fkKnopfSig&&!erzwingen)return;
+      fkKnopfSig=sig;
+      fkKnopf.hidden=!sichtbar;
+      fkKnopf.textContent="🎥 Kamera: "+feldKameraText();
+      fkKnopf.setAttribute("aria-pressed",String(fkAn));
+      fkKnopf.title="Kamera: Aktion (zoomt dorthin, wo gerade etwas passiert) oder Ganzes Feld (Taste K). Gilt für diesen Browser.";
+    }catch(e){}
+  }
+  // Taste K: das HUD-System kennt sie fuer Profile mit Kamera (Climbing); fuers Feldspiel ein eigener Griff, nur wenn
+  // kein HUD-Profil die Taste schon nimmt.
+  function feldKameraTaste(ev){
+    if(instanzGestoppt||cv.isConnected===false){ try{document.removeEventListener("keydown",feldKameraTaste);}catch(e){} return; }
+    if(ev.key!=="k"&&ev.key!=="K")return;
+    if(ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey||ev.defaultPrevented||!cv.offsetParent)return;
+    const z=ev.target, tag=z&&z.tagName;
+    if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
+    if(!fkKnopf||fkKnopf.hidden)return;
+    const p=(typeof hudProfil==="function")?hudProfil():null;
+    if(p&&p.kamera)return;
+    ev.preventDefault(); feldKameraModusSetzen(!fkAn);
+  }
+  try{ if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("keydown",feldKameraTaste); }catch(e){}
+  // Sonde: Zustand fuer Aufnahmen und Messungen (nur lesen).
+  function feldKameraProbe(){
+    const a=fkZustand&&fkZustand.anzeige, R=fkRand.v;
+    return {an:fkAn, modus:fkAn?"aktion":"feld", disziplin:feldspielDisc, zoom:a?+a.z.toFixed(3):1,
+      mitte:a?[Math.round(a.cx),Math.round(a.cy)]:[W/2,H/2], anker:a?[Math.round(a.ax),Math.round(a.ay)]:[W/2,H/2],
+      zone:R?[Math.round(R.l),Math.round(R.o),Math.round(R.r),Math.round(R.u)]:null};
   }
   function zeichneFeldspielMitKamera(){
+    feldKameraKnopfPflegen(false);
     ctx.save();
     try{ feldKameraAnwenden(); zeichneFeldspiel(); } finally { ctx.restore(); }
+    if(fkAn)zeichneFeldMinimap();
   }
-
-
   // ===================================================================================
   // EFFEKT-/TON-MODUL BASKETBALL (Benchmark Runde 2, 17.11., Bogen-Zeilen 2/8/9). REINE
   // ANZEIGE: eine kleine Ereignis-Warteschlange (hoechstens BK_FX_MAX Eintraege, in Mess-
@@ -81428,7 +81678,8 @@
     // BASKETBALL: Sonden und Messhebel stehen in 32-02-basketball-dreier-shootout (`sondenBasketball()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBasketball(),
     // KAMERA-MODUL: an/aus (Totale), gibt den neuen Zustand zurueck. Reine Anzeige.
-    feldKamera:(an)=>{ if(an!=null)fkAn=!!an; fkZustand=null; return fkAn; },
+    feldKamera:(an)=>{ if(an!=null)feldKameraModusSetzen(an,false); return fkAn; }, // FELDSPIEL-KAMERA: ohne Speichern
+    feldKameraProbe:()=>feldKameraProbe(),
     diagSpielzuege:(n,dId)=>{
       const N=n||12, summe={}; let wuerfe=0, mitBoxout=0, boxerSumme=0, besitze=0, proben=0, aussen=0, maxQuer=0;
       // SEITENLINIEN-PROBE (Review PR #1562): jede Spielerposition je Tick gegen das gezeichnete
