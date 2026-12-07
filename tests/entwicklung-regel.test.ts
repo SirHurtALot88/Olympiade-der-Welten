@@ -33,7 +33,7 @@ describe("Entwicklungsregel: Stempel im Spielstand", () => {
 
   it("neues Spiel: neu ab Saison 1, idempotent; die Prozessvariable wirkt nur beim Stempeln", () => {
     const gs = stempleEntwicklungsRegelBeimAnlegen(neuesSpiel());
-    expect(gs.seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu2" });
+    expect(gs.seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu3" });
     expect(stempleEntwicklungsRegelBeimAnlegen(gs)).toBe(gs);
     process.env.OLY_ENTWICKLUNG = "alt";
     expect(entwicklungNeuFuer(gs)).toBe(true);
@@ -56,7 +56,7 @@ describe("Entwicklungsregel: Stempel im Spielstand", () => {
       seasonState: { ...geladen.seasonState, seasonId: "season-2", entwicklungsRegel: entwicklungsRegelFuerSpielmodus(geladen, "season-2") },
     } as GameState;
     expect(entwicklungsRegelFuer(geladen)).toBe("alt");
-    expect(entwicklungsRegelFuer(wechsel)).toBe("neu2");
+    expect(entwicklungsRegelFuer(wechsel)).toBe("neu3");
     expect(entwicklungNeuFuer(wechsel)).toBe(true);
     expect(entwicklungVerteilungFuer(wechsel)).toBe(true);
   });
@@ -73,7 +73,7 @@ describe("Entwicklungsregel: Stempel im Spielstand", () => {
     process.env.OLY_ENTWICKLUNG = "alt";
     expect(entwicklungsRegelSchalter()).toBe("alt");
     delete process.env.OLY_ENTWICKLUNG;
-    expect(entwicklungsRegelSchalter()).toBe("neu2");
+    expect(entwicklungsRegelSchalter()).toBe("neu3");
   });
 });
 

@@ -191,9 +191,9 @@ services:
       # plusminus), "aus" = Rueckweg (neue Saisons alt), "aus-sofort" = Notbremse (Gegenfarbe und Duellgewicht aus, auch mitten in
       # der Saison). Nur Server: der Browser loest die Regel nie selbst auf, sie steht im Spielstand. Siehe deploy/hetzner/.env.example.
       OLY_FORMKARTEN_PLUSMINUS: ${OLY_FORMKARTEN_PLUSMINUS:-}
-      # Spielerentwicklung (22.11., docs/design/entwicklung-balance-22-11.md): leer = Standard (neue Saisons bekommen die Regel neu:
-      # Liga-Mittel um 0, wenige starke Auf- und Absteiger, PP-Faktor auf das Training), "alt" = Rueckweg (neue Saisons wie vor dem
-      # 22.11.; gestempelte Saisons rechnen weiter wie gestempelt). Nur Server: die Regel steht im Spielstand. Siehe deploy/hetzner/.env.example.
+      # Spielerentwicklung (22.11./07.12., docs/design/entwicklung-balance-22-11.md Abschnitt 10): leer = Standard (neue Saisons und eine noch
+      # ungespielte Saison bekommen die Regel neu3: kleineres Tempo, Liga-Mittel der Eignung -1..+1), "neu2" = Rueckweg auf das Tempo vom 23.11.,
+      # "alt" = wie vor dem 22.11. (gespielte Saisons rechnen weiter wie gestempelt). Nur Server: die Regel steht im Spielstand. Siehe .env.example.
       OLY_ENTWICKLUNG: ${OLY_ENTWICKLUNG:-}
       # Marketing (22.11., docs/design/marketing-bau-22-11.md): leer = Standard (neue Saisons bekommen Werbegeld, Team-Anteil, Teammarke und
       # Moral-Zuschlag), "aus" = Rueckweg (neue Saisons ohne), "aus-sofort" = Notbremse (keine Buchung, kein Zuschlag, auch mitten in der
