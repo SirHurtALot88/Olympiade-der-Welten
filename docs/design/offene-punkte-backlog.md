@@ -110,7 +110,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 
 | Punkt | Bereich | Stand | Quelle |
 |---|---|---|---|
-| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten), nicht gebaut: Blob-Fall, eigener Schritt** | Liste 29.11. |
+| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten); Schritt 0 (Inventur, `docs/design/nebel-kasse-inventur-07-12.md`) und Schritt 1 gebaut 07.12. (Slice `baueFinanzVergleich`, `lib/finance/finanz-vergleich.ts`: Liga, Finanzen-Vergleich, Saisonstand neu); Schritt 2/3 (Auslieferung, Schreibweg) offen** | Liste 29.11. |
 | Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | erledigt 06.12. (Kommentar nennt jetzt das tatsächliche Verhalten: laufender Build wird nie abgebrochen, wartende Läufe ersetzt GitHub durch den neuesten; Server holt immer das Tag des neuesten main-Commits) | Liste 29.11. |
 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
 | `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | erledigt 06.12. (Datei samt `NlMarketBeforeAfterRow` und altem Rendertest weg, Wächter auf `VerkaufsTisch` umgezogen; Funde: Board-Bilanz im Fenster fehlt, toter Hook `useMarketSellDerivations`) | Liste 29.11., Branch `claude/verkauf-alt-host-weg-06-12` |

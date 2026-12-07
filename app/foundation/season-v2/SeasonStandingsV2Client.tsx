@@ -107,6 +107,8 @@ export type SeasonV2StandingsRow = {
   men: number | null;
   soc: number | null;
   cash: number | null;
+  /** Kasse nach Nebel-Stufe (Slice `baueFinanzVergleich`): die neue Tabelle zeigt und sortiert nur diese, nie `cash`. */
+  kasse?: import("@/lib/finance/finanz-vergleich").GeldSicht | null;
   salaryTotal: number | null;
   /** Posten der EINEN GuV — vollständig, auch die mit 0. Speist den GuV-Hover. */
   guvPosten?: import("@/lib/finance/season-end-guv").SeasonGuvPosten[] | null;

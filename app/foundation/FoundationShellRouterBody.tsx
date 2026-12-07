@@ -2958,6 +2958,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               key={activeView}
               gameState={gameState}
               teamId={activeManagerTeamId}
+              viewerOwnerId={effectiveActiveOwnerId}
               saveId={activeSaveId}
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onVorstandAktion={vorstandBudgetAktion}
