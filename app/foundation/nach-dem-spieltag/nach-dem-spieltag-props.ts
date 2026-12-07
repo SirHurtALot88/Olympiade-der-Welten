@@ -22,4 +22,6 @@ export type NachDemSpieltagProps = {
   setActiveView: Dispatch<SetStateAction<FoundationViewId>>;
   /** Für die Form-Meldungen; fehlt er, bleiben sie weg. */
   gameState?: GameState | null;
+  /** Nur für Tests und Deep-Links: welcher Reiter zuerst offen ist (Standard: Form und Moral). */
+  anfangsReiter?: "form" | "tag";
 };
