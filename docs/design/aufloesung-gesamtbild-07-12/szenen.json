@@ -1,0 +1,109 @@
+{
+ "staffel": {
+  "name": "Staffel (Bahn-Oval, Pod mit 4 Teams, 24 Figuren)",
+  "zeit": 45,
+  "mitte": [
+   0.5,
+   0.7
+  ],
+  "fuss": 0.78
+ },
+ "spurt": {
+  "name": "Spurt / Hatz (gerade Bahn, 12 Bahnen)",
+  "zeit": 45,
+  "mitte": [
+   0.4,
+   0.55
+  ],
+  "fuss": 0.63
+ },
+ "time-trial": {
+  "name": "Zeitfahren (Seitenansicht mit Folgekamera)",
+  "zeit": 45,
+  "mitte": [
+   0.2,
+   0.6
+  ],
+  "fuss": 0.655
+ },
+ "takeshis-castle": {
+  "name": "Takeshi's Castle (Route, Pod mit 4 Teams)",
+  "zeit": 45,
+  "mitte": [
+   0.74,
+   0.42
+  ],
+  "fuss": 0.5
+ },
+ "climbing": {
+  "name": "Climbing (Wand, lange Route)",
+  "zeit": 45,
+  "mitte": [
+   0.33,
+   0.72
+  ],
+  "fuss": 0.945
+ },
+ "hockey": {
+  "name": "Hockey (Feldspiel)",
+  "zeit": 45,
+  "mitte": [
+   0.27,
+   0.5
+  ],
+  "fuss": 0.6
+ },
+ "basketball": {
+  "name": "Basketball (Feldspiel, Halbfeld-Kamera Zoom 1,32 schon im Bild)",
+  "zeit": 45,
+  "mitte": [
+   0.36,
+   0.55
+  ],
+  "fuss": 0.66
+ },
+ "tennis": {
+  "name": "Tennis (Bühne, Duell groß, Bank klein)",
+  "zeit": 45,
+  "mitte": [
+   0.5,
+   0.5
+  ],
+  "fuss": 0.62,
+  "blick": "south",
+  "hoehe": "max"
+ },
+ "gewichtheben": {
+  "name": "Gewichtheben (Bühne)",
+  "zeit": 45,
+  "mitte": [
+   0.5,
+   0.62
+  ],
+  "fuss": 0.77,
+  "blick": "south",
+  "hoehe": "max"
+ },
+ "tdm": {
+  "name": "TDM (Kampf-Arena, Totale)",
+  "zeit": 45,
+  "mitte": [
+   0.5,
+   0.55
+  ],
+  "fuss": 0.5
+ },
+ "mini-dm": {
+  "name": "Mini-DM (Pod-Rundenshow, Duell in Nahansicht; Leinwand auf App-Breite umgerechnet)",
+  "zeit": 8,
+  "mitte": [
+   0.5,
+   0.55
+  ],
+  "fuss": 0.72,
+  "h0": {
+   "1920": 133.5,
+   "2560": 177.6
+  }
+ }
+}
