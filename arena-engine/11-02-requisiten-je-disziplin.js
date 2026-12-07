@@ -42,10 +42,8 @@
   // Koerperblatts (body_walk, die VORDERE Hand im Profil-Vollausschlag der Laufanimation,
   // docs/design/sprite-handpunkte.md, Tabelle "Links/rechts ... Spalte 5") — ein
   // Staffellaeufer traegt den Stab in genau der Hand, mit der ein Hockeyspieler seinen
-  // Schlaeger haelt. Auf der Staffel-Bahn ist der Fall sogar einfacher als im Feldspiel:
-  // zeichneSpurt() (s. dort) gibt einem LAUFENDEN Staffellaeufer IMMER vx:4, blickAus()
-  // liefert damit IMMER richtung 3 ("rechts"), unabhaengig von der Seite — eine eigene
-  // Messrunde haette an derselben, schon dokumentierten Zahl geendet.
+  // Schlaeger haelt. Seit 07.12. folgt die Richtung auf dem Oval der Bewegung (Tangente, alle vier
+  // Richtungen, s. staffelAnzeigeBewegung); HOCKEY_HAND hat fuer alle vier einen gemessenen Punkt.
   const STAFFEL_HAND=HOCKEY_HAND;
   // Kein Phasen-Faecher wie HOCKEY_PHASEN/HEBEN_PHASEN — der Stab aendert seine Haltung nie
   // (kein Schuss, kein Heben, nur Halten). `phase` bleibt trotzdem im Funktionskopf, weil
