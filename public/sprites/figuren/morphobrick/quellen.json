@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-2872-morphobrick (Chris 07.12.: 'bitte die mal alle bauen' / 'wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Protokolle und QS: docs/design/figuren-basis-07-12.md, docs/design/figuren-basis-07-12/morphobrick/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur morphobrick",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+  "job": "7ffdd135-f2ff-439e-b87f-0727dbb01a1d",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/morphobrick.jpg",
+  "prompt": "Morphobrick, a Tank of race Construct. NOT a human and NOT humanoid: a huge furious monster built entirely from individual colorful toy building bricks (red, blue, yellow, black, grey, beige and green interlocking plastic bricks with little studs on top), shaped like a dinosaur or Godzilla kaiju standing on two thick brick legs, with a long brick tail, a big open jaw full of jagged teeth made of white and beige bricks, one brightly glowing red eye and clawed brick hands. Loose bricks spray out of its roaring mouth and a few loose bricks fly around it. Clearly assembled from separate blocky bricks, not a lizard with a brick pattern. Full body pixel art character.",
+  "tag": "morphobrick",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+  "jobs": {
+   "south": "e0600999-5a00-480b-8091-3d2aec27edb1",
+   "east": "260edb53-e3dd-4d8b-b46a-94b4b72f06ff",
+   "north": "7cbe5bab-1b30-4e52-9e15-c93fb3e1a090"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "stomps forward heavily on its thick brick legs, tail swaying, a few loose bricks rattling off its body, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps forward away from the camera on its thick brick legs, tail swaying, loose bricks rattling off, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "36b00002-15a5-454c-a318-6a56efb9caf4",
+  "jobs": {
+   "south": "78eafc14-efeb-4836-8649-0c759e83486a",
+   "east": "1a48e901-2be3-4482-b87d-acccdee03c41",
+   "north": "fceade24-379d-4c56-9e53-5f61f60ea732"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "rears back, opens its brick jaw wide and spits a burst of colorful bricks at an enemy in front, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: rears back and spits a burst of colorful bricks at an enemy beyond it at the top of the picture, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "59c95ab5-11d9-46a4-a279-5274450602f8",
+  "jobs": {
+   "south": "03609ff6-e295-42b4-938d-f210c6d0d41e",
+   "east": "a4ddf5bc-2935-4ca3-8269-f9fe5e38e03f",
+   "north": "73dc9deb-d1e7-42df-b956-a7d745776148"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils backward from a heavy hit, a few bricks knocked loose and flying off its body, then steadies",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, a few bricks knocked loose and flying off its back, then steadies"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "f94f1a03-811f-4e22-b266-5070a360e431",
+  "jobs": {
+   "south": "6a66b988-eaaa-4e40-ba14-a392d627d46d",
+   "east": "055ac20a-42ec-4c0a-9107-180b9f9b9b1f",
+   "north": "1689789b-e04d-4318-a64c-2c03af8a2c18"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "cracks apart and collapses, its whole body falling to pieces into a heap of scattered colorful toy bricks on the ground, the red eye going dark",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: cracks apart and collapses forward away from the camera, falling to pieces into a heap of scattered colorful toy bricks"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

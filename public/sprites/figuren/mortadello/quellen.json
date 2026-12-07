@@ -1,0 +1,117 @@
+{
+ "_hinweis": "Figur fuer player-2368-mortadello (Chris 07.12.: 'bitte die mal alle bauen' / 'wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Protokolle und QS: docs/design/figuren-basis-07-12.md, docs/design/figuren-basis-07-12/mortadello/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur mortadello",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+  "job": "4659d755-e534-4ca7-b8b5-ea178f03757d",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/mortadello.jpg",
+  "prompt": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+  "tag": "mortadello",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+  "jobs": {
+   "south": "d83605da-f7d2-4f1a-a571-0847d5190d6c",
+   "east": "9fc2df5b-49c7-4791-9f47-73219927e551",
+   "north": "435ca6fd-8d03-4743-bf83-ee1ef361579d"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "rides forward on his old battered scooter, staying seated the whole time, small puffs of grey exhaust smoke from the back, headlight glowing, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: rides away from the camera on his old scooter, staying seated the whole time, small puffs of grey exhaust smoke toward the viewer, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+  "jobs": {
+   "south": "0f9f5758-44e7-4599-bac7-5293572edda7",
+   "east": "64c6df90-05b7-4075-b36d-94425a64ab74",
+   "north": "97dad8b7-619c-4ce3-aca8-c1858111628e"
+  },
+  "generationen": 10.0,
+  "action_description": {
+   "vorn": "stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy in front, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy beyond him at the top of the picture, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ],
+  "reparaturen": [
+   {
+    "richtung": "east",
+    "jobs": [
+     "a21228ff-fdf8-4729-9d7f-b11cf227ab54"
+    ],
+    "generationen": 2.0,
+    "text": "stays seated on his scooter and swings his rusty scythe in a wide arc through the empty air in front of him, no other character anywhere in the picture, then returns to the starting pose"
+   },
+   {
+    "richtung": "north",
+    "jobs": [
+     "466bec4b-d26f-4b82-965a-1ee7ab7cf99f"
+    ],
+    "generationen": 2.0,
+    "text": "seen from behind, back to the camera the whole time, never turns around, skull never visible: stays seated on his scooter and swings his rusty scythe overhead and down toward the top of the picture, shoulders stay square to the camera, head does not turn, then returns to the starting pose"
+   }
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "7631cd85-1593-4e3b-9211-f4052a5b8876",
+  "jobs": {
+   "south": "e0f1d89f-7d1f-4fe3-9489-ea7ce104cc5b",
+   "east": "80f38ad2-2419-4d66-8cfe-c4c217152ff3",
+   "north": "b4c43534-11a6-4fc0-812e-b6cf7fdeadd3"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils backward on his scooter from a heavy hit, the scooter wobbling and his bones rattling, then steadies",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils on his scooter from a heavy hit, the scooter wobbling, then steadies"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "c518162f-66e0-4bd6-91f7-69e26edcbe36",
+  "jobs": {
+   "south": "8e79271e-64ec-4dee-b2a1-1edb7b5c1a7f",
+   "east": "6cfa5a06-63a8-4f78-b383-4ed2cd985405",
+   "north": "248e742e-fdab-4c70-93bc-cbf638270492"
+  },
+  "generationen": 6.0,
+  "action_description": {
+   "vorn": "the scooter tips over onto its side, he falls off and his skeleton bones fall apart and scatter on the ground next to the pizza box, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the scooter tips over onto its side away from the camera, he falls off and his skeleton bones fall apart and scatter on the ground, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

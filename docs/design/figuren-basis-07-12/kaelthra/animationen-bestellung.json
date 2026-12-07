@@ -1,0 +1,333 @@
+{
+ "slug": "kaelthra",
+ "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "prowls forward with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:03:08",
+   "antwort": {
+    "background_job_ids": [
+     "c3ad5b63-1eaa-49c9-99b3-ce3b6e2e44c4",
+     "0bbac9d8-d9cd-4948-9f40-98859fc059d4"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+   "jobs": [
+    "c3ad5b63-1eaa-49c9-99b3-ce3b6e2e44c4",
+    "0bbac9d8-d9cd-4948-9f40-98859fc059d4"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: prowls away from the camera with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a savage blood-soaked muscular barbarian woman seen from behind: wild dark hair, shaggy fur cape, furry tail, bloody arms and legs, fur boots, a bloody wolf carcass slung over her shoulder",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody carcass over her shoulder",
+    "animation_group_id": "0155ad72-7dd3-4863-b877-1cda11e4b313"
+   },
+   "gesendet": "11:03:10",
+   "antwort": {
+    "background_job_ids": [
+     "828cbaac-8057-44d4-940f-9fbed47551e7"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "0155ad72-7dd3-4863-b877-1cda11e4b313",
+   "jobs": [
+    "828cbaac-8057-44d4-940f-9fbed47551e7"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "swings the bloody animal carcass like a club and rakes her bloody claws at an enemy in front, blood spraying, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:03:12",
+   "antwort": {
+    "background_job_ids": [
+     "6572afa4-9729-4d3f-bb13-381d6eeb3ccc",
+     "99a272a5-e16a-454a-87e8-021c5cd37840"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+   "jobs": [
+    "6572afa4-9729-4d3f-bb13-381d6eeb3ccc",
+    "99a272a5-e16a-454a-87e8-021c5cd37840"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings the bloody animal carcass like a club and rakes her bloody claws at an enemy beyond her at the top of the picture, blood spraying, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a savage blood-soaked muscular barbarian woman seen from behind: wild dark hair, shaggy fur cape, furry tail, bloody arms and legs, fur boots, a bloody wolf carcass slung over her shoulder",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody carcass over her shoulder",
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685"
+   },
+   "gesendet": "11:03:14",
+   "antwort": {
+    "background_job_ids": [
+     "7bfd306d-bb28-4715-ad19-2c22cf259d0e"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+   "jobs": [
+    "7bfd306d-bb28-4715-ad19-2c22cf259d0e"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "recoils backward from a heavy hit, blood spattering from her body, snarls and steadies",
+    "animation_name": "treffer",
+    "subject_description": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:03:16",
+   "antwort": {
+    "background_job_ids": [
+     "8d7599d6-260d-4c74-981e-ddcc5d143d5a",
+     "bb04574e-778d-46d2-afc1-fb5bfc2c51b0"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+   "jobs": [
+    "8d7599d6-260d-4c74-981e-ddcc5d143d5a",
+    "bb04574e-778d-46d2-afc1-fb5bfc2c51b0"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, blood spattering, then steadies",
+    "animation_name": "treffer",
+    "subject_description": "a savage blood-soaked muscular barbarian woman seen from behind: wild dark hair, shaggy fur cape, furry tail, bloody arms and legs, fur boots, a bloody wolf carcass slung over her shoulder",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody carcass over her shoulder",
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf"
+   },
+   "gesendet": "11:03:18",
+   "antwort": {
+    "background_job_ids": [
+     "ebc79f9c-94a9-47cd-9c98-7e6743b44e43"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+   "jobs": [
+    "ebc79f9c-94a9-47cd-9c98-7e6743b44e43"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "is struck down: blood gushes from her chest and mouth, she drops the carcass, falls to her knees and collapses face down into a spreading pool of blood, lying still",
+    "animation_name": "tod",
+    "subject_description": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:03:20",
+   "antwort": {
+    "background_job_ids": [
+     "171b59e7-9896-442b-9009-9c797a227abf",
+     "2b3b4004-a970-4ae5-b78d-d7bc4c6f0663"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726",
+   "jobs": [
+    "171b59e7-9896-442b-9009-9c797a227abf",
+    "2b3b4004-a970-4ae5-b78d-d7bc4c6f0663"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "8bb074e2-38ab-4d72-952c-d1b26e4a3829",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: blood gushes out, she drops the carcass, falls to her knees and collapses forward away from the camera, face down into a spreading pool of blood, lying still",
+    "animation_name": "tod",
+    "subject_description": "a savage blood-soaked muscular barbarian woman seen from behind: wild dark hair, shaggy fur cape, furry tail, bloody arms and legs, fur boots, a bloody wolf carcass slung over her shoulder",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody carcass over her shoulder",
+    "animation_group_id": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726"
+   },
+   "gesendet": "11:03:53",
+   "antwort": {
+    "background_job_ids": [
+     "bf7e6038-5705-4080-b5b3-f1b363621375"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "01c6eeb9-34b8-4512-bd89-67d7c1fa6726",
+   "jobs": [
+    "bf7e6038-5705-4080-b5b3-f1b363621375"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 4294.41008651042,
+ "summe_animationen": 15.0,
+ "balance_nachher": 4276.41008651042
+}
