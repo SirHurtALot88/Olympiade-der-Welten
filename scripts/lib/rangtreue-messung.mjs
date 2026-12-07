@@ -592,3 +592,48 @@ export function strategieSchalterText(gesetzt) {
   if (!gesetzt) return "";
   return `Strategie-Vorlagen: ${JSON.stringify(gesetzt)}`;
 }
+
+// ===================================================================================
+// GAST-SYMMETRIE DER SONDEN (07.12., docs/design/sonden-gast-symmetrie-07-12.md)
+//
+// Ohne gesetzte Aufstellung (`place` leer, genau der Fall in jeder Sonde) stellt der Motor auf der
+// Heimseite die besten n nach Disziplinwert auf (`[...SQUAD].sort(d[disc]).slice(0,n)`), auf der
+// Gastseite aber `OPP.slice(0,n)` (Module 30-08, 40-21, 51-01, 63-02, 82-02). Im echten Spiel sind
+// beide Seiten gesetzt; die Sonden messen also eine ungleiche Aufstellung.
+//
+// `--gast-sortiert` ordnet den Gastkader VOR der Messung mit genau dem Vergleich der Heimseite
+// (stabil, absteigend nach `d[disziplin]`). Damit waehlt der unveraenderte Rueckfall `OPP.slice(0,n)`
+// dieselbe Menge in derselben Reihenfolge wie die Heimseite. Nur im Messskript, die Engine bleibt
+// unangetastet. Ohne den Schalter unveraendertes Verhalten.
+// ===================================================================================
+export const IST_GAST_SORTIERT = (a) => a === "--gast-sortiert";
+
+/** Gastkader stabil absteigend nach Disziplinwert, derselbe Vergleich wie der Heim-Rueckfall der Engine. */
+export function gastSortiert(gast, d) {
+  return Array.isArray(gast) ? [...gast].sort((a, b) => ((b.d && b.d[d]) || 0) - ((a.d && a.d[d]) || 0)) : gast;
+}
+
+/** Kader-Familie mit sortierter Gastseite fuer Disziplin `d` (Heim unveraendert). */
+export function familieGastSortiert(familie, d) {
+  return Array.isArray(familie) ? familie.map((v) => (v && Array.isArray(v.gast) ? { ...v, gast: gastSortiert(v.gast, d) } : v)) : familie;
+}
+
+/**
+ * Sortiert auf einer geladenen Seite den aktuell geladenen Gastkader (OPP) fuer `d` ueber
+ * `kaderSetzen` und liefert den vorherigen Gastkader zum Zurueckstellen (fuer Sonden ohne
+ * Kader-Familie: Einzelkader, einflussVon).
+ */
+export async function setzeGastSortiert(seite, d) {
+  return seite.evaluate((d) => {
+    const A = window.__arena;
+    const vorher = A.opp().map((p) => ({ ...p }));
+    const sortiert = [...vorher].sort((a, b) => ((b.d && b.d[d]) || 0) - ((a.d && a.d[d]) || 0));
+    A.kaderSetzen({ gast: sortiert });
+    return vorher;
+  }, d);
+}
+
+export async function stelleGastZurueck(seite, vorher) {
+  if (!vorher) return;
+  await seite.evaluate((g) => { window.__arena.kaderSetzen({ gast: g }); }, vorher);
+}

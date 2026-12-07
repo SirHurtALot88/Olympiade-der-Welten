@@ -31,7 +31,7 @@ import {
   staffelPaarSchalterAusArgs, setzeStaffelPaarSonde, staffelPaarSchalterText,
   kontaktSchalterAusArgs, setzeKontaktSchalter, kontaktSchalterText,
   strategieSchalterAusArgs, setzeStrategieSchalter, strategieSchalterText,
-  generischeChassisWarnung,
+  generischeChassisWarnung, setzeGastSortiert, stelleGastZurueck,
 } from "./lib/rangtreue-messung.mjs";
 import { messSchluessel, messeMitCache, cacheSchalterAusArgs, IST_CACHE_SCHALTER } from "./lib/messcache.mjs";
 
@@ -214,6 +214,12 @@ if (!motoren.includes(disziplin)) {
 // WARNUNG VOR DEM LANGEN MESSLAUF, NICHT NUR DANACH (Task #193, N4): wer das Skript
 // abbricht oder nur den Anfang sieht, soll die Einschraenkung trotzdem sehen -- s.
 // generischeChassisWarnung() in lib/rangtreue-messung.mjs.
+// --gast-sortiert (07.12., additiv, docs/design/sonden-gast-symmetrie-07-12.md): den geladenen Gastkader fuer diese Messung nach
+// Disziplinwert ordnen, damit der Aufstellungs-Rueckfall der Engine auf beiden Seiten die besten n stellt. Ohne den Schalter unveraendert.
+const GAST_SORTIERT = schalter.includes("--gast-sortiert");
+const gastVorher = GAST_SORTIERT ? await setzeGastSortiert(seite, disziplin) : null;
+if (GAST_SORTIERT) console.log("Gast sortiert (--gast-sortiert): beide Seiten stellen ohne Aufstellung die besten n");
+
 const chassisWarnung = generischeChassisWarnung(disziplin);
 if (chassisWarnung) console.log(chassisWarnung + "\n");
 
@@ -276,6 +282,7 @@ if (ROHDATEN) {
 }
 if (kulissen.length > 1) console.log("");
 }
+await stelleGastZurueck(seite, gastVorher);
 console.log("\nSeitenfehler:", fehler.length ? fehler.slice(0, 5) : "keine");
 if (chassisWarnung) console.log("\n" + chassisWarnung);
 await browser.close();
