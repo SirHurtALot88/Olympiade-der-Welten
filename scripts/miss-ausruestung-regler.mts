@@ -154,7 +154,7 @@ function besteTeile(disziplin: string, stufe: Seltenheit, spielerId: string): Te
   return [teil(0), teil(1)];
 }
 
-type Bedingung = { name: string; stufe: Seltenheit | "ki"; art: "typisch" | "beste" | "ki"; regler: number };
+type Bedingung = { name: string; stufe: Seltenheit | "ki"; art: "typisch" | "kader1" | "einzeln" | "beste" | "ki"; regler: number };
 
 /** Zusatz-Map (Spielername -> Aufschlag) fuer eine Bedingung, eine Seite, eine Paarung. Deterministisch. */
 function zusatzFuer(b: Bedingung, kader: Spieler[], aufgestellt: Spieler[], disziplin: string, vi: number): { zusatz: Record<string, number>; teile: number } {
@@ -174,6 +174,12 @@ function zusatzFuer(b: Bedingung, kader: Spieler[], aufgestellt: Spieler[], disz
     const rng = erzeugeRng(`regler-ki|${disziplin}|${vi}`);
     const stufen = [holzStufe(rng), holzStufe(rng)];
     lager = lagerWuerfeln(`regler-ki-teile|${disziplin}|${vi}`, stufen);
+  } else if (b.art === "kader1") {
+    // "Typischer Kader" des Bauplans (14 Teile auf 14 Spieler): ein Teil der Stufe je aufgestelltem Spieler im Lager.
+    lager = lagerWuerfeln(`regler-kader1|${disziplin}|${vi}|${b.stufe}`, aufgestellt.map(() => b.stufe as Seltenheit));
+  } else if (b.art === "einzeln") {
+    // "Je Teil" (Bauplan: Episch/Legendaer): EIN Teil der Stufe im ganzen Team, die Gier legt es an den Spieler, dem es am meisten bringt.
+    lager = lagerWuerfeln(`regler-einzeln|${disziplin}|${vi}|${b.stufe}`, [b.stufe as Seltenheit]);
   } else {
     lager = lagerWuerfeln(`regler-typisch|${disziplin}|${vi}|${b.stufe}`, aufgestellt.flatMap(() => [b.stufe as Seltenheit, b.stufe as Seltenheit]));
   }
@@ -216,6 +222,18 @@ async function messen() {
     if (SZEN.includes("beste")) for (const r of BESTE_REGLER) bedingungen.push({ name: `beste|${s}|${r}`, stufe: s, art: "beste", regler: r });
   }
   if (SZEN.includes("ki")) for (const r of REGLER) bedingungen.push({ name: `ki|ki|${r}`, stufe: "ki", art: "ki", regler: r });
+  // `--bedingungen=art|stufe|r1/r2;...` ersetzt die Liste (z. B. "kader1|alle|0.4/0.6;einzeln|legendaer|1").
+  const explizit = wert("bedingungen", "");
+  if (explizit) {
+    bedingungen.length = 0;
+    for (const teil of explizit.split(";").filter(Boolean)) {
+      const [art, stufeText, rText] = teil.split("|") as [Bedingung["art"], string, string];
+      const stufen = stufeText === "alle" ? [...SELTENHEITEN] : stufeText.split(",");
+      for (const st of stufen) for (const r of rText.split("/").map(Number)) {
+        bedingungen.push({ name: `${art}|${art === "ki" ? "ki" : st}|${r}`, stufe: (art === "ki" ? "ki" : st) as Bedingung["stufe"], art, regler: r });
+      }
+    }
+  }
 
   const enginePfad = gepatchteEngine();
   const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"), { enginePfad });
@@ -359,18 +377,21 @@ function ausruestungHash(): string {
 type Roh = { art: string; kontrolleRaender?: number[]; bedingungen: Record<string, { punkte: number[]; raender?: number[]; delta: number[]; teile: number[] }> };
 
 function auswerten(dateien: string[]) {
+  // Mehrere Laeufe (auch mit verschiedenen Bedingungslisten) je Disziplin zusammenfuehren.
   const alle: Record<string, Roh> = {};
-  let meta: { regler: number[]; besteRegler: number[]; spiele: number } | null = null;
   for (const f of dateien) {
     const j = JSON.parse(readFileSync(f, "utf8"));
-    meta ??= j;
-    Object.assign(alle, j.disziplinen);
+    for (const [d, r] of Object.entries(j.disziplinen as Record<string, Roh>)) {
+      const ziel = (alle[d] ??= { art: r.art, kontrolleRaender: r.kontrolleRaender, bedingungen: {} });
+      Object.assign(ziel.bedingungen, r.bedingungen);
+    }
   }
   const disz = officialDisciplineWeightOrder.filter((d) => alle[d]);
   const mittel = (v: number[]) => v.reduce((a, b) => a + b, 0) / (v.length || 1);
   const se = (v: number[]) => { const m = mittel(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, v.length - 1) / Math.max(1, v.length)); };
   const pct = (x: number) => `${(x * 100).toFixed(1)}`;
-  const namen = Object.keys(alle[disz[0]!]!.bedingungen);
+  // Nur Bedingungen, die in ALLEN Disziplinen gemessen sind (sonst waere das Mittel ueber verschiedene Mengen).
+  const namen = Object.keys(alle[disz[0]!]!.bedingungen).filter((n) => disz.every((d) => alle[d]!.bedingungen[n]));
   const zeile = (name: string) => {
     // Gepoolt: jede Disziplin gleich gewichtet (Mittel der Disziplin-Quoten), SE aus den Disziplin-SE.
     const q = disz.map((d) => mittel(alle[d]!.bedingungen[name]!.punkte));
@@ -378,60 +399,80 @@ function auswerten(dateien: string[]) {
     const pool = mittel(q);
     const poolSe = Math.sqrt(s.reduce((a, b) => a + b * b, 0)) / disz.length;
     const delta = mittel(disz.flatMap((d) => alle[d]!.bedingungen[name]!.delta));
-    const anteilGedeckelt = mittel(disz.flatMap((d) => alle[d]!.bedingungen[name]!.delta.map((x) => (x >= 7.95 * Number(name.split("|")[2]) ? 1 : 0))));
-    return { name, q, s, pool, poolSe, delta, anteilGedeckelt };
+    const traeger = mittel(disz.flatMap((d) => alle[d]!.bedingungen[name]!.delta.map((x) => (x !== 0 ? 1 : 0))));
+    const teile = mittel(disz.flatMap((d) => alle[d]!.bedingungen[name]!.teile));
+    return { name, q, s, pool, poolSe, delta, traeger, teile };
   };
   const z = Object.fromEntries(namen.map((n) => [n, zeile(n)]));
-  const regler = meta!.regler;
+  const arten = [...new Set(namen.map((n) => n.split("|")[0]!))];
+  const reglerVon = (art: string) => [...new Set(namen.filter((n) => n.startsWith(`${art}|`)).map((n) => Number(n.split("|")[2])))].sort((a, b) => a - b);
   console.log(`# Gepoolte Siegquote der ausgeruesteten Seite (Mittel ueber ${disz.length} Disziplinen, je Disziplin gleich gewichtet), +-SE\n`);
-  for (const art of ["typisch", "beste"] as const) {
-    const rs = art === "typisch" ? regler : meta!.besteRegler;
+  console.log("Zelle: Quote % +-SE, darunter mittlerer Aufschlag je aufgestelltem Spieler (Δ), Anteil der Aufgestellten mit Aufschlag, getragene Teile je Seite.\n");
+  for (const art of arten) {
+    const rs = reglerVon(art);
     console.log(`## ${art}\n`);
+    const stufen = art === "ki" ? ["ki"] : SELTENHEITEN.filter((s) => rs.some((r) => z[`${art}|${s}|${r}`]));
     console.log(`| Stufe | Korridor | ${rs.map((r) => `Regler ${r}`).join(" | ")} |`);
     console.log(`|---|---|${rs.map(() => "---").join("|")}|`);
-    for (const s of SELTENHEITEN) {
-      const k = KORRIDOR[s];
-      console.log(`| ${s} | ${pct(k[0])}-${pct(k[1])} | ${rs.map((r) => { const e = z[`${art}|${s}|${r}`]; if (!e) return "-"; const drin = e.pool >= k[0] && e.pool <= k[1]; return `${drin ? "**" : ""}${pct(e.pool)} +-${pct(e.poolSe)}${drin ? "**" : ""} (Δ ${e.delta.toFixed(2)})`; }).join(" | ")} |`);
+    for (const s of stufen) {
+      const k = KORRIDOR[s as Seltenheit];
+      console.log(`| ${s} | ${k ? `${pct(k[0])}-${pct(k[1])}` : "-"} | ${rs.map((r) => {
+        const e = z[`${art}|${s}|${r}`];
+        if (!e) return "-";
+        const drin = k && e.pool >= k[0] && e.pool <= k[1];
+        return `${drin ? "**" : ""}${pct(e.pool)} +-${pct(e.poolSe)}${drin ? "**" : ""}<br>Δ ${e.delta.toFixed(2)}, ${(e.traeger * 100).toFixed(0)} %, ${e.teile.toFixed(1)} T`;
+      }).join(" | ")} |`);
     }
     console.log("");
   }
-  console.log("## ki (2 Teile je Team, Holztruhen-Stufen, automatischAusruesten)\n");
-  console.log(`| ${regler.map((r) => `Regler ${r}`).join(" | ")} |`);
-  console.log(`|${regler.map(() => "---").join("|")}|`);
-  console.log(`| ${regler.map((r) => { const e = z[`ki|ki|${r}`]; return e ? `${pct(e.pool)} +-${pct(e.poolSe)} (Δ ${e.delta.toFixed(2)})` : "-"; }).join(" | ")} |\n`);
-
-  // Bewertung je Regler: Summe der quadrierten Abstaende zur Korridormitte (typisch), plus Treffer.
-  console.log("## Regler-Bewertung (typisch): Abstand zur Korridormitte in Prozentpunkten\n");
-  console.log("| Regler | Standard | Selten | Episch | Legendaer | Treffer | RMS |");
-  console.log("|---|---|---|---|---|---|---|");
-  for (const r of regler) {
-    const ab = SELTENHEITEN.map((s) => { const e = z[`typisch|${s}|${r}`]!; const k = KORRIDOR[s]; return (e.pool - (k[0] + k[1]) / 2) * 100; });
-    const treffer = SELTENHEITEN.filter((s) => { const e = z[`typisch|${s}|${r}`]!; return e.pool >= KORRIDOR[s][0] && e.pool <= KORRIDOR[s][1]; }).length;
-    console.log(`| ${r} | ${ab.map((x) => (x >= 0 ? "+" : "") + x.toFixed(1)).join(" | ")} | ${treffer}/4 | ${Math.sqrt(mittel(ab.map((x) => x * x))).toFixed(1)} |`);
+  for (const art of arten.filter((a) => a !== "ki" && a !== "beste")) {
+    const rs = reglerVon(art);
+    console.log(`## Regler-Bewertung ${art}: Abstand zur Korridormitte in Prozentpunkten\n`);
+    console.log("| Regler | Standard | Selten | Episch | Legendaer | Treffer | RMS |");
+    console.log("|---|---|---|---|---|---|---|");
+    for (const r of rs) {
+      const ab = SELTENHEITEN.map((s) => { const e = z[`${art}|${s}|${r}`]; const k = KORRIDOR[s]; return e ? (e.pool - (k[0] + k[1]) / 2) * 100 : NaN; });
+      const treffer = SELTENHEITEN.filter((s) => { const e = z[`${art}|${s}|${r}`]; return e && e.pool >= KORRIDOR[s][0] && e.pool <= KORRIDOR[s][1]; }).length;
+      const da = ab.filter(Number.isFinite);
+      console.log(`| ${r} | ${ab.map((x) => (Number.isFinite(x) ? (x >= 0 ? "+" : "") + x.toFixed(1) : "-")).join(" | ")} | ${treffer}/${da.length} | ${Math.sqrt(mittel(da.map((x) => x * x))).toFixed(1)} |`);
+    }
+    console.log("");
   }
-  console.log("");
-  // Je Disziplin bei jedem Regler (typisch): Quote je Stufe.
-  for (const r of regler) {
-    console.log(`## Je Disziplin, typisch, Regler ${r} (Quote %, SE)\n`);
+  // Je Disziplin: Quote je Stufe fuer gewaehlte (art, regler)-Paare; Ausreisser ▲/▼ = mehr als 2 SE ausserhalb des Korridors.
+  const jeDisz = (args.find((a) => a.startsWith("--je-disziplin="))?.slice(15) ?? "").split(";").filter(Boolean);
+  for (const paar of jeDisz) {
+    const [art, rText] = paar.split("|");
+    const r = Number(rText);
+    console.log(`## Je Disziplin, ${art}, Regler ${r} (Quote %, SE; ▲/▼ = mehr als 2 SE ueber/unter dem Korridor)\n`);
     console.log("| Disziplin | Standard | Selten | Episch | Legendaer | Δ Legendaer |");
     console.log("|---|---|---|---|---|---|");
     disz.forEach((d, i) => {
-      console.log(`| ${d} | ${SELTENHEITEN.map((s) => { const e = z[`typisch|${s}|${r}`]!; const k = KORRIDOR[s]; const q = e.q[i]!; const marke = q > k[1] + 2 * e.s[i]! ? " ▲" : q < k[0] - 2 * e.s[i]! ? " ▼" : ""; return `${pct(q)} (${pct(e.s[i]!)})${marke}`; }).join(" | ")} | ${mittel(alle[d]!.bedingungen[`typisch|legendaer|${r}`]!.delta).toFixed(2)} |`);
+      console.log(`| ${d} | ${SELTENHEITEN.map((s) => {
+        const e = z[`${art}|${s}|${r}`];
+        if (!e) return "-";
+        const k = KORRIDOR[s]; const q = e.q[i]!;
+        const marke = q > k[1] + 2 * e.s[i]! ? " ▲" : q < k[0] - 2 * e.s[i]! ? " ▼" : "";
+        return `${pct(q)} (${pct(e.s[i]!)})${marke}`;
+      }).join(" | ")} | ${z[`${art}|legendaer|${r}`] ? mittel(alle[d]!.bedingungen[`${art}|legendaer|${r}`]!.delta).toFixed(2) : "-"} |`);
     });
     console.log("");
   }
-  console.log("## Je Disziplin, ki (Quote %)\n");
-  console.log(`| Disziplin | ${regler.map((r) => `R ${r}`).join(" | ")} |`);
-  console.log(`|---|${regler.map(() => "---").join("|")}|`);
-  disz.forEach((d, i) => console.log(`| ${d} | ${regler.map((r) => `${pct(z[`ki|ki|${r}`]!.q[i]!)}`).join(" | ")} |`));
-  console.log("");
-  // Effektgroesse: mittlerer gepaarter Rand / Streuung der Kontrolle, je Disziplin (nur Duell)
-  console.log("## Wirkung je Eignungspunkt (typisch legendaer, Regler 1): gepaarter Rand / Kontroll-Streuung je +1 Δ\n");
+  if (arten.includes("ki")) {
+    const rs = reglerVon("ki");
+    console.log("## Je Disziplin, ki (Quote %)\n");
+    console.log(`| Disziplin | ${rs.map((r) => `R ${r}`).join(" | ")} |`);
+    console.log(`|---|${rs.map(() => "---").join("|")}|`);
+    disz.forEach((d, i) => console.log(`| ${d} | ${rs.map((r) => pct(z[`ki|ki|${r}`]!.q[i]!)).join(" | ")} |`));
+    console.log("");
+  }
+  // Effektgroesse: gepaarter Rand / Streuung der Kontrolle je +1 mittlerem Aufschlag (nur Duell-Disziplinen).
+  const ref = args.find((a) => a.startsWith("--wirkung="))?.slice(10) ?? "typisch|legendaer|1";
+  console.log(`## Wirkung je Eignungspunkt (${ref}): gepaarter Rand / Kontroll-Streuung, je +1 mittlerem Δ\n`);
   console.log("| Disziplin | Δ | Rand/σ | je +1 Δ |");
   console.log("|---|---|---|---|");
   for (const d of disz) {
     const r = alle[d]!;
-    const e = r.bedingungen[`typisch|legendaer|${regler[regler.length - 1]}`];
+    const e = r.bedingungen[ref];
     if (!e || !r.kontrolleRaender || !e.raender) { console.log(`| ${d} | - | FFA | - |`); continue; }
     const m = mittel(r.kontrolleRaender);
     const sd = Math.sqrt(mittel(r.kontrolleRaender.map((x) => (x - m) ** 2))) || 1;
@@ -441,7 +482,7 @@ function auswerten(dateien: string[]) {
 }
 
 if (args[0] === "--auswerten") {
-  auswerten(args.slice(1));
+  auswerten(args.slice(1).filter((a) => !a.startsWith("--")));
 } else {
   await messen();
 }
