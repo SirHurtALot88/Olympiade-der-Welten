@@ -1,8 +1,9 @@
-import playerPortraitMap from "@/data/generated/player-portrait-map.json";
+import playerPortraitIds from "@/data/generated/player-portrait-ids.json";
 import portraitFileIndex from "@/data/generated/portrait-files.json";
 import teamLogoFileIndex from "@/data/generated/team-logo-files.json";
 import teamLogoMap from "@/data/generated/team-logo-map.json";
 import type { Player, Team } from "@/lib/data/olyDataTypes";
+import { PLAYER_PORTRAIT_OVERRIDES } from "@/lib/data/playerPortraitOverrides";
 import {
   appendMediaImageVariant,
   type MediaImageVariant,
@@ -12,21 +13,13 @@ export type { MediaImageVariant };
 export { appendMediaImageVariant };
 
 const teamLogoPathByTeamId = teamLogoMap as Record<string, string>;
-const portraitPathByPlayerId: Record<string, string> = {
-  ...(playerPortraitMap as Record<string, string>),
-  "player-0154-riley-le-rouge":
-    "/Users/chrisfalk/.cursor/projects/Users-chrisfalk-Documents-Codex-Olympiade-der-Welten/assets/Riley_Le_Rogue-bef87d06-48fe-4eca-b665-cb9db53399e5.png",
-  "player-2969-lakshmi-ekelemann":
-    "/Users/chrisfalk/Library/CloudStorage/Dropbox/Chris/Olympiade der Welten/Mark VI Cardgame/Spieler/Lakshmi Ekelmann.jpg",
-  "player-2968-toothkrix":
-    "/Users/chrisfalk/.cursor/projects/Users-chrisfalk-Documents-Codex-Olympiade-der-Welten/assets/Toothkrix-e3306eb2-a689-4084-ba94-5708dd7a9a17.png",
-  "player-2676-peacock":
-    "/Users/chrisfalk/.cursor/projects/Users-chrisfalk-Documents-Codex-Olympiade-der-Welten/assets/Peacock.png",
-};
-
-export function getPlayerPortraitPathById(playerId: string) {
-  return portraitPathByPlayerId[playerId] ?? null;
-}
+// Der Browser kennt nur die Id-Liste (ob ein Porträt in der Karte steht), nicht die Dateipfade.
+// Die volle Karte (alte Mac-Pfade, ~0,4 MB) liegt in lib/data/playerPortraitMap.ts, nur Server.
+// Liste neu erzeugen: npm run portraits:ids
+const portraitMappedIds: ReadonlySet<string> = new Set([
+  ...(playerPortraitIds as string[]),
+  ...Object.keys(PLAYER_PORTRAIT_OVERRIDES),
+]);
 
 // Repo-relative portraits. Drop image files into public/portraits/ and run
 // `npm run portraits:index` (see public/portraits/README.md) to regenerate
@@ -148,7 +141,7 @@ export function getPlayerPortraitBrowserUrl(
     return staticPortraitUrl;
   }
 
-  if (portraitPathByPlayerId[playerId] || portraitPath?.startsWith("/Users/")) {
+  if (portraitMappedIds.has(playerId) || portraitPath?.startsWith("/Users/")) {
     return appendMediaImageVariant(`/api/media/player-portrait/${encodeURIComponent(playerId)}`, variant);
   }
 
@@ -230,18 +223,10 @@ export function attachTeamLogoPath(team: Team): Team {
   };
 }
 
-export function attachPlayerPortraitPath(player: Player): Player {
-  return {
-    ...player,
-    portraitPath: player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null,
-    portraitUrl: getPlayerPortraitBrowserUrl(player.id, player.portraitUrl, player.portraitPath ?? portraitPathByPlayerId[player.id] ?? null),
-  };
-}
-
 export function getMediaMappingSummary() {
   return {
     mappedTeamLogos: Object.keys(teamLogoPathByTeamId).length,
-    mappedPlayerPortraits: Object.keys(portraitPathByPlayerId).length,
+    mappedPlayerPortraits: portraitMappedIds.size,
     staticPortraitFiles: portraitFileByKey.size,
     staticTeamLogoFiles: teamLogoFileByKey.size,
   };
