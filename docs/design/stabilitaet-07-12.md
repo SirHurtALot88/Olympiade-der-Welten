@@ -61,12 +61,18 @@ je Disziplin. Bilder: `docs/design/stabilitaet-07-12/arena-*.jpg`.
 | Schritt | Ergebnis |
 |---|---|
 | Start → „Weiter: Taktik setzen“ | Einsatzliste, leer, „Abgabe gesperrt“ |
-| „Optimieren“, Formkarte gelegt | „Abgabebereit · 2 Warnungen“ |
-| „Weiter: Abgeben“ | Rückfrage („Formkarte(n) gesetzt · kein Kapitän … nicht mehr ändern“), nach Bestätigung **10 s** bis „Zur Arena“ |
+| „Optimieren“, Formkarte gelegt | „Abgabebereit · 2 Warnungen“ (Bild `stabilitaet-07-12/spieltag-einsatzliste.jpg`) |
+| „Weiter: Abgeben“ | Rückfrage („Formkarte(n) gesetzt · kein Kapitän … nicht mehr ändern“), nach Bestätigung **10–13 s** bis „Zur Arena“ |
 | „Weiter: Arena starten“ | **A2**: auf der Arena-Seite tut der Knopf nichts; nach 0,6 s öffnet der Taktgeber sein Ablauf-Fenster, und das liegt genau über „Zur Battle Arena →“ (Bild `stabilitaet-07-12/spieltag-arena-vor-anpfiff.jpg`). Wer klickt, trifft das Fenster. Erst ein Klick daneben schließt es. |
-| Nach dem Spieltag, Spieltagsergebnis | laden ohne Fehler, kein Scroll |
+| „Zur Battle Arena“, „Zur Arena“ | `battle-mode.engine.js` 1,99 MB (gzip) geladen; D1 **Gewichtheben im Motor bis zum Ende** (Spieluhr 6:06 bei Tempo 1×, Bild `stabilitaet-07-12/spieltag-arena-gewichtheben-ende.jpg`), D2 Schach im Motor (Tempo 4×) |
+| „Spieltag abschließen“ (`arena-finish-matchday`) | **15,2 s** vom Klick bis zum Saisonstand (Bild `stabilitaet-07-12/spieltag-nach-abschluss.jpg`) |
+| Nach dem Spieltag, Spieltagsergebnis, Saisonstand, Home | laden ohne Fehler (je 8–10 s im CPU-geteilten Testbrowser), kein Scroll, keine rohen IDs |
 
-ARENA_SPIELTAG_ERGEBNIS
+Gebucht (Kopie geprüft): Spieltag 2 mit Gewichtheben und Schach, je 32 Zeilen Quelle Arena, D-P gewinnt beide, Formkarte D1
+gebucht, Spielstand steht auf Spieltag 3. 0 Konsolen- und Seitenfehler im letzten Lauf. Zwei Hinweise aus dem Lauf: Die Arena
+liegt nach dem Ende als Vollfläche über der Seite; „Weiter zu Disziplin 2“ und „Spieltag abschließen“ sind erst nach „⤓ Zur Seite
+(Wertung)“ klickbar (so gewollt, aber im Taktgeber nicht geführt). Gewichtheben lief mit 6:06 Spieluhr über dem Rahmen 3–5 min
+(Saison 2 hat noch `dauerRegel` alt; im neuen Spiel gilt neu2) — Dauer nur beobachtet, nicht gemessen.
 
 **A2 Vorschlag (nicht gebaut, braucht Sichtprüfung):** die Vorspiel-Tafel meldet wie die Einsatzliste eine eigene Taktgeber-Aktion
 (`waehleTaktQuelle` um „arena-vorspiel“ erweitern, Aktion = `setPreMatchdayDismissed(true)`), und das Ablauf-Fenster öffnet sich
@@ -120,7 +126,26 @@ Gebucht wird nur im Saisonabschluss des Saisonstands („Abrechnung buchen“, `
 Nach jedem dieser Schritte reagierte die Seite im (CPU-geteilten) Testbrowser rund 60 s lang nicht (Neuladen des Spielstands und
 Neuberechnung im Browser) — auf Chris' Rechner sicher kürzer, aber messbar: Vorschlag unten (Abschnitt 6).
 
-SAISONENDE_APP_ERGEBNIS
+Der ganze Wechsel in der App (Kopie am Saisonende, Saisonabschluss im Saisonstand, Bilder `stabilitaet-07-12/saisonende-*.jpg`):
+
+| Schritt | Ergebnis |
+|---|---|
+| Abrechnung buchen | 27,5 s Server, Knopf danach weg (kein zweites Buchen) |
+| Verträge öffnen | 10,2 s |
+| Verlängern (Amarie) | Verhandlungstisch, „Zusage … Du kannst jetzt abschließen“, abgeschlossen |
+| Freigeben (Zynara, Zyra u. a.) | Rückfrage, Verkauf zum aktuellen Verkaufspreis, Buchung `vertragsende_abloese` |
+| Verkauf über Team-Seite | **Board-Bilanz-Zeile da:** „Verkaufen 32 · Halten 6 · Dafür Strategie, Leistung · Dagegen Finanzen ×3, Leistung“ (anderer Spieler: „Verkaufen 75 · Halten 6“); Verkauf 1,1 s, Restgehalt: Ablöse 0 bei auslaufendem Vertrag |
+| Neue Saison starten | „Erst prüfen“, dann Start mit Rückfrage; **138,8 s** Server (`preseason-workflow`, KI-Kauflauf eingeschlossen), danach ein Ganz-Blob-PUT (0,75 s) |
+| Danach | „Saison 3 · Spieltag 1 / 20“, Taktgeber „Sponsor wählen“, 0 Konsolen-/Seitenfehler |
+
+Nachgeprüft auf der Kopie: alle Stempel S3 neu (wie Skript), **D-P-Kasse +172,25 C = Kontoauszug +132,25 + Startkasse 40**
+(Rest 0), KI-Teams wie im Skriptlauf (Rest nur Gebäudebau/Kredite), kein Spieler doppelt, kein abgelaufener Vertrag. D-P hat
+danach 6 Spieler (vier freigegeben, einer verkauft — im Test absichtlich); der Mensch kauft vor Spieltag 1 nach.
+
+**Frage (Regeltext gegen Code):** `CLAUDE.md` und `docs/regeln/wertung-spieler.md` sagen „Vertragsende ist ein Verkauf
+(ablösefrei)“. Gebucht wird beim Freigeben und bei KI-Vertragsenden aber ein Erlös zum aktuellen Verkaufspreis
+(`vertragsende_abloese`, z. B. Zynara 44,61 C). Falls „ablösefrei“ „ohne Restgehalt-Ablöse“ meint, passt es; falls „ohne Erlös“,
+weicht der Code ab. Bitte einmal festlegen.
 
 ## 4. Chris' neues Spiel (Live-Abbild 15:50, `new-game-1796654869247-gnyyyw`, nur gelesen)
 
@@ -179,11 +204,12 @@ diesem Durchlauf und kann als erledigt markiert werden. Lokale Prod-Starts brauc
 | Bildlast beim ersten Aufruf | Spieler 27,6 MB, Team 16,3 MB übertragen | – | Porträts als Vorschaubild (z. B. 128 px webp) und `loading="lazy"` |
 | Arena: `battle-mode.engine.js` | 5,69 MB roh, **1,99 MB gzip** (live 1,55 s) | 16.11.: 12,5 MB gzip; 18.10.: 7,7 MB roh | ok |
 | Arena: Bilder bis „Vor dem Anpfiff“ | 65 Dateien, 2,3 MB | – | ok |
-| Abgabe der Einsatzliste (Klick bis „Zur Arena“) | 10 s | 21.11.: 9–17 s | ok |
+| Abgabe der Einsatzliste (Klick bis „Zur Arena“) | 10–13 s | 21.11.: 9–17 s | ok |
 | Spieltagsbuchung Server (Auto-Run inkl. Arena-Vorlauf per Node, 19 Spieltage Saison 2 Live-Abbild) | **Median 18,2 s** (15–38 s), davon Vorlauf Median 7,9 s; Spieltagswechsel Median 6,8 s (4,9–15 s) | 21.11.: Wertung 13,6 s **plus** Vorlauf 34–39 s | der Vorlauf ist 4–5× schneller; die Wertung ohne Vorlauf liegt bei ~10 s |
 | Dasselbe im neuen Spiel (Saison 1, 20 Spieltage) | Median 21,5 s, Wechsel Median 6,9 s | – | – |
 | Saisonwechsel (Skript: Abschluss + Kette + Neue Saison + KI-Kauflauf) | 163 s (alter Stand), 161 s (neues Spiel); davon KI-Kauflauf 125–130 s | 29.11.: Kauflauf 203 s | ok |
-| Saisonwechsel in der App | Abrechnung 27,5 s Server, Verträge öffnen 10,2 s; danach je ~60 s keine Reaktion im Testbrowser | – | Neuladen nach Saisonende-Schritten messen (Browser-Profil); vermutlich Neuberechnung der Ableitungen auf 15 MB |
+| Saisonwechsel in der App | Abrechnung 27,5 s, Verträge öffnen 10,2 s, **Neue Saison starten 138,8 s** (Server, mit KI-Kauflauf); nach den ersten Schritten je ~60 s keine Reaktion im Testbrowser | – | Neuladen nach Saisonende-Schritten messen (Browser-Profil); vermutlich Neuberechnung der Ableitungen auf 15 MB; Kauflauf mit Fortschritt anzeigen |
+| Spieltag abschließen in der App (Klick bis Saisonstand) | **15,2 s** | 21.11.: Wertung 13,6 s (Skriptmessung) | – |
 
 **Engine-Split #1882 (05.12.):** Er hat den Spieltag **nicht** schneller gemacht und konnte es nicht: die 34 Module werden
 bytegleich zur selben `battle-mode.engine.js` zusammengesetzt (`scripts/engine-zusammensetzen.mjs`), der Browser und der
