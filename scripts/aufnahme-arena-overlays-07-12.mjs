@@ -53,7 +53,7 @@ try {
     await page.evaluate(() => { const play = document.getElementById("play"); if (play && /Pause/i.test(play.textContent || "")) play.click(); });
     for (const [w, h] of VPS) {
       await page.setViewportSize({ width: w, height: h });
-      for (const [taste, name] of [["1", "spieltag"], ["2", "tabelle"]]) {
+      for (const [taste, name] of [["1", "spieltag"], ["2", "tabelle"], ["3", "leistung"]]) {
         await page.mouse.move(2, 2);
         await page.keyboard.press(taste);
         await page.waitForTimeout(1200);
