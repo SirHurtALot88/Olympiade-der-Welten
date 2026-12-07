@@ -33,7 +33,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
         {kiFertig ? (
           <>
             <p style={{ maxWidth: "none" }}>
-              Die KI-Teams haben im Hintergrund fertig gepickt: <b>{a.picks} Picks</b> insgesamt. Du wählst jetzt ohne Reihenfolge und ohne Zeitlimit aus den <b>{k.zeilen.length} übrigen Spielern</b>.
+              Die KI-Teams haben im Hintergrund fertig gepickt: <b>{a.picks + a.anzeigeVersatz} Picks</b> insgesamt. Du wählst jetzt ohne Reihenfolge und ohne Zeitlimit aus den <b>{k.zeilen.length} übrigen Spielern</b>.
             </p>
             <div className="lv3">
               <div><small>teuerster Pick</small><strong className="t">{de(teuer?.abloese ?? 0)}</strong><em>{teuer?.playerId ? (k.ansicht.spieler[teuer.playerId]?.name ?? "") : ""} · {teuer ? k.teamKuerzel(teuer.teamId) : ""}</em></div>
@@ -43,7 +43,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
             <p style={{ maxWidth: "none" }}>Fertig bist du ab <b>{a.regeln.minKader} Spielern</b>. Wer danach noch frei ist, bleibt als freier Spieler auf dem Transfermarkt.</p>
           </>
         ) : (
-          <p style={{ maxWidth: "none" }}>Die KI-Teams picken im Hintergrund zu Ende (<b>{a.picks} Picks</b> bisher). Danach wählst du ohne Reihenfolge und ohne Zeitlimit aus dem Rest.</p>
+          <p style={{ maxWidth: "none" }}>Die KI-Teams picken im Hintergrund zu Ende (<b>{a.picks + a.anzeigeVersatz} Picks</b> bisher). Danach wählst du ohne Reihenfolge und ohne Zeitlimit aus dem Rest.</p>
         )}
       </div>
     </section>
@@ -179,7 +179,7 @@ export function AuslassenDialog({ k, busy, onZu, onJa }: { k: DraftKontext; busy
   return (
     <div className="schleier" onClick={(e) => { if (e.target === e.currentTarget) onZu(); }} data-testid="draft-auslassen-dialog">
       <div className="dlg skip kurz" role="dialog" aria-modal="true" aria-label="Pick auslassen">
-        <div className="dk"><em>Draft · Runde {a.runde} · Pick {a.picks + 1}</em><h2>Diesen Pick auslassen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
+        <div className="dk"><em>Draft · Runde {a.runde} · Pick {a.picks + 1 + a.anzeigeVersatz}</em><h2>Diesen Pick auslassen?</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
         <div className="sk2 eins">
           <div className="sopt">
             <p>Du nimmst in dieser Runde <b>niemanden</b>. In <b>Runde {a.runde + 1}</b> bist du wieder an deinem Platz dran. Kasse und Wunschliste bleiben, wie sie sind. Der nächste Zug läuft sofort.</p>

@@ -31,7 +31,7 @@ import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalt
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -149,7 +149,7 @@ export function Kopfleiste({
     <>
       <div className="rd">
         <b>{vorbei ? "Draft beendet" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
-        <small>{vorbei ? `${a.picks} Picks` : `Pick ${a.picks + 1} · schwächstes Team zuerst`}</small>
+        <small>{vorbei ? `${a.picks} Picks` : `Pick ${a.picks + 1 + a.anzeigeVersatz} · schwächstes Team zuerst`}</small>
       </div>
       <div className="kette" data-testid="draft-kette">
         {a.kette.map((c) => {
@@ -420,7 +420,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
         {folge.map((z, i) => {
           const sk = z.art === "mensch" ? sitzKlasse(z.ownerId) : "";
           const ich = z.teamId === a.mein?.teamId;
-          const nr = a.picks + 2 + i;
+          const nr = a.picks + 2 + a.anzeigeVersatz + i;
           if (z.art === "mensch" && !z.automatisch) {
             const vorgemerkt = ich && k.wahl ? spielerName(k, k.wahl) : null;
             return (
@@ -477,7 +477,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) {
-  const picks = k.ansicht.verlauf.filter((e) => e.art === "pick").slice(-7).reverse();
+  const picks = picksMitSonder(k.ansicht).slice(-7).reverse();
   return (
     <div className="ltick" id="l-tick" data-testid="draft-ticker">
       <span className="lab">Live-Ticker</span>
@@ -653,7 +653,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
   const sichtbareIds = useMemo(() => (tab === "frei" ? sichtbar.map((z) => z.item.playerId) : []), [tab, sichtbar]);
   useListenTasten({ ids: sichtbareIds, gewaehlt: k.wahl, waehle: k.setWahl, profil: k.profil, aktiv: tastenAktiv && tab === "frei" });
 
-  const picksRoh = useMemo(() => a.verlauf.filter((e) => e.art === "pick").slice().reverse(), [a.verlauf]);
+  const picksRoh = useMemo(() => picksMitSonder({ sonderPick: a.sonderPick, verlauf: a.verlauf }).reverse(), [a.verlauf, a.sonderPick]);
   // „Alle Picks“ ist sortierbar (Designregel 21.11.): Standard neueste zuerst, Köpfe sortieren, zweiter Klick dreht.
   const gehaltVon = (e: (typeof picksRoh)[number]) => {
     if (!e.playerId) return null;
@@ -679,7 +679,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
       <h2>Draft-Brett</h2>
       <div className="tabs">
         <button type="button" className={tab === "frei" ? "an" : ""} onClick={() => { setTab("frei"); setBlatt(0); }}>Freie Spieler · {k.zeilen.length}</button>
-        <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks}</button>
+        <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
       </div>
       <span className="sp" />
       <span className={`schalter${k.nebelAus ? "" : " an"}`} title="Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt. Die Ablöse ist immer exakt. Eine Einstellung des Spielstands.">
