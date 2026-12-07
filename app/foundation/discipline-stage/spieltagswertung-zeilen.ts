@@ -29,6 +29,8 @@ import {
 } from "@/app/foundation/discipline-stage/DisciplineStageMatchdayPanel";
 import {
   BESIEGT_DISZIPLINEN,
+  ergebnisArtVon,
+  istPunkteZeitfahren,
   duellErgebnisAnzeige,
   duellErgebnisText,
   gruppenWertText,
@@ -55,6 +57,13 @@ export type WertungsSeitenWerte = {
   verhaeltnis: number | null;
   /** Gruppe (Vierer-Pod): Gruppenwert als Text (Zielzeit/Punkte) und E1-Wert; `null` bei Duellen. */
   gruppe: { platz: number; wertText: string | null; skala: number | null; teamIds: string[] } | null;
+  /**
+   * Beitrag dieser Seite zur Rangfolge (07.12.): Differenz = eigener Wert minus Gegner (Punktedisziplinen, besiegte Gegner)
+   * bzw. Vorsprung in Sekunden (Zeiten); Offensive = eigener erzielter Wert (Punkte, Tore, besiegte Gegner) bzw. die
+   * NEGIERTE eigene Zeit (schneller = mehr). Vierergruppen und Seiten ohne Seitenstand tragen 0 bei.
+   */
+  diffWert: number;
+  offenseWert: number;
   formLabel: string | null;
   form: number | null;
   captain: number | null;
@@ -83,6 +92,9 @@ export type WertungsZeile = {
   punkte: number;
   mutator: number;
   gesamt: number;
+  /** Differenz und Offensive, über alle aufgedeckten Disziplinen des Spieltags summiert (Tie-Break nach Gesamt). */
+  diff: number;
+  offensive: number;
   form: number;
   captain: number;
   hatForm: boolean;
@@ -113,6 +125,25 @@ export type WertungsEingabe = {
   humanLabelByTeam?: Map<string, string> | null;
 };
 
+/**
+ * Rangbeitrag einer Seite (07.12.; Chris: „punkte -> diff -> mehr offensive“). Gleiche Werte wie die Anzeige:
+ * Punktedisziplinen (auch Zeitfahren nach Punktesumme) = Seitenstand, Breaking = besiegte Gegner, Zeiten (Zeitfahren,
+ * Staffel) = Vorsprung bzw. eigene Zeit in Sekunden. Ohne gespeicherten Seitenstand und bei Vierergruppen 0.
+ */
+function rangbeitrag(
+  disciplineId: string | null,
+  duell: { eigen: number; gegner: number } | null,
+  zahl: { art: "zeit" | "besiegt"; werte: [number, number] } | null,
+): { diff: number; offensive: number } {
+  if (!duell) return { diff: 0, offensive: 0 };
+  const runde = (x: number) => Math.round(x * 10) / 10;
+  const art = istPunkteZeitfahren(disciplineId, [duell.eigen, duell.gegner], zahl) ? "punkte" : ergebnisArtVon(disciplineId);
+  if (art === "punkte") return { diff: runde(duell.eigen - duell.gegner), offensive: duell.eigen };
+  if (!zahl) return { diff: 0, offensive: 0 };
+  const [e, g] = zahl.werte;
+  return art === "zeit" ? { diff: runde(g - e), offensive: -e } : { diff: runde(e - g), offensive: e };
+}
+
 function seitenWerte(
   seite: WertungsSeite,
   aufgedeckt: boolean,
@@ -129,6 +160,8 @@ function seitenWerte(
       anzeige: null,
       verhaeltnis: null,
       gruppe: null,
+      diffWert: 0,
+      offenseWert: 0,
       formLabel: null,
       form: null,
       captain: null,
@@ -165,6 +198,7 @@ function seitenWerte(
       zahl = { art: "besiegt", werte: [nGegner - duell.gegner, nEigen - duell.eigen] };
     }
   }
+  const rang = rangbeitrag(disziplin?.disciplineId ?? null, duell, zahl);
   return {
     aufgedeckt: true,
     punkte,
@@ -188,6 +222,8 @@ function seitenWerte(
           teamIds: gruppe.teamIds,
         }
       : null,
+    diffWert: rang.diff,
+    offenseWert: rang.offensive,
     formLabel: mods?.formCardLabel ?? null,
     form: mods?.formModifier ?? 0,
     captain: mods?.captainUsed ? mods.captainBonus ?? 0 : mods?.captainBonus ?? null,
@@ -198,6 +234,9 @@ function seitenWerte(
     ausfallGrund: (seite === "d1" ? res?.d1ArenaAusfallGrund : res?.d2ArenaAusfallGrund) ?? null,
   };
 }
+
+/** Eingabe der Rangfunktion: Gesamt, dann Differenz, dann Offensive (dieselbe Reihenfolge wie die Sortierung der Seite). */
+const rangEingabe = (z: WertungsZeile) => ({ teamId: z.teamId, total: z.gesamt, diff: z.diff, offensive: z.offensive });
 
 export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   const resultByTeam = new Map(eingabe.teamResults.map((r) => [r.teamId, r]));
@@ -217,6 +256,8 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
     const gebucht = runde((d1.aufgedeckt ? d1Pts ?? 0 : 0) + (d2.aufgedeckt ? d2Pts ?? 0 : 0));
     const mutator = runde((d1.mutator ?? 0) + (d2.mutator ?? 0));
     const punkte = runde(gebucht - mutator);
+    const diff = runde(d1.diffWert + d2.diffWert);
+    const offensive = runde(d1.offenseWert + d2.offenseWert);
     const form = (d1.form ?? 0) + (d2.form ?? 0);
     const captain = (d1.captain ?? 0) + (d2.captain ?? 0);
     const meta = eingabe.teamMetaById.get(s.teamId);
@@ -235,6 +276,8 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
       punkte,
       mutator,
       gesamt: gebucht,
+      diff,
+      offensive,
       form,
       captain,
       hatForm: (d1.formLabel ?? d2.formLabel) != null,
@@ -250,7 +293,7 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
 
   // Tagesrang: dieselbe Funktion wie die alte Tabelle (`total` = Gesamt). Saison-Rang nach dem Spieltag:
   // aus der Engine, sonst aus Stand + Punkten abgeleitet (`applySeasonRankColumn`, braucht currentPoints).
-  const ranks = resolveMatchdayRanks(zeilen.map((z) => ({ teamId: z.teamId, total: z.gesamt })));
+  const ranks = resolveMatchdayRanks(zeilen.map(rangEingabe));
   const standingById = new Map(eingabe.standings.map((s) => [s.teamId, s]));
   const rankInput = zeilen.map((z) => ({
     teamId: z.teamId,
@@ -272,7 +315,7 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   const ligaRaenge = new Map<string, number>();
   if (mitLigen) {
     for (const liga of ["liga1", "liga2", null] as const) {
-      const r = resolveMatchdayRanks(zeilen.filter((z) => z.liga === liga).map((z) => ({ teamId: z.teamId, total: z.gesamt })));
+      const r = resolveMatchdayRanks(zeilen.filter((z) => z.liga === liga).map(rangEingabe));
       r.forEach((rang, id) => ligaRaenge.set(id, rang));
     }
   }
@@ -299,7 +342,10 @@ const SORT_WERT: Record<WertungsSortierung, (z: WertungsZeile) => number> = {
   d2: (z) => z.d2.punkte ?? Number.NEGATIVE_INFINITY,
 };
 
-/** Absteigend nach dem Schlüssel; Gleichstand nach Gesamt, dann Tagesrang, dann Name (stabil, deterministisch). */
+/**
+ * Absteigend nach dem Schlüssel; Gleichstand nach Gesamt, dann Differenz, dann Offensive (Chris, 07.12.: „punkte ->
+ * diff -> mehr offensive“), zuletzt der Name als stabiler Schlüssel. Dieselbe Reihenfolge steuert den Rang (`#`).
+ */
 export function sortiereWertungsZeilen(
   zeilen: WertungsZeile[],
   schluessel: WertungsSortierung,
@@ -311,7 +357,8 @@ export function sortiereWertungsZeilen(
       ? a.name.localeCompare(b.name, "de")
       : wert(b) - wert(a) ||
         b.gesamt - a.gesamt ||
-        (a.tagesRang ?? 999) - (b.tagesRang ?? 999) ||
+        b.diff - a.diff ||
+        b.offensive - a.offensive ||
         a.name.localeCompare(b.name, "de"),
   );
   return umgekehrt ? sortiert.reverse() : sortiert;

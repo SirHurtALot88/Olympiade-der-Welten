@@ -581,15 +581,25 @@ export const MATCHDAY_RANK_TITLE =
   "Das Spieltags-Ergebnis ordnet nach den GEBUCHTEN Punkten, in denen der Mutator-Aufschlag nicht " +
   "steckt — die beiden Reihenfolgen koennen deshalb auseinandergehen.";
 
-export function resolveMatchdayRanks<T extends { teamId: string; total: number }>(rows: T[]): Map<string, number> {
+export function resolveMatchdayRanks<T extends { teamId: string; total: number; diff?: number; offensive?: number }>(
+  rows: T[],
+): Map<string, number> {
   const ranks = new Map<string, number>();
-  const sorted = [...rows].sort((left, right) => right.total - left.total);
-  let lastTotal: number | null = null;
+  // Gleichstand beim Gesamt: Differenz, dann Offensive (nur wenn die Zeilen sie tragen; sonst wie bisher nur `total`).
+  const schluessel = (r: T) => [r.total, r.diff ?? 0, r.offensive ?? 0] as const;
+  const sorted = [...rows].sort((left, right) => {
+    const l = schluessel(left);
+    const r = schluessel(right);
+    return r[0] - l[0] || r[1] - l[1] || r[2] - l[2];
+  });
+  let lastKey: readonly [number, number, number] | null = null;
   let lastRank = 0;
   sorted.forEach((row, index) => {
-    const rank = lastTotal != null && row.total === lastTotal ? lastRank : index + 1;
+    const key = schluessel(row);
+    const gleich = lastKey != null && key[0] === lastKey[0] && key[1] === lastKey[1] && key[2] === lastKey[2];
+    const rank = gleich ? lastRank : index + 1;
     ranks.set(row.teamId, rank);
-    lastTotal = row.total;
+    lastKey = key;
     lastRank = rank;
   });
   return ranks;

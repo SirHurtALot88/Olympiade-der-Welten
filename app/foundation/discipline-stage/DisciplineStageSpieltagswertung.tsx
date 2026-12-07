@@ -727,7 +727,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
             {zeilen.length === 0 ? <div className="leer">Keine Teams in diesem Filter.</div> : null}
           </div>
           <div className="tfuss">
-            <b>#</b> Rang nur dieses Spieltags nach Gesamt · <b>S / N</b> Sieg, Niederlage · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
+            <b>#</b> Rang nur dieses Spieltags nach Gesamt, bei Gleichstand nach Differenz, dann nach Offensive (Summe aller gewerteten Disziplinen; bei Zeiten zählt der Vorsprung bzw. die schnellere eigene Zeit) · <b>S / N</b> Sieg, Niederlage · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
             <b>Differenz</b> = eigener Wert minus Gegner (bei Zeiten: Vorsprung) · <b>Form / Captain</b> je Disziplin haben die Aufstellung
             stärker oder schwächer gemacht, sie zählen nicht zusätzlich
           </div>
