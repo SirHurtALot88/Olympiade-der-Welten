@@ -11177,8 +11177,13 @@ export function useFoundationShellRouterBodyScope({
 
   // Fremde Kassen der Saisonstand-Tabelle nur ueber den Slice (Nebel-Kasse Schritt 1): Betrachter aus `effectiveActiveOwnerId`.
   const seasonV2FinanzVergleich = useMemo(
-    () => baueFinanzVergleich(gameState, effectiveActiveOwnerId, { kasse: (teamId) => sortedSeasonStandRows.find((r) => r.teamId === teamId)?.cash }),
-    [gameState, effectiveActiveOwnerId, sortedSeasonStandRows],
+    () =>
+      baueFinanzVergleich(gameState, effectiveActiveOwnerId, {
+        kasse: (teamId) => sortedSeasonStandRows.find((r) => r.teamId === teamId)?.cash,
+        // Abgeschlossene Saisons bleiben exakt (Chris, 07.12.): die Archiv-Ansicht liest Zahlen der Vergangenheit.
+        vergangenheit: isViewingArchivedSeason,
+      }),
+    [gameState, effectiveActiveOwnerId, isViewingArchivedSeason, sortedSeasonStandRows],
   );
 
   const seasonV2StandingsRows = useMemo(

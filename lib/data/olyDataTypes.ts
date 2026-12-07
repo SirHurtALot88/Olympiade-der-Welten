@@ -5048,6 +5048,12 @@ export type MappingReport = {
 };
 
 export type GameState = {
+  /**
+   * NEBEL-KASSE (Schritt 2, 07.12., `lib/finance/nebel-kasse-filter.ts`): NUR in der Auslieferung an den Browser gesetzt, nie gespeichert
+   * (der Schreibweg entfernt es). Nennt die Teams, deren Kassenfelder der Server durch die Stufenzahl ersetzt hat (`kasseStufenwert`),
+   * und die Saison, fuer die das gilt. Die Anzeige (`finanzSichtFuerTeam`) macht daraus wieder die Spanne.
+   */
+  nebelKasse?: { seasonId: string; teamIds: string[] };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
   scenarioMeta?: ScenarioMeta;

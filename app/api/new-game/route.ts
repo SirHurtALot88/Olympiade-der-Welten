@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
 import { NextResponse } from "next/server";
 
 import {
@@ -133,6 +134,15 @@ export async function POST(request: Request) {
       ...result.preview.frankyTeamIds,
       ...(result.preview.ramonaTeamIds ?? []),
     ].filter((teamId) => !isBereichDelegiert(settingsNachAnlage[teamId], "draft"));
+    // Ziele und Vertrauen aller Teams von Anfang an auf dem Server (Nebel-Kasse: der Browser schreibt fremde Staende nicht mehr).
+    if (nachAnlage) {
+      try {
+        persistence.saveSingleplayerState(setupSaveId, ergaenzeVorstandsStaende(nachAnlage));
+      } catch (fehler) {
+        // Nie das Anlegen verhindern: der PUT ergaenzt fehlende Staende ohnehin (siehe singleplayer-state).
+        console.warn("[new-game] Vorstandsstaende nicht ergaenzt:", fehler instanceof Error ? fehler.message : fehler);
+      }
+    }
     kickoffLeagueSetupDraft({
       persistence,
       saveId: setupSaveId,

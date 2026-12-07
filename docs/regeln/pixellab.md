@@ -107,3 +107,7 @@ Arbeitsauftrag, kein Geschmacksthema. Die Ersatz-Reihenfolge steht im Audit
 `docs/design/pixellab-nur-neue-assets-audit-17-11.md` (Wellen A/B/C) und im HYROX-Optikkonzept
 `docs/design/hyrox-optik-konzept-17-11.md`. Chris hat am 17.11. zusätzlich HUD, Effekte und den
 Schiedsrichter (als einzige freigegebene neue Figur) ausdrücklich in den PixelLab-Stil einbezogen.
+
+## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
+
+Chris am 07.12., wörtlich: „bitte prüfe changes bei pixellab ob es dinge gibt die unsere vorgaben verändern könnten, das muss immer gemacht werden wenn ich neues budget freigebe bzw iwr einen neuen monat buchen, kann ja sein dass es verbesserungen gab etc“. **Immer wenn Chris neues PixelLab-Budget freigibt oder einen neuen Monat bucht, prüft ein Agent vor der ersten Bestellung die Neuerungen** (nur lesen, nichts bestellen): OpenAPI und `llms.txt` auf `api.pixellab.ai`, MCP-Doku, Preis-/AGB-Seiten, `GET /v2/balance` und `GET /v2/pro-flash/cost`, dazu Abgleich der von unseren Skripten genutzten Endpunkte und Felder. Ergebnis: neues Prüfdokument `docs/design/pixellab-neuerungen-<TT-MM>.md` nach der Vorlage `docs/design/pixellab-neuerungen-07-12.md` (Quellen mit Abrufdatum, Änderungen, je „betrifft uns?“ und Empfehlung); Skriptänderungen nur als Empfehlung, bestellt wird erst danach.

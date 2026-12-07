@@ -138,3 +138,9 @@ Mannschaftsfoto. **Fehlende Figuren werden nicht nachbestellt**: wer keine Pixel
 eine Figur also, sobald es sie gibt. Regel im Spielstand (`seasonState.feierRegel`, Abfrage nur `feierAktiv`; `lib/feier/`): neues Spiel ab Saison 1, laufender
 Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofort`, nur Server. „Gesehen“ je Manager in `seasonState.feierGesehen[ownerId]`, geschrieben
 über `POST /api/season/feier-gesehen` hinter `authorizeServerRoomWrite`. Bau und Abgleich: `docs/design/saisonende-feier-bau-29-11.md`.
+
+## Scouting-Nebel: fremde Kasse (Chris, 07.12.)
+
+Entscheidungen Chris, 07.12. (wörtlich): a) GuV fremder Teams nur als Spanne/Stufe; Transfersummen (Ablösen) bleiben exakt öffentlich. b) Abgeschlossene Saisons (Historie, Ewige Tabelle, Saison-Snapshots vergangener Saisons) bleiben exakt; die LAUFENDE Saison ist für fremde Teams genebelt. c) Startbudget in der Lobby bleibt sichtbar; das Cockpit mit allen exakten Werten nur für Admin.
+
+Umsetzung (`lib/finance/nebel-kasse-filter.ts`, Doku `docs/design/nebel-kasse-schritt2-07-12.md`): Der Server liefert fremde Kassen der laufenden Saison nur als feste Stufenzahl (`kasseStufenwert`, dieselbe Funktion wie der Slice `finanz-vergleich.ts`) und lässt Kassen-Verlaufsprotokolle fremder Teams weg; `PUT /api/singleplayer-state` übernimmt Finanzfelder nicht verwalteter Teams IMMER vom Server. Nie wieder einen Blob-Pfad bauen, der fremde Kassen exakt an den Browser gibt; neue Kassenfelder gehören in den Filter und in `uebernehmeServerKassen`. Einen Admin-Begriff gibt es nicht (nicht erfunden).

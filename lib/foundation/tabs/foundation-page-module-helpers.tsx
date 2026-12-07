@@ -1305,13 +1305,36 @@ export function withNormalizedLocalTeamSettings(gameState: GameState): GameState
  * Slate-Größe der nächsten Zielrunde es lesen. Der Server rechnet den Vorstand auf VOLLEN Daten;
  * der gespeicherte Stand stimmte deshalb bisher exakt (Σ|gespeichert − voll| = 0,00).
  */
+/**
+ * NEBEL-KASSE: fuer Teams, deren Kassen der Server genebelt hat (`nebelKasse.teamIds`), rechnet der Browser Vorstandsziele und -vertrauen NICHT neu
+ * (er kennt dort nur Stufenzahlen); es gelten die Werte des Servers. Ohne Marker unveraendert.
+ */
+function behalteFremdeVorstandsStaende(refreshed: GameState, geladen: GameState): GameState {
+  const fremd = new Set(geladen.nebelKasse?.teamIds ?? []);
+  if (fremd.size === 0) return refreshed;
+  const seasonId = geladen.season.id;
+  const alte = geladen.seasonState.teamSeasonObjectives ?? [];
+  const neue = refreshed.seasonState.teamSeasonObjectives ?? [];
+  const objectives = [
+    ...neue.filter((o) => !(o.seasonId === seasonId && fremd.has(o.teamId))),
+    ...alte.filter((o) => o.seasonId === seasonId && fremd.has(o.teamId)),
+  ];
+  const boardConfidence = { ...(refreshed.seasonState.boardConfidence ?? {}) };
+  for (const teamId of fremd) {
+    const vorher = geladen.seasonState.boardConfidence?.[teamId];
+    if (vorher === undefined) delete boardConfidence[teamId];
+    else boardConfidence[teamId] = vorher;
+  }
+  return { ...refreshed, seasonState: { ...refreshed.seasonState, teamSeasonObjectives: objectives, boardConfidence } };
+}
+
 export function normalizeLoadedFoundationGameState(
   gameState: GameState,
   options: { compactInitial?: boolean; isPrismaSource?: boolean } = {},
 ): GameState {
   const compactInitial = options.compactInitial ?? true;
   const normalizedGameState = options.isPrismaSource ? gameState : withNormalizedLocalTeamSettings(gameState);
-  const refreshedGameState = refreshTeamObjectiveState(normalizedGameState);
+  const refreshedGameState = behalteFremdeVorstandsStaende(refreshTeamObjectiveState(normalizedGameState), normalizedGameState);
   const withServerBoardConfidence = compactInitial
     ? {
         ...refreshedGameState,
