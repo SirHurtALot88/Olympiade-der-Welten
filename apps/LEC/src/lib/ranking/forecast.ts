@@ -154,10 +154,12 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
  * Hype eines Spiels, 0 bis 100 (Chris 06.12.2026: größere Spiele sollen vor kleinen Indie-Titeln stehen).
  * Kommende Spiele: Platz in Steams Listen „Meistgewünscht“ (Platz 1 = 100, Platz 200 = 50) und „Beliebt, demnächst“
  * (Platz 1 = 90). Neu erschienene: Platz in „Beliebt, neu“ (Platz 1 = 85). Dazu die Zahl der Reviews auf einer Log-Skala
- * (100 000 = 100, 10 000 = 80, 1 000 = 60, 100 = 40). Es zählt das stärkste Signal.
+ * (100 000 = 100, 10 000 = 80, 1 000 = 60, 100 = 40). Für die Angebote auch der Platz bei den Steam-Topsellern
+ * (Platz 1 = 95, Platz 100 = 65). Es zählt das stärkste Signal.
  */
-export function hypeWert(x: { wunschRang: number; baldRang: number; neuRang: number; reviews: number }): { hype: number; text: string } {
+export function hypeWert(x: { wunschRang: number; baldRang: number; neuRang: number; reviews: number; topRang?: number }): { hype: number; text: string } {
   const kandidaten: [number, string][] = [];
+  if ((x.topRang ?? -1) >= 0) kandidaten.push([95 - x.topRang! * 0.3, `Platz ${x.topRang! + 1} der Steam-Topseller`]);
   if (x.wunschRang >= 0) kandidaten.push([100 - x.wunschRang * 0.25, `Platz ${x.wunschRang + 1} der meistgewünschten Spiele auf Steam`]);
   if (x.baldRang >= 0) kandidaten.push([90 - x.baldRang * 0.3, `Platz ${x.baldRang + 1} bei „Beliebt, demnächst“ auf Steam`]);
   if (x.neuRang >= 0) kandidaten.push([85 - x.neuRang * 0.2, `Platz ${x.neuRang + 1} bei „Beliebt, neu erschienen“ auf Steam`]);
@@ -259,4 +261,28 @@ export async function forecast(steamEingabe: string, neu = false): Promise<Forec
   cache.set(key, { am: Date.now(), erg });
   if (cache.size > 20) cache.delete(cache.keys().next().value as string);
   return erg;
+}
+
+const topCache: { am: number; spiele: ForecastSpiel[] } = { am: 0, spiele: [] };
+
+/**
+ * Steam-Topseller (Chris 07.12.2026: „Top-Deals von meiner Wishlist oder Hype-Games“): die 100 meistverkauften Spiele,
+ * auch ältere, mit Hype aus Topseller-Platz und Reviews. Nur erschienene, keine „nur für Erwachsene“. 6 Stunden im Speicher.
+ */
+export async function topseller(): Promise<ForecastSpiel[]> {
+  if (Date.now() - topCache.am < TTL_MS && topCache.spiele.length) return topCache.spiele;
+  const tags = await tagMap();
+  const ids = [...new Set((await Promise.all([0, 50].map((s) => suche("topsellers", s)))).flat())];
+  const d = await details(ids, tags);
+  const spiele: ForecastSpiel[] = [];
+  for (const [appid, f] of d) {
+    if (f.kommend || f.erwachsen) continue;
+    const h = hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: f.positiv + f.negativ, topRang: ids.indexOf(appid) });
+    f.hype = h.hype;
+    f.hypeText = h.text;
+    spiele.push(f);
+  }
+  topCache.am = Date.now();
+  topCache.spiele = spiele;
+  return spiele;
 }

@@ -231,6 +231,17 @@ function roundValue(value: number, digits = 1) {
   return Number(value.toFixed(digits));
 }
 
+/** Beträge in den Begründungen stehen in C mit deutschem Komma (Einheit C, Chris 18.11.), nie als „8.2M“. */
+function zahlC(value: number) {
+  return value.toFixed(1).replace(".", ",");
+}
+
+/** „season-1“ → „Saison 1“: rohe Kennungen gehören nicht in einen Satz für Menschen. */
+function saisonLabelFuerGrund(seasonId: string) {
+  const nr = /(\d+)\s*$/.exec(seasonId)?.[1];
+  return nr ? `Saison ${nr}` : seasonId;
+}
+
 function normalizeGameState(gameState: GameState) {
   return withNormalizedTeamStrategyProfiles(withNormalizedTeamControlSettings(gameState));
 }
@@ -815,7 +826,7 @@ function buildCandidate(
   }
 
   if (profitDelta != null && profitDelta > 0) {
-    pushSell("profit_window", `realisierbarer Netto-Gewinn von ${roundValue(profitDelta, 1)}`);
+    pushSell("profit_window", `realisierbarer Netto-Gewinn von ${zahlC(profitDelta)} C`);
   } else if (profitDelta != null && profitDelta < 0) {
     pushKeep("sell_below_purchase", "aktueller Netto-Verkauf würde unter Einkauf liegen");
     const isFreshPurchase =
@@ -823,7 +834,7 @@ function buildCandidate(
     if (isFreshPurchase && purchasePrice != null && purchasePrice > 0) {
       pushKeep(
         "sell_below_purchase",
-        `frisch gekauft (${roster.joinedSeasonId}) — Netto-Verlust ${roundValue(-profitDelta, 1)}M würde Teamwert schnell zerstören`,
+        `frisch gekauft (${saisonLabelFuerGrund(roster.joinedSeasonId)}) — Netto-Verlust ${zahlC(-profitDelta)} C würde Teamwert schnell zerstören`,
       );
     }
   }

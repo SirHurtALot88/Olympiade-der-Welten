@@ -155,7 +155,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
 
   const zeigeLetzte = spann === "5" && anzahl > 5;
   const sichtbar = <T,>(liste: readonly T[]): T[] => (zeigeLetzte ? liste.slice(-5) : [...liste]);
-  const spalteSaison = zeigeLetzte ? "minmax(11rem,1.4fr)" : "minmax(11rem,2.2fr)";
+  const spalteSaison = zeigeLetzte ? "minmax(6rem,1.4fr)" : "minmax(6rem,2.2fr)";
   const kopfTeam = (key: TeamKey) => ({ onKlick: () => setTSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: tSort.key === key, auf: key === "team" ? !tSort.ab : tSort.ab });
   const kopfSpieler = (key: SpielerKey) => ({ onKlick: () => setSSort((s) => (s.key === key ? { key, ab: !s.ab } : { key, ab: false })), aktiv: sSort.key === key, auf: key === "name" ? !sSort.ab : sSort.ab });
 
@@ -174,7 +174,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
   });
   const wegChips = fokusRow?.seasons ?? [];
 
-  const teamCols = `2.2rem minmax(10rem,1.3fr) 3rem 2.6rem 2.6rem 2.6rem 3rem 3rem ${spalteSaison} 4.6rem 4.8rem 4.8rem 4.6rem 5rem`;
+  const teamCols = `2.2rem minmax(7rem,1.3fr) 2.6rem 2.3rem 2.3rem 2.3rem 2.7rem 2.7rem ${spalteSaison} 4.2rem 4.4rem 4.4rem 4.2rem 4.6rem`;
   const spielerCols = `2.2rem minmax(9rem,1.3fr) minmax(8rem,1fr) 4.4rem 4rem 4.2rem 3.6rem 3rem 3rem 6.4rem 4.4rem 4.4rem`;
 
   return (
@@ -244,7 +244,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
                 <span><b className="gr">{fmtZahl(z.punkteGesamt)}</b></span>
                 <span title={z.schnitt != null ? `${fmtZahl(z.punkteGesamt)} Punkte aus ${z.saisons.length} abgeschlossenen Saisons in Liga ${liga}` : ""}><b className="gr hia-gold">{z.schnitt != null ? fmtZahl(z.schnitt) : "—"}</b></span>
                 <span>{z.marktwert != null ? fmtC(z.marktwert) : "—"}{z.marktwertAenderung != null ? <small className={z.marktwertAenderung >= 0 ? "plus" : "minus"}>{fmtVz(z.marktwertAenderung)}</small> : null}</span>
-                <span>{z.kasse != null ? fmtC(z.kasse) : "—"}</span>
+                <span className={z.kasse != null && z.kasse < 0 ? "bc-delta bc-minus" : undefined}>{z.kasse != null ? fmtC(z.kasse) : "—"}</span>
                 <span><b className="gr">{z.vermoegen != null ? fmtC(z.vermoegen) : "—"}</b></span>
               </div>
             ))}

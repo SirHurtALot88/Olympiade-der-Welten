@@ -49,7 +49,7 @@ export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
   training: "Training und Entwicklung",
   gebaeude: "Gebäude",
   sponsor: "Sponsorwahl",
-  ausruestung: "Ausrüstung (Truhen und Lager)",
+  ausruestung: "Ausrüstung (Truhen, Lager und Ausrüsten)",
   vorstand: "Budget-Gespräch mit dem Vorstand",
 };
 

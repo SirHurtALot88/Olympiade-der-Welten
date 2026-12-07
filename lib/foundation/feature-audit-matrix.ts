@@ -547,7 +547,7 @@ const registry: RegistryInput[] = [
     label: "Spieltagsergebnis Summary",
     category: "Arena",
     status: "sandbox_ready",
-    views: ["matchdayArena", "matchdayResult"],
+    views: ["matchdayArena", "nachDemSpieltag"],
     writePaths: ["read-only presenter"],
     testCoverage: ["matchday-summary tests"],
     smokeCoverage: ["app:smoke-gameplay"],

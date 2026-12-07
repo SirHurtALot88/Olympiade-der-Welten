@@ -130,6 +130,8 @@ export type TeamModernProps = {
   onOpenMarkt?: () => void;
   /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
   meinTeamId?: string | null;
+  /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen die Liga-Ansicht exakt zeigt (Nebel-Kasse). */
+  viewerOwnerId?: string | null;
 };
 
 
@@ -299,6 +301,15 @@ export default function TeamModern(props: TeamModernProps) {
 
   const soll = deriveRosterTargets(selectedTeam).playerOpt;
   const raster = kartenRaster(spieler.length, soll);
+  // Kader-Lage fuer die freie Kachel (nur Anzeige, gleiche Quelle wie die Karten: `rest`, `verletzt`, `ovr`).
+  const kaderLage = useMemo(() => {
+    const ovrs = spieler.map((x) => x.ovr).filter((x): x is number => typeof x === "number");
+    return {
+      laufenAus: spieler.filter((x) => x.rest <= 1).length,
+      verletzt: spieler.filter((x) => x.verletzt).length,
+      ovr: ovrs.length ? ovrs.reduce((a, b) => a + b, 0) / ovrs.length : null,
+    };
+  }, [spieler]);
 
   /* ---- Kopf-Kennzahlen ---- */
   const mwSumme = spieler.reduce((s, x) => s + (x.mw ?? 0), 0);
@@ -374,9 +385,10 @@ export default function TeamModern(props: TeamModernProps) {
       rangAlle,
       eigenesTeamId: props.meinTeamId !== undefined ? props.meinTeamId : viewerTeamId,
       darfEigenes: props.meinTeamId !== undefined ? props.meinTeamId != null : Boolean(props.selectedTeamCanManage),
+      viewerOwnerId: props.viewerOwnerId !== undefined && props.viewerOwnerId !== null ? props.viewerOwnerId : undefined,
       sponsorNamen,
     });
-  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId]);
+  }, [reiterTab, gameState, props.seasonStandRows, rangLiga, rangAlle, viewerTeamId, props.selectedTeamCanManage, props.meinTeamId, props.viewerOwnerId]);
 
   /* ---- Kapitaen ---- */
   const kapitaene = useMemo(() => (eigenesTeam ? buildCaptainCandidateProfiles(gameState, selectedTeam.teamId).slice(0, 8) : []), [eigenesTeam, gameState, selectedTeam.teamId]);
@@ -693,6 +705,20 @@ export default function TeamModern(props: TeamModernProps) {
                       <span className="tsm-frei-zahl bc-t">
                         {spieler.length} / {soll} <small>Kader / Soll</small>
                       </span>
+                      <dl className="tsm-frei-lage" data-testid="team-frei-lage">
+                        <div className={kaderLage.laufenAus > 0 ? "w" : undefined}>
+                          <dt>Läuft aus</dt>
+                          <dd className="bc-t">{kaderLage.laufenAus}</dd>
+                        </div>
+                        <div className={kaderLage.verletzt > 0 ? "w" : undefined}>
+                          <dt>Verletzt</dt>
+                          <dd className="bc-t">{kaderLage.verletzt}</dd>
+                        </div>
+                        <div>
+                          <dt>OVR Schnitt</dt>
+                          <dd className="bc-t">{kaderLage.ovr != null ? Math.round(kaderLage.ovr) : "—"}</dd>
+                        </div>
+                      </dl>
                       {eigenesTeam && props.onOpenMarkt ? (
                         <button type="button" className="tsm-knopf tsm-frei-knopf" onClick={props.onOpenMarkt} data-testid="team-frei-markt">
                           Zum Transfermarkt

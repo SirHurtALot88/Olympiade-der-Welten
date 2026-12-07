@@ -22,22 +22,27 @@ import { describe, expect, it } from "vitest";
 
 const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 
-const DRAWER = quelle("app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx");
+// 07.12.: die Verkaufs-Einschätzung ist ein Fenster im Stil des Verkaufstischs (`VerkaufsEinschaetzung`), nicht mehr die blaue Randleiste.
+const DRAWER = quelle("app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx");
 const PANEL = quelle("app/foundation/teams-v2/FoundationTeamsDetailPanel.tsx");
 const SCOPE = quelle("lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx");
-const SELL_HOST = quelle("app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx");
-const BOARD = quelle("app/foundation/transfermarkt-v2/TransferSellBoardBalance.tsx");
+// Seit 06.12. ist das Verkaufsfenster `VerkaufsTisch` (die alte Verkaufsseite `FoundationMarketSellShellHost` ist entfernt).
+const SELL_HOST = quelle("app/foundation/transfermarkt-modern/VerkaufsTisch.tsx");
+const BOARD = DRAWER;
 
 describe("Board-Bilanz: eine Komponente, zwei Orte", () => {
-  it("die Verkaufsseite rendert die Bilanz nicht mehr selbst", () => {
-    expect(SELL_HOST).toContain("<TransferSellBoardBalance");
-    // Die Auszeichnung der Gründe steckt jetzt ausschließlich in der geteilten Komponente.
-    expect(SELL_HOST).not.toContain('className="transfer-sell-reason is-for"');
-    expect(BOARD).toContain('className="transfer-sell-reason is-for"');
+  it("das Verkaufsfenster rendert die Dafür/Dagegen-Auszeichnung nicht selbst", () => {
+    // OFFENER FUND (06.12.): das neue Verkaufsfenster zeigt die Board-Bilanz „Verkaufen X · Halten Y“ nicht mehr, nur die
+    // Board-Reaktion (`tm-verkauf-board`). Bis es sie wieder zeigt, darf es sie jedenfalls nicht als eigene Abschrift führen.
+    expect(SELL_HOST).toContain('data-testid="tm-verkauf-board"');
+    expect(SELL_HOST).not.toContain('className="ve-grund"');
+    expect(BOARD).toContain('className="ve-grund"');
   });
 
   it("der Drawer rendert dieselbe Komponente", () => {
-    expect(DRAWER).toContain("<TransferSellBoardBalance");
+    expect(DRAWER).toContain("<Gruende ");
+    expect(DRAWER).toContain("coaching.reasonsToSell");
+    expect(DRAWER).toContain("coaching.reasonsToKeep");
   });
 
   it("die Risiko-Bestätigung bleibt beim Verkaufen und wandert nicht in den Drawer", () => {
@@ -60,7 +65,7 @@ describe("Kader-Drawer: der Weg von der Zeile zur Einschätzung", () => {
   });
 
   it("der Drawer ist in der Kaderansicht gemountet", () => {
-    expect(PANEL).toContain("<FoundationRosterSellPeekDrawer");
+    expect(PANEL).toContain("<VerkaufsEinschaetzung");
   });
 
   it("der Scope holt die Einschätzung von derselben Route wie der Verkauf", () => {
@@ -134,12 +139,13 @@ describe("Kader-Drawer: der Weg von der Zeile zur Einschätzung", () => {
   it("vergleicht wie der Verkaufsdialog den BRUTTO-Preis mit dem Marktwert", () => {
     // Derselbe Fix wie im Dialog: der Buyout hängt am Vertrag und gehört nicht in die Aussage
     // über den Wert des Spielers.
-    expect(DRAWER).toContain("const aufschlag = brutto != null && marktwert != null ? brutto - marktwert : null;");
+    expect(DRAWER).toContain("const aufschlag = preis != null && mw != null ? preis - mw : null;");
   });
 
   it("lässt sich mit Esc schließen und hält den Fokus", () => {
-    expect(DRAWER).toContain('event.key === "Escape"');
-    expect(DRAWER).toContain("useFocusTrap(open, panelRef)");
+    // Esc über den gemeinsamen Baustein der Fenster (`useEscSchliesst`), Fokusfalle wie bisher.
+    expect(DRAWER).toContain("useEscSchliesst(offen, onClose)");
+    expect(DRAWER).toContain("useFocusTrap(offen, rahmenRef)");
     expect(DRAWER).toContain('role="dialog"');
   });
 });

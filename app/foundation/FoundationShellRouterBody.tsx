@@ -7,7 +7,7 @@ import { useTrainingLook } from "@/lib/training/training-look";
 import dynamic from "next/dynamic";
 import { getSeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
-import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterMatchdayResult, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
+import { FoundationShellRouterCockpit, FoundationShellRouterHistoryV2, FoundationShellRouterMarketSell, FoundationShellRouterMarketV2, FoundationShellRouterPrize, FoundationShellRouterSeasonPreview, FoundationShellRouterTeams, FoundationShellRouterTraining } from "@/app/foundation/FoundationShellRouter";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
@@ -168,7 +168,7 @@ const SpielerKurzprofilHost = dynamic(() => import("@/app/foundation/spielerprof
   ssr: false,
   loading: () => null,
 });
-const FoundationRosterSellPeekDrawer = dynamic(() => import("@/app/foundation/teams-v2/FoundationRosterSellPeekDrawer"), {
+const VerkaufsEinschaetzung = dynamic(() => import("@/app/foundation/transfermarkt-modern/VerkaufsEinschaetzung"), {
   ssr: false,
   loading: () => null,
 });
@@ -429,7 +429,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationMerklisteHostProps,
   spielplanModernProps,
   foundationMarketV2ShellHostProps,
-  foundationMatchdayResultHostProps,
+  foundationNachDemSpieltagProps,
   foundationHistoryV2HostProps,
   foundationSeasonPreviewHostProps,
   foundationTeamsViewHostProps,
@@ -2151,10 +2151,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
           />
-          {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte den
-              Drawer selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
+          {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
+              Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}
           {props.marketSellPeekSubject ? (
-            <FoundationRosterSellPeekDrawer
+            <VerkaufsEinschaetzung
+              gameState={gameState}
               subject={props.marketSellPeekSubject}
               preview={props.marketSellPeekPreview}
               busy={props.marketSellPeekBusy}
@@ -2734,12 +2735,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           </div>
           ) : null}
 
-          {activeView === "nachDemSpieltag" ? <NachDemSpieltagHost {...foundationMatchdayResultHostProps} /> : null}
-
-          <FoundationShellRouterMatchdayResult
-            active={activeView === "matchdayResult"}
-            hostProps={foundationMatchdayResultHostProps}
-          />
+          {activeView === "nachDemSpieltag" ? <NachDemSpieltagHost {...foundationNachDemSpieltagProps} /> : null}
 
           {/* SAISONABSCHLUSS. Sichtbar, sobald die Saison durch ist — genau dann, wenn der
               Flow bisher ins Cockpit zeigte. Steht UEBER der Tabelle, weil am Saisonende
@@ -2962,6 +2958,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               key={activeView}
               gameState={gameState}
               teamId={activeManagerTeamId}
+              viewerOwnerId={effectiveActiveOwnerId}
               saveId={activeSaveId}
               onOpenTeam={(teamId) => openTeamProfileById(teamId)}
               onVorstandAktion={vorstandBudgetAktion}

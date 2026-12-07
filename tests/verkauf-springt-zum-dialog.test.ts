@@ -30,10 +30,8 @@ const SCOPE = readFileSync(
   "utf8",
 );
 const HELFER = readFileSync(join(process.cwd(), "lib/foundation/verkauf-sprung.ts"), "utf8");
-const SELL_HOST = readFileSync(
-  join(process.cwd(), "app/foundation/transfermarkt-v2/FoundationMarketSellShellHost.tsx"),
-  "utf8",
-);
+// Seit 06.12. ist das Verkaufsfenster `VerkaufsTisch` (die alte Verkaufsseite mit `transfer-sell-page` ist entfernt).
+const SELL_HOST = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx"), "utf8");
 
 /** Der Rumpf von `openMarketSellModal` — dort faellt die Entscheidung, wohin gesprungen wird. */
 function oeffnenRumpf() {
@@ -60,8 +58,8 @@ describe("Verkaufen springt zum Dialog, nicht an den Seitenanfang", () => {
 
   it("der Anker zeigt auf eine Kennung, die die Flaeche wirklich traegt", () => {
     // Ohne diese Zusage zeigt der Sprung auf ein Element, das es nicht gibt — und faellt still aus.
-    expect(HELFER).toContain('\'[data-testid="transfer-sell-page"]\'');
-    expect(SELL_HOST).toContain('testId="transfer-sell-page"');
+    expect(HELFER).toContain('\'[data-testid="verkaufs-tisch-host"]\'');
+    expect(SELL_HOST).toContain('data-testid="verkaufs-tisch-host"');
   });
 
   it("springt VOR dem URL-Sync, nicht danach", () => {

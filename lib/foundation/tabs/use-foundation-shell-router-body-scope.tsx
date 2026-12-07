@@ -416,7 +416,7 @@ import {
 } from "@/lib/foundation/league-leaders-service";
 import { buildMostImprovedRows, formatMostImprovedValue } from "@/lib/foundation/most-improved-service";
 import { resolveShouldBuildTeamsScopedRatings, shouldBuildTeamsView as resolveShouldBuildTeamsView } from "@/lib/foundation/tabs/teams-view-derivations";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
+import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
 import type { FoundationHistoryV2ShellHostProps } from "@/app/foundation/transfer-history-v2/FoundationHistoryV2ShellHost";
 import type { FoundationSeasonPreviewShellHostProps } from "@/app/foundation/season-preview-v2/FoundationSeasonPreviewShellHost";
 import type { FoundationTeamsViewHostProps } from "@/app/foundation/teams-v2/FoundationTeamsViewHost";
@@ -802,6 +802,7 @@ import {
   EMPTY_FEATURE_AUDIT_MATRIX,
   EMPTY_MULTI_SEASON_BALANCE_DASHBOARD,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import { C as gebaeudeC, effektText } from "@/app/foundation/facilities-v2/gebaeude-modell";
@@ -11154,6 +11155,17 @@ export function useFoundationShellRouterBodyScope({
     });
   }, [activeManagerTeamId, allTimeTableLiveStandingsByTeamId, gameState, shouldBuildAllTimeTable]);
 
+  // Fremde Kassen der Saisonstand-Tabelle nur ueber den Slice (Nebel-Kasse Schritt 1): Betrachter aus `effectiveActiveOwnerId`.
+  const seasonV2FinanzVergleich = useMemo(
+    () =>
+      baueFinanzVergleich(gameState, effectiveActiveOwnerId, {
+        kasse: (teamId) => sortedSeasonStandRows.find((r) => r.teamId === teamId)?.cash,
+        // Abgeschlossene Saisons bleiben exakt (Chris, 07.12.): die Archiv-Ansicht liest Zahlen der Vergangenheit.
+        vergangenheit: isViewingArchivedSeason,
+      }),
+    [gameState, effectiveActiveOwnerId, isViewingArchivedSeason, sortedSeasonStandRows],
+  );
+
   const seasonV2StandingsRows = useMemo(
     () =>
       sortedSeasonStandRows.map((row) => {
@@ -11180,6 +11192,7 @@ export function useFoundationShellRouterBodyScope({
           men: row.ppsMen ?? null,
           soc: row.ppsSoc ?? null,
           cash: row.cash ?? null,
+          kasse: seasonV2FinanzVergleich.byTeamId.get(row.teamId)?.kasse ?? null,
           salaryTotal: row.salaryTotal ?? null,
           guv: row.guv ?? null,
           sponsorTotal: row.sponsorTotal ?? null,
@@ -11271,7 +11284,7 @@ export function useFoundationShellRouterBodyScope({
           isFrankyTeam: isFrankyOwnedTeamSettings(getTeamControlSettings(gameState, row.teamId)),
         };
       }),
-    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows],
+    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich],
   );
   /**
    * Task #159 Punkt 2 ("Spieltage"-Modus) — NUR bei Battle-Saves mit echtem Fixture-Plan
@@ -12100,24 +12113,15 @@ export function useFoundationShellRouterBodyScope({
   void seasonV2HydrationPhase;
   void seasonRatingsPlayerIds;
 
-  const matchdayResultSourceBadgeLabel = useMemo(
-    () => getViewSourceBadgeLabel("matchdayResult", activeContextMeta),
-    [activeContextMeta],
-  );
-
-  const foundationMatchdayResultHostProps: FoundationMatchdayResultShellHostProps = {
-    sourceBadgeLabel: matchdayResultSourceBadgeLabel,
+  const foundationNachDemSpieltagProps: NachDemSpieltagProps = {
     matchdaySummary,
     activeMatchdaySummaryId,
     matchdaySummaryOptions,
     activeTeamMatchdaySummaryRow,
     activeManagerTeamId,
     selectedTeam,
-    resolvedTeamControlSettings,
     setSelectedMatchdaySummaryId,
     setActiveView,
-    openTeamProfileById,
-    triggerGlobalNext,
     gameState,
   };
 
@@ -13470,7 +13474,7 @@ export function useFoundationShellRouterBodyScope({
     specialistWingVariantDraft,
     standingsApplyFeed,
     standingsPreviewFeed,
-    foundationMatchdayResultHostProps,
+    foundationNachDemSpieltagProps,
     foundationHistoryV2HostProps,
     foundationSeasonPreviewHostProps,
     foundationTeamsViewHostProps,

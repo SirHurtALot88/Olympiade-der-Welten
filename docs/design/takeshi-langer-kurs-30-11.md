@@ -177,7 +177,7 @@ vorhanden); fehlt: eigene Hof-Kulissen (Brunnen, Galerie, Fackeln, siehe Offene 
 
 ## 7. Offene Punkte
 
-- **Neue Kulissen** (nur vorhandene PixelLab-Takeshi- und Burg-Assets wurden benutzt, das PixelLab-Guthaben ist abgelaufen): der Burghof ist aus
+- **Neue Kulissen: erledigt 07.12.** (`docs/design/pixellab-kulissen-07-12.md`). Stand davor (nur vorhandene PixelLab-Takeshi- und Burg-Assets, Guthaben abgelaufen): der Burghof ist aus
   `burg_mauer`, `burg_turm`, `burg_tor`, `deko_banner`, Kopfsteinpflaster-Kachel und Strichen gebaut. Für einen echten Remake-Stand fehlen: Innenhof-Boden
   mit eigenem Muster (Fugen, Platten, Wappen), Zinnengang mit Treppen, ein eigenes Außentor (Doppelflügel mit Wachtürmen statt Turm plus Balken),
   Zuschauergalerie auf der Mauer, Fackeln und Standarten im Hof, ein Innenhof-Brunnen. Bestellung erst, wenn Chris Guthaben und Freigabe gibt.

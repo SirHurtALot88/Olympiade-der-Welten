@@ -321,7 +321,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "pow": case "spe": case "men": case "soc": return bereichWert(z, sort.key) ?? Number.NEGATIVE_INFINITY;
         case "kader": return z.rosterCount;
         case "mw": return z.marketValueTotal ?? Number.NEGATIVE_INFINITY;
-        case "cash": return z.cash ?? Number.NEGATIVE_INFINITY;
+        case "cash": return z.kasse?.sortWert ?? Number.NEGATIVE_INFINITY;
         case "sponsor": return z.sponsorTotal ?? Number.NEGATIVE_INFINITY;
         case "salary": return z.salaryTotal ?? Number.NEGATIVE_INFINITY;
         case "gebaeude": return z.buildingCost ?? Number.NEGATIVE_INFINITY;
@@ -455,7 +455,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const abstandZelle = (z: Zeile) => {
     const a = abstandZumFuehrer(z, ligaDerZeile(z));
-    return <span className="bc-t ssm-abst" data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
+    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
   };
 
   const bilanzZelle = (z: Zeile) => {
@@ -507,7 +507,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "team", kopf: "Team", breite: "minmax(0,1fr)", ...sk("team", "asc"), render: teamZelle },
       ...(phone ? [] : [{ key: "kader", kopf: "Kader", breite: "46px", rechts: true, ...sk("kader"), render: (z: Zeile) => <span className="bc-t">{z.rosterCount}</span> } as BcTableColumn<Zeile>]),
       { key: "mw", kopf: "Marktwert", breite: phone ? "74px" : "84px", rechts: true, ...sk("mw"), render: (z) => <span data-bc-tip={kaderTip(z, "marketValue")}>{geld(z.marketValueTotal)}</span> },
-      { key: "cash", kopf: "Cash", breite: phone ? "74px" : "84px", rechts: true, ...sk("cash"), render: (z) => <span className={(z.cash ?? 0) < 0 ? "is-neg" : undefined}>{geld(z.cash, true)}</span> },
+      { key: "cash", kopf: "Cash", breite: phone ? "74px" : "84px", rechts: true, ...sk("cash"), render: (z) => z.kasse && !z.kasse.exakt ? <span title="Fremde Kasse nur als Spanne">{z.kasse.spanneText}</span> : <span className={(z.kasse?.wert ?? 0) < 0 ? "is-neg" : undefined}>{geld(z.kasse?.wert ?? null, true)}</span> },
       ...(phone ? [] : [
         { key: "sponsor", kopf: "Sponsoren", breite: "84px", rechts: true, ...sk("sponsor"), render: (z: Zeile) => geld(z.sponsorTotal) } as BcTableColumn<Zeile>,
         { key: "salary", kopf: "Gehälter", breite: "84px", rechts: true, ...sk("salary"), render: (z: Zeile) => <span data-bc-tip={kaderTip(z, "salary")}>{geld(z.salaryTotal)}</span> } as BcTableColumn<Zeile>,

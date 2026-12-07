@@ -13,7 +13,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: max(660px, calc(100dvh - 150px));
+  /* 32 px oben, 48 px unten am App-Rahmen, dazu das Regieband (4,85 * --fb-u, Formel aus rahmen.css) und 1 px Rand; vorher 100dvh - 150px: +9 px bei 1920, +34 bei 2560. */
+  height: max(600px, calc(100dvh - 81px - clamp(12.5px, min(0.8333vw, 1.4815vh), 34px) * 4.85));
   border: 1px solid var(--bc-linie);
   border-radius: var(--bc-r);
   overflow: hidden;
@@ -44,14 +45,14 @@
 }
 .nds-dtab {
   position: relative;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   max-width: clamp(360px, 21vw, 540px);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 11px 22px 12px 18px;
+  gap: 10px;
+  padding: 11px 18px 12px 16px;
   background: rgba(18, 24, 36, 0.78);
   border: 1px solid var(--bc-linie);
   border-bottom: 0;
@@ -95,7 +96,7 @@
   display: block;
   font-style: normal;
   font-size: 11.5px;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 600;
   color: var(--bc-stumm);
@@ -146,6 +147,25 @@
 .nds-tag span {
   font-size: 13px;
   color: var(--bc-leise);
+}
+/* Tagessieger und Tages-MVP (aus der entfernten Alt-Ansicht „Spieltagsergebnis“): kleiner als der Tagesrang, Name kürzt statt zu brechen. */
+.nds-tag--klein {
+  min-width: 0;
+  max-width: clamp(120px, 9vw, 240px);
+}
+.nds-tag--klein strong {
+  max-width: 100%;
+  font-size: clamp(18px, 0.5vw + 11px, 26px);
+  color: var(--bc-creme);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nds-tag--klein span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .nds-wahl {
   display: grid;
@@ -642,5 +662,104 @@
   }
   .nds .bc-hero__mitte {
     overflow-x: auto;
+  }
+}
+
+/* Auf dem 15"-MacBook (1710 px) quetschen die zwei Zusatz-Tags die Disziplin-Reiter ("Time T…"): dort entfallen sie, die Disziplin-Ergebnisse haben Vorrang. */
+@media (max-width: 1800px) {
+  .nds-tag--klein {
+    display: none;
+  }
+}
+
+/* ---------- Umschalter und Tageswertung (07.12.) ---------- */
+.nds-leiste {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 10px 14px 0;
+}
+.nds-work--voll {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nds-tw .bc-tbl__kopf {
+  height: 30px;
+  gap: clamp(10px, 0.6vw, 18px);
+}
+.nds-tw .bc-tbl__kopf button {
+  font-size: clamp(11.5px, 0.6vw, 15px);
+}
+.nds-tw .bc-tbl__zeile {
+  min-height: clamp(38px, 2.3vw, 58px);
+  gap: clamp(10px, 0.6vw, 18px);
+  font-size: var(--nds-text);
+}
+.nds-tw-rang {
+  font-size: calc(var(--nds-text) * 1.25);
+  color: var(--bc-creme);
+}
+.nds-tw-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.nds-tw-team b {
+  font: italic 700 var(--nds-name) / 1.1 var(--bc-haus);
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nds-tw-team small {
+  flex: none;
+  color: var(--bc-stumm);
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+}
+.nds-tw-wappen {
+  flex: none;
+  position: relative;
+  width: clamp(26px, 1.6vw, 42px);
+  height: clamp(26px, 1.6vw, 42px);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--bc-leise);
+}
+.nds-tw-wappen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.nds-tw-sr em {
+  margin-left: 8px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Enger Seitenkopf (1710 und 1920 px): die Disziplin-Reiter dürfen nicht kappen ("Time T…", "gegen WIZA…"). */
+@media (max-width: 1960px) {
+  .nds-dtab {
+    gap: 8px;
+    padding: 9px 12px 10px 12px;
+  }
+  .nds-dtab em {
+    white-space: normal;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+  }
+  .nds-dtab__erg strong {
+    font-size: 22px;
+  }
+  .nds-dtab__erg span {
+    display: block;
+    max-width: 150px;
+    white-space: normal;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
   }
 }

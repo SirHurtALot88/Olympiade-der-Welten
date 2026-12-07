@@ -21,6 +21,7 @@ import {
   resolveFormkartenFarbregel,
   type FormkartePlay,
 } from "@/lib/lineups/formkarten-farbregel";
+import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
 import { formToStufe, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { farbregelAusRegeln, resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import {
@@ -273,7 +274,17 @@ export function buildArenaAufstellung(
         disciplineId: eintrag.disciplineId,
         heuteVerletzt: verletzungsstand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false,
       });
-      aufstellung[name] = { ...aufstellung[name], form: form + kapitaen, intensitaet: echt.intensitaet };
+      // AUSRUESTUNG (Phase 2, 06.12., lib/ausruestung/ausruestung-wirkung.ts): der flache Eignungs-Aufschlag der getragenen Teile geht
+      // GENAU HIER in den Formkanal (im Motor 1 Punkt = 1 Eignungspunkt, `breitPunkteVon`), nach dem Captain (der verdoppelt ihn nicht),
+      // in der Verletzungs-Disziplin halbiert. Ohne Teile (oder Regel aus) ist er 0 und wird gar nicht addiert: Zeichen fuer Zeichen
+      // der alte Wert, der Fingerabdruck bleibt gleich. Dieselbe Funktion zeigt Einsatzliste und Ausruesten-Seite an (gezeigt = gebucht).
+      const ausruestung = gameState.ausruestung
+        ? ausruestungWirkung(gameState, teamId, spielerId, eintrag.disciplineId, matchdayId, {
+            verletzt: verletzungsstand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false,
+          }).eignungDelta
+        : 0;
+      const formkanal = form + kapitaen;
+      aufstellung[name] = { ...aufstellung[name], form: ausruestung !== 0 ? formkanal + ausruestung : formkanal, intensitaet: echt.intensitaet };
     }
   }
 

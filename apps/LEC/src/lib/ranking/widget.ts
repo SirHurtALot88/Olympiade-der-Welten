@@ -4,20 +4,20 @@
  *
  * - Releases: kommende Spiele der Steam-Wishlist mit festem Datum, ohne Ausgeblendetes und im Forecast Abgelehntes.
  * - Key-Deals: erschienene Wishlist-Spiele, deren bester Key bei KeyForSteam mindestens 40 % unter dem Steam-Preis liegt.
- *   Die Key-Preise holt ein Hintergrundlauf alle 12 Stunden (höchstens 60 Spiele, ein Abruf pro Sekunde) und legt sie
- *   unter cache/deals ab, damit das Widget sofort antwortet.
+ *   Die Preise holt ein Hintergrundlauf alle 12 Stunden (angebote.ts, Wishlist und Hype-Spiele, ein Abruf pro Sekunde) und
+ *   legt sie unter cache/deals ab, damit Widget und Seite „Angebote“ sofort antworten.
  * - Meldungen: Erscheint ein Wishlist-Spiel, geht eine Push-Meldung an die im Game Ranking angemeldeten Geräte.
  * Ausblenden steht in meta/widget.ausgeblendet ("r:<appid>" Release, "d:<appid>" Deal → bis-Zeitpunkt), die Seite schreibt es.
  */
 import type { PrismaClient } from "@prisma/client";
 import { forecast, type ForecastSpiel } from "./forecast";
-import { keyPreis } from "./keypreis";
-import { getDoc, isPlainObject, listCollection, setDoc, updateDoc, type JsonObject } from "./store";
+import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, rankingAppids, type Angebot } from "./angebote";
+import { getDoc, isPlainObject, setDoc, updateDoc, type JsonObject } from "./store";
 import { sendPushToAll, type PushMessage } from "../push/send";
 import { berlinDayAndHour } from "../dailyRun";
 
 export const WIDGET_PFAD = "meta/widget";
-export const DEALS_PFAD = "cache/deals";
+export { DEALS_PFAD, preisZahl };
 const DEAL_SCHWELLE = 0.4;
 const DEALS_ALTER_MS = 12 * 60 * 60 * 1000;
 const RELEASE_TAKT_MS = 2 * 60 * 60 * 1000;
@@ -46,13 +46,6 @@ export type WidgetDeal = {
 };
 
 export type WidgetDaten = { releases: WidgetRelease[]; deals: WidgetDeal[]; stand: string; dealsStand: string | null; wunsch: string };
-
-/** "29,99€" → 29.99 */
-export function preisZahl(s: string | null | undefined): number | null {
-  if (!s) return null;
-  const m = s.replace(/\./g, "").replace(",", ".").match(/\d+(\.\d+)?/);
-  return m ? Number(m[0]) : null;
-}
 
 /** Ausgeblendet, wenn ein Zeitpunkt in der Zukunft eingetragen ist. */
 export function istAusgeblendet(ausg: unknown, key: string, jetzt: Date): boolean {
@@ -123,19 +116,40 @@ export function releasesAus(spiele: ForecastSpiel[], ausg: unknown, abgelehnt: S
     });
 }
 
+/** Widget: nur Wishlist-Keys ab 40 % unter Steam (ältere Cache-Einträge ohne quelle sind Wishlist). */
 export function dealsAus(cache: unknown, ausg: unknown, jetzt: Date, n: number): WidgetDeal[] {
-  const l = isPlainObject(cache) && Array.isArray(cache.deals) ? (cache.deals as unknown as WidgetDeal[]) : [];
-  return l.filter((d) => d.ersparnis >= DEAL_SCHWELLE && !istAusgeblendet(ausg, `d:${d.appid}`, jetzt)).sort((a, b) => b.ersparnis - a.ersparnis).slice(0, n);
+  const l = isPlainObject(cache) && Array.isArray(cache.deals) ? (cache.deals as unknown as (WidgetDeal & { quelle?: string })[]) : [];
+  return l
+    .filter((d) => (d.quelle ?? "wunsch") === "wunsch" && typeof d.key === "number" && d.ersparnis >= DEAL_SCHWELLE && !istAusgeblendet(ausg, `d:${d.appid}`, jetzt))
+    .sort((a, b) => b.ersparnis - a.ersparnis)
+    .slice(0, n)
+    .map(({ appid, name, bild, key, steam, ersparnis, haendler, link }) => ({ appid, name, bild, key, steam, ersparnis, haendler, link }));
+}
+
+/** Seite „Angebote“: alles aus dem Cache ohne Ausgeblendetes, ohne Spiele aus dem Ranking und ohne abgelehnte Hype-Spiele. */
+export function angeboteAus(cache: unknown, ausg: unknown, besitz: Set<number>, abgelehnt: Set<number>, jetzt: Date): Angebot[] {
+  const l = isPlainObject(cache) && Array.isArray(cache.deals) ? (cache.deals as unknown as Angebot[]) : [];
+  return l.filter(
+    (d) =>
+      typeof d.rabatt === "number" &&
+      !istAusgeblendet(ausg, `d:${d.appid}`, jetzt) &&
+      !besitz.has(d.appid) &&
+      !(d.quelle === "hype" && abgelehnt.has(d.appid))
+  );
+}
+
+export async function angeboteFuerSeite(prisma: PrismaClient, jetzt = new Date()) {
+  const [cache, w, besitz, abg] = await Promise.all([getDoc(prisma, DEALS_PFAD), getDoc(prisma, WIDGET_PFAD), rankingAppids(prisma), abgelehnteIds(prisma)]);
+  return {
+    deals: angeboteAus(cache?.data, w?.data.ausgeblendet, besitz, abg, jetzt),
+    stand: typeof cache?.data.stand === "string" ? cache.data.stand : null,
+    laeuft: dealsLaeuft,
+  };
 }
 
 async function steamProfil(prisma: PrismaClient): Promise<string> {
   const p = await getDoc(prisma, "meta/profil");
   return typeof p?.data.steamId === "string" ? p.data.steamId : "";
-}
-
-async function abgelehnteIds(prisma: PrismaClient): Promise<Set<number>> {
-  const l = await listCollection(prisma, "forecast", { limit: 5000 });
-  return new Set(l.filter((d) => d.data.status === "abgelehnt").map((d) => Number(d.id)));
 }
 
 export async function widgetDaten(prisma: PrismaClient, n = 8, jetzt = new Date()): Promise<WidgetDaten> {
@@ -156,30 +170,8 @@ export async function widgetDaten(prisma: PrismaClient, n = 8, jetzt = new Date(
   };
 }
 
-/** Key-Preise für erschienene Wishlist-Spiele neu holen (die meistbewerteten zuerst, höchstens `max`). */
-export async function dealsAktualisieren(prisma: PrismaClient, max = 60): Promise<number> {
-  const steam = await steamProfil(prisma);
-  if (!steam) return 0;
-  const fc = await forecast(steam);
-  const kandidaten = fc.spiele
-    .filter((s) => s.quellen.includes("wunsch") && !s.kommend && preisZahl(s.preis))
-    .sort((a, b) => b.positiv + b.negativ - (a.positiv + a.negativ))
-    .slice(0, max);
-  const deals: JsonObject[] = [];
-  for (const s of kandidaten) {
-    try {
-      const k = await keyPreis(s.name, false);
-      const steamPreis = preisZahl(s.preis)!;
-      if (!k.gefunden || !k.bester || k.unsicher) continue;
-      const ersparnis = Math.round((1 - k.bester.preis / steamPreis) * 100) / 100;
-      deals.push({ appid: s.appid, name: s.name, bild: s.bild, key: k.bester.preis, steam: steamPreis, ersparnis, haendler: k.bester.haendler, link: k.link });
-    } catch {
-      /* ein Spiel ohne Antwort überspringen */
-    }
-  }
-  await setDoc(prisma, DEALS_PFAD, { stand: new Date().toISOString(), deals: deals as unknown as JsonObject[] });
-  return deals.length;
-}
+/** Preise für Wishlist und Hype-Spiele neu holen (angebote.ts). */
+export const dealsAktualisieren = angeboteAktualisieren;
 
 /** Meldet Wishlist-Spiele, die seit kurzem erschienen sind, einmalig aufs Handy. */
 export async function releaseCheck(prisma: PrismaClient, jetzt = new Date(), send?: Parameters<typeof sendPushToAll>[2]): Promise<string[]> {
@@ -221,19 +213,32 @@ export async function releaseCheck(prisma: PrismaClient, jetzt = new Date(), sen
 
 let letzterReleaseCheck = 0;
 let dealsLaeuft = false;
+const NEU_HOLEN_MIN_MS = 30 * 60 * 1000;
+
+function dealsStarten(prisma: PrismaClient): void {
+  dealsLaeuft = true;
+  void dealsAktualisieren(prisma)
+    .catch(() => undefined)
+    .finally(() => {
+      dealsLaeuft = false;
+    });
+}
+
+/** Knopf „Jetzt neu holen“ auf der Seite: startet den Lauf, wenn keiner läuft und der letzte älter als 30 Minuten ist. */
+export async function dealsAnstossen(prisma: PrismaClient, jetzt = new Date()): Promise<"gestartet" | "laeuft" | "frisch"> {
+  if (dealsLaeuft) return "laeuft";
+  const cache = await getDoc(prisma, DEALS_PFAD);
+  const stand = typeof cache?.data.stand === "string" ? new Date(cache.data.stand).getTime() : 0;
+  if (jetzt.getTime() - stand < NEU_HOLEN_MIN_MS) return "frisch";
+  dealsStarten(prisma);
+  return "gestartet";
+}
 
 /** Hintergrundtakt (instrumentation-node, alle 30 Minuten): Deals alle 12 Stunden, Release-Check alle 2 Stunden von 8 bis 23 Uhr. */
 export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Promise<void> {
   const cache = await getDoc(prisma, DEALS_PFAD);
   const stand = typeof cache?.data.stand === "string" ? new Date(cache.data.stand).getTime() : 0;
-  if (!dealsLaeuft && jetzt.getTime() - stand > DEALS_ALTER_MS) {
-    dealsLaeuft = true;
-    void dealsAktualisieren(prisma)
-      .catch(() => undefined)
-      .finally(() => {
-        dealsLaeuft = false;
-      });
-  }
+  if (!dealsLaeuft && jetzt.getTime() - stand > DEALS_ALTER_MS) dealsStarten(prisma);
   const { hour } = berlinDayAndHour(jetzt);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();

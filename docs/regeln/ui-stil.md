@@ -30,6 +30,20 @@ Spielstand anzufassen. Ein frisches Testspiel nur zusätzlich, wenn ein Zustand 
 Prüfliste je Seite: Layout hält mit den echten Daten (viele/wenige/leere Einträge), Platz genutzt, Plus grün / Minus rot /
 Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht.
 
+### Seiten-Wächter: wie starten (06.12.)
+
+`scripts/seiten-waechter.mjs` (`npm run seiten-waechter -- <Schalter>`) geht alle Schienen-Ansichten (aus `lib/foundation/foundation-nav-config.ts`
+abgeleitet, nicht geraten) plus Unterseiten und die Reiter jeder Ansicht bei 1920×1080, 2560×1440 und 1710×1112 durch und meldet: Seitenscroll,
+wirklich gekappten Text (Ellipsis/overflow/line-clamp), überlappende Karten, Plus/Minus ohne Farbklasse, rohe IDs/`undefined`/`NaN`, Konsolenfehler
+und HTTP ≥ 400. Ausgabe `seiten-waechter.md` und `.json` plus ein Bild je Ansicht mit Fund (Fund rot umrandet) unter `--out`.
+1. Abbild holen und auf die **Kopie** zeigen (Abschnitt oben); `PRAGMA quick_check` vor dem Start.
+2. **Produktions-Build statt Dev-Server (07.12.):** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run build`, dann `OLY_APP_SQLITE_PATH=<kopie> OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 OLY_AUSRUESTUNG=attribute NODE_ENV=production PORT=3377 npx tsx server.ts` (der Dev-Server zog bis 6 GB und stürzte den Browser ab; Prod: Server etwa 1,1 GB, Browser höchstens 1,9 GB, kein Absturz). `instrumentation.ts` muss nicht beiseite (lief im Prod-Start ohne Fehler). Nur EIN Server; beenden per PID.
+3. Lauf (ein Browser zugleich, **Pflicht: Sperre mit Wartezeit und Zeitlimit**, ein Durchgang je Fenstergröße, rund 8 Minuten): `flock -w 900 /tmp/oly-aufnahme.lock timeout 1500 node scripts/seiten-waechter.mjs --save <saveId> --team <teamId> --vps 1920x1080 --out <ordner>`. **Nie Escape/Backspace im Browser drücken:** beides ist in der App „zurück“ (`use-foundation-keyboard-navigation.ts`); das hatte den Wächter auf die vorige Ansicht oder nach `about:blank` geworfen (der „Schienenklick kommt nicht an“ vom 06.12.). Der Schienenklick selbst kommt im Prod-Build bei allen Ansichten an.
+
+Weitere Schalter: `--url`, `--vps 1920x1080,...`, `--nur homeV2,teams`, `--ohne-extras`, `--ohne-reiter`, `--warte <ms>`, `--alle-bilder`, `--anhaengen` (Ergebnisse im `--out` fortschreiben), `--max-ansicht <ms>` (Zeitlimit je Ansicht, Standard 420000). Ergebnisse werden nach jeder Ansicht geschrieben.
+Hinter `/login` (Server): `SW_USER=<name> SW_PASSWORT=<pw>` (nie ins Repo). Der erste Lauf im Dev-Server dauert lang (jede Ansicht kompiliert).
+Ein Fund ist ein Hinweis, kein Urteil: Fehlalarme gegen das Bild prüfen; erster Lauf und Fundliste `docs/design/seiten-waechter-06-12.md`.
+
 ## Neuer Stil überall — Seite für Seite neu konzipieren, nicht mischen (Chris, 18.11.)
 
 Wörtlich: „ich denke wir haben nun einen sehr guten Style gefunden mit den neuen Mockups und genau so möchte ich das auch
@@ -106,3 +120,8 @@ bekannt, hier eintragen.
   exakt), nie „~Zahl“ um den wahren Wert; Sortieren nach Stufe, Gleichstand nach Name. **Marktwert ist immer exakt
   sichtbar.** Kaderstärke fremder Teams als grobe Stufe, exakt nur bei vollem Scouting. **Eine Einstellung schaltet den Fog
   of War ganz aus** (Testzwecke, Spielbeginn). Ränge gegen die eigene Liga, klein daneben gegen alle 32.
+
+## Taktik-Seite (Einsatzliste), Mitte: Reihenfolge und Feldgröße (Chris, 07.12.)
+
+Wörtlich: „meiner meinung nach muss die mitte immernoch größer werden und die Auswahl von Captain und Einsatz muss in den oberen bereich rücken -> die Zeile mit dem Vergleich + auffüllen und optimieren kommt zuerst, dann captain + einsatz und die statuszeile dort kann weg weil das sieht man ja auch oben schon“.
+Reihenfolge der Mitte von oben: (1) Vergleichszeile mit Auffüllen/Optimieren/Rückgängig, (2) Zeile Einsatz + Captain (+ Team-Power, Spielweise, bei Breaking „Waffen je Gang“, Waffenblatt klappt unter der Zeile über dem Feld auf), (3) Feld (bekommt den frei werdenden Platz), (4) Formkarten. Die Pause-Statuszeile entfällt; der Text hängt als Tooltip an „Taktik · Spieltag N · Pause“ im Kopf. Bericht und Bilder: `docs/design/einsatzliste-mitte-07-12/`.

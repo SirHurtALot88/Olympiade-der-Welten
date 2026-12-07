@@ -87,6 +87,8 @@ export type MatchdayPanelSideResult =
       zahl?: ErgebnisAnzeigeZahl | null;
       /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle der gebuchten Zeile; fehlt bei aelteren Zeilen. */
       wertungsModus?: "team" | "solo" | null;
+      /** GEWICHTHEBEN (06.12.): "schicht" = Silo-kg, sonst Sinclair (Einheit der Team-Summe). */
+      gewichthebenFormat?: "schicht" | null;
     }
   | {
       art: "gruppe";

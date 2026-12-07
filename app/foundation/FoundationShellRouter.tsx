@@ -25,9 +25,6 @@ import FoundationMarketV2ShellHost, {
 } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
 import type { FoundationMarketSellShellHostProps } from "@/app/foundation/transfermarkt-modern/verkaufs-host-props";
 import VerkaufsTischHost from "@/app/foundation/transfermarkt-modern/VerkaufsTischHost";
-import FoundationMatchdayResultShellHost, {
-  type FoundationMatchdayResultShellHostProps,
-} from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
 import FoundationHistoryV2ShellHost, {
   type FoundationHistoryV2ShellHostProps,
 } from "@/app/foundation/transfer-history-v2/FoundationHistoryV2ShellHost";
@@ -349,26 +346,6 @@ export function FoundationShellRouterMarketV2({ active, hostProps }: FoundationS
   return (
     <FoundationTabActiveHost active={active}>
       <FoundationMarketV2ShellHost {...hostProps} />
-    </FoundationTabActiveHost>
-  );
-}
-
-export type FoundationShellRouterMatchdayResultProps = {
-  active: boolean;
-  hostProps: FoundationMatchdayResultShellHostProps;
-};
-
-/**
- * Incremental Phase 5.3 shell slice: Matchday Result route with unmount gate.
- */
-export function FoundationShellRouterMatchdayResult({ active, hostProps }: FoundationShellRouterMatchdayResultProps) {
-  if (!active) {
-    return null;
-  }
-
-  return (
-    <FoundationTabActiveHost active={active}>
-      <FoundationMatchdayResultShellHost {...hostProps} />
     </FoundationTabActiveHost>
   );
 }

@@ -294,7 +294,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
           </div>
           <span className="spl-fuell" />
           <div className="spl-technik">
-            <b>Technik:</b> Quelle „{modell.technik.quelle}“{modell.technik.hinweis ? `, ${modell.technik.hinweis}` : ""}. {modell.hatPaarungen ? "Der Spielplan steht mit dem Saisonstart fest und ändert sich nicht mehr." : "Dieser Spielstand hat noch keine Paarungen: gezeigt werden nur die Disziplinen."}
+            {modell.hatPaarungen ? "Der Spielplan steht mit dem Saisonstart fest und ändert sich nicht mehr." : "Dieser Spielstand hat noch keine Paarungen: gezeigt werden nur die Disziplinen."}
           </div>
         </div>
       </section>

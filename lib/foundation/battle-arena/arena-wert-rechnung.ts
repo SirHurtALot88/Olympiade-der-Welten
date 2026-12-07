@@ -32,7 +32,7 @@ import {
  * NUR LESEN: nichts hier schreibt in den Spielstand oder in den Motor.
  */
 
-export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator";
+export type ArenaWertSchrittArt = "form" | "moral" | "formkarte" | "kapitaen" | "verletzung" | "mutator" | "ausruestung";
 
 export type ArenaWertSchritt = {
   art: ArenaWertSchrittArt;
@@ -120,6 +120,8 @@ export function rechneArenaWert(input: {
   mutatorTreffer?: number | null;
   /** Fuer den Text der Captain-Zeile: Faktor der Disziplin. */
   kapitaenHalbiert?: boolean;
+  /** Ausruestungs-Aufschlag (Phase 2, `ausruestungWirkung`), im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
+  ausruestung?: number | null;
 }): ArenaWertAufschluesselung {
   const basis = input.basis;
   const fm = input.formMoral && istZahl(input.formMoral.multiplier) ? input.formMoral : null;
@@ -136,7 +138,8 @@ export function rechneArenaWert(input: {
   const kapitaen = istZahl(input.kapitaen) ? input.kapitaen : 0;
   const treffer = istZahl(input.mutatorTreffer) && input.mutatorTreffer > 0 ? input.mutatorTreffer : 0;
   const mutator = treffer * BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER;
-  const formkanal = formkarte + kapitaen;
+  const ausruestung = istZahl(input.ausruestung) ? input.ausruestung : 0;
+  const formkanal = formkarte + kapitaen + ausruestung;
   const faktor = kapitaenArenaFaktor(input.disciplineId);
 
   const schritte: ArenaWertSchritt[] = [
@@ -160,6 +163,9 @@ export function rechneArenaWert(input: {
     },
     { art: "mutator", label: "Mutator", delta: mutator, text: treffer > 0 ? `${treffer} Treffer × ${BATTLE_MUTATOR_ATTRIBUT_BONUS_JE_TREFFER.toLocaleString("de-DE")} auf jedes Attribut` : "kein Mutator-Treffer" },
   ];
+  if (ausruestung !== 0) {
+    schritte.push({ art: "ausruestung", label: "Ausrüstung", delta: ausruestung, text: `Eignungs-Aufschlag aus getragenen Teilen${verletzt ? " (verletzt: halb)" : ""}, flach im Formkanal` });
+  }
   return {
     disciplineId: input.disciplineId,
     basis,

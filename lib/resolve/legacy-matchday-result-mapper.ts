@@ -81,6 +81,8 @@ export type DisciplineResultWritePayload = {
   ergebnisAnzeige?: ErgebnisAnzeigeZahl | null;
   /** WERTUNGSMODUS (28.11.): Team-Score oder Solo-Duelle dieser Arena-Zeile. */
   wertungsModus?: "team" | "solo" | null;
+  /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
+  gewichthebenFormat?: "schicht" | null;
   /** SICHTBARE ARENA-AUSFÄLLE -- s. Kommentar an `DisciplineTeamResolvePreview.arenaAusfall`. */
   arenaAusfall?: ArenaAusfall | null;
   /**
@@ -276,6 +278,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
           momente: teamResult.momente,
           ...(teamResult.ergebnisAnzeige ? { ergebnisAnzeige: teamResult.ergebnisAnzeige } : {}),
           ...(teamResult.wertungsModus ? { wertungsModus: teamResult.wertungsModus } : {}),
+          ...(teamResult.gewichthebenFormat ? { gewichthebenFormat: teamResult.gewichthebenFormat } : {}),
           // SICHTBARE ARENA-AUSFÄLLE: additiv wie `verhaeltnis` zwei Zeilen weiter unten -- der
           // Schlüssel erscheint nur, wenn die Preview-Zeile tatsächlich einen Ausfall trägt. Ein
           // unbedingtes `arenaAusfall: teamResult.arenaAusfall ?? null` (wie zuvor hier) hätte

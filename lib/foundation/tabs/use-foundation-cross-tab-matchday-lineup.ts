@@ -35,7 +35,6 @@ export const AI_LINEUP_ENSURE_MAX_ATTEMPTS = 3;
 export function shouldBuildFoundationMatchdaySummaryDerivations(activeView: string): boolean {
   return (
     activeView === "matchdayArena" ||
-    activeView === "matchdayResult" ||
     activeView === "nachDemSpieltag" ||
     activeView === "lineup" ||
     activeView === "lineupV2" ||

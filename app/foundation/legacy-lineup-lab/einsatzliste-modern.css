@@ -253,9 +253,9 @@
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 3px, transparent 3px 6px);
 }
 .elm-waage__txt > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
+  white-space: normal;
+  line-height: 1.1;
 }
 .elm-waage__txt {
   margin-top: 4px;
@@ -490,10 +490,17 @@
 .elm-slot__tipp {
   grid-column: 2;
   font-size: 13px;
+  line-height: 1.12;
   color: var(--bc-leise);
-  white-space: nowrap;
+  /* Zwei Zeilen statt hart gekappt (Sichtprüfung 07.12.): der Name bricht um, die Zahl bleibt dran. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
 }
 .elm-slot__tipp b {
   color: var(--bc-creme);
@@ -776,11 +783,20 @@
   color: var(--bc-warn);
   font-weight: 700;
 }
-/* Hockey-Rollen: bringt / kostet (06.12.) */
+/* Hockey-Rollen: bringt / kostet (06.12., 07.12. nur die Defensive) */
+.elm-bk__mix {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.elm-bk__mix b {
+  font-family: var(--schrift-zahl);
+  font-weight: 700;
+}
 .elm-bk__liste {
   display: grid;
   gap: 5px;
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -1580,76 +1596,15 @@ button.elm-pr:hover {
   color: var(--bc-stumm);
 }
 
-/* Pause nach Spieltag 10 */
-.elm-pause {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin: 0 0 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(69, 176, 201, 0.5);
-  background: rgba(69, 176, 201, 0.09);
-  font-size: 13.5px;
-  color: var(--bc-tinte);
-}
-.elm-pause b {
-  color: #fff;
-}
-.elm-pause.is-gebucht {
-  border-color: rgba(98, 211, 148, 0.5);
-  background: rgba(98, 211, 148, 0.08);
-}
-.elm-pause__t {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-.elm-pause__leiste {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.elm-pause__z {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.elm-pause__z i {
-  width: 8px;
-  height: 14px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.14);
-}
-.elm-pause__z i.v {
-  background: var(--bc-leise);
-}
-.elm-pause__z i.j {
-  background: var(--bc-gold);
-}
-.elm-pause__z u {
-  text-decoration: none;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #062530;
-  background: var(--bc-gast);
-  border-radius: 3px;
-  padding: 1px 3px;
-}
 @media (max-width: 760px) {
   .elm-vsl__d {
     flex-basis: 100%;
   }
-  .elm-pause__leiste {
-    display: none;
-  }
-}
-.elm-pause .elm-pause__bald {
-  color: #f0c35a;
 }
 
 /* ---- Breaking: Waffen je Gang (22.11., lib/lineups/breaking-waffen.ts) ---- */
 .elm-tak > .elm-waffen { position: static; min-width: 0; }
+.elm-dach__p { font-style: normal; color: var(--bc-gold); }
 .elm-waffen > .bc-gk { display: block; }
 .elm-waffen__knopf {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 7px; cursor: pointer;
@@ -1659,12 +1614,12 @@ button.elm-pr:hover {
 .elm-waffen__knopf b { font-weight: 700; }
 .elm-waffen__knopf i { font-style: normal; opacity: 0.7; }
 .elm-waffen.is-offen .elm-waffen__knopf { border-color: var(--dk, var(--bc-gold)); }
-/* Das Blatt öffnet über dem Einsatz-Block (nimmt dem Feld keine Höhe), verankert am Block, nicht an der Zeile. */
-.elm-unten { position: relative; }
+/* Das Blatt öffnet unter der Taktik-Zeile ueber dem Feld (nimmt dem Feld keine Höhe), verankert an der Zeile (07.12.: Zeile steht oben). */
+.elm-taktikzeile { position: relative; flex: none; }
 .elm-waffen__blatt {
-  position: absolute; left: 0; right: 0; bottom: 100%; z-index: 40; display: grid; gap: 8px;
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 40; display: grid; gap: 8px;
   padding: 12px clamp(12px, 0.9vw, 22px) 14px; background: var(--bc-flaeche-2);
-  border: 1px solid var(--bc-linie-2); border-bottom: 2px solid var(--dk, var(--bc-linie-2)); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--bc-linie-2); border-bottom: 2px solid var(--dk, var(--bc-linie-2)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
 .elm-waffen__kopf { display: flex; align-items: center; justify-content: space-between; }
 .elm-waffen__zu {
@@ -1732,3 +1687,24 @@ button.elm-pr:hover {
 .elm .elm-fv { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; color: var(--bc-stumm, #9aa4b5); }
 .elm .elm-fv.is-v { color: var(--bc-gold, #f0c35a); }
 .elm .elm-ti-lang { font-size: 0.8em; letter-spacing: -0.01em; }
+
+/* Sichtprüfung 07.12.: Ausrüstung und „bringt“ stehen übereinander in einer Spalte, der Spielername behält Platz. */
+.elm-ausr-zelle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  line-height: 1;
+}
+.elm-ausr-zelle .elm-kz__ausr {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.elm-kz__nm b {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.05;
+}

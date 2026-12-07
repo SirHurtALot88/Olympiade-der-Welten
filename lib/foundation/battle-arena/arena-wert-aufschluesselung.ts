@@ -9,6 +9,7 @@ import {
 } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
 
 /**
  * Darf die Verletzung DIESES Spieltags schon gezeigt werden? Erst, wenn die Einsatzliste des Teams steht (gesperrt oder gewertet) oder
@@ -96,6 +97,10 @@ export function baueArenaWertJeSpieler(input: {
         ? kapitaenArenaZuschlagFuer({ gameState, isCaptain: eintrag.isCaptain, eignung: basis, disciplineId, heuteVerletzt })
         : 0;
     const signal = formMoral?.get(spielerId) ?? null;
+    // Ausruestung (Phase 2): dieselbe Funktion, die der Aufstellungs-Adapter in den Formkanal legt (gezeigt = gebucht).
+    const ausruestung = platz.form != null && gameState.ausruestung
+      ? ausruestungWirkung(gameState, teamId, spielerId, disciplineId, matchdayId, { verletzt: heuteVerletzt }).eignungDelta
+      : 0;
     ergebnis.set(
       spielerId,
       rechneArenaWert({
@@ -103,7 +108,8 @@ export function baueArenaWertJeSpieler(input: {
         basis,
         formMoral: signal,
         heuteVerletzt,
-        formkarte: platz.form != null ? platz.form - kapitaen : 0,
+        formkarte: platz.form != null ? platz.form - kapitaen - ausruestung : 0,
+        ausruestung,
         kapitaen,
         kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),

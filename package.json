@@ -11,10 +11,12 @@
     "build": "tsx scripts/run-next-build.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "lint": "eslint .",
+    "seiten-waechter": "node scripts/seiten-waechter.mjs",
     "test": "vitest run",
     "ci:typecheck": "tsc --noEmit",
     "icons:disciplines": "tsx scripts/generate-discipline-icons.ts",
     "portraits:index": "tsx scripts/generate-portrait-file-index.ts",
+    "portraits:ids": "tsx scripts/generate-portrait-id-list.ts",
     "team-logos:index": "tsx scripts/generate-team-logo-file-index.ts",
     "team-logos:import": "tsx scripts/import-team-logos-from-source.ts",
     "ci:balance-smoke": "npm test && npm run season:smoke-block-3 && npm run app:smoke-gameplay-write",
@@ -169,6 +171,7 @@
     "vite": "^8.0.16"
   },
   "devDependencies": {
+    "@next/bundle-analyzer": "^16.2.6",
     "@playwright/test": "^1.60.0",
     "@prisma/engines": "^6.19.3",
     "@types/better-sqlite3": "^7.6.13",

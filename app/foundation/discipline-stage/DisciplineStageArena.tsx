@@ -1366,6 +1366,7 @@ export default function DisciplineStageArena({
             verhaeltnis: typeof tr.verhaeltnis === "number" ? tr.verhaeltnis : null,
             zahl: tr.ergebnisAnzeige ?? null,
             wertungsModus: tr.wertungsModus ?? null,
+            gewichthebenFormat: tr.gewichthebenFormat ?? null,
           });
         }
       }

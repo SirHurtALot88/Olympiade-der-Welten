@@ -190,7 +190,7 @@
     showcase:HUD_SKELETT("buehne",{stand:"#score",uhr:"#clock",zusatz:"showcaseFuehrung(), Applaus-Meter",
       spieler:"wertungVon(disc)",verlauf:"feed()",einblender:"feed(big)"}),
     gewichtheben:HUD_SKELETT("buehne",{stand:"hebenSichtbareSumme() je Team",uhr:"#clock",zusatz:"Versuchstafel, hebenTeamLage()",
-      spieler:"wertungVon(disc) (kg Zweikampf bisher)",verlauf:"feed()",einblender:"feed(big)"}),
+      spieler:"wertungVon(disc) (Sinclair Zweikampf bisher)",verlauf:"feed()",einblender:"feed(big)"}),
     wettessen:HUD_SKELETT("buehne",{stand:"wettessenBugStandHtml()",uhr:"#clock + wettessenMinuteText()",zusatz:"zeichneWettessenBand() (auf Kurs fuer N)",
       spieler:"wertungVon(disc)",verlauf:"feed()",einblender:"feed(big)"}),
     "i-spy":HUD_SKELETT("buehne",{stand:"#score (ispyFuehrung())",uhr:"aktualisiereIspyHud() Zug-Uhr",zusatz:"#ispySplit",
@@ -689,7 +689,7 @@
     else if((k==="k"||k==="K")&&!ev.repeat&&hudProfil().kamera){ ev.preventDefault(); hudAktion("kamera"); }
     else if(k==="ArrowLeft"){ ev.preventDefault(); hudKarteSchritt(-1); }
     else if(k==="ArrowRight"){ ev.preventDefault(); hudKarteSchritt(1); }
-    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); hudKarteOeffnen(null); }
+    else if(k==="Escape"&&hudKarteId!=null){ ev.preventDefault(); ev.arenaVerbraucht=true; hudKarteOeffnen(null); } // Marke: die App-Huelle verlaesst die Arena dann nicht zugleich
   }
   // Leertaste LOS: der Browser klickt einen fokussierten Knopf erst beim Loslassen -- hudTaste hat die Pause schon gebucht, also den Klick abfangen.
   function hudTasteHoch(ev){

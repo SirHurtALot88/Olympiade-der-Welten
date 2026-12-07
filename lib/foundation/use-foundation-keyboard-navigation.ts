@@ -49,6 +49,8 @@ export function useFoundationKeyboardNavigation({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (isEditableTarget(event.target)) return;
+      // Die Arena-Engine hat die Taste schon verbraucht (Regel-Blatt oder Spielerkarte schließen): nicht zugleich zurücknavigieren.
+      if ((event as KeyboardEvent & { arenaVerbraucht?: boolean }).arenaVerbraucht) return;
 
       if (event.key === "Escape" || event.key === "Backspace") {
         // Let an open dialog/drawer/menu handle the key itself — don't hijack

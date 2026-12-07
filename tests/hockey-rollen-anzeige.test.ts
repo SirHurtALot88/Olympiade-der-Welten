@@ -1,18 +1,26 @@
 /**
- * HOCKEY-ROLLEN „bringt / kostet“ IN DER EINSATZLISTE (06.12., lib/lineups/hockey-rollen-anzeige.ts).
+ * HOCKEY-ROLLEN „bringt / kostet“ IN DER EINSATZLISTE (06.12., 07.12.; lib/lineups/hockey-rollen-anzeige.ts).
  *
  * Gezeigt = gebucht:
- *  1. Die Anzeige-Tafel gleicht der Rollen-Tabelle des Arena-Motors (`feldspielRollen().hockey`) Eintrag fuer Eintrag.
+ *  1. Die Anzeige-Tafel gleicht der Rollen-Tabelle des Arena-Motors (`feldspielRollen().hockey`) Eintrag fuer Eintrag, die
+ *     Werte der Defensiven (`HOCKEY_DEFENSIVE_MOTOR`) gleichen `hockeyRollenKonstante()` (Koerper-Rezept und -Anteil, xgvLeer,
+ *     Schwelle und Pass je Feldgroesse).
  *  2. Die Anzeige erscheint nur, wenn `hockeyFormatFuer` fuer diesen Spieltag "rollen" liefert, also dieselbe Regel, die den
  *     Kader-Umschlag und damit den Motor fuettert; unter "neu" (laufender Spielstand) und "alt" (Rueckweg) bleibt sie leer.
- *  3. Je Slot-Zahl 2 bis 6 liefert sie die Rolle, die der Motor dem Slot gibt (Torwart nur ab 3, Zwei-gegen-Zwei-Zeile nur bei 2).
+ *  3. Nur der Platz der Defensiven bekommt einen Block (Chris 07.12.: nur was wirklich einen Unterschied macht), und nur die
+ *     Zeilen, die in dieser Feldgroesse gelten.
  */
 import path from "node:path";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
-import { HOCKEY_ROLLEN_TAFEL, hockeyRollenAnzeigeFuer } from "@/lib/lineups/hockey-rollen-anzeige";
+import {
+  HOCKEY_DEFENSIVE_MOTOR,
+  HOCKEY_ROLLEN_TAFEL,
+  hockeyDefensiveVerhalten,
+  hockeyRollenAnzeigeFuer,
+} from "@/lib/lineups/hockey-rollen-anzeige";
 
 const IDS = ["md-1", "md-2", "md-3", "md-4"];
 function spielstand(gebucht: string[], extra: Record<string, unknown> = {}) {
@@ -39,14 +47,32 @@ afterAll(() => {
   }
 });
 
+type MotorKonstante = {
+  koerper: Record<string, number>;
+  koerperMix: number;
+  xgvLeer: number;
+  dSchwelle: number;
+  dPass: number;
+  dSchwelle2: number;
+  dPass2: number;
+  dJe: Record<string, { dSchwelle?: number; dPass?: number }>;
+};
+
 describe("Hockey-Rollen-Anzeige gegen den Motor", () => {
-  it("die Tafel gleicht FELDSPIEL_ROLLEN.hockey des Motors", async () => {
+  let arena: {
+    feldspielRollen: () => Record<string, Record<string, Record<string, string>>>;
+    hockeyRollenKonstante: () => MotorKonstante;
+  };
+  beforeAll(async () => {
     const kontext = baueMotorKontext();
     const skripte = ladeMotorSkripte(path.resolve(process.cwd(), "public", "mockups"));
     skripte.rezepte.runInContext(kontext.fenster);
     skripte.engine.runInContext(kontext.fenster);
     for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((resolve) => setImmediate(resolve));
-    const arena = kontext.fenster.__arena as { feldspielRollen: () => Record<string, Record<string, Record<string, string>>> };
+    arena = kontext.fenster.__arena as typeof arena;
+  });
+
+  it("die Tafel gleicht FELDSPIEL_ROLLEN.hockey des Motors", () => {
     const motor = arena.feldspielRollen().hockey;
     expect(Object.keys(HOCKEY_ROLLEN_TAFEL).sort()).toEqual(Object.keys(motor).sort());
     for (const [slot, e] of Object.entries(HOCKEY_ROLLEN_TAFEL)) {
@@ -58,40 +84,91 @@ describe("Hockey-Rollen-Anzeige gegen den Motor", () => {
       });
     }
   });
+
+  it("die Werte der Defensiven gleichen HK_ROLLEN_KONSTANTE", () => {
+    const k = arena.hockeyRollenKonstante();
+    expect(HOCKEY_DEFENSIVE_MOTOR.koerper).toEqual(k.koerper);
+    expect(HOCKEY_DEFENSIVE_MOTOR.koerperMix).toBe(k.koerperMix);
+    expect(HOCKEY_DEFENSIVE_MOTOR.xgvLeer).toBe(k.xgvLeer);
+    expect(HOCKEY_DEFENSIVE_MOTOR.dSchwelle2).toBe(k.dSchwelle2);
+    expect(HOCKEY_DEFENSIVE_MOTOR.dPass2).toBe(k.dPass2);
+    // Je Feldgroesse dasselbe Verhalten, das der Motor ueber hkDJeWert liest (Schluessel = Feldspieler ohne Torwart).
+    for (let jeSeite = 3; jeSeite <= 6; jeSeite += 1) {
+      const je = k.dJe[String(jeSeite - 1)] ?? {};
+      expect(hockeyDefensiveVerhalten(jeSeite)).toEqual({
+        mitTorwart: true,
+        schwelle: je.dSchwelle ?? k.dSchwelle,
+        pass: je.dPass ?? k.dPass,
+      });
+    }
+    expect(hockeyDefensiveVerhalten(2)).toEqual({ mitTorwart: false, schwelle: k.dSchwelle2, pass: k.dPass2 });
+  });
 });
 
 describe("Hockey-Rollen-Anzeige: gezeigt = gebucht", () => {
-  it("Regel 'rollen' (neues Spiel): Anzeige da", () => {
+  it("Regel 'rollen' (neues Spiel): Block auf dem Platz der Defensiven", () => {
     expect(hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 6)?.fokus).toBe("abwehr");
   });
-  it("Regel 'neu' (laufender Spielstand ohne Stempel): keine Anzeige", () => {
+  it("Regel 'neu' (laufender Spielstand ohne Stempel): kein Block", () => {
     expect(hockeyRollenAnzeigeFuer(spielstand(["md-1"]), "md-2", 1, 6)).toBeNull();
   });
-  it("Rueckweg OLY_HOCKEY_ROLLEN=alt fuer neue Saison und OLY_HOCKEY_TORWART=alt: keine Anzeige", () => {
+  it("Rueckweg OLY_HOCKEY_ROLLEN=alt fuer neue Saison und OLY_HOCKEY_TORWART=alt: kein Block", () => {
     process.env.OLY_HOCKEY_ROLLEN = "alt";
     expect(hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 6)).toBeNull();
     delete process.env.OLY_HOCKEY_ROLLEN;
     process.env.OLY_HOCKEY_TORWART = "alt";
     expect(hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 6)).toBeNull();
   });
-  it("kein Spielstand: keine Anzeige, kein Absturz", () => {
+  it("kein Spielstand: kein Absturz", () => {
     expect(() => hockeyRollenAnzeigeFuer(null, null, 0, 6)).not.toThrow();
   });
 });
 
-describe("Hockey-Rollen-Anzeige: Rolle je Slot-Zahl wie im Motor", () => {
-  it("6 je Seite: Scorer, Defensive, Torwart, Playmaker, Transition, Scorer", () => {
-    const f = Array.from({ length: 6 }, (_, i) => hockeyRollenAnzeigeFuer(spielstand([]), "md-1", i, 6)?.marke);
-    expect(f).toEqual(["O", "D", "T", "P", "P", "O"]);
-  });
-  it("2 je Seite: kein Torwart, Zwei-gegen-Zwei-Zeile; ab 3 Torwart, keine Zeile", () => {
-    const zwei = [0, 1].map((i) => hockeyRollenAnzeigeFuer(spielstand([]), "md-1", i, 2));
-    expect(zwei.map((a) => a?.fokus)).toEqual(["abschluss", "abwehr"]);
-    expect(zwei.every((a) => a?.zweiGegenZwei)).toBe(true);
-    for (const k of [3, 4, 5, 6]) {
-      const marken = Array.from({ length: k }, (_, i) => hockeyRollenAnzeigeFuer(spielstand([]), "md-1", i, k));
-      expect(marken.filter((a) => a?.marke === "T")).toHaveLength(1);
-      expect(marken.every((a) => a && a.zweiGegenZwei === null)).toBe(true);
+describe("Hockey-Rollen-Anzeige: nur was gilt", () => {
+  const bloecke = (k: number) => Array.from({ length: k }, (_, i) => hockeyRollenAnzeigeFuer(spielstand([]), "md-1", i, k));
+
+  it("je Feldgroesse genau ein Block, auf dem Slot der Defensiven; Scorer, Playmaker und Torwart ohne Block", () => {
+    for (let k = 2; k <= 6; k += 1) {
+      const b = bloecke(k);
+      expect(b.filter(Boolean)).toHaveLength(1);
+      const d = b.find(Boolean)!;
+      expect(d.slotId).toBe("defensivewall");
+      expect(HOCKEY_ROLLEN_TAFEL[d.slotId]!.fokus).toBe("abwehr");
     }
+  });
+
+  it("Koerper-Rezept und Anteil als Zahl aus der Motor-Konstante", () => {
+    const d = hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 6)!;
+    expect(d.koerperPct + d.abwehrPct).toBe(100);
+    expect(d.koerper).toEqual([
+      { attribut: "health", gewichtPct: 50 },
+      { attribut: "power", gewichtPct: 35 },
+      { attribut: "torment", gewichtPct: 15 },
+    ]);
+  });
+
+  it("5 und 6 je Seite: hinten, nur frei schiessen; keine Torwart- und keine Mitschiess-Zeile", () => {
+    for (const k of [5, 6]) {
+      const t = hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, k)!.zeilen.map((z) => z.text).join(" | ");
+      expect(t).toMatch(/schießt nur frei/);
+      expect(t).not.toMatch(/Kein Torwart|schießt mit/);
+    }
+  });
+
+  it("3 und 4 je Seite: rueckt auf und schiesst mit; keine Nur-frei-Zeile", () => {
+    for (const k of [3, 4]) {
+      const z = hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, k)!.zeilen;
+      const t = z.map((x) => x.text).join(" | ");
+      expect(t).toMatch(new RegExp(`Bei ${k} je Seite rückt er im Angriff auf`));
+      expect(t).not.toMatch(/nur frei|Kein Torwart/);
+      expect(z.every((x) => x.art === "bringt")).toBe(true);
+    }
+  });
+
+  it("2 je Seite: kein Torwart mit xgvLeer-fachen verhinderten Toren, schiesst mit", () => {
+    const t = hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 2)!.zeilen.map((z) => z.text).join(" | ");
+    expect(t).toMatch(/Kein Torwart: Er ist letzter Mann, verhinderte Tore zählen 2,5-fach\./);
+    expect(t).toMatch(/schießt mit/);
+    expect(t).not.toMatch(/nur frei/);
   });
 });

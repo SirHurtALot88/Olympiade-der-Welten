@@ -156,7 +156,7 @@ describe("(a) Einzelpaarungen = Kopf = Banner = Buchung, je Modus", () => {
       const team = A.wertungsModusSonde("gewichtheben", 7);
       expect(solo.gebucht[0] + solo.gebucht[1]).toBeLessThanOrEqual(6);
       expect(team.gebucht[0] + team.gebucht[1]).toBeGreaterThan(100);
-      expect(team.bannerText).toMatch(/\d+ : \d+ kg · Team-Score$/);
+      expect(team.bannerText).toMatch(/\d+ : \d+ Sinclair · Team-Score$/);
       expect(solo.bannerText).toMatch(/ · Solo-Duelle$/);
     } finally { A.wertungsModus(null); }
   }, 120_000);
@@ -300,7 +300,10 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
     const solo = duellErgebnisAnzeige({ disciplineId: "fechten", seiten: [3, 3], wertungsModus: "solo" });
     expect(duellErgebnisText(solo)).toBe(`3 : 3 · ${WERTUNGS_MODUS_MARKE.solo}`);
     const team = duellErgebnisAnzeige({ disciplineId: "gewichtheben", seiten: [287, 271], wertungsModus: "team", skala: [7, 4] });
-    expect(duellErgebnisText(team)).toBe(`287 : 271 kg · ${WERTUNGS_MODUS_MARKE.team} → 7 : 4`);
+    // Gewichtheben: Hantel zaehlt Sinclair-Summen, die Sandsack-Schicht echte Silo-kg (Einheit folgt dem gebuchten Format).
+    expect(duellErgebnisText(team)).toBe(`287 : 271 Sinclair · ${WERTUNGS_MODUS_MARKE.team} → 7 : 4`);
+    const schicht = duellErgebnisAnzeige({ disciplineId: "gewichtheben", seiten: [287, 271], wertungsModus: "team", skala: [7, 4], gewichthebenFormat: "schicht" });
+    expect(duellErgebnisText(schicht)).toBe(`287 : 271 kg · ${WERTUNGS_MODUS_MARKE.team} → 7 : 4`);
     // Ohne Modus (aeltere Zeile) unveraendert.
     expect(duellErgebnisText(duellErgebnisAnzeige({ disciplineId: "fechten", seiten: [3, 2] }))).toBe("3 : 2");
   });

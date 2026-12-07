@@ -1,5 +1,5 @@
 import type { Discipline, Player, PlayerGeneratorAttributes, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
-import { foundationSeedDisciplines } from "@/lib/data/dataAdapter";
+import { foundationSeedDisciplines } from "@/lib/data/foundationSeedDisciplines";
 import {
   officialDisciplineWeightOrder,
   type OfficialDisciplineWeightId,

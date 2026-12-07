@@ -10,7 +10,8 @@
   flex: none;
   /* Band (~108px) + Hero (~120px) + Dock (~70px) liegen ausserhalb: die Arbeitsflaeche fuellt den Rest, ohne Seitenscroll. */
   height: clamp(560px, calc(100vh - 302px - 2.2vh), 1500px);
-  grid-template-columns: minmax(300px, clamp(430px, 22.5vw, 620px)) minmax(0, 1fr) minmax(300px, clamp(330px, 17.5vw, 480px));
+  /* Ausruestung (06.12.): zwei Spalten mehr in der Kaderliste (Ausr., bringt), der Name soll lesbar bleiben: Kader waechst staerker mit. */
+  grid-template-columns: minmax(300px, clamp(430px, 28vw, 640px)) minmax(0, 1fr) minmax(300px, clamp(330px, 17.5vw, 480px));
   gap: clamp(12px, 0.8vw, 20px);
   padding: clamp(12px, 0.8vw, 20px) clamp(14px, 0.9vw, 22px);
 }
@@ -281,8 +282,12 @@
   }
 }
 
-/* ---------- Reiter-Leiste des Kontexts: fünf Reiter, eine Zeile ---------- */
+/* ---------- Reiter-Leiste des Kontexts: sechs Reiter (Ausruestung, 06.12.), bei Bedarf in zwei Zeilen ---------- */
+.elm .elm-ktabs {
+  flex-wrap: wrap;
+}
 .elm .elm-ktabs button {
+  flex: 1 1 auto;
   font-size: clamp(12.5px, 0.68vw, 15.5px);
   letter-spacing: 0.04em;
   padding: 0 6px;
@@ -354,7 +359,10 @@
   font: italic 700 23px/1.05 var(--bc-haus);
   color: #fff;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .gg-karte__text span:last-child {
   font-size: 14px;
@@ -402,8 +410,8 @@
 }
 .gg-duell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  gap: 5px;
   align-items: center;
   padding: 7px 0;
   border-bottom: 1px solid rgba(244, 230, 196, 0.07);
@@ -440,9 +448,13 @@
 .gg-duell__nm small {
   font-size: 12px;
   color: var(--bc-stumm);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.1;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .gg-duell__m {
   text-align: center;
@@ -651,8 +663,9 @@
   flex-direction: column;
   border-top: 1px solid var(--bc-linie);
 }
-.elm .elm-unten .elm-tak {
+.elm .elm-taktikzeile .elm-tak {
   border-top: 0;
+  border-bottom: 1px solid var(--bc-linie);
   padding-top: 6px;
   padding-bottom: 6px;
 }
@@ -864,4 +877,74 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Layout-Reste 07.12.: Namen nicht mehr mit „…“ kappen ---------- */
+/* Formkarten-Knopf: Name darf auf zwei Zeilen umbrechen (Karte etwas höher, Namenszeile bekommt den Platz). */
+.elm .elm-hka {
+  height: clamp(94px, 5.1vw, 132px);
+  grid-template-rows: 1.3fr 1fr 2.2fr auto;
+}
+.elm .elm-hka__vo {
+  align-content: center;
+  min-height: 2.3em;
+  padding: 0 3px;
+  font-size: clamp(10.5px, 0.6vw, 15px);
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-pack: center;
+}
+/* Reiter Gegner, Platz gegen Platz: leere Porträt-Rahmen entfallen, Namen und Rollenzeile haben Platz und brechen um. */
+.gg-duell {
+  gap: 4px;
+}
+.gg-duell__l,
+.gg-duell__r {
+  gap: 6px;
+}
+.gg-duell .gg-por.is-leer {
+  display: none;
+}
+.gg-duell__nm b {
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.gg-duell__nm small {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* ---------- Taktik-Zeile oben (07.12., Chris): Beschriftung links neben dem Regler statt darueber, die Zeile bleibt niedrig ---------- */
+@media (min-width: 761px) {
+  .elm .elm-taktikzeile .elm-tak {
+    align-items: center;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    gap: 6px clamp(18px, 1.4vw, 36px);
+  }
+  .elm .elm-taktikzeile .elm-tak > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .elm .elm-taktikzeile .elm-tak .bc-gk,
+  .elm .elm-taktikzeile .elm-tak small {
+    margin: 0;
+  }
+  .elm .elm-taktikzeile .elm-tak small {
+    display: inline;
+  }
 }

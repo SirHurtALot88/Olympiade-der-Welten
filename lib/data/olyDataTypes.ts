@@ -3208,6 +3208,8 @@ export type DisciplineResultRecord = {
   ergebnisAnzeige?: ErgebnisAnzeigeZahl | null;
   /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nach welchem Modus diese Duell-Zeile gebucht ist. Fehlt = heutige Zuordnung. */
   wertungsModus?: "team" | "solo" | null;
+  /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
+  gewichthebenFormat?: "schicht" | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan docs/design/battle-arena-auto-run-anbindung-plan-16-10.md
    * Abschnitt 3.2 Punkt 3, PR 1): additiv und optional wie `momente` -- aeltere Zeilen (vor dieser
@@ -4939,6 +4941,12 @@ export type MappingReport = {
 };
 
 export type GameState = {
+  /**
+   * NEBEL-KASSE (Schritt 2, 07.12., `lib/finance/nebel-kasse-filter.ts`): NUR in der Auslieferung an den Browser gesetzt, nie gespeichert
+   * (der Schreibweg entfernt es). Nennt die Teams, deren Kassenfelder der Server durch die Stufenzahl ersetzt hat (`kasseStufenwert`),
+   * und die Saison, fuer die das gilt. Die Anzeige (`finanzSichtFuerTeam`) macht daraus wieder die Spanne.
+   */
+  nebelKasse?: { seasonId: string; teamIds: string[] };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
   scenarioMeta?: ScenarioMeta;

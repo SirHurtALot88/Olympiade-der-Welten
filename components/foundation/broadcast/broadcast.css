@@ -141,10 +141,10 @@
   flex: none;
 }
 .bc-plus {
-  color: var(--bc-gut);
+  color: var(--bc-gut, #62d394);
 }
 .bc-minus {
-  color: var(--bc-warn);
+  color: var(--bc-warn, #ff6058);
 }
 .bc-null {
   color: var(--bc-stumm);
@@ -156,10 +156,10 @@
   white-space: nowrap;
 }
 .bc-delta.bc-plus {
-  color: var(--bc-gut);
+  color: var(--bc-gut, #62d394);
 }
 .bc-delta.bc-minus {
-  color: var(--bc-warn);
+  color: var(--bc-warn, #ff6058);
 }
 .bc-delta.bc-null {
   color: var(--bc-stumm);
@@ -274,7 +274,7 @@
 }
 .bc-btn--haupt.is-ok {
   background: var(--bc-gut);
-  border-color: var(--bc-gut);
+  border-color: var(--bc-gut, #62d394);
 }
 @keyframes bc-ruettel {
   20% {

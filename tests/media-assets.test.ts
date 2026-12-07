@@ -4,11 +4,11 @@ import {
   appendMediaImageVariant,
   getPlayerPortraitBrowserUrl,
   getPlayerPortraitMediaModel,
-  getPlayerPortraitPathById,
   getStaticPortraitUrl,
   getTeamLogoBrowserUrl,
   getTeamLogoModel,
 } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitPathById } from "@/lib/data/playerPortraitMap";
 import { resolvePortraitVariantForDisplayPx } from "@/lib/media/mediaThumbnailConfig";
 
 describe("media assets portrait mapping", () => {

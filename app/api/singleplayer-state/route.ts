@@ -32,6 +32,7 @@ import {
 } from "@/lib/persistence/foundation-save-mode";
 import { buildScenarioMeta } from "@/lib/persistence/scenario-meta";
 import type { PersistedSaveGame, PersistenceService, SaveSummary } from "@/lib/persistence/types";
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
@@ -48,6 +49,7 @@ import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
+import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 
 /**
  * Room-write context a caller may attach to a team-scoped gameplay action so it can be
@@ -310,7 +312,8 @@ function loadSqliteResponse(
     save: serializeSave({
       ...save,
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
-      gameState: spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId),
+      // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
+      gameState: nebelKasseFuerBrowser(spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId), ownerId),
     }),
     saves: finalResponseModeSaves.map(serializeSaveSummary),
     _meta: {
@@ -404,7 +407,21 @@ export async function PUT(request: Request) {
   }
 
   // Der Browser kennt nur die eigenen Lager: der Besitz des Servers gilt, nie der des Clients (lib/ausruestung/ausruestung-sicht.ts).
-  const rehydratedGameState = uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState);
+  // Ebenso die Finanzfelder nicht verwalteter Teams (Nebel-Kasse Schritt 3): der Browser bekommt dort nur Stufenzahlen, geschrieben wird nie
+  // eine fremde Kasse vom Client. Verwalter = Besitz laut Server-Spielstand und angemeldete Sitzung, nie ein Feld aus dem Body.
+  if (nebelKasseSaisonKonflikt(body.gameState, existing.gameState)) {
+    return NextResponse.json(
+      { error: "save_version_conflict", message: "Die Kassenansicht des Clients stammt aus einer anderen Saison; bitte neu laden." },
+      { status: 409 },
+    );
+  }
+  const schreibBesitzer = await resolveAuthoritativeWriteOwnerId();
+  const rehydratedGameState = uebernehmeServerKassen(
+    uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState),
+    // Fehlen dem Server Ziele oder Vertrauen eines Teams (altes Spiel ohne Server-Refresh), ergaenzt er sie selbst; Body-Werte fremder Teams gelten nie.
+    ergaenzeVorstandsStaende(existing.gameState),
+    schreibBesitzer,
+  );
   const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);
   const preparedGameState = body.materializeSeasonDerivations
     ? withPersistedSeasonDerivations(nextGameState)

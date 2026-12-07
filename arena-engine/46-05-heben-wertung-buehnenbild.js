@@ -37,14 +37,16 @@
         // leer = Fehlversuch). `hebenLampenIndex()` ist dieselbe Grenze wie bei bestBisher().
         {id:"vers", kopf:"Vers", titel:"gültige Versuche von den bisher gezeigten",
           wert:z=>{const bis=z.u.runden.slice(0,hebenLampenIndex(z.u)+1); return bis.length?bis.filter(r=>r.gueltig).length+"/"+bis.length:null;}},
-        {id:"zwei", kopf:"Zwei", top:true, titel:"Zweikampf bisher (Reißen + Stoßen)",
+        {id:"zwei", kopf:"Zwei", top:true, titel:"Zweikampf bisher in kg der Größe (Reißen + Stoßen); entschieden wird nach Sinclair",
           wert:z=>{const st=bestBisher(z.u,"stossen"); if(!st)return null; return sinclairAnzeige(bestBisher(z.u,"reissen")+st,z.u.groesse);}},
+        {id:"sinc", kopf:"Sinclair", top:true, titel:"Zweikampf bisher nach Sinclair: die Zahl, nach der das Duell entschieden wird",
+          wert:z=>{const st=bestBisher(z.u,"stossen"); if(!st)return null; return Math.round(bestBisher(z.u,"reissen")+st);}},
         {id:"last", kopf:"Last", titel:"zuletzt gehobene Last (nicht die angesagte nächste)",
           wert:z=>{const n=hebenLampenIndex(z.u); const r=n>=0?z.u.runden[n]:null; return r&&r.gueltig?sinclairAnzeige(r.kg,z.u.groesse):null;}},
         {id:"stand",kopf:"Stand", titel:"Duell entschieden?", wert:z=>!z.fertig?"…":(z.u.duellGewonnen?"Sieg":"Niederlage"),
           farbe:v=>v==="Sieg"?"var(--ok)":v==="Niederlage"?"var(--crit)":null},
         {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}],
-      fuss:w.fuss||"„Last\" ist die zuletzt gehobene Last (Sinclair-normiert), nicht die angesagte nächste. „Vers\" zählt gültige Versuche von den bisher gezeigten. „Stand\" wird erst am Ende des Duells entschieden."};
+      fuss:w.fuss||"Reiß, Stoß, Zwei und Last stehen in kg der Größe des Hebers; „Sinclair\" ist der Zweikampf nach Sinclair, danach wird das Duell entschieden. „Last\" ist die zuletzt gehobene Last, nicht die angesagte nächste. „Vers\" zählt gültige Versuche von den bisher gezeigten. „Stand\" wird erst am Ende des Duells entschieden."};
   }
 
   // Phase der Hantel an der Hand (s. HEBEN_PHASEN/zeichneHantel oben), aus buehneAkt/
@@ -146,13 +148,10 @@
     // Grenze gegated, dieselbe Spoiler-Grenze wie ueberall sonst auf dieser Buehne) — nichts
     // Neues wird geschrieben, nur gelesen und gezeichnet.
     //
-    // EINHEIT (H2.1-Warnung im Dokument woertlich): gerechnet wird in RAW kg, GENAU der
-    // Einheit, in der baueHebenDuelle() ueber a.zweikampf/b.zweikampf entscheidet — NICHT
-    // Sinclair-normiert, obwohl Sinclair ueberall sonst auf dieser Buehne angezeigt wird.
-    // Angezeigt wird das Ergebnis trotzdem ueber sinclairAnzeige(), wie jede andere Zahl
-    // hier — der Umrechnungsfaktor ist je Heber konstant (haengt nur an dessen `groesse`),
-    // die Umrechnung aendert also nichts an der WER-braucht-WAS-Aussage, nur an der
-    // Masseinheit, in der sie auf dem Bildschirm steht.
+    // EINHEIT (H2.1-Warnung, praezisiert 06.12.): gerechnet wird in der Einheit, in der baueHebenDuelle() ueber a.zweikampf/b.zweikampf
+    // entscheidet, also SINCLAIR-normiert (u.runden[].kg ist schon diese Einheit; "raw" im aelteren Wortlaut meinte: nicht in kg der
+    // Groesse zurueckgerechnet). Die Zeile nennt beides: die kg der Groesse des Hebers (so steht die Last an der Stange) und die
+    // Sinclair-Zahl, auf der entschieden wird -- ohne sie waere "145 kg" fuer Heber verschiedener Groesse nicht vergleichbar.
     //
     // Ausgelassen, wenn gerade der KUEHNER-VERSUCH-Badge (kuehnZeileY unten) an derselben
     // Bildstelle steht: beide Einblendungen erzaehlen in der Praxis fast immer denselben
@@ -164,20 +163,13 @@
         const gegner=zu===a?b:a;
         const gegnerFertig=gegner.aktuell>=2*hebenVersucheAnzahl()-1; // alle Versuche enthuellt (sechs, in der Regel "kurz" vier)
         if(gegnerFertig||zr.versuch===hebenVersucheAnzahl()){
-          const eigenReissen=bestBisher(zu,"reissen"), eigenStossen=bestBisher(zu,"stossen");
-          const gegnerReissen=bestBisher(gegner,"reissen"), gegnerStossen=bestBisher(gegner,"stossen");
-          // Nullwertung auf einer Seite: der Zweikampf ist fuer sie schon entschieden (s.
-          // baueHebenDuelle-Kommentar "wer im Reissen genullt hat, steht bei 0") — die
-          // Bedarfszeile wuerde sonst eine Zahl behaupten, die der Motor gar nicht mehr
-          // werten kann.
-          if(eigenReissen>0 && gegnerReissen>0){
-            const eigenZw=eigenReissen+eigenStossen, gegnerZw=gegnerReissen+gegnerStossen;
-            const txt=(eigenZw>gegnerZw)
-              ? zu.n.split(" ")[0]+" führt, "+gegner.n.split(" ")[0]+" braucht "
-                +sinclairAnzeige(Math.round(eigenZw-gegnerReissen)+1,gegner.groesse)+" kg"
-              : zu.n.split(" ")[0]+" braucht "
-                +sinclairAnzeige(Math.round(gegnerZw-eigenReissen)+1,zu.groesse)
-                +" kg für den Duellsieg";
+          // 06.12. (docs/design/heben-kg-ticker-06-12.md): die Rechnung steht jetzt in hebenBedarf() (eine Quelle fuer Zeile und
+          // Waechter), die Zeile nennt neben den kg der Groesse die Sinclair-Zahl, nach der das Duell entschieden wird.
+          const bedarf=hebenBedarf(zu,gegner);
+          // 07.12. (Sichtpruefung): ist fuer den, der "braucht", kein Stossversuch mehr offen (der letzte laeuft schon oder ist vorbei), steht
+          // die Zeile nicht mehr: es gibt nichts mehr zu brauchen, das Urteil zeigt die Lampe.
+          if(bedarf&&hebenStossenOffen(bedarf.wer)){
+            const txt=hebenBedarfText(bedarf,zu,gegner);
             ctx.font="700 10.5px 'RaniraSeason',Georgia,'Times New Roman',serif";
             ctx.lineWidth=2.5;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
             ctx.strokeText(txt,W/2,H*0.183);
@@ -513,8 +505,10 @@
         // bereits vollstaendig LAMPEN-gezeigt, also kein Spoiler.
         const ra=bestBisher(a,"reissen"), rb=bestBisher(b,"reissen");
         const saReissen=sinclairAnzeige(ra,a.groesse), sbReissen=sinclairAnzeige(rb,b.groesse);
-        const diff=saReissen-sbReissen;
-        const diffTxt=diff===0?"gleichauf":("("+(diff>0?"+":"")+diff+")");
+        // Abstand in SINCLAIR (die Einheit, in der das Duell entschieden wird): in kg der Groesse konnte das Vorzeichen den
+        // Falschen vorn zeigen (06.12., docs/design/heben-kg-ticker-06-12.md).
+        const diff=Math.round(ra-rb);
+        const diffTxt=diff===0?"gleichauf":("("+(diff>0?"+":"")+diff+" Sinclair)");
         ctx.font="700 11px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#f2c34d";
         ctx.fillText("NACH DEM REISSEN",W/2,boxY0+11);
         ctx.font="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#e8e2d0";
@@ -665,6 +659,35 @@
     for(const ue of ["reissen","stossen"])
       if(ges[ue]>0&&zg[ue]>=ges[ue]&&bestBisher(u,ue)<=0)return 0;
     return Math.round(bestBisher(u,"reissen")+bestBisher(u,"stossen"));
+  }
+  // BEDARFSZEILE ("braucht X kg"), eine Rechnung fuer Zeile und Waechter (06.12., docs/design/heben-kg-ticker-06-12.md). Gerechnet wird in
+  // der Einheit der Wertung (Sinclair-normiert, ganze Zahlen wie u.zweikampf): gebraucht wird das STOSSEN, mit dem Reissen + Stossen die
+  // Summe des anderen STRENG uebertrifft (Gleichstand entscheidet die Versuchszahl bzw. das Los, also nie als sicher gezeigt). Ein Zweikampf
+  // zaehlt erst mit gueltigem Stossen (sonst Nullwertung, wie hebenZweikampfSinclair). Keine Zeile, solange eine Seite im Reissen nichts
+  // hat oder im Stossen schon ganz ohne gueltigen Versuch ist (Nullwertung: die Zahl waere nicht mehr die, die gebucht wird).
+  function hebenBedarf(zu,gegner){
+    const eR=bestBisher(zu,"reissen"), eS=bestBisher(zu,"stossen"), gR=bestBisher(gegner,"reissen"), gS=bestBisher(gegner,"stossen");
+    if(!(eR>0&&gR>0))return null;
+    const stossenAus=x=>{ const n=hebenLampenIndex(x); let ges=0, zg=0;
+      (x.runden||[]).forEach((r,i)=>{ if(r&&r.uebung==="stossen"){ ges++; if(i<=n)zg++; } }); return ges>0&&zg>=ges; };
+    if((eS<=0&&stossenAus(zu))||(gS<=0&&stossenAus(gegner)))return null;
+    const eZ=eS>0?eR+eS:0, gZ=gS>0?gR+gS:0;
+    if(eZ>gZ){ const ziel=Math.round(eZ-gR)+1; return ziel>=1?{fuehrt:true,wer:gegner,ziel,eZ,gZ,eR,gR}:null; }
+    if(gZ<=0)return null;
+    const ziel=Math.round(gZ-eR)+1;
+    return ziel>=1?{fuehrt:false,wer:zu,ziel,eZ,gZ,eR,gR}:null;
+  }
+  // Noch nicht begonnener Stossversuch (Index > aktuell) vorhanden? Reine Anzeige-Frage, kein rr().
+  function hebenStossenOffen(x){
+    const n=x&&x.aktuell!=null?x.aktuell:-1;
+    return !!(x&&(x.runden||[]).some((r,i)=>r&&r.uebung==="stossen"&&i>n));
+  }
+  function hebenBedarfBedarfTeil(b){ return "im Stoßen "+sinclairAnzeige(b.ziel,b.wer.groesse)+" kg ("+b.ziel+" Sinclair)"; }
+  function hebenBedarfText(b,zu,gegner){
+    const vor=n=>n.n.split(" ")[0];
+    return b.fuehrt
+      ? vor(b.wer===zu?gegner:zu)+" führt, "+vor(b.wer)+" braucht "+hebenBedarfBedarfTeil(b)
+      : vor(b.wer)+" braucht "+hebenBedarfBedarfTeil(b)+" für den Duellsieg";
   }
   function hebenZweikampfText(u){
     const s=hebenZweikampfSinclair(u);

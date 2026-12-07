@@ -11,10 +11,9 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
-import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel } from "@/components/foundation/broadcast";
+import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
+import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel, BcSeg } from "@/components/foundation/broadcast";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
   baueNachDemSpieltag,
@@ -24,6 +23,7 @@ import {
   type SpieltagsDisziplin,
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
+import Tageswertung from "./Tageswertung";
 import "./nach-dem-spieltag.css";
 
 /** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). Eine Quelle: der Delta-Baustein. */
@@ -133,8 +133,8 @@ function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spielta
   );
 }
 
-export default function NachDemSpieltag(props: FoundationMatchdayResultShellHostProps) {
-  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, setActiveView } = props;
+export default function NachDemSpieltag(props: NachDemSpieltagProps) {
+  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, anfangsReiter } = props;
   const teamId = activeManagerTeamId;
   const daten: NachDemSpieltagDaten | null = useMemo(
     () => (teamId && matchdaySummary.hasResult ? baueNachDemSpieltag(gameState, teamId, matchdaySummary.matchdayId) : null),
@@ -153,6 +153,12 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
   const topId = bauchbinde[0]?.playerId ?? null;
   const erste = daten?.disziplinen[0] ?? null;
   const zeile = activeTeamMatchdaySummaryRow;
+  const [reiter, setReiter] = useState<"form" | "tag">(anfangsReiter ?? "form");
+  const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
+  // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
+  const fertig = matchdaySummary.completion === "complete";
+  const tagessieger = fertig ? matchdaySummary.topTeams[0] ?? null : null;
+  const mvp = fertig ? matchdaySummary.topPlayers[0] ?? null : null;
 
   return (
     <div className="bc nds" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag">
@@ -174,6 +180,20 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
                 {zeile.matchdayPoints != null ? <span>{new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(zeile.matchdayPoints)} Pkt.</span> : null}
               </span>
             ) : null}
+            {tagessieger ? (
+              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
+                <small>Tagessieger</small>
+                <strong>{tagessieger.teamShortCode}</strong>
+                <span>{tagessieger.matchdayPoints != null ? `${ZAHL.format(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>
+              </span>
+            ) : null}
+            {mvp ? (
+              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
+                <small>Tages-MVP</small>
+                <strong>{mvp.playerName}</strong>
+                <span>{mvp.teamShortCode} · {ZAHL.format(mvp.finalPlayerScore)}</span>
+              </span>
+            ) : null}
             {matchdaySummaryOptions.length > 1 ? (
               <label className="nds-wahl">
                 <span>Spieltag</span>
@@ -184,14 +204,29 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
                 </select>
               </label>
             ) : null}
-            <button type="button" className="bc-btn" onClick={() => setFoundationView("matchdayResult", setActiveView)}>
-              Spieltagsergebnis
-            </button>
           </>
         }
       />
 
-      {!daten || daten.form.length === 0 ? (
+      {matchdaySummary.hasResult ? (
+        <div className="nds-leiste">
+          <BcSeg
+            ariaLabel="Ansicht"
+            wert={reiter}
+            onWahl={setReiter}
+            optionen={[
+              { id: "form", label: "Form und Moral" },
+              { id: "tag", label: "Tageswertung" },
+            ]}
+          />
+        </div>
+      ) : null}
+
+      {zeigeTag ? (
+        <div className="nds-work nds-work--voll">
+          <Tageswertung summary={matchdaySummary} eigenesTeamId={teamId} />
+        </div>
+      ) : !daten || daten.form.length === 0 ? (
         <div className="nds-leer" data-testid="nds-leer">
           <BcIcon name="info" />
           <p>
@@ -297,7 +332,7 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
         </div>
       )}
 
-      <Bauchbinde key={activeMatchdaySummaryId} liste={bauchbinde} spieltag={spieltag} portrait={portrait} />
+      {zeigeTag ? null : <Bauchbinde key={activeMatchdaySummaryId} liste={bauchbinde} spieltag={spieltag} portrait={portrait} />}
     </div>
   );
 }

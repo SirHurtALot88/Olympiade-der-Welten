@@ -1,5 +1,5 @@
 import rawPlayerStats from "@/data/generated/oly-player-stats.json";
-import { attachPlayerPortraitPath } from "@/lib/data/mediaAssets";
+import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { normalizePlayerOvr } from "@/lib/data/player-ovr-scale";
 import { hydratePlayerWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
 import { repairImportedPlayerData } from "@/lib/data/playerImportRepairs";

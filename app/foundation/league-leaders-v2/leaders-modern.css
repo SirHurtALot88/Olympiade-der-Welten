@@ -262,3 +262,11 @@
   .ld .bc-reiter__ic { display: none; }
   .ld .bc-reiter__ti { font-size: 19px; }
 }
+
+/* Sichtprüfung 07.12.: Namen in den Disziplin-Karten und Teamzeilen wurden mit „…“ gekappt (1710 px, teils 1920). */
+.ld-sz b { white-space: normal; line-height: 1.05; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+@media (max-width: 1960px) {
+  .ld-karte .kk .ld-dzi { display: none; }
+  .ld-karte .kk b { font-size: 0.94em; }
+  .ld-kz3 .nm b { font-size: 0.84em; }
+}

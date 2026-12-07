@@ -247,10 +247,14 @@ services:
       OLY_FORM_REGEL: ${OLY_FORM_REGEL:-}
       # Laufzeit als Forderung (28.11., wirtschaftsRegeln.laufzeitForderung): "alt" = Rueckweg fuer neue Saisons. Nur Server.
       OLY_LAUFZEIT_FORDERUNG: ${OLY_LAUFZEIT_FORDERUNG:-}
-      # Ausruestung (22.11., docs/design/ausruestung-phase1a-22-11.md): leer = Besitz (Lager, Truhen, Ruhm; Phase 1a beruehrt die Wertung
-      # nicht), "aus" = ab dem naechsten gewerteten Spieltag aus (der Besitz bleibt im Spielstand liegen), "aus-sofort" = Notbremse.
+      # Ausruestung (22.11. Besitz, 06.12. Phase 2 Ausruesten mit Wirkung, docs/design/ausruestung-phase2-mockup-06-12.md): leer = "attribute"
+      # (Ausruesten wirkt als flacher Eignungs-Aufschlag, seit Schritt 2 mit den Seiten; im laufenden Spiel ab dem naechsten offenen Spieltag
+      # fuer alle Teams), "besitz" = Rueckweg auf Phase 1a (Lager/Truhen/Ruhm ohne Wirkung), "aus" = ab dem naechsten gewerteten Spieltag aus, "aus-sofort" = Notbremse.
       # Nur Server (kein NEXT_PUBLIC): die Regel steht im Spielstand, seasonState.ausruestungRegel. Siehe deploy/hetzner/.env.example.
       OLY_AUSRUESTUNG: ${OLY_AUSRUESTUNG:-}
+      # Phase 2: Deckel (Standard 8, Eignungspunkte je Spieler und Disziplin) und Regler (Standard 0,35 seit 07.12.) gehen beim naechsten Wechsel in den Stempel.
+      OLY_AUSRUESTUNG_DECKEL: ${OLY_AUSRUESTUNG_DECKEL:-}
+      OLY_AUSRUESTUNG_REGLER: ${OLY_AUSRUESTUNG_REGLER:-}
       # Liga-Draft (Draft-Seite, #1619/#1623, docs/design/draft-neubau-kern-18-11.md): DIESELBE Falle wie oben -- ohne diese
       # Durchreichung erreicht ein Wert aus deploy/hetzner/.env den Container NIE (gefunden in der Abnahme 19.11.,
       # docs/design/abnahme-saison-19-11.md). Leer = Code-Standard (seit 19.11.: neuer Draft mit Draft-Seite); "block" = Rueckweg

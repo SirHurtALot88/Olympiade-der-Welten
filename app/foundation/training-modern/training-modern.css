@@ -523,11 +523,17 @@
 .te-ziel,
 .te-reha {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+/* Sichtprüfung 07.12.: Zähler im Kopf der Tafel („1 von 11“) behält seine Breite. */
+.te-tafel__kopf > span {
+  flex: none;
+  text-overflow: clip;
 }
 .te-reha {
   color: var(--bc-leise);
@@ -1033,6 +1039,28 @@
   .te-slot .te-kennzahlen > div:nth-child(5) {
     display: none;
   }
+}
+
+/* Layout-Reste 07.12.: Im Regieband war der Knopf „Zur Taktik“ gekappt (Band zu voll). Das Trainingszentrum steht schon
+   im Kopf der Trainingshalle („Trainingszentrum +2 %“), im Band ist es doppelt und fliegt dort raus; Reiter und Kennzahlen
+   rücken enger (em-Maße, gilt bei 1920, 2560 und 1710 gleich); der Knopf behält seine Breite. Nur Bänder mit Training-Kopf. */
+.te-slot .te-kennzahlen > div.is-zentrum {
+  display: none;
+}
+.fb-band:has(.te-slot) {
+  gap: 0.7em;
+}
+.fb-band:has(.te-slot) .foundation-subnav-item {
+  padding: 0.4em 0.42em;
+  letter-spacing: 0.07em;
+}
+.fb-band:has(.te-slot) .fb-rechts {
+  gap: 0.4em;
+}
+.fb-band:has(.te-slot) .fb-rechts .foundation-screen-action-button {
+  flex: none;
+  max-width: none;
+  padding: 0 0.8em;
 }
 
 /* ---- Trainingswunsch (21.11): Marke am Intensitäts-Knopf, Zeile mit Folge, Kennzahl, Sammel-Knopf ---- */

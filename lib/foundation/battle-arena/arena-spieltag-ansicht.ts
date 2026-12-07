@@ -234,7 +234,7 @@ export function beschreibeGebuchtesArenaErgebnis(
   // Nur bei einer E1-Zeile: eine Zeile der laufenden (alten) Saison zeigt exakt wie vor E1 nur die native Zahl.
   const skala = eigen.ergebnisSkala === "e1" && Array.isArray(eigen.ergebnisNormiert) ? eigen.ergebnisNormiert : null;
   // ANZEIGE (21.11.): Zeitfahren/Staffel zeigen die Zeiten, Breaking die besiegten Gegner statt des Siegmarkers "1 : 0".
-  const anzeige = duellErgebnisAnzeige({ disciplineId: eigen.disciplineId, seiten, anzeige: eigen.ergebnisAnzeige ?? null, skala, wertungsModus: eigen.wertungsModus ?? null });
+  const anzeige = duellErgebnisAnzeige({ disciplineId: eigen.disciplineId, seiten, anzeige: eigen.ergebnisAnzeige ?? null, skala, wertungsModus: eigen.wertungsModus ?? null, gewichthebenFormat: eigen.gewichthebenFormat ?? null });
   const text0 = duellErgebnisText(anzeige);
   const stand = text0 ? ` ${text0}` : "";
   return { ausgang, text: `${wort} gegen ${gegnerName}${stand}${punkteText}` };

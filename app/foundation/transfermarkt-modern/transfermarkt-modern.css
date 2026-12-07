@@ -122,7 +122,7 @@
 .tmk .kz .w.auf{color:var(--gut)}
 .tmk .kz .w.ab{color:var(--warn)}
 .tmk .kz .w.gl{color:rgba(255,255,255,.14)}
-.tmk .fl{display:flex;align-items:center;gap:calc(.4 * var(--u));padding:calc(.5 * var(--u)) calc(.7 * var(--u));border-bottom:1px solid var(--linie);flex:none;white-space:nowrap;overflow:hidden}
+.tmk .fl{display:flex;align-items:center;gap:calc(.4 * var(--u));padding:calc(.5 * var(--u)) calc(.7 * var(--u));border-bottom:1px solid var(--linie);flex:none;white-space:nowrap;flex-wrap:wrap;row-gap:calc(.3 * var(--u))}
 .tmk .fl+.fl{padding-top:calc(.4 * var(--u));padding-bottom:calc(.45 * var(--u))}
 .tmk .fl input{height:calc(2 * var(--u));width:calc(13 * var(--u));padding:0 calc(.7 * var(--u));border-radius:calc(.4 * var(--u));border:1px solid var(--linie-2);background:var(--flaeche-2);color:var(--tinte);font:500 calc(.95 * var(--u)) var(--zahl);outline:0}
 .tmk .fl input:focus{border-color:var(--gold)}
@@ -146,8 +146,8 @@
 .tmk .mz .st.an{color:var(--gold)}
 .tmk .mz .por{width:calc(2.3 * var(--u));height:100%;max-height:calc(2.6 * var(--u));min-height:calc(1.4 * var(--u))}
 .tmk .mz .nm{min-width:0;line-height:1.1}
-.tmk .mz .nm b{display:block;font:400 calc(1.06 * var(--u))/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
-.tmk .mz .nm small{display:flex;gap:calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));color:var(--leise);overflow:hidden}
+.tmk .mz .nm b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;font:400 calc(1.06 * var(--u))/1.1 var(--haus);color:#fff;overflow:hidden}
+.tmk .mz .nm small{display:flex;flex-wrap:wrap;gap:0 calc(.35 * var(--u));align-items:center;font-size:calc(.76 * var(--u));color:var(--leise);overflow:hidden}
 .tmk .mz .eg{display:grid;grid-template-columns:calc(1.9 * var(--u)) minmax(0,1fr);gap:calc(.35 * var(--u));align-items:center}
 .tmk .mz .eg b{font-size:calc(1.15 * var(--u));color:var(--creme);text-align:right}
 .tmk .mz .eg .bal i{background:var(--gold)}
@@ -588,3 +588,42 @@
 .tmk .dlg .buehne-f .txt{display:flex;flex-direction:column;gap:calc(.15 * var(--u))}
 .tmk .dlg .dsp:empty{display:none}
 .tmk .dlg .buehne-f ~ .dsp:not(:last-child){flex:0 0 auto}
+
+/* ---- Verkaufs-Einschätzung (07.12.): Fenster im Stil des Verkaufstischs, vier Spalten; die Board-Bilanz bekommt die breite Spalte ---- */
+.tmk .dlg.ve-fenster .dg{grid-template-columns:calc(24 * var(--u)) calc(27 * var(--u)) calc(27 * var(--u)) minmax(0,1fr)}
+.tmk .ve-fenster .dk .schritte span.an{color:var(--leise);background:transparent;border-color:var(--linie);font-weight:600}
+.tmk .ve-board-in{display:flex;flex-direction:column;gap:calc(.7 * var(--u));min-width:0}
+.tmk .ve-bil{display:flex;flex-direction:column;gap:calc(.35 * var(--u))}
+.tmk .ve-bil .chance i{flex-grow:0;flex-shrink:0;min-width:calc(.4 * var(--u))}
+.tmk .ve-bil .chance .vk{background:var(--acht)}
+.tmk .ve-bil .chance .hl{background:var(--gast)}
+.tmk .ve-bil-legende{display:flex;flex-wrap:wrap;gap:calc(.2 * var(--u)) calc(1 * var(--u));font-size:calc(.88 * var(--u));color:var(--leise)}
+.tmk .ve-bil-legende span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
+.tmk .ve-bil-legende span i{width:calc(.7 * var(--u));height:calc(.7 * var(--u));border-radius:50%;display:inline-block}
+.tmk .ve-bil-legende .vk i{background:var(--acht)}
+.tmk .ve-bil-legende .hl i{background:var(--gast)}
+.tmk .ve-bil-legende b{color:var(--tinte);font-weight:700;font-size:calc(1 * var(--u))}
+.tmk .ve-gruende{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
+.tmk .ve-gruende h4{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:calc(.2 * var(--u));border-bottom:1px solid var(--linie)}
+.tmk .ve-gruende h4 b{color:var(--creme);font-size:calc(.9 * var(--u))}
+.tmk .ve-grund{display:grid;grid-template-columns:calc(.7 * var(--u)) calc(5.2 * var(--u)) minmax(0,1fr);gap:calc(.5 * var(--u));align-items:baseline;font-size:calc(.9 * var(--u));line-height:1.2;color:var(--tinte)}
+.tmk .ve-grund i{width:calc(.6 * var(--u));height:calc(.6 * var(--u));border-radius:50%;align-self:center}
+.tmk .ve-gruende.vk .ve-grund i{background:var(--acht)}
+.tmk .ve-gruende.hl .ve-grund i{background:var(--gast)}
+.tmk .ve-grund small{font-size:calc(.68 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+
+/* ---- Verhandlungstisch Verlängerung (07.12.): erwartete PP (links) und Apron-Balken (rechts) laut Mockup ---- */
+.tmk .tisch-pp{flex:0 0 auto;margin-top:auto;border-top:1px solid var(--linie)}
+.tmk .apron{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
+.tmk .apron-kopf{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(1.02 * var(--u));color:var(--tinte)}
+.tmk .apron-kopf b{font-size:calc(.84 * var(--u));font-weight:700}
+.tmk .apron-balken{position:relative;height:calc(.7 * var(--u));background:var(--flaeche-3);border-radius:calc(.2 * var(--u));overflow:hidden}
+.tmk .apron-balken .fuellung{position:absolute;left:0;top:0;bottom:0;background:var(--gut);display:block}
+.tmk .apron-balken .fuellung.eins{background:var(--acht)}
+.tmk .apron-balken .fuellung.zwei{background:var(--warn)}
+.tmk .apron-balken .marke{position:absolute;top:0;bottom:0;width:2px;background:var(--creme);opacity:.75;display:block}
+.tmk .apron-fuss{font-size:calc(.78 * var(--u));color:var(--stumm)}
+
+/* Bestätigung der Board-Warnung im Verkaufsfenster (Sichtprüfung 07.12.: stand ungestaltet als winziges Kästchen im Fließtext). */
+.tmk .vk-ack{display:flex;align-items:center;gap:calc(.5 * var(--u));margin-top:calc(.5 * var(--u));color:var(--creme);font-weight:600;cursor:pointer}
+.tmk .vk-ack input{width:calc(1.1 * var(--u));height:calc(1.1 * var(--u));accent-color:var(--gold);flex:none;margin:0}
