@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blut-truemmer-lite 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 1.png",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 2.png",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 3.png",
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 4.png",
+   "frame": {
+    "x": 0,
+    "y": 44,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 5.png",
+   "frame": {
+    "x": 64,
+    "y": 44,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 6.png",
+   "frame": {
+    "x": 128,
+    "y": 44,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 7.png",
+   "frame": {
+    "x": 192,
+    "y": 44,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 8.png",
+   "frame": {
+    "x": 0,
+    "y": 88,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-blut-truemmer-lite 9.png",
+   "frame": {
+    "x": 64,
+    "y": 88,
+    "w": 64,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 44
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.7272727272727273
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blut-truemmer-lite.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 256,
+   "h": 132
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 32,
+   "y": 32
+  },
+  "frameTags": [
+   {
+    "name": "fx-blut-truemmer-lite",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

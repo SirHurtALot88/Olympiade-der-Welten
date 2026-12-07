@@ -1,0 +1,1 @@
+Stone shards breaking off from a hit, side-view pixel art fighter, plays once, 0.6 s. Angular chunks and small grit burst from the left edge to the right, tumble, bounce and settle on the ground line; the last frame keeps them. Greyscale only: dark grey shading, mid grey faces, near-white edges. Transparent background, crisp pixels, no text, about 56 px wide.

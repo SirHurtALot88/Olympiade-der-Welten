@@ -1,0 +1,26 @@
+{
+ "prompt": "Small toy building bricks popping off a figure made of bricks, side-view pixel art arena fighter, plays once, about 0.7 seconds. 6 small rectangular bricks with studs on top jump out from the left edge to the right, tumble, bounce once and lie on the ground line in the last frame. Greyscale only: dark grey sides, mid grey faces, near-white studs. Transparent background, crisp pixels, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "93d0b43b-66a6-4cfb-bb9a-ceb6a2ad05fb",
+ "effect_id": "222abc29-48a4-4357-b9ff-3392e6514885",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 29,
+  "w": 53
+ },
+ "frames": 12,
+ "fps": 17,
+ "loop": false,
+ "anchor": {
+  "x": 23,
+  "y": 9,
+  "kind": "origin"
+ },
+ "message": "Six grey toy bricks with white studs pop out from the left, fly right in a tumbling arc, bounce once and settle on a thin ground line by the last frame. It plays once in about 0.7 seconds on a transparent 53×29 canvas, and the bricks are 8×4 pixels each. The bricks land fairly close together, so if you want them more spread out, widen the spread or raise the speed.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=222abc29-48a4-4357-b9ff-3392e6514885"
+}

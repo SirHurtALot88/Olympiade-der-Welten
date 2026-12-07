@@ -112,6 +112,20 @@
     const LANG_TEMPO=255, LANG_SCHLAG=1.2; // Dauer-Regel "neu2": Laufgeschwindigkeit (px/s, rund drei Figurenhoehen) und Schlagphase je Takt (s)
     let cv=null, cx=null, z=null, raf=0, scharf=null;
     const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
+    // BLUT-EFFEKTE (07.12., s. blutSchichtNeu() in 70-01): eigene Schicht auf dieser Buehne, Uhr = jetzt(). Gemeldet wird beim
+    // Takt mit dem Zeitpunkt des Schlags; den Ort liest die Schicht erst dann (die Figuren laufen). Reine Anzeige.
+    const blut=blutSchichtNeu();
+    function blutMelden(e,ab,tod){
+      if(!BLUT_AKTIV||!z||!z.kaempfer)return;
+      const zk=z.kaempfer[e.ziel], ak=e.wer!=null?z.kaempfer[e.wer]:null;
+      if(!zk||zk.abwesend||!zk.n)return;
+      const max=Math.max(1,zk.max||1), w=Math.max(0,e.wucht||0), vor=zk.hpZiel;
+      if(!tod&&!(w>0))return;
+      const viel=e.typ==="schwachstelle"||grosserTreffer(vor,Math.max(0,vor-w),w,max,false);
+      blut.melden({stufe:tod?"tod":viel?"viel":"wenig",name:zk.n,anteil:w/max,k:1.35,ab,
+        ort:()=>{ if(!z||!z.kaempfer)return null; const n=jetzt(), p=position(zk,n,true), q=ak&&!ak.abwesend?position(ak,n,true):null;
+          const dir=q&&p.x<q.x?-1:1; return {x:p.x-dir*8,y:p.y-FIG_H*0.45,fuss:p.y,dir}; }},jetzt());
+    }
     const tempo=()=>Math.max(1,mdffaTempo||1);
 
     function leinwand(){
@@ -162,6 +176,7 @@
       // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
       z.lang=!!r.lang;
       z.titel=r.finale?"Finale":"Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
+      blut.leeren(); // BLUT-EFFEKTE: Lachen und Flecken gehoeren zur abgelaufenen Runde
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
@@ -200,13 +215,15 @@
             effekt({art:"hieb", von:e.wer, side:e.ziel, t:ta+0.08, farbe:FARBE_HELL[e.wer], schwach:e.typ==="schwachstelle"});
             effekt({art:"text", side:e.ziel, t:ta+0.08, text:"−"+Math.round(e.wucht||0)+(e.typ==="schwachstelle"?" Schwachstelle":e.typ==="zange"?" Zange":""), farbe:e.typ==="schwachstelle"?"#ffd36b":"#ff8a80"});
             k[e.ziel].treffer=ta+0.08;
+            blutMelden(e,ta+0.08,false); // BLUT-EFFEKTE (07.12.)
           }
         }else if(e.typ==="position")effekt({art:"text", side:e.wer, t:t0, text:"weicht aus", farbe:"#9fe0ff"});
         else if(e.typ==="uebersteht")effekt({art:"text", side:e.wer, t:t0+dauer*0.6, text:"hält stand!", farbe:"#b6f0a0"});
         else if(e.typ==="bruchpunkt")effekt({art:"text", side:e.wer, t:t0+dauer*0.7, text:"angeschlagen", farbe:"#ffb26b"});
         else if(e.typ==="buendnis")effekt({art:"banner", t:t0, text:"Zweckbündnis gegen "+z.teams[e.gegen]});
         else if(e.typ==="ring"){ z.ringStufe++; effekt({art:"ring", t:t0}); }
-        else if(e.typ==="ko"||e.typ==="ring-aus")effekt({art:"text", side:e.ziel, t:t0+dauer, text:e.typ==="ko"?"K.O.":"bleibt liegen", farbe:"#ff5a52", gross:true});
+        else if(e.typ==="ko"||e.typ==="ring-aus"){ effekt({art:"text", side:e.ziel, t:t0+dauer, text:e.typ==="ko"?"K.O.":"bleibt liegen", farbe:"#ff5a52", gross:true});
+          blutMelden(e,t0+dauer,true); } // BLUT-EFFEKTE (07.12.): Tod mit Lache oder eigenem Ende
       }
       z.pakt=tk.pakt||null;
       for(const s of tk.stand||[]){
@@ -237,7 +254,7 @@
       const erg=ereignis.teams.slice().sort((a,b)=>a.eventPlatz-b.eventPlatz);
       z.ende=erg; z.punkte=[0,1,2,3].map(s=>ereignis.teams.find(t=>t.side===s).rundenPunkteSumme);
       z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte 2-1-0-0";
-      z.pakt=null; z.effekte=[]; z.ringStufe=0;
+      z.pakt=null; z.effekte=[]; z.ringStufe=0; blut.leeren();
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
       if(z.kaempfer)for(const k of z.kaempfer){ if(k.abwesend)continue; k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
@@ -245,7 +262,7 @@
       anstossen();
     }
     function abbau(){
-      z=null; if(raf){ cancelAnimationFrame(raf); raf=0; }
+      z=null; blut.leeren(); if(raf){ cancelAnimationFrame(raf); raf=0; }
       if(leinwand())cx.clearRect(0,0,BW,BH);
     }
 
@@ -479,6 +496,7 @@
       if(!z||!leinwand())return;
       const now=jetzt();
       boden();
+      blut.boden(cx,now); // BLUT-EFFEKTE: Flecken und Lachen unter den Figuren
       if(z.kaempfer){
         // Zweckbuendnis: gestrichelte Linie zwischen den Partnern, Zielmarke auf dem Gejagten
         if(z.pakt){
@@ -504,6 +522,7 @@
           cx.save(); cx.fillStyle="rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(p.x,p.y,26,7,0,0,Math.PI*2); cx.fill(); cx.restore();
           figur(k,now,p);
         }
+        blut.oben(cx,now); // BLUT-EFFEKTE: fliegende Teile ueber den Figuren
         for(const k of z.kaempfer)if(!k.abwesend)schild(k,ECK[k.side]);
       }else{
         // Einlauf: Teamnamen in den Ecken

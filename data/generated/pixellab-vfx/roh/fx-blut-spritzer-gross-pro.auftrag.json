@@ -1,0 +1,26 @@
+{
+ "prompt": "Big liquid splatter from a heavy hit, side-view pixel art fighter, plays once, 0.6 s. A wide fan of many droplets and a trailing streak bursts from the left edge to the right, arcs and lands as spots. Greyscale only: dark grey outlines, mid grey body, near-white highlights. Transparent background, crisp pixels, no glow, no text, about 64 px wide.",
+ "artist": "pro",
+ "job": "9e4c2042-1915-4996-8100-1bedeec92d65",
+ "effect_id": "e86f4a6e-3bbd-49c9-ba1a-ce5689139d32",
+ "quoted": 6,
+ "generationen_abgerechnet": 6.0,
+ "usage": {
+  "type": "generations",
+  "generations": 6.0
+ },
+ "canvas": {
+  "h": 47,
+  "w": 73
+ },
+ "frames": 12,
+ "fps": 20,
+ "loop": false,
+ "anchor": {
+  "x": 6,
+  "y": 40,
+  "kind": "origin"
+ },
+ "message": "Made a crisp greyscale splatter that bursts left-to-right, arcs down, and settles into spots in 0.6 seconds. Transparent background, dark grey outlines, and no glow; try Droplet count and Fan spread to tune the hit.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=e86f4a6e-3bbd-49c9-ba1a-ce5689139d32"
+}

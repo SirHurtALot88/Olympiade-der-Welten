@@ -1,0 +1,804 @@
+{
+ "_hinweis": "Stoff des Treffer-Effekts je Figur (hoechste Stufe vor Unterklasse und Rasse, lib/battle/kreatur-stoff.ts). Schluessel: Spieler-ID. Wert: {stoff, grund, farben?} -- farben = eigene drei Stufen (dunkel/mittel/hell) bzw. bei bausteine die Steinfarben. Sichtung der Portraets 07.12.: alle Konstrukte und Pflanzen, dazu Sonderfiguren aus dem Konzept. Neu bauen: node scripts/baue-arena-figuren.mjs.",
+ "spieler": {
+  "player-0101-serris": {
+   "name": "Serris",
+   "stoff": "rot",
+   "grund": "Mensch"
+  },
+  "player-0110-mushniedel": {
+   "name": "Mushniedel",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-0180-lava-golem": {
+   "name": "Lava Golem",
+   "stoff": "lava",
+   "grund": "Golem aus Lava"
+  },
+  "player-0198-treantos": {
+   "name": "Treantos",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0200-exor": {
+   "name": "Exor",
+   "stoff": "rot",
+   "grund": "Fleischbestie"
+  },
+  "player-0223-scarwing": {
+   "name": "Scarwing",
+   "stoff": "stein",
+   "grund": "Gargoyle"
+  },
+  "player-0231-pyro-guardian": {
+   "name": "Pyro Guardian",
+   "stoff": "lava",
+   "grund": "Ruestung aus Glut"
+  },
+  "player-0281-frosttitan": {
+   "name": "Frosttitan",
+   "stoff": "eis",
+   "grund": "Eisriese"
+  },
+  "player-0284-quarris": {
+   "name": "Quarris",
+   "stoff": "stein",
+   "grund": "moosiger Steinriese"
+  },
+  "player-0293-magmus": {
+   "name": "Magmus",
+   "stoff": "lava",
+   "grund": "Magma-Wesen"
+  },
+  "player-0298-mogul-khan": {
+   "name": "Mogul Khan",
+   "stoff": "lava",
+   "grund": "Steinkoloss mit glühenden Rissen"
+  },
+  "player-0313-terratron": {
+   "name": "Terratron",
+   "stoff": "stein",
+   "grund": "Schildkroete mit Felspanzer"
+  },
+  "player-0343-thresh": {
+   "name": "Thresh",
+   "stoff": "schwarzrot",
+   "grund": "Gespenst"
+  },
+  "player-0364-baumkopf-holzfaust": {
+   "name": "Baumkopf Holzfaust",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0370-the-thing": {
+   "name": "The Thing",
+   "stoff": "metall",
+   "grund": "belebte Ruestung"
+  },
+  "player-0371-stoneforge": {
+   "name": "Stoneforge",
+   "stoff": "stein",
+   "grund": "Steingolem"
+  },
+  "player-0387-rooftrellen": {
+   "name": "Rooftrellen",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0395-groot": {
+   "name": "Groot",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0397-pyronomicon": {
+   "name": "Pyronomicon",
+   "stoff": "lava",
+   "grund": "Lava-Koloss"
+  },
+  "player-0403-totemus": {
+   "name": "Totemus",
+   "stoff": "blaetter",
+   "grund": "Holztotem"
+  },
+  "player-0411-terra": {
+   "name": "Terra",
+   "stoff": "stein",
+   "grund": "Felsriese"
+  },
+  "player-0414-aztec": {
+   "name": "Aztec",
+   "stoff": "metall",
+   "grund": "Goldruestung"
+  },
+  "player-0415-gideon": {
+   "name": "Gideon",
+   "stoff": "stein",
+   "grund": "Steingolem mit Runen"
+  },
+  "player-0425-core": {
+   "name": "Core",
+   "stoff": "lava",
+   "grund": "roter Lava-Koloss"
+  },
+  "player-0426-terradon": {
+   "name": "Terradon",
+   "stoff": "lava",
+   "grund": "Felsgolem mit Lavarissen"
+  },
+  "player-0427-pyre-fyre": {
+   "name": "Pyre Fyre",
+   "stoff": "lava",
+   "grund": "Feuer- und Lavawesen"
+  },
+  "player-0431-iron-golem": {
+   "name": "Iron Golem",
+   "stoff": "metall",
+   "grund": "Golem aus Eisen"
+  },
+  "player-0433-crucible-warden": {
+   "name": "Crucible Warden",
+   "stoff": "lava",
+   "grund": "Schmelztiegel-Waechter"
+  },
+  "player-0434-enoma": {
+   "name": "Enoma",
+   "stoff": "eis",
+   "grund": "Eiswesen"
+  },
+  "player-0435-gothstatue": {
+   "name": "Gothstatue",
+   "stoff": "stein",
+   "grund": "Statue"
+  },
+  "player-0443-morthal": {
+   "name": "Morthal",
+   "stoff": "stein",
+   "grund": "Steingolem"
+  },
+  "player-0444-war-golem": {
+   "name": "War Golem",
+   "stoff": "metall",
+   "grund": "Kriegsgolem in Eisenruestung"
+  },
+  "player-0449-lava-colossos": {
+   "name": "Lava Colossos",
+   "stoff": "lava",
+   "grund": "Lava-Koloss"
+  },
+  "player-0460-murky": {
+   "name": "Murky",
+   "stoff": "gruen",
+   "grund": "Sumpfschleim"
+  },
+  "player-0463-volcano": {
+   "name": "Volcano",
+   "stoff": "lava",
+   "grund": "Vulkan auf Beinen"
+  },
+  "player-0467-coralville": {
+   "name": "Coralville",
+   "stoff": "kristall",
+   "grund": "Korallengolem",
+   "farben": [
+    "#5a1c3a",
+    "#e05a8a",
+    "#ffd0a0"
+   ]
+  },
+  "player-0468-kevivan-der-drollige": {
+   "name": "Kevivan der Drollige",
+   "stoff": "stein",
+   "grund": "Steinwesen"
+  },
+  "player-0471-grip": {
+   "name": "Grip",
+   "stoff": "stein",
+   "grund": "Felsgolem"
+  },
+  "player-0473-stone-giant": {
+   "name": "Stone Giant",
+   "stoff": "stein",
+   "grund": "Steinriese"
+  },
+  "player-0474-qiai": {
+   "name": "Qiai",
+   "stoff": "stein",
+   "grund": "Felsbestie"
+  },
+  "player-0475-stone-cold": {
+   "name": "Stone Cold",
+   "stoff": "eis",
+   "grund": "Eiskugel mit Stacheln"
+  },
+  "player-0481-schlurk": {
+   "name": "Schlurk",
+   "stoff": "blau",
+   "grund": "blauer Schleim"
+  },
+  "player-0482-iron-giant": {
+   "name": "Iron Giant",
+   "stoff": "metall",
+   "grund": "Bronzegolem"
+  },
+  "player-0484-drought": {
+   "name": "Drought",
+   "stoff": "stein",
+   "grund": "Erdriese"
+  },
+  "player-0486-omniclops": {
+   "name": "Omniclops",
+   "stoff": "blaetter",
+   "grund": "Rindenwesen"
+  },
+  "player-0488-shadowgrave": {
+   "name": "Shadowgrave",
+   "stoff": "schwarzrot",
+   "grund": "Schattenwesen"
+  },
+  "player-0490-hearthwanderer": {
+   "name": "Hearthwanderer",
+   "stoff": "stein",
+   "grund": "wandelndes Haus"
+  },
+  "player-0491-cyclops": {
+   "name": "Cyclops",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-0493-rustfire-golem": {
+   "name": "Rustfire Golem",
+   "stoff": "metall",
+   "grund": "rostiger Eisengolem mit Feuer"
+  },
+  "player-0502-deadwood": {
+   "name": "Deadwood",
+   "stoff": "blaetter",
+   "grund": "Totholz"
+  },
+  "player-0503-sandman": {
+   "name": "Sandman",
+   "stoff": "stein",
+   "grund": "Sandwesen"
+  },
+  "player-0504-stone-golem": {
+   "name": "Stone Golem",
+   "stoff": "stein",
+   "grund": "Steingolem"
+  },
+  "player-0505-whaam": {
+   "name": "Whaam",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0525-elderwynn": {
+   "name": "Elderwynn",
+   "stoff": "rot",
+   "grund": "Fee"
+  },
+  "player-0621-zephron": {
+   "name": "Zephron",
+   "stoff": "stein",
+   "grund": "Sandsturm-Wesen"
+  },
+  "player-0653-creeper": {
+   "name": "Creeper",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-0773-grimwhisper": {
+   "name": "Grimwhisper",
+   "stoff": "schwarzrot",
+   "grund": "Vogelscheuchen-Geist"
+  },
+  "player-0918-rothgor": {
+   "name": "Rothgor",
+   "stoff": "stein",
+   "grund": "Gargoyle"
+  },
+  "player-0949-kreischende-kogge": {
+   "name": "Kreischende Kogge",
+   "stoff": "schwarzrot",
+   "grund": "Geisterschiff"
+  },
+  "player-0953-astkopf-baumarm": {
+   "name": "Astkopf Baumarm",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-0959-lionfrog": {
+   "name": "Lionfrog",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-1031-zognkzod": {
+   "name": "Zognkzod",
+   "stoff": "schwarzrot",
+   "grund": "Gespenst"
+  },
+  "player-1040-elythra": {
+   "name": "Elythra",
+   "stoff": "kristall",
+   "grund": "Kristallzauberin"
+  },
+  "player-1099-radegas-der-braune": {
+   "name": "Radegas der Braune",
+   "stoff": "rot",
+   "grund": "Zauberer"
+  },
+  "player-1255-webweaver": {
+   "name": "Webweaver",
+   "stoff": "rot",
+   "grund": "Spinnenfrau"
+  },
+  "player-1308-llanowar": {
+   "name": "Llanowar",
+   "stoff": "blaetter",
+   "grund": "Dryade"
+  },
+  "player-1363-sovereign": {
+   "name": "Sovereign",
+   "stoff": "metall",
+   "grund": "Stachelruestung"
+  },
+  "player-1419-krolach": {
+   "name": "Krolach",
+   "stoff": "kristall",
+   "grund": "Korallen-/Kristallgolem",
+   "farben": [
+    "#4a1020",
+    "#c83a4a",
+    "#7fd8ff"
+   ]
+  },
+  "player-1465-tiny": {
+   "name": "Tiny",
+   "stoff": "lava",
+   "grund": "Lava-Ruestung"
+  },
+  "player-1475-ignis": {
+   "name": "Ignis",
+   "stoff": "lava",
+   "grund": "Lava-Elementar"
+  },
+  "player-1481-stone": {
+   "name": "Stone",
+   "stoff": "stein",
+   "grund": "Steinwaechter"
+  },
+  "player-1503-absolute-zero": {
+   "name": "Absolute Zero",
+   "stoff": "eis",
+   "grund": "Eiswesen"
+  },
+  "player-1575-hollow": {
+   "name": "Hollow",
+   "stoff": "blaetter",
+   "grund": "Kuerbiskopf"
+  },
+  "player-1604-devilhat": {
+   "name": "Devilhat",
+   "stoff": "schwarzrot",
+   "grund": "Daemonenmagier"
+  },
+  "player-1662-sylvanis": {
+   "name": "Sylvanis",
+   "stoff": "blaetter",
+   "grund": "Baumdruide"
+  },
+  "player-1733-bird-guardian": {
+   "name": "Bird Guardian",
+   "stoff": "rot",
+   "grund": "Vogelkrieger"
+  },
+  "player-1735-marrow": {
+   "name": "Marrow",
+   "stoff": "schwarzrot",
+   "grund": "Geisterschiff mit Skelett"
+  },
+  "player-1770-earthshaper": {
+   "name": "Earthshaper",
+   "stoff": "gruen",
+   "grund": "gruener Daemon"
+  },
+  "player-1773-abysswarden": {
+   "name": "Abysswarden",
+   "stoff": "blau",
+   "grund": "Tiefsee-Waechter"
+  },
+  "player-1799-crumbsage": {
+   "name": "Crumbsage",
+   "stoff": "stein",
+   "grund": "Keksmann, Kruemel",
+   "farben": [
+    "#4a2a10",
+    "#b07a3a",
+    "#f0d08a"
+   ]
+  },
+  "player-1817-mossis": {
+   "name": "Mossis",
+   "stoff": "blaetter",
+   "grund": "Moosball"
+  },
+  "player-1821-baumwise-baumbart": {
+   "name": "Baumwise Baumbart",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-1839-mindwire": {
+   "name": "Mindwire",
+   "stoff": "rot",
+   "grund": "Magier"
+  },
+  "player-1874-colonys-sting": {
+   "name": "Colonys Sting",
+   "stoff": "gruen",
+   "grund": "Ameisenvolk"
+  },
+  "player-1889-pebbles": {
+   "name": "Pebbles",
+   "stoff": "stein",
+   "grund": "moosiger Steingolem"
+  },
+  "player-1891-glaswaechter": {
+   "name": "Glaswaechter",
+   "stoff": "kristall",
+   "grund": "Glasvitrine",
+   "farben": [
+    "#1e3a3a",
+    "#8fd0d0",
+    "#f4ffff"
+   ]
+  },
+  "player-1899-ents-wrath": {
+   "name": "Ents Wrath",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-1905-pentaclops": {
+   "name": "Pentaclops",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-2013-pandemonium": {
+   "name": "Pandemonium",
+   "stoff": "blaetter",
+   "grund": "Wurzelwesen"
+  },
+  "player-2016-gearroot": {
+   "name": "Gearroot",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-2029-ionar": {
+   "name": "Ionar",
+   "stoff": "rot",
+   "grund": "Mensch"
+  },
+  "player-2065-honeysting": {
+   "name": "HoneySting",
+   "stoff": "rot",
+   "grund": "Mensch im Kostuem"
+  },
+  "player-2069-los-toecitos": {
+   "name": "Los Toecitos",
+   "stoff": "rot",
+   "grund": "Zehen"
+  },
+  "player-2087-krag-zul": {
+   "name": "Krag'Zul",
+   "stoff": "kristall",
+   "grund": "violetter Kristallgolem"
+  },
+  "player-2089-pudgrim": {
+   "name": "Pudgrim",
+   "stoff": "gold",
+   "grund": "Bernsteinschleim"
+  },
+  "player-2098-grieving-colossus": {
+   "name": "Grieving Colossus",
+   "stoff": "lava",
+   "grund": "Steinriese mit Lavarissen"
+  },
+  "player-2099-mawroot-titan": {
+   "name": "Mawroot Titan",
+   "stoff": "blaetter",
+   "grund": "Baumriese"
+  },
+  "player-2105-droskar": {
+   "name": "Droskar",
+   "stoff": "schwarzrot",
+   "grund": "Tentakelwesen"
+  },
+  "player-2203-harleya": {
+   "name": "Harleya",
+   "stoff": "schwarzrot",
+   "grund": "Kobold-Daemon"
+  },
+  "player-2204-thrizala": {
+   "name": "Thrizala",
+   "stoff": "stein",
+   "grund": "Steindrache"
+  },
+  "player-2217-vor-zagh": {
+   "name": "Vor'Zagh",
+   "stoff": "stein",
+   "grund": "Steingolem"
+  },
+  "player-2232-blossom": {
+   "name": "Blossom",
+   "stoff": "rot",
+   "grund": "Scharfschuetzin"
+  },
+  "player-2246-gronkslime": {
+   "name": "Gronkslime",
+   "stoff": "gruen",
+   "grund": "Schleimgolem"
+  },
+  "player-2251-donnernaht": {
+   "name": "Donnernaht",
+   "stoff": "stein",
+   "grund": "Steingolem mit Blitzrissen"
+  },
+  "player-2256-orbis": {
+   "name": "Orbis",
+   "stoff": "gold",
+   "grund": "Goldenergie"
+  },
+  "player-2259-sylith": {
+   "name": "Sylith",
+   "stoff": "gruen",
+   "grund": "Insekt"
+  },
+  "player-2262-nimri": {
+   "name": "Nimri",
+   "stoff": "kristall",
+   "grund": "Kristallfee"
+  },
+  "player-2263-libellus": {
+   "name": "Libellus",
+   "stoff": "gold",
+   "grund": "goldene Libelle"
+  },
+  "player-2285-lys-puppenkopf": {
+   "name": "Lys Puppenkopf",
+   "stoff": "rot",
+   "grund": "Maedchen"
+  },
+  "player-2327-rootheart": {
+   "name": "Rootheart",
+   "stoff": "blaetter",
+   "grund": "Mooswesen"
+  },
+  "player-2348-balthagur-law": {
+   "name": "Balthagur Law",
+   "stoff": "stein",
+   "grund": "Gargoyle"
+  },
+  "player-2356-tsubaki-cleaning": {
+   "name": "Tsubaki Cleaning",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-2368-mortadello": {
+   "name": "Mortadello",
+   "stoff": "stein",
+   "grund": "Skelett auf Roller: Knochen statt Blut (Konzept 07.12.)",
+   "farben": [
+    "#5e5446",
+    "#c9bfa8",
+    "#fbf6e8"
+   ]
+  },
+  "player-2397-greenkraut": {
+   "name": "Greenkraut",
+   "stoff": "blaetter",
+   "grund": "Wurzelwesen"
+  },
+  "player-2416-stoneveil": {
+   "name": "Stoneveil",
+   "stoff": "stein",
+   "grund": "Steingolem mit Kristallen"
+  },
+  "player-2420-nightrax": {
+   "name": "Nightrax",
+   "stoff": "lava",
+   "grund": "Lavagolem"
+  },
+  "player-2423-calm": {
+   "name": "Calm",
+   "stoff": "stein",
+   "grund": "Steinmoench"
+  },
+  "player-2471-brontar": {
+   "name": "Brontar",
+   "stoff": "stein",
+   "grund": "Felsbestie"
+  },
+  "player-2508-ferramina": {
+   "name": "Ferramina",
+   "stoff": "rot",
+   "grund": "Frau"
+  },
+  "player-2532-petra-brezelstein": {
+   "name": "Petra Brezelstein",
+   "stoff": "stein",
+   "grund": "Steinfigur"
+  },
+  "player-2598-zhauron": {
+   "name": "Zhauron",
+   "stoff": "rot",
+   "grund": "Zauberer"
+  },
+  "player-2623-pinequill": {
+   "name": "Pinequill",
+   "stoff": "stein",
+   "grund": "moosiger Felsgolem"
+  },
+  "player-2630-sir-crackemore": {
+   "name": "Sir Crackemore",
+   "stoff": "stein",
+   "grund": "Nussknacker aus Holz, Splitter",
+   "farben": [
+    "#3a2410",
+    "#8a5a2a",
+    "#d8b080"
+   ]
+  },
+  "player-2632-safety-fuerst": {
+   "name": "Safety Fuerst",
+   "stoff": "rot",
+   "grund": "Bigfoot"
+  },
+  "player-2637-mirrora": {
+   "name": "Mirrora",
+   "stoff": "kristall",
+   "grund": "Spiegelwesen"
+  },
+  "player-2638-goldeater": {
+   "name": "Goldeater",
+   "stoff": "gold",
+   "grund": "Goldgolem"
+  },
+  "player-2648-holo-naiara": {
+   "name": "Holo Naiara",
+   "stoff": "blau",
+   "grund": "blaue Wasserfrau"
+  },
+  "player-2658-rubrael": {
+   "name": "Rubrael",
+   "stoff": "stein",
+   "grund": "Tonstatue"
+  },
+  "player-2663-italo-delta": {
+   "name": "Italo-Delta",
+   "stoff": "rot",
+   "grund": "Mensch"
+  },
+  "player-2775-threnox": {
+   "name": "Threnox",
+   "stoff": "schwarzrot",
+   "grund": "Skelett"
+  },
+  "player-2789-morvak": {
+   "name": "Morvak",
+   "stoff": "stein",
+   "grund": "Schaedelhaufen, Knochensplitter",
+   "farben": [
+    "#5e5446",
+    "#c9bfa8",
+    "#fbf6e8"
+   ]
+  },
+  "player-2835-gor-mul": {
+   "name": "Gor Mul",
+   "stoff": "stein",
+   "grund": "Steinriese"
+  },
+  "player-2850-morthrax": {
+   "name": "Morthrax",
+   "stoff": "stein",
+   "grund": "Geroellriese"
+  },
+  "player-2863-king-mondo": {
+   "name": "King Mondo",
+   "stoff": "bausteine",
+   "grund": "Bausteinkoenig",
+   "farben": [
+    "#d83a2e",
+    "#2f6fd6",
+    "#f0c530",
+    "#ecebe6"
+   ]
+  },
+  "player-2870-cauliflex": {
+   "name": "Cauliflex",
+   "stoff": "blaetter",
+   "grund": "Blumenkohl"
+  },
+  "player-2871-brickvania": {
+   "name": "Brickvania",
+   "stoff": "bausteine",
+   "grund": "Bausteinritter",
+   "farben": [
+    "#c8302a",
+    "#2f5fc6",
+    "#e8b828",
+    "#3a3a3a"
+   ]
+  },
+  "player-2872-morphobrick": {
+   "name": "Morphobrick",
+   "stoff": "bausteine",
+   "grund": "besteht aus Bausteinen (Chris, Konzept 07.12.)",
+   "farben": [
+    "#d83a2e",
+    "#2f6fd6",
+    "#f0c530",
+    "#3aa64a",
+    "#ecebe6"
+   ]
+  },
+  "player-2879-gravemind-atoll": {
+   "name": "Gravemind Atoll",
+   "stoff": "lava",
+   "grund": "Fels mit Lava-Auge"
+  },
+  "player-2883-ankh-baset": {
+   "name": "Ankh-Baset",
+   "stoff": "stein",
+   "grund": "Steinwaechter"
+  },
+  "player-2895-byrnja": {
+   "name": "Byrnja",
+   "stoff": "rot",
+   "grund": "Maedchen"
+  },
+  "player-2924-cinder-halo": {
+   "name": "Cinder Halo",
+   "stoff": "lava",
+   "grund": "Glutschale mit Fluegeln"
+  },
+  "player-2946-wurggart": {
+   "name": "Wurggart",
+   "stoff": "blaetter",
+   "grund": "Wurzeln"
+  },
+  "player-2948-trunkel": {
+   "name": "Trunkel",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-2951-matika": {
+   "name": "Matika",
+   "stoff": "blaetter",
+   "grund": "Baumgolem"
+  },
+  "player-2952-eldara": {
+   "name": "Eldara",
+   "stoff": "blaetter",
+   "grund": "Holzfigur"
+  },
+  "player-2954-knorpsel": {
+   "name": "Knorpsel",
+   "stoff": "blaetter",
+   "grund": "Baumwesen"
+  },
+  "player-2955-wurzelbert": {
+   "name": "Wurzelbert",
+   "stoff": "blaetter",
+   "grund": "Wurzelwesen"
+  },
+  "player-2963-murkavon": {
+   "name": "Murkavon",
+   "stoff": "blaetter",
+   "grund": "Mooswesen (Unterklasse Undead, aber sichtbar Moos)"
+  },
+  "player-2967-bluschel": {
+   "name": "Bluschel",
+   "stoff": "blaetter",
+   "grund": "Walddrache, welkt (Konzept 07.12.)"
+  }
+ }
+}

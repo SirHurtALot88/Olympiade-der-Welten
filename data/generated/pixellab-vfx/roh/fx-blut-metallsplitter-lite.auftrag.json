@@ -1,0 +1,26 @@
+{
+ "prompt": "Metal fragments and bits of armour plating breaking off an iron golem being hit, side-view pixel art arena fighter, plays once, about 0.5 seconds. Small bent plates, bolts and shavings fly from the left edge to the right, clatter down and lie on the ground line in the last frame. Greyscale only: dark grey shading, mid grey metal, near-white shine. Transparent background, crisp pixels, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "c6690bb0-fa39-4b86-b13f-7d0e59182575",
+ "effect_id": "06a3f5e5-24d2-4357-ae2f-4956a7704e71",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 48,
+  "w": 48
+ },
+ "frames": 9,
+ "fps": 16,
+ "loop": false,
+ "anchor": {
+  "x": 8,
+  "y": 18,
+  "kind": "origin"
+ },
+ "message": "A one-shot 9-frame (about 0.5 s) grey burst on a 48 px transparent canvas: a small hit flash, then bent plates, chunks and bolt-like shavings fly left to right, tumble, bounce and settle on the ground line by the last frame. It is greyscale only, with dark grey shading, mid grey metal and near-white glints. To adjust, try the Plates, Chunks and Shavings sliders for count and speed, or the Shavings streak length.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=06a3f5e5-24d2-4357-ae2f-4956a7704e71"
+}

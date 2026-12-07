@@ -1,0 +1,651 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blut-lache-pro 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 1.png",
+   "frame": {
+    "x": 104,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 2.png",
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 3.png",
+   "frame": {
+    "x": 312,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 4.png",
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 5.png",
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 6.png",
+   "frame": {
+    "x": 104,
+    "y": 64,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 7.png",
+   "frame": {
+    "x": 208,
+    "y": 64,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 8.png",
+   "frame": {
+    "x": 312,
+    "y": 64,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 9.png",
+   "frame": {
+    "x": 416,
+    "y": 64,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 10.png",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 11.png",
+   "frame": {
+    "x": 104,
+    "y": 128,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 12.png",
+   "frame": {
+    "x": 208,
+    "y": 128,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 13.png",
+   "frame": {
+    "x": 312,
+    "y": 128,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 14.png",
+   "frame": {
+    "x": 416,
+    "y": 128,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 15.png",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 16.png",
+   "frame": {
+    "x": 104,
+    "y": 192,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 17.png",
+   "frame": {
+    "x": 208,
+    "y": 192,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 18.png",
+   "frame": {
+    "x": 312,
+    "y": 192,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 19.png",
+   "frame": {
+    "x": 416,
+    "y": 192,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 20.png",
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 21.png",
+   "frame": {
+    "x": 104,
+    "y": 256,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 22.png",
+   "frame": {
+    "x": 208,
+    "y": 256,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  },
+  {
+   "filename": "fx-blut-lache-pro 23.png",
+   "frame": {
+    "x": 312,
+    "y": 256,
+    "w": 104,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.515625
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blut-lache-pro.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 520,
+   "h": 320
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 52,
+   "y": 33
+  },
+  "frameTags": [
+   {
+    "name": "fx-blut-lache-pro",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+[
+ {
+  "slug": "king-garawall",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops the greatsword, sinks to his knees and falls forward away from the camera onto his stomach, face down, the brown cloak over his back, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a grizzled old warrior king seen from directly behind: long grey hair on the back of his head, a long brown fur-trimmed cloak covering heavy plate armor, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "team": "M-M",
+  "kosten_geschaetzt": 1,
+  "mode": "v3",
+  "keep_first_frame": true
+ },
+ {
+  "slug": "king-garawall",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lifts the massive greatsword over his head with both hands and brings it down in a heavy overhead chop in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a grizzled old warrior king seen from directly behind: long grey hair on the back of his head, a long brown fur-trimmed cloak covering heavy plate armor, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "team": "M-M",
+  "kosten_geschaetzt": 1,
+  "mode": "v3",
+  "keep_first_frame": true
+ }
+]

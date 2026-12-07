@@ -1,0 +1,26 @@
+{
+ "prompt": "Ice shards shattering off an ice creature being hit, side-view pixel art arena fighter, plays once, about 0.5 seconds. Sharp thin crystal splinters and frost grit burst from the left edge to the right, spin, fall and lie on the ground line in the last frame. Greyscale only: dark grey edges, light grey faces, white glints. Transparent background, crisp pixels, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "6f960ad9-826c-4328-897a-3724c15f79f3",
+ "effect_id": "fada408a-4cbf-4a8f-adb2-d283dfa603bc",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 40,
+  "w": 48
+ },
+ "frames": 8,
+ "fps": 16,
+ "loop": false,
+ "anchor": {
+  "x": 24,
+  "y": 20,
+  "kind": "origin"
+ },
+ "message": "Ice shards burst from the left edge and fly right in a 0.5-second one-shot: thin grey crystal splinters tumble and spin, with fine white frost grit and a small flash at the start, then they settle onto the ground line by the last frame. Greyscale only, transparent background, 48 px wide, nothing cut off at the edges. There's no creature sprite in this effect, so the burst stands alone; the speed and gravity sliders on the shards and grit tune how far they fly and how fast they land.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=fada408a-4cbf-4a8f-adb2-d283dfa603bc"
+}

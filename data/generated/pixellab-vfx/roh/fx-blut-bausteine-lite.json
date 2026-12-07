@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "fx-blut-bausteine-lite 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 1.png",
+   "frame": {
+    "x": 53,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 2.png",
+   "frame": {
+    "x": 106,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 3.png",
+   "frame": {
+    "x": 159,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 4.png",
+   "frame": {
+    "x": 0,
+    "y": 29,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 5.png",
+   "frame": {
+    "x": 53,
+    "y": 29,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 6.png",
+   "frame": {
+    "x": 106,
+    "y": 29,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 7.png",
+   "frame": {
+    "x": 159,
+    "y": 29,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 8.png",
+   "frame": {
+    "x": 0,
+    "y": 58,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 9.png",
+   "frame": {
+    "x": 53,
+    "y": 58,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 10.png",
+   "frame": {
+    "x": 106,
+    "y": 58,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  },
+  {
+   "filename": "fx-blut-bausteine-lite 11.png",
+   "frame": {
+    "x": 159,
+    "y": 58,
+    "w": 53,
+    "h": 29
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 53,
+    "h": 29
+   },
+   "sourceSize": {
+    "w": 53,
+    "h": 29
+   },
+   "pivot": {
+    "x": 0.4339622641509434,
+    "y": 0.3103448275862069
+   },
+   "duration": 59
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-blut-bausteine-lite.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 212,
+   "h": 87
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 23,
+   "y": 9
+  },
+  "frameTags": [
+   {
+    "name": "fx-blut-bausteine-lite",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}
