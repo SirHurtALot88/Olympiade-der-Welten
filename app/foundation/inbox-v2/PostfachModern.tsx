@@ -9,6 +9,7 @@ import { BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { GameInboxItem, GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
 import { gelesenIdsFuer, inboxBesitzerFuerTeam } from "@/lib/foundation/inbox-gelesen";
 import { getInboxQuickActions } from "@/lib/foundation/inbox-quick-action-service";
 import {
@@ -679,7 +680,7 @@ export default function PostfachModern({
             <span className="ibx-zt">{meldungsZeit(item, gameState)}</span>
           </span>
           <b className="ibx-ti">{item.title}</b>
-          <small>{item.description}</small>
+          <small>{anzeigeText(gameState, item.description)}</small>
           {erste && !schreibgeschuetzt ? (
             <button
               type="button"
@@ -718,6 +719,11 @@ function Abschnitt({ titel, zahl }: { titel: string; zahl: number }) {
       <i />
     </div>
   );
+}
+
+/** Rohe Spieler-IDs in (auch alten, gespeicherten) Meldungstexten zu Namen auflösen. */
+function anzeigeText(gameState: GameState, text: string) {
+  return meldungstextFuerAnzeige(text, (id) => gameState.players.find((p) => p.id === id)?.name);
 }
 
 function TeamLogo({ team }: { team: Team }) {
@@ -803,7 +809,7 @@ function Brief({
       </header>
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }}>
         <p className="ibx-txt" data-testid="postfach-brief-text" style={{ margin: "0 0 0.6em", fontSize: "1.05em" }}>
-          {item.description}
+          {anzeigeText(gameState, item.description)}
         </p>
         {kacheln.length > 0 ? (
           <div className="ibx-kas3" data-testid="postfach-brief-kacheln">

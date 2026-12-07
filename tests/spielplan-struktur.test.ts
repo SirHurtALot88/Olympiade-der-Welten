@@ -136,10 +136,9 @@ describe("Mehrspieler: das aktive Team kommt aus dem Manager, nie aus einer fest
 
 describe("W4-Absichten der alten Seite, auf die neue umgestellt", () => {
   const disz = TSX["SpielplanDisziplinen.tsx"]!;
-  it("Technik-Angaben (Quelle, Seed) stehen einmal im Kasten Technik, nicht an jeder Karte", () => {
-    expect(disz).toContain("<b>Technik:</b>");
-    expect(disz).toContain("modell.technik.quelle");
-    expect(MODELL).toContain("technik:");
+  it("Technik-Angaben (Quelle, Seed, Spielstand-ID) stehen nicht in der Spieleransicht (Sichtprüfung 07.12., Fund 4)", () => {
+    expect(disz).not.toContain("<b>Technik:</b>");
+    expect(disz).not.toContain("modell.technik");
   });
   it("kein 40-faches „ausstehend“: die Mutator-Zelle erklärt es einmal im Hover", () => {
     expect(disz).toContain("Treffer stehen nach dem Ergebnis fest");

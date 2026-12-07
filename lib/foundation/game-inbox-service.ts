@@ -1,3 +1,4 @@
+import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { istJeSpieltagSaison, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
@@ -1386,7 +1387,7 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         category: "transfer",
         severity: "info",
         title: transfer.transferType === "buy" ? "Transfer gekauft" : "Transfer verkauft",
-        description: `${transfer.playerId}: ${transfer.fee} Fee, ${transfer.salary} Gehalt.`,
+        description: transferMeldungstext(getPlayerName(input.gameState, transfer.playerId), transfer.fee, transfer.salary),
         targetView: "history",
         targetParams: { team: teamId, player: transfer.playerId },
         source: "transfer_history",
