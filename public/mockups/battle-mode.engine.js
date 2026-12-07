@@ -13913,8 +13913,41 @@
   // damit auch Awareness/Spirit/Intelligenz, die Attribute, die heute unter ihrem Matrixgewicht liegen.
   const bbDeckAbwehr=(v)=>{ const a=bbDef(v).antiz; return a?(1-bbR.kontestAntiz)*v.ABWEHR+bbR.kontestAntiz*(a-bbR.antizVersatz):v.ABWEHR; };
   const BB_TO_WORT={abgefangen:"abgefangen",amMann:"am Mann",fehlpass:"Fehlpass",schritt:"Schritte",aus:"Aus",offensivfoul:"Offensivfoul"};
+  // ===================================================================================
+  // BASKETBALL-REGEL "RANG" (07.12., docs/design/basketball-rho-sym-07-12.md). Anlass: mit symmetrischer Aufstellung
+  // (beide Seiten stellen ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,840 auf 0,696, unter die Schranke
+  // 0,75. Diagnose: der Spielerwert streut je Spiel fast so stark wie die Eignung selbst (Signal 26,8 zu Rauschen 25,6), und
+  // der groesste Gleichmacher ist der Beteiligungsboden der Pass-Lotterie (22.11., Maru-Fall): er gab JEDEM Anspielpartner
+  // pauschal die Haelfte des mittleren Passgewichts dazu und verteilte damit Wuerfe unabhaengig vom Koennen.
+  // Zwei Stellschrauben, beide nur Basketball, beide ohne neues Matrixgewicht und ohne neuen rr()-Aufruf:
+  //   rebKappa   Rebound-Gerangel: losGewicht(ZWEITCHANCE) mit Exponent 5 statt 3 -- der bessere Rebounder setzt sich
+  //              oefter durch (Achse 2 des Ausbox-Kommentars), REB_BOXOUT (Achse 1) bleibt.
+  //   bodenNach  der Beteiligungsboden gilt nur noch fuer Mitspieler, die seit `bodenNach` Sekunden Spielzeit nicht mehr
+  //              angespielt wurden -- er holt Zuschauer ins Spiel (Maru-Fall), statt die ganze Verteilung zu verflachen.
+  // Gemessen und verworfen: Pass-Lotterie steiler (USAGE_KAPPA 3 statt 2) hob rho weiter, kostete aber Pp (31,5 statt 20,4 bei
+  // n=12: charisma und speed fielen, torment stieg); Erwartungs-Buchung von Rebounds/Assists (xAnteil wie B2) brachte mit den
+  // beiden Stellschrauben nichts mehr.
+  // Rueckweg: Stempel `seasonState.basketballRegel` (lib/resolve/basketball-regel.ts), Kader-Umschlag
+  // `formatByDisciplineId.basketball`: "defense" = Regel vom 28.11. ohne dieses Paket; "rang" oder fehlend = dieses Paket.
+  // Messhebel `basketballRang("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_RANG_KONSTANTE={an:true, rebKappa:5, bodenNach:60};
+  let BB_RANG={...BB_RANG_KONSTANTE};
+  let BB_RANG_EXPLIZIT=false;
+  // Die Rang-Regel DIESES Spiels (null = Regel ohne Paket). Gesetzt in bbNeuesSpiel.
+  let bbRang=null;
+  // Spielzeit, zu der ein Spieler zuletzt aus der Pass-Lotterie gezogen wurde (WeakMap, kein Spielerfeld: Fingerabdruck).
+  let BB_ANGESPIELT=new WeakMap();
+  function bbRangAn(){
+    if(!bbRegelAn())return false;  // das Paket setzt auf der Defense-Regel auf
+    if(BB_RANG_EXPLIZIT)return BB_RANG.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
+    return f==="defense"?false:BB_RANG.an;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
+    bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
   }
@@ -15825,6 +15858,18 @@
       return vorher;
     },
     basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // BASKETBALL-REGEL "RANG" (07.12.) -- MESSHEBEL, Muster `basketballRegel`: `basketballRang("aus"|"defense"|obj|null)`.
+    // "aus"/"defense" = Rueckweg (Defense-Regel vom 28.11. ohne das Paket), Objekt = Ueberschreibung (flach), null = Spielkonstante
+    // bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRang:(r)=>{
+      const vorher={...BB_RANG,explizit:BB_RANG_EXPLIZIT};
+      BB_RANG_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="defense"||r==="alt")BB_RANG={...BB_RANG_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")BB_RANG={...BB_RANG_KONSTANTE,...r};
+      else BB_RANG={...BB_RANG_KONSTANTE};
+      return vorher;
+    },
+    basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den
@@ -18736,6 +18781,13 @@
     if(boden>0){
       let sw=0; for(const m of mitspieler)sw+=Math.max(0.01,passGewicht(m));
       const zusatz=boden*sw/mitspieler.length;
+      // BASKETBALL-REGEL "RANG" (07.12., s. BB_RANG_KONSTANTE): der Boden nur fuer Mitspieler, die seit `bodenNach` s nicht mehr
+      // angespielt wurden. Ohne die Regel (bbRang null) zeichengleich der alte Aufruf.
+      if(bbRang){
+        const wahl=gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+((fsT-(BB_ANGESPIELT.get(m)||0))>=bbRang.bodenNach?zusatz:0));
+        BB_ANGESPIELT.set(wahl,fsT);
+        return wahl;
+      }
       return gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+zusatz);
     }
     return gewichtetesLosNach(mitspieler,passGewicht);
@@ -21572,7 +21624,8 @@
           // der Faktor exakt 1 und die Zeile rechnerisch nicht vorhanden.
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
-            k=>losGewicht(k.ZWEITCHANCE)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
+            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)

@@ -57,9 +57,9 @@ afterEach(() => {
 const leer = () => { for (const k of SCHALTER) delete process.env[k]; };
 
 describe("Basketball-Regel: Schalter", () => {
-  it("Vorgabe ist 'defense'; puste/alt/aus = Rueckweg; puste-sofort = Notbremse", () => {
+  it("Vorgabe ist 'rang' (seit 07.12.); puste/alt/aus = Rueckweg; puste-sofort = Notbremse", () => {
     leer();
-    expect(basketballRegelSchalter()).toEqual({ regel: "defense", sofort: false });
+    expect(basketballRegelSchalter()).toEqual({ regel: "rang", sofort: false });
     for (const w of ["puste", "alt", "aus", "0", "PUSTE"]) {
       process.env.OLY_BASKETBALL_REGEL = w;
       expect(basketballRegelSchalter(), w).toEqual({ regel: "puste", sofort: false });
@@ -72,20 +72,20 @@ describe("Basketball-Regel: Schalter", () => {
 });
 
 describe("Basketball-Regel: Stempel", () => {
-  it("neues Spiel (nichts gewertet): Regel 'defense' ab Saison 1", () => {
+  it("neues Spiel (nichts gewertet): Regel 'rang' ab Saison 1", () => {
     leer();
     const g = stempleBasketballRegel(spielstand([])) as unknown as { seasonState: { basketballRegel: unknown } };
-    expect(g.seasonState.basketballRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, format: "defense" }] });
-    for (const id of IDS) expect(basketballRegelFuer(g as never, id)).toBe("defense");
+    expect(g.seasonState.basketballRegel).toEqual({ seasonId: "s1", wechsel: [{ ab: null, format: "rang" }] });
+    for (const id of IDS) expect(basketballRegelFuer(g as never, id)).toBe("rang");
   });
 
-  it("laufender Spielstand ohne Stempel: die ganze Saison 'puste', erst der Saisonwechsel bringt 'defense'", () => {
+  it("laufender Spielstand ohne Stempel: die ganze Saison 'puste', erst der Saisonwechsel bringt 'rang'", () => {
     leer();
     const g = stempleBasketballRegel(spielstand(["md-1", "md-2"]));
     for (const id of IDS) expect(basketballRegelFuer(g, id)).toBe("puste");
-    // Neue Saison: der Stempel der alten Saison zaehlt nicht, nichts gewertet -> 'defense'.
+    // Neue Saison: der Stempel der alten Saison zaehlt nicht, nichts gewertet -> 'rang'.
     const neu = stempleBasketballRegel(spielstand([], { basketballRegel: (g as any).seasonState.basketballRegel }, "s2"));
-    expect(basketballRegelFuer(neu, "md-1")).toBe("defense");
+    expect(basketballRegelFuer(neu, "md-1")).toBe("rang");
   });
 
   it("Rueckweg 'puste' wirkt erst ab der naechsten Saison; die laufende Saison behaelt ihre Regel", () => {
@@ -93,19 +93,19 @@ describe("Basketball-Regel: Stempel", () => {
     const s1 = stempleBasketballRegel(spielstand([]));
     process.env.OLY_BASKETBALL_REGEL = "puste";
     const weiter = stempleBasketballRegel(spielstand(["md-1"], { basketballRegel: (s1 as any).seasonState.basketballRegel }));
-    for (const id of IDS) expect(basketballRegelFuer(weiter, id)).toBe("defense");
+    for (const id of IDS) expect(basketballRegelFuer(weiter, id)).toBe("rang");
     const s2 = stempleBasketballRegel(spielstand([], {}, "s2"));
     expect(basketballRegelFuer(s2, "md-1")).toBe("puste");
   });
 
-  it("Notbremse 'puste-sofort': ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten 'defense'", () => {
+  it("Notbremse 'puste-sofort': ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten 'rang'", () => {
     leer();
     const s1 = stempleBasketballRegel(spielstand([]));
     process.env.OLY_BASKETBALL_REGEL = "puste-sofort";
     const g = stempleBasketballRegel(spielstand(["md-1", "md-2"], { basketballRegel: (s1 as any).seasonState.basketballRegel }));
-    expect((g as any).seasonState.basketballRegel.wechsel).toEqual([{ ab: null, format: "defense" }, { ab: "md-3", format: "puste" }]);
-    expect(basketballRegelFuer(g, "md-1")).toBe("defense");
-    expect(basketballRegelFuer(g, "md-2")).toBe("defense");
+    expect((g as any).seasonState.basketballRegel.wechsel).toEqual([{ ab: null, format: "rang" }, { ab: "md-3", format: "puste" }]);
+    expect(basketballRegelFuer(g, "md-1")).toBe("rang");
+    expect(basketballRegelFuer(g, "md-2")).toBe("rang");
     expect(basketballRegelFuer(g, "md-3")).toBe("puste");
     // Idempotent.
     expect(stempleBasketballRegel(g)).toBe(g);
@@ -124,8 +124,8 @@ describe("Basketball-Regel: Stempel", () => {
 describe("Basketball-Regel: Umschlag, Hash, Buchung", () => {
   it("der Umschlag traegt Puste- und Defense-Regel in einem Wert", () => {
     leer();
-    expect(basketballFormatFuer(spielstand([]), "md-1")).toBe("defense");
-    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "basketball")).toMatchObject({ basketball: "defense", spielzeit: "kurz" });
+    expect(basketballFormatFuer(spielstand([]), "md-1")).toBe("rang");
+    expect(arenaFormatByDisciplineId(spielstand([]), "md-1", "basketball")).toMatchObject({ basketball: "rang", spielzeit: "kurz" });
     // Laufender Spielstand von vor dem 28.11.: Puste-Regel ohne Defense.
     expect(arenaFormatByDisciplineId(spielstand(["md-1"]), "md-2", "basketball")).toMatchObject({ basketball: "neu", spielzeit: "alt" });
     // Puste-Rueckweg schaltet beides ab.

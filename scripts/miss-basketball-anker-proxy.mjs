@@ -14,6 +14,8 @@ import { oeffneNodeSeite } from "./lib/node-arena-seite.mjs";
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const DEFENSE = process.argv.includes("--defense");
+// --rang (07.12., docs/design/basketball-rho-sym-07-12.md): "alt" = Regel "defense" (ohne Rang-Paket), "neu" = Regel "rang".
+const RANG = process.argv.includes("--rang");
 const SPIELE = Number(args[0] || 96);
 const TAGE = Number(args[1] || 400);
 const GROESSEN = String(args[2] || "2,3,4,5,6").split(",").map(Number);
@@ -37,7 +39,8 @@ for (const g of GROESSEN) {
   const aus = {};
   for (const regel of ["alt", "neu"]) {
     // --defense (28.11., docs/design/basketball-bau-28-11.md): "alt" = Regel "puste" (ohne Defense), "neu" = Regel "defense".
-    if (DEFENSE) await seite.evaluate((r) => window.__arena.basketballRegel(r), regel === "alt" ? "puste" : null);
+    if (RANG) await seite.evaluate((r) => window.__arena.basketballRang(r), regel === "alt" ? "aus" : null);
+    else if (DEFENSE) await seite.evaluate((r) => window.__arena.basketballRegel(r), regel === "alt" ? "puste" : null);
     else await seite.evaluate((r) => window.__arena.basketballPuste(r), regel === "alt" ? "alt" : null);
     const x = await seite.evaluate(([n, fam, j]) => window.__arena.disziplinProbe("basketball", { n, kaderFamilie: fam, jeSeite: j }), [SPIELE, kader.familie, g]);
     const spiele = [];

@@ -13,6 +13,8 @@ import { ladeKaderFamilieAusDatei } from "./lib/rangtreue-messung.mjs";
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const DEFENSE = process.argv.includes("--defense");
+// --rang (07.12., docs/design/basketball-rho-sym-07-12.md): "alt" = Regel "defense" (ohne Rang-Paket), "neu" = Regel "rang".
+const RANG = process.argv.includes("--rang");
 const SPIELE = Number(args[0] || 48);
 const GROESSEN = String(args[1] || "2,4,6").split(",").map(Number);
 const familie = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json")).familie;
@@ -31,7 +33,8 @@ for (const v of familie) {
   if (process.env.OLY_FORM_MODUS) A.formModusMessung(process.env.OLY_FORM_MODUS);
   for (const g of GROESSEN) for (const regel of ["alt", "neu"]) {
     // --defense (28.11.): "alt" = Regel "puste" (ohne Defense), "neu" = Regel "defense".
-    if (DEFENSE) A.basketballRegel(regel === "alt" ? "puste" : null); else A.basketballPuste(regel === "alt" ? "alt" : null);
+    if (RANG) A.basketballRang(regel === "alt" ? "aus" : null);
+    else if (DEFENSE) A.basketballRegel(regel === "alt" ? "puste" : null); else A.basketballPuste(regel === "alt" ? "alt" : null);
     kontext.fenster.__olyNodeArg = JSON.stringify([SPIELE, g]);
     const spiele = JSON.parse(vm.runInContext(
       "(() => { const [n, g] = JSON.parse(window.__olyNodeArg); const r = window.__arena.feldspielProbe('basketball', { n, jeSeite: g }); return JSON.stringify(r.spiele.map((s) => s.seiten)); })()",
@@ -39,7 +42,7 @@ for (const v of familie) {
     const k = `${g}|${regel}`;
     (marge[k] ??= []).push(...spiele);
   }
-  A.basketballPuste(null); if (A.basketballRegel) A.basketballRegel(null);
+  A.basketballPuste(null); if (A.basketballRegel) A.basketballRegel(null); if (A.basketballRang) A.basketballRang(null);
   kontext.aufraeumen();
 }
 for (const g of GROESSEN) {

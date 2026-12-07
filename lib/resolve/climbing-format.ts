@@ -177,7 +177,7 @@ export type ArenaFormatByDisciplineId = {
   hockeyModus?: "shootout";
   /** Football (30.11., docs/design/football-goalline-bau-30-11.md): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft (Stempel `formatVarianten`, `footballFormatUmschlag`). */
   footballFormat?: "goalline";
-  /** Puste- und Defense-Regel in einem Wert (28.11., lib/resolve/basketball-regel.ts): "alt" | "neu" | "defense". */
+  /** Puste-, Defense- und Rang-Regel in einem Wert (28.11./07.12., lib/resolve/basketball-regel.ts): "alt" | "neu" | "defense" | "rang". */
   basketball?: BasketballFormat;
   breaking?: BreakingFormat;
   /** WERTUNG EIN MASS (0b/0h, 28.11., lib/resolve/wertung-ein-mass.ts): nur fuer Fechten, Tennis, Zeitfahren, Gewichtheben, Breaking. */

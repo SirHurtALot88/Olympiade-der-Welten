@@ -994,7 +994,7 @@ export function ppFuerArenaBoxscoreEintrag(input: {
    * Basketball kennt zusaetzlich "defense" (28.11.), Hockey "rollen" (28.11.): teilen die PPS-Referenz mit "neu", nur die
    * C2-Anker unterscheiden sich.
    */
-  regel?: "alt" | "neu" | "defense" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt";
+  regel?: "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt";
   deckel?: boolean;
   /**
    * DAUER NACH KADERGROESSE (30.11., lib/resolve/dauer-nach-kadergroesse.ts): Spieltag mit der Blockzahl nach k -- die Roh-Summen sind
@@ -1028,7 +1028,8 @@ export function ppFuerArenaBoxscoreEintrag(input: {
     modus: input.ppSkala,
     playerCount: input.playerCount,
     // Spieltag mit alter Regel bzw. altem Format: die alten Anker (gezeigt = gebucht). Basketball: "neu" (Puste ohne
-    // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketball`.
+    // Defense, 22.11.) -> `basketballDefenseAlt`, "alt" -> `basketballPusteAlt`, "defense" -> `basketballRangAlt` (07.12.),
+    // "rang" -> `basketball`.
     variante:
       (input.disciplineId === "basketball" || input.disciplineId === "gewichtheben" || input.disciplineId === "hockey") && regel === "spielzeitAlt"
         ? // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): Spieltag mit der alten Spielzeit -> die Anker davor (`<d>SpielzeitAlt`).
@@ -1046,6 +1047,9 @@ export function ppFuerArenaBoxscoreEintrag(input: {
         : // HOCKEY-ROLLEN (28.11.): "neu" (Torwart-Regel ohne Rollen) -> `hockeyRollenAlt`, "rollen" -> `hockey`.
           input.disciplineId === "hockey" && regel === "neu"
           ? "rollenAlt"
+        : // BASKETBALL-REGEL "RANG" (07.12.): "defense" (Regel vom 28.11.) -> `basketballRangAlt`, "rang" -> `basketball`.
+          input.disciplineId === "basketball" && regel === "defense"
+          ? "rangAlt"
         : input.disciplineId === "basketball" && regel === "neu"
           ? "defenseAlt"
           : input.disciplineId === "basketball" && regel === "alt"

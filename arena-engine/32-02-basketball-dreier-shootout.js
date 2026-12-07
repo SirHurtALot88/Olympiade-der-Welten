@@ -601,6 +601,18 @@
       return vorher;
     },
     basketballRegelKonstante:()=>JSON.parse(JSON.stringify(BB_REGEL_KONSTANTE)),
+    // BASKETBALL-REGEL "RANG" (07.12.) -- MESSHEBEL, Muster `basketballRegel`: `basketballRang("aus"|"defense"|obj|null)`.
+    // "aus"/"defense" = Rueckweg (Defense-Regel vom 28.11. ohne das Paket), Objekt = Ueberschreibung (flach), null = Spielkonstante
+    // bzw. Kader-Umschlag. Liefert den vorherigen Stand zurueck.
+    basketballRang:(r)=>{
+      const vorher={...BB_RANG,explizit:BB_RANG_EXPLIZIT};
+      BB_RANG_EXPLIZIT=r!=null;
+      if(r==="aus"||r==="defense"||r==="alt")BB_RANG={...BB_RANG_KONSTANTE,an:false};
+      else if(r&&typeof r==="object")BB_RANG={...BB_RANG_KONSTANTE,...r};
+      else BB_RANG={...BB_RANG_KONSTANTE};
+      return vorher;
+    },
+    basketballRangKonstante:()=>({...BB_RANG_KONSTANTE}),
     // BASKETBALL-DREIER-SHOOTOUT (29.11.) -- MESSHEBEL, Muster `hockeyModus`: `basketballFormat("dreier"|"standard"|obj|null)`.
     // "dreier" = der Dreier-Shootout fuer jedes Basketballspiel, "standard" = das Feldspiel, Objekt = Dreier-Shootout mit
     // Konstanten-Ueberschreibung (flach; `rezept`, `kanal`, `durchgaenge` werden gemischt; `wertung:"team"|"solo"` waehlt den

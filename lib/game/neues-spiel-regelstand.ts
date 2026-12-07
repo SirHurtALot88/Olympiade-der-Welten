@@ -142,7 +142,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
     const hockey = hockeyFormatFuer(g);
     formate.push(hockey === "rollen" ? "Hockey mit Torwart und Rollen" : hockey === "neu" ? "Hockey mit Torwart" : "Hockey wie bisher");
     const basket = basketballFormatFuer(g);
-    formate.push(basket === "defense" ? "Basketball Puste und Defense" : basket === "neu" ? "Basketball Puste" : "Basketball wie bisher");
+    formate.push(basket === "rang" ? "Basketball Puste, Defense und Rangtreue" : basket === "defense" ? "Basketball Puste und Defense" : basket === "neu" ? "Basketball Puste" : "Basketball wie bisher");
     formate.push(ZEITFAHREN_TEXT[zeitfahrenStreckeFuer(g)] ?? "Zeitfahren");
     formate.push(TAKESHI_TEXT[takeshiKursFuer(g)] ?? "Takeshi");
     const buehne = (["showcase", "wettessen", "speed-schach"] as const).filter((d) => buehneInhaltFuer(g, d) === "neu");

@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "7149de1b9551",
+    "hash": "4d715e0e0437",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -27,6 +27,10 @@
     },
     "BASKETBALL-DEFENSE-ALT": {
       "hash": "b10903296381",
+      "eintraege": 3
+    },
+    "BASKETBALL-RANG-ALT": {
+      "hash": "636baebe474f",
       "eintraege": 3
     },
     "HOCKEY-ROLLEN-ALT": {
@@ -140,9 +144,9 @@
     "spiele battlefield 1": "6fd05e8e22a7",
     "spiele battlefield 7": "6fd05e8e22a7",
     "spiele battlefield 42": "6fd05e8e22a7",
-    "spiele basketball 1": "958c1504c74c",
-    "spiele basketball 7": "74bc5c503454",
-    "spiele basketball 42": "2129ca6a3ebe",
+    "spiele basketball 1": "ea7611d60e8f",
+    "spiele basketball 7": "2f88474265c5",
+    "spiele basketball 42": "6586a572f3c5",
     "spiele football 1": "d0737860e9c3",
     "spiele football 7": "98f1313650e5",
     "spiele football 42": "f21967b5042d",
@@ -242,6 +246,9 @@
     "spiele basketball/defense-alt 1": "1dcbd995722b",
     "spiele basketball/defense-alt 7": "4aa24b3936d0",
     "spiele basketball/defense-alt 42": "0478707f7e77",
+    "spiele basketball/rang-alt 1": "958c1504c74c",
+    "spiele basketball/rang-alt 7": "74bc5c503454",
+    "spiele basketball/rang-alt 42": "2129ca6a3ebe",
     "spiele hockey/rollen-alt 1": "1e83d67c8161",
     "spiele hockey/rollen-alt 7": "86de5c3617bf",
     "spiele hockey/rollen-alt 42": "d7bf5303d471",
