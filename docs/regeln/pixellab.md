@@ -24,6 +24,17 @@ die GMs und ALLE benötigten für die Sponsoren! Bitte GMs und Sponsoren reviewe
   für Bestellungen nicht benutzt, solange das nicht behoben ist.
 - Stand GMs, Sponsoren, Items: `docs/design/pixellab-gm-sponsor-items-07-12.md`.
 
+## Haut, Ausschnitt, knappe Kleidung: ausdrücklich erlaubt, cool statt sexualisiert (Chris, 07.12.)
+
+Wörtlich: „tiefer Ausschnitt, knappe Klamotten und so, das ist auch genauso gewünscht. Das wollen wir ja auch bei den
+Pixelfiguren, weil wir ja teilweise Charaktere haben, die viel Haut zeigen und etwas sexier unterwegs sind. Und wir wollen halt
+diese Power, diese Selbstbestimmtheit der Frau. Sie kann anziehen, was sie will und sich darin wohlfühlen etc. Wir wollen halt
+nicht sexualisieren, sondern die sollen halt cool aussehen.“
+
+- Zeigt das Originalbild viel Haut, Ausschnitt oder knappe Kleidung, übernimmt die Figur bzw. das Porträt das. Kein Grund für
+  eine Neubestellung und kein QS-Mangel; nicht „entschärfen“.
+- Haltung und Ausdruck: selbstbewusst, stark, cool (Pose, Blick, Auftreten), nicht anzüglich inszeniert.
+
 ## PixelLab-Tod-Animationen: zum Charakter passend wählen, nicht generisch kippen lassen
 
 Chris am 07.11., im Kontext der 360-Charaktere-Animationsreparatur, wörtlich: „Generell darfst du
