@@ -4526,6 +4526,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRAININGS_WUNSCH (07.12., lib/resolve/trainings-wunsch.ts): Wechselliste der laufenden Saison. */
   trainingsWunsch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GAST_RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): Wechselliste der laufenden Saison. */
+  gastRueckfall?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * LAUFENDE GEBAEUDE-BAUTEN je Team und Gebaeude (07.12., `lib/facilities/facility-bauzeit.ts`). Die Stufe im Bestand (`teamFacilities`) bleibt
    * bis zur Fertigstellung die alte; der Eintrag verschwindet beim Buchen des Spieltags, an dem die Bauzeit ablaeuft. Laeuft ueber den Saisonwechsel weiter.

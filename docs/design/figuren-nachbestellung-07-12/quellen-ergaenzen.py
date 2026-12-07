@@ -5,7 +5,7 @@ python3 -I docs/design/figuren-nachbestellung-07-12/quellen-ergaenzen.py"""
 import json, os
 HIER = os.path.dirname(os.path.abspath(__file__)); W = os.path.abspath(os.path.join(HIER, "..", "..", ".."))
 alle = {}
-for name in ("tode-protokoll", "klein-protokoll", "klein-protokoll-neue-gruppe", "zweit-protokoll", "nord-protokoll", "nord2-protokoll"):
+for name in ("tode-protokoll", "klein-protokoll", "klein-protokoll-neue-gruppe", "zweit-protokoll", "nord-protokoll", "nord2-protokoll", "lauf-protokoll"):
     for e in json.load(open(os.path.join(HIER, name + ".json"))):
         if e.get("status") != "completed": continue
         alle.setdefault(e["slug"], {})[f"{e['art']}-{e['richtung']}"] = {

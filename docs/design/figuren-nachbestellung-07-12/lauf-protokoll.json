@@ -1,0 +1,427 @@
+[
+ {
+  "slug": "lumen-serene",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "4a867278-bbfd-4151-be0d-3db77864bb15",
+  "frames": 16,
+  "jobs": [
+   "7ebedda9-6095-4580-a587-edf4b18ebfcf"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in gliding steps, the wings folded and still behind her, her hands relaxed at her sides, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a dark-haired angel woman with short dark hair, two large cream feathered wings folded behind her and a long white dress",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "4a867278-bbfd-4151-be0d-3db77864bb15",
+  "frames": 16,
+  "jobs": [
+   "3f914bfa-4d64-4d62-b252-297e94e91c26"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in gliding steps, the wings folded and still behind her, her hands relaxed at her sides, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a dark-haired angel woman with short dark hair, two large cream feathered wings folded behind her and a long white dress",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "4a867278-bbfd-4151-be0d-3db77864bb15",
+  "frames": 16,
+  "jobs": [
+   "733acc54-8b5d-4be6-a4b7-e2f1c581d624"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in gliding steps, the wings folded and still behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "an angel woman seen from directly behind: short dark hair, two large cream feathered wings folded behind her, a long white dress",
+  "pose": "standing with her back to the camera, wings folded behind her",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kelektros",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+  "frames": 16,
+  "jobs": [
+   "b97ea7f1-f4e8-4be8-9754-fee969edd864"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low behind it, the blue core glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a black winged dragon standing upright on two legs with a steadily glowing blue core on its chest, two large dark bat wings and a long tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kelektros",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+  "frames": 16,
+  "jobs": [
+   "86dc7c24-7c5c-47f8-96f6-4aa3279a0893"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low behind it, the blue core glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a black winged dragon standing upright on two legs with a steadily glowing blue core on its chest, two large dark bat wings and a long tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kelektros",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+  "frames": 16,
+  "jobs": [
+   "cf79c6d1-83ab-4762-84ec-b6acd6aee7e7"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a black winged dragon seen from directly behind: two large dark bat wings held open behind it, a long tail, a horned head",
+  "pose": "standing with its back to the camera, wings held open",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "katniss",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+  "frames": 16,
+  "jobs": [
+   "43724e34-eef8-414d-9f16-4bfbe4c98b6d"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle, arms swinging naturally, the long cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a blonde woman with long wavy hair in ornate red and green armor with a long dark red cape",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "katniss",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+  "frames": 16,
+  "jobs": [
+   "3f6e3d03-a974-4379-9f38-33a2a2da5d82"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle, arms swinging naturally, the long cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a blonde woman with long wavy hair in ornate red and green armor with a long dark red cape",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "katniss",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+  "frames": 16,
+  "jobs": [
+   "a3a7f0ff-c6e8-44aa-9478-e006390948c3"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle, arms swinging naturally, the long cape swaying, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a blonde woman seen from directly behind: long wavy blonde hair, a long dark red cape over ornate armor",
+  "pose": "standing with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+  "frames": 16,
+  "jobs": [
+   "740eb79e-a15d-4efc-a15e-4a4515462d8f"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, the cyan lights glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a heavy silver armored robot with spiked shoulder plates, glowing cyan eyes and a cyan chest core",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+  "frames": 16,
+  "jobs": [
+   "5cc54968-52b4-4d88-8f35-71d1bcd20d06"
+  ],
+  "guthaben_vorher": 2942.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, the cyan lights glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a heavy silver armored robot with spiked shoulder plates, glowing cyan eyes and a cyan chest core",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+  "frames": 16,
+  "jobs": [
+   "1f401f25-3429-488a-8262-31702f3b2a5b"
+  ],
+  "guthaben_vorher": 2937.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a heavy silver armored robot seen from directly behind: a silver armored back, spiked shoulder plates, a rounded helmet",
+  "pose": "standing with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bearington",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "6f29e0cc-c198-47b6-a84a-764415d3ac8b",
+  "frames": 16,
+  "jobs": [
+   "6b00e379-0935-440e-83ca-621e34acd9ed"
+  ],
+  "guthaben_vorher": 2937.04619942709,
+  "text": "waddles forward with a calm steady walking cycle, the short arms swinging naturally, the frying pan staying on its back, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pink teddy bear standing upright with big black eyes, a blue bow tie and a black frying pan on its back",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bearington",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "6f29e0cc-c198-47b6-a84a-764415d3ac8b",
+  "frames": 16,
+  "jobs": [
+   "3678b89f-7e1a-47d1-957f-f33bdd626c88"
+  ],
+  "guthaben_vorher": 2936.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: waddles away from the camera with a calm steady walking cycle, the short arms swinging naturally, the frying pan staying on its back, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pink teddy bear seen from directly behind: a round pink back, round ears, a black frying pan on its back",
+  "pose": "standing with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "reefstrike",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+  "frames": 16,
+  "jobs": [
+   "bc2d3de4-a622-456e-aac1-c3a6134bc465"
+  ],
+  "guthaben_vorher": 2936.04619942709,
+  "text": "walks forward with a calm steady walking cycle, the bandaged fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a muscular blue-grey shark-headed man in a cream robe with a rope belt, bandaged fists and a shark tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "reefstrike",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+  "frames": 16,
+  "jobs": [
+   "6959b4ed-bc11-430f-82dd-47f0a8b4850a"
+  ],
+  "guthaben_vorher": 2936.04619942709,
+  "text": "walks forward with a calm steady walking cycle, the bandaged fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a muscular blue-grey shark-headed man in a cream robe with a rope belt, bandaged fists and a shark tail",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "reefstrike",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+  "frames": 16,
+  "jobs": [
+   "cca44b95-db0d-4913-9d7b-dcbe3e8ff663"
+  ],
+  "guthaben_vorher": 2936.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle, the fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a muscular shark-headed man seen from directly behind: a dorsal fin on his head, a broad muscular back in a cream robe with a rope belt, a shark tail",
+  "pose": "standing with his back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lyselith",
+  "art": "walk2",
+  "name": "walk2",
+  "richtung": "east",
+  "gid": "7dd272fb-d951-4f1e-ac05-e7f87ae2033f",
+  "frames": 16,
+  "jobs": [
+   "907abae6-04e3-4784-9845-0be6c12031c2"
+  ],
+  "guthaben_vorher": 2930.04619942709,
+  "text": "walks forward with a calm steady walking cycle, the big sword held still at her side, the red cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a blonde elf woman with pointed ears in golden plate armor and a long red cape, a big sword with green runes at her side",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "treantos",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+  "frames": 16,
+  "jobs": [
+   "e0bb5f9d-4710-4cb9-83fd-9b1c2885de10"
+  ],
+  "guthaben_vorher": 2928.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, the green glow steady, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking tree golem with a bark body, green moss and leaves on its shoulders and glowing green runes",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "treantos",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+  "frames": 16,
+  "jobs": [
+   "ab963f51-e611-4465-ba59-b600082416a3"
+  ],
+  "guthaben_vorher": 2928.04619942709,
+  "text": "walks forward with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, the green glow steady, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking tree golem with a bark body, green moss and leaves on its shoulders and glowing green runes",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "treantos",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+  "frames": 16,
+  "jobs": [
+   "ccd2a053-fd7b-47e6-bfac-857167bd63a8"
+  ],
+  "guthaben_vorher": 2927.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking tree golem seen from directly behind: a broad bark back covered in green moss and leaves, thick arms",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "italo-delta",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "e3a73add-1388-4acd-9a03-6e24cccb1457",
+  "frames": 16,
+  "jobs": [
+   "9962a835-5944-4152-9ad5-ce3740155829"
+  ],
+  "guthaben_vorher": 2927.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a relaxed steady walking cycle, arms swinging naturally, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a man seen from directly behind: short black hair, a blue jacket, dark trousers",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sister-ilora",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "south",
+  "gid": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+  "frames": 16,
+  "jobs": [
+   "eca21aad-79a2-4936-a627-9e0b7f4a4861"
+  ],
+  "guthaben_vorher": 2920.04619942709,
+  "text": "walks forward with a calm steady shuffling walking cycle, the arms hanging loosely at her sides, the hands relaxed, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pale zombie nurse woman with blond hair, a blood-stained white shirt and a black skirt, hands hanging relaxed with a few small faint sparks",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sister-ilora",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "eef84aaa-165a-4cd1-aa06-d6f0e604cc88",
+  "frames": 16,
+  "jobs": [
+   "a1b0a8d7-c334-43a8-99e0-889358a85ae5"
+  ],
+  "guthaben_vorher": 2918.04619942709,
+  "text": "walks forward with a calm steady shuffling walking cycle, the arms hanging loosely at her sides, the hands relaxed, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pale zombie nurse woman with blond hair, a blood-stained white shirt and a black skirt, hands hanging relaxed with a few small faint sparks",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+  "frames": 16,
+  "jobs": [
+   "97f725fb-271e-4abe-8876-25ae245aef02"
+  ],
+  "guthaben_vorher": 2918.04619942709,
+  "text": "walks forward with a calm steady walking cycle, the arms swinging naturally, the hands relaxed, the feathers of the mantle swaying, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a tribal feathered priestess with a tall feathered headdress, long dark brown hair, a fur and teal feather mantle, wide sleeves and a long layered skirt",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ }
+]

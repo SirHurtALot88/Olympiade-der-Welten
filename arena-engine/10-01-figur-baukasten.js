@@ -2583,10 +2583,50 @@
   const ANIBILDER={walk:9,slash:6,shoot:13,hurt:6};
 
   // Blickrichtung aus der Bewegung: 0 hinten, 1 links, 2 vorn, 3 rechts.
+  // `u.vizBlick` (0..3) setzt nur ein Zeichen-Stellvertreter (das Sprite-Argument der Bahn, nie ein
+  // Spieler- oder Laeuferobjekt): der Aufrufer kennt die Richtung dann schon aus der Bewegung (mit
+  // Hysterese, s. blickAusWinkel) -- auch fuer eine STEHENDE Figur, die in Laufrichtung schauen soll.
   function blickAus(u){
+    if(u.vizBlick!=null&&u.vizBlick>=0&&u.vizBlick<=3)return u.vizBlick;
     if(Math.abs(u.vx||0)>Math.abs(u.vy||0)*1.2)return (u.vx||0)<0?1:3;
     if(Math.abs(u.vy||0)>2)return (u.vy||0)<0?0:2;
     return u.side%2===0?3:1; // Pod: Seite 0/2 links, 1/3 rechts (bfPodHome); im Duell wie side===0
+  }
+  // BLICKRICHTUNG AUS EINEM BEWEGUNGSWINKEL, MIT HYSTERESE (07.12., Chris live in der Staffel: "models
+  // laufen zum teil falsch rum"). Eingang ist die Bewegungsrichtung auf dem BILDSCHIRM (tx,ty; y nach
+  // unten), Ausgang die naechstliegende Blickrichtung im blickAus()-Schluessel. Damit eine Figur in der
+  // Kurve nicht an der Sektorgrenze hin- und herflackert, bleibt die zuletzt gezeigte Richtung stehen,
+  // bis der Winkel BLICK_HYSTERESE ueber die Grenze hinaus ist. Die Erinnerung liegt in einer WeakMap
+  // NEBEN dem Laeufer (kein Feld am Objekt, Wertungs-Fingerabdruck unberuehrt), kein rr(), kein Zufall.
+  //
+  // VORBEREITET FUER ACHT RICHTUNGEN: gerechnet wird in BLICK_STUFEN Sektoren (Index k, 0 = Osten,
+  // im Uhrzeigersinn auf dem Bildschirm: 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO bei acht). Heute gibt
+  // es je Figur nur vier Richtungen, BLICK_STUFEN ist darum 4. Kommen die Diagonalen (SO/NO, West =
+  // gespiegelt), wird BLICK_STUFEN 8 und der Zeichner fragt `blickSektor()` nach k; fuer jede Figur
+  // OHNE Diagonal-Streifen faellt BLICK_8_AUF_4 auf die naechste der vier Richtungen zurueck (die
+  // Diagonale nach der Waagerechten, weil Laeufer auf der Bahn ueberwiegend seitlich laufen).
+  const BLICK_STUFEN=4;
+  const BLICK_HYSTERESE=0.24;                       // rad (~14 Grad) ueber die Sektorgrenze hinaus
+  const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
+  const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
+  const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
+  function blickSektor(w,kVorher,n){
+    const breite=2*Math.PI/n;
+    const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    return ((Math.round(w/breite)%n)+n)%n;
+  }
+  // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
+  // Bildschirm. Ohne verwertbare Richtung (Betrag ~0) bleibt die zuletzt gezeigte stehen.
+  function blickAusWinkel(traeger,tx,ty){
+    const n=BLICK_STUFEN;
+    let m=traeger?blickMerk.get(traeger):null;
+    if(m&&m.n!==n)m=null;
+    if(!(Math.abs(tx)+Math.abs(ty)>1e-9)||!isFinite(tx)||!isFinite(ty))
+      return m?(n===8?BLICK_8_AUF_4[m.k]:BLICK_4_AUS_SEKTOR[m.k]):3;
+    const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
+    if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
+    return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind
