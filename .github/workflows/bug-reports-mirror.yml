@@ -54,7 +54,7 @@ jobs:
           echo "anzahl=$anzahl" >> "$GITHUB_OUTPUT"
 
       - name: Bestehenden Spiegel holen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: bug-reports
           path: spiegel
