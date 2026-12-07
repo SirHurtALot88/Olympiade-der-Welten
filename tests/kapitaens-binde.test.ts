@@ -27,7 +27,7 @@ import {
   kapitaensVorschlag,
   kapitaensVorstandsDaempfung,
 } from "@/lib/morale/kapitaens-binde";
-import { kapitaensFormFuer, kapitaensFormSeite, kapitaensKarteAusAuswahl, kapitaensMomentFuer } from "@/lib/morale/kapitaens-form";
+import { kapitaensFormFaktor, kapitaensFormFuer, kapitaensFormSeite, kapitaensKarteAusAuswahl, kapitaensMomentFuer } from "@/lib/morale/kapitaens-form";
 import { kapitaensMoralUrsachen } from "@/lib/morale/player-morale-service";
 import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 
@@ -161,13 +161,13 @@ describe("Form im Formkanal: gezeigt = gebucht", () => {
     const seite = kapitaensFormSeite(mit, "T-H1", "s1-md-1", "speed-schach", "d1")!;
     expect(seite.rivale).toBe(true);
     expect(seite.kapitaenAufgestellt).toBe(true);
-    const nerven = kapitaensBindeFuer(mit, "T-H1", "s1-md-1")!.profil.stufen.nerven * 0.3;
-    expect(seite.jeSpieler.get("p-runo")!.nerven).toBeCloseTo(nerven, 1);
+    const nerven = kapitaensBindeFuer(mit, "T-H1", "s1-md-1")!.profil.stufen.nerven * 0.3 * kapitaensFormFaktor("speed-schach");
+    expect(seite.jeSpieler.get("p-runo")!.nerven).toBe(Math.round(nerven * 10) / 10);
     const ohne = mitAufstellung(g0, ["p-runo", "p-devlish"]);
     expect(kapitaensFormSeite(ohne, "T-H1", "s1-md-1", "speed-schach", "d1")!.jeSpieler.get("p-runo")!.nerven).toBe(Math.round((nerven / 2) * 10) / 10);
   });
 
-  it("Kapitaens-Karte nur fuer Farbtraeger, Deckel +3,0 je Spieler", () => {
+  it("Kapitaens-Karte nur fuer Farbtraeger, Disziplin-Faktor, Deckel +3,0 je Spieler", () => {
     const g0 = setTeamCaptain(kapitaensStand(), "T-H1", "p-vision");
     const mit = mitAufstellung(g0, ["p-vision", "p-runo"], { farbe: "blue", wert: 4 });
     const seite = kapitaensFormSeite(mit, "T-H1", "s1-md-1", "speed-schach", "d1")!;
@@ -176,9 +176,12 @@ describe("Form im Formkanal: gezeigt = gebucht", () => {
     const runo = seite.jeSpieler.get("p-runo")!;
     expect(vision.farbtraeger).toBe(true);
     expect(runo.plan).toBe(0);
-    // Vision: Spielplan +2,0 und Nerven +1,5 = 3,5, gedeckelt 3,0
-    expect(vision.roh).toBe(3.5);
-    expect(vision.summe).toBe(3);
+    // Vision: Spielplan 5 x 0,4 und Nerven 5 x 0,3, je mal Disziplin-Faktor; ueber +3,0 gedeckelt.
+    const f = kapitaensFormFaktor("speed-schach");
+    const roh = Math.round(2 * f * 10) / 10 + Math.round(1.5 * f * 10) / 10;
+    expect(vision.roh).toBeCloseTo(roh, 6);
+    expect(vision.summe).toBe(Math.min(3, Math.round(roh * 10) / 10));
+    expect(vision.gedeckelt).toBe(roh > 3);
     expect(kapitaensMomentFuer(mit, "T-H1", "s1-md-1", "speed-schach", "d1")?.art).toBe("nerven");
   });
 

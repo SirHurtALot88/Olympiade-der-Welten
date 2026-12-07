@@ -17,6 +17,7 @@ import {
   type KapitaensBinde,
 } from "@/lib/morale/kapitaens-binde";
 import { kapitaensBilanzDesTeams } from "@/lib/morale/kapitaens-bilanz";
+import { kapitaensFormFaktor } from "@/lib/morale/kapitaens-form";
 import {
   besteKapitaensWirkung,
   fuehrungswertAlt,
@@ -44,7 +45,8 @@ export function ton(x: number): "plus" | "minus" | "null" {
 
 /** Wirkung einer Stufe als Klartext in ihrer Einheit (Mockup `eff`). */
 export function wirkungsText(key: KapitaensWirkungKey, stufe: number): string {
-  const v = kapitaensWirkungsWert(key, stufe);
+  // Form-Wirkungen tragen den Disziplin-Faktor (Standard der Tabelle `kapitaens-form-faktoren.json`): gezeigt = gebucht.
+  const v = kapitaensWirkungsWert(key, stufe) * (key === "plan" || key === "nerven" ? kapitaensFormFaktor(null) : 1);
   switch (key) {
     case "rueckhalt":
       return `Moralverlust je Ereignis ${vz(-v, 1)}`;
@@ -169,7 +171,8 @@ export function sortiereKandidaten(zeilen: KapitaensKandidat[], key: KapitaensSo
 
 /** Hinweis unter dem Profil: Form-Deckel, Kapitaen auf dem Platz, Preis eines Wechsels. Geschlechtsrichtig, ohne Pronomen bei neutral. */
 export function formHinweis(gameState: GameState, teamId: string, kandidat: KapitaensKandidat): { roh: number; gedeckelt: number; text: string } {
-  const roh = Math.max(0, kapitaensWirkungsWert("plan", kandidat.profil.stufen.plan)) + Math.max(0, kapitaensWirkungsWert("nerven", kandidat.profil.stufen.nerven));
+  const f = kapitaensFormFaktor(null);
+  const roh = Math.max(0, kapitaensWirkungsWert("plan", kandidat.profil.stufen.plan) * f) + Math.max(0, kapitaensWirkungsWert("nerven", kandidat.profil.stufen.nerven) * f);
   const gedeckelt = Math.min(KAPITAENS_FORM_MAX, roh);
   const deckel = roh > KAPITAENS_FORM_MAX ? ` (hier ${vz(roh)}, gedeckelt auf ${vz(gedeckelt)})` : ` (hier ${vz(roh)})`;
   const status = kapitaensWechselStatus(gameState, teamId);

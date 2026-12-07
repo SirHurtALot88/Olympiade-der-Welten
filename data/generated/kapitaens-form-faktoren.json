@@ -1,0 +1,32 @@
+{
+  "hinweis": "Faktor je Disziplin auf Spielplan und Nervenstaerke des Saison-Kapitaens (lib/morale/kapitaens-form.ts). Konzept 07.12. Abschnitt 4: liegt eine Disziplin in der Einfluss-Messung (scripts/miss-kapitaens-form.mjs --node, +3,0 Form auf alle Aufgestellten) ueber 3 Prozentpunkten Siegquote, wird dort der Wert je Stufe halbiert. Messung 07.12. (10 Spiele x 3 Paarungen x Seitentausch): 15 von 20 Disziplinen ueber 3 pp (bis 30 pp), die uebrigen vier gesaettigt (Kontrolle 100 %) oder Mini-DM (Pod). Deshalb gilt die Halbierung fuer alle (standard 0,5); Spielplan wirkt damit 0,2 und Nervenstaerke 0,15 Form je Stufe, zusammen hoechstens +1,75. Messwerte: docs/design/kapitaen-bau-07-12.md Abschnitt 5.",
+  "standard": 0.5,
+  "jeDisziplin": {},
+  "messung07_12": {
+    "form": 3,
+    "spiele": 10,
+    "paarungen": 3,
+    "verschiebungPp": {
+      "tdm": 10.0,
+      "mini-dm": -1.7,
+      "battlefield": 6.7,
+      "gewichtheben": 13.3,
+      "climbing": 23.3,
+      "staffel": 8.3,
+      "time-trial": 1.7,
+      "spurt": 12.5,
+      "tennis": 3.3,
+      "hockey": 23.3,
+      "showcase": 0.0,
+      "speed-schach": 15.0,
+      "takeshis-castle": 5.0,
+      "breaking": 21.7,
+      "wettessen": 30.0,
+      "basketball": 5.0,
+      "football": 15.0,
+      "eiskunstlauf": 0.0,
+      "fechten": 8.3,
+      "i-spy": 11.7
+    }
+  }
+}

@@ -35,6 +35,9 @@ const SPIEGEL = args.includes("--spiegel");
 // `--traeger=N`: nur die N eignungsbesten Spieler der Seite tragen die Form (Kapitaens-Karte: ihre Farbtraeger), Standard alle.
 const TRAEGER = wert("traeger", "alle");
 const JSON_PFAD = wert("json", null);
+// `--faktoren`: je Disziplin F x Faktor aus data/generated/kapitaens-form-faktoren.json (Nachmessung nach der Halbierung).
+const FAKTOREN = args.includes("--faktoren") ? JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kapitaens-form-faktoren.json"), "utf8")) : null;
+const formFuer = (d) => (FAKTOREN ? FORM * (FAKTOREN.jeDisziplin[d] ?? FAKTOREN.standard) : FORM);
 const rest = args.filter((a) => !a.startsWith("--"));
 const SPIELE = Number(rest[0] || 12);
 const NUR = rest.slice(1);
@@ -80,8 +83,8 @@ for (const d of alle) {
     const heim = q.heim;
     const gast = SPIEGEL ? umbenennen(q.heim) : q.gast;
     varianten.push({ label: `k|${qi}`, heim, gast });
-    varianten.push({ label: `h|${qi}`, heim: mitFormSeite(heim, d, FORM), gast });
-    varianten.push({ label: `g|${qi}`, heim, gast: mitFormSeite(gast, d, FORM) });
+    varianten.push({ label: `h|${qi}`, heim: mitFormSeite(heim, d, formFuer(d)), gast });
+    varianten.push({ label: `g|${qi}`, heim, gast: mitFormSeite(gast, d, formFuer(d)) });
   });
   const t = Date.now();
   const x = await seite.evaluate(([dd, fam, n]) => window.__arena.disziplinProbe(dd, { n, kaderFamilie: fam }), [d, varianten, SPIELE]);
@@ -96,11 +99,12 @@ for (const d of alle) {
   // Verschiebung = Mittel der beiden Sitze (Heim gegen Kontrolle-Heim, Gast gegen Kontrolle-Gast).
   const versch = ((h.q - k.q) + (g.q - gKontrolle.q)) / 2;
   const se = Math.sqrt(0.25 / (h.n + g.n)) * Math.SQRT2;
-  const urteil = Math.abs(versch) <= 0.03 ? "ok" : Math.abs(versch) <= 0.03 + 2 * se ? "ok im Rauschen" : "UEBER 3 pp";
+  // Ziel <= 3 pp. Liegt der Messwert darueber, aber innerhalb von 2 SE an 3 pp, ist das Urteil unsicher (mehr Spiele messen).
+  const urteil = Math.abs(versch) <= 0.03 ? "ok" : Math.abs(versch) - 2 * se <= 0.03 ? "ueber 3 pp, im Rauschen" : "UEBER 3 pp";
   console.log(
     `${d.padEnd(16)} ${(x.chassis || "").padEnd(11)} ${(k.q * 100).toFixed(1).padStart(6)} %        ${(h.q * 100).toFixed(1).padStart(5)} %  ${(g.q * 100).toFixed(1).padStart(5)} %  ${(versch * 100).toFixed(1).padStart(6)} pp     ${(se * 100).toFixed(1)}   ${urteil}   (${((Date.now() - t) / 1000).toFixed(0)} s)`,
   );
-  zeilen.push({ disziplin: d, chassis: x.chassis, kontrolleHeim: k.q, kontrolleGast: gKontrolle.q, heimMitForm: h.q, gastMitForm: g.q, verschiebungPp: Math.round(versch * 1000) / 10, sePp: Math.round(se * 1000) / 10, urteil });
+  zeilen.push({ disziplin: d, form: formFuer(d), chassis: x.chassis, kontrolleHeim: k.q, kontrolleGast: gKontrolle.q, heimMitForm: h.q, gastMitForm: g.q, verschiebungPp: Math.round(versch * 1000) / 10, sePp: Math.round(se * 1000) / 10, urteil });
 }
 seite.schliessen();
 console.log(`\nLaufzeit ${((Date.now() - t0) / 1000).toFixed(0)} s.`);

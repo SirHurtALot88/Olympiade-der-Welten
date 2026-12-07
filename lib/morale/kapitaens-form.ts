@@ -13,6 +13,7 @@
  * GEZEIGT = GEBUCHT: Adapter, Einsatzliste, Wert-Aufschluesselung, Vorstellungs-Tafel (Kapitaens-Moment) und die Kapitaens-Bilanz lesen
  * `kapitaensFormSeite` (bzw. `kapitaensFormFuer`). Mit Regel "alt" ist alles 0 und der Aufstellungseintrag Zeichen fuer Zeichen der alte.
  */
+import formFaktoren from "@/data/generated/kapitaens-form-faktoren.json";
 import type { GameState, LineupDisciplineSide } from "@/lib/data/olyDataTypes";
 import { ermittleVerletzungsgesperrteAmSpieltag } from "@/lib/fatigue/fatigue-injury-service";
 import {
@@ -27,6 +28,15 @@ import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
 import { getSpieltagsGegnerFuerTeam } from "@/lib/season/mini-dm-pod-schedule";
 
 const runde1 = (x: number) => Math.round(x * 10) / 10;
+
+/**
+ * Faktor je Disziplin (`data/generated/kapitaens-form-faktoren.json`, Muster `kapitaen-arena-faktoren.json`): Disziplinen, in denen +3,0 Form
+ * die Siegquote um mehr als 3 Prozentpunkte verschiebt, bekommen den halben Wert je Stufe (Konzept 07.12. Abschnitt 4).
+ */
+export function kapitaensFormFaktor(disciplineId: string | null | undefined): number {
+  const je = disciplineId ? (formFaktoren.jeDisziplin as Record<string, number>)[disciplineId] : undefined;
+  return typeof je === "number" ? je : formFaktoren.standard;
+}
 
 export type KapitaensFormEintrag = { plan: number; nerven: number; roh: number; summe: number; gedeckelt: boolean; farbtraeger: boolean };
 
@@ -151,8 +161,9 @@ export function kapitaensFormVorschau(input: {
   const kapitaenAufgestellt = aufgestellt.includes(binde.traeger.id);
   const faktor = kapitaenAufgestellt ? 1 : 0.5;
   const karteHier = Boolean(karte && karte.side === side);
-  const planWert = kapitaensWirkungsWert("plan", binde.profil.stufen.plan) * faktor;
-  const nervenWert = rivale ? kapitaensWirkungsWert("nerven", binde.profil.stufen.nerven) * faktor : 0;
+  const disziplinFaktor = kapitaensFormFaktor(disciplineId);
+  const planWert = kapitaensWirkungsWert("plan", binde.profil.stufen.plan) * faktor * disziplinFaktor;
+  const nervenWert = rivale ? kapitaensWirkungsWert("nerven", binde.profil.stufen.nerven) * faktor * disziplinFaktor : 0;
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const jeSpieler = new Map<string, KapitaensFormEintrag>();
   for (const id of aufgestellt) {
