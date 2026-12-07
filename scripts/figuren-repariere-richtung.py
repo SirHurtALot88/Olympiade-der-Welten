@@ -5,19 +5,31 @@ bestellen (pixminimax), auf die Jobs warten und `usage.generations` je Job ausge
 
     PIXELLAB_API_KEY=dummy flock /tmp/pixellab-bestell.lock \
         python3 -I scripts/figuren-repariere-richtung.py <auftraege.json> [--trocken] [--protokoll <datei.json>]
+            [--ohne-warten]
+    PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-repariere-richtung.py --nur-warten <protokoll.json>
+    PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-repariere-richtung.py <auftraege.json> --lock /tmp/pixellab-bestell.lock
+        [--protokoll <datei.json>]
+
+`--ohne-warten` (07.12., Blut-QS): nur loeschen und bestellen, die Job-IDs sofort ins Protokoll schreiben
+und den Bestell-Lock freigeben; `--nur-warten <protokoll>` wartet danach ohne Lock auf die Jobs und traegt
+`generations` und `status` nach. So haelt ein Lauf den Lock nur fuer die Bestellung (je Bild), nicht fuer
+die Minuten der Erzeugung.
+
+`--lock <datei>` (07.12., Figuren-Vollstaendigkeit): das Skript nimmt den Bestell-Lock selbst, nur um
+DELETE+POST je Auftrag, liest davor GET /balance (ins Protokoll) und wartet danach ohne Lock. Das Protokoll wird
+nach jedem POST fortgeschrieben. Ein abgelehnter POST (z. B. 409/422 bei einer v3-Gruppe) wird protokolliert,
+nicht wiederholt, und der Lauf geht weiter.
+
+Gruppe: "name" (z. B. `walk2`) waehlt genau diese Index-Gruppe; sonst zaehlt "art" als Streifenname
+(`angriff`, `angriff2`, `tod` ...), und passt kein Name, die Gruppe, die der Motor fuer Art UND Richtung zeigt
+(erste Gruppe der Art mit dieser Richtung, s. scripts/baue-arena-figuren.mjs).
+"mode" (Standard pixminimax) und "keep_first_frame" fuer Gruppen, die PixelLab mit v3 erzeugt hat; v3 nimmt
+weder Subjekt noch Startpose, kostete am 07.12. 4 Generationen je Richtung (king-garawall).
 
 <auftraege.json>: Liste von
     {"slug": "conan", "art": "treffer", "richtung": "north",
      "text": "<Aktionstext>", "subjekt": "<Nominalphrase, max. 300 Zeichen>", "pose": "<Startpose, optional>",
-     "name": "<Gruppenname im Index, optional, z. B. walk2>"}
-
-Gruppe (07.12.): mit "name" genau diese Index-Gruppe, sonst die Gruppe, die der Motor fuer Art UND Richtung
-zeigt (erste Gruppe der Art, die diese Richtung hat; s. scripts/baue-arena-figuren.mjs). Frueher war es die
-erste Gruppe der Art ohne Blick auf die Richtung -- bei Figuren mit "walk2"/"angriff2" traf das die falsche.
-
---lock <datei> (07.12.): haelt den Bestell-Lock nur um DELETE+POST je Auftrag statt um den ganzen Lauf, damit
-parallele Besteller (z. B. die Blut-QS) zwischen zwei Bestellungen drankommen; vor jedem POST wird
-GET /balance gelesen und ins Protokoll geschrieben. Das Protokoll wird nach jedem POST fortgeschrieben.
+     "name": "<Gruppenname, optional>", "mode": "<optional>", "keep_first_frame": <optional>}
 
 Freigabe (Chris, 21.11.): "wenn die Figuren von hinten sich nach vorne drehen ist das IMMER ein Grund
 es zu fixen ... fuer Fixes hast du immer ne Freigabe". Gilt fuer Reparaturen bestehender Animationen,
@@ -86,23 +98,29 @@ def bestell_lock(pfad):
 
 
 def gruppe_fuer(e, a):
-    if a.get("name"):
-        grp = next(g for g in e["animationen"] if g["name"] == a["name"])
+    name = a.get("name") or (a["art"] if any(g["name"] == a["art"] for g in e["animationen"]) else None)
+    if name:
+        grp = next(g for g in e["animationen"] if g["name"] == name)
     else:
         grp = next(g for g in e["animationen"] if g["kind"] == a["art"] and a["richtung"] in g["dirs"])
-    if grp["kind"] != a["art"] or a["richtung"] not in grp["dirs"]:
+    if grp["kind"] != a["art"].rstrip("0123456789") or a["richtung"] not in grp["dirs"]:
         sys.exit(f"{a['slug']}: Gruppe {grp['name']} passt nicht zu {a['art']}/{a['richtung']}")
     return grp
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("auftraege")
+    ap.add_argument("auftraege", nargs="?")
     ap.add_argument("--trocken", action="store_true")
     ap.add_argument("--protokoll")
+    ap.add_argument("--ohne-warten", action="store_true", help="nur bestellen, Job-IDs ins Protokoll, nicht warten")
+    ap.add_argument("--nur-warten", help="nur auf die Jobs dieses Protokolls warten und generations nachtragen")
     ap.add_argument("--lock", help="Bestell-Lock nur um DELETE+POST je Auftrag halten (z. B. /tmp/pixellab-bestell.lock)")
     args = ap.parse_args()
     key()
+    if args.nur_warten:
+        warte(args.nur_warten)
+        return
     idx = json.load(open(os.path.join(ROOT, "data/generated/figuren-sprites.json")))
     alt = json.load(open(args.protokoll)) if args.protokoll and os.path.exists(args.protokoll) else []
     laufend = []
@@ -156,6 +174,8 @@ def main():
                         "frames": frames, "jobs": jobs, "guthaben_vorher": vorher, "text": a["text"],
                         "subjekt": a["subjekt"][:300], "pose": a.get("pose")})
         schreibe()
+    if args.ohne_warten or not laufend:
+        return
     summe = 0.0
     for l in laufend:
         l["generations"] = 0.0
@@ -174,6 +194,30 @@ def main():
         schreibe()
     if laufend:
         print(f"SUMME generations={summe}")
+
+
+def warte(protokoll):
+    """Wartet auf alle Jobs im Protokoll, die noch keinen Status haben, und traegt usage.generations nach."""
+    liste = json.load(open(protokoll))
+    summe = 0.0
+    for l in liste:
+        if l.get("status") in ("completed", "failed"):
+            summe += l.get("generations") or 0
+            continue
+        l["generations"] = 0.0
+        for j in l["jobs"]:
+            t0 = time.time()
+            while True:
+                s = api("GET", f"/background-jobs/{j}")
+                if s.get("status") in ("completed", "failed") or time.time() - t0 > 3600:
+                    break
+                time.sleep(20)
+            l["generations"] += ((s.get("usage") or {}).get("generations")) or 0
+            l["status"] = s.get("status")
+        summe += l["generations"]
+        print(f"{l['slug']}/{l['art']}-{l['richtung']}: {l.get('status')} generations={l['generations']}", flush=True)
+        json.dump(liste, open(protokoll, "w"), ensure_ascii=False, indent=1)
+    print(f"SUMME generations={summe}")
 
 
 if __name__ == "__main__":

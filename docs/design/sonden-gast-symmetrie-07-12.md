@@ -107,6 +107,8 @@ Durch die Symmetrie fällt **keine Disziplin über Pp 25**. Bei TDM und Spurt bl
 
 ## 5. Fazit und Vorschläge
 
+**Umgesetzt 07.12.:** Empfehlung 1 ist beschlossen und gebaut (Branch `claude/sonden-sym-standard-07-12`): sym ist Standard in allen Abnahme-Sonden, Rückweg `--gast-unsortiert`. Neuer Stand aller Disziplinen: `stand-aller-disziplinen.md`, Nachtrag 07.12.
+
 **Sonden korrigieren: ja.** Die Bedingung sym bildet das echte Spiel besser ab: Die KI stellt die Besten zuerst, beide Seiten stellen auf. Heute misst jede rho-Sonde ein Spiel, in dem der Gast im Mittel klar schwächer und in anderer Ordnung antritt. Das schmeichelt vor allem den Duell- und Bühnen-Disziplinen.
 
 1. **`--gast-sortiert` als neuen Standard** für `miss-alle-disziplinen.mjs`, `pruefe-rangtreue-schranke.mjs` und `miss-star-paartreue.mjs` übernehmen. Danach `stand-aller-disziplinen.md` neu ziehen. Folge: **Tennis, I-Spy und Basketball liegen unter 0,75** und brauchen Arbeit an der Validität (Paarung/Gegnerabhängigkeit des Werts bei Tennis und I-Spy, Rollenabhängigkeit bei Basketball). Eiskunstlauf fällt von 0,95 auf 0,87, Fechten und Wettessen auf etwa 0,87 bis 0,90. Weil drei Disziplinen dadurch die Schranke reißen, entscheidet die Projektleitung den Wechsel. Dieser Branch ändert den Standard nicht.

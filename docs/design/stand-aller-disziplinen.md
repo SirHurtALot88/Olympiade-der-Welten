@@ -1,5 +1,63 @@
 # Der Stand aller zwanzig Disziplinen
 
+**Nachtrag 07.12. — Sonden symmetrisch als Standard (Beschluss der Projektleitung).** Alle rho-Sonden stellen den Gast jetzt
+wie die Heimseite nach Disziplinwert auf (`docs/design/sonden-gast-symmetrie-07-12.md`, Regel in `docs/regeln/abnahme-arena.md`
+„Sonden messen symmetrisch“). Alte Sonde nur noch mit `--gast-unsortiert`. **Maßgeblich ist ab jetzt die Spalte sym.** Gemessen am Stand
+`6fedc0f3` (main nach Tennis-, I-Spy- und Basketball-Fix) mit `OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs <spiele> --node`
+(Spielzahl je Abnahmeeintrag; Breaking und Climbing 48, Spurt 96, Takeshi mit `--je-seite=6`), dazu Star und Paartreue mit
+`OLY_FORM_MODUS=echt node scripts/miss-star-paartreue.mjs 24 <alle> --node` (Hockey dort ohne Torwart), jeweils sym und `--gast-unsortiert`.
+Die Wertung ist unverändert, der Fingerabdruck ist gleich Soll (GESAMT `f9631712c6ab`).
+
+Spalten: rho alt = alte Sonde (Abnahmeeintrag vor dem Wechsel bzw. `--gast-unsortiert` am selben Stand), rho sym = neue Sonde, maßgeblich =
+`rhoJeSpiel` in `data/generated/disziplin-abnahme.json` und `HUD_RANGTREUE_JE_SPIEL`. Star 1 / Top 2 / Paartreue (Paare ab 15 Eignungspunkten)
+in Prozent, alt / sym, n = 24×5. Pp: zwei Saatstämme, nur dort neu gemessen, wo sich die Eingabe ändert.
+
+| Disziplin | Spiele | rho alt | rho sym | Δ | maßgeblich | Star 1 % | Top 2 % | Paartreue % | Pp | Hinweis |
+|---|---|---:|---:|---:|---:|---|---|---|---|---|
+| tdm | 24×5 | 0,929 | 0,929 | +0,000 | 0,930 ¹ | 86,7 / 86,7 | 99,2 / 99,2 | 99,8 / 99,8 | 12,5 / 12,5 ¹ | (eigene Sonde) |
+| mini-dm | 24×5 | 0,371 | 0,228 | −0,143 | 0,800 ¹ | 28,3 / 46,7 | 54,2 / 63,3 | 74,4 / 71,5 | 6,8 / 6,9 ¹ | (eigene Sonde) |
+| battlefield | 24×5 | 0,637 | 0,415 | −0,222 | 0,882 ¹ | 16,7 / 7,5 | 27,5 / 19,2 | 85,1 / 69,1 | 9,9 / 11,8 ¹ | (eigene Sonde) |
+| spurt | 96×5 | 0,890 | 0,891 | +0,001 | **0,891** | 85,0 / 83,3 | 94,2 / 94,2 | 99,1 / 99,4 | **13,2 / 11,5** (neu; alt 8,5 / 9,9) |  |
+| time-trial | 24×5 | 0,932 | 0,906 | −0,026 | **0,906** | 58,3 / 67,5 | 77,5 / 89,2 | 99,6 / 98,7 | 12 / 12,5 (übernommen) |  |
+| climbing | 48×5 | 0,901 | 0,868 | −0,033 | **0,868** | 76,7 / 72,5 | 94,2 / 87,5 | 99,8 / 99,8 | 17,3 / 14,4 (übernommen) |  |
+| staffel | 24×5 | 0,958 | 0,947 | −0,011 | **0,947** | 84,2 / 77,5 | 99,2 / 94,2 | 100,0 / 99,9 | 14,0 / 17,3 (übernommen) |  |
+| takeshis-castle | 24×5 | 0,890 | 0,919 | +0,029 | **0,919** | 90,8 / 88,3 | 98,3 / 100,0 | 99,5 / 99,7 | 8,5 / 8,3 (übernommen) |  |
+| gewichtheben | 24×5 | 0,887 | 0,839 | −0,048 | **0,839** | 73,3 / 76,7 | 90,8 / 95,8 | 97,7 / 97,7 | 7,9 / 5,2 (übernommen) |  |
+| showcase | 24×5 | 0,905 | 0,872 | −0,033 | **0,872** | 72,5 / 54,2 | 91,7 / 91,7 | 99,0 / 99,1 | 9,9 / 10,1 (übernommen) |  |
+| eiskunstlauf | 24×5 | 0,944 | 0,890 | −0,054 | **0,890** | 59,2 / 50,0 | 85,0 / 77,5 | 99,4 / 96,6 | 10,7 / 12,4 (übernommen) |  |
+| breaking | 48×5 | 0,927 | 0,905 | −0,022 | **0,905** | 84,2 / 79,2 | 95,0 / 93,3 | 99,5 / 98,7 | 10,6 / 13,4 (übernommen) |  |
+| wettessen | 24×5 | 0,950 | 0,908 | −0,042 | **0,908** | 69,2 / 87,5 | 90,0 / 96,7 | 99,1 / 99,0 | 10,7 / 10,7 (übernommen) |  |
+| speed-schach | 24×5 | 0,949 | 0,913 | −0,036 | **0,913** | 86,7 / 73,3 | 96,7 / 96,7 | 100,0 / 99,8 | 12,5 / 11,8 (übernommen) |  |
+| i-spy | 24×5 | 0,894 | 0,829 | −0,065 | **0,829** | 46,7 / 43,3 | 71,7 / 65,0 | 99,0 / 97,7 | 11,3 / 8,9 (übernommen) |  |
+| tennis | 24×5 | 0,931 | 0,838 | −0,093 | **0,838** | 83,3 / 73,3 | 96,7 / 88,3 | 99,6 / 98,6 | 5,5 / 5,4 (übernommen) |  |
+| fechten | 24×5 | 0,917 | 0,871 | −0,046 | **0,871** | 73,3 / 60,8 | 92,5 / 80,8 | 99,3 / 99,4 | 11,4 / 10,7 (übernommen) |  |
+| basketball | 24×5 | 0,856 ³ | 0,762 | −0,094 | **0,762** | 45,0 / 43,3 | 68,3 / 64,2 | 96,1 / 93,6 | 16,3 / 19,9 ² | unter Ziel 0,80 |
+| football | 24×5 | 0,818 | 0,832 | +0,014 | **0,832** | 60,0 / 60,8 | 75,0 / 80,0 | 97,1 / 97,5 | 17,6 / 15,9 (übernommen) |  |
+| hockey ⁴ | 24×5 | 0,829 | 0,809 | −0,020 | **0,809** | 35,8 / 20,0 | 53,3 / 45,0 | 95,1 / 96,2 | 15,8 / 23,3 (übernommen) |  |
+
+¹ TDM, Battlefield und Mini-DM werden mit eigenen Pod-Sonden abgenommen. Diese ziehen ganze Teams aus der Kader-Familie und benutzen den
+Gast-Rückfall der Duell-Sonde nicht. Maßgebliche rho- und Pp-Zahl bleiben deshalb unverändert. Die Zeilen alt/sym zeigen nur das alte,
+generische Duell-Chassis (außerhalb der Wertung). Mini-DM und Battlefield springen dort im Rauschen (Spannweite 0,5 bis 0,7), TDM ist eingabegleich.
+² Basketball-Pp der Regel „rang“ aus `docs/design/basketball-rho-sym-07-12.md` Abschnitt 3a übernommen. Der Testkader von `einflussVon` ist für
+Basketball eingabegleich, der alte Eintrag 14,3 / 18,6 stammte noch von der Regel „defense“.
+³ Basketball alt am selben Stand nachgemessen (0,856, Regel „rang“). Der Abnahmeeintrag stand noch auf 0,833 (Regel „defense“, 30.11.).
+⁴ Hockey: Abnahmezahl mit Torwart. Nur Feldspieler: alt 0,756 → sym 0,716; Star und Paartreue sind ohne Torwart gerechnet. Hockey steht
+weiter auf `ABNAHME_OFFEN` im CI-Wächter.
+
+- **Unter 0,75: keine Disziplin.** Hockey nur Feldspieler liegt bei 0,716, ist aber keine Abnahmezahl.
+- **Über 0,75, unter dem Ziel 0,80: Basketball 0,762** (Spannweite 0,074, Saison 0,951; Star auf Rang 1 43 %, Top 2 64 %, Paartreue 93,6 %,
+  G1*-Bedingungen b und d verfehlt). Die Ursache ist bekannt (`basketball-rho-sym-07-12.md`): Der Wert hängt an der Rolle nach Slot-Index, und der
+  Formkanal wirkt je Eignungspunkt schwächer als in Hockey. Nächster Hebel dort: steilere Pass-Lotterie mit Pp-Ausgleich im Rezept.
+- **Knapp über dem Ziel:** Hockey 0,809, I-Spy 0,829 (Spannweite 0,292, Star auf Rang 1 nur 43 %), Football 0,832, Tennis 0,838, Gewichtheben 0,839.
+- **Spurt-Mischung** (`miss-spurt-mischung.mjs 24 --je-format --pp`, sym): 0,889 → **0,883** (klassisch 0,898, Hatz 0,826, HYROX 0,852),
+  Pp 8,3 / 6,4 → **9,7 / 7,7**.
+- **Spurt-Pp** ändert sich, weil sym die Reihenfolge des Testkaders ändert: 8,5 / 9,9 → **13,2 / 11,5**, weiter unter 15. In allen anderen Duell-Disziplinen
+  ist der Testkader schon geordnet und sym eingabegleich (Abschnitt 4 des Symmetrie-Dokuments), dort sind die Pp übernommen.
+- Gestiegen sind Takeshi's Castle (+0,029) und Football (+0,014), sonst sinkt rho, am stärksten in Basketball, Tennis (beide schon
+  sym-abgenommen) und I-Spy, danach Eiskunstlauf und Gewichtheben.
+- CI-Basislinie (`data/generated/rangtreue-basislinie.json`) neu gebaut im Modus sym; der Wächter bricht ab, wenn Basislinie und Messung
+  verschiedene Modi haben.
+
 **Nachtrag 07.12. — Basketball: Regel „rang“ (symmetrische Aufstellung).** Mit `--gast-sortiert` lag Basketball bei 0,696
 (unter 0,75). Neue Regel „rang“ (Rebound-Gerangel Exponent 5, Beteiligungsboden nur nach 60 s ohne Anspiel; Stempel
 `seasonState.basketballRegel`, Rückweg `OLY_BASKETBALL_REGEL=defense`): rho je Spiel **0,769** (24×5) / **0,770** (48×5),
