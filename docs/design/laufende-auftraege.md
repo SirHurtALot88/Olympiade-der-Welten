@@ -5,28 +5,46 @@ Stand. Erledigtes wandert mit PR-Nummer in die letzte Tabelle.
 
 ## Laufend
 
-Stand 06.12. 21:10.
+Stand 07.12. 04:10.
 
 | Auftrag | Ort | Branch | Stand |
 |---|---|---|---|
-| Seiten-Wächter über alle Ansichten (#3) | Agent lokal | `claude/seiten-waechter-06-12` | läuft; Funde danach als eigene Aufträge |
-| Gewichtheben: Versuchstafel und „braucht X kg“ nach Sinclair (#29) | Agent lokal | `claude/heben-kg-ticker-06-12` | läuft |
-| Shootout-HUD gegen das Mockup | Agent lokal | `claude/shootout-hud-06-12` | läuft |
-| Team-Seite: Verträge-Layout und Kader-Platz (Chris 01.12.) | Agent lokal | `claude/team-vertraege-kader-06-12` | läuft |
-| Hockey-Rollen „Bringt / kostet“ in der Einsatzliste | PR #1967 | `claude/hockey-rollen-bringt-kostet-06-12` | gebaut, wartet auf Chris' Blick |
-| Ausrüstung Phase 2 | Mockup in #1964 gemergt | – | wartet auf Chris' Antworten zu acht Fragen und „bau das“ |
+| Basketball: kommt der Formkanal (Formkarten, Captain, Ausrüstung) an? | Agent lokal | `claude/basketball-formkanal-07-12` | Diagnose läuft (Befund aus der Regler-Messung) |
+| Sponsoren und Spieltag-Ergebnis zeigen im Live-Spiel die Alt-Seiten (Sichtprüfung Funde 7, 8) | Agent lokal | `claude/sponsoren-ergebnis-altansicht-07-12` | Diagnose läuft |
+| Ausrüstung: Regler-Messung (Empfehlung 0,4) | PR #1983 | `claude/ausruestung-regler-messung-07-12` | CI läuft; Regler-Wert entscheidet Chris |
+| Hockey-Rollen „Bringt / kostet“ in der Einsatzliste | PR #1967 | `claude/hockey-rollen-bringt-kostet-06-12` | grün, wartet auf Chris' Blick |
 
 ## Warteschlange
 
 | Auftrag | Warum wartet |
 |---|---|
-| Fremde Kasse serverseitig (Slice, Filter, Schreibsperre) | Plan im Backlog (#1961), 2 bis 3 Tage, zusammen mit #13/#16 |
+| Ausrüstungs-Regler auf 0,4 (`OLY_AUSRUESTUNG_REGLER`) | Entscheidung Chris; Server-`.env` |
+| `OLY_AUSRUESTUNG` in der Server-`.env`? | Antwort Chris |
 | Verkaufsfenster: Board-Bilanz „Verkaufen X · Halten Y“ zurück? | Entscheidung Chris (Fund aus #1965) |
-| Verkaufs-Einschätzung alter Stil, Verhandlungstisch-Lücken | nach #1965 frei, nächster Transfermarkt-Auftrag |
+| Training: Band „Zur Taktik“ gekappt (Rest aus #1982) | eigene Entscheidung zum Band |
+| Einsatzliste: Formkarten-Knopfnamen gekappt (Rest aus #1982) | nächster Layout-Auftrag |
+| Fremde Kasse serverseitig (Slice, Filter, Schreibsperre) | Plan im Backlog (#1961), 2 bis 3 Tage, zusammen mit #13/#16 |
+| Verkaufs-Einschätzung alter Stil, Verhandlungstisch-Lücken | nächster Transfermarkt-Auftrag |
 | `player-portrait-map.json` aus dem Client, Seite `/foundation` (965 KB) | Rest von #17 (`docs/design/bundle-groessen-06-12.md`) |
 | HUD-Funktionen der Engine je Disziplin | letzter geteilter Rest der Engine |
 | Breaking: Einsatzliste bei 1080 eng | kompakterer Einsatz-Block |
 | I-Spy bei k=2: rho 0,68 | eigene Runde für Feldgröße 2 |
+
+## Erledigt (07.12.)
+
+| Auftrag | PR |
+|---|---|
+| Register Stand 06.12. abends | #1970 |
+| Team-Seite: Verträge-Tabelle vollständig (Klassenkollision), Kader-Kachel | #1971 |
+| Ausrüstung Phase 2, Kern: Wirkung, Ausrüsten, KI, Stempel | #1972 |
+| Gewichtheben: „braucht X kg“ nennt Sinclair (#29) | #1973 |
+| Seiten-Wächter: Prüfskript über alle Ansichten (#3) | #1974 |
+| Hockey-Shootout-HUD wie im Mockup | #1975 |
+| Ausrüstung Phase 2, Seiten: Ausrüsten, Einsatzliste-Spalten, Wirkung an | #1976 |
+| Seiten-Wächter-Funde: gekappter Text Home/Marketing/Depth Chart, Ruhm-Plus | #1977 |
+| Sichtprüfung 07.12.: Wächter repariert, Lauf über alle Ansichten | #1980 |
+| Sichtprüfung-Funde: Inbox-Namen, Spielplan, Tastenkonflikt Shootout, Heben-Bedarf, Verkauf-Vorschau | #1981 |
+| Sichtprüfung-Funde Layout: Seitenscroll 32 → 0, gekappte Namen, Plus/Minus-Farbe | #1982 |
 
 ## Erledigt (06.12.)
 
