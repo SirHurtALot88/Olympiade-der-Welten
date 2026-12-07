@@ -12,7 +12,7 @@ import { verkaufserloeseFreiAnteil } from "@/lib/market/transferfenster-gemeinsa
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import { betragC, de } from "./tm-format";
-import { KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
+import { BoardBilanzZeile, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
 
 /**
@@ -120,6 +120,8 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </div>
                   </>
                 ) : null}
+                {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
+                <BoardBilanzZeile coaching={coaching} />
                 {hinweise.map((h) => (<div key={h} className="hin a">{h}</div>))}
                 {coaching && !props.readOnly ? (
                   <div className="hin a" data-testid="tm-verkauf-board">

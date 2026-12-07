@@ -24,7 +24,7 @@ import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 
 import LeistungsSpalte from "./LeistungsSpalte";
 import { betragC, de } from "./tm-format";
-import { KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
+import { boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
 
 /**
@@ -105,11 +105,9 @@ export function VerkaufsEinschaetzungFenster({
   // Wie im Verkaufsfenster: verglichen wird der BRUTTOPREIS mit dem Saison-Marktwert, nicht der Netto-Erlös. Der Buyout hängt am Vertrag
   // und sagt nichts über den Wert des Spielers.
   const aufschlag = preis != null && mw != null ? preis - mw : null;
-  const verkaufsAnteil = (() => {
-    const v = coaching?.sellIntentScore ?? 0;
-    const h = coaching?.keepIntentScore ?? 0;
-    return v + h > 0 ? Math.round((v / (v + h)) * 1000) / 10 : 50;
-  })();
+  // Dieselbe Zahlen-Quelle wie die Zeile im Verkaufsfenster (`boardBilanzZahlen`, verkaufs-kontext.tsx).
+  const bilanz = boardBilanzZahlen(coaching);
+  const verkaufsAnteil = bilanz?.anteil ?? 50;
 
   return (
     <div className="tmk tmk-tisch-host" data-testid="roster-sell-peek">
@@ -178,15 +176,15 @@ export function VerkaufsEinschaetzungFenster({
                 {!busy && coaching ? (
                   <div data-testid="transfer-sell-coaching-panel" className="ve-board-in">
                     {coaching.doctrineHint ? <div className="hin">{coaching.doctrineHint}</div> : null}
-                    {coaching.sellIntentScore != null || coaching.keepIntentScore != null ? (
+                    {bilanz ? (
                       <div className="ve-bil">
-                        <div className="chance" role="img" aria-label={`Verkaufs-Gewichtung ${coaching.sellIntentScore ?? 0} zu ${coaching.keepIntentScore ?? 0}`}>
+                        <div className="chance" role="img" aria-label={`Verkaufs-Gewichtung ${bilanz.verkaufen} zu ${bilanz.halten}`}>
                           <i className="vk" style={{ flexBasis: `${verkaufsAnteil}%` }} />
                           <i className="hl" style={{ flexBasis: `${100 - verkaufsAnteil}%` }} />
                         </div>
                         <div className="ve-bil-legende">
-                          <span className="vk"><i />Verkaufen <b className="t">{coaching.sellIntentScore ?? 0}</b></span>
-                          <span className="hl"><i />Halten <b className="t">{coaching.keepIntentScore ?? 0}</b></span>
+                          <span className="vk"><i />Verkaufen <b className="t">{bilanz.verkaufen}</b></span>
+                          <span className="hl"><i />Halten <b className="t">{bilanz.halten}</b></span>
                           {coaching.sellPriority != null ? <span>Priorität <b className="t">{coaching.sellPriority}</b></span> : null}
                         </div>
                       </div>
