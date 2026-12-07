@@ -51,6 +51,14 @@ const kern = definiereRegelStempel<GastRueckfall>({
   // Notbremsen-Wort wie bei ruhm-regel: "aus-sofort"/"alt-sofort" duerfen nie als "neu" gelesen werden (Review 07.12.). Wirkung wie "alt":
   // ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten ihre Regel.
   zusatzAltWoerter: ["aus-sofort", "alt-sofort"],
+  // IN JEDEM SPIELMODUS STEMPELN (wie transfer-bilanz und bauzeit; Fix 07.12., CI-Fund arena-fluss-training-buchungsweg):
+  // Umschlag und Eingabe-Hash (`gastRueckfallUmschlag`, lib/battle/arena-eingabe-hash.ts) lesen die Regel in jedem Modus,
+  // fuer JEDE Disziplin. Ein nie gestempelter Spielstand leitet den Wert aus den gewerteten Spieltagen ab: vor dem ersten
+  // gewerteten Spieltag "neu", danach "alt" (`neuErstAbSaisonwechsel`, gelesen als Spielstand von vor der Regel). Ohne Stempel
+  // kippte so die Regel fuer den LAUFENDEN Spieltag, sobald dessen D1 gebucht war: der D2-Vorlauf lief mit "neu", die Buchung
+  // rechnete "alt" (gezeigt != gebucht, Eingabe-Hash bricht). Mit Stempel in jedem Modus schreibt die Buchung (die vor dem
+  // Werten stempelt) den Wert fest, den der Vorlauf gelesen hat.
+  nurBattle: false,
 });
 
 /** Umschlag-Teil fuer den Motor: nur der Rueckweg "alt" reist mit, sonst nichts (Umschlag und Hash bleiben unveraendert). */

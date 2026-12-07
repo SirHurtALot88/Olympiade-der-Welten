@@ -82,8 +82,20 @@ describe("gast-rueckfall: Stempel und Rueckweg", () => {
     expect(gastRueckfallFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
-  it("Manager-Spielstand wird nicht gestempelt", () => {
+  it("Manager-Spielstand wird auch gestempelt (Hash und Umschlag lesen die Regel in jedem Modus)", () => {
     const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
-    expect(stempleGastRueckfall(gs)).toBe(gs);
+    const gestempelt = stempleGastRueckfall(gs) as { seasonState: { gastRueckfall?: unknown } };
+    expect(gestempelt.seasonState.gastRueckfall).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(gastRueckfallFuer(gestempelt as never, "md-1")).toBe("neu");
+  });
+
+  it("Gestempelt bleibt der Wert des laufenden Spieltags stehen, wenn dessen D1 gebucht wird (gezeigt = gebucht)", () => {
+    const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
+    const vorher = gastRueckfallFuer(gs, "md-1");
+    // Die Buchung stempelt vor dem Werten; danach steht md-1 in den Ergebnissen.
+    const gestempelt = stempleGastRueckfall(gs) as { seasonState: Record<string, unknown> };
+    const nachD1 = { ...gestempelt, seasonState: { ...gestempelt.seasonState, matchdayResults: [{ seasonId: "season-1", matchdayId: "md-1" }] } } as never;
+    expect(gastRueckfallFuer(nachD1, "md-1")).toBe(vorher);
+    expect(gastRueckfallFuer(stempleGastRueckfall(nachD1), "md-2")).toBe(vorher);
   });
 });
