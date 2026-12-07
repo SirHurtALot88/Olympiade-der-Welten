@@ -155,6 +155,32 @@ seil = zuschnitt(roh("uebergang_seil"))
 ablegen(seil.crop((0, 0, seil.width, 96)), C, "uebergang_seil.png", "uebergang_seil", "beschnitten; der gerade Strang (obere 96 px) als senkrechte Kachel, Oese abgeschnitten",
         "Climbing lange Route: Abseil-Seil vom Abseilstand zum Wandfuss (senkrecht gekachelt)")
 
+# Uebergangsstuecke in den Luecken (160x600, liegen je 30 px ueber den Raendern der beiden Waende): Seitenraender weich ausgeblendet,
+# Oberkante auf die Hoehe der Nachbarwaende geschnitten (links die Oberkante der linken Wand, rechts die der rechten, dazwischen gerade).
+def wandoben(gebiet, x0, x1):
+    a = Image.open(os.path.join(SPR, "kulissen", f"climbing-{gebiet}", "wand.png")).convert("RGBA").getchannel("A").load()
+    ys = [next((y for y in range(300) if a[x, y] > 0), 0) for x in range(x0, x1)]
+    return sorted(ys)[len(ys) // 2]
+
+
+def portal(name, links, rechts, text, rand=22):
+    im = roh(name)
+    px = im.load()
+    w, h = im.size
+    yl, yr = wandoben(links, 762, 792), wandoben(rechts, 0, 30)
+    for x in range(w):
+        oben = round(yl + (yr - yl) * x / (w - 1)) + (x * 7 % 5) - 2
+        f = min(1.0, (x + 1) / rand, (w - x) / rand)
+        for y in range(h):
+            r, g, b, _ = px[x, y]
+            px[x, y] = (r, g, b, 0 if y < oben else round(255 * f))
+    ablegen(im, C, name + ".png", name, f"Seitenraender ueber {rand} px weich ausgeblendet, Oberkante auf die Hoehe der Nachbarwaende geschnitten ({yl} px links, {yr} px rechts); 160x600",
+            "Climbing lange Route: " + text)
+
+
+portal("uebergang_portal_eis", "canyon", "eisfall", "Uebergangsstueck in der Luecke Canyon -> Eisfall (statt der gestreckten Randstreifen)")
+portal("uebergang_portal_halle", "eisfall", "halle", "Uebergangsstueck in der Luecke Eisfall -> Halle (Eiskante trifft die Hallen-Aussenwand)")
+
 # ------------------------------------------------------------------ Takeshi: Burghof
 T = "arena/takeshi-hof"
 for n, text in (("hof_brunnen", "Brunnen im Vorhof"), ("hof_fackel", "Feuerkorb an Mauer, Toren und zwischen den Bahnen (Lichtschein zeichnet der Motor)"),

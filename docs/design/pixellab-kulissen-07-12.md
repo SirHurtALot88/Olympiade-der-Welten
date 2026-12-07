@@ -6,7 +6,7 @@ Keine Figuren, keine Animationen. Reine Anzeige: die Wertung ist unberührt (Abs
 
 ## 1. Bestellungen und Kosten
 
-Topf dieser Runde: höchstens 1500 Generationen. **Verbraucht: 176,0** (Summe der `usage.generations` aller Aufträge). Guthaben vor dem ersten Auftrag 4998,41
+Topf dieser Runde: höchstens 1500 Generationen. **Verbraucht: 226,0** (Summe der `usage.generations` aller Aufträge; 176 in der ersten Runde, 50 für die zwei Übergangsstücke im Nachtrag, Abschnitt 2a). Guthaben vor dem ersten Auftrag 4998,41
 (`/balance` zu Beginn 5001,41; ein zweiter Agent hat parallel bestellt, deshalb zählt nur `usage.generations`, nicht die Kontodifferenz).
 Jeder Auftrag ging als genau ein POST hinaus, alle unter `flock /tmp/pixellab-bestell.lock`; das Skript schreibt den Protokolleintrag vor dem POST und überspringt
 jeden Namen, der schon im Protokoll steht (auch nach einem Fehler). Prompt, Saat, Job und Guthaben je Auftrag: `data/generated/pixellab-kulissen-07-12/protokoll.json`.
@@ -32,7 +32,8 @@ jeden Namen, der schon im Protokoll steht (auch nach einem Fehler). Prompt, Saat
 | `eisfall_wand_unten` | generate-image-v2 | 792×300 | 25 | Treffer |
 | `halle_wand_oben`, `halle_wand_unten` | generate-image-v2 | 792×300 | 50 | verworfen: mit der ganzen alten Wand als Stilbild kam fast eine Kopie der alten Wand zurück |
 | `halle_wand_oben_b`, `halle_wand_unten_b` | generate-image-v2 | 792×300 | 50 | Treffer: Stilbild nur ein Paneel-Ausschnitt ohne Wandaufbau |
-| **Summe** | | | **176** | 23 Aufträge, 19 Treffer (2 mit Abstrich), 4 verworfen (52 Gen.) |
+| `uebergang_portal_halle`, `uebergang_portal_eis` (Nachtrag) | generate-image-v2 | 160×600 | 50 | Treffer |
+| **Summe** | | | **226** | 25 Aufträge, 21 Treffer (2 mit Abstrich), 4 verworfen (52 Gen.) |
 
 Gelernt: (1) `generate-image-v2` liefert 792×300 weiterhin (25 Gen.). (2) Ein Stilbild mit Aufbau zieht den Aufbau mit; für ein neues Gelände nur einen
 Materialausschnitt als Stilbild geben. (3) `create-tiles-pro` kostet für 16 Kacheln zu 32 px mit Stilvorlage 10 Gen., nicht 1. (4) pixflux zeichnet Bauten frontal,
@@ -67,12 +68,27 @@ Abseil-Kopf des nächsten (bisher das gekachelte Technikweg-Brückchen); an der 
 
 Die kurze Route (Rückweg `OLY_CLIMBING_ROUTE=kurz`) zeigt nur den Canyon und ist unverändert.
 
+### 2a. Nachtrag: Naht an den Gebietsgrenzen, Buzzer
+
+Befund der Projektleitung an `climbing-1920-122s`: am Übergang Eisfall → Halle endete der Schneeboden mitten in der Luft und die Eiswand stieß hart an die
+graue Hallenwand (in der Lücke standen nur die gestreckten, abgedunkelten Randstreifen der zwei Wände). Dieselbe Bauart hatte die Grenze Canyon → Eisfall.
+
+- **Übergangsstück je Lücke** (PixelLab, 160×600, liegt je 30 px über dem Rand beider Wände, Seitenränder weich ausgeblendet, Oberkante auf die Höhe der
+  Nachbarwände geschnitten): Canyon → Eisfall geht Sandstein in Eis über; Eisfall → Halle trifft die Eiskante die Außenwand der Halle (Wellblech, Stahlrahmen,
+  Fenster, Warnlampe) mit einer Schneewehe davor. Fehlt das Bild, bleibt die alte Fuge.
+- **Boden:** der Wandfuß des Eisfalls (Schneewehe) läuft durchgehend von der Mitte der linken Lücke bis zur Kante der Hallenwand; der Schneeboden reicht bis
+  dorthin, der Hallenboden beginnt an der Hallenwand.
+- **Buzzer statt Glocke** am Gipfel der Halle (`halle_buzzer.png` und `fx-climbing-buzzer-lite` vom 18.11., bisher nicht verdrahtet); die kurze Route behält die Glocke.
+
+Naht vorher / nachher (Engine, 1920): `naht-vorher-climbing-1920-122s.jpg` → `climbing-1920-122s.jpg` (Eisfall → Halle),
+`naht-vorher-climbing-1920-046s.jpg` → `climbing-1920-046s.jpg` (links Canyon → Eisfall, rechts Eisfall → Halle). In der App: `app/app-climbing-2560-064s.jpg`.
+
 Bilder (Leinwand der Engine, Pixeldichte der App bei 1920 bzw. 2560 Fensterbreite, k = 6, Saat 1): `pixellab-kulissen-07-12/climbing-<breite>-<s>s.jpg`.
 
 | Zeit | zeigt |
 |---|---|
 | 034 s | Seilbrücke Canyon → Eisfall, Abseilstand und Seil an den Eisterrassen, Eisfall in der Totale |
-| 046 s | Abseilen in den Eisfall, Seilende am Wandfuß, Schneeboden; rechts die Halle |
+| 046 s | Eisfall in der Totale: links das Übergangsstück vom Canyon, rechts die Hallen-Außenwand |
 | 078 s | Leiterbrücke zum Couloir, Serac mit Zapfen, vereiste Brücke zur Halle |
 | 110 s | Abseilen in die Halle (Kamin, Einstiegsplatte, Startbogen, Matten) |
 | 122 s | Halle: Boulderblöcke, Höhle mit Riss, Stufen-Überhang, Speed-Bahn |
@@ -123,8 +139,25 @@ Aufnahmen mit `scripts/screenshot-kulissen-07-12.mjs` (Motor-Seite `public/mocku
 - **HUD:** Kamera, HUD-Bänder und Routen-Inset sind nicht angefasst; die Kulissen liegen in der Welt unter den Figuren. Im Hof steht nichts Hohes zwischen den zwei
   Bahnen (nur verkleinerte Feuerkörbe), damit keine Figur hinter einem Bau läuft.
 
-**Nicht gelaufen:** der Abgleich in der echten App (Prod-Build auf der Kopie des Live-Abbilds, mit den Spielerkarten der App über dem Feld). Die Bilder oben zeigen die
-Engine mit dem HUD der Motor-Seite. Bekannt und nicht geändert: der Turm des Außentors steht nur nördlich des Wegs (südlich des Wegs ist bis zum Kartenrand kein Platz
+**Abgleich in der echten App (Nachtrag):** Prod-Build (`env -u NODE_OPTIONS OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run build`; mit dem `NODE_OPTIONS`
+dieser Maschine bricht der Build ab) und Prod-Server auf einer Kopie des Live-Abbilds vom 07.12., Build und Aufnahmen unter `flock -w 1800 /tmp/oly-aufnahme.lock timeout …`.
+`scripts/kulissen-app-aufnahmen-07-12.mjs` legt Climbing bzw. Takeshi auf Spieltag 1 des Spielstands `new-game-1795092009146-liasqn` (Team Nunchuck Ninjas, derselbe Weg
+wie `scripts/arena-alle-disziplinen-aufnahmen.mjs`), öffnet die Arena und nimmt bei Tempo 2× alle 12 s die ganze Seite auf, bis zum Endstand; kein Escape, kein Dev-Server.
+
+| Lauf | Bilder | Leinwand | im Fenster | Seitenscroll | Spielerkarten über der Leinwand | Seitenfehler |
+|---|---:|---|---|---|---:|---:|
+| Climbing 1920×1080 (3 gegen 3) | 9 | 1899×720 | ja | nein | 8,8 % | 0 |
+| Climbing 2560×1440 | 9 | 2560×970 | ja | nein | 8,3 % | 0 |
+| Takeshi 1920×1080 (Vierergruppe) | 10 | 1899×720 | ja | nein | 0 % (keine Kartenspalten im Pod) | 0 |
+| Takeshi 2560×1440 | 11 | 2560×970 | ja | nein | 0 % | 0 |
+
+Gesehen (Bilder `app/app-<disziplin>-<breite>-<s>s.jpg`, Maße `app/messung.jsonl`): Die Spielerkarten liegen bei Climbing oben links und rechts über dem Bildrand; die
+Regie-Kamera hält die Kletterer in der Mitte, keine Brücke, Abseilstelle oder Figur verschwindet hinter einer Karte. Kopfleiste, Duell-Leiste und Fußleiste liegen über
+bzw. unter der Leinwand, das Routen-Inset unten rechts ist frei. Im Hof stehen Galerien, Feuerkörbe, Brunnen und Wappenplatz frei, die Einblender („Ausgeschieden“,
+Fallen-Zeile) liegen wie bisher über der Karte. Alle drei Gebiete, beide Übergangsstücke und der Buzzer am Hallengipfel sind in der App zu sehen. Der Spielstand ist ein
+Testspiel aus dem Abbild (Saison 1, Spieltag 1), nicht Chris' laufende Saison: dort stehen Climbing und Takeshi gerade nicht auf dem nächsten Spieltag.
+
+Bekannt und nicht geändert: der Turm des Außentors steht nur nördlich des Wegs (südlich des Wegs ist bis zum Kartenrand kein Platz
 für einen zweiten Turm; ein Tor in Laufrichtung lieferte PixelLab nicht).
 
 ## 5. Wertung, Tests
@@ -138,6 +171,7 @@ für einen zweiten Turm; ein Tor in Laufrichtung lieferte PixelLab nicht).
 
 ## 6. Dateien
 
+- App-Abgleich: `scripts/kulissen-app-aufnahmen-07-12.mjs`; Engine-Aufnahmen: `scripts/screenshot-kulissen-07-12.mjs`.
 - Bestellen: `scripts/pixellab-kulissen-07-12.py` (ein POST je Auftrag, Protokoll vor dem POST). Zuschnitt und Herkunft: `scripts/baue-kulissen-07-12.py` (ohne Netz).
 - Rohbilder und Protokoll: `data/generated/pixellab-kulissen-07-12/`.
 - Kulissen: `public/sprites/kulissen/climbing-eisfall/`, `…/climbing-halle/` (`wand`, `wand_oben`, `wand_unten`, `reihe_e3` ersetzt).
@@ -146,6 +180,5 @@ für einen zweiten Turm; ein Tor in Laufrichtung lieferte PixelLab nicht).
 
 ## 7. Offen
 
-- Abgleich in der echten App am Live-Abbild (Spielerkarten über dem Feld).
+- Abgleich an Chris' laufender Saison, sobald dort ein Spieltag mit Climbing oder Takeshi ansteht (bisher am Testspiel des Abbilds).
 - I-Spy (zweite Halle) und Breaking (Runde 2): eigene Runde, sobald die Engine-Arbeiten dort fertig sind.
-- Halle: eigener Topp-Buzzer statt der Glocke (`halle_buzzer.png` liegt seit dem 18.11. vor, ist im Motor nicht verdrahtet).

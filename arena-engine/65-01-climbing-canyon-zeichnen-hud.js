@@ -45,7 +45,7 @@
       "911,205":[455,205], "915,104":[455,110], "886,52":[486,36], "1062,58":[672,66],
       "1516,186":[776,190], "1512,64":[778,74], "1420,34":[768,34],
       "200,40":[40,74] }},
-    {band:[[200,12],[342,48],[346,48],[405,90],[705,200],[720,208],[802,305],[915,372],[1180,560],[1512,752],[1600,790]], glocke:[640,20], boden:["#434a5c","#2c313f","#12141b"], anker:{
+    {band:[[200,12],[342,48],[346,48],[405,90],[705,200],[720,208],[802,305],[915,372],[1180,560],[1512,752],[1600,790]], glocke:[640,20], boden:["#434a5c","#2c313f","#12141b",0], anker:{
       "762,318":[258,180], "738,296":[215,130], "808,296":[285,170],
       "1180,228":[548,240], "1014,206":[512,174], "998,150":[506,140], "1040,84":[520,86], "1075,60":[562,29],
       "1200,46":[596,24], "1328,14":[628,21], "1348,14":[652,22],
@@ -100,9 +100,11 @@
     "eisfall_griffe_rot","eisfall_griffe_blau","eisfall_griffe_gelb","halle_startbogen","halle_wegweiser","halle_rastpodest","halle_leiter","halle_haengebruecke",
     "halle_griffe_rot","halle_griffe_blau","halle_griffe_gelb",
     // Uebergaenge der langen Route (PixelLab 07.12.): Seilbruecke je Luecke, Abseilstand je Gebiet, Seil und Seilende
-    "uebergang_seilbruecke_canyon","uebergang_seilbruecke_eis","uebergang_abseilstand_eis","uebergang_abseilstand_halle","uebergang_seil","uebergang_seilende"];
+    "uebergang_seilbruecke_canyon","uebergang_seilbruecke_eis","uebergang_abseilstand_eis","uebergang_abseilstand_halle","uebergang_seil","uebergang_seilende",
+    "uebergang_portal_eis","uebergang_portal_halle","halle_buzzer","fx-climbing-buzzer-lite"];
   // je Uebergang zum Gebiet g: Bruecke ueber die Luecke und Abseilstand am Kopf des Gebiets
-  const CANYON_UEBERGANG_BILD=[null,{bruecke:"uebergang_seilbruecke_canyon",stand:"uebergang_abseilstand_eis"},{bruecke:"uebergang_seilbruecke_eis",stand:"uebergang_abseilstand_halle"}];
+  const CANYON_UEBERGANG_BILD=[null,{bruecke:"uebergang_seilbruecke_canyon",stand:"uebergang_abseilstand_eis",portal:"uebergang_portal_eis"},
+    {bruecke:"uebergang_seilbruecke_eis",stand:"uebergang_abseilstand_halle",portal:"uebergang_portal_halle"}];
   const canyonBild={};
   let canyonBilderGeladen=false;
   function canyonBilderLaden(){
@@ -124,7 +126,7 @@
   const CANYON_WEG_KUERZEL={kraft:"K", technik:"T", ausdauer:"A"};
   const CANYON_WEG_GRIFFE={kraft:"canyon_griffe_rot", technik:"canyon_griffe_blau", ausdauer:"canyon_griffe_gelb"};
   // VFX lite (PR #1632): Zellgroesse und Bildzahl je Blatt
-  const CANYON_FX={kreide:["fx-climbing-kreide-lite",32,32,8], stein:["fx-climbing-steinschlag-lite",32,64,10], glocke:["fx-climbing-glocke-lite",64,64,10]};
+  const CANYON_FX={kreide:["fx-climbing-kreide-lite",32,32,8], stein:["fx-climbing-steinschlag-lite",32,64,10], glocke:["fx-climbing-glocke-lite",64,64,10], buzzer:["fx-climbing-buzzer-lite",64,64,8]};
   let canyonAnzeige=null;   // {kam, teilchen, fx, glocke, gelesen, wackelBis, letzteUz, fuer}
   function canyonAnzeigeFuer(){
     if(!canyonAnzeige||canyonAnzeige.fuer!==CANYON)
@@ -376,7 +378,7 @@
       const e=CANYON.ereignisse[A.gelesen++], K=CANYON.K.get(e.id), p=K?canyonBildOrt(K):{x:e.x/2,y:e.y/2};
       if(e.typ==="rangel"){ A.wackelBis=uz+0.45; for(let i=0;i<12;i++)A.teilchen.push({x:p.x+(Math.random()-.5)*16,y:p.y-4,vx:(Math.random()-.5)*40,vy:-8-Math.random()*16,g:50,t:0,l:.8,r:2.4,a:.6,f:"190,140,90",wachs:1}); }
       if(e.typ==="rutsch"||e.typ==="sturz"||e.typ==="fehlgriff")A.fx.push({art:"stein",x:p.x,y:p.y+10,t:0});
-      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
+      if(e.typ==="ziel"){ A.glocke.schwung=1; A.glocke.t=uz; A.wellen.push({r:8,a:.9}); A.fx.push({art:LANG&&canyonDa("fx-climbing-buzzer-lite")?"buzzer":"glocke",x:canyonGlocke()[0],y:canyonGlocke()[1]-26,t:0}); }
     }
     const z=A.kam.z;
     ctx.save();
@@ -413,19 +415,26 @@
     ctx.fillStyle=bg; ctx.fillRect(-900,FUSS-2,WB+1800,300);
     // Boden je Gebiet (07.12.): Schnee unter dem Eisfall, Hallenboden unter der Halle -- der Canyon-Sand endet in der Luecke vor dem Eisfall
     for(let g=1;g<NG;g++){ const bf=CANYON_GELAENDE[g].boden; if(!bf)continue;
-      const x0=g*IX-(IX-CANYON_BILD.B)/2, b2=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); b2.addColorStop(0,bf[0]); b2.addColorStop(.25,bf[1]); b2.addColorStop(1,bf[2]);
-      ctx.fillStyle=b2; ctx.fillRect(x0,FUSS-2,g===NG-1?IX+900:IX,300); }
+      const x0=g*IX-(bf[3]==null?(IX-CANYON_BILD.B)/2:bf[3]), b2=ctx.createLinearGradient(0,FUSS-4,0,FUSS+160); b2.addColorStop(0,bf[0]); b2.addColorStop(.25,bf[1]); b2.addColorStop(1,bf[2]);
+      ctx.fillStyle=b2; ctx.fillRect(x0,FUSS-2,g===NG-1?IX+900:IX+60,300); }
     for(let g=0;g<NG;g++){ const wim=canyonWandGlatt(canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null))), ox=g*IX;
       if(wim)ctx.drawImage(wim,ox,0,CANYON_BILD.B,WH);
       else { ctx.fillStyle="#a8643a"; ctx.fillRect(ox,20,CANYON_BILD.B,WH-20); }
       const fim=canyonSatzBild(g,"fuss")||(g===0?null:null);
       if(g===0){ if(canyonDa("wandfuss")){ ctx.drawImage(canyonBild.wandfuss,150,FUSS-50,400,57); ctx.drawImage(canyonBild.wandfuss,420,FUSS-44,400,57); } }
-      else if(fim){ ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); }
+      else if(fim){ // Wandfuss durchgehend von der Mitte der linken Luecke bis zur Kante der naechsten Wand (07.12.: endete vorher mitten in der Luecke in der Luft)
+        ctx.save(); ctx.beginPath(); ctx.rect(ox-(IX-CANYON_BILD.B)/2,FUSS-60,IX+(IX-CANYON_BILD.B)/2,90); ctx.clip();
+        ctx.drawImage(fim,ox-120,FUSS-46,400,57); ctx.drawImage(fim,ox+150,FUSS-50,400,57); ctx.drawImage(fim,ox+420,FUSS-44,400,57); ctx.drawImage(fim,ox+690,FUSS-47,400,57);
+        ctx.restore(); }
     }
     // FUGE zwischen den Waenden (lange Route): die Randstreifen beider Waende, gestreckt und nach innen abgedunkelt -- kein Panorama-Kasten in der Luecke
     for(let g=1;g<NG;g++){
       const lw=canyonWandGlatt(canyonSatzBild(g-1,"wand")||(canyonDa("wand")?canyonBild.wand:null)), rw=canyonWandGlatt(canyonSatzBild(g,"wand")||(canyonDa("wand")?canyonBild.wand:null));
       const gx=(g-1)*IX+CANYON_BILD.B, gb=IX-CANYON_BILD.B;
+      // UEBERGANGSSTUECK (PixelLab 07.12., Nachtrag): ein eigenes Bild in der Luecke, 30 px ueber den Rand jeder Wand, statt der gestreckten
+      // Randstreifen -- Sandstein geht in Eis ueber, die Eiskante trifft die Aussenwand der Halle. Fehlt es, bleibt die alte Fuge.
+      const pn=(CANYON_UEBERGANG_BILD[g]||{}).portal;
+      if(pn&&canyonDa(pn)){ const pim=canyonBild[pn]; ctx.drawImage(pim,gx+gb/2-pim.naturalWidth/2,0,pim.naturalWidth,WH); continue; }
       if(lw)ctx.drawImage(lw,CANYON_BILD.B-40,0,40,WH,gx,0,gb/2+1,WH);
       if(rw)ctx.drawImage(rw,0,0,40,WH,gx+gb/2,0,gb/2,WH);
       const fg=ctx.createLinearGradient(gx,0,gx+gb,0); fg.addColorStop(0,"rgba(18,10,16,.15)"); fg.addColorStop(.5,"rgba(18,10,16,.72)"); fg.addColorStop(1,"rgba(18,10,16,.15)");
@@ -520,7 +529,9 @@
     A.glocke.schwung*=Math.exp(-dt*1.6);
     ctx.save(); ctx.translate(canyonGlocke()[0],canyonGlocke()[1]-58); ctx.fillStyle="#3b2216"; ctx.fillRect(-2,6,4,56);
     ctx.rotate(Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);
-    if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
+    if(LANG&&canyonDa("halle_buzzer")){ ctx.rotate(-Math.sin((uz-A.glocke.t)*13)*A.glocke.schwung*.5);   // Halle: Buzzer statt Glocke (steht fest, federt beim Anschlag)
+      ctx.drawImage(canyonBild.halle_buzzer,-18,-2+A.glocke.schwung*3,36,34); }
+    else if(canyonDa("canyon_glocke"))ctx.drawImage(canyonBild.canyon_glocke,-17,-4,34,37); else { ctx.fillStyle="#d8a640"; ctx.beginPath(); ctx.arc(0,14,11,Math.PI,0); ctx.fill(); }
     ctx.restore();
     A.wellen=A.wellen.filter(w=>{ w.r+=dt*60; w.a-=dt*.9; if(w.a<=0)return false;
       ctx.strokeStyle="rgba(255,225,130,"+w.a+")"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(canyonGlocke()[0],canyonGlocke()[1]-40,w.r,0,7); ctx.stroke(); return true; });

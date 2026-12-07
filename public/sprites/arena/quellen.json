@@ -4070,5 +4070,69 @@
       "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_14.png",
       "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_15.png"
     ]
+  },
+  "climbing/uebergang_portal_eis.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_portal_eis.png",
+    "groesse": [
+      160,
+      600
+    ],
+    "bearbeitung": "Seitenraender ueber 22 px weich ausgeblendet, Oberkante auf die Hoehe der Nachbarwaende geschnitten (18 px links, 58 px rechts); 160x600",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Uebergangsstueck in der Luecke Canyon -> Eisfall (statt der gestreckten Randstreifen)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": {
+      "prompt": "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: the left third is the edge of an orange-brown layered sandstone canyon cliff; the right two thirds are a blue glacier ice cliff with snow caps and icicles; in the middle frost, snow and ice creep over the sandstone, a narrow dark crevice runs down between rock and ice, at the bottom orange sand on the left changes into snow covered ground on the right; warm light from the upper left, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 762,
+      "endpunkt": "/v2/generate-image-v2",
+      "gen": [
+        160,
+        600
+      ],
+      "generationen": 25.0,
+      "gen_vorher": 4662.41,
+      "gen_nachher": 4637.41,
+      "datum": "2026-12-07T09:32:43Z",
+      "job": "a8539f5d-f355-4905-8e51-166119d353de",
+      "stilbild": "data/generated/pixellab-kulissen-07-12/stil/eisfall_fels.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_portal_eis.png"
+    ]
+  },
+  "climbing/uebergang_portal_halle.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_portal_halle.png",
+    "groesse": [
+      160,
+      600
+    ],
+    "bearbeitung": "Seitenraender ueber 22 px weich ausgeblendet, Oberkante auf die Hoehe der Nachbarwaende geschnitten (0 px links, 31 px rechts); 160x600",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Uebergangsstueck in der Luecke Eisfall -> Halle (Eiskante trifft die Hallen-Aussenwand)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/generate-image-v2",
+    "auftrag": {
+      "prompt": "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: the left third is the rough edge of a blue glacier ice cliff with snow caps and hanging icicles; the right two thirds are the tall outer end wall of an indoor climbing hall, grey corrugated steel cladding with a strong dark vertical steel frame column, rivets, a small warm lit window and a red warning lamp; ice and snow have crept over the steel on the left, a big snow drift is piled against the steel wall at the bottom, flat snow covered ground along the bottom edge; cold light from the upper left, 16-bit HD-2D RPG, pixel art, no characters, no text",
+      "saat": 761,
+      "endpunkt": "/v2/generate-image-v2",
+      "gen": [
+        160,
+        600
+      ],
+      "generationen": 25.0,
+      "gen_vorher": 4698.41,
+      "gen_nachher": 4673.41,
+      "datum": "2026-12-07T09:22:19Z",
+      "job": "c80803fc-1b7f-4e29-82c4-616684a47c5a",
+      "stilbild": "data/generated/pixellab-kulissen-07-12/stil/eisfall_fels.png"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_portal_halle.png"
+    ]
   }
 }

@@ -148,6 +148,24 @@ add("halle_wand_unten_b", "v2", 792, 300,
     "a flat narrow grey steel gallery walkway runs along the whole top edge, thick blue crash mats along the whole bottom edge; lit by warm spotlights from above, no climbing holds, " + HD,
     752, "Climbing Halle: untere Wandhaelfte, zweite Fassung (Einstiegsplatte mit Kamin links, Facetten mit Volumen rechts, Matten)", frei=False, stil=HALLE_STIL_B)
 
+# Uebergangsstuecke fuer die Luecken zwischen den Gebieten (Nachtrag 07.12., Naht Eisfall -> Halle): 160x600, deckend, je 30 px ueber die
+# Raender der beiden Waende. Stilbild nur fuer Pixelgroesse, Umriss und Schattierung (Palette aus dem Prompt).
+EIS_STIL_B = "data/generated/pixellab-kulissen-07-12/stil/eisfall_fels.png"
+OHNE_PALETTE = {"style_options": {"color_palette": False, "outline": True, "detail": True, "shading": True}}
+add("uebergang_portal_halle", "v2", 160, 600,
+    "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: "
+    "the left third is the rough edge of a blue glacier ice cliff with snow caps and hanging icicles; the right two thirds are the tall outer end wall of an indoor climbing hall, "
+    "grey corrugated steel cladding with a strong dark vertical steel frame column, rivets, a small warm lit window and a red warning lamp; "
+    "ice and snow have crept over the steel on the left, a big snow drift is piled against the steel wall at the bottom, flat snow covered ground along the bottom edge; "
+    "cold light from the upper left, " + HD,
+    761, "Climbing lange Route: Uebergangsstueck in der Luecke Eisfall -> Halle (Eiskante trifft Hallen-Aussenwand)", frei=False, stil=EIS_STIL_B, extra=OHNE_PALETTE)
+add("uebergang_portal_eis", "v2", 160, 600,
+    "front view of one tall narrow vertical strip of scenery for a climbing game, it fills the whole image from the top edge to the bottom edge: "
+    "the left third is the edge of an orange-brown layered sandstone canyon cliff; the right two thirds are a blue glacier ice cliff with snow caps and icicles; "
+    "in the middle frost, snow and ice creep over the sandstone, a narrow dark crevice runs down between rock and ice, "
+    "at the bottom orange sand on the left changes into snow covered ground on the right; warm light from the upper left, " + HD,
+    762, "Climbing lange Route: Uebergangsstueck in der Luecke Canyon -> Eisfall (Sandstein geht in Eis ueber)", frei=False, stil=EIS_STIL_B, extra=OHNE_PALETTE)
+
 
 def einmal(method, pfad, body=None, timeout=300):
     """Genau eine Anfrage, keine Wiederholung."""
