@@ -21,7 +21,9 @@ import { holeArenaStand } from "@/lib/arena/arena-stand";
 import type { TeamDisciplineRankRowCore } from "@/lib/foundation/team-discipline-rank-engine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
-import { formatSpanne, gehaltsSpanne10, kasseSpanne, rangAbsteigend, sortiereLiga, zahlTausend, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
+import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
+import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-control-settings";
+import { formatSpanne, sortiereLiga, zahlTausend, type LigaSortSchluessel, type LigaZeile } from "@/lib/foundation/team-seiten-ansichten";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 
 import { de } from "../transfermarkt-modern/tm-format";
@@ -36,14 +38,26 @@ export function baueLigaZeilen(input: {
   /** Das Team des Betrachters (`activeManagerTeamId`) und ob er es steuern darf: nur dort steht die Kasse exakt. */
   eigenesTeamId: string | null;
   darfEigenes: boolean;
+  /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen exakt stehen. Fehlt er, gilt der Besitzer des eigenen Teams. */
+  viewerOwnerId?: string | null;
   sponsorNamen: ReadonlyMap<string, string | null>;
 }): LigaZeile[] {
   const { gameState, standRows, eigenesTeamId, darfEigenes } = input;
-  const seasonId = gameState.season?.id ?? "";
   const split = isLeagueSplitActive(gameState);
   const arenaAn = arenaAktiv(gameState);
   const ligaVon = (id: string) => (split ? getLeagueOf(gameState, id) : null);
-  const kasseRang = rangAbsteigend(standRows.map((r) => ({ teamId: r.teamId, wert: r.cash ?? 0 })));
+  // Fremde Kassen und Gehaelter nur ueber den Slice (Nebel-Kasse Schritt 1): Stufe statt Wert, Rang und Sortierung aus der Stufe.
+  const besitzer =
+    input.viewerOwnerId !== undefined
+      ? input.viewerOwnerId
+      : eigenesTeamId && darfEigenes
+        ? getTeamOwner(getTeamControlSettings(gameState, eigenesTeamId))
+        : null;
+  const standVon = new Map(standRows.map((r) => [r.teamId, r] as const));
+  const vergleich = baueFinanzVergleich(gameState, besitzer, {
+    kasse: (id) => standVon.get(id)?.cash,
+    gehalt: (id) => standVon.get(id)?.salaryTotal,
+  });
   return gameState.teams.map((t) => {
     const stand = standRows.find((r) => r.teamId === t.teamId) ?? null;
     const eigen = t.teamId === eigenesTeamId && darfEigenes;
@@ -51,7 +65,9 @@ export function baueLigaZeilen(input: {
     const spiele = arena ? (arena.heimspiele.length > 0 ? arena.heimspiele : arena.letzte) : [];
     const ausl = spiele.length > 0 ? spiele.reduce((s, h) => s + auslastungFan(h.plaetze, h.auslastung), 0) / spiele.length : null;
     const gm = getTeamGeneralManager(gameState, t.teamId);
-    const kasse = stand?.cash ?? null;
+    const sicht = vergleich.byTeamId.get(t.teamId);
+    const kasse = sicht?.kasse ?? null;
+    const gehalt = sicht?.gehalt ?? null;
     return {
       teamId: t.teamId,
       name: t.name,
@@ -60,10 +76,10 @@ export function baueLigaZeilen(input: {
       punkte: stand?.points ?? null,
       kaderRangLiga: input.rangLiga.get(t.teamId)?.totalRank ?? null,
       kaderRangAlle: input.rangAlle.get(t.teamId)?.totalRank ?? null,
-      kasseExakt: eigen ? kasse : null,
-      kasseSpanne: !eigen && kasse != null ? kasseSpanne(kasse, t.teamId, seasonId) : null,
-      kasseSort: kasseRang.get(t.teamId) ?? 99,
-      gehalt10: stand?.salaryTotal != null ? (eigen ? de(stand.salaryTotal) : formatSpanne(gehaltsSpanne10(stand.salaryTotal))) : null,
+      kasseExakt: kasse?.exakt ? kasse.wert : null,
+      kasseSpanne: kasse && !kasse.exakt ? kasse.spanne : null,
+      kasseSort: sicht?.kasseRang ?? 99,
+      gehalt10: gehalt ? (gehalt.exakt ? de(gehalt.wert as number) : (gehalt.spanneText as string)) : null,
       fans: arena ? Math.round(arena.fanbasis) : null,
       stimmung: arena ? Math.round(arena.stimmung) : null,
       plaetze: arena ? gesamtPlaetze(arena.plaetze) : null,

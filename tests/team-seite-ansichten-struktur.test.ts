@@ -118,8 +118,12 @@ describe("Liga-Übersicht", () => {
   });
 
   it("Kasse fremder Teams als Spanne, Gehälter in 10er-Schritten (Entscheidung 5)", () => {
-    expect(dateien.liga).toContain("kasseSpanne");
-    expect(dateien.liga).toContain("gehaltsSpanne10");
+    // Seit Nebel-Kasse Schritt 1 rechnet die Liga nicht mehr selbst: sie liest den Slice, der die beiden Nebel-Funktionen nutzt.
+    expect(dateien.liga).toContain("baueFinanzVergleich");
+    expect(dateien.liga).not.toContain("kasseSpanne(");
+    const slice = readFileSync(join(process.cwd(), "lib/finance/finanz-vergleich.ts"), "utf8");
+    expect(slice).toContain("kasseSpanne(");
+    expect(slice).toContain("gehaltsSpanne10(");
   });
 });
 

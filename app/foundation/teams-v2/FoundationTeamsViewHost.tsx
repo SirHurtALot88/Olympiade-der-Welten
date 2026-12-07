@@ -325,6 +325,7 @@ export default function FoundationTeamsViewHost({
       onOpenBereich={onOpenBereich}
       onOpenMarkt={onOpenMarkt}
       meinTeamId={meinTeamId}
+      viewerOwnerId={activeOwnerId ?? null}
     />
   );
 }
