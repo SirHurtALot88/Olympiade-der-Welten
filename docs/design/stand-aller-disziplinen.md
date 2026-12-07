@@ -3,7 +3,7 @@
 **Nachtrag 07.12. — Basketball: Regel „rang“ (symmetrische Aufstellung).** Mit `--gast-sortiert` lag Basketball bei 0,696
 (unter 0,75). Neue Regel „rang“ (Rebound-Gerangel Exponent 5, Beteiligungsboden nur nach 60 s ohne Anspiel; Stempel
 `seasonState.basketballRegel`, Rückweg `OLY_BASKETBALL_REGEL=defense`): rho je Spiel **0,769** (24×5) / **0,770** (48×5),
-Saison 0,958, Star auf Rang 1 33 → 38 %, Paartreue 91,5 → 93,7 %. Fingerabdruck GESAMT 7149de1b9551 → 4d715e0e0437 (nur sechs
+Saison 0,958, Star auf Rang 1 33 → 38 %, Paartreue 91,5 → 93,7 %, Pp 16,3/16,9 → 16,3/19,9. Fingerabdruck GESAMT 7149de1b9551 → 4d715e0e0437 (nur sechs
 Basketball-Zeilen). Einzelheiten und Pp: `docs/design/basketball-rho-sym-07-12.md`.
 
 **Vierunddreißigster Nachtrag 17.11. — Spurt: Kontakt scharf (Rempeln/Schubsen/Verhaken mit Persönlichkeit).**

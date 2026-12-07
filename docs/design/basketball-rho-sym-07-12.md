@@ -79,7 +79,7 @@ Alle Zahlen Node-Motor, Kader-Familie live-save, `--gast-sortiert`.
 | rho Saison, Median | 0,907 | 0,958 |
 | Star auf Rang 1 / in den ersten zwei | 33 % / 47 % | 38 % / 62 % |
 | Paartreue ab 15 Eignungspunkten | 91,5 % | 93,7 % |
-| Pp, n=48, zwei Saatstämme (0 / 10.000.000) | 16,3 / 16,9 | siehe Abschnitt 3a |
+| Pp, n=48, zwei Saatstämme (0 / 10.000.000) | 16,3 / 16,9 | **16,3 / 19,9** (Pflicht ≤ 25 erfüllt, Optimum < 15 nicht) |
 | Spieldauer k=6 (`miss-spieldauer-gebucht.mjs basketball --k=6`) | Wand 243 s, 60stel 242 s | Wand 262 s, 60stel 236 s (Saaten 256/230/236) |
 | Geist (≤ 3 Aktionen) bei 4 je Seite | 0,0 % | 0,1 % |
 | Geist bei 6 je Seite / Schwächster ist Geist | 3,5 % / 20 % | 5,6 % / 38 % |
@@ -94,7 +94,7 @@ Spieldauer bleibt im Rahmen 3 bis 5 Minuten (rund 4 bis 4,4), keine Zeitlupe.
 
 Basis (Regel „defense“), `messe-arena-einfluss.mjs basketball 48 --node --saat-versatz=0|10000000`: **16,3 / 16,9 Pp** (größte Abweichungen stamina +2,6/+3,4, intelligence −2,9/−1,8, speed −2,9/−1,6).
 
-Vorprüfung „rang“ mit n=12, ein Stamm: 20,4 Pp (spirit −4,8, torment +3,9, stamina +3,1). Die 48er-Läufe mit zwei Stämmen: *werden nachgetragen.*
+Regel „rang“, gleiche Messung: **16,3 / 19,9 Pp**. Strom 0: stamina +3,1, spirit −2,1, power +2,1, speed −2,0. Strom 10.000.000: torment +5,0, awareness −4,0, dexterity −3,0, stamina +2,6. Der Rebound-Kanal (ZWEITCHANCE: torment 20, intelligence 24, spirit 23, awareness 22) zieht torment etwas über die Matrix. Beide Ströme liegen unter der Pflichtschranke 25. Das Optimum < 15 erreicht auch die Basis nicht. (Vorprüfung n=12: 20,4.)
 
 ## 4. Fingerabdruck
 
