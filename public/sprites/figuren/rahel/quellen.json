@@ -95,5 +95,20 @@
    "tod-east.png",
    "tod-north.png"
   ]
+ },
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+   "neue_gruppe": false,
+   "jobs": [
+    "97f725fb-271e-4abe-8876-25ae245aef02"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle, the arms swinging naturally, the hands relaxed, the feathers of the mantle swaying, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a tribal feathered priestess with a tall feathered headdress, long dark brown hair, a fur and teal feather mantle, wide sleeves and a long layered skirt"
+  }
  }
 }

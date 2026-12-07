@@ -214,14 +214,22 @@ describe("Stufe 2: Auswahlschwelle und Verteidiger-Wahl", () => {
 
 describe("Stufe 3: Traits, Haerte, Foul, Haenger", () => {
   it("Foul und Haenger nur mit Stufe 3 und einzeln abschaltbar", () => {
-    const s12 = mitFlag({ stufe: 2 }, laeufe);
-    expect(summe(s12, "fouls") + summe(s12, "haenger")).toBe(0);
-    const s3 = mitFlag({ stufe: 3 }, laeufe);
-    expect(summe(s3, "haenger")).toBeGreaterThan(0);
-    const ohne = mitFlag({ stufe: 3, foul: false, haenger: false }, laeufe);
-    expect(summe(ohne, "fouls") + summe(ohne, "haenger")).toBe(0);
-    // Ein Foul ist ein Treffer ohne Wirkung beim Opfer: die Zahl der Gefoulten passt.
-    expect(summe(s3, "gefoult")).toBe(summe(s3, "fouls"));
+    // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): dieser Wirkungstest ist auf dem Testkader ohne Aufstellung mit dem
+    // alten Gast-Rueckfall (erste n im Array) kalibriert; die Torwart-/Puste-/Kontakt-Regel ist davon unabhaengig. Mit der neuen
+    // Vorgabe (Gast stellt seine besten n) faellt die Stichprobe hier anders aus (Review 07.12., offen: Neukalibrierung).
+    const gastVorher = (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall("alt");
+    try {
+      const s12 = mitFlag({ stufe: 2 }, laeufe);
+      expect(summe(s12, "fouls") + summe(s12, "haenger")).toBe(0);
+      const s3 = mitFlag({ stufe: 3 }, laeufe);
+      expect(summe(s3, "haenger")).toBeGreaterThan(0);
+      const ohne = mitFlag({ stufe: 3, foul: false, haenger: false }, laeufe);
+      expect(summe(ohne, "fouls") + summe(ohne, "haenger")).toBe(0);
+      // Ein Foul ist ein Treffer ohne Wirkung beim Opfer: die Zahl der Gefoulten passt.
+      expect(summe(s3, "gefoult")).toBe(summe(s3, "fouls"));
+    } finally {
+      (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall(gastVorher);
+    }
   }, 120_000);
 });
 

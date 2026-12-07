@@ -2252,6 +2252,17 @@
   .oly-arena-buehne[data-voll="0"][data-arena-reiter="1"]>.oly-arena-buehne-zurueck{display:flex;justify-content:flex-end;margin:0 0 6px}
   .oly-arena-buehne-zurueck button{min-height:30px;padding:0 12px;border-radius:8px;cursor:pointer;font-weight:700;font-size:12px;
     border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit}
+  /* SEITENMODUS IM SPIELTAG (07.12., Chris: „basketball plötzlich mit altem HUD?“): kein eingebettetes Alt-Layout mehr
+     (Spielaufbau-Kasten, Ticker-/Wertungsspalte, alte Steuerleiste). Die Arena klappt zu EINER Zeile mit dem Weg zurueck;
+     der Motor bleibt eingehaengt (Breite fuer die Groessenmessung), ist aber unsichtbar und nimmt keine Hoehe ein. */
+  .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-koerper{height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+  .oly-arena-buehne[data-voll="0"][data-seite-zu="1"]>.oly-arena-buehne-zurueck{align-items:center;justify-content:space-between;gap:12px;
+    margin:0;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0d1219;color:#e8edf5}
+  .oly-arena-buehne-zurueck-text{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
+  .oly-arena-buehne-zurueck-text b{font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+  .oly-arena-buehne-zurueck-text span{font-size:12.5px;color:#9aa7ba}
+  .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-zurueck button{min-height:36px;padding:0 16px;font-size:13px;
+    border-color:#F2A03D;background:color-mix(in srgb,#F2A03D 16%,transparent)}
   /* position:fixed braucht einen Vorfahren OHNE transform/will-change:transform -- die Einschwebe-
      Animation des Shells (.foundation-view-enter) hinterlaesst beides und machte die Buehne sonst
      zu einem Kasten innerhalb der Inhaltsspalte. Nur solange die Vollflaeche aktiv ist. */

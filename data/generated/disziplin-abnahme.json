@@ -1303,6 +1303,16 @@
      "pp": 9.4,
      "ppVorher": 15.5,
      "hinweis": "ungesehener Strom (der Zeilenschritt wurde aus Strom 0/10 000 000 berechnet); vorher = altes Rezept auf demselben Strom"
+    },
+    "gastRueckfall": {
+     "stand": "07.12.: Gast-Rueckfall symmetrisch (lib/resolve/gast-rueckfall.ts). Der eingebaute Testkader von einflussVon stellt die sechs Gast-Spieler jetzt nach Spurt-Eignung geordnet (Auswahl gleich, Start-/Slotfolge anders). Gemessen mit demselben Befehl, Node-Motor.",
+     "ppVorher": [
+      8.5,
+      9.9
+     ],
+     "ppAlt": "main vor dem 07.12. auf demselben Befehl nachgemessen: 8,5 / 9,9 (bitgleich zum Eintrag davor)",
+     "rhoJeSpiel96echt": "neu 0,891, main 0,890: rhoJeSpiel 0,89 bleibt",
+     "quelle": "docs/design/sonden-gast-symmetrie-07-12.md, Nachtrag Engine-Rueckfall"
     }
    },
    "datum": "2026-12-07",

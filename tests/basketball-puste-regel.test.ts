@@ -143,30 +143,38 @@ const spearman = (a: number[], b: number[]) => {
 
 describe("Basketball-Puste-Regel: Wirkung", () => {
   it("Vorrat aus AUSDAUER, aktive Spieler fallen tiefer; Rueckweg ohne Puste; weniger Geister", () => {
-    const neu = zeilen(A, 12, 4);
-    A.basketballPuste("alt");
-    const alt = zeilen(A, 12, 4);
-    A.basketballPuste(null);
-    expect(neu.length).toBeGreaterThan(400);
+    // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): dieser Wirkungstest ist auf dem Testkader ohne Aufstellung mit dem
+    // alten Gast-Rueckfall (erste n im Array) kalibriert; die Torwart-/Puste-/Kontakt-Regel ist davon unabhaengig. Mit der neuen
+    // Vorgabe (Gast stellt seine besten n) faellt die Stichprobe hier anders aus (Review 07.12., offen: Neukalibrierung).
+    const gastVorher = (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall("alt");
+    try {
+      const neu = zeilen(A, 12, 4);
+      A.basketballPuste("alt");
+      const alt = zeilen(A, 12, 4);
+      A.basketballPuste(null);
+      expect(neu.length).toBeGreaterThan(400);
 
-    // Alte Regel: jede Puste-Zeile still.
-    expect(alt.every((z) => z.pusteMax === 0 && z.weg === 0)).toBe(true);
-    // Neue Regel: jeder hat einen Vorrat, gelaufen wird viel.
-    expect(neu.every((z) => z.pusteMax > 0)).toBe(true);
-    expect(neu.reduce((s, z) => s + z.weg, 0) / neu.length).toBeGreaterThan(20000);
+      // Alte Regel: jede Puste-Zeile still.
+      expect(alt.every((z) => z.pusteMax === 0 && z.weg === 0)).toBe(true);
+      // Neue Regel: jeder hat einen Vorrat, gelaufen wird viel.
+      expect(neu.every((z) => z.pusteMax > 0)).toBe(true);
+      expect(neu.reduce((s, z) => s + z.weg, 0) / neu.length).toBeGreaterThan(20000);
 
-    // Der tiefste Stand (Anteil am Vorrat) liegt im Mittel deutlich unter 100 % und haengt am Vorrat (AUSDAUER): wer mehr hat,
-    // faellt relativ weniger tief.
-    const anteil = neu.map((z) => z.pusteMin / z.pusteMax);
-    const mittelAnteil = anteil.reduce((s, v) => s + v, 0) / anteil.length;
-    expect(mittelAnteil).toBeLessThan(0.75);
-    expect(mittelAnteil).toBeGreaterThan(0.2);
-    expect(spearman(anteil, neu.map((z) => z.pusteMax))).toBeGreaterThan(0.3);
-    // Wer viel am Ball ist (viele Aktionen), faellt tiefer.
-    expect(spearman(anteil, neu.map((z) => z.akt))).toBeLessThan(-0.2);
+      // Der tiefste Stand (Anteil am Vorrat) liegt im Mittel deutlich unter 100 % und haengt am Vorrat (AUSDAUER): wer mehr hat,
+      // faellt relativ weniger tief.
+      const anteil = neu.map((z) => z.pusteMin / z.pusteMax);
+      const mittelAnteil = anteil.reduce((s, v) => s + v, 0) / anteil.length;
+      expect(mittelAnteil).toBeLessThan(0.75);
+      expect(mittelAnteil).toBeGreaterThan(0.2);
+      expect(spearman(anteil, neu.map((z) => z.pusteMax))).toBeGreaterThan(0.3);
+      // Wer viel am Ball ist (viele Aktionen), faellt tiefer.
+      expect(spearman(anteil, neu.map((z) => z.akt))).toBeLessThan(-0.2);
 
-    // Beteiligung: weniger Feldspieler mit hoechstens drei Ballaktionen als in der alten Regel (Maru-Fall).
-    const geister = (l: typeof neu) => l.filter((z) => z.akt <= 3).length / l.length;
-    expect(geister(neu)).toBeLessThan(geister(alt));
+      // Beteiligung: weniger Feldspieler mit hoechstens drei Ballaktionen als in der alten Regel (Maru-Fall).
+      const geister = (l: typeof neu) => l.filter((z) => z.akt <= 3).length / l.length;
+      expect(geister(neu)).toBeLessThan(geister(alt));
+    } finally {
+      (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall(gastVorher);
+    }
   }, 240_000);
 });
