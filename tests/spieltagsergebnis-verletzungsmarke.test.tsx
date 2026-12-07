@@ -10,21 +10,16 @@
  * für die Arena-Bühne — also für die Minuten, in denen man zusieht; die Tabelle, auf die Chris
  * NACH dem Spieltag schaut, hatte sie nie.
  *
- * DIESE DATEI PRÜFT WERTE UND MARKUP, keine Quelltext-Zeichenketten:
- *  1. `buildMatchdaySummary` trägt die Marke an der ZEILE (nicht als separater Prop) — mit den
+ * DIESE DATEI PRÜFT WERTE, keine Quelltext-Zeichenketten: `buildMatchdaySummary` trägt die Marke an der ZEILE (nicht als separater Prop) — mit den
  *     Zahlen, die in den `injuryEvents` stehen.
- *  2. `MatchdayResultNewLook` rendert sie tatsächlich, für genau die betroffenen Teams.
- * Punkt 2 ist der eigentliche Grund für diese Datei: die bekannte Fehlerklasse dieses Repos ist
- * „die Rechnung existiert, die Verdrahtung fehlt". Ein reiner Rechen-Test wäre grün geblieben,
- * während die Seite nichts zeigt.
+ *
+ * 07.12.: Die Alt-Ansicht „Spieltagsergebnis“ (`matchdayResult`, `MatchdayResultNewLook`) ist entfernt; ihr Render-Teil
+ * (Punkt 2) entfiel mit ihr. Die Marke in der Tageswertung aller Teams zeigt die Arena
+ * (`DisciplineStageMatchdayPanel`, `data-testid="matchday-injury-mark"`).
  */
-import React from "react";
-import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import MatchdayResultNewLook from "@/app/foundation/matchday-result-v2/MatchdayResultNewLook";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
-import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildMatchdaySummary, type MatchdaySummary } from "@/lib/foundation/matchday-summary";
 
 const SEASON = "season-2";
@@ -151,24 +146,6 @@ function zeile(summary: MatchdaySummary, teamId: string) {
   return treffer!;
 }
 
-function rendere(summary: MatchdaySummary) {
-  const props: FoundationMatchdayResultShellHostProps = {
-    sourceBadgeLabel: "SQLite",
-    matchdaySummary: summary,
-    activeMatchdaySummaryId: MD,
-    matchdaySummaryOptions: [{ matchdayId: MD, matchdayNumber: 3, resultId: RESULT_ID }],
-    activeTeamMatchdaySummaryRow: summary.teamRows.find((row) => row.teamId === "D-L") ?? null,
-    activeManagerTeamId: "D-L",
-    selectedTeam: { teamId: "D-L", name: "Dire Legion", shortCode: "D-L" } as unknown as Team,
-    resolvedTeamControlSettings: {},
-    setSelectedMatchdaySummaryId: () => {},
-    setActiveView: () => {},
-    openTeamProfileById: () => {},
-    triggerGlobalNext: () => {},
-  };
-  return renderToString(<MatchdayResultNewLook {...props} />);
-}
-
 describe("Die Spieltags-Zeile traegt ihre Verletzungsbuchung selbst", () => {
   const summary = buildMatchdaySummary(baueSpielstand(), { seasonId: SEASON, matchdayId: MD });
 
@@ -195,31 +172,5 @@ describe("Die Spieltags-Zeile traegt ihre Verletzungsbuchung selbst", () => {
     const summaryOhne = buildMatchdaySummary(ohneErgebnis, { seasonId: SEASON, matchdayId: MD });
     expect(summaryOhne.hasResult).toBe(false);
     expect(zeile(summaryOhne, "D-L").injury?.betroffeneSpieler).toBe(2);
-  });
-});
-
-describe("Die Marke kommt im gerenderten Spieltagsergebnis an", () => {
-  const markup = rendere(buildMatchdaySummary(baueSpielstand(), { seasonId: SEASON, matchdayId: MD }));
-
-  it("rendert genau eine Marke je betroffenem Team", () => {
-    const treffer = markup.match(/data-testid="matchday-injury-mark"/g) ?? [];
-    expect(treffer.length).toBe(2);
-  });
-
-  it("nennt die Einheit — in dieser Tabelle stehen daneben Punkte und Scores", () => {
-    expect(markup).toContain("2 Spieler");
-    expect(markup).toContain("1 Spieler");
-  });
-
-  it("traegt die Spieler-Zahl auch maschinenlesbar, damit sie nicht aus dem Text geraten wird", () => {
-    expect(markup).toContain('data-team-injured-players="2"');
-    expect(markup).toContain('data-team-injured-players="1"');
-  });
-
-  it("ohne jede Verletzung bleibt die Tabelle frei von Marken", () => {
-    const sauber = baueSpielstand();
-    (sauber.seasonState as { injuryEvents: unknown[] }).injuryEvents = [];
-    const ohne = rendere(buildMatchdaySummary(sauber, { seasonId: SEASON, matchdayId: MD }));
-    expect(ohne).not.toContain('data-testid="matchday-injury-mark"');
   });
 });

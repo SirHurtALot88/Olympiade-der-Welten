@@ -58,7 +58,6 @@ const EXTRAS = [
   { id: "erinnerungsfotos", label: "Erinnerungsfotos" },
   { id: "saisonFeier", label: "Saisonende-Feier" },
   { id: "nachDemSpieltag", label: "Nach dem Spieltag" },
-  { id: "matchdayResult", label: "Spieltag-Ergebnis" },
   { id: "seasonPreview", label: "Saisonvorschau" },
   { id: "teamProfile", label: "Teamprofil" },
 ];

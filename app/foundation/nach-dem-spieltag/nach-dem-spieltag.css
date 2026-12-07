@@ -148,6 +148,25 @@
   font-size: 13px;
   color: var(--bc-leise);
 }
+/* Tagessieger und Tages-MVP (aus der entfernten Alt-Ansicht „Spieltagsergebnis“): kleiner als der Tagesrang, Name kürzt statt zu brechen. */
+.nds-tag--klein {
+  min-width: 0;
+  max-width: clamp(120px, 9vw, 240px);
+}
+.nds-tag--klein strong {
+  max-width: 100%;
+  font-size: clamp(18px, 0.5vw + 11px, 26px);
+  color: var(--bc-creme);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nds-tag--klein span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .nds-wahl {
   display: grid;
   gap: 2px;
@@ -643,5 +662,12 @@
   }
   .nds .bc-hero__mitte {
     overflow-x: auto;
+  }
+}
+
+/* Auf dem 15"-MacBook (1710 px) quetschen die zwei Zusatz-Tags die Disziplin-Reiter ("Time T…"): dort entfallen sie, die Disziplin-Ergebnisse haben Vorrang. */
+@media (max-width: 1800px) {
+  .nds-tag--klein {
+    display: none;
   }
 }

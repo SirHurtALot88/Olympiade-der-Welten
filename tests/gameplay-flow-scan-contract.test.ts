@@ -48,10 +48,10 @@ describe("gameplay flow scan contract", () => {
       expect(matchdayPanelText).toContain(spalte);
     }
     const resultNewLookText = await fs.readFile(
-      path.join(process.cwd(), "app/foundation/matchday-result-v2/MatchdayResultNewLook.tsx"),
+      path.join(process.cwd(), "app/foundation/nach-dem-spieltag/NachDemSpieltag.tsx"),
       "utf8",
     );
-    expect(resultNewLookText).toContain("cumulativePoints");
+    expect(resultNewLookText).toContain("matchdayPoints");
     expect(foundationText).toContain("getFormCardFlowStatus");
     // `formCardBlocker` ist beim Aufteilen des Scopes in die Cross-Tab-Schicht gewandert und stand
     // deshalb hier ins Leere. Die Aussage bleibt dieselbe — der Blocker wird verdrahtet —, nur die

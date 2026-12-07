@@ -166,8 +166,6 @@ body:has(.foundation-app.is-new-look) {
   display: none;
 }
 
-
-
 .foundation-shell .table-link-button,
 .foundation-shell tr[data-clickable="true"],
 .foundation-shell .team-drawer-player-card,
@@ -681,12 +679,6 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
  * additive helpers layered on the existing app-shell/hero/panel/pill system
  * so those screens stay visually consistent with the rest of the app. */
 
-
-
-
-
-
-
 .oly-login-shell {
   max-width: 520px;
 }
@@ -922,7 +914,6 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
   white-space: nowrap;
   cursor: default;
 }
-
 
 .foundation-sidebar-save-link {
   font-size: 0.78rem;
@@ -1982,54 +1973,6 @@ body:has(.oly-auth-status-badge) .oly-bug-report-flag {
   opacity: 0.45;
   cursor: not-allowed;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 @media (max-width: 760px) {
   .foundation-shell-layout {
@@ -14902,7 +14845,6 @@ button.selected-roster-pps-axis-sortable:focus-visible {
   font-weight: 600;
 }
 
-
 .player-attribute-progress-sparkline-grid {
   display: grid;
   gap: 10px;
@@ -22011,111 +21953,12 @@ button.selected-roster-pps-axis-sortable:focus-visible {
   gap: 0.7rem;
 }
 
-.matchday-result-actions,
-.matchday-result-tabs,
-.matchday-result-highlight-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  align-items: end;
-}
-
-.matchday-result-hero-grid,
-.matchday-result-layout {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-bottom: 1rem;
-}
-
-.matchday-result-layout {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.matchday-result-team-cards,
-.matchday-result-player-grid {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.matchday-result-team-card,
-.matchday-result-player-card {
-  display: grid;
-  gap: 0.35rem;
-  width: 100%;
-  padding: 0.9rem 1rem;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
-  color: inherit;
-  text-align: left;
-}
-
-.matchday-result-team-card.is-active-team,
-.matchday-result-table .is-active-team-row {
-  outline: 2px solid rgba(120, 170, 255, 0.62);
-  outline-offset: -2px;
-  background: rgba(88, 143, 241, 0.12);
-}
-
-.matchday-result-team-card.is-owner-user-team,
-.matchday-result-table tr.is-owner-user-team {
-  background: rgba(111, 177, 255, 0.11);
-}
-
-.matchday-result-team-card.is-owner-franky-team,
-.matchday-result-table tr.is-owner-franky-team {
-  background: rgba(118, 210, 152, 0.11);
-}
-
-.matchday-result-team-card.is-owner-user-team {
-  border-color: rgba(111, 177, 255, 0.34);
-}
-
-.matchday-result-team-card.is-owner-franky-team {
-  border-color: rgba(118, 210, 152, 0.34);
-}
-
-.matchday-result-team-card.is-bottom {
-  background: linear-gradient(180deg, rgba(210, 96, 82, 0.12), rgba(255, 255, 255, 0.02));
-}
-
-.matchday-result-team-card.is-bottom.is-owner-user-team {
-  background: linear-gradient(180deg, rgba(111, 177, 255, 0.13), rgba(210, 96, 82, 0.055));
-}
-
-.matchday-result-team-card.is-bottom.is-owner-franky-team {
-  background: linear-gradient(180deg, rgba(118, 210, 152, 0.13), rgba(210, 96, 82, 0.055));
-}
-
-.matchday-result-player-grid {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.matchday-result-player-card {
-  cursor: pointer;
-}
-
-.matchday-result-player-card img,
-.matchday-result-player-card .transfermarkt-portrait {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  object-fit: cover;
-}
-
-.matchday-result-table-shell {
-  margin-bottom: 1rem;
-}
-
 @media (max-width: 1280px) {
   .matchday-arena-layout,
-  .matchday-arena-hero,
-  .matchday-arena-winner-layout,
-  .matchday-arena-insight-grid,
-  .matchday-arena-result-grid,
-  .matchday-result-hero-grid,
-  .matchday-result-layout {
+.matchday-arena-hero,
+.matchday-arena-winner-layout,
+.matchday-arena-insight-grid,
+.matchday-arena-result-grid {
     grid-template-columns: 1fr;
   }
 
@@ -22415,8 +22258,7 @@ button.selected-roster-pps-axis-sortable:focus-visible {
 .player-drawer-history-table-shell,
 .team-drawer-history-table-shell,
 .legacy-lineup-scoreboard-table-shell,
-.matchday-arena-winner-table-shell,
-.matchday-result-table-shell {
+.matchday-arena-winner-table-shell {
   content-visibility: auto;
   contain-intrinsic-size: 720px;
 }
@@ -37236,15 +37078,6 @@ button.foundation-team-portrait-card {
   }
 }
 
-
-
-
-
-
-
-
-
-
 .inbox-v2-layout {
   display: grid;
   grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.4fr);
@@ -37629,12 +37462,10 @@ button.foundation-team-portrait-card {
 
 /* Scouting Tab Rework — priority queue + scouting report (Velo-Victory/FM26 inspired dark-glass cards) */
 
-
 /* T-059: ersetzt die vormals handgerollte scouting-queue-progress-*-Bar
    durch die geteilte `NlProgressBar` (siehe ScoutingPriorityQueue.tsx) —
    nur noch die kompakte Track-Höhe für den dichten Listen-Kontext bleibt
    als lokaler Override. */
-
 
 .scouting-status-pill {
   display: inline-flex;
@@ -37654,7 +37485,6 @@ button.foundation-team-portrait-card {
   background: rgba(209, 155, 57, 0.24);
   color: #ffe8b0;
 }
-
 
 .scouting-recommendations-section {
   display: flex;
@@ -37682,7 +37512,6 @@ button.foundation-team-portrait-card {
 .scouting-recommendations-empty {
   margin: 0;
 }
-
 
 @media (max-width: 1200px) {
   .home-v2-kpi-grid {
@@ -43076,12 +42905,10 @@ button.foundation-team-portrait-card {
    dasselbe Raster; die Scroll-Container werden auf die Elternbreite geklemmt,
    damit ihr overflow-x tatsächlich greift (Flex-Column-Cross-Axis). */
 
-
 .is-new-look .nl-ranks-metric-chart-scroll {
   min-width: 0;
   max-width: 100%;
 }
-
 
 /* ============================================================
    NEUER LOOK — Liga-Leaders (nl-leaders-*)
@@ -48169,9 +47996,7 @@ button.foundation-team-portrait-card {
    Nur aktiv unterhalb von `.is-new-look` (Flag-gated, additiv).
    ============================================================ */
 
-
 /* Reveal-Ladder mit Stufen-Highlight */
-
 
 /* Empfehlungs-/Portrait-Karten mit Intel-Ring */
 
@@ -49426,174 +49251,26 @@ button.foundation-team-portrait-card {
   font-weight: 700;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* Fable-Audit 14.11. #5: das Detailpanel (Kosten-Kurven + Upgrade/Wartung/Downgrade)
    landet jetzt INLINE im Grid, direkt nach der ausgewählten Karte — `grid-column: 1 / -1`
    spannt es über die volle Breite, wodurch die Nachbarkarten automatisch eine Zeile tiefer
    rutschen, statt von einem darüber schwebenden Panel verdeckt zu werden (vorher: T7-Fix
    unten, `position: sticky` auf der Aktionsleiste — entfernt, s. `.nl-facility-action-bar`). */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* T7-Fix (Audit-Befund F1): "nicht gebaut" ist kein Risiko-Zustand — eigener,
    neutraler (gestrichelter) Rahmen statt der Risiko-Farbe. Bedeutungsfarbe
    bleibt echten Zustandsstufen vorbehalten. */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* Arena-Karte: Hinweis, dass die Einnahme mit der Beliebtheit skaliert.
    T7-Fix (Audit-Befund F5/Q2): Teamfarbe als Text lief hier über das rohe
    --nl-accent (bei S-C 3,72:1) statt über die angehobene --nl-accent-text. */
 
-
-
-
-
-
-
-
 /* T7-Fix (Audit-Befund F2): eine Null (typischerweise "nicht gebaut") ist
    weder Erfolg noch Risiko — neutraler Ton statt Grün/Rot für ein Nichts. */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* --- Portfolio-Header (Summen + Ausbau-Fortschritt) --------------- */
 
-
-
-
 /* --- "Nächstes bestes Upgrade" (Investitions-Radar) ---------------- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ============================================================
    "Neuer Look" — Seite: Sponsoren (.nl-sponsor)
@@ -51228,7 +50905,6 @@ button.foundation-team-portrait-card {
 
 /* --- Diagnose & Skeleton -------------------------------------------- */
 .is-new-look .nl-arena-diagnose,
-.is-new-look .nl-result-diagnose,
 .is-new-look .nl-spreview-diagnose {
   border: 1px solid var(--nl-line);
   border-radius: var(--nl-r-md);
@@ -51237,7 +50913,6 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-arena-diagnose summary,
-.is-new-look .nl-result-diagnose summary,
 .is-new-look .nl-spreview-diagnose summary {
   cursor: pointer;
   font-size: 12px;
@@ -51261,7 +50936,6 @@ button.foundation-team-portrait-card {
 }
 
 .is-new-look .nl-arena-diagnose-list,
-.is-new-look .nl-result-diagnose-list,
 .is-new-look .nl-spreview-diagnose-list {
   margin: 0;
   padding-left: 18px;
@@ -51294,40 +50968,9 @@ button.foundation-team-portrait-card {
 }
 
 /* ============================================================
-   NEUER LOOK — Spieltagsergebnis / Ergebnis-Bühne (nl-result-*)
-   Nur aktiv unterhalb von `.is-new-look` (Flag an).
+   NEUER LOOK — kleiner Knopf (nl-result-button), nur noch von der
+   Bühnen-Weiterleitung genutzt. Nur aktiv unterhalb von `.is-new-look`.
    ============================================================ */
-.is-new-look .nl-result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s4);
-  font-family: var(--nl-sans);
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-result-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nl-s2);
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-result-select {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nl-s2);
-  font-size: 12px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-select select {
-  padding: 6px 10px;
-  border: 1px solid var(--nl-line-2);
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel-2);
-  color: var(--nl-ink);
-  font-size: 13px;
-}
 
 .is-new-look .nl-result-button {
   padding: 6px 12px;
@@ -51347,362 +50990,6 @@ button.foundation-team-portrait-card {
 .is-new-look .nl-result-button.is-primary {
   border-color: var(--nl-accent);
   background: color-mix(in srgb, var(--nl-accent) 18%, var(--nl-panel-2));
-}
-
-/* --- Hero-Bühne ----------------------------------------------------- */
-.is-new-look .nl-result-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s4);
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-result-hero-stage {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s4);
-}
-
-.is-new-look .nl-result-hero-crest {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--nl-panel-2);
-  border: 2px solid var(--nl-line-2);
-  box-shadow: var(--nl-e1);
-}
-
-.is-new-look .nl-result-hero-crest-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.is-new-look .nl-result-hero-teamname {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.is-new-look .nl-result-hero-rankline {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-result-hero-ranklabel {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-hero-rank {
-  font-size: 34px;
-  line-height: 1;
-  font-weight: 800;
-}
-
-.is-new-look .nl-result-hero-points {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-result-hero-points-value {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.is-new-look .nl-result-hero-points-label {
-  font-size: 11px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-movement {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-result-movement.is-empty {
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-movement-ranks {
-  font-size: 11px;
-  color: var(--nl-mut);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-result-hero-chips {
-  flex-wrap: wrap;
-}
-
-/* --- Board ---------------------------------------------------------- */
-.is-new-look .nl-result-board {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-}
-
-.is-new-look .nl-result-row {
-  display: grid;
-  grid-template-columns: 44px minmax(160px, 1fr) 72px minmax(180px, 1.2fr) minmax(150px, 0.8fr) 90px;
-  align-items: center;
-  gap: var(--nl-s3);
-  padding: 6px 10px;
-  border: 1px solid var(--nl-line);
-  border-left: 3px solid var(--team-tag-border, var(--nl-line-2));
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel);
-}
-
-.is-new-look .nl-result-row.is-active-team {
-  outline: 1px solid var(--nl-accent);
-  outline-offset: 1px;
-}
-
-.is-new-look .nl-result-rank {
-  display: inline-flex;
-  justify-content: center;
-}
-
-.is-new-look .nl-result-ranknum {
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.is-new-look .nl-result-team {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--nl-s2);
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.is-new-look .nl-result-team:hover .nl-result-teamname {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-crest {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--nl-panel-2);
-  border: 1px solid var(--nl-line-2);
-  flex: 0 0 auto;
-}
-
-.is-new-look .nl-result-crest-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-team-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.is-new-look .nl-result-teamname {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-new-look .nl-result-teamcode {
-  font-size: 10px;
-  color: var(--nl-mut);
-}
-
-/* Verletzungs-Marke der Score-Tabelle. `flex: none` + `white-space: nowrap`, damit sie beim
-   Kuerzen des Teamnamens (ellipsis) nicht selbst abgeschnitten wird — eine halbe Marke waere
-   schlimmer als keine. */
-.is-new-look .nl-result-injury {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 6px;
-  font-size: 9.5px;
-  font-weight: 800;
-  line-height: 15px;
-  white-space: nowrap;
-  color: var(--nl-risk);
-  background: color-mix(in srgb, var(--nl-risk) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--nl-risk) 45%, transparent);
-}
-
-/* Name + Marke in EINER Zeile. Der Name behaelt sein eigenes ellipsis-Verhalten (deshalb bekommt
-   die Marke eine eigene Box daneben und nicht denselben Kasten). */
-.is-new-look .nl-result-teamline {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.is-new-look .nl-result-points {
-  font-size: 14px;
-  font-weight: 700;
-  text-align: right;
-}
-
-.is-new-look .nl-result-scores {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.is-new-look .nl-result-scorebar {
-  position: relative;
-}
-
-.is-new-look .nl-result-scorebar-progress .nl-progress-track {
-  height: 10px;
-  background: var(--nl-panel-2);
-  border: none;
-}
-
-.is-new-look .nl-result-scorebar-progress .nl-progress-fill {
-  opacity: 0.75;
-}
-
-.is-new-look .nl-result-scorebar-value {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 8px;
-  line-height: 1;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-cumulative {
-  font-size: 12px;
-  color: var(--nl-mut);
-  text-align: right;
-  white-space: nowrap;
-}
-
-/* --- Daten-Tabelle --------------------------------------------------- */
-.is-new-look .nl-result-table-shell,
-.is-new-look .nl-spreview-table-shell {
-  overflow-x: auto;
-}
-
-.is-new-look .nl-result-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.is-new-look .nl-result-table th,
-.is-new-look .nl-result-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--nl-line);
-  text-align: right;
-  white-space: nowrap;
-}
-
-.is-new-look .nl-result-table th:first-child,
-.is-new-look .nl-result-table td:first-child {
-  text-align: left;
-}
-
-.is-new-look .nl-result-table tbody tr {
-  cursor: pointer;
-}
-
-.is-new-look .nl-result-table tbody tr:hover {
-  background: var(--nl-panel-2);
-}
-
-.is-new-look .nl-result-table tbody tr.is-active-team {
-  outline: 1px solid var(--nl-accent);
-  outline-offset: -1px;
-}
-
-/* --- Highlights ------------------------------------------------------ */
-.is-new-look .nl-result-highlight-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--nl-s3);
-}
-
-.is-new-look .nl-result-highlight {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s3);
-  padding: var(--nl-s3);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-md);
-  background: var(--nl-panel);
-}
-
-.is-new-look .nl-result-highlight-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--nl-line-2);
-  background: color-mix(in srgb, var(--nl-accent) 14%, var(--nl-panel-2));
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: var(--nl-accent);
-  flex: 0 0 auto;
-}
-
-.is-new-look .nl-result-highlight-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.is-new-look .nl-result-highlight-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-highlight-value {
-  font-size: 13px;
-}
-
-.is-new-look .nl-result-empty-text {
-  margin: 0;
-  font-size: 13px;
-  color: var(--nl-mut);
 }
 
 /* ============================================================
@@ -51933,7 +51220,7 @@ button.foundation-team-portrait-card {
   color: var(--nl-mut);
 }
 
-/* --- Reduced Motion (nl-arena / nl-result / nl-spreview) ------------ */
+/* --- Reduced Motion (nl-arena / nl-spreview) ------------ */
 @media (prefers-reduced-motion: reduce) {
   .is-new-look .nl-arena-row,
   .is-new-look .nl-arena-track-stack,
@@ -52536,103 +51823,6 @@ button.foundation-team-portrait-card {
   background: color-mix(in srgb, var(--nl-accent) 22%, var(--nl-panel-2));
 }
 
-/* ── Batch b2: Ergebnis — Tages-MVPs, sortierbare Datentabelle ──────── */
-.is-new-look .nl-result-mvp-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-}
-
-.is-new-look .nl-result-mvp-row {
-  display: grid;
-  grid-template-columns: 28px minmax(120px, 1.6fr) auto auto;
-  align-items: center;
-  gap: var(--nl-s3);
-  padding: var(--nl-s2);
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-sm);
-  background: var(--nl-panel);
-}
-
-.is-new-look .nl-result-mvp-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.is-new-look .nl-result-mvp-player {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-new-look .nl-result-mvp-team {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--nl-mut);
-  font-size: 11px;
-  cursor: pointer;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-new-look .nl-result-mvp-team:hover {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-mvp-discipline {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
-  border-radius: var(--nl-r-pill);
-  border: 1px solid color-mix(in srgb, var(--nl-tone, var(--nl-mut)) 45%, transparent);
-  background: color-mix(in srgb, var(--nl-tone, var(--nl-mut)) 12%, var(--nl-panel));
-  white-space: nowrap;
-}
-
-.is-new-look .nl-result-mvp-stats {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.is-new-look .nl-result-mvp-stats small {
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-th-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.is-new-look .nl-result-th-sort:hover,
-.is-new-look .nl-result-th-sort:focus-visible {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-th-sort-arrow {
-  font-size: 10px;
-  color: var(--nl-accent);
-}
-
 /* ── Batch b2: Reduced Motion (Arena-Breakdown, Own-Team-Sprung) ────── */
 @media (prefers-reduced-motion: reduce) {
   .is-new-look .nl-arena-row-breakdown {
@@ -52929,7 +52119,6 @@ button.foundation-team-portrait-card {
   }
 }
 
-
 /* --- #56 Preisgeld-Verteilung: anklickbare Balken ----------------- */
 .is-new-look .nl-prize-dist-bars {
   list-style: none;
@@ -53018,7 +52207,7 @@ button.foundation-team-portrait-card {
 
 /* ============================================================
    NEUER LOOK — Arena Resolve-Show (nl-arena-stage / nl-arena-run /
-   Kletter-Animation) + Ergebnis-Crescendo (nl-result-podium / MVP-Hero).
+   Kletter-Animation).
    Nur aktiv unterhalb von `.is-new-look` (Flag an), rein additiv.
    ============================================================ */
 
@@ -53740,278 +52929,25 @@ button.foundation-team-portrait-card {
   text-align: center;
 }
 
-/* --- Ergebnis-Crescendo: Tages-Podium -------------------------------- */
-.is-new-look .nl-result-podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--nl-s3);
-  padding-top: var(--nl-s2);
-}
-
-.is-new-look .nl-result-podium-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--nl-s1);
-  flex: 1 1 0;
-  max-width: 220px;
-  min-width: 0;
-  padding: var(--nl-s3) var(--nl-s2) 0;
-  border: 1px solid var(--nl-line);
-  border-top: 3px solid var(--team-tag-border, var(--nl-line-2));
-  border-radius: var(--nl-r-md) var(--nl-r-md) 0 0;
-  background: var(--nl-panel);
-  animation: nl-result-podium-rise 640ms var(--nl-ease) both;
-}
-
-.is-new-look .nl-result-podium-step.is-rank-3 {
-  animation-delay: 120ms;
-}
-
-.is-new-look .nl-result-podium-step.is-rank-2 {
-  animation-delay: 480ms;
-}
-
-.is-new-look .nl-result-podium-step.is-rank-1 {
-  animation-delay: 900ms;
-}
-
-@keyframes nl-result-podium-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(26px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.is-new-look .nl-result-podium-step.is-active-team {
-  outline: 2px solid var(--nl-accent);
-  outline-offset: 1px;
-}
-
-.is-new-look .nl-result-podium-medal {
-  transform: scale(1.15);
-}
-
-.is-new-look .nl-result-podium-crest {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--nl-panel-2);
-  border: 1px solid var(--nl-line-2);
-}
-
-.is-new-look .nl-result-podium-crest-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-podium-team {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--nl-ink);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-new-look .nl-result-podium-team:hover,
-.is-new-look .nl-result-podium-team:focus-visible {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-podium-points {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 18px;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-result-podium-points small {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-podium-scores {
-  font-size: 11px;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-podium-block {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  margin-top: var(--nl-s2);
-  border-radius: var(--nl-r-sm) var(--nl-r-sm) 0 0;
-  background: linear-gradient(180deg, var(--nl-panel-2), var(--nl-bg-2));
-  border-top: 1px solid var(--nl-line-2);
-}
-
-.is-new-look .nl-result-podium-step.is-rank-1 .nl-result-podium-block {
-  height: 74px;
-  background: linear-gradient(180deg, color-mix(in srgb, #d4a72c 22%, var(--nl-panel-2)), var(--nl-bg-2));
-}
-
-.is-new-look .nl-result-podium-step.is-rank-2 .nl-result-podium-block {
-  height: 52px;
-  background: linear-gradient(180deg, color-mix(in srgb, #9fb2cc 16%, var(--nl-panel-2)), var(--nl-bg-2));
-}
-
-.is-new-look .nl-result-podium-step.is-rank-3 .nl-result-podium-block {
-  height: 38px;
-  background: linear-gradient(180deg, color-mix(in srgb, #c9834a 16%, var(--nl-panel-2)), var(--nl-bg-2));
-}
-
-.is-new-look .nl-result-podium-blockrank {
-  font-family: var(--nl-display);
-  font-size: 24px;
-  color: color-mix(in srgb, var(--nl-ink) 55%, transparent);
-}
-
-/* --- Ergebnis-Crescendo: Tages-MVP-Reveal ----------------------------- */
-.is-new-look .nl-result-mvp-hero {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s2);
-  margin-bottom: var(--nl-s3);
-  padding: var(--nl-s3) var(--nl-s4);
-  border: 1px solid color-mix(in srgb, #d4a72c 45%, var(--nl-line-2));
-  border-radius: var(--nl-r-md);
-  background: linear-gradient(130deg, color-mix(in srgb, #d4a72c 12%, var(--nl-panel)), var(--nl-panel) 60%);
-  animation: nl-result-mvp-in 620ms var(--nl-ease) 1400ms both;
-}
-
-@keyframes nl-result-mvp-in {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.is-new-look .nl-result-mvp-hero-eyebrow {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, #d4a72c 80%, var(--nl-ink));
-}
-
-.is-new-look .nl-result-mvp-hero-main {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s3);
-  flex-wrap: wrap;
-}
-
-.is-new-look .nl-result-mvp-hero-medal {
-  transform: scale(1.25);
-}
-
-.is-new-look .nl-result-mvp-hero-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.is-new-look .nl-result-mvp-hero-name {
-  font-family: var(--nl-display);
-  font-size: 20px;
-  line-height: 1.15;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-result-mvp-hero-team {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--nl-mut);
-  font-size: 12px;
-  cursor: pointer;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-new-look .nl-result-mvp-hero-team:hover,
-.is-new-look .nl-result-mvp-hero-team:focus-visible {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-mvp-hero-stats {
-  display: flex;
-  gap: var(--nl-s4);
-}
-
-.is-new-look .nl-result-mvp-hero-stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.is-new-look .nl-result-mvp-hero-stat strong {
-  font-size: 16px;
-  color: var(--nl-ink);
-}
-
-.is-new-look .nl-result-mvp-hero-stat small {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
 @media (max-width: 640px) {
   .is-new-look .nl-arena-stage-title {
     font-size: 18px;
   }
 
-  .is-new-look .nl-result-podium {
-    gap: var(--nl-s2);
-  }
-
-  .is-new-look .nl-result-podium-crest {
-    width: 40px;
-    height: 40px;
-  }
 }
 
-/* --- Reduced Motion (Arena Resolve-Show + Ergebnis-Crescendo) -------- */
+/* --- Reduced Motion (Arena Resolve-Show) -------- */
 @media (prefers-reduced-motion: reduce) {
   .is-new-look .nl-arena-row {
     transition: none;
   }
 
   .is-new-look .nl-arena-row-pulse.is-up,
-  .is-new-look .nl-arena-row-pulse.is-down,
-  .is-new-look .nl-arena-score-toggle .nl-arena-score,
-  .is-new-look .nl-arena-stage,
-  .is-new-look .nl-arena-row.is-leader,
-  .is-new-look .nl-arena-totalrow.is-leader,
-  .is-new-look .nl-result-podium-step,
-  .is-new-look .nl-result-mvp-hero {
+.is-new-look .nl-arena-row-pulse.is-down,
+.is-new-look .nl-arena-score-toggle .nl-arena-score,
+.is-new-look .nl-arena-stage,
+.is-new-look .nl-arena-row.is-leader,
+.is-new-look .nl-arena-totalrow.is-leader {
     animation: none;
   }
 
@@ -57626,83 +56562,16 @@ button.foundation-team-portrait-card {
 
 /* --- Gebäude: Toolbar (Zustands-Ampel + Karten-/Listen-Umschalter) --- */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* --- Gebäude: Listen-Ansicht (sortierbare Spalten) --- */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* T7-Fix (Audit-Befund F2): eine Null (typischerweise "nicht gebaut") ist
    weder Erfolg noch Risiko — neutraler Ton statt Grün/Rot für ein Nichts. */
 
-
 /* --- Gebäude: Ausbau-Kurve (Gebäude-Detail) --- */
-
-
 
 /* --- Gebäude: Konsequenz-Vorschau in der Aktionsleiste --- */
 
-
-
 /* --- Gebäude-Übersicht: Einnahmen-Progression je Ausbaustufe --- */
-
-
-
-
-
-
 
 /* ============================================================
    Gebäude — Feedback E1/E4/E5/E6: Kosten-Übersicht im Header,
@@ -57713,43 +56582,13 @@ button.foundation-team-portrait-card {
 
 /* --- Gebäude: Kosten-Kurven-Duo (Ausbau einmalig + Unterhalt/Saison) --- */
 
-
-
-
-
-
-
-
-
-
-
 /* --- Gebäude: Info-Tooltip (echter Button, Bubble via data-tip) --- */
-
-
-
-
-
-
-
-
-
 
 /* In der sticky Aktionsleiste öffnet die Bubble nach oben. */
 
-
-
-
 /* --- Gebäude: Toolbar-Label mit Tooltip-Platz --- */
 
-
-
 /* --- Gebäude: Zustands-Schwellen-Marke (E6) auf der Wear-Bar --- */
-
-
-
-
-
-
 
 /* =======================================================================
    Batch b8 — Transfermarkt & Scouting NewLook (flag-gated, additiv)
@@ -58186,7 +57025,6 @@ button.foundation-team-portrait-card {
 }
 
 /* --- Scouting #70: Live-Fortschritts-Strip Fokus --- */
-
 
 /* --- Scouting #71: Achsen-Mini-Radar auf Kaufbereit-Karten --- */
 
@@ -58809,16 +57647,12 @@ button.foundation-team-portrait-card {
    still `"not_ready"` (stub) or `"ready"` (real credit data).
    ============================================================ */
 
-
 /* --- Angebotsliste: eine Karte je Verleiher, günstigster Zins oben --- */
-
 
 /* K2 (Audit „markt"): Wappen + Name als eigene, nie zerreißbare Gruppe — die Badges (rechts)
    brechen als Ganzes in die naechste Zeile um, statt sich in den Namen zu schieben. */
 
-
 /* --- Kredit-Aufnahme: Slider + exakter Betrag + Laufzeit + Live-Quote --- */
-
 
 .is-new-look .nl-credits-slider {
   flex: 1 1 220px;
@@ -58832,19 +57666,14 @@ button.foundation-team-portrait-card {
   opacity: 0.5;
 }
 
-
 /* --- Aktive Kredite: "Vorzeitig ablösen" Inline-Aktion ------------- */
-
 
 /* --- Grafik-Welle 2: Kreditrahmen-Gauge ---------------------------- */
 
-
 /* --- Grafik-Welle 2: Tilgung-vs-Cashflow --------------------------- */
-
 
 /* K3 (Audit „markt"): Einnahmen-Referenz als Legendenpunkt statt abgeschnittenem SVG-Text —
    kurzer gestrichelter Strich, derselbe Look wie die Linie im Balken (siehe Marker oben). */
-
 
 /* --- Grafik-Welle 2: Slider-Farbfeedback ---------------------------- */
 .is-new-look .nl-credits-slider {
@@ -58852,12 +57681,9 @@ button.foundation-team-portrait-card {
   height: 6px;
 }
 
-
 /* --- Grafik-Welle 2: Season-1 Vault-Empty-State --------------------- */
 
-
 /* --- #182: Liga-Kreditübersicht --- */
-
 
 /*
   ALLE KREDITE DER LIGA — Detail-Tabelle unter der Team-Uebersicht.
@@ -58867,12 +57693,9 @@ button.foundation-team-portrait-card {
   jeder einzelne Kredit. Beendete Kredite bleiben, nur gedaempft.
 */
 
-
 /* Eigene Beteiligung hervorheben — als Schuldner ODER als Geldgeber. */
 
-
 /* Beendetes bleibt lesbar, tritt aber zurueck. */
-
 
 /* --- Reduced Motion (Batch b9) ------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
@@ -61247,40 +60070,29 @@ button.foundation-team-portrait-card {
    Team-Karten und Tabellen in eigenen Scroll-Rahmen.
    ============================================================ */
 
-
 /* --- Header-Karte ---------------------------------------------------- */
-
 
 /* --- Karten & Unterbereiche ------------------------------------------ */
 
-
 /* --- Text-Bausteine --------------------------------------------------- */
 
-
 /* --- Buttons ---------------------------------------------------------- */
-
 
 /* W5 (Befund 2): "Löschen" stand in jeder Save-Karte direkt neben den harmlosen Aktionen —
    ein Zwischenraum genügt hier als räumliches Zwei-Stufen-Signal, ohne die Zeile umzubauen. */
 
-
 /* W5 (Befund 2): eigene, klar abgesetzte Gefahrenzone statt destruktiver Aktionen im normalen
    Button-Fluss. */
-
 
 /* --- Formularfelder ----------------------------------------------------
    Ein Muster für alle Controls: Label oben, Control darunter. */
 
-
 /* --- Kennzahl-Kacheln --------------------------------------------------- */
-
 
 /* W5 (Befund 4): "Warnungen 200" ohne Weg zu den Warnungen — jetzt aufklappbar mit den echten
    Meldungen statt nur der nackten Zahl. */
 
-
 /* --- Team-Karten (Auswahl & Ownership) ---------------------------------- */
-
 
 /* =========================================================================
    nl-newgame — komfortabler "Neues Spiel starten" Club-Picker
@@ -61289,16 +60101,12 @@ button.foundation-team-portrait-card {
    Motion respektiert prefers-reduced-motion.
    ========================================================================= */
 
-
 /* W5 (Befund 1): standardmaessig eingeklappt — weniger vertikaler Rhythmus, solange nur
    Kopf + Hinweiszeile stehen. */
 
-
 /* --- Summary-Hero -------------------------------------------------------- */
 
-
 /* --- Moduswahl: Manager Mode vs. Battle Mode ----------------------------- */
-
 
 /*
   Gewählt: derselbe Accent-Ring wie beim Klub-Raster darunter.
@@ -61310,36 +60118,25 @@ button.foundation-team-portrait-card {
   Falschtreffer — die Obergrenze bleibt unangetastet.
 */
 
-
 /* --- Kompakte Optionen (Save-Name + Sandbox) ----------------------------- */
-
 
 /* --- Club-Picker Kopf ---------------------------------------------------- */
 
-
 /* --- Liga-1/2-Picker (ERWEITERUNG 31.10.) -------------------------------- */
-
 
 /* --- Club-Grid ----------------------------------------------------------- */
 
-
 /* Ganze Karte = Auswahl-Toggle. */
-
 
 /* Ausgewählt: kräftiger Accent-Ring + Glow. */
 
-
 /* Crest / Logo mit Initialen-Fallback. */
-
 
 /* Ausgewählt-Badge. */
 
-
 /* Sekundäre Affordanz: Teamprofil öffnen (nicht = Auswahl). */
 
-
 /* --- CTA-Zeile ----------------------------------------------------------- */
-
 
 @keyframes nl-newgame-cta-pulse {
   0%,
@@ -61351,18 +60148,13 @@ button.foundation-team-portrait-card {
   }
 }
 
-
 /* --- Save-Liste ---------------------------------------------------------- */
-
 
 /* --- Tabellen: eigener Scroll-Rahmen, Seite scrollt nie horizontal. ------ */
 
-
 /* --- GM-Panel im Team-Fokus ---------------------------------------------- */
 
-
 /* --- Legacy/Debug-Details -------------------------------------------------- */
-
 
 /* --- AI-Preseason Diagnose ------------------------------------------------- */
 .is-new-look .nl-ai-audit-runs {
@@ -61385,7 +60177,6 @@ button.foundation-team-portrait-card {
   color: var(--nl-fg);
 }
 
-
 .is-new-look .nl-ai-audit-list {
   margin: var(--nl-s2) 0 0;
   padding-left: var(--nl-s3);
@@ -61397,9 +60188,7 @@ button.foundation-team-portrait-card {
 
 /* --- Responsive ------------------------------------------------------------ */
 
-
 /* --- Reduced Motion (nl-teamsettings) --------------------------------------- */
-
 
 /* ============================================================
    NEUER LOOK — Liga-Leaders: Rekorde & Hall of Fame (nl-records-*)
@@ -61864,12 +60653,9 @@ button.foundation-team-portrait-card {
 
 /* --- Erkenntnis-Ladder (ScoutingKnowledgeLadder) ------------------- */
 
-
 /* "Vorher → Nachher"-Reveal-Moment */
 
-
 /* --- Shortlist-Analytics-Board (ScoutingShortlistBoard) ------------ */
-
 
 /* ==========================================================================
    Wave 2 — Narrative additions ("Neuer Look")
@@ -61879,7 +60665,7 @@ button.foundation-team-portrait-card {
 
 /* --------------------------------------------------------------------------
    1) Count-up / staggered-reveal primitive
-   Used by: useCountUp.ts (NlCountUpValue), HomeV2NewLook, MatchdayResultNewLook,
+   Used by: useCountUp.ts (NlCountUpValue), HomeV2NewLook,
    InboxV2NewLook (chronicle magazine cards).
    Usage: className="nl-reveal" + inline style={{ "--nl-reveal-i": index }}
    -------------------------------------------------------------------------- */
@@ -61937,12 +60723,6 @@ button.foundation-team-portrait-card {
     will-change: auto;
   }
 }
-
-/* --------------------------------------------------------------------------
-   2) Matchday-Result: podium reveal stagger anchor
-   (renderPodiumStep already gets `.nl-reveal`; no extra class needed beyond
-   the primitive above, kept here as a marker/comment for the merge review.)
-   -------------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------------
    3) Inbox — Chronik "Magazin"-Layout
@@ -65234,22 +64014,6 @@ button.foundation-team-portrait-card {
 }
 
 /* ============================================================
-   MATCHDAY-RESULT — Podium-Rang-Label (#6)
-   Nur aktiv unter `.is-new-look`.
-   ============================================================ */
-.is-new-look .nl-result-podium-rank-label {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-podium-step.is-rank-1 .nl-result-podium-rank-label {
-  color: color-mix(in srgb, #d4a72c 70%, var(--nl-ink));
-}
-
-/* ============================================================
    Training-Umbau — Intensität & Klasse direkt in den Prognose-Zeilen wählbar
    (klickbare Buttons statt separater unterer Rail). User-Request Mac-Build.
    ============================================================ */
@@ -65475,150 +64239,13 @@ button.foundation-team-portrait-card {
   border-color: var(--nl-line-2);
 }
 
-/* --------------------------------------------------------------------------
-   D3 — Tagessieger-Reveal (Spieltagsergebnis, flag-gated)
-   Kurzer, überspringbarer Moment über dem Detail-Ergebnis. Erscheint nur,
-   wenn eine Tagessieger-Zeile (`championRow`) vorliegt. Gleiches `.nl-reveal`-
-   Primitiv (respektiert prefers-reduced-motion) + useCountUp.
-   -------------------------------------------------------------------------- */
-.is-new-look .nl-result-reveal {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--nl-s4);
-  padding: var(--nl-s4) var(--nl-s5);
-  border: 1px solid var(--nl-line-2);
-  border-radius: var(--nl-r-lg);
-  background:
-    radial-gradient(120% 160% at 8% 0%, color-mix(in srgb, var(--nl-medal-gold, #d4a72c) 18%, transparent) 0%, transparent 58%),
-    linear-gradient(180deg, var(--nl-panel) 0%, var(--nl-panel-2) 100%);
-  box-shadow: var(--nl-e1);
-  overflow: hidden;
-}
-
-.is-new-look .nl-result-reveal-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--nl-s3) var(--nl-s5);
-  min-width: 0;
-}
-
-.is-new-look .nl-result-reveal-eyebrow {
-  flex-basis: 100%;
-  font-size: var(--nl-fs-sm);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nl-mut);
-}
-
-.is-new-look .nl-result-reveal-champion {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-s3);
-  min-width: 0;
-}
-
-.is-new-look .nl-result-reveal-crest {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--nl-r-md);
-  object-fit: cover;
-  flex: 0 0 auto;
-  box-shadow: var(--nl-e1);
-}
-
-.is-new-look .nl-result-reveal-crest.nl-result-reveal-crest-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--nl-accent-soft);
-  color: var(--nl-ink);
-  font-family: var(--nl-display);
-  font-size: var(--nl-fs-lg);
-  font-weight: 700;
-}
-
-.is-new-look .nl-result-reveal-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nl-s1);
-  min-width: 0;
-}
-
-.is-new-look .nl-result-reveal-team {
-  appearance: none;
-  border: none;
-  background: none;
-  padding: 0;
-  text-align: left;
-  font-family: var(--nl-display);
-  font-size: var(--nl-fs-lg);
-  font-weight: 700;
-  color: var(--nl-ink);
-  cursor: pointer;
-}
-
-.is-new-look .nl-result-reveal-team:hover {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-reveal-points {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--nl-s2);
-  color: var(--nl-mut);
-  font-size: var(--nl-fs-sm);
-}
-
-.is-new-look .nl-result-reveal-points strong {
-  color: var(--nl-ink);
-  font-size: var(--nl-fs-lg);
-}
-
-.is-new-look .nl-result-reveal-you {
-  margin: 0;
-  padding: var(--nl-s2) var(--nl-s3);
-  border-radius: var(--nl-r-pill);
-  border: 1px solid var(--nl-accent);
-  background: var(--nl-accent-soft);
-  color: var(--nl-ink);
-  font-size: var(--nl-fs-md);
-  white-space: nowrap;
-}
-
-.is-new-look .nl-result-reveal-you strong {
-  color: var(--nl-accent);
-}
-
-.is-new-look .nl-result-reveal-skip {
-  align-self: flex-start;
-  appearance: none;
-  border: 1px solid var(--nl-line);
-  border-radius: var(--nl-r-pill);
-  background: transparent;
-  color: var(--nl-mut);
-  font-size: var(--nl-fs-sm);
-  padding: var(--nl-s1) var(--nl-s3);
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.is-new-look .nl-result-reveal-skip:hover {
-  color: var(--nl-ink);
-  border-color: var(--nl-line-2);
-}
-
 @media (max-width: 640px) {
-  .is-new-look .nl-prize-champion-banner,
-  .is-new-look .nl-result-reveal {
+  .is-new-look .nl-prize-champion-banner {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .is-new-look .nl-prize-champion-banner-skip,
-  .is-new-look .nl-result-reveal-skip {
+  .is-new-look .nl-prize-champion-banner-skip {
     align-self: flex-end;
   }
 }
@@ -68110,7 +66737,6 @@ button.foundation-team-portrait-card {
 .is-new-look .nl-diszis-md-opponent-rank {
   letter-spacing: 0.02em;
 }
-
 
 /* --- Verkaufsfenster (transfer-sell-page): verschlankte Struktur "Neuer Look" ---
    Entscheidungs-Zone oben (Hero-KPIs, Team-Auswirkung, Board/GM), Detail-Sektionen
@@ -70816,7 +69442,7 @@ button.foundation-team-portrait-card {
 }
 
 /* =====================================================================================
-   S4 · disciplineStage-Redirect + matchdayResult-Leerzustand (Audit Spieltag A4/A5)
+   S4 · disciplineStage-Redirect (Audit Spieltag A4)
    -------------------------------------------------------------------------------------
    A4: der entfallene Standalone-View `disciplineStage` war eine leere Fläche ohne
    Erklärung und ohne Weg zurück — jetzt ein `VeloPendingRanking`-Hinweis mit CTA in
@@ -70825,48 +69451,6 @@ button.foundation-team-portrait-card {
 .foundation-discipline-stage-redirect {
   padding: 24px 4px;
   max-width: 640px;
-}
-
-/* A5: `matchdayResult` vor dem ersten gebuchten Ergebnis — statt 32 „—"-Zeilen und
-   einem erfundenen Tagessieger (alphabetisch erste Zeile) steht hier eine kurze
-   Erklärung über der Tageswertung, die selbst als VeloPendingRanking rendert. */
-.nl-result-pending-note {
-  margin: 0;
-  color: var(--nl-mut);
-}
-
-.nl-result-nds {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 0 0 10px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--nl-line, rgba(244, 230, 196, 0.13));
-  border-left: 3px solid var(--nl-accent, #f0c35a);
-  font-size: 14px;
-}
-.nl-result-nds strong {
-  color: var(--nl-accent-text);
-}
-/* Zwischenstands-Hinweis des halb gewerteten Spieltags (D1 gebucht, D2 offen):
-   dieselbe Aussage wie "Spieltag N · läuft" im Spielplan, als Status-Banner über
-   den vorläufigen Zahlen. Warnton bewusst gedämpft — es ist ein Zustand, kein Fehler. */
-.nl-result-partial-note {
-  margin: 0 0 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  color: var(--nl-ink);
-  background: color-mix(in srgb, var(--nl-warn) 12%, var(--nl-panel));
-  border: 1px solid color-mix(in srgb, var(--nl-warn) 45%, var(--nl-line));
-}
-
-.nl-result-partial-note strong {
-  color: var(--nl-warn);
-  font-weight: 800;
 }
 
 /* =====================================================================================
@@ -71280,7 +69864,6 @@ button.foundation-team-portrait-card {
   scrollbar-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.06);
 }
 
-
 /* Geteilt mit dem Leaders-Saisonstart (W2, `.nl-leaders-prev-podium`) — eine
    Rezeptur für beide Vorsaison-Podien, keine Kopie. */
 
@@ -71293,7 +69876,6 @@ button.foundation-team-portrait-card {
   gap: 10px;
 }
 
-
 .is-new-look .nl-leaders-prev-podium-eyebrow {
   font-size: 11px;
   font-weight: 800;
@@ -71302,7 +69884,6 @@ button.foundation-team-portrait-card {
   color: var(--nl-accent-text);
 }
 
-
 .is-new-look .nl-leaders-prev-podium-list {
   list-style: none;
   margin: 0;
@@ -71310,7 +69891,6 @@ button.foundation-team-portrait-card {
   display: grid;
   gap: 6px;
 }
-
 
 .is-new-look .nl-leaders-prev-podium-row {
   display: grid;
@@ -71322,7 +69902,6 @@ button.foundation-team-portrait-card {
   border-radius: var(--nl-r-sm);
   background: var(--nl-panel);
 }
-
 
 .is-new-look .nl-leaders-prev-podium-value {
   color: var(--nl-mut);
@@ -71453,7 +70032,6 @@ button.foundation-team-portrait-card {
 
 /* ── Scouting-Ausbau 11.11.: Bewertungskreis (FM27-Ring) + Scout-Bericht ──────────────────────
    Konzept: docs/design/scouting-ausbau-konzept-11-11.md. Ring = Scouting-%, Mitte = Note. */
-
 
 /* --- Legende der Kartenraender (Fable-UI/UX 14.11., Vorschlag 9) ----------
    Eine Zeile unter den Portraitkarten-Ueberschriften (Home Top-Kader, Teams Kader). Farben kommen

@@ -48,7 +48,7 @@ const VIEW_DIR_MAP: Record<string, string[]> = {
   inboxV2: ["app/foundation/inbox-v2"],
   "lineup/lineupV2": ["app/foundation/legacy-lineup-lab", "app/foundation/legacy-lineup-lab-v2"],
   "matchdayArena/diszis": ["app/foundation/discipline-stage"],
-  matchdayResult: ["app/foundation/matchday-result-v2"],
+  nachDemSpieltag: ["app/foundation/nach-dem-spieltag"],
   marketV2: ["app/foundation/transfermarkt-v2"],
   "market (Legacy-Lab)": ["app/foundation/transfermarkt-lab"],
   trainingCompact: ["app/foundation/training-compact"],

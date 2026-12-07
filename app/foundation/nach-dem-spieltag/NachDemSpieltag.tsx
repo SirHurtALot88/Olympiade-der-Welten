@@ -11,10 +11,9 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
-import type { FoundationMatchdayResultShellHostProps } from "@/app/foundation/matchday-result-v2/FoundationMatchdayResultShellHost";
+import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
 import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel } from "@/components/foundation/broadcast";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
   baueNachDemSpieltag,
@@ -133,8 +132,8 @@ function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spielta
   );
 }
 
-export default function NachDemSpieltag(props: FoundationMatchdayResultShellHostProps) {
-  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, setActiveView } = props;
+export default function NachDemSpieltag(props: NachDemSpieltagProps) {
+  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId } = props;
   const teamId = activeManagerTeamId;
   const daten: NachDemSpieltagDaten | null = useMemo(
     () => (teamId && matchdaySummary.hasResult ? baueNachDemSpieltag(gameState, teamId, matchdaySummary.matchdayId) : null),
@@ -153,6 +152,10 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
   const topId = bauchbinde[0]?.playerId ?? null;
   const erste = daten?.disziplinen[0] ?? null;
   const zeile = activeTeamMatchdaySummaryRow;
+  // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
+  const fertig = matchdaySummary.completion === "complete";
+  const tagessieger = fertig ? matchdaySummary.topTeams[0] ?? null : null;
+  const mvp = fertig ? matchdaySummary.topPlayers[0] ?? null : null;
 
   return (
     <div className="bc nds" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag">
@@ -174,6 +177,20 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
                 {zeile.matchdayPoints != null ? <span>{new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(zeile.matchdayPoints)} Pkt.</span> : null}
               </span>
             ) : null}
+            {tagessieger ? (
+              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
+                <small>Tagessieger</small>
+                <strong>{tagessieger.teamShortCode}</strong>
+                <span>{tagessieger.matchdayPoints != null ? `${ZAHL.format(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>
+              </span>
+            ) : null}
+            {mvp ? (
+              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
+                <small>Tages-MVP</small>
+                <strong>{mvp.playerName}</strong>
+                <span>{mvp.teamShortCode} · {ZAHL.format(mvp.finalPlayerScore)}</span>
+              </span>
+            ) : null}
             {matchdaySummaryOptions.length > 1 ? (
               <label className="nds-wahl">
                 <span>Spieltag</span>
@@ -184,9 +201,6 @@ export default function NachDemSpieltag(props: FoundationMatchdayResultShellHost
                 </select>
               </label>
             ) : null}
-            <button type="button" className="bc-btn" onClick={() => setFoundationView("matchdayResult", setActiveView)}>
-              Spieltagsergebnis
-            </button>
           </>
         }
       />
