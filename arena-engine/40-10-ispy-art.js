@@ -152,7 +152,11 @@
         // DURCHSETZEN (17.11., Knack-Motor V2 + Schubsen, docs/design/ispy-knacken-ortswahl-
         // schubsen-17-11.md): der Duellwert beim Schubsen am Doppelmoebel (ispyV2Kontakt()).
         // Nur Attribute mit Matrixgewicht (Budget-Guard); Mischung per Pp-Messung gewaehlt.
-        DURCHSETZEN:      {torment:65,spirit:20,will:15}
+        DURCHSETZEN:      {torment:65,spirit:20,will:15},
+        // KOMBINIEREN (07.12., docs/design/i-spy-rho-sym-07-12.md): die allgemeine Ermittler-
+        // Kompetenz im Knack-Tempo (ispyKEff, 80 %) und im Reihenfolge-Schluessel. Gewichte = exakt
+        // die Matrixzeile, damit der Allround-Anteil das Budget von selbst einhaelt.
+        KOMBINIEREN:      {intelligence:18,torment:17,spirit:13,will:12,charisma:9,determination:8,speed:8,dexterity:8,awareness:5,health:2}
       },
       // ZWOELF FUNDORTE (Konzept 2.1, KORRIGIERTES Layout aus dem Gegencheck Abschnitt 3.4/T5
       // — nicht die Drittel-Anzahl-Fassung des ersten Entwurfs): Logik 5 (4x Notiz/Akte + EIN

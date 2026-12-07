@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "7149de1b9551",
+    "hash": "fe05c941d24e",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -167,9 +167,9 @@
     "spiele speed-schach 1": "bf9c00ad725e",
     "spiele speed-schach 7": "5f415c4de406",
     "spiele speed-schach 42": "90f65e87e7c9",
-    "spiele i-spy 1": "c2d37375afc2",
-    "spiele i-spy 7": "ab9be616e917",
-    "spiele i-spy 42": "a931a0b30ab5",
+    "spiele i-spy 1": "3cb848c8299a",
+    "spiele i-spy 7": "28f885a35518",
+    "spiele i-spy 42": "b2b8efad7b72",
     "spiele tennis 1": "6cf295124c3d",
     "spiele tennis 7": "055a4510b7d7",
     "spiele tennis 42": "68f91d0cc2f1",
