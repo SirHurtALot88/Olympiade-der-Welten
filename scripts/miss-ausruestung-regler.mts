@@ -284,7 +284,7 @@ async function messen() {
   for (const d of alleDisz) {
     const istFfa = d === "mini-dm";
     const parameter = { d, SPIELE, K_VAR, bedingungen: bedingungen.map((b) => b.name), patch: PATCH_NEU, ffa: istFfa };
-    const schluessel = messSchluessel({ disziplin: d, motor: "node", skriptVersion: SKRIPT_VERSION, parameter: { ...parameter, ausruestungCode: ausruestungHash() } });
+    const schluessel = messSchluessel({ disziplin: d, motor: "node", skriptVersion: SKRIPT_VERSION as unknown as string /* Zahl bleibt im Schluessel (Cache-Treffer der Laeufe vom 07.12.) */, parameter: { ...parameter, ausruestungCode: ausruestungHash() } });
     const { ergebnis: r } = await messeMitCache({ disziplin: `ausruestung-regler/${d}`, schluessel, schalter }, async () => (istFfa ? messeFfa(d) : messeDuell(d)));
     (ergebnis.disziplinen as Record<string, unknown>)[d] = r;
     console.log(`${d}: fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s`);
