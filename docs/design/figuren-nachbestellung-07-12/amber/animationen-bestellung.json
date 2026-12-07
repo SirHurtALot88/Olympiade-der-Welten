@@ -1,0 +1,333 @@
+{
+ "slug": "amber",
+ "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "swaggers forward with a loose confident stride, shoulders rolling, the long hair swaying, the cutlass swinging low in her hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a muscular tanned pirate woman with long wavy dark brown hair, a black leather bikini top, black denim shorts with a brown belt, tattooed arms and a butterfly tattoo on her stomach, black fingerless gloves, one long black curved cutlass",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:33",
+   "antwort": {
+    "background_job_ids": [
+     "6ef1a03d-e86f-4c8a-8128-d17db50b7d81",
+     "bcd8d062-25ef-4734-af9d-c03e67ef4a11"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+   "jobs": [
+    "6ef1a03d-e86f-4c8a-8128-d17db50b7d81",
+    "bcd8d062-25ef-4734-af9d-c03e67ef4a11"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: swaggers away from the camera with a loose confident stride, the long hair swaying, the cutlass swinging low in her hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a muscular tanned pirate woman seen from directly behind: long wavy dark brown hair down her bare back, black bikini straps, black denim shorts with a wide brown belt, tattooed arms, one long black curved cutlass in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the cutlass held low at her side",
+    "animation_group_id": "ee1cf3e8-105d-4898-8210-2453c5da908a"
+   },
+   "gesendet": "17:49:47",
+   "antwort": {
+    "background_job_ids": [
+     "08c8e87e-844e-4c8c-81ba-8b60f828ef66"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+   "jobs": [
+    "08c8e87e-844e-4c8c-81ba-8b60f828ef66"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "spins the one single black cutlass in a fast flourish, slashes it across in a wide arc in front of her and finishes with a quick forward lunge, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a muscular tanned pirate woman with long wavy dark brown hair, a black leather bikini top, black denim shorts with a brown belt, tattooed arms and a butterfly tattoo on her stomach, black fingerless gloves, one long black curved cutlass",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:53:16",
+   "antwort": {
+    "background_job_ids": [
+     "9a6c03c5-8019-43e4-a98b-286d1019af28",
+     "63e5b906-dc47-4bd4-9d7d-611ed293d264"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "ba37fdb8-8163-4137-85a0-f090e711664a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ba37fdb8-8163-4137-85a0-f090e711664a",
+   "jobs": [
+    "9a6c03c5-8019-43e4-a98b-286d1019af28",
+    "63e5b906-dc47-4bd4-9d7d-611ed293d264"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: spins the one single black cutlass in a fast flourish, then thrusts it upward in a short stab toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a muscular tanned pirate woman seen from directly behind: long wavy dark brown hair down her bare back, black bikini straps, black denim shorts with a wide brown belt, tattooed arms, one long black curved cutlass in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the cutlass held low at her side",
+    "animation_group_id": "ba37fdb8-8163-4137-85a0-f090e711664a"
+   },
+   "gesendet": "17:55:01",
+   "antwort": {
+    "background_job_ids": [
+     "fc374da9-5034-49f1-b81d-31d29e437bda"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "ba37fdb8-8163-4137-85a0-f090e711664a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "ba37fdb8-8163-4137-85a0-f090e711664a",
+   "jobs": [
+    "fc374da9-5034-49f1-b81d-31d29e437bda"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "staggers back with a grunt, one hand flying to her ribs, her long hair whipping, then grits her teeth and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a muscular tanned pirate woman with long wavy dark brown hair, a black leather bikini top, black denim shorts with a brown belt, tattooed arms and a butterfly tattoo on her stomach, black fingerless gloves, one long black curved cutlass",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:55:16",
+   "antwort": {
+    "background_job_ids": [
+     "1c155547-db11-4d49-a065-ce7a8b4ab0bd",
+     "bd841bfe-a64e-4c3e-95e6-1ed2163ee71a"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+   "jobs": [
+    "1c155547-db11-4d49-a065-ce7a8b4ab0bd",
+    "bd841bfe-a64e-4c3e-95e6-1ed2163ee71a"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, her long hair whipping, then grits her teeth and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a muscular tanned pirate woman seen from directly behind: long wavy dark brown hair down her bare back, black bikini straps, black denim shorts with a wide brown belt, tattooed arms, one long black curved cutlass in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the cutlass held low at her side",
+    "animation_group_id": "0749cfb5-0a97-4adc-a8f0-269c8aa34413"
+   },
+   "gesendet": "17:57:48",
+   "antwort": {
+    "background_job_ids": [
+     "2a3e3280-552f-4d95-b2fc-64050056bbba"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+   "jobs": [
+    "2a3e3280-552f-4d95-b2fc-64050056bbba"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "staggers, the cutlass slips from her hand and clatters to the ground, she sinks to her knees, laughs weakly and tips onto her back with her arms spread, a small dark red pool spreading beneath her, lies still",
+    "animation_name": "tod",
+    "subject_description": "a muscular tanned pirate woman with long wavy dark brown hair, a black leather bikini top, black denim shorts with a brown belt, tattooed arms and a butterfly tattoo on her stomach, black fingerless gloves, one long black curved cutlass",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:59:13",
+   "antwort": {
+    "background_job_ids": [
+     "435b7c2a-a0b5-41c4-8595-a8ef15f4f06a",
+     "fff739c8-6365-45d0-bc4e-3b51d5f33b3a"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+   "jobs": [
+    "435b7c2a-a0b5-41c4-8595-a8ef15f4f06a",
+    "fff739c8-6365-45d0-bc4e-3b51d5f33b3a"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers, the cutlass slips from her hand and clatters to the ground, she sinks to her knees and falls forward away from the camera, face down, a small dark red pool spreading beneath her, lies still",
+    "animation_name": "tod",
+    "subject_description": "a muscular tanned pirate woman seen from directly behind: long wavy dark brown hair down her bare back, black bikini straps, black denim shorts with a wide brown belt, tattooed arms, one long black curved cutlass in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the cutlass held low at her side",
+    "animation_group_id": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b"
+   },
+   "gesendet": "18:01:00",
+   "antwort": {
+    "background_job_ids": [
+     "ecc6d6e9-8ea2-4316-a369-b62d1145815b"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+   "jobs": [
+    "ecc6d6e9-8ea2-4316-a369-b62d1145815b"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 18.0,
+ "balance_nachher": 3164.04619942709
+}

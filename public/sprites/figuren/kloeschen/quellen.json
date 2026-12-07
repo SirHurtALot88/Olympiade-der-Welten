@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "637d44df-7ce3-4594-a973-925dcf262449",
+   "neue_gruppe": false,
+   "jobs": [
+    "27989f7f-1456-4c0f-bacb-3f37f5bcba46"
+   ],
+   "generationen": 1.0,
+   "action_description": "it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+   "subject_description": "a plump pale cream larva-like creature with a round segmented body, no legs and a tiny sleepy face"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "637d44df-7ce3-4594-a973-925dcf262449",
+   "neue_gruppe": false,
+   "jobs": [
+    "b37a2a5f-f691-4c99-b9d8-42a74b1a616a"
+   ],
+   "generationen": 2.0,
+   "action_description": "it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+   "subject_description": "a plump pale cream larva-like creature with a round segmented body, no legs and a tiny sleepy face"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "637d44df-7ce3-4594-a973-925dcf262449",
+   "neue_gruppe": false,
+   "jobs": [
+    "8941969e-d7f2-4465-a570-a47796e9e2de"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still",
+   "subject_description": "a plump pale cream larva-like creature seen from directly behind: a round segmented body, no legs, no face visible"
+  }
+ }
+}

@@ -297,7 +297,7 @@ export const MOTOR_HEBEN_ROLLEN: ReadonlyArray<{ rolle: string; eroeffnung: numb
 /** Text zum Standardbefehl aus `SLOT_ZUSATZ.ord` — „Rolle“-Zeile im Verhalten-Befund-Stil. */
 export const ORD_TEXT: Readonly<Record<string, string>> = {
   mitlinie: "hält die Linie mit den Nachbarn",
-  verfolgen: "verfolgt sein Ziel, ohne Leine",
+  verfolgen: "verfolgt das Ziel, ohne Leine",
   flanke: "geht über die Flanke",
   decken: "deckt den Nebenmann",
   hinter: "bleibt hinter der Linie",
@@ -658,7 +658,7 @@ const FORMATIONEN_BASIS: readonly FormationsDefinition[] = [
     disziplin: "wettessen",
     feld: "tafel",
     seitenverhaeltnis: 3.6,
-    kopfzeile: "Ein Tisch, Heim und Gast abwechselnd: Jeder eigene Platz sitzt direkt neben seinem Gegner.",
+    kopfzeile: "Ein Tisch, Heim und Gast abwechselnd: Jeder eigene Platz sitzt direkt neben dem Gegner.",
     gegner: "verschraenkt",
     anordnung: "verschraenkt",
     leiste: { x0: 0.07, x1: 0.93, y: 0.5 },

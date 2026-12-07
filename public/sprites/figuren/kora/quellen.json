@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "aad4b647-c744-4aad-a573-1ddfe973a080"
+   ],
+   "generationen": 1.0,
+   "action_description": "she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees with a snort of breath, then topples onto her side, a small dark red pool spreading beneath her, lies still",
+   "subject_description": "a muscular minotaur woman with a brown bull head and curved horns, brown fur, leather armor and a fur skirt, a huge spiked mace on her shoulder"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "710583ea-0893-4376-a46c-5f6d9bac72e0"
+   ],
+   "generationen": 2.0,
+   "action_description": "she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees with a snort of breath, then topples onto her side, a small dark red pool spreading beneath her, lies still",
+   "subject_description": "a muscular minotaur woman with a brown bull head and curved horns, brown fur, leather armor and a fur skirt, a huge spiked mace on her shoulder"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0f3b81f6-8912-440f-b5e2-876a75827a5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "f05d4f08-a21c-4b3a-ab62-e186a47cdafb"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she bellows, the huge spiked mace slides off her shoulder and thuds down, she drops to her knees and falls forward away from the camera, face down, lies still",
+   "subject_description": "a muscular minotaur woman seen from directly behind: a brown bull head with curved horns, brown fur, a leather harness across her back, a tail, a huge spiked mace on her shoulder"
+  }
+ }
+}

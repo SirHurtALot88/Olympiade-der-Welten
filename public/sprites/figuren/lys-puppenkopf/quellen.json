@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b1323be4-b986-46ac-aca7-8bb78099dafb",
+   "neue_gruppe": false,
+   "jobs": [
+    "6606857a-e9b6-487a-87f4-fc07f79f2b48"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: claps her hands above her head and a ring of pale dust bursts out close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a pale girl seen from directly behind: long straight brown hair down her back, a grey-blue dress"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "f164b8d5-b4cd-48a8-b5f3-4b9e7cf5c7be",
+   "neue_gruppe": false,
+   "jobs": [
+    "0a7f5880-97cf-4107-b3b2-f7106c8666ef"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, her long hair swinging, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a pale girl seen from directly behind: long straight brown hair down her back, a grey-blue dress"
+  }
+ }
+}

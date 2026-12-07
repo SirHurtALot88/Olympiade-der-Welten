@@ -590,8 +590,9 @@ describe("ai manager apply service", () => {
 
     expect(appliedUpgrade).toBeTruthy();
     expect(team?.cash).toBeLessThan(200);
-    expect(facilityId ? mock.current.gameState.seasonState.teamFacilities?.["T-1"]?.facilities[facilityId]?.conditionPct : null).toBe(100);
-    expect(mock.current.gameState.seasonState.facilityEvents?.[0]?.source).toBe("manual_facility_upgrade");
+    // BAUZEIT (07.12.): bezahlt ist jetzt, der Bau ist eingetragen; Stufe und Zustand ziehen erst bei der Fertigstellung nach.
+    expect(facilityId ? mock.current.gameState.seasonState.gebaeudeBauten?.["T-1"]?.[facilityId]?.zielStufe : null).toBeGreaterThan(0);
+    expect(mock.current.gameState.seasonState.facilityEvents?.[0]?.source).toBe("facility_build_started");
   });
 
   it("lets AI downgrade low-priority buildings under cash pressure", () => {

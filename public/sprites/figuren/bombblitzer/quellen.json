@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "aa7fa776-e9b4-46a5-8116-0c61521856ff",
+   "neue_gruppe": false,
+   "jobs": [
+    "412a2093-3614-4f1d-a486-93184a7cadf2"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the football over his head in both hands and slams it down in a heavy overhead smash, a short flash of sparks, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d35b4f3b-9eb6-4466-a6f9-ea3a371e6357",
+   "neue_gruppe": false,
+   "jobs": [
+    "f59cc18c-2e4b-463b-a505-8fc36f5ce6b7"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the spiked shoulder pads rattling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "23f6599a-0406-49e0-9315-1a7b9357e5bd",
+   "neue_gruppe": false,
+   "jobs": [
+    "5e216eb9-3009-4904-ac00-d30891f4bda8"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera with a heavy stride, the football under his arm, then returns to the starting pose",
+   "subject_description": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm"
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d617706e-9167-4358-b2c5-9197fb542540",
+   "neue_gruppe": false,
+   "jobs": [
+    "073214ca-6de0-4ac8-8095-3c3f0857be49"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green glow in her staff dies, she sinks forward away from the camera, her tangle of roots and moss withering, then collapses into a heap of dark roots from which pale glowing green mushrooms sprout and a soft green spore cloud drifts up, lies still",
+   "subject_description": "an undead druid seen from directly behind: long tangled dark brown hair like roots down her back, a ragged moss-green robe of roots and leaves"
+  }
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8ec9b8e7-d3d1-478c-89bd-32dcf612764b",
+   "neue_gruppe": false,
+   "jobs": [
+    "bd9e1b9b-141f-43d9-896e-3fc0162fc942"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: pounces upward in a quick hop and swipes with a leafy paw above it, a few green leaves flying close around it, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a small fluffy green moss cat seen from directly behind: leafy fur, pointed leafy ears, a big leafy tail"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "4e4ce621-e644-4eec-8f26-87c817e4168a",
+   "neue_gruppe": false,
+   "jobs": [
+    "6376ce7d-0c43-47d7-89c0-b300fd443171"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the leafy fur puffing up, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a small fluffy green moss cat seen from directly behind: leafy fur, pointed leafy ears, a big leafy tail"
+  }
+ }
+}

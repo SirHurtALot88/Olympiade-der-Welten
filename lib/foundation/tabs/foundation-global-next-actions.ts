@@ -67,7 +67,10 @@ export function deriveGlobalNextUi(input: FoundationGlobalNextUiInput): Foundati
       : globalNextDisabled
         ? "Aktion läuft gerade."
         : input.gameFlowActionStep.status === "optional" &&
-            (input.gameFlowActionStep.stepId === "matchday_facilities" || input.gameFlowActionStep.stepId === "facilities")
+            (input.gameFlowActionStep.stepId === "matchday_facilities" ||
+              input.gameFlowActionStep.stepId === "facilities" ||
+              input.gameFlowActionStep.stepId === "facilities_after_transfers" ||
+              input.gameFlowActionStep.stepId === "training_after_transfers")
           ? "Leertaste: optional prüfen oder überspringen"
           : input.transferWindowHint.open
           ? `Leertaste: Weiter · ${input.transferWindowHint.label}`

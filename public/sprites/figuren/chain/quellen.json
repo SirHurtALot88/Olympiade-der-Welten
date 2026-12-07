@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "bccb478e-cfce-484e-9801-c3441fa14da6",
+   "neue_gruppe": false,
+   "jobs": [
+    "4b4489a8-71a1-4316-95ba-29e6cc6fc003"
+   ],
+   "generationen": 1.0,
+   "action_description": "the green eyes flicker and go out, sparks jump from the chains, they rattle loose and fall around it in a heap, thin oily smoke rises as the empty green cloak sags to the ground, lies still",
+   "subject_description": "a hooded dark green figure with a black empty face and two glowing green eyes, chains wrapped across its torso, a tattered cloak"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "bccb478e-cfce-484e-9801-c3441fa14da6",
+   "neue_gruppe": false,
+   "jobs": [
+    "10927708-0b10-4f0f-8920-03599c6ed6df"
+   ],
+   "generationen": 1.0,
+   "action_description": "the green eyes flicker and go out, sparks jump from the chains, they rattle loose and fall around it in a heap, thin oily smoke rises as the empty green cloak sags to the ground, lies still",
+   "subject_description": "a hooded dark green figure with a black empty face and two glowing green eyes, chains wrapped across its torso, a tattered cloak"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "bccb478e-cfce-484e-9801-c3441fa14da6",
+   "neue_gruppe": false,
+   "jobs": [
+    "515e7cc4-10e8-4dd6-8b8a-1de173eddf8f"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green glow flickers out, sparks jump from the chains, they rattle loose and fall in a heap, thin oily smoke rises as the cloak sags away from the camera to the ground, lies still",
+   "subject_description": "a hooded dark green figure seen from directly behind: a dark green hood, a tattered dark green cloak, chains wrapped over the back"
+  }
+ }
+}

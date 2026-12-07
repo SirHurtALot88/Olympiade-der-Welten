@@ -254,6 +254,8 @@ export type PlayerDetailDrawerData = {
   trainingClass: string | null;
   trainingMode: Player["trainingMode"] | null;
   race: string | null;
+  /** `player.gender` (m/f/n) für sein/ihr, er/sie in den Texten. */
+  gender?: string | null;
   subclasses: string[];
   traitsPositive: string[];
   traitsNegative: string[];
@@ -2526,6 +2528,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     trainingClass: player.trainingClass ?? player.className ?? null,
     trainingMode: player.trainingMode ?? null,
     race: player.race ?? null,
+    gender: player.gender ?? null,
     subclasses: player.subclasses ?? [],
     traitsPositive: traitView.visiblePositiveTraits,
     traitsNegative: traitView.visibleNegativeTraits,
@@ -2995,6 +2998,7 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     trainingClass: catalogPlayer?.trainingClass ?? catalogPlayer?.className ?? rosterPlayer?.className ?? null,
     trainingMode: catalogPlayer?.trainingMode ?? null,
     race: catalogPlayer?.race ?? null,
+    gender: catalogPlayer?.gender ?? null,
     subclasses: catalogPlayer?.subclasses ?? [],
     traitsPositive: legacyTraitView.visiblePositiveTraits,
     traitsNegative: legacyTraitView.visibleNegativeTraits,

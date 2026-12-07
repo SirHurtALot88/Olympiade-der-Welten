@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+   "neue_gruppe": false,
+   "jobs": [
+    "2fe3a325-4e30-4a84-a749-7a27a881ccd3"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light of the staff fades and the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes that rise upward, only the empty white robe and the staff remain on the ground, lies still",
+   "subject_description": "a dark-haired bearded priest in long white and gold robes holding a tall golden staff with a glowing tip"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+   "neue_gruppe": false,
+   "jobs": [
+    "696cb00a-6e1e-48f8-bf7f-41409c484ce6"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden light of the staff fades and the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes that rise upward, only the empty white robe and the staff remain on the ground, lies still",
+   "subject_description": "a dark-haired bearded priest in long white and gold robes holding a tall golden staff with a glowing tip"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6a55c246-273c-4e6e-bdf5-91cbde6c1717",
+   "neue_gruppe": false,
+   "jobs": [
+    "12c578ea-72d0-413d-b118-b1c5de8c2772"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden light of the staff fades, the staff slips from his hand, he kneels and bows his head, his white robe glows and breaks into golden light motes rising upward, only the empty white robe and the staff remain on the ground, lies still",
+   "subject_description": "a dark-haired priest seen from directly behind: short black hair, a long white robe with golden embroidery on the back, a tall golden staff in his hand"
+  }
+ }
+}

@@ -196,7 +196,7 @@ const NL_LEADERS_PENDING_SLOT_CONFIG: Record<string, { ring: ReactNode; label: s
  * `lib/foundation/most-improved-service.ts`.
  */
 const NL_LEADERS_ERKLAERUNG: Record<string, string> = {
-  pps: "Summe aller Player-Points der Saison — der Anteil des Spielers an den Punkten seines Teams.",
+  pps: "Summe aller Player-Points der Saison — der Anteil des Spielers an den Punkten des Teams.",
   pow: "Player-Points, die der Spieler in Power-Disziplinen geholt hat.",
   spe: "Player-Points aus Speed-Disziplinen.",
   men: "Player-Points aus Mental-Disziplinen.",

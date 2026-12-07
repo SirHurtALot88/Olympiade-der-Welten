@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+   "neue_gruppe": false,
+   "jobs": [
+    "cdadc753-2fe6-4e52-ac3c-2506caa6da97"
+   ],
+   "generationen": 1.0,
+   "action_description": "she plants the sword and sinks to one knee leaning on it with her head bowed, the dented shield slips from her arm and rolls away spinning, then the sword tips over and she falls onto her side, a small dark red pool spreading beneath her, lies still",
+   "subject_description": "a blonde female knight with her hair in a bun, silver plate armor with gold trim, a round wooden shield on one arm and a sword in her other hand"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+   "neue_gruppe": false,
+   "jobs": [
+    "51c6c199-921d-4c19-8a88-48fc102a34c0"
+   ],
+   "generationen": 1.0,
+   "action_description": "she plants the sword and sinks to one knee leaning on it with her head bowed, the dented shield slips from her arm and rolls away spinning, then the sword tips over and she falls onto her side, a small dark red pool spreading beneath her, lies still",
+   "subject_description": "a blonde female knight with her hair in a bun, silver plate armor with gold trim, a round wooden shield on one arm and a sword in her other hand"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "cd458e85-63ac-4f52-b34e-44553d6823e6",
+   "neue_gruppe": false,
+   "jobs": [
+    "231359d3-f020-49ab-9d49-408cb9e39249"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she plants the sword and sinks to one knee leaning on it with her head bowed, the shield slips from her arm and rolls away, then she falls forward away from the camera, face down, lies still",
+   "subject_description": "a blonde female knight seen from directly behind: her blonde hair in a bun, silver plate armor with gold trim, a round wooden shield on her arm, a sword at her side"
+  }
+ }
+}

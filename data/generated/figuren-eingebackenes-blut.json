@@ -1,5 +1,5 @@
 {
- "_hinweis": "Eingebackenes Blut in PixelLab-Figurenanimationen (Blut-QS 07.12., docs/design/blut-qs-07-12.md). Erzeugt von docs/design/blut-qs-07-12/liste-schreiben.py, nicht von Hand pflegen. Das Blut-Effektsystem setzt keinen zusaetzlichen Blut-Effekt, solange ein Streifen hier mit status offen, belassen oder erlaubt steht.",
+ "_hinweis": "Eingebackenes Blut in PixelLab-Figurenanimationen (Blut-QS 07.12., docs/design/blut-qs-07-12.md). Erzeugt von docs/design/blut-qs-07-12/liste-schreiben.py, nicht von Hand pflegen. Das Blut-Effektsystem setzt keinen zusaetzlichen Blut-Effekt, solange ein Streifen hier mit status offen, belassen oder erlaubt steht. Nachtrag Nachbestellung 07.12. (docs/design/figuren-nachbestellung-07-12.md): neue Tode, Blutfarben im Tod und neue D-P-Figuren eingetragen (quelle nachbestellung-07-12).",
  "stand": "2026-12-07",
  "eintraege": [
   {
@@ -2170,6 +2170,501 @@
    "status": "repariert",
    "befund": "hellrote Blutlache (Demon -> schwarz-rot) D-P-Kader",
    "quelle": "sichtpruefung"
+  },
+  {
+   "slug": "deadface",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +657 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "deadface",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +223 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "elea-cinnamora",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +188 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "grimflora",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +81 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "grimflora",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +93 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "jara",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +385 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "jara",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +207 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "kora",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +355 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "kora",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +705 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lord-gildnor",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +104 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lord-gildnor",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +1279 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "ronin",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +278 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "ronin",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +489 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "ser-camelot",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +102 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "ser-camelot",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "neuer kreativer Tod (Nachbestellung 07.12.) mit Blut oder roter Lache in Kreaturfarbe, +131 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "walk",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +120 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "walk",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +105 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +517 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +464 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +731 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "treffer",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +92 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +185 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +242 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +197 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "seraphene",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +214 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "runo",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +148 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "alyssa",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +204 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "alyssa",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +228 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "alyssa",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +201 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "amber",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +656 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "amber",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +577 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "amber",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +887 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "walk",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +168 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +179 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +293 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +82 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "treffer",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +182 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +163 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "devlish",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +185 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "flimmera",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +776 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "flimmera",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +89 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lithara",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +525 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lithara",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +418 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lithara",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +570 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lithara",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +135 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "angriff",
+   "richtung": "south",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +834 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "angriff",
+   "richtung": "east",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +234 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "angriff",
+   "richtung": "north",
+   "kategorie": "rote-figureneffekte",
+   "status": "erlaubt",
+   "befund": "neue D-P-Figur: rote Zauber-/Flammeneffekte der Figur selbst, kein Blut (Chris 07.12.: Eigenheit bleibt), +330 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "tod",
+   "richtung": "south",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +259 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "tod",
+   "richtung": "east",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +151 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "vision",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blut-erlaubt",
+   "status": "erlaubt",
+   "befund": "Tod mit roter Lache/Glut, +377 Rotpixel",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lumen-serene",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut, jetzt goldenes Licht (Goettliche)",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "lady-mournvale",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut, jetzt graue Asche und schwarzer Rauch",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "orichalcos",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut, jetzt gruene Arkanfunken und violetter Rauch",
+   "quelle": "nachbestellung-07-12"
+  },
+  {
+   "slug": "nezhet",
+   "animation": "tod",
+   "richtung": "north",
+   "kategorie": "tod-blutfarbe",
+   "status": "repariert",
+   "befund": "rotes Blut, jetzt gruene Sporen und Pilze (Untoter Druide)",
+   "quelle": "nachbestellung-07-12"
   }
  ]
 }

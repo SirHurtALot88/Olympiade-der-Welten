@@ -56,6 +56,7 @@ export default function VerlaengerungsTischHost(props: {
         roomContext={props.roomContext}
         playerId={subjekt.playerId}
         name={player?.name ?? subjekt.playerName}
+        geschlecht={player?.gender}
         klasse={player?.className ?? ""}
         rasse={player?.race ?? ""}
         bildUrl={player ? getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null) ?? null : null}

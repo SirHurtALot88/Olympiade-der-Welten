@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3029cacc-75dc-4a29-aa4c-2507a3f47285",
+   "neue_gruppe": false,
+   "jobs": [
+    "126933b1-2cc7-43ce-86fd-2fd79b8f69cf"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green arcane glow around him dies, his horned golden mask slips, he sinks forward away from the camera, his black robe collapsing flat as thin green arcane sparks and violet smoke rise from it, only the empty black robe and the red sash remaining, lies still",
+   "subject_description": "a hooded demon mage seen from directly behind: a black hood with two golden horns, a black robe with a red sash, hands folded"
+  }
+ }
+}

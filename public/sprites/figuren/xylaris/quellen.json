@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d4d029c7-3676-4140-a8b5-3aa271bdb233",
+   "neue_gruppe": false,
+   "jobs": [
+    "9587582f-be0c-4a0f-9545-ce8c1cb95135"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a ring of golden light pulses close around her toward an unseen target beyond her at the top of the picture, the body staying fully visible, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a winged angel woman seen from directly behind: long white hair, two large golden feathered wings spread behind her, a long green and cream gown"
+  }
+ }
+}
