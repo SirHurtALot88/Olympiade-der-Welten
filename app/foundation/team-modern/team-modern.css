@@ -1051,7 +1051,7 @@
   align-content: center;
   align-items: center;
   gap: calc(0.12 * var(--tsu)) calc(0.45 * var(--tsu));
-  padding: 0 calc(0.4 * var(--tsu));
+  padding: 0 calc(0.28 * var(--tsu));
   border-radius: calc(0.35 * var(--tsu));
   border: 1px solid var(--bc-linie);
   background: var(--bc-flaeche-2);

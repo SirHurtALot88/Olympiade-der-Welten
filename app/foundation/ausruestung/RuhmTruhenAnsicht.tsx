@@ -28,6 +28,7 @@ import type {
   RuhmTagZeile,
 } from "@/lib/ausruestung/ausruestung-ruhm-sicht";
 import { verlaufAnzeige } from "@/lib/ausruestung/ausruestung-verlauf";
+import { Delta } from "@/components/foundation/broadcast/Delta";
 import type {
   LagerPlatz,
   TeamAusruestung,
@@ -149,8 +150,7 @@ function Chip({ c }: { c: RuhmTagZeile["chips"][number] }) {
 function Zahl({ n, plus }: { n: number; plus?: boolean }) {
   return n ? (
     <span className="z t">
-      {plus ? "+" : ""}
-      {n}
+      {plus ? <Delta wert={n} nk={0} /> : n}
     </span>
   ) : (
     <span className="z null t">0</span>
@@ -372,7 +372,7 @@ export default function RuhmTruhenAnsicht({
                   <small>kommt</small>Spieltag {sicht.naechsterSpieltag}
                 </span>
                 <span className="dis" />
-                <span className="z t">+{RUHM_ANTRITT}</span>
+                <span className="z t"><Delta wert={RUHM_ANTRITT} nk={0} /></span>
                 <span className="z null">?</span>
                 <span className="z null">?</span>
                 <span className="su t">≥ {RUHM_ANTRITT}</span>
@@ -398,7 +398,7 @@ export default function RuhmTruhenAnsicht({
                 <Zahl n={t.antritt} plus />
                 <Zahl n={t.punkte} plus />
                 <Zahl n={t.favorit} plus />
-                <span className="su t">+{t.summe}</span>
+                <span className="su t"><Delta wert={t.summe} nk={0} /></span>
               </div>
             ))}
             {tage.length > 0 ? (
