@@ -162,6 +162,9 @@ for (const pfad of pfade) {
         if (z[6] != null) podGrossJeTeam.set(z[1], (podGrossJeTeam.get(z[1]) ?? 0) + 1);
       }
     }
+    // Gezeigt = gebucht: der Vermerk der Buchung (Engine-k) muss zur Spielplan-Zahl passen (nur wenn die neue Regel galt).
+    const neuGebucht = m.zeilen.some((z) => z[5] === 1);
+    const vermerkFalsch = neuGebucht ? m.zeilen.filter((z) => (z[5] === 1) !== istGrossdisziplin(z[3])).length : 0;
     const grossWerte = Object.keys(m.tabelle).map((t) => grossJeTeam.get(t) ?? 0);
     const podWerte = Object.keys(m.tabelle).map((t) => podGrossJeTeam.get(t) ?? 0);
     // Arena: gebuchte Kasse (mit Programm) gegen Kasse ohne Programm, je Heimspiel paarweise.
@@ -187,6 +190,7 @@ for (const pfad of pfade) {
       neu: jeArt.neu,
       gemeinsam: {
         rangWechsel,
+        vermerkFalsch,
         zonenWechsel,
         meisterWechsel,
         grossMin: Math.min(...grossWerte),
@@ -234,4 +238,5 @@ console.log(`rho Top-4 ↔ Platz: alt ${m((z) => z.alt.rhoTop4!)}, neu ${m((z) =
 console.log(`Abstand 1–2 in Spieltagen: alt ${m((z) => z.alt.abstand12Tage!)}, neu ${m((z) => z.neu.abstand12Tage!)}`);
 console.log(`Abstand 13–14 in Spieltagen: alt ${m((z) => z.alt.abstandAbstiegTage!)}, neu ${m((z) => z.neu.abstandAbstiegTage!)}`);
 console.log(`Rangwechsel je Saison (32 Teams): ${m((z) => z.gemeinsam.rangWechsel!)}, Zonenwechsel ${m((z) => z.gemeinsam.zonenWechsel!)}`);
+console.log(`Zeilen mit Vermerk ungleich Spielplan-k: ${alle.reduce((s, z) => s + z.gemeinsam.vermerkFalsch!, 0)}`);
 console.log(`Arena-Kasse mit/ohne Programm ligaweit: ${pct(m((z) => z.gemeinsam.ticketsDelta!))}`);

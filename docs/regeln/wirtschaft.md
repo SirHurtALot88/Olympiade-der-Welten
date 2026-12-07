@@ -91,6 +91,15 @@ Obergrenzen 15.000 / 10.000 / 1.200) aus dem Investitionstopf, harte Vorstands-F
 bezahlt aus dem Rangprämien-Topf. Regeln im Spielstand (`seasonState.arenaRegel`, `medaillenRegel`; Abfrage nur `arenaAktiv` / `medaillenAktiv`), Rückweg `OLY_ARENA=aus` /
 `OLY_MEDAILLEN=aus` (`aus-sofort` = Notbremse), nur Server. Bau, Messung, Abbildung des alten Gebäudes: `docs/design/arena-tickets-medaillen-22-11.md`.
 
+**Spieltagsprogramm (Chris, 07.12.):** „arena wird eher gefüllt bei großereignissen und 6er als 2er spielen, beliebt sind immer die 4er kämpfe
+die geben auch einen bonus standardmäßig“. Jedes Heimspiel bekommt eine Ereignis-Zeile „Spieltagsprogramm“: je Disziplin nach Startern je Team
+k=2 ×0,85 · k=3 ×0,925 · k=4 ×1,00 · k=5 ×1,075 · k=6 ×1,15, Vierer-Kampf (Vierergruppe) zusätzlich ×1,10; der Spieltag ist das Mittel beider
+Disziplinen, geteilt durch das Saisonmittel (Umverteilung, keine Inflation, Liga-Wert ±3 % bleibt). Stempel `seasonState.arenaRegel.programm`
+(neue Saison bzw. neues Spiel), Abfrage nur `arenaProgrammAktiv` (`lib/arena/arena-programm.ts`), Rückweg `OLY_ARENA_PROGRAMM=aus` (ab der nächsten
+Saison), Notbremse `aus-sofort`. Das gebuchte Heimspiel trägt `programm: { faktor, ticketsOhne }` (gezeigt = gebucht). Stimmung, Serie und
+Fan-Gründe rechnen das Spieltagsergebnis auf die Skala „höchstens 4 Punkte“ zurück (`normiereTagespunkte`), seit Großdisziplinen bis 6 bringen.
+Messung: `docs/design/punkte-grossdisziplinen-07-12.md`.
+
 ## Sponsoren: Liga-Topf und Saisonfaktor (Chris, 22./23.11., gebaut 24.11.)
 
 Der Sponsor-Topf wird aus den Kosten der Liga gerechnet, nicht fest vorgegeben: `Topf = Saisonfaktor × (Betriebsteil + Kader-Ersatz)`
@@ -113,7 +122,7 @@ Chris, 05.12.: „bau das Ruhm-Mockup, Gold-Sperre streichen“. Ruhm ist eine e
 (`seasonState.ruhmRegel`, Abfrage nur `ruhmRegelFuer` / `ruhmRegel2Aktiv`, `lib/resolve/ruhm-regel.ts`): neues Spiel ab Saison 1, laufender Spielstand **ab dem nächsten gewerteten Spieltag**, gebuchte
 Spieltage bleiben. Rückweg `OLY_RUHM_REGEL=aus` (ab dem nächsten Spieltag), Notbremse `aus-sofort`; nur Server. Ruhm berührt die Wertung nicht.
 
-- **Quellen:** Antritt +3 je gewertetem Spieltag (auch bei null Punkten), 1 Ruhm je Duellpunkt (Sieg 2, Remis 1), +1 für einen Sieg gegen einen Favoriten (Erwartungsrang mindestens 4 Plätze besser, derselbe
+- **Quellen:** Antritt +3 je gewertetem Spieltag (auch bei null Punkten), 1 Ruhm je Duellpunkt (Sieg 2, Remis 1; eine Großdisziplin mit 3/1,5 Tabellenpunkten zählt für Ruhm weiter 2/1, `grundPunkteDerZeile`, 07.12.), +1 für einen Sieg gegen einen Favoriten (Erwartungsrang mindestens 4 Plätze besser, derselbe
   eingefrorene Anker wie Vorstand und Sponsor; Duell: Sieg, Pod: bessere Platzierung; höchstens einmal je Disziplin).
 - **Preise:** Holz 10, Eisen 20, Gold 45 Ruhm. **Keine Gold-Sperre.** Mensch und KI kaufen nach denselben Regeln. Epische Funde fallen ab sofort (Holz 2 %, Eisen 12 %, Gold 28 % je Fund).
 - **Gutscheine je Liga** zur Halbzeit und zum Saisonende: Platz 1 Gold, Platz 2 und 3 Eisen, dazu die 3 Überflieger (größtes Plus gegenüber dem Erwartungsrang, ohne Platz 1 bis 3) mit Eisen. Ein Award bringt dem Team des

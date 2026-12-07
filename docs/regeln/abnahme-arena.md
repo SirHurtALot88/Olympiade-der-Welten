@@ -271,6 +271,16 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | BUEHNE-INHALT-ALT | `OLY_SHOWCASE_FORMAT=alt`, `OLY_WETTESSEN_FORMAT=alt`, `OLY_SPEED_SCHACH_FORMAT=alt` | `seasonState.showcaseFormat` / `wettessenFormat` / `speedSchachFormat` |
 | SPIELZEIT-ALT | `OLY_SPIELZEIT=alt` | `seasonState.spielzeitRegel` |
 
+**Tabellenpunkte nach Größe der Disziplin (Chris, 07.12.)**, wörtlich: „dass wir diszis mit 2-4 spielern als sieg 2 punkte geben, bei 5-6 spieler
+geben sie 3 punkte für den sieger, unentschieden bleibt bei 1 und 4er battles wären dann 3-2-1-0“, danach „variante a und ok 1,5 punkte für ein
+unentschieden ist dann auch genehmigt“. Regel: 2–4 Starter Sieg 2 / Remis 1 / Niederlage 0, Vierergruppe 2-1-0-0; 5–6 Starter Sieg 3 / Remis 1,5 /
+Niederlage 0, Vierergruppe 3-2-1-0. Starter = Slots je Team laut Saison-Spielplan. **Die Wertung (wer gewinnt) ändert sich nicht, der Fingerabdruck
+bleibt** — die Engine bucht nach Ausgang, Pod-Platz, PP und Ergebnisskala nur die Punktzahl um (Zeilen-Vermerk `punkteStufe: "gross"`). Stempel
+`seasonState.punkteRegel` (`lib/resolve/punkte-regel.ts`, Abfrage `punkteRegelFuer`/`punkteTafelFuer`; reine Tafel `lib/standings/punkte-tafel.ts`):
+neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Rückweg `OLY_PUNKTE_REGEL=alt` (ab dem nächsten Saisonwechsel),
+Notbremse `alt-sofort` (ab dem nächsten gewerteten Spieltag); gebuchte Spieltage behalten ihre Punkte. Ruhm bleibt bei 2/1/0. Messung und
+Abnehmer: `docs/design/punkte-grossdisziplinen-07-12.md`.
+
 Die Stempel-Module liegen unter `lib/resolve/` (z. B. `climbing-route.ts`, `hockey-rollen.ts`, `dauer-nach-kadergroesse.ts`); Abfrage immer über die
 `…Fuer(gameState)`-Funktion des Moduls, nie über die Variable. Messhebel im Browser/Node-Motor: `window.__arena.<regel>("alt")` (z. B. `dauerBloecke`,
 `climbingRoute`, `takeshiKurs`, `spielzeit`). Jede abgelöste Regel trägt eigene C2-/E1-Anker-Varianten (`…Alt`), damit PP- und Ergebnis-Skala je Regel stimmen.
