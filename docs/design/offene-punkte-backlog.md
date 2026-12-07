@@ -141,8 +141,8 @@ Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
 
 | Wofür | Was | Quelle |
 |---|---|---|
-| Climbing, Gebiete 2 und 3 | eigenes Gelände für Eisfall und Halle (heute Canyon-Aufbau auf anderer Wand), Sprites für Seilbrücke und Abseilstelle | `docs/design/climbing-lange-route-30-11.md` |
-| Takeshi, Burghof | Brunnen, Galerie, Fackeln, echtes Doppelflügel-Tor, Hof-Boden | `docs/design/takeshi-langer-kurs-30-11.md` |
+| Climbing, Gebiete 2 und 3 | **erledigt 07.12.** (Freigabe Chris 07.12.): eigene Wände und eigene Ankertabellen für Eisfall und Halle, Seilbrücken und Abseilstellen als Sprites | `docs/design/pixellab-kulissen-07-12.md` |
+| Takeshi, Burghof | **erledigt 07.12.**: Hof-Boden, Wappenplatz, Brunnen, Galerien, Feuerkörbe mit Lichtschein, Standarten, Treppentürme, Doppelflügel-Haupttor, Außentor mit Torflügeln | `docs/design/pixellab-kulissen-07-12.md` |
 | I-Spy, zweite Halle | prüfen, ob die vorhandenen Hallen reichen oder eine eigene zweite Halle nötig ist | `docs/design/dauer-breaking-ispy-01-12.md` (Branch) |
 | Breaking, Runde 2 | optional: Eskalations-Requisiten für den zweiten Kampf | Branch Breaking/I-Spy |
 

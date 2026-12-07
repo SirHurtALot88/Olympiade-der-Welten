@@ -3434,5 +3434,641 @@
       "datum": "2026-11-18T20:58:48Z",
       "job": "53ecf281-ed1b-4d4c-9202-f015b61f807f"
     }
+  },
+  "climbing/uebergang_seilbruecke_canyon.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_seilbruecke_canyon.png",
+    "groesse": [
+      371,
+      46
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Seilbruecke Canyon -> Eisfall (oben ueber die Luecke)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "one very long sagging rope suspension bridge with weathered wooden planks and hemp hand ropes, spanning the full width of the image from the left edge to the right edge, side view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 721,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        384,
+        64
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4995.41,
+      "gen_nachher": 4994.41,
+      "datum": "2026-12-07T08:23:59Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_seilbruecke_canyon.png"
+    ]
+  },
+  "climbing/uebergang_seilbruecke_eis.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_seilbruecke_eis.png",
+    "groesse": [
+      378,
+      48
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Seilbruecke Eisfall -> Halle (oben ueber die Luecke)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "one very long sagging rope suspension bridge with frozen wooden planks, steel cables and hanging icicles, snow on the planks, spanning the full width of the image from the left edge to the right edge, side view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 722,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        384,
+        64
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4983.41,
+      "gen_nachher": 4982.41,
+      "datum": "2026-12-07T08:28:31Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_seilbruecke_eis.png"
+    ]
+  },
+  "climbing/uebergang_abseilstand_eis.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_abseilstand_eis.png",
+    "groesse": [
+      30,
+      62
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Abseilstand am Kopf des Eisfalls",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "mountaineering rappel anchor station: two ice screws and steel bolts in blue ice joined by an orange sling and a chain with a big carabiner, a red climbing rope running down from it, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 723,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        64,
+        64
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4982.41,
+      "gen_nachher": 4981.41,
+      "datum": "2026-12-07T08:28:41Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_abseilstand_eis.png"
+    ]
+  },
+  "climbing/uebergang_abseilstand_halle.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_abseilstand_halle.png",
+    "groesse": [
+      24,
+      58
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Abseilstand am Kopf der Halle",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "indoor climbing gym top anchor: steel plate bolted to a grey wall with two chains, a big steel ring and an auto belay device, a blue climbing rope running down from it, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 724,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        64,
+        64
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4981.41,
+      "gen_nachher": 4980.41,
+      "datum": "2026-12-07T08:28:54Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_abseilstand_halle.png"
+    ]
+  },
+  "climbing/uebergang_seilende.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_seilende.png",
+    "groesse": [
+      55,
+      25
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Seilende am Wandfuss unter der Abseilstelle",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "coiled red climbing rope lying on the ground next to a small open rope bag and two carabiners, side view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 726,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        64,
+        48
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4979.41,
+      "gen_nachher": 4978.41,
+      "datum": "2026-12-07T08:29:33Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_seilende.png"
+    ]
+  },
+  "climbing/uebergang_seil.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/climbing/uebergang_seil.png",
+    "groesse": [
+      10,
+      96
+    ],
+    "bearbeitung": "beschnitten; der gerade Strang (obere 96 px) als senkrechte Kachel, Oese abgeschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Climbing lange Route: Abseil-Seil vom Abseilstand zum Wandfuss (senkrecht gekachelt)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "one straight vertical thick braided climbing rope hanging down, running from the top edge to the bottom edge of the image, red with white flecks, front view, nothing else, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 725,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        32,
+        128
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4980.41,
+      "gen_nachher": 4979.41,
+      "datum": "2026-12-07T08:29:12Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/uebergang_seil.png"
+    ]
+  },
+  "takeshi-hof/hof_brunnen.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_brunnen.png",
+    "groesse": [
+      87,
+      81
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Brunnen im Vorhof",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "round medieval stone fountain with a carved central pillar and clear blue water in the basin, moss on the grey stone rim, standing in a castle courtyard, 3/4 top-down view as in a classic top-down RPG, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 701,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        96,
+        96
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4998.41,
+      "gen_nachher": 4997.41,
+      "datum": "2026-12-07T08:23:03Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_brunnen.png"
+    ]
+  },
+  "takeshi-hof/hof_fackel.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_fackel.png",
+    "groesse": [
+      26,
+      70
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Feuerkorb an Mauer, Toren und zwischen den Bahnen (Lichtschein zeichnet der Motor)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "tall black wrought iron brazier torch on a tripod stand with a bright burning orange fire in the bowl, medieval castle, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 702,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        48,
+        80
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4997.41,
+      "gen_nachher": 4996.41,
+      "datum": "2026-12-07T08:23:20Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_fackel.png"
+    ]
+  },
+  "takeshi-hof/hof_galerie.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_galerie.png",
+    "groesse": [
+      156,
+      71
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Zuschauergalerie in der Zinnenmauer",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "wide wooden spectator gallery balcony with a red tiled roof and red and gold cloth draped over the railing, a cheering medieval crowd standing behind the railing, built on top of a castle wall, front view, the gallery runs across the full width, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 703,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        160,
+        80
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4988.41,
+      "gen_nachher": 4987.41,
+      "datum": "2026-12-07T08:26:08Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_galerie.png"
+    ]
+  },
+  "takeshi-hof/hof_wappen.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_wappen.png",
+    "groesse": [
+      112,
+      114
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Wappen-Medaillon im Hof-Boden",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "large round stone floor mosaic medallion with a golden rampant lion on a red shield in the middle and a ring of grey and beige stone slabs around it, set into a castle courtyard floor, seen straight from above, top-down, pixel art game asset, 16-bit RPG style",
+      "saat": 705,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        128,
+        128
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4987.41,
+      "gen_nachher": 4986.41,
+      "datum": "2026-12-07T08:26:55Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_wappen.png"
+    ]
+  },
+  "takeshi-hof/hof_standarte.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_standarte.png",
+    "groesse": [
+      32,
+      88
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Standarte im Hof",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "tall medieval standing banner on a wooden pole with a stone base, long red cloth with a golden lion, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 707,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        48,
+        96
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4986.41,
+      "gen_nachher": 4985.41,
+      "datum": "2026-12-07T08:27:44Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_standarte.png"
+    ]
+  },
+  "takeshi-hof/hof_treppe.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_treppe.png",
+    "groesse": [
+      75,
+      70
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten; Farbe zu 60 % entsaettigt und leicht erwaermt (passt zur Zinnenmauer)",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Treppenturm zum Zinnengang",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "straight grey stone staircase with a low stone railing leading up onto a castle wall walk, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 708,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        80,
+        80
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4985.41,
+      "gen_nachher": 4984.41,
+      "datum": "2026-12-07T08:28:02Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_treppe.png"
+    ]
+  },
+  "takeshi-hof/hof_karren.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_karren.png",
+    "groesse": [
+      46,
+      52
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Marktstand im Vorhof",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "wooden market stall cart with barrels, crates and a striped red and white awning, medieval castle courtyard prop, 3/4 top-down view as in a classic top-down RPG, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 709,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        48,
+        64
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4984.41,
+      "gen_nachher": 4983.41,
+      "datum": "2026-12-07T08:28:19Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_karren.png"
+    ]
+  },
+  "takeshi-hof/hof_tor.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_tor.png",
+    "groesse": [
+      176,
+      155
+    ],
+    "bearbeitung": "Alpha gehaertet, auf die Alpha-Begrenzung beschnitten",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Haupttor der Burg am Routenende: echtes Doppelfluegel-Tor mit Wachtuermen",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "big medieval stone castle gatehouse with one wide open arched gateway, two large wooden double doors with iron bands swung wide open to both sides, a raised portcullis, two round guard towers with red flags left and right of the gateway, crenellated top, grey stone with ivy, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 706,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        176,
+        176
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4996.41,
+      "gen_nachher": 4995.41,
+      "datum": "2026-12-07T08:23:41Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_tor.png"
+    ]
+  },
+  "takeshi-hof/hof_torfluegel_l.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_torfluegel_l.png",
+    "groesse": [
+      29,
+      65
+    ],
+    "bearbeitung": "linker Torfluegel aus hof_tor ausgeschnitten (x 51-80, y 95-164)",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Aussentor: offener Torfluegel (Nordseite des Wegs)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "big medieval stone castle gatehouse with one wide open arched gateway, two large wooden double doors with iron bands swung wide open to both sides, a raised portcullis, two round guard towers with red flags left and right of the gateway, crenellated top, grey stone with ivy, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 706,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        176,
+        176
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4996.41,
+      "gen_nachher": 4995.41,
+      "datum": "2026-12-07T08:23:41Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_tor.png"
+    ]
+  },
+  "takeshi-hof/hof_torfluegel_r.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_torfluegel_r.png",
+    "groesse": [
+      24,
+      66
+    ],
+    "bearbeitung": "rechter Torfluegel aus hof_tor ausgeschnitten (x 107-131, y 95-164)",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Aussentor: offener Torfluegel (Suedseite des Wegs)",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+    "auftrag": {
+      "prompt": "big medieval stone castle gatehouse with one wide open arched gateway, two large wooden double doors with iron bands swung wide open to both sides, a raised portcullis, two round guard towers with red flags left and right of the gateway, crenellated top, grey stone with ivy, front view, pixel art game asset, 16-bit RPG style, clean single color dark outline",
+      "saat": 706,
+      "endpunkt": "/v2/create-image-pixflux",
+      "gen": [
+        176,
+        176
+      ],
+      "generationen": 1.0,
+      "gen_vorher": 4996.41,
+      "gen_nachher": 4995.41,
+      "datum": "2026-12-07T08:23:41Z"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_tor.png"
+    ]
+  },
+  "takeshi-hof/hof_boden.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_boden.png",
+    "groesse": [
+      32,
+      32
+    ],
+    "bearbeitung": "Kachel 4 des Satzes (16 Kacheln), unveraendert 32x32, nahtlos",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Hof-Boden (graue Platten mit Moosfugen), als Muster gekachelt",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-tiles-pro",
+    "auftrag": {
+      "prompt": "1). castle courtyard floor of large flat light grey-beige flagstone slabs with thin dark joints 2). castle courtyard floor of large flat grey flagstone slabs with moss in the joints 3). worn dark grey square paving stones 4). red-brown brick paving in a herringbone pattern",
+      "saat": 712,
+      "endpunkt": "/v2/create-tiles-pro",
+      "gen": [
+        32,
+        32
+      ],
+      "generationen": 10.0,
+      "gen_vorher": 4978.41,
+      "gen_nachher": 4968.41,
+      "datum": "2026-12-07T08:29:52Z",
+      "job": "e8b05da1-eed8-48e3-aabd-4b6fd764e9ad",
+      "stilbild": [
+        "public/sprites/arena/boden_pflaster.png",
+        "public/sprites/arena/boden_kies.png",
+        "public/sprites/arena/boden_pfad.png"
+      ],
+      "tile_id": "85bc69b2-eda3-4dde-ab25-1ce76e9edf61"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_00.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_01.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_02.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_03.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_04.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_05.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_06.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_07.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_08.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_09.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_10.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_11.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_12.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_13.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_14.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_15.png"
+    ]
+  },
+  "takeshi-hof/hof_boden_ziegel.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_boden_ziegel.png",
+    "groesse": [
+      32,
+      32
+    ],
+    "bearbeitung": "Kachel 13 des Satzes (16 Kacheln), unveraendert 32x32, nahtlos",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: Ziegelband (Fischgraet) am Mauerfuss und als Ring um das Wappen",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-tiles-pro",
+    "auftrag": {
+      "prompt": "1). castle courtyard floor of large flat light grey-beige flagstone slabs with thin dark joints 2). castle courtyard floor of large flat grey flagstone slabs with moss in the joints 3). worn dark grey square paving stones 4). red-brown brick paving in a herringbone pattern",
+      "saat": 712,
+      "endpunkt": "/v2/create-tiles-pro",
+      "gen": [
+        32,
+        32
+      ],
+      "generationen": 10.0,
+      "gen_vorher": 4978.41,
+      "gen_nachher": 4968.41,
+      "datum": "2026-12-07T08:29:52Z",
+      "job": "e8b05da1-eed8-48e3-aabd-4b6fd764e9ad",
+      "stilbild": [
+        "public/sprites/arena/boden_pflaster.png",
+        "public/sprites/arena/boden_kies.png",
+        "public/sprites/arena/boden_pfad.png"
+      ],
+      "tile_id": "85bc69b2-eda3-4dde-ab25-1ce76e9edf61"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_00.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_01.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_02.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_03.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_04.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_05.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_06.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_07.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_08.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_09.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_10.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_11.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_12.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_13.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_14.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_15.png"
+    ]
+  },
+  "takeshi-hof/hof_boden_dunkel.png": {
+    "paket": "PixelLab",
+    "datei": "public/sprites/arena/takeshi-hof/hof_boden_dunkel.png",
+    "groesse": [
+      32,
+      32
+    ],
+    "bearbeitung": "Kachel 10 des Satzes (16 Kacheln), unveraendert 32x32, nahtlos",
+    "lizenz": "PixelLab-Abonnement (Tier 2), eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07",
+    "verwendung": "Takeshi, Kurs weit, Burghof: dunkles Pflaster: Schwelle der Tore und Sockel der Bauten",
+    "status": "bestellt und eingebaut 07.12. (Freigabe Chris 07.12.). Doku: docs/design/pixellab-kulissen-07-12.md",
+    "quelle": "api.pixellab.ai /v2/create-tiles-pro",
+    "auftrag": {
+      "prompt": "1). castle courtyard floor of large flat light grey-beige flagstone slabs with thin dark joints 2). castle courtyard floor of large flat grey flagstone slabs with moss in the joints 3). worn dark grey square paving stones 4). red-brown brick paving in a herringbone pattern",
+      "saat": 712,
+      "endpunkt": "/v2/create-tiles-pro",
+      "gen": [
+        32,
+        32
+      ],
+      "generationen": 10.0,
+      "gen_vorher": 4978.41,
+      "gen_nachher": 4968.41,
+      "datum": "2026-12-07T08:29:52Z",
+      "job": "e8b05da1-eed8-48e3-aabd-4b6fd764e9ad",
+      "stilbild": [
+        "public/sprites/arena/boden_pflaster.png",
+        "public/sprites/arena/boden_kies.png",
+        "public/sprites/arena/boden_pfad.png"
+      ],
+      "tile_id": "85bc69b2-eda3-4dde-ab25-1ce76e9edf61"
+    },
+    "roh": [
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_00.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_01.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_02.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_03.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_04.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_05.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_06.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_07.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_08.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_09.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_10.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_11.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_12.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_13.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_14.png",
+      "data/generated/pixellab-kulissen-07-12/roh/hof_boden_kacheln_15.png"
+    ]
   }
 }
