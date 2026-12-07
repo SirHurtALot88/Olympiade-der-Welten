@@ -4279,10 +4279,50 @@
   const ANIBILDER={walk:9,slash:6,shoot:13,hurt:6};
 
   // Blickrichtung aus der Bewegung: 0 hinten, 1 links, 2 vorn, 3 rechts.
+  // `u.vizBlick` (0..3) setzt nur ein Zeichen-Stellvertreter (das Sprite-Argument der Bahn, nie ein
+  // Spieler- oder Laeuferobjekt): der Aufrufer kennt die Richtung dann schon aus der Bewegung (mit
+  // Hysterese, s. blickAusWinkel) -- auch fuer eine STEHENDE Figur, die in Laufrichtung schauen soll.
   function blickAus(u){
+    if(u.vizBlick!=null&&u.vizBlick>=0&&u.vizBlick<=3)return u.vizBlick;
     if(Math.abs(u.vx||0)>Math.abs(u.vy||0)*1.2)return (u.vx||0)<0?1:3;
     if(Math.abs(u.vy||0)>2)return (u.vy||0)<0?0:2;
     return u.side%2===0?3:1; // Pod: Seite 0/2 links, 1/3 rechts (bfPodHome); im Duell wie side===0
+  }
+  // BLICKRICHTUNG AUS EINEM BEWEGUNGSWINKEL, MIT HYSTERESE (07.12., Chris live in der Staffel: "models
+  // laufen zum teil falsch rum"). Eingang ist die Bewegungsrichtung auf dem BILDSCHIRM (tx,ty; y nach
+  // unten), Ausgang die naechstliegende Blickrichtung im blickAus()-Schluessel. Damit eine Figur in der
+  // Kurve nicht an der Sektorgrenze hin- und herflackert, bleibt die zuletzt gezeigte Richtung stehen,
+  // bis der Winkel BLICK_HYSTERESE ueber die Grenze hinaus ist. Die Erinnerung liegt in einer WeakMap
+  // NEBEN dem Laeufer (kein Feld am Objekt, Wertungs-Fingerabdruck unberuehrt), kein rr(), kein Zufall.
+  //
+  // VORBEREITET FUER ACHT RICHTUNGEN: gerechnet wird in BLICK_STUFEN Sektoren (Index k, 0 = Osten,
+  // im Uhrzeigersinn auf dem Bildschirm: 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO bei acht). Heute gibt
+  // es je Figur nur vier Richtungen, BLICK_STUFEN ist darum 4. Kommen die Diagonalen (SO/NO, West =
+  // gespiegelt), wird BLICK_STUFEN 8 und der Zeichner fragt `blickSektor()` nach k; fuer jede Figur
+  // OHNE Diagonal-Streifen faellt BLICK_8_AUF_4 auf die naechste der vier Richtungen zurueck (die
+  // Diagonale nach der Waagerechten, weil Laeufer auf der Bahn ueberwiegend seitlich laufen).
+  const BLICK_STUFEN=4;
+  const BLICK_HYSTERESE=0.24;                       // rad (~14 Grad) ueber die Sektorgrenze hinaus
+  const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
+  const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
+  const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
+  function blickSektor(w,kVorher,n){
+    const breite=2*Math.PI/n;
+    const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    return ((Math.round(w/breite)%n)+n)%n;
+  }
+  // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
+  // Bildschirm. Ohne verwertbare Richtung (Betrag ~0) bleibt die zuletzt gezeigte stehen.
+  function blickAusWinkel(traeger,tx,ty){
+    const n=BLICK_STUFEN;
+    let m=traeger?blickMerk.get(traeger):null;
+    if(m&&m.n!==n)m=null;
+    if(!(Math.abs(tx)+Math.abs(ty)>1e-9)||!isFinite(tx)||!isFinite(ty))
+      return m?(n===8?BLICK_8_AUF_4[m.k]:BLICK_4_AUS_SEKTOR[m.k]):3;
+    const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
+    if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
+    return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind
@@ -4802,6 +4842,72 @@
     return f;
   }
   //
+  // LAUF-STREIFEN MIT ANGRIFF DARIN (07.12., Chris live in der Staffel: "lumen serene laeuft nicht sondern
+  // greift an"). Die Auswahl war richtig ("walk"), der STREIFEN selbst ist falsch generiert: bei Lumen
+  // Serene zeigt walk-east ab Bild 12 einen ausgestreckten Arm mit Lichtzauber, walk-south/-north ab Bild 9
+  // einen Lichtblitz bzw. erhobene Arme mit Heiligenschein -- eine Angriffs-/Zauberbewegung mitten im
+  // Gehzyklus. Durchgesehen wurden alle Lauf-Streifen des Bestands (Pixelscan nach Breite/neuen Farben je
+  // Bild, dann jede auffaellige Figur per Augenschein); dieselbe Art Fehler (Angriff, Zauber oder eine
+  // zweite Figur im Gehzyklus) haben die Figuren unten. Bis zur Nachbestellung (Chris' Freigabe, s.
+  // docs/regeln/pixellab.md) spielt der Gehzyklus nur die sauberen Bilder [von,bis] (einschliesslich) des
+  // Streifens; `null` heisst: kein brauchbarer Bereich (unter sechs saubere Bilder am Stueck), dann geht die
+  // Figur mit der Grundpose der Richtung plus Wippen (dieselbe Ersatzbewegung wie bei Figuren ganz ohne
+  // Lauf-Streifen). RUECKFALLKETTE BEIM LAUFEN: Lauf-Streifen -> saubere Bilder daraus -> Grundpose mit
+  // Wippen. Nie Angriff, Treffer oder Tod. Rein praesentational, wie PIXEL_ANGRIFF_SPERRFRAMES.
+  //
+  // DATENGETRIEBEN UND SELBSTABLAUFEND: jeder Eintrag gilt nur fuer GENAU den Streifen, an dem er gemessen
+  // wurde -- `n` (Bildzahl) und `k` (Kennung: FNV-1a ueber Breite, Hoehe und Deckmaske Alpha>16, s.
+  // laufStreifenKennung; dieselbe Rechnung fuer Dateien: node scripts/lauf-streifen-kennung.mjs <png...>).
+  // Wird der Streifen nachbestellt (andere Kennung oder Bildzahl) oder passt der Bereich nicht mehr in den
+  // Streifen, laeuft wieder der VOLLE Zyklus -- kein Bild wird verschluckt, der Eintrag ist dann tot und
+  // kann geloescht werden. Laesst sich die Kennung nicht messen (gesperrte Leinwand), gilt der Eintrag.
+  // Stand 07.12. (Live-Fund Staffel); die Nachbestellung laeuft auf PR #2042.
+  const PIXEL_LAUF_BEREICH={
+    "Lumen Serene":{east:{b:[0,11],n:17,k:"60e7c408"},south:{b:[0,8],n:17,k:"9a94bacd"},north:{b:[0,8],n:17,k:"ae81cfe5"}},
+    "Kelektros":{east:{b:null,n:17,k:"6af2020b"},south:{b:[0,7],n:17,k:"adc15836"},north:{b:[0,9],n:17,k:"067fe596"}},
+    "Katniss":{east:{b:[0,5],n:17,k:"5d15370b"},south:{b:[0,11],n:17,k:"a4993bd5"},north:{b:null,n:17,k:"8047bdd6"}},
+    "Waechterbot":{east:{b:[9,16],n:17,k:"55cb7a79"},south:{b:[7,16],n:17,k:"fee8392f"},north:{b:[8,16],n:17,k:"299d3418"}},
+    "Bearington":{south:{b:[0,12],n:17,k:"7ab5a261"},north:{b:[0,13],n:17,k:"378a2712"}},
+    "Reefstrike":{east:{b:[0,11],n:17,k:"60e6bcd8"},south:{b:[0,15],n:17,k:"e6c3e626"},north:{b:[0,11],n:17,k:"1a8f4343"}},
+    "Lyselith":{east:{b:null,n:17,k:"8d9d911a"}},
+    "Treantos":{east:{b:[0,14],n:17,k:"37742d2a"},south:{b:[0,13],n:17,k:"3d448ec8"},north:{b:[0,13],n:17,k:"c510cfa1"}},
+    "Italo-Delta":{north:{b:null,n:17,k:"6d0a0a99"}},
+    "Sister Ilora":{east:{b:null,n:17,k:"a2d659d1"},south:{b:null,n:17,k:"65343308"}},
+  };
+  // Kennung eines geladenen Streifens (einmal je Bild gerechnet, in einer WeakMap am Bild; nur fuer Figuren
+  // mit Tabelleneintrag). null, wenn die Leinwand gesperrt ist.
+  const laufKennungen=new WeakMap();
+  function laufStreifenKennung(im){
+    if(!im)return null;
+    if(laufKennungen.has(im))return laufKennungen.get(im);
+    let k=null;
+    try{
+      const w=im.width, h=im.height, c=document.createElement("canvas"); c.width=w; c.height=h;
+      const cx=c.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(im,0,0);
+      const d=cx.getImageData(0,0,w,h).data;
+      let x=2166136261>>>0; const mix=(v)=>{ x^=v; x=Math.imul(x,16777619)>>>0; };
+      mix(w&255); mix(w>>8); mix(h&255); mix(h>>8);
+      for(let i=3;i<d.length;i+=4)mix(d[i]>16?1:0);
+      k=x.toString(16).padStart(8,"0");
+    }catch(e){ k=null; }
+    try{ laufKennungen.set(im,k); }catch(e){}
+    return k;
+  }
+  // Liefert [von,anzahl] der nutzbaren Bilder eines Lauf-Streifens (voller Zyklus [0,n], wenn nichts
+  // gesperrt ist oder der Eintrag nicht mehr zum Streifen passt) oder null (Streifen nicht benutzen).
+  function laufBereich(name,dir,n,e){
+    const t=name&&Object.prototype.hasOwnProperty.call(PIXEL_LAUF_BEREICH,name)?PIXEL_LAUF_BEREICH[name]:null;
+    const ein=t&&Object.prototype.hasOwnProperty.call(t,dir)?t[dir]:null;
+    if(!ein||ein.n!==n)return [0,n];
+    const k=laufStreifenKennung(e&&e.im);
+    if(k!=null&&k!==ein.k)return [0,n];
+    if(!ein.b)return null;
+    const von=ein.b[0], bis=ein.b[1];
+    if(!(von>=0&&bis>=von&&bis<=n-1))return [0,n];
+    return [von,bis-von+1];
+  }
+  //
   // HYROX-ARBEITSPOSEN (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
   // Abschnitt 2): drei zusaetzliche, OPTIONALE Arten -- `u.hyroxPose` (gesetzt in zeichneSpurt()
   // aus dem rein kosmetischen `u.hyroxGruppe`/`u.stolper`, s. dort) nennt TECHNIK/KLETTERN/KRAFT,
@@ -4870,7 +4976,9 @@
         const d=def[wunsch]?wunsch:(def.east?"east":"south");
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
-        if(e&&e.im&&e.mass){
+        // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
+        const lauf=(art==="walk")?laufBereich(u.n,d,n,e):null;
+        if(e&&e.im&&e.mass&&(art!=="walk"||lauf)){
           let f;
           // `istUnten` statt des literalen art==="tod": ein Sturz waehlt oben den
           // treffer-Streifen (`art="treffer"`), spielt ihn aber mit derselben
@@ -4883,8 +4991,9 @@
           else if(art==="angriff")f=angriffFrameSicher(u.n,d,Math.max(0,Math.min(n-1,Math.floor((1-u.lunge/0.2)*n))));
           else if(art==="treffer")f=Math.max(0,Math.min(n-1,Math.floor(trefferSeit/0.3*n)));
           else{
-            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*n:(t*7*n/9+u.id);
-            f=Math.floor(((zyklus%n)+n)%n);
+            const [von,anz]=lauf||[0,n];
+            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*anz:(t*7*anz/9+u.id);
+            f=von+Math.floor(((zyklus%anz)+anz)%anz);
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
@@ -4990,10 +5099,8 @@
   // Koerperblatts (body_walk, die VORDERE Hand im Profil-Vollausschlag der Laufanimation,
   // docs/design/sprite-handpunkte.md, Tabelle "Links/rechts ... Spalte 5") — ein
   // Staffellaeufer traegt den Stab in genau der Hand, mit der ein Hockeyspieler seinen
-  // Schlaeger haelt. Auf der Staffel-Bahn ist der Fall sogar einfacher als im Feldspiel:
-  // zeichneSpurt() (s. dort) gibt einem LAUFENDEN Staffellaeufer IMMER vx:4, blickAus()
-  // liefert damit IMMER richtung 3 ("rechts"), unabhaengig von der Seite — eine eigene
-  // Messrunde haette an derselben, schon dokumentierten Zahl geendet.
+  // Schlaeger haelt. Seit 07.12. folgt die Richtung auf dem Oval der Bewegung (Tangente, alle vier
+  // Richtungen, s. staffelAnzeigeBewegung); HOCKEY_HAND hat fuer alle vier einen gemessenen Punkt.
   const STAFFEL_HAND=HOCKEY_HAND;
   // Kein Phasen-Faecher wie HOCKEY_PHASEN/HEBEN_PHASEN — der Stab aendert seine Haltung nie
   // (kein Schuss, kein Heben, nur Halten). `phase` bleibt trotzdem im Funktionskopf, weil
@@ -58229,6 +58336,16 @@
   }
   // Radius der gezeichneten Spur `i` (0 = innen) in ihrer MITTE.
   const ovalSpurR=(i)=>OVAL_R_AUSSEN-(OVAL_BAHNEN-i-0.5)*OVAL_BAHN_ABSTAND;
+  // LAUFRICHTUNG AUF DEM BILDSCHIRM an einem Oval-Anteil (07.12., Chris live: "models laufen zum teil
+  // falsch rum"): Einheitsvektor der Tangente in Laufrichtung (Anteil waechst = im Uhrzeigersinn: oben
+  // nach rechts, rechte Kurve nach unten, Gegengerade nach links, linke Kurve nach oben). Als Differenz
+  // zweier bahnPunkt()-Werte gerechnet, damit die Stauchung der Kurven von selbst drinsteckt. Reine
+  // Zeichengeometrie, liest keinen Laeufer.
+  function ovalTangente(anteil,r){
+    const e=0.0015, a=bahnPunkt(anteil-e,r), b=bahnPunkt(anteil+e,r);
+    const dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1;
+    return {x:dx/l, y:dy/l};
+  }
   // DIESELBE Stadionform als Canvas-Pfad. Die zwei Halbkreise werden nach der Stauchung zu
   // Halb-ELLIPSEN mit rx=r, ry=r*OVAL_STAUCH — deckungsgleich mit bahnPunkt() oben, damit
   // Boden und Laeufer nie auseinanderlaufen. Die Stauchung steckt in den Radien und NICHT
@@ -58262,13 +58379,18 @@
   const STAFFEL_WARTE_VORSPRUNG_PX=18;
   const STAFFEL_GEBER_ABGANG_S=1.2;
   const staffelUebergabeZeit=new WeakMap();
+  // Nehmer, deren Uebergabe ein echter Fehlwechsel war (stepStaffel, patzer) -- nur fuer die Taumel-Pose in
+  // staffelAnzeigeBewegung (u.wechselPatzer gibt es nur mit eingeschalteter Marke). Kein Laeuferfeld.
+  const staffelFehlwechselAnzeige=new WeakSet();
   let staffelSichtUhr=0;   // Zuschauer-Sekunden seit dem ersten Staffel-Schritt (waechst nur in stepStaffel)
   function staffelNaechsterAmStart(o){
     if(!BA().staffel||o.aktiv||o.fertig!=null||o.durch)return false;
     const vor=LAEUFER.find(q=>q.seite===o.seite&&q.bein===o.bein-1);
     return !!(vor&&vor.aktiv);
   }
-  function ovalPunkt(u){
+  // `endPunkt` (07.12.): fuer den Geber nach der Uebergabe den ZIELpunkt im Innenfeld liefern statt der
+  // Zwischenposition auf dem Weg dorthin (staffelAnzeigeBewegung braucht die Gehrichtung).
+  function ovalPunkt(u,endPunkt){
     const platz=rennFertig.indexOf(u);
     // GESTUERZTER/STOLPERNDER LAEUFER BLEIBT AUCH OPTISCH STEHEN (Chris' Meldung, s.
     // PR-Beschreibung). u.stolper ist bei der Staffel PHYSISCH (tempoVon() drosselt auf 35%
@@ -58398,7 +58520,7 @@
     // uebrigen Wartenden (vorher sprang er im selben Bild dorthin), s. staffelUebergabeZeit.
     const p=bahnPunkt(anteil,bahnR);
     const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
-    if(geberT!=null){
+    if(geberT!=null&&!endPunkt){
       const w=Math.max(0,Math.min(1,(staffelSichtUhr-geberT)/STAFFEL_GEBER_ABGANG_S));
       if(w<1){
         const e=w*w*(3-2*w);
@@ -58407,6 +58529,39 @@
       }
     }
     return {x:p.x+vx, y:p.y+vy};
+  }
+  // BLICK UND GANG AUF DEM OVAL (07.12., Chris live in der Staffel-Vierergruppe: "models laufen zum teil
+  // falsch rum und lumen serene laeuft nicht sondern greift an"). Vorher bekam JEDER laufende
+  // Staffellaeufer vx:4 (Blick nach rechts) -- auf der Gegengeraden lief er damit rueckwaerts, in den Kurven
+  // seitwaerts, und wer stand (vx:0), schaute je nach Seite nach links oder rechts (blickAus-Rueckfall
+  // `side%2`). Jetzt folgt der Blick der tatsaechlichen Bewegung:
+  //   - Laufender (auch waehrend der Uebergabe, u.stolper>0): Tangente des Ovals an seinem gezeichneten Punkt.
+  //     Die Uebergabe zeigt NICHT mehr die Treffer-/Sturz-Pose -- er nimmt den Stab und laeuft an. Nur ein
+  //     echter Fehlwechsel (u.wechselPatzer) taumelt wie bisher.
+  //   - Geber auf dem Weg ins Innenfeld (STAFFEL_GEBER_ABGANG_S): geht in Richtung seines Warteplatzes.
+  //   - Wartende, Naechster an der Linie, Eingelaufene: stehen und schauen in Laufrichtung der Bahn an ihrem
+  //     Punkt (an der Ziellinie also nach rechts); der Naechste laeuft ab vizAnlauf>0,4 an (Ziel 6 M1).
+  //   - Eigene Team-Feier: Blick nach vorn (zur Kamera).
+  // Die Richtung kommt aus blickAusWinkel() (Hysterese gegen Flackern in der Kurve, WeakMap neben dem
+  // Laeufer). Liest nur, schreibt kein Laeuferfeld, kein rr(). r im blickAus()-Schluessel (0..3).
+  // feierBild: staffelFeierBild(u) des Aufrufers (zeichneSpurt), sonst leer.
+  function staffelAnzeigeBewegung(u,feierBild){
+    const platz=rennFertig.indexOf(u);
+    const spurR=ovalSpurR(OVAL_SPUR0+u.bahnZ);
+    const anteil=(u.stolper>0&&u.vizStolperAnteil!=null)?u.vizStolperAnteil:ovalAnteil(u);
+    const tan=ovalTangente(anteil,spurR);
+    if(u.aktiv&&u.fertig==null&&platz<0){
+      return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:true, sturz:u.stolper>0&&(!!u.wechselPatzer||staffelFehlwechselAnzeige.has(u))};
+    }
+    if(feierBild&&feierBild.feiert){ blickAusWinkel(u,tan.x,tan.y); return {r:2, tx:0, ty:0, laeuft:false, sturz:false}; }
+    const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
+    if(geberT!=null&&(staffelSichtUhr-geberT)<STAFFEL_GEBER_ABGANG_S){
+      const von=bahnPunkt(anteil,spurR), nach=ovalPunkt(u,true);
+      const dx=nach.x-von.x, dy=nach.y-von.y, l=Math.hypot(dx,dy);
+      if(l>2)return {r:blickAusWinkel(u,dx/l,dy/l), tx:dx/l, ty:dy/l, laeuft:true, sturz:false};
+    }
+    const anlauf=staffelNaechsterAmStart(u)&&u.vizAnlauf>0.4;
+    return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:anlauf, sturz:false};
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): aus zeichneSpurt() gezogen (nach der Laeuferschleife), Aufruf dort als
@@ -63582,6 +63737,7 @@
       if(patzer){
         naechster.reserve=Math.max(0,naechster.reserve-12);
         u.gestolpert++;
+        staffelFehlwechselAnzeige.add(naechster);   // nur Anzeige (Taumel-Pose statt Anlaufen), s. staffelAnzeigeBewegung
         schwebe({...laeuferSchwebeXY(u,-20),txt:"Wechsel verpatzt",life:1.2,crit:true,_laeufer:u.id});
         // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): eine verpatzte
         // Uebergabe ist der Staffel-Moment schlechthin (die "Fumble"-Entsprechung) --
@@ -63682,6 +63838,12 @@
       M.zurueck(g);
       return erg;
     },
+    // BLICK UND GANG (07.12.): je Laeufer die gezeichnete Richtung (blickAus-Schluessel 0 hinten, 1 links,
+    // 2 vorn, 3 rechts), ob er laeuft, ob er taumelt, und der Bildschirmpunkt -- dieselbe Quelle wie die
+    // Zeichnung (staffelAnzeigeBewegung, laeuferXY). Reine Anzeige-Sonde.
+    staffelBlickProbe:()=>BA().staffel?LAEUFER.map(u=>{ const b=staffelAnzeigeBewegung(u), p=laeuferXY(u);
+      return {n:u.n,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,fertig:u.fertig!=null,stolper:u.stolper>0,
+        anteil:+ovalAnteil(u).toFixed(4),x:Math.round(p.x),y:Math.round(p.y),r:b.r,laeuft:b.laeuft,sturz:b.sturz}; }):null,
     staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
       fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
     // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster
@@ -64831,11 +64993,11 @@
   // immer null ist -- die Tangente gilt nur auf Takeshis Route), damit Koerperpose und
   // Stab-Handpunkt nie auseinanderlaufen, unabhaengig davon, ob `o` die Schleifenvariable
   // (der aktuelle Traeger) oder ein per LAEUFER.find() nachgeschlagener Geber ist.
+  // 07.12.: die Koerperrichtung kommt jetzt fuer jeden Staffellaeufer aus staffelAnzeigeBewegung() (Tangente
+  // des Ovals mit Hysterese, s. dort) -- diese Funktion fragt dieselbe Quelle, damit Stab-Hand und Figur
+  // auch in Kurve und Gegengerade zusammenbleiben.
   function staffelBlickRichtung(o){
-    const owartet=!o.aktiv && o.fertig==null;
-    const oAnlaufLaeuft=owartet && o.vizAnlauf>0.4;
-    const ovx=o.stolper>0?0:((owartet&&!oAnlaufLaeuft)?0:4);
-    return ovx!==0?3:(o.seite===0?3:1);
+    return staffelAnzeigeBewegung(o).r;
   }
   // ENTSAETTIGTER SPRITE OHNE ctx.filter (Performance-Review 16.11., Takeshi: Ausgeschiedene).
   // Zeichnet zeichneSprite() mit derselben Transformation in ein festes Offscreen-Blatt (Fuss des
@@ -66015,10 +66177,23 @@
       // laengst false, s. down:u.stolper>0 unten).
       const parcTaumel=(parcTakeshi&&u.vizZustand==="aufrappeln")
         ? Math.sin(t*16+u.id)*0.10*(u.vizAufrappelnT/PARCOURS_AUFRAPPELN_T) : 0;
-      // Richtung fuer das Startnummernband unten -- dieselbe blickAus()-Eingabe wie der
-      // zeichneSprite()-Aufruf direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
+      // BLICKRICHTUNG FOLGT DER BEWEGUNG (07.12., Chris live: "models laufen zum teil falsch rum"):
+      //   - Staffel-Oval: staffelAnzeigeBewegung() (62-08) -- Tangente des Ovals, Wartende in Laufrichtung.
+      //   - Route/Halle (tg): Tangente mit Hysterese (blickAusWinkel); waehrend eines Sturzes (tg null)
+      //     bleibt die zuletzt gezeigte Richtung stehen, statt auf den Seiten-Rueckfall von blickAus()
+      //     (Seite 1 = links) zu springen.
+      //   - Gerade Bahn: immer nach rechts (dort die Laufrichtung), auch im Stehen/Stolpern.
+      //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
+      // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
+      const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
+      const bahnBlickR=ovalBew?ovalBew.r
+        :(tg?blickAusWinkel(u,tg.tx,tg.ty)
+        :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
+        :(!istWand()&&!istHyroxHalle()?3:undefined)));
+      // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
+      // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
-        ? blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite}) : 0;
+        ? (bahnBlickR!=null?bahnBlickR:blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite})) : 0;
       // HYROX-ARBEITSPOSE (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
       // Abschnitt 2, ersetzt die erste Fassung "immer dieselbe liegende Stolper-Pose" aus
       // PR #1368): `u.hyroxGruppe`/`u.stolper` sind rein kosmetische Felder, die ausschliesslich
@@ -66050,8 +66225,10 @@
         // WARTENDE JOGGEN NICHT AUF DER STELLE (Staffel-Oval, s. Kommentar oben):
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
-        vx:u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4))),
-        vy:tg?tg.ty*4:(wandBlick?-4:0), side:u.seite,
+        // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
+        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt
@@ -66070,8 +66247,10 @@
         // wuerde u.stolper>0 (hier der Arbeitspose-Zeitgeber, kein echter Sturz) ueber `vizSturz`
         // denselben istUnten-Zweig ausloesen und die HYROX-Arbeitspose (hyroxGid) nie erreichen.
         lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge),
-        down:bahnHyroxAktiv?false:(u.stolper>0),
-        vizSturz:bahnHyroxAktiv?false:(u.stolper>0),
+        // STAFFEL (07.12.): u.stolper>0 ist dort die Uebergabe (der Nehmer laeuft mit 35 % Tempo an), kein
+        // Sturz -- die Treffer-Pose zeigt nur ein echter Fehlwechsel (ovalBew.sturz), sonst laeuft er.
+        down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
         hp:1,max:1};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
