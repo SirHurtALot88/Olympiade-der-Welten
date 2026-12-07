@@ -2321,7 +2321,7 @@
      (Spielaufbau-Kasten, Ticker-/Wertungsspalte, alte Steuerleiste). Die Arena klappt zu EINER Zeile mit dem Weg zurueck;
      der Motor bleibt eingehaengt (Breite fuer die Groessenmessung), ist aber unsichtbar und nimmt keine Hoehe ein. */
   .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-koerper{height:0;overflow:hidden;visibility:hidden;pointer-events:none}
-  .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-zurueck{align-items:center;justify-content:space-between;gap:12px;
+  .oly-arena-buehne[data-voll="0"][data-seite-zu="1"]>.oly-arena-buehne-zurueck{align-items:center;justify-content:space-between;gap:12px;
     margin:0;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0d1219;color:#e8edf5}
   .oly-arena-buehne-zurueck-text{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
   .oly-arena-buehne-zurueck-text b{font-size:14px;letter-spacing:.04em;text-transform:uppercase}
