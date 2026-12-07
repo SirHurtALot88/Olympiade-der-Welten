@@ -27,6 +27,9 @@ def _kopf():
 
 
 def api(method, path, body=None, timeout=180):
+    # Regel docs/regeln/pixellab.md: ein POST wird nie wiederholt (5xx/Zeitablauf kann schon abgerechnet sein).
+    # Wiederholt wird nur 429 (sicher nicht angenommen) und, bei GET, Server-/Netzfehler (kostenfrei, idempotent).
+    lesend = method.upper() == "GET"
     data = json.dumps(body).encode() if body is not None else None
     t0 = time.time()
     versuch = 0
@@ -41,12 +44,12 @@ def api(method, path, body=None, timeout=180):
             if e.code == 429 and time.time() - t0 < 30 * 60:
                 time.sleep(20)
                 continue
-            if e.code >= 500 and versuch < 4:
+            if lesend and e.code >= 500 and versuch < 4:
                 time.sleep(5 * versuch)
                 continue
             raise SystemExit(f"HTTP {e.code} {path}: {txt}")
         except (urllib.error.URLError, TimeoutError) as e:
-            if versuch < 4:
+            if lesend and versuch < 4:
                 time.sleep(5 * versuch)
                 continue
             raise SystemExit(f"Netzfehler {path}: {e}")
