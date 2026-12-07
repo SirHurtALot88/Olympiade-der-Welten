@@ -235,7 +235,7 @@ export function FigurBuehne({
             <PlayerPixelSprite
               key={`${data.playerId}-${pose}-${richtung}`}
               playerId={data.playerId}
-              size={portraitGross ? Math.max(64, Math.floor(groesse.h * 0.5)) : px}
+              size={portraitGross ? Math.max(80, Math.floor(Math.min(groesse.b * 0.36, groesse.h * 0.46) * 1.5)) : px}
               dir={RICHTUNGEN[richtung % RICHTUNGEN.length]}
               anim={anim}
               className="spr-fb__figur"

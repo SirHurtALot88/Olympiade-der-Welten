@@ -46,6 +46,24 @@ for (const [w, h] of [[1920, 1080], [2560, 1440]]) {
   await page.waitForTimeout(2500);
   await snap("03-profil");
   await page.locator('[data-testid="draft-profil-zu"]').click().catch(() => log(`[${w}] Zurück-Knopf fehlt`));
+  await page.waitForTimeout(800);
+  // Profil eines eigenen Spielers mit Pixel-Figur (Mein Kader, rechts)
+  const eigene = page.locator('[data-testid="mein-kader-liste"] .mkr[data-player-id]');
+  for (let i = 0; i < Math.min(5, await eigene.count()); i++) {
+    await eigene.nth(i).click().catch(() => {});
+    await page.waitForSelector('[data-testid="draft-profil"]', { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(2200);
+    const mitFigur = await page.locator('[data-testid="spielerprofil-figur-klein"]').count();
+    if (mitFigur || i === 4) {
+      log(`[${w}] eigenes Profil ${i}: Figur klein=${mitFigur}`);
+      await snap("03b-profil-mit-figur");
+      await page.locator('[data-testid="draft-profil-zu"]').click().catch(() => {});
+      await page.waitForTimeout(800);
+      break;
+    }
+    await page.locator('[data-testid="draft-profil-zu"]').click().catch(() => {});
+    await page.waitForTimeout(600);
+  }
   await page.waitForTimeout(1200);
   const nachher = await page.locator('[data-testid="draft-suche"]').inputValue().catch(() => null);
   const anzahlNachher = await page.locator('[data-testid="draft-zeile"]').count();
