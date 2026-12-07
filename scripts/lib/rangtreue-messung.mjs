@@ -601,12 +601,43 @@ export function strategieSchalterText(gesetzt) {
 // Gastseite aber `OPP.slice(0,n)` (Module 30-08, 40-21, 51-01, 63-02, 82-02). Im echten Spiel sind
 // beide Seiten gesetzt; die Sonden messen also eine ungleiche Aufstellung.
 //
-// `--gast-sortiert` ordnet den Gastkader VOR der Messung mit genau dem Vergleich der Heimseite
+// Modus "sym" ordnet den Gastkader VOR der Messung mit genau dem Vergleich der Heimseite
 // (stabil, absteigend nach `d[disziplin]`). Damit waehlt der unveraenderte Rueckfall `OPP.slice(0,n)`
 // dieselbe Menge in derselben Reihenfolge wie die Heimseite. Nur im Messskript, die Engine bleibt
-// unangetastet. Ohne den Schalter unveraendertes Verhalten.
+// unangetastet.
+//
+// STANDARD SEIT 07.12. (Beschluss der Projektleitung, docs/design/sonden-gast-symmetrie-07-12.md
+// Empfehlung 1): "sym" ist der Standard in miss-alle-disziplinen.mjs, pruefe-rangtreue-schranke.mjs,
+// baue-rangtreue-basislinie.mjs, miss-star-paartreue.mjs und messe-arena-einfluss.mjs. Das alte
+// Verhalten (Gast nimmt die ersten n im Array) ist der Rueckweg `--gast-unsortiert` (gleichbedeutend
+// `--alt-sonde`). `--gast-sortiert` bleibt als ausdrueckliche Angabe des Standards gueltig.
+// Der Modus geht in jeden Messcache-Schluessel ein (Feld `gastModus`), alte Eintraege treffen nie.
 // ===================================================================================
 export const IST_GAST_SORTIERT = (a) => a === "--gast-sortiert";
+export const IST_GAST_UNSORTIERT = (a) => a === "--gast-unsortiert" || a === "--alt-sonde";
+/** Jeder Schalter, der den Gast-Modus setzt (zum Herausfiltern aus Positionsargumenten). */
+export const IST_GAST_SCHALTER = (a) => IST_GAST_SORTIERT(a) || IST_GAST_UNSORTIERT(a);
+
+/** Gast-Modus aus den Argumenten: "sym" (Standard) oder "alt" (`--gast-unsortiert` / `--alt-sonde`). */
+export function gastModusAusArgs(args) {
+  const alt = args.some(IST_GAST_UNSORTIERT);
+  if (alt && args.some(IST_GAST_SORTIERT)) {
+    throw new Error("--gast-sortiert und --gast-unsortiert/--alt-sonde widersprechen sich");
+  }
+  return alt ? "alt" : "sym";
+}
+
+/** Kader-Familie fuer Disziplin `d` im Gast-Modus `modus` ("sym": Gast sortiert, "alt": unveraendert). */
+export function familieFuerGastModus(familie, d, modus) {
+  return modus === "alt" ? familie : familieGastSortiert(familie, d);
+}
+
+/** Eine Zeile fuer die Ausgabe der Messskripte. */
+export function gastModusText(modus) {
+  return modus === "alt"
+    ? "Gast-Modus: alt (--gast-unsortiert): Heim stellt die besten n, Gast die ersten n im Array"
+    : "Gast-Modus: sym (Standard seit 07.12.): beide Seiten stellen ohne Aufstellung die besten n";
+}
 
 /** Gastkader stabil absteigend nach Disziplinwert, derselbe Vergleich wie der Heim-Rueckfall der Engine. */
 export function gastSortiert(gast, d) {

@@ -55,6 +55,7 @@ export const FEHLER_TEXTE: Record<string, string> = {
   nur_im_saisonaufbau: "Der Draft ist nur im Saisonaufbau möglich.",
   liga_draft_laeuft: "Der Liga-Draft läuft — die KI pickt dort weiter.",
   nur_host: "Das darf nur der Gastgeber.",
+  budget_vereinbarung_fehlt: "Erst das Budget mit dem Vorstand unterschreiben (Office → Budget) — danach startet der Draft.",
 };
 
 /** Stand-Konflikte lädt die Seite still neu und zeigt die Sicht erneut — keine Fehlermeldung an den Spieler. */
@@ -132,6 +133,12 @@ export function pickHerkunft(e: { quelle: string; grund?: string | null }): stri
 export function picksMitSonder<T extends { art: string }>(a: { sonderPick: T | null; verlauf: T[] }): T[] {
   const picks = a.verlauf.filter((e) => e.art === "pick");
   return a.sonderPick ? [a.sonderPick, ...picks] : picks;
+}
+
+/** Saison 1: der Draft wartet, bis alle Menschen, die selbst verhandeln, ihr Budget mit dem Vorstand unterschrieben haben. */
+export function budgetWartetText(wartetAufTeamIds: string[]): string {
+  if (wartetAufTeamIds.length === 0) return FEHLER_TEXTE.budget_vereinbarung_fehlt;
+  return `Der Draft startet, sobald alle ihr Budget mit dem Vorstand unterschrieben haben. Es fehlt noch: ${wartetAufTeamIds.join(", ")}.`;
 }
 
 export function fehlerText(code: string | null | undefined): string {

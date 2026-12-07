@@ -201,6 +201,26 @@ diesen Satz naheliegend nach Breakdance klingt. Jeder Agent, der an dieser Diszi
 recherchiert Folter-/Survival-Formate (Slap-Fighting, Kendo-Kachinuki, K.o.-Teamformate), nicht
 Breakdance-Battles.
 
+## Sonden messen symmetrisch (Gast-Modus sym, Standard seit 07.12.)
+
+Beschluss der Projektleitung am 07.12. (`docs/design/sonden-gast-symmetrie-07-12.md`, Empfehlung 1). Ohne gesetzte Aufstellung stellt der Motor
+bei Heim die besten n, bei Gast die ersten n im Array; die alten Sonden haben den Gast dadurch schwächer gemessen und rho geschönt. Im echten
+Spiel stellen beide Seiten auf, die KI die Besten zuerst. Seither gilt:
+- **Standard „sym“**: Gastkader je Disziplin wie die Heimseite nach Disziplinwert geordnet (`gastModusAusArgs`, `familieFuerGastModus` in
+  `scripts/lib/rangtreue-messung.mjs`) in `miss-alle-disziplinen.mjs`, `pruefe-rangtreue-schranke.mjs` (CI), `baue-rangtreue-basislinie.mjs`,
+  `miss-star-paartreue.mjs` (jetzt auch `--node`), `messe-arena-einfluss.mjs`, `miss-spurt-mischung.mjs`. **Rückweg auf die alte Sonde:
+  `--gast-unsortiert`** (gleich `--alt-sonde`); `--gast-sortiert` nennt den Standard nur ausdrücklich. Die Engine ist unverändert.
+- Der Modus steht als Feld `gastModus` im Messcache-Schlüssel; alte Einträge treffen nie. Die Basislinie trägt `gastModus`, der Wächter
+  bricht rot ab, wenn Basislinie und Messung verschiedene Modi haben (Wächter `tests/sonden-gast-modus.test.ts`).
+- **Maßgebliche rho-Zahl je Disziplin** (`rhoJeSpiel` in `data/generated/disziplin-abnahme.json`, gespiegelt in `HUD_RANGTREUE_JE_SPIEL`,
+  `lib/foundation/battle-arena/arena-hud-erlebnis.ts`, Test `tests/arena-hud-erlebnis.test.ts`): Median rho je Spiel über die Kader-Familie
+  aus `OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs <spiele> <disziplin> --node` **im Modus sym**, mit Spielzahl und
+  Formatschaltern aus `rhoMessung.befehl` des Eintrags. Ausnahmen mit eigener Sonde: **TDM** (`miss-tdm-gefecht-abnahme.mjs`),
+  **Battlefield** (`miss-battlefield-pod-ffa-abnahme.mjs`), **Mini-DM** (`miss-mini-dm-ffa-abnahme.mjs`); diese Pod-Sonden ziehen ganze Teams
+  aus der Familie und benutzen den Gast-Rückfall der Duell-Sonde nicht. Die Spalte „alt“ (`--gast-unsortiert`) ist nur Vergleich.
+- **Pp:** Der eingebaute Testkader von `einflussVon` ist in 18 von 20 Disziplinen schon nach Disziplinwert geordnet, dort ist sym
+  eingabegleich. Nachmessen nur, wo sich die Reihenfolge ändert (Spurt, TDM, Spurt-Mischung). Stand: `docs/design/stand-aller-disziplinen.md`.
+
 ## Messcache (06.12., Backlog #24)
 
 `miss-alle-disziplinen.mjs` (rho, je Disziplin und Kulissen-Variante) und `messe-arena-einfluss.mjs` (Pp, je Disziplin und Saatversatz) legen ihr Ergebnis unter einem Hash ab
