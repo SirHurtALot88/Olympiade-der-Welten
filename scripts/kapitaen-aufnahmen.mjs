@@ -42,7 +42,7 @@ try {
     if (TEILE.has("kachel") || TEILE.has("wahl")) {
       await page.goto(`http://localhost:${PORT}/foundation?view=teams&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600_000 });
       await page.getByTestId("team-modern").waitFor({ state: "visible", timeout: 300_000 });
-      await page.getByTestId("team-kopf").getByRole("button", { name: "Kapitän", exact: true }).click();
+      await page.getByTestId("team-reiter-kapitaen").click();
       await page.getByTestId("team-kapitaen").waitFor({ state: "visible", timeout: 120_000 });
       await page.waitForTimeout(2000);
       console.log(w, "kachel", JSON.stringify(await messe(page, "[data-testid=team-kapitaen]")));
