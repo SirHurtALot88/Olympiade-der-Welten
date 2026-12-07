@@ -117,7 +117,7 @@ Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Me
 | Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | offen | Liste 29.11. |
 | Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | offen | Liste 29.11. |
 | Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | offen | Liste 29.11. |
-| Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | offen | Liste 29.11. |
+| Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | gebaut 06.12. (Ablauf-Leiste, Ansage-Tafel, Regel-Blatt R); offen: Sichtprüfung in der echten App (Speicherlimit), Sprungsteuerung N/E bewusst nicht | `docs/design/shootout-hud-06-12.md` |
 | PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
 | Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | erledigt 06.12. (Id-Slug `ekelemann`, Datei `lakshmi-ekelmann.jpg`: Alias in `getStaticPortraitUrl`, `lib/data/mediaAssets.ts`) | Liste 29.11. |
 | Takeshi Pp ~22 (Optimum < 15): neues Rezept des Kurses weit, Pp gepoolt 8,5 / 8,3; Rest: Will 2 unter der Matrix | Arena, Matrix-Treue | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |

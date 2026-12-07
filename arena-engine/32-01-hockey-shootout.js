@@ -492,6 +492,9 @@
       hsText(txt,torX-34,torY-96,{px:ruf.tor?20:15,haus:true,gewicht:"400",farbe:ruf.tor?"#ffd76b":"#fff",box:ruf.tor?"rgba(160,22,22,.92)":"rgba(17,24,35,.85)",pad:8});
     }
     hsZeichneHud(f,tt);
+    hsZeichneAblauf(f,tt);
+    hsZeichneAnsage(f,tt);
+    hsZeichneRegeln();
   }
   // HUD IN DER LEINWAND (unten, Stil des Arena-HUD): Uhr je Schuetze als Ring, Treffer-Zaehler, Schussreihe, Torwart-Quote.
   // Der Stand (Team-Score / Solo-Duelle), die Duell-Leiste und die Spielerkarten zeigt das Arena-HUD des Hosts darueber
@@ -548,6 +551,110 @@
       const pa=letzter?letzter.twPuste:1;
       ctx.save(); ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(tx,y0+53,120,2.5); ctx.fillStyle="#5fb3ff"; ctx.fillRect(tx,y0+53,120*pa,2.5); ctx.restore();
     }
+  }
+  // ABLAUF-LEISTE, ANSAGE-TAFEL, REGEL-BLATT (06.12., Mockup hockey-shootout-29-11.html: „Ablauf“, Ansage, „Regeln [R]“).
+  // Reine Anzeige aus HS (Fenster, Schuesse, Dauer, Regel-Konstanten): kein rr(), kein Schreiben an Spielern oder in die Wertung.
+  // Gezeigt = gebucht: die Tore je Fenster zaehlen nur Schuesse mit tAus <= t, genau wie hsVerbucheBis; Zeit = fsT / HS.dauer.
+  // Zustand der Anzeige (Regel-Blatt offen, Klickflaeche der Marke) liegt in modulweiten Variablen, nicht am Spieler.
+  let HS_REGELN_AN=false, HS_REGELN_CHIP=null, HS_TASTE_AN=false;
+  const hsMinSek=(s)=>{ const n=Math.max(0,Math.floor(s+1e-9)); return Math.floor(n/60)+":"+String(n%60).padStart(2,"0"); };
+  function hsRegelnUmschalten(){ HS_REGELN_AN=!HS_REGELN_AN; }
+  // Taste R und Klick auf die Marke „REGELN“ (einmal angemeldet, nur solange diese Instanz lebt und ein Shootout laeuft).
+  function hsBedienungAnmelden(){
+    if(HS_TASTE_AN||typeof document==="undefined"||!document.addEventListener)return;
+    HS_TASTE_AN=true;
+    const taste=(ev)=>{
+      if(instanzGestoppt||cv.isConnected===false){ try{ document.removeEventListener("keydown",taste); }catch(e){} HS_TASTE_AN=false; return; }
+      if(!HS||ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat||!cv.offsetParent)return;
+      const z=ev.target, tag=z&&z.tagName;
+      if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(z&&z.isContentEditable))return;
+      if(ev.key==="r"||ev.key==="R"){ ev.preventDefault(); hsRegelnUmschalten(); }
+      else if(ev.key==="Escape"&&HS_REGELN_AN){ HS_REGELN_AN=false; }
+    };
+    document.addEventListener("keydown",taste);
+    const klick=(ev)=>{
+      if(!HS||!HS_REGELN_CHIP)return;
+      const r=cv.getBoundingClientRect(); if(!r.width)return;
+      const x=(ev.clientX-r.left)*cv.width/r.width, y=(ev.clientY-r.top)*cv.height/r.height, c=HS_REGELN_CHIP;
+      if(x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h)hsRegelnUmschalten();
+    };
+    cv.addEventListener("click",klick);
+  }
+  // Ablauf: je Fenster ein Feld in der Farbe des Schuetzen-Teams, gebuchte Fenster zeigen ihre Tore, das laufende ist umrandet.
+  function hsZeichneAblauf(f,tt){
+    if(!f||!HS.fenster.length)return;
+    hsBedienungAnmelden();
+    const n=HS.fenster.length, cw=Math.max(11,Math.min(18,Math.floor(300/n)-2)), gap=2, x1=W*0.785, y=H-66-24, h=17;
+    const breite=n*(cw+gap)-gap, xs=x1-breite;
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.88)";
+    const rx=xs-232, rw=x1-rx+8;
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(rx,y-5,rw,h+10,5); ctx.fill(); } else ctx.fillRect(rx,y-5,rw,h+10);
+    ctx.restore();
+    hsText("ABLAUF · ABWECHSELND",rx+8,y+h/2,{ausrichtung:"left",px:7.5,farbe:"#9aa6b5",gewicht:"800"});
+    for(let i=0;i<n;i++){
+      const g=HS.fenster[i], x=xs+i*(cw+gap), fertig=tt>=g.ende, aktiv=!fertig&&tt>=g.ansage&&g===f;
+      const farbe=g.seite===0?css("--home"):css("--away");
+      ctx.save();
+      ctx.globalAlpha=fertig||aktiv?1:0.38; ctx.fillStyle=farbe; ctx.fillRect(x,y,cw,h);
+      if(fertig){ ctx.globalAlpha=0.55; ctx.fillStyle="#0d1118"; ctx.fillRect(x,y,cw,h); }
+      ctx.restore();
+      if(aktiv){ ctx.save(); ctx.strokeStyle="#fff"; ctx.lineWidth=1.6; ctx.strokeRect(x-1,y-1,cw+2,h+2); ctx.restore(); }
+      const tore=HS.schuesse.filter(e=>e.fenster===g.nr&&e.tor&&tt>=e.tAus).length;
+      if(fertig||aktiv)hsText(fertig?String(tore):"…",x+cw/2,y+h/2+0.5,{px:9.5,gewicht:"800",farbe:"#fff"});
+    }
+    hsText(hsMinSek(tt)+" / "+hsMinSek(HS.dauer),xs-10,y+h/2,{ausrichtung:"right",px:10,farbe:"#e8edf3",gewicht:"800"});
+    // Marke „REGELN [R]“ (klickbar, Taste R) links neben der Leiste.
+    const cx=rx-64, cb=60;
+    ctx.save();
+    ctx.fillStyle=HS_REGELN_AN?"rgba(95,179,255,.9)":"rgba(13,17,24,.88)"; ctx.strokeStyle="rgba(255,255,255,.22)"; ctx.lineWidth=1;
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(cx,y-5,cb,h+10,5); ctx.fill(); ctx.stroke(); } else ctx.fillRect(cx,y-5,cb,h+10);
+    ctx.restore();
+    hsText("REGELN  R",cx+cb/2,y+h/2,{px:8.5,gewicht:"800",farbe:HS_REGELN_AN?"#0d1118":"#e8edf3"});
+    HS_REGELN_CHIP={x:cx,y:y-5,w:cb,h:h+10};
+  }
+  // Ansage-Tafel: von der Ansage bis zum Start des Fensters (Schuetze k von n, Dauer, Gegner im Tor, Countdown).
+  function hsZeichneAnsage(f,tt){
+    if(!f||tt<f.ansage||tt>=f.start)return;
+    const R=HS_REGEL, nSch=HS.fenster.filter(x=>x.seite===f.seite).length, nr=HS.fenster.filter(x=>x.seite===f.seite&&x.nr<=f.nr).length;
+    const farbe=f.seite===0?css("--home"):css("--away"), w=316, h=54, x=hsX(-9)-w/2, y=hsY(0)-79;
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.92)";
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,7); ctx.fill(); } else ctx.fillRect(x,y,w,h);
+    ctx.fillStyle=farbe; ctx.fillRect(x,y+5,3,h-10);
+    ctx.restore();
+    hsText("FENSTER "+(f.nr+1)+" VON "+HS.fenster.length+" · SCHÜTZE "+nr+" VON "+nSch+(f.durchgang?" · 2. DURCHGANG":""),x+14,y+11,{ausrichtung:"left",px:8,farbe:farbe,gewicht:"800"});
+    hsText(f.schuetze.n,x+14,y+28,{ausrichtung:"left",px:14,haus:true,gewicht:"400"});
+    hsText(R.fenster+" Sekunden"+(f.tw?" gegen Torwart "+f.tw.n:""),x+14,y+43,{ausrichtung:"left",px:9,farbe:"#c3ccd8",gewicht:"600"});
+    hsText(hsKomma(Math.max(0,f.start-tt)),x+w-14,y+22,{ausrichtung:"right",px:22,gewicht:"800",farbe:"#fff"});
+    hsText("START IN S",x+w-14,y+41,{ausrichtung:"right",px:7,farbe:"#9aa6b5",gewicht:"800"});
+  }
+  // Regel-Blatt (Taste R oder Marke): die Zahlen kommen aus HS_REGEL, der Wertungstext aus dem gebuchten Modus.
+  function hsZeichneRegeln(){
+    if(!HS_REGELN_AN)return;
+    const R=HS_REGEL, solo=HS.wertung==="solo", durch=R.durchgaenge[HS.n]!=null?R.durchgaenge[HS.n]:(HS.n<=4?2:1);
+    const zeilen=[
+      "Je Team ein Torwart"+(HS.n<=2?" (bei 2 je Seite steht jeder einmal im Tor)":"")+", alle anderen schießen, abwechselnd Heim und Gast.",
+      R.fenster+" Sekunden je Schütze. Die Pucks liegen ab "+hsKomma(R.ersterPuck)+" m hinter der Schusslinie, jeder weitere "+hsKomma(R.schritt)+" m weiter weg ("+R.pucks+" Pucks).",
+      "Wer den Puck vor Ablauf aufgenommen hat, darf noch schießen.",
+      "Platzierter Schuss (zurück zur Linie) oder Direktschuss vom Puck weg (nur bis "+R.direktBis+" m hinter der Linie); die Figur nimmt den besseren Weg.",
+      durch>1?"Zwei Durchgänge, der zweite in umgekehrter Reihenfolge.":"Ein Durchgang.",
+      solo?"Wertung: Duelle. Schütze gegen Schütze nach Toren, Torwart gegen Torwart nach Gegentoren; je Duell 1, ½ oder 0.":"Wertung: Team-Score. Alle Tore zählen zusammen, jeder Puck im Tor ist ein Tor wert, Gleichstand ist Remis."
+    ];
+    const w=520, x=W/2-w/2, y=78;
+    // Umbruch auf die Blattbreite (vor dem Zeichnen, die Hoehe haengt an der Zeilenzahl).
+    ctx.save(); ctx.font="600 10.5px "+HS_SCHRIFT_ZAHL;
+    const bloecke=zeilen.map(z=>{ const ys=[]; let zl=""; for(const wd of z.split(" ")){ const t=zl?zl+" "+wd:wd; if(ctx.measureText(t).width>w-32&&zl){ ys.push(zl); zl=wd; } else zl=t; } ys.push(zl); return ys; });
+    ctx.restore();
+    const h=34+bloecke.reduce((a,ys)=>a+ys.length*14.5+4,0)+22;
+    ctx.save();
+    ctx.fillStyle="rgba(13,17,24,.95)"; ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=1.2;
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,8); ctx.fill(); ctx.stroke(); } else ctx.fillRect(x,y,w,h);
+    ctx.restore();
+    hsText("SHOOTOUT · REGELN",x+16,y+16,{ausrichtung:"left",px:10,farbe:"#5fb3ff",gewicht:"800"});
+    let yy=y+38;
+    for(const ys of bloecke){ for(const t of ys){ hsText(t,x+16,yy,{ausrichtung:"left",px:10.5,farbe:"#dfe6ee",gewicht:"600"}); yy+=14.5; } yy+=4; }
+    hsText("Schließen mit R oder Esc",x+w-16,y+h-12,{ausrichtung:"right",px:8,farbe:"#9aa6b5",gewicht:"700"});
   }
   // Kopfzeile der Motor-Seite (#score/#clock/#phase) und Endstand. Gezeigt = gebucht: der Stand ist hsSeiten().
   function hsUpdateHud(){

@@ -67,6 +67,7 @@ try {
   const szenen = [
     { name: "ansage", t: f2.start - 1.2 },
     { name: "lauf", t: f2.start + 12.4 },
+    { name: "regeln", t: f2.start + 6, taste: "r" },
     { name: "tor", t: tor.tAus + 0.25 },
     { name: "parade", t: parade.tAus + 0.2 },
     ...(direkt ? [{ name: "direkt", t: direkt.tLos - 0.12 }] : []),
@@ -81,6 +82,7 @@ try {
   for (const sz of szenen.sort((a, b) => a.t - b.t)) {
     await bisZu(sz.t);
     await verdeck();
+    if (sz.taste) await seite.keyboard.press(sz.taste);
     await seite.waitForTimeout(sz.name === "ende" ? 4200 : 300);
     // Endstand: der Nachlauf (3,5 s) wird beim naechsten HUD-Takt geprueft -- ein Schritt nach der Wartezeit.
     if (sz.name === "ende") { await seite.evaluate(() => window.__arena.szeneSchritt(1)); await seite.waitForTimeout(400); }
@@ -89,6 +91,7 @@ try {
     await (await seite.$("#cv")).screenshot({ path: out.replace(".jpg", "-cv.jpg"), type: "jpeg", quality: 88 });
     const info = await seite.evaluate(() => ({ score: document.getElementById("score")?.textContent, clock: document.getElementById("clock")?.textContent,
       ueber: document.documentElement.scrollWidth > window.innerWidth || document.documentElement.scrollHeight > window.innerHeight }));
+    if (sz.taste) await seite.keyboard.press(sz.taste);
     const zeile = `${path.basename(out)}  t=${sz.t.toFixed(2)}  Stand ${info.score}  Uhr ${info.clock}`;
     console.log(zeile); bericht.push(zeile);
   }
