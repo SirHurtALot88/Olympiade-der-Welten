@@ -84,6 +84,30 @@ Aus echten Arena-Aufnahmen der Messung, gebaut mit `aufloesung-gesamtbild-07-12/
 - **Feld 4 (Zoom 2):** jetzt gewinnt die 168er (×0,9 bis ×1,1), die 128er zeigt bei ×1,3 bis ×1,4 erste ungleich breite Pixel. Kulissen mit Struktur (Tartan, Bäume, Eiswand, Hindernisse) fallen deutlich ab. Für diese Nähe braucht jede Disziplin eine neue Arena.
 - **Bei 2560** verschiebt sich alles um eine Stufe: Feld 1 ist dort schon fast Feld 3 von 1920.
 
+## 2b. Nachtrag: der Kanon-Chibi-Stil pixelgenau verdoppelt (0 Generationen)
+
+Chris und Ramona mögen den alten Kanon-Stil (80×80, `create-character-pro`) lieber als v3. Deshalb je Disziplin ein zweiter Bogen mit den **vorhandenen** Kanon-Figuren Abyssalfin, Enforcer, Murky, Amarie und Myrkos, pixelgenau vergrößert (nächster Nachbar, ganzer Faktor):
+
+Kontaktbogen: `aufloesung-gesamtbild-07-12/kontaktbogen-kanon-x2.png`, Einzelbögen `montagen/kanon-x2-<disziplin>-<1920|2560>.jpg`.
+
+![Kontaktbogen Kanon ×2](aufloesung-gesamtbild-07-12/kontaktbogen-kanon-x2.png)
+
+| Feld | Was es zeigt |
+|---|---|
+| A Heute | Kanon-Figuren wie heute (krumme Faktoren), rechts die v3 128 verkleinert |
+| B Kanon ×2, Kamera dazu passend | jede Kanon-Figur genau ×2,00; Kamera so, dass eine Figur 124 px hoch steht (Kanon-Körper 62 px mal 2); rechts die v3 128 bei ×1,02 |
+| C Kanon ×2 in der Kamera der 168er | dieselbe Kamera, in der die v3 168 Pixel für Pixel steht (Figur 153 px); Kanon ×2 daneben |
+| D Kanon ×3 in derselben Kamera | wie C, Kanon genau ×3,00 |
+
+**Befund (selbst angesehen: Staffel 1920, Hockey 2560, Kontaktbogen):**
+
+- **Der Kanon-Stil trägt in doppelter Größe.** Bei genau ×2 sind alle Pixel gleich große Quadrate, die Figuren wirken sauberer als heute (×1,1 bis ×2,2 mit ungleich breiten Pixeln) und bleiben als Chibi klar lesbar. Sie sind gröber als die v3 128 daneben, aber als Stil geschlossen, und alle 328 Figuren gibt es schon.
+- **Bei 2560 ist ×2 fast die heutige Ansicht:** Hockey braucht dafür Zoom 1,13, Zeitfahren, Takeshi, Climbing etwa 1,1, Staffel 1,3; Basketball, Tennis-Duell und Mini-DM liegen schon darüber. Bei 1920 sind es Zoom 1,5 (Hockey) bis 1,75 (Staffel).
+- **Genau ×2 heißt: die Figuren sind nicht mehr gleich hoch.** Enforcer (50 px Körper) steht bei ×2 100 px hoch, Abyssalfin 132 px. Der Motor rechnet heute alle auf dieselbe Höhe und erzeugt genau damit die krummen Faktoren. Für ×2 müsste die Größe aus dem Sprite kommen (wie gezeichnet) und die Spielergröße 1 bis 10 dürfte nur noch in ganzen Stufen wirken oder entfallen. Reine Anzeige, aber eine Entscheidung für Chris.
+- **In der Kamera der 168er (Feld C) wirken Kanon-Figuren bei ×2 klein** (100 bis 136 px neben 153 px), bei ×3 (Feld D) zu groß und sichtbar klötzig. Kanon und 168 passen nicht in dieselbe Kamera; Kanon ×2 und 128 schon (Feld B).
+
+**Folge für die Empfehlung:** Es gibt einen dritten, billigsten Weg: **Kanon behalten, auf genau ×2 stellen, Kamera dazu** (bei 2560 Zoom 1,1 bis 1,3, bei 1920 1,5 bis 1,75). Kosten 0 Generationen für den Bestand, neue Figuren weiter über den Kanon mit Porträt (24,5 im Schnitt), Monster verlässlich, kein Stilbruch. Der Motor-Aufwand ist derselbe wie für 128, die Arenen-Frage auch (bis Zoom 1,5 halten die Kulissen). Die Kameraprobe Hockey und der Staffel-Pilot aus Abschnitt 7 gelten unverändert und zeigen beide Wege zugleich, weil Kanon ×2 und 128er in dieselbe Kamera passen. Die 128er-Bestellung (Stufe 3) wird damit zur Kür: erst entscheiden, wenn Chris Kanon ×2 im Pilot gesehen hat.
+
 ## 3. Was müsste neu, was kann bleiben
 
 **Bestand (gezählt am 07.12.):** 367 Figuren im Index (328 mit Canvas 80, 30 mit 168, 8 mit 128, 1 mit 96), 56 Kulissenbilder 1240×470 für 20 Disziplinen (33 davon aus PixelLab-Breitformaten 792×300), 222 Requisiten- und Effektbilder unter `public/sprites/arena/` (mittlere Kantenlänge 64 px). Im Messkader hatten nur 49 von 119 Spielern überhaupt eine PixelLab-Figur; der Rest läuft als Baukasten-Figur (die kahlen Läufer in den Aufnahmen). Das ist für den Gesamteindruck ein größerer Bruch als 80 gegen 128.
@@ -194,7 +218,7 @@ Danach entscheidet Chris am Bild, ob der Rest in Wellen folgt (Menschen-Kader, d
 ## Dateien
 
 - `docs/design/aufloesung-gesamtbild-07-12/kontaktbogen.png`: Übersicht für Chris (je Disziplin eine Zeile, vier Kamera-Varianten, 1920×1080).
-- `docs/design/aufloesung-gesamtbild-07-12/montagen/<disziplin>-<1920|2560>.png`: Bogen je Disziplin und Fenstergröße in voller Auflösung.
+- `docs/design/aufloesung-gesamtbild-07-12/montagen/<disziplin>-<1920|2560>.jpg`: Bogen je Disziplin und Fenstergröße in voller Auflösung; `montagen/kanon-x2-<disziplin>-<1920|2560>.jpg` und `kontaktbogen-kanon-x2.png`: Nachtrag Kanon ×2.
 - `docs/design/aufloesung-gesamtbild-07-12/aufnahmen/`: die Arena-Aufnahmen, aus denen die Montagen entstehen (Leinwand der Motor-Seite, 1923×729 bzw. 2561×971).
 - `docs/design/aufloesung-gesamtbild-07-12/messung.json`, `werte-messung-aus.py`: Messwerte und Auswertung; `szenen.json`: Ausschnitt und Fußlinie je Disziplin.
 - `docs/design/aufloesung-gesamtbild-07-12/figuren/`: die drei Probe-Figuren (Kanon 80, v3 128, v3 168, je Süd und Ost), kopiert vom Branch der Größenprobe; nicht im Spiel, nicht im Index.

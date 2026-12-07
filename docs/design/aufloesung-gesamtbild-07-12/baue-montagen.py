@@ -90,6 +90,72 @@ def panel(aufnahme, szene, h0, zoom, nativ, titel, unter, blick):
     z.text((PW - tw - 10, 8), unter, font=schrift(18), fill=(170, 190, 215))
     return aus
 
+# ---- Zusatzvariante (Chris/Ramona moegen den Kanon-Chibi-Stil lieber): Kanon 80 pixelgenau verdoppelt ----
+KANON_FIGUREN = [("Abyssalfin", os.path.join(HIER, "figuren/kanon-abyssalfin"))] + [
+    (n, os.path.join(WURZEL, "public/sprites/figuren", s)) for n, s in (("Enforcer", "enforcer"), ("Murky", "murky"), ("Amarie", "amarie"), ("Myrkos", "myrkos"))]
+GELB, BLAU, LILA = (255, 205, 96), (120, 220, 255), (190, 150, 255)
+
+def panel_frei(aufnahme, szene, zoom, liste, titel, unter, blick):
+    """Wie panel(), aber mit frei vorgegebenem Faktor je Figur: liste = [(Ordner, Faktor, Farbe)]."""
+    W, H = aufnahme.size
+    cx, cy = szene["mitte"][0] * W, szene["mitte"][1] * H
+    aw, ah = PW / zoom, PH / zoom
+    x0 = min(max(cx - aw / 2, 0), W - aw); y0 = min(max(cy - ah / 2, 0), H - ah)
+    aus = aufnahme.crop((round(x0), round(y0), round(x0 + aw), round(y0 + ah))).resize((PW, PH), Image.NEAREST).convert("RGBA")
+    fuss = min(max((szene["fuss"] * H - y0) * zoom, 190), PH - 40)
+    z = ImageDraw.Draw(aus)
+    bilder = []
+    for ordner, f, farbe in liste:
+        im = lade(ordner, blick)
+        bilder.append((im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.NEAREST), f, farbe))
+    luecke = 22
+    x = max(8, (PW - sum(b[0].width for b in bilder) - luecke * (len(bilder) - 1)) // 2)
+    for g, f, farbe in bilder:
+        s = Image.new("RGBA", aus.size, (0, 0, 0, 0))
+        ImageDraw.Draw(s).ellipse((x + g.width * 0.12, fuss - g.height * 0.05, x + g.width * 0.88, fuss + g.height * 0.05), fill=(0, 0, 0, 70))
+        aus.alpha_composite(s)
+        oben = round(fuss - g.height)
+        if oben < 0: g = g.crop((0, -oben, g.width, g.height)); oben = 0
+        aus.alpha_composite(g, (round(x), oben))
+        t = "×" + ("%.2f" % f).replace(".", ","); fnt = schrift(19); tw = z.textlength(t, font=fnt)
+        tx = x + g.width / 2 - tw / 2; ty = min(fuss + 8, PH - 26)
+        z.rectangle((tx - 5, ty - 1, tx + tw + 5, ty + 22), fill=(10, 14, 22, 215)); z.text((tx, ty), t, font=fnt, fill=farbe)
+        x += g.width + luecke
+    z.rectangle((0, 0, PW, 34), fill=(10, 14, 22, 230))
+    z.text((10, 4), titel, font=schrift(24), fill=(255, 255, 255))
+    tw = z.textlength(unter, font=schrift(18)); z.text((PW - tw - 10, 8), unter, font=schrift(18), fill=(170, 190, 215))
+    return aus
+
+def bogen_kanon(d, breite):
+    sz = SZENEN[d]
+    datei = os.path.join(AUF, "%s-%d-%03ds.jpg" % (d, breite, sz["zeit"]))
+    if not os.path.exists(datei): return None
+    a = Image.open(datei).convert("RGB"); h0 = heutige_hoehe(d, breite); blick = sz.get("blick", "east")
+    v128, v168 = os.path.join(HIER, "figuren/v3-128"), os.path.join(HIER, "figuren/v3-168")
+    kanon2 = [(o, 2.0, GELB) for _, o in KANON_FIGUREN]
+    za, zb = 124.0 / h0, 153.0 / h0     # Kamera, in der eine Figur 124 px (Kanon-Koerper 62 px mal 2) bzw. 153 px (v3 168 nativ) hoch steht
+    kom = lambda x: ("%.2f" % x).replace(".", ",")
+    p = [
+        panel_frei(a, sz, 1.0, [(o, h0 / lade(o, blick).height, GELB) for _, o in KANON_FIGUREN] + [(v128, h0 / lade(v128, blick).height, BLAU)],
+                   "A  Heute (Zoom 1)", "Figur %d px hoch" % round(h0), blick),
+        panel_frei(a, sz, za, kanon2 + [(v128, 124.0 / lade(v128, blick).height, BLAU)],
+                   "B  Kanon 80 pixelgenau ×2, Kamera dazu passend (Zoom %s)" % kom(za), "rechts v3 128 zum Vergleich", blick),
+        panel_frei(a, sz, zb, kanon2 + [(v168, 1.0, LILA)],
+                   "C  Kanon 80 pixelgenau ×2 in der Kamera der 168er (Zoom %s)" % kom(zb), "rechts v3 168 nativ", blick),
+        panel_frei(a, sz, zb, [(o, 3.0, GELB) for _, o in KANON_FIGUREN[:4]] + [(v168, 1.0, LILA)],
+                   "D  Kanon 80 pixelgenau ×3 in derselben Kamera (Zoom %s)" % kom(zb), "rechts v3 168 nativ", blick),
+    ]
+    rand = 10; kopf = 84
+    B = Image.new("RGB", (PW * 2 + rand * 3, PH * 2 + rand * 3 + kopf), (16, 20, 30))
+    z = ImageDraw.Draw(B)
+    z.text((rand, 6), "%s  ·  Fenster %d×%d  ·  Kanon 80 verdoppelt" % (sz["name"], breite, breite * 9 // 16), font=schrift(34), fill=(255, 255, 255))
+    z.text((rand, 48), "Vorhandene Kanon-Figuren (80×80, create-character-pro), von links: Abyssalfin · Enforcer · Murky · Amarie · Myrkos; ganz rechts die v3-Probe. "
+           "×2,00 und ×3,00 sind ganze Faktoren: jedes Pixel wird ein gleich großes Quadrat, nichts verschmiert.", font=schrift(19), fill=(170, 190, 215))
+    for i, q in enumerate(p):
+        B.paste(q.convert("RGB"), (rand + (i % 2) * (PW + rand), kopf + rand + (i // 2) * (PH + rand)))
+    B.save(os.path.join(AUS, "kanon-x2-%s-%d.jpg" % (d, breite)), quality=92)
+    return p
+
 def bogen(d, breite):
     sz = SZENEN[d]
     datei = os.path.join(AUF, "%s-%d-%03ds.jpg" % (d, breite, sz["zeit"]))
@@ -121,6 +187,26 @@ if __name__ == "__main__":
         for breite in (1920, 2560):
             p = bogen(d, breite)
             if p: alle[(d, breite)] = p; print("gebaut", d, breite)
+    kanon = {}
+    for d in SZENEN:
+        for breite in (1920, 2560):
+            p = bogen_kanon(d, breite)
+            if p: kanon[(d, breite)] = p
+    kr = [k for k in kanon if k[1] == 1920]
+    if kr:
+        f = 0.6; pw, ph = round(PW * f), round(PH * f); rand = 8; kopf = 96
+        K = Image.new("RGB", ((pw + rand) * 4 + rand, kopf + (ph + rand + 30) * len(kr) + rand), (16, 20, 30))
+        z = ImageDraw.Draw(K)
+        z.text((rand, 6), "Kanon-Chibi-Stil in groß: vorhandene 80er-Figuren pixelgenau ×2 (und ×3), Arenen bei 1920×1080", font=schrift(38), fill=(255, 255, 255))
+        z.text((rand, 54), "A heute · B Kanon ×2 mit passender Kamera (rechts v3 128) · C Kanon ×2 in der Kamera der 168er (rechts v3 168 nativ) · D Kanon ×3 in derselben Kamera. "
+               "Figuren: Abyssalfin · Enforcer · Murky · Amarie · Myrkos.", font=schrift(20), fill=(170, 190, 215))
+        for r, k in enumerate(kr):
+            y = kopf + r * (ph + rand + 30)
+            z.text((rand, y), SZENEN[k[0]]["name"], font=schrift(24), fill=(255, 220, 130))
+            for i, q in enumerate(kanon[k]):
+                K.paste(q.convert("RGB").resize((pw, ph), Image.LANCZOS), (rand + i * (pw + rand), y + 30))
+        K.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(os.path.join(HIER, "kontaktbogen-kanon-x2.png"), optimize=True)
+        print("Kontaktbogen Kanon", K.size)
     # Kontaktbogen: je Disziplin eine Zeile (1920): Heute | 1:1 ohne Zoom | Zoom 1,5 | Zoom 2, halbe Groesse waere unlesbar -> 2/3
     reihen = [k for k in alle if k[1] == 1920]
     if reihen:
