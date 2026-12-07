@@ -303,8 +303,11 @@ describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
     expect(quelle).not.toMatch(/<Por src=\{[^}]+\} \/>/);
   });
   it("6. Leistungsblatt: Spaltenbreiten in --r (Kopf und Zeilen gleich), volle Breite, Zustands-Chips", () => {
-    expect(quelle).toContain('["imp", fertig ? "PP" : "Impact", "calc(4.4*var(--r))", true]');
-    expect(quelle).not.toMatch(/\["imp", [^\]]*"[\d.]+em"/);
+    // Seit 07.12. steht das Leistungsblatt in ArenaOverlayBlaetter.tsx (docs/design/arena-overlays-live-07-12.md).
+    const blaetter = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaOverlayBlaetter.tsx"), "utf8");
+    expect(blaetter).toContain('["imp", fertig ? "PP" : "Impact", true]');
+    expect(blaetter).toContain('"calc(4.4*var(--r))"');
+    expect(blaetter).not.toMatch(/calc\([\d.]+\*var\(--r\)\)"[^\n]*"[\d.]+em"/);
     expect(css).toContain('.oly-hud-erlebnis .bogen[data-blatt="leistung"]{left:calc(.8*var(--r));right:calc(.8*var(--r))}');
   });
   it("7. wer sein Duell gewinnt oder vorn liegt, laeuft nicht \"nicht\" (hoechstens unter Wert)", () => {

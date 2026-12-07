@@ -77,13 +77,26 @@ function ppSkalaTeil(gameState: GameState, matchdayId: string): { ppSkala?: "c2"
 
 let motorDateiHashCache: string | null = null;
 
+/**
+ * REINE LESESONDEN AUSSERHALB DES HASHES (07.12., docs/design/arena-overlays-live-07-12.md): ein Block der Engine zwischen einer
+ * Zeile `// <hash-aus> ...` und einer Zeile `// </hash-aus>` (je ganze Zeilen samt Zeilenende) zaehlt nicht zum Motor-Hash. Dort
+ * stehen nur reine Anzeige-Sonden ohne rr() und ohne Schreibzugriff (Waechter: Wertungs-Fingerabdruck unveraendert). Ohne Block ist
+ * das Ergebnis Byte fuer Byte die Datei; MIT Block ist es genau die Datei vor dem Einfuegen -- ein laufender Spieltag, dessen Vorlauf
+ * vor dem Deploy gerechnet wurde, behaelt seinen Eingabe-Hash und wird nicht verworfen oder neu gerechnet.
+ */
+export function motorTextOhneHashAus(text: string): string {
+  return text.replace(/^[ \t]*\/\/ <hash-aus>[^\n]*\n[\s\S]*?^[ \t]*\/\/ <\/hash-aus>[^\n]*\n/gm, "");
+}
+
 function leseMotorDateiHash(): string {
   if (motorDateiHashCache) return motorDateiHashCache;
   const hash = createHash("sha256");
   for (const datei of ["battle-mode.engine.js", "battle-mode.rezepte.js"]) {
     const dateiPfad = path.resolve(process.cwd(), "public", "mockups", datei);
     if (existsSync(dateiPfad)) {
-      hash.update(readFileSync(dateiPfad));
+      const roh = readFileSync(dateiPfad);
+      const text = roh.toString("utf8");
+      hash.update(text.includes("// <hash-aus>") ? Buffer.from(motorTextOhneHashAus(text), "utf8") : roh);
     } else {
       hash.update(`fehlt:${datei}`);
     }
