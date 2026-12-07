@@ -124,7 +124,7 @@ export default function TeamLiga({
   }, [geteilt, zeilen, ligaName]);
   const sichtbar = umfang === "beide" ? ligen : ligen.filter((l) => l.id === (umfang === "liga1" ? "liga1" : "liga2"));
   const klick = (key: LigaSortSchluessel) =>
-    setSort((s) => (s.key === key ? { key, richtung: s.richtung === "auf" ? "ab" : "auf" } : { key, richtung: key === "name" || key === "platz" || key === "kader" ? "auf" : "ab" }));
+    setSort((s) => (s.key === key ? { key, richtung: s.richtung === "auf" ? "ab" : "auf" } : { key, richtung: key === "name" || key === "platz" || key === "kader" || key === "kasse" ? "auf" : "ab" }));
   const kopf = (l: LigaSortSchluessel, text: string, titel: string, links?: boolean) => (
     <Spalte key={l} id={l} text={text} titel={titel} aktiv={sort.key === l} richtung={sort.richtung} onKlick={klick} links={links} />
   );
