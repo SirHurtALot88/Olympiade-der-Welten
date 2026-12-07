@@ -56,8 +56,11 @@ Spielwertung ist für alle Rollen dieselbe Formel: Abwehr und erwartete Vorlagen
 ## Nicht Teil dieses Baus
 
 - „Beste Rolle für diesen Spieler“, das Basketball-Gegenstück (Konzept `basketball-konzept-28-11.md`, Help Defense).
-- Die Rollenkarte darüber („Defensive Wall: schließt Räume über Health und Spirit“) kommt aus den Slot-Rollen der Platzwertung
-  (`matchday-slot-roles.ts`), nicht aus dem Motor; nicht angefasst.
+- Die Rollenkarte darüber („Defensive Wall: Schliesst Raeume über Health und Spirit“) bleibt, weil sie stimmt: Sie beschreibt den
+  Slot-Aufschlag, den der Motor in jedem Format bucht (`slotAufschlag`, `arena-engine/20-03`, Profil der Defensive Wall mit Health
+  20,8 und Spirit 16 vorn, gleicher Text in `SLOTS_JE_DISC.hockey` und `matchday-slot-roles.ts`). KÖRPER (Health, Power, Torment)
+  ist ein zweiter, nur unter „rollen“ gebuchter Weg und steht deshalb nur im Block „Bringt / kostet“. Würde die Rollenkarte
+  Health, Power und Torment nennen, wäre sie unter „neu“ und „alt“ falsch und widerspräche dem Slot-Aufschlag.
 
 ## Bilder
 
