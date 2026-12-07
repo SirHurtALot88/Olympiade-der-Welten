@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import "./arena-overlay-blaetter.css";
 
-import type { GameState } from "@/lib/data/olyDataTypes";
+import { getClassColorToken } from "@/app/foundation/classVisuals";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gruppenWertText } from "@/lib/foundation/ergebnis-anzeige";
-import { de1 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, vorzeichen1 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { LiveDuell, LiveGruppe, LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import { ergebnisMitTabellenDifferenz } from "@/lib/foundation/battle-arena/ergebnis-tabellen-differenz-huelle";
+import { ppAusBahnPodWert, resolveBahnPodSpielerPpReferenz } from "@/lib/resolve/bahn-pod-resolve";
+import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 
 /**
@@ -22,11 +25,20 @@ import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs
  *    anderen Spiele proportional zur eigenen Spieluhr (arena-overlay-live.ts), am Ende exakt das gebuchte Ergebnis. Hauptzahl in
  *    der Einheit des Wertungsmodus (Team-Score: Summe, Solo: Duellbilanz), die Tabellen-Differenz klein daneben.
  *  - TABELLE: Live-Tabelle der Liga mit Pfeilen gegen die Tabelle vor dem Spieltag; Gleichstand wie die Saisontabelle.
- *  - LEISTUNG: bleibt vorerst im HUD selbst (Ausbau je Disziplin folgt, Branch claude/arena-overlays-leistung-wip-07-12).
+ *  - LEISTUNG: alle Spieler beider Teams bzw. aller Teams der Gruppe: Impact/PP, Abweichung, dazu die Wertungstabelle der Disziplin
+ *    aus dem Motor (Lesesonde `__arena.hudErlebnisTabelle`, dieselbe Quelle wie die Wertungstabelle und die HUD-Karten).
  *  - VERLAUF: das Protokoll des Motors.
  */
 
 // ---------- kleine Bausteine ----------
+const KLASSE_HEX: Record<string, string> = { red: "#ff8b86", green: "#a8e7aa", blue: "#a9ccff", yellow: "#ffd987" };
+const GRUPPEN_FARBE = ["#F2A03D", "#45B0C9", "#b48cff", "#7fd08a"];
+
+function klasseFarbe(player: Player | undefined): string | undefined {
+  const t = getClassColorToken(player?.className ?? null);
+  return t ? KLASSE_HEX[t] : undefined;
+}
+
 function Wappen({ teamId, kurz }: { teamId: string; kurz: string }) {
   const url = getStaticTeamLogoUrl(teamId);
   // eslint-disable-next-line @next/next/no-img-element
@@ -54,6 +66,19 @@ function sortKopf(spalten: Array<[string, string, boolean]>, s: Sortierung, setS
       {s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : ""}
     </span>
   ));
+}
+
+/** Zellentext des Motors als Sortierwert: Zahl (auch „1:23,4“, „12 %“, „3/5“), sonst Text. */
+function sortWertAusText(t: string | null | undefined): number | string {
+  if (t == null || t === "—" || t === "") return Number.NEGATIVE_INFINITY;
+  const zeit = /^(\d+):(\d{1,2}(?:[.,]\d+)?)/.exec(t);
+  if (zeit) return -(Number(zeit[1]) * 60 + Number(zeit[2]!.replace(",", ".")));
+  const bruch = /^(\d+)\/(\d+)/.exec(t);
+  if (bruch) return Number(bruch[1]);
+  const rang = /^Rang (\d+)/.exec(t);
+  if (rang) return -Number(rang[1]);
+  const n = Number(t.replace(/[^\d,.\-−+]/g, "").replace("−", "-").replace(",", "."));
+  return Number.isFinite(n) && /\d/.test(t) ? n : t;
 }
 
 function vergleiche(a: number | string, b: number | string): number {
@@ -346,6 +371,366 @@ export function BlattTabelleLive({ liveTabelle, ownTeamId, ligaName, bereitsGewe
           {sortiert.slice(h).map(zeile)}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ================================================================== LEISTUNG ==================================================================
+
+/** Ein Spieler im Leistungsblatt (aus dem HUD-Modell). */
+export type LeistungSpieler = {
+  key: string;
+  n: string;
+  seite: 0 | 1;
+  playerId: string | null;
+  portrait: string | null;
+  impact: number;
+  erwartung: number;
+  erwartungSpanne: [number, number] | null;
+  delta: number;
+  nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
+  zustand: string;
+  zustandText: string | null;
+  gebucht: boolean;
+};
+
+type MotorTabelle = {
+  namen: string;
+  spalten: Array<{ id: string; kopf: string; titel: string | null }>;
+  zeilen: Array<{ n: string; seite: number; raus: boolean; zellen: Array<string | null>; wert?: number }>;
+};
+
+type Fenster = { __arena?: { hudErlebnisTabelle?: () => MotorTabelle | null } };
+
+/** Die Wertungstabelle des Motors (Lesesonde), alle 500 ms neu, solange das Blatt offen ist. */
+function useMotorTabelle(): MotorTabelle | null {
+  const [t, setT] = useState<MotorTabelle | null>(null);
+  useEffect(() => {
+    let sig = "";
+    const lies = () => {
+      const f = (window as unknown as Fenster).__arena?.hudErlebnisTabelle;
+      let neu: MotorTabelle | null = null;
+      try {
+        neu = f ? f() : null;
+      } catch {
+        neu = null;
+      }
+      const s = JSON.stringify(neu);
+      if (s !== sig) {
+        sig = s;
+        setT(neu);
+      }
+    };
+    lies();
+    const uhr = window.setInterval(lies, 500);
+    return () => window.clearInterval(uhr);
+  }, []);
+  return t;
+}
+
+/** Spalten, die das Blatt schon selbst fuehrt (Eignung, Impact) oder die nichts sagen, bleiben weg; hoechstens acht Kennzahlen. */
+const OHNE_SPALTEN = new Set(["eig", "imp", "res"]);
+function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kopf: string; titel: string | null; i: number }> {
+  if (!t) return [];
+  return t.spalten
+    .map((s, i) => ({ ...s, i }))
+    .filter((s) => !OHNE_SPALTEN.has(s.id))
+    .filter((s) => t.zeilen.some((z) => z.zellen[s.i] != null && z.zellen[s.i] !== "—"))
+    .slice(0, 8);
+}
+
+export function BlattLeistungLive(props: {
+  disc: string;
+  chassis: string;
+  istPod: boolean;
+  podArt: string | null;
+  podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; pct?: number; farbe?: string }> | null;
+  podPaarungen: Array<{ titel: string; text: string }> | null;
+  spieler: LeistungSpieler[];
+  fertig: boolean;
+  done: boolean;
+  teamName: (t: 0 | 1) => string;
+  /** Team-Kuerzel je Seite (Spalte „Team“). */
+  teamKurz: (t: 0 | 1) => string;
+  gameState: GameState;
+  playersById: Map<string, Player>;
+  teamsById: Map<string, GameState["teams"][number]>;
+  kontext: ArenaHudKontext | null;
+  playerCount: number | null;
+  gebuchtZeigen: boolean;
+  ownTeamId: string | null;
+}) {
+  const tabelle = useMotorTabelle();
+  if (props.istPod) return <LeistungGruppe {...props} tabelle={tabelle} />;
+  return <LeistungDuell {...props} tabelle={tabelle} />;
+}
+
+function LeistungDuell({
+  spieler,
+  tabelle,
+  fertig,
+  teamName,
+  teamKurz,
+  playersById,
+  chassis,
+}: {
+  spieler: LeistungSpieler[];
+  tabelle: MotorTabelle | null;
+  fertig: boolean;
+  teamName: (t: 0 | 1) => string;
+  teamKurz: (t: 0 | 1) => string;
+  playersById: Map<string, Player>;
+  chassis: string;
+}) {
+  const [s, setS] = useState<Sortierung>({ spalte: "imp", richtung: -1 });
+  const kz = useMemo(() => kennzahlSpalten(tabelle), [tabelle]);
+  const motorZeile = (seite: number, n: string) => tabelle?.zeilen.find((z) => z.seite === seite && z.n === n) ?? null;
+  // Ohne Spielerkarten (Battlefield-Duell): nur die Wertungstabelle des Motors.
+  const zeilen = spieler.length
+    ? spieler.map((x) => ({ key: x.key, n: x.n, seite: x.seite as number, x, m: motorZeile(x.seite, x.n) }))
+    : (tabelle?.zeilen ?? []).filter((z) => z.seite === 0 || z.seite === 1).map((z) => ({ key: `${z.seite}|${z.n}`, n: z.n, seite: z.seite, x: null as LeistungSpieler | null, m: z }));
+  if (!zeilen.length) return <div className="leer">In diesem Spiel gibt es (noch) keine Spielerwerte.</div>;
+  const rangNachImpact = [...zeilen].filter((z) => z.x).sort((a, b) => b.x!.impact - a.x!.impact);
+  const wert = (z: (typeof zeilen)[number], k: string): number | string => {
+    if (k === "rang") return z.x ? rangNachImpact.indexOf(z) : 99;
+    if (k === "name") return z.n;
+    if (k === "team") return z.seite;
+    if (k === "eig") return z.x?.nebel ? z.x.nebel.mitte : -1;
+    if (k === "erw") return z.x?.erwartung ?? -1;
+    if (k === "imp") return z.x?.impact ?? -1;
+    if (k === "dif") return z.x?.delta ?? -1;
+    const sp = kz.find((c) => c.id === k);
+    return sp ? sortWertAusText(z.m?.zellen[sp.i]) : 0;
+  };
+  const sortiert = [...zeilen].sort((a, b) => vergleiche(wert(a, s.spalte), wert(b, s.spalte)) * s.richtung || a.n.localeCompare(b.n, "de"));
+  const mitImpact = spieler.length > 0;
+  const kopf: Array<[string, string, boolean]> = [
+    ["rang", "#", true],
+    ["name", tabelle?.namen ?? "Spieler", false],
+    ["team", "Team", false],
+    ...(mitImpact
+      ? ([
+          ["eig", "Eign.", true],
+          ["erw", "Erwart.", true],
+          ["imp", fertig ? "PP" : "Impact", true],
+          ["dif", "± Erwartung", false],
+        ] as Array<[string, string, boolean]>)
+      : []),
+    ...kz.map((c) => [c.id, c.kopf, true] as [string, string, boolean]),
+  ];
+  const breiten = [
+    "calc(1.8*var(--r))",
+    "minmax(calc(9*var(--r)),1.6fr)",
+    "calc(3.4*var(--r))",
+    ...(mitImpact ? ["calc(3.8*var(--r))", "calc(4.4*var(--r))", "calc(4.4*var(--r))", "calc(7*var(--r))"] : []),
+    ...kz.map(() => "minmax(calc(3.4*var(--r)),1fr)"),
+  ];
+  const sp = breiten.join(" ");
+  const summe = (t: 0 | 1) => {
+    const l = spieler.filter((x) => x.seite === t);
+    return { imp: l.reduce((a, x) => a + x.impact, 0), erw: l.reduce((a, x) => a + x.erwartung, 0) };
+  };
+  return (
+    <div className="ohe-lei" data-testid="arena-overlay-leistung" data-art="duell">
+      <div className="ohe-lei-k">
+        {([0, 1] as const).map((t) => {
+          const su = summe(t);
+          return (
+            <span key={t} className={`ohe-chip ${t ? "g" : "h"}`}>
+              <b>{teamName(t)}</b>
+              {mitImpact ? (
+                <>
+                  {fertig ? "PP gebucht" : "Impact"} <b className="t">{de1(su.imp)}</b> · erwartet {de1(su.erw)} · <b className={`t ${su.imp >= su.erw ? "plus" : "minus"}`}>{vorzeichen1(su.imp - su.erw)}</b>
+                </>
+              ) : null}
+            </span>
+          );
+        })}
+        <span className="x" />
+        <small>{chassis === "bahn" ? "Kennzahlen: Zeiten und Plätze" : chassis === "buehne" ? "Kennzahlen: Treffer, Punkte, Noten" : chassis === "feldspiel" ? "Kennzahlen: Tore, Assists, Würfe" : "Kennzahlen: Schaden, K.o."} · aus der Wertungstabelle des Spiels</small>
+      </div>
+      <div className="ohe-lei-t">
+        <div className="z k" style={{ ["--sp" as string]: sp }}>{sortKopf(kopf, s, setS)}</div>
+        {sortiert.map((z) => {
+          const x = z.x;
+          const player = x?.playerId ? playersById.get(x.playerId) : undefined;
+          const grob = !!(x?.nebel && !x.nebel.exakt);
+          const b = x ? Math.min(50, (Math.abs(x.delta) / 2.2) * 50) : 0;
+          return (
+            <div key={z.key} className={`z ${x && (x.zustand === "fire" || x.zustand === "kalt") ? x.zustand : ""} ${z.m?.raus ? "ohe-raus" : ""}`} style={{ ["--sp" as string]: sp }}>
+              <span className="r t">{x ? rangNachImpact.indexOf(z) + 1 : "–"}</span>
+              <span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {x?.portrait ? <img className="por" src={x.portrait} alt="" loading="lazy" /> : null}
+                <b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}>{z.n}</b>
+                {x?.zustandText ? <span className={x.zustand === "fire" ? "live feuer" : x.zustand === "kalt" ? "live kaltm" : `zu ${x.zustand}`}>{x.zustandText}</span> : null}
+              </span>
+              <span style={{ color: z.seite ? "var(--gast)" : "var(--heim)" }}>{teamKurz((z.seite ? 1 : 0) as 0 | 1)}</span>
+              {mitImpact && x ? (
+                <>
+                  <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
+                  <span className="r t">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
+                  <span className="r"><b className="t gross">{de1(x.impact)}</b></span>
+                  <span className="dvz">
+                    <span className="dvb">
+                      <i style={{ [x.delta >= 0 ? "left" : "right"]: "50%", width: `${b.toFixed(1)}%`, background: x.delta >= 0 ? "var(--gut)" : "var(--warn)" }} />
+                    </span>
+                    <b className={`t ${x.delta >= 0 ? "plus" : "minus"}`}>{grob ? "≈" : ""}{vorzeichen1(x.delta)}</b>
+                  </span>
+                </>
+              ) : null}
+              {kz.map((c) => (
+                <span key={c.id} className="r t" title={c.titel ?? undefined}>{z.m?.zellen[c.i] ?? "—"}</span>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function LeistungGruppe({
+  disc,
+  podArt,
+  podTeams,
+  podPaarungen,
+  tabelle,
+  done,
+  gameState,
+  playersById,
+  teamsById,
+  kontext,
+  playerCount,
+  gebuchtZeigen,
+  ownTeamId,
+}: {
+  ownTeamId: string | null;
+  disc: string;
+  podArt: string | null;
+  podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; pct?: number; farbe?: string }> | null;
+  podPaarungen: Array<{ titel: string; text: string }> | null;
+  tabelle: MotorTabelle | null;
+  done: boolean;
+  gameState: GameState;
+  playersById: Map<string, Player>;
+  teamsById: Map<string, GameState["teams"][number]>;
+  kontext: ArenaHudKontext | null;
+  playerCount: number | null;
+  gebuchtZeigen: boolean;
+}) {
+  const [s, setS] = useState<Sortierung>({ spalte: "pp", richtung: -1 });
+  // Seite des Motors -> Team (ueber den Vereinsnamen) -> Spieler (ueber den Namen im Kader dieses Teams).
+  const teamJeSeite = useMemo(() => {
+    const m = new Map<number, { teamId: string | null; name: string; kurz: string; farbe: string | undefined; platz: number | null; anzeige: string; pct?: number }>();
+    for (const t of podTeams ?? []) {
+      const team = [...teamsById.values()].find((x) => x.name === t.name) ?? null;
+      m.set(t.seite, { teamId: team?.teamId ?? null, name: t.name, kurz: team?.shortCode ?? t.name.slice(0, 3).toUpperCase(), farbe: t.farbe ?? GRUPPEN_FARBE[t.seite], platz: t.platz, anzeige: t.anzeige, pct: t.pct });
+    }
+    return m;
+  }, [podTeams, teamsById]);
+  const spielerJeTeam = useMemo(() => {
+    const m = new Map<string, Map<string, string>>();
+    const ids = new Set([...teamJeSeite.values()].map((t) => t.teamId).filter(Boolean) as string[]);
+    for (const r of gameState.rosters) {
+      if (!ids.has(r.teamId)) continue;
+      const p = playersById.get(r.playerId);
+      if (!p) continue;
+      const k = m.get(r.teamId) ?? new Map<string, string>();
+      k.set(p.name, p.id);
+      m.set(r.teamId, k);
+    }
+    return m;
+  }, [gameState.rosters, playersById, teamJeSeite]);
+  const istBahnPod = podArt === "bahn";
+  const referenz = useMemo(() => {
+    if (!istBahnPod) return null;
+    const v = takeshiKursAnkerVariante(gameState, disc) as "kursAlt" | "kursLang" | null | undefined;
+    return resolveBahnPodSpielerPpReferenz(disc, playerCount, v ?? undefined);
+  }, [istBahnPod, gameState, disc, playerCount]);
+  const kz = useMemo(() => kennzahlSpalten(tabelle), [tabelle]);
+  const reihe = [...(podTeams ?? [])].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
+  // Nur Zeilen, deren Name im Kader eines Gruppenteams steht (der Kampf-Motor haelt ausserhalb seines Pods andere Einheiten).
+  const zeilen = (tabelle?.zeilen ?? [])
+    .map((z) => {
+      const team = teamJeSeite.get(z.seite) ?? null;
+      const playerId = team?.teamId ? spielerJeTeam.get(team.teamId)?.get(z.n) ?? null : null;
+      const gebucht = done && gebuchtZeigen && playerId ? kontext?.gebuchtePp[playerId] : undefined;
+      const pp = typeof gebucht === "number" ? gebucht : istBahnPod && typeof z.wert === "number" && referenz ? ppAusBahnPodWert(z.wert, referenz) : null;
+      return { z, team, playerId, pp, gebucht: typeof gebucht === "number" };
+    })
+    .filter((x) => x.team && x.playerId);
+  const mittel = (() => {
+    const l = zeilen.filter((x) => x.pp != null);
+    return l.length ? l.reduce((a, x) => a + x.pp!, 0) / l.length : null;
+  })();
+  const rangNachPp = [...zeilen].filter((x) => x.pp != null).sort((a, b) => b.pp! - a.pp!);
+  const wert = (x: (typeof zeilen)[number], k: string): number | string => {
+    if (k === "rang" || k === "pp") return k === "rang" ? (x.pp != null ? rangNachPp.indexOf(x) : 99) : x.pp ?? -99;
+    if (k === "dif") return x.pp != null && mittel != null ? x.pp - mittel : -99;
+    if (k === "name") return x.z.n;
+    if (k === "team") return x.team?.platz ?? 9;
+    const sp = kz.find((c) => c.id === k);
+    return sp ? sortWertAusText(x.z.zellen[sp.i]) : 0;
+  };
+  const sortiert = [...zeilen].sort((a, b) => vergleiche(wert(a, s.spalte), wert(b, s.spalte)) * s.richtung || a.z.n.localeCompare(b.z.n, "de"));
+  const mitPp = zeilen.some((x) => x.pp != null);
+  const kopf: Array<[string, string, boolean]> = [
+    ["rang", "#", true],
+    ["name", tabelle?.namen ?? "Spieler", false],
+    ["team", "Team", false],
+    ...(mitPp ? ([["pp", zeilen.every((x) => x.gebucht) && zeilen.length ? "PP" : "PP live", true], ["dif", "± Feldmittel", true]] as Array<[string, string, boolean]>) : []),
+    ...kz.map((c) => [c.id, c.kopf, true] as [string, string, boolean]),
+  ];
+  const sp = ["calc(1.8*var(--r))", "minmax(calc(9*var(--r)),1.6fr)", "calc(3.4*var(--r))", ...(mitPp ? ["calc(4.4*var(--r))", "calc(5*var(--r))"] : []), ...kz.map(() => "minmax(calc(3.4*var(--r)),1fr)")].join(" ");
+  return (
+    <div className="ohe-lei" data-testid="arena-overlay-leistung" data-art="gruppe">
+      <div className="ohe-lei-k">
+        {reihe.map((t) => (
+          <span key={t.seite} className="ohe-chip" style={{ ["--chip" as string]: t.farbe ?? GRUPPEN_FARBE[t.seite] } as CSSProperties}>
+            <b className="t">{t.platz != null ? `${t.platz}.` : "–"}</b>
+            <b>{t.name}</b>
+            <span className="t">{t.anzeige}</span>
+            {typeof t.pct === "number" ? <u className="ohe-pb"><s style={{ width: `${t.pct}%` }} /></u> : null}
+          </span>
+        ))}
+        <span className="x" />
+        <small>Vierergruppe · Platz 1 bis 4 · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
+      </div>
+      {zeilen.length ? (
+        <div className="ohe-lei-t">
+          <div className="z k" style={{ ["--sp" as string]: sp }}>{sortKopf(kopf, s, setS)}</div>
+          {sortiert.map((x) => {
+            const player = x.playerId ? playersById.get(x.playerId) : undefined;
+            const d = x.pp != null && mittel != null ? x.pp - mittel : null;
+            return (
+              <div key={`${x.z.seite}|${x.z.n}`} className={`z ${x.team?.teamId && x.team.teamId === ownTeamId ? "ich" : ""} ${x.z.raus ? "ohe-raus" : ""}`} style={{ ["--sp" as string]: sp }}>
+                <span className="r t">{x.pp != null ? rangNachPp.indexOf(x) + 1 : "–"}</span>
+                <span><b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}>{x.z.n}</b></span>
+                <span style={{ color: x.team?.farbe }} title={x.team?.name}>{x.team?.kurz}</span>
+                {mitPp ? (
+                  <>
+                    <span className="r"><b className="t gross">{x.pp != null ? de1(x.pp) : "–"}</b></span>
+                    <span className={`r t ${d == null ? "null" : d >= 0 ? "plus" : "minus"}`}>{d != null ? vorzeichen1(d) : "–"}</span>
+                  </>
+                ) : null}
+                {kz.map((c) => (
+                  <span key={c.id} className="r t" title={c.titel ?? undefined}>{x.z.zellen[c.i] ?? "—"}</span>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      ) : !podPaarungen?.length ? (
+        <div className="leer">Die Spielerwerte dieser Gruppe stehen, sobald das Spiel läuft.</div>
+      ) : null}
+      {podPaarungen?.length ? (
+        <div className="ohe-paar" data-testid="arena-hud-paarungen">
+          {podPaarungen.map((p, i) => (
+            <div key={i} className="satz"><b>{p.titel}</b><br />{p.text}</div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
-import { BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
+import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -261,7 +261,7 @@ export default function ArenaHudErlebnis({
   // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
   // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
   const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
-  const [sortierung, setSortierung] = useState<{ spalte: string; richtung: 1 | -1 }>({ spalte: "imp", richtung: -1 });
+  const [, setSortierung] = useState<{ spalte: string; richtung: 1 | -1 }>({ spalte: "imp", richtung: -1 });
   const [einblender, setEinblender] = useState<{ key: string; zustand: "fire" | "kalt"; bis: number; impact: number; delta: number } | null>(null);
   const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
   const gemeldetRef = useRef(new Map<string, HudZustand>());
@@ -1317,7 +1317,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelleLive liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              <BlattLeistung spieler={spieler} alle={alle} teamName={(t) => team(t)?.name ?? ""} sortierung={sortierung} setSortierung={setSortierung} chassis={stand.chassis} istPod={istPod} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} />
+              <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
             ) : (
               <BlattVerlaufLive wurzel={ziele.wurzel} />
             )}
@@ -1360,138 +1360,5 @@ export default function ArenaHudErlebnis({
       {createPortal(overlay, ziele.overlay)}
       {ziele.leiste && bedien ? createPortal(bedien, ziele.leiste) : null}
     </>
-  );
-}
-
-function BlattLeistung({
-  spieler,
-  alle,
-  teamName,
-  sortierung,
-  setSortierung,
-  chassis,
-  istPod,
-  fertig,
-  podTeams,
-  podPaarungen,
-}: {
-  fertig: boolean;
-  /** Vierergruppen (Pods): die Teams mit Platz und Anzeige aus dem Motor, statt Spielerzeilen. */
-  podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string }> | null;
-  /** Mini-DM: die Paarungsliste (Runde 1 bis 6) des Motors. */
-  podPaarungen?: Array<{ titel: string; text: string }> | null;
-  spieler: SpielerModell[];
-  alle: SpielerModell[];
-  teamName: (t: 0 | 1) => string;
-  sortierung: { spalte: string; richtung: 1 | -1 };
-  setSortierung: (s: { spalte: string; richtung: 1 | -1 }) => void;
-  chassis: string;
-  istPod: boolean;
-}) {
-  if (istPod && (podTeams?.length || podPaarungen?.length)) {
-    const reihe = [...(podTeams ?? [])].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9));
-    return (
-      <div className="zwei" data-testid="arena-hud-pod-blatt">
-        <div>
-          <h4>
-            Vierergruppe <small>Platz in der Gruppe · die Leistung je Spieler steht auf der Bühne</small>
-          </h4>
-          {reihe.map((t) => (
-            <div key={t.seite} className="z" style={{ ["--sp" as string]: "calc(2.2*var(--r)) minmax(0,1fr) auto" }}>
-              <span className="r t"><b>{t.platz != null ? `${t.platz}.` : "–"}</b></span>
-              <span><b>{t.name}</b></span>
-              <span className="r t">{t.anzeige}</span>
-            </div>
-          ))}
-        </div>
-        {podPaarungen?.length ? (
-          <div data-testid="arena-hud-paarungen">
-            <h4>
-              Paarungen <small>Runde 1 bis {podPaarungen.length} · Kämpfer je Team und Rolle</small>
-            </h4>
-            {podPaarungen.map((p, i) => (
-              <div key={i} className="satz"><b>{p.titel}</b><br />{p.text}</div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-  if (istPod || !spieler.length) return <div className="leer">In der Vierergruppe steht die Leistung je Team auf der Bühne; Spielerkarten gibt es dort nicht.</div>;
-  const cols: Array<[string, string, string, boolean]> = [
-    // Breiten in --r (nicht em): die Kopfzeile hat eine kleinere Schrift, mit em liefen Kopf und Zeilen auseinander und der Kopf
-    // schnitt ab („IMPACT…“, Abgleich 29.11.).
-    ["rang", "#", "calc(1.8*var(--r))", true],
-    ["name", "Spieler", "minmax(0,1fr)", false],
-    ["eig", "Eign.", "calc(3.6*var(--r))", true],
-    ["erw", "Erwart.", "calc(4.6*var(--r))", true],
-    ["imp", fertig ? "PP" : "Impact", "calc(4.4*var(--r))", true],
-    ["dif", "± Erwartung", "calc(7.2*var(--r))", false],
-    ["wert", chassis === "bahn" ? "Punkte" : "Wert", "calc(4.4*var(--r))", true],
-  ];
-  const sp = cols.map((c) => c[2]).join(" ");
-  const wf = (x: SpielerModell, k: string): number | string =>
-    k === "name" ? x.n : k === "eig" ? (x.nebel ? x.nebel.mitte : -1) : k === "erw" ? x.erwartung : k === "dif" ? x.delta : k === "rang" ? -alle.indexOf(x) : k === "wert" ? Number(x.wertText.replace(",", ".").replace(/:/g, "")) || 0 : x.impact;
-  const sortiert = (l: SpielerModell[]) =>
-    [...l].sort((a, b) => {
-      const va = wf(a, sortierung.spalte);
-      const vb = wf(b, sortierung.spalte);
-      const c = typeof va === "string" ? va.localeCompare(String(vb), "de") : (va as number) - (vb as number);
-      return c * sortierung.richtung || a.n.localeCompare(b.n, "de");
-    });
-  return (
-    <div className="zwei">
-      {([0, 1] as const).map((t) => {
-        const l = spieler.filter((x) => x.seite === t);
-        const sum = l.reduce((s, x) => s + x.impact, 0);
-        const es = l.reduce((s, x) => s + x.erwartung, 0);
-        return (
-          <div key={t}>
-            <h4 style={{ color: t ? "var(--gast)" : "var(--heim)" }}>
-              {teamName(t)} <small>{fertig ? "PP gebucht" : "Impact"} {de1(sum)} · erwartet {de1(es)} · <span className={sum >= es ? "plus" : "minus"}>{vorzeichen1(sum - es)}</span></small>
-            </h4>
-            <div className="z k" style={{ ["--sp" as string]: sp }}>
-              {cols.map(([k, kopf, , rechts]) => (
-                <span
-                  key={k}
-                  className={`${rechts ? "r " : ""}${sortierung.spalte === k ? "so" : ""}`}
-                  data-so={k}
-                  onClick={() => setSortierung(sortierung.spalte === k ? { spalte: k, richtung: (sortierung.richtung * -1) as 1 | -1 } : { spalte: k, richtung: k === "name" ? 1 : -1 })}
-                >
-                  {kopf}
-                  {sortierung.spalte === k ? (sortierung.richtung < 0 ? " ▼" : " ▲") : ""}
-                </span>
-              ))}
-            </div>
-            {sortiert(l).map((x) => {
-              const b = Math.min(50, (Math.abs(x.delta) / 2.2) * 50);
-              const grob = x.nebel && !x.nebel.exakt;
-              return (
-                <div key={x.key} className={`z ${x.zustand === "fire" || x.zustand === "kalt" ? x.zustand : ""}`} style={{ ["--sp" as string]: sp }}>
-                  <span className="r t">{alle.indexOf(x) + 1}</span>
-                  <span>
-                    <Por src={x.portrait} name={x.n} />
-                    <b>{x.n}</b>
-                    {x.zustand === "fire" ? <span className="live feuer">On Fire</span> : x.zustand === "kalt" ? <span className="live kaltm">läuft nicht</span> : x.zustand !== "norm" ? <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span> : null}
-                  </span>
-                  <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
-                  <span className="r t">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
-                  <span className="r">
-                    <b className="t gross">{de1(x.impact)}</b>
-                  </span>
-                  <span className="dvz">
-                    <span className="dvb">
-                      <i style={{ [x.delta >= 0 ? "left" : "right"]: "50%", width: `${b.toFixed(1)}%`, background: x.delta >= 0 ? "var(--gut)" : "var(--warn)" }} />
-                    </span>
-                    <b className={`t ${x.delta >= 0 ? "plus" : "minus"}`}>{grob ? "≈" : ""}{vorzeichen1(x.delta)}</b>
-                  </span>
-                  <span className="r t">{x.wertText}</span>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
   );
 }

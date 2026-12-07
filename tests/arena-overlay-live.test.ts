@@ -181,3 +181,20 @@ describe("Kontext: Vierergruppen aus der Spieltags-Vorschau", () => {
     expect(k.tabelle.find((z) => z.teamId === "A")!.verhaeltnis).toBe(4);
   });
 });
+
+describe("Lesesonde der Engine ausserhalb des Vorlauf-Hashes", () => {
+  it("ein <hash-aus>-Block faellt Byte fuer Byte heraus, ohne Block bleibt der Text gleich", async () => {
+    const { motorTextOhneHashAus } = await import("@/lib/battle/arena-eingabe-hash");
+    const alt = "a\n  b();\n})();\n";
+    const neu = "a\n  b();\n  // <hash-aus> Sonde\n  function s(){ return 1; }\n  // </hash-aus>\n})();\n";
+    expect(motorTextOhneHashAus(neu)).toBe(alt);
+    expect(motorTextOhneHashAus(alt)).toBe(alt);
+  });
+  it("die Gesamtdatei traegt die Sonde nur im markierten Block", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { motorTextOhneHashAus } = await import("@/lib/battle/arena-eingabe-hash");
+    const motor = readFileSync("public/mockups/battle-mode.engine.js", "utf8");
+    expect(motor).toContain("hudErlebnisTabelle");
+    expect(motorTextOhneHashAus(motor)).not.toContain("hudErlebnisTabelle");
+  });
+});

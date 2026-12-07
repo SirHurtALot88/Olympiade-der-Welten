@@ -31,13 +31,13 @@ Warum Chris nichts sah:
 - `app/foundation/battle-arena/ArenaOverlayBlaetter.tsx` und `arena-overlay-blaetter.css`: die Blätter Spieltag, Tabelle und Verlauf (Tabelle sortierbar). `ArenaHudErlebnis.tsx` trägt nur die Aufrufe.
 - Die Tabellen-Differenz kommt über die Hülle `ergebnis-tabellen-differenz-huelle.ts`, die dieselbe Signatur hat wie `ergebnisMitTabellenDifferenz`. Sobald die Funktion auf main ist, wird die Hülle ausgetauscht.
 
-Die Wertung bleibt unberührt: keine Engine-Änderung, reine Anzeige.
+## Leistung (07.12. abends wieder im Umfang, Chris: „hier will ich ja die leistung der spieler sehen nicht nur der teams“)
 
-## Verschoben (PM 07.12.)
+- Lesesonde `__arena.hudErlebnisTabelle()` in `arena-engine/90-03`. Sie liest die Wertungstabelle der laufenden Disziplin (`wertungVon(disc)`) mit denselben Spalten wie die Wertungstabelle des Spiels, auf dem bisher gezeigten Stand. Im Bahn-Pod (Staffel, Takeshi) liefert sie je Läufer zusätzlich den Live-Wert der Buchung (`bahnPodErgebnis`). Sie ist rein lesend: kein `rr()`, keine Schreibzugriffe, keine neuen Felder an Spieler- oder Läuferobjekten.
+- Die Sonde steht zwischen `// <hash-aus>`-Marken. `motorTextOhneHashAus` (`lib/battle/arena-eingabe-hash.ts`) lässt den Block aus dem Motor-Hash weg. Der gestrippte Text ist Byte für Byte die Datei von main, der Hash ist derselbe (nachgerechnet). Ein schon gerechneter Vorlauf bleibt also gültig, und kein Spieltag rechnet doppelt.
+- Inhalt des Blatts `BlattLeistungLive`:
+  - **Vierergruppe** (Staffel, Takeshi, Mini-DM, Battlefield): alle eingesetzten Spieler aller vier Teams mit Team-Kürzel, Klassenfarbe und den Kennzahlen der Disziplin. In Staffel und Takeshi kommt „PP live“ dazu, gerechnet über `ppAusBahnPodWert` mit derselben Referenz wie die Buchung, dazu „± Feldmittel“. Am Ende stehen die gebuchten PP (`gebuchtePp` aller Teams der eigenen Gruppe).
+  - **Duell**: beide Teams in einer Tabelle mit Eignung, Erwartung, Impact/PP, Abweichung und Kennzahlen.
+  - Sortierbar, Rang 1 ist der beste.
 
-Diese Teile liegen auf dem WIP-Branch `claude/arena-overlays-leistung-wip-07-12`:
-- Leistungsblatt je Disziplin
-- rein lesende Engine-Sonde `hudErlebnisTabelle`, zwischen `<hash-aus>`-Marken
-- Eingabe-Hash, der diese Marken auslässt
-
-Für den Hash ist nachgewiesen: Der gestrippte Text ist Byte für Byte gleich main, der Hash ist derselbe, und ein schon gerechneter Vorlauf bleibt gültig.
+Die Wertung bleibt unberührt: reine Anzeige; der Fingerabdruck ist geprüft (siehe PR).

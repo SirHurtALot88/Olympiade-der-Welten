@@ -1,6 +1,6 @@
 /* ARENA-OVERLAYS (07.12., docs/design/arena-overlays-live-07-12.md): Blaetter Spieltag, Tabelle, Leistung mit Live-Inhalt.
    Eigene Datei neben arena-hud-erlebnis.css; nutzt deren Tokens (--r, --gold, --heim, --gast ...) und Zeilenraster (.z). */
-.oly-hud-erlebnis .bb:has(>.ohe-sp),.oly-hud-erlebnis .bb:has(>[data-testid="arena-overlay-tabelle"]){overflow:auto;min-height:0}
+.oly-hud-erlebnis .bb:has(>.ohe-sp),.oly-hud-erlebnis .bb:has(>.ohe-lei),.oly-hud-erlebnis .bb:has(>[data-testid="arena-overlay-tabelle"]){overflow:auto;min-height:0}
 .oly-hud-erlebnis .ohe-sp{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:calc(1.4*var(--r));min-height:0}
 .oly-hud-erlebnis .ohe-klein{display:block;font:600 calc(.62*var(--r))/1.1 var(--zahl);letter-spacing:.06em;color:var(--stumm);white-space:nowrap}
 .oly-hud-erlebnis .ohe-du{position:relative;--sp:auto minmax(0,1fr) calc(6.4*var(--r)) minmax(0,1fr) auto calc(6.2*var(--r));height:calc(2.5*var(--r))}
@@ -18,4 +18,19 @@
 .oly-hud-erlebnis .ohe-gz{--sp:calc(1.8*var(--r)) minmax(0,1fr) calc(4.6*var(--r)) calc(2.2*var(--r));height:calc(1.85*var(--r));font-size:calc(.9*var(--r))}
 .oly-hud-erlebnis .ohe-tag{--sp:minmax(0,1fr) auto;height:calc(3.1*var(--r))}
 .oly-hud-erlebnis .ohe-tag .r{line-height:1}
+/* Leistung */
+.oly-hud-erlebnis .ohe-lei{display:flex;flex-direction:column;gap:calc(.5*var(--r));min-height:0}
+.oly-hud-erlebnis .ohe-lei-k{display:flex;flex-wrap:wrap;align-items:center;gap:calc(.5*var(--r))}
+.oly-hud-erlebnis .ohe-lei-k .x{flex:1}
+.oly-hud-erlebnis .ohe-lei-k small{font-size:calc(.68*var(--r));color:var(--stumm);letter-spacing:.06em}
+.oly-hud-erlebnis .ohe-chip{--chip:var(--heim);display:inline-flex;align-items:center;gap:calc(.4*var(--r));padding:calc(.25*var(--r)) calc(.6*var(--r));border:1px solid var(--linie-2);border-left:calc(.25*var(--r)) solid var(--chip);border-radius:calc(.25*var(--r));font-size:calc(.86*var(--r));white-space:nowrap;position:relative}
+.oly-hud-erlebnis .ohe-chip.g{--chip:var(--gast)}
+.oly-hud-erlebnis .ohe-chip b{color:var(--creme)}
+.oly-hud-erlebnis .ohe-pb{display:inline-block;width:calc(4*var(--r));height:calc(.35*var(--r));background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;text-decoration:none}
+.oly-hud-erlebnis .ohe-pb s{display:block;height:100%;background:var(--chip)}
+.oly-hud-erlebnis .ohe-lei-t{min-width:0;overflow:auto}
+.oly-hud-erlebnis .ohe-lei-t .z{font-size:calc(.9*var(--r))}
+.oly-hud-erlebnis .ohe-lei-t .z.k{position:sticky;top:0;background:var(--flaeche-2,#141922);z-index:1}
+.oly-hud-erlebnis .ohe-raus{opacity:.55}
+.oly-hud-erlebnis .ohe-paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.5*var(--r))}
 .oly-hud-erlebnis [data-testid="arena-overlay-tabelle"] .z{height:calc(1.75*var(--r));font-size:calc(.9*var(--r))}
