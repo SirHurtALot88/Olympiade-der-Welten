@@ -20,6 +20,7 @@ import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, Bc
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
 import {
   GOLD_TOLERANZ,
   goldPruefung,
@@ -1250,7 +1251,7 @@ export default function EinsatzlisteModern(props: Props) {
       >
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: Hier steht, wo die beste Verteilung des ganzen Kaders ihn hinstellt." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
-        {karte ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
+        {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
           <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
@@ -1268,7 +1269,7 @@ export default function EinsatzlisteModern(props: Props) {
         </span>
         {karte ? (
           <>
-            <Por klasse="elm-slot__por" url={karte.portraitUrl} name={karte.name} />
+            <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
             <span className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</span>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
@@ -1921,6 +1922,7 @@ export default function EinsatzlisteModern(props: Props) {
           rolle: slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`,
           eigenName: k?.name ?? null,
           eigenPortrait: k?.portraitUrl ?? null,
+          eigenSpielerId: k?.id ?? null,
           eigenWert: eigenId ? eignung(eigenId, seite) : null,
         };
       })}

@@ -88,6 +88,34 @@ export function kapitaenArenaZuschlagFuer(input: {
 }
 
 /**
+ * Captain-Bonus FUER DIE ANZEIGE (Dropdown der Einsatzliste, Meldung nach der Wahl): derselbe Zuschlag, den die Buchung und das C-Abzeichen
+ * auf der Karte lesen (`kapitaenArenaZuschlagFuer`), mit der Basis OHNE den eigenen Zuschlag (Eignung aus `disciplineRatings`, nie ein
+ * Wert, der den Captain schon enthaelt). Unabhaengig davon, ob der Spieler schon gewaehlt ist. `null`, wenn die Regel nicht wirkt
+ * (kein Stempel "an") oder die Eignung fehlt.
+ */
+export function kapitaenAnzeigeBonus(input: {
+  gameState: (KapitaenQuelle & { players?: ReadonlyArray<{ id: string; disciplineRatings?: Record<string, number> | null }>; seasonState?: any }) | null | undefined;
+  playerId: string | null | undefined;
+  disciplineId: string | null | undefined;
+  teamId: string | null | undefined;
+  matchdayId: string | null | undefined;
+}): number | null {
+  const gs = input.gameState;
+  if (!gs || !input.playerId || !input.disciplineId || !kapitaenArenaAktiv(gs)) return null;
+  const spieler = gs.players?.find((p) => p.id === input.playerId);
+  const basis = spieler?.disciplineRatings?.[input.disciplineId];
+  if (typeof basis !== "number" || !Number.isFinite(basis)) return null;
+  const heuteVerletzt = Boolean(
+    input.matchdayId &&
+      (gs.seasonState?.injuryEvents ?? []).some(
+        (e: { matchdayId?: string; teamId?: string; playerId?: string; result?: string }) =>
+          e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && e.result === "injured",
+      ),
+  );
+  return kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt });
+}
+
+/**
  * Trefferzahl eines Spielers gegen den Mutator-Wurf, Spiegel von `mutatorTreffer()` im Motor (und `countTraitHits` der Legacy-Wertung):
  * alle positiven und negativen Traits, getrimmt, klein geschrieben, ohne Doppel.
  */
