@@ -24,15 +24,14 @@
       // (Schlaeger an der Hand, DISZIPLIN_PROP.tennis). Aendert nichts an rezept/wert() —
       // rein praesentational, s. zeichneTennis()-Kommentar unten.
       label:"Tennis", jeSeite:6, rundenN:10, rundenDauer:60/(10*6*2), duell:true, tennis:true,
-      // WURFSTREUUNG 0,35 (07.12., docs/design/tennis-rho-sym-07-12.md): mit symmetrischer Aufstellung (beide Seiten stellen
+      // WURFSTREUUNG 0,5 (07.12., docs/design/tennis-rho-sym-07-12.md): mit symmetrischer Aufstellung (beide Seiten stellen
       // ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,880 auf 0,669. Der Messwert u.summe ist die eigene
-      // Punktsumme, gegnerunabhaengig; der Fehlbetrag war reines Wurfrauschen: Erfolg/Fehlschlag je Ballwechsel lag
-      // ~40 Punkte auseinander, die Streuung innerhalb eines Platzes (26,9) war groesser als der Staerkeunterschied. Der
-      // ohnehin gezogene Wurf wird in bauBuehne() um den Erwartungswert des Durchgangs gestaucht (punkte = E + 0,35 * (roh - E)):
-      // Erwartung und damit jedes Kanalgewicht bleiben gleich (Pp 6,2/6,5 -> 5,8/5,8), kein zusaetzlicher rr(), keine
-      // zusaetzlichen Ereignisse. rho sym 0,669 -> 0,816 (48x5: 0,823), Star 1 48 -> 73 %, Paartreue 93,3 -> 98,6 %.
-      // Raster: 0,5 -> 0,800, 0,4 -> 0,809, 0,35 -> 0,816, 0,3 -> 0,827, 0 -> 0,855 (Rest = Formkarten/Mutatoren/Slot).
-      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel", wurfStreuung:0.35,
+      // Punktsumme, gegnerunabhaengig; der Fehlbetrag war reines Wurfrauschen (Erfolg/Fehlschlag je Ballwechsel ~40 Punkte
+      // auseinander). Der ohnehin gezogene Wurf wird in bauBuehne() um den Erwartungswert gestaucht (punkte = E + 0,5 * (roh - E)),
+      // Erwartung und Kanalgewichte bleiben gleich, kein zusaetzlicher rr(). NUR UNTER DAUER-REGEL "neu2" (buehneWurfStreuung()).
+      // 0,5 ist der groesste Wert mit rho sym >= 0,80 (24x5: 0,800, 48x5: 0,812; 0,52 -> 0,796): so viel Zufall wie moeglich
+      // fuer Aussenseitersiege und Comebacks. Raster: 0,6 -> 0,770, 0,55 -> 0,785, 0,45 -> 0,810, 0,4 -> 0,809, 0,35 -> 0,816.
+      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel", wurfStreuung:0.5,
       // TENNIS-EIGENE KALIBRIERUNG (07.09., docs/pm-briefings/pm-gesamtstand-07-09.md
       // Abschnitt 6 Punkt 5). Das Rezept oben war bis hierher Zeile fuer Zeile aus
       // FELDSPIEL_ART.tennis uebernommen (s. Kommentar am alten Standort, engine.js

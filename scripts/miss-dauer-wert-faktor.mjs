@@ -24,7 +24,8 @@ const SCHREIBE = args.includes("--schreibe");
 // 01.12. (docs/design/dauer-breaking-ispy-01-12.md): dazu i-spy, breaking (Tag-Team) und breaking-gauntlet. Fuer sie heisst "alt" die Regel "neu" (Stand 30.11.),
 // "neu" die Regel "neu2". `--nur=a,b` misst nur diese Schluessel und mischt sie in die vorhandene Datei (die anderen Eintraege bleiben unveraendert).
 const NUR_ARG = args.find((a) => a.startsWith("--nur="));
-const ALLE = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis", "i-spy", "breaking", "breaking-gauntlet"];
+// 07.12. (docs/design/tennis-rho-sym-07-12.md): "tennis-neu2" = Tennis "alt" gegen "neu2" (Wurfstreuung nur unter neu2); "tennis" bleibt "alt" gegen "neu".
+const ALLE = ["showcase", "speed-schach", "eiskunstlauf", "fechten", "tennis", "i-spy", "breaking", "breaking-gauntlet", "tennis-neu2"];
 const DISZ = NUR_ARG ? NUR_ARG.slice(6).split(",") : ALLE;
 const NEU2 = { "i-spy": 1, breaking: 1, "breaking-gauntlet": 1 };
 const DATEI = path.join(WURZEL, "data/generated/dauer-wert-faktor.json");
@@ -38,8 +39,8 @@ const quantil = (arr, p) => { const s = [...arr].sort((a, b) => a - b); const i 
 const runde = (x) => Math.round(x * 1000) / 1000;
 
 async function messe(schluessel, k, regelAlt) {
-  const d = schluessel === "breaking-gauntlet" ? "breaking" : schluessel;
-  const regel = NEU2[schluessel] ? (regelAlt === "alt" ? "neu" : "neu2") : regelAlt;
+  const d = schluessel === "breaking-gauntlet" ? "breaking" : schluessel === "tennis-neu2" ? "tennis" : schluessel;
+  const regel = NEU2[schluessel] ? (regelAlt === "alt" ? "neu" : "neu2") : schluessel === "tennis-neu2" ? (regelAlt === "alt" ? "alt" : "neu2") : regelAlt;
   return seite.evaluate(({ d, k, regel, n, familie, gauntlet }) => {
     const A = window.__arena; A.dauerBloecke(regel); if (gauntlet) A.breakingFormat("gauntlet");
     try {
