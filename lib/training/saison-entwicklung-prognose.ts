@@ -1,0 +1,171 @@
+/**
+ * SAISON-PROGNOSE DER ENTWICKLUNG (07.12.): was die Buchung bis Saisonende auf die Attribute legt, Spieltag fuer Spieltag.
+ *
+ * Chris, 07.12.: „hier stimmt was nicht ... das soll so nicht sein!" und „man trainiert doch attribute und nicht direkt die
+ * eignung". Zwei Anzeigen rechneten anders als die Buchung:
+ *  - die Netto-Spalte der Trainingsseite kam aus der alten Saisonend-Rechnung (`buildOrganicSeasonProgression`) mit dem
+ *    KLASSENPROFIL statt der Ziel-Disziplin, die je Spieltag gebucht wird;
+ *  - „Eignung bis Saisonende" legte nur den Trainingszuwachs T auf die Attribute, ohne den Abbau A (Regel neu2: rund 10 Punkte
+ *    je Saison), und machte daraus ueber den Ligarang einen viel zu grossen Eignungssprung.
+ *
+ * Hier steht EINE Rechnung fuer beide, und es ist die der Buchung (`matchday-training-accumulator.ts`): je Spieltag
+ * `berechneSpieltagsZuwachs` (T und A, Ligafaktor, Guete, Vorlieben) und `fuehreTagZusammen` (Decke, Boden, Leistung). Die Leistung L ist
+ * eine ERWARTUNG (Schnitt der gebuchten Spieltage, gemischt mit der Erwartung aus der Vorsaison wie in der Saisonend-Prognose; ohne beides
+ * 0), weil die echten PP der kommenden Spieltage niemand kennt. Verletzte Spieltage: kein T, kein L, kein A (wie gebucht).
+ * Nichts hier schreibt in den Spielstand.
+ */
+import type { GameState, Player, PlayerGeneratorAttributeName, PlayerTrainingsZiel } from "@/lib/data/olyDataTypes";
+import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
+import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
+import { entwicklungsParameter, entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
+import { fuehreTagZusammen, leistungsErwartungJeTag, type AttributWerte } from "@/lib/training/entwicklung-tag";
+import { berechneSpieltagsZuwachs, bestimmeAusfallSpielerFuerSpieltag, hatVollenAttributbogen } from "@/lib/training/spieltag-training";
+import type { TrainingsGuete } from "@/lib/training/trainings-guete";
+import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+
+export type SaisonEntwicklungsPrognose = {
+  modus: PlayerTrainingMode;
+  /** Spieltage im Fenster, davon trainiert / verletzt. */
+  spieltageImFenster: number;
+  spieltageTrainiert: number;
+  spieltageVerletzt: number;
+  /** Je Attribut ueber das Fenster: Training (>= 0), Leistung (Erwartung, mit Vorzeichen), Abbau (>= 0), Netto = T + L - A. */
+  training: AttributWerte;
+  leistung: AttributWerte;
+  abbau: AttributWerte;
+  netto: AttributWerte;
+  trainingSumme: number;
+  leistungSumme: number;
+  abbauSumme: number;
+  /** T + L - A, Summe ueber die zwoelf Attribute. */
+  nettoSumme: number;
+  /** Trainingsguete des ersten trainierten Spieltags (Wunsch-Passung, Belastung, Entfaltung), `null` ausserhalb von neu2. */
+  guete: TrainingsGuete | null;
+  /** Der Spieler mit den projizierten Attributen (fuer die Eignung ueber den Ligarang). */
+  spielerNachher: Player;
+  /** Erster Spieltag des Fensters, an dem der Spieler trainiert (Verletzte: Rueckkehr), sonst `null`. */
+  ersterTrainingsSpieltag: { matchdayId: string; nummer: number } | null;
+};
+
+function r3(wert: number): number {
+  return Math.round(wert * 1000) / 1000;
+}
+
+function summe(werte: AttributWerte): number {
+  return r3(Object.values(werte).reduce<number>((a, b) => a + (b ?? 0), 0));
+}
+
+function addiere(ziel: AttributWerte, werte: AttributWerte, vorzeichen = 1) {
+  for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) {
+    ziel[attribute] = r3((ziel[attribute] ?? 0) + vorzeichen * wert);
+  }
+}
+
+/**
+ * Erwartete Leistung EINES Spieltags je Attribut: Schnitt der gebuchten Leistung dieser Saison, mit der Erwartung aus der Vorsaison
+ * gemischt (`erwartungGewichtTage`), wie die Saisonend-Prognose (`restLeistung` in `organic-season-progression.ts`).
+ */
+function erwarteteLeistungJeTag(gameState: GameState, player: Player): AttributWerte {
+  const akku = player.seasonTrainingAccumulator;
+  const verlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
+  const gebucht = verlauf.filter((e) => e.s === "t" && !e.o);
+  const erwartung = leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState));
+  const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
+  const nenner = gebucht.length + gewicht;
+  const l: AttributWerte = {};
+  if (nenner <= 0) return l;
+  for (const e of gebucht) addiere(l, e.p ?? {}, 1 / nenner);
+  if (erwartung) addiere(l, erwartung, gewicht / nenner);
+  return l;
+}
+
+function attributeVon(player: Player): AttributWerte | null {
+  const stats = player.attributeSheetStats;
+  if (!stats) return null;
+  const werte: AttributWerte = {};
+  for (const a of PROGRESSION_ATTRIBUTE_ORDER) {
+    const w = stats[a];
+    if (typeof w !== "number" || !Number.isFinite(w)) return null;
+    werte[a] = w;
+  }
+  return werte;
+}
+
+/**
+ * Projektion bis Saisonende (oder `spieltage` Spieltage ab dem aktuellen) mit Ziel und Modus. `null` ohne vollen Attributbogen.
+ * Ohne Ziel (kein KI-Vorschlag moeglich) gibt es kein Training, Abbau und Leistung laufen trotzdem nicht: ohne gebuchten Spieltag
+ * bucht auch die Engine nichts (der Spieltag braucht ein Ziel), also bleibt dann alles 0.
+ */
+export function prognostiziereSaisonEntwicklung(input: {
+  gameState: GameState;
+  player: Player;
+  ziel: PlayerTrainingsZiel | null;
+  quelle: "manager" | "ki";
+  modus: PlayerTrainingMode;
+  spieltage?: number;
+}): SaisonEntwicklungsPrognose | null {
+  const { gameState, modus } = input;
+  if (!hatVollenAttributbogen(input.player) || !attributeVon(input.player)) return null;
+  const ids = gameState.season.matchdayIds ?? [];
+  const aktuell = gameState.matchdayState?.matchdayId ?? ids[0] ?? null;
+  const abIndex = aktuell ? Math.max(0, ids.indexOf(aktuell)) : 0;
+  const fenster = ids.slice(abIndex, input.spieltage != null ? abIndex + Math.max(0, Math.floor(input.spieltage)) : undefined);
+  const mitEntwicklung = entwicklungNeuFuer(gameState);
+  const leistungJeTag = mitEntwicklung ? erwarteteLeistungJeTag(gameState, input.player) : {};
+
+  let player = input.player;
+  const training: AttributWerte = {};
+  const leistung: AttributWerte = {};
+  const abbau: AttributWerte = {};
+  let trainiert = 0;
+  let verletzt = 0;
+  let guete: TrainingsGuete | null = null;
+  let ersterTrainingsSpieltag: SaisonEntwicklungsPrognose["ersterTrainingsSpieltag"] = null;
+  for (const matchdayId of fenster) {
+    if (bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId).has(input.player.id)) {
+      verletzt += 1;
+      continue;
+    }
+    if (!ersterTrainingsSpieltag) ersterTrainingsSpieltag = { matchdayId, nummer: ids.indexOf(matchdayId) + 1 };
+    if (!input.ziel) continue;
+    const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: input.ziel, quelle: input.quelle, modus });
+    if (!schritt) continue;
+    trainiert += 1;
+    if (trainiert === 1) guete = schritt.guete;
+    const vorher = attributeVon(player)!;
+    // Regel alt (ohne Entwicklung je Spieltag): nur der Zuwachs, genau wie die Alt-Buchung (`bucheZuwachsAufAttribute`).
+    const tag = mitEntwicklung
+      ? fuehreTagZusammen({ vorher, deckel: schritt.deckel, t: schritt.zuwachs, a: schritt.abbau, l: leistungJeTag })
+      : { t: schritt.zuwachs as AttributWerte, p: {} as AttributWerte, a: {} as AttributWerte };
+    addiere(training, tag.t);
+    addiere(leistung, tag.p);
+    addiere(abbau, tag.a);
+    const stats = { ...(player.attributeSheetStats as NonNullable<Player["attributeSheetStats"]>) };
+    for (const attribute of PROGRESSION_ATTRIBUTE_ORDER) {
+      const delta = (tag.t[attribute] ?? 0) + (tag.p[attribute] ?? 0) - (tag.a[attribute] ?? 0);
+      if (delta !== 0) stats[attribute] = Math.max(1, r3((stats[attribute] as number) + delta));
+    }
+    player = { ...player, attributeSheetStats: stats };
+  }
+  const netto: AttributWerte = {};
+  addiere(netto, training);
+  addiere(netto, leistung);
+  addiere(netto, abbau, -1);
+  return {
+    modus,
+    spieltageImFenster: fenster.length,
+    spieltageTrainiert: trainiert,
+    spieltageVerletzt: verletzt,
+    training,
+    leistung,
+    abbau,
+    netto,
+    trainingSumme: summe(training),
+    leistungSumme: summe(leistung),
+    abbauSumme: summe(abbau),
+    nettoSumme: r3(summe(training) + summe(leistung) - summe(abbau)),
+    guete,
+    spielerNachher: player,
+    ersterTrainingsSpieltag,
+  };
+}
