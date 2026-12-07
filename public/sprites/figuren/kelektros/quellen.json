@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+   "neue_gruppe": false,
+   "jobs": [
+    "b97ea7f1-f4e8-4be8-9754-fee969edd864"
+   ],
+   "generationen": 2.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low behind it, the blue core glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a black winged dragon standing upright on two legs with a steadily glowing blue core on its chest, two large dark bat wings and a long tail"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+   "neue_gruppe": false,
+   "jobs": [
+    "86dc7c24-7c5c-47f8-96f6-4aa3279a0893"
+   ],
+   "generationen": 2.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low behind it, the blue core glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a black winged dragon standing upright on two legs with a steadily glowing blue core on its chest, two large dark bat wings and a long tail"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "411627e4-5ef9-4936-b171-3d92204ac4bc",
+   "neue_gruppe": false,
+   "jobs": [
+    "cf79c6d1-83ab-4762-84ec-b6acd6aee7e7"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy strides on two legs, the wings held still, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a black winged dragon seen from directly behind: two large dark bat wings held open behind it, a long tail, a horned head"
+  }
+ }
+}

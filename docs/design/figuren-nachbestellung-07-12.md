@@ -182,3 +182,29 @@ Der Deckel wurde nicht ausgeschöpft: 291 Generationen blieben unter den 800.
   - Kategorien 3 und 4: `kontaktbogen-blutfarben-klein.png`.
   - Kategorie 5: `kontaktbogen-nord-ohne-kader-1.png`, `-2.png`.
 - Alte Streifen zum Zurückspielen: `figuren-nachbestellung-07-12/alt/<slug>/`.
+
+## 9. Nachtrag: Lauf-Streifen (Folgeauftrag 07.12.)
+
+**Anlass:** Der Bahn-Agent fand in `walk`-Streifen Angriff, Zauber oder eine zweite Figur; Chris sah es bei Lumen Serene in der
+Staffel („greift an statt zu laufen“). Reparatur bestehender Animationen, keine Rückfrage nötig (Regel vom 21.11.).
+
+**Umfang:** 25 Streifen an 11 Figuren: Lumen Serene (S/O/N), Kelektros (S/O/N, Ost zeigte keinen Gehzyklus), Katniss (S/O/N,
+zweite Figur und Zauberkugeln), Waechterbot (S/O/N), Bearington (walk Süd/Nord), Reefstrike (S/O/N), Lyselith (walk2 Ost),
+Treantos (S/O/N), Italo-Delta (walk Nord, zweite Figur), Sister Ilora (Süd/Ost, Feuerringe) und **Rahel walk Ost** (D-P,
+leuchtender Lichtring in der ausgestreckten Hand wie ein Zauber, deshalb mitrepariert).
+
+**Texte** (`baue-lauf.py`): reine Gehzyklen, nur positiv formuliert: „walks forward with a calm steady walking cycle, … the
+weapon / wings / frying pan held still …, then returns to the starting pose. Only the figure moves, the air around it stays
+empty.“ Nord als Rückenfassung mit Rücken-Subjekt und -Pose. Keine Verneinung, kein Wort zu Angriff, Zauber oder Effekt.
+
+**Kosten:** **34 Generationen** (25 Bestellungen, 9 davon 2 wegen Canvas ab 96), Guthaben **2942,05 vor, 2908,05 nach** der
+Reparatur (`balance-lauf-vor.txt`, `lauf-protokoll.json` mit Job-IDs und `usage.generations`). Rahmen war 150. Gesamt dieser
+Nachbestellung damit **543 von 800**.
+
+**Prüfung:** Kontaktbogen `docs/design/figuren-nachbestellung-07-12/kontaktbogen-lauf.png` (links zwei Bilder des alten
+Streifens, rechts neu, jedes zweite Bild). **Alle 25 neuen Streifen sind saubere Gehzyklen**, in Nord überall der Rücken, keine
+zweite Figur. Bei Waechterbot walk Süd flackert in zwei Bildern ein kleiner cyanfarbener Stern an der Brust (Lichtpuls des
+Kerns, kein Angriff) – belassen. **Alle 25 übernommen**, Gruppen und Bildzahlen unverändert, deshalb ändern sich Index,
+Arten-Datei, Fußabdruck und `battle-mode.figuren.js` nicht (neu gebaut, kein Diff). `quellen.json` ergänzt
+(`nachbestellung_07_12.walk-<richtung>`). Tests (Wächter, arena-pixel-figuren, blut-effekte) 45 von 45 grün.
+Alte Streifen unter `figuren-nachbestellung-07-12/alt/<slug>/`.

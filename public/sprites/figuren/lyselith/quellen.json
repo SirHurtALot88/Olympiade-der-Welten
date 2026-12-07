@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk2-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7dd272fb-d951-4f1e-ac05-e7f87ae2033f",
+   "neue_gruppe": false,
+   "jobs": [
+    "907abae6-04e3-4784-9845-0be6c12031c2"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle, the big sword held still at her side, the red cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a blonde elf woman with pointed ears in golden plate armor and a long red cape, a big sword with green runes at her side"
+  }
+ }
+}
