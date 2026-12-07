@@ -1,0 +1,67 @@
+{
+  "morphobrick": {
+    "subjekt": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "subjekt_ruecken": "a huge dinosaur-like kaiju monster built from colorful toy building bricks, seen from behind: broad brick back, long brick tail, thick brick legs, the back of its blocky brick head",
+    "pose_ruecken": "standing on two thick brick legs with its back to the camera, tail behind it toward the viewer",
+    "walk": {"text": "stomps forward heavily on its thick brick legs, tail swaying, a few loose bricks rattling off its body, then returns to the starting pose",
+             "nord": "stomps forward away from the camera on its thick brick legs, tail swaying, loose bricks rattling off, then returns to the starting pose"},
+    "angriff": {"text": "rears back, opens its brick jaw wide and spits a burst of colorful bricks at an enemy in front, then returns to the starting pose",
+                "nord": "rears back and spits a burst of colorful bricks at an enemy beyond it at the top of the picture, then returns to the starting pose"},
+    "treffer": {"text": "recoils backward from a heavy hit, a few bricks knocked loose and flying off its body, then steadies",
+                "nord": "recoils from a heavy hit, a few bricks knocked loose and flying off its back, then steadies"},
+    "tod": {"text": "cracks apart and collapses, its whole body falling to pieces into a heap of scattered colorful toy bricks on the ground, the red eye going dark",
+            "nord": "cracks apart and collapses forward away from the camera, falling to pieces into a heap of scattered colorful toy bricks"}
+  },
+  "orkessa-glamcrusher": {
+    "subjekt": "a muscular female orc drag queen with green skin, long pink hair, gold earrings, dark lips, a shiny black latex corset and opera gloves, a fluffy red tulle tutu and black latex thigh-high boots",
+    "subjekt_ruecken": "a muscular green-skinned female orc seen from behind: long flowing pink hair down her back, the laced back of a black latex corset, black latex gloves, red tulle tutu, black latex thigh-high boots",
+    "pose_ruecken": "standing with her back to the camera, one hand on her hip",
+    "walk": {"text": "struts forward in a confident catwalk walk on her high-heeled latex boots, hips swaying, one hand on her hip, then returns to the starting pose",
+             "nord": "struts away from the camera in a confident catwalk walk on her high-heeled latex boots, hips swaying, pink hair bouncing, then returns to the starting pose"},
+    "angriff": {"text": "flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy in front, then returns to the starting pose",
+                "nord": "flips her long pink hair, then delivers a high kick with her black latex high-heeled boot at an enemy beyond her at the top of the picture, then returns to the starting pose"},
+    "treffer": {"text": "recoils backward from a heavy hit with an offended diva gasp, hand to her chest, then steadies and strikes a pose again",
+                "nord": "recoils from a heavy hit, her pink hair whipping, then steadies with a hand on her hip"},
+    "tod": {"text": "dramatically clutches her chest, swoons theatrically, sinks to her knees and collapses in a dramatic diva faint, red tutu spread around her, lying still",
+            "nord": "swoons theatrically, sinks to her knees and collapses forward away from the camera, face down, red tutu spread around her, lying still"}
+  },
+  "kaelthra": {
+    "subjekt": "a savage blood-soaked muscular barbarian woman with elf ears, wild dark hair, fur cape, fur loincloth and boots, a predator-tooth necklace, bloody claws, a furry tail, carrying a bloody wolf carcass over her shoulder",
+    "subjekt_ruecken": "a savage blood-soaked muscular barbarian woman seen from behind: wild dark hair, shaggy fur cape, furry tail, bloody arms and legs, fur boots, a bloody wolf carcass slung over her shoulder",
+    "pose_ruecken": "standing with her back to the camera, the bloody carcass over her shoulder",
+    "walk": {"text": "prowls forward with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose",
+             "nord": "prowls away from the camera with a heavy savage stride, the bloody carcass over her shoulder bouncing and dripping blood, then returns to the starting pose"},
+    "angriff": {"text": "swings the bloody animal carcass like a club and rakes her bloody claws at an enemy in front, blood spraying, then returns to the starting pose",
+                "nord": "swings the bloody animal carcass like a club and rakes her bloody claws at an enemy beyond her at the top of the picture, blood spraying, then returns to the starting pose"},
+    "treffer": {"text": "recoils backward from a heavy hit, blood spattering from her body, snarls and steadies",
+                "nord": "recoils from a heavy hit, blood spattering, then steadies"},
+    "tod": {"text": "is struck down: blood gushes from her chest and mouth, she drops the carcass, falls to her knees and collapses face down into a spreading pool of blood, lying still",
+            "nord": "is struck down: blood gushes out, she drops the carcass, falls to her knees and collapses forward away from the camera, face down into a spreading pool of blood, lying still"}
+  },
+  "korgo-velvetmane": {
+    "subjekt": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "subjekt_ruecken": "a massive bald green orc seen from behind: bald green head, black fur collar, back of a purple silk suit jacket, holding a black gold-knobbed cane in one hand and a cigar with smoke rising in the other",
+    "pose_ruecken": "standing with his back to the camera, leaning on his cane",
+    "walk": {"text": "strolls forward slowly in a leisurely boss swagger, leaning on his black gold-knobbed cane, puffing his cigar, then returns to the starting pose",
+             "nord": "strolls away from the camera slowly in a leisurely boss swagger, swinging his black cane, a wisp of cigar smoke rising, then returns to the starting pose"},
+    "angriff": {"text": "raises his black walking cane and smacks it down hard at an enemy in front, then puffs a cloud of cigar smoke, then returns to the starting pose",
+                "nord": "raises his black walking cane overhead and smacks it down hard at an enemy beyond him at the top of the picture, then returns to the starting pose"},
+    "treffer": {"text": "recoils backward from a heavy hit, his gold chains swinging and glasses askew, then steadies on his cane",
+                "nord": "recoils from a heavy hit, his big body jolting, then steadies on his cane"},
+    "tod": {"text": "clutches his chest, drops the cigar and the cane, gold chains rattling, staggers and topples heavily to the ground, lying still",
+            "nord": "drops the cigar and the cane, staggers and topples heavily forward away from the camera, face down, lying still"}
+  },
+  "mortadello": {
+    "subjekt": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "subjekt_ruecken": "a skeleton rider seen from behind: black hood and cap, back of a black hooded jacket, seated on an old dark scooter with a black PIZZA delivery box on the rear rack, a rusty scythe raised in one hand",
+    "pose_ruecken": "seated on the scooter with his back to the camera, the pizza box toward the viewer",
+    "walk": {"text": "rides forward on his old battered scooter, staying seated the whole time, small puffs of grey exhaust smoke from the back, headlight glowing, then returns to the starting pose",
+             "nord": "rides away from the camera on his old scooter, staying seated the whole time, small puffs of grey exhaust smoke toward the viewer, then returns to the starting pose"},
+    "angriff": {"text": "stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy in front, then returns to the starting pose",
+                "nord": "stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy beyond him at the top of the picture, then returns to the starting pose"},
+    "treffer": {"text": "recoils backward on his scooter from a heavy hit, the scooter wobbling and his bones rattling, then steadies",
+                "nord": "recoils on his scooter from a heavy hit, the scooter wobbling, then steadies"},
+    "tod": {"text": "the scooter tips over onto its side, he falls off and his skeleton bones fall apart and scatter on the ground next to the pizza box, lying still",
+            "nord": "the scooter tips over onto its side away from the camera, he falls off and his skeleton bones fall apart and scatter on the ground, lying still"}
+  }
+}

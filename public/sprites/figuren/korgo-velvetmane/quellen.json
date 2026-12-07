@@ -1,0 +1,105 @@
+{
+ "_hinweis": "Figur fuer player-2821-korgo-velvetmane (Chris 07.12.: 'bitte die mal alle bauen' / 'wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Protokolle und QS: docs/design/figuren-basis-07-12.md, docs/design/figuren-basis-07-12/korgo-velvetmane/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur korgo-velvetmane",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+  "job": "f2a488fd-7e13-455b-ac1b-cec18837d6d0",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/korgo-velvetmane.jpg",
+  "prompt": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+  "tag": "korgo-velvetmane",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ],
+  "verworfen": {
+   "character_id": "a353dd9d-4308-4de2-a279-145a1dfae9db",
+   "generationen": 10.0,
+   "tag": "korgo-velvetmane-superseded",
+   "grund": "Erstbestellung: Zigarre nur in Sued/Suedost winzig, Rauch kaum sichtbar, runde Goldbrille fehlt, Gehstock in West verdeckt."
+  }
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+  "jobs": {
+   "south": "c0bd1180-8c23-4cf4-b3b8-5beff3320a16",
+   "east": "ad1ddd4f-c41c-471d-a19c-727213c97a90",
+   "north": "d8b896ab-1984-4519-8370-9cfa2ed2fc57"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "strolls forward slowly in a leisurely boss swagger, leaning on his black gold-knobbed cane, puffing his cigar, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: strolls away from the camera slowly in a leisurely boss swagger, swinging his black cane, a wisp of cigar smoke rising, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77",
+  "jobs": {
+   "south": "4849d848-dd40-460f-862e-936389e090bc",
+   "east": "9cbaa530-5dc2-416d-877a-c682c2c43ecc",
+   "north": "d97ca228-30a0-4494-9990-e6acbdfc581d"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "raises his black walking cane and smacks it down hard at an enemy in front, then puffs a cloud of cigar smoke, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises his black walking cane overhead and smacks it down hard at an enemy beyond him at the top of the picture, then returns to the starting pose"
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "8e4cec68-dc72-4f68-a278-ab765e71c74e",
+  "jobs": {
+   "south": "eb39874b-8d4e-4f6a-9baa-3f46498b58ea",
+   "east": "d43cb3ca-f163-481b-8e6a-9a56cbacf558",
+   "north": "1f2b8b22-358e-42ea-9680-1bf87232ffa4"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils backward from a heavy hit, his gold chains swinging and glasses askew, then steadies on his cane",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, his big body jolting, then steadies on his cane"
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "58665863-9c01-40e7-9a96-01f893c8debf",
+  "jobs": {
+   "south": "6cded67d-dac8-4fd0-b91d-7816cb7b7c89",
+   "east": "182bb009-ea2c-4398-8ce7-5f7a0b2cef2d",
+   "north": "43126855-4f0d-4793-8067-28b1c0cc1aff"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "clutches his chest, drops the cigar and the cane, gold chains rattling, staggers and topples heavily to the ground, lying still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops the cigar and the cane, staggers and topples heavily forward away from the camera, face down, lying still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

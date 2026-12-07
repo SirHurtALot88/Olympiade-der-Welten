@@ -1,0 +1,333 @@
+{
+ "slug": "korgo-velvetmane",
+ "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "strolls forward slowly in a leisurely boss swagger, leaning on his black gold-knobbed cane, puffing his cigar, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:12:03",
+   "antwort": {
+    "background_job_ids": [
+     "c0bd1180-8c23-4cf4-b3b8-5beff3320a16",
+     "ad1ddd4f-c41c-471d-a19c-727213c97a90"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+   "jobs": [
+    "c0bd1180-8c23-4cf4-b3b8-5beff3320a16",
+    "ad1ddd4f-c41c-471d-a19c-727213c97a90"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: strolls away from the camera slowly in a leisurely boss swagger, swinging his black cane, a wisp of cigar smoke rising, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a massive bald green orc seen from behind: bald green head, black fur collar, back of a purple silk suit jacket, holding a black gold-knobbed cane in one hand and a cigar with smoke rising in the other",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with his back to the camera, leaning on his cane",
+    "animation_group_id": "c19f017c-341e-4d9e-acc6-feb992c3dba9"
+   },
+   "gesendet": "11:12:36",
+   "antwort": {
+    "background_job_ids": [
+     "d8b896ab-1984-4519-8370-9cfa2ed2fc57"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c19f017c-341e-4d9e-acc6-feb992c3dba9",
+   "jobs": [
+    "d8b896ab-1984-4519-8370-9cfa2ed2fc57"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "raises his black walking cane and smacks it down hard at an enemy in front, then puffs a cloud of cigar smoke, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:12:37",
+   "antwort": {
+    "background_job_ids": [
+     "4849d848-dd40-460f-862e-936389e090bc",
+     "9cbaa530-5dc2-416d-877a-c682c2c43ecc"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77",
+   "jobs": [
+    "4849d848-dd40-460f-862e-936389e090bc",
+    "9cbaa530-5dc2-416d-877a-c682c2c43ecc"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises his black walking cane overhead and smacks it down hard at an enemy beyond him at the top of the picture, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a massive bald green orc seen from behind: bald green head, black fur collar, back of a purple silk suit jacket, holding a black gold-knobbed cane in one hand and a cigar with smoke rising in the other",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with his back to the camera, leaning on his cane",
+    "animation_group_id": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77"
+   },
+   "gesendet": "11:12:40",
+   "antwort": {
+    "background_job_ids": [
+     "d97ca228-30a0-4494-9990-e6acbdfc581d"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "5ca2d6a0-60e5-4b7f-a64f-0bca63320e77",
+   "jobs": [
+    "d97ca228-30a0-4494-9990-e6acbdfc581d"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "recoils backward from a heavy hit, his gold chains swinging and glasses askew, then steadies on his cane",
+    "animation_name": "treffer",
+    "subject_description": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:12:41",
+   "antwort": {
+    "background_job_ids": [
+     "eb39874b-8d4e-4f6a-9baa-3f46498b58ea",
+     "d43cb3ca-f163-481b-8e6a-9a56cbacf558"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "8e4cec68-dc72-4f68-a278-ab765e71c74e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8e4cec68-dc72-4f68-a278-ab765e71c74e",
+   "jobs": [
+    "eb39874b-8d4e-4f6a-9baa-3f46498b58ea",
+    "d43cb3ca-f163-481b-8e6a-9a56cbacf558"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, his big body jolting, then steadies on his cane",
+    "animation_name": "treffer",
+    "subject_description": "a massive bald green orc seen from behind: bald green head, black fur collar, back of a purple silk suit jacket, holding a black gold-knobbed cane in one hand and a cigar with smoke rising in the other",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with his back to the camera, leaning on his cane",
+    "animation_group_id": "8e4cec68-dc72-4f68-a278-ab765e71c74e"
+   },
+   "gesendet": "11:13:14",
+   "antwort": {
+    "background_job_ids": [
+     "1f2b8b22-358e-42ea-9680-1bf87232ffa4"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "8e4cec68-dc72-4f68-a278-ab765e71c74e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8e4cec68-dc72-4f68-a278-ab765e71c74e",
+   "jobs": [
+    "1f2b8b22-358e-42ea-9680-1bf87232ffa4"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "clutches his chest, drops the cigar and the cane, gold chains rattling, staggers and topples heavily to the ground, lying still",
+    "animation_name": "tod",
+    "subject_description": "a massive bald green orc gangster boss with tusks, round gold glasses, a purple silk suit with black fur collar and bow tie, thick gold chains, holding a black gold-knobbed cane and a smoking cigar",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:13:46",
+   "antwort": {
+    "background_job_ids": [
+     "6cded67d-dac8-4fd0-b91d-7816cb7b7c89",
+     "182bb009-ea2c-4398-8ce7-5f7a0b2cef2d"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "58665863-9c01-40e7-9a96-01f893c8debf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "58665863-9c01-40e7-9a96-01f893c8debf",
+   "jobs": [
+    "6cded67d-dac8-4fd0-b91d-7816cb7b7c89",
+    "182bb009-ea2c-4398-8ce7-5f7a0b2cef2d"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops the cigar and the cane, staggers and topples heavily forward away from the camera, face down, lying still",
+    "animation_name": "tod",
+    "subject_description": "a massive bald green orc seen from behind: bald green head, black fur collar, back of a purple silk suit jacket, holding a black gold-knobbed cane in one hand and a cigar with smoke rising in the other",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with his back to the camera, leaning on his cane",
+    "animation_group_id": "58665863-9c01-40e7-9a96-01f893c8debf"
+   },
+   "gesendet": "11:13:48",
+   "antwort": {
+    "background_job_ids": [
+     "43126855-4f0d-4793-8067-28b1c0cc1aff"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "58665863-9c01-40e7-9a96-01f893c8debf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "58665863-9c01-40e7-9a96-01f893c8debf",
+   "jobs": [
+    "43126855-4f0d-4793-8067-28b1c0cc1aff"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 4245.41008651042,
+ "summe_animationen": 12.0,
+ "balance_nachher": 4211.41008651042
+}

@@ -1,0 +1,333 @@
+{
+ "slug": "morphobrick",
+ "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "stomps forward heavily on its thick brick legs, tail swaying, a few loose bricks rattling off its body, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:46:08",
+   "antwort": {
+    "background_job_ids": [
+     "e0600999-5a00-480b-8091-3d2aec27edb1",
+     "260edb53-e3dd-4d8b-b46a-94b4b72f06ff"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+   "jobs": [
+    "e0600999-5a00-480b-8091-3d2aec27edb1",
+    "260edb53-e3dd-4d8b-b46a-94b4b72f06ff"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps forward away from the camera on its thick brick legs, tail swaying, loose bricks rattling off, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge dinosaur-like kaiju monster built from colorful toy building bricks, seen from behind: broad brick back, long brick tail, thick brick legs, the back of its blocky brick head",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on two thick brick legs with its back to the camera, tail behind it toward the viewer",
+    "animation_group_id": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67"
+   },
+   "gesendet": "10:46:11",
+   "antwort": {
+    "background_job_ids": [
+     "7cbe5bab-1b30-4e52-9e15-c93fb3e1a090"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "da7e12c6-52d8-4c41-99a4-cbe10b67ba67",
+   "jobs": [
+    "7cbe5bab-1b30-4e52-9e15-c93fb3e1a090"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "rears back, opens its brick jaw wide and spits a burst of colorful bricks at an enemy in front, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:46:13",
+   "antwort": {
+    "background_job_ids": [
+     "78eafc14-efeb-4836-8649-0c759e83486a",
+     "1a48e901-2be3-4482-b87d-acccdee03c41"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "36b00002-15a5-454c-a318-6a56efb9caf4",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "36b00002-15a5-454c-a318-6a56efb9caf4",
+   "jobs": [
+    "78eafc14-efeb-4836-8649-0c759e83486a",
+    "1a48e901-2be3-4482-b87d-acccdee03c41"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: rears back and spits a burst of colorful bricks at an enemy beyond it at the top of the picture, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a huge dinosaur-like kaiju monster built from colorful toy building bricks, seen from behind: broad brick back, long brick tail, thick brick legs, the back of its blocky brick head",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on two thick brick legs with its back to the camera, tail behind it toward the viewer",
+    "animation_group_id": "36b00002-15a5-454c-a318-6a56efb9caf4"
+   },
+   "gesendet": "10:46:15",
+   "antwort": {
+    "background_job_ids": [
+     "fceade24-379d-4c56-9e53-5f61f60ea732"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "36b00002-15a5-454c-a318-6a56efb9caf4",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "36b00002-15a5-454c-a318-6a56efb9caf4",
+   "jobs": [
+    "fceade24-379d-4c56-9e53-5f61f60ea732"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "recoils backward from a heavy hit, a few bricks knocked loose and flying off its body, then steadies",
+    "animation_name": "treffer",
+    "subject_description": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:46:17",
+   "antwort": {
+    "background_job_ids": [
+     "03609ff6-e295-42b4-938d-f210c6d0d41e",
+     "a4ddf5bc-2935-4ca3-8269-f9fe5e38e03f"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "59c95ab5-11d9-46a4-a279-5274450602f8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "59c95ab5-11d9-46a4-a279-5274450602f8",
+   "jobs": [
+    "03609ff6-e295-42b4-938d-f210c6d0d41e",
+    "a4ddf5bc-2935-4ca3-8269-f9fe5e38e03f"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils from a heavy hit, a few bricks knocked loose and flying off its back, then steadies",
+    "animation_name": "treffer",
+    "subject_description": "a huge dinosaur-like kaiju monster built from colorful toy building bricks, seen from behind: broad brick back, long brick tail, thick brick legs, the back of its blocky brick head",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on two thick brick legs with its back to the camera, tail behind it toward the viewer",
+    "animation_group_id": "59c95ab5-11d9-46a4-a279-5274450602f8"
+   },
+   "gesendet": "10:46:19",
+   "antwort": {
+    "background_job_ids": [
+     "73dc9deb-d1e7-42df-b956-a7d745776148"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "59c95ab5-11d9-46a4-a279-5274450602f8",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "59c95ab5-11d9-46a4-a279-5274450602f8",
+   "jobs": [
+    "73dc9deb-d1e7-42df-b956-a7d745776148"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "cracks apart and collapses, its whole body falling to pieces into a heap of scattered colorful toy bricks on the ground, the red eye going dark",
+    "animation_name": "tod",
+    "subject_description": "a huge furious dinosaur-like kaiju monster built from colorful red, blue, yellow, black, grey and green toy building bricks, with a jaw of brick teeth, one glowing red eye and clawed brick hands",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "10:46:21",
+   "antwort": {
+    "background_job_ids": [
+     "6a66b988-eaaa-4e40-ba14-a392d627d46d",
+     "055ac20a-42ec-4c0a-9107-180b9f9b9b1f"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "f94f1a03-811f-4e22-b266-5070a360e431",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f94f1a03-811f-4e22-b266-5070a360e431",
+   "jobs": [
+    "6a66b988-eaaa-4e40-ba14-a392d627d46d",
+    "055ac20a-42ec-4c0a-9107-180b9f9b9b1f"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "42ab1de6-341f-44b4-aa7e-4fa0ca49140a",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: cracks apart and collapses forward away from the camera, falling to pieces into a heap of scattered colorful toy bricks",
+    "animation_name": "tod",
+    "subject_description": "a huge dinosaur-like kaiju monster built from colorful toy building bricks, seen from behind: broad brick back, long brick tail, thick brick legs, the back of its blocky brick head",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on two thick brick legs with its back to the camera, tail behind it toward the viewer",
+    "animation_group_id": "f94f1a03-811f-4e22-b266-5070a360e431"
+   },
+   "gesendet": "10:46:53",
+   "antwort": {
+    "background_job_ids": [
+     "1689789b-e04d-4318-a64c-2c03af8a2c18"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "f94f1a03-811f-4e22-b266-5070a360e431",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f94f1a03-811f-4e22-b266-5070a360e431",
+   "jobs": [
+    "1689789b-e04d-4318-a64c-2c03af8a2c18"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 4380.41008651042,
+ "summe_animationen": 21.0,
+ "balance_nachher": 4358.41008651042
+}
