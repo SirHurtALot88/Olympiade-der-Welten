@@ -13,6 +13,7 @@
  * Mehrspieler: `teamId` ist das AKTIVE Team (`activeManagerTeamId`); geschrieben wird nur dort und nur ueber `onAktion` (POST
  * /api/ausruestung, Besitzpruefung auf dem Server). Fremde Teams sind lesbar: nur Getragenes, das Lager bleibt verdeckt.
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
@@ -392,7 +393,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
     );
   })();
 
-  const rolle = spieler ? `${spieler.className} · ${spieler.race}` : "";
+  const rolle = spieler ? <><KlassenFarbTag className={spieler.className} mitAchse={false} /> · {spieler.race}</> : null;
 
   if (!hatTeamDaten || !spielerId || !spieler || !spielerZeile) {
     return (
@@ -453,7 +454,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                   <span>
                     <b>{z.name}</b>
                     <small>
-                      <u>{z.klasse}</u> · {z.aufgestelltIn ? <em>aufgestellt {disz.find((d) => d.id === z.aufgestelltIn)?.name}</em> : eigen ? "Bank" : ""}
+                      <u><KlassenFarbTag className={z.klasse} mitAchse={false} /></u> · {z.aufgestelltIn ? <em>aufgestellt {disz.find((d) => d.id === z.aufgestelltIn)?.name}</em> : eigen ? "Bank" : ""}
                     </small>
                   </span>
                 </span>
@@ -482,7 +483,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
       <section className={`pan ${achseVon(spieler)}`} aria-label="Spieler" data-testid="spieler-mitte">
         <div className="pk">
           <h2>{spieler.name}</h2>
-          <span className="marke">{spieler.className}</span>
+          <span className="marke"><KlassenFarbTag className={spieler.className} mitAchse={false} /></span>
           <span className="hin">{rolle}</span>
           <span className="sp" />
           <span className="hin">
@@ -499,7 +500,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
             <div className="ausr2-nm">
               {spieler.name}
               <small>
-                <u>{spieler.className}</u> · {platzTextKopf}
+                <u><KlassenFarbTag className={spieler.className} mitAchse={false} /></u> · {platzTextKopf}
               </small>
             </div>
           </div>

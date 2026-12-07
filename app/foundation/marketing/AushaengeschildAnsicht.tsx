@@ -7,6 +7,7 @@
  * Alle Zahlen kommen aus `gesichtKandidaten` (dieselbe Rechnung wie die KI-Wahl und die Buchung). Geschrieben wird nur ueber den Server
  * (`POST /api/marketing`, Schreibpruefung am Team); andere Menschen sehen die Seite des aktiven Teams nur, wenn es ihr eigenes ist.
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -176,7 +177,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                     <b>{p?.name ?? k.playerId}</b>
                     <small>
                       <i className="mk-kl" />
-                      {p?.className} · {p?.race}
+                      <KlassenFarbTag className={p?.className} mitAchse={false} /> · {p?.race}
                       {k.playerId === ki ? <span className="mk-marke is-neu">KI-WAHL</span> : null}
                       {k.playerId === vorsaison ? <span className="mk-marke">VORSAISON</span> : null}
                       {fest ? <span className="mk-marke is-po">{gewaehlt?.von === "ki" ? "KI" : "AUSHÄNGESCHILD"} · GESPERRT</span> : null}
@@ -247,7 +248,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
               <h4>Vorlieben wachsen</h4>
               <p className="mk-klein">
                 {zweiteSaison
-                  ? <>Zweite Saison in Folge. Nach dem Saisonwechsel zählt die Klasse <b>{spieler?.className}</b> zu den Vorlieben der Fans (ein Zugang je Team, nur Klassen; ein neuer ersetzt den früheren).</>
+                  ? <>Zweite Saison in Folge. Nach dem Saisonwechsel zählt die Klasse <b><KlassenFarbTag className={spieler?.className} mitAchse={false} /></b> zu den Vorlieben der Fans (ein Zugang je Team, nur Klassen; ein neuer ersetzt den früheren).</>
                   : vorsaison
                     ? <>Anderes Gesicht als in der Vorsaison ({kader.get(vorsaison)?.name ?? "früherer Spieler"}): der Zähler beginnt neu bei 1 von 2.</>
                     : <>Erste Wahl dieses Teams: Zähler 1 von 2.</>}
@@ -256,7 +257,7 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
                 <i className={zweiteSaison ? "is-ok" : "is-an"} />
                 <i className={zweiteSaison ? "is-an" : ""} />
                 <span>{zweiteSaison ? "Saison 2 von 2" : "Saison 1 von 2"}</span>
-                {vorlieben ? <span className="ag-hat">Gewachsen: {vorlieben.klasse} (seit {vorlieben.seitSaisonId.replace(/\D+/g, "") ? `S${vorlieben.seitSaisonId.replace(/\D+/g, "")}` : vorlieben.seitSaisonId})</span> : null}
+                {vorlieben ? <span className="ag-hat">Gewachsen: <KlassenFarbTag className={vorlieben.klasse} mitAchse={false} /> (seit {vorlieben.seitSaisonId.replace(/\D+/g, "") ? `S${vorlieben.seitSaisonId.replace(/\D+/g, "")}` : vorlieben.seitSaisonId})</span> : null}
               </div>
             </div>
             <div className="mk-frage ag-kachel">

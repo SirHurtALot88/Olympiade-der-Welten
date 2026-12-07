@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, type CSSProperties } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -192,7 +193,7 @@ export default function TeamVertraege({
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={ik} alt="" width={16} height={16} loading="lazy" />
                               ) : null}
-                              {z.className}
+                              <KlassenFarbTag className={z.className} mitAchse={false} />
                             </span>
                             {z.race ? (
                               <span className="tsm-rs">

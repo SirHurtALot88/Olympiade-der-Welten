@@ -9,6 +9,7 @@
  * Fremde Spieler gibt es hier nicht; ihre Marketability steht als Spalte im Transfermarkt (mit Scouting-Nebel).
  */
 
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
@@ -214,7 +215,7 @@ function KaderTabelle({
               <b>{z.name}</b>
               <small>
                 <i className="mk-kl" />
-                {z.className} · {z.race}
+                <KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}
                 {z.istGesicht ? <Marke text="GESICHT" art="neu" /> : null}
                 {z.ergebnis.verletztHalb ? <Marke text="VERLETZT" art="ne" /> : null}
               </small>
@@ -363,7 +364,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
   return (
     <div className="mk-kb" data-testid="mk-kontext-spieler">
       <div className="mk-kopf">
-        <span className="gk">{z.className} · {z.race}</span>
+        <span className="gk"><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}</span>
         <h3>{z.name}</h3>
         <p className="mk-traits">{z.traits.length ? z.traits.map((t) => <Marke key={t} text={t} />) : <Marke text="KEINE TRAITS" art="leer" />}</p>
       </div>
