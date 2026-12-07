@@ -48,6 +48,7 @@ import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
+import { nebelKasseFuerBrowser, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
 
 /**
  * Room-write context a caller may attach to a team-scoped gameplay action so it can be
@@ -310,7 +311,8 @@ function loadSqliteResponse(
     save: serializeSave({
       ...save,
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
-      gameState: spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId),
+      // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
+      gameState: nebelKasseFuerBrowser(spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId), ownerId),
     }),
     saves: finalResponseModeSaves.map(serializeSaveSummary),
     _meta: {
@@ -404,7 +406,14 @@ export async function PUT(request: Request) {
   }
 
   // Der Browser kennt nur die eigenen Lager: der Besitz des Servers gilt, nie der des Clients (lib/ausruestung/ausruestung-sicht.ts).
-  const rehydratedGameState = uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState);
+  // Ebenso die Finanzfelder nicht verwalteter Teams (Nebel-Kasse Schritt 3): der Browser bekommt dort nur Stufenzahlen, geschrieben wird nie
+  // eine fremde Kasse vom Client. Verwalter = Besitz laut Server-Spielstand und angemeldete Sitzung, nie ein Feld aus dem Body.
+  const schreibBesitzer = await resolveAuthoritativeWriteOwnerId();
+  const rehydratedGameState = uebernehmeServerKassen(
+    uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState),
+    existing.gameState,
+    schreibBesitzer,
+  );
   const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);
   const preparedGameState = body.materializeSeasonDerivations
     ? withPersistedSeasonDerivations(nextGameState)
