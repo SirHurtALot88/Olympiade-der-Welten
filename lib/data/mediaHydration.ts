@@ -2,7 +2,8 @@
 // Bewusst NICHT in mediaAssets.ts: das wird von ~70 Client-Komponenten importiert, und die Tabelle
 // gehoerte dadurch in jedes Browser-Paket (Messung 06.12., docs/design/bundle-groessen-06-12.md).
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { attachPlayerPortraitPath, attachTeamLogoPath } from "@/lib/data/mediaAssets";
+import { attachTeamLogoPath } from "@/lib/data/mediaAssets";
+import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { hydratePlayersWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
 import { repairImportedPlayerData } from "@/lib/data/playerImportRepairs";
 

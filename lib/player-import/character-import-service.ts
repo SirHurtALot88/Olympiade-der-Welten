@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { Player, PlayerGeneratorAttributes } from "@/lib/data/olyDataTypes";
 import { leiteVorlaeufigeHoeheAb } from "@/lib/player-generator/provisional-height";
-import { attachPlayerPortraitPath } from "@/lib/data/mediaAssets";
+import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { hydratePlayerWithAttributeSheet } from "@/lib/data/playerAttributeSheetData";
 import { loadImportedPlayerStats } from "@/lib/data/playerStatsAdapter";
 import { calculateImportedPlayerEconomy } from "@/lib/player-formulas/imported-player-economy";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/training/class-progression-config";
 import { getTransfermarktTierFromPoints } from "@/lib/market/transfermarkt-sheet-stats";
 import { rebuildLeagueDisciplineRatings } from "@/lib/player-formulas/discipline-rating-engine";
+import { writePortraitIdList } from "@/lib/player-import/portrait-id-list";
 
 const ATTRIBUTE_KEYS: Array<keyof PlayerGeneratorAttributes> = [
   "power",
@@ -341,6 +342,8 @@ export function upsertCharacterInGeneratedCatalog(result: CharacterImportResult)
     const portraitMap = JSON.parse(readFileSync(portraitMapPath, "utf8")) as Record<string, string>;
     portraitMap[result.player.id] = result.player.portraitPath;
     writeFileSync(portraitMapPath, `${JSON.stringify(portraitMap, null, 2)}\n`, "utf8");
+    // Browser-Id-Liste mitführen (sonst schlägt tests/portrait-id-list.test.ts an).
+    writePortraitIdList(portraitMap, path.resolve(process.cwd(), "data/generated/player-portrait-ids.json"));
   }
 
   return {

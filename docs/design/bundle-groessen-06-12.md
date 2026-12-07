@@ -71,10 +71,36 @@ Zwei Datenblöcke steckten im Browser-Paket:
 
 ## Restposten (Plan, nicht gebaut)
 
-- `player-portrait-map.json` (0,4 MB, ~420 KB roh; Werte sind alte Mac-Pfade) steckt weiter in `mediaAssets.ts`/Chunk 6268 (471 KB). Der Browser braucht nur, **ob** eine Spieler-Id in der Karte steht (dann `/api/media/player-portrait/<id>`). Idee: ein Skript erzeugt nur die Id-Liste (ca. 100 KB), der Server behält die volle Karte (`attachPlayerPortraitPath`, `/api/media/...`).
+- ~~`player-portrait-map.json`~~ erledigt am 07.12., siehe Abschnitt unten.
 - `/foundation` liegt bei etwa 4,9 MB roh: `page-*.js` (FoundationPageClient, 965 KB) und ein gemeinsamer Chunk (1,1 MB). Die Treemap (`ANALYZE=1`) zeigt, was darin steckt; Kandidaten sind die Tab-Seiten, die per `next/dynamic` erst beim Öffnen laden.
 - `oly-player-groesse.json` (über `playerSizeData.ts`, Arena-Adapter) wurde nicht gemessen.
 
 ## Sichtprüfung (Produktions-Build auf einer Kopie des Live-Spielstands `new-game-1795114260527-nzr0z9`, 1920×1080)
 
 `start-1920.png`, `kader-1920.png`, `transfermarkt-1920.png`, `spieler-1920.png`, `spielerprofil-1920.png`, `einsatzliste-1920.png` in `docs/design/bundle-spielerdaten-06-12/`. Porträts und Werte sichtbar (Kader, Spielerliste, Profil mit zwölf Attributen, Transfermarkt, Einsatzliste), keine defekten Bilder (`naturalWidth == 0`: 0), **keine Konsolenfehler**.
+
+## Porträt-Karte aus dem Browser-Paket (07.12.)
+
+Branch `claude/portrait-karte-bundle-07-12`. `player-portrait-map.json` (421 KB, Werte alte Mac-Pfade) steckte über `mediaAssets.ts` in Chunk 8990 (471 KB), der auf jeder Seite geladen wurde.
+
+- **Neu:** `data/generated/player-portrait-ids.json` (2980 sortierte Spieler-Ids, 70 KB, keine Pfade), erzeugt mit `npm run portraits:ids` (`scripts/generate-portrait-id-list.ts`, Kern `lib/player-import/portrait-id-list.ts`).
+- **Client** (`lib/data/mediaAssets.ts`) liest nur Id-Liste plus die vier Handüberschreibungen (`lib/data/playerPortraitOverrides.ts`, klein) und entscheidet damit, ob `/api/media/player-portrait/<id>` gilt. `getMediaMappingSummary` zählt dieselbe Menge wie zuvor.
+- **Server** (`lib/data/playerPortraitMap.ts`, volle Karte plus Überschreibungen): `getPlayerPortraitPathById` (API-Route), `attachPlayerPortraitPath` (`mediaHydration`, `playerStatsAdapter`, Charakter-Import). Kein Client-Modul importiert es.
+- **Wächter** `tests/portrait-id-list.test.ts`: Liste muss der vollen Karte entsprechen (sonst rot mit Hinweis auf `npm run portraits:ids`), Handüberschreibungen sichtbar, keine Datei unter `components/`, `app/foundation/`, `hooks/` zieht die volle Karte. Der Charakter-Import (`upsertCharacterInGeneratedCatalog`) schreibt die Liste mit. Wer die Karte von Hand ändert, ruft `npm run portraits:ids`.
+- Verhalten unverändert: gleiche URLs, gleiche Porträts, Wertung nicht berührt.
+
+### Vorher/nachher (Prod-Build, `node scripts/miss-bundle-groessen.mjs`)
+
+| Seite | vorher roh (KB) | vorher gzip (KB) | nachher roh (KB) | nachher gzip (KB) | Ersparnis roh |
+|---|---|---|---|---|---|
+| `/foundation` | 4890 | 1281 | 4558 | 1263 | -332 KB (6,8 %) |
+| `/foundation/legacy-resolve-lab` | 4915 | 1288 | 4583 | 1269 | -332 KB |
+| `/foundation/transfermarkt-lab` | 4904 | 1286 | 4573 | 1267 | -331 KB |
+| `/dev-arena` | 1165 | 273 | 833 | 254 | -332 KB (28 %) |
+| `/login`, `/`, `/room/[roomCode]` | 1025 / 1023 | 234 / 233 | 694 / 692 | 216 / 215 | -331 KB (32 %) |
+
+Der gemeinsame Chunk fiel von 471 KB (8990) auf 142 KB (7324, nur Id-Liste und Medienfunktionen); die volle Karte (`Mark VI Cardgame/Spieler/…`) kommt in keinem Client-Chunk mehr vor.
+
+### Sichtprüfung
+
+Prod-Build auf Kopie des Live-Abbilds (`new-game-1795114260527-nzr0z9`), 1920×1080: Kader, Spielerliste, Transfermarkt, Einsatzliste (`docs/design/bundle-portraitkarte-07-12/`). 68 Porträt-Bilder, `naturalWidth == 0`: 0, Konsolenfehler: 0.
