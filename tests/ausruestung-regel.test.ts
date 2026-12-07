@@ -44,15 +44,15 @@ describe("Ausruestungs-Regel: Schalter", () => {
     for (const w of ["aus", "0", "false", "OFF", "nein", "aus-sofort"]) expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe("aus");
     for (const w of ["attribute", "schmiede", "effekte"]) {
       expect(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), w).toBe(w);
-      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), {})).toEqual({ besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+      expect(regelAusSchalter(ausruestungSchalter({ OLY_AUSRUESTUNG: w }), {})).toEqual({ besitz: true, wirkung: "attribute", schmiede: 0, effekte: "aus", deckel: 8, regler: 0.35 });
     }
-    expect(BESITZ).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
-    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 1 });
+    expect(BESITZ).toEqual({ besitz: true, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 0.35 });
+    expect(AUS).toEqual({ besitz: false, wirkung: "keine", schmiede: 0, effekte: "aus", deckel: 8, regler: 0.35 });
   });
 
   it("Deckel und Regler aus der Umgebung (nur gueltige Zahlen), sonst Vorgabe 8 und 1,0", () => {
     expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "6", OLY_AUSRUESTUNG_REGLER: "0,5" })).toMatchObject({ deckel: 6, regler: 0.5 });
-    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "abc", OLY_AUSRUESTUNG_REGLER: "99" })).toMatchObject({ deckel: 8, regler: 1 });
+    expect(regelAusSchalter("attribute", { OLY_AUSRUESTUNG_DECKEL: "abc", OLY_AUSRUESTUNG_REGLER: "99" })).toMatchObject({ deckel: 8, regler: 0.35 });
   });
 
   it("Notbremse nur bei aus-sofort", () => {
@@ -119,5 +119,21 @@ describe("Ausruestungs-Regel: Stempel beim Laden", () => {
     expect(ausruestungRegelFuer(g, "md-1", { OLY_AUSRUESTUNG: "aus-sofort" })).toEqual(AUS);
     expect(ausruestungBesitzAktiv(g, {})).toBe(true);
     expect(ausruestungBesitzAktiv(g, { OLY_AUSRUESTUNG: "aus-sofort" })).toBe(false);
+  });
+});
+
+describe("Ausruestungs-Regel: Regler 0,35 (Chris 07.12., Messung #1987)", () => {
+  it("neuer Standard 0,35; ein laufender Stempel mit Regler 1,0 bekommt ab dem naechsten offenen Spieltag einen Wechsel, gebuchte behalten 1,0", () => {
+    expect(regelAusSchalter("attribute", {}).regler).toBe(0.35);
+    const alt = { seasonId: "s1", wechsel: [{ ab: null, ...regelAusSchalter("attribute", { OLY_AUSRUESTUNG_REGLER: "1" }) }] };
+    const neu = ausruestungRegelStempelNachLaden(spielstand(["md-1"], alt), "attribute", {});
+    const gs = spielstand(["md-1"], neu);
+    expect(ausruestungRegelFuer(gs, "md-1", {}).regler).toBe(1);
+    expect(ausruestungRegelFuer(gs, "md-2", {}).regler).toBe(0.35);
+  });
+  it("Wechsel ohne Regler-Feld (vor 07.12.) gelten mit 1,0, nicht mit dem neuen Standard", () => {
+    const { regler: _r, ...ohneRegler } = regelAusSchalter("attribute", {});
+    const stempel = { seasonId: "s1", wechsel: [{ ab: null, ...ohneRegler }] };
+    expect(ausruestungRegelFuer(spielstand(["md-1"], stempel), "md-1", {}).regler).toBe(1);
   });
 });

@@ -16,7 +16,7 @@
  *   "aus"                      keine Ausruestung (ab dem naechsten gewerteten Spieltag; Besitz bleibt im Spielstand liegen)
  *   "schmiede" | "effekte"     Phase 3/4, noch nicht gebaut: wirken wie "attribute"
  *   "aus-sofort"               Notbremse: ab sofort aus, auch fuer den laufenden Spieltag (kein Wechsel, kein Stempel noetig)
- * Dazu (Phase 2, Entscheidungen 2 und 3 vom 06.12.): `OLY_AUSRUESTUNG_DECKEL` (Standard 8) und `OLY_AUSRUESTUNG_REGLER` (Standard 1,0)
+ * Dazu (Phase 2, Entscheidungen 2 und 3 vom 06.12.): `OLY_AUSRUESTUNG_DECKEL` (Standard 8) und `OLY_AUSRUESTUNG_REGLER` (Standard 0,35 seit 07.12., Chris nach der Regler-Messung #1987; vorher 1,0)
  * gehen beim naechsten Wechsel in den Stempel; der Regler ist der Hebel, an dem nach der Messung gedreht wird.
  *
  * Ohne angelegte Teile bleibt der Wertungs-Fingerabdruck unveraendert (der Aufschlag ist dann 0 und wird gar nicht addiert).
@@ -29,7 +29,9 @@ export type AusruestungSchalter = "aus" | "besitz" | "attribute" | "schmiede" | 
 export const AUSRUESTUNG_SCHALTER_VORGABE: AusruestungSchalter = "attribute";
 
 export const AUSRUESTUNG_DECKEL_VORGABE = 8;
-export const AUSRUESTUNG_REGLER_VORGABE = 1;
+export const AUSRUESTUNG_REGLER_VORGABE = 0.35;
+/** Wechsel im Stempel ohne `regler`-Feld stammen aus der Zeit vor 0,35 und galten mit 1,0 – gebuchte Spieltage behalten ihre Zahl. */
+export const AUSRUESTUNG_REGLER_OHNE_FELD = 1;
 
 /** Die Regel eines Spieltags samt Zahlen (Deckel, Regler sind immer gesetzt). */
 export type AusruestungRegelGilt = Omit<AusruestungRegelWechsel, "ab" | "deckel" | "regler"> & { deckel: number; regler: number };
@@ -94,7 +96,7 @@ function gleicheRegel(a: RegelOhneAb, b: RegelOhneAb): boolean {
     a.schmiede === b.schmiede &&
     a.effekte === b.effekte &&
     (a.deckel ?? AUSRUESTUNG_DECKEL_VORGABE) === (b.deckel ?? AUSRUESTUNG_DECKEL_VORGABE) &&
-    (a.regler ?? AUSRUESTUNG_REGLER_VORGABE) === (b.regler ?? AUSRUESTUNG_REGLER_VORGABE)
+    (a.regler ?? AUSRUESTUNG_REGLER_OHNE_FELD) === (b.regler ?? AUSRUESTUNG_REGLER_OHNE_FELD)
   );
 }
 
@@ -185,7 +187,7 @@ export function ausruestungRegelFuer(
     schmiede: regel.schmiede,
     effekte: regel.effekte,
     deckel: regel.deckel ?? AUSRUESTUNG_DECKEL_VORGABE,
-    regler: regel.regler ?? AUSRUESTUNG_REGLER_VORGABE,
+    regler: regel.regler ?? AUSRUESTUNG_REGLER_OHNE_FELD,
   };
 }
 
