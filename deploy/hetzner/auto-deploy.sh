@@ -39,7 +39,27 @@ GEBAUT="$(cat "$STAND_DATEI" 2>/dev/null || true)"
 # Erster Lauf mit dieser Logik: ohne Datei gilt der heutige HEAD als gebaut (Verhalten wie vorher).
 if [ -z "$GEBAUT" ]; then GEBAUT="$LOCAL"; echo "$GEBAUT" > "$STAND_DATEI" 2>/dev/null || true; fi
 
-if [ "$LOCAL" = "$REMOTE" ] && [ "$GEBAUT" = "$REMOTE" ]; then
+# LEC (07.12.2026): eigener Stand = der letzte Commit, der apps/LEC/ beruehrt. Das Image dazu baut GitHub Actions
+# (.github/workflows/lec-image.yml, Tag sha-<dieser Commit>); hier wird es nur gezogen. Unabhaengig vom Oly-Stand, damit
+# ein LEC-Deploy, der noch auf sein Image wartet, beim naechsten Cron-Lauf weiterlaeuft, auch wenn Oly laengst fertig ist.
+LEC_IMAGE_REPO="ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app"
+LEC_STAND_DATEI="${OLY_DEPLOY_LEC_STAND_DATEI:-/var/lib/oly-deploy/lec-app-gebaut}"
+LEC_WARTE_DATEI="${OLY_DEPLOY_LEC_WARTE_DATEI:-/var/lib/oly-deploy/lec-app-warte}"
+LEC_FEHL_DATEI="${OLY_DEPLOY_LEC_FEHL_DATEI:-/var/lib/oly-deploy/lec-app-fehlversuch}"
+LEC_SOLL="$(git log -1 --format=%H "$REMOTE" -- apps/LEC 2>/dev/null || true)"
+LEC_IST="$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)"
+# Erster Lauf ohne Datei: der heutige Stand gilt als gebaut (kein erzwungener Neubau).
+if [ -z "$LEC_IST" ] && [ -n "$LEC_SOLL" ]; then LEC_IST="$LEC_SOLL"; echo "$LEC_IST" > "$LEC_STAND_DATEI" 2>/dev/null || true; fi
+lec_gedrosselt() {
+  # Derselbe LEC-Stand ist vor weniger als einer Stunde gescheitert: nicht alle fuenf Minuten neu versuchen.
+  local sha zeit
+  [ -f "$LEC_FEHL_DATEI" ] || return 1
+  read -r sha zeit < "$LEC_FEHL_DATEI" || return 1
+  [ "${sha:-}" = "$LEC_SOLL" ] && [ $(( $(date +%s) - ${zeit:-0} )) -lt 3600 ]
+}
+lec_offen() { [ -n "$LEC_SOLL" ] && [ "$LEC_IST" != "$LEC_SOLL" ] && ! lec_gedrosselt; }
+
+if [ "$LOCAL" = "$REMOTE" ] && [ "$GEBAUT" = "$REMOTE" ] && ! lec_offen; then
   # Nichts Neues — still beenden (kein Log-Spam)
   exit 0
 fi
@@ -100,10 +120,9 @@ else
   DATEIEN="(unbekannter Stand, alles bauen)"
 fi
 LEC_MUSTER='^(apps/LEC/|docs/enterich-cards/)'
-LEC_BERUEHRT=0
 OLY_BERUEHRT=0
-if grep -q -E "$LEC_MUSTER" <<<"$DATEIEN"; then LEC_BERUEHRT=1; fi
-if grep -q -v -E "$LEC_MUSTER" <<<"$DATEIEN"; then OLY_BERUEHRT=1; fi
+# Leerer Diff (Oly-Stand schon gebaut, der Lauf kommt nur wegen eines wartenden LEC-Deploys): Oly nicht anfassen.
+if [ -n "$DATEIEN" ] && grep -q -v -E "$LEC_MUSTER" <<<"$DATEIEN"; then OLY_BERUEHRT=1; fi
 
 compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 
@@ -113,7 +132,6 @@ compose() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 # Rueckfall: OLY_DEPLOY_LOKAL_BAUEN=1 in deploy/hetzner/.env baut wieder lokal (altes Verhalten).
 IMAGE_REPO="ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app"
 WARTE_DATEI="${OLY_DEPLOY_WARTE_DATEI:-/var/lib/oly-deploy/oly-app-warte}"
-LEC_STAND_DATEI="${OLY_DEPLOY_LEC_STAND_DATEI:-/var/lib/oly-deploy/lec-app-gebaut}"
 WARTE_MAX_SEKUNDEN=1200
 LOKAL_BAUEN="${OLY_DEPLOY_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LOKAL_BAUEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" || true)}"
 
@@ -169,21 +187,69 @@ else
   echo "$REMOTE" > "$STAND_DATEI" 2>/dev/null || true
 fi
 
-# Wiederholungslaeufe (oly-app wartet auf das Image) bauen lec-app nicht jedes Mal neu.
-if [ "$LEC_BERUEHRT" = "1" ] && [ "$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)" = "$REMOTE" ]; then
-  log "lec-app: Stand ${REMOTE:0:7} bereits gebaut."
-elif [ "$LEC_BERUEHRT" = "1" ]; then
-  log "LEC-relevante Aenderungen -- baue und starte lec-app neu ..."
+# lec-app (07.12.2026): Image aus GHCR statt Server-Build. Vorher baute der Server LEC bei jedem LEC-Merge selbst
+# (`npm ci` + `next build`, gut 3,5 Minuten Volllast) -- LEC und Olympiade waren in der Zeit spuerbar langsam.
+# Rueckfall: OLY_DEPLOY_LEC_LOKAL_BAUEN=1 in deploy/hetzner/.env baut wieder lokal. Liefert GHCR das Image nicht
+# (Paket privat und kein Login: "denied", oder nach 20 Minuten immer noch nicht gebaut), baut der Server einmal selbst.
+LEC_LOKAL_BAUEN="${OLY_DEPLOY_LEC_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LEC_LOKAL_BAUEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" || true)}"
+
+lec_app_lokal_bauen() {
   # Version fuer die Anzeige in LEC (Chris, 02.12.): Kurz-Commit und Bauzeit gehen als Build-Argument ins Image.
-  export LEC_COMMIT="${REMOTE:0:7}" LEC_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  if compose build --pull lec-app && compose up -d lec-app; then
-    log "lec-app: Deploy fertig."
-    echo "$REMOTE" > "$LEC_STAND_DATEI" 2>/dev/null || true
-  else
-    log "WARNUNG: lec-app-Build/-Start fehlgeschlagen -- oly-app bleibt davon unberuehrt."
+  export LEC_COMMIT="${LEC_SOLL:0:7}" LEC_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  compose build --pull lec-app && compose up -d lec-app
+}
+
+# Rueckgabe: 0 = fertig, 2 = Image noch nicht in GHCR (spaeter erneut), 3 = kein Zugriff auf das Paket, 1 = Fehler.
+lec_app_aus_ghcr() {
+  local tag="sha-${LEC_SOLL}" ausgabe
+  if ! ausgabe="$(timeout 240 docker pull "${LEC_IMAGE_REPO}:${tag}" 2>&1)"; then
+    if grep -q -i -E 'denied|unauthorized' <<<"$ausgabe"; then return 3; fi
+    return 2
   fi
+  # Compose kennt nur das Tag `main`: darauf zeigen lassen und den Container mit genau diesem Image neu erzeugen.
+  docker tag "${LEC_IMAGE_REPO}:${tag}" "${LEC_IMAGE_REPO}:main" || return 1
+  compose up -d --no-build --force-recreate lec-app || return 1
+  docker images --format '{{.Repository}}:{{.Tag}}' "$LEC_IMAGE_REPO" | grep ':sha-' | grep -v ":${tag}\$" \
+    | xargs -r docker rmi >/dev/null 2>&1 || true
+  return 0
+}
+
+if [ -z "$LEC_SOLL" ] || [ "$LEC_IST" = "$LEC_SOLL" ]; then
+  log "Keine LEC-relevanten Aenderungen -- lec-app bleibt."
+elif lec_gedrosselt; then
+  log "lec-app: Stand ${LEC_SOLL:0:7} ist vor weniger als einer Stunde gescheitert -- spaeter erneut."
 else
-  log "Keine LEC-relevanten Aenderungen -- lec-app wird nicht neu gebaut."
+  LEC_ERGEBNIS=1
+  if [ "$LEC_LOKAL_BAUEN" = "1" ]; then
+    log "LEC-relevante Aenderungen -- baue lec-app lokal (OLY_DEPLOY_LEC_LOKAL_BAUEN=1) ..."
+    if lec_app_lokal_bauen; then LEC_ERGEBNIS=0; fi
+  else
+    log "LEC-relevante Aenderungen -- ziehe lec-app-Image sha-${LEC_SOLL:0:7} aus GHCR ..."
+    if lec_app_aus_ghcr; then LEC_ERGEBNIS=0; else LEC_ERGEBNIS=$?; fi
+    if [ "$LEC_ERGEBNIS" = "3" ]; then
+      log "lec-app: kein Zugriff auf ${LEC_IMAGE_REPO} (Paket privat?) -- baue diesmal lokal. Abhilfe: Paket auf GitHub auf public stellen."
+      if lec_app_lokal_bauen; then LEC_ERGEBNIS=0; else LEC_ERGEBNIS=1; fi
+    elif [ "$LEC_ERGEBNIS" = "2" ]; then
+      LEC_WARTE_SHA=""; LEC_WARTE_SEIT=0
+      if [ -f "$LEC_WARTE_DATEI" ]; then read -r LEC_WARTE_SHA LEC_WARTE_SEIT < "$LEC_WARTE_DATEI" || true; fi
+      if [ "${LEC_WARTE_SHA:-}" != "$LEC_SOLL" ]; then LEC_WARTE_SEIT="$(date +%s)"; echo "$LEC_SOLL $LEC_WARTE_SEIT" > "$LEC_WARTE_DATEI" 2>/dev/null || true; fi
+      if [ $(( $(date +%s) - ${LEC_WARTE_SEIT:-0} )) -lt "$WARTE_MAX_SEKUNDEN" ]; then
+        log "lec-app: Image sha-${LEC_SOLL:0:7} noch nicht in GHCR (Workflow 'lec-app-Image' baut?) -- naechster Cron-Lauf versucht es erneut."
+      else
+        log "lec-app: Image sha-${LEC_SOLL:0:7} nach 20 Minuten nicht in GHCR -- baue diesmal lokal."
+        if lec_app_lokal_bauen; then LEC_ERGEBNIS=0; else LEC_ERGEBNIS=1; fi
+      fi
+    fi
+  fi
+  if [ "$LEC_ERGEBNIS" = "0" ]; then
+    log "lec-app: Deploy fertig (Stand ${LEC_SOLL:0:7})."
+    echo "$LEC_SOLL" > "$LEC_STAND_DATEI" 2>/dev/null || true
+    rm -f "$LEC_WARTE_DATEI" "$LEC_FEHL_DATEI" 2>/dev/null || true
+  elif [ "$LEC_ERGEBNIS" != "2" ]; then
+    log "WARNUNG: lec-app-Deploy fehlgeschlagen (Stand ${LEC_SOLL:0:7}) -- naechster Versuch in einer Stunde; oly-app bleibt davon unberuehrt."
+    echo "$LEC_SOLL $(date +%s)" > "$LEC_FEHL_DATEI" 2>/dev/null || true
+    rm -f "$LEC_WARTE_DATEI" 2>/dev/null || true
+  fi
 fi
 
 # caddy baut nie (festes 'caddy:2'-Image) -- nur sicherstellen, dass es laeuft bzw. eine
