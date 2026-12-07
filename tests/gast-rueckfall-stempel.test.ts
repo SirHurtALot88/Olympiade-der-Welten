@@ -34,6 +34,8 @@ describe("gast-rueckfall: Stempel und Rueckweg", () => {
     expect(gastRueckfallSchalter()).toBe("neu");
     process.env.OLY_GAST_RUECKFALL = "alt";
     expect(gastRueckfallSchalter()).toBe("alt");
+    process.env.OLY_GAST_RUECKFALL = "aus-sofort";
+    expect(gastRueckfallSchalter()).toBe("alt");
     process.env.OLY_GAST_RUECKFALL = "irgendwas";
     expect(gastRueckfallSchalter()).toBe("neu");
   });

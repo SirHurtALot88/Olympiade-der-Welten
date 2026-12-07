@@ -27,6 +27,7 @@
  * SCHALTER `OLY_GAST_RUECKFALL` (Server):
  *   nicht gesetzt | "neu" | "an"      neue Regel (Standard)
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel (Gast = erste n im Array)
+ *   "aus-sofort" | "alt-sofort"       wie "alt" (Notbremsen-Wort; der Rueckweg wirkt ohnehin schon ab dem naechsten Spieltag)
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
@@ -47,6 +48,9 @@ const kern = definiereRegelStempel<GastRueckfall>({
   vorgabe: GAST_RUECKFALL_VORGABE,
   // Laufende Spielstaende wechseln erst am Saisonwechsel (Regel-Stempel-Muster).
   neuErstAbSaisonwechsel: true,
+  // Notbremsen-Wort wie bei ruhm-regel: "aus-sofort"/"alt-sofort" duerfen nie als "neu" gelesen werden (Review 07.12.). Wirkung wie "alt":
+  // ab dem naechsten gewerteten Spieltag; gebuchte Spieltage behalten ihre Regel.
+  zusatzAltWoerter: ["aus-sofort", "alt-sofort"],
 });
 
 /** Umschlag-Teil fuer den Motor: nur der Rueckweg "alt" reist mit, sonst nichts (Umschlag und Hash bleiben unveraendert). */

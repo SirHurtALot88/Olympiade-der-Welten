@@ -209,7 +209,10 @@ Spiel stellen beide Seiten auf, die KI die Besten zuerst. Seither gilt:
 - **Standard „sym“**: Gastkader je Disziplin wie die Heimseite nach Disziplinwert geordnet (`gastModusAusArgs`, `familieFuerGastModus` in
   `scripts/lib/rangtreue-messung.mjs`) in `miss-alle-disziplinen.mjs`, `pruefe-rangtreue-schranke.mjs` (CI), `baue-rangtreue-basislinie.mjs`,
   `miss-star-paartreue.mjs` (jetzt auch `--node`), `messe-arena-einfluss.mjs`, `miss-spurt-mischung.mjs`. **Rückweg auf die alte Sonde:
-  `--gast-unsortiert`** (gleich `--alt-sonde`); `--gast-sortiert` nennt den Standard nur ausdrücklich. Die Engine ist unverändert.
+  `--gast-unsortiert`** (gleich `--alt-sonde`); `--gast-sortiert` nennt den Standard nur ausdrücklich. **Seit dem Stempel `gastRueckfall` (07.12.)
+  stellt der Motor selbst symmetrisch auf** (`gastRueckfallReihe` in `arena-engine/51-01`); „sym“ misst damit dasselbe wie der Motor-Standard (nicht bitgleich: die Sonde sortiert das
+  ganze Gast-Array, der Motor nur die Aufstellung; Spurt 24 Spiele 0,883 gegen 0,884, TDM gleich). `--gast-unsortiert` misst die alte Sonde
+  nur noch, wenn zusätzlich der Messhebel `window.__arena.gastRueckfall("alt")` gesetzt ist (Skripte tun das noch nicht; Review 07.12.).
 - Der Modus steht als Feld `gastModus` im Messcache-Schlüssel; alte Einträge treffen nie. Die Basislinie trägt `gastModus`, der Wächter
   bricht rot ab, wenn Basislinie und Messung verschiedene Modi haben (Wächter `tests/sonden-gast-modus.test.ts`).
 - **Maßgebliche rho-Zahl je Disziplin** (`rhoJeSpiel` in `data/generated/disziplin-abnahme.json`, gespiegelt in `HUD_RANGTREUE_JE_SPIEL`,
@@ -265,7 +268,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | EIN-MASS-ALT | `OLY_WERTUNG_EIN_MASS=alt` | `seasonState.wertungEinMass` |
 | WERTUNGSMODUS-ANDERS / WERTUNGSMODUS-HEUTE | `OLY_WERTUNGSMODUS=aus` | `seasonState.wertungsModi` |
 | TDM-GEFECHT, TDM-GEFECHT-ALT, MINI-DM-FFA, MINI-DM-FFA-ALT | `OLY_KAMPF_REGEL=alt` | `seasonState.kampfRegel` |
-| GAST-RUECKFALL-ALT (Gast ohne Aufstellung: besten n wie Heim, 07.12. → erste n im Array) | `OLY_GAST_RUECKFALL=alt` (ab Saisonwechsel) | `seasonState.gastRueckfall` |
+| GAST-RUECKFALL-ALT (Gast ohne Aufstellung: besten n wie Heim, 07.12. → erste n im Array) | `OLY_GAST_RUECKFALL=alt` (ab dem nächsten Spieltag; die neue Regel selbst greift im laufenden Spielstand erst ab Saisonwechsel) | `seasonState.gastRueckfall` |
 | TDM-EINZEL, DAUER-NEU, BREAKING-GAUNTLET-NEU2, DAUER-ALT | `OLY_DAUER_REGEL=neu` bzw. `alt` | `seasonState.dauerRegel` |
 | ZEITFAHREN-STRECKE-ALT | `OLY_ZEITFAHREN_STRECKE=alt` | `seasonState.zeitfahrenStrecke` |
 | TAKESHI-KURS-ALT / TAKESHI-KURS-LANG | `OLY_TAKESHI_KURS=alt` bzw. `=lang` | `seasonState.takeshiKurs` |

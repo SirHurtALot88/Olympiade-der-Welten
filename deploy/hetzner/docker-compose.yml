@@ -264,7 +264,7 @@ services:
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
       # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
-      # gast-rueckfall (lib/resolve/gast-rueckfall.ts): leer = Gast ohne Aufstellung stellt seine besten n wie Heim (neues Spiel ab Saison 1, laufender Spielstand ab Saisonwechsel), "alt" = Rueckweg (erste n im Kader) ab dem naechsten gewerteten Spieltag.
+      # gast-rueckfall (lib/resolve/gast-rueckfall.ts): leer = Gast ohne Aufstellung stellt seine besten n wie Heim (neues Spiel ab Saison 1, laufender Spielstand ab Saisonwechsel), "alt" (oder "aus-sofort") = Rueckweg (erste n im Kader) ab dem naechsten gewerteten Spieltag.
       OLY_GAST_RUECKFALL: ${OLY_GAST_RUECKFALL:-}
     volumes:
       - oly-data:/app/data/persistence

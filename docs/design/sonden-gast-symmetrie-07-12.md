@@ -136,6 +136,30 @@ Vorschlag 3 ist umgesetzt (Branch `claude/engine-rueckfall-symmetrisch-07-12`). 
 
 TDM bleibt bitgleich, weil die Kader-Familie dort schon nach TDM-Eignung sortiert ist. Spurt: rho bleibt 0,89, Pp steigt auf 13,2 / 11,5 (unter dem Optimum 15). Eingetragen in `data/generated/disziplin-abnahme.json`; `HUD_RANGTREUE_JE_SPIEL` bleibt.
 
+### 6a. Unabhängiges Review nach dem Merge mit main (07.12., abends)
+
+Stand: Branch gemergt mit `origin/main` 55e446e7 (Sonden sym als Standard #2018, Blut-Effekte #2025). Fingerabdruck gleich Soll des Branches
+(GESAMT `651201f3ecfb`, `GAST-RUECKFALL-ALT 3a999bec9f73`); die 46 geänderten Zeilen sind nur TDM/Spurt, die 16 `…/gast-alt`-Zeilen treffen
+bitgleich die Werte von main.
+
+- **Messungen am gemergten Stand (Node-Motor, 24 Spiele × 5 Paarungen, Gast-Modus sym = Standard):** TDM rho 0,929 (main 0,929), Spurt 0,883
+  (main 0,883). Mit `--gast-unsortiert`: Branch TDM 0,929 / Spurt 0,884, main TDM 0,929 / Spurt 0,903. **`--gast-unsortiert` misst auf dem
+  neuen Motor also nicht mehr die alte Sonde** (der Motor sortiert jetzt selbst); dafür müsste das Skript zusätzlich
+  `window.__arena.gastRueckfall("alt")` setzen (offen, Messwerkzeug, keine Wertung).
+- **Pp** (`messe-arena-einfluss.mjs --node`, sym): Spurt 48 echt 13,2 / 11,5 (bitgleich zum Abnahmeeintrag von main), TDM n = 12 20,3 / 13,9
+  (main n = 12 Stamm 0: 20,3, also unverändert; die 17,4 / 14,6 der Tabelle oben stammen aus der Zeit vor der sym-Sonde); alle unter 25.
+- **Rangtreue-Wächter** gegen die sym-Basislinie von main: alle 20 Disziplinen und die Spurt-Mischung ±0,000 (16 im Wächterlauf,
+  Fechten/Basketball/Football/Hockey und Mischung einzeln nachgemessen, der Wächterlauf selbst lief in die Zeitgrenze).
+- **Rote Tests, die der Branch übersehen hatte (behoben):** `wertung-ein-mass` (Football-Umschlag eines laufenden Spielstands trägt jetzt
+  `gastRueckfall: "alt"`), `wertungsmodus-team-solo` (WERTUNGSMODUS-HEUTE nur mit Rückweg `alt` bitgleich), `kontakt-spurt-schritt1`
+  (Hänger), `basketball-puste-regel` (Spearman Anteil/Aktionen) und `hockey-torwart-regel` (Eignung/Fangquote neu gegen alt). Die letzten
+  drei sind Wirkungstests auf einem Testkader ohne Aufstellung; sie laufen jetzt mit Messhebel `gastRueckfall("alt")`. **Offen:** Unter der
+  neuen Vorgabe verfehlen sie ihre Schwellen (Hockey 0,307 gegen 0,335, Basketball −0,135 statt < −0,2, Spurt 0 Hänger in 24 Rennen);
+  Neukalibrierung bzw. Prüfung der Aussage unter symmetrischer Aufstellung als eigener Auftrag.
+- **Rückweg:** `OLY_GAST_RUECKFALL=alt` wirkt ab dem nächsten gewerteten Spieltag (nicht erst ab Saisonwechsel; nur die neue Regel wartet im
+  laufenden Spielstand auf den Saisonwechsel). `aus-sofort`/`alt-sofort` werden jetzt wie `alt` gelesen (vorher als „neu“).
+- **Live-Abbild 07.12.:** CF1 (Saison 1, noch kein Spieltag gewertet) bekommt „neu“; der laufende Spielstand in Saison 2 bleibt „alt“.
+
 ## Dateien
 
 - `scripts/miss-sonden-gast-symmetrie.mjs` (neu): Vergleich alt / sym / mix.

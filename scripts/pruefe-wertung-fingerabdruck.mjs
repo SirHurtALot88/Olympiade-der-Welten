@@ -62,7 +62,7 @@
 // Summe `GEWICHTHEBEN-SCHICHT` AUSSERHALB von GESAMT: je Saat `spieleBuehneHeben gewichtheben/schicht` (Team-Score = Silo-kg) und
 // `.../schicht-solo` (Solo-Duelle, Slot gegen Slot) -- Seitenstand, Boxscore (Tragenoten), Silo-kg je Seite.
 // GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, docs/design/sonden-gast-symmetrie-07-12.md): GESAMT `f9631712c6ab` ->
-// `75b89f6f007b` (93); es bewegen sich NUR TDM- und Spurt-Zeilen (46 Zeilen samt Schutzsummen TDM-*, SPIELZEIT-ALT, WERTUNGSMODUS-*).
+// `651201f3ecfb` (93); es bewegen sich NUR TDM- und Spurt-Zeilen (46 Zeilen samt Schutzsummen TDM-*, SPIELZEIT-ALT, WERTUNGSMODUS-*).
 // Die alte Regel als `GAST-RUECKFALL-ALT` (16 Zeilen `.../gast-alt`, je Zeile der alte Wert) AUSSERHALB von GESAMT.
 // GESAMT-STAND (07.12., Basketball-Regel "rang", docs/design/basketball-rho-sym-07-12.md): `GESAMT 4d715e0e0437 (93)`; gegenueber
 // `7149de1b9551` aendern sich NUR `spiele basketball 1|7|42` (-> ea7611d60e8f/2f88474265c5/6586a572f3c5). Die Regel "defense" steht als
