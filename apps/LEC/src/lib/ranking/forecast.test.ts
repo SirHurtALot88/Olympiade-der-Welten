@@ -52,5 +52,7 @@ describe("Hype im Forecast", () => {
     expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 99 }).hype).toBe(40);
     expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: 0, reviews: 99999 }).text).toBe("99.999 Steam-Reviews");
     expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 0 })).toEqual({ hype: 0, text: "Kaum Aufmerksamkeit auf Steam" });
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 500, topRang: 0 })).toEqual({ hype: 95, text: "Platz 1 der Steam-Topseller" });
+    expect(hypeWert({ wunschRang: -1, baldRang: -1, neuRang: -1, reviews: 500, topRang: 99 }).hype).toBe(65);
   });
 });

@@ -64,7 +64,7 @@ object WidgetBauer {
         v.setOnClickPendingIntent(R.id.link_forecast, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 902)))
         v.setOnClickPendingIntent(R.id.link_empf, ranking(c, zugang.tabUrl("empf"), code(art, widgetId, 903)))
         v.setOnClickPendingIntent(R.id.titel_rel, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 904)))
-        v.setOnClickPendingIntent(R.id.titel_deals_zeile, ranking(c, zugang.tabUrl("forecast"), code(art, widgetId, 905)))
+        v.setOnClickPendingIntent(R.id.titel_deals_zeile, ranking(c, zugang.tabUrl("angebote"), code(art, widgetId, 905)))
         v.setViewVisibility(R.id.links, if (links) View.VISIBLE else View.GONE)
 
         v.removeAllViews(R.id.liste_rel)
