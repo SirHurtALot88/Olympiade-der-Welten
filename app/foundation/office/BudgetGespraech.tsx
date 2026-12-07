@@ -128,6 +128,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
             key={name}
             aktiv={schritt === i + 1}
             onClick={() => setSchritt((i + 1) as 1 | 2 | 3)}
+            tutorial={["budget.reiter-lage", "budget.reiter-verhandeln", "budget.reiter-vereinbarung"][i]}
             eyebrow={`Schritt ${i + 1} von 3`}
             titel={name}
             symbol={schritt > i + 1 || (i === 2 && unterschrieben) ? <BcIcon name="check" /> : <span>{i + 1}</span>}
@@ -454,7 +455,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         {unterschrieben && onFertig ? (
           <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>Zum Draft<BcIcon name="rechts" /></button>
         ) : (
-          <button type="button" className="btn ja" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
+          <button type="button" className="btn ja" data-tutorial="budget.unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}
           </button>
         )}
@@ -522,7 +523,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
       {vorstandTeam}
       <div className="work">
         {links}
-        <section className="pan" aria-label="Schritt">{schritt === 1 ? lage : schritt === 2 ? verhandeln : blatt}</section>
+        <section className="pan" aria-label="Schritt" data-tutorial={schritt === 1 ? "budget.lage" : schritt === 2 ? "budget.hebel" : "budget.vereinbarung"}>{schritt === 1 ? lage : schritt === 2 ? verhandeln : blatt}</section>
         {rechts}
       </div>
     </div>

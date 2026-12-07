@@ -189,7 +189,7 @@ export function OfficeVorstandTab({
   return (
     <div className="off-gr off-gr--vorstand" data-testid="office-vorstand">
       {/* ---------------------------------------------------------------- Vertrauen */}
-      <BcPanel titel="Vertrauen des Vorstands" aktionen={<span className="off-tag">0 bis 10</span>} className="off-pan" bodyClassName="off-pan__k">
+      <BcPanel titel="Vertrauen des Vorstands" aktionen={<span className="off-tag">0 bis 10</span>} className="off-pan" bodyClassName="off-pan__k" data-tutorial="office.vorstand">
         <div className="off-gegenueber">
           <div>
             <h3>{cs.name}</h3>
@@ -432,7 +432,7 @@ export function OfficeVorstandTab({
           <li><span className="off-liste__t">Verkaufserlös</span><b>zu 100 % frei</b></li>
           <li><span className="off-liste__t">Gehalt eines verkauften Spielers</span><b>zu 100 % zurück</b></li>
         </ul>
-        <button type="button" className="off-haupt" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech">
+        <button type="button" className="off-haupt" onClick={onSprechen} disabled={!kannSchreiben || !s.gedeckelt} data-testid="office-zum-gespraech" data-tutorial="office.zum-gespraech">
           <BcIcon name="liste" /> Mit dem Vorstand sprechen
         </button>
         <p className="off-fuss">

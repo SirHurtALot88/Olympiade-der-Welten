@@ -252,6 +252,7 @@ export default function FoundationSidebar({
       ref={asideRef}
       className="foundation-sidebar"
       data-testid="foundation-sidebar"
+      data-tutorial="shell.seitenleiste"
       data-rail={railMode}
       aria-label="Foundation Navigation"
       onMouseEnter={

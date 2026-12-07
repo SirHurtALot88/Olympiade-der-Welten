@@ -535,6 +535,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const tabelle = (
     <BcPanel
       className="ssm-tafel"
+      data-tutorial="saison.tabelle"
       titel={<HausZahl text={aktiveLiga === "gesamt" && hatLiga ? "Gesamt · Platz 1 bis 32" : aktiveLiga === "liga2" ? "Liga 2 · Tabelle" : hatLiga ? "Liga 1 · Tabelle" : "Tabelle"} />}
       kopfInhalt={<span className="ssm-pan-sub">{selectedSeasonLabel}</span>}
       aktionen={

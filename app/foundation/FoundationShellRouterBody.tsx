@@ -18,6 +18,8 @@ import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
 import SaisonInfoModern from "@/app/foundation/season-briefing/SaisonInfoModern";
 import { waehleTaktQuelle } from "@/lib/foundation/takt-auswahl";
+import { useTutorial } from "@/app/foundation/tutorial/use-tutorial";
+import { seiteFuerAnsicht } from "@/lib/tutorial/tutorial-logik";
 import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSeite";
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 const LigaDraftSeite = dynamic(() => import("@/app/foundation/draft-modern/LigaDraftSeite"), { ssr: false });
@@ -435,6 +437,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   foundationTeamsViewHostProps,
   foundationSpielerModernProps,
   saisonendeFeierProps,
+  speichereTutorialStand,
+  tutorialFlow,
   foundationTrainingCompactHostProps,
   foundationWarningInboxItems,
   gameFlowActionStep,
@@ -746,6 +750,29 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const budgetWartetAuf = budgetOffeneTeams.filter((id) => id !== activeManagerTeamId).map((id) => gameState.teams.find((t: { teamId: string; name?: string }) => t.teamId === id)?.name ?? id);
   const budgetTorOffen = gameState.season.id === "season-1" && toepfeAbSaison1(gameState) && !budgetTorQuittiert && (gameState.seasonState.ligaDraft?.verlauf?.length ?? 0) === 0;
   const [draftTakt, setDraftTakt] = useState<DraftTaktZustand | null>(null);
+
+  // TUTORIAL (07.12.): „?“-Knopf fuers Regieband und die Ueberlagerung. Die Seite kommt aus der offenen Ansicht, Budget- und Draft-Tor eingerechnet;
+  // das aktive Team aus `activeManagerTeamId` (nie `teams[0]`). Die Tour liest den Spielstand und schreibt nur `seasonState.tutorialStand`.
+  const tutorialSeite =
+    ligaDraftTor.aktiv && budgetTorOffen && activeManagerTeamId
+      ? "budget"
+      : ligaDraftTor.aktiv
+        ? "draft"
+        : ligaDraftTor.hinweis
+          ? "draft-hinweis"
+          : seiteFuerAnsicht(activeView, homeV2Tab);
+  const tutorial = useTutorial({
+    gameState,
+    teamId: activeManagerTeamId ?? null,
+    seite: tutorialSeite,
+    readOnly: Boolean(readMeta.readOnly) || readMeta.source === "prisma",
+    budgetUnterschrieben: budgetEigeneFertig,
+    flow: tutorialFlow,
+    teamName: selectedTeam?.name ?? null,
+    teamLogoSrc: selectedTeam ? getTeamLogoModel(selectedTeam).src : null,
+    onSpeichern: speichereTutorialStand,
+    onOeffneAnsicht: (ansicht: string) => setFoundationView(ansicht as FoundationView, setActiveView, { push: true }),
+  });
 
   // Rivalen-Hervorhebung (additiv): Team-IDs aller Rivalen des aktiven Teams.
   // Leeres Set, wenn kein aktives Team oder keine Rivalität existiert (graceful).
@@ -1145,6 +1172,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         onOpenOffice={() => navigateHomeTab("office")}
         meldungen={homeV2InboxItems}
         onOpenMeldungen={() => setFoundationView("inboxV2", setActiveView, { push: true })}
+        tutorialKnopf={tutorial.knopf}
+        tutorialOverlay={tutorial.overlay}
         subNav={
           activeView === "marketV2" ? (
             <FoundationSubNav

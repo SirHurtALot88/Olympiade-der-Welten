@@ -47,7 +47,7 @@ export function EinsatzlisteKartenHand({ w, colorLabel, primaryId, secondaryId, 
   const gegen = w.spieler.reduce((x, s) => x + (s.zerlegung.gegen ?? 0), 0);
 
   return (
-    <div className="elm-hand" data-testid="elm-kartenhand">
+    <div className="elm-hand" data-testid="elm-kartenhand" data-tutorial="einsatz.formkarten">
       <div className="elm-hand__kopf bc-gk">
         <span>Formkarten · {gelegt} von 2 gelegt{colorLabel ? <> · Disziplin-Farbe <b>{colorLabel}</b></> : null}{wartet ? " · speichert…" : ""}</span>
         {w.buchung.gebucht ? (

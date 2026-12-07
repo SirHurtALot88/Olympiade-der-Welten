@@ -962,7 +962,7 @@ export function ArenaVorstellung({
             <Ico n="vor" />
             Quick-Sim
           </button>
-          <button type="button" className="btn haupt" data-testid="arena-vorstellung-start" onClick={onStart}>
+          <button type="button" className="btn haupt" data-testid="arena-vorstellung-start" data-tutorial="arena.start" onClick={onStart}>
             <Ico n="play" />
             Zur Arena
           </button>

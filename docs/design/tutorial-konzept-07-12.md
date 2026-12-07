@@ -4,7 +4,7 @@ Chris, 07.12., wörtlich: „es wäre gut wenn du ein kleines tutorial konzept e
 und muss man auf den seiten klicken, was sind die auswirkungen mit rahmen oder hervorhebungen etc und natürlich möglichkeit
 das zu skippen“.
 
-Stand: **Konzept und Mockup, nichts gebaut.** Gebaut wird erst nach Chris' „bau das“.
+Stand: **Konzept und Mockup; Etappen 1 bis 3 gebaut (07.12., `docs/design/tutorial-bau-07-12.md`).** Formkarten-Texte korrigiert nach Chris (07.12.): Karten gelten je Disziplin, nicht je Spieler.
 
 - Mockup: `public/mockups/tutorial-07-12.html` (klickbar; `?ansicht=start|tour|hilfe|ende`, `?schritt=1..15`, `?still=1`)
 - Aufnahmen: `docs/design/tutorial-07-12/*.png`, je 15 Ansichten bei 1920×1080 und 2560×1440
@@ -115,7 +115,7 @@ keinen stabilen Anker und bekommt beim Bau ein `data-tutorial`-Attribut (siehe T
 | Nr | Art | Ziel | Titel | Was ist das | Was tust du | Was bewirkt es |
 |---|---|---|---|---|---|---|
 | **22** | P | `elm-feld` | Sechs Spieler je Disziplin setzen | Jeder Spieltag hat zwei Disziplinen. Für jede brauchst du sechs Spieler. | Spieler aus dem Kader auf einen freien Platz ziehen. | Nur gesetzte Spieler treten an. Die Zahl rechts ist ihr Wert in genau dieser Disziplin. |
-| **23** | K | `elm-tab-karten` | Formkarten legen | Karten aus deiner Hand. Sie heben die Form eines Spielers für diesen Spieltag. | Karte auf einen gesetzten Spieler ziehen. Am besten in seiner Klassenfarbe. | Passt die Farbe, zählt die Karte doppelt. Gespielte Karten sind weg. |
+| **23** | K | `elm-kartenhand` (Anker `einsatz.formkarten`) | Formkarten für die Disziplin legen | Formkarten gelten für eine ganze Disziplin, nicht für einzelne Spieler. Je Disziplin gibt es zwei Plätze: Platz 1 nimmt Plus- oder Minuskarten, Platz 2 nur Pluskarten. | Karte anklicken, um sie zu legen, nochmal anklicken, um sie zurückzunehmen. Passt die Kartenfarbe zur Disziplin, zählt sie voll, sonst zur Hälfte. | Die Karte hebt die Form aller sechs gesetzten Spieler. Wer die Klassenfarbe der Karte trägt, bekommt den Farbbonus obendrauf. Eine Minuskarte senkt die Form. |
 | **24** | I | `elm-waage` | Die Waage: du gegen den Gegner | Dein Arenawert gegen den des Gegners, mit allem, was du gerade gesetzt hast. | Nach jedem Umstellen hier schauen, ob es besser geworden ist. | Die Waage ist eine Vorschau. Entschieden wird in der Arena. |
 | **25** | P | neu `einsatz.bestaetigen` | Taktik bestätigen | Damit gibst du deine Einsatzliste für diesen Spieltag ab. | Klick auf „Taktik bestätigen“. | Die Arena kann starten. Bis zum Anpfiff darfst du noch umstellen und neu bestätigen. |
 
@@ -155,7 +155,7 @@ wenn der Taktgeber dorthin führt. Die Reihenfolge der Kapitel ist also die des 
 | Transfermarkt | 5 | `tm-geld` (I) · `tm-reiter-*` (K) · `tm-weitere-filter` (K) · `tm-zeile-verhandeln` (K) · `tm-verkaufen` (K) |
 | Gebäude | 4 | `gebaeude-kpi-topf` (I) · `gebaeude-karten` (K) · `gebaeude-freigabe` (I) · `gebaeude-tun` (K) |
 | Training | 4 | `training-plan` (K) · `training-vorlieben-kasten` (I) · `training-vorschau` (I) · `training-plan-uebernehmen` (K) |
-| Taktik und Formkarten | 6 | `elm-kader` (I) · `elm-feld` (P) · `elm-tab-karten` (K) · `elm-tab-formmoral` (K) · `elm-waage` (I) · bestätigen (P) |
+| Taktik und Formkarten | 6 | `elm-kader` (I) · `elm-feld` (P) · `elm-kartenhand` (K) · `elm-tab-formmoral` (K) · `elm-waage` (I) · bestätigen (P) |
 | Arena | 3 | `arena-vorstellung` (I) · `arena-vorstellung-start` (P) · `arena-regieleiste` (I) |
 | Nach dem Spieltag | 3 | `nds-tageswertung` (I) · `nds-mvp` (I) · `nds-form` / `nds-moral` (I) |
 | Saisonstand | 3 | `ssm-team` (I) · `ssm-naechster-gegner` (I) · `ssm-steht-auf-dem-spiel` (I) |

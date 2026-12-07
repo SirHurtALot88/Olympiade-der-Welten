@@ -198,7 +198,7 @@ export function Kopfleiste({
               <button type="button" className={tempo === 3 ? "an" : ""} onClick={() => setTempo(3)} data-testid="draft-tempo-3">3×</button>
             </div>
             {a.status === "laeuft" && !a.wartetAufStart && !a.mein.amZug && a.amZug?.automatisch ? (
-              <button type="button" className="knopf haupt" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick">
+              <button type="button" className="knopf haupt" onClick={onVor} disabled={k.hintergrund} title="Die KI-Picks laufen in einem Rutsch bis zum nächsten menschlichen Zug. Sie bleiben im Ticker und unter „Alle Picks“ sichtbar." data-testid="draft-vor-zu-meinem-pick" data-tutorial="draft.vorspulen">
                 {k.hintergrund ? "KI pickt …" : "Vor zu meinem Pick"}
               </button>
             ) : null}
@@ -375,7 +375,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
         <small>{gewaehlt ? "" : "1. Klick wählt aus · 2. Klick Profil"}</small>
       </div>
       {top.length ? (
-        <div className="fav3">
+        <div className="fav3" data-tutorial="draft.top3">
           {top.slice(0, 3).map((id, i) => (
             <FavKarte
               key={id}
@@ -743,7 +743,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
     <section className="pan db" id="l-brett" data-testid="draft-brett">
       {kopf}
       <div className="fl">
-        <input value={suche} placeholder="Name oder Klasse" style={{ width: "calc(10 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} data-testid="draft-suche" />
+        <input value={suche} placeholder="Name oder Klasse" style={{ width: "calc(10 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setBlatt(0); }} data-testid="draft-suche" data-tutorial="draft.suche" />
         <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} onClick={() => { setNurLeistbar(!nurLeistbar); setBlatt(0); }}>leistbar</button>
         <button type="button" className={`fc${nurWunsch ? " an" : ""}`} onClick={() => { setNurWunsch(!nurWunsch); setBlatt(0); }}>★ Wunschliste</button>
         <button type="button" className={`fc${nurScouting ? " an" : ""}`} onClick={() => { setNurScouting(!nurScouting); setBlatt(0); }}>mit Scouting</button>
@@ -851,11 +851,11 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
               <span className="ak">
                 {gewaehlt ? (
                   <>
-                    <button type="button" className="knopf klein" onClick={(e) => { e.stopPropagation(); k.profil(it.playerId); }} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="draft-zeile-profil">Profil ›</button>
+                    <button type="button" className="knopf klein" onClick={(e) => { e.stopPropagation(); k.profil(it.playerId); }} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="draft-zeile-profil" data-tutorial="draft.profil">Profil ›</button>
                     {teuer ? (
                       <span className="tag w" title="sprengt die Kasse samt Reserve für die Pflichtplätze">zu teuer</span>
                     ) : dran ? (
-                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert">Picken</button>
+                      <button type="button" className="knopf klein haupt" data-testid="draft-picken" data-tutorial="draft.picken" onClick={(e) => { e.stopPropagation(); void aktionen.pick(it.playerId, it.name); }} title="Draft-Vertrag: 1 Saison, Gehalt wie angezeigt, Ablöse = Marktwert">Picken</button>
                     ) : null}
                   </>
                 ) : (
@@ -1000,7 +1000,7 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
           max={a.regeln.maxPicksJeTeam}
           onProfil={k.profil}
         />
-        <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis="Gehaltsbudget: in Saison 1 ohne Vorstandsdeckel (Finanzseite · Budgets). Der Draft prüft Kasse und Pflichtplätze; der Vorstandsrahmen gilt ab Saison 2." />
+        <KasseBlock tutorialAnker="draft.geld" kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis="Gehaltsbudget: in Saison 1 ohne Vorstandsdeckel (Finanzseite · Budgets). Der Draft prüft Kasse und Pflichtplätze; der Vorstandsrahmen gilt ab Saison 2." />
         <div className="autopick-zeile">
           <span title="An: bist du dran, pickt dein GM für dich.">Auto-Pick</span>
           <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} onClick={() => void aktionen.autoPick(!mein.autoPick)} title="An: bist du dran, pickt dein GM für dich." data-testid="draft-autopick">

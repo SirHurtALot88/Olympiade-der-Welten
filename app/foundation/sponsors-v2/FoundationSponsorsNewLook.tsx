@@ -1323,7 +1323,7 @@ export default function FoundationSponsorsNewLook({
 
   return (
     <div data-testid="foundation-sponsors">
-      <section className="nl-sponsor" data-testid="team-sponsor-choice" id="sponsor-choice" data-new-look="true">
+      <section className="nl-sponsor" data-testid="team-sponsor-choice" data-tutorial="sponsor.wahl" id="sponsor-choice" data-new-look="true">
         <StatChipRow className="nl-sponsor-kpi-hero" aria-label="Sponsoren-Kennzahlen">
           <StatChip
             label="Kommerz-Score"

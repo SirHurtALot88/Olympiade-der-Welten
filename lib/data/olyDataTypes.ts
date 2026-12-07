@@ -4639,6 +4639,11 @@ export type SeasonState = {
    * deren Feier sich fuer diesen Manager schon geoeffnet hat. Geschrieben ueber `/api/season/feier-gesehen`.
    */
   feierGesehen?: Record<string, string[]>;
+  /**
+   * Tutorial-Fortschritt je Besitzer (`ownerId`), nicht je Spielstand und nicht je Browser (07.12., lib/tutorial/tutorial-stand.ts).
+   * Geschrieben ueber `/api/team-settings/tutorial`; keine Spielregel, kein Stempel. Notbremse `OLY_TUTORIAL=aus` (nur Server).
+   */
+  tutorialStand?: Record<string, import("@/lib/tutorial/tutorial-stand").TutorialStand>;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
   /** AWARDS-REGEL DIESER SAISON (29.11., lib/awards/awards-regel.ts): Spieler-Awards mit Stufen am Saisonende, Wirkung auf Moral und Werbewert. Gesetzt beim Anlegen und beim Saisonwechsel. */

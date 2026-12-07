@@ -210,6 +210,9 @@ services:
       OLY_KAPITAEN_ARENA: ${OLY_KAPITAEN_ARENA:-}
       # Saisonende-Feier und Erinnerungsfotos (29.11., docs/design/saisonende-feier-bau-29-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_FEIER: ${OLY_FEIER:-}
+      # Tutorial (07.12., docs/design/tutorial-konzept-07-12.md): leer = an, "aus" = Notbremse (das Overlay laedt nicht, der Schreibweg antwortet 409).
+      # Keine Spielregel, kein Stempel: der Fortschritt steht je Manager in seasonState.tutorialStand. Nur Server (kein NEXT_PUBLIC).
+      OLY_TUTORIAL: ${OLY_TUTORIAL:-}
       # Breaking-Format (22.11., docs/design/breaking-tagteam-22-11.md): leer = Tag-Team (6 gegen 6, je Team einer im Ring,
       # Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar), "alt" = Abschalt-Schalter (ab dem naechsten gewerteten
       # Spieltag wieder der Gauntlet; gebuchte Spieltage bleiben). Siehe deploy/hetzner/.env.example.

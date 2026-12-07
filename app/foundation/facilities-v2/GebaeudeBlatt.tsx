@@ -357,7 +357,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
         </div>
       </div>
       <div className="geb-bf">
-        <button type="button" className={`bc-btn bc-btn--haupt${aus ? " is-zu" : bereit ? " is-ok" : ""}`} disabled={aus} onClick={klick} data-testid="gebaeude-tun" title={aus ? (clientSperre ?? undefined) : undefined}>
+        <button type="button" className={`bc-btn bc-btn--haupt${aus ? " is-zu" : bereit ? " is-ok" : ""}`} disabled={aus} onClick={klick} data-testid="gebaeude-tun" data-tutorial="gebaeude.ausbauen" title={aus ? (clientSperre ?? undefined) : undefined}>
           {busy ? "Einen Moment …" : label}
         </button>
       </div>

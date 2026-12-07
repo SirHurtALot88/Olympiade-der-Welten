@@ -468,14 +468,14 @@ body.v-hilfe .menue{display:block}
           <div class="pk"><h2>Formkarten</h2><span class="sp"></span><span class="hin">4 auf der Hand</span></div>
           <div class="pin">
             <div class="hand">
-              <div class="fkarte rot"><span>Rot</span><b class="t plus">+3</b><small>Form für einen Spieler</small></div>
-              <div class="fkarte gruen"><span>Grün</span><b class="t plus">+2</b><small>Form für einen Spieler</small></div>
-              <div class="fkarte blau"><span>Blau</span><b class="t plus">+4</b><small>Form für einen Spieler</small></div>
-              <div class="fkarte gelb"><span>Gelb</span><b class="t minus">−2</b><small>für einen Gegner</small></div>
+              <div class="fkarte rot"><span>Rot</span><b class="t plus">+3</b><small>Form für die Disziplin</small></div>
+              <div class="fkarte gruen"><span>Grün</span><b class="t plus">+2</b><small>Form für die Disziplin</small></div>
+              <div class="fkarte blau"><span>Blau</span><b class="t plus">+4</b><small>Form für die Disziplin</small></div>
+              <div class="fkarte gelb"><span>Gelb</span><b class="t minus">−2</b><small>senkt die Form · nur Platz 1</small></div>
             </div>
-            <div class="topf"><span class="gk">Farbbonus</span><b class="t">doppelt</b><small>wenn die Kartenfarbe zur Klassenfarbe des Spielers passt</small></div>
+            <div class="topf"><span class="gk">Farbbonus</span><b class="t">+ halber Kartenwert</b><small>für Spieler, deren Klassenfarbe der Kartenfarbe entspricht</small></div>
             <span class="sp"></span>
-            <p style="margin:0;color:var(--leise);line-height:1.3">Karte auf einen gesetzten Spieler ziehen. Sie zählt in beiden Disziplinen des Spieltags und ist danach verbraucht.</p>
+            <p style="margin:0;color:var(--leise);line-height:1.3">Karten gelten für eine ganze Disziplin, nicht für einzelne Spieler. Platz 1 nimmt Plus- oder Minuskarten, Platz 2 nur Pluskarten. Gelegte Karten sind danach verbraucht.</p>
           </div>
         </div>
         <div class="dock">
@@ -672,10 +672,10 @@ var TOUR=[
   was:"Jeder Spieltag hat zwei Disziplinen. Für jede brauchst du sechs Spieler.",
   tun:"Spieler aus dem Kader auf einen freien Platz ziehen. Im Mockup füllt ein Klick ins Feld alles auf.",
   wirk:"Nur gesetzte Spieler treten an. Die Zahl rechts ist ihr Wert in genau dieser Disziplin."},
- {sz:"einsatz",ziel:"#el-karten",art:"kann",lage:"links",titel:"Formkarten legen",
-  was:"Karten aus deiner Hand. Sie heben die Form eines Spielers für diesen Spieltag.",
-  tun:"Karte auf einen gesetzten Spieler ziehen. Am besten in seiner Klassenfarbe.",
-  wirk:"Passt die Farbe, zählt die Karte doppelt. Gespielte Karten sind weg."},
+ {sz:"einsatz",ziel:"#el-karten",art:"kann",lage:"links",titel:"Formkarten für die Disziplin legen",
+  was:"Formkarten gelten für eine ganze Disziplin, nicht für einzelne Spieler. Je Disziplin gibt es zwei Plätze: Platz 1 nimmt Plus- oder Minuskarten, Platz 2 nur Pluskarten.",
+  tun:"Karte anklicken, um sie zu legen, nochmal anklicken, um sie zurückzunehmen. Passt die Kartenfarbe zur Disziplin, zählt sie voll, sonst zur Hälfte.",
+  wirk:"Die Karte hebt die Form aller sechs gesetzten Spieler. Wer die Klassenfarbe der Karte trägt, bekommt den Farbbonus obendrauf. Eine Minuskarte senkt die Form."},
  {sz:"einsatz",ziel:"#el-waage",art:"info",lage:"oben",titel:"Die Waage: du gegen den Gegner",
   was:"Dein Arenawert gegen den des Gegners, mit allem, was du gerade gesetzt hast.",
   tun:"Nach jedem Umstellen hier schauen, ob es besser geworden ist.",

@@ -18,7 +18,7 @@ export type ArenaRegie = {
 
 export default function ArenaRegieleiste({ regie, aktuellerTitel }: { regie: ArenaRegie; aktuellerTitel?: string }) {
   return (
-    <div className="oly-regie" data-testid="arena-regieleiste" aria-label="Spieltag-Ablauf">
+    <div className="oly-regie" data-testid="arena-regieleiste" data-tutorial="arena.regie" aria-label="Spieltag-Ablauf">
       <div className="oly-regie-ort">
         <b>{regie.spieltagText}</b>
         <span>{[regie.ligaText, aktuellerTitel].filter(Boolean).join(" · ")}</span>

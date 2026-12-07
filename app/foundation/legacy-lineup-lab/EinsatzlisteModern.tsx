@@ -2138,7 +2138,7 @@ export default function EinsatzlisteModern(props: Props) {
         </BcSheet>
 
         {/* ------------ Feld ------------ */}
-        <BcPanel className="elm-feld" data-testid="elm-feld">
+        <BcPanel className="elm-feld" data-testid="elm-feld" data-tutorial="einsatz.feld">
           {vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? (
             <div className="elm-vsl" data-testid="elm-vorschau-leiste">
               <span className="elm-vsl__k">
@@ -2177,7 +2177,7 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
           ) : null}
           <div className="elm-fk">
-            <div className="elm-waage" data-testid="elm-waage">
+            <div className="elm-waage" data-testid="elm-waage" data-tutorial="einsatz.waage">
               <div className="elm-waage__z bc-t">
                 <small>Wir · Ø Eignung</small>
                 {f0(waage.vorschau ?? waage.eigenSchnitt)}

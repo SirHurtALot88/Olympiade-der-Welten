@@ -248,6 +248,7 @@ import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/spon
 import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-attention";
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
+import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialStand } from "@/lib/tutorial/tutorial-stand";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import type {
   GameMode,
@@ -2200,6 +2201,47 @@ export function useFoundationShellRouterBodyScope({
     } catch (error) {
       console.error(error);
     }
+  }
+
+  /**
+   * Tutorial (07.12.): Fortschritt je Manager. Lokal sofort setzen (die Tour reagiert ohne Verzoegerung), den Server (`/api/team-settings/tutorial`,
+   * hinter `authorizeServerRoomWrite`) entprellt und nur mit dem letzten Stand anrufen: ein Klick auf „Weiter“ schreibt nicht jedes Mal den Spielstand.
+   */
+  const tutorialTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tutorialLetzterRef = useRef<{ teamId: string; stand: TutorialStand } | null>(null);
+  async function sendeTutorialStand() {
+    const letzter = tutorialLetzterRef.current;
+    tutorialLetzterRef.current = null;
+    if (!letzter) return;
+    try {
+      const response = await fetch("/api/team-settings/tutorial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId: letzter.teamId, stand: letzter.stand })),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (await handleStaleRoomSaveWrite(payload)) {
+        return;
+      }
+      if (response.ok && payload.success && payload.saveVersion != null) {
+        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  function speichereTutorialStand(teamId: string, stand: TutorialStand) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return;
+    }
+    const besitzer = tutorialBesitzerFuerTeam(gameState, teamId);
+    if (!besitzer) {
+      return;
+    }
+    setGameState((current) => setzeTutorialStand(current, besitzer, stand));
+    tutorialLetzterRef.current = { teamId, stand };
+    if (tutorialTimerRef.current) clearTimeout(tutorialTimerRef.current);
+    tutorialTimerRef.current = setTimeout(() => void sendeTutorialStand(), 900);
   }
 
   // Sammelt synchrone Trainingsmodus-Aufrufe (z.B. die Team-Rail "alle Spieler
@@ -12416,6 +12458,9 @@ export function useFoundationShellRouterBodyScope({
     onFeierGesehen: markiereFeierGesehen,
   };
 
+  // Tutorial: was der Taktgeber weiss (nur gelesen). Die Tour ersetzt den Taktgeber nicht, sie liest seine Schritte fuer „Pflicht erledigt“.
+  const tutorialFlow = { completedSteps: gameFlowState.completedSteps, currentStepId: gameFlowState.currentStepId };
+
   const foundationTeamsViewHostProps: Omit<FoundationTeamsViewHostProps, "selectedTeam"> = {
     // Schluessel der Merkliste (Lesezeichen auf Teams und Spielern). Ohne dieses Feld faellt
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
@@ -13507,6 +13552,8 @@ export function useFoundationShellRouterBodyScope({
     foundationTeamsViewHostProps,
     foundationSpielerModernProps,
     saisonendeFeierProps,
+    speichereTutorialStand,
+    tutorialFlow,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,
     foundationRanksHostProps,

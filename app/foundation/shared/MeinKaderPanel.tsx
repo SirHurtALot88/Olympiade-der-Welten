@@ -112,9 +112,9 @@ export function MeinKaderListe({
   );
 }
 
-export function KasseBlock({ kasse, hinweis, nachLabel, titelHinweis }: { kasse: KasseAnsicht; hinweis: string; nachLabel: "Pick" | "Kauf"; titelHinweis?: string }) {
+export function KasseBlock({ kasse, hinweis, nachLabel, titelHinweis, tutorialAnker }: { kasse: KasseAnsicht; hinweis: string; nachLabel: "Pick" | "Kauf"; titelHinweis?: string; tutorialAnker?: string }) {
   return (
-    <div className="kasse-block" data-testid="kasse-block">
+    <div className="kasse-block" data-testid="kasse-block" data-tutorial={tutorialAnker}>
       <h4 title={titelHinweis}>Kasse <span>{hinweis}</span></h4>
       <div className="stapel kasse-stapel" data-testid="kasse-balken">
         {kasse.segmente.map((s, i) => <i key={i} className={s.art} style={{ width: `${Math.max(0, Math.min(100, s.wert * 100))}%` }} />)}

@@ -41,7 +41,7 @@ export function StartWahlDialog({
 }) {
   return (
     <div className="drf-wahl-schleier" role="dialog" aria-modal="true" aria-labelledby="drf-wahl-titel" data-testid="draft-startwahl-dialog">
-      <div className="drf-wahl-karte">
+      <div className="drf-wahl-karte" data-tutorial="draft.startwahl">
         <small>Saisonstart · Kader aufbauen</small>
         <h2 id="drf-wahl-titel">Wie baust du deinen Kader auf?</h2>
         <p>

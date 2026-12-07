@@ -71,7 +71,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
 
   if (!d) {
     return (
-      <div className="gf" data-testid="tm-geld">
+      <div className="gf" data-testid="tm-geld" data-tutorial="markt.geld">
         <div className="gross">
           <strong className={`t ${(kasseAnzeige ?? 0) <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(Math.max(0, kasseAnzeige ?? 0), 1)} C</strong>
           <small>Kontostand</small>
@@ -96,7 +96,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
   const stufe = d.transferQuote >= 1 ? "ok" : d.transferQuote < 0.6 ? "rot" : "";
 
   return (
-    <div className="gf" data-testid="tm-geld">
+    <div className="gf" data-testid="tm-geld" data-tutorial="markt.geld">
       <div className="gross">
         <strong className={`t ${d.transfer.frei <= 0 ? "minus" : ""}`} data-testid="tm-frei">{de(d.transfer.frei, 1)} C</strong>
         <small>Transfertopf frei<br />Kasse <b className="t">{betragC(kasseAnzeige)}</b></small>

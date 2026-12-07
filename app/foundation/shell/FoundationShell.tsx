@@ -79,6 +79,9 @@ type FoundationShellProps = {
   /** Meldungen für die Bauchbinde unten rechts; in der Arena zurückgehalten. */
   meldungen?: FoundationMeldung[];
   onOpenMeldungen?: () => void;
+  /** Tutorial (07.12.): „?“-Knopf direkt links neben dem gelben WEITER und die Ueberlagerung (Blase, Fenster). Beides baut `useTutorial`. */
+  tutorialKnopf?: ReactNode;
+  tutorialOverlay?: ReactNode;
 };
 
 const SAISON_SPIELTAGE = 20;
@@ -125,6 +128,8 @@ export default function FoundationShell({
   onOpenOffice,
   meldungen = [],
   onOpenMeldungen,
+  tutorialKnopf,
+  tutorialOverlay,
 }: FoundationShellProps) {
   const [railPinned, setRailPinned] = useNavRailPinned();
   const seasonContextLabel =
@@ -284,6 +289,7 @@ export default function FoundationShell({
               </button>
             ) : null}
             {headerActions}
+            {tutorialKnopf}
             {takt ? <FoundationTaktgeber {...takt} activities={activities} /> : null}
           </div>
         </header>
@@ -294,6 +300,7 @@ export default function FoundationShell({
           {children}
         </div>
       </div>
+      {tutorialOverlay}
     </div>
     </FoundationBandSlotProvider>
   );

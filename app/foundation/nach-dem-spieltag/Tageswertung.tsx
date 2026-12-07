@@ -122,7 +122,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
       titel="Tageswertung"
       aktionen={<span className="nds-hin">{summary.teamRows.length} Teams · Spaltenkopf sortiert</span>}
       bodyClassName="nds-koerper"
-      data-testid="nds-tageswertung"
+      data-testid="nds-tageswertung" data-tutorial="nach.tageswertung"
     >
       <BcTable
         spalten={spalten}

@@ -237,6 +237,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
       <div className="geb-raster">
         <BcPanel
           className="geb-p-geb"
+          data-tutorial="gebaeude.karten"
           bodyClassName="geb-p-geb__in"
           titel="Gebäude"
           kopfInhalt={

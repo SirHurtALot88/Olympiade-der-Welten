@@ -791,7 +791,7 @@ function ImBlick({
         <span>
           {index + 1} von {anzahl}
         </span>
-        <button type="button" className="te-btn is-gold te-btn--klein te-blick__planknopf" data-testid="training-plan-aendern" onClick={onPlan}>
+        <button type="button" className="te-btn is-gold te-btn--klein te-blick__planknopf" data-testid="training-plan-aendern" data-tutorial="training.plan-aendern" onClick={onPlan}>
           <BcIcon name="zahnrad" /> Plan ändern
         </button>
         {onDetails ? (

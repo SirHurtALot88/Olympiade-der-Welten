@@ -1073,7 +1073,7 @@ function Vorschau({
           </div>
         ) : null}
         {zeile.vorlieben ? (
-          <div className="kasten vor" data-testid="training-vorlieben-kasten">
+          <div className="kasten vor" data-testid="training-vorlieben-kasten" data-tutorial="training.vorlieben">
             <h4>
               Trainingsvorlieben
               <span className="sp" />
@@ -1861,7 +1861,7 @@ export default function PlanR2({
     ) || aktModus !== zeile.modus;
   const vorliebenAktiv = zeilen.some((z) => z.vorlieben != null);
   return (
-    <div className="tr2 tr2-plan" data-testid="training-plan">
+    <div className="tr2 tr2-plan" data-testid="training-plan" data-tutorial="training.plan">
       <Kaderliste
         zeilen={zeilen}
         spJeSpieler={spJeSpieler}

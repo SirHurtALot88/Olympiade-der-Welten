@@ -1,0 +1,658 @@
+/*
+ * TUTORIAL-OVERLAY (07.12.). Vorlage: public/mockups/tutorial-07-12.html, Konzept docs/design/tutorial-konzept-07-12.md.
+ * Reines CSS: Rahmen, Abdunkeln, Blase und Puls. Keine Assets. Alle Masse in em, Basis `--tut-u` (waechst mit Breite UND Hoehe des Fensters,
+ * Entwurfsmass 1920x1080, wie das Regieband). Klassen tragen den Praefix `tut-`, damit die globalen Kurznamen nichts umfaerben.
+ */
+.tut-wurzel {
+  --tut-u: clamp(12.5px, min(0.8333vw, 1.4815vh), 34px);
+  --tut-flaeche: #111723;
+  --tut-flaeche-2: #121824;
+  --tut-flaeche-3: #1a2231;
+  --tut-linie: rgba(244, 230, 196, 0.13);
+  --tut-linie-2: rgba(244, 230, 196, 0.3);
+  --tut-creme: #f4e6c4;
+  --tut-gold: #f0c35a;
+  --tut-tinte: #eef2f8;
+  --tut-leise: #9aa7ba;
+  --tut-stumm: #66738a;
+  --tut-kann: #7fd9ea;
+  --tut-gut: #62d394;
+  font-size: var(--tut-u);
+  font-family: var(--schrift-zahl, "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif);
+  color: var(--tut-tinte);
+}
+.tut-wurzel *,
+.tut-wurzel *::before,
+.tut-wurzel *::after {
+  box-sizing: border-box;
+}
+.tut-wurzel button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+.tut-wurzel button:focus-visible,
+.tut-wurzel a:focus-visible {
+  outline: 2px solid var(--tut-gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- Abdunkeln, Rahmen, Sperren */
+.tut {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+.tut-sperre {
+  position: fixed;
+  background: transparent;
+  pointer-events: auto;
+}
+.tut-ring {
+  position: fixed;
+  border-radius: 0.6em;
+  pointer-events: none;
+  box-shadow: 0 0 0 250vmax rgba(2, 3, 5, 0.76);
+  transition: left 0.22s ease, top 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+.tut-ring::after {
+  content: "";
+  position: absolute;
+  inset: -0.3em;
+  border-radius: 0.8em;
+}
+.tut.is-pflicht .tut-ring::after {
+  border: 0.2em solid var(--tut-gold);
+  animation: tut-puls 1.3s ease-in-out infinite;
+}
+.tut.is-kann .tut-ring::after {
+  border: 0.15em dashed var(--tut-kann);
+}
+.tut.is-info .tut-ring::after {
+  border: 0.1em solid rgba(244, 230, 196, 0.75);
+}
+@keyframes tut-puls {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(240, 195, 90, 0.75), 0 0 1.2em rgba(240, 195, 90, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 0.65em rgba(240, 195, 90, 0), 0 0 2.2em rgba(240, 195, 90, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tut-ring,
+  .tut-blase {
+    transition: none;
+  }
+  .tut.is-pflicht .tut-ring::after {
+    animation: none;
+    box-shadow: 0 0 1.2em rgba(240, 195, 90, 0.6);
+  }
+  .tut-warte i {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Sprechblase */
+.tut-blase {
+  position: fixed;
+  width: 27em;
+  max-width: calc(100vw - 1.5em);
+  background: var(--tut-flaeche);
+  border: 1px solid var(--tut-linie-2);
+  border-radius: 0.8em;
+  box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.7);
+  padding: 1em 1.1em 0.8em;
+  pointer-events: auto;
+  transition: left 0.22s ease, top 0.22s ease;
+}
+.tut.is-pflicht .tut-blase {
+  border-color: rgba(240, 195, 90, 0.7);
+}
+.tut.is-kann .tut-blase {
+  border-color: rgba(127, 217, 234, 0.55);
+}
+.tut-pfeil {
+  position: absolute;
+  width: 1.1em;
+  height: 1.1em;
+  background: var(--tut-flaeche);
+  border: 1px solid var(--tut-linie-2);
+  border-right: 0;
+  border-bottom: 0;
+  transform: rotate(45deg);
+}
+.tut.is-pflicht .tut-pfeil {
+  border-color: rgba(240, 195, 90, 0.7);
+}
+.tut.is-kann .tut-pfeil {
+  border-color: rgba(127, 217, 234, 0.55);
+}
+.tut-blase.p-oben .tut-pfeil {
+  top: -0.6em;
+}
+.tut-blase.p-unten .tut-pfeil {
+  bottom: -0.6em;
+  transform: rotate(225deg);
+}
+.tut-blase.p-links .tut-pfeil {
+  left: -0.6em;
+  transform: rotate(-45deg);
+}
+.tut-blase.p-rechts .tut-pfeil {
+  right: -0.6em;
+  transform: rotate(135deg);
+}
+.tut-blase.p-mitte .tut-pfeil {
+  display: none;
+}
+.tut-kopf {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.55em;
+}
+.tut-art {
+  font: 700 0.74em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.4em 0.7em;
+  border-radius: 0.4em;
+  white-space: nowrap;
+}
+.tut.is-pflicht .tut-art {
+  background: var(--tut-gold);
+  color: #17120a;
+}
+.tut.is-kann .tut-art {
+  border: 1.5px dashed var(--tut-kann);
+  color: var(--tut-kann);
+  padding: 0.3em 0.65em;
+}
+.tut.is-info .tut-art {
+  border: 1px solid var(--tut-linie-2);
+  color: var(--tut-creme);
+}
+.tut-wo {
+  font-size: 0.82em;
+  color: var(--tut-leise);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tut-zu {
+  margin-left: auto;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 0.3em;
+  display: grid;
+  place-items: center;
+  color: var(--tut-leise);
+  font-size: 1.2em;
+  line-height: 1;
+}
+.tut-zu:hover {
+  background: var(--tut-flaeche-3);
+  color: var(--tut-tinte);
+}
+.tut-blase h3 {
+  margin: 0 0 0.6em;
+  font: 400 1.55em/1.05 var(--schrift-haus, "RaniraSeason", Georgia, serif);
+  color: var(--tut-creme);
+}
+.tut-blase dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: 0.45em 0.7em;
+  font-size: 1.02em;
+  line-height: 1.28;
+}
+.tut-blase dt {
+  font-size: 0.7em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tut-leise);
+  font-weight: 600;
+  padding-top: 0.32em;
+}
+.tut-blase dd {
+  margin: 0;
+}
+.tut-warte {
+  display: none;
+  align-items: center;
+  gap: 0.55em;
+  margin-top: 0.8em;
+  padding: 0.5em 0.8em;
+  border-radius: 0.45em;
+  background: rgba(240, 195, 90, 0.12);
+  border: 1px solid rgba(240, 195, 90, 0.45);
+  color: var(--tut-gold);
+  font-weight: 700;
+  font-size: 0.98em;
+}
+.tut-warte i {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--tut-gold);
+  animation: tut-puls 1.3s ease-in-out infinite;
+  flex: none;
+}
+.tut.is-pflicht .tut-warte {
+  display: flex;
+}
+.tut-fuss {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.85em;
+}
+.tut.is-pflicht .tut-fuss {
+  margin-top: 0.6em;
+}
+.tut-punkte {
+  display: flex;
+  gap: 0.2em;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 7em;
+}
+.tut-punkte i {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--tut-flaeche-3);
+}
+.tut-punkte i.war {
+  background: var(--tut-stumm);
+}
+.tut-punkte i.an {
+  background: var(--tut-gold);
+  width: 1.1em;
+  border-radius: 0.25em;
+}
+.tut-nr {
+  font-size: 0.9em;
+  color: var(--tut-leise);
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: auto;
+  margin-left: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+.tut-knopf-k {
+  flex: none;
+  height: 2.2em;
+  padding: 0 0.9em;
+  border-radius: 0.45em;
+  border: 1px solid var(--tut-linie-2);
+  background: var(--tut-flaeche-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  font-weight: 600;
+  font-size: 0.98em;
+  white-space: nowrap;
+}
+.tut-knopf-k:hover:not(:disabled) {
+  border-color: var(--tut-gold);
+}
+.tut-knopf-k:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tut-knopf-k.ja {
+  background: linear-gradient(180deg, #f7d277, #e6b340);
+  border-color: #e6b340;
+  color: #17120a;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tut-ende {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-top: 0.7em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--tut-linie);
+  font-size: 0.9em;
+  color: var(--tut-leise);
+}
+.tut-ende a,
+.tut-ende button.tut-link {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+.tut-ende a:hover,
+.tut-ende button.tut-link:hover {
+  color: var(--tut-tinte);
+}
+.tut-ende label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tut-ende input {
+  accent-color: #f0c35a;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- Fenster: Start, Abschluss */
+.tut-vorhang {
+  position: fixed;
+  inset: 0;
+  z-index: 9100;
+  background: rgba(2, 3, 5, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 1em;
+}
+.tut-fenster {
+  width: min(52em, calc(100vw - 2em));
+  max-height: calc(100vh - 2em);
+  overflow: auto;
+  background: var(--tut-flaeche);
+  border: 1px solid var(--tut-linie-2);
+  border-radius: 1em;
+  box-shadow: 0 2em 5em rgba(0, 0, 0, 0.8);
+}
+.tut-fenster.is-klein {
+  width: min(34em, calc(100vw - 2em));
+}
+.tut-fenster header {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 1.3em 1.6em;
+  background: linear-gradient(90deg, rgba(240, 195, 90, 0.18), rgba(240, 195, 90, 0));
+  border-bottom: 1px solid var(--tut-linie);
+}
+.tut-fenster header img {
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 0.6em;
+  border: 1px solid var(--tut-linie-2);
+  object-fit: cover;
+}
+.tut-fenster h2 {
+  margin: 0;
+  font: 400 2.1em/1 var(--schrift-haus, "RaniraSeason", Georgia, serif);
+  color: var(--tut-creme);
+}
+.tut-fenster header p {
+  margin: 0.3em 0 0;
+  color: var(--tut-leise);
+  font-size: 1.05em;
+}
+.tut-fenster .tut-in {
+  padding: 1.3em 1.6em;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+}
+.tut-fenster .tut-in > p {
+  margin: 0;
+  font-size: 1.12em;
+  line-height: 1.35;
+}
+.tut-leg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9em;
+}
+.tut-leg div {
+  padding: 0.9em;
+  border-radius: 0.6em;
+  line-height: 1.25;
+  font-size: 0.98em;
+  color: var(--tut-leise);
+}
+.tut-leg div b {
+  display: block;
+  color: var(--tut-creme);
+  font-size: 0.8em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+.tut-leg .l1 {
+  border: 0.2em solid var(--tut-gold);
+  box-shadow: 0 0 1.2em rgba(240, 195, 90, 0.45);
+}
+.tut-leg .l2 {
+  border: 0.15em dashed var(--tut-kann);
+}
+.tut-leg .l3 {
+  border: 0.1em solid rgba(244, 230, 196, 0.75);
+}
+.tut-kap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.tut-kap span {
+  padding: 0.25em 0.65em;
+  border: 1px solid var(--tut-linie);
+  border-radius: 1em;
+  font-size: 0.92em;
+  color: var(--tut-leise);
+  white-space: nowrap;
+}
+.tut-kap span b {
+  color: var(--tut-gold);
+  margin-right: 0.3em;
+}
+.tut-wahl {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 0.8em;
+}
+.tut-wahl.zwei {
+  grid-template-columns: 1.4fr 1fr;
+}
+.tut-wahl button {
+  padding: 0.8em 1em;
+  border-radius: 0.6em;
+  border: 1px solid var(--tut-linie-2);
+  background: var(--tut-flaeche-2);
+  line-height: 1.2;
+}
+.tut-wahl button:hover {
+  border-color: var(--tut-gold);
+}
+.tut-wahl button b {
+  display: block;
+  font-size: 1.2em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tut-wahl button small {
+  color: var(--tut-leise);
+  font-size: 0.9em;
+}
+.tut-wahl button.ja {
+  background: linear-gradient(180deg, #f7d277, #e6b340);
+  border-color: #e6b340;
+  color: #17120a;
+}
+.tut-wahl button.ja small {
+  color: #4a3a14;
+}
+.tut-fenster footer {
+  padding: 0.8em 1.6em;
+  border-top: 1px solid var(--tut-linie);
+  font-size: 0.92em;
+  color: var(--tut-leise);
+  line-height: 1.3;
+}
+.tut-erl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4em 1.5em;
+  font-size: 1.05em;
+}
+.tut-erl span::before {
+  content: "✓ ";
+  color: var(--tut-gut);
+  font-weight: 700;
+}
+.tut-erl span.offen {
+  color: var(--tut-leise);
+}
+.tut-erl span.offen::before {
+  content: "○ ";
+  color: var(--tut-stumm);
+}
+
+/* ---------------------------------------------------------------- Hilfe-Knopf und Menue */
+.tut-hilfe {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.tut-hilfe .tut-hilfe-knopf,
+.foundation-shell.app-shell .fb-band .tut-hilfe .tut-hilfe-knopf {
+  /* Schrift 1.3em, Mass wie das Such-Symbol daneben (2.7 x Basis): 2.7 / 1.3 = 2.08em */
+  width: 2.08em;
+  height: 2.08em;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(244, 230, 196, 0.45);
+  display: grid;
+  place-items: center;
+  font: 700 1.3em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  color: var(--tut-creme);
+  background: rgba(14, 19, 29, 0.95);
+  position: relative;
+  cursor: pointer;
+}
+.tut-hilfe .tut-hilfe-knopf:hover,
+.tut-hilfe .tut-hilfe-knopf[aria-expanded="true"] {
+  border-color: var(--tut-gold);
+  color: var(--tut-gold);
+}
+.tut-hilfe-knopf em {
+  position: absolute;
+  right: -0.25em;
+  top: -0.25em;
+  min-width: 1.05em;
+  height: 1.05em;
+  border-radius: 0.55em;
+  background: var(--tut-gold);
+  color: #17120a;
+  font: 700 0.7em/1.05em var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  text-align: center;
+  font-style: normal;
+}
+.tut-menue {
+  position: fixed;
+  z-index: 9050;
+  width: 25em;
+  max-width: calc(100vw - 1.5em);
+  max-height: calc(100vh - 5em);
+  overflow: auto;
+  background: var(--tut-flaeche);
+  border: 1px solid var(--tut-linie-2);
+  border-radius: 0.8em;
+  box-shadow: 0 1.2em 3em rgba(0, 0, 0, 0.75);
+  padding: 0.6em;
+}
+.tut-menue h4 {
+  margin: 0.5em 0.6em 0.4em;
+  font-size: 0.72em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tut-leise);
+  font-weight: 600;
+}
+.tut-menue .tut-zeile {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.55em 0.6em;
+  border-radius: 0.45em;
+  font-size: 1.02em;
+}
+.tut-menue button.tut-zeile:hover:not(:disabled) {
+  background: var(--tut-flaeche-3);
+}
+.tut-menue .tut-zeile:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.tut-menue .tut-zeile small {
+  margin-left: auto;
+  color: var(--tut-leise);
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+.tut-menue .tut-zeile.neu small {
+  color: var(--tut-gold);
+}
+.tut-menue .tut-zeile i {
+  width: 1.2em;
+  text-align: center;
+  font-style: normal;
+  color: var(--tut-gut);
+  font-weight: 700;
+}
+.tut-menue .tut-zeile.haupt {
+  background: rgba(240, 195, 90, 0.1);
+  border: 1px solid rgba(240, 195, 90, 0.35);
+  color: var(--tut-creme);
+  font-weight: 600;
+}
+.tut-menue hr {
+  border: 0;
+  border-top: 1px solid var(--tut-linie);
+  margin: 0.4em 0;
+}
+.tut-schalter {
+  width: 2.3em;
+  height: 1.25em;
+  border-radius: 0.7em;
+  background: var(--tut-flaeche-3);
+  position: relative;
+  margin-left: auto;
+  flex: none;
+}
+.tut-schalter::after {
+  content: "";
+  position: absolute;
+  left: 0.15em;
+  top: 0.15em;
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  background: var(--tut-leise);
+}
+.tut-schalter.an {
+  background: var(--tut-gold);
+}
+.tut-schalter.an::after {
+  left: auto;
+  right: 0.15em;
+  background: #17120a;
+}

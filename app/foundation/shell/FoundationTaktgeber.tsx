@@ -138,6 +138,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
         type="button"
         className={`foundation-takt-knopf foundation-global-next-button ${statusClass}`}
         data-testid="foundation-global-next-button"
+        data-tutorial="taktgeber.knopf"
         onClick={() => ausloesenRef.current()}
         title={title}
         disabled={busy}
