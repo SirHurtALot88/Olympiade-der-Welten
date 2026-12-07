@@ -527,25 +527,27 @@ Bank-Messfall und Wirkung von Ausrüstung auf die Güte; Menschen, die gezielter
 
 ## 10. Regel „neu3“: kleineres Tempo für Training und Abbau (Chris 07.12.)
 
-Chris, 07.12., wörtlich: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar mehr ok weil die season länger ist“ und „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen!
-wähle eine enstprechende trainingsgeschwindigkeit die das gewährleistet“. Ziel (PM): ein Toptalent mit hartem Training schafft etwa 7 bis 10 Attributpunkte und ein paar mehr je Saison, Liga-Mittel der Eignung −1 bis +1, Bänder 10/20/40/20/10 bleiben.
+Chris, 07.12., wörtlich: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar mehr ok weil die season länger ist“, „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen!“
+und nach der ersten Messung: „dann mach 1,5 tempo, zur not können wir flat oder % vom MW noch anpassen wie viel spieler schlechter werden um ein wenig anheben aber mit 0,2 +/- sind wir ja sehr am unteren ende daher rest müssen wir mal testen“.
 
 **Regel:** Stempel `entwicklungsRegel = "neu3"` (`lib/resolve/entwicklung-regel.ts`), Vorgabe für neue Saisons; eine Saison, in der noch kein Spieltag gewertet und keine Entwicklung gebucht ist, wird beim Laden zwischen „neu2“ und „neu3“
-umgestempelt (der Live-Stand am 07.12.: Saison 1, Spieltag 1 offen). Form wie „neu2“; nur `trainingsSkala` und `abbauSkala` laufen mit `ENTWICKLUNGS_TEMPO_NEU3 = 1,3` statt 3,9, **Leistung und Schwung bleiben bei 3,9**.
+umgestempelt (Live-Stand 07.12.: Saison 1, Spieltag 1 offen). Form wie „neu2“; nur `trainingsSkala` und `abbauSkala` laufen mit `ENTWICKLUNGS_TEMPO_NEU3 = 1,5` statt 3,9, **Leistung und Schwung bleiben bei 3,9** (ein gemeinsames kleineres Tempo staucht die Bänder).
 Rückweg `OLY_ENTWICKLUNG=neu2` (neue Saisons und eine noch ungespielte Saison), `neu` bzw. `alt` wie bisher.
 
-**Messung** (`scripts/miss-entwicklung.ts --von-anlage … --regel-start neu3 --alle-ki --arena-modus quick-sim`, Live-Abbild 07.12., 32 KI-Teams, eine Saison, 331 Kaderspieler mit Gesamtwert). Toptalent = Spieler mit mindestens
-50 % Trainingstagen auf „hart“, davon das Viertel mit der größten Lücke zum Potenzial (n ≈ 20); Attributpunkte = Netto-Summe der zwölf Attribute.
+**Messung** (`scripts/miss-entwicklung.ts --von-anlage … --regel-start neu3 --alle-ki --arena-modus quick-sim`, Live-Abbild 07.12., 32 KI-Teams, je eine Saison, rund 331 Kaderspieler). Toptalent = mindestens 50 % Trainingstage „hart“,
+davon das Viertel mit der größten Lücke zum Potenzial (n ≈ 20); Attributpunkte = Netto-Summe der zwölf Attribute; T − A = Training minus Abbau.
 
 | Lauf | Ø Eignung | Ø Gesamt | Bänder ≥+3 / +1..+3 / ±1 / −1..−3 / ≤−3 % | > +6 / < −6 % | Attributpunkte Median / p90 / Max | Toptalent Mittel / Median | Toptalent T − A |
 |---|---:|---:|---|---|---|---|---:|
 | alles Tempo 2,0 | +0,26 | +0,31 | 6,7 / 18,7 / 60,4 / 13,0 / 1,2 | 0,9 / 0,0 | +0,4 / +17,4 / +49,0 | +18,1 / +17,4 | 13,7 |
-| T und A 1,0, L 3,9 (Kontrolllauf) | +0,17 | +0,21 | 5,4 / 13,6 / 62,2 / 15,4 / 3,3 | 2,1 / 0,6 | −0,3 / +11,6 / +67,9 | +6,5 / +4,0 | 7,2 |
-| **T und A 1,3, L 3,9 (gewählt, gerechnet)** | ≈ +0,2 | ≈ +0,25 | ≈ 7 / 14 / 58 / 17 / 3 | ≈ 2 / 0,5 | — | ≈ +11 bis +13 | ≈ 9 |
-| zum Vergleich „neu2“ (Abschnitt 9.3, Mittel) | — | −0,07 … +0,39 | 12,0 / 14,6 / 43,8 / 18,9 / 10,6 | 5,3 / 2,8 | — | — | — |
+| T und A 1,0, L 3,9 | +0,17 | +0,21 | 5,4 / 13,6 / 62,2 / 15,4 / 3,3 | 2,1 / 0,6 | −0,3 / +11,6 / +67,9 | +6,5 / +4,0 | 7,2 |
+| **T und A 1,5, L 3,9 (gewählt)** | **+0,23** | **+0,29** | **6,9 / 15,7 / 60,2 / 13,9 / 3,3** | **2,7 / 0,0** | **+0,3 / +15,3 / +61,4** | **+9,1 / +5,3** | **9,8** |
+| zum Vergleich „neu2“ (Abschnitt 9.3, Mittel) | — | −0,07 … +0,39 | 12,0 / 14,6 / 43,8 / 18,9 / 10,6 | 5,3 / 2,8 | — | ≈ +35 | — |
 
-Training minus Abbau des Toptalents wächst linear mit dem Tempo (6,8 je Einheit bei 2,0, 7,2 bei 1,0); 1,3 gibt 7 bis 10, die Leistung (Mittel der Toptalente in den beiden Läufen −0,6 und +8,5 auf Tempo 3,9 umgerechnet, also stark streuend) „ein paar mehr“. Die gewählte Zeile ist aus beiden Läufen gerechnet
-(Regression Gesamt ~ Training, Leistung, Abbau, Steigungen 0,12 / 0,16 / −0,13), nicht gemessen. Deterministischer Liga-Lauf ohne Arena (`tests/entwicklung-liga-mittel-neu3.test.ts`): Liga-Mittel der Eignung im Korridor ±1.
+T − A des Toptalents wächst linear mit dem Tempo (etwa 7 je Einheit); die Leistung der Toptalente streut stark (−0,7 bis +8,5 je Lauf). Liga-Mittel in allen Läufen im Korridor; deterministischer Liga-Lauf ohne Arena: `tests/entwicklung-liga-mittel-neu3.test.ts`.
 
-**Ehrlich offen:** Mit Toptalenten bei 10 bis 13 Attributpunkten (Gesamt etwa +1,5 bis +2) sind die Bänder 10/20/40/20/10 nicht erreichbar: „gleich“ bleibt bei rund 60 %, „deutlich schlechter“ bei rund 3 %. Die Bänder der Runde „neu2“ hingen an Toptalenten mit
-etwa 35 Attributpunkten je Saison. Beide Vorgaben zusammen verlangen eine Entscheidung von Chris: entweder Bänder enger fassen (etwa ±2 statt ±3) oder mehr Tempo für Training. Nur eine Saison und ein Saatstamm gemessen (Kontingent 07.12.).
+**Offen: Bänder.** „Gleich“ bleibt bei rund 60 %, „deutlich schlechter“ bei rund 3 % (Soll 40 / 10). **Stellschraube Abbau (nur dokumentiert, nicht gebaut), Schätzung aus dem Lauf 1,5** (Steigung Gesamt −0,126 je Abbaupunkt, Abbau im Mittel 5,8 Attributpunkte
+≈ 0,7 Gesamt je Saison): Der Abbau ist zu klein, um die Bänder zu formen. Mehr Gewicht auf „% vom MW“ (`abbauMarktwertSkala`, Summe bleibt durch den Ligafaktor gleich; teuerster Spieler bis ×4 des Mittels) ändert die Bänder um höchstens 1 bis 3 Punkte.
+„Flat“ (`abbauBasis`) verschiebt nur das Mittel: +2 Abbaupunkte je Spieler (Abbau etwa +35 %) ergibt 6,0 / 12,0 / 60,8 / 17,8 / 3,3 bei Mittel +0,04; +4 (Abbau etwa +70 %) ergibt 5,7 / 8,1 / 53,3 / 28,9 / 3,9 bei Mittel −0,21, also einseitig. Der Ligafaktor (gedeckelt 0,6 bis 1,6) holt einen
+flachen Aufschlag zum Teil wieder zurück. Die Streuung trägt die Leistung (Steigung 0,16 je Punkt, Streuung je Spieler etwa 13 Punkte). Der wirksamere Hebel für 10 % „deutlich schlechter“ wäre der negative Rand der Leistung (`schwungMaxNegativ`, `negativSaisonGrenze`)
+oder eine größere `leistungsSkala`. Nur ein Saatstamm gemessen.
