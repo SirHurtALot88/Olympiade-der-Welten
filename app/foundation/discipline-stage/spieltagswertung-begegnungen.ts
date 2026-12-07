@@ -27,6 +27,8 @@ export type BegegnungTeam = {
   skala: number | null;
   /** Formkarte und Captain dieses Teams in dieser Disziplin (Score, keine Punkte); `null` = keine Karte / nicht gesetzt. */
   form: number | null;
+  /** Tabellen-Differenz dieses Teams in dieser Disziplin (gebuchtes `verhaeltnis`), `null` ohne. */
+  td: number | null;
   captain: number | null;
 };
 
@@ -67,6 +69,7 @@ function teamVon(z: WertungsZeile, seite: WertungsSeite, wert: string | null, sk
     skala,
     form: s.formLabel != null ? s.form : null,
     captain: s.captain,
+    td: s.tabellenDifferenz,
   };
 }
 
@@ -108,6 +111,7 @@ export function baueBegegnungen(zeilen: WertungsZeile[], seite: WertungsSeite, o
             skala: links[seite].ergebnis?.art === "duell" ? (links[seite].ergebnis.skala?.[1] ?? null) : null,
             form: null,
             captain: null,
+            td: links[seite].tabellenDifferenz != null ? -links[seite].tabellenDifferenz! : null,
           };
       aus.push({
         art: "duell",
@@ -117,7 +121,8 @@ export function baueBegegnungen(zeilen: WertungsZeile[], seite: WertungsSeite, o
         istEigen: z.istEigen || gegnerId === ownTeamId,
         liga: links.liga,
         anzeige: la,
-        verhaeltnis: links[seite].verhaeltnis,
+        // Tabellen-Differenz aus Sicht des Siegers links (gebucht, eine Nachkommastelle).
+        verhaeltnis: links[seite].tabellenDifferenz,
       });
     } else {
       const podId = s.ergebnis.podId;

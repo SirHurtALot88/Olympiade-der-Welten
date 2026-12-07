@@ -38,6 +38,7 @@ import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { spielzeitRegelFuer, SPIELZEIT_DISZIPLINEN, stempleSpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
+import { stempleTabellenDifferenz, tabellenDifferenzFuer } from "@/lib/resolve/tabellen-differenz";
 import { takeshiKursFuer, stempleTakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
@@ -66,7 +67,8 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  * (Ausschnitt aus `save-repository.ts`, nur die reinen Stempel, ohne Persistenz). Danach lesen die Resolver wie im echten Spiel.
  */
 function mitLadeStempeln(gameState: GameState): GameState {
-  return stempleSpielzeitRegel(
+  // TABELLEN-DIFFERENZ (07.12., lib/resolve/tabellen-differenz.ts): neues Spiel ab Saison 1.
+  return stempleTabellenDifferenz(stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(
         stempleSpeedSchachFormat(
@@ -102,7 +104,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
         ),
       ),
     ),
-  );
+  ));
 }
 
 /** Liest den Regelstand aus einem frisch gebauten neuen Spiel (Saison 1, Spieltag 1). */
@@ -120,6 +122,7 @@ export function baueRegelstand(gebaut: GameState): Regelstand {
       ergebnisSkalaVersionFuer(g) === "e1" ? "Ergebnisskala E1 (0 bis 10 je Begegnung)" : "Ergebnisskala alt",
       ppTagesankerFuer(g) ? "PP-Tagesanker" : "ohne PP-Tagesanker",
       ...(battle ? [wertungEinMassFuer(g) === "neu" ? "Wertung mit einem Maß" : "Wertung wie bisher"] : []),
+      ...(battle ? [tabellenDifferenzFuer(g) === "neu" ? "Tabellen-Differenz je Disziplin skaliert" : "Tabellen-Differenz wie bisher (E1)"] : []),
     ],
   });
 

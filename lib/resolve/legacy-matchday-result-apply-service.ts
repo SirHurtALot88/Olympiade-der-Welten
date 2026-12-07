@@ -20,6 +20,7 @@ import { stempleKaderRegel } from "@/lib/resolve/kader-regel";
 import { stempleDauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { stempleShowcaseFormat, stempleSpeedSchachFormat, stempleWettessenFormat } from "@/lib/resolve/buehne-inhalt";
 import { stempleSpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
+import { stempleTabellenDifferenz } from "@/lib/resolve/tabellen-differenz";
 import { stempleAusruestungRegel } from "@/lib/ausruestung/ausruestung-regel";
 import { bucheAusruestungNachSpieltag } from "@/lib/ausruestung/ausruestung-spieltag";
 import type {
@@ -934,7 +935,7 @@ export class LegacyMatchdayResultApplyService {
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
     // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
-    const gameStateMitLinien = friereTransferErwartungenEin(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleTransferBilanzRegel(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState)))))))))))))))))))))))))), params.matchdayId);
+    const gameStateMitLinien = friereTransferErwartungenEin(stempleTabellenDifferenz(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleTransferBilanzRegel(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))))))))), params.matchdayId);
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,

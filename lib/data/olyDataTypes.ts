@@ -3258,6 +3258,12 @@ export type DisciplineResultRecord = {
    */
   ergebnisSkala?: "e1";
   /**
+   * TABELLEN-DIFFERENZ (07.12., lib/resolve/tabellen-differenz.ts): Grundlage der Tabellen-Differenz dieser Zeile --
+   * Anker-Variante, die Marge in der Groesse der Knoten (wie E1 sie liest; Pod: Luecke zum naechstbesseren Platz),
+   * Feldgroesse und `regel: "neu"`, wenn `verhaeltnis` die Tabellen-Differenz ist (sonst E1-Abstand). Nur an Zeilen mit E1.
+   */
+  tabellenSkala?: TabellenSkalaZeile;
+  /**
    * PP-SKALA DER ZEILE (18.11., lib/resolve/wertungs-skalen.ts `ppSkalaVersionFuerZeile()`): `"c2"`, wenn
    * die Spieler-PP dieser Zeile mit C2 gerechnet wurden. Der Ledger rechnet PPS-Duell-Zeilen damit nach
    * derselben Skala nach, mit der sie gebucht wurden -- auch nach einer Umstellung mitten in der Saison.
@@ -4522,6 +4528,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TABELLEN_DIFFERENZ (07.12., lib/resolve/tabellen-differenz.ts): Wechselliste der laufenden Saison. */
+  tabellenDifferenz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
   transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
@@ -5192,3 +5200,6 @@ export type OlySeedData = {
   fixtures: Fixture[];
   mappingReport: MappingReport;
 };
+
+/** S. `DisciplineResultRecord.tabellenSkala` (Tabellen-Differenz, 07.12.). */
+export type TabellenSkalaZeile = { variante: string; marge: number; feld: number | null; regel?: "neu" };

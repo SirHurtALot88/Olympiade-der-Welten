@@ -54,6 +54,7 @@ import { entwicklungsRegelFuer } from "@/lib/resolve/entwicklung-regel";
 import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
+import { tabellenDifferenzFuer } from "@/lib/resolve/tabellen-differenz";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
@@ -198,6 +199,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .filter(Boolean)
         .join(", ") || "–",
     },
+    z("tabellenDifferenz", "tabellenDifferenz", tabellenDifferenzFuer(gs, md)),
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),

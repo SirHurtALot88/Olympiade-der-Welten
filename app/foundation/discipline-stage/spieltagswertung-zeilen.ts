@@ -29,8 +29,6 @@ import {
 } from "@/app/foundation/discipline-stage/DisciplineStageMatchdayPanel";
 import {
   BESIEGT_DISZIPLINEN,
-  ergebnisArtVon,
-  istPunkteZeitfahren,
   duellErgebnisAnzeige,
   duellErgebnisText,
   gruppenWertText,
@@ -58,9 +56,15 @@ export type WertungsSeitenWerte = {
   /** Gruppe (Vierer-Pod): Gruppenwert als Text (Zielzeit/Punkte) und E1-Wert; `null` bei Duellen. */
   gruppe: { platz: number; wertText: string | null; skala: number | null; teamIds: string[] } | null;
   /**
-   * Beitrag dieser Seite zur Rangfolge (07.12.): Differenz = eigener Wert minus Gegner (Punktedisziplinen, besiegte Gegner)
-   * bzw. Vorsprung in Sekunden (Zeiten); Offensive = eigener erzielter Wert (Punkte, Tore, besiegte Gegner) bzw. die
-   * NEGIERTE eigene Zeit (schneller = mehr). Vierergruppen und Seiten ohne Seitenstand tragen 0 bei.
+   * TABELLEN-DIFFERENZ dieser Seite (07.12., lib/resolve/tabellen-differenz-skala.ts): das GEBUCHTE `verhaeltnis` der
+   * Zeile -- dieselbe Zahl, die als Punkteverhaeltnis in die Saisontabelle einfliesst (Duell und Vierergruppe). `null`
+   * ohne gebuchten Wert (aeltere Zeilen, Manager-Modus).
+   */
+  tabellenDifferenz: number | null;
+  /**
+   * Beitrag dieser Seite zur Rangfolge (Chris 07.12.: „punkte -> diff -> mehr offensive“): `diffWert` = Tabellen-Differenz,
+   * `offenseWert` = eigenes Ergebnis auf der 0-10-Skala (E1: Duell eigene Seite, Gruppe Wert in der Gruppe) -- beide ueber
+   * alle Disziplinen vergleichbar, damit keine Disziplin mit grossen Rohzahlen (Basketball) den Gleichstand entscheidet.
    */
   diffWert: number;
   offenseWert: number;
@@ -126,22 +130,19 @@ export type WertungsEingabe = {
 };
 
 /**
- * Rangbeitrag einer Seite (07.12.; Chris: „punkte -> diff -> mehr offensive“). Gleiche Werte wie die Anzeige:
- * Punktedisziplinen (auch Zeitfahren nach Punktesumme) = Seitenstand, Breaking = besiegte Gegner, Zeiten (Zeitfahren,
- * Staffel) = Vorsprung bzw. eigene Zeit in Sekunden. Ohne gespeicherten Seitenstand und bei Vierergruppen 0.
+ * DIE Tabellen-Differenz einer gebuchten Seite (gezeigt = gebucht = sortiert): `verhaeltnis` der Zeile, Duell wie
+ * Vierergruppe. Eine Nachkommastelle; `null` ohne gebuchten Wert.
  */
-function rangbeitrag(
-  disciplineId: string | null,
-  duell: { eigen: number; gegner: number } | null,
-  zahl: { art: "zeit" | "besiegt"; werte: [number, number] } | null,
-): { diff: number; offensive: number } {
-  if (!duell) return { diff: 0, offensive: 0 };
-  const runde = (x: number) => Math.round(x * 10) / 10;
-  const art = istPunkteZeitfahren(disciplineId, [duell.eigen, duell.gegner], zahl) ? "punkte" : ergebnisArtVon(disciplineId);
-  if (art === "punkte") return { diff: runde(duell.eigen - duell.gegner), offensive: duell.eigen };
-  if (!zahl) return { diff: 0, offensive: 0 };
-  const [e, g] = zahl.werte;
-  return art === "zeit" ? { diff: runde(g - e), offensive: -e } : { diff: runde(e - g), offensive: e };
+export function tabellenDifferenzVon(ergebnis: MatchdayPanelSideResult | null | undefined): number | null {
+  const v = ergebnis?.verhaeltnis;
+  return typeof v === "number" && Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
+}
+
+/** Offensive einer Seite: eigenes Ergebnis auf der 0-10-Skala (Duell `skala[0]`, Gruppe `skala`), sonst 0. */
+export function offensiveVon(ergebnis: MatchdayPanelSideResult | null | undefined): number {
+  if (!ergebnis) return 0;
+  const w = ergebnis.art === "duell" ? ergebnis.skala?.[0] : ergebnis.skala;
+  return typeof w === "number" && Number.isFinite(w) ? w : 0;
 }
 
 function seitenWerte(
@@ -160,6 +161,7 @@ function seitenWerte(
       anzeige: null,
       verhaeltnis: null,
       gruppe: null,
+      tabellenDifferenz: null,
       diffWert: 0,
       offenseWert: 0,
       formLabel: null,
@@ -198,7 +200,7 @@ function seitenWerte(
       zahl = { art: "besiegt", werte: [nGegner - duell.gegner, nEigen - duell.eigen] };
     }
   }
-  const rang = rangbeitrag(disziplin?.disciplineId ?? null, duell, zahl);
+  const tabellenDifferenz = tabellenDifferenzVon(ergebnis);
   return {
     aufgedeckt: true,
     punkte,
@@ -222,8 +224,9 @@ function seitenWerte(
           teamIds: gruppe.teamIds,
         }
       : null,
-    diffWert: rang.diff,
-    offenseWert: rang.offensive,
+    tabellenDifferenz,
+    diffWert: tabellenDifferenz ?? 0,
+    offenseWert: offensiveVon(ergebnis),
     formLabel: mods?.formCardLabel ?? null,
     form: mods?.formModifier ?? 0,
     captain: mods?.captainUsed ? mods.captainBonus ?? 0 : mods?.captainBonus ?? null,
@@ -295,12 +298,22 @@ export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   // aus der Engine, sonst aus Stand + Punkten abgeleitet (`applySeasonRankColumn`, braucht currentPoints).
   const ranks = resolveMatchdayRanks(zeilen.map(rangEingabe));
   const standingById = new Map(eingabe.standings.map((s) => [s.teamId, s]));
-  const rankInput = zeilen.map((z) => ({
-    teamId: z.teamId,
-    currentPoints: standingById.get(z.teamId)?.currentPoints ?? null,
-    sum: z.gesamt,
-    projectedRank: z.nachRang,
-  }));
+  // Prognose nach derselben Reihenfolge wie die Saisontabelle: Punkte, Punkteverhaeltnis (Saison vorher + Tabellen-Differenz
+  // dieses Spieltags), Tagesrang, Vorrang, Name (`resolveProjectedRanksFromMatchday`).
+  const rankInput = zeilen.map((z) => {
+    const st = standingById.get(z.teamId);
+    const vorher = st?.verhaeltnisVorher;
+    return {
+      teamId: z.teamId,
+      teamName: z.name,
+      currentPoints: st?.currentPoints ?? null,
+      currentRank: st?.currentRank ?? null,
+      sum: z.gesamt,
+      projectedRank: z.nachRang,
+      verhaeltnis: vorher == null && z.diff === 0 ? null : (vorher ?? 0) + z.diff,
+      matchdayRank: ranks.get(z.teamId) ?? null,
+    };
+  });
   // Saison-Rang je Liga (21.11.): der abgeleitete Nachher-Rang (`applySeasonRankColumn`) zählt mit
   // Ligatrennung nur innerhalb der eigenen Liga — wie der Vorher-Rang aus dem Saisonstand. Über alle
   // 32 Teams gerechnet stand sonst „26. → 12." in einer 16er-Liga.

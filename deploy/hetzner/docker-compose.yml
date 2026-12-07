@@ -267,6 +267,8 @@ services:
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
       # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
+      # tabellen-differenz (lib/resolve/tabellen-differenz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TABELLEN_DIFFERENZ: ${OLY_TABELLEN_DIFFERENZ:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

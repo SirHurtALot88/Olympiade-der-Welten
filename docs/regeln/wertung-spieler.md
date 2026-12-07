@@ -71,6 +71,21 @@ E1: je Begegnung 0–10 je Seite (Kantersieg 10:0, Median-Sieg 7:4, Remis bleibt
 „eigener Wert minus Mittel der Gegner“; die Arena zeigt „87 : 79 → 7 : 4“. Anker nachkalibrieren:
 `werte-pp-skala-aus.mjs` dann `werte-ergebnisskala-aus.ts` (je `--schreibe-kalibrierung`). Doku:
 `docs/design/pp-skala-18-11.md` Abschnitt 8, `docs/design/ergebnisskala-18-11.md`.
+**Tabellen-Differenz (Chris, 07.12.):** „das shooutout skaliert noch nicht zb für die tabelle - das ergebnis ist korrekt aber hier
+soll ja dann stehen wie sehr das in die tabelle einfließt +56 wie bei M-S kann man ja sonst gar nicht ins verhältnis setzen! -> gilt
+natürlich auch für alle disziplinen darfst nur nicht aus nem sieg mit >50 Punkten was ultra krass ist dann ein 5:3 machen sondern das
+ist wirklcih ne sehr hohe klatsche! und die +22 von den peaches sind dann sicher kein 9:8 sondern auch schon ein relativ eindeutiges
+ergebnis!“ Dazu „Vikings mit +4 ganz unten bei den siegern, das passt nicht! punkte -> diff-> mehr offensive“.
+Umsetzung: die gebuchte Spalte `verhaeltnis` (Duell und Pod) ist die **Tabellen-Differenz**: dieselbe Marge, die E1 liest, über
+die an echten Spieltagen gemessene Verteilung ihrer Disziplin, Variante und Kadergröße gelegt (`data/generated/tabellen-differenz-skala.json`),
+dann für alle gleich: Median-Sieg +1,5, p75 +2,5, p90 +4, p97 +6, p99 +8, Deckel +10, eine Nachkommastelle, Verlierer mit Minus,
+Remis 0; Pods als Mittel dreier virtueller Duelle. Sie sortiert die Saisontabelle (Punkteverhältnis) und die Spieltagswertung
+(Punkte → Tabellen-Differenz → Offensive = eigenes 0–10-Ergebnis → Name), die Rang-Prognose der Wertung nutzt dieselbe Reihenfolge
+wie die Saisontabelle. Sie ändert **nur** `verhaeltnis`: `ergebnisNormiert`, Pod-Wert, Punkte, PP, Geld bleiben E1. Stempel
+`seasonState.tabellenDifferenz` (`tabellenDifferenzFuer`), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Spieltag,
+gebuchte Spieltage behalten ihren Wert; Rückweg `OLY_TABELLEN_DIFFERENZ=alt`, Notbremse `=aus-sofort`. Jede Buchung legt
+`tabellenSkala` (Variante, Marge, Feldgröße) an die Zeile, damit sich die Knoten später an echten Saisons nachmessen lassen
+(`scripts/miss-tabellen-differenz.ts`, `scripts/werte-tabellen-differenz-aus.ts --schreibe`). Doku `docs/design/tabellen-differenz-07-12.md`.
 **PP-Tagesanker (Chris, 22.11.: „ja“, scharf ab der nächsten Saison):** gegen den Klumpen bei 5,0 werden die Spieler-PP je Disziplin
 und Spieltag über beide Ligen neu verteilt (Mittel der besten drei auf 5,5, weiche Kappe ab 4, Tagesbester um 4,8–5,0).
 Schalter ist der Stempel `seasonState.wertungsSkalen.ppTagesanker` (neues Spiel ab Saison 1 an; bestehender Spielstand erst

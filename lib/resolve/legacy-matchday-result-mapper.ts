@@ -1,3 +1,4 @@
+import type { TabellenSkalaZeile } from "@/lib/data/olyDataTypes";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type {
   ArenaAusfall,
@@ -102,6 +103,12 @@ export type DisciplineResultWritePayload = {
    * (Saison-Stempel `seasonState.wertungsSkalen.ergebnis`). Fehlt = Skala vom 19.10.
    */
   ergebnisSkala?: "e1";
+  /**
+   * TABELLEN-DIFFERENZ (07.12., lib/resolve/tabellen-differenz.ts): Grundlage der Tabellen-Differenz dieser Zeile --
+   * Anker-Variante, die Marge in der Groesse der Knoten (wie E1 sie liest; Pod: Luecke zum naechstbesseren Platz),
+   * Feldgroesse und `regel: "neu"`, wenn `verhaeltnis` die Tabellen-Differenz ist (sonst E1-Abstand). Nur an Zeilen mit E1.
+   */
+  tabellenSkala?: TabellenSkalaZeile;
   /**
    * PP-SKALA DER ZEILE (18.11., lib/resolve/wertungs-skalen.ts `ppSkalaVersionFuerZeile()`): `"c2"`, wenn
    * die Spieler-PP dieser Zeile mit C2 gerechnet wurden. Der Ledger rechnet PPS-Duell-Zeilen damit nach
@@ -305,6 +312,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
           // ERGEBNISSKALA E1 (18.11.): nur an Zeilen, die nach E1 gerechnet sind -- aeltere Saisons
           // bekommen keinen neuen Schluessel.
           ...(teamResult.ergebnisSkala ? { ergebnisSkala: teamResult.ergebnisSkala } : {}),
+          ...(teamResult.tabellenSkala ? { tabellenSkala: teamResult.tabellenSkala } : {}),
           ...(teamResult.ppSkala ? { ppSkala: teamResult.ppSkala } : {}),
         };
       }),

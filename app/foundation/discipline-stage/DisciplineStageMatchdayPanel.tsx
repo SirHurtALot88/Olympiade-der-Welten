@@ -20,6 +20,7 @@
 
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import { Fragment, useState } from "react";
+import { resolveProjectedRankWithTiePolicy, type StandingsTieBreakItem } from "@/lib/standings/standings-tiebreaker-policy";
 
 import { getPoolHeatClass } from "@/lib/foundation/player-league-heat";
 import {
@@ -98,6 +99,8 @@ export type MatchdayPanelSideResult =
       teamIds: string[];
       /** E1-Wert (0-10) des Teams in der Gruppe, nur wenn die Zeile nach E1 gebucht ist. */
       skala?: number | null;
+      /** Gebuchtes Verhaeltnis (Tabellen-Differenz) des Teams in der Gruppe, `null` ohne. */
+      verhaeltnis?: number | null;
     };
 
 export type MatchdayPanelTeamResult = {
@@ -130,6 +133,8 @@ export type MatchdayPanelStandingRow = {
   currentPoints: number | null;
   projectedPoints: number | null;
   pointsDelta: number | null;
+  /** Punkteverhaeltnis der Saison VOR diesem Spieltag (Summe gebuchter `verhaeltnis`), `null` ohne; fuer die Rang-Prognose. */
+  verhaeltnisVorher?: number | null;
 };
 
 export type MatchdayPanelDiscipline = { disciplineId: string; displayName: string };
@@ -635,25 +640,41 @@ export function resolveMatchdayRanks<T extends { teamId: string; total: number; 
  * Formkarten- und Captain-Beitrag sind bereits in den Disziplin-Punkten enthalten (siehe die
  * Tooltips weiter unten) und dürfen ohnehin nicht noch einmal addiert werden.
  */
+/**
+ * PROGNOSE DES SAISON-RANGS NACH DEM SPIELTAG (07.12.): DIESELBE Reihenfolge wie die Saisontabelle
+ * (`resolveProjectedRankWithTiePolicy`, lib/standings/standings-tiebreaker-policy.ts): Punkte, dann Punkteverhaeltnis
+ * (Saison vor dem Spieltag plus Tabellen-Differenz dieses Spieltags), dann Tagesrang, Vorrang, Name -- eine Funktion,
+ * kein eigener Tiebreak. Vorher bekamen punktgleiche Teams denselben Rang ohne jeden Tiebreak.
+ * Optionale Felder fehlen -> die Stufe ist fuer alle gleich und wird uebersprungen.
+ */
 export function resolveProjectedRanksFromMatchday<
-  T extends { teamId: string; currentPoints: number | null; sum: number; projectedRank: number | null },
+  T extends {
+    teamId: string;
+    currentPoints: number | null;
+    sum: number;
+    projectedRank: number | null;
+    teamName?: string | null;
+    verhaeltnis?: number | null;
+    matchdayRank?: number | null;
+    currentRank?: number | null;
+  },
 >(rows: T[]): Map<string, number> {
-  const projected = rows
+  const items: StandingsTieBreakItem[] = rows
+    .filter((row) => row.currentPoints != null && Number.isFinite(row.currentPoints))
     .map((row) => ({
       teamId: row.teamId,
-      points: row.currentPoints != null && Number.isFinite(row.currentPoints) ? row.currentPoints + row.sum : null,
-    }))
-    .filter((entry): entry is { teamId: string; points: number } => entry.points != null);
-
+      teamName: row.teamName ?? row.teamId,
+      totalScore: null,
+      projectedPoints: Math.round((row.currentPoints! + row.sum) * 1000) / 1000,
+      currentRank: row.currentRank ?? null,
+      currentPoints: row.currentPoints,
+      matchdayRank: row.matchdayRank ?? null,
+      cash: null,
+      verhaeltnis: row.verhaeltnis ?? null,
+    }));
   const ranks = new Map<string, number>();
-  const sorted = [...projected].sort((left, right) => right.points - left.points);
-  let lastPoints: number | null = null;
-  let lastRank = 0;
-  sorted.forEach((entry, index) => {
-    const rank = lastPoints != null && entry.points === lastPoints ? lastRank : index + 1;
-    ranks.set(entry.teamId, rank);
-    lastPoints = entry.points;
-    lastRank = rank;
+  resolveProjectedRankWithTiePolicy(items, "deterministic_sort").forEach((rang, teamId) => {
+    if (rang != null) ranks.set(teamId, rang);
   });
   return ranks;
 }

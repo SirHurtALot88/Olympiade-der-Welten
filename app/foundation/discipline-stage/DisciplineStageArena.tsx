@@ -88,6 +88,7 @@ import type {
 } from "@/app/foundation/discipline-stage/DisciplineStageMatchdayPanel";
 import { buildMatchdayTeamModifiers } from "@/lib/foundation/matchday-team-modifiers";
 import { buildStandingsMatchdayRankPair } from "@/lib/foundation/season-standings-matchday-rank-delta";
+import { summiereSaisonVerhaeltnisVor } from "@/lib/standings/standings-verhaeltnis";
 import { getMatchdayScoringProgress, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import {
   buildMatchdayArenaBaseSessionKey,
@@ -1137,6 +1138,11 @@ export default function DisciplineStageArena({
           canonicalStandings,
         )
       : null;
+    // Punkteverhaeltnis der Saison VOR diesem Spieltag: Tiebreak der Rang-Prognose (wie die Saisontabelle, 07.12.).
+    const verhaeltnisVorher =
+      matchdayId && gameState.seasonState && gameState.season?.id
+        ? summiereSaisonVerhaeltnisVor(gameState, gameState.season.id, matchdayId)
+        : null;
     const standings: MatchdayPanelStandingRow[] = results.map((r) => {
       const s = rankByTeam.get(r.teamId);
       const pair = baselineRankPairByTeam?.get(r.teamId) ?? null;
@@ -1147,6 +1153,7 @@ export default function DisciplineStageArena({
         currentPoints: s?.currentPoints ?? null,
         projectedPoints: s?.projectedPoints ?? null,
         pointsDelta: s?.pointsDelta ?? null,
+        verhaeltnisVorher: verhaeltnisVorher ? verhaeltnisVorher.get(r.teamId) ?? 0 : null,
       };
     });
     // Mutator-PP (die „0,3er") pro Team, spielergenau + getrennt nach d1/d2. Direkt aus der
@@ -1355,6 +1362,8 @@ export default function DisciplineStageArena({
             teamIds: [...tr.miniDmPod.teamIds],
             // ERGEBNISSKALA E1: der gebuchte 0-10-Wert des Teams in der Gruppe (nur bei E1-Zeilen).
             skala: tr.ergebnisSkala === "e1" && typeof tr.miniDmPod.wert === "number" ? tr.miniDmPod.wert : null,
+            // TABELLEN-DIFFERENZ (07.12.): das gebuchte Verhaeltnis des Teams in der Gruppe (fliesst in die Tabelle ein).
+            verhaeltnis: typeof tr.verhaeltnis === "number" ? tr.verhaeltnis : null,
           });
         } else if (tr.duellSeiten) {
           map.set(tr.teamId, {

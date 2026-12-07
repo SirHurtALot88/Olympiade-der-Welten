@@ -128,17 +128,31 @@ describe("Spieltags-Wertung · projizierter Rang ohne gespeichertes Ergebnis", (
     expect(ranks.get("C-C")).toBe(3);
   });
 
-  it("teilt bei Punktgleichstand denselben Rang zu", () => {
+  it("Punktgleichstand: dieselbe Reihenfolge wie die Saisontabelle, kein geteilter Rang (07.12.)", () => {
     const rows: ProjRow[] = [
       { teamId: "A", currentPoints: 10, sum: 5, projectedRank: null },
       { teamId: "B", currentPoints: 12, sum: 3, projectedRank: null },
       { teamId: "C", currentPoints: 1, sum: 1, projectedRank: null },
     ];
 
+    // Ohne Verhaeltnis, Tagesrang und Vorrang entscheidet zuletzt der Name.
     const ranks = resolveProjectedRanksFromMatchday(rows);
     expect(ranks.get("A")).toBe(1);
-    expect(ranks.get("B")).toBe(1);
+    expect(ranks.get("B")).toBe(2);
     expect(ranks.get("C")).toBe(3);
+  });
+
+  it("Punktgleichstand: zuerst das Punkteverhaeltnis (Saison vorher + Tabellen-Differenz), dann Tagesrang, Vorrang, Name", () => {
+    const ranks = resolveProjectedRanksFromMatchday([
+      { teamId: "A", currentPoints: 10, sum: 5, projectedRank: null, verhaeltnis: 2.4, matchdayRank: 1, currentRank: 1 },
+      { teamId: "B", currentPoints: 12, sum: 3, projectedRank: null, verhaeltnis: 7.1, matchdayRank: 9, currentRank: 2 },
+      { teamId: "C", currentPoints: 13, sum: 2, projectedRank: null, verhaeltnis: 2.4, matchdayRank: 3, currentRank: 3 },
+      { teamId: "D", currentPoints: 1, sum: 1, projectedRank: null, verhaeltnis: 9, matchdayRank: 2, currentRank: 4 },
+    ]);
+    expect(ranks.get("B")).toBe(1);
+    expect(ranks.get("A")).toBe(2);
+    expect(ranks.get("C")).toBe(3);
+    expect(ranks.get("D")).toBe(4);
   });
 
   it("überspringt Teams ohne Saisonpunkte, statt sie auf Rang 1 zu setzen", () => {
@@ -191,7 +205,8 @@ describe("Spieltags-Wertung · projizierter Rang ohne gespeichertes Ergebnis", (
     // Die Punktesummen selbst, damit ein Rangvergleich nicht zufaellig aufgeht:
     expect(abbild.map((r) => Number((r.currentPoints + r.sum).toFixed(1)))).toEqual([110.4, 109.6, 97.8, 96.9, 36.5, 36]);
 
-    // GEGENPROBE: mit dem Mutator-Aufschlag kippen genau diese drei Paare.
+    // GEGENPROBE: mit dem Mutator-Aufschlag kippen zwei Paare, und W-W/T-T stehen punktgleich (97,8; bis 07.12. entschied
+    // der Gleitkomma-Rest 97,80000000000001 fuer T-T, seitdem wie in der Saisontabelle der Tiebreak, hier der Name).
     const mitMutator = resolveProjectedRanksFromMatchday(
       abbild.map((r) => ({
         teamId: r.teamId,
@@ -200,7 +215,7 @@ describe("Spieltags-Wertung · projizierter Rang ohne gespeichertes Ergebnis", (
         projectedRank: null,
       })),
     );
-    expect(reihenfolge(mitMutator)).toEqual(["R-L", "P-S", "T-T", "W-W", "C-C", "U-A"]);
+    expect(reihenfolge(mitMutator)).toEqual(["R-L", "P-S", "W-W", "T-T", "C-C", "U-A"]);
   });
 
   /**

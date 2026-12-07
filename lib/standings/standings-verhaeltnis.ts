@@ -37,7 +37,28 @@ export function summiereSaisonVerhaeltnis(
     gefunden = true;
     summe.set(row.teamId, (summe.get(row.teamId) ?? 0) + row.verhaeltnis);
   }
+  // TABELLEN-DIFFERENZ (07.12.): Zeilen tragen eine Nachkommastelle -- die Summe ohne Gleitkomma-Rest (ganzzahlige
+  // E1-Summen bleiben unveraendert).
+  for (const [teamId, wert] of summe) summe.set(teamId, Math.round(wert * 10) / 10);
   return gefunden ? summe : null;
+}
+
+/**
+ * Punkteverhaeltnis der Saison VOR einem Spieltag (Rang-Prognose der Spieltagswertung, 07.12.): dieselbe Summe wie
+ * `summiereSaisonVerhaeltnis`, ohne die Zeilen dieses Spieltags (ob schon gebucht oder nicht). `null` ohne Werte.
+ */
+export function summiereSaisonVerhaeltnisVor(
+  gameState: Pick<GameState, "seasonState">,
+  seasonId: string,
+  matchdayId: string,
+): Map<string, number> | null {
+  const ohne = {
+    seasonState: {
+      ...gameState.seasonState,
+      matchdayResults: (gameState.seasonState.matchdayResults ?? []).filter((r) => r.matchdayId !== matchdayId),
+    },
+  };
+  return summiereSaisonVerhaeltnis(ohne, seasonId);
 }
 
 /** disciplineId → Bereich (POW/SPE/MEN/SOC), einmal aus `SEASON_DISCIPLINE_AREA_GROUPS` gebaut. */

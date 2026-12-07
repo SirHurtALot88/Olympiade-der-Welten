@@ -2189,7 +2189,7 @@ export default function SeasonStandingsNewLook({
               className={`nl-standings-td-verhaeltnis nl-tnum${nlMoneySignClass(row.verhaeltnis)}`}
               title="Punkteverhältnis — Saisonsumme der ±D-Werte aller Battle-Duelle"
             >
-              {formatNlSignedNumber(row.verhaeltnis, 0)}
+              {formatNlSignedNumber(row.verhaeltnis, Number.isInteger(row.verhaeltnis ?? 0) ? 0 : 1)}
             </td>
           ) : null}
           {hasBilanz ? (

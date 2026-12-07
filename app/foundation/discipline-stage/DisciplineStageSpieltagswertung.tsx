@@ -83,6 +83,27 @@ function vz(wert: number): string {
 function ton(wert: number): string {
   return Math.abs(wert) < 0.05 ? "null" : wert > 0 ? "plus" : "minus";
 }
+/** Tabellen-Differenz immer mit einer Nachkommastelle und Vorzeichen: „+7,2“, „−1,0“, „±0,0“. */
+function tdText(wert: number): string {
+  if (Math.abs(wert) < 0.05) return "±0,0";
+  return `${wert > 0 ? "+" : "−"}${de(Math.abs(wert))}`;
+}
+/** Tooltip der Tabellen-Differenz: was sie ist und die rohe Differenz der Disziplin daneben. */
+function tdTitel(wert: number, roh: string | null | undefined, einheit: string | null | undefined): string {
+  const rohTeil = roh ? ` · rohe Differenz ${roh}${einheit ? ` ${einheit}` : ""}` : "";
+  return `Tabellen-Differenz ${tdText(wert)}: so fließt das Ergebnis ins Punkteverhältnis der Tabelle ein${rohTeil}`;
+}
+/** Chip der Tabellen-Differenz einer Seite (gezeigt = gebucht = sortiert); `null` ohne gebuchten Wert. */
+function TdChip({ seite, className = "df" }: { seite: WertungsSeitenWerte; className?: string }) {
+  const td = seite.tabellenDifferenz;
+  if (td == null) return null;
+  const a = seite.anzeige;
+  return (
+    <small className={`${className} t ${ton(td)}`} title={tdTitel(td, a?.diff, a?.einheit)} data-testid="spieltagswertung-tabellen-differenz">
+      {tdText(td)}
+    </small>
+  );
+}
 function punkteText(wert: number | null): string {
   return wert == null ? "–" : de(wert);
 }
@@ -143,7 +164,7 @@ function DisziplinZelle({ seite, kurz = false }: { seite: WertungsSeitenWerte; k
       <span className="t" title={a ? `${a.einheit}${a.hinweis ? ` — ${a.hinweis}` : ""}` : undefined}>
         {a?.nativ ?? (seite.gruppe ? seite.gruppe.wertText ?? "" : "")}
       </span>
-      {a?.diff && a.diff !== "±0" ? <small className={`df t ${a.diffTon}`}>{a.diff}</small> : null}
+      <TdChip seite={seite} />
       <em className={`t${seite.punkte ? "" : " o"}`}>{punkteText(seite.punkte)}</em>
     </span>
   );
@@ -228,15 +249,19 @@ function SeitenBlock({
           </div>
         ) : null}
         <div data-testid="spieltagswertung-differenz">
-          <small>{seite.anzeige ? "Differenz" : seite.gruppe ? "Wertung in der Gruppe" : "Differenz"}</small>
-          {seite.anzeige?.diff ? (
-            <b className={`t ${seite.anzeige.diffTon}`}>{seite.anzeige.diff}</b>
-          ) : seite.gruppe?.skala != null ? (
-            <b className="t">{seite.gruppe.skala}</b>
+          <small>Tabellen-Differenz</small>
+          {seite.tabellenDifferenz != null ? (
+            <b className={`t ${ton(seite.tabellenDifferenz)}`} title={tdTitel(seite.tabellenDifferenz, seite.anzeige?.diff, seite.anzeige?.einheit)}>
+              {tdText(seite.tabellenDifferenz)}
+            </b>
           ) : (
             <b className="t null">–</b>
           )}
-          {seite.anzeige?.skala ? <i>Skala {seite.anzeige.skala}</i> : seite.gruppe?.skala != null ? <i>von 10</i> : null}
+          {seite.anzeige?.diff ? (
+            <i>roh {seite.anzeige.diff}</i>
+          ) : seite.gruppe?.skala != null ? (
+            <i>Gruppe {seite.gruppe.skala} von 10</i>
+          ) : null}
         </div>
       </div>
       <div className="dsp">
@@ -427,7 +452,17 @@ function BegegnungenAnsicht({
                       {b.anzeige.nativ ?? "Sieg"}
                     </span>
                     <BegegnungTeamKnopf team={b.b} gewaehlt={b.b.teamId === auswahlTeamId} rechts onWaehle={onWaehle} />
-                    <span className={`df t ${b.anzeige.diffTon}`}>{b.anzeige.diff ?? ""}</span>
+                    {b.verhaeltnis != null ? (
+                      <span
+                        className={`df t ${ton(b.verhaeltnis)}`}
+                        title={tdTitel(b.verhaeltnis, b.anzeige.diff, b.anzeige.einheit)}
+                        data-testid="spieltagswertung-begegnung-td"
+                      >
+                        {tdText(b.verhaeltnis)}
+                      </span>
+                    ) : (
+                      <span className={`df t ${b.anzeige.diffTon}`}>{b.anzeige.diff ?? ""}</span>
+                    )}
                     <span className="sk t">{b.anzeige.skala ?? ""}</span>
                   </div>
                 ) : (
@@ -447,7 +482,14 @@ function BegegnungenAnsicht({
                         <b>{p.name}</b>
                         <span className="t w">
                           {p.wert ?? ""}
-                          {p.skala != null ? <i> → {p.skala}</i> : null}
+                          {p.td != null ? (
+                            <i className={ton(p.td)} title={tdTitel(p.td, null, null)}>
+                              {" "}
+                              {tdText(p.td)}
+                            </i>
+                          ) : p.skala != null ? (
+                            <i> → {p.skala}</i>
+                          ) : null}
                         </span>
                       </button>
                     ))}
@@ -674,7 +716,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
         <section className="pan tab" data-testid="spieltagswertung-tabelle">
           <div className="grp">
             <span style={{ gridColumn: "1/3", border: 0 }} />
-            <span style={{ gridColumn: "3/6" }}>Ergebnis · Differenz · Punkte für die Tabelle</span>
+            <span style={{ gridColumn: "3/6" }}>Ergebnis · Tabellen-Differenz · Punkte für die Tabelle</span>
             <span style={{ gridColumn: "6/8" }}>Wirkung im Score · keine Punkte</span>
             <span>Saison-Rang</span>
           </div>
@@ -727,8 +769,8 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
             {zeilen.length === 0 ? <div className="leer">Keine Teams in diesem Filter.</div> : null}
           </div>
           <div className="tfuss">
-            <b>#</b> Rang nur dieses Spieltags nach Gesamt, bei Gleichstand nach Differenz, dann nach Offensive (Summe aller gewerteten Disziplinen; bei Zeiten zählt der Vorsprung bzw. die schnellere eigene Zeit) · <b>S / N</b> Sieg, Niederlage · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
-            <b>Differenz</b> = eigener Wert minus Gegner (bei Zeiten: Vorsprung) · <b>Form / Captain</b> je Disziplin haben die Aufstellung
+            <b>#</b> Rang nur dieses Spieltags nach Gesamt, bei Gleichstand nach Tabellen-Differenz, dann nach Offensive (eigenes Ergebnis auf der 0–10-Skala), Summe beider Disziplinen · <b>S / N</b> Sieg, Niederlage · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
+            <b>±x,x</b> Tabellen-Differenz: das Ergebnis je Disziplin auf eine gemeinsame Skala gebracht (knapp um +1, klar +2 bis +3, Klatsche ab +5, höchstens +10) — so fließt es ins Punkteverhältnis der Tabelle ein, die rohe Differenz steht im Tooltip · <b>Form / Captain</b> je Disziplin haben die Aufstellung
             stärker oder schwächer gemacht, sie zählen nicht zusätzlich
           </div>
         </section>

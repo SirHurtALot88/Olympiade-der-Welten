@@ -52,6 +52,7 @@ import { ARENA_RESOLVED_DISCIPLINE_IDS } from "@/lib/battle/arena-resolved-disci
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
+import { tabellenDifferenzFuer } from "@/lib/resolve/tabellen-differenz";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
@@ -1409,6 +1410,8 @@ export function buildLegacyMatchdayResolvePreview(
         spielerZeilen: rawPlayerEntries,
         disciplineId,
         playerCount: legacyScorePlayerCountForThisDiscipline,
+        // TABELLEN-DIFFERENZ (07.12., lib/resolve/tabellen-differenz.ts): Regel DIESES Spieltags; "neu" ersetzt nur `verhaeltnis`.
+        tabellenDifferenz: tabellenDifferenzFuer(base.gameState, base.matchdayId),
         // DAUER NACH KADERGROESSE (30.11.): Punkte-Margen der Blockzahl nach k auf die Anker der gezogenen Blockzahl zurueckfuehren.
         margeFaktor: dauerWertFaktorFuer(base.gameState, disciplineId, legacyScorePlayerCountForThisDiscipline, base.matchdayId)?.marge ?? null,
         // PP-TAGESANKER: E1 rechnet auf den C2-PP VOR dem Tagesanker (so sind die Anker gezogen); ohne Eintrag
