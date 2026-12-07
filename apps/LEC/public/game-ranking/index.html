@@ -232,8 +232,6 @@ dialog li{margin:6px 0}
 .mcard.fckarte .mfuss{grid-column:1/-1;margin-top:-2px;min-width:0}
 .mcard>*{min-width:0}.mcard .mname,.mcard .mname a{white-space:normal;overflow-wrap:anywhere}.mcard .mkey{min-width:0;max-width:100%;overflow:hidden}
 .mwarum{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.mcard.fckarte .mwarum{display:block;-webkit-line-clamp:unset;overflow:visible;margin-top:4px}
-.mcard.fckarte .mtags{margin-top:2px}
 .mhype{margin-top:3px}
 .mcard.fckarte .mact{margin-top:8px}.mcard.fckarte .mact>.btn{flex:1 1 auto;justify-content:center}
 .mcard .mmini{font-size:11px;line-height:1.35;color:var(--mut);margin-top:4px;white-space:nowrap}
@@ -1067,73 +1065,23 @@ function fcKnoepfe(s,g,F,ENT){const e=ENT.get(s.appid)||{};
 /* Handy-Karten im Forecast (Chris 06.12.: „sieht auf dem Handy noch nicht so gut aus“): kompakt, Gründe in einer Zeile,
    Knöpfe nebeneinander über die ganze Breite, rechts groß der Tipp. */
 const kurzName=t=>{const a=String(t).split(/[:(]/)[0].trim();return a.length>24?a.slice(0,a.lastIndexOf(' ',23)>8?a.lastIndexOf(' ',23):23)+' …':a;};
+function warumKurz(o){const f=fit(o),P=D.profil;const plus=f.plus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(x=>kurzName(x.name));
+  const minus=f.minus.map(x=>kurzName(x.name)).concat(f.steamWarn?[`Steam unter ${P.fit.steamSchwelle} %`]:[]).concat(f.lern?['ähnlich wie Abgelehntes']:[]);
+  return (plus.length||minus.length)?`<div class="mwarum">${plus.length?`<span style="color:var(--green)">✓ ${esc(plus.join(' · '))}</span>`:''}${minus.length?` <span style="color:var(--red)">✗ ${esc(minus.join(' · '))}</span>`:''}</div>`:'';}
 function fcKarten(l,F,ENT,inListe){return `<div class="mlist mt">${l.map(o=>{const s=o.fc,g=inListe.get(s.appid),f=fit(o),p=pct(o.steam),t=tipp(o);return `<div class="mcard fckarte"><div class="mcv">${coverHtml(o,false)}</div>
     <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="small"><b>${esc(relText(s))}</b>${relAbstand(s)?` · ${esc(relAbstand(s))}`:''}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}${p!=null&&nrev(o.steam)?` · ${f0(p)} % positiv`:''}</div>
     <div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div></div>
     <div class="mright"${tipAttr(tippTip(o))}><div class="mbig" style="color:${passFarbe(t)}">${t}</div><div class="small">Tipp</div><div class="mmini">Passt ${f.v}<br>Hype ${hypeVon(o)}</div></div>
-    <div class="mfuss">${steamTagZeile(o)}<div class="mwarum">${esc(scoutBericht(o))}</div><div class="small mhype">${esc(hypeText(o))}</div><div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
+    <div class="mfuss">${warumKurz(o)}<div class="small mhype">${esc(hypeText(o))}</div><div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
 let mobilVorher=null;window.addEventListener('resize',()=>{const m=MOBIL();if(mobilVorher!==null&&m!==mobilVorher&&typeof render==='function')render();mobilVorher=m;});
 
 /* ============================ EMPFEHLUNGEN & GAME FORECAST ============================ */
 /* Chris 05.12.: eigener Reiter mit Genre- und Tag-Auswahl; dasselbe als Game Forecast für neue und kommende Spiele, inkl. Steam-Wishlist. */
-/* Chris 07.12.: Merkmale nur aus GENAUEN Steam-Tags. Vorher suchte ein Wortteil-Muster, und „Tactical“ (taktischer Shooter) wurde zu
-   „Taktische Rundenkämpfe“, „Character Customization“ (Aussehen) zu „Charakterentwicklung“, „Inventory Management“ zu „Manager“. */
-const TAGREGELN=[
-  ['rundentaktik',['Turn-Based Tactics','Turn-Based Combat','Turn-Based Strategy','Turn-Based','Tactical RPG']],
-  ['builds',['Deckbuilding','Roguelike Deckbuilder','Roguelite','Roguelike','Action Roguelike','Traditional Roguelike','Loot','Looter Shooter','Card Battler','Auto Battler','Action RPG','Strategy RPG','Tactical RPG','CRPG','Party-Based RPG','JRPG','RPG']],
-  ['begleiter',['Party-Based RPG','CRPG','JRPG']],
-  // Manager heißt bei Chris: scouten, entwickeln, kaufen, verkaufen. „Management“ allein steht auch an Tower-Defense-, Aufbau- und Fahrspielen.
-  ['manager',s=>s.has('sports management')||(s.has('management')&&['sports','soccer','football (soccer)','football (american)','basketball','hockey','baseball','motorsport','esports','trading','tycoon'].some(x=>s.has(x)))],
-  ['stats',['Management','Sports Management','Grand Strategy','Economy','4X']],
-  ['direktkampf',['Action RPG','Hack and Slash','Souls-like','Character Action Game']],
-  ['sandbox',['Sandbox','Colony Sim','City Builder','Open World Survival Craft']],
-  ['pixel',['Pixel Graphics','Cute']],['pvp',['PvP','Competitive','MOBA']],['rhythmus',['Rhythm']]];
-const merkmaleAusTags=t=>{const s=new Set((t||[]).map(x=>String(x).toLowerCase()));return TAGREGELN.filter(([,l])=>typeof l==='function'?l(s):l.some(x=>s.has(x.toLowerCase()))).map(([k])=>k);};
-/* Scouting-Bericht (Chris 07.12.: „deine Kommentare müssen passen wie ein FM Scouting Report“): was das Spiel ist, nur aus Steam-Tags,
-   dann was für und gegen Chris spricht, dann ein Urteil. Nie ein Merkmal behaupten, das kein Tag hergibt. */
-const SCOUT_KERN=[['Turn-Based Tactics','Rundentaktik-Spiel'],['Tactical RPG','Taktik-RPG'],['CRPG','klassisches Rollenspiel'],['Party-Based RPG','Party-Rollenspiel'],['JRPG','JRPG'],
-  ['Souls-like','Soulslike'],['Action RPG','Action-Rollenspiel'],['Roguelike Deckbuilder','Deckbuilder-Roguelike'],['Deckbuilding','Deckbuilder'],['Card Battler','Kartenspiel'],
-  ['Action Roguelike','Action-Roguelike'],['Roguelite','Roguelite'],['Roguelike','Roguelike'],['Sports Management','Sportmanager'],['Management','Management-Spiel'],
-  ['Colony Sim','Kolonie-Simulation'],['City Builder','Aufbauspiel'],['Grand Strategy','Grand-Strategy-Spiel'],['4X','4X-Strategiespiel'],['Turn-Based Strategy','Runden-Strategiespiel'],
-  ['RTS','Echtzeit-Strategiespiel'],['Strategy','Strategiespiel'],['Looter Shooter','Looter-Shooter'],['Hero Shooter','Hero-Shooter'],['Extraction Shooter','Extraction-Shooter'],
-  ['FPS','Ego-Shooter'],['Third-Person Shooter','Third-Person-Shooter'],['Shooter','Shooter'],['Hack and Slash','Hack-and-Slay'],['Fighting','Prügelspiel'],['Racing','Rennspiel'],
-  ['Sports','Sportspiel'],['Metroidvania','Metroidvania'],['Platformer','Jump’n’Run'],['Puzzle','Puzzlespiel'],['Visual Novel','Visual Novel'],['Survival Horror','Survival-Horror'],
-  ['Open World Survival Craft','Survival-Crafting-Spiel'],['Survival','Survival-Spiel'],['Sandbox','Sandbox-Spiel'],['Simulation','Simulation'],['RPG','Rollenspiel'],
-  ['Adventure','Adventure'],['Action','Actionspiel'],['Casual','Casual-Spiel'],['Tower Defense','Tower-Defense-Spiel'],['Incremental','Incremental-Spiel'],['Idler','Idle-Spiel'],
-  ['Bullet Hell','Bullet-Hell-Shooter'],['Auto Battler','Auto-Battler'],['Farming Sim','Farming-Simulation'],['Life Sim','Lebenssimulation'],['Point & Click','Point-and-Click-Adventure'],
-  ['Walking Simulator','Walking-Simulator'],['Battle Royale','Battle Royale'],['MMORPG','MMO-Rollenspiel'],['Immersive Sim','Immersive Sim'],['Dungeon Crawler','Dungeon Crawler'],
-  ['Wargame','Wargame'],['Beat \'em up','Beat ’em up'],['Twin Stick Shooter','Twin-Stick-Shooter'],['Hidden Object','Wimmelbild-Spiel'],['Dating Sim','Dating-Simulation'],
-  ['Automation','Automatisierungsspiel'],['Space Sim','Weltraum-Simulation'],['Driving','Fahrspiel'],['Party Game','Partyspiel']];
-// Allgemeine Kern-Tags zählen nur, wenn kein genauerer da ist; sonst gewinnt der Tag, den Steam-Nutzer am häufigsten vergeben (Reihenfolge der Tags).
-const SCOUT_ALLGEMEIN=new Set(['rpg','action','adventure','strategy','simulation','casual','shooter','sports','survival','sandbox','puzzle']);
-const SCOUT_ZUSATZ=[['PvP','PvP'],['Team-Based','im Team'],['PvE','PvE'],['Online Co-Op','Online-Koop'],['Co-op','Koop'],['Physics','Physik-Simulation'],['Open World','offene Welt'],
-  ['Story Rich','starke Story'],['Choices Matter','Entscheidungen mit Folgen'],['Base Building','Basisbau'],['Crafting','Crafting'],['Loot','Loot'],['Stealth','Schleichen'],
-  ['Horror','Horror'],['Psychological Horror','Psycho-Horror'],['Gore','blutig'],['Pixel Graphics','Pixel-Optik'],['Hand-drawn','handgezeichnet'],['Anime','Anime-Stil'],
-  ['Cute','niedlicher Look'],['Stylized','stilisierte Optik'],["1990's",'90er-Look'],['Retro','Retro-Look'],['Realistic','realistische Optik'],['Dark Fantasy','Dark Fantasy'],
-  ['Sci-fi','Science-Fiction'],['Cyberpunk','Cyberpunk'],['Post-apocalyptic','Endzeit'],['Medieval','Mittelalter'],['Crime','Verbrechen'],['Early Access','Early Access']];
-const SCOUT_NAME={begleiter:'Party-Story mit Begleitern',rundentaktik:'Rundentaktik',manager:'Manager-Kern',builds:'Charakterentwicklung und Builds',direktkampf:'direktes Kampfsystem',
-  stats:'Stats und Tabellen',novoice:'viel Text ohne Sprachausgabe',emptyworld:'leere Open World',pixel:'Pixel- oder Niedlich-Optik',rhythmus:'Rhythmus-Spiel',pvp:'PvP gegen Menschen',
-  lang:'sehr lange Spielzeit',sandbox:'Sandbox ohne roten Faden',crunch:'System-Crunch'};
-const scoutName=x=>SCOUT_NAME[x.k]||x.name;
-function scoutBericht(o){const t=tagsVon(o),has=new Set(t.map(x=>x.toLowerCase())),f=fit(o),P=D.profil;
-  const kernVon=new Map(SCOUT_KERN.map(([k,v])=>[k.toLowerCase(),v]));const kl=t.map(x=>x.toLowerCase()).filter(x=>kernVon.has(x));
-  const kern=kernVon.get(kl.find(x=>!SCOUT_ALLGEMEIN.has(x))||kl[0])||'Spiel';
-  // Höchstens eine Optik-Angabe (Steam vergibt gern „Stylized“ und „Realistic“ zugleich): die mit den meisten Stimmen.
-  const OPTIK=new Set(['Pixel-Optik','handgezeichnet','Anime-Stil','niedlicher Look','stilisierte Optik','90er-Look','Retro-Look','realistische Optik']);
-  const optik=t.map(x=>(SCOUT_ZUSATZ.find(([k])=>k.toLowerCase()===x.toLowerCase())||[])[1]).find(v=>OPTIK.has(v));
-  const zus=SCOUT_ZUSATZ.filter(([k])=>has.has(k.toLowerCase())).map(([,v])=>v).filter((v,i,a)=>a.indexOf(v)===i&&!(v==='Koop'&&a.includes('Online-Koop'))&&(!OPTIK.has(v)||v===optik)).slice(0,5);
-  const satz1=kern.charAt(0).toUpperCase()+kern.slice(1)+(zus.length?` (${zus.join(', ')})`:'')+'.';
-  const plus=f.plus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(scoutName);
-  const minus=f.minus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(scoutName);
-  const teile=[];
-  teile.push(plus.length?`Spricht für dich: ${plus.join(', ')}.`:'Bedient keine deiner Vorlieben.');
-  if(minus.length)teile.push(`Dagegen: ${minus.join(', ')}.`);
-  if(f.steamWarn)teile.push(`Steam-Wertung unter ${P.fit.steamSchwelle} %.`);
-  if(f.lern)teile.push(`Ähnelt Spielen, die du abgelehnt hast (${f.lern.tags.slice(0,3).join(', ')}).`);
-  const urteil=f.v>=75?'Klare Empfehlung.':f.v>=62?'Einen Blick wert.':f.v>=48?'Grenzfall.':'Eher nichts für dich.';
-  return `${satz1} ${teile.join(' ')} ${urteil}`;}
-const SCOUT_TAG_AUS=/^(Singleplayer|Multiplayer|Indie|Great Soundtrack|Early Access|Free to Play|Atmospheric|Colorful|3D|2D|Funny|Family Friendly|Controller|Steam Achievements)$/;
-const steamTagZeile=(o,n=6)=>{const t=tagsVon(o).filter(x=>!SCOUT_TAG_AUS.test(x)).slice(0,n);return t.length?`<div class="tags mtags">${t.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:'';};
+const TAGREGELN=[['rundentaktik',/turn-based|tactical|tactics|rundenbasiert/],['builds',/deckbuild|roguelike|roguelite|arpg|loot|card battler|auto battler|character customization|build/],
+  ['begleiter',/party-based|crpg|squad|jrpg/],['manager',/management|manager|tycoon|esports/],['stats',/management|grand strategy|economy|statistic|simulation|sports/],
+  ['direktkampf',/action rpg|hack (&|and) slash|souls-?like|action combat|character action/],['sandbox',/sandbox|colony sim|city builder|open world survival/],
+  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/]];
+const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGREGELN.filter(([,rx])=>rx.test(s)).map(([k])=>k);};
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
 state.empf=Object.assign(NEU_F(),{quelle:'offen',sort:'fit'});
@@ -1270,7 +1218,7 @@ function renderForecast(){compute();const F=state.fc;
   ${list.slice(0,F.n).map(o=>{const s=o.fc,p=pct(o.steam),g=inListe.get(s.appid);return `<tr><td class="cv">${coverHtml(o,false)}</td>
     <td>${nameLink(o)}<div class="small">${esc(CFG.genres[o.genre].name)} · ${esc(subName(o))}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}</div><div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div>${tagZeile(o,F)}${s.kurz?`<div class="small" style="max-width:520px;margin-top:4px">${esc(s.kurz)}</div>`:''}</td>
     <td class="n" style="white-space:nowrap"><b>${esc(relText(s))}</b><div class="small">${esc(relAbstand(s))}</div></td><td>${tippCell(o)}</td><td>${fitCell(o)}</td><td class="n"${tipAttr(hypeText(o))}><b>${hypeVon(o)}</b><div class="small" style="max-width:150px;white-space:normal">${esc(hypeText(o))}</div></td><td class="n">${p!=null&&nrev(o.steam)?f0(p)+' %':'–'}<div class="small">${nrev(o.steam)?fi(nrev(o.steam)):'noch keine'}</div></td>
-    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="small" style="max-width:420px;margin-bottom:4px">${esc(scoutBericht(o))}</div><div class="tags">${warumHtml(o,F)}</div></td>
+    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="tags">${warumHtml(o,F)}</div></td>
     <td><div class="acts" style="flex-direction:column;align-items:stretch;gap:6px">${fcKnoepfe(s,g,F,ENT)}</div></td></tr>${state.fcAblehnen===s.appid?fcAblehnZeile(s):''}`;}).join('')||'<tr><td colspan="10" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('fc',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n).filter(o=>!(o.fc.kommend&&!o.fc.preis));
   if(fokus.length)$('#main').insertAdjacentHTML('afterbegin',`<div class="card" style="border-color:var(--gold)"><p class="sub" style="margin:0">Aus dem Widget: nur <b>${esc(fokus[0].fc.name)}</b>. <button class="btn sm" data-act="fcfokusaus">Ganzen Forecast zeigen</button></p></div>`);}
@@ -1331,7 +1279,9 @@ function keyKarte(g){const lauf=state.keys[keyName(g)];
    alle 12 Stunden (src/lib/ranking/angebote.ts): Wishlist plus Hype-Spiele (Steam-Topseller, beliebte Neuerscheinungen),
    die nicht im Ranking stehen. Bester Preis = günstiger aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis.
    Top-Deal = halb Tipp (Passt + Hype), halb Rabatt; Wishlist-Spiele bekommen 10 Punkte dazu, weil du sie selbst vorgemerkt hast. */
-state.angF=Object.assign({q:'alle',koop:false,ab:'25',tief:false,sort:'top',n:40},state.angF||{});
+state.angF=Object.assign({q:'alle',kp:'alle',ab:'25',tief:false,sort:'top',n:40},state.angF||{});
+/* Koop aus Steam-Kategorien (Server), sonst aus den Steam-Tags; Chris 07.12.: „hier bitte noch nen Tag für Koop-Games“ */
+const angKoop=d=>{if(d.koop)return d.koop;const t=(d.tags||[]).map(x=>String(x).toLowerCase());return t.includes('online co-op')?'online':t.some(x=>x==='co-op'||x==='local co-op')?'lokal':null;};
 const ANG_WUNSCH_BONUS=10;
 const angObj=d=>{const o=fcObj(Object.assign({quellen:d.quelle==='wunsch'?['wunsch']:[]},d));o.ang=d;return o;};
 const angRabatt=o=>Math.round(o.ang.rabatt*100);
@@ -1353,20 +1303,22 @@ function angPreise(d){const steam=d.steamRabatt>0?`<s>${eur(d.steamNormal)}</s> 
   return {steam,key};}
 function angZiel(d){return d.besterBei==='key'&&d.link?d.link:`https://store.steampowered.com/app/${Number(d.appid)}/`;}
 function angKnoepfe(o){const d=o.ang;return `<a class="btn sm gold" href="${esc(angZiel(d))}" target="_blank" rel="noopener">${d.besterBei==='key'?'Zum Key-Angebot':'Zu Steam'} ↗</a><button class="btn sm" data-act="wiaus" data-v="d:${d.appid}" data-k="${esc(d.name)}"${tipAttr(`Taucht ${AUSBLENDEN_TAGE} Tage hier und im Widget nicht auf`)}>${AUSBLENDEN_TAGE} Tage ausblenden</button>${d.quelle==='hype'?`<button class="btn sm" data-act="angnein" data-v="${d.appid}" data-k="${esc(d.name)}"${tipAttr('Interessiert dich nicht: fliegt dauerhaft raus und zählt im Forecast als abgelehnt')}>Kein Interesse</button>`:''}`;}
-function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr(d.hypeText)}>🔥 Hype</span>`}${d.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${d.earlyAccess?'<span class="tag warn">Early Access</span>':''}${angTief(d)?`<span class="tag" style="border-color:var(--green);color:var(--green)"${tipAttr('Key liegt höchstens 5 % über dem bisherigen Tiefstpreis')}>Tiefstpreis</span>`:''}`;}
+function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr(d.hypeText)}>🔥 Hype</span>`}${angKoop(d)==='online'?`<span class="tag" style="border-color:var(--violet);color:var(--violet)"${tipAttr('Online-Koop laut Steam: jeder an seinem PC')}>👥 Online-Koop</span>`:angKoop(d)==='lokal'?`<span class="tag"${tipAttr('Koop laut Steam nur an einem Bildschirm (Splitscreen oder Couch)')}>Nur lokaler Koop</span>`:''}${d.earlyAccess?'<span class="tag warn">Early Access</span>':''}${angTief(d)?`<span class="tag" style="border-color:var(--green);color:var(--green)"${tipAttr('Key liegt höchstens 5 % über dem bisherigen Tiefstpreis')}>Tiefstpreis</span>`:''}`;}
 function renderAngebote(){compute();const F=state.angF;
   if(!SERVER){$('#main').innerHTML='<div class="card"><h2>Angebote</h2><p class="sub">Die Angebote kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
   if(state.ang===undefined&&!state.angLaedt)angLaden();
   if(!state.ang){$('#main').innerHTML=`<div class="card"><h2>Top-Angebote</h2><p class="sub">${state.angLaedt||state.ang===undefined?'lädt …':'Konnte nicht geladen werden. <a href="#" data-act="angladen">Nochmal versuchen</a>'}</p></div>`;return;}
   const A=state.ang,alle=state.angObjs||[];
-  const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(!F.koop||o.ang.koop==='online')&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
+  const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(F.kp==='alle'||angKoop(o.ang)===F.kp)&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
   const sorts={top:o=>angTop(o),rabatt:o=>angRabatt(o),preis:o=>-o.ang.bester,tipp:o=>tipp(o),hype:o=>hypeVon(o)};
   const list=alle.filter(passt).sort((a,b)=>sorts[F.sort](b)-sorts[F.sort](a));
   const zahl=q=>alle.filter(o=>(q==='alle'||o.ang.quelle===q)&&angRabatt(o)>=Number(F.ab)).length;
+  const kzahl=k=>alle.filter(o=>(F.q==='alle'||o.ang.quelle===F.q)&&angRabatt(o)>=Number(F.ab)&&(k==='alle'||angKoop(o.ang)===k)).length;
   const stand=A.stand?new Date(A.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):null;
   const kopf=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>ANGEBOTE</small></div>
     <div><h2>Top-Angebote</h2><div class="small">Deine Steam-Wishlist und Hype-Spiele (Steam-Topseller und beliebte Neuerscheinungen), die noch nicht in deinem Ranking stehen. Bester Preis aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis. ${stand?`Stand ${stand}`:'Noch keine Preise geholt'}${A.laeuft||state.angWartet?' · <b>holt gerade neu …</b>':` · <a href="#" data-act="angneu">jetzt neu holen</a>`}</div>
-    <div class="chips" style="margin-top:8px"><span class="l">Woher</span>${[['alle','Alle'],['wunsch','★ Wishlist'],['hype','🔥 Hype-Spiele']].map(([k,t])=>fchip('angF','fset','q',k,`${t} <span class="small">${zahl(k)}</span>`,F.q===k)).join('')}${fchip('angF','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop)}${fchip('angF','fbool','tief','1','Nur nahe Tiefstpreis',F.tief,'Key höchstens 5 % über dem bisherigen Tiefstpreis')}</div>
+    <div class="chips" style="margin-top:8px"><span class="l">Woher</span>${[['alle','Alle'],['wunsch','★ Wishlist'],['hype','🔥 Hype-Spiele']].map(([k,t])=>fchip('angF','fset','q',k,`${t} <span class="small">${zahl(k)}</span>`,F.q===k)).join('')}${fchip('angF','fbool','tief','1','Nur nahe Tiefstpreis',F.tief,'Key höchstens 5 % über dem bisherigen Tiefstpreis')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Koop</span>${[['alle','egal'],['online',`👥 Online-Koop mit ${esc(CFG.meta.koopPartner)}`],['lokal','Nur lokal']].map(([k,t])=>fchip('angF','fset','kp',k,`${t} <span class="small">${kzahl(k)}</span>`,F.kp===k)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Rabatt ab</span>${[['0','alle'],['25','25 %'],['50','50 %'],['75','75 %']].map(([k,t])=>fchip('angF','fset','ab',k,t,F.ab===k)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['top','Top-Deal','Halb Tipp (Passt + Hype), halb Rabatt; Wishlist +10'],['rabatt','Rabatt',''],['preis','Preis','Günstigste zuerst'],['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['hype','Hype','']].map(([k,t,ti])=>fchip('angF','fset','sort',k,t,F.sort===k,ti)).join('')}</div></div></div>`;
   const leer=`<p class="small">${!A.stand?'Die Preise werden im Hintergrund geholt (alle 12 Stunden, beim ersten Mal ein paar Minuten). Oder oben „jetzt neu holen“.':'Gerade kein Angebot mit diesen Filtern. Rabatt-Schwelle runter oder „Alle“ wählen.'}</p>`;
