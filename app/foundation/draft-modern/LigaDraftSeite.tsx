@@ -302,7 +302,7 @@ export default function LigaDraftSeite({
     if (mein?.art === "mensch") {
       return {
         label: "Vor zu meinem Pick",
-        title: `KI pickt · Pick ${ansicht.picks + 1}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
+        title: `KI pickt · Pick ${ansicht.picks + 1 + ansicht.anzeigeVersatz}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
         statusClass: "is-warning",
         onClick: () => void aktionen.kiHintergrund(),
       };

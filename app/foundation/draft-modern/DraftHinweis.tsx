@@ -134,7 +134,7 @@ export function DraftHinweis({
   if (!ansicht || ansicht.status === "fertig") return null;
   const mein = ansicht.mein;
   const offen = mein?.startWahl === "offen";
-  const nr = ansicht.picks + 1;
+  const nr = ansicht.picks + 1 + ansicht.anzeigeVersatz;
   const dran = Boolean(mein?.amZug && !ansicht.wartetAufStart);
   const text = rechnet && !offen
     ? "Die KI rechnet gerade alle Picks durch — gleich kaufst du aus dem Rest im Transfermarkt."

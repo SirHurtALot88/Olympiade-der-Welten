@@ -123,8 +123,15 @@ export function fertigGrundText(grund: string | null | undefined): string | null
 
 /** Herkunftszeile eines Picks (Pick-Tafel/Ticker). */
 export function pickHerkunft(e: { quelle: string; grund?: string | null }): string {
+  if (e.quelle === "sonderregel") return "Maskottchen · Sonderregel";
   // Der Grund `notkauf_mindestkader` bleibt im Kern, die Seite zeigt ihn neutral als normalen Pick (Chris: keine Notkaeufe).
   return e.quelle === "mensch" || e.quelle === "nachzug" ? "Mensch" : e.quelle === "auto" ? "Auto-Pick" : "KI";
+}
+
+/** Alle Picks in Reihenfolge der Anzeige: der Sonderregel-Pick (Nula, #1) zuerst, dann der gespeicherte Verlauf. */
+export function picksMitSonder<T extends { art: string }>(a: { sonderPick: T | null; verlauf: T[] }): T[] {
+  const picks = a.verlauf.filter((e) => e.art === "pick");
+  return a.sonderPick ? [a.sonderPick, ...picks] : picks;
 }
 
 export function fehlerText(code: string | null | undefined): string {

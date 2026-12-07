@@ -17,6 +17,7 @@ import type { GameState, LigaDraftEintrag, LigaDraftZustand } from "@/lib/data/o
 import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
+import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 
 export type LigaDraftSpielerKarte = {
   playerId: string;
@@ -40,6 +41,42 @@ function achsenGruppe(punkte: number | null | undefined): string {
   if (typeof punkte !== "number" || !Number.isFinite(punkte)) return "?";
   const index = punkte >= 88 ? 7 : punkte >= 82 ? 6 : punkte >= 76 ? 5 : punkte >= 70 ? 4 : punkte >= 64 ? 3 : punkte >= 58 ? 2 : punkte >= 52 ? 1 : 0;
   return ACHSEN_GRUPPEN[Math.floor(index / 2)];
+}
+
+/** Verlaufszeile der Sicht. `sonderregel` gibt es nur beim Maskottchen-Pick (`LigaDraftAnsicht.sonderPick`). */
+export type LigaDraftVerlaufEintrag = Omit<LigaDraftEintrag, "top3" | "quelle"> & {
+  top3: string[] | null;
+  quelle: LigaDraftEintrag["quelle"] | "sonderregel";
+};
+
+/**
+ * Sonderregel „Maskottchen“ (Chris 07.12.): Nula wird fuer P-S schon VOR dem Draft gekauft (`ensure-nula-on-project-suicide`).
+ * In der Anzeige ist sie deshalb IMMER Pick #1 der Runde 1 (P-S pickt dort „doppelt“). Nur Sicht: der gespeicherte Verlauf,
+ * `stand` (= `erwarteteNr`) und die Draft-Logik bleiben unberuehrt. Gibt es sie nicht (kein P-S, kein Nula bei P-S aus
+ * dieser Saison), ist das Ergebnis `null`.
+ */
+export function nulaSonderPickFuer(gameState: GameState, draft: LigaDraftZustand): LigaDraftVerlaufEintrag | null {
+  if (!draft.teams[NULA_TEAM_ID]) return null;
+  if (draft.verlauf.some((eintrag) => eintrag.playerId === NULA_PLAYER_ID)) return null;
+  const eintrag = gameState.rosters.find((roster) => roster.playerId === NULA_PLAYER_ID);
+  if (!eintrag || eintrag.teamId !== NULA_TEAM_ID || eintrag.joinedSeasonId !== draft.saisonId) return null;
+  const spieler = gameState.players.find((s) => s.id === NULA_PLAYER_ID);
+  return {
+    nr: 0,
+    pickNr: 1,
+    runde: 1,
+    platz: 1,
+    teamId: NULA_TEAM_ID,
+    art: "pick",
+    playerId: NULA_PLAYER_ID,
+    quelle: "sonderregel",
+    abloese: eintrag.purchasePrice ?? spieler?.marketValue ?? 0,
+    gehalt: eintrag.salary ?? 0,
+    transferId: null,
+    top3: null,
+    grund: "maskottchen",
+    zeit: draft.erstelltAm,
+  };
 }
 
 export type LigaDraftZugAnsicht = {
@@ -89,6 +126,10 @@ export type LigaDraftAnsicht = {
   runde: number;
   /** Zahl der gebuchten Picks (ohne Auslassen/Ausstieg). */
   picks: number;
+  /** Sonderregel-Pick #1 (Nula fuer P-S), nur in der Anzeige; sonst `null`. Nicht Teil von `verlauf`/`stand`. */
+  sonderPick: LigaDraftVerlaufEintrag | null;
+  /** 1, wenn `sonderPick` gesetzt ist: Anzeige-Nummern („Pick X“, `pickNr` im Verlauf) sind um eins versetzt; sonst 0. `picks`/`stand` bleiben echte Zaehler. */
+  anzeigeVersatz: 0 | 1;
   /** Laenge des Verlaufs — als `erwarteteNr` an jede POST-Aktion zurueckgeben (Schutz vor Doppelklick/Wettlauf). */
   stand: number;
   amZug: LigaDraftZugAnsicht | null;
@@ -104,7 +145,7 @@ export type LigaDraftAnsicht = {
   gefragt: Record<string, number>;
   teams: LigaDraftTeamAnsicht[];
   /** Die letzten `verlaufLimit` Eintraege (neueste zuletzt); die Pick-Tafel nimmt `verlaufLimit: 0` = alle. */
-  verlauf: Array<Omit<LigaDraftEintrag, "top3"> & { top3: string[] | null }>;
+  verlauf: LigaDraftVerlaufEintrag[];
   /** Karten fuer alle Spieler, die in `naechste`/`verlauf`/`mein` vorkommen. */
   spieler: Record<string, LigaDraftSpielerKarte>;
   /**
@@ -282,10 +323,14 @@ export function baueLigaDraftAnsicht(input: {
 
   const verlaufLimit = input.verlaufLimit ?? 40;
   const verlaufRoh = verlaufLimit > 0 ? draft.verlauf.slice(-verlaufLimit) : draft.verlauf;
-  const verlauf = verlaufRoh.map((eintrag) => {
+  const sonderPick = nulaSonderPickFuer(gameState, draft);
+  const versatz: 0 | 1 = sonderPick ? 1 : 0;
+  const verlauf: LigaDraftVerlaufEintrag[] = verlaufRoh.map((eintrag) => {
     karte(eintrag.playerId);
-    return { ...eintrag, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null };
+    // Nur die ANZEIGE-Nummer wandert um eins (Nula ist #1); `nr` (Protokoll) bleibt, wie gespeichert.
+    return { ...eintrag, pickNr: eintrag.pickNr != null ? eintrag.pickNr + versatz : null, top3: eintrag.top3 ? eintrag.top3.map((t) => t.playerId) : null };
   });
+  if (sonderPick) karte(sonderPick.playerId);
 
   let mein: LigaDraftAnsicht["mein"] = null;
   const betrachter = input.betrachterTeamId ? draft.teams[input.betrachterTeamId] : undefined;
@@ -337,6 +382,8 @@ export function baueLigaDraftAnsicht(input: {
     regeln: draft.regeln,
     runde: draft.runde,
     picks: draft.verlauf.filter((eintrag) => eintrag.art === "pick").length,
+    sonderPick,
+    anzeigeVersatz: versatz,
     stand: draft.verlauf.length,
     amZug: naechste[0] && jetzt && naechste[0].teamId === jetzt.teamId ? naechste[0] : null,
     wartetAufStart: wartetAufStartWahl(draft),
