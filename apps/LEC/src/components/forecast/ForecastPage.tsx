@@ -222,6 +222,13 @@ export function ForecastPage({ data }: { data: ForecastData }) {
     const up = buildModel(data.euer, { ...settings, [l.key]: settings[l.key] + l.step }, adj, fak, new Date());
     return totals(up.rows[year]).E - T.E;
   };
+  // Quote in Euro je Monat (Chris, 07.12.): 2026 auf den Umsatz je Forecast-Monat, 2027/28 auf den Durchschnittsmonat des Jahres.
+  const monatsUmsatz = year === 2026 ? settings.u26 : T.U / 12;
+  const euroJeMonat = (l: Lever): string | null => {
+    if (/^q(WE|Z)\d\d$/.test(l.key) || l.key === "qPV") return `${eur0((settings[l.key] / 100) * monatsUmsatz)} / Mon.`;
+    if (l.key === "g27" || l.key === "g28") return `Ø ${eur0(monatsUmsatz)} / Mon.`;
+    return null;
+  };
   const patchAdj = (i: number, p: Partial<Adjustment>) => setAdj((a) => a.map((x, n) => (n === i ? { ...x, ...p } : x)));
   const tileOn = (tag: string) => adj.some((a) => a.tag === tag && a.on);
   function toggleTile(tag: string) {
@@ -351,13 +358,17 @@ export function ForecastPage({ data }: { data: ForecastData }) {
             {LEVERS[year].map((l) => {
               const e = stepEffect(l);
               const bn = leverBench(model, settings, l.key, year);
+              const geld = euroJeMonat(l);
               return (
                 <div key={l.key} className="lever">
                   <div className="nm">{l.label}</div>
                   <div className="ef"><b className={cls(e)}>{signed(e, eur0)}</b> Gewinn {year} je {l.unit}</div>
                   <div className="step">
                     <button type="button" aria-label={`${l.label} weniger`} onClick={() => stepLever(l, -1)}>−</button>
-                    <output>{l.fmt(settings[l.key])}</output>
+                    <output>
+                      {l.fmt(settings[l.key])}
+                      {geld && <small title={year === 2026 ? `bei ${eur0(monatsUmsatz)} Umsatz je Forecast-Monat` : `im Durchschnittsmonat ${year} (${eur0(monatsUmsatz)} Umsatz)`}>{geld}</small>}
+                    </output>
                     <button type="button" aria-label={`${l.label} mehr`} onClick={() => stepLever(l, 1)}>+</button>
                   </div>
                   {l.hint && <div className="bench"><span className="benchnote">{l.hint}</span></div>}
