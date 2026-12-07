@@ -162,21 +162,31 @@
 .oly-hud-erlebnis .sk.dran .du{background:var(--gold);color:#10131a;border-color:var(--gold)}
 @keyframes ohe-flacker{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.14) rotate(2deg)}}
 .oly-hud-erlebnis .sk.fire .pw svg{animation:ohe-flacker .7s ease-in-out infinite;transform-origin:50% 90%}
-.oly-hud-erlebnis .top{left:calc(.8*var(--r));bottom:calc(.8*var(--r));display:flex;align-items:stretch;height:calc(3.9*var(--r));overflow:hidden}
-.oly-hud-erlebnis .top .ti{display:flex;flex-direction:column;justify-content:center;padding:0 calc(.8*var(--r));background:rgba(240,195,90,.14);border-right:1px solid var(--linie);font-size:calc(.66*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);line-height:1.3;white-space:nowrap}
-.oly-hud-erlebnis .top .ti b{font:400 calc(1.2*var(--r))/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)}
-.oly-hud-erlebnis .tc{--tf:var(--heim);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(.5*var(--r));padding:0 calc(.8*var(--r)) 0 calc(.6*var(--r));border-right:1px solid var(--linie);width:calc(15*var(--r));box-shadow:inset 0 calc(-.2*var(--r)) 0 var(--tf);cursor:pointer}
-.oly-hud-erlebnis .tc.g{--tf:var(--gast)}
-.oly-hud-erlebnis .tc>i{font-style:normal;font-weight:700;font-size:calc(1.3*var(--r));color:var(--gold)}
-.oly-hud-erlebnis .tc .por{width:calc(2.5*var(--r));height:calc(2.5*var(--r));border-radius:calc(.3*var(--r))}
-.oly-hud-erlebnis .tc span{min-width:0;font-size:calc(.74*var(--r));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.oly-hud-erlebnis .tc span b{display:block;font:400 calc(1*var(--r))/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
-.oly-hud-erlebnis .tc strong{font-size:calc(1.6*var(--r));color:var(--creme);font-variant-numeric:tabular-nums}
-.oly-hud-erlebnis .tc.flop{box-shadow:inset 0 calc(-.2*var(--r)) 0 var(--kalt);border-right:0;background:rgba(127,180,230,.07)}
-.oly-hud-erlebnis .tc.flop>i{color:var(--kalt);font-size:calc(.62*var(--r));letter-spacing:.12em;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)}
-.oly-hud-erlebnis .tc.flop strong{color:var(--kalt)}
-.oly-hud-erlebnis .tc.flop .por{filter:grayscale(.8)}
-.oly-hud-erlebnis .bogen{left:calc(21.2*var(--r));right:calc(21.2*var(--r));bottom:calc(5.5*var(--r));max-height:calc(100% - calc(17.2*var(--r)));display:none;flex-direction:column;overflow:hidden;box-shadow:0 calc(1.5*var(--r)) calc(4*var(--r)) rgba(0,0,0,.7);border-color:var(--linie-2);animation:ohe-hochb .22s ease both}
+/* IMPACT-RATING UNTEN (07.12., Chris: Steuerung nach oben, unten „kompaktes impact rating der gegner“): eine schlanke Leiste ueber die
+   ganze Breite, links das eigene Team, rechts der Gegner, je alle Spieler im Einsatz nach Impact (Rang 1 zuerst). Eine Zeile je Spieler:
+   Rang, Portraet, Name mit Abweichung zur Erwartung, Impact-Zahl; die Klassenfarbe sitzt als Streifen unter dem Portraet. */
+.oly-hud-erlebnis .rating{left:calc(.8*var(--r));right:calc(.8*var(--r));bottom:calc(.5*var(--r));height:calc(2.5*var(--r));display:flex;align-items:stretch;overflow:hidden}
+.oly-hud-erlebnis .rg{--tf:var(--heim);flex:1 1 0;min-width:0;display:flex;align-items:stretch}
+.oly-hud-erlebnis .rg.g{--tf:var(--gast)}
+.oly-hud-erlebnis .rg+.rg{border-left:1px solid var(--linie-2)}
+.oly-hud-erlebnis .rt{flex:none;display:flex;align-items:center;gap:calc(.35*var(--r));padding:0 calc(.7*var(--r));background:rgba(240,195,90,.1);border-right:1px solid var(--linie);white-space:nowrap}
+.oly-hud-erlebnis .rg.eigen .rt{background:rgba(240,195,90,.2)}
+.oly-hud-erlebnis .rt .wap{margin:0;width:calc(1.5*var(--r));height:calc(1.5*var(--r));vertical-align:baseline}
+.oly-hud-erlebnis .rt b{font:400 calc(1.05*var(--r))/1 var(--haus);color:var(--creme)}
+.oly-hud-erlebnis .rt small{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-hud-erlebnis .rc{--kf:var(--stumm);flex:1 1 0;min-width:0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(.35*var(--r));
+  padding:0 calc(.5*var(--r)) 0 calc(.4*var(--r));border-right:1px solid var(--linie);box-shadow:inset 0 calc(-.16*var(--r)) 0 var(--tf);cursor:pointer}
+.oly-hud-erlebnis .rc:last-child{border-right:0}
+.oly-hud-erlebnis .rc:hover{background:rgba(255,255,255,.05)}
+.oly-hud-erlebnis .rc>i{font-style:normal;font-weight:700;font-size:calc(.95*var(--r));color:var(--gold);min-width:.7em;text-align:center}
+.oly-hud-erlebnis .rc .por{width:calc(1.9*var(--r));height:calc(1.9*var(--r));border-radius:calc(.25*var(--r));box-shadow:0 calc(.14*var(--r)) 0 var(--kf)}
+.oly-hud-erlebnis .rc>span{min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.05;overflow:hidden}
+.oly-hud-erlebnis .rc>span b{font:400 calc(.86*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis .rc>span em{font-style:normal;font-size:calc(.66*var(--r));font-weight:600;color:var(--stumm);white-space:nowrap}
+.oly-hud-erlebnis .rc>span em.plus{color:var(--gut)} .oly-hud-erlebnis .rc>span em.minus{color:var(--warn)}
+.oly-hud-erlebnis .rc strong{font-size:calc(1.35*var(--r));line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-hud-erlebnis .rc.fire strong{color:var(--feuer)} .oly-hud-erlebnis .rc.kalt strong{color:var(--kalt)}
+.oly-hud-erlebnis .bogen{left:calc(21.2*var(--r));right:calc(21.2*var(--r));bottom:calc(3.6*var(--r));max-height:calc(100% - calc(17.2*var(--r)));display:none;flex-direction:column;overflow:hidden;box-shadow:0 calc(1.5*var(--r)) calc(4*var(--r)) rgba(0,0,0,.7);border-color:var(--linie-2);animation:ohe-hochb .22s ease both}
 @keyframes ohe-hochb{from{transform:translateY(calc(1.2*var(--r)));opacity:0}to{transform:none;opacity:1}}
 .oly-hud-erlebnis .bogen.auf{display:flex}
 .oly-hud-erlebnis .bk{display:flex;align-items:stretch;height:calc(2.7*var(--r));border-bottom:1px solid var(--linie);flex:none;padding-left:calc(.4*var(--r))}
@@ -215,7 +225,7 @@
 .oly-hud-erlebnis .einb b{font:400 calc(1.7*var(--r))/1 var(--haus)}
 .oly-hud-erlebnis .einb span{font-size:calc(.95*var(--r));line-height:1.15}
 .oly-hud-erlebnis .einb span b{font:700 calc(1.05*var(--r))/1.1 var(--zahl);display:block}
-.oly-hud-erlebnis.hudklein .kol,.oly-hud-erlebnis.hudklein .top,.oly-hud-erlebnis.hudklein .eck,.oly-hud-erlebnis.hudklein .viz,.oly-hud-erlebnis.hudklein .einb{display:none!important}
+.oly-hud-erlebnis.hudklein .kol,.oly-hud-erlebnis.hudklein .rating,.oly-hud-erlebnis.hudklein .eck,.oly-hud-erlebnis.hudklein .viz,.oly-hud-erlebnis.hudklein .einb{display:none!important}
 /* ---------- Ergaenzungen zum Mockup (App-Daten) ---------- */
 .oly-hud-erlebnis .tm .wap{width:calc(2.9*var(--r));height:calc(2.9*var(--r));border-radius:calc(.4*var(--r));border:1px solid var(--linie-2);margin:0;vertical-align:0}
 .oly-hud-erlebnis .tm .wap.leerw{font-size:calc(.8*var(--r))}
@@ -267,17 +277,13 @@
 .oly-hud-erlebnis .verlauf{display:flex;flex-direction:column;font-size:calc(.9*var(--r))}
 .oly-hud-erlebnis .verlauf .vz{padding:calc(.25*var(--r)) calc(.5*var(--r));border-top:1px solid rgba(244,230,196,.07);color:var(--tinte)}
 .oly-hud-erlebnis .eck a{cursor:pointer}
-/* Top-3-Leiste schmaler als im Mockup: in der App teilt sie die Zeile mit der Bedienleiste des Motors (mehr Knoepfe). */
-.oly-hud-erlebnis .tc{width:calc(13.2*var(--r))}
-.oly-hud-erlebnis .tc.flop{width:calc(12.4*var(--r))}
-.oly-hud-erlebnis .tc.flop>i{font-size:calc(.54*var(--r));letter-spacing:.06em;white-space:nowrap}
 
 /* ---------- Der Motor im HUD-Modus (nur Vollflaeche, nur mit data-hud-erlebnis) ---------- */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame{position:relative;grid-template-rows:minmax(0,1fr)}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .frame>.untenraum{display:none}
 /* Die Leinwand liegt zwischen Stand (oben) und Top-3-Leiste/Bedienleiste (unten), mittig in der Hoehe. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{align-self:center;background:transparent;
-  padding-top:calc(13.6*var(--r));padding-bottom:calc(5.4*var(--r))}
+  padding-top:calc(13.6*var(--r));padding-bottom:calc(3.2*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-klein] #p2 .arenaHaupt{padding-top:calc(8*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.scoreline,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.hpbars,
@@ -286,7 +292,6 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.kaderleiste,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.ttfokus,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaHaupt>.planzeile,
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>[hidden],
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-einblender,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.hud-karte,
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .hud-bedien [data-hud-aktion="karte"],
@@ -295,36 +300,51 @@
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .endstand>:not(.esieger),
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbug,
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bahnhud,
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand,
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#lsKnopf,
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#vol,
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#reset{display:none!important}
-/* EINE Bedienleiste: die des Motors, unten rechts auf Hoehe der Top-3-Leiste (unter der Leinwand), im Stil des Mockups. */
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.ctrl{
-  top:auto;left:auto;right:calc(-1*var(--hud-rechts-px,0px));bottom:calc(-1*var(--hud-unten-px,0px) + .8*var(--r));z-index:40;
-  display:flex;align-items:center;flex-wrap:nowrap;gap:calc(.15*var(--r));height:calc(3.9*var(--r));padding:0 calc(.4*var(--r));
-  background:var(--glas);border:1px solid var(--linie);border-radius:calc(.5*var(--r));backdrop-filter:blur(6px);box-shadow:none;margin:0;max-width:none}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.btn,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.btn,
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn{display:flex;align-items:center;justify-content:center;gap:calc(.3*var(--r));
-  height:calc(3.1*var(--r));min-width:calc(3.6*var(--r));padding:0 calc(.6*var(--r));border-radius:calc(.35*var(--r));border:0;background:transparent;
-  color:var(--tinte);font:700 calc(.72*var(--r))/1 var(--zahl);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;box-shadow:none}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.btn:hover,.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn:hover{background:var(--flaeche-3)}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#play{background:var(--gold);color:#17120a;min-width:calc(5.4*var(--r))}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien{display:inline-flex;align-items:center;gap:calc(.15*var(--r))}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn{flex-direction:column;gap:calc(.12*var(--r));font-size:calc(.7*var(--r))}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn>span{display:flex;align-items:center}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-ic{width:calc(1.35*var(--r));height:calc(1.35*var(--r));fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien kbd{font:600 calc(.62*var(--r))/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);
-  border-radius:calc(.15*var(--r));padding:calc(.06*var(--r)) calc(.25*var(--r));margin-left:calc(.3*var(--r));letter-spacing:0}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);box-shadow:inset 0 calc(-.18*var(--r)) 0 var(--gold)}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-tr{width:1px;height:calc(2.2*var(--r));background:var(--linie-2);margin:0 calc(.3*var(--r))}
-.oly-battle-arena[data-hud-erlebnis="1"] .oly-hud-erlebnis-bedien .ohe-grp{font-size:calc(.56*var(--r));letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700;
-  writing-mode:vertical-rl;transform:rotate(180deg);margin-right:calc(.1*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.livestand{display:none!important}
+/* STEUERLEISTE OBEN (07.12.): die EINE Bedienleiste des Motors sitzt in der obersten Leiste der Buehne, rechts neben „Du steuerst“
+   (ArenaHudErlebnis zieht den Knoten dorthin um, ArenaVollflaecheBuehne haelt den Platz `.oly-arena-buehne-bedien`). Der Platz liegt ausserhalb
+   von `.oly-battle-arena`, deshalb tragen die Regeln hier ihre Farben und Masse selbst (Pixel wie die Leiste, Hoehe 34 px in 56 px). */
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien{--gold:#f0c35a;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--creme:#f4e6c4;--linie:rgba(244,230,196,.13);--linie-2:rgba(244,230,196,.30);
+  --flaeche-3:#1a2231;--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  display:none;align-items:center;flex:none;min-width:0;margin-left:6px;padding-left:12px;border-left:1px solid var(--linie-2);font-family:var(--zahl)}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien[data-belegt]{display:flex}
+.oly-arena-buehne-bedien [hidden]{display:none!important}
+.oly-arena-buehne-bedien :is(#lsKnopf,#vol,#reset,#fokusweg){display:none!important}
+.oly-arena-buehne-bedien>.ctrl,.oly-arena-buehne-bedien>.mdffa-ctrl{position:static;display:flex;align-items:center;flex-wrap:nowrap;gap:4px;margin:0;padding:0;border:0;
+  background:none;box-shadow:none;backdrop-filter:none;max-width:none}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:0;padding:0 11px;
+  border-radius:8px;border:1px solid var(--linie);background:rgba(255,255,255,.04);color:var(--tinte);font:700 14px/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase;
+  white-space:nowrap;box-shadow:none;cursor:pointer;transform:none;filter:none}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn:hover{background:var(--flaeche-3);border-color:var(--linie-2)}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+/* Der Hauptknopf (Anpfiff / Vorbei, Mini-DM: Runde aufdecken) bleibt klar erkennbar: gold, etwas breiter. */
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart){background:var(--gold);border-color:var(--gold);color:#17120a;min-width:92px;padding:0 16px;font-size:15px}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien :is(#play,#mdffaStart):hover{background:#f6d27c;border-color:#f6d27c}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .btn[aria-pressed="true"]{border-color:rgba(240,195,90,.55)}
+/* Finale in Echtzeit: eine Zeile in der Leiste. */
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien #finaleschalter{max-width:none;font-size:13px;letter-spacing:.05em}
+/* Reiter des HUD (Spieltag, Tabelle, Leistung, Spieler, HUD, Vollbild, Tasten): Symbol, Name, Kuerzel in einer Zeile. */
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding-left:10px;border-left:1px solid var(--linie)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien .ohe-tr,.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien .ohe-grp{display:none}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien .ohe-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+/* Blutmenge (TDM, Battlefield, Mini-DM): dasselbe Segment wie im Motor, in der Leiste oben. */
+.oly-arena-buehne-bedien .blutmenge{display:inline-flex;align-items:stretch;height:34px;border:1px solid var(--linie-2);border-radius:8px;overflow:hidden;flex:none;font-family:var(--zahl)}
+.oly-arena-buehne-bedien .blutmenge .bm-titel{display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);border-right:1px solid var(--linie)}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button{height:auto;min-height:0;border-radius:0;border:0;border-right:1px solid var(--linie);background:transparent;color:var(--leise);padding:0 10px;font:700 13px/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button:last-child{border-right:0}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button:hover{color:var(--tinte);background:transparent}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien .blutmenge button[aria-pressed="true"]{background:var(--gold);color:#17120a}
+/* Die Regieleiste fuellt nicht mehr die ganze Zeile: die Steuerung folgt direkt auf „Du steuerst“. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-regie{flex:0 1 auto}
+.oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-regie-schritte{margin:0 0 0 6px}
 /* HUD klein (Taste H): nur Stand und Bedienleiste. */
 .oly-hud-erlebnis.hudklein .viz{display:none!important}
 
-/* Finale in Echtzeit (nur Feldspiel): bleibt in der Leiste, aber zweizeilig und schmal. */
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>#finaleschalter{white-space:normal;max-width:calc(6.4*var(--r));line-height:1.05;font-size:calc(.6*var(--r));text-align:left}
 /* Endstand im HUD-Modus: nur das Sieger-Band ueber dem Bild; Tafeln und Hoehepunkte stehen im Blatt (Leistung, Verlauf). */
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{background:transparent;justify-content:flex-start;padding-top:calc(1.5*var(--r));pointer-events:none}
 .oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{pointer-events:auto}
@@ -354,20 +374,11 @@
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cotitel{font-size:calc(1.5*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cosatz{font-size:calc(.9*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-einb] #p2 .arenaraum>.bbugcallout{visibility:hidden}
-/* Mini-DM: die Bedienleiste liegt nicht mehr AUF der Vier-Ecken-Buehne (dort laufen die Kaempfer), sondern direkt darunter im
-   Fluss, rechtsbuendig. */
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 .mdffa-leinwand>.mdffa-ctrl{
-  position:relative;right:auto;bottom:auto;width:max-content;max-width:100%;margin:calc(.5*var(--r)) 0 0 auto}
 /* Endstand: das Sieger-Band steht am oberen Rand der Leinwand (wie das Banner), nicht mitten auf den Figuren im Ziel. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{
   inset:calc(.6*var(--r)) 0 auto 0;padding:0!important;overflow:visible;justify-content:flex-end;align-items:center}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand>.esieger{
   margin:0;padding:calc(.35*var(--r)) calc(1.4*var(--r));font-size:calc(1.45*var(--r));max-width:calc(64*var(--r))}
-/* Top-3-Leiste endet vor der Bedienleiste (29.11.: mit dem Knopf „Spieler“ und „Finale in Echtzeit“ beruehrten sich beide bei
-   1920 x 1080). Die Breite der Leiste misst das HUD (--hud-leiste-px); die Kacheln geben nach, Namen kuerzen sich. */
-.oly-hud-erlebnis .top{max-width:calc(100% - var(--hud-leiste-px,0px) - 1.6*var(--r))}
-.oly-hud-erlebnis .top .ti{flex:none}
-.oly-hud-erlebnis .top .tc{flex:0 1 auto;min-width:calc(8*var(--r))}
 /* ---------- Abgleich 29.11. (docs/design/arena-vollflaeche-29-11.md, Runde 2) ---------- */
 /* Porträt fehlt: Initialen statt leerem Feld. */
 .oly-hud-erlebnis .por.ini{position:relative;display:inline-block;overflow:hidden;font:700 calc(.8*var(--r))/1 var(--zahl);letter-spacing:.04em;color:var(--creme);
@@ -485,12 +496,3 @@ html:has(.oly-arena-buehne[data-voll="1"]),
 body:has(.oly-arena-buehne[data-voll="1"]){height:100dvh;max-height:100dvh;overflow:hidden}
 body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
 
-/* BLUT-EFFEKTE (07.12.): Schalter Blutmenge in der Bedienleiste des HUD-Modus, gleiche Hoehe wie die Knoepfe daneben. */
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge{height:calc(3.1*var(--r));
-  border-radius:calc(.35*var(--r));border-color:var(--linie-2)}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge .bm-titel,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge .bm-titel{
-  font:700 calc(.56*var(--r))/1 var(--zahl);letter-spacing:.14em;padding:0 calc(.4*var(--r));color:var(--stumm)}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge button,.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge button{
-  font:700 calc(.66*var(--r))/1 var(--zahl);letter-spacing:.08em;padding:0 calc(.45*var(--r));color:var(--leise)}
-.oly-battle-arena[data-hud-erlebnis="1"] #p2 .ctrl>.blutmenge button[aria-pressed="true"],.oly-battle-arena[data-hud-erlebnis="1"] .mdffa-ctrl>.blutmenge button[aria-pressed="true"]{
-  background:var(--gold);color:#17120a}
