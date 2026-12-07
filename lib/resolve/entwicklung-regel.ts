@@ -15,6 +15,9 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
+ *   "neu3"  VORBEREITET (07.12., nur auf ausdruecklichen Schalter `OLY_ENTWICKLUNG=neu3`, NICHT die Vorgabe): wie "neu2", aber mit dem
+ *           kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (Chris 07.12.: „wir hatten doch erst sowas wie 7-10 attributspunkte"). Entscheidung
+ *           ueber Tempo und Vorgabe bei Chris; bis dahin bekommt keine Saison "neu3".
  *   "alt"   Stand vor dem 22.11.
  *
  * BESTEHENDE SAVES: ohne Stempel (oder mit dem Stempel einer anderen Saison) gilt "alt"; die Lade-Migration
@@ -30,7 +33,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2";
+export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3";
 
 export type EntwicklungsRegelStempel = { seasonId: string; regel: EntwicklungsRegelVersion };
 
@@ -40,6 +43,8 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
   // "neu" = die Fassung vom 22.11. (Rueckweg von "neu2" auf den Stand davor); alles andere (an, neu2, ...) = die aktuelle Fassung.
   if (w === "neu" || w === "v2") return "neu";
+  // VORBEREITET (07.12.): nur ausdruecklich; die Vorgabe bleibt "neu2".
+  if (w === "neu3") return "neu3";
   return "neu2";
 }
 
@@ -107,10 +112,16 @@ export function entwicklungsRegelFuer(gameState: EntwicklungsRegelQuelle): Entwi
 /** Kurzform fuer die Rechenwege: gilt in dieser Saison die neue Entwicklungsregel (je Spieltag, 60/40; "neu" und "neu2")? Ohne Spielstand: nein. */
 export function entwicklungNeuFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu" || regel === "neu2";
+  return regel === "neu" || regel === "neu2" || regel === "neu3";
 }
 
-/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Nur bei Stempel "neu2". */
+/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2" und "neu3" (kleineres Tempo). */
 export function entwicklungVerteilungFuer(gameState: EntwicklungsRegelQuelle): boolean {
-  return entwicklungsRegelFuer(gameState) === "neu2";
+  const regel = entwicklungsRegelFuer(gameState);
+  return regel === "neu2" || regel === "neu3";
+}
+
+/** Nur "neu3" (vorbereitet 07.12.): die Fassung mit dem kleineren Tempo. */
+export function entwicklungTempoNeu3Fuer(gameState: EntwicklungsRegelQuelle): boolean {
+  return entwicklungsRegelFuer(gameState) === "neu3";
 }
