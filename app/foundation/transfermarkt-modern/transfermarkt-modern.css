@@ -612,6 +612,23 @@
 .tmk .ve-gruende.hl .ve-grund i{background:var(--gast)}
 .tmk .ve-grund small{font-size:calc(.68 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--stumm);font-weight:600}
 
+/* ---- Verkaufsfenster: Board-Bilanz-Zeile (07.12.), neutrale Marker wie in der Einschätzung ---- */
+.tmk .vk-bilanz{display:flex;flex-direction:column;gap:calc(.3 * var(--u));min-width:0;padding-top:calc(.4 * var(--u));border-top:1px solid var(--linie)}
+.tmk .vk-bilanz-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(.2 * var(--u)) calc(.9 * var(--u));font-size:calc(.9 * var(--u));color:var(--leise)}
+.tmk .vk-bilanz-kopf span{display:inline-flex;align-items:center;gap:calc(.35 * var(--u));white-space:nowrap}
+.tmk .vk-bilanz-kopf span i{width:calc(.7 * var(--u));height:calc(.7 * var(--u));border-radius:50%;display:inline-block}
+.tmk .vk-bilanz-kopf .bz-v i{background:var(--acht)}
+.tmk .vk-bilanz-kopf .bz-h i{background:var(--gast)}
+.tmk .vk-bilanz-kopf b{color:var(--tinte);font-weight:700;font-size:calc(1 * var(--u))}
+.tmk .vk-bilanz .chance{height:calc(.6 * var(--u));transform:none;border-radius:calc(.3 * var(--u))}
+.tmk .vk-bilanz .chance i{flex-grow:0;flex-shrink:0;min-width:calc(.4 * var(--u))}
+.tmk .vk-bilanz .chance .bz-v{background:var(--acht)}
+.tmk .vk-bilanz .chance .bz-h{background:var(--gast)}
+.tmk .vk-bilanz-tags{display:flex;flex-wrap:wrap;gap:calc(.25 * var(--u)) calc(.4 * var(--u))}
+.tmk .vk-bilanz-tags small{font-size:calc(.68 * var(--u));letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);padding:calc(.1 * var(--u)) calc(.45 * var(--u));border:1px solid var(--linie);border-left-width:calc(.25 * var(--u));border-radius:calc(.2 * var(--u));white-space:nowrap}
+.tmk .vk-bilanz-tags .bz-v{border-left-color:var(--acht)}
+.tmk .vk-bilanz-tags .bz-h{border-left-color:var(--gast)}
+
 /* ---- Verhandlungstisch Verlängerung (07.12.): erwartete PP (links) und Apron-Balken (rechts) laut Mockup ---- */
 .tmk .tisch-pp{flex:0 0 auto;margin-top:auto;border-top:1px solid var(--linie)}
 .tmk .apron{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}

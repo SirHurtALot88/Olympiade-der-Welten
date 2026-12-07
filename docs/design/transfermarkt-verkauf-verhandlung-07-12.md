@@ -17,7 +17,7 @@ Quelle: Liste 29.11. (Backlog-Zeilen „Verkaufs-Einschätzung noch im alten Sti
 | Drei Teamangebote, Nachverhandeln | fehlt bewusst (Engine kennt keine) |
 | Einsatzplätze, Depth-Chart-Link | fehlt (keine Datenquelle im Fenster) |
 | Potenzial | fehlt (Nebel-/Skalenfrage, kein sauberer Leser) |
-| Board-Bilanz | zusätzlich (Zweck der Einschätzung) |
+| Board-Bilanz | Einschätzung: Spalte Dafür/Dagegen; Verkaufsfenster: kompakte Zeile mit Kategorie-Tags (07.12.) |
 
 ## Abgleich Verlängerung
 | Mockup | Stand |
@@ -29,5 +29,5 @@ Quelle: Liste 29.11. (Backlog-Zeilen „Verkaufs-Einschätzung noch im alten Sti
 
 ## Offen
 - Apron-Basis (verhandeltes Gehalt, 72,5) und „Gehalt des Teams“ (Summe Kadergehälter, 72,4) können um Rundung abweichen.
-- Verkaufsfenster zeigt die Board-Bilanz „Verkaufen X · Halten Y“ weiter nicht (Entscheidung Chris, laufende-auftraege).
+- Board-Bilanz „Verkaufen X · Halten Y“ im Verkaufsfenster: erledigt, Chris ok 07.12. (`BoardBilanzZeile` in `verkaufs-kontext.tsx`, Zahlen aus `boardBilanzZahlen`, gleiche Quelle wie die Einschätzung; Aufnahmen `docs/design/verkauf-board-bilanz-07-12/`). Die Transfer-Bilanz des Vorstands (`lib/board/transfer-bilanz.ts`, #2002) fließt NICHT in dieses Coaching ein (sie friert nur die Kauf-Erwartung ein) und wurde hier bewusst nicht eingebaut.
 - `.vk-ack`-CSS wurde nach dem letzten Build ergänzt und nicht mehr im Bild geprüft.

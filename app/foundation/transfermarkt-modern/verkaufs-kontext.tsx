@@ -7,6 +7,7 @@ import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { baueVerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { TransfermarktSellPreviewSubject, TransfermarktSellSummary, UseMarketSellDerivationsInput } from "@/lib/foundation/tabs/use-market-sell-derivations";
+import { classifySellReasonCategory } from "@/app/foundation/transfermarkt-v2/transfer-sell-view-labels";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import { kaderraengeWennErGeht } from "@/lib/market/abgang-kaderraenge";
 import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
@@ -96,5 +97,58 @@ export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivatio
         {raenge.every((w) => w.nachherBest === w.vorher) ? <div style={{ gridColumn: "1 / -1" }}><span>Kein Rang ändert sich.</span></div> : null}
       </div>
     </>
+  );
+}
+
+/**
+ * BOARD-BILANZ (Zahlen): die EINE Stelle, die aus dem Coaching der Verkaufs-Vorschau „Verkaufen X · Halten Y“ und den Anteil für den
+ * Balken macht. Die Einschätzung (Spalte „Dafür/Dagegen“) und die Zeile im Verkaufsfenster lesen beide hier; nichts wird neu bewertet.
+ */
+export type BoardBilanzCoaching = NonNullable<TransfermarktSellSummary["coaching"]>;
+export function boardBilanzZahlen(coaching: BoardBilanzCoaching | null | undefined): { verkaufen: number; halten: number; anteil: number } | null {
+  if (!coaching || (coaching.sellIntentScore == null && coaching.keepIntentScore == null)) return null;
+  const verkaufen = coaching.sellIntentScore ?? 0;
+  const halten = coaching.keepIntentScore ?? 0;
+  const anteil = verkaufen + halten > 0 ? Math.round((verkaufen / (verkaufen + halten)) * 1000) / 10 : 50;
+  return { verkaufen, halten, anteil };
+}
+
+/** Kategorie-Tags einer Seite: dieselbe Einordnung wie in der Einschätzung (`classifySellReasonCategory`), je Kategorie einmal mit Anzahl. */
+function kategorieTags(gruende: string[]): { kategorie: string; anzahl: number }[] {
+  const zaehler = new Map<string, number>();
+  for (const g of gruende) {
+    const k = classifySellReasonCategory(g);
+    zaehler.set(k, (zaehler.get(k) ?? 0) + 1);
+  }
+  return [...zaehler.entries()].map(([kategorie, anzahl]) => ({ kategorie, anzahl }));
+}
+
+/**
+ * Kompakte Zeile „Board-Bilanz: Verkaufen X · Halten Y“ im Verkaufsfenster (zurück seit 07.12., Chris „ok“). Reine Information: keine
+ * Sperre, keine Bremse, keine Strafe. Neutrale Marker (`--acht` für Verkaufen, `--gast` für Halten), kein Grün/Amber/Rot.
+ */
+export function BoardBilanzZeile({ coaching }: { coaching: BoardBilanzCoaching | null | undefined }) {
+  const zahlen = boardBilanzZahlen(coaching);
+  if (!coaching || !zahlen) return null;
+  const dafuer = kategorieTags(coaching.reasonsToSell ?? []);
+  const dagegen = kategorieTags(coaching.reasonsToKeep ?? []);
+  return (
+    <div className="vk-bilanz" data-testid="tm-verkauf-bilanz">
+      <div className="vk-bilanz-kopf">
+        <span>Board-Bilanz:</span>
+        <span className="bz-v"><i />Verkaufen <b className="t">{zahlen.verkaufen}</b></span>
+        <span className="bz-h"><i />Halten <b className="t">{zahlen.halten}</b></span>
+      </div>
+      <div className="chance" role="img" aria-label={`Verkaufs-Gewichtung ${zahlen.verkaufen} zu ${zahlen.halten}`}>
+        <i className="bz-v" style={{ flexBasis: `${zahlen.anteil}%` }} />
+        <i className="bz-h" style={{ flexBasis: `${100 - zahlen.anteil}%` }} />
+      </div>
+      {dafuer.length || dagegen.length ? (
+        <div className="vk-bilanz-tags">
+          {dafuer.map((t) => <small key={`v-${t.kategorie}`} className="bz-v" title="Spricht für den Verkauf">Dafür · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
+          {dagegen.map((t) => <small key={`h-${t.kategorie}`} className="bz-h" title="Spricht fürs Halten">Dagegen · {t.kategorie}{t.anzahl > 1 ? ` ×${t.anzahl}` : ""}</small>)}
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -22,7 +22,6 @@ Stand 07.12. 07:35.
 | Ausrüstungs-Regler auf 0,35 (`OLY_AUSRUESTUNG_REGLER`, Nachmessung #1987) | Entscheidung Chris; Server-`.env` |
 | Nebel-Kasse Schritt 2/3 (Auslieferung filtern, Schreibweg absichern) | Fragen an Chris: Transfers/GuV fremder Teams, Historie, Lobby-Startbudget, Cockpit |
 | `OLY_AUSRUESTUNG` in der Server-`.env`? | Antwort Chris |
-| Verkaufsfenster: Board-Bilanz „Verkaufen X · Halten Y“ zurück? | Entscheidung Chris (Fund aus #1965) |
 | HUD-Funktionen der Engine je Disziplin | letzter geteilter Rest der Engine |
 
 ## Erledigt (07.12.)
@@ -30,6 +29,7 @@ Stand 07.12. 07:35.
 | Auftrag | PR |
 |---|---|
 | Register Stand 06.12. abends | #1970 |
+| Verkaufsfenster: Board-Bilanz „Verkaufen X · Halten Y“ zurück: erledigt, Chris ok 07.12. | Branch `claude/verkauf-board-bilanz-07-12` |
 | Team-Seite: Verträge-Tabelle vollständig (Klassenkollision), Kader-Kachel | #1971 |
 | Ausrüstung Phase 2, Kern: Wirkung, Ausrüsten, KI, Stempel | #1972 |
 | Gewichtheben: „braucht X kg“ nennt Sinclair (#29) | #1973 |
