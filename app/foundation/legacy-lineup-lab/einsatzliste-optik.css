@@ -877,3 +877,50 @@
   letter-spacing: 0.06em;
   background: rgba(255, 255, 255, 0.14);
 }
+
+/* ---------- Layout-Reste 07.12.: Namen nicht mehr mit „…“ kappen ---------- */
+/* Formkarten-Knopf: Name darf auf zwei Zeilen umbrechen (Karte etwas höher, Namenszeile bekommt den Platz). */
+.elm .elm-hka {
+  height: clamp(84px, 4.6vw, 122px);
+  grid-template-rows: 1.3fr 1fr 2.4fr auto;
+}
+.elm .elm-hka__vo {
+  align-content: center;
+  min-height: 2.3em;
+  padding: 0 3px;
+  font-size: clamp(10.5px, 0.6vw, 15px);
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-pack: center;
+}
+/* Reiter Gegner, Platz gegen Platz: leere Porträt-Rahmen entfallen, Namen und Rollenzeile haben Platz und brechen um. */
+.gg-duell {
+  gap: 4px;
+}
+.gg-duell__l,
+.gg-duell__r {
+  gap: 6px;
+}
+.gg-duell .gg-por.is-leer {
+  display: none;
+}
+.gg-duell__nm b {
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.gg-duell__nm small {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
