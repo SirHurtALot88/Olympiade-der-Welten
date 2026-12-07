@@ -121,7 +121,7 @@ export function hockeyRollenAnzeigeFuer(
     { art: "bringt", text: "Deckt torseitig am Mann und steht in der Schusslinie: blockt öfter und verhindert mehr Tore." },
   ];
   if (!verhalten.mitTorwart) {
-    zeilen.push({ art: "bringt", text: `Kein Torwart: Er ist letzter Mann, verhinderte Tore zählen ${ZAHL.format(M.xgvLeer)}-fach.` });
+    zeilen.push({ art: "bringt", text: `Kein Torwart: letzter Mann auf dem Eis, verhinderte Tore zählen ${ZAHL.format(M.xgvLeer)}-fach.` });
   }
   if (verhalten.schwelle > 0 && verhalten.pass > 0) {
     zeilen.push({ art: "kostet", text: "Bleibt im Angriff hinten und schießt nur frei, sonst spielt er ab: wenige eigene Tore." });

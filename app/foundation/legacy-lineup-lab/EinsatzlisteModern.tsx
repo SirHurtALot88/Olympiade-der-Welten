@@ -1248,7 +1248,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
-        {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: Hier steht, wo die beste Verteilung des ganzen Kaders ihn hinstellt." /> : null}
+        {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
         {karte ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
@@ -1258,7 +1258,7 @@ export default function EinsatzlisteModern(props: Props) {
         ) : null}
         {paar ? <span className="elm-slot__lf" data-bc-tip={`Übernimmt den Stab von ${paar.geber}`}>{paar.spiele}× eingespielt</span> : null}
         {heuteVerletzt ? (
-          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % seiner Eignung und Attribute an (Arena und Wertung gleich). Danach gesperrt.">
+          <span className="elm-slot__verl" data-testid={`elm-verletzt-${slot.key}`} data-bc-tip="Hat sich an diesem Spieltag verletzt: tritt mit 50 % von Eignung und Attributen an (Arena und Wertung gleich). Danach gesperrt.">
             verletzt · ×50 %
           </span>
         ) : null}

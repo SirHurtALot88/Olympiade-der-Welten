@@ -6,6 +6,7 @@
  * Gezeigt = gebucht: Picks, Top 3, Preise und Grenzen kommen aus `/api/draft`; das Brett aus dem Markt-Feed mit
  * Scouting-Nebel (`baueSpielerSicht`). Sortiert und gefiltert wird nur über die Sicht.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "../KlassenFarbTag";
 import { useMemo, useState } from "react";
 
@@ -980,12 +981,12 @@ export function MeinDraft({ k, aktionen, onAuslassen, onFertig, onSkip }: { k: D
             </div>
             <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} />
             {konkurrenz.length ? (
-              <div className="hin a" data-testid="draft-konkurrenz"><b>Achtung:</b> {konkurrenz.map((x) => `${k.teamName(x.t.teamId)} (${x.rang}.)`).join(", ")} {konkurrenz.length > 1 ? "haben" : "hat"} ihn in den Top 3 und {konkurrenz.length > 1 ? "picken" : "pickt"} vor dir.</div>
+              <div className="hin a" data-testid="draft-konkurrenz"><b>Achtung:</b> {konkurrenz.map((x) => `${k.teamName(x.t.teamId)} (${x.rang}.)`).join(", ")} {konkurrenz.length > 1 ? "haben" : "hat"} {pronomen(z.item.gender).ihn} in den Top 3 und {konkurrenz.length > 1 ? "picken" : "pickt"} vor dir.</div>
             ) : null}
           </>
         ) : (
           <>
-            <div className="hin">Ein Klick auf einen Spieler im Brett oder bei den Vorschlägen wählt ihn aus. Hier steht dann sein Preis und der Pick.</div>
+            <div className="hin">Ein Klick auf einen Spieler im Brett oder bei den Vorschlägen wählt ihn aus. Hier stehen dann Preis und Pick.</div>
             <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} />
           </>
         )}

@@ -169,7 +169,7 @@ describe("buildScoutVerdict", () => {
     expect(byId.gap?.text).toContain("SOC");
     expect(byId.price?.tone).toBe("positive");
     expect(byId.skill?.tone).toBe("positive");
-    expect(verdict.summary).toMatch(/^Ich würde ihn holen/);
+    expect(verdict.summary).toMatch(/^Ich würde es holen/);
     // Einordnung wie im Transfermarkt: Rang im Kader je Achse, SOC wäre die Nr. 1.
     const soc = verdict.axisComparison.find((row) => row.axis === "soc")!;
     expect(soc.rankLabel).toBe("#1/9");
@@ -273,7 +273,7 @@ describe("Preis/Leistung statt reiner Budget-Check (Chris, 10.11.)", () => {
     const state = buildState([expensiveStar]);
     const withBudgetHint = buildScoutVerdict({ gameState: state, teamId: TEAM, playerId: "expensive-star", forceVisible: true })!;
     const price = withBudgetHint.criteria.find((entry) => entry.id === "price")!;
-    expect(price.text).toContain("übersteigt er unser Cash");
+    expect(price.text).toContain("übersteigt der Preis unser Cash");
     // Teuer im Vergleich zu seiner CA UND über dem Cash — beides steckt im selben Score, kein
     // separater Budget-Bonus/-Malus.
     expect(price.tone).toBe("negative");

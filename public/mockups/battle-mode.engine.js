@@ -8509,7 +8509,7 @@
       kontaktZaehle(u,"ministun"); kontaktZaehle(u,"zeitBezahlt",s*KB.verlustStolper);
       schwebe({x:camX(u.pos),y:bahnY(u.bahnZ)-34,txt:"ins Leere!",life:.9,crit:false,_laeufer:u.id});
     }
-    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen."
+    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen."
                                :o.n+" steckt den Rempler weg."+(K.s1?" "+u.n+" kommt aus dem Tritt.":""));
   }
     const clamp=(v)=>Math.max(0,Math.min(100,Math.round(v)));
@@ -29520,7 +29520,7 @@
           sfx("gewichtheben","uebergabe");
         }
         if(tr.rutscher){
-          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht ihm weg.",false,undefined,"rutscher");
+          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht weg.",false,undefined,"rutscher");
           sfx("gewichtheben","sack_fall");
         }
         if(tr.pause){
@@ -30961,7 +30961,7 @@
         {id:"st",  kopf:"St", titel:"Startstation und jeder Wechsel (1 = 35 kg/24 m, 2 = 80 kg/16 m, 3 = 115 kg/8 m)", wert:z=>pfad(z)},
         {id:"sack",kopf:"Säcke", titel:"getragene Säcke, anteilig nach Metern (wer übergibt oder ablegt, teilt den Sack)",
           wert:z=>z.sv.saecke?z.sv.saecke:null, fmt:v=>v.toFixed(1).replace(".",",")},
-        {id:"abl", kopf:"Abl%", titel:"Anteil seiner Entscheidungen an der Ablage: ablegen + kurz rasten", wert:z=>anteil(z,"normal")},
+        {id:"abl", kopf:"Abl%", titel:"Anteil der Entscheidungen an der Ablage: ablegen + kurz rasten", wert:z=>anteil(z,"normal")},
         {id:"dur", kopf:"Dur%", titel:"Anteil durchpowern bis zum Silo (frei und erzwungen, wenn kein Abholer da war)", wert:z=>anteil(z,"durch")},
         {id:"dir", kopf:"Dir%", titel:"Anteil Direktübergabe in die Hand", wert:z=>anteil(z,"direkt")},
         {id:"pau", kopf:"Pau", titel:"Zwangspausen", wert:z=>zahl(z.sv.pausen)},
@@ -32559,7 +32559,7 @@
           haenger:" — Gerangel mit "+g,foul:" — Foul an "+g+", Zeitstrafe"}[S.ausgang]||"")
         :({treffer:" — wird von "+g+" weggeschubst und sucht sich einen neuen Ort",
           ausgewichen:" — weicht "+g+" aus und sucht sich einen neuen Ort",abgeprallt:" — hält gegen "+g+" stand",
-          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult ihn, keine Zeit verloren"}[S.ausgang]||"");
+          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult, keine Zeit verloren"}[S.ausgang]||"");
       const ort=r.wechsel==="verdraengt"?u.n+" weicht aus und "
         :r.wechsel==="aussicht"?u.n+" sucht sich einen besseren Ort und "
         :r.reaktion?u.n+" eilt herbei und ":u.n+" ";
@@ -32571,7 +32571,7 @@
     }
     if(erfolg){
       const praefix=r.reaktion?u.n+" eilt herbei und untersucht "
-        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe und untersucht "
+        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe und untersucht "
         :u.n+" untersucht ";
       return praefix+(ISPY_STUFE_AKK[stufe]||"den Fund")+" ("+artLabel+", Stufe "+stufe+") — "
         +ereignis+"! +"+r.punkte;
@@ -32581,7 +32581,7 @@
     // s. Kommentar bei den Konstanten oben. ISPY_STUFE_AN traegt die Praeposition schon
     // mit ("am Tresor" ist "an dem Tresor", nicht "an" + "dem Tresor" zusammengesetzt).
     const praefix=r.reaktion?u.n+" eilt herbei, scheitert aber "
-      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe — scheitert "
+      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe — scheitert "
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;
@@ -44433,7 +44433,7 @@
         // sind (showcaseAlleFertig(), dieselbe Spoiler-Regel wie "funde"/"reak" bei I-Spy
         // unten). `art.showcase` ist der einzige Nutzer dieser Spalte.
         ...(art.showcase?[
-          {id:"etikett",kopf:"Etikett", titel:"Bester Act seiner Kategorie (steht erst, wenn alle Acts fertig sind)",
+          {id:"etikett",kopf:"Etikett", titel:"Bester Act der Kategorie (steht erst, wenn alle Acts fertig sind)",
             wert:z=>{
               if(!showcaseAlleFertig())return null;
               const sieger=showcaseKategoriesieger();
@@ -50347,7 +50347,7 @@
             wert:z=>z.bd&&z.bd.gest||null},
           {id:"stops", kopf:"Stops", top:true, titel:"Gestörte Würfe, die danebengingen oder geblockt wurden",
             wert:z=>z.bd&&z.bd.stops||null},
-          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den von ihm gestörten Würfen (niedriger ist besser)",
+          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den vom Spieler gestörten Würfen (niedriger ist besser)",
             wert:z=>z.bd&&z.bd.dfgV?Math.round(z.bd.dfgT/z.bd.dfgV*100):null, fmt:v=>v+"%"}]:[]),
         {id:"imp", kopf:"Imp", titel:"Kompositwert — exakt der Wert aus MOTOREN[disc].wert() (feldspielWert), nicht mehr eine feste Kopie der Basketball-Formel",
           wert:z=>{const v=feldspielWert(z.u); return v?v:null;},
@@ -61934,9 +61934,9 @@
     const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
     if(rr()<=technik){                             // PRIMAERWEG: sauber
       if(meldeTyp==="stark"){
-        schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
         melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-          " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+          " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
       }
       return;
     }
@@ -62014,7 +62014,7 @@
     } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
       schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
       melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
     } else {
       schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
       feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");
@@ -62676,9 +62676,9 @@
             // S-N5 TICKER FUER DIE SAUBERE STATION (nur mit QA-Schalter, kein rr()).
             if(A.spurt&&u.kriechK!=null)spurtStationSauber(u,meldeStation,wortAkk);
             if(meldeTyp==="stark"){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+              schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
               melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+                " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
             }
             continue;
           }
@@ -62764,7 +62764,7 @@
           // schwaechste Seite abfragt. Ersetzt die Standardzeile, statt sie zu verdoppeln.
           if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
             melde("schwach",u.n+" liegt an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-              " — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+              " — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
           } else {
             // T-STURZ (Takeshi-Ticker-Paket, 07.10., docs/design/takeshi-ticker-paket-plan-
             // 07-10.md, korrigiert nach Opus-Review): bisher ohne stufe, also "normal"
@@ -62914,7 +62914,7 @@
             // laeuferXY() statt camX/bahnY direkt, s. Begruendung beim Gedraenge-Effekt oben.
             { const p=laeuferXY(o); effekt({typ:"spur",x:p.x-10,y:p.y,x2:p.x+16,y2:p.y-16,seite:o.seite,dauer:.4}); }
             schwebe({x:camX(o.pos),y:bahnY(o.bahnZ)-20,txt:"weicht aus",life:.9,crit:false,_laeufer:o.id});
-            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen.");
+            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen.");
           } else {
             const stark=u.WUCHT/(u.WUCHT+o.ROBUST);
             if(rr()<stark){
@@ -70729,7 +70729,7 @@
     const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
     const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
     return {rolle:beste.rolle, sub:beste.sub, label,
-      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über seinem Schnitt ("+Math.round(u[beste.sub])+
+      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über dem eigenen Schnitt ("+Math.round(u[beste.sub])+
         "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
   }
   // Die Aufklapp-Karte selbst: Fit-Zeile plus eine Zeile je Sub-Skill (Wert absteigend
@@ -70797,7 +70797,7 @@
     frag.appendChild(el("h5",null,"Was jede Rolle braucht"));
     frag.appendChild(el("p","erhint",
       "Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. „Bester Fit“ oben in der Liste "+
-      "zeigt je Spieler, wo er am weitesten über seinem eigenen Schnitt liegt; hier steht "+
+      "zeigt je Spieler, wo der Abstand zum eigenen Schnitt am größten ist; hier steht "+
       "zusätzlich, wer aus der eigenen Aufstellung gerade am besten zu welcher Rolle passt. "+
       "Gilt unabhängig von der Kadergröße (Basketball läuft mit 2 bis 6 Spielern je Seite) — "+
       "nicht jede Rolle muss besetzt sein, und ein Spieler kann mehrere teilweise erfüllen."));

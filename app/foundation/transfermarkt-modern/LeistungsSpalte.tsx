@@ -14,7 +14,7 @@ const LEISTUNG_SPALTEN: Array<{ id: LeistungsSort; text: string; titel: string }
   { id: "einsaetze", text: "Eins.", titel: "Spieltage mit Einsatz" },
   { id: "schnitt", text: "Ø", titel: "PP je Einsatz" },
   { id: "liga", text: "Liga", titel: "Rang nach PP in der Liga" },
-  { id: "kader", text: "Kader", titel: "Rang nach PP im Kader seines Teams" },
+  { id: "kader", text: "Kader", titel: "Rang nach PP im Kader des Teams" },
 ];
 
 /**

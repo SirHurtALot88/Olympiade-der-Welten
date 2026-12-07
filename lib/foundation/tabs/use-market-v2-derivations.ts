@@ -30,6 +30,7 @@ export type TransferMarketV2RosterRow = {
   name: string;
   className: string;
   race: string;
+  gender?: string | null;
   portraitUrl: string | null;
   marketValue: number | null;
   salary: number | null;
@@ -133,6 +134,7 @@ export function buildTransferMarketV2RosterRows(input: {
         name: player.name,
         className: player.className,
         race: player.race,
+        gender: player.gender,
         portraitUrl: portrait.src ?? null,
         marketValue,
         salary,

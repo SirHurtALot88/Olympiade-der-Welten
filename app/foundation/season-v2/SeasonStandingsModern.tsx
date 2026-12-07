@@ -1022,7 +1022,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamCode = (id: string) => standingsRows.find((z) => z.teamId === id)?.teamCode ?? "";
   const bestenliste = (
     <div className="ssm-best" data-testid="ssm-bestenliste">
-      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">bester seines Teams in einem gewonnenen Einsatz</span>}>
+      <BcPanel className="ssm-tafel" titel="Matchwinner" kopfInhalt={<span className="ssm-pan-sub">Teambester in einem gewonnenen Einsatz</span>}>
         {!matchwinner || matchwinner.length === 0 ? (
           <div className="ssm-leer">Noch keine Matchwinner — sie entstehen mit dem ersten gewerteten Einsatz.</div>
         ) : (
