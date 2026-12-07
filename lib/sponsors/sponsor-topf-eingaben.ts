@@ -238,7 +238,7 @@ export function sammleTopfEingabe(gameState: GameState): TopfSammlung {
       ...(sterne ? { wagnis: sp ? wagnisFaktor(tv!.vertragsart) : 1, zielReserve: sp ? SPONSOR_STERNE.zielPlan * sp.zielMax : 0 } : {}),
     };
   });
-  const zusageFaktor = SPONSOR_TOPF.zusage;
+  const zusageFaktor = einnahmenFaktorAktiv(gameState) ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;
   const zusage = stempel?.vorlaeufig
     ? Object.fromEntries(Object.entries(stempel.vorlaeufig.grund).map(([id, g]) => [id, Math.round(g * zusageFaktor * 10) / 10]))
     : undefined;

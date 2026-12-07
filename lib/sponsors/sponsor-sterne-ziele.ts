@@ -237,10 +237,11 @@ export function zielLatte(
   const start = zielMesswert(gameState, teamId, typ, hausfarbe);
   switch (typ) {
     case "aushaengeschild": {
-      // Erwartung = Platz nach Bewertung unter den Spielern der Liga. Voll bei 60 % davon (also besser als erwartet), nichts bei 140 %: liegt der
-      // Spieler am Saisonende auf seiner Erwartung, gibt es die Haelfte (Konzept: Trefferquote 30 bis 60 %).
-      const ziel = Math.max(1, Math.round(start * 0.6));
-      return { start, ziel, null: Math.max(ziel + 5, Math.round(start * 1.4)) };
+      // Erwartung = Platz nach Bewertung unter den Spielern der Liga. Gemessen 07.12. (Lauf LF-S1, 14 Ziele): das Aushaengeschild (meist der am
+      // besten bewertete Spieler) endet im Mittel auf dem 1,2- bis 1,3-fachen Platz seiner Bewertung; mit der Latte 0,6 / 1,4 lag die Erfuellung bei
+      // 11 bis 34 %. Jetzt voll bei 80 % des erwarteten Platzes, nichts ab dem 1,8-fachen (+2): beim gemessenen Mittel gut die Haelfte.
+      const ziel = Math.max(1, Math.round(start * 0.8));
+      return { start, ziel, null: Math.max(ziel + 6, Math.round(start * 1.8) + 2) };
     }
     case "werbegeld":
       return { start, ziel: r1(Math.max(start + 2, start * 1.15)), null: start };

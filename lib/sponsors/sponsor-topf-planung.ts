@@ -29,12 +29,13 @@ export function topfPlanungSponsor(gameState: GameState, teamId: string, opts: {
   if (eingefroren) return runde1(eingefroren.grundbetrag + eingefroren.treue + verdraengt);
   const vorl = stempel.vorlaeufig?.grund[teamId];
   if (vorl == null) return null;
+  const zusage = stempel.einnahmenFaktor === "alle" ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;
   if (profil && vertrag?.sponsorTopf) {
-    const g = vorl * SPONSOR_TOPF.zusage * sternfaktor(profil.sterne);
+    const g = vorl * zusage * sternfaktor(profil.sterne);
     const k = sterneKonditionen(g, (ligaGroesseVon(gameState, teamId) + 1) / 2, ligaGroesseVon(gameState, teamId), istErsteSaison(gameState));
     return runde1(sterneGarantie(k, vertrag.sponsorTopf.vertragsart) + treue + verdraengt);
   }
-  return runde1(vorl * SPONSOR_TOPF.zusage + treue + verdraengt);
+  return runde1(vorl * zusage + treue + verdraengt);
 }
 
 /**

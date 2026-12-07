@@ -62,9 +62,60 @@ Freigabe Chris, 07.12., wörtlich: „sponsorkonzept bitte bauen“. Konzept `do
 - Der Ruf wird vor den Angeboten eingefroren (`stempleRuf` in `ensureSeasonSponsorOffers`, `regenerateSponsorOffersForSeason`,
   `stempleVorlaeufig`); die Verlässlichkeit der Vorsaison (zugesagte Termine) schreibt `sponsorRegelFuerNeueSaison` aus dem alten Stempel mit.
 
-## 4. Messung
+## 4. Liga-Faktor für alle Einnahmen (Chris, 07.12., nur neue Spiele)
 
-MESSUNG_PLATZHALTER
+Während des Baus entschied Chris zur Liga-GuV (am live-save lagen 31 von 32 Teams im Plus, Mittel +25,4 C bei Faktor 0,99; Ursache war der
+Kader-Ersatz von 17 % des Kaderwerts in Saison 1 = 47,6 C je Team): „Kader Ersatz aufheben! …“ und präzisiert „du kannst marketing/arena ein wenig
+anders schwanken lassen als sponsoren … Medaillen geben immer den gleichen wert und sind konstant!“ (wörtlich in `docs/regeln/wirtschaft.md`).
+
+- Stempel `sponsorRegel.einnahmenFaktor = "alle"` und `einnahmenElastizitaet` (Arena 0,6, Marketing 0,8), `kaderErsatz: 0`; nur beim Anlegen eines
+  neuen Spiels gesetzt und über den Saisonwechsel weitergetragen. Abfrage `einnahmenFaktorFuer(gameState, "sponsor" | "arena" | "marketing")`.
+  Rückweg `OLY_LIGA_FAKTOR=alt` (compose, `.env.example`).
+- Topf `= F × Σ (Kosten − übrige Plan-Einnahmen)` ohne Bremse und ohne Liga-Wert-Korrektur. Tickets und Marketing stehen im Topf ohne Faktor (sie
+  tragen ihren eigenen), sonst zählte er doppelt. Vorab-Zusage vor dem Draft mit dem Richtwert 76 C Kosten je Team (`richtwertKostenLigaFaktor`).
+- Saison 1 bekommt eine eigene Steigung je Erwartungsrang (`steigungLigaFaktorSaison1` 2,5 / 2,3): gemessen verloren ohne sie die Starken in S1
+  1,36 C je Platz (Schere −10,5 C).
+- Eingebaut in: `lib/arena/arena-modell.ts` (`faktor` der Tageskasse), `arena-stand.ts` (Buchung, Dauerkarten), `arena-guv.ts` (Erwartung),
+  `lib/marketing/marketing-team.ts` (`ansKasse`), Medaillen bewusst nicht. Info-Text am Liga-Topf der Sponsorenseite.
+
+## 5. Messung
+
+`scripts/miss-teamfinanzen-saison.ts`, 32 KI-Teams von Anfang an, Battle 2×16, Arena quick-sim, Faktor-Muster fest; Läufe nacheinander mit `nice`
+(Speicherregel 07.12.). Auswertung `scripts/zerlege-liga-guv.ts --lauf`, `scripts/auswerte-sponsor-sterne.ts`, `scripts/auswerte-sponsor-topf.ts`.
+GuV p.a. ist dieselbe Rechnung wie die Spalte der Liga-Finanzseite (`resolveSeasonGuvByTeam`).
+
+### 5.1 GuV der Liga (C je Team und Saison, ohne Transfers)
+
+MESS_TABELLE
+
+### 5.2 Sterne
+
+| Messgröße | Saat 1 S1 / S2 / S3 |
+|---|---|
+| Ruf-Stufen 5/4/3/2/1 | 4 / 6 / 12 / 6 / 4 in jeder Saison (wie geplant) |
+| Sterne der Verträge 5/4/3/2/1 | 9/12/6/5/0 · 10/14/5/3/0 · 11/10/9/2/0 |
+| Angebotsstufe der KI | oben 25 / 24 / 22, eigen 7 / 8 / 10, sicher 0 |
+| Vertragsarten Fest / Leistung / Prämie | 2/17/13 · 2/15/15 · 2/16/14 |
+| Σ Erwartungen + Treue + Ziel-Reserve + Farb-Töpfe gegen Topf | −1,1 / 0,0 / 0,0 C |
+| gebucht gegen Topf (in den Übertrag, Deckel 4 %) | +1,5 / +2,3 / −1,0 % |
+| Endrang gegen Erwartungsrang, Steigung | 0,55 / 0,54 / 0,40 (Tabelle: 0,45 in S1, 0,70 ab S2) |
+| Ziel Farb-Platz, mittlere Erfüllung | 63 / 64 / 34 % |
+| Ziel Saisonergebnis | 59 / 59 / 63 % |
+| Ziel Aushängeschild (PP-Platz) | 34 / 15 / 11 % mit Latte 0,6 / 1,4; nachgestellt auf 0,8 / 1,8 (+2): auf denselben Daten 44 / 30 / 23 % |
+| Ziel Entwicklung | 22 / 50 / 73 % (Latte 85 % / 45 % des Kaders) |
+| Schere reich gegen arm (Budget-Viertel, bei Erwartung) | −10,5 / +4,2 / +1,5 C vor der S1-Steigung, siehe 5.1 |
+
+Vertragsarten aus echten Endrängen (Saat 1, alle Saisons, ohne Ziel, Farbe, Treue, Termine; „heute“ = Topf-Formel 3 / 2,5 C je Platz × Hebel):
+
+| Art | Teams | heute Mittel | neu Mittel | heute min / max | neu min / max |
+|---|---:|---:|---:|---:|---:|
+| Fest | 6 | 36,4 | 32,6 | 32,6 / 40,2 | 25,8 / 38,8 |
+| Leistung | 48 | 42,3 | 41,0 | 13,0 / 64,2 | 27,0 / 55,7 |
+| Prämie | 42 | 40,0 | 45,2 | −5,8 / 71,4 | 30,2 / 80,7 |
+
+Die Prämie fällt neu nie unter die Garantie (heute bis −5,8 C), hat oben mehr Chance (80,7 gegen 71,4), Fest ist der feste Betrag.
+
+Fingerabdruck der Wertung: `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` → gleich Soll (GESAMT f9631712c6ab).
 
 ## 5. Sichtprüfung und Mockup-Abgleich
 

@@ -31,6 +31,12 @@ export const SPONSOR_TOPF = {
    * aermsten (Abnahme: hoechstens +2). Die Modellrechnung auf den eingefrorenen Staenden der Laeufe A/B ergibt bei 1,8 / 1,6 im Mittel +2,0.
    */
   steigungKaderErsatz: { 1: 1.8, 2: 1.6 } as Record<SponsorLiga, number>,
+  /**
+   * LIGA-FAKTOR (07.12., ohne Kader-Ersatz) in Saison 1: gemessen (Laeufe LF-S1/LF-S2) verloren die nach Erwartung starken Teams in Saison 1 je
+   * Platz 1,4 C gegen die schwachen, weil der Draft die Gehaelter steil nach Staerke verteilt; der Grundbetrag stieg (wegen der Vorab-Zusage) nur
+   * um 0,3 C je Platz. Ab Saison 2 passt die Grundsteigung (gemessen −0,2 bis +0,3 C je Platz). Deshalb in Saison 1 2,0 / 1,8 und Zusage 80 %.
+   */
+  steigungLigaFaktorSaison1: { 1: 2.0, 2: 1.8 } as Record<SponsorLiga, number>,
   /** Marktgroesse m: C je Beliebtheitspunkt. */
   markt: 0.8,
   /** Leistungsteil: C je Platz ueber/unter Erwartung. */
@@ -81,6 +87,12 @@ export const SPONSOR_TOPF = {
   treueBonus: [0, 1, 2] as readonly number[],
   /** Vorab-Zusage: mindestens dieser Anteil des vorlaeufigen Grundbetrags. */
   zusage: 0.9,
+  /**
+   * LIGA-FAKTOR (07.12.): die Vorab-Zusage ist 80 %. Gemessen (Laeufe LF-S1/LF-S2): mit 90 % hob die Zusage in Saison 1 die schwachen Teams
+   * auf den flachen Vor-Draft-Betrag und drueckte die Steigung des Grundbetrags auf 0,3 C je Platz; die Starken lagen 10,6 bis 11,9 C hinter den
+   * Schwachen (Schere). Gilt fuer Stichtag und KI-Planung gleich.
+   */
+  zusageLigaFaktor: 0.8,
   /** Passung: Spanne +-5 %, Gewicht Beliebtheit 2/3, Treue 1/3. */
   passungSpanne: 0.05,
   passungGewichtBeliebtheit: 2 / 3,
@@ -316,7 +328,8 @@ export function berechneTopf(eingabe: TopfEingabe): TopfErgebnis {
   const farbGesamt = (e.teams.some((x) => x.liga === 1) ? 4 * farbTopf[0] : 0) + (e.teams.some((x) => x.liga === 2) ? 4 * farbTopf[1] : 0);
   const hauptTopf = topf - farbGesamt - treueSumme - zielReserve;
   const n = e.teams.length;
-  const steigung = e.kaderErsatz === 1 ? t.steigungKaderErsatz : t.steigung;
+  // kaderErsatz 0 gibt es nur unter dem Liga-Faktor (07.12.); dort in Saison 1 die eigene, gemessene Steigung.
+  const steigung = e.kaderErsatz === 1 ? t.steigungKaderErsatz : e.saison1 ? t.steigungLigaFaktorSaison1 : t.steigung;
 
   // Rohwerte x je Team (Liga-Mittel von E und Beliebtheit zentriert: die Summe je Liga ist exakt der Liga-Anteil am Topf).
   const mittel: Record<number, { e: number; b: number; n: number }> = {};
