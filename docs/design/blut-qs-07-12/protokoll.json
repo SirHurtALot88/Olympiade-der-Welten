@@ -1,0 +1,1394 @@
+[
+ {
+  "slug": "kaelthra",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+  "jobs": [
+   "aeecb371-74a4-4ee7-bf19-71c03a5ff513"
+  ],
+  "text": "recoils backward from a heavy hit, snarls and steadies. No blood spraying, no blood splatter, no flying blood droplets, no blood pool.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zyra",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "ae02be85-3eac-430a-9c84-93ecd8d5f4f9",
+  "jobs": [
+   "5680628d-5fee-47e8-a018-8c0f41dcd64d"
+  ],
+  "text": "is cut down: she drops the battle axe, thick black-red demon blood oozes from her chest with smoldering embers, she falls to her knees and collapses face down, her body cracking and smoldering into dark ash, lying still. Black-red blood only, no bright red blood.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "steel-sentinel",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "839a90c3-a6b7-476d-9346-072582482d98",
+  "jobs": [
+   "4b12032a-e341-47a3-9dec-d6f04922261f"
+  ],
+  "text": "is struck down: sparks burst from cracks in its steel armor, black oil gushes out, it staggers and collapses face down with a heavy clank, lying still in a pool of black oil, its blue visor light fading out. No red blood, only black oil, sparks and smoke.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grumpp",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "abb10aac-0ade-4da0-ba29-07a6a5805902",
+  "jobs": [
+   "4055f1eb-ea98-4291-8e69-6f3801f64f2c"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+  "jobs": [
+   "2ff1e0b1-9bb8-4867-842c-b61bf56ce368"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, snarling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zyra",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "ae02be85-3eac-430a-9c84-93ecd8d5f4f9",
+  "jobs": [
+   "f833eef6-66fb-429d-adfe-d231f5aaa426"
+  ],
+  "text": "is cut down: she drops the battle axe, flames burst from the cracks of her armor, she falls to her knees and collapses face down, her body burning out and crumbling into black ash and glowing embers that drift away, only the armor and the axe remain.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nahli-ke",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "c2bc4e5e-a43a-4d40-9bd5-3492217ae619",
+  "jobs": [
+   "a66a3128-99b3-4842-91a5-36fcea68753e"
+  ],
+  "text": "is struck down: glowing bright green alien slime bursts from the wound, she staggers, falls and collapses face down, lying still in a puddle of bright green slime.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "steel-sentinel",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "839a90c3-a6b7-476d-9346-072582482d98",
+  "jobs": [
+   "b923d7e0-ba93-48e5-95f4-45876d7dd920"
+  ],
+  "text": "is struck down: bright yellow sparks burst from cracks in its steel armor, grey smoke pours out, armor plates break off, it staggers and collapses face down with a heavy clank, lying still, its blue visor light flickering and going dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zynara",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "1c0f3956-0116-49e3-8ecf-0958ecb5265a",
+  "jobs": [
+   "7c36b349-62b6-422b-8abc-d62952bed991"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "3a18a658-06d1-4c8e-b1d8-145b2c569deb",
+  "jobs": [
+   "b503a594-0b10-43f6-9882-c55eda37ded8"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "amarie",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "f4ac5d56-990a-4fb3-a15a-07f21148ef24",
+  "jobs": [
+   "f9548292-9052-47db-8aaf-8dfb7217d831"
+  ],
+  "text": "is pierced through the chest: she drops the spear, her bat wings spasm, tear and crumble into drifting black feathers and dark ash, she falls to her knees and collapses face down under the ragged wings, lying still as black smoke rises.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zyra",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "ae02be85-3eac-430a-9c84-93ecd8d5f4f9",
+  "jobs": [
+   "4f2ad0e2-57cd-4d59-a01b-28ec82af79b1"
+  ],
+  "text": "is cut down: she drops the battle axe, flames burst from the cracks of her armor, she falls to her knees and collapses face down, her body burning out and crumbling into black ash and glowing embers that drift away, only the armor and the axe remain.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "amarie",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "f4ac5d56-990a-4fb3-a15a-07f21148ef24",
+  "jobs": [
+   "40371318-df7b-48ce-a25c-1046967b8f43"
+  ],
+  "text": "is pierced through the chest: she drops the spear, her bat wings spasm, tear and crumble into drifting black feathers and dark ash, she falls to her knees and collapses face down under the ragged wings, lying still as black smoke rises.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zyra",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "ae02be85-3eac-430a-9c84-93ecd8d5f4f9",
+  "jobs": [
+   "aca0735a-6b3a-4571-8020-a41a0740a872"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is cut down: she drops the battle axe, flames burst from the cracks of her armor, she falls to her knees and collapses forward away from the camera, face down, her body burning out and crumbling into black ash and glowing embers that drift away, only the armor and the axe remain.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "amarie",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "f4ac5d56-990a-4fb3-a15a-07f21148ef24",
+  "jobs": [
+   "c2df328e-0600-4c3a-bf0f-378949f0fe32"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is pierced through the chest: she drops the spear, her bat wings spasm, tear and crumble into drifting black feathers and dark ash, she falls to her knees and collapses forward away from the camera, face down under the ragged wings, lying still as black smoke rises.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "jobs": [
+   "7feaf6e5-7f88-4aad-bdce-c403e3eaa563"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: dashes forward away from the camera and slashes with her twin blades at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "3b7fb6f8-c6c8-4eb2-a9c6-a6435d83d13e",
+  "jobs": [
+   "d1095c1a-aeef-440a-8fb1-4e223831a51c"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "c8b1c6b5-0b71-4065-bb67-5273a6e65df1",
+  "jobs": [
+   "a8bf2fc5-303b-4349-aeb5-411a2859b723"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, staggers, drops her blades and falls forward away from the camera, face down, lying still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "ffa1a058-bf54-4f4b-bdc0-43b1996a2c30",
+  "jobs": [
+   "56d21685-9232-49ee-af68-279d1689591b"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: lunges forward away from the camera and snaps its jaws at an enemy beyond it at the top of the picture, the cyan rune markings flaring, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "f71799e6-9b09-4174-8914-e9f0809dabe8",
+  "jobs": [
+   "de232c0e-7310-4723-948f-1cfb210110f4"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, staggers, its legs buckle and it slumps onto its belly facing away from the camera, the cyan rune markings fading out, lying still.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "delamare",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "2ebd9165-a068-4d91-9fa8-d64380880541",
+  "jobs": [
+   "f892affb-d8a1-4a8c-a89a-0b5eae9e0c21"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grumpp",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "abb10aac-0ade-4da0-ba29-07a6a5805902",
+  "jobs": [
+   "60f21e31-c0ae-4cdc-9599-5120b2ab984e"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "serena",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "fab65d75-5fce-419b-8dea-eafe0576f746",
+  "jobs": [
+   "2245fbc4-1369-4cfb-a9dd-89aa330a5079"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "umbrafond",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "534e551b-ef1a-4618-b870-0a2cc85a22bf",
+  "jobs": [
+   "48dbdf5d-4d11-4321-b150-5d57e0f36262"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zephyra",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "ff6441bf-864e-46e4-af05-3ad8c89e6e33",
+  "jobs": [
+   "677b7793-20b8-415a-88df-c0da89659999"
+  ],
+  "text": "staggers backward as if shoved hard, her ghostly form flickering and her white hair whipping, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "delamare",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "2ebd9165-a068-4d91-9fa8-d64380880541",
+  "jobs": [
+   "f45d542c-0bd9-4f4b-838b-054570c4f44a"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "96e797b3-7351-4216-b941-df517680204f",
+  "jobs": [
+   "f54c55a1-2248-4c8c-8dde-f4c7a9ed46d0"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "wheatley",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "062de9de-9f02-4836-9a70-f8e1e82ac15e",
+  "jobs": [
+   "fe1e5419-d10a-4906-9e97-2f76097f11dc"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+  "jobs": [
+   "0db29dfb-ee55-4dc1-89c3-724cd70c2d0f"
+  ],
+  "text": "draws her dagger, steps forward and slashes in a fast arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "snow-eagle",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "f3053e93-83c1-4f34-81d6-482a4c3eb087",
+  "jobs": [
+   "e35a2fca-6b02-4ad0-9657-d88f9d6a90c8"
+  ],
+  "text": "raises one golden gauntlet and fires a bright beam of golden light at an enemy in front, golden wings flaring, then returns to the starting pose. It stays standing the whole time. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "snow-eagle",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "f3053e93-83c1-4f34-81d6-482a4c3eb087",
+  "jobs": [
+   "0e16104b-3022-486b-9a8f-a8c26d0e4451"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one golden gauntlet and fires a bright beam of golden light at an enemy beyond it at the top of the picture, golden wings flaring, then returns to the starting pose. It stays standing the whole time. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "venom",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "62ee5190-ef77-4eb7-8bce-49b618ab0e53",
+  "jobs": [
+   "b47466dc-b874-4fa1-9af0-0af011f1dbed"
+  ],
+  "text": "lashes out with a sweeping claw strike of its black tentacle arms at an enemy in front, then returns to the starting pose. No other characters in the picture. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "venom",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "62ee5190-ef77-4eb7-8bce-49b618ab0e53",
+  "jobs": [
+   "836d678f-bf89-4ae3-8eb3-fd31e3c62bfa"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: lashes out with a sweeping claw strike of its black tentacle arms at an enemy beyond it at the top of the picture, then returns to the starting pose. No other characters in the picture. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zeynorr-driftblade",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "e103e2ff-5f5e-49c3-8d6a-09b35c79ef34",
+  "jobs": [
+   "95232227-1c76-4742-bbc2-512664f75cc8"
+  ],
+  "text": "is struck down: his armor's cyan lights flicker and spark, glowing bright green alien slime leaks out, he staggers and collapses face down, lying still in a small puddle of bright green slime as the lights go dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zeynorr-driftblade",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "e103e2ff-5f5e-49c3-8d6a-09b35c79ef34",
+  "jobs": [
+   "4e485e53-0c40-486f-9ad2-62ed34dbc435"
+  ],
+  "text": "is struck down: his armor's cyan lights flicker and spark, glowing bright green alien slime leaks out, he staggers and collapses face down, lying still in a small puddle of bright green slime as the lights go dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "zeynorr-driftblade",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "e103e2ff-5f5e-49c3-8d6a-09b35c79ef34",
+  "jobs": [
+   "3c2fd965-8f64-4c11-93a1-7ed158c50671"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: his armor's cyan lights flicker and spark, glowing bright green alien slime leaks out, he staggers and collapses forward away from the camera, face down, lying still in a small puddle of bright green slime as the lights go dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "arachna",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "b10a538e-9573-4c11-b556-91fb7ef6c43e",
+  "jobs": [
+   "9be2cc27-d0cc-4495-8348-28d1f50af538"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nytharos",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "2c6ee713-40bf-45df-81fd-3a84d81353a2",
+  "jobs": [
+   "d42cfce0-488b-4962-889d-bbc4a4b70294"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "roddox-harthelm",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "808c8a8b-c10a-4b77-99c5-6924c26352bf",
+  "jobs": [
+   "04c20904-1f11-41e0-9b5d-a9e8b87e30d6"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "stormfang",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "ba213fd7-d71c-4459-8990-7d453812b718",
+  "jobs": [
+   "243558f8-80fa-4a2d-8303-11d3fb253787"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "8fc26fce-e51c-4cd0-84e5-af61e2ec0cb4",
+  "jobs": [
+   "b777cdd3-c511-4bc0-98b2-045aa7fa049f"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "jobs": [
+   "7adb2476-9f39-4241-9581-677cd25b9653"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stays in place and the same size the whole time: takes one short step and slashes her twin blades in a fast crossing arc toward an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "king-arlen-morgolor",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "056a20f1-006e-4da9-a79d-3298652d375c",
+  "jobs": [
+   "07acc95a-c48a-4b3f-8474-b588c62bb6cd"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kyori",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "996cee06-298b-41f2-b3c7-15744cf5a26b",
+  "jobs": [
+   "ea603468-8af9-43a7-a9d4-4842eae3d070"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nimri",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "ef1e3b04-c22a-477c-a8ae-778acf9dceb0",
+  "jobs": [
+   "16e6043e-2fc5-44d5-a64b-d58fb9492f12"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+  "jobs": [
+   "1f88ad35-7739-4b6f-960b-61e042cf8057"
+  ],
+  "text": "draws her dagger, steps forward and slashes in a fast arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "a-kalya",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "2830b381-e509-4b2f-ba32-a6e589e33b71",
+  "jobs": [
+   "b1bfefa9-3bb2-42d1-91f2-8b443772ee3b"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "angrod",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "e2a8d2c1-6a2c-469e-8ac3-8a2815702b0f",
+  "jobs": [
+   "9f1951af-9f8a-4b26-b0ec-6a292615278b"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brobot",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "9632680b-2c20-45fb-b961-4ef499d41c2f",
+  "jobs": [
+   "54e11f1a-19ac-4bfb-8cdd-fcc3c76add63"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "furomar",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "e6cde863-33ca-4320-b458-864276e93606",
+  "jobs": [
+   "a7818306-b49e-4e5c-8d28-7775387ca8ef"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "impulse",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "039e726b-ec3f-4278-9e02-56c617586155",
+  "jobs": [
+   "064ae073-ce29-4a0c-a6c4-cdf6ca8e8377"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaijo-murane",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "2daaf55f-b44d-4a3c-93a6-0ac039723ff6",
+  "jobs": [
+   "76df239a-2b4f-4843-a5ea-3397abc87607"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sloth",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "45836c7c-43de-40da-9e20-a5ca01a439c9",
+  "jobs": [
+   "48eac69e-8926-4f44-8c3b-941f86a96bf4"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vexon",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "9c2b1a59-974e-430c-87d6-ae9ea7cc120b",
+  "jobs": [
+   "2819ea25-18ac-4717-b2e5-79dabe448d1a"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "barkwing",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "d392c3ac-786a-47ab-971f-5c4cc5b85544",
+  "jobs": [
+   "369c5aeb-89f7-413f-8b95-1138eb6f911a"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "don-micelio-valens",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "f58da384-2891-46a9-a6b5-df06bab59393",
+  "jobs": [
+   "cba7def0-2f2c-4383-b058-7bea770895c9"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "52bb7b4a-550f-449b-9a1b-9ee38e1f13be",
+  "jobs": [
+   "1b377a2a-dfcb-4c2c-9ee3-5898fbf79a8b"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "faith",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "71fbd8b7-b54f-4a52-b114-14b032d50615",
+  "jobs": [
+   "6927406e-35fd-439a-8d33-82999a400683"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "puschelix",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "4e4ce621-e644-4eec-8f26-87c817e4168a",
+  "jobs": [
+   "b8eecb23-6580-439c-82c5-b6c3827b54b7"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "talahon",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "2e3898aa-04d3-4bd5-ba23-a21f8e7f51a8",
+  "jobs": [
+   "11a91431-eeca-440d-9555-36a1470ceb76"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "tremble",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "a5ef2ee6-eaa3-434d-8264-2a3d6a42cb2a",
+  "jobs": [
+   "b324d804-776f-41d9-8dc8-9eb333c89ad7"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xerathis",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "45a6eb93-5539-4dce-9645-f464bd3e8041",
+  "jobs": [
+   "8de2e859-c17d-47be-87e7-f29f46f357eb"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yinen",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "f107a28d-4c2a-4233-9d5c-1ea9378e7083",
+  "jobs": [
+   "fcbb8e67-2288-4bf2-8953-73a24ef92f02"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "impulse",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "039e726b-ec3f-4278-9e02-56c617586155",
+  "jobs": [
+   "116bf1b0-a037-4529-ad1a-c43066e22838"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "steel-sinister",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "31811db6-1a9b-44ac-b13b-7e9264ef7c9f",
+  "jobs": [
+   "0491b0e7-57d4-459b-b03c-2eadb7b5cf08"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cyrn",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "e33b41e8-e565-4f88-907f-711dd199baba",
+  "jobs": [
+   "69551a8e-b0dd-4bcb-84d5-43bec46c842d"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "riley-le-rouge",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "428032dd-73f4-4434-be66-4674a0a8b2d7",
+  "jobs": [
+   "e29d8570-ebcf-45be-935f-08602c7e596d"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vargan",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "381f76e1-6133-403c-9d60-a3d8f593938e",
+  "jobs": [
+   "4ea2e235-c48f-49f5-b90c-4a7e75f212f9"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+  "jobs": [
+   "ebf7b193-7a78-4267-a78f-2cfcfbf31a80"
+  ],
+  "text": "swings the dead wolf carcass like a club and rakes her claws at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+  "jobs": [
+   "7efbe7b9-b765-40f2-aef4-1f27c8878e54"
+  ],
+  "text": "swings the dead wolf carcass like a club and rakes her claws at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "a8d904a5-ae1d-4c98-9b32-286f0e747685",
+  "jobs": [
+   "2c2c5327-7ee6-41bb-96c9-5f5d2d98efb9"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings the dead wolf carcass like a club and rakes her claws at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+  "jobs": [
+   "3e8b1d0b-e6c3-49df-b7c1-58f1b5ff8b5a"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, snarling. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kaelthra",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "5d9aa08e-5cb2-4e08-9bf0-0284b2ede3bf",
+  "jobs": [
+   "43dfb1d0-84c3-43a7-ba54-da76b2d72341"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "isuzu",
+  "art": "angriff2",
+  "richtung": "south",
+  "gid": "3f617249-151d-45dc-9626-a1f690ff6a4d",
+  "jobs": [
+   "2c344927-1f15-4ab3-b785-4d894831dd40"
+  ],
+  "text": "raises her hands and conjures a glowing golden orb of holy light, then releases it in a bright golden flash at an enemy in front, then returns to the starting pose. She stays standing the whole time. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "e6ecebf3-26b4-4a5f-bcd6-bd14179d8c27",
+  "jobs": [
+   "f572e235-cf23-49aa-ab7f-3abd2f9ac8a8"
+  ],
+  "text": "swings the huge double-bladed battle axe in a wide heavy arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "e6ecebf3-26b4-4a5f-bcd6-bd14179d8c27",
+  "jobs": [
+   "a9d7f35d-0a43-4ff4-b09b-cba769a88107"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings the huge double-bladed battle axe in a wide heavy overhead arc at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "c70c99b6-e272-43ff-b9ff-37622ba4cf84",
+  "jobs": [
+   "42f4e225-805a-498b-b774-a80125505d09"
+  ],
+  "text": "staggers backward as if shoved hard, raising the double-bladed battle axe to block, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "taryn",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "1ebf6fe0-e9fe-4b2c-b66a-e9cbfa64af18",
+  "jobs": [
+   "6e6e52c2-eee3-48e6-8bed-4a8b2b9db93e"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws her long blade and slashes in a fast wide arc at an enemy beyond her at the top of the picture, then returns to the starting pose. No other characters in the picture. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "a1800f87-9ab1-41bb-975f-019bd9fb1c19",
+  "jobs": [
+   "2ca2d9eb-005a-473f-9f12-94b4e2f2f7bd"
+  ],
+  "text": "is struck down: bright yellow sparks burst from his cracked steel armor, grey smoke pours out, he staggers and collapses face down with a heavy clank, lying still as his blue eyes flicker and go dark.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jolia-noireclair",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "460d8369-0add-4c67-bda2-6bfa416038f8",
+  "jobs": [
+   "18a0111d-fcb6-470b-a630-447b97c33100"
+  ],
+  "text": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nahli-ke",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "c2bc4e5e-a43a-4d40-9bd5-3492217ae619",
+  "jobs": [
+   "81486094-1c6d-400b-89d6-5951561d8613"
+  ],
+  "text": "is struck down: glowing bright green alien slime bursts from the wound, she staggers, falls and collapses face down, lying still in a puddle of bright green slime.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "steel-sentinel",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "839a90c3-a6b7-476d-9346-072582482d98",
+  "jobs": [
+   "c8b4571d-9758-4fcb-bcf8-1f997c4b5fc7"
+  ],
+  "text": "is struck down: bright yellow sparks burst from cracks in its steel armor, grey smoke pours out, armor plates break off, it staggers and collapses face down with a heavy clank, lying still, its blue visor light flickering and going dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "a1800f87-9ab1-41bb-975f-019bd9fb1c19",
+  "jobs": [
+   "a8149695-3408-4f10-887c-19f928571b34"
+  ],
+  "text": "is struck down: bright yellow sparks burst from his cracked steel armor, grey smoke pours out, he staggers and collapses face down with a heavy clank, lying still as his blue eyes flicker and go dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jolia-noireclair",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "460d8369-0add-4c67-bda2-6bfa416038f8",
+  "jobs": [
+   "e6f742d7-d614-41f7-88e8-4b612fd1abef"
+  ],
+  "text": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nahli-ke",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "c2bc4e5e-a43a-4d40-9bd5-3492217ae619",
+  "jobs": [
+   "09105edb-d615-4cc4-9e05-d3ee78087e1c"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: glowing bright green alien slime bursts from the wound, she staggers, falls and collapses forward away from the camera, face down, lying still in a puddle of bright green slime.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "steel-sentinel",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "839a90c3-a6b7-476d-9346-072582482d98",
+  "jobs": [
+   "8bcf48b7-a710-45d5-95d9-fa9de50d30c5"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: bright yellow sparks burst from cracks in its steel armor, grey smoke pours out, armor plates break off, it staggers and collapses forward away from the camera, face down with a heavy clank, lying still, its blue visor light flickering and going dark.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "a1800f87-9ab1-41bb-975f-019bd9fb1c19",
+  "jobs": [
+   "ce02d60f-623e-4079-af9c-139d9c443761"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: bright yellow sparks burst from his cracked steel armor, grey smoke pours out, he staggers and collapses forward away from the camera, face down with a heavy clank, lying still as his blue eyes flicker and go dark.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jolia-noireclair",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "460d8369-0add-4c67-bda2-6bfa416038f8",
+  "jobs": [
+   "264b5e33-ea2f-480e-b2ef-a3ce2e71f620"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, drops both swords, falls forward away from the camera face down into a splash of black cream and bright green lizard slime, lies still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "vorrak",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "452a9179-9efd-4e67-971b-c37661ddfae5",
+  "jobs": [
+   "1c12f65f-a89d-44f8-9b4c-bf63c879d961"
+  ],
+  "text": "is struck down: bright yellow sparks and grey smoke burst from his armored mech body, he crashes to the ground and lies still, his red eye light flickering and going dark.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "threnox",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "3b0adae9-3940-4dc2-852a-4ca2a64b854a",
+  "jobs": [
+   "8306165f-7373-43a3-b814-f4e5360f8836"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck, a puff of pale bone dust bursts from the hit, the skeleton staggers, drops the harp and collapses forward away from the camera into a heap of loose bones, lying still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "a-kalya",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "0c953f71-cf03-440b-b8c8-719773042ab2",
+  "jobs": [
+   "7f870f40-3717-4d81-890b-02d1ce2645b9"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: she slumps forward away from the camera and her stone-like body cracks apart into grey stone shards on the ground, lying still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "glorpix",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "9e2e7b4a-9100-41a9-9458-8a754d9ed12b",
+  "jobs": [
+   "4fb24927-2d53-4b7c-96ed-ad3abbc30228"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "knoedelsohn",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "ba0a12d4-9574-4d9d-bde0-bd6068659660",
+  "jobs": [
+   "ea90f42a-66bf-44e6-bede-250d02394449"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orkessa-glamcrusher",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "6412653c-85d7-462a-bc06-22ad87876fc8",
+  "jobs": [
+   "091d251d-ce49-46dd-b0a2-c488a1d999e0"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "scavenger",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "4968bd2b-6bf2-47e2-bd25-f7ebbf9e89b9",
+  "jobs": [
+   "5cfc4f61-22a2-4d0e-af52-d8af27394373"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "tahra",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "b3a27812-b177-43b1-a4f2-4328d2c5a721",
+  "jobs": [
+   "73423b57-c29c-4f2d-9c27-82922432298d"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "wavepiercer",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "0e9fd505-8de2-49d6-b23d-62f5c0c741ce",
+  "jobs": [
+   "6bf3539b-0d5f-40ac-9d8c-227658f41ede"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "frayja-accounting",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "d5d491a0-11c2-4db0-8262-2554393ad16f",
+  "jobs": [
+   "ba5a5a69-cdbf-4be7-ad10-2e64bffd0549"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "harbinger",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "63d53137-d248-4030-8142-4185bf5b0909",
+  "jobs": [
+   "1703a88e-2b7b-4922-bfc1-84ab19e7f350"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "hulk",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "4c409041-9790-4c5d-b3dc-d182ed85abb3",
+  "jobs": [
+   "fe6f4aee-7c4d-4532-89b3-f19981330b81"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lucien-valecroft",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "70d05898-1705-41da-b708-192da0699e19",
+  "jobs": [
+   "c949fc7b-45da-4b2e-bad6-a4872439bf10"
+  ],
+  "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orkessa-glamcrusher",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "6412653c-85d7-462a-bc06-22ad87876fc8",
+  "jobs": [
+   "b165dad6-8980-4b08-963d-e9e8820fa550"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rubio-stone",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "84a0f90c-12e7-4c39-b5ce-36cadd05f6d7",
+  "jobs": [
+   "f3f8d5d9-5fed-4ad4-b29e-52acd62e7ae0"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "c70c99b6-e272-43ff-b9ff-37622ba4cf84",
+  "jobs": [
+   "2487b863-7909-40da-970e-326bbcac0b0c"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "velkin",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "cf93bd91-1ac4-4fc7-9530-1eaac45148ff",
+  "jobs": [
+   "c0c85b23-a45f-4fd1-9046-35d4561d5efb"
+  ],
+  "text": "lunges forward and slashes with his clawed hand in a fast arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "moonscourge",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "e6ecebf3-26b4-4a5f-bcd6-bd14179d8c27",
+  "jobs": [
+   "9cafdf77-a25b-4141-9ecf-61ef1fa914f1"
+  ],
+  "text": "swings the huge double-bladed battle axe in a wide heavy arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "isuzu",
+  "art": "angriff2",
+  "richtung": "south",
+  "gid": "3f617249-151d-45dc-9626-a1f690ff6a4d",
+  "jobs": [
+   "314f6e6d-5676-4198-bdb3-ff7858d1eb36"
+  ],
+  "text": "alone in the picture, no other characters: raises her hands and conjures a glowing golden orb of holy light, then releases it in a bright golden flash in front of her, then returns to the starting pose. She stays standing and the same size the whole time.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "taryn",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "1ebf6fe0-e9fe-4b2c-b66a-e9cbfa64af18",
+  "jobs": [
+   "b4664e5e-9fc3-4e4a-b53b-159fb51c74f3"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, the hood always faces away: raises her long blade overhead and brings it down in a fast vertical slash at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "threnox",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "3b0adae9-3940-4dc2-852a-4ca2a64b854a",
+  "jobs": [
+   "7300afaf-f4fe-4188-9400-c832dd5efa81"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stays the same size: a puff of pale bone dust bursts from the hit, the skeleton drops the harp, its bones come apart and tumble down into a scattered pile of loose bones on the ground right where it stood, lying still.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "waechterbot",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "a1800f87-9ab1-41bb-975f-019bd9fb1c19",
+  "jobs": [
+   "08b22bef-1757-4af5-a5e4-4665d469ee20"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, he never turns around, his face is never visible: bright yellow sparks burst from his back armor, grey smoke pours out, his knees buckle and he topples forward away from the camera onto his front, lying still, only his back armor visible.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rootheart",
+  "art": "angriff",
+  "richtung": "north",
+  "gid": "f210cb75-305d-447a-8969-b250e8b69854",
+  "jobs": [
+   "f24084e6-5be5-4317-96e1-cdc94b813256"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn: raises the staff and the green crystal flares, then it slams the staff down toward an enemy beyond it at the top of the picture, green roots burst from the ground in front of it, then returns to the starting pose.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "rootheart",
+  "art": "treffer",
+  "richtung": "north",
+  "gid": "b9dd018f-61bd-4651-989d-52eab7e51aac",
+  "jobs": [
+   "56f6363a-898b-48d8-ac92-81312cb5a2bd"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "darkblade",
+  "art": "tod",
+  "richtung": "south",
+  "gid": "1069b41c-2021-4ff9-9f8e-b8f24391abdf",
+  "jobs": [
+   "b0189f28-3c2c-41a1-a6db-551ba06d8fed"
+  ],
+  "text": "is struck down: his blades fall from his hands, he sinks to his knees, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood, the white mask and the two blades lie on the ground.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "darkblade",
+  "art": "tod",
+  "richtung": "east",
+  "gid": "1069b41c-2021-4ff9-9f8e-b8f24391abdf",
+  "jobs": [
+   "4ff66508-d407-4965-9885-47e1ba350fb3"
+  ],
+  "text": "is struck down: his blades fall from his hands, he sinks to his knees, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood, the white mask and the two blades lie on the ground.",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "darkblade",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "1069b41c-2021-4ff9-9f8e-b8f24391abdf",
+  "jobs": [
+   "9cad109d-54a0-4aac-8215-9aee228b7d05"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down: his blades fall from his hands, he sinks forward away from the camera, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood, the white mask and the two blades lie on the ground.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "darkblade",
+  "art": "tod",
+  "richtung": "north",
+  "gid": "1069b41c-2021-4ff9-9f8e-b8f24391abdf",
+  "jobs": [
+   "7eacb6d7-452c-4199-ab03-00f42c2591d2"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, he never turns around, the mask is never visible, only the back of the black hood: his blades fall from his hands, he slumps forward away from the camera face down, his black robes unravel into wisps of black smoke and dark purple shadow that drift away, until only the empty hood and the two blades lie on the ground.",
+  "generations": 2.0,
+  "status": "completed"
+ }
+]
