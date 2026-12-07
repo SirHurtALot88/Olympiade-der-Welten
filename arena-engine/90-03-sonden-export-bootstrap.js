@@ -362,6 +362,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // GAST-RUECKFALL (07.12., s. gastRueckfallReihe in 51-01) -- MESSHEBEL: gastRueckfall("alt"|"neu"|null): "alt" = Gast ohne
+    // Aufstellung nimmt die ersten n im Array (Stand vor dem 07.12.), "neu" = die besten n wie die Heimseite, null = Umschlag/Vorgabe "neu".
+    // Wirkt ab dem naechsten gebauten Spiel. Liefert den vorherigen Hebel zurueck.
+    gastRueckfall:(r)=>{ const vorher=GAST_RUECKFALL_EXPLIZIT; GAST_RUECKFALL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },

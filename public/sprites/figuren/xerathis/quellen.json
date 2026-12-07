@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "5e6b6118-2324-4977-b0fa-2cb5df95a864"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps onto its side, a small pool of pale green fluid spreading beneath it, lies still",
+   "subject_description": "a slim grey alien with a large head, huge black almond eyes and a dark bodysuit with glowing cyan lines"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "d637b96a-7669-415f-9876-f5a97bc12ef0"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps onto its side, a small pool of pale green fluid spreading beneath it, lies still",
+   "subject_description": "a slim grey alien with a large head, huge black almond eyes and a dark bodysuit with glowing cyan lines"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0dbf81bd-3112-4be6-a17f-d934205ed4eb",
+   "neue_gruppe": false,
+   "jobs": [
+    "98e432e1-c072-445b-8435-8fa279f42613"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan lines on its bodysuit flicker and go out, it wobbles, sinks to its knees and slumps forward away from the camera, face down, a small pool of pale green fluid spreading, lies still",
+   "subject_description": "a slim grey alien seen from directly behind: a large smooth grey head, a dark bodysuit with glowing cyan lines on the back"
+  }
+ }
+}

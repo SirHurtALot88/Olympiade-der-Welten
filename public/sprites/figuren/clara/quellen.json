@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "b7707800-6eb3-4554-8540-dadab2b4c6e3",
+   "neue_gruppe": false,
+   "jobs": [
+    "21fbf089-b266-466a-96b8-358771770c2b"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a ring of ice crystals swirls close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a crowned queen seen from directly behind: long white hair down her back under a golden crown, a long white and pale blue gown"
+  }
+ }
+}

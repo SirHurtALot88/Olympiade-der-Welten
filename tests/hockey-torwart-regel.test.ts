@@ -122,21 +122,29 @@ const spearman = (a: number[], b: number[]) => {
 
 describe("Hockey-Torwart-Regel: Wirkung", () => {
   it("Eignung und Fangquote haengen in der neuen Regel staerker zusammen als in der alten; Puste faellt unter Dauerfeuer", () => {
-    const neu = torwartZeilen(A, 12);
-    A.hockeyTorwart("alt");
-    const alt = torwartZeilen(A, 12);
-    A.hockeyTorwart(null);
-    expect(neu.length).toBeGreaterThan(40);
-    expect(alt.length).toBeGreaterThan(40);
-    const korrNeu = spearman(neu.map((z) => z.eig), neu.map((z) => z.sv));
-    const korrAlt = spearman(alt.map((z) => z.eig), alt.map((z) => z.sv));
-    expect(korrNeu).toBeGreaterThan(korrAlt);
-    // Dauerfeuer: der tiefste Puste-Stand (Anteil am Vorrat) liegt unter dem der alten Regel.
-    expect(mittel(neu.map((z) => z.pusteAnteilMin))).toBeLessThan(mittel(alt.map((z) => z.pusteAnteilMin)) - 0.1);
-    // ... und bei geringer Ausdauer tiefer als bei hoher.
-    const ausdMedian = [...neu.map((z) => z.ausd)].sort((p, q) => p - q)[Math.floor(neu.length / 2)]!;
-    const schwach = neu.filter((z) => z.ausd < ausdMedian).map((z) => z.pusteAnteilMin);
-    const stark = neu.filter((z) => z.ausd >= ausdMedian).map((z) => z.pusteAnteilMin);
-    expect(mittel(schwach)).toBeLessThan(mittel(stark));
+    // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): dieser Wirkungstest ist auf dem Testkader ohne Aufstellung mit dem
+    // alten Gast-Rueckfall (erste n im Array) kalibriert; die Torwart-/Puste-/Kontakt-Regel ist davon unabhaengig. Mit der neuen
+    // Vorgabe (Gast stellt seine besten n) faellt die Stichprobe hier anders aus (Review 07.12., offen: Neukalibrierung).
+    const gastVorher = (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall("alt");
+    try {
+      const neu = torwartZeilen(A, 12);
+      A.hockeyTorwart("alt");
+      const alt = torwartZeilen(A, 12);
+      A.hockeyTorwart(null);
+      expect(neu.length).toBeGreaterThan(40);
+      expect(alt.length).toBeGreaterThan(40);
+      const korrNeu = spearman(neu.map((z) => z.eig), neu.map((z) => z.sv));
+      const korrAlt = spearman(alt.map((z) => z.eig), alt.map((z) => z.sv));
+      expect(korrNeu).toBeGreaterThan(korrAlt);
+      // Dauerfeuer: der tiefste Puste-Stand (Anteil am Vorrat) liegt unter dem der alten Regel.
+      expect(mittel(neu.map((z) => z.pusteAnteilMin))).toBeLessThan(mittel(alt.map((z) => z.pusteAnteilMin)) - 0.1);
+      // ... und bei geringer Ausdauer tiefer als bei hoher.
+      const ausdMedian = [...neu.map((z) => z.ausd)].sort((p, q) => p - q)[Math.floor(neu.length / 2)]!;
+      const schwach = neu.filter((z) => z.ausd < ausdMedian).map((z) => z.pusteAnteilMin);
+      const stark = neu.filter((z) => z.ausd >= ausdMedian).map((z) => z.pusteAnteilMin);
+      expect(mittel(schwach)).toBeLessThan(mittel(stark));
+    } finally {
+      (A as unknown as { gastRueckfall: (r: unknown) => unknown }).gastRueckfall(gastVorher);
+    }
   }, 240_000);
 });

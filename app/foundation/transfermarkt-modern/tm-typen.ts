@@ -27,6 +27,7 @@ export type TransfermarktV2RosterRow = {
   ovr: number | null;
   mvs: number | null;
   race?: string | null;
+  gender?: string | null;
   portraitUrl?: string | null;
   valueScore?: number | null;
   pow: number | null;

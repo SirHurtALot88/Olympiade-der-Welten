@@ -1,0 +1,333 @@
+{
+ "slug": "rahel",
+ "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "runs forward in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, the blue ring of light trailing her left hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a tribal feathered priestess with a tall brown feathered bird headdress with a blue gem, long dark brown hair, a fur and teal feather mantle, wide flowing sleeves, a bronze belt, a glowing blue ring of light in her left hand",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:30",
+   "antwort": {
+    "background_job_ids": [
+     "188525dd-192f-4c42-98b2-1cfc66dc222c",
+     "69663e06-4bb2-4b0c-a9e1-229c9c7ec9a7"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+   "jobs": [
+    "188525dd-192f-4c42-98b2-1cfc66dc222c",
+    "69663e06-4bb2-4b0c-a9e1-229c9c7ec9a7"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: runs away from the camera in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a tribal feathered priestess seen from directly behind: the back of a tall brown feathered headdress, long wavy dark brown hair, a fur and teal feather mantle across her back, wide flowing sleeves, a long layered skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, her left hand open at her side",
+    "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c"
+   },
+   "gesendet": "17:48:33",
+   "antwort": {
+    "background_job_ids": [
+     "0948820b-b0f9-4378-97b4-6590e1e0a546"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+   "jobs": [
+    "0948820b-b0f9-4378-97b4-6590e1e0a546"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "spins once on one foot, the feathers of her mantle fanning out, and sweeps her left hand in a tight arc so the blue ring of light flares and snaps shut close around her, a few loose feathers drifting down, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a tribal feathered priestess with a tall brown feathered bird headdress with a blue gem, long dark brown hair, a fur and teal feather mantle, wide flowing sleeves, a bronze belt, a glowing blue ring of light in her left hand",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:49:45",
+   "antwort": {
+    "background_job_ids": [
+     "fe548d6c-a79c-4d75-9645-1d2c0eb7b8ab",
+     "1d0fe967-e4a4-4d15-a4ca-069fe62b0e05"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+   "jobs": [
+    "fe548d6c-a79c-4d75-9645-1d2c0eb7b8ab",
+    "1d0fe967-e4a4-4d15-a4ca-069fe62b0e05"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises her left hand high above her head toward an unseen target beyond her at the top of the picture, the blue ring of light flares and snaps shut close around her wrist, the feathers of her mantle fanning out, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a tribal feathered priestess seen from directly behind: the back of a tall brown feathered headdress, long wavy dark brown hair, a fur and teal feather mantle across her back, wide flowing sleeves, a long layered skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, her left hand open at her side",
+    "animation_group_id": "6a3f0994-7df3-47de-89af-9e4e248b9960"
+   },
+   "gesendet": "17:52:42",
+   "antwort": {
+    "background_job_ids": [
+     "7af2cac8-5218-43b6-8445-47820172d7a7"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+   "jobs": [
+    "7af2cac8-5218-43b6-8445-47820172d7a7"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "flinches and ducks her head, the feathers of her headdress and mantle ruffling and flying up, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a tribal feathered priestess with a tall brown feathered bird headdress with a blue gem, long dark brown hair, a fur and teal feather mantle, wide flowing sleeves, a bronze belt, a glowing blue ring of light in her left hand",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:53:55",
+   "antwort": {
+    "background_job_ids": [
+     "2d3b44d9-36fe-49b9-9117-2a9444fc5680",
+     "b076d04d-bd97-40ce-ae82-2abc3ef2e072"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+   "jobs": [
+    "2d3b44d9-36fe-49b9-9117-2a9444fc5680",
+    "b076d04d-bd97-40ce-ae82-2abc3ef2e072"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers of her mantle ruffling, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a tribal feathered priestess seen from directly behind: the back of a tall brown feathered headdress, long wavy dark brown hair, a fur and teal feather mantle across her back, wide flowing sleeves, a long layered skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, her left hand open at her side",
+    "animation_group_id": "eea6b82a-2156-4c25-a7c6-4135238fa905"
+   },
+   "gesendet": "17:54:31",
+   "antwort": {
+    "background_job_ids": [
+     "aad54c1c-39e6-484a-a044-da33203e4963"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+   "jobs": [
+    "aad54c1c-39e6-484a-a044-da33203e4963"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the blue ring of light flickers out and the gem on her headdress goes dark, she sinks to her knees and her headdress and mantle molt in a drift of brown and teal feathers that settles over her body like a blanket, lies still",
+    "animation_name": "tod",
+    "subject_description": "a tribal feathered priestess with a tall brown feathered bird headdress with a blue gem, long dark brown hair, a fur and teal feather mantle, wide flowing sleeves, a bronze belt, a glowing blue ring of light in her left hand",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:54:33",
+   "antwort": {
+    "background_job_ids": [
+     "4e1ad5cd-b7b6-477a-acd5-f964f21cc9a5",
+     "86308608-d216-41f6-bc98-88fe3365d33a"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+   "jobs": [
+    "4e1ad5cd-b7b6-477a-acd5-f964f21cc9a5",
+    "86308608-d216-41f6-bc98-88fe3365d33a"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "b36458bd-ec8f-43cc-b607-bdb27e7759a8",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue light flickers out, she sinks to her knees and falls forward away from the camera, face down, her headdress and mantle molting in a drift of brown and teal feathers that settles over her back, lies still",
+    "animation_name": "tod",
+    "subject_description": "a tribal feathered priestess seen from directly behind: the back of a tall brown feathered headdress, long wavy dark brown hair, a fur and teal feather mantle across her back, wide flowing sleeves, a long layered skirt",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, her left hand open at her side",
+    "animation_group_id": "43544f84-6315-4c4d-b6b0-472bbd15176a"
+   },
+   "gesendet": "17:55:52",
+   "antwort": {
+    "background_job_ids": [
+     "8b5e838d-005a-451e-9284-e1a43d44abd7"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+   "jobs": [
+    "8b5e838d-005a-451e-9284-e1a43d44abd7"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 12.0,
+ "balance_nachher": 3164.04619942709
+}

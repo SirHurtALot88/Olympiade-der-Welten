@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+   "neue_gruppe": false,
+   "jobs": [
+    "b4e1a423-b0b7-4201-8633-d79dddfc859f"
+   ],
+   "generationen": 1.0,
+   "action_description": "her song breaks off, the pale blue ghost spirits around her scatter, she sinks to her knees with her hands pressed to her chest, glowing blue motes rise from her and fade, then she slumps onto her gown, lies still",
+   "subject_description": "a pale elf songstress with long silver-white hair and pointed ears in a long blue and gold gown, her arms spread wide as she sings"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+   "neue_gruppe": false,
+   "jobs": [
+    "5d01de7b-87e3-4633-af8e-49578db597b3"
+   ],
+   "generationen": 1.0,
+   "action_description": "her song breaks off, the pale blue ghost spirits around her scatter, she sinks to her knees with her hands pressed to her chest, glowing blue motes rise from her and fade, then she slumps onto her gown, lies still",
+   "subject_description": "a pale elf songstress with long silver-white hair and pointed ears in a long blue and gold gown, her arms spread wide as she sings"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "1cc3abb7-e0e6-40a0-be9d-053a0159b29c",
+   "neue_gruppe": false,
+   "jobs": [
+    "ef47b5d1-07b3-4b8e-aeff-2497854c6ca7"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her song breaks off, pale blue ghost spirits scatter above her, she sinks to her knees and falls forward away from the camera, face down, glowing blue motes rising from her back and fading, lies still",
+   "subject_description": "a pale elf songstress seen from directly behind: long silver-white hair down her back, a long blue and gold gown, her arms spread wide"
+  }
+ }
+}

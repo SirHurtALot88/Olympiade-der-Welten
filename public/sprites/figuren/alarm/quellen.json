@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "32a371de-6557-42e9-a9e1-797022c3098f",
+   "neue_gruppe": false,
+   "jobs": [
+    "b30a66a3-4ced-4d17-9add-185b3c31f722"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera on its short legs with a heavy rolling gait, then returns to the starting pose",
+   "subject_description": "a round dark grey and rust-brown robot seen from directly behind: a rounded riveted metal back, small red boots, a little red staff in one hand"
+  }
+ }
+}

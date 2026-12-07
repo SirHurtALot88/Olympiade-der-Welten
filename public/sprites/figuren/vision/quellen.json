@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-1058-vision im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/vision/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur vision",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "8f06620b-bd5b-49b4-8b5a-45fd1a66e024",
+  "job": "65bfd5ba-c950-43d6-a579-435730a3c65f",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/vision.jpg",
+  "prompt": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "vision",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "7a69179a-2439-4212-b1c2-f7e9291b8146",
+  "jobs": {
+   "south": "84378c2e-fbe0-462f-a273-80f591933788",
+   "east": "e1161159-f771-42ef-b5ba-2e7c93a111bc",
+   "north": "24c260be-c3a3-4eac-8fe3-2ec5420ee386"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "walks forward with slow calm steps, the long black cloak trailing, her head bowed under the hood, a few red embers drifting from her fingertips, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with slow calm steps, the long black cloak trailing, her hood up, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "b167e639-3ced-4d58-9e72-0c351a1ab673",
+  "jobs": {
+   "south": "6c4ca345-5a74-4e24-8947-2a2cf7141d3a",
+   "east": "b2314ae3-21a7-4897-87a1-d790195ed2bd",
+   "north": "59f83226-f77e-45c6-9146-9b8d0f1b19aa"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "raises both glowing hands, the ember-red sparks gather between her palms, then she thrusts both palms forward and a burst of glowing red embers flares close in front of her, staying in the picture, her hood staying up, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises both glowing hands above her head so the ember-red sparks gather, then thrusts both palms upward toward an unseen target beyond her at the top of the picture, a burst of red embers flaring above her, hood staying up, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "4bc248b8-c7b4-4138-a32e-ee97d4e42bf7",
+  "jobs": {
+   "south": "02411d02-8ac9-4627-a7bb-50faea2a73f5",
+   "east": "16df41a8-df96-49e2-8b1c-478f8ac9431e",
+   "north": "22527a7a-ce1d-4c68-8e5e-612cd2a3956d"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flinches and hunches, the black cloak whipping around her, the embers at her fingertips scattering for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the black cloak whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "1c567a56-23b2-4b04-a12a-62b4a2f238ec",
+  "jobs": {
+   "south": "b4034606-c8d4-44c0-afc6-5a9159e6a8fc",
+   "east": "b2ac051e-6bb4-4b02-bf4e-c19758e42119",
+   "north": "062acd00-f536-4d60-ab10-a5ee787b08e0"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the red glow in her fingertips goes out, she lowers her head and her body burns away into drifting glowing embers and grey ash, the empty black cloak with its hood sinking flat to the ground, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red glow in her fingertips goes out, she sinks forward away from the camera and her body burns away into drifting glowing embers and grey ash, the empty black cloak with its hood sinking flat to the ground, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

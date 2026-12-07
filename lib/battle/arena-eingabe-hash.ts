@@ -27,6 +27,7 @@ import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { hockeyFormatFuer } from "@/lib/resolve/hockey-rollen";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
+import { gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 import { basketballFormatUmschlag, footballFormatUmschlag, gewichthebenFormatUmschlag, spurtFormatUmschlag } from "@/lib/resolve/format-varianten";
 import { WERTUNG_EIN_MASS_DISZIPLINEN, wertungEinMassFuer } from "@/lib/resolve/wertung-ein-mass";
 import { wertungsModusAnders, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
@@ -196,6 +197,8 @@ export function berechneArenaEingabeHash(input: {
       ((DAUER_DISZIPLINEN as readonly string[]).includes(input.disciplineId) || dauerRegelFuer(input.gameState, input.matchdayId) === "neu2")
         ? { dauerRegel: dauerRegelFuer(input.gameState, input.matchdayId) }
         : {}),
+      // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" steht im Hash; unter "neu" behaelt jede Disziplin ihren Hash.
+      ...gastRueckfallUmschlag(input.gameState, input.matchdayId),
       // BEST OF 3 (01.12.): TDM und Mini-DM nur in der Stufe "neu2" (Serie bzw. lange Runden mit Finale); in "alt"/"neu" rechnen sie wie vorher und behalten ihren Hash.
       ...(istDauerNeu2Disziplin(input.disciplineId) && dauerRegelFuer(input.gameState, input.matchdayId) === "neu2" ? { dauerRegel: "neu2" } : {}) }))
     .digest("hex");

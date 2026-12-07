@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-0678-ithuriel im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/ithuriel/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur ithuriel",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+  "job": "ab6ae10c-f0f0-4db8-a938-a74b3ae77f4d",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/ithuriel.jpg",
+  "prompt": "Ithuriel, a Sprinter of race Animal, archetype Isolated. A confident, powerful, cool dark winged valkyrie, fierce and menacing, not cute. Long wild silver-white hair, pale skin, glowing red eyes. Black plated armor over her whole body with sharp shoulder plates, gauntlets and greaves, and a short tattered skirt of black feathers. Two large black feathered wings folded halfway behind her, close to her body. She holds one single long thin black sword lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "ithuriel",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "c689e593-2714-4176-a11e-88d7a320fc5c",
+  "jobs": {
+   "south": "bfdf0e64-556c-420c-bf5c-ea18d57ed360",
+   "east": "1ed501be-42db-4192-ba0e-44802d31ee77",
+   "north": "afa8a6ff-f6dc-43b2-ada2-5e06a83ca5cf"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "strides forward with long swift steps like a fast runner, the wings folded close, the sword held low and the feather skirt swaying, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: strides away from the camera with long swift steps like a fast runner, the wings folded close, the sword held low, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "837ce69e-c410-423a-b295-717393fabba4",
+  "jobs": {
+   "south": "28c17411-b12d-49a7-a198-0d848720ea2c",
+   "east": "293d7a77-c27d-4cfb-8829-af19ef7c7b76",
+   "north": "18cf87f5-87c9-4156-abe8-182939bf7bae"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "plants her feet, lifts the one single black sword with both hands and brings it down in a tight diagonal slash in front of her, a short pale silver streak following the blade, the wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: lifts the one single black sword high with both hands and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, a short pale silver streak following the blade, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+  "jobs": {
+   "south": "1c31304e-b476-4120-92e7-3ecd541cd0e8",
+   "east": "2be1f3fd-9a22-4a92-a68a-f0264fdce45b",
+   "north": "4e13520b-1ade-4b4f-9953-ea9d935041f0"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "reels back, her black wings snapping open halfway and loose black feathers flying off, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the black wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "11ab6047-1826-49bd-a550-a3d19fc18412",
+  "jobs": {
+   "south": "a25dc844-efdf-4685-9aaa-affedd320000",
+   "east": "ab7bed6e-b90e-4088-8d02-7d5f5d9d53c7",
+   "north": "cf78bbfe-3d36-44b8-8f7e-01dd390459d4"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "her red eyes go dark, the sword slips from her hand, her wings go limp and shed their black feathers in a cloud that falls around her, she sinks to her knees and topples sideways, the loose feathers settling over her armor, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: her wings go limp and shed their black feathers in a cloud, the sword slips from her hand, she sinks to her knees and falls forward away from the camera, face down, the loose feathers settling over her back, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

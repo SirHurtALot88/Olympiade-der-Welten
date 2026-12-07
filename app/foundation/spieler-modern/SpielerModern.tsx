@@ -593,7 +593,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     if (z.verletzt) {
       const n = verletzungSpieltage(gameState, z.verletztBis);
       return (
-        <span className="spm-tag w" title="Verletzt: nicht einsetzbar, in seiner Verletzungs-Disziplin nur 50 %" data-verletzt="1">
+        <span className="spm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %" data-verletzt="1">
           verletzt{n != null ? ` · ${n} ST` : ""}
         </span>
       );

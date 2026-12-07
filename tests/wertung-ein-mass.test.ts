@@ -301,7 +301,9 @@ describe("Stempel je Spieltag (lib/resolve/wertung-ein-mass.ts)", () => {
     expect(["md-1", "md-2", "md-3", "md-4"].map((id) => wertungEinMassFuer(g, id))).toEqual(["alt", "alt", "neu", "neu"]);
     expect(arenaFormatByDisciplineId(g, "md-2", "fechten")).toMatchObject({ einMass: "alt" });
     expect(arenaFormatByDisciplineId(g, "md-3", "time-trial")).toMatchObject({ einMass: "neu", zeitfahrenStrecke: "alt" });
-    expect(arenaFormatByDisciplineId(g, "md-3", "football")).toBeUndefined();
+    // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): ein laufender Spielstand rechnet bis zum Saisonwechsel mit dem alten
+    // Gast-Rueckfall; dieser Rueckweg reist fuer jede Disziplin im Umschlag mit, sonst traegt Football keinen Umschlag.
+    expect(arenaFormatByDisciplineId(g, "md-3", "football")).toEqual({ gastRueckfall: "alt" });
   });
 
   it("OLY_WERTUNG_EIN_MASS_AB=saison: laufende Saison rechnet alt zu Ende", () => {

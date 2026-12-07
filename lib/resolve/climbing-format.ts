@@ -48,6 +48,7 @@ import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/da
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
+import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -170,6 +171,8 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
  * traegt alle drei. Jede andere Disziplin: kein Umschlag.
  */
 export type ArenaFormatByDisciplineId = {
+  /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
+  gastRueckfall?: "alt";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -229,7 +232,19 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
-    Parameters<typeof dauerRegelFuer>[0],
+    Parameters<typeof dauerRegelFuer>[0] &
+    Parameters<typeof gastRueckfallFuer>[0],
+  matchdayId: string | null | undefined,
+  disziplin: string | null | undefined,
+): ArenaFormatByDisciplineId | undefined {
+  const mitModus = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
+  // GAST-RUECKFALL (07.12.): gilt fuer jede Disziplin; nur der Rueckweg "alt" reist mit, unter "neu" bleibt der Umschlag wie vorher.
+  const rueckfall = disziplin ? gastRueckfallUmschlag(gameState, matchdayId) : {};
+  return rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
+}
+
+function arenaFormatOhneRueckfall(
+  gameState: Parameters<typeof arenaFormatByDisciplineId>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {

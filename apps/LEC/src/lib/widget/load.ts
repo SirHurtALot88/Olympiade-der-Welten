@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { dayKey, groupByDay, periodSums, sumOrders } from "../orders/days";
-import { topSellersThisWeek } from "../orders/overview";
+import { topSellersThisMonthByRevenue } from "../orders/overview";
 import { loadOrderList } from "../orders/view";
 import { loadMonthPlan } from "../orders/plan";
 import { loadRadar } from "../reorder/load";
@@ -42,7 +42,7 @@ export async function ladeVersandOffen(prisma: PrismaClient, now: Date): Promise
  *   „Heute“ = Bestellungen des Berliner Kalendertags, gleiche Summenfunktion wie die Tageszeile der Bestellseite.
  * - Plan: `loadMonthPlan` (gespeicherter Forecast bzw. festgeschriebenes Budget), anteilig Tag ÷ Tage im Monat, wie „Ist vs. Plan“ der Bestellseite.
  * - Renner: `loadRadar` (Einkauf): `kennzahlen.leer`, `kennzahlen.entgehtWoche`, `kennzahlen.baldLeer`, Zeilen aus `jetzt` (nach Entgang sortiert).
- * - Tagesreihe: `groupByDay` über dieselben Bestellungen (Umsatz inkl. Käufer-Versand wie `monat`); Top-Seller: `topSellersThisWeek` (Bestellseite); Versand: `ladeVersandOffen`.
+ * - Tagesreihe: `groupByDay` über dieselben Bestellungen (Umsatz inkl. Käufer-Versand wie `monat`); Top-Seller: `topSellersThisMonthByRevenue` (Umsatz im laufenden Monat); Versand: `ladeVersandOffen`.
  * Ein fehlgeschlagener Teil wird null (und steht in `fehlerTeile`); die Antwort scheitert nie als Ganzes.
  */
 export async function loadWidget(prisma: PrismaClient, now: Date = new Date()): Promise<WidgetAntwort> {
@@ -62,7 +62,7 @@ export async function loadWidget(prisma: PrismaClient, now: Date = new Date()): 
     input.monat = periode(sums.month);
     const tageUmsatz = await teil("tage", fehler, async () => Object.fromEntries(groupByDay(liste.orders).filter((d) => d.key.startsWith(today.slice(0, 7))).map((d) => [d.key, d.revenue])));
     input.tageUmsatz = tageUmsatz;
-    input.topSeller = await teil("topSeller", fehler, async () => topSellersThisWeek(liste.orders, today, 3).map((z) => ({ name: z.name, stueck: z.qty, id: z.articleId })));
+    input.topSeller = await teil("topSeller", fehler, async () => topSellersThisMonthByRevenue(liste.orders, today, 3).map((z) => ({ name: z.name, stueck: z.qty, umsatz: z.revenue, id: z.articleId })));
   } else {
     fehler.push("tage", "topSeller");
   }

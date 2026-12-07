@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+   "neue_gruppe": false,
+   "jobs": [
+    "26a2abe9-6874-40fc-a972-636b242bfeff"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cigar drops from his mouth and lies smoking on the ground, he clutches his chest, staggers, and topples over backward with his tiny feet in the air, lies still while the thin smoke curls up from the cigar",
+   "subject_description": "a small mouse mobster boss with round grey ears, a black suit and tie, a cigar in his mouth and a thin pink tail"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+   "neue_gruppe": false,
+   "jobs": [
+    "0edaa807-8eaf-487e-9ceb-a9ccf8e8ac5f"
+   ],
+   "generationen": 1.0,
+   "action_description": "the cigar drops from his mouth and lies smoking on the ground, he clutches his chest, staggers, and topples over backward with his tiny feet in the air, lies still while the thin smoke curls up from the cigar",
+   "subject_description": "a small mouse mobster boss with round grey ears, a black suit and tie, a cigar in his mouth and a thin pink tail"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7b7c7de6-df21-4738-b0cd-96b6c459626d",
+   "neue_gruppe": false,
+   "jobs": [
+    "646d7ab0-8123-4d08-9b10-966fbe314ced"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: he clutches his chest, staggers, the cigar drops smoking to the ground, he falls forward away from the camera, face down, the thin pink tail twitching once, lies still while the thin smoke curls up from the cigar",
+   "subject_description": "a small mouse mobster seen from directly behind: round grey ears, a black suit, a thin pink tail"
+  },
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "85e68d7d-5de8-4c37-8b9b-e3aa79fbf985",
+   "neue_gruppe": false,
+   "jobs": [
+    "cf84cec1-356e-41a6-97d0-1db70d615682"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises a small fist and jabs it upward, a puff of cigar smoke curling close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a small mouse mobster seen from directly behind: round grey ears, a black suit, a thin pink tail"
+  }
+ }
+}

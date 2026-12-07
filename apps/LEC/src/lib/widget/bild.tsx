@@ -235,8 +235,8 @@ export function WidgetBild({ w, breite, hoehe }: { w: WidgetAntwort; breite: num
   const ts = w.topSeller;
   const topListe = (
     <div style={box}>
-      <div style={{ display: "flex", ...k }}>Top-Seller diese Woche</div>
-      {ts ? (ts.length > 0 ? ts.slice(0, 3).map((z, i) => zeile(z.name, z.stueckText, i)) : platzhalter("Noch keine Verkäufe diese Woche.")) : platzhalter()}
+      <div style={{ display: "flex", ...k }}>{w.topSellerTitel}</div>
+      {ts ? (ts.length > 0 ? ts.slice(0, 3).map((z, i) => zeile(z.name, z.wertText, i)) : platzhalter("Noch keine Verkäufe in diesem Monat.")) : platzhalter()}
     </div>
   );
 

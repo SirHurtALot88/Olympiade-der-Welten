@@ -138,7 +138,7 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang): Omit<Aw
   }
   for (const t of top3(Object.entries(tageZaehler).map(([id, z]) => ({ id, wert: z.tag, zweit: z.team })))) {
     const z = tageZaehler[t.id]!;
-    neu("spieltag", t.id, t.stufe, z.tag, `${z.tag}× Tagesbester, ${z.team}× Bester seines Teams`);
+    neu("spieltag", t.id, t.stufe, z.tag, `${z.tag}× Tagesbester, ${z.team}× Teambester`);
   }
 
   // Rookie und Neuzugang (ab Saison 2): aus den Schnappschuessen der Vorsaisons.

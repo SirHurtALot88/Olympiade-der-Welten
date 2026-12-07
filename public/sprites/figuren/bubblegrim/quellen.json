@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-2482-bubblegrim im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/bubblegrim/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur bubblegrim",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "c6b547a6-6a89-463c-8228-80cdd76859d0",
+  "job": "00a3ec33-2da6-40ec-b6db-f08165248d47",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/bubblegrim.jpg",
+  "prompt": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "bubblegrim",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "95a929a9-aa52-438c-a17b-3de4e332adb6",
+  "jobs": {
+   "south": "74cd56f9-20bd-4876-a45d-4ee5ab7eddfc",
+   "east": "21e3b1da-a03b-4e90-b9b5-4bb87fbb3b82",
+   "north": "0c13d5fb-d820-40bb-add0-a598672ebd07"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "walks forward in a quick sleek stride, the two chain flasks swinging at her sides, the dark liquid in them bubbling, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a quick sleek stride, the two chain flasks swinging at her sides, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "6eb85dfd-0b4c-47d2-838a-eaa3fc17f322",
+  "jobs": {
+   "south": "3501a925-2897-4e43-b7c9-814ff709f887",
+   "east": "3369a1aa-7d71-44b6-9873-346367dab2fb",
+   "north": "a507f301-724a-4474-bc99-b9eb6da00c02"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "swings both chains in a fast circle around her so the two glass flasks whirl, then flings them forward and they smash together and burst into a cloud of dark violet bubbles close in front of her, staying in the picture, then reels the chains back and returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: swings both chains in a fast circle above her head so the two glass flasks whirl, then flings them upward toward an unseen target beyond her at the top of the picture, a cloud of dark violet bubbles bursting above her, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "c7bcef26-a92b-4bca-b50f-4ab86e82e78e",
+  "jobs": {
+   "south": "ea0c68cf-7dec-42fa-ad7e-2cc1a1d0ab32",
+   "east": "db261d49-7fa4-4a4e-9d9e-29ae5c87bea7",
+   "north": "43818c0c-68c8-4a2a-ad7d-2def04f461e0"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "jerks back, the chains swinging wildly and the flasks bubbling over, her bob haircut whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the chains swinging wildly, then straightens back into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "62cfebc4-c184-4ea1-923b-2c4840aa09df",
+  "jobs": {
+   "south": "e0f37034-d1c3-4d93-9d18-73de181f10a6",
+   "east": "55cfc155-a61b-45c6-b85e-002f97165a8e",
+   "north": "0b97963e-8ff2-48ef-8be9-0fc7d11a5bc7"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the flasks slip from her hands and shatter, she sinks to her knees and her body dissolves into a heap of glistening dark bubbles that pop one by one, only the glossy maroon catsuit and the brass backpack remain lying crumpled and empty, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the flasks slip from her hands and shatter, she falls forward away from the camera, face down, and her body dissolves into a heap of glistening dark bubbles that pop one by one, only the glossy maroon catsuit and the brass backpack remain lying crumpled and empty, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

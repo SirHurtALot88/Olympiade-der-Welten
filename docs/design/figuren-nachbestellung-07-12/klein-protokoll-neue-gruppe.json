@@ -1,0 +1,53 @@
+[
+ {
+  "slug": "kiti",
+  "art": "tod",
+  "richtung": "north",
+  "frames": 8,
+  "jobs": [
+   "1d10803b-aad4-4239-a72d-b28be5874c77"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the two daggers slip from her hands, she sinks to her knees and falls forward away from the camera, face down, the long hair spilling over her back, lies still",
+  "subjekt": "a young ninja woman seen from directly behind: long silver-grey hair with red-orange tips falling down her back, a black outfit, a thin dagger in each hand",
+  "pose": "standing with her back to the camera, a dagger in each hand held low",
+  "neue_gruppe": true,
+  "guthaben_vorher": 3093.04619942709,
+  "gid": "16af7f77-5278-47ae-9454-03c303c49479",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "darkblade",
+  "art": "angriff2",
+  "richtung": "north",
+  "frames": 16,
+  "jobs": [
+   "72b20217-4a5d-4084-97e5-3c196cade00d"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws both swords from its back and brings them down in a tight crossing chop toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a hooded dark wraith assassin seen from directly behind: a black hood, a long ragged black cloak, two long swords crossed on its back",
+  "pose": "standing with its back to the camera, two swords crossed on its back",
+  "neue_gruppe": true,
+  "guthaben_vorher": 3092.04619942709,
+  "gid": "553124fe-59a4-4a0c-89a2-e49b160eede8",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "seraphel-luxori",
+  "art": "angriff",
+  "richtung": "north",
+  "frames": 16,
+  "jobs": [
+   "b2804e9c-53f1-47fb-9fa2-1f36bd8d3dd8"
+  ],
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a brief burst of golden light flashes above her toward an unseen target beyond her at the top of the picture, the wings staying folded close behind her, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a blonde angel woman seen from directly behind: long blonde hair under a golden halo, large golden feathered wings folded behind her, a golden dress",
+  "pose": "standing with her back to the camera, wings folded behind her",
+  "neue_gruppe": true,
+  "guthaben_vorher": 3083.04619942709,
+  "gid": "c1479589-6dc9-4118-8698-a525c64c801f",
+  "generations": 2.0,
+  "status": "completed"
+ }
+]
