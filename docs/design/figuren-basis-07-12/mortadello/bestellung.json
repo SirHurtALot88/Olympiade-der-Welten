@@ -1,0 +1,219 @@
+{
+ "slug": "mortadello",
+ "spieler_id": "player-2368-mortadello",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 50228 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/mortadello.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 4273.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "4659d755-e534-4ca7-b8b5-ea178f03757d",
+  "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+  "status": "processing"
+ },
+ "tag": "mortadello",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "4659d755-e534-4ca7-b8b5-ea178f03757d",
+  "status": "completed",
+  "created_at": "2026-12-07T11:05:58.340687+00:00",
+  "last_response": {
+   "seed": 660331,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6072 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8472 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7516 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7036 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4204 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6892 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8036 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8524 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.6642857142857143,
+   "canvas_size": 80,
+   "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6072 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8472 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7516 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7036 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4204 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6892 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8036 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 8524 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T11:05:58.430192+00:00",
+   "original_image_n_colors": 6844,
+   "quantized_image_n_colors": 87
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+  "name": "Mortadello, a Badass of race Divine. A grim reaper...",
+  "state_name": "Idle",
+  "prompt": "Mortadello, a Badass of race Divine. A grim reaper skeleton pizza delivery rider who ALWAYS sits on his vehicle: he is seated on an old, dark, battered and dented vintage Vespa-style motor scooter with a brightly glowing round headlight. He wears a black hooded jacket with the hood up and a black baseball cap over his skull, bony skeleton hands and feet. A black pizza delivery box with the word PIZZA on it is mounted on the back of the scooter. He holds one single rusty scythe upright in one bony hand and the scooter handlebar with the other hand. Rider and scooter form one character. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T11:05:58.374878+00:00",
+  "updated_at": "2026-12-07T11:07:25.271745+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/south.png?t=1796641645",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/west.png?t=1796641645",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/east.png?t=1796641645",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/north.png?t=1796641645",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/south-east.png?t=1796641645",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/north-east.png?t=1796641645",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/north-west.png?t=1796641645",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/642866e5-6b19-4a7e-bac9-7888370171c1/rotations/south-west.png?t=1796641645"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "mortadello"
+  ],
+  "group_id": "3fd5bdd2-aeaa-4438-932a-968d814d4de8",
+  "skeletons": {}
+ },
+ "balance_nachher": 4263.41008651042
+}

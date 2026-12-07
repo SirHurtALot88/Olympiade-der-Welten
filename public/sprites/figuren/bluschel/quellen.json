@@ -1,0 +1,94 @@
+{
+ "_hinweis": "PixelLab-Figur fuer Bluschel (player-2967-bluschel), Freigabe Chris 07.12. ('bleib beim alten chibi look mit 80px probier das mal mit bluschel', danach 'mach das in ruhe dann fertig und wenn die nach QS gut aussehen statte sie mit den bisherigen animationen aus'). Alles lokal, nichts wird zur Laufzeit von PixelLab geladen. Doku und Kostenprotokoll: docs/design/figur-bluschel-07-12.md.",
+ "herkunft": "PixelLab (api.pixellab.ai v2), eigene Bestellung",
+ "pixellabId": "1ca21551-1179-4714-91c6-77419d71e2be",
+ "vorlage": "public/portraits/bluschel.jpg (Originalbild, create_from_concept)",
+ "grundposen": {
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ],
+  "endpunkt": "POST /create-character-pro",
+  "parameter": {
+   "image_size": "80x80",
+   "method": "create_from_concept",
+   "template_id": "custom",
+   "view": "low top-down",
+   "richtungen": 8
+  },
+  "job": "84ea5c2b-4250-483c-b91d-69e26ae3900d",
+  "generationen": 10.0
+ },
+ "animationen": {
+  "walk": {
+   "dateien": [
+    "walk-south.png",
+    "walk-east.png",
+    "walk-north.png"
+   ],
+   "gid": "44bebb88-cbff-4520-9b64-89de512f0d54",
+   "endpunkt": "POST /characters/animations (pixminimax)",
+   "bilder": 17,
+   "jobs": [
+    "8cfdab8c-f2b0-41fb-bdd4-0c9c494f9008",
+    "38429ba3-5a03-4294-af12-6c8450cd908b",
+    "42a6350f-30e4-47ea-be32-0d0b7bb20123"
+   ]
+  },
+  "angriff": {
+   "dateien": [
+    "angriff-south.png",
+    "angriff-east.png",
+    "angriff-north.png"
+   ],
+   "gid": "d37f918c-3907-4d98-b47e-643f35087e42",
+   "endpunkt": "POST /characters/animations (pixminimax)",
+   "bilder": 17,
+   "jobs": [
+    "d299e0ad-254d-456c-9d2b-65b7f4500d16",
+    "c4c458b5-9744-4140-a016-79f1fc0c91b0",
+    "ce12efe7-68ea-458f-a9f1-84bf8101d0d2"
+   ]
+  },
+  "treffer": {
+   "dateien": [
+    "treffer-south.png",
+    "treffer-east.png",
+    "treffer-north.png"
+   ],
+   "gid": "3fe19515-de46-45e9-8248-26ab3ac857fe",
+   "endpunkt": "POST /characters/animations (pixminimax)",
+   "bilder": 9,
+   "jobs": [
+    "d21548ba-09f2-4553-996b-97fef303a6c4",
+    "edc0a4d7-433d-4979-8a31-913d5eac6e28",
+    "8a3617ad-9209-4da3-88ab-7f91fb52123b",
+    "ee5363d7-dcbb-46fb-8c04-3e6828f039ef",
+    "16358a61-dcde-4d73-89cb-711b10e43165"
+   ]
+  },
+  "tod": {
+   "dateien": [
+    "tod-south.png",
+    "tod-east.png",
+    "tod-north.png"
+   ],
+   "gid": "58601fab-d592-4402-9776-54fa0c07a824",
+   "endpunkt": "POST /characters/animations (pixminimax)",
+   "bilder": 17,
+   "jobs": [
+    "0adc6e72-f0a3-443c-98fa-239d29a30e2e",
+    "222a5810-72c1-492f-aece-124b35309946",
+    "cb4decef-1161-474e-920a-dcb39e4bafb8"
+   ]
+  }
+ },
+ "reparaturen": [
+  "treffer-south (Job ee5363d7-dcbb-46fb-8c04-3e6828f039ef): Fluegel blieben am Ende eingefaltet",
+  "treffer-east (Job 16358a61-dcde-4d73-89cb-711b10e43165): Fluegel blieben am Ende eingefaltet"
+ ],
+ "ersetzt": "erste Grundfigur a7fb2d54-9255-4f11-9d19-2bf982562c25 (Mint statt Salbeigruen), in PixelLab als 'bluschel-superseded' getaggt, nicht exportiert",
+ "lizenz": "PixelLab-Abo (Tier 2), Nutzung im Projekt"
+}
