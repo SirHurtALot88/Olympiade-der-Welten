@@ -67,4 +67,21 @@
 
 ## Messung
 
-MESSUNG_HIER
+Stand 07.12. (Lauf A, Saison 1, 32 KI-Teams von Anfang an, `scripts/miss-teamfinanzen-saison.ts --arena-modus quick-sim --punkte-messung`,
+Auswertung `scripts/auswerte-punkte-grossdisziplinen.ts`; paarweise alt/neu aus denselben gebuchten Ergebnissen, Arena mit/ohne Programm im
+selben Heimspiel). **Offen:** Saisons 2–3 von Lauf A und der zweite Saatstamm (Lauf B), beide wegen des Kontingents abgebrochen.
+
+| Kennzahl | alt (2/1/0) | neu (Variante A) |
+|---|---|---|
+| Anteil Tabellenpunkte aus 5–6er-Disziplinen (40 % der Einsätze) | 38,8 % | 50,8 % |
+| Punkte je Team und Saison | 38,0 | 47,3 |
+| Spearman Kaderbreite (Eignung Plätze 5–6) ↔ Platz, je Liga | 0,629 | 0,638 |
+| Spearman Top-4-Stärke ↔ Platz | 0,363 | 0,393 |
+| Abstand Platz 1–2 in Spieltagen | 2,37 | 2,54 |
+| Abstand Platz 13–14 (Liga 1) in Spieltagen | 0,53 | 0 |
+
+- 15 von 32 Teams wechseln den Rang, 4 die Zone, in Liga 1 ein anderer Meister.
+- Spielplan-Fairness: jedes Team 16 große Einsätze, davon 5 in Vierergruppen; alle spielen je Spieltag dieselben Disziplinen, kein Ausgleich nötig.
+- Gebuchter Vermerk gegen Spielplan-k: 0 Abweichungen.
+- Arena: Kasse ligaweit 245,68 C mit Programm, 246,53 C ohne = −0,3 % (Abnahme ±3 % erfüllt); je Team −3,7 % bis +3,6 %; mittlerer
+  Heimfaktor je Team 0,95–1,05.
