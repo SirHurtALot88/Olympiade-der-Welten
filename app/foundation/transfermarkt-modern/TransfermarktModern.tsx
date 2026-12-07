@@ -202,7 +202,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   }, []);
   const [ansicht, setAnsicht] = useState<Ansicht>("markt");
   // Filter bleiben beim Reiterwechsel stehen (Chris 21.11.): je Spielstand im sessionStorage, siehe `filter-gedaechtnis.ts`.
-  const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld);
+  const fk = (feld: string) => filterSchluessel("markt", defaultSaveId, feld, teamId);
   const [disziplin, setDisziplin] = useGemerkterFilter<string>(fk("disziplin"), "hockey");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const verzoegerteSuche = useDeferredValue(suche);
