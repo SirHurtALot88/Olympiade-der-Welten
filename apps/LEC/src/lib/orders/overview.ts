@@ -81,7 +81,15 @@ export interface TopSeller {
 
 /** Meistverkaufte Artikel seit Montag dieser Woche: nach Stückzahl, dann Umsatz. */
 export function topSellersThisWeek(orders: OrderView[], today: string, limit = 5): TopSeller[] {
-  const from = weekStartKey(today);
+  return topSellersSince(orders, weekStartKey(today), limit, "qty");
+}
+
+/** Umsatzstärkste Artikel seit dem 1. des Monats (Widget, Chris 07.12.2026: „nach Euro und pro Monat“). */
+export function topSellersThisMonthByRevenue(orders: OrderView[], today: string, limit = 3): TopSeller[] {
+  return topSellersSince(orders, `${today.slice(0, 7)}-01`, limit, "revenue");
+}
+
+function topSellersSince(orders: OrderView[], from: string, limit: number, by: "qty" | "revenue"): TopSeller[] {
   const map = new Map<string, TopSeller>();
   for (const o of orders) {
     if (dayKey(o.placedAt) < from) continue;
@@ -97,7 +105,9 @@ export function topSellersThisWeek(orders: OrderView[], today: string, limit = 5
       map.set(key, e);
     }
   }
-  return [...map.values()].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue || a.label.localeCompare(b.label, "de")).slice(0, limit);
+  const list = [...map.values()];
+  if (by === "revenue") return list.sort((a, b) => b.revenue - a.revenue || b.qty - a.qty || a.label.localeCompare(b.label, "de")).slice(0, limit);
+  return list.sort((a, b) => b.qty - a.qty || b.revenue - a.revenue || a.label.localeCompare(b.label, "de")).slice(0, limit);
 }
 
 function shiftDay(key: string, delta: number): string {

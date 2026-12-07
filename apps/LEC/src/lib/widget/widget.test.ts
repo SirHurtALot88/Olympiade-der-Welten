@@ -16,7 +16,7 @@ function eingabe(over: Partial<WidgetInput> = {}): WidgetInput {
     plan: { revenue: 2000, share: 6 / 31, day: 6, daysInMonth: 31, source: "forecast" },
     tageUmsatz: { "2026-12-01": 100, "2026-12-02": 0, "2026-12-03": 150, "2026-12-05": 40, "2026-12-06": 58.4, "2026-12-20": 999 },
     versand: { offen: 4, aeltestePlacedAt: "2026-12-04T22:30:00Z" },
-    topSeller: [{ name: "Marshmallon", stueck: 5, id: "art-1" }, { name: "Ash Blossom", stueck: 3 }],
+    topSeller: [{ name: "Marshmallon", stueck: 5, umsatz: 86.4, id: "art-1" }, { name: "Ash Blossom", stueck: 3, umsatz: 1234.5 }],
     renner: { leer: 5, entgehtWoche: 80, baldLeer: 7, top: [{ name: "A", entgehtWoche: 10 }, { name: "B", entgehtWoche: 40, id: "art-b", cardmarketUrl: "https://www.cardmarket.com/x" }, { name: "C", entgehtWoche: 25 }, { name: "D", entgehtWoche: 5 }, { name: "E", entgehtWoche: 4 }, { name: "F", entgehtWoche: 3 }, { name: "G", entgehtWoche: 1 }] },
     ...over,
   };
@@ -117,13 +117,18 @@ describe("baueWidget", () => {
     expect(baueWidget(eingabe({ versand: null })).versand).toBeNull();
     expect(widgetAlsText(baueWidget(eingabe({ versand: { offen: 4, aeltestePlacedAt: "2026-12-05T10:00:00Z" } })))).toContain("Zu verschicken: 4 (seit gestern)");
   });
-  it("Top-Seller mit Stück-Text, links und ASCII", () => {
+  it("Top-Seller nach Umsatz im Monat (07.12.), Euro auch in stueckText für die App bis 1.2, Links und ASCII", () => {
     const w = baueWidget(eingabe());
-    expect(w.topSeller).toEqual([{ name: "Marshmallon", stueck: 5, stueckText: "5 St.", link: "/sortiment?artikel=art-1" }, { name: "Ash Blossom", stueck: 3, stueckText: "3 St.", link: null }]);
+    expect(w.topSeller).toEqual([
+      { name: "Marshmallon", stueck: 5, umsatz: 86.4, wertText: "86 €", stueckText: "86 €", link: "/sortiment?artikel=art-1" },
+      { name: "Ash Blossom", stueck: 3, umsatz: 1234.5, wertText: "1.235 €", stueckText: "1.235 €", link: null },
+    ]);
+    expect(w.topSellerTitel).toMatch(/^Top-Seller (Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) · Umsatz$/);
     expect(w.renner?.top[0]).toMatchObject({ name: "B", link: "/sortiment?artikel=art-b", cardmarketUrl: "https://www.cardmarket.com/x" });
     expect(w.renner?.top[1]).toMatchObject({ name: "C", link: null, cardmarketUrl: null });
     expect(w.links).toEqual({ lec: "/", bestellungen: "/bestellungen", einkauf: "/einkauf", forecast: "/forecast" });
-    expect(widgetAlsText(w)).toContain("1. Marshmallon 5 St.");
+    expect(widgetAlsText(w)).toContain("1. Marshmallon 86 €");
+    expect(widgetAlsText(w)).toContain("Top-Seller Dezember · Umsatz:");
     const s = JSON.stringify(baueWidget(eingabe({ monat: per(300, -50, -0.2), plan: { revenue: 2000, share: 0.5, day: 15, daysInMonth: 30, source: "budget" } })));
     expect(s).not.toContain("\u2212");
     expect(s).not.toContain("−");
