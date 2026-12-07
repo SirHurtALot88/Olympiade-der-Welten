@@ -349,3 +349,28 @@ describe("Sterne: Texte nach Geschlecht (Chris 07.12.: sein/ihr)", () => {
     expect(besitzWort("n", "Klaus")).toBe("Klaus’");
   });
 });
+
+describe("Sterne: Risikobereitschaft gleich der Kredit-Regel", () => {
+  it("sponsorRisiko = kreditRisikoBereitschaft fuer alle Teams", async () => {
+    const { kreditRisikoBereitschaft } = await import("@/lib/ai/ai-loan-decision-service");
+    const { sponsorRisiko } = await import("@/lib/sponsors/sponsor-sterne-eingaben");
+    const gs = battleSpiel();
+    for (const t of gs.teams) expect(sponsorRisiko(gs, t.teamId)).toBeCloseTo(kreditRisikoBereitschaft(gs, t.teamId), 9);
+  });
+});
+
+describe("Sterne: Verlaesslichkeit wandert in den Stempel der neuen Saison", () => {
+  it("zugesagte Termine der Vorsaison -> Quote je Team", () => {
+    const vorher = {
+      ...sponsorRegelFuerNeueSaison("season-1"),
+      termine: [
+        { id: "a", seasonId: "season-1", teamId: "X", nachSpieltag: 3, status: "zugesagt" as const, spielerId: null, betrag: 1.5 },
+        { id: "b", seasonId: "season-1", teamId: "X", nachSpieltag: 12, status: "abgesagt" as const, spielerId: null, betrag: 1.5 },
+        { id: "c", seasonId: "season-1", teamId: "Y", nachSpieltag: 5, status: "truhe" as const, spielerId: null, betrag: 1.5 },
+      ],
+    };
+    const neu = sponsorRegelFuerNeueSaison("season-2", vorher);
+    expect(neu.version).toBe("sterne");
+    expect(neu.verlaesslichkeit).toEqual({ X: 50, Y: 100 });
+  });
+});

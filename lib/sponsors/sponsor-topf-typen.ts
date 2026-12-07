@@ -171,6 +171,8 @@ export type SponsorRegelStempel = {
   termine?: SponsorTermin[];
   /** Notbremse (OLY_SPONSOR_REGEL=aus-sofort): Grundbetrag zahlt weiter, Leistungsteil und Farb-Partner sind aus. */
   notbremse?: boolean;
+  /** "sterne": Verlaesslichkeit der Vorsaison je Team (0..100, zugesagte Termine), vom Saisonwechsel aus dem alten Stempel uebernommen. */
+  verlaesslichkeit?: Record<string, number>;
   /** "sterne": Ruf je Team, beim Saisonwechsel bzw. Anlegen eingefroren (er bestimmt die Sterne der Angebote dieser Saison). */
   ruf?: Record<string, SponsorRufStand>;
   /** "sterne": Stand der Messgroesse des Sponsorziels je Team nach jedem gewerteten Spieltag (Verlauf auf der Seite, Postfach-Meldungen). */

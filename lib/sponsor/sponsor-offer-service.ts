@@ -71,6 +71,7 @@ import { resolveChallengeSlotIndex } from "@/lib/sponsor/sponsor-special-objecti
 import { gueltigerSponsorStempel, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { topfStandFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
+import { stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeSterneWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
 import {
@@ -486,7 +487,9 @@ export function buildSponsorOffersForTeam(input: {
   });
 }
 
-export function regenerateSponsorOffersForSeason(gameState: GameState, teamIds?: string[]): GameState {
+export function regenerateSponsorOffersForSeason(gameState0: GameState, teamIds?: string[]): GameState {
+  // STERNE: der Ruf der Saison wird VOR den Angeboten eingefroren (er bestimmt ihre Sterne); ohne Sterne dieselbe Referenz.
+  const gameState = stempleRuf(gameState0);
   const targetTeamIds = teamIds ?? gameState.teams.map((team) => team.teamId);
   const nextOffers = { ...(gameState.seasonState.sponsorOffersByTeamId ?? {}) };
 
@@ -526,7 +529,8 @@ export function regenerateSponsorOffersForSeason(gameState: GameState, teamIds?:
   };
 }
 
-export function ensureSeasonSponsorOffers(gameState: GameState): GameState {
+export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
+  const gameState = stempleRuf(gameState0);
   const seasonId = gameState.season.id;
   const existingOffers = gameState.seasonState.sponsorOffersByTeamId ?? {};
   const nextOffers: Record<string, SponsorOffer[]> = {};

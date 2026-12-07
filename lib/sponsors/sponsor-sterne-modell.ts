@@ -18,6 +18,7 @@
 import { SPONSOR_MARKEN_STERNE, type SponsorMarkenProfil } from "@/lib/sponsors/sponsor-marken-sterne";
 import { RANG_VERTEILUNG_KUMULIERT, RANG_VERTEILUNG_N } from "@/lib/sponsors/sponsor-rang-verteilung";
 import type {
+  SponsorRegelStempel,
   SponsorAngebotsStufe,
   SponsorBlick,
   SponsorFarbe,
@@ -438,4 +439,16 @@ export function kiAngebotWert(input: {
   const ziel = SPONSOR_STERNE.zielPlan * (0.5 + r) * input.zielMax;
   const termine = input.termine * (0.5 * SPONSOR_STERNE.terminBetrag - 1.2 * (1 - r));
   return r1(geld + ziel + termine + input.treueMittel + (input.hausfarbePasst ? 1.5 : 0) + 0.5 * Math.min(3, input.treueSaisons));
+}
+
+/** Verlaesslichkeit der Vorsaison 0..100 je Team aus dem Stempel der Vorsaison: Quote der zugesagten Sponsorentermine (ohne Termine: neutral 50). */
+export function verlaesslichkeitAusStempel(vorher: Pick<SponsorRegelStempel, "termine"> | null | undefined): Record<string, number> {
+  const je = new Map<string, { zu: number; alle: number }>();
+  for (const t of vorher?.termine ?? []) {
+    const e = je.get(t.teamId) ?? { zu: 0, alle: 0 };
+    e.alle += 1;
+    if (t.status === "zugesagt" || t.status === "truhe") e.zu += 1;
+    je.set(t.teamId, e);
+  }
+  return Object.fromEntries([...je].map(([id, e]) => [id, Math.round((e.alle > 0 ? e.zu / e.alle : 0.5) * 100)]));
 }

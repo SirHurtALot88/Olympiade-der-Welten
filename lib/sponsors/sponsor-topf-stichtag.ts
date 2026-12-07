@@ -65,10 +65,10 @@ export function berechneVorlaeufig(gameState: GameState): SponsorTopfVorlaeufig 
 
 /**
  * Schreibt die Vorab-Zusage in den Stempel (Saisonwechsel, neues Spiel). Ohne Topf-Regel oder mit eingefrorenem Stand: dieselbe Referenz.
- * STERNE: vorher den Ruf der Saison einfrieren (er bestimmt die Sterne der Angebote; Verlaesslichkeit aus dem Stempel der Vorsaison).
+ * STERNE: vorher den Ruf der Saison einfrieren (er bestimmt die Sterne der Angebote).
  */
-export function stempleVorlaeufig(gameState: GameState, verlaesslichkeit?: Record<string, number>): GameState {
-  const mitRuf = stempleRuf(gameState, verlaesslichkeit);
+export function stempleVorlaeufig(gameState: GameState): GameState {
+  const mitRuf = stempleRuf(gameState);
   const stempel = gueltigerSponsorStempel(mitRuf);
   if (!stempel || !istTopfVersion(stempel.version) || stempel.eingefroren) return mitRuf;
   return schreibeStempel(mitRuf, { ...stempel, vorlaeufig: berechneVorlaeufig(mitRuf) });

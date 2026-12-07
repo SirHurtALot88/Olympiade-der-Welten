@@ -30,6 +30,7 @@
  */
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import type { SponsorRegelStempel, SponsorRegelVersion } from "@/lib/sponsors/sponsor-topf-typen";
+import { verlaesslichkeitAusStempel } from "@/lib/sponsors/sponsor-sterne-modell";
 
 type Schalter = "an" | "aus" | "aus-sofort";
 
@@ -96,6 +97,7 @@ export function sponsorRegelFuerNeueSaison(
     ligaWertKorrektur: vorher?.eingefroren?.wertKorrektur ?? vorher?.ligaWertKorrektur ?? 0,
     vorlaeufig: null,
     eingefroren: null,
+    ...(version === "sterne" && vorher?.termine?.length ? { verlaesslichkeit: verlaesslichkeitAusStempel(vorher) } : {}),
   };
 }
 

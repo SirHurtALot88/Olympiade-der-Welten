@@ -4,7 +4,7 @@
  * Kader als Liga-Platz) und die Risikobereitschaft fuer die KI-Wahl. Gerechnet wird im Modell.
  */
 import type { GameState, TeamIdentity } from "@/lib/data/olyDataTypes";
-import { kreditRisikoBereitschaft } from "@/lib/ai/ai-loan-decision-service";
+import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { applyGeneralManagerIdentityEffect, getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { gueltigeWirtschaftsRegeln } from "@/lib/resolve/wirtschafts-regeln";
@@ -20,7 +20,7 @@ import {
   rufStufen,
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { farbStaerkeWerte } from "@/lib/sponsors/sponsor-topf-wahl";
-import type { SponsorBlick, SponsorFarbe, SponsorRufStand, SponsorRegelStempel } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorBlick, SponsorFarbe, SponsorRufStand } from "@/lib/sponsors/sponsor-topf-typen";
 
 /** Team-Identitaet NACH der GM-Anpassung (idempotent: eine schon angepasste Identitaet bleibt). */
 export function philosophieVon(gameState: GameState, teamId: string): TeamIdentity | null {
@@ -93,19 +93,7 @@ export function farbStaerkeAlle(gameState: GameState): Record<string, FarbStaerk
   return aus;
 }
 
-/** Verlaesslichkeit der Vorsaison 0..100 aus dem Stempel der Vorsaison: zugesagte Termine (Quote), sonst neutral 50. */
-export function verlaesslichkeitAusStempel(vorher: SponsorRegelStempel | null | undefined): Record<string, number> {
-  const aus: Record<string, number> = {};
-  const je = new Map<string, { zu: number; alle: number }>();
-  for (const t of vorher?.termine ?? []) {
-    const e = je.get(t.teamId) ?? { zu: 0, alle: 0 };
-    e.alle += 1;
-    if (t.status === "zugesagt" || t.status === "truhe") e.zu += 1;
-    je.set(t.teamId, e);
-  }
-  for (const [id, e] of je) aus[id] = Math.round((e.alle > 0 ? e.zu / e.alle : 0.5) * 100);
-  return aus;
-}
+export { verlaesslichkeitAusStempel } from "@/lib/sponsors/sponsor-sterne-modell";
 
 function perzentilJeLiga(werte: Record<string, number>, ligen: Record<string, number>): Record<string, number> {
   const aus: Record<string, number> = {};
@@ -175,11 +163,15 @@ export function rufFuer(gameState: GameState): Record<string, SponsorRufStand> {
   return r;
 }
 
-/** Friert den Ruf der Saison in den Stempel ein (Saisonwechsel, Anlegen). Idempotent; nur unter "sterne". */
-export function stempleRuf(gameState: GameState, verlaesslichkeit: Record<string, number> = {}): GameState {
+/**
+ * Friert den Ruf der Saison in den Stempel ein. Idempotent; nur unter "sterne". Laeuft VOR dem Erzeugen der Angebote (`ensureSeasonSponsorOffers`,
+ * `regenerateSponsorOffersForSeason`) und in `stempleVorlaeufig`, damit Angebote, Anzeige und Vorab-Zusage denselben Ruf lesen. Die Verlaesslichkeit
+ * hat der Saisonwechsel aus den Terminen der Vorsaison in den Stempel geschrieben (`sponsorRegelFuerNeueSaison`).
+ */
+export function stempleRuf(gameState: GameState): GameState {
   const s = gueltigerSponsorStempel(gameState);
   if (!s || s.version !== "sterne" || (s.ruf && Object.keys(s.ruf).length > 0)) return gameState;
-  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: { ...s, ruf: berechneRuf(gameState, verlaesslichkeit) } } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, sponsorRegel: { ...s, ruf: berechneRuf(gameState, s.verlaesslichkeit ?? {}) } } };
 }
 
 /**
@@ -203,7 +195,16 @@ export function staerksteSeite(gameState: GameState, teamId: string, ruf: Sponso
   return kandidaten.sort((a, b) => b[1] - a[1])[0]![0];
 }
 
-/** Risikobereitschaft 0..1 fuer die Vertragsart (dieselbe Zahl wie beim Kredit). */
+/**
+ * Risikobereitschaft 0..1 fuer die Vertragsart: DIESELBE Formel wie `kreditRisikoBereitschaft` (lib/ai/ai-loan-decision-service.ts; GM-/Strategie-
+ * Bias und Finanzwert, neutral 0,5). Hier nachgebaut statt importiert, weil die Sponsorenseite im Browser rechnet und der Kredit-Dienst
+ * Server-Module (SQLite) mitzieht; `tests/sponsor-sterne.test.ts` haelt beide gleich.
+ */
 export function sponsorRisiko(gameState: GameState, teamId: string): number {
-  return kreditRisikoBereitschaft(gameState, teamId);
+  const bias = getTeamStrategyProfile(gameState, teamId)?.bias;
+  const identity = gameState.teamIdentities.find((entry) => entry.teamId === teamId) ?? null;
+  const finanzwert = Number.isFinite(identity?.finances) ? Number(identity?.finances) : 5;
+  const finanz10 = finanzwert > 10 ? finanzwert / 10 : finanzwert;
+  const r = 0.5 + 0.07 * ((bias?.riskTolerance ?? 5) - 5) - 0.06 * ((bias?.cashPriority ?? 5) - 5) + 0.03 * ((bias?.starPriority ?? 5) - 5) + 0.02 * (finanz10 - 5);
+  return Math.min(1, Math.max(0, r));
 }
