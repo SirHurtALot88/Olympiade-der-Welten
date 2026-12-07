@@ -802,6 +802,7 @@ import {
   EMPTY_FEATURE_AUDIT_MATRIX,
   EMPTY_MULTI_SEASON_BALANCE_DASHBOARD,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { VorstandAktionEingabe } from "@/lib/finance/vorstand-aktion-typen";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
 import { C as gebaeudeC, effektText } from "@/app/foundation/facilities-v2/gebaeude-modell";
@@ -11154,6 +11155,17 @@ export function useFoundationShellRouterBodyScope({
     });
   }, [activeManagerTeamId, allTimeTableLiveStandingsByTeamId, gameState, shouldBuildAllTimeTable]);
 
+  // Fremde Kassen der Saisonstand-Tabelle nur ueber den Slice (Nebel-Kasse Schritt 1): Betrachter aus `effectiveActiveOwnerId`.
+  const seasonV2FinanzVergleich = useMemo(
+    () =>
+      baueFinanzVergleich(gameState, effectiveActiveOwnerId, {
+        kasse: (teamId) => sortedSeasonStandRows.find((r) => r.teamId === teamId)?.cash,
+        // Abgeschlossene Saisons bleiben exakt (Chris, 07.12.): die Archiv-Ansicht liest Zahlen der Vergangenheit.
+        vergangenheit: isViewingArchivedSeason,
+      }),
+    [gameState, effectiveActiveOwnerId, isViewingArchivedSeason, sortedSeasonStandRows],
+  );
+
   const seasonV2StandingsRows = useMemo(
     () =>
       sortedSeasonStandRows.map((row) => {
@@ -11180,6 +11192,7 @@ export function useFoundationShellRouterBodyScope({
           men: row.ppsMen ?? null,
           soc: row.ppsSoc ?? null,
           cash: row.cash ?? null,
+          kasse: seasonV2FinanzVergleich.byTeamId.get(row.teamId)?.kasse ?? null,
           salaryTotal: row.salaryTotal ?? null,
           guv: row.guv ?? null,
           sponsorTotal: row.sponsorTotal ?? null,
@@ -11271,7 +11284,7 @@ export function useFoundationShellRouterBodyScope({
           isFrankyTeam: isFrankyOwnedTeamSettings(getTeamControlSettings(gameState, row.teamId)),
         };
       }),
-    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows],
+    [resolveMatchdayRankDelta, gameState, isViewingArchivedSeason, selectedTeam?.teamId, sortedSeasonStandRows, seasonV2FinanzVergleich],
   );
   /**
    * Task #159 Punkt 2 ("Spieltage"-Modus) — NUR bei Battle-Saves mit echtem Fixture-Plan

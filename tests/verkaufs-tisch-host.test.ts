@@ -221,7 +221,7 @@ describe("VerkaufsTischHost — der Saison-MW ist als solcher benannt (Chris-Mel
     const html = render({
       marketSellPreview: makeSummary({ salePrice: 30, buyoutCost: 0, netProceeds: 30, marketValueReference: 20 }),
     });
-    expect(html).toContain("+10,0 zum Saison-MW");
+    expect(html).toContain('bc-plus">+10,0</span> zum Saison-MW');
     expect(html).not.toContain("zum Marktwert");
   });
 
@@ -229,7 +229,7 @@ describe("VerkaufsTischHost — der Saison-MW ist als solcher benannt (Chris-Mel
     const html = render({
       marketSellPreview: makeSummary({ salePrice: 15, buyoutCost: 0, netProceeds: 15, marketValueReference: 20 }),
     });
-    expect(html).toContain("−5,0 zum Saison-MW");
+    expect(html).toContain('bc-minus">−5,0</span> zum Saison-MW');
   });
 
   it("das Restgehalt dreht den Vergleich nicht: verglichen wird der BRUTTO-Preis", () => {
@@ -242,8 +242,8 @@ describe("VerkaufsTischHost — der Saison-MW ist als solcher benannt (Chris-Mel
         saleFactor: 1.21,
       }),
     });
-    expect(html).toContain("+5,2 zum Saison-MW");
-    expect(html).not.toContain("−3,6 zum Saison-MW");
+    expect(html).toContain('bc-plus">+5,2</span> zum Saison-MW');
+    expect(html).not.toContain('bc-minus">−3,6</span> zum Saison-MW');
   });
 
   it("ohne Referenzwert steht kein erfundener Vergleich da", () => {

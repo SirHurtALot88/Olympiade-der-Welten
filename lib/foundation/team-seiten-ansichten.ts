@@ -51,6 +51,28 @@ export function kasseSpanne(kasse: number, teamId: string, seasonId: string): Ge
   return { von, bis: von + breite, breite };
 }
 
+/** Breite der Kassen-Spanne eines Teams in einer Saison (fest, aus `kasseSpanne`). */
+export function kasseBreite(teamId: string, seasonId: string): number {
+  return 10 + 5 * (hash32(`${teamId}|${seasonId}|kasse`) % 5);
+}
+
+/**
+ * Die EINE feste Stufenzahl einer fremden Kasse (Nebel-Kasse Schritt 2): die Mitte der angezeigten Spanne. Der Server setzt sie
+ * statt des wahren Werts in den Spielstand des Browsers; die Anzeige macht daraus mit `spanneAusStufenwert` wieder genau die Spanne,
+ * die `kasseSpanne` fuer den wahren Wert zeigt. Sie traegt also nicht mehr Information als die Spanne selbst.
+ */
+export function kasseStufenwert(kasse: number, teamId: string, seasonId: string): number {
+  const s = kasseSpanne(kasse, teamId, seasonId);
+  return s.von + s.breite / 2;
+}
+
+/** Umkehrung von `kasseStufenwert`: aus der Stufenzahl wieder die Spanne (Breite je Team und Saison fest). */
+export function spanneAusStufenwert(stufenwert: number, teamId: string, seasonId: string): GeldSpanne {
+  const breite = kasseBreite(teamId, seasonId);
+  const von = stufenwert - breite / 2;
+  return { von, bis: von + breite, breite };
+}
+
 export function formatSpanne(s: GeldSpanne): string {
   return `${s.von.toString().replace("-", "−")}–${s.bis.toString().replace("-", "−")}`;
 }

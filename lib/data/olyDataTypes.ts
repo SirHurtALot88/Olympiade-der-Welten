@@ -4547,7 +4547,7 @@ export type SeasonState = {
    * BASKETBALL-REGEL "DEFENSE" DIESER SAISON (28.11., lib/resolve/basketball-regel.ts): Wechselliste "puste"/"defense";
    * neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.
    */
-  basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" }> } | null;
+  basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" | "rang" }> } | null;
   /**
    * HOCKEY-ROLLEN DIESER SAISON (28.11., lib/resolve/hockey-rollen.ts): Wechselliste "neu"/"rollen"; neues Spiel ab Saison 1,
    * laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.
@@ -4941,6 +4941,12 @@ export type MappingReport = {
 };
 
 export type GameState = {
+  /**
+   * NEBEL-KASSE (Schritt 2, 07.12., `lib/finance/nebel-kasse-filter.ts`): NUR in der Auslieferung an den Browser gesetzt, nie gespeichert
+   * (der Schreibweg entfernt es). Nennt die Teams, deren Kassenfelder der Server durch die Stufenzahl ersetzt hat (`kasseStufenwert`),
+   * und die Saison, fuer die das gilt. Die Anzeige (`finanzSichtFuerTeam`) macht daraus wieder die Spanne.
+   */
+  nebelKasse?: { seasonId: string; teamIds: string[] };
   gamePhase?: GamePhase;
   seasonTransition?: SeasonTransitionState;
   scenarioMeta?: ScenarioMeta;

@@ -1,0 +1,93 @@
+{
+ "weg": "v3",
+ "endpoint": "/create-character-v3",
+ "body_ohne_bild": {
+  "description": "Amarie, a Charger of race Divine. Slender female dark winged warrior with very long straight black hair, pale skin, pointed ears, two large black curved horns, big dark bat-like wings with red-tinted membranes, a thin black tail, sleek black spiked plate armor with small red glowing accents, black thigh-high armored boots, holding a long jagged black spear. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "view": "low top-down",
+  "template_id": "custom"
+ },
+ "balance_vorher": 4864.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "f1979ceb-4679-486a-901a-bd8eb7c1ba35",
+  "character_id": "3814530a-d7f6-41dd-9d95-e45ac45207ed",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null
+ },
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "id": "f1979ceb-4679-486a-901a-bd8eb7c1ba35",
+  "status": "completed",
+  "created_at": "2026-12-07T08:38:50.172957+00:00",
+  "last_response": {
+   "status": "completed",
+   "character_id": "3814530a-d7f6-41dd-9d95-e45ac45207ed",
+   "storage_urls": {
+    "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/east.png",
+    "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/west.png",
+    "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north.png",
+    "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south.png",
+    "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north-east.png",
+    "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north-west.png",
+    "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south-east.png",
+    "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south-west.png"
+   },
+   "billing_usage": {
+    "type": "generations",
+    "generations": 2.0
+   },
+   "character_name": "Amarie, a Charger of race Divine. Slender female d",
+   "directions_type": "8-directions",
+   "generation_mode": "pixen_v3",
+   "directions_count": 8,
+   "character_description": "Amarie, a Charger of race Divine. Slender female dark winged warrior with very long straight black hair, pale skin, pointed ears, two large black curved horns, big dark bat-like wings with red-tinted membranes, a thin black tail, sleek black spiked plate armor with small red glowing accents, black thigh-high armored boots, holding a long jagged black spear. Full body pixel art character."
+  }
+ },
+ "usage_generations": 2.0,
+ "character": {
+  "id": "3814530a-d7f6-41dd-9d95-e45ac45207ed",
+  "name": "Amarie, a Charger of race Divine. Slender female d",
+  "state_name": "Idle",
+  "prompt": "Amarie, a Charger of race Divine. Slender female dark winged warrior with very long straight black hair, pale skin, pointed ears, two large black curved horns, big dark bat-like wings with red-tinted membranes, a thin black tail, sleek black spiked plate armor with small red glowing accents, black thigh-high armored boots, holding a long jagged black spear. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T08:38:50.210251+00:00",
+  "updated_at": "2026-12-07T08:40:21.318307+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south.png?t=1796632821",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/west.png?t=1796632821",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/east.png?t=1796632821",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north.png?t=1796632821",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south-east.png?t=1796632821",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north-east.png?t=1796632821",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/north-west.png?t=1796632821",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/3814530a-d7f6-41dd-9d95-e45ac45207ed/rotations/south-west.png?t=1796632821"
+  },
+  "style_settings": {
+   "detail": "medium detail",
+   "outline": "single color black outline",
+   "generation_mode": "pixen_v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "8dbaf570-eeae-4440-8579-88f746d54ae4",
+  "skeletons": null
+ },
+ "balance_nachher": 4862.41008651042
+}

@@ -25,6 +25,33 @@
     "basketball": {
       "feldgroessen": {
         "4": {
+          "rTop": 5.82,
+          "rMed": 1.293,
+          "zellen": 4
+        },
+        "5": {
+          "rTop": 15.9,
+          "rMed": 1.659,
+          "zellen": 2
+        },
+        "6": {
+          "rTop": 6.1,
+          "rMed": 1.481,
+          "zellen": 4
+        }
+      },
+      "rTop": 6.47,
+      "rMed": 1.45,
+      "faktor": 0.7728,
+      "medianTagesbester": 6.47,
+      "zellen": 10,
+      "zellenRoh": 10,
+      "zensiert": 0,
+      "abgeleitet": "2026-12-07 Regel rang: aus der Regel defense (jetzt basketballRangAlt) mit den Motor-Verhaeltnissen je Feldgroesse (scripts/miss-basketball-anker-proxy.mjs 48 400 4,5,6 --rang, OLY_FORM_MODUS=echt), docs/design/basketball-rho-sym-07-12.md"
+    },
+    "basketballRangAlt": {
+      "feldgroessen": {
+        "4": {
           "rTop": 4.86,
           "rMed": 1.34,
           "zellen": 4

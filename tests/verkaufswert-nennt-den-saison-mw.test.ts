@@ -37,9 +37,12 @@ import { SAISON_MW_ERKLAERUNG } from "@/lib/market/transfermarkt-sale-factor";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 
 // Seit 06.12. ist das Verkaufsfenster `VerkaufsTisch` (die alte Verkaufsseite `FoundationMarketSellShellHost` ist entfernt).
-const MODAL = readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx"), "utf8");
+// Seit 07.12. steht die linke Spalte („Vertrag heute“) in `verkaufs-kontext.tsx`, geteilt mit der Verkaufs-Einschätzung; das Fenster = beide Dateien.
+const MODAL =
+  readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsTisch.tsx"), "utf8") +
+  readFileSync(join(process.cwd(), "app/foundation/transfermarkt-modern/verkaufs-kontext.tsx"), "utf8");
 const PEEK = readFileSync(
-  join(process.cwd(), "app/foundation/teams-v2/FoundationRosterSellPeekDrawer.tsx"),
+  join(process.cwd(), "app/foundation/transfermarkt-modern/VerkaufsEinschaetzung.tsx"),
   "utf8",
 );
 const TABELLE = readFileSync(
@@ -79,13 +82,13 @@ describe("Verkaufswert: der Saison-MW ist als solcher benannt", () => {
     // Die Reparatur benennt, sie versteckt nicht. Waere hier kuenftig der eingefrorene Wert
     // eingesetzt, gaebe es die Information „was ist er heute wert" nirgends mehr.
     expect(MODAL).toContain("<span>MW aktuell</span>");
-    expect(MODAL).toContain("info?.marktwert ?? mw");
+    expect(MODAL).toContain("props.mwAktuell ?? props.mw");
   });
 
   it("der Kader-Peek zieht mit — sonst widerspricht er dem Modal ueber denselben Spieler", () => {
-    expect(PEEK).toContain('label="vs. Saison-MW"');
-    expect(PEEK).toContain("Saison-MW × Verkaufsfaktor");
-    expect(PEEK).not.toContain('label="vs. Marktwert"');
+    expect(PEEK).toContain("zum Saison-MW");
+    expect(PEEK).toContain("Saison-MW × Faktor");
+    expect(PEEK).not.toContain("zum Marktwert");
   });
 
   it("die Spielertabelle erklaert den Verkaufspreis mit derselben Basis", () => {

@@ -6,6 +6,7 @@ import type { SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { nebelKasseFuerSnapshots } from "@/lib/finance/nebel-kasse-filter";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import {
   readSeasonSnapshotsCache,
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     if (cached) {
       return NextResponse.json({
         ok: true,
-        seasonSnapshots: cached,
+        seasonSnapshots: nebelKasseFuerSnapshots(cached, localSave.gameState, ownerId),
         scope: {
           saveId: localSave.saveId,
           seasonId: localSave.gameState.season.id,
@@ -68,7 +69,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      seasonSnapshots,
+      // Nebel-Kasse (07.12.): Cache bleibt exakt, der Snapshot der laufenden Saison geht fuer fremde Teams als Stufe raus.
+      seasonSnapshots: nebelKasseFuerSnapshots(seasonSnapshots, localSave.gameState, ownerId),
       scope: {
         saveId: localSave.saveId,
         seasonId: localSave.gameState.season.id,

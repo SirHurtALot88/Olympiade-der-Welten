@@ -7,6 +7,7 @@ import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest } from "@/lib/f
 import { resolveSeasonGuvByTeam } from "@/lib/finance/season-guv-resolver";
 import { roundValue as round1 } from "@/lib/foundation/foundation-number-utils";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import type { FinanceLeagueTableRow } from "@/lib/foundation/finances/finances-types";
 
@@ -34,7 +35,9 @@ import type { FinanceLeagueTableRow } from "@/lib/foundation/finances/finances-t
  * genutzten Helfer sind bereits Teil der bestehenden client-seitigen
  * Finanzen-/Kredite-Views).
  */
-export function buildFinancesLeagueTable(gameState: GameState): FinanceLeagueTableRow[] {
+export function buildFinancesLeagueTable(gameState: GameState, viewerOwnerId: string | null | undefined = null): FinanceLeagueTableRow[] {
+  // Fremde Kassen nur ueber den Slice (Nebel-Kasse Schritt 1): exakt nur fuer eigene Teams oder bei ausgeschaltetem Nebel, sonst Stufe.
+  const vergleich = baueFinanzVergleich(gameState, viewerOwnerId);
   /**
    * DIE EINE GuV, auch hier (Finanz-Audit 11.08.2026).
    *
@@ -86,7 +89,8 @@ export function buildFinancesLeagueTable(gameState: GameState): FinanceLeagueTab
       teamCode: team.shortCode,
       logoUrl: logo.src,
       logoInitials: logo.initials,
-      cash: round1(team.cash),
+      kasse: vergleich.byTeamId.get(team.teamId)?.kasse ?? null,
+      kasseRang: vergleich.byTeamId.get(team.teamId)?.kasseRang ?? null,
       incomeAnnual,
       expensesAnnual,
       guv,
@@ -99,6 +103,6 @@ export function buildFinancesLeagueTable(gameState: GameState): FinanceLeagueTab
 }
 
 /** React hook wrapper, memoized per render like `useFinancesViewModel`. */
-export function useFinancesLeagueTable(gameState: GameState): FinanceLeagueTableRow[] {
-  return useMemo(() => buildFinancesLeagueTable(gameState), [gameState]);
+export function useFinancesLeagueTable(gameState: GameState, viewerOwnerId: string | null | undefined = null): FinanceLeagueTableRow[] {
+  return useMemo(() => buildFinancesLeagueTable(gameState, viewerOwnerId), [gameState, viewerOwnerId]);
 }

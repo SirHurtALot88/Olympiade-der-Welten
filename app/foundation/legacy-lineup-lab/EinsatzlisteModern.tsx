@@ -995,7 +995,9 @@ export default function EinsatzlisteModern(props: Props) {
     const links = box.dataset.links === "1";
     const hatFigur = karten.some((k) => k.querySelector(".elm-slot__fig"));
     const figNatur = hatFigur ? Math.max(80, Math.min(300, Math.min(0.13 * W, 0.2 * H))) : 0; // wie --fh in einsatzliste-optik.css
-    const versuch = (mitFigur: boolean, z: number) => {
+    const hinwEl = box.querySelector<HTMLElement>(".elm-hinw");
+    const hinwBox = hinwEl ? { l: hinwEl.offsetLeft, t: hinwEl.offsetTop, r: hinwEl.offsetLeft + hinwEl.offsetWidth, b: hinwEl.offsetTop + hinwEl.offsetHeight } : null;
+    const versuch = (mitFigur: boolean, z: number, schutz = false) => {
       const cw = w * z;
       const ch = h * z;
       const figH = mitFigur ? figNatur * z : 0;
@@ -1007,7 +1009,7 @@ export default function EinsatzlisteModern(props: Props) {
       const pos = karten.map((k) => ({ x: Number(k.dataset.bx) * W, y: Number(k.dataset.by) * H }));
       const begrenze = () => pos.forEach((q) => {
         q.x = klemme(q.x, cw / 2 + 4, maxX);
-        q.y = klemme(q.y, kopf, H - ch / 2 - 8);
+        q.y = klemme(q.y, kopf, H - ch / 2 - 8 - (schutz && hinwBox ? H - hinwBox.t + 2 : 0));
       });
       begrenze();
       let rest = false;
@@ -1035,15 +1037,23 @@ export default function EinsatzlisteModern(props: Props) {
         rest = bewegt;
         if (!bewegt) break;
       }
-      return { pos, rest, mitFigur, z };
+      return { pos, rest, mitFigur, z, ch, cw };
     };
     // Erst mit Figuren in voller Größe; reicht der Platz nicht, ohne Figuren, dann Karten schrittweise kleiner.
     const reihe: Array<[boolean, number]> = [[true, 1], [false, 1], [false, 0.86], [false, 0.74], [false, 0.64]];
-    let ergebnis = versuch(reihe[0]![0], reihe[0]![1]);
-    for (const [fig, z] of reihe.slice(1)) {
-      if (!ergebnis.rest) break;
-      ergebnis = versuch(fig, z);
-    }
+    // Beschriftung am unteren Rand (07.12., Breaking bei 2560x1440: unterste Karte der Kette lag darueber): deckt ein Ergebnis die
+    // Beschriftung, laeuft die Suche noch einmal mit freigehaltenem Streifen; sonst bleibt alles wie zuvor.
+    const deckt = (e: { pos: Array<{ x: number; y: number }>; ch: number; cw: number }) => !!hinwBox && e.pos.some((q) => q.x + e.cw / 2 > hinwBox.l && q.x - e.cw / 2 < hinwBox.r && q.y + e.ch / 2 > hinwBox.t && q.y - e.ch / 2 < hinwBox.b);
+    const suche1 = (schutz: boolean) => {
+      let e = versuch(reihe[0]![0], reihe[0]![1], schutz);
+      for (const [fig, z] of reihe.slice(1)) {
+        if (!e.rest) break;
+        e = versuch(fig, z, schutz);
+      }
+      return e;
+    };
+    let ergebnis = suche1(false);
+    if (!ergebnis.rest && deckt(ergebnis)) ergebnis = suche1(true);
     // Letzter Ausweg (06.12., Breaking bei 1920x1080: Folter-Kette aus sechs Karten in 260 px Höhe): bleiben auch die kleinsten Karten
     // überlappt, liegen sie als Raster (Lesereihenfolge der Plätze), die größte Kartenform, die ins Feld passt; die Beschriftung am
     // unteren Rand bleibt frei.
@@ -1070,7 +1080,7 @@ export default function EinsatzlisteModern(props: Props) {
       }
     }
     if (raster) {
-      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z };
+      ergebnis = { pos: raster.pos, rest: false, mitFigur: false, z: raster.z, ch: 0, cw: 0 };
     }
     box.dataset.eng = ergebnis.mitFigur ? "0" : "1";
     box.dataset.z = String(ergebnis.z);
@@ -1919,13 +1929,27 @@ export default function EinsatzlisteModern(props: Props) {
   const ges = (matchdayPreviewCards.d1Projected ?? 0) + (matchdayPreviewCards.d2Projected ?? 0);
   const gesamtOffen = matchdayPreviewCards.d1Projected == null && matchdayPreviewCards.d2Projected == null;
 
+  // Pause-Hinweis (07.12., Chris): die Statuszeile in der Mitte entfaellt, der Text haengt als Tooltip an der Spieltag-Anzeige im Kopf.
+  const pauseHinweis = (() => {
+    const pause = context?.belastungsPause ?? null;
+    if (!pause) return null;
+    const md = context.matchday.index;
+    if (pause.gebucht ? md > pause.nachSpieltag + 2 : md > pause.nachSpieltag) return null;
+    if (pause.gebucht) {
+      const schnitt = pause.eintraege && pause.eintraege.length ? pause.eintraege.reduce((a, e) => a + (e.fatigueVorher - e.fatigueNachher), 0) / pause.eintraege.length : null;
+      return `Pause nach Spieltag ${pause.nachSpieltag}: alle haben einen spielfreien Spieltag regeneriert${schnitt != null ? `, im Kader Ø −${f1(schnitt)} Erschöpfung` : ""}. Zählte nicht als Spieltag (Sperren, Training).`;
+    }
+    const rest = pause.nachSpieltag - md + 1;
+    return `Pause nach Spieltag ${pause.nachSpieltag}${md === pause.nachSpieltag ? " (gleich nach diesem Spieltag)" : ""}: alle regenerieren einen spielfreien Spieltag (Bank-Erholung mit Reha-Zentrum und Trainingsmodus${md <= pause.nachSpieltag ? `, noch ${rest} Spieltag${rest === 1 ? "" : "e"} bis dahin` : ""}).`;
+  })();
+
   return (
     <div className={`bc elm${ruettel ? " bc-ruettel" : ""}`} data-testid="lineup-modern">
       <BcHero
         kulisseUrl={einsatzlisteKulisseBild(disziplin(seite)?.disciplineId, kulisse?.varianteId)}
         wappen={getStaticTeamLogoUrl(context.team.id) ?? context.team.logoPath ?? null}
         wappenAlt={context.team.name}
-        dachzeile={<>Taktik · Spieltag {context.matchday.index}</>}
+        dachzeile={<span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>Taktik · Spieltag {context.matchday.index}{pauseHinweis ? <i className="elm-dach__p"> · Pause</i> : null}</span>}
         titel={context.team.name}
         untertitel={<><b>{context.season.name}</b> · {lineupFlowSummary.selectedCount} von {slots.length} Plätzen besetzt</>}
         mitte={SEITEN.map((s) => {
@@ -2112,37 +2136,6 @@ export default function EinsatzlisteModern(props: Props) {
               })}
             </div>
           ) : null}
-          {(() => {
-            const pause = context?.belastungsPause ?? null;
-            if (!pause) return null;
-            const md = context.matchday.index;
-            // Vorher: Ankündigung bis Spieltag 10. Danach: der Rückblick an den zwei Spieltagen nach der Pause.
-            if (pause.gebucht ? md > pause.nachSpieltag + 2 : md > pause.nachSpieltag) return null;
-            const schnitt =
-              pause.gebucht && pause.eintraege && pause.eintraege.length
-                ? pause.eintraege.reduce((a, e) => a + (e.fatigueVorher - e.fatigueNachher), 0) / pause.eintraege.length
-                : null;
-            return (
-              <div className={`elm-pause${pause.gebucht ? " is-gebucht" : ""}`} data-testid="elm-pause">
-                <span className="elm-pause__t">
-                  <b>Pause nach Spieltag {pause.nachSpieltag}</b>{!pause.gebucht && md >= pause.nachSpieltag - 1 && md <= pause.nachSpieltag ? <b className="elm-pause__bald">{md === pause.nachSpieltag ? " — gleich nach diesem Spieltag" : " — nach dem nächsten Spieltag"}</b> : null}
-                  {pause.gebucht ? (
-                    <> · alle haben einen spielfreien Spieltag regeneriert{schnitt != null ? <>, im Kader <b className="bc-plus bc-t">Ø −{f1(schnitt)}</b> Erschöpfung</> : null}. Zählte nicht als Spieltag (Sperren, Training).</>
-                  ) : (
-                    <> · alle regenerieren einen spielfreien Spieltag (Bank-Erholung mit Reha-Zentrum und Trainingsmodus{md <= pause.nachSpieltag ? `, noch ${pause.nachSpieltag - md + 1} Spieltag${pause.nachSpieltag - md + 1 === 1 ? "" : "e"} bis dahin` : ""}). Zählt nicht als Spieltag für Sperren und Training.</>
-                  )}
-                </span>
-                <span className="elm-pause__leiste" aria-hidden="true">
-                  {Array.from({ length: pause.spieltageGesamt }, (_, i) => (
-                    <span key={i} className="elm-pause__z">
-                      {i === pause.nachSpieltag ? <u>P</u> : null}
-                      <i className={i + 1 < md ? "v" : i + 1 === md ? "j" : ""} />
-                    </span>
-                  ))}
-                </span>
-              </div>
-            );
-          })()}
           <div className="elm-fk">
             <div className="elm-waage" data-testid="elm-waage">
               <div className="elm-waage__z bc-t">
@@ -2191,34 +2184,7 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
           </div>
 
-          <div className="elm-pitchw">
-            <div ref={feldBoxRef} style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties} data-links={geteiltFeld ? "1" : "0"} className={`elm-feld__box${flaecheUrl ? " has-bild" : ""}`} data-feld={form.definition.feld} data-flaeche={flaecheId ?? undefined}>
-              {flaecheUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="elm-feld__bild" src={flaecheUrl} alt="" decoding="async" onError={() => setFlaechenFehler((alt) => (flaecheId && !alt.includes(flaecheId) ? [...alt, flaecheId] : alt))} />
-              ) : null}
-              <FeldHintergrund art={form.definition.feld} spuren={slotsJeSeite[seite].length} etiketten={form.etiketten} disziplinId={flaecheId} />
-              <div className="elm-hinw">{form.definition.kopfzeile}{kulisse ? ` · Platz: ${kulisse.label}` : ""}</div>
-              {form.definition.gegner !== "keiner" && form.definition.gegner !== "schatten"
-                ? slotsJeSeite[seite].map((slot) => {
-                    const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
-                    const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
-                    if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
-                    return (
-                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": geisterPos(slot, platz.gegner).x, "--y": geisterPos(slot, platz.gegner).y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
-                        <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />
-                        <b>{g.spielerName ?? "Gegner ?"}</b>
-                        <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
-                        {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
-                      </div>
-                    );
-                  })
-                : null}
-              {slotsJeSeite[seite].map((slot) => platzKarte(slot))}
-            </div>
-          </div>
-
-          <div className="elm-unten" style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties}>
+          <div className="elm-taktikzeile" style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties}>
           <div className="elm-tak" data-testid="elm-taktik">
             <div>
               <span className="bc-gk">Einsatz · {dSeite?.displayName}</span>
@@ -2366,6 +2332,36 @@ export default function EinsatzlisteModern(props: Props) {
               );
             })() : null}
           </div>
+          </div>
+
+          <div className="elm-pitchw">
+            <div ref={feldBoxRef} style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties} data-links={geteiltFeld ? "1" : "0"} className={`elm-feld__box${flaecheUrl ? " has-bild" : ""}`} data-feld={form.definition.feld} data-flaeche={flaecheId ?? undefined}>
+              {flaecheUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="elm-feld__bild" src={flaecheUrl} alt="" decoding="async" onError={() => setFlaechenFehler((alt) => (flaecheId && !alt.includes(flaecheId) ? [...alt, flaecheId] : alt))} />
+              ) : null}
+              <FeldHintergrund art={form.definition.feld} spuren={slotsJeSeite[seite].length} etiketten={form.etiketten} disziplinId={flaecheId} />
+              <div className="elm-hinw">{form.definition.kopfzeile}{kulisse ? ` · Platz: ${kulisse.label}` : ""}</div>
+              {form.definition.gegner !== "keiner" && form.definition.gegner !== "schatten"
+                ? slotsJeSeite[seite].map((slot) => {
+                    const platz = form.plaetze.find((p) => p.slotIndex === slot.slotIndex);
+                    const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
+                    if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
+                    return (
+                      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist bc-t" style={{ "--x": geisterPos(slot, platz.gegner).x, "--y": geisterPos(slot, platz.gegner).y } as React.CSSProperties} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+                        <FeldFigur spielerId={g.spielerId} blick="west" klasse="elm-geist__fig" />
+                        <b>{g.spielerName ?? "Gegner ?"}</b>
+                        <small className="elm-geist__pl">{kuerzelJeSlot.get(slot.key) ?? ""}</small>
+                        {g.spanne ? <span>{g.spanne.min}–{g.spanne.max}</span> : null}
+                      </div>
+                    );
+                  })
+                : null}
+              {slotsJeSeite[seite].map((slot) => platzKarte(slot))}
+            </div>
+          </div>
+
+          <div className="elm-unten" style={{ "--dk": diszFarbeVon(dSeite?.category) } as React.CSSProperties}>
           {formSteuerung && kartenWirkungJeSeite[seite] ? (
             <EinsatzlisteKartenHand
               w={kartenWirkungJeSeite[seite]!}

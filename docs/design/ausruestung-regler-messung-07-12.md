@@ -6,6 +6,14 @@ Am Wertungscode ist nichts geändert. Der Fingerabdruck ist gleich Soll (`env -u
 
 ## Empfehlung
 
+> **Stand nach der Nachmessung 07.12. (Gastkopie korrigiert, Abschnitt unten):**
+> - Die erste Messung lag in 18 von 20 Disziplinen zu niedrig, weil Heim- und Gastsitz verschiedene Spieler aufstellten.
+> - Korrigiert trifft **0,35** den typischen Kader am besten: 51,3 / 52,7 / 55,0 / 60,0 %, 4/4, RMS 0,4 pp.
+> - 0,4 bleibt im Korridor (51,4 / 53,0 / 56,0 / 61,6 %, 4/4, RMS 1,1 pp), aber Legendär steht an der Oberkante.
+> - **Neue Empfehlung: 0,35.** Damit erledigt sich auch Punkt 4 unten (Vollausrüstung Legendär).
+>
+> Die Tabellen und Begründungen darunter sind der Stand der ersten Messung.
+
 **Regler 0,4** (`OLY_AUSRUESTUNG_REGLER=0.4`, geht beim nächsten Wechsel in den Stempel).
 
 | Lesart der Korridore | bester Regler | Treffer | Abstand zur Korridormitte (Std / Sel / Epi / Leg) |
@@ -47,6 +55,12 @@ Begründung:
 | `ki` (heute) | zwei Teile je Team, Stufe nach den Holztruhen-Chancen (Standard 73 %, Selten 24 %, Episch 4 %), verteilt mit `automatischAusruesten` |
 
 ### Siegquote: bereinigt statt roh
+
+> **Richtigstellung (Nachmessung 07.12.):** Das ist **kein Sitzvorteil des Motors**, sondern eine ungleiche Aufstellung der Sonde.
+> - Ohne Aufstellung stellt der Motor für Heim die besten n nach Disziplinwert auf, für Gast die ersten n im Array (`arena-engine/30-08-feldspiel-laufwege-bau.js:433-445`, Bühne `40-21…:129-136`, Bahn `63-02`).
+> - Die unsortierte Gastkopie trat deshalb mit schwächeren Spielern an. In Basketball lagen die Eignungssummen der Starter bei 308 zu 197.
+> - Mit nach Disziplinwert sortierter Gastkopie gewinnt Heim die Basketball-Kontrolle 23 von 40, nicht mehr 40 von 40. Bereinigte und rohe Quote stimmen dann überein (Legendär bei 0,4: 61,6 zu 61,7 %).
+> - Details: `docs/design/basketball-formkanal-07-12.md`. Der folgende Absatz ist der ursprüngliche Text.
 
 Im Spiegel entscheidet in vielen Disziplinen der **Sitz**. In der Kontrolle ohne Ausrüstung gewinnt Heim 40 von 40 Spielen in Basketball, Speed-Schach, Eiskunstlauf, Tennis und Staffel, 38 bis 39 von 40 in Fechten, I-Spy, Showcase und Time-Trial. Die rohe Quote W + ½U mit Seitentausch klebt dort bei genau 50 % und misst die Ausrüstung nicht. Gepoolt zieht sie die Quoten um mehrere Punkte nach unten und würde einen **zu hohen** Regler empfehlen: roh gemessen wäre es 0,5 bei Vollausrüstung und 1,0 beim typischen Kader.
 
@@ -108,6 +122,112 @@ Markiert sind Disziplinen, die mehr als 2 SE außerhalb des Korridors liegen. Di
 
 Die Reaktion je Eignungspunkt reicht von etwa 0 (Basketball) bis 0,59 Kontroll-Streuungen (TDM). Das ist die Empfindlichkeit des **Formkanals** je Disziplin und keine Eigenschaft der Ausrüstung. Formkarten und Captain haben denselben Weg und dieselbe Streuung. Ein Ausgleich je Disziplin am Regler ist nicht vorgesehen; ein Regler gilt für alle. Basketball sollte die Hauptsitzung gesondert ansehen: Dort kommt ein Formkanal-Zuschlag nicht in der Summe der Spielerwerte an, möglicherweise wegen einer anteiligen Wertung.
 
+> **Richtigstellung (07.12.):** Basketball verschluckt den Formkanal nicht.
+> - Die schwachen Werte von Basketball, Tennis und Time-Trial waren Artefakte der ungleichen Gastkopie.
+> - Korrigiert reagiert Basketball mit 0,60 Kontroll-σ je Eignungspunkt, Tennis mit 0,28 und Time-Trial mit 0,54.
+> - Siehe „Nachmessung 07.12.“ unten und `docs/design/basketball-formkanal-07-12.md`.
+
+## Nachmessung 07.12. (Gastkopie korrigiert)
+
+### Fehler und Korrektur
+
+Der Spiegel war in 18 von 20 Disziplinen keiner. Ohne Aufstellung (`place` leer, so laufen alle Sonden) stellt der Motor so auf:
+- **Heim:** die besten n nach Disziplinwert (`[...SQUAD].sort(…).slice(0,n)`).
+- **Gast:** die ersten n in Array-Reihenfolge (`OPP.slice(0,n)`).
+
+Die Stellen: `arena-engine/30-08-feldspiel-laufwege-bau.js:433-445` (Feldspiel), `40-21-buehne-bau-startreihenfolge-fechten-format.js:129-136` (Bühne), `63-02-bahn-bau.js` (Bahn), `82-02-tdm-best-of-3-verdrahtung.js:369-372` (TDM).
+
+Die unsortierte Gastkopie stellte deshalb andere, schwächere Spieler auf. Dazu kam ein zweiter Fehler: Das Skript legte den Gast-Zuschlag auf die Namen der **Heim**-Starter (`aufGast` aus `namen0`). Im Gastsitz landete die Ausrüstung damit zum Teil auf der Bank.
+
+Anteil der Heim-Starter, die auch für Gast antraten, je Disziplin:
+
+| Bereich | Disziplinen und Anteil |
+|---|---|
+| Feldspiel | Basketball 0,43, Hockey 0,80, Football 0,73 |
+| Bühne | Tennis 0,40, Speed-Schach 0,40, Eiskunstlauf 0,40, I-Spy 0,47, Showcase 0,50, Fechten 0,53, Wettessen 0,83, Breaking 0,80, Gewichtheben 0,87 |
+| Bahn | Staffel 0,50, Time-Trial 0,53, Spurt 0,63, Takeshi 0,63, Climbing 0,73 |
+| Kampf | Battlefield 0,53, **TDM 1,00** |
+| FFA | **Mini-DM: alle vier Kopien gleich** |
+
+Im echten Spiel tritt der Fehler nicht auf: `buildArenaAufstellungBeide` setzt beide Seiten. Wertung und Engine bleiben deshalb unverändert.
+
+**Korrektur in `scripts/miss-ausruestung-regler.mts`:**
+- `gastKopie()` sortiert die Gastkopie nach Disziplinwert. Gast stellt damit dieselben Spieler in derselben Reihenfolge auf wie Heim.
+- `aufGast` kommt jetzt aus den Gast-Teilnehmern der Kontrolle. Eine Warnung meldet, falls die Mengen trotzdem abweichen; im Lauf kam keine.
+- `--gast-roh` stellt das alte Verhalten zum Vergleich her.
+- Der Messcache-Schlüssel trägt den Gast-Modus.
+- `--selbsttest`: 20/20 bitgleich, Formkanal gleich Captain-Hebel.
+
+### Was neu gemessen ist
+
+`kader1|alle|0.35/0.4/0.6` über **alle 20 Disziplinen**, 8 Spiele je Paarung und Sitz, also 80 gepaarte Spiele je Zelle wie zuvor. Wandzeit etwa 40 min mit höchstens drei parallelen Prozessen; TDM allein brauchte 31 min.
+
+TDM und Mini-DM sind vom Rückfall nicht betroffen. Ihre Werte bei 0,4 und 0,6 sind **zahlengleich** zur ersten Messung. Das bestätigt, dass die Korrektur nur die 18 betroffenen Disziplinen bewegt.
+
+Nicht nachgemessen sind `typisch`, `einzeln`, `beste` und `ki`. Ihre Zahlen oben liegen in den 18 Disziplinen vermutlich ebenfalls zu niedrig.
+
+### Gepoolt, typischer Kader (bereinigt, 20 Disziplinen, ± SE)
+
+| Stufe | Korridor | 0,35 | 0,4 neu | 0,4 alt | 0,6 neu | 0,6 alt |
+|---|---|---|---|---|---|---|
+| Standard | 50,5–52 | **51,3 ± 0,5** | **51,4 ± 0,5** | 50,8 | **51,8 ± 0,6** | 51,1 |
+| Selten | 52–54 | **52,7 ± 0,6** | **53,0 ± 0,6** | 52,4 | 54,8 ± 0,6 | 53,1 |
+| Episch | 54–57 | **55,0 ± 0,7** | **56,0 ± 0,7** | 54,4 | 58,9 ± 0,7 | 56,9 |
+| Legendär | 57–62 | **60,0 ± 0,7** | **61,6 ± 0,7** | 58,8 | 65,7 ± 0,7 | 62,1 |
+| Abstand zur Mitte (Std / Sel / Epi / Leg) | | +0,0 / −0,3 / −0,5 / +0,5 | +0,1 / 0,0 / +0,5 / +2,1 | | +0,6 / +1,8 / +3,4 / +6,2 | |
+| Treffer, RMS | | **4/4, 0,4** | 4/4, 1,1 | 4/4, 0,8 | 1/4, 3,7 | 3/4, 1,5 |
+
+Die rohe Quote (W + ½U mit Seitentausch) misst im echten Spiegel dasselbe: bei 0,4 50,9 / 53,1 / 57,0 / 61,7 % (± 1,2), bei 0,35 51,1 / 52,7 / 55,7 / 60,4 %.
+
+**Empfehlung:** 0,4 bleibt im Korridor, Legendär liegt aber 2,1 pp über der Mitte und nur 0,4 pp unter der Oberkante. **0,35 trifft alle vier Stufen mittig.** Es entschärft zugleich die Vollausrüstung: Legendär lag dort schon in der ersten, zu niedrigen Messung bei 66,7 % unter 0,4. Neue Empfehlung ist deshalb **0,35** (`OLY_AUSRUESTUNG_REGLER=0.35`). Für die Vollausrüstung genügt eine Kontrolle mit `typisch|alle|0.35`, falls die Grenze 65 % wichtig bleibt.
+
+### Basketball und Tennis neu (bereinigt, %, SE in Klammern)
+
+| Disziplin, Regler | Standard | Selten | Episch | Legendär | je +1 Δ (σ) |
+|---|---|---|---|---|---|
+| Basketball, 0,4 alt | 51,0 | 52,1 | 54,1 | 49,9 | ≈ 0 |
+| **Basketball, 0,4 neu** | 51,3 (4,8) | 59,3 (6,0) | 58,3 (6,8) | 63,0 (5,4) | **0,60** |
+| Basketball, 0,35 neu | 47,3 (4,4) | 58,7 (5,8) | 55,4 (6,1) | 55,5 (5,7) | |
+| Tennis, 0,4 alt | 50,1 ▼ | 51,0 ▼ | 51,9 ▼ | 53,0 ▼ | 0,10 |
+| **Tennis, 0,4 neu** | 50,6 (0,1) | 52,5 (0,3) | 54,1 (0,3) | 56,6 (0,3) | **0,28** |
+| Tennis, 0,35 neu | 50,6 (0,1) | 52,2 (0,2) | 53,7 (0,3) | 56,0 (0,3) ▼ | |
+
+**Basketball** reagiert jetzt wie die übrigen Disziplinen. Es bleibt aber verrauscht (SE 4 bis 7 pp je Zelle). Der Live-Motor ist chaotisch, und die gepaarte Saat senkt das Rauschen dort kaum.
+
+**Tennis** bleibt die schwächste Bühnen-Disziplin; das ist jetzt eine echte Eigenschaft des Formkanals dort, kein Artefakt mehr.
+
+Auffällig über der Oberkante bei 0,4 (mehr als 2 SE):
+- Speed-Schach: 56,0 / 62,4 / 70,1 %
+- Wettessen Legendär: 69,1 %
+- Time-Trial Legendär: 65,7 %
+- Showcase Legendär: 64,4 %
+
+Bei 0,35 bleiben davon Speed-Schach (Selten bis Legendär) und Wettessen Legendär markiert. Alle Tabellen: Anhang, Teil C.
+
+### Welche anderen Sonden den ungleichen Rückfall fahren (nur Befund, eigener Auftrag)
+
+Jede Sonde, die ohne Aufstellung baut, fährt den Rückfall: Heim die besten n, Gast die ersten n.
+
+**`miss-alle-disziplinen.mjs` (rho, über `disziplinProbe` mit der Kaderfamilie):**
+- Dort spielen echte, verschiedene Teams. Der Gast stellt aber nicht seine besten n auf.
+- Auf dem Live-Abbild gehören von den Gast-Startern nur zu den besten n ihres Teams: Tennis, Eiskunstlauf 33 %; Basketball, Speed-Schach 37 %; Staffel 43 %; Time-Trial 47 %; I-Spy, Showcase 50 %; Takeshi 53 %.
+- Mittlerer Eignungsverlust je Gast-Starter: 15 bis 18 Punkte in Tennis, Eiskunstlauf, Speed-Schach, Time-Trial, Staffel, Basketball; 0 bis 2 in TDM, Hockey, Gewichtheben, Football.
+- rho rechnet je Spieler gegen die Eignung. Eine schwächere, breiter gestreute Gastseite kann rho in diesen Disziplinen **aufblähen**, weil die Eignungsspreizung im Spiel größer ist als bei zwei Bestbesetzungen. Sie kann auch Duell-Paarungen ungleich machen.
+- Ob und wie stark das wirkt, ist nicht gemessen. Prüfweg: dieselbe Messung einmal mit nach Disziplinwert sortierten Gastkadern.
+
+**`messe-arena-einfluss.mjs` und `einflussVon()` (Pp):**
+- Sie heben jeden Teilnehmer beider Seiten einzeln an und mitteln den Gewinn.
+- Der Gast spielt dabei mit den ersten n des geladenen Kaders, nicht mit den besten. Die Spiele sind deshalb unausgeglichener als im echten Spiel.
+- Das kann die Attribut-Anteile (Pp) verschieben, vor allem wo Ballbesitz oder Duellchancen von der Stärke des Gegners abhängen. Nicht gemessen.
+
+**`pruefe-wertung-fingerabdruck.mjs`:**
+- Er ist ein Gleichheitswächter, keine Schätzung; seine Zahlen sind deshalb nicht „verzerrt“.
+- Er fährt aber genau diesen Pfad (`spiele`, `disziplinProbe` ohne Aufstellung). Ein symmetrischer Rückfall in der Engine würde ihn bewegen.
+
+**Weitere:** `miss-feldspiel-rangtreue.mjs`, `miss-rangtreue-nach-rolle.mjs`, `miss-spieldauer-gebucht.mjs` und alle Spiegel-Sonden mit Kaderfamilie, soweit sie ohne Aufstellung laufen. Nicht einzeln geprüft.
+
+**Vorschlag für den eigenen Auftrag:** zuerst messen, wie viel rho und Pp sich mit sortierten Gastkadern bewegen; das braucht nur das Messskript. Erst danach entscheiden, ob der Rückfall in der Engine symmetrisch werden soll. Das wäre eine Wertungsänderung mit neuem Fingerabdruck-Soll.
+
 ## Unsicherheit
 
 - **Statistik:** Gepoolt liegt der SE bei 0,4 bis 0,7 pp je Zelle. Das 95-%-Band beträgt etwa ±1 bis ±1,4 pp und liegt damit unter dem geforderten ±2 bis 3 pp. Je Disziplin ist der SE größer (bis ±5 pp in verrauschten Feldspielen), Einzelausreißer sind deshalb nur mit Vorsicht zu lesen.
@@ -132,3 +252,4 @@ npx tsx scripts/miss-ausruestung-regler.mts --auswerten /tmp/lauf-tdm.json /tmp/
 - `--roh` wertet die rohe Quote aus. Der Messcache (`scripts/lib/messcache.mjs`) legt je Disziplin unter `ausruestung-regler/<disziplin>` ab. Der Schlüssel hängt an Engine-Modulen, Rezepten, Patch, Bedingungen und dem Code von `lib/ausruestung/`.
 - Laufzeit: Der volle Satz aus 33 + 24 Bedingungen über 20 Disziplinen dauerte in vier parallelen Prozessen etwa 2,5 h. Am längsten brauchte TDM mit etwa 1,9 s je Spiel.
 - Nach einem Regler-Wechsel genügt ein Lauf mit `kader1|alle|<neuer Regler>` zur Kontrolle.
+- Nachmessung 07.12.: `npx tsx scripts/miss-ausruestung-regler.mts --spiele=8 "--bedingungen=kader1|alle|0.35/0.4/0.6" --json=/tmp/nach.json`, dann `--auswerten /tmp/nach.json "--je-disziplin=kader1|0.35;kader1|0.4;kader1|0.6" "--wirkung=kader1|legendaer|0.4"`. `--gast-roh` misst mit der alten, unsortierten Gastkopie.

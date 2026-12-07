@@ -29,7 +29,7 @@ import type {
   TransfermarktSellPreviewSubject,
   TransfermarktSellSummary,
 } from "@/lib/foundation/tabs/use-market-sell-derivations";
-import FoundationRosterSellPeekDrawer from "@/app/foundation/teams-v2/FoundationRosterSellPeekDrawer";
+import VerkaufsEinschaetzung from "@/app/foundation/transfermarkt-modern/VerkaufsEinschaetzung";
 import { VeloSplitMeter } from "@/components/foundation/velo-ui";
 import {
   NlCard,
@@ -2650,9 +2650,10 @@ function FoundationTeamsDetailPanel({
                                 })
                               }
                             />
-                            {/* Der Einschätzungs-Drawer hängt an der Tabelle, nicht an der
+                            {/* Die Verkaufs-Einschätzung hängt an der Tabelle, nicht an der
                                 Seite: er gehört zu dieser Zeilenliste und schließt mit ihr. */}
-                            <FoundationRosterSellPeekDrawer
+                            <VerkaufsEinschaetzung
+                              gameState={gameState}
                               subject={marketSellPeekSubject}
                               preview={marketSellPeekPreview}
                               busy={marketSellPeekBusy}
