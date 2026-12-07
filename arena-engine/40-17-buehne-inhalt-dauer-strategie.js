@@ -72,6 +72,9 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
     return f==="alt"?"alt":(f==="neu"?"neu":"neu2");
   }
+  // WURFSTREUUNG JE DAUER-REGEL (07.12., docs/design/tennis-rho-sym-07-12.md): die Stauchung des Wurfs je Durchgang
+  // (art.wurfStreuung, heute nur Tennis) gilt nur unter "neu2"; "alt"/"neu" bekommen null = ungestaucht, bit-gleich zum Stand davor.
+  function buehneWurfStreuung(art){ return (art&&art.wurfStreuung!=null&&dauerRegel()==="neu2")?art.wurfStreuung:null; }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;

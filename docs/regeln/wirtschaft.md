@@ -73,6 +73,17 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   Saison, klein darunter das je Spieltag.** Nie umgekehrt, nie gleich groß nebeneinander.
 - Gesamtkonzept: `docs/design/finanzkonzept-v2-18-11.md` (Chris: „gefällt mir sehr gut … genau so einbauen, nicht integrieren“).
 
+## Vorstand: Transfer-Bilanz (Chris, 07.12.)
+
+Anlass, Chris am 07.12., wörtlich: „kennst du das spiel football executive 27? Das hat ein paar coole features wie zb dass nach der Saisonhälfte wenn ein neuer transfer im team is dieser quasi bewertet wird und gezeigt wird er hatte x einsätze hat y tore gemacht etc, das könnten wir doch mit nem neuen Spieler und den PPs etc auch machen, ne bewertung vom vorstand vom Transfer quasi“.
+**Freigabe, wörtlich (07.12.):** „bau das, 1 ja 2 ja schon buchen 3 ja 4 ja 5 ja. Du kannst das mockup umsetzen + review und ggf verbesserungen direkt umsetzen“. Die fünf Punkte (Doku `docs/design/transfer-bilanz-bau-07-12.md`):
+1. **Die Bilanz wirkt aufs Vorstands-Vertrauen, klein: höchstens ±0,30 je Saison.** Nie Geldstrafe, nie Verkaufssperre, keine Kadergrößen-Bremse (Verkaufen bleibt immer erlaubt, ein Verkauf löscht das Urteil nicht).
+2. **Die Halbzeit wird schon gebucht** (nach Spieltag 10, höchstens ±0,15); das Saisonende (nach Spieltag 20) ersetzt das Halbzeit-Urteil und bucht die Differenz bis zur Saison-Summe ±0,30.
+3. **Gewichte je Vorstandscharakter** (Leistung / Preis-Leistung / Wertentwicklung / Einsatz): Antreiber 55/15/10/20, Kaufmann 40/25/20/15, Kassenwart 30/30/30/10.
+4. **Saison 1: der Draft zählt als Transferphase, anzeigen ja, Vertrauen nein.**
+5. **Andere Teams sehen den Rang der Transferphase, keine Einzelurteile.**
+Technik: Stempel `seasonState.transferBilanzRegel` (`lib/resolve/transfer-bilanz-regel.ts`, nie die Variable abfragen), Rückweg `OLY_TRANSFER_BILANZ=aus` (ab dem nächsten gewerteten Spieltag keine Wirkung, die Bilanz bleibt Anzeige), Notbremse `=aus-sofort` (nichts mehr rechnen, buchen, zeigen), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Rechnung `lib/board/transfer-bilanz.ts`, Datensatz `seasonState.transferBilanzen` (gezeigt = gebucht), Wirkung als Vorstandsziel `vorstand-transfer-bilanz` (nur Vertrauens-Delta, `lib/board/transfer-bilanz-ziel.ts`).
+
 ## Arena-Einnahmen und Medaillen (Chris, 22.11.)
 
 Platzarten Steh/Sitz/Loge (Grundarena 4.000), Tageskasse je Heimspiel, Dauerkarten (Rabatt 25 %), Ausbau von Hand (Steh +1.000, Sitz +1.000, Loge +100;

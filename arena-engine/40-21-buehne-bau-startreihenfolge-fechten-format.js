@@ -70,6 +70,7 @@
   function bauBuehne(saat){
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
+    tennisDruckSigmaSetzen();
     // W-F2 ("Menue des Spieltags", Fable-Ideen Buehne-Auftritt Paket 3 (01.10.), Klasse A):
     // EIN Gericht pro Spiel, aus der ROHEN, NOCH UNVERBRAUCHTEN Saat gehasht -- bewusst
     // cypherHash() statt rr(): rr() wuerde den fuer die Wertung verbrauchten Zufallsstrom
@@ -300,6 +301,16 @@
           punkte=basis*art.failAbzug;
           ereignis=art.failWort;
           knapp=(wurf-erfolg)<(1-erfolg)*KUER_KNAPP_ANTEIL;
+        }
+        // STREUUNG (nur Disziplinen mit art.wurfStreuung, heute Tennis; 07.12., docs/design/tennis-rho-sym-07-12.md): der schon
+        // gezogene Wurf wird um den Erwartungswert dieses Durchgangs gestaucht -- Erwartung (und damit jedes Kanalgewicht, Pp)
+        // bleibt gleich, nur der Zufallsanteil schrumpft auf art.wurfStreuung. Kein zusaetzlicher rr(). Ohne Feld bitgleich.
+        // NUR UNTER DAUER-REGEL "neu2" (buehneWurfStreuung(), Muster ispyKnackSetzen()): "alt"/"neu" -- und damit EIN-MASS-ALT,
+        // WERTUNGSMODUS-ANDERS, DAUER-ALT und alle so gestempelten Saisons -- rechnen Zeichen fuer Zeichen wie vor dem 07.12.
+        const wurfStreuung=buehneWurfStreuung(art);
+        if(wurfStreuung!=null){
+          const erw=erfolg*(basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L))+(1-erfolg)*basis*art.failAbzug;
+          punkte=erw+wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der

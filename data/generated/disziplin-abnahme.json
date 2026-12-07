@@ -696,22 +696,22 @@
   },
   "tennis": {
    "chassis": "buehne",
-   "rhoJeSpiel": 0.887,
-   "rhoSpannweite": 0.067,
-   "rhoSaison": 0.965,
+   "rhoJeSpiel": 0.838,
+   "rhoSpannweite": 0.087,
+   "rhoSaison": 0.925,
    "rhoMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs 24 tennis -- Formkarten in allen Disziplinen, 18.11.",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/miss-alle-disziplinen.mjs 24 tennis --node --gast-sortiert -- Tennis rho symmetrisch 07.12. (massgeblich sym; ohne --gast-sortiert 0,931; ohne echt sym 0,800, 48x5 0,812)",
     "spiele": 24,
     "kaderVarianten": 5,
     "kaderQuelle": "data/generated/kaderfamilie-live-save.json",
     "statistik": "Median ueber die Kader-Familie"
    },
    "pp": [
-    7.8,
-    6.4
+    5.5,
+    5.4
    ],
    "ppMessung": {
-    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs tennis 48 (+ --saat-versatz=10000000)",
+    "befehl": "OLY_FORM_MODUS=echt node scripts/messe-arena-einfluss.mjs tennis 48 --node --saat-versatz=0|10000000 (ohne echt: 5,9 / 5,8)",
     "laeufe": 48,
     "anhebung": 15,
     "mutatoren": "je-lauf",
@@ -720,12 +720,12 @@
      10000000
     ]
    },
-   "datum": "2026-11-18",
-   "commit": "e5723684",
+   "datum": "2026-12-07",
+   "commit": "61360ca7",
    "kulissenHinweis": "Mit Oberflaechen-Effekt (Tennis-Pilot, PR #1354), ungepinnt = Hash-Wahl der Variante je Spiel; ohne Effekt (--kulisse=aus) Pp 6,9 auf Strom 0. Je Variante s. docs/design/oberflaechen-effekte-tennis-pilot-08-11.md und scripts/miss-kulisse-abnahme.mjs",
    "rhoFrisch": true,
    "ppFrisch": true,
-   "anmerkung": "FORMKARTEN ECHT (18.11.): seit diesem Stand liest tennis die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: NACHGEMESSEN 15.11. nach Merge von main in den Tennis-Pilot (Oberflaechen-Effekte, PR #1354): rho 0,890 (main, ohne Effekt) -> 0,885 mit Effekt (Spannweite 0,060), Saison 0,965 -> 0,958 -- Bewegung 0,005, weit innerhalb der Spannweite. Pp 6,2/5,5 auf beiden Stroemen frisch gemessen (ohne Effekt 6,9 auf Strom 0).",
+   "anmerkung": "TENNIS RHO SYM (07.12., docs/design/tennis-rho-sym-07-12.md): wurfStreuung 0,5 nur unter Dauer-Regel neu2 staucht den Wurf je Ballwechsel um den Erwartungswert; rho je Spiel mit symmetrischer Aufstellung 0,669 -> 0,800 (beide ohne echt; mit echt 0,838), Star 1 48 -> 63 %, Paartreue 93,3 -> 97,9 %. alt/neu bit-gleich.  | VORHER: rho 0.887 (Gast unsortiert), Saison 0.965, Pp [7.8, 6.4], 2026-11-18 e5723684. | FORMKARTEN ECHT (18.11.): seit diesem Stand liest tennis die gespielte Formkarte statt der Ersatzkarte; Kopfwerte mit OLY_FORM_MODUS=echt gemessen, die Ersatzkarten-Werte stehen unter formkarten.ersatzVorher.  | VORHER: NACHGEMESSEN 15.11. nach Merge von main in den Tennis-Pilot (Oberflaechen-Effekte, PR #1354): rho 0,890 (main, ohne Effekt) -> 0,885 mit Effekt (Spannweite 0,060), Saison 0,965 -> 0,958 -- Bewegung 0,005, weit innerhalb der Spannweite. Pp 6,2/5,5 auf beiden Stroemen frisch gemessen (ohne Effekt 6,9 auf Strom 0).",
    "formkarten": {
     "modus": "echt",
     "quelle": "docs/design/formkarten-alle-disziplinen-18-11.md",

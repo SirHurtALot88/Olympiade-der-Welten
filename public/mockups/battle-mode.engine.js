@@ -24751,7 +24751,14 @@
       // (Schlaeger an der Hand, DISZIPLIN_PROP.tennis). Aendert nichts an rezept/wert() —
       // rein praesentational, s. zeichneTennis()-Kommentar unten.
       label:"Tennis", jeSeite:6, rundenN:10, rundenDauer:60/(10*6*2), duell:true, tennis:true,
-      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel",
+      // WURFSTREUUNG 0,5 (07.12., docs/design/tennis-rho-sym-07-12.md): mit symmetrischer Aufstellung (beide Seiten stellen
+      // ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,880 auf 0,669. Der Messwert u.summe ist die eigene
+      // Punktsumme, gegnerunabhaengig; der Fehlbetrag war reines Wurfrauschen (Erfolg/Fehlschlag je Ballwechsel ~40 Punkte
+      // auseinander). Der ohnehin gezogene Wurf wird in bauBuehne() um den Erwartungswert gestaucht (punkte = E + 0,5 * (roh - E)),
+      // Erwartung und Kanalgewichte bleiben gleich, kein zusaetzlicher rr(). NUR UNTER DAUER-REGEL "neu2" (buehneWurfStreuung()).
+      // 0,5 ist der groesste Wert mit rho sym >= 0,80 (24x5: 0,800, 48x5: 0,812; 0,52 -> 0,796): so viel Zufall wie moeglich
+      // fuer Aussenseitersiege und Comebacks. Raster: 0,6 -> 0,770, 0,55 -> 0,785, 0,45 -> 0,810, 0,4 -> 0,809, 0,35 -> 0,816.
+      failAbzug:0.55, failWort:"vergibt den Punkt", erfolgWort:"gewinnt den Ballwechsel", wurfStreuung:0.5,
       // TENNIS-EIGENE KALIBRIERUNG (07.09., docs/pm-briefings/pm-gesamtstand-07-09.md
       // Abschnitt 6 Punkt 5). Das Rezept oben war bis hierher Zeile fuer Zeile aus
       // FELDSPIEL_ART.tennis uebernommen (s. Kommentar am alten Standort, engine.js
@@ -25134,7 +25141,13 @@
   // Ehrlich: das ist deutlich weniger Drama als das Rennen bis 7 haette (Papier: ~5
   // "abgewehrt" je Kampf) -- der Summen-Vorteil wird frueh deutlich, und genau das zeigen die
   // Zahlen jetzt, statt es zu ueberschreien.
-  const TENNIS_DRUCK_SIGMA=30;
+  // NACHGEZOGEN 07.12. (docs/design/tennis-rho-sym-07-12.md): BUEHNE_ART.tennis.wurfStreuung staucht unter Dauer-Regel
+  // "neu2" den Zufall je Ballwechsel um den Erwartungswert, die Streuung innerhalb eines Platzes faellt um denselben Faktor.
+  // Das Modell bleibt dasselbe, nur SIGMA folgt: 30 x wurfStreuung (unter "alt"/"neu" weiter 30). Reine Anzeige (Klasse A*), kein rr().
+  const TENNIS_DRUCK_SIGMA_ROH=30;
+  let TENNIS_DRUCK_SIGMA=TENNIS_DRUCK_SIGMA_ROH;
+  // Bei jedem Tennis-Bau gesetzt (tennisDruckSigmaSetzen() in bauBuehne), damit die Anzeige der Regel des Spiels folgt.
+  function tennisDruckSigmaSetzen(){ const ws=buehneWurfStreuung(BUEHNE_ART.tennis); TENNIS_DRUCK_SIGMA=TENNIS_DRUCK_SIGMA_ROH*(ws!=null?ws:1); }
   const TENNIS_DRUCK_MB_GEW=0.95, TENNIS_DRUCK_MB_VER=0.80;
   const TENNIS_DRUCK_ENTSCHEIDUNG=0.50, TENNIS_DRUCK_COMEBACK=0.15, TENNIS_DRUCK_TICKER=0.30;
   // erf nach Abramowitz/Stegun 7.1.26 (Fehler < 1,5e-7) -- Math kennt keine erf.
@@ -25450,6 +25463,9 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.dauer;
     return f==="alt"?"alt":(f==="neu"?"neu":"neu2");
   }
+  // WURFSTREUUNG JE DAUER-REGEL (07.12., docs/design/tennis-rho-sym-07-12.md): die Stauchung des Wurfs je Durchgang
+  // (art.wurfStreuung, heute nur Tennis) gilt nur unter "neu2"; "alt"/"neu" bekommen null = ungestaucht, bit-gleich zum Stand davor.
+  function buehneWurfStreuung(art){ return (art&&art.wurfStreuung!=null&&dauerRegel()==="neu2")?art.wurfStreuung:null; }
   // [Bloecke(, Durchgaenge je Block)] der Disziplin bei Kadergroesse k nach der Dauer-Regel; `null` = Regel "alt" oder ohne Eintrag.
   function dauerBloeckeFuer(d){
     const r=dauerRegel(); if(r==="alt")return null;
@@ -26323,6 +26339,7 @@
   function bauBuehne(saat){
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
+    tennisDruckSigmaSetzen();
     // W-F2 ("Menue des Spieltags", Fable-Ideen Buehne-Auftritt Paket 3 (01.10.), Klasse A):
     // EIN Gericht pro Spiel, aus der ROHEN, NOCH UNVERBRAUCHTEN Saat gehasht -- bewusst
     // cypherHash() statt rr(): rr() wuerde den fuer die Wertung verbrauchten Zufallsstrom
@@ -26553,6 +26570,16 @@
           punkte=basis*art.failAbzug;
           ereignis=art.failWort;
           knapp=(wurf-erfolg)<(1-erfolg)*KUER_KNAPP_ANTEIL;
+        }
+        // STREUUNG (nur Disziplinen mit art.wurfStreuung, heute Tennis; 07.12., docs/design/tennis-rho-sym-07-12.md): der schon
+        // gezogene Wurf wird um den Erwartungswert dieses Durchgangs gestaucht -- Erwartung (und damit jedes Kanalgewicht, Pp)
+        // bleibt gleich, nur der Zufallsanteil schrumpft auf art.wurfStreuung. Kein zusaetzlicher rr(). Ohne Feld bitgleich.
+        // NUR UNTER DAUER-REGEL "neu2" (buehneWurfStreuung(), Muster ispyKnackSetzen()): "alt"/"neu" -- und damit EIN-MASS-ALT,
+        // WERTUNGSMODUS-ANDERS, DAUER-ALT und alle so gestempelten Saisons -- rechnen Zeichen fuer Zeichen wie vor dem 07.12.
+        const wurfStreuung=buehneWurfStreuung(art);
+        if(wurfStreuung!=null){
+          const erw=erfolg*(basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L))+(1-erfolg)*basis*art.failAbzug;
+          punkte=erw+wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der

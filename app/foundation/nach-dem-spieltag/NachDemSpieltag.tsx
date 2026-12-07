@@ -24,6 +24,7 @@ import {
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import Tageswertung from "./Tageswertung";
+import TransferBilanzKarte from "./TransferBilanzKarte";
 import "./nach-dem-spieltag.css";
 
 /** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). Eine Quelle: der Delta-Baustein. */
@@ -134,7 +135,7 @@ function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spielta
 }
 
 export default function NachDemSpieltag(props: NachDemSpieltagProps) {
-  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, anfangsReiter } = props;
+  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, anfangsReiter, onOeffneTransferBilanz } = props;
   const teamId = activeManagerTeamId;
   const daten: NachDemSpieltagDaten | null = useMemo(
     () => (teamId && matchdaySummary.hasResult ? baueNachDemSpieltag(gameState, teamId, matchdaySummary.matchdayId) : null),
@@ -220,6 +221,10 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
             ]}
           />
         </div>
+      ) : null}
+
+      {gameState && teamId && matchdaySummary.hasResult && !zeigeTag ? (
+        <TransferBilanzKarte gameState={gameState} teamId={teamId} matchdayId={matchdaySummary.matchdayId} onOeffne={onOeffneTransferBilanz} />
       ) : null}
 
       {zeigeTag ? (

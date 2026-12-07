@@ -18,6 +18,8 @@
  *
  * Reine Funktionen, client- und serversicher (keine Server-Importe).
  */
+import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
+import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
 import { kasseStufenwert } from "@/lib/foundation/team-seiten-ansichten";
@@ -69,6 +71,16 @@ function snapshotZeilenGenebelt(zeilen: Zeile[] | undefined, fremd: Set<string>,
 
 /** Der Spielstand fuer den Browser eines Menschen: fremde Kassen der laufenden Saison als Stufe (siehe Kopf). */
 export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
+  const ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId);
+  // Notbremse `OLY_TRANSFER_BILANZ=aus-sofort` (nur Server-Variable, kein Build-Arg): der Server liefert KEINE Bilanzen aus, auch nicht die des eigenen
+  // Teams und auch nicht bei ausgeschaltetem Nebel. Die Lesestelle im Browser ist nur die zweite Absicherung.
+  if (transferBilanzNotbremse() && ((ergebnis.seasonState.transferBilanzen?.length ?? 0) > 0)) {
+    return { ...ergebnis, seasonState: { ...ergebnis.seasonState, transferBilanzen: [] } };
+  }
+  return ergebnis;
+}
+
+function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
   if (isScoutingNebelAus(gameState)) return gameState;
   const seasonId = gameState.season?.id;
   if (!seasonId) return gameState;
@@ -144,6 +156,14 @@ export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId
     });
   }
 
+  // Transfer-Bilanz (07.12.): fremde Teams zeigen nur ihren Rang und die Gesamt-Stufe; die Erwartungen fremder Spieler gehen gar nicht raus.
+  if (state.transferBilanzen?.some((b) => fremd.has(b.teamId))) {
+    sachen.transferBilanzen = state.transferBilanzen.map((b) => (fremd.has(b.teamId) ? kuerzeFremdeTransferBilanz(b) : b));
+  }
+  if (state.transferErwartungen && Object.values(state.transferErwartungen).some((e) => fremd.has(e.teamId))) {
+    sachen.transferErwartungen = Object.fromEntries(Object.entries(state.transferErwartungen).filter(([, e]) => !fremd.has(e.teamId)));
+  }
+
   const nebelKasse = { seasonId, teamIds: fremdListe };
   return {
     ...gameState,
@@ -187,6 +207,26 @@ function uebernehmeZeilenFelder(vomClient: Zeile[] | undefined, vomServer: Zeile
  * Spielstand des Servers (`besitzer` = `resolveAuthoritativeWriteOwnerId()`, nie ein Feld aus dem Body). Entfernt `nebelKasse` (nur Auslieferung).
  */
 export function uebernehmeServerKassen<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined): T {
+  const ergebnis = uebernehmeServerKassenKern(vomClient, vomServer, besitzer);
+  // Transfer-Bilanz (07.12.): Datensaetze und Erwartungen schreibt NUR der Server (Buchungsweg, Kaufweg), fuer ALLE Teams und unabhaengig vom Nebel.
+  // Aus dem Browser kommt nie ein Wert an: so laesst sich weder Vertrauen faelschen noch eine Bilanz loeschen.
+  const server = vomServer.seasonState;
+  const client = ergebnis.seasonState;
+  if (client.transferBilanzen === server.transferBilanzen && client.transferErwartungen === server.transferErwartungen) return ergebnis;
+  const { transferBilanzen: _b, transferErwartungen: _e, ...rest } = client;
+  void _b;
+  void _e;
+  return {
+    ...ergebnis,
+    seasonState: {
+      ...rest,
+      ...(server.transferBilanzen !== undefined ? { transferBilanzen: server.transferBilanzen } : {}),
+      ...(server.transferErwartungen !== undefined ? { transferErwartungen: server.transferErwartungen } : {}),
+    },
+  };
+}
+
+function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined): T {
   const { nebelKasse: _marker, ...ohneMarker } = vomClient;
   void _marker;
   const client = ohneMarker as T;

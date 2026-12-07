@@ -83,7 +83,13 @@
   // Ehrlich: das ist deutlich weniger Drama als das Rennen bis 7 haette (Papier: ~5
   // "abgewehrt" je Kampf) -- der Summen-Vorteil wird frueh deutlich, und genau das zeigen die
   // Zahlen jetzt, statt es zu ueberschreien.
-  const TENNIS_DRUCK_SIGMA=30;
+  // NACHGEZOGEN 07.12. (docs/design/tennis-rho-sym-07-12.md): BUEHNE_ART.tennis.wurfStreuung staucht unter Dauer-Regel
+  // "neu2" den Zufall je Ballwechsel um den Erwartungswert, die Streuung innerhalb eines Platzes faellt um denselben Faktor.
+  // Das Modell bleibt dasselbe, nur SIGMA folgt: 30 x wurfStreuung (unter "alt"/"neu" weiter 30). Reine Anzeige (Klasse A*), kein rr().
+  const TENNIS_DRUCK_SIGMA_ROH=30;
+  let TENNIS_DRUCK_SIGMA=TENNIS_DRUCK_SIGMA_ROH;
+  // Bei jedem Tennis-Bau gesetzt (tennisDruckSigmaSetzen() in bauBuehne), damit die Anzeige der Regel des Spiels folgt.
+  function tennisDruckSigmaSetzen(){ const ws=buehneWurfStreuung(BUEHNE_ART.tennis); TENNIS_DRUCK_SIGMA=TENNIS_DRUCK_SIGMA_ROH*(ws!=null?ws:1); }
   const TENNIS_DRUCK_MB_GEW=0.95, TENNIS_DRUCK_MB_VER=0.80;
   const TENNIS_DRUCK_ENTSCHEIDUNG=0.50, TENNIS_DRUCK_COMEBACK=0.15, TENNIS_DRUCK_TICKER=0.30;
   // erf nach Abramowitz/Stegun 7.1.26 (Fehler < 1,5e-7) -- Math kennt keine erf.

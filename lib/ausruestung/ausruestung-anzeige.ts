@@ -51,10 +51,30 @@ export function teilKurzzeile(teil: Teil): string {
     .join(" · ");
 }
 
-/** Bilder, die es von PixelLab schon gibt (Icon-Probe, public/sprites/ausruestung/quellen.json). Alles andere zeichnet die Seite als Linien-Glyphe. */
-export const ICON_BILDER: ReadonlySet<string> = new Set(["helm-standard", "plattenpanzer-selten", "amulett-legendaer"]);
+/**
+ * Bilder der Ausruestung (PixelLab, public/sprites/ausruestung/quellen.json). Seit 07.12. gibt es alle 8 Familien x 4 Stufen;
+ * die Liste bleibt trotzdem ausdruecklich (ein Teil ohne Bild faellt auf die Linien-Glyphe zurueck, statt ein kaputtes Bild zu laden).
+ * `tests/ausruestung-bilder.test.ts` haelt sie mit den Dateien deckungsgleich.
+ */
+const BILD_FAMILIEN = ["lederruestung", "plattenpanzer", "robe", "handschuhe", "schuhe", "helm", "umhang", "amulett"] as const;
+const BILD_STUFEN = ["standard", "selten", "episch", "legendaer"] as const;
+export const ICON_BILDER: ReadonlySet<string> = new Set(BILD_FAMILIEN.flatMap((f) => BILD_STUFEN.map((st) => `${f}-${st}`)));
 
 export function iconBildPfad(familie: string, seltenheit: string): string | null {
   const schluessel = `${familie}-${seltenheit}`;
   return ICON_BILDER.has(schluessel) ? `/sprites/ausruestung/${schluessel}.png` : null;
+}
+
+/** Materialien mit Bild (PixelLab, 07.12.). */
+export const MATERIAL_BILDER: ReadonlySet<string> = new Set(["seil", "eisen", "feder", "linse", "rauchkraut", "kristall", "banner", "leder"]);
+
+export function materialBildPfad(material: string): string | null {
+  return MATERIAL_BILDER.has(material) ? `/sprites/ausruestung/material-${material}.png` : null;
+}
+
+/** Truhenbild (PixelLab, public/sprites/beute/quellen.json): Holz, Eisen, Gold, je geschlossen und offen. */
+export const TRUHEN_BILDER: ReadonlySet<string> = new Set(["holz", "eisen", "gold"]);
+
+export function truheBildPfad(art: string, offen = false): string | null {
+  return TRUHEN_BILDER.has(art) ? `/sprites/beute/kiste-${art}-${offen ? "offen" : "zu"}.png` : null;
 }

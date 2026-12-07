@@ -2927,6 +2927,104 @@ export type TransferListing = {
   createdAt: string;
 };
 
+/** Erwartung beim Kauf (eingefroren). `quelle`: "kauf" = am Kauftag geschrieben, "naechster-spieltag" = beim naechsten Spieltag nachgerechnet (Rueckfallregel). */
+export type TransferErwartungRecord = {
+  seasonId: string;
+  teamId: string;
+  playerId: string;
+  ovr: number | null;
+  /** OVR-Rang im eigenen Kader am Kauftag (1 = bester, der Neue eingerechnet) und die Kadergroesse dabei. */
+  kaderRang: number | null;
+  kaderGroesse: number;
+  marktwert: number | null;
+  moral: number | null;
+  quelle: "kauf" | "naechster-spieltag";
+  matchdayId: string | null;
+};
+
+export type TransferBilanzAnlass = "halbzeit" | "ende";
+export type TransferBilanzCharakter = "antreiber" | "kaufmann" | "kassenwart";
+/** 0 = noch kein Urteil (unter 3 Einsaetzen), 1 Fehlgriff, 2 Enttaeuschend, 3 Solide, 4 Gut angelegt, 5 Volltreffer. */
+export type TransferBilanzStufe = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Ein Einsatz im Raster der Detailkarte: [Spieltag-Nr, Disziplin, PP, Rang im Team, Rang in der Liga, Feldgroesse]. */
+export type TransferBilanzFeld = [number, string, number, number, number, number];
+
+export type TransferBilanzZeile = {
+  playerId: string;
+  playerName: string;
+  className: string | null;
+  race: string | null;
+  ovr: number | null;
+  /** "kauf" = Kauf im Fenster, "draft" = Saison-1-Draft, "liga" = aus der Liga. */
+  quelle: string;
+  verkauft: boolean;
+  abloese: number;
+  gehaltSaison: number;
+  vertragBisSaison: number | null;
+  einsaetze: number;
+  teambeste: number;
+  top10: number;
+  pp: number;
+  ppJeEinsatz: number | null;
+  sollPpJeEinsatz: number | null;
+  ppJeC: number | null;
+  ausfallSpieltage: number;
+  /** Die Spieltage (1-basiert), an denen der Spieler verletzt fehlte; fehlt das Feld, gab es keinen. */
+  ausfallTage?: number[];
+  kaderRangPp: number | null;
+  kaderRangOvrKauf: number | null;
+  kaderGroesse: number;
+  marktwertKauf: number | null;
+  marktwertJetzt: number | null;
+  moralKauf: number | null;
+  moralJetzt: number | null;
+  /** Teilwerte 0 bis 100 (null = nicht rechenbar). */
+  leistung: number | null;
+  preis: number | null;
+  wert: number | null;
+  einsatz: number | null;
+  bilanzwert: number | null;
+  stufe: TransferBilanzStufe;
+  /** Lieblings-Disziplinen aus dem Profil und wie oft jede gespielt wurde. */
+  lieblinge: Array<{ disciplineId: string; einsaetze: number }>;
+  /** Einsaetze im Raster; nur fuer Teams von Menschen (KI-Teams tragen keine Felder). */
+  felder?: TransferBilanzFeld[];
+};
+
+export type TransferBilanzRecord = {
+  seasonId: string;
+  teamId: string;
+  anlass: TransferBilanzAnlass;
+  matchdayId: string;
+  spieltag: number;
+  spieltageGesamt: number;
+  gebuchtAm: string;
+  charakter: TransferBilanzCharakter;
+  gewichte: { leistung: number; preis: number; wert: number; einsatz: number };
+  zeilen: TransferBilanzZeile[];
+  /** Mediane der Liga, gegen die gerechnet wurde. */
+  liga: { medianPpJeC: number | null; kaderschnittEinsaetze: number | null; neuzugaenge: number };
+  gesamt: { bilanzwert: number | null; stufe: TransferBilanzStufe; abloese: number; einsaetze: number; pp: number; wertzuwachs: number; bewertet: number };
+  /** Rang der Transferphase: in der eigenen Liga und unter allen Teams (1 = bester, null ohne Urteil). */
+  rang: { liga: number | null; ligaVon: number; alle: number | null; alleVon: number };
+  vertrauen: {
+    /** Wirkte die Bilanz aufs Vertrauen? (Stempel neu, nicht Saison 1, keine Notbremse) */
+    wirkt: boolean;
+    /** Soll-Summe der Saison aus diesem Urteil (±0,30, ±0,15, 0). */
+    saisonSumme: number;
+    /** Nach diesem Anlass insgesamt gebucht (Halbzeit: ±0,15 hoechstens; Ende: gleich `saisonSumme`). */
+    gebuchtGesamt: number;
+    /** In DIESEM Anlass neu gebucht (Ende: Differenz zur Halbzeit). */
+    gebuchtNeu: number;
+    vorher: number | null;
+    nachher: number | null;
+  };
+  /** Nur fuer Teams von Menschen: Kader nach PP (Kaderrang) und die Punktwolke aller Neuzugaenge der Liga [Gehalt je Saison, PP je Einsatz]. */
+  kader?: Array<{ playerId: string; name: string; pp: number; neu: boolean }>;
+  ligaPunkte?: Array<[number, number]>;
+};
+
 export type TransferHistoryEntry = {
   id: string;
   playerId: string;
@@ -4424,6 +4522,15 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
+  transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * TRANSFER-BILANZ (07.12., lib/board/transfer-bilanz.ts): die beim Kauf eingefrorene Erwartung je Neuzugang der laufenden Saison.
+   * Schluessel `${seasonId}|${teamId}|${playerId}`; Eintraege anderer Saisons fallen beim naechsten Schreiben weg.
+   */
+  transferErwartungen?: Record<string, TransferErwartungRecord>;
+  /** TRANSFER-BILANZ: die gebuchten Bilanzen je Team, Saison und Anlass (Halbzeit, Ende). Eine Quelle fuer Seite, Meldung, Karte und Vertrauen. */
+  transferBilanzen?: TransferBilanzRecord[];
   /** RUHM_REGEL (05.12., lib/resolve/ruhm-regel.ts): Wechselliste der laufenden Saison. */
   ruhmRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

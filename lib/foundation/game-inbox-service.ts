@@ -48,6 +48,8 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
+import { transferBilanzenDesTeams } from "@/lib/board/transfer-bilanz-ziel";
+import { meldungTexte } from "@/lib/board/transfer-bilanz-texte";
 
 /**
  * Fruehere Fassung war eine EIGENE, handgepflegte Liste — und darum falsch: sie enthielt den
@@ -1168,6 +1170,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     if (zielStatus !== "at_risk" && zielStatus !== "failed") continue;
     // „Ruecklage angezapft" ist ein Kostenvermerk (Vertrauensabzug bei der naechsten Festlegung), kein verfehltes Ziel: keine Meldung.
     if (objective.objectiveId === "vorstand-ruecklage-angezapft") continue;
+    // Die Transfer-Bilanz ist kein Ziel, das man verfehlt (siehe lib/board/transfer-bilanz-ziel.ts): ihre Meldung ist die eigene Bilanz-Meldung.
+    if (objective.objectiveId === "vorstand-transfer-bilanz") continue;
     items.push(
       createItem({
         itemId: `board_objective_${zielStatus}:${input.saveId}:${objective.seasonId}:${objective.teamId}:${objective.objectiveId}`,
@@ -1420,6 +1424,34 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         createdAt,
       }),
     );
+  }
+
+  // Transfer-Bilanz des Vorstands (07.12.): je sichtbarem Team und Anlass (Halbzeit, Ende) eine Meldung aus dem gebuchten Datensatz.
+  // Reine Anzeige, Info, haelt keinen Spieltag auf. Ohne Neuzugang keine Meldung.
+  for (const team of input.gameState.teams) {
+    if (!teamVisible(team.teamId)) continue;
+    for (const bilanz of transferBilanzenDesTeams(input.gameState, team.teamId)) {
+      if (bilanz.zeilen.length === 0) continue;
+      const texte = meldungTexte(bilanz);
+      items.push(
+        createItem({
+          itemId: `transfer_bilanz:${input.saveId}:${bilanz.seasonId}:${team.teamId}:${bilanz.anlass}`,
+          saveId: input.saveId,
+          seasonId: bilanz.seasonId,
+          matchday: bilanz.matchdayId,
+          teamId: team.teamId,
+          category: "news",
+          severity: "info",
+          title: texte.titel,
+          description: texte.text,
+          ctaLabel: "Zur Transfer-Bilanz",
+          targetView: "homeV2",
+          targetParams: { team: team.teamId, panel: "transfer-bilanz" },
+          source: "transfer_bilanz",
+          createdAt,
+        }),
+      );
+    }
   }
 
   for (const event of input.gameState.seasonState.facilityEvents ?? []) {
