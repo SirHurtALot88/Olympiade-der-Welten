@@ -201,6 +201,8 @@ Rein nach Kosten ist v3 in 128 der günstigste Weg dieser Probe, etwa die Hälft
 | **Artefakte** | Keine losen Pixel, keine halbtransparenten Kanten. |
 | **Animation** | Flüssig, Farben und Gesicht stabil, keine Drehung zur Kamera; der Schwanz schwingt, die Beine schreiten. Technisch gut, inhaltlich die falsche Kreatur. |
 
+**Korrektur (Chris, 07.12.): auch die 168er-Figur hat einen Fuß (Süd, rechts unten unter dem Schwanz); die Aussage „in 168 ein richtiger Meermann ohne Beine“ in diesem und im nächsten Abschnitt ist falsch, siehe „168 ohne Beine“ unten. Mit dem alten Kanon-Text blieb also keiner der drei Läufe beinlos.**
+
 **Urteil:** v3 in 128×128 ist billig und zeichnet schön, hält aber die Körperform einer beinlosen Kreatur nicht verlässlich. Derselbe Text ergab in 128 und 256 einen stehenden Zweibeiner mit Schwanz und in 168 einen richtigen Meermann ohne Beine; das ist Würfelglück je Lauf, keine Frage der Größe. Zusammen mit dem Leviathan (mit Vorlage: aufgerichtet; ohne Vorlage: sitzender Drache statt Seeschlange) hielt v3 die Körperform in einem von fünf Monster-Versuchen. Ob eine deutlich schärfere Beschreibung („no legs, no feet, lower body is a single snake tail“) die Quote hebt, ist nicht getestet.
 
 ### Größen 128 / 168 / 256 und die Ein-Generationen-Grenze der Animation
@@ -311,6 +313,93 @@ Vor einem Umstieg zwei Dinge, die kein oder wenig Guthaben kosten:
 3. **Größenwahl:** siehe „Empfehlung mit Zahlen“ im Abschnitt davor (Favorit v3 128×128 mit 16 Bildern für Figuren mit Menschenkörper, Plan B Kanon 80).
 4. **Rechengröße für Planungen:** Basis 10 (Kanon), 2 (v3 Text) oder 1 (v3 mit Vorlage); Animationen 12 bis 21 je Figur, unabhängig vom Weg; die Vorschau „1 je Richtung“ gilt bei 16 Bildern nur bis 92 px Animations-Canvas und wieder ab etwa 132 px, dazwischen 2.
 
+## 168 ohne Beine (Nachtrag 07.12.)
+
+**Freigabe (Chris, 07.12., wörtlich):** „v3 referenz sieht hier am besten aus, bei abyssalfin haben wir das problem dass er immer beine bekommt und nicht schlangenmäßig unterwegs ist wie im original. Wenn ich das richtig sehe schaffen wir bis 8 frames auf 256px und 168px mit 12 frames bei pixminimax. tendenz bei mir würde 168 sagen, aber bekommen wir leute auch ohne beine hin wäre die frage?“
+
+**Drei Präzisierungen während der Probe (Chris, 07.12.):**
+
+1. „kannst du als referenz nicht das ursprüngliche BILD nehmen anstatt die ursprüngliche figur? so wollen wir das ja generell machen und daran müssen wir messen. Und sinnvoll wäre eh immer eine QS zu machen beim generieren BEVOR man dann in die animationen geht, also immer nur den stillstehenden charakter zeigen und animationen nur wenn der wirklich aussieht wie die vorlage.“ Maßstab ist seitdem das **Originalbild** (`public/portraits/abyssalfin.jpg`), nicht die 80er-Kanonfigur. Der geplante Weg C (Kanon-Süd per `/resize` hochziehen) entfiel und wurde nie bestellt.
+2. „bitte schau mal auch bei 168px war ein fuß mit dabei! das darf dann nicht passieren“. Das betrifft die 168er-v3-Figur aus dem Abschnitt „Größen 128 / 168 / 256“ oben: **die dortige Bewertung „richtiger Meermann ohne Beine“ war falsch**, in der Süd-Ansicht steht rechts unten unter dem Schwanz ein einzelner Fuß (Lupe: `beinlos-168/lupe-v3-168.png`). Seitdem gilt: jede Richtung einzeln in der 3×-Lupe, jeder Ansatz von Fuß, Bein, Zehe, Knie oder Stand auf zwei Punkten ist ein Fehler.
+3. Kurswechsel mit eigener Freigabe: **v3 wird nicht weiterverfolgt, weil es kein Bild als Vorlage nimmt.** Stattdessen genau eine neue Figur im Kanon-Weg: `/create-character-pro` in 168 mit dem Originalbild als `concept_image`, Deckel 30 Generationen.
+
+Vergleichsbogen: `pixellab-stilprobe-figuren-07-12/beinlos-168/vergleichsbogen-beinlos-168.png` (Originalbild links, je Weg acht Richtungen 1:1, die vier Süd-Kandidaten von Weg B, Arena-Spielgröße in Maßstab 1,0 / 1,5 / 2,0, zwei Filmstreifen). Lupen 3× je Richtung: `beinlos-168/lupe-pro.png`, `lupe-b.png`, `lupe-a.png`, `lupe-v3-168.png`.
+
+![Vergleichsbogen 168 ohne Beine](pixellab-stilprobe-figuren-07-12/beinlos-168/vergleichsbogen-beinlos-168.png)
+
+### Was die API hergibt (OpenAPI gelesen am 07.12.)
+
+- **`/create-character-v3` hat kein Negativ-/Avoid-Feld und nimmt kein Konzeptbild.** Hebel im Textweg sind nur `description`, `detail`, `outline`, `view`, `template_id`. Im Referenzmodus nimmt es ein fertiges Süd-Sprite (höchstens 256×256) und übernimmt dessen Größe.
+- Ein **Bild als Vorlage bei 168 px** nehmen: `/generate-image-v2` (`reference_images`, bis vier, plus `style_image`; bei 86 bis 170 px vier Bilder je Auftrag) und `/create-character-pro` (`concept_image` bis 1024×1024, `image_size` 32 bis 168). `/create-image-pixen` nimmt kein Bild, Pro Flash nur ein Stilbild (6 Gen. bei 168 laut `/pro-flash/cost`), `/portrait-character-pro` hat kein Textfeld und endet bei 160, `/resize` (1 Gen., höchstens 200×200) nimmt nur ein Sprite.
+- **Einzelne Richtung neu drehen:** `/create-character-v3` und `/generate-8-rotations-v3` nehmen `direction_images`: mitgegebene Richtungen bleiben unverändert, gezeichnet werden nur die fehlenden. Ein Preisnachlass dafür ist nicht dokumentiert (Referenzmodus bei 168: 4 Gen.; sind alle Richtungen mitgegeben, kostet der Import 0,25). `/create-character-pro` kann nur alle acht neu drehen (`rotate_character`). **Nicht gemessen**, weil in dieser Probe keine Richtung durchfiel.
+
+### Wege und gemessene Kosten (`usage.generations` der Job-Antworten)
+
+Je Bestellung ein POST unter `flock /tmp/pixellab-bestell.lock`, nichts wiederholt (`beinlos-168/bestelle-beinlos.py`, Protokolle `beinlos-168/bestellung-*.json`).
+
+| Schritt | Endpunkt | erwartet | **gemessen** | Ergebnis | Job |
+|---|---|---:|---:|---|---|
+| A Basis | `/create-character-v3` Textweg 168, scharfe Körperbeschreibung („NO legs and NO feet … ONE single long thick serpentine fish tail that lies coiled on the ground … never stands on feet“) | 5 | **5,0** | 168, Figur 156 px | `979f37a6-ae17-4e32-9867-8d1b1e808ec9` |
+| B Stufe 1 | `/generate-image-v2` 168×168, **nur das Originalbild** als `reference_images`, kein Stilbild, dieselbe Körperbeschreibung mit den Merkmalen des Bildes | 10 | **15,0** | vier Süd-Kandidaten | `636f9c1c-2435-4de0-b006-a2adec5ccc08` |
+| B Stufe 2 | `/create-character-v3` Referenzmodus mit Kandidat 1 | 4 (Formel) | **4,0** | 168, Figur 137 px | `921c314a-8314-4abe-b4dd-b26c49fdbed5` |
+| B Animation | pixminimax, Süd, 12 Bilder, „slithers forward on its tail“ | 1 | **1,0** | 13 Bilder, **Canvas 200** | `cd965ec9-cdef-468d-b409-edef06d6aa6b` |
+| **PRO Basis** | `/create-character-pro` 168×168, `create_from_concept`, `concept_image` = Originalbild, `template_id` custom, `view` low top-down (Parameter wie `scripts/figuren-erzeuge-basis-charakter.py`, kein Stil-Anker) | etwa 19 (Preisliste), höchstens 25 (Doku) | **25,0** | 168, Figur 121 bis 129 px | `79420025-183f-4886-bd3b-adbe20205e0d` |
+| **PRO Animation** | pixminimax, Süd, 12 Bilder, „slithers forward on its tail“ | 1 | **1,0** | 13 Bilder, **Canvas 172** | `e96c47c3-dc10-47b6-9b37-8d45fa036a83` |
+
+**Summe: 25 Generationen im ersten Topf (Deckel 40) und 26 für die Pro-Bestellung (Deckel 30), zusammen 51.** `/balance` 4604,41 vor dem ersten und 4521,41 nach dem letzten Schritt (dazwischen liefen fremde Bestellungen; maßgeblich sind die Job-Antworten). PixelLab-IDs: A `ad01d7e4-cd4b-43e1-800d-43ccbc038ce3`, B `c2f6c696-9fde-4487-a13c-2db4e1133d86`, PRO `ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d`.
+
+Zwei Abweichungen von der Schätzung, beide nach oben: `/generate-image-v2` kostet **mit Referenzbild 15 statt 10**, und `/create-character-pro` kostet bei 168 **25, nicht 19** (die Preisliste nennt 19, die Endpunkt-Doku „10 bis 25“). Nie bestellt und im Skript gesperrt: Weg C, ein zweiter Textlauf (A2), Animationen auf A.
+
+Beide Animationen kosten 1,0 und passen auf die Faustformel oben (Kante² × Bildzahl unter 589.824): 172² × 12 = 355.008, 200² × 12 = 480.000. Die Grenze liegt bei 12 Bildern rechnerisch bei einem Canvas von 221 px. Die chibi-gedrungene Pro-Figur (125 px im 168er-Rahmen) lässt PixelLab kaum wachsen (172), die rahmenfüllende alte v3-Figur wuchs auf 216.
+
+### QS der Standfiguren gegen das Originalbild (jede Richtung in der 3×-Lupe)
+
+Beine/Füße je Richtung (S, SO, O, NO, N, NW, W, SW):
+
+| Weg | S | SO | O | NO | N | NW | W | SW |
+|---|---|---|---|---|---|---|---|---|
+| v3 168 alt (Monster-Probe) | **ja** (einzelner Fuß rechts unten unter dem Schwanz) | **ja** (Fuß rechts unten) | **ja** (zwei Standpunkte) | **ja** (zwei Beine) | **ja** (zwei Beine unter dem Lendenschurz) | **ja** | **ja** | **ja** |
+| A (v3 Text, scharf) | keine | keine | keine | keine | keine | keine | keine | keine |
+| B (Bild → Süd → v3-Referenz) | keine | keine | keine | keine | keine | keine | keine | keine |
+| **PRO 168** | keine | keine | keine | keine | keine | keine | keine | keine |
+
+| Kriterium | A: v3 Text | B: Bild → v3-Referenz | **PRO 168** |
+|---|---|---|---|
+| **Schlangenhaltung** | in allen acht: aufgerichteter Oberkörper auf einem großen Ring, Schwanzflosse hoch | in allen acht: Oberkörper auf doppelter Schlinge; die Lage der Schlinge wechselt je Richtung leicht | in allen acht: Oberkörper auf einer Schlinge. **Schönheitsfehler:** in Ost und West schaut gegenüber der großen Schwanzflosse eine zweite kleine Schwanzspitze mit Flosse aus der Schlinge (kein Fuß, liegt flach) |
+| **Silhouette gegen das Bild** | fern: gedrungener Drachen-Naga, breite Schlinge, keine wehenden Flossen | **am nächsten:** schlanker hoher Oberkörper, lange Arme, wehende Flossenbänder, schmale Kopfflossen | mittel: Chibi (großer Kopf, kurzer Rumpf), Stachelkamm und Kopfflossen da, die langen wehenden Flossenbänder fehlen |
+| **Farben** | zu hell und zu bunt (Blaugrün mit Leuchtpunkten, heller Bauch), orange Augen statt blau | trifft: sehr dunkles Schiefergrau-Blau, blasse Flossen, hellblaue Augen | trifft: dunkles Schieferblau, blasse Flossen; dazu leuchtend cyanfarbene Rippen- und Stirnstreifen, die das Bild so nicht hat (aus „bioluminescent“) |
+| **Merkmale** | Fischkopf mit Kamm, Klauen; freundlich-neutraler Ausdruck | Rippen, Klauenhände, glatter Alien-Kopf; Ausdruck ruhig, nicht böse; von hinten ein auffälliger Kranz heller Hüftflossen | **böse:** glühende blaue Augen mit Zornfalte, gefletschte Zähne, Klauen, Stacheln am Rücken |
+| **Stil neben dem Kanon** | v3-Stil: realistische Proportionen, viele Farbstufen (Bruch zum Kanon) | wie A, noch feiner; neben 80er-Figuren ein anderes Spiel | **Kanon-Stil:** Chibi, klare Flächen, schwarzer Umriss; wirkt wie eine größere Schwester der 80er-Figur |
+| **Arena-Größe** | bei Maßstab 1,0 Pixelrauschen | bei 1,0 kaum lesbar (dunkel, dünn), ab 1,5 gut | bei 1,0 lesbar (Augen, Umriss), bei 1,5 und 2,0 sauber |
+| **QS-Urteil** | Beine bestanden, Vorlage nicht getroffen: **keine Animation** | bestanden (vor dem Kurswechsel): eine Animation | **bestanden: eine Animation** |
+
+**Animationen (je 12 Bilder + Startbild, Süd):** In keinem Bild ein Bein. PRO: Schwanzflosse schwingt weit aus, Rumpf und Schlinge wiegen, Gesicht und Farben stabil, das letzte Bild schließt sauber ans erste an. B: sehr verhalten, fast nur die Schwanzflosse bewegt sich, und sie endet an anderer Stelle als sie beginnt (Schleife springt). Ein echtes Vorwärtsgleiten zeigt keine der beiden; die Figur bleibt am Platz und wogt, was für die Arena reicht, weil der Motor die Figur versetzt.
+
+### Antwort auf Chris’ Frage
+
+**Ja, Figuren ohne Beine gehen in 168, und zwar verlässlich: drei von drei Läufen dieser Probe blieben in allen acht Richtungen beinlos.** Entscheidend war nicht der Endpunkt, sondern die Beschreibung: der alte Kanon-Text („humanoid merman … tail instead of legs … full body“) lädt zu Beinen ein; der neue Text verbietet Beine und Füße ausdrücklich, beschreibt den Unterleib als EINEN Schlangenschwanz, der aufgerollt am Boden liegt, und lässt „humanoid“ und „merman“ weg. Der Schönheitsfehler der Pro-Figur (zweite Schwanzspitze in Ost/West) zeigt aber, dass die QS je Richtung nötig bleibt.
+
+### Empfehlung: fester Erzeugungsweg für 168
+
+**`/create-character-pro`, `image_size` 168×168, `create_from_concept` mit dem Originalbild, `template_id` custom, `view` low top-down** (der Kanon-Weg, nur größer). Er ist der einzige Weg, der das Bild direkt nimmt, im Stil unserer Figuren zeichnet und in Arena-Größe lesbar bleibt. In die Beschreibung gehören: (1) Charakter wie im Bild (hier: böse, glühende Augen, Zähne, Klauen, Stacheln), (2) bei beinlosen Wesen der Körperbau-Satz von oben, (3) „Chibi proportions like a small retro game sprite: big head, short compact torso“.
+
+| Kosten einer fertigen 168er-Figur | Basis | 12 Animationsrichtungen (walk/angriff/treffer/tod in Süd/Ost/Nord, je höchstens 12 Bilder) | **Summe** | Herkunft |
+|---|---:|---:|---:|---|
+| **PRO 168 (Empfehlung)** | 25,0 | 12 | **37** | Basis und eine Richtung gemessen, elf gerechnet |
+| B: Bild → Süd (generate-image-v2) → v3-Referenz | 19,0 | 12 | 31 | Basis und eine Richtung gemessen, elf gerechnet |
+| A: v3 nur Text (nimmt kein Bild) | 5,0 | 12 | 17 | Basis gemessen, keine Animation |
+| zum Vergleich Kanon 80, 16 Bilder | 10 | 12 bis 21 | 22 bis 31 | Ist vom 21.11. |
+
+Die 12 gelten nur, solange der Animations-Canvas unter 221 px bleibt und keine Animation mehr als 12 Bilder hat (heute hat der Kanon 16 für walk, angriff und tod). Gemessen ist bei PRO eine Richtung (Süd, Canvas 172); Angriff und Tod brauchen mehr Platz als Fortbewegung, dort kann der Canvas wachsen. Nach jeder Animationsbestellung `usage.generations` und Canvas prüfen.
+
+Weg B ist 6 Generationen billiger und dem Bild in Silhouette und Farbe am nächsten, liefert aber den v3-Stil (Bruch zum Kanon, in kleiner Arena-Größe schlecht lesbar) und ist nach Chris’ Kurswechsel ohnehin vom Tisch. Er bleibt als Beleg im Bogen.
+
+**Bedenken zur Empfehlung:** 37 Generationen je Figur sind 50 % mehr als der Kanon-Schnitt (24,5). Bei 4521 Generationen Guthaben sind das rund 120 fertige Figuren; der Bestand hat 367. Und 12 statt 16 Bilder je Animation heißt weniger flüssig als heute. Ob 168 in der Arena den Aufpreis wert ist, zeigt die Sichtprüfung am Spielstand (Lilithara und andere 168er im Bestand neben 80ern), die oben schon empfohlen ist.
+
+### Vorschlag für die Dauerregel (`docs/regeln/pixellab.md`, trägt die Projektleitung ein)
+
+> **Erst Standfigur, dann QS gegen das Originalbild, erst dann Animationen (Chris, 07.12.):** „sinnvoll wäre eh immer eine QS zu machen beim generieren BEVOR man dann in die animationen geht, also immer nur den stillstehenden charakter zeigen und animationen nur wenn der wirklich aussieht wie die vorlage.“ Ablauf für jede neue Figur: (1) nur die Standfigur bestellen (acht Richtungen), Vorlage ist das Originalbild des Spielers, nicht eine ältere Pixelfigur; (2) Bogen bauen: Originalbild links, acht Richtungen 1:1, jede Richtung in 3×-Lupe, Arena-Größe; (3) QS je Richtung: Körperform (bei beinlosen Wesen kein Bein, kein Fuß, auch kein einzelner, kein Stand auf zwei Punkten), Silhouette, Farben, Merkmale und Ausdruck wie im Bild, Stil wie der Kanon; (4) fällt eine Richtung durch, wird nicht animiert, sondern berichtet bzw. neu erzeugt; (5) erst nach bestandener QS (bei neuen Wegen oder Zweifeln: Freigabe am Bogen) die Animationen, und nach der ersten Richtung `usage.generations` und Canvas prüfen, bevor die übrigen elf bestellt werden.
+
 ## Dateien
 
 - `pixellab-stilprobe-figuren-07-12/vergleichsbogen.png`: Bogen (Zeilen Kanon / v3 / Pro Flash, 8 Richtungen in 2×, Lupe 3× Süd und Ost, Spielgröße auf dunklem Boden), gebaut mit `baue-vergleichsbogen.py`.
@@ -318,4 +407,6 @@ Vor einem Umstieg zwei Dinge, die kein oder wenig Guthaben kosten:
 - `bestelle-stilprobe.py`, `bestellung-v3.json`, `bestellung-proflash.json`: Bestellweg und Job-Antworten.
 - `pixellab-stilprobe-figuren-07-12/monster/`: Monster-Probe. `vergleichsbogen-monster.png` (gebaut mit `baue-monsterbogen.py`: 8 Richtungen 2×, Lupe 3× Ost/Nord/West, Spielgröße auf Arena-Boden, Walk-Filmstreifen Kanon und v3), `kanon/`, `v3/`, `v3-60/` (je acht Rotationen), `v3-walk-south/` (17 Bilder 108×108), `bestelle-monster.py`, `bestellung-v3-basis.json`, `bestellung-v3-walk.json`, `bestellung-v3-basis60.json`. 128er-Probe: `vergleichsbogen-128.png` (`baue-bogen-128.py`: Kanon, v3 in Originalgröße, v3 auf 80 gerechnet, Arena-Boden, Filmstreifen), `kanon-abyssalfin/`, `v3-128/`, `v3-128-walk-south/` (17 Bilder 168×168), `bestellung-v3-basis128.json`, `bestellung-v3-walk128.json`. Größen-Probe: `vergleichsbogen-groessen.png` (`baue-bogen-groessen.py`: Originalgröße, Arena-Spielgröße in drei Maßstäben, drei Filmstreifen), `v3-168/`, `v3-256/`, `v3-168-walk-south/` (13 Bilder 216×216), `v3-256-walk-south/` (17 Bilder 256×256), `bestellung-v3-basis168.json`, `bestellung-v3-basis256.json`, `bestellung-v3-walk168.json`, `bestellung-v3-walk256.json`.
 
-Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60, Abyssalfin v3 128, 168 und 256) sind nicht im Spiel.
+- `pixellab-stilprobe-figuren-07-12/beinlos-168/`: Probe „168 ohne Beine“. `vergleichsbogen-beinlos-168.png` und `lupe-pro.png`, `lupe-b.png`, `lupe-a.png`, `lupe-v3-168.png` (gebaut mit `baue-bogen-beinlos.py`), `portraet.jpg` (Originalbild), `kanon/`, `a/`, `b/`, `pro/` (je acht Rotationen), `b-sued/` (vier Süd-Kandidaten und `gewaehlt.png`), `b-walk-south/` (13 Bilder 200×200), `pro-walk-south/` (13 Bilder 172×172), `bestelle-beinlos.py`, `bestellung-a-basis.json`, `bestellung-b-sued.json`, `bestellung-b-basis.json`, `bestellung-walk-b.json`, `bestellung-pro-basis.json`, `bestellung-walk-pro.json`.
+
+Nichts davon liegt unter `public/sprites/figuren/` oder im Index `data/generated/figuren-sprites.json`; die Probe-Figuren (Amarie v3 und Pro Flash, Leviathan v3 und v3 60×60, Abyssalfin v3 128, 168 und 256, Abyssalfin 168 Weg A, Weg B und PRO) sind nicht im Spiel.
