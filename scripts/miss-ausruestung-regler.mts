@@ -26,7 +26,12 @@
 // SZENARIEN (je Stufe): `typisch` = Lager mit 2 Teilen je aufgestelltem Spieler, mit dem echten Wuerfel gewuerfelt,
 // verteilt mit `automatischAusruesten`; `beste` = Obergrenze: zwei Teile je Spieler, alle Affixe auf Hoechstwert, auf die
 // Disziplin eingeschraenkt (x1,5) und auf die Attribute mit dem groessten Matrixgewicht (der Deckel +8 greift);
-// `ki` = was die KI heute traegt: 2 Teile je Team (Stufe nach den Holztruhen-Chancen), verteilt mit `automatischAusruesten`.
+// `ki` = was die KI heute traegt: 2 Teile je Team (Stufe nach den Holztruhen-Chancen), verteilt mit `automatischAusruesten`;
+// `kader1` = "typischer Kader" des Bauplans (ein Teil je aufgestelltem Spieler); `einzeln` = ein Teil im ganzen Team.
+//
+// AUSWERTUNG: Hauptmass ist die BEREINIGTE Siegquote Phi(gepaarte Randverschiebung / Kontroll-Streuung innerhalb der Paarung),
+// weil im Spiegel in vielen Disziplinen der Sitz entscheidet (die rohe Quote klebt dann bei 50 %); `--roh` zeigt die rohe.
+// Ergebnis und Empfehlung: docs/design/ausruestung-regler-messung-07-12.md.
 //
 //   npx tsx scripts/miss-ausruestung-regler.mts [--spiele=8] [--regler=0.5,0.6,0.7,0.8,1] [--szenarien=typisch,ki,beste]
 //        [--beste-regler=1,0.7] [--disziplinen=a,b] [--json=pfad] [--ohne-cache|--cache-neu] [--selbsttest]
@@ -392,10 +397,34 @@ function auswerten(dateien: string[]) {
   const pct = (x: number) => `${(x * 100).toFixed(1)}`;
   // Nur Bedingungen, die in ALLEN Disziplinen gemessen sind (sonst waere das Mittel ueber verschiedene Mengen).
   const namen = Object.keys(alle[disz[0]!]!.bedingungen).filter((n) => disz.every((d) => alle[d]!.bedingungen[n]));
+  // BEREINIGTE SIEGQUOTE (Standard; `--roh` = W + 1/2 U mit Seitentausch). Im Spiegel entscheidet in vielen Disziplinen der SITZ
+  // (Basketball, Speed-Schach, Eiskunstlauf, Tennis, Staffel: Heim gewinnt die Kontrolle 40 von 40), die rohe Quote klebt dann bei
+  // 50 % und misst die Ausruestung nicht. Bereinigt (wie `bereinigt()` in miss-ausruestung-spiegel.mjs): Phi(mittlere gepaarte
+  // Randverschiebung / Streuung des Kontrollrands INNERHALB einer Paarung) = Siegwahrscheinlichkeit gegen ein gleich starkes Team
+  // ohne Sitzvorteil (Normalnaeherung). SE nach der Delta-Methode. Mini-DM (FFA, Ausruestung wandert ueber alle vier Sitze): roh.
+  const ROH = args.includes("--roh");
+  const JE_PAARUNG = Number(args.find((a) => a.startsWith("--spiele="))?.slice(9) ?? "8");
+  const sigmaInnen = (k: number[]) => {
+    let qs = 0, fg = 0;
+    for (let i = 0; i < k.length; i += JE_PAARUNG) {
+      const t = k.slice(i, i + JE_PAARUNG); const m = mittel(t);
+      qs += t.reduce((a, b) => a + (b - m) ** 2, 0); fg += t.length - 1;
+    }
+    return Math.sqrt(qs / Math.max(1, fg)) || 1;
+  };
+  const phi = (x: number) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const PHI = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2); return 0.5 * (1 + (x >= 0 ? y : -y)); };
+  const quoteVon = (d: string, name: string): [number, number] => {
+    const r = alle[d]!; const e = r.bedingungen[name]!;
+    if (ROH || !r.kontrolleRaender || !e.raender) return [mittel(e.punkte), se(e.punkte)];
+    const sig = sigmaInnen(r.kontrolleRaender);
+    const z0 = mittel(e.raender) / sig;
+    return [PHI(z0), phi(z0) * se(e.raender) / sig];
+  };
   const zeile = (name: string) => {
     // Gepoolt: jede Disziplin gleich gewichtet (Mittel der Disziplin-Quoten), SE aus den Disziplin-SE.
-    const q = disz.map((d) => mittel(alle[d]!.bedingungen[name]!.punkte));
-    const s = disz.map((d) => se(alle[d]!.bedingungen[name]!.punkte));
+    const q = disz.map((d) => quoteVon(d, name)[0]);
+    const s = disz.map((d) => quoteVon(d, name)[1]);
     const pool = mittel(q);
     const poolSe = Math.sqrt(s.reduce((a, b) => a + b * b, 0)) / disz.length;
     const delta = mittel(disz.flatMap((d) => alle[d]!.bedingungen[name]!.delta));
