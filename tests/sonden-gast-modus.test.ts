@@ -53,7 +53,7 @@ describe("Gast-Modus der Sonden", () => {
   });
 
   it("der Messcache-Schluessel trennt alt, sym und die alte Sonde ohne Feld", () => {
-    const basis = { disziplin: "tennis", motor: "node", skriptVersion: "test/1" };
+    const basis = { disziplin: "tennis", motor: "node" as const, skriptVersion: "test/1" };
     const ohne = messSchluessel({ ...basis, parameter: { spiele: 24, schalter: [] } }).hash;
     const sym = messSchluessel({ ...basis, parameter: { spiele: 24, gastModus: "sym", schalter: [] } }).hash;
     const alt = messSchluessel({ ...basis, parameter: { spiele: 24, gastModus: "alt", schalter: [] } }).hash;

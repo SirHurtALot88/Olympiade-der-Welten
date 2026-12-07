@@ -140,7 +140,7 @@ function population(spieleListe) {
 // -----------------------------------------------------------------------------------
 const browser = NODE ? null : await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 let nodeSeite = null;
-let zeilen = [], fehler = [];
+const zeilen = [], fehler = [];
 try {
   let seite;
   if (NODE) {
