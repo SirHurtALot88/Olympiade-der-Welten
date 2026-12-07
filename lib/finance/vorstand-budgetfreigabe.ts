@@ -559,11 +559,17 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const umschicht = gedeckelt ? Math.max(-maxHinZuTransfer, Math.min(maxHinZuGehalt, zustand.umschichtung)) : 0;
   transferGesamt -= umschicht;
 
-  let transferFrei = Math.max(0, Math.min(cash, transferGesamt - ausgegebenTransfer));
-  if (gedeckelt && lockerungAktiv && !alle) transferFrei = Math.min(transferFrei, Math.max(0, cash - boden));
-  if (gedeckelt && alle) {
-    transferFrei = Math.min(transferFrei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
-  }
+  const transferFreiFuer = (gesamt: number): number => {
+    let frei = Math.max(0, Math.min(cash, gesamt - ausgegebenTransfer));
+    if (gedeckelt && lockerungAktiv && !alle) frei = Math.min(frei, Math.max(0, cash - boden));
+    if (gedeckelt && alle) {
+      frei = Math.min(frei, Math.max(0, cash - ALLES_PUFFER_ANTEIL * (Math.max(0, anfangskasse) + verkaeufe)));
+    }
+    return frei;
+  };
+  let transferFrei = transferFreiFuer(transferGesamt);
+  // Stand VOR dem Umschichten: Basis fuer den Kaderpflicht-Boden (sonst frisst der Zuschlag die Umschichtung wieder auf).
+  const transferFreiVorUmschicht = transferFreiFuer(transferGesamt + umschicht);
   const gesperrt = Math.max(0, cash - transferFrei);
   const prozent = Math.round(wirksamerAnteil * 100);
   const grund = !gedeckelt
@@ -581,6 +587,7 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const sonderGehalt = gedeckelt ? Math.max(0, Math.min(zustand.sonderGehalt ?? 0, Math.max(0, basis - gehaltBudget0))) : 0;
   const gehaltGesamt = gedeckelt ? gehaltBudget0 + umschicht + sonderGehalt : Math.max(basis, gehaltsSumme);
   let gehaltFrei = Math.max(0, gehaltGesamt - gehaltsSumme);
+  const gehaltFreiVorUmschicht = Math.max(0, gehaltGesamt - umschicht - gehaltsSumme);
   const gehaltGrund = !gedeckelt
     ? "Saison 1: Gehaltsbudget voll freigegeben."
     : gehaltsQuote >= 1
@@ -602,8 +609,9 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const zuschlag = gedeckelt
     ? kaderpflichtZuschlag({ kaderIst, kaderMin, kaderOpt, platzAbloese: platz.fee, platzGehalt: platz.salary, cash, notruecklage: ruecklageErg.ruecklage, bisOpt })
     : { abloese: 0, gehalt: 0 };
-  const basisFreiAbloese = transferFrei;
-  const basisFreiGehalt = gehaltFrei;
+  // Boden auf dem Stand VOR dem Umschichten: die Umschichtung kommt oben drauf bzw. geht ab (1 C Transfer = 1 C Jahresgehalt).
+  const basisFreiAbloese = transferFreiVorUmschicht;
+  const basisFreiGehalt = gehaltFreiVorUmschicht;
   const kpAbloese = Math.max(0, zuschlag.abloese - basisFreiAbloese);
   const kpGehalt = Math.max(0, zuschlag.gehalt - basisFreiGehalt);
   if (kpAbloese > 0.004) {

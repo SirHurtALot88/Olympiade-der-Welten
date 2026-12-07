@@ -95,5 +95,49 @@
    "tod-east.png",
    "tod-north.png"
   ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/blood-cook-brutta/",
+  "dateien": {
+   "angriff-east.png": {
+    "job": "72397a16-439f-4362-84ad-62c33796c346",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-north.png": {
+    "job": "ea92fca8-ee51-432e-9efc-24fa4a739827",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square, head does not turn: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "angriff-south.png": {
+    "job": "bcc6eb1a-5574-4a94-9ff5-1a09ca9ba590",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "generationen": 2.0,
+    "action_description": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, grinning, then returns to the starting pose. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-east.png": {
+    "job": "33c33947-dd5e-4f94-9269-89f09beb5fae",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-north.png": {
+    "job": "535b5e2e-a105-4aaa-a347-6ab268d7c414",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off."
+   },
+   "treffer-south.png": {
+    "job": "3cb182e5-6068-4988-9d7c-0d35b69f7802",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, growling. Only a small white impact flash, nothing else flies off."
+   }
+  }
  }
 }

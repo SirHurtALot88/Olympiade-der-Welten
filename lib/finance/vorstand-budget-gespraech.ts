@@ -350,9 +350,12 @@ export function beurteileBudgetWahl(gameState: GameState, teamId: string, wahl: 
       urteil = "ablehnung";
     }
   }
-  const wirksam: BudgetWahl = urteil === "zustimmung" ? wahl : BUDGET_VORSCHLAG;
+  // Die Aufteilung ist keine Verhandlungssache (kein Preis, kein Gewicht, geht nicht ins Urteil), sondern freie Wahl innerhalb der Grenze:
+  // sie wirkt auch bei Ablehnung/Gegenangebot auf den gezeigten Stand (den Vorschlag) und wird mit unterschrieben.
+  const umschichtungVorschlag = Math.max(standVorschlag.umschichten.moeglichVon, Math.min(standVorschlag.umschichten.moeglichBis, wahl.umschichtung));
+  const wirksam: BudgetWahl = urteil === "zustimmung" ? wahl : { ...BUDGET_VORSCHLAG, umschichtung: Math.abs(umschichtungVorschlag) > 1e-9 ? umschichtungVorschlag : 0 };
   const { gameState: nach } = wendeWahl(gameState, teamId, wirksam, "mensch");
-  const stand = urteil === "zustimmung" ? berechneVorstandBudgetStand(nach, teamId) : standVorschlag;
+  const stand = urteil === "zustimmung" || Math.abs(wirksam.umschichtung) > 1e-9 ? berechneVorstandBudgetStand(nach, teamId) : standVorschlag;
   const alles = wirksam.ambition === "alles" && stand.alleAufEineKarte.aktiv;
   const amb = alles ? "alles" : wirksam.ambition;
   const folge =

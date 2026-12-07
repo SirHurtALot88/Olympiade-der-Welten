@@ -113,5 +113,19 @@
    "tod-east.png",
    "tod-north.png"
   ]
+ },
+ "reparatur_blut_qs_07_12": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung geloescht und an dieselbe Gruppe neu bestellt)",
+  "grund": "Blut-QS 07.12. (docs/design/blut-qs-07-12.md): eingebackenes Blut bzw. roter Treffer-Effekt entfernt, Tod in Kreaturfarbe",
+  "alter_stand": "docs/design/blut-qs-07-12/alt/camille/",
+  "dateien": {
+   "treffer-south.png": {
+    "job": "4df6cf97-70b9-465c-a52a-5143d4b18516",
+    "animation_group_id": "03e88d23-a868-4b9b-9158-be1191ec2182",
+    "generationen": 1.0,
+    "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies, her black cloak swirling. Only a small white impact flash, nothing else flies off."
+   }
+  }
  }
 }
