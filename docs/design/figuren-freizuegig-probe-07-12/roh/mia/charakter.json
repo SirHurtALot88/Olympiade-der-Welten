@@ -1,0 +1,25 @@
+{
+  "id": "a3fef3c7-3190-453e-b2ea-374083650406",
+  "name": "Mia, a Sprinter of race Demon, archetype Whore/Suc...",
+  "prompt": "Mia, a Sprinter of race Demon, archetype Whore/Succubus. A confident, powerful, cool athletic demon woman with a lean muscular build and defined abs, long straight dark red hair, two large curved black horns, large dark red bat-like membrane wings, wearing a skimpy black leather bra top with crossing straps over a bare toned midriff and a short black leather loincloth skirt with straps, black leather wrist cuffs and a black necklace. She holds a human skull in one raised hand, the other hand on her hip. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+    "width": 80,
+    "height": 80
+  },
+  "directions": 8,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "tags": [
+    "mia-probe"
+  ],
+  "created_at": "2026-12-07T12:00:30.538954+00:00",
+  "job": {
+    "id": "900af6e6-e368-4aab-aed1-555472b14141",
+    "status": "completed",
+    "usage": {
+      "type": "generations",
+      "generations": 10.0
+    }
+  }
+}

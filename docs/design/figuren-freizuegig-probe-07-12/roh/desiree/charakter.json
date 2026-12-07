@@ -1,0 +1,25 @@
+{
+  "id": "3f05ed38-5895-4598-9c90-e3ff2f8edbef",
+  "name": "Desiree, a Tactician of race Human, archetype Whor...",
+  "prompt": "Desiree, a Tactician of race Human, archetype Whore. A confident, powerful, cool young woman with long wavy windswept platinum-blonde hair, red lips, gold hoop earrings and a black choker, wearing a leopard-print bikini top and leopard-print hot pants with a black studded leather belt, bare toned midriff and bare legs, an open black leather biker jacket worn unzipped over the bikini top, gold bracelets, black ankle boots. Self-assured stance, chin up. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+    "width": 80,
+    "height": 80
+  },
+  "directions": 8,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "tags": [
+    "desiree-probe"
+  ],
+  "created_at": "2026-12-07T11:57:13.964651+00:00",
+  "job": {
+    "id": "9a9187c0-296a-438f-a506-f1acba5737f6",
+    "status": "completed",
+    "usage": {
+      "type": "generations",
+      "generations": 10.0
+    }
+  }
+}
