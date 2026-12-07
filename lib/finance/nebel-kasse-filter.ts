@@ -395,3 +395,42 @@ export function nebelKasseFuerSnapshots(snapshots: SeasonSnapshotRecord[], gameS
 export function nebelKasseSaisonKonflikt(vomClient: Pick<GameState, "nebelKasse">, vomServer: Pick<GameState, "season">): boolean {
   return vomClient.nebelKasse != null && vomClient.nebelKasse.seasonId !== vomServer.season?.id;
 }
+
+/**
+ * Antworten der KI-Routen (`market-plan-apply`, `roster-fill`, `picks-run`, Vorschauen) tragen Kasse vorher/nachher je KI-Team. Fuer Teams, die der
+ * Betrachter nicht verwaltet, wird jede Zahl unter einem Kassen-Schluessel (`cash*`, `*Cash*`, `*Kasse*`) durch die Stufenzahl ersetzt; Eintraege
+ * unterhalb einer Team-Zeile erben deren `teamId`. Bei Nebel aus oder ohne fremde Teams kommt dieselbe Referenz zurueck.
+ */
+export function nebelKasseFuerAntwort<T>(antwort: T, gameState: Pick<GameState, "teams" | "seasonState" | "season" | "scenarioMeta">, ownerId: string | null | undefined): T {
+  if (isScoutingNebelAus(gameState)) return antwort;
+  const seasonId = gameState.season?.id;
+  if (!seasonId) return antwort;
+  const fremd = new Set(fremdeTeamIds(gameState, ownerId));
+  if (fremd.size === 0) return antwort;
+  const kassenSchluessel = /^cash|Cash|Kasse/;
+  const gehe = (wert: unknown, teamId: string | null): unknown => {
+    if (Array.isArray(wert)) {
+      let geaendert = false;
+      const neu = wert.map((x) => {
+        const y = gehe(x, teamId);
+        if (y !== x) geaendert = true;
+        return y;
+      });
+      return geaendert ? neu : wert;
+    }
+    if (wert && typeof wert === "object") {
+      const obj = wert as Record<string, unknown>;
+      const eigeneId = typeof obj.teamId === "string" ? obj.teamId : teamId;
+      let kopie: Record<string, unknown> | null = null;
+      for (const [schluessel, x] of Object.entries(obj)) {
+        let y: unknown = x;
+        if (typeof x === "number" && Number.isFinite(x) && eigeneId && fremd.has(eigeneId) && kassenSchluessel.test(schluessel)) y = kasseStufenwert(x, eigeneId, seasonId);
+        else if (x && typeof x === "object") y = gehe(x, eigeneId);
+        if (y !== x) (kopie ??= { ...obj })[schluessel] = y;
+      }
+      return kopie ?? wert;
+    }
+    return wert;
+  };
+  return gehe(antwort, null) as T;
+}

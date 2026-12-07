@@ -32,6 +32,7 @@ import {
 } from "@/lib/persistence/foundation-save-mode";
 import { buildScenarioMeta } from "@/lib/persistence/scenario-meta";
 import type { PersistedSaveGame, PersistenceService, SaveSummary } from "@/lib/persistence/types";
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
 import { refreshTeamObjectiveState } from "@/lib/board/team-season-objectives-service";
 import { setTeamCaptain } from "@/lib/morale/team-captain-service";
 import { buildContractNegotiationDraft } from "@/lib/market/contract-negotiation-preview";
@@ -417,7 +418,8 @@ export async function PUT(request: Request) {
   const schreibBesitzer = await resolveAuthoritativeWriteOwnerId();
   const rehydratedGameState = uebernehmeServerKassen(
     uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState),
-    existing.gameState,
+    // Fehlen dem Server Ziele oder Vertrauen eines Teams (altes Spiel ohne Server-Refresh), ergaenzt er sie selbst; Body-Werte fremder Teams gelten nie.
+    ergaenzeVorstandsStaende(existing.gameState),
     schreibBesitzer,
   );
   const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);

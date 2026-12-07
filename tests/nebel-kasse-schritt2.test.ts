@@ -155,3 +155,26 @@ describe("Nebel-Kasse Schritt 2 und 3", () => {
     expect(v.byTeamId.get("FRA")!.kasse!.exakt).toBe(false);
   });
 });
+
+import { nebelKasseFuerAntwort } from "@/lib/finance/nebel-kasse-filter";
+import { ergaenzeVorstandsStaende } from "@/lib/board/vorstand-staende-ergaenzen";
+
+describe("Nebel-Kasse: KI-Antworten und Vorstandsstaende neuer Spiele", () => {
+  it("Antwort der KI-Routen: Kasse fremder Teams als Stufe, eigene exakt", () => {
+    const antwort = { teams: [{ teamId: "CHR", cashBefore: 123.4, cashAfter: 120.1 }, { teamId: "K1", cashBefore: 140.1, cashAfter: 130.9, candidates: [{ cashAfter: 131.5, cost: 9.2 }] }] };
+    const neu = nebelKasseFuerAntwort(antwort, zustand(), "user_local");
+    expect(neu.teams[0]).toBe(antwort.teams[0]);
+    expect(neu.teams[1]!.cashBefore).toBe(kasseStufenwert(140.1, "K1", "season-2"));
+    expect(neu.teams[1]!.candidates[0]!.cashAfter).toBe(kasseStufenwert(131.5, "K1", "season-2"));
+    expect(neu.teams[1]!.candidates[0]!.cost).toBe(9.2);
+    expect(nebelKasseFuerAntwort(antwort, zustand(true), "user_local")).toBe(antwort);
+  });
+
+  it("Ohne Ziele und Vertrauen: ergaenzeVorstandsStaende ruehrt vorhandene nicht an, ergaenzt nur fehlende", () => {
+    const z = zustand();
+    // alles vorhanden: gleiche Referenz
+    z.seasonState.teamSeasonObjectives = z.teams.map((t) => ({ seasonId: "season-2", teamId: t.teamId, objectiveId: "x" })) as never;
+    z.seasonState.boardConfidence = Object.fromEntries(z.teams.map((t) => [t.teamId, 50])) as never;
+    expect(ergaenzeVorstandsStaende(z)).toBe(z);
+  });
+});

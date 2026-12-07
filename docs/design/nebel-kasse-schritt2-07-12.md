@@ -31,6 +31,11 @@ Betrachter = angemeldete Sitzung (`resolveSessionOwnerId`, ohne Login der lokale
 - **Kauf-Antwort:** `POST /api/transfermarkt/buy` liefert `gameStateAfter` jetzt über `spielstandFuerBrowser` und `nebelKasseFuerBrowser`. Alle anderen Routen geprüft (`compactFoundationInitialGameState`/`gameState` in Antworten): nur `singleplayer-state` und diese.
 - **Anzeige:** Steht ein Team im Marker, zeigt `finanzSichtFuerTeam` immer die Spanne.
 
+## Neues Spiel und KI-Antworten (07.12., Nachbesserung 2)
+
+- **Neues Spiel:** `lib/board/vorstand-staende-ergaenzen.ts` (`ergaenzeVorstandsStaende`) legt Ziele und Vertrauen aller Teams auf dem Server an, wenn sie fehlen (`refreshTeamObjectiveState` auf exakten Kassen, dieselbe Rechnung wie vorher im Browser; Unterschiede entstehen nur, wo der Browser Stufenkassen sähe). Aufgerufen im neuen-Spiel-Weg vor dem Draft-Start (Fehler dort nie fatal) und im PUT (fremde Teams ohne Server-Stand bekommen Server-Werte, nie Body-Werte). Test `tests/nebel-kasse-neues-spiel.test.ts`: 32 Teams mit Zielen und Vertrauen, Round-Trip unverändert, KI-Neigung nie null.
+- **KI-Routen:** `market-plan-apply`, `roster-fill`, `picks-run` liefern Kassenzahlen (`cash*`, `*Cash*`) nicht verwalteter Teams nur als Stufenzahl (`nebelKasseFuerAntwort`). Offen: Vorschau-Routen (`market-plan-preview`, Lineup-/Transfermarkt-KI-Vorschauen) nicht einzeln geprüft.
+
 ## Bewusst offen (ehrlich dokumentiert)
 
 - **Ligabezogene Ziele des eigenen Teams** im Browser rechnen mit Stufenwerten fremder Teams (Anzeige; gebucht wird serverseitig). **„AI Turn simulieren“** (Teams erweitert) schreibt eine auf Stufen gerechnete Zusammenfassung in `gameState.logs`.

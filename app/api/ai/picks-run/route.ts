@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { nebelKasseFuerAntwort } from "@/lib/finance/nebel-kasse-filter";
 
 import { AI_PICKS_RUN_CONFIRM_TOKEN } from "@/lib/ai/ai-picks-run-contract";
 import { runAiPicksExecutePreview } from "@/lib/ai/ai-picks-run-service";
@@ -168,7 +169,8 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json(result);
+    // Nebel-Kasse (07.12.): Kasse vorher/nachher nicht verwalteter Teams nur als Stufe.
+    return NextResponse.json(freshSaveForScope ? nebelKasseFuerAntwort(result, freshSaveForScope.gameState, scopeOwnerId) : result);
   } catch (error) {
     if (error instanceof LigaDraftLaeuftFehler) {
       return NextResponse.json({ error: error.code }, { status: error.httpStatus });
