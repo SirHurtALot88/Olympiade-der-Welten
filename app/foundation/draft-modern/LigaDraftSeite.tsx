@@ -36,7 +36,7 @@ import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
-import { betragC, de, draftKopfSchluessel } from "./draft-format";
+import { betragC, de, draftKopfSchluessel, naechsterPickText } from "./draft-format";
 import { klickAuswahlOderProfil, nameKlickAuswahlUndProfil } from "@/app/foundation/shared/klickregel";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
@@ -302,7 +302,7 @@ export default function LigaDraftSeite({
     if (mein?.art === "mensch") {
       return {
         label: "Vor zu meinem Pick",
-        title: `KI pickt · Pick ${ansicht.picks + 1 + ansicht.anzeigeVersatz}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
+        title: `KI pickt · Pick ${naechsterPickText(ansicht)}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
         statusClass: "is-warning",
         onClick: () => void aktionen.kiHintergrund(),
       };

@@ -31,7 +31,7 @@ import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalt
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -149,7 +149,7 @@ export function Kopfleiste({
     <>
       <div className="rd">
         <b>{vorbei ? "Draft beendet" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
-        <small>{vorbei ? `${a.picks} Picks` : `Pick ${a.picks + 1 + a.anzeigeVersatz} · schwächstes Team zuerst`}</small>
+        <small>{vorbei ? `${a.picks} Picks` : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
       </div>
       <div className="kette" data-testid="draft-kette">
         {a.kette.map((c) => {
@@ -251,7 +251,7 @@ function FavKarte({
   rang: number;
   grund?: LigaDraftPickGrund;
   zustand?: "pick" | "raus";
-  pickNr?: number | null;
+  pickNr?: string | null;
   konflikt?: boolean;
   aktiv?: boolean;
   onClick?: () => void;
@@ -263,7 +263,7 @@ function FavKarte({
     <button
       type="button"
       className={`fk e${rang}${zustand ? ` ${zustand}` : ""}${konflikt ? " konf" : ""}${aktiv ? " an" : ""}`}
-      data-st={zustand === "pick" && pickNr ? `PICK ${pickNr}` : undefined}
+      data-st={zustand === "pick" && pickNr ? pickNr : undefined}
       onClick={onClick}
       title={aktiv ? "Ausgewählt · nochmal klicken öffnet das Profil" : "Klick wählt aus"}
       aria-pressed={aktiv ? true : undefined}
@@ -362,7 +362,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
         ) : meinZug ? (
           <span className="tag go">Du bist dran · kein Zeitlimit</span>
         ) : zeig ? (
-          <span className="tag g">Pick {zeig.eintrag.pickNr ?? ""}</span>
+          <span className="tag g">Pick {rundePick(zeig.eintrag, a.anzeigeVersatz)}</span>
         ) : teamArt?.autoPick ? (
           <span className="tag go">Auto-Draft</span>
         ) : (
@@ -384,7 +384,7 @@ export function AmZug({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | null }) 
               rang={i + 1}
               grund={gruende[i]}
               zustand={gewaehlt ? (gewaehlt === id ? "pick" : "raus") : undefined}
-              pickNr={zeig?.eintrag.pickNr}
+              pickNr={zeig ? rundePick(zeig.eintrag, a.anzeigeVersatz) : null}
               konflikt={konflikte.has(id)}
               aktiv={k.wahl === id}
               onClick={() => (gewaehlt === id ? k.profil(id) : k.klick(id))}
@@ -420,12 +420,12 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
         {folge.map((z, i) => {
           const sk = z.art === "mensch" ? sitzKlasse(z.ownerId) : "";
           const ich = z.teamId === a.mein?.teamId;
-          const nr = a.picks + 2 + a.anzeigeVersatz + i;
+          const nr = rundePick(z, a.anzeigeVersatz);
           if (z.art === "mensch" && !z.automatisch) {
             const vorgemerkt = ich && k.wahl ? spielerName(k, k.wahl) : null;
             return (
               <div key={`${z.teamId}-${i}`} className={`nx ${ich ? "ich" : sk}`}>
-                <span className="nr t">#{nr}</span>
+                <span className="nr t">{nr}</span>
                 <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
                 <span className="tx">
                   <b>{ich ? `Du · ${k.teamName(z.teamId)}` : `${sitzName(z.ownerId)} · ${k.teamName(z.teamId)}`}</b>
@@ -438,7 +438,7 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
           const top = z.top3 ?? [];
           return (
             <button type="button" key={`${z.teamId}-${i}`} className={`nx${k.schau === z.teamId ? " an" : ""}`} onClick={() => k.setSchau(k.schau === z.teamId ? null : z.teamId)}>
-              <span className="nr t">#{nr}</span>
+              <span className="nr t">{nr}</span>
               <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
               <span className="tx">
                 <b>{k.teamName(z.teamId)}</b>
@@ -486,7 +486,7 @@ export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | nul
         const sk = t?.art === "mensch" ? sitzKlasse(t.ownerId) : "";
         return (
           <span key={e.nr} className={`tc ${sk}${i === 0 && zeig ? " neu" : ""}`}>
-            <span className="nr t">#{e.pickNr}</span>
+            <span className="nr t">{rundePick(e, k.ansicht.anzeigeVersatz)}</span>
             <Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} />
             <b className="drf-pl" role="link" title="Vergeben · Klick öffnet das Profil" onClick={() => { if (e.playerId) k.profil(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b>
             <small>{k.teamKuerzel(e.teamId)}</small>
@@ -702,7 +702,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
             const gehalt = z?.item.salary ?? info?.gehalt ?? 0;
             return (
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}`} onClick={() => { if (e.playerId) k.profil(e.playerId); }} title="Vergeben · Klick öffnet das Profil" data-testid="draft-pick-zeile">
-                <b className="t" style={{ color: "var(--stumm)" }}>#{e.pickNr}</b>
+                <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
                 <span className="t">{e.quelle === "nachzug" ? "N" : e.runde}</span>
                 <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
                 <span className="nm"><b>{k.teamName(e.teamId)}</b><small>{pickHerkunft(e)}</small></span>
