@@ -185,9 +185,9 @@
   font-size: 0.8em;
   color: var(--bc-stumm);
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Sichtprüfung 07.12.: Untertitel („Grenze 20 % der Planeinnahmen“) umbrechen statt mit „…“ zu enden. */
+  white-space: normal;
+  line-height: 1.1;
 }
 .fin .kre-kz .kre-bk {
   margin-top: 0.4em;

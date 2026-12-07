@@ -17,6 +17,7 @@ import {
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { BcMoralGesicht } from "@/components/foundation/broadcast";
+import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import {
   ATTRIBUT_LABEL,
@@ -780,7 +781,7 @@ function HeatmapTafel({
                             aria-pressed={an}
                             {...bind(zellenTipp(c, z, z.eignungHeute, mass))}
                           >
-                            <b className="t">{fm(wertC)}</b>
+                            <b className={`t ${mass === "luft" ? "" : deltaKlasse(wertC, 0.005)}`}>{fm(wertC)}</b>
                             <span>{KURZ[c.hauptAttribut]} 60 %</span>
                             {best ? <em className="bm">★ Beste</em> : null}
                             {an ? <em className="gm">Gewählt</em> : null}

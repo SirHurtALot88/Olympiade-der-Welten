@@ -34,7 +34,7 @@ type Hoehepunkte = "kauf" | "verkauf" | "guv";
 type TeamSortierung = "vol" | "ein" | "net";
 
 const ART_TEXT: Record<DealArt, [string, string]> = { kauf: ["Kauf", "g"], verkauf: ["Verkauf", "go"], abgang: ["Abgang", "w"] };
-const DEAL_COLS = "4.5rem minmax(0,1fr) 5.2rem 10.6rem 4.7rem 4rem 4.4rem 4.9rem 7.4rem";
+const DEAL_COLS = "4rem minmax(0,1fr) 5.2rem 9.6rem 4.7rem 4rem 4.4rem 4.9rem 7.4rem";
 const KADER_COLS = "3.2rem minmax(0,1fr) 13rem 5rem 4.4rem 4.8rem 5.4rem";
 
 function Portrait({ url, klein = true, name }: { url: string | null; klein?: boolean; name: string }) {

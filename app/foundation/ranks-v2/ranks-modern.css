@@ -87,7 +87,7 @@
 .rk-team { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
 .rk-team img, .rk-team .ph { width: 1.6em; height: 1.6em; border-radius: 0.3em; object-fit: cover; flex: none; border: 1px solid var(--bc-linie); }
 .rk-team .ph { display: grid; place-items: center; font-size: 0.6em; color: var(--bc-leise); background: var(--bc-flaeche-3); }
-.rk-team b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-team b { font-weight: 600; min-width: 0; line-height: 1.05; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .rk-sz { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
 .rk-sz .po { width: 1.75em; height: 1.75em; border-radius: 0.3em; object-fit: cover; flex: none; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-3); display: grid; place-items: center; font-size: 0.7em; color: var(--bc-leise); }
 .rk-sz b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -111,7 +111,7 @@
 
 /* Matrix: Spalten laufen ohne Lücke (die Zelle hat den Rand), damit die Tönung je Bereich als durchgehendes Band steht. */
 .rk-thw { flex: none; position: sticky; top: 0; z-index: 5; background: var(--bc-flaeche-2); border-bottom: 1px solid var(--bc-linie); }
-.rk-mx .rk-gk, .rk-mx .rk-th, .rk-mx .rk-tz { display: grid; grid-template-columns: 2.5em minmax(8.5em, 2.2fr) repeat(5, minmax(2.5em, 1fr)) repeat(20, minmax(1.9em, 1fr)); column-gap: 0; align-items: center; padding: 0 0.6em; width: 100%; }
+.rk-mx .rk-gk, .rk-mx .rk-th, .rk-mx .rk-tz { display: grid; grid-template-columns: 2.5em minmax(9.5em, 2.2fr) repeat(5, minmax(2.5em, 1fr)) repeat(20, minmax(1.9em, 1fr)); column-gap: 0; align-items: center; padding: 0 0.6em; width: 100%; }
 .rk-mx .rk-th { position: static; height: 3.5em; align-items: end; padding-bottom: 0; border-bottom: 0; font-size: 0.72em; }
 .rk-mx .rk-th > .m:first-child, .rk-mx .rk-tz > .rg { padding-right: 0.2em; }
 .rk-mx .rk-th button.tm, .rk-mx .rk-tz > .rk-team { padding-right: 0.5em; }

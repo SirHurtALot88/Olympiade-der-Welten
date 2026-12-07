@@ -1101,9 +1101,13 @@
   font-size: calc(0.78 * var(--tsu));
   line-height: 1.05;
   color: var(--bc-leise);
-  white-space: nowrap;
+  /* Sichtprüfung 07.12. (1710 px): Name bricht auf zwei Zeilen um statt mit „…“ zu enden. */
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .tsm-dz.e .w b {
   color: var(--tsm-elite);

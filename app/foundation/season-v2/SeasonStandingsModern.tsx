@@ -455,7 +455,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
 
   const abstandZelle = (z: Zeile) => {
     const a = abstandZumFuehrer(z, ligaDerZeile(z));
-    return <span className="bc-t ssm-abst" data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
+    return <span className={`bc-t ssm-abst bc-delta ${a != null && a > 0 ? "bc-minus" : "bc-null"}`} data-bc-tip={a == null ? undefined : `${a} Pkt hinter dem Tabellenführer`}>{z.points == null ? "–" : a == null ? "–" : `−${ZAHL.format(a)}`}</span>;
   };
 
   const bilanzZelle = (z: Zeile) => {

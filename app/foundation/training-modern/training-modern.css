@@ -523,11 +523,17 @@
 .te-ziel,
 .te-reha {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+/* Sichtprüfung 07.12.: Zähler im Kopf der Tafel („1 von 11“) behält seine Breite. */
+.te-tafel__kopf > span {
+  flex: none;
+  text-overflow: clip;
 }
 .te-reha {
   color: var(--bc-leise);
