@@ -82,7 +82,7 @@ Anlass, Chris am 07.12., wörtlich: „kennst du das spiel football executive 27
 3. **Gewichte je Vorstandscharakter** (Leistung / Preis-Leistung / Wertentwicklung / Einsatz): Antreiber 55/15/10/20, Kaufmann 40/25/20/15, Kassenwart 30/30/30/10.
 4. **Saison 1: der Draft zählt als Transferphase, anzeigen ja, Vertrauen nein.**
 5. **Andere Teams sehen den Rang der Transferphase, keine Einzelurteile.**
-Technik: Stempel `seasonState.transferBilanzRegel` (`lib/resolve/transfer-bilanz-regel.ts`, nie die Variable abfragen), Rückweg `OLY_TRANSFER_BILANZ=aus` (ab nächster Saison keine Wirkung, die Bilanz bleibt Anzeige), Notbremse `=aus-sofort` (nichts mehr rechnen, buchen, zeigen), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Rechnung `lib/board/transfer-bilanz.ts`, Datensatz `seasonState.transferBilanzen` (gezeigt = gebucht), Wirkung als Vorstandsziel `vorstand-transfer-bilanz` (nur Vertrauens-Delta, `lib/board/transfer-bilanz-ziel.ts`).
+Technik: Stempel `seasonState.transferBilanzRegel` (`lib/resolve/transfer-bilanz-regel.ts`, nie die Variable abfragen), Rückweg `OLY_TRANSFER_BILANZ=aus` (ab dem nächsten gewerteten Spieltag keine Wirkung, die Bilanz bleibt Anzeige), Notbremse `=aus-sofort` (nichts mehr rechnen, buchen, zeigen), neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel. Rechnung `lib/board/transfer-bilanz.ts`, Datensatz `seasonState.transferBilanzen` (gezeigt = gebucht), Wirkung als Vorstandsziel `vorstand-transfer-bilanz` (nur Vertrauens-Delta, `lib/board/transfer-bilanz-ziel.ts`).
 
 ## Arena-Einnahmen und Medaillen (Chris, 22.11.)
 

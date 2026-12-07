@@ -716,6 +716,14 @@ function DetailSicht({
                           </div>
                         );
                       }
+                      if (z.ausfallTage?.includes(tag)) {
+                        return (
+                          <div key={i} className="ez verl">
+                            {kopf}
+                            <small>verletzt</small>
+                          </div>
+                        );
+                      }
                       return (
                         <div key={i} className="ez aus">
                           {kopf}

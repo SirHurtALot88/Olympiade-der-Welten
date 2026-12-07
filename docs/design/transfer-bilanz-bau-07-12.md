@@ -44,7 +44,7 @@ PR #1998). Branch `claude/transfer-bilanz-bau-07-12`, Wertung der Disziplinen un
   Ergebnisse und Kader.
 * **Was der Stempel schaltet:** nur die **Wirkung aufs Vertrauen**. „alt“ heißt: Bilanz wird gerechnet, abgelegt und gezeigt, bucht aber nichts
   (Anzeige mit dem Hinweis „nur Anzeige“). So sieht ein laufender Spielstand die Halbzeit-Bilanz schon in dieser Saison.
-* **Rückweg** `OLY_TRANSFER_BILANZ=aus` (ab der nächsten Saison keine Wirkung mehr; gebuchte Wirkung bleibt), **Notbremse** `=aus-sofort`
+* **Rückweg** `OLY_TRANSFER_BILANZ=aus` (ab dem nächsten gewerteten Spieltag keine Wirkung mehr, die Bilanz bleibt Anzeige; ist die Halbzeit schon gebucht, fällt ihre Wirkung mit dem Ende-Urteil ohne Wirkung wieder weg), **Notbremse** `=aus-sofort`
   (nichts mehr einfrieren, rechnen, buchen; ab dem nächsten Buchen; bereits abgelegte Bilanzen bleiben sichtbar). Nur Server (compose + `.env`).
 * **Fingerabdruck:** die Regel berührt die Wertung der Disziplinen nicht; kein `rhoJeSpiel`, kein HUD-Wert, keine Soll-Datei.
 

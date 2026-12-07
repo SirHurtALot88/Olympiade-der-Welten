@@ -2970,6 +2970,8 @@ export type TransferBilanzZeile = {
   sollPpJeEinsatz: number | null;
   ppJeC: number | null;
   ausfallSpieltage: number;
+  /** Die Spieltage (1-basiert), an denen der Spieler verletzt fehlte; fehlt das Feld, gab es keinen. */
+  ausfallTage?: number[];
   kaderRangPp: number | null;
   kaderRangOvrKauf: number | null;
   kaderGroesse: number;

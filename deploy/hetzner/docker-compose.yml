@@ -262,7 +262,7 @@ services:
       OLY_LIGA_DRAFT_MODUS: ${OLY_LIGA_DRAFT_MODUS:-}
       # ruhm-regel (lib/resolve/ruhm-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
-      # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
     volumes:
       - oly-data:/app/data/persistence

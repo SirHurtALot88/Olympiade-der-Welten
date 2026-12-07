@@ -91,11 +91,14 @@ export function stufenKurz(stufe: TransferBilanzStufe): string {
 /** Titel und Text der Inbox-Meldung. */
 export function meldungTexte(r: TransferBilanzRecord): { titel: string; text: string } {
   const halb = r.anlass === "halbzeit";
-  const titel = halb ? `Halbzeit-Bilanz: deine ${r.zeilen.length === 1 ? "Neuzugang" : `${r.zeilen.length} Neuzugänge`}` : "Schlussbilanz: deine Neuzugänge";
-  const zeilen = r.zeilen
-    .slice(0, 5)
-    .map((z) => `${z.playerName}: ${z.einsaetze} Einsätze, ${stufenKurz(z.stufe)}`)
+  const titel = halb
+    ? `Halbzeit-Bilanz: ${r.zeilen.length === 1 ? "dein Neuzugang" : `deine ${r.zeilen.length} Neuzugänge`}`
+    : `Schlussbilanz: ${r.zeilen.length === 1 ? "dein Neuzugang" : "deine Neuzugänge"}`;
+  const stufen = r.zeilen
+    .slice(0, 6)
+    .map((z) => `${z.playerName.replace(/^Blood Cook /, "")} ${stufenKurz(z.stufe)}`)
     .join(" · ");
-  const text = `${gesamtSatz(r).replace(/<\/?b>/g, "")} ${zeilen ? `(${zeilen})` : ""} Transferphase: ${stufenKurz(r.gesamt.stufe)}${r.rang.liga ? `, Rang ${r.rang.liga} von ${r.rang.ligaVon} in der Liga` : ""}. ${vertrauenSatz(r)}`;
+  const rang = r.rang.liga ? ` Rang ${r.rang.liga} von ${r.rang.ligaVon} in der Liga.` : "";
+  const text = `${gesamtSatz(r).replace(/<\/?b>/g, "")} ${stufen ? `${stufen}.` : ""} Transferphase: ${stufenKurz(r.gesamt.stufe)}.${rang} ${vertrauenSatz(r)}`;
   return { titel, text };
 }

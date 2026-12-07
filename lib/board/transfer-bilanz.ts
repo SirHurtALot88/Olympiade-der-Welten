@@ -232,7 +232,7 @@ export function transferBilanzAnlassFuer(gameState: GameState, matchdayId: strin
   return null;
 }
 
-function ausfallSpieltage(gameState: GameState, teamId: string, playerId: string, gespielt: number): number {
+function ausfallSpieltage(gameState: GameState, teamId: string, playerId: string, gespielt: number): number[] {
   const { ids } = spieltagsIndizes(gameState);
   const tage = new Set<number>();
   for (const e of gameState.seasonState.injuryEvents ?? []) {
@@ -243,7 +243,8 @@ function ausfallSpieltage(gameState: GameState, teamId: string, playerId: string
     const bis = bisIdx > von ? bisIdx : von + 1;
     for (let i = von + 1; i <= bis && i < gespielt; i += 1) tage.add(i);
   }
-  return tage.size;
+  // 1-basierte Spieltags-Nummern, aufsteigend.
+  return [...tage].map((i) => i + 1).sort((a, b) => a - b);
 }
 
 type Einsatzstand = { n: number; pp: number; teambeste: number; top10: number; eintraege: SeasonPlayerPointLedgerEntry[] };
@@ -332,7 +333,6 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
   const ergebnisse: TransferBilanzRecord[] = [];
   const istMensch = (teamId: string) => Boolean(gameState.teams.find((t) => t.teamId === teamId)?.humanControlled);
   for (const team of ersteAlle) {
-    if (nurTeamIds && !nurTeamIds.has(team.teamId)) continue;
     const { charakter } = gespraechCharakter(gameState, team.teamId);
     const gewichte = TRANSFER_BILANZ_GEWICHTE[charakter];
     const mensch = istMensch(team.teamId);
@@ -351,7 +351,8 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
         const n = r.stand.n;
         const ppJe = n > 0 ? r.stand.pp / n : null;
         const soll = n >= TRANSFER_BILANZ_MINDEST_EINSAETZE ? sollFuer(r.nz.playerId, mwKauf) : null;
-        const ausfall = ausfallSpieltage(gameState, team.teamId, r.nz.playerId, gespielt);
+        const ausfallTage = ausfallSpieltage(gameState, team.teamId, r.nz.playerId, gespielt);
+        const ausfall = ausfallTage.length;
         const einsatzSoll = schnitt != null && r.imTeam > 0 ? schnitt * Math.max(0.1, 1 - ausfall / r.imTeam) * (r.imTeam / Math.max(1, gespielt)) : null;
 
         const leistung = ppJe != null && soll != null && soll > 0 ? klemme(50 + (100 * (ppJe - soll)) / soll) : null;
@@ -394,6 +395,7 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
           sollPpJeEinsatz: soll != null ? r2(soll) : null,
           ppJeC: r.ppJeC != null ? r2(r.ppJeC) : null,
           ausfallSpieltage: ausfall,
+          ...(ausfall > 0 ? { ausfallTage } : {}),
           kaderRangPp: rangPp >= 0 ? rangPp + 1 : null,
           kaderRangOvrKauf: erw?.kaderRang ?? null,
           kaderGroesse: erw?.kaderGroesse ?? (kaderGroesse.get(team.teamId) ?? 0),
@@ -484,7 +486,8 @@ export function rechneTransferBilanzen(gameState: GameState, eingang: TransferBi
       alleVon: mitUrteil.length,
     };
   }
-  return ergebnisse;
+  // Der Rang gilt ueber ALLE Teams; ausgegeben wird nur, was verlangt ist (`nurTeamIds`).
+  return nurTeamIds ? ergebnisse.filter((e) => nurTeamIds.has(e.teamId)) : ergebnisse;
 }
 
 /* ============================================================ Buchung im Spieltagsweg */

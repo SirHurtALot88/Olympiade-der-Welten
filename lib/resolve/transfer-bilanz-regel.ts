@@ -16,7 +16,8 @@
  *
  * SCHALTER `OLY_TRANSFER_BILANZ` (nur Server, compose + `deploy/hetzner/.env`):
  *   nicht gesetzt | "neu" | "an"      Wirkung aufs Vertrauen (Standard)
- *   "alt" | "aus" | "0" | "false"     ab der naechsten Saison KEINE Wirkung mehr (Bilanz bleibt als Anzeige)
+ *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag KEINE Wirkung mehr (Bilanz bleibt als Anzeige; eine schon gebuchte
+ *                                   Halbzeit-Wirkung faellt dann mit dem Ende-Urteil ohne Wirkung wieder weg)
  *   "aus-sofort"                      NOTBREMSE: keine Bilanz, keine Buchung, keine Anzeige, ab dem naechsten Buchen
  * Jeder Rechenweg fragt `transferBilanzWirktFuer(gameState, matchdayId)`, nie die Variable.
  */

@@ -116,6 +116,15 @@ describe("Transfer-Bilanz: Rechnung", () => {
     expect(a.bilanzwert).not.toBe(k.bilanzwert);
   });
 
+  it("der Rang gilt ueber alle Teams, auch wenn nur ein Team ausgegeben wird", () => {
+    const { gs, tage, team } = baue();
+    const alle = rechneTransferBilanzen(gs, { anlass: "halbzeit", matchdayId: tage[9]!, now: "t" });
+    const eins = rechneTransferBilanzen(gs, { anlass: "halbzeit", matchdayId: tage[9]!, now: "t" }, new Set([team.teamId]));
+    expect(eins).toHaveLength(1);
+    expect(eins[0]!.rang).toEqual(alle.find((r) => r.teamId === team.teamId)!.rang);
+    expect(alle).toHaveLength(gs.teams.length);
+  });
+
   it("verkaufter Neuzugang bleibt mit seinem Stand in der Liste", () => {
     const { gs, tage, team } = baue();
     const verkauft = gs.rosters.find((r) => r.teamId === team.teamId && r.joinedSeasonId === gs.season.id)!;
@@ -123,6 +132,26 @@ describe("Transfer-Bilanz: Rechnung", () => {
     const [b] = rechneTransferBilanzen(ohne, { anlass: "halbzeit", matchdayId: tage[9]!, now: "t" }, new Set([team.teamId]));
     expect(b!.zeilen).toHaveLength(4);
     expect(b!.zeilen.find((z) => z.playerId === verkauft.playerId)!.verkauft).toBe(true);
+  });
+});
+
+describe("Transfer-Bilanz: Verletzung", () => {
+  it("Ausfall-Spieltage stehen mit ihrer Nummer im Datensatz und senken das Einsatz-Soll nicht unter null", () => {
+    const { gs, tage, team } = baue();
+    const spieler = gs.rosters.find((r) => r.teamId === team.teamId && r.joinedSeasonId === gs.season.id)!.playerId;
+    const mit = {
+      ...gs,
+      seasonState: {
+        ...gs.seasonState,
+        injuryEvents: [{ eventId: "e1", seasonId: gs.season.id, matchdayId: tage[3]!, teamId: team.teamId, playerId: spieler, fatigueBefore: 50, riskPercent: 10, roll: 1, result: "injured" as const, unavailableUntil: tage[5]!, timestamp: "t" }],
+      },
+    } as GameState;
+    const [b] = rechneTransferBilanzen(mit, { anlass: "halbzeit", matchdayId: tage[9]!, now: "t" }, new Set([team.teamId]));
+    const z = b!.zeilen.find((x) => x.playerId === spieler)!;
+    expect(z.ausfallTage).toEqual([5, 6]);
+    expect(z.ausfallSpieltage).toBe(2);
+    const ohne = rechneTransferBilanzen(gs, { anlass: "halbzeit", matchdayId: tage[9]!, now: "t" }, new Set([team.teamId]))[0]!.zeilen.find((x) => x.playerId === spieler)!;
+    expect(ohne.ausfallTage).toBeUndefined();
   });
 });
 
@@ -305,5 +334,41 @@ describe("Transfer-Bilanz: Postfach", () => {
     expect(meine.targetParams.panel).toBe("transfer-bilanz");
     // KI-Teams (nicht menschlich) bekommen keine Meldung.
     expect(items.some((i) => i.teamId === teams[2]!.teamId)).toBe(false);
+  });
+});
+
+describe("Transfer-Bilanz: lebendes Vertrauen", () => {
+  it("das gebuchte Delta steht im lebenden Vertrauen und wird nicht doppelt gezaehlt", async () => {
+    const { buildTeamObjectiveOverview, refreshTeamObjectiveState } = await import("@/lib/board/team-season-objectives-service");
+    const basis = baue();
+    const { tage, team } = basis;
+    // Hohes Ausgangsvertrauen, damit die Rechnung nicht an der Untergrenze 1 klemmt.
+    const gs = { ...basis.gs, teamIdentities: basis.gs.teamIdentities.map((i) => (i.teamId === team.teamId ? { ...i, boardConfidence: 9 } : i)) } as GameState;
+    const gebucht = bucheTransferBilanzNachSpieltag(gs, tage[9]!, "t");
+    const delta = transferBilanzGebucht(gebucht, team.teamId);
+    // Ein Delta, das auf eine Stelle rundet, damit der Vergleich eindeutig ist: wir setzen die Halbzeit-Buchung von Hand auf Volltreffer.
+    const rec = gebucht.seasonState.transferBilanzen!.find((r) => r.teamId === team.teamId)!;
+    const stark = {
+      ...gebucht,
+      seasonState: {
+        ...gebucht.seasonState,
+        transferBilanzen: gebucht.seasonState.transferBilanzen!.map((r) =>
+          r === rec ? { ...r, gesamt: { ...r.gesamt, stufe: 5 as const }, vertrauen: { ...r.vertrauen, wirkt: true, gebuchtGesamt: 0.15, saisonSumme: 0.3 } } : r,
+        ),
+      },
+    } as GameState;
+    const ohne = { ...gebucht, seasonState: { ...gebucht.seasonState, transferBilanzen: [] } } as GameState;
+    const vorher = buildTeamObjectiveOverview(ohne).boardConfidence[team.teamId]!.value;
+    const nachher = buildTeamObjectiveOverview(stark).boardConfidence[team.teamId]!.value;
+    expect(nachher - vorher).toBeGreaterThan(0.04);
+    expect(nachher - vorher).toBeLessThanOrEqual(0.2 + 1e-9);
+    // Der Eintrag steht in den Zielen, mit Status open und ohne Geld; ein zweites Auffrischen aendert den Wert nicht.
+    const frisch = refreshTeamObjectiveState(stark);
+    const eintrag = frisch.seasonState.teamSeasonObjectives!.find((o) => o.teamId === team.teamId && o.objectiveId === "vorstand-transfer-bilanz")!;
+    expect(eintrag.status).toBe("open");
+    expect(eintrag.boardConfidenceDelta).toBe(0.15);
+    expect(eintrag.rewardCash ?? 0).toBe(0);
+    expect(refreshTeamObjectiveState(frisch).seasonState.boardConfidence![team.teamId]!.value).toBe(frisch.seasonState.boardConfidence![team.teamId]!.value);
+    void delta;
   });
 });
