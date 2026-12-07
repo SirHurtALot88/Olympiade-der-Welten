@@ -20,7 +20,7 @@ const WORKFLOW = readFileSync(join(ROOT, ".github/workflows/server-wartung.yml")
 describe("auto-deploy.sh: gescheiterter Build wird wiederholt", () => {
   it("entscheidet nach dem zuletzt ERFOLGREICH gebauten Stand, nicht nur nach HEAD", () => {
     expect(DEPLOY).toContain('STAND_DATEI="${OLY_DEPLOY_STAND_DATEI:-/var/lib/oly-deploy/oly-app-gebaut}"');
-    expect(DEPLOY).toContain('if [ "$LOCAL" = "$REMOTE" ] && [ "$GEBAUT" = "$REMOTE" ]; then');
+    expect(DEPLOY).toContain('if [ "$LOCAL" = "$REMOTE" ] && [ "$GEBAUT" = "$REMOTE" ]');
   });
 
   it("schreibt den Stand nur nach erfolgreichem Build und drosselt Wiederholungen auf einmal je Stunde", () => {
@@ -126,5 +126,43 @@ describe("GHCR-Image statt Server-Build (29.11., 3,7 GB RAM)", () => {
     expect(WARTUNG_CODE).toContain("OLY_DEPLOY_LOKAL_BAUEN");
     expect(WARTUNG_CODE).toContain("pull oly-app");
     expect(WARTUNG_CODE).toContain('TAG="sha-$(git rev-parse HEAD)"');
+  });
+});
+
+describe("lec-app: GHCR-Image statt Server-Build (07.12.2026)", () => {
+  const LEC_WF = readFileSync(join(ROOT, ".github/workflows/lec-image.yml"), "utf8");
+  const COMPOSE = readFileSync(join(ROOT, "deploy/hetzner/docker-compose.yml"), "utf8");
+  const IMAGE = "ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app";
+  const CODE = DEPLOY.split("\n").filter((z) => !z.trim().startsWith("#")).join("\n");
+
+  it("Workflow baut bei LEC-Pushes auf main und taggt den letzten LEC-Commit", () => {
+    expect(LEC_WF).toMatch(/^on:\n  push:\n    branches: \[main\]\n    paths:/m);
+    expect(LEC_WF).toContain('"apps/LEC/**"');
+    expect(LEC_WF).toMatch(/^permissions:\n  contents: read\n  packages: write/m);
+    expect(LEC_WF).toContain(IMAGE);
+    expect(LEC_WF).toContain("git log -1 --format=%H -- apps/LEC");
+    expect(LEC_WF).toContain(":sha-${{ steps.stand.outputs.sha }}");
+    expect(LEC_WF).toContain("context: apps/LEC");
+  });
+
+  it("Compose kennt das Image und behaelt den build-Block als Notweg", () => {
+    expect(COMPOSE).toContain(`image: ${IMAGE}:main`);
+    expect(COMPOSE).toMatch(/lec-app:\n[\s\S]*?\n    build:\n      context: \.\.\/\.\.\/apps\/LEC/);
+  });
+
+  it("auto-deploy rechnet denselben LEC-Commit aus, zieht das Image und baut nur im Notweg", () => {
+    expect(CODE).toContain('git log -1 --format=%H "$REMOTE" -- apps/LEC');
+    expect(CODE).toContain('docker pull "${LEC_IMAGE_REPO}:${tag}"');
+    expect(CODE).toContain("OLY_DEPLOY_LEC_LOKAL_BAUEN");
+    // der lokale Build steht nur noch in lec_app_lokal_bauen
+    expect(CODE.match(/compose build --pull lec-app/g)?.length).toBe(1);
+    expect(CODE.indexOf("compose build --pull lec-app")).toBeGreaterThan(CODE.indexOf("lec_app_lokal_bauen() {"));
+    expect(CODE.indexOf("compose build --pull lec-app")).toBeLessThan(CODE.indexOf("lec_app_aus_ghcr() {"));
+  });
+
+  it("ein wartender LEC-Deploy haelt den stillen Ausstieg auf, ein gescheiterter wird hoechstens stuendlich wiederholt", () => {
+    expect(CODE).toMatch(/if \[ "\$LOCAL" = "\$REMOTE" \] && \[ "\$GEBAUT" = "\$REMOTE" \] && ! lec_offen; then/);
+    expect(CODE).toContain('[ $(( $(date +%s) - ${zeit:-0} )) -lt 3600 ]');
+    expect(CODE).toContain('echo "$LEC_SOLL" > "$LEC_STAND_DATEI"');
   });
 });

@@ -181,6 +181,13 @@ kein Fehlversuch). Rückfall: `OLY_DEPLOY_LOKAL_BAUEN=1` in `deploy/hetzner/.env
 GitHub-Repository-Variablen (`vars.OLY_…`). Einmalig für Chris: Paket auf public stellen. Alles Weitere:
 `docs/design/deploy-ghcr-29-11.md`.
 
+**LEC (lec-app) ebenso seit 07.12.2026.** Vorher baute der Server LEC bei jedem LEC-Merge selbst (`npm ci` + `next build`, gut 3,5 Minuten
+Volllast); LEC und Olympiade waren dann spürbar langsam. Jetzt baut `.github/workflows/lec-image.yml` bei Pushes auf `apps/LEC/**` das Image
+`ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app` mit Tag `sha-<letzter Commit unter apps/LEC>`; `auto-deploy.sh` rechnet denselben Commit
+aus, zieht per `docker pull`, setzt `:main` darauf und erzeugt den Container neu. Eigener Stand in `/var/lib/oly-deploy/lec-app-gebaut`, Warten
+bis 20 Minuten, danach (oder bei „denied“, Paket privat) baut der Server einmal selbst; Fehlschlag höchstens stündlich neu. Rückfall:
+`OLY_DEPLOY_LEC_LOKAL_BAUEN=1` in `deploy/hetzner/.env`. Einmalig für Chris: Paket `lec-app` auf public stellen.
+
 ## Platz auf dem Server: Aktueller Stand der Blocker (Kurzfassung, Verlauf in `docs/CLAUDE-ALT.md`)
 
 Dockers und Containerds Datenwurzel liegen seit 16.11. auf dem Hetzner-Volume (`/mnt/HC_Volume_106761772`); wer "no space left on device" sieht, prüft zuerst
