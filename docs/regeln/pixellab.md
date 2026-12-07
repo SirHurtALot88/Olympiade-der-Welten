@@ -122,6 +122,26 @@ animationen geht, also immer nur den stillstehenden charakter zeigen und animati
 - Animationskosten bleiben das Maß: eine Animation darf je Richtung nur 1 Generation kosten (Chris, 07.12.: „wichtig ist nur
   dass die animationen pro richtung immer 1 kosten! das ist das teure am ende!“). Messgrundlage und Grenzen je Größe:
   `docs/design/pixellab-stilprobe-figuren-07-12.md`.
+- **Größe: 80×80 Chibi bleibt Standard** (Chris, 07.12., nach der 168er-Probe: „ok bleib beim alten chibi look mit 80px“).
+  168 über `create-character-pro` ist erprobt (Basis 25, Animation 1 je Richtung bei 12 Bildern), aber nur für Ausnahmen wie
+  echte Nahaufnahmen; v3 nicht für Figuren (nimmt kein Bild als Vorlage).
+- **Ausdruck wie im Bild:** Ist das Originalbild brutal, blutig oder böse, wird die Figur genauso gebaut (Chris, 07.12.:
+  „bitte auch so brutal bauen wie auf dem bild“) – ausdrücklich in den Prompt schreiben, in der QS prüfen, nicht „brav“.
+
+## Figuren: Eigenheiten des Charakters in Figur und Bewegung (Chris, 07.12.)
+
+Wörtlich: „die charaktere haben ihre eigenheiten und diese soll man auch in der fertigen figur oder ihren angriffen
+bewegungen etc wiederfinden“.
+
+- **Vor jeder Bestellung die Eigenheiten aus Bild und Namen sammeln** (Markenzeichen, Requisit, Gimmick, Wortspiel im Namen,
+  Haltung). Beispiel: Jolia Noireclair („noir éclair“) trägt ein schwarzes Eclair und wirft es im Angriff; Korgo Velvetmane
+  Gehstock und Zigarre; Kaelthra den blutigen Kadaver; Morphobrick besteht aus Bausteinen.
+- **Standfigur:** die Markenzeichen müssen in allen Richtungen sichtbar sein (QS-Punkt).
+- **Animationen:** Angriff, Treffer, Tod und, wo es passt, Walk greifen die Eigenheit auf (Eclair-Wurf, Stockhieb und
+  Zigarrenrauch, Kadaver als Waffe, Zerfall in Bausteine beim Tod) statt generischer Bewegungen. Die Aktionsbeschreibung je
+  Animation steht vor der Bestellung im Doku-Abschnitt der Figur.
+- Was die Engine nicht als Sprite-Animation abbilden kann (z. B. ein fliegendes Wurfgeschoss), wird als Requisite/VFX
+  vorgeschlagen; Requisiten und VFX sind frei bestellbar.
 
 ## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
 
