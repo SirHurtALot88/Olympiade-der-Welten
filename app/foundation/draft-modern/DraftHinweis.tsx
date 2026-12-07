@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { fehlerText } from "./draft-format";
+import { budgetWartetText, fehlerText } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
 import "./draft-hinweis.css";
 
@@ -116,8 +116,25 @@ export function DraftHinweis({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(baueDraftPostKoerper({ saveId, teamId, aktion: "startwahl", stand: ansicht.stand, roomContext, extra: { wahl } })),
       });
-      const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; error?: string; ansicht?: LigaDraftAnsicht | null };
+      const daten = (await antwort.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+        ansicht?: LigaDraftAnsicht | null;
+        wartetAuf?: string[];
+      };
       if (!antwort.ok || daten.success === false) {
+        // BUDGET-TOR (07.12., Chris: „schon hängen wir vorm draft“): Saison 1 wartet auf die Budget-Unterschrift. Fehlt die eigene,
+        // öffnet der Hinweis den Draft-Bereich — dort steht das Budget-Gespräch als Tor vor dem ersten Pick. Fehlen nur andere,
+        // sagt er, auf wen er wartet, statt einen Fehlercode zu zeigen.
+        if (daten.error === "budget_vereinbarung_fehlt") {
+          const wartet = Array.isArray(daten.wartetAuf) ? daten.wartetAuf : [];
+          if (wartet.includes(teamId)) {
+            onOeffnen();
+            return;
+          }
+          setFehler(budgetWartetText(wartet));
+          return;
+        }
         setFehler(fehlerText(daten.error));
         return;
       }
