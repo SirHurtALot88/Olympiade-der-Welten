@@ -232,6 +232,8 @@ dialog li{margin:6px 0}
 .mcard.fckarte .mfuss{grid-column:1/-1;margin-top:-2px;min-width:0}
 .mcard>*{min-width:0}.mcard .mname,.mcard .mname a{white-space:normal;overflow-wrap:anywhere}.mcard .mkey{min-width:0;max-width:100%;overflow:hidden}
 .mwarum{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mcard.fckarte .mwarum{display:block;-webkit-line-clamp:unset;overflow:visible;margin-top:4px}
+.mcard.fckarte .mtags{margin-top:2px}
 .mhype{margin-top:3px}
 .mcard.fckarte .mact{margin-top:8px}.mcard.fckarte .mact>.btn{flex:1 1 auto;justify-content:center}
 .mcard .mmini{font-size:11px;line-height:1.35;color:var(--mut);margin-top:4px;white-space:nowrap}
@@ -1065,23 +1067,73 @@ function fcKnoepfe(s,g,F,ENT){const e=ENT.get(s.appid)||{};
 /* Handy-Karten im Forecast (Chris 06.12.: „sieht auf dem Handy noch nicht so gut aus“): kompakt, Gründe in einer Zeile,
    Knöpfe nebeneinander über die ganze Breite, rechts groß der Tipp. */
 const kurzName=t=>{const a=String(t).split(/[:(]/)[0].trim();return a.length>24?a.slice(0,a.lastIndexOf(' ',23)>8?a.lastIndexOf(' ',23):23)+' …':a;};
-function warumKurz(o){const f=fit(o),P=D.profil;const plus=f.plus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(x=>kurzName(x.name));
-  const minus=f.minus.map(x=>kurzName(x.name)).concat(f.steamWarn?[`Steam unter ${P.fit.steamSchwelle} %`]:[]).concat(f.lern?['ähnlich wie Abgelehntes']:[]);
-  return (plus.length||minus.length)?`<div class="mwarum">${plus.length?`<span style="color:var(--green)">✓ ${esc(plus.join(' · '))}</span>`:''}${minus.length?` <span style="color:var(--red)">✗ ${esc(minus.join(' · '))}</span>`:''}</div>`:'';}
 function fcKarten(l,F,ENT,inListe){return `<div class="mlist mt">${l.map(o=>{const s=o.fc,g=inListe.get(s.appid),f=fit(o),p=pct(o.steam),t=tipp(o);return `<div class="mcard fckarte"><div class="mcv">${coverHtml(o,false)}</div>
     <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="small"><b>${esc(relText(s))}</b>${relAbstand(s)?` · ${esc(relAbstand(s))}`:''}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}${p!=null&&nrev(o.steam)?` · ${f0(p)} % positiv`:''}</div>
     <div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div></div>
     <div class="mright"${tipAttr(tippTip(o))}><div class="mbig" style="color:${passFarbe(t)}">${t}</div><div class="small">Tipp</div><div class="mmini">Passt ${f.v}<br>Hype ${hypeVon(o)}</div></div>
-    <div class="mfuss">${warumKurz(o)}<div class="small mhype">${esc(hypeText(o))}</div><div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
+    <div class="mfuss">${steamTagZeile(o)}<div class="mwarum">${esc(scoutBericht(o))}</div><div class="small mhype">${esc(hypeText(o))}</div><div class="acts mact">${fcKnoepfe(s,g,F,ENT)}${s.kommend&&!s.preis?'':`<span class="mkey">${keyZelle(o)}</span>`}</div></div></div>${state.fcAblehnen===s.appid?`<div class="mcard ablehnen">${fcAblehnInhalt(s)}</div>`:''}`;}).join('')||'<p class="small">Kein Spiel passt zu dieser Auswahl.</p>'}</div>`;}
 let mobilVorher=null;window.addEventListener('resize',()=>{const m=MOBIL();if(mobilVorher!==null&&m!==mobilVorher&&typeof render==='function')render();mobilVorher=m;});
 
 /* ============================ EMPFEHLUNGEN & GAME FORECAST ============================ */
 /* Chris 05.12.: eigener Reiter mit Genre- und Tag-Auswahl; dasselbe als Game Forecast für neue und kommende Spiele, inkl. Steam-Wishlist. */
-const TAGREGELN=[['rundentaktik',/turn-based|tactical|tactics|rundenbasiert/],['builds',/deckbuild|roguelike|roguelite|arpg|loot|card battler|auto battler|character customization|build/],
-  ['begleiter',/party-based|crpg|squad|jrpg/],['manager',/management|manager|tycoon|esports/],['stats',/management|grand strategy|economy|statistic|simulation|sports/],
-  ['direktkampf',/action rpg|hack (&|and) slash|souls-?like|action combat|character action/],['sandbox',/sandbox|colony sim|city builder|open world survival/],
-  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/]];
-const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGREGELN.filter(([,rx])=>rx.test(s)).map(([k])=>k);};
+/* Chris 07.12.: Merkmale nur aus GENAUEN Steam-Tags. Vorher suchte ein Wortteil-Muster, und „Tactical“ (taktischer Shooter) wurde zu
+   „Taktische Rundenkämpfe“, „Character Customization“ (Aussehen) zu „Charakterentwicklung“, „Inventory Management“ zu „Manager“. */
+const TAGREGELN=[
+  ['rundentaktik',['Turn-Based Tactics','Turn-Based Combat','Turn-Based Strategy','Turn-Based','Tactical RPG']],
+  ['builds',['Deckbuilding','Roguelike Deckbuilder','Roguelite','Roguelike','Action Roguelike','Traditional Roguelike','Loot','Looter Shooter','Card Battler','Auto Battler','Action RPG','Strategy RPG','Tactical RPG','CRPG','Party-Based RPG','JRPG','RPG']],
+  ['begleiter',['Party-Based RPG','CRPG','JRPG']],
+  // Manager heißt bei Chris: scouten, entwickeln, kaufen, verkaufen. „Management“ allein steht auch an Tower-Defense-, Aufbau- und Fahrspielen.
+  ['manager',s=>s.has('sports management')||(s.has('management')&&['sports','soccer','football (soccer)','football (american)','basketball','hockey','baseball','motorsport','esports','trading','tycoon'].some(x=>s.has(x)))],
+  ['stats',['Management','Sports Management','Grand Strategy','Economy','4X']],
+  ['direktkampf',['Action RPG','Hack and Slash','Souls-like','Character Action Game']],
+  ['sandbox',['Sandbox','Colony Sim','City Builder','Open World Survival Craft']],
+  ['pixel',['Pixel Graphics','Cute']],['pvp',['PvP','Competitive','MOBA']],['rhythmus',['Rhythm']]];
+const merkmaleAusTags=t=>{const s=new Set((t||[]).map(x=>String(x).toLowerCase()));return TAGREGELN.filter(([,l])=>typeof l==='function'?l(s):l.some(x=>s.has(x.toLowerCase()))).map(([k])=>k);};
+/* Scouting-Bericht (Chris 07.12.: „deine Kommentare müssen passen wie ein FM Scouting Report“): was das Spiel ist, nur aus Steam-Tags,
+   dann was für und gegen Chris spricht, dann ein Urteil. Nie ein Merkmal behaupten, das kein Tag hergibt. */
+const SCOUT_KERN=[['Turn-Based Tactics','Rundentaktik-Spiel'],['Tactical RPG','Taktik-RPG'],['CRPG','klassisches Rollenspiel'],['Party-Based RPG','Party-Rollenspiel'],['JRPG','JRPG'],
+  ['Souls-like','Soulslike'],['Action RPG','Action-Rollenspiel'],['Roguelike Deckbuilder','Deckbuilder-Roguelike'],['Deckbuilding','Deckbuilder'],['Card Battler','Kartenspiel'],
+  ['Action Roguelike','Action-Roguelike'],['Roguelite','Roguelite'],['Roguelike','Roguelike'],['Sports Management','Sportmanager'],['Management','Management-Spiel'],
+  ['Colony Sim','Kolonie-Simulation'],['City Builder','Aufbauspiel'],['Grand Strategy','Grand-Strategy-Spiel'],['4X','4X-Strategiespiel'],['Turn-Based Strategy','Runden-Strategiespiel'],
+  ['RTS','Echtzeit-Strategiespiel'],['Strategy','Strategiespiel'],['Looter Shooter','Looter-Shooter'],['Hero Shooter','Hero-Shooter'],['Extraction Shooter','Extraction-Shooter'],
+  ['FPS','Ego-Shooter'],['Third-Person Shooter','Third-Person-Shooter'],['Shooter','Shooter'],['Hack and Slash','Hack-and-Slay'],['Fighting','Prügelspiel'],['Racing','Rennspiel'],
+  ['Sports','Sportspiel'],['Metroidvania','Metroidvania'],['Platformer','Jump’n’Run'],['Puzzle','Puzzlespiel'],['Visual Novel','Visual Novel'],['Survival Horror','Survival-Horror'],
+  ['Open World Survival Craft','Survival-Crafting-Spiel'],['Survival','Survival-Spiel'],['Sandbox','Sandbox-Spiel'],['Simulation','Simulation'],['RPG','Rollenspiel'],
+  ['Adventure','Adventure'],['Action','Actionspiel'],['Casual','Casual-Spiel'],['Tower Defense','Tower-Defense-Spiel'],['Incremental','Incremental-Spiel'],['Idler','Idle-Spiel'],
+  ['Bullet Hell','Bullet-Hell-Shooter'],['Auto Battler','Auto-Battler'],['Farming Sim','Farming-Simulation'],['Life Sim','Lebenssimulation'],['Point & Click','Point-and-Click-Adventure'],
+  ['Walking Simulator','Walking-Simulator'],['Battle Royale','Battle Royale'],['MMORPG','MMO-Rollenspiel'],['Immersive Sim','Immersive Sim'],['Dungeon Crawler','Dungeon Crawler'],
+  ['Wargame','Wargame'],['Beat \'em up','Beat ’em up'],['Twin Stick Shooter','Twin-Stick-Shooter'],['Hidden Object','Wimmelbild-Spiel'],['Dating Sim','Dating-Simulation'],
+  ['Automation','Automatisierungsspiel'],['Space Sim','Weltraum-Simulation'],['Driving','Fahrspiel'],['Party Game','Partyspiel']];
+// Allgemeine Kern-Tags zählen nur, wenn kein genauerer da ist; sonst gewinnt der Tag, den Steam-Nutzer am häufigsten vergeben (Reihenfolge der Tags).
+const SCOUT_ALLGEMEIN=new Set(['rpg','action','adventure','strategy','simulation','casual','shooter','sports','survival','sandbox','puzzle']);
+const SCOUT_ZUSATZ=[['PvP','PvP'],['Team-Based','im Team'],['PvE','PvE'],['Online Co-Op','Online-Koop'],['Co-op','Koop'],['Physics','Physik-Simulation'],['Open World','offene Welt'],
+  ['Story Rich','starke Story'],['Choices Matter','Entscheidungen mit Folgen'],['Base Building','Basisbau'],['Crafting','Crafting'],['Loot','Loot'],['Stealth','Schleichen'],
+  ['Horror','Horror'],['Psychological Horror','Psycho-Horror'],['Gore','blutig'],['Pixel Graphics','Pixel-Optik'],['Hand-drawn','handgezeichnet'],['Anime','Anime-Stil'],
+  ['Cute','niedlicher Look'],['Stylized','stilisierte Optik'],["1990's",'90er-Look'],['Retro','Retro-Look'],['Realistic','realistische Optik'],['Dark Fantasy','Dark Fantasy'],
+  ['Sci-fi','Science-Fiction'],['Cyberpunk','Cyberpunk'],['Post-apocalyptic','Endzeit'],['Medieval','Mittelalter'],['Crime','Verbrechen'],['Early Access','Early Access']];
+const SCOUT_NAME={begleiter:'Party-Story mit Begleitern',rundentaktik:'Rundentaktik',manager:'Manager-Kern',builds:'Charakterentwicklung und Builds',direktkampf:'direktes Kampfsystem',
+  stats:'Stats und Tabellen',novoice:'viel Text ohne Sprachausgabe',emptyworld:'leere Open World',pixel:'Pixel- oder Niedlich-Optik',rhythmus:'Rhythmus-Spiel',pvp:'PvP gegen Menschen',
+  lang:'sehr lange Spielzeit',sandbox:'Sandbox ohne roten Faden',crunch:'System-Crunch'};
+const scoutName=x=>SCOUT_NAME[x.k]||x.name;
+function scoutBericht(o){const t=tagsVon(o),has=new Set(t.map(x=>x.toLowerCase())),f=fit(o),P=D.profil;
+  const kernVon=new Map(SCOUT_KERN.map(([k,v])=>[k.toLowerCase(),v]));const kl=t.map(x=>x.toLowerCase()).filter(x=>kernVon.has(x));
+  const kern=kernVon.get(kl.find(x=>!SCOUT_ALLGEMEIN.has(x))||kl[0])||'Spiel';
+  // Höchstens eine Optik-Angabe (Steam vergibt gern „Stylized“ und „Realistic“ zugleich): die mit den meisten Stimmen.
+  const OPTIK=new Set(['Pixel-Optik','handgezeichnet','Anime-Stil','niedlicher Look','stilisierte Optik','90er-Look','Retro-Look','realistische Optik']);
+  const optik=t.map(x=>(SCOUT_ZUSATZ.find(([k])=>k.toLowerCase()===x.toLowerCase())||[])[1]).find(v=>OPTIK.has(v));
+  const zus=SCOUT_ZUSATZ.filter(([k])=>has.has(k.toLowerCase())).map(([,v])=>v).filter((v,i,a)=>a.indexOf(v)===i&&!(v==='Koop'&&a.includes('Online-Koop'))&&(!OPTIK.has(v)||v===optik)).slice(0,5);
+  const satz1=kern.charAt(0).toUpperCase()+kern.slice(1)+(zus.length?` (${zus.join(', ')})`:'')+'.';
+  const plus=f.plus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(scoutName);
+  const minus=f.minus.slice().sort((a,b)=>b.gewicht-a.gewicht).map(scoutName);
+  const teile=[];
+  teile.push(plus.length?`Spricht für dich: ${plus.join(', ')}.`:'Bedient keine deiner Vorlieben.');
+  if(minus.length)teile.push(`Dagegen: ${minus.join(', ')}.`);
+  if(f.steamWarn)teile.push(`Steam-Wertung unter ${P.fit.steamSchwelle} %.`);
+  if(f.lern)teile.push(`Ähnelt Spielen, die du abgelehnt hast (${f.lern.tags.slice(0,3).join(', ')}).`);
+  const urteil=f.v>=75?'Klare Empfehlung.':f.v>=62?'Einen Blick wert.':f.v>=48?'Grenzfall.':'Eher nichts für dich.';
+  return `${satz1} ${teile.join(' ')} ${urteil}`;}
+const SCOUT_TAG_AUS=/^(Singleplayer|Multiplayer|Indie|Great Soundtrack|Early Access|Free to Play|Atmospheric|Colorful|3D|2D|Funny|Family Friendly|Controller|Steam Achievements)$/;
+const steamTagZeile=(o,n=6)=>{const t=tagsVon(o).filter(x=>!SCOUT_TAG_AUS.test(x)).slice(0,n);return t.length?`<div class="tags mtags">${t.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:'';};
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
 state.empf=Object.assign(NEU_F(),{quelle:'offen',sort:'fit'});
@@ -1218,7 +1270,7 @@ function renderForecast(){compute();const F=state.fc;
   ${list.slice(0,F.n).map(o=>{const s=o.fc,p=pct(o.steam),g=inListe.get(s.appid);return `<tr><td class="cv">${coverHtml(o,false)}</td>
     <td>${nameLink(o)}<div class="small">${esc(CFG.genres[o.genre].name)} · ${esc(subName(o))}${s.preis?` · ${esc(s.preis)}${s.rabatt?` (−${s.rabatt} %)`:''}`:''}</div><div class="tags">${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}</div>${tagZeile(o,F)}${s.kurz?`<div class="small" style="max-width:520px;margin-top:4px">${esc(s.kurz)}</div>`:''}</td>
     <td class="n" style="white-space:nowrap"><b>${esc(relText(s))}</b><div class="small">${esc(relAbstand(s))}</div></td><td>${tippCell(o)}</td><td>${fitCell(o)}</td><td class="n"${tipAttr(hypeText(o))}><b>${hypeVon(o)}</b><div class="small" style="max-width:150px;white-space:normal">${esc(hypeText(o))}</div></td><td class="n">${p!=null&&nrev(o.steam)?f0(p)+' %':'–'}<div class="small">${nrev(o.steam)?fi(nrev(o.steam)):'noch keine'}</div></td>
-    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="tags">${warumHtml(o,F)}</div></td>
+    ${F.wunsch?`<td class="n small">${s.wunschSeit?new Date(s.wunschSeit*1000).toLocaleDateString('de-DE'):'–'}</td>`:''}<td class="n">${s.kommend&&!s.preis?'<span class="small">noch kein Preis</span>':keyZelle(o)}</td><td><div class="small" style="max-width:420px;margin-bottom:4px">${esc(scoutBericht(o))}</div><div class="tags">${warumHtml(o,F)}</div></td>
     <td><div class="acts" style="flex-direction:column;align-items:stretch;gap:6px">${fcKnoepfe(s,g,F,ENT)}</div></td></tr>${state.fcAblehnen===s.appid?fcAblehnZeile(s):''}`;}).join('')||'<tr><td colspan="10" class="small">Kein Spiel passt zu dieser Auswahl.</td></tr>'}
   </tbody></table></div>`}${mehrKnopf('fc',F.n,list.length)}`;state.sichtbar=list.slice(0,F.n).filter(o=>!(o.fc.kommend&&!o.fc.preis));
   if(fokus.length)$('#main').insertAdjacentHTML('afterbegin',`<div class="card" style="border-color:var(--gold)"><p class="sub" style="margin:0">Aus dem Widget: nur <b>${esc(fokus[0].fc.name)}</b>. <button class="btn sm" data-act="fcfokusaus">Ganzen Forecast zeigen</button></p></div>`);}
