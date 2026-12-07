@@ -1,0 +1,26 @@
+{
+ "prompt": "A heap of rubble collapsing and settling, seen from a 3/4 top-down view, pixel art, plays once, about 0.8 seconds. Chunks of broken stone tumble together into a low wide pile of rocks and grit; the last frame stays as the finished heap. Greyscale only: dark grey shadows, mid grey stones, near-white edges. Transparent background, crisp pixels, no text, about 64 pixels wide.",
+ "artist": "lite",
+ "job": "3fe4e26f-3722-4f7f-807b-792b63b27936",
+ "effect_id": "fda6fa0e-6e5d-4a2e-8d41-db3c40f50b96",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0275453125004788,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0275453125000003
+ },
+ "canvas": {
+  "h": 44,
+  "w": 64
+ },
+ "frames": 10,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 32,
+  "kind": "origin"
+ },
+ "message": "A greyscale rubble heap: chunks and grit tumble down from above in the first frames, bounce and settle, and a low wide grey mound stays as the last frame. It plays once over about 0.8 seconds on a transparent background, 64 pixels wide. The pile's grey tone (the intensity on the pile layer) and the dark ground shadow are the easiest things to adjust.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=fda6fa0e-6e5d-4a2e-8d41-db3c40f50b96"
+}

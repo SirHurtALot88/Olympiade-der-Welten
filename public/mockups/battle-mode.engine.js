@@ -48183,6 +48183,7 @@
   }
 
   function schalteAus(tg,von){
+    blutTod(von,tg); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. blutTod() in 70-01 (einmal je Ausschaltung, stumm: nichts)
     const scoreVonVorher=seitenScore(von.side), scoreTgVorher=seitenScore(tg.side);
     tg.st.tode++; von.st.ko++; verteileKo(tg,von);
     tg.down=true;
@@ -48320,6 +48321,7 @@
     const roh=skillSchaden(u,sk,mult)*(crit?1.5:1);
     const hpVorher=tg.hp;
     const d=treffer(u,tg,roh,sd);
+    blutTreffer(u,tg,hpVorher,crit); // BLUT-EFFEKTE (07.12.): Stufe nach dem LP-Verlust (Schild schluckt mit), reine Anzeige
     stossen(tg,u.x,u.y,knock);
     schwebe({x:tg.x,y:tg.y-26,txt:"−"+d,life:.95,crit});
     // KOMBINIERT (Merge #1093/#1095), REGRESSION BEHOBEN (TDM-Broadcast-Paket, 07.10.,
@@ -49231,6 +49233,7 @@
         const roh=pf.roh*(crit?1.5:1);
         const hpVorher=z.hp;
         const d=treffer(pf.von,z,roh,1);
+        blutTreffer(pf.von,z,hpVorher,crit); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. nahschlag()
         stossen(z,pf.x,pf.y,pf.knock);
         schwebe({x:z.x,y:z.y-26,txt:"−"+d,life:.9,crit});
         const fremd=pf.von.tgt&&pf.von.tgt!==z&&!pf.von.tgt.down;
@@ -66648,6 +66651,379 @@
     return true;
   }
 
+  // ===================================================================================
+  // BLUT- UND TREFFER-EFFEKTE (Bau 07.12., docs/design/blut-effekte-bau-07-12.md). Konzept
+  // docs/design/blut-effekte-konzept-07-12.md, Mockup public/mockups/blut-effekte-07-12.html; Chris 07.12.:
+  // "mockup ist gut! achtung golems gibts auch als eisen lava golems etc! bitte wie im mockup umsetzen".
+  //
+  // Ein Treffer zeigt Spritzer, Tropfen, Funken, Splitter, Blaetter, Bausteine oder Glut im STOFF der getroffenen
+  // Kreatur (window.__ARENA_STOFFE aus battle-mode.figuren.js; Zuordnung lib/battle/kreatur-stoff.ts plus
+  // data/figuren-stoff-overrides.json). Die Menge folgt dem Ereignis, das der Motor ohnehin meldet:
+  //   nichts  unverwundbar, Schild faengt alles, "daneben", Ausweichrolle   -> keine Meldung
+  //   wenig   Treffer mit Schaden (ab 15 % der LP ein mittlerer Spritzer)   -> blutTreffer()
+  //   viel    grosser Treffer (grosserTreffer(), wie Banner und Ton)        -> blutTreffer()
+  //   Tod     Ausschaltung: Lache, Truemmer oder das eigene Ende der Figur  -> blutTod()
+  // Meldestellen: Replay TDM (82-02) und Battlefield (82-03), Nahschlag/Geschoss/schalteAus (52-01), Mini-DM-Buehne
+  // (80-01, eigene Schicht ueber blutSchichtNeu()).
+  //
+  // REINE ANZEIGE, festgehalten in tests/blut-effekte.test.ts:
+  //  - eigener Zufall (blutZufall: xorshift, gesaet aus laufender Effekt-Nummer und Ort), nie rr();
+  //  - kein Feld an Kaempfern: gemerkt wird nur "Tod schon gezeigt" in der WeakSet blutTotGezeigt;
+  //  - stummer Lauf (`stumm`), Node/Headless (kein document) und file:// (PIXEL_FIGUR_AKTIV aus, sonst waere die
+  //    Leinwand fuer die Messungen gesperrt) melden nichts -- dort bleibt alles wie vorher;
+  //  - alle Listen gedeckelt (BLUT_DECKEL), Flecken blenden nach ~8 s aus, Lachen bis Rundenende;
+  //  - keine Zeitlupe, kein Anhalten: die Effekte laufen auf einer eigenen Anzeige-Uhr neben dem Spiel her.
+  // Schalter Blutmenge (aus/wenig/voll) je Zuschauer im Browser (localStorage), keine Spielregel, kein Stempel.
+  const BLUT_TAB=(typeof window!=="undefined"&&window.__ARENA_STOFFE&&typeof window.__ARENA_STOFFE==="object")?window.__ARENA_STOFFE:null;
+  const BLUT_AKTIV=!!BLUT_TAB&&PIXEL_FIGUR_AKTIV&&typeof document!=="undefined";
+  // Streifen aus scripts/baue-blut-streifen.py (neutral grau, n Bilder a w x h, Anker ax/ay, fps, boden = Bodenzeile).
+  const BLUT_FX={
+    spritzer_klein:{datei:"fx_blut_spritzer_klein",n:6,w:32,h:32,ax:5,ay:22,fps:15,boden:27},
+    spritzer_mittel:{datei:"fx_blut_spritzer_mittel",n:8,w:58,h:36,ax:8,ay:31,fps:20,boden:32},
+    spritzer_gross:{datei:"fx_blut_spritzer_gross",n:11,w:73,h:47,ax:6,ay:40,fps:20,boden:43},
+    fontaene:{datei:"fx_blut_fontaene",n:16,w:72,h:76,ax:12,ay:63,fps:20,boden:72},
+    tropfen:{datei:"fx_blut_tropfen",n:8,w:32,h:32,ax:16,ay:16,fps:12,boden:26},
+    lache:{datei:"fx_blut_lache",n:24,w:104,h:64,ax:52,ay:33,fps:20,boden:53},
+    funken:{datei:"fx_blut_funken",n:6,w:48,h:48,ax:24,ay:24,fps:15,boden:44},
+    splitter:{datei:"fx_blut_splitter",n:12,w:59,h:35,ax:5,ay:28,fps:20,boden:31},
+    glanz:{datei:"fx_blut_glanz",n:15,w:48,h:48,ax:24,ay:24,fps:18,boden:35},
+    blaetter:{datei:"fx_blut_blaetter",n:12,w:56,h:40,ax:28,ay:20,fps:13,boden:34},
+    bausteine:{datei:"fx_blut_bausteine",n:12,w:53,h:29,ax:23,ay:9,fps:17,boden:23},
+    truemmer:{datei:"fx_blut_truemmer",n:10,w:64,h:44,ax:32,ay:32,fps:12,boden:41},
+    glut:{datei:"fx_blut_glut",n:8,w:76,h:42,ax:4,ay:33,fps:13,boden:38},
+    eissplitter:{datei:"fx_blut_eissplitter",n:8,w:48,h:40,ax:24,ay:20,fps:16,boden:36},
+    metallsplitter:{datei:"fx_blut_metallsplitter",n:9,w:48,h:48,ax:8,ay:18,fps:16,boden:41}};
+  const BLUT_DECKEL=Object.freeze({oben:90,flecken:40,lachen:12,wartend:40});
+  const BLUT_MENGEN=["aus","wenig","voll"], BLUT_SPEICHER="oly-arena-blutmenge";
+  let blutMenge="voll";
+  try{ const m=localStorage.getItem(BLUT_SPEICHER); if(BLUT_MENGEN.includes(m))blutMenge=m; }catch{}
+  const blutStoffJe=new Map();
+  if(BLUT_TAB&&BLUT_TAB.je&&typeof BLUT_TAB.je==="object")for(const st in BLUT_TAB.je)for(const n of (BLUT_TAB.je[st]||[]))blutStoffJe.set(n,st);
+  const blutStoffVon=(n)=>blutStoffJe.get(n)||(BLUT_TAB&&BLUT_TAB.std)||"rot";
+  const blutNass=(st)=>!!(BLUT_TAB&&Array.isArray(BLUT_TAB.nass)&&BLUT_TAB.nass.includes(st));
+  const blutTrocken=(st)=>!!(BLUT_TAB&&Array.isArray(BLUT_TAB.trocken)&&BLUT_TAB.trocken.includes(st));
+  const blutGesperrt=(n,k)=>{ const b=BLUT_TAB&&BLUT_TAB.blut&&BLUT_TAB.blut[n]; return typeof b==="string"&&b.indexOf(k)>=0; };
+  // Farbreihe eines Stoffs: [dunkel, mittel, hell] (+ zweite Reihe: Funken, welkes Laub, kalte Lava).
+  function blutPal(st,zweit){
+    const p=BLUT_TAB&&BLUT_TAB.pal&&BLUT_TAB.pal[st];
+    if(!Array.isArray(p)||p.length<3)return ["#5e0b12","#b8161f","#ff6a58"];
+    return zweit&&p.length>=6?p.slice(3,6):p.slice(0,3);
+  }
+  // Eine Farbe -> drei Stufen (fuer Bausteine: jede Steinfarbe bekommt Schatten und Licht).
+  function blutStufenAus(f){
+    const n=parseInt(String(f).slice(1),16); if(!isFinite(n))return ["#5e0b12","#b8161f","#ff6a58"];
+    const r=(n>>16)&255,g=(n>>8)&255,b=n&255, hex=(a,b2,c)=>"#"+[a,b2,c].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+    return [hex(r*0.45,g*0.45,b*0.45),hex(r,g,b),hex(r+(255-r)*0.55,g+(255-g)*0.55,b+(255-b)*0.55)];
+  }
+  // EREIGNIS -> MENGE (dieselbe Abbildung wie stufeNachSchalter() in lib/battle/kreatur-stoff.ts, Test haelt beide gleich).
+  function blutMengeFuer(stufe,menge,stoff){
+    if(stufe==="nichts")return {stufe,nass:false,klein:false};
+    if(menge==="aus")return blutTrocken(stoff)?{stufe,nass:false,klein:true}:{stufe:"nichts",nass:false,klein:true};
+    if(menge==="wenig"&&stufe==="viel")return {stufe:"wenig",nass:blutNass(stoff),klein:false};
+    return {stufe,nass:blutNass(stoff),klein:false};
+  }
+  // EIGENER ZUFALL (nie rr()): xorshift32, gesaet aus Effekt-Nummer und Ort.
+  let blutNr=0;
+  function blutZufall(saat){ let a=(saat>>>0)||0x9e3779b9; return ()=>{ a^=a<<13; a>>>=0; a^=a>>>17; a^=a<<5; a>>>=0; return a/4294967296; }; }
+  // BILDER: faul geladen (erst wenn eine Kampf-Arena zeichnet), relativ zur Seite wie A_TEILE.
+  const blutBildSpeicher=new Map();
+  function blutBild(datei){
+    let im=blutBildSpeicher.get(datei);
+    if(im===undefined){ im=null; try{ im=new Image(); im.src="/sprites/arena/"+datei+".png"; }catch{ im=null; } blutBildSpeicher.set(datei,im); }
+    return im&&im.complete&&im.naturalWidth>0?im:null;
+  }
+  let blutVorgeladen=false;
+  function blutVorladen(){ if(blutVorgeladen||!BLUT_AKTIV)return; blutVorgeladen=true; for(const k in BLUT_FX)blutBild(BLUT_FX[k].datei); }
+  // DREI-STUFEN-TOENUNG: Grauwert < 0,5 mischt dunkel -> mittel, darueber mittel -> hell. Einmal je Streifen und
+  // Farbreihe auf einer Offscreen-Leinwand, zwischengespeichert (gedeckelt). Gesperrte Leinwand: Rueckfall Multiply.
+  const blutTonSpeicher=new Map();
+  function blutGetoent(datei,pal){
+    const key=datei+"|"+pal.join(",");
+    let c=blutTonSpeicher.get(key);
+    if(c!==undefined)return c;
+    const im=blutBild(datei); if(!im)return null;
+    c=null;
+    try{
+      const w=im.naturalWidth,h=im.naturalHeight, lw=document.createElement("canvas"); lw.width=w; lw.height=h;
+      const lx=lw.getContext("2d",{willReadFrequently:true}); lx.imageSmoothingEnabled=false; lx.drawImage(im,0,0);
+      const st=pal.map(f=>{ const n=parseInt(String(f).slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; });
+      try{
+        const d=lx.getImageData(0,0,w,h), px=d.data;
+        for(let i=0;i<px.length;i+=4){
+          if(!px[i+3])continue;
+          const L=(px[i]*0.3+px[i+1]*0.59+px[i+2]*0.11)/255;
+          const a=L<0.5?st[0]:st[1], b=L<0.5?st[1]:st[2], k=L<0.5?L*2:(L-0.5)*2;
+          px[i]=a[0]+(b[0]-a[0])*k; px[i+1]=a[1]+(b[1]-a[1])*k; px[i+2]=a[2]+(b[2]-a[2])*k;
+        }
+        lx.putImageData(d,0,0);
+      }catch{
+        lx.globalCompositeOperation="multiply"; lx.fillStyle=pal[1]; lx.fillRect(0,0,w,h);
+        lx.globalCompositeOperation="destination-in"; lx.drawImage(im,0,0);
+      }
+      c=lw;
+    }catch{ c=null; }
+    if(blutTonSpeicher.size>=240)blutTonSpeicher.clear();
+    blutTonSpeicher.set(key,c);
+    return c;
+  }
+  // EINE SCHICHT = Listen + Zeichner. Die Kampf-Arena (TDM, Battlefield) hat eine (blutKampf, Uhr blutKampfUhr), die
+  // Mini-DM-Buehne eine eigene (80-01, Uhr der Buehne). Ein Teil ist ein abgespielter Streifen; was liegen bleibt
+  // (Flecken, Lache, Truemmer, Laub), wandert nach dem Abspielen unter die Figuren.
+  function blutSchichtNeu(){
+    let oben=[], flecken=[], lachen=[], wartend=[];
+    const deckeln=(liste,n)=>{ if(liste.length>n)liste.splice(0,liste.length-n); };
+    function teil(o){ oben.push(o); deckeln(oben,BLUT_DECKEL.oben); }
+    // Ein Teil an seinen Ort: landende Streifen (Tropfen, Splitter, Spritzer) legen ihre Bodenzeile auf die Fusslinie
+    // (+ Tiefe), freie (Fontaene, Funken, Glanz, Rauch) haengen am Trefferpunkt.
+    function setze(m,o,t0,k,dir){
+      const rauch=o.fx==="@rauch", d=rauch?null:BLUT_FX[o.fx];
+      if(!d&&!rauch)return;
+      const kk=k*(o.k||1);
+      const x=m.x+dir*(o.dx||0)*k;
+      const y=o.frei||rauch?m.y+(o.dy||0)*k:m.fuss+(o.tief||0)*k-(d.boden-d.ay)*kk;
+      teil({fx:o.fx,pal:o.pal,kalt:o.kalt||null,x,y,dir:o.dir||dir,k:kk,t0:t0+(o.dt||0),ziel:o.ziel||null,
+        glueh:!!o.glueh,alpha:o.alpha||1,fleckS:m.fleckS,farbe:o.farbe||null});
+    }
+    // REZEPT je Stoff und Stufe (Konzept Abschnitt 2 bis 4; Mockup stoffEffekt()/todUnten()/todOben()).
+    function erzeuge(m,jetzt){
+      // m.wie: nur die Sonde (Sichtpruefung) -- Stoff und Farben einer anderen Figur an diesem Kaempfer zeigen.
+      const wer=m.wie||m.name, st=blutStoffVon(wer), tod=m.stufe==="tod";
+      const mg=blutMengeFuer(m.stufe,blutMenge,st);
+      if(mg.stufe==="nichts")return;
+      // Eingebackenes Blut in der Animation (QS-Datei): fuer dieses Ereignis kein zusaetzliches Blut, Trockenes bleibt.
+      const nass=mg.nass&&!blutGesperrt(wer,tod?"d":"t");
+      const viel=mg.stufe==="viel", z=blutZufall(((++blutNr)*2654435761)^Math.round(m.x*13+m.fuss*7));
+      const k=(m.k||1)*(mg.klein?0.8:1), dir=m.dir<0?-1:1, t0=m.ab!=null?m.ab:jetzt;
+      m.fleckS=blutMenge==="voll"?8:4;
+      const pal=blutPal(st), zweit=blutPal(st,true), eigen=BLUT_TAB&&BLUT_TAB.farben&&BLUT_TAB.farben[wer];
+      const p=(Array.isArray(eigen)&&eigen.length===3&&st!=="bausteine")?eigen:pal;
+      const S=(o)=>setze(m,o,t0,k,dir);
+      // Lache etwa so breit wie die Figur (Mockup), bei "wenig" halb so gross wie bei "voll".
+      const lacheK=blutMenge==="wenig"?0.42:0.7;
+      const tropfen=(n)=>{ for(let i=0;i<n;i++)S({fx:"tropfen",pal:p,ziel:"fleck",dx:8+z()*26,tief:z()*10-3,dt:0.04+z()*0.18}); };
+      const rauch=(farbe,n,dy)=>{ for(let i=0;i<n;i++)S({fx:"@rauch",farbe,frei:true,dx:(z()-0.5)*14,dy:(dy||-4)-z()*10,dt:z()*0.3}); };
+      const splitterFx=st==="metall"?"metallsplitter":(st==="eis"||st==="kristall")?"eissplitter":"splitter";
+      if(st==="rot"||st==="gruen"||st==="blau"||st==="schwarzrot"||st==="gold"){
+        if(!nass)return;
+        if(!tod){
+          // Der Spritzer fliegt und vergeht; liegen bleiben die Tropfen (Flecken etwa 8 s).
+          S({fx:viel?"spritzer_gross":(m.anteil>=0.15?"spritzer_mittel":"spritzer_klein"),pal:p,dx:2,tief:z()*4-1});
+          tropfen(viel?3+Math.floor(z()*2):(z()<0.5?1:2));
+          if(viel)S({fx:"fontaene",pal:p,frei:true,dx:-2,dy:0,dt:0.04});
+          if(st==="schwarzrot")rauch("#12070a",viel?2:1);
+          if(st==="gold")S({fx:"glanz",pal:p,frei:true,dx:10,dy:-6,glueh:true,k:viel?1.2:0.9});
+        }else{
+          S({fx:"lache",pal:p,ziel:"lache",frei:true,dx:0,dy:(m.fuss-m.y)+2,k:lacheK,dt:0.2});
+          tropfen(2);
+          if(st==="schwarzrot")rauch("#12070a",3,4);
+          if(st==="gold")for(let i=0;i<3;i++)S({fx:"glanz",pal:p,frei:true,dx:(z()-0.5)*30,dy:-8-i*8,dt:0.5+i*0.6,glueh:true});
+        }
+      }else if(st==="oel"){
+        if(!tod){
+          if(nass){ S({fx:m.anteil>=0.15||viel?"spritzer_mittel":"spritzer_klein",pal:p,dx:2}); tropfen(viel?2:1); }
+          S({fx:"funken",pal:zweit,frei:true,dx:4,dy:0,glueh:true,k:mg.klein?0.7:viel?1.3:1});
+          if(viel&&nass)rauch("#2a2a2e",2);
+        }else{
+          if(nass){ S({fx:"lache",pal:p,ziel:"lache",frei:true,dx:0,dy:(m.fuss-m.y)+2,k:lacheK,dt:0.25}); rauch("#2a2a2e",3,4);
+            // Die Oellache schillert (Mockup "Funken und Oel"): kurze Glanzlichter in Tuerkis und Violett.
+            for(let i=0;i<2;i++)S({fx:"glanz",pal:["#1e6a66","#3fd0c0","#e6c8ff"],frei:true,dx:(z()-0.5)*28,dy:(m.fuss-m.y)-2,dt:1.4+i*0.7,glueh:true,k:0.7}); }
+          for(let i=0;i<(mg.klein?2:4);i++)S({fx:"funken",pal:zweit,frei:true,dx:(z()-0.3)*18,dy:4+z()*10,dt:i*0.55+z()*0.2,glueh:true,k:0.8});
+        }
+      }else if(st==="stein"||st==="metall"||st==="eis"||st==="kristall"){
+        S({fx:splitterFx,pal:p,ziel:"fleck",dx:2,k:tod?1.5:viel?1.35:1.15});
+        if(viel||tod)S({fx:splitterFx,pal:p,ziel:"fleck",dx:4,dir:-dir,k:1.05,dt:0.06});
+        if(st==="metall")S({fx:"funken",pal:zweit,frei:true,dx:4,glueh:true,k:viel||tod?1.2:0.9});
+        if(st==="stein"&&!mg.klein)rauch("#b8a58a",viel||tod?2:1,8);
+        if(tod)S({fx:"truemmer",pal:p,ziel:"lache",dx:0,tief:2,k:mg.klein?0.8:1.1,dt:0.2});
+      }else if(st==="lava"){
+        S({fx:"glut",pal,ziel:"fleck",dx:2,glueh:true,k:tod?1.4:viel?1.3:1.1});
+        S({fx:"funken",pal,frei:true,dx:4,glueh:true,k:mg.klein?0.6:0.9});
+        if(tod){
+          S({fx:"glut",pal,ziel:"fleck",dx:4,dir:-dir,dt:0.1,glueh:true});
+          // Erkaltende Lava: die Lache glueht und wird in ~3 s zu dunkler Kruste (bei "aus" keine Lache).
+          if(blutMenge!=="aus")S({fx:"lache",pal,kalt:zweit,ziel:"lache",frei:true,dx:0,dy:(m.fuss-m.y)+2,k:lacheK*0.9,dt:0.15});
+        }
+      }else if(st==="blaetter"){
+        if(!tod){
+          S({fx:"blaetter",pal:p,ziel:"fleck",dx:2,k:viel?1.2:mg.klein?0.8:1});
+          if(viel)S({fx:"blaetter",pal:p,ziel:"fleck",dx:6,dir:-dir,k:0.9,dt:0.08});
+        }else{
+          // Welken (Mockup "Bluschel"): Blueten fliegen, das Laub wird gelb, dann braun; der Laubhaufen bleibt liegen.
+          S({fx:"blaetter",pal:["#a8466c","#f3a8c2","#ffe6f0"],ziel:"fleck",dx:2});
+          S({fx:"blaetter",pal:["#7a6a1a","#c9a03a","#e6d36a"],ziel:"fleck",dx:-4,dir:-dir,dt:0.45});
+          S({fx:"blaetter",pal:zweit,ziel:"lache",dx:0,dt:0.9,k:1.2});
+          S({fx:"blaetter",pal:zweit,ziel:"lache",dx:2,dir:-dir,dt:1.1,k:1.1});
+        }
+      }else if(st==="bausteine"){
+        const farben=(Array.isArray(eigen)&&eigen.length>=2?eigen:[pal[1]]).map(blutStufenAus);
+        const n=tod?(mg.klein?3:6):viel?3:2;
+        for(let i=0;i<n;i++)S({fx:"bausteine",pal:farben[i%farben.length],ziel:tod?"lache":"fleck",dx:z()*12,dir:i%2&&(tod||viel)?-dir:dir,dt:i*0.07+(tod?i*0.05:0),k:1.05+z()*0.3});
+      }
+    }
+    function melden(m,jetzt){
+      if(!BLUT_AKTIV)return;
+      blutVorladen();
+      if(m.ab!=null&&m.ab>jetzt||typeof m.ort==="function"){ wartend.push(m); deckeln(wartend,BLUT_DECKEL.wartend); return; }
+      try{ erzeuge(m,jetzt); }catch{}
+    }
+    // Faellige Meldungen der Mini-DM-Buehne: der Ort wird erst jetzt gelesen (die Figuren laufen).
+    function faellige(jetzt){
+      if(!wartend.length)return;
+      const rest=[];
+      for(const m of wartend){
+        if(m.ab!=null&&m.ab>jetzt){ rest.push(m); continue; }
+        try{ if(typeof m.ort==="function"){ const o=m.ort(); if(!o)continue; Object.assign(m,o); m.ort=null; } erzeuge(m,jetzt); }catch{}
+      }
+      wartend=rest;
+    }
+    function male(c,o,f,alpha,pal){
+      if(o.fx==="@rauch"){
+        const d=FX_BILD.fx_bodenstaub, bild=d&&fxQuelle("fx_bodenstaub",o.farbe);
+        if(!bild)return;
+        c.save(); c.imageSmoothingEnabled=false; c.globalAlpha=alpha*0.85;
+        const ff=Math.min(d.bis,d.von+f);
+        c.drawImage(bild,ff*d.w,0,d.w,d.h,Math.round(o.x-d.ax*o.k),Math.round(o.y-d.ay*o.k),Math.round(d.w*o.k),Math.round(d.h*o.k));
+        c.restore(); return;
+      }
+      const d=BLUT_FX[o.fx], bild=d&&blutGetoent(d.datei,pal||o.pal);
+      if(!bild)return;
+      c.save(); c.imageSmoothingEnabled=false; c.globalAlpha=alpha;
+      if(o.glueh)c.globalCompositeOperation="lighter";
+      c.translate(Math.round(o.x),Math.round(o.y)); if(o.dir<0)c.scale(-1,1);
+      c.drawImage(bild,f*d.w,0,d.w,d.h,Math.round(-d.ax*o.k),Math.round(-d.ay*o.k),Math.round(d.w*o.k),Math.round(d.h*o.k));
+      c.restore();
+    }
+    function obenZeichnen(c,jetzt){
+      if(!BLUT_AKTIV)return;
+      faellige(jetzt);
+      if(!oben.length)return;
+      const bleibt=[];
+      for(const o of oben){
+        const dt=jetzt-o.t0;
+        if(dt<0){ if(dt>-30)bleibt.push(o); continue; }   // noch nicht dran (Mini-DM-Takt); Uhr sprang zurueck: weg
+        const rauch=o.fx==="@rauch", d=rauch?FX_BILD.fx_bodenstaub:BLUT_FX[o.fx];
+        if(!d)continue;
+        const n=rauch?4:d.n, fps=rauch?6:d.fps, dauer=n/fps, f=Math.min(n-1,Math.floor(dt*fps));
+        if(dt>=dauer){
+          if(o.ziel==="fleck"){ o.tAb=jetzt; flecken.push(o); deckeln(flecken,BLUT_DECKEL.flecken); }
+          else if(o.ziel==="lache"){ o.tAb=jetzt; lachen.push(o); deckeln(lachen,BLUT_DECKEL.lachen); }
+          continue;
+        }
+        male(c,o,f,o.alpha*(rauch?1-dt/dauer*0.6:1));
+        bleibt.push(o);
+      }
+      oben=bleibt;
+    }
+    function boden(c,jetzt){
+      if(!BLUT_AKTIV||(!lachen.length&&!flecken.length))return;
+      for(const o of lachen){
+        const d=BLUT_FX[o.fx]; if(!d)continue;
+        if(o.kalt){ const q=Math.max(0,Math.min(1,(jetzt-o.tAb)/3)); male(c,o,d.n-1,o.alpha*(1-q)); if(q>0)male(c,o,d.n-1,o.alpha*q,o.kalt); }
+        else male(c,o,d.n-1,o.alpha);
+      }
+      if(flecken.length){
+        flecken=flecken.filter(o=>jetzt-o.tAb<(o.fleckS||8)&&jetzt-o.tAb>-1);
+        for(const o of flecken){
+          const d=BLUT_FX[o.fx]; if(!d)continue;
+          const rest=(o.fleckS||8)-(jetzt-o.tAb);
+          male(c,o,d.n-1,o.alpha*Math.max(0,Math.min(1,rest/1.5)));
+        }
+      }
+    }
+    function leeren(){ oben=[]; flecken=[]; lachen=[]; wartend=[]; }
+    return {melden,boden,oben:obenZeichnen,leeren,stand:()=>({oben:oben.length,flecken:flecken.length,lachen:lachen.length,wartend:wartend.length})};
+  }
+  // KAMPF-ARENA (TDM, Battlefield, Zwei-Seiten-Kampf): eigene Anzeige-Uhr, laeuft, solange das Spiel laeuft oder
+  // vorbei ist (Pause haelt auch die Effekte an), in Wandzeit (natuerliches Tempo, unabhaengig von Tempo 2x/4x).
+  // Groesse der Streifen in der Kampf-Arena: die Figuren stehen dort rund 64 Leinwandpunkte hoch, die Streifen sind auf
+  // 32 bis 104 Punkte bestellt; 1,25 bringt das Verhaeltnis Spritzer zu Figur auf das des Mockups.
+  const BLUT_K_KAMPF=1.25;
+  const blutKampf=blutSchichtNeu();
+  const blutTotGezeigt=new WeakSet();
+  let blutKampfUhr=0, blutKampfLetzt=0;
+  function blutKampfTakt(){
+    let ms=0; try{ ms=performance.now(); }catch{ return; }
+    const dt=blutKampfLetzt?Math.max(0,Math.min(0.1,(ms-blutKampfLetzt)/1000)):0;
+    blutKampfLetzt=ms;
+    // Nach dem Abpfiff (done) laufen die letzten Effekte zu Ende (die Lache des letzten K.o. breitet sich noch aus);
+    // nur die Pause haelt sie an.
+    if((running||done)&&!schnelldurchAktiv)blutKampfUhr+=dt;
+  }
+  // Ort eines Kaempfers fuer den Effekt: Trefferpunkt auf Brusthoehe, Fusslinie, Flugrichtung vom Angreifer weg.
+  function blutOrt(A,Z){
+    const dir=(A&&A!==Z&&isFinite(A.x)&&Z.x<A.x)?-1:1;
+    return {x:Z.x-dir*6,y:Z.y-14,fuss:Z.y+17,dir};
+  }
+  // TREFFER: hpVorher = LP vor dem Schlag; Stufe nach dem, was wirklich an den LP ankam (Schild schluckt mit).
+  function blutTreffer(A,Z,hpVorher,crit){
+    if(stumm||!BLUT_AKTIV||!Z||!Z.n)return;
+    try{
+      // Wer getroffen wird, steht (wieder): der naechste K.o. darf seinen Tod zeigen (Respawn, neues Gefecht).
+      if(!Z.down)blutTotGezeigt.delete(Z);
+      const echt=Math.max(0,(hpVorher||0)-(Z.hp||0)), max=Math.max(1,Z.max||1);
+      if(!(echt>0))return;
+      const viel=grosserTreffer(hpVorher,Z.hp,echt,max,!!crit);
+      blutKampf.melden({stufe:viel?"viel":"wenig",name:Z.n,anteil:echt/max,k:BLUT_K_KAMPF,...blutOrt(A,Z)},blutKampfUhr);
+    }catch{}
+  }
+  // TOD: einmal je Ausschaltung (schalteAus und die Replay-Stellen koennen beide melden).
+  function blutTod(A,Z){
+    if(stumm||!BLUT_AKTIV||!Z||!Z.n||blutTotGezeigt.has(Z))return;
+    try{
+      blutTotGezeigt.add(Z);
+      blutKampf.melden({stufe:"tod",name:Z.n,anteil:1,k:BLUT_K_KAMPF,...blutOrt(A,Z)},blutKampfUhr);
+    }catch{}
+  }
+  // SCHALTER BLUTMENGE: [data-blutmenge] in der Bedienleiste (#p2 .ctrl) und in der Mini-DM-Leiste (#mdffaCtrl).
+  let blutSchalterDisc=null, blutSchalterBereit=false;
+  function blutMengeSetzen(m){
+    if(!BLUT_MENGEN.includes(m))return;
+    blutMenge=m;
+    try{ localStorage.setItem(BLUT_SPEICHER,m); }catch{}
+    blutSchalterText();
+  }
+  function blutSchalterText(){
+    try{
+      for(const b of document.querySelectorAll("[data-blutmenge] button[data-m]"))b.setAttribute("aria-pressed",String(b.getAttribute("data-m")===blutMenge));
+    }catch{}
+  }
+  function blutSchalterPflegen(){
+    if(blutSchalterDisc===disc&&blutSchalterBereit)return;
+    blutSchalterDisc=disc;
+    try{
+      if(typeof document==="undefined"||!document.querySelectorAll)return;
+      const gruppen=document.querySelectorAll("[data-blutmenge]");
+      if(!blutSchalterBereit){
+        blutSchalterBereit=true;
+        for(const g of gruppen)if(g.addEventListener)g.addEventListener("click",(ev)=>{
+          const b=ev.target&&ev.target.closest?ev.target.closest("button[data-m]"):null;
+          if(b)blutMengeSetzen(b.getAttribute("data-m"));
+        });
+      }
+      const kampf=disc==="tdm"||disc==="battlefield"||disc==="mini-dm";
+      for(const g of gruppen)g.hidden=!BLUT_AKTIV||!(g.getAttribute("data-blutmenge")==="mini-dm"||kampf);
+      blutSchalterText();
+    }catch{}
+  }
+  // SONDE (window.__arena.blutProbe): Stand der Listen, Stoff je Kaempfer, Schalter setzen, Effekt ausloesen
+  // (Sichtpruefung/Aufnahmen). Wirkt nur auf die Anzeige.
+  function blutProbe(o){
+    o=o||{};
+    if(o.menge)blutMengeSetzen(o.menge);
+    if(o.leeren)blutKampf.leeren();
+    if(o.ausloesen&&Array.isArray(U)){
+      const a=o.ausloesen, Z=U.find(u=>u&&(u.n===a.name||u.id===a.id));
+      if(Z){
+        const A=U.find(u=>u&&u!==Z&&u.side!==Z.side&&!u.down)||null;
+        const stufe=a.stufe==="tod"||a.stufe==="viel"?a.stufe:"wenig";
+        if(BLUT_AKTIV)blutKampf.melden({stufe,name:Z.n,wie:typeof a.wie==="string"?a.wie:null,anteil:a.anteil!=null?a.anteil:(stufe==="viel"?0.4:0.1),k:BLUT_K_KAMPF,...blutOrt(A,Z)},blutKampfUhr);
+      }
+    }
+    return {aktiv:BLUT_AKTIV, menge:blutMenge, uhr:blutKampfUhr, stand:blutKampf.stand(),
+      bilder:Object.keys(BLUT_FX).filter(k=>!!blutBild(BLUT_FX[k].datei)).length, streifen:Object.keys(BLUT_FX).length,
+      W, H, stoffe:Array.isArray(U)?U.map(u=>({n:u.n,stoff:blutStoffVon(u.n),seite:u.side,down:!!u.down,x:Math.round(u.x),y:Math.round(u.y)})):[]};
+  }
+
   function zeichneEffekte(dt){
     for(const e of EFFEKTE)e.t+=dt;
     EFFEKTE=EFFEKTE.filter(e=>e.t<e.dauer);
@@ -66703,6 +67079,7 @@
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
     if(istFeldspiel(disc)&&HS&&feldspielDisc==="hockey"){mitTeamFeierWackeln(zeichneHockeyShootout);return;} // HOCKEY-SHOOTOUT (29.11.)
@@ -66713,6 +67090,8 @@
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
     zeichneBoden();
     if(KP)zeichneKontrollpunkt();
+    // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
+    blutKampfTakt(); blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -67041,6 +67420,8 @@
       ctx.fillStyle=pf.side===0?css("--home"):css("--away");
       ctx.beginPath();ctx.arc(pf.x,pf.y,2.4,0,6.3);ctx.fill();
     }
+    // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
+    blutKampf.oben(ctx,blutKampfUhr);
     zeichneEffekte(1/60);
     // KOLLISIONSVERMEIDUNG FUER SCHWEBETEXTE (Audit-Fund Phase 5, 28.09., zweite Haelfte
     // desselben Befunds wie labelPositionen oben): loesen mehrere Kaempfer im selben
@@ -72909,6 +73290,20 @@
     const LANG_TEMPO=255, LANG_SCHLAG=1.2; // Dauer-Regel "neu2": Laufgeschwindigkeit (px/s, rund drei Figurenhoehen) und Schlagphase je Takt (s)
     let cv=null, cx=null, z=null, raf=0, scharf=null;
     const jetzt=()=>((mdffaPausiertSeit||mdffaWand())-mdffaPausenSumme)/1000; // eingefroren, solange die Schau pausiert (30.11.)
+    // BLUT-EFFEKTE (07.12., s. blutSchichtNeu() in 70-01): eigene Schicht auf dieser Buehne, Uhr = jetzt(). Gemeldet wird beim
+    // Takt mit dem Zeitpunkt des Schlags; den Ort liest die Schicht erst dann (die Figuren laufen). Reine Anzeige.
+    const blut=blutSchichtNeu();
+    function blutMelden(e,ab,tod){
+      if(!BLUT_AKTIV||!z||!z.kaempfer)return;
+      const zk=z.kaempfer[e.ziel], ak=e.wer!=null?z.kaempfer[e.wer]:null;
+      if(!zk||zk.abwesend||!zk.n)return;
+      const max=Math.max(1,zk.max||1), w=Math.max(0,e.wucht||0), vor=zk.hpZiel;
+      if(!tod&&!(w>0))return;
+      const viel=e.typ==="schwachstelle"||grosserTreffer(vor,Math.max(0,vor-w),w,max,false);
+      blut.melden({stufe:tod?"tod":viel?"viel":"wenig",name:zk.n,anteil:w/max,k:1.35,ab,
+        ort:()=>{ if(!z||!z.kaempfer)return null; const n=jetzt(), p=position(zk,n,true), q=ak&&!ak.abwesend?position(ak,n,true):null;
+          const dir=q&&p.x<q.x?-1:1; return {x:p.x-dir*8,y:p.y-FIG_H*0.45,fuss:p.y,dir}; }},jetzt());
+    }
     const tempo=()=>Math.max(1,mdffaTempo||1);
 
     function leinwand(){
@@ -72959,6 +73354,7 @@
       // DAUER-REGEL "neu2" (01.12.): lange Runden und Finale laufen im natuerlichen Tempo (s. takt()).
       z.lang=!!r.lang;
       z.titel=r.finale?"Finale":"Runde "+nr+" von "+z.runden; z.unterzeile=rolle; z.pakt=null; z.ringStufe=0; z.effekte=[];
+      blut.leeren(); // BLUT-EFFEKTE: Lachen und Flecken gehoeren zur abgelaufenen Runde
       anstossen();
     }
     function effekt(e){ z.effekte.push(e); }
@@ -72997,13 +73393,15 @@
             effekt({art:"hieb", von:e.wer, side:e.ziel, t:ta+0.08, farbe:FARBE_HELL[e.wer], schwach:e.typ==="schwachstelle"});
             effekt({art:"text", side:e.ziel, t:ta+0.08, text:"−"+Math.round(e.wucht||0)+(e.typ==="schwachstelle"?" Schwachstelle":e.typ==="zange"?" Zange":""), farbe:e.typ==="schwachstelle"?"#ffd36b":"#ff8a80"});
             k[e.ziel].treffer=ta+0.08;
+            blutMelden(e,ta+0.08,false); // BLUT-EFFEKTE (07.12.)
           }
         }else if(e.typ==="position")effekt({art:"text", side:e.wer, t:t0, text:"weicht aus", farbe:"#9fe0ff"});
         else if(e.typ==="uebersteht")effekt({art:"text", side:e.wer, t:t0+dauer*0.6, text:"hält stand!", farbe:"#b6f0a0"});
         else if(e.typ==="bruchpunkt")effekt({art:"text", side:e.wer, t:t0+dauer*0.7, text:"angeschlagen", farbe:"#ffb26b"});
         else if(e.typ==="buendnis")effekt({art:"banner", t:t0, text:"Zweckbündnis gegen "+z.teams[e.gegen]});
         else if(e.typ==="ring"){ z.ringStufe++; effekt({art:"ring", t:t0}); }
-        else if(e.typ==="ko"||e.typ==="ring-aus")effekt({art:"text", side:e.ziel, t:t0+dauer, text:e.typ==="ko"?"K.O.":"bleibt liegen", farbe:"#ff5a52", gross:true});
+        else if(e.typ==="ko"||e.typ==="ring-aus"){ effekt({art:"text", side:e.ziel, t:t0+dauer, text:e.typ==="ko"?"K.O.":"bleibt liegen", farbe:"#ff5a52", gross:true});
+          blutMelden(e,t0+dauer,true); } // BLUT-EFFEKTE (07.12.): Tod mit Lache oder eigenem Ende
       }
       z.pakt=tk.pakt||null;
       for(const s of tk.stand||[]){
@@ -73034,7 +73432,7 @@
       const erg=ereignis.teams.slice().sort((a,b)=>a.eventPlatz-b.eventPlatz);
       z.ende=erg; z.punkte=[0,1,2,3].map(s=>ereignis.teams.find(t=>t.side===s).rundenPunkteSumme);
       z.titel=z.teams[erg[0].side].toUpperCase()+" GEWINNT"; z.unterzeile="Endstand · Ligapunkte 2-1-0-0";
-      z.pakt=null; z.effekte=[]; z.ringStufe=0;
+      z.pakt=null; z.effekte=[]; z.ringStufe=0; blut.leeren();
       // Zum Endstand stehen alle vier wieder auf (die Platzierung gilt fuer das Team ueber alle Runden,
       // nicht fuer den Stand am Ende der letzten Runde).
       if(z.kaempfer)for(const k of z.kaempfer){ if(k.abwesend)continue; k.raus=false; k.rausT=null; k.hp=k.hpZiel=k.max; k.angeschlagen=false; k.lunge=null;
@@ -73042,7 +73440,7 @@
       anstossen();
     }
     function abbau(){
-      z=null; if(raf){ cancelAnimationFrame(raf); raf=0; }
+      z=null; blut.leeren(); if(raf){ cancelAnimationFrame(raf); raf=0; }
       if(leinwand())cx.clearRect(0,0,BW,BH);
     }
 
@@ -73276,6 +73674,7 @@
       if(!z||!leinwand())return;
       const now=jetzt();
       boden();
+      blut.boden(cx,now); // BLUT-EFFEKTE: Flecken und Lachen unter den Figuren
       if(z.kaempfer){
         // Zweckbuendnis: gestrichelte Linie zwischen den Partnern, Zielmarke auf dem Gejagten
         if(z.pakt){
@@ -73301,6 +73700,7 @@
           cx.save(); cx.fillStyle="rgba(0,0,0,.35)"; cx.beginPath(); cx.ellipse(p.x,p.y,26,7,0,0,Math.PI*2); cx.fill(); cx.restore();
           figur(k,now,p);
         }
+        blut.oben(cx,now); // BLUT-EFFEKTE: fliegende Teile ueber den Figuren
         for(const k of z.kaempfer)if(!k.abwesend)schild(k,ECK[k.side]);
       }else{
         // Einlauf: Teamnamen in den Ecken
@@ -73370,6 +73770,7 @@
     // Spiels mit der letzten Farbe/Position des vorigen aufblitzen).
     letzteAusschaltungen=[];
     tdmFrontLetzteX=null;tdmFrontFarbe=null;
+    blutKampf.leeren(); // BLUT-EFFEKTE (07.12.): Flecken und Lachen gehoeren zum abgelaufenen Spiel
     // C2 (Score-Ziffer-Roll + Wappen-Cache): beide gehoeren zum ABGELAUFENEN Spiel -- ohne
     // diesen Reset wuerde der erste Tick des naechsten Spiels (z.B. "0:0") faelschlich als
     // "Aenderung" vom alten Endstand gelten und sofort rollen, und ein Teamwechsel wuerde
@@ -75968,6 +76369,7 @@
   }
   function tdmReplayNaechstesGefecht(R){
     R.idx++; R.g=R.serie.gefechte[R.idx]; R.tStart=t; R.erledigt=new Set(); R.liveCache=null; R.gezaehlt=false; R.tafel=0; R.tafelInfo=null;
+    blutKampf.leeren(); // BLUT-EFFEKTE: Lachen und Flecken gehoeren zum abgelaufenen Gefecht
     R.ende=TDM_REPLAY_ANMARSCH+R.g.gefecht.gespielt*TDM_GEFECHT.taktSek;
     U.forEach((u,i)=>{ u.hp=u.max; u.down=false; u.lunge=0; u.tgt=null; u.vx=0; u.vy=0; u.x=R.aufbau[i].x; u.y=R.aufbau[i].y; });
     ersteAusschaltungVergeben=false;
@@ -76034,11 +76436,12 @@
     switch(e.typ){
       case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
-        const d=e.wucht||0;
+        const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
+          blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         break;
       }
@@ -76047,7 +76450,7 @@
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down)tdmReplayKo(Z,U_(e.wer),still); break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still); } break; }
       default: break;
     }
   }
@@ -76312,12 +76715,13 @@
     switch(e.typ){
       case "treffer": case "schwachstelle": {
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
-        const k=g.kaempfer[e.ziel], anteil=e.wucht/Math.max(1e-9,k.stand0), d=anteil*Z.max;
+        const k=g.kaempfer[e.ziel], anteil=e.wucht/Math.max(1e-9,k.stand0), d=anteil*Z.max, hpVorher=Z.hp;
         Z.hp=Math.max(1,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
         if(!still){
           A.lunge=0.16;
           bfPodSpuren.push({x1:A.x,y1:A.y,x2:Z.x,y2:Z.y,farbe:kampfSeitenFarbe(A.side),life:0.5,dick:e.typ==="schwachstelle"});
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
+          blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         break;
       }
@@ -76329,6 +76733,7 @@
         feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
       case "ko": {
         const Z=U_(e.ziel), A=e.wer!=null?U_(e.wer):null; if(!Z||Z.down)break;
+        if(!still)blutTod(A,Z); // BLUT-EFFEKTE (07.12.): reine Anzeige, einmal je K.o. (auch wenn schalteAus() folgt)
         Z.hp=0;
         if(bfIstD5(bfPodFormat())&&!still)Z.bfRespawnT=t+BF_D5.respawnTakte*BF_D5.taktSek;
         // FUENF PUNKTE (17.11.): mit Respawn ist ein K.o. kein Ausscheiden -- eigene, leise Buchung
@@ -81279,6 +81684,7 @@
     setDisc:(d)=>{ disc=d; reset(); },
     // LIVE-STAND (Welle 1): Sonde und Schalter fuer Tests/Screenshots -- reine Anzeige.
     // liveStandProbe() liest frisch (dieselbe Funktion wie die Anzeige), liveStand({modus,reiter,ohnePrognose}) schaltet.
+    blutProbe:(o)=>blutProbe(o), // BLUT-EFFEKTE (07.12.): Listenstand, Stoff je Kaempfer, Schalter, Effekt ausloesen (nur Anzeige)
     liveStandProbe:()=>{ let d=null; try{ d=liveStandLesen(); }catch(e){ return {fehler:String(e)}; }
       return {modus:lsModus,reiter:lsReiter,daten:d?JSON.parse(JSON.stringify(d)):null}; },
     liveStand:(o)=>{ o=o||{}; if(LS_MODI.includes(o.modus))lsModus=o.modus; if("reiter" in o)lsReiter=o.reiter==="auto"?null:o.reiter;

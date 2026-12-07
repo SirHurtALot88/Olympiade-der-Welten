@@ -4134,5 +4134,410 @@
     "roh": [
       "data/generated/pixellab-kulissen-07-12/roh/uebergang_portal_halle.png"
     ]
+  },
+  "fx_blut_bausteine.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "Small toy building bricks popping off a figure made of bricks, side-view pixel art arena fighter, plays once, about 0.7 seconds. 6 small rectangular bricks with studs on top jump out from the left edge to the right, tumble, bounce once and lie on the ground line in the last frame. Greyscale only: dark grey sides, mid grey faces, near-white studs. Transparent background, crisp pixels, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "93d0b43b-66a6-4cfb-bb9a-ceb6a2ad05fb",
+      "effect_id": "222abc29-48a4-4357-b9ff-3392e6514885",
+      "generationen": 1.0,
+      "canvas": [
+        53,
+        29
+      ],
+      "bilder": 12,
+      "fps": 17,
+      "anker": [
+        23,
+        9
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-bausteine-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_blaetter.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "A burst of small leaves and petals from a plant creature being hit, side-view pixel art arena fighter, plays once, about 0.9 seconds. 8 small leaves fly from the left edge to the right, flutter and spin while drifting down, and settle flat on the ground line in the last frame. Greyscale only: dark grey veins and edges, mid grey leaves, light grey highlights. Transparent background, crisp pixels, no text, about 56 pixels across.",
+      "artist": "lite",
+      "job": "2051c911-4f4f-4afc-86ef-bc83ba22158b",
+      "effect_id": "8803ba32-f6f5-425d-b59b-9c58b0808788",
+      "generationen": 1.0,
+      "canvas": [
+        56,
+        40
+      ],
+      "bilder": 12,
+      "fps": 13,
+      "anker": [
+        28,
+        20
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-blaetter-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_eissplitter.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "Ice shards shattering off an ice creature being hit, side-view pixel art arena fighter, plays once, about 0.5 seconds. Sharp thin crystal splinters and frost grit burst from the left edge to the right, spin, fall and lie on the ground line in the last frame. Greyscale only: dark grey edges, light grey faces, white glints. Transparent background, crisp pixels, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "6f960ad9-826c-4328-897a-3724c15f79f3",
+      "effect_id": "fada408a-4cbf-4a8f-adb2-d283dfa603bc",
+      "generationen": 1.0,
+      "canvas": [
+        48,
+        40
+      ],
+      "bilder": 8,
+      "fps": 16,
+      "anker": [
+        24,
+        20
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-eissplitter-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_fontaene.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist pro)",
+    "auftrag": {
+      "prompt": "Liquid fountain gushing from a wound, side-view pixel art fighter, plays once, 0.8 s. A thin jet spurts up and to the right in an arc, pulses twice, then thins and drips down. Greyscale only: dark grey outline, mid grey jet, near-white highlights. Transparent background, crisp pixels, no glow, no text, about 64 px tall.",
+      "artist": "pro",
+      "job": "11a1aa93-73f8-4779-970a-fcfa41203851",
+      "effect_id": "e0f727eb-24c8-4942-890f-4373cd062fbb",
+      "generationen": 6.0,
+      "canvas": [
+        72,
+        76
+      ],
+      "bilder": 16,
+      "fps": 20,
+      "anker": [
+        12,
+        63
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-fontaene-pro.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_funken.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "A short burst of sparks from metal being hit, pixel art arena fighter, plays once, about 0.4 seconds. Bright short spark streaks fly out in all directions from the centre, a few fall with gravity, all fade fast. Greyscale only: white cores, light and mid grey tails, so the game can tint them orange or gold. Transparent background, crisp pixels, no glow halo, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "a81a34ab-bb52-49d7-9004-4657b10c60e2",
+      "effect_id": "18460ebf-7e81-4401-b9a5-4919049e7000",
+      "generationen": 1.3363417708333336,
+      "canvas": [
+        48,
+        48
+      ],
+      "bilder": 6,
+      "fps": 15,
+      "anker": [
+        24,
+        24
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-funken-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_glanz.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "Small twinkling star glints for a holy golden effect in a pixel art game, plays once, about 0.8 seconds. Five tiny four-point star sparkles pop up at different spots, flash and fade while drifting slightly upward. Greyscale only: white centres, light grey rays, so the game can tint them gold. Transparent background, crisp pixels, no glow halo, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "fd2b0dfe-e020-4088-8c4a-c67bed3a7720",
+      "effect_id": "a7ced4fa-ad83-4eee-bd85-6ad702e61264",
+      "generationen": 1.0,
+      "canvas": [
+        48,
+        48
+      ],
+      "bilder": 15,
+      "fps": 18,
+      "anker": [
+        24,
+        24
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-glanz-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_glut.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "Glowing embers and molten magma blobs spraying from a lava creature being hit, side-view pixel art arena fighter, plays once, about 0.6 seconds. Hot blobs and ember sparks fly from the left edge to the right in an arc, fall, and cool down as they land on the ground line. Greyscale only: white hot cores, light grey blobs, dark grey cooled crust. Transparent background, crisp pixels, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "c20ad27e-462e-4036-82cc-a0ae14db5b2d",
+      "effect_id": "db38d1e1-435d-4616-8a37-69f5cdbc5066",
+      "generationen": 1.0,
+      "canvas": [
+        76,
+        42
+      ],
+      "bilder": 8,
+      "fps": 13,
+      "anker": [
+        4,
+        33
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-glut-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_lache.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist pro)",
+    "auftrag": {
+      "prompt": "A liquid pool spreading on the floor, seen from a 3/4 top-down view, pixel art, plays once, 1.2 s. It starts as a small blob and grows into an irregular flat puddle with a few side splats; the last frame stays. Greyscale only: dark grey rim, mid grey pool, a few near-white glints. Transparent background, crisp pixels, no text, about 96 px wide.",
+      "artist": "pro",
+      "job": "2d98c5f0-a871-40a7-8a81-8f59ee967c46",
+      "effect_id": "1a1a0c62-5f5c-4344-a341-8104be18a650",
+      "generationen": 6.0,
+      "canvas": [
+        104,
+        64
+      ],
+      "bilder": 24,
+      "fps": 20,
+      "anker": [
+        52,
+        33
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-lache-pro.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_metallsplitter.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "Metal fragments and bits of armour plating breaking off an iron golem being hit, side-view pixel art arena fighter, plays once, about 0.5 seconds. Small bent plates, bolts and shavings fly from the left edge to the right, clatter down and lie on the ground line in the last frame. Greyscale only: dark grey shading, mid grey metal, near-white shine. Transparent background, crisp pixels, no text, about 48 pixels across.",
+      "artist": "lite",
+      "job": "c6690bb0-fa39-4b86-b13f-7d0e59182575",
+      "effect_id": "06a3f5e5-24d2-4357-ae2f-4956a7704e71",
+      "generationen": 1.0,
+      "canvas": [
+        48,
+        48
+      ],
+      "bilder": 9,
+      "fps": 16,
+      "anker": [
+        8,
+        18
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-metallsplitter-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_splitter.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist pro)",
+    "auftrag": {
+      "prompt": "Stone shards breaking off from a hit, side-view pixel art fighter, plays once, 0.6 s. Angular chunks and small grit burst from the left edge to the right, tumble, bounce and settle on the ground line; the last frame keeps them. Greyscale only: dark grey shading, mid grey faces, near-white edges. Transparent background, crisp pixels, no text, about 56 px wide.",
+      "artist": "pro",
+      "job": "7c92361e-9503-46a3-b44f-bfafddb088d1",
+      "effect_id": "07162584-9fe6-4c9d-ac95-a52d653585db",
+      "generationen": 6.0,
+      "canvas": [
+        59,
+        35
+      ],
+      "bilder": 12,
+      "fps": 20,
+      "anker": [
+        5,
+        28
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-splitter-pro.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_spritzer_gross.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist pro)",
+    "auftrag": {
+      "prompt": "Big liquid splatter from a heavy hit, side-view pixel art fighter, plays once, 0.6 s. A wide fan of many droplets and a trailing streak bursts from the left edge to the right, arcs and lands as spots. Greyscale only: dark grey outlines, mid grey body, near-white highlights. Transparent background, crisp pixels, no glow, no text, about 64 px wide.",
+      "artist": "pro",
+      "job": "9e4c2042-1915-4996-8100-1bedeec92d65",
+      "effect_id": "e86f4a6e-3bbd-49c9-ba1a-ce5689139d32",
+      "generationen": 6.0,
+      "canvas": [
+        73,
+        47
+      ],
+      "bilder": 11,
+      "fps": 20,
+      "anker": [
+        6,
+        40
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-spritzer-gross-pro.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_spritzer_klein.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "A small liquid splatter from a light hit in a side-view pixel art arena fighter, plays once, about 0.4 seconds. 4 to 6 small droplets spray from the left edge to the right in a short arc and drop to the ground line. Greyscale only: dark grey outlines, mid grey droplets, near-white highlights, so the game can recolour it. Transparent background, crisp pixels, no glow, no text, about 32 pixels across.",
+      "artist": "lite",
+      "job": "648f4ab7-dd33-4d68-96b6-a73c2ec51b73",
+      "effect_id": "b6ef8c3b-d7b0-46d9-877b-f979d2b1fc98",
+      "generationen": 1.0,
+      "canvas": [
+        32,
+        32
+      ],
+      "bilder": 6,
+      "fps": 15,
+      "anker": [
+        5,
+        22
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-spritzer-klein-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_spritzer_mittel.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist pro)",
+    "auftrag": {
+      "prompt": "A liquid splatter from a sword hit in a side-view pixel art arena fighter, plays once, about 0.5 seconds. A fan of 6 to 8 thick droplets bursts from the left edge and flies to the right in an arc, the droplets fall down and land as small flat spots on the ground line. Greyscale only: dark grey outlines, mid grey droplets, a few near-white highlight pixels, so the game can recolour it. Transparent background, crisp pixels, no glow, no text, about 48 pixels across.",
+      "artist": "pro",
+      "job": "992a5e18-db08-4c6e-9773-7c28f3c2b5fb",
+      "effect_id": "84a16cf0-d628-425f-8f2a-b9e910c125ee",
+      "generationen": 8.0,
+      "canvas": [
+        58,
+        36
+      ],
+      "bilder": 8,
+      "fps": 20,
+      "anker": [
+        8,
+        31
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-spritzer-mittel-pro.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_tropfen.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "A few single liquid drops falling straight down in a side-view pixel art game, plays once, about 0.6 seconds. Three round drops fall from the top and hit the ground line, each flattening into a small flat splat spot that stays visible in the last frame. Greyscale only: dark grey outlines, mid grey drops, near-white highlight pixels. Transparent background, crisp pixels, no glow, no text, about 32 pixels across.",
+      "artist": "lite",
+      "job": "27a1352b-7a21-485a-9620-c997ca0e5c5b",
+      "effect_id": "d994d6cd-0018-4e55-9cce-8c008af46a57",
+      "generationen": 1.0,
+      "canvas": [
+        32,
+        32
+      ],
+      "bilder": 8,
+      "fps": 12,
+      "anker": [
+        16,
+        16
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-tropfen-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
+  },
+  "fx_blut_truemmer.png": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/vfx (artist lite)",
+    "auftrag": {
+      "prompt": "A heap of rubble collapsing and settling, seen from a 3/4 top-down view, pixel art, plays once, about 0.8 seconds. Chunks of broken stone tumble together into a low wide pile of rocks and grit; the last frame stays as the finished heap. Greyscale only: dark grey shadows, mid grey stones, near-white edges. Transparent background, crisp pixels, no text, about 64 pixels wide.",
+      "artist": "lite",
+      "job": "3fe4e26f-3722-4f7f-807b-792b63b27936",
+      "effect_id": "fda6fa0e-6e5d-4a2e-8d41-db3c40f50b96",
+      "generationen": 1.0275453125000003,
+      "canvas": [
+        64,
+        44
+      ],
+      "bilder": 10,
+      "fps": 12,
+      "anker": [
+        32,
+        32
+      ]
+    },
+    "roh": "data/generated/pixellab-vfx/roh/fx-blut-truemmer-lite.png",
+    "bearbeitung": "scripts/baue-blut-streifen.py: Bilder als waagerechter Streifen, Grauwert normiert (Rang-Abbildung) fuer die Drei-Stufen-Toenung je Stoff",
+    "zweck": "Blut- und Treffer-Effekte 07.12. (docs/design/blut-effekte-bau-07-12.md)",
+    "toenung": "neutral grau, zur Laufzeit ueber drei Farbstufen je Stoff getoent (blutGetoent im Motor)",
+    "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt",
+    "erzeugt": "2026-12-07"
   }
 }

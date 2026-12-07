@@ -1,0 +1,26 @@
+{
+ "prompt": "A few single liquid drops falling straight down in a side-view pixel art game, plays once, about 0.6 seconds. Three round drops fall from the top and hit the ground line, each flattening into a small flat splat spot that stays visible in the last frame. Greyscale only: dark grey outlines, mid grey drops, near-white highlight pixels. Transparent background, crisp pixels, no glow, no text, about 32 pixels across.",
+ "artist": "lite",
+ "job": "27a1352b-7a21-485a-9620-c997ca0e5c5b",
+ "effect_id": "d994d6cd-0018-4e55-9cce-8c008af46a57",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 32,
+  "w": 32
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": false,
+ "anchor": {
+  "x": 16,
+  "y": 16,
+  "kind": "origin"
+ },
+ "message": "Three greyscale water drops fall straight down, staggered, and each hits the bottom of the frame and flattens into a small splat that stays in the last frame. It plays once over 8 frames (about 0.67 s) on a transparent 32×32 canvas, with dark grey outlines, mid grey bodies and near-white highlights. The drop-speed and timing are set inside the layers, so changing them means editing the drop layers' timing.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=d994d6cd-0018-4e55-9cce-8c008af46a57"
+}

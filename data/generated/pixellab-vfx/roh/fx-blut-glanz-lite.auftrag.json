@@ -1,0 +1,26 @@
+{
+ "prompt": "Small twinkling star glints for a holy golden effect in a pixel art game, plays once, about 0.8 seconds. Five tiny four-point star sparkles pop up at different spots, flash and fade while drifting slightly upward. Greyscale only: white centres, light grey rays, so the game can tint them gold. Transparent background, crisp pixels, no glow halo, no text, about 48 pixels across.",
+ "artist": "lite",
+ "job": "fd2b0dfe-e020-4088-8c4a-c67bed3a7720",
+ "effect_id": "a7ced4fa-ad83-4eee-bd85-6ad702e61264",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 48,
+  "w": 48
+ },
+ "frames": 15,
+ "fps": 18,
+ "loop": false,
+ "anchor": {
+  "x": 24,
+  "y": 24,
+  "kind": "origin"
+ },
+ "message": "Five small four-point sparkles in greyscale (light grey rays, white centre) on a transparent 48×48 canvas, no glow, playing once over about 0.8 seconds. They are placed at random spots, flash in, then fade out while drifting slightly upward. Frame 1 is intentionally blank so the sparkles pop in from nothing; the Speed slider sets how far they drift. The sparkles are plain plus-shapes, so I can add diagonal rays if you want a more star-like look.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=a7ced4fa-ad83-4eee-bd85-6ad702e61264"
+}
