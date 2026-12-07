@@ -53,6 +53,9 @@ GM_VORSATZ = {
     "gm-risk-gambler-05": "anthropomorphic black raven, the head is a bird head with a large black beak and round bird eyes, glossy black feathers instead of skin and hair, no human face",
     "gm-systems-tinkerer-07": "black shadow silhouette figure without a face, the head is a dark smoke cloud with stars, no skin, no hair, no mouth, only two glowing white dot eyes",
     "gm-facility-architect-05": "adult gnome woman, head and shoulders portrait, realistic proportions, wrinkled leathery face",
+    # QS-Runde 2 (07.12.): las sich als kleiner baertiger Mensch
+    "gm-rivalry-hawk-08": "tiny fantasy gnome with a huge head on a very small body, oversized round red nose, enormous pointed ears sticking out sideways, huge bushy white eyebrows, long white beard, clearly not a human",
+    "gm-star-chaser-06": "fantasy dwarf from a fantasy RPG, very short and very wide stocky body, oversized head, huge round potato nose, big pointed ears, enormous braided beard with golden rings reaching the belt, clearly not a human",
     "gm-systems-tinkerer-10": "gaunt old man with thin grey hair, deep wrinkles and sunken cheeks",
 }
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
@@ -183,8 +186,11 @@ ICON_NEU = {
     # erster Versuch: flache Stahlplatte statt Brustpanzer
     "plattenpanzer-standard": f"simple plain grey steel breastplate cuirass with rounded chest and two shoulder straps, torso armor only, {ICON_STIL}",
     # erster Versuch: blasses graues Gespenst, auf dunklem Grund kaum zu sehen
-    "robe-standard": f"simple plain light brown linen robe with a rope belt and wide sleeves, garment on its own, no person, {ICON_STIL}",
+    # zweiter Zweitauftrag (QS-Runde 2): der hellbraune Leinenrock mit Strick sah aus wie ein Bademantel
+    "robe-standard": f"simple plain grey-blue hooded mage battle robe with long sleeves, a high collar and a leather belt with pouches, fantasy wizard robe garment on its own, no person, {ICON_STIL}",
 }
+
+ICON_NEU_VERSATZ = {"robe-standard": 600}
 
 
 def kopf():
@@ -260,7 +266,7 @@ def main():
             i = ICONS[slug]
             neu = art == "icon-neu"
             bestelle(os.path.join(WURZEL, "public", "sprites", i["ordner"]), slug + ".png", ICON_NEU[slug] if neu else i["prompt"],
-                     (i["g"], i["g"]), i["saat"] + (500 if neu else 0), True, {"bezug": i["bezug"]}, ersetzen=neu)
+                     (i["g"], i["g"]), i["saat"] + (ICON_NEU_VERSATZ.get(slug, 500) if neu else 0), True, {"bezug": i["bezug"]}, ersetzen=neu)
     else:
         sys.exit("gm | icon | guthaben")
 

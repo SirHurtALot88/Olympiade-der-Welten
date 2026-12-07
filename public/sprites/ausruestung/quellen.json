@@ -151,11 +151,11 @@
   "endpunkt": "/create-image-pixflux",
   "groesse": "64x64",
   "bezug": "Familie robe, standard (Einfache Robe)",
-  "saat": 608,
+  "saat": 708,
   "generationen": 1.0,
-  "guthaben_vorher": 4567.41,
-  "guthaben_nachher": 4566.41,
-  "prompt": "simple plain light brown linen robe with a rope belt and wide sleeves, garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline",
+  "guthaben_vorher": 4044.41,
+  "guthaben_nachher": 4043.41,
+  "prompt": "simple plain grey-blue hooded mage battle robe with long sleeves, a high collar and a leather belt with pouches, fantasy wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline",
   "ersetzt": [
    {
     "paket": "PixelLab",
@@ -167,6 +167,17 @@
     "guthaben_vorher": 4629.41,
     "guthaben_nachher": 4628.41,
     "prompt": "simple plain grey linen wizard robe garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "64x64",
+    "bezug": "Familie robe, standard (Einfache Robe)",
+    "saat": 608,
+    "generationen": 1.0,
+    "guthaben_vorher": 4567.41,
+    "guthaben_nachher": 4566.41,
+    "prompt": "simple plain light brown linen robe with a rope belt and wide sleeves, garment on its own, no person, single item icon, pixel art game item, 16-bit RPG style, clean dark outline"
    }
   ]
  },

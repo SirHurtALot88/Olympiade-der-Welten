@@ -1,25 +1,39 @@
 # PixelLab: GM-Porträts, Sponsor-Wappen, Item-Bilder (07.12.)
 
 Freigabe Chris, 07.12. (wörtlich in `docs/regeln/pixellab.md`, oberster Abschnitt): offene Assets, neue Bilder für Items, die GMs
-und **alle** Sponsoren, mit Review. Topf dieses Auftrags: höchstens 1200 Generationen. **Verbraucht: 291.**
+und **alle** Sponsoren, mit Review. Topf dieses Auftrags: höchstens 1200 Generationen. **Verbraucht: 338** (erste Runde 291, QS-Runde 2 weitere 47).
 
 ## Ergebnis in Kürze
 
 | Gruppe | vorher | unverändert | ersetzt | neu | Bestand jetzt | Generationen |
 |---|---|---|---|---|---|---|
-| GM-Porträts (192×224) | 32 von 100 | 22 | 10 | 68 | 100 von 100 | 85 |
-| Sponsor-Wappen (96×96) | 55 von 200 | 42 | 13 | 145 | 200 von 200 | 163 |
-| Ausrüstung (64×64, 8 Familien × 4 Stufen) | 3 von 32 | 3 | 0 | 29 | 32 von 32 | 31 |
+| GM-Porträts (192×224) | 32 von 100 | 21 | 11 | 68 | 100 von 100 | 87 |
+| Sponsor-Wappen (96×96) | 55 von 200 | 0 | 55 | 145 | 200 von 200 | 207 |
+| Ausrüstung (64×64, 8 Familien × 4 Stufen) | 3 von 32 | 3 | 0 | 29 | 32 von 32 | 32 |
 | Materialien (64×64) | 0 von 8 | – | – | 8 | 8 von 8 | 8 |
 | Truhen (128×128, zu/offen) | 2 von 6 | 2 | 0 | 4 | 6 von 6 | 4 |
-| **Summe** | | | | | | **291** |
+| **Summe** | | | | | | **338** |
 
 Je Bild genau ein POST auf `/v2/create-image-pixflux`, `usage.generations` jeweils 1,0 (steht je Datei in der `quellen.json`),
-alles unter `flock /tmp/pixellab-bestell.lock`, keine automatische Wiederholung, kein Abbruch durch Fehler. In den 291 stecken
+alles unter `flock /tmp/pixellab-bestell.lock`, keine automatische Wiederholung, kein Abbruch durch Fehler. In den 291 der ersten Runde stecken
 **18 bewusste Zweit- und Drittaufträge von Hand** (GM 8, Wappen 8, Items 2), jeweils mit geändertem Prompt bzw. anderer Saat; die
 verworfenen Versuche stehen in der `quellen.json` unter `ersetzt` am neuen Eintrag. Guthaben vor der ersten Bestellung 5001,41,
-nach der letzten 4166,41; die Kontodifferenz (835) taugt nicht als Verbrauch, weil zugleich Kulissen und eine Figuren-Stilprobe
+nach der letzten der ersten Runde 4166,41, nach der QS-Runde 2 3969,41; die Kontodifferenz taugt nicht als Verbrauch, weil zugleich Kulissen und eine Figuren-Stilprobe
 bestellt wurden.
+
+## QS-Runde 2 (07.12., Entscheidungen der Projektleitung)
+
+| Posten | Auftrag | Ergebnis | Generationen |
+|---|---|---|---|
+| `gm-star-chaser-01`, `-09` | bleiben | tiefer Ausschnitt ist gewünscht (`docs/regeln/pixellab.md`, „Haut, Ausschnitt, knappe Kleidung“) | 0 |
+| `gm-rivalry-hawk-08` (Gnom) | einmal neu | **neue Fassung gewählt:** klar Gnom (Riesenohren, rote Knollennase, großer Kopf). Nachteil: ganze Figur statt Büste; im Team-Profil sitzt der Ausschnitt oben am Kopf | 1 |
+| `gm-star-chaser-06` (Dwarf) | einmal neu | **neue Fassung gewählt:** gedrungen, Spitzohren, Knollennase, großer Bart statt „Mensch mit Sonnenbrille“ | 1 |
+| `robe-standard` | einmal neu | **neue Fassung gewählt:** graublaue Magierrobe mit Kapuze und Gürteltaschen statt Bademantel; sie ist dunkel, im Stufenrahmen aber lesbar | 1 |
+| 42 alte Wappen | auf Stil 2 | alle 42 neu, dazu je ein zweiter Versuch für `fiat-automobili` (winziges Auto im leeren Schild) und `hilti-befestigung` (kleiner Bohrer auf schwarzem Feld). Deckel 50, gebraucht 44. `red-stag-energy` trägt jetzt wie alle anderen keine Schrift mehr | 44 |
+| **Summe** | | | **47** |
+
+Die verworfenen Fassungen stehen in der jeweiligen `quellen.json` unter `ersetzt`, die Bilder in der git-Historie (Commit a16539ffc).
+Damit sind alle 200 Wappen im selben Stil (Schild mit Nietenrand, Sinnbild im Schild, leeres Banner).
 
 ## Inventur
 
@@ -121,7 +135,7 @@ Zwei Lehren stecken jetzt in den Skripten:
 | rivalry-hawk-05 | Hexa Gnarlbone | Mutant w | neu |  |
 | rivalry-hawk-06 | Caladrel Nightbloom | Elf m | ok (22.11.) |  |
 | rivalry-hawk-07 | Vissra Bladetail | Lizard w | neu |  |
-| rivalry-hawk-08 | Rufus Spitegear | Gnom m | neu |  |
+| rivalry-hawk-08 | Rufus Spitegear | Gnom m | neu (2. Versuch) | QS-Runde 2: las sich als kleiner bärtiger Mensch; neu klar Gnom (Riesenohren, rote Knollennase), dafür ganze Figur statt Büste; neue Fassung gewählt |
 | rivalry-hawk-09 | Kaelith Zorn | Alien w | neu |  |
 | rivalry-hawk-10 | Thornley Barbwood | Plant m | neu |  |
 | star-chaser-01 | Ssaryn Gleamback | Lizard w | neu |  |
@@ -129,7 +143,7 @@ Zwei Lehren stecken jetzt in den Skripten:
 | star-chaser-03 | Xelithra Vaun | Alien w | neu |  |
 | star-chaser-04 | Thistle Greenbough | Plant m | neu |  |
 | star-chaser-05 | Gildenia Brightplate | Construct w | neu |  |
-| star-chaser-06 | Thrain Gildhammer | Dwarf m | ok (22.11.) |  |
+| star-chaser-06 | Thrain Gildhammer | Dwarf m | ersetzt | QS-Runde 2: las sich als bärtiger Mensch; neu gedrungen mit Spitzohren und Knollennase; neue Fassung gewählt |
 | star-chaser-07 | Snikka Glitterfingers | Goblin w | ok (22.11.) |  |
 | star-chaser-08 | Solarion Dawnbringer | Divine m | ok (22.11.) |  |
 | star-chaser-09 | Hyrra Redhorn | Tauren w | ok (22.11.) |  |
@@ -155,7 +169,7 @@ Zwei Lehren stecken jetzt in den Skripten:
 | talent-builder-09 | Uzgha Bonecrest | Orc w | neu |  |
 | talent-builder-10 | Gorlub Twistmaw | Mutant m | ersetzt | alt: Mensch mit lila Flecken; 1. Neuversuch mit echtem Markenzeichen auf der Jacke, 2. Neuversuch sauber |
 
-Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
+Summe GMs: 21 unverändert, 11 ersetzt, 68 neu; **87 Generationen**.
 
 ### Sponsoren (200)
 
@@ -163,33 +177,33 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | Marke | Spielname | Stand | Warum |
 |---|---|---|---|
 | adidas-sport | Adivas Sport Performance | neu |  |
-| adobe-creative | Abode Creative | ok (22.11.) |  |
+| adobe-creative | Abode Creative | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | aldi-nordpack | Alldi Nordpack | neu |  |
 | allianz-versicherung | Alleanz Versicherung | neu |  |
-| alphasearch-global | Alphasearch Global | ok (22.11.) |  |
+| alphasearch-global | Alphasearch Global | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | amd-semiconductor | AMB Semiconductor | neu |  |
 | american-express | Americano Express | neu |  |
-| apple-core | Apfelkern Technology | ok (22.11.) |  |
+| apple-core | Apfelkern Technology | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | asics-running | Asyx Running | neu (2. Versuch) |  |
 | audi-sport | Audix Sport Partner | neu (2. Versuch) |  |
 | axel-springer | Axel Sprenger Media | neu |  |
 | barclays-bank | Barkley's Bank | neu |  |
-| basf-chemie | BASK Chemie Partner | ok (22.11.) |  |
+| basf-chemie | BASK Chemie Partner | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | bauhaus-arena | Bauhütte Arena | neu |  |
 | bayer-pharma | Baier Pharma Labs | neu |  |
 | beiersdorf-nivea | Beiersburg Nivella | neu |  |
-| bertelsmann-content | Bertelsmeier Content | ok (22.11.) |  |
+| bertelsmann-content | Bertelsmeier Content | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | bmw-motoren | BMV Motoren | neu |  |
 | bosch-hausgeraete | Bosko Hausgeräte | neu |  |
 | brose-fahrzeugteile | Brosse Fahrzeugteile | neu |  |
-| canon-imaging | Kanon Imaging | ok (22.11.) |  |
-| carlsberg-brewery | Karlsbrau Brewery | ok (22.11.) |  |
+| canon-imaging | Kanon Imaging | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| carlsberg-brewery | Karlsbrau Brewery | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | carrefour-retail | Carrefort Retail | neu |  |
-| chrysler-motors | Kreisler Motors | ok (22.11.) |  |
+| chrysler-motors | Kreisler Motors | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | cisco-networking | Cisko Networking | neu |  |
 | cola-classic | Koka-Kolla Beverages | neu |  |
 | commerzbank-sport | Kommerzbank Sport | neu |  |
-| conrad-elektronik | Konradin Elektronik | ok (22.11.) |  |
+| conrad-elektronik | Konradin Elektronik | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | continental-reifen | Kontinent Reifen | neu |  |
 | converse-classics | Conversa Classics | neu |  |
 | costco-wholesale | Costko Wholesale | neu |  |
@@ -197,31 +211,31 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | danone-dairy | Danona Dairy | neu |  |
 | db-schenker-fracht | TB Schenkel Fracht | neu |  |
 | decathlon-sport | Dekathlon Sport | neu |  |
-| deichmann-schuhe | Deichmeier Schuhe | ok (22.11.) |  |
+| deichmann-schuhe | Deichmeier Schuhe | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | dekra-pruef | Dekrax Prüfstelle | neu |  |
 | dell-technologies | Dahl Technologies | neu |  |
 | deutsche-bahn | Teutonia Bahn Mobilität | neu |  |
-| deutsche-bank | Teutonia Bank Partner | ok (22.11.) |  |
+| deutsche-bank | Teutonia Bank Partner | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | dhl-logistik | DXL Logistik | neu |  |
 | dm-drogeriemarkt | dn Drogeriemarkt | neu |  |
 | douglas-beauty | Dougall Beauty | ersetzt | alt: Flakon ohne Schild |
-| dr-oetker | Dr. Oedeker Gastronomie | ok (22.11.) |  |
+| dr-oetker | Dr. Oedeker Gastronomie | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | dws-investments | DVS Investments | neu |  |
 | edeka-frischemarkt | Edeko Frischemarkt | neu |  |
 | emirates-airlines | Emiratos Airlines | neu |  |
-| enbw-strom | EnWB Strom | ok (22.11.) |  |
+| enbw-strom | EnWB Strom | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | eon-energie | E.ONN Energie | neu |  |
 | ergo-versicherung | Ergono Versicherung | neu |  |
 | eurowings-connect | Euroschwingen Connect | neu |  |
-| evonik-materials | Evonix Materials | ok (22.11.) |  |
+| evonik-materials | Evonix Materials | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | fedex-express | Fedox Express | neu |  |
 | ferrari-corse | Ferrali Corse | ersetzt | alt: Raute statt Schild, kein Banner |
 | ferrero-suesswaren | Ferrara Süßwaren | neu |  |
-| fiat-automobili | Fiato Automobili | ok (22.11.) |  |
-| fischer-duebelwerke | Fischler Dübelwerke | ok (22.11.) |  |
+| fiat-automobili | Fiato Automobili | ersetzt | QS-Runde 2: auf Stil 2 gezogen (2 Versuche: erst winziges Auto im leeren Schild) |
+| fischer-duebelwerke | Fischler Dübelwerke | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | flixnet-media | Flixnet Media | neu |  |
 | ford-motor-company | Fjord Motor Company | neu |  |
-| fressnapf-tierbedarf | Fresstrog Tierbedarf | ok (22.11.) |  |
+| fressnapf-tierbedarf | Fresstrog Tierbedarf | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | galeria-kaufhof | Galeria Kaufhalle | neu |  |
 | general-motors | Generic Motors | ersetzt | alt: leerer Schild im Schild, kein Sinnbild |
 | golden-arches | Mac Dougall's Restaurants | neu |  |
@@ -233,14 +247,14 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | haribo-suesswaren | Harimbo Süßwaren | neu |  |
 | harley-davidson | Harly-Davison | neu |  |
 | heineken-brewery | Heinicken Brewery | neu |  |
-| hella-fahrzeuglicht | Hellix Fahrzeuglicht | ok (22.11.) |  |
+| hella-fahrzeuglicht | Hellix Fahrzeuglicht | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | henkel-waschmittel | Henkelmann Waschmittel | neu |  |
 | hermes-paket | Hermos Paket | ersetzt | alt: nur Flügel, kein Paket, kein Schild |
-| hilti-befestigung | Hilto Befestigung | ok (22.11.) |  |
+| hilti-befestigung | Hilto Befestigung | ersetzt | QS-Runde 2: auf Stil 2 gezogen (2 Versuche: erst kleiner Bohrer auf schwarzem Feld) |
 | hm-fashion | H&N Fashion | neu |  |
 | honda-engineering | Hanta Engineering | neu |  |
-| hornbach-co | Hornberg & Co | ok (22.11.) |  |
-| hp-hardware | HQ Hardware | ok (22.11.) |  |
+| hornbach-co | Hornberg & Co | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| hp-hardware | HQ Hardware | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | hsbc-banking | HSBK Banking | neu |  |
 | huawei-networks | Huwai Networks | neu |  |
 | hugo-boss | Hugo Bosser Premium | neu |  |
@@ -249,15 +263,15 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | ikea-home | IKEO Home Arena | neu |  |
 | infineon-chips | Infinitron Chips | ersetzt | alt: eckiger Rahmen statt Schild |
 | intel-processors | Inteil Processors | neu |  |
-| jaguar-land-rover | Jagwar Land Roamer | ok (22.11.) |  |
+| jaguar-land-rover | Jagwar Land Roamer | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | johnson-health | Jackson & Jackson Health | neu |  |
 | jpmorgan-chase | JPMorgen Chaser | neu |  |
 | kaufland-gruppe | Kaufwald Gruppe | neu |  |
 | kelloggs-cereals | Kellock's Cereals | neu |  |
 | kia-motors | Kiya Motors | neu |  |
 | knorr-bremssysteme | Knarr Bremssysteme | neu |  |
-| kuehne-nagel-fracht | Kühle & Nagel Fracht | ok (22.11.) |  |
-| kuka-automation | Kuxa Automation | ok (22.11.) |  |
+| kuehne-nagel-fracht | Kühle & Nagel Fracht | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| kuka-automation | Kuxa Automation | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | lamborghini-automobili | Lambargini Automobili | neu |  |
 | leica-kamera | Leiko Kamera | ersetzt | alt: kein Schild |
 | lenovo-computing | Lenavo Computing | neu |  |
@@ -268,14 +282,14 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | lindt-schokolade | Lindtz Schokolade | neu |  |
 | loreal-cosmetics | LaRoyal Cosmetics | ersetzt | alt: kein Schild |
 | lufthansa-sky | Luftbansa Sky Partner | neu |  |
-| mahle-motoren | Mahlke Motoren | ok (22.11.) |  |
+| mahle-motoren | Mahlke Motoren | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | man-truck | MÄN Truck & Bus | neu |  |
 | mars-confectionery | Mors Confectionery | neu |  |
 | mastercard-payments | Meistercard Payments | neu |  |
 | mazda-motor | Mazdi Motor | neu |  |
 | mediamarkt-saturn | Medienmarkt Jupiter | neu |  |
 | mercedes-mobilitaet | Mercator-Bänz Mobilität | neu |  |
-| metaworld-social | Metaworld Social | ok (22.11.) |  |
+| metaworld-social | Metaworld Social | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | metro-grosshandel | Metra Großhandel | neu |  |
 | michelin-reifen | Mitchelin Reifen | neu |  |
 | microsoft-dynamics | Mikroweich Dynamics | neu |  |
@@ -283,9 +297,9 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | montblanc-writing | Montblanko Writing | ersetzt | alt: Feder las sich als Schwert |
 | muenchener-rueck | Münchhausen Rück | neu |  |
 | nestle-nutrition | Nestel Nutrition | neu |  |
-| netto-markendiscount | Nettio Markendiscount | ok (22.11.) |  |
+| netto-markendiscount | Nettio Markendiscount | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | new-balance-running | Neu Balanz Running | neu (2. Versuch) |  |
-| nike-just-do-it | Nikay Sportswear | ok (22.11.) |  |
+| nike-just-do-it | Nikay Sportswear | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | nike-just-win | Nyke Just Win | neu |  |
 | nissan-motor | Nissen Motor | neu |  |
 | nvidia-graphics | Envidia Graphics | neu |  |
@@ -296,23 +310,23 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | otto-versand | Ottokar Versand | neu |  |
 | panasonic-systems | Panasonik Systems | neu |  |
 | paypal-payments | PayPol Payments | neu |  |
-| penny-markt | Pfennig Markt | ok (22.11.) |  |
+| penny-markt | Pfennig Markt | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | pepsico-beverages | PapsiCo Beverages | neu |  |
 | peugeot-automobiles | Peujot Automobiles | neu |  |
 | pfizer-pharma | Pfeifer Pharma | neu |  |
 | philips-healthtech | Filipps Healthtech | neu |  |
 | pirelli-tyres | Pirelo Tyres | neu |  |
-| porsche-holding | Porschen Holding | ok (22.11.) |  |
+| porsche-holding | Porschen Holding | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | procter-gamble | Prokter & Gambel | neu |  |
 | prosieben-media | ProAcht Media | ersetzt | alt: Fernseher ohne Schild |
 | puma-athletica | Pumao Athletica | neu |  |
 | qatar-sky | Qatara Sky Airways | neu |  |
-| rainforest-commerce | Rainforest Commerce | ok (22.11.) |  |
+| rainforest-commerce | Rainforest Commerce | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | recaro-sitze | Rekaro Sitze | neu |  |
-| red-stag-energy | Red Stag Energy | ok (22.11.) |  |
-| reebok-athletics | Reebuk Athletics | ok (22.11.) |  |
+| red-stag-energy | Red Stag Energy | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| reebok-athletics | Reebuk Athletics | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | renault-mobility | Renolt Mobility | ersetzt | alt: farblose graue Raute |
-| rewe-united | Rewo United | ok (22.11.) |  |
+| rewe-united | Rewo United | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | ritter-sport | Ritterburg Sport | neu |  |
 | rolex-timepieces | Rolux Timepieces | neu |  |
 | rossmann-drogerie | Rossmeier Drogerie | neu |  |
@@ -322,8 +336,8 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | samsung-electronics | Samsang Electronics | neu |  |
 | santander-bank-partner | Santandor Bank Partner | neu |  |
 | sap-business | SOP Business Cloud | neu |  |
-| schaeffler-antrieb | Schäffner Antrieb | ok (22.11.) |  |
-| sennheiser-audio | Sennhauser Audio | ok (22.11.) |  |
+| schaeffler-antrieb | Schäffner Antrieb | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| sennheiser-audio | Sennhauser Audio | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | shell-energy | Muschel Energy | neu |  |
 | siemenswerk | Simmenswerk AG | neu |  |
 | skoda-auto | Skodra Auto | neu |  |
@@ -337,13 +351,13 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | telekom-mobil | Telecom Teutonia Mobil | neu |  |
 | teslara-motors | Teslara Motors | neu |  |
 | thyssen-stahl | Thürsen Stahl | neu |  |
-| toom-werkstadt | Tumm Werkstatt | ok (22.11.) |  |
+| toom-werkstadt | Tumm Werkstatt | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | total-energies | Totalis Energies | neu |  |
 | toyota-way | Toyato Way Mobility | ersetzt | alt: kein Schild, nur Rahmen |
-| trumpf-lasertechnik | Trumpfel Lasertechnik | ok (22.11.) |  |
+| trumpf-lasertechnik | Trumpfel Lasertechnik | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | ubs-wealth | UBX Wealth | neu |  |
 | under-armour-gear | Unter Amour Gear | neu |  |
-| unilever-brands | Unilover Brands | ok (22.11.) |  |
+| unilever-brands | Unilover Brands | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | uniper-finance | Unipor Energy Finance | neu |  |
 | uniqlo-basics | Uniklo Basics | neu |  |
 | ups-brown | UPZ Braun Logistics | neu |  |
@@ -353,30 +367,27 @@ Summe GMs: 22 unverändert, 10 ersetzt, 68 neu; **85 Generationen**.
 | volkswagen-gruppe | Völkerwagen Gruppe | neu |  |
 | volvo-safety | Volvox Safety Motor | neu |  |
 | walmart-stores | Walmarkt Stores | neu |  |
-| wdr-sport | WRD Sportpartner | ok (22.11.) |  |
-| webasto-comfort | Webasco Comfort | ok (22.11.) |  |
+| wdr-sport | WRD Sportpartner | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
+| webasto-comfort | Webasco Comfort | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | wuerth-handwerk | Würtz Handwerk | neu |  |
 | xiaomi-mobile | Xiaomu Mobile | neu |  |
-| zalando-fashion | Zalendo Fashion | ok (22.11.) |  |
+| zalando-fashion | Zalendo Fashion | ersetzt | QS-Runde 2: auf Stil 2 gezogen |
 | zara-fashion | Zora Fashion | neu |  |
 | zeiss-optik | Zeuss Optik | neu |  |
 | zf-getriebe | ZG Getriebe | neu |  |
 | zurich-insurance | Zürick Insurance | neu |  |
 
-Summe Sponsoren: 42 unverändert, 13 ersetzt, 145 neu; **163 Generationen**.
+Summe Sponsoren: 0 unverändert, 55 ersetzt, 145 neu; **207 Generationen**.
 
 Zweit- und Drittaufträge unter den neuen Wappen: `audi-sport` (Kauderwelsch-Schrift im Schild), `asics-running` (zweimal Schuh mit
 fremdem Markenzeichen, dann anderes Sinnbild), `gucci-luxury` (Streifen zu nah am Vorbild, jetzt schlichte Ledertasche),
 `new-balance-running` (zu klein und dunkel).
 
-Unverändert geblieben und bewusst so belassen: `red-stag-energy` trägt als einziges Wappen Schrift („RED STAG“, passt zum Spielnamen,
-Probe vom 22.11.).
-
 ### Items
 
 | Posten | Bilder | Generationen | Anmerkung |
 |---|---|---|---|
-| Ausrüstung, 29 fehlende Stufen | 29 | 31 | zwei Zweitaufträge: `plattenpanzer-standard` (flache Platte statt Brustpanzer), `robe-standard` (blasses graues Gespenst) |
+| Ausrüstung, 29 fehlende Stufen | 29 | 32 | Zweitaufträge: `plattenpanzer-standard` (flache Platte statt Brustpanzer), `robe-standard` (erst blasses graues Gespenst, dann Bademantel, in QS-Runde 2 Magierrobe) |
 | Materialien | 8 | 8 | Seil, Eisen, Feder, Linse, Rauchkraut, Kristall, Banner, Leder |
 | Truhen Holz und Gold, je zu/offen | 4 | 4 | passend zur Eisentruhe vom 22.11. |
 
@@ -431,11 +442,8 @@ Nicht im Bild geprüft: Lagerzeile mit Material und der Fund-Dialog (Chris' Lage
 
 1. **GM-Porträts an weiteren Stellen** (Tabelle/Liga, Postfach, Transfer-Einschätzung, Budgetgespräch): bisher nur Team-Profil.
    Das ist Seitenbau, kein Bildauftrag; Vorschlag aus `docs/design/gm-portraets-22-11.md` Frage 4 steht noch.
-2. **Geschmacksfragen im Bestand:** `gm-star-chaser-01` und `-09` mit tiefem Ausschnitt; `gm-rivalry-hawk-08` (Gnom) und
-   `gm-star-chaser-06` (Dwarf) lesen sich eher als kleine bärtige Menschen; `robe-standard` sieht aus wie ein Bademantel.
-   Je Bild 1 Generation, falls Chris sie anders will.
-3. **Ältere Wappen im Stil 1** (42 Stück) sind brauchbar, aber im Schildumriss weniger einheitlich als die 158 im Stil 2. Alle auf
-   Stil 2 zu ziehen kostet rund 45 Generationen.
+2. Geschmacksfragen und Stil-1-Wappen sind mit der QS-Runde 2 erledigt (Abschnitt oben). Offen bleibt nur: `gm-rivalry-hawk-08` ist jetzt eine ganze Figur statt Büste.
+3. `porsche-holding` (steigendes schwarzes Pferd auf Gold, Sinnbild vom 22.11.) ist von allen Wappen am nächsten an einem echten Markenwappen; ein anderes Sinnbild kostet 1 Generation.
 4. **`target_palette`** (neue API-Funktion für einheitliche Farben) wurde nicht benutzt: Wappen sollen je Marke eigene Farben tragen,
    die Item-Stufen eigene Stufenfarben.
 5. Signatur-Teile (Fund-Kategorie `signatur` der Goldtruhe) wurden nicht untersucht; ob sie ein eigenes Bild brauchen, ist offen.

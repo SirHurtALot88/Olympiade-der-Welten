@@ -42,7 +42,7 @@ STIL2_VORN = "heraldic sponsor crest badge, classic pointed heater shield with a
 STIL2_HINTEN = ("empty blank ribbon banner across the bottom of the shield, flat bold shapes, centered, whole shield visible, "
                 "pixel art badge, 16-bit RPG style, clean dark outline, no text, no letters")
 # "ersetze": Saat = 6000 + Platz + 300 + 100 je weiterem Versuch (von Hand hochzaehlen).
-ERSETZ_VERSUCH = {"asics-running": 1}
+ERSETZ_VERSUCH = {"asics-running": 1, "fiat-automobili": 1, "hilti-befestigung": 1}
 SAAT_VERSATZ = {"sennheiser-audio": 200, "fiat-automobili": 100, "trumpf-lasertechnik": 100, "reebok-athletics": 100, "hp-hardware": 200}
 
 # brandId -> (Spielname, Sinnbild). Reihenfolge = Saat (6000 + Platz).

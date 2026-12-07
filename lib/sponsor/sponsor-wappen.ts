@@ -7,7 +7,7 @@ import { SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/sponsor-brand-parents";
  *
  * Seit 07.12. (Chris: „ALLE benötigten für die Sponsoren“) hat jede der 200 Dachmarken ein Wappen. Jede Anzeige fragt
  * trotzdem `sponsorWappenPfad` und faellt ohne Wappen (unbekannte ID, alte Vertraege ohne Marke) auf das Monogramm zurueck.
- * Das Wappen traegt keine Schrift (Ausnahme Probe-Wappen `red-stag-energy`, dessen Schrift zum Spielnamen passt);
+ * Kein Wappen traegt Schrift (seit 07.12. auch `red-stag-energy` nicht mehr, alle 200 im selben Stil);
  * der Name steht immer als Text daneben, damit auf dem Wappen nie etwas anderes steht als im Spiel.
  *
  * Die Liste ist bewusst eine Konstante und kein Dateisystem-Blick: sie wird auch im Browser gebraucht.
