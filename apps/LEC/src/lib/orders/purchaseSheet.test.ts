@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { normalizeDropboxUrl, parsePurchaseSheet } from "./purchaseSheet";
+import { normalizeDropboxUrl, parsePurchaseSheet, resetPurchaseSheetCache, sheetPurchaseForMonth } from "./purchaseSheet";
 
 async function book(): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
@@ -21,5 +21,43 @@ describe("Einkauf aus der Verkaufs-Tabelle", () => {
     expect(normalizeDropboxUrl("https://www.dropbox.com/scl/fi/abc/Datei.xlsx?cloud_editor=excel&dl=0&rlkey=xyz&wdinitialsession=1")).toBe("https://www.dropbox.com/scl/fi/abc/Datei.xlsx?rlkey=xyz&dl=1");
     expect(normalizeDropboxUrl("https://example.com/a.xlsx")).toBeNull();
     expect(normalizeDropboxUrl("kein link")).toBeNull();
+  });
+});
+
+describe("Abruf hängt nie die Seite auf (07.12.2026)", () => {
+  const prisma = { appSetting: { findUnique: async () => ({ key: "purchaseSheet", value: JSON.stringify({ url: "https://www.dropbox.com/scl/fi/abc/D.xlsx?dl=1" }) }) } } as never;
+  beforeEach(() => resetPurchaseSheetCache());
+
+  it("hängender Abruf: Seite bekommt nach waitMs null, der Wert kommt beim nächsten Aufruf", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const buf = await book();
+    let calls = 0;
+    const slow = (async () => {
+      calls++;
+      await gate;
+      return new Response(buf);
+    }) as unknown as typeof fetch;
+    const t0 = Date.now();
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", slow, 50)).toBeNull();
+    expect(Date.now() - t0).toBeLessThan(1000);
+    // Ein zweiter Aufruf startet keinen zweiten Abruf.
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", slow, 10)).toBeNull();
+    expect(calls).toBe(1);
+    release();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", slow, 10)).toBeCloseTo(664.63);
+    expect(calls).toBe(1);
+  });
+
+  it("nach einem Fehler 5 Minuten Pause statt bei jedem Seitenaufruf neu zu laden", async () => {
+    let calls = 0;
+    const kaputt = (async () => {
+      calls++;
+      return new Response("nein", { status: 500 });
+    }) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", kaputt, 100)).toBeNull();
+    expect(await sheetPurchaseForMonth(prisma, "2026-11", kaputt, 100)).toBeNull();
+    expect(calls).toBe(1);
   });
 });

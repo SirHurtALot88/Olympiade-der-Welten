@@ -157,8 +157,9 @@ export function einkaufGegenPlan(
 }
 
 /** Einkauf des laufenden Monats: Tabelle „EK Cardmarket“, sonst die von LEC erkannten Zugänge. */
-export async function loadMonthPurchase(prisma: PrismaClient, now: Date = new Date()): Promise<{ spent: number; fromSheet: boolean }> {
-  const [lec, sheet] = await Promise.all([purchasesThisMonth(prisma, now), sheetPurchaseForMonth(prisma, dayKey(now.toISOString()).slice(0, 7))]);
+export async function loadMonthPurchase(prisma: PrismaClient, now: Date = new Date(), waitMs = 3000): Promise<{ spent: number; fromSheet: boolean }> {
+  // Die Seite wartet höchstens `waitMs` auf Dropbox; danach gilt der letzte bekannte Wert bzw. die von LEC erkannten Zugänge.
+  const [lec, sheet] = await Promise.all([purchasesThisMonth(prisma, now), sheetPurchaseForMonth(prisma, dayKey(now.toISOString()).slice(0, 7), fetch, waitMs)]);
   return { spent: sheet ?? lec, fromSheet: sheet !== null };
 }
 
