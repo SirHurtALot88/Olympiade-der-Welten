@@ -1014,7 +1014,8 @@
           // der Faktor exakt 1 und die Zeile rechnerisch nicht vorhanden.
           const pusteGewicht=(k)=>k.pusteMax>0?pusteFaktor(k,FB().puste.zweikampfMin):1;
           const gewinner=gewichtetesLosNach(kandidaten,
-            k=>losGewicht(k.ZWEITCHANCE)*(k.side===f.vonSeite?1:REB_BOXOUT)
+            // BASKETBALL-REGEL "RANG" (07.12.): Exponent bbRang.rebKappa statt LOS_KAPPA; ohne die Regel unveraendert.
+            k=>losGewicht(k.ZWEITCHANCE,bbRang?bbRang.rebKappa:undefined)*(k.side===f.vonSeite?1:REB_BOXOUT)
               *(ankunft?Math.exp(-(ankunft.get(k)||0)/PUCK_ANKUNFT_TAU):1)*pusteGewicht(k));
           gewinner.rebounds++;
           if(duellVerloren)for(const k of kandidaten)

@@ -238,6 +238,7 @@ Schalter nur auf dem Server (compose + `deploy/hetzner/.env`), Stempel im Spiels
 | HOCKEY-ROLLEN-ALT | `OLY_HOCKEY_ROLLEN=alt` (`alt-sofort`) | `seasonState.hockeyRollen` |
 | HOCKEY-SHOOTOUT | `OLY_HOCKEY_MODUS=feld` | `seasonState.hockeyModus` |
 | BASKETBALL-PUSTE-ALT / BASKETBALL-DEFENSE-ALT | `OLY_BASKETBALL_REGEL=puste` (`puste-sofort`) | `seasonState.basketballRegel` |
+| BASKETBALL-RANG-ALT (Regel „rang“ 07.12. → „defense“) | `OLY_BASKETBALL_REGEL=defense` (`defense-sofort`) | `seasonState.basketballRegel` |
 | BASKETBALL-DREIER, GEWICHTHEBEN-SCHICHT, FOOTBALL-GOALLINE | `OLY_FORMAT_VARIANTEN=aus` | `seasonState.formatVarianten` |
 | BREAKING-GAUNTLET | `OLY_BREAKING_FORMAT=alt` | `seasonState.breakingFormat` |
 | EIN-MASS-ALT | `OLY_WERTUNG_EIN_MASS=alt` | `seasonState.wertungEinMass` |

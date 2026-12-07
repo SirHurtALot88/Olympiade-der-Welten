@@ -4547,7 +4547,7 @@ export type SeasonState = {
    * BASKETBALL-REGEL "DEFENSE" DIESER SAISON (28.11., lib/resolve/basketball-regel.ts): Wechselliste "puste"/"defense";
    * neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.
    */
-  basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" }> } | null;
+  basketballRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "puste" | "defense" | "rang" }> } | null;
   /**
    * HOCKEY-ROLLEN DIESER SAISON (28.11., lib/resolve/hockey-rollen.ts): Wechselliste "neu"/"rollen"; neues Spiel ab Saison 1,
    * laufender Spielstand ab dem naechsten Saisonwechsel, Notbremse ab dem naechsten Spieltag.

@@ -1445,6 +1445,9 @@ export function buildLegacyMatchdayResolvePreview(
                 : // BASKETBALL-REGEL (28.11.): Puste ohne Defense -> die Anker von vor der Defense-Regel (`duellDefenseAlt`).
                   disciplineId === "basketball" && basketballFormatFuer(base.gameState, base.matchdayId) === "neu"
                   ? "defenseAlt"
+                : // BASKETBALL-REGEL "RANG" (07.12.): Defense-Regel ohne Rang-Paket -> die Anker davor (`duellRangAlt`).
+                  disciplineId === "basketball" && basketballFormatFuer(base.gameState, base.matchdayId) === "defense"
+                  ? "rangAlt"
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
                   : // BEST OF 3 (01.12., lib/resolve/dauer-nach-kadergroesse.ts): TDM-Spieltag mit der Serie -> Margen in gewonnenen Gefechten.

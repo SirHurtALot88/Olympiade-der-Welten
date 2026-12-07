@@ -610,6 +610,13 @@
     if(boden>0){
       let sw=0; for(const m of mitspieler)sw+=Math.max(0.01,passGewicht(m));
       const zusatz=boden*sw/mitspieler.length;
+      // BASKETBALL-REGEL "RANG" (07.12., s. BB_RANG_KONSTANTE): der Boden nur fuer Mitspieler, die seit `bodenNach` s nicht mehr
+      // angespielt wurden. Ohne die Regel (bbRang null) zeichengleich der alte Aufruf.
+      if(bbRang){
+        const wahl=gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+((fsT-(BB_ANGESPIELT.get(m)||0))>=bbRang.bodenNach?zusatz:0));
+        BB_ANGESPIELT.set(wahl,fsT);
+        return wahl;
+      }
       return gewichtetesLosNach(mitspieler,m=>Math.max(0.01,passGewicht(m))+zusatz);
     }
     return gewichtetesLosNach(mitspieler,passGewicht);

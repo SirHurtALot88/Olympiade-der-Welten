@@ -17,11 +17,13 @@
  * Wert, der im Kader-Umschlag als `formatByDisciplineId.basketball` zu Host, Chromium-Runner und Node-Motor reist:
  *   "alt"      Puste-Regel alt (vor dem 22.11.) -- dann gibt es auch keine Defense-Regel
  *   "neu"      Puste-Regel vom 22.11. ohne Defense (= Regel "puste")
- *   "defense"  Puste-Regel plus Defense-Regel
+ *   "defense"  Puste-Regel plus Defense-Regel (Stand 28.11.)
+ *   "rang"     Defense-Regel plus Rangtreue-Paket (07.12.); der Motor faehrt es auch, wenn der Wert fehlt (Sonden)
  * Der Eingabe-Hash des Vorlaufs bekommt `basketballRegel: "defense"` nur dann dazu (bestehende Hashes bleiben gleich).
  *
  * SCHALTER `OLY_BASKETBALL_REGEL` (Server; im Browser `NEXT_PUBLIC_OLY_BASKETBALL_REGEL`):
- *   nicht gesetzt | "defense" | "an"        neue Regel fuer neue Spiele/Saisons (Standard seit 28.11.)
+ *   nicht gesetzt | "rang" | "an"           Regel "rang" fuer neue Spiele/Saisons (Standard seit 07.12.)
+ *   "defense"                              Rueckweg auf die Regel vom 28.11. (neue Saisons); "defense-sofort" = Notbremse dorthin
  *   "puste" | "alt" | "aus" | "0"           Rueckweg: neue Saisons rechnen wieder "puste"; die laufende Saison bleibt
  *   "puste-sofort" | "aus-sofort"           Notbremse: ab dem naechsten gewerteten Spieltag "puste"
  * Der vorhandene Schalter `OLY_BASKETBALL_PUSTE=alt` bleibt der zweite Rueckweg (schaltet beides ab).
@@ -29,8 +31,8 @@
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 
-export type BasketballRegel = "puste" | "defense";
-export type BasketballFormat = "alt" | "neu" | "defense";
+export type BasketballRegel = "puste" | "defense" | "rang";
+export type BasketballFormat = "alt" | "neu" | "defense" | "rang";
 
 export type BasketballRegelWechsel = { ab: string | null; format: BasketballRegel };
 
@@ -41,7 +43,11 @@ export type BasketballRegelStempel = {
   wechsel: BasketballRegelWechsel[];
 };
 
-export const BASKETBALL_REGEL_VORGABE: BasketballRegel = "defense";
+/**
+ * REGEL "RANG" (07.12., docs/design/basketball-rho-sym-07-12.md): die Defense-Regel plus Rangtreue-Paket (Rebound-Gerangel naeher an der Eignung,
+ * Beteiligungsboden der Pass-Lotterie nur fuer Unterbeteiligte). Seitdem die Vorgabe; "defense" ist der Rueckweg.
+ */
+export const BASKETBALL_REGEL_VORGABE: BasketballRegel = "rang";
 
 export type BasketballRegelSchalter = { regel: BasketballRegel; sofort: boolean };
 
@@ -50,7 +56,10 @@ function leseSchalter(wert: string | undefined): BasketballRegelSchalter | null 
   if (w === "") return null;
   if (w === "puste-sofort" || w === "aus-sofort" || w === "alt-sofort") return { regel: "puste", sofort: true };
   if (w === "puste" || w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return { regel: "puste", sofort: false };
-  return { regel: "defense", sofort: false };
+  // REGEL "RANG" (07.12.): "defense" ist der Rueckweg auf die Regel vom 28.11., "defense-sofort" die Notbremse dorthin.
+  if (w === "defense-sofort") return { regel: "defense", sofort: true };
+  if (w === "defense") return { regel: "defense", sofort: false };
+  return { regel: "rang", sofort: false };
 }
 
 /** Die Regel, die der Schalter verlangt. Browser-Variante zuerst, dann Server. */
@@ -106,12 +115,15 @@ export function basketballRegelStempelNachLaden(
     return { seasonId, wechsel: [{ ab: null, format: gebucht.size === 0 ? schalter.regel : "puste" }] };
   }
   const letzter = vorhanden.wechsel[vorhanden.wechsel.length - 1];
-  if (!schalter.sofort || letzter.format === "puste" || !naechster) return vorhanden;
+  // Notbremse nur RUECKWAERTS: "puste-sofort" auf "puste", "defense-sofort" von "rang" auf "defense" (nie von "puste" auf "defense").
+  const ziel = schalter.regel;
+  const rueckwaerts = ziel === "puste" ? letzter.format !== "puste" : ziel === "defense" && letzter.format === "rang";
+  if (!schalter.sofort || !rueckwaerts || !naechster) return vorhanden;
   // Notbremse: kein gewerteter Spieltag seit dem letzten Wechsel -> den letzten Wechsel ersetzen statt stapeln.
   if (letzter.ab === naechster || (letzter.ab === null && gebucht.size === 0)) {
-    return { seasonId, wechsel: [...vorhanden.wechsel.slice(0, -1), { ab: letzter.ab, format: "puste" }] };
+    return { seasonId, wechsel: [...vorhanden.wechsel.slice(0, -1), { ab: letzter.ab, format: ziel }] };
   }
-  return { seasonId, wechsel: [...vorhanden.wechsel, { ab: naechster, format: "puste" }] };
+  return { seasonId, wechsel: [...vorhanden.wechsel, { ab: naechster, format: ziel }] };
 }
 
 /**
@@ -156,5 +168,6 @@ export function basketballFormatFuer(
   matchdayId?: string | null,
 ): BasketballFormat {
   if (basketballPusteFuer(gameState, matchdayId) === "alt") return "alt";
-  return basketballRegelFuer(gameState, matchdayId) === "defense" ? "defense" : "neu";
+  const regel = basketballRegelFuer(gameState, matchdayId);
+  return regel === "rang" ? "rang" : regel === "defense" ? "defense" : "neu";
 }

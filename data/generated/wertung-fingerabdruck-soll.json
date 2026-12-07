@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "7149de1b9551",
+    "hash": "4d715e0e0437",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -126,7 +126,7 @@
       "eintraege": 18
     },
     "SPIELZEIT-ALT": {
-      "hash": "adac32a8d9b9",
+      "hash": "b3f4171870d1",
       "eintraege": 15
     }
   },
@@ -140,9 +140,9 @@
     "spiele battlefield 1": "6fd05e8e22a7",
     "spiele battlefield 7": "6fd05e8e22a7",
     "spiele battlefield 42": "6fd05e8e22a7",
-    "spiele basketball 1": "958c1504c74c",
-    "spiele basketball 7": "74bc5c503454",
-    "spiele basketball 42": "2129ca6a3ebe",
+    "spiele basketball 1": "ea7611d60e8f",
+    "spiele basketball 7": "2f88474265c5",
+    "spiele basketball 42": "6586a572f3c5",
     "spiele football 1": "d0737860e9c3",
     "spiele football 7": "98f1313650e5",
     "spiele football 42": "f21967b5042d",
@@ -460,9 +460,9 @@
     "spiele hockey/spielzeit-alt 1": "61abc6949cc7",
     "spiele hockey/spielzeit-alt 7": "0a5906b97aeb",
     "spiele hockey/spielzeit-alt 42": "90f40ebd443e",
-    "spiele basketball/spielzeit-alt 1": "a62d94a20e86",
-    "spiele basketball/spielzeit-alt 7": "27d3c5a79b5f",
-    "spiele basketball/spielzeit-alt 42": "051918eb90a5",
+    "spiele basketball/spielzeit-alt 1": "5edf3b68a231",
+    "spiele basketball/spielzeit-alt 7": "823fc382b84c",
+    "spiele basketball/spielzeit-alt 42": "31c6c24af609",
     "spiele gewichtheben/spielzeit-alt 1": "0ecf03238a2c",
     "spiele gewichtheben/spielzeit-alt 7": "3e8a473c1525",
     "spiele gewichtheben/spielzeit-alt 42": "d21e1b55c0c6",

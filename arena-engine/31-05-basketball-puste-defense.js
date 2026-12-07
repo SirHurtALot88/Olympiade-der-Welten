@@ -236,8 +236,41 @@
   // damit auch Awareness/Spirit/Intelligenz, die Attribute, die heute unter ihrem Matrixgewicht liegen.
   const bbDeckAbwehr=(v)=>{ const a=bbDef(v).antiz; return a?(1-bbR.kontestAntiz)*v.ABWEHR+bbR.kontestAntiz*(a-bbR.antizVersatz):v.ABWEHR; };
   const BB_TO_WORT={abgefangen:"abgefangen",amMann:"am Mann",fehlpass:"Fehlpass",schritt:"Schritte",aus:"Aus",offensivfoul:"Offensivfoul"};
+  // ===================================================================================
+  // BASKETBALL-REGEL "RANG" (07.12., docs/design/basketball-rho-sym-07-12.md). Anlass: mit symmetrischer Aufstellung
+  // (beide Seiten stellen ihre Besten, wie im echten Spiel) fiel rho in EINEM Spiel von 0,840 auf 0,696, unter die Schranke
+  // 0,75. Diagnose: der Spielerwert streut je Spiel fast so stark wie die Eignung selbst (Signal 26,8 zu Rauschen 25,6), und
+  // der groesste Gleichmacher ist der Beteiligungsboden der Pass-Lotterie (22.11., Maru-Fall): er gab JEDEM Anspielpartner
+  // pauschal die Haelfte des mittleren Passgewichts dazu und verteilte damit Wuerfe unabhaengig vom Koennen.
+  // Zwei Stellschrauben, beide nur Basketball, beide ohne neues Matrixgewicht und ohne neuen rr()-Aufruf:
+  //   rebKappa   Rebound-Gerangel: losGewicht(ZWEITCHANCE) mit Exponent 5 statt 3 -- der bessere Rebounder setzt sich
+  //              oefter durch (Achse 2 des Ausbox-Kommentars), REB_BOXOUT (Achse 1) bleibt.
+  //   bodenNach  der Beteiligungsboden gilt nur noch fuer Mitspieler, die seit `bodenNach` Sekunden Spielzeit nicht mehr
+  //              angespielt wurden -- er holt Zuschauer ins Spiel (Maru-Fall), statt die ganze Verteilung zu verflachen.
+  // Gemessen und verworfen: Pass-Lotterie steiler (USAGE_KAPPA 3 statt 2) hob rho weiter, kostete aber Pp (31,5 statt 20,4 bei
+  // n=12: charisma und speed fielen, torment stieg); Erwartungs-Buchung von Rebounds/Assists (xAnteil wie B2) brachte mit den
+  // beiden Stellschrauben nichts mehr.
+  // Rueckweg: Stempel `seasonState.basketballRegel` (lib/resolve/basketball-regel.ts), Kader-Umschlag
+  // `formatByDisciplineId.basketball`: "defense" = Regel vom 28.11. ohne dieses Paket; "rang" oder fehlend = dieses Paket.
+  // Messhebel `basketballRang("aus"|obj|null)`.
+  // ===================================================================================
+  const BB_RANG_KONSTANTE={an:true, rebKappa:5, bodenNach:60};
+  let BB_RANG={...BB_RANG_KONSTANTE};
+  let BB_RANG_EXPLIZIT=false;
+  // Die Rang-Regel DIESES Spiels (null = Regel ohne Paket). Gesetzt in bbNeuesSpiel.
+  let bbRang=null;
+  // Spielzeit, zu der ein Spieler zuletzt aus der Pass-Lotterie gezogen wurde (WeakMap, kein Spielerfeld: Fingerabdruck).
+  let BB_ANGESPIELT=new WeakMap();
+  function bbRangAn(){
+    if(!bbRegelAn())return false;  // das Paket setzt auf der Defense-Regel auf
+    if(BB_RANG_EXPLIZIT)return BB_RANG.an;
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.basketball;
+    return f==="defense"?false:BB_RANG.an;
+  }
   function bbNeuesSpiel(){
     bbR=(feldspielDisc==="basketball"&&bbRegelAn())?BB_REGEL:null;
+    bbRang=(bbR&&bbRangAn())?BB_RANG:null;
+    BB_ANGESPIELT=new WeakMap();
     BB_DEF=new WeakMap(); BB_EVT=new WeakMap();
     BB_TEAM={konterPkt:[0,0], nachToPkt:[0,0], toArt:[{},{}], letzterTo:[-99,-99], konter:[0,0]};
   }
