@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { applyStichtag, loadStichtagPlan, STICHTAG_AM } from "./lotsDb";
+import { buildSetDates, refreshSetDates, setPrefix } from "./setDates";
 
 const DB_TEST_TIMEOUT_MS = 30_000;
 
@@ -8,12 +9,20 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
   let db: TestDb;
   beforeEach(async () => {
     db = await createTestDb();
-    const mk = (n: string, stock: number, ek: number | null) => db.prisma.article.create({ data: { nameNormalized: n, nameRaw: n.toUpperCase(), stock, currentEk: ek } });
-    const display = await mk("display", 4, 1.5);
+    const mk = (n: string, stock: number, ek: number | null, setCode: string | null = "JUSH-DE017") =>
+      db.prisma.article.create({ data: { nameNormalized: n, nameRaw: n.toUpperCase(), stock, currentEk: ek, setCode } });
+    await mk("display", 4, 1.5);
     const alt = await mk("alt", 2, 0.3);
+    const sammlung = await mk("sammlung", 1, 0, "LOB-DE001");
     await mk("leer", 0, 1);
-    await db.prisma.sale.create({ data: { articleId: alt.id, soldAt: new Date("2025-05-01T10:00:00Z"), qty: 3, unitPrice: 2, source: "t" } });
-    void display;
+    for (const a of [alt, sammlung]) await db.prisma.sale.create({ data: { articleId: a.id, soldAt: new Date("2025-05-01T10:00:00Z"), qty: 3, unitPrice: 2, source: "t" } });
+    const sets = [
+      { set_code: "JUSH", tcg_date: "2025-07-31" },
+      { set_code: "LOB", tcg_date: "2023-04-20" },
+      { set_code: "LOB", tcg_date: "2002-03-08" },
+      ...Array.from({ length: 120 }, (_, i) => ({ set_code: `X${i}`, tcg_date: "2020-01-01" })),
+    ];
+    await refreshSetDates(db.prisma, (async () => new Response(JSON.stringify(sets))) as unknown as typeof fetch, new Date("2026-12-08T10:00:00Z"));
   }, DB_TEST_TIMEOUT_MS);
   afterEach(async () => {
     await db.cleanup();
@@ -21,11 +30,25 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
 
   it("Vorschau: 0 Verkäufe → 19 %, verkauft → § 25a, ohne Bestand nicht dabei", async () => {
     const p = await loadStichtagPlan(db.prisma);
-    expect(p.rows.map((r) => [r.name, r.topf, r.stock])).toEqual([
-      ["ALT", "25a", 2],
-      ["DISPLAY", "19", 4],
+    expect(p.rows.map((r) => [r.name, r.topf, r.grund, r.stock])).toEqual([
+      ["ALT", "25a", "nachkauf", 2],
+      ["DISPLAY", "19", "display", 4],
+      ["SAMMLUNG", "19", "sammlung", 1],
     ]);
-    expect(p.summe["19"]).toEqual({ artikel: 1, stueck: 4, ekWert: 6 });
+    expect(p.summe["19"]).toEqual({ artikel: 2, stueck: 5, ekWert: 6 });
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("Set-Daten: Präfix, frühestes Datum bei Neuauflagen, Neuladen höchstens alle 7 Tage", async () => {
+    expect(setPrefix("RA02-DE009")).toBe("RA02");
+    expect(setPrefix(null)).toBeNull();
+    expect(buildSetDates([{ set_code: "LOB", tcg_date: "2023-04-20" }, { set_code: "LOB", tcg_date: "2002-03-08" }, { set_code: "", tcg_date: "x" }])).toEqual({ LOB: "2002-03-08" });
+    let calls = 0;
+    const f = (async () => {
+      calls++;
+      return new Response("[]");
+    }) as unknown as typeof fetch;
+    expect(await refreshSetDates(db.prisma, f, new Date("2026-12-10T10:00:00Z"))).toBe(false);
+    expect(calls).toBe(0);
   }, DB_TEST_TIMEOUT_MS);
 
   it("Festschreiben erst ab 01.01.2027, dann genau einmal", async () => {
@@ -33,12 +56,13 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
     expect(await db.prisma.stockLot.count()).toBe(0);
     const s = await applyStichtag(db.prisma, new Date("2026-12-31T23:05:00Z"));
     expect(s?.summe["25a"]).toEqual({ artikel: 1, stueck: 2, ekWert: 0.6 });
-    const lots = await db.prisma.stockLot.findMany({ orderBy: { topf: "asc" } });
+    const lots = await db.prisma.stockLot.findMany({ orderBy: [{ topf: "asc" }, { menge: "asc" }] });
     expect(lots.map((l) => [l.topf, l.menge, l.rest, l.ekBrutto, l.herkunft, l.am.toISOString()])).toEqual([
+      ["19", 1, 1, 0, "stichtag", STICHTAG_AM.toISOString()],
       ["19", 4, 4, 1.5, "stichtag", STICHTAG_AM.toISOString()],
       ["25a", 2, 2, 0.3, "stichtag", STICHTAG_AM.toISOString()],
     ]);
     await applyStichtag(db.prisma, new Date("2027-01-02T10:00:00Z"));
-    expect(await db.prisma.stockLot.count()).toBe(2);
+    expect(await db.prisma.stockLot.count()).toBe(3);
   }, DB_TEST_TIMEOUT_MS);
 });

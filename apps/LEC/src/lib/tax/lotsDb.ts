@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { planStichtag, type StichtagPlan } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
+import { loadSetDates, setPrefix } from "./setDates";
 
 /**
  * Datenbank-Seite der Töpfe (Konzept docs/enterich-cards/DIFFERENZBESTEUERUNG_KONZEPT_08_12.md): Stichtag-Einteilung des Bestands.
@@ -24,11 +25,19 @@ async function soldEverByArticle(prisma: PrismaClient): Promise<Map<string, numb
 
 /** Einteilung des heutigen Bestands nach der Stichtag-Regel (0 Verkäufe = 19 %, sonst § 25a); nur lesen. */
 export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPlan> {
-  const [articles, sold] = await Promise.all([
-    prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true }, orderBy: { nameRaw: "asc" } }),
+  const [articles, sold, dates] = await Promise.all([
+    prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true, setCode: true }, orderBy: { nameRaw: "asc" } }),
     soldEverByArticle(prisma),
+    loadSetDates(prisma),
   ]);
-  return planStichtag(articles.map((a) => ({ id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk })));
+  // Ohne geladene Set-Daten (YGOPRODeck nicht erreichbar) wäre jeder Artikel „Set unbekannt“: dann gilt die Regel ohne Editionen nicht als geprüft.
+  const haveDates = Object.keys(dates).length > 0;
+  return planStichtag(
+    articles.map((a) => {
+      const prefix = setPrefix(a.setCode);
+      return { id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk, setDatum: haveDates ? (prefix ? dates[prefix] ?? null : null) : null };
+    })
+  );
 }
 
 export async function loadStichtagStand(prisma: PrismaClient): Promise<StichtagStand | null> {
