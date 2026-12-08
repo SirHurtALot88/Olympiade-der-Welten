@@ -41,6 +41,8 @@ interface TestArticle {
   deactivated: boolean | null;
   stock: number | null;
   shops: string[];
+  /** Wie der Artikel gefunden wurde (nur zur Anzeige). */
+  foundBy?: "SKU" | "Suche";
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -75,7 +77,7 @@ function toArticle(p: Json): TestArticle {
   const titles = Array.isArray(p.Title) ? (p.Title as Json[]) : [];
   return {
     id: Number(p.Id),
-    sku: String(p.SKU ?? TEST_SKU),
+    sku: String(p.SKU ?? ""),
     title: String(titles[0]?.Text ?? p.Title ?? ""),
     vatIndex: num(p.VatIndex),
     deactivated: typeof p.IsDeactivated === "boolean" ? p.IsDeactivated : null,
@@ -84,22 +86,48 @@ function toArticle(p: Json): TestArticle {
   };
 }
 
-/** Testartikel per SKU (alle Schreibweisen aus `TEST_SKU_VARIANTS`, oder genau `sku`); `null`, wenn es ihn nicht gibt. */
-export async function loadTestArticle(client: BillbeeClient, sku?: string): Promise<TestArticle | null> {
-  for (const candidate of sku ? [sku] : TEST_SKU_VARIANTS) {
-    try {
-      const res = await client.get<Json>(`/products/${encodeURIComponent(candidate)}`, { lookupBy: "sku" });
-      const data = (res?.Data ?? null) as Json | null;
-      if (data && data.Id != null) return { ...toArticle(data), sku: String(data.SKU ?? candidate) };
-    } catch (e) {
-      if (!(e instanceof BillbeeError && e.status === 404)) throw e;
-    }
+async function getProduct(client: BillbeeClient, id: string, lookupBy: "sku" | "id"): Promise<Json | null> {
+  try {
+    const res = await client.get<Json>(`/products/${encodeURIComponent(id)}`, { lookupBy });
+    const data = (res?.Data ?? null) as Json | null;
+    return data && data.Id != null ? data : null;
+  } catch (e) {
+    if (e instanceof BillbeeError && (e.status === 404 || e.status === 400)) return null;
+    throw e;
   }
-  return null;
+}
+
+const isTestName = (v: unknown) => /^lec[\s_-]?test$/i.test(String(v ?? "").trim());
+
+/**
+ * Testartikel: zuerst per SKU (alle Schreibweisen aus `TEST_SKU_VARIANTS`), dann ueber die Billbee-Suche nach Name oder SKU
+ * „LEC-Test“ (B1 am 08.12.2026 fand ihn per SKU nicht). Mit `billbeeId` direkt per ID. `null`, wenn es ihn nicht gibt.
+ */
+export async function loadTestArticle(client: BillbeeClient, billbeeId?: number): Promise<TestArticle | null> {
+  if (billbeeId != null) {
+    const d = await getProduct(client, String(billbeeId), "id");
+    return d ? toArticle(d) : null;
+  }
+  for (const candidate of TEST_SKU_VARIANTS) {
+    const d = await getProduct(client, candidate, "sku");
+    if (d) return { ...toArticle(d), sku: String(d.SKU ?? candidate), foundBy: "SKU" };
+  }
+  let hits: Json[] = [];
+  try {
+    const res = await client.send<Json>("POST", "/search", { Type: ["product"], Term: "LEC-Test" });
+    const data = (res?.Data ?? {}) as Json;
+    hits = Array.isArray(data.Products) ? (data.Products as Json[]) : [];
+  } catch (e) {
+    if (!(e instanceof BillbeeError && e.status === 404)) throw e;
+  }
+  const hit = hits.find((h) => isTestName(h.SKU) || isTestName(h.ShortText));
+  if (!hit || hit.Id == null) return null;
+  const d = await getProduct(client, String(hit.Id), "id");
+  return d ? { ...toArticle(d), foundBy: "Suche" } : null;
 }
 
 const describe = (a: TestArticle) =>
-  `SKU ${a.sku}, Billbee-ID ${a.id}, USt-Index ${a.vatIndex ?? "?"}, ${a.deactivated ? "deaktiviert" : "aktiv"}, Bestand ${a.stock ?? "?"}${a.shops.length ? `, verbunden mit: ${a.shops.join(", ")}` : ", mit keinem Shop verbunden"}`;
+  `${a.title ? `„${a.title}“, ` : ""}SKU ${a.sku || "(leer)"}${a.foundBy === "Suche" ? " (über die Suche gefunden)" : ""}, Billbee-ID ${a.id}, USt-Index ${a.vatIndex ?? "?"}, ${a.deactivated ? "deaktiviert" : "aktiv"}, Bestand ${a.stock ?? "?"}${a.shops.length ? `, verbunden mit: ${a.shops.join(", ")}` : ", mit keinem Shop verbunden"}`;
 
 /** B1: nur lesen. */
 export async function runB1(client: BillbeeClient, now: Date = new Date()): Promise<ApiTestRun> {
@@ -113,12 +141,22 @@ export async function runB1(client: BillbeeClient, now: Date = new Date()): Prom
   }
   if (fields) {
     const has = (f: string) => fields!.some((x) => x.toLowerCase() === f.toLowerCase());
-    steps.push({ name: "USt-Index (VatIndex) änderbar", ok: has("VatIndex"), detail: has("VatIndex") ? "ja: Umschalten 0 % / 19 % je Artikel möglich" : "nicht in der Liste" });
-    steps.push({ name: "„deaktiviert“ (IsDeactivated) änderbar", ok: has("IsDeactivated"), detail: has("IsDeactivated") ? "ja" : "nicht in der Liste" });
+    // Kein Fehler, sondern ein Befund (08.12.2026: Billbee erlaubt beides nicht per API); daher ℹ️ statt ❌.
+    steps.push({
+      name: "USt-Index (VatIndex) per API änderbar",
+      ok: has("VatIndex") ? true : null,
+      detail: has("VatIndex") ? "ja: Umschalten 0 % / 19 % je Artikel möglich" : "nein: Billbee lässt ihn per API nicht ändern. Weg: Billbee-Artikelimport (CSV aus LEC) oder von Hand.",
+    });
+    steps.push({
+      name: "„deaktiviert“ (IsDeactivated) per API änderbar",
+      ok: has("IsDeactivated") ? true : null,
+      detail: has("IsDeactivated") ? "ja" : "nein: Billbee lässt es per API nicht ändern. Weg: Billbee-Artikelimport oder von Hand.",
+    });
   }
   try {
     const a = await loadTestArticle(client);
-    if (!a) steps.push({ name: `Testartikel ${TEST_SKU}`, ok: null, detail: `nicht gefunden: in Billbee einen Artikel mit SKU ${TEST_SKU} anlegen (ohne Shop-Verbindung, Bestand 5, USt 19 %), dann B2` });
+    if (!a)
+      steps.push({ name: `Testartikel ${TEST_SKU}`, ok: null, detail: `nicht gefunden (weder per SKU noch per Suche): in Billbee beim Artikel ins Feld „SKU“ LEC-TEST eintragen (ohne Shop-Verbindung, Bestand 5), dann B1 noch einmal` });
     else if (a.shops.length) steps.push({ name: `Testartikel ${TEST_SKU}`, ok: false, detail: `${describe(a)}. B2 läuft nur ohne Shop-Verbindung.` });
     else steps.push({ name: `Testartikel ${TEST_SKU}`, ok: true, detail: describe(a) });
   } catch (e) {
@@ -126,6 +164,9 @@ export async function runB1(client: BillbeeClient, now: Date = new Date()): Prom
   }
   return { id: "B1", at: now.toISOString(), ok: steps.every((s) => s.ok !== false), steps };
 }
+
+/** Bestand absolut setzen; per SKU, ohne SKU per Billbee-ID. Nie an die Shops senden (Testartikel hat ohnehin keinen). */
+const stockBody = (a: TestArticle, qty: number, reason: string): Json => ({ ...(a.sku ? { Sku: a.sku } : { BillbeeId: a.id }), NewQuantity: qty, Reason: reason, ForceSendStockToShops: false });
 
 /** B2: schreibt nur am Testartikel und stellt den Anfangsstand wieder her. */
 export async function runB2(client: BillbeeClient, now: Date = new Date()): Promise<ApiTestRun> {
@@ -149,15 +190,23 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   }
   steps.push({ name: "Anfangsstand", ok: true, detail: describe(start) });
   const id = start.id;
+  let fields: string[] = [];
+  try {
+    fields = patchableFieldNames(await client.get<unknown>("/products/PatchableFields")) ?? [];
+  } catch {
+    /* leer: dann werden die PATCH-Schritte uebersprungen */
+  }
+  const can = (f: string) => fields.some((x) => x.toLowerCase() === f.toLowerCase());
   const read = async () => {
-    const a = await loadTestArticle(client, start!.sku);
+    const a = await loadTestArticle(client, id);
     if (!a) throw new Error("Testartikel nach dem Schreiben nicht mehr lesbar");
     return a;
   };
   const patch = (fields: Json) => client.send<Json>("PATCH", `/products/${id}`, fields);
 
-  // 1. USt-Index: auf 0 (keine Umsatzsteuer) und auf 1 (voller Satz), jeweils zurücklesen.
-  for (const v of [0, 1]) {
+  // 1. USt-Index: auf 0 (keine Umsatzsteuer) und auf 1 (voller Satz), jeweils zurücklesen. Nur, wenn Billbee das Feld per PATCH erlaubt.
+  if (!can("VatIndex")) steps.push({ name: "USt-Index umschalten", ok: null, detail: "übersprungen: Billbee lässt den USt-Index per API nicht ändern" });
+  else for (const v of [0, 1]) {
     try {
       await patch({ VatIndex: v });
       const a = await read();
@@ -166,8 +215,9 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
       steps.push({ name: `USt-Index auf ${v} setzen`, ok: false, detail: msg(e) });
     }
   }
-  // 2. Deaktivieren und wieder aktivieren.
-  for (const v of [true, false]) {
+  // 2. Deaktivieren und wieder aktivieren (nur, wenn erlaubt).
+  if (!can("IsDeactivated")) steps.push({ name: "deaktivieren", ok: null, detail: "übersprungen: Billbee lässt „deaktiviert“ per API nicht ändern" });
+  else for (const v of [true, false]) {
     const label = v ? "deaktivieren" : "wieder aktivieren";
     try {
       await patch({ IsDeactivated: v });
@@ -180,7 +230,7 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   // 3. Bestand um 2 senken (absoluter Wert per SKU).
   const target = Math.max(0, (start.stock ?? 0) - 2);
   try {
-    await client.send<Json>("POST", "/products/updatestock", { Sku: start.sku, NewQuantity: target, Reason: "LEC Prüflauf B2" });
+    await client.send<Json>("POST", "/products/updatestock", stockBody(start, target, "LEC Prüflauf B2"));
     const a = await read();
     steps.push({ name: `Bestand auf ${target} setzen`, ok: a.stock === target, detail: `gelesen: ${a.stock ?? "?"}` });
   } catch (e) {
@@ -189,10 +239,10 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   // 4. Anfangsstand wiederherstellen und prüfen.
   try {
     const back: Json = {};
-    if (start.vatIndex !== null) back.VatIndex = start.vatIndex;
-    if (start.deactivated !== null) back.IsDeactivated = start.deactivated;
+    if (start.vatIndex !== null && can("VatIndex")) back.VatIndex = start.vatIndex;
+    if (start.deactivated !== null && can("IsDeactivated")) back.IsDeactivated = start.deactivated;
     if (Object.keys(back).length) await patch(back);
-    if (start.stock !== null) await client.send<Json>("POST", "/products/updatestock", { Sku: start.sku, NewQuantity: start.stock, Reason: "LEC Prüflauf B2 zurück" });
+    if (start.stock !== null) await client.send<Json>("POST", "/products/updatestock", stockBody(start, start.stock, "LEC Prüflauf B2 zurück"));
     const a = await read();
     const same = a.vatIndex === start.vatIndex && a.deactivated === start.deactivated && a.stock === start.stock;
     steps.push({ name: "Anfangsstand wiederhergestellt", ok: same, detail: describe(a) });

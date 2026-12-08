@@ -8,15 +8,22 @@ const NOW = new Date("2026-12-08T16:00:00Z");
 /** Kleines Billbee im Speicher: ein Artikel, PATCH und updatestock wirken auf ihn. */
 function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?: boolean; sku?: string } = {}) {
   const sku = opts.sku ?? TEST_SKU;
+  const patchable = opts.patchable ?? { Data: ["Title", "VatIndex", "IsDeactivated", "Price"] };
   const art: Record<string, unknown> = { Id: 4711, SKU: sku, Title: [{ Text: "LEC-Test" }], VatIndex: 1, IsDeactivated: false, StockCurrent: 5, Sources: opts.sources ?? [] };
   const calls: string[] = [];
   const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
     const u = new URL(String(url));
     const m = init?.method ?? "GET";
     calls.push(`${m} ${u.pathname}`);
-    if (u.pathname.endsWith("/products/PatchableFields")) return new Response(JSON.stringify(opts.patchable ?? { Data: ["Title", "VatIndex", "IsDeactivated", "Price"] }), { status: 200 });
+    if (u.pathname.endsWith("/products/PatchableFields")) return new Response(JSON.stringify(patchable), { status: 200 });
+    if (m === "POST" && u.pathname.endsWith("/search")) {
+      const products = opts.missing ? [] : [{ Id: 4711, ShortText: "LEC-Test", SKU: sku, Tags: "" }];
+      return new Response(JSON.stringify({ Data: { Products: products, Orders: [], Customers: [] } }), { status: 200 });
+    }
     if (m === "GET" && u.pathname.includes("/products/") && !u.pathname.endsWith("/PatchableFields")) {
-      if (opts.missing || decodeURIComponent(u.pathname.split("/").pop()!) !== sku) return new Response(JSON.stringify({ ErrorMessage: "not found" }), { status: 404 });
+      const key = decodeURIComponent(u.pathname.split("/").pop()!);
+      const hit = u.searchParams.get("lookupBy") === "id" ? key === "4711" : key === sku && sku !== "";
+      if (opts.missing || !hit) return new Response(JSON.stringify({ ErrorMessage: "not found" }), { status: 404 });
       return new Response(JSON.stringify({ Data: art }), { status: 200 });
     }
     if (m === "PATCH" && u.pathname.endsWith("/products/4711")) {
@@ -25,7 +32,7 @@ function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?:
     }
     if (m === "POST" && u.pathname.endsWith("/products/updatestock")) {
       const b = JSON.parse(String(init?.body));
-      if (b.Sku !== sku) return new Response(JSON.stringify({ ErrorMessage: "sku" }), { status: 400 });
+      if (b.Sku !== undefined ? b.Sku !== sku : b.BillbeeId !== 4711) return new Response(JSON.stringify({ ErrorMessage: "sku" }), { status: 400 });
       art.StockCurrent = b.NewQuantity;
       return new Response(JSON.stringify({ Data: {} }), { status: 200 });
     }
@@ -53,6 +60,34 @@ describe("Billbee-Prüfläufe", () => {
     expect(r.ok).toBe(true);
     expect(r.steps.map((s) => s.ok)).toEqual([true, true, true, true]);
     expect(calls.every((c) => c.startsWith("GET"))).toBe(true);
+  });
+
+  it("wie bei Billbee echt (08.12.): USt-Index und „deaktiviert“ nicht per API änderbar = Hinweis, B2 überspringt sie", async () => {
+    const real = { Data: ["SKU", "ShortText", "ShortDescription", "EAN", "Description", "Manufacturer", "Weight", "WeightNet"] };
+    const b1 = await runB1(fakeBillbee({ patchable: real }).client, NOW);
+    expect(b1.ok).toBe(true);
+    expect(b1.steps.map((s) => s.ok)).toEqual([true, null, null, true]);
+    const f = fakeBillbee({ patchable: real });
+    const b2 = await runB2(f.client, NOW);
+    expect(b2.steps.map((s) => [s.name, s.ok])).toEqual([
+      ["Anfangsstand", true],
+      ["USt-Index umschalten", null],
+      ["deaktivieren", null],
+      ["Bestand auf 3 setzen", true],
+      ["Anfangsstand wiederhergestellt", true],
+    ]);
+    expect(b2.ok).toBe(true);
+    expect(f.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+  });
+
+  it("Testartikel ohne SKU wird über die Suche gefunden, Bestand per Billbee-ID", async () => {
+    const f = fakeBillbee({ sku: "" });
+    const b1 = await runB1(f.client, NOW);
+    expect(b1.steps.at(-1)).toMatchObject({ ok: true });
+    expect(b1.steps.at(-1)!.detail).toContain("über die Suche gefunden");
+    const b2 = await runB2(f.client, NOW);
+    expect(b2.ok).toBe(true);
+    expect(f.art.StockCurrent).toBe(5);
   });
 
   it("B1 ohne Testartikel: Hinweis, kein Fehler", async () => {
