@@ -15,6 +15,7 @@ import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
+import { steuerTakt } from "./lib/tax/steuerTakt";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -62,6 +63,8 @@ if (process.env.NODE_ENV === "production") {
       startMarketSync(prisma);
     }
   }, 5 * 60_000);
+  // Differenzbesteuerung ab 01.01.2027: Stichtag festschreiben und Steuerart der Bestellungen setzen (vorher ohne Wirkung).
+  setInterval(() => void steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Takt fehlgeschlagen:", e)), 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob der Abruf (alle 14 Tage, nur wenn verbunden) fällig ist.
