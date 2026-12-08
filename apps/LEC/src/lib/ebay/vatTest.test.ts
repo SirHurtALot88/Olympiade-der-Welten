@@ -76,6 +76,29 @@ describe("Billbee-Artikel zum Angebot ohne Verknüpfung in LEC", () => {
         }) as unknown as typeof fetch,
       }
     );
+  it("sucht zuerst über den Set-Code im Titel", async () => {
+    const terms: string[] = [];
+    const c = new BillbeeClient(
+      { apiKey: "k", user: "u", password: "p", baseUrl: "https://app.billbee.io/api/v1" },
+      {
+        minGapMs: 0,
+        maxRetries: 0,
+        sleep: async () => undefined,
+        fetchFn: (async (url: string | URL | Request, init?: RequestInit) => {
+          const u = new URL(String(url));
+          if (init?.method === "POST" && u.pathname.endsWith("/search")) {
+            const t = JSON.parse(String(init.body)).Term as string;
+            terms.push(t);
+            return new Response(JSON.stringify({ Data: { Products: t === "RA02-DE009" ? products.map((p) => ({ Id: p.Id })) : [] } }));
+          }
+          const id = Number(u.pathname.split("/").pop());
+          return new Response(JSON.stringify({ Data: products.find((p) => p.Id === id) }));
+        }) as unknown as typeof fetch,
+      }
+    );
+    expect(await findBillbeeByListing(c, ITEM, "3x Yu-Gi-Oh! RA02-DE009 Geisteroger und Schneehase Super Rare NM 1st")).toEqual({ id: 2, how: "über die eBay-Nummer" });
+    expect(terms).toEqual(["RA02-DE009"]);
+  });
   it("findet ihn über die eBay-Nummer in Sources", async () => {
     expect(await findBillbeeByListing(client(products), ITEM, "3x Geisteroger")).toEqual({ id: 2, how: "über die eBay-Nummer" });
   });
