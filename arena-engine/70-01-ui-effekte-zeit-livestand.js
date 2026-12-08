@@ -1100,7 +1100,7 @@
   // bei >=480px). Statt eine zweite Zahl zu raten, wird die tatsaechliche Bug-Unterkante
   // bei jedem Aufruf gemessen -- reine Anzeigeposition (getBoundingClientRect()), kein
   // Einfluss auf MESS/Wertung/RNG. Faellt auf den CSS-Wert zurueck, wenn #bbug fehlt,
-  // gerade ausgeblendet ist (Einlauf/Spielende) oder keinen passenden Bezugsrahmen hat.
+  // gerade ausgeblendet ist (Spielende) oder keinen passenden Bezugsrahmen hat.
   function positioniereCallout(banner){
     const bug=document.getElementById("bbug");
     const bezug=banner.offsetParent;
@@ -1947,7 +1947,7 @@
   // ---- A3 Stinger-Wischer ----
   // fable-ideen-broadcast-praesentation-30-09.md A3: zwei Keile in --home/--away, dazwischen
   // ein schwarzer Streifen, 450 ms von links nach rechts; das darunterliegende Overlay wird
-  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Einlauf
+  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Aufstellung
   // -> Anpfiff (Ende des A4-Countdowns) und Spiel -> Endstand (Ende des Nachlaufs). Laeuft
   // nur, wo eine dieser beiden Pausen auch wirklich laeuft -- bei uebersprungenem Countdown,
   // bei "Sofort starten" und mit ausgeschaltetem Nachlauf schneidet es hart wie bisher.
@@ -2018,11 +2018,9 @@
   let ticksSeitReset=0;         // loop()-Ticks seit reset() -- fuer warteAufAnpfiff() in Skripten
   function anpfiffOverlayAus(){
     const o=document.getElementById("anpfiff"); if(o)o.hidden=true;
-    const e=document.getElementById("einlauf"); if(e)e.classList.remove("anpfiff-laeuft");
   }
   function anpfiffCountdownStarten(ritual){
     anpfiffLauf={startWand:wandMs(), ritual, stufe:-1, stinger:false};
-    const e=document.getElementById("einlauf"); if(e)e.classList.add("anpfiff-laeuft");
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
@@ -2055,7 +2053,6 @@
   function anpfiffAusfuehren(mitSignal){
     const l=anpfiffLauf; anpfiffLauf=null;
     anpfiffOverlayAus();
-    zeigeEinlauf(false);
     if(mitSignal&&l&&l.ritual.ton)sfx(l.ritual.ton[0],l.ritual.ton[1]);
     spielLaeuft(true);
   }

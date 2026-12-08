@@ -167,7 +167,7 @@ describe("Hockey-Rollen-Anzeige: nur was gilt", () => {
 
   it("2 je Seite: kein Torwart mit xgvLeer-fachen verhinderten Toren, schiesst mit", () => {
     const t = hockeyRollenAnzeigeFuer(spielstand([]), "md-1", 1, 2)!.zeilen.map((z) => z.text).join(" | ");
-    expect(t).toMatch(/Kein Torwart: Er ist letzter Mann, verhinderte Tore zählen 2,5-fach\./);
+    expect(t).toMatch(/Kein Torwart: letzter Mann auf dem Eis, verhinderte Tore zählen 2,5-fach\./);
     expect(t).toMatch(/schießt mit/);
     expect(t).not.toMatch(/nur frei/);
   });

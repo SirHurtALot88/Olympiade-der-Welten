@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-1269-devlish im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/devlish/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur devlish",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "cbaceb93-9ffc-4380-9b53-af4e048c2c66",
+  "job": "17e020db-fc6f-4c1f-9342-6334b286240e",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/devlish.jpg",
+  "prompt": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "devlish",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "3dc0d7df-b538-4580-9c09-627d0337efb5",
+  "jobs": {
+   "south": "9a58425a-838e-4905-bfda-d468308bf144",
+   "east": "ef216f80-45d4-4f7f-b8b3-9abdc306d16e",
+   "north": "61497fac-257e-4dd0-afd7-9348efc73b4b"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "sprints forward in a quick light stride, the red hair and the dark red cape streaming behind her, the skull staff carried close, the flame in her palm flickering, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: sprints away from the camera in a quick light stride, the red hair and the dark red cape streaming, the skull staff carried close, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "c1305dc3-cb28-4e95-931f-61813cce2cf7",
+  "jobs": {
+   "south": "c20ffb45-14e0-4a1d-a4b8-23c7171375b3",
+   "east": "684b080d-55d7-4f95-9d18-a0db2b0d4f6c",
+   "north": "db47264d-bc85-4f27-98fb-370327fc26dd"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "slams the butt of the one single skull staff on the ground so the flames on the skull flare up, then thrusts her right palm forward and the small flame bursts into a ring of orange sparks close in front of her, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: slams the butt of the one single skull staff on the ground so the flames on the skull flare up, then raises her right palm and the small flame bursts into a ring of orange sparks above her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "65f1b182-f5ae-47e0-b259-e7f80b77b0b2",
+  "jobs": {
+   "south": "b92f893b-41ce-4bdd-950f-6a5ae8428a58",
+   "east": "66882d22-4d34-48b8-b489-738d96b5eae4",
+   "north": "9f273001-251e-4a65-8bbc-2441313e7165"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "recoils with a hiss, the cape whipping and the flames on the skull guttering for a moment, then plants the staff and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the cape whipping, then plants the staff and steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "fb6173eb-5ef5-4d70-814e-f92c50f03c6b",
+  "jobs": {
+   "south": "7b6579af-01e7-4981-a031-cabf0bf24dee",
+   "east": "5d450d20-0cc3-4969-aeaa-449b936acbd0",
+   "north": "a274a2cf-268a-4b77-9f69-fcf2f93ba635"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the flames on the skull and in her palm gutter out, her horns crack, she burns from within, glowing cracks spreading over her armor, she sinks to her knees and crumbles into a smoldering pile of grey ash and cinders, the burnt-out skull staff lying in it, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the flames gutter out, she sinks to her knees and falls forward away from the camera, face down, glowing cracks spreading over her back, she crumbles into a smoldering pile of grey ash and cinders, the burnt-out skull staff lying in it, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

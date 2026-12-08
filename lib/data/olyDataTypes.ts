@@ -1654,6 +1654,8 @@ export type FacilityEventRecord = {
   source:
     | "manual_facility_upgrade"
     | "manual_facility_downgrade"
+    | "facility_build_started"
+    | "facility_build_completed"
     | "facility_upkeep_paid"
     | "facility_upkeep_unpaid"
     | "facility_income_collected"
@@ -4524,6 +4526,33 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRAININGS_WUNSCH (07.12., lib/resolve/trainings-wunsch.ts): Wechselliste der laufenden Saison. */
   trainingsWunsch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GAST_RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): Wechselliste der laufenden Saison. */
+  gastRueckfall?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * LAUFENDE GEBAEUDE-BAUTEN je Team und Gebaeude (07.12., `lib/facilities/facility-bauzeit.ts`). Die Stufe im Bestand (`teamFacilities`) bleibt
+   * bis zur Fertigstellung die alte; der Eintrag verschwindet beim Buchen des Spieltags, an dem die Bauzeit ablaeuft. Laeuft ueber den Saisonwechsel weiter.
+   */
+  gebaeudeBauten?: Record<
+    string,
+    Partial<
+      Record<
+        string,
+        {
+          facilityId: string;
+          vonStufe: number;
+          zielStufe: number;
+          bauzeit: number;
+          startPos: number;
+          fertigPos: number;
+          kosten: number;
+          variante?: string | null;
+          gestartetAm: string;
+        }
+      >
+    >
+  >;
+  /** BAUZEIT_REGEL (07.12., lib/resolve/bauzeit-regel.ts): Wechselliste der laufenden Saison. */
+  bauzeitRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TRANSFER_BILANZ_REGEL (07.12., lib/resolve/transfer-bilanz-regel.ts): Wechselliste der laufenden Saison. */
   transferBilanzRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

@@ -1,0 +1,53 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "22ef9159-1a43-449a-b932-b4e780026f34",
+   "neue_gruppe": false,
+   "jobs": [
+    "b902136b-aa2e-406a-983c-46a7f803851f"
+   ],
+   "generationen": 1.0,
+   "action_description": "the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+   "subject_description": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "22ef9159-1a43-449a-b932-b4e780026f34",
+   "neue_gruppe": false,
+   "jobs": [
+    "49ebbf20-ff6f-4ba5-b2ba-e494215e967b"
+   ],
+   "generationen": 1.0,
+   "action_description": "the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+   "subject_description": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "22ef9159-1a43-449a-b932-b4e780026f34",
+   "neue_gruppe": false,
+   "jobs": [
+    "e3c4ad18-8f72-41e6-8bde-5a6ff4d0a689"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the two blades slip from his hands and stick in the ground crossed, he sinks to his knees, then his body dissolves into a puff of black smoke leaving only the black mask lying between the crossed blades, lies still",
+   "subject_description": "a young ninja seen from directly behind: short black hair, black clothes, a thin curved blade in each hand held low at his sides"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "a21759a1-a78d-4397-85c7-8f3892447ba5",
+   "neue_gruppe": false,
+   "jobs": [
+    "c1514bfe-bd0a-41ff-ac82-5ae1f432c614"
+   ],
+   "generationen": 1.0,
+   "action_description": "creeps forward in a stealthy upright stride, the two thin blades held low at his sides, then returns to the starting pose. He stays upright the whole time.",
+   "subject_description": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand"
+  }
+ }
+}

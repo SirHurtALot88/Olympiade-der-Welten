@@ -33,6 +33,7 @@ import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
+import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -55,6 +56,7 @@ import { formRegelFuer } from "@/lib/resolve/form-regel";
 import { formkartenRegelFuer } from "@/lib/resolve/formkarten-regel";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
@@ -200,6 +202,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("gastRueckfall", "gastRueckfall", gastRueckfallFuer(gs, md)),
     z("breakingFormat", "breakingFormat", breakingFormatFuer(gs, md)),
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
@@ -218,6 +221,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ausruestungRegel", "ausruestungRegel", JSON.stringify(ausruestungRegelFuer(gs, md))),
     z("ruhmRegel", "ruhmRegel", ruhmRegelFuer(gs, md)),
     z("transferBilanzRegel", "transferBilanzRegel", `${transferBilanzRegelFuer(gs, md)} wirkt=${transferBilanzWirktFuer(gs, md)}`),
+    z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };
 }

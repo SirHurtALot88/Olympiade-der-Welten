@@ -1,5 +1,10 @@
 # Der Stand aller zwanzig Disziplinen
 
+**Nachtrag 07.12. — Engine-Rückfall symmetrisch (Stempel `gastRueckfall`).** Ohne Aufstellung stellt jetzt auch die Gastseite ihre
+besten n nach Disziplinwert (Rückweg `OLY_GAST_RUECKFALL=alt`). Jede Sonde misst dadurch symmetrisch. TDM bleibt bitgleich (rho 0,929,
+Pp 12,5/12,6), Spurt rho 0,89 unverändert, Pp 13,2/11,5 (dieselbe Zahl wie die sym-Sonde des Nachtrags darunter: der Motor stellt jetzt selbst so auf, wie die Sonde bisher von außen sortierte), Dauer k = 6 196 s. `pruefe-rangtreue-schranke` grün.
+Fingerabdruck GESAMT f9631712c6ab → 651201f3ecfb (nur TDM/Spurt). Einzelheiten: `docs/design/sonden-gast-symmetrie-07-12.md` Abschnitt 6.
+
 **Nachtrag 07.12. — Sonden symmetrisch als Standard (Beschluss der Projektleitung).** Alle rho-Sonden stellen den Gast jetzt
 wie die Heimseite nach Disziplinwert auf (`docs/design/sonden-gast-symmetrie-07-12.md`, Regel in `docs/regeln/abnahme-arena.md`
 „Sonden messen symmetrisch“). Alte Sonde nur noch mit `--gast-unsortiert`. **Maßgeblich ist ab jetzt die Spalte sym.** Gemessen am Stand

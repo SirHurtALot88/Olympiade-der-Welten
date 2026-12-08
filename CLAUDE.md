@@ -20,7 +20,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst committet und pusht der Auto-Export Spielstände auf `main`).
 - **Sichtprüfung immer am aktuellen Spielstand** (Chris, 01.12.): Abbild aus `live-save` holen, Seiten als Chris' aktives Team ansehen, nicht an einem frischen Testspiel (Details `docs/regeln/ui-stil.md`).
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
-- **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
+- **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
 
 ## Abnahme jeder Disziplin (Details und Werkzeuge: `docs/regeln/abnahme-arena.md`)
 
@@ -59,9 +59,10 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
 
-- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf (ablösefrei).
+- **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11., „für immer“); Verkauf unter Marktwert erlaubt, Entscheidung ist Kosten-Nutzen. Vertragsende ist ein Verkauf zum aktuellen Verkaufswert (VK = MW × Faktor; Chris, 07.12.).
 - **Kein harter Gehaltsdeckel** (`OLY_SALARY_CEILING_V2` bleibt aus). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei (Stufen nach Vertrauen); die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz des Vorstands (Chris, 07.12.):** wirkt klein aufs Vertrauen (höchstens ±0,30 je Saison, Halbzeit höchstens ±0,15), nie Geldstrafe oder Verkaufssperre; Stempel `transferBilanzRegel`, Rückweg `OLY_TRANSFER_BILANZ=aus`/`aus-sofort`; Details `docs/regeln/wirtschaft.md`.
+- **Gebäude haben Bauzeit (Chris, 07.12.):** Stufe 1 bis 5 = 1/2/3/5/7 gebuchte Spieltage, bezahlt beim Baubeginn, Wirkung erst bei Fertigstellung, je Gebäude ein Bau; Stempel `bauzeitRegel`, Rückweg `OLY_BAUZEIT=aus`/`aus-sofort`; Arena-Ausbauten ohne Bauzeit; Details `docs/regeln/wirtschaft.md`.
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld** (`docs/design/zwischen-den-spieltagen-22-11.md`; Neufassung `docs/design/ruhm-truhen-rework-konzept-02-12.md`).
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5 für jeden Spieler, **kein vorzeitiges Verlängern, keine Rollen-Etiketten**; Restgehalt zahlt der Verkäufer.
 - **Gehaltsanzeige:** groß je Saison, klein je Spieltag, nie umgekehrt. Einheit C. Kaderstärke über die besten 6.
@@ -76,6 +77,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Größere Konzepte immer zuerst Mockup + Erklärung**, erst nach Chris' „bau das“ bauen.
 - **Jeder Bau endet mit Abgleich gegen das Mockup:** Aufnahmen aus der echten App bei 1920×1080 und 2560×1440 neben dem Mockup, Liste drin / angepasst / fehlt, Korrekturschleife; Stichproben über Feldspiel, Bahn, Bühne, Mini-DM/Spurt. Aufnahmen unter `flock /tmp/oly-aufnahme.lock`. Kein Seitenscroll, keine Überlappung, kein abgeschnittener Text, kein Platzhaltertext.
 - **Sichtprüfung am aktuellen echten Spielstand** (siehe oben), nicht am frischen Testspiel.
+- **Arena: Was Chris an einer Disziplin bemängelt, gilt für alle 20 und jedes Format** (Liste und Kontaktbogen-Pflicht: `docs/regeln/ui-stil.md`, Abschnitt „Arena: eine Regel für alle 20“, 07.12.); nie „überall fertig“ ohne Kontaktbogen.
 - **Zielbildschirme:** Hauptziel 32"-4K-Monitor in 16:9 (2560×1440 und 1920×1080 zuerst), dann MacBook 15" M4 (1710×1112). Jeder Screen nutzt so viel Bildschirm wie möglich, die Arena jeden cm; keine zentrierte Schmalspalte.
 - **Schrift:** RaniraSeason für Überschriften und Namen, Barlow Condensed für Fließtext, Zahlen, Labels, beide lokal (`--schrift-haus`, `--schrift-zahl`); Seiten tragen keine eigene Schrift ein.
 - Alle Tabellen sortierbar; steht eine Zahl, keine Notenstufe daneben; Klassen immer in Klassenfarbe.

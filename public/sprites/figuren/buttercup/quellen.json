@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+   "neue_gruppe": false,
+   "jobs": [
+    "9223154b-8696-466a-a31d-0f1deae1a178"
+   ],
+   "generationen": 2.0,
+   "action_description": "the lantern at its chest flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then rolls onto its side, the iron armor plates clatter loose and a puff of dust rises, lies still",
+   "subject_description": "a huge armored black bull on four legs with big curved horns, iron armor plates and a glowing lantern hanging at its chest"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+   "neue_gruppe": false,
+   "jobs": [
+    "555c2953-b9f5-46ce-a103-9d7c782d8a51"
+   ],
+   "generationen": 2.0,
+   "action_description": "the lantern at its chest flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then rolls onto its side, the iron armor plates clatter loose and a puff of dust rises, lies still",
+   "subject_description": "a huge armored black bull on four legs with big curved horns, iron armor plates and a glowing lantern hanging at its chest"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "914bc7f5-80b8-4d99-a2c8-a01a0632d9a7",
+   "neue_gruppe": false,
+   "jobs": [
+    "9a1bce38-3c83-459f-b64e-379087b7afc1"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the lantern flickers and goes dark, it bellows, its front legs buckle and it sinks onto its knees, then collapses forward away from the camera onto its belly, the iron armor plates clattering loose and a puff of dust rising, lies still",
+   "subject_description": "a huge armored black bull seen from directly behind: a broad back with iron armor plates, big curved horns, a thin tail, four legs"
+  }
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-0845-alyssa im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/alyssa/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur alyssa",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+  "job": "d8b75c57-a8e0-4ae3-b3e7-cf4efea8c1f5",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/alyssa.jpg",
+  "prompt": "Alyssa, a Rogue of race Demon, archetype Servant/Succubus. A confident, powerful, cool and sly dark demon rogue with a smirk. Long straight dark brown hair, tanned skin. Two large dark red and black bat-like wings folded halfway behind her, close to her body. She wears a black lace bra top with leather straps, black lace high-cut briefs with garter straps, black fishnet tights, black fingerless gloves, dark ink tattoos on her arms and shoulders, bare toned midriff and bare thighs, no shirt. She holds one single long broadsword with a black crossguard planted point down in front of her with both hands resting on the hilt. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "alyssa",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+  "jobs": {
+   "south": "b3c4d048-cc8f-4515-be3e-596d222f88d6",
+   "east": "9d3e6b21-18d0-478a-8eb8-0a7fe0723b3e",
+   "north": "7984d85c-4feb-44b8-8464-4fd31bddf345"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "saunters forward with a confident swaying stride, hips swaying, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: saunters away from the camera with a confident swaying stride, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+  "jobs": {
+   "south": "467252dd-8275-4da0-bb3e-00daba528c15",
+   "east": "664341b5-7ef6-4ff9-9c6a-aef3a586808b",
+   "north": "d98f1be5-4bcb-4dae-9b72-682bf4a3f11d"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "grips the one single broadsword in both hands, flips it up and slashes it in a fast wide arc in front of her, then follows with a quick lunge, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: grips the one single broadsword in both hands, lifts it high and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, shoulders staying square, the wings flaring only slightly, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+  "jobs": {
+   "south": "c1bfcccf-7bc5-48b8-8499-2e1a56267fb5",
+   "east": "58633367-b456-4ed7-801f-74ad334787ec",
+   "north": "d948fb78-d84d-4c54-b35f-61bcd06d0b50"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flinches and arches back, the wings snapping open halfway, a smirk turning into a grimace, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+  "jobs": {
+   "south": "e2e6c4bf-b47e-400d-8f4e-ad2e7bb4faa0",
+   "east": "7e14d555-4616-473f-83b8-f0014ba0ab52",
+   "north": "d182f903-56f8-4892-b7d1-4c8a9527855b"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the smirk fades, she sinks to her knees and her wings curl around her body like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: she sinks to her knees with her back to the camera and her wings curl around her like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

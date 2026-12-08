@@ -30,7 +30,7 @@ ENV PORT=3000
 ENV TZ=Europe/Berlin
 ENV LEC_SQLITE_PATH=/app/data/lec.sqlite
 
-# Version fuer die Anzeige in der Seitenleiste und /api/health (setzt auto-deploy.sh beim Bauen; spaet im Build, damit der Cache bleibt).
+# Version fuer die Anzeige in der Seitenleiste und /api/health (setzt der Workflow lec-image.yml, im Notweg auto-deploy.sh; spaet im Build, damit der Cache bleibt).
 ARG LEC_COMMIT=
 ARG LEC_BUILT_AT=
 ENV LEC_COMMIT=$LEC_COMMIT

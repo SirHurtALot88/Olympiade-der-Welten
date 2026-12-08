@@ -937,25 +937,11 @@
       "inhalt": "HUD-System (Broadcast-HUD fuer alle zwanzig Disziplinen)"
     },
     {
-      "datei": "71-02-ui-einlauf.js",
-      "anker": "  // EINLAUF — was vor dem Anpfiff zu sehen i",
+      "datei": "71-02-ui-verein-aufschluesselung.js",
+      "anker": "  // VEREINE — Name und Kuerzel beider Seiten",
       "davor": 1,
       "disziplinen": ["kern"],
-      "inhalt": "Einlauf"
-    },
-    {
-      "datei": "71-03-basketball-attribut-einfluss.js",
-      "anker": "  // AUFGABE 2 — ATTRIBUT-EINFLUSS-TRANSPAREN",
-      "davor": 1,
-      "disziplinen": ["basketball"],
-      "inhalt": "Attribut-Einfluss-Transparenz im Einlauf (nur Basketball): Skill-Labels, Rollen, Skillkarte, Rollen-Guide"
-    },
-    {
-      "datei": "71-04-ui-einlauf-render.js",
-      "anker": "  // WELCHE ZWEI SEITEN DIE VORSTELLUNG ZEIGT",
-      "davor": 0,
-      "disziplinen": ["kern"],
-      "inhalt": "einlaufSeiten, renderEinlauf, zeigeEinlauf (Einlauf aller Disziplinen)"
+      "inhalt": "VEREIN (Name/Kuerzel je Seite), Score-Bug-Wappen (bbugWappenHtml), aufschluesselung (Wertaufschluesselung der Aufstellungskarte)"
     },
     {
       "datei": "71-05-ui-bedienung-fokus-rennplan.js",

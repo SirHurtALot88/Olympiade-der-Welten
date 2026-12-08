@@ -154,7 +154,7 @@ final class Darstellung {
             tabelle(v, d);
             kaesten(v, d);
             rennerListe(c, basis, lEink, v, rTop, p);
-            topListe(c, basis, v, d.optJSONArray("topSeller"), p);
+            topListe(c, basis, v, d.optJSONArray("topSeller"), d.optString("topSellerTitel", "Top-Seller"), p);
         } catch (Exception e) {
             nurHinweis(c, v, "Antwort von LEC nicht lesbar. Tippen auf „Stand“ lädt neu.");
         }
@@ -324,25 +324,27 @@ final class Darstellung {
         }
     }
 
-    private static void topListe(Context c, String basis, RemoteViews v, JSONArray ts, Plan p) {
+    private static void topListe(Context c, String basis, RemoteViews v, JSONArray ts, String titel, Plan p) {
         if (!p.top || ts == null) {
             v.setViewVisibility(R.id.top_liste, View.GONE);
             return;
         }
         v.setViewVisibility(R.id.top_liste, View.VISIBLE);
+        // Überschrift kommt vom Server (seit 07.12.2026 „Top-Seller Dezember · Umsatz“), damit eine neue Sortierung kein App-Update braucht.
+        v.setTextViewText(R.id.top_liste_titel, titel);
         int n = ts.length();
         for (int i = 0; i < S_ZEILE.length; i++) {
             if (i < Math.max(n, 1)) {
                 v.setViewVisibility(S_ZEILE[i], View.VISIBLE);
                 if (n == 0) {
-                    v.setTextViewText(S_NAME[i], "Noch keine Verkäufe diese Woche.");
+                    v.setTextViewText(S_NAME[i], "Noch keine Verkäufe in diesem Monat.");
                     v.setTextColor(S_NAME[i], LEISE);
                     v.setTextViewText(S_WERT[i], "");
                 } else {
                     JSONObject z = ts.optJSONObject(i);
                     v.setTextViewText(S_NAME[i], z != null ? z.optString("name") : "");
                     v.setTextColor(S_NAME[i], SCHRIFT);
-                    v.setTextViewText(S_WERT[i], z != null ? z.optString("stueckText") : "");
+                    v.setTextViewText(S_WERT[i], z != null ? z.optString("wertText", z.optString("stueckText")) : "");
                     v.setOnClickPendingIntent(S_ZEILE[i], link(c, basis, zeilenLink(z, "/sortiment"), 50 + i));
                 }
             } else {

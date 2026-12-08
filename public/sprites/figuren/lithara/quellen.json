@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-1719-lithara im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/lithara/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur lithara",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "00e6e0a8-9f92-44ec-a90d-c9af1d87a8ca",
+  "job": "9ee21fb0-87a2-4c21-8c25-75d9d87aa2da",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/lithara.jpg",
+  "prompt": "Lithara, a Bard of race Demon, archetype Succubus/Trickster/Ambassador. A confident, powerful, cool, elegant and sly demoness with a knowing smile. Pale skin, glowing red eyes, dark red lips, long pointed elf ears, long wavy black hair and two large curved black ram horns curling back from her head. She wears an ornate black gothic gown with fine embroidered patterns, a tall stiff collar with a white lace ruff at the neck, long sleeves and a long flowing skirt down to the floor, and one large dark bat wing with a red inner membrane folded behind her back. In her right hand she holds one single glossy red apple raised in front of her chest. No second prop. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "lithara",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+  "jobs": {
+   "south": "6e93193a-b671-45c0-86e8-cc02b3506de8",
+   "east": "49d731cc-2676-411f-96fa-d9b40b146b59",
+   "north": "e6459323-ed76-424e-81d0-a04125990cd6"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "glides forward with an elegant sashaying stride, the long gown swaying, tossing the red apple lightly in her raised hand, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: glides away from the camera with an elegant sashaying stride, the long gown swaying, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "eaac045e-6268-4015-85c4-680ef9c7d372",
+  "jobs": {
+   "south": "78822d12-5dff-426b-aece-71b5d8baf1b3",
+   "east": "8251691b-c2c2-49d3-a67f-c4f1e98a47b7",
+   "north": "8b8b5fd9-42c0-4455-898c-f590e9076ae1"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "tosses the one single red apple high, snaps her fingers so a ring of dark red sparks pulses outward close around her, and catches the apple again with a sly smile, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: tosses the one single red apple high above her head toward an unseen target beyond her at the top of the picture, snaps her fingers so a ring of dark red sparks pulses close around her, and catches the apple again, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+  "jobs": {
+   "south": "cbe44b76-97d9-4927-a64a-6f92e04d4e8c",
+   "east": "dc52c9d6-80a4-43f2-b044-10e472ea6514",
+   "north": "ee194d0e-3c73-418c-8df6-67e55718e090"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flinches with a gasp, the wing flaring and the apple nearly slipping, her horns tilting, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the wing flaring, then steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "50494266-402e-4f0e-ad7a-2d1c84990562",
+  "jobs": {
+   "south": "4a22d169-06f3-4a52-91ee-0dcbe395d600",
+   "east": "0db7815a-312f-46d7-8c33-53f4b0a15cd0",
+   "north": "ea69a306-83cb-4bb5-8709-2bd97766dc73"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she sinks to her knees and collapses into the black gown that settles like a heap of cloth, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she falls forward away from the camera, face down, the black gown settling over her like a heap of cloth, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}

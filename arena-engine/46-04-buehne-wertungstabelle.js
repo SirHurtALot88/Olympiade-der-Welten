@@ -166,7 +166,7 @@
         // sind (showcaseAlleFertig(), dieselbe Spoiler-Regel wie "funde"/"reak" bei I-Spy
         // unten). `art.showcase` ist der einzige Nutzer dieser Spalte.
         ...(art.showcase?[
-          {id:"etikett",kopf:"Etikett", titel:"Bester Act seiner Kategorie (steht erst, wenn alle Acts fertig sind)",
+          {id:"etikett",kopf:"Etikett", titel:"Bester Act der Kategorie (steht erst, wenn alle Acts fertig sind)",
             wert:z=>{
               if(!showcaseAlleFertig())return null;
               const sieger=showcaseKategoriesieger();

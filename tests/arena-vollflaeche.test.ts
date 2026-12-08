@@ -96,6 +96,30 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(host.match(/<ArenaVollflaecheBuehne/g)?.length).toBe(2);
   });
 
+  // Chris 07.12.: „basketball plötzlich mit altem HUD?“ -- nach „Zur Seite (Wertung)“ und „Weiter zu Disziplin 2“ blieb die
+  // Vorliebe „Seite“ stehen (Host ohne key), Basketball oeffnete im alten Seitenlayout. Jetzt: jedes neue Spiel wieder Vollflaeche,
+  // kein alter Kasten ueber der Buehne, der Seitenmodus im Spieltag zeigt kein eingebettetes Alt-Layout mehr.
+  const buehne = readFileSync(path.join(wurzel, "app/foundation/battle-arena/ArenaVollflaecheBuehne.tsx"), "utf8");
+  const stage = readFileSync(path.join(wurzel, "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
+  it("neues Spiel (Spieltag + Disziplin) legt die Arena wieder als Vollflaeche", () => {
+    expect(buehne).toMatch(/if \(vorliebeFuer !== spielKennung\) \{\s*setVorliebeFuer\(spielKennung\);\s*setVorliebe\(true\);/);
+    expect(host).toContain("spielKennung={vorstellungsSchluessel}");
+  });
+  it("kein alter Kasten „Battle Arena · …“ mit eigenem Quick-Sim ueber der Buehne", () => {
+    expect(host).not.toContain("oly-arena-spieltag-quicksim");
+    expect(host).not.toContain("oly-arena-spieltag-kopf");
+    expect(host).toContain('data-testid="oly-arena-buehne-quicksim"');
+  });
+  it("Seitenmodus im Spieltag klappt die Arena zu einer Zeile zusammen (kein eingebettetes Alt-Layout)", () => {
+    expect(buehne).toContain('data-seite-zu={seiteZu ? "1" : "0"}');
+    expect(css).toContain('.oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-koerper{height:0;overflow:hidden;visibility:hidden');
+  });
+  it("Weiter zu Disziplin 2 haengt an der Kopfleiste der Vollflaeche (erst nach dem Spielende)", () => {
+    expect(host).toContain('data-testid="oly-arena-buehne-weiter"');
+    expect(host).toMatch(/const weiterKnopf = endeInfo != null && endeInfo\.disziplin === disziplin && spieltag\.weiter/);
+    expect(stage).toContain("weiter: weiterZuZweiter,");
+  });
+
   it("Motor: scharfe Leinwand fuer #cv und die Mini-DM-Buehne, logische Groesse bleibt 1240x470", () => {
     expect(motor).toContain("const cvScharf=leinwandScharf(cv,ctx);");
     expect(motor).toContain("scharf=cx?leinwandScharf(cv,cx):null;");

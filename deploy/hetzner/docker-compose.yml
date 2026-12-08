@@ -269,6 +269,10 @@ services:
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
       # trainings-wunsch (lib/resolve/trainings-wunsch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRAININGS_WUNSCH: ${OLY_TRAININGS_WUNSCH:-}
+      # gast-rueckfall (lib/resolve/gast-rueckfall.ts): leer = Gast ohne Aufstellung stellt seine besten n wie Heim (neues Spiel ab Saison 1, laufender Spielstand ab Saisonwechsel), "alt" (oder "aus-sofort") = Rueckweg (erste n im Kader) ab dem naechsten gewerteten Spieltag.
+      OLY_GAST_RUECKFALL: ${OLY_GAST_RUECKFALL:-}
+      # bauzeit-regel (lib/resolve/bauzeit-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_BAUZEIT: ${OLY_BAUZEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
@@ -301,6 +305,9 @@ services:
   # Befehlen (s. dort) -- ein Fehler im einen haelt den anderen nicht mehr auf, und keiner baut
   # neu, wenn nur der jeweils andere sich geaendert hat.
   lec-app:
+    # Seit 07.12.2026 baut GitHub Actions das Image (.github/workflows/lec-image.yml) und auto-deploy.sh zieht es aus GHCR;
+    # der build-Block bleibt als Notweg (OLY_DEPLOY_LEC_LOKAL_BAUEN=1, oder wenn GHCR das Image nicht liefert).
+    image: ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app:main
     build:
       context: ../../apps/LEC
       dockerfile: Dockerfile

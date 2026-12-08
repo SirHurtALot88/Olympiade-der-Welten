@@ -6,12 +6,15 @@
  * Werbegeld ans Team und Saldo gegen Standard. Alle Zahlen kommen aus der Vorschau des Servers (`klauselZeilen`, dieselbe Rechnung wie die
  * Buchung): gezeigt = gebucht. Die Zeile eines Spielers mit `Egomaniac` oder `Diva` bleibt bei „Team bekommt mehr“ sichtbar, grau und gesperrt.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
 
 import { betragC, de, jeSpieltag } from "./tm-format";
 
 export type WerbeklauselBlockProps = {
+  /** `player.gender` für „an ihn/an sie“. */
+  geschlecht?: string | null;
   zeilen: KlauselZeile[];
   gewaehlt: Werbeklausel;
   /** Wer die Stufe bestimmt hat: die KI-Wahl gilt, bis der Mensch selbst klickt. */
@@ -37,7 +40,7 @@ const UNTER: Record<string, string> = {
   "1": "+10 Punkte Team-Anteil, Gehalt +2,5 %",
 };
 
-export default function WerbeklauselBlock({ zeilen, gewaehlt, vonKi, onWahl, gesperrt, ablehnungTrait, loyal, laufzeit }: WerbeklauselBlockProps) {
+export default function WerbeklauselBlock({ geschlecht, zeilen, gewaehlt, vonKi, onWahl, gesperrt, ablehnungTrait, loyal, laufzeit }: WerbeklauselBlockProps) {
   const aktuell = zeilen.find((z) => z.klausel === gewaehlt) ?? zeilen[1]!;
   const n = Math.max(1, laufzeit);
   return (
@@ -91,7 +94,7 @@ export default function WerbeklauselBlock({ zeilen, gewaehlt, vonKi, onWahl, ges
       {aktuell.ergebnis ? (
         <div className="wk-sum" data-testid="wk-summe">
           <span>
-            Über {n} {n === 1 ? "Saison" : "Saisons"}: Gehalt <b className="t">{betragC(aktuell.gehalt * n)}</b> · ans Team <b className="t">{betragC(aktuell.ergebnis.ansTeam * n)}</b> · an ihn{" "}
+            Über {n} {n === 1 ? "Saison" : "Saisons"}: Gehalt <b className="t">{betragC(aktuell.gehalt * n)}</b> · ans Team <b className="t">{betragC(aktuell.ergebnis.ansTeam * n)}</b> · an {pronomen(geschlecht).ihn}{" "}
             <b className="t">{betragC(aktuell.ergebnis.anIhn * n)}</b> (Moral +{aktuell.ergebnis.moralZuschlag})
           </span>
           <span>

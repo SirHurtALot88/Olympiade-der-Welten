@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+   "neue_gruppe": false,
+   "jobs": [
+    "bc2d3de4-a622-456e-aac1-c3a6134bc465"
+   ],
+   "generationen": 2.0,
+   "action_description": "walks forward with a calm steady walking cycle, the bandaged fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a muscular blue-grey shark-headed man in a cream robe with a rope belt, bandaged fists and a shark tail"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+   "neue_gruppe": false,
+   "jobs": [
+    "6959b4ed-bc11-430f-82dd-47f0a8b4850a"
+   ],
+   "generationen": 2.0,
+   "action_description": "walks forward with a calm steady walking cycle, the bandaged fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a muscular blue-grey shark-headed man in a cream robe with a rope belt, bandaged fists and a shark tail"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d922e8c7-372f-4b1b-97a6-65916eef466b",
+   "neue_gruppe": false,
+   "jobs": [
+    "cca44b95-db0d-4913-9d7b-dcbe3e8ff663"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle, the fists held loosely at his sides, the tail swaying low, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a muscular shark-headed man seen from directly behind: a dorsal fin on his head, a broad muscular back in a cream robe with a rope belt, a shark tail"
+  }
+ }
+}

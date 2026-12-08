@@ -6,6 +6,7 @@
  * liest dieselben Quellen (`PlayerDetailDrawerData`, `useSpielerprofilModell`, `baueKurzEntwicklung`); nichts wird zweimal
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
@@ -239,7 +240,7 @@ export function ReiterUeberblick({ data, modell, onOpenFull }: Gemeinsam & { onO
         <div className="spr-dr-hinweis is-rot" data-testid="spielerkurzprofil-verletzt">
           {modell.verletzung.halbeDisziplinen.length > 0
             ? `In ${modell.verletzung.halbeDisziplinen.map((d) => d.name).join(", ")} zählte beim Verletzungsspiel nur die Hälfte (× 50 %).`
-            : "Weder Mensch noch KI darf ihn aufstellen, solange er verletzt ist."}
+            : `Weder Mensch noch KI darf ${pronomen(data.gender).ihn} aufstellen, solange ${pronomen(data.gender).er} verletzt ist.`}
         </div>
       ) : data.fatigue != null && data.teamId ? (
         <div className="spr-dr-hinweis" data-testid="spielerkurzprofil-belastung">

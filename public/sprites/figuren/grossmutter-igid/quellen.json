@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+   "neue_gruppe": false,
+   "jobs": [
+    "9da758ba-4cb3-486f-8473-211765e6a6e4"
+   ],
+   "generationen": 1.0,
+   "action_description": "her head lolls, tufts of white hair drop out, she groans and sags, then folds in on herself and crumbles into a heap of rags, grey dust and old bones with her sandals on top, lies still",
+   "subject_description": "a hunched undead granny with wild white hair, grey rotting skin, a dark blue vest, faded red trousers and long arms hanging"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+   "neue_gruppe": false,
+   "jobs": [
+    "a14a3fd8-020d-4e71-9cde-7da6f0d09cc2"
+   ],
+   "generationen": 1.0,
+   "action_description": "her head lolls, tufts of white hair drop out, she groans and sags, then folds in on herself and crumbles into a heap of rags, grey dust and old bones with her sandals on top, lies still",
+   "subject_description": "a hunched undead granny with wild white hair, grey rotting skin, a dark blue vest, faded red trousers and long arms hanging"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+   "neue_gruppe": false,
+   "jobs": [
+    "14018900-6d10-45f9-bc8d-9c2ccc21d611"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her head lolls, tufts of grey hair drop out, she groans and sags, then folds in on herself and crumbles away from the camera into a heap of rags, grey dust and old bones, lies still",
+   "subject_description": "a hunched undead granny seen from directly behind: messy grey hair on the back of her head, a dark grey shawl over a hunched back, faded red trousers"
+  }
+ }
+}

@@ -201,6 +201,8 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
     w90 < 3 ? null : w30 / 30 > (prev60 / 60) * 1.25 ? { label: "↑ steigen", tone: "good" } : w30 / 30 < (prev60 / 60) * 0.75 ? { label: "↓ lassen nach", tone: "warn" } : { label: "→ stabil", tone: undefined };
   const marketDir = mk && mk.avg7 != null && mk.avg30 != null && mk.avg30 > 0 ? (mk.avg7 > mk.avg30 * 1.05 ? { label: "↑ steigt", tone: "good" as Tone } : mk.avg7 < mk.avg30 * 0.95 ? { label: "↓ fällt", tone: "warn" as Tone } : { label: "→ stabil", tone: undefined }) : null;
   const noSale90 = row.stock > 0 && w90 === 0;
+  // Lagermenge steht in der Lager-Kachel immer mit da, nicht nur die Nachbestellmenge (Chris, 07.12.).
+  const bestandZeile = `Bestand ${row.stock} Stk${row.stock > 0 && row.stockMonthsCover ? ` · reicht ${de1(row.stockMonthsCover)} Monate` : ""}`;
   const pattern = salesPattern(sales);
 
   // Lagerbewegungen: Zugänge, Einkäufe, Verkäufe (Bestandsabgang mit passendem Verkauf oder passender Bestellung, 3 Tage davor bis 1 Tag danach)
@@ -319,6 +321,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             {row.reorderDue ? (
               <>
                 <b>{row.reorderQty ?? 1} Stk nachbestellen</b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setSnooze(snoozeDays)} title="Du hast den Artikel geprüft und willst ihn jetzt nicht nachbestellen: er verschwindet für die gewählte Zeit aus „Nachbestellen fällig“ und den Empfehlungen.">
                     Zurückstellen
@@ -349,6 +352,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                   nachbestellt am {day(row.reorderedAt)}
                   {row.reorderedQty ? ` · ${row.reorderedQty} Stk` : ""}
                 </b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(false)} title="Zurücknehmen: der Hinweis „Nachbestellen“ kommt wieder, wenn der Artikel knapp ist. Sonst setzt es sich von selbst zurück, sobald der Bestand steigt.">
                     Zurücksetzen
@@ -358,6 +362,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             ) : row.reorderSnoozedUntil ? (
               <>
                 <b>zurückgestellt bis {day(row.reorderSnoozedUntil)}</b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setSnooze(null)} title="Nachbestellen ist bis zum Datum ausgesetzt. „Aktivieren“ nimmt den Artikel wieder in die Empfehlungen.">
                     Aktivieren
@@ -365,7 +370,10 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                 </div>
               </>
             ) : (
-              <b>{row.reorderSkipReason ? "kein Nachkauf" : row.stock > 0 ? (row.stockMonthsCover ? `reicht ${de1(row.stockMonthsCover)} Monate` : `${row.stock} Stk, kein Tempo`) : "kein Bestand"}</b>
+              <>
+                <b>{row.reorderSkipReason ? "kein Nachkauf" : row.stock > 0 ? (row.stockMonthsCover ? `reicht ${de1(row.stockMonthsCover)} Monate` : "kein Verkaufstempo") : "kein Bestand"}</b>
+                {row.stock > 0 && <small>Bestand {row.stock} Stk</small>}
+              </>
             )}
           </div>
           <div className={`bd-dec-f${sortimentTone ? ` ${sortimentTone}` : ""}`} title={row.sortiment ? `${row.sortiment.reason}${row.daysAtPrice != null ? ` Seit ${row.daysAtPrice} Tagen am aktuellen Preis.` : ""}` : undefined}>

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+   "neue_gruppe": false,
+   "jobs": [
+    "b7678e21-5fba-44c1-b07c-c9fc6bafbad9"
+   ],
+   "generationen": 2.0,
+   "action_description": "the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward with her wings spread flat, feathers floating down over her, lies still",
+   "subject_description": "a blonde angel warrior woman with large white feathered wings, dark steel armor, a dark red skirt and a battle axe"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+   "neue_gruppe": false,
+   "jobs": [
+    "ccbd447b-0343-4a71-bfda-1bd068d3ca88"
+   ],
+   "generationen": 1.0,
+   "action_description": "the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward with her wings spread flat, feathers floating down over her, lies still",
+   "subject_description": "a blonde angel warrior woman with large white feathered wings, dark steel armor, a dark red skirt and a battle axe"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+   "neue_gruppe": false,
+   "jobs": [
+    "079ce621-09b9-4764-bf1c-8aa26dfdecf3"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden glow of her hair goes dim, the axe slips from her hand, her white wings droop and shed a cloud of white feathers, she sinks to her knees and falls forward away from the camera, face down, wings spread flat, feathers floating down over her, lies still",
+   "subject_description": "a blonde angel warrior seen from directly behind: long wavy golden-blonde hair between large white feathered wings folded behind her, dark steel back plate, a dark red skirt, the battle axe held low at her side"
+  }
+ }
+}

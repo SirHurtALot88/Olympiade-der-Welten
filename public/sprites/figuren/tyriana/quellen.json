@@ -1,0 +1,99 @@
+{
+ "_hinweis": "Figur fuer player-1265-tyriana im Kader der Death Peaches (Chris 21.11.: 'mein Kader sollte auf jeden Fall immer alle Figuren generiert haben + die Basis-Animationen'). Protokolle und QS: docs/design/figuren-nachbestellung-07-12.md, docs/design/figuren-nachbestellung-07-12/tyriana/. Neu exportieren: PIXELLAB_API_KEY=dummy python3 -I scripts/figuren-sprites-export.py --nur tyriana",
+ "figur": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-character-pro (method create_from_concept, template custom, view low top-down, 80x80)",
+  "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+  "job": "df787ac3-25dc-424c-92fc-5788197cd911",
+  "generationen": 10.0,
+  "konzeptbild": "public/portraits/tyriana.jpg",
+  "prompt": "Tyriana, an Overseer of race Demon, archetype Trickster/Succubus. A confident, powerful, cool and graceful dark winged sorceress with a playful smile. Long wavy fiery red hair, fair skin. She wears a skin-tight black bodysuit with fine silver filigree patterns and a deep neckline, black thigh-high armored boots with bare thighs above them, black gauntlets, and a long train of black feathers streaming behind her hips like a tail. Two large black feathered wings with glowing cyan tips folded halfway behind her, close to her body. In her right hand she holds one single tall black staff topped with a glowing cyan crystal blade. In her left hand floats a small swirl of cyan frost light. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "tag": "tyriana",
+  "dateien": [
+   "south.png",
+   "east.png",
+   "west.png",
+   "north.png"
+  ]
+ },
+ "walk": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "38b1f45d-6f68-451b-a592-a617685699c3",
+  "jobs": {
+   "south": "a07ba258-9643-434d-9057-8e26ae47179f",
+   "east": "6824816c-6d41-45f8-a112-2ebecdd3b0c8",
+   "north": "7078b610-ef4b-41c1-99c3-ce3ddcf64ecd"
+  },
+  "generationen": 5.0,
+  "action_description": {
+   "vorn": "walks forward with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, the cyan frost swirl floating at her left hand, then returns to the starting pose",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, then returns to the starting pose"
+  },
+  "dateien": [
+   "walk-south.png",
+   "walk-east.png",
+   "walk-north.png"
+  ]
+ },
+ "angriff": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+  "jobs": {
+   "south": "a5043844-e3bb-4e2f-9fc5-90afc2615441",
+   "east": "0b0282fe-0a41-48d0-8791-ae92c9317968",
+   "north": "145c5514-9759-4cb7-a1d9-000d02965373"
+  },
+  "generationen": 5.0,
+  "action_description": {
+   "vorn": "spins the one single staff in a quick circle and stabs it forward in a short thrust, a burst of cyan frost shards flares close around the crystal tip while the swirl of frost in her left hand pulses, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: spins the one single staff in a quick circle and thrusts it upward in a short stab toward an unseen target beyond her at the top of the picture, a burst of cyan frost shards flaring around the crystal tip, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture."
+  },
+  "dateien": [
+   "angriff-south.png",
+   "angriff-east.png",
+   "angriff-north.png"
+  ]
+ },
+ "treffer": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 8 Bilder)",
+  "animation_group_id": "c852900b-079d-4065-9079-1432094e18d0",
+  "jobs": {
+   "south": "30f18250-7f3d-43fe-993c-da9c73beba3a",
+   "east": "2cb4a7dc-8a48-4e63-b0ec-4ab3546df326",
+   "north": "bc653759-67de-47ac-a3d4-3b33394d448b"
+  },
+  "generationen": 3.0,
+  "action_description": {
+   "vorn": "flinches back with a gasp, the feathers of her wings ruffling and the frost swirl scattering for a moment, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers of her wings ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "dateien": [
+   "treffer-south.png",
+   "treffer-east.png",
+   "treffer-north.png"
+  ]
+ },
+ "tod": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Startbild + 16 Bilder)",
+  "animation_group_id": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+  "jobs": {
+   "south": "aa529454-dd75-4c5b-a6a3-e8233d1fecbe",
+   "east": "6bf24f54-d9a4-4da8-9a29-70a57f615462",
+   "north": "07090274-4b07-46ae-b95e-47dd85a4f63e"
+  },
+  "generationen": 5.0,
+  "action_description": {
+   "vorn": "the cyan glow of the crystal and the wing tips goes dark, frost creeps up her body from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still",
+   "nord": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan glow goes dark, frost creeps up her back from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still"
+  },
+  "dateien": [
+   "tod-south.png",
+   "tod-east.png",
+   "tod-north.png"
+  ]
+ }
+}
