@@ -71,6 +71,10 @@ describe("Einkauf gegen Plan im Monat", () => {
     expect(r.frei).toBeCloseTo(300, 6);
     // Probe: 300 € Einkauf im Rest, Rest des Monats nach Plan (Ergebnis vor Einkauf 720) → Monat = 230 + 720 − 150 − 300 = 500 = Plan.
     expect(230 + 720 - 150 - r.frei!).toBeCloseTo(plan.profit, 6);
+    // Bis heute: Plan-Einkauf bis heute 80 − 150 + 50 = −20 (heute schon 20 € über dem anteiligen Plan); Monat minus Rest-Plan 320.
+    expect(r.planPurchaseToDate).toBeCloseTo(80, 6);
+    expect(r.freiHeute).toBeCloseTo(-20, 6);
+    expect(r.frei! - r.freiHeute!).toBeCloseTo(400 * 0.8, 6);
   });
   it("Bestellungen ohne EK bekommen dieselbe Kostenquote, ohne Gewinn bleibt alles offen", () => {
     const r = einkaufGegenPlan({ revenue: 400, ust: 0, gross: 220, profit: 160, profitRevenue: 320 }, 30, 150, false, plan);
@@ -79,6 +83,7 @@ describe("Einkauf gegen Plan im Monat", () => {
     const offen = einkaufGegenPlan({ revenue: 100, ust: 0, gross: null, profit: null, profitRevenue: 0 }, 30, 50, true, plan);
     expect(offen.gap).toBeNull();
     expect(offen.frei).toBeNull();
+    expect(offen.freiHeute).toBeNull();
     expect(offen.quote).toBeCloseTo(0.5, 6);
   });
 });
