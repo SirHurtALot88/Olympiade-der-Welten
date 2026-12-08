@@ -76,6 +76,32 @@ describe("Parser Anzeigenbericht (TSV)", () => {
     expect(body.metricKeys).toEqual(["impressions", "clicks", "sales", "sales_amount_listingsite_currency", "ad_fees_listingsite_currency"]);
     expect(rows).toEqual([{ itemId: "444444444", impressions: 15, clicks: 1, sold: 1, revenue: 8.99, fees: 0.81 }]);
   });
+  it("Kennzahlen: Groß-/Kleinschreibung egal, Name wie bei eBay", () => {
+    expect(chooseMetricKeys(["Impressions", "Clicks", "Sales", "Sale_Amount_Listingsite_Currency", "Ad_Fees_Listingsite_Currency"])).toEqual([
+      "Impressions",
+      "Clicks",
+      "Sales",
+      "Sale_Amount_Listingsite_Currency",
+      "Ad_Fees_Listingsite_Currency",
+    ]);
+  });
+  it("Parser: unbekannte Spaltennamen über Muster, Währung im Wert", () => {
+    const tsv = ["Listing ID\tImpressions\tClicks\tSales\tTotal Sale Amount (EUR)\tTotal Ad Fee (EUR)", "555555555\t10\t1\t1\tEUR 8,99\t0,81 €"].join("\n");
+    expect(parseAdReportTsv(tsv)).toEqual([{ itemId: "555555555", impressions: 10, clicks: 1, sold: 1, revenue: 8.99, fees: 0.81 }]);
+  });
+  it("Technik des Berichts: angefragte Kennzahlen, Kopfzeile, Zeilen", async () => {
+    const diag = { available: null as string[] | null, requested: [] as string[], header: "", rows: 0 };
+    const f = (async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes("/ad_report_metadata/")) return new Response(JSON.stringify({ dimensionMetadata: [{ metricMetadata: [{ metricKey: "impressions" }, { metricKey: "sales" }] }] }), { status: 200 });
+      if (init?.method === "POST") return new Response("", { status: 201, headers: { Location: "https://api.ebay.com/sell/marketing/v1/ad_report_task/T3" } });
+      if (u.endsWith("/ad_report_task/T3")) return new Response(JSON.stringify({ reportTaskStatus: "SUCCESS" }), { status: 200 });
+      if (u.endsWith("/ad_report/T3")) return new Response("listing_id\timpressions\tsales\n666666666\t3\t0\n", { status: 200 });
+      return new Response("?", { status: 404 });
+    }) as unknown as typeof fetch;
+    await fetchAdListingReport("tok", NOW, NOW, f, { sleep: async () => undefined, diag });
+    expect(diag).toEqual({ available: ["impressions", "sales"], requested: ["impressions", "sales"], header: "listing_id, impressions, sales", rows: 1 });
+  });
   it("Ablehnung (400) nennt die bei eBay verfügbaren Kennzahlen", async () => {
     const f = (async (url: string | URL | Request, init?: RequestInit) => {
       if (String(url).includes("/ad_report_metadata/")) return new Response(JSON.stringify({ dimensionMetadata: [{ metricMetadata: [{ metricKey: "impressions" }, { metricKey: "xyz" }] }] }), { status: 200 });
@@ -230,6 +256,23 @@ describe("Ablauf mit Datenbank", () => {
     const rep = buildMorningReport(input, "2026-12-20");
     expect(rep.entries[0].title).toMatch(/^Automatischer Abruf der Anzeigenzahlen fehlgeschlagen: /);
     expect(rep.summary).toContain("Anzeigen-Abruf fehlgeschlagen");
+  });
+
+  it("Verkäufe ohne Umsatz und ohne Gebühr: Fehler mit Technik, nichts gespeichert", async () => {
+    await connect();
+    const { from, to } = adsSyncPeriod(NOW);
+    const bad = await db.prisma.adReport.create({ data: { periodStart: from, periodEnd: to, importedAt: NOW, adImpressions: 100, adClicks: 4, adSold: 2, organicSold: 1, adRevenue: 0, adFees: 0, organicImpressions: 0, measuredAdRate: null, roas: null } });
+    await db.prisma.appSetting.create({ data: { key: "ebay.adsSync", value: JSON.stringify({ ...EMPTY_ADS_SYNC, snapshotId: bad.id }) } });
+    const base = fakeEbay();
+    const f = (async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).endsWith("/ad_report/T9") ? new Response("listing_id\timpressions\tclicks\tsales\n111111111\t100\t4\t2\n", { status: 200 }) : base(url, init)) as typeof fetch;
+    const res = await runAdsSync(db.prisma, f, NOW);
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/2 Verkäufe, aber weder Umsatz noch Gebühr.*Spalten: listing_id, impressions, clicks, sales/);
+    expect(await db.prisma.adReport.count()).toBe(0);
+    const st = await loadAdsSync(db.prisma);
+    expect(st.diag).toMatchObject({ header: "listing_id, impressions, clicks, sales", rows: 1 });
+    expect(st.snapshotId).toBeNull();
   });
 
   it("vorhandener CSV-Schnappschuss desselben Zeitraums bleibt und wird gegenübergestellt", async () => {
