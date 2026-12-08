@@ -43,7 +43,8 @@ const LEVERS: Record<Year, Lever[]> = {
   ],
 };
 const MORE: Lever[] = [
-  { key: "vstWE", label: "USt ab 2027: Einkauf mit Rechnung (Händler, Displays)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "vstWE", label: "USt ab 2027: Einkauf mit Rechnung (Händler, Displays), Rest privat = § 25a", step: 1, min: 0, max: 100, fmt: pct1, unit: "" },
+  { key: "diff", label: "USt ab 2027: Differenzbesteuerung in zwei Töpfen (1 = an, 0 = 19 % auf alles)", step: 1, min: 0, max: 1, fmt: (n) => (n >= 0.5 ? "an" : "aus"), unit: "" },
   { key: "vstZ", label: "USt ab 2027: Gebühren mit Vorsteuer (eBay, Billbee, Lexware)", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "vstR", label: "USt ab 2027: Betriebskosten (Porto eingeschlossen) mit Vorsteuer", step: 5, min: 0, max: 100, fmt: pct1, unit: "" },
   { key: "entnahme", label: "USt ab 2027: Entnahmen je Monat (Sammlung, netto)", step: 10, min: 0, max: 500, fmt: eur0, unit: "" },

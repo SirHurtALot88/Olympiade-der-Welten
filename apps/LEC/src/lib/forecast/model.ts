@@ -45,7 +45,7 @@ export interface Settings {
    */
   aktionDez26: number;
   /**
-   * Umsatzsteuer ab 2027 (Chris, 05.12.2026: Regelbesteuerung, 19 % auf alles, keine Differenzbesteuerung):
+   * Umsatzsteuer ab 2027 (Chris, 05.12.2026: Regelbesteuerung; seit 08.12.2026 mit Differenzbesteuerung in zwei Töpfen, siehe `diff`):
    * Zahllast = 19/119 × Umsatz + 19 % auf Entnahmen − Vorsteuer. Vorsteuer = 19/119 × Anteil mit Rechnung je Posten.
    * vstWE: Anteil des Wareneinkaufs mit USt-Rechnung (Händler, Displays) in %, der Rest privat oder von Kleinunternehmern.
    * vstZ: Anteil von Gebühren/Übrige (Zeile 60) mit USt (eBay-Gebühren und Anzeigen, Billbee, Lexware; ohne Konto und Porto) in %.
@@ -53,6 +53,11 @@ export interface Settings {
    * entnahme: Entnahmen je Monat zum Einkaufswert netto (Karten aus Displays für die eigene Sammlung), darauf 19 %.
    */
   vstWE: number;
+  /**
+   * Differenzbesteuerung mit zwei Töpfen ab 2027 (Chris, 08.12.2026): 1 = an, 0 = 19 % auf alles. Der Einkauf ohne Rechnung (privat, 100 − vstWE %)
+   * ist § 25a: auf diese Ware zahlt Chris nur 19/119 der Marge, gerechnet wie die Gesamtdifferenz (Verkauf minus Einkauf des Zeitraums).
+   */
+  diff: number;
   vstZ: number;
   vstR: number;
   /**
@@ -163,11 +168,14 @@ export function monthShares(baseU: number[], glaettung: number, factors: number[
 // Umsatzsteuersatz und Brutto-Anteil kommen aus tax/regime.ts (eine Quelle).
 
 /**
- * Umsatzsteuer-Zahllast eines Monats bei Regelbesteuerung (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung.
+ * Umsatzsteuer-Zahllast eines Monats ab 2027 (alle Beträge brutto, wie in der EÜR). Negativ = Erstattung. Mit `diff` (zwei Töpfe) zählt
+ * der private Einkauf wie bei der Gesamtdifferenz nach § 25a Abs. 4 gegen den Umsatz; ohne `diff` 19 % auf alles.
  * R sind alle Betriebskosten (Fixanteil plus Porto und Verpackung); vstR ist der Anteil mit Vorsteuer an allen zusammen.
  */
-export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme">): number {
-  const ust = U * UST_IN_BRUTTO + s.entnahme * UST_SATZ;
+export function zahllast(U: number, WE: number, Z: number, R: number, s: Pick<Settings, "vstWE" | "vstZ" | "vstR" | "entnahme"> & { diff?: number }): number {
+  // § 25a: der private Einkauf mindert die Bemessungsgrundlage (Steuer nur auf die Marge); Händler- und Display-Ware bleibt regulär mit Vorsteuer.
+  const privat = (s.diff ?? 0) >= 0.5 ? (WE * (100 - s.vstWE)) / 100 : 0;
+  const ust = (U - privat) * UST_IN_BRUTTO + s.entnahme * UST_SATZ;
   const vst = UST_IN_BRUTTO * ((WE * s.vstWE) / 100 + (Z * s.vstZ) / 100 + (R * s.vstR) / 100);
   return ust - vst;
 }
