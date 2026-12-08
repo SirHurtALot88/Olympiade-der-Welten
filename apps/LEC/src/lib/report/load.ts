@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { dayKey } from "../orders/days";
 import { loadPriceMoves } from "../market/priceAlert";
 import { quarterOfDay } from "../tax/quarter";
+import { loadSteuerartStand } from "../tax/orderTax";
 import { taxReminders, FRIST_VORLAUF_TAGE, type TaxReminder } from "../tax/reminders";
 import type { ZahlplanEintrag } from "../tax/zahlung";
 import { loadZahlplan } from "../tax/zahlplan";
@@ -89,7 +90,7 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   ]);
   // Versand: alle Tage seit dem letzten Lauf (nichts geht verloren, wenn ein Bericht ausfiel); Ansicht: nur heute.
   const days = opts.useState ? catchUpDays(state.lastRunDay, today) : [today];
-  const [articles, tax, reportAt, tests, priceMoves, autoAds, einkauf] = await Promise.all([
+  const [articles, tax, reportAt, tests, priceMoves, autoAds, einkauf, steuerart] = await Promise.all([
     safe("Renner", fehler, () => loadRennerArticles(prisma, now), [] as RennerArticle[]),
     safe("Steuer", fehler, () => loadTaxReminders(prisma, days, now), [] as TaxReminder[]),
     safe("Kampagnenbericht", fehler, () => prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt), null),
@@ -106,12 +107,13 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
       const stand: EinkaufStand | null = r.kennzahlen.leer > 0 ? { rennerLeer: r.kennzahlen.leer, entgehtWoche: r.kennzahlen.entgehtWoche } : null;
       return { stand, ids: r.jetzt.map((z) => z.id) };
     }, null as { stand: EinkaufStand | null; ids: string[] } | null),
+    safe("Steuerart", fehler, () => loadSteuerartStand(prisma), null),
   ]);
   const use: MorningState = opts.useState ? state : { ...EMPTY_STATE, rennerShown: {}, lastRunDay: state.lastRunDay, offen: state.offen };
   return {
     today,
     state,
-    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler },
+    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart },
   };
 }
 

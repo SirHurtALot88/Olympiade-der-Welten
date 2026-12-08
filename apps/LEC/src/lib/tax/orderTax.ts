@@ -1,0 +1,168 @@
+import type { PrismaClient } from "@prisma/client";
+import type { BillbeeClient } from "../billbee/client";
+import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung } from "./lots";
+import { loadStichtagStand } from "./lotsDb";
+import { regionOf } from "./quarter";
+import { REGELBESTEUERUNG_AB } from "./regime";
+
+/**
+ * Steuerart je Bestellung ab 01.01.2027 (Konzept DIFFERENZBESTEUERUNG_KONZEPT_08_12.md, Abschnitt 4): LEC teilt jede neue Bestellung
+ * den Losen zu (zuerst Topf 19) und setzt in Billbee den Steuermodus der Bestellung: nur §-25a-Stücke → Differenzbesteuerung (4),
+ * sonst Regelbesteuerung (0). B1 (08.12.2026) hat gezeigt, dass Billbee `VatMode` per PATCH ändern lässt.
+ * Chris erstellt die Rechnungen von Hand einmal am Tag; die Kontrollliste zeigt vorher, was gesetzt, offen oder abweichend ist.
+ *
+ * Status: "offen" (noch nicht geschrieben), "gesetzt", "abweichend" (Billbee meldet einen anderen Modus), "fehler" (Schreiben gescheitert),
+ * "ausland" (Drittland: LEC schreibt nichts, Chris entscheidet), "storniert" (Lose zurückgebucht).
+ */
+
+const AUTO_KEY = "steuer.vatmode.auto";
+const berlinDay = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+/** 01.01.2027, 0 Uhr Berliner Zeit. */
+export const STEUERART_AB = new Date("2026-12-31T23:00:00.000Z");
+
+export interface OrderTaxRun {
+  skipped?: string;
+  zugeteilt: number;
+  gesetzt: number;
+  fehler: number;
+  storniert: number;
+}
+
+/** Schreibt LEC den Steuermodus selbst nach Billbee? Vorgabe ja; Notschalter in der Kontrollliste. */
+export async function vatModeAuto(prisma: PrismaClient): Promise<boolean> {
+  const row = await prisma.appSetting.findUnique({ where: { key: AUTO_KEY } });
+  return row?.value !== "aus";
+}
+
+export async function setVatModeAuto(prisma: PrismaClient, on: boolean): Promise<void> {
+  const value = on ? "an" : "aus";
+  await prisma.appSetting.upsert({ where: { key: AUTO_KEY }, create: { key: AUTO_KEY, value }, update: { value } });
+}
+
+type Json = Record<string, unknown>;
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Neue Bestellungen ab 01.01.2027 den Losen zuteilen (einmal je Bestellung); stornierte zurückbuchen. */
+async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; storniert: number }> {
+  const known = new Set((await prisma.orderTax.findMany({ select: { ref: true } })).map((o) => o.ref));
+  const orders = await prisma.shopOrder.findMany({
+    where: { placedAt: { gte: STEUERART_AB } },
+    orderBy: { placedAt: "asc" },
+    select: { ref: true, billbeeId: true, placedAt: true, country: true, items: { select: { articleId: true, qty: true } } },
+  });
+  let zugeteilt = 0;
+  for (const o of orders) {
+    if (known.has(o.ref)) continue;
+    await prisma.$transaction(async (tx) => {
+      const ids = [...new Set(o.items.map((i) => i.articleId).filter((a): a is string => !!a))];
+      const lots = await tx.stockLot.findMany({ where: { articleId: { in: ids }, rest: { gt: 0 } } });
+      const all: (Zuteilung & { articleId: string | null })[] = [];
+      for (const it of o.items) {
+        if (!it.articleId) {
+          // Position ohne Artikel in LEC: kein Los, gilt als 19 % (lieber zu viel Steuer).
+          all.push({ articleId: null, lotId: null, topf: "19", qty: Math.round(it.qty), ek: null });
+          continue;
+        }
+        const mine = lots.filter((l) => l.articleId === it.articleId);
+        const { zuteilung, rest } = teileZu(mine, it.qty);
+        for (const l of mine) l.rest = rest.get(l.id) ?? l.rest;
+        all.push(...zuteilung.map((z) => ({ ...z, articleId: it.articleId })));
+      }
+      for (const z of all) if (z.lotId) await tx.stockLot.update({ where: { id: z.lotId }, data: { rest: { decrement: z.qty } } });
+      const ausland = regionOf(o.country) === "drittland";
+      await tx.orderTax.create({
+        data: { ref: o.ref, billbeeId: o.billbeeId, placedAt: o.placedAt, expected: steuerartFuer(all), status: ausland ? "ausland" : "offen", lots: JSON.stringify(all) },
+      });
+    });
+    zugeteilt++;
+  }
+  // Storniert: die Bestellung ist aus LEC verschwunden (persistShopOrders entfernt stornierte), die Lose bekommen ihre Stücke zurück.
+  const live = new Set(orders.map((o) => o.ref));
+  const gone = await prisma.orderTax.findMany({ where: { status: { not: "storniert" }, placedAt: { gte: STEUERART_AB } }, select: { ref: true, lots: true } });
+  let storniert = 0;
+  for (const g of gone) {
+    if (live.has(g.ref)) continue;
+    const lots = JSON.parse(g.lots) as Zuteilung[];
+    await prisma.$transaction(async (tx) => {
+      for (const z of lots) if (z.lotId) await tx.stockLot.updateMany({ where: { id: z.lotId }, data: { rest: { increment: z.qty } } });
+      await tx.orderTax.update({ where: { ref: g.ref }, data: { status: "storniert", detail: "Bestellung storniert, Stücke zurück in die Töpfe" } });
+    });
+    storniert++;
+  }
+  return { zugeteilt, storniert };
+}
+
+/** Offene Bestellungen in Billbee auf den erwarteten Steuermodus setzen und das Ergebnis aus der Antwort prüfen. */
+async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{ gesetzt: number; fehler: number }> {
+  const open = await prisma.orderTax.findMany({ where: { status: { in: ["offen", "fehler"] } }, orderBy: { placedAt: "asc" }, take: 100 });
+  let gesetzt = 0;
+  let fehler = 0;
+  for (const o of open) {
+    if (!o.billbeeId) {
+      await prisma.orderTax.update({ where: { ref: o.ref }, data: { status: "fehler", detail: "Billbee-ID der Bestellung fehlt (kommt mit dem nächsten Abruf)" } });
+      fehler++;
+      continue;
+    }
+    try {
+      const res = await client.send<Json>("PATCH", `/orders/${encodeURIComponent(o.billbeeId)}`, { VatMode: o.expected });
+      const data = (res?.Data ?? res ?? {}) as Json;
+      const got = typeof data.VatMode === "number" ? data.VatMode : data.VatMode != null ? Number(data.VatMode) : null;
+      const ok = got === null || got === o.expected;
+      await prisma.orderTax.update({
+        where: { ref: o.ref },
+        data: { vatModeSet: got ?? o.expected, status: ok ? "gesetzt" : "abweichend", detail: ok ? null : `Billbee meldet Steuermodus ${got}` },
+      });
+      if (ok) gesetzt++;
+      else fehler++;
+    } catch (e) {
+      await prisma.orderTax.update({ where: { ref: o.ref }, data: { status: "fehler", detail: msg(e).slice(0, 300) } });
+      fehler++;
+    }
+  }
+  return { gesetzt, fehler };
+}
+
+/**
+ * Ein Lauf: zuteilen, dann (wenn der Notschalter nicht aus ist und Billbee eingerichtet) schreiben. Vor dem 01.01.2027 und vor dem
+ * Festschreiben des Stichtags passiert nichts.
+ */
+export async function runOrderTax(prisma: PrismaClient, client: BillbeeClient | null, now: Date = new Date()): Promise<OrderTaxRun> {
+  const empty = { zugeteilt: 0, gesetzt: 0, fehler: 0, storniert: 0 };
+  if (berlinDay(now) < REGELBESTEUERUNG_AB) return { ...empty, skipped: "vor dem 01.01.2027" };
+  if (!(await loadStichtagStand(prisma))) return { ...empty, skipped: "Stichtag noch nicht festgeschrieben" };
+  const z = await zuteilen(prisma);
+  if (!client) return { ...empty, ...z, skipped: "Billbee nicht eingerichtet" };
+  if (!(await vatModeAuto(prisma))) return { ...empty, ...z, skipped: "Notschalter: LEC schreibt den Steuermodus nicht" };
+  const w = await schreiben(prisma, client);
+  return { ...z, ...w };
+}
+
+export interface KontrollZeile {
+  ref: string;
+  placedAt: string;
+  expected: number;
+  vatModeSet: number | null;
+  status: string;
+  detail: string | null;
+  stueck19: number;
+  stueck25a: number;
+}
+
+/** Kontrollliste vor dem Rechnungslauf: Bestellungen der letzten `days` Tage mit Status, ohne stornierte. */
+export async function loadKontrollliste(prisma: PrismaClient, now: Date = new Date(), days = 14): Promise<KontrollZeile[]> {
+  const rows = await prisma.orderTax.findMany({ where: { placedAt: { gte: new Date(now.getTime() - days * 86_400_000) }, status: { not: "storniert" } }, orderBy: { placedAt: "desc" } });
+  return rows.map((r) => {
+    const lots = JSON.parse(r.lots) as Zuteilung[];
+    const sum = (t: string) => lots.filter((z) => z.topf === t).reduce((s, z) => s + z.qty, 0);
+    return { ref: r.ref, placedAt: r.placedAt.toISOString(), expected: r.expected, vatModeSet: r.vatModeSet, status: r.status, detail: r.detail, stueck19: sum("19"), stueck25a: sum("25a") };
+  });
+}
+
+/** Kurzstand für den Morgenbericht: Bestellungen, deren Steuerart noch nicht sicher in Billbee steht. */
+export async function loadSteuerartStand(prisma: PrismaClient): Promise<{ offen: number; fehler: number; abweichend: number }> {
+  const rows = await prisma.orderTax.groupBy({ by: ["status"], where: { status: { in: ["offen", "fehler", "abweichend"] } }, _count: { _all: true } });
+  const n = (s: string) => rows.find((r) => r.status === s)?._count._all ?? 0;
+  return { offen: n("offen"), fehler: n("fehler"), abweichend: n("abweichend") };
+}
+
+export { VAT_MODE_DIFF, VAT_MODE_REGEL };

@@ -5,6 +5,7 @@ import { syncBillbeeOrdersCompact } from "@/lib/billbee/ordersSync";
 import { BillbeeNotConfigured } from "@/lib/billbee/sync";
 import { notifyNewOrders } from "@/lib/orders/notify";
 import { getSyncStatus, runTracked } from "@/lib/syncStatus";
+import { steuerTakt } from "@/lib/tax/steuerTakt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export async function POST() {
       async () => {
         const r = await syncBillbeeOrdersCompact(prisma);
         await notifyNewOrders(prisma);
+        await steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Steuerart fehlgeschlagen:", e));
         return r;
       },
       (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")

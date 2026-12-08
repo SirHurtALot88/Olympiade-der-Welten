@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { syncBillbeeOrdersCompact } from "./ordersSync";
 import { notifyNewOrders } from "../orders/notify";
 import { runTracked } from "../syncStatus";
+import { steuerTakt } from "../tax/steuerTakt";
 
 /**
  * Loest den kompakten Bestellabruf samt Meldung aus. Hoechstens ein Lauf gleichzeitig je Prozess; kommt waehrend eines Laufs eine
@@ -22,6 +23,8 @@ async function once(prisma: PrismaClient): Promise<void> {
       async () => {
         const r = await syncBillbeeOrdersCompact(prisma);
         await notifyNewOrders(prisma);
+        // Ab 01.01.2027: Steuerart der neuen Bestellungen in Billbee setzen (vorher ohne Wirkung); ein Fehler kippt den Abruf nicht.
+        await steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Steuerart fehlgeschlagen:", e));
         return r;
       },
       (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")

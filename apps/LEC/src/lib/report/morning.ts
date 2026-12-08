@@ -137,6 +137,8 @@ export interface MorningInput {
   einkaufArtikelIds?: string[];
   /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
   fehler?: string[];
+  /** Steuerart der Bestellungen ab 2027 (Kontrollliste vor dem Rechnungslauf); fehlt = nichts offen. */
+  steuerart?: { offen: number; fehler: number; abweichend: number } | null;
 }
 
 /** Kurzfassung des Einkauf-Radars für den Morgenbericht (nur wenn mindestens ein Renner leer ist). */
@@ -314,6 +316,11 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
     fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: KAMPAGNE_HREF });
   }
+  const sa = input.steuerart;
+  if (sa && sa.offen + sa.fehler + sa.abweichend > 0) {
+    const teile = [sa.offen ? `${sa.offen} offen` : "", sa.fehler ? `${sa.fehler} mit Fehler` : "", sa.abweichend ? `${sa.abweichend} abweichend` : ""].filter(Boolean).join(", ");
+    fresh.push({ kind: "steuer", key: "steuer:steuerart", title: `Steuerart der Bestellungen prüfen: ${teile}`, detail: "Vor dem Rechnungslauf in Billbee: Kontrollliste auf der Steuerseite.", href: "/steuer#steuerart" });
+  }
   for (const f of input.fehler ?? []) fresh.push({ kind: "fehler", key: `fehler:${f}`, title: `${f} konnte nicht geladen werden`, detail: "Der Rest des Berichts ist vollständig; morgen versucht LEC es wieder.", href: "/heute" });
 
   // Einmalige Einträge behalten ihren ersten Tag; offene aus früheren Berichten bleiben bis zum Abhaken (höchstens bis `until`).
@@ -361,6 +368,7 @@ export function summarize(entries: MorningEntry[], today: string): string {
   if (tests) parts.push(`${tests} ${tests === 1 ? "Test" : "Tests"} fertig`);
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
+  if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");
   if (n("fehler")) parts.push("Daten teils nicht geladen");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
 }
