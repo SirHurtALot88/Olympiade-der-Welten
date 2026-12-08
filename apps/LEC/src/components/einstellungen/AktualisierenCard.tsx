@@ -30,7 +30,7 @@ const ROWS: { key: Key; title: string; plan: string; text: string; url: string; 
   { key: "products", title: "Artikelstamm", plan: "auf Knopfdruck", text: "Artikel, Bestand, VK, EK und Mindestbestand neu aus Billbee. Keine Bestellungen.", url: "/api/products-sync", needsBillbee: true },
   { key: "ebay", title: "eBay-Shop", plan: "alle 6 Stunden", text: "Kartenbilder und aktuelle Angebotspreise von deiner Shopseite.", url: "/api/images/sync", needsBillbee: false },
   { key: "market", title: "Cardmarket", plan: "täglich um 0 Uhr", text: "Marktwerte aus der Preisliste von Cardmarket.", url: "/api/market-sync", needsBillbee: false },
-  { key: "full", title: "Alles aus Billbee", plan: "alle 3 Stunden", text: "Stamm, gesamte Historie und die Fenster 30, 90, 365 Tage neu rechnen. Dauert am längsten.", url: "/api/billbee/sync", needsBillbee: true },
+  { key: "full", title: "Alles aus Billbee", plan: "täglich 4 Uhr", text: "Stamm, gesamte Historie und die Fenster 30, 90, 365 Tage neu rechnen. Dauert am längsten.", url: "/api/billbee/sync", needsBillbee: true },
 ];
 
 /**
