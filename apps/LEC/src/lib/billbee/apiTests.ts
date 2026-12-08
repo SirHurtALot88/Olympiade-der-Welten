@@ -153,6 +153,21 @@ export async function runB1(client: BillbeeClient, now: Date = new Date()): Prom
       detail: has("IsDeactivated") ? "ja" : "nein: Billbee lässt es per API nicht ändern. Weg: Billbee-Artikelimport oder von Hand.",
     });
   }
+  // Bestellungen: welche Felder Billbee per PATCH aendern laesst (nur lesen). Weg fuer § 25a je Verkauf statt je Artikel (Chris 08.12.).
+  try {
+    const orderFields = patchableFieldNames(await client.get<unknown>("/orders/PatchableFields"));
+    steps.push({ name: "Liste der änderbaren Bestellfelder", ok: orderFields !== null, detail: orderFields ? orderFields.join(", ") : "Antwort von Billbee nicht lesbar" });
+    if (orderFields) {
+      const vat = orderFields.some((x) => /^(vatmode|taxrate1|taxrate2|orderitems|taxindex)$/i.test(x));
+      steps.push({
+        name: "Steuer je Bestellung per API änderbar",
+        ok: null,
+        detail: vat ? "ja: LEC kann bei jedem Verkauf aus dem Topf § 25a die Bestellung umstellen" : "nein: Weg über Bestell-Tag „25a“ von LEC plus Billbee-Regel",
+      });
+    }
+  } catch (e) {
+    steps.push({ name: "Liste der änderbaren Bestellfelder", ok: false, detail: msg(e) });
+  }
   try {
     const a = await loadTestArticle(client);
     if (!a)

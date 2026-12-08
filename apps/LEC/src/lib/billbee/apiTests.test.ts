@@ -16,6 +16,7 @@ function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?:
     const m = init?.method ?? "GET";
     calls.push(`${m} ${u.pathname}`);
     if (u.pathname.endsWith("/products/PatchableFields")) return new Response(JSON.stringify(patchable), { status: 200 });
+    if (u.pathname.endsWith("/orders/PatchableFields")) return new Response(JSON.stringify({ Data: ["InvoiceNumber", "VatMode"] }), { status: 200 });
     if (m === "POST" && u.pathname.endsWith("/search")) {
       const products = opts.missing ? [] : [{ Id: 4711, ShortText: "LEC-Test", SKU: sku, Tags: "" }];
       return new Response(JSON.stringify({ Data: { Products: products, Orders: [], Customers: [] } }), { status: 200 });
@@ -58,7 +59,8 @@ describe("Billbee-Prüfläufe", () => {
     const { client, calls } = fakeBillbee();
     const r = await runB1(client, NOW);
     expect(r.ok).toBe(true);
-    expect(r.steps.map((s) => s.ok)).toEqual([true, true, true, true]);
+    expect(r.steps.map((s) => s.ok)).toEqual([true, true, true, true, null, true]);
+    expect(r.steps[4].detail).toMatch(/^ja/);
     expect(calls.every((c) => c.startsWith("GET"))).toBe(true);
   });
 
@@ -66,7 +68,7 @@ describe("Billbee-Prüfläufe", () => {
     const real = { Data: ["SKU", "ShortText", "ShortDescription", "EAN", "Description", "Manufacturer", "Weight", "WeightNet"] };
     const b1 = await runB1(fakeBillbee({ patchable: real }).client, NOW);
     expect(b1.ok).toBe(true);
-    expect(b1.steps.map((s) => s.ok)).toEqual([true, null, null, true]);
+    expect(b1.steps.map((s) => s.ok)).toEqual([true, null, null, true, null, true]);
     const f = fakeBillbee({ patchable: real });
     const b2 = await runB2(f.client, NOW);
     expect(b2.steps.map((s) => [s.name, s.ok])).toEqual([
