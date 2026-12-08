@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { createPortal } from "react-dom";
 
 import { InfoSlot } from "@/components/foundation/info-fenster/info-slot";
-import { SEITEN_INFO, type SeitenInfoId } from "@/lib/foundation/seiten-info";
+import { seitenInfoFuer, type SeitenInfoId, type SeitenInfoInhalt } from "@/lib/foundation/seiten-info";
 import "./info-fenster.css";
 
 /** `**fett**` aus den Info-Texten in <b> umsetzen. */
@@ -17,7 +17,7 @@ export function infoText(text: string): ReactNode {
  * Schließen per Klick daneben, per ✕ und per Escape. Der Knopf sitzt im Band, nicht im Seiteninhalt.
  */
 export function SeitenInfo({ seite }: { seite: SeitenInfoId }) {
-  const inhalt = SEITEN_INFO[seite];
+  const inhalt: SeitenInfoInhalt = seitenInfoFuer(seite);
   const [offen, setOffen] = useState(false);
   const zu = useCallback(() => setOffen(false), []);
   const knopf = useRef<HTMLButtonElement | null>(null);
