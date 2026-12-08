@@ -60,6 +60,13 @@ Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, H
 - Alles, was ab 01.01.2027 neu eingestellt wird, wird mit 19 % eingestellt. Die bisherige Ware bleibt ohne Steuerausweis (§ 25a); nur Artikel mit 0 Verkäufen kommen eventuell aus Displays.
 - Kein Probelauf vor dem 01.01.: vorher darf nichts umgestellt werden (Kleinunternehmer, § 14c).
 
+**Topf-Regeln von Chris (08.12.2026, abends):**
+- Artikel, die neu in LEC eingelesen werden: **immer zuerst Topf 19** (neue Artikel aus Displays).
+- Neue Einkäufe landen in Topf 19.
+- Erneut gekaufte Artikel über Cardmarket: **§ 25a**, außer Chris gibt beim Einkauf ausdrücklich 19 % an.
+- Gewünscht: Altbestand aus älteren Editionen (Set älter als 3 Jahre) als § 25a, „kommt aus meiner Sammlung“. **Gesperrt bis zur Klärung:** Nach UStAE 25a.1 Abs. 4 (BFH V R 73/07) setzt § 25a eine entgeltliche Lieferung an den Wiederverkäufer voraus; aus dem Privatvermögen eingelegte Gegenstände fallen nicht darunter. Karten aus der eigenen Sammlung wären dann voll mit 19 % zu versteuern. Steuerberater-Frage 8. LEC kennt das Erscheinungsdatum der Sets bisher nicht; die Liste nach Set-Alter wird erst nach der Klärung gebaut.
+- Billbee ab 01.01.: Umsatzsteuerart Regelbesteuerung, Satz 1 19 %, Satz 2 bleibt 7 % (wird nicht gebraucht; Differenzbesteuerung läuft über den Steuermodus der Bestellung, nicht über einen 0-%-Satz). Globale Billbee-Einstellungen kann LEC per API nicht ändern; Chris stellt sie am 01.01. selbst um.
+
 **Ergebnisse der Prüfläufe (08.12.2026, 17:29):**
 - B1: Billbee lässt an der **Bestellung** per API ändern: CreatedAt, OrderNumber, InvoiceNumber, **VatMode**, ShippedAt, PayedAt, InvoiceNumberPrefix/-Postfix, InvoiceDate, ShippingCost, **TaxRate1, TaxRate2**, SellerComment, ShippingAddressId, InvoiceAddressId. Die Steuer je Position (`TaxIndex`) ist nicht dabei.
 - B2: Bestand per API setzen und zurück klappt (Testartikel LEC-Test, Billbee-ID 200000038484616, USt-Index 1).
@@ -116,3 +123,4 @@ Je Quartal, für die Voranmeldung:
 5. Wie werden Ausfuhren von §-25a-Ware in der Gesamtdifferenz behandelt (EK in der Summe oder nicht)?
 6. Muss bei §-25a-Angeboten auf eBay ein Hinweis „differenzbesteuert, kein gesonderter Steuerausweis“ stehen, und reicht er auf der Rechnung?
 7. Ab 01.01. alles Neue mit 19 %: gilt das auch für Nachkäufe ohne ausgewiesene Steuer (privat), oder bleiben die § 25a?
+8. Karten aus der privaten Sammlung (eingelegt, nicht gekauft): § 25a nach UStAE 25a.1 Abs. 4 ausgeschlossen, also 19 % auf den vollen Preis? Oder lassen sie sich als Privatverkauf außerhalb des Unternehmens verkaufen, und wie wird das sauber getrennt? Wann gelten sie als eingelegt (vor 2027 als Kleinunternehmer)?
