@@ -124,8 +124,20 @@ type Json = Record<string, unknown>;
 /** Billbee-Artikel zu einem eBay-Angebot direkt in Billbee: Suche nach dem Titel, Treffer mit der eBay-Nummer in `Sources`, sonst gleicher Titel. */
 export async function findBillbeeByListing(client: BillbeeClient, itemId: string, title: string): Promise<{ id: number; how: string } | null> {
   if (!title) return null;
-  const res = await client.send<Json>("POST", "/search", { Type: ["product"], Term: title });
-  const hits = (Array.isArray((res?.Data as Json | undefined)?.Products) ? ((res!.Data as Json).Products as Json[]) : []).slice(0, 10);
+  // Erst über den Set-Code im Titel suchen (die Billbee-Suche findet den langen Titel nicht zuverlässig, S1 am 08.12.2026), dann über den Titel.
+  const code = /\b[A-Z0-9]{2,5}-[A-Z]{2}\d{2,3}\b/.exec(title)?.[0];
+  const seen = new Set<string>();
+  const hits: Json[] = [];
+  for (const term of [code, title].filter((t): t is string => !!t)) {
+    const res = await client.send<Json>("POST", "/search", { Type: ["product"], Term: term });
+    const found = Array.isArray((res?.Data as Json | undefined)?.Products) ? ((res!.Data as Json).Products as Json[]) : [];
+    for (const h of found) if (h.Id != null && !seen.has(String(h.Id))) {
+      seen.add(String(h.Id));
+      hits.push(h);
+    }
+    if (hits.length > 0) break;
+  }
+  hits.splice(15);
   let sameTitle: number | null = null;
   for (const h of hits) {
     if (h.Id == null) continue;

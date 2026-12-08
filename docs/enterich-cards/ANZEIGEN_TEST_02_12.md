@@ -89,4 +89,6 @@ Datei `Kampagne_für_Alle_Listing_20261202.csv` (Seller Hub, Marketing, Kampagne
 | Datum | Verkäufe gesamt | Verkäufe über Anzeigen | Umsatz Anzeigen | Anzeigengebühren | Klicks | Impressions Anzeigen | ROAS | Anmerkung |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | 02.12.2026 (Basis, 31 Tage) | 243 (30 Tage) | 228 | 2.275,38 € | 227,62 € | 3.649 | 3.724.583 (30 Tage) | 10,00 | alte Einstellung: alle Anzeigen +1 %, Maximum 10 %; Test startet mit +0 % und 9 % |
+| 08.12.2026 (Seller Hub, letzte 31 Tage = 08.11. bis 08.12.) | | 194 (−16,0 %) | 1.982,96 € (−8,0 %) | 195,00 € (−8,4 %) | 3.525 (−23,2 %) | 3.575.993 (−22,4 %) | 10,17 | davon vor dem Test (08.11. bis 01.12., 24 Tage): 1.655,31 € Umsatz = 69,0 € je Tag, Gebühr 165,60 € = 10,0 % |
+| 08.12.2026 (Seller Hub, Testwoche ab 02.12.) | | | 327,65 € (−24,2 %) | 29,40 € (−31,9 %) | 694 (−14,5 %) | | 11,14 | Satz 8,97 % wie erwartet; Vorwoche (mit Black Friday) etwa 432 € und 43 €; Testwoche etwa 47 bis 55 € Anzeigenumsatz je Tag gegen Regel 72 € |
 | | | | | | | | | |
