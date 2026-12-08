@@ -220,7 +220,7 @@ export function parseAdReportTsv(text: string): AdListingRow[] {
   return [...out.values()];
 }
 
-/** Gesamtablauf: anlegen, warten (Abfrage alle `pollMs`, hoechstens `maxPolls` Mal), laden, auswerten. */
+/** Gesamtablauf: anlegen, warten (Abfrage alle `pollMs`, hoechstens `maxPolls` Mal, Vorgabe 15 s × 120 = 30 Minuten), laden, auswerten. */
 export async function fetchAdListingReport(
   token: string,
   from: Date,
@@ -228,8 +228,9 @@ export async function fetchAdListingReport(
   fetchFn: FetchFn = fetch,
   opts: { pollMs?: number; maxPolls?: number; sleep?: (ms: number) => Promise<void> } = {}
 ): Promise<AdListingRow[]> {
-  const pollMs = opts.pollMs ?? 5000;
-  const maxPolls = opts.maxPolls ?? 60;
+  // eBay braucht fuer den Bericht oft mehr als fuenf Minuten (08.12.2026); gewartet wird bis zu 30 Minuten.
+  const pollMs = opts.pollMs ?? 15_000;
+  const maxPolls = opts.maxPolls ?? 120;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const available = await fetchMetricKeys(token, fetchFn);
   const id = await createAdReportTask(token, from, to, fetchFn, available);
@@ -238,5 +239,5 @@ export async function fetchAdListingReport(
     if (t.status === "SUCCESS") return parseAdReportTsv(await downloadAdReport(token, t, fetchFn));
     await sleep(pollMs);
   }
-  throw new EbayError("Der Anzeigenbericht ist bei eBay nach fünf Minuten noch nicht fertig. Später noch einmal versuchen.");
+  throw new EbayError("Der Anzeigenbericht ist bei eBay nach 30 Minuten noch nicht fertig. Später noch einmal versuchen.");
 }

@@ -11,6 +11,8 @@ interface ApiState {
   callbackUrl: string | null;
   t1: T1Result | null;
   adsSync?: AdsSyncState;
+  /** Laeuft gerade ein Abruf der Anzeigenzahlen (ISO-Zeitpunkt des Starts)? */
+  adsSyncRunningSince?: string | null;
 }
 
 const fmtDate = (iso: string) => new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
@@ -87,6 +89,14 @@ export function EbayApiCard() {
     }
   }
 
+  // Der Abruf läuft auf dem Server im Hintergrund (oft mehrere Minuten): solange er läuft, alle 10 Sekunden den Stand holen.
+  const running = !!data?.adsSyncRunningSince;
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => void load(), 10_000);
+    return () => clearInterval(t);
+  }, [running, load]);
+
   async function runAdsSync() {
     setSyncing(true);
     setError(null);
@@ -96,7 +106,7 @@ export function EbayApiCard() {
       if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Abruf fehlgeschlagen.");
+      setError(err instanceof Error ? err.message : "Abruf konnte nicht gestartet werden.");
       await load();
     } finally {
       setSyncing(false);
@@ -199,8 +209,8 @@ export function EbayApiCard() {
           <button type="button" className="chip" onClick={runT1} disabled={testing || st?.state !== "verbunden"}>
             {testing ? "Prüft…" : "T1 testen"}
           </button>
-          <button type="button" className="chip" onClick={runAdsSync} disabled={syncing || st?.state !== "verbunden"} title="Anzeigenzahlen der letzten 14 Tage von eBay holen (dauert oft eine Minute)">
-            {syncing ? "Ruft ab…" : "Anzeigenzahlen jetzt abrufen"}
+          <button type="button" className="chip" onClick={runAdsSync} disabled={syncing || running || st?.state !== "verbunden"} title="Anzeigenzahlen der letzten 14 Tage von eBay holen (läuft im Hintergrund, oft mehrere Minuten)">
+            {syncing || running ? "Läuft…" : "Anzeigenzahlen jetzt abrufen"}
           </button>
           <button type="button" className="chip" onClick={() => setEditing(true)}>
             Schlüssel ändern
@@ -214,8 +224,14 @@ export function EbayApiCard() {
       {st?.state === "verbunden" && data?.adsSync && (
         <div style={{ fontSize: 12.5, marginBottom: 12, lineHeight: 1.6 }}>
           <b>Anzeigenzahlen</b> (automatisch alle 14 Tage):{" "}
-          {data.adsSync.lastError ? (
-            <span className="down">letzter Abruf fehlgeschlagen: {data.adsSync.lastError}</span>
+          {running ? (
+            <span>
+              läuft seit {fmtTime(data.adsSyncRunningSince!)} (eBay braucht oft mehrere Minuten, höchstens 30; die Seite darf zu, der Server arbeitet weiter)
+            </span>
+          ) : data.adsSync.lastError ? (
+            <span className="down">
+              letzter Abruf{data.adsSync.lastAttemptAt ? ` am ${fmtTime(data.adsSync.lastAttemptAt)}` : ""} fehlgeschlagen: {data.adsSync.lastError}
+            </span>
           ) : data.adsSync.lastOkAt ? (
             <span className="up">zuletzt abgerufen am {fmtTime(data.adsSync.lastOkAt)}</span>
           ) : (

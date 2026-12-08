@@ -201,10 +201,39 @@ export async function runAdsSync(prisma: PrismaClient, fetchFn: typeof fetch = f
   }
 }
 
+/**
+ * Laufender Abruf im Prozess (globalThis, damit Takt und Route dieselbe Sperre sehen). Der eBay-Bericht braucht oft mehrere Minuten;
+ * der Knopf startet ihn deshalb im Hintergrund (Chris 08.12.2026: „Failed to fetch“ am Handy, nach 5 Minuten nicht fertig).
+ */
+const RUNNING_KEY = Symbol.for("lec.adsSync.runningSince");
+type RunningHolder = { [RUNNING_KEY]?: string | null };
+export function adsSyncRunningSince(): string | null {
+  return (globalThis as RunningHolder)[RUNNING_KEY] ?? null;
+}
+
+/** Abruf mit Sperre: laeuft schon einer, wird kein zweiter gestartet (`null`). */
+export async function runAdsSyncExclusive(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date(), sleep?: (ms: number) => Promise<void>): Promise<AdsSyncResult | null> {
+  const g = globalThis as RunningHolder;
+  if (g[RUNNING_KEY]) return null;
+  g[RUNNING_KEY] = new Date().toISOString();
+  try {
+    return await runAdsSync(prisma, fetchFn, now, sleep);
+  } finally {
+    g[RUNNING_KEY] = null;
+  }
+}
+
+/** Startet den Abruf im Hintergrund und kehrt sofort zurueck; `false`, wenn schon einer laeuft. */
+export function startAdsSyncInBackground(prisma: PrismaClient): boolean {
+  if (adsSyncRunningSince()) return false;
+  void runAdsSyncExclusive(prisma).catch(() => undefined);
+  return true;
+}
+
 /** Stuendlicher Takt: ruft ab, wenn verbunden und faellig. */
 export async function runAdsSyncIfDue(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date()): Promise<AdsSyncResult | null> {
   if (!(await isEbayConnected(prisma, now))) return null;
   const state = await loadAdsSync(prisma);
   if (!adsSyncDue(state, true, now)) return null;
-  return runAdsSync(prisma, fetchFn, now);
+  return runAdsSyncExclusive(prisma, fetchFn, now);
 }
