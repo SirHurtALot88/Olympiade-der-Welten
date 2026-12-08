@@ -37,6 +37,8 @@ export type ForecastSpiel = {
   tags: string[];
   kurz: string;
   koop: "online" | "lokal" | null;
+  /** Controller laut Steam: volle (28) oder teilweise (18) Unterstützung; für Ramona, die mit Controller spielt. */
+  controller?: "voll" | "teil" | null;
   quellen: ("kommend" | "neu" | "wunsch")[];
   /** Hype 0 bis 100 (Chris 06.12.2026: „wie groß ist der Hype“), siehe hypeWert. */
   hype: number;
@@ -110,7 +112,7 @@ type StoreItem = {
   assets?: { asset_url_format?: string; header?: string };
   tags?: { tagid: number; weight?: number }[];
   tagids?: number[];
-  categories?: { supported_player_categoryids?: number[] };
+  categories?: { supported_player_categoryids?: number[]; controller_categoryids?: number[] };
   content_descriptorids?: number[];
   basic_info?: { short_description?: string };
 };
@@ -124,6 +126,7 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
   const fmt = it.assets?.asset_url_format;
   const bild = fmt && it.assets?.header ? `https://shared.akamai.steamstatic.com/store_item_assets/${fmt.replace("${FILENAME}", it.assets.header)}` : null;
   const kat = new Set(it.categories?.supported_player_categoryids ?? []);
+  const ctrl = new Set(it.categories?.controller_categoryids ?? []);
   const tagIds = (it.tags?.map((t) => t.tagid) ?? it.tagids ?? []).slice(0, 15);
   const kurz = (it.basic_info?.short_description ?? "").replace(/\s+/g, " ").trim();
   return {
@@ -141,6 +144,7 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
     tags: tagIds.map((id) => tags.get(id)).filter((t): t is string => !!t),
     kurz: kurz.length > 220 ? kurz.slice(0, 217) + "…" : kurz,
     koop: [...kat].some((k) => KOOP_ONLINE.has(k)) ? "online" : [...kat].some((k) => KOOP_LOKAL.has(k)) ? "lokal" : null,
+    controller: ctrl.has(28) ? "voll" : ctrl.has(18) ? "teil" : null,
     quellen: [],
     hype: 0,
     hypeText: "",
