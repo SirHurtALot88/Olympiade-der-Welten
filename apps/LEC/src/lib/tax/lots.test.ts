@@ -4,10 +4,14 @@ import { bestandJeTopf, planStichtag, steuerartFuer, stichtagTopf, teileZu, topf
 const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
 describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
-  it("Stichtag: 0 Verkäufe = Display-Ware 19 %, sonst § 25a", () => {
-    expect(stichtagTopf(0)).toBe("19");
-    expect(stichtagTopf(1)).toBe("25a");
-    expect(stichtagTopf(250)).toBe("25a");
+  it("Stichtag: 0 Verkäufe = Display 19 %; ältere Edition (Sammlung) 19 %; Set unbekannt 19 %; sonst § 25a", () => {
+    expect(stichtagTopf(0, "2025-07-31")).toEqual({ topf: "19", grund: "display" });
+    expect(stichtagTopf(0, "2002-03-08")).toEqual({ topf: "19", grund: "display" });
+    expect(stichtagTopf(3, "2002-03-08")).toEqual({ topf: "19", grund: "sammlung" });
+    expect(stichtagTopf(3, "2023-12-31")).toEqual({ topf: "19", grund: "sammlung" });
+    expect(stichtagTopf(3, "2024-01-01")).toEqual({ topf: "25a", grund: "nachkauf" });
+    expect(stichtagTopf(250, "2025-07-31")).toEqual({ topf: "25a", grund: "nachkauf" });
+    expect(stichtagTopf(1, null)).toEqual({ topf: "19", grund: "set_unbekannt" });
   });
 
   it("Zugang ab 01.01.: neuer Artikel 19, Nachkauf § 25a, Nachkauf mit ausdrücklich 19 % = 19", () => {
@@ -30,6 +34,9 @@ describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
       ["e", "25a"],
     ]);
     expect(p.summe).toEqual({ "19": { artikel: 1, stueck: 3, ekWert: 4.5 }, "25a": { artikel: 2, stueck: 3, ekWert: 0.8 } });
+    expect(p.gruende).toEqual({ display: 1, sammlung: 0, set_unbekannt: 0, nachkauf: 2 });
+    const q = planStichtag([{ id: "s", name: "S", stock: 1, soldEver: 2, ek: 0, setDatum: "2010-01-01" }]);
+    expect(q.rows[0]).toMatchObject({ topf: "19", grund: "sammlung" });
   });
 });
 

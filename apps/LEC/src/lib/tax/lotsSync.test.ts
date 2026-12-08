@@ -15,8 +15,10 @@ describe("Zugänge ab 01.01.2027 und Steuer am eBay-Angebot", () => {
   beforeEach(async () => {
     process.env.LEC_AUTH_SECRET = SECRET;
     db = await createTestDb();
+    // Set-Erscheinungsdaten (sonst gilt jedes Set als unbekannt → Topf 19).
+    await db.prisma.appSetting.create({ data: { key: "ygo.setDates", value: JSON.stringify({ at: "2026-12-08T00:00:00.000Z", dates: { JUSH: "2025-07-31" } }) } });
     clearAccessTokenCache();
-    alt = (await db.prisma.article.create({ data: { nameNormalized: "alt", nameRaw: "Alt", stock: 2, currentEk: 0.5, ebayItemId: "111111111", createdAt: new Date("2025-01-01T00:00:00Z") } })).id;
+    alt = (await db.prisma.article.create({ data: { nameNormalized: "alt", nameRaw: "Alt", stock: 2, currentEk: 0.5, ebayItemId: "111111111", setCode: "JUSH-DE002", createdAt: new Date("2025-01-01T00:00:00Z") } })).id;
     await db.prisma.sale.create({ data: { articleId: alt, soldAt: new Date("2025-03-01T10:00:00Z"), qty: 1, unitPrice: 3, source: "t" } });
     await applyStichtag(db.prisma, JAN);
   }, DB_TEST_TIMEOUT_MS);

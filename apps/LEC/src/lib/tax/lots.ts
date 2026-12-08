@@ -3,7 +3,9 @@
  * Nur reine Regeln, keine Datenbank.
  *
  * Regeln von Chris (08.12.2026):
- * - Stichtag 31.12.2026: Artikel mit 0 Verkäufen kommen aus Displays → Topf 19; alle anderen → Topf § 25a.
+ * - Stichtag 31.12.2026: Artikel mit 0 Verkäufen kommen aus Displays → Topf 19; Karten aus älteren Editionen (Set vor 2024 erschienen,
+ *   Chris' Sammlung: aus dem Privatvermögen eingelegt, § 25a nach UStAE 25a.1 Abs. 4 ausgeschlossen) → Topf 19; Set unbekannt → Topf 19
+ *   (lieber zu viel Steuer); alle anderen (Nachkäufe über Cardmarket von privat) → Topf § 25a.
  * - Ab 01.01.2027: neu in LEC eingelesene Artikel immer zuerst Topf 19 (Display-Ware).
  * - Nachkauf eines bekannten Artikels (über Cardmarket) → § 25a, außer Chris gibt ausdrücklich 19 % an.
  * - Abgang: zuerst Topf 19, im Topf das älteste Los zuerst.
@@ -21,9 +23,23 @@ export type VatMode = typeof VAT_MODE_REGEL | typeof VAT_MODE_DIFF;
 export const vatModeLabel = (m: number | null | undefined): string =>
   m === VAT_MODE_REGEL ? "Regelbesteuerung (19 %)" : m === VAT_MODE_DIFF ? "Differenzbesteuerung (§ 25a)" : m === 1 ? "Kleinunternehmer" : m == null ? "nicht gesetzt" : `Steuermodus ${m}`;
 
-/** Topf am Stichtag 31.12.2026: 0 Verkäufe (jemals) = Display-Ware → 19, sonst § 25a. */
-export function stichtagTopf(soldEver: number): Topf {
-  return soldEver > 0 ? "25a" : "19";
+/** Sets, die vor diesem Tag erschienen sind, gelten als ältere Editionen (Sammlung): drei Jahre vor dem 01.01.2027. */
+export const SAMMLUNG_VOR = "2024-01-01";
+
+export type StichtagGrund = "display" | "sammlung" | "set_unbekannt" | "nachkauf";
+export const STICHTAG_GRUND: Record<StichtagGrund, string> = {
+  display: "0 Verkäufe (Display-Ware)",
+  sammlung: "ältere Edition (Sammlung)",
+  set_unbekannt: "Set unbekannt",
+  nachkauf: "Nachkauf von privat",
+};
+
+/** Topf am Stichtag 31.12.2026 mit Grund. `setDatum` = Erscheinungsdatum des Sets (JJJJ-MM-TT), null = unbekannt. */
+export function stichtagTopf(soldEver: number, setDatum: string | null = "2099-01-01"): { topf: Topf; grund: StichtagGrund } {
+  if (soldEver <= 0) return { topf: "19", grund: "display" };
+  if (setDatum === null) return { topf: "19", grund: "set_unbekannt" };
+  if (setDatum < SAMMLUNG_VOR) return { topf: "19", grund: "sammlung" };
+  return { topf: "25a", grund: "nachkauf" };
 }
 
 /** Topf eines Bestandszugangs ab 01.01.2027. */
@@ -39,31 +55,38 @@ export interface StichtagArtikel {
   stock: number;
   soldEver: number;
   ek: number | null;
+  /** Erscheinungsdatum des Sets; null = unbekannt; fehlt = nicht geprüft (gilt als neu). */
+  setDatum?: string | null;
 }
 
 export interface StichtagZeile extends StichtagArtikel {
   topf: Topf;
+  grund: StichtagGrund;
 }
 
 export interface StichtagPlan {
   rows: StichtagZeile[];
   summe: Record<Topf, { artikel: number; stueck: number; ekWert: number }>;
+  /** Artikel je Grund. */
+  gruende: Record<StichtagGrund, number>;
 }
 
 /** Einteilung des Bestands am Stichtag (nur Artikel mit Bestand). */
 export function planStichtag(articles: StichtagArtikel[]): StichtagPlan {
   const summe: StichtagPlan["summe"] = { "19": { artikel: 0, stueck: 0, ekWert: 0 }, "25a": { artikel: 0, stueck: 0, ekWert: 0 } };
+  const gruende: StichtagPlan["gruende"] = { display: 0, sammlung: 0, set_unbekannt: 0, nachkauf: 0 };
   const rows: StichtagZeile[] = [];
   for (const a of articles) {
     if (a.stock <= 0) continue;
-    const topf = stichtagTopf(a.soldEver);
-    rows.push({ ...a, topf });
+    const { topf, grund } = stichtagTopf(a.soldEver, a.setDatum === undefined ? "2099-01-01" : a.setDatum);
+    gruende[grund]++;
+    rows.push({ ...a, topf, grund });
     summe[topf].artikel++;
     summe[topf].stueck += a.stock;
     summe[topf].ekWert += (a.ek ?? 0) * a.stock;
   }
   for (const t of ["19", "25a"] as const) summe[t].ekWert = Math.round(summe[t].ekWert * 100) / 100;
-  return { rows, summe };
+  return { rows, summe, gruende };
 }
 
 export interface LotLike {
