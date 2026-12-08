@@ -15,8 +15,11 @@ export const REPORT_TYPE = "LISTING_PERFORMANCE_REPORT";
 export const MARKETPLACE = "EBAY_DE";
 /** Basis-Anzeigen (Kosten nur beim Verkauf), wie in P4 beschrieben. */
 export const FUNDING_MODEL = "COST_PER_SALE";
-/** Dimension: eine Zeile je Angebot (listing_id). */
-export const DIMENSION_KEY = "listing_id";
+/**
+ * Dimensionen: eine Zeile je Angebot und Kampagne. eBay verlangt fuer LISTING_PERFORMANCE_REPORT mindestens listing_id UND
+ * campaign_id (Fehler 35119 beim ersten echten Lauf, 08.12.2026). Laeuft ein Angebot in zwei Kampagnen, addiert der Parser die Zeilen.
+ */
+export const DIMENSION_KEYS = ["listing_id", "campaign_id"] as const;
 /** Kennzahlen: Impressionen, Klicks, Verkaeufe, Anzeigenumsatz, Anzeigengebuehr (in Euro, Marktplatzwaehrung). */
 export const METRIC_KEYS = ["impressions", "clicks", "sales", "sale_amount_listingsite_currency", "ad_fees_listingsite_currency"] as const;
 export const REPORT_FORMAT = "TSV_GZIP";
@@ -49,7 +52,7 @@ export function buildReportTaskBody(from: Date, to: Date): Record<string, unknow
     fundingModels: [FUNDING_MODEL],
     dateFrom: `${dayOnly(from)}T00:00:00.000Z`,
     dateTo: `${dayOnly(to)}T23:59:59.000Z`,
-    dimensions: [{ dimensionKey: DIMENSION_KEY }],
+    dimensions: DIMENSION_KEYS.map((dimensionKey) => ({ dimensionKey })),
     metricKeys: [...METRIC_KEYS],
     reportFormat: REPORT_FORMAT,
   };
