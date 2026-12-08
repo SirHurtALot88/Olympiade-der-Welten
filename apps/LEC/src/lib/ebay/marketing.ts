@@ -20,8 +20,36 @@ export const FUNDING_MODEL = "COST_PER_SALE";
  * campaign_id (Fehler 35119 beim ersten echten Lauf, 08.12.2026). Laeuft ein Angebot in zwei Kampagnen, addiert der Parser die Zeilen.
  */
 export const DIMENSION_KEYS = ["listing_id", "campaign_id"] as const;
-/** Kennzahlen: Impressionen, Klicks, Verkaeufe, Anzeigenumsatz, Anzeigengebuehr (in Euro, Marktplatzwaehrung). */
-export const METRIC_KEYS = ["impressions", "clicks", "sales", "sale_amount_listingsite_currency", "ad_fees_listingsite_currency"] as const;
+/**
+ * Kennzahlen: Impressionen, Klicks, Verkaeufe, Anzeigenumsatz, Anzeigengebuehr. Die Namen sind bei eBay je Bericht verschieden
+ * (08.12.2026: `sale_amount_listingsite_currency` lehnt eBay fuer LISTING_PERFORMANCE_REPORT ab, Fehler 35115). Deshalb fragt LEC vor
+ * jedem Bericht die Metadaten (`ad_report_metadata`) ab und nimmt je Feld den ersten Namen, den eBay kennt.
+ */
+export const METRIC_CANDIDATES = {
+  impressions: ["impressions"],
+  clicks: ["clicks"],
+  sold: ["sales", "attributed_sales", "quantity_sold"],
+  revenue: ["sales_amount_listingsite_currency", "sale_amount_listingsite_currency", "sales_amount_payout_currency", "sale_amount_payout_currency"],
+  fees: ["ad_fees_listingsite_currency", "ad_fees_payout_currency"],
+} as const;
+/** Rueckfall, wenn die Metadaten nicht lesbar sind: nur Namen, die eBay sicher kennt (ohne Umsatz). */
+export const FALLBACK_METRIC_KEYS = ["impressions", "clicks", "sales", "ad_fees_listingsite_currency"] as const;
+
+/** Waehlt aus den bei eBay verfuegbaren Kennzahlen je Feld eine aus; fehlt ein Name, sucht ein Muster (Umsatz, Gebuehr). */
+export function chooseMetricKeys(available: readonly string[]): string[] {
+  const have = new Set(available);
+  const out: string[] = [];
+  const pick = (cands: readonly string[], pattern?: RegExp) => {
+    const hit = cands.find((c) => have.has(c)) ?? (pattern ? [...available].sort((a, b) => Number(b.includes("listingsite")) - Number(a.includes("listingsite"))).find((k) => pattern.test(k)) : undefined);
+    if (hit && !out.includes(hit)) out.push(hit);
+  };
+  pick(METRIC_CANDIDATES.impressions);
+  pick(METRIC_CANDIDATES.clicks);
+  pick(METRIC_CANDIDATES.sold);
+  pick(METRIC_CANDIDATES.revenue, /^sales?_amount/);
+  pick(METRIC_CANDIDATES.fees, /^ad_fees?/);
+  return out;
+}
 export const REPORT_FORMAT = "TSV_GZIP";
 
 type FetchFn = typeof fetch;
@@ -45,7 +73,7 @@ export interface ReportTaskStatus {
 const dayOnly = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Anfragekoerper fuer den Bericht; Zeitraum von 00:00 des ersten bis 23:59:59 des letzten Tages (UTC). */
-export function buildReportTaskBody(from: Date, to: Date): Record<string, unknown> {
+export function buildReportTaskBody(from: Date, to: Date, metricKeys: readonly string[] = FALLBACK_METRIC_KEYS): Record<string, unknown> {
   return {
     reportType: REPORT_TYPE,
     marketplaceId: MARKETPLACE,
@@ -53,7 +81,7 @@ export function buildReportTaskBody(from: Date, to: Date): Record<string, unknow
     dateFrom: `${dayOnly(from)}T00:00:00.000Z`,
     dateTo: `${dayOnly(to)}T23:59:59.000Z`,
     dimensions: DIMENSION_KEYS.map((dimensionKey) => ({ dimensionKey })),
-    metricKeys: [...METRIC_KEYS],
+    metricKeys: [...metricKeys],
     reportFormat: REPORT_FORMAT,
   };
 }
@@ -86,10 +114,34 @@ async function call(fetchFn: FetchFn, url: string, init: RequestInit): Promise<R
   }
 }
 
+/**
+ * Kennzahlen, die eBay fuer den Bericht anbietet (`GET ad_report_metadata/{reportType}`). Antwort: `dimensionMetadata[].metricMetadata[].metricKey`.
+ * Gibt `null` zurueck, wenn die Antwort nicht lesbar ist; fehlende Berechtigung (401/403) wirft wie die uebrigen Aufrufe.
+ */
+export async function fetchMetricKeys(token: string, fetchFn: FetchFn = fetch): Promise<string[] | null> {
+  const res = await call(fetchFn, `${MARKETING_BASE}/ad_report_metadata/${REPORT_TYPE}`, { headers: authHeaders(token) });
+  const text = await res.text();
+  if (res.status === 401 || res.status === 403) throw new EbayError(marketingErrorMessage(res.status, text), res.status);
+  if (!res.ok) return null;
+  try {
+    const j = JSON.parse(text) as { metricMetadata?: { metricKey?: string }[]; dimensionMetadata?: { metricMetadata?: { metricKey?: string }[] }[] };
+    const keys = new Set<string>();
+    for (const m of j.metricMetadata ?? []) if (m.metricKey) keys.add(m.metricKey);
+    for (const d of j.dimensionMetadata ?? []) for (const m of d.metricMetadata ?? []) if (m.metricKey) keys.add(m.metricKey);
+    return keys.size ? [...keys] : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Legt den Bericht an; eBay antwortet 201 mit der Adresse der Aufgabe im Header `Location`. Gibt die Aufgaben-ID zurueck. */
-export async function createAdReportTask(token: string, from: Date, to: Date, fetchFn: FetchFn = fetch): Promise<string> {
-  const res = await call(fetchFn, `${MARKETING_BASE}/ad_report_task`, { method: "POST", headers: authHeaders(token), body: JSON.stringify(buildReportTaskBody(from, to)) });
-  if (!res.ok) throw new EbayError(marketingErrorMessage(res.status, await res.text()), res.status);
+export async function createAdReportTask(token: string, from: Date, to: Date, fetchFn: FetchFn = fetch, available: string[] | null = null): Promise<string> {
+  const metricKeys = available ? chooseMetricKeys(available) : [...FALLBACK_METRIC_KEYS];
+  const res = await call(fetchFn, `${MARKETING_BASE}/ad_report_task`, { method: "POST", headers: authHeaders(token), body: JSON.stringify(buildReportTaskBody(from, to, metricKeys)) });
+  if (!res.ok) {
+    const hint = available ? ` Bei eBay verfügbar: ${available.join(", ")}.` : " Die Liste der Kennzahlen von eBay war nicht lesbar.";
+    throw new EbayError(marketingErrorMessage(res.status, await res.text()) + (res.status === 400 ? hint : ""), res.status);
+  }
   const loc = res.headers.get("Location") ?? res.headers.get("location");
   const id = loc ? loc.split("/").filter(Boolean).pop() : null;
   if (!id) throw new EbayError("eBay hat den Anzeigenbericht angenommen, aber keine Aufgaben-Nummer genannt.");
@@ -127,7 +179,7 @@ const COLS = {
   impressions: ["impressions", "adimpressions", "cpsimpressions"],
   clicks: ["clicks", "adclicks", "cpsclicks"],
   sold: ["sales", "attributedsales", "adsales", "unitssold", "cpsattributedsales", "quantitysold"],
-  revenue: ["saleamountlistingsitecurrency", "saleamount", "salesamount", "adrevenue", "cpssaleamountlistingsitecurrency"],
+  revenue: ["salesamountlistingsitecurrency", "saleamountlistingsitecurrency", "salesamountpayoutcurrency", "saleamountpayoutcurrency", "saleamount", "salesamount", "adrevenue", "cpssaleamountlistingsitecurrency"],
   fees: ["adfeeslistingsitecurrency", "adfees", "adfee", "cpsadfeeslistingsitecurrency", "adfeespayoutcurrency"],
 } as const;
 
@@ -179,7 +231,8 @@ export async function fetchAdListingReport(
   const pollMs = opts.pollMs ?? 5000;
   const maxPolls = opts.maxPolls ?? 60;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const id = await createAdReportTask(token, from, to, fetchFn);
+  const available = await fetchMetricKeys(token, fetchFn);
+  const id = await createAdReportTask(token, from, to, fetchFn, available);
   for (let i = 0; i < maxPolls; i++) {
     const t = await getAdReportTask(token, id, fetchFn);
     if (t.status === "SUCCESS") return parseAdReportTsv(await downloadAdReport(token, t, fetchFn));
