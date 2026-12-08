@@ -76,6 +76,13 @@ Datei `Kampagne_für_Alle_Listing_20261202.csv` (Seller Hub, Marketing, Kampagne
 - **401 aktive Angebote** ohne einen einzigen Anzeigenklick, **85 aktive Angebote** mit mindestens 15 Anzeigenklicks und ohne Verkauf (Kandidaten für Preis und Foto prüfen).
 - **Vorsicht bei der Zuordnung:** Die organischen Klicks (11.002) sind fast so viele wie die Anzeigenklicks (11.978), aber nur 40 Verkäufe gelten als organisch. Ein Käufer, der in den 30 Tagen vor dem Kauf eine Anzeige angeklickt hat, zählt für die Anzeige, auch wenn er organisch gefunden hat. Der Anteil von 93,5 % überzeichnet daher den echten Beitrag der Anzeigen.
 
+## 0. Ergebnis: Test beendet am 08.12.2026 (Chris: „ich stelle das max wieder auf 10 % ab jetzt!“)
+
+- **Nachtrag 08.12.2026, abends: Chris testet direkt Maximum 11 %** („dann haben wir das auch im Vergleich“). Damit gibt es drei Stufen: bis 01.12. 10 %, 02.12. bis 08.12. 9 %, ab 08.12. 11 %. Break-even für den zusätzlichen Punkt: Der Anzeigenumsatz muss um mehr als etwa 2 % steigen (1 Punkt ≈ 0,5 € je Tag bei rund 50 € Anzeigenumsatz; jeder zusätzliche Euro Umsatz bringt etwa 0,46 € Beitrag). Maßstab: Anzeigenumsatz und Gesamtumsatz je Tag gegen 69 € (10 %) und 47 bis 55 € (9 %); Weihnachten verzerrt, Tage vor dem 24.12. getrennt ansehen.
+- **Ab 08.12.2026 abends zunächst wieder Maximum 10 %** (überholt durch den Nachtrag: 11 %). Grund: Anzeigenumsatz seit der Umstellung etwa 47 bis 55 € je Tag gegen 69 € je Tag in den 24 Tagen davor (Regel: mindestens 72 €). Eigener API-Abruf 24.11. bis 07.12.: 733,10 € Anzeigenumsatz, 70,36 € Gebühr, 4,9 Anzeigenverkäufe je Tag. Ein Punkt spart bei rund 50 € Anzeigenumsatz am Tag nur etwa 3,50 € je Woche; schon ein kleiner echter Umsatzverlust kostet mehr.
+- Vorbehalt: Die Vorwoche enthielt Black Friday, und der Gesamtumsatz wurde nicht getrennt verglichen. Neuer Versuch mit 9 % frühestens im Februar 2027 (ruhige Wochen, ohne Aktionstage), dann mit Gesamtumsatz aus LEC als Maßstab.
+- LEC: Anzeigensatz in den Einstellungen (Karte „eBay-Gebühren: Aktion und Anzeigen“) bei Bedarf wieder an den gemessenen Satz anpassen; der API-Abruf alle 14 Tage zeigt ihn.
+
 ## 4. Auswertung des Tests
 
 - **Zu notieren beim Start:** Welchen Durchschnittssatz die Kampagnen-Performance in der ersten Woche zeigt (Anzeigengebühren ÷ Umsatz). Erwartet wird etwa 9 % oder etwas darunter. Weicht er stärker ab, hängt das an den Angeboten, bei denen der Vorschlag von eBay unter dem Deckel lag.
