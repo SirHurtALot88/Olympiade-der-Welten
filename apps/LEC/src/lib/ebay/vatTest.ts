@@ -119,16 +119,38 @@ const vatLabel = (p: number | null) => (p == null ? "keine Steuer hinterlegt" : 
 const describeItem = (v: ItemVat) =>
   `„${v.title}“, Steuer am Angebot: ${vatLabel(v.vatPercent)}${v.businessSeller != null ? `, gewerblicher Verkäufer: ${v.businessSeller ? "ja" : "nein"}` : ""}, verfügbar ${v.quantity ?? "?"}, verkauft ${v.sold ?? "?"}`;
 
-/** USt-Index des Billbee-Artikels, der in LEC mit diesem Angebot verknüpft ist (Hinweis, nie Fehler). */
-async function billbeeStep(prisma: PrismaClient, itemId: string, name: string): Promise<ApiTestStep> {
+type Json = Record<string, unknown>;
+
+/** Billbee-Artikel zu einem eBay-Angebot direkt in Billbee: Suche nach dem Titel, Treffer mit der eBay-Nummer in `Sources`, sonst gleicher Titel. */
+export async function findBillbeeByListing(client: BillbeeClient, itemId: string, title: string): Promise<{ id: number; how: string } | null> {
+  if (!title) return null;
+  const res = await client.send<Json>("POST", "/search", { Type: ["product"], Term: title });
+  const hits = (Array.isArray((res?.Data as Json | undefined)?.Products) ? ((res!.Data as Json).Products as Json[]) : []).slice(0, 10);
+  let sameTitle: number | null = null;
+  for (const h of hits) {
+    if (h.Id == null) continue;
+    const body = await client.get<Json>(`/products/${encodeURIComponent(String(h.Id))}`, { lookupBy: "id" });
+    const p = (body?.Data ?? {}) as Json;
+    const sources = Array.isArray(p.Sources) ? (p.Sources as Json[]) : [];
+    if (sources.some((src) => String(src.SourceId ?? "").trim() === itemId)) return { id: Number(h.Id), how: "über die eBay-Nummer" };
+    const titles = Array.isArray(p.Title) ? (p.Title as Json[]).map((t) => String(t.Text ?? "")) : [String(h.ShortText ?? "")];
+    if (sameTitle == null && titles.some((t) => t.trim().toLowerCase() === title.trim().toLowerCase())) sameTitle = Number(h.Id);
+  }
+  return sameTitle != null ? { id: sameTitle, how: "über den gleichen Titel" } : null;
+}
+
+/** USt-Index des Billbee-Artikels zu diesem Angebot (Hinweis, nie Fehler): erst die Verknüpfung in LEC, sonst die Suche in Billbee. */
+async function billbeeStep(prisma: PrismaClient, itemId: string, title: string, name: string): Promise<ApiTestStep> {
   try {
-    const art = await prisma.article.findFirst({ where: { ebayItemId: itemId }, select: { billbeeId: true, nameRaw: true } });
-    if (!art?.billbeeId) return { name, ok: null, detail: "in LEC kein Billbee-Artikel zu diesem Angebot hinterlegt" };
     const { config } = await loadBillbeeConfig(prisma);
     if (!config) return { name, ok: null, detail: "Billbee ist in LEC nicht eingerichtet" };
-    const a = await loadTestArticle(new BillbeeClient(config, { maxRetries: 1 }), Number(art.billbeeId));
-    if (!a) return { name, ok: null, detail: `Billbee-Artikel ${art.billbeeId} nicht gefunden` };
-    return { name, ok: null, detail: `Billbee-Artikel ${a.id}: USt-Index ${a.vatIndex ?? "?"} (0 = keine Steuer, 1 = voller Satz)` };
+    const client = new BillbeeClient(config, { maxRetries: 1 });
+    const art = await prisma.article.findFirst({ where: { ebayItemId: itemId }, select: { billbeeId: true } });
+    const found = art?.billbeeId ? { id: Number(art.billbeeId), how: "über die Verknüpfung in LEC" } : await findBillbeeByListing(client, itemId, title);
+    if (!found) return { name, ok: null, detail: "weder in LEC verknüpft noch in Billbee über Nummer oder Titel gefunden" };
+    const a = await loadTestArticle(client, found.id);
+    if (!a) return { name, ok: null, detail: `Billbee-Artikel ${found.id} nicht lesbar` };
+    return { name, ok: null, detail: `Billbee-Artikel ${a.id} (${found.how}${art?.billbeeId ? "" : "; in LEC nicht verknüpft"}): USt-Index ${a.vatIndex ?? "?"} (0 = keine Steuer, 1 = voller Satz)` };
   } catch (e) {
     return { name, ok: null, detail: `nicht lesbar: ${msg(e)}` };
   }
@@ -158,13 +180,15 @@ export async function runS1(prisma: PrismaClient, itemId: string, fetchFn: Fetch
   } catch (e) {
     steps.push({ name: "eBay-Konto: Umsatzsteuer", ok: null, detail: `nicht lesbar: ${msg(e)}` });
   }
+  let title = "";
   try {
     const v = parseItemVat(await call(token, "GetItem", buildGetItemRequest(itemId), fetchFn));
+    title = v.title;
     steps.push({ name: `Angebot ${itemId}`, ok: true, detail: describeItem(v) });
   } catch (e) {
     steps.push({ name: `Angebot ${itemId}`, ok: false, detail: msg(e) });
   }
-  steps.push(await billbeeStep(prisma, itemId, "Billbee-Artikel zu diesem Angebot"));
+  steps.push(await billbeeStep(prisma, itemId, title, "Billbee-Artikel zu diesem Angebot"));
   return done();
 }
 
@@ -194,7 +218,7 @@ export async function runS2(prisma: PrismaClient, itemId: string, fetchFn: Fetch
   } catch (e) {
     steps.push({ name: "Steuer auf 19 % setzen", ok: false, detail: msg(e) });
   }
-  steps.push(await billbeeStep(prisma, itemId, "Billbee-Artikel direkt danach"));
+  steps.push(await billbeeStep(prisma, itemId, start.title, "Billbee-Artikel direkt danach"));
   if (changed) {
     const back = start.vatPercent ?? 0;
     try {
