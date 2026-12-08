@@ -6,7 +6,7 @@ import { fetchTraffic, buildTrafficUrl, parseTrafficResponse } from "./analytics
 import { adsSyncDue, adsSyncPeriod, compareWithCsv, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
 import { buildCampaignFromApi } from "./campaignFromApi";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
-import { buildReportTaskBody, fetchAdListingReport, parseAdReportTsv } from "./marketing";
+import { buildReportTaskBody, chooseMetricKeys, fetchAdListingReport, parseAdReportTsv } from "./marketing";
 
 const SECRET = "ein-langes-app-geheimnis";
 const KEYS = { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" };
@@ -41,6 +41,48 @@ describe("Parser Anzeigenbericht (TSV)", () => {
     const rows = await fetchAdListingReport("tok", new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"), f, { sleep: async () => undefined });
     expect(rows).toEqual([{ itemId: "333333333", impressions: 10, clicks: 2, sold: 1, revenue: 5, fees: 0.5 }]);
     expect(polls).toBe(2);
+  });
+  it("Kennzahlen nach den Metadaten von eBay: Umsatz unter anderem Namen, Muster als Rückfall", () => {
+    expect(chooseMetricKeys(["clicks", "impressions", "sales", "sales_amount_listingsite_currency", "ad_fees_listingsite_currency", "ctr"])).toEqual([
+      "impressions",
+      "clicks",
+      "sales",
+      "sales_amount_listingsite_currency",
+      "ad_fees_listingsite_currency",
+    ]);
+    expect(chooseMetricKeys(["impressions", "clicks", "attributed_sales", "sale_amount_payout_currency", "ad_fees_payout_currency"])).toEqual([
+      "impressions",
+      "clicks",
+      "attributed_sales",
+      "sale_amount_payout_currency",
+      "ad_fees_payout_currency",
+    ]);
+  });
+  it("Gesamtablauf fragt erst die Metadaten und schickt nur Kennzahlen, die eBay kennt", async () => {
+    let body: { metricKeys?: string[] } = {};
+    const f = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/ad_report_metadata/LISTING_PERFORMANCE_REPORT"))
+        return new Response(JSON.stringify({ reportType: "LISTING_PERFORMANCE_REPORT", dimensionMetadata: [{ dimensionKey: "listing_id", metricMetadata: [{ metricKey: "impressions" }, { metricKey: "clicks" }, { metricKey: "sales" }, { metricKey: "sales_amount_listingsite_currency" }, { metricKey: "ad_fees_listingsite_currency" }] }] }), { status: 200 });
+      if (init?.method === "POST") {
+        body = JSON.parse(String(init.body));
+        return new Response("", { status: 201, headers: { Location: "https://api.ebay.com/sell/marketing/v1/ad_report_task/T2" } });
+      }
+      if (u.endsWith("/ad_report_task/T2")) return new Response(JSON.stringify({ reportTaskStatus: "SUCCESS" }), { status: 200 });
+      if (u.endsWith("/ad_report/T2")) return new Response("listing_id\tcampaign_id\timpressions\tclicks\tsales\tsales_amount_listingsite_currency\tad_fees_listingsite_currency\n444444444\t1\t10\t1\t1\t8.99\t0.81\n444444444\t2\t5\t0\t0\t0\t0\n", { status: 200 });
+      return new Response("?", { status: 404 });
+    }) as unknown as typeof fetch;
+    const rows = await fetchAdListingReport("tok", NOW, NOW, f, { sleep: async () => undefined });
+    expect(body.metricKeys).toEqual(["impressions", "clicks", "sales", "sales_amount_listingsite_currency", "ad_fees_listingsite_currency"]);
+    expect(rows).toEqual([{ itemId: "444444444", impressions: 15, clicks: 1, sold: 1, revenue: 8.99, fees: 0.81 }]);
+  });
+  it("Ablehnung (400) nennt die bei eBay verfügbaren Kennzahlen", async () => {
+    const f = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).includes("/ad_report_metadata/")) return new Response(JSON.stringify({ dimensionMetadata: [{ metricMetadata: [{ metricKey: "impressions" }, { metricKey: "xyz" }] }] }), { status: 200 });
+      if (init?.method === "POST") return new Response(JSON.stringify({ errors: [{ message: "nicht unterstützt", errorId: 35115 }] }), { status: 400 });
+      return new Response("?", { status: 404 });
+    }) as unknown as typeof fetch;
+    await expect(fetchAdListingReport("tok", NOW, NOW, f)).rejects.toThrow(/Bei eBay verfügbar: impressions, xyz/);
   });
   it("Fehlerantwort wird deutsch gemeldet", async () => {
     const f = (async () => new Response(JSON.stringify({ errors: [{ message: "kein Recht", errorId: 1 }] }), { status: 403 })) as unknown as typeof fetch;
