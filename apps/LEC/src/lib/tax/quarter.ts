@@ -1,8 +1,8 @@
 /**
  * Umsatzsteuer je Quartal (Steuer-Reiter, Chris 05.12.2026).
  *
- * Ab 01.01.2027 Regelbesteuerung, alles mit 19 % (keine Differenzbesteuerung, Entscheidung 05.12.2026: Billbee kann §25a nur je
- * Bestellung, Lexware Office gar nicht; Ausbau frühestens 2028). Voranmeldung vierteljährlich, fällig am 10. nach Quartalsende
+ * Ab 01.01.2027 Regelbesteuerung. Diese Rechnung nimmt noch 19 % auf alles an; Chris hat am 08.12.2026 entschieden, ab 2027 die
+ * Differenzbesteuerung mit zwei Töpfen zu nutzen (docs/enterich-cards/DIFFERENZBESTEUERUNG_KONZEPT_08_12.md, Umbau steht aus). Voranmeldung vierteljährlich, fällig am 10. nach Quartalsende
  * (fällt der auf Samstag, Sonntag oder einen bundesweiten Feiertag, am nächsten Werktag, § 108 Abs. 3 AO).
  *
  * Reine Rechnung ohne Datenbank, damit sie testbar ist; Laden in ./load.ts.

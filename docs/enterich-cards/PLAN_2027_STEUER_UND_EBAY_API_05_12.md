@@ -4,6 +4,8 @@ Auftrag (Chris, 05.12.2026): „überprüfe, wie du mir zur Seite stehen kannst 
 Grundlage: zwei Agenten-Berichte (eBay-Schnittstellen mit Quellen, Wachstumsideen aus den LEC-Dokumenten) und der Code von LEC. **Schätzungen sind als solche markiert.** Nichts davon ist gebaut, außer wo „gebaut“ steht.
 **Umsetzung vorbereitet:** `UMSETZUNG_VERBESSERUNGEN_05_12.md` (Pakete P1 bis P9, je mit Dateien, Prüfung und offener Entscheidung).
 
+> **Steuer überholt am 08.12.2026:** Ab 01.01.2027 gilt nicht mehr „19 % auf alles“, sondern die Differenzbesteuerung mit zwei Töpfen (Entscheidung in `WECHSEL_REGELBESTEUERUNG_CHECKLISTE.md`, Abschnitt 00; Konzept `DIFFERENZBESTEUERUNG_KONZEPT_08_12.md`). Der Teil zur eBay-API gilt weiter.
+
 ## 0. Kurzfassung
 
 1. **Gewinn kommt 2027 aus Preis, Einkauf und Anzeigensatz, nicht aus Menge.** Nach 19 % Umsatzsteuer bleiben von einem zusätzlichen Euro Umsatz nur etwa 12 bis 29 ct Gewinn. Ein Punkt weniger Wareneinkaufs- oder Gebührenquote wiegt so viel wie etwa 4 % Wachstum.
