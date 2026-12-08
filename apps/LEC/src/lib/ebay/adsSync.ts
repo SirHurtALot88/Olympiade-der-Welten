@@ -6,7 +6,7 @@ import { CAMPAIGN_MIN_DAYS, campaignDays, summarizeCampaign, type CampaignReport
 import { fetchTraffic } from "./analytics";
 import { buildCampaignFromApi } from "./campaignFromApi";
 import { loadEbayCredentials, statusOf } from "./credentials";
-import { fetchAdListingReport } from "./marketing";
+import { fetchAdListingReport, type ReportDiag } from "./marketing";
 import { EbayError, getAccessToken } from "./oauth";
 import { fetchActiveListings } from "./trading";
 
@@ -49,6 +49,8 @@ export interface AdsSyncState {
   snapshotId: string | null;
   /** Der Abruf hat die Artikel-Zahlen wie ein voller CSV-Import geschrieben (Zeitraum ab 60 Tagen). */
   appliedToArticles: boolean;
+  /** Technik des letzten Berichts: verfuegbare und angefragte Kennzahlen, Kopfzeile der Datei. */
+  diag?: ReportDiag | null;
 }
 
 export const EMPTY_ADS_SYNC: AdsSyncState = { lastAttemptAt: null, lastOkAt: null, lastError: null, periodStart: null, periodEnd: null, summary: null, snapshotId: null, appliedToArticles: false };
@@ -67,6 +69,15 @@ export function cleanAdsSync(raw: unknown): AdsSyncState {
     summary: sum ? { rows: n(sum.rows), adImpressions: n(sum.adImpressions), adClicks: n(sum.adClicks), adSold: n(sum.adSold), organicSold: n(sum.organicSold), adRevenue: n(sum.adRevenue), adFees: n(sum.adFees) } : null,
     snapshotId: s(r.snapshotId),
     appliedToArticles: r.appliedToArticles === true,
+    diag:
+      r.diag && typeof r.diag === "object"
+        ? {
+            available: Array.isArray((r.diag as Record<string, unknown>).available) ? ((r.diag as Record<string, unknown>).available as unknown[]).map(String) : null,
+            requested: Array.isArray((r.diag as Record<string, unknown>).requested) ? ((r.diag as Record<string, unknown>).requested as unknown[]).map(String) : [],
+            header: String((r.diag as Record<string, unknown>).header ?? ""),
+            rows: n((r.diag as Record<string, unknown>).rows),
+          }
+        : null,
   };
 }
 
@@ -156,7 +167,24 @@ export async function runAdsSync(prisma: PrismaClient, fetchFn: typeof fetch = f
     const token = await getAccessToken(prisma, fetchFn, now);
     const { from, to } = adsSyncPeriod(now);
     const listings = await fetchActiveListings(token, fetchFn);
-    const ads = await fetchAdListingReport(token, from, to, fetchFn, sleep ? { sleep } : {});
+    const diag: ReportDiag = { available: null, requested: [], header: "", rows: 0 };
+    attempt.diag = diag;
+    const ads = await fetchAdListingReport(token, from, to, fetchFn, sleep ? { sleep, diag } : { diag });
+    // Plausibel? Verkaeufe ueber Anzeigen ohne jeden Umsatz und ohne Gebuehr heisst: Spalten nicht erkannt. Dann nichts speichern.
+    const adSold = ads.reduce((a, r) => a + r.sold, 0);
+    if (adSold > 0 && ads.every((r) => r.revenue === 0 && r.fees === 0)) {
+      // Ein frueherer Abruf mit demselben Fehler (08.12.2026: Umsatz und Gebuehr 0) faellt mit weg, damit keine Vorschlaege darauf beruhen.
+      if (before.snapshotId) {
+        const old = await prisma.adReport.findUnique({ where: { id: before.snapshotId } });
+        if (old && old.adSold > 0 && old.adRevenue === 0 && old.adFees === 0) {
+          await prisma.adReport.delete({ where: { id: old.id } });
+          attempt.snapshotId = null;
+        }
+      }
+      throw new EbayError(
+        `Der Anzeigenbericht hat ${adSold} Verkäufe, aber weder Umsatz noch Gebühr; nichts gespeichert. Spalten: ${diag.header || "?"}. Angefragt: ${diag.requested.join(", ")}. Bei eBay verfügbar: ${diag.available?.join(", ") ?? "nicht lesbar"}.`
+      );
+    }
     // Traffic fuer alle aktiven Angebote und alle mit Anzeigenzahlen.
     const traffic = await fetchTraffic(token, [...listings.map((l) => l.itemId), ...ads.map((a) => a.itemId)], from, to, fetchFn);
     // Eigene Verkaeufe im Zeitraum je eBay-Artikelnummer (Tagesgrenzen grob: 12:00 UTC +- 12 Stunden).

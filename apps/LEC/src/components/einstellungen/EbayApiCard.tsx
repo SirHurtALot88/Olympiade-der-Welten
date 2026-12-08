@@ -237,6 +237,15 @@ export function EbayApiCard() {
           ) : (
             <span style={{ color: "var(--muted)" }}>noch kein Abruf</span>
           )}
+          {data.adsSync.diag && (
+            <details style={{ color: "var(--muted)", fontSize: 12 }}>
+              <summary style={{ cursor: "pointer" }}>Technik des letzten Berichts</summary>
+              <div>Angefragt: {data.adsSync.diag.requested.join(", ") || "?"}</div>
+              <div>Spalten der Datei: {data.adsSync.diag.header || "?"}</div>
+              <div>Zeilen: {data.adsSync.diag.rows.toLocaleString("de-DE")}</div>
+              <div>Bei eBay verfügbar: {data.adsSync.diag.available?.join(", ") ?? "nicht lesbar"}</div>
+            </details>
+          )}
         </div>
       )}
 
