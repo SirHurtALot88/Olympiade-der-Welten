@@ -1,0 +1,128 @@
+# PM-Stand und Plan (08.12.)
+
+Chris hat gefragt: „Diese ganzen Punkte und die Zusammenfassung, was erledigt werden muss, das kannst du auch jetzt schon einmal runterschreiben, auch mit den anderen offenen Punkten, damit ich einmal sehe, was du als nächstes alles angehst, was die Probleme waren und wie es dann nächste Woche besser und effizienter weitergeht.“
+
+Dieses Dokument ist die Arbeitsgrundlage für Samstag, 12.12., 16:05 Uhr.
+
+---
+
+## 1. Was schiefgelaufen ist
+
+Am Dienstag waren schon 94 % des Kontingents verbraucht.
+
+- **Zu viele Agenten gleichzeitig.**
+  - Bis zu 18 Agenten liefen parallel auf einem Rechner mit 15 GB RAM.
+  - Builds, tsc und Messläufe wurden reihenweise vom Speicher abgebrochen, dann neu gestartet und bezahlt.
+  - Agenten warteten stundenlang auf Sperren.
+- **Opus statt Sonnet für die Umsetzung.** Football, Fechten, Overlays, HUD, Kamera, Shootout und Bahn liefen auf Opus. Laut Regel baut Sonnet.
+- **Zu lange Messläufe.** Mehrere Saisons mit zwei Saatstämmen, und der Agent lief die ganze Zeit mit.
+  - Allein am 07.12. hatten 9 Agenten je 450.000 bis 770.000 Tokens, über 20 Agenten zusammen rund 9 Millionen.
+- **Jede Meldung sofort ein neuer Agent.** Fünf Agenten haben gleichzeitig in der Arena gearbeitet. Folgen: Abstimmungsaufwand, Merge-Konflikte und doppelte Arbeit.
+- **„Fertig“ ohne Beweis.** „HUD überall fertig“ stimmte nicht. Chris musste Basketball, Fechten, Staffel und Takeshi einzeln melden. Daraus wurden drei zusätzliche Agenten.
+- **CI- und PR-Ereignisse.**
+  - Jedes CI-Ereignis weckt den PM.
+  - Die festen Zählwerte in Wächter-Fixtures (`arena-sonden-schluessel`) und die Stempel-Klammerketten in drei Dateien haben fast jeden Merge in einen Konflikt gezogen.
+
+## 2. Neue Arbeitsregeln
+
+Chris hat sie am 08.12. bestätigt. Sie kommen am Samstag als erster Schritt in `docs/regeln/arbeitsweise.md`.
+
+1. **Höchstens 5 Agenten gleichzeitig.**
+2. **Sonnet setzt um.** Opus nur für unabhängige Reviews, Wertungsänderungen und heikle Eingriffe in die Arena-Engine. Fable nur für echte Konzeptfragen, mit klarem Umfang.
+3. **Ein Agent pro Bereich, nicht pro Symptom.** Zum Beispiel ein Arena-Agent, der die Arena-Punkte nacheinander abarbeitet.
+4. **Live-Meldungen sammeln.** Während einer Spielsitzung sammeln, nach Bereich sortieren, ein Auftrag je Bereich. Sofort nur bei echten Blockern.
+5. **Kurze Simulationen.**
+   - Standard sind 1 Saatstamm und 1 Saison bzw. ein kleines n.
+   - Ein zweiter Saatstamm nur bei knappen Ergebnissen.
+   - Messläufe laufen als Hintergrund-Skript; der Agent prüft erst bei der Fertigmeldung.
+6. **Verbrauchswarnung.** Ab 15 bis 20 % an einem Tag warnt der PM. Das ist keine harte Sperre. Der PM meldet die Token-Zahl jedes Agenten.
+7. **„Fertig“ nur mit Kontaktbogen.** Gilt für alle 20 Disziplinen und jedes Format. Die Regel steht schon in `docs/regeln/ui-stil.md`, seit #2048.
+8. **tsc und volle Testläufe nur in der CI.** Lokal nur gezielte Tests.
+9. **Standard-Briefing als Datei** (`docs/regeln/agent-briefing.md`). Locks, Endzeilen, Speicher und PR-Format stehen dort, statt in jedem Auftrag wiederholt zu werden.
+10. **Kleine PRs, am selben Tag gemergt.** Fertige Agenten sofort beenden.
+
+### Vorschlag CI (Chris entscheidet am Samstag)
+
+- **Sammel-Branch je Tag statt direkt auf main.**
+  - Merges gehen ohne Warten in den Sammel-Branch.
+  - CI-Fehler werden dort gesammelt behoben.
+  - Einmal täglich geht ein grüner Stand nach main.
+  - Main deployt automatisch auf den Live-Server. „Erst alles mergen, dann CI fixen“ direkt auf main würde ein rotes Spiel live bringen und Chris' laufenden Spielstand treffen.
+- **PRs nicht mehr einzeln abonnieren.** Stattdessen ein Merge-Durchgang pro Stunde.
+- **Wächter-Fixtures rechnen ihre Anzahl selbst.** Kein fester Zählwert mehr in `arena-sonden-schluessel.json`.
+- **Stempel zentral registrieren.** Nicht mehr in drei Dateien als Klammerkette (`save-repository`, `legacy-matchday-result-apply-service`, `neues-spiel-regelstand`).
+- **Kontaktbogen als GitHub-Workflow.** Build und Aufnahmen laufen in der CI und kommen als Anhang zum PR. Es gibt keinen lokalen Build mehr.
+
+## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
+
+Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
+
+| PR | Inhalt | Prüfstand |
+|---|---|---|
+| #2042 | D-P-Kader komplett, 40 neue Tode, Blutfarben, Nord-Reparaturen | Kontaktbögen vom PM gesichtet |
+| #2049 | Lauf-Streifen von 11 Figuren repariert | Kontaktbogen vom PM gesichtet |
+| #2043 | Bahn: Blickrichtung folgt der Strecke, Laufen nie als Angriff | Bildfolge Staffel gesichtet |
+| #2046 | Fechten: Ausfall trifft am Körper, Parade, Riposte, Doppeltreffer-Banner korrekt | Bildfolge gesichtet |
+| #2045 | Football Goal-Line: Ball als Sprite, Snap, Kontakt und Tackles | Bildfolge gesichtet |
+| #2050 | Neues HUD als Vorgabe nach jedem Disziplinwechsel, alter Seitenmodus weg | Chris' Ablauf plus Staffel und Tennis gesichtet, **übrige Disziplinen nicht im Bild** |
+| #2047 | Overlays: Vierergruppen, Parallel-Ergebnisse, Live-Tabelle, LEISTUNG je Spieler | Staffel und Fechten bei 1920 gesichtet, **Feldspiel, Bühne, Kampf-Pod und Takeshi nicht im Bild** |
+| #2040 | Alte Einlauf-Vorstellung entfernt | Basketball vorher/nachher; Mutator-Chips, Gegner-Aufschlüsselung und Basketball-Skillkarte fallen weg (siehe offene Punkte) |
+| #2039 | Einsatzliste: Kapitän gezeigt = gebucht, Aufschlüsselung mit Rollenpassung, Porträt im Kreis | Bild gesichtet, nur 1920 |
+| #2041 | Erklärkästen ins ⓘ-Infofenster | nur CI, **keine Aufnahmen** |
+| #2035 | Gast-Rückfall symmetrisch (Wertung, Stempel) | CI und Fingerabdruck, Stempel-Lücke behoben |
+| #2037 | Training: Leicht < Mittel < Hart, Wunsch wirkt über Moral | CI |
+| #2051 | Trainingstempo 1,5 (Stempel, ab Saisonwechsel) | CI, Fingerabdruck, 4 Tests |
+| #2038 | er/sie, sein/ihr nach Geschlecht | CI |
+| #2036 | Bauzeit für Gebäude | CI |
+| #2033 | Flow nach den Transfers zu Gebäuden und Training | CI |
+| #2031 | Vertragsende = Verkauf zum VK (Regeltext) | CI |
+| #2048 | Regel: Arena-Vorgaben gelten für alle 20 Disziplinen, Kontaktbogen-Pflicht | Doku |
+
+Durch die vielen parallelen Agenten ist nach heutigem Stand nichts verloren gegangen. Alle angehaltenen Arbeiten liegen als WIP auf ihren Branches, siehe Abschnitt 4. Die Merge-Konflikte hat der PM aufgelöst und jeweils über CI und Syntaxprüfung abgesichert. Ein **Live-Check aller 20 Disziplinen** steht trotzdem noch aus.
+
+## 4. Angehaltene Arbeit (WIP-Branches, nicht gemergt)
+
+| Branch | Stand | Was fehlt |
+|---|---|---|
+| `claude/sponsoren-sterne-bau-07-12` | Sterne-Sponsoren, Liga-Faktor ohne Kader-Ersatz. GuV bei F 1,0: −1,2 bis +2,2 C; F 0,8: −14,4 C | Nachmessung (Zusage 80 %, Schere S1), Aushängeschild-Ziel ab S2 zu schwer, Aufnahmen, PR |
+| `claude/kapitaen-bau-07-12` | Kapitänsprofil, alle Disziplinen ≤ 5 pp, Tests grün | Aufnahmen, Mockup-Abgleich, PR |
+| `claude/tutorial-bau-07-12` | Etappen 1–3, 30 Schritte | Bildprüfung mehrerer Seiten, Texte aus `seiten-info.ts`, Etappe 4 |
+| `claude/punkte-grossdisziplinen-07-12` | 3/1,5/0 bei 5–6 Startern, Pod 3-2-1-0, Arena-Programm. S1 gemessen: 50,8 % der Punkte aus großen Disziplinen | S2/S3, zweiter Saatstamm, Platz 3 im 2er-Pod 0,5 Punkte, Aufnahmen, PR |
+| `claude/spieltagswertung-sortierung-07-12` | Regel `tabellenDifferenz`, Sortierung, Solo-Fehler in E1 umgangen | Kalibrierung als Tore beider Seiten (D-P 2045:1359 ≈ 10:4, C-C 1554:801 ≈ 6:1), Messtabelle an Chris |
+| `claude/feldspiel-kamera-07-12` | Kamera folgt der Aktion, Minimap, Knopf | Aufnahmen, Phase B (größeres Feld) messen |
+| `claude/basketball-shootout-countdown-07-12` | Knappe Uhr, Tempo sichtbar, rho ≥ 0,78 | k=2 unter dem Ziel 0,80, Fingerabdruck, Bildfolge, PR |
+| `claude/arena-leiste-oben-07-12` | Steuerleiste oben, Impact unten | Prod-Durchgang mit Aufnahmen, PR |
+| `claude/arena-spielende-mockup-07-12` | Mockup des Spielende-Screens | Browser-Prüfung, an Chris |
+| `claude/vorstand-ziel-tausch-konzept-07-12` | Mockup Zieltausch, Lieblingsspieler, ⓘ | Browser-Prüfung, an Chris. Zwei echte Fehler gefunden: Vorprüfung ≠ Wirkung, und das Gespräch wird trotz Systemablehnung verbraucht |
+
+## 5. Offene Punkte aus Chris' Meldungen (für Samstag)
+
+**Arena**
+- Takeshi neu denken, Konzept mit Fable: Wellen zu je 4 Figuren, Zwischenzeiten, Geist. Die Karte füllt heute nur die halbe Fläche, die Etiketten stapeln sich.
+- Bahn-Disziplinen: sichtbarer Kontakt (Rempeln, Positionskampf, Überholen).
+- Time Trial: Fokus per Klick auf Spieler, selbst scrollen im Höhenprofil.
+- Wieder ins HUD: Mutator-Chips, Gegner-Aufschlüsselung, Basketball-Skillkarte (fehlen seit #2040).
+- Solo/Team vorher klar: Einsatzliste und Score-Banner zeigen den Modus. Team-Modus als Summe (85:57), Solo-Modus als Duelle (5:0).
+- Diagonal-Animationen SO/NO: offene Frage an Chris, „mit Laufen zuerst“ oder nur A/T/T.
+- Neue Figuren für Neyrissa und Keg (A-A), nur mit Chris' Freigabe.
+- Fechten-Taktik: Finten, vor und zurück.
+- Automatischer Arena-Sichtwächter über alle 20 Disziplinen.
+
+**Seiten**
+- Einsatzliste: mehr Platz für die Slots, Hover-Infos verdecken keine Karten, Gegner-Aufstellung kompakt daneben.
+- Spieler-Forderungen sichtbar markieren, mit Annehmen und Ablehnen.
+- Nebel-Bereiche in Spielerlisten, Markt, Draft und Liga-Vergleich in Stufenfarben (blau → grün → gelb → orange → rot).
+- Vorstandsgespräch nach dem Mockup umbauen, inklusive der zwei Fehler aus Abschnitt 4.
+
+**Regeln und Wertung**
+- Stempel-Lücke bei `nurBattle`-Regeln in Nicht-Battle-Spielständen (gefunden bei #2035).
+- Trainingstempo: ein einzelner Spieler mit +61 Attributpunkten prüfen. Ob die Bänder 10/20/40/20/10 mit Abbau in % vom MW nachjustiert werden, entscheidet Chris.
+- Formkarten-Plätze: Im Code nimmt Platz 1 Plus oder Minus, Platz 2 nur Plus. Chris hatte es umgekehrt beschrieben. Eine Minus-Karte senkt die eigene Form. Klärung durch Chris.
+
+## 6. Reihenfolge am Samstag
+
+1. Arbeitsregeln eintragen (Abschnitt 2), CI-Vorschlag an Chris.
+2. Live-Check: Kontaktbogen aller 20 Disziplinen am aktuellen Spielstand, möglichst schon per Skript bzw. CI-Workflow (Sichtwächter). Daraus die Fehlerliste.
+3. Fast fertige WIP-Branches abschließen, in dieser Reihenfolge: Kapitän, Steuerleiste, Sponsoren-Sterne, Punkte. Je ein Sonnet-Agent, höchstens 5 parallel.
+4. Konzepte an Chris: Spielende-Mockup, Vorstands-Zieltausch, Takeshi-Wellen.
+5. Danach die Punkte aus Abschnitt 5, gebündelt je Bereich: Arena, Seiten, Regeln.
