@@ -472,7 +472,7 @@ function fit(o){const P=D.profil;let v=P.fit.basis;const plus=[],minus=[];const 
   for(const x of P.vorlieben)if(m.includes(x.k)){v+=x.gewicht;plus.push(x);}
   for(const x of P.dealbreaker)if(m.includes(x.k)){v-=x.gewicht;minus.push(x);}
   const p=pct(o.steam);let steamWarn=false;if(p!=null&&nrev(o.steam)>=20&&p<P.fit.steamSchwelle){v-=P.fit.steamAbzug;steamWarn=true;}
-  const lern=o.fc?lernAbzug(o):null;if(lern)v-=lern.v;
+  const lern=(o.fc||(o.chris&&prov(o)))?lernAbzug(o):null;if(lern)v-=lern.v;
   return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern};}
 const diff=(g,k)=>(g.chris[k]??0)-g.claude[k].wert;
 function status(g,k){if(!hasCl(g)||g.chris[k]==null)return 'keiner';const e=(g.ent||{})[k];if(e)return e;const d=Math.abs(diff(g,k));
@@ -1134,13 +1134,13 @@ function tagZeile(o,F){const t=tagsVon(o);const sel=t.filter(x=>F.tags.includes(
   return `<div class="tags">${sel.map(x=>`<span class="tag" style="border-color:var(--gold);color:var(--gold)">${esc(x)}</span>`).join('')}${rest.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`;}
 const mehrKnopf=(ns,n,gesamt)=>gesamt>n?`<div class="pager"><button class="btn sm" data-act="fmehr" data-ns="${ns}">${Math.min(40,gesamt-n)} weitere zeigen</button><span class="small">${n} von ${gesamt}</span></div>`:'';
 
-function renderEmpf(){compute();const F=state.empf;
+function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.fcEntLaedt){state.fcEntLaedt=true;DB.collection('forecast').limit(5000).get().then(e=>{state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;if(state.tab==='empf')render();},()=>{state.fcEnt=new Map();});}
   const basis=(F.quelle==='offen'?aktiv().filter(prov):aktiv());
   const list=sortiere(filtere(basis,F),F);
   const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${F.sort===k?'on':''}" data-act="fset" data-ns="empf" data-k="sort" data-v="${k}"${ti?tipAttr(ti):''}>${t}${F.sort===k?' ▾':''}</th>`;
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>PASSENDE SPIELE</small></div>
     <div><h2>Empfehlungen aus deiner Liste</h2><div class="small">Sortiert nach „Passt zu Chris“: ${D.profil.fit.basis} Grundpunkte plus Vorlieben minus Dealbreaker, Steam unter ${D.profil.fit.steamSchwelle} % kostet ${D.profil.fit.steamAbzug}. Wähl Genre, Merkmale oder Steam-Tags, die dir gerade wichtig sind.</div>
-    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}</div></div></div>
+    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}${lernKnopf()}</div></div></div>
   <div class="card mt">${filterLeiste('empf',basis)}</div>
   ${SERVER?keyLeiste():''}
   ${MOBIL()?empfKarten(list.slice(0,F.n),F):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('fit','Passt','','Passt zu Chris, 0 bis 100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${F.mk.length+F.tags.length?th('treffer','Treffer','c','Wie viele deiner gewählten Merkmale und Tags passen'):''}${SERVER?`<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th>`:''}<th>Warum</th></tr></thead><tbody>
@@ -1165,6 +1165,20 @@ async function fcLaden(neu){if(state.fcLaedt)return;state.fcLaedt=true;state.fcF
     if(!r.ok)throw new Error(j.error||('HTTP '+r.status));state.fcDaten=j;state.fcObjs=j.spiele.map(fcObj);
     if(DB&&!state.fcEnt){try{const e=await DB.collection('forecast').limit(5000).get();state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}catch(e){state.fcEnt=new Map();}}}catch(e){state.fcFehler=String(e&&e.message||e);}
   state.fcLaedt=false;if(state.tab==='forecast'||state.tab==='koop')render();}
+/* Score neu berechnen (Chris 08.12.: „bei Empfehlungen und Forecast einen Button, der anhand meiner neuesten Annahmen und
+   Ablehnungen den Score aktualisiert“): holt Profil, Forecast- und Koop-Entscheidungen frisch vom Server (auch was du am
+   Handy entschieden hast), verwirft das Gelernte und rechnet „Passt zu Chris“, Tipp und Koop-Tipp neu. Das Gelernte aus
+   Forecast-Absagen zieht jetzt auch bei noch nicht gespielten Spielen in den Empfehlungen ab. */
+const lernKnopf=()=>SERVER||DB?`<button class="btn sm" data-act="lernneu" ${state.lernLaedt?'disabled':''}${tipAttr('Holt deine neuesten Annahmen, Ablehnungen und Profiländerungen (auch vom Handy) und rechnet alle Scores neu')}>${state.lernLaedt?'Rechne neu …':'↻ Score neu berechnen'}</button>`:'';
+async function lernNeu(){if(!DB||state.lernLaedt)return;state.lernLaedt=true;render();
+  try{const [prof,fe,ke]=await Promise.all([DB.doc('meta/profil').get(),DB.collection('forecast').limit(5000).get(),DB.collection('koopentscheid').limit(5000).get().catch(()=>null)]);
+    if(prof.exists){D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),JSON.parse(JSON.stringify(prof.data())));profilNachziehen();}
+    state.fcEnt=new Map(fe.docs.map(d=>[Number(d.id),d.data()]));if(ke)state.koopEnt=new Map(ke.docs.map(d=>[Number(d.id),d.data()]));
+    state.fcLern=null;state.koopLern=null;if(state.fcObjs)state.fcObjs=state.fcObjs.map(o=>fcObj(o.fc));
+    const E=[...state.fcEnt.values()],L=fcLernStand(),top=[...L.schlecht].sort((a,b)=>L.r[b]-L.r[a]).slice(0,6);
+    toast(`Score neu berechnet: ${E.filter(e=>e.status==='abgelehnt').length} Ablehnungen, ${E.filter(e=>e.status!=='abgelehnt').length} Annahmen.${top.length?' Zieht ab bei: '+esc(top.join(', '))+'.':''}`);}
+  catch(e){toast('Konnte nicht neu laden: '+esc(e&&e.message||e));}
+  state.lernLaedt=false;render();}
 /* Annehmen / Ablehnen im Forecast (Chris 06.12.): Abgelehntes verschwindet, Gründe und Tags fließen ins Lernen. */
 /* Ablehnen (Chris 06.12.: „je nach Genre dynamischer, ein paar Standards wie wirkt qualitativ schlecht oder Grafik,
    ganz kompakt, dafür mehrere Tags“): Gründe sind antippbare Tags, mehrere gleichzeitig; dazu je Genre eigene und die
@@ -1224,7 +1238,7 @@ function renderForecast(){compute();const F=state.fc;
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--blue)">${list.length}<small>SPIELE IM FORECAST</small></div>
     <div><h2>Game Forecast</h2><div class="small">Beliebte neue und kommende Steam-Spiele plus deine Wishlist, bewertet mit „Passt zu Chris“ aus den Steam-Tags. Stand ${new Date(state.fcDaten.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} · ${esc(wInfo)} · <a href="#" data-act="fcneu">${state.fcLaedt?'lädt …':'neu laden'}</a></div>
     <div class="chips" style="margin-top:8px"><span class="l">Zeitraum</span>${[['neu','Neu erschienen'],['bald','Nächste 3 Wochen'],['monate','Nächste 3 Monate'],['kommend','Alle kommenden'],['alle','Alles']].map(([k,t])=>fchip('fc','fset','zeit',k,`${t} <span class="small">${zahl(k)}</span>`,F.zeit===k,zeitTip[k])).join('')}</div>
-    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}</div>
+    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}${lernKnopf()}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['fit','Passt zu mir',''],['hype','Hype','Platz in Steams Listen „Meistgewünscht“/„Beliebt“, sonst Zahl der Reviews'],['datum','Release','']].map(([k,t,ti])=>fchip('fc','fset','sort',k,t,F.sort===k,ti)).join('')}</div>
     ${fcLernStand().schlecht.size?`<p class="small" style="margin:8px 0 0"${tipAttr('Je öfter du Spiele mit einem Tag ablehnst und je seltener er bei Spielen vorkommt, die du magst, desto stärker der Abzug bei „Passt zu Chris“ (3 Punkte je Tag, höchstens 12).')}>Gelernt aus deinen Ablehnungen: weniger ${esc([...fcLernStand().schlecht].slice(0,8).join(', '))}</p>`:''}
     ${W.status==='ok'?'':steamBox}</div></div>
@@ -1641,6 +1655,7 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
     const teile=[...W.gruende,...[...W.tags].map(t=>'liegt an '+t)];if(eigen)teile.push(eigen);
     fcEntscheiden(Number(v),'abgelehnt',teile.join(' · ').slice(0,300),W);}
   else if(a==='fczurueck'){fcZurueck(Number(v));}
+  else if(a==='lernneu'){lernNeu();}
   else if(a==='koopvormerken'){koopEntscheiden(Number(v),'vorgemerkt');}
   else if(a==='koopabhaken'){koopEntscheiden(Number(v),'abgehakt');}
   else if(a==='koopzurueck'){if(k==='vorwissen')koopEntscheiden(Number(v),'offen');else koopZurueck(Number(v));}
