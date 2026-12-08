@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
-import { buildReviseVatRequest, checkAck, isItemId, parseItemVat, runS1, runS2 } from "./vatTest";
+import { BillbeeClient } from "../billbee/client";
+import { buildReviseVatRequest, checkAck, findBillbeeByListing, isItemId, parseItemVat, runS1, runS2 } from "./vatTest";
 
 const SECRET = "ein-langes-app-geheimnis";
 const NOW = new Date("2026-12-08T17:00:00Z");
@@ -52,6 +53,36 @@ describe("Steuer am eBay-Angebot: Bausteine", () => {
   it("Artikelnummer prüfen", () => {
     expect(isItemId(ITEM)).toBe(true);
     expect(isItemId("12; DROP")).toBe(false);
+  });
+});
+
+describe("Billbee-Artikel zum Angebot ohne Verknüpfung in LEC", () => {
+  const products: Record<string, unknown>[] = [
+    { Id: 1, Title: [{ Text: "3x Geisteroger Ultra Rare" }], Sources: [{ Source: "eBay", SourceId: "111111111" }] },
+    { Id: 2, Title: [{ Text: "3x Geisteroger Super Rare" }], Sources: [{ Source: "eBay", SourceId: ITEM }] },
+  ];
+  const client = (list: Record<string, unknown>[]) =>
+    new BillbeeClient(
+      { apiKey: "k", user: "u", password: "p", baseUrl: "https://app.billbee.io/api/v1" },
+      {
+        minGapMs: 0,
+        maxRetries: 0,
+        sleep: async () => undefined,
+        fetchFn: (async (url: string | URL | Request, init?: RequestInit) => {
+          const u = new URL(String(url));
+          if (init?.method === "POST" && u.pathname.endsWith("/search")) return new Response(JSON.stringify({ Data: { Products: list.map((p) => ({ Id: p.Id })) } }));
+          const id = Number(u.pathname.split("/").pop());
+          return new Response(JSON.stringify({ Data: list.find((p) => p.Id === id) }));
+        }) as unknown as typeof fetch,
+      }
+    );
+  it("findet ihn über die eBay-Nummer in Sources", async () => {
+    expect(await findBillbeeByListing(client(products), ITEM, "3x Geisteroger")).toEqual({ id: 2, how: "über die eBay-Nummer" });
+  });
+  it("sonst über den gleichen Titel", async () => {
+    const noSrc = products.map((p) => ({ ...p, Sources: [] }));
+    expect(await findBillbeeByListing(client(noSrc), ITEM, "3x geisteroger super rare")).toEqual({ id: 2, how: "über den gleichen Titel" });
+    expect(await findBillbeeByListing(client(noSrc), ITEM, "etwas anderes")).toBeNull();
   });
 });
 

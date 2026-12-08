@@ -60,7 +60,16 @@ Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, H
 - Alles, was ab 01.01.2027 neu eingestellt wird, wird mit 19 % eingestellt. Die bisherige Ware bleibt ohne Steuerausweis (§ 25a); nur Artikel mit 0 Verkäufen kommen eventuell aus Displays.
 - Kein Probelauf vor dem 01.01.: vorher darf nichts umgestellt werden (Kleinunternehmer, § 14c).
 
-**Geplanter Weg (vorbehaltlich B1 Bestellfelder, B3 und S2):**
+**Ergebnisse der Prüfläufe (08.12.2026, 17:29):**
+- B1: Billbee lässt an der **Bestellung** per API ändern: CreatedAt, OrderNumber, InvoiceNumber, **VatMode**, ShippedAt, PayedAt, InvoiceNumberPrefix/-Postfix, InvoiceDate, ShippingCost, **TaxRate1, TaxRate2**, SellerComment, ShippingAddressId, InvoiceAddressId. Die Steuer je Position (`TaxIndex`) ist nicht dabei.
+- B2: Bestand per API setzen und zurück klappt (Testartikel LEC-Test, Billbee-ID 200000038484616, USt-Index 1).
+- B3: 143 Bestellungen der letzten 30 Tage, alle `VatMode` 1 (Kleinunternehmer), alle 188 Positionen Steuer-Index 0, Stichprobe 12 von 12 gleich dem Billbee-Artikel. Ob Billbee die Steuer aus eBay übernimmt, ist damit noch offen (bis 31.12. ist überall 0).
+- S1/S2: eBay-Konto `VATTax`, gewerblich; Steuer am Angebot 227629770496 per `ReviseItem` auf 19 % und zurück auf 0 % gesetzt, Bestand unverändert.
+- Billbee-Einstellung „Umgang mit widersprüchlichen Steuerinformationen“ betrifft das Bearbeiten von Bestellungen (Billbee vergleicht Eingaben mit den erwarteten Werten), nicht die Übernahme aus eBay (hilfe.billbee.io/article/344).
+
+**Damit der Hauptweg:** LEC setzt den `VatMode` jeder neuen Bestellung direkt per API: 4 (Differenzbesteuerung), wenn alle Stücke aus Topf § 25a stammen, sonst 0 (Regelbesteuerung). Das geschieht beim Bestelleingang (Webhook bzw. Abgleich alle 10 Minuten) und muss vor dem Erstellen der Rechnung fertig sein. Alle Billbee-Artikel stehen ab 01.01. auf USt-Index 1, weil LEC die Steuer je Position nicht ändern kann; bei Differenzbesteuerung zeigt die Rechnung ohnehin nur brutto. Markierung am Artikel und Billbee-Regel (unten) bleiben Rückfallweg.
+
+**Rückfallweg (falls der Hauptweg nicht reicht):**
 1. Alle Billbee-Artikel einmal auf vollen Satz (USt-Index 1) stellen, per Billbee-Massenbearbeitung oder Artikelimport am 01.01.; die Shopverbindung von Kleinunternehmer auf Regelbesteuerung.
 2. § 25a läuft über den **Steuermodus der Bestellung**: Eine Billbee-Regel setzt beim Bestelleingang „Differenzbesteuerung“, wenn jeder Artikel der Bestellung eine §-25a-Markierung trägt. Die Markierung setzt LEC über ein per API änderbares Feld (Kandidat: Hersteller), täglich nach dem Topfstand; Topf-19-Rest 0 heißt Markierung an.
 3. Alternative, falls die Bedingung dieses Feld nicht kennt: LEC setzt das Bestell-Tag „25a“ und löst per `POST /orders/{id}/trigger-event` die Regel aus, oder setzt `VatMode` direkt, falls `GET /orders/PatchableFields` ihn enthält.
