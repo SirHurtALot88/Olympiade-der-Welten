@@ -22,14 +22,16 @@ export interface ApiTestStep {
   detail: string;
 }
 
+export type ApiTestId = "B1" | "B2" | "B3";
+
 export interface ApiTestRun {
-  id: "B1" | "B2";
+  id: ApiTestId;
   at: string;
   ok: boolean;
   steps: ApiTestStep[];
 }
 
-export type ApiTestResults = Partial<Record<"B1" | "B2", ApiTestRun>>;
+export type ApiTestResults = Partial<Record<ApiTestId, ApiTestRun>>;
 
 type Json = Record<string, unknown>;
 
@@ -264,6 +266,77 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   } catch (e) {
     steps.push({ name: "Anfangsstand wiederhergestellt", ok: false, detail: `${msg(e)}. Bitte den Testartikel in Billbee prüfen.` });
   }
+  return done();
+}
+
+const countOf = (vals: unknown[]) => {
+  const m = new Map<string, number>();
+  for (const v of vals) m.set(String(v ?? "leer"), (m.get(String(v ?? "leer")) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join(", ") || "keine";
+};
+
+/**
+ * B3: nur lesen. Woher nimmt Billbee die Steuer einer Bestellung (Chris 08.12.2026: „zieht Billbee den Steuersatz aus eBay?“)?
+ * Liest die Bestellungen der letzten `days` Tage, zählt Steuermodus und Steuer-Index je Position und vergleicht für
+ * einige Positionen den Index mit dem USt-Index des Billbee-Artikels. Gleich = Billbee nimmt den Artikel; verschieden = woanders her.
+ */
+export async function runB3(client: BillbeeClient, now: Date = new Date(), days = 30, sampleSize = 12): Promise<ApiTestRun> {
+  const steps: ApiTestStep[] = [];
+  const done = (): ApiTestRun => ({ id: "B3", at: now.toISOString(), ok: steps.length > 0 && steps.every((s) => s.ok !== false), steps });
+  let orders: Json[];
+  try {
+    orders = await client.getAll<Json>("/orders", { minOrderDate: new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10), maxOrderDate: new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10) }, 250, 4);
+  } catch (e) {
+    steps.push({ name: "Bestellungen lesen", ok: false, detail: msg(e) });
+    return done();
+  }
+  const items = orders.flatMap((o) => (Array.isArray(o.OrderItems) ? (o.OrderItems as Json[]) : []).map((it) => ({ o, it })));
+  steps.push({ name: "Bestellungen gelesen", ok: orders.length > 0 ? true : null, detail: `${orders.length} Bestellungen der letzten ${days} Tage mit ${items.length} Positionen` });
+  if (!orders.length) return done();
+  steps.push({ name: "Steuermodus der Bestellungen (VatMode)", ok: null, detail: countOf(orders.map((o) => o.VatMode)) });
+  steps.push({ name: "Steuersatz voll / ermäßigt (TaxRate1 / TaxRate2)", ok: null, detail: countOf(orders.map((o) => `${o.TaxRate1 ?? "?"} / ${o.TaxRate2 ?? "?"}`)) });
+  steps.push({ name: "Steuer-Index je Position (0 = keine, 1 = voll, 2 = ermäßigt)", ok: null, detail: countOf(items.map(({ it }) => it.TaxIndex)) });
+  const withTax = items.filter(({ it }) => Number(it.TaxAmount) > 0).length;
+  steps.push({ name: "Positionen mit ausgewiesener Steuer (TaxAmount > 0)", ok: null, detail: `${withTax} von ${items.length}` });
+
+  // Stichprobe: Position gegen Billbee-Artikel.
+  const seen = new Set<string>();
+  const sample: { title: string; pos: number | null; art: number | null; shop: string }[] = [];
+  for (const { o, it } of items) {
+    if (sample.length >= sampleSize) break;
+    const prod = (it.Product && typeof it.Product === "object" ? it.Product : {}) as Json;
+    const bid = prod.BillbeeId ?? null;
+    if (bid == null || seen.has(String(bid))) continue;
+    seen.add(String(bid));
+    try {
+      const a = await loadTestArticle(client, Number(bid));
+      if (!a) continue;
+      const pos = typeof it.TaxIndex === "number" ? it.TaxIndex : it.TaxIndex != null ? Number(it.TaxIndex) : null;
+      sample.push({ title: String(prod.Title ?? a.title).slice(0, 60), pos, art: a.vatIndex, shop: String(o.ApiAccountName ?? (o.Seller as Json | undefined)?.Platform ?? "") });
+    } catch (e) {
+      steps.push({ name: "Billbee-Artikel lesen", ok: false, detail: msg(e) });
+      break;
+    }
+  }
+  if (!sample.length) {
+    steps.push({ name: "Position gegen Billbee-Artikel", ok: null, detail: "keine Position mit verknüpftem Billbee-Artikel gefunden" });
+    return done();
+  }
+  const same = sample.filter((x) => x.pos === x.art).length;
+  const diff = sample.filter((x) => x.pos !== x.art);
+  steps.push({
+    name: "Position gegen Billbee-Artikel",
+    ok: null,
+    detail: `${same} von ${sample.length} gleich${diff.length ? `; verschieden: ${diff.slice(0, 5).map((x) => `${x.title} (Position ${x.pos ?? "?"}, Artikel ${x.art ?? "?"})`).join("; ")}` : ""}`,
+  });
+  steps.push({
+    name: "Befund",
+    ok: null,
+    detail:
+      same === sample.length
+        ? "Die Steuer jeder Position entspricht dem USt-Index des Billbee-Artikels. Ob Billbee ihn vom Artikel nimmt oder eBay zufällig dasselbe liefert, klärt erst ein Artikel, bei dem sich beide unterscheiden."
+        : "Die Steuer der Positionen kommt nicht (nur) vom Billbee-Artikel, sondern vom Marktplatz bzw. der Shop-Einstellung.",
+  });
   return done();
 }
 

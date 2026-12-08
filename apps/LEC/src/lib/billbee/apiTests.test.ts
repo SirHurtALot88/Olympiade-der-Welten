@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { BillbeeClient } from "./client";
-import { patchableFieldNames, runB1, runB2, shopsOf, TEST_SKU } from "./apiTests";
+import { patchableFieldNames, runB1, runB2, runB3, shopsOf, TEST_SKU } from "./apiTests";
 
 const CONFIG = { apiKey: "k", user: "u", password: "p", baseUrl: "https://app.billbee.io/api/v1" };
 const NOW = new Date("2026-12-08T16:00:00Z");
 
 /** Kleines Billbee im Speicher: ein Artikel, PATCH und updatestock wirken auf ihn. */
-function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?: boolean; sku?: string } = {}) {
+function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?: boolean; sku?: string; orders?: unknown[] } = {}) {
   const sku = opts.sku ?? TEST_SKU;
   const patchable = opts.patchable ?? { Data: ["Title", "VatIndex", "IsDeactivated", "Price"] };
   const art: Record<string, unknown> = { Id: 4711, SKU: sku, Title: [{ Text: "LEC-Test" }], VatIndex: 1, IsDeactivated: false, StockCurrent: 5, Sources: opts.sources ?? [] };
@@ -17,6 +17,7 @@ function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?:
     calls.push(`${m} ${u.pathname}`);
     if (u.pathname.endsWith("/products/PatchableFields")) return new Response(JSON.stringify(patchable), { status: 200 });
     if (u.pathname.endsWith("/orders/PatchableFields")) return new Response(JSON.stringify({ Data: ["InvoiceNumber", "VatMode"] }), { status: 200 });
+    if (m === "GET" && u.pathname.endsWith("/orders")) return new Response(JSON.stringify({ Paging: { Page: 1, TotalPages: 1 }, Data: opts.orders ?? [] }), { status: 200 });
     if (m === "POST" && u.pathname.endsWith("/search")) {
       const products = opts.missing ? [] : [{ Id: 4711, ShortText: "LEC-Test", SKU: sku, Tags: "" }];
       return new Response(JSON.stringify({ Data: { Products: products, Orders: [], Customers: [] } }), { status: 200 });
@@ -142,5 +143,28 @@ describe("Billbee-Prüfläufe", () => {
     expect(r.steps.find((s) => s.name === "deaktivieren")?.ok).toBe(false);
     expect(r.steps.find((s) => s.name === "Bestand auf 3 setzen")?.ok).toBe(true);
     expect(r.ok).toBe(false);
+  });
+
+  it("B3 liest Bestellungen und vergleicht die Steuer der Position mit dem Billbee-Artikel, schreibt nichts", async () => {
+    const orders = [
+      { VatMode: 0, TaxRate1: 19, TaxRate2: 7, OrderItems: [{ TaxIndex: 0, TaxAmount: 0, Product: { BillbeeId: 4711, Title: "Karte A" } }] },
+      { VatMode: 0, TaxRate1: 19, TaxRate2: 7, OrderItems: [{ TaxIndex: 1, TaxAmount: 0.95, Product: { BillbeeId: 4711, Title: "Karte A" } }, { TaxIndex: 1, TaxAmount: 0.5, Product: { Title: "ohne Artikel" } }] },
+    ];
+    const f = fakeBillbee({ orders });
+    const r = await runB3(f.client, NOW);
+    expect(r.ok).toBe(true);
+    const by = Object.fromEntries(r.steps.map((s) => [s.name, s.detail]));
+    expect(by["Bestellungen gelesen"]).toContain("2 Bestellungen");
+    expect(by["Steuer-Index je Position (0 = keine, 1 = voll, 2 = ermäßigt)"]).toBe("1: 2, 0: 1");
+    expect(by["Positionen mit ausgewiesener Steuer (TaxAmount > 0)"]).toBe("2 von 3");
+    expect(by["Position gegen Billbee-Artikel"]).toMatch(/^0 von 1 gleich; verschieden: Karte A \(Position 0, Artikel 1\)/);
+    expect(by["Befund"]).toMatch(/nicht \(nur\) vom Billbee-Artikel/);
+    expect(f.calls.every((c) => c.startsWith("GET"))).toBe(true);
+  });
+
+  it("B3 ohne Bestellungen: Hinweis, kein Fehler", async () => {
+    const r = await runB3(fakeBillbee().client, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.steps).toHaveLength(1);
   });
 });
