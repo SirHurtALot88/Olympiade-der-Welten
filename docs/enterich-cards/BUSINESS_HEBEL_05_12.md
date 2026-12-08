@@ -35,6 +35,8 @@ Nicht geprüft: der echte Datenbestand von LEC (kein Zugriff auf die Datenbank);
 
 ### Hebel 3: Differenzbesteuerung für 2028 mit einer Schattenrechnung vorbereiten
 
+> **Überholt am 08.12.2026:** Chris nimmt die Differenzbesteuerung mit zwei Töpfen schon **ab 01.01.2027**. Das Finanzamt hat am 26.11.2026 geantwortet: Yu-Gi-Oh-Karten ohne ausgewiesene USt fallen grundsätzlich unter § 25a. Die Wiedervorlage am 14.06.2027 entfällt. Konzept: `DIFFERENZBESTEUERUNG_KONZEPT_08_12.md`.
+
 - **Was:** 2027 gilt 19 % auf alles, die Wiedervorlage für 2028 steht am 14.06.2027. Bis dahin soll LEC je Quartal beide Zahllasten nebeneinander zeigen, damit die Entscheidung auf echten Zahlen steht und nicht auf der Schätzung vom 24.11.
 - **Warum (Rechnung, Mid-Fall 2027):** Umsatzsteuer im Umsatz 26.792 × 19/119 = 4.278 €. Vorsteuer auf Gebühren und Betriebskosten (8.852 × 85 % + 4.991 × 40 %) × 19/119 = 1.520 €. Vorsteuer auf Ware bei 50 % Belegquote: 9.616 × 50 % × 19/119 = 768 €. Zahllast 1.990 €. Mit Differenzbesteuerung (Gesamtdifferenz): (26.792 − 9.616) × 19/119 − 1.520 = 1.222 €. Das entspricht 100 % Belegquote, ohne dass eine einzige Rechnung mit Umsatzsteuer nötig ist.
 - **Wirkung:** 770 € im Jahr gegen 50 % Belegquote, 385 € gegen 75 %. Dazu fällt die Regel „privat lohnt nur mit 16 % Abschlag“ weg, der Einkauf wird freier. Wirkt erst ab 2028. Unsicher, weil die Antwort des Finanzamts auf die Nachricht vom 24.11. (Sammelkarten, ausgepackte Displays, Gesamtdifferenz) aussteht.

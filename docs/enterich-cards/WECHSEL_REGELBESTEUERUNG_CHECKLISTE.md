@@ -11,6 +11,37 @@ Chris hat keinen Steuerberater und macht EÜR und Meldungen selbst. Chris' Ziel 
 
 ---
 
+## 00. Entscheidung von Chris (08.12.2026): Differenzbesteuerung mit zwei Töpfen ab 01.01.2027
+
+**Ersetzt die Entscheidung vom 05.12.2026 („19 % auf alles, keine Differenzbesteuerung").** Chris: „Ich bin einfach nicht bereit, 800 € abzugeben. Wir müssen es dann einfach nur sauber erfassen." und „ich will es auf jeden Fall ausprobieren." Umsetzung in LEC: `DIFFERENZBESTEUERUNG_KONZEPT_08_12.md`.
+
+**Antwort des Finanzamts (Schreiben vom 26.11.2026, PDF bei Chris, nicht im Repo):**
+- Wechsel zur Regelbesteuerung ab 01.01.2027 bestätigt.
+- Umsatzsteuer-Voranmeldungen **vierteljährlich**.
+- „Grundsätzlich fallen YuGiOh-Karten unter die Differenzbesteuerung nach § 25a UStG", sofern sie **ohne ausgewiesene Umsatzsteuer** eingekauft wurden; im Einzelfall zu prüfen. Ob sich das lohnt, ggf. von einem Steuerberater prüfen lassen.
+
+**Regel mit zwei Töpfen (Chris, 08.12.2026):**
+1. **Display mit Rechnung** (Vorsteuer gezogen): der Anfangsbestand beim ersten Einstellen gehört in den **19-%-Topf**.
+2. **Nachkäufe** (privat, Kleinunternehmer, Händler mit § 25a), in LEC gebucht, kommen in den **§-25a-Topf**. Zeigt eine Rechnung doch Umsatzsteuer, meldet Chris das, und diese Stücke kommen in den 19-%-Topf.
+3. **19-%-Stücke werden zuerst verkauft.**
+4. **Eine Bestellung mit einem 19-%-Stück wird ganz mit 19 % versteuert** (Chris: „einmal Pech gehabt … rechtlich immer noch auf der sicheren Seite", zu viel gezahlt, nie zu wenig). Danach schaltet der Artikel auf § 25a um.
+5. **Altbestand am 31.12.2026:** Chris schätzt rund 90 % aus Privatkäufen. Aus Displays stammen höchstens einzelne Artikel, vor allem die mit **0 Verkäufen**. Regel deshalb: Artikel mit 0 Verkäufen und ohne gebuchten Nachkauf kommen in den 19-%-Topf, alle übrigen in den §-25a-Topf. Stand am Stichtag wird festgehalten.
+
+**Damit überholt:**
+- Abschnitt 1, Annahme 75 % Ware mit Umsatzsteuer.
+- In `PLAN_2027_STEUER_UND_EBAY_API_05_12.md` die Aussage „19 % auf alles".
+- In `BUSINESS_HEBEL_05_12.md` die Wiedervorlage 2028 (Hebel 3); die Entscheidung fällt jetzt schon für 2027.
+- In `FORECAST_CONTROLLING_02_12.md` die Zahllast-Annahme „19 % auf alles".
+
+**Offen (Steuerberater oder Finanzamt):**
+- Gesamtdifferenz: Darf ein einzelnes §-25a-Stück in einer gemischten Bestellung mit 19 % verkauft werden? Sein Einkaufspreis fiele dann aus der §-25a-Einkaufssumme heraus. Für den Fiskus wäre das günstig.
+- Altbestand-Schätzung am Stichtag.
+- Rechnungshinweis „Gebrauchtgegenstände/Sonderregelung", falls ein Käufer eine Rechnung will.
+- Negative Differenz im Jahr.
+- Versandanteil im Verkaufspreis.
+
+---
+
 ## 0. Entscheidung von Chris (23./24.11.2026): Pfad B, „all out"
 
 Chris hat entschieden, den Wechsel zur Regelbesteuerung zum 1.1.2027 zu gehen, im Dezember durchzuverkaufen, die 25.000 € zu überschreiten und ab 2027 zu wachsen (Ziel auch 50.000 € Umsatz). Daraus folgt:
@@ -130,7 +161,7 @@ Beispiel 100 % Diff: Differenz 20.282 − 8.062 = 12.220 € → USt 1.951 € �
 3. fallen Sammelkarten und ausgepackte Displays unter § 25a,
 4. Gesamtdifferenz erlaubt.
 
-Die Aufteilung der Verkäufe auf die Töpfe in der Voranmeldung hat Chris selbst geregelt und wurde nicht gefragt. Die Antwort kommt in „Mein Posteingang". Eintragen: Datum der Antwort, Inhalt, Folgeschritte. Übertragungsprotokoll als PDF ablegen (nicht im Repo; Steuernummer und Steuer-ID gehören nicht ins Repo).
+Die Aufteilung der Verkäufe auf die Töpfe in der Voranmeldung hat Chris selbst geregelt und wurde nicht gefragt. **Antwort mit Schreiben vom 26.11.2026 da**, Inhalt in Abschnitt 00. Dauerfristverlängerung und Gesamtdifferenz sind darin nicht ausdrücklich beantwortet. Übertragungsprotokoll als PDF ablegen (nicht im Repo; Steuernummer und Steuer-ID gehören nicht ins Repo).
 
 Offene Rückfragen für später: Rechnungen an Privatkäufer mit Hinweis auf Differenzbesteuerung, Unterstützung in Lexoffice und Billbee, Cardmarket-Verkäufertyp prüfen, negative Differenz, Versandanteil im Verkaufspreis.
 
