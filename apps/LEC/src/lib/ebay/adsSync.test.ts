@@ -26,7 +26,7 @@ describe("Parser Anzeigenbericht (TSV)", () => {
   });
   it("Körper der Anfrage: Zeitraum, Markt, Dimension Angebot", () => {
     const b = buildReportTaskBody(new Date("2026-12-06T12:00:00Z"), new Date("2026-12-19T12:00:00Z"));
-    expect(b).toMatchObject({ reportType: "LISTING_PERFORMANCE_REPORT", marketplaceId: "EBAY_DE", dateFrom: "2026-12-06T00:00:00.000Z", dateTo: "2026-12-19T23:59:59.000Z", dimensions: [{ dimensionKey: "listing_id" }] });
+    expect(b).toMatchObject({ reportType: "LISTING_PERFORMANCE_REPORT", marketplaceId: "EBAY_DE", dateFrom: "2026-12-06T00:00:00.000Z", dateTo: "2026-12-19T23:59:59.000Z", dimensions: [{ dimensionKey: "listing_id" }, { dimensionKey: "campaign_id" }] });
   });
   it("Gesamtablauf: anlegen, warten, gzip-Datei laden", async () => {
     const tsv = gzipSync(Buffer.from("listing_id\timpressions\tclicks\tsales\tsale_amount_listingsite_currency\tad_fees_listingsite_currency\n333333333\t10\t2\t1\t5\t0.5\n"));
