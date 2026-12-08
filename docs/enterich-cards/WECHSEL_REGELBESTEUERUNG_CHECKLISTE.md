@@ -180,6 +180,7 @@ Offene Rückfragen für später: Rechnungen an Privatkäufer mit Hinweis auf Dif
 - ☐ **Zahlungseingänge bis 31.12.** zusammenzählen (eBay-Auszahlungen und Bank). Auszahlungen ab 1.1. zählen für 2027. Ergebnis ist der Gesamtumsatz 2026.
 - ☐ **Schwarz auf weiß sichern** (PDF): EÜR-Auswertung 2026 aus Lexoffice, eBay-Bericht „Prüfen Sie Ihren Umsatz" für 1.1.–31.12., eBay-Auszahlungsübersicht, Überleitung (Vorlage in `STEUER_UND_UMSATZGRENZE.md`, Abschnitt 6), Liste der Privatverkäufe, Einlieferungsbelege der Ausfuhren.
 - ☐ **Wenn über 25.000 €:** Ab dem 1.1.2027 alle Lieferungen mit Umsatzsteuer. Maßgeblich ist das Lieferdatum. Lexoffice und Billbee müssen am 1.1. umgestellt sein.
+- ☐ **Kontist umstellen (Chris, 08.12.2026):** Im Geschäftskonto den Steuerstatus von Kleinunternehmer auf umsatzsteuerpflichtig (19 %) setzen, damit die Steuerrücklage ab dem 1.1. auch die Umsatzsteuer einplant und anzeigt, wie viel man zurücklegen müsste. Details in Abschnitt 3a unter „Kontist".
 - ☐ **Wenn unter 25.000 €:** Alles bleibt wie jetzt, Bestandsaufnahme sichern.
 
 ### Januar bis 10.2.2027
@@ -226,6 +227,12 @@ Die Hilfeseiten sind nicht-amtliche Herstellerquellen, Menünamen können abweic
 - **Ein eigenes Kontofeld „Kleinunternehmer ja/nein" oder einen Wechsel-Schalter habe ich nicht gefunden. [offen]** Wahrscheinlich ist bei eBay nur die USt-IdNr. relevant.
 - **Angebotsvorlagen, Beschreibungstexte, AGB, Widerrufsbelehrung:** In den eigenen Texten nach „Kleinunternehmer" und „§ 19" suchen (in eBay-Vorlagen, Mein eBay > Vorlagen oder in den Angeboten selbst). Preise bei eBay sind Endpreise, die du in 2027 nicht ändern musst, wenn du sie nicht anheben willst.
 - Preisangabe „inkl. MwSt." (Rechtsportal gewerbliche_vk_11.html) nicht gelesen, **[offen]**.
+
+### Kontist (Geschäftskonto) **[Wissen, Menünamen nicht geprüft]**
+- Chris (08.12.2026), sinngemäß: In Kontist kann man hinterlegen, dass man steuerpflichtig ist; dann zeigt es, wie viel man eigentlich zurücklegen müsste. Das ab dem 1.1. anpassen.
+- **Zum 1.1.2027:** in den Steuereinstellungen von Kontist „Kleinunternehmer“ abwählen, umsatzsteuerpflichtig mit 19 % eintragen, dazu den Voranmeldungszeitraum, sobald das Finanzamt ihn mitteilt (Abschnitt 5, Frage 2). Danach legt die Steuerrücklage bei jedem Zahlungseingang einen Anteil für Umsatzsteuer (und wie bisher Einkommensteuer) beiseite.
+- **Grenze der Schätzung:** Kontist rechnet die Umsatzsteuer vermutlich pauschal aus den Eingängen. Vorsteuer aus Rechnungen und die Differenzbesteuerung für Topf 2 (Abschnitt 1b) kennt es nicht, die Rücklage fällt deshalb eher zu hoch aus. Einmal im Monat mit der Zahllast aus dem LEC-Steuer-Reiter (`/steuer`) abgleichen und die Rücklage bei Bedarf anpassen.
+- Ob Kontist die Umsatzsteuer-Voranmeldung selbst abgeben kann oder nur schätzt, ist **[offen]**; die Voranmeldung läuft wie geplant über Lexoffice.
 
 ### Weitere Orte (selbst abhaken, **[Wissen]**)
 - Eigene **Rechnungs-, Lieferschein- und E-Mail-Vorlagen** in Billbee und Lexoffice (zwei Systeme schreiben Rechnungen).
