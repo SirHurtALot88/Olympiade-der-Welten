@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { buildMorningReport, EMPTY_STATE, type MorningInput } from "../report/morning";
 import { fetchTraffic, buildTrafficUrl, parseTrafficResponse } from "./analytics";
-import { adsSyncDue, adsSyncPeriod, compareWithCsv, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
+import { adsSyncDue, adsSyncPeriod, adsSyncRunningSince, compareWithCsv, runAdsSyncExclusive, startAdsSyncInBackground, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
 import { buildCampaignFromApi } from "./campaignFromApi";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
 import { buildReportTaskBody, chooseMetricKeys, fetchAdListingReport, parseAdReportTsv } from "./marketing";
@@ -83,6 +83,19 @@ describe("Parser Anzeigenbericht (TSV)", () => {
       return new Response("?", { status: 404 });
     }) as unknown as typeof fetch;
     await expect(fetchAdListingReport("tok", NOW, NOW, f)).rejects.toThrow(/Bei eBay verfügbar: impressions, xyz/);
+  });
+  it("Sperre: läuft schon ein Abruf, startet weder Knopf noch Takt einen zweiten", async () => {
+    const g = globalThis as unknown as Record<symbol, unknown>;
+    const k = Symbol.for("lec.adsSync.runningSince");
+    g[k] = "2026-12-08T15:00:00.000Z";
+    try {
+      expect(adsSyncRunningSince()).toBe("2026-12-08T15:00:00.000Z");
+      expect(await runAdsSyncExclusive({} as never)).toBeNull();
+      expect(startAdsSyncInBackground({} as never)).toBe(false);
+    } finally {
+      g[k] = null;
+    }
+    expect(adsSyncRunningSince()).toBeNull();
   });
   it("Fehlerantwort wird deutsch gemeldet", async () => {
     const f = (async () => new Response(JSON.stringify({ errors: [{ message: "kein Recht", errorId: 1 }] }), { status: 403 })) as unknown as typeof fetch;
