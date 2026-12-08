@@ -1,0 +1,98 @@
+/* Infofenster (07.12.): Mockup-Stil, Tokens aus broadcast.css; Schrift über die zwei Haus-Tokens. */
+.fb-info-slot {
+  display: inline-flex;
+  align-items: center;
+}
+.seiten-info-knopf svg circle:first-child,
+.seiten-info-knopf svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.seiten-info-knopf svg circle:last-child {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.seiten-info-schleier {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.seiten-info-fenster {
+  width: min(44em, 100%);
+  max-height: min(80vh, 100%);
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(15px, 0.9vw + 6px, 20px);
+  color: var(--bc-tinte, #eef2f8);
+  background: var(--bc-flaeche-1, #0c1017);
+  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  border-radius: var(--bc-r, 10px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  font-family: var(--schrift-zahl);
+}
+.seiten-info-kopf {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.8em 1.1em;
+  border-bottom: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
+}
+.seiten-info-kopf h2 {
+  margin: 0;
+  flex: 1;
+  font-family: var(--schrift-haus);
+  font-weight: 600;
+  font-size: 1.3em;
+  color: var(--bc-creme, #f4e6c4);
+}
+.seiten-info-zu {
+  border: 1px solid var(--bc-linie-2, rgba(244, 230, 196, 0.3));
+  background: transparent;
+  color: var(--bc-leise, #9aa7ba);
+  border-radius: var(--bc-r-s, 6px);
+  width: 2em;
+  height: 2em;
+  cursor: pointer;
+  font: inherit;
+}
+.seiten-info-zu:hover,
+.seiten-info-zu:focus-visible {
+  color: var(--bc-tinte, #eef2f8);
+  border-color: var(--bc-gold, #f0c35a);
+}
+.seiten-info-koerper {
+  overflow: auto;
+  padding: 0.4em 1.1em 1.1em;
+  display: grid;
+  gap: 0.9em;
+}
+.seiten-info-abschnitt h3 {
+  margin: 0.8em 0 0.3em;
+  font-size: 0.8em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bc-gold, #f0c35a);
+  font-weight: 600;
+}
+.seiten-info-abschnitt p,
+.seiten-info-abschnitt li {
+  margin: 0 0 0.4em;
+  line-height: 1.4;
+  font-size: 1.05em;
+  color: var(--bc-tinte, #eef2f8);
+}
+.seiten-info-abschnitt ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.seiten-info-abschnitt b {
+  color: var(--bc-creme, #f4e6c4);
+  font-weight: 600;
+}

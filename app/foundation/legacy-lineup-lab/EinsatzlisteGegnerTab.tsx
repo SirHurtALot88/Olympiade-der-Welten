@@ -10,6 +10,7 @@
  * seine Aufstellung noch nicht gesetzt hat, ist es eine PROGNOSE (beste Aufstellung) und steht auch so
  * da. Keine erfundenen Zahlen; reine Anzeige.
  */
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -166,6 +167,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
   return (
     <div className="gg" data-testid="elm-gegner">
+      <SeitenInfo seite="einsatzliste.gegner" />
       {istPod ? (
         <p className="gg-quelle" data-testid="elm-gegner-podkopf">
           <span className="bc-marke is-gelb">4 TEAMS · POD</span>
@@ -225,7 +227,6 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
               </div>
             );
           })}
-          <p className="gg-fuss">Ungespielte Pluskarten verfallen am Saisonende. Wer viel übrig hat, kann noch zulegen, verschenkt aber Punkte, wenn er sie nicht einsetzt.</p>
         </section>
       ) : null}
 
@@ -268,7 +269,6 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
               </div>
             );
           })}
-          <p className="gg-fuss">Gezeigt wird die rohe Disziplin-Eignung, nicht der Platzwert mit Rolle und Einsatz. Grau heißt: innerhalb der Unsicherheit.</p>
         </section>
       ) : null}
 
@@ -296,7 +296,6 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
           ) : (
             <p className="elm-leer">{gruppe?.gegnerNamen.length ? gruppe.gegnerNamen.join(" · ") : "Gruppe noch nicht bekannt."}</p>
           )}
-          <p className="gg-fuss">In Gruppen-Disziplinen zählt die Platzierung unter vier Teams, nicht das direkte Duell. Die Gegner sind Schätzungen aus ihrem Kader.</p>
         </section>
       ) : null}
 

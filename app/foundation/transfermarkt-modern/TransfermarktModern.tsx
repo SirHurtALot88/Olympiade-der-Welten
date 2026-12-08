@@ -1,5 +1,6 @@
 "use client";
 
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -475,6 +476,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   return (
     <div className="tmk" data-testid="transfermarkt-modern" ref={wurzelRef} style={hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as React.CSSProperties) : undefined}>
+      <SeitenInfo seite="transfermarkt" />
       {profilId && props.profilHost ? (
         <GrossesProfil
           hostProps={props.profilHost}
@@ -735,7 +737,6 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             {vorschau.karte}
             <div className="mfuss">
               <span><b className="t" style={{ color: "var(--tinte)" }}>{gefiltert.length}</b> von {feed.total} Spielern{feed.nachladen ? " · lädt weiter …" : ""}</span>
-              <span>Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet</span>
               <span className="sp" />
               {seiten > 1 && (
                 <>

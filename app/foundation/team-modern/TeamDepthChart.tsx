@@ -1,5 +1,6 @@
 "use client";
 
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -121,6 +122,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
 
   return (
     <div className={`tsm-dc${fokus ? " fok" : ""}`} data-testid="team-depth" data-fokus={fokus ?? undefined}>
+      <SeitenInfo seite="team.tiefe" />
       {modell.tafeln.map((t) => (
         <section key={t.achse} className={`tsm-pan tsm-dq a-${t.achse}`} data-testid={`depth-tafel-${t.achse}`}>
           <header className="tsm-pk">
@@ -292,10 +294,6 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               <span><i style={{ background: "#e08a7c" }} />unter {MITTEL_AB}</span>
               <span><i style={{ background: "var(--bc-gold)", width: ".15em" } as CSSProperties} />links davon Einsatzplätze, rechts Bank</span>
               <span><i style={{ background: "var(--bc-acht)", borderRadius: "50%" }} />müde</span>
-            </div>
-            <div className="tsm-hin">
-              „Fähig“ misst gegen den Liga-Schnitt der Disziplin (80 % des Einsatzschnitts aller Teams), nicht gegen eine feste Zahl.
-              {!eigenesTeam ? " Fremde Teams: Eignung nur in den Stufen, die du erkundet hast." : ""}
             </div>
           </div>
         </section>
