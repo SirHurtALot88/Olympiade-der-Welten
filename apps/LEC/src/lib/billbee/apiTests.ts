@@ -11,6 +11,8 @@ import { BillbeeError, type BillbeeClient } from "./client";
  */
 
 export const TEST_SKU = "LEC-TEST";
+/** Schreibweisen der Test-SKU, die gesucht werden (Billbee sucht die SKU womöglich mit Groß-/Kleinschreibung). */
+export const TEST_SKU_VARIANTS = [TEST_SKU, "LEC-Test", "lec-test", "Lec-Test"] as const;
 const KEY = "billbee.apitests";
 
 export interface ApiTestStep {
@@ -33,6 +35,7 @@ type Json = Record<string, unknown>;
 
 interface TestArticle {
   id: number;
+  sku: string;
   title: string;
   vatIndex: number | null;
   deactivated: boolean | null;
@@ -72,6 +75,7 @@ function toArticle(p: Json): TestArticle {
   const titles = Array.isArray(p.Title) ? (p.Title as Json[]) : [];
   return {
     id: Number(p.Id),
+    sku: String(p.SKU ?? TEST_SKU),
     title: String(titles[0]?.Text ?? p.Title ?? ""),
     vatIndex: num(p.VatIndex),
     deactivated: typeof p.IsDeactivated === "boolean" ? p.IsDeactivated : null,
@@ -80,21 +84,22 @@ function toArticle(p: Json): TestArticle {
   };
 }
 
-/** Testartikel per SKU; `null`, wenn es ihn nicht gibt. */
-export async function loadTestArticle(client: BillbeeClient): Promise<TestArticle | null> {
-  try {
-    const res = await client.get<Json>(`/products/${encodeURIComponent(TEST_SKU)}`, { lookupBy: "sku" });
-    const data = (res?.Data ?? null) as Json | null;
-    if (!data || data.Id == null) return null;
-    return toArticle(data);
-  } catch (e) {
-    if (e instanceof BillbeeError && e.status === 404) return null;
-    throw e;
+/** Testartikel per SKU (alle Schreibweisen aus `TEST_SKU_VARIANTS`, oder genau `sku`); `null`, wenn es ihn nicht gibt. */
+export async function loadTestArticle(client: BillbeeClient, sku?: string): Promise<TestArticle | null> {
+  for (const candidate of sku ? [sku] : TEST_SKU_VARIANTS) {
+    try {
+      const res = await client.get<Json>(`/products/${encodeURIComponent(candidate)}`, { lookupBy: "sku" });
+      const data = (res?.Data ?? null) as Json | null;
+      if (data && data.Id != null) return { ...toArticle(data), sku: String(data.SKU ?? candidate) };
+    } catch (e) {
+      if (!(e instanceof BillbeeError && e.status === 404)) throw e;
+    }
   }
+  return null;
 }
 
 const describe = (a: TestArticle) =>
-  `Billbee-ID ${a.id}, USt-Index ${a.vatIndex ?? "?"}, ${a.deactivated ? "deaktiviert" : "aktiv"}, Bestand ${a.stock ?? "?"}${a.shops.length ? `, verbunden mit: ${a.shops.join(", ")}` : ", mit keinem Shop verbunden"}`;
+  `SKU ${a.sku}, Billbee-ID ${a.id}, USt-Index ${a.vatIndex ?? "?"}, ${a.deactivated ? "deaktiviert" : "aktiv"}, Bestand ${a.stock ?? "?"}${a.shops.length ? `, verbunden mit: ${a.shops.join(", ")}` : ", mit keinem Shop verbunden"}`;
 
 /** B1: nur lesen. */
 export async function runB1(client: BillbeeClient, now: Date = new Date()): Promise<ApiTestRun> {
@@ -135,7 +140,7 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
     return done();
   }
   if (!start) {
-    steps.push({ name: "Testartikel lesen", ok: false, detail: `kein Artikel mit SKU ${TEST_SKU} in Billbee` });
+    steps.push({ name: "Testartikel lesen", ok: false, detail: `kein Artikel mit SKU ${TEST_SKU_VARIANTS.join(" / ")} in Billbee` });
     return done();
   }
   if (start.shops.length) {
@@ -145,7 +150,7 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   steps.push({ name: "Anfangsstand", ok: true, detail: describe(start) });
   const id = start.id;
   const read = async () => {
-    const a = await loadTestArticle(client);
+    const a = await loadTestArticle(client, start!.sku);
     if (!a) throw new Error("Testartikel nach dem Schreiben nicht mehr lesbar");
     return a;
   };
@@ -175,7 +180,7 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
   // 3. Bestand um 2 senken (absoluter Wert per SKU).
   const target = Math.max(0, (start.stock ?? 0) - 2);
   try {
-    await client.send<Json>("POST", "/products/updatestock", { Sku: TEST_SKU, NewQuantity: target, Reason: "LEC Prüflauf B2" });
+    await client.send<Json>("POST", "/products/updatestock", { Sku: start.sku, NewQuantity: target, Reason: "LEC Prüflauf B2" });
     const a = await read();
     steps.push({ name: `Bestand auf ${target} setzen`, ok: a.stock === target, detail: `gelesen: ${a.stock ?? "?"}` });
   } catch (e) {
@@ -187,7 +192,7 @@ export async function runB2(client: BillbeeClient, now: Date = new Date()): Prom
     if (start.vatIndex !== null) back.VatIndex = start.vatIndex;
     if (start.deactivated !== null) back.IsDeactivated = start.deactivated;
     if (Object.keys(back).length) await patch(back);
-    if (start.stock !== null) await client.send<Json>("POST", "/products/updatestock", { Sku: TEST_SKU, NewQuantity: start.stock, Reason: "LEC Prüflauf B2 zurück" });
+    if (start.stock !== null) await client.send<Json>("POST", "/products/updatestock", { Sku: start.sku, NewQuantity: start.stock, Reason: "LEC Prüflauf B2 zurück" });
     const a = await read();
     const same = a.vatIndex === start.vatIndex && a.deactivated === start.deactivated && a.stock === start.stock;
     steps.push({ name: "Anfangsstand wiederhergestellt", ok: same, detail: describe(a) });

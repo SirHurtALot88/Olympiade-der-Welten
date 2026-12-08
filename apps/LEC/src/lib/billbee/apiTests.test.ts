@@ -6,16 +6,17 @@ const CONFIG = { apiKey: "k", user: "u", password: "p", baseUrl: "https://app.bi
 const NOW = new Date("2026-12-08T16:00:00Z");
 
 /** Kleines Billbee im Speicher: ein Artikel, PATCH und updatestock wirken auf ihn. */
-function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?: boolean } = {}) {
-  const art: Record<string, unknown> = { Id: 4711, SKU: TEST_SKU, Title: [{ Text: "LEC-Test" }], VatIndex: 1, IsDeactivated: false, StockCurrent: 5, Sources: opts.sources ?? [] };
+function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?: boolean; sku?: string } = {}) {
+  const sku = opts.sku ?? TEST_SKU;
+  const art: Record<string, unknown> = { Id: 4711, SKU: sku, Title: [{ Text: "LEC-Test" }], VatIndex: 1, IsDeactivated: false, StockCurrent: 5, Sources: opts.sources ?? [] };
   const calls: string[] = [];
   const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
     const u = new URL(String(url));
     const m = init?.method ?? "GET";
     calls.push(`${m} ${u.pathname}`);
     if (u.pathname.endsWith("/products/PatchableFields")) return new Response(JSON.stringify(opts.patchable ?? { Data: ["Title", "VatIndex", "IsDeactivated", "Price"] }), { status: 200 });
-    if (m === "GET" && u.pathname.endsWith(`/products/${TEST_SKU}`)) {
-      if (opts.missing) return new Response(JSON.stringify({ ErrorMessage: "not found" }), { status: 404 });
+    if (m === "GET" && u.pathname.includes("/products/") && !u.pathname.endsWith("/PatchableFields")) {
+      if (opts.missing || decodeURIComponent(u.pathname.split("/").pop()!) !== sku) return new Response(JSON.stringify({ ErrorMessage: "not found" }), { status: 404 });
       return new Response(JSON.stringify({ Data: art }), { status: 200 });
     }
     if (m === "PATCH" && u.pathname.endsWith("/products/4711")) {
@@ -23,7 +24,9 @@ function fakeBillbee(opts: { sources?: unknown[]; patchable?: unknown; missing?:
       return new Response(JSON.stringify({ Data: art }), { status: 200 });
     }
     if (m === "POST" && u.pathname.endsWith("/products/updatestock")) {
-      art.StockCurrent = JSON.parse(String(init?.body)).NewQuantity;
+      const b = JSON.parse(String(init?.body));
+      if (b.Sku !== sku) return new Response(JSON.stringify({ ErrorMessage: "sku" }), { status: 400 });
+      art.StockCurrent = b.NewQuantity;
       return new Response(JSON.stringify({ Data: {} }), { status: 200 });
     }
     return new Response("?", { status: 404 });
@@ -73,6 +76,14 @@ describe("Billbee-Prüfläufe", () => {
     ]);
     expect(r.ok).toBe(true);
     expect(art).toMatchObject({ VatIndex: 1, IsDeactivated: false, StockCurrent: 5 });
+  });
+
+  it("Testartikel auch unter der Schreibweise LEC-Test, Bestand mit dieser SKU", async () => {
+    const { client, art } = fakeBillbee({ sku: "LEC-Test" });
+    const r = await runB2(client, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.steps[0].detail).toContain("SKU LEC-Test");
+    expect(art.StockCurrent).toBe(5);
   });
 
   it("B2 bricht ab, wenn der Testartikel mit eBay verbunden ist, und ändert nichts", async () => {
