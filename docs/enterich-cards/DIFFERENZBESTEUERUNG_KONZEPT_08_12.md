@@ -46,11 +46,27 @@ Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, H
 - **§-25a-Stück in einer 19-%-Bestellung:** Sein EK zählt nicht in die §-25a-Einkaufssumme, sondern wird behandelt wie ein 19-%-Verkauf ohne Vorsteuer. Das ist für den Fiskus günstig. [offen] ob das bei der Gesamtdifferenz so zulässig ist.
 - Jede Bestellposition speichert ihren Topf und ihren EK. Der Steuer-Reiter rechnet nur aus diesen gespeicherten Werten und nie neu aus dem heutigen Bestand.
 
-## 4. Umschaltliste für Billbee
+## 4. Steuer in Billbee und bei eBay (Stand 08.12.2026 abends, nach B1 und Recherche)
 
-- Täglich im Morgenbericht und auf der Steuerseite: „**Diese Artikel jetzt auf § 25a umschalten**". Gemeint sind Artikel, deren Topf-19-Rest gerade auf 0 gefallen ist. Umgekehrt: „**auf 19 % zurückstellen**", wenn ein Topf-19-Zugang dazukommt.
-- Chris schaltet das in Billbee um (Steuerart des Artikels). Später kann das über die eBay-API laufen, falls Billbee das zulässt (Rückfrage 1.6 in `PLAN_2027_STEUER_UND_EBAY_API_05_12.md`).
-- **Prüflauf:** LEC vergleicht die Steuerart jeder eingegangenen Bestellung (Billbee `VatMode`) mit dem erwarteten Topf und meldet Abweichungen. Erlaubt ist nur die Abweichung, bei der zu viel versteuert wurde.
+**Befunde:**
+- Billbee nimmt die Steuer einer Bestellposition **vom Billbee-Artikel**, wenn der Artikel bekannt ist; sonst vom Standard der Shopverbindung (hilfe.billbee.io/article/344, /1483; Schalter „Steuerindex immer aus Billbee Artikeldaten übernehmen“). Dass Billbee den Satz aus dem eBay-Angebot übernimmt, ist nirgends belegt.
+- Den USt-Index am Artikel und „deaktiviert“ lässt die Billbee-API **nicht** ändern (B1 08.12.: änderbar nur SKU, ShortText, ShortDescription, EAN, Description, Manufacturer, Weight, WeightNet).
+- Differenzbesteuerung ist in Billbee ein **Steuermodus der ganzen Bestellung** (`VatMode` 4); Rechnung dann nur brutto, ohne Steuerausweis. Gemischte Bestellungen (§ 25a und 19 %) auf einer Rechnung gehen nicht (Artikel 344).
+- Billbee-Regeln haben die Aktion **„Steuermodus setzen“** und Bedingungen wie „Tags einschränken“, „Artikel enthält einen bestimmten Text“, „Artikelkategorie einschränken“ (Artikel 559, 560).
+- Der Pflichthinweis („Gebrauchtgegenstände/Sonderregelung“, § 14a Abs. 6 UStG) wird in Billbee unter Einstellungen → Auftragsdokumente → Reiter „USt. Hinweise“ für den Fall Differenzbesteuerung hinterlegt.
+- Die Steuer am eBay-Angebot kann LEC per Trading-API `ReviseItem` (`VATDetails.VATPercent`) setzen; Prüflauf S2 klärt das am echten Angebot.
+
+**Chris' Entscheidungen (08.12.2026):**
+- Alles, was ab 01.01.2027 neu eingestellt wird, wird mit 19 % eingestellt. Die bisherige Ware bleibt ohne Steuerausweis (§ 25a); nur Artikel mit 0 Verkäufen kommen eventuell aus Displays.
+- Kein Probelauf vor dem 01.01.: vorher darf nichts umgestellt werden (Kleinunternehmer, § 14c).
+
+**Geplanter Weg (vorbehaltlich B1 Bestellfelder, B3 und S2):**
+1. Alle Billbee-Artikel einmal auf vollen Satz (USt-Index 1) stellen, per Billbee-Massenbearbeitung oder Artikelimport am 01.01.; die Shopverbindung von Kleinunternehmer auf Regelbesteuerung.
+2. § 25a läuft über den **Steuermodus der Bestellung**: Eine Billbee-Regel setzt beim Bestelleingang „Differenzbesteuerung“, wenn jeder Artikel der Bestellung eine §-25a-Markierung trägt. Die Markierung setzt LEC über ein per API änderbares Feld (Kandidat: Hersteller), täglich nach dem Topfstand; Topf-19-Rest 0 heißt Markierung an.
+3. Alternative, falls die Bedingung dieses Feld nicht kennt: LEC setzt das Bestell-Tag „25a“ und löst per `POST /orders/{id}/trigger-event` die Regel aus, oder setzt `VatMode` direkt, falls `GET /orders/PatchableFields` ihn enthält.
+4. Gemischte Bestellung: ganz 19 % (wie Abschnitt 3).
+5. Das eBay-Angebot bekommt 19 % genau dann, wenn Topf 19 Bestand hat; LEC stellt das per `ReviseItem` um.
+6. **Prüflauf** täglich: LEC vergleicht `VatMode` und Steuer-Index jeder Bestellung mit dem erwarteten Topf und meldet Abweichungen.
 
 ## 5. Steuer-Reiter: echte Rechnung statt Schattenrechnung
 
@@ -89,3 +105,5 @@ Je Quartal, für die Voranmeldung:
 3. In welche Kennzahlen der Voranmeldung gehört die Gesamtdifferenz?
 4. Gehört der Versandanteil des Käufers zum Verkaufspreis nach § 25a?
 5. Wie werden Ausfuhren von §-25a-Ware in der Gesamtdifferenz behandelt (EK in der Summe oder nicht)?
+6. Muss bei §-25a-Angeboten auf eBay ein Hinweis „differenzbesteuert, kein gesonderter Steuerausweis“ stehen, und reicht er auf der Rechnung?
+7. Ab 01.01. alles Neue mit 19 %: gilt das auch für Nachkäufe ohne ausgewiesene Steuer (privat), oder bleiben die § 25a?
