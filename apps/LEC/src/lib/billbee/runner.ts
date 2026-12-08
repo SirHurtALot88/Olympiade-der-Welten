@@ -56,3 +56,15 @@ export async function startBillbeeSync(prisma: PrismaClient): Promise<boolean> {
     });
   return true;
 }
+
+/**
+ * Voller Abruf (ganzer Artikelstamm zweimal plus die ganze Bestellhistorie) nur einmal am Tag (Chris 08.12.2026: „lädt immer sehr lange
+ * Artikel-Updates, unsinniger Traffic“). Bestellungen und die Bestände der bestellten Artikel holt der kompakte Abruf alle 10 Minuten.
+ * Fällig, wenn der letzte volle Lauf älter als `maxAgeH` Stunden ist (oder es keinen gibt).
+ */
+export const FULL_SYNC_HOUR = 4;
+export async function fullSyncStale(prisma: PrismaClient, now: Date = new Date(), maxAgeH = 20): Promise<boolean> {
+  const last = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  return !last || now.getTime() - last.createdAt.getTime() > maxAgeH * 3_600_000;
+}
+

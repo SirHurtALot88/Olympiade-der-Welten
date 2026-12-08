@@ -107,7 +107,7 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
         stockChanged++;
       }
     } catch {
-      // Ein einzelner Artikel darf den Lauf nicht kippen: der volle Abruf holt den Bestand spaetestens nach drei Stunden.
+      // Ein einzelner Artikel darf den Lauf nicht kippen: der volle Abruf holt den Bestand spaetestens in der Nacht.
     }
   }
 

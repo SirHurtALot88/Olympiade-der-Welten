@@ -7,7 +7,7 @@
 import { prisma, resolveImageDir } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
-import { startBillbeeSync } from "./lib/billbee/runner";
+import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
 import { dailyRunDue } from "./lib/dailyRun";
 import { runMorningReport } from "./lib/report/run";
@@ -28,15 +28,26 @@ function runShop() {
 if (process.env.NODE_ENV === "production") {
   // Kurz warten, bis der Server steht (Migrationen laufen schon vorher in start-hosted.sh).
   setTimeout(() => {
-    // Billbee zuerst (legt neue Artikel an, nur wenn die Zugangsdaten gesetzt sind), dann Bilder/Preise/Marktwerte.
-    void startBillbeeSync(prisma);
+    // Billbee-Vollabruf beim Start nur, wenn der letzte länger als 20 Stunden her ist (sonst reicht der nächtliche Lauf).
+    void fullSyncStale(prisma)
+      .then((stale) => (stale ? startBillbeeSync(prisma) : false))
+      .catch(() => undefined);
     runShop();
     startMarketSync(prisma);
     // Beendete Angebote aus dem zuletzt gespeicherten Traffic-Bericht (einmal je Bericht), weil der eBay-Shop-Abruf mit HTTP 403 scheitert.
     void applyEndedFromStoredReport(prisma).catch(() => undefined);
   }, 60_000);
   setInterval(runShop, 6 * HOUR_MS);
-  setInterval(() => void startBillbeeSync(prisma), 3 * HOUR_MS);
+  // Voller Billbee-Abruf (Artikelstamm und ganze Bestellhistorie) einmal am Tag um 4 Uhr Berliner Zeit (Chris 08.12.2026);
+  // Bestellungen und Bestand der bestellten Artikel kommen alle 10 Minuten über den kompakten Abruf.
+  let billbeeDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), billbeeDay, FULL_SYNC_HOUR);
+    if (d.due) {
+      billbeeDay = d.day;
+      void startBillbeeSync(prisma);
+    }
+  }, 5 * 60_000);
   // Einkauf aus Chris' Dropbox-Tabelle: gleich beim Start und alle 30 Minuten vorladen, damit „Woche und Monat“ nie auf Dropbox wartet.
   void warmPurchaseSheet(prisma).catch(() => undefined);
   setInterval(() => void warmPurchaseSheet(prisma).catch(() => undefined), 30 * 60_000);
