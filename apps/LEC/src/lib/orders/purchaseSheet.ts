@@ -87,13 +87,41 @@ export async function parsePurchaseSheet(buf: ArrayBuffer): Promise<Map<string, 
 }
 
 let cache: { at: number; url: string; data: Map<string, number> } | null = null;
+/** Letzter gelesener Stand in der Datenbank: nach einem Neustart (jedes Deploy) zeigt die Seite sofort den bekannten Wert, statt auf Dropbox zu warten. */
+const STAND_KEY = "purchaseSheetStand";
+let standGeladen = false;
+
+async function ladeGespeichertenStand(prisma: PrismaClient, url: string): Promise<void> {
+  if (standGeladen || cache) return;
+  standGeladen = true;
+  try {
+    const row = await prisma.appSetting.findUnique({ where: { key: STAND_KEY } });
+    if (!row) return;
+    const v = JSON.parse(row.value) as { url?: unknown; at?: unknown; data?: unknown };
+    if (v.url !== url || typeof v.at !== "number" || !v.data || typeof v.data !== "object") return;
+    const data = new Map<string, number>();
+    for (const [m, n] of Object.entries(v.data as Record<string, unknown>)) if (typeof n === "number" && Number.isFinite(n)) data.set(m, n);
+    if (!cache) cache = { at: v.at, url, data };
+  } catch {
+    // ohne gespeicherten Stand eben frisch laden
+  }
+}
+
+async function speichereStand(prisma: PrismaClient, c: { at: number; url: string; data: Map<string, number> }): Promise<void> {
+  const value = JSON.stringify({ url: c.url, at: c.at, data: Object.fromEntries(c.data) });
+  try {
+    await prisma.appSetting.upsert({ where: { key: STAND_KEY }, create: { key: STAND_KEY, value }, update: { value } });
+  } catch {
+    // Speichern ist nur ein Vorrat für den nächsten Neustart
+  }
+}
 /** Laufender Abruf (je Link nur einer gleichzeitig) und Zeitpunkt des letzten Fehlschlags (dann 5 Minuten Pause). */
 let loading: { url: string; p: Promise<void> } | null = null;
 let failedAt: { url: string; at: number } | null = null;
 const FETCH_TIMEOUT_MS = 20_000;
 const RETRY_MS = 5 * 60_000;
 
-function refresh(url: string, fetchFn: typeof fetch): Promise<void> {
+function refresh(prisma: PrismaClient, url: string, fetchFn: typeof fetch): Promise<void> {
   if (loading && loading.url === url) return loading.p;
   const p = (async () => {
     try {
@@ -101,6 +129,7 @@ function refresh(url: string, fetchFn: typeof fetch): Promise<void> {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       cache = { at: Date.now(), url, data: await parsePurchaseSheet(await res.arrayBuffer()) };
       failedAt = null;
+      await speichereStand(prisma, cache);
     } catch {
       failedAt = { url, at: Date.now() };
     } finally {
@@ -119,19 +148,30 @@ function refresh(url: string, fetchFn: typeof fetch): Promise<void> {
 export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch, waitMs?: number): Promise<number | null> {
   const url = await loadPurchaseSheetUrl(prisma);
   if (!url) return null;
+  await ladeGespeichertenStand(prisma, url);
   const fresh = cache && cache.url === url && Date.now() - cache.at <= CACHE_MS;
   const pause = failedAt && failedAt.url === url && Date.now() - failedAt.at < RETRY_MS;
   if (!fresh && !pause) {
-    const p = refresh(url, fetchFn);
+    const p = refresh(prisma, url, fetchFn);
     if (waitMs === undefined) await p;
     else await Promise.race([p, new Promise((r) => setTimeout(r, waitMs))]);
   }
   return cache && cache.url === url ? (cache.data.get(month) ?? null) : null;
 }
 
+/** Hintergrund (Serverstart und alle 30 Minuten): Tabelle laden, damit keine Seite auf Dropbox warten muss. */
+export async function warmPurchaseSheet(prisma: PrismaClient, fetchFn: typeof fetch = fetch): Promise<void> {
+  const url = await loadPurchaseSheetUrl(prisma);
+  if (!url) return;
+  await ladeGespeichertenStand(prisma, url);
+  if (cache && cache.url === url && Date.now() - cache.at <= CACHE_MS) return;
+  await refresh(prisma, url, fetchFn);
+}
+
 /** Nur für Tests: Zwischenspeicher leeren. */
 export function resetPurchaseSheetCache(): void {
   cache = null;
+  standGeladen = false;
   loading = null;
   failedAt = null;
 }

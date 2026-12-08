@@ -123,11 +123,11 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Bahn immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung Zeichen
-    // fuer Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung die
+    // besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
     // Staffel: dieselbe Slot-Reihenfolge fuer die Gastseite (s. staffelNachSlot oben).
-    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):OPP).slice(0,n);
+    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):gastRueckfallReihe(d)).slice(0,n);
     // STAFFEL: BEINZAHL JE SEITE = TATSAECHLICH AUFGESTELLTE LAEUFER, NICHT art.jeSeite
     // (Opus-Review PR #1295, 19.10., Chris' Meldung "Staffel zeigt 0,0"). Die Saison wuerfelt die
     // Feldgroesse JEDER Disziplin gleichverteilt 2..6 (`buildSeasonPlayerCountByDiscipline()`),

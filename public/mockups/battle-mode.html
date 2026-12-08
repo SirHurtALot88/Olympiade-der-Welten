@@ -232,30 +232,17 @@
              Bauteil fuer den Stand ueber alle Teilnehmer. Band (eine Zeile unter dem Score-Bug,
              Standard) und Tafel (Rangliste mit Messpunkt-Reitern rechts oben), umgeschaltet ueber
              #lsKnopf oder Taste L. Inhalt kommt aus liveStandTick() in der Engine (hoechstens 4x/s,
-             DOM nur bei geaenderter Signatur). Steht VOR .einlauf/.endstand, wird von diesen also
+             DOM nur bei geaenderter Signatur). Steht VOR .endstand, wird von diesem also
              zugedeckt, wie die anderen HUDs. Reine Anzeige. -->
         <div class="livestand" id="livestand" hidden>
           <div class="ls-band hud-in" id="lsBand" aria-live="off"></div>
           <div class="ls-tafel hud-in" id="lsTafel" hidden role="region" aria-label="Live-Stand"></div>
         </div>
-        <!-- EINLAUF. Was vor dem Anpfiff zu sehen ist: wer gegen wen, auf welchem Platz
-             die beiden stehen, und wer wirklich auf dem Feld steht. Liegt ueber der
-             Leinwand und verschwindet beim Anpfiff. -->
-        <!-- HUD-SYSTEM: Einblender, Spielerkarte und Bedienleiste ueber der Leinwand. Vor .einlauf/
-             .endstand, damit diese Vollflaechen sie wie alle anderen HUDs zudecken. -->
+        <!-- HUD-SYSTEM: Einblender, Spielerkarte und Bedienleiste ueber der Leinwand. Vor .endstand,
+             damit diese Vollflaeche sie wie alle anderen HUDs zudeckt. (Die alte Einlauf-Vorstellung
+             #einlauf vor dem Anpfiff ist seit 07.12. entfernt: die App zeigt die Vorstellung selbst.) -->
         <div class="hud-einblender" id="hudEinblender" aria-live="polite" hidden></div>
         <div class="hud-karte" id="hudKarte" role="region" aria-label="Spielerkarte" hidden></div>
-        <div class="einlauf" id="einlauf">
-          <div class="ewappen">
-            <div class="eteam" id="eteamL"></div>
-            <div class="egegen"><b id="edisz">TDM</b><em>6 gegen 6</em></div>
-            <div class="eteam r" id="eteamR"></div>
-          </div>
-          <div class="eaufstellung">
-            <div class="eliste" id="elisteL"></div>
-            <div class="eliste r" id="elisteR"></div>
-          </div>
-        </div>
         <!-- ENDSTAND. Dieselben Spalten wie im Vorbild. Was wir wirklich zaehlen, steht
              als Zahl; was die Arena noch nicht kennt, bleibt leer statt bei null zu
              stehen und wie eine Messung auszusehen. -->
@@ -293,7 +280,7 @@
         <!-- VIERTELPAUSE (nur Basketball, Chris' Fund 06.09.: "da fehlt der Pausenbuzzer" —
              die Pause selbst lief schon lautlos im Hintergrund ab, aber ohne sichtbaren
              Break und ohne Ton wirkte sie nicht wie eine Pause. Liegt ueber der Leinwand
-             wie Einlauf/Endstand, verschwindet automatisch nach einer eigenen, rein
+             wie der Endstand, verschwindet automatisch nach einer eigenen, rein
              kosmetischen Echtzeit-Uhr (vpSichtbarBis, s. starteViertelpause/
              updateHudFeldspiel) — bewusst NICHT an die (kuerzere) Simulationspause
              fsLive.viertelpause.dauer gekoppelt, s. dortige Kommentare. -->
@@ -305,7 +292,7 @@
         <!-- A4 ANPFIFF-COUNTDOWN (Klasse T, von Chris am 07.10. freigegeben, docs/design/
              broadcast-d7-a4-fable-empfehlung-02-10.md Abschnitt 3.3): das Startritual der
              Sportart ("Auf die Plätze · Fertig", "En garde · Prêts · Allez", "3 · 2 · 1" …),
-             UEBER dem Einlauf, dessen Wappen dabei nach aussen fahren (.einlauf.anpfiff-laeuft).
+             UEBER der Leinwand.
              Gefuellt von anpfiffTick() in der Engine; pointer-events:none, der zweite Klick
              auf #play darunter bleibt erreichbar. -->
         <div class="anpfiff" id="anpfiff" hidden>
@@ -313,9 +300,9 @@
           <b id="anpfiffText"></b>
         </div>
         <!-- A3 STINGER-WISCHER (fable-ideen-broadcast-praesentation-30-09.md A3): zwei Keile
-             in Teamfarben, dazwischen Schwarz, 450 ms von links nach rechts -- Einlauf ->
+             in Teamfarben, dazwischen Schwarz, 450 ms von links nach rechts -- Countdown ->
              Anpfiff und Spiel -> Endstand. Steht als LETZTES Overlay im DOM, liegt also ueber
-             Einlauf/Endstand/Viertelpause. -->
+             Endstand/Viertelpause. -->
         <div class="stinger" id="stinger" hidden aria-hidden="true">
           <i class="band"><i class="keil home"></i><i class="schwarz"></i><i class="keil away"></i></i>
         </div>
@@ -324,7 +311,7 @@
              derselben Stelle, in jeder Disziplin und in jedem Modus. Der Bedienblock des HUD-Systems
              (#hudBedien: Spieler, Filter, Kamera) sitzt als Teil derselben Leiste darin -- Start, Tempo und
              Stand gibt es nur einmal (#play, #spd, #lsKnopf). Steht als letztes Kind der .arenaraum, damit
-             sie ueber Einlauf, Endstand und Stinger bedienbar bleibt. -->
+             sie ueber Endstand und Stinger bedienbar bleibt. -->
         <div class="ctrl">
         <button class="btn" id="play" title="Start / Pause (Leertaste)">Kampf starten</button>
         <button class="btn g" id="reset">Zurücksetzen</button>

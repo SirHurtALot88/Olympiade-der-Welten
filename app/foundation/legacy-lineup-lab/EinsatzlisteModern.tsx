@@ -20,6 +20,7 @@ import { BcHero, BcIcon, BcMarke, BcPanel, BcReiter, BcSeg, BcSheet, BcTable, Bc
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
+import { SpielerKreis, porträtUrlFuer } from "./SpielerKreis";
 import {
   GOLD_TOLERANZ,
   goldPruefung,
@@ -44,7 +45,8 @@ import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-stor
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
-import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
+import { berechneSlotAufschlag, type MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
+import { VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
@@ -947,6 +949,13 @@ export default function EinsatzlisteModern(props: Props) {
       kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gs),
       mutatorTreffer: arenaMutatorTreffer(spieler, mutatorWurf?.[slot.disciplineSide] ?? null),
       ausruestung: ausruestungVon(spieler.id, slot.disciplineId)?.eignungDelta ?? 0,
+      // Rollenpassung (07.12.): derselbe Slot-Aufschlag, den der Motor selbst auf die Eignung legt (Football x 0,35).
+      rolle: (() => {
+        const rolle = slotRoleByKey.get(slot.key) ?? null;
+        if (!rolle) return null;
+        const skala = slot.disciplineId === "football" ? VORSTELLUNG_FOOTBALL_SLOT_SKALA : 1;
+        return { label: rolle.label, aufschlag: berechneSlotAufschlag(rolle, rosterCardByActivePlayerId.get(aid)?.attributeStats ?? null, skala), skala };
+      })(),
     });
   };
 
@@ -1190,13 +1199,15 @@ export default function EinsatzlisteModern(props: Props) {
     const kosten = id ? gold.kostenVon(id, slot.key) : null;
     const istGold = id !== "" && kosten != null && kosten <= GOLD_TOLERANZ;
     const verschenkt = id !== "" && kosten != null && kosten > GOLD_TOLERANZ;
-    const glyphe = vorschau?.projected.roleModifier != null && id ? passungsGlyphe(vorschau.projected.roleModifier) : null;
     const bester = !id ? slotCandidateSummaryByKey.get(slot.key)?.topCandidates[0] ?? null : null;
     const ist = fokusSlot?.key === slot.key;
     const paar = staffelPaar.get(slot.key);
     const eigeneLast = id ? belastungFuer(id, slot.key) : null;
     // Arena-Wert (29.11.): dieselbe Rechnung wie die Adapter; der Captain-Zuschlag ist darin der Schritt "kapitaen" (gezeigt = gebucht).
     const arenaWert = id ? arenaWertFuer(id, slot.key) : null;
+    // Rollenpassung: wo die Arena-Rechnung sie kennt, ihr Aufschlag (derselbe wie in der Aufschlüsselung), sonst die Prognose des Platzes.
+    const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
+    const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
     const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
     const heuteVerletzt = Boolean(arenaWert?.verletzt);
     // Unter v2 hängt das Risiko am Platz (gezeigt = gebucht), sonst die platzunabhängige Projektion.
@@ -1250,7 +1261,7 @@ export default function EinsatzlisteModern(props: Props) {
       >
         {istGold ? <i className="elm-slot__raute" data-bc-tip="Bestbesetzung: So stellt die beste Verteilung des ganzen Kaders diesen Platz." /> : null}
         {verschenkt ? <i className="elm-slot__raute is-leer" data-bc-tip={`Bestbesetzung verschenkt: Diese Besetzung kostet die Gesamtverteilung ${f1(kosten)}.`} /> : null}
-        {karte ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
+        {karte && !porträtUrlFuer(karte.id, karte.portraitUrl) ? <FeldFigur spielerId={karte.id} blick="east" klasse="elm-slot__fig" /> : null}
         {id && captains[slot.disciplineSide] === id ? (
           <span className={`elm-slot__cap${captainArena != null ? " has-zahl" : ""}`} data-bc-tip={captainArena != null ? `Captain: +${f1(captainArena)} Eignung in der Arena (gebucht, Beitrag etwa 1,5-fach${heuteVerletzt ? "; verletzt: aus der halben Eignung" : ""})` : "Captain"}>
             C{captainArena != null ? ` +${f1(captainArena)}` : ""}
@@ -1268,11 +1279,11 @@ export default function EinsatzlisteModern(props: Props) {
         </span>
         {karte ? (
           <>
-            <Por klasse="elm-slot__por" url={karte.portraitUrl} name={karte.name} />
+            <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
             <span className="elm-slot__nm" data-bc-tip={karte.name}>{karte.name}</span>
             <span className="elm-slot__ze bc-t">
               <strong>{f1(vorschau?.projected.totalProjected)}</strong>
-              {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip="Rollenpassung (Aufschlag der Rolle in Punkten)">{glyphe}</span> : null}
+              {glyphe ? <span className={`pg ${GLYPHEN_TON[glyphe]}`} data-bc-tip={`Rollenpassung ${rollenAufschlag != null ? `${rollenAufschlag > 0 ? "+" : ""}${f1(rollenAufschlag)}` : ""} Punkte (Aufschlag der Rolle, steht in der Aufschlüsselung Form & Moral)`}>{glyphe}</span> : null}
               {last != null ? <BcLast wert={last} titel={`Erschöpfung ${Math.round(last)} von 100`} /> : null}
               {eigeneLast ? <LastZahl b={eigeneLast} /> : null}
               {fmVon(id) ? (
@@ -1291,7 +1302,7 @@ export default function EinsatzlisteModern(props: Props) {
                   type="button"
                   className={`elm-aw${heuteVerletzt ? " is-verl" : ""}`}
                   data-testid={`elm-arenawert-${slot.key}`}
-                  data-bc-tip={`Arena-Wert in dieser Disziplin: ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
+                  data-bc-tip={`Eignung im Slot (was die Simulation einsetzt): ${arenaWertKurztext(arenaWert)}. Klick: Aufschlüsselung.`}
                   onClick={(event) => {
                     event.stopPropagation();
                     setWarumId(id);
@@ -1299,7 +1310,7 @@ export default function EinsatzlisteModern(props: Props) {
                     setBlatt("kontext");
                   }}
                 >
-                  A {f1(arenaWert.arenaWert)}
+                  A {f1(arenaWert.rolle?.eignungImSlot ?? arenaWert.arenaWert)}
                 </button>
               ) : null}
             </span>
@@ -1800,7 +1811,7 @@ export default function EinsatzlisteModern(props: Props) {
             {(() => {
               const platz = platzVonSpieler.get(waehle);
               const aw = platz ? arenaWertFuer(waehle, platz) : null;
-              return aw ? <ArenaWertBlock a={aw} disziplinName={disziplinNameVon(aw.disciplineId)} /> : null;
+              return aw ? <ArenaWertBlock a={aw} disziplinName={disziplinNameVon(aw.disciplineId)} platzWert={platz ? slotPreviewByKey.get(platz)?.projected.totalProjected ?? null : null} /> : null;
             })()}
             <WarumBlock a={a} ursachen={ursachenVon(waehle)} disziplinName={disziplinNameVon} onProfil={() => setProfilBlatt(waehle)} />
             <hr style={{ borderColor: "var(--bc-linie)", margin: "12px 0" }} />
@@ -1921,6 +1932,7 @@ export default function EinsatzlisteModern(props: Props) {
           rolle: slotRoleByKey.get(slot.key)?.label ?? `Platz ${slot.slotIndex + 1}`,
           eigenName: k?.name ?? null,
           eigenPortrait: k?.portraitUrl ?? null,
+          eigenSpielerId: k?.id ?? null,
           eigenWert: eigenId ? eignung(eigenId, seite) : null,
         };
       })}

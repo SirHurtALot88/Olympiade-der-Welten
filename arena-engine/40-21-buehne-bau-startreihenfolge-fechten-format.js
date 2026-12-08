@@ -134,7 +134,7 @@
     // Fehler #1, hier nie geschlossen): vorher immer `OPP.slice(0,n)`, unabhaengig von der
     // tatsaechlich gesetzten Aufstellung. Zeichen fuer Zeichen wie bauFeldspiel.
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===buehneDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(buehneDisc)).slice(0,n);
     const slotFuer=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc)?place[p.n].slot
                           :((slotListe[i%Math.max(1,slotListe.length)]||{}).id||null);
     // NACH SLOT GEORDNET, NICHT NACH KADERLISTE (Chris, 08.11.): `mine`/`gegner` stehen in

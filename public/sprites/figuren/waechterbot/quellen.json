@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+   "neue_gruppe": false,
+   "jobs": [
+    "740eb79e-a15d-4efc-a15e-4a4515462d8f"
+   ],
+   "generationen": 2.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, the cyan lights glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a heavy silver armored robot with spiked shoulder plates, glowing cyan eyes and a cyan chest core"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+   "neue_gruppe": false,
+   "jobs": [
+    "5cc54968-52b4-4d88-8f35-71d1bcd20d06"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, the cyan lights glowing steadily, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a heavy silver armored robot with spiked shoulder plates, glowing cyan eyes and a cyan chest core"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "ce3e135a-c82c-46f3-b9a3-d942b6286294",
+   "neue_gruppe": false,
+   "jobs": [
+    "1f401f25-3429-488a-8262-31702f3b2a5b"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy mechanical strides, the arms swinging naturally, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a heavy silver armored robot seen from directly behind: a silver armored back, spiked shoulder plates, a rounded helmet"
+  }
+ }
+}

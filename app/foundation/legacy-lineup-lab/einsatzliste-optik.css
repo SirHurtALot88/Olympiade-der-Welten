@@ -948,3 +948,33 @@
     display: inline;
   }
 }
+
+/* ---------- Spieler-Kreis (07.12.): Porträt immer, Pixel-Figur klein unten rechts im Kreis; ohne Porträt groß ---------- */
+.elm-kreis__fig {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+  object-fit: contain;
+}
+.elm-kreis__fig.is-klein {
+  right: 1px;
+  bottom: 1px;
+  left: auto;
+  top: auto;
+  inset-inline-start: auto;
+  width: auto;
+  height: 40%;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+  z-index: 2;
+}
+.elm-kreis__fig.is-gross {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .elm-kreis__fig.is-klein {
+    display: none;
+  }
+}

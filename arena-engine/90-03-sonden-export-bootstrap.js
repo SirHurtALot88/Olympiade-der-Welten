@@ -36,8 +36,8 @@
     if(done)return Promise.resolve({disc,done:true,ticks:0});
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
-    // Countdown/Einlauf weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); zeigeEinlauf(false); anpfiffErfolgt=true;
+    // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
+    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -362,6 +362,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // GAST-RUECKFALL (07.12., s. gastRueckfallReihe in 51-01) -- MESSHEBEL: gastRueckfall("alt"|"neu"|null): "alt" = Gast ohne
+    // Aufstellung nimmt die ersten n im Array (Stand vor dem 07.12.), "neu" = die besten n wie die Heimseite, null = Umschlag/Vorgabe "neu".
+    // Wirkt ab dem naechsten gebauten Spiel. Liefert den vorherigen Hebel zurueck.
+    gastRueckfall:(r)=>{ const vorher=GAST_RUECKFALL_EXPLIZIT; GAST_RUECKFALL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
@@ -529,8 +533,6 @@
       M.zurueck(g);
       return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
     },
-    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
-    einlaufSeitenProbe:()=>einlaufSeiten(),
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
     // Liefert null fuer jede Disziplin ohne Domination-Konfiguration (aktuell alle ausser
@@ -2017,6 +2019,31 @@
     motoren:()=>Object.keys(MOTOREN), matrix:(d)=>PP_MATRIX_JE_DISC[d]||{}, bahnen:()=>Object.keys(BAHN_ART), kader:()=>SQUAD, opp:()=>OPP, slots:(d)=>slotsVon(d||"tdm"), traitAufschlag, mutatoren:()=>MUTATOREN, mess:()=>MESS, nutzwert:()=>Object.keys(SCHEMA).map(id=>({id,name:SKILLS[id].name,...nutzwertStatisch(SKILLS[id])})), einheiten:()=>U.map(u=>({n:u.n,seite:u.side,hp:Math.round(u.hp),max:u.max,
     x:Math.round(u.x),y:Math.round(u.y),ziel:u.tgt?u.tgt.n:null,durch:!!u.durch,zwang:!!u.zwang,
     down:u.down,TMP:u.TMP,ANG:u.ANG,VER:u.VER,LP:u.LP,AUS:u.AUS,eig:u.eig,slot:u.slot,heiler:!!u.heiler,reach:u.reach,st:u.st})), zeit:()=>t, vorbei:()=>done };
+  // <hash-aus> ARENA-OVERLAY LEISTUNG (07.12., docs/design/arena-overlays-live-07-12.md). Lesesonde fuer das Blatt „Leistung“ des
+  // Arena-HUD (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die WERTUNGSTABELLE der laufenden Disziplin (wertungVon(disc),
+  // dieselben Spalten wie renderWertungTabelle: Tore/Assists, Treffer, Noten, Schaden/KO, Etappe/Wechsel ...) auf dem bisher
+  // GEZEIGTEN Stand, je Zeile als Text. Im sichtbaren Bahn-Pod (Staffel, Takeshi) zusaetzlich je Laeufer der Live-Wert der Buchung
+  // (bahnPodErgebnis: Rang- bzw. Burgpunkte), aus dem der Host mit derselben Kurve wie die Buchung die PP rechnet.
+  // Reine Anzeige: liest nur, ruft kein rr(), schreibt nichts, haengt nichts an Spieler- oder Laeuferobjekte.
+  // Der Block steht zwischen den Marken <hash-aus> ... </hash-aus>: der Vorlauf-Eingabe-Hash (lib/battle/arena-eingabe-hash.ts)
+  // laesst ihn aus, ein schon gerechneter Vorlauf bleibt damit gueltig (die Rechenvorschrift aendert sich nicht).
+  function hudErlebnisTabelle(){
+    try{
+      const w=wertungVon(disc);
+      if(!w||!Array.isArray(w.spalten)||typeof w.zeilen!=="function")return null;
+      const zeilen=w.zeilen();
+      const live=istBahn(disc)&&bahnPodAnzeigeAktiv()?bahnPodErgebnis(bahnSeitenN()).punkte:null;
+      const text=(s,v)=>v==null?null:(s.fmt?String(s.fmt(v)):(typeof v==="number"?String(Math.round(v)):String(v)));
+      return {namen:w.namen||"Spieler", spalten:w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null})),
+        zeilen:zeilen.map(z=>{
+          const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
+          if(live&&z.u)e.wert=live.get(z.u.id)??0;
+          return e;
+        })};
+    }catch(e){ return null; }
+  }
+  window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // </hash-aus>
 
   // BOOTSTRAP-AUFRUF (verschoben hierher bei der TDM-Gefecht-Verdrahtung 11.11., urspruenglich
   // direkt nach `zieheFormkarten(20260823)` weit oben im Modul, s. Kommentar dort): `reset()`

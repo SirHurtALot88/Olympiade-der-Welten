@@ -30,6 +30,7 @@ import {
 } from "@/lib/morale/morale-konstanten";
 import { buildPlayerDemands, selectTeamCaptain } from "@/lib/morale/player-demands-service";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
+import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { aktuellesTrainingsZielId, vorliebeArt, vorliebeMoral } from "@/lib/training/trainings-vorlieben";
 import { LEAGUE_SIZE, TEAM_COUNT_TOTAL, getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -1129,6 +1130,20 @@ function computePlayerMorale(input: {
   if (award && award.punkte > 0) {
     morale = roundValue(clamp(morale + award.punkte, 0, 100));
     addReason(reasons, "awards", award.text, award.punkte, "awards");
+  }
+  // TEAM-STIMMUNG (07.12., lib/morale/team-stimmung-wuensche.ts, Regel `trainingsWunsch` "neu"): je mehr Intensitaetswuensche im Kader
+  // erfuellt sind, desto mehr Moral fuer alle (+1 / +2, fester Zuschlag nach der Streckung). Die Zeile traegt genau diese Punkte, die
+  // Trainingsseite liest dieselbe Funktion (gezeigt = gebucht).
+  const stimmung = teamStimmungAusWuenschen(gameState, team.teamId);
+  if (stimmung.moral !== 0) {
+    morale = roundValue(clamp(morale + stimmung.moral, 0, 100));
+    addReason(
+      reasons,
+      "team_stimmung_wuensche",
+      `Team-Stimmung: ${stimmung.erfuellt} von ${stimmung.mitWunsch} Trainingswünschen erfüllt`,
+      stimmung.moral,
+      "training",
+    );
   }
   const visibleMood = getVisibleMood(morale);
   const contractIntent = getContractIntent(morale, player);

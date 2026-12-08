@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e3a73add-1388-4acd-9a03-6e24cccb1457",
+   "neue_gruppe": false,
+   "jobs": [
+    "9962a835-5944-4152-9ad5-ce3740155829"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a relaxed steady walking cycle, arms swinging naturally, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a man seen from directly behind: short black hair, a blue jacket, dark trousers"
+  }
+ }
+}

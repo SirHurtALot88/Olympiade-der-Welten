@@ -2,6 +2,7 @@ import type { GameState, Player, PlayerDemandRecord, PlayerDemandStatus } from "
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { getTrainingModePresentation } from "@/lib/training/training-mode-presentation";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
+import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 
 type TrainingModeDemandPlayer = Pick<
   Player,
@@ -135,6 +136,11 @@ export function buildTrainingModeDemand(input: {
     seasonId: string;
     teamId: string;
     matchdayIndex?: number | null;
+    /**
+     * Zuschlag auf die Moral eines ERFUELLTEN Wunsches (Regel `trainingsWunsch` "neu", 07.12.: `wunschMoralZuschlagFuer(gameState)`).
+     * Buchung (`player-demands-service`) und Anzeige (Trainingsseite) reichen denselben Wert durch; ohne Angabe 0 (alte Regel).
+     */
+    moralZuschlagErfuellt?: number;
   };
   player: TrainingModeDemandPlayer;
   rosterRank?: number;
@@ -171,8 +177,12 @@ export function buildTrainingModeDemand(input: {
     status,
     label: preferredMode === "leicht" ? "Leichteres Training" : "Haerteres Training",
     detail,
-    ...getTrainingModeDemandTerms(currentMode, preferredMode),
+    ...mitZuschlag(getTrainingModeDemandTerms(currentMode, preferredMode), input.context.moralZuschlagErfuellt),
   };
+}
+
+function mitZuschlag<T extends { moraleReward: number }>(terms: T, zuschlag: number | undefined): T {
+  return zuschlag && Number.isFinite(zuschlag) ? { ...terms, moraleReward: terms.moraleReward + zuschlag } : terms;
 }
 
 export function buildTrainingModeDemandRecord(input: Parameters<typeof buildTrainingModeDemand>[0]): PlayerDemandRecord | null {
@@ -206,6 +216,7 @@ export function buildTrainingModeDemandMap(gameState: GameState, teamId: string)
     seasonId: gameState.season.id,
     teamId,
     matchdayIndex: currentSchedule?.matchdayIndex ?? null,
+    moralZuschlagErfuellt: wunschMoralZuschlagFuer(gameState),
   };
 
   return new Map(

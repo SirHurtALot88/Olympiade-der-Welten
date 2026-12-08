@@ -14,6 +14,7 @@ import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
+import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -36,6 +37,9 @@ if (process.env.NODE_ENV === "production") {
   }, 60_000);
   setInterval(runShop, 6 * HOUR_MS);
   setInterval(() => void startBillbeeSync(prisma), 3 * HOUR_MS);
+  // Einkauf aus Chris' Dropbox-Tabelle: gleich beim Start und alle 30 Minuten vorladen, damit „Woche und Monat“ nie auf Dropbox wartet.
+  void warmPurchaseSheet(prisma).catch(() => undefined);
+  setInterval(() => void warmPurchaseSheet(prisma).catch(() => undefined), 30 * 60_000);
   // Sicherheitsnetz fuer den Billbee-Webhook: alle 10 Minuten nur die neuesten Bestellungen (ein einziger Abruf), samt Meldung aufs Handy.
   setInterval(() => triggerOrderSync(prisma, { followUpMs: null }), 10 * 60_000);
   // Cardmarket-Marktwerte einmal am Tag um 0 Uhr Berliner Zeit (Chris, 28.11.): ein kurzer Takt prueft, ob die Stunde 0 laeuft und heute noch kein Lauf war.
