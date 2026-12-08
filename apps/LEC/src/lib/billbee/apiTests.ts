@@ -1,0 +1,215 @@
+import type { PrismaClient } from "@prisma/client";
+import { BillbeeError, type BillbeeClient } from "./client";
+
+/**
+ * Prüfläufe für schreibende Billbee-Aufrufe (Chris 08.12.2026: „Sind die Tests automatisch abspielbar mit klaren Ergebnissen?“).
+ *
+ * B1 liest nur: welche Artikelfelder Billbee per PATCH ändern lässt, und den Testartikel (SKU `LEC-TEST`).
+ * B2 schreibt nur am Testartikel: USt-Index (0 % / 19 %), deaktiviert, Bestand. Danach wird der Anfangsstand wiederhergestellt.
+ * B2 bricht ab, wenn der Testartikel mit einem Shop (eBay o. a.) verbunden ist; an echte Artikel geht er nie.
+ * Zweck: Grundlage für die Umschaltliste § 25a (USt-Index je Artikel) und das Deaktivieren beendeter eBay-Angebote.
+ */
+
+export const TEST_SKU = "LEC-TEST";
+const KEY = "billbee.apitests";
+
+export interface ApiTestStep {
+  name: string;
+  /** true = bestanden, false = fehlgeschlagen, null = nur Hinweis. */
+  ok: boolean | null;
+  detail: string;
+}
+
+export interface ApiTestRun {
+  id: "B1" | "B2";
+  at: string;
+  ok: boolean;
+  steps: ApiTestStep[];
+}
+
+export type ApiTestResults = Partial<Record<"B1" | "B2", ApiTestRun>>;
+
+type Json = Record<string, unknown>;
+
+interface TestArticle {
+  id: number;
+  title: string;
+  vatIndex: number | null;
+  deactivated: boolean | null;
+  stock: number | null;
+  shops: string[];
+}
+
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Liste der änderbaren Felder; Billbee liefert sie je nach Version als Array oder als Objekt (in `Data` oder direkt). */
+export function patchableFieldNames(raw: unknown): string[] | null {
+  const data = raw && typeof raw === "object" && "Data" in (raw as Json) ? (raw as Json).Data : raw;
+  if (Array.isArray(data)) return data.map((x) => (typeof x === "string" ? x : String((x as Json)?.Name ?? (x as Json)?.Field ?? JSON.stringify(x))));
+  if (data && typeof data === "object") {
+    const vals = Object.values(data as Json);
+    return vals.every((v) => typeof v === "string") && vals.length ? (vals as string[]) : Object.keys(data as Json);
+  }
+  return null;
+}
+
+/** Shops, mit denen ein Artikel verbunden ist (Billbee `Sources`); eine reine Billbee-/Handquelle zählt nicht. */
+export function shopsOf(p: Json): string[] {
+  const sources = Array.isArray(p.Sources) ? (p.Sources as Json[]) : [];
+  const out: string[] = [];
+  for (const s of sources) {
+    const name = String(s.Source ?? s.ApiAccountName ?? "").trim();
+    const account = String(s.ApiAccountName ?? s.ApiAccountId ?? "").trim();
+    if (!name && !account) continue;
+    if (/^(billbee|manuell|manual)$/i.test(name) && !account) continue;
+    out.push(name || account);
+  }
+  return out;
+}
+
+function toArticle(p: Json): TestArticle {
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+  const titles = Array.isArray(p.Title) ? (p.Title as Json[]) : [];
+  return {
+    id: Number(p.Id),
+    title: String(titles[0]?.Text ?? p.Title ?? ""),
+    vatIndex: num(p.VatIndex),
+    deactivated: typeof p.IsDeactivated === "boolean" ? p.IsDeactivated : null,
+    stock: num(p.StockCurrent),
+    shops: shopsOf(p),
+  };
+}
+
+/** Testartikel per SKU; `null`, wenn es ihn nicht gibt. */
+export async function loadTestArticle(client: BillbeeClient): Promise<TestArticle | null> {
+  try {
+    const res = await client.get<Json>(`/products/${encodeURIComponent(TEST_SKU)}`, { lookupBy: "sku" });
+    const data = (res?.Data ?? null) as Json | null;
+    if (!data || data.Id == null) return null;
+    return toArticle(data);
+  } catch (e) {
+    if (e instanceof BillbeeError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+const describe = (a: TestArticle) =>
+  `Billbee-ID ${a.id}, USt-Index ${a.vatIndex ?? "?"}, ${a.deactivated ? "deaktiviert" : "aktiv"}, Bestand ${a.stock ?? "?"}${a.shops.length ? `, verbunden mit: ${a.shops.join(", ")}` : ", mit keinem Shop verbunden"}`;
+
+/** B1: nur lesen. */
+export async function runB1(client: BillbeeClient, now: Date = new Date()): Promise<ApiTestRun> {
+  const steps: ApiTestStep[] = [];
+  let fields: string[] | null = null;
+  try {
+    fields = patchableFieldNames(await client.get<unknown>("/products/PatchableFields"));
+    steps.push({ name: "Liste der änderbaren Artikelfelder", ok: fields !== null, detail: fields ? fields.join(", ") : "Antwort von Billbee nicht lesbar" });
+  } catch (e) {
+    steps.push({ name: "Liste der änderbaren Artikelfelder", ok: false, detail: msg(e) });
+  }
+  if (fields) {
+    const has = (f: string) => fields!.some((x) => x.toLowerCase() === f.toLowerCase());
+    steps.push({ name: "USt-Index (VatIndex) änderbar", ok: has("VatIndex"), detail: has("VatIndex") ? "ja: Umschalten 0 % / 19 % je Artikel möglich" : "nicht in der Liste" });
+    steps.push({ name: "„deaktiviert“ (IsDeactivated) änderbar", ok: has("IsDeactivated"), detail: has("IsDeactivated") ? "ja" : "nicht in der Liste" });
+  }
+  try {
+    const a = await loadTestArticle(client);
+    if (!a) steps.push({ name: `Testartikel ${TEST_SKU}`, ok: null, detail: `nicht gefunden: in Billbee einen Artikel mit SKU ${TEST_SKU} anlegen (ohne Shop-Verbindung, Bestand 5, USt 19 %), dann B2` });
+    else if (a.shops.length) steps.push({ name: `Testartikel ${TEST_SKU}`, ok: false, detail: `${describe(a)}. B2 läuft nur ohne Shop-Verbindung.` });
+    else steps.push({ name: `Testartikel ${TEST_SKU}`, ok: true, detail: describe(a) });
+  } catch (e) {
+    steps.push({ name: `Testartikel ${TEST_SKU}`, ok: false, detail: msg(e) });
+  }
+  return { id: "B1", at: now.toISOString(), ok: steps.every((s) => s.ok !== false), steps };
+}
+
+/** B2: schreibt nur am Testartikel und stellt den Anfangsstand wieder her. */
+export async function runB2(client: BillbeeClient, now: Date = new Date()): Promise<ApiTestRun> {
+  const steps: ApiTestStep[] = [];
+  const done = (): ApiTestRun => ({ id: "B2", at: now.toISOString(), ok: steps.length > 0 && steps.every((s) => s.ok !== false), steps });
+
+  let start: TestArticle | null;
+  try {
+    start = await loadTestArticle(client);
+  } catch (e) {
+    steps.push({ name: "Testartikel lesen", ok: false, detail: msg(e) });
+    return done();
+  }
+  if (!start) {
+    steps.push({ name: "Testartikel lesen", ok: false, detail: `kein Artikel mit SKU ${TEST_SKU} in Billbee` });
+    return done();
+  }
+  if (start.shops.length) {
+    steps.push({ name: "Sicherheitsprüfung", ok: false, detail: `Testartikel ist mit ${start.shops.join(", ")} verbunden; B2 schreibt nur an einem Artikel ohne Shop. Nichts geändert.` });
+    return done();
+  }
+  steps.push({ name: "Anfangsstand", ok: true, detail: describe(start) });
+  const id = start.id;
+  const read = async () => {
+    const a = await loadTestArticle(client);
+    if (!a) throw new Error("Testartikel nach dem Schreiben nicht mehr lesbar");
+    return a;
+  };
+  const patch = (fields: Json) => client.send<Json>("PATCH", `/products/${id}`, fields);
+
+  // 1. USt-Index: auf 0 (keine Umsatzsteuer) und auf 1 (voller Satz), jeweils zurücklesen.
+  for (const v of [0, 1]) {
+    try {
+      await patch({ VatIndex: v });
+      const a = await read();
+      steps.push({ name: `USt-Index auf ${v} setzen`, ok: a.vatIndex === v, detail: `gelesen: ${a.vatIndex ?? "?"}` });
+    } catch (e) {
+      steps.push({ name: `USt-Index auf ${v} setzen`, ok: false, detail: msg(e) });
+    }
+  }
+  // 2. Deaktivieren und wieder aktivieren.
+  for (const v of [true, false]) {
+    const label = v ? "deaktivieren" : "wieder aktivieren";
+    try {
+      await patch({ IsDeactivated: v });
+      const a = await read();
+      steps.push({ name: label, ok: a.deactivated === v, detail: `gelesen: ${a.deactivated === null ? "?" : a.deactivated ? "deaktiviert" : "aktiv"}` });
+    } catch (e) {
+      steps.push({ name: label, ok: false, detail: msg(e) });
+    }
+  }
+  // 3. Bestand um 2 senken (absoluter Wert per SKU).
+  const target = Math.max(0, (start.stock ?? 0) - 2);
+  try {
+    await client.send<Json>("POST", "/products/updatestock", { Sku: TEST_SKU, NewQuantity: target, Reason: "LEC Prüflauf B2" });
+    const a = await read();
+    steps.push({ name: `Bestand auf ${target} setzen`, ok: a.stock === target, detail: `gelesen: ${a.stock ?? "?"}` });
+  } catch (e) {
+    steps.push({ name: `Bestand auf ${target} setzen`, ok: false, detail: msg(e) });
+  }
+  // 4. Anfangsstand wiederherstellen und prüfen.
+  try {
+    const back: Json = {};
+    if (start.vatIndex !== null) back.VatIndex = start.vatIndex;
+    if (start.deactivated !== null) back.IsDeactivated = start.deactivated;
+    if (Object.keys(back).length) await patch(back);
+    if (start.stock !== null) await client.send<Json>("POST", "/products/updatestock", { Sku: TEST_SKU, NewQuantity: start.stock, Reason: "LEC Prüflauf B2 zurück" });
+    const a = await read();
+    const same = a.vatIndex === start.vatIndex && a.deactivated === start.deactivated && a.stock === start.stock;
+    steps.push({ name: "Anfangsstand wiederhergestellt", ok: same, detail: describe(a) });
+  } catch (e) {
+    steps.push({ name: "Anfangsstand wiederhergestellt", ok: false, detail: `${msg(e)}. Bitte den Testartikel in Billbee prüfen.` });
+  }
+  return done();
+}
+
+export async function loadApiTestResults(prisma: PrismaClient): Promise<ApiTestResults> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
+  if (!row) return {};
+  try {
+    return JSON.parse(row.value) as ApiTestResults;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveApiTestRun(prisma: PrismaClient, run: ApiTestRun): Promise<ApiTestResults> {
+  const all = { ...(await loadApiTestResults(prisma)), [run.id]: run };
+  const value = JSON.stringify(all);
+  await prisma.appSetting.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value } });
+  return all;
+}
