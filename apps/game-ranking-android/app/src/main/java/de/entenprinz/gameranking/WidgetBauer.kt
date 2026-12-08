@@ -15,7 +15,8 @@ enum class Art { HALB, GANZ }
  * Baut die beiden Widgets im Look des Mockups „Game Ranking Widgets (S25 Ultra)“ (Chris 06.12.2026), ohne eigene Top 3.
  * Halbe Seite: Releases mit Datumsblock, Deals mit Prozent-Abzeichen. Ganze Seite: mit Covern und „Game Ranking öffnen“.
  * Jede Zeile ist eine eigene RemoteViews und damit einzeln antippbar:
- * Release → Steam-Seite, Deal → Key-Angebot, ⋯ → Menü (im Game Ranking öffnen, 7 Tage ausblenden).
+ * Release → Steam-Seite; Deal: Name/Cover → Steam-Seite, Preis (halbe Seite auch Rabatt) → Key-Angebot (Chris 08.12.2026);
+ * ⋯ → Menü (im Game Ranking öffnen, 7 Tage ausblenden).
  */
 object WidgetBauer {
     const val AKTUALISIEREN = "de.entenprinz.gameranking.AKTUALISIEREN"
@@ -116,8 +117,11 @@ object WidgetBauer {
             } else {
                 z.setTextViewText(R.id.unter, Text.verbinde(Text.durchgestrichen(Text.eur(d.steam)), " · " + d.haendler))
             }
-            val ziel = d.link ?: "https://store.steampowered.com/app/${d.appid}/"
-            z.setOnClickPendingIntent(R.id.zeile, link(c, ziel, code(art, widgetId, 50 + i)))
+            val steam = "https://store.steampowered.com/app/${d.appid}/"
+            val ziel = d.link ?: steam
+            z.setOnClickPendingIntent(R.id.zeile, link(c, steam, code(art, widgetId, 50 + i)))
+            z.setOnClickPendingIntent(R.id.preis_block, link(c, ziel, code(art, widgetId, 90 + i)))
+            if (!ganz) z.setOnClickPendingIntent(R.id.abzeichen, link(c, ziel, code(art, widgetId, 110 + i)))
             z.setOnClickPendingIntent(R.id.mehr, menue(c, code(art, widgetId, 70 + i), "d", d.appid, d.name,
                 Text.eur(d.key) + " bei " + d.haendler + " statt " + Text.eur(d.steam) + " auf Steam", ziel))
             v.addView(R.id.liste_deals, z)
