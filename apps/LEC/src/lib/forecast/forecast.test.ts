@@ -306,10 +306,20 @@ describe("Umsatzsteuer ab 2027 (19 % auf alles)", () => {
     expect(zahllast(0, 0, 0, 0, { ...s, entnahme: 100 })).toBeCloseTo(19, 6);
     expect(zahllast(0, 1190, 0, 0, { ...s, vstWE: 100 })).toBeCloseTo(-190, 6);
   });
-  it("Forecast 2027: Zahllast etwa 7 bis 9 % vom Umsatz", () => {
-    const t = totals(model().rows[2027]);
+  it("Forecast 2027 ohne Differenzbesteuerung (19 % auf alles, Einkauf 50 % mit Rechnung): Zahllast etwa 7 bis 9 % vom Umsatz", () => {
+    const t = totals(buildModel(SEED_ALT, { ...DEFAULT_SETTINGS, diff: 0, vstWE: 50 }, ADJ_ALT).rows[2027]);
     expect(t.Zl / t.U).toBeGreaterThan(0.07);
     expect(t.Zl / t.U).toBeLessThan(0.09);
+  });
+  it("zwei Töpfe (Chris 08.12.2026): der private Einkauf mindert die Steuer um 19/119 seines Werts", () => {
+    // 2.380 € Umsatz, 1.000 € Einkauf, davon 42 % mit Rechnung: privat 580 € → 19/119 × 580 weniger als ohne § 25a
+    const ohne = zahllast(2380, 1000, 0, 0, { ...s, vstWE: 42 });
+    const mit = zahllast(2380, 1000, 0, 0, { ...s, vstWE: 42, diff: 1 });
+    expect(ohne - mit).toBeCloseTo((19 / 119) * 580, 6);
+    const tMit = totals(model().rows[2027]);
+    const tOhne = totals(buildModel(SEED_ALT, { ...DEFAULT_SETTINGS, diff: 0 }, ADJ_ALT).rows[2027]);
+    expect(tMit.Zl).toBeLessThan(tOhne.Zl);
+    expect(tOhne.Zl - tMit.Zl).toBeCloseTo((19 / 119) * tMit.WE * 0.58, 0);
   });
 });
 
@@ -462,7 +472,7 @@ describe("F6: Seed-Korrekturen einmalig und nur bei altem Seed-Wert", () => {
     expect(set.qPV).toBe(11.5);
     expect(set.auf).toBe(80);
     expect(set.g27).toBe(3);
-    expect(state.app.get("forecast.seedVersion")).toBe("3");
+    expect(state.app.get("forecast.seedVersion")).toBe("4");
   });
   it("Handeintrag (1.500 €) und eigener Porto-Wert (12 %) werden nie überschrieben", async () => {
     const { state, prisma } = neuePrisma(1500, 12, 100);
