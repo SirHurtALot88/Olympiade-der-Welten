@@ -378,7 +378,11 @@ const CFG = {
    {k:'pvp',name:'PvP gegen Menschen',gewicht:18},
    {k:'lang',name:'Sehr lange RPGs (Ermüdung ab 60–70 h)',gewicht:8},
    {k:'sandbox',name:'Sandbox ohne roten Faden',gewicht:10},
-   {k:'crunch',name:'System-Crunch, der die Story begräbt',gewicht:8}],
+   {k:'crunch',name:'System-Crunch, der die Story begräbt',gewicht:8},
+   /* Chris 08.12.: aus den Forecast-Ablehnungen (je 3 bis 4 Ablehnungen, kein Gegenbeispiel bzw. „Seicht“ nur leicht) */
+   {k:'plattform2d',name:'2D-Plattformer und Metroidvanias',gewicht:12},
+   {k:'jobsim',name:'Job- und Berufs-Simulatoren',gewicht:12},
+   {k:'seicht',name:'Zu seicht, keine Tiefe',gewicht:6}],
   fit:{basis:55,steamSchwelle:70,steamAbzug:10},
   lernregeln:[
    {kat:'p',merkmal:'pixel',richtung:-1,text:'Präsentation bei Pixel- oder niedlicher Optik'},
@@ -513,6 +517,14 @@ function persist(id,patch){
     .then(()=>setSave('gespeichert'),e=>{setSave('Fehler beim Speichern');toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));});
   wq.set(id,p);return p;}
 let profT=null;
+/* Einmalige Profil-Updates (Chris 08.12.: „Sag wenn der Forecast damit aktualisiert ist“): neue Dealbreaker aus dem Start-Profil
+   ergänzen, die im gespeicherten Profil noch fehlen, und Pixel-Optik von 13 auf 10 senken (Blood of Rome abgehakt,
+   Songs of Conquest und Time Walker gern gespielt). Läuft je Schritt nur einmal (profil.updates). */
+const PROFIL_UPDATES=[['2026-12-08-forecast-muster',P=>{for(const x of CFG.profilStart.dealbreaker)if(!P.dealbreaker.some(y=>y.k===x.k))P.dealbreaker.push({...x});
+  const px=P.dealbreaker.find(y=>y.k==='pixel');if(px&&px.gewicht>10)px.gewicht=10;}]];
+function profilNachziehen(){const P=D.profil;P.updates=Array.isArray(P.updates)?P.updates:[];let neu=false;
+  for(const [id,fn] of PROFIL_UPDATES)if(!P.updates.includes(id)){fn(P);P.updates.push(id);neu=true;}
+  if(neu)persistProfil();}
 function persistProfil(){if(READONLY||!DB)return;clearTimeout(profT);profT=setTimeout(()=>{setSave('speichert …');
   withRetry(()=>DB.doc('meta/profil').set(JSON.parse(JSON.stringify(D.profil)))).then(()=>setSave('gespeichert'),()=>setSave('Fehler beim Speichern'));},600);}
 async function withRetry(fn){for(let i=0;i<5;i++){try{return await fn();}catch(e){const c=e&&e.code;
@@ -1080,7 +1092,8 @@ let mobilVorher=null;window.addEventListener('resize',()=>{const m=MOBIL();if(mo
 const TAGREGELN=[['rundentaktik',/turn-based|tactical|tactics|rundenbasiert/],['builds',/deckbuild|roguelike|roguelite|arpg|loot|card battler|auto battler|character customization|build/],
   ['begleiter',/party-based|crpg|squad|jrpg/],['manager',/management|manager|tycoon|esports/],['stats',/management|grand strategy|economy|statistic|simulation|sports/],
   ['direktkampf',/action rpg|hack (&|and) slash|souls-?like|action combat|character action/],['sandbox',/sandbox|colony sim|city builder|open world survival/],
-  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/]];
+  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/],
+  ['plattform2d',/2d platformer|metroidvania|side scroller|precision platformer/],['jobsim',/job simulator|hobby sim/],['seicht',/minimalist|hyper casual|clicker/]];
 const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGREGELN.filter(([,rx])=>rx.test(s)).map(([k])=>k);};
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
@@ -1602,6 +1615,7 @@ async function boot(){
     clearTimeout(slow);
     const have=new Map(gs.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
     if(prof.exists){const p=JSON.parse(JSON.stringify(prof.data()));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),p);}
+    profilNachziehen();
     D.log=lg.docs.map(d=>d.data());
     const sv=sy.exists?sy.data():null;
     if(file&&(!sv||String(sv.version)<String(file.version))){
