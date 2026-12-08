@@ -1538,6 +1538,7 @@ async function steamAktualisieren(id,still){const g=game(id);if(!g||!g.steam||!g
 async function alleSteam(){const l=aktiv().filter(g=>g.steam&&g.steam.appid);let ok=0;
   for(const [i,g] of l.entries()){state.busy._steam=`${i+1} / ${l.length}`;const b=$('#steamAlle');if(b)b.textContent=`Aktualisiere ${i+1} / ${l.length} …`;
     if(await steamAktualisieren(g.id,true))ok++;await sleep(900);}
+  if(ok&&DB&&!READONLY){try{await withRetry(()=>DB.doc('meta/steamstand').set({stand:new Date().toISOString(),ok,gesamt:l.length}));D.stand=new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});$('#stand').textContent=D.stand;}catch(e){}}
   delete state.busy._steam;toast(`Steam-Daten für ${ok} von ${l.length} Spielen aktualisiert`);render();}
 
 /* ============================ NEUES SPIEL ============================ */
@@ -1756,6 +1757,8 @@ async function boot(){
   }catch(e){clearTimeout(slow);setSave('Fehler beim Laden');
     $('#banner').innerHTML=`<p class="banner">Die gespeicherten Daten konnten nicht geladen werden (${esc(e&&e.code||e&&e.message||e)}). Lade die Seite später neu.</p>`;
     if(file){D.spiele=file.spiele;D.stand=file.stand;}READONLY=true;}
+  /* Server frischt die Steam-Daten der Rankingspiele täglich auf (meta/steamstand, Chris 08.12.); oben steht dann dieses Datum */
+  if(DB){try{const m=await DB.doc('meta/steamstand').get();if(m.exists&&m.data().stand)D.stand=new Date(m.data().stand).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});}catch(e){}}
   booted=true;$('#stand').textContent=D.stand;render();sprungAusAdresse();}
 renderTabs();boot();
 
