@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { MarktZeile } from "@/lib/report/marktZeilen";
 import { eur, pctText, sgn } from "./heuteFormat";
 import type { VkStatus } from "./useVkUebernehmen";
+import { ArtikelLink } from "./HeuteArtikel";
 
 /** Kartenbild 59×86 aus `/api/article-image/<id>`, ohne Bild eine neutrale Platzhalter-Kachel. */
 export function KartenBild({ id, version, className }: { id: string; version: string | null; className?: string }) {
@@ -52,9 +52,8 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
         <span className="hx-unter">{z.grund}</span>
       </>
     );
-  const href = `/sortiment?artikel=${encodeURIComponent(z.articleId)}`;
   const aktion = z.pruefen ? (
-    <Link className="hx-btn hx-warnbtn" href={href}>Zuordnung prüfen</Link>
+    <ArtikelLink className="hx-btn hx-warnbtn" id={z.articleId} title="öffnet den Artikel zum Prüfen der Zuordnung">Zuordnung prüfen</ArtikelLink>
   ) : ok ? (
     <span className="hx-btn hx-fertig">✓ übernommen</span>
   ) : anders && onVk ? (
@@ -69,7 +68,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       <input className="hx-chk" type="checkbox" title="Abhaken = 7 Tage Ruhe" aria-label={`${z.name} abhaken`} checked={erledigt} disabled={hakenBusy} style={ohneHaken ? { visibility: "hidden" } : undefined} onChange={(e) => onHaken?.(e.target.checked)} />
       <KartenBild id={z.articleId} version={z.bild} />
       <div className="hx-name">
-        <Link href={href} title="öffnet den Artikel im Sortiment">{z.name}</Link>
+        <ArtikelLink id={z.articleId}>{z.name}</ArtikelLink>
         <small>
           {z.setCode && <span className="hx-code">{z.setCode}</span>}
           {z.rarity ? ` · ${z.rarity}` : ""}

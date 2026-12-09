@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { RennerKarte } from "@/lib/report/marktZeilen";
 import { dm, eur } from "./heuteFormat";
 import { KartenBild } from "./MarktZeileAnsicht";
+import { ArtikelLink } from "./HeuteArtikel";
 
 const ZURUECK_TAGE = 30;
 
@@ -44,7 +45,7 @@ function Karte({ k }: { k: RennerKarte }) {
       <div>
         <div className="hx-titel">
           <div className="hx-name">
-            <Link href={`/sortiment?artikel=${encodeURIComponent(k.id)}`} title="öffnet den Artikel im Sortiment">{k.name}</Link>
+            <ArtikelLink id={k.id}>{k.name}</ArtikelLink>
             <small>{k.setCode && <span className="hx-code">{k.setCode}</span>}{k.rarity ? ` · ${k.rarity}` : ""}</small>
           </div>
           <Monate werte={k.monate} />

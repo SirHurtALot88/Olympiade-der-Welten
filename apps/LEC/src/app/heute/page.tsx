@@ -7,6 +7,7 @@ import { PflichtLeiste } from "@/components/report/PflichtLeiste";
 import { MarktListe } from "@/components/report/MarktListe";
 import { RennerBlock } from "@/components/report/RennerBlock";
 import { MwVerlaufLeiste } from "@/components/report/MwVerlaufLeiste";
+import { HeuteArtikelDrawer } from "@/components/report/HeuteArtikel";
 import "@/components/orders/bestellungen.css";
 import "@/components/report/heute.css";
 import "@/components/report/heute-markt.css";
@@ -53,6 +54,7 @@ export default async function Page() {
 
   return (
     <AppShell title="Heute" subtitle={`${tagLang} · was ansteht: ein Bericht am Morgen statt vieler Meldungen aufs Handy`}>
+      <HeuteArtikelDrawer>
       <div className="bst heute hx">
         {live && markt && lage ? (
           <>
@@ -105,6 +107,7 @@ export default async function Page() {
           </section>
         </div>
       </div>
+      </HeuteArtikelDrawer>
     </AppShell>
   );
 }
