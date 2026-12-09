@@ -90,8 +90,8 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
           <span className="hx-neu">{eur(z.nachher)}</span>
         </span>
         <span className="hx-unter">
-          {z.ek != null && <b className="hx-ek" title="Letzter EK als Vergleich zum Marktwert">EK {eur(z.ek)}</b>}
-          {z.ek != null && " · "}
+          <b className="hx-ek" title={z.ek != null ? "Letzter EK als Vergleich zum Marktwert" : "Kein EK bekannt (weder in Billbee noch bei den Einkäufen)"}>EK {z.ek != null ? eur(z.ek) : "–"}</b>
+          {" · "}
           {z.trend != null ? `Ø 30 ${pctText(z.trend)}` : "kein Ø 30"}
         </span>
       </div>

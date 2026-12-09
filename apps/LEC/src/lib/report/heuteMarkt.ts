@@ -27,6 +27,8 @@ export interface ZeilenKontext {
   rennerIds: ReadonlySet<string>;
   done: DoneMap | undefined;
   today: string;
+  /** Stückpreis des jüngsten Einkaufs je Artikel (Einkäufe), Rückfall für den EK-Vergleich. */
+  letzterEinkauf?: ReadonlyMap<string, number>;
 }
 
 /** EK-Angaben je Artikel aus dem Sortiment, damit der Verlauf denselben Marktwert rechnet wie der Drawer. */
@@ -34,10 +36,11 @@ export function ekAngaben(rows: readonly Pick<HeuteRow, "articleId" | "currentEk
   return new Map(rows.map((r) => [r.articleId, { ek: r.currentEk ?? null, avgEk: r.market?.avgEk ?? null, faktor: r.market?.conditionFactor ?? 1 }]));
 }
 
-/** Letzter EK als Vergleichswert neben dem Marktwert: Artikelstamm-EK, sonst der aus den Verkäufen. */
-const letzterEk = (row: HeuteRow | undefined): number | null => {
-  const v = row?.currentEk != null && row.currentEk > 0 ? row.currentEk : row?.market?.lastEk ?? null;
-  return v != null && v > 0 ? v : null;
+/** Letzter EK als Vergleichswert neben dem Marktwert: Artikelstamm-EK, sonst der jüngste Einkauf, sonst der aus den Verkäufen. */
+export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined): number | null => {
+  const kandidaten = [row?.currentEk, einkauf, row?.market?.lastEk];
+  for (const v of kandidaten) if (v != null && v > 0) return v;
+  return null;
 };
 
 function safeCm(row: HeuteRow): string | null {
@@ -77,7 +80,7 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     pruefen: a.pruefen,
     vk: price,
     vorschlag,
-    ek: letzterEk(row),
+    ek: letzterEk(row, ctx.letzterEinkauf?.get(a.articleId)),
     cm: row ? safeCm(row) : null,
     grund,
     renner: ctx.rennerIds.has(a.articleId) || (!!row && isRenner({ paceMonth: row.perMonth ?? null, coverMonths: row.stockMonthsCover })),
@@ -135,7 +138,11 @@ export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: Don
   const gecheckt = new Map(Object.entries(done ?? {}).filter(([k, d]) => k.startsWith("markt:") && d.kind === "markt").map(([k, d]) => [k.slice("markt:".length), d.day] as const));
   const { tage: verlauf, kurven, gesammelt } = await loadMwVerlaufDaten(prisma, now, MW_SAMMEL_TAGE, ekAngaben(sortiment.rows), gecheckt);
   const renner = rennerFuerSeite(rennerAlle, now.getTime());
-  const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today };
+  // Jüngster Einkauf je Artikel der Liste (Chris 09.12.: „sehe keinen letzten EK“, wenn der Billbee-EK fehlt).
+  const ids = [...new Set([...gesammelt.map((g) => g.articleId), ...verlauf.flatMap((t) => t.aenderungen.map((x) => x.articleId))])];
+  const einkaeufe = ids.length ? await prisma.purchase.findMany({ where: { articleId: { in: ids }, unitEk: { gt: 0 } }, orderBy: { date: "desc" }, distinct: ["articleId"], select: { articleId: true, unitEk: true } }) : [];
+  const letzterEinkauf = new Map(einkaeufe.map((e) => [e.articleId, e.unitEk]));
+  const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today, letzterEinkauf };
   const nachEuro = (l: MarktZeile[]) => l.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));
   const kacheln = tageLeiste(verlauf, today);
   const tage: HeuteTag[] = kacheln.map((k) => ({ ...k, zeilen: nachEuro((verlauf.find((t) => t.day === k.day)?.aenderungen ?? []).map((a) => baueMarktZeile(a, ctx))) }));
