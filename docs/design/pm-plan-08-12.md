@@ -138,6 +138,7 @@ Durch die vielen parallelen Agenten ist nach heutigem Stand nichts verloren gega
 - **Spieltagswertung:** „U“ (Unentschieden) gelb einfärben (S grün, N rot bleiben).
 - **Gewichtheben („normales“) und Wettessen:** komplettes optisches Rework; beim Wettessen passiert optisch bisher nichts. Am Samstag erst Brainstorming mit Chris, dann Mockup.
 - **Spieltagswertung zwischen D1 und D2:** Nach D1 stehen Gesamt, Rang (#) und Saison-Rang nur als Schloss bzw. „–“ da. Chris: „hier standardmäßig auch das ergebnis zeigen, also das 3:0 z. B.“ Gemeint ist vermutlich der Zwischenstand nach den bereits gespielten Disziplinen (Gesamt und Rang vorläufig), nicht erst nach dem Abpfiff der letzten. Lesart am Samstag kurz mit Chris bestätigen.
+- **Basketball 1v1 als neues Format (Konzept):** 1v1 nach normalen Streetball-Regeln auf einen Korb, mit Steals, Blocks, Moves, Würfen und Dunks. Ausarbeiten als Format-Variante neben 5v5 und Shootout (`FORMAT_VARIANTEN`), Solo-Wertung (Duelle zählen). Zuerst Fable-Konzept mit Mockup, Balancing erst im End-Lauf.
 
 ## 6. Reihenfolge am Samstag
 
