@@ -99,3 +99,31 @@ Alles davon.
   - Keine zufälligen Zahlen über den Köpfen.
   - Position, Zeit und Rückstand stehen in einer sauberen Tabelle bzw. Einblendung, wie bei der **Formel 1**.
   - Man weiß jederzeit, wo man steht (Führende und eigene Position), auch wenn die Kamera einem einzelnen Spieler folgt.
+
+## Block 2: Spieler und Stars (09.12.)
+
+1. **Superstar erkennen:** alles davon.
+   - **c)** Ruhmeshalle und Rekordbuch je Disziplin, auf jeden Fall.
+   - **d)** Die Welt reagiert (Marktwert, Fans, Sponsoren, Respekt oder Angst der Gegner): „cool“.
+   - **b)** Eigener Auftritt in der Arena (Einlauf, Jubel, Spotlight) und **a)** Beinamen durch Erfolge: „hat auch Style“.
+2. **Persönlichkeit auf dem Feld:** a) Verhalten, b) Sprechblasen-Sprüche und c) Kommentator mit schwarzem Humor im Log, **alles drei**. „Das ist genau das, was ich will.“
+3. **Wohl der Spieler:**
+   - Zählen sollen: Spielzeit, Verhältnis zu GM und Kapitän, Teamerfolg, Verletzungsangst.
+   - **Gehalt im Vergleich zu Mitspielern und zur Liga.**
+   - Das hilft auch beim Balancing: Böse Teams wie die Hell Raisers (Spieler mit hohem Will u. a.) müssen über die Modifikatoren im Verhältnis teurere Gehälter zahlen als gute Teams.
+4. **Beziehungen im Kader:** „Ja, mega.“ Freundschaften und Feindschaften unter Teamkollegen mit Wirkung, z. B. schützt ein Aggro-Spieler eher einen Kollegen.
+   - Chris' Bild: Ein langsamer Spieler im Time Trial wird überholt und tackelt den Gegner, weil ein schneller Teamkollege gleich hinter ihm startet und überholen kann.
+   - Team gegen Team sowieso.
+5. **Karrieren:** **kein Alter**, auch nicht geplant. **a)** Spieler gehen per Transfer.
+   - Ehemalige, auch aus anderen Teams oder nach Seasons, können sich zu früheren Teams äußern (Legenden-Nachrichten).
+   - Denkbar: Je nach Charakter sagt ein Spieler nach ein paar Seasons „ich mache 1–2 Seasons Pause“.
+     - Offen: wie man das kennzeichnet, damit es nicht wie ein Bug wirkt.
+     - Es darf nie die halbe Liga plötzlich inaktiv sein.
+6. **Team-Identität:** Vieles davon ist wichtig, auch ein fester Spielstil, den die KI befolgt (Giants brutal, Peaches mit miesen Tricks).
+   - Es gibt schon viel, nur noch nicht als Teamprofil zusammengeschrieben:
+     - Team-Ratings, Board Confidence, Schwerpunkte (Speed, Power …)
+     - Vorgaben im Picker, welche Traits ein Team mag oder hasst
+     - Rassen- und Klassenvorlieben (`data/source/team-identities.json`, `team-fit-matrix.json`)
+     - Logos
+   - Hymnen hat Chris für fast alle Teams mit Suno gebaut. Sie müssen nicht ins Spiel.
+7. **Lore und Texte:** **b)** einmal eine große Textbibliothek je Team und Spieler erzeugen, dann fest im Spiel. **a)** Textbausteine nur als Einstieg zum Testen. **c)** live per KI kommt **nicht in Frage** (laufende API-Kosten).
