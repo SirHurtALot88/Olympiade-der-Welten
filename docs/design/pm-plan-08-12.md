@@ -119,6 +119,16 @@ Samstag, direkt nach Schritt 0 (Wächter):
   - Kosten messen, dann hochrechnen. Faustregel heute: 1 Generation je Richtung, 3 Richtungen (W gespiegelt), also etwa 3 je Animation und Figur. 10 Animationen × 30 Figuren ≈ 900 Generationen, plus fehlende Standfiguren.
   - Bei 5000 im Monat (davon höchstens 1200 für GMs, Sponsoren, Items) reicht das für rund 120 Figuren mit 10 Animationen im Monat.
 
+### Spiel-Bibel: Kern und Leitplanke (Chris, 09.12. spätabends)
+
+- **Korrektur Kern:** Olympiade der Welten ist ein **Fantasy-Sport-Manager mit Auto-Battling**, kein reines Sportspiel. „Wie ein Football-Manager in brutal, mit Multiplayer, mit Auto-Battling“. Was man sieht und was ausgeführt wird, ist wie bei **Teamfight Manager**; Ziel: mit dem Team an die Spitze. Eigener Stil und eigene Optik, **Dark Fantasy**. Vorbilder: Teamfight Manager (Hauptvorbild), Mean Ugly Dirty Sports.
+- **Interview läuft ab sofort im Chat** (Chris: Reden kostet wenig). Antworten wörtlich sammeln; daraus wird die Bibel.
+- **Bibel kurz halten:** `docs/design/spiel-bibel.md`, höchstens ca. 150 Zeilen. Kern (5 Sätze) als Einzeiler-Block in CLAUDE.md.
+- **Wächter für die Vision:**
+  - Bei Konzept-, Design- und Disziplin-Aufträgen (Fable-Konzepte, Disziplin-Bau, Mockups) muss das Briefing auf die Bibel verweisen. Der Agenten-Wächter prüft das bei Fable und bei Beschreibungen mit Disziplin- oder Konzept-Bezug.
+  - Bugfixes und kleine Teilaufträge brauchen die Bibel nicht.
+  - Der PM kennt die Bibel immer, sie wird beim Sitzungsstart als Kurzfassung angezeigt.
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
