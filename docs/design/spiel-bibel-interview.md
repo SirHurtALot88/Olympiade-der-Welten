@@ -347,3 +347,12 @@ Alles davon.
    - Offen: Aufteilung bei 5v5 bzw. 3v3 (PM schlägt eine Paarung vor).
    - In der Team-Variante wird aufsummiert (z. B. gewonnene Sätze bzw. Spiele).
    - Dreck: zerschmetterte Schläger, Beschimpfungen; **Schläger werfen** als Asset.
+
+- **Kommentatoren, Haupt-Duo (09.12.):** Chris ist unsicher, ob Brutus als Gegenpart zu Vex zu langweilig ist. Vex wäre die Hauptkommentatorin, Brutus der gutmütige, ruhige Part.
+  - **PM-Empfehlung: zuerst Gorrak + Silas.**
+    - Zwei sehr verschiedene, gut unterscheidbare Stimmen.
+    - Silas als Showmaster führt (Namen, Ansagen, Sponsoren-Werbung als Running Gag).
+    - Gorrak liefert die Gewalt-Expertise. Passt zu den Kampf-Disziplinen und zum Pilot TDM.
+    - Sarkasmus (Vex) ist für Text und Sprachsynthese am schwersten zu treffen. Deshalb Vex + Brutus als zweites Duo, wenn der Stimmtest zeigt, dass Ironie trägt.
+  - **Brutus aufwerten:** Er wird der Statistik- und Herz-Typ, mit Rekorden, „sein dritter Titel“ und Karrieren. Er ist rührselig, weint bei Verletzungen und nennt alle „mein Freund“. Damit hat er eine Funktion, die die Kommentare ohnehin brauchen.
+  - Entscheidung durch Chris offen.
