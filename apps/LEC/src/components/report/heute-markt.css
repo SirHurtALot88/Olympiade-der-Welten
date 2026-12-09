@@ -78,7 +78,11 @@
 .hx-row > .hx-mw { grid-area: mw; }
 .hx-row > .hx-diff { grid-area: diff; }
 .hx-row > .hx-vk { grid-area: vk; }
-.hx-row > .hx-act { grid-area: act; text-align: right; }
+.hx-row > .hx-act { grid-area: act; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.hx-gecheckt { font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.hx-gecheckt:hover:not(:disabled) { color: var(--good, #2fb37a); border-color: var(--good, #2fb37a); }
+.hx-gecheckt.an { color: var(--good, #2fb37a); border-color: var(--good, #2fb37a); }
+.hx-gecheckt:disabled { opacity: .5; cursor: default; }
 .hx-row > .hx-spark { grid-area: spark; display: none; }
 .hx-name a { font-weight: 650; text-decoration: none; color: inherit; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hx-name a:hover { text-decoration: underline; }
@@ -186,6 +190,7 @@
   .hx-row > .hx-mw .hx-paar, .hx-row > .hx-vk .hx-paar { justify-content: flex-start; }
   .hx-row > .hx-mw .hx-unter, .hx-row > .hx-vk .hx-unter, .hx-passt { text-align: left; }
   .hx-row > .hx-act .hx-btn { display: block; text-align: center; padding: 8px; }
+  .hx-row > .hx-act { align-items: stretch; }
   .hx-row > .hx-stk { display: flex; gap: 5px; align-items: baseline; justify-content: center; }
 }
 @media (max-width: 700px) {
