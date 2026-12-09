@@ -79,6 +79,26 @@ Vorschlag (Antwort an Chris 09.12., ab Samstag ausarbeiten):
 4. **Pilot TDM** (reinste Form), dann Fechten/Kampf, Basketball (Defense, Steal, Rebound, Block), Staffel/Bahn (Rempler), Football. Chris bekommt früh kurze Videos zu sehen.
 5. **Animations-Baukasten statt aller Figuren:** wenige wiederverwendbare Posen (Nahkampfschlag, Schuss/Zauber, Treffer, Niederschlag, Schubsen, Abwehr/Arme hoch, Klettern, Steal/Rebound). Nur für die ca. 100 aktiven bzw. bekannten Charaktere, in Monatsschüben mit freiem Guthaben. Jeder Schub mit Kostenschätzung zur Chris-Freigabe.
 
+### Vision behalten und durchsetzen (Chris, 09.12.)
+
+Chris: „du musst mir sagen können, wie du es schaffst, das zu behalten und als Projektmanager auch durchzudrücken … dass wir so Guardrails haben … ob es Sinn macht, eine Fragerunde zu machen, dass du mich Dinge fragst zu den Disziplinen mit Handlungsvorschlägen aus anderen Spielen.“ Ziel: Es soll richtig Spaß machen, auch allein gegen die KI. Welt, Charaktere und Teams stehen im Mittelpunkt (seit über 20 Jahren Chris' Projekt). Dazu kommt minimale Interaktion mit dem eigenen Team während der Disziplin.
+
+Samstag, direkt nach Schritt 0 (Wächter):
+1. **Vision-Interview:** in Blöcken. Allgemein: Welt, Rivalitäten, Spaß solo gegen die KI, Eingriffe während des Spiels, Muss-/Nie-Listen. Danach je Disziplin Fragen mit 2–3 konkreten Vorschlägen aus Vorbildern (Mean Ugly Dirty Sports, Blood Bowl, Speedball 2, Teamfight Manager, NBA Jam, Mario Strikers u. a.). Chris wählt oder korrigiert.
+2. **Ergebnis:**
+   - `docs/design/leitbild-dreckiger-sport.md` (Design-Bibel)
+   - 20 Disziplin-Steckbriefe: Fantasie, was man sieht, was der Spieler entscheidet, Dreck-Elemente, Rollen, „berechnet wird, was man sieht“
+   - Chris nimmt beides einmal ab.
+3. **Guardrails:**
+   - Leitbild-Kern (3–5 Sätze) in CLAUDE.md; das Leitbild ist Pflichtlektüre im Agenten-Briefing für jede Disziplin-Aufgabe.
+   - Konzept-Tor: Ohne erfüllte Steckbrief-Checkliste wird kein Konzept vorgelegt.
+   - Phasen-Schalter: In der Konzeptphase meldet der Wächter jeden Messlauf (rho, Pp, Dauer) als Verstoß.
+   - Konzeptänderungen nur über Chris, mit Datum im Steckbrief. Agenten ändern kein Konzept eigenmächtig.
+   - „Fertig“ nur nach Chris' Abnahme mit Video.
+   - Ein Vision-Board (20 Disziplinen × Kriterien) zeigt den Stand auf einen Blick.
+   - Der wöchentliche Prüfer prüft auch die Vision-Kriterien.
+   - Wenn Chris unzufrieden ist: zuerst die Leitplanke reparieren, dann das Symptom.
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
