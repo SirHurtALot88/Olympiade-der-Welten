@@ -10,6 +10,7 @@ import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
+import { EbayPreisSetzen } from "./EbayPreisSetzen";
 import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
 import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
 import { stepLine } from "@/lib/pricing/priceStep";
@@ -963,11 +964,12 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
   const cmHint = cardmarketHint(row);
   return (
     <div className="bd-dt-actions">
-      {l.revise && (
-        <a className="chip bd-dt-primary" href={l.revise} target="_blank" rel="noopener noreferrer" title="Öffnet das Bearbeiten-Formular des Angebots bei eBay.">
-          Preis ändern ↗
-        </a>
-      )}
+      {l.revise && (() => {
+        // Preis direkt bei eBay setzen (Chris 09.12.2026) statt Link zum eBay-Formular; Vorgabe = Preis-Schritt der Preisrunde.
+        const ps = rowPriceStep(row);
+        const vorschlag = ps && ps.step.newPrice != null && Math.abs(ps.step.newPrice - ps.price) > 0.005 ? ps.step.newPrice : null;
+        return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
+      })()}
       <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
         Beenden ↗
       </a>
