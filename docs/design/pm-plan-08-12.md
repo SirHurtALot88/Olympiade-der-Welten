@@ -103,6 +103,7 @@ Durch die vielen parallelen Agenten ist nach heutigem Stand nichts verloren gega
 - Time Trial: Fokus per Klick auf Spieler, selbst scrollen im Höhenprofil.
 - Wieder ins HUD: Mutator-Chips, Gegner-Aufschlüsselung, Basketball-Skillkarte (fehlen seit #2040).
 - Solo/Team vorher klar: Einsatzliste und Score-Banner zeigen den Modus. Team-Modus als Summe (85:57), Solo-Modus als Duelle (5:0).
+  - Chris, 09.12. (Bild Aufstellung Wettessen/Gewichtheben): Schon in der Aufstellung, in der Kopfzeile je Disziplin (D1 · WETTESSEN, D2 · GEWICHTHEBEN) und in der Einsatz-Zeile, muss stehen, ob Team-Disziplin (Summe zählt) oder Solo 1v1 (Duelle zählen). Gelesen aus `lib/resolve/wertungs-modus.ts`, gezeigt = gebucht.
 - Diagonal-Animationen SO/NO: offene Frage an Chris, „mit Laufen zuerst“ oder nur A/T/T.
 - Neue Figuren für Neyrissa und Keg (A-A), nur mit Chris' Freigabe.
 - Fechten-Taktik: Finten, vor und zurück.
