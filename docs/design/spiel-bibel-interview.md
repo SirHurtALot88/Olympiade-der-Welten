@@ -235,3 +235,30 @@ Alles davon.
   - Die Stimmen werden einmalig über einen TTS-Dienst mit menschlich klingenden Stimmen vertont (Kandidat ElevenLabs; Preise vorher prüfen) und liegen als Audiodateien fest im Spiel.
   - Namen wie in FIFA als Namensruf plus Satz. Der Text-Log nennt immer alle Namen.
   - **Zuerst ein Stimmtest** (Deutsch gegen Englisch, je Kommentator ca. 20 Zeilen), dann Entscheidung.
+
+## Block 6: Was man in der Arena sieht (09.12.)
+
+1. **Tempo:** 3–5 Minuten je Disziplin, ca. 10 Minuten je Spieltag, keine Zeitlupe.
+   - Höchstens **automatische Zooms**, sobald passende Animationen da sind: bei Verletzungen, krassen Plays oder einem knappen Ende („wer landet den Final Blow“).
+2. **Kamera, zwei Modi:**
+   - **Regie-Kamera**, die automatisch zum Geschehen geht.
+   - **Freie Kamera**, Chris klickt selbst, was er sehen will.
+3. **HUD:** orientiert an modernen Sportübertragungen. Immer sichtbar:
+   - Stand und Ergebnis.
+   - Tabelle mit eigener Position.
+   - Spieler mit ihrer aktuellen Leistung.
+   - **Das heutige HUD gefällt:** Spieler mit Bandbreite (auch beim Gegner sieht man grob, wer wie stark sein könnte), Über- oder Unterperformance und die PP daraus.
+4. **Blut und Gore: alles erlaubt, kein Schalter.** „Die Olympiade ist ein brutaler Sport und darf all out gehen.“
+   - Tode, Blutspritzer.
+   - Theoretisch abgehackte Körperteile, dafür gibt es noch keine Animationen.
+5. **Ton:**
+   - Ja zu Arena-Geräuschen: Publikum, Treffer, Pfiffe.
+   - Bei Highlights geht das Publikum mehr ab. **Heimpublikum ist bevorzugt** (es gibt immer Heim und Gast), relativ klassisch.
+   - **Suno-Hymnen beim Einlauf: noch nicht**, für später merken.
+6. **Publikum:** siehe Ton. Heim und Gast klassisch.
+7. **Einlauf und Ende:** grundsätzlich gut, lohnt aber nur mit genügend Textbausteinen.
+   - Die Kommentatoren sollen Zusammenhänge verstehen. Beispiel-Einführung: „Team X, momentan Platz 3, in dieser Disziplin stark gerankt“, „dieser Spieler ist einer der besten der Liga“.
+   - Mit Variation.
+   - „Auf der Audiospur kann man eine Menge rausholen.“
+
+(Offen aus dem Kommentatoren-Teil: der Name für den Ork. Vorschläge: Gorrak Schädelspalter, Urzog „Eisenkiefer“ Morg, Thrak Zweimal-Tot.)
