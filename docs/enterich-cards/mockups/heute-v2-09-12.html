@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heute v2 Mockup</title>
+<style>
+/* Farben = Tokens der App (globals.css), hell und dunkel wie in LEC. */
+:root{--bg:#f4f2f8;--panel:#fff;--panel2:#faf8fc;--ink:#211c2b;--muted:#665f79;--faint:#9990a6;--border:#e6e1ee;--line:#efeaf5;--accent:#a8791f;--accent-ink:#7d5a12;--accent-soft:#f4e8cf;--good:#1c9860;--good-bg:#e2f3ea;--warn:#96610d;--warn-bg:#f7e6cc;--crit:#c84040;--crit-bg:#fbe3e3;--market:#356bb0;--market-bg:#e6eef9;--r:14px;--r-sm:9px;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#131019;--panel:#1d1726;--panel2:#241d30;--ink:#ece7f3;--muted:#a79eb7;--faint:#8f86a3;--border:#2f2540;--line:#271e35;--accent:#d8ab45;--accent-ink:#e7c877;--accent-soft:#372c18;--good:#43c188;--good-bg:#152820;--warn:#e2a13f;--warn-bg:#2b2312;--crit:#e46a6a;--crit-bg:#2c1a1d;--market:#63a0e6;--market-bg:#152234}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans)}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:2300px;margin:0 auto;padding:20px 24px 48px}
+.kopf{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:22px;margin:0}
+.kopf .datum{color:var(--muted)}
+.beispiel{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.card>h3,.h3{margin:0;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--panel2);color:var(--muted)}
+.pill.crit{background:var(--crit-bg);color:var(--crit)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.good{background:var(--good-bg);color:var(--good)}.pill.mkt{background:var(--market-bg);color:var(--market)}
+.up{color:var(--good)}.down{color:var(--crit)}.mute{color:var(--muted)}.faint{color:var(--faint)}
+
+/* ---------- Zusammenfassung ---------- */
+.lage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;text-decoration:none;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.kpi b{font:700 26px/1 var(--mono);grid-row:span 2}
+.kpi span{font-weight:650;font-size:13px}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi.crit{border-color:var(--crit);background:linear-gradient(90deg,var(--crit-bg),var(--panel) 70%)}.kpi.crit b{color:var(--crit)}
+.kpi.warn b{color:var(--warn)}.kpi.mkt b{color:var(--market)}.kpi.acc b{color:var(--accent)}
+/* ---------- Pflicht-Leiste ---------- */
+.pflicht{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pflicht .h3{margin-right:4px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:99px;padding:5px 12px 5px 8px;font-size:13px;cursor:pointer}
+.chip input,.row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;margin:0}
+.chip b{font-weight:650}
+.chip.done{opacity:.5;text-decoration:line-through}
+.chip.frist{border-color:var(--warn)}
+
+/* ---------- Zwei Spalten ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:14px;align-items:start}
+@media(min-width:2200px){.layout{grid-template-columns:minmax(0,1fr) 560px}}
+.kartenkopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.kartenkopf .rechts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:99px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;background:transparent;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.an{background:var(--accent-soft);color:var(--accent-ink)}
+.schalter{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:4px 11px;cursor:pointer;background:var(--panel2);user-select:none}
+.schalter input{accent-color:var(--accent);margin:0}
+.btn{border:1px solid var(--border);background:transparent;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn.acc{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.btn.ok{border-color:var(--good);color:var(--good)}
+.btn.leise{color:var(--muted)}
+.btn.fertig{border-color:transparent;background:var(--good-bg);color:var(--good);cursor:default}
+
+/* ---------- Zeile Marktwert ---------- */
+.row,.rowhead{display:grid;grid-template-columns:20px 44px minmax(170px,1fr) 58px 178px 104px 206px 128px;grid-template-areas:"chk img name stk mw diff vk act";column-gap:12px;align-items:center}
+.rowhead{padding:0 8px 6px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rowhead span{cursor:pointer;white-space:nowrap}.rowhead span.sort{color:var(--accent-ink)}
+.rowhead .r,.row .r{text-align:right}
+.row{padding:7px 8px;border-bottom:1px solid var(--line);border-radius:8px}
+.row:hover{background:var(--panel2)}
+.row.erledigt{opacity:.45}.row.erledigt .name a{text-decoration:line-through}
+.row>.chk{grid-area:chk}.row>.ph{grid-area:img}.row>.name{grid-area:name;min-width:0}.row>.stk{grid-area:stk}.row>.mw{grid-area:mw}.row>.diff{grid-area:diff}.row>.vk{grid-area:vk}.row>.act{grid-area:act;text-align:right}.row>.spark{grid-area:spark;display:none}
+.rowhead .spark{display:none}
+.name a{font-weight:650;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name a:hover{text-decoration:underline}
+.name small{color:var(--faint);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name small .code{font-family:var(--mono)}
+.stk{text-align:center}
+.stk b{display:block;font:700 16px/1.1 var(--mono)}.stk small{font-size:11px;color:var(--faint)}
+.stk.null b{color:var(--crit)}
+.paar{display:flex;align-items:baseline;gap:6px;justify-content:flex-end;white-space:nowrap}
+.paar .alt{color:var(--faint);font-family:var(--mono);font-size:12.5px;text-decoration:line-through;text-decoration-color:var(--border)}
+.paar .pf{color:var(--faint);font-size:12px}
+.paar .neu{font:700 15px var(--mono)}
+.unter{display:block;text-align:right;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.diff{text-align:right}
+.diff b{display:block;font:700 15px/1.15 var(--mono)}
+.diff small{font:600 12px var(--mono)}
+.vk .neu.vor{background:var(--accent-soft);color:var(--accent-ink);border-radius:6px;padding:0 6px}
+.vk .passt{color:var(--muted);font-size:12.5px;text-align:right;display:block}
+.gruppe{display:flex;align-items:center;gap:8px;margin:14px 8px 4px;font-size:12px;color:var(--warn);font-weight:650}
+.gruppe::after{content:"";flex:1;height:1px;background:var(--border)}
+.row.pruefen{background:repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--warn-bg) 55%,transparent) 10px 20px)}
+.leer-liste{padding:18px 8px;color:var(--muted)}
+.fuss{color:var(--muted);font-size:12.5px;margin:10px 8px 0}
+@media(min-width:2200px){
+  .row,.rowhead{grid-template-columns:20px 52px minmax(220px,1fr) 64px 130px 190px 120px 230px 136px;grid-template-areas:"chk img name stk spark mw diff vk act";column-gap:16px}
+  .row>.spark,.rowhead .spark{display:block}
+  body{font-size:15px}
+}
+svg.sp{display:block;width:100%;height:30px}
+
+/* ---------- Kartenbild-Platzhalter 59×86 ---------- */
+.ph{aspect-ratio:59/86;width:100%;border-radius:3px;position:relative;background:var(--f,#b5793a);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.4);overflow:hidden}
+.ph::before{content:"";position:absolute;left:12%;right:12%;top:20%;aspect-ratio:1;background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(0,0,0,.35));box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.ph::after{content:"";position:absolute;left:9%;right:9%;top:6%;height:8%;background:rgba(255,255,255,.3);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 calc(var(--w,44px)*1.1) 0 0 rgba(255,255,255,.22)}
+.f-effekt{--f:#b8703a}.f-normal{--f:#c9a857}.f-zauber{--f:#2f9c8b}.f-falle{--f:#b3457f}.f-fusion{--f:#7b55a8}.f-synchro{--f:#cfcfd6}.f-link{--f:#2f6fb5}.f-xyz{--f:#2a2a30}
+
+/* ---------- Renner ---------- */
+.renner-gruppe{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:12px 0 6px;display:flex;align-items:center;gap:8px}
+.renner-gruppe.crit{color:var(--crit)}.renner-gruppe.warn{color:var(--warn)}
+.renner-gruppe::after{content:"";flex:1;height:1px;background:var(--border)}
+.rn{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;padding:10px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:8px;background:var(--panel2)}
+.rn.leer{border-color:var(--crit);border-left-width:4px;background:linear-gradient(90deg,var(--crit-bg),var(--panel2) 60%)}
+.rn .bild{position:relative}
+.rn .bild .ph{--w:58px}
+.rn.leer .bild .ph{filter:grayscale(.75) brightness(.8)}
+.rn .bild em{position:absolute;left:-4px;right:-4px;top:38%;text-align:center;font:800 11px var(--sans);letter-spacing:.08em;background:var(--crit);color:#fff;padding:2px 0;transform:rotate(-8deg);border-radius:2px}
+.rn .titel{display:flex;gap:8px;align-items:baseline}
+.rn .titel .name{min-width:0;flex:1}
+.rn .werte{display:grid;grid-template-columns:auto auto auto auto;justify-content:space-between;gap:4px 10px;margin:6px 0 8px;align-items:end}
+.rn>div{min-width:0}
+.rn .werte div small{display:block;font-size:11px;color:var(--faint);white-space:nowrap}
+.rn .werte div b{font:650 13px var(--mono);white-space:nowrap}
+.rn .werte .bestand b{font:800 24px/1 var(--mono)}
+.rn.leer .werte .bestand b{color:var(--crit)}.rn.knapp .werte .bestand b{color:var(--warn)}
+.rn .hinweis{font-size:12px;margin:-2px 0 8px}
+.rn .knoepfe{display:flex;gap:6px;flex-wrap:wrap}
+.rn.weg{opacity:.4}
+.monate{display:flex;align-items:flex-end;gap:2px;height:22px;width:84px;flex:none}
+.monate i{flex:1;background:var(--accent);opacity:.75;border-radius:2px 2px 0 0;min-height:2px}
+.monate i.z{background:var(--border);opacity:1}
+
+/* ---------- 14-Tage-Verlauf ---------- */
+.verlauf{margin-top:14px}
+.tage{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.tag{border:1px solid var(--line);background:var(--panel2);border-radius:var(--r-sm);padding:6px 4px 5px;cursor:pointer;display:grid;gap:3px;justify-items:center}
+.tag:hover{border-color:var(--border)}
+.tag.an{border-color:var(--accent);background:var(--accent-soft)}
+.tag .balken{height:56px;width:100%;display:grid;grid-template-rows:1fr 1fr;justify-items:center;position:relative}
+.tag .balken::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:1px;background:var(--border)}
+.tag .balken i{width:46%;max-width:26px;display:block}
+.tag .balken .h{background:var(--good);align-self:end;border-radius:3px 3px 0 0}
+.tag .balken .t{background:var(--crit);align-self:start;border-radius:0 0 3px 3px}
+.tag .zahl{font:650 12px var(--mono)}
+.tag .d{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tag .m{width:6px;height:6px;border-radius:50%;background:var(--market);visibility:hidden}
+.tag.gemeldet .m{visibility:visible}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tagkopf{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:12px 8px 6px}
+.tagkopf b{font-size:15px}
+
+/* ---------- schmaler: eine Spalte ---------- */
+@media(max-width:1280px){
+  .layout{grid-template-columns:1fr}
+  .seite-renner{order:-1}
+  .renner-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px}
+  .renner-liste .rn{margin:0}.renner-liste .renner-gruppe{grid-column:1/-1;margin:6px 0 0}
+  .lage{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .row.pruefen .name small{white-space:normal}
+}
+@media(max-width:1100px){
+  .row{grid-template-columns:20px 44px minmax(0,1fr) auto;grid-template-areas:"chk img name name" "chk img mw diff" "stk stk vk vk" "act act act act";row-gap:6px;padding:10px 6px}
+  .rowhead{display:none}
+  .row>.mw .paar,.row>.vk .paar{justify-content:flex-start}.row>.mw .unter,.row>.vk .unter,.vk .passt{text-align:left}
+  .row>.act .btn{display:block;text-align:center;padding:8px}.row>.act>span.faint{display:none}
+  .row>.stk{display:flex;gap:5px;align-items:baseline;justify-content:center}
+}
+@media(max-width:700px){
+  .wrap{padding:12px 10px 40px}
+  .lage{grid-template-columns:1fr 1fr}.kpi{padding:8px 10px}.kpi b{font-size:20px}
+  .lage .kpi:first-child{grid-column:1/-1}
+  .pflicht{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{white-space:nowrap;flex:none}
+  .kartenkopf .rechts{margin-left:0}
+  .tage{grid-template-columns:repeat(14,46px);overflow-x:auto;padding-bottom:4px}
+  .name a,.name small{white-space:normal}.name small .pill{white-space:normal;border-radius:8px}
+  .rn{grid-template-columns:48px minmax(0,1fr);gap:10px}.monate{display:none}
+  .rn .werte{grid-template-columns:auto auto auto;justify-content:start;gap:6px 16px}
+  .kopf{gap:4px 12px}.kartenkopf .rechts{width:100%}
+  .beispiel{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kopf">
+  <h1>Heute</h1>
+  <span class="datum">Mittwoch, 09.12.2026 · Marktlauf 06:12 Uhr</span>
+  <span class="beispiel">Mockup · alle Karten und Zahlen sind Beispiele · Knöpfe sind Attrappen</span>
+</div>
+
+<!-- 1. Lage in einer Zeile -->
+<div class="lage">
+  <a class="kpi crit" href="#renner"><b>3</b><span>Renner leer</span><small>2 weitere fast leer</small></a>
+  <a class="kpi mkt" href="#markt"><b>18</b><span>Marktwerte bewegt</span><small><span class="up">11 ▲</span> · <span class="down">7 ▼</span> · 2 zu prüfen</small></a>
+  <a class="kpi acc" href="#markt"><b>10</b><span>VK-Vorschläge</span><small>5 anheben · 5 senken</small></a>
+  <a class="kpi warn" href="#pflicht"><b>140 €</b><span>Rücklage Steuer</span><small>Voranmeldung fällig morgen</small></a>
+  <a class="kpi" href="#verlauf"><b>63</b><span>Änderungen in 14 Tagen</span><small>Verlauf unten</small></a>
+</div>
+
+<!-- 2. Pflicht-Einträge als schmale Leiste -->
+<div class="pflicht" id="pflicht">
+  <span class="h3">Pflicht</span>
+  <label class="chip frist"><input type="checkbox"><span><b>USt-Voranmeldung November</b> · 140,00 €</span><span class="pill warn">fällig 10.12.</span></label>
+  <label class="chip"><input type="checkbox"><span><b>Termin:</b> eBay-Rabattaktion „Advent“ endet heute</span></label>
+  <label class="chip"><input type="checkbox"><span><b>Test fertig:</b> Kleinpreis 1,49 € → <a href="#">Ergebnis ansehen</a></span></label>
+  <label class="chip"><input type="checkbox"><span><b>Einkauf:</b> 7 Karten im Radar, Warenkorb ca. 38 €</span><a class="pill mkt" href="#">zum Einkauf ↗</a></label>
+</div>
+
+<div class="layout">
+
+<!-- 3. LINKS: Marktwert-Änderungen -->
+<section class="card" id="markt">
+  <div class="kartenkopf">
+    <h3 class="h3">Marktwert bewegt</h3><span class="pill mkt" id="mk-zahl"></span>
+    <div class="rechts">
+      <div class="seg" id="richtung"><button data-v="alle" class="an">Alle</button><button data-v="hoch">▲ Steigend</button><button data-v="runter">▼ Fallend</button></div>
+      <label class="schalter"><input type="checkbox" id="f-bestand" checked>nur mit Bestand</label>
+      <label class="schalter"><input type="checkbox" id="f-vorschlag">nur mit VK-Vorschlag</label>
+      <button class="btn acc" id="alle-vk">Alle Vorschläge übernehmen</button>
+    </div>
+  </div>
+  <div class="rowhead" id="mk-kopf">
+    <span></span><span></span>
+    <span data-s="name">Karte</span>
+    <span data-s="stock" class="r">Bestand</span>
+    <span class="spark">14 Tage</span>
+    <span data-s="neu" class="r">MW alt → neu</span>
+    <span data-s="eur" class="r">Diff</span>
+    <span data-s="vk" class="r">VK jetzt → Vorschlag</span>
+    <span></span>
+  </div>
+  <div id="mk-liste"></div>
+  <p class="fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „gg. Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle). Abhaken = 7 Tage Ruhe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
+</section>
+
+<!-- 4. RECHTS: Renner -->
+<aside class="card seite-renner" id="renner">
+  <div class="kartenkopf">
+    <h3 class="h3">Renner nachkaufen</h3><span class="pill crit">3 leer</span><span class="pill warn">2 fast leer</span>
+    <div class="rechts"><a class="btn" href="#">Einkauf ↗</a></div>
+  </div>
+  <div class="renner-liste" id="rn-liste"></div>
+  <p class="fuss" style="margin-left:0">Renner = mindestens 4 Stück in 365 Tagen und Bestand höchstens 1. Leere zuerst, darin die mit den meisten Verkäufen oben. „Nachbestellt“ und „Erstmal nicht“ wirken wie im Sortiment.</p>
+</aside>
+
+</div>
+
+<!-- 5. Verlauf 14 Tage -->
+<section class="card verlauf" id="verlauf">
+  <div class="kartenkopf">
+    <h3 class="h3">Marktwert-Verlauf · 14 Tage</h3>
+    <div class="rechts legende"><span><i style="background:var(--good)"></i>gestiegen</span><span><i style="background:var(--crit)"></i>gefallen</span><span><i style="background:var(--market);border-radius:50%"></i>mit Meldung</span></div>
+  </div>
+  <div class="tage" id="tage"></div>
+  <div class="tagkopf" id="tagkopf"></div>
+  <div id="tag-liste"></div>
+</section>
+
+</div>
+
+<script>
+// Nur Mockup-Logik: Beispieldaten, Filter, Sortierung, Attrappen-Knöpfe.
+const eur = n => n.toFixed(2).replace(".", ",") + " €";
+const sgn = n => (n > 0 ? "+" : "−");
+const pct = p => sgn(p) + Math.round(Math.abs(p)) + " %";
+// c Code, n Name, r Rarität, f Rahmen, s Bestand, a MW alt, b MW neu, t Trend gg. Ø30 (%), vk aktueller VK, vv Vorschlag, g Grund, x Sonderfall
+const K = [
+ {c:"RA03-DE012",n:"Geistungeheuer-Zähmer Ältester",r:"25th Quarter Century",f:"effekt",s:2,a:3.40,b:7.20,t:112,vk:5.99,vv:6.99,g:"+1 € · Empfehlung 8,49 €"},
+ {c:"LC01-DE004",n:"Blauäugiger w. Drache",r:"Ultra Rare",f:"normal",s:1,a:18.50,b:24.90,t:31,vk:22.99,vv:23.99,g:"+1 € · Empfehlung 27,99 €"},
+ {c:"RA03-DE034",n:"Schwarzer Magier",r:"25th Quarter Century",f:"normal",s:1,a:9.80,b:13.60,t:36,vk:12.99,vv:13.99,g:"+1 € · Empfehlung 15,49 €"},
+ {c:"INFO-DE046",n:"S:P Kleiner Ritter",r:"Secret Rare",f:"fusion",s:2,a:11.20,b:13.10,t:28,vk:14.99,vv:null,g:"VK passt (liegt über Empfehlung)"},
+ {c:"RA02-DE014",n:"Aschenblüte & Freudiger Frühling",r:"Ultra Rare",f:"effekt",s:4,a:6.10,b:7.40,t:26,vk:7.99,vv:8.99,g:"+1 € · Empfehlung 9,29 €"},
+ {c:"DUNE-DE012",n:"Diabellstar die Schwarze Hexe",r:"Secret Rare",f:"effekt",s:1,a:8.40,b:6.20,t:-26,vk:9.99,vv:8.99,g:"−1 € · Empfehlung 7,79 €"},
+ {c:"PHNI-DE058",n:"Freudenfeuer",r:"Secret Rare",f:"zauber",s:3,a:5.60,b:4.10,t:-29,vk:6.99,vv:5.99,g:"−1 € · Empfehlung 5,19 €"},
+ {c:"SDCK-DE014",n:"Rotäugiger Finsternis-Metalldrache",r:"Super Rare",f:"effekt",s:3,a:2.40,b:3.60,t:44,vk:2.99,vv:null,g:"Anheben gesperrt (Ladenhüter)",x:"gesperrt"},
+ {c:"RA02-DE066",n:"Verbotener Tropfen",r:"Super Rare",f:"zauber",s:1,a:3.20,b:4.30,t:30,vk:3.99,vv:4.99,g:"+1 € · Renner, Empfehlung 5,29 €",renner:1},
+ {c:"RA01-DE043",n:"Apollousa, Bogen der Göttin",r:"Ultra Rare",f:"link",s:1,a:3.90,b:2.90,t:-28,vk:4.99,vv:3.99,g:"−1 € · Empfehlung 3,69 €"},
+ {c:"MAMA-DE050",n:"Unendliche Unbeständigkeit",r:"Ultra Rare",f:"falle",s:3,a:4.80,b:3.90,t:-27,vk:5.99,vv:4.99,g:"−1 € · Empfehlung 4,89 €"},
+ {c:"RA03-DE055",n:"Dreifach-Taktik-Talent",r:"Super Rare",f:"zauber",s:2,a:2.80,b:3.70,t:29,vk:3.99,vv:null,g:"halten: Abstand unter 1 €"},
+ {c:"RA01-DE012",n:"Nibiru, das Urwesen",r:"Super Rare",f:"effekt",s:5,a:1.90,b:2.60,t:32,vk:2.99,vv:null,g:"halten: Abstand unter 1 €"},
+ {c:"RA01-DE008",n:"Effektverschleierin",r:"Super Rare",f:"effekt",s:6,a:2.10,b:1.40,t:-33,vk:2.99,vv:1.99,g:"−1 € · Empfehlung 1,79 €"},
+ {c:"RA03-DE040",n:"Borreload-Wilddrache",r:"Ultra Rare",f:"synchro",s:0,a:2.20,b:3.10,t:38,vk:null,vv:null,g:"kein Angebot · Nachkauf wird teurer",renner:1},
+ {c:"MP24-DE021",n:"Kashtira Fenrir",r:"Prismatic Secret",f:"effekt",s:0,a:4.60,b:3.50,t:-26,vk:null,vv:null,g:"kein Angebot · Nachkauf wird günstiger",renner:1},
+ {c:"SUDA-DE028",n:"Dracotail Faimena",r:"Super Rare",f:"effekt",s:2,a:0.45,b:12.80,t:910,vk:1.99,vv:null,g:"erst Zuordnung prüfen",x:"pruefen"},
+ {c:"RA02-DE052",n:"Zerreißender Tribut",r:"Platinum Secret",f:"falle",s:1,a:14.90,b:1.30,t:-88,vk:16.99,vv:null,g:"erst Zuordnung prüfen",x:"pruefen"},
+];
+K.forEach((k, i) => { k.id = i; k.eur = k.b - k.a; k.pct = (k.b / k.a - 1) * 100; });
+
+const ph = f => `<div class="ph f-${f}" title="Kartenbild (/api/article-image/[id])"></div>`;
+function spark(k) {
+  // 14 Punkte zwischen alt und neu, der Sprung liegt am Ende (Beispielkurve).
+  const pts = [], lo = Math.min(k.a, k.b), hi = Math.max(k.a, k.b), sp = (hi - lo) || 1;
+  for (let i = 0; i < 14; i++) { const w = i < 11 ? 0 : (i - 10) / 3; const v = k.a + (k.b - k.a) * w + Math.sin(i * 2.1 + k.id) * sp * 0.06; pts.push(`${(i / 13 * 100).toFixed(1)},${(27 - (v - lo) / sp * 22).toFixed(1)}`); }
+  return `<svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts.join(" ")}" fill="none" stroke="${k.eur > 0 ? "var(--good)" : "var(--crit)"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function zeile(k, o = {}) {
+  const cls = k.eur > 0 ? "up" : "down", pf = k.eur > 0 ? "▲" : "▼";
+  const vk = k.vk == null
+    ? `<span class="passt">${k.g}</span>`
+    : k.vv != null
+      ? `<span class="paar"><span class="alt" style="text-decoration:none">${eur(k.vk)}</span><span class="pf">→</span><span class="neu vor">${eur(k.vv)}</span></span><span class="unter">${k.g}</span>`
+      : `<span class="paar"><span class="neu" style="font-weight:600">${eur(k.vk)}</span></span><span class="unter">${k.g}</span>`;
+  const act = k.x === "pruefen" ? `<a class="btn" href="#" style="border-color:var(--warn);color:var(--warn)">Zuordnung prüfen</a>`
+    : k.vv != null ? `<button class="btn acc" data-vk="${k.id}">VK übernehmen</button>`
+    : k.s === 0 ? `<a class="btn leise" href="#renner">zum Renner →</a>` : `<span class="faint" style="font-size:12px">nichts zu tun</span>`;
+  return `<div class="row${k.x === "pruefen" ? " pruefen" : ""}" data-id="${k.id}">
+    <input class="chk" type="checkbox" title="Abhaken = 7 Tage Ruhe"${o.ohneHaken ? ' style="visibility:hidden"' : ""}>
+    ${ph(k.f)}
+    <div class="name"><a href="#" title="öffnet den Artikel im Sortiment">${k.n}</a><small><span class="code">${k.c}</span> · ${k.r}${k.renner ? ' · <span style="color:var(--accent-ink)">Renner</span>' : ""}${k.x === "pruefen" ? ' · <span class="pill warn">prüfen: evtl. falsche Cardmarket-Zuordnung</span>' : ""}${o.gemeldet ? ' · <span class="pill mkt">gemeldet</span>' : ""}</small></div>
+    <div class="stk${k.s === 0 ? " null" : ""}"><b>${k.s}</b><small>${k.s === 0 ? "leer" : "Stück"}</small></div>
+    <div class="spark">${spark(k)}</div>
+    <div class="mw"><span class="paar"><span class="alt">${eur(k.a)}</span><span class="pf">→</span><span class="neu">${eur(k.b)}</span></span><span class="unter">gg. Ø 30: ${pct(k.t)}</span></div>
+    <div class="diff ${cls}"><b>${sgn(k.eur)}${eur(Math.abs(k.eur))}</b><small>${pf} ${pct(k.pct)}</small></div>
+    <div class="vk">${vk}</div>
+    <div class="act">${act}</div>
+  </div>`;
+}
+
+// ----- linke Liste: Filter und Sortierung -----
+const st = { richtung: "alle", sort: "eur", ab: true };
+const wert = { name: k => k.n, stock: k => k.s, neu: k => k.b, eur: k => Math.abs(k.eur), vk: k => (k.vv != null ? Math.abs(k.vv - k.vk) + 100 : k.vk || 0) };
+function malen() {
+  let l = K.filter(k => (st.richtung === "alle" || (st.richtung === "hoch") === (k.eur > 0))
+    && (!document.getElementById("f-bestand").checked || k.s > 0)
+    && (!document.getElementById("f-vorschlag").checked || k.vv != null));
+  const f = wert[st.sort];
+  l.sort((x, y) => { const a = f(x), b = f(y); return (typeof a === "string" ? a.localeCompare(b, "de") : a - b) * (st.ab ? -1 : 1) * (typeof a === "string" ? -1 : 1); });
+  const ok = l.filter(k => k.x !== "pruefen"), pr = l.filter(k => k.x === "pruefen");
+  document.getElementById("mk-liste").innerHTML = (ok.map(k => zeile(k)).join("") || (pr.length ? "" : '<p class="leer-liste">Keine Karte passt zum Filter.</p>'))
+    + (pr.length ? `<div class="gruppe">Erst prüfen · Änderung über ±80 %, oft eine falsche Zuordnung bei Cardmarket (${pr.length})</div>` + pr.map(k => zeile(k)).join("") : "");
+  document.getElementById("mk-zahl").textContent = l.length + " von " + K.length;
+  document.getElementById("alle-vk").textContent = `Alle ${l.filter(k => k.vv != null).length} Vorschläge übernehmen`;
+  document.querySelectorAll("#mk-kopf [data-s]").forEach(s => { const an = s.dataset.s === st.sort; s.classList.toggle("sort", an); s.textContent = s.textContent.replace(/ [▼▲]$/, "") + (an ? (st.ab ? " ▼" : " ▲") : ""); });
+}
+document.getElementById("richtung").onclick = e => { if (!e.target.dataset.v) return; st.richtung = e.target.dataset.v; [...e.currentTarget.children].forEach(b => b.classList.toggle("an", b === e.target)); malen(); };
+document.getElementById("f-bestand").onchange = document.getElementById("f-vorschlag").onchange = malen;
+document.getElementById("mk-kopf").onclick = e => { const s = e.target.dataset.s; if (!s) return; st.ab = st.sort === s ? !st.ab : true; st.sort = s; malen(); };
+function uebernehmen(b) { b.outerHTML = '<span class="btn fertig">✓ übernommen</span>'; }
+document.addEventListener("click", e => {
+  if (e.target.dataset.vk) { const r = e.target.closest(".row"); uebernehmen(e.target); r.classList.add("erledigt"); r.querySelector(".chk").checked = true; }
+  if (e.target.id === "alle-vk") document.querySelectorAll("#mk-liste [data-vk]").forEach(b => { const r = b.closest(".row"); uebernehmen(b); r.classList.add("erledigt"); r.querySelector(".chk").checked = true; });
+  if (e.target.dataset.rn) { const r = e.target.closest(".rn"); r.classList.add("weg"); r.querySelector(".knoepfe").innerHTML = `<span class="pill ${e.target.dataset.rn === "ok" ? "good" : ""}">${e.target.dataset.rn === "ok" ? "✓ als nachbestellt gemerkt" : "zurückgestellt für 30 Tage"}</span>`; }
+});
+document.addEventListener("change", e => {
+  if (e.target.classList.contains("chk")) e.target.closest(".row").classList.toggle("erledigt", e.target.checked);
+  if (e.target.closest(".chip")) e.target.closest(".chip").classList.toggle("done", e.target.checked);
+});
+malen();
+
+// ----- Renner -----
+const R = [
+ {c:"RA01-DE069",n:"Aufgerufen durch das Grab",r:"Ultra Rare",f:"zauber",s:0,u:22,l:"06.12.2026",seit:3,mw:2.40,ek:1.10,vk:3.99,m:[2,1,3,2,1,2,3,2,1,2,2,1]},
+ {c:"MP24-DE021",n:"Kashtira Fenrir",r:"Prismatic Secret",f:"effekt",s:0,u:14,l:"03.12.2026",seit:6,mw:3.50,ek:2.10,vk:5.99,m:[0,1,2,1,1,2,1,0,2,1,2,1],h:'<span class="down">MW heute −1,10 €</span>: Nachkauf ist günstiger geworden'},
+ {c:"RA03-DE040",n:"Borreload-Wilddrache",r:"Ultra Rare",f:"synchro",s:0,u:9,l:"28.11.2026",seit:11,mw:3.10,ek:1.40,vk:3.99,m:[1,0,1,1,0,1,2,0,1,1,1,0],h:'<span class="up">MW heute +0,90 €</span>: Nachkauf wird teurer, VK beim Einstellen anpassen'},
+ {c:"RA01-DE075",n:"Feierliches Urteil",r:"Secret Rare",f:"falle",s:1,u:11,l:"05.12.2026",mw:9.80,ek:6.20,vk:12.99,m:[1,1,0,1,1,2,1,0,1,1,1,1]},
+ {c:"RA02-DE066",n:"Verbotener Tropfen",r:"Super Rare",f:"zauber",s:1,u:8,l:"01.12.2026",mw:4.30,ek:1.90,vk:3.99,m:[0,1,1,0,1,1,0,1,1,0,1,1],h:'<span class="up">MW heute +1,10 €</span>: steht links mit VK-Vorschlag'},
+];
+function rn(k) {
+  const mx = Math.max(...k.m);
+  return `<div class="rn ${k.s === 0 ? "leer" : "knapp"}">
+    <div class="bild">${ph(k.f)}${k.s === 0 ? "<em>LEER</em>" : ""}</div>
+    <div>
+      <div class="titel"><div class="name"><a href="#" title="öffnet den Artikel im Sortiment">${k.n}</a><small><span class="code">${k.c}</span> · ${k.r}</small></div>
+        <div class="monate" title="Verkäufe je Monat, 12 Monate">${k.m.map(v => `<i${v ? "" : ' class="z"'} style="height:${Math.max(8, v / mx * 100)}%"></i>`).join("")}</div></div>
+      <div class="werte">
+        <div class="bestand"><small>Bestand</small><b>${k.s}</b></div>
+        <div><small>Verk. 365 T</small><b>${k.u} St.</b></div>
+        <div><small>zuletzt</small><b>${k.l.slice(0, 6)}</b></div>
+        <div><small>MW / EK</small><b>${eur(k.mw).replace(" €", "")} / ${eur(k.ek)}</b></div>
+      </div>
+      <div class="hinweis mute">${k.s === 0 ? `<span class="pill crit">leer seit ${k.seit} Tagen</span> ` : ""}${k.h || ""}</div>
+      <div class="knoepfe"><button class="btn ok" data-rn="ok">Nachbestellt</button><button class="btn leise" data-rn="nein">Erstmal nicht</button><a class="btn" href="#" style="border-color:var(--market);color:var(--market)">Einkauf ↗</a></div>
+    </div></div>`;
+}
+const leer = R.filter(k => k.s === 0).sort((a, b) => b.u - a.u), knapp = R.filter(k => k.s > 0).sort((a, b) => b.u - a.u);
+document.getElementById("rn-liste").innerHTML = `<div class="renner-gruppe crit">Leer · ${leer.length}</div>` + leer.map(rn).join("") + `<div class="renner-gruppe warn">Fast leer · ${knapp.length}</div>` + knapp.map(rn).join("");
+
+// ----- 14 Tage -----
+const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const T = [[3,1,0],[0,2,0],[5,2,1],[2,0,0],[1,1,0],[4,6,2],[0,0,0],[2,3,1],[6,1,1],[1,2,0],[3,0,0],[2,4,1],[1,1,0],[11,7,5]].map((v, i) => {
+  const d = new Date(2026, 10, 26 + i);
+  return { hoch: v[0], runter: v[1], gem: v[2], d, kurz: `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`, wt: WT[d.getDay()] };
+});
+const maxT = Math.max(...T.map(t => Math.max(t.hoch, t.runter)));
+let tagAn = 13;
+function tageMalen() {
+  document.getElementById("tage").innerHTML = T.map((t, i) => `<button class="tag${i === tagAn ? " an" : ""}${t.gem ? " gemeldet" : ""}" data-t="${i}" title="${t.hoch} gestiegen, ${t.runter} gefallen, ${t.gem} gemeldet">
+    <span class="zahl">${t.hoch + t.runter || "–"}</span>
+    <span class="balken"><i class="h" style="height:${t.hoch / maxT * 100}%"></i><i class="t" style="height:${t.runter / maxT * 100}%"></i></span>
+    <span class="d">${t.wt} ${t.kurz}</span><span class="m"></span></button>`).join("");
+  const t = T[tagAn];
+  // Beispiel: je Tag ein Ausschnitt aus denselben Karten, in derselben Zeilenform wie oben.
+  const hoch = K.filter(k => k.eur > 0 && k.s > 0), runter = K.filter(k => k.eur < 0 && k.s > 0);
+  const l = tagAn === 13 ? K.filter(k => k.s > 0) : [...hoch.slice(tagAn % 3, tagAn % 3 + t.hoch), ...runter.slice(tagAn % 2, tagAn % 2 + t.runter)];
+  l.sort((a, b) => Math.abs(b.eur) - Math.abs(a.eur));
+  document.getElementById("tagkopf").innerHTML = `<b>${t.wt} ${t.kurz}2026${tagAn === 13 ? " · heute" : ""}</b><span class="mute">${l.length} ${l.length === 1 ? "Karte" : "Karten"} · <span class="up">${t.hoch} gestiegen</span> · <span class="down">${t.runter} gefallen</span>${t.gem ? ` · ${t.gem} gemeldet` : ""}</span>${tagAn === 13 ? '<span class="faint">= die Liste oben; ältere Tage zeigen den Stand von damals, der VK-Vorschlag rechnet immer mit dem MW von heute</span>' : ""}`;
+  document.getElementById("tag-liste").innerHTML = tagAn === 13 ? "" : (l.map((k, i) => zeile(k, { ohneHaken: true, gemeldet: i < t.gem })).join("") || '<p class="leer-liste">An diesem Tag hat sich kein Marktwert um 10 % oder mehr bewegt.</p>');
+}
+document.getElementById("tage").onclick = e => { const b = e.target.closest(".tag"); if (!b) return; tagAn = +b.dataset.t; tageMalen(); };
+tagAn = 5; tageMalen();
+</script>
+</body>
+</html>
