@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { MarktZeile } from "@/lib/report/marktZeilen";
 import { eur, pctText, sgn } from "./heuteFormat";
 import type { VkStatus } from "./useVkUebernehmen";
@@ -25,27 +26,28 @@ function Kurve({ werte, steigt }: { werte: number[]; steigt: boolean }) {
 }
 
 /** Eine Zeile „Marktwert bewegt“; links und in der Tagesliste des Verlaufs dieselbe Form. */
-export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, hakenBusy }: { z: MarktZeile; ohneHaken?: boolean; haken?: boolean; onHaken?: (v: boolean) => void; status?: VkStatus; onVk?: () => void; hakenBusy?: boolean }) {
+/** Preisstufe x,99 (Euro-Schritte). */
+const stufe = (n: number) => Math.max(0.99, Math.floor(n + 0.011) - 0.01);
+
+export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, hakenBusy }: { z: MarktZeile; ohneHaken?: boolean; haken?: boolean; onHaken?: (v: boolean) => void; status?: VkStatus; onVk?: (preis: number) => void; hakenBusy?: boolean }) {
+  // Zielpreis je Zeile: Vorschlag, sonst der jetzige VK; mit −/+ in Euro-Schritten anpassen und ohne Rückfrage setzen (Chris 09.12.2026).
+  const [ziel, setZiel] = useState<number | null>(z.vorschlag ?? (z.vk != null ? stufe(z.vk) : null));
   const up = z.diffEur > 0;
   const cls = up ? "up" : "down";
   const erledigt = haken ?? z.erledigt;
   const ok = status?.art === "ok";
+  const anders = z.vk != null && ziel != null && Math.abs(ziel - z.vk) > 0.005;
   const vk =
-    z.vk == null ? (
+    z.vk == null || ziel == null || z.pruefen ? (
       <span className="hx-passt">{z.grund}</span>
-    ) : z.vorschlag != null ? (
+    ) : (
       <>
         <span className="hx-paar">
           <span className="hx-vkalt">{eur(z.vk)}</span>
           <span className="hx-pf">→</span>
-          <span className="hx-neu hx-vor">{eur(z.vorschlag)}</span>
-        </span>
-        <span className="hx-unter">{z.grund}</span>
-      </>
-    ) : (
-      <>
-        <span className="hx-paar">
-          <span className="hx-neu hx-leicht">{eur(z.vk)}</span>
+          <button type="button" className="hx-step" aria-label="1 € weniger" disabled={ziel <= 0.99 || status?.art === "laeuft"} onClick={() => setZiel(stufe(ziel - 1))}>−</button>
+          <span className={`hx-neu${anders ? " hx-vor" : " hx-leicht"}`}>{eur(ziel)}</span>
+          <button type="button" className="hx-step" aria-label="1 € mehr" disabled={status?.art === "laeuft"} onClick={() => setZiel(stufe(ziel + 1))}>+</button>
         </span>
         <span className="hx-unter">{z.grund}</span>
       </>
@@ -55,8 +57,8 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
     <Link className="hx-btn hx-warnbtn" href={href}>Zuordnung prüfen</Link>
   ) : ok ? (
     <span className="hx-btn hx-fertig">✓ übernommen</span>
-  ) : z.vorschlag != null && onVk ? (
-    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={onVk}>{status?.art === "laeuft" ? "Setze …" : "VK übernehmen"}</button>
+  ) : anders && onVk ? (
+    <button type="button" className="hx-btn hx-acc" disabled={status?.art === "laeuft"} onClick={() => onVk(ziel!)} title="Setzt den Preis sofort bei eBay (nur den Preis, nie den Bestand)">{status?.art === "laeuft" ? "Setze …" : "VK setzen"}</button>
   ) : z.stock === 0 ? (
     <a className="hx-btn hx-leise" href="#renner">zum Renner →</a>
   ) : (
@@ -71,6 +73,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
         <small>
           {z.setCode && <span className="hx-code">{z.setCode}</span>}
           {z.rarity ? ` · ${z.rarity}` : ""}
+          {z.cm && <> · <a className="hx-cm" href={z.cm} target="_blank" rel="noopener noreferrer" title="Karte bei Cardmarket prüfen (Sprache der Karte, ab NM)">CM ↗</a></>}
           {z.renner && <span className="hx-rennertag"> · Renner</span>}
           {z.pruefen && <> · <span className="hx-pill warn">prüfen: evtl. falsche Cardmarket-Zuordnung</span></>}
           {z.gemeldet && <> · <span className="hx-pill mkt">gemeldet</span></>}

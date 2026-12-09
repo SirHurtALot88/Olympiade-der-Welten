@@ -14,10 +14,11 @@ import { isRenner } from "../pricing/priceStep";
 import { loadMwVerlaufDaten, type MwAenderung, type MwTag } from "../market/history";
 import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
 import { loadRennerArticles } from "./load";
-import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { cardmarketLink, cleanTitle } from "../dashboard/board";
 
 /** Was die Zeilen aus dem Sortiment brauchen. */
-export type HeuteRow = Pick<SortimentRow, "articleId" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
 
 export interface ZeilenKontext {
   rows: ReadonlyMap<string, HeuteRow>;
@@ -26,6 +27,14 @@ export interface ZeilenKontext {
   rennerIds: ReadonlySet<string>;
   done: DoneMap | undefined;
   today: string;
+}
+
+function safeCm(row: HeuteRow): string | null {
+  try {
+    return cardmarketLink(row, cleanTitle(row.nameRaw).pack);
+  } catch {
+    return null;
+  }
 }
 
 /** Eine Änderung des Marktwerts als Zeile: VK jetzt und Vorschlag über denselben Preis-Schritt wie Preisrunde und Artikel (gezeigt = gebucht). */
@@ -39,8 +48,8 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
   if (a.pruefen) grund = "erst Zuordnung prüfen";
   else if (!ps) grund = vkGrund({ price, recommended: null, action: null, reason: "", stock });
   else {
-    vorschlag = ps.step.action === "halten" ? null : ps.step.newPrice;
-    grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock });
+    vorschlag = vorschlagZurEmpfehlung(ps.price, ps.recommended, ps.step.action, ps.step.newPrice);
+    grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock, neu: vorschlag });
   }
   return {
     articleId: a.articleId,
@@ -57,6 +66,7 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     pruefen: a.pruefen,
     vk: price,
     vorschlag,
+    cm: row ? safeCm(row) : null,
     grund,
     renner: ctx.rennerIds.has(a.articleId) || (!!row && isRenner({ paceMonth: row.perMonth ?? null, coverMonths: row.stockMonthsCover })),
     bild: ctx.bilder[a.articleId] ?? null,

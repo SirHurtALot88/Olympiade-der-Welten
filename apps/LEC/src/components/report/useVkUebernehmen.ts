@@ -19,24 +19,25 @@ export async function setzeErledigt(z: Pick<MarktZeile, "articleId" | "name">, d
 
 /**
  * „VK übernehmen“ (Chris, 09.12.2026): ändert den Preis direkt bei eBay über `POST /api/article-price/[id]` (nur der Preis, nie der Bestand).
- * Einzeln mit Bestätigung, „Alle Vorschläge“ nacheinander mit einer Sammel-Bestätigung und Ergebnis je Zeile.
+ * Einzeln ohne Rückfrage mit dem Preis aus der Zeile (Chris 09.12.2026: „mit +/− anpassen und absenden, dann keine extra Frage“),
+ * „Alle Vorschläge“ nacheinander mit einer Sammel-Bestätigung und Ergebnis je Zeile.
  */
 export function useVkUebernehmen() {
   const router = useRouter();
   const [status, setStatus] = useState<Record<string, VkStatus>>({});
   const [summe, setSumme] = useState<string | null>(null);
 
-  async function eins(z: MarktZeile): Promise<boolean> {
-    if (z.vorschlag == null) return false;
+  async function eins(z: MarktZeile, preis: number | null = z.vorschlag): Promise<boolean> {
+    if (preis == null) return false;
     setStatus((s) => ({ ...s, [z.articleId]: { art: "laeuft" } }));
     try {
-      const res = await fetch(`/api/article-price/${encodeURIComponent(z.articleId)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: z.vorschlag }) });
+      const res = await fetch(`/api/article-price/${encodeURIComponent(z.articleId)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: preis }) });
       const b = (await res.json().catch(() => ({}))) as { message?: string; hinweise?: string[] };
       if (!res.ok) {
         setStatus((s) => ({ ...s, [z.articleId]: { art: "fehler", text: b.message ?? `Fehler ${res.status}` } }));
         return false;
       }
-      setStatus((s) => ({ ...s, [z.articleId]: { art: "ok", text: `Bei eBay gesetzt: ${eur(z.vorschlag!)}${b.hinweise?.length ? ` · ${b.hinweise.join(" · ")}` : ""}` } }));
+      setStatus((s) => ({ ...s, [z.articleId]: { art: "ok", text: `Bei eBay gesetzt: ${eur(preis)}${b.hinweise?.length ? ` · ${b.hinweise.join(" · ")}` : ""}` } }));
       void setzeErledigt(z, true);
       return true;
     } catch {
@@ -45,11 +46,9 @@ export function useVkUebernehmen() {
     }
   }
 
-  async function setze(z: MarktZeile): Promise<void> {
-    if (z.vorschlag == null) return;
-    if (!window.confirm(`Preis bei eBay auf ${eur(z.vorschlag)} setzen${z.vk != null ? ` (jetzt ${eur(z.vk)})` : ""}?\n${z.name}`)) return;
+  async function setze(z: MarktZeile, preis: number): Promise<void> {
     setSumme(null);
-    await eins(z);
+    await eins(z, preis);
     router.refresh();
   }
 

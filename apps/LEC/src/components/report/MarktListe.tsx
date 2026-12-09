@@ -42,7 +42,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
     setHakenBusy(null);
   }
   const zeile = (z: MarktZeile) => (
-    <MarktZeileAnsicht key={z.articleId} z={z} haken={haken[z.articleId] ?? z.erledigt} onHaken={(v) => void hake(z, v)} hakenBusy={hakenBusy === z.articleId} status={vk.status[z.articleId]} onVk={() => void vk.setze(z)} />
+    <MarktZeileAnsicht key={z.articleId} z={z} haken={haken[z.articleId] ?? z.erledigt} onHaken={(v) => void hake(z, v)} hakenBusy={hakenBusy === z.articleId} status={vk.status[z.articleId]} onVk={(preis) => void vk.setze(z, preis)} />
   );
   const rich = (v: Richtung, text: string) => (
     <button type="button" className={filter.richtung === v ? "an" : undefined} onClick={() => setFilter((f) => ({ ...f, richtung: v }))}>{text}</button>
@@ -78,7 +78,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
       {hakenFehler && <p className="hx-fuss hx-fehler">Nicht gespeichert, bitte noch einmal.</p>}
-      <p className="hx-fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „gg. Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle ab 25 %). MW alt ist der zuletzt festgehaltene Stand vor dem neuen. Abhaken = 7 Tage Ruhe. „VK übernehmen“ setzt den Preis direkt bei eBay. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
+      <p className="hx-fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „gg. Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle ab 25 %). MW alt ist der zuletzt festgehaltene Stand vor dem neuen. Abhaken = 7 Tage Ruhe. „VK setzen“ setzt den Preis sofort direkt bei eBay (mit − und + vorher anpassen); der Vorschlag geht direkt auf die Empfehlung (höchste ,99-Stufe bis zur Empfehlung). Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
     </section>
   );
 }

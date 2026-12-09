@@ -56,7 +56,7 @@
 .hx-schalter input { accent-color: var(--accent); margin: 0; }
 
 /* Zeile Marktwert */
-.hx-row, .hx-rowhead { display: grid; grid-template-columns: 20px 44px minmax(170px, 1fr) 58px 178px 104px 206px 128px; grid-template-areas: "chk img name stk mw diff vk act"; column-gap: 12px; align-items: center; }
+.hx-row, .hx-rowhead { display: grid; grid-template-columns: 20px 44px minmax(170px, 1fr) 58px 178px 104px 236px 118px; grid-template-areas: "chk img name stk mw diff vk act"; column-gap: 12px; align-items: center; }
 .hx-rowhead { padding: 0 8px 6px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .hx-rowhead > span { cursor: pointer; white-space: nowrap; }
 .hx-rowhead > span.sort { color: var(--accent-ink); }
@@ -204,3 +204,10 @@
 }
 
 .bst.heute.hx { gap: 0; }
+
+/* −/+ am Zielpreis und Cardmarket-Link (Chris 09.12.2026) */
+.hx-step{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;width:22px;height:22px;line-height:1;font-weight:700;cursor:pointer;padding:0}
+.hx-step:hover:not(:disabled){color:var(--ink);border-color:var(--accent)}
+.hx-step:disabled{opacity:.4;cursor:default}
+.hx-name small a.hx-cm{display:inline;color:var(--market,#63a0e6);text-decoration:none;font-weight:600}
+.hx-name small a.hx-cm:hover{text-decoration:underline}

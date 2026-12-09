@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { naechsteStufe, vorschlagZurEmpfehlung } from "./marktZeilen";
 import { berechneLage, filterSortiere, monatsVerkaeufe, rennerHinweis, START_FILTER, START_SORT, tageLeiste, vkGrund, type MarktZeile } from "./marktZeilen";
 import { priceStep } from "../pricing/priceStep";
 import type { MorningEntry } from "./morning";
 
 const z = (id: string, o: Partial<MarktZeile> = {}): MarktZeile => ({
   articleId: id, name: `Karte ${id}`, setCode: null, rarity: null, stock: 1, vorher: 5, nachher: 6, diffEur: 1, pct: 0.2, trend: null, gemeldet: false, pruefen: false,
-  vk: 5.99, vorschlag: null, grund: "", renner: false, bild: null, kurve: [], erledigt: false, ...o,
+  vk: 5.99, vorschlag: null, cm: null, grund: "", renner: false, bild: null, kurve: [], erledigt: false, ...o,
 });
 
 describe("Marktliste: Filter und Sortierung", () => {
@@ -94,3 +95,20 @@ describe("Kacheln und 14-Tage-Leiste", () => {
     expect(t[5]).toEqual({ day: "2026-12-01", hoch: 0, runter: 0, gemeldet: 0 });
   });
 });
+
+describe("Vorschlag direkt zur Empfehlung (Chris 09.12.2026)", () => {
+  it("höchste x,99-Stufe nicht über der Empfehlung", () => {
+    expect(naechsteStufe(8.49)).toBe(7.99);
+    expect(naechsteStufe(27.99)).toBe(27.99);
+    expect(naechsteStufe(6.1)).toBe(5.99);
+    expect(naechsteStufe(0.5)).toBe(0.99);
+  });
+  it("Richtung aus dem Preis-Schritt, Sprung über mehrere Euro; sonst der 1-€-Schritt", () => {
+    expect(vorschlagZurEmpfehlung(29.99, 21.4, "-1", 28.99)).toBe(20.99);
+    expect(vorschlagZurEmpfehlung(4.99, 9.2, "+1", 5.99)).toBe(8.99);
+    // Stufe läge auf dem Preis: 1-€-Schritt
+    expect(vorschlagZurEmpfehlung(5.99, 6.3, "+1", 6.99)).toBe(6.99);
+    expect(vorschlagZurEmpfehlung(5.99, 9, "halten", 5.99)).toBeNull();
+  });
+});
+

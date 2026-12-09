@@ -19,7 +19,6 @@ export function EbayPreisSetzen({ articleId, vk, vorschlag, onDone }: { articleI
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function setzen() {
-    if (!window.confirm(`Preis bei eBay auf ${eur(preis)} setzen${vk != null ? ` (jetzt ${eur(vk)})` : ""}?`)) return;
     setBusy(true);
     setMsg(null);
     try {
