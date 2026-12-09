@@ -66,5 +66,7 @@ describe("letzter EK als Vergleich (Chris 09.12.: „sehe keinen letzten EK“)"
     expect(letzterEk(r(0, 5), undefined)).toBe(5);
     expect(letzterEk(r(null, null), undefined)).toBeNull();
     expect(letzterEk(undefined, 3.5)).toBe(3.5);
+    // nichts im Stamm, kein Einkauf, kein Verkauf im Jahr: EK der letzten Bestellposition
+    expect(letzterEk(r(null, null), undefined, 6.2)).toBe(6.2);
   });
 });
