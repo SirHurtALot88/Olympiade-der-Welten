@@ -139,6 +139,9 @@ export async function syncBillbee(prisma: PrismaClient, opts: BillbeeSyncOptions
   const { rows: resolved, matchedBySetCode } = await resolveSalesToArticles(prisma, rawSales);
   const saleRows = resolved.flatMap((r) => (r.articleId ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
   await prisma.sale.deleteMany({ where: { source: "billbee-api" } });
+  // Vorläufige Einzelverkäufe aus eBay, deren Bestellung Billbee jetzt liefert, fallen weg (keine Doppelzählung).
+  const billbeeRefs = [...new Set(saleRows.map((s) => s.orderRef).filter((r): r is string => !!r))];
+  for (let i = 0; i < billbeeRefs.length; i += 500) await prisma.sale.deleteMany({ where: { source: "ebay-api", orderRef: { in: billbeeRefs.slice(i, i + 500) } } });
   for (let i = 0; i < saleRows.length; i += 500) await prisma.sale.createMany({ data: saleRows.slice(i, i + 500) });
   // Bestellungen fuer die Bestellseiten (letzte 400 Tage). Beim vollen Abruf gilt alles als schon gemeldet.
   // Der allererste Lauf legt den Altbestand an: der gilt als gemeldet. Danach bleibt eine neu entdeckte Bestellung ungemeldet, damit sie aufs Handy kommt.

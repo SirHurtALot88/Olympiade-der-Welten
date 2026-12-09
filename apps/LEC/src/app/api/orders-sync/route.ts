@@ -6,6 +6,7 @@ import { BillbeeNotConfigured } from "@/lib/billbee/sync";
 import { notifyNewOrders } from "@/lib/orders/notify";
 import { getSyncStatus, runTracked } from "@/lib/syncStatus";
 import { steuerTakt } from "@/lib/tax/steuerTakt";
+import { syncEbayOrders } from "@/lib/ebay/orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export async function GET() {
 
 /** Kompakter Bestellabruf (nur die neuesten Bestellungen) auf Knopfdruck. Login-geschuetzt wie alle Routen. */
 export async function POST() {
+  // Zuerst direkt aus eBay; ein Fehler dort (z. B. nicht verbunden) hält den Billbee-Abruf nicht auf.
+  await runTracked("ebay-orders", () => syncEbayOrders(prisma), (r) => `${r.geholt} von eBay geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}`).catch((e: unknown) => console.error("[ebay-orders]", e));
   try {
     const report = await runTracked(
       "orders",
