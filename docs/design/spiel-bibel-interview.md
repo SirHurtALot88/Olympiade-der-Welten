@@ -127,3 +127,39 @@ Alles davon.
      - Logos
    - Hymnen hat Chris für fast alle Teams mit Suno gebaut. Sie müssen nicht ins Spiel.
 7. **Lore und Texte:** **b)** einmal eine große Textbibliothek je Team und Spieler erzeugen, dann fest im Spiel. **a)** Textbausteine nur als Einstieg zum Testen. **c)** live per KI kommt **nicht in Frage** (laufende API-Kosten).
+   - **Nachtrag Sabbatical (09.12.):**
+     - Ein Spieler kann eine Verlängerung ablehnen („ich bin raus, Sabbatical“), auch ein Topstar ohne Lust auf Team oder Liga.
+     - Bei Vertragsende gilt der aktuelle Marktwert. Das kann ein Team einige Millionen kosten, und das Team muss damit klarkommen.
+     - Es darf nur selten vorkommen (niedrige Rate) und nicht übermäßig zum Nachteil des Teams sein.
+     - PM-Vorschlag: höchstens wenige Spieler gleichzeitig, klares Etikett „Sabbatical bis Saison X“ und eine Inbox-Nachricht des Spielers.
+
+## Block 3: Zwischen den Spieltagen (09.12.)
+
+1. **Was passieren soll:**
+   - **Ja:**
+     - **Inbox-Ereignisse** mit Entscheidung, auf jeden Fall.
+     - **Trainingsereignisse**.
+     - **Liga-News:** Transfergerüchte ab und zu, etwa über Spieler, die von Teams gescoutet werden. **Skandale** sehr wichtig, ebenso **aufgeflogene Dopingfälle mit passenden Strafen**, als offizielle Information.
+     - Fanaktionen gelegentlich als kleine Info.
+   - **Nein:**
+     - **Pressekonferenzen** („nerven“).
+     - **Spielergespräche** („kosten nur Zeit, nervt“).
+2. **Zeit:** Bauchgefühl **b) 3–5 Minuten**, mehr als jetzt.
+   - Heute kann man durchklicken, nichts hält einen auf, nichts in der Inbox triggert.
+   - Man soll motiviert werden, auch andere Reiter anzusehen.
+   - Ereignisse nach den Spieltagen fehlen noch.
+3. **Delegieren:** Ja. Ereignisse können automatisch vom GM bzw. Assistenten nach dessen Charakter entschieden werden.
+4. **Gedächtnis:** Ja, wenn möglich.
+   - **Spielerakte** je Spieler mit Verlauf und Best-of der **größeren** Ereignisse, keine Kleinigkeiten wie „+1 Moral für Teilnahme“.
+     - Beispiele: einen Wunsch verweigert; gehört zu den Top 20 der Liga und will bei der nächsten Verhandlung mehr Gehalt. Der Spieler merkt sich das.
+   - **Private Ereignisse:** Urlaub; ein Star fragt „Chef, kann ich an Spieltag X fehlen?“, wie im echten Leben und im Football Manager.
+5. **Besondere Spieltage:**
+   - **Derbys gegen Rivalen:** ja, mehr Gewicht für die Fans; Ideen für mehr „Wumms“ gesucht.
+   - **Saisonende-Feier:** ja. Prüfen, ob sie schon umgesetzt ist (Stempel `feierRegel`).
+   - **Kein** All-Star-Spiel, **kein** Pokal vorerst.
+   - **Kein** Deadline Day. Es gibt kein Datum, nur Spieltage, und Transfers laufen nur nach der Saison (rudimentär). Ungelöst, muss jetzt nicht gelöst werden.
+6. **Gebäude: a)** wenige Gebäude mit Ausbaustufen, wie heute.
+7. **Medien:** Eine Zeitung à la Blood Bowl wäre lustig, aber:
+   - Sie muss **zugeschnitten sein und sitzen**: passend zum echten Ereignis und zur Disziplin.
+   - Keine Wiederholungen („das 5. Mal derselbe Spruch“).
+   - Schwarzer Humor ja, aber „der darf nicht kacke sein“.
