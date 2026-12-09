@@ -356,3 +356,9 @@ Alles davon.
     - Sarkasmus (Vex) ist für Text und Sprachsynthese am schwersten zu treffen. Deshalb Vex + Brutus als zweites Duo, wenn der Stimmtest zeigt, dass Ironie trägt.
   - **Brutus aufwerten:** Er wird der Statistik- und Herz-Typ, mit Rekorden, „sein dritter Titel“ und Karrieren. Er ist rührselig, weint bei Verletzungen und nennt alle „mein Freund“. Damit hat er eine Funktion, die die Kommentare ohnehin brauchen.
   - Entscheidung durch Chris offen.
+  - **Entscheidung Chris (09.12.): Haupt-Duo Gorrak + Silas.** Mit ihnen startet der Stimmtest. Sie bekommen 10 Disziplinen (Zuteilung offen), Vex + Brutus später.
+    - Running Gags: Silas mit Sponsoren-Werbung und anderen Verweisen. **Gorrak ist ein Altveteran**, der ständig von früher erzählt, als er selbst in der Arena stand.
+  - **Preis-Leistung ist das Wichtigste**, kein Geld für die teuersten Sprecher.
+    - Günstigere Anbieter laut Herstellerseiten (ungeprüft): Inworld TTS ca. 5–10 $ je 1 Mio. Zeichen; Fish Audio als Pay-as-you-go; ElevenLabs-API ca. 50 $ je 1 Mio. Zeichen.
+    - Damit würde die volle Bibliothek (ca. 1,16 Mio. Zeichen) bei Inworld bzw. Fish nur einen Bruchteil kosten.
+    - **Stimmtest als Blindvergleich:** dieselben Zeilen mit ElevenLabs, Fish Audio und Inworld. Chris wählt nach Gehör, die deutsche Qualität ist ungeprüft.
