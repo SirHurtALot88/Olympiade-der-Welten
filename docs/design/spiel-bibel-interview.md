@@ -163,3 +163,34 @@ Alles davon.
    - Sie muss **zugeschnitten sein und sitzen**: passend zum echten Ereignis und zur Disziplin.
    - Keine Wiederholungen („das 5. Mal derselbe Spruch“).
    - Schwarzer Humor ja, aber „der darf nicht kacke sein“.
+
+## Block 4: Das Dreck-System (09.12.)
+
+1. **Schiedsrichter: überall.** Es ist Sport, also selbst beim Wettessen, und ausdrücklich auch bei Remplern.
+   - **Strafen:** Verwarnung ja, Zeitstrafe ja, **Platzverweis ist das Maximum** („eventuell“).
+   - **Kein Punktabzug in der Disziplin.**
+   - Auch beim Platzverweis zählt die bisherige Leistung des Spielers weiter (Basketball: 3/4 gespielt, dann zählen diese 3/4). Dem Team wird nichts aberkannt.
+2. **Schiedsrichter als Charaktere: ja, definitiv.**
+   - Eine vorbereitete Auswahl wie bei den GMs, jeder mit Persönlichkeit (pfeift mehr oder weniger). Der Manager kann sich darauf einstellen.
+   - **In der Einsatzliste vorher sichtbar:** wer pfeift und wie er drauf ist.
+3. **Liga-Strafen: ja.** Das ist etwas anderes als der Vorstand.
+   - Der Vorstand straft nie mit Geld, er gibt nur weniger Budget frei. **Die Liga darf Geldstrafen verhängen**, wenn sie dich erwischt, je nach Schwere auch härter:
+     - Spieler sperren
+     - Geldstrafen für Teams
+     - Geldstrafen für Spieler (für den Manager das kleinere Übel, schlecht für die Moral des Spielers)
+   - **Punktabzug in der Tabelle eher nicht, höchstens bei Wiederholungstätern.**
+   - Dieser Unterschied muss in `docs/regeln/wirtschaft.md` stehen, damit kein Agent Liga-Strafen mit Vorstands-Strafen verwechselt.
+4. **Doping: beides.**
+   - **Trainings-Doping:** schnellere Entwicklung, Langzeitrisiko, höhere Verletzungsanfälligkeit. Auch hier gibt es Kontrollrisiko durch Teamkontrollen.
+   - **Spieltags-Doping:** ein Schub mit Kontrollrisiko.
+   - **Kontrollen:** an die Realität angelehnt und zufällig. Top-Teams werden wahrscheinlich eher gescreent, aber schwache Teams haben **keinen Freifahrtschein**.
+5. **Verletzungshäufigkeit:** eher **a) selten (Team alle 4–5 Spieltage) bis höchstens b) (alle 2–3 Spieltage)**.
+   - Verletzungen durch zu hohen Ausdauerverbrauch kommen obendrauf; deren Rate ist unbekannt.
+   - Einen gesunden Mittelweg finden. Die Gesamtrate messen, bevor Kontakt-Verletzungen dazukommen.
+6. **Revanche: „mega gut“.** Wer einen Spieler verletzt hat, wird beim nächsten Duell gesucht. Die Reaktion hängt vom Charakter des Verletzten **und** des Täters ab:
+   - Konterreaktion,
+   - Verzeihen („ich verzeihe ihm“),
+   - Täter legt nach („ich zerquetsche dich auch dieses Mal“).
+7. **Gut gegen Böse:** Saubere Teams gibt es, **fair ist eine echte Strategie**.
+   - Manche Teams legen viel Wert auf Manieren, andere wenig. Das steht in den Team-Stats und Team-Ratings.
+   - Fehlen bei der Konzeption Werte in den Team-Ratings (neben Board Confidence, Power/Speed/Mental/Social-Fokus usw.), **Chris Bescheid sagen**, dann werden sie ergänzt.
