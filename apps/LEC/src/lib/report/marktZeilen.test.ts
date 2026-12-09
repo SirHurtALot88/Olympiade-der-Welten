@@ -69,8 +69,8 @@ describe("Renner-Hilfen", () => {
   });
   it("Hinweis zur heutigen Bewegung", () => {
     expect(rennerHinweis(undefined)).toBeNull();
-    expect(rennerHinweis({ diffEur: 0.9, vorschlag: null })).toMatchObject({ richtung: "up", text: "MW heute +0,90 €: Nachkauf wird teurer" });
-    expect(rennerHinweis({ diffEur: -1.1, vorschlag: 4.99 })?.text).toBe("MW heute −1,10 €: Nachkauf ist günstiger geworden, steht links mit VK-Vorschlag");
+    expect(rennerHinweis({ diffEur: 0.9, vorschlag: null })).toMatchObject({ richtung: "up", text: "MW 14 T +0,90 €: Nachkauf wird teurer" });
+    expect(rennerHinweis({ diffEur: -1.1, vorschlag: 4.99 })?.text).toBe("MW 14 T −1,10 €: Nachkauf ist günstiger geworden, steht links mit VK-Vorschlag");
   });
 });
 

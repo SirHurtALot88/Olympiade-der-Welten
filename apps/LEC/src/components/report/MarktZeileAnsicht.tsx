@@ -65,7 +65,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
   );
   return (
     <div className={`hx-row${z.pruefen ? " hx-pruefen" : ""}${erledigt || ok ? " hx-erledigt" : ""}`}>
-      <input className="hx-chk" type="checkbox" title="Abhaken = 7 Tage Ruhe" aria-label={`${z.name} abhaken`} checked={erledigt} disabled={hakenBusy} style={ohneHaken ? { visibility: "hidden" } : undefined} onChange={(e) => onHaken?.(e.target.checked)} />
+      <input className="hx-chk" type="checkbox" title="Gecheckt: ausblenden, bis sich der Marktwert erneut um 10 % bewegt" aria-label={`${z.name} abhaken`} checked={erledigt} disabled={hakenBusy} style={ohneHaken ? { visibility: "hidden" } : undefined} onChange={(e) => onHaken?.(e.target.checked)} />
       <KartenBild id={z.articleId} version={z.bild} />
       <div className="hx-name">
         <ArtikelLink id={z.articleId}>{z.name}</ArtikelLink>
@@ -85,7 +85,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       <div className="hx-spark"><Kurve werte={z.kurve} steigt={up} /></div>
       <div className="hx-mw">
         <span className="hx-paar">
-          <span className="hx-alt">{eur(z.vorher)}</span>
+          <span className="hx-alt" title={z.seit ? `Stand vom ${z.seit.slice(8, 10)}.${z.seit.slice(5, 7)}.` : undefined}>{eur(z.vorher)}</span>
           <span className="hx-pf">→</span>
           <span className="hx-neu">{eur(z.nachher)}</span>
         </span>

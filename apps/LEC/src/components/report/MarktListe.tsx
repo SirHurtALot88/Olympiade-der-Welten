@@ -14,7 +14,7 @@ const KOEPFE: { key: SortKey; text: string; rechts?: boolean }[] = [
   { key: "vk", text: "VK jetzt → Vorschlag", rechts: true },
 ];
 
-/** Linke Spalte der Seite „Heute“: alle Marktwert-Änderungen von heute mit Filter, Sortierung, VK-Übernahme und der Gruppe „Erst prüfen“. */
+/** Linke Spalte der Seite „Heute“: die Marktwert-Änderungen der letzten 14 Tage, je Karte eine Zeile, mit Filter, Sortierung, VK-Übernahme und der Gruppe „Erst prüfen“. */
 export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anzahlGesamt?: number }) {
   const router = useRouter();
   const [filter, setFilter] = useState<MarktFilter>(START_FILTER);
@@ -50,7 +50,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   return (
     <section className="hx-card" id="markt">
       <div className="hx-kartenkopf">
-        <h3 className="hx-h3">Marktwert bewegt</h3>
+        <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
         <span className="hx-pill mkt">{sichtbar} von {anzahlGesamt ?? zeilen.length}</span>
         <div className="hx-rechts">
           <div className="hx-seg" role="group" aria-label="Richtung">{rich("alle", "Alle")}{rich("hoch", "▲ Steigend")}{rich("runter", "▼ Fallend")}</div>
@@ -68,7 +68,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       <div>
         {ok.map(zeile)}
-        {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "Heute hat sich bei keiner Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
+        {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "In den letzten 14 Tagen hat sich bei keiner offenen Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
         {pruefen.length > 0 && (
           <>
             <div className="hx-gruppe">Erst prüfen · Änderung über ±80 %, oft eine falsche Zuordnung bei Cardmarket ({pruefen.length})</div>
@@ -78,7 +78,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
       {hakenFehler && <p className="hx-fuss hx-fehler">Nicht gespeichert, bitte noch einmal.</p>}
-      <p className="hx-fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle ab 25 %), „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“); MW alt ist der zuletzt festgehaltene Stand vor dem neuen. Abhaken = 7 Tage Ruhe. „VK setzen“ setzt den Preis sofort direkt bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
+      <p className="hx-fuss">Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
     </section>
   );
 }

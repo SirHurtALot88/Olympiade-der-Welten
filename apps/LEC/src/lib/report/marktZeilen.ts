@@ -33,6 +33,8 @@ export interface MarktZeile {
   /** Cardmarket-Link zur Karte (Suche nach Set-Code, Sprache der Karte), null ohne einzelne Karte. */
   /** Letzter EK als Vergleichswert neben MW alt → neu (Chris 09.12.), null ohne EK. */
   ek: number | null;
+  /** Berliner Tag des Stands „MW alt“ (Beginn des Fensters bzw. Tag des Abhakens); nur in der gesammelten Liste. */
+  seit?: string;
   cm: string | null;
   /** Begründung zu Vorschlag bzw. „kein Vorschlag“. */
   grund: string;
@@ -149,13 +151,13 @@ export interface RennerKarte {
   hinweis: { text: string; richtung: "up" | "down"; diff: number } | null;
 }
 
-/** Hinweis „MW heute +0,90 €: Nachkauf wird teurer“ für einen Renner mit Bewegung. */
+/** Hinweis „MW 14 T +0,90 €: Nachkauf wird teurer“ für einen Renner mit Bewegung. */
 export function rennerHinweis(z: Pick<MarktZeile, "diffEur" | "vorschlag"> | undefined): RennerKarte["hinweis"] {
   if (!z) return null;
   const up = z.diffEur > 0;
   const betrag = `${up ? "+" : "−"}${eur(Math.abs(z.diffEur))}`;
   const rest = up ? "Nachkauf wird teurer" : "Nachkauf ist günstiger geworden";
-  return { text: `MW heute ${betrag}: ${rest}${z.vorschlag != null ? ", steht links mit VK-Vorschlag" : ""}`, richtung: up ? "up" : "down", diff: z.diffEur };
+  return { text: `MW 14 T ${betrag}: ${rest}${z.vorschlag != null ? ", steht links mit VK-Vorschlag" : ""}`, richtung: up ? "up" : "down", diff: z.diffEur };
 }
 
 export interface Lage {
