@@ -307,3 +307,20 @@ Alles davon.
    - Ein gegnerischer Punkt wird erst neutral gemacht, dann eingenommen.
    - **Zweite Variante:** Capture the Flag (oder King of the Hill).
    - Solo-Variante noch offen.
+
+## Kommentatoren: Aufteilung und Neuberechnung (09.12.)
+
+- **Chris' Vorschlag:** **beide Duos, aber fest Disziplinen zugewiesen** (10 Disziplinen Duo A, 10 Duo B). So gibt es Abwechslung, ohne alles doppelt zu vertonen.
+  - Alternative: nur ein Duo, Vex Nightshade + Silas Velvet. Brutus könnte langweiliger sein; offen.
+- **Jeder der 4 spricht jeden Namen.**
+- **Qualität:** **Es darf nicht aus Einzelwörtern zusammengesetzt sein** („klingt hingeschissen“). Maßstab NBA 2K, „wie aus einem Guss“.
+  - PM-Lösung: nur ganze Sätze. Namen höchstens als eigener Ruf am Satzanfang oder -ende, mit Pause, wie bei FIFA. Viele Sätze kommen ganz ohne Namen aus.
+- **Neuberechnung PM** (Preise Drittquellen, vor Kauf prüfen; ca. 90 Zeichen je Zeile, +30 % Reserve):
+  - **Je Disziplin (Beispiel Basketball, voll):** ca. 25 Ereignistypen × (10 Ansagen + 6 Antworten) + 30 Disziplin-Intro und -Ende ≈ 430 Zeilen ≈ **50k Zeichen**.
+  - **Allgemein je Duo** (Pre-Show: Tabellenplatz, Form, Star, Derby, Heim/Gast; Verletzung, Foul, Schiri, Revanche usw.): ca. 520 Zeilen, für 2 Duos ≈ **120k Zeichen**.
+  - **Namen:** 4 Stimmen × ca. 330 Namen (300 aktive Spieler + 32 Teams) × 2 Betonungen ≈ **40k Zeichen**.
+  - **Stufe „voll“** (20 × 50k + 120k + 40k ≈ 1,16 Mio.): 1 Monat Scale (299 $) oder 2 Monate Pro (198 $).
+  - **Stufe „Basis“** (ca. 200 Zeilen je Disziplin, ≈ 680k): ca. 1 Monat Pro + kleiner Zukauf, ≈ 100–120 $.
+  - **Eine Disziplin voll inkl. Pre-Show** passt in **1 Monat Creator (22 $)**.
+  - Die Duo-Aufteilung halbiert die Disziplin-Zeilen gegenüber „alle 4 sprechen alles“.
+- **Stimmtest im 6-$-Starter-Monat:** 4 Stimmen, kurze Basketball-Sequenz mit Namensruf. Prüft, ob es aus einem Guss klingt, dazu Deutsch gegen Englisch.
