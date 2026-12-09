@@ -99,6 +99,26 @@ Samstag, direkt nach Schritt 0 (Wächter):
    - Der wöchentliche Prüfer prüft auch die Vision-Kriterien.
    - Wenn Chris unzufrieden ist: zuerst die Leitplanke reparieren, dann das Symptom.
 
+### Ergänzungen Chris, 09.12. abends (Vision-Umsetzung)
+
+- **Simulation = Bild, technisch:** Eine deterministische Simulation mit Saat. Server und Browser rechnen mit demselben Code.
+  - KI-Begegnungen laufen kopflos in Node, ohne Grafik und ohne Chromium, nacheinander.
+  - „In ein Topspiel reinspringen“ = mit derselben Saat neu abspielen; kein Speicher nötig.
+  - Live-Eingriffe des Menschen werden als Eingaben mit Zeitstempel gespeichert und vom Server nachgerechnet.
+  - Zu prüfen: Rechenzeit je Begegnung auf dem Server (3,7 GB RAM, alter Prozessor). Kein Upgrade möglich; Festplatte kann Chris zubuchen.
+  - Der Server-Arena-Pfad über Chromium (`lib/battle/arena-chromium-*`) soll durch den Node-Pfad (`--node`) ersetzt werden.
+- **Formate:** Mindestens 20 Disziplinen, jede als Team- und als Solo-Wertung (Solo bei 3v3 endet z. B. 2:1). Dazu **je Disziplin zwei klar verschiedene Varianten**, damit pro Saison beide vorkommen.
+  - Stand: Varianten gibt es erst für 6 Disziplinen (Spurt 3, Hockey, Breaking, Basketball, Football, Gewichtheben), 14 fehlen.
+  - Am Samstag Übersichtstabelle 20 × Varianten × Modus erstellen.
+- **Kampfrollen per Bildsichtung:** Jeden Charakter anhand von Spielerbild und Figur taggen: Nahkampf, Fernkampf, Magie, Heiler, Waffe. Viele Rogues sind Fernkämpfer, also sauber prüfen.
+  - Zuerst die ca. 300 aktiven Charaktere (Sonnet mit Bildern), Stichprobe durch Chris.
+- **Persönlichkeiten nutzen:** Sie existieren schon (`persoenlichkeits-taxonomie-konzept-08-11.md`, `kontakt-persoenlichkeit-16-11.md`, Kontakt-Regler Schritt 0 `arena-engine/20-02`, Kampf `52-01`), wirken aber nur in wenigen Disziplinen.
+  - Verhalten aus Slots, Attributen, Traits und Persönlichkeit: relentless/reckless Tanks, Rogues jagen Fernkämpfer und stauben Kills ab, Tanks schützen Heiler.
+- **Schiedsrichter:** Spieler beschweren sich, der Schiedsrichter verwarnt, das steht im Log, wo es passt (z. B. Takeshi). Eine Schiedsrichter-Figur braucht Chris-Freigabe.
+- **Animations-Pilot:** Liste „benötigt / vorhanden“ für den gemeinsamen Kern. Alle Figuren und Animationen für die zwei Testteams bauen (welche zwei, fragt der PM bei Chris nach).
+  - Kosten messen, dann hochrechnen. Faustregel heute: 1 Generation je Richtung, 3 Richtungen (W gespiegelt), also etwa 3 je Animation und Figur. 10 Animationen × 30 Figuren ≈ 900 Generationen, plus fehlende Standfiguren.
+  - Bei 5000 im Monat (davon höchstens 1200 für GMs, Sponsoren, Items) reicht das für rund 120 Figuren mit 10 Animationen im Monat.
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
