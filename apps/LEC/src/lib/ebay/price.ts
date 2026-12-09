@@ -82,7 +82,8 @@ export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, pr
   const mengeNach = parseItemVat(nachXml).quantity;
   if (mengeVorher !== null && mengeNach !== null && mengeVorher !== mengeNach) hinweise.push(`Achtung: Die Menge bei eBay hat sich von ${mengeVorher} auf ${mengeNach} geändert (nicht durch LEC).`);
   await prisma.$transaction([
-    prisma.article.update({ where: { id: art.id }, data: { ebayPrice: price, ebayPriceAt: now } }),
+    // currentVk ist der VK, den LEC überall zeigt (sonst aus dem Billbee-Artikelstamm); vkGesetztAt schützt ihn, bis Billbee den Preis aus eBay übernommen hat.
+    prisma.article.update({ where: { id: art.id }, data: { ebayPrice: price, ebayPriceAt: now, currentVk: price, vkGesetztAt: now } }),
     ...(vorher !== null && Math.abs(vorher - price) > 0.005 ? [prisma.priceChange.create({ data: { articleId: art.id, at: now, before: vorher, after: price } })] : []),
   ]);
   return { articleId: art.id, itemId: art.ebayItemId, vorher, nachher: price, hinweise };

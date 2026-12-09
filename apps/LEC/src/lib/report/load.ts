@@ -9,6 +9,7 @@ import { loadZahlplan } from "../tax/zahlplan";
 import { loadFiled, loadQuarterTax } from "../tax/load";
 import { buildMorningReport, catchUpDays, type EinkaufStand, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
 import { loadRadar } from "../reorder/load";
+import { monatsVerkaeufe } from "./marktZeilen";
 import { loadTestsForReport } from "../experiments/testsStore";
 import { isEbayConnected, loadAdsSync } from "../ebay/adsSync";
 import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
@@ -23,9 +24,13 @@ export async function loadRennerArticles(prisma: PrismaClient, now: Date): Promi
   if (ids.length === 0) return [];
   const arts = await prisma.article.findMany({
     where: { id: { in: ids }, active: true, hidden: false, stock: { lte: RENNER_MAX_BESTAND } },
-    select: { id: true, nameRaw: true, active: true, hidden: true, stock: true, reorderSnoozeUntil: true, reorderedAt: true },
+    select: { id: true, nameRaw: true, setCode: true, active: true, hidden: true, stock: true, reorderSnoozeUntil: true, reorderedAt: true },
   });
   const by = new Map(sold.map((s) => [s.articleId, s]));
+  // Verkäufe je Monat (12 Balken auf der Renner-Karte der Seite „Heute“).
+  const sales = await prisma.sale.findMany({ where: { articleId: { in: arts.map((a) => a.id) }, soldAt: { gte: since } }, select: { articleId: true, soldAt: true, qty: true } });
+  const salesBy = new Map<string, { soldAt: Date; qty: number }[]>();
+  for (const x of sales) salesBy.set(x.articleId, [...(salesBy.get(x.articleId) ?? []), { soldAt: x.soldAt, qty: x.qty }]);
   return arts.map((a) => {
     const s = by.get(a.id);
     return {
@@ -34,6 +39,8 @@ export async function loadRennerArticles(prisma: PrismaClient, now: Date): Promi
       active: a.active,
       hidden: a.hidden,
       stock: a.stock,
+      setCode: a.setCode,
+      monate: monatsVerkaeufe(salesBy.get(a.id) ?? [], now),
       units365: s?._sum.qty ?? 0,
       lastSoldAt: s?._max.soldAt ? dayKey(s._max.soldAt.toISOString()) : null,
       snoozeUntil: a.reorderSnoozeUntil ? a.reorderSnoozeUntil.toISOString() : null,

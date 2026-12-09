@@ -1,0 +1,115 @@
+/**
+ * Lader für die Seite „Heute“ (Mockup heute-v2-09-12, Chris 09.12.2026):
+ * - Marktliste: alle Änderungen ab 10 % und 0,30 € gegen den zuletzt getrackten Stand (MW alt → neu), mit VK-Schritt je Zeile.
+ * - Renner: Bestand 0 zuerst, dann nach Verkäufen in 365 Tagen.
+ * - 14-Tage-Leiste mit der Liste je Tag in derselben Zeilenform.
+ * Reine Zeilenrechnung (`baueMarktZeile`, `baueRennerKarte`) getrennt vom Laden, damit sie ohne Datenbank testbar ist.
+ */
+import type { PrismaClient } from "@prisma/client";
+import { dayKey } from "../orders/days";
+import { rowPriceStep } from "../dashboard/rowPriceStep";
+import { loadSortimentCached } from "../dashboard/sortimentCache";
+import type { SortimentRow } from "../dashboard/viewModel";
+import { isRenner } from "../pricing/priceStep";
+import { loadMwVerlaufDaten, type MwAenderung, type MwTag } from "../market/history";
+import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
+import { loadRennerArticles } from "./load";
+import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+
+/** Was die Zeilen aus dem Sortiment brauchen. */
+export type HeuteRow = Pick<SortimentRow, "articleId" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+
+export interface ZeilenKontext {
+  rows: ReadonlyMap<string, HeuteRow>;
+  bilder: Readonly<Record<string, string>>;
+  kurven: ReadonlyMap<string, number[]>;
+  rennerIds: ReadonlySet<string>;
+  done: DoneMap | undefined;
+  today: string;
+}
+
+/** Eine Änderung des Marktwerts als Zeile: VK jetzt und Vorschlag über denselben Preis-Schritt wie Preisrunde und Artikel (gezeigt = gebucht). */
+export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
+  const row = ctx.rows.get(a.articleId);
+  const stock = row?.stock ?? a.stock;
+  const ps = row && row.active && !row.hidden && stock > 0 ? rowPriceStep(row) : null;
+  const price = ps?.price ?? (row?.listingVk != null && row.listingVk > 0 ? row.listingVk : null);
+  let vorschlag: number | null = null;
+  let grund: string;
+  if (a.pruefen) grund = "erst Zuordnung prüfen";
+  else if (!ps) grund = vkGrund({ price, recommended: null, action: null, reason: "", stock });
+  else {
+    vorschlag = ps.step.action === "halten" ? null : ps.step.newPrice;
+    grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock });
+  }
+  return {
+    articleId: a.articleId,
+    name: a.name.replace(/\s+/g, " ").trim(),
+    setCode: row?.setCode ?? null,
+    rarity: row?.rarity ?? null,
+    stock,
+    vorher: a.vorher,
+    nachher: a.nachher,
+    diffEur: a.diffEur,
+    pct: a.pct,
+    trend: a.trend,
+    gemeldet: a.gemeldet,
+    pruefen: a.pruefen,
+    vk: price,
+    vorschlag,
+    grund,
+    renner: ctx.rennerIds.has(a.articleId) || (!!row && isRenner({ paceMonth: row.perMonth ?? null, coverMonths: row.stockMonthsCover })),
+    bild: ctx.bilder[a.articleId] ?? null,
+    kurve: ctx.kurven.get(a.articleId) ?? [],
+    erledigt: isDone({ key: `markt:${a.articleId}`, kind: "markt" }, ctx.done, ctx.today),
+  };
+}
+
+/** Eine Renner-Karte aus dem geladenen Artikel; MW, EK und VK aus dem Sortiment, Hinweis aus der heutigen Bewegung. */
+export function baueRennerKarte(a: RennerArticle, row: HeuteRow | undefined, heute: MarktZeile | undefined, bilder: Readonly<Record<string, string>>, today: string): RennerKarte {
+  return {
+    id: a.id,
+    name: a.name,
+    setCode: a.setCode ?? row?.setCode ?? null,
+    rarity: row?.rarity ?? null,
+    stock: Math.max(0, a.stock),
+    units365: Math.round(a.units365),
+    lastSoldAt: a.lastSoldAt,
+    leerSeitTage: a.stock <= 0 && a.lastSoldAt ? Math.max(0, tageZwischen(a.lastSoldAt, today)) : null,
+    mw: row?.market?.value ?? a.mw ?? null,
+    ek: row?.currentEk ?? a.ek ?? null,
+    vk: row?.listingVk ?? a.vk ?? null,
+    monate: a.monate ?? new Array<number>(12).fill(0),
+    bild: bilder[a.id] ?? null,
+    hinweis: rennerHinweis(heute),
+  };
+}
+
+export interface HeuteTag extends TagKachel {
+  zeilen: MarktZeile[];
+}
+
+export interface HeuteMarkt {
+  today: string;
+  /** Die Liste „Marktwert bewegt“ von heute (alle Zeilen, Filter und Sortierung macht die Seite). */
+  heute: MarktZeile[];
+  /** 14 Tage, älteste zuerst, je Tag mit Zeilen (nach |Euro| sortiert). */
+  tage: HeuteTag[];
+  renner: RennerKarte[];
+  /** Roh-Verlauf für die Kachel „Änderungen in 14 Tagen“. */
+  verlauf: MwTag[];
+}
+
+export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: DoneMap): Promise<HeuteMarkt> {
+  const today = dayKey(now.toISOString());
+  const [{ tage: verlauf, kurven }, sortiment, rennerAlle] = await Promise.all([loadMwVerlaufDaten(prisma, now), loadSortimentCached(prisma), loadRennerArticles(prisma, now)]);
+  const rows = new Map<string, HeuteRow>(sortiment.rows.map((r) => [r.articleId, r]));
+  const renner = rennerFuerSeite(rennerAlle, now.getTime());
+  const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today };
+  const nachEuro = (l: MarktZeile[]) => l.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));
+  const kacheln = tageLeiste(verlauf, today);
+  const tage: HeuteTag[] = kacheln.map((k) => ({ ...k, zeilen: nachEuro((verlauf.find((t) => t.day === k.day)?.aenderungen ?? []).map((a) => baueMarktZeile(a, ctx))) }));
+  const heute = tage[tage.length - 1]?.zeilen ?? [];
+  const heuteBy = new Map(heute.map((z) => [z.articleId, z]));
+  return { today, heute, tage, renner: renner.map((a) => baueRennerKarte(a, rows.get(a.id), heuteBy.get(a.id), sortiment.imageVersions, today)), verlauf };
+}

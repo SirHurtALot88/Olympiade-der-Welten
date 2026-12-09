@@ -63,6 +63,8 @@ model Article {
   /// Set-Codes, die zum Namen im Titel passen (nur wenn Name und Code nicht zusammenpassen).
   codeHint        String?
   ebayPriceAt    DateTime?
+  /// VK zuletzt von LEC direkt bei eBay gesetzt (09.12.2026). Solange Billbee noch den alten Preis liefert (höchstens 30 Tage), bleibt in LEC der gesetzte VK.
+  vkGesetztAt    DateTime?
   /// Seit wann der Artikel laut Shopseite nicht mehr bei eBay gelistet ist (null = gelistet/unbekannt). Beim ersten Erkennen blendet der Abruf ausverkaufte Artikel aus.
   ebayEndedAt    DateTime?
   /// Angebotsstart laut Kampagnenbericht (echtes Einstelldatum des aktiven Angebots), null = unbekannt
