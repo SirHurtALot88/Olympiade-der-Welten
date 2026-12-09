@@ -129,6 +129,23 @@ Samstag, direkt nach Schritt 0 (Wächter):
   - Bugfixes und kleine Teilaufträge brauchen die Bibel nicht.
   - Der PM kennt die Bibel immer, sie wird beim Sitzungsstart als Kurzfassung angezeigt.
 
+### Technik-Entscheidungen Chris, 09.12. spätabends
+
+- **Reihenfolge am Spieltag:**
+  - Die Partien der Menschen (Chris, Franky; bei Vierer-Disziplinen höchstens 8 Teams im eigenen Kosmos) zuerst vorab simulieren, damit es schnell losgeht.
+  - Alle übrigen Begegnungen von D1 und D2 rechnet der Server im Hintergrund, während die Menschen zuschauen.
+  - **Harte Vorgabe:** keine 20 Minuten. Ziel: KI-Rest eines Spieltags in höchstens 2 Minuten auf dem Server; am Samstag messen.
+- **Konferenzschaltung:** In der Live-Tabelle während der eigenen Partie sieht man den Stand der anderen Begegnungen zur gleichen Spielminute („Mavericks gegen Zero Heroes, Minute 3“). Nach der Disziplin kann man in jede Begegnung hineinspringen (Neuabspielen mit derselben Saat).
+- **Ruckeln bei Takeshi (24 Läufer):** Ursache ist noch ungemessen. Am Samstag profilieren: Logik und Zeichnen trennen (feste Logiktakte, Zeichnen interpoliert), Zeichenkosten senken.
+- **Zeichnen:** nur im Browser des Spielers. Der Server rechnet nur und braucht dafür kein Chromium.
+- **Varianten-Regel:** Jede Disziplin hat mindestens 2 klar verschiedene Varianten. Über die Varianten hinweg muss es Team **und** Solo geben. Ergibt eine Variante als Solo keinen Sinn (Basketball 6v6), kommt eine dritte Variante dazu, z. B. Streetball 1v1 auf einen Korb. Das gilt ebenso für Battlefield u. a.
+- **Kampfrolle und Waffe als festes Spielerfeld** in den Stammdaten (wie die Attribute), einmal per Bildsichtung befüllt, von Chris korrigierbar.
+- **Animationen:** Doppelnutzung über Disziplinen hinweg suchen (Angriff in TDM, Mini-DM, Rempeln usw.). Mit Blick auf 1.0 gehen die Generationen künftig vor allem in Disziplin-Assets und Animationen, weniger in GMs und Sponsoren.
+- **Kamera- und Bühnenkonzept (Fable):** keine einzelne Bitmap als Feld (nur bei I-Spy o. ä. ok). Gekachelte Strecken, denen die Kamera folgt (Time Trial), mehrere Perspektiven.
+  - Chris' Idee: **2D-isometrisch (2,5D)**. Die Figuren sind schon `low top-down` mit 8 Richtungen als Standfigur, die Animationen bisher nur S/O/N (W gespiegelt).
+  - Die Logik läuft auf einer Bodenebene (x/y), damit stehen Figuren nebeneinander statt sich zu überdecken und schubsen sich in alle Richtungen. Die Kulissen werden isometrisch gebaut.
+  - Kostenfrage: Diagonalen brauchen 5 statt 3 Richtungen je Animation (ca. +67 %).
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
