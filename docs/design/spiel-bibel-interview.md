@@ -362,3 +362,21 @@ Alles davon.
     - Günstigere Anbieter laut Herstellerseiten (ungeprüft): Inworld TTS ca. 5–10 $ je 1 Mio. Zeichen; Fish Audio als Pay-as-you-go; ElevenLabs-API ca. 50 $ je 1 Mio. Zeichen.
     - Damit würde die volle Bibliothek (ca. 1,16 Mio. Zeichen) bei Inworld bzw. Fish nur einen Bruchteil kosten.
     - **Stimmtest als Blindvergleich:** dieselben Zeilen mit ElevenLabs, Fish Audio und Inworld. Chris wählt nach Gehör, die deutsche Qualität ist ungeprüft.
+
+### Gruppe C: Rennen und Parcours (09.12.)
+
+10. **Spurt:** passt.
+    - Ellbogen in der Kurve, umgetretene Hürden, die dem Hintermann vor die Füße fallen, Beinstellen.
+    - Varianten Hürden, Hatz und HYROX bleiben.
+11. **Staffel:** Rempeln auf der Bahn, Stabübergaben stören, dem Gegner den Stab aus der Hand schlagen: gut.
+    - **Hindernis-Staffel: nein.** Hürden gibt es schon beim Spurt.
+    - **Die Staffel muss etwas anderes bieten.** Zweite Variante offen, neue Idee nötig.
+12. **Time Trial: ist ein Lauf.**
+    - Ausscheidungsrennen: nein, das ist schon die Hatz.
+    - Zweite Variante offen, später überlegen.
+13. **Takeshi:** Wellenstarts gegen den Klumpen, **Vierergruppen gegeneinander**.
+    - Hindernisse wie bei Wipeout; andere vom Hindernis zu stoßen ist erlaubt.
+    - **Zweite Variante: K.-o.-Parcours** über mehrere Runden. Passt, Takeshi ist ohnehin so etwas.
+14. **Climbing:** echte Kletteranimationen.
+    - Dreck: auf die Finger treten, Steine runterwerfen, Seil kappen („böse, ja“).
+    - **Varianten:** Speed-Duell Kopf an Kopf an der Wand; Lead (wer am höchsten kommt).
