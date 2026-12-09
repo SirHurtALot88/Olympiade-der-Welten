@@ -262,3 +262,20 @@ Alles davon.
    - „Auf der Audiospur kann man eine Menge rausholen.“
 
 (Offen aus dem Kommentatoren-Teil: der Name für den Ork. Vorschläge: Gorrak Schädelspalter, Urzog „Eisenkiefer“ Morg, Thrak Zweimal-Tot.)
+
+## Kommentatoren: Entscheidungen und Kosten (09.12.)
+
+- **Ork-Kommentator: Gorrak Schädelspalter.**
+  - Duo 1: Gorrak Schädelspalter + Silas Velvet.
+  - Duo 2: Vex Nightshade + Brutus Bonecrack.
+- **Spezialzeilen** (dritter Titel, Derby, Revanche, Comeback): „richtig nice“.
+- **Stimme:** Chris weiß aus eigener Erfahrung (Moosgrab-Erzähler mit Hintergrundmusik), dass es menschlich klingen kann.
+  - Suno ist inzwischen bei Downloads limitiert, kein Weg.
+  - **Es muss komplett über den PM per API laufen, Chris darf nichts von Hand machen.**
+  - Chris ist bereit zu zahlen, muss aber die Kosten kennen. Vorbild: wie NBA 2K und FIFA kommentieren.
+- **Kostenschätzung PM (Stand Drittquellen 12/2026, vor dem Kauf auf elevenlabs.io prüfen):**
+  - Bedarf: ca. 3.600 Zeilen × ca. 100 Zeichen ≈ 360k Zeichen, Namensrufe ca. 20k, Neuversuche ca. 30 %, zusammen **ca. 500k Zeichen**.
+  - **ElevenLabs Pro (99 $/Monat, 600k Credits): ein Monat reicht**, danach kündigen.
+  - Alternative Creator (22 $/Monat, 121k): ca. 4–5 Monate, kostet am Ende ähnlich viel, dauert länger.
+  - Die kommerzielle Lizenz ist ab Starter enthalten.
+  - Chris' einziger Handgriff: Abo buchen und den Schlüssel einmal ins sichere Formular eintragen (`request_credential`).
