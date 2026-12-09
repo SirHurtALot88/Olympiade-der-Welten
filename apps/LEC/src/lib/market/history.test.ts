@@ -27,8 +27,8 @@ describe("Marktwert-Verlauf je Tag", () => {
     expect(v.map((t) => t.day)).toEqual(["2026-12-08", "2026-12-07"]);
     expect(v[0].aenderungen.map((x) => [x.articleId, x.vorher, x.nachher, Math.round(x.pct * 100)])).toEqual([["b", 6, 4.5, -25]]);
     expect(v[0]).toMatchObject({ hoch: 0, runter: 1 });
-    // Marktwert = Mittel aus Trend, Ø 1, Ø 7, Ø 30 (10) und zweimal „ab“: (13 + 13 + 13 + 10 + 13 + 13) ÷ 6 = 12,5; Trend 13 gegen Ø 30 10 = +30 % → gemeldet
-    expect(v[1].aenderungen[0]).toMatchObject({ articleId: "a", vorher: 10, nachher: 12.5, gemeldet: true });
+    // Marktwert = Mittel aus Trend, Ø 1, Ø 7, Ø 30 (10), „ab“ zählt nicht: (13 + 13 + 13 + 10) ÷ 4 = 12,25; Trend 13 gegen Ø 30 10 = +30 % → gemeldet
+    expect(v[1].aenderungen[0]).toMatchObject({ articleId: "a", vorher: 10, nachher: 12.25, gemeldet: true });
   });
   it("Tage vor dem Fenster fallen weg, kleine Änderungen unter 10 % auch", () => {
     const rows = [row("a", "2026-11-20T02:00:00Z", 10), row("a", "2026-11-21T02:00:00Z", 20), row("a", "2026-12-07T02:00:00Z", 21)];
@@ -79,10 +79,10 @@ describe("Marktwert-Verlauf: Felder der Zeile und Prüf-Kennzeichen", () => {
 describe("Marktwert-Verlauf mit EK (derselbe MW wie im Drawer, Chris 09.12.)", () => {
   it("letzter EK und Ø EK (doppelt) gehen in alt und neu ein", () => {
     const rows = [row("a", "2026-12-08T06:00:00Z", 10), row("a", "2026-12-09T06:00:00Z", 14)];
-    // ohne EK: 10 → 14; mit Ø EK 20 doppelt: (6×10 + 2×20)/8 = 12,5 → (6×14 + 2×20)/8 = 15,5
+    // ohne EK: 10 → 14; mit Ø EK 20 doppelt: (4×10 + 2×20)/6 = 13,33 → (4×14 + 2×20)/6 = 16
     const ohne = mwVerlauf(rows, [{ id: "a", name: "A", packQty: 1, stock: 1 }], "2026-12-01");
     const mit = mwVerlauf(rows, [{ id: "a", name: "A", packQty: 1, stock: 1, ek: 19, avgEk: 20 }], "2026-12-01");
     expect(ohne[0].aenderungen[0]).toMatchObject({ vorher: 10, nachher: 14 });
-    expect(mit[0].aenderungen[0]).toMatchObject({ vorher: 12.5, nachher: 15.5, diffEur: 3 });
+    expect(mit[0].aenderungen[0]).toMatchObject({ vorher: 13.33, nachher: 16, diffEur: 2.67 });
   });
 });

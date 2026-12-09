@@ -159,9 +159,9 @@ describe("buildMarketComparisonRow", () => {
     expect(v({ priceTrend: 5.94, priceAvg1: 5.99, priceAvg7: 5.9, priceAvg30: 5.35 })).toBeCloseTo(5.795, 3);
     expect(v({ priceAvg7: 2, priceAvg30: 4 })).toBe(3);
     expect(v({ priceTrend: 4 })).toBe(4);
-    // mit letztem EK (7,00) als weiterer Wert: (5,94 + 5,99 + 5,90 + 5,35 + 7) / 5 = 6,036
+    // mit letztem EK (7,00), doppelt gewichtet: (5,94 + 5,99 + 5,90 + 5,35 + 7 + 7) / 6 = 6,197
     const withEk = buildMarketComparisonRow(article({ currentVk: 8, currentEk: 7 }), quote({ priceTrend: 5.94, priceAvg1: 5.99, priceAvg7: 5.9, priceAvg30: 5.35 }), DEFAULT_COST_SETTINGS, null).marketValue;
-    expect(withEk).toBeCloseTo(6.036, 3);
+    expect(withEk).toBeCloseTo(6.197, 3);
   });
 
   it("Marge des heutigen VK bei Nachkauf zum Marktwert (Deckungsbeitrag, vor Fixkosten)", () => {
@@ -237,15 +237,17 @@ describe("buildMarketComparisonRow", () => {
   });
 });
 
-describe("marketValueOf mit guenstigstem Angebot (ab)", () => {
+describe("marketValueOf ohne guenstigstes Angebot (ab), Chris 09.12.2026", () => {
   const q = (extra: Record<string, unknown>) => ({ priceFrom: null, priceTrend: 8, priceAvg1: 8, priceAvg7: 8, priceAvg30: 8, available: 5, fetchedAt: new Date(), matchQuality: "eindeutig", ...extra }) as never;
-  it("ab zieht den Marktwert doppelt gewichtet mit herunter, wenn plausibel", async () => {
+  it("ab zaehlt nicht mehr (die Preisliste kennt nur das guenstigste Angebot ueber alle Laender, Sprachen und Zustaende)", async () => {
     const { marketValueOf } = await import("./marketComparison");
-    expect(marketValueOf(q({ priceFrom: 6 }), 1)).toBeCloseTo((32 + 12) / 6);
+    expect(marketValueOf(q({ priceFrom: 6 }), 1)).toBeCloseTo(8);
+    expect(marketValueOf(q({ priceFrom: 0.5 }), 1)).toBeCloseTo(8);
   });
-  it("auch ein sehr billiges Angebot zaehlt (doppelt), sonst ist der Marktwert zu hoch", async () => {
+  it("Ra-Beispiel: ab 8,99 zieht nicht mehr runter, der EK zaehlt doppelt", async () => {
     const { marketValueOf } = await import("./marketComparison");
-    expect(marketValueOf(q({ priceFrom: 0.5 }), 1)).toBeCloseTo((32 + 1) / 6);
+    const ra = { priceFrom: 8.99, priceTrend: 15.02, priceAvg1: 21.9, priceAvg7: 15.87, priceAvg30: 14.24, available: 5, fetchedAt: new Date(), matchQuality: "eindeutig" } as never;
+    expect(marketValueOf(ra, 1, 19.95, 1, 19.95)).toBeCloseTo((15.02 + 21.9 + 15.87 + 14.24 + 2 * 19.95) / 6, 3);
   });
 });
 
@@ -254,7 +256,7 @@ describe("Zustandsabschlag im Marktwert", () => {
   it("rechnet NM-Preise mit dem Zustandsfaktor herunter, den letzten EK nicht", async () => {
     const { marketValueOf } = await import("./marketComparison");
     expect(marketValueOf(q, 1, null, 0.5)).toBeCloseTo(5);
-    expect(marketValueOf(q, 1, 4, 0.5)).toBeCloseTo((4 * 5 + 4) / 5);
+    expect(marketValueOf(q, 1, 4, 0.5)).toBeCloseTo((4 * 5 + 4 * 2) / 6);
     expect(marketValueOf(q, 1)).toBeCloseTo(10);
   });
 });
@@ -265,10 +267,10 @@ describe("marketValueOf mit Ø EK (doppelt)", () => {
     const { marketValueOf } = await import("./marketComparison");
     expect(marketValueOf(q, 1, 8, 1, 4)).toBeCloseTo((40 + 4 * 2) / 6);
   });
-  it("ohne Ø EK zaehlt der letzte EK einfach wie bisher", async () => {
+  it("ohne Ø EK zaehlt der letzte EK, ebenfalls doppelt (Chris 09.12.2026)", async () => {
     const { marketValueOf } = await import("./marketComparison");
-    expect(marketValueOf(q, 1, 8, 1, null)).toBeCloseTo((40 + 8) / 5);
-    expect(marketValueOf(q, 1, 8, 1, 0)).toBeCloseTo((40 + 8) / 5);
+    expect(marketValueOf(q, 1, 8, 1, null)).toBeCloseTo((40 + 16) / 6);
+    expect(marketValueOf(q, 1, 8, 1, 0)).toBeCloseTo((40 + 16) / 6);
   });
   it("Zustandsfaktor und Pack wirken nur auf die Cardmarket-Preise, nicht auf den Ø EK", async () => {
     const { marketValueOf } = await import("./marketComparison");
