@@ -53,6 +53,16 @@ Chris hat sie am 08.12. bestätigt. Sie kommen am Samstag als erster Schritt in 
 - **Stempel zentral registrieren.** Nicht mehr in drei Dateien als Klammerkette (`save-repository`, `legacy-matchday-result-apply-service`, `neues-spiel-regelstand`).
 - **Kontaktbogen als GitHub-Workflow.** Build und Aufnahmen laufen in der CI und kommen als Anhang zum PR. Es gibt keinen lokalen Build mehr.
 
+### Grundsatz Disziplinen (Chris, 09.12., wörtlich)
+
+„wir müssen erstmal konzepte erstellen für jede diszi die funktionieren, gut aussehen und interessant sind, wenn die umgesetzt sind UND von mir abgenommen dann kannst du am ende einen lauf balancing machen anstatt immer test läufe zu machen ob rho etc noch passen. das müssen wir EINMAL am ende machen“
+
+Folgen für die Arbeit:
+- **Reihenfolge je Disziplin:** Konzept (Fable: Mockup + Erklärung), dann Chris' „bau das“, dann Umsetzung (Sonnet), dann Abnahme durch Chris (Optik, Spielgefühl). Keine rho-, Pp- oder Dauer-Messläufe zwischendurch.
+- **Balancing einmal am Ende:** ein gebündelter Lauf über alle 20 Disziplinen (rho ≥ 0,75, Pp ≤ 25, Spieldauer). Danach den Fingerabdruck einmal neu schreiben.
+- **Bis dahin schützt ein Stempel den Live-Spielstand:** Neue Disziplin-Mechaniken kommen hinter einen Regel-Stempel (Rückweg `=alt`). Live bleibt die abgenommene Wertung aktiv, bis das End-Balancing durch ist. Der Fingerabdruck-Wächter bleibt damit grün, ohne Zwischenmessungen.
+- Diese Regel in `docs/regeln/abnahme-arena.md` und `docs/regeln/arbeitsweise.md` eintragen (Einzeiler in CLAUDE.md).
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
