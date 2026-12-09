@@ -219,3 +219,19 @@ Alles davon.
    - Teamnamen englisch. Spielernamen teils deutsch, teils englisch. Oberfläche bleibt deutsch.
    - Präferenz: **Sprüche, Zeitung und Texte sauber auf Deutsch.**
    - Bei **Sprachausgabe**: offen für einen englischen Test, falls Deutsch schlecht klingt (z. B. deutsche Texte, englische Stimme). Erst testen, dann entscheiden.
+
+## Kommentatoren (09.12.)
+
+- **Vier Kommentatoren in zwei Duos**, die sich abwechseln:
+  - **Duo 1:** Ork-Ex-Champion mit zu vielen Kopftreffern (Name offen, „Grimbart Krull“ passt nicht) + **Silas Velvet** (untoter, schmieriger Showmaster, Name bleibt so).
+  - **Duo 2:** **Vex Nightshade** (zynische Dunkelelfen-Reporterin, Deadpool-Mundwerk) + **Brutus Bonecrack** (gutmütiger Riese, versteht keinen Sarkasmus). Chris: „die liebe ich“.
+  - Der Troll ist raus.
+- **Anforderung Stimme:** klingt wie Menschen, **keine Roboterstimme**.
+  - Muss automatisch durchprogrammiert sein, kein manuelles Copy-Paste durch Chris.
+  - Chris würde bei Bedarf ein Abo buchen; Suno nutzt er bisher manuell für Vorlesungen.
+- **Antwort des PM (Weg ohne laufende Kosten):**
+  - Die Simulation liefert Ereignisse.
+  - Eine einmal erzeugte Textbibliothek liefert Zeilen mit Platzhaltern, als Duo-Dialoge, mit Sperre gegen Wiederholung.
+  - Die Stimmen werden einmalig über einen TTS-Dienst mit menschlich klingenden Stimmen vertont (Kandidat ElevenLabs; Preise vorher prüfen) und liegen als Audiodateien fest im Spiel.
+  - Namen wie in FIFA als Namensruf plus Satz. Der Text-Log nennt immer alle Namen.
+  - **Zuerst ein Stimmtest** (Deutsch gegen Englisch, je Kommentator ca. 20 Zeilen), dann Entscheidung.
