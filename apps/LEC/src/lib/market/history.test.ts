@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mwVerlauf, type HistRow } from "./history";
+import { istPruefen, mwKurven, mwVerlauf, type HistRow } from "./history";
 
 const row = (articleId: string, at: string, p: number, avg30 = p): HistRow => ({ articleId, at: new Date(at), priceFrom: p, priceTrend: p, priceAvg1: p, priceAvg7: p, priceAvg30: avg30 });
 
@@ -33,5 +33,45 @@ describe("Marktwert-Verlauf je Tag", () => {
   it("Tage vor dem Fenster fallen weg, kleine Änderungen unter 10 % auch", () => {
     const rows = [row("a", "2026-11-20T02:00:00Z", 10), row("a", "2026-11-21T02:00:00Z", 20), row("a", "2026-12-07T02:00:00Z", 21)];
     expect(mwVerlauf(rows, arts, "2026-12-01")).toEqual([]);
+  });
+});
+
+describe("Marktwert-Verlauf: Felder der Zeile und Prüf-Kennzeichen", () => {
+  const arts = [
+    { id: "a", name: "Karte A", packQty: 1, stock: 2 },
+    { id: "r", name: "Leerer Renner", packQty: 1, stock: 0 },
+    { id: "b", name: "Karte B", packQty: 1, stock: 1 },
+  ];
+  it("Schwellen: 10 % und 0,30 € (beide nötig), Differenz in € und Trend gegen Ø 30", () => {
+    const rows = [
+      row("a", "2026-12-07T02:00:00Z", 10), row("a", "2026-12-08T02:00:00Z", 10.9), // +9 %: unter 10 %
+      row("b", "2026-12-07T02:00:00Z", 10), row("b", "2026-12-08T02:00:00Z", 12, 10), // +16,7 % (Trend 12 gegen Ø 30 10), 1,67 €: drin
+      row("r", "2026-12-07T02:00:00Z", 2), row("r", "2026-12-08T02:00:00Z", 2.25), // +12,5 %, aber 0,25 €: unter 0,30 €
+    ];
+    const v = mwVerlauf(rows, arts, "2026-12-01");
+    expect(v.flatMap((t) => t.aenderungen.map((x) => x.articleId))).toEqual(["b"]);
+    const x = v[0].aenderungen[0];
+    expect(x.diffEur).toBeCloseTo(x.nachher - x.vorher, 2);
+    expect(x.diffEur).toBeGreaterThan(0.3);
+    expect(x.trend).toBeCloseTo(0.2, 5); // Trend 12 gegen Ø 30 10
+    expect(x.pruefen).toBe(false);
+  });
+  it("leere Renner (Bestand 0) kommen mit, ab 80 % gilt „erst prüfen“", () => {
+    const rows = [row("r", "2026-12-07T02:00:00Z", 0.5), row("r", "2026-12-08T02:00:00Z", 12)];
+    const [t] = mwVerlauf(rows, arts, "2026-12-01");
+    expect(t.aenderungen[0]).toMatchObject({ articleId: "r", stock: 0, pruefen: true });
+  });
+  it("Prüf-Grenze bei genau 80 %", () => {
+    expect(istPruefen(0.79)).toBe(false);
+    expect(istPruefen(0.8)).toBe(true);
+    expect(istPruefen(-0.8)).toBe(true);
+    expect(istPruefen(-0.5)).toBe(false);
+  });
+  it("Kurve: ein Wert je Berliner Tag (letzter Stand), nur für gewünschte Artikel", () => {
+    const rows = [row("a", "2026-12-07T02:00:00Z", 10), row("a", "2026-12-07T09:00:00Z", 11), row("a", "2026-12-08T02:00:00Z", 12), row("r", "2026-12-08T02:00:00Z", 3)];
+    const k = mwKurven(rows, arts, "2026-12-01", new Set(["a"]));
+    expect([...k.keys()]).toEqual(["a"]);
+    expect(k.get("a")).toHaveLength(2);
+    expect(k.get("a")![0]).toBeLessThan(k.get("a")![1]);
   });
 });

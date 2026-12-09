@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
+import type { MwAenderung } from "../market/history";
+import type { RennerArticle } from "./morning";
+
+const row = (o: Partial<HeuteRow> = {}): HeuteRow =>
+  ({
+    articleId: "a", setCode: "RA03-DE012", rarity: "Ultra Rare", active: true, hidden: false, stock: 2, listingVk: 5.99, currentEk: 2, perMonth: 0.5, stockMonthsCover: 4, lifecycle: null,
+    market: { value: 8.4, dynamicVk: 8.49, targetMin: 6, targetOpt: 8.49, range: null, capped: false, marginReachable: true, margin: 0.3, status: "zu_guenstig", rated: true } as never,
+    sortiment: null, lastSoldAt: null, windows: {}, listedDays: 10, ...o,
+  }) as HeuteRow;
+
+const aend = (o: Partial<MwAenderung> = {}): MwAenderung => ({ articleId: "a", name: "Testkarte", stock: 2, vorher: 3.4, nachher: 7.2, pct: 1.12, gemeldet: true, diffEur: 3.8, trend: 0.31, pruefen: false, ...o });
+const ctx = (rows: HeuteRow[], extra: Partial<ZeilenKontext> = {}): ZeilenKontext => ({ rows: new Map(rows.map((r) => [r.articleId, r])), bilder: { a: "v1" }, kurven: new Map([["a", [3.4, 7.2]]]), rennerIds: new Set(), done: undefined, today: "2026-12-09", ...extra });
+
+describe("Zeile „Marktwert bewegt“", () => {
+  it("übernimmt MW alt/neu, Differenz, Bild und Kurve und schlägt einen 1-€-Schritt vor", () => {
+    const z = baueMarktZeile(aend(), ctx([row()]));
+    expect(z).toMatchObject({ articleId: "a", vorher: 3.4, nachher: 7.2, diffEur: 3.8, trend: 0.31, setCode: "RA03-DE012", rarity: "Ultra Rare", bild: "v1", kurve: [3.4, 7.2], vk: 5.99, vorschlag: 6.99, pruefen: false, erledigt: false });
+    expect(z.grund).toBe("+1 € · Empfehlung 8,49 €");
+  });
+  it("Prüfgruppe (≥ 80 %): kein VK-Vorschlag, Grund nennt die Zuordnung", () => {
+    const z = baueMarktZeile(aend({ pct: 9.1, vorher: 0.45, nachher: 12.8, diffEur: 12.35, pruefen: true }), ctx([row()]));
+    expect(z.vorschlag).toBeNull();
+    expect(z.pruefen).toBe(true);
+    expect(z.grund).toBe("erst Zuordnung prüfen");
+  });
+  it("Ladenhüter: Anheben gesperrt, kein Vorschlag", () => {
+    const z = baueMarktZeile(aend(), ctx([row({ lifecycle: "preis_senken" as never })]));
+    expect(z.vorschlag).toBeNull();
+    expect(z.grund).toBe("Anheben gesperrt (Ladenhüter)");
+  });
+  it("leere Karte: kein Vorschlag, „kein Angebot“; Renner-Kennzeichen aus der Rennerliste", () => {
+    const z = baueMarktZeile(aend({ stock: 0 }), ctx([row({ stock: 0, listingVk: null })], { rennerIds: new Set(["a"]) }));
+    expect(z).toMatchObject({ stock: 0, vk: null, vorschlag: null, grund: "kein Angebot", renner: true });
+  });
+  it("Häkchen aus der Erledigt-Liste (7 Tage Ruhe)", () => {
+    const done = { "markt:a": { day: "2026-12-05", title: "x", kind: "markt" as const } };
+    expect(baueMarktZeile(aend(), ctx([row()], { done })).erledigt).toBe(true);
+    expect(baueMarktZeile(aend(), ctx([row()], { done: { "markt:a": { ...done["markt:a"], day: "2026-11-30" } } })).erledigt).toBe(false);
+  });
+});
+
+describe("Renner-Karte", () => {
+  const art = (o: Partial<RennerArticle> = {}): RennerArticle => ({ id: "a", name: "Renner", active: true, hidden: false, stock: 0, units365: 9, lastSoldAt: "2026-12-03", snoozeUntil: null, reorderedAt: null, monate: [0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 3], ...o });
+  it("MW, EK, VK aus dem Sortiment, leer seit Tagen, Hinweis aus der heutigen Zeile", () => {
+    const heute = baueMarktZeile(aend({ diffEur: -1.1 }), ctx([row()]));
+    const k = baueRennerKarte(art(), row(), heute, { a: "v1" }, "2026-12-09");
+    expect(k).toMatchObject({ id: "a", stock: 0, units365: 9, leerSeitTage: 6, mw: 8.4, ek: 2, vk: 5.99, bild: "v1" });
+    expect(k.monate).toHaveLength(12);
+    expect(k.hinweis?.richtung).toBe("down");
+  });
+  it("mit Bestand: nicht „leer seit“", () => {
+    expect(baueRennerKarte(art({ stock: 1 }), undefined, undefined, {}, "2026-12-09")).toMatchObject({ leerSeitTage: null, mw: null, ek: null, vk: null, hinweis: null });
+  });
+});

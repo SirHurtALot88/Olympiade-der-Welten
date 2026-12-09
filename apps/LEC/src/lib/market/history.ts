@@ -11,6 +11,13 @@ import { priceMove } from "./marketCheck";
 
 export const MW_MIN_PCT = 0.1;
 export const MW_MIN_EUR = 0.3;
+/** Ab dieser Änderung (80 %) ist es meist eine falsche Cardmarket-Zuordnung: erst prüfen, kein VK-Vorschlag. */
+export const MW_PRUEF_PCT = 0.8;
+/** Renner mit Bestand 0 gehören auch in den Verlauf: mindestens so viele Verkäufe in 365 Tagen (wie `RENNER_MIN_STUECK`). */
+export const MW_RENNER_MIN_STUECK = 4;
+
+/** Prüf-Kennzeichen: Änderung um mindestens 80 % in eine Richtung. */
+export const istPruefen = (pct: number): boolean => Math.abs(pct) >= MW_PRUEF_PCT - 1e-9;
 
 export interface HistRow {
   articleId: string;
@@ -39,6 +46,12 @@ export interface MwAenderung {
   pct: number;
   /** Trend gegen Ø 30 Tage über der Meldeschwelle (25 %): diese Karte kam als Meldung bzw. in den Morgenbericht. */
   gemeldet: boolean;
+  /** nachher − vorher in € (je Artikel). */
+  diffEur: number;
+  /** Trend gegen Ø 30 Tage als Bruch (0,31 = +31 %), null ohne Ø 30; die bisherige Meldezahl, nur zur Anzeige. */
+  trend: number | null;
+  /** Änderung ab 80 %: erst prüfen (evtl. falsche Zuordnung), kein VK-Vorschlag. */
+  pruefen: boolean;
 }
 
 export interface MwTag {
@@ -80,7 +93,8 @@ export function mwVerlauf(rows: HistRow[], articles: MwArtikel[], ab: string, op
       const q = list[i];
       const gemeldet = priceMove({ priceFrom: q.priceFrom, priceTrend: q.priceTrend, priceAvg1: q.priceAvg1, priceAvg7: q.priceAvg7, priceAvg30: q.priceAvg30, available: null, fetchedAt: q.at, matchQuality: "eindeutig" }, a.packQty) !== null;
       const l = days.get(day) ?? [];
-      l.push({ articleId: id, name: a.name, stock: a.stock, vorher: Math.round(v0 * 100) / 100, nachher: Math.round(v1 * 100) / 100, pct, gemeldet });
+      const trend = q.priceTrend != null && q.priceAvg30 != null && q.priceTrend > 0 && q.priceAvg30 > 0 ? q.priceTrend / q.priceAvg30 - 1 : null;
+      l.push({ articleId: id, name: a.name, stock: a.stock, vorher: Math.round(v0 * 100) / 100, nachher: Math.round(v1 * 100) / 100, pct, gemeldet, diffEur: Math.round((v1 - v0) * 100) / 100, trend, pruefen: istPruefen(pct) });
       days.set(day, l);
     }
   }
@@ -92,14 +106,53 @@ export function mwVerlauf(rows: HistRow[], articles: MwArtikel[], ab: string, op
     });
 }
 
-/** Verlauf der letzten `days` Tage für Karten mit Bestand (wie die Meldungen), aus der Datenbank. */
-export async function loadMwVerlauf(prisma: PrismaClient, now: Date = new Date(), days = 14): Promise<MwTag[]> {
+/**
+ * Kurve je Artikel: der Marktwert am Ende jedes Berliner Tages ab `ab` (alt → neu), nur für die Artikel in `ids`.
+ * Für die Mini-Kurve „14 Tage“ in der Marktliste.
+ */
+export function mwKurven(rows: HistRow[], articles: MwArtikel[], ab: string, ids: ReadonlySet<string>): Map<string, number[]> {
+  const byId = new Map(articles.map((a) => [a.id, a]));
+  const perDay = new Map<string, Map<string, { at: number; v: number }>>();
+  for (const r of rows) {
+    const a = byId.get(r.articleId);
+    if (!a || !ids.has(r.articleId)) continue;
+    const day = berlinDay(r.at);
+    if (day < ab) continue;
+    const v = mwOf(r, a.packQty);
+    if (v == null) continue;
+    const m = perDay.get(r.articleId) ?? new Map();
+    const cur = m.get(day);
+    if (!cur || cur.at < r.at.getTime()) m.set(day, { at: r.at.getTime(), v });
+    perDay.set(r.articleId, m);
+  }
+  const out = new Map<string, number[]>();
+  for (const [id, m] of perDay) out.set(id, [...m.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([, x]) => Math.round(x.v * 100) / 100));
+  return out;
+}
+
+export interface MwVerlaufDaten {
+  tage: MwTag[];
+  kurven: Map<string, number[]>;
+}
+
+/** Verlauf der letzten `days` Tage für Karten mit Bestand und für leere Renner (mindestens 4 Verkäufe in 365 Tagen), aus der Datenbank. */
+export async function loadMwVerlaufDaten(prisma: PrismaClient, now: Date = new Date(), days = 14): Promise<MwVerlaufDaten> {
   const ab = berlinDay(new Date(now.getTime() - (days - 1) * 86_400_000));
   // Einen Tag mehr laden, damit der erste Tag im Fenster einen Vorgänger hat.
   const since = new Date(now.getTime() - (days + 3) * 86_400_000);
+  const sold = await prisma.sale.groupBy({ by: ["articleId"], where: { soldAt: { gte: new Date(now.getTime() - 365 * 86_400_000) } }, _sum: { qty: true } });
+  const rennerIds = sold.filter((s) => (s._sum.qty ?? 0) >= MW_RENNER_MIN_STUECK).map((s) => s.articleId);
   const [articles, rows] = await Promise.all([
-    prisma.article.findMany({ where: { isCard: true, active: true, hidden: false, stock: { gt: 0 } }, select: { id: true, nameRaw: true, packQty: true, stock: true } }),
+    prisma.article.findMany({ where: { isCard: true, active: true, hidden: false, OR: [{ stock: { gt: 0 } }, { id: { in: rennerIds } }] }, select: { id: true, nameRaw: true, packQty: true, stock: true } }),
     prisma.marketPriceHistory.findMany({ where: { at: { gte: since } }, select: { articleId: true, at: true, priceFrom: true, priceTrend: true, priceAvg1: true, priceAvg7: true, priceAvg30: true } }),
   ]);
-  return mwVerlauf(rows, articles.map((a) => ({ id: a.id, name: a.nameRaw.replace(/^Yu-Gi-Oh!\s*/i, ""), packQty: a.packQty, stock: a.stock })), ab);
+  const arts = articles.map((a) => ({ id: a.id, name: a.nameRaw.replace(/^Yu-Gi-Oh!\s*/i, ""), packQty: a.packQty, stock: a.stock }));
+  const tage = mwVerlauf(rows, arts, ab);
+  const ids = new Set(tage.flatMap((t) => t.aenderungen.map((x) => x.articleId)));
+  return { tage, kurven: mwKurven(rows, arts, ab, ids) };
+}
+
+/** Verlauf der letzten `days` Tage (ohne Kurven), aus der Datenbank. */
+export async function loadMwVerlauf(prisma: PrismaClient, now: Date = new Date(), days = 14): Promise<MwTag[]> {
+  return (await loadMwVerlaufDaten(prisma, now, days)).tage;
 }
