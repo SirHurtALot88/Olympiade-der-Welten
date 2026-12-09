@@ -123,18 +123,24 @@ export interface HeuteMarkt {
   verlauf: MwTag[];
 }
 
+/** Fenster der gesammelten Liste „Marktwert bewegt“ (Chris 09.12.2026: „pro Woche … von mir aus auch 14 Tage, ich update nicht täglich“). */
+export const MW_SAMMEL_TAGE = 14;
+
 export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: DoneMap): Promise<HeuteMarkt> {
   const today = dayKey(now.toISOString());
   const [sortiment, rennerAlle] = await Promise.all([loadSortimentCached(prisma), loadRennerArticles(prisma, now)]);
   const rows = new Map<string, HeuteRow>(sortiment.rows.map((r) => [r.articleId, r]));
   // Derselbe Marktwert wie im Sortiment/Drawer: letzter EK, Ø EK (doppelt) und Zustandsfaktor gehen mit ein.
-  const { tage: verlauf, kurven } = await loadMwVerlaufDaten(prisma, now, 14, ekAngaben(sortiment.rows));
+  // Abgehakt bzw. VK gesetzt = gecheckt: ab diesem Tag zählt die Änderung neu (Chris 09.12.: „dismissen, damit sie nicht ewig stehen bleiben“).
+  const gecheckt = new Map(Object.entries(done ?? {}).filter(([k, d]) => k.startsWith("markt:") && d.kind === "markt").map(([k, d]) => [k.slice("markt:".length), d.day] as const));
+  const { tage: verlauf, kurven, gesammelt } = await loadMwVerlaufDaten(prisma, now, MW_SAMMEL_TAGE, ekAngaben(sortiment.rows), gecheckt);
   const renner = rennerFuerSeite(rennerAlle, now.getTime());
   const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today };
   const nachEuro = (l: MarktZeile[]) => l.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));
   const kacheln = tageLeiste(verlauf, today);
   const tage: HeuteTag[] = kacheln.map((k) => ({ ...k, zeilen: nachEuro((verlauf.find((t) => t.day === k.day)?.aenderungen ?? []).map((a) => baueMarktZeile(a, ctx))) }));
-  const heute = tage[tage.length - 1]?.zeilen ?? [];
+  // Die Liste „Marktwert bewegt“: je Karte EINE Zeile über die letzten 14 Tage (Chris 09.12.: „gesammelt, keine Artikel doppelt“).
+  const heute = nachEuro(gesammelt.map((a) => ({ ...baueMarktZeile(a, ctx), seit: a.vorherTag, erledigt: false })));
   const heuteBy = new Map(heute.map((z) => [z.articleId, z]));
   return { today, heute, tage, renner: renner.map((a) => baueRennerKarte(a, rows.get(a.id), heuteBy.get(a.id), sortiment.imageVersions, today)), verlauf };
 }

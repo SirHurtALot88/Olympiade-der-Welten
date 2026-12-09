@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istPruefen, mwKurven, mwVerlauf, type HistRow } from "./history";
+import { istPruefen, mwKurven, mwSammlung, mwVerlauf, type HistRow } from "./history";
 
 const row = (articleId: string, at: string, p: number, avg30 = p): HistRow => ({ articleId, at: new Date(at), priceFrom: p, priceTrend: p, priceAvg1: p, priceAvg7: p, priceAvg30: avg30 });
 
@@ -84,5 +84,31 @@ describe("Marktwert-Verlauf mit EK (derselbe MW wie im Drawer, Chris 09.12.)", (
     const mit = mwVerlauf(rows, [{ id: "a", name: "A", packQty: 1, stock: 1, ek: 19, avgEk: 20 }], "2026-12-01");
     expect(ohne[0].aenderungen[0]).toMatchObject({ vorher: 10, nachher: 14 });
     expect(mit[0].aenderungen[0]).toMatchObject({ vorher: 13.33, nachher: 16, diffEur: 2.67 });
+  });
+});
+
+describe("Gesammelte Liste über 14 Tage (Chris 09.12.: je Karte eine Zeile, abhaken = gecheckt)", () => {
+  const arts = [{ id: "a", name: "A", packQty: 1, stock: 1 }, { id: "b", name: "B", packQty: 1, stock: 1 }];
+  const rows = [
+    row("a", "2026-11-20T06:00:00Z", 10), // vor dem Fenster: MW alt
+    row("a", "2026-12-02T06:00:00Z", 11),
+    row("a", "2026-12-05T06:00:00Z", 13),
+    row("a", "2026-12-08T06:00:00Z", 14),
+    row("b", "2026-12-03T06:00:00Z", 10), // erst im Fenster: erster Stand ist MW alt
+    row("b", "2026-12-04T06:00:00Z", 10.5),
+    row("b", "2026-12-08T06:00:00Z", 10.6), // nur +6 %: nicht gezeigt
+  ];
+  it("eine Zeile je Karte, alt = Stand vor dem Fenster, neu = jüngster Stand", () => {
+    const s = mwSammlung(rows, arts, "2026-11-26");
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ articleId: "a", vorher: 10, nachher: 14, diffEur: 4, vorherTag: "2026-11-20", nachherTag: "2026-12-08" });
+  });
+  it("abgehakt: Basis ist der Stand am Tag des Abhakens; kleine Bewegung danach bleibt weg, große kommt wieder", () => {
+    expect(mwSammlung(rows, arts, "2026-11-26", new Map([["a", "2026-12-05"]]))).toHaveLength(0); // 13 → 14 = +7,7 %
+    const wieder = mwSammlung([...rows, row("a", "2026-12-09T06:00:00Z", 15)], arts, "2026-11-26", new Map([["a", "2026-12-05"]]));
+    expect(wieder[0]).toMatchObject({ articleId: "a", vorher: 13, nachher: 15, vorherTag: "2026-12-05" });
+  });
+  it("abgehakt nach dem jüngsten Stand: nichts", () => {
+    expect(mwSammlung(rows, arts, "2026-11-26", new Map([["a", "2026-12-08"]]))).toHaveLength(0);
   });
 });

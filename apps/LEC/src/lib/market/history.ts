@@ -138,16 +138,91 @@ export function mwKurven(rows: HistRow[], articles: MwArtikel[], ab: string, ids
   return out;
 }
 
+/**
+ * Gesammelte Änderungen (Chris 09.12.2026: „die MW-Changes gesammelt pro Woche, von mir aus auch 14 Tage, keine Artikel doppelt; man
+ * muss Artikel dismissen können“): je Artikel EINE Zeile, MW alt = letzter Stand vor dem Fenster (bzw. vor dem Tag des Abhakens, wenn
+ * später), MW neu = jüngster Stand. Abgehakt heißt „gecheckt“: der Artikel kommt erst wieder, wenn sich der Marktwert danach erneut um
+ * `minPct` und `minEur` bewegt. `gecheckt` = Artikel → Berliner Tag des Abhakens (bzw. des gesetzten VK).
+ */
+export function mwSammlung(
+  rows: HistRow[],
+  articles: MwArtikel[],
+  ab: string,
+  gecheckt: ReadonlyMap<string, string> = new Map(),
+  opts: { minPct?: number; minEur?: number } = {},
+): MwSammelAenderung[] {
+  const minPct = opts.minPct ?? MW_MIN_PCT;
+  const minEur = opts.minEur ?? MW_MIN_EUR;
+  const byId = new Map(articles.map((a) => [a.id, a]));
+  const perArticle = new Map<string, HistRow[]>();
+  for (const r of rows) {
+    if (!byId.has(r.articleId)) continue;
+    const l = perArticle.get(r.articleId) ?? [];
+    l.push(r);
+    perArticle.set(r.articleId, l);
+  }
+  const out: MwSammelAenderung[] = [];
+  for (const [id, list] of perArticle) {
+    const a = byId.get(id)!;
+    list.sort((x, y) => x.at.getTime() - y.at.getTime());
+    const g = gecheckt.get(id);
+    // Basis: letzter Stand VOR dem Fenster; nach dem Abhaken der letzte Stand bis einschließlich zu diesem Tag.
+    let basis = -1;
+    for (let i = 0; i < list.length; i++) {
+      const day = berlinDay(list[i].at);
+      if (day < ab || (g !== undefined && day <= g)) basis = i;
+    }
+    if (basis === -1) {
+      if (g !== undefined) continue;
+      basis = 0;
+    }
+    const last = list.length - 1;
+    if (last <= basis || berlinDay(list[last].at) < ab) continue;
+    const v0 = mwOf(list[basis], a);
+    const v1 = mwOf(list[last], a);
+    if (v0 == null || v1 == null || v0 <= 0) continue;
+    const pct = v1 / v0 - 1;
+    if (Math.abs(pct) < minPct || Math.abs(v1 - v0) < minEur) continue;
+    const q = list[last];
+    const gemeldet = priceMove({ priceFrom: q.priceFrom, priceTrend: q.priceTrend, priceAvg1: q.priceAvg1, priceAvg7: q.priceAvg7, priceAvg30: q.priceAvg30, available: null, fetchedAt: q.at, matchQuality: "eindeutig" }, a.packQty) !== null;
+    const trend = q.priceTrend != null && q.priceAvg30 != null && q.priceTrend > 0 && q.priceAvg30 > 0 ? q.priceTrend / q.priceAvg30 - 1 : null;
+    out.push({
+      articleId: id,
+      name: a.name,
+      stock: a.stock,
+      vorher: Math.round(v0 * 100) / 100,
+      nachher: Math.round(v1 * 100) / 100,
+      pct,
+      gemeldet,
+      diffEur: Math.round((v1 - v0) * 100) / 100,
+      trend,
+      pruefen: istPruefen(pct),
+      vorherTag: berlinDay(list[basis].at),
+      nachherTag: berlinDay(q.at),
+    });
+  }
+  return out.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));
+}
+
+export interface MwSammelAenderung extends MwAenderung {
+  /** Berliner Tag des Stands „MW alt“ (vor dem Fenster bzw. am Tag des Abhakens). */
+  vorherTag: string;
+  /** Berliner Tag des jüngsten Stands. */
+  nachherTag: string;
+}
+
 export interface MwVerlaufDaten {
   tage: MwTag[];
   kurven: Map<string, number[]>;
+  /** Je Artikel eine Zeile über das ganze Fenster (ohne abgehakte, bis sie sich erneut bewegen). */
+  gesammelt: MwSammelAenderung[];
 }
 
 /** Verlauf der letzten `days` Tage für Karten mit Bestand und für leere Renner (mindestens 4 Verkäufe in 365 Tagen), aus der Datenbank. */
-export async function loadMwVerlaufDaten(prisma: PrismaClient, now: Date = new Date(), days = 14, ekVon?: MwEkAngaben): Promise<MwVerlaufDaten> {
+export async function loadMwVerlaufDaten(prisma: PrismaClient, now: Date = new Date(), days = 14, ekVon?: MwEkAngaben, gecheckt?: ReadonlyMap<string, string>): Promise<MwVerlaufDaten> {
   const ab = berlinDay(new Date(now.getTime() - (days - 1) * 86_400_000));
   // Einen Tag mehr laden, damit der erste Tag im Fenster einen Vorgänger hat.
-  const since = new Date(now.getTime() - (days + 3) * 86_400_000);
+  const since = new Date(now.getTime() - (days + 10) * 86_400_000);
   const sold = await prisma.sale.groupBy({ by: ["articleId"], where: { soldAt: { gte: new Date(now.getTime() - 365 * 86_400_000) } }, _sum: { qty: true } });
   const rennerIds = sold.filter((s) => (s._sum.qty ?? 0) >= MW_RENNER_MIN_STUECK).map((s) => s.articleId);
   const [articles, rows] = await Promise.all([
@@ -156,8 +231,9 @@ export async function loadMwVerlaufDaten(prisma: PrismaClient, now: Date = new D
   ]);
   const arts: MwArtikel[] = articles.map((a) => ({ id: a.id, name: a.nameRaw.replace(/^Yu-Gi-Oh!\s*/i, ""), packQty: a.packQty, stock: a.stock, ...ekVon?.get(a.id) }));
   const tage = mwVerlauf(rows, arts, ab);
-  const ids = new Set(tage.flatMap((t) => t.aenderungen.map((x) => x.articleId)));
-  return { tage, kurven: mwKurven(rows, arts, ab, ids) };
+  const gesammelt = mwSammlung(rows, arts, ab, gecheckt);
+  const ids = new Set([...tage.flatMap((t) => t.aenderungen.map((x) => x.articleId)), ...gesammelt.map((x) => x.articleId)]);
+  return { tage, kurven: mwKurven(rows, arts, ab, ids), gesammelt };
 }
 
 /** Verlauf der letzten `days` Tage (ohne Kurven), aus der Datenbank. */
