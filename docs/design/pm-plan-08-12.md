@@ -120,6 +120,14 @@ Durch die vielen parallelen Agenten ist nach heutigem Stand nichts verloren gega
 - Trainingstempo: ein einzelner Spieler mit +61 Attributpunkten prüfen. Ob die Bänder 10/20/40/20/10 mit Abbau in % vom MW nachjustiert werden, entscheidet Chris.
 - Formkarten-Plätze: Im Code nimmt Platz 1 Plus oder Minus, Platz 2 nur Plus. Chris hatte es umgekehrt beschrieben. Eine Minus-Karte senkt die eigene Form. Klärung durch Chris.
 
+### Nachträge Chris, 09.12. (neues Spiel, Saison 1)
+
+- **TDM mit Respawn statt fünf gleichförmiger Runden:** Ausgeschaltete steigen nach ein paar Sekunden wieder ein. Dynamik: Manche picken schwache Gegner raus, manche legen sich mit Stärkeren an oder fordern den Boss heraus. Konzept zuerst (Fable-Mockup + Erklärung), dann Wertung neu abnehmen (rho, Pp, Fingerabdruck).
+- **Kader/Ausrüstung:** Items per Drag & Drop auf die Plätze ziehen; mit Pfeil hoch/runter durch die Spieler wechseln.
+- **Lager-Vorschau (Übersicht „Lager · 1 von 16“):** Item-Icons direkt zeigen statt Textkachel „Stand…“.
+- **Spieltagswertung:** „U“ (Unentschieden) gelb einfärben (S grün, N rot bleiben).
+- **Gewichtheben („normales“) und Wettessen:** komplettes optisches Rework; beim Wettessen passiert optisch bisher nichts. Am Samstag erst Brainstorming mit Chris, dann Mockup.
+
 ## 6. Reihenfolge am Samstag
 
 1. Arbeitsregeln eintragen (Abschnitt 2), CI-Vorschlag an Chris.
