@@ -46,7 +46,9 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; storniert: number }> {
   const known = new Set((await prisma.orderTax.findMany({ select: { ref: true } })).map((o) => o.ref));
   const orders = await prisma.shopOrder.findMany({
-    where: { placedAt: { gte: STEUERART_AB } },
+    // Nur Bestellungen, die Billbee schon geliefert hat (mit Billbee-ID): eine vorläufig direkt aus eBay geholte Bestellung wartet, bis
+    // Billbee sie mit seinen Positionen bestätigt, sonst würden die Lose nach der vorläufigen Fassung zugeteilt.
+    where: { placedAt: { gte: STEUERART_AB }, billbeeId: { not: null } },
     orderBy: { placedAt: "asc" },
     select: { ref: true, billbeeId: true, placedAt: true, country: true, items: { select: { articleId: true, qty: true } } },
   });

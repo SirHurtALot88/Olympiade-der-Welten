@@ -3,6 +3,7 @@ import { syncBillbeeOrdersCompact } from "./ordersSync";
 import { notifyNewOrders } from "../orders/notify";
 import { runTracked } from "../syncStatus";
 import { steuerTakt } from "../tax/steuerTakt";
+import { syncEbayOrders } from "../ebay/orders";
 
 /**
  * Loest den kompakten Bestellabruf samt Meldung aus. Hoechstens ein Lauf gleichzeitig je Prozess; kommt waehrend eines Laufs eine
@@ -17,6 +18,12 @@ declare global {
 export const FOLLOW_UP_MS = 90_000;
 
 async function once(prisma: PrismaClient): Promise<void> {
+  // Zuerst direkt aus eBay (Chris 09.12.: nicht auf Billbee warten); ein Fehler (z. B. eBay nicht verbunden) kippt den Billbee-Abruf nicht.
+  await runTracked(
+    "ebay-orders",
+    () => syncEbayOrders(prisma),
+    (r) => `${r.geholt} von eBay geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}${r.ohneArtikel ? `, ${r.ohneArtikel} Position${r.ohneArtikel === 1 ? "" : "en"} ohne Artikel` : ""}`
+  ).catch((e: unknown) => console.error("[ebay-orders] Abruf fehlgeschlagen:", e));
   try {
     await runTracked(
       "orders",
