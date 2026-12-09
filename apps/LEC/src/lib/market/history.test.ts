@@ -75,3 +75,14 @@ describe("Marktwert-Verlauf: Felder der Zeile und Prüf-Kennzeichen", () => {
     expect(k.get("a")![0]).toBeLessThan(k.get("a")![1]);
   });
 });
+
+describe("Marktwert-Verlauf mit EK (derselbe MW wie im Drawer, Chris 09.12.)", () => {
+  it("letzter EK und Ø EK (doppelt) gehen in alt und neu ein", () => {
+    const rows = [row("a", "2026-12-08T06:00:00Z", 10), row("a", "2026-12-09T06:00:00Z", 14)];
+    // ohne EK: 10 → 14; mit Ø EK 20 doppelt: (6×10 + 2×20)/8 = 12,5 → (6×14 + 2×20)/8 = 15,5
+    const ohne = mwVerlauf(rows, [{ id: "a", name: "A", packQty: 1, stock: 1 }], "2026-12-01");
+    const mit = mwVerlauf(rows, [{ id: "a", name: "A", packQty: 1, stock: 1, ek: 19, avgEk: 20 }], "2026-12-01");
+    expect(ohne[0].aenderungen[0]).toMatchObject({ vorher: 10, nachher: 14 });
+    expect(mit[0].aenderungen[0]).toMatchObject({ vorher: 12.5, nachher: 15.5, diffEur: 3 });
+  });
+});

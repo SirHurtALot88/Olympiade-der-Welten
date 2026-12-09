@@ -11,7 +11,7 @@ import { rowPriceStep } from "../dashboard/rowPriceStep";
 import { loadSortimentCached } from "../dashboard/sortimentCache";
 import type { SortimentRow } from "../dashboard/viewModel";
 import { isRenner } from "../pricing/priceStep";
-import { loadMwVerlaufDaten, type MwAenderung, type MwTag } from "../market/history";
+import { loadMwVerlaufDaten, type MwAenderung, type MwEkAngaben, type MwTag } from "../market/history";
 import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
 import { loadRennerArticles } from "./load";
 import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
@@ -28,6 +28,17 @@ export interface ZeilenKontext {
   done: DoneMap | undefined;
   today: string;
 }
+
+/** EK-Angaben je Artikel aus dem Sortiment, damit der Verlauf denselben Marktwert rechnet wie der Drawer. */
+export function ekAngaben(rows: readonly Pick<HeuteRow, "articleId" | "currentEk" | "market">[]): MwEkAngaben {
+  return new Map(rows.map((r) => [r.articleId, { ek: r.currentEk ?? null, avgEk: r.market?.avgEk ?? null, faktor: r.market?.conditionFactor ?? 1 }]));
+}
+
+/** Letzter EK als Vergleichswert neben dem Marktwert: Artikelstamm-EK, sonst der aus den Verkäufen. */
+const letzterEk = (row: HeuteRow | undefined): number | null => {
+  const v = row?.currentEk != null && row.currentEk > 0 ? row.currentEk : row?.market?.lastEk ?? null;
+  return v != null && v > 0 ? v : null;
+};
 
 function safeCm(row: HeuteRow): string | null {
   try {
@@ -66,6 +77,7 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     pruefen: a.pruefen,
     vk: price,
     vorschlag,
+    ek: letzterEk(row),
     cm: row ? safeCm(row) : null,
     grund,
     renner: ctx.rennerIds.has(a.articleId) || (!!row && isRenner({ paceMonth: row.perMonth ?? null, coverMonths: row.stockMonthsCover })),
@@ -113,8 +125,10 @@ export interface HeuteMarkt {
 
 export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: DoneMap): Promise<HeuteMarkt> {
   const today = dayKey(now.toISOString());
-  const [{ tage: verlauf, kurven }, sortiment, rennerAlle] = await Promise.all([loadMwVerlaufDaten(prisma, now), loadSortimentCached(prisma), loadRennerArticles(prisma, now)]);
+  const [sortiment, rennerAlle] = await Promise.all([loadSortimentCached(prisma), loadRennerArticles(prisma, now)]);
   const rows = new Map<string, HeuteRow>(sortiment.rows.map((r) => [r.articleId, r]));
+  // Derselbe Marktwert wie im Sortiment/Drawer: letzter EK, Ø EK (doppelt) und Zustandsfaktor gehen mit ein.
+  const { tage: verlauf, kurven } = await loadMwVerlaufDaten(prisma, now, 14, ekAngaben(sortiment.rows));
   const renner = rennerFuerSeite(rennerAlle, now.getTime());
   const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today };
   const nachEuro = (l: MarktZeile[]) => l.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));

@@ -6,7 +6,7 @@ import type { MorningEntry } from "./morning";
 
 const z = (id: string, o: Partial<MarktZeile> = {}): MarktZeile => ({
   articleId: id, name: `Karte ${id}`, setCode: null, rarity: null, stock: 1, vorher: 5, nachher: 6, diffEur: 1, pct: 0.2, trend: null, gemeldet: false, pruefen: false,
-  vk: 5.99, vorschlag: null, cm: null, grund: "", renner: false, bild: null, kurve: [], erledigt: false, ...o,
+  vk: 5.99, vorschlag: null, ek: null, cm: null, grund: "", renner: false, bild: null, kurve: [], erledigt: false, ...o,
 });
 
 describe("Marktliste: Filter und Sortierung", () => {

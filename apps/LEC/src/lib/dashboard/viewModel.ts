@@ -358,6 +358,8 @@ export interface SortimentMarket {
   how: string | null;
   ekAboveMarket: boolean;
   /** Letzter Einkaufspreis je Stueck und die Marge des heutigen VK damit (Gegenstueck zu `margin` = Wiederbeschaffung zum Marktwert). */
+  /** Ø EK aus den Verkäufen, der mit dem letzten EK in den Marktwert eingeht (für denselben MW auf „Heute“). */
+  avgEk?: number | null;
   lastEk: number | null;
   marginLastEk: number | null;
   /** Hat sich zu (fast) diesem VK schon mehrfach verkauft: Urteil "zu teuer" entfaellt. */
@@ -715,6 +717,7 @@ export function buildSortimentRow(
       how: m.how,
       ekAboveMarket: m.ekAboveMarket,
       lastEk: m.lastEk,
+      avgEk: m.avgEk,
       marginLastEk: m.marginAtLastEk,
       provenByDemand: m.provenByDemand,
       soldAt: m.soldAtVk,

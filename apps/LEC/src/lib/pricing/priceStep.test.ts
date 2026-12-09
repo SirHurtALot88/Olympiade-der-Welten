@@ -49,9 +49,29 @@ describe("priceStep", () => {
 });
 
 describe("recommendedVk", () => {
-  it("dynamischer VK hat Vorrang, sonst Mitte der Spanne", () => {
-    expect(recommendedVk({ dynamicVk: 7.99, targetMin: 5, targetOpt: 6 })).toBe(7.99);
+  it("dynamischer VK hat Vorrang, sonst Mitte der Spanne, aber immer in der Zielspanne", () => {
+    expect(recommendedVk({ dynamicVk: 5.5, targetMin: 5, targetOpt: 6 })).toBe(5.5);
+    expect(recommendedVk({ dynamicVk: 7.99, targetMin: 5, targetOpt: 6 })).toBe(6);
+    expect(recommendedVk({ dynamicVk: 3.99, targetMin: 5, targetOpt: 6 })).toBe(5);
     expect(recommendedVk({ dynamicVk: null, targetMin: 5, targetOpt: 7 })).toBe(6);
+    expect(recommendedVk({ dynamicVk: 7.99, targetMin: null, targetOpt: null })).toBe(7.99);
     expect(recommendedVk(null)).toBeNull();
+  });
+  it("Chris 09.12.: Preis in der Spanne (13,99 in 13,02–15,42, dynamisch 12,99) wird nicht gesenkt", () => {
+    const m = { dynamicVk: 12.99, targetMin: 13.02, targetOpt: 15.42 };
+    expect(recommendedVk(m, 13.99)).toBe(13.99);
+    expect(priceStep({ price: 13.99, recommended: recommendedVk(m, 13.99) }).action).toBe("halten");
+  });
+  it("Preis über der Spanne: Empfehlung ist das obere Ende (höchste ,99 bis zum Optimum)", () => {
+    const m = { dynamicVk: 12.99, targetMin: 13.02, targetOpt: 15.42 };
+    expect(recommendedVk(m, 19.99)).toBe(14.99);
+    expect(recommendedVk({ dynamicVk: null, targetMin: 27.08, targetOpt: 28.71 }, 29.99)).toBe(27.99);
+    // Spanne ohne ,99-Stufe: das obere Ende selbst
+    expect(recommendedVk({ dynamicVk: null, targetMin: 13.02, targetOpt: 13.8 }, 15.99)).toBe(13.8);
+  });
+  it("Preis unter der Spanne: Empfehlung in der Spanne (anheben)", () => {
+    const m = { dynamicVk: 12.99, targetMin: 13.02, targetOpt: 15.42 };
+    expect(recommendedVk(m, 9.99)).toBe(13.02);
+    expect(recommendedVk({ dynamicVk: 14.5, targetMin: 13.02, targetOpt: 15.42 }, 9.99)).toBe(14.5);
   });
 });
