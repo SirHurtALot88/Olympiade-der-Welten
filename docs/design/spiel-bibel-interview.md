@@ -425,3 +425,8 @@ Alles davon.
   - Keine Garantie für Latenz und Verfügbarkeit; Gleichzeitigkeit nach Tarif begrenzt (429 → später erneut versuchen).
   - **Kommerzielle Nutzung des freien Endpunkts ist nicht eindeutig geregelt.** Vor einer Veröffentlichung die AGB prüfen bzw. das Bezahlmodell nutzen.
   - **Bibliotheksstimmen sind von Nutzern hochgeladen.** Für das fertige Spiel eine eigene Stimme anlegen, keine Promi- oder Figuren-Klone.
+- **Stand 09.12. spät:**
+  - Gorrak bleibt bei **Stimme 2 (Orc Warlock)**. Silas 9 („Rubilax“, deutsch, `12a8291411d24cc9966c2a0ec31e8e54`) „könnte auch für den Ork passen“, 2 ist aber besser.
+  - **Silas: neuer Favorit Stimme 15** = „Dramatischer Antagonist“ **mit Gefühls-Markern** `(excited) (theatrical)`, `(sarcastic)`, `(sad)` im Text (S3 versteht sie). Trifft aber den „untoten, krassen, evtl. nervigen Game-Master“ noch nicht.
+  - Runde 4 auf der Hörseite: Gorrak 10–15 (Troll, Oger, Haudegen), Silas 17–23 (schrille Showtypen, alle mit Markern).
+  - **Chris: „wenn es fürs Erste free ist, können wir einiges damit generieren“.** Plan: Die ganze Bibliothek kostenlos mit `s3-pro-free` erzeugen, sobald Stimmen und Texte stehen. In Schüben (Fair Use, keine Nacht-Massenläufe), mit Protokoll; die Dateien liegen dauerhaft bei uns.
