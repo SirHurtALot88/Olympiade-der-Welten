@@ -52,11 +52,15 @@ const WINDOWS = [
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
 const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf" } as const;
 
-export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; imageSrc: string | null; onClose: () => void }) {
+export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: SortimentRow; imageSrc: string | null; onClose: () => void; /** Außerhalb des Sortiments (Heute): Zeile nach einer Änderung neu laden. */ onRefresh?: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const refresh = () => {
+    router.refresh();
+    onRefresh?.();
+  };
 
   const [snoozeDays, setSnoozeDays] = useState(90);
   async function setSnooze(days: number | null) {
@@ -68,7 +72,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ days }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -86,7 +90,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -96,6 +100,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
 
   const [ovInput, setOvInput] = useState("");
   const [ovOpen, setOvOpen] = useState(false);
+  const [ovMeldung, setOvMeldung] = useState<string | null>(null);
   async function saveOverride(value: number | null) {
     setBusy(true);
     try {
@@ -107,8 +112,14 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
       if (r.ok) {
         setOvOpen(false);
         setOvInput("");
-        router.refresh();
+        setOvMeldung(value == null ? "Marktwert von Hand zurückgenommen, es zählt wieder die Preisliste." : `Marktwert von Hand gesetzt: ${eur(value)} (180 Tage).`);
+        refresh();
+      } else {
+        const b = (await r.json().catch(() => ({}))) as { error?: string };
+        setOvMeldung(`Nicht gespeichert: ${b.error ?? `Fehler ${r.status}`}`);
       }
+    } catch {
+      setOvMeldung("Nicht gespeichert: keine Verbindung zum Server.");
     } finally {
       setBusy(false);
     }
@@ -123,7 +134,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ marked }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -141,7 +152,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ done, views: t?.views ?? 0, impressions: t?.impressions ?? 0, sold: t?.sold ?? 0, reportAt: t?.at ?? "" }),
       });
-      if (r.ok) router.refresh();
+      if (r.ok) refresh();
     } finally {
       setBusy(false);
     }
@@ -156,7 +167,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ hidden }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -584,27 +595,37 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               </b>
             </div>
     {ovOpen && (
-      <div className="bd-kurz-why bd-ov-form" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1" }}>
+      <form
+        className="bd-kurz-why bd-ov-form"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1", margin: "4px 0 6px" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = Number(ovInput.replace(",", "."));
+          if (v > 0) void saveOverride(v);
+        }}
+      >
         <label>
           Marktwert je Artikel (€){" "}
           <input
             inputMode="decimal"
+            autoFocus
             value={ovInput}
             onChange={(e) => setOvInput(e.target.value)}
             placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
-            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
+            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "inherit", font: "inherit" }}
           />
         </label>
-        <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-          Setzen (180 Tage)
+        <button type="submit" className="chip bd-dt-primary" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)}>
+          {busy ? "Speichert …" : "Setzen (180 Tage)"}
         </button>
         {m?.check?.override && (
-          <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+          <button type="button" className="chip" disabled={busy} onClick={() => void saveOverride(null)}>
             Zurücksetzen
           </button>
         )}
-      </div>
+      </form>
     )}
+    {ovMeldung && <div className="bd-kurz-why" role="status" style={{ gridColumn: "1 / -1" }}>{ovMeldung}</div>}
             <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
