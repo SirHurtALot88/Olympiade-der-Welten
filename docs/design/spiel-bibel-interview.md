@@ -194,3 +194,28 @@ Alles davon.
 7. **Gut gegen Böse:** Saubere Teams gibt es, **fair ist eine echte Strategie**.
    - Manche Teams legen viel Wert auf Manieren, andere wenig. Das steht in den Team-Stats und Team-Ratings.
    - Fehlen bei der Konzeption Werte in den Team-Ratings (neben Board Confidence, Power/Speed/Mental/Social-Fokus usw.), **Chris Bescheid sagen**, dann werden sie ergänzt.
+
+## Block 5: Teams, Welt und Lore (09.12.)
+
+1. **Rahmen:** Es gibt keinen Grund, warum sich die Welten treffen. Die Idee: **Gladiatoren der modernen Zeit.**
+   - In der Zukunft ist das die beliebteste Sportart überhaupt.
+   - Superstars verdienen Millionen und führen ein gutes Leben, das sie sonst nicht hätten, auch wenn es brutal und anstrengend ist.
+2. **Vorhandene Lore:** wenig.
+   - Es gab per ChatGPT erzeugte Spieler- und Team-Infos, basierend auf den Bildern. Sie klangen „sehr larifari“, nicht gut.
+   - PM sucht nach, was davon im Repo liegt. Für die Textbibliothek nur als Rohstoff nutzbar, nicht als Vorbild.
+3. **Gesinnung:** grob eine Achse wie in D&D bzw. Baldur's Gate, z. B. Hell Raisers chaotisch böse, Golden Gladiators rechtschaffen gut.
+   - Sie ergibt sich aus Rassen und Klassen und dem, was ein Team pickt (Gladiators: Angels/Divine; Hell Raisers: Prime Evil).
+   - **Kein starres Gut/Neutral/Böse: Die Olympiade ist eine große Grauzone.** Jedes Team hat seine Berechtigung, manchmal auch die, böse zu sein.
+4. **Ligen:**
+   - Langfristig mehr Ligen, auf jeden Fall eine dritte, potenziell 20 Teams je Liga.
+   - Man kann jedes vorhandene Team picken. **Keine selbst erstellten Teams.**
+5. **Humor-Maßstab:**
+   - **Gut:** Blood Bowl, **Deadpool**, **South Park**.
+   - **Nicht:** Monty Python eher nicht, kein flacher Humor („Kugel rollt um die Ecke und fällt um“), kein Boomer-Humor, keine alten Männersprüche.
+6. **Kommentatoren-Duo:** „wäre ja legendär“, wie Jim und Bob in Blood Bowl.
+   - Chris fragt nach Namensideen.
+   - Gewünscht: Kommentatoren, die **Spielzüge kommentieren** („wild und geil“).
+7. **Sprache:**
+   - Teamnamen englisch. Spielernamen teils deutsch, teils englisch. Oberfläche bleibt deutsch.
+   - Präferenz: **Sprüche, Zeitung und Texte sauber auf Deutsch.**
+   - Bei **Sprachausgabe**: offen für einen englischen Test, falls Deutsch schlecht klingt (z. B. deutsche Texte, englische Stimme). Erst testen, dann entscheiden.
