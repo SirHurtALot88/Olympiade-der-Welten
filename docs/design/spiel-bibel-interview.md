@@ -414,3 +414,14 @@ Alles davon.
 - **Stimmtest (Chris 09.12.: „mach das mal“):** Blind-Hörtest mit Gorrak- und Silas-Sprüchen.
   - **Nie Passwörter teilen.** Für Anbieter-Tests legt Chris ein Gratis-Konto an und trägt den API-Schlüssel ins sichere Formular ein (`request_credential`).
   - Ohne Anmeldung: lokale offene Modelle im Container als 0-€-Basis.
+
+## Stimmtest, Ergebnisse (09.12. abends)
+
+- **ElevenLabs:** Der Schlüssel war eingetragen, aber das Gratis-Konto wurde sofort gesperrt („unusual activity“, Cloud-Proxy). Eigene Stimmen und Bibliotheksstimmen (z. B. „Roderich“, Chris' Tipp für Gorrak) gehen per API nur im bezahlten Abo (Starter 6 $). Verbraucht: 0 Zeichen.
+- **Fish Audio:** Die freien Modelle `s2.1-pro-free` und `s3-pro-free` funktionieren über die API ohne Guthaben. Hörseite: https://claude.ai/artifact/P7vNnnPaE92AY1TeuLMDBY (Skripte im Scratchpad `stimmtest/`).
+  - **Gorrak: Favorit Stimme 2 = Fish-Bibliotheksstimme „Orc Warlock“** (`f389411d1f424002b029075e2d9925a5`), Modell S3 Pro. Chris: „schon mega“.
+  - **Silas:** bisher bestes ist Stimme 7 = „Dramatischer Antagonist“ (deutsch, `bc6bcdf0c25e438d8e0b3746341a6f01`, S3). Klingt aber nicht nach untotem, übertriebenem Showmaster. Runde 3 (Silas 10–16): Zirkusdirektoren, Showmaster, Vampire sowie Stimme 7 mit Gefühls-Markern.
+- **„Free“ bei Fish:** laut Doku 0 $ unter Fair-Use, gedacht für Test, Prototyp und Entwicklung.
+  - Keine Garantie für Latenz und Verfügbarkeit; Gleichzeitigkeit nach Tarif begrenzt (429 → später erneut versuchen).
+  - **Kommerzielle Nutzung des freien Endpunkts ist nicht eindeutig geregelt.** Vor einer Veröffentlichung die AGB prüfen bzw. das Bezahlmodell nutzen.
+  - **Bibliotheksstimmen sind von Nutzern hochgeladen.** Für das fertige Spiel eine eigene Stimme anlegen, keine Promi- oder Figuren-Klone.
