@@ -20,7 +20,20 @@ export async function POST(req: NextRequest) {
   if (!key || !kind) return NextResponse.json({ error: "Eintrag fehlt." }, { status: 400 });
   const today = dayKey(new Date().toISOString());
   const done = b?.done !== false;
-  await setMorningDone(prisma, today, key, done ? { title: typeof b?.title === "string" ? b.title.slice(0, 200) : key, kind } : null);
+  // Bis zu drei Versuche: läuft gerade ein Abruf, kann die Datenbank kurz belegt sein (Chris 09.12.: „werden kurz grau, bleiben aber da“).
+  const eintrag = done ? { title: typeof b?.title === "string" ? b.title.slice(0, 200) : key, kind } : null;
+  for (let versuch = 1; ; versuch++) {
+    try {
+      await setMorningDone(prisma, today, key, eintrag);
+      break;
+    } catch (e) {
+      if (versuch >= 3) {
+        console.error("[heute] Häkchen nicht gespeichert:", e);
+        return NextResponse.json({ error: "Nicht gespeichert (Datenbank belegt), bitte noch einmal." }, { status: 503 });
+      }
+      await new Promise((r) => setTimeout(r, 400 * versuch));
+    }
+  }
   const frist = /^steuer:frist:(\d{4}-(?:Q[1-4]|M(?:0[1-9]|1[0-2])))$/.exec(key);
   if (frist) {
     await saveFiled(prisma, frist[1], done ? today : null);

@@ -21,9 +21,12 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   const [sort, setSort] = useState<MarktSort>(START_SORT);
   const [haken, setHaken] = useState<Record<string, boolean>>({});
   const [hakenBusy, setHakenBusy] = useState<string | null>(null);
-  const [hakenFehler, setHakenFehler] = useState(false);
+  const [hakenFehler, setHakenFehler] = useState<string | null>(null);
+  // Gecheckt in dieser Sitzung: sofort ausblenden (Chris 09.12.: „die sollen dann erstmal in der Liste ausgeblendet werden“), mit Rückgängig.
+  const [weg, setWeg] = useState<MarktZeile[]>([]);
   const vk = useVkUebernehmen();
-  const { ok, pruefen } = useMemo(() => filterSortiere(zeilen, filter, sort), [zeilen, filter, sort]);
+  const wegIds = useMemo(() => new Set(weg.map((z) => z.articleId)), [weg]);
+  const { ok, pruefen } = useMemo(() => filterSortiere(zeilen.filter((z) => !wegIds.has(z.articleId)), filter, sort), [zeilen, filter, sort, wegIds]);
   const sichtbar = ok.length + pruefen.length;
   const vorschlaege = ok.filter((z) => z.vorschlag != null && vk.status[z.articleId]?.art !== "ok");
 
@@ -32,12 +35,15 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   }
   async function hake(z: MarktZeile, v: boolean) {
     setHakenBusy(z.articleId);
-    setHakenFehler(false);
+    setHakenFehler(null);
     setHaken((h) => ({ ...h, [z.articleId]: v }));
+    if (v) setWeg((w) => [...w.filter((x) => x.articleId !== z.articleId), z]);
+    else setWeg((w) => w.filter((x) => x.articleId !== z.articleId));
     const gut = await setzeErledigt(z, v);
     if (!gut) {
       setHaken((h) => ({ ...h, [z.articleId]: !v }));
-      setHakenFehler(true);
+      setWeg((w) => (v ? w.filter((x) => x.articleId !== z.articleId) : [...w, z]));
+      setHakenFehler(`${z.name}: nicht gespeichert, bitte noch einmal.`);
     } else router.refresh();
     setHakenBusy(null);
   }
@@ -66,6 +72,17 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
         {KOEPFE.slice(2).map((k) => <Kopf key={k.key} k={k} sort={sort} onSort={sortiere} />)}
         <span />
       </div>
+      {(weg.length > 0 || hakenFehler) && (
+        <div className="hx-weg" role="status">
+          {hakenFehler && <span className="hx-fehler">{hakenFehler}</span>}
+          {weg.length > 0 && (
+            <>
+              <span>✓ {weg.length === 1 ? `${weg[0].name} gecheckt und ausgeblendet` : `${weg.length} Karten gecheckt und ausgeblendet`}</span>
+              <button type="button" className="hx-gecheckt" disabled={hakenBusy !== null} onClick={() => void hake(weg[weg.length - 1], false)}>Rückgängig{weg.length > 1 ? " (letzte)" : ""}</button>
+            </>
+          )}
+        </div>
+      )}
       <div>
         {ok.map(zeile)}
         {sichtbar === 0 && <p className="hx-leer-liste">{zeilen.length === 0 ? "In den letzten 14 Tagen hat sich bei keiner offenen Karte der Marktwert um 10 % und 0,30 € oder mehr verändert." : "Keine Karte passt zum Filter."}</p>}
@@ -77,7 +94,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
         )}
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
-      {hakenFehler && <p className="hx-fuss hx-fehler">Nicht gespeichert, bitte noch einmal.</p>}
+      {hakenFehler && <p className="hx-fuss hx-fehler" role="alert">{hakenFehler}</p>}
       <p className="hx-fuss">Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
     </section>
   );
