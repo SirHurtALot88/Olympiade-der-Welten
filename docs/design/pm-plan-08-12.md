@@ -63,6 +63,22 @@ Folgen für die Arbeit:
 - **Bis dahin schützt ein Stempel den Live-Spielstand:** Neue Disziplin-Mechaniken kommen hinter einen Regel-Stempel (Rückweg `=alt`). Live bleibt die abgenommene Wertung aktiv, bis das End-Balancing durch ist. Der Fingerabdruck-Wächter bleibt damit grün, ohne Zwischenmessungen.
 - Diese Regel in `docs/regeln/abnahme-arena.md` und `docs/regeln/arbeitsweise.md` eintragen (Einzeiler in CLAUDE.md).
 
+### Vision „dreckiger Sport“ (Chris, 09.12., höchste Priorität für die Disziplinen)
+
+Chris: Olympiade der Welten ist eine Sportsimulation auf dreckigem Sport (Vorbild „Mean, Ugly, Dirty Sports“, Teamfight Manager, „Eslabong“ – bei Chris nachfragen, was gemeint ist). Rempler, Angriffe, sich gegenseitig fertigmachen, Rivalität zwischen Teams. Nahkämpfer prügeln direkt aufeinander ein, Fernkämpfer (Hunter, Ranger, Magier mit Fernzaubern) sind an ihren Waffen erkennbar und halten Abstand. Die Slots sollen jedem Charakter eine eigene Persönlichkeit geben. Basketball: Defense, Steals, Rebounds, Würfe erschweren müssen sichtbar sein. Staffel: Rempler. TDM: Movement, Ranger fliehen. Chris will das nicht je Disziplin einzeln diktieren müssen.
+
+Vorschlag (Antwort an Chris 09.12., ab Samstag ausarbeiten):
+1. **Leitbild-Dokument** `docs/design/leitbild-dreckiger-sport.md`: Säulen, Vorbilder, je Disziplin „so sieht dreckig hier aus“, plus ein **Kontakt-Check**, den jedes Konzept bestehen muss (Teil des Kontaktbogens). Chris nimmt das Leitbild einmal ab.
+2. **Ein gemeinsamer Kern für alle 20 Disziplinen**, statt 20 Einzellösungen:
+   - Kampfrollen aus Klasse und Waffe: Nahkampf, Fernkampf, Magie, Heiler, Assassine.
+   - Verhaltens-KI je Figur: Zielwahl (Schwache picken, Boss fordern, Rache), Positionierung (Ranger halten Abstand, Tank schützt), Charakter aus Slots und Attributen.
+   - Körperkontakt: Kollision, Rempler, Rückstoß, Taumeln, Tackle.
+   - Dreck-Ebene: Fouls, Revanche, Rivalitäten.
+   - Trefferfeedback: Aufblitzen, Rückstoß, Staub, VFX.
+3. **Umkehr der Architektur, wo nötig:** Das sichtbare Geschehen entscheidet das Ergebnis, statt ein vorab gerechnetes Ergebnis nur nachzuspielen. Balancing einmal am Ende (Grundsatz oben).
+4. **Pilot TDM** (reinste Form), dann Fechten/Kampf, Basketball (Defense, Steal, Rebound, Block), Staffel/Bahn (Rempler), Football. Chris bekommt früh kurze Videos zu sehen.
+5. **Animations-Baukasten statt aller Figuren:** wenige wiederverwendbare Posen (Nahkampfschlag, Schuss/Zauber, Treffer, Niederschlag, Schubsen, Abwehr/Arme hoch, Klettern, Steal/Rebound). Nur für die ca. 100 aktiven bzw. bekannten Charaktere, in Monatsschüben mit freiem Guthaben. Jeder Schub mit Kostenschätzung zur Chris-Freigabe.
+
 ## 3. Was in den letzten Tagen gemergt wurde, und wie sicher es ist
 
 Ehrlich gesagt: Bei allen gemergten PRs war die CI grün. Wo die Wertung berührt wird, stimmt der Fingerabdruck mit dem Soll überein. Im Bild geprüft ist aber nicht alles. Den Gesamtcheck am Live-Spielstand über alle 20 Disziplinen gibt es noch nicht; er ist Schritt 2 am Samstag.
