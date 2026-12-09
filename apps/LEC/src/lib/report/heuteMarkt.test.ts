@@ -56,3 +56,17 @@ describe("Renner-Karte", () => {
     expect(baueRennerKarte(art({ stock: 1 }), undefined, undefined, {}, "2026-12-09")).toMatchObject({ leerSeitTage: null, mw: null, ek: null, vk: null, hinweis: null, cm: null });
   });
 });
+
+describe("letzter EK als Vergleich (Chris 09.12.: „sehe keinen letzten EK“)", () => {
+  it("Billbee-EK vor dem jüngsten Einkauf vor dem EK aus den Verkäufen", async () => {
+    const { letzterEk } = await import("./heuteMarkt");
+    const r = (currentEk: number | null, lastEk: number | null) => ({ currentEk, market: { lastEk } }) as never;
+    expect(letzterEk(r(9.95, 5), 7)).toBe(9.95);
+    expect(letzterEk(r(null, 5), 7)).toBe(7);
+    expect(letzterEk(r(0, 5), undefined)).toBe(5);
+    expect(letzterEk(r(null, null), undefined)).toBeNull();
+    expect(letzterEk(undefined, 3.5)).toBe(3.5);
+    // nichts im Stamm, kein Einkauf, kein Verkauf im Jahr: EK der letzten Bestellposition
+    expect(letzterEk(r(null, null), undefined, 6.2)).toBe(6.2);
+  });
+});
