@@ -103,7 +103,19 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
         {vk}
         {status?.art === "fehler" && <span className="hx-unter hx-fehler" title={status.text}>{status.text}</span>}
       </div>
-      <div className="hx-act">{aktion}</div>
+      <div className="hx-act">
+        {aktion}
+        {!ohneHaken && onHaken && !z.pruefen && !ok && (
+          erledigt ? (
+            <button type="button" className="hx-gecheckt an" disabled={hakenBusy} onClick={() => onHaken(false)} title="Doch nicht gecheckt: wieder anzeigen">✓ gecheckt · zurück</button>
+          ) : (
+            <button type="button" className="hx-gecheckt" disabled={hakenBusy} onClick={() => onHaken(true)} title="Gecheckt, nichts ändern: ausblenden, bis sich der Marktwert erneut um 10 % bewegt">✓ Gecheckt</button>
+          )
+        )}
+        {z.pruefen && !ohneHaken && onHaken && !erledigt && (
+          <button type="button" className="hx-gecheckt" disabled={hakenBusy} onClick={() => onHaken(true)} title="Zuordnung passt: ausblenden, bis sich der Marktwert erneut um 10 % bewegt">✓ Passt</button>
+        )}
+      </div>
     </div>
   );
 }
