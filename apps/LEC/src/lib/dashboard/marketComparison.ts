@@ -52,31 +52,24 @@ export interface LatestQuote {
 }
 
 /**
- * Marktwert des ARTIKELS aus dem Datensatz: Cardmarket-Preise gelten je Karte, der VK je Artikel
- * (3er-Pack = 3 Karten). Mittelwert aus Trend, Ø 1, Ø 7, Ø 30 Tage, dem guenstigsten Angebot ("ab", immer, doppelt gewichtet) und, wenn bekannt, deinem Ø EK (doppelt, Chris 23.11.) bzw. sonst dem letzten EK (Chris, 11.11.:
- * ein einzelner Wert, vor allem der 1-Tage-Schnitt, schwankt zu stark); fehlen Werte, zaehlen die vorhandenen.
- * Null bei mehrdeutiger Seltenheit (dann gibt es nur `marketRangeOf`) oder ohne Preis.
+ * Marktwert des ARTIKELS aus dem Datensatz: Cardmarket-Preise gelten je Karte, der VK je Artikel (3er-Pack = 3 Karten).
+ * Mittelwert aus Trend, Ø 1, Ø 7, Ø 30 Tage und deinem EK, der DOPPELT zählt: Ø EK aus den Verkäufen, sonst der letzte EK.
+ * Das günstigste Angebot („ab“) zählt NICHT mehr (Chris 09.12.2026: „lass den ab-Preis mal weg, dafür EK doppelt gewichtet“): Die Preisliste
+ * kennt nur das günstigste Angebot über alle Länder, Sprachen und Zustände (Ra: 8,99 € gegen 17,50 € ab in Deutsch/NM) und zog den MW zu tief.
+ * Fehlen Werte, zählen die vorhandenen. Null bei mehrdeutiger Seltenheit (dann gibt es nur `marketRangeOf`) oder ohne Preis.
  */
-/** "ab" zaehlt doppelt (Chris, 13.11.): es spiegelt den aktuellen Stand besser als die traegen Schnitte, vor allem bei fallendem Preis. */
-export const FROM_WEIGHT = 2;
-
-/** Der durchschnittliche Einkaufspreis (Ø EK aus den Verkaeufen) zaehlt doppelt im Marktwert (Chris, 23.11.), wo er vorhanden ist. */
-export const AVG_EK_WEIGHT = 2;
+/** Der EK (Ø EK aus den Verkäufen, sonst der letzte EK) zählt doppelt im Marktwert (Chris 23.11., ohne „ab“ seit 09.12.2026). */
+export const EK_WEIGHT = 2;
 
 export function marketValueOf(quote: LatestQuote, packQty: number, lastEk?: number | null, factor = 1, avgEk?: number | null): number | null {
   if (quote.matchQuality === "mehrdeutig") return null;
   const pack = Math.max(1, packQty);
   const cardParts = [quote.priceTrend, quote.priceAvg1, quote.priceAvg7, quote.priceAvg30].filter((v): v is number => v != null && v > 0);
   if (cardParts.length === 0) return null;
-  // Guenstigstes Angebot ("ab", Chris 13.11.): zaehlt IMMER und doppelt, auch wenn es weit unter den Schnitten liegt
-  // (Nummer C1000: Schnitte um 1 €, ab 0,05 €): sonst ist das Bild verzerrt und der Marktwert zu hoch.
-  if (quote.priceFrom != null && quote.priceFrom > 0) for (let i = 0; i < FROM_WEIGHT; i++) cardParts.push(quote.priceFrom);
-  // Je Artikel (Karte x Pack-Menge); der letzte EK steht schon je Artikel und federt Ausreisser ab (Chris, 11.11.).
-  // Zustandsabschlag (EX/GD/LP/PL/Poor) nur auf die Cardmarket-Preise: sie gelten fuer NM, der letzte EK ist ein echter Betrag.
+  // Je Artikel (Karte x Pack-Menge); Zustandsabschlag (EX/GD/LP/PL/Poor) nur auf die Cardmarket-Preise: sie gelten fuer NM, der EK ist ein echter Betrag.
   const parts = cardParts.map((v) => v * pack * factor);
-  // Ø EK vorhanden: er zaehlt doppelt und ersetzt den einfachen letzten EK; sonst der letzte EK einfach wie bisher.
-  if (avgEk != null && avgEk > 0) for (let i = 0; i < AVG_EK_WEIGHT; i++) parts.push(avgEk);
-  else if (lastEk != null && lastEk > 0) parts.push(lastEk);
+  const ek = avgEk != null && avgEk > 0 ? avgEk : lastEk != null && lastEk > 0 ? lastEk : null;
+  if (ek != null) for (let i = 0; i < EK_WEIGHT; i++) parts.push(ek);
   return parts.reduce((s, v) => s + v, 0) / parts.length;
 }
 

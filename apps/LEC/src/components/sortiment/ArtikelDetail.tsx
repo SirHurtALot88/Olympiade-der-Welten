@@ -477,7 +477,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             label="Marktwert"
             value={m?.value != null ? eur(m.value) : m?.range ? `${formatEuroCents(m.range.min)}–${eur(m.range.max)}` : "—"}
             sub={m?.conditionFactor && m.conditionFactor < 1 ? `${m.condition} · ${Math.round(m.conditionFactor * 100)} % von NM` : "Cardmarket"}
-            info={`Durchschnitt aus Trend, Ø 1, 7 und 30 Tage, ab (zählt doppelt) und deinem Ø EK (zählt doppelt; ohne Ø EK der letzte EK einfach).${m?.conditionFactor && m.conditionFactor < 1 ? ` Zustand ${m.condition}: ${Math.round(m.conditionFactor * 100)} % vom NM-Preis (EX 85, GD 70, LP 60, PL 45, Poor 30 %).` : ""}`}
+            info={`Durchschnitt aus Trend, Ø 1, 7 und 30 Tage und deinem Ø EK (zählt doppelt; ohne Ø EK der letzte EK, auch doppelt). Das günstigste Angebot (ab) zählt nicht: es gilt für alle Länder, Sprachen und Zustände.${m?.conditionFactor && m.conditionFactor < 1 ? ` Zustand ${m.condition}: ${Math.round(m.conditionFactor * 100)} % vom NM-Preis (EX 85, GD 70, LP 60, PL 45, Poor 30 %).` : ""}`}
           />
           <Stat
             tone={m?.margin == null ? undefined : m.margin < 0 ? "crit" : m.margin < 0.25 ? "warn" : "good"}
@@ -529,7 +529,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           <Group id="markt" title="Markt" info={`Cardmarket-Preise vom ${day(detail.market.fetchedAt)}. Steigt oder fällt: Ø 7 Tage liegt mehr als 5 % über oder unter Ø 30 Tage.`} extra={<>{marketDir && <span className={`bd-dt-trend${marketDir.tone ? ` ${marketDir.tone}` : ""}`}>{marketDir.label}</span>}<span className="bd-grp-x">Stand {dm(detail.market.fetchedAt)}</span></>}>
             <table className="bd-dt-t">
               <tbody>
-                <Row label="ab ×2" tip="Günstigstes Angebot bei Cardmarket. Zählt doppelt im Marktwert, wenn plausibel." value={eur(detail.market.low)} warn />
+                <Row label="ab" tip="Günstigstes Angebot bei Cardmarket über alle Länder, Sprachen und Zustände. Zählt nicht im Marktwert (Chris 09.12.)." value={eur(detail.market.low)} />
                 <Row label="Ø 1 / 7 / 30 Tage" tip="Durchschnittlicher Verkaufspreis bei Cardmarket der letzten 1, 7 und 30 Tage." value={`${eur(detail.market.avg1)} / ${eur(detail.market.avg7)} / ${eur(detail.market.avg30)}`} />
                 <Row label="Trend" tip="Trendpreis laut Cardmarket." value={eur(detail.market.trend)} />
                 {k && (
