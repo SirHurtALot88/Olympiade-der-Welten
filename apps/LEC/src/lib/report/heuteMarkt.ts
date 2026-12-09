@@ -91,6 +91,7 @@ export function baueRennerKarte(a: RennerArticle, row: HeuteRow | undefined, heu
     vk: row?.listingVk ?? a.vk ?? null,
     monate: a.monate ?? new Array<number>(12).fill(0),
     bild: bilder[a.id] ?? null,
+    cm: row ? safeCm(row) : null,
     hinweis: rennerHinweis(heute),
   };
 }

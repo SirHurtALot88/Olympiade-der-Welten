@@ -50,8 +50,9 @@ describe("Renner-Karte", () => {
     expect(k).toMatchObject({ id: "a", stock: 0, units365: 9, leerSeitTage: 6, mw: 8.4, ek: 2, vk: 5.99, bild: "v1" });
     expect(k.monate).toHaveLength(12);
     expect(k.hinweis?.richtung).toBe("down");
+    expect(k.cm).toMatch(/^https:\/\/www\.cardmarket\.com\//);
   });
   it("mit Bestand: nicht „leer seit“", () => {
-    expect(baueRennerKarte(art({ stock: 1 }), undefined, undefined, {}, "2026-12-09")).toMatchObject({ leerSeitTage: null, mw: null, ek: null, vk: null, hinweis: null });
+    expect(baueRennerKarte(art({ stock: 1 }), undefined, undefined, {}, "2026-12-09")).toMatchObject({ leerSeitTage: null, mw: null, ek: null, vk: null, hinweis: null, cm: null });
   });
 });

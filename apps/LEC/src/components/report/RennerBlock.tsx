@@ -66,7 +66,11 @@ function Karte({ k }: { k: RennerKarte }) {
             <>
               <button type="button" className="hx-btn hx-ok" disabled={stand === "laeuft"} onClick={() => void sende("nachbestellt")}>Nachbestellt</button>
               <button type="button" className="hx-btn hx-leise" disabled={stand === "laeuft"} onClick={() => void sende("zurueck")}>Erstmal nicht</button>
-              <Link className="hx-btn hx-mktbtn" href="/einkauf">Einkauf ↗</Link>
+              {k.cm ? (
+                <a className="hx-btn hx-mktbtn" href={k.cm} target="_blank" rel="noopener noreferrer" title="Karte bei Cardmarket kaufen (Sprache der Karte, ab NM)">Cardmarket ↗</a>
+              ) : (
+                <Link className="hx-btn hx-mktbtn" href="/einkauf">Einkauf ↗</Link>
+              )}
               {stand === "fehler" && <span className="hx-fehler hx-klein">Nicht gespeichert, bitte noch einmal.</span>}
             </>
           )}

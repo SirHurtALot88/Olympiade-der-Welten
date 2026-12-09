@@ -141,6 +141,8 @@ export interface RennerKarte {
   vk: number | null;
   monate: number[];
   bild: string | null;
+  /** Cardmarket-Link zur Karte (Sprache der Karte, ab NM), null ohne Sortiment-Zeile. */
+  cm: string | null;
   /** Hat der Renner heute eine MW-Bewegung: Text und Richtung. */
   hinweis: { text: string; richtung: "up" | "down"; diff: number } | null;
 }
