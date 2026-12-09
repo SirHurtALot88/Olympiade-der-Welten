@@ -324,3 +324,26 @@ Alles davon.
   - **Eine Disziplin voll inkl. Pre-Show** passt in **1 Monat Creator (22 $)**.
   - Die Duo-Aufteilung halbiert die Disziplin-Zeilen gegenüber „alle 4 sprechen alles“.
 - **Stimmtest im 6-$-Starter-Monat:** 4 Stimmen, kurze Basketball-Sequenz mit Namensruf. Prüft, ob es aus einem Guss klingt, dazu Deutsch gegen Englisch.
+
+- **Nachtrag Gruppe A:**
+  - **Battlefield Solo = Duell um einen Punkt:** Jeder steht an einem Punkt, wer ihn hält bzw. gewinnt, punktet.
+  - Mini-DM, zweite Variante: weiter offen.
+
+### Gruppe B: Ballsport und Schläger
+
+6. **Basketball:**
+   - **Teamspiel** in verschiedenen Größen (6v6, 5v5, 2v2 …).
+   - **Dreier-Shootout.**
+   - **Streetball 1v1** als Solo-Variante: „passt, wunderschön“.
+   - **Dreck, gern alles:** Bodychecks, Steals, Screens, Fouls.
+   - „Brennen“ muss nicht sein, aber **On-Fire-Icon** wie in NBA 2K.
+7. **Football:**
+   - **Normal:** wie Mutant League Football, späte Hits, Tackles mit Anlauf. Chris kennt sich mit Football nicht aus und ist offen für echte Spielzüge: „Hauptsache, es sieht cool und realistisch aus.“
+   - **Zweite Variante wie Mean Ugly Dirty Sports:** verschiedene Arenen mit Gefahren, an denen Spieler sich verletzen können, z. B. **Wasser mit einer Kreatur vor der Endzone**.
+     - Chris hat das schon einmal erzählt; Fundstelle in `docs/design` am Samstag suchen.
+     - Offen: ersetzt diese Variante Goal-Line-Stand oder kommt sie als dritte dazu.
+8. **Hockey:** passt. Checks gegen die Bande, **echte Eishockey-Schlägereien** (Handschuhe fallen, Prügelei, Strafbank): „Genau, sowas will ich.“
+9. **Tennis:** Einzel als Solo-Variante, Doppel als Team-Variante.
+   - Offen: Aufteilung bei 5v5 bzw. 3v3 (PM schlägt eine Paarung vor).
+   - In der Team-Variante wird aufsummiert (z. B. gewonnene Sätze bzw. Spiele).
+   - Dreck: zerschmetterte Schläger, Beschimpfungen; **Schläger werfen** als Asset.
