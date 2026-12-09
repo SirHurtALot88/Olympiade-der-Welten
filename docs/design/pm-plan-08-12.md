@@ -127,6 +127,7 @@ Durch die vielen parallelen Agenten ist nach heutigem Stand nichts verloren gega
 - **Lager-Vorschau (Übersicht „Lager · 1 von 16“):** Item-Icons direkt zeigen statt Textkachel „Stand…“.
 - **Spieltagswertung:** „U“ (Unentschieden) gelb einfärben (S grün, N rot bleiben).
 - **Gewichtheben („normales“) und Wettessen:** komplettes optisches Rework; beim Wettessen passiert optisch bisher nichts. Am Samstag erst Brainstorming mit Chris, dann Mockup.
+- **Spieltagswertung zwischen D1 und D2:** Nach D1 stehen Gesamt, Rang (#) und Saison-Rang nur als Schloss bzw. „–“ da. Chris: „hier standardmäßig auch das ergebnis zeigen, also das 3:0 z. B.“ Gemeint ist vermutlich der Zwischenstand nach den bereits gespielten Disziplinen (Gesamt und Rang vorläufig), nicht erst nach dem Abpfiff der letzten. Lesart am Samstag kurz mit Chris bestätigen.
 
 ## 6. Reihenfolge am Samstag
 
