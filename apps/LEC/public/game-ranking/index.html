@@ -372,7 +372,9 @@ const CFG = {
    {k:'manager',name:'Manager: scouten, entwickeln, günstig kaufen, teuer verkaufen',gewicht:14},
    {k:'builds',name:'Charakterentwicklung und Build-Vielfalt',gewicht:8},
    {k:'direktkampf',name:'Direktes Kampfsystem im Action-RPG',gewicht:8},
-   {k:'stats',name:'Stats und Tabellen',gewicht:6}],
+   {k:'stats',name:'Stats und Tabellen',gewicht:6},
+   /* Chris 09.12.: „bitte Auto Battler noch hinzufügen, ich mag die Spiele gerne“ */
+   {k:'autobattler',name:'Auto Battler',gewicht:10}],
   dealbreaker:[
    {k:'novoice',name:'Viel Text ohne Sprachausgabe',gewicht:12},
    {k:'emptyworld',name:'Leere Open World',gewicht:10},
@@ -524,7 +526,8 @@ let profT=null;
    ergänzen, die im gespeicherten Profil noch fehlen, und Pixel-Optik von 13 auf 10 senken (Blood of Rome abgehakt,
    Songs of Conquest und Time Walker gern gespielt). Läuft je Schritt nur einmal (profil.updates). */
 const PROFIL_UPDATES=[['2026-12-08-forecast-muster',P=>{for(const x of CFG.profilStart.dealbreaker)if(!P.dealbreaker.some(y=>y.k===x.k))P.dealbreaker.push({...x});
-  const px=P.dealbreaker.find(y=>y.k==='pixel');if(px&&px.gewicht>10)px.gewicht=10;}]];
+  const px=P.dealbreaker.find(y=>y.k==='pixel');if(px&&px.gewicht>10)px.gewicht=10;}],
+  ['2026-12-09-autobattler',P=>{for(const x of CFG.profilStart.vorlieben)if(!P.vorlieben.some(y=>y.k===x.k))P.vorlieben.push({...x});}]];
 function profilNachziehen(){const P=D.profil;P.updates=Array.isArray(P.updates)?P.updates:[];let neu=false;
   for(const [id,fn] of PROFIL_UPDATES)if(!P.updates.includes(id)){fn(P);P.updates.push(id);neu=true;}
   if(neu)persistProfil();}
@@ -1096,7 +1099,8 @@ const TAGREGELN=[['rundentaktik',/turn-based|tactical|tactics|rundenbasiert/],['
   ['begleiter',/party-based|crpg|squad|jrpg/],['manager',/management|manager|tycoon|esports/],['stats',/management|grand strategy|economy|statistic|simulation|sports/],
   ['direktkampf',/action rpg|hack (&|and) slash|souls-?like|action combat|character action/],['sandbox',/sandbox|colony sim|city builder|open world survival/],
   ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/],
-  ['plattform2d',/2d platformer|metroidvania|side scroller|precision platformer/],['jobsim',/job simulator|hobby sim/],['seicht',/minimalist|hyper casual|clicker/]];
+['autobattler',/auto ?battler/],
+    ['plattform2d',/2d platformer|metroidvania|side scroller|precision platformer/],['jobsim',/job simulator|hobby sim/],['seicht',/minimalist|hyper casual|clicker/]];
 const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGREGELN.filter(([,rx])=>rx.test(s)).map(([k])=>k);};
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
@@ -1116,6 +1120,8 @@ function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   const gl=basis.filter(o=>F.genre==='all'||o.genre===F.genre);
   const zaehl={};for(const o of gl)for(const t of tagsVon(o))zaehl[t]=(zaehl[t]||0)+1;
   const top=Object.entries(zaehl).filter(([t])=>!/^(Singleplayer|Multiplayer|Indie|Great Soundtrack|Early Access|Free to Play)$/.test(t)).sort((a,b)=>b[1]-a[1]).slice(0,28).map(([t])=>t);
+  /* Lieblings-Tags immer zeigen, auch wenn sie selten sind (Chris 09.12.: Auto Battler) */
+  for(const t of ['Auto Battler'])if(zaehl[t]&&!top.includes(t))top.push(t);
   const tags=[...F.tags.filter(t=>!top.includes(t)),...top];
   const subs=F.genre==='all'?[]:(SUBORDER[F.genre]||[]);
   return `<div class="filter">
