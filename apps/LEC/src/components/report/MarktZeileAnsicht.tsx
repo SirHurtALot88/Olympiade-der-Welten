@@ -90,7 +90,11 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
           <span className="hx-pf">→</span>
           <span className="hx-neu">{eur(z.nachher)}</span>
         </span>
-        <span className="hx-unter">{z.trend != null ? `gg. Ø 30: ${pctText(z.trend)}` : "kein Ø 30"}</span>
+        <span className="hx-unter">
+          {z.ek != null && <b className="hx-ek" title="Letzter EK als Vergleich zum Marktwert">EK {eur(z.ek)}</b>}
+          {z.ek != null && " · "}
+          {z.trend != null ? `Ø 30 ${pctText(z.trend)}` : "kein Ø 30"}
+        </span>
       </div>
       <div className={`hx-diff ${cls}`}>
         <b>{sgn(z.diffEur)}{eur(Math.abs(z.diffEur))}</b>

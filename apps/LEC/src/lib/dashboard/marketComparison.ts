@@ -150,6 +150,8 @@ export interface MarketComparisonRow {
   fetchedAt: Date;
   /** > 30 Tage alt. */
   stale: boolean;
+  /** Ø EK aus den Verkäufen (Referenz-Fenster), null ohne Verkauf; zählt doppelt im Marktwert. */
+  avgEk: number | null;
 }
 
 const STALE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -337,6 +339,7 @@ export function buildMarketComparisonRow(
     marginAtMarket,
     marginAtOwnEk,
     lastEk,
+    avgEk: realizedEk > 0 ? realizedEk : null,
     marginAtLastEk,
     provenByDemand,
     soldAtVk,

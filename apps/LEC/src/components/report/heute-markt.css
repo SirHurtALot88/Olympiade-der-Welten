@@ -97,6 +97,7 @@
 .hx-neu.hx-leicht { font-weight: 600; }
 .hx-neu.hx-vor { background: var(--accent-soft); color: var(--accent-ink); border-radius: 6px; padding: 0 6px; }
 .hx-unter { display: block; text-align: right; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-unter .hx-ek { color: var(--muted, #b7b0c8); font-weight: 600; }
 .hx-passt { color: var(--muted); font-size: 12.5px; text-align: right; display: block; }
 .hx-diff { text-align: right; }
 .hx-diff b { display: block; font: 700 15px/1.15 var(--fs-mono, ui-monospace, monospace); white-space: nowrap; }

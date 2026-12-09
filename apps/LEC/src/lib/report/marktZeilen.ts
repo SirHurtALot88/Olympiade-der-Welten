@@ -31,6 +31,8 @@ export interface MarktZeile {
   /** Neuer VK: die Empfehlung auf x,99 (Chris 09.12.2026: „kann ruhig mehr als 1 € Diff haben“), null = nichts zu ändern. */
   vorschlag: number | null;
   /** Cardmarket-Link zur Karte (Suche nach Set-Code, Sprache der Karte), null ohne einzelne Karte. */
+  /** Letzter EK als Vergleichswert neben MW alt → neu (Chris 09.12.), null ohne EK. */
+  ek: number | null;
   cm: string | null;
   /** Begründung zu Vorschlag bzw. „kein Vorschlag“. */
   grund: string;

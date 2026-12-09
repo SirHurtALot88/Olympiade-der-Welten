@@ -78,7 +78,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
       {hakenFehler && <p className="hx-fuss hx-fehler">Nicht gespeichert, bitte noch einmal.</p>}
-      <p className="hx-fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „gg. Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle ab 25 %). MW alt ist der zuletzt festgehaltene Stand vor dem neuen. Abhaken = 7 Tage Ruhe. „VK setzen“ setzt den Preis sofort direkt bei eBay (mit − und + vorher anpassen); der Vorschlag geht direkt auf die Empfehlung (höchste ,99-Stufe bis zur Empfehlung). Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
+      <p className="hx-fuss">Sortiert nach der Änderung in Euro (nicht in Prozent), größte zuerst; ein Klick auf eine Spaltenüberschrift sortiert um. Diff % steht klein darunter, „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt (die bisherige Meldeschwelle ab 25 %), „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket plus dein EK, Ø EK doppelt); MW alt ist der zuletzt festgehaltene Stand vor dem neuen. Abhaken = 7 Tage Ruhe. „VK setzen“ setzt den Preis sofort direkt bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
     </section>
   );
 }
