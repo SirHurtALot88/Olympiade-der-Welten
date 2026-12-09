@@ -28,8 +28,10 @@ export interface MarktZeile {
   pruefen: boolean;
   /** Aktueller VK (eBay bzw. Billbee), null = kein Angebot. */
   vk: number | null;
-  /** Neuer VK als 1-€-Schritt, null = nichts zu ändern. */
+  /** Neuer VK: die Empfehlung auf x,99 (Chris 09.12.2026: „kann ruhig mehr als 1 € Diff haben“), null = nichts zu ändern. */
   vorschlag: number | null;
+  /** Cardmarket-Link zur Karte (Suche nach Set-Code, Sprache der Karte), null ohne einzelne Karte. */
+  cm: string | null;
   /** Begründung zu Vorschlag bzw. „kein Vorschlag“. */
   grund: string;
   renner: boolean;
@@ -44,9 +46,27 @@ export interface MarktZeile {
 const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
 /** Begründung zur Preisrunde in der Form des Mockups („+1 € · Empfehlung 8,49 €“, „halten: Abstand unter 1 €“). */
-export function vkGrund(i: { price: number | null; recommended: number | null; action: StepAction | null; reason: string; stock: number }): string {
+/** Höchste Preisstufe x,99, die nicht über der Empfehlung liegt (8,49 → 7,99; 27,99 bleibt; 6,10 → 5,99). */
+export const naechsteStufe = (v: number): number => Math.max(0.99, Math.floor(v + 0.011) - 0.01);
+
+/**
+ * Vorschlag direkt auf die Empfehlung (Chris 09.12.2026) statt eines 1-€-Schritts. Die Richtung kommt aus dem Preis-Schritt (+1 = anheben,
+ * −1 = senken; „halten“ = kein Vorschlag, dort stecken auch Ladenhüter-Sperre und Mindestpreis). Landet die Stufe auf dem jetzigen Preis oder
+ * in der Gegenrichtung, gilt der 1-€-Schritt.
+ */
+export function vorschlagZurEmpfehlung(price: number, recommended: number | null, action: StepAction, schritt: number): number | null {
+  if (action !== "+1" && action !== "-1") return null;
+  const ziel = recommended != null && recommended > 0 ? naechsteStufe(recommended) : schritt;
+  const ok = action === "+1" ? ziel > price + 0.005 : ziel < price - 0.005;
+  return Math.round((ok ? ziel : schritt) * 100) / 100;
+}
+
+export function vkGrund(i: { price: number | null; recommended: number | null; action: StepAction | null; reason: string; stock: number; neu?: number | null }): string {
   if (i.price == null) return i.stock <= 0 ? "kein Angebot" : "kein VK bekannt";
-  if (i.action === "+1" || i.action === "-1") return `${i.action === "+1" ? "+1 €" : "−1 €"}${i.recommended != null ? ` · Empfehlung ${eur(i.recommended)}` : ""}`;
+  if (i.action === "+1" || i.action === "-1") {
+    const d = i.neu != null ? Math.round(i.neu - i.price) : i.action === "+1" ? 1 : -1;
+    return `${d > 0 ? "+" : "−"}${Math.abs(d)} €${i.recommended != null ? ` · Empfehlung ${eur(i.recommended)}` : ""}`;
+  }
   if (/Ladenhüter/.test(i.reason)) return "Anheben gesperrt (Ladenhüter)";
   if (/nahe am Preis/.test(i.reason)) return "halten: Abstand unter 1 €";
   if (/Mindestpreis/.test(i.reason)) return "halten: am Mindestpreis";

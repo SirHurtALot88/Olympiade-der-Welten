@@ -5,7 +5,7 @@ import type { RennerArticle } from "./morning";
 
 const row = (o: Partial<HeuteRow> = {}): HeuteRow =>
   ({
-    articleId: "a", setCode: "RA03-DE012", rarity: "Ultra Rare", active: true, hidden: false, stock: 2, listingVk: 5.99, currentEk: 2, perMonth: 0.5, stockMonthsCover: 4, lifecycle: null,
+    articleId: "a", nameRaw: "Yu-Gi-Oh! RA03-DE012 Geistungeheuer Ultra Rare", codeName: null, setCode: "RA03-DE012", rarity: "Ultra Rare", active: true, hidden: false, stock: 2, listingVk: 5.99, currentEk: 2, perMonth: 0.5, stockMonthsCover: 4, lifecycle: null,
     market: { value: 8.4, dynamicVk: 8.49, targetMin: 6, targetOpt: 8.49, range: null, capped: false, marginReachable: true, margin: 0.3, status: "zu_guenstig", rated: true } as never,
     sortiment: null, lastSoldAt: null, windows: {}, listedDays: 10, ...o,
   }) as HeuteRow;
@@ -14,10 +14,11 @@ const aend = (o: Partial<MwAenderung> = {}): MwAenderung => ({ articleId: "a", n
 const ctx = (rows: HeuteRow[], extra: Partial<ZeilenKontext> = {}): ZeilenKontext => ({ rows: new Map(rows.map((r) => [r.articleId, r])), bilder: { a: "v1" }, kurven: new Map([["a", [3.4, 7.2]]]), rennerIds: new Set(), done: undefined, today: "2026-12-09", ...extra });
 
 describe("Zeile „Marktwert bewegt“", () => {
-  it("übernimmt MW alt/neu, Differenz, Bild und Kurve und schlägt einen 1-€-Schritt vor", () => {
+  it("übernimmt MW alt/neu, Differenz, Bild und Kurve und schlägt die Empfehlung auf x,99 vor (mehr als 1 € möglich)", () => {
     const z = baueMarktZeile(aend(), ctx([row()]));
-    expect(z).toMatchObject({ articleId: "a", vorher: 3.4, nachher: 7.2, diffEur: 3.8, trend: 0.31, setCode: "RA03-DE012", rarity: "Ultra Rare", bild: "v1", kurve: [3.4, 7.2], vk: 5.99, vorschlag: 6.99, pruefen: false, erledigt: false });
-    expect(z.grund).toBe("+1 € · Empfehlung 8,49 €");
+    expect(z).toMatchObject({ articleId: "a", vorher: 3.4, nachher: 7.2, diffEur: 3.8, trend: 0.31, setCode: "RA03-DE012", rarity: "Ultra Rare", bild: "v1", kurve: [3.4, 7.2], vk: 5.99, vorschlag: 7.99, pruefen: false, erledigt: false });
+    expect(z.grund).toBe("+2 € · Empfehlung 8,49 €");
+    expect(z.cm).toMatch(/^https:\/\/www\.cardmarket\.com\//);
   });
   it("Prüfgruppe (≥ 80 %): kein VK-Vorschlag, Grund nennt die Zuordnung", () => {
     const z = baueMarktZeile(aend({ pct: 9.1, vorher: 0.45, nachher: 12.8, diffEur: 12.35, pruefen: true }), ctx([row()]));
