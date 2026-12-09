@@ -45,7 +45,7 @@ export function HeuteArtikelDrawer({ children }: { children: ReactNode }) {
     <Oeffnen.Provider value={oeffnen}>
       {children}
       {laedt && <div className="hx-dt-laedt" role="status">Artikel wird geladen …</div>}
-      {daten && daten.row.articleId === id && <ArtikelDetail row={daten.row} imageSrc={daten.imageSrc} onClose={schliessen} />}
+      {daten && daten.row.articleId === id && <ArtikelDetail row={daten.row} imageSrc={daten.imageSrc} onClose={schliessen} onRefresh={() => oeffnen(daten.row.articleId)} />}
     </Oeffnen.Provider>
   );
 }
