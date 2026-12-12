@@ -11,6 +11,8 @@ Stand: **Konzept, kein Code, noch nicht von Chris abgenommen.** Bezug: `docs/des
 - **Eine Übertragung für alle.** Neutral, kein „wir“, gleicher Text für alle Zuschauer, auch im freien Kameramodus.
 - **Ton aus ganzen Sätzen.** Namen bleiben eigene Rufe am Satzrand. Zahlen kommen als kurzer eigener Satz nach einem Doppelpunkt („Speed-Wertung: Rang sechs.“). Die Nähte liegen auf Pausen und Sprecherwechseln, dort hört man sie nicht.
 - **Kosten:** einmal vertonen (Fish Audio), nichts zur Laufzeit. Etwa 7.000 Dateien und 90 MB für alle 20 Disziplinen, je Spiel werden nur rund 10 MB geladen.
+- **Publikum als fünfte Ebene.** Zu Hause und in der eigenen Heimwelt sind die Fans deutlich lauter, mit Sprechchor und kleiner Fan-Hymne. Die Kommentatoren reagieren darauf. Kein Wertungsvorteil (Abschnitt 11).
+- **Chronik als Gedächtnis.** Ein kleines Archiv aus IDs und Zahlen (rund 60 KB je Saison) macht „dreimaliger Champion“ und „Rekordhalter“ wahr (Abschnitt 12). Daraus entsteht nach dem Spieltag auch die Spieltags-Zeitung (Abschnitt 13).
 - **Die Wertung wird nicht berührt.** Der Kommentar liest nur.
 
 ### Beispiel-Mitschnitt: 60 Sekunden Zeitfahren, Bergetappe
@@ -54,6 +56,7 @@ Der Mitschnitt ist zum Zeigen verdichtet. Im Spiel ist das Ziel etwa 55 bis 65 %
 | **Analyse** | Warum: Etappenprofil, Klasse, Taktik, Hindernis, Kräfte einteilen, Eingriff des Managers | Ereignis plus Zustand, oder ruhige Phase | 20 % | Türkis |
 | **Lore** | Titel, Ränge, Rekorde, Form, Rivalität, Derby, Verletzung, Transfer, Heimwelt | Fakt aus dem Spielstand, wenn die Figur im Bild ist | 20 % | Violett |
 | **Spruch** | Pointe, Wechselrede, „'87“ | nach einer Sachzeile oder in ruhiger Phase | 20 % | Orange |
+| **Publikum** | Atmo, Jubel, Pfiffe, Sprechchor, Fan-Hymne; die Kabine reagiert darauf | Fan-Pegel (Abschnitt 11) | läuft immer darunter | im Mockup die Atempause |
 
 **Reihenfolge innerhalb eines Moments:** erst die Sache, dann die Einordnung, dann der Spruch. Ein Spruch ohne vorherige Sachzeile ist nur in ruhigen Phasen erlaubt.
 
@@ -105,6 +108,8 @@ Der Mitschnitt ist zum Zeigen verdichtet. Im Spiel ist das Ziel etwa 55 bis 65 %
 | **Revanche-Gedächtnis auf dem Feld** (wer hat wen zuletzt gefoult, verletzt, überholt) | Spezialzeile Revanche | Kommt mit dem Ereignisstrom des neuen Kerns. Bis dahin nur auf Team-Ebene. |
 | **Beinamen durch Erfolge** (Bibel) | „Die Bergziege“ als Ruf | Später, braucht eigene Vertonung je Beiname. |
 | **Heimwelt und Lore je Team als Sprechsatz** | Einlauf, ruhige Phasen | Daten sind da (`teamIdentities`), es fehlen 3 bis 4 geschriebene Sätze je Team (32 Teams). |
+| **Heimwelt je Team und Welt je Kulisse** | „Die Hölle kocht!“ beim Heimspiel in der eigenen Welt | Heimspiele kennt der Spielstand (`lib/arena/arena-stand.ts`, `heimSpieltage`, Fanbasis, Stimmung). Die Zuordnung Team zu Heimwelt und Kulisse zu Welt fehlt als Daten: eine kleine feste Tabelle, 32 plus Kulissen. |
+| **Podien je Disziplin und Spieltag, dauerhaft** | Titel, Serien, Rekorde über Saisons | Chronik, Abschnitt 12. |
 | **Favoritenstatus vor dem Spiel** | „Der Favorit patzt“ | Nur aus Öffentlichem: Disziplin-Rang nach PP, nie aus verdeckten Werten. Lesefunktion fehlt. |
 
 ### 4.3 Fakten-Generator
@@ -240,10 +245,12 @@ Zeiten („4:12,3“) werden **nicht** gesprochen. Sie stehen in der Einblendung
 | K4 | Zeitfahren-Pilot: Ereignis-Abgriff aus der heutigen Engine als reine Anzeige (WeakMap bzw. modulweite Liste, eigener Zufallsstrom), Planer mit Prioritäten und Abklingzeiten. Fingerabdruck muss gleich Soll bleiben. | nein, mit Nachweis |
 | K5 | Kopplung an die Regie: Kommentar folgt dem Schnitt, kleines Fenster, freier Modus mit TV-Fenster und „Zurück zur Regie“. | nein |
 | K6 | Texte Zeitfahren vollständig (Analyse, Lore-Rahmen, Zwei-Namen-Rahmen, Werte), Vertonung der Tranche, Hörprobe für Chris. | nein |
-| K7 | Fehlende Fakten: Disziplin-Titel (nach Chris' Antwort), Arena-Bestmarken, direkter Vergleich. | nur falls der Titel als Award mit Wirkung gebucht würde; Vorschlag ist ohne Wirkung |
+| K7 | **Chronik** (Abschnitt 12): Stempel `chronikRegel` über `node scripts/neue-regel.mjs chronik --env OLY_CHRONIK`, Schreiben bei der Spieltagsbuchung und am Saisonende, Nachtrag für die laufende Saison aus den vorhandenen Buchungen, Lesefunktionen für Titel, Serien, Rekorde. Erweitert den Spielstand, deshalb eigener Schritt mit Stempel und Rückweg. | nein: liest nur gebuchte PP, bucht keine Punkte, keine Moral, kein Geld. Fingerabdruck als Nachweis. |
+| K7b | Publikum (Abschnitt 11): Fan-Pegel als Lesefunktion, Tabelle Heimwelt, Atmo-Stufen, Sprechchor und Hymne für ein Pilot-Team, Reaktionszeilen der Kabine. | nein |
+| K7c | Spieltags-Zeitung (Abschnitt 13) aus Chronik und Höhepunkten. | nein |
 | K8 | Ausrollen auf die übrigen 19 Disziplinen, je Disziplin ein PR mit Text, Ton und Ereignis-Abgriff. Mit dem neuen Kern kommt der Abgriff aus dem Ereignisstrom. | nein |
 
-Kein Schritt braucht einen Regel-Stempel, solange nur gelesen und gezeigt wird. K7 mit Award wäre eine Regel und bekäme einen Stempel.
+K1 bis K6 brauchen keinen Regel-Stempel, sie lesen und zeigen nur. K7 schreibt in den Spielstand und bekommt deshalb den Stempel `chronikRegel` nach dem Regel-Stempel-Muster.
 
 ## 9. Mockup
 
@@ -254,13 +261,140 @@ Kein Schritt braucht einen Regel-Stempel, solange nur gelesen und gezeigt wird. 
 - Regie-Feld mit Grund des Schnitts. Bei 0:27 schneidet die Regie auf Cerberus und Black Knight, der Kommentar nennt beide.
 - Bei 0:43 kleines Fenster für den Führungswechsel an Zwischenzeit 2.
 - Knopf „Freier Modus“: Hauptbild folgt einer Figur, TV-Fenster zeigt das Regie-Bild, Knopf „Zurück zur Regie“.
+- Die Publikums-Ebene ist im Mockup nur als Atempause angedeutet, ohne Atmo-Ton.
 - Echte Tondateien für Namen und die vertonten Sätze. Neue Rahmen laufen als Untertitel mit der Marke „noch nicht vertont“.
 - Schalter: `?t=<sekunde>&halt=1` für ein Standbild, `?frei=1` für den freien Modus.
 
 ## 10. Fragen an Chris
 
-1. **Disziplin-Titel:** Soll „Meister im Zeitfahren“ ein echter Award je Saison werden (PP-Bester je Disziplin, ohne Wirkung), damit „dreimaliger Champion“ wahr gesagt werden kann?
+1. **Disziplin-Titel:** Wer ist „Meister im Zeitfahren“ einer Saison: der Spieler mit den meisten Podiumspunkten (3-2-1 je Spieltag) oder der mit der höchsten PP-Summe in der Disziplin? Der Titel bleibt ohne Wirkung auf Moral und Geld.
 2. **Zahlen-Bau:** Ist „Speed-Wertung: Rang sechs.“ (Rahmen plus Wert) für dich in Ordnung, oder sollen Ränge nur als ganze Sätze vertont werden (klingt runder, kostet rund 600 Dateien mehr)?
 3. **Zwei Namen:** Reicht die Form „Cerberus! Vorbei an: Black Knight!“ (zweiter Name unbetont am Ende), oder willst du dafür erst eine Hörprobe?
-4. **Redeanteil:** Ziel 55 bis 65 % mit Atempausen fürs Publikum. Mehr oder weniger?
+4. **Fan-Hymne und Sprechchor:** Fish Audio spricht, singt aber keine Chöre. Darf dafür ein zweites Werkzeug geprüft werden (Stilprobe an einem Team, vorab erzeugt, nichts zur Laufzeit), oder zuerst nur gesprochene Sprechchöre aus übereinandergelegten Stimmen?
 5. **Freier Modus:** kleines TV-Fenster mit dem Regie-Bild als Standard, oder lieber nur die Marke „TV-Bild“ am Untertitel?
+
+## 11. Publikum und Heimspiel (Chris, 12.12.)
+
+**Grundsatz:** Die Fans sind Ton und Stimmung, nie Wertung. Der Fan-Pegel ist eine reine Lesefunktion, er verändert keinen Wurf und keinen Wert.
+
+### 11.1 Fan-Pegel
+
+Eine Zahl von 0 bis 5 je Seite, laufend neu berechnet, für alle Zuschauer gleich.
+
+| Signal | Quelle | Wirkung |
+|---|---|---|
+| Heimspiel | `lib/arena/arena-stand.ts` (`heimSpieltage`), Heimteam aus der Spieltags-Übersicht (`homeTeamId`) | +1 für das Heimteam, dauerhaft |
+| Disziplin in der Heimwelt | neue Tabelle Team zu Heimwelt, Kulisse zu Welt (fehlt, Abschnitt 4.2) | +1 dauerhaft, schaltet Heimwelt-Zeilen frei |
+| Fanbasis und Stimmung der Arena | `holeArenaStand` | 0 bis +1 dauerhaft |
+| Derby, Mensch gegen Mensch | `lib/rivalries/team-rivalries.ts`, `ownerId` | +1 für beide Seiten |
+| Spielstand | Ereignisstrom: Führung, Aufholjagd, knappes Ende | +1 für kurze Zeit (8 bis 15 s) |
+| Höhepunkt | Ereignis der Stufe 1 | Spitze für 3 bis 5 s |
+
+Die Gästefans gibt es auch, sie starten bei 0 und kommen nur über Spielstand, Derby und Höhepunkte hoch.
+
+### 11.2 Was man hört
+
+| Pegel | Ton |
+|---|---|
+| 0 bis 1 | Grundrauschen, einzelne Rufe |
+| 2 bis 3 | volle Tribüne, Klatschen im Takt, Sprechchor mit dem Teamnamen bei Führung |
+| 4 | Sprechchor in Wellen, Pfiffe gegen den Gast, Trommeln |
+| 5 | die Fan-Hymne setzt ein (10 bis 15 s), nur bei Heimspiel in der Heimwelt oder im Derby, höchstens zweimal je Spiel |
+
+**Material:** 4 Atmo-Schleifen (gemeinsam für alle), je Team 2 Sprechchöre und 1 Hymne (32 Teams: 96 Dateien, rund 6 MB), je Heimwelt eine Klangfarbe über der Atmo (Hölle: Grollen und Feuer). Geladen werden nur die zwei Teams des Spiels. Bibel: „Team-Hymnen später“, deshalb Pilot mit einem Team.
+
+**Mischung:** Das Publikum liegt unter dem Kommentar und wird bei Sprache 4 dB leiser. Bei Pegel 5 dreht es sich um: Die Kabine schweigt 3 s oder ruft gegen den Lärm an (eigene, lautere Zeilen).
+
+### 11.3 Die Kabine reagiert
+
+- Der Fan-Pegel schreibt eigene Ereignisse in denselben Strom (`publikum_laut`, `publikum_pfeift`, `hymne`). Der Planer behandelt sie wie Stufe 4 bis 5.
+- Je Heimwelt 4 bis 6 Zeilen als ganze Sätze: „Die Hölle kocht!“, „Hell Raisers! Zu Hause sind die doppelt so laut.“ Dazu 20 allgemeine Reaktionen („Hören Sie das? Ich auch. Leider.“).
+- Gorrak liebt den Lärm, Vex erträgt ihn. Das Muster bleibt Vorlage und Konter.
+- Keine Zeile behauptet einen Vorteil durch die Fans.
+
+## 12. Chronik: Historie als Faktenquelle (Chris, 12.12.)
+
+### 12.1 Was es schon gibt
+
+- **Awards:** `lib/awards/` (Katalog mit 16 Spieler- und 3 Team-Awards, Vergabe am Saisonende, Stempel `seasonState.awardsRegel`), gebucht in `seasonState.awardsVergabe`, archiviert in `SeasonSnapshotRecord.awardsVergabe`. Darin auch die Tagesbesten je Spieltag (`tage`).
+- **Einzelauftritte:** `playerDisciplinePerformances` der laufenden Saison, im Saison-Archiv nur als optionales Feld. Das ist die Rohquelle, aber groß und nicht für die Ewigkeit gedacht.
+- **Rekordbuch und Ruhmeshalle** rechnen bei jedem Aufruf neu aus Archiv und Buchungen (`league-record-book.ts`, `league-records-hall-of-fame.ts`).
+
+Es fehlt ein kleines, dauerhaftes Gedächtnis, das auch dann noch stimmt, wenn alte Rohdaten ausgedünnt werden.
+
+### 12.2 Speicherformat
+
+Ein Feld `chronik` im Spielstand, nur Zahlen. Spieler, Teams und Disziplinen stehen als Index in drei Nachschlagelisten am Anfang, nie als Text.
+
+```
+chronik: {
+  v: 1,
+  spieler: ["player-0001-umbros", ...],     // Index = Spielernummer der Chronik
+  teams: ["team-id", ...],
+  disziplinen: ["time-trial", ...],
+  saisons: [{
+    s: 3,                                      // Saisonnummer
+    podien: [[tag, liga, dis, p1, p2, p3, pp1, pp2, pp3], ...],   // PP mal 10 als ganze Zahl
+    titel:  [[dis, liga, p1, p2, p3], ...],   // am Saisonende, je Disziplin und Liga
+    hoehe:  [[tag, partie, dis, art, akteur, ziel, wichtigkeit], ...]   // 3 Höhepunkte je Partie
+  }],
+  rekorde: [[art, dis, halter, wert, s, tag], ...]   // nur der aktuelle Halter je Rekordart
+}
+```
+
+- **Podien:** je Spieltag, Liga und Disziplin die Plätze 1 bis 3 nach Player Points. Quelle ist die gebuchte PP-Zahl (gezeigt = gebucht).
+- **Titel:** am Saisonende aus den Podien der Saison. Awards werden **nicht** kopiert, sie stehen schon in `awardsVergabe`.
+- **Rekorde:** höchste PP in einem Auftritt je Disziplin, längste Podiumsserie, meiste Titel, Bestmarke der Arena je Etappe bzw. Format. Ein neuer Halter ersetzt den alten, der alte Wert geht in die Zeile `hoehe` des Tages („Rekord gebrochen“).
+- **Höhepunkte:** drei Ereignisse je Partie mit der höchsten Wichtigkeit, als Art-Nummer mit Beteiligten. Sie tragen die Zeitung.
+
+### 12.3 Größe je Saison
+
+| Teil | Menge (20 Spieltage, 2 Ligen, im Höchstfall alle 20 Disziplinen je Spieltag) | roh |
+|---|---|---|
+| Podien | 800 Zeilen × 9 Zahlen | 30 KB |
+| Titel | 40 Zeilen × 5 Zahlen | 1 KB |
+| Höhepunkte | 320 Partien × 3 Zeilen × 7 Zahlen | 25 KB |
+| Rekorde | etwa 80 Zeilen, wächst nicht je Saison | 2 KB |
+| Nachschlagelisten | 439 Spieler, 32 Teams, 20 Disziplinen, einmalig | 12 KB |
+
+**Rund 55 bis 60 KB je Saison roh, gepackt etwa 15 KB.** Zehn Saisons bleiben unter 1 MB. Spielt ein Spieltag weniger Disziplinen, ist es entsprechend weniger. Wird es je zu viel, fallen zuerst die Höhepunkte alter Saisons weg, Podien und Titel bleiben.
+
+### 12.4 Regel-Stempel
+
+- Stempel `seasonState.chronikRegel`, Abfrage nur über `chronikRegelFuer(gameState)`, Rückweg `OLY_CHRONIK=aus` bzw. `aus-sofort`, nur Server.
+- Neues Spiel: ab Saison 1. Laufender Spielstand: ab dem nächsten gebuchten Spieltag, die laufende Saison wird einmal aus den vorhandenen Buchungen nachgetragen. Archivierte Saisons werden nachgetragen, soweit ihre Einzelauftritte noch vorliegen, sonst bleiben sie leer und werden nie geraten.
+- Geschrieben wird nur vom Server bei der Spieltagsbuchung und beim Saisonabschluss. Ein nachgebuchter älterer Spieltag ersetzt seine Zeilen (Schlüssel Tag, Liga, Disziplin), nichts wird hochgezählt.
+- Mehrspieler: die Chronik gehört der Liga, nicht einem Manager.
+
+### 12.5 Was der Fakten-Generator daraus liest
+
+| Aussage | Ableitung |
+|---|---|
+| „Amtierender Meister im Zeitfahren.“ | `titel` der Vorsaison, Platz 1 |
+| „Dreimal Meister im Zeitfahren.“ | Zahl der `titel`-Zeilen mit Platz 1 je Spieler und Disziplin |
+| „Rekordhalter.“ | `rekorde`, Halter gleich Spieler |
+| „Vier Spieltage in Folge auf dem Podium.“ | `podien` der laufenden Saison, Folge je Spieler und Disziplin |
+| „Letzte Woche noch Tagessieger.“ | `podien` des letzten Spieltags |
+| „Noch nie auf dem Podium.“ | kein Eintrag, nur wenn die Chronik seit Saison 1 lückenlos ist |
+| „Der MVP der letzten Saison.“ | weiter aus `awardsVergabe` |
+| „Den Rekord jagt heute …“ | `rekorde` plus Zwischenstand aus dem Ereignisstrom |
+
+## 13. Spieltags-Zeitung (Skizze)
+
+**Wann:** nach dem gebuchten Spieltag, nie davor. Eine Seite, für alle Manager gleich, nur die Reihenfolge stellt das eigene Team nach oben (`activeManagerTeamId` sortiert, es ändert keinen Inhalt).
+
+**Woraus:** nichts wird eigens gespeichert außer den Höhepunkten der Chronik. Die Zeitung wird beim Öffnen gebaut.
+
+| Teil | Quelle | Regel |
+|---|---|---|
+| **Schlagzeile** | Höhepunkte aller Partien, Tabelle vor und nach dem Spieltag | höchste Punktzahl aus Wichtigkeit, Überraschung (Außenseiter schlägt Favorit) und Tragweite (Tabellenführung, Derby) |
+| **Drei Kurzmeldungen** | nächste drei, je Liga mindestens eine | nie zweimal dasselbe Team |
+| **Szene des Tages** | Höhepunkt mit der höchsten Wichtigkeit, mit Partie und Zeitpunkt | Knopf „Ansehen“ springt in die Begegnung (Bibel: in jede Begegnung hineinspringen) |
+| **Zitat aus der Kabine** | die Zeile, die Gorrak oder Vex zu dieser Art Ereignis sagen (gleiche Bibliothek, gleiche Saat) | für KI-Partien, die niemand gesehen hat, wird sie aus Ereignisart und Saat bestimmt, nicht erfunden |
+| **Rekorde und Serien** | `rekorde` und `podien` der Chronik | nur neue oder gebrochene Marken |
+| **Podien des Tages** | `podien` des Spieltags | je Disziplin Platz 1 bis 3 mit PP |
+| **Von den Rängen** | Fan-Pegel der Heimspiele | lauteste Arena des Tages |
+
+**Text:** feste Schlagzeilen-Rahmen je Ereignisart (4 bis 6 Varianten), mit Namen und Zahlen gefüllt. Hier dürfen Namen mitten im Satz stehen, es ist Text und kein Ton. Kein KI-Aufruf zur Laufzeit. Ton gibt es nur für das Zitat (die vorhandene Datei).
+
+**Mehrspieler:** neutraler Ton wie in der Übertragung, Mensch gegen Mensch bekommt die Derby-Aufmachung.
