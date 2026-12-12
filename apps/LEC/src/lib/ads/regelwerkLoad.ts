@@ -93,14 +93,19 @@ async function ladeWochenKarte(prisma: PrismaClient, mondays: string[]): Promise
   return { karte, vorhanden: new Set(weeks.map((w) => SOURCE_DAY(w.weekStart))), gesamtAnzeigenverkauf: new Map(weeks.map((w) => [SOURCE_DAY(w.weekStart), w.adSold])) };
 }
 
-/** Die Montage der 2 Wochen vor und der 2 Wochen ab dem Montag der Änderung. */
+/**
+ * Die Montage der 2 Wochen vor und der 2 Wochen nach der Änderung. Änderung an einem Montag (Runde): vorher die 2 Wochen davor, nachher die Woche
+ * ab diesem Montag und die folgende. Änderung an einem anderen Tag (Startsätze 12.12.2026): vorher die 2 vollen Wochen vor der Woche der Änderung,
+ * nachher die 2 vollen Wochen ab dem nächsten Montag (die angebrochene Woche zählt nicht).
+ */
 export function bewertungsWochen(tag: string): { vorher: string[]; nachher: string[]; bewertbarAb: string } {
   const m = weekStartKey(tag);
-  return { vorher: [addDays(m, -14), addDays(m, -7)], nachher: [m, addDays(m, 7)], bewertbarAb: addDays(m, 14) };
+  const ab = m === tag ? m : addDays(m, 7);
+  return { vorher: [addDays(m, -14), addDays(m, -7)], nachher: [ab, addDays(ab, 7)], bewertbarAb: addDays(ab, 14) };
 }
 
-export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()): Promise<RegelwerkStand> {
-  const heute = dayKey(now.toISOString());
+/** Artikeldaten des Regelwerks (aktive eBay-Angebote mit Preis) und der Verlauf der Sätze; nur Datenbank. */
+export async function ladeRegelArtikel(prisma: PrismaClient, now: Date = new Date()): Promise<{ artikel: RegelArtikel[]; history: Map<string, RateEntry[]> }> {
   const [{ aggregates, allAggregates, costSettings }, history, inTest] = await Promise.all([loadArticleAggregatesCached(prisma), loadRateHistory(prisma), articlesInRunningTests(prisma)]);
   const shop = shopVolumeFromAggregates(allAggregates, costSettings);
 
@@ -143,6 +148,12 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
   }
   const quartiles = lowerQuartileByClass(roh.filter((r) => r.a.stock !== null && r.a.stock > 0).map((r) => ({ price: r.price, impressionsPerDay: r.impPerDay })));
   const artikel: RegelArtikel[] = roh.map((r) => ({ ...r.a, lowQuartileImpressions: quartiles[priceClass(r.price)] ?? null }));
+  return { artikel, history };
+}
+
+export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()): Promise<RegelwerkStand> {
+  const heute = dayKey(now.toISOString());
+  const { artikel, history } = await ladeRegelArtikel(prisma, now);
   const byId = new Map(artikel.map((a) => [a.articleId, a]));
   const ziele = new Map(artikel.map((a) => [a.articleId, zielspanne(a)]));
 

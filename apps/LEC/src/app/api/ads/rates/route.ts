@@ -7,6 +7,19 @@ import { RATE_MAX, RATE_MIN } from "@/lib/ads/step";
 import { dayKey } from "@/lib/orders/days";
 import { regelwerkAktiv, uebernehmeRunde } from "@/lib/ads/regelwerkLoad";
 import { applyProposals, setHandRate, undoLastProposalBatch } from "@/lib/ads/rates";
+import { ladeRegelArtikel } from "@/lib/ads/regelwerkLoad";
+import { planeStartsaetze, uebernehmeStartsaetze } from "@/lib/ads/startsaetze";
+import { ladeKampagnenStand } from "@/lib/ebay/anzeigenSetzen";
+import { getAccessToken } from "@/lib/ebay/oauth";
+
+/** listingId → Satz der Anzeige bei eBay (nur lesen). */
+async function ladeAlteSaetze(): Promise<Map<string, number | null>> {
+  const token = await getAccessToken(prisma);
+  const stand = await ladeKampagnenStand(token);
+  const out = new Map<string, number | null>();
+  for (const [id, liste] of stand.karte) out.set(id, liste.find((e) => e.satz !== null)?.satz ?? null);
+  return out;
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +39,23 @@ export async function POST(req: NextRequest) {
     revalidatePath("/anzeigen");
     revalidatePath("/anzeigen/wochen");
     return NextResponse.json({ ok: true, count: res.count, batch: res.batch });
+  }
+  // Startsätze (Chris 12.12.2026): einmalig je Artikel ohne Verlauf ein Satz nach Stufe; { trocken: true } zeigt nur den Plan.
+  if (action === "startsaetze") {
+    try {
+      const alt = await ladeAlteSaetze();
+      if (b?.trocken === true) {
+        const { artikel, history } = await ladeRegelArtikel(prisma);
+        const plan = planeStartsaetze(artikel, history, alt);
+        return NextResponse.json({ ok: true, plan });
+      }
+      const res = await uebernehmeStartsaetze(prisma, alt);
+      revalidatePath("/anzeigen");
+      revalidatePath("/anzeigen/wochen");
+      return NextResponse.json({ ok: true, ...res });
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : "Startsätze fehlgeschlagen." }, { status: 502 });
+    }
   }
   if (action === "apply") {
     const page = await loadAdsPage(prisma);
@@ -51,5 +81,5 @@ export async function POST(req: NextRequest) {
     revalidatePath("/anzeigen");
     return NextResponse.json({ ok: true, count: res.count });
   }
-  return NextResponse.json({ error: "action: apply, runde, hand oder undo" }, { status: 400 });
+  return NextResponse.json({ error: "action: apply, runde, startsaetze, hand oder undo" }, { status: 400 });
 }
