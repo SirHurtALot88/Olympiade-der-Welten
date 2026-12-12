@@ -75,6 +75,18 @@ KOMMENTATOREN = {
         "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange "
         "and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy")),
 }
+# Neufassung 12.12. (Chris: Gorrak zu jung, Silas zu menschlich; Klischee ausdruecklich erlaubt). Saat-Versatz je Versuch von Hand erhoehen.
+KOMMENTATOR_NEU = {
+    "gorrak-schaedelspalter": dict(versatz=500, prompt=(
+        "very old grumpy bitter male orc veteran, grey-green wrinkled leathery skin with deep wrinkles and old scars across the face, white hair "
+        "and a long scraggly grey beard, one tusk broken off short and one long yellowed tusk, one cloudy milky blind eye, heavy drooping eyelids, "
+        "grim sour scowl, battered scratched old champion belt buckle on the chest, wearing a worn old broadcast headset with a microphone, "
+        "holding a dented beer mug, grumpy old commentator")),
+    "silas-velvet": dict(versatz=600, prompt=(
+        "undead zombie game show host, sickly grey-green cracked rotting skin with deep cracks and peeling flesh, hollow sunken cheeks, a hole in the cheek with the jawbone and teeth showing, "
+        "dark rings around milky dead eyes, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, "
+        "holding an old vintage stage microphone, cheesy zombie TV host")),
+}
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
 GM_GROESSE = (192, 224)
 # Wie public/portraits/vorstand (Stilprobe 22.11.), nur Buero statt Sitzungssaal.
@@ -282,7 +294,8 @@ def main():
         neu = art == "kommentator-neu"
         for slug in sys.argv[2:]:
             k = KOMMENTATOREN[slug]
-            bestelle(KOMMENTATOR_ZIEL, slug + ".png", f"{k['prompt']}, {GM_STIL}", GM_GROESSE, k["saat"] + (500 if neu else 0), False,
+            n = KOMMENTATOR_NEU.get(slug) if neu else None
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", f"{(n or k)['prompt']}, {GM_STIL}", GM_GROESSE, k["saat"] + (n["versatz"] if n else 500), False,
                      {"name": k["name"], "kommentator": slug}, ersetzen=neu)
     elif art in ("icon", "icon-neu"):
         # icon-neu (07.12.): bewusster zweiter Auftrag von Hand fuer ein missratenes Icon, Prompt aus ICON_NEU, Saat + 500.

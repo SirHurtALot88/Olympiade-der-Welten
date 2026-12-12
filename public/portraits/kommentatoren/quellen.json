@@ -6,11 +6,29 @@
   "groesse": "192x224",
   "name": "Gorrak Schaedelspalter",
   "kommentator": "gorrak-schaedelspalter",
-  "saat": 2900,
+  "saat": 3400,
   "generationen": 1.0,
-  "guthaben_vorher": 2908.05,
-  "guthaben_nachher": 2907.05,
-  "prompt": "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset with a microphone, sports commentator booth with microphones, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+  "guthaben_vorher": 2904.05,
+  "guthaben_nachher": 2903.05,
+  "prompt": "very old grumpy bitter male orc veteran, grey-green wrinkled leathery skin with deep wrinkles and old scars across the face, white hair and a long scraggly grey beard, one tusk broken off short and one long yellowed tusk, one cloudy milky blind eye, heavy drooping eyelids, grim sour scowl, battered scratched old champion belt buckle on the chest, wearing a worn old broadcast headset with a microphone, holding a dented beer mug, grumpy old commentator, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Gorrak Schaedelspalter",
+    "kommentator": "gorrak-schaedelspalter",
+    "saat": 2900,
+    "generationen": 1.0,
+    "guthaben_vorher": 2908.05,
+    "guthaben_nachher": 2907.05,
+    "prompt": "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset with a microphone, sports commentator booth with microphones, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ],
+  "verworfener_korrekturversuch": {
+   "saat": 3000,
+   "hinweis": "Korrekturversuch 12.12. (Hauer/Guertel), wirkte menschlich, 1 Generation, verworfen"
+  }
  },
  "vex-nightshade.png": {
   "paket": "PixelLab",
@@ -30,11 +48,37 @@
   "groesse": "192x224",
   "name": "Silas Velvet",
   "kommentator": "silas-velvet",
-  "saat": 2902,
+  "saat": 3502,
   "generationen": 1.0,
-  "guthaben_vorher": 2906.05,
-  "guthaben_nachher": 2905.05,
-  "prompt": "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+  "guthaben_vorher": 2901.05,
+  "guthaben_nachher": 2900.05,
+  "prompt": "undead zombie game show host, sickly grey-green cracked rotting skin with deep cracks and peeling flesh, hollow sunken cheeks, a hole in the cheek with the jawbone and teeth showing, dark rings around milky dead eyes, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, cheesy zombie TV host, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "saat": 2902,
+    "generationen": 1.0,
+    "guthaben_vorher": 2906.05,
+    "guthaben_nachher": 2905.05,
+    "prompt": "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "saat": 3402,
+    "generationen": 1.0,
+    "guthaben_vorher": 2903.05,
+    "guthaben_nachher": 2902.05,
+    "prompt": "undead zombie game show host, greenish-grey cracked rotting skin, hollow sunken cheeks, exposed jawbone showing on one side of the jaw, one clouded dead eye, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, cheesy zombie TV host, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ]
  },
  "werbesprecher.png": {
   "paket": "PixelLab",
