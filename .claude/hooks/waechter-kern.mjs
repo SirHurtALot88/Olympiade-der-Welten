@@ -7,6 +7,7 @@
 //   zuordnung  { typ, id, t, agent_id }                      (Start-ID <-> Agent-ID aus PostToolUse/SubagentStop)
 //   ende       { typ, id, t, session_id, agent_id, tokens, geschaetzt, quelle }
 //   nachtrag   { typ, id, t, tokens: { gesamt }, manuell }    (Tokens von Hand)
+//   verworfen  { typ, id, t, grund }                          (Start gilt als nie gewesen, z. B. Testdaten; überlebt den Sync)
 // Verstöße (verstoesse.jsonl):
 //   verstoss   { typ, id, t, art, text, schluessel, session_id }
 //   erledigt   { typ, id, t, was }
@@ -59,9 +60,17 @@ export function modellGrund(prompt) {
   return m ? m[1].trim() : "";
 }
 
+// Nur der Wert bis zum ersten Satzende (Punkt + Leerraum bzw. Zeilenende), nicht der Rest der Zeile.
+export function kuerzeBereich(text) {
+  return String(text || "").split(/\.(?:\s|$)/)[0].trim();
+}
+
 export function bereichAus(beschreibung, prompt) {
   const m = /^[ \t]*Bereich:[ \t]*(\S.*)$/im.exec(String(prompt || ""));
-  if (m) return m[1].trim();
+  if (m) {
+    const wert = kuerzeBereich(m[1]);
+    if (wert) return wert;
+  }
   const erstes = String(beschreibung || "").trim().split(/[\s:,]+/)[0];
   return erstes || "ohne";
 }
@@ -89,14 +98,22 @@ export function agentenListe(register) {
   for (const e of register) {
     if (e.typ === "start" && e.id) {
       if (!nachId.has(e.id)) reihenfolge.push(e.id);
-      nachId.set(e.id, { ...e, ende: null, agent_id: null, tokens: null, geschaetzt: false, hatEnde: false });
+      nachId.set(e.id, { ...e, bereich: kuerzeBereich(e.bereich) || e.bereich, ende: null, agent_id: null, tokens: null, geschaetzt: false, hatEnde: false });
     }
   }
+  for (const e of register) {
+    if (e.typ === "verworfen") nachId.delete(e.id);
+  }
+  // Zuordnung (Start-ID <-> Agent-ID) zuerst einlesen, damit die Prüfung der Enden unten nicht von der Zeilenfolge abhängt.
+  const zugeordnet = new Map();
+  for (const e of register) if (e.typ === "zuordnung" && e.agent_id && !zugeordnet.has(e.id)) zugeordnet.set(e.id, e.agent_id);
   for (const e of register) {
     const a = nachId.get(e.id);
     if (!a) continue;
     if (e.typ === "zuordnung") a.agent_id = e.agent_id || a.agent_id;
     else if (e.typ === "ende" && !a.hatEnde) {
+      // Ein SubagentStop zählt nur, wenn seine agent_id über die Zuordnung zu genau diesem Start gehört.
+      if (e.quelle === "SubagentStop" && (!e.agent_id || zugeordnet.get(e.id) !== e.agent_id)) continue;
       a.hatEnde = true;
       a.ende = e.t;
       a.agent_id = e.agent_id || a.agent_id;
@@ -107,7 +124,7 @@ export function agentenListe(register) {
       a.manuell = true;
     }
   }
-  return reihenfolge.map((id) => nachId.get(id));
+  return reihenfolge.filter((id) => nachId.has(id)).map((id) => nachId.get(id));
 }
 
 export function aktiveStarts(register, sessionId, jetzt) {
@@ -316,16 +333,22 @@ export function tokensAusToolResponse(tr) {
   return null;
 }
 
-// Ende dem Start zuordnen: erst über Agent-ID/tool_use_id, sonst ältester offener Start derselben Sitzung (geschätzt).
-export function ordneEndeZu(register, { sessionId, agentId, toolUseId }, jetzt) {
+// Ende dem Start zuordnen: nur über die Agent-ID (Zuordnung) oder die tool_use_id. Kein Fallback auf "ältesten offenen Start":
+// fremde Agenten (z. B. Unter-Agenten) lösen sonst fälschlich Enden unserer Starts aus. Unbekannt -> { start: null }.
+export function ordneEndeZu(register, { agentId, toolUseId }) {
   const liste = agentenListe(register);
   let treffer = null;
   if (agentId) treffer = liste.find((a) => a.agent_id === agentId) || null;
   if (!treffer && toolUseId) treffer = liste.find((a) => a.id === toolUseId) || null;
-  if (treffer) return { start: treffer, geschaetzt: false };
-  const offen = liste.filter((a) => !a.hatEnde && a.session_id === sessionId && jetzt - a.t < TOT_NACH_MS);
-  offen.sort((x, y) => x.t - y.t);
-  return offen.length ? { start: offen[0], geschaetzt: true } : { start: null, geschaetzt: true };
+  return { start: treffer, geschaetzt: false };
+}
+
+// SubagentStop kommt auch, wenn der Agent nur auf eigene Hintergrundarbeit wartet: dann ist er nicht fertig.
+export function hatLaufendeHintergrundarbeit(input) {
+  const b = input && input.background_tasks;
+  if (Array.isArray(b)) return b.length > 0;
+  if (b && typeof b === "object") return Object.keys(b).length > 0;
+  return false;
 }
 
 // ---------- Auswertung ----------

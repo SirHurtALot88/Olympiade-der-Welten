@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error reines ES-Modul ohne Typen
 import * as kern from "../.claude/hooks/waechter-kern.mjs";
@@ -71,6 +75,9 @@ describe("Regel-Wächter: Agent-Start", () => {
   it("Bereich: Bereich-Zeile im Prompt, sonst erstes Wort der Beschreibung", () => {
     expect(kern.bereichAus("Hürden bauen", "x")).toBe("Hürden");
     expect(kern.bereichAus("Hürden bauen", "a\nBereich: Arena-Hud\nb")).toBe("Arena-Hud");
+    expect(kern.bereichAus("x", "Bereich: Kapitän. Projekt „Olympiade der Welten“, Repo /home/x.")).toBe("Kapitän");
+    expect(kern.bereichAus("x", "Bereich: Wächter.")).toBe("Wächter");
+    expect(kern.bereichAus("x", "Bereich: Assets Kommentatoren")).toBe("Assets Kommentatoren");
   });
 
   it("kaputtes JSON -> erlauben (fail-open) mit Warnung", () => {
@@ -122,14 +129,42 @@ describe("Regel-Wächter: Verstöße, Tokens, Messlauf", () => {
     expect(kern.summiereTokens("")).toBeNull();
   });
 
-  it("Ende ohne Agent-ID geht an den ältesten offenen Start (geschätzt)", () => {
+  it("Ende nur über Agent-ID oder tool_use_id, kein Fallback auf den ältesten offenen Start", () => {
     const reg = [{ ...laufende(1)[0], id: "neu", t: JETZT - 1000 }, { ...laufende(1)[0], id: "alt", t: JETZT - 5000 }];
-    const z = kern.ordneEndeZu(reg, { sessionId: "s1", agentId: "", toolUseId: "" }, JETZT);
-    expect(z.start.id).toBe("alt");
-    expect(z.geschaetzt).toBe(true);
-    const exakt = kern.ordneEndeZu([...reg, { typ: "zuordnung", id: "neu", agent_id: "ag9" }], { sessionId: "s1", agentId: "ag9", toolUseId: "" }, JETZT);
+    expect(kern.ordneEndeZu(reg, { agentId: "", toolUseId: "" }).start).toBeNull();
+    expect(kern.ordneEndeZu(reg, { agentId: "fremd", toolUseId: "" }).start).toBeNull();
+    const exakt = kern.ordneEndeZu([...reg, { typ: "zuordnung", id: "neu", agent_id: "ag9" }], { agentId: "ag9", toolUseId: "" });
     expect(exakt.start.id).toBe("neu");
-    expect(exakt.geschaetzt).toBe(false);
+    expect(kern.ordneEndeZu(reg, { agentId: "", toolUseId: "alt" }).start.id).toBe("alt");
+  });
+
+  it("fremde agent_id beendet nichts, eigene schon; Altlast-Enden mit falscher agent_id werden ignoriert", () => {
+    const reg = [
+      ...laufende(2),
+      { typ: "zuordnung", id: "a0", agent_id: "eigen0" },
+      { typ: "zuordnung", id: "a1", agent_id: "eigen1" },
+      { typ: "ende", id: "a0", t: JETZT, agent_id: "fremd", quelle: "SubagentStop", tokens: null, geschaetzt: true },
+      { typ: "ende", id: "a1", t: JETZT, agent_id: "", quelle: "SubagentStop", tokens: null, geschaetzt: true },
+    ];
+    expect(kern.aktiveStarts(reg, "s1", JETZT).map((a: { id: string }) => a.id)).toEqual(["a0", "a1"]);
+    const ok = [...reg, { typ: "ende", id: "a0", t: JETZT, agent_id: "eigen0", quelle: "SubagentStop", tokens: null, geschaetzt: true }];
+    expect(kern.aktiveStarts(ok, "s1", JETZT).map((a: { id: string }) => a.id)).toEqual(["a1"]);
+  });
+
+  it("alte Register-Starts mit langem Bereich werden beim Falten gekürzt", () => {
+    const reg = [{ ...laufende(1)[0], bereich: "Kapitän. Projekt „Olympiade“, Repo /x." }];
+    expect(kern.agentenListe(reg)[0].bereich).toBe("Kapitän");
+  });
+
+  it("nicht-leeres background_tasks bedeutet: kein Ende", () => {
+    expect(kern.hatLaufendeHintergrundarbeit({ background_tasks: [{ id: "x" }] })).toBe(true);
+    expect(kern.hatLaufendeHintergrundarbeit({ background_tasks: [] })).toBe(false);
+    expect(kern.hatLaufendeHintergrundarbeit({})).toBe(false);
+  });
+
+  it("verworfene Starts (Testdaten) zählen nirgends", () => {
+    const reg = [...laufende(2), { typ: "verworfen", id: "a0", t: JETZT, grund: "Test" }];
+    expect(kern.agentenListe(reg).map((a: { id: string }) => a.id)).toEqual(["a1"]);
   });
 
   it("Merge von Register-Zeilen: Duplikate raus, nach Zeit sortiert, kaputte Zeilen weg", () => {
@@ -141,5 +176,45 @@ describe("Regel-Wächter: Verstöße, Tokens, Messlauf", () => {
   it("Bibel-Kern: Abschnitt Kern, sonst leer", () => {
     expect(kern.bibelKern("# Bibel\n## Kern\nA\nB\n## Rest\nC")).toBe("## Kern\nA\nB");
     expect(kern.bibelKern("# Bibel\n## Rest")).toBe("");
+  });
+});
+
+describe("Regel-Wächter: Hook-Lauf schreibt nur ins Temp-Verzeichnis", () => {
+  const hook = path.resolve(__dirname, "../.claude/hooks/pm-hook.mjs");
+  const echt = path.resolve(__dirname, "../.claude/pm/register.jsonl");
+  const lauf = (dir: string, payload: object) =>
+    spawnSync(process.execPath, [hook, "ende"], { input: JSON.stringify(payload), env: { ...process.env, OLY_PM_DIR: dir }, encoding: "utf8" });
+
+  it("SubagentStop: fremde ID und background_tasks beenden nichts, passende ID beendet", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "oly-pm-"));
+    const vorher = existsSync(echt) ? readFileSync(echt, "utf8") : "";
+    const post = { hook_event_name: "PostToolUse", session_id: "s", tool_use_id: "t1", tool_response: { isAsync: true, status: "async_launched", agentId: "eigen" } };
+    spawnSync(process.execPath, [path.resolve(__dirname, "../.claude/hooks/agent-waechter.mjs")], {
+      input: JSON.stringify({ session_id: "s", tool_use_id: "t1", tool_input: { description: "Bau", prompt: "Bereich: X. Rest", model: "sonnet", run_in_background: true } }),
+      env: { ...process.env, OLY_PM_DIR: dir }, encoding: "utf8",
+    });
+    lauf(dir, post);
+    const tx = path.join(dir, "transcript.jsonl");
+    require("node:fs").writeFileSync(tx, JSON.stringify({ type: "assistant", message: { id: "m", usage: { input_tokens: 1, output_tokens: 2, cache_creation_input_tokens: 3, cache_read_input_tokens: 4 } } }) + "\n");
+    const stop = { hook_event_name: "SubagentStop", session_id: "s", agent_transcript_path: tx, background_tasks: [] };
+    lauf(dir, { ...stop, agent_id: "fremd" });
+    lauf(dir, { ...stop, agent_id: "eigen", background_tasks: [{ id: "b" }] });
+    const reg = () => readFileSync(path.join(dir, "register.jsonl"), "utf8").split("\n").filter(Boolean).map((z) => JSON.parse(z));
+    expect(reg().filter((e: { typ: string }) => e.typ === "ende")).toEqual([]);
+    expect(reg().find((e: { typ: string }) => e.typ === "start").bereich).toBe("X");
+    lauf(dir, { ...stop, agent_id: "eigen" });
+    const ende = reg().find((e: { typ: string }) => e.typ === "ende");
+    expect(ende.tokens).toMatchObject({ input: 1, output: 2, cache_creation: 3, cache_read: 4, gesamt: 6 });
+    expect(existsSync(echt) ? readFileSync(echt, "utf8") : "").toBe(vorher);
+  });
+
+  it("ohne OLY_PM_DIR schreibt ein Test-Lauf trotzdem nicht ins echte Verzeichnis", () => {
+    const vorher = existsSync(echt) ? readFileSync(echt, "utf8") : "";
+    const env = { ...process.env, VITEST: "true" };
+    delete (env as Record<string, string | undefined>).OLY_PM_DIR;
+    spawnSync(process.execPath, [path.resolve(__dirname, "../.claude/hooks/agent-waechter.mjs")], {
+      input: JSON.stringify({ session_id: "s", tool_use_id: "t9", tool_input: { description: "Bau", prompt: "x", model: "sonnet" } }), env, encoding: "utf8",
+    });
+    expect(existsSync(echt) ? readFileSync(echt, "utf8") : "").toBe(vorher);
   });
 });
