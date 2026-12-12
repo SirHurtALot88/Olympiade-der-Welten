@@ -929,3 +929,26 @@ Aufnahmen im Repo unter `docs/design/iso-alle-20-12-12/`: `welt-takeshi.jpg`, `w
 
 Chris will beim Zeitfahren „alles Mögliche“ an Etappen, jede mit eigenem Profil aus der Matrix in anderer Zusammensetzung, damit je Etappe andere Spieler gewinnen: Bergetappe (Alpe-d'Huez-Typ: Stamina, Power, Will), hügelige Etappe (Bergisches Land: wenige, kurze Anstiege, Rhythmus und Tempohärte), Wüstenstrecke (reine Ausdauer und Aushalten: Stamina, Health, Determination), Kopfsteinpflaster (Standfestigkeit und Stürze: Health, Dexterity, Power), Sprint- bzw. Flachetappe (Speed, Awareness, Positionskampf), klassisches Zeitfahren (gleichmäßiges Tempo: Speed, Intelligence, Stamina), dazu Küste und Stadt aus dem Konzept. Die Gewichte oben sind Richtung, keine Festlegung; die Profile werden beim Bau so gesetzt, dass der Satz die Matrixzeile trifft.
 **Abnahme:** neue Regel in `docs/regeln/abnahme-arena.md` („Etappen- bzw. Strecken-Profile“): Pp-Abweichung über den Satz aller Etappen (gewichtet), rho je Etappe gegen deren Profil. Das Mockup zeigt vorerst Bergkurs und Talrunde; die übrigen Etappen sind Konzept.
+
+## Nachtrag Chris 12.12. (abends): Umsetzung wie im Mockup, dazu prozedurale Welten
+
+Chris hat das bewegte Mockup gesehen: „Das sieht schon mega gut aus.“ Besonders genannt hat er:
+- Mini-DM mit der Falle, in die man die anderen schubst
+- Battlefield, wo sich der Kreis füllt
+- Hockey mit Bewegung und Prügelei
+- Eiskunstlauf mit Kollisionen
+
+**Vorgabe:** Umgesetzt wird so, wie es im Mockup aussieht. Dazu kommen **prozedural erzeugte Welten** mit fester Saat je Spiel, damit sich die Partien unterscheiden:
+- **Zeitfahren:** Strecken aus Segmenten (flach, Anstieg, Abfahrt, Pflaster, Sand, Engstelle, Brücke) mit Landschafts-Deko je Typ, darunter Strand mit sichtbarem Meer, Berg, Wüste, Stadt und Hügel. Detailliert und hübsch, keine Kahlstrecke. Mini-Rundfahrt mit 3 Etappen und addierter Gesamtzeit.
+- **Takeshi bzw. Hindernislauf:** Parcours aus einem Stationen-Baukasten (Wackelbrücke, Türenwand, Walze, Fegearm, Schlammgrube, Kletterwand …), Reihenfolge und Abstände je Spiel gezogen.
+- **TDM:** verschiedene Arenen mit unterschiedlichen Requisiten bzw. Deckung (Säulen, Barrikaden, Trümmer, Fässer), je Spiel gezogen oder aus Bausteinen gelegt.
+- **Mini-DM:** immer wieder andere Fallen (Stachelfeld, Flammendüse, Säge, Falltür, Kreatur), Auswahl und Lage je Spiel.
+
+**Regeln für alle prozeduralen Welten:**
+- Feste Saat aus dem Spiel, damit Server und Browser gleich rechnen (Bild = Wertung).
+- Fairness-Prüfung der erzeugten Welt: Heim und Gast haben gleiche Wege und gleiche Fallen-Nähe.
+- Abnahme über den Satz der möglichen Welten (Regel „Etappen-Profile“ in `docs/regeln/abnahme-arena.md` sinngemäß).
+- Jede Variante ist ein `FORMAT_VARIANTEN`-Eintrag bzw. ein Stempel mit Rückweg.
+- Assets für die Baukästen kommen in den gemeinsamen Katalog. Die Kosten wachsen mit der Zahl der Bausteine, nicht mit der Zahl der Welten.
+
+**Erster Prüfstein:** das Zeitfahren (eigener Bau, 300 Generationen freigegeben). Danach werden die Kosten der übrigen Baukästen neu geschätzt.

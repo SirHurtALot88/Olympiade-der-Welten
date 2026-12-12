@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Welten und Hindernisse · Mockup 12.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+html,body{margin:0;height:100%;overflow:hidden;background:#07080d;color:#e9eef5;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:500}
+#buehne{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:#0b0d14}
+header{position:absolute;left:16px;right:16px;top:0;height:52px;display:flex;align-items:center;gap:18px}
+header h1{font-family:"RaniraSeason","Barlow Condensed",sans-serif;font-size:26px;margin:0;letter-spacing:1px;font-weight:600}
+header .sub{font-size:17px;color:#9fb0c6}
+header .marke{margin-left:auto;font-size:15px;color:#0c1220;background:#ffd23a;padding:3px 10px;letter-spacing:.5px}
+#welten{position:absolute;left:16px;top:56px;width:1238px;display:grid;grid-template-columns:repeat(4,302px);gap:8px 10px}
+.karte{height:332px;background:#11141d;border:1px solid #232a3a;position:relative;overflow:hidden}
+.karte canvas{display:block;width:300px;height:256px;cursor:pointer}
+.karte .nr{position:absolute;left:6px;top:5px;font-size:13px;background:#0c1220cc;padding:1px 6px;color:#1fb8b0;letter-spacing:.5px}
+.karte .ph{position:absolute;right:6px;top:5px;font-size:12px;background:#0c1220cc;padding:1px 6px;color:#ffd23a}
+.karte .txt{padding:4px 8px 0 8px;line-height:1.15}
+.karte .name{font-family:"RaniraSeason","Barlow Condensed",sans-serif;font-size:18px}
+.karte .satz{font-size:14.5px;color:#b7c3d6}
+.karte .heim{font-size:13.5px;color:#7f8da3}
+.karte .satz{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rechts{position:absolute;left:1270px;top:56px;width:634px}
+.demo{background:#11141d;border:1px solid #232a3a;margin-bottom:8px}
+.demo .kopf{display:flex;align-items:baseline;gap:10px;padding:4px 8px 2px 8px}
+.demo .kopf b{font-family:"RaniraSeason","Barlow Condensed",sans-serif;font-size:17px;font-weight:600}
+.demo .kopf span{font-size:14px;color:#9fb0c6}
+.demo canvas{display:block;width:632px;height:176px;cursor:pointer}
+.demo .stand{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:3px 8px 5px 8px;font-size:14.5px;min-height:36px;line-height:1.2}
+.gut{color:#7be07b}.schlecht{color:#ff7a6a}.mittel{color:#ffd23a}.grau{color:#8b98ad}
+#info{background:#11141d;border:1px solid #1fb8b0;padding:8px 10px;height:214px;box-sizing:border-box;overflow:hidden}
+#info h2{font-family:"RaniraSeason","Barlow Condensed",sans-serif;font-size:19px;margin:0 0 2px 0;font-weight:600}
+#info .wo{font-size:14px;color:#9fb0c6;margin-bottom:6px}
+#info .werte{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 14px;margin-bottom:8px}
+#info .w{display:grid;grid-template-columns:92px 26px 1fr;align-items:center;font-size:14px;gap:4px}
+#info .w i{display:block;height:7px;background:#232a3a}
+#info .w i u{display:block;height:7px;background:#1fb8b0}
+#info .w.wichtig span:first-child{color:#ffd23a}
+#info .w.wichtig i u{background:#ffd23a}
+#info .warum{font-size:15.5px;line-height:1.25;color:#e9eef5}
+</style>
+</head>
+<body>
+<div id="buehne">
+  <header>
+    <h1>Welten und Hindernisse</h1>
+    <span class="sub">Zwölf Reiche, ein Hindernis-Baukasten · Raster 48 × 24 · rechts mit Größen-Skala (5 = 1,0 · 10 = 1,8 · 2 = 0,5) · Klick auf eine Figur zeigt ihre Werte</span>
+    <span class="marke">KULISSEN SIND PLATZHALTER · FIGUREN SIND ECHT</span>
+  </header>
+  <div id="welten"></div>
+  <div id="rechts">
+    <div class="demo"><div class="kopf"><b>A1 Trugwand</b><span>Erkennen: Awareness 60 % + Intelligence 40 % gegen die Tarnung · eine Tür ist Papier, eine fest</span></div><canvas id="d0" width="632" height="176"></canvas><div class="stand" id="s0"></div></div>
+    <div class="demo"><div class="kopf"><b>B2 Sperrblock</b><span>Größe 5, 10 und 2 nebeneinander · schieben, klettern oder durchschlüpfen</span></div><canvas id="d1" width="632" height="176"></canvas><div class="stand" id="s1" style="grid-template-columns:repeat(3,1fr)"></div></div>
+    <div class="demo"><div class="kopf"><b>C1 Schmalsteg</b><span>Geschick: Dexterity gegen die Härte · wer kippt, fällt und watet</span></div><canvas id="d2" width="632" height="176"></canvas><div class="stand" id="s2"></div></div>
+    <div id="info"></div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+// ---------- Daten (echte Werte aus data/generated/oly-player-attributes.json) ----------
+const SP={
+ "akali":{name:"Akali",power:40,health:19,determination:53,stamina:31,speed:78,dexterity:90,awareness:75,intelligence:42,will:13,charisma:40,spirit:29,torment:69},
+ "bronzebrow":{name:"Bronzebrow",power:28,health:41,determination:77,stamina:33,speed:21,dexterity:29,awareness:39,intelligence:52,will:63,charisma:56,spirit:58,torment:9},
+ "deadface":{name:"Deadface",power:48,health:39,determination:67,stamina:21,speed:81,dexterity:87,awareness:65,intelligence:29,will:18,charisma:9,spirit:16,torment:49},
+ "grieving-colossus":{name:"Grieving Colossus",power:84,health:94,determination:52,stamina:78,speed:18,dexterity:9,awareness:1,intelligence:1,will:31,charisma:7,spirit:24,torment:71},
+ "glorpix":{name:"Glorpix",power:22,health:31,determination:42,stamina:65,speed:78,dexterity:71,awareness:59,intelligence:51,will:30,charisma:57,spirit:49,torment:11},
+ "frostseer":{name:"Frostseer",power:9,health:40,determination:43,stamina:22,speed:61,dexterity:42,awareness:57,intelligence:82,will:62,charisma:72,spirit:58,torment:21},
+ "hellvoice":{name:"Hellvoice",power:17,health:25,determination:49,stamina:43,speed:41,dexterity:58,awareness:50,intelligence:59,will:29,charisma:94,spirit:76,torment:34},
+ "hulk":{name:"Hulk",power:98,health:94,determination:28,stamina:92,speed:80,dexterity:9,awareness:1,intelligence:16,will:66,charisma:42,spirit:3,torment:74},
+ "ithuriel":{name:"Ithuriel",power:1,health:1,determination:33,stamina:42,speed:85,dexterity:49,awareness:67,intelligence:34,will:15,charisma:22,spirit:91,torment:2},
+ "knochenrichter":{name:"Knochenrichter",power:59,health:64,determination:81,stamina:53,speed:19,dexterity:21,awareness:47,intelligence:44,will:88,charisma:36,spirit:6,torment:77},
+ "orkessa-glamcrusher":{name:"Orkessa Glamcrusher",power:56,health:64,determination:34,stamina:58,speed:32,dexterity:46,awareness:52,intelligence:38,will:32,charisma:66,spirit:48,torment:26},
+ "rootheart":{name:"Rootheart",power:77,health:95,determination:71,stamina:52,speed:12,dexterity:19,awareness:39,intelligence:34,will:68,charisma:22,spirit:63,torment:6},
+ "rustfire-golem":{name:"Rustfire Golem",power:69,health:87,determination:1,stamina:71,speed:18,dexterity:38,awareness:1,intelligence:7,will:38,charisma:10,spirit:18,torment:75},
+ "tidesprinter":{name:"Tidesprinter",power:79,health:51,determination:77,stamina:78,speed:88,dexterity:74,awareness:63,intelligence:35,will:39,charisma:23,spirit:5,torment:77},
+ "treantos":{name:"Treantos",power:87,health:98,determination:82,stamina:55,speed:14,dexterity:8,awareness:28,intelligence:44,will:72,charisma:39,spirit:89,torment:27},
+ "voidseer":{name:"Voidseer",power:46,health:94,determination:34,stamina:8,speed:85,dexterity:11,awareness:86,intelligence:29,will:46,charisma:8,spirit:17,torment:95},
+ "vx-88":{name:"VX-88",power:89,health:85,determination:62,stamina:78,speed:40,dexterity:55,awareness:45,intelligence:34,will:58,charisma:20,spirit:15,torment:69}
+};
+const ATTR=[["power","Power"],["health","Health"],["determination","Determination"],["stamina","Stamina"],["speed","Speed"],["dexterity","Dexterity"],["awareness","Awareness"],["intelligence","Intelligence"],["will","Will"],["charisma","Charisma"],["spirit","Spirit"],["torment","Torment"]];
+
+const WELTEN=[
+ {id:"hoelle",name:"Höllenschlund",satz:"Mut und Aushalten: durch die Flammen oder außen rum.",heim:"Hell Raisers · Death Peaches · Mortal Sin",neig:"Mut und Aushalten, Kraft",nAttr:["will","health","power"],fig:"hellvoice",
+  sky:["#1b1014","#3a1216","#5a1a1a"],weg:"#4a4048",rand:"#e8dcc0",land:["#2a1c22","#33222a"],hoch:["#3a2a30","#1f1418","#150d10"],gef:["#d9381e","#ff8a2a"],
+  deko:[["zacke","#1f1418","#5a1a1a"],["feuer","#3a2a30","#ff8a2a"],["schaedel","#e8dcc0","#1b1014"],["saeule","#3a2a30","#5a1a1a"]],mal:["turm","#1f1418","#d9381e"],wetter:"asche",wf:"#ff8a2a"},
+ {id:"himmel",name:"Himmelsfeste",satz:"Goldstege über dem Nichts, Himmel mit Hausordnung.",heim:"Golden Gladiators · The Chantry",neig:"Geschick, Erkennen",nAttr:["dexterity","awareness","intelligence"],fig:"ithuriel",
+  sky:["#8fc4ea","#b9daf0","#f2b8c6"],weg:"#f4f1e6",rand:"#b8902a",land:["#e4e0d2","#d9d4c4"],hoch:["#f4f1e6","#c9c3ae","#a8a28e"],gef:["#cfe6f5","#eaf5fb"],
+  deko:[["saeule","#f4f1e6","#d8c27a"],["saeule","#e4e0d2","#b8902a"],["feuer","#d8c27a","#fff6c0"],["kiste","#d8c27a","#a01828"]],mal:["turm","#f4f1e6","#d8c27a"],wetter:"licht",wf:"#fff6c0"},
+ {id:"orbital",name:"Orbitalring Kranz-7",satz:"Schnell und kalt: Schleusentakt, halbe Schwerkraft.",heim:"Silver Soldiers · Undercover Agents",neig:"Tempo, Umwelt-Takt, Erkennen",nAttr:["speed","awareness","intelligence"],fig:"vx-88",
+  sky:["#05070f","#0c1220","#141c30"],weg:"#8fa3bd",rand:"#ff7a1a",land:["#2b3a55","#33445f"],hoch:["#3d4f6e","#1d2940","#141c30"],gef:["#0c1220","#1a2740"],
+  deko:[["kiste","#ff7a1a","#2b3a55"],["mast","#8fa3bd","#35e0e0"],["kiste","#8fa3bd","#35e0e0"],["saeule","#3d4f6e","#35e0e0"]],mal:["turm","#3d4f6e","#35e0e0"],wetter:"sterne",wf:"#e9eef5"},
+ {id:"moor",name:"Gruftmoor",satz:"Zäh: Schlamm, Nebel, Hände aus dem Boden.",heim:"Last Ride · Project Suicide",neig:"Ausdauer, Erkennen",nAttr:["stamina","awareness","determination"],fig:"knochenrichter",
+  sky:["#161a14","#232a20","#3a4a2a"],weg:"#6b5a40",rand:"#8a8f86",land:["#2f3a22","#37442a"],hoch:["#3f4a30","#232a1c","#1a2016"],gef:["#3a3524","#4a452c"],
+  deko:[["grab","#8a8f86","#5a5f58"],["grab","#7a7f76","#4a4f48"],["baum","#2a2018","#3a4a2a"],["feuer","#3a3a30","#9be870"]],mal:["turm","#5a5f58","#9be870"],wetter:"nebel",wf:"#8a8f86"},
+ {id:"steppe",name:"Schädelsteppe",satz:"Rohe Kraft im Ödland: Schrott, Sandsturm, Knochen.",heim:"Mayhem Mavericks · Raging Lunatics · Armageddon Aftermath · Vigilante Wranglers",neig:"Kraft, Ausdauer, Gedränge",nAttr:["power","stamina","torment"],fig:"orkessa-glamcrusher",
+  sky:["#e2c79a","#d9a860","#c9873a"],weg:"#c9a070",rand:"#efe6d0",land:["#b07a40","#a87038"],hoch:["#b8683a","#8a3b1e","#6a2c16"],gef:["#15110f","#2a1a12"],
+  deko:[["zacke","#efe6d0","#c9c0a8"],["schaedel","#efe6d0","#2a1a12"],["kiste","#8a3b1e","#15110f"],["mast","#5a3a22","#8a3b1e"]],mal:["rippen","#efe6d0","#c9c0a8"],wetter:"sand",wf:"#efe6d0"},
+ {id:"wald",name:"Welkwald",satz:"Der Wald täuscht: Trugbilder, Sporen, Wurzeln.",heim:"Natures Wrath · Wicked Wizards · Royal Court · Vicious &amp; Delicious",neig:"Erkennen, Geschick",nAttr:["awareness","intelligence","dexterity"],fig:"rootheart",
+  sky:["#0a120e","#101a14","#16281c"],weg:"#5a3a22",rand:"#e6d24a",land:["#1f4a2c","#255232"],hoch:["#2a5a36","#16321e","#102416"],gef:["#5a2f6a","#6a3a7a"],
+  deko:[["baum","#3a2414","#1f6a34"],["pilz","#e8dcc0","#e07a2a"],["baum","#3a2414","#5a2f6a"],["pilz","#e8dcc0","#e6d24a"]],mal:["baumriese","#3a2414","#2a7a3c"],wetter:"sporen",wf:"#e6d24a"},
+ {id:"neon",name:"Neon-Moloch",satz:"Dächer, Gassen, Holos im Regen: Linie und Köpfchen.",heim:"Cash Creators · Nunchuck Ninjas · Terrible Teachers · Black Panthers",neig:"Geschick, Erkennen, Publikum",nAttr:["dexterity","intelligence","charisma"],fig:"akali",
+  sky:["#0b0d1e","#141a3a","#1b2350"],weg:"#4a4f5c",rand:"#e8f000",land:["#2a2f3c","#303644"],hoch:["#3a3f4e","#1b2350","#141a3a"],gef:["#101428","#182040"],
+  deko:[["mast","#3a3f4a","#ff2fa0"],["mast","#3a3f4a","#25e6ff"],["kiste","#3a3f4a","#e8f000"],["kiste","#1b2350","#ff2fa0"]],mal:["turm","#1b2350","#ff2fa0"],wetter:"regen",wf:"#8fa3d0"},
+ {id:"frost",name:"Frostgrab",satz:"Eis trägt oder nicht: rutschen, Spalten, Schneesturm.",heim:"Vigorous Vikings · Cold Steel · Dire Legion",neig:"Geschick bei Tempo, Ausdauer",nAttr:["dexterity","speed","stamina"],fig:"frostseer",
+  sky:["#0f1c3a","#1d3a66","#2f6aa8"],weg:"#f2f8fb",rand:"#2f6aa8",land:["#cfe8f4","#bfe0f0"],hoch:["#e4f2f8","#9fd6ee","#6fb0d8"],gef:["#2f6aa8","#3f7ab8"],
+  deko:[["zacke","#9fd6ee","#e4f2f8"],["zacke","#bfe0f0","#f2f8fb"],["feuer","#5a3a22","#ff8a2a"],["grab","#8fa3bd","#5a6f88"]],mal:["turm","#9fd6ee","#6fe0a8"],wetter:"schnee",wf:"#ffffff"},
+ {id:"reich",name:"Ertrunkenes Reich",satz:"Ebbe und Flut als Uhr: kurzer Weg nur zeitweise frei.",heim:"Riptide Rivers · Pirate Crew · Blazing Beasts · Lost Kingdom",neig:"Umwelt-Takt, Ausdauer, Geschick",nAttr:["intelligence","stamina","dexterity"],fig:"tidesprinter",
+  sky:["#081a2a","#0c2c40","#0f4a5a"],weg:"#c8b88a",rand:"#e0604a",land:["#a89868","#b0a070"],hoch:["#b8a878","#7a6c48","#5a5036"],gef:["#0f4a5a","#2fb0a8"],
+  deko:[["saeule","#b8a878","#3a7a3a"],["zacke","#e0604a","#c04838"],["kiste","#5a3a22","#c8b88a"],["mast","#5a3a22","#2fb0a8"]],mal:["turm","#b8a878","#3a7a3a"],wetter:"gischt",wf:"#bfeee8"},
+ {id:"glimmer",name:"Glimmertiefe",satz:"Kristallschächte im Dunkeln: Lichtkegel, Loren, Stollen.",heim:"Stronghold Crusaders",neig:"Erkennen, Gruppe, Kraft",nAttr:["awareness","spirit","power"],fig:"bronzebrow",
+  sky:["#050408","#0a0810","#140f20"],weg:"#4a4058",rand:"#d8b040",land:["#2a1e3a","#302442"],hoch:["#3a2c50","#1c1428","#120c1c"],gef:["#0a0810","#140f20"],
+  deko:[["zacke","#8a4ad0","#c08af0"],["zacke","#4ae0e8","#b0f4f8"],["feuer","#5a3a22","#ff9a3a"],["kiste","#5a3a22","#d8b040"]],mal:["kristall","#8a4ad0","#4ae0e8"],wetter:"funkeln",wf:"#b0f4f8"},
+ {id:"schlacke",name:"Schlackewerk",satz:"Titanenschmiede: Bänder, Pressen, Tiegel im Takt.",heim:"The Giants · Wrecking Legionnaires",neig:"Umwelt-Takt, Kraft",nAttr:["intelligence","power","speed"],fig:"rustfire-golem",
+  sky:["#15130f","#221d18","#3a2a1c"],weg:"#5a5a5e",rand:"#c89a3a",land:["#3a3a3c","#424246"],hoch:["#4a4a50","#2a2a2c","#1c1c1e"],gef:["#ff7a1a","#ffb040"],
+  deko:[["feuer","#2a2a2c","#ff7a1a"],["kiste","#c89a3a","#3a3a3c"],["saeule","#4a4a50","#c89a3a"],["mast","#2a2a2c","#4a6a3a"]],mal:["turm","#2a2a2c","#ff7a1a"],wetter:"dampf",wf:"#e8e8e0"},
+ {id:"bruch",name:"Bruchwelt",satz:"Schollen aller Reiche im Nichts. Die Sonderetappe.",heim:"Zero Heroes · neutraler Boden für Derbys",neig:"keine: reiner Matrix-Mix",nAttr:[],fig:"voidseer",
+  sky:["#07040f","#12082a","#2a124a"],weg:"#6a5a8a",rand:"#e8e0ff",land:["#2a124a","#34185a"],hoch:["#3a1c66","#1c0c36","#120826"],gef:["#07040f","#07040f"],
+  deko:[["zacke","#8a3ae0","#e8e0ff"],["saeule","#f4f1e6","#d8c27a"],["grab","#8a8f86","#5a5f58"],["feuer","#3a2a30","#ff8a2a"]],mal:["kristall","#8a3ae0","#e8e0ff"],wetter:"sterne",wf:"#e8e0ff",bruch:true}
+];
+
+// ---------- Hilfen ----------
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const BILD={};
+function lade(slug,art){const k=slug+"/"+art;if(BILD[k])return BILD[k];const i=new Image();i.src="../sprites/figuren/"+slug+"/"+art+".png";BILD[k]=i;return i}
+function px(c,x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function raute(c,cx,y,f,rand){c.fillStyle=f;for(let i=0;i<24;i++){const h=i<12?(i+1)*2:(24-i)*2;c.fillRect(cx-h,y+i,h*2,1)}
+  if(rand){c.fillStyle=rand;for(let i=0;i<12;i++){c.fillRect(cx-(i+1)*2,y+i,2,1);c.fillRect(cx+(i+1)*2-2,y+i,2,1)}}}
+function block(c,cx,y,h,farben){ // erhöhte Kachel mit zwei Wänden
+  const H=h*24;c.fillStyle=farben[1];for(let d=0;d<24;d++)c.fillRect(cx-24+d,y-H+12+Math.floor(d/2),1,H);
+  c.fillStyle=farben[2];for(let d=0;d<24;d++)c.fillRect(cx+d,y-H+24-Math.floor(d/2)-1,1,H);
+  raute(c,cx,y-H,farben[0]);}
+const GFAKTOR={1:0.40,2:0.50,3:0.65,4:0.82,5:1.00,6:1.16,7:1.32,8:1.48,9:1.64,10:1.80}; // Größenfaktor (Chris 12.12.: 5 = 1,0; 10 = 1,8; 2 = halb)
+const GROESSE={"glorpix":2,"akali":5,"rustfire-golem":8,"grieving-colossus":10,"hellvoice":5,"deadface":5,"treantos":8};
+function skalaVon(slug){const im=lade(slug,"walk-east"),g=GROESSE[slug]||5;return im.naturalHeight?GFAKTOR[g]*80/im.naturalHeight:1}
+function figur(c,slug,art,t,x,y,spiegel,rate,sk){ // Fußpunkt x,y
+  const im=lade(slug,art);if(!im.complete||!im.naturalWidth)return null;
+  const q=im.naturalHeight,n=Math.max(1,Math.round(im.naturalWidth/q)),f=Math.floor(t*(rate||14))%n,fs=Math.round(q*(sk||1));
+  const dx=Math.round(x-fs/2),dy=Math.round(y-fs*0.80);
+  // Schatten im Raster
+  px(c,x-10,y-2,20,4,"rgba(0,0,0,.35)");px(c,x-14,y-1,28,2,"rgba(0,0,0,.35)");
+  if(spiegel){c.save();c.translate(dx+fs,dy);c.scale(-1,1);c.drawImage(im,f*q,0,q,q,0,0,fs,fs);c.restore()}
+  else c.drawImage(im,f*q,0,q,q,dx,dy,fs,fs);
+  const kern=Math.round(fs*0.3);return{x:x-kern,y:y-fs*0.62,w:kern*2,h:fs*0.66};}
+const DEKO={
+ zacke(c,x,y,a,b,t,r){const h=18+Math.floor(r*16);for(let i=0;i<h;i++){const w=Math.max(2,Math.round((h-i)/h*12));px(c,x-w/2,y-i,w,1,i%5<2?b:a)}},
+ saeule(c,x,y,a,b){px(c,x-5,y-34,10,34,a);px(c,x-5,y-34,3,34,b);px(c,x-7,y-38,14,4,b);px(c,x-7,y-3,14,3,b)},
+ baum(c,x,y,a,b,t,r){px(c,x-2,y-18,4,18,a);const s=Math.sin(t*1.5+r*9)>0.6?1:0;[[14,-36],[20,-30],[22,-24],[16,-19]].forEach((q,i)=>px(c,x-q[0]/2+s,y+q[1],q[0],6,b));px(c,x-6+s,y-33,4,3,"rgba(255,255,255,.18)")},
+ grab(c,x,y,a,b){px(c,x-6,y-14,12,14,a);px(c,x-4,y-17,8,3,a);px(c,x-6,y-14,2,14,b);px(c,x-2,y-11,4,1,b);px(c,x-1,y-13,2,6,b)},
+ feuer(c,x,y,a,b,t,r){px(c,x-2,y-12,4,12,a);px(c,x-7,y-16,14,4,a);const k=Math.floor(t*8+r*10)%3;px(c,x-4,y-22-k,8,6+k,b);px(c,x-2,y-26-k*2,4,5,"#fff6c0");px(c,x-1+(k-1)*3,y-31-k*2,2,2,b)},
+ kiste(c,x,y,a,b){px(c,x-9,y-16,18,16,a);px(c,x-9,y-16,18,3,"rgba(255,255,255,.2)");px(c,x-9,y-9,18,3,b);px(c,x-9,y-16,2,16,"rgba(0,0,0,.25)")},
+ mast(c,x,y,a,b,t,r){px(c,x-1,y-40,3,40,a);const an=Math.floor(t*3+r*7)%5!==0;px(c,x-9,y-46,18,10,an?b:a);if(an)px(c,x-7,y-44,14,2,"rgba(255,255,255,.5)")},
+ schaedel(c,x,y,a,b){px(c,x-5,y-9,10,7,a);px(c,x-3,y-2,6,2,a);px(c,x-3,y-7,2,2,b);px(c,x+1,y-7,2,2,b)},
+ pilz(c,x,y,a,b,t,r){px(c,x-2,y-12,4,12,a);px(c,x-9,y-18,18,6,b);px(c,x-6,y-21,12,3,b);px(c,x-5,y-17,2,2,a);px(c,x+2,y-19,2,2,a)}
+};
+const MAL={
+ turm(c,x,y,a,b,t){px(c,x-16,y-58,32,58,a);px(c,x-16,y-58,6,58,"rgba(255,255,255,.12)");px(c,x-20,y-64,40,6,a);for(let i=0;i<4;i++)px(c,x-18+i*10,y-70,6,6,a);const an=Math.floor(t*2)%2;px(c,x-4,y-46,8,10,b);px(c,x-4,y-26,8,10,an?b:a);px(c,x-22,y-4,44,4,b)},
+ rippen(c,x,y,a,b){for(let i=0;i<5;i++){const h=30+i*8;px(c,x-34+i*15,y-h,4,h,a);px(c,x-34+i*15,y-h,12,4,i%2?b:a)}px(c,x-36,y-6,76,5,b)},
+ baumriese(c,x,y,a,b,t){px(c,x-9,y-50,18,50,a);px(c,x-9,y-50,5,50,"rgba(255,255,255,.1)");[[60,-86],[76,-76],[70,-64],[48,-54]].forEach(q=>px(c,x-q[0]/2,y+q[1],q[0],12,b));px(c,x-20,y-80,10,4,"rgba(255,255,255,.15)")},
+ kristall(c,x,y,a,b,t){for(let k=0;k<3;k++){const h=[64,44,34][k],ox=[0,-20,18][k];for(let i=0;i<h;i++){const w=Math.max(2,Math.round(Math.min(i,h-i)/h*36)+4);px(c,x+ox-w/2,y-i,w,1,(i+k*7+Math.floor(t*4))%11<3?b:a)}}}
+};
+
+// ---------- Info-Feld ----------
+const info=document.getElementById("info");
+function zeig(slug,wo,warum,wichtig){const s=SP[slug];if(!s)return;wichtig=wichtig||[];
+  info.innerHTML="<h2>"+s.name+"</h2><div class='wo'>"+wo+"</div><div class='werte'>"+ATTR.map(a=>"<div class='w"+(wichtig.indexOf(a[0])>=0?" wichtig":"")+"'><span>"+a[1]+"</span><span>"+s[a[0]]+"</span><i><u style='width:"+s[a[0]]+"%'></u></i></div>").join("")+"</div><div class='warum'>"+warum+"</div>";}
+info.innerHTML="<h2>So liest man das</h2><div class='wo'>Jedes Hindernis hat zwei Prüfungen: erst <b>Erkennen</b>, dann <b>Überwinden</b>, und mindestens zwei Wege.</div><div class='warum'>Klar erkannt heißt: Lesewert mindestens 10 über der Tarnung. Mindestens 10 darunter heißt getäuscht. Nur in der Grauzone dazwischen entscheidet Glück, und Heim und Gast bekommen dieselbe Glückszahl.<br><br>Überwinden kennt drei Stufen: sauber, mühsam, gescheitert. Die Folgen sieht man: benommen, Sturz, Umweg.<br><br>Klick auf eine Figur zeigt ihre echten Werte und den Grund. Gelb markiert sind die Werte, die dort zählen.</div>";
+
+// ---------- Welt-Szenen ----------
+const N=9, treffer=[];
+const wEl=document.getElementById("welten");
+const szenen=WELTEN.map((w,wi)=>{
+  const k=document.createElement("div");k.className="karte";
+  k.innerHTML="<canvas width='300' height='256'></canvas><span class='nr'>WELT "+(wi+1)+"</span><span class='ph'>Platzhalter-Kulisse</span><div class='txt'><div class='name'>"+w.name+"</div><div class='satz'>"+w.satz+"</div><div class='heim'>Zu Hause: "+w.heim+"</div></div>";
+  wEl.appendChild(k);const cv=k.querySelector("canvas"),c=cv.getContext("2d");c.imageSmoothingEnabled=false;
+  const r=rng(1212+wi*97),zellen=[],dinge=[];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const weg=y===4, hoch=(!weg&&y<=3&&x+y<=5)?(x+y<=3?2:1):0;
+    const gef=!weg&&!hoch&&(y>=6&&r()<0.55||y===5&&r()<0.12);
+    const loch=w.bruch&&!weg&&r()<0.28;
+    const fremd=w.bruch?WELTEN[Math.floor(r()*11)]:w;
+    zellen.push({x,y,weg,hoch,gef,loch,v:r(),fremd});
+    if(!weg&&!gef&&!loch&&!(x<=2&&y<=2)&&r()<(hoch?0.22:0.3)){const d=w.deko[Math.floor(r()*w.deko.length)];dinge.push({x,y,h:hoch,d,r:r()})}
+  }
+  zellen.sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+  const teil=[];for(let i=0;i<34;i++)teil.push({x:r()*300,y:r()*256,v:0.5+r()});
+  cv.addEventListener("click",e=>{const b=cv.getBoundingClientRect(),mx=(e.clientX-b.left)*300/b.width,my=(e.clientY-b.top)*256/b.height;
+    const starke=ATTR.filter(a=>w.nAttr.indexOf(a[0])>=0).map(a=>a[1]+" "+SP[w.fig][a[0]]).join(", ");
+    zeig(w.fig,"unterwegs in: "+w.name+" · Neigung der Welt: "+w.neig, w.nAttr.length? "Diese Welt legt häufiger Hindernisse, die <b>"+starke.replace(/ \d+/g,"")+"</b> verlangen. "+SP[w.fig].name+" bringt dafür mit: "+starke+". Das ist kein Heimbonus: Gerechnet wird nur mit den Werten, und über den Satz aller Strecken trifft der Mix wieder die Matrixzeile der Disziplin." : "Die Bruchwelt hat keine Neigung. Hier wird am saubersten nach der Matrixzeile der Disziplin gemischt.", w.nAttr)});
+  return{w,c,zellen,dinge,teil};
+});
+function pos(x,y,h){return{sx:150+(x-y)*24,sy:140+(x+y-8)*12-(h||0)*24}}
+function maleWelt(s,t){const c=s.c,w=s.w;
+  px(c,0,0,300,40,w.sky[0]);px(c,0,40,300,30,w.sky[1]);px(c,0,70,300,192,w.sky[2]);
+  if(w.wetter==="sterne"||w.bruch)for(let i=0;i<20;i++){const p=s.teil[i];if(Math.floor(t*2+p.v*9)%4)px(c,p.x,p.y*0.5,1+(i%3===0),1+(i%3===0),w.wf)}
+  for(const z of s.zellen){const p=pos(z.x,z.y,0),f=z.fremd;
+    if(z.loch)continue;
+    if(z.hoch){block(c,p.sx,p.sy,z.hoch,f.hoch);continue}
+    if(z.gef){const an=Math.floor(t*2+z.v*6)%2;raute(c,p.sx,p.sy,f.gef[an]);if(Math.floor(t*3+z.v*20)%5===0)px(c,p.sx-6+z.v*12,p.sy+8+z.v*6,3,2,f.gef[1-an]);continue}
+    if(w.bruch)block(c,p.sx,p.sy+6,0.25,[z.weg?w.weg:f.land[z.v>0.5?1:0],"#2a124a","#1c0c36"]);
+    raute(c,p.sx,p.sy,z.weg?w.weg:f.land[z.v>0.5?1:0],z.weg?null:null);
+    if(z.weg){c.fillStyle=w.rand;for(let i=0;i<12;i+=2){c.fillRect(p.sx-24+i*2+2,p.sy+11-i,2,1);c.fillRect(p.sx+i*2,p.sy+23-i,2,1)}}
+  }
+  // Wahrzeichen hinten
+  const m=pos(2,2,2);MAL[w.mal[0]](c,m.sx,m.sy+14,w.mal[1],w.mal[2],t);
+  // Liga-Schicht: Holo-Schild und Zeitmessbogen (überall gleich)
+  const fx=0.6+((Math.sin(t*0.42+s.w.name.length)+1)/2)*7.4, rueck=Math.cos(t*0.42+s.w.name.length)<0;
+  const liste=s.dinge.map(d=>({o:d.x+d.y,f:()=>{const p=pos(d.x,d.y,d.h);DEKO[d.d[0]](c,p.sx,p.sy+13,d.d[1],d.d[2],t,d.r)}}));
+  const sp=pos(6,3,0);liste.push({o:9,f:()=>{px(c,sp.sx-1,sp.sy-22,3,34,"#e9eef5");const an=Math.floor(t*4)%6!==0;px(c,sp.sx-9,sp.sy-36,18,14,an?"#1fb8b0":"#0c1220");px(c,sp.sx-5,sp.sy-32,10,2,"#e9eef5");px(c,sp.sx-2,sp.sy-29,4,4,"#ffd23a")}});
+  const fp=pos(fx,4,0);liste.push({o:fx+4+0.5,f:()=>{const b=figur(c,w.fig,"walk-east",t,fp.sx,fp.sy+13,rueck);if(b)s.box=b}});
+  liste.sort((a,b)=>a.o-b.o).forEach(e=>e.f());
+  // Wetter
+  for(let i=0;i<s.teil.length;i++){const p=s.teil[i];let x=p.x,y=p.y;
+    switch(w.wetter){
+     case"asche":y=(p.y-t*14*p.v)%256;if(y<0)y+=256;px(c,x+Math.sin(t+p.v*9)*4,y,2,2,i%3?w.wf:"#f2d15c");break;
+     case"schnee":y=(p.y+t*22*p.v)%256;px(c,(x+t*10)%300,y,2,2,w.wf);break;
+     case"regen":y=(p.y+t*190*p.v)%256;px(c,(x+t*30)%300,y,1,5,w.wf);break;
+     case"sporen":px(c,x+Math.sin(t*0.8+p.v*9)*8,(p.y-t*6*p.v+256*4)%256,2,2,i%2?w.wf:"#e07a2a");break;
+     case"sand":if(i<22)px(c,(x+t*120*p.v)%300,y,6+p.v*6,1,w.wf);break;
+     case"nebel":if(i<12){const nx=(x+t*8*p.v)%340-40;for(let k=0;k<44;k+=2)px(c,nx+k,150+p.y*0.4+(k%4?0:1),1,1,w.wf)}break;
+     case"licht":if(i<10&&Math.floor(t*3+p.v*10)%3===0){px(c,x,p.y*0.7,1,5,w.wf);px(c,x-2,p.y*0.7+2,5,1,w.wf)}break;
+     case"gischt":if(i<14){const ph=(t*0.5+p.v)%1;px(c,x,200+p.y*0.22-ph*10,2,2,ph<0.7?w.wf:"#2fb0a8")}break;
+     case"funkeln":if(Math.floor(t*4+p.v*13)%6===0)px(c,x,y,2,2,i%2?w.wf:"#c08af0");break;
+     case"dampf":if(i<12){y=(p.y-t*26*p.v+256*9)%256;px(c,x,y,5,3,w.wf);px(c,x+2,y-3,4,3,"rgba(232,232,224,.6)")}break;
+    }}
+}
+szenen.forEach(s=>{const cv=s.c.canvas;cv.addEventListener("mousemove",()=>{})});
+
+// ---------- Hindernis-Demos ----------
+const LX0=20,LX1=612,Y_H=74,Y_V=122; // Fußlinien der beiden Bahnen
+function tempo(s){return 60+SP[s].speed}
+function band(c,w,luecke){ // Iso-Band: Reihen von Rauten, die im Bild nach rechts laufen
+  px(c,0,0,632,30,w.sky[0]);px(c,0,30,632,22,w.sky[1]);px(c,0,52,632,124,w.sky[2]);
+  for(let r=0;r<7;r++){const y=50+r*12,off=r%2?24:0;for(let i=-1;i<14;i++){const cx=24+off+i*48;
+    const inL=luecke&&cx>luecke[0]&&cx<luecke[1];
+    const bahn=(r===1||r===5);
+    if(inL){const an=Math.floor(performance.now()/500+i+r)%2;raute(c,cx,y+4,w.gef[an]);continue}
+    raute(c,cx,y,bahn?w.weg:w.land[(i+r)%2]);}}
+}
+function schild(c,x,y,farbe,t){px(c,x-1,y-30,3,30,"#e9eef5");const an=Math.floor(t*4)%7!==0;px(c,x-10,y-46,20,16,an?"#1fb8b0":"#0c1220");px(c,x-6,y-42,12,8,farbe)}
+function sterne(c,x,y,t){for(let i=0;i<3;i++){const a=t*7+i*2.1;px(c,x+Math.cos(a)*12-1,y+Math.sin(a)*4-1,3,3,"#ffd23a")}}
+function zeichen(c,x,y,art){ // Auge / Fragezeichen im Raster
+  if(art==="auge"){px(c,x-6,y,12,2,"#7be07b");px(c,x-4,y-2,8,6,"#7be07b");px(c,x-1,y-1,3,4,"#0c1220")}
+  else if(art==="frage"){px(c,x-3,y-4,6,2,"#ffd23a");px(c,x+1,y-2,2,3,"#ffd23a");px(c,x-1,y+1,2,2,"#ffd23a");px(c,x-1,y+4,2,2,"#ffd23a")}
+}
+function runde(v){return Math.round(v*100)/100}
+function kom(v){return String(v).replace(".",",")}
+const W=id=>WELTEN.find(w=>w.id===id);
+const demos=[];
+
+// Demo 0: Trugwand
+(function(){
+  const cv=document.getElementById("d0"),c=cv.getContext("2d"),st=document.getElementById("s0");c.imageSmoothingEnabled=false;
+  const w=W("himmel"),WX=356,TARN=[50,60,68];let nr=0,L=null;
+  function neu(){const r=rng(77+nr*13),papierH=r()<0.5,tarn=TARN[nr%3],gl=r();nr++;
+    L={t:0,papierH,tarn,gl,riss:false,fetzen:[],fig:["akali","rustfire-golem"].map((slug,i)=>{
+      const s=SP[slug],lese=runde(0.6*s.awareness+0.4*s.intelligence),d=lese-tarn;let erg,ok;
+      if(d>=10){erg="klar";ok=true}else if(d<=-10){erg="getäuscht";ok=false}else{const ch=0.5+d/20*0.5;ok=gl<ch;erg="Grauzone"}
+      const eigen=i===0?Y_H:Y_V, papY=papierH?Y_H:Y_V, festY=papierH?Y_V:Y_H;
+      return{slug,x:LX0-i*26,y:eigen,ziel:ok?papY:festY,papY,lese,erg,ok,d,zust:"lauf",ben:0,benDauer:runde(1-0.4*s.health/100),fertig:null}})};
+    text()}
+  function text(){st.innerHTML=L.fig.map(f=>{const kl=f.ok?(f.erg==="klar"?"gut":"mittel"):"schlecht";
+    return "<div><b>"+SP[f.slug].name+"</b>: Lesewert "+kom(f.lese)+" gegen Tarnung "+L.tarn+" → <span class='"+kl+"'>"+(f.erg==="Grauzone"?"Grauzone, Glück "+(f.ok?"gehabt":"fehlt"):f.erg==="klar"?"klar erkannt":"getäuscht")+"</span>"+(f.ok?"":" · Prall, benommen "+kom(f.benDauer)+" s")+"</div>"}).join("")}
+  function warum(f){return "<b>A1 Trugwand.</b> Lesewert = 0,6 × Awareness + 0,4 × Intelligence = <b>"+kom(f.lese)+"</b>, Tarnung dieser Wand: <b>"+L.tarn+"</b>. "+
+    (f.erg==="klar"?"Mindestens 10 darüber: klar erkannt. Die Figur steuert ohne Tempoverlust die Papiertür an.":f.erg==="getäuscht"?"Mindestens 10 darunter: getäuscht. Die Figur rennt gegen die feste Tür, ist benommen (1,0 s, Health "+SP[f.slug].health+" verkürzt auf "+kom(f.benDauer)+" s) und nimmt danach die Papiertür.":"Abstand unter 10: Grauzone. Nur hier entscheidet Glück (dieselbe Glückszahl für Heim und Gast). Diesmal: "+(f.ok?"richtig geraten.":"falsch geraten, Prall."))}
+  function schritt(dt,t){if(!L)neu();L.t+=dt;
+    band(c,w);schild(c,WX-150,Y_H+2,"#8fc4ea",t);
+    // Wand: zwei Türen
+    const tuer=(y,papier)=>{const fl=papier&&!L.riss?(Math.floor(t*5)%2):0;
+      if(papier&&L.riss){px(c,WX-3,y-50,6,50,"#b8902a");px(c,WX-3,y-50,30,5,"#b8902a");px(c,WX+21,y-50,6,50,"#b8902a");px(c,WX+3,y-45,4,9,"#fff");px(c,WX+16,y-14,5,7,"#fff")}
+      else{px(c,WX-3,y-50,30,50,"#b8902a");px(c,WX,y-46+fl,24,44-fl,papier?"#fbf8ee":"#b9b3a0");px(c,WX,y-46+fl,24,2,papier?"#fff":"#d9d4c4");if(!papier){for(let k=0;k<4;k++){px(c,WX,y-36+k*11,24,2,"#7a7464");px(c,WX+(k%2?6:14),y-46+k*11,2,10,"#7a7464")}}else px(c,WX+4+fl*2,y-30,3,1,"#d9d4c4")}};
+    const hin=()=>tuer(Y_H,L.papierH),vor=()=>tuer(Y_V,!L.papierH);
+    px(c,WX+6,Y_H,10,Y_V-Y_H-50,"#b8902a");
+    const mal=[{o:Y_H-1,f:hin},{o:Y_V-1,f:vor}];
+    L.fig.forEach((f,i)=>{const v=tempo(f.slug);
+      if(f.zust==="lauf"){f.x+=v*dt;if(f.x>WX-150&&f.x<WX-20){const k=(f.x-(WX-150))/130;f.y+=(f.ziel-f.y)*Math.min(1,dt*5+k*0.08)}
+        if(f.x>=WX-14&&!f.durch){if(f.ok||f.y===f.papY&&L.riss){f.durch=true;if(!L.riss){L.riss=true;for(let k=0;k<14;k++)L.fetzen.push({x:WX+10,y:f.papY-10-k*3,vx:20+k*9,vy:-40+k*5,a:0})}}
+          else if(Math.abs(f.y-f.papY)<2&&L.riss){f.durch=true}else{f.zust="benommen";f.ben=f.benDauer;f.x=WX-18}}
+        if(f.x>LX1&&f.fertig===null)f.fertig=L.t}
+      else if(f.zust==="benommen"){f.ben-=dt;if(f.ben<=0){f.zust="umweg"}}
+      else if(f.zust==="umweg"){ // zum Loch (oder selbst durchs Papier)
+        const dy=f.papY-f.y;if(Math.abs(dy)>1.5){f.y+=Math.sign(dy)*Math.min(Math.abs(dy),v*0.7*dt);f.x=Math.max(WX-34,f.x-v*0.3*dt)}else{f.y=f.papY;f.zust="lauf";f.ok=true;if(!L.riss){L.riss=true}}}
+      mal.push({o:f.y+(f.x>WX+4?0.5:-2),f:()=>{const b=figur(c,f.slug,f.zust==="benommen"?"treffer-east":"walk-east",t,f.x,f.y,false,f.zust==="benommen"?9:14,skalaVon(f.slug));if(b){b.cv=cv;f.box=b}
+        if(f.zust==="benommen")sterne(c,f.x,f.y-58,t);else if(f.x>WX-190&&f.x<WX-20)zeichen(c,f.x,f.y-62,f.erg==="klar"?"auge":f.erg==="Grauzone"?"frage":"")}});
+    });
+    mal.sort((a,b)=>a.o-b.o).forEach(e=>e.f());
+    L.fetzen.forEach(p=>{p.a+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;if(p.a<1.2)px(c,p.x,p.y,3,2,"#fff")});
+    if(L.fig.every(f=>f.x>LX1+40)||L.t>16)neu();}
+  demos.push({cv,schritt,klick(mx,my){for(const f of L.fig){const b=f.box;if(b&&mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){zeig(f.slug,"Hindernis-Demo A1 Trugwand · Himmelsfeste",warum(f),["awareness","intelligence","health"]);return}}}});
+})();
+
+// Demo 1: Sperrblock
+(function(){
+  const cv=document.getElementById("d1"),c=cv.getContext("2d"),st=document.getElementById("s1");c.imageSmoothingEnabled=false;
+  const w=W("steppe"),BX=330,HART=60,HARTK=55;let L=null;
+  function neu(){L={t:0,fig:["hellvoice","grieving-colossus","glorpix"].map((slug,i)=>{const s=SP[slug],g=GROESSE[slug],hebel=Math.max(0,(g-5)*3),kraft=runde(0.7*s.power+0.3*s.stamina+hebel);
+    let weg,stufe;if(g<=2){weg="durchschlüpfen";stufe="sauber"}else if(kraft>=HART+10){weg="schieben";stufe="sauber"}else if(kraft>HART-10){weg="schieben";stufe="mühsam"}else{weg="klettern";stufe=s.dexterity>=HARTK+10?"sauber":s.dexterity>HARTK-10?"mühsam":"gescheitert"}
+    return{slug,x:LX0+(i===1?150:i===2?-110:0),y:i===1?Y_V:i===2?98:Y_H,bx:BX,by:i===2?3:0,kraft,hebel,g,weg,stufe,zust:"lauf",u:0}})};
+    st.innerHTML=L.fig.map(f=>"<div><b>"+SP[f.slug].name+"</b> (Größe "+f.g+"): "+(f.g<=2?"":"Schiebewert "+kom(f.kraft)+(f.hebel?" (Hebel +"+f.hebel+")":"")+" gegen "+HART+" → ")+(f.weg==="durchschlüpfen"?"<span class='gut'>passt unter der Schranke durch</span>":f.weg==="schieben"?"<span class='gut'>räumt den Block weg</span>":"<span class='schlecht'>zu schwach</span>, <span class='mittel'>klettert (Dexterity "+SP[f.slug].dexterity+", "+f.stufe+")</span>")+"</div>").join("")}
+  function warum(f){return "<b>B2 Sperrblock.</b> Größe "+f.g+" (Faktor "+kom(GFAKTOR[f.g])+"; Standard ist Größe 5 = 1,0). "+(f.g<=2?"":"Weg 1")+(f.g<=2?"":" schieben: 0,7 × Power + 0,3 × Stamina"+(f.hebel?" + Größen-Hebel "+f.hebel:"")+" = <b>"+kom(f.kraft)+"</b> gegen Härte "+HART+". ")+(f.weg==="durchschlüpfen"?"Die mittlere Bahn sperrt eine Schranke mit 30 Bildpunkten Durchlass. Größe 2 ist halb so hoch wie der Standard und läuft ohne Halt darunter durch; ab Größe 4 müsste man kriechen, ab Größe 8 außen herum. Klein sein hilft hier und kostet dort (Gegenwind, Gedränge).":f.weg==="schieben"?"Das reicht deutlich: Der Riese räumt den Block ohne Halt aus der Bahn. Dafür passt er nicht durch enge Türen und Kriechgänge; die Größe hilft hier und kostet dort.":"Mehr als 10 darunter: Schieben wäre gescheitert. Die Figur kennt ihre Stärken (Intelligence "+SP[f.slug].intelligence+") und wählt Weg 2, klettern über Dexterity "+SP[f.slug].dexterity+" gegen Härte "+HARTK+": "+f.stufe+", also langsamer, aber sicher drüber. Mehrere Wege zum Erfolg, wie in der Bibel verlangt.")}
+  function schritt(dt,t){if(!L)neu();L.t+=dt;band(c,w);schild(c,BX-140,Y_H+2,"#c9873a",t);
+    const mal=[];
+    L.fig.forEach(f=>{const v=tempo(f.slug);let hoch=0;
+      if(f.zust==="lauf"){f.x+=v*dt;if(f.x>=f.bx-26&&f.x<f.bx&&f.by===0){f.zust=f.weg;f.u=0}}
+      else if(f.zust==="schieben"){f.u+=dt;const vv=v*0.55;f.x+=vv*dt;f.bx=f.x+26;if(f.u>0.9){f.zust="lauf";f.by=1}}
+      else if(f.zust==="klettern"){const dauer=f.stufe==="sauber"?1.0:1.7;f.u+=dt/dauer;f.x=f.bx-26+f.u*58;hoch=Math.sin(Math.min(1,f.u)*Math.PI)*34;if(f.u>=1){f.zust="lauf";f.by=2}}
+      if(f.by===1)f.bxo=(f.bxo||0)+dt; // Block rutscht aus der Bahn
+      const off=f.by===1?Math.min(30,(f.bxo||0)*70):0, bx=f.bx+(f.by===1?Math.min(40,(f.bxo||0)*60):0), by=f.y+(f.y===Y_H?-off*0.6:off*0.6);
+      if(f.by===3){mal.push({o:f.y-1,f:()=>{px(c,BX-20,f.y-40,4,40,"#6a2c16");px(c,BX+16,f.y-40,4,40,"#6a2c16");px(c,BX-22,f.y-40,44,8,"#8a3b1e");px(c,BX-22,f.y-40,44,2,"#b8683a");for(let k=0;k<4;k++)px(c,BX-18+k*11,f.y-36,5,3,"#15110f")}})}
+      else mal.push({o:by+(f.by===1?-3:1),f:()=>{px(c,bx-16,by-34,32,34,"#8a3b1e");px(c,bx-16,by-34,32,5,"#b8683a");px(c,bx-16,by-34,4,34,"#6a2c16");px(c,bx-10,by-22,20,3,"#15110f");px(c,bx-10,by-12,20,3,"#15110f");px(c,bx+8,by-30,4,4,"#efe6d0")}});
+      mal.push({o:f.y+(f.zust==="klettern"?2:0),f:()=>{const b=figur(c,f.slug,"walk-east",t,f.x,f.y-hoch,false,f.zust==="klettern"?8:14,skalaVon(f.slug));if(b)f.box=b;if(f.zust==="schieben"&&Math.floor(t*10)%2)px(c,f.x-18,f.y-3,6,3,"#efe6d0")}});
+    });
+    mal.sort((a,b)=>a.o-b.o).forEach(e=>e.f());
+    if(L.fig.every(f=>f.x>LX1+40)||L.t>14)L=null;}
+  demos.push({cv,schritt,klick(mx,my){for(const f of L?L.fig:[]){const b=f.box;if(b&&mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){zeig(f.slug,"Hindernis-Demo B2 Sperrblock · Schädelsteppe · Größe "+f.g,warum(f),["power","stamina","dexterity"]);return}}}});
+})();
+
+// Demo 2: Schmalsteg
+(function(){
+  const cv=document.getElementById("d2"),c=cv.getContext("2d"),st=document.getElementById("s2");c.imageSmoothingEnabled=false;
+  const w=W("hoelle"),A=250,B=420,HART=55;let L=null;
+  function neu(){L={t:0,fig:["deadface","treantos"].map((slug,i)=>{const s=SP[slug],d=s.dexterity-HART,stufe=d>=10?"sauber":d>-10?"mühsam":"gescheitert";
+    return{slug,x:LX0-i*20,y:i?Y_V:Y_H,stufe,zust:"lauf",u:0,sturz:runde(1.5-0.5*s.determination/100)}})};
+    st.innerHTML=L.fig.map(f=>"<div><b>"+SP[f.slug].name+"</b>: Dexterity "+SP[f.slug].dexterity+" gegen Härte "+HART+" → "+(f.stufe==="sauber"?"<span class='gut'>läuft sauber drüber</span>":f.stufe==="mühsam"?"<span class='mittel'>balanciert langsam</span>":"<span class='schlecht'>kippt, Sturz "+kom(f.sturz)+" s, watet</span>")+"</div>").join("")}
+  function warum(f){const s=SP[f.slug];return "<b>C1 Schmalsteg.</b> Dexterity <b>"+s.dexterity+"</b> gegen Härte "+HART+". "+(f.stufe==="sauber"?"Mindestens 10 darüber: sauber, volles Tempo über den Steg.":"Mehr als 10 darunter: gescheitert. Die Figur kippt nach einem Drittel, fällt (Sturz 1,5 s, Determination "+s.determination+" verkürzt auf "+kom(f.sturz)+" s) und watet durch das Glutbett ans Ufer. Der sichere zweite Weg (auf allen vieren) wäre langsamer gewesen, aber ohne Sturz; ihn wählt, wer vorsichtig ist.")}
+  function schritt(dt,t){if(!L)neu();L.t+=dt;band(c,w,[A-6,B+6]);schild(c,A-110,Y_H+2,"#ff8a2a",t);
+    const mal=[];
+    [Y_H,Y_V].forEach(y=>mal.push({o:y-30,f:()=>{px(c,A-14,y-5,B-A+28,5,"#e8dcc0");px(c,A-14,y,B-A+28,2,"#8a7f68");for(let k=A;k<B;k+=22)px(c,k,y-5,2,5,"#8a7f68")}}));
+    L.fig.forEach(f=>{const v=tempo(f.slug);let tief=0,wack=0,art="walk-east";
+      if(f.zust==="lauf"){f.x+=v*dt*(f.x>A&&f.x<B&&f.stufe==="mühsam"?0.5:1);if(f.stufe==="gescheitert"&&f.x>A+(B-A)*0.33&&!f.war){f.zust="kippt";f.u=0;f.war=true}}
+      else if(f.zust==="kippt"){f.u+=dt;wack=Math.sin(f.u*22)*3;if(f.u>0.5){f.zust="sturz";f.u=0}}
+      else if(f.zust==="sturz"){f.u+=dt;tief=Math.min(16,f.u*60);art="treffer-east";if(f.u>f.sturz){f.zust="watet"}}
+      else if(f.zust==="watet"){tief=16;f.x+=v*0.45*dt;if(f.x>B+4){f.zust="lauf"}}
+      mal.push({o:f.y+(tief?-40:0),f:()=>{
+        if(tief){c.save();c.beginPath();c.rect(0,0,632,f.y+tief-6);c.clip()}
+        const b=figur(c,f.slug,art,t,f.x+wack,f.y+tief,false,art==="treffer-east"?9:14,skalaVon(f.slug));if(b)f.box=b;
+        if(tief){c.restore();px(c,f.x-14,f.y+tief-7,28,3,"#ffb040");if(Math.floor(t*8)%2)px(c,f.x-18,f.y+tief-11,4,4,"#f2d15c");else px(c,f.x+12,f.y+tief-12,4,4,"#f2d15c")}
+        if(f.zust==="kippt")zeichen(c,f.x,f.y-62,"frage")}});
+    });
+    mal.sort((a,b)=>a.o-b.o).forEach(e=>e.f());
+    if(L.fig.every(f=>f.x>LX1+40)||L.t>16)L=null;}
+  demos.push({cv,schritt,klick(mx,my){for(const f of L?L.fig:[]){const b=f.box;if(b&&mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){zeig(f.slug,"Hindernis-Demo C1 Schmalsteg · Höllenschlund",warum(f),["dexterity","determination"]);return}}}});
+})();
+demos.forEach(d=>d.cv.addEventListener("click",e=>{const b=d.cv.getBoundingClientRect();d.klick((e.clientX-b.left)*632/b.width,(e.clientY-b.top)*176/b.height)}));
+
+// ---------- Bühne einpassen, Schleife ----------
+const bue=document.getElementById("buehne");
+function pass(){const f=Math.min(innerWidth/1920,innerHeight/1080);bue.style.transform="scale("+f+")";bue.style.left=Math.round((innerWidth-1920*f)/2)+"px";bue.style.top=Math.round((innerHeight-1080*f)/2)+"px"}
+addEventListener("resize",pass);pass();
+// Bilder vorladen
+WELTEN.forEach(w=>lade(w.fig,"walk-east"));["akali","rustfire-golem","grieving-colossus","glorpix","hellvoice","deadface","treantos"].forEach(s=>{lade(s,"walk-east");lade(s,"treffer-east")});
+let alt=performance.now();
+function bild(jetzt){const dt=Math.min(0.05,(jetzt-alt)/1000);alt=jetzt;const t=jetzt/1000;
+  szenen.forEach(s=>maleWelt(s,t));demos.forEach(d=>d.schritt(dt,t));requestAnimationFrame(bild)}
+requestAnimationFrame(bild);
+window.__weltenMockup={szenen,demos};
+})();
+</script>
+</body>
+</html>

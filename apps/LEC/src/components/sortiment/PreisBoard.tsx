@@ -12,6 +12,8 @@ import { reportDaysOf, viewedButRarelyBought } from "@/lib/traffic/assess";
 import { angebotIsTask } from "@/lib/traffic/angebotCheck";
 import { formatEuroCents, formatPercent } from "@/lib/format";
 
+const LETZTER_VERKAUF_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
 /**
  * Preis-Board: die Ansicht "Kompakt" des Sortiments. Eine Frage je Zeile — steht der VK dort,
  * wo er bei heutigem Marktwert stehen sollte (25 % bis 33 % Deckungsbeitrag)? Alles andere
@@ -385,7 +387,7 @@ export function PreisBoard({ rows, dupGroups, sortKey, reversed, onSort, imageVe
                           <span className="bd-none">—</span>
                         );
                       const color = d <= 90 ? "var(--good)" : d <= 365 ? "var(--warn)" : "var(--crit)";
-                      const date = new Date(row.lastSoldAt as string).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+                      const date = LETZTER_VERKAUF_FMT.format(new Date(row.lastSoldAt as string));
                       return <span style={{ color }} title={`Letzter Verkauf am ${date}`}>{d === 0 ? "heute" : d === 1 ? "vor 1 Tag" : `vor ${d} Tagen`}</span>;
                     })()}
                   </td>

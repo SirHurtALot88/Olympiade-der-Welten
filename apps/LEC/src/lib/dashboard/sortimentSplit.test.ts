@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findDuplicateGroups } from "./board";
-import { hiddenSortimentRows, sortimentCounts, splitSortimentForClient } from "./sortimentSplit";
+import { hiddenSortimentRows, ruhendeSortimentRows, sortimentCounts, splitSortimentForClient } from "./sortimentSplit";
 import { taskCounts } from "./tasks";
 import type { SortimentRow } from "./viewModel";
 
@@ -35,17 +35,30 @@ describe("Sortiment-Zähler serverseitig (U2)", () => {
     expect(c.stockKnown).toBe(true);
   });
 
-  it("splittet in sichtbare und ausgeblendete Zeilen ohne Verlust", () => {
-    const { visible, counts } = splitSortimentForClient(rows);
+  it("splittet in sichtbare, ruhende (ausgelaufen ohne Bestand) und ausgeblendete Zeilen ohne Verlust", () => {
+    const { visible, counts, ruhend, dupGroups, tasks } = splitSortimentForClient(rows);
     const hidden = hiddenSortimentRows(rows);
-    expect(visible.map((r) => r.articleId)).toEqual(["a", "b", "c", "d"]);
+    const ruhende = ruhendeSortimentRows(rows);
+    expect(visible.map((r) => r.articleId)).toEqual(["a", "b", "d"]);
+    expect(ruhende.map((r) => r.articleId)).toEqual(["c"]);
     expect(hidden.map((r) => r.articleId)).toEqual(["e", "f"]);
-    expect(visible.length + hidden.length).toBe(rows.length);
+    expect(visible.length + ruhende.length + hidden.length).toBe(rows.length);
+    expect(ruhend).toBe(1);
     expect(counts.hidden).toBe(hidden.length);
+    // Doppelte und Aufgaben-Zähler vom Server: über alle nicht ausgeblendeten Zeilen, wie vorher im Browser
+    const shown = rows.filter((r) => !r.hidden);
+    const dupAll = findDuplicateGroups(shown);
+    expect(dupGroups).toEqual(Object.fromEntries(dupAll));
+    expect(tasks).toEqual(taskCounts(shown, new Set(dupAll.keys())));
+  });
+
+  it("ausgelaufen MIT Bestand, markiert oder mit Maßnahme bleibt sichtbar", () => {
+    const r = [row("g", { active: false, stock: 2 }), row("h", { active: false, delistMarkedAt: "2026-12-01" } as Partial<SortimentRow>), row("i", { active: false, lifecycle: { x: 1 } as never })];
+    expect(splitSortimentForClient(r).visible.map((x) => x.articleId)).toEqual(["g", "h", "i"]);
   });
 
   it("Doppelte und Aufgaben-Zähler ändern sich ohne die ausgeblendeten Zeilen nicht", () => {
-    const { visible } = splitSortimentForClient(rows);
+    const visible = rows.filter((r) => !r.hidden);
     const dupAll = findDuplicateGroups(rows);
     const dupVisible = findDuplicateGroups(visible);
     expect([...dupVisible]).toEqual([...dupAll]);

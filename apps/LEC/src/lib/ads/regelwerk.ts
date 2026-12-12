@@ -117,13 +117,18 @@ export interface Zielspanne {
   ohneZahlen: boolean;
 }
 
-/** Mindestsatz für Ladenhüter, auch wenn der DB weniger trägt. */
-export const LADENHUETER_MIN = 10;
-
-/** Obergrenze für Ladenhüter: die Anzeige frisst höchstens den ganzen DB II vor Anzeigen, aber nie unter 10 % und nie über 15 %; ohne EK 15 %. */
-export function ladenhueterDeckel(db: number | null, price: number | null): number {
-  if (db === null || price === null || !(price > 0)) return REGEL_MAX;
-  return Math.min(REGEL_MAX, Math.max(LADENHUETER_MIN, Math.floor((db / price) * 1000) / 10));
+/**
+ * Obergrenze für Ladenhüter (Chris 12.12.2026, freigegeben: „Ladenhüter mit mehr Werbung zu verkaufen und da bis 15 % zu gehen, ist für mich
+ * fein … dann soll er einfach nur raus“; Preis senken kostet mehr): ohne Deckel beim Deckungsbeitrag, das gebundene Geld wird frei.
+ * Aber Vorsicht bei teuren Karten (Chris: „dann können wir ja 6, 7, 8 % verlieren, was ziemlich viel ist, wenn der Artikel 60 € kostet“):
+ * ab 30 € höchstens 13 %, ab 60 € höchstens 11 %.
+ */
+export const LADENHUETER_TEUER_AB = 30;
+export const LADENHUETER_SEHR_TEUER_AB = 60;
+export function ladenhueterDeckel(price: number | null): number {
+  if (price !== null && price >= LADENHUETER_SEHR_TEUER_AB) return 11;
+  if (price !== null && price >= LADENHUETER_TEUER_AB) return 13;
+  return REGEL_MAX;
 }
 
 /** Verkäufe je 30 Tage aus dem 90-Tage-Bericht (organisch + Anzeige). */
@@ -162,10 +167,11 @@ export function zielspanne(a: RegelArtikel): Zielspanne {
     stufe = "normal";
   }
   const info = STUFEN[stufe];
-  // Ladenhüter (Chris 12.12.2026: „müssten die dann ja alle höher sein“): Deckel beim ganzen DB statt bei 35 %, nie unter 10 %.
-  const obergrenze = stufe === "ladenhueter" ? ladenhueterDeckel(a.dbBeforeAds, a.price) : adCap(a.dbBeforeAds, a.price);
+  // Ladenhüter (Chris 12.12.2026): bis 15 %, ohne Deckel beim DB, teure Karten vorsichtiger.
+  const obergrenze = stufe === "ladenhueter" ? ladenhueterDeckel(a.price) : adCap(a.dbBeforeAds, a.price);
   const dbBekannt = a.dbBeforeAds !== null && a.price !== null;
-  const margeTraegt = dbBekannt && obergrenze >= info.spanne.min - 1e-9;
+  // Ladenhüter: Anheben ist freigegeben, auch ohne EK (Chris 12.12.2026).
+  const margeTraegt = stufe === "ladenhueter" || (dbBekannt && obergrenze >= info.spanne.min - 1e-9);
   const max = Math.max(REGEL_MIN, Math.min(info.spanne.max, obergrenze));
   const min = Math.max(REGEL_MIN, Math.min(info.spanne.min, max));
   return { stufe, label: info.label, organischerAnteil: anteil, verkaufJe30: je30 === null ? null : round2(je30), tabelle: info.spanne, obergrenze, min, max, margeTraegt, ohneZahlen };
@@ -285,6 +291,10 @@ export function bewerte(a: Aenderung, wochenVorher: WocheZahlen[], wochenNachher
   // Wenig Verkauf (Chris' Karten verkaufen oft 1–2× im Monat): unter 3 erwarteten Stück in 2 Wochen entscheidet ein einzelner Verkauf
   // nicht über „zurück“. Dann zählt nur ein klarer Impressions-Einbruch, sonst wird gehalten und weiter beobachtet.
   if (erwartet < BEWERTUNG_MIN_STUECK && nachher < BEWERTUNG_MIN_STUECK) {
+    // Angehoben, deutlich mehr gesehen, trotzdem kein Verkauf (Chris 12.12.2026: „wenn die ultra viele Klicks kriegen, aber nicht gekauft
+    // werden, … liegt es am Preis oder die Leute sind nicht interessiert … dann kannst du ruhig wieder runterregeln“): zurück.
+    if (angehoben && nachher < 1e-9 && impVer !== null && impVer >= BEWERTUNG_IMPRESSIONEN_EINBRUCH * 100)
+      return { ...base, entscheidung: "zurück", grund: `angehoben, Impressions ${signed(impVer, 0)} %, aber kein Verkauf: liegt eher am Preis oder Interesse, ${nettoTxt}` };
     if (impVer !== null && impVer < -BEWERTUNG_IMPRESSIONEN_EINBRUCH * 100 && !angehoben)
       return { ...base, entscheidung: "zurück", grund: `wenig Verkauf, aber Impressions ${signed(impVer, 0)} %: Sichtbarkeit bricht ein, ${nettoTxt}` };
     return { ...base, entscheidung: "halten", grund: `zu wenig Verkauf für ein Urteil (${nf(erwartet / 2, 1)} erwartet/Woche), Impressions ${impVer === null ? "unbekannt" : `${signed(impVer, 0)} %`}; weiter beobachten` };

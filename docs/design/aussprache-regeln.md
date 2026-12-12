@@ -1,6 +1,6 @@
 # Aussprache der Namen für die Kommentatoren-Stimmen
 
-Stand 12.12. (Chris' Entscheidungen vom 12.12.). Lexikon: `data/kommentar/aussprache-lexikon.json` (Priorität 1: 439 Spielernamen der 32 Kader und 32 Teamnamen). Fertige Rufe: `public/audio/kommentar/namen/` mit `index.json`.
+Stand 12.12. (Chris' Entscheidungen vom 12.12.). Lexikon: `data/kommentar/aussprache-lexikon.json` (alle 3.016 Namen: Priorität 1 = 439 Spielernamen der 32 Kader und 32 Teamnamen, Priorität 2 = 2.545 Namen aus Markt und Pool). Fertige Rufe: `public/audio/kommentar/namen/` mit `index.json`.
 
 ## Grundregel
 
@@ -43,13 +43,27 @@ Bindestrich nur, wo Betonung oder zwei getrennte Vokale es brauchen (Jau-ren-wo)
 
 ## Stimmen und Aufnahme
 
-- Fish Audio, Modell `s3-pro-free`. Pro Name und Stimme zwei Fassungen: `ruhig` (Text `{name}.`) und `ruf` (Text `(excited) {name}!`, prosody speed 1.15).
+- Fish Audio, Modell `s3-pro-free` (0 €). Wortlaut ist nur der Name, Stimmung kommt über Emotionsmarken.
+- **Gorrak Schädelspalter (neu, Chris 12.12.):** Modell `f389411d1f424002b029075e2d9925a5` („Orc Warlock“), **ohne jeden Filter**. Die frühere Stimme `3b0b5d83…` samt Ork-Filterkette entfällt, alle Gorrak-Dateien sind neu eingesprochen.
 - **Vex Nightshade:** Modell `d056e4cabd094165b66a1acd65e00cc0`, ohne Filter.
-- **Gorrak Schädelspalter:** Modell `3b0b5d834e134b5ab7460ebb7676c72e` („Stoic Orc Warrior“), **immer mit Ork-Filter** (ffmpeg):
 
-```
-rubberband=pitch=0.8706,volume=2.0,asoftclip=type=tanh,volume=0.6,equalizer=f=140:t=q:w=1:g=3,alimiter=limit=0.9
-```
+## Stimmungen
 
-- Ablage klein: mono, Opus in .ogg (`-c:a libopus -b:a 32k -ac 1`), Stille am Anfang und Ende gekürzt (`silenceremove`).
-- Pfad `public/audio/kommentar/namen/<gorrak|vex>/<slug>-<ruhig|ruf>.ogg`; Slug = Name klein, ASCII, Bindestriche (ä wird ae, & wird und).
+| Stimmung | Text | Wer |
+|---|---|---|
+| `ruhig` | `{name}.` | alle |
+| `ruf` | `(excited) {name}!`, Tempo 1,15 | alle |
+| `spott` | `(sarcastic) {name}.` | alle (Teams, Kader, Pool) |
+| `wuetend` | `(angry) {name}!` | nur Teams |
+| `enttaeuscht` | `(sad) {name}…` | nur Teams |
+
+Teams haben je Stimme 5 Fassungen (die Teamnamen hört man oft), Spieler 3.
+
+**Wirkung der Marken** (Vorprobe an Black Panthers, Cold Steel, Golden Gladiators, Vex, ffmpeg): `(angry)` ist kürzer (bis 0,3 s) und im Mittel 1 bis 7 dB lauter als `ruhig`, die Spitze liegt bis 12 dB höher; `(sarcastic)` ist bis 0,3 s länger und gedehnt; `(sad)` ist 3 bis 5 dB leiser; `(excited)` ist kürzer und bis 7 dB lauter. Die Alternativen `(contemptuous)` und `(disappointed)` wirkten nicht stärker als `(sarcastic)` und `(sad)`, daher bleiben die ersten Marken. Bei einzelnen sehr kurzen Wörtern ist der Unterschied klein, bei Teamnamen deutlich hörbar.
+
+## Ablage
+
+- **PR-Ordner** `public/audio/kommentar/namen/<gorrak|vex>/<slug>-<stimmung>.ogg`: Teams (5 Stimmungen) und Kader Priorität 1 (ruhig, ruf, spott), mono Opus 32 kbit/s, Stille vorn und hinten gekürzt. Obergrenze 90 MB (Stand 26 MB). `index.json` führt alle 3.016 Namen; Priorität-2-Namen tragen nur `pool: true`.
+- **Pool (Priorität 2)** liegt nicht im PR, sondern auf dem Daten-Branch `kommentar-audio-pool` (orphan, gleiche Ordnerstruktur, `index-pool.json`, 32 kbit/s, ruhig, ruf, spott). Er wird später über GitHub auf die externe Platte des Servers geholt.
+- Slug = Name klein, ASCII, Bindestriche (ä wird ae, & wird und).
+- Priorität 2 wurde nach derselben Regel eingeordnet: 1.254 `original`, 1.291 `sprechtext` (maschinell nach den Umschreibregeln, nicht von Hand gehört; Th wird s, v wird w, z wird s, Ae wird ei).

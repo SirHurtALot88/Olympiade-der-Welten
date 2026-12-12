@@ -18,14 +18,14 @@ import {
 import { formatEuro, formatEuroCents, formatPercent } from "@/lib/format";
 import { AppShell } from "@/components/shell/AppShell";
 import { PreisBoard } from "./PreisBoard";
-import { TASKS, isTaskKey, matchesTask, taskCounts, type ReportHint, type TaskKey } from "@/lib/dashboard/tasks";
+import { TASKS, isTaskKey, matchesTask, type ReportHint, type TaskKey } from "@/lib/dashboard/tasks";
 import { KapitalPanel } from "./KapitalPanel";
 import type { SortimentCounts } from "@/lib/dashboard/sortimentSplit";
 import { ArtikelDetail } from "./ArtikelDetail";
 import { daysSince } from "./PreisBoard";
 import { PreisUeberblick, type BandPoint, type ClassPick } from "./PreisUeberblick";
 import { KARTENART_FARBE, ORDNER, type Kartenart } from "@/lib/market/kartenart";
-import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, findDuplicateGroups, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
+import { BOARD_SORT_LABEL, DEFAULT_BOARD_SORT, sortBoard, type BoardSortKey } from "@/lib/dashboard/board";
 import { useColumnWidths, type ColumnDef } from "@/components/table/useColumnWidths";
 import { ResizableColgroup, ResizableThead, ResetColumnsButton } from "@/components/table/ResizableTable";
 import { MicroVelocity, Corridor, STATUS_PILL, statusPill } from "@/components/sortiment/preisAnzeige";
@@ -148,6 +148,11 @@ interface Props {
   rows: SortimentRow[];
   /** Zähler, die früher im Browser über ALLE Zeilen gebildet wurden (jetzt auf dem Server, damit sie gleich bleiben). */
   serverCounts: SortimentCounts;
+  /** Doppelte und Aufgaben-Zähler über alle nicht ausgeblendeten Zeilen, auch die ruhenden, die erst bei Bedarf nachkommen. */
+  serverDupGroups: Record<string, string>;
+  serverTasks: Record<TaskKey, number>;
+  /** Ausgelaufene ohne Bestand: kommen erst mit „Ausgelaufene“ oder per Direktlink (/api/sortiment-hidden?teil=ruhend). */
+  ruhendCount: number;
   totalCount: number;
   activeCount: number;
   discontinuedCount: number;
@@ -210,7 +215,7 @@ function sortValue(row: SortimentRow, colId: ColId, window: SaleWindowKey): numb
   }
 }
 
-export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
+export function SortimentPage({ rows: visibleRows, serverCounts, serverDupGroups, serverTasks, ruhendCount, totalCount, activeCount, discontinuedCount, ladenhueterCount, imageVersions, band, reportHint }: Props) {
   const [preview, setPreview] = useState<{ src: string; x: number; y: number } | null>(null);
   const searchParams0 = useSearchParams();
   // Weitere Filter stehen als kommagetrennte Flags in der Adresse, damit Neuladen und Zurueck sie behalten.
@@ -222,11 +227,21 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   const hiddenCurrent = hiddenLoaded && hiddenLoaded.base === visibleRows ? hiddenLoaded : null;
   const hiddenRows = hiddenCurrent?.rows ?? null;
   const hiddenError = hiddenCurrent?.error ?? false;
+  // Ruhende Zeilen (ausgelaufen, ohne Bestand) genauso: erst mit „Ausgelaufene“ oder per Direktlink (Chris 12.12.2026, schnelleres erstes Laden).
+  const [ruhendLoaded, setRuhendLoaded] = useState<{ base: SortimentRow[]; rows: SortimentRow[] | null; error: boolean } | null>(null);
+  const ruhendCurrent = ruhendLoaded && ruhendLoaded.base === visibleRows ? ruhendLoaded : null;
+  const ruhendRows = ruhendCurrent?.rows ?? null;
+  const ruhendError = ruhendCurrent?.error ?? false;
   const rows = useMemo(() => {
-    if (!hiddenRows) return visibleRows;
+    if (!hiddenRows && !ruhendRows) return visibleRows;
     const have = new Set(visibleRows.map((r) => r.articleId));
-    return [...visibleRows, ...hiddenRows.filter((r) => !have.has(r.articleId))];
-  }, [visibleRows, hiddenRows]);
+    const extra = [...(ruhendRows ?? []), ...(hiddenRows ?? [])].filter((r) => {
+      if (have.has(r.articleId)) return false;
+      have.add(r.articleId);
+      return true;
+    });
+    return [...visibleRows, ...extra];
+  }, [visibleRows, hiddenRows, ruhendRows]);
   const detailRow = useMemo(() => (detailId ? rows.find((r) => r.articleId === detailId) ?? null : null), [detailId, rows]);
   const router = useRouter();
   const pathname = usePathname();
@@ -273,7 +288,8 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
   // Unstimmige Verkaufsfenster (S3): ein längeres Fenster war kleiner als ein kürzeres und wurde durch das kürzere ersetzt – Spur zu Zuordnungsfehlern.
   const [onlyWindowsFixed, setOnlyWindowsFixed] = useState(initialFlags.has("fensterfix"));
   const windowsFixedCount = useMemo(() => rows.filter((r) => r.windowsFixed === true && !r.hidden).length, [rows]);
-  const dupGroups = useMemo(() => findDuplicateGroups(rows), [rows]);
+  // Doppelte über ALLE nicht ausgeblendeten Zeilen (auch die ruhenden, die noch nicht geladen sind): vom Server.
+  const dupGroups = useMemo(() => new Map(Object.entries(serverDupGroups)), [serverDupGroups]);
   // Aufgaben-Reiter (Tagesgeschaeft): fester Filter mit Zaehler, per ?aufgabe=... aufrufbar
   const [task, setTask] = useState<TaskKey>(() => {
     const v = searchParams0.get("aufgabe");
@@ -281,7 +297,7 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     return isTaskKey(v) ? v : initialFlags.has("nachbestellen") ? "nachbestellen" : "alle";
   });
   const dupIds = useMemo(() => new Set(dupGroups.keys()), [dupGroups]);
-  const counts = useMemo(() => taskCounts(rows, dupIds), [rows, dupIds]);
+  const counts = serverTasks;
   // Auswahl und Vormerkung (nur Markierung in LEC; bei eBay passiert nichts)
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [markedLocal, setMarkedLocal] = useState<Map<string, boolean>>(new Map());
@@ -363,6 +379,19 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
     };
   }, [needHidden, hiddenRows, hiddenError, visibleRows]);
   const hiddenLoading = needHidden && hiddenRows === null && !hiddenError;
+  const needRuhend = ruhendCount > 0 && (showDiscontinued || (detailId !== null && !visibleRows.some((r) => r.articleId === detailId)));
+  useEffect(() => {
+    if (!needRuhend || ruhendRows !== null || ruhendError) return;
+    let alive = true;
+    fetch("/api/sortiment-hidden?teil=ruhend")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { rows: SortimentRow[] }) => alive && setRuhendLoaded({ base: visibleRows, rows: d.rows, error: false }))
+      .catch(() => alive && setRuhendLoaded({ base: visibleRows, rows: null, error: true }));
+    return () => {
+      alive = false;
+    };
+  }, [needRuhend, ruhendRows, ruhendError, visibleRows]);
+  const ruhendLoading = needRuhend && ruhendRows === null && !ruhendError;
   // Standard: nur Artikel mit Bestand (Chris, 14.10.). Ist im ganzen Sortiment gar kein Bestand bekannt
   // (Artikelstamm nicht importiert), wird nicht gefiltert, sonst bliebe die Liste leer.
   const [showNoStock, setShowNoStock] = useState(initialFlags.has("ohnebestand"));
@@ -939,6 +968,12 @@ export function SortimentPage({ rows: visibleRows, serverCounts, totalCount, act
             </span>
           </div>
           {hiddenLoading && <p className="muted" role="status" style={{ margin: "0 0 8px", fontSize: 12.5 }}>Ausgeblendete Artikel werden geladen …</p>}
+          {ruhendLoading && <p className="muted" role="status" style={{ margin: "0 0 8px", fontSize: 12.5 }}>Ausgelaufene Artikel werden geladen …</p>}
+          {ruhendError && (
+            <p className="muted" role="alert" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--crit)" }}>
+              Ausgelaufene Artikel konnten nicht geladen werden. Bitte die Seite neu laden.
+            </p>
+          )}
           {hiddenError && (
             <p className="muted" role="alert" style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--crit)" }}>
               Die ausgeblendeten Artikel konnten nicht geladen werden.{" "}
