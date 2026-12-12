@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { dbSignature } from "../db/signature";
 import { computeMarketTargetRange } from "../pricing/costEngine";
 import type { CostSettingsValues } from "../pricing/costSettings";
-import { loadArticleAggregates } from "./queries";
+import { loadArticleAggregates, type ArticleAggregatesResult } from "./queries";
 import { buildFullSortiment, classifyArticles, shopVolumeFromAggregates, type ArticleAggregate, type SortimentRow } from "./viewModel";
 
 /**
@@ -21,6 +21,8 @@ export interface SortimentData {
   imageVersions: Record<string, string>;
   /** Zielband für das Streudiagramm. */
   band: BandPoint[];
+  /** Laufende eBay-Gebührenaktion (für „Gewinn heute“), null = keine. */
+  promo?: ArticleAggregatesResult["promo"];
 }
 
 export const MAX_AGE_MS = 5 * 60_000;
@@ -41,7 +43,7 @@ export async function computeSortimentData(prisma: PrismaClient): Promise<Sortim
   const withImage = await prisma.article.findMany({ where: { imageFile: { not: null } }, select: { id: true, imageGuid: true } });
   const imageVersions: Record<string, string> = {};
   for (const a of withImage) imageVersions[a.id] = a.imageGuid ?? "1";
-  return { aggregates, costSettings, rows, imageVersions, band };
+  return { aggregates, costSettings, rows, imageVersions, band, promo };
 }
 
 /**
@@ -112,13 +114,22 @@ export function createSortimentCache(compute: () => Promise<SortimentData>, sign
 }
 
 declare global {
-  var __lecSortimentCache: ReturnType<typeof createSortimentCache> | undefined;
+  var __lecSortimentCache: { veraltet(): void } | undefined;
+  /** Ein Speicher je Datenbank-Verbindung (in der App genau eine; Tests legen je Test eine eigene Datenbank an). */
+  var __lecSortimentCaches: Map<PrismaClient, ReturnType<typeof createSortimentCache>> | undefined;
 }
 
 /** Sortiment-Daten für Sortiment und Bestellungen, gemeinsam zwischengespeichert. */
 export function loadSortimentCached(prisma: PrismaClient): Promise<SortimentData> {
-  globalThis.__lecSortimentCache ??= createSortimentCache(() => computeSortimentData(prisma), () => dbSignature(), Date.now, MAX_AGE_MS, SORTIMENT_HOECHSTENS_ALT_MS);
-  return globalThis.__lecSortimentCache.get();
+  const alle = (globalThis.__lecSortimentCaches ??= new Map());
+  // Über den globalen Namen erreichen auch Module ohne Import (Kostensätze speichern) alle Speicher.
+  globalThis.__lecSortimentCache ??= { veraltet: () => alle.forEach((c) => c.veraltet()) };
+  let c = alle.get(prisma);
+  if (!c) {
+    c = createSortimentCache(() => computeSortimentData(prisma), () => dbSignature(), Date.now, MAX_AGE_MS, SORTIMENT_HOECHSTENS_ALT_MS);
+    alle.set(prisma, c);
+  }
+  return c.get();
 }
 
 /** So alt darf der Stand höchstens sein, den Seiten nach einer Hintergrund-Änderung sofort zeigen (während neu gerechnet wird). */
@@ -136,4 +147,14 @@ export function sortimentVeraltet(): void {
 export function revalidiere(pfad: string, typ?: "layout" | "page"): void {
   sortimentVeraltet();
   revalidatePath(pfad, typ);
+}
+
+/**
+ * Artikel-Daten aller Seiten aus demselben Zwischenspeicher wie Sortiment und Heute (Chris 09.12.: „Ladezeiten auf allen LEC-Seiten
+ * verbessern“): Dashboard, Finanzen, Anzeigen, Einstellungen und Tests luden bisher bei jedem Aufruf alle Artikel neu. Gleiche Form wie
+ * `loadArticleAggregates`; die Objekte sind geteilt, also nicht verändern.
+ */
+export async function loadArticleAggregatesCached(prisma: PrismaClient, opts: { includeHidden?: boolean } = {}): Promise<ArticleAggregatesResult> {
+  const d = await loadSortimentCached(prisma);
+  return { aggregates: opts.includeHidden ? d.aggregates : d.aggregates.filter((a) => !a.hidden), allAggregates: d.aggregates, costSettings: d.costSettings, promo: d.promo ?? null };
 }

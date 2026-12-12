@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { adFeePerUnit, dbBeforeAds } from "../ads/economics";
 import { currentRate, loadRateHistory, setTestRates } from "../ads/rates";
-import { loadArticleAggregates } from "../dashboard/queries";
+import { loadArticleAggregatesCached } from "../dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "../dashboard/viewModel";
 import { dayKey } from "../orders/days";
 import { evaluateTest, type TestEvaluation, type TestSale } from "./evaluate";
@@ -67,7 +67,7 @@ export async function articlesInRunningTests(prisma: PrismaClient): Promise<Set<
 export async function startHonesty(prisma: PrismaClient, now: Date = new Date()): Promise<ExperimentView> {
   const running = await prisma.experiment.findFirst({ where: { kind: HONESTY_KIND, status: "laufend" } });
   if (running) throw new Error("Die Ehrlichkeitsprobe läuft schon.");
-  const { aggregates } = await loadArticleAggregates(prisma);
+  const { aggregates } = await loadArticleAggregatesCached(prisma);
   const sales = await prisma.sale.groupBy({ by: ["articleId"], where: { soldAt: { gte: new Date(now.getTime() - 90 * DAY) } }, _sum: { qty: true } });
   const sold = new Map(sales.map((s) => [s.articleId, s._sum.qty ?? 0]));
   const renner = pickRenner(
@@ -100,7 +100,7 @@ export async function startHonesty(prisma: PrismaClient, now: Date = new Date())
 export async function evaluateExperiment(prisma: PrismaClient, e: ExperimentView, now: Date = new Date()): Promise<TestEvaluation> {
   const to = new Date(Math.min(now.getTime(), e.endsAt.getTime()));
   const len = to.getTime() - e.startedAt.getTime();
-  const { allAggregates, costSettings } = await loadArticleAggregates(prisma, { includeHidden: true });
+  const { allAggregates, costSettings } = await loadArticleAggregatesCached(prisma, { includeHidden: true });
   const shop = shopVolumeFromAggregates(allAggregates, costSettings);
   const info = new Map(allAggregates.map((a) => [a.articleId, a]));
   const ids = [...e.groupA, ...e.groupB];

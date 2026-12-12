@@ -320,6 +320,8 @@ export async function saveCostSettings(
   prisma: PrismaClient,
   values: CostSettingsValues
 ): Promise<CostSettingsValues & { id: string; version: number; active: boolean; createdAt: Date }> {
+  // Kostensätze ändern jede Zeile: der gemeinsame Sortiment-Speicher rechnet danach frisch (ohne Import, sonst Kreisbezug).
+  (globalThis as { __lecSortimentCache?: { veraltet(): void } }).__lecSortimentCache?.veraltet();
   const maxVersion = await prisma.costSettings.aggregate({ _max: { version: true } });
   const nextVersion = (maxVersion._max.version ?? 0) + 1;
   // `umsatzsteuer` (Laufzeit-Regel) und `adFeeRate` (Einstellung `ebayAds`) sind keine Prisma-Felder: nie in die Datenbank schreiben.
