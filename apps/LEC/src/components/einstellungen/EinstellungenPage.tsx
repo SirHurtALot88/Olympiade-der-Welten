@@ -11,6 +11,7 @@ import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
 import { ImageSyncCard } from "./ImageSyncCard";
 import { BillbeeSyncCard } from "./BillbeeSyncCard";
 import { EbayApiCard } from "./EbayApiCard";
+import { KampagnenCheckCard } from "./KampagnenCheckCard";
 import { MeldungenCard } from "./MeldungenCard";
 import { WidgetCard } from "./WidgetCard";
 import { AktualisierenCard } from "./AktualisierenCard";
@@ -338,6 +339,7 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
           <BillbeeSyncCard />
 
           <EbayApiCard />
+          <KampagnenCheckCard />
 
           <AktualisierenCard />
 
