@@ -232,11 +232,27 @@ async function wunschliste(steamid: string): Promise<WunschItem[]> {
 }
 
 const cache = new Map<string, { am: number; erg: ForecastErgebnis }>();
+/* Laufende Abrufe je Profil: kommen zwei Anfragen gleichzeitig (Seite + Hintergrundlauf), holt nur eine bei Steam. */
+const laufend = new Map<string, Promise<ForecastErgebnis>>();
+
+/** Liegt für dieses Profil ein frischer Forecast im Arbeitsspeicher (nach einem Neustart nicht)? */
+export function forecastFrisch(steamEingabe: string): boolean {
+  const c = cache.get(steamEingabe.trim());
+  return !!c && Date.now() - c.am < TTL_MS;
+}
 
 export async function forecast(steamEingabe: string, neu = false): Promise<ForecastErgebnis> {
   const key = steamEingabe.trim();
   const c = cache.get(key);
   if (!neu && c && Date.now() - c.am < TTL_MS) return c.erg;
+  const l = laufend.get(key);
+  if (l) return l;
+  const p = forecastHolen(key, c).finally(() => laufend.delete(key));
+  laufend.set(key, p);
+  return p;
+}
+
+async function forecastHolen(key: string, c: { am: number; erg: ForecastErgebnis } | undefined): Promise<ForecastErgebnis> {
 
   const tags = await tagMap();
   const seiten = [0, 50, 100, 150];
