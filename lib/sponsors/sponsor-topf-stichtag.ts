@@ -13,7 +13,10 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamSponsorContract, getTeamSponsorOffers } from "@/lib/sponsor/sponsor-offer-read";
-import { gueltigerSponsorStempel, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { einnahmenFaktorAktiv, gueltigerSponsorStempel, istTopfVersion, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { SPONSOR_STERNE } from "@/lib/sponsors/sponsor-sterne-modell";
+import { kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
+import { rufFuer, stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { SPONSOR_TOPF, berechneTopf, richtwertSaison1, type TopfErgebnis } from "@/lib/sponsors/sponsor-topf-modell";
 import { berechneTopfLive, sammleTopfEingabe } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { rechneTopfLive, teamStandenAusLive } from "@/lib/sponsors/sponsor-topf-buchung";
@@ -36,27 +39,45 @@ export function berechneVorlaeufig(gameState: GameState): SponsorTopfVorlaeufig 
   const n = Math.max(1, teamsRoh.length);
   // Ohne Kader (Neues Spiel vor dem Draft) rechnet der Kader-Ersatz mit dem Richtwert, sonst saehe die KI im Draft einen Topf ohne Ersatz.
   const ohneKader = teamsRoh.every((t) => !(t.kaderwert > 0));
+  // STERNE: ohne Vertrag rechnet der Plan des Ziel-Bonus mit der eigenen Ruf-Stufe (das mittlere Angebot), damit der vorlaeufige Grundbetrag
+  // nicht um die Ziel-Reserve zu hoch liegt.
+  const ruf = sponsorSterneAktiv(gameState) ? rufFuer(gameState) : null;
+  // Unter "sterne" ist der vorlaeufige Grundbetrag der Betrag VOR dem Sternfaktor und vor dem Wagniszuschlag (Sternfaktor 1, Wagnis 1, egal ob schon
+  // unterschrieben): jede Anzeige und Planung multipliziert ihn mit dem Sternfaktor der Marke (`sterneAngebotRechnung`, vorlaeufiger Stand).
+  const sterneNeutral = (t: (typeof teamsRoh)[number]) =>
+    ruf ? { passungRoh: 1, wagnis: 1, zielReserve: SPONSOR_STERNE.zielPlan * SPONSOR_STERNE.stufen[ruf[t.teamId]?.stufe ?? 3].zielMax } : {};
   const teams = teamsRoh.map((t) => ({
     ...t,
     kosten: vorjahr != null ? vorjahr / n + t.planEinnahmen : SPONSOR_TOPF.richtwertKostenSaison1,
     kaderwert: ohneKader ? SPONSOR_TOPF.richtwertKaderwert : t.kaderwert,
+    ...sterneNeutral(t),
   }));
   // Die Rueckkopplung kennt die Abweichung des Liga-Werts erst am Stichtag: vorlaeufig gilt nur die bisher angewandte Korrektur.
   const wertKorrektur = gueltigerSponsorStempel(gameState)?.ligaWertKorrektur ?? 0;
+  if (einnahmenFaktorAktiv(gameState)) {
+    // LIGA-FAKTOR (07.12.): ohne Bremse; ohne Kader (vor dem Draft) mit dem gemessenen Richtwert der Kosten je Team, sonst mit den heutigen Kosten.
+    const tAlle = teamsRoh.map((t) => ({ ...t, ...sterneNeutral(t), ...(ohneKader ? { kosten: SPONSOR_TOPF.richtwertKostenLigaFaktor, kaderwert: 0 } : {}) }));
+    const roh = berechneTopf({ ...sammlung.eingabe, teams: tAlle, ohneBremse: true, wertKorrektur: 0, zusage: undefined });
+    return { topf: roh.topf, grund: Object.fromEntries(Object.values(roh.teams).map((x) => [x.teamId, x.grundbetrag])) };
+  }
   if (sammlung.eingabe.ohneBremse) {
     // Erste Topf-Saison nach dem alten System: keine Bremse, vorlaeufig gelten die heutigen Kosten (kein Bezug zur Vorsaison).
-    const roh = berechneTopf({ ...sammlung.eingabe, wertKorrektur, zusage: undefined });
+    const roh = berechneTopf({ ...sammlung.eingabe, teams: teamsRoh.map((t) => ({ ...t, ...sterneNeutral(t) })), wertKorrektur, zusage: undefined });
     return { topf: roh.topf, grund: Object.fromEntries(Object.values(roh.teams).map((x) => [x.teamId, x.grundbetrag])) };
   }
   const e: TopfErgebnis = berechneTopf({ ...sammlung.eingabe, teams, betriebsteilVorjahr: vor, wertKorrektur, zusage: undefined });
   return { topf: e.topf, grund: Object.fromEntries(Object.values(e.teams).map((t) => [t.teamId, t.grundbetrag])) };
 }
 
-/** Schreibt die Vorab-Zusage in den Stempel (Saisonwechsel, neues Spiel). Ohne Topf-Regel oder mit eingefrorenem Stand: dieselbe Referenz. */
+/**
+ * Schreibt die Vorab-Zusage in den Stempel (Saisonwechsel, neues Spiel). Ohne Topf-Regel oder mit eingefrorenem Stand: dieselbe Referenz.
+ * STERNE: vorher den Ruf der Saison einfrieren (er bestimmt die Sterne der Angebote).
+ */
 export function stempleVorlaeufig(gameState: GameState): GameState {
-  const stempel = gueltigerSponsorStempel(gameState);
-  if (!stempel || stempel.version !== "topf" || stempel.eingefroren) return gameState;
-  return schreibeStempel(gameState, { ...stempel, vorlaeufig: berechneVorlaeufig(gameState) });
+  const mitRuf = stempleRuf(gameState);
+  const stempel = gueltigerSponsorStempel(mitRuf);
+  if (!stempel || !istTopfVersion(stempel.version) || stempel.eingefroren) return mitRuf;
+  return schreibeStempel(mitRuf, { ...stempel, vorlaeufig: berechneVorlaeufig(mitRuf) });
 }
 
 /** Teams ohne Vertrag am Stichtag: Leistungsvertrag der Marke mit der besten Passung, Laufzeit 1, KI-Farben (Konzept 8). */
@@ -67,6 +88,14 @@ export function fuelleFehlendeVertraege(gameState: GameState): GameState {
     if (getTeamSponsorContract(g, team.teamId)) continue;
     const angebote = getTeamSponsorOffers(g, team.teamId);
     if (angebote.length === 0) continue;
+    // STERNE: die Wahl der KI nach denselben Regeln (Marke, Art, Laufzeit, Hausfarbe + zweite Farbe), markiert als "auto".
+    if (sponsorSterneAktiv(g) && angebote.some((a) => a.sponsorSterne)) {
+      const wahl = kiSterneWahl(g, team.teamId, angebote);
+      if (!wahl) continue;
+      const r = chooseSponsorOffer({ gameState: g, teamId: team.teamId, offerId: wahl.offerId, topf: { vertragsart: wahl.vertragsart, laufzeit: wahl.laufzeit, farben: wahl.farben, von: "auto" } });
+      if (!r.error) g = r.gameState;
+      continue;
+    }
     kontext ??= baueTopfWahlKontext(gameState);
     const ergebnis = chooseSponsorOffer({
       gameState: g,
@@ -107,7 +136,8 @@ export function sichereSponsorTopf(gameState: GameState, jetzt: string = new Dat
       ligaWertDrift: sammlung.ligaWertDrift == null ? null : Math.round(sammlung.ligaWertDrift * 10) / 10,
       wertKorrektur: ergebnis.wertKorrektur,
       sigma: ergebnis.sigma,
-      teams: teamStandenAusLive(ergebnis, sammlung),
+      teams: teamStandenAusLive(ergebnis, sammlung, mitVertraegen),
+      ...(ergebnis.zielReserve ? { zielReserve: ergebnis.zielReserve } : {}),
       gesperrtAm: jetzt,
     },
   });

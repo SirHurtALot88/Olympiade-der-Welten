@@ -36,7 +36,7 @@ export default function ArenaRegieleiste({ regie, aktuellerTitel }: { regie: Are
               {schritt.status === "erledigt" ? "✓" : index + 1}
             </span>
             <span>
-              {schritt.label}
+              <span className="lbl">{schritt.label}</span>
               {schritt.disziplinName ? <small>{schritt.disziplinName}</small> : null}
             </span>
           </li>

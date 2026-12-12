@@ -73,7 +73,8 @@ describe("Zielspanne", () => {
     expect(z.obergrenze).toBe(3.5);
     expect(z).toMatchObject({ min: 3.5, max: 3.5, margeTraegt: false });
     const l = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
-    expect(l).toMatchObject({ stufe: "ladenhueter", max: 3.5, margeTraegt: false });
+    // Ladenhüter (Chris 12.12.2026: „müssten die dann ja alle höher sein“): Deckel beim ganzen DB, nie unter 10 %; trägt die 13 nicht → kein Anheben über 10.
+    expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 10, max: 10, margeTraegt: false });
   });
   it("ohne eBay-Zahlen keine Einstufung", () => {
     expect(zielspanne(art({ organicSold: null, adSold: null })).ohneZahlen).toBe(true);

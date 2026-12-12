@@ -5,6 +5,7 @@
  * Kasse: Teammarke + Summe der Team-Anteile (Spieler-Anteil geht NIE in die Kasse, er hebt die Moral). Alles je Saison; gebucht wird
  * je Spieltag ein N-tel (`bucheSpieltagFinanzen`, Posten "Marketing").
  */
+import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import {
   aushaengeschildFuer,
@@ -205,7 +206,8 @@ function berechneUebersicht(gameState: GameState, teamId: string, stand: Marketi
     teammarke,
     teamAnteileVorDeckel,
     deckelGreift,
-    ansKasse: teammarke + teamAnteile,
+    // LIGA-FAKTOR (07.12.): der Betrag an die Kasse traegt den Faktor der Saison (Werbegeld und Moral bleiben).
+    ansKasse: (teammarke + teamAnteile) * einnahmenFaktorFuer(gameState, "marketing"),
     mittlererAnteilProzent: werbegeld > 0 ? Math.round((teamAnteile / werbegeld) * 100) : 0,
     vorschau: false,
   };

@@ -16,7 +16,7 @@ import { FORM_MORAL_NEUTRAL, FORM_PUNKTE_JE_STUFE } from "@/lib/morale/form-mora
 import { ausruestungBesitzAktiv } from "@/lib/ausruestung/ausruestung-regel";
 import { leseTeam, mitVerlauf, schreibeTeam, sichereAusruestung } from "@/lib/ausruestung/ausruestung-lager";
 import { ruhmRegel2Aktiv } from "@/lib/resolve/ruhm-regel";
-import { gueltigerSponsorStempel, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, istTopfVersion, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
 import type { SponsorTermin } from "@/lib/sponsors/sponsor-topf-typen";
@@ -72,14 +72,17 @@ export function terminSpieler(gameState: GameState, teamId: string, seed: string
  */
 export function erzeugeTermine(gameState: GameState, index: number): GameState {
   const s = gueltigerSponsorStempel(gameState);
-  if (!s || s.version !== "topf" || s.notbremse) return gameState;
+  if (!s || !istTopfVersion(s.version) || s.notbremse) return gameState;
   const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
   const n = gameState.season.matchdayIds?.length ?? 0;
   const bisher = s.termine ?? [];
   const neue: SponsorTermin[] = [];
   for (const team of gameState.teams) {
-    if (!getTeamSponsorContract(gameState, team.teamId)) continue;
-    for (const nach of terminSpieltage(seasonId, team.teamId, n).slice(0, SPONSOR_TOPF.terminMax)) {
+    const vertrag = getTeamSponsorContract(gameState, team.teamId);
+    if (!vertrag) continue;
+    // STERNE: so viele Termine, wie die Marke je Saison verlangt (0 bis 2); weitergerollte "topf"-Vertraege wie bisher zwei.
+    const anzahl = s.version === "sterne" && vertrag.sponsorTopf?.sterne ? vertrag.sponsorTopf.sterne.termine : SPONSOR_TOPF.terminMax;
+    for (const nach of terminSpieltage(seasonId, team.teamId, n).slice(0, anzahl)) {
       if (nach !== index) continue;
       const id = `termin:${seasonId}:${team.teamId}:${nach}`;
       if (bisher.some((t) => t.id === id)) continue;

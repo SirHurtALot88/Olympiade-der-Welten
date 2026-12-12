@@ -429,3 +429,26 @@ export function duellVorn(d: Pick<HudMotorDuell, "status" | "stand" | "punkte" |
   if (d.punkte != null) return seite === 0 ? d.punkte > 0.5 : d.punkte < 0.5;
   return false;
 }
+
+/**
+ * IMPACT-RATING UNTEN (07.12., Chris: Steuerung nach oben, unten das kompakte Impact-Rating beider Teams): die beiden Gruppen der
+ * Leiste. Links das EIGENE Team (aktives Team des Betrachters, `ownTeamId` aus `activeManagerTeamId`, nie ein fest gedachtes Team),
+ * rechts der Gegner; ist das eigene Team nicht an diesem Spiel beteiligt (Zuschauer, Delegation), bleibt es bei Heim links, Gast rechts.
+ * Je Gruppe alle Spieler im Einsatz nach Impact absteigend (Rang 1 ist der beste, bei Gleichstand die Reihenfolge des Motors).
+ * Reine Anordnung: die Zahlen sind die der Spielerkarten und des Leistungsblatts, hier wird nichts gerechnet.
+ */
+export function impactRatingGruppen<T extends { seite: 0 | 1; impact: number }>(
+  spieler: readonly T[],
+  teams: { ownTeamId: string | null; heimTeamId: string; gastTeamId: string },
+): Array<{ seite: 0 | 1; eigen: boolean; spieler: T[] }> {
+  const eigeneSeite: 0 | 1 = teams.ownTeamId && teams.ownTeamId === teams.gastTeamId && teams.ownTeamId !== teams.heimTeamId ? 1 : 0;
+  return ([eigeneSeite, (1 - eigeneSeite) as 0 | 1] as const).map((seite) => ({
+    seite,
+    eigen: !!teams.ownTeamId && (seite === 0 ? teams.heimTeamId : teams.gastTeamId) === teams.ownTeamId,
+    spieler: spieler
+      .map((x, i) => ({ x, i }))
+      .filter(({ x }) => x.seite === seite)
+      .sort((a, b) => b.x.impact - a.x.impact || a.i - b.i)
+      .map(({ x }) => x),
+  }));
+}
