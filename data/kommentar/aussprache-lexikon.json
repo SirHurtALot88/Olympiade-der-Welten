@@ -1,0 +1,4143 @@
+{
+ "stand": "2026-12-12",
+ "beschreibung": "Aussprache-Lexikon Priorität 1 (439 Spielernamen der 32 Kader, 32 Teamnamen). vorlesen=original: Name wird unverändert an die TTS gegeben; vorlesen=sprechtext: das Feld sprechtext wird gegeben. Regeln: docs/design/aussprache-regeln.md",
+ "eintraege": [
+  {
+   "name": "Aelindra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Eilindra",
+   "unsicher": false,
+   "slug": "aelindra"
+  },
+  {
+   "name": "Aeloria",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Eilorria",
+   "unsicher": false,
+   "slug": "aeloria"
+  },
+  {
+   "name": "Aerius Marrel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ehrius Märel",
+   "unsicher": false,
+   "slug": "aerius-marrel"
+  },
+  {
+   "name": "Afro",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Äffrou",
+   "unsicher": false,
+   "slug": "afro"
+  },
+  {
+   "name": "Akame Quicktooth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Akahme Kwiktuhs",
+   "unsicher": false,
+   "slug": "akame-quicktooth"
+  },
+  {
+   "name": "Alara Silverlight",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Alarra Silwerlait",
+   "unsicher": false,
+   "slug": "alara-silverlight"
+  },
+  {
+   "name": "Alarm",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "alarm"
+  },
+  {
+   "name": "Alastor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "alastor"
+  },
+  {
+   "name": "Alyssa",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Alissa",
+   "unsicher": false,
+   "slug": "alyssa"
+  },
+  {
+   "name": "Amalyth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ammalis",
+   "unsicher": false,
+   "slug": "amalyth"
+  },
+  {
+   "name": "Amber",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ämber",
+   "unsicher": false,
+   "slug": "amber"
+  },
+  {
+   "name": "Amoreus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Amorius",
+   "unsicher": false,
+   "slug": "amoreus"
+  },
+  {
+   "name": "Andromeda",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ändrommida",
+   "unsicher": false,
+   "slug": "andromeda"
+  },
+  {
+   "name": "Arachna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Arakna",
+   "unsicher": false,
+   "slug": "arachna"
+  },
+  {
+   "name": "Armored Wraith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Armord Rehs",
+   "unsicher": false,
+   "slug": "armored-wraith"
+  },
+  {
+   "name": "Arun Shimmermore",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Arun Schimmermor",
+   "unsicher": false,
+   "slug": "arun-shimmermore"
+  },
+  {
+   "name": "Atchu",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ätschuh",
+   "unsicher": false,
+   "slug": "atchu"
+  },
+  {
+   "name": "Auza",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ausa",
+   "unsicher": false,
+   "slug": "auza"
+  },
+  {
+   "name": "Avilia",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Awillia",
+   "unsicher": false,
+   "slug": "avilia"
+  },
+  {
+   "name": "Babuschinka",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "babuschinka"
+  },
+  {
+   "name": "Balrik",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "balrik"
+  },
+  {
+   "name": "Bana",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "bana"
+  },
+  {
+   "name": "Barkwing",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Barkuing",
+   "unsicher": false,
+   "slug": "barkwing"
+  },
+  {
+   "name": "Bastian",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "bastian"
+  },
+  {
+   "name": "Becky",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bekki",
+   "unsicher": false,
+   "slug": "becky"
+  },
+  {
+   "name": "Berzerk",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bersörk",
+   "unsicher": false,
+   "slug": "berzerk"
+  },
+  {
+   "name": "Black Knight",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bläk Neit",
+   "unsicher": false,
+   "slug": "black-knight"
+  },
+  {
+   "name": "Bladewalker",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bleid-Uoker",
+   "unsicher": false,
+   "slug": "bladewalker"
+  },
+  {
+   "name": "Bloater",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Blouter",
+   "unsicher": false,
+   "slug": "bloater"
+  },
+  {
+   "name": "Bombblitzer",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "bombblitzer"
+  },
+  {
+   "name": "Bond",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "bond"
+  },
+  {
+   "name": "Bonethrone",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bounsroun",
+   "unsicher": false,
+   "slug": "bonethrone"
+  },
+  {
+   "name": "Bongo Skydrop",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bongou Skaidropp",
+   "unsicher": false,
+   "slug": "bongo-skydrop"
+  },
+  {
+   "name": "Bovarox",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Bowarox",
+   "unsicher": false,
+   "slug": "bovarox"
+  },
+  {
+   "name": "Breeze",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bries",
+   "unsicher": false,
+   "slug": "breeze"
+  },
+  {
+   "name": "Brimlina",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "brimlina"
+  },
+  {
+   "name": "Brobot",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Broubott",
+   "unsicher": false,
+   "slug": "brobot"
+  },
+  {
+   "name": "Brontar",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "brontar"
+  },
+  {
+   "name": "Bronzebrow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bronsbrau",
+   "unsicher": false,
+   "slug": "bronzebrow"
+  },
+  {
+   "name": "Brother Kokonutt",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Brasser Koukonatt",
+   "unsicher": false,
+   "slug": "brother-kokonutt"
+  },
+  {
+   "name": "Bubblegrim",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Babbelgrimm",
+   "unsicher": false,
+   "slug": "bubblegrim"
+  },
+  {
+   "name": "Butcher",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Butscher",
+   "unsicher": false,
+   "slug": "butcher"
+  },
+  {
+   "name": "Buttercup",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Batterkapp",
+   "unsicher": false,
+   "slug": "buttercup"
+  },
+  {
+   "name": "Butterfly",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Batterflai",
+   "unsicher": false,
+   "slug": "butterfly"
+  },
+  {
+   "name": "Byrnja",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Birnja",
+   "unsicher": false,
+   "slug": "byrnja"
+  },
+  {
+   "name": "Caldor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kaldor",
+   "unsicher": false,
+   "slug": "caldor"
+  },
+  {
+   "name": "Callistra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kallistra",
+   "unsicher": false,
+   "slug": "callistra"
+  },
+  {
+   "name": "Camille",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kamiel",
+   "unsicher": false,
+   "slug": "camille"
+  },
+  {
+   "name": "Cassian",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kassien",
+   "unsicher": false,
+   "slug": "cassian"
+  },
+  {
+   "name": "Celebrimbor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Selebrimbor",
+   "unsicher": false,
+   "slug": "celebrimbor"
+  },
+  {
+   "name": "Cerberus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Serberus",
+   "unsicher": false,
+   "slug": "cerberus"
+  },
+  {
+   "name": "Cerenna Garstochter",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Serenna Garstochter",
+   "unsicher": false,
+   "slug": "cerenna-garstochter"
+  },
+  {
+   "name": "Chandra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tschändra",
+   "unsicher": false,
+   "slug": "chandra"
+  },
+  {
+   "name": "Charity",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Tschärriti",
+   "unsicher": false,
+   "slug": "charity"
+  },
+  {
+   "name": "Chonk Seraph",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Tschonk Serraf",
+   "unsicher": false,
+   "slug": "chonk-seraph"
+  },
+  {
+   "name": "Chou",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tschou",
+   "unsicher": true,
+   "slug": "chou"
+  },
+  {
+   "name": "Chronenhirte",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kronenhirte",
+   "unsicher": false,
+   "slug": "chronenhirte"
+  },
+  {
+   "name": "Chyros",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kairos",
+   "unsicher": false,
+   "slug": "chyros"
+  },
+  {
+   "name": "Cinderbound Pentinent",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sinderbaund Pentinent",
+   "unsicher": false,
+   "slug": "cinderbound-pentinent"
+  },
+  {
+   "name": "Ciri Eisblatt",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "ciri-eisblatt"
+  },
+  {
+   "name": "Clara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "clara"
+  },
+  {
+   "name": "Cogfina Skyforge",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kogfina Skaifordsch",
+   "unsicher": false,
+   "slug": "cogfina-skyforge"
+  },
+  {
+   "name": "Colonys Sting",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kolonis Sting",
+   "unsicher": false,
+   "slug": "colonys-sting"
+  },
+  {
+   "name": "Columbra & Dovian",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kolumbra ännd Dowian",
+   "unsicher": false,
+   "slug": "columbra-und-dovian"
+  },
+  {
+   "name": "Com Clarksson",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kommander Klarksonn",
+   "unsicher": false,
+   "slug": "com-clarksson"
+  },
+  {
+   "name": "Concrypto",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Konkripto",
+   "unsicher": false,
+   "slug": "concrypto"
+  },
+  {
+   "name": "Coral",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Korrel",
+   "unsicher": false,
+   "slug": "coral"
+  },
+  {
+   "name": "Coralville",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Korrelwil",
+   "unsicher": false,
+   "slug": "coralville"
+  },
+  {
+   "name": "Corven",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Korwen",
+   "unsicher": false,
+   "slug": "corven"
+  },
+  {
+   "name": "Corvus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Korwus",
+   "unsicher": false,
+   "slug": "corvus"
+  },
+  {
+   "name": "Crumbsage",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "crumbsage"
+  },
+  {
+   "name": "Cyra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Saira",
+   "unsicher": false,
+   "slug": "cyra"
+  },
+  {
+   "name": "Dalinya",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "dalinya"
+  },
+  {
+   "name": "Danada",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "danada"
+  },
+  {
+   "name": "Dark Cloud",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dark Klaud",
+   "unsicher": false,
+   "slug": "dark-cloud"
+  },
+  {
+   "name": "Darkbow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Darkbou",
+   "unsicher": false,
+   "slug": "darkbow"
+  },
+  {
+   "name": "Darkfish",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Darkfisch",
+   "unsicher": false,
+   "slug": "darkfish"
+  },
+  {
+   "name": "Darkray",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Darkrei",
+   "unsicher": false,
+   "slug": "darkray"
+  },
+  {
+   "name": "Deadface",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dedfeis",
+   "unsicher": false,
+   "slug": "deadface"
+  },
+  {
+   "name": "Delamare",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dellamär",
+   "unsicher": false,
+   "slug": "delamare"
+  },
+  {
+   "name": "Demiora",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "demiora"
+  },
+  {
+   "name": "Demonicon",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Demmonikon",
+   "unsicher": false,
+   "slug": "demonicon"
+  },
+  {
+   "name": "Desiree",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dessirei",
+   "unsicher": false,
+   "slug": "desiree"
+  },
+  {
+   "name": "Devi",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dewi",
+   "unsicher": false,
+   "slug": "devi"
+  },
+  {
+   "name": "Devlish",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dewlisch",
+   "unsicher": false,
+   "slug": "devlish"
+  },
+  {
+   "name": "Die Liebenden",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "die-liebenden"
+  },
+  {
+   "name": "Don Micelio Valens",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Don Mitschelio Walens",
+   "unsicher": true,
+   "slug": "don-micelio-valens"
+  },
+  {
+   "name": "Dorothy",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dorosi",
+   "unsicher": false,
+   "slug": "dorothy"
+  },
+  {
+   "name": "Dorya",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "dorya"
+  },
+  {
+   "name": "Dr Ironmind",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dokter Aiernmaind",
+   "unsicher": false,
+   "slug": "dr-ironmind"
+  },
+  {
+   "name": "Drash",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dräsch",
+   "unsicher": false,
+   "slug": "drash"
+  },
+  {
+   "name": "Drift Marrow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Drift Märrou",
+   "unsicher": false,
+   "slug": "drift-marrow"
+  },
+  {
+   "name": "Dromekar",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "dromekar"
+  },
+  {
+   "name": "Duskwhisper",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Daskuisper",
+   "unsicher": false,
+   "slug": "duskwhisper"
+  },
+  {
+   "name": "ETPPC",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "I Ti Pi Pi Si",
+   "unsicher": false,
+   "slug": "etppc"
+  },
+  {
+   "name": "Elaine",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Elein",
+   "unsicher": false,
+   "slug": "elaine"
+  },
+  {
+   "name": "Elara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "elara"
+  },
+  {
+   "name": "Eldara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "eldara"
+  },
+  {
+   "name": "Eldwyn",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Eldwin",
+   "unsicher": false,
+   "slug": "eldwyn"
+  },
+  {
+   "name": "Elyndra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Elindra",
+   "unsicher": false,
+   "slug": "elyndra"
+  },
+  {
+   "name": "Elyu",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Elju",
+   "unsicher": false,
+   "slug": "elyu"
+  },
+  {
+   "name": "Ember Callahan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ämber Källahän",
+   "unsicher": false,
+   "slug": "ember-callahan"
+  },
+  {
+   "name": "Enforcer",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Inforser",
+   "unsicher": false,
+   "slug": "enforcer"
+  },
+  {
+   "name": "Enoma",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "enoma"
+  },
+  {
+   "name": "Eorialia",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Eh-orialia",
+   "unsicher": false,
+   "slug": "eorialia"
+  },
+  {
+   "name": "Eremal",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "eremal"
+  },
+  {
+   "name": "Etherealmind",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Isirielmaind",
+   "unsicher": false,
+   "slug": "etherealmind"
+  },
+  {
+   "name": "Etwas M",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Etwas Em",
+   "unsicher": false,
+   "slug": "etwas-m"
+  },
+  {
+   "name": "Executioner",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ekssikjuschner",
+   "unsicher": false,
+   "slug": "executioner"
+  },
+  {
+   "name": "Eylgrin",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Eilgrin",
+   "unsicher": false,
+   "slug": "eylgrin"
+  },
+  {
+   "name": "Facecloak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Feisklouk",
+   "unsicher": false,
+   "slug": "facecloak"
+  },
+  {
+   "name": "Faith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Feis",
+   "unsicher": false,
+   "slug": "faith"
+  },
+  {
+   "name": "Falcon",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fälken",
+   "unsicher": false,
+   "slug": "falcon"
+  },
+  {
+   "name": "Fallen Angel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fallen Eindschel",
+   "unsicher": false,
+   "slug": "fallen-angel"
+  },
+  {
+   "name": "Familie Flauschwinge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "familie-flauschwinge"
+  },
+  {
+   "name": "Father Slurpentine",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fahder Slörpentain",
+   "unsicher": false,
+   "slug": "father-slurpentine"
+  },
+  {
+   "name": "Ferramina",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "ferramina"
+  },
+  {
+   "name": "Flamira",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "flamira"
+  },
+  {
+   "name": "Flarewing",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Flärwuing",
+   "unsicher": false,
+   "slug": "flarewing"
+  },
+  {
+   "name": "Flayed Star Reaver",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fleid Star Riewer",
+   "unsicher": false,
+   "slug": "flayed-star-reaver"
+  },
+  {
+   "name": "Flimmera",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "flimmera"
+  },
+  {
+   "name": "Floodspirit",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fladspirrit",
+   "unsicher": false,
+   "slug": "floodspirit"
+  },
+  {
+   "name": "Floralis",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "floralis"
+  },
+  {
+   "name": "Fog",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "fog"
+  },
+  {
+   "name": "Fox",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "fox"
+  },
+  {
+   "name": "Frayja Accounting",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Freia Ekkaunting",
+   "unsicher": false,
+   "slug": "frayja-accounting"
+  },
+  {
+   "name": "Freyla",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Freila",
+   "unsicher": false,
+   "slug": "freyla"
+  },
+  {
+   "name": "Frosthoof",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Frosthuf",
+   "unsicher": false,
+   "slug": "frosthoof"
+  },
+  {
+   "name": "Frosttitan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Frosttaiten",
+   "unsicher": false,
+   "slug": "frosttitan"
+  },
+  {
+   "name": "Fyrin",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Fairin",
+   "unsicher": false,
+   "slug": "fyrin"
+  },
+  {
+   "name": "Fyrn",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Firn",
+   "unsicher": true,
+   "slug": "fyrn"
+  },
+  {
+   "name": "Galactus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "galactus"
+  },
+  {
+   "name": "Garnis Brinemaw",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Garnis Breinmoh",
+   "unsicher": false,
+   "slug": "garnis-brinemaw"
+  },
+  {
+   "name": "Gary the Keeper",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Gärri Dä Kieper",
+   "unsicher": false,
+   "slug": "gary-the-keeper"
+  },
+  {
+   "name": "General Maneketh",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dschennerel Mänekes",
+   "unsicher": false,
+   "slug": "general-maneketh"
+  },
+  {
+   "name": "Genta",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "genta"
+  },
+  {
+   "name": "Glibbera Onboarding",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Glibbera Onbording",
+   "unsicher": false,
+   "slug": "glibbera-onboarding"
+  },
+  {
+   "name": "Goldweaver",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Gouldwiewer",
+   "unsicher": false,
+   "slug": "goldweaver"
+  },
+  {
+   "name": "Gravemind Atoll",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Greivmaind Ätol",
+   "unsicher": false,
+   "slug": "gravemind-atoll"
+  },
+  {
+   "name": "Greenkraut",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Grienkraut",
+   "unsicher": false,
+   "slug": "greenkraut"
+  },
+  {
+   "name": "Greybeard",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Greibierd",
+   "unsicher": false,
+   "slug": "greybeard"
+  },
+  {
+   "name": "Grieving Colossus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Grieving Kolossus",
+   "unsicher": false,
+   "slug": "grieving-colossus"
+  },
+  {
+   "name": "Grimborg",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "grimborg"
+  },
+  {
+   "name": "Grimflora",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "grimflora"
+  },
+  {
+   "name": "Grok'Na",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Grok Na",
+   "unsicher": false,
+   "slug": "grok-na"
+  },
+  {
+   "name": "Grokka",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "grokka"
+  },
+  {
+   "name": "Grondak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "grondak"
+  },
+  {
+   "name": "Gronkslime",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Gronkslaim",
+   "unsicher": false,
+   "slug": "gronkslime"
+  },
+  {
+   "name": "Grossmutter Igid",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Großmutter Igid",
+   "unsicher": false,
+   "slug": "grossmutter-igid"
+  },
+  {
+   "name": "Grumpp",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "grumpp"
+  },
+  {
+   "name": "Grunak Crumbhand",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Grunak Krammhänd",
+   "unsicher": false,
+   "slug": "grunak-crumbhand"
+  },
+  {
+   "name": "Guardian Nurukan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Gardien Nuhrukan",
+   "unsicher": false,
+   "slug": "guardian-nurukan"
+  },
+  {
+   "name": "Gunther",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "gunther"
+  },
+  {
+   "name": "Haekazura",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Häkasura",
+   "unsicher": false,
+   "slug": "haekazura"
+  },
+  {
+   "name": "Haldor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "haldor"
+  },
+  {
+   "name": "Hammertime",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Hämmertaim",
+   "unsicher": false,
+   "slug": "hammertime"
+  },
+  {
+   "name": "Hargorin Todbringer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "hargorin-todbringer"
+  },
+  {
+   "name": "Harold",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Härrold",
+   "unsicher": false,
+   "slug": "harold"
+  },
+  {
+   "name": "Hegrun",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "hegrun"
+  },
+  {
+   "name": "Hellraiser",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Hellreiser",
+   "unsicher": false,
+   "slug": "hellraiser"
+  },
+  {
+   "name": "Hisihida",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "hisihida"
+  },
+  {
+   "name": "Hitomi",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "hitomi"
+  },
+  {
+   "name": "Hollowmonk",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Hollou-Mank",
+   "unsicher": false,
+   "slug": "hollowmonk"
+  },
+  {
+   "name": "Horst Wilhelm",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "horst-wilhelm"
+  },
+  {
+   "name": "Houndmaster Riaje",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Haundmäster Rie-adsch",
+   "unsicher": true,
+   "slug": "houndmaster-riaje"
+  },
+  {
+   "name": "Hydra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Haidra",
+   "unsicher": false,
+   "slug": "hydra"
+  },
+  {
+   "name": "Hyeliaze",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Hieliase",
+   "unsicher": false,
+   "slug": "hyeliaze"
+  },
+  {
+   "name": "Hyperion",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Haipirion",
+   "unsicher": false,
+   "slug": "hyperion"
+  },
+  {
+   "name": "Ieloma",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jeloma",
+   "unsicher": true,
+   "slug": "ieloma"
+  },
+  {
+   "name": "Illyra Fay",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Illira Fei",
+   "unsicher": false,
+   "slug": "illyra-fay"
+  },
+  {
+   "name": "Inefinna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "inefinna"
+  },
+  {
+   "name": "Inge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "inge"
+  },
+  {
+   "name": "Ironclaw",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Aiernklo",
+   "unsicher": false,
+   "slug": "ironclaw"
+  },
+  {
+   "name": "Ironstride",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Aiernstraid",
+   "unsicher": false,
+   "slug": "ironstride"
+  },
+  {
+   "name": "Ishtui",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ischtui",
+   "unsicher": false,
+   "slug": "ishtui"
+  },
+  {
+   "name": "Iska",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "iska"
+  },
+  {
+   "name": "Issyria",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Issiria",
+   "unsicher": false,
+   "slug": "issyria"
+  },
+  {
+   "name": "Ithuriel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Issuriel",
+   "unsicher": false,
+   "slug": "ithuriel"
+  },
+  {
+   "name": "Ivera",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Iwehra",
+   "unsicher": false,
+   "slug": "ivera"
+  },
+  {
+   "name": "JACK-BOT",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dschäk Bott",
+   "unsicher": false,
+   "slug": "jack-bot"
+  },
+  {
+   "name": "Jeraziah",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dscherasaia",
+   "unsicher": false,
+   "slug": "jeraziah"
+  },
+  {
+   "name": "Jhin Fate",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dschin Feit",
+   "unsicher": false,
+   "slug": "jhin-fate"
+  },
+  {
+   "name": "Jihanna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dschihanna",
+   "unsicher": false,
+   "slug": "jihanna"
+  },
+  {
+   "name": "Johnny Smoke",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dschonni Smouk",
+   "unsicher": false,
+   "slug": "johnny-smoke"
+  },
+  {
+   "name": "Jolia Noireclair",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dscholia Nuarklär",
+   "unsicher": false,
+   "slug": "jolia-noireclair"
+  },
+  {
+   "name": "Jump & Slash",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dschamp ännd Släsch",
+   "unsicher": false,
+   "slug": "jump-und-slash"
+  },
+  {
+   "name": "Kael Rex",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Keil Rex",
+   "unsicher": false,
+   "slug": "kael-rex"
+  },
+  {
+   "name": "Kaelith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Keilis",
+   "unsicher": false,
+   "slug": "kaelith"
+  },
+  {
+   "name": "Kappa Waterboard",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Käppa Uoterbord",
+   "unsicher": false,
+   "slug": "kappa-waterboard"
+  },
+  {
+   "name": "Kardenbelak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "kardenbelak"
+  },
+  {
+   "name": "Kebet",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "kebet"
+  },
+  {
+   "name": "Keg",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kegg",
+   "unsicher": false,
+   "slug": "keg"
+  },
+  {
+   "name": "Killian",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Killien",
+   "unsicher": false,
+   "slug": "killian"
+  },
+  {
+   "name": "King Aethar",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "King Iesar",
+   "unsicher": false,
+   "slug": "king-aethar"
+  },
+  {
+   "name": "King Arlen Morgolor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "king-arlen-morgolor"
+  },
+  {
+   "name": "King Gorak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "king-gorak"
+  },
+  {
+   "name": "King Leoric",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "king-leoric"
+  },
+  {
+   "name": "Kloeschen",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Klöschen",
+   "unsicher": false,
+   "slug": "kloeschen"
+  },
+  {
+   "name": "Knisterl",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "knisterl"
+  },
+  {
+   "name": "Knoedelsohn",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Knödelsohn",
+   "unsicher": false,
+   "slug": "knoedelsohn"
+  },
+  {
+   "name": "Knorpsel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "knorpsel"
+  },
+  {
+   "name": "Kols",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "kols"
+  },
+  {
+   "name": "Krag'Zul",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Krag Sul",
+   "unsicher": false,
+   "slug": "krag-zul"
+  },
+  {
+   "name": "Kranoth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kranoss",
+   "unsicher": false,
+   "slug": "kranoth"
+  },
+  {
+   "name": "Krissy",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Krissi",
+   "unsicher": false,
+   "slug": "krissy"
+  },
+  {
+   "name": "Krosis",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "krosis"
+  },
+  {
+   "name": "Kush'Mora",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kusch Mora",
+   "unsicher": false,
+   "slug": "kush-mora"
+  },
+  {
+   "name": "Kyori",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kjori",
+   "unsicher": false,
+   "slug": "kyori"
+  },
+  {
+   "name": "Lady Owen",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Leidi Ouen",
+   "unsicher": false,
+   "slug": "lady-owen"
+  },
+  {
+   "name": "Lakshmi Ekelmann",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lakschmi Ekelmann",
+   "unsicher": false,
+   "slug": "lakshmi-ekelmann"
+  },
+  {
+   "name": "Lamayan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "lamayan"
+  },
+  {
+   "name": "Lawuth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lau-uss",
+   "unsicher": false,
+   "slug": "lawuth"
+  },
+  {
+   "name": "Leif Eriksson",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lief Eriksson",
+   "unsicher": false,
+   "slug": "leif-eriksson"
+  },
+  {
+   "name": "Leira",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "leira"
+  },
+  {
+   "name": "Leviathan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Liwaiesn",
+   "unsicher": false,
+   "slug": "leviathan"
+  },
+  {
+   "name": "Lightning",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Laitning",
+   "unsicher": false,
+   "slug": "lightning"
+  },
+  {
+   "name": "Lilithara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lilisara",
+   "unsicher": false,
+   "slug": "lilithara"
+  },
+  {
+   "name": "Lilly",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lilli",
+   "unsicher": false,
+   "slug": "lilly"
+  },
+  {
+   "name": "Lionfrog",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Laienfrog",
+   "unsicher": false,
+   "slug": "lionfrog"
+  },
+  {
+   "name": "Liora Somnia",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Liora Sommnia",
+   "unsicher": false,
+   "slug": "liora-somnia"
+  },
+  {
+   "name": "Lithara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lissara",
+   "unsicher": false,
+   "slug": "lithara"
+  },
+  {
+   "name": "Loli",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "loli"
+  },
+  {
+   "name": "Lord Amaranth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lord Ämarans",
+   "unsicher": false,
+   "slug": "lord-amaranth"
+  },
+  {
+   "name": "Lord Zedd",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lord Sedd",
+   "unsicher": false,
+   "slug": "lord-zedd"
+  },
+  {
+   "name": "Lucy",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lusi",
+   "unsicher": false,
+   "slug": "lucy"
+  },
+  {
+   "name": "Luluria",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "luluria"
+  },
+  {
+   "name": "Lumen Serene",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lumen Seriehn",
+   "unsicher": false,
+   "slug": "lumen-serene"
+  },
+  {
+   "name": "Lunaro",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "lunaro"
+  },
+  {
+   "name": "Lurker",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lörker",
+   "unsicher": false,
+   "slug": "lurker"
+  },
+  {
+   "name": "Lys Puppenkopf",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Liss Puppenkopf",
+   "unsicher": false,
+   "slug": "lys-puppenkopf"
+  },
+  {
+   "name": "Lyselith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Liselis",
+   "unsicher": false,
+   "slug": "lyselith"
+  },
+  {
+   "name": "MIRA-K4",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mira Kei Fohr",
+   "unsicher": false,
+   "slug": "mira-k4"
+  },
+  {
+   "name": "Madora",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "madora"
+  },
+  {
+   "name": "Magmus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "magmus"
+  },
+  {
+   "name": "Malagor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "malagor"
+  },
+  {
+   "name": "Marenna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "marenna"
+  },
+  {
+   "name": "Mary Estelle Wren",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Märi Estell Ren",
+   "unsicher": false,
+   "slug": "mary-estelle-wren"
+  },
+  {
+   "name": "Marzipella",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "marzipella"
+  },
+  {
+   "name": "Maura",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "maura"
+  },
+  {
+   "name": "Mawroot Titan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mauruht Taiten",
+   "unsicher": false,
+   "slug": "mawroot-titan"
+  },
+  {
+   "name": "Melody",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mellodi",
+   "unsicher": false,
+   "slug": "melody"
+  },
+  {
+   "name": "Mentorax",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "mentorax"
+  },
+  {
+   "name": "Messiah",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Messaia",
+   "unsicher": false,
+   "slug": "messiah"
+  },
+  {
+   "name": "Mhu'Thak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mu Säk",
+   "unsicher": false,
+   "slug": "mhu-thak"
+  },
+  {
+   "name": "Mictone",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Miktoun",
+   "unsicher": false,
+   "slug": "mictone"
+  },
+  {
+   "name": "Migraya",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Migraja",
+   "unsicher": false,
+   "slug": "migraya"
+  },
+  {
+   "name": "Mindtamer",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Maindteimer",
+   "unsicher": false,
+   "slug": "mindtamer"
+  },
+  {
+   "name": "Minion Master",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Minjen Mäster",
+   "unsicher": false,
+   "slug": "minion-master"
+  },
+  {
+   "name": "Mirrojor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mirrodschor",
+   "unsicher": false,
+   "slug": "mirrojor"
+  },
+  {
+   "name": "Mongrel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Manggrel",
+   "unsicher": false,
+   "slug": "mongrel"
+  },
+  {
+   "name": "Monk Ambra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mank Ämbra",
+   "unsicher": false,
+   "slug": "monk-ambra"
+  },
+  {
+   "name": "Monochrome",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Monnokroum",
+   "unsicher": false,
+   "slug": "monochrome"
+  },
+  {
+   "name": "Morb",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "morb"
+  },
+  {
+   "name": "Moro",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "moro"
+  },
+  {
+   "name": "Morvak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Morwak",
+   "unsicher": false,
+   "slug": "morvak"
+  },
+  {
+   "name": "Moses",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mousis",
+   "unsicher": false,
+   "slug": "moses"
+  },
+  {
+   "name": "Mossbound",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mossbaund",
+   "unsicher": false,
+   "slug": "mossbound"
+  },
+  {
+   "name": "Muradin",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "muradin"
+  },
+  {
+   "name": "Muria Sisters",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "muria-sisters"
+  },
+  {
+   "name": "Murky",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mörki",
+   "unsicher": false,
+   "slug": "murky"
+  },
+  {
+   "name": "Myrkos",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mirkos",
+   "unsicher": false,
+   "slug": "myrkos"
+  },
+  {
+   "name": "Myrth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mörs",
+   "unsicher": false,
+   "slug": "myrth"
+  },
+  {
+   "name": "Myth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mis",
+   "unsicher": false,
+   "slug": "myth"
+  },
+  {
+   "name": "Nachtschatten",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nachtschatten"
+  },
+  {
+   "name": "Nahli-Ke",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nali Keh",
+   "unsicher": false,
+   "slug": "nahli-ke"
+  },
+  {
+   "name": "Nebelkind",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nebelkind"
+  },
+  {
+   "name": "Nebrauk",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nebrauk"
+  },
+  {
+   "name": "Necromancer",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Nekromänser",
+   "unsicher": false,
+   "slug": "necromancer"
+  },
+  {
+   "name": "Necrophos",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nekrofos",
+   "unsicher": false,
+   "slug": "necrophos"
+  },
+  {
+   "name": "Nefruet Pixelwick",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nefru-ett Pixelwik",
+   "unsicher": false,
+   "slug": "nefruet-pixelwick"
+  },
+  {
+   "name": "Nemenlirea",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nemenlirea"
+  },
+  {
+   "name": "Nessara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nessara"
+  },
+  {
+   "name": "Nestinats",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nestinäts",
+   "unsicher": false,
+   "slug": "nestinats"
+  },
+  {
+   "name": "Neyrissa",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nairissa",
+   "unsicher": false,
+   "slug": "neyrissa"
+  },
+  {
+   "name": "Nightshade",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Naitscheid",
+   "unsicher": false,
+   "slug": "nightshade"
+  },
+  {
+   "name": "Nimri",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nimri"
+  },
+  {
+   "name": "Nimril",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nimril"
+  },
+  {
+   "name": "Nobunaga",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nobunaga"
+  },
+  {
+   "name": "Noface",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Noufeis",
+   "unsicher": false,
+   "slug": "noface"
+  },
+  {
+   "name": "Nrogor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nerogor",
+   "unsicher": false,
+   "slug": "nrogor"
+  },
+  {
+   "name": "Nula",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "nula"
+  },
+  {
+   "name": "Nyrven",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nirwen",
+   "unsicher": false,
+   "slug": "nyrven"
+  },
+  {
+   "name": "Nyxiel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nixiel",
+   "unsicher": false,
+   "slug": "nyxiel"
+  },
+  {
+   "name": "Nyxor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nixor",
+   "unsicher": false,
+   "slug": "nyxor"
+  },
+  {
+   "name": "Omniclops",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Omniklops",
+   "unsicher": false,
+   "slug": "omniclops"
+  },
+  {
+   "name": "Orichalcos",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Orikalkos",
+   "unsicher": false,
+   "slug": "orichalcos"
+  },
+  {
+   "name": "PIX-E",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Pixi",
+   "unsicher": false,
+   "slug": "pix-e"
+  },
+  {
+   "name": "Panzerblitz",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "panzerblitz"
+  },
+  {
+   "name": "Peter Poison",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Pieter Poisn",
+   "unsicher": false,
+   "slug": "peter-poison"
+  },
+  {
+   "name": "Pha'tul",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Fatul",
+   "unsicher": false,
+   "slug": "pha-tul"
+  },
+  {
+   "name": "Phoebe",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fibi",
+   "unsicher": false,
+   "slug": "phoebe"
+  },
+  {
+   "name": "Phoenix",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Fienix",
+   "unsicher": false,
+   "slug": "phoenix"
+  },
+  {
+   "name": "Phyriel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Fairiel",
+   "unsicher": false,
+   "slug": "phyriel"
+  },
+  {
+   "name": "Pinkypie",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Pinkipai",
+   "unsicher": false,
+   "slug": "pinkypie"
+  },
+  {
+   "name": "Pitchblack",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Pitschbläk",
+   "unsicher": false,
+   "slug": "pitchblack"
+  },
+  {
+   "name": "Prince Ravel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Prins Rawel",
+   "unsicher": false,
+   "slug": "prince-ravel"
+  },
+  {
+   "name": "Prototype",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Proutotaip",
+   "unsicher": false,
+   "slug": "prototype"
+  },
+  {
+   "name": "Puschelix",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "puschelix"
+  },
+  {
+   "name": "Pvt Smith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Praiwet Smiss",
+   "unsicher": false,
+   "slug": "pvt-smith"
+  },
+  {
+   "name": "Qafsiel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kafsiel",
+   "unsicher": false,
+   "slug": "qafsiel"
+  },
+  {
+   "name": "Quarris",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kwarris",
+   "unsicher": false,
+   "slug": "quarris"
+  },
+  {
+   "name": "Queen Butterfly",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kwien Batterflai",
+   "unsicher": false,
+   "slug": "queen-butterfly"
+  },
+  {
+   "name": "Radditz",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Raddits",
+   "unsicher": false,
+   "slug": "radditz"
+  },
+  {
+   "name": "Ragnarok",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "ragnarok"
+  },
+  {
+   "name": "Rahel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "rahel"
+  },
+  {
+   "name": "Ralazar the Balanced",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ralasar Dä Bällenst",
+   "unsicher": false,
+   "slug": "ralazar-the-balanced"
+  },
+  {
+   "name": "Ranya",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ranja",
+   "unsicher": false,
+   "slug": "ranya"
+  },
+  {
+   "name": "Ravager",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Rävidscher",
+   "unsicher": false,
+   "slug": "ravager"
+  },
+  {
+   "name": "Ravenor",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Reiwenor",
+   "unsicher": false,
+   "slug": "ravenor"
+  },
+  {
+   "name": "Reefstrike",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Riefstraik",
+   "unsicher": false,
+   "slug": "reefstrike"
+  },
+  {
+   "name": "Remiel",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "remiel"
+  },
+  {
+   "name": "Rex",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "rex"
+  },
+  {
+   "name": "Rhyx'Tal",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Riks Tal",
+   "unsicher": false,
+   "slug": "rhyx-tal"
+  },
+  {
+   "name": "Robocop",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Roboukopp",
+   "unsicher": false,
+   "slug": "robocop"
+  },
+  {
+   "name": "Roddox Harthelm",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "roddox-harthelm"
+  },
+  {
+   "name": "Rok Kyl",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Rok Kail",
+   "unsicher": false,
+   "slug": "rok-kyl"
+  },
+  {
+   "name": "Rook Mareth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ruk Märes",
+   "unsicher": false,
+   "slug": "rook-mareth"
+  },
+  {
+   "name": "Rootheart",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ruthart",
+   "unsicher": false,
+   "slug": "rootheart"
+  },
+  {
+   "name": "Runo",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "runo"
+  },
+  {
+   "name": "Runtha",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Runsa",
+   "unsicher": false,
+   "slug": "runtha"
+  },
+  {
+   "name": "Ruxiliaa",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ruxilia",
+   "unsicher": false,
+   "slug": "ruxiliaa"
+  },
+  {
+   "name": "Rynna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Rinna",
+   "unsicher": false,
+   "slug": "rynna"
+  },
+  {
+   "name": "Sage Mage",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Seidsch Meidsch",
+   "unsicher": false,
+   "slug": "sage-mage"
+  },
+  {
+   "name": "Sanctrix",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sänktrix",
+   "unsicher": false,
+   "slug": "sanctrix"
+  },
+  {
+   "name": "Sarah",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Särra",
+   "unsicher": false,
+   "slug": "sarah"
+  },
+  {
+   "name": "Sarna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "sarna"
+  },
+  {
+   "name": "Schattenwind",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "schattenwind"
+  },
+  {
+   "name": "Schlurff",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "schlurff"
+  },
+  {
+   "name": "Scrappy",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Skräppi",
+   "unsicher": false,
+   "slug": "scrappy"
+  },
+  {
+   "name": "Ser Camelot",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sör Kämmelot",
+   "unsicher": false,
+   "slug": "ser-camelot"
+  },
+  {
+   "name": "Seraph-11",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Serraf Ilewn",
+   "unsicher": false,
+   "slug": "seraph-11"
+  },
+  {
+   "name": "Seraphene",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Serafien",
+   "unsicher": false,
+   "slug": "seraphene"
+  },
+  {
+   "name": "Shadowrunner",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Schäddourunner",
+   "unsicher": false,
+   "slug": "shadowrunner"
+  },
+  {
+   "name": "Shadowsage",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Schäddouseidsch",
+   "unsicher": false,
+   "slug": "shadowsage"
+  },
+  {
+   "name": "Shin Chan",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Schin Tschan",
+   "unsicher": false,
+   "slug": "shin-chan"
+  },
+  {
+   "name": "Silentblade",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sailentbleid",
+   "unsicher": false,
+   "slug": "silentblade"
+  },
+  {
+   "name": "Sir Finley",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sör Finnli",
+   "unsicher": false,
+   "slug": "sir-finley"
+  },
+  {
+   "name": "Sir Ruckus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sör Rakkes",
+   "unsicher": false,
+   "slug": "sir-ruckus"
+  },
+  {
+   "name": "Sir Turlin Pfahlhut",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sör Törlin Pfahlhut",
+   "unsicher": false,
+   "slug": "sir-turlin-pfahlhut"
+  },
+  {
+   "name": "Siren",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sairen",
+   "unsicher": false,
+   "slug": "siren"
+  },
+  {
+   "name": "Skag",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Skägg",
+   "unsicher": false,
+   "slug": "skag"
+  },
+  {
+   "name": "Skittermind",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Skittermaind",
+   "unsicher": false,
+   "slug": "skittermind"
+  },
+  {
+   "name": "Skye EX30",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Skai I Eks Börti",
+   "unsicher": false,
+   "slug": "skye-ex30"
+  },
+  {
+   "name": "Sloth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Slous",
+   "unsicher": false,
+   "slug": "sloth"
+  },
+  {
+   "name": "Small Red Machine",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Smol Redd Meschien",
+   "unsicher": false,
+   "slug": "small-red-machine"
+  },
+  {
+   "name": "Snow Eagle",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Snou Iegl",
+   "unsicher": false,
+   "slug": "snow-eagle"
+  },
+  {
+   "name": "Sonnenherz",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "sonnenherz"
+  },
+  {
+   "name": "Soora Moonshadow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sura Munschäddou",
+   "unsicher": false,
+   "slug": "soora-moonshadow"
+  },
+  {
+   "name": "Soulstorm",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "soulstorm"
+  },
+  {
+   "name": "Starweaver",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Starwiewer",
+   "unsicher": false,
+   "slug": "starweaver"
+  },
+  {
+   "name": "Steamhorse",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Stiemhors",
+   "unsicher": false,
+   "slug": "steamhorse"
+  },
+  {
+   "name": "Steel Sinister",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Stiel Sinnister",
+   "unsicher": false,
+   "slug": "steel-sinister"
+  },
+  {
+   "name": "Steroid",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Stieroid",
+   "unsicher": false,
+   "slug": "steroid"
+  },
+  {
+   "name": "Stormfang",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Stormfäng",
+   "unsicher": false,
+   "slug": "stormfang"
+  },
+  {
+   "name": "Stryker",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Straiker",
+   "unsicher": false,
+   "slug": "stryker"
+  },
+  {
+   "name": "Suzuna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Susuna",
+   "unsicher": false,
+   "slug": "suzuna"
+  },
+  {
+   "name": "Sweet Dreams",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Suiet Driems",
+   "unsicher": false,
+   "slug": "sweet-dreams"
+  },
+  {
+   "name": "Swordmaster Yamira",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sordmäster Jamira",
+   "unsicher": false,
+   "slug": "swordmaster-yamira"
+  },
+  {
+   "name": "Sylith",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Silis",
+   "unsicher": false,
+   "slug": "sylith"
+  },
+  {
+   "name": "Sylvara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Silwara",
+   "unsicher": false,
+   "slug": "sylvara"
+  },
+  {
+   "name": "Sylzhe",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Silsche",
+   "unsicher": false,
+   "slug": "sylzhe"
+  },
+  {
+   "name": "Synthra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sinsra",
+   "unsicher": false,
+   "slug": "synthra"
+  },
+  {
+   "name": "T Mask",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ti Mäsk",
+   "unsicher": false,
+   "slug": "t-mask"
+  },
+  {
+   "name": "Talissa",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "talissa"
+  },
+  {
+   "name": "Taurimoth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Taurimoss",
+   "unsicher": false,
+   "slug": "taurimoth"
+  },
+  {
+   "name": "Tenchu",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tentschu",
+   "unsicher": false,
+   "slug": "tenchu"
+  },
+  {
+   "name": "Tentacle",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Tenntäkl",
+   "unsicher": false,
+   "slug": "tentacle"
+  },
+  {
+   "name": "Teravolt",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Terrawolt",
+   "unsicher": false,
+   "slug": "teravolt"
+  },
+  {
+   "name": "Terratron",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "terratron"
+  },
+  {
+   "name": "Tetora",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "tetora"
+  },
+  {
+   "name": "The Thing",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dä Sing",
+   "unsicher": false,
+   "slug": "the-thing"
+  },
+  {
+   "name": "Thornstrike",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sornstraik",
+   "unsicher": false,
+   "slug": "thornstrike"
+  },
+  {
+   "name": "Thorun",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sohrun",
+   "unsicher": false,
+   "slug": "thorun"
+  },
+  {
+   "name": "Thorwald",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sorwold",
+   "unsicher": true,
+   "slug": "thorwald"
+  },
+  {
+   "name": "Tidalwave",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Taidlweiw",
+   "unsicher": false,
+   "slug": "tidalwave"
+  },
+  {
+   "name": "Tidelord",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Taidlord",
+   "unsicher": false,
+   "slug": "tidelord"
+  },
+  {
+   "name": "Tidesinger",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Taidsinger",
+   "unsicher": false,
+   "slug": "tidesinger"
+  },
+  {
+   "name": "Timantha",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Timänsa",
+   "unsicher": false,
+   "slug": "timantha"
+  },
+  {
+   "name": "Tollim KS",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tollim Kei Äss",
+   "unsicher": false,
+   "slug": "tollim-ks"
+  },
+  {
+   "name": "Toothkrix",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tuskrix",
+   "unsicher": false,
+   "slug": "toothkrix"
+  },
+  {
+   "name": "Toxic",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Tokssik",
+   "unsicher": false,
+   "slug": "toxic"
+  },
+  {
+   "name": "Treantos",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Triantos",
+   "unsicher": false,
+   "slug": "treantos"
+  },
+  {
+   "name": "Tremble",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Trembl",
+   "unsicher": false,
+   "slug": "tremble"
+  },
+  {
+   "name": "Tsubaki Cleaning",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tsubaki Kliening",
+   "unsicher": false,
+   "slug": "tsubaki-cleaning"
+  },
+  {
+   "name": "Tulpia",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "tulpia"
+  },
+  {
+   "name": "Tyriana",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tairiana",
+   "unsicher": false,
+   "slug": "tyriana"
+  },
+  {
+   "name": "Tzeentch",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tsientsch",
+   "unsicher": false,
+   "slug": "tzeentch"
+  },
+  {
+   "name": "Udjnyna",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Udschnina",
+   "unsicher": false,
+   "slug": "udjnyna"
+  },
+  {
+   "name": "Umbra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "umbra"
+  },
+  {
+   "name": "Umbrafond",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "umbrafond"
+  },
+  {
+   "name": "Untaught Scribe",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Antot Skraib",
+   "unsicher": false,
+   "slug": "untaught-scribe"
+  },
+  {
+   "name": "Vaal",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wahl",
+   "unsicher": false,
+   "slug": "vaal"
+  },
+  {
+   "name": "Valtheris",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Walserris",
+   "unsicher": false,
+   "slug": "valtheris"
+  },
+  {
+   "name": "Vaprix",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wäprix",
+   "unsicher": false,
+   "slug": "vaprix"
+  },
+  {
+   "name": "Vega",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wiega",
+   "unsicher": false,
+   "slug": "vega"
+  },
+  {
+   "name": "Velveth Howl",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Welwes Haul",
+   "unsicher": false,
+   "slug": "velveth-howl"
+  },
+  {
+   "name": "Venanli",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wenanli",
+   "unsicher": false,
+   "slug": "venanli"
+  },
+  {
+   "name": "Venom",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wennom",
+   "unsicher": false,
+   "slug": "venom"
+  },
+  {
+   "name": "Venomouth",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wennomaus",
+   "unsicher": false,
+   "slug": "venomouth"
+  },
+  {
+   "name": "Venosk",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wenosk",
+   "unsicher": false,
+   "slug": "venosk"
+  },
+  {
+   "name": "Verla Compliance",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Werla Kompleiens",
+   "unsicher": false,
+   "slug": "verla-compliance"
+  },
+  {
+   "name": "Vero",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wero",
+   "unsicher": false,
+   "slug": "vero"
+  },
+  {
+   "name": "Vervain",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wörwein",
+   "unsicher": false,
+   "slug": "vervain"
+  },
+  {
+   "name": "Violetscale",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Waiolettskeil",
+   "unsicher": false,
+   "slug": "violetscale"
+  },
+  {
+   "name": "Vireetha",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wiriesa",
+   "unsicher": false,
+   "slug": "vireetha"
+  },
+  {
+   "name": "Vision",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wischn",
+   "unsicher": false,
+   "slug": "vision"
+  },
+  {
+   "name": "Volcano",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wolkeino",
+   "unsicher": false,
+   "slug": "volcano"
+  },
+  {
+   "name": "Voltus",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Woltus",
+   "unsicher": false,
+   "slug": "voltus"
+  },
+  {
+   "name": "Vortex",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wortex",
+   "unsicher": false,
+   "slug": "vortex"
+  },
+  {
+   "name": "Vraccs",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wräcks",
+   "unsicher": false,
+   "slug": "vraccs"
+  },
+  {
+   "name": "Waechterbot",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wächterbot",
+   "unsicher": false,
+   "slug": "waechterbot"
+  },
+  {
+   "name": "Wavebreaker",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Weiwbreiker",
+   "unsicher": false,
+   "slug": "wavebreaker"
+  },
+  {
+   "name": "Waxia",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wäxia",
+   "unsicher": false,
+   "slug": "waxia"
+  },
+  {
+   "name": "Weevil",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wiewil",
+   "unsicher": false,
+   "slug": "weevil"
+  },
+  {
+   "name": "Weird",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wierd",
+   "unsicher": false,
+   "slug": "weird"
+  },
+  {
+   "name": "Wheatley",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wietli",
+   "unsicher": false,
+   "slug": "wheatley"
+  },
+  {
+   "name": "Whisperveil",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wisperweil",
+   "unsicher": false,
+   "slug": "whisperveil"
+  },
+  {
+   "name": "Whispra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wispra",
+   "unsicher": false,
+   "slug": "whispra"
+  },
+  {
+   "name": "Wingless",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wingles",
+   "unsicher": false,
+   "slug": "wingless"
+  },
+  {
+   "name": "Wispwhisker",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wispwisker",
+   "unsicher": false,
+   "slug": "wispwhisker"
+  },
+  {
+   "name": "Witzkralle",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "witzkralle"
+  },
+  {
+   "name": "Wu Tang",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wu Täng",
+   "unsicher": false,
+   "slug": "wu-tang"
+  },
+  {
+   "name": "Wurzelbert",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "unsicher": false,
+   "slug": "wurzelbert"
+  },
+  {
+   "name": "Xelara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Selara",
+   "unsicher": false,
+   "slug": "xelara"
+  },
+  {
+   "name": "Xhya",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sija",
+   "unsicher": true,
+   "slug": "xhya"
+  },
+  {
+   "name": "Xil'Vera",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sil Wera",
+   "unsicher": false,
+   "slug": "xil-vera"
+  },
+  {
+   "name": "Xuteria",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Suteria",
+   "unsicher": false,
+   "slug": "xuteria"
+  },
+  {
+   "name": "Xylaris",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sailaris",
+   "unsicher": false,
+   "slug": "xylaris"
+  },
+  {
+   "name": "Xyrena",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sirrena",
+   "unsicher": false,
+   "slug": "xyrena"
+  },
+  {
+   "name": "Yaorenwo",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jau-ren-wo",
+   "unsicher": false,
+   "slug": "yaorenwo"
+  },
+  {
+   "name": "Yarden",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jarden",
+   "unsicher": false,
+   "slug": "yarden"
+  },
+  {
+   "name": "Yinen",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jinnen",
+   "unsicher": false,
+   "slug": "yinen"
+  },
+  {
+   "name": "Yssara",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Issara",
+   "unsicher": false,
+   "slug": "yssara"
+  },
+  {
+   "name": "Yukine",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jukine",
+   "unsicher": false,
+   "slug": "yukine"
+  },
+  {
+   "name": "Yuko",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Juko",
+   "unsicher": false,
+   "slug": "yuko"
+  },
+  {
+   "name": "Yurei",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Jurei",
+   "unsicher": false,
+   "slug": "yurei"
+  },
+  {
+   "name": "Zephie",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sefi",
+   "unsicher": false,
+   "slug": "zephie"
+  },
+  {
+   "name": "Zhyrra",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Schirra",
+   "unsicher": false,
+   "slug": "zhyrra"
+  },
+  {
+   "name": "Zinnik",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sinnik",
+   "unsicher": false,
+   "slug": "zinnik"
+  },
+  {
+   "name": "Armageddon Aftermath",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Armagäddn Äfftermäs",
+   "unsicher": false,
+   "slug": "armageddon-aftermath"
+  },
+  {
+   "name": "Blazing Beasts",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bleising Biests",
+   "unsicher": false,
+   "slug": "blazing-beasts"
+  },
+  {
+   "name": "Black Panthers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bläk Pänsers",
+   "unsicher": false,
+   "slug": "black-panthers"
+  },
+  {
+   "name": "Cash Creators",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Käsch Kri-eiters",
+   "unsicher": false,
+   "slug": "cash-creators"
+  },
+  {
+   "name": "Cold Steel",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kould Stiel",
+   "unsicher": false,
+   "slug": "cold-steel"
+  },
+  {
+   "name": "Dire Legion",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Daier Liedschen",
+   "unsicher": false,
+   "slug": "dire-legion"
+  },
+  {
+   "name": "Death Peaches",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Däs Pietschis",
+   "unsicher": false,
+   "slug": "death-peaches"
+  },
+  {
+   "name": "Golden Gladiators",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Goulden Gläddi-eiters",
+   "unsicher": false,
+   "slug": "golden-gladiators"
+  },
+  {
+   "name": "Hell Raisers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Häl Reisers",
+   "unsicher": false,
+   "slug": "hell-raisers"
+  },
+  {
+   "name": "Lost Kingdom",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Lost Kingdum",
+   "unsicher": false,
+   "slug": "lost-kingdom"
+  },
+  {
+   "name": "Last Ride",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Läst Raid",
+   "unsicher": false,
+   "slug": "last-ride"
+  },
+  {
+   "name": "Mayhem Mavericks",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Meihem Mäwerikks",
+   "unsicher": false,
+   "slug": "mayhem-mavericks"
+  },
+  {
+   "name": "Mortal Sin",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mortl Sinn",
+   "unsicher": false,
+   "slug": "mortal-sin"
+  },
+  {
+   "name": "Nunchuck Ninjas",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Nantschack Nindschas",
+   "unsicher": false,
+   "slug": "nunchuck-ninjas"
+  },
+  {
+   "name": "Natures Wrath",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Neitschers Räs",
+   "unsicher": false,
+   "slug": "natures-wrath"
+  },
+  {
+   "name": "Pirate Crew",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Pairet Kruh",
+   "unsicher": false,
+   "slug": "pirate-crew"
+  },
+  {
+   "name": "Project Suicide",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Prodschekt Suiseid",
+   "unsicher": false,
+   "slug": "project-suicide"
+  },
+  {
+   "name": "Royal Court",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Roijel Kort",
+   "unsicher": false,
+   "slug": "royal-court"
+  },
+  {
+   "name": "Raging Lunatics",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Reidsching Lunätiks",
+   "unsicher": false,
+   "slug": "raging-lunatics"
+  },
+  {
+   "name": "Riptide Rivers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Rippteid Riwers",
+   "unsicher": false,
+   "slug": "riptide-rivers"
+  },
+  {
+   "name": "Stronghold Crusaders",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Strong-hould Kruseiders",
+   "unsicher": false,
+   "slug": "stronghold-crusaders"
+  },
+  {
+   "name": "Silver Soldiers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Silwer Souldschers",
+   "unsicher": false,
+   "slug": "silver-soldiers"
+  },
+  {
+   "name": "The Chantry",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dä Tschäntri",
+   "unsicher": false,
+   "slug": "the-chantry"
+  },
+  {
+   "name": "The Giants",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Dä Dscheiänts",
+   "unsicher": false,
+   "slug": "the-giants"
+  },
+  {
+   "name": "Terrible Teachers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Terribl Tietschers",
+   "unsicher": false,
+   "slug": "terrible-teachers"
+  },
+  {
+   "name": "Undercover Agents",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Anderkawer Eidschents",
+   "unsicher": false,
+   "slug": "undercover-agents"
+  },
+  {
+   "name": "Vicious & Delicious",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wischess ännd Dilischess",
+   "unsicher": false,
+   "slug": "vicious-und-delicious"
+  },
+  {
+   "name": "Vigorous Vikings",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wiggeress Waikings",
+   "unsicher": false,
+   "slug": "vigorous-vikings"
+  },
+  {
+   "name": "Vigilante Wranglers",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Widschilänti Ränglers",
+   "unsicher": false,
+   "slug": "vigilante-wranglers"
+  },
+  {
+   "name": "Wrecking Legionnaires",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Rekking Liedschenärs",
+   "unsicher": false,
+   "slug": "wrecking-legionnaires"
+  },
+  {
+   "name": "Wicked Wizards",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Wikkid Wisserds",
+   "unsicher": false,
+   "slug": "wicked-wizards"
+  },
+  {
+   "name": "Zero Heroes",
+   "art": "team",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Sierou Hierous",
+   "unsicher": false,
+   "slug": "zero-heroes"
+  }
+ ]
+}
