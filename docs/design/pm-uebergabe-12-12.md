@@ -110,3 +110,11 @@ Der missglückte Satz „Überraschung: niemand“ stammte vom PM selbst (Opus) 
 - Gorrak-Porträt neu bestellen (1 Generation)?
 - Name für den Werbesprecher?
 - Abends die aktuelle Prozentzahl für die Eichung.
+
+## Nachtrag 19:40 (Chris' Entscheidungen)
+- **Silas:** Porträt v3b (knochenbleich, goldene Augen, kantiges Gesicht) ist gesetzt (PR #2109).
+- **Werbesprecher:** Er soll kein Goblin mehr sein, Chris wünscht sich mehr Mut bei der Rasse. Vier Varianten sind bestellt: Höllen-Vertreter (Imp), Satyr-Crooner, Echsen-Verkäufer und sprechende Truhe (Mimik). Chris wählt aus.
+- **Gorrak-Stimme ist NICHT fest:** Die alte Stimme klingt nach Turnier-Ansager, und alle zwölf Kandidaten aus Casting 4 sind „schlecht und wenig orkisch“. Gesucht ist ein Ork-Veteran in den Fünfzigern: im Ruhestand, aber kein Greis, kräftig, guttural, knurrig. Casting 5 läuft mit breiterer Suche und einem Ork-Filter (ffmpeg, tiefer und rauer).
+- **Aussprache:** Laut Chris klingen die Sprechtexte (Lautschrift-Schreibweise für die deutsche TTS) fast immer besser als das Original. Deshalb bekommt jeder Name, den eine deutsche Stimme falsch lesen könnte, einen Sprechtext. Englische Namen werden englisch ausgesprochen, einzelne deutsch (zum Beispiel Ivera = „Iwehra“). Das Lexikon mit Regeln ist in Arbeit, Priorität haben die Kader der 32 Teams.
+- **Kern-Konzept (PR #2115):** Chris findet die Raute (2,5D isometrisch) „richtig cool“. Die übrigen Fragen aus Abschnitt 8 hat er noch nicht beantwortet.
+- **Idee für später (nicht bauen, nur merken):** Aus dem Iso-Look ließe sich ein rundenbasierter Modus machen, aber nur im Einzelspieler und am ehesten für die Kampf-Disziplinen. Im Mehrspieler würde das ausarten. Bei Gelegenheit in die Ideen-Liste der Bibel aufnehmen.
