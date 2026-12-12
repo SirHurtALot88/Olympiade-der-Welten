@@ -67,7 +67,11 @@ export async function getDoc(db: Db, path: string): Promise<StoredDoc | null> {
   return row ? toDoc(row) : null;
 }
 
-/** Direkte Kinder einer Sammlung, optional sortiert nach einem Feld der obersten Ebene (fehlende Felder zuletzt). */
+/**
+ * Direkte Kinder einer Sammlung, optional sortiert nach einem Feld der obersten Ebene (fehlende Felder zuletzt).
+ * Ohne orderBy: nach Pfad (dir asc/desc) und mit LIMIT direkt in der Datenbank; das Log ("log/l<ts>") kommt so
+ * ohne Vollscan in zeitlicher Reihenfolge. Die Pfad-Spanne (>= "x/" und < "x0") nutzt den Index auf path, LIKE nicht.
+ */
 export async function listCollection(
   db: Db,
   path: string,
@@ -75,21 +79,30 @@ export async function listCollection(
 ): Promise<StoredDoc[]> {
   if (!isCollectionPath(path)) throw new RankingStoreError("ungültiger Sammlungspfad");
   const depth = path.split("/").length + 1;
-  const rows = await db.rankingDoc.findMany({ where: { path: { startsWith: `${path}/` } }, orderBy: { path: "asc" } });
-  let docs = rows.filter((r) => r.path.split("/").length === depth).map(toDoc);
-  if (opts.orderBy) {
-    const f = opts.orderBy;
-    const sign = opts.dir === "desc" ? -1 : 1;
-    docs = docs.sort((a, b) => {
-      const x = a.data[f];
-      const y = b.data[f];
-      if (x === undefined || x === null) return y === undefined || y === null ? 0 : 1;
-      if (y === undefined || y === null) return -1;
-      if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
-      return String(x).localeCompare(String(y)) * sign;
-    });
-  }
   const limit = Math.max(1, Math.min(5000, Math.floor(opts.limit ?? 1000)));
+  const where = { path: { gte: `${path}/`, lt: `${path}0` } };
+  const direkt = (r: { path: string }) => r.path.split("/").length === depth;
+  if (!opts.orderBy) {
+    const dir = opts.dir === "desc" ? "desc" : "asc";
+    const rows = await db.rankingDoc.findMany({ where, orderBy: { path: dir }, take: limit });
+    const kinder = rows.filter(direkt);
+    /* Unterdokumente (z. B. spiele/x/notizen/n) haben Plätze belegt: dann doch alles lesen */
+    if (rows.length < limit || kinder.length === rows.length) return kinder.map(toDoc);
+    const alle = await db.rankingDoc.findMany({ where, orderBy: { path: dir } });
+    return alle.filter(direkt).slice(0, limit).map(toDoc);
+  }
+  const rows = await db.rankingDoc.findMany({ where, orderBy: { path: "asc" } });
+  let docs = rows.filter(direkt).map(toDoc);
+  const f = opts.orderBy;
+  const sign = opts.dir === "desc" ? -1 : 1;
+  docs = docs.sort((a, b) => {
+    const x = a.data[f];
+    const y = b.data[f];
+    if (x === undefined || x === null) return y === undefined || y === null ? 0 : 1;
+    if (y === undefined || y === null) return -1;
+    if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
+    return String(x).localeCompare(String(y)) * sign;
+  });
   return docs.slice(0, limit);
 }
 
