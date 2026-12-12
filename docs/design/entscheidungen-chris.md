@@ -47,3 +47,11 @@ Jede Entscheidung von Chris kommt sofort hier hinein, mit Datum und Kernaussage.
 - Assets erst nach eigener Sichtprüfung als fertig melden. Klickbare Mockups müssen sich bewegen.
 - Jeder Bericht nennt den Verbrauchsanteil (Sonnet/Opus/Fable). Fable nur für Grundkonzepte, nicht für die Masse.
 - Die lange PM-Sitzung bleibt bestehen, weil sie die Zusammenhänge kennt. Entscheidungen werden zusätzlich hier festgehalten.
+
+**Nachtrag 12.12., spät**
+- Die Olympiade ist ein Hobbyprojekt für Chris und Franky, sie wird nicht kommerziell genutzt und soll es auch nicht werden. Kostenlose Modelle wie Fish `s3-pro-free` sind deshalb in Ordnung.
+- Soundeffekte nur aus kostenlosen Quellen, keine Abo-Monate und keine Bezahldienste.
+- Der Fan-Chor aus übereinandergelegten TTS-Stimmen ist verworfen, er klingt durcheinander.
+- Die Tonalität von Namensruf und Satz muss zusammenpassen: Die Stimmung des Satzes bestimmt, welche Fassung des Namens davor kommt.
+- Welten und Hindernisse: Chris findet Trugwand und Sperrblock gut. Größe 10 räumt Hindernisse weg, Kleine laufen unten durch, Normale springen drüber. Das gibt den Figuren Flair.
+- Für die drei Pilot-Welten (Orbitalring, Himmelsfeste, Höllenschlund) sind echte Assets im Rest des 300er-Rahmens freigegeben (bis zu 272 Generationen). Daraus soll eine fertige, prozedural erzeugte Strecke im Spiel entstehen.
