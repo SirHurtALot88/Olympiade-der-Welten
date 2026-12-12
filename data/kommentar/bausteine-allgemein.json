@@ -1,8 +1,8 @@
 {
  "stand": "2026-12-12",
  "disziplin": null,
- "status": "Stilprobe, noch nicht von Chris abgenommen, noch nicht vertont",
- "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md",
+ "status": "Stilprobe, Tonalität gekoppelt (12.12.), noch nicht von Chris abgenommen",
+ "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md Kopplung (12.12.): stimmung = Grundstimmung der Zeile (sachlich, begeistert, spoettisch, empoert, traurig), name_fassung = Namensaufnahme, die davorgesetzt wird (ruhig, ruf, spott, wuetend, enttaeuscht), null = kein Namensruf in der Zeile. Tabelle: docs/design/kommentar-stil-12-12.md, Abschnitt Tonalität.",
  "ereignisse": [
   {
    "ereignis": "allg_begruessung",
@@ -76,6 +76,8 @@
    "ereignis": "allg_begruessung",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Willkommen zur Olympiade der Welten. Ich bin Gorrak, und ich hab schlechte Laune.",
    "max_dauer_s": 6.0
   },
@@ -84,6 +86,8 @@
    "ereignis": "allg_begruessung",
    "sprecher": "gorrak",
    "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Die Arena ist voll, die Sanitäter sind wach. Es kann losgehen.",
    "max_dauer_s": 5.0
   },
@@ -92,6 +96,8 @@
    "ereignis": "allg_begruessung",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Und ich bin Vex Nightshade. Ich bin nur wegen des Geldes hier.",
    "max_dauer_s": 5.5
   },
@@ -100,6 +106,8 @@
    "ereignis": "allg_begruessung",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Guten Abend allerseits. Machen Sie es sich bequem, es wird hässlich.",
    "max_dauer_s": 5.0
   },
@@ -108,6 +116,8 @@
    "ereignis": "allg_vor_start",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Gleich geht's los. Hände aus den Taschen, Zähne zusammen.",
    "max_dauer_s": 4.5
   },
@@ -116,6 +126,8 @@
    "ereignis": "allg_vor_start",
    "sprecher": "gorrak",
    "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Die Teams stehen bereit. Ich will Blut sehen, oder wenigstens Einsatz.",
    "max_dauer_s": 5.0
   },
@@ -124,6 +136,8 @@
    "ereignis": "allg_vor_start",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Noch ist alles ruhig. Genießen Sie es, das hält nicht lange.",
    "max_dauer_s": 5.0
   },
@@ -132,6 +146,8 @@
    "ereignis": "allg_vor_start",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Die Aufstellungen stehen. Ob das Absicht war, sehen wir gleich.",
    "max_dauer_s": 5.0
   },
@@ -140,6 +156,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Hier passiert gerade gar nichts. Dafür zahlt doch keiner Eintritt.",
    "max_dauer_s": 5.0
   },
@@ -148,6 +166,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Bewegt euch da unten! Das ist doch kein Kaffeekränzchen.",
    "max_dauer_s": 4.5
   },
@@ -156,6 +176,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "'87 hätten wir in der Zeit schon drei Mann verloren.",
    "max_dauer_s": 5.0
   },
@@ -164,6 +186,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Eine ruhige Phase. Zeit, über das eigene Leben nachzudenken.",
    "max_dauer_s": 4.5
   },
@@ -172,6 +196,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "So ruhig war es zuletzt bei der Dopingkontrolle. Da kam auch keiner.",
    "max_dauer_s": 5.5
   },
@@ -180,6 +206,8 @@
    "ereignis": "allg_fueller",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Falls jemand Bier holen will: Jetzt wäre der Moment.",
    "max_dauer_s": 4.5
   },
@@ -188,6 +216,8 @@
    "ereignis": "allg_foul",
    "sprecher": "gorrak",
    "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Ein Foul wie aus dem Lehrbuch. Wunderschön.",
    "max_dauer_s": 3.5
   },
@@ -196,6 +226,8 @@
    "ereignis": "allg_foul",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Der Ellbogen saß. Da wächst so schnell nichts mehr gerade.",
    "max_dauer_s": 5.0
   },
@@ -204,6 +236,8 @@
    "ereignis": "allg_foul",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Gefoult wird hier richtig oder gar nicht!",
    "max_dauer_s": 3.5
   },
@@ -212,6 +246,8 @@
    "ereignis": "allg_foul",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Foul. Oder wie man hier sagt: Guten Tag.",
    "max_dauer_s": 4.0
   },
@@ -220,6 +256,8 @@
    "ereignis": "allg_foul",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Das gibt einen blauen Fleck in der Größe eines Kleinwagens.",
    "max_dauer_s": 5.0
   },
@@ -228,6 +266,8 @@
    "ereignis": "allg_pfiff",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Schon wieder ein Pfiff! Laufen lassen, Mensch!",
    "max_dauer_s": 3.5
   },
@@ -236,6 +276,8 @@
    "ereignis": "allg_pfiff",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Abgepfiffen. Schade, es wurde gerade interessant.",
    "max_dauer_s": 3.5
   },
@@ -244,6 +286,8 @@
    "ereignis": "allg_pfiff",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Ein Pfiff. Der Schiedsrichter wollte auch mal ins Bild.",
    "max_dauer_s": 4.5
   },
@@ -252,6 +296,8 @@
    "ereignis": "allg_pfiff",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Es wird gepfiffen. Irgendwer muss ja so tun, als gäbe es Regeln.",
    "max_dauer_s": 5.5
   },
@@ -260,6 +306,8 @@
    "ereignis": "allg_schiri_entscheidung",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Was für eine Entscheidung! Hat der Tomaten auf den Augen?",
    "max_dauer_s": 5.0
   },
@@ -268,6 +316,8 @@
    "ereignis": "allg_schiri_entscheidung",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Diesmal liegt der Schiri richtig. Schreibt euch das Datum auf.",
    "max_dauer_s": 5.0
   },
@@ -276,6 +326,8 @@
    "ereignis": "allg_schiri_entscheidung",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Mutige Entscheidung. Falsch, aber mutig.",
    "max_dauer_s": 3.0
   },
@@ -284,6 +336,8 @@
    "ereignis": "allg_schiri_entscheidung",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Die Entscheidung steht. Proteste bitte schriftlich und in dreifacher Ausfertigung.",
    "max_dauer_s": 5.0
   },
@@ -292,6 +346,8 @@
    "ereignis": "allg_bestechung",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Das stinkt doch zum Himmel! Wer hat den bezahlt?",
    "max_dauer_s": 4.5
   },
@@ -300,6 +356,8 @@
    "ereignis": "allg_bestechung",
    "sprecher": "gorrak",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Bestochen? Hier? Niemals. Und ich bin ein Elf.",
    "max_dauer_s": 4.0
   },
@@ -308,6 +366,8 @@
    "ereignis": "allg_bestechung",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Ich unterstelle nichts. Aber der Schiri trägt eine neue Uhr.",
    "max_dauer_s": 5.0
   },
@@ -316,6 +376,8 @@
    "ereignis": "allg_bestechung",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Reiner Zufall, dass diese Pfiffe immer nur eine Seite treffen.",
    "max_dauer_s": 5.0
   },
@@ -323,7 +385,9 @@
    "id": "allg_bestechung__vex_3",
    "ereignis": "allg_bestechung",
    "sprecher": "vex",
-   "emotion": null,
+   "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": "spott",
    "text": "{team}! Das Geld war gut angelegt, würde ich sagen.",
    "max_dauer_s": 4.5
   },
@@ -332,6 +396,8 @@
    "ereignis": "allg_doping",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Was die geschluckt haben, will ich auch.",
    "max_dauer_s": 3.5
   },
@@ -340,6 +406,8 @@
    "ereignis": "allg_doping",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Diese Leistung ist völlig natürlich. Sagt jedenfalls der Teamarzt.",
    "max_dauer_s": 4.5
   },
@@ -347,7 +415,9 @@
    "id": "allg_verletzung__gorrak_1",
    "ereignis": "allg_verletzung",
    "sprecher": "gorrak",
-   "emotion": null,
+   "emotion": "sad",
+   "stimmung": "traurig",
+   "name_fassung": null,
    "text": "Das Bein sollte so nicht aussehen. Das weiß sogar ich.",
    "max_dauer_s": 5.0
   },
@@ -356,6 +426,8 @@
    "ereignis": "allg_verletzung",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Runter vom Feld damit, es geht weiter!",
    "max_dauer_s": 3.5
   },
@@ -364,6 +436,8 @@
    "ereignis": "allg_verletzung",
    "sprecher": "vex",
    "emotion": "sad",
+   "stimmung": "traurig",
+   "name_fassung": null,
    "text": "Das sieht nach einer langen Pause aus.",
    "max_dauer_s": 3.5
   },
@@ -372,6 +446,8 @@
    "ereignis": "allg_verletzung",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Die Sanitäter kommen. Den Weg kennen sie inzwischen auswendig.",
    "max_dauer_s": 4.5
   },
@@ -379,7 +455,9 @@
    "id": "allg_verletzung__vex_3",
    "ereignis": "allg_verletzung",
    "sprecher": "vex",
-   "emotion": null,
+   "emotion": "sad",
+   "stimmung": "traurig",
+   "name_fassung": "enttaeuscht",
    "text": "{name}! Das war's für heute. Vermutlich auch für nächste Woche.",
    "max_dauer_s": 5.0
   },
@@ -388,6 +466,8 @@
    "ereignis": "allg_revanche",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Da ist noch eine Rechnung offen. Heute wird bezahlt.",
    "max_dauer_s": 4.5
   },
@@ -396,6 +476,8 @@
    "ereignis": "allg_revanche",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Revanche. Manche Leute können einfach nicht vergessen. Zum Glück.",
    "max_dauer_s": 4.5
   },
@@ -404,6 +486,8 @@
    "ereignis": "allg_comeback",
    "sprecher": "gorrak",
    "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Totgesagte leben länger! Was für ein Comeback!",
    "max_dauer_s": 3.5
   },
@@ -411,7 +495,9 @@
    "id": "allg_comeback__vex_1",
    "ereignis": "allg_comeback",
    "sprecher": "vex",
-   "emotion": null,
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Abgeschrieben, ausgelacht und jetzt vorn. Ich nehme alles zurück.",
    "max_dauer_s": 4.5
   },
@@ -420,6 +506,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "gorrak",
    "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
    "text": "Aus und vorbei! Das Ding ist durch.",
    "max_dauer_s": 3.5
   },
@@ -428,6 +516,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "gorrak",
    "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
    "text": "Verloren, und zwar zu Recht. Ab in die Kabine und schämen.",
    "max_dauer_s": 5.0
   },
@@ -436,6 +526,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "So ein Ergebnis muss man sich erst mal erarbeiten.",
    "max_dauer_s": 4.5
   },
@@ -444,6 +536,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig",
    "text": "{team}! Verdient gewonnen. Ich sage das ungern.",
    "max_dauer_s": 3.5
   },
@@ -452,6 +546,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Das Ergebnis steht fest. Die Ausreden folgen in Kürze.",
    "max_dauer_s": 4.5
   },
@@ -460,6 +556,8 @@
    "ereignis": "allg_ergebnis",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Ein Sieg ist ein Sieg. Über das Wie reden wir lieber nicht.",
    "max_dauer_s": 5.5
   },
@@ -468,6 +566,8 @@
    "ereignis": "allg_verabschiedung",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Das war's von uns. Ich geh jetzt was trinken.",
    "max_dauer_s": 4.5
   },
@@ -476,6 +576,8 @@
    "ereignis": "allg_verabschiedung",
    "sprecher": "gorrak",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Bis zum nächsten Mal. Bringt Verbandszeug mit.",
    "max_dauer_s": 3.5
   },
@@ -484,6 +586,8 @@
    "ereignis": "allg_verabschiedung",
    "sprecher": "vex",
    "emotion": null,
+   "stimmung": "sachlich",
+   "name_fassung": null,
    "text": "Danke fürs Zuschauen. Wir hatten ja auch keine Wahl.",
    "max_dauer_s": 4.5
   },
@@ -492,6 +596,8 @@
    "ereignis": "allg_verabschiedung",
    "sprecher": "vex",
    "emotion": "sarcastic",
+   "stimmung": "spoettisch",
+   "name_fassung": null,
    "text": "Schalten Sie wieder ein. Schlimmer wird es bestimmt.",
    "max_dauer_s": 4.0
   }

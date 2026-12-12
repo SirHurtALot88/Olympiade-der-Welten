@@ -1,6 +1,6 @@
 # Kommentar-Bausteine: Stilregeln für Gorrak und Vex (Fable, 12.12.)
 
-Stand: **Stilprobe, erste Lieferung, noch nicht von Chris abgenommen und noch nicht vertont.** Bezug: `docs/design/spiel-bibel.md` (Kern, Ton, Kommentatoren). Daten: `data/kommentar/bausteine-zeitfahren.json` (27 Ereignisse, 144 Zeilen, 10 Wechselreden) und `data/kommentar/bausteine-allgemein.json` (13 Ereignisse, 53 Zeilen). Wer neue Zeilen schreibt, hält sich an diese Seite.
+Stand: **Stilprobe, erste Lieferung, noch nicht von Chris abgenommen; vertont (Gorrak, Vex), Tonalität seit 12.12. gekoppelt.** Bezug: `docs/design/spiel-bibel.md` (Kern, Ton, Kommentatoren). Daten: `data/kommentar/bausteine-zeitfahren.json` (27 Ereignisse, 144 Zeilen, 10 Wechselreden) und `data/kommentar/bausteine-allgemein.json` (13 Ereignisse, 53 Zeilen). Wer neue Zeilen schreibt, hält sich an diese Seite.
 
 ## Die eine Prüfung
 
@@ -50,6 +50,30 @@ Stand: **Stilprobe, erste Lieferung, noch nicht von Chris abgenommen und noch ni
 - **Kein Breakdance beim Breaking** (das ist Folter), keine Zeitlupen-Sprüche (es gibt keine Zeitlupe).
 - **Keine Emojis, keine Lautmalerei-Ketten, kein Lachen im Text.** Ein „Platsch!“ ist die Ausnahme.
 - **Nichts doppelt:** jede Pointe einmal in der ganzen Bibliothek, auch über Disziplinen hinweg. Die Wiederholungssperre im Spiel ersetzt das nicht.
+
+## Tonalität: Name und Satz klingen gleich (Chris, 12.12.)
+
+Anlass: Ein freudiger Aufschrei „{name}!“ und danach „Der ist gerade am Berg gestorben“ passt nicht. **Regel: Die Stimmung der Namensaufnahme ist die Stimmung des Satzes.** Der Name kommt immer in der Fassung, die zur Satzstimmung gehört, nie pauschal als `ruf`.
+
+Jede Zeile trägt drei Felder: `emotion` (Fish-Marke für den Satz), `stimmung` (Grundstimmung, lesbar) und `name_fassung` (welche Namensaufnahme das Spiel davorsetzt; `null`, wenn die Zeile keinen `{name}`- oder `{team}`-Ruf hat). Das Spiel liest `name_fassung` und holt die Datei `<slug>-<fassung>.ogg` aus `public/audio/kommentar/namen/` (Index `namen/index.json`), derselbe Sprecher wie der Satz.
+
+| Satzstimmung (`stimmung`) | Fish-Marke (`emotion`) | Namensfassung Spieler | Namensfassung Teams | Wann |
+|---|---|---|---|---|
+| begeistert | `excited` | `ruf` | `ruf` | Bestzeit, Überholen, Bergspezialist, Zielsprint, Außenseiter vorn, Comeback, Fan-Liebling |
+| spoettisch (spöttisch, schadenfroh) | `sarcastic` | `spott` | `spott` | Sturz, Baden, Einbruch am Berg, Favorit patzt, abgeschlagen, Schmutz, Bestechung |
+| sachlich (neutral, trocken, ruhig) | keine | `ruhig` | `ruhig` | Füller, Ansagen, Zwischenzeit, Ergebnis, trockene Feststellungen |
+| empoert | `angry` | `ruf` (Ersatz, eigene Fassung `wuetend` für Spieler bei Bedarf nachbestellen) | `wuetend` | Foul, Behinderung, Schiri, Zeitstrafe, Zorn über Leistung |
+| traurig (mitleidig, enttäuscht) | `sad` | `enttaeuscht` (neu seit 12.12., alle 439 Kaderspieler) | `enttaeuscht` | Verletzung, knapp verloren, Lauf vorbei |
+| theatralisch | `theatrical` | `ruf` | `ruf` | nur Gorrak in Wechselreden |
+
+**Leitfragen beim Zuordnen:**
+- Was ist dem Spieler gerade passiert? Gutes (Bestzeit, überholt, geklettert) = begeistert. Schlechtes durch eigenes Zutun (Sturz, Einbruch, Patzer des Favoriten) = spöttisch. Schlechtes ohne Schuld (Verletzung) = traurig. Ungerechtes (Pfiff, Foul) = empört. Nur Feststellung = sachlich.
+- Den Namen und den Satz nie in entgegengesetzten Stimmungen setzen. Zeilen, deren Pointe vom Kontrast lebt, trägt der Satz allein; der Name davor bleibt in der Satzstimmung.
+- Wer eine neue Zeile schreibt, setzt `emotion`, `stimmung` und `name_fassung` zusammen. `name_fassung` folgt aus `stimmung` laut Tabelle, nicht umgekehrt.
+- Füller und Ansagen ohne Name sind `sachlich`; Zeilen mit `{etappe}` oder `{zeit}` haben kein `name_fassung` (eigene Rufe, noch nicht vertont).
+- Gorrak ist vom Charakter her oft `angry` oder ohne Marke, Vex `sarcastic` oder ohne; bei Schadenfreude zählt der Inhalt der Zeile, nicht die Gewohnheit des Sprechers.
+
+**Stand 12.12.:** 37 Emotionsmarken angepasst (Sätze neu vertont), Texte unverändert. Alle `{name}`/`{team}`-Zeilen tragen `name_fassung`. Spieler-Fassung `enttaeuscht` für die 439 Kaderspieler neu (Branch `claude/namen-fassung-ergaenzt-12-12`); der Pool mit 2.545 weiteren Spielern hat sie noch nicht.
 
 ## Für die nächste Lieferung
 

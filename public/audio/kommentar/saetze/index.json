@@ -13,7 +13,9 @@
    "platzhalter": "etappe",
    "position": "anfang",
    "text_ohne_platzhalter": "Das wird heute richtig wehtun.",
-   "dauer_ms": 2425
+   "dauer_ms": 2425,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_etappe_ansage__vex_1",
@@ -26,7 +28,9 @@
    "platzhalter": "etappe",
    "position": "anfang",
    "text_ohne_platzhalter": "Zwölf Starter, eine Uhr, viele Ausreden.",
-   "dauer_ms": 3697
+   "dauer_ms": 3697,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_etappe_ansage__gorrak_2",
@@ -39,7 +43,9 @@
    "platzhalter": "etappe",
    "position": "anfang",
    "text_ohne_platzhalter": "Meine Lieblingsstrecke. Hier fließt immer Blut.",
-   "dauer_ms": 3890
+   "dauer_ms": 3890,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_etappe_ansage__vex_2",
@@ -52,7 +58,9 @@
    "platzhalter": "etappe",
    "position": "anfang",
    "text_ohne_platzhalter": "Klingt nach Urlaub, ist es aber nicht.",
-   "dauer_ms": 2592
+   "dauer_ms": 2592,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_start__gorrak_1",
@@ -62,7 +70,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_start",
-   "dauer_ms": 2546
+   "dauer_ms": 2546,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_start__gorrak_2",
@@ -72,7 +82,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_start",
-   "dauer_ms": 2854
+   "dauer_ms": 2854,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_start__gorrak_3",
@@ -82,7 +94,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_start",
-   "dauer_ms": 2001
+   "dauer_ms": 2001,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_start__vex_1",
@@ -92,7 +106,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_start",
-   "dauer_ms": 3957
+   "dauer_ms": 3957,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_start__vex_2",
@@ -105,7 +121,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Noch sieht das alles sehr würdevoll aus.",
-   "dauer_ms": 3029
+   "dauer_ms": 3029,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_start__vex_3",
@@ -115,7 +133,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_start",
-   "dauer_ms": 2870
+   "dauer_ms": 2870,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_vorn__gorrak_1",
@@ -125,17 +145,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_vorn",
-   "dauer_ms": 3319
+   "dauer_ms": 3319,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_vorn__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_zwischenzeit_vorn__gorrak_2.ogg",
    "text": "Bestzeit am Messpunkt. Jetzt bloß nicht nachdenken.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_vorn",
-   "dauer_ms": 3612
+   "dauer_ms": 3483,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_vorn__gorrak_3",
@@ -145,7 +169,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_vorn",
-   "dauer_ms": 4338
+   "dauer_ms": 4338,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_vorn__vex_1",
@@ -158,7 +184,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Schneller als alle bisher. Verdächtig schnell.",
-   "dauer_ms": 3388
+   "dauer_ms": 3388,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
   },
   {
    "id": "zf_zwischenzeit_vorn__vex_2",
@@ -168,7 +196,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_vorn",
-   "dauer_ms": 4306
+   "dauer_ms": 4306,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_hinten__gorrak_1",
@@ -178,7 +208,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_hinten",
-   "dauer_ms": 3541
+   "dauer_ms": 3541,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_hinten__gorrak_2",
@@ -188,7 +220,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_hinten",
-   "dauer_ms": 3253
+   "dauer_ms": 3253,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_hinten__gorrak_3",
@@ -198,7 +232,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_hinten",
-   "dauer_ms": 3858
+   "dauer_ms": 3858,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_hinten__vex_1",
@@ -211,7 +247,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Die Zeit ist da. Nur leider die falsche.",
-   "dauer_ms": 3014
+   "dauer_ms": 3014,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_zwischenzeit_hinten__vex_2",
@@ -221,17 +259,21 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_hinten",
-   "dauer_ms": 3232
+   "dauer_ms": 3232,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_zwischenzeit_hinten__vex_3",
    "sprecher": "vex",
    "datei": "vex/zf_zwischenzeit_hinten__vex_3.ogg",
    "text": "Hinten dran. Aber die Aussicht ist bestimmt schön.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_zwischenzeit_hinten",
-   "dauer_ms": 3061
+   "dauer_ms": 3214,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__gorrak_1",
@@ -241,7 +283,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 3868
+   "dauer_ms": 3868,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__gorrak_2",
@@ -251,7 +295,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 2978
+   "dauer_ms": 2978,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__gorrak_3",
@@ -261,7 +307,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 4212
+   "dauer_ms": 4212,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__vex_1",
@@ -271,7 +319,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 3700
+   "dauer_ms": 3700,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__vex_2",
@@ -281,7 +331,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 3143
+   "dauer_ms": 3143,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_anstieg_beginn__vex_3",
@@ -291,7 +343,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_anstieg_beginn",
-   "dauer_ms": 4783
+   "dauer_ms": 4783,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_einbruch_berg__gorrak_1",
@@ -301,7 +355,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_einbruch_berg",
-   "dauer_ms": 3046
+   "dauer_ms": 3046,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_einbruch_berg__gorrak_2",
@@ -311,7 +367,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_einbruch_berg",
-   "dauer_ms": 4297
+   "dauer_ms": 4297,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_einbruch_berg__gorrak_3",
@@ -321,7 +379,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_einbruch_berg",
-   "dauer_ms": 3029
+   "dauer_ms": 3029,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_einbruch_berg__vex_1",
@@ -334,17 +394,21 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Das ist kein Laufen mehr, das ist Stehen mit Ehrgeiz.",
-   "dauer_ms": 4052
+   "dauer_ms": 4052,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_einbruch_berg__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_einbruch_berg__vex_2.ogg",
    "text": "Die Beine sagen Nein. Der Vertrag sagt leider Ja.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_einbruch_berg",
-   "dauer_ms": 3884
+   "dauer_ms": 4111,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_einbruch_berg__vex_3",
@@ -354,7 +418,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_einbruch_berg",
-   "dauer_ms": 3638
+   "dauer_ms": 3638,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_bergspezialist__gorrak_1",
@@ -367,27 +433,33 @@
    "platzhalter": "name",
    "position": "ende",
    "text_ohne_platzhalter": "Am Berg gibt es nur einen Chef:",
-   "dauer_ms": 2645
+   "dauer_ms": 2645,
+   "stimmung": "begeistert",
+   "name_fassung": "ruf"
   },
   {
    "id": "zf_bergspezialist__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_bergspezialist__gorrak_2.ogg",
    "text": "Da klettert jemand, als wär der Berg flach.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_bergspezialist",
-   "dauer_ms": 2926
+   "dauer_ms": 2793,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_bergspezialist__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_bergspezialist__gorrak_3.ogg",
    "text": "Am Berg trennt sich die Spreu vom Weizen. Das hier ist Weizen.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_bergspezialist",
-   "dauer_ms": 4922
+   "dauer_ms": 4961,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_bergspezialist__vex_1",
@@ -400,7 +472,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Leicht, zäh und am Berg zu Hause.",
-   "dauer_ms": 3106
+   "dauer_ms": 3106,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
   },
   {
    "id": "zf_bergspezialist__vex_2",
@@ -410,7 +484,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_bergspezialist",
-   "dauer_ms": 4469
+   "dauer_ms": 4469,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_bergspezialist__vex_3",
@@ -420,7 +496,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_bergspezialist",
-   "dauer_ms": 3610
+   "dauer_ms": 3610,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_abfahrt_riskant__gorrak_1",
@@ -430,17 +508,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_abfahrt_riskant",
-   "dauer_ms": 3810
+   "dauer_ms": 3810,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_abfahrt_riskant__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_abfahrt_riskant__gorrak_2.ogg",
    "text": "Die Innenlinie! Mutig oder dumm, gleich wissen wir's.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_abfahrt_riskant",
-   "dauer_ms": 4059
+   "dauer_ms": 3856,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_abfahrt_riskant__gorrak_3",
@@ -450,7 +532,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_abfahrt_riskant",
-   "dauer_ms": 3781
+   "dauer_ms": 3781,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_abfahrt_riskant__vex_1",
@@ -460,7 +544,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_abfahrt_riskant",
-   "dauer_ms": 4444
+   "dauer_ms": 4444,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_abfahrt_riskant__vex_2",
@@ -473,7 +559,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Bergab mit Vollgas. Auf der Krankenstation ist noch ein Bett frei.",
-   "dauer_ms": 4037
+   "dauer_ms": 4037,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_abfahrt_riskant__vex_3",
@@ -483,17 +571,21 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_abfahrt_riskant",
-   "dauer_ms": 3301
+   "dauer_ms": 3301,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_sturz__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_sturz__gorrak_1.ogg",
    "text": "Abflug! Voll auf die Fresse.",
-   "emotion": "excited",
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_sturz",
-   "dauer_ms": 2684
+   "dauer_ms": 2886,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_sturz__gorrak_2",
@@ -503,7 +595,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_sturz",
-   "dauer_ms": 3050
+   "dauer_ms": 3050,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_sturz__gorrak_3",
@@ -513,7 +607,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_sturz",
-   "dauer_ms": 3779
+   "dauer_ms": 3779,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_sturz__vex_1",
@@ -526,27 +622,33 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Schöne Flugphase, aber bei der Landung gibt's Abzüge.",
-   "dauer_ms": 3858
+   "dauer_ms": 3858,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_sturz__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_sturz__vex_2.ogg",
    "text": "Mit dem Gesicht gebremst. Auch eine Technik.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_sturz",
-   "dauer_ms": 3215
+   "dauer_ms": 3166,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_sturz__vex_3",
    "sprecher": "vex",
    "datei": "vex/zf_sturz__vex_3.ogg",
    "text": "Gestürzt. Der Boden war heute einfach schneller.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_sturz",
-   "dauer_ms": 3226
+   "dauer_ms": 3438,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_einholen__gorrak_1",
@@ -556,17 +658,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_einholen",
-   "dauer_ms": 3134
+   "dauer_ms": 3134,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_einholen__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_einholen__gorrak_2.ogg",
    "text": "Eingeholt und stehen gelassen. So macht man das.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_einholen",
-   "dauer_ms": 3334
+   "dauer_ms": 3233,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_einholen__gorrak_3",
@@ -576,7 +682,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_einholen",
-   "dauer_ms": 4838
+   "dauer_ms": 4838,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_einholen__vex_1",
@@ -589,7 +697,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Zehn Sekunden Vorsprung gehabt, und trotzdem eingeholt.",
-   "dauer_ms": 3624
+   "dauer_ms": 3624,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
   },
   {
    "id": "zf_einholen__vex_2",
@@ -599,7 +709,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_einholen",
-   "dauer_ms": 5218
+   "dauer_ms": 5218,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_einholen__vex_3",
@@ -609,7 +721,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_einholen",
-   "dauer_ms": 3748
+   "dauer_ms": 3748,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_tuer_zu__gorrak_1",
@@ -619,7 +733,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
-   "dauer_ms": 2724
+   "dauer_ms": 2724,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_tuer_zu__gorrak_2",
@@ -629,7 +745,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
-   "dauer_ms": 3348
+   "dauer_ms": 3348,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_tuer_zu__gorrak_3",
@@ -639,7 +757,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
-   "dauer_ms": 4206
+   "dauer_ms": 4206,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_tuer_zu__vex_1",
@@ -649,30 +769,36 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
-   "dauer_ms": 3421
+   "dauer_ms": 3421,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_tuer_zu__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_tuer_zu__vex_2.ogg",
    "text": "{team}! Das war Mannschaftsdienst. Schmutzig, aber Mannschaftsdienst.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
    "platzhalter": "team",
    "position": "anfang",
    "text_ohne_platzhalter": "Das war Mannschaftsdienst. Schmutzig, aber Mannschaftsdienst.",
-   "dauer_ms": 4777
+   "dauer_ms": 4922,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_tuer_zu__vex_3",
    "sprecher": "vex",
    "datei": "vex/zf_tuer_zu__vex_3.ogg",
    "text": "Engstelle blockiert. Fairness wird hier nicht gewertet.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_tuer_zu",
-   "dauer_ms": 3577
+   "dauer_ms": 3608,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_behinderung_pfiff__gorrak_1",
@@ -682,7 +808,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_behinderung_pfiff",
-   "dauer_ms": 3340
+   "dauer_ms": 3340,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_behinderung_pfiff__gorrak_2",
@@ -692,7 +820,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_behinderung_pfiff",
-   "dauer_ms": 3631
+   "dauer_ms": 3631,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_behinderung_pfiff__vex_1",
@@ -702,20 +832,24 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_behinderung_pfiff",
-   "dauer_ms": 4301
+   "dauer_ms": 4301,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_behinderung_pfiff__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_behinderung_pfiff__vex_2.ogg",
    "text": "{name}! Zeitstrafe. Abdrängen will eben gelernt sein.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_behinderung_pfiff",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Zeitstrafe. Abdrängen will eben gelernt sein.",
-   "dauer_ms": 3223
+   "dauer_ms": 3382,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_steg_abkuerzung__gorrak_1",
@@ -725,7 +859,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_abkuerzung",
-   "dauer_ms": 4021
+   "dauer_ms": 4021,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_abkuerzung__gorrak_2",
@@ -735,7 +871,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_abkuerzung",
-   "dauer_ms": 4407
+   "dauer_ms": 4407,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_abkuerzung__vex_1",
@@ -745,7 +883,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_abkuerzung",
-   "dauer_ms": 4369
+   "dauer_ms": 4369,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_abkuerzung__vex_2",
@@ -758,17 +898,21 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Über den Steg. Entweder mutig oder schlecht im Rechnen.",
-   "dauer_ms": 4016
+   "dauer_ms": 4016,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_steg_baden__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_steg_baden__gorrak_1.ogg",
    "text": "Platsch! Und weg ist die Zeit.",
-   "emotion": "excited",
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_baden",
-   "dauer_ms": 2227
+   "dauer_ms": 2310,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_baden__gorrak_2",
@@ -778,7 +922,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_baden",
-   "dauer_ms": 3146
+   "dauer_ms": 3146,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_baden__vex_1",
@@ -788,20 +934,24 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_baden",
-   "dauer_ms": 2706
+   "dauer_ms": 2706,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_steg_baden__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_steg_baden__vex_2.ogg",
    "text": "{name}! Schwimmen wird hier leider nicht gewertet.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_steg_baden",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Schwimmen wird hier leider nicht gewertet.",
-   "dauer_ms": 2145
+   "dauer_ms": 2351,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_stadt_gassen__gorrak_1",
@@ -811,7 +961,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_stadt_gassen",
-   "dauer_ms": 4474
+   "dauer_ms": 4474,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_stadt_gassen__gorrak_2",
@@ -821,7 +973,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_stadt_gassen",
-   "dauer_ms": 3428
+   "dauer_ms": 3428,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_stadt_gassen__vex_1",
@@ -831,7 +985,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_stadt_gassen",
-   "dauer_ms": 4197
+   "dauer_ms": 4197,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_stadt_gassen__vex_2",
@@ -841,7 +997,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_stadt_gassen",
-   "dauer_ms": 4494
+   "dauer_ms": 4494,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wuestenhitze__gorrak_1",
@@ -851,7 +1009,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
-   "dauer_ms": 4042
+   "dauer_ms": 4042,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wuestenhitze__gorrak_2",
@@ -861,7 +1021,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
-   "dauer_ms": 5249
+   "dauer_ms": 5249,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_wuestenhitze__gorrak_3",
@@ -871,7 +1033,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
-   "dauer_ms": 4776
+   "dauer_ms": 4776,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wuestenhitze__vex_1",
@@ -881,20 +1045,24 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
-   "dauer_ms": 4520
+   "dauer_ms": 4520,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wuestenhitze__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_wuestenhitze__vex_2.ogg",
    "text": "{name}! Außen knusprig, innen leer.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Außen knusprig, innen leer.",
-   "dauer_ms": 2585
+   "dauer_ms": 2625,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_wuestenhitze__vex_3",
@@ -904,17 +1072,21 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wuestenhitze",
-   "dauer_ms": 2328
+   "dauer_ms": 2328,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_kopfstein_sturz__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_kopfstein_sturz__gorrak_1.ogg",
    "text": "Das Pflaster holt sich den Nächsten!",
-   "emotion": "excited",
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
-   "dauer_ms": 2398
+   "dauer_ms": 2398,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_kopfstein_sturz__gorrak_2",
@@ -924,17 +1096,21 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
-   "dauer_ms": 3594
+   "dauer_ms": 3594,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_kopfstein_sturz__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_kopfstein_sturz__gorrak_3.ogg",
    "text": "Das Pflaster frisst sie alle. Herrlich.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
-   "dauer_ms": 3274
+   "dauer_ms": 3254,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_kopfstein_sturz__vex_1",
@@ -944,20 +1120,24 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
-   "dauer_ms": 3285
+   "dauer_ms": 3285,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_kopfstein_sturz__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_kopfstein_sturz__vex_2.ogg",
    "text": "{name}! Zähne bitte einsammeln, die Strecke wird noch gebraucht.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Zähne bitte einsammeln, die Strecke wird noch gebraucht.",
-   "dauer_ms": 2841
+   "dauer_ms": 2873,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_kopfstein_sturz__vex_3",
@@ -967,7 +1147,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_kopfstein_sturz",
-   "dauer_ms": 5062
+   "dauer_ms": 5062,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_sprint_finale__gorrak_1",
@@ -977,7 +1159,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_sprint_finale",
-   "dauer_ms": 3114
+   "dauer_ms": 3114,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_sprint_finale__gorrak_2",
@@ -987,17 +1171,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_sprint_finale",
-   "dauer_ms": 2590
+   "dauer_ms": 2590,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_sprint_finale__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_sprint_finale__gorrak_3.ogg",
    "text": "Schulter an Schulter auf die Zielgerade. Ellbogen raus!",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_sprint_finale",
-   "dauer_ms": 3646
+   "dauer_ms": 3679,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_sprint_finale__vex_1",
@@ -1007,7 +1195,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_sprint_finale",
-   "dauer_ms": 4287
+   "dauer_ms": 4287,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_sprint_finale__vex_2",
@@ -1020,7 +1210,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Ein Sprint, als wäre der Gerichtsvollzieher hinterher.",
-   "dauer_ms": 3387
+   "dauer_ms": 3387,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_sprint_finale__vex_3",
@@ -1030,7 +1222,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_sprint_finale",
-   "dauer_ms": 3273
+   "dauer_ms": 3273,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_bestzeit__gorrak_1",
@@ -1040,7 +1234,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_bestzeit",
-   "dauer_ms": 2948
+   "dauer_ms": 2948,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_bestzeit__gorrak_2",
@@ -1053,30 +1249,36 @@
    "platzhalter": "zeit",
    "position": "anfang",
    "text_ohne_platzhalter": "Daran beißen sich jetzt alle die Zähne aus.",
-   "dauer_ms": 2833
+   "dauer_ms": 2833,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_bestzeit__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_bestzeit__gorrak_3.ogg",
    "text": "Das ist die Zeit, die es zu schlagen gilt.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_bestzeit",
-   "dauer_ms": 2887
+   "dauer_ms": 2824,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_bestzeit__vex_1",
    "sprecher": "vex",
    "datei": "vex/zf_bestzeit__vex_1.ogg",
    "text": "{name}! Bestzeit. Ab jetzt wird gezittert.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_bestzeit",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Bestzeit. Ab jetzt wird gezittert.",
-   "dauer_ms": 3151
+   "dauer_ms": 2926,
+   "stimmung": "begeistert",
+   "name_fassung": "ruf"
   },
   {
    "id": "zf_bestzeit__vex_2",
@@ -1086,7 +1288,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_bestzeit",
-   "dauer_ms": 3746
+   "dauer_ms": 3746,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_bestzeit__vex_3",
@@ -1096,7 +1300,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_bestzeit",
-   "dauer_ms": 3512
+   "dauer_ms": 3512,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_ziel_knapp__gorrak_1",
@@ -1106,7 +1312,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_ziel_knapp",
-   "dauer_ms": 2910
+   "dauer_ms": 2910,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_ziel_knapp__gorrak_2",
@@ -1116,17 +1324,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_ziel_knapp",
-   "dauer_ms": 3024
+   "dauer_ms": 3024,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_ziel_knapp__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_ziel_knapp__gorrak_3.ogg",
    "text": "So knapp verlieren, das wirst du nie wieder los. Ich weiß das.",
-   "emotion": null,
+   "emotion": "sad",
    "quelle": "zeitfahren",
    "ereignis": "zf_ziel_knapp",
-   "dauer_ms": 4734
+   "dauer_ms": 4932,
+   "stimmung": "traurig",
+   "name_fassung": null
   },
   {
    "id": "zf_ziel_knapp__vex_1",
@@ -1136,7 +1348,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_ziel_knapp",
-   "dauer_ms": 4312
+   "dauer_ms": 4312,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_ziel_knapp__vex_2",
@@ -1149,7 +1363,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Um ein Haar. Und genau das Haar fehlt jetzt.",
-   "dauer_ms": 3994
+   "dauer_ms": 3994,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_abgeschlagen__gorrak_1",
@@ -1159,17 +1375,21 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_abgeschlagen",
-   "dauer_ms": 3897
+   "dauer_ms": 3897,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_abgeschlagen__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_abgeschlagen__gorrak_2.ogg",
    "text": "Diese Zeit will ich nie wieder sehen.",
-   "emotion": null,
+   "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_abgeschlagen",
-   "dauer_ms": 2497
+   "dauer_ms": 2533,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_abgeschlagen__vex_1",
@@ -1182,17 +1402,21 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Auch schon da. Wir haben extra gewartet.",
-   "dauer_ms": 3162
+   "dauer_ms": 3162,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_abgeschlagen__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_abgeschlagen__vex_2.ogg",
    "text": "Angekommen ist angekommen. Mehr Gutes fällt mir dazu nicht ein.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_abgeschlagen",
-   "dauer_ms": 3832
+   "dauer_ms": 4002,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_letzter_starter__gorrak_1",
@@ -1202,7 +1426,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_letzter_starter",
-   "dauer_ms": 4083
+   "dauer_ms": 4083,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_letzter_starter__gorrak_2",
@@ -1212,7 +1438,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_letzter_starter",
-   "dauer_ms": 3253
+   "dauer_ms": 3253,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_letzter_starter__vex_1",
@@ -1222,7 +1450,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_letzter_starter",
-   "dauer_ms": 3289
+   "dauer_ms": 3289,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_letzter_starter__vex_2",
@@ -1235,7 +1465,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Der letzte Lauf des Tages. Kein Druck. Gar keiner.",
-   "dauer_ms": 4260
+   "dauer_ms": 4260,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_favorit_patzt__gorrak_1",
@@ -1245,7 +1477,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_favorit_patzt",
-   "dauer_ms": 3276
+   "dauer_ms": 3276,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_favorit_patzt__gorrak_2",
@@ -1255,17 +1489,21 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_favorit_patzt",
-   "dauer_ms": 3187
+   "dauer_ms": 3187,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_favorit_patzt__gorrak_3",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_favorit_patzt__gorrak_3.ogg",
    "text": "Große Klappe, schwache Zeit. Kennt man.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_favorit_patzt",
-   "dauer_ms": 3650
+   "dauer_ms": 3492,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_favorit_patzt__vex_1",
@@ -1278,27 +1516,33 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Als Favorit gestartet, als Warnung angekommen.",
-   "dauer_ms": 3629
+   "dauer_ms": 3629,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_favorit_patzt__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_favorit_patzt__vex_2.ogg",
    "text": "Das war der Favorit. Betonung auf war.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_favorit_patzt",
-   "dauer_ms": 3334
+   "dauer_ms": 3735,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_favorit_patzt__vex_3",
    "sprecher": "vex",
    "datei": "vex/zf_favorit_patzt__vex_3.ogg",
    "text": "Irgendwo weint jetzt ein Manager in sein Kissen.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_favorit_patzt",
-   "dauer_ms": 2743
+   "dauer_ms": 2804,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_aussenseiter_vorn__gorrak_1",
@@ -1308,17 +1552,21 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_aussenseiter_vorn",
-   "dauer_ms": 2047
+   "dauer_ms": 2047,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_aussenseiter_vorn__gorrak_2",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_aussenseiter_vorn__gorrak_2.ogg",
    "text": "Der Außenseiter führt! So fängt jede gute Geschichte an.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_aussenseiter_vorn",
-   "dauer_ms": 4436
+   "dauer_ms": 4147,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_aussenseiter_vorn__gorrak_3",
@@ -1328,7 +1576,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_aussenseiter_vorn",
-   "dauer_ms": 3608
+   "dauer_ms": 3608,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_aussenseiter_vorn__vex_1",
@@ -1341,7 +1591,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Bis eben kannte ich den Namen nicht mal.",
-   "dauer_ms": 2212
+   "dauer_ms": 2212,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
   },
   {
    "id": "zf_aussenseiter_vorn__vex_2",
@@ -1351,7 +1603,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_aussenseiter_vorn",
-   "dauer_ms": 5017
+   "dauer_ms": 5017,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_aussenseiter_vorn__vex_3",
@@ -1361,7 +1615,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_aussenseiter_vorn",
-   "dauer_ms": 3187
+   "dauer_ms": 3187,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_derby__gorrak_1",
@@ -1371,7 +1627,9 @@
    "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_derby",
-   "dauer_ms": 3478
+   "dauer_ms": 3478,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_derby__gorrak_2",
@@ -1381,7 +1639,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_derby",
-   "dauer_ms": 3986
+   "dauer_ms": 3986,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_derby__gorrak_3",
@@ -1391,7 +1651,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_derby",
-   "dauer_ms": 4307
+   "dauer_ms": 4307,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_derby__vex_1",
@@ -1401,7 +1663,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_derby",
-   "dauer_ms": 4565
+   "dauer_ms": 4565,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_derby__vex_2",
@@ -1411,17 +1675,21 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_derby",
-   "dauer_ms": 3692
+   "dauer_ms": 3692,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_fanliebling__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_fanliebling__gorrak_1.ogg",
    "text": "Hört euch das an! Die Kurve tobt.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "zeitfahren",
    "ereignis": "zf_fanliebling",
-   "dauer_ms": 2762
+   "dauer_ms": 2822,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "zf_fanliebling__gorrak_2",
@@ -1434,7 +1702,9 @@
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Den Namen brüllt hier jeder!",
-   "dauer_ms": 2357
+   "dauer_ms": 2357,
+   "stimmung": "begeistert",
+   "name_fassung": "ruf"
   },
   {
    "id": "zf_fanliebling__gorrak_3",
@@ -1444,20 +1714,24 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_fanliebling",
-   "dauer_ms": 3282
+   "dauer_ms": 3282,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_fanliebling__vex_1",
    "sprecher": "vex",
    "datei": "vex/zf_fanliebling__vex_1.ogg",
    "text": "{name}! Der Liebling der Massen. Die Massen haben keinen Geschmack.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_fanliebling",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Der Liebling der Massen. Die Massen haben keinen Geschmack.",
-   "dauer_ms": 4200
+   "dauer_ms": 4437,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "zf_fanliebling__vex_2",
@@ -1467,17 +1741,21 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_fanliebling",
-   "dauer_ms": 5213
+   "dauer_ms": 5213,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_verletzung__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/zf_verletzung__gorrak_1.ogg",
    "text": "Das sieht übel aus. Das Knie zeigt in die falsche Richtung.",
-   "emotion": null,
+   "emotion": "sad",
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
-   "dauer_ms": 4008
+   "dauer_ms": 4137,
+   "stimmung": "traurig",
+   "name_fassung": null
   },
   {
    "id": "zf_verletzung__gorrak_2",
@@ -1487,7 +1765,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
-   "dauer_ms": 2154
+   "dauer_ms": 2154,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_verletzung__gorrak_3",
@@ -1497,7 +1777,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
-   "dauer_ms": 4160
+   "dauer_ms": 4160,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_verletzung__vex_1",
@@ -1507,20 +1789,24 @@
    "emotion": "sad",
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
-   "dauer_ms": 3205
+   "dauer_ms": 3205,
+   "stimmung": "traurig",
+   "name_fassung": null
   },
   {
    "id": "zf_verletzung__vex_2",
    "sprecher": "vex",
    "datei": "vex/zf_verletzung__vex_2.ogg",
    "text": "{name}! Bleibt liegen, und diesmal ist es nicht gespielt.",
-   "emotion": "sarcastic",
+   "emotion": "sad",
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Bleibt liegen, und diesmal ist es nicht gespielt.",
-   "dauer_ms": 3548
+   "dauer_ms": 3608,
+   "stimmung": "traurig",
+   "name_fassung": "enttaeuscht"
   },
   {
    "id": "zf_verletzung__vex_3",
@@ -1530,7 +1816,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_verletzung",
-   "dauer_ms": 3782
+   "dauer_ms": 3782,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_01__gorrak",
@@ -1540,7 +1828,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 4700
+   "dauer_ms": 4700,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_01__vex",
@@ -1550,7 +1840,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 4280
+   "dauer_ms": 4280,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_02__gorrak",
@@ -1560,7 +1852,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 4898
+   "dauer_ms": 4898,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_02__vex",
@@ -1570,7 +1864,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3466
+   "dauer_ms": 3466,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_03__gorrak",
@@ -1580,7 +1876,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2469
+   "dauer_ms": 2469,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_03__vex",
@@ -1590,7 +1888,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2096
+   "dauer_ms": 2096,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_04__gorrak",
@@ -1600,7 +1900,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3256
+   "dauer_ms": 3256,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_04__vex",
@@ -1610,7 +1912,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3401
+   "dauer_ms": 3401,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_05__gorrak",
@@ -1620,7 +1924,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3976
+   "dauer_ms": 3976,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_05__vex",
@@ -1630,7 +1936,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3137
+   "dauer_ms": 3137,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_06__gorrak",
@@ -1640,7 +1948,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2823
+   "dauer_ms": 2823,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_06__vex",
@@ -1650,7 +1960,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2405
+   "dauer_ms": 2405,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_07__gorrak",
@@ -1660,7 +1972,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2552
+   "dauer_ms": 2552,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_07__vex",
@@ -1670,7 +1984,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3190
+   "dauer_ms": 3190,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_08__gorrak",
@@ -1680,7 +1996,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2452
+   "dauer_ms": 2452,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_08__vex",
@@ -1690,7 +2008,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3791
+   "dauer_ms": 3791,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_09__gorrak",
@@ -1700,7 +2020,9 @@
    "emotion": "angry",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 2757
+   "dauer_ms": 2757,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_09__vex",
@@ -1710,7 +2032,9 @@
    "emotion": "sarcastic",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3147
+   "dauer_ms": 3147,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_10__gorrak",
@@ -1720,7 +2044,9 @@
    "emotion": "theatrical",
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3031
+   "dauer_ms": 3031,
+   "stimmung": "theatralisch",
+   "name_fassung": null
   },
   {
    "id": "zf_wechselrede_10__vex",
@@ -1730,7 +2056,9 @@
    "emotion": null,
    "quelle": "zeitfahren",
    "ereignis": "zf_wechselrede",
-   "dauer_ms": 3109
+   "dauer_ms": 3109,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_begruessung__gorrak_1",
@@ -1740,7 +2068,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_begruessung",
-   "dauer_ms": 6285
+   "dauer_ms": 6285,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_begruessung__gorrak_2",
@@ -1750,7 +2080,9 @@
    "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_begruessung",
-   "dauer_ms": 4539
+   "dauer_ms": 4539,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_begruessung__vex_1",
@@ -1760,7 +2092,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_begruessung",
-   "dauer_ms": 4029
+   "dauer_ms": 4029,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_begruessung__vex_2",
@@ -1770,7 +2104,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_begruessung",
-   "dauer_ms": 5128
+   "dauer_ms": 5128,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_vor_start__gorrak_1",
@@ -1780,7 +2116,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_vor_start",
-   "dauer_ms": 3925
+   "dauer_ms": 3925,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_vor_start__gorrak_2",
@@ -1790,7 +2128,9 @@
    "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_vor_start",
-   "dauer_ms": 4669
+   "dauer_ms": 4669,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_vor_start__vex_1",
@@ -1800,7 +2140,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_vor_start",
-   "dauer_ms": 4303
+   "dauer_ms": 4303,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_vor_start__vex_2",
@@ -1810,7 +2152,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_vor_start",
-   "dauer_ms": 4159
+   "dauer_ms": 4159,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__gorrak_1",
@@ -1820,7 +2164,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 3846
+   "dauer_ms": 3846,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__gorrak_2",
@@ -1830,7 +2176,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 3181
+   "dauer_ms": 3181,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__gorrak_3",
@@ -1840,7 +2188,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 3607
+   "dauer_ms": 3607,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__vex_1",
@@ -1850,7 +2200,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 4143
+   "dauer_ms": 4143,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__vex_2",
@@ -1860,7 +2212,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 3925
+   "dauer_ms": 3925,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_fueller__vex_3",
@@ -1870,7 +2224,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_fueller",
-   "dauer_ms": 3333
+   "dauer_ms": 3333,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_foul__gorrak_1",
@@ -1880,7 +2236,9 @@
    "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_foul",
-   "dauer_ms": 3679
+   "dauer_ms": 3679,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_foul__gorrak_2",
@@ -1890,7 +2248,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_foul",
-   "dauer_ms": 4130
+   "dauer_ms": 4130,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_foul__gorrak_3",
@@ -1900,7 +2260,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_foul",
-   "dauer_ms": 2752
+   "dauer_ms": 2752,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_foul__vex_1",
@@ -1910,7 +2272,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_foul",
-   "dauer_ms": 3203
+   "dauer_ms": 3203,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_foul__vex_2",
@@ -1920,7 +2284,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_foul",
-   "dauer_ms": 3608
+   "dauer_ms": 3608,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_pfiff__gorrak_1",
@@ -1930,7 +2296,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_pfiff",
-   "dauer_ms": 2942
+   "dauer_ms": 2942,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_pfiff__gorrak_2",
@@ -1940,7 +2308,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_pfiff",
-   "dauer_ms": 3350
+   "dauer_ms": 3350,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_pfiff__vex_1",
@@ -1950,7 +2320,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_pfiff",
-   "dauer_ms": 3037
+   "dauer_ms": 3037,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_pfiff__vex_2",
@@ -1960,7 +2332,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_pfiff",
-   "dauer_ms": 4070
+   "dauer_ms": 4070,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_schiri_entscheidung__gorrak_1",
@@ -1970,7 +2344,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_schiri_entscheidung",
-   "dauer_ms": 3668
+   "dauer_ms": 3668,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_schiri_entscheidung__gorrak_2",
@@ -1980,7 +2356,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_schiri_entscheidung",
-   "dauer_ms": 4154
+   "dauer_ms": 4154,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_schiri_entscheidung__vex_1",
@@ -1990,7 +2368,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_schiri_entscheidung",
-   "dauer_ms": 3240
+   "dauer_ms": 3240,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_schiri_entscheidung__vex_2",
@@ -2000,7 +2380,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_schiri_entscheidung",
-   "dauer_ms": 4848
+   "dauer_ms": 4848,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_bestechung__gorrak_1",
@@ -2010,7 +2392,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_bestechung",
-   "dauer_ms": 3096
+   "dauer_ms": 3096,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_bestechung__gorrak_2",
@@ -2020,7 +2404,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_bestechung",
-   "dauer_ms": 4555
+   "dauer_ms": 4555,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_bestechung__vex_1",
@@ -2030,7 +2416,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_bestechung",
-   "dauer_ms": 4085
+   "dauer_ms": 4085,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_bestechung__vex_2",
@@ -2040,20 +2428,24 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_bestechung",
-   "dauer_ms": 4031
+   "dauer_ms": 4031,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_bestechung__vex_3",
    "sprecher": "vex",
    "datei": "vex/allg_bestechung__vex_3.ogg",
    "text": "{team}! Das Geld war gut angelegt, würde ich sagen.",
-   "emotion": null,
+   "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_bestechung",
    "platzhalter": "team",
    "position": "anfang",
    "text_ohne_platzhalter": "Das Geld war gut angelegt, würde ich sagen.",
-   "dauer_ms": 2582
+   "dauer_ms": 2952,
+   "stimmung": "spoettisch",
+   "name_fassung": "spott"
   },
   {
    "id": "allg_doping__gorrak_1",
@@ -2063,7 +2455,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_doping",
-   "dauer_ms": 2497
+   "dauer_ms": 2497,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_doping__vex_1",
@@ -2073,17 +2467,21 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_doping",
-   "dauer_ms": 4298
+   "dauer_ms": 4298,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_verletzung__gorrak_1",
    "sprecher": "gorrak",
    "datei": "gorrak/allg_verletzung__gorrak_1.ogg",
    "text": "Das Bein sollte so nicht aussehen. Das weiß sogar ich.",
-   "emotion": null,
+   "emotion": "sad",
    "quelle": "allgemein",
    "ereignis": "allg_verletzung",
-   "dauer_ms": 4225
+   "dauer_ms": 4055,
+   "stimmung": "traurig",
+   "name_fassung": null
   },
   {
    "id": "allg_verletzung__gorrak_2",
@@ -2093,7 +2491,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_verletzung",
-   "dauer_ms": 2368
+   "dauer_ms": 2368,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_verletzung__vex_1",
@@ -2103,7 +2503,9 @@
    "emotion": "sad",
    "quelle": "allgemein",
    "ereignis": "allg_verletzung",
-   "dauer_ms": 2181
+   "dauer_ms": 2181,
+   "stimmung": "traurig",
+   "name_fassung": null
   },
   {
    "id": "allg_verletzung__vex_2",
@@ -2113,20 +2515,24 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_verletzung",
-   "dauer_ms": 3839
+   "dauer_ms": 3839,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_verletzung__vex_3",
    "sprecher": "vex",
    "datei": "vex/allg_verletzung__vex_3.ogg",
    "text": "{name}! Das war's für heute. Vermutlich auch für nächste Woche.",
-   "emotion": null,
+   "emotion": "sad",
    "quelle": "allgemein",
    "ereignis": "allg_verletzung",
    "platzhalter": "name",
    "position": "anfang",
    "text_ohne_platzhalter": "Das war's für heute. Vermutlich auch für nächste Woche.",
-   "dauer_ms": 2836
+   "dauer_ms": 3456,
+   "stimmung": "traurig",
+   "name_fassung": "enttaeuscht"
   },
   {
    "id": "allg_revanche__gorrak_1",
@@ -2136,7 +2542,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_revanche",
-   "dauer_ms": 4065
+   "dauer_ms": 4065,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_revanche__vex_1",
@@ -2146,7 +2554,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_revanche",
-   "dauer_ms": 4874
+   "dauer_ms": 4874,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_comeback__gorrak_1",
@@ -2156,17 +2566,21 @@
    "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_comeback",
-   "dauer_ms": 3604
+   "dauer_ms": 3604,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_comeback__vex_1",
    "sprecher": "vex",
    "datei": "vex/allg_comeback__vex_1.ogg",
    "text": "Abgeschrieben, ausgelacht und jetzt vorn. Ich nehme alles zurück.",
-   "emotion": null,
+   "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_comeback",
-   "dauer_ms": 5114
+   "dauer_ms": 4981,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_ergebnis__gorrak_1",
@@ -2176,7 +2590,9 @@
    "emotion": "excited",
    "quelle": "allgemein",
    "ereignis": "allg_ergebnis",
-   "dauer_ms": 2880
+   "dauer_ms": 2880,
+   "stimmung": "begeistert",
+   "name_fassung": null
   },
   {
    "id": "allg_ergebnis__gorrak_2",
@@ -2186,7 +2602,9 @@
    "emotion": "angry",
    "quelle": "allgemein",
    "ereignis": "allg_ergebnis",
-   "dauer_ms": 4178
+   "dauer_ms": 4178,
+   "stimmung": "empoert",
+   "name_fassung": null
   },
   {
    "id": "allg_ergebnis__gorrak_3",
@@ -2196,7 +2614,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_ergebnis",
-   "dauer_ms": 3465
+   "dauer_ms": 3465,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_ergebnis__vex_1",
@@ -2209,7 +2629,9 @@
    "platzhalter": "team",
    "position": "anfang",
    "text_ohne_platzhalter": "Verdient gewonnen. Ich sage das ungern.",
-   "dauer_ms": 2929
+   "dauer_ms": 2929,
+   "stimmung": "sachlich",
+   "name_fassung": "ruhig"
   },
   {
    "id": "allg_ergebnis__vex_2",
@@ -2219,7 +2641,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_ergebnis",
-   "dauer_ms": 4128
+   "dauer_ms": 4128,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   },
   {
    "id": "allg_ergebnis__vex_3",
@@ -2229,7 +2653,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_ergebnis",
-   "dauer_ms": 4071
+   "dauer_ms": 4071,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_verabschiedung__gorrak_1",
@@ -2239,7 +2665,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_verabschiedung",
-   "dauer_ms": 2488
+   "dauer_ms": 2488,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_verabschiedung__gorrak_2",
@@ -2249,7 +2677,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_verabschiedung",
-   "dauer_ms": 2908
+   "dauer_ms": 2908,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_verabschiedung__vex_1",
@@ -2259,7 +2689,9 @@
    "emotion": null,
    "quelle": "allgemein",
    "ereignis": "allg_verabschiedung",
-   "dauer_ms": 3147
+   "dauer_ms": 3147,
+   "stimmung": "sachlich",
+   "name_fassung": null
   },
   {
    "id": "allg_verabschiedung__vex_2",
@@ -2269,7 +2701,9 @@
    "emotion": "sarcastic",
    "quelle": "allgemein",
    "ereignis": "allg_verabschiedung",
-   "dauer_ms": 3060
+   "dauer_ms": 3060,
+   "stimmung": "spoettisch",
+   "name_fassung": null
   }
  ]
 }
