@@ -1,0 +1,192 @@
+{
+ "brando-bizeps.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Brando Bizeps",
+  "rasse": "Mensch",
+  "zug": "showman",
+  "saat": 4004,
+  "generationen": 1.0,
+  "guthaben_vorher": 2894.05,
+  "guthaben_nachher": 2893.05,
+  "prompt": "very muscular shirtless human man referee, bare broad chest and huge arms, square chiseled jaw, short dark hair, strong brow, confident grin, wearing only a black and white striped armband on the upper arm and a whistle on a cord around his neck, a yellow card held up in one hand, flexing pose, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "ghoralda-eisenpfiff.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Ghoralda Eisenpfiff",
+  "rasse": "Orkin",
+  "zug": "streng",
+  "saat": 4100,
+  "generationen": 1.0,
+  "guthaben_vorher": 2884.05,
+  "guthaben_nachher": 2883.05,
+  "prompt": "stern fantasy orc woman referee, dark green skin, two large pointed tusks sticking up from the lower jaw over the lip, heavy brow, long scar across the cheek, cold yellow eyes, tight black military bun, black and white striped referee collar, black armband on the upper arm, brass whistle in her clenched teeth, a red card in the breast pocket, unyielding glare, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Ghoralda Eisenpfiff",
+    "rasse": "Orkin",
+    "zug": "streng",
+    "saat": 4000,
+    "generationen": 1.0,
+    "guthaben_vorher": 2893.05,
+    "guthaben_nachher": 2892.05,
+    "prompt": "stern fantasy orc woman referee, grey-green skin, two small tusks, long scar across the cheek, cold yellow eyes, tight black military bun, black and white striped referee collar, black armband on the upper arm, brass whistle in her clenched teeth, a red card in the breast pocket, unyielding glare, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ]
+ },
+ "okto-binde.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Okto Binde",
+  "rasse": "Zyklop",
+  "zug": "blind",
+  "saat": 4101,
+  "generationen": 1.0,
+  "guthaben_vorher": 2883.05,
+  "guthaben_nachher": 2882.05,
+  "prompt": "fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, a cyclops has exactly one huge eye in the centre of the face and no other eyes, no nose bridge between two eyes, the single huge central eye is completely covered by a thick white cloth bandage wrapped around the whole head, small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Okto Binde",
+    "rasse": "Zyklop",
+    "zug": "blind",
+    "saat": 4001,
+    "generationen": 1.0,
+    "guthaben_vorher": 2892.05,
+    "guthaben_nachher": 2891.05,
+    "prompt": "fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, ONE single big eye in the middle of the forehead hidden behind a thick white cloth bandage, big ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ]
+ },
+ "grabsch-goldzahn.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Grabsch Goldzahn",
+  "rasse": "Goblin",
+  "zug": "bestechlich",
+  "saat": 4002,
+  "generationen": 1.0,
+  "guthaben_vorher": 2891.05,
+  "guthaben_nachher": 2890.05,
+  "prompt": "sly fantasy goblin man referee, olive-green skin, long pointed nose, big pointed ears, orange eyes looking sideways, crooked grin with one shiny gold tooth, slicked-back black hair, black and white striped referee shirt under an oversized brown jacket with bulging pockets and an envelope peeking out, silver whistle in the corner of his mouth, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "vexia-samtpfiff.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Vexia Samtpfiff",
+  "rasse": "Daemonin",
+  "zug": "sadistisch",
+  "saat": 4003,
+  "generationen": 1.0,
+  "guthaben_vorher": 2890.05,
+  "guthaben_nachher": 2889.05,
+  "prompt": "confident female demon referee, crimson red skin, two curved black horns, glowing yellow eyes, wicked amused smirk, long black hair, plunging black and white striped corset top with a deep neckline, black armband on the upper arm, silver whistle between her lips, a yellow card and a red card fanned in one hand like a poker hand, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "silvaris-blattwind.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Silvaris Blattwind",
+  "rasse": "Elfe",
+  "zug": "regelfuchs",
+  "saat": 4005,
+  "generationen": 1.0,
+  "guthaben_vorher": 2889.05,
+  "guthaben_nachher": 2888.05,
+  "prompt": "elegant female high elf referee, pale skin, long pointed ears, sharp green eyes behind a thin monocle, silver-blonde hair in a tight braid, snug black and white striped bodysuit with a low neckline, black armband on the upper arm, small golden whistle on a chain, holding a thick rule book open, smug precise expression, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "morgrim-steinbart.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Morgrim Steinbart",
+  "rasse": "Zwerg",
+  "zug": "faul",
+  "saat": 4106,
+  "generationen": 1.0,
+  "guthaben_vorher": 2881.05,
+  "guthaben_nachher": 2880.05,
+  "prompt": "sleepy fat fantasy dwarf man referee dozing, huge braided grey beard, round red nose, eyes closed, head nodding, a whistle hanging loosely from the corner of the mouth, black and white striped suspenders over a stained shirt, black armband, holding a foaming beer mug, very lazy tired expression, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Morgrim Steinbart",
+    "rasse": "Zwerg",
+    "zug": "faul",
+    "saat": 4006,
+    "generationen": 1.0,
+    "guthaben_vorher": 2888.05,
+    "guthaben_nachher": 2887.05,
+    "prompt": "sleepy fat fantasy dwarf man referee, huge braided grey beard, round red nose, half-closed drooping eyes, a yawning mouth with a whistle hanging loosely in it, black and white striped suspenders over a stained shirt, black armband, holding a foaming beer mug, very lazy tired expression, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ]
+ },
+ "sszarra-schuppenstreif.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Sszarra Schuppenstreif",
+  "rasse": "Echse",
+  "zug": "launisch",
+  "saat": 4007,
+  "generationen": 1.0,
+  "guthaben_vorher": 2887.05,
+  "guthaben_nachher": 2886.05,
+  "prompt": "female lizardfolk referee, green and yellow scales, a reptile snout with sharp teeth, slit golden eyes, a frill crest on the head, forked tongue, black and white striped crop top showing a scaled midriff, black armband on the upper arm, silver whistle on a cord, a yellow card held between two clawed fingers, moody sideways glance, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "bullo-hornfeld.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Bullo Hornfeld",
+  "rasse": "Minotaurus",
+  "zug": "heimschiedsrichter",
+  "saat": 4008,
+  "generationen": 1.0,
+  "guthaben_vorher": 2886.05,
+  "guthaben_nachher": 2885.05,
+  "prompt": "huge fantasy minotaur man referee, bull head with brown fur, wide snout with a gold nose ring, big curved horns, black and white striped referee vest over a hairy chest, black armband, whistle on a cord, a team scarf in bright team colours around the neck, loud cheering open mouth, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "mortia-gnadenreich.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Mortia Gnadenreich",
+  "rasse": "Untote",
+  "zug": "pazifistisch",
+  "saat": 4109,
+  "generationen": 1.0,
+  "guthaben_vorher": 2882.05,
+  "guthaben_nachher": 2881.05,
+  "prompt": "gentle undead zombie woman referee, grey decaying skin with stitches and a patch of exposed cheek bone and teeth, sunken eyes with dark rings and a kind smile, long wavy white hair with a flower crown, black and white striped dress with a deep neckline and a slit, black armband on the upper arm, silver whistle on a ribbon, holding a small white flag and one flower, peaceful sweet expression, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Mortia Gnadenreich",
+    "rasse": "Untote",
+    "zug": "pazifistisch",
+    "saat": 4009,
+    "generationen": 1.0,
+    "guthaben_vorher": 2885.05,
+    "guthaben_nachher": 2884.05,
+    "prompt": "gentle undead woman referee, pale blue-grey skin with faint stitches, hollow gentle eyes with a kind smile, long wavy white hair with a flower crown, black and white striped dress with a deep neckline and a slit, black armband on the upper arm, silver whistle on a ribbon, holding a small white flag and one flower, peaceful sweet expression, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ]
+ }
+}
