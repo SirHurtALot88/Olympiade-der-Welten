@@ -509,3 +509,13 @@ Alles davon.
   - **In der Kabine Gorrak + Vex** für alle 20 Disziplinen: Mann und Frau, Aggro-Veteran und Sarkasmus.
   - **Silas wird Hallensprecher bzw. Showmaster in der Arena** statt Kommentator. Er macht Einlauf, Siegerehrung, Sponsoren-Ansagen (die Spots spricht der Werbesprecher) und moderiert Show-Disziplinen (Showcase, Wettessen, Takeshi) vor Ort.
   - Damit braucht Silas keinen Partner, und nichts wird doppelt vertont.
+
+## Rest Block 8/9 und Kommentatoren (12.12.)
+
+- **KI-Stärke:** Mehrere Schwierigkeitsgrade wären „cool“, müssen aber ausgearbeitet werden: Wie funktioniert das, nur über Tuning von Zahlen oder anders? (Konzeptpunkt. Leitplanke aus Block 1: Die KI schummelt nie und sieht nur, was der Mensch sieht.)
+- **Tabus:** erstmal keine. Nur der Standard: auf gar keinen Fall Rassismus u. Ä. Humor und Brutalität sollen trotzdem rauskommen.
+- **Bibel-Entwurf:** Chris liest ihn später in Ruhe und meldet sich. Der PM schickt ihn dann noch einmal.
+- **Vex:** Zum Vergleich deutsche Stimmen raussuchen, Chris ist noch nicht festgelegt. Erledigt: 5 deutsche Kandidatinnen auf der Casting-Seite.
+- **Hallensprecher als Konzept gefällt:** Silas und der Radio-DJ (Werbesprecher, Stimme 19) teilen sich die Disziplinen, je 10, als Hallensprecher bzw. Werbe-Typ.
+  - Daraus folgt die Kabine **Gorrak + Vex** für alle 20 Disziplinen.
+  - **In der Halle Silas oder der Radio-DJ, je nach Disziplin.**
