@@ -241,14 +241,14 @@
  },
  "camille": {
   "subjekt": "a female elf assassin archer in a black hood and face mask with glowing red eyes, long black hair, black leather armor with steel gauntlets, a black cloak, an arrow quiver on her back, holding one large black recurve bow",
-  "subjekt_ruecken": "a female elf assassin archer seen from behind: black hood, long black hair, a long black cloak, a quiver of black-fletched arrows on her back, one large black recurve bow in her hand",
+  "subjekt_ruecken": "a female elf assassin archer seen from directly behind: a black hood covering the entire back of her head, no face visible, a long black cloak, a quiver of arrows on her back, one large black recurve bow",
   "walk": {
    "text": "sneaks forward in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose",
    "nord": "sneaks away from the camera in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose"
   },
   "angriff": {
    "text": "draws an arrow from her quiver, nocks it, pulls the bowstring back to her masked face aiming at an enemy in front, and releases with a snap of the string, the red eyes flaring, then returns to the starting pose",
-   "nord": "draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose"
+   "nord": "stands with her back to the viewer, raises the bow in her right hand toward the upper right, pulls the string, shoots and lowers the bow again, the hooded head always faces away from the viewer, both shoulders stay square to the back view, only the arms move"
   },
   "treffer": {
    "text": "flinches from a hit, the black cloak whipping around her, her red eyes flaring, then crouches ready again",
@@ -356,7 +356,7 @@
   },
   "tod": {
    "text": "staggers, the blue emblem flickers out, she sinks to her knees and topples onto her back, lying still",
-   "nord": "staggers, the blue emblem flickers out, she sinks to her knees and topples forward away from the camera, lying still"
+   "nord": "staggers, sinks to her knees and topples forward away from the camera, lying still, plain dark coat seen from behind, nothing glows"
   }
  }
 }

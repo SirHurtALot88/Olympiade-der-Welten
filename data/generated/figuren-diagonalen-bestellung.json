@@ -2604,5 +2604,105 @@
   "guthaben_vorher": 2706.046,
   "guthaben_nachher": 2706.046,
   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible, shoulders staying square: draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation_group_id 0e23a1d6-91c0-4b15-8820-42c1d507b26d already has north-east (saved or still generating). Delete that direction first (DELETE /v2/characters/e237342b-6d80-4c0e-a705-6d1a65397e61/animations?animation_group_id=0e23a1d6-91c0-4b15-8820-42c1d507b26d&direction=<direction>) or omit animation_group_id to create a new animation.\"}",
+  "zeit": "21:05:01"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation_group_id fa2bcc7d-690f-4805-8a91-c562ec204e52 already has north-east (saved or still generating). Delete that direction first (DELETE /v2/characters/027c9d0a-c5dd-45e5-8053-bd22bbc0dfd7/animations?animation_group_id=fa2bcc7d-690f-4805-8a91-c562ec204e52&direction=<direction>) or omit animation_group_id to create a new animation.\"}",
+  "zeit": "21:05:02"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "a70d6d2a-86cb-4adf-b410-2b5ea3d58f3f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2704.046,
+  "guthaben_nachher": 2704.046,
+  "diff": 0.0,
+  "zeit": "21:05:25",
+  "action_description": "draws the black recurve bow and shoots toward the upper right, seen from behind, her back stays toward the viewer the whole time, no turning of the head, the hood and long black hair always facing away, then returns to the starting pose",
+  "ergebnis": "Versuch 1: Profil in Bild 5-10 weiter sichtbar, verworfen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "3bb387a5-0b81-4a0b-9245-e7a6f163b4f9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2704.046,
+  "guthaben_nachher": 2704.046,
+  "diff": 0.0,
+  "zeit": "21:05:27",
+  "action_description": "staggers, her glowing light goes out, no glow visible from behind, the emblem is hidden on the chest, she sinks to her knees and topples forward away from the camera, lying still",
+  "ergebnis": "Versuch 1: Leuchten am Kopf sichtbar, verworfen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "b392cc56-ff09-4681-9b4a-14d1e351002d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2702.046,
+  "guthaben_nachher": 2702.046,
+  "diff": 0.0,
+  "zeit": "21:07:57",
+  "action_description": "stands with her back to the viewer, raises the bow in her right hand toward the upper right, pulls the string, shoots and lowers the bow again, the hooded head always faces away from the viewer, both shoulders stay square to the back view, only the arms move",
+  "ergebnis": "Versuch 2: behoben, uebernommen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "56fabd43-6a35-492c-819e-fd373c893059"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2702.046,
+  "guthaben_nachher": 2702.046,
+  "diff": 0.0,
+  "zeit": "21:07:59",
+  "action_description": "staggers, sinks to her knees and topples forward away from the camera, lying still, plain dark coat seen from behind, nothing glows",
+  "ergebnis": "Versuch 2: behoben, uebernommen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
  }
 ]

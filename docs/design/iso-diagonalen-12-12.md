@@ -60,3 +60,11 @@ Gerechnet über die Streifenhöhen im Repo: 96 + 84 + Lava-Golem 4 bis 8 = **184
 - **Ergebnis:** alle 144 Streifen haben 17 Bilder (treffer 9), Richtung stimmt in allen. Streifenhöhe weicht je Richtung ab (wie schon bei S/O/N, z. B. Amber 96/92/100): die Engine muss die Höhe je Datei nehmen und am Fußpunkt verankern.
 - **Bekannter Mangel:** Camille `angriff` Nordost, Bilder 5 bis 8: Dreiviertel-Drehung mit sichtbarem Profil und Augenblitz; auch die einmal nachbestellte Fassung zeigt das. Xelara `tod` Nordost: Brustemblem leuchtet durch den Rücken (Effekt).
 - Kontaktbögen neu: `docs/design/iso-diagonalen-12-12/bogen-01.png` bis `bogen-07.png`. Lava-Golem (walk, angriff) bleibt offen.
+
+## Nachtrag 12.12. (spaeter): zwei Mangel-Animationen repariert
+
+- **Camille `angriff` Nordost:** Text geaendert (Angriff nach oben rechts, Ruecken und Kapuze bleiben zur Kamera, nur die Arme bewegen sich; Ruecken-Subjekt ohne Gesicht). Versuch 1 zeigte das Profil weiter, Versuch 2 ist sauber (alle 17 Bilder von hinten) und uebernommen.
+- **Xelara `tod` Nordost:** Text ohne Emblem und ohne Leuchten ("nothing glows"). Versuch 1 ("no glow visible from behind") liess ein Leuchten am Kopf erscheinen, Versuch 2 ist ohne Leuchten und uebernommen.
+- **Verbrauch: 4 Generationen** (je 1 je Versuch). Die API verlangt vor einer Neubestellung einer vorhandenen Richtung ein `DELETE .../animations?animation_group_id=...&direction=north-east`; die alten Streifen liegen weiter im Git.
+- Kontaktbogen: `docs/design/iso-diagonalen-12-12/bogen-camille-xelara-repariert.png`, Streifen `camille-angriff-no-streifen.png`, `xelara-tod-no-streifen.png` (bogen-01 bis 07 zeigen noch den alten Stand dieser beiden).
+- Der Mangel-Hinweis oben ("Bekannter Mangel") ist damit erledigt.
