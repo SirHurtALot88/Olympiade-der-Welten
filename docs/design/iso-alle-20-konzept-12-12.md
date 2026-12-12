@@ -17,26 +17,36 @@ Grundlage: `docs/design/spiel-bibel.md` (gilt), `docs/design/spiel-bibel-intervi
 | Speed-Schach: Brett und Uhr | **Vorschlag Lebendschach:** das Brett ist der Kachelboden, Steinfiguren ziehen und zertrümmern sich, jeder Zug wird wirklich gewählt, zwei Bretter gleichzeitig. |
 | Zeitfahren: einer allein | **Intervallstart** auf einem Rundkurs: alle sind nacheinander auf der Strecke, man wird eingeholt und macht die Tür zu. |
 
-**Was es kostet (PixelLab-Generationen, Guthaben rund 2.700):**
+**Größer gedacht (Chris, 12.12.):** Iso allein reicht nicht. Es gibt zwei Arten von Disziplinen:
+
+- **Arena** (passt auf einen Schirm, die Regie zoomt ins Geschehen): TDM, Mini-DM, Hockey, Football, Basketball, Tennis, Gewichtheben, Breaking, Wettessen, Showcase, Eiskunstlauf, Speed-Schach, Fechten je Areal.
+- **Welt** (viel größer als der Schirm, man sieht Ausschnitte): Takeshi (150 Kacheln langer Parcours), Zeitfahren (Etappen mit Höhenprofil wie eine Tour zu Fuß), Staffel (lange Runde), Spurt (lange Bahn), Climbing (hohe Wand), Battlefield (großes Gelände), I-Spy (mehrere Räume).
+- Dazu kommt **der Kameramann** als eigene Schicht für alle 20: Totale, Verfolgerfahrt, Nahaufnahme, Gegenschuss, kleines Fenster, Karte der ganzen Welt mit allen Läufern, Höhenprofil. Abschnitte 1.7 bis 1.9.
+- **Ein Pixelraster für alles** (Ramona und Chris): Boden, Requisiten und Figuren haben dieselbe Pixelgröße, vergrößert wird nur ganzzahlig. Stil: **Chibi, niedlich-gedrungen und trotzdem dreckig.** Abschnitt 3.1.
+- **Vom Bestand fehlt nichts, es kommt nur dazu:** Liste je Disziplin in Abschnitt 2.1.
+
+**Was es kostet (PixelLab-Generationen, Guthaben rund 2.700), neu gerechnet mit den größeren Welten:**
 
 | Paket | Pflicht | Wunsch zusätzlich |
 |---|---:|---:|
-| Gemeinsamer Katalog (Böden, Tribüne, Publikum, Bande, Requisiten, Effekte, Stilprobe) | 296 bis 504 | 211 bis 258 |
+| Gemeinsamer Katalog (Böden, Höhen-Baukasten, Tribüne, Publikum, Bande, Requisiten, Effekte, Stilprobe) | 370 bis 630 | 231 bis 298 |
 | Schiedsrichter-Figuren (3 Pflicht, 7 weitere Wunsch) | 84 bis 100 | 175 |
-| Kulissen, Requisiten, Effekte der 20 Disziplinen | 324 bis 508 | 142 bis 222 |
+| Kulissen, Requisiten, Effekte der 20 Disziplinen | 417 bis 649 | 146 bis 228 |
 | Animationen für 25 Schaufenster-Figuren | 522 bis 683 | 483 bis 630 |
 | Ersatzfiguren-Satz statt der Glatzkopf-Figur (8 Stück) | 256 bis 304 | – |
-| **Summe** | **1.480 bis 2.100** | **+1.010 bis 1.285** |
-| **Pflicht + Wunsch** | | **2.490 bis 3.385** |
+| **Summe** | **1.650 bis 2.365** | **+1.035 bis 1.330** |
+| **Pflicht + Wunsch** | | **2.685 bis 3.695** |
 | Echte Figuren für alle 273 Kaderspieler ohne Figur (eigenes Paket, Abschnitt 6) | – | 8.740 bis 10.370 |
 
-- **Pflicht passt sicher ins Guthaben** (Rest 600 bis 1.220).
-- **Pflicht + Wunsch passt nur im günstigen Fall.** Im teuren Fall fehlen rund 680. Dann rutschen zuerst die Horizont-Bilder (150), die sieben weiteren Schiedsrichter (175) und die Wunsch-Animationen in den nächsten Monat.
+- Gegenüber der ersten Fassung: Pflicht +170 bis +265. Das sind der Höhen-Baukasten, mehr Streckenrequisiten für die großen Welten, die höhere Kletterwand und eine gründlichere Stilprobe.
+- **Pflicht passt ins Guthaben** (Rest 335 bis 1.050).
+- **Pflicht + Wunsch passt nur im günstigsten Fall.** Im teuren Fall fehlen rund 995. Dann rutschen zuerst die Horizont-Bilder (150), die sieben weiteren Schiedsrichter (175) und die Wunsch-Animationen in den nächsten Monat.
 - **Die echten Figuren für alle KI-Kader passen in keinen Monat.** Vorschlag: gestuft über mehrere Monate (Abschnitt 6).
+- **Bestellt ist nichts.**
 
 **Freigabefragen:**
 
-1. **Pflicht-Paket freigeben** (1.480 bis 2.100)? Bestellt wird in drei Schritten: Stilprobe (30 bis 40), dann Katalog, dann je Welle.
+1. **Pflicht-Paket freigeben** (1.650 bis 2.365)? Bestellt wird in drei Schritten: Stilprobe (50 bis 70; sie prüft Pixelraster und Chibi-Stil neben den Figuren), dann Katalog, dann je Welle.
 2. **Neue Animationen** (bisher gesperrt): die sechs Pflicht-Posen Rempeln, Niederschlag, Wurf, Klettern, Stemmen, Sitzen/Essen für die 25 Schaufenster-Figuren (522 bis 683)?
 3. **Ersatzfiguren-Satz** (neue Figuren, bisher gesperrt): acht Körperbau-Typen im PixelLab-Stil, in Teamfarbe, für alle Kaderspieler ohne eigene Figur (256 bis 304)? Sonst laufen 62 % der KI-Kaderplätze weiter als Glatzkopf-Figur durch die neue Iso-Welt.
 4. **Rest des Guthabens:** lieber Wunsch-Kulissen und Wunsch-Animationen, oder echte Figuren für KI-Kader (rund 35 je Figur, also 17 bis 35 Figuren)?
@@ -46,6 +56,7 @@ Grundlage: `docs/design/spiel-bibel.md` (gilt), `docs/design/spiel-bibel-intervi
 8. **Spielfeldlinien** (Mittellinie, Kreise, Endzonen) als bestellte Aufkleber-Kacheln, die der Code nur einfärbt und legt. Einverstanden?
 9. **Speed-Schach:** Lebendschach und Tandem sind mein Vorschlag auf deine Bitte hin („Fable soll überlegen“). Passt das, oder lieber das Brett auf dem Tisch in Nahaufnahme mit derselben echten Zugwahl?
 10. **Football:** Die Gefahren-Arena (Wasser mit Kreatur vor der Endzone) ist als zweite Variante eingeplant, Goal-Line-Stand bleibt als dritte für die Solo-Wertung. Oder soll sie Goal-Line-Stand ersetzen?
+12. **Zeitfahren als Tour:** vier Etappen (Bergkurs, Talrunde, Küste, Stadt), je Spiel wird eine gezogen. Reichen vier zum Start, und passen die Namen?
 11. **Offene zweite Varianten**, für die das Interview noch keine Antwort hat: Mini-DM (Vorschlag: 1-gegen-1-Leiter, die heutige Vier-Team-Grube bleibt als dritte), Staffel (Vorschlag „Freie Staffel“), Zeitfahren (Vorschlag „Team-Zug“). Einverstanden?
 
 ## 1. Gemeinsame Festlegungen für alle 20
@@ -114,9 +125,132 @@ Eingriffe je Familie (Beispiele, Verhalten statt Werte):
 | Duell | „Auf den Körper“, „Bleib ruhig“ | Angriff oder Konter | nächster Slot | einmal, bricht den Lauf des Gegners |
 | Bühne | „Stör ihn“, „Bleib sauber“ | Risiko im Programm | nächster Gang bzw. Act | Luft holen (Wettessen, Heben) |
 
+### 1.7 Weltgröße je Disziplin: Arena oder Welt
+
+Chris, 12.12.: „Es ist immer noch EIN Bildausschnitt … jetzt sieht alles von der Größe aus wie ein Tennisplatz. Bei manchen Disziplinen größer denken, mehr zeigen, mit Zooms arbeiten.“ Deshalb bekommt jede Disziplin eine feste Weltgröße. **Arena** heißt: Die Welt passt in der Totale auf einen Schirm, die Regie zoomt trotzdem ins Geschehen. **Welt** heißt: Die Welt ist deutlich größer als der Schirm, man sieht immer nur einen Ausschnitt, die Karte zeigt den Rest.
+
+Maße in Kacheln (1 Kachel = 1 Meter). Eine Höhenstufe ist 1 Meter; Rampen verbinden Stufen.
+
+| Nr. | Disziplin | Art | Welt in Kacheln | Höhenstufen | Was das für das Bild heißt |
+|---|---|---|---|---|---|
+| 1 | TDM | Arena | 28 × 18 | eine Ebene | Totale zeigt alles, Zoom auf Kontakt, kleines Fenster für die Flanke |
+| 2 | Mini-DM | Arena | 20 × 20 | Fallen als Vertiefung (−1) | Totale, Zoom auf den Schubser |
+| 3 | Battlefield | **Welt** | 60 × 36 (im Bau bis 80 × 48) | Gräben −1, Wälle +1, Wachturm +4 | fünf Punkte liegen nie gleichzeitig im Bild; Karte, Fahrt mit dem Trupp, Gegenschuss zum anderen Punkt |
+| 16 | Gewichtheben | Arena | 30 × 18 | Podeste +1 bis +2, Plattform +0,5 | Totale über beide Spuren, Zoom auf Rempler und auf das Hantel-Finale |
+| 4 | Hockey | Arena | 30 × 15 | eine Ebene | Stadion-Totale, Zoom auf Check, Schlägerei und Tor |
+| 5 | Football | Arena | 36 × 18 (Gefahren-Arena 44 × 20) | eine Ebene; Wassergraben −1 | Totale, Fahrt mit dem Ball |
+| 6 | Basketball | Arena | 28 × 15; Käfig 14 × 12 | eine Ebene | Totale, Zoom unter den Korb |
+| 7 | Spurt | **Welt** | Bahn 60 × 10; Hatz-Rundkurs 80 × 40; HYROX-Halle 48 × 28 | Hürden; HYROX: Wand +3 | Verfolgerfahrt mit der Spitze, Schnitt nach hinten, Streckenleiste |
+| 8 | Takeshi's Castle | **Welt** | **150 × 14**, je Kurs 8 bis 10 Stationen hintereinander | Gruben −1, Hang +0 bis +3, Burg +4 | nie alles im Bild: Fahrt mit einer Welle, Schnitt zur Station mit Kontakt, kleines Fenster für die andere Welle, Karte |
+| 9 | Staffel | **Welt** | **100 × 56** (Runde rund 220 m) | eine Ebene; Tribüne steigt an | Fahrt durch die Kurve, Zoom in den Wechsel, Karte mit allen vier Zonen |
+| 10 | Climbing | **Welt** | Boden 14 × 14, Wand 20 breit × **34 hoch** (Canyon bis 60 hoch) | die Wand selbst | Kamera fährt mit nach oben, Schnitt zwischen den Routen, kleines Fenster für die Sicherer |
+| 11 | Zeitfahren | **Welt** | **64 × 44 je Etappe** (im Bau bis 120 × 80) | **0, +2, +4, Schlucht −2**; im Bau bis +8 | Fahrt mit einem Läufer, Zoom beim Einholen, Karte und Höhenprofil mit allen Läufern |
+| 12 | Fechten | Arena je Areal | 24 × 9 je Areal, **fünf Areale hintereinander** (Planke gesamt 120 lang) | Planke +2 über dem Abgrund | Kamera fährt mit der Front von Areal zu Areal |
+| 13 | Tennis | Arena | 26 × 25 (zwei Plätze) | eine Ebene | Totale über beide Plätze, Zoom auf den Platz mit dem wichtigeren Punkt |
+| 14 | Breaking | Arena | 16 × 12 | Galerie +3 für das Publikum | Totale, Nahaufnahme auf das Gerät |
+| 17 | Wettessen | Arena | 20 × 12 | eine Ebene | Totale über die Tafel, Nahaufnahme auf Klauen und Würgen |
+| 18 | Showcase | Arena | 20 × 14 | Bühne +1 über dem Saal, Schnürboden +4 | Totale, Gegenschuss in die Kulisse zum Saboteur |
+| 19 | Eiskunstlauf | Arena | 30 × 15 | eine Ebene | Fahrt mit dem Läufer, Zoom auf Sprung und Kollision |
+| 20 | Speed-Schach | Arena | 28 × 14 (zwei Bretter) | Podeste +1 | Totale über beide Bretter, Zoom auf das Brett mit dem Schlag |
+| 15 | I-Spy | **Welt** | 44 × 16 je Fall (zwei bis drei Räume) | Empore +2 im Tempel | Schnitt von Raum zu Raum, kleines Fenster für das andere Team, Karte |
+
+### 1.8 Der Kameramann: Regie als eigene Schicht (verbindlich für alle 20)
+
+Die Bibel verlangt eine Übertragung wie in der Formel 1: Die Regie schneidet automatisch zur Action, zoomt bei Verletzung, krassem Play und knappem Ende, und ihre Logik ist nachvollziehbar. Der Kameramann ist deshalb **kein Teil einer Disziplin**, sondern eine Schicht über dem Ereignisstrom. Jede Disziplin liefert ihm nur eine kleine Tabelle (welche Einstellungen sie nutzt).
+
+**Einstellungen:**
+
+| Einstellung | Was sie zeigt | Wann |
+|---|---|---|
+| **Totale** | die ganze Arena bzw. einen weiten Ausschnitt der Welt | Grundeinstellung der Arenen; in Welten nur als Streckenbild zu Beginn und zwischen Abschnitten |
+| **Verfolgerfahrt** | die Kamera fährt mit einer Figur oder Gruppe mit | Grundeinstellung der Welten (Spitze, Welle, Trupp, Kletterer) |
+| **Nahaufnahme** | eine Zoomstufe näher auf ein Ereignis | Kontakt, Verletzung, krasses Play, knappes Ende |
+| **Gegenschuss** | Schnitt auf die andere Seite desselben Ereignisses oder auf den zweiten Brennpunkt | Täter und Opfer, Saboteur und Act, zweiter Kontrollpunkt |
+| **Kleines Fenster** (Bild im Bild) | ein zweiter Brennpunkt, während die Hauptkamera bleibt | zwei Dinge passieren gleichzeitig; freie Kamera ist an |
+| **Geteiltes Bild** | zwei gleich wichtige Schauplätze nebeneinander | nur, wo es zwei gleichrangige Schauplätze gibt: Tennis und Speed-Schach (zwei Plätze bzw. Bretter), Breaking (zwei Folterplätze) |
+| **Karte** | die ganze Welt von oben mit allen Figuren und dem aktuellen Bildausschnitt, anklickbar | immer in Welten (wie die Streckenübersicht der Formel 1 bzw. im Pro Cycling Manager) |
+| **Höhenprofil** | die Strecke abgewickelt mit allen Läufern | Zeitfahren, Takeshi-Hang, Climbing (Wandhöhe) |
+
+**Schnittregeln** (für alle gleich, ergänzen Kern-Konzept 3.4):
+
+1. **Priorität:** Jedes Ereignis hat eine Wichtigkeit von 1 bis 10. Im Vorlauf gewinnt das wichtigste. Reihenfolge bei Gleichstand: Verletzung, Entscheidung (Tor, Aufgabe, Ziel), Kontakt mit Folgen (Sturz, Foul), Führungswechsel, Revanche, Rest.
+2. **Vor dem Ereignis da sein:** Die Kamera ist eine halbe Sekunde vorher dort. Das geht, weil die Simulation vorausläuft.
+3. **Ansage vor dem Schnitt:** Eine Sekunde vor einem harten Schnitt erscheint im Regie-Feld, wohin und warum („in 1,0 s: Schnitt → Wackelbrücke“). Der Kommentar leitet über.
+4. **Mindestdauer:** Eine Einstellung steht mindestens 2 Sekunden. **Zwischen zwei harten Schnitten liegen mindestens 3 Sekunden.** Liegt das Ziel im selben Ausschnitt oder nah, fährt die Kamera, statt zu schneiden.
+5. **Zweites Ereignis:** kommt ins kleine Fenster, nie als hektischer Gegenschnitt.
+6. **Knappes Ende:** In den letzten 20 Sekunden bei knappem Stand bleibt die Einstellung ruhig, der Stand wird groß.
+7. **Begründung:** Die Regie nennt zu jeder Einstellung den Grund im Regie-Feld.
+8. **Zoomstufen sind ganze Faktoren** (Abschnitt 3.1): weit, mittel, nah. Es wird nie stufenlos gezoomt, der Zoom springt; Fahrten sind stufenlos.
+9. **Zeitlupe ist verboten.** Die Uhr läuft immer in echter Geschwindigkeit. Eine **Wiederholung** gibt es höchstens als kleines Fenster von zwei bis drei Sekunden in Normalgeschwindigkeit, während das Spiel weiterläuft, und nur bei Wichtigkeit 9 oder 10. Für den ersten Bau ist sie nicht vorgesehen. Die heutige „Zeit-Dehnung“ (`70-01`) entfällt.
+10. **Freier Modus:** Klick auf eine Figur, eine Turmzeile oder die Karte. Die Kamera folgt bzw. springt dorthin; die Regie meldet sich dann nur noch im kleinen Fenster. Esc oder „Regie“ gibt die Kamera zurück. Jeder Manager hat seine eigene Kamera.
+
+**Welche Einstellungen die Regie je Disziplin nutzt:**
+
+| Disziplin | Grundeinstellung | Schnitt oder Zoom bei | Kleines Fenster, Karte, Profil |
+|---|---|---|---|
+| TDM, Mini-DM | Totale | Rempler, Ausschaltung, Zauber, Stich von hinten (Nahaufnahme bzw. Gegenschuss) | Fenster: Flanke, Respawn |
+| Battlefield | Verfolgerfahrt mit dem größten Trupp | Zweikampf im Kreis, Punktwechsel (Gegenschuss zum Punkt) | Karte mit fünf Punkten; Fenster: zweiter Punkt |
+| Gewichtheben | Totale | Rempler unter Last; Hantel-Finale als Nahaufnahme auf die Plattform, Gegenschuss zur Lastentafel | Fenster: die andere Spur |
+| Hockey, Football, Basketball | Totale, Fahrt mit Puck bzw. Ball | Check, Schlägerei, Tackle, Wurf in der Schlussminute | Fenster: Strafbank, Torwart |
+| Spurt | Verfolgerfahrt mit der Spitze | Rempler, Sturz hinten (Schnitt nach hinten), Fotofinish (Nahaufnahme) | Streckenleiste; Fenster: Spitze |
+| Takeshi | Verfolgerfahrt mit der vordersten Welle | Kontakt an einer Station (Schnitt zur Station), Falle trifft | Karte des ganzen Parcours; Fenster: die andere Welle |
+| Staffel | Verfolgerfahrt mit dem Führenden | Wechsel (Nahaufnahme), Stab am Boden, Einholen | Karte mit vier Zonen; Fenster: der Zweite |
+| Climbing | Verfolgerfahrt nach oben | Ziehen, Sturz ins Seil, Gipfelglocke | Wandhöhe als Profil; Fenster: Sicherer, zweite Route |
+| Zeitfahren | Verfolgerfahrt mit dem Läufer, der gerade am meisten Zeit gewinnt oder verliert | Einholen, Sturz in der Abfahrt, Abkürzung | Karte, **Höhenprofil mit allen Läufern**; Fenster: der Führende |
+| Fechten | Fahrt mit der Front durch die Areale | Treffer (Nahaufnahme), Dreck (Gegenschuss zum Schiedsrichter) | Fenster: der Nächste am Ende |
+| Tennis, Speed-Schach, Breaking | Totale über beide Schauplätze oder geteiltes Bild | Nahaufnahme auf den Schauplatz mit dem wichtigeren Moment | Fenster: der andere Schauplatz |
+| Wettessen, Showcase | Totale | Klauen, Würgen, Sabotage (Gegenschuss in die Kulisse), Buzzer | Fenster: Jury bzw. Schiedsrichter |
+| Eiskunstlauf | Verfolgerfahrt mit dem Läufer im Element | Sprung, Kollision | Fenster: der andere Läufer, die Tafeln |
+| I-Spy | Verfolgerfahrt mit dem Spieler, der dem Fund am nächsten ist | Tür, Rempler am Fundort, Raub (Schnitt von Raum zu Raum) | Karte der Räume; Fenster: das andere Team |
+
+Bau: ein Modul „Regie“ im Kern (ersetzt die fünf heutigen Kameras `35-05`, `62-07`, `62-09`, `65-01`, `71-06`), eine Tabelle je Disziplin als Daten. Reine Anzeige: Die Regie liest den Ereignisstrom und zieht aus einem eigenen Zufallsstrom; sie kann die Wertung nicht bewegen.
+
+### 1.9 Iso mit Höhen
+
+Die Raute bekommt eine dritte Achse. Der Kern rechnet weiter in Bodenkoordinaten, dazu kommt je Kachel eine **Höhenstufe** (ganze Meter, Rampen dazwischen).
+
+- **Zeichnen:** Eine Stufe hebt alles um eine halbe Kachelhöhe im Bild (24 Bildpunkte bei 48er Kacheln). Jede erhöhte Kachel hat einen Deckel und, wo der Nachbar tiefer liegt, eine sichtbare Wand nach vorn links und vorn rechts (Klippe). Rampen sind schräge Deckel zwischen zwei Stufen, Treppen dasselbe mit Stufenbild.
+- **Tiefensortierung:** Gemalt wird von hinten nach vorn nach der Summe der Bodenkoordinaten, bei Gleichstand das Tiefere zuerst. Eine Figur wird nach ihrem Fußpunkt einsortiert. Steht sie hinter einer höheren Klippe, verdeckt die Klippe sie; damit niemand unsichtbar wird, zeichnet die Regie verdeckte Figuren als Umriss in Teamfarbe durch.
+- **Brücken und Stege** sind die einzige Stelle mit zwei Ebenen übereinander. Die Kachelkarte bekommt dort eine zweite Lage („oben“). Wer auf der Brücke ist, wird nach den Brückenteilen gemalt; wer darunter durchläuft, davor.
+- **Bewegung:** Die Körper-Schicht kennt die Höhe: Anstieg bremst, Abfahrt beschleunigt, Kanten sind Sturzstellen, von oben stoßen ist ein eigener Kontakt (Climbing, Takeshi-Hang, Planke).
+- **Karte und Profil:** Die Karte färbt die Stufen, das Höhenprofil wickelt die Strecke ab.
+- **Assets** (Katalog K1b, Abschnitt 3): je Geländeart ein Höhen-Set aus PixelLab (Klippe gerade, Innen- und Außenecke, Rampe in zwei Richtungen, Treppe) passend zum Bodenset; dazu Brücke, Steg, Geländer. `create-tiles-pro` kennt dafür erhöhtes Gelände (`elevation`); der Preis für Iso ist nicht gemessen und Teil der Stilprobe.
+- Im Mockup: Zeitfahren mit Hochebene +4, Mittelstufe +2, drei Rampen, Schlucht −2 und Brücke.
+
 ## 2. Steckbriefe aller 20 Disziplinen
 
 Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (nur gelesen). **Stufe** wie im Kern-Konzept: Portieren, Umbauen, Neu. **R/V** = neue Requisiten bzw. Effekte, Pflicht/gesamt (Kosten in Abschnitt 5). Der Kontakt-Check nennt nur die Antworten, die nicht selbstverständlich sind; ein Konzept mit einem Nein wird nicht vorgelegt.
+
+### 2.1 Bestand, der bleibt (von den alten Features fehlt nichts, es kommt nur dazu)
+
+Quelle: Inhaltsangaben der Engine-Module (`arena-engine/reihenfolge.json`), `FORMAT_VARIANTEN` (`lib/resolve/format-varianten.ts`), `docs/design/stand-aller-disziplinen.md`. Ich habe die Module nicht Zeile für Zeile gelesen; vor dem Umbau jeder Disziplin wird diese Liste gegen `node scripts/engine-zusammensetzen.mjs --liste <disziplin>` abgehakt (Bauabschnitt D0 in Abschnitt 7.2).
+
+**Für alle 20 bleibt:** Slots je Disziplin mit ihren Profilen, Traits, Persönlichkeit, Formkarten und Intensität, Mutator als Form, Verletzt-Marke, Oberflächen-Effekte, sichtbare Skill-Effekte, Team-Feier, „Szene des Spiels“ und Highlights, Wertungstabelle, Wertungsmodus Team und Solo, Dauer nach Kadergröße, Startreihenfolge nach Ergebnis, Broadcast-HUD mit Bandbreite und Über- bzw. Unterperformance, Sonden, Node-Runner, alle vorhandenen Format-Varianten mit ihren Stempeln.
+
+| Nr. | Disziplin | Bestand, der bleibt | Neu dazu | Fällt absichtlich weg (Grund) |
+|---|---|---|---|---|
+| 1 | TDM | Respawn mit Spawnschutz, Trade und Mehrfach-Ausschaltung, Wirkung aus Attributen, Zielansage und Fokusfeuer, Projektile, Führung, Best of 3, Kulissen Sand, Lava, Frost | Körper und Rempler, Rollen, Schiedsrichter, Eingriffe | Vorab-Gefecht mit Nachspielen (Bild = Wertung) |
+| 2 | Mini-DM | Vier-Team-Grube mit Rundenshow, Offenbarung und Pausen, Slots je Kadergröße (bis Last Hit), Abnahme je Kampfrunde | Duelle 2 gegen 2 und 1 gegen 1, Fallen | eigene Leinwand (geht im Kern auf) |
+| 3 | Battlefield | Domination mit fünf Punkten, Rollen je Kadergröße, dynamische Punktwahl, Kontrollpunkt-Takt, Slots mit Eroberungsregeln, Pod-Format mit mehreren Teams | großes Gelände, Capture the Flag, Solo-Duell | Vorab-Gefecht je Ort |
+| 16 | Gewichtheben | Reißen und Stoßen, Hantel-Phasen, Duelle je Slot, Nullwertung, Ansage (Charisma hebt die Obergrenze), Lampe und Bestwert, Teambank, Lasten-Finale, „Die Schicht“, Sandsack-Finale (6 gegen 6, parallel, Kette, frei), Trage-Pose, Spannung im Duellverlauf | Strongman-Halle mit drei Stationen, Tauziehen, Dreck | Standbild-Bühne (Chris: „wo nix passiert“) |
+| 4 | Hockey | Torwart mit Güte, Schussbelastung und xG, Schussablauf in Phasen, Bodycheck, Strafen und Überzahl, Defensive Wall, Endphase (Torwart raus, Führungs-Riegel), Bully, Puck-Wettlauf, Puste und Wechsel, Rollen, Shootout | Körper-Kontakt, Schlägerei | nichts |
+| 5 | Football | Downs, Formationen, Snap, Rollenlotterie, fünf Spielzüge, Kickoff, Kicker und Punter, Goal-Line-Stand | Gefahren-Arena | nichts |
+| 6 | Basketball | Zonen und Manndeckung, Spielzüge und Taktik-Karte, Laufwege, Spacing, Fokus-Doppeln, Steal, Freiwürfe, Teamfouls, Fastbreak, Viertelpause, Wurfuhr, Puste, Dreier-Shootout, PP aus dem Boxscore | echtes Ausboxen, Streetball | Ausboxen als fester Faktor |
+| 7 | Spurt | Hürden mit Zeitpreis je Teilfähigkeit, Windschatten, Rempler, drei Rennpläne, Joker-Schleife, Fotofinish, Stationsduell, Hatz, HYROX mit Stationen und Fahrplan, Pod-Format | Läufer als Körper auf der Fläche | Position auf einer Linie |
+| 8 | Takeshi | zehn Fallen (der Fallentyp entscheidet mit), Nerven-Leiste, Burgpunkte, drei Kurse je Saison, Gedränge, Ausscheiden, Startnummern | langer Parcours, Wellen in Vierergruppen | ein Klumpen von 24 |
+| 9 | Staffel | Oval mit Kurvenfaktor, stufenlose Übergabe, Marke und Zug, eingespielte Paare, Doppelläufer, Rennplan-Bilanz, Wechsel-Tafel, Live-Stand | Kontakt in der Zone, Freie Staffel | nichts |
+| 10 | Climbing | Canyon-Welt, Griffarten, Balance mit Ring, Duelldruck, Kreuzungsgriffe, Steigung und Kraftbudget, Zeitlimit, Kulissen Canyon, Eisfall, Halle, HUD-Profil | Lead, Dreck an der Wand | nichts |
+| 11 | Zeitfahren | Höhenprofil und Gelände (Gelände- und Zehrfaktor), Kurvenmodell mit Linie und Risiko, Messpunkte, Startfolge, Live-Ampel, Startrampe, Zwischenzeit-Tafel | Etappen, Welt mit Höhenstufen, Einholen | Seitenansicht (ersetzt durch Welt, Karte und Profil) |
+| 12 | Fechten | Treffer-Treppe, Perioden, Staffel-Format, Broadcast-Optik des Duells | Planke nach Nidhogg, Dreck | nichts |
+| 13 | Tennis | Aufschlag-Seite und Aufschlag-Zuschlag, Druck-Runde, Break, Verlaufskurve | Ball als Geschoss, zwei Plätze, Doppel | nichts |
+| 14 | Breaking | Foltergeräte mit Qualitätszahlen, Tag-Team, Gauntlet | zwei Plätze, Publikum | Geräte in Seitenansicht |
+| 17 | Wettessen | Menü des Spieltags, vier Zonen (als Gänge), die Mauer, die Haltung, Bewertung je Minute | Tafel mit Kontakt, lebendes Essen, Höllenschärfe | Esser an Einzelplätzen |
+| 18 | Showcase | sechs Act-Arten, Jury, Buzzer, Top 3, Führung, Kulissen Bühne, Zirkus, Festival | Battle zweier Acts, Sabotage, Publikum wirft | Acts strikt nacheinander |
+| 19 | Eiskunstlauf | Kür-Maschine mit Bauplan und Programmen, Kurzprogramm, Sturz, Duett | beide gleichzeitig auf dem Eis | nichts |
+| 20 | Speed-Schach | Uhr als dritter Spieler, Duelle nacheinander bzw. parallel, Match über drei Partien, Bewertungsbalken, Fokus-Brett | echte Zugwahl, Lebendschach | Ergebniswurf ohne Partie (Bild = Wertung) |
+| 15 | I-Spy | drei Räume mit Fundorten, Knack-Motor, Raumwahl, Fallakte, Schubsen am Fundort, Escape-Room-Bild | Räume als Iso-Welt, Hindernis-Wahl | gemaltes Suchbild als Spielfeld |
+
+Für alle gilt außerdem: **Die „Zeit-Dehnung“ aus `70-01` entfällt** (keine Zeitlupe), ebenso Zahlen über Köpfen (Bibel). Wer beim Abhaken ein Feature findet, das hier fehlt, trägt es nach und baut es mit; Weglassen braucht eine Begründung im PR.
 
 ### Welle 1: Pilot
 
@@ -156,8 +290,8 @@ Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (n
 - **Sichtbar:** kleine Trupps laufen zu den Fahnen, im Kreis füllt sich ein Ring, die Fahne wechselt die Farbe. Kämpfe entstehen dort, wo zwei Trupps denselben Punkt wollen. Die Kamera fährt, die Streckenleiste zeigt alle fünf Punkte.
 - **Matrix → Aktion:** Charisma 20 → Eroberungstempo, wenn der Anführer im Kreis steht. Intelligence 16 → Entwertung gegnerischen Fortschritts, Zauber auf den Kreis. Spirit 16 → Halten: Der eigene Punkt fällt langsamer. Torment 12 → Stören am umkämpften Punkt. Power 10 und Health 8 → Kampf im Kreis. Awareness 10 → unbewachte Punkte früher erkennen (Rotation startet eher). Determination 4, Stamina 4 → lange Wege.
 - **Wege:** Primär Führen und Halten (Charisma, Spirit, Intelligence). Nebenweg Wegkämpfen (Power, Torment, Health).
-- **Bühne:** 36 × 22 m, Ruinenfeld mit Gräben und Wällen als Deckung, fünf Punkte. Die Kamera folgt dem wichtigsten Ereignis.
-- **Requisiten (R 10/16, V 2/4):** Fahnenmast, Kreissockel, Sandsackwall, Graben, Wachturm, Ruinen, Karren, Zelt, Brücke. Effekte: Lichtsäule bei Eroberung, Fahnenwechsel.
+- **Bühne:** Welt von 60 × 36 Kacheln (im Bau bis 80 × 48), Ruinenfeld mit Gräben (−1), Wällen (+1) und Wachturm. Die fünf Punkte liegen nie gleichzeitig im Bild; Karte und Regie (Abschnitt 1.8).
+- **Requisiten (R 14/22, V 2/4):** Fahnenmast, Kreissockel, Festung, Hohlweg, Sandsackwall, Graben, Wachturm, Ruinen, Karren, Zelt, Brücke. Effekte: Lichtsäule bei Eroberung, Fahnenwechsel.
 - **Risiko:** hoch. Heute Vorab-Gefecht je Ort, rho um 0,40, Pp schlecht (bis 85). Der Umbau ist die Gelegenheit, die Kanäle neu zu ordnen. Die Pp-Prüfung ist hier die erste Hürde.
 - **Bleibt:** Slots mit ihren Eroberungsregeln (`20-03`), Domination-Takt (`20-04`). **Fliegt:** Pod-Gefecht und Replay (`81-01`, `82-03`).
 
@@ -224,8 +358,8 @@ Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (n
 - **Sichtbar:** Die Läufer sind Körper auf einer breiten Bahn. Sie wechseln die Spur, hängen sich in den Windschatten, fahren den Ellbogen aus (vor allem in der Kurve), stellen ein Bein und treten Hürden um, die dem Hintermann vor die Füße fallen.
 - **Matrix → Aktion:** Speed 18 → Höchsttempo. Determination 15 → Hürde sauber nehmen, nach Fehler sofort wieder Tempo. Will 14 → Endspurt mit leerer Puste. Torment 14 → Rempler und Abdrängen wirken. Dexterity 12 → Hürdentechnik. Power 10 → Antritt, Kraftstation. Awareness 7 → Rempler kommen sehen. Health 6 → Sturz wegstecken. Stamina 4 → Tempo halten.
 - **Wege:** Primär Tempo und Technik. Nebenweg der schmutzige Läufer (Torment, Power, Will).
-- **Bühne:** Gerade 60 × 10 m (das Mockup zeigt einen Ausschnitt von 34 m), sie läuft schräg durchs Bild, die Kamera folgt der Spitze. Streckenleiste. HYROX: Halle 36 × 20 m mit Rundlauf und sechs Stationen.
-- **Requisiten (R 11/16, V 3/4):** Startblock, Hürde heil und umgestoßen, Zielbogen, Zeitsäule, Schlitten, Seilwand, Kugelhantel, Sandsack, Wand, Ausscheidungstor. Effekte: Staubfahne, Zielblitz, Holzsplitter.
+- **Bühne:** Bahn von 60 × 10 Kacheln, länger als der Schirm; die Kamera fährt mit der Spitze, Streckenleiste und Karte. Hatz: Rundkurs 80 × 40. HYROX: Halle 48 × 28 mit Rundlauf und sechs Stationen.
+- **Requisiten (R 13/18, V 3/4):** Bahnschild, Zuschauerzaun, Startblock, Hürde heil und umgestoßen, Zielbogen, Zeitsäule, Schlitten, Seilwand, Kugelhantel, Sandsack, Wand, Ausscheidungstor. Effekte: Staubfahne, Zielblitz, Holzsplitter.
 - **Animationen:** Niederschlag, Rempeln (Pflicht), Ausweichen/Sprung (Wunsch; ohne: Sprung als Bogen im Code).
 - **Risiko:** der Umbau von der Linie auf die Fläche ändert die Rechnung. rho heute 0,91, Puffer vorhanden. Kontakt-Regler `20-02` bleibt die Quelle.
 - **Bleibt:** Rezept, Rennpläne, Hatz- und HYROX-Fahrplan. **Fliegt:** Position auf der Linie, `bodenSpurt*`, Bahn-Kamera `62-09`.
@@ -236,8 +370,8 @@ Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (n
 - **Sichtbar:** Gedränge als echte Kollision vor jeder Falle. **Die Fallen greifen an:** Fegearm, Walze, Kanone, Schwinghammer. Wer zögert, staut die Leute hinter sich.
 - **Matrix → Aktion:** Will 22 → Nerven: läuft ohne Zögern in die Falle hinein. Determination 18 → nach dem Stolpern weiter. Charisma 14 → Publikumsliebling: Jubel gibt Schub, die Menge lässt ihn durch. Intelligence 11 → richtige Tür, richtiger Stein. Awareness 8 → Takt der Falle lesen. Torment 7 → andere in die Falle schubsen. Stamina 6, Dexterity 6 → Balancieren. Health 4 → Treffer wegstecken. Speed 4.
 - **Wege:** Primär Nerven (Will, Determination). Nebenweg Kopf und Bühne (Intelligence, Charisma, Awareness).
-- **Bühne:** Burghof-Parcours 70 × 14 m in Abschnitten (das Mockup zeigt einen Ausschnitt von 36 m), die Kamera folgt der vordersten Welle, die Streckenleiste zeigt alle.
-- **Requisiten (R 16/22, V 4/6):** Schlammgrube, Wackelbrücke, Walze, Fegearm, Türenwand (drei Arten), Kletterwand, Kanone, Trittsteine, Drehscheibe, Schwinghammer, Burgmauer, Burgtor, Zieltor. Effekte: Schlamm, Wasser, Kanonenschuss, Papierfetzen. Die freistehenden Hofteile vom 07.12. (Brunnen, Fackel) bleiben.
+- **Bühne:** Parcours von **150 × 14 Kacheln**, je Kurs acht bis zehn Stationen hintereinander (Starttor, Kriechnetz, Balken, Schlammgrube, Wackelbrücke über Wasser, Türenwand, Fegearm, Kletterwand, Trittsteine, Rollstein-Hang, Balancierbalken, Zielhang unter Kanonenbeschuss, Burgtor). **Nie alles auf einem Schirm:** Die Regie fährt mit einer Welle und schneidet zur Station mit Kontakt, die Karte zeigt den ganzen Parcours.
+- **Requisiten (R 22/30, V 4/6):** Starttor, Kriechnetz, Balken, Rollsteine, Balancierbalken, Schlammgrube, Wackelbrücke, Walze, Fegearm, Türenwand (drei Arten), Kletterwand, Kanone, Trittsteine, Drehscheibe, Schwinghammer, Burgmauer, Burgtor, Zieltor. Effekte: Schlamm, Wasser, Kanonenschuss, Papierfetzen. Die freistehenden Hofteile vom 07.12. (Brunnen, Fackel) bleiben.
 - **Animationen:** Niederschlag, Klettern (Pflicht), Ausweichen (Wunsch).
 - **Risiko:** Leistung (mehrere Wellen zugleich, bis 24 Figuren, viele Effekte: hier zuerst das Budget aus Kern 3.6 prüfen). rho 0,87, aber Fallen sind Zufallsquellen: Takt fest und sichtbar halten.
 - **Bleibt:** Kurse je Saison (`63-01`), Fallenlogik, Burgpunkte. **Fliegt:** Linienposition, `bodenTakeshiRoute`, die zehn Fallenbilder in Draufsicht.
@@ -248,8 +382,8 @@ Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (n
 - **Sichtbar:** die Wechselzone als Kontaktzone: Rempeln, Übergabe stören, **dem Gegner den Stab aus der Hand schlagen**. In der Kurve wird innen abgedrängt.
 - **Matrix → Aktion:** Speed 24 → Abschnittstempo. Stamina 16 → Tempo bis zum Wechsel halten. Spirit 16 → eingespielte Übergabe, Schub nach gutem Wechsel. Awareness 12 → Ablaufmarke treffen. Charisma 10 → Schlussläufer, Anfeuern am Rand. Dexterity 8 → Stab sicher, Kurventechnik. Will 8 → Rückstand zulaufen. Determination 4. Health 2.
 - **Wege:** Primär Tempo. Nebenweg Wechsel (Spirit, Awareness, Dexterity).
-- **Bühne:** Oval 40 × 22 m, vier Wechselzonen, Innenraum mit Wartenden.
-- **Requisiten (R 5/6, V 1/2):** Stab, Wechselzonen-Aufkleber, Kurvenbande, Rundenglocke, Innenraum-Zelt. Startblock und Zielbogen kommen vom Spurt.
+- **Bühne:** Welt von **100 × 56 Kacheln**, eine Runde von rund 220 m mit vier Wechselzonen, Innenraum mit Wartenden. Die Runde ist viel größer als der Schirm: Fahrt durch die Kurve, Zoom in den Wechsel, Karte.
+- **Requisiten (R 8/10, V 1/2):** Tribünenkurve, Zonenschild, Trainerbank, Stab, Wechselzonen-Aufkleber, Kurvenbande, Rundenglocke, Innenraum-Zelt. Startblock und Zielbogen kommen vom Spurt.
 - **Risiko:** gering (rho 0,91). Dauer über die Rundenzahl.
 - **Bleibt:** Übergabe, Kurve, Marke und Zug (`63-03`, `63-06`). **Fliegt:** Oval-Boden `61-08`, Linienposition.
 
@@ -259,23 +393,37 @@ Lesehilfe: **Matrix** nennt die Gewichte aus `official-discipline-weights.ts` (n
 - **Sichtbar:** Die Wand steht entlang der Diagonale der Raute, davor der Iso-Boden mit Matten, Sicherern und Publikum. Kletterer in Rückenansicht. Herunterziehen, Sturz ins Seil mit Pendeln, Kreidewolken.
 - **Matrix → Aktion:** Stamina 26 → Kraftbudget. Determination 16 → schwerer Zug gelingt, weiter nach Sturz. Speed 12 → Zugtempo. Dexterity 12 → Griffsicherheit. Health 10 → Sturz wegstecken. Power 8 → dynamischer Zug, Herunterziehen. Awareness 8 → Route lesen. Will 8 → Schlussüberhang.
 - **Wege:** Primär Ausdauer. Nebenweg Technik und Mut (Dexterity, Speed, Power).
-- **Bühne:** Boden 14 × 14 m, die Wand (20 m breit, 21 m hoch) steht auf seiner Diagonale; sichtbar ist das vordere Dreieck des Bodens. Die Kamera fährt nach oben. **Warum das Iso-richtig ist:** Alle Punkte auf der Diagonale liegen im Bild auf einer waagerechten Linie. Eine Wand dort erscheint deshalb unverzerrt von vorn, ohne die Ansicht zu brechen. Die Spielfläche bleibt gut lesbar, die Nordansicht der Figuren passt genau, und die Kulissen vom 07.12. (Eisfall, Halle, Canyon, 226 Generationen) bleiben nutzbar.
-- **Requisiten (R 6/8, V 2/3):** Matte, Sicherungspfosten, Seilrolle, Zuschauerbank, Gipfelglocke, Startpodest. Effekte: Kreidewolke, Steinschlag.
+- **Bühne:** Boden 14 × 14 Kacheln, die Wand (20 breit, **34 hoch**, Canyon bis 60) steht auf seiner Diagonale; sichtbar ist das vordere Dreieck des Bodens. Die Wand ist höher als der Schirm, die Kamera fährt mit nach oben. **Warum das Iso-richtig ist:** Alle Punkte auf der Diagonale liegen im Bild auf einer waagerechten Linie. Eine Wand dort erscheint deshalb unverzerrt von vorn, ohne die Ansicht zu brechen. Die Spielfläche bleibt gut lesbar, die Nordansicht der Figuren passt genau, und die Kulissen vom 07.12. (Eisfall, Halle, Canyon, 226 Generationen) bleiben nutzbar.
+- **Requisiten (R 8/12, V 2/3):** Matte, Sicherungspfosten, Seilrolle, Zuschauerbank, Gipfelglocke, Startpodest, Überhang, Felsvorsprung (High Rocks im Chibi-Stil). Dazu zwei Wand-Verlängerungen nach oben (große Einzelbilder, 50 bis 75). Effekte: Kreidewolke, Steinschlag.
 - **Animationen:** Klettern (Pflicht, eine Richtung).
 - **Risiko:** gering bis mittel (rho 0,81). Der Kern-Kontakt ersetzt nur das Ziehen.
 - **Bleibt:** Canyon-Motor `64-01`, Wand-Kulissen. **Fliegt:** Sonderkamera `65-01` (geht ins Kamera-Modul).
 
-#### 11. Zeitfahren (Umbauen, Regelwerk neu)
+#### 11. Zeitfahren (Umbauen, Regelwerk neu): eine Tour zu Fuß
 
-- **Regelwerk, Variante 1 „Intervallstart“:** Zeitfahren ist ein Lauf gegen die Uhr (kein Ausscheidungsrennen, das ist die Hatz). Alle zwölf starten **einzeln im 10-Sekunden-Abstand, abwechselnd Heim und Gast**, auf denselben Rundkurs (eine Runde, etwa 80 s). Gewertet wird nur die Einzelzeit. Weil alle nacheinander auf der Strecke sind, entsteht genau Chris' Bild: Ein Langsamer wird eingeholt und macht die Tür zu, weil gleich dahinter ein schneller Teamkollege kommt. **Variante 2 „Team-Zug“** (Vorschlag, laut Interview offen): Je Team laufen drei als Zug mit Führungswechsel, es zählt die Zeit des Dritten.
-- **Sichtbar:** Kurvenlinie (innen eng und riskant oder außen sicher), Engstelle, Abkürzung über einen schmalen Steg, Einholen mit Abdrängen. Streckenübersicht nach Pro Cycling Manager, anklickbar.
-- **Matrix → Aktion:** Dexterity 25 → Kurvenlinie, Steg. Speed 22 → Tempo auf der Geraden. Intelligence 18 → Krafteinteilung, Wahl Abkürzung ja oder nein. Stamina 15 → zweite Runde. Awareness 12 → Hindernis und Gegner früh sehen. Power 5 → Anstieg. Torment 3 → Abdrängen.
-- **Wege:** Primär Linie und Tempo. Nebenweg der kluge Läufer (Intelligence, Stamina).
+Chris, 12.12.: wie die Tour de France, nur zu Fuß. Verschiedene Etappen, ein Höhenprofil, das sich auf die Läufer auswirkt.
+
+- **Regelwerk, Variante 1 „Etappe“:** Zeitfahren bleibt ein Lauf gegen die Uhr (kein Ausscheidungsrennen, das ist die Hatz). **Je Spiel wird eine Etappe gezogen** (Format-Variante über `formatVarianteFuer`, mit Stempel und Schutzsumme): zum Start vier Etappen, jede mit eigenem Profil.
+  - **Bergkurs:** langer Anstieg auf die Hochebene, steile Abfahrt, Schlucht mit Brücke. Für Ausdauer und Technik.
+  - **Talrunde:** flach und schnell, zwei enge Kurven, eine Engstelle. Für Tempo.
+  - **Küste:** Wellenprofil mit vielen kurzen Rampen, Steg über dem Wasser (Abkürzung mit Sturzrisiko).
+  - **Stadt:** Treppen, Gassen, Marktplatz, viele rechte Winkel. Für Linie und Kopf.
+  Alle zwölf starten **einzeln im 10-Sekunden-Abstand, abwechselnd Heim und Gast** (heutige Startfolge). Gewertet wird die Einzelzeit an Messpunkten und im Ziel. Weil alle nacheinander auf der Strecke sind, entsteht Chris' Bild: Ein Langsamer wird eingeholt und macht die Tür zu, weil gleich dahinter ein schneller Teamkollege kommt.
+- **Variante 2 „Team-Zug“** (Vorschlag, laut Interview offen): Je Team laufen drei als Zug mit Führungswechsel, es zählt die Zeit des Dritten. Am Berg reißt der Zug.
+- **Das Höhenprofil wirkt** (über die gelesenen Matrixgewichte, die Matrix bleibt gesperrt; das heutige Gelände mit `gelaendeFaktor` und Zehrfaktor ist die Grundlage):
+  - **Anstieg:** kostet Puste und Tempo. Stamina 15 bestimmt, wie viel Puste er kostet; Power 5 hilft im Steilstück; Intelligence 18 teilt die Kraft vor dem Berg ein (wer überzieht, bricht oben ein).
+  - **Abfahrt:** schenkt Tempo, verlangt aber Linie. Dexterity 25 hält sie; Speed 22 nutzt sie aus; Awareness 12 sieht Kante und Kurve früh. Wer zu schnell für seine Dexterity ist, stürzt (Verletzung ohne Gegner).
+  - **Ebene:** Speed 22 und Stamina 15.
+  - **Leichte und Schwere:** Größe und Gewicht kommen aus `oly-player-groesse.json` und wirken nur als Ausprägung derselben Kanäle (Schwere verlieren im Anstieg mehr Puste und sind in der Abfahrt schwerer zu bremsen). Sie verschieben die Eignung nicht; das prüft die Pp-Messung je Etappe.
+  - **Torment 3:** Abdrängen beim Einholen.
+- **Sichtbar:** Anstieg mit schwerem Schritt und Zuschauern am Hang, Abfahrt mit Staubfahne, Kurvenlinie (innen eng und riskant oder außen sicher), Engstelle, Brücke, Steg. Einblendungen wie im Fernsehen: **Höhenprofil mit den Positionen aller Läufer**, Karte der Etappe, Zwischenzeiten an den Messpunkten mit Ampel.
+- **Matrix → Aktion:** Dexterity 25 → Kurvenlinie, Abfahrt, Steg. Speed 22 → Tempo auf Ebene und Abfahrt. Intelligence 18 → Krafteinteilung, Wahl der Abkürzung. Stamina 15 → Anstieg, zweite Hälfte. Awareness 12 → Kante, Hindernis und Gegner früh sehen. Power 5 → Steilstück. Torment 3 → Abdrängen.
+- **Wege:** Primär Linie und Tempo. Nebenweg der kluge Kletterer (Intelligence, Stamina), der am Berg gewinnt, was er in der Ebene verliert.
 - **Kontakt:** nur beim Einholen, passend zur Sportart. Dreck: Tür zumachen, tackeln, Staub aufwirbeln, in der Engstelle stehen bleiben. Abgrenzung zur Staffel: kein Stab, kein Wechsel, nur die eigene Zeit.
-- **Bühne:** Rundkurs als Kachelkarte 36 × 24 m, ganz im Bild; die Kamera zoomt auf das wichtigste Einholen, kleines Fenster für ein zweites.
-- **Requisiten (R 10/16, V 2/3):** Startrampe, Kurvenbande, Brücke, Engstellen-Felsen, Schlammloch, Sprungkuppe, Steg, Zeitmesstor, Heuballen, Leitplanke. Effekte: Schlamm, Windschatten.
-- **Risiko:** rho heute 0,94, die beste Zahl im Feld. Das neue Regelwerk darf sie drücken, aber nicht unter 0,80: Es zählt nur die Zeit, es gibt keinen Bonus fürs Einholen. Dauer: elf Abstände zu 10 s plus 80 s Laufzeit = 3:10, plus Einlauf.
-- **Bleibt:** Kurvenmodell, Gelände, Messpunkte (`61-06`, `64-06`). **Fliegt:** Seitenansicht, Zeitfahr-Fokus `71-06`.
+- **Bühne:** je Etappe eine Welt von 64 × 44 Kacheln (im Bau bis 120 × 80) mit Höhenstufen 0, +2, +4 und einer Schlucht −2, im Bau bis +8. Die Welt ist viel größer als der Schirm: Die Regie fährt mit, Karte und Profil zeigen alle.
+- **Requisiten (R 18/28, V 2/3):** Startrampe, Zeitmesstor, Felsen, Brücke, Geländer, Heuballen, Wegweiser, Fahnen, Zuschauergruppen am Anstieg, Steg, Treppe, Marktstand. Der Höhen-Baukasten kommt aus dem Katalog. Effekte: Staubfahne, Schlamm.
+- **Risiko:** rho heute 0,94, die beste Zahl im Feld. Höhen und Einholen bringen Streuung, es zählt aber nur die Zeit. **Jede Etappe wird einzeln abgenommen** (rho, Pp, Dauer), weil das Profil die Gewichtung der Kanäle verschiebt: Am Berg zählt Stamina mehr, in der Stadt Dexterity. Über alle vier Etappen muss die Pp-Abweichung im Mittel unter 25 bleiben, keine einzelne Etappe darf ein Attribut auf null drücken. Dauer: elf Abstände zu 10 s plus rund 80 s Laufzeit = 3:10, plus Einlauf.
+- **Bleibt:** Kurvenmodell mit Linie und Risiko, Höhenprofil und Gelände (`61-06`), Messpunkte, Startfolge, Live-Ampel mit stillen Messpunkten und Kipppunkt-Ticker (`64-06`), Startrampe, Zwischenzeit-Tafel. **Fliegt:** Seitenansicht; der Zeitfahr-Fokus `71-06` geht in der freien Kamera auf.
 
 ### Welle 5: Duelle
 
@@ -395,8 +543,8 @@ Chris hat am 12.12. geantwortet: Figuren klauen, Uhr manipulieren und Brett umwe
 - **Sichtbar:** Figuren laufen zwischen Möbeln, öffnen Truhen, knacken Schlösser, treten Türen ein, grübeln am Rätsel. Am Fundort wird geschubst, festgehalten, der Fund aus der Hand gerissen, eine falsche Fährte gelegt.
 - **Matrix → Aktion:** Intelligence 18 → Hinweise kombinieren. Torment 17 → stören und rauben. Spirit 13 → Hinweise im Team teilen. Will 12 → nach Nieten dranbleiben. Charisma 9 → Bluff: Gegner folgen der falschen Fährte. Determination 8. Speed 8 → Wege. Dexterity 8 → Schloss knacken. Awareness 5 → Verstecktes sehen. Health 2.
 - **Wege:** Primär Kopf (Intelligence, Spirit). Nebenweg Räuber (Torment, Speed, Dexterity).
-- **Bühne:** Iso-Raum 22 × 16 m aus Möbeln. Pflicht: die Werkstatt. Wunsch: Tempel und Horrorhaus. Die Bibel würde hier ein Einzelbild erlauben; mit Möbel-Requisiten passt die Disziplin in den Look, und Fundorte werden echte Objekte.
-- **Requisiten (R 12/30, V 2/3):** je Raum zehn Möbel und Fundorte, dazu Truhe und Schloss. Effekte: Fundglitzer, Fehlgriff-Staub.
+- **Bühne:** je Fall eine Welt aus **zwei bis drei Räumen** (44 × 16 Kacheln und mehr), verbunden durch Türen; die Regie schneidet von Raum zu Raum. Pflicht: Werkstatt mit Archiv. Wunsch: Tempel und Horrorhaus. Die Bibel würde hier ein Einzelbild erlauben; mit Möbel-Requisiten passt die Disziplin in den Look, und Fundorte werden echte Objekte.
+- **Requisiten (R 20/30, V 2/3):** je Raum zehn Möbel und Fundorte, dazu Truhe, Schloss, Tür und Wandstücke. Effekte: Fundglitzer, Fehlgriff-Staub.
 - **Risiko:** rho 0,76, die knappste bestandene Zahl. Zwei Prototypen sind hier schon gescheitert. Deshalb nur portieren: Der Knack-Motor bleibt, neu ist nur der Raum und der Kontakt am Fundort.
 - **Bleibt:** Knack-Motor V2, Raumwahl (`42-01`). **Fliegt:** die drei gemalten Räume als Spielfeld, das Teilnehmerbild.
 
@@ -429,11 +577,65 @@ Die Fragen 3 (Rollen), 4 (Persönlichkeit), 7 (Dauer) und 9 (mehrere Wege) beant
 
 ## 3. Gemeinsamer Asset-Katalog (einmal bestellt, von allen genutzt)
 
-Alles PixelLab, alles für die Raute, ein Stil. Stilanker: eine feste Farbpalette (`target_palette`) und zwei Referenzbilder aus der Stilprobe, die jeder Auftrag mitbekommt.
+Alles PixelLab, alles für die Raute, ein Stil, **ein Pixelraster**. Stilanker: eine feste Farbpalette (`target_palette`) und zwei Referenzbilder aus der Stilprobe, die jeder Auftrag mitbekommt.
+
+### 3.1 Raster-Regel und Stil (Ramona und Chris, 12.12.; verbindlich)
+
+**Ein Pixel ist überall gleich groß.** Die Figuren geben das Raster vor, alles andere richtet sich danach.
+
+| Größe | Wert |
+|---|---|
+| Figur, Canvas | 80 × 80 Bildpunkte (Standard; größere Figuren 96 bis 168) |
+| Figur, sichtbare Höhe | rund 48 Bildpunkte (Chibi: großer Kopf, kurzer Körper) |
+| Bodenkachel (1 m × 1 m) | Raute 48 × 24 Bildpunkte, also **48 Bildpunkte je Meter** quer |
+| Höhenstufe (1 m) | 24 Bildpunkte |
+| Requisiten | im selben Maßstab 1:1 bestellt; Beispiel: Hürde 1,2 m = rund 58 Bildpunkte breit, Tor 2 m, Tribünensegment 6 m = 288 breit |
+| Skalierung | **nur ganzzahlig** (1-, 2-, 3-, 4-fach), ohne Glättung (nearest neighbour). Kein Asset wird im Spiel gedreht, geschert oder gebrochen skaliert. |
+| Zoomstufen | weit, mittel, nah = ganze Faktoren. Bei 1920×1080: 1, 1, 2. Bei 2560×1440: 1, 2, 3. Der 32-Zoll-Schirm bekommt also schärfere und nähere Bilder, nie verwaschene. |
+
+- **Keine glatten Vektorflächen, keine weichen Verläufe, keine Canvas-Primitive im Endzustand.** Linien, Zonen, Schatten, Ringe am Boden und Effekte sind Pixel-Sprites oder werden im Raster gezeichnet (ganze Bildpunkte, feste Palette).
+- **Was Figuren tragen oder werfen, ist ein Pixel-Sprite im selben Raster:** Hantel, Atlasstein, Sandsack, Stab, Ball, Puck, Schläger, Teller. Eine Hantel, die jemandem an den Kopf fliegt, ist dieselbe Pixelhantel wie auf der Plattform.
+- Die Kachelbreite 48 ist der Vorschlag; die Stilprobe prüft 40 gegen 48 neben den Figuren. Danach steht der Wert für immer.
+
+**Stilregel: Chibi, gut und cute, trotzdem dreckig** (Chris, 12.12.). Kulissen und Requisiten passen zu den Chibi-Figuren:
+
+- **Proportionen:** niedlich-gedrungen. Gegenstände sind etwas zu dick und zu kurz, Kanten abgerundet, Griffe, Nieten und Zacken übergroß.
+- **Silhouette:** klar lesbar bei einfacher Größe, dunkle Außenlinie in einer Farbe, höchstens drei Helligkeitsstufen je Material.
+- **Farbe:** satt, je Thema eine Leitfarbe; Teamfarben kommen durch Umfärben im Spiel.
+- **Dreck und Dark:** Blutflecken, Schleim, Rost, Kerben, Knochen, Brandspuren sind Teil des Gegenstands (bei Fallen und Foltergerät deutlich, bei Sportgerät als Gebrauchsspur). Niedlich in der Form, böse im Detail.
+- Gilt ausdrücklich für den Hindernisparcours (Takeshi), Felsen und Kletterwand (High Rocks), Streckenrequisiten, Fallen, Foltergerät, Tafel und Speisen.
+
+**Prompt-Bausteine für PixelLab** (jeder Auftrag setzt sich daraus zusammen; Blut bei Requisiten ist erlaubt, bei Figuren gilt weiter die Regel vom 07.12.):
+
+| Baustein | Text |
+|---|---|
+| Ansicht | `isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane` |
+| Raster | `pixel art game asset, same pixel density as an 80x80 chibi character sprite, 48 pixels per meter, crisp hard pixels, no anti-aliasing, no gradients, no blur, no sub-pixel detail` |
+| Stil | `cute chibi proportions, chunky and stubby shapes, oversized rivets and handles, rounded corners, clean single color dark outline, at most three shades per material, saturated colors` |
+| Dreck | `grimy dark fantasy sports arena, dried blood stains, rust, dents, slime drips, bone fragments` (Stärke je Gegenstand) |
+| Technik | `transparent background, no ground shadow baked in, no text, no logo, single object centered` |
+| Kachel | `isometric floor tile, seamless, 48x24 diamond, flat top, same pixel density as the character sprites` plus Material |
+| Höhe | `raised isometric terrain block, one meter high, visible front left and front right cliff faces, same material on top` |
+| Beispiel Takeshi | `giant spinning sweeper arm trap on a short stone pillar, padded red boxing glove tip, dented and blood stained` plus Ansicht, Raster, Stil, Dreck, Technik |
+| Beispiel High Rocks | `chunky climbing boulder with bolted metal holds and chalk marks, moss and a cracked skull at the base` plus Ansicht, Raster, Stil, Technik |
+
+Technisch: Größe im Auftrag ist die Zielgröße in Bildpunkten (kein Herunterskalieren großer Bilder), dazu `target_palette` und die beiden Referenzbilder. Für Bodensets `create-tiles-pro` mit `tile_type` isometrisch.
+
+**Stilprobe (Welle 0, 50 bis 70 Generationen) prüft genau Raster und Stil, nebeneinander mit Figuren:**
+
+1. Zwei Bodensets (Stein, Wiese) in 40 und in 48 Bildpunkten Breite, dazu ein Höhen-Set (Klippe, Rampe).
+2. Zwölf Requisiten quer durch die Disziplinen: Hürde, Atlasstein, Hantel, Fegearm, Streckbank, Schüssel mit lebendem Essen, Kletterfels, Tor, Bandensegment, Tribünensegment, Brücke, Schachfigur.
+3. Drei Effekte (Trefferblitz, Staub, Wasser).
+4. **Prüfbogen:** alles bei einfacher und doppelter Größe auf einer Rautenfläche, daneben drei Figuren (klein, normal, groß). Prüfpunkte: gleiche Pixelgröße wie die Figuren (nachgemessen an Linienstärke und kleinstem Detail), Chibi-Proportion, Silhouette lesbar, Dreck sichtbar, Blick aus Süden, Fußpunkt stimmt, nichts geglättet.
+5. Nur was besteht, wird Referenz. Was nicht besteht, wird mit geändertem Baustein einmal neu bestellt; danach entscheidet Chris anhand des Bogens.
+
+### 3.2 Katalog
 
 | Nr. | Gruppe | Inhalt | Genutzt von |
 |---|---|---|---|
 | K1 | **Bodensets** (Iso-Kacheln, je Set Varianten und Übergänge) | Pflicht 9: Stein, Sand, Rasen, Eis, Parkett, Laufbahn, Erde/Schlamm, Bühnenholz, Kerkerpflaster. Wunsch 3: Lava, Schnee, Marmor. | alle |
+| K1b | **Höhen-Baukasten** (je Geländeart: Klippe gerade, Innen- und Außenecke, Rampe in zwei Richtungen, Treppe) | Pflicht 3: Wiese/Erde, Stein, Pflaster. Wunsch 2: Sand/Küste, Schnee. Dazu Brücke, Steg, Geländer (6 Teile). | Zeitfahren, Takeshi, Battlefield, Climbing-Boden, Showcase-Bühne, Tribünen |
+| K8b | **Landschaft für offene Welten** | Bäume (2), Büsche, Felsbrocken (3), Zuschauerhügel, Fahnenmast, Wegweiser, Zaun, Wasserkante: 12 Teile im Chibi-Stil | Zeitfahren, Battlefield, Takeshi, Spurt-Hatz |
 | K2 | **Linien und Zonen** (Aufkleber-Kacheln, im Code eingefärbt) | gerade, Ecke, T-Stück, Viertelbogen, Punkt, Zonenfüllung, Zahl | Feldspiel, Bahn, Tennis, TDM-Zonen |
 | K3 | **Tribüne** (Baukasten, eine Blickseite, die zweite gespiegelt) | Segment leer, Segment mit Sitzreihen, Ecke, Treppe, Loge, Kommentatorenkabine (Gorrak und Vex), Tunnel/Einlauf, Geländer; in zwei Bauarten (Stein, Halle) | alle |
 | K4 | **Publikum** | zwölf Sitzreihen-Stücke in je zwei Bildern (ruhig, Jubel), umfärbbar in Teamfarben; Heimseite dichter | alle |
@@ -511,27 +713,34 @@ Aufschläge in der Rechnung: Requisiten × 1,3 (unten) bis × 2,0 (oben), weil n
 
 **Unsicherheiten, ehrlich:** Der Preis für Iso-Bodensets ist nicht gemessen; die Stilprobe misst ihn als Erstes. `create-isometric-tile` (Einzelkachel bis 64 Punkte) hat keinen dokumentierten Preis. Vor der ersten Bestellung ist die Prüfung der PixelLab-Neuerungen fällig (Dauerregel vom 07.12.).
 
-### 5.2 Nach Paket
+### 5.2 Nach Paket (neu gerechnet am 12.12. mit den größeren Welten)
 
 | Paket | Rechnung | Pflicht | Wunsch zusätzlich |
 |---|---|---:|---:|
-| Stilprobe | 2 Bodensets, 8 Requisiten, 2 Effekte | 30 bis 40 | – |
+| Stilprobe | Abschnitt 3.1: Bodensets in zwei Größen, Höhen-Set, 12 Requisiten, 3 Effekte | 50 bis 70 | – |
 | K1 Bodensets | 9 bzw. +3 Sets × 10 bis 20 | 90 bis 180 | 30 bis 60 |
+| K1b Höhen-Baukasten | 3 bzw. +2 Sets × 10 bis 20; Brücke, Steg, Geländer 6 Teile × 1,3 bis 2,0 | 38 bis 72 | 20 bis 40 |
 | K2 Linien und Zonen | 2 Sets × 10 bis 20 | 20 bis 40 | – |
 | K3 bis K6 Tribüne, Publikum, Bande, Technik | 54 Teile × 1,3 bis 2,0 | 70 bis 108 | – |
 | K7 Themen-Baukasten | 24 bzw. +24 Teile × 1,3 bis 2,0 | 31 bis 48 | 31 bis 48 |
 | K8 Allgemeine Requisiten | 20 Teile × 1,3 bis 2,0 | 26 bis 40 | – |
+| K8b Landschaft | 12 Teile × 1,3 bis 2,0 | 16 bis 24 | – |
 | K9 Gemeinsame Effekte | 24 × 1,2 bis 2,0 | 29 bis 48 | – |
 | K11 Horizont-Bilder | 6 × 25 | – | 150 |
-| **Katalog ohne Schiedsrichter** | | **296 bis 504** | **211 bis 258** |
+| **Katalog ohne Schiedsrichter** | | **370 bis 630** | **231 bis 298** |
 | K10 Schiedsrichter | 3 bzw. +7 Figuren × 25 (Figur 10, drei Animationen × fünf Richtungen); Bestandsschiri 9 | 84 bis 100 | 175 |
-| Disziplinen: Requisiten | 197 bzw. +86 Teile × 1,3 bis 2,0 | 256 bis 394 | 112 bis 172 |
+| Disziplinen: Requisiten | 230 bzw. +89 Teile × 1,3 bis 2,0 | 299 bis 460 | 116 bis 178 |
 | Disziplinen: Effekte | 57 bzw. +25 × 1,2 bis 2,0 | 68 bis 114 | 30 bis 50 |
-| **Disziplinen zusammen** | | **324 bis 508** | **142 bis 222** |
+| Climbing: Wand nach oben verlängern | 2 bis 3 große Einzelbilder × 25 | 50 bis 75 | – |
+| **Disziplinen zusammen** | | **417 bis 649** | **146 bis 228** |
 | Animationen Pflicht-Posen | 25 Figuren × 18 Richtungen × 1,15 bis 1,5; Lava-Golem 4 bis 8 | 522 bis 683 | – |
 | Animationen Wunsch-Posen | 25 × 15 Richtungen, Wirken 9 × 5; × 1,15 bis 1,5 | – | 483 bis 630 |
 | Ersatzfiguren-Satz (Abschnitt 6) | 8 Figuren × 32 bis 38 | 256 bis 304 | – |
-| **Summe** | | **1.480 bis 2.100** | **+1.010 bis 1.285** |
+| **Summe** | | **1.650 bis 2.365** | **+1.035 bis 1.330** |
+
+**Was die größeren Welten kosten:** fast nichts am Boden, denn Kacheln wiederholen sich; eine Welt von 150 Kacheln Länge braucht dasselbe Bodenset wie eine von 30. Teurer werden nur die **Vielfalt** (mehr verschiedene Stationen und Streckenrequisiten: +33 Teile in der Pflicht), der **Höhen-Baukasten** und die **Kletterwand**.
+
+**Was die Raster-Regel kostet:** Die Stückpreise ändern sich nicht. Requisiten bis 400 × 400 Bildpunkte Fläche kosten 1 Generation, gleich in welcher Größe; im 48er Raster liegen alle Katalogteile darunter (größtes Teil: Tribünensegment 288 × 200). Die Regel „über 96 Bildpunkte kostet doppelt“ betrifft nur Animationen von Figuren und ist in den Animationszahlen schon enthalten. Zwei Folgen gibt es trotzdem: (1) Die Stilprobe ist größer (50 bis 70 statt 30 bis 40), weil sie Raster und Stil nachmisst. (2) Getragene und geworfene Requisiten (Hantel, Stein, Stab, Ball, Schläger) brauchen je zwei bis drei Lagen als eigenes Sprite; das sind rund 15 kleine Teile, die in den Disziplin-Zahlen enthalten sind. Die Horizont-Bilder (Wunsch) müssen im selben Raster kommen; gelingt das in der Stilprobe nicht, entfallen sie.
 
 ### 5.3 Disziplinen einzeln (Requisiten und Effekte, ohne Katalog)
 
@@ -541,16 +750,16 @@ R und V: Anzahl Pflicht/gesamt.
 |---|---|---|---|---:|---:|
 | 1 | TDM | 9/14 | 4/6 | 16 bis 26 | 9 bis 14 |
 | 2 | Mini-DM | 9/12 | 4/5 | 16 bis 26 | 5 bis 8 |
-| 2 | Battlefield | 10/16 | 2/4 | 15 bis 24 | 10 bis 16 |
+| 2 | Battlefield | 14/22 | 2/4 | 21 bis 32 | 13 bis 20 |
 | 2 | Gewichtheben | 16/18 | 4/5 | 26 bis 40 | 4 bis 6 |
 | 3 | Hockey | 9/12 | 3/4 | 15 bis 24 | 5 bis 8 |
 | 3 | Football | 7/10 | 2/3 | 12 bis 18 | 5 bis 8 |
 | 3 | Basketball | 8/12 | 2/3 | 13 bis 20 | 6 bis 10 |
-| 4 | Spurt | 11/16 | 3/4 | 18 bis 28 | 8 bis 12 |
-| 4 | Takeshi's Castle | 16/22 | 4/6 | 26 bis 40 | 10 bis 16 |
-| 4 | Staffel | 5/6 | 1/2 | 8 bis 12 | 2 bis 4 |
-| 4 | Climbing | 6/8 | 2/3 | 10 bis 16 | 4 bis 6 |
-| 4 | Zeitfahren | 10/16 | 2/3 | 15 bis 24 | 9 bis 14 |
+| 4 | Spurt | 13/18 | 3/4 | 21 bis 32 | 8 bis 12 |
+| 4 | Takeshi's Castle | 22/30 | 4/6 | 33 bis 52 | 13 bis 20 |
+| 4 | Staffel | 8/10 | 1/2 | 12 bis 18 | 4 bis 6 |
+| 4 | Climbing (mit Wand-Verlängerung 50 bis 75) | 8/12 | 2/3 | 63 bis 95 | 6 bis 10 |
+| 4 | Zeitfahren (vier Etappen) | 18/28 | 2/3 | 26 bis 40 | 14 bis 22 |
 | 5 | Fechten | 6/8 | 3/4 | 11 bis 18 | 4 bis 6 |
 | 5 | Tennis | 7/9 | 3/4 | 13 bis 20 | 4 bis 6 |
 | 5 | Breaking | 8/12 | 3/4 | 14 bis 22 | 6 bis 10 |
@@ -558,21 +767,21 @@ R und V: Anzahl Pflicht/gesamt.
 | 6 | Showcase | 13/18 | 4/6 | 22 bis 34 | 9 bis 14 |
 | 6 | Eiskunstlauf | 4/6 | 3/5 | 9 bis 14 | 5 bis 8 |
 | 6 | Speed-Schach | 14/16 | 2/3 | 21 bis 32 | 4 bis 6 |
-| 6 | I-Spy | 12/30 | 2/3 | 18 bis 28 | 25 bis 38 |
-| | **Summe** | 197/283 | 57/82 | **324 bis 508** | **142 bis 222** |
+| 6 | I-Spy | 20/30 | 2/3 | 28 bis 44 | 14 bis 22 |
+| | **Summe** | 230/319 | 57/82 | **417 bis 649** | **146 bis 228** |
 
 ### 5.4 Nach Welle (Pflicht)
 
 | Welle | Inhalt | Kulissen, Requisiten, Effekte | Animationen (25 Figuren) | Summe Pflicht |
 |---|---|---:|---:|---:|
-| 0 | Stilprobe, Katalog, drei Schiedsrichter, Ersatzfiguren | 636 bis 908 | – | 636 bis 908 |
+| 0 | Stilprobe, Katalog mit Höhen-Baukasten, drei Schiedsrichter, Ersatzfiguren | 710 bis 1.034 | – | 710 bis 1.034 |
 | 1 | TDM | 16 bis 26 | Rempeln, Niederschlag: 234 bis 308 (mit Lava-Golem) | 250 bis 334 |
-| 2 | Mini-DM, Battlefield, Gewichtheben | 58 bis 90 | Stemmen: 58 bis 75 | 116 bis 165 |
+| 2 | Mini-DM, Battlefield, Gewichtheben | 63 bis 98 | Stemmen: 58 bis 75 | 121 bis 173 |
 | 3 | Hockey, Football, Basketball | 40 bis 62 | Wurf/Schuss: 144 bis 188 | 184 bis 250 |
-| 4 | Spurt, Takeshi, Staffel, Climbing, Zeitfahren | 77 bis 120 | Klettern: 29 bis 38 | 106 bis 158 |
+| 4 | Spurt, Takeshi, Staffel, Climbing, Zeitfahren | 155 bis 237 | Klettern: 29 bis 38 | 184 bis 275 |
 | 5 | Fechten, Tennis, Breaking | 38 bis 60 | – | 38 bis 60 |
-| 6 | Wettessen, Showcase, Eiskunstlauf, Speed-Schach, I-Spy | 96 bis 150 | Sitzen/Essen: 58 bis 75 | 154 bis 225 |
-| | **Summe** | | | **1.480 bis 2.100** |
+| 6 | Wettessen, Showcase, Eiskunstlauf, Speed-Schach, I-Spy | 107 bis 166 | Sitzen/Essen: 58 bis 75 | 165 bis 241 |
+| | **Summe** | | | **1.650 bis 2.365** |
 
 „In einem Rutsch“ heißt für die Bestellung: Stilprobe, dann der ganze Katalog, dann die Disziplin-Pakete in der Reihenfolge der Wellen, jeweils kurz bevor Sonnet sie braucht. So bleibt Guthaben frei, falls die Stilprobe den Kachelpreis nach oben korrigiert.
 
@@ -580,12 +789,12 @@ R und V: Anzahl Pflicht/gesamt.
 
 | Fall | Bedarf | Guthaben 2.700 | Folge |
 |---|---:|---:|---|
-| Pflicht, untere Grenze | 1.480 | Rest 1.220 | passt; Rest für Wunsch oder Figuren |
-| Pflicht, obere Grenze | 2.100 | Rest 600 | passt |
-| Pflicht + Wunsch, untere Grenze | 2.490 | Rest 210 | passt knapp |
-| Pflicht + Wunsch, obere Grenze | 3.385 | fehlen 685 | passt nicht |
+| Pflicht, untere Grenze | 1.650 | Rest 1.050 | passt; Rest für Wunsch oder Figuren |
+| Pflicht, obere Grenze | 2.365 | Rest 335 | passt |
+| Pflicht + Wunsch, untere Grenze | 2.685 | Rest 15 | passt nur im günstigsten Fall |
+| Pflicht + Wunsch, obere Grenze | 3.695 | fehlen 995 | passt nicht |
 
-**Reihenfolge, falls es eng wird (zuerst streichen bzw. verschieben):** Horizont-Bilder (150) → sieben weitere Schiedsrichter (175) → Wunsch-Themen und Wunsch-Böden (61 bis 108) → Wunsch-Animationen Greifen, Ausweichen, Ziehen/Tragen → zweite und dritte I-Spy-Halle. **Nie gestrichen:** Katalog, Gewichtheben, Wettessen, Showcase, die sechs Pflicht-Posen.
+**Reihenfolge, falls es eng wird (zuerst streichen bzw. verschieben):** Horizont-Bilder (150) → sieben weitere Schiedsrichter (175) → Wunsch-Themen und Wunsch-Böden (61 bis 108) → Wunsch-Animationen Greifen, Ausweichen, Ziehen/Tragen → zweite und dritte I-Spy-Halle. **Nie gestrichen:** Katalog mit Höhen-Baukasten, die großen Welten (Takeshi, Zeitfahren, Staffel), Gewichtheben, Wettessen, Showcase, die sechs Pflicht-Posen.
 
 ## 6. Eigenes Paket: Figuren für Kaderspieler ohne Figur
 
@@ -603,7 +812,7 @@ Befund (`docs/design/figuren-luecken-12-12.md`, Branch `origin/claude/figuren-lu
 
 Empfehlung:
 
-- **Pflicht in diesem Monat: F0 und F1.** Mit dem Ersatzfiguren-Satz sieht kein Kaderplatz mehr nach Altlast aus, auch wenn die echte Figur fehlt.
+- **Pflicht in diesem Monat: F0 und F1.** Die Ersatzfiguren werden im selben Raster und Chibi-Stil bestellt wie alle Figuren. Mit dem Ersatzfiguren-Satz sieht kein Kaderplatz mehr nach Altlast aus, auch wenn die echte Figur fehlt.
 - **Ab F3 in Monatsschüben** von etwa 40 Figuren (rund 1.400 Generationen), jeder Schub mit Liste und Freigabe. Neu verpflichtete Spieler menschlicher Teams gehen immer vor.
 - Die neuen Posen aus Abschnitt 4 bekommen KI-Figuren vorerst nicht (Stufe 0).
 - Zwei-Stufen-Regel bleibt: erst Standfigur gegen das Originalbild prüfen, dann Animationen.
@@ -617,10 +826,10 @@ Die Reihenfolge aus dem Kern-Konzept bleibt, mit einer vorgeschlagenen Änderung
 | Welle | Disziplinen | Voraussetzung | Besonderheit |
 |---|---|---|---|
 | 0 | Stilprobe, Katalog, **Schaufenster-Testweg** (QA-Einstieg nach Abschnitt 1.5, eigener kleiner PR, reine Anzeige), Ersatzfiguren | Freigabe | kein Engine-Regelwerk; reine Anzeige und Assets |
-| 1 | TDM (Pilot B1 bis B9 aus dem Kern-Konzept) | Welle 0 Stilprobe | Kern entsteht hier |
+| 1 | TDM (Pilot B1 bis B9 aus dem Kern-Konzept); B2 wird zum **Regie-Modul** nach Abschnitt 1.8 (Einstellungen, Schnittregeln, ganzzahlige Zoomstufen, kleines Fenster, Karte) | Welle 0 Stilprobe | Kern und Kameramann entstehen hier |
 | 2 | Mini-DM, Battlefield, Gewichtheben | Pilot abgenommen | erste Disziplin ohne Kampf |
 | 3 | Hockey, Football, Basketball | Kontakt-Schicht stabil | Basketball zuletzt (läuft im echten Spielstand) |
-| 4 | Staffel, Spurt, Climbing, Zeitfahren, Takeshi | Kamera-Fahrt und Streckenleiste | Takeshi zuletzt (Leistungsbudget) |
+| 4 | Staffel, Spurt, Climbing, Zeitfahren, Takeshi | Regie mit Verfolgerfahrt und Karte; **Höhenstufen in Bühne und Körper** (Abschnitt 1.9) als eigener Bauabschnitt vor Zeitfahren | Welten größer als der Schirm: nur zeichnen, was im Bild ist. Takeshi zuletzt (Leistungsbudget) |
 | 5 | Tennis, Fechten, Breaking | Geschoss mit Flughöhe | zwei Schauplätze gleichzeitig (kleines Fenster) |
 | 6 | Wettessen, Showcase, Eiskunstlauf, Speed-Schach, I-Spy | – | Speed-Schach zuletzt: Zuggenerator und Zugwahl sind der größte Einzelbau dieser Welle |
 
@@ -630,6 +839,7 @@ Innerhalb einer Welle können zwei Disziplinen parallel laufen (höchstens fünf
 
 | PR | Inhalt | Wertung berührt? | Fertig, wenn |
 |---|---|---|---|
+| D0 | **Bestand abhaken:** Liste aus Abschnitt 2.1 gegen `node scripts/engine-zusammensetzen.mjs --liste <disziplin>` und `FORMAT_VARIANTEN` prüfen, Fehlendes nachtragen | nein | Liste im PR, jedes Bestands-Feature hat einen Platz im neuen Regelwerk oder eine Begründung |
 | D1 | **Bühne und Kulisse, reine Anzeige:** Kachelkarte, Requisiten mit Grundriss, Tribüne, Bande mit Sponsoren. Der alte Rechenweg läuft darunter weiter, wo das geht. | nein | Aufnahmen 1920×1080 und 2560×1440 neben dem Mockup, Fingerabdruck gleich Soll |
 | D2 | **Regelwerk auf dem Kern, hinter dem Stempel:** Aktionen der Disziplin, Ziele für den Kopf, Ereignisarten, Varianten als `FORMAT_VARIANTEN`-Einträge mit Schutzsumme | ja, nur mit Stempel | Gleichlauf-Test Node gegen Browser; Stempel aus = Fingerabdruck gleich Soll; ein Spiel läuft kopflos durch |
 | D3 | **HUD und Regie:** Turm bzw. Streckenleiste, Einblendungen, Kommentar-Etiketten, Schiedsrichter mit Blickfeld | nein | Abgleich Mockup gegen App: drin, angepasst, fehlt |
@@ -661,6 +871,11 @@ Nichts in diesem Konzept nimmt ein Team oder einen Benutzer an. Heim und Gast ko
 ## 8. Mockup
 
 `public/mockups/iso-alle-20-12-12.html` (als Datei öffnen, kein Server nötig). **Das Mockup ist interaktiv und bewegt sich:**
+
+- **Welten größer als der Schirm** (dritte Fassung): Takeshi (150 × 14 Kacheln, drei Wellen, Stationen hintereinander), Zeitfahren (64 × 44 mit Hochebene, Mittelstufe, Rampen, Schlucht und Brücke; zwei Etappen umschaltbar), Staffel (100 × 56), dazu Spurt (60 lang), Battlefield (60 × 36), Climbing (Wand 34 hoch), I-Spy (zwei Räume). TDM ist das Arena-Gegenbeispiel.
+- **Laufende Regie-Kamera:** fährt mit, schneidet zwischen Ausschnitten, springt in ganzen Zoomstufen näher, zeigt ein kleines Fenster für den zweiten Brennpunkt. Das Regie-Feld nennt Einstellung, Grund und kündigt den nächsten Schnitt an. Arenen ohne eigene Regietabelle zoomen von selbst auf jeden Kontakt.
+- **Karte** der ganzen Welt mit allen Figuren und dem Bildausschnitt, anklickbar (die Kamera springt dorthin). **Höhenprofil** beim Zeitfahren mit allen Läufern.
+- **Pixelraster:** Die Welt wird im Raster der Figuren gezeichnet (ein Sprite-Bildpunkt = ein Rasterpunkt) und nur ganzzahlig vergrößert. Boden und Requisiten sind **Platzhalter im selben Raster**; der Endstil (Chibi, dreckig) kommt von PixelLab. Beschriftungen und Einblendungen liegen scharf darüber.
 
 - **Übersicht:** alle 20 Disziplinen als Iso-Szene in einem Raster. Jede Karte hat einen **Abspielknopf**, „Alle abspielen“ startet alle 20. Klick auf die Karte öffnet die Einzelansicht.
 - **Einzelansicht:** Die Szene **spielt von selbst** (Schleife von 8 Sekunden; Leertaste bzw. Knopf: Pause; Vorspulen 1-, 2-, 4-fach). Links die Liste nach Wellen, rechts der Steckbrief (Regel, was man sieht, Matrix-Kanäle, Kontakt, Varianten, Assets, Animationen, Kosten, Risiko). Nummern in der Szene verweisen auf „Was man sieht“.
@@ -697,7 +912,9 @@ Nichts in diesem Konzept nimmt ein Team oder einen Benutzer an. Heim und Gast ko
 | 20 | Speed-Schach | bewusst kein Körperkontakt: Figur schlägt Figur (Trümmer), Ablenken, vergessene Uhr läuft rot, Verwarnung |
 | 15 | I-Spy | Tür eingetreten, Rempler an der Truhe mit Sturz, Fund aus der Hand gerissen; einer grübelt am Rätsel |
 
-Sichtprüfung per Playwright (Mockup als Datei geöffnet, 1920×1080, Übersicht zusätzlich 2560×1440): jede der 20 Szenen läuft von selbst; je Szene drei Aufnahmen im Verlauf (2,6 s, 4,6 s, 6,9 s) angesehen; Klick auf eine Figur (Kamera folgt, Fokuskarte), Esc und Klick ins Leere (zurück zur Regie), Turmzeile, alle vier Eingriffe in TDM und Hockey, Abspielknöpfe der Übersicht. Gemessen: kein Seitenscroll, kein Element außerhalb des Fensters, kein abgeschnittener Text, keine überlappenden Einblendungen, keine JS-Fehler. Aufnahmen im Repo unter `docs/design/iso-alle-20-12-12/`: `verlauf-01.jpg` bis `verlauf-10.jpg` (je zwei Szenen mit drei Zeitpunkten, in der Reihenfolge TDM, Mini-DM, Battlefield, Gewichtheben, Hockey, Football, Basketball, Spurt, Takeshi, Staffel, Climbing, Zeitfahren, Fechten, Tennis, Breaking, Wettessen, Showcase, Eiskunstlauf, Speed-Schach, I-Spy), `uebersicht-1920.jpg`, `uebersicht-2560.jpg`, `hockey-2560.jpg`, `tdm-folgt.jpg` und `gewichtheben-folgt.jpg` (freie Kamera mit Fokuskarte), `tdm-eingriff-zuruf.jpg`, `hockey-eingriff-auszeit.jpg`.
+Sichtprüfung per Playwright (Mockup als Datei geöffnet, 1920×1080, Übersicht und Hockey zusätzlich 2560×1440), dritte Fassung: jede der 20 Szenen läuft von selbst; je Szene vier Aufnahmen im Verlauf (0,6 s, 2,8 s, 4,6 s, 6,9 s); Klick auf eine Figur (Kamera folgt, Fokuskarte), Esc und Klick ins Leere, Klick auf die Karte (Kamera springt), Etappenwechsel beim Zeitfahren, Turmzeile, vier Eingriffe in TDM und Hockey, Abspielknöpfe der Übersicht. Gemessen: kein Seitenscroll, kein Element außerhalb des Fensters, kein abgeschnittener Text, keine überlappenden Einblendungen, keine JS-Fehler. Angesehen habe ich die Verläufe von Takeshi, Zeitfahren (mit Talrunde) und Staffel, TDM und Mini-DM sowie die Übersicht bei 2560×1440.
+
+Aufnahmen im Repo unter `docs/design/iso-alle-20-12-12/`: `welt-takeshi.jpg`, `welt-zeitfahren.jpg`, `welt-staffel.jpg` (je vier Zeitpunkte), `takeshis-castle-2.jpg`, `time-trial-3.jpg`, `time-trial-karte.jpg`, `staffel-2.jpg`, `tdm-2.jpg`, `tdm-eingriff-zuruf.jpg`, `hockey-2560.jpg`, `uebersicht-1920.jpg`, `uebersicht-2560.jpg`, dazu `verlauf-01.jpg` bis `verlauf-10.jpg` (alle 20 Szenen, je drei Zeitpunkte).
 
 ## 9. Offene Punkte außerhalb dieses Konzepts
 
