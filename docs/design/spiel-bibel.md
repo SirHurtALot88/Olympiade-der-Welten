@@ -160,6 +160,8 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - Brutus ist raus.
 - **Text und Stimme:** aus einer einmal erzeugten Bibliothek mit ganzen Sätzen. Namen nur als eigener Ruf, nie Wort für Wort zusammengesetzt. Sperre gegen Wiederholung, Spezialzeilen für dritten Titel, Derby, Revanche und Comeback.
 - **Keine laufenden KI-Kosten.** Fish Audio (frei bzw. günstig), Dateien liegen dauerhaft bei uns.
+- **Sauberes, idiomatisches Deutsch** (Chris, 12.12.): keine wörtlich übersetzten englischen Wendungen. Negativbeispiel: „Amber trifft. Facecloak fällt. Überraschung: niemand.“ Jede Textbibliothek wird vor dem Vertonen sprachlich geprüft.
+- **Stimmen fest** (Fish): Gorrak `3b0b5d834e134b5ab7460ebb7676c72e` („Stoic Orc Warrior“, immer mit Ork-Filter: 2,5 Halbtöne tiefer und leicht angeraut, Kette in `docs/design/aussprache-regeln.md`), Vex `d056e4cabd094165b66a1acd65e00cc0`, Silas `f7af7c05cc6042d8a8f90be8bb233044`, Werbesprecher `b6cd2532e0664256b56f776ccda2bcf9`. Schnelle Ansagen mit Tempo 1,15. Namen: englische im Original, nur nicht-englische (deutsche, fantastische) über einen Sprechtext (Chris, 12.12.).
 
 ## Arbeitsweise zu Konzepten
 
