@@ -36,8 +36,8 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
     db = await createTestDb();
     // Set-Erscheinungsdaten (sonst gilt jedes Set als unbekannt → Topf 19).
     await db.prisma.appSetting.create({ data: { key: "ygo.setDates", value: JSON.stringify({ at: "2026-12-08T00:00:00.000Z", dates: { JUSH: "2025-07-31" } }) } });
-    display = (await db.prisma.article.create({ data: { nameNormalized: "display", nameRaw: "Display", stock: 2, currentEk: 1, setCode: "JUSH-DE001" } })).id;
-    alt = (await db.prisma.article.create({ data: { nameNormalized: "alt", nameRaw: "Alt", stock: 3, currentEk: 0.5, setCode: "JUSH-DE002" } })).id;
+    display = (await db.prisma.article.create({ data: { nameNormalized: "display", nameRaw: "Display", stock: 2, currentEk: 1, setCode: "JUSH-DE001", createdAt: new Date("2026-11-01T12:00:00Z") } })).id;
+    alt = (await db.prisma.article.create({ data: { nameNormalized: "alt", nameRaw: "Alt", stock: 3, currentEk: 0.5, setCode: "JUSH-DE002", createdAt: new Date("2026-11-01T12:00:00Z") } })).id;
     await db.prisma.sale.create({ data: { articleId: alt, soldAt: new Date("2025-01-01T10:00:00Z"), qty: 1, unitPrice: 3, source: "t" } });
   }, DB_TEST_TIMEOUT_MS);
   afterEach(async () => {

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { planStichtag, type StichtagPlan } from "./lots";
+import { planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagPlan } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { loadSetDates, setPrefix } from "./setDates";
 
@@ -9,6 +9,20 @@ import { loadSetDates, setPrefix } from "./setDates";
  */
 
 const STICHTAG_KEY = "steuer.stichtag";
+const berlinTag = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+
+/** Topf, den ein Artikel nach der Stichtag-Regel bekäme (für die Anzeige im Artikel): verkauft je, vorgemerkt, angelegt. */
+export async function stichtagPrognose(prisma: PrismaClient, articleId: string): Promise<{ topf: "19" | "25a"; grund: string; privat: boolean } | null> {
+  const [art, sold, privat] = await Promise.all([
+    prisma.article.findUnique({ where: { id: articleId }, select: { createdAt: true } }),
+    prisma.sale.aggregate({ where: { articleId }, _sum: { qty: true } }),
+    loadPrivatGekauft(prisma),
+  ]);
+  if (!art) return null;
+  const p = privat.has(articleId);
+  const r = stichtagTopf(sold._sum.qty ?? 0, p, berlinTag(art.createdAt));
+  return { topf: r.topf, grund: STICHTAG_GRUND[r.grund], privat: p };
+}
 const PRIVAT_KEY = "steuer.privatGekauft";
 
 /**
@@ -51,7 +65,7 @@ async function soldEverByArticle(prisma: PrismaClient): Promise<Map<string, numb
 /** Einteilung des heutigen Bestands nach der Stichtag-Regel (0 Verkäufe = 19 %, sonst § 25a); nur lesen. */
 export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPlan> {
   const [articles, sold, dates, privat] = await Promise.all([
-    prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true, setCode: true }, orderBy: { nameRaw: "asc" } }),
+    prisma.article.findMany({ where: { stock: { gt: 0 } }, select: { id: true, nameRaw: true, stock: true, currentEk: true, setCode: true, createdAt: true }, orderBy: { nameRaw: "asc" } }),
     soldEverByArticle(prisma),
     loadSetDates(prisma),
     loadPrivatGekauft(prisma),
@@ -61,7 +75,7 @@ export async function loadStichtagPlan(prisma: PrismaClient): Promise<StichtagPl
   return planStichtag(
     articles.map((a) => {
       const prefix = setPrefix(a.setCode);
-      return { id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk, setDatum: haveDates ? (prefix ? dates[prefix] ?? null : null) : null, privat: privat.has(a.id) };
+      return { id: a.id, name: a.nameRaw, stock: a.stock, soldEver: sold.get(a.id) ?? 0, ek: a.currentEk, setDatum: haveDates ? (prefix ? dates[prefix] ?? null : null) : null, privat: privat.has(a.id), angelegt: berlinTag(a.createdAt) };
     })
   );
 }

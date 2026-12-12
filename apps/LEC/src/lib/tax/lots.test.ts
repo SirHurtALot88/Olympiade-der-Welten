@@ -4,14 +4,15 @@ import { bestandJeTopf, planStichtag, steuerartFuer, stichtagTopf, teileZu, topf
 const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
 describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
-  it("Stichtag: 0 Verkäufe = Display 19 %; ältere Edition (Sammlung) 19 %; Set unbekannt 19 %; sonst § 25a", () => {
-    expect(stichtagTopf(0, "2025-07-31")).toEqual({ topf: "19", grund: "display" });
-    expect(stichtagTopf(0, "2002-03-08")).toEqual({ topf: "19", grund: "display" });
-    expect(stichtagTopf(3, "2002-03-08")).toEqual({ topf: "19", grund: "sammlung" });
-    expect(stichtagTopf(3, "2023-12-31")).toEqual({ topf: "19", grund: "sammlung" });
-    expect(stichtagTopf(3, "2024-01-01")).toEqual({ topf: "25a", grund: "nachkauf" });
-    expect(stichtagTopf(250, "2025-07-31")).toEqual({ topf: "25a", grund: "nachkauf" });
-    expect(stichtagTopf(1, null)).toEqual({ topf: "19", grund: "set_unbekannt" });
+  it("Stichtag (Regel 12.12.): alles § 25a, außer nie verkauft oder ab 12.12. neu eingestellt (Display 19 %); Edition egal", () => {
+    expect(stichtagTopf(0)).toEqual({ topf: "19", grund: "display" });
+    expect(stichtagTopf(3)).toEqual({ topf: "25a", grund: "nachkauf" });
+    expect(stichtagTopf(250, false, "2024-03-01")).toEqual({ topf: "25a", grund: "nachkauf" });
+    // ab heute neu eingestellt: Display-Ware, auch wenn bis zum Stichtag schon etwas verkauft ist
+    expect(stichtagTopf(2, false, "2026-12-12")).toEqual({ topf: "19", grund: "neu" });
+    expect(stichtagTopf(2, false, "2026-12-11")).toEqual({ topf: "25a", grund: "nachkauf" });
+    // vorgemerkt „von privat gekauft“ geht vor
+    expect(stichtagTopf(0, true, "2026-12-20")).toEqual({ topf: "25a", grund: "privat" });
   });
 
   it("Zugang ab 01.01.: neuer Artikel 19, Nachkauf § 25a, Nachkauf mit ausdrücklich 19 % = 19", () => {
@@ -34,9 +35,10 @@ describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
       ["e", "25a"],
     ]);
     expect(p.summe).toEqual({ "19": { artikel: 1, stueck: 3, ekWert: 4.5 }, "25a": { artikel: 2, stueck: 3, ekWert: 0.8 } });
-    expect(p.gruende).toEqual({ display: 1, sammlung: 0, set_unbekannt: 0, nachkauf: 2, privat: 0 });
+    expect(p.gruende).toEqual({ display: 1, neu: 0, nachkauf: 2, privat: 0 });
+    // ältere Edition zählt nicht mehr als Ausnahme (Chris 12.12.)
     const q = planStichtag([{ id: "s", name: "S", stock: 1, soldEver: 2, ek: 0, setDatum: "2010-01-01" }]);
-    expect(q.rows[0]).toMatchObject({ topf: "19", grund: "sammlung" });
+    expect(q.rows[0]).toMatchObject({ topf: "25a", grund: "nachkauf" });
   });
 });
 
@@ -87,8 +89,8 @@ describe("Steuerart je Bestellung (Billbee kennt nur eine)", () => {
 
 describe("Vormerkung „von privat gekauft“ (Chris 09.12.2026)", () => {
   it("Stichtag: auch ohne Verkauf Topf § 25a", () => {
-    expect(stichtagTopf(0, "2025-06-01", true)).toEqual({ topf: "25a", grund: "privat" });
-    expect(stichtagTopf(0, "2025-06-01")).toEqual({ topf: "19", grund: "display" });
+    expect(stichtagTopf(0, true)).toEqual({ topf: "25a", grund: "privat" });
+    expect(stichtagTopf(0)).toEqual({ topf: "19", grund: "display" });
     const plan = planStichtag([{ id: "a", name: "A", stock: 3, soldEver: 0, ek: 5, privat: true }]);
     expect(plan.summe["25a"]).toMatchObject({ artikel: 1, stueck: 3 });
     expect(plan.gruende.privat).toBe(1);
