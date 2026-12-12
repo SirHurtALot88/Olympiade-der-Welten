@@ -62,7 +62,8 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - Freier Modus: Klick auf einen Spieler, die Kamera folgt.
   - Streckenleiste anklickbar.
 - **2,5D bzw. isometrisch als Ziel, sehr wichtig.** Bodenebene, Figuren nebeneinander statt übereinander, gekachelte Kulissen, Kamera folgt. Keine Einzel-Bitmap als Feld, außer bei Suchbild-Disziplinen.
-  - **Alles, was neu generiert wird (Hintergründe, Kulissen, Assets aller Disziplinen), wird für 2,5D bzw. isometrisch bestellt.**
+  - **ALLE 20 Disziplinen laufen in diesem Look, nicht nur Neues** (Chris, 12.12.: „nicht nur alles was neu bestellt wird! ALLE disziplinen müssen in dem look laufen!“). Hintergründe, Kulissen und Assets werden dafür (neu) bestellt.
+  - **Keine Altlasten mehr:** Disziplinen, in denen optisch nichts passiert (z. B. das heutige Gewichtheben), werden komplett neu gebaut, nicht geflickt.
 - **Ton:**
   - Publikum, Treffer, Pfiffe; das Heimpublikum ist lauter, bei Highlights geht es ab.
   - Kommentatoren mit Stimme.
