@@ -278,6 +278,9 @@ export default function ArenaVollflaecheBuehne({
       <div ref={leisteRef} className="oly-arena-buehne-leiste" role="toolbar" aria-label="Arena-Leiste" hidden={!voll}>
         <span className="oly-arena-buehne-titel">{titel}</span>
         {paarung ? <span className="oly-arena-buehne-paarung">{paarung}</span> : null}
+        {/* STEUERLEISTE (07.12.): hier zieht das HUD die Bedienleiste des Motors ein (ArenaHudErlebnis, `bedienNachOben`):
+            Anpfiff, Tempo, Ton, Finale in Echtzeit und die Reiter, rechts neben „Du steuerst“. Leer, solange das HUD nicht aktiv ist. */}
+        {istSpieltag ? <span className="oly-arena-buehne-bedien" data-testid="arena-bedien-oben" /> : null}
         {istSpieltag ? <span className="oly-arena-buehne-luecke" /> : null}
         {zusatz}
         <button
