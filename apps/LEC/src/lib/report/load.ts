@@ -16,6 +16,7 @@ import { parseReview } from "../ads/weeksLoad";
 import { loadRegelwerk, regelwerkZusammenfassung } from "../ads/regelwerkLoad";
 import { anzeigenSetzenZusammenfassung, ladeAnzeigenSetzenStand } from "../ads/anzeigenAutomatik";
 import { isoWeek } from "../ads/weeks";
+import { vergleichZeile } from "../ads/vergleichLoad";
 import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -120,7 +121,8 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
       // Dazu das Regelwerk „Traffic gegen Ersparnis“: Runde, laufende Bewertungen, Bilanz.
       const regel = await loadRegelwerk(prisma, now).then(regelwerkZusammenfassung).catch(() => [] as string[]);
       const setzen = await ladeAnzeigenSetzenStand(prisma).then(anzeigenSetzenZusammenfassung).catch(() => [] as string[]);
-      return { weekStart, kw: isoWeek(weekStart), readyDay: dayKey(w.fetchedAt.toISOString()), bullets: [...parseReview(w.review), ...regel, ...setzen] };
+      const vergleich = await vergleichZeile(prisma).catch(() => null);
+      return { weekStart, kw: isoWeek(weekStart), readyDay: dayKey(w.fetchedAt.toISOString()), bullets: [...parseReview(w.review), ...(vergleich ? [vergleich] : []), ...regel, ...setzen] };
     }, null),
     // Einkauf-Radar: nur leere Renner
     safe("Einkauf", fehler, async () => {
