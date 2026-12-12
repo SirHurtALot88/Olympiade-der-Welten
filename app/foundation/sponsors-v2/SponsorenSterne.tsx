@@ -826,6 +826,9 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
   const rechts = z.kleinerBesser ? z.ziel : Math.max(z.ziel, z.stand, z.prognose);
   const pos = (x: number) => `${Math.max(0, Math.min(100, ((x - links) / (rechts - links || 1)) * 100))}%`;
   const fmt = (x: number) => (z.kleinerBesser ? `Platz ${Math.round(x)}` : ZIEL_EINHEIT_ZAHL(x));
+  // Liegen "heute" und "Ziel" nahe beieinander (oder gleich), rutscht "heute" links neben die Ziel-Beschriftung, statt sie zu ueberdecken.
+  const prozent = (x: number) => Math.max(0, Math.min(100, ((x - links) / (rechts - links || 1)) * 100));
+  const nahe = Math.abs(prozent(z.stand) - prozent(z.ziel)) < 24;
   return (
     <div className="st-fort" aria-label={`${z.einheit}: Stand ${fmt(z.stand)}, Ziel ${fmt(z.ziel)}`}>
       <div className="bahn">
@@ -835,7 +838,7 @@ function Fortschritt({ z }: { z: NonNullable<SterneUebersicht["ziel"]> }) {
       <i className="m" style={{ left: pos(z.stand) }} />
       <i className="m prog" style={{ left: pos(z.prognose) }} />
       <i className="m zielm" style={{ left: pos(z.ziel) }} />
-      <span className="o" style={{ left: pos(z.stand) }}>
+      <span className={nahe ? "o nahe" : "o"} style={{ left: pos(z.stand) }}>
         <small>heute</small>
         {fmt(z.stand)}
       </span>
