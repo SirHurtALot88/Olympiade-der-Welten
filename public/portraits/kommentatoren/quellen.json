@@ -1,0 +1,51 @@
+{
+ "_hinweis": "Kommentatoren-Porträts (12.12., Freigabe Chris). PixelLab /create-image-pixflux, 192x224, Stil wie die GM-Porträts (scripts/pixellab-gm-portraets.py, Modus kommentator). Je ein POST ohne Wiederholung unter flock /tmp/pixellab-bestell.lock, je 1,0 Generation, zusammen 4,0; Guthaben 2908,05 -> 2904,05. Statische Porträts, keine Spielfiguren.",
+ "gorrak-schaedelspalter.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Gorrak Schaedelspalter",
+  "kommentator": "gorrak-schaedelspalter",
+  "saat": 2900,
+  "generationen": 1.0,
+  "guthaben_vorher": 2908.05,
+  "guthaben_nachher": 2907.05,
+  "prompt": "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset with a microphone, sports commentator booth with microphones, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "vex-nightshade.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Vex Nightshade",
+  "kommentator": "vex-nightshade",
+  "saat": 2901,
+  "generationen": 1.0,
+  "guthaben_vorher": 2907.05,
+  "guthaben_nachher": 2906.05,
+  "prompt": "elegant female dark elf, dusky violet-grey skin, long pointed ears, sharp cheekbones, white silver hair, one raised eyebrow, sarcastic smirk, stylish black leather jacket with high collar, wearing a headset, holding a notepad and a pen, dangerous and clever look, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "silas-velvet.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Silas Velvet",
+  "kommentator": "silas-velvet",
+  "saat": 2902,
+  "generationen": 1.0,
+  "guthaben_vorher": 2906.05,
+  "guthaben_nachher": 2905.05,
+  "prompt": "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "werbesprecher.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Der Werbesprecher",
+  "kommentator": "werbesprecher",
+  "saat": 2903,
+  "generationen": 1.0,
+  "guthaben_vorher": 2905.05,
+  "guthaben_nachher": 2904.05,
+  "prompt": "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ }
+}

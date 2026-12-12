@@ -58,6 +58,23 @@ GM_VORSATZ = {
     "gm-star-chaser-06": "fantasy dwarf from a fantasy RPG, very short and very wide stocky body, oversized head, huge round potato nose, big pointed ears, enormous braided beard with golden rings reaching the belt, clearly not a human",
     "gm-systems-tinkerer-10": "gaunt old man with thin grey hair, deep wrinkles and sunken cheeks",
 }
+# Kommentatoren (12.12., Freigabe Chris): selber Stil, Format und Endpunkt wie die GM-Portraets, Ziel public/portraits/kommentatoren/.
+KOMMENTATOR_ZIEL = os.path.join(WURZEL, "public", "portraits", "kommentatoren")
+KOMMENTATOREN = {
+    "gorrak-schaedelspalter": dict(name="Gorrak Schaedelspalter", saat=2900, prompt=(
+        "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a "
+        "thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset "
+        "with a microphone, sports commentator booth with microphones")),
+    "vex-nightshade": dict(name="Vex Nightshade", saat=2901, prompt=(
+        "elegant female dark elf, dusky violet-grey skin, long pointed ears, sharp cheekbones, white silver hair, one raised eyebrow, sarcastic "
+        "smirk, stylish black leather jacket with high collar, wearing a headset, holding a notepad and a pen, dangerous and clever look")),
+    "silas-velvet": dict(name="Silas Velvet", saat=2902, prompt=(
+        "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, "
+        "slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy")),
+    "werbesprecher": dict(name="Der Werbesprecher", saat=2903, prompt=(
+        "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange "
+        "and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy")),
+}
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
 GM_GROESSE = (192, 224)
 # Wie public/portraits/vorstand (Stilprobe 22.11.), nur Buero statt Sitzungssaal.
@@ -260,6 +277,13 @@ def main():
             saat = 2300 + alle.index(gm_id) + (GM_NEU_VERSATZ.get(gm_id, GM_NEU_STANDARD) if neu else 0)
             bestelle(GM_ZIEL, gm_id + ".png", prompt, GM_GROESSE, saat, False,
                      {"gmId": gm_id, "name": a["name"], "archetyp": a["archetyp"], "rasse": a["rasse"]}, ersetzen=neu)
+    elif art in ("kommentator", "kommentator-neu"):
+        # kommentator-neu: bewusster zweiter Auftrag von Hand, Saat + 500, altes Bild wird ersetzt.
+        neu = art == "kommentator-neu"
+        for slug in sys.argv[2:]:
+            k = KOMMENTATOREN[slug]
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", f"{k['prompt']}, {GM_STIL}", GM_GROESSE, k["saat"] + (500 if neu else 0), False,
+                     {"name": k["name"], "kommentator": slug}, ersetzen=neu)
     elif art in ("icon", "icon-neu"):
         # icon-neu (07.12.): bewusster zweiter Auftrag von Hand fuer ein missratenes Icon, Prompt aus ICON_NEU, Saat + 500.
         for slug in sys.argv[2:]:
