@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alle 20 Disziplinen in der Iso-Sicht (Mockup 12.12.)</title>
+<!--
+  ALLE 20 DISZIPLINEN IN DER RAUTE, klickbare und abspielbare Szenen (Fable, 12.12.). Konzept: docs/design/iso-alle-20-konzept-12-12.md
+  - Reines HTML/CSS/Inline-JS, keine externen Skripte, kein Netz, KEIN Motor: nichts hier rechnet ein Spiel.
+    Jede Szene ist eine von Hand gestellte Schleife von 8 Sekunden, die den Kern der Disziplin und den sichtbaren Kontakt zeigt.
+  - WELT UND REGIE: Strecken-Disziplinen haben eine Welt, die groesser ist als der Schirm (Takeshi 150 Kacheln, Staffel 100 x 56,
+    Zeitfahren 64 x 44 mit Hoehenstufen). Eine Regie-Kamera faehrt mit, schneidet, zoomt in ganzen Stufen und zeigt ein kleines Fenster;
+    die Karte zeigt die ganze Welt mit allen Figuren und ist anklickbar; Zeitfahren hat ein Hoehenprofil und zwei Etappen.
+  - PIXELRASTER: Die Welt wird im Raster der Figuren gezeichnet (1 Sprite-Pixel = 1 Rasterpixel) und nur ganzzahlig vergroessert.
+  - BEDIENUNG: Uebersicht mit Abspielknopf je Szene; Einzelansicht spielt von selbst (Leertaste: Pause, Vorspulen 1/2/4x).
+    Klick auf eine Figur oder eine Turmzeile: freie Kamera folgt, Fokuskarte. Klick ins Leere oder Esc: zurueck zur Regie.
+    TDM und Hockey haben die vier Eingriffe (Zuruf, Taktik, Auswechseln, Auszeit); sie wirken sofort und sichtbar.
+  - ECHT: PixelLab-Figuren mit ihren vorhandenen Streifen walk/angriff/treffer/tod (public/sprites/figuren/<slug>/), nur Figuren
+    aus der Schaufenster-Liste (echte Figur, acht Richtungen); Team-Logo; Sponsor-Wappen auf der Bande; Matrixgewichte; Kostenzahlen.
+  - PLATZHALTER aus Code (werden PixelLab-Assets fuer die Raute): Boden, Tribuene, Publikum, alle Requisiten (Quader/Zylinder mit
+    Beschriftung), alle Effekte, Baelle, Schlaeger.
+  - ERFUNDEN: Spielstaende, Uhren, Kommentarzeilen, Besetzungen, Rolle je Figur.
+  - URL-Schalter: ?d=<disziplin-id> (Einzelansicht)  &hud=0 (ohne Einblendungen)  &t=<sekunden> (Standbild zur Schleifenzeit)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:rgba(9,12,18,.9); --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --magie:#ac8af2;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.6rem;
+}
+*{box-sizing:border-box}
+html{font-size:calc(100vh / 67.5)}
+html,body{margin:0;height:100%;overflow:hidden;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:4px}
+.t{font-variant-numeric:tabular-nums}
+.haus{font-family:var(--haus)}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+[hidden]{display:none!important}
+
+/* ---------- Kopfleiste ---------- */
+.kopf{position:absolute;left:0;right:0;top:0;height:2.8rem;z-index:20;display:flex;align-items:center;gap:.9rem;padding:0 1rem;background:#0d1016;border-bottom:1px solid #222a38;white-space:nowrap}
+.kopf .tit{font-family:var(--haus);font-size:1.25rem;color:var(--creme)}
+.kopf .gr{display:flex;border:1px solid #2a3344;border-radius:.4rem;overflow:hidden}
+.kopf .gr button{padding:.25rem .9rem;color:var(--leise);font-weight:600}
+.kopf .gr button[aria-pressed="true"]{background:var(--gold);color:#17130a}
+.kopf .hin{color:var(--stumm);font-size:.9rem}
+.kopf .sum{margin-left:auto;display:flex;gap:1.1rem;font-size:.95rem;color:var(--leise)}
+.kopf .sum b{color:var(--creme);font-weight:700}
+.kopf .sum .w b{color:var(--gast)}
+
+/* ---------- Uebersicht ---------- */
+#uebersicht{position:absolute;left:0;right:0;top:2.8rem;bottom:0;padding:.7rem;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr);gap:.6rem}
+.karte{position:relative;border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;background:#05070b;display:block;min-width:0;min-height:0}
+.karte:hover{border-color:var(--gold)}
+.karte canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.karte .fuss{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 .5rem;padding:.9rem .6rem .3rem;background:linear-gradient(180deg,rgba(6,8,12,0),rgba(6,8,12,.92) 45%)}
+.karte .nr{font-weight:700;color:#17130a;background:var(--creme);border-radius:.25rem;min-width:1.5rem;text-align:center;font-size:.9rem;padding:0 .2rem}
+.karte .nm{font-family:var(--haus);font-size:1.15rem;color:var(--creme);white-space:nowrap}
+.karte .neu{grid-column:1/4;font-size:.95rem;color:var(--tinte);white-space:nowrap;line-height:1.2}
+.karte .ko{font-size:.9rem;color:var(--gold);font-weight:600;white-space:nowrap}
+.marke{position:absolute;left:.5rem;top:.45rem;display:flex;gap:.3rem}
+.marke span,.chip{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:.08rem .45rem;border-radius:.25rem;background:rgba(9,12,18,.85);color:var(--leise);border:1px solid var(--linie-2);white-space:nowrap}
+.marke .st-Neu,.chip.st-Neu{background:var(--warn);color:#fff;border-color:var(--warn)}
+.marke .st-Umbauen,.chip.st-Umbauen{background:var(--acht);color:#1b1404;border-color:var(--acht)}
+.marke .st-Portieren,.chip.st-Portieren{background:var(--gut);color:#06200f;border-color:var(--gut)}
+.marke .aus{background:var(--gold);color:#17130a;border-color:var(--gold)}
+
+/* ---------- Einzelansicht ---------- */
+#einzel{position:absolute;left:0;right:0;top:2.8rem;bottom:0;display:grid;grid-template-columns:15.5rem 1fr 27rem}
+.liste{border-right:1px solid var(--linie);background:#080b11;display:flex;flex-direction:column;padding:.3rem 0;min-height:0}
+.liste .w{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:600;padding:.28rem .7rem .1rem}
+.liste button{display:grid;grid-template-columns:1.5rem 1fr auto;gap:.45rem;align-items:center;height:2.32rem;padding:0 .7rem;font-size:1.05rem;border-left:.22rem solid transparent}
+.liste button:hover{background:rgba(244,230,196,.05)}
+.liste button[aria-current="true"]{background:rgba(240,195,90,.14);border-left-color:var(--gold);color:var(--creme)}
+.liste .n{color:var(--stumm);font-weight:700;text-align:right;font-size:.9rem}
+.liste .p{width:.55rem;height:.55rem;border-radius:50%}
+.p.st-Neu{background:var(--warn)} .p.st-Umbauen{background:var(--acht)} .p.st-Portieren{background:var(--gut)}
+.liste .leg{margin-top:auto;padding:.4rem .7rem;font-size:.8rem;color:var(--stumm);line-height:1.5;border-top:1px solid var(--linie)}
+.liste .leg i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.3rem}
+
+.buehne{position:relative;overflow:hidden;background:#05070b;min-width:0}
+#feld{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tafel{position:absolute;background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--r)}
+.skizze{left:50%;top:.8rem;transform:translateX(-50%);padding:.3rem .9rem;font-size:.9rem;color:var(--leise);white-space:nowrap}
+.skizze b{color:var(--creme);font-weight:600}
+.bug{left:calc(50% + 9.4rem);top:.8rem;transform:translateX(-50%);display:flex;align-items:stretch;overflow:hidden;height:4.2rem}
+.bug .seite{display:flex;align-items:center;gap:.6rem;padding:0 .8rem}
+.bug .seite.g{flex-direction:row-reverse;text-align:right}
+.bug img,.bug .wp{width:2.8rem;height:2.8rem;border-radius:.4rem;object-fit:cover;border:1px solid var(--linie-2)}
+.bug .wp{display:grid;place-items:center;background:#16323a;color:var(--gast);font-weight:700;font-size:1.3rem}
+.bug .nm{font-family:var(--haus);font-size:1.2rem;line-height:1;color:var(--creme);white-space:nowrap}
+.bug .sub{font-size:.78rem;color:var(--leise);letter-spacing:.06em;margin-top:.2rem;white-space:nowrap}
+.bug .pkt{font-size:2.5rem;font-weight:700;min-width:4rem;padding:0 .5rem;display:grid;place-items:center;color:#10131a}
+.bug .pkt.h{background:var(--heim)} .bug .pkt.g{background:var(--gast)}
+.bug .mitte{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 1rem;background:#0b0f16;border-left:1px solid var(--linie);border-right:1px solid var(--linie);min-width:9rem}
+.bug .uhr{font-size:1.9rem;font-weight:700;line-height:1}
+.bug .fmt{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:.2rem;font-weight:600;white-space:nowrap}
+.abst{left:calc(50% + 9.4rem);top:5.05rem;transform:translateX(-50%);padding:.25rem .9rem;font-size:.9rem;color:var(--leise);border-radius:0 0 var(--r) var(--r);border-top:0;white-space:nowrap}
+.abst b{color:var(--tinte);font-weight:600}
+.turm{left:.8rem;top:.8rem;width:17.5rem;overflow:hidden}
+.turm .kp{display:flex;justify-content:space-between;align-items:center;padding:.4rem .7rem;background:#0b0f16;border-bottom:1px solid var(--linie)}
+.turm .kp .haus{font-size:1rem;color:var(--creme);white-space:nowrap}
+.turm .kp span:last-child{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm)}
+.turm .z{display:grid;text-align:left;grid-template-columns:1.4rem .3rem 2.6rem 1fr auto;gap:.4rem;align-items:center;height:1.78rem;padding:0 .6rem 0 .45rem;border-top:1px solid rgba(244,230,196,.07);font-size:.98rem}
+.turm .z:first-of-type{border-top:0}
+.turm .pos{font-weight:700;text-align:center;color:var(--creme)}
+.turm .bal{height:1.15rem;border-radius:.1rem}
+.turm .kur{font-weight:700;letter-spacing:.04em}
+.turm .st{font-size:.8rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turm .st.a{color:var(--warn)} .turm .st.g{color:var(--gut)}
+.turm .wt{font-weight:600;text-align:right;white-space:nowrap}
+.komm{left:50%;bottom:.8rem;transform:translateX(-50%);width:44rem;display:grid;grid-template-columns:auto 1fr;overflow:hidden}
+.komm .wer{background:var(--magie);color:#120d1c;display:flex;flex-direction:column;justify-content:center;padding:0 .8rem;font-weight:700;letter-spacing:.08em}
+.komm .wer small{font-weight:600;font-size:.68rem;letter-spacing:.1em;opacity:.8}
+.komm .txt{padding:.5rem .9rem;font-size:1.02rem;line-height:1.25}
+.strecke{left:50%;bottom:4.6rem;transform:translateX(-50%);width:44rem;height:2.3rem;padding:0 .9rem;display:flex;align-items:center;gap:.7rem}
+.strecke .bn{position:relative;flex:1;height:.3rem;background:var(--flaeche-3);border-radius:.2rem}
+.strecke .bn i{position:absolute;top:50%;width:.75rem;height:.75rem;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #0b0e14}
+.strecke .bn u{position:absolute;top:-.45rem;width:2px;height:1.2rem;background:var(--linie-2)}
+.strecke span{font-size:.8rem;color:var(--leise);white-space:nowrap}
+
+/* ---------- Steckbrief ---------- */
+.steck{border-left:1px solid var(--linie);background:#080b11;padding:.8rem .9rem;display:flex;flex-direction:column;gap:.55rem;min-height:0;overflow:hidden}
+.steck h1{margin:0;font-family:var(--haus);font-weight:400;font-size:1.9rem;line-height:1;color:var(--creme)}
+.steck .chips{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.35rem}
+.steck .kurz{font-size:1.02rem;line-height:1.28;color:var(--tinte)}
+.steck .kurz b{color:var(--gold);font-weight:600}
+.steck section{border-top:1px solid var(--linie);padding-top:.45rem}
+.steck .gk{margin-bottom:.25rem}
+.sieht{display:grid;grid-template-columns:1.5rem 1fr;gap:.22rem .5rem;font-size:.95rem;line-height:1.22}
+.sieht i{font-style:normal;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--gold);color:#17130a;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.mx{display:grid;grid-template-columns:6.4rem 2rem 4.2rem 1fr;gap:.12rem .5rem;align-items:center;font-size:.92rem;line-height:1.2}
+.mx .b{height:.45rem;background:var(--flaeche-3);border-radius:.2rem;overflow:hidden}
+.mx .b i{display:block;height:100%;background:var(--gold)}
+.mx .g{text-align:right;font-weight:700;color:var(--creme)}
+.mx .a{color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zw{display:grid;grid-template-columns:5.2rem 1fr;gap:.15rem .6rem;font-size:.93rem;line-height:1.25}
+.zw span:nth-child(odd){color:var(--stumm);text-transform:uppercase;font-size:.72rem;letter-spacing:.1em;padding-top:.18rem;font-weight:600}
+.zw b{color:var(--creme);font-weight:600}
+.ko2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
+.ko2 div{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.4rem;padding:.3rem .5rem}
+.ko2 b{display:block;font-size:1.25rem;font-weight:700;color:var(--creme);line-height:1.1;white-space:nowrap}
+.ko2 div.w b{color:var(--gast)}
+.ko2 small{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+.ris{font-size:.93rem;line-height:1.25}
+.ris b.hoch{color:var(--warn)} .ris b.mittel{color:var(--acht)} .ris b.gering{color:var(--gut)}
+
+/* ---------- Abspielen, freie Kamera, Eingriffe (12.12., zweite Fassung) ---------- */
+.kopf .zeit{color:var(--creme);font-weight:600;min-width:6.4rem}
+.karte{cursor:pointer}
+.karte .spiel{position:absolute;right:.5rem;top:.4rem;width:2rem;height:2rem;border-radius:50%;background:rgba(9,12,18,.85);border:1px solid var(--linie-2);display:grid;place-items:center}
+.karte .spiel::before{content:"";border-left:.62rem solid var(--creme);border-top:.4rem solid transparent;border-bottom:.4rem solid transparent;margin-left:.15rem}
+.karte .spiel[aria-pressed="true"]{background:var(--gold);border-color:var(--gold)}
+.karte .spiel[aria-pressed="true"]::before{border:0;width:.62rem;height:.72rem;margin:0;border-left:.2rem solid #17130a;border-right:.2rem solid #17130a}
+.karte.laeuft{border-color:var(--gold)}
+.turm button.z{width:100%}
+.turm button.z:hover{background:rgba(244,230,196,.07)}
+.komm{left:19.2rem;transform:none;width:36rem}
+.strecke{left:19.2rem;transform:none;width:36rem}
+.ein{left:.8rem;bottom:.8rem;width:17.5rem;padding:.5rem .6rem}
+.ein .kn{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.3rem}
+.ein .kn button{border:1px solid var(--linie-2);border-radius:.4rem;padding:.25rem .5rem;background:var(--flaeche-2)}
+.ein .kn button:hover{border-color:var(--gold)}
+.ein .kn button[aria-pressed="true"]{background:rgba(240,195,90,.2);border-color:var(--gold)}
+.ein .kn button:disabled{opacity:.4;cursor:default}
+.ein .kn b{display:block;font-size:1rem;color:var(--creme);font-weight:700;line-height:1.1}
+.ein .kn small{font-size:.76rem;color:var(--leise)}
+.ein .mel{margin-top:.4rem;font-size:.82rem;line-height:1.25;color:var(--tinte);height:4.2rem;overflow:hidden}
+.fokus{left:.8rem;top:18.6rem;width:17.5rem;padding:.6rem .7rem;display:grid;grid-template-columns:4.2rem 1fr;gap:.2rem .7rem}
+.fokus.oben{top:.8rem}
+.regie{right:.8rem;top:7.3rem;width:20rem;overflow:hidden}
+.regie.oben{top:4.6rem}
+.regie .kp{display:flex;justify-content:space-between;align-items:center;padding:.4rem .7rem;background:#0b0f16;border-bottom:1px solid var(--linie)}
+.regie .kp .haus{font-size:1rem;color:var(--creme)}
+.regie .kp span:last-child{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#17130a;background:var(--gold);padding:.05rem .45rem;border-radius:.25rem;font-weight:700;white-space:nowrap}
+.regie .grund{padding:.4rem .7rem 0;font-size:.9rem;line-height:1.25;height:3.9rem;overflow:hidden}
+.regie .vor{padding:.1rem .7rem .4rem;font-size:.8rem;color:var(--acht);height:1.5rem;white-space:nowrap;overflow:hidden}
+.regie .kk{padding:.3rem .7rem .2rem;border-top:1px solid var(--linie);white-space:nowrap;overflow:hidden}
+.regie canvas{display:block;width:calc(100% - 1rem);margin:0 .5rem .5rem;image-rendering:pixelated;cursor:crosshair;border:1px solid var(--linie)}
+.pipk{right:.8rem;bottom:.8rem;width:20rem;height:12rem;overflow:hidden;border-color:var(--linie-2)}
+.pipk canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.pipk span{position:absolute;left:0;right:0;bottom:0;padding:.2rem .5rem;font-size:.8rem;background:rgba(6,8,12,.8);color:var(--creme);white-space:nowrap;overflow:hidden}
+.profilk{left:19.2rem;bottom:.8rem;width:36rem;overflow:hidden}
+.profilk .kp{display:flex;justify-content:space-between;align-items:center;padding:.3rem .7rem;background:#0b0f16;border-bottom:1px solid var(--linie)}
+.profilk .kp .haus{font-size:1rem;color:var(--creme)}
+.profilk .wahl{display:flex;gap:.3rem}
+.profilk .wahl button{font-size:.85rem;padding:.08rem .6rem;border:1px solid var(--linie-2);border-radius:.3rem;color:var(--leise);font-weight:600}
+.profilk .wahl button[aria-pressed="true"]{background:var(--gold);color:#17130a;border-color:var(--gold)}
+.profilk canvas{display:block;width:100%;height:6rem}
+#feld{image-rendering:pixelated}
+.fokus .bild{width:4.2rem;height:4.2rem;border-radius:.5rem;background:#0b0f16;border:1px solid var(--linie-2);display:grid;place-items:center;overflow:hidden}
+.fokus .bild img{width:4.2rem;height:4.2rem;image-rendering:pixelated}
+.fokus .nm{font-family:var(--haus);font-size:1.25rem;color:var(--creme);line-height:1.05}
+.fokus .zl{font-size:.9rem;color:var(--leise)} .fokus .zl b{color:var(--tinte);font-weight:600}
+.fokus .jetzt{grid-column:1/3;font-size:.92rem;line-height:1.25;padding-top:.35rem;border-top:1px solid var(--linie);margin-top:.2rem}
+.fokus button{grid-column:1/3;margin-top:.3rem;border:1px solid var(--linie-2);border-radius:.4rem;padding:.2rem .5rem;text-align:center;color:var(--gold);font-weight:600}
+.fokus button:hover{border-color:var(--gold)}
+.skizze{white-space:normal;max-width:38rem;left:19.2rem;transform:none;text-align:left;line-height:1.25}
+.zw b{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="kopf">
+  <span class="tit">Alle 20 in der Raute</span>
+  <div class="gr"><button id="bUeb" aria-pressed="true">Übersicht</button><button id="bEin" aria-pressed="false">Einzelansicht</button></div>
+  <div class="gr" id="grUeb"><button id="bAlle" aria-pressed="false">Alle abspielen</button></div>
+  <div class="gr" id="grEin"><button id="bSpiel" aria-pressed="true">❚❚ Pause</button><button id="bTempo">Vorspulen 1×</button></div>
+  <span class="zeit t" id="zeit"></span>
+  <div class="gr" id="grHud"><button id="bHud" aria-pressed="true">Einblendungen</button></div>
+  <span class="hin">Mockup, kein Motor. Platzhalter im Pixelraster; Endstil kommt von PixelLab.</span>
+  <div class="sum"><span>Pflicht <b class="t">1.650 bis 2.365</b></span><span class="w">Wunsch <b class="t">+1.035 bis 1.330</b></span><span>Guthaben <b class="t">rund 2.700</b></span></div>
+</div>
+
+<div id="uebersicht"></div>
+
+<div id="einzel" hidden>
+  <nav class="liste" id="liste" aria-label="Disziplinen"></nav>
+  <div class="buehne" id="buehne">
+    <canvas id="feld"></canvas>
+    <div id="hud"></div>
+  </div>
+  <aside class="steck" id="steck"></aside>
+</div>
+
+<script>
+"use strict";
+// ============================================================================================
+// DATEN. Je Disziplin: Steckbrief-Felder und eine Szene (sz) mit einer 8-Sekunden-Schleife.
+//  Figur: f(team, index, x, y, blick, {k:[[t,x,y,zustand,blick,z], ...]})
+//  Zustaende: s stehen, w laufen, a Angriff (Schleife), t Treffer, l liegt, d Tod, g gleiten, p Pirouette, e essen, W tragen
+//  Requisit: B(...)/Zy(...) mit optional {k:[[t,x,y,z]], ab, bis}; Effekt: {a,x,y,t0,t1}
+// ============================================================================================
+const H="h", G="g", L=8;
+// Schaufenster: nur Figuren mit echter PixelLab-Figur und acht Richtungen (Liste rotationen8), hier die 18 im 80er-Format
+const FH=["alyssa","amber","bubblegrim","camille","devlish","flimmera","gram","inefinna","ithuriel"];
+const FG=["lithara","lulu","rahel","rhyx-tal","runo","seraphene","tyriana","vision","xelara"];
+const ROLLE={alyssa:"Nahkampf",amber:"Nahkampf",bubblegrim:"Magie",camille:"Fernkampf",devlish:"Assassine",flimmera:"Magie",gram:"Nahkampf",inefinna:"Heiler",ithuriel:"Nahkampf",
+  lithara:"Heiler",lulu:"Assassine",rahel:"Fernkampf","rhyx-tal":"Nahkampf",runo:"Nahkampf",seraphene:"Heiler",tyriana:"Fernkampf",vision:"Magie",xelara:"Magie","__schiri":"Schiedsrichter"};
+const f=(t,i,x,y,b,o)=>Object.assign({s:t===H?FH[i%9]:FG[i%9],t,x,y,b:b||"o"},o||{});
+const schiri=(x,y,b,o)=>Object.assign({s:"__schiri",t:"n",x,y,b:b||"s",schiri:true},o||{});
+const B=(x,y,w,d,h,fb,t,o)=>Object.assign({a:"box",x,y,w,d,h,f:fb,t},o||{});
+const Zy=(x,y,r,h,fb,t,o)=>Object.assign({a:"zyl",x,y,r,h,f:fb,t},o||{});
+const C={stein:"#4a5263",holz:"#7a5330",eisen:"#59606e",rot:"#8f3a34",gold:"#b08a3a",stoff:"#5a3d6e",gruen:"#3f6b45",hell:"#c9c2ae",dunkel:"#2a2f3a",blau:"#3c5f86",eis:"#9fc3d8",feuer:"#c9622a"};
+// Laeufer auf einem geschlossenen Kurs: Schluessel aus Streckenposition s0 (0..1) und Tempo v (Runden je Schleife)
+function kursKeys(pts,s0,v,st){ const seg=[],n=pts.length; let ges=0; for(let i=0;i<n;i++){ const a=pts[i],b=pts[(i+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1]); seg.push([a,b,d,ges]); ges+=d; }
+  const ort=u=>{ let s=((u%1)+1)%1*ges; for(const [a,b,d,g0] of seg){ if(s<=g0+d){ const q=(s-g0)/d; return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]; } } return pts[0]; };
+  const k=[]; for(let t=0;t<=L+.001;t+=.25){ const p=ort(s0+v*t/L); const z=(st||[]).find(e=>t>=e[0]&&t<e[1]); k.push([t,p[0],p[1],z?z[2]:"w"]); } return k; }
+// Ellipse (Staffel-Oval): Winkel in Umdrehungen
+const ovalKeys=(o,a0,a1,r,t0,t1,st)=>{ const k=[]; for(let i=0;i<=12;i++){ const u=i/12,a=(a0+(a1-a0)*u)*2*Math.PI; k.push([t0+(t1-t0)*u,o.cx+Math.cos(a)*(o.rx-r),o.cy+Math.sin(a)*(o.ry-r),st||"w"]); } return k; };
+const KURS=[[6,3],[30,3],[33,6],[33,10],[29,13],[30,18],[27,21],[9,21],[5,18],[6,13],[3,9],[3,6]];
+const OVAL={cx:50,cy:28,rx:46,ry:24,br:5};
+// Zeitfahren: Gelaende mit Hoehenstufen (Meter) und zwei Etappen
+const GEL=[{x0:36,y0:0,x1:64,y1:18,h:4},{x0:36,y0:18,x1:64,y1:30,h:2},{x0:24,y0:4,x1:36,y1:10,ax:"x",h0:0,h1:4},{x0:54,y0:14,x1:60,y1:22,ax:"y",h0:4,h1:2},{x0:42,y0:30,x1:48,y1:38,ax:"y",h0:2,h1:0},{x0:14,y0:26,x1:18,y1:44,h:-2},{x0:14,y0:36.5,x1:18,y1:39.5,h:0,f:"#7a5330"}];
+const ETAPPEN={berg:[[8,7],[24,7],[36,7],[57,7],[57,14],[57,22],[57,26],[45,26],[45,30],[45,38],[24,38],[10,38],[6,30],[6,12]],tal:[[8,13],[20,14],[31,18],[32,30],[30,38],[24,38],[10,38],[6,30],[6,19]]};
+
+const DISZ=[
+{id:"tdm",nr:1,n:"TDM",w:1,st:"Umbauen",aus:1,ein:1,neu:"Pilot: echter Kampf statt Nachspielen",feld:[28,18],mass:"28 × 18 Kacheln, eine Ebene",bo:"stein",R:[9,14],V:[4,6],
+ kurz:"6 gegen 6, <b>4:00</b>, Respawn nach 5 s, die letzten 30 s ohne. Was man sieht, ist die Rechnung: keine Vorab-Entscheidung mehr.",
+ var:["TDM mit Respawn","Last Team Standing (Best of 3, ohne Ring)"],
+ mx:[["Power",28,"Schaden, Wucht des Remplers"],["Health",20,"Leben, Standfestigkeit"],["Stamina",14,"Puste in der Schlussphase"],["Spirit",12,"Elan nach Respawn"],["Charisma",10,"Zielansage wird befolgt"]],
+ weg:["Power und Health","Führung über Charisma und Spirit"],kon:"Rempler mit Rückstoß und Sturz, Schlagabtausch, Stich von hinten, Tod und Respawn",
+ req:"Säule, Trümmer, Barrikade, Spawntor, Waffenständer, Banner, Zauberkreis, Respawn-Licht",
+ ani:"Rempeln, Niederschlag (Pflicht) · Abwehr, Wirken (Wunsch)",ris:["hoch","Der echte Zweikampf lag bei rho 0,32 bis 0,40. Viele kleine Ereignisse und Respawn sollen das tragen."],
+ bleibt:"Zielwahl, Projektile, Respawn (52-01). Fliegt: tdmGefecht, Replay, Einzelbild.",
+ sieht:[[14.6,9,"Rempler: der Getroffene fliegt zwei Schritte zurück und liegt kurz"],[11,10,"Die Heilerin bleibt hinter ihrem Tank und heilt ihn"],[13,5.5,"Zauberkreis kündigt sich an, die Figur läuft rechtzeitig raus"],[11.2,13.9,"Assassine umläuft die Front und sticht die Schützin: Tod, Respawn"]],
+ hud:{sh:"11",sg:"9",uhr:"2:31",fmt:"TDM · Respawn 5 s",ab:"Vorsprung <b>+2</b> · im Feld <b>6 : 6</b> · letztes Gefecht ab <b>0:30</b>",turm:"Einzelwertung (PP)",
+  komm:["GORRAK","Kabine","Der Rempler sitzt. Zu meiner Zeit wäre der Gegner bis in die dritte Reihe geflogen, aber gut, man nimmt, was man kriegt."]},
+ sz:{regie:[{t0:0,art:"Totale",z:"weit",grund:"Grundeinstellung: die ganze Arena. Hier passt die Welt auf einen Schirm."},
+   {t0:1.3,art:"Nahaufnahme",z:"nah",auf:{p:[14.4,9]},grund:"Rempler in der Mitte: die Regie ist eine halbe Sekunde vorher dort.",pip:{auf:{f:10},n:1,titel:"Kleines Fenster: Assassine läuft die Flanke"}},
+   {t0:3.2,art:"Verfolgerfahrt",z:"nah",auf:{f:3},grund:"Folgt der Figur aus dem Zauberkreis heraus."},
+   {t0:4.9,art:"Gegenschuss",z:"nah",auf:{f:2},schnitt:1,grund:"Schnitt: Stich von hinten auf die Schützin (höchste Wichtigkeit im Vorlauf)."},
+   {t0:6.6,art:"Totale",z:"weit",grund:"Zurück in die Totale.",pip:{auf:{p:[1.8,9]},n:1,titel:"Kleines Fenster: Respawn am Heimtor"}}],
+  ziel:9,wechsel:[5,4],zonen:[{x:0,y:0,w:4.5,h:18,f:"#F2A03D",al:.13,t:"Heimzone"},{x:23.5,y:0,w:4.5,h:18,f:"#45B0C9",al:.13,t:"Gastzone"}],linien:[[14,0,14,18]],kreise:[{x:14,y:9,r:3},{x:13,y:5.5,r:2.2,f:"#ac8af2",al:.32,t:"Zauberkreis",t0:.8,t1:4.3}],
+  props:[B(8.6,1.2,1.6,1.6,3.2,C.stein,"Säule"),B(19.6,14.6,2.2,1.6,1.1,C.stein,"Trümmer"),B(13,15.6,3,1,1.2,C.holz,"Barrikade"),B(.2,7.5,1,3,3,C.rot,"Spawntor"),B(26.8,7.5,1,3,3,C.blau,"Spawntor"),B(5.2,.6,2,.7,1.6,C.eisen,"Waffenständer")],
+  fx:[{a:"stoss",x:14,y:9.1,t0:2,t1:2.5},{a:"staub",x:15.6,y:9.4,t0:2.2,t1:3.3},{a:"heil",x:13.4,y:9,t0:4.2,t1:5.3},{a:"knall",x:13,y:5.5,t0:4.1,t1:4.7},{a:"stoss",x:10.9,y:13.7,t0:5.5,t1:6},{a:"licht",x:1.8,y:9,t0:6.9,t1:8}],
+  schuss:[[2,8,1.6,5.4],[11,4,0,8]],
+  figs:[f(H,6,9,9,"o",{k:[[0,9,9,"w"],[2,13.2,9,"a"],[2.5,13.4,9,"s"],[3.2,13.4,9,"w"],[4.2,15,9,"a"],[8,15,9,"a"]],jetzt:"Tank: stellt sich vor die Heilerin und rempelt, wer durch will."}),
+   f(H,7,7,10,"o",{k:[[0,7,10,"w"],[2,10.8,10,"s"],[3.2,10.8,10,"w"],[4.2,12.4,9.8,"a"],[5.3,12.4,9.8,"s"],[8,12.4,9.8,"s"]],jetzt:"Heilerin: bleibt hinter dem Tank. Ist niemand angeschlagen, greift sie selbst an."}),
+   f(H,3,8,13.5,"o",{k:[[0,8,13.5,"w"],[1.5,10.5,13.5,"a"],[5.6,10.5,13.5,"t"],[6,10.5,13.5,"d"],[8,10.5,13.5,"d"]],jetzt:"Schützin: hält Abstand und feuert. Ohne Deckung ist sie das Ziel der Assassine."}),
+   f(H,8,10,5.5,"o",{k:[[0,10,5.5,"w"],[1.5,13,5.5,"s"],[2.6,13,5.5,"w"],[3.8,15.6,3.6,"w"],[5,18,4.9,"a"],[8,18,4.9,"a"]],jetzt:"Sieht den Zauberkreis am Boden und läuft heraus, bevor er zündet."}),
+   f(H,0,6,7,"o",{k:[[0,6,7,"w"],[3,11,7.4,"w"],[5,14.6,7.4,"a"],[8,14.6,7.4,"a"]]}),
+   f(H,1,5,11.5,"o",{k:[[0,5,11.5,"w"],[4,9.4,11.6,"s"],[6.2,9.4,11.6,"w"],[7.2,10.6,13.2,"a"],[8,10.6,13.2,"a"]],jetzt:"Dreht um, als die Schützin fällt: Schutz für die Mitspielerin kommt zu spät."}),
+   f(G,4,18.5,9.2,"w",{k:[[0,18.5,9.2,"w"],[2,14.6,9.2,"t"],[2.35,16.6,9.4,"l"],[3.4,16.6,9.4,"s","w"],[4.2,16.1,9.2,"a","w"],[8,16.1,9.2,"a","w"]],jetzt:"Wurde gerempelt, lag kurz und merkt sich das: Groll gegen den Tank."}),
+   f(G,7,22,7,"w",{k:[[0,22,7,"a","w"],[4.6,22,7,"s","w"],[8,22,7,"s","w"]],jetzt:"Magier: wirkt den Flächenzauber. Der Kreis am Boden zeigt ihn an."}),
+   f(G,3,21,4.5,"w",{k:[[0,21,4.5,"w"],[3,19.2,5,"s","w"],[5,19.2,5,"a","w"],[8,19.2,5,"a","w"]]}),
+   f(G,5,23.5,10.5,"w",{k:[[0,23.5,10.5,"s","w"],[2.4,23.5,10.5,"w"],[3.4,18.4,10.2,"a","w"],[4.6,18.4,10.2,"s","w"],[8,18.4,10.2,"s","w"]],jetzt:"Heiler: richtet den Gerempelten wieder auf."}),
+   f(G,1,24,14,"w",{k:[[0,24,14,"w"],[2,20,16.6,"w"],[4,13,16.8,"w"],[5.4,11.3,14,"a"],[6.3,11.3,14,"s"],[8,11.3,14,"s"]],jetzt:"Assassine: läuft außen herum und sucht die hinterste Reihe."}),
+   f(G,6,25,8,"w",{k:[[0,25,8,"a","w"],[8,25,8,"a","w"]]}),schiri(21.5,2.2,"s",{k:[[0,21.5,2.2,"s"],[2.2,21.5,2.2,"w"],[3.2,18,3,"s","s"],[8,18,3,"s","s"]]})]}},
+
+{id:"mini-dm",nr:2,n:"Mini-DM",w:2,st:"Umbauen",neu:"Duelle in der Grube, die angreift",feld:[20,20],mass:"20 × 20 Kacheln, Fallen als Vertiefungen",bo:"sand",R:[9,12],V:[4,5],
+ kurz:"Kleine Duelle <b>2 gegen 2</b> in einer Fallengrube. Die Fallen greifen von selbst an, sobald jemand nahe kommt (Vorbild Robot Wars), mit sichtbarer Vorwarnung. Wer schubst, schubst hinein.",
+ var:["Gruben-Duell 2 gegen 2","Leiter 1 gegen 1 (Solo)","Vier-Team-Grube (Bestand, Vorschlag)"],
+ mx:[["Torment",24,"Bonus auf Angeschlagene"],["Health",20,"Leben"],["Power",16,"Schaden"],["Stamina",16,"Runde um Runde gleich"],["Will",14,"letztes Aufbäumen"],["Dexterity",10,"Fallen überspringen"]],
+ weg:["Torment und Power","Überleben über Will und Dexterity"],kon:"Schubser ins Stachelfeld, Schlagabtausch, Flammendüse löst bei Annäherung aus",
+ req:"Grubenwand, Gittertor, Stachelfeld, Flammendüse, Sägeschlitz, Hammerfalle",
+ ani:"wie TDM",ris:["mittel","Abnahme je Kampfrunde (Regel 06.12.). Fallen würfeln nicht: Auslöser ist die Nähe, die Vorwarnung ist sichtbar."],
+ bleibt:"Rundenlogik und Rundenshow (83-01). Fliegt: eigene Leinwand (80-01).",
+ sieht:[[6.5,6.5,"Schubser ins Stachelfeld: die Stacheln fahren aus, sobald jemand darauf steht"],[14.5,5.5,"Flammendüse: wer zu nahe kommt, löst sie aus; erst Glühen, dann Stoß"],[11.6,13,"Zweites Paar im Schlagabtausch"],[10,10,"Sägeschlitz teilt die Grube und läuft im festen Takt"]],
+ sz:{rand:2.5,zonen:[{x:5,y:5,w:3,h:3,f:"#8f3a34",al:.55,t:"Stachelfeld"},{x:12,y:12,w:3,h:3,f:"#8f3a34",al:.55},{x:9.6,y:3,w:.8,h:14,f:"#1a1d24",al:.9,t:"Sägeschlitz"}],kreise:[{x:14.5,y:5.5,r:1.6,f:"#c9622a",al:.4,t:"Flammendüse",t0:5.2,t1:6.8}],
+  props:[B(9,.1,2,.8,2.6,C.eisen,"Gittertor"),B(9,19.1,2,.8,2.6,C.eisen,""),B(15.5,15.8,1.6,1.6,3.4,C.eisen,"Hammerfalle"),Zy(14.5,5.5,.35,.5,C.feuer,""),Zy(10,4,.5,.25,C.hell,"",{k:[[0,10,4,0],[4,10,16,0],[8,10,4,0]]})],
+  fx:[{a:"stoss",x:8.4,y:7.2,t0:2.6,t1:3.1},{a:"stachel",x:6.5,y:6.5,t0:3,t1:4.6},{a:"flamme",x:14.5,y:5.5,t0:5.9,t1:6.8},{a:"stoss",x:12,y:13.4,t0:4.6,t1:5},{a:"stoss",x:12,y:13.4,t0:6.4,t1:6.8}],
+  figs:[f(H,6,3,9,"o",{k:[[0,3,9,"w"],[2,8.6,7.8,"w"],[2.6,8.6,7.6,"a","w"],[3.2,8.6,7.6,"s","w"],[4.4,8.6,7.6,"w"],[5.6,13.4,7.2,"w"],[5.9,13.4,7.2,"t"],[6.3,12,8.2,"s"],[8,12,8.2,"s"]],jetzt:"Schubst den Gegner ins Stachelfeld und läuft dann selbst der Flammendüse zu nahe."}),
+   f(G,3,12,6,"w",{k:[[0,12,6,"w"],[2.4,9.2,7.2,"s","w"],[2.6,9.2,7.2,"t"],[3,6.6,6.6,"l"],[4.8,6.6,6.6,"s","o"],[5.6,6.6,6.6,"w"],[8,9,9,"w"]],jetzt:"Im Stachelfeld gelandet: Schaden, aber Will hält ihn auf den Beinen."}),
+   f(H,8,6,15,"o",{k:[[0,6,15,"w"],[3,11.2,13.4,"a"],[8,11.2,13.4,"a"]]}),
+   f(G,4,16.5,12,"w",{k:[[0,16.5,12,"w"],[3,12.7,13.4,"a","w"],[4.6,12.7,13.4,"t"],[5,13.6,13.5,"a","w"],[8,13.6,13.5,"a","w"]]}),schiri(17.5,2.2)]}},
+
+{id:"battlefield",nr:3,n:"Battlefield",w:2,st:"Umbauen",neu:"Fünf Punkte erobern, echte Trupps",feld:[60,36],mass:"60 × 36 Kacheln, eine Ebene",bo:"erde",R:[14,22],V:[2,4],
+ kurz:"Großes Gelände, <b>größer als der Schirm</b>: Domination mit fünf Punkten (im Bau bis sieben). Allein im Kreis nimmt man ein; steht ein Gegner mit darin, nimmt keiner ein. Ein gegnerischer Punkt wird erst neutral, dann eigen. Gekämpft wird dort, wo zwei Trupps denselben Punkt wollen.",
+ var:["Domination, fünf Punkte","Capture the Flag (Vorschlag)","Duell um einen Punkt (Solo)"],
+ mx:[["Charisma",20,"Eroberungstempo des Anführers"],["Intelligence",16,"Fortschritt entwerten"],["Spirit",16,"Punkt fällt langsamer"],["Torment",12,"Stören am Punkt"],["Power",10,"Kampf im Kreis"],["Awareness",10,"Rotation startet früher"]],
+ weg:["Führen und Halten","Wegkämpfen über Power, Torment, Health"],kon:"Zweikampf im Kreis mit Rempler und Sturz; solange beide Seiten im Kreis stehen, steht der Ring",
+ req:"Fahnenmast, Kreissockel, Sandsackwall, Graben, Wachturm, Ruinen, Karren, Zelt, Brücke",
+ ani:"wie TDM",ris:["hoch","Heute Vorab-Gefecht, rho um 0,40, Pp bis 85. Kanäle werden neu geordnet, Pp ist die erste Hürde."],
+ bleibt:"Slots mit Eroberungsregeln (20-03). Fliegt: Pod-Gefecht und Replay (81-01, 82-03).",
+ sieht:[[18,11,"Umkämpft: der Ring steht, bis einer den anderen aus dem Kreis prügelt"],[29,11,"Allein im Kreis: der Ring füllt sich, die Fahne wechselt"],[12.5,4,"Späher rotiert zum unbewachten Punkt"],[7,11,"Eigener Punkt bleibt eigen, solange jemand darauf steht"]],
+ sz:{versatz:[12,7],karte:1,regie:[{t0:0,art:"Totale",z:"weit",grund:"Lage: das Gelände ist größer als der Schirm, die Karte zeigt alle fünf Punkte."},
+   {t0:1.2,art:"Verfolgerfahrt",z:"mittel",auf:{f:1},grund:"Folgt dem Heimtrupp zum Mittelpunkt.",pip:{auf:{p:[41,18]},n:1,titel:"Kleines Fenster: Gast nimmt seinen Punkt ein"}},
+   {t0:3,art:"Nahaufnahme",z:"nah",auf:{p:[30.4,18]},grund:"Zweikampf im Kreis: der Ring steht, bis einer liegt."},
+   {t0:4.6,art:"Gegenschuss",z:"mittel",auf:{f:3},schnitt:1,grund:"Schnitt: der Späher steht allein am unbewachten Punkt."},
+   {t0:6.6,art:"Totale",z:"weit",grund:"Zurück in die Lage."}],
+  mehr:{punkte:[[8,30,"n",0,0],[52,6,"n",0,0]],props:[Zy(8,30,.18,4,C.hell,"Außenpunkt"),Zy(52,6,.18,4,C.hell,"Außenpunkt"),B(3,20,3,2,2,C.stein,"Ruine"),B(50,26,4,3,2.4,C.stein,"Festung"),B(20,30,5,.8,1,C.holz,"Sandsackwall"),B(46,12,.8,5,1,C.holz,""),B(34,31,2,2,4.2,C.holz,"Wachturm")],zonen:[{x:0,y:24,w:60,h:1.6,f:"#1f1a14",al:.6,t:"Hohlweg"}]},
+  zonen:[{x:14.6,y:0,w:1.4,h:7.5,f:"#1f1a14",al:.7,t:"Graben"}],
+  punkte:[[7,11,H,0,0],[18,11,"n",0,0],[29,11,G,1,7.5],[12.5,4,"n",2.5,7],[23.5,18,"n",0,0]],
+  props:[Zy(7,11,.18,4,C.rot,"Fahne Heim"),Zy(18,11,.18,4,C.hell,"Fahne Mitte"),Zy(29,11,.18,4,C.blau,"Fahne Gast"),Zy(12.5,4,.18,4,C.hell,""),Zy(23.5,18,.18,4,C.hell,""),B(14.5,13.6,3,.8,1,C.holz,"Sandsackwall"),B(20.5,7,3,.8,1,C.holz,""),B(26,2,2,2,4.2,C.holz,"Wachturm"),B(2.6,3,3,2,1.8,C.stein,"Ruine"),B(31,16.5,2.6,2.2,2,C.stein,"Ruine"),B(28,19,2,1.2,1,C.holz,"Karren")],
+  fx:[{a:"stoss",x:18.1,y:11,t0:3.4,t1:3.9},{a:"licht",x:29,y:11,t0:7.4,t1:8}],
+  figs:[f(H,2,6.4,10.4,"o"),f(H,6,12,10.6,"o",{k:[[0,12,10.6,"w"],[2.4,17.2,10.8,"a"],[3.4,17.3,10.8,"a"],[8,17.6,10.9,"a"]]}),f(H,7,10.5,12,"o",{k:[[0,10.5,12,"w"],[3,16.2,12,"s"],[8,16.2,12,"s"]]}),
+   f(H,4,9,7,"o",{k:[[0,9,7,"w"],[2.5,12.5,4,"s","o"],[8,12.5,4,"s","o"]],jetzt:"Späher: erkennt den unbewachten Punkt früh und nimmt ihn allein ein."}),
+   f(G,4,23,11.4,"w",{k:[[0,23,11.4,"w"],[2.4,18.8,11.2,"a","w"],[3.4,18.8,11.2,"t"],[3.8,20.8,11.6,"l"],[5.2,20.8,11.6,"s","w"],[6,20.8,11.6,"w"],[8,19.2,11.3,"a","w"]]}),
+   f(G,0,32,8,"w",{k:[[0,32,8,"w"],[1,29.3,10.8,"s","w"],[8,29.3,10.8,"s","w"]],jetzt:"Commander: steht allein im Kreis, der Ring füllt sich."}),f(G,7,31,13,"w",{k:[[0,31,13,"s","w"],[4,31,13,"w"],[8,24.2,17.6,"w"]]}),f(G,3,26,13.5,"w",{k:[[0,26,13.5,"w"],[4,21,12.4,"s","w"],[8,21,12.4,"s","w"]]})]}},
+
+{id:"gewichtheben",nr:16,n:"Gewichtheben",w:2,st:"Neu",aus:1,neu:"Strongman-Halle statt Standbild",feld:[30,18],mass:"30 × 18 Kacheln, eine Ebene",bo:"parkett",R:[16,18],V:[4,5],
+ kurz:"Beide Teams gleichzeitig, drei Stationen: <b>Lasten-Parcours</b> (Sandsäcke und Atlassteine über die Hürde aufs Podest), <b>Tauziehen</b> am Schlitten, <b>Hantel-Finale</b> mit Ansage vor Publikum.",
+ var:["Strongman-Schicht (Team, 3 Stationen)","Hantel-Duell (Solo, zwei Plattformen)"],
+ mx:[["Power",28,"getragene Last, Zugkraft"],["Charisma",23,"Ansage hebt die Obergrenze"],["Health",16,"kein Einknicken unter Last"],["Determination",12,"Nachdrücken rettet den Versuch"],["Will",7,"Seil nicht loslassen"],["Speed",6,"Wege Mitte–Podest"]],
+ weg:["rohe Kraft","Show und Nerven: der Ansager gewinnt das Finale"],kon:"Anrempeln unter Last: der Stein fällt, der Träger liegt; Gedränge am Lager",
+ req:"Plattform, Hantel, Scheiben, Atlassteine, Sandsäcke, Hürde, Podeste, Schlitten, Tau, Kreidebecken, Lampenpult, Lastentafel",
+ ani:"Stemmen (Pflicht) · Ziehen/Tragen (Wunsch)",ris:["mittel","Stationen sind neu, aber viele kleine Ereignisse. Charisma 23 muss über die Ansage sichtbar ankommen."],
+ bleibt:"Lastenlogik und Sandsack-Kette (41-02, 40-16). Fliegt: Bühnenbild 46-05, Rundenrechner als Anzeige.",
+ sieht:[[15,9,"Lager in der Mitte: Steine in drei Größen, schwere zählen mehr"],[11.4,7.6,"Angerempelt unter Last: der Stein fällt, der Träger liegt"],[5.2,5.2,"Aufs Podest gewuchtet, die Lastentafel zählt mit"],[15,15.3,"Station 2 steht bereit: Schlitten mit zwei Tauen"],[15,2.2,"Station 3: zwei Plattformen, Lastentafel, Lampen"]],
+ hud:{sh:"840",sg:"760",uhr:"0:48",fmt:"Station 1 von 3 · Lasten-Parcours",ab:"Heim <b>+80 kg</b> · noch <b>7 Steine</b> im Lager · danach Schlitten",turm:"Getragen (kg)",
+  komm:["GORRAK","Kabine","’87 haben wir die Steine noch mit den Zähnen getragen. Aber sieh dir Gram an: 140 Kilo, und er grinst."]},
+ sz:{zonen:[{x:0,y:0,w:9.5,h:18,f:"#F2A03D",al:.1},{x:20.5,y:0,w:9.5,h:18,f:"#45B0C9",al:.1},{x:5,y:14.6,w:20,h:1.4,f:"#1b1e26",al:.5,t:"Zugbahn"}],linien:[[15,13.6,15,17]],kreise:[{x:15,y:9,r:3.2,f:"#f4e6c4",al:.12,t:"Lager"}],
+  props:[Zy(15.6,8.2,.7,1.1,C.stein,"Atlasstein"),Zy(15.9,9.8,.45,.7,C.stein,""),Zy(14.3,10,.7,1.1,C.stein,""),Zy(14.6,8.6,.5,.5,C.gold,"Sandsack"),
+   B(8.8,5.2,.3,2.6,.9,C.hell,"Hürde"),B(20.9,10.2,.3,2.6,.9,C.hell,""),
+   B(3.6,4,1.3,1.3,.7,C.holz,"Podeste Heim"),B(5.2,4,1.3,1.3,1.1,C.holz,""),B(6.8,4,1.3,1.3,1.5,C.holz,""),Zy(4.25,4.65,.45,.7,C.stein,"",{z:.7}),Zy(5.85,4.65,.55,.9,C.stein,"",{z:1.1,ab:5.2}),
+   B(21.9,12.7,1.3,1.3,.7,C.holz,""),B(23.5,12.7,1.3,1.3,1.1,C.holz,"Podeste Gast"),B(25.1,12.7,1.3,1.3,1.5,C.holz,""),Zy(22.55,13.35,.45,.7,C.stein,"",{z:.7}),
+   Zy(12.6,8.2,.55,.9,C.stein,"",{ab:3.1}),
+   B(14,14.7,2,1.2,.9,C.eisen,"Schlitten"),B(10.5,1,3,2.4,.3,C.holz,"Plattform Heim"),B(16.5,1,3,2.4,.3,C.holz,"Plattform Gast"),B(13.9,.2,2.2,.5,3,C.dunkel,"Lastentafel"),B(14.3,4,1.4,.8,1,C.eisen,"Lampen"),
+   Zy(9.6,2.2,.4,.8,C.hell,"Kreide"),B(11.1,1.9,1.8,.15,.5,C.eisen,"Hantel",{z:.3}),B(17.1,1.9,1.8,.15,.5,C.eisen,"",{z:.3})],
+  seile:[[6,15.3,14,15.3],[16,15.3,24,15.3]],
+  fx:[{a:"stoss",x:12.2,y:7.9,t0:2.9,t1:3.4},{a:"staub",x:12.6,y:8.4,t0:3.1,t1:3.9},{a:"staub",x:5.8,y:5.2,t0:5.2,t1:5.9}],
+  figs:[f(H,6,13.6,8.4,"w",{k:[[0,13.6,8.4,"W","w"],[1.6,10.4,6.6,"W"],[3.2,7.6,5.9,"W"],[5,6.2,5.7,"W","n"],[5.2,6.2,5.7,"s","n"],[6,6.2,5.7,"w"],[8,12.6,8,"w"]],last:.6,jetzt:"Trägt den schweren Stein über die Hürde zum Podest und wuchtet ihn hoch."}),
+   f(H,1,9,9.4,"o",{k:[[0,9,9.4,"w"],[2.6,11.6,8.2,"a"],[3.3,11.6,8.2,"s"],[4,11.6,8.2,"w"],[5.4,13.6,9.6,"s"],[6.2,13.6,9.6,"W"],[8,10,8,"W"]],last:.45,jetzt:"Rempelt den Gegner unter Last an (Dreck), holt sich dann selbst einen Stein."}),
+   f(H,4,12.9,6.6,"o",{k:[[0,6.4,7,"w"],[4,13.2,7,"s"],[4.6,13.2,7,"W"],[8,8.4,6.4,"W"]],last:.45}),
+   f(G,4,14.4,9.6,"w",{k:[[0,14.4,9.6,"W","w"],[2.9,12.6,8.2,"t"],[3.25,13.6,8.9,"l"],[4.8,13.6,8.9,"s","w"],[5.6,13.6,8.9,"w"],[6.4,12.8,8.4,"s","w"],[7,12.8,8.4,"W"],[8,14.6,9.8,"W"]],last:.55,jetzt:"Wurde unter Last angerempelt: Stein verloren, kurz am Boden, greift neu."}),
+   f(G,3,16.4,10,"o",{k:[[0,16.4,10,"W"],[2.4,19.8,11.4,"W"],[4,22.3,12.2,"W"],[4.2,22.3,12.2,"s"],[5,22.3,12.2,"w"],[8,16.6,10.2,"w"]],last:.45}),
+   f(G,0,22,9,"w",{k:[[0,22,9,"w"],[3,16.6,8.6,"s","w"],[3.8,16.6,8.6,"W"],[8,22,11.4,"W"]],last:.6}),schiri(15,5.6,"s",{k:[[0,15,5.6,"s"],[3.2,15,5.6,"w"],[4.2,13.2,7,"s","s"],[8,13.2,7,"s","s"]]})]}},
+
+{id:"hockey",nr:4,n:"Hockey",w:3,st:"Portieren",aus:1,ein:1,neu:"Bodycheck und Schlägerei mit echtem Körper",feld:[30,15],mass:"30 × 15 Kacheln, eine Ebene",bo:"eis",R:[9,12],V:[3,4],
+ kurz:"Das Spiel rechnet schon im Raum. Neu ist der <b>Körper</b>: Check an die Bande mit Sturz, Gedränge vor dem Tor und <b>echte Schlägereien</b>: Handschuhe fallen, zwei prügeln sich, beide auf die Strafbank.",
+ var:["Spiel (3 Drittel)","Shootout (Solo)"],
+ mx:[["Power",18,"Schusshärte, Check"],["Health",18,"Check einstecken"],["Speed",12,"Puckwettlauf"],["Spirit",12,"Über- und Unterzahl"],["Stamina",10,"Puste, Wechsel"],["Torment",10,"Checks zehren die Puste"]],
+ weg:["Körperspiel","Tempo und Lesen über Speed, Awareness, Spirit"],kon:"Bodycheck an die Bande mit Sturz, Schlägerei mit fallenden Handschuhen, Schiedsrichter trennt",
+ req:"Bande, Plexiglas, Tor, Strafbank, Spielerbank, Torlicht, Puck, Handschuhe, Eismaschine",
+ ani:"Wurf/Schuss, Niederschlag (Pflicht) · Gleiten im Code",ris:["mittel","rho bei 0,73 (Feldspieler), knapp. Die Kontakt-Schicht ersetzt nur den festen Check-Wurf."],
+ bleibt:"Live-Motor, Torwart-Regel, Strafen, Shootout. Fliegt: Sonder-Check, Eisbild, Feld-Kamera.",
+ sieht:[[7,1.2,"Bodycheck an die Bande: Rückstoß, Eisspray, Sturz"],[16.4,9.2,"Schlägerei: Handschuhe liegen auf dem Eis, der Schiedsrichter fährt dazwischen"],[27,7.5,"Schuss aufs Tor, der Torwart steht"],[12.6,-1.2,"Strafbank: da landen gleich beide"]],
+ hud:{sh:"2",sg:"1",uhr:"0:41",fmt:"2. Drittel",ab:"Schüsse <b>14 : 9</b> · Checks <b>6 : 8</b> · Strafen <b>2 + 2 min</b> nach der Schlägerei",turm:"Feldspieler (PP)",
+  komm:["VEX","Kabine","Die Handschuhe liegen auf dem Eis. Das ist in diesem Sport die höfliche Art zu sagen: Ich habe dich nicht vergessen."]},
+ sz:{rand:4.2,bande:1,ziel:8,wechsel:[3,5],linien:[[15,0,15,15,"#b6403a"],[10,0,10,15,"#3d6fb0"],[20,0,20,15,"#3d6fb0"]],kreise:[{x:15,y:7.5,r:2.2,s:"#b6403a"},{x:5.5,y:3.8,r:1.6,s:"#b6403a"},{x:5.5,y:11.2,r:1.6,s:"#b6403a"},{x:24.5,y:3.8,r:1.6,s:"#b6403a"},{x:24.5,y:11.2,r:1.6,s:"#b6403a"}],
+  zonen:[{x:1.4,y:6.2,w:1.4,h:2.6,f:"#3d6fb0",al:.35},{x:27.2,y:6.2,w:1.4,h:2.6,f:"#3d6fb0",al:.35}],
+  props:[B(.9,6.6,.9,1.8,1.2,C.rot,"Tor"),B(28.2,6.6,.9,1.8,1.2,C.rot,"Tor"),B(11.2,-1.9,3,1.3,.9,C.dunkel,"Strafbank"),B(16,-1.9,5.5,1.3,.9,C.holz,"Spielerbank"),B(28.4,5.6,.5,.5,2.4,C.rot,"Torlicht"),
+   Zy(15.8,9.9,.16,.12,C.dunkel,"Handschuhe",{ab:4.5}),Zy(17.1,9.9,.16,.12,C.dunkel,"",{ab:4.6}),Zy(16.6,8.4,.16,.12,C.dunkel,"",{ab:4.7}),
+   Zy(9,6,.13,.08,"#0b0e14","",{k:[[0,9,6,0],[1.4,13,3,0],[2.2,7.2,1.8,0],[3,12,5,0],[4,22,6.4,0],[4.5,27.4,7.5,0],[8,27.4,7.5,0]]})],
+  fx:[{a:"stoss",x:6.9,y:1,t0:2.3,t1:2.8},{a:"staub",x:7.6,y:1.4,t0:2.4,t1:3.2},{a:"stoss",x:16.4,y:9.3,t0:5,t1:5.3},{a:"stoss",x:16.4,y:9.3,t0:5.7,t1:6},{a:"stoss",x:16.4,y:9.3,t0:6.4,t1:6.7},{a:"pfiff",x:17.6,y:10.6,t0:6.8,t1:7.6}],
+  figs:[f(H,1,9,6,"o",{k:[[0,9,6,"g"],[1.4,8.6,3,"g"],[2.2,7.4,1.2,"g","n"],[2.35,7.4,1.2,"t"],[2.7,7.9,.9,"l"],[4.4,7.9,.9,"s","o"],[5,7.9,.9,"g"],[8,13,4,"g"]],jetzt:"Wird an die Bande gecheckt, liegt und rappelt sich auf."}),
+   f(H,6,12,9,"o",{k:[[0,12,9,"g"],[3,12,5,"g"],[3.1,12,5,"a"],[3.6,12,5,"g"],[5,15.8,9.2,"a"],[7,15.8,9.2,"a"],[7.2,15.8,9.2,"s"],[8,15.8,9.2,"s"]],jetzt:"Erst der Pass, dann lässt er die Handschuhe fallen: Schlägerei."}),
+   f(H,8,14,12,"o",{k:[[0,14,12,"g"],[4,22,6.4,"g"],[4.1,22,6.4,"a"],[4.6,22,6.4,"g"],[8,24,9,"g"]],jetzt:"Zieht ab: Schuss aufs Tor."}),
+   f(H,3,6,10,"o",{k:[[0,6,10,"g"],[8,11,11,"g"]]}),f(H,0,2.4,7.5,"o"),
+   f(H,5,18,-1.3,"s",{grau:.5}),
+   f(G,4,3.6,2.6,"o",{k:[[0,3.6,2.6,"g"],[2.2,6.4,1.5,"a"],[2.8,6.4,1.5,"g"],[8,12,3,"g"]],jetzt:"Fährt den Check zu Ende, sauber an der Bande."}),
+   f(G,3,20,10,"w",{k:[[0,20,10,"g"],[4.6,17,9.3,"g","w"],[5,17,9.3,"a","w"],[7,17,9.3,"a","w"],[7.2,17,9.3,"s","w"],[8,17,9.3,"s","w"]],jetzt:"Nimmt die Schlägerei an. Beide gehen dafür auf die Strafbank."}),
+   f(G,0,24,5,"w",{k:[[0,24,5,"g"],[4,23.4,7,"g","w"],[8,23.4,7,"g","w"]]}),f(G,7,24.5,10,"w",{k:[[0,24.5,10,"g"],[8,21,11.5,"g"]]}),f(G,5,27.7,7.5,"w"),
+   f(G,2,19.5,-1.3,"s",{grau:.5}),schiri(18,12,"n",{k:[[0,18,12,"s","n"],[5.6,18,12,"g"],[6.8,16.4,10.4,"s","n"],[8,16.4,10.4,"s","n"]]})]}},
+
+{id:"football",nr:5,n:"Football",w:3,st:"Portieren",neu:"Blocken ist Schieben, Tackle ist Sturz",feld:[36,18],mass:"36 × 18 Kacheln, eine Ebene",bo:"rasen",R:[7,10],V:[2,3],
+ kurz:"Drives und Downs wie heute. An der Linie wird <b>wirklich geschoben</b>, das Tackle kommt mit Anlauf und endet am Boden. Zweite Variante nach Mean Ugly Dirty Sports: <b>Arenen mit Gefahren</b>, etwa Wasser mit einer Kreatur vor der Endzone.",
+ var:["Spiel","Gefahren-Arena (Wasser mit Kreatur)","Goal-Line-Stand (Solo)"],
+ mx:[["Spirit",25,"Huddle: Momentum des Drives"],["Torment",16,"Härte des Tackles, Sack"],["Health",14,"die Linie hält"],["Awareness",11,"Lücke lesen, Interception"],["Will",10,"vierter Versuch"],["Determination",8,"Meter nach Kontakt"]],
+ weg:["Teamgeist","Zermürben über Torment, Health, Will"],kon:"Schieben an der Linie, Tackle mit Anlauf: der Fänger geht zu Boden",
+ req:"Torstangen, Pylon, Kette mit Down-Marker, Bank, Wasserfass, Ball · Wunsch: Wassergraben, Kreatur, Stachelbande",
+ ani:"Wurf, Niederschlag (Pflicht) · Greifen/Fangen (Wunsch)",ris:["mittel","Pp ist der Problemfall (Spirit 25). Das Huddle-Momentum ist der neue Kanal dafür."],
+ bleibt:"NFL-Motor (33-02), Goal-Line (32-03). Fliegt: Feldbild, Sonderkamera.",
+ sieht:[[20,9,"Linie: nach dem Snap wird geschoben"],[15.6,9,"Der Quarterback weicht zurück und wirft"],[27,5,"Fang, dann Tackle mit Anlauf: der Fänger liegt"],[20,-.8,"Kette und Down-Marker an der Seitenlinie"]],
+ sz:{rand:3.6,zonen:[{x:0,y:0,w:4,h:18,f:"#F2A03D",al:.4,t:"Endzone"},{x:32,y:0,w:4,h:18,f:"#45B0C9",al:.4,t:"Endzone"}],linien:[[8,0,8,18],[12,0,12,18],[16,0,16,18],[20,0,20,18,"#f0c35a"],[24,0,24,18],[28,0,28,18],[4,0,4,18],[32,0,32,18]],
+  props:[Zy(.6,7.8,.14,4,C.gold,"Torstangen"),Zy(.6,10.2,.14,4,C.gold,""),Zy(35.4,7.8,.14,4,C.gold,""),Zy(35.4,10.2,.14,4,C.gold,""),Zy(20,-.8,.12,2,C.feuer,"Down-Marker"),B(12,-2,6,1,.8,C.holz,"Bank"),Zy(19.2,-2,.5,1,C.feuer,"Wasserfass")],
+  ball:[[1,19.3,9,.6],[1.5,16.8,9,1],[3,15.6,9,1.4],[4.2,26.6,5,1.4,4.5],[5.2,27.4,5,.5],[8,27.6,5,.2]],
+  fx:[{a:"stoss",x:20,y:7.2,t0:1.2,t1:1.6},{a:"stoss",x:20,y:10.8,t0:1.3,t1:1.7},{a:"stoss",x:27.3,y:5.1,t0:4.9,t1:5.5},{a:"staub",x:27.8,y:5.3,t0:5,t1:6}],
+  figs:[...[5.4,7.2,9,10.8,12.6].map((y,i)=>f(H,[6,8,4,2,1][i],19.3,y,"o",{k:[[0,19.3,y,"s"],[1,19.3,y,"a"],[3,19.9+(i%2)*.5,y,"a"],[5,20.2,y,"s"],[8,20.2,y,"s"]]})),
+   f(H,3,16.8,9,"o",{k:[[0,16.8,9,"s"],[1.5,16.8,9,"w","o"],[2.6,15.6,9,"s","o"],[3,15.6,9,"a"],[3.6,15.6,9,"s"],[8,15.6,9,"s"]],jetzt:"Quarterback: weicht zurück, sucht den freien Mann, wirft."}),
+   f(H,0,19.3,3.6,"o",{k:[[0,19.3,3.6,"s"],[1,19.3,3.6,"w"],[4.2,26.6,5,"s"],[4.8,26.9,5,"w"],[4.95,27.2,5,"t"],[5.3,28.2,5.3,"l"],[8,28.2,5.3,"l"]],jetzt:"Läuft die Route, fängt, wird mit Anlauf getackelt."}),
+   ...[5.4,7.2,9,10.8,12.6].map((y,i)=>f(G,[4,3,0,7,5][i],20.7,y,"w",{k:[[0,20.7,y,"s","w"],[1,20.7,y,"a","w"],[3,21.3+(i%2)*.5,y,"a","w"],[5,21.4,y,"s","w"],[8,21.4,y,"s","w"]]})),
+   f(G,1,31,7.5,"w",{k:[[0,31,7.5,"s","w"],[3.4,31,7.5,"w"],[4.9,27.6,5.1,"a","w"],[5.5,27.6,5.1,"s","w"],[8,27.6,5.1,"s","w"]],jetzt:"Ball Hawk: liest den Pass und kommt mit Anlauf."}),schiri(23.5,15.5,"n")]}},
+
+{id:"basketball",nr:6,n:"Basketball",w:3,st:"Portieren",neu:"Ausboxen als Körperkontakt, dazu Streetball",feld:[28,15],mass:"28 × 15 Kacheln, eine Ebene",bo:"parkett",R:[8,12],V:[2,3],
+ kurz:"Der Live-Motor bleibt. <b>Ausboxen, Blöcke und Bodychecks</b> werden echter Kontakt statt fester Faktor. Teamgrößen 6, 5 oder 2. Dritte Variante: <b>Streetball 1 gegen 1</b> im Käfig für die Solo-Wertung. Wer heiß läuft, trägt das On-Fire-Zeichen.",
+ var:["Spiel","Dreier-Shootout","Streetball 1 gegen 1 (Solo)"],
+ mx:[["Spirit",22,"Passkette hebt die Wurfgüte"],["Intelligence",16,"Spielzugwahl"],["Awareness",14,"Steal, Helfen"],["Charisma",11,"Wurf in der Schlussminute"],["Speed",10,"Schnellangriff"],["Dexterity",8,"Wurf"]],
+ weg:["Zusammenspiel","Defensive und Tempo"],kon:"Block: der Verteidiger läuft auf und prallt ab; Ausboxen unter dem Korb",
+ req:"Korbanlage, Wurfuhr, Kampfgericht, Bank, Ballwagen, Ball, Käfigzaun (Wunsch)",
+ ani:"Wurf (Pflicht) · Greifen (Wunsch)",ris:["mittel","rho 0,77, knapp. Einzige Disziplin im echten Spielstand, deshalb zuletzt in der Welle."],
+ bleibt:"Live-Motor, Taktik-Karte, Laufwege. Fliegt: Ausboxen als Faktor, Hallenbild.",
+ sieht:[[19.4,5.2,"Block: der Verteidiger läuft auf und prallt ab"],[24,7.5,"Ausboxen unter dem Korb: zwei schieben um den Platz"],[20.8,11.2,"Freier Wurf nach drei Pässen"],[14,-1.2,"Kampfgericht mit Wurfuhr"]],
+ sz:{rand:3.6,zonen:[{x:0,y:5,w:5.8,h:5,f:"#F2A03D",al:.35},{x:22.2,y:5,w:5.8,h:5,f:"#45B0C9",al:.35}],linien:[[14,0,14,15]],kreise:[{x:14,y:7.5,r:1.8},{x:1.6,y:7.5,r:6.7,s:"#f4e6c4"},{x:26.4,y:7.5,r:6.7,s:"#f4e6c4"}],
+  props:[B(.5,6.9,1.1,1.2,3.4,C.eisen,"Korbanlage"),B(26.4,6.9,1.1,1.2,3.4,C.eisen,"Korbanlage"),B(11,-1.9,6,1.2,.9,C.dunkel,"Kampfgericht"),B(3,-1.9,5,1,.7,C.holz,"Bank"),B(19,-1.9,5,1,.7,C.holz,"Bank")],
+  ball:[[0,17.2,8.6,1.2],[1.2,19.1,5.6,1.2,1],[2.6,22.4,3.6,1.2,1],[3.8,20.8,11,1.2,1.4],[4.6,20.8,11,1.6],[5.8,26.2,7.5,3,3.6],[6.3,26.2,7.5,1.5],[7,25,8.2,.3],[8,25,8.2,.2]],
+  fx:[{a:"stoss",x:19.6,y:5.2,t0:2.3,t1:2.8},{a:"stoss",x:24.1,y:7.5,t0:5.9,t1:6.3}],
+  figs:[f(H,3,20.8,11.2,"o",{k:[[0,18.6,12,"w"],[3,20.8,11.2,"s"],[4.6,20.8,11.2,"a"],[5.2,20.8,11.2,"s"],[8,20.8,11.2,"s"]],jetzt:"Steht nach drei Pässen frei und wirft."}),
+   f(H,6,19.1,5.4,"o",{k:[[0,19.1,5.4,"s"],[8,19.1,5.4,"s"]],jetzt:"Stellt den Block. Er bewegt sich nicht, also ist es kein Foul."}),
+   f(H,1,17.4,8.6,"o",{k:[[0,17.4,8.6,"s"],[1.2,17.4,8.6,"w"],[3,18.6,7.6,"s"],[8,18.6,7.6,"s"]]}),f(H,8,22.6,3.4,"o",{k:[[0,24,2.6,"w"],[2.6,22.4,3.6,"s"],[8,22.4,3.6,"s"]]}),
+   f(H,4,23.6,7,"o",{k:[[0,23.6,7,"s"],[5,23.6,7,"w"],[5.8,23.9,7.4,"a"],[6.5,24,7.6,"s"],[8,24.6,8,"s"]],jetzt:"Boxt aus: schiebt den Gegner vom Korb weg."}),
+   f(G,4,24.6,7.9,"w",{k:[[0,24.6,7.9,"s","w"],[5.8,24.5,7.7,"t"],[6.2,25.3,8.4,"s","w"],[8,25.3,8.4,"s","w"]]}),
+   f(G,1,17.6,4,"o",{k:[[0,17.6,4,"s"],[1.4,17.6,4,"w"],[2.3,19.5,5,"t"],[2.6,18.4,4.4,"l"],[3.8,18.4,4.4,"s"],[8,20,6,"w"]],jetzt:"Läuft in den Block und prallt ab."}),
+   f(G,0,22,10.4,"w",{k:[[0,22,10.4,"s","w"],[3.4,22,10.4,"w"],[4.6,21.4,11,"s","w"],[8,21.4,11,"s","w"]]}),f(G,7,24.2,4.2,"w"),f(G,5,25.2,9.6,"w"),schiri(16.2,12.8,"n")]}},
+
+{id:"spurt",nr:7,n:"Spurt",w:4,st:"Umbauen",aus:1,neu:"Von der Linie auf die Fläche",feld:[60,10],mass:"60 × 10 Kacheln, eine Ebene",bo:"bahn",R:[13,18],V:[3,4],
+ kurz:"Die Läufer sind <b>Körper auf einer breiten Bahn</b>: Spur wechseln, Windschatten, Ellbogen, Beinstellen, Hürden umtreten, die dem Hintermann vor die Füße fallen. Die Bahn läuft schräg durchs Bild, die Kamera folgt.",
+ var:["Hürdenlauf","Hatz (Ausscheidung)","HYROX (Halle, Stationen)"],
+ mx:[["Speed",18,"Höchsttempo"],["Determination",15,"Hürde sauber nehmen"],["Will",14,"Endspurt mit leerer Puste"],["Torment",14,"Rempler und Abdrängen"],["Dexterity",12,"Hürdentechnik"],["Power",10,"Antritt, Station"]],
+ weg:["Tempo und Technik","der schmutzige Läufer: Torment, Power, Will"],kon:"Ellbogen von der Seite: der Getroffene verliert die Spur; gerissene Hürde bringt den Hintermann zu Fall",
+ req:"Startblock, Hürde heil/umgestoßen, Zielbogen, Zeitsäule, Schlitten, Seilwand, Sandsack, Ausscheidungstor",
+ ani:"Rempeln, Niederschlag (Pflicht) · Sprung (Wunsch, sonst Bogen im Code)",ris:["mittel","Der Umbau ändert die Rechnung. rho heute 0,91, Puffer vorhanden."],
+ bleibt:"Rezept, Rennpläne, Hatz- und HYROX-Fahrplan, Kontakt-Regler. Fliegt: Position auf der Linie, Bahn-Kamera.",
+ sieht:[[17,4.3,"Ellbogen von der Seite: der Getroffene verliert die Spur"],[16.4,7.2,"Hürde gerissen: sie fällt dem Hintermann vor die Füße, er stürzt"],[24,2.4,"Windschatten: einer zieht, einer hängt dran"],[30,5,"Die Bahn geht weiter: noch drei Hürdenreihen bis zum Ziel"]],
+ hud:{sh:"3",sg:"3",uhr:"0:38",fmt:"Hürdenlauf · noch 40 m",ab:"Spitze <b>Camille</b> · Verfolger <b>+0,3 s</b> · Top 6: Heim 3, Gast 3",turm:"Rennen (Abstand)",strecke:1,
+  komm:["GORRAK","Kabine","Devlish macht die Tür zu, und Runo läuft dagegen. Früher hätte das keiner gepfiffen. Heute auch nicht."]},
+ sz:{rand:3.4,karte:1,regie:[{t0:0,art:"Verfolgerfahrt",z:"mittel",auf:{f:0},grund:"Fährt mit der Spitze mit. Die Bahn ist länger als der Schirm."},
+   {t0:2.7,art:"Nahaufnahme",z:"nah",auf:{f:3},grund:"Ellbogen von der Seite: eine Stufe näher."},
+   {t0:3.9,art:"Verfolgerfahrt",z:"mittel",auf:{f:5},schnitt:1,grund:"Schnitt nach hinten: die umgetretene Hürde bringt den Hintermann zu Fall.",pip:{auf:{f:0},n:1,titel:"Kleines Fenster: die Spitze"}},
+   {t0:6.2,art:"Verfolgerfahrt",z:"mittel",auf:{f:0},schnitt:1,grund:"Zurück zur Spitze vor dem Ziel."}],
+  linien:[[0,1.4,60,1.4],[0,2.85,60,2.85],[0,4.3,60,4.3],[0,5.75,60,5.75],[0,7.2,60,7.2],[0,8.65,60,8.65],[58,0,58,10,"#f0c35a"]],
+  props:[...[.7,2.1,3.55,5,6.45,7.9].flatMap((y,i)=>[B(8,y,.25,1.1,.8,C.hell,i===0?"Hürden":""),B(24,y,.25,1.1,.8,C.hell,"")]),...[.7,2.1,3.55,5,7.9].map(y=>B(16,y,.25,1.1,.8,C.hell,"")),B(16,6.45,.25,1.1,.8,C.hell,"",{bis:3.6}),B(16.3,6.4,1.1,.9,.15,C.hell,"umgetreten",{ab:3.6}),
+   B(57.8,-.6,.5,.5,3.4,C.rot,"Zielbogen"),B(57.8,10.1,.5,.5,3.4,C.rot,""),B(59,-1.4,.7,.7,2.2,C.dunkel,"Zeitsäule"),...[32,40,48].flatMap(x=>[.7,2.1,3.55,5,6.45,7.9].map(y=>B(x,y,.25,1.1,.8,C.hell,"")))],
+  fx:[{a:"stoss",x:17,y:4.5,t0:3.1,t1:3.6},{a:"staub",x:16.6,y:7,t0:4.4,t1:5.2}],
+  figs:[f(H,3,8,2.1,"o",{k:[[0,8,2.1,"w"],[8,31,2.1,"w"]],jetzt:"Führt und zieht das Feld."}),f(G,1,6.8,2.4,"o",{k:[[0,6.8,2.4,"w"],[8,29.6,2.3,"w"]],jetzt:"Hängt im Windschatten und spart Puste für den Endspurt."}),
+   f(H,4,6,3.7,"o",{k:[[0,6,3.7,"w"],[3,16.4,3.9,"w"],[3.1,16.6,4.1,"a"],[3.6,18,3.8,"w"],[8,28.4,3.7,"w"]],jetzt:"Fährt den Ellbogen aus, als der Gegner neben ihm auftaucht."}),
+   f(G,4,5.6,5,"o",{k:[[0,5.6,5,"w"],[3.1,16.6,4.9,"t"],[3.5,17.6,5.6,"w"],[5,20.4,5.9,"w"],[8,26,5.2,"w"]],jetzt:"Bekommt den Ellbogen ab, verliert die Spur und einen halben Schritt."}),
+   f(G,6,5,6.5,"o",{k:[[0,5,6.5,"w"],[3.5,15.6,6.6,"w"],[3.6,16,6.7,"a"],[3.9,17,6.7,"w"],[8,27,6.6,"w"]],jetzt:"Tritt die Hürde um. Absicht? Der Schiedsrichter steht weit weg."}),
+   f(H,1,3.4,7,"o",{k:[[0,3.4,7,"w"],[4.4,15.4,6.9,"t"],[4.8,16.6,7,"l"],[6.4,16.6,7,"s"],[6.8,16.6,7,"w"],[8,19.6,7,"w"]],jetzt:"Die Hürde liegt ihm vor den Füßen: Sturz, aufstehen, weiter."}),
+   f(H,0,4.4,.9,"o",{k:[[0,4.4,.9,"w"],[8,25,.9,"w"]]}),f(G,7,2.6,8.4,"o",{k:[[0,2.6,8.4,"w"],[8,23,8.4,"w"]]}),schiri(20,-1.2)]}},
+
+{id:"takeshis-castle",nr:8,n:"Takeshi's Castle",w:4,st:"Umbauen",neu:"Vierergruppen, Gedränge, Fallen",feld:[150,14],mass:"150 × 14 Kacheln, eine Ebene mit Gruben",bo:"pflaster",R:[22,30],V:[4,6],
+ kurz:"Ein <b>langer Parcours</b> mit Stationen hintereinander, viel größer als der Schirm; die Regie zeigt Ausschnitte. Wellenstarts in <b>Vierergruppen</b> gegeneinander, wie bei Wipeout. Gedränge ist echte Kollision, andere vom Hindernis zu stoßen ist erlaubt, und die Fallen schlagen zu.",
+ var:["Durchlauf in Wellen","K.-o.-Parcours über mehrere Runden"],
+ mx:[["Will",22,"läuft ohne Zögern in die Falle"],["Determination",18,"nach dem Stolpern weiter"],["Charisma",14,"Jubel gibt Schub"],["Intelligence",11,"richtige Tür, richtiger Stein"],["Awareness",8,"Takt der Falle lesen"],["Torment",7,"andere hineinschubsen"]],
+ weg:["Nerven","Kopf und Bühne: Intelligence, Charisma, Awareness"],kon:"Stoß von der Wackelbrücke ins Wasser, Fegearm trifft, Aufprall an der Mauer-Tür",
+ req:"Schlammgrube, Wackelbrücke, Walze, Fegearm, Türenwand, Kletterwand, Kanone, Trittsteine, Burgtor",
+ ani:"Niederschlag, Klettern (Pflicht) · Ausweichen (Wunsch)",ris:["mittel","Leistung zuerst prüfen (bis 24 Figuren). Fallen brauchen einen festen, sichtbaren Takt."],
+ bleibt:"Kurse je Saison, Fallenlogik, Burgpunkte. Fliegt: Linienposition, Fallenbilder in Draufsicht.",
+ sieht:[[13.5,6.6,"Wackelbrücke: einer stößt den anderen ins Wasser"],[20.2,7,"Türenwand: Papier reißt, die Mauer nicht"],[26.5,6.6,"Fegearm dreht im festen Takt und räumt ab"],[-30,7,"Die nächste Vierergruppe wartet am Starttor"]],
+ sz:{rand:3,versatz:[35,0],karte:1,regie:[{t0:0,art:"Verfolgerfahrt",z:"mittel",auf:{f:9},grund:"Fährt mit der ersten Welle über die Trittsteine. Der Parcours ist viel länger als der Schirm.",pip:{auf:{p:[48.5,7.4]},n:1,titel:"Kleines Fenster: Welle 2 an der Wackelbrücke"}},
+   {t0:2,art:"Nahaufnahme",z:"nah",auf:{p:[48.6,7.4]},schnitt:1,grund:"Schnitt zur Wackelbrücke: Stoß ins Wasser (Ansage lief eine Sekunde vorher).",pip:{auf:{f:9},n:1,titel:"Kleines Fenster: Welle 1, Spitze"}},
+   {t0:3.7,art:"Verfolgerfahrt",z:"mittel",auf:{f:0},grund:"Folgt dem Täter weiter zur Türenwand und zum Fegearm.",pip:{auf:{p:[106,7]},n:1,titel:"Kleines Fenster: Welle 1 am Rollstein-Hang"}}],
+  mehr:{zonen:[{x:78,y:0,w:14,h:14,f:"#2a5a7c",al:.75,t:"Trittsteine"},{x:98,y:0,w:16,h:14,f:"#6a5a3a",al:.7,t:"Rollstein-Hang"},{x:122,y:0,w:14,h:14,f:"#3a2c1c",al:.6,t:"Zielhang unter Beschuss"},{x:16,y:2,w:6,h:10,f:"#243a24",al:.7,t:"Kriechnetz"}],
+   props:[B(.4,1,.6,12,2.6,C.rot,"Starttor"),B(27,3,.3,8,.9,C.holz,"Balken"),...[[80,7],[82.4,5.6],[84.6,7.6],[87,6.2],[89.4,7.4]].map((p,i)=>Zy(p[0],p[1],.7,.4,C.stein,i===2?"Trittstein":"")),
+    Zy(112,5,.9,1.6,C.stein,"Rollstein",{k:[[0,113,5,0],[5.4,104.4,6.6,0],[8,100,7,0]]}),Zy(110,10,.9,1.6,C.stein,"",{k:[[0,114,10,0],[8,101,9.4,0]]}),
+    B(137,.4,1.6,1.2,1.2,C.eisen,"Kanone"),B(137,12.4,1.6,1.2,1.2,C.eisen,""),B(146,2,1.4,10,4.4,C.stein,"Burgtor"),B(70,3,.3,8,2.2,C.holz,"Kletterwand"),B(118,2,1,10,.5,C.holz,"Balancierbalken")],
+   fx:[{a:"platsch",x:84.4,y:8.6,t0:3,t1:3.9},{a:"stoss",x:104.6,y:6.6,t0:5.4,t1:5.9}],
+   figs:[f(H,3,79,7,"o",{k:[[0,79,7,"w"],[1,80,7,"w"],[2,82.4,5.6,"w"],[3,84.6,7.6,"w"],[4,87,6.2,"w"],[5,89.4,7.4,"w"],[8,98,7,"w"]],jetzt:"Erste Welle, Spitze: von Stein zu Stein."}),
+    f(G,5,78,6,"o",{k:[[0,77,6,"w"],[1.6,80,7,"w"],[2.6,82.4,5.6,"w"],[3.8,84.6,7.6,"w"],[5,87,6.2,"w"],[8,92,7,"w"]]}),
+    f(H,1,80,8,"o",{k:[[0,78,8,"w"],[2,82.2,5.8,"w"],[2.8,84,7.2,"t"],[3.1,84.4,8.8,"l"],[8,84.4,8.8,"l"]],grauAb:3.1,jetzt:"Tritt daneben: im Wasser, raus."}),
+    f(G,0,96,7,"o",{k:[[0,94,7,"w"],[5.4,104.2,6.8,"t"],[5.8,102.6,7.4,"l"],[8,102.6,7.4,"l"]],jetzt:"Zu spät gesehen: der Rollstein räumt ihn ab."})]},
+  zonen:[{x:4.6,y:9.4,w:4.4,h:4,f:"#3a2c1c",al:.9,t:"Schlammgrube"},{x:11,y:0,w:5,h:14,f:"#2a5a7c",al:.75,t:"Wassergraben"}],kreise:[{x:26.5,y:7,r:3,f:"#ff6058",al:.14}],
+  arm:{x:26.5,y:7,r:2.8,u:.5},
+  props:[B(11,6,5,2,.35,C.holz,"Wackelbrücke"),B(19.6,1,.8,3.6,2.6,C.hell,"Tür: Papier",{bis:5.2}),B(19.6,5.2,.8,3.6,2.6,C.stein,"Tür: Mauer"),B(19.6,9.4,.8,3.6,2.6,C.hell,"Tür: Netz"),Zy(26.5,7,.4,1.6,C.eisen,"Fegearm"),
+   B(23,10.8,2.2,2.2,1.4,C.holz,"Walze")],
+  fx:[{a:"stoss",x:13.4,y:6.8,t0:2.4,t1:2.9},{a:"platsch",x:13.6,y:9.2,t0:2.9,t1:3.8},{a:"stoss",x:19.4,y:7,t0:4.6,t1:5.1},{a:"fetzen",x:20,y:2.8,t0:5.2,t1:6},{a:"stoss",x:26.4,y:4.4,t0:7,t1:7.5}],
+  figs:[f(H,0,8,6.6,"o",{k:[[0,8,6.6,"w"],[2.2,13,6.7,"w"],[2.4,13,6.7,"a"],[2.9,13.2,6.7,"w"],[5.2,19.6,2.8,"w"],[7,26,4.2,"t"],[7.4,24.6,3.2,"l"],[8,24.6,3.2,"l"]],jetzt:"Stößt den Gegner von der Brücke, nimmt die Papiertür und läuft in den Fegearm."}),
+   f(G,1,9,7.4,"o",{k:[[0,9,7.4,"w"],[2.2,13.8,7.2,"w"],[2.4,13.8,7.2,"t"],[2.9,13.8,9.4,"l"],[8,13.8,9.4,"l"]],grauAb:2.9,jetzt:"Von der Brücke gestoßen: im Wasser, raus."}),
+   f(H,4,6.6,7,"o",{k:[[0,6.6,7,"w"],[3,12,7,"w"],[4.6,19,7,"w"],[4.7,19.2,7,"t"],[5.1,17.8,7.2,"l"],[6.6,17.8,7.2,"s"],[7,17.8,7.2,"w"],[8,18.6,10.4,"w"]],jetzt:"Wählt die falsche Tür: die Mauer gibt nicht nach."}),
+   f(G,4,7.4,6.2,"o",{k:[[0,7.4,6.2,"w"],[3.4,12,6.6,"w"],[4.6,15.8,6.6,"w"],[6.4,19.6,2.8,"w"],[8,23.4,4.4,"w"]]}),
+   f(H,6,-33,5.6,"o",{k:[[0,-33,5.6,"s"],[4,-33,5.6,"w"],[8,-22,6.4,"w"]]}),f(G,3,-33,8.4,"o",{k:[[0,-33,8.4,"s"],[4,-33,8.4,"w"],[8,-22.4,7.4,"w"]]}),f(H,8,-32,7,"o",{k:[[0,-32,7,"s"],[4,-32,7,"w"],[8,-21,6.9,"w"]]}),f(G,7,-32,9.6,"o",{k:[[0,-32,9.6,"s"],[4,-32,9.6,"w"],[8,-23,8,"w"]]}),schiri(23.5,1.6)]}},
+
+{id:"staffel",nr:9,n:"Staffel",w:4,st:"Umbauen",neu:"Die Wechselzone wird zur Kontaktzone",feld:[100,56],mass:"100 × 56 Kacheln (Runde rund 220 m), eine Ebene",bo:"rasen",R:[8,10],V:[1,2],
+ kurz:"Eine <b>lange Runde</b> mit vier Wechselzonen, viel größer als der Schirm; die Regie fährt mit und zoomt in den Wechsel. <b>Im Wechsel wird es eng:</b> Gedränge, Übergabe stören, dem Gegner den Stab aus der Hand schlagen. In der Kurve wird innen abgedrängt.",
+ var:["Staffel (jeder ein Bein)","Freie Staffel (das Team wählt, wann gewechselt wird; Vorschlag)"],
+ mx:[["Speed",24,"Abschnittstempo"],["Stamina",16,"Tempo bis zum Wechsel"],["Spirit",16,"eingespielte Übergabe"],["Awareness",12,"Ablaufmarke treffen"],["Charisma",10,"Schlussläufer, Anfeuern"],["Dexterity",8,"Stab sicher, Kurve"]],
+ weg:["Tempo","Wechsel: Spirit, Awareness, Dexterity"],kon:"Stab aus der Hand geschlagen: er liegt auf der Bahn, der Läufer muss zurück",
+ req:"Stab, Wechselzonen-Aufkleber, Kurvenbande, Rundenglocke, Innenraum-Zelt",
+ ani:"Bestand · Greifen (Wunsch)",ris:["gering","rho 0,91. Dauer über die Rundenzahl."],
+ bleibt:"Übergabe, Kurve, Marke und Zug. Fliegt: Oval-Boden, Linienposition.",
+ sieht:[[50,2.4,"Wechselzone: Heim übergibt sauber im Lauf"],[52.2,4.6,"Dem Gast wird der Stab aus der Hand geschlagen, er liegt auf der Bahn"],[66,5.6,"Kurve: die Kamera fährt mit dem neuen Läufer"],[46,9,"Die Nächsten warten am Zelt; die anderen Zonen liegen außerhalb des Bildes (Karte)"]],
+ sz:{oval:OVAL,rand:3.4,karte:1,regie:[{t0:0,art:"Verfolgerfahrt",z:"mittel",auf:{f:0},grund:"Fährt mit dem Heimläufer durch die Kurve auf die Wechselzone zu. Die Runde ist viel größer als der Schirm."},
+   {t0:2.1,art:"Nahaufnahme",z:"nah",auf:{p:[51,3.4]},grund:"Wechsel: Übergabe und der Schlag auf den Stab, eine Stufe näher."},
+   {t0:4.2,art:"Verfolgerfahrt",z:"mittel",auf:{f:1},grund:"Heim ist weg: die Kamera fährt mit in die Kurve.",pip:{auf:{f:2},n:1,titel:"Kleines Fenster: Gast hebt den Stab auf"}}],
+  zonen:[{x:46,y:.6,w:9,h:5.6,f:"#f0c35a",al:.28,t:"Wechselzone 1"},{x:46,y:49.8,w:9,h:5.6,f:"#f0c35a",al:.28,t:"Wechselzone 3"},{x:1,y:24,w:5.6,h:8,f:"#f0c35a",al:.28,t:"Zone 4"},{x:93.4,y:24,w:5.6,h:8,f:"#f0c35a",al:.28,t:"Zone 2"}],
+  props:[B(46,9,5,3.4,2.2,C.stoff,"Zelt"),Zy(56,9,.3,1.6,C.gold,"Rundenglocke"),Zy(51.4,4.2,.1,.08,C.hell,"Stab",{ab:2.9,bis:5.6}),B(40,22,20,12,.3,C.gruen,"Innenraum"),B(70,-2.4,8,1.2,.8,C.holz,"Bank")],
+  fx:[{a:"stoss",x:51.2,y:3.9,t0:2.7,t1:3.2}],
+  figs:[f(H,3,0,0,"o",{k:[...ovalKeys(OVAL,.69,.742,2.2,0,2.2),[2.6,51,3.2,"s","o"],[8,51.6,3.4,"s","o"]],jetzt:"Bringt den Stab in die Zone und übergibt im Lauf."}),
+   f(H,8,49.4,3,"o",{k:[[0,49.4,3,"s"],[1.8,49.4,3,"w"],[2.4,50.8,3,"w"],...ovalKeys(OVAL,.762,.87,2.2,2.6,8)],jetzt:"Übernimmt sauber und geht in die Kurve."}),
+   f(G,1,0,0,"o",{k:[...ovalKeys(OVAL,.68,.738,3.6,0,2.4),[2.7,51,4.1,"t"],[3.1,51.8,4.2,"s","w"],[4,51.8,4.2,"w"],[5,51.4,4.2,"s","w"],[5.6,51.4,4.2,"s","o"],[8,52.6,4.1,"s","o"]],jetzt:"Stab weg: jemand hat ihn ihm aus der Hand geschlagen. Zurück, aufheben."}),
+   f(G,7,50.4,4.2,"o",{k:[[0,50.4,4.2,"s"],[5.6,50.4,4.2,"s"],[5.8,51.2,4.1,"w"],...ovalKeys(OVAL,.764,.80,3.6,6,8)]}),
+   f(H,6,52.6,3.6,"w",{k:[[0,52.6,3.6,"s","w"],[2.4,52.4,3.6,"w"],[2.7,51.5,3.9,"a","w"],[3.2,52.6,3.2,"s","w"],[8,52.6,3.2,"s","w"]],jetzt:"Steht nach seinem Bein noch in der Zone und schlägt dem Gegner den Stab weg (Dreck)."}),
+   f(H,0,47,8,"o"),f(H,4,45.4,9.4,"o"),f(G,4,53.6,8.6,"w"),f(G,3,54.8,9.8,"w"),
+   f(H,1,95.6,27,"s"),f(G,5,96.6,29,"s"),f(H,5,49,52,"w"),f(G,8,51,53,"w"),schiri(46,6.8)]}},
+
+{id:"climbing",nr:10,n:"Climbing",w:4,st:"Umbauen",neu:"Die Wand steht auf der Diagonale",feld:[14,14],mass:"Boden 14 × 14 Kacheln, Wand 20 breit × 34 hoch",bo:"stein",R:[8,12],V:[2,3],extra:[50,75],
+ kurz:"Die Wand steht <b>entlang der Diagonale der Raute</b>, erscheint deshalb frontal und bleibt Iso-richtig; die Wand-Kulissen vom 07.12. bleiben nutzbar. Dreck: am Bein ziehen, auf die Finger treten, Steine werfen, Seil kappen.",
+ var:["Speed-Duell Kopf an Kopf","Lead (wer am höchsten kommt)"],
+ mx:[["Stamina",26,"Kraftbudget"],["Determination",16,"schwerer Zug gelingt"],["Speed",12,"Zugtempo"],["Dexterity",12,"Griffsicherheit"],["Health",10,"Sturz ins Seil wegstecken"],["Power",8,"Herunterziehen"]],
+ weg:["Ausdauer","Technik und Mut: Dexterity, Speed, Power"],kon:"Herunterziehen am Bein: der Obere stürzt ins Seil und pendelt; ein Stein fällt auf den Verfolger",
+ req:"Matte, Sicherungspfosten, Seilrolle, Zuschauerbank, Gipfelglocke, Startpodest",
+ ani:"Klettern (Pflicht, eine Richtung: Rückenansicht)",ris:["gering","rho 0,81. Der Kern-Kontakt ersetzt nur das Ziehen."],
+ bleibt:"Canyon-Motor, Wand-Kulissen vom 07.12. Fliegt: Sonderkamera.",
+ sieht:[[8.2,-12.4,"Der Untere zieht den Oberen am Bein: Sturz ins Seil"],[13.6,-12,"Ein Stein löst sich und trifft den Verfolger"],[10,-32.6,"Gipfelglocke weit oben: wer sie schlägt, stoppt die Uhr"],[9.6,9.6,"Sicherer und Matten auf dem Iso-Boden vor der Wand"]],
+ sz:{rand:1,wand:{h:34},regie:[{t0:0,art:"Verfolgerfahrt",z:"mittel",auf:{k:1},grund:"Fährt mit dem Verfolger die Wand hinauf. Die Wand ist höher als der Schirm."},
+   {t0:2.6,art:"Nahaufnahme",z:"nah",auf:{k:0},grund:"Ziehen am Bein: eine Stufe näher."},
+   {t0:4.3,art:"Verfolgerfahrt",z:"mittel",auf:{k:3},schnitt:1,grund:"Schnitt zur zweiten Route: ein Stein löst sich.",pip:{auf:{p:[9.9,9.9]},n:1,titel:"Kleines Fenster: Sicherer am Boden"}},
+   {t0:6.2,art:"Verfolgerfahrt",z:"mittel",auf:{k:2},schnitt:1,grund:"Schwenk nach oben: der Führende unter der Gipfelglocke."}],zonen:[{x:5.2,y:9.2,w:2.6,h:2.6,f:"#3c5f86",al:.7,t:"Matte"},{x:9.6,y:4.8,w:2.6,h:2.6,f:"#8f3a34",al:.7,t:"Matte"}],
+  props:[Zy(7.4,11.2,.2,1.2,C.eisen,"Sicherung"),Zy(11.8,6.8,.2,1.2,C.eisen,""),B(9.8,13,3.4,.8,.6,C.holz,"Zuschauerbank"),B(13,9.8,.8,3.4,.6,C.holz,"")],
+  kletterer:[{t:H,i:4,k:[[0,8.4,9,"c"],[3,8.4,13.2,"c"],[3.4,8.4,13,"f"],[4.2,8.8,9,"h"],[6,8.4,9.4,"c"],[8,8.4,11,"c"]],n:"wird am Bein gezogen"},
+   {t:G,i:1,k:[[0,8,7.4,"c"],[2.8,8,11.4,"c"],[3.2,8,11.6,"z"],[3.8,8,11.8,"c"],[8,8.2,16.6,"c"]],n:"zieht den Oberen herunter"},
+   {t:H,i:0,k:[[0,11.4,24,"c"],[8,10.6,31.6,"c"]]},{t:G,i:4,k:[[0,13.8,8,"c"],[4.6,13.8,12,"c"],[4.8,13.8,11.8,"f"],[5.6,14.2,8.6,"h"],[8,13.8,9.6,"c"]]},
+   {t:G,i:7,k:[[0,15.4,12,"c"],[8,15.2,16.4,"c"]]}],
+  stein:[13.9,18.5,3.6,4.8,12.2],
+  figs:[f(H,6,8,11.9,"n"),f(G,5,12.4,7.5,"n"),f(H,2,11,12.4,"n"),f(G,2,12.4,11,"n"),schiri(9.9,9.9,"n")]}},
+
+{id:"time-trial",nr:11,n:"Zeitfahren",w:4,st:"Umbauen",neu:"Etappen mit Höhenprofil, wie eine Tour zu Fuß",feld:[64,44],mass:"64 × 44 Kacheln, drei Höhenstufen (0, +2, +4 m) und eine Schlucht",bo:"wiese",R:[18,28],V:[2,3],
+ kurz:"Wie eine <b>Tour-Etappe zu Fuß</b>: verschiedene Strecken mit <b>Höhenprofil</b>. Der Anstieg kostet Stamina und Power, die Abfahrt verlangt Dexterity und Mut. Start einzeln im 10-Sekunden-Abstand, abwechselnd Heim und Gast; wer eingeholt wird, macht die Tür zu.",
+ var:["Etappe je Spiel gezogen: Bergkurs, Talrunde, Küste, Stadt","Team-Zug (drei im Zug, Führungswechsel; Vorschlag)"],
+ mx:[["Dexterity",25,"Kurvenlinie, Abfahrt, Steg"],["Speed",22,"Tempo auf der Ebene"],["Intelligence",18,"Krafteinteilung vor dem Anstieg"],["Stamina",15,"Anstieg, zweite Hälfte"],["Awareness",12,"Gegner und Kante früh sehen"],["Power",5,"Steilstück"]],
+ weg:["Linie und Tempo","der kluge Kletterer: Intelligence, Stamina"],kon:"Nur beim Einholen: der Langsame macht die Tür zu, der Schnelle wird in der Engstelle abgedrängt",
+ req:"Startrampe, Zeitmesstor, Felsen, Brücke, Geländer, Heuballen, Wegweiser, Fahnen, Zuschauergruppen am Anstieg · Höhen-Baukasten aus dem Katalog",
+ ani:"Bestand · Rempeln beim Überholen",ris:["mittel","rho heute 0,94. Höhen und Einholen bringen Streuung, es zählt aber nur die Zeit. Jede Etappe wird einzeln abgenommen."],
+ bleibt:"Kurvenmodell, Gelände (gelaendeFaktor, Zehrfaktor), Messpunkte, Höhenprofil. Fliegt: Seitenansicht.",
+ sieht:[[30,7,"Anstieg zur Hochebene: +4 m, hier entscheidet Stamina"],[57,18,"Abfahrt: schnell und riskant, Dexterity hält die Linie"],[24,38,"Engstelle: der Eingeholte macht die Tür zu"],[16,38,"Brücke über die Schlucht"]],
+ sz:{rand:2,offen:1,karte:1,gelaende:GEL,etappen:ETAPPEN,etappenName:{berg:"Bergkurs",tal:"Talrunde"},treff:[24,38],
+  regie:[{t0:0,art:"Totale",z:"weit",grund:"Streckenbild: das Gelände ist viel größer als der Schirm, Karte und Höhenprofil zeigen alle Läufer."},
+   {t0:1.4,art:"Verfolgerfahrt",z:"mittel",auf:{f:1},grund:"Fährt mit dem schnellsten Läufer mit: er holt auf.",pip:{auf:{f:3},n:1,titel:"Kleines Fenster: Führender auf der Strecke"}},
+   {t0:3.5,art:"Nahaufnahme",z:"nah",auf:{p:[24,38]},grund:"Einholen in der Engstelle: eine Stufe näher."},
+   {t0:5,art:"Verfolgerfahrt",z:"mittel",auf:{f:3},schnitt:1,grund:"Schnitt nach vorn: der Führende im Höhenprofil.",pip:{auf:{f:2},n:1,titel:"Kleines Fenster: der Teamkollege schließt auf"}}],
+  zonen:[{x:44,y:1.4,w:12,h:3,f:"#000000",al:0,t:"Hochebene +4"},{x:38,y:20,w:6,h:3,f:"#000000",al:0,t:"Mittelstufe +2"},{x:14,y:28,w:4,h:6,f:"#000000",al:0,t:"Schlucht"},{x:26,y:4.2,w:8,h:1.6,f:"#000000",al:0,t:"Anstieg"}],
+  props:[B(6.6,4.6,2,1,.8,C.holz,"Startrampe"),B(22.4,35.2,1.6,1.6,1.8,C.stein,"Engstelle"),B(22.4,39.4,1.6,1.6,1.8,C.stein,""),B(30,4.4,.4,.4,2.6,C.rot,"Zeitmesstor"),B(30,9.2,.4,.4,2.6,C.rot,""),
+   Zy(58.8,23,.6,.8,C.gold,"Heuballen"),Zy(59,24.6,.6,.8,C.gold,""),B(14,36.2,4,.2,.9,C.holz,"Brücke"),B(14,39.6,4,.2,.9,C.holz,""),Zy(40,5,.14,2.4,C.rot,"Fahne"),Zy(50,28.4,.14,2.4,C.blau,""),B(60,3,2.4,2.4,2,C.stein,"Fels"),B(2,40,2.6,2.2,1.6,C.stein,""),B(38,40,3,2,1.4,C.stein,"")],
+  fx:[{a:"stoss",x:24,y:38,t0:4,t1:4.6},{a:"staub",x:24.6,y:38.3,t0:4.2,t1:5}],
+  figs:[f(G,4,0,0,"o",{kurs:{ds:-.04,v:.08,st:[[3.9,4.4,"a"]]},jetzt:"Langsam unterwegs und eingeholt: macht die Tür zu, weil hinter ihm ein Teamkollege kommt."}),
+   f(H,3,0,0,"o",{kurs:{ds:-.105,v:.2,st:[[4,4.6,"t"]]},jetzt:"Schneller, will vorbei, wird in der Engstelle abgedrängt."}),
+   f(G,1,0,0,"o",{kurs:{ds:-.2,v:.19},jetzt:"Der Teamkollege: schließt auf, während vorn blockiert wird."}),
+   f(H,8,0,0,"o",{kurs:{ds:.42,v:.15},jetzt:"Führt auf der Strecke: Abfahrt von der Hochebene."}),f(G,7,0,0,"o",{kurs:{ds:.2,v:.15}}),f(H,0,0,0,"o",{kurs:{ds:.62,v:.14}}),schiri(21,33)]}},
+
+{id:"fechten",nr:12,n:"Fechten",w:5,st:"Umbauen",aus:1,neu:"Planke: ein Treffer tötet, Boden gewinnen",feld:[24,9],mass:"je Areal 24 × 9 Kacheln, fünf Areale hintereinander",bo:"abgrund",R:[6,8],V:[3,4],
+ kurz:"Variante nach Nidhogg: <b>Ein Treffer tötet</b>, der Getroffene kommt weiter hinten zurück. Wer den Gegner etwa dreimal zurückdrängt und dessen Ende erreicht, gewinnt. Dreck: Tritte, Sand in die Augen, Stoß von der Bahn.",
+ var:["Planche-Gefecht (Treffer zählen)","Planke (durch die Areale bis zur gegnerischen Seite)"],
+ mx:[["Torment",25,"Finte, böser Stich"],["Dexterity",20,"Parade und Riposte"],["Speed",16,"Ausfall, Vorrücken"],["Awareness",15,"Finte durchschauen"],["Power",10,"Bindung, Körperstoß"],["Determination",6,"an der Kante stehen"]],
+ weg:["Angriff: Torment, Speed","Konter: Dexterity, Awareness"],kon:"Stich mit Tod, Sand in die Augen, Gegenstoß; der Sieger rückt vor",
+ req:"Planken-Segment und -Ende, Abgrundkante, Trefferlampen, Waffenständer, Kampfrichtertisch",
+ ani:"Bestand (Angriff, Tod) · Abwehr, Ausweichen (Wunsch)",ris:["mittel","rho 0,82, kleiner Puffer. Die Planke verstärkt die Führung: auf Comebacks achten, kein Gummiband."],
+ bleibt:"Treffertreppe, Perioden. Fliegt: Bühnenbild, Nahansicht-Regie.",
+ sieht:[[12.4,4.5,"Ausfall: ein Treffer tötet, mit Blut"],[16,4.5,"Der Sieger rückt vor, der Nächste kommt ihm entgegen"],[17.6,3.2,"Sand in die Augen (Dreck), dann der Gegenstoß"],[22.6,4.5,"Gegnerisches Ende: wer es erreicht, gewinnt"]],
+ hud:{sh:"2",sg:"1",uhr:"0:52",fmt:"Planke · Areal 3 von 5",ab:"Boden Heim <b>+4 m</b> · Zurückgedrängt <b>2 : 1</b> · noch <b>ein Areal</b> bis zum Ende",turm:"Treffer (plus/minus)",
+  komm:["VEX","Kabine","Sand in die Augen. Wie originell. Immerhin hat er vorher gefragt, ob es weh tut. Nein, hat er nicht."]},
+ sz:{rand:2.6,zonen:[{x:0,y:2.8,w:24,h:3.4,f:"#7a5330",al:1},{x:0,y:2.8,w:2.4,h:3.4,f:"#F2A03D",al:.45,t:"Ende Heim"},{x:21.6,y:2.8,w:2.4,h:3.4,f:"#45B0C9",al:.45,t:"Ende Gast"}],
+  linien:[[4.8,2.8,4.8,6.2,"rgba(0,0,0,.3)"],[9.6,2.8,9.6,6.2,"rgba(0,0,0,.3)"],[14.4,2.8,14.4,6.2,"rgba(0,0,0,.3)"],[19.2,2.8,19.2,6.2,"rgba(0,0,0,.3)"]],
+  front:[[0,12],[2,12.6],[4.4,16.6],[5.6,16.6],[6.6,15.4],[8,15.4]],
+  props:[Zy(6,2.3,.16,1.8,C.feuer,"Fackel"),Zy(12,2.3,.16,1.8,C.feuer,""),Zy(18,2.3,.16,1.8,C.feuer,""),Zy(6,6.7,.16,1.8,C.feuer,""),Zy(12,6.7,.16,1.8,C.feuer,""),Zy(18,6.7,.16,1.8,C.feuer,""),
+   B(-.2,1.8,.5,.5,2.4,C.rot,"Trefferlampe"),B(23.7,1.8,.5,.5,2.4,C.blau,"Trefferlampe"),B(10.6,.2,2.8,1.4,.5,C.dunkel,"Kampfrichter"),B(1.4,7,1.6,.7,1.4,C.eisen,"Waffenständer")],
+  fx:[{a:"stoss",x:12.6,y:4.4,t0:1.7,t1:2.2},{a:"blut",x:13.2,y:4.6,t0:1.8,t1:4},{a:"staub",x:17,y:4.3,t0:4.5,t1:5.3},{a:"stoss",x:16.6,y:4.4,t0:5.5,t1:6},{a:"blut",x:16.2,y:4.6,t0:5.6,t1:8},{a:"pfiff",x:12.6,y:1.4,t0:4.7,t1:5.5}],
+  figs:[f(H,8,10.6,4.5,"o",{k:[[0,10.6,4.5,"w"],[1.4,11.8,4.5,"a"],[2.2,11.8,4.5,"s"],[2.6,11.8,4.5,"w"],[4.4,16,4.5,"s"],[4.6,16,4.5,"t"],[5.5,16,4.5,"t"],[5.7,16,4.5,"d"],[8,16,4.5,"d"]],jetzt:"Trifft, rückt vor, bekommt Sand in die Augen und fällt selbst."}),
+   f(G,3,14.2,4.5,"w",{k:[[0,14.2,4.5,"w"],[1.4,13.2,4.5,"s","w"],[1.8,13.2,4.5,"d"],[4,13.2,4.5,"d"]],bis:4.2,jetzt:"Getroffen: ein Treffer tötet. Er kommt weiter hinten zurück."}),
+   f(G,1,22.6,4.5,"w",{k:[[0,22.6,4.5,"s","w"],[2.2,22.6,4.5,"w"],[4.4,17.4,4.5,"a","w"],[5,17.4,4.5,"s","w"],[5.4,17.2,4.5,"a","w"],[6,17.2,4.5,"s","w"],[6.6,17.2,4.5,"w"],[8,15.4,4.5,"w"]],jetzt:"Der Nächste: wirft Sand (Verwarnung), sticht und gewinnt den Boden zurück."}),
+   f(H,3,.9,3.6,"o",{k:[[0,.9,3.6,"s"],[6,.9,3.6,"w"],[8,5.4,4.5,"w"]]}),f(H,4,1.4,5.2,"o"),f(G,7,23,3.6,"w"),f(G,5,23.2,5.3,"w"),schiri(12,.9)]}},
+
+{id:"tennis",nr:13,n:"Tennis",w:5,st:"Umbauen",neu:"Zwei Plätze gleichzeitig, echter Ball",feld:[26,25],mass:"26 × 25 Kacheln, zwei Plätze",bo:"hart",R:[7,9],V:[3,4],
+ kurz:"Der Ball ist ein <b>Geschoss mit Flugbogen und Schatten</b>, die Spieler laufen wirklich. Zwei Plätze gleichzeitig. Dreck: Schuss auf den Körper, Beschimpfungen, zerschmetterte und geworfene Schläger.",
+ var:["Einzel (Solo, Tiebreak je Slot)","Doppel (Team, Spiele werden summiert)"],
+ mx:[["Intelligence",22,"Schlagwahl, Platzierung"],["Awareness",20,"steht früher richtig"],["Spirit",18,"große Punkte, Aufholen"],["Stamina",12,"lange Ballwechsel"],["Dexterity",12,"Präzision, Stopp"],["Determination",6,"erläuft den Ball"]],
+ weg:["Kopf: Intelligence, Awareness","Kampf: Spirit, Stamina, Determination"],kon:"Kein Körperkontakt über das Netz: Schuss auf den Körper trifft; Wut: der Schläger fliegt",
+ req:"Netz, Pfosten, Hochstuhl, Bank, Ballkorb, Anzeigetafel, Ball, Schläger (Handrequisit und Wurf)",
+ ani:"Bestand (Schlag mit Schläger als Handrequisit)",ris:["mittel","rho 0,82. Zwei Plätze brauchen saubere Regie (kleines Fenster)."],
+ bleibt:"Aufschlag und Druck-Runde. Fliegt: Bühnenbild, Platzgeometrie.",
+ sieht:[[13,5,"Ballwechsel: Flugbogen und Schatten, die Spieler laufen zum Ball"],[19,5.6,"Schuss auf den Körper: Treffer"],[8,19,"Zweiter Platz: Punkt verloren, der Schläger fliegt"],[13,12.5,"Stuhlschiedsrichter zwischen den Plätzen: Verwarnung"]],
+ sz:{rand:2.4,zonen:[{x:1,y:1,w:24,h:11,f:"#2f6b86",al:1},{x:1,y:13.5,w:24,h:11,f:"#2f6b86",al:1}],
+  linien:[[1,1,25,1],[1,12,25,12],[1,1,1,12],[25,1,25,12],[1,2.4,25,2.4],[1,10.6,25,10.6],[6.6,2.4,6.6,10.6],[19.4,2.4,19.4,10.6],[6.6,6.5,19.4,6.5],
+   [1,13.5,25,13.5],[1,24.5,25,24.5],[1,13.5,1,24.5],[25,13.5,25,24.5],[1,14.9,25,14.9],[1,23.1,25,23.1],[6.6,14.9,6.6,23.1],[19.4,14.9,19.4,23.1],[6.6,19,19.4,19]],
+  props:[B(12.9,.6,.2,11.8,1,C.hell,"Netz"),B(12.9,13.1,.2,11.8,1,C.hell,""),B(12.4,12.2,1.2,1,2.6,C.eisen,"Hochstuhl"),B(3,12.3,3,.8,.6,C.holz,"Bank"),B(20,12.3,3,.8,.6,C.holz,""),
+   Zy(7,19.6,.18,.1,C.gold,"Schläger",{k:[[0,6.4,19.6,-5],[5,6.4,19.6,-5],[5.05,6.4,19.6,1.2],[5.6,9,19.2,2.2],[6.2,11.4,18.8,0],[8,11.4,18.8,0]]})],
+  ball:[[0,4.6,6.4,1.2],[1.2,20,4,1.1,3.2],[2.4,5,8.4,1.1,3.2],[3.6,20.4,7.4,1.1,3],[4.8,5.2,5.4,1.1,3.2],[5.6,19.2,5.6,1.1,1.6],[6.2,20.6,6,.2],[8,21,6.2,.1]],
+  ball2:[[0,20.6,18,1.1],[1.4,6.2,20.6,1.1,3],[2.8,20.4,20.4,1.1,3],[4.2,3,22.6,.2,3],[8,2.4,23,.1]],
+  schlaeger:[0,1,2,3],
+  fx:[{a:"stoss",x:19.3,y:5.6,t0:5.6,t1:6.1},{a:"pfiff",x:13,y:12.6,t0:6.3,t1:7.2}],
+  figs:[f(H,8,4.2,6.4,"o",{k:[[0,4.2,6.4,"q"],[.4,4.2,6.4,"w"],[2.2,4.8,8.4,"q"],[2.7,4.8,8.4,"w"],[4.6,5,5.4,"q"],[5.1,5,5.4,"s"],[8,5,5.4,"s"]],jetzt:"Spielt den letzten Ball mit Absicht auf den Körper."}),
+   f(G,4,20.4,4,"w",{k:[[0,20.4,5,"w"],[1,20.4,4,"q","w"],[1.5,20.4,4,"w"],[3.4,20.6,7.4,"q","w"],[3.9,20.6,7.4,"w"],[5.4,19.4,5.6,"s","w"],[5.6,19.4,5.6,"t"],[6.2,19.9,5.7,"s","w"],[8,19.9,5.7,"s","w"]],jetzt:"Rückt ans Netz vor und bekommt den Ball auf den Körper."}),
+   f(H,0,6.2,20.4,"o",{k:[[0,6,19.4,"w"],[1.2,6.2,20.6,"q"],[1.7,6.2,20.6,"w"],[4,4.6,22,"s"],[4.4,4.6,22,"t"],[5,6.4,19.8,"q"],[5.5,6.4,19.8,"s"],[8,6.4,19.8,"s"]],jetzt:"Erläuft den Ball nicht mehr. Der Schläger fliegt, das gibt eine Verwarnung."}),
+   f(G,1,20.6,18,"w",{k:[[0,20.6,18,"q","w"],[.5,20.6,18,"w"],[2.6,20.4,20.4,"q","w"],[3.1,20.4,20.4,"s","w"],[8,20.4,20.4,"s","w"]]}),schiri(13,12.4)]}},
+
+{id:"breaking",nr:14,n:"Breaking",w:5,st:"Umbauen",neu:"Folterkeller mit zwei Plätzen",feld:[16,12],mass:"16 × 12 Kacheln, eine Ebene",bo:"kerker",R:[8,12],V:[3,4],
+ kurz:"Breaking ist Folter: zufügen, aushalten, wechseln, bis einer aufgibt. <b>Zwei Folterplätze gleichzeitig</b>, das Gerät bewegt sich, das Opfer zuckt, Blut spritzt, das Publikum leidet mit oder johlt. Die Glocke ist die Aufgabe.",
+ var:["Tag-Team (jeder kommt dran)","Gauntlet (Sieger bleibt)"],
+ mx:[["Will",28,"Aushalten je Stufe"],["Torment",22,"Stufe steigt schneller"],["Health",18,"Verletzungsgrenze"],["Power",10,"Kurbel, Gewicht"],["Determination",10,"fängt sich vor der Aufgabe"],["Stamina",8,"lange Gänge"]],
+ weg:["Aushalten: Will, Health","Zufügen: Torment, Power"],kon:"Der Kontakt ist der Sport: Kurbel an der Streckbank, Kippstuhl ins Wasser, das Opfer zuckt, Aufgabe an der Glocke",
+ req:"Streckbank, Kippstuhl mit Wasserfass, Esse mit Brandeisen, Kurbelrad, Aufgabe-Glocke, Kerkergitter, Kettenwand",
+ ani:"Sitzen/Liegen mit Handlung (Pflicht) · Treffer als Zucken",ris:["mittel","rho 0,83 mit kleinem Puffer. Zwei Plätze halten die Ereigniszahl bei halber Dauer je Gang."],
+ bleibt:"Tag-Team und Gauntlet (43-01). Fliegt: Cypher-Bühne, Geräte in Seitenansicht.",
+ sieht:[[4.6,4.4,"Streckbank: Heim kurbelt, das Opfer zuckt, Blut spritzt"],[11.2,7.2,"Kippstuhl: Gast taucht das Opfer ins Wasserfass"],[8,6,"Aufgabe-Glocke: wer sie schlägt, verliert den Gang"],[13.8,2.2,"Der Schiedsrichter bricht bei Verletzung ab"]],
+ sz:{rand:2.4,kreise:[{x:4.6,y:4.6,r:2.6,f:"#F2A03D",al:.12},{x:11.4,y:7.4,r:2.6,f:"#45B0C9",al:.12}],
+  rad:{x:2.6,y:4.4},
+  props:[B(3.4,3.8,2.6,1.2,.8,C.holz,"Streckbank"),Zy(2.6,4.4,.5,1.1,C.eisen,"Kurbelrad"),B(10.6,6.8,1.2,1.2,1.3,C.holz,"Kippstuhl"),Zy(12.4,7.4,.6,1,C.holz,"Wasserfass"),Zy(8,6,.3,1.8,C.gold,"Glocke"),
+   B(6,.2,4,.3,2.6,C.eisen,"Kerkergitter"),B(.2,8,.3,3,2.4,C.eisen,"Kettenwand"),Zy(14,9.6,.6,.9,C.feuer,"Esse")],
+  fx:[{a:"blut",x:4.8,y:4.9,t0:1.4,t1:8},{a:"stoss",x:4.7,y:4.3,t0:1.2,t1:1.6},{a:"stoss",x:4.7,y:4.3,t0:3,t1:3.4},{a:"platsch",x:12.2,y:7.4,t0:2,t1:2.8},{a:"platsch",x:12.2,y:7.4,t0:4.4,t1:5.2},{a:"knall",x:8,y:6,t0:6.7,t1:7.3}],
+  figs:[f(G,3,4.7,4.1,"s",{z:.8,k:[[0,4.7,4.1,"L"],[1.2,4.7,4.1,"Z"],[2,4.7,4.1,"L"],[3,4.7,4.1,"Z"],[3.8,4.7,4.1,"L"],[8,4.7,4.1,"L"]],jetzt:"Auf der Streckbank: hält aus. Der Willensbalken steht in der Einblendung, nicht über dem Kopf."}),
+   f(H,6,2.2,5.4,"o",{k:[[0,2.2,5.4,"a"],[8,2.2,5.4,"a"]],jetzt:"Folterer: dreht das Kurbelrad Stufe um Stufe weiter."}),
+   f(H,1,11.2,7.2,"s",{k:[[0,11.2,7.2,"s","s",.5],[1.8,11.6,7.3,"t","s",.1],[2.8,11.2,7.2,"s","s",.5],[4.2,11.6,7.3,"t","s",.1],[5.2,11.2,7.2,"s","s",.5],[5.8,11.2,7.2,"w","w",0],[6.7,8.6,6.2,"a","w",0],[7.3,8.6,6.2,"s","w",0],[8,8.6,6.2,"s","w",0]],jetzt:"Zweimal untergetaucht, dann zur Glocke: Aufgabe. Der Nächste ist dran."}),
+   f(G,4,13.2,8.6,"w",{k:[[0,13.2,8.6,"s","w"],[1.6,13.2,8.6,"a","w"],[2.6,13.2,8.6,"s","w"],[4,13.2,8.6,"a","w"],[5,13.2,8.6,"s","w"],[8,13.2,8.6,"s","w"]],jetzt:"Folterer: kippt den Stuhl ins Wasserfass."}),
+   f(H,3,1.6,9.6,"o"),f(H,8,3,10.6,"o",{k:[[0,3,10.6,"s"],[7,3,10.6,"w"],[8,5.4,9.2,"w"]]}),f(G,7,13.6,3.4,"w"),f(G,1,14.8,5,"w"),schiri(13.6,1.6)]}},
+
+{id:"wettessen",nr:17,n:"Wettessen",w:6,st:"Neu",neu:"Die Tafel als Kampfzone",feld:[20,12],mass:"20 × 12 Kacheln, eine Ebene",bo:"holz",R:[17,22],V:[4,5],
+ kurz:"Zwölf an einem Tisch, vier Gänge. <b>Das Essen lebt</b> (Würmer, Maden, Trollfüße) und steht in der Tischmitte: Es wird gegriffen, geklaut und unter dem Tisch getreten. Würgen gehört dazu. Wer an die Mauer stößt, läuft grün an.",
+ var:["Die Tafel (Team, 4 Gänge)","Höllenschärfe (Ausdauer-Duell, jede Runde schärfer)"],
+ mx:[["Will",26,"Schärfe und Ekel aushalten"],["Health",22,"Magen: Menge bis zur Mauer"],["Stamina",22,"Kautempo über vier Gänge"],["Determination",16,"nach der Mauer zurück"],["Intelligence",8,"Technik, Schüssel sichern"],["Torment",6,"stören, ekeln, klauen"]],
+ weg:["Fassungsvermögen: Health, Stamina","Härte im Kopf: Will, Determination"],kon:"Griff über den Tisch: Bissen geklaut; Tritt unter dem Tisch; Würgen über dem Eimer",
+ req:"Tafel, Bänke, zehn Speisen (lebend, zwei Bilder), Tellerstapel, Krug, Eimer, Servierwagen, Küchenluke, Zählbrett",
+ ani:"Sitzen/Essen (Pflicht, zwei Richtungen)",ris:["mittel","Kontakt bringt Streuung. Vier Gewichte tragen 86 von 100, das hilft der Pp-Zahl."],
+ bleibt:"Menü, Mauer und Haltung als Rechenkern. Fliegt: Bühnenbild, Zonenbild.",
+ sieht:[[10,6,"Schüsseln in der Tischmitte: das Essen bewegt sich"],[9,5.2,"Griff über den Tisch: Bissen vom Teller des Gegenübers geklaut"],[13.4,7.6,"An der Mauer: grün, würgt über dem Eimer, setzt aus"],[4.2,6.7,"Tellerstapel wächst sichtbar"],[17.6,6,"Schiedsrichter am Tischkopf: Treten gibt eine Verwarnung"]],
+ sz:{rand:2.6,wuermer:[[8,6],[10,6],[12,6]],
+  props:[B(3,5.2,14,1.6,.9,C.holz,"Tafel"),B(3.4,4.3,13.2,.5,.45,C.dunkel,"Bank"),B(3.4,7.2,13.2,.5,.45,C.dunkel,""),B(.6,5.3,1.6,1.2,1,C.eisen,"Servierwagen",{k:[[0,-1.6,5.3,0],[1.6,.9,5.3,0],[8,.9,5.3,0]]}),B(8,.2,4,.5,2.6,C.stein,"Küchenluke"),
+   Zy(8,6,.45,.3,C.gold,"Schüssel",{z:.9}),Zy(10,6,.45,.3,C.gold,"",{z:.9}),Zy(12,6,.45,.3,C.gold,"",{z:.9}),Zy(4.2,6.6,.22,.4,C.hell,"Tellerstapel",{z:.9}),Zy(4.2,6.6,.22,.7,C.hell,"",{z:.9,ab:3}),Zy(4.2,6.6,.22,1,C.hell,"",{z:.9,ab:6}),Zy(6.2,5.5,.22,.4,C.hell,"",{z:.9}),Zy(15.4,6.5,.22,.5,C.hell,"",{z:.9}),
+   Zy(14.4,8.6,.3,.5,C.eisen,"Eimer"),B(17.8,3,1.6,.3,2,C.dunkel,"Zählbrett")],
+  fx:[{a:"stoss",x:9,y:6.6,t0:2.3,t1:2.8},{a:"stoss",x:6.8,y:6,t0:4.2,t1:4.6},{a:"pfiff",x:17.4,y:5.8,t0:4.5,t1:5.3},{a:"gruen",x:14,y:8.6,t0:5.6,t1:8}],
+  figs:[...[4.6,6.8,9,11.2,13.4,15.6].map((x,i)=>f(H,[0,1,4,6,8,3][i],x,4.3,"s",i===2?{k:[[0,x,4.3,"e","s"],[1.8,x,4.3,"w","s"],[2.3,x,5,"a","s"],[2.8,x,5,"s","s"],[3.2,x,4.3,"e","s"],[8,x,4.3,"e","s"]],jetzt:"Greift über den Tisch und klaut dem Gegenüber den Bissen (erlaubt)."}:{k:[[0,x,4.3,"e","s"],[8,x,4.3,"e","s"]]})),
+   ...[4.6,6.8,9,11.2,13.4,15.6].map((x,i)=>f(G,[0,1,4,3,7,5][i],x,8.1,"n",i===2?{k:[[0,x,8.1,"e","n"],[2.3,x,8.1,"t","n"],[2.9,x,8.1,"e","n"],[8,x,8.1,"e","n"]],jetzt:"Bissen weg. Er merkt sich, wer es war."}:i===4?{k:[[0,x,8.1,"e","n"],[5.2,x,8.1,"t","n"],[5.6,x+.6,8.5,"L","o"],[8,x+.6,8.5,"L","o"]],gruenAb:5.2,jetzt:"An der Mauer: grün, würgt, setzt aus. Determination entscheidet, ob er zurückkommt."}:i===1?{k:[[0,x,8.1,"e","n"],[4.2,x,8.1,"a","n"],[4.6,x,8.1,"e","n"],[8,x,8.1,"e","n"]],jetzt:"Tritt unter dem Tisch zu. Der Schiedsrichter hat es gesehen."}:{k:[[0,x,8.1,"e","n"],[8,x,8.1,"e","n"]]})),schiri(17.6,6,"w")]}},
+
+{id:"showcase",nr:18,n:"Showcase",w:6,st:"Neu",neu:"Bühnen-Battle mit Sabotage",feld:[20,14],mass:"20 × 14 Kacheln, Bühne +1 über dem Saal",bo:"buehne",R:[13,18],V:[4,6],
+ kurz:"Zwei Acts <b>gleichzeitig</b> auf einer geteilten Bühne. Die Publikumsgunst ist ein Tauziehen. Mitspieler in den Kulissen sind Ensemble oder Saboteure. Fliegen Tomaten, läuft es schlecht; fliegen <b>Unterhosen</b>, war es richtig gut. Erwischt die Jury den Saboteur, wird <b>er</b> bestraft; Punkte bleiben.",
+ var:["Bühnen-Battle (Team, Jury 1 bis 10)","Casting (Solo, Buzzer: weiter oder raus)"],
+ mx:[["Charisma",27,"Gunst je Sekunde"],["Spirit",16,"Ensemble verstärkt den Act"],["Determination",14,"nach der Panne weiter"],["Power",11,"Kraftakt"],["Intelligence",10,"Trick, Sabotage durchschauen"],["Dexterity",9,"Akrobatik"]],
+ weg:["der Star: Charisma","Ensemble und Nummer: Spirit, Determination, Power"],kon:"Sabotage: der Sandsack fällt auf den Act; Jury zeigt dem Saboteur Gelb, er muss von der Bühne",
+ req:"Bühnenkante, Laufsteg, Vorhang, Jurypult mit Buzzer, Scheinwerferbrücke, Falltür, Kulissenwände, Sandsack, Nebelmaschine, Tomaten, Unterhosen",
+ ani:"Bestand (Angriff als Nummer) · Jubel als Schlusspose (Wunsch)",ris:["mittel","Charisma 27 ist leicht sichtbar. Sabotage darf stören, nicht entscheiden."],
+ bleibt:"Die sechs Act-Arten als Ausgangsliste. Fliegt: Talentshow-Gerüst, Bühnenbild.",
+ sieht:[[6,4,"Act Heim: die Nummer läuft, das Ensemble steht dahinter"],[14,4,"Act Gast: der Sandsack trifft, er spielt weiter (Determination)"],[17.4,1.4,"Saboteur am Seilzug: die Jury sieht ihn, Gelb, er muss runter"],[10,8.9,"Gunst-Balken: das Publikum als Tauziehen"],[5,7.4,"Unterhosen fliegen auf die Bühne: es war richtig gut"]],
+ sz:{rand:2.4,zonen:[{x:0,y:0,w:20,h:8,f:"#7a5330",al:1},{x:8,y:8,w:4,h:4,f:"#7a5330",al:1},{x:0,y:0,w:10,h:8,f:"#F2A03D",al:.12},{x:10,y:0,w:10,h:8,f:"#45B0C9",al:.12}],
+  linien:[[10,0,10,8,"rgba(244,230,196,.5)"]],
+  props:[B(0,-.1,9.6,.3,3.6,C.rot,"Vorhang"),B(10.4,-.1,9.6,.3,3.6,C.rot,""),B(-.1,1,.3,5,3,C.stoff,"Kulisse"),B(19.8,1,.3,5,3,C.stoff,"Kulisse"),B(7.5,12.4,5,1.1,1,C.dunkel,"Jurypult"),
+   Zy(14,4.2,.4,.7,C.gold,"Sandsack",{k:[[0,14,4.2,3.6],[3.8,14,4.2,3.6],[4.2,14,4.2,1.2],[4.5,14.8,4.6,0],[8,14.8,4.6,0]]}),B(2.2,6.6,1,.8,.6,C.eisen,"Nebelmaschine"),B(12.2,5.6,1.2,.9,1,C.stoff,"Zauberkiste")],
+  gunst:{x:4,y:8.5,w:12,v:[[0,.55],[4,.6],[4.6,.7],[6.5,.62],[8,.68]]},kegel:[[6,4,"#F2A03D"],[14,4,"#45B0C9"]],
+  wurf:[{t0:6.2,t1:7.2,von:[4,13],nach:[5,7.2],a:"hose"},{t0:6.5,t1:7.5,von:[7,13.4],nach:[6.8,6.4],a:"hose"},{t0:4.6,t1:5.4,von:[15,13],nach:[14.4,5],a:"tomate"}],
+  fx:[{a:"stoss",x:14,y:4,t0:4.2,t1:4.7},{a:"karte",x:17.4,y:1.4,t0:5.2,t1:6.6},{a:"knall",x:10,y:12.4,t0:5,t1:5.5}],
+  figs:[f(H,6,6,4,"s",{k:[[0,6,4,"a","s"],[8,6,4,"a","s"]],jetzt:"Der Act: Kraftnummer. Charisma zieht den Gunst-Balken."}),f(H,3,4,2.4,"s",{k:[[0,4,2.4,"s"],[2,4.6,2.4,"w"],[4,3.4,2.4,"w"],[6,4.6,2.4,"w"],[8,4,2.4,"w"]]}),f(H,8,8,2.4,"s",{k:[[0,8,2.4,"s"],[2,7.4,2.4,"w"],[4,8.6,2.4,"w"],[6,7.4,2.4,"w"],[8,8,2.4,"w"]]}),
+   f(G,7,14,4,"s",{k:[[0,14,4,"a","s"],[4.2,14,4,"t","s"],[4.8,14,4,"s","s"],[5.4,14,4,"a","s"],[8,14,4,"a","s"]],jetzt:"Vom Sandsack getroffen, schüttelt sich und spielt weiter."}),f(G,3,12.2,2.2,"s"),
+   f(H,4,18.6,3.4,"w",{k:[[0,18.6,3.4,"w"],[2.6,17.4,1.4,"s","w"],[3.4,17.4,1.4,"a","w"],[4.2,17.4,1.4,"s","w"],[6.6,17.4,1.4,"w"],[8,19.4,5.6,"w"]],jetzt:"Saboteur: kappt den Seilzug. Die Jury hat hingesehen: Gelb, runter von der Bühne."}),schiri(10,13.2,"n")]}},
+
+{id:"eiskunstlauf",nr:19,n:"Eiskunstlauf",w:6,st:"Umbauen",neu:"Eis-Duell: zwei Programme, eine Fläche",feld:[30,15],mass:"30 × 15 Kacheln, eine Ebene",bo:"eis",R:[4,6],V:[3,5],
+ kurz:"Heim und Gast sind <b>gleichzeitig auf dem Eis</b>. Der Platz ist knapp, die Anläufe kreuzen sich: ausweichen, durchziehen oder dem Gegner mit der Kufe in den Anlauf fahren. Punktrichter werten sofort, und nicht jeder ist unbestechlich.",
+ var:["Eis-Duell (Solo, 1 gegen 1)","Paarlauf (Duo, zwei Paare gleichzeitig)"],
+ mx:[["Charisma",28,"Ausdruck, Publikum"],["Dexterity",18,"saubere Landung"],["Spirit",16,"Erholung nach Sturz, Synchronität"],["Awareness",14,"Lücke auf dem Eis finden"],["Speed",10,"Anlauf, Sprunghöhe"],["Intelligence",8,"wann das Risiko-Element"]],
+ weg:["Ausdruck: Charisma, Spirit","Technik: Dexterity, Speed, Awareness"],kon:"Kufen-Attacke im Anlauf: Kollision, Sturz und Rutschen über das Eis, Pfiff",
+ req:"Jurytisch, Wertungstafeln, Blumen, Wartebank · Bande und Eis aus dem Katalog (wie Hockey)",
+ ani:"nichts Neues: Gleiten = Neigung, Pirouette = acht Standrichtungen, Sprung im Code",ris:["mittel","rho 0,88. Kollisionen selten halten (eine bis zwei je Spiel), Awareness entscheidet."],
+ bleibt:"Kür-Maschine und Sturzlogik. Fliegt: Duett-Bühnenbild, Eisbild.",
+ sieht:[[9,3.4,"Sprung: Höhe und Schatten, die Landung entscheidet"],[15.4,7.2,"Kufen-Attacke: der Gast fährt in den Anlauf, Sturz"],[8.2,10.6,"Pirouette aus acht Standrichtungen"],[15,-1.3,"Punktrichter ziehen die Tafeln sofort"]],
+ sz:{rand:4.2,bande:1,spur:[0,1],
+  props:[B(11,-1.9,8,1.2,.9,C.dunkel,"Jurytisch"),B(12.2,-1.4,.7,.2,.9,C.hell,"Tafel",{z:.9,ab:2.6}),B(14.6,-1.4,.7,.2,.9,C.hell,"",{z:.9,ab:2.8}),B(17,-1.4,.7,.2,.9,C.hell,"",{z:.9,ab:3}),B(22,-1.9,4,1,.7,C.holz,"Wartebank")],
+  fx:[{a:"stoss",x:15.4,y:7.1,t0:4.3,t1:4.8},{a:"staub",x:16.4,y:8,t0:4.5,t1:5.6},{a:"pfiff",x:24.6,y:3,t0:4.9,t1:5.8},{a:"stern",x:9.4,y:3.5,t0:2.3,t1:2.9}],
+  figs:[f(H,3,3,3,"o",{k:[[0,3,3,"g"],[1.6,7.6,3.2,"g","o",0],[2,8.6,3.4,"g","o",1.5],[2.4,9.6,3.6,"g","o",0],[3.4,12.6,5,"g"],[4.3,15.2,7,"t"],[4.7,16.6,8.2,"l"],[6.4,17.2,8.6,"l"],[6.8,17.2,8.6,"s"],[8,19,9.4,"g"]],jetzt:"Steht den Sprung, läuft die Schrittfolge an und wird im Anlauf abgeräumt."}),
+   f(G,1,27,12,"w",{k:[[0,27,12,"g"],[2.4,21,11,"g"],[4.2,15.9,7.5,"g"],[4.4,15.4,7.2,"a","w"],[4.8,14,7.6,"g"],[6,8.2,10.6,"p"],[8,8.2,10.6,"p"]],jetzt:"Fährt dem Gegner mit der Kufe in den Anlauf (Verwarnung), dann die Pirouette."}),
+   f(H,6,23.5,-1.3,"s",{grau:.4}),f(G,7,24.9,-1.3,"s",{grau:.4}),schiri(26,2,"w",{k:[[0,26,2,"s","w"],[4.8,26,2,"g"],[6,22,4.4,"s","w"],[8,22,4.4,"s","w"]]})]}},
+
+{id:"speed-schach",nr:20,n:"Speed-Schach",w:6,st:"Umbauen",neu:"Vorschlag: Lebendschach, das Brett ist der Boden",feld:[28,14],mass:"28 × 14 Kacheln, zwei Bretter",bo:"marmor",R:[14,16],V:[2,3],
+ kurz:"<b>Vorschlag:</b> Das Brett ist der Kachelboden, Steinfiguren ziehen und zertrümmern sich. Jeder Zug wird <b>wirklich gewählt</b> (kleiner Suchbaum, Güte aus der Eignung), nichts wird nachgespielt. Kein Körperkontakt: Dreck ist die Uhr herauszögern und den Gegner ablenken, bis er das Drücken vergisst.",
+ var:["Lebendschach-Blitz (Vorschlag)","Tandem: geschlagene Figuren wandern zum Partner (Vorschlag)"],
+ mx:[["Intelligence",28,"Zuggüte"],["Awareness",21,"Drohungen sehen"],["Determination",14,"schlechte Stellung halten"],["Will",14,"Nerven in der Zeitnot"],["Speed",10,"Zugtempo"],["Dexterity",7,"Uhr schlagen"]],
+ weg:["Rechnen: Intelligence, Awareness","die Uhr: Speed, Will, Determination"],kon:"Bewusst kein Körperkontakt. Sichtbar: Figur schlägt Figur, Ablenken am Brett, vergessene Uhr, Verwarnung",
+ req:"sechs Figurentypen in zwei Farben, Podest, Großuhr, Zugtafel · Brettkacheln aus dem Katalog",
+ ani:"nichts Neues (Geste = Angriff, Zeitnot = Treffer)",ris:["hoch","Kernrisiko: echte Zugwahl je Zug muss in Node und Browser gleich rechnen. Dauer höchstens 4:30 (3 Wellen, 40 s je Seite). Rückfall: Tischbrett in Nahaufnahme, gleiche Zugwahl."],
+ bleibt:"Die Uhr als dritter Spieler, Match über drei Partien. Fliegt: Bühnenbild, Mini-Brett, Schach-KI-Rand.",
+ sieht:[[7,5.5,"Zug mit Schlag: die Figur fährt übers Brett, die geschlagene zerbricht"],[14,7,"Großuhr: zwei Balken, die laufende Seite schrumpft"],[7,-.3,"Ablenken: der Gast gestikuliert, Heim vergisst die Uhr zu drücken"],[14,10.5,"Der Schiedsrichter verwarnt das Ablenken"]],
+ sz:{rand:3,bretter:[[1,1],[15,1]],uhr:{x:14,y:7},
+  props:[B(13.3,6,1.4,2,3,C.dunkel,"Großuhr"),B(6.3,13.2,1.4,1,.6,C.holz,"Podest"),B(6.3,-.4,1.4,1,.6,C.holz,"Podest"),B(20.3,13.2,1.4,1,.6,C.holz,""),B(20.3,-.4,1.4,1,.6,C.holz,""),
+   ...[[1.75,10.75,1],[3.25,10.75,1],[6.25,9.25,1],[9.25,10.75,1],[4.75,3.25,0],[7.75,1.75,0],[10.75,3.25,0],[2,1.75,0],
+       [16.5,10.5,1],[22.5,10.5,1],[21,6,1],[18,3,0],[21,3,0],[24,1.5,0],[25.5,4.5,0]].map(([x,y,w],i)=>Zy(x,y,.42,i%3===0?1.5:1.1,w?C.hell:C.dunkel,"")),
+   Zy(7.75,7.75,.42,1.3,C.hell,"Steinfigur",{k:[[0,7.75,7.75,0],[1.4,7.75,7.75,0],[2.4,9.25,4.75,0],[8,9.25,4.75,0]]}),Zy(9.25,4.75,.42,1.1,C.dunkel,"",{bis:2.4}),Zy(9.25,4.75,.6,.2,C.stein,"Trümmer",{ab:2.4,bis:5.5}),
+   Zy(19.5,9,.42,1.1,C.hell,"",{k:[[0,19.5,9,0],[4.6,19.5,9,0],[5.4,19.5,6,0],[8,19.5,6,0]]})],
+  fx:[{a:"stoss",x:9.25,y:4.75,t0:2.3,t1:2.9},{a:"karte",x:7,y:.2,t0:6.6,t1:8}],
+  blase:[[1,"…",3,6.4],[0,"?",4.4,6.4]],
+  figs:[f(H,2,7,13.6,"n",{z:.6,k:[[0,7,13.6,"s","n",.6],[1.2,7,13.6,"a","n",.6],[1.8,7,13.6,"s","n",.6],[8,7,13.6,"s","n",.6]],jetzt:"Zieht, schlägt, und vergisst dann die Uhr zu drücken, weil der Gegner ihn ablenkt."}),
+   f(G,7,7,0,"s",{z:.6,k:[[0,7,0,"s","s",.6],[3,7,0,"a","s",.6],[6.4,7,0,"s","s",.6],[8,7,0,"s","s",.6]],jetzt:"Lenkt ab: redet und gestikuliert, während die Uhr des Gegners läuft (Dreck ohne Körper)."}),
+   f(H,5,21,13.6,"n",{z:.6,k:[[0,21,13.6,"s","n",.6],[4.4,21,13.6,"a","n",.6],[5,21,13.6,"s","n",.6],[8,21,13.6,"s","n",.6]]}),f(G,2,21,0,"s",{z:.6}),
+   schiri(14,10.5,"n",{k:[[0,14,10.5,"s","n"],[4.6,14,10.5,"w"],[6.4,8.6,2,"s","n"],[8,8.6,2,"s","n"]]})]}},
+
+{id:"i-spy",nr:15,n:"I-Spy",w:6,st:"Portieren",neu:"Mystery-Fall im Iso-Raum",feld:[44,16],mass:"44 × 16 Kacheln je Fall (zwei bis drei Räume), eine Ebene",bo:"holz",R:[20,30],V:[2,3],
+ kurz:"Beide Teams lösen gleichzeitig einen <b>Mystery-Fall</b>. Verstecke verlangen Verschiedenes: Rätsel mit dem Kopf, Türen mit Gewalt. <b>Awareness und Intelligence entscheiden, welches Hindernis jemand angeht</b>: Der Dumme müht sich am Rätsel ab, statt die Tür einzutreten.",
+ var:["Durchsuchung (Team)","Fallakte (Solo, Duell je Slot)"],
+ mx:[["Intelligence",18,"Hinweise kombinieren, Rätsel"],["Torment",17,"stören und rauben"],["Spirit",13,"Hinweise im Team teilen"],["Will",12,"nach Nieten dranbleiben"],["Charisma",9,"Bluff: falsche Fährte"],["Dexterity",8,"Schloss knacken"]],
+ weg:["Kopf: Intelligence, Spirit","Räuber: Torment, Speed, Dexterity"],kon:"Tür eingetreten, Rempler an der Truhe mit Sturz, Fund aus der Hand gerissen",
+ req:"je Raum zehn Möbel und Fundorte: Werkbank, Regal, Truhe, Fass, Schrank, Tresor mit Rätsel, Tür, Kisten",
+ ani:"Bestand · Greifen (Wunsch)",ris:["hoch","rho 0,76, die knappste bestandene Zahl. Deshalb nur portieren. Power hat in der Matrix Gewicht 0: der Kraftweg liest Will und Determination."],
+ bleibt:"Knack-Motor V2, Raumwahl. Fliegt: gemalte Räume als Spielfeld, Teilnehmerbild.",
+ sieht:[[6.4,5.4,"Tür eingetreten: der schnelle Weg in die Kammer"],[4.8,12.4,"Rätsel am Tresor: einer müht sich zu lange ab"],[15.6,5,"Rempler an der Truhe: wer steht, öffnet"],[15,9.6,"Fund aus der Hand gerissen"]],
+ sz:{rand:2.4,karte:1,regie:[{t0:0,art:"Totale",z:"weit",grund:"Der Fall spielt in mehreren Räumen: nicht alles passt auf den Schirm, die Karte zeigt beide Teams."},
+   {t0:1.5,art:"Nahaufnahme",z:"mittel",auf:{p:[3.1,6]},grund:"Raum 1: die Tür wird eingetreten.",pip:{auf:{f:7},n:1,titel:"Kleines Fenster: Raum 2, das Archiv"}},
+   {t0:3.2,art:"Verfolgerfahrt",z:"mittel",auf:{f:1},schnitt:1,grund:"Schnitt zur Truhe: Rempler am Fundort, dann folgt die Kamera dem Fund."},
+   {t0:6.9,art:"Gegenschuss",z:"mittel",auf:{f:7},schnitt:1,grund:"Schnitt in Raum 2: dort wird noch gesucht."}],
+  mehr:{zonen:[{x:22,y:0,w:22,h:16,f:"#3a2f4a",al:.35,t:"Raum 2: Archiv"}],props:[B(21.8,0,.4,6,2.6,C.stein,"Wand"),B(21.8,9,.4,7,2.6,C.stein,""),B(26,.3,6,.8,2.8,C.holz,"Aktenregal"),B(34,.3,6,.8,2.8,C.holz,""),B(30,7,3,1.6,.9,C.holz,"Schreibtisch"),B(40,10,1.6,1.2,1.4,C.eisen,"Tresor 2"),Zy(26,12,.6,1.1,C.holz,"Fass"),B(36,13,2,1.2,1,C.holz,"Kisten")],
+   figs:[f(H,4,30.6,9.4,"n",{k:[[0,28,12,"w"],[3,30.6,9.4,"s","n"],[5.5,30.6,9.4,"w"],[8,38.6,11,"w"]],jetzt:"Raum 2: durchsucht den Schreibtisch und zieht weiter zum Tresor."}),f(G,0,36,4,"n",{k:[[0,36,6,"w"],[2,35.6,2,"s","n"],[8,35.6,2,"s","n"]],jetzt:"Raum 2: sucht im Aktenregal."})]},
+  zonen:[{x:0,y:0,w:6,h:5.6,f:"#2a2f3a",al:.55,t:"Kammer"}],
+  props:[B(8,.3,5,.8,2.6,C.holz,"Regal"),B(15.4,3.6,1.6,1.1,.9,C.gold,"Truhe"),Zy(19.6,2,.6,1.1,C.holz,"Fass"),B(19.2,12,1.6,1,2.4,C.dunkel,"Schrank"),B(4.2,13.4,1.2,1.2,1.3,C.eisen,"Tresor"),
+   B(0,5.6,2.4,.3,2.4,C.stein,"Wand"),B(3.8,5.6,2.2,.3,2.4,C.stein,""),B(2.4,5.6,1.4,.25,2.2,C.holz,"Tür",{bis:2.6}),B(2.3,4.2,1.4,1.3,.15,C.holz,"",{ab:2.6}),Zy(2.6,2.4,.5,.8,C.gold,"Fund"),
+   B(12.4,13,1.2,1.2,1,C.holz,"Kisten"),B(.4,8,.8,3,2.2,C.holz,"Kartenwand"),B(10,7,2.4,1.4,.9,C.holz,"Tisch")],
+  fx:[{a:"stoss",x:3,y:5.8,t0:2.3,t1:2.9},{a:"staub",x:3,y:5,t0:2.6,t1:3.4},{a:"stoss",x:15.4,y:5.2,t0:3.6,t1:4.1},{a:"stoss",x:15,y:9.4,t0:6.6,t1:7.1}],
+  blase:[[3,"?",1,7]],
+  figs:[f(H,6,3.2,9,"n",{k:[[0,3.2,9,"w"],[1.6,3.1,6.6,"s","n"],[2.2,3.1,6.6,"a","n"],[2.7,3.1,6.6,"w"],[4,2.8,3.2,"s","n"],[8,2.8,3.2,"s","n"]],jetzt:"Tritt die Tür ein, statt das Schloss zu knacken: der schnelle Weg zum Fund."}),
+   f(G,3,13,6,"o",{k:[[0,11,6.4,"w"],[2.8,14.6,5.2,"s"],[3.6,14.6,5.2,"a"],[4.2,14.8,5.2,"s"],[5,15.4,5.1,"s","n"],[6,15.4,5.1,"w"],[6.6,15,9.2,"t"],[7,15.6,10,"l"],[8,15.6,10,"l"]],last:.2,lastAb:5.2,jetzt:"Räumt den Gegner von der Truhe, nimmt den Fund und verliert ihn gleich wieder."}),
+   f(H,8,18,6.4,"w",{k:[[0,18.6,7,"w"],[2.8,16.2,5.4,"s","w"],[3.6,16.2,5.4,"t"],[4,17.6,6,"l"],[5.2,17.6,6,"s","w"],[5.8,17.6,6,"w"],[6.6,15.6,9,"a","w"],[7.2,15.6,9,"s"],[8,13,10,"w"]],jetzt:"An der Truhe weggerempelt, steht auf und reißt dem Gegner den Fund aus der Hand."}),
+   f(G,7,5.4,14.6,"n",{k:[[0,5.4,14.6,"s","n"],[8,5.4,14.6,"s","n"]],jetzt:"Müht sich am Rätsel des Tresors ab. Ein Klügerer hätte längst die Tür genommen."}),
+   f(G,1,18.4,13.4,"o"),schiri(1.8,14.6)]}}
+];
+const NACH_NR=[...DISZ].sort((a,b)=>a.nr-b.nr);
+const WELLEN=[[1,"Welle 1 · Pilot"],[2,"Welle 2 · Kampf, Kraft"],[3,"Welle 3 · Feldspiel"],[4,"Welle 4 · Bahn"],[5,"Welle 5 · Duell"],[6,"Welle 6 · Bühne neu"]];
+const BODEN={stein:["#3d4454","#424a5b"],sand:["#8a7448","#917b4e"],erde:["#5b4630","#614b34"],parkett:["#9a6b3a","#a27240"],eis:["#b4d0e2","#bcd7e8"],rasen:["#2e6a39","#33723f"],bahn:["#9c4a3a","#a4503f"],
+  pflaster:["#5a5d66","#61646e"],wiese:["#3b6b36","#41733b"],abgrund:["#0a0c12","#0a0c12"],hart:["#27503a","#2b563f"],kerker:["#2f2b33","#34303a"],holz:["#5d4128","#65472c"],buehne:["#1a1c24","#1d1f28"],marmor:["#3a3f4c","#3f4452"]};
+const TEAM={h:"#F2A03D",g:"#45B0C9",n:"#f4e6c4"};
+const SPONSOR=["cola-classic","hermes-paket","goodyear-tires","lufthansa-sky","haribo-suesswaren","leica-kamera","michelin-reifen","ikea-home"];
+const ZUSTAND={s:"steht",w:"läuft",a:"greift an",t:"getroffen",l:"am Boden",d:"ausgeschaltet",g:"gleitet",p:"Pirouette",e:"isst",W:"trägt Last",q:"schlägt",L:"liegt",Z:"zuckt"};
+const rnd=Math.round, lerp=(a,b,u)=>a+(b-a)*u, klemm=(v,a,b)=>Math.max(a,Math.min(b,v));
+function kosten(d){ const [rp,rg]=d.R,[vp,vg]=d.V,e=d.extra||[0,0]; return { p:[rnd(rp*1.3+vp*1.2)+e[0],rnd(rp*2+vp*2)+e[1]], w:[rnd((rg-rp)*1.3+(vg-vp)*1.2),rnd((rg-rp)*2+(vg-vp)*2)] }; }
+const nameVon=s=>s==="__schiri"?"Schiedsrichter":s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join("-");
+const kurzVon=s=>s==="__schiri"?"SCH":s.replace("-","").slice(0,3).toUpperCase();
+
+// ---------- Zustand ----------
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search);
+const Z={ansicht:Q.get("d")?"einzel":"ueb", d:DISZ.find(x=>x.id===Q.get("d"))||DISZ[0], hud:Q.get("hud")!=="0", t:Q.has("t")?+Q.get("t"):0, spielt:!Q.has("t"), tempo:1,
+  folge:null, frei:null, cam:null, camSnap:true, dt:0, etappe:"berg", treffer:[], blasen:[], tak:0, takZiel:0, zuruf:0, zurufBis:0, wechselAn:false, wechselT:-9, auszeitBis:0, auszeitWeg:false, karten:new Set(), meldung:""};
+function eingriffeZurueck(){ Z.folge=null; Z.frei=null; Z.camSnap=true; Z.blasen=[]; Z.takZiel=0; Z.tak=0; Z.zurufBis=0; Z.zuruf=0; Z.wechselAn=false; Z.wechselT=-9; Z.auszeitBis=0; Z.auszeitWeg=false; Z.meldung=""; }
+
+// ---------- Bilder ----------
+const bilder=new Map(); let wart=0;
+function lade(src){ if(bilder.has(src)) return bilder.get(src); const im=new Image(); im.onload=()=>{ clearTimeout(wart); wart=setTimeout(()=>zeichne(),80); }; im.src=src; bilder.set(src,im); return im; }
+const DIR={o:"east",w:"west",s:"south",n:"north"};
+const pfad=(slug,datei)=>`../sprites/figuren/${slug}/${datei}.png`;
+SPONSOR.forEach(s=>lade(`../sprites/sponsoren/${s}.png`));
+function ladeFigur(slug){ ["south","east","west","north"].forEach(r=>lade(pfad(slug,r))); if(slug==="__schiri"){ ["east","north","south"].forEach(r=>lade(pfad(slug,"walk-"+r))); return; }
+  ["walk","angriff","treffer","tod"].forEach(a=>["east","north","south"].forEach(r=>lade(pfad(slug,a+"-"+r)))); }
+[...FH,...FG,"__schiri"].forEach(ladeFigur);
+
+// ---------- Lage einer Figur zur Schleifenzeit t ----------
+function richtung(dx,dy){ const sx=dx-dy, sy=(dx+dy)/2; return Math.abs(sx)>=Math.abs(sy)*.8?(sx>0?"o":"w"):(sy>0?"s":"n"); }
+function lage(fg,t){
+  if(!fg.k) return {x:fg.x,y:fg.y,z:fg.z||0,st:"s",ts:t,b:fg.b};
+  const k=fg.k; let i=0; while(i<k.length-1&&k[i+1][0]<=t) i++;
+  const a=k[i], n=k[i+1]||a, u=n===a?0:klemm((t-a[0])/(n[0]-a[0]),0,1), z0=a[5]??fg.z??0, z1=n[5]??fg.z??0, st=a[3]||"s";
+  let b=a[4]||null;
+  if(!b){ for(let j=i;j>=0&&!b;j--){ const p=k[j], q=k[j+1]||p, zz=p[3]||"s"; if(j<i&&p[4]){ b=p[4]; break; }
+      if(!"tldLZ".includes(zz)&&Math.hypot(q[1]-p[1],q[2]-p[2])>.08) b=richtung(q[1]-p[1],q[2]-p[2]); } }
+  return {x:lerp(a[1],n[1],u),y:lerp(a[2],n[2],u),z:lerp(z0,z1,u),st,ts:t-a[0],b:b||fg.b};
+}
+const lageKey=(k,t)=>{ let i=0; while(i<k.length-1&&k[i+1][0]<=t) i++; const a=k[i], n=k[i+1]||a, u=n===a?0:klemm((t-a[0])/(n[0]-a[0]),0,1); return {a,n,u,i}; };
+function slugVon(S,fg,idx){ if(Z.wechselAn&&S.wechsel&&!Z.klein){ const neu=FH[S.wechsel[1]], alt=S.figs[S.wechsel[0]].s; if(idx===S.wechsel[0]) return neu; if(fg.s===neu) return alt; } return fg.s; }
+// ---------- Gelaende: Hoehenstufen (Plateaus, Rampen, Schlucht). Der letzte passende Bereich gilt. ----------
+function hz(S,x,y){ if(!S.gelaende) return 0; let h=0; for(const g of S.gelaende){ if(x<g.x0||x>g.x1||y<g.y0||y>g.y1) continue; h=g.ax?lerp(g.h0,g.h1,g.ax==="x"?(x-g.x0)/(g.x1-g.x0):(y-g.y0)/(g.y1-g.y0)):g.h; } return h; }
+function gelaendeBild(d){ const S=d.sz, key=Z.etappe; if(S._gb&&S._gb.key===key) return S._gb; const [fw,fh]=d.feld, T=38, hmax=6;
+  const ox=Math.ceil(fh*T/2)+4, oy=Math.ceil(hmax*T*.5)+4, cv=document.createElement("canvas"); cv.width=Math.ceil((fw+fh)*T/2)+8; cv.height=Math.ceil((fw+fh)*T/4+(hmax+3)*T*.5)+8;
+  const c=cv.getContext("2d"), P=(x,y,z)=>[Math.round((x-y)*T/2+ox),Math.round((x+y)*T/4+oy-(z||0)*T*.5)], viereck=(p,f)=>{ c.beginPath(); p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.closePath(); c.fillStyle=f; c.fill(); };
+  const ecken=(x,y)=>{ const g=[...S.gelaende].reverse().find(g=>x+.5>=g.x0&&x+.5<=g.x1&&y+.5>=g.y0&&y+.5<=g.y1); if(g&&g.ax){ const hh=(px,py)=>lerp(g.h0,g.h1,klemm(g.ax==="x"?(px-g.x0)/(g.x1-g.x0):(py-g.y0)/(g.y1-g.y0),0,1)); return {h:[hh(x,y),hh(x+1,y),hh(x+1,y+1),hh(x,y+1)],ramp:1,f:g.f}; } const h=g?g.h:0; return {h:[h,h,h,h],f:g&&g.f}; };
+  for(let su=0;su<fw+fh-1;su++) for(let x=Math.max(0,su-fh+1);x<=Math.min(su,fw-1);x++){ const y=su-x, e=ecken(x,y), h=e.h, nx=x+1<fw?ecken(x+1,y).h:[-3,-3,-3,-3], ny=y+1<fh?ecken(x,y+1).h:[-3,-3,-3,-3];
+      if(h[1]>nx[0]+.01||h[2]>nx[3]+.01) viereck([P(x+1,y,h[1]),P(x+1,y+1,h[2]),P(x+1,y+1,nx[3]),P(x+1,y,nx[0])],"#4a3a2a");
+      if(h[3]>ny[0]+.01||h[2]>ny[1]+.01) viereck([P(x,y+1,h[3]),P(x+1,y+1,h[2]),P(x+1,y+1,ny[1]),P(x,y+1,ny[0])],"#5d4a35");
+      const hm=(h[0]+h[2])/2, f=e.f||(hm<-.5?"#2a5a7c":e.ramp?((x+y)%2?"#6b7a3a":"#73833f"):["#3b6b36","#41733b","#4a7d3f","#55884a","#5f9350"][klemm(Math.round(hm),0,4)]);
+      viereck([P(x,y,h[0]),P(x+1,y,h[1]),P(x+1,y+1,h[2]),P(x,y+1,h[3])],(x+y)%2&&!e.f&&!e.ramp&&hm>=-.5?dunkler(f.length===7?f:"#3b6b36",.94):f); }
+  // Strecke auf dem Gelaende (folgt der Hoehe)
+  const pts=S.etappen[key], weg=(br,fb)=>{ c.strokeStyle=fb; c.lineWidth=br; c.lineJoin="round"; c.lineCap="round"; c.beginPath(); for(let i=0;i<pts.length;i++){ const a=pts[i], b=pts[(i+1)%pts.length], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*2); for(let q=0;q<=n;q++){ const x=lerp(a[0],b[0],q/n), y=lerp(a[1],b[1],q/n), p=P(x,y,hz(S,x,y)); i||q?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); } } c.stroke(); };
+  weg(T*1.5,"#7a6542"); weg(2,"rgba(244,230,196,.55)");
+  return S._gb={key,cv,ox,oy}; }
+// Eingriffe verschieben nur das Verhalten der Heimfiguren (hier: ihre Wege), nie Werte
+function ortMitEingriff(S,fg,idx,t){ const p=lage(fg,t); if(S.gelaende) p.z+=hz(S,p.x,p.y); if(Z.klein||fg.t!==H||!fg.k||!Z.d.ein) return p;
+  p.x+=Z.tak; if(Z.zuruf>0&&S.ziel!=null){ const z=lage(S.figs[S.ziel],t), dx=z.x-p.x, dy=z.y-p.y, l=Math.hypot(dx,dy)||1, m=Math.min(l-1.2,3.2)*Z.zuruf; if(m>0){ p.x+=dx/l*m; p.y+=dy/l*m; } }
+  p.x=klemm(p.x,.5,Z.d.feld[0]-.5); return p; }
+
+// ---------- Pixelraster: die Welt wird 1:1 im Figurenraster gezeichnet (1 Sprite-Pixel = 1 Rasterpixel, Kachel 38 px)
+// und nur ganzzahlig vergroessert (nearest neighbour). Zoomstufen sind deshalb ganze Faktoren. ----------
+const TP=38;
+function stufen(cv,d){ const [fw,fh]=d.feld,m=d.sz.rand??3,wd=d.sz.wand; const bw=(fw+fh+m+1)/2+(m-1)/2, bh=wd?wd.h*.62+(fw+fh)/8+1.2:(fw+fh+2*m)/4+2.75;
+  const fit=Math.min(cv.width*.99/bw,cv.height*.86/bh)/TP, basis=cv.height>=1250?2:1; return {weit:Math.max(1,Math.min(basis,Math.floor(fit+.08))),basis}; }
+function punktVon(d,auf,t){ const S=d.sz,[fw,fh]=d.feld; if(auf.f!=null){ const p=ortMitEingriff(S,S.figs[auf.f],auf.f,t); return [p.x,p.y,p.z]; }
+  if(auf.k!=null){ const q=lageKey(S.kletterer[auf.k].k,t), u=lerp(q.a[1],q.n[1],q.u)/20; return [fw*u,fh*(1-u),lerp(q.a[2],q.n[2],q.u)*1.24]; }
+  return [auf.p[0],auf.p[1],auf.p[2]??hz(S,auf.p[0],auf.p[1])]; }
+function schuss(d,t){ const r=d.sz._regie; let i=0; while(i<r.length-1&&r[i+1].t0<=t) i++; return [r[i],r[i+1]||null,i]; }
+function einstellung(d,klein,t,ov){ if(ov) return ov; if(!klein&&Z.frei) return {art:"Frei",auf:{p:Z.frei},z:"mittel"}; if(!klein&&Z.folge!=null&&d.sz.figs[Z.folge]) return {art:"Frei",auf:{f:Z.folge},z:"nah"}; return schuss(d,t)[0]; }
+function kamera(cv,d,klein,t,ov){ const sh=einstellung(d,klein,t,ov), st=stufen(cv,d), [fw,fh]=d.feld, wd=d.sz.wand;
+  let n=sh.z==="nah"?st.basis+1:sh.z==="mittel"?st.basis:st.weit; if(klein&&!ov) n=1; if(ov) n=Math.max(1,ov.n||1); n=Math.max(1,n);
+  const W=Math.ceil(cv.width/n), Hh=Math.ceil(cv.height/n), p=sh.auf?punktVon(d,sh.auf,t):[fw/2,fh/2,wd?wd.h*.5:1.2];
+  let ex=W/2-(p[0]-p[1])*TP/2, ey=Hh*(sh.auf?.58:wd?.62:.54)-(p[0]+p[1])*TP/4+p[2]*TP*.5;
+  if(!klein&&!ov){ const hart=Z.camSnap||!Z.cam||Z.cam.n!==n||Z.cam.d!==d||(Z.cam.sh!==sh&&sh.schnitt); if(hart) Z.cam={n,ex,ey,d,sh}; else { const r=Math.min(1,Z.dt*(sh.art==="Totale"?3:6)); Z.cam.ex=lerp(Z.cam.ex,ex,r); Z.cam.ey=lerp(Z.cam.ey,ey,r); Z.cam.sh=sh; } Z.camSnap=false; ex=Z.cam.ex; ey=Z.cam.ey; }
+  ex=Math.round(ex); ey=Math.round(ey);
+  return {n,W,Hh,T:TP,zh:TP*.5,ex,ey,P:(x,y,z)=>[(x-y)*TP/2+ex,(x+y)*TP/4+ey-(z||0)*TP*.5],s:1,inv:(sx,sy)=>{ const a=(sx-ex)*2/TP, b=(sy-ey)*4/TP; return [(a+b)/2,(b-a)/2]; }}; }
+const dunkler=(hex,k)=>{ const n=parseInt(hex.slice(1),16); const r=(n>>16)&255,g=(n>>8)&255,b=n&255; return `rgb(${rnd(r*k)},${rnd(g*k)},${rnd(b*k)})`; };
+function poly(c,pts){ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); }
+function welt(c,K,fn){ c.save(); c.transform(K.T/2,K.T/4,-K.T/2,K.T/4,K.ex,K.ey); fn(); c.restore(); }
+function rechteck(c,K,x,y,w,h,z){ poly(c,[K.P(x,y,z),K.P(x+w,y,z),K.P(x+w,y+h,z),K.P(x,y+h,z)]); }
+function quader(c,K,p){ const z=p.z||0,h=p.h,{x,y,w,d}=p;
+  poly(c,[K.P(x,y+d,z),K.P(x+w,y+d,z),K.P(x+w,y+d,z+h),K.P(x,y+d,z+h)]); c.fillStyle=dunkler(p.f,.78); c.fill();
+  poly(c,[K.P(x+w,y,z),K.P(x+w,y+d,z),K.P(x+w,y+d,z+h),K.P(x+w,y,z+h)]); c.fillStyle=dunkler(p.f,.58); c.fill();
+  rechteck(c,K,x,y,w,d,z+h); c.fillStyle=p.f; c.fill(); c.strokeStyle="rgba(244,230,196,.22)"; c.lineWidth=1; c.stroke(); }
+function zylinder(c,K,p){ const z=p.z||0, u=K.P(p.x,p.y,z), o=K.P(p.x,p.y,z+p.h), rx=p.r*K.T*.7, ry=rx*.5;
+  c.fillStyle=dunkler(p.f,.66); c.beginPath(); c.ellipse(u[0],u[1],rx,ry,0,0,Math.PI); c.lineTo(o[0]-rx,o[1]); c.lineTo(o[0]+rx,o[1]); c.closePath(); c.fill();
+  c.fillStyle=p.f; c.beginPath(); c.ellipse(o[0],o[1],rx,ry,0,0,7); c.fill(); c.strokeStyle="rgba(244,230,196,.22)"; c.lineWidth=1; c.stroke(); }
+function schatten(c,K,x,y,r){ welt(c,K,()=>{ c.fillStyle="rgba(0,0,0,.33)"; c.beginPath(); c.arc(x+.15,y+.15,r,0,7); c.fill(); }); }
+
+// ---------- Figur zeichnen: vorhandene Streifen walk/angriff/treffer/tod bzw. Standbilder ----------
+function figur(c,K,S,fg,idx,t,klein){
+  if(fg.bis!=null&&t>=fg.bis) return;
+  const p=ortMitEingriff(S,fg,idx,t), slug=slugVon(S,fg,idx); let st=p.st, b=p.b;
+  if(st==="p") b=["s","o","n","w"][Math.floor(p.ts*8)%4];
+  const streifen={w:"walk",W:"walk",a:"angriff",t:"treffer",Z:"treffer",l:"treffer",d:"tod"}[st];
+  let im,sx=0,fw,fh,spiegel=false;
+  if(streifen&&slug!=="__schiri"||streifen==="walk"){ const r=b==="w"?"east":DIR[b]; spiegel=b==="w"; im=bilder.get(pfad(slug,streifen+"-"+r)); if(!im||!im.naturalWidth) return;
+    fh=im.naturalHeight; fw=fh; const n=rnd(im.naturalWidth/fw); let fr;
+    if(st==="w"||st==="W"||st==="a"||st==="Z") fr=Math.floor(p.ts*14)%n; else if(st==="l") fr=Math.min(4,n-1); else fr=Math.min(Math.floor(p.ts*(st==="d"?12:14)),n-1); sx=fr*fw; }
+  else { im=bilder.get(pfad(slug,DIR[b])); if(!im||!im.naturalWidth) return; fw=im.naturalWidth; fh=im.naturalHeight; }
+  const s=K.P(p.x,p.y,p.z).map(Math.round), sc=1, fuss=fh/2+28, liegt=st==="l"||st==="L"||st==="Z";
+  const grau=fg.grauAb!=null?(t>=fg.grauAb?.7:0):(fg.grau||0), gruen=fg.gruenAb!=null&&t>=fg.gruenAb, tot=st==="d";
+  schatten(c,K,p.x,p.y,liegt?.6:.42);
+  if(!fg.schiri&&!tot){ welt(c,K,()=>{ c.strokeStyle=TEAM[fg.t]; c.lineWidth=idx===Z.folge&&!klein?.2:.13; c.globalAlpha=grau?.4:.95; c.beginPath(); c.arc(p.x,p.y,.52,0,7); c.stroke(); }); }
+  if(!klein&&idx===Z.folge){ welt(c,K,()=>{ c.strokeStyle="#f0c35a"; c.lineWidth=.08; c.setLineDash([.25,.18]); c.beginPath(); c.arc(p.x,p.y,.82,0,7); c.stroke(); }); }
+  c.save(); c.translate(s[0],s[1]);
+  if(st==="e") c.translate(0,Math.sin(p.ts*9+idx)*1.6*sc);
+  if(st==="Z") c.translate(Math.sin(p.ts*40)*1.5*sc,0);
+  if(liegt){ c.translate(0,-8*sc); c.rotate(b==="w"?-1.35:1.35); c.translate(0,22*sc); }
+  else if(st==="g"){ const d=fg.k?(()=>{ const q=lageKey(fg.k,t); return (q.n[1]-q.a[1])-(q.n[2]-q.a[2]); })():0; c.rotate(klemm(d,-1,1)*.12); }
+  else if(fg.neig) c.rotate(fg.neig);
+  if(spiegel) c.scale(-1,1);
+  if(grau) c.globalAlpha=1-grau*.45;
+  if(grau||gruen) c.filter=gruen?"hue-rotate(70deg) saturate(1.6)":`grayscale(${grau})`;
+  c.drawImage(im,sx,0,fw,fh,-fw/2*sc,-fuss*sc,fw*sc,fh*sc); c.restore();
+  if(fg.last&&(st==="W"||(fg.lastAb!=null&&t>=fg.lastAb&&st!=="l"&&st!=="t"))){ const o=K.P(p.x,p.y,p.z+1.55), q=fg.last; c.fillStyle=fg.lastAb!=null?"#d9b24a":"#6a7180"; c.beginPath(); c.ellipse(o[0],o[1],q*K.T*.75,q*K.T*.62,0,0,7); c.fill(); c.strokeStyle="rgba(0,0,0,.5)"; c.lineWidth=1.5; c.stroke(); }
+  if(S.schlaeger&&S.schlaeger.includes(idx)&&!liegt){ const h=K.P(p.x,p.y,p.z+.9), w=st==="q"?-1.2+Math.min(1,p.ts*5)*2.4:.5, ri=b==="w"?-1:1;
+    c.save(); c.translate(h[0]+ri*8*sc,h[1]); c.rotate(ri*w); c.strokeStyle="#e9e2c8"; c.lineWidth=Math.max(1.5,2.2*sc); c.beginPath(); c.moveTo(0,0); c.lineTo(0,-13*sc); c.stroke(); c.beginPath(); c.ellipse(0,-19*sc,5*sc,7*sc,0,0,7); c.stroke(); c.restore(); }
+  if(!klein) Z.treffer.push({i:idx,x:s[0]*K.n,y:(s[1]-22)*K.n,r:20*K.n,kx:s[0]*K.n,ky:(s[1]-52)*K.n});
+}
+
+function effekt(c,K,e,t){ const T=K.T, u=klemm((t-e.t0)/(e.t1-e.t0),0,1), s=K.P(e.x,e.y,.8), b=K.P(e.x,e.y,0); c.save(); c.globalAlpha=1-u*u;
+  if(e.a==="stoss"){ c.strokeStyle="#fff7d6"; c.lineWidth=Math.max(1.5,T*.05); const q=.6+u*.8; for(let i=0;i<8;i++){ const a=i*Math.PI/4+.3; c.beginPath(); c.moveTo(s[0]+Math.cos(a)*T*.22*q,s[1]+Math.sin(a)*T*.16*q); c.lineTo(s[0]+Math.cos(a)*T*.52*q,s[1]+Math.sin(a)*T*.38*q); c.stroke(); } c.fillStyle="rgba(255,247,214,.85)"; c.beginPath(); c.arc(s[0],s[1],T*.14,0,7); c.fill(); }
+  else if(e.a==="staub"){ c.fillStyle="rgba(230,220,200,.4)"; for(let i=0;i<5;i++){ c.beginPath(); c.arc(b[0]+(i-2)*T*.22*(1+u),b[1]-u*T*.25-(i%2)*T*.1,T*(.14+i*.02+u*.1),0,7); c.fill(); } }
+  else if(e.a==="heil"){ c.strokeStyle="#62d394"; c.lineWidth=Math.max(2,T*.06); welt(c,K,()=>{ c.lineWidth=.12; c.beginPath(); c.arc(e.x,e.y,.5+u*.9,0,7); c.stroke(); }); c.fillStyle="#62d394"; c.fillRect(s[0]-T*.05,s[1]-T*.9-u*T*.5,T*.1,T*.34); c.fillRect(s[0]-T*.17,s[1]-T*.78-u*T*.5,T*.34,T*.1); }
+  else if(e.a==="knall"){ welt(c,K,()=>{ c.fillStyle="#ac8af2"; c.globalAlpha=(1-u)*.6; c.beginPath(); c.arc(e.x,e.y,.6+u*2,0,7); c.fill(); }); }
+  else if(e.a==="licht"){ c.globalAlpha=.25+.35*Math.sin(u*Math.PI); const g=c.createLinearGradient(0,b[1]-T*4,0,b[1]); g.addColorStop(0,"rgba(255,240,180,0)"); g.addColorStop(1,"rgba(255,240,180,.9)"); c.fillStyle=g; c.fillRect(b[0]-T*.5,b[1]-T*4,T,T*4); }
+  else if(e.a==="stachel"){ c.globalAlpha=1; const h=Math.sin(Math.min(1,u*3)*Math.PI/2)*(u>.8?(1-u)*5:1); c.fillStyle="#d7dbe2"; for(let i=0;i<9;i++){ const q=K.P(e.x-1+(i%3),e.y-1+Math.floor(i/3),0); c.beginPath(); c.moveTo(q[0]-T*.1,q[1]); c.lineTo(q[0],q[1]-T*.7*h); c.lineTo(q[0]+T*.1,q[1]); c.fill(); } }
+  else if(e.a==="flamme"){ for(let i=0;i<7;i++){ const q=K.P(e.x,e.y,.4+i*.35*(.5+u)); c.fillStyle=i<3?"#ffd36a":"#e0582a"; c.beginPath(); c.arc(q[0]+Math.sin(i*2+u*20)*T*.12,q[1],T*(.32-i*.03),0,7); c.fill(); } }
+  else if(e.a==="platsch"){ c.strokeStyle="#bfe3f5"; c.lineWidth=Math.max(1.5,T*.05); for(let i=0;i<7;i++){ const a=-Math.PI*(i+.5)/7; c.beginPath(); c.moveTo(b[0],b[1]); c.lineTo(b[0]+Math.cos(a)*T*(.3+u),b[1]+Math.sin(a)*T*(.5+u)*.8); c.stroke(); } }
+  else if(e.a==="fetzen"){ c.fillStyle="#efe8d2"; for(let i=0;i<8;i++){ c.fillRect(s[0]+Math.cos(i)*T*u*1.2,s[1]+Math.sin(i*1.7)*T*u*.8+u*u*T*.6,T*.14,T*.1); } }
+  else if(e.a==="blut"){ c.globalAlpha=.85; welt(c,K,()=>{ c.fillStyle="#8e1616"; for(let i=0;i<6;i++){ c.beginPath(); c.arc(e.x+Math.cos(i*1.3)*.5*Math.min(1,u*6),e.y+Math.sin(i*2.1)*.4*Math.min(1,u*6),.12+.05*(i%3),0,7); c.fill(); } }); }
+  else if(e.a==="pfiff"){ c.strokeStyle="#f4e6c4"; c.lineWidth=Math.max(1.5,T*.04); for(let i=0;i<3;i++){ c.beginPath(); c.arc(s[0],s[1]-T*.5,T*(.3+i*.25+u*.4),-.9,.2); c.stroke(); } }
+  else if(e.a==="karte"){ c.globalAlpha=1; const q=K.P(e.x,e.y,2.6); c.fillStyle="#f2d13a"; c.strokeStyle="#17130a"; c.lineWidth=1.5; c.beginPath(); c.roundRect(q[0]-T*.16,q[1]-T*.5,T*.32,T*.46,T*.04); c.fill(); c.stroke(); }
+  else if(e.a==="gruen"){ c.fillStyle="#7fbf4a"; for(let i=0;i<4;i++){ c.beginPath(); c.arc(b[0]+Math.sin(i*3+u*9)*T*.2,b[1]-T*.2-((u*3+i*.3)%1)*T*.5,T*.07,0,7); c.fill(); } }
+  else if(e.a==="stern"){ c.fillStyle="#f0c35a"; for(let i=0;i<5;i++){ const a=i*1.256+u*3; c.beginPath(); c.arc(b[0]+Math.cos(a)*T*(.3+u*.5),b[1]+Math.sin(a)*T*(.15+u*.25),T*.07,0,7); c.fill(); } }
+  c.restore(); }
+// Flugbahn aus Schluesseln [t,x,y,z,bogen]
+function flug(k,t){ const {a,n,u}=lageKey(k,t), bog=n[4]||0; return [lerp(a[1],n[1],u),lerp(a[2],n[2],u),lerp(a[3],n[3],u)+Math.sin(u*Math.PI)*bog]; }
+function ballZeichnen(c,K,k,t,fb,r){ const p=flug(k,t), s=K.P(p[0],p[1],p[2]), b=K.P(p[0],p[1],0); c.fillStyle="rgba(0,0,0,.38)"; c.beginPath(); c.ellipse(b[0],b[1],K.T*r*1.1,K.T*r*.55,0,0,7); c.fill();
+  c.fillStyle=fb; c.beginPath(); c.arc(s[0],s[1],K.T*r,0,7); c.fill(); c.strokeStyle="rgba(0,0,0,.6)"; c.lineWidth=1; c.stroke(); }
+
+function szene(cv,d,klein,t,ov){
+  Z.klein=klein;
+  const haupt=cv.getContext("2d"), K=kamera(cv,d,klein,t,ov), S=d.sz, [fw,fh]=d.feld, m=S.rand??3, T=K.T; let W=K.W, Hh=K.Hh, R=cv.height/65;
+  const off=cv._off||(cv._off=document.createElement("canvas")); if(off.width!==W||off.height!==Hh){ off.width=W; off.height=Hh; }
+  let c=off.getContext("2d");
+  c.imageSmoothingEnabled=false; c.clearRect(0,0,W,Hh); if(!klein) Z.treffer=[];
+  const g=c.createRadialGradient(W/2,Hh*.5,Hh*.1,W/2,Hh*.5,Hh*.95); g.addColorStop(0,"#0d1119"); g.addColorStop(1,"#030406"); c.fillStyle=g; c.fillRect(0,0,W,Hh);
+  const labels=[], bodenText=(x,y,txt)=>{ if(klein) return; const p=K.P(x,y,hz(S,x,y)); c.save(); c.font=`700 ${K.n>1?11:14}px "Barlow Condensed",sans-serif`; c.textAlign="center"; c.textBaseline="middle"; c.fillStyle="rgba(244,230,196,.62)"; c.fillText(txt.toUpperCase(),p[0],p[1]); c.restore(); };
+  // --- Sockel und Tribuene (Platzhalter) ---
+  if(S.offen){} else if(!S.wand){ rechteck(c,K,-m,-m,fw+m+1,fh+m+1,0); c.fillStyle="#11141b"; c.fill();
+    for(let i=2;i>=0;i--){ const a=m-.5-i*(m-.5)/3, b=(m-.5)/3, h=.8+i*.9;
+      quader(c,K,{x:-a-b,y:-a-b,w:fw+a+b,d:b,h,f:"#262b37"}); quader(c,K,{x:-a-b,y:-a,w:b,d:fh+a,h,f:"#262b37"});
+      const n=klein?14:Math.round((fw+fh)*.9);
+      for(let k=0;k<n;k++){ const u=(k+.5)/n, pr=(k*7919+i*104729)%97/97, hop=klein?0:Math.max(0,Math.sin(t*5+k*1.7+i))*.12;
+        const p1=K.P(-a-b+(fw+a+b)*u,-a-b/2,h+.35+hop), p2=K.P(-a-b/2,-a+(fh+a)*u,h+.35+hop);
+        c.fillStyle=pr<.55?(u<.5?"#F2A03D":"#45B0C9"):pr<.8?"#cfd6e2":"#7c8698"; c.globalAlpha=.75; c.beginPath(); c.arc(p1[0],p1[1],Math.max(1.2,T*.11),0,7); c.fill();
+        c.fillStyle=pr<.55?"#F2A03D":pr<.8?"#cfd6e2":"#7c8698"; c.beginPath(); c.arc(p2[0],p2[1],Math.max(1.2,T*.11),0,7); c.fill(); c.globalAlpha=1; } }
+    if(!klein){ const p=K.P(fw*.5,-m+.2,3.6); labels.push([p[0],p[1],"Tribüne und Publikum (Katalog)",1]); } }
+  else { poly(c,[K.P(fw+1,-1),K.P(fw+1,fh+1),K.P(-1,fh+1)]); c.fillStyle="#11141b"; c.fill(); }
+  // --- Boden: Kacheln ---
+  const bo=BODEN[d.bo];
+  if(S.gelaende){ const g=gelaendeBild(d); c.drawImage(g.cv,K.ex-g.ox,K.ey-g.oy); }
+  else { rechteck(c,K,0,0,fw,fh,0); c.fillStyle=bo[0]; c.fill(); }
+  if(d.bo!=="abgrund"&&!S.gelaende){ welt(c,K,()=>{ c.fillStyle=bo[1]; for(let x=0;x<fw;x++) for(let y=(x%2);y<fh;y+=2) c.fillRect(x,y,Math.min(1,fw-x),Math.min(1,fh-y));
+      if(!klein){ c.strokeStyle="rgba(0,0,0,.16)"; c.lineWidth=.03; c.beginPath(); for(let x=0;x<=fw;x++){ c.moveTo(x,0); c.lineTo(x,fh); } for(let y=0;y<=fh;y++){ c.moveTo(0,y); c.lineTo(fw,y); } c.stroke(); } }); }
+  if(S.bretter) welt(c,K,()=>{ S.bretter.forEach(([bx,by])=>{ for(let i=0;i<8;i++) for(let j=0;j<8;j++){ c.fillStyle=(i+j)%2?"#2b2f3a":"#d9d2bd"; c.fillRect(bx+i*1.5,by+j*1.5,1.5,1.5); } c.strokeStyle="#f0c35a"; c.lineWidth=.12; c.strokeRect(bx,by,12,12); }); });
+  if(S.oval) welt(c,K,()=>{ const o=S.oval; c.strokeStyle="#9c4a3a"; c.lineWidth=o.br; c.beginPath(); c.ellipse(o.cx,o.cy,o.rx-o.br/2,o.ry-o.br/2,0,0,7); c.stroke();
+      c.strokeStyle="rgba(244,230,196,.55)"; c.lineWidth=.07; [0,1.4,2.8,4.2].forEach(k=>{ c.beginPath(); c.ellipse(o.cx,o.cy,o.rx-k,o.ry-k,0,0,7); c.stroke(); }); });
+  if(S.kurs&&!S.gelaende) welt(c,K,()=>{ const zieh=(pts,br,fb,zu)=>{ c.strokeStyle=fb; c.lineWidth=br; c.lineJoin="round"; c.lineCap="round"; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); if(zu) c.closePath(); c.stroke(); };
+      zieh(S.kurs,3.2,"#7a6542",1); zieh(S.kurs,.08,"rgba(244,230,196,.5)",1); zieh(S.steg,1.1,"#5d4128",0); });
+  (S.zonen||[]).forEach(z=>{ rechteck(c,K,z.x,z.y,z.w,z.h,hz(S,z.x+z.w/2,z.y+z.h/2)); c.globalAlpha=z.al??.3; c.fillStyle=z.f; c.fill(); c.globalAlpha=1; if(z.t) bodenText(z.x+z.w/2,z.y+z.h/2,z.t); });
+  welt(c,K,()=>{ (S.linien||[]).forEach(l=>{ c.strokeStyle=l[4]||"rgba(244,230,196,.7)"; c.lineWidth=.1; c.beginPath(); c.moveTo(l[0],l[1]); c.lineTo(l[2],l[3]); c.stroke(); });
+    (S.kreise||[]).forEach(k=>{ if(k.t0!=null&&(t<k.t0||t>k.t1)) return; c.save(); c.beginPath(); c.rect(0,0,fw,fh); c.clip(); c.beginPath(); c.arc(k.x,k.y,k.r*(k.t0!=null?.9+.1*Math.sin(t*10):1),0,7); if(k.f){ c.globalAlpha=(k.al??.3)*(k.t0!=null?.6+.4*Math.sin(t*10):1); c.fillStyle=k.f; c.fill(); c.globalAlpha=1; } c.strokeStyle=k.s||k.f||"rgba(244,230,196,.7)"; c.lineWidth=.1; c.stroke(); c.restore(); });
+    (S.seile||[]).forEach(s=>{ c.strokeStyle="#c9b07a"; c.lineWidth=.14; c.beginPath(); c.moveTo(s[0],s[1]); c.lineTo(s[2],s[3]); c.stroke(); });
+    // Kontrollpunkte mit Eroberungsring
+    (S.punkte||[]).forEach(p=>{ const fb=p[2]==="n"?"#f4e6c4":TEAM[p[2]]; c.globalAlpha=.22; c.fillStyle=fb; c.beginPath(); c.arc(p[0],p[1],2.6,0,7); c.fill(); c.globalAlpha=1; c.strokeStyle=fb; c.lineWidth=.1; c.beginPath(); c.arc(p[0],p[1],2.6,0,7); c.stroke();
+      if(p[4]>p[3]){ const u=klemm((t-p[3])/(p[4]-p[3]),0,1); c.strokeStyle=p[2]===G||p[0]>20?TEAM.g:TEAM.h; c.lineWidth=.35; c.beginPath(); c.arc(p[0],p[1],2.2,-Math.PI/2,-Math.PI/2+u*2*Math.PI); c.stroke(); } });
+    if(S.front){ const x=lageKey(S.front.map(q=>[q[0],q[1]]),t); const fx=lerp(x.a[1],x.n[1],x.u); c.fillStyle="rgba(242,160,61,.18)"; c.fillRect(12,2.8,fx-12,3.4); c.strokeStyle="#f0c35a"; c.lineWidth=.14; c.beginPath(); c.moveTo(fx,2.8); c.lineTo(fx,6.2); c.stroke(); }
+    if(S.spur) S.spur.forEach((fi,n)=>{ const fg=S.figs[fi]; c.strokeStyle=n?"rgba(69,176,201,.8)":"rgba(242,160,61,.85)"; c.lineWidth=.1; c.setLineDash([.45,.25]); c.beginPath(); for(let q=0;q<=t;q+=.15){ const p=lage(fg,q); q?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y); } c.stroke(); c.setLineDash([]); });
+    if(S.arm){ const a=t*S.arm.u*2*Math.PI; c.strokeStyle="rgba(0,0,0,.35)"; c.lineWidth=.5; c.beginPath(); c.moveTo(S.arm.x,S.arm.y); c.lineTo(S.arm.x+Math.cos(a)*S.arm.r+.2,S.arm.y+Math.sin(a)*S.arm.r+.2); c.stroke(); } });
+  (S.kreise||[]).forEach(k=>{ if(k.t&&(k.t0==null||(t>=k.t0&&t<=k.t1))) bodenText(k.x,k.y+k.r*.55,k.t); });
+  if(S.gunst){ const q=S.gunst, v=Array.isArray(q.v)?(()=>{ const x=lageKey(q.v.map(e=>[e[0],e[1]]),t); return lerp(x.a[1],x.n[1],x.u); })():q.v; rechteck(c,K,q.x,q.y,q.w,.7,0); c.fillStyle="#45B0C9"; c.fill(); rechteck(c,K,q.x,q.y,q.w*v,.7,0); c.fillStyle="#F2A03D"; c.fill(); bodenText(q.x+q.w/2,q.y+1.5,`Publikumsgunst ${rnd(v*100)} : ${100-rnd(v*100)}`); }
+  // --- Kletterwand: steht auf der Diagonale x+y=const, erscheint deshalb frontal ---
+  if(S.wand){ const hh=S.wand.h*T*.62, l=K.P(0,fh)[0], r=K.P(fw,0)[0], u=K.P(fw/2,fh/2)[1];
+    const gw=c.createLinearGradient(0,u-hh,0,u); gw.addColorStop(0,"#5a6272"); gw.addColorStop(1,"#3a4050"); c.fillStyle=gw; c.fillRect(l,u-hh,r-l,hh); c.strokeStyle="rgba(244,230,196,.25)"; c.strokeRect(l,u-hh,r-l,hh);
+    c.fillStyle="rgba(0,0,0,.18)"; for(let i=0;i<9;i++){ c.fillRect(l+(r-l)*((i*37%100)/100),u-hh,(r-l)*.04,hh); }
+    const wx=x=>l+(r-l)*(x/20), wy=z=>u-z*T*.62;
+    for(let i=0;i<70+S.wand.h*3;i++){ const x=(i*61%200)/10, z=1+(i*37%(S.wand.h*10-15))/10; c.fillStyle=["#F2A03D","#45B0C9","#f4e6c4","#62d394"][i%4]; c.beginPath(); c.arc(wx(x),wy(z),Math.max(1.5,T*.1),0,7); c.fill(); }
+    const gz=S.wand.h-.6; c.fillStyle="#f0c35a"; c.beginPath(); c.arc(wx(10),wy(gz),T*.3,0,7); c.fill();
+    S._w={wx,wy}; if(!klein){ labels.push([wx(10),wy(gz)-T*.6,"Gipfelglocke",0]); labels.push([wx(4.2),wy(gz-1.2),"Wand auf der Diagonale (Bestand 07.12.)",1]); } }
+  // --- Bande mit Sponsoren an den beiden hinteren Kanten ---
+  const bandeH=S.bande?1.1:.7;
+  if(!S.wand&&!S.offen&&d.bo!=="abgrund"){ const seg=4; let si=0;
+    for(let x=0;x<fw-.01;x+=seg){ const w=Math.min(seg,fw-x); bandenFeld(c,K,[x,0],[x+w,0],bandeH,SPONSOR[si++%SPONSOR.length],klein); }
+    for(let y=0;y<fh-.01;y+=seg){ const h=Math.min(seg,fh-y); bandenFeld(c,K,[0,y+h],[0,y],bandeH,SPONSOR[si++%SPONSOR.length],klein); }
+    if(!klein){ const p=K.P(0,fh*.24,bandeH+.6); labels.push([p[0],p[1],"Bande: Sponsoren des Heimteams",1]); } }
+  if(S.kegel) S.kegel.forEach(k=>{ const o=K.P(k[0],k[1],9), u=K.P(k[0],k[1],0); c.fillStyle=k[2]; c.globalAlpha=.13; c.beginPath(); c.moveTo(o[0],o[1]); c.lineTo(u[0]-T*1.8,u[1]); c.lineTo(u[0]+T*1.8,u[1]); c.closePath(); c.fill(); c.beginPath(); c.ellipse(u[0],u[1],T*1.8,T*.9,0,0,7); c.fill(); c.globalAlpha=1; });
+  // --- Requisiten und Figuren nach Tiefe ---
+  const dinge=[];
+  (S.props||[]).forEach(p0=>{ if(p0.ab!=null&&t<p0.ab||p0.bis!=null&&t>=p0.bis) return; let p=p0; if(p0.k){ const q=lageKey(p0.k,t); p=Object.assign({},p0,{x:lerp(q.a[1],q.n[1],q.u),y:lerp(q.a[2],q.n[2],q.u),z:lerp(q.a[3],q.n[3],q.u)}); if(p.z<-1) return; }
+    if(S.gelaende&&!p.k) p=Object.assign({},p,{z:(p.z||0)+hz(S,p.a==="box"?p.x+p.w/2:p.x,p.a==="box"?p.y+p.d/2:p.y),hoch:1});
+    dinge.push({t:p.a==="box"?p.x+p.w/2+p.y+p.d/2:p.x+p.y,z:p.z||0,p}); });
+  (S.figs||[]).forEach((fg,i)=>{ const p=ortMitEingriff(S,fg,i,t); dinge.push({t:p.x+p.y+.01,z:0,fg,i}); });
+  if(S.arm){ const a=t*S.arm.u*2*Math.PI; dinge.push({t:S.arm.x+S.arm.y+Math.cos(a)+Math.sin(a)+.02,z:1,arm:a}); }
+  dinge.sort((a,b)=>a.t-b.t||a.z-b.z);
+  dinge.forEach(o=>{ if(o.p){ const p=o.p; if(p.a==="box"){ if((!p.z||p.hoch)&&p.h>.4&&!p.hoch) schatten(c,K,p.x+p.w/2+.3,p.y+p.d/2+.3,Math.min(p.w,p.d)*.6); quader(c,K,p); if(p.t&&!klein){ const q=K.P(p.x+p.w/2,p.y+p.d/2,(p.z||0)+p.h); labels.push([q[0],q[1]-T*.18,p.t,0]); } }
+      else { if(!p.z) schatten(c,K,p.x,p.y,p.r*1.1); zylinder(c,K,p); if(p.t&&!klein){ const q=K.P(p.x,p.y,(p.z||0)+p.h); labels.push([q[0],q[1]-T*.3,p.t,0]); } } }
+    else if(o.arm!=null){ const A=K.P(S.arm.x,S.arm.y,1.3), E=K.P(S.arm.x+Math.cos(o.arm)*S.arm.r,S.arm.y+Math.sin(o.arm)*S.arm.r,1.3); c.strokeStyle="#b23a34"; c.lineWidth=Math.max(3,T*.22); c.lineCap="round"; c.beginPath(); c.moveTo(A[0],A[1]); c.lineTo(E[0],E[1]); c.stroke(); c.lineCap="butt"; }
+    else figur(c,K,S,o.fg,o.i,t,klein); });
+  if(S.bande){ quader(c,K,{x:0,y:fh,w:fw,d:.18,h:.5,f:"#d8dde6"}); quader(c,K,{x:fw,y:0,w:.18,d:fh+.18,h:.5,f:"#d8dde6"}); }
+  // --- bewegte Einzelteile ---
+  if(S.ball) ballZeichnen(c,K,S.ball,t,d.id==="tennis"?"#e8e45a":d.id==="football"?"#8a4b22":"#d9772e",d.id==="tennis"?.09:.15);
+  if(S.ball2) ballZeichnen(c,K,S.ball2,t,"#e8e45a",.09);
+  (S.schuss||[]).forEach(q=>{ if(t<q[2]||t>q[3]) return; const a=lage(S.figs[q[0]],t), b=lage(S.figs[q[1]],t), u=((t*1.6)%1), p=K.P(lerp(a.x,b.x,u),lerp(a.y,b.y,u),1); c.fillStyle="#ffe9a0"; c.beginPath(); c.arc(p[0],p[1],T*.09,0,7); c.fill(); });
+  (S.wurf||[]).forEach(q=>{ if(t<q.t0||t>q.t1+.8) return; const u=klemm((t-q.t0)/(q.t1-q.t0),0,1), p=K.P(lerp(q.von[0],q.nach[0],u),lerp(q.von[1],q.nach[1],u),Math.sin(u*Math.PI)*3.5+.1);
+    if(q.a==="hose"){ c.fillStyle="#f4f1e6"; c.strokeStyle="#17130a"; c.lineWidth=1; c.beginPath(); c.moveTo(p[0]-T*.22,p[1]-T*.12); c.lineTo(p[0]+T*.22,p[1]-T*.12); c.lineTo(p[0]+T*.16,p[1]+T*.14); c.lineTo(p[0],p[1]); c.lineTo(p[0]-T*.16,p[1]+T*.14); c.closePath(); c.fill(); c.stroke(); }
+    else { c.fillStyle="#d2362b"; c.beginPath(); c.arc(p[0],p[1],T*.12,0,7); c.fill(); } });
+  (S.wuermer||[]).forEach((w,n)=>{ c.strokeStyle=n%2?"#c9a27a":"#e0b7c0"; c.lineWidth=Math.max(1.5,T*.05); for(let j=0;j<3;j++){ const o=K.P(w[0]-.25+j*.25,w[1],1.25); c.beginPath(); for(let q=0;q<=6;q++){ const x=o[0]+q*T*.03, y=o[1]-q*T*.04+Math.sin(t*9+q+j*2+n)*T*.05; q?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); } });
+  if(S.rad){ const o=K.P(S.rad.x,S.rad.y,1.1); c.strokeStyle="#cfd6e2"; c.lineWidth=Math.max(1.5,T*.05); for(let i=0;i<4;i++){ const a=t*2.4+i*Math.PI/4; c.beginPath(); c.moveTo(o[0]-Math.cos(a)*T*.32,o[1]-Math.sin(a)*T*.16); c.lineTo(o[0]+Math.cos(a)*T*.32,o[1]+Math.sin(a)*T*.16); c.stroke(); } }
+  if(S.uhr){ const o=K.P(S.uhr.x,S.uhr.y,3.2), h=klemm(1-t/11,0,1), gq=klemm(.8-Math.max(0,t-5.5)*.0,0,1), b=T*1.5; [[h,"#F2A03D",-1],[gq,"#45B0C9",1]].forEach(([v,fb,si],n)=>{ c.fillStyle="#0b0e14"; c.fillRect(o[0]-b/2,o[1]+n*T*.34,b,T*.26); c.fillStyle=t>4.5&&n===0?"#ff6058":fb; c.fillRect(o[0]-b/2,o[1]+n*T*.34,b*v,T*.26); }); }
+  // Kletterer an der Wand (Rueckenansicht, Lauf-Streifen Nord als Kletterbewegung)
+  if(S.kletterer&&S._w){ S.kletterer.forEach((kl,n)=>{ const slug=kl.t===H?FH[kl.i]:FG[kl.i], q=lageKey(kl.k,t), x=lerp(q.a[1],q.n[1],q.u), z=lerp(q.a[2],q.n[2],q.u), st=q.a[3], im=bilder.get(pfad(slug,st==="c"||st==="z"?"walk-north":"north")); if(!im||!im.naturalWidth) return;
+      const sc=K.s, px=S._w.wx(x)+(st==="h"?Math.sin(t*4)*T*.5:0), py=S._w.wy(z), fh2=im.naturalHeight, fr=st==="c"||st==="z"?(Math.floor((t-q.a[0])*10)%rnd(im.naturalWidth/fh2))*fh2:0;
+      c.strokeStyle="rgba(244,230,196,.55)"; c.lineWidth=1; c.beginPath(); c.moveTo(px,py-30*sc); c.lineTo(S._w.wx(x),S._w.wy(S.wand.h)); c.stroke();
+      c.save(); c.translate(px,py); if(st==="f") c.rotate(.9); if(st==="h") c.rotate(Math.sin(t*4)*.25); c.drawImage(im,fr,0,fh2,fh2,Math.round(-fh2/2*sc),Math.round(-(fh2/2+28)*sc),fh2*sc,fh2*sc); c.restore();
+      c.fillStyle=TEAM[kl.t]; c.beginPath(); c.arc(px,py+4*sc,Math.max(2,T*.12),0,7); c.fill();
+      if(st==="z"||st==="f"&&q.u<.4){ c.strokeStyle="#fff7d6"; c.lineWidth=2; for(let i=0;i<6;i++){ const a=i*1.05; c.beginPath(); c.moveTo(px+Math.cos(a)*T*.3,py-T*.9+Math.sin(a)*T*.3); c.lineTo(px+Math.cos(a)*T*.6,py-T*.9+Math.sin(a)*T*.6); c.stroke(); } } });
+    if(S.stein&&t>=S.stein[2]&&t<=S.stein[3]+.3){ const u=klemm((t-S.stein[2])/(S.stein[3]-S.stein[2]),0,1); c.fillStyle="#2a2f3a"; c.beginPath(); c.arc(S._w.wx(S.stein[0]),S._w.wy(lerp(S.stein[1],S.stein[4],u*u)),T*.22,0,7); c.fill(); } }
+  (S.fx||[]).forEach(e=>{ if(t>=e.t0&&t<=e.t1) effekt(c,K,e,t); });
+  // ganzzahlig und ohne Glaettung ins Bild: Boden, Requisiten und Figuren liegen im selben Pixelraster
+  const n=K.n; haupt.imageSmoothingEnabled=false; haupt.fillStyle="#030406"; haupt.fillRect(0,0,cv.width,cv.height); haupt.drawImage(off,0,0,W*n,Hh*n);
+  if(klein) return;
+  c=haupt; W=cv.width; Hh=cv.height; labels.forEach(l=>{ l[0]*=n; l[1]*=n; });
+  const KP=(x,y,z)=>{ const p=K.P(x,y,z); return [p[0]*n,p[1]*n]; }, wS={wx:x=>S._w.wx(x)*n,wy:z=>S._w.wy(z)*n};
+  // --- Beschriftungen der Requisiten: nie auf Figurenkoepfen (alle Wegpunkte der Figuren sind gesperrt) ---
+  c.textAlign="center"; c.textBaseline="middle";
+  const belegt=[], frei=(x,y,w,h)=>!belegt.some(b=>x-w/2<b[0]+b[2]/2&&b[0]-b[2]/2<x+w/2&&y-h/2<b[1]+b[3]/2&&b[1]-b[3]/2<y+h/2);
+  const platz=(x,y,w,h)=>{ for(const dy of [0,-1.3,1.3,-2.6,2.6,-3.9,3.9]){ for(const dx of [0,-2.4,2.4,-4.8,4.8]){ if(frei(x+dx*R,y+dy*R,w,h)){ belegt.push([x+dx*R,y+dy*R,w,h]); return [x+dx*R,y+dy*R]; } } } return null; };
+  (S.figs||[]).forEach(fg=>{ (fg.k||[[0,fg.x,fg.y]]).forEach(k=>{ const p=KP(k[1],k[2],(k[5]??fg.z??0)+hz(S,k[1],k[2])+1); belegt.push([p[0],p[1],36*n,64*n]); }); });
+  const nummern=d.sieht.map(sv=>{ let p; if(S.wand&&sv[1]<0){ p=[wS.wx(sv[0]),wS.wy(-sv[1])]; } else p=KP(sv[0],sv[1],2.7+hz(S,sv[0],sv[1])); belegt.push([p[0],p[1],R*1.9,R*1.9]); return p; });
+  labels.forEach(([x0,y0,txt,art])=>{ c.font=`${art===1?600:700} ${Math.max(10,R*(art===1?.82:.78))}px "Barlow Condensed",sans-serif`; const tt=txt.toUpperCase(), w=c.measureText(tt).width+R*.7, h=R*1.15, pl=platz(x0,y0,w,h); if(!pl) return; const [x,y]=pl;
+      if(Math.hypot(x-x0,y-y0)>R){ c.strokeStyle="rgba(244,230,196,.35)"; c.lineWidth=1; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x,y); c.stroke(); }
+      c.fillStyle=art===1?"rgba(6,8,12,.7)":"rgba(6,8,12,.86)"; c.beginPath(); c.roundRect(x-w/2,y-h/2,w,h,R*.2); c.fill(); if(art===0){ c.strokeStyle="rgba(244,230,196,.3)"; c.lineWidth=1; c.stroke(); }
+      c.fillStyle=art===1?"#9aa7ba":"#f4e6c4"; c.fillText(tt,x,y+R*.04); });
+  nummern.forEach((p,i)=>{ const r=R*.72; c.globalAlpha=.92; c.fillStyle="#f0c35a"; c.beginPath(); c.arc(p[0],p[1],r,0,7); c.fill(); c.strokeStyle="#17130a"; c.lineWidth=2; c.stroke(); c.globalAlpha=1;
+      c.fillStyle="#17130a"; c.font=`700 ${R*.92}px "Barlow Condensed",sans-serif`; c.fillText(String(i+1),p[0],p[1]+R*.05); });
+  // --- Sprechblasen und Zeichen ueber Figuren: Eingriffe wirken sofort ---
+  const jetzt=performance.now(), bl=[];
+  Z.blasen=Z.blasen.filter(b=>b.bis>jetzt); Z.blasen.forEach(b=>bl.push([b.i,b.txt,b.f]));
+  (S.blase||[]).forEach(b=>{ if(t>=b[2]&&t<=b[3]) bl.push([b[0],b[1]]); });
+  bl.forEach(([i,txt,fb])=>{ const h=Z.treffer.find(q=>q.i===i); if(!h) return; const w=R*(1.2+txt.length*.5), hh=R*1.5, x=h.kx, y=h.ky-hh*.4;
+    c.fillStyle=fb||"#f4e6c4"; c.strokeStyle="#17130a"; c.lineWidth=2; c.beginPath(); c.roundRect(x-w/2,y-hh/2,w,hh,R*.4); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x-R*.25,y+hh/2-1); c.lineTo(x,y+hh/2+R*.4); c.lineTo(x+R*.25,y+hh/2-1); c.fill();
+    c.fillStyle="#17130a"; c.font=`700 ${R*1.05}px "Barlow Condensed",sans-serif`; c.fillText(txt,x,y+R*.06); });
+  if(Z.zuruf>.05&&S.ziel!=null&&Z.d.ein){ const h=Z.treffer.find(q=>q.i===S.ziel); if(h){ c.strokeStyle="#ff6058"; c.lineWidth=3; c.beginPath(); c.arc(h.x,h.y,h.r*1.5+Math.sin(jetzt/90)*3,0,7); c.stroke(); } }
+  if(jetzt-Z.wechselT<1200&&S.wechsel){ const h=Z.treffer.find(q=>q.i===S.wechsel[0]); if(h){ const u=(jetzt-Z.wechselT)/1200; c.strokeStyle="#f0c35a"; c.globalAlpha=1-u; c.lineWidth=4; c.beginPath(); c.arc(h.x,h.y,h.r*(1+u*2.5),0,7); c.stroke(); c.globalAlpha=1; } }
+}
+function bandenFeld(c,K,a,b,h,sp,klein){ const A=K.P(a[0],a[1],0), Bp=K.P(b[0],b[1],0), hh=h*K.zh;
+  poly(c,[A,Bp,[Bp[0],Bp[1]-hh],[A[0],A[1]-hh]]); c.fillStyle="#e9ecf2"; c.fill(); c.strokeStyle="rgba(0,0,0,.35)"; c.lineWidth=1; c.stroke();
+  const im=bilder.get(`../sprites/sponsoren/${sp}.png`); if(!im||!im.naturalWidth||klein&&K.T<9) return;
+  const Lg=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]), q=hh*.92/Lg, mx=.5-q/2, ox=A[0]+(Bp[0]-A[0])*mx, oy=A[1]+(Bp[1]-A[1])*mx-hh*.96;
+  c.save(); c.transform((Bp[0]-A[0])*q/im.naturalWidth,(Bp[1]-A[1])*q/im.naturalWidth,0,hh*.92/im.naturalHeight,ox,oy); c.imageSmoothingEnabled=true; c.drawImage(im,0,0); c.restore(); }
+
+// ---------- Seitenaufbau ----------
+const bereich=a=>`${a[0]} bis ${a[1]}`;
+function baueUebersicht(){ const u=$("uebersicht"); u.innerHTML="";
+  NACH_NR.forEach(d=>{ const k=kosten(d), b=document.createElement("div"); b.className="karte"; b.dataset.id=d.id; b.tabIndex=0; b.setAttribute("role","button"); b.setAttribute("aria-label",d.n+" öffnen");
+    b.innerHTML=`<canvas></canvas><div class="marke"><span>Welle ${d.w}</span><span class="st-${d.st}">${d.st}</span>${d.aus?'<span class="aus">ausgearbeitet</span>':""}</div>
+      <button class="spiel" aria-label="${d.n} abspielen" aria-pressed="false"></button>
+      <div class="fuss"><span class="nr t">${d.nr}</span><span class="nm">${d.n}</span><span class="ko t">${bereich(k.p)} Gen.</span><span class="neu">${d.neu}</span></div>`;
+    const oeffne=()=>{ Z.d=d; Z.ansicht="einzel"; Z.t=0; Z.spielt=true; eingriffeZurueck(); alles(); };
+    b.onclick=oeffne; b.onkeydown=e=>{ if(e.key==="Enter") oeffne(); };
+    b.querySelector(".spiel").onclick=e=>{ e.stopPropagation(); Z.karten.has(d.id)?Z.karten.delete(d.id):Z.karten.add(d.id); kartenKnoepfe(); };
+    u.appendChild(b); }); }
+function kartenKnoepfe(){ document.querySelectorAll("#uebersicht .karte").forEach(b=>{ const an=Z.karten.has(b.dataset.id); b.querySelector(".spiel").setAttribute("aria-pressed",an); b.classList.toggle("laeuft",an); }); $("bAlle").setAttribute("aria-pressed",Z.karten.size===DISZ.length); $("bAlle").textContent=Z.karten.size===DISZ.length?"Alle anhalten":"Alle abspielen"; }
+function baueListe(){ const l=$("liste"); let h="";
+  WELLEN.forEach(([w,t])=>{ h+=`<div class="w">${t}</div>`; DISZ.filter(d=>d.w===w).forEach(d=>{ h+=`<button data-id="${d.id}" aria-current="${d===Z.d}"><span class="n t">${d.nr}</span><span>${d.n}</span><span class="p st-${d.st}"></span></button>`; }); });
+  h+=`<div class="leg"><i class="p st-Portieren"></i>Portieren<br><i class="p st-Umbauen"></i>Umbauen<br><i class="p st-Neu"></i>Neu erfunden</div>`;
+  l.innerHTML=h; l.querySelectorAll("button").forEach(b=>b.onclick=()=>{ Z.d=DISZ.find(d=>d.id===b.dataset.id); Z.t=0; Z.spielt=true; eingriffeZurueck(); alles(); }); }
+function baueSteck(){ const d=Z.d, k=kosten(d), max=Math.max(...d.mx.map(m=>m[1]));
+  $("steck").innerHTML=`
+   <div><h1>${d.n}</h1><div class="chips"><span class="chip">Nr. ${d.nr}</span><span class="chip">Welle ${d.w}</span><span class="chip st-${d.st}">${d.st}</span><span class="chip">${d.mass}</span></div></div>
+   <div class="kurz">${d.kurz}</div>
+   <section><div class="gk">Was man sieht (Nummern in der Szene)</div><div class="sieht">${d.sieht.map((s,i)=>`<i>${i+1}</i><span>${s[2]}</span>`).join("")}</div></section>
+   <section><div class="gk">Matrix → Aktion (Gewichte nur gelesen)</div><div class="mx">${d.mx.map(m=>`<span>${m[0]}</span><span class="g t">${m[1]}</span><span class="b"><i style="width:${m[1]/max*100}%"></i></span><span class="a">${m[2]}</span>`).join("")}</div></section>
+   <section><div class="zw"><span>Kontakt</span><div><b>${d.kon}</b></div><span>Varianten</span><div>${d.var.join(" · ")}</div><span>Wege</span><div>${d.weg[0]} · Nebenweg: ${d.weg[1]}</div>
+     <span>Requisiten</span><div>${d.req}</div><span>Animation</span><div>${d.ani}</div><span>Code</span><div>${d.bleibt}</div></div></section>
+   <section><div class="ko2">
+     <div><small>Pflicht</small><b class="t">${bereich(k.p)}</b></div><div class="w"><small>Wunsch dazu</small><b class="t">+${bereich(k.w)}</b></div><div><small>Teile Pflicht/alle</small><b class="t">${d.R[0]+d.V[0]} / ${d.R[1]+d.V[1]}</b></div></div></section>
+   <section class="ris"><span class="gk">Risiko rho, Pp, Dauer: </span><b class="${d.ris[0]}">${d.ris[0]}</b>. ${d.ris[1]}</section>`; }
+const EINGRIFF={zuruf:["Zuruf","Auf den Heiler"],taktik:["Taktik","Zurückfallen"],wechsel:["Auswechseln","Frischer Spieler"],auszeit:["Auszeit","einmal je Spiel"]};
+function turmFiguren(d){ const fs=d.sz.figs.map((fg,i)=>({fg,i})).filter(o=>!o.fg.schiri&&o.fg.k), h=fs.filter(o=>o.fg.t===H), g=fs.filter(o=>o.fg.t===G), aus=[]; for(let i=0;i<3;i++){ if(h[i]) aus.push(h[i]); if(g[i]) aus.push(g[i]); } return aus.slice(0,6); }
+function baueHud(){ const d=Z.d, h=d.hud, el=$("hud");
+  const mitHud=h&&Z.hud, S0=d.sz, [fw0,fh0]=d.feld, kh=S0.karte?klemm(19*fh0/fw0,2.6,9.5):0;
+  let s=`<div class="tafel fokus ${mitHud?"":"oben"}" id="fokus" hidden></div>
+   <div class="tafel regie ${mitHud?"":"oben"}"><div class="kp"><span class="haus">Regie</span><span id="rArt"></span></div><div class="grund" id="rGrund"></div><div class="vor" id="rVor"></div>
+     ${S0.karte?`<div class="gk kk">Karte der ganzen Welt · anklickbar</div><canvas id="karte" style="height:${kh}rem"></canvas>`:""}</div>
+   <div class="tafel pipk" id="pipk" hidden><canvas id="pip"></canvas><span id="pipT"></span></div>
+   ${S0.etappen?`<div class="tafel profilk"><div class="kp"><span class="haus">Höhenprofil</span><span class="wahl">${Object.keys(S0.etappen).map(k=>`<button data-et="${k}" aria-pressed="${k===Z.etappe}">${S0.etappenName[k]}</button>`).join("")}</span></div><canvas id="profil"></canvas></div>`:""}`;
+  if(!h||!Z.hud){ s+=`<div class="tafel skizze"><b>Platzhalter im Pixelraster.</b> Figuren sind echte Sprites; Boden, Tribüne und Requisiten sind Platzhalter im selben Raster. Der Endstil (Chibi, dreckig) kommt von PixelLab.</div>`; el.innerHTML=s; hudKnoepfe(); return; }
+  const werte=d.id==="gewichtheben"?["380","340","260","220","200","200"]:d.id==="spurt"?["–","+0,3","+0,9","+1,0","+1,4","+2,1"]:d.id==="fechten"?["+6","+3","+2","+1","−1","−4"]:["6,4","5,9","5,2","4,8","4,6","3,1"];
+  s+=`<div class="tafel bug"><div class="seite"><img src="../team-logos/D-P.jpg" alt=""><div><div class="nm">Death Peaches</div><div class="sub">HEIM</div></div></div><div class="pkt h t">${h.sh}</div>
+     <div class="mitte"><div class="uhr t">${h.uhr}</div><div class="fmt">${h.fmt}</div></div><div class="pkt g t">${h.sg}</div><div class="seite g"><div class="wp">S</div><div><div class="nm">Schaufenster-Auswahl</div><div class="sub">GAST</div></div></div></div>
+   <div class="tafel abst" id="abst">${h.ab}</div>
+   <div class="tafel turm"><div class="kp"><span class="haus">${h.turm}</span><span>Turm · klickbar</span></div>${turmFiguren(d).map((o,n)=>`<button class="z" data-i="${o.i}"><span class="pos t">${n+1}</span><span class="bal" style="background:${TEAM[o.fg.t]}"></span><span class="kur">${kurzVon(o.fg.s)}</span><span class="st" data-st="${o.i}"></span><span class="wt t">${werte[n]}</span></button>`).join("")}</div>
+   ${h.strecke?`<div class="tafel strecke"><span>START</span><div class="bn" id="bn"><u style="left:24%"></u><u style="left:47%"></u><u style="left:71%"></u></div><span>ZIEL</span></div>`:""}
+   ${d.ein?`<div class="tafel ein" id="ein"><div class="gk">Eingriffe Heim · wirken sofort</div><div class="kn">${Object.entries(EINGRIFF).map(([k,v])=>`<button data-e="${k}"><b>${v[0]}</b><small>${v[1]}</small></button>`).join("")}</div><div class="mel" id="mel">Ändern das Verhalten, nie Werte.</div></div>`:""}
+   <div class="tafel komm"><div class="wer">${h.komm[0]}<small>${h.komm[1]}</small></div><div class="txt">${h.komm[2]}</div></div>`;
+  el.innerHTML=s;
+  hudKnoepfe();
+  el.querySelectorAll(".turm .z").forEach(b=>b.onclick=()=>{ Z.folge=+b.dataset.i; Z.frei=null; fokusKarte(); });
+  el.querySelectorAll(".ein button").forEach(b=>b.onclick=()=>eingriff(b.dataset.e)); }
+function hudKnoepfe(){ const k=$("karte"); if(k) k.onclick=e=>{ const r=k.getBoundingClientRect(); if(k._zu){ Z.frei=k._zu((e.clientX-r.left)*k.width/r.width,(e.clientY-r.top)*k.height/r.height); Z.folge=null; fokusKarte(); if(!Z.spielt) zeichne(); } };
+  document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{ etappeSetzen(b.dataset.et); if(!Z.spielt) zeichne(); }); }
+function eingriff(art){ const S=Z.d.sz, jetzt=performance.now(), heim=S.figs.map((fg,i)=>({fg,i})).filter(o=>o.fg.t===H&&o.fg.k);
+  const blase=(txt,ms,fb)=>heim.forEach((o,n)=>Z.blasen.push({i:o.i,txt:n===heim.length-1&&art==="zuruf"?"?":txt,bis:jetzt+ms,f:n===heim.length-1&&art==="zuruf"?"#cfd6e2":fb}));
+  if(art==="zuruf"){ Z.zurufBis=jetzt+3500; blase("!",2200,"#f0c35a"); Z.meldung="Zuruf „Auf den Heiler“: alle ziehen zum roten Ziel, einer hört nicht zu. Preis: die Front öffnet sich."; }
+  if(art==="taktik"){ Z.takZiel=Z.takZiel?0:-2.4; blase(Z.takZiel?"<<":">>",1800,"#f4e6c4"); Z.meldung=Z.takZiel?"Taktik „Zurückfallen“: die Formation rückt zur eigenen Seite. Preis: der Gegner bekommt Raum.":"Taktik „Normal“: die Formation rückt wieder vor."; }
+  if(art==="wechsel"&&S.wechsel){ Z.wechselAn=!Z.wechselAn; Z.wechselT=jetzt; Z.blasen.push({i:S.wechsel[0],txt:"<>",bis:jetzt+1800,f:"#62d394"}); Z.meldung=`Auswechseln: ${nameVon(Z.wechselAn?FH[S.wechsel[1]]:S.figs[S.wechsel[0]].s)} kommt. Preis: er sitzt bis zum nächsten Respawn bzw. Wechsel.`; }
+  if(art==="auszeit"&&!Z.auszeitWeg){ Z.auszeitBis=jetzt+2600; Z.auszeitWeg=true; blase("II",2600,"#ac8af2"); Z.meldung="Auszeit: das Spiel steht, die Formation wird neu gestellt. Einmal je Spiel, der Gegner sortiert sich auch."; }
+  const m=$("mel"); if(m) m.textContent=Z.meldung; const k=document.querySelector('.ein button[data-e="auszeit"]'); if(k) k.disabled=Z.auszeitWeg; const tk=document.querySelector('.ein button[data-e="taktik"]'); if(tk) tk.setAttribute("aria-pressed",Z.takZiel!==0);
+  const wk=document.querySelector('.ein button[data-e="wechsel"]'); if(wk) wk.setAttribute("aria-pressed",Z.wechselAn); if(!Z.spielt) zeichne(); }
+let fokusStand="";
+function fokusKarte(){ const el=$("fokus"); if(!el) return; if(Z.folge==null||Z.ansicht!=="einzel"){ el.hidden=true; fokusStand=""; return; }
+  const S=Z.d.sz, fg=S.figs[Z.folge], slug=slugVon(S,fg,Z.folge), p=lage(fg,Z.t), stand=Z.folge+slug+p.st; if(stand===fokusStand&&!el.hidden) return; fokusStand=stand;
+  el.hidden=false; el.innerHTML=`<div class="bild"><img src="${pfad(slug,"south")}" alt=""></div><div><div class="nm">${nameVon(slug)}</div><div class="zl">${fg.schiri?"neutral":fg.t===H?"Death Peaches (Heim)":"Schaufenster-Auswahl (Gast)"}</div><div class="zl">Rolle <b>${ROLLE[slug]||"offen"}</b> · jetzt <b>${ZUSTAND[p.st]||"steht"}</b></div></div>
+    <div class="jetzt">${fg.jetzt||(fg.schiri?"Schiedsrichter mit Blickfeld: was er nicht sieht, bleibt ungestraft.":"Rolle im Mockup gesetzt; im Spiel kommt sie aus der Bildsichtung.")}</div><button id="bRegie">Zurück zur Regie (Esc)</button>`;
+  $("bRegie").onclick=()=>{ Z.folge=null; Z.frei=null; fokusKarte(); }; }
+function regieText(){ const a=$("rArt"); if(!a) return; const [sh,nx]=schuss(Z.d,Z.t), frei=Z.folge!=null||Z.frei, art=frei?"Freie Kamera":sh.art, gr=frei?(Z.folge!=null?"Folgt der gewählten Figur. Esc gibt die Kamera an die Regie zurück.":"Ausschnitt per Klick auf die Karte gewählt. Esc: zurück zur Regie."):sh.grund;
+  const vor=frei?"Die Regie meldet sich nur noch im kleinen Fenster.":nx?`in ${(nx.t0-Z.t).toFixed(1).replace(".",",")} s: ${nx.schnitt?"Schnitt":"Fahrt"} → ${nx.art}`:"bleibt bis zum Ende der Schleife";
+  if(a.textContent!==art) a.textContent=art; const g=$("rGrund"); if(g.textContent!==gr) g.textContent=gr; const v=$("rVor"); if(v.textContent!==vor) v.textContent=vor; }
+function hudLauf(){ if(Z.ansicht!=="einzel") return; const S=Z.d.sz;
+  document.querySelectorAll("#hud [data-st]").forEach(el=>{ const i=+el.dataset.st, p=lage(S.figs[i],Z.t), txt=ZUSTAND[p.st]||"steht"; if(el.textContent!==txt){ el.textContent=txt; el.className="st "+("tld".includes(p.st)?"a":p.st==="a"?"g":""); } });
+  const bn=$("bn"); if(bn){ const fs=S.figs.filter(f=>!f.schiri&&f.k); if(bn.querySelectorAll("i").length!==fs.length) fs.forEach(f=>{ const i=document.createElement("i"); i.style.background=TEAM[f.t]; bn.appendChild(i); }); bn.querySelectorAll("i").forEach((i,n)=>{ i.style.left=klemm((lage(fs[n],Z.t).x+26)/60*100,0,100)+"%"; }); }
+  fokusKarte(); regieText(); const az=performance.now()<Z.auszeitBis, ab=$("abst"); if(ab){ const soll=az?"<b>AUSZEIT Heim</b> · das Spiel steht · einmal je Spiel":Z.d.hud.ab; if(ab.dataset.s!==soll){ ab.dataset.s=soll; ab.innerHTML=soll; } } }
+
+function groesse(cv){ const r=cv.getBoundingClientRect(), w=Math.round(r.width), h=Math.round(r.height); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }
+function zeichne(){
+  if(Z.ansicht==="ueb"){ document.querySelectorAll("#uebersicht .karte").forEach(b=>{ const cv=b.querySelector("canvas"); groesse(cv); szene(cv,DISZ.find(d=>d.id===b.dataset.id),true,Z.karten.has(b.dataset.id)?Z.t:0); }); }
+  else { const cv=$("feld"), d=Z.d, sh=schuss(d,Z.t)[0], pk=$("pipk"); groesse(cv);
+    if(pk){ const an=!!sh.pip&&Z.folge==null&&!Z.frei; pk.hidden=!an; if(an){ const pc=$("pip"); groesse(pc); szene(pc,d,true,Z.t,{auf:sh.pip.auf,n:sh.pip.n||1}); $("pipT").textContent=sh.pip.titel; } }
+    szene(cv,d,false,Z.t); karteZeichnen(); profilZeichnen(); hudLauf(); } }
+// ---------- Mini-Karte: ganze Welt von oben, alle Figuren, Bildausschnitt der Kamera; Klick setzt die Kamera ----------
+function karteMass(d){ const cv=$("karte"); if(!cv) return null; const [fw,fh]=d.feld; return {cv,sk:Math.min(cv.width/fw,cv.height/fh),fw,fh}; }
+function karteZeichnen(){ const d=Z.d, q=karteMass(d); if(!q) return; groesse(q.cv); const {cv,fw,fh}=q, sk=Math.min(cv.width/fw,cv.height/fh), ox=(cv.width-fw*sk)/2, oy=(cv.height-fh*sk)/2, c=cv.getContext("2d"), S=d.sz, X=x=>ox+x*sk, Y=y=>oy+y*sk;
+  c.clearRect(0,0,cv.width,cv.height); c.fillStyle=BODEN[d.bo][0]; c.fillRect(ox,oy,fw*sk,fh*sk);
+  (S.gelaende||[]).forEach(g=>{ c.fillStyle=g.h<0?"#2a5a7c":g.ax?"#73833f":g.h>=4?"#5f9350":g.h>0?"#4a7d3f":"#3b6b36"; c.fillRect(X(g.x0),Y(g.y0),(g.x1-g.x0)*sk,(g.y1-g.y0)*sk); });
+  (S.zonen||[]).forEach(z=>{ c.globalAlpha=Math.min(.8,(z.al??.3)+.15); c.fillStyle=z.f; c.fillRect(X(z.x),Y(z.y),z.w*sk,z.h*sk); c.globalAlpha=1; });
+  (S.props||[]).forEach(p=>{ if(p.k||p.ab!=null) return; c.fillStyle="rgba(10,12,18,.55)"; if(p.a==="box") c.fillRect(X(p.x),Y(p.y),Math.max(1.5,p.w*sk),Math.max(1.5,p.d*sk)); });
+  if(S.oval){ const o=S.oval; c.strokeStyle="#9c4a3a"; c.lineWidth=o.br*sk; c.beginPath(); c.ellipse(X(o.cx),Y(o.cy),(o.rx-o.br/2)*sk,(o.ry-o.br/2)*sk,0,0,7); c.stroke(); }
+  const pts=S.etappen?S.etappen[Z.etappe]:S.kurs; if(pts){ c.strokeStyle="#d9c08a"; c.lineWidth=Math.max(2,1.6*sk); c.lineJoin="round"; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))); c.closePath(); c.stroke(); }
+  (S.punkte||[]).forEach(p=>{ c.strokeStyle=p[2]==="n"?"#f4e6c4":TEAM[p[2]]; c.lineWidth=2; c.beginPath(); c.arc(X(p[0]),Y(p[1]),2.6*sk,0,7); c.stroke(); });
+  S.figs.forEach((fg,i)=>{ if(fg.schiri||fg.bis!=null&&Z.t>=fg.bis) return; const p=ortMitEingriff(S,fg,i,Z.t); c.fillStyle=TEAM[fg.t]; c.strokeStyle="#0b0e14"; c.lineWidth=1; c.beginPath(); c.arc(X(p.x),Y(p.y),i===Z.folge?4.5:3,0,7); c.fill(); c.stroke(); });
+  if(Z.cam){ const K=Z.cam, inv=(sx,sy)=>{ const a=(sx-K.ex)*2/TP, b=(sy-K.ey)*4/TP; return [(a+b)/2,(b-a)/2]; }, fe=$("feld"), w=fe.width/K.n, h=fe.height/K.n, e=[inv(0,0),inv(w,0),inv(w,h),inv(0,h)];
+    c.save(); c.beginPath(); c.rect(0,0,cv.width,cv.height); c.clip(); c.strokeStyle="#f0c35a"; c.lineWidth=1.5; c.beginPath(); e.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))); c.closePath(); c.stroke(); c.fillStyle="rgba(240,195,90,.12)"; c.fill(); c.restore(); }
+  cv._zu=(mx,my)=>[klemm((mx-ox)/sk,0,fw),klemm((my-oy)/sk,0,fh)]; }
+// ---------- Hoehenprofil wie in der TV-Uebertragung: Strecke abgewickelt, Laeufer als Punkte ----------
+function profilZeichnen(){ const cv=$("profil"); if(!cv) return; groesse(cv); const d=Z.d, S=d.sz, pts=S.etappen[Z.etappe], c=cv.getContext("2d"), W=cv.width, Hh=cv.height, seg=[]; let ges=0;
+  pts.forEach((a,i)=>{ const b=pts[(i+1)%pts.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]); seg.push([a,b,l,ges]); ges+=l; });
+  const ort=u=>{ const s=((u%1)+1)%1*ges; for(const [a,b,l,g0] of seg){ if(s<=g0+l){ const q=(s-g0)/l; return [lerp(a[0],b[0],q),lerp(a[1],b[1],q)]; } } return pts[0]; }, hU=u=>{ const p=ort(u); return hz(S,p[0],p[1]); };
+  const rand=10, X=u=>rand+u*(W-2*rand), Y=h=>Hh-8-(h+2)/7*(Hh-22);
+  c.clearRect(0,0,W,Hh); c.beginPath(); c.moveTo(X(0),Hh); for(let i=0;i<=200;i++) c.lineTo(X(i/200),Y(hU(i/200))); c.lineTo(X(1),Hh); c.closePath(); const g=c.createLinearGradient(0,0,0,Hh); g.addColorStop(0,"#6fa85a"); g.addColorStop(1,"#27402a"); c.fillStyle=g; c.fill(); c.strokeStyle="#f4e6c4"; c.lineWidth=1.5; c.stroke();
+  c.font=`600 ${Math.max(10,Hh*.13)}px "Barlow Condensed",sans-serif`; c.fillStyle="#f4e6c4"; c.textAlign="center"; let vor=hU(0);
+  let letzt=""; for(let i=1;i<=200;i++){ if(i%10) continue; const h=hU(i/200), was=h>vor+.6?"Anstieg":h<vor-.6?"Abfahrt":""; if(was&&was!==letzt) c.fillText(was,X(i/200),Y(Math.max(h,vor))-6); letzt=was; vor=h; }
+  S.figs.forEach((fg,i)=>{ if(!fg.kurs) return; const u=fg._s0+fg.kurs.v*Z.t/L, x=X(((u%1)+1)%1), y=Y(hU(u)); c.fillStyle=TEAM[fg.t]; c.strokeStyle="#0b0e14"; c.lineWidth=1.5; c.beginPath(); c.arc(x,y-5,i===Z.folge?6:4.5,0,7); c.fill(); c.stroke(); }); }
+function etappeSetzen(key){ const d=Z.d, S=d.sz; Z.etappe=key; const pts=S.etappen[key], sE=kursS(pts,S.treff); S.figs.forEach(fg=>{ if(fg.kurs){ fg._s0=sE+fg.kurs.ds; fg.k=kursKeys(pts,fg._s0,fg.kurs.v,fg.kurs.st); } }); S.kurs=pts; Z.camSnap=true;
+  document.querySelectorAll("[data-et]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.et===key)); }
+function kopf(){ const ein=Z.ansicht==="einzel"; $("bSpiel").textContent=Z.spielt?"❚❚ Pause":"▶ Abspielen"; $("bSpiel").setAttribute("aria-pressed",Z.spielt); $("bTempo").textContent=`Vorspulen ${Z.tempo}×`; $("zeit").textContent=`${Z.t.toFixed(1).replace(".",",")} / ${L},0 s`;
+  $("grEin").hidden=!ein; $("grUeb").hidden=ein; $("grHud").hidden=!ein||!Z.d.hud; }
+function alles(){ const ein=Z.ansicht==="einzel"; $("uebersicht").hidden=ein; $("einzel").hidden=!ein; $("bUeb").setAttribute("aria-pressed",!ein); $("bEin").setAttribute("aria-pressed",ein); $("bHud").setAttribute("aria-pressed",Z.hud);
+  if(ein){ baueListe(); baueSteck(); baueHud(); } kopf(); kartenKnoepfe(); zeichne(); }
+$("bUeb").onclick=()=>{ Z.ansicht="ueb"; eingriffeZurueck(); alles(); }; $("bEin").onclick=()=>{ Z.ansicht="einzel"; Z.spielt=true; alles(); }; $("bHud").onclick=()=>{ Z.hud=!Z.hud; alles(); };
+$("bSpiel").onclick=()=>{ Z.spielt=!Z.spielt; kopf(); }; $("bTempo").onclick=()=>{ Z.tempo=Z.tempo===1?2:Z.tempo===2?4:1; kopf(); };
+$("bAlle").onclick=()=>{ if(Z.karten.size===DISZ.length) Z.karten.clear(); else DISZ.forEach(d=>Z.karten.add(d.id)); kartenKnoepfe(); };
+// Klick auf eine Figur: freie Kamera folgt. Klick ins Leere oder Esc: zurueck zur Regie.
+$("feld").addEventListener("click",e=>{ const r=$("feld").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=1e9; Z.treffer.forEach(h=>{ const dd=Math.hypot(h.x-x,h.y-y); if(dd<h.r*1.25&&dd<bd){ bd=dd; best=h.i; } }); Z.folge=best; Z.frei=null; fokusKarte(); if(!Z.spielt) zeichne(); });
+$("feld").addEventListener("mousemove",e=>{ const r=$("feld").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; $("feld").style.cursor=Z.treffer.some(h=>Math.hypot(h.x-x,h.y-y)<h.r*1.25)?"pointer":"default"; });
+addEventListener("keydown",e=>{ if(e.key==="Escape"){ Z.folge=null; Z.frei=null; fokusKarte(); } if(e.key===" "&&Z.ansicht==="einzel"&&e.target.tagName!=="BUTTON"){ e.preventDefault(); Z.spielt=!Z.spielt; kopf(); } });
+addEventListener("resize",()=>{ Z.camSnap=true; zeichne(); });
+// ---------- Schleife ----------
+let zuletzt=performance.now(), kopfT=0;
+function bild(jetzt){ const dt=Math.min(.1,(jetzt-zuletzt)/1000); zuletzt=jetzt;
+  const laeuftEin=Z.ansicht==="einzel"&&Z.spielt&&jetzt>=Z.auszeitBis, laeuftUeb=Z.ansicht==="ueb"&&Z.karten.size>0;
+  if(laeuftEin||laeuftUeb){ const neu=(Z.t+dt*(Z.ansicht==="einzel"?Z.tempo:1))%L; if(neu<Z.t) Z.camSnap=true; Z.t=neu; }
+  Z.dt=dt; const bewegt=(Z.cam&&(Z.folge!=null||Z.frei))||Math.abs(Z.tak-Z.takZiel)>.01||Z.zuruf>.01||jetzt<Z.zurufBis||Z.blasen.length>0||jetzt-Z.wechselT<1300;
+  Z.tak+=(Z.takZiel-Z.tak)*Math.min(1,dt*4); Z.zuruf+=((jetzt<Z.zurufBis?1:0)-Z.zuruf)*Math.min(1,dt*4);
+  if(laeuftEin||laeuftUeb||bewegt||(Z.ansicht==="einzel"&&jetzt<Z.auszeitBis)) zeichne();
+  if(jetzt-kopfT>200){ kopfT=jetzt; $("zeit").textContent=`${Z.t.toFixed(1).replace(".",",")} / ${L},0 s`; }
+  requestAnimationFrame(bild); }
+// Pruefhaken fuer Playwright: Zeit setzen, Figur anklicken, Zustand lesen
+window.__mock={ setze(t){ Z.t=t; Z.spielt=false; Z.camSnap=true; kopf(); zeichne(); }, spiele(){ Z.spielt=true; kopf(); }, figur(i){ const h=Z.treffer.find(q=>q.i===i), r=$("feld").getBoundingClientRect(); return h?{x:r.left+h.x,y:r.top+h.y}:null; },
+  mitte(){ const r=$("feld").getBoundingClientRect(); let b=null,bd=1e9; Z.treffer.forEach(h=>{ const x=r.left+h.x,y=r.top+h.y; if(x<r.left+20||x>r.right-20||y<r.top+20||y>r.bottom-20||document.elementFromPoint(x,y)!==$("feld")) return; const dd=Math.hypot(h.x-r.width/2,h.y-r.height/2); if(dd<bd){ bd=dd; b={i:h.i,x,y}; } }); return b; },
+  zustand(){ const sh=schuss(Z.d,Z.t)[0]; return {t:Z.t,spielt:Z.spielt,folge:Z.folge,frei:Z.frei,kam:Z.folge!=null?1:0,stufe:Z.cam&&Z.cam.n,art:sh.art,pip:!!sh.pip,etappe:Z.etappe,tak:Z.tak,zuruf:Z.zuruf,wechsel:Z.wechselAn,auszeit:performance.now()<Z.auszeitBis,blasen:Z.blasen.length,id:Z.d.id,ansicht:Z.ansicht,karten:Z.karten.size}; } };
+// ---------- Szenen vorbereiten: Versatz in grosse Welten, Zusatzteile, Regieplan ----------
+function kursS(pts,p){ let ges=0,best=0,bd=1e9; const seg=pts.map((a,i)=>{ const b=pts[(i+1)%pts.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]), r=[a,b,l,ges]; ges+=l; return r; }); seg.forEach(([a,b,l,g0])=>{ for(let q=0;q<=1;q+=.02){ const dd=Math.hypot(lerp(a[0],b[0],q)-p[0],lerp(a[1],b[1],q)-p[1]); if(dd<bd){ bd=dd; best=(g0+q*l)/ges; } } }); return best; }
+function bereite(d){ const S=d.sz, v=S.versatz;
+  if(v){ const [dx,dy]=v, xy=o=>{ o.x+=dx; o.y+=dy; if(o.k) o.k=o.k.map(k=>{ const q=[...k]; q[1]+=dx; q[2]+=dy; return q; }); };
+    (S.zonen||[]).forEach(xy); (S.kreise||[]).forEach(xy); (S.props||[]).forEach(xy); (S.fx||[]).forEach(xy); (S.figs||[]).forEach(xy); if(S.arm) xy(S.arm);
+    (S.linien||[]).forEach(l=>{ l[0]+=dx; l[1]+=dy; l[2]+=dx; l[3]+=dy; }); (S.punkte||[]).forEach(p=>{ p[0]+=dx; p[1]+=dy; }); d.sieht.forEach(sv=>{ sv[0]+=dx; sv[1]+=dy; }); }
+  if(S.mehr){ ["zonen","kreise","props","fx","figs","punkte"].forEach(k=>{ if(S.mehr[k]) S[k]=(S[k]||[]).concat(S.mehr[k]); }); }
+  if(S.etappen){ const pts=S.etappen.berg, sE=kursS(pts,S.treff); S.kurs=pts; S.figs.forEach(fg=>{ if(fg.kurs){ fg._s0=sE+fg.kurs.ds; fg.k=kursKeys(pts,fg._s0,fg.kurs.v,fg.kurs.st); } }); }
+  if(S.regie){ S._regie=S.regie; return; }
+  // Regie von selbst: Totale, bei jedem Kontakt eine Zoomstufe naeher an das Ereignis, danach zurueck
+  const r=[{t0:0,art:"Totale",z:"weit",grund:"Grundeinstellung: das ganze Geschehen im Bild."}]; let ende=0;
+  (S.fx||[]).filter(e=>e.a==="stoss").sort((a,b)=>a.t0-b.t0).forEach(e=>{ const a=Math.max(e.t0-.7,.4); if(a<ende+.2){ return; } r.push({t0:a,art:"Nahaufnahme",z:"nah",auf:{p:[e.x,e.y]},grund:"Kontakt: die Regie ist vor dem Ereignis dort und zoomt eine Stufe heran."}); ende=Math.min(e.t1+1.3,L-.2); r.push({t0:ende,art:"Totale",z:"weit",grund:"Zurück in die Totale."}); });
+  S._regie=r; }
+DISZ.forEach(bereite);
+baueUebersicht(); alles(); requestAnimationFrame(bild); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(zeichne);
+</script>
+</body>
+</html>
