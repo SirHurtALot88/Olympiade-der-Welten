@@ -41,6 +41,9 @@ export default async function Page() {
   return (
     <AppShell title="Anzeigen" subtitle="Anzeigensatz je Angebot in Schritten von einem Punkt: so niedrig wie möglich, ohne Verkäufe zu verlieren">
       <div className="bst ads">
+        <p className="bst-sub">
+          <Link href="/anzeigen/wochen">Wochen-Tracking ansehen</Link>: Satz, Impressions, Verkäufe und geänderte Artikel je Woche mit automatischer Auswertung.
+        </p>
         <section className="bst-card">
           <h3>Automatischer Abruf der Zahlen</h3>
           <p className="bst-sub">

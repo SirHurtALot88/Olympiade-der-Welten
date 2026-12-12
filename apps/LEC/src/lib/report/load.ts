@@ -12,6 +12,8 @@ import { loadRadar } from "../reorder/load";
 import { monatsVerkaeufe } from "./marktZeilen";
 import { loadTestsForReport } from "../experiments/testsStore";
 import { isEbayConnected, loadAdsSync } from "../ebay/adsSync";
+import { parseReview } from "../ads/weeksLoad";
+import { isoWeek } from "../ads/weeks";
 import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -97,7 +99,7 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   ]);
   // Versand: alle Tage seit dem letzten Lauf (nichts geht verloren, wenn ein Bericht ausfiel); Ansicht: nur heute.
   const days = opts.useState ? catchUpDays(state.lastRunDay, today) : [today];
-  const [articles, tax, reportAt, tests, priceMoves, autoAds, einkauf, steuerart] = await Promise.all([
+  const [articles, tax, reportAt, tests, priceMoves, autoAds, adsWoche, einkauf, steuerart] = await Promise.all([
     safe("Renner", fehler, () => loadRennerArticles(prisma, now), [] as RennerArticle[]),
     safe("Steuer", fehler, () => loadTaxReminders(prisma, days, now), [] as TaxReminder[]),
     safe("Kampagnenbericht", fehler, () => prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt), null),
@@ -107,6 +109,13 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
     safe("eBay-Abruf", fehler, async () => {
       const adsSync = await loadAdsSync(prisma);
       return { connected: await isEbayConnected(prisma, now), attempted: !!adsSync.lastAttemptAt, error: adsSync.lastError };
+    }, null),
+    // Wochenauswertung der Anzeigen (Wochen-Tracking): die zuletzt abgerufene Woche
+    safe("Anzeigen-Woche", fehler, async () => {
+      const w = await prisma.adWeek.findFirst({ orderBy: { weekStart: "desc" }, select: { weekStart: true, fetchedAt: true, review: true } });
+      if (!w) return null;
+      const weekStart = dayKey(w.weekStart.toISOString());
+      return { weekStart, kw: isoWeek(weekStart), readyDay: dayKey(w.fetchedAt.toISOString()), bullets: parseReview(w.review) };
     }, null),
     // Einkauf-Radar: nur leere Renner
     safe("Einkauf", fehler, async () => {
@@ -120,7 +129,7 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   return {
     today,
     state,
-    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart },
+    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart },
   };
 }
 
