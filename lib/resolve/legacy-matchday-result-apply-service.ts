@@ -984,16 +984,15 @@ export class LegacyMatchdayResultApplyService {
     const nextGameState = bucheKapitaensSpieltag(
       save.gameState,
       schliesseBauzeitAb(
-      bucheTransferBilanzNachSpieltag(
-      bucheTransferBilanzNachSpieltag(
-        bucheAusruestungNachSpieltag(
-          bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
-          matchdayResultId,
+        bucheTransferBilanzNachSpieltag(
+          bucheAusruestungNachSpieltag(
+            bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
+            matchdayResultId,
+          ),
+          params.matchdayId,
+          now,
         ),
-        params.matchdayId,
         now,
-      ),
-      now,
       ),
       params.matchdayId,
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
