@@ -127,3 +127,11 @@ Ergänzend: ein Agent je Bereich; Kontaktbogen vor „fertig“; `tsc` und volle
 **Speicher:** lokal `.claude/pm/` (gitignored: `register.jsonl`, `verstoesse.jsonl`, `config.json`, `hook-felder.jsonl` mit den Feldnamen der ersten Hook-Eingaben). Dauerhaft auf dem Branch `pm-waechter` (Muster `bug-reports`); `--sync` holt ihn, führt die Zeilen zusammen (Duplikate raus, nach Zeit sortiert) und pusht nur diesen Branch, ohne Arbeitsbaum und nie erzwungen. Läuft beim SessionStart und nach jedem 5. Registereintrag.
 
 **Fail-open:** Jeder interne Fehler (kaputtes Hook-JSON, Register nicht les-/schreibbar, kein Netz beim Sync) führt zu „erlauben“ plus einer Warnzeile. Der Wächter legt keine Sitzung lahm. Notausgang: die Hook-Einträge in `.claude/settings.json` entfernen.
+
+## Sichtprüfung vor „fertig“ (Chris, 12.12.)
+
+Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen bevor du sie als fertig meldest damit wir wissen sie funktionieren und sind im game auch sauber“.
+
+- **Assets und jede sichtbare Änderung gelten erst als fertig, wenn der Agent selbst eine Aufnahme bzw. die Darstellung im Spiel angesehen hat.** Bild bestellt, Datei da oder Test grün genügt nicht.
+- Im Bericht steht, was angesehen wurde (Pfad der Aufnahme) und was dabei auffiel; Mängel werden vor der Fertigmeldung behoben oder offen genannt.
+- Ergänzt die Kontaktbogen-Pflicht (`docs/regeln/ui-stil.md`) und die Sichtprüfung am echten Spielstand; ersetzt sie nicht.

@@ -197,3 +197,11 @@ bewegungen etc wiederfinden“.
 ## Bei jeder neuen Freigabe / jedem neuen Monat: PixelLab-Neuerungen prüfen
 
 Chris am 07.12., wörtlich: „bitte prüfe changes bei pixellab ob es dinge gibt die unsere vorgaben verändern könnten, das muss immer gemacht werden wenn ich neues budget freigebe bzw iwr einen neuen monat buchen, kann ja sein dass es verbesserungen gab etc“. **Immer wenn Chris neues PixelLab-Budget freigibt oder einen neuen Monat bucht, prüft ein Agent vor der ersten Bestellung die Neuerungen** (nur lesen, nichts bestellen): OpenAPI und `llms.txt` auf `api.pixellab.ai`, MCP-Doku, Preis-/AGB-Seiten, `GET /v2/balance` und `GET /v2/pro-flash/cost`, dazu Abgleich der von unseren Skripten genutzten Endpunkte und Felder. Ergebnis: neues Prüfdokument `docs/design/pixellab-neuerungen-<TT-MM>.md` nach der Vorlage `docs/design/pixellab-neuerungen-07-12.md` (Quellen mit Abrufdatum, Änderungen, je „betrifft uns?“ und Empfehlung); Skriptänderungen nur als Empfehlung, bestellt wird erst danach.
+
+## Sichtprüfung vor „fertig“ (Chris, 12.12.)
+
+Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen bevor du sie als fertig meldest damit wir wissen sie funktionieren und sind im game auch sauber“.
+
+- **Assets und jede sichtbare Änderung gelten erst als fertig, wenn der Agent selbst eine Aufnahme bzw. die Darstellung im Spiel angesehen hat.** Bild bestellt, Datei da oder Test grün genügt nicht.
+- Im Bericht steht, was angesehen wurde (Pfad der Aufnahme) und was dabei auffiel; Mängel werden vor der Fertigmeldung behoben oder offen genannt.
+- Ergänzt die Kontaktbogen-Pflicht (`docs/regeln/ui-stil.md`) und die Sichtprüfung am echten Spielstand; ersetzt sie nicht.
