@@ -496,3 +496,16 @@ Alles davon.
    - **das Spiel sich nicht selbst kaputtbalanciert**, sondern gebalanced bleibt.
 
 - **Klarstellung Spieltagswertung (12.12.):** Die Schlösser vor dem Abpfiff sind okay. Gemeint war: **In der Ansicht „Beide Ligen“ fehlt das Ergebnis** (z. B. 3:0). Dort steht nur S/N und die Punkte. Das Ergebnis soll immer sichtbar sein. → Kleiner Fix für Welle 2.
+
+## Kommentatoren, Casting 2 (12.12.)
+
+- **Vex: Favorit Stimme 4 = Fish-Bibliotheksstimme „Witch“** (britisch, edel; `d056e4cabd094165b66a1acd65e00cc0`, S3, Sarkasmus-Marker).
+- **Brutus ist raus.** „gefällt mir nicht … den brauchen wir nicht.“
+- Ramonas Idee (je Duo ein Mann und eine Frau) gefällt. Chris überlegt laut:
+  - Silas weiblich zusammen mit dem Ork, oder
+  - **Gorrak + Vex als ein Duo** und Silas vorerst weglassen, „weil der einfach nur so Wortwitze macht“.
+  - Chris: „Ich mag den Sarkasmus von ihr, so Deadpool-mäßige Sprüche wäre richtig geil. Und dann noch so ein verbitterter alter Orkkrieger, der immer seine Geschichten erzählt und auch ein bisschen mehr aggro drauf ist.“
+- **PM-Vorschlag** (offen, bis Chris bestätigt):
+  - **In der Kabine Gorrak + Vex** für alle 20 Disziplinen: Mann und Frau, Aggro-Veteran und Sarkasmus.
+  - **Silas wird Hallensprecher bzw. Showmaster in der Arena** statt Kommentator. Er macht Einlauf, Siegerehrung, Sponsoren-Ansagen (die Spots spricht der Werbesprecher) und moderiert Show-Disziplinen (Showcase, Wettessen, Takeshi) vor Ort.
+  - Damit braucht Silas keinen Partner, und nichts wird doppelt vertont.
