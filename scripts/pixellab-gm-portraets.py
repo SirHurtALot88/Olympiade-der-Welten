@@ -99,6 +99,19 @@ SILAS_V3 = {
                       "dark background with warm purple and reddish light, no green, bust portrait, head and shoulders, facing the viewer, "
                       "detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")),
 }
+# Werbesprecher v4 (12.12., Chris: kreativer, andere Rasse, kein Gruen als Hauptfarbe; Stimme = glatter Radio-DJ). Vier Varianten, Saat 3800 bis 3803.
+WERBE_V4_STIL = ("bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, "
+                 "no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")
+WERBE_V4 = {
+    "werbesprecher-v4a": dict(saat=3800, prompt=("small red-skinned devil imp salesman, small curved horns, slicked pomaded black hair, a gold tooth in a wide slimy grin, "
+                      "pinstripe suit, holding a contract with tiny fine print, wearing a retro radio headset, " + WERBE_V4_STIL)),
+    "werbesprecher-v4b": dict(saat=3801, prompt=("satyr goat-man lounge crooner, twisted ram horns, dark sunglasses, burgundy velvet blazer, gold chain, "
+                      "smooth smug grin, retro tube microphone in front, lounge lighting, " + WERBE_V4_STIL)),
+    "werbesprecher-v4c": dict(saat=3802, prompt=("lizardfolk used-car salesman, copper and orange scales, a slicked-back crest combed backwards, pastel blazer, "
+                      "gold rings, tongue slightly sticking out, retro radio microphone, " + WERBE_V4_STIL)),
+    "werbesprecher-v4d": dict(saat=3803, prompt=("living treasure chest mimic with a row of teeth as a mouth and a long tongue, wearing a bow tie and a tiny top hat, "
+                      "a retro microphone standing in front of it, gold coins spilling out of the lid, cheerful salesman grin, " + WERBE_V4_STIL)),
+}
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
 GM_GROESSE = (192, 224)
 # Wie public/portraits/vorstand (Stilprobe 22.11.), nur Buero statt Sitzungssaal.
@@ -314,6 +327,11 @@ def main():
             v = SILAS_V3[slug]
             bestelle(KOMMENTATOR_ZIEL, slug + ".png", v["prompt"], GM_GROESSE, v["saat"], False,
                      {"name": "Silas Velvet", "kommentator": "silas-velvet", "variante": slug})
+    elif art == "kommentator-v4":
+        for slug in sys.argv[2:]:
+            v = WERBE_V4[slug]
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", v["prompt"], GM_GROESSE, v["saat"], False,
+                     {"name": "Der Werbesprecher", "kommentator": "werbesprecher", "variante": slug})
     elif art in ("icon", "icon-neu"):
         # icon-neu (07.12.): bewusster zweiter Auftrag von Hand fuer ein missratenes Icon, Prompt aus ICON_NEU, Saat + 500.
         for slug in sys.argv[2:]:
