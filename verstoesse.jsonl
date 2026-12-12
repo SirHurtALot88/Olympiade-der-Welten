@@ -10,3 +10,9 @@
 {"id":"v-mxkvqwua-ows","art":"agent-zu-lang","text":"Agent \"Bugfix: Wächter-Register zählt falsch\" (sonnet) läuft seit 121 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01PXTtE4ntXPWZaJsBHE4X1f","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797108074434}
 {"id":"v-mxkvqwua-onz","art":"agent-zu-lang","text":"Agent \"Kommentatoren-Porträts bei PixelLab\" (sonnet) läuft seit 120 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_016HVou1a3qYmx7HLo8dr96R","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797108074434}
 {"id":"v-mxkw4553-78b","art":"agent-zu-lang","text":"Agent \"Stimmen-Casting Runde 3 (Vex, Gorrak)\" (sonnet) läuft seit 121 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01W8NMX9obdKsr4fhr1ch7iV","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797108691719}
+{"typ":"erledigt","id":"v-mxkv9xud-7r4","t":1797109289276,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
+{"typ":"erledigt","id":"v-mxkv9xud-hpx","t":1797109289310,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
+{"typ":"erledigt","id":"v-mxkv9xud-aq8","t":1797109289342,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
+{"typ":"erledigt","id":"v-mxkvqwua-ows","t":1797109289378,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
+{"typ":"erledigt","id":"v-mxkvqwua-onz","t":1797109289412,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
+{"typ":"erledigt","id":"v-mxkw4553-78b","t":1797109289446,"was":"Agent laengst beendet (Ende vor Wächter-Fix #2108 nicht erfasst)"}
