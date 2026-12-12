@@ -73,3 +73,8 @@
 {"typ":"ende","id":"toolu_014Vn42g7va7n6zNtroJT5z2","t":1797104740010,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a608b1c04f7c37fa1","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"ende","id":"toolu_01KHppGJmfbPnr6wfnc4kjUx","t":1797104886401,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"ace9cbb6385a8029a","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"start","id":"toolu_014bwXxTnj2dYuyZDHYiCe7M","t":1797104932028,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Diagonal-Animationen und Schiris bestellen","bereich":"Diagonal-Animationen","grund":"","hintergrund":true}
+{"typ":"ende","id":"toolu_014bwXxTnj2dYuyZDHYiCe7M","t":1797104950788,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a61435e8ad2919441","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01UKfozZR3KzRQN9JQcCduom","t":1797105475840,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Diagonalen und Schiri-Porträts bestellen","bereich":"Diagonalen","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01VN6xwBCkX6WxXP3DKmgpBA","t":1797105487342,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Rolle/Waffe auf Mehrfach-Tags umstellen","bereich":"Rolle/Waffe","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01UKfozZR3KzRQN9JQcCduom","t":1797105490188,"agent_id":"a88c1a396d0058747"}
+{"typ":"zuordnung","id":"toolu_01VN6xwBCkX6WxXP3DKmgpBA","t":1797105490204,"agent_id":"a0f61af33f79a5016"}
