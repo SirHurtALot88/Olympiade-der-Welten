@@ -1,0 +1,1500 @@
+{
+ "stand": "2026-12-12",
+ "disziplin": "zeitfahren",
+ "status": "Stilprobe, noch nicht von Chris abgenommen, noch nicht vertont",
+ "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md",
+ "ereignisse": [
+  {
+   "ereignis": "zf_etappe_ansage",
+   "ausloeser": "Die Etappe des Spiels wird vorgestellt",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_start",
+   "ausloeser": "Ein Läufer geht von der Startrampe",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_zwischenzeit_vorn",
+   "ausloeser": "Zwischenzeit: schneller als alle bisher",
+   "varianten": 5
+  },
+  {
+   "ereignis": "zf_zwischenzeit_hinten",
+   "ausloeser": "Zwischenzeit: deutlich zurück",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_anstieg_beginn",
+   "ausloeser": "Der Anstieg beginnt",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_einbruch_berg",
+   "ausloeser": "Ein Läufer bricht am Berg ein",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_bergspezialist",
+   "ausloeser": "Bergspezialist dreht auf der Bergetappe auf",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_abfahrt_riskant",
+   "ausloeser": "Riskante Linie in der Abfahrt",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_sturz",
+   "ausloeser": "Sturz ohne Gegner",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_einholen",
+   "ausloeser": "Ein Läufer holt den Vordermann ein",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_tuer_zu",
+   "ausloeser": "Eingeholter macht in der Engstelle die Tür zu",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_behinderung_pfiff",
+   "ausloeser": "Abdrängen beim Einholen wird gepfiffen",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_steg_abkuerzung",
+   "ausloeser": "Küste: Läufer nimmt die Abkürzung über den Steg",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_steg_baden",
+   "ausloeser": "Küste: Läufer fällt vom Steg ins Wasser",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_stadt_gassen",
+   "ausloeser": "Stadt: Treppen, Gassen, Marktplatz",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_wuestenhitze",
+   "ausloeser": "Wüstenetappe: die Hitze zehrt",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_kopfstein_sturz",
+   "ausloeser": "Kopfsteinpflaster: Sturz",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_sprint_finale",
+   "ausloeser": "Sprint auf der Zielgeraden",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_bestzeit",
+   "ausloeser": "Neue Bestzeit im Ziel",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_ziel_knapp",
+   "ausloeser": "Knappe Entscheidung im Ziel",
+   "varianten": 5
+  },
+  {
+   "ereignis": "zf_abgeschlagen",
+   "ausloeser": "Läufer kommt weit abgeschlagen ins Ziel",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_letzter_starter",
+   "ausloeser": "Der letzte Starter geht auf die Strecke",
+   "varianten": 4
+  },
+  {
+   "ereignis": "zf_favorit_patzt",
+   "ausloeser": "Der Favorit patzt",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_aussenseiter_vorn",
+   "ausloeser": "Ein Außenseiter liegt vorn",
+   "varianten": 6
+  },
+  {
+   "ereignis": "zf_derby",
+   "ausloeser": "Derby: zwei Rivalen treffen aufeinander",
+   "varianten": 5
+  },
+  {
+   "ereignis": "zf_fanliebling",
+   "ausloeser": "Der Fan-Liebling ist auf der Strecke",
+   "varianten": 5
+  },
+  {
+   "ereignis": "zf_verletzung",
+   "ausloeser": "Verletzung auf der Strecke",
+   "varianten": 6
+  }
+ ],
+ "bausteine": [
+  {
+   "id": "zf_etappe_ansage__gorrak_1",
+   "ereignis": "zf_etappe_ansage",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "{etappe}. Das wird heute richtig wehtun.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_etappe_ansage__vex_1",
+   "ereignis": "zf_etappe_ansage",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{etappe}. Zwölf Starter, eine Uhr, viele Ausreden.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_etappe_ansage__gorrak_2",
+   "ereignis": "zf_etappe_ansage",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "{etappe}! Meine Lieblingsstrecke. Hier fließt immer Blut.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_etappe_ansage__vex_2",
+   "ereignis": "zf_etappe_ansage",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{etappe}. Klingt nach Urlaub, ist es aber nicht.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_start__gorrak_1",
+   "ereignis": "zf_start",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Runter von der Rampe, und ab dafür!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_start__gorrak_2",
+   "ereignis": "zf_start",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Zehn Sekunden, dann kommt schon der Nächste. Lauf!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_start__gorrak_3",
+   "ereignis": "zf_start",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Nicht winken, laufen!",
+   "max_dauer_s": 2.0
+  },
+  {
+   "id": "zf_start__vex_1",
+   "ereignis": "zf_start",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Und los. Die Uhr läuft, und sie mag niemanden.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_start__vex_2",
+   "ereignis": "zf_start",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Noch sieht das alles sehr würdevoll aus.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_start__vex_3",
+   "ereignis": "zf_start",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Der Nächste, bitte. Die Strecke hat noch Hunger.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__gorrak_1",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Grün an der Zwischenzeit! So läuft man das.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__gorrak_2",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Bestzeit am Messpunkt. Jetzt bloß nicht nachdenken.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__gorrak_3",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "So bin ich '87 auch gerannt. Hinter mir war ein Troll.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__vex_1",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Schneller als alle bisher. Verdächtig schnell.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__vex_2",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Vorn an der Zwischenzeit. Die Dopingkontrolle freut sich schon.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__gorrak_1",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Rot am Messpunkt. Und zwar dunkelrot.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__gorrak_2",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das wird nichts mehr. Ich hab's im Urin.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__gorrak_3",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Zu langsam! Wer so läuft, wird bei uns zu Hause gefressen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__vex_1",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Die Zeit ist da. Nur leider die falsche.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__vex_2",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Deutlich zurück. Man kann es auch Wandern nennen.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__vex_3",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Hinten dran. Aber die Aussicht ist bestimmt schön.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_anstieg_beginn__gorrak_1",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Jetzt geht's in den Berg. Hier wird gestorben.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_anstieg_beginn__gorrak_2",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Der Berg! Endlich tut's weh.",
+   "max_dauer_s": 3.0
+  },
+  {
+   "id": "zf_anstieg_beginn__gorrak_3",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Jetzt wird's steil. Wer hier überzieht, bezahlt oben.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_anstieg_beginn__vex_1",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Der Anstieg. Ab hier lügt keine Lunge mehr.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_anstieg_beginn__vex_2",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Es geht bergauf. Zumindest mit der Strecke.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_anstieg_beginn__vex_3",
+   "ereignis": "zf_anstieg_beginn",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Zuschauer am Hang. Die wollen Leid sehen, und sie bekommen es.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_einbruch_berg__gorrak_1",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Da war er, der Mann mit dem Hammer.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_einbruch_berg__gorrak_2",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Eingebrochen! Unten alles rausgehauen, oben nichts mehr drin.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_einbruch_berg__gorrak_3",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Oben geht das Licht aus. Hab ich kommen sehen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_einbruch_berg__vex_1",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Das ist kein Laufen mehr, das ist Stehen mit Ehrgeiz.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_einbruch_berg__vex_2",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Beine sagen Nein. Der Vertrag sagt leider Ja.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_einbruch_berg__vex_3",
+   "ereignis": "zf_einbruch_berg",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Das tut schon beim Zusehen weh. Schön.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_bergspezialist__gorrak_1",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Am Berg gibt es nur einen Chef: {name}!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_bergspezialist__gorrak_2",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Da klettert jemand, als wär der Berg flach.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_bergspezialist__gorrak_3",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Am Berg trennt sich die Spreu vom Weizen. Das hier ist Weizen.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "zf_bergspezialist__vex_1",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Leicht, zäh und am Berg zu Hause.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_bergspezialist__vex_2",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Bergauf überholen. Manche haben einfach keinen Anstand.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_bergspezialist__vex_3",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Bergziege ist los. Alle anderen dürfen leiden.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_abfahrt_riskant__gorrak_1",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Volles Risiko in der Abfahrt! So gehört sich das.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_abfahrt_riskant__gorrak_2",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Die Innenlinie! Mutig oder dumm, gleich wissen wir's.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_abfahrt_riskant__gorrak_3",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Laufen lassen, laufen lassen! Bloß nicht bremsen!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_abfahrt_riskant__vex_1",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Wer bremst, verliert. Wer nicht bremst, verliert Zähne.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_abfahrt_riskant__vex_2",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Bergab mit Vollgas. Auf der Krankenstation ist noch ein Bett frei.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "zf_abfahrt_riskant__vex_3",
+   "ereignis": "zf_abfahrt_riskant",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Das ist keine Linie mehr, das ist ein Gebet.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_sturz__gorrak_1",
+   "ereignis": "zf_sturz",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Abflug! Voll auf die Fresse.",
+   "max_dauer_s": 3.0
+  },
+  {
+   "id": "zf_sturz__gorrak_2",
+   "ereignis": "zf_sturz",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Aufstehen! Die Uhr wartet nicht auf Heulsusen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_sturz__gorrak_3",
+   "ereignis": "zf_sturz",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Sturz! Da knirscht jetzt Schotter zwischen den Zähnen.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_sturz__vex_1",
+   "ereignis": "zf_sturz",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Schöne Flugphase, aber bei der Landung gibt's Abzüge.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_sturz__vex_2",
+   "ereignis": "zf_sturz",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Mit dem Gesicht gebremst. Auch eine Technik.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_sturz__vex_3",
+   "ereignis": "zf_sturz",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Gestürzt. Der Boden war heute einfach schneller.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_einholen__gorrak_1",
+   "ereignis": "zf_einholen",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Da vorn ist der Vordermann! Gleich ist er fällig.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_einholen__gorrak_2",
+   "ereignis": "zf_einholen",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Eingeholt und stehen gelassen. So macht man das.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_einholen__gorrak_3",
+   "ereignis": "zf_einholen",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Jetzt wird's eng. Zwei auf einer Spur, das gibt Ärger.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_einholen__vex_1",
+   "ereignis": "zf_einholen",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Zehn Sekunden Vorsprung gehabt, und trotzdem eingeholt.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_einholen__vex_2",
+   "ereignis": "zf_einholen",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Überholt beim Zeitfahren. Peinlicher wird's nur noch mit Publikum. Oh.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_einholen__vex_3",
+   "ereignis": "zf_einholen",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Von hinten kommt Besuch. Und der klopft nicht an.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_tuer_zu__gorrak_1",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Die Tür ist zu! Da kommt keiner vorbei.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_tuer_zu__gorrak_2",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Sauber zugemacht. Dafür hat man Teamkollegen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_tuer_zu__gorrak_3",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Breit machen, stehen bleiben, fertig. Alte Schule.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_tuer_zu__vex_1",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Rein zufällig steht da jemand mitten in der Engstelle.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_tuer_zu__vex_2",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{team}! Das war Mannschaftsdienst. Schmutzig, aber Mannschaftsdienst.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_tuer_zu__vex_3",
+   "ereignis": "zf_tuer_zu",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Engstelle blockiert. Fairness wird hier nicht gewertet.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_behinderung_pfiff__gorrak_1",
+   "ereignis": "zf_behinderung_pfiff",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Behinderung? Das war ein ganz normaler Ellbogen!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_behinderung_pfiff__gorrak_2",
+   "ereignis": "zf_behinderung_pfiff",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Zeitstrafe! Wegen so einem Schubser. Lächerlich.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_behinderung_pfiff__vex_1",
+   "ereignis": "zf_behinderung_pfiff",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Abgedrängt und abgepfiffen. Der Schiri hat heute seinen wachen Tag.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_behinderung_pfiff__vex_2",
+   "ereignis": "zf_behinderung_pfiff",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Zeitstrafe. Abdrängen will eben gelernt sein.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_steg_abkuerzung__gorrak_1",
+   "ereignis": "zf_steg_abkuerzung",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Über den Steg! Das ist die Abkürzung, das ist Mut!",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_steg_abkuerzung__gorrak_2",
+   "ereignis": "zf_steg_abkuerzung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Der Steg spart Zeit. Oder er kostet alles.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_steg_abkuerzung__vex_1",
+   "ereignis": "zf_steg_abkuerzung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Abkürzung über den Steg. Trocken bleibt hier nur mein Humor.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_steg_abkuerzung__vex_2",
+   "ereignis": "zf_steg_abkuerzung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Über den Steg. Entweder mutig oder schlecht im Rechnen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_steg_baden__gorrak_1",
+   "ereignis": "zf_steg_baden",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Platsch! Und weg ist die Zeit.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_steg_baden__gorrak_2",
+   "ereignis": "zf_steg_baden",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Ins Wasser gefallen! Selber schuld, wer abkürzt.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_steg_baden__vex_1",
+   "ereignis": "zf_steg_baden",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Baden gegangen. Und das meine ich wörtlich.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_steg_baden__vex_2",
+   "ereignis": "zf_steg_baden",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Schwimmen wird hier leider nicht gewertet.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_stadt_gassen__gorrak_1",
+   "ereignis": "zf_stadt_gassen",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Treppen, Gassen, rechte Winkel. Hier bricht man sich was.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_stadt_gassen__gorrak_2",
+   "ereignis": "zf_stadt_gassen",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Rein in die Gasse! Da passt kein Blatt mehr dazwischen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_stadt_gassen__vex_1",
+   "ereignis": "zf_stadt_gassen",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Mitten über den Marktplatz. Die Händler sind hoffentlich versichert.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_stadt_gassen__vex_2",
+   "ereignis": "zf_stadt_gassen",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Stadtetappe. Viele Ecken, noch mehr blaue Flecken.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_wuestenhitze__gorrak_1",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Fünfzig Grad im Schatten. Nur gibt's hier keinen Schatten.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_wuestenhitze__gorrak_2",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Hitze? Das ist keine Hitze. '87 hat der Sand gebrannt.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_wuestenhitze__gorrak_3",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Hier gewinnt nicht der Schnellste. Hier gewinnt, wer nicht umfällt.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_wuestenhitze__vex_1",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Die Wüstenetappe. Bitte ausreichend trinken, liebe Geier.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_wuestenhitze__vex_2",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Außen knusprig, innen leer.",
+   "max_dauer_s": 3.0
+  },
+  {
+   "id": "zf_wuestenhitze__vex_3",
+   "ereignis": "zf_wuestenhitze",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Sonne macht heute keine Gefangenen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_kopfstein_sturz__gorrak_1",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Das Pflaster holt sich den Nächsten!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_kopfstein_sturz__gorrak_2",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Weggerutscht! Auf dem Pflaster verzeiht dir keiner was.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_kopfstein_sturz__gorrak_3",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das Pflaster frisst sie alle. Herrlich.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_kopfstein_sturz__vex_1",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Kopfsteinpflaster. Der Name ist Programm.",
+   "max_dauer_s": 3.0
+  },
+  {
+   "id": "zf_kopfstein_sturz__vex_2",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Zähne bitte einsammeln, die Strecke wird noch gebraucht.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_kopfstein_sturz__vex_3",
+   "ereignis": "zf_kopfstein_sturz",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Erst der Stein, dann der Knöchel, dann der Schrei. Ein Klassiker.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_sprint_finale__gorrak_1",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Zielgerade! Jetzt alles raus, was noch drin ist!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_sprint_finale__gorrak_2",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Zieh, zieh, zieh! Da geht noch was!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_sprint_finale__gorrak_3",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Schulter an Schulter auf die Zielgerade. Ellbogen raus!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_sprint_finale__vex_1",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die letzten Meter. Jetzt bitte einmal kurz nicht sterben.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_sprint_finale__vex_2",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Ein Sprint, als wäre der Gerichtsvollzieher hinterher.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_sprint_finale__vex_3",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Vollgas bis zum Strich. Atmen kann man später.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_bestzeit__gorrak_1",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Bestzeit! Das ist die neue Marke!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_bestzeit__gorrak_2",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "{zeit}! Daran beißen sich jetzt alle die Zähne aus.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_bestzeit__gorrak_3",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das ist die Zeit, die es zu schlagen gilt.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_bestzeit__vex_1",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Bestzeit. Ab jetzt wird gezittert.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_bestzeit__vex_2",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Neue Bestzeit. Die anderen können eigentlich nach Hause gehen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_bestzeit__vex_3",
+   "ereignis": "zf_bestzeit",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Bestzeit, und kaum außer Atem. Widerlich.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_ziel_knapp__gorrak_1",
+   "ereignis": "zf_ziel_knapp",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Das wird ganz eng! Es geht um Zehntel!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_ziel_knapp__gorrak_2",
+   "ereignis": "zf_ziel_knapp",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Knapper geht's nicht! Wer hat's, wer hat's?",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_ziel_knapp__gorrak_3",
+   "ereignis": "zf_ziel_knapp",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "So knapp verlieren, das wirst du nie wieder los. Ich weiß das.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "zf_ziel_knapp__vex_1",
+   "ereignis": "zf_ziel_knapp",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Ein Wimpernschlag liegt dazwischen. Irgendwer heult heute Abend.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_ziel_knapp__vex_2",
+   "ereignis": "zf_ziel_knapp",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Um ein Haar. Und genau das Haar fehlt jetzt.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_abgeschlagen__gorrak_1",
+   "ereignis": "zf_abgeschlagen",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Im Ziel. Irgendwann. Ich hab zwischendurch gegessen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_abgeschlagen__gorrak_2",
+   "ereignis": "zf_abgeschlagen",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Diese Zeit will ich nie wieder sehen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_abgeschlagen__vex_1",
+   "ereignis": "zf_abgeschlagen",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Auch schon da. Wir haben extra gewartet.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_abgeschlagen__vex_2",
+   "ereignis": "zf_abgeschlagen",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Angekommen ist angekommen. Mehr Gutes fällt mir dazu nicht ein.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_letzter_starter__gorrak_1",
+   "ereignis": "zf_letzter_starter",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Der letzte Starter. Jetzt wird abgerechnet.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_letzter_starter__gorrak_2",
+   "ereignis": "zf_letzter_starter",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Alle Zeiten stehen. Nur diese eine fehlt noch!",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_letzter_starter__vex_1",
+   "ereignis": "zf_letzter_starter",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Einer noch. Dann wissen wir, wer heute schlecht schläft.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_letzter_starter__vex_2",
+   "ereignis": "zf_letzter_starter",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Der letzte Lauf des Tages. Kein Druck. Gar keiner.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_favorit_patzt__gorrak_1",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Der Favorit patzt! Das darf doch nicht wahr sein!",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_favorit_patzt__gorrak_2",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Für das Gehalt erwarte ich mehr. Viel mehr.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_favorit_patzt__gorrak_3",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Große Klappe, schwache Zeit. Kennt man.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_favorit_patzt__vex_1",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Als Favorit gestartet, als Warnung angekommen.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_favorit_patzt__vex_2",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Das war der Favorit. Betonung auf war.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_favorit_patzt__vex_3",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Irgendwo weint jetzt ein Manager in sein Kissen.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_aussenseiter_vorn__gorrak_1",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Das hatte keiner auf dem Zettel!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_aussenseiter_vorn__gorrak_2",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Der Außenseiter führt! So fängt jede gute Geschichte an.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_aussenseiter_vorn__gorrak_3",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Aus dem Nichts an die Spitze! Das ist Sport!",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_aussenseiter_vorn__vex_1",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Bis eben kannte ich den Namen nicht mal.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_aussenseiter_vorn__vex_2",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Ein Außenseiter ganz vorn. In den Wettbüros wird jetzt geschwitzt.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_aussenseiter_vorn__vex_3",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Vorn liegt jemand, den ich erst im Programmheft suchen muss.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_derby__gorrak_1",
+   "ereignis": "zf_derby",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Derby! Heute gibt's keine Freunde auf der Strecke.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_derby__gorrak_2",
+   "ereignis": "zf_derby",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Im Derby zählt jede Sekunde doppelt. Mindestens.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_derby__gorrak_3",
+   "ereignis": "zf_derby",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Wer im Derby bremst, braucht sich zu Hause nicht mehr blicken lassen.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "zf_derby__vex_1",
+   "ereignis": "zf_derby",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Derby. Man hasst sich aus Tradition und mit Hingabe.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_derby__vex_2",
+   "ereignis": "zf_derby",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Zwei Teams, eine alte Rechnung, null Manieren.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_fanliebling__gorrak_1",
+   "ereignis": "zf_fanliebling",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Hört euch das an! Die Kurve tobt.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_fanliebling__gorrak_2",
+   "ereignis": "zf_fanliebling",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "{name}! Den Namen brüllt hier jeder!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "zf_fanliebling__gorrak_3",
+   "ereignis": "zf_fanliebling",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Die Leute sind nur für diesen einen Lauf gekommen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_fanliebling__vex_1",
+   "ereignis": "zf_fanliebling",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Der Liebling der Massen. Die Massen haben keinen Geschmack.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_fanliebling__vex_2",
+   "ereignis": "zf_fanliebling",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Alle lieben den Fan-Liebling. Daher der Name, nehme ich an.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_verletzung__gorrak_1",
+   "ereignis": "zf_verletzung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das sieht übel aus. Das Knie zeigt in die falsche Richtung.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_verletzung__gorrak_2",
+   "ereignis": "zf_verletzung",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Sanitäter! Und zwar zackig!",
+   "max_dauer_s": 2.5
+  },
+  {
+   "id": "zf_verletzung__gorrak_3",
+   "ereignis": "zf_verletzung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Tot wär besser gewesen. Tote stehen nächste Woche wieder auf.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "zf_verletzung__vex_1",
+   "ereignis": "zf_verletzung",
+   "sprecher": "vex",
+   "emotion": "sad",
+   "text": "Der Lauf ist vorbei. Die Saison vielleicht auch.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "zf_verletzung__vex_2",
+   "ereignis": "zf_verletzung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "{name}! Bleibt liegen, und diesmal ist es nicht gespielt.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_verletzung__vex_3",
+   "ereignis": "zf_verletzung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Das war's. Irgendwo wird gerade ein Vertrag neu gelesen.",
+   "max_dauer_s": 4.5
+  }
+ ],
+ "wechselreden_hinweis": "Zwei Zeilen je paar, folge 1 (Gorrak) dann folge 2 (Vex), nur in ruhigen Phasen und immer zusammen.",
+ "wechselreden": [
+  {
+   "id": "zf_wechselrede_01__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "'87 bin ich diesen Berg mit einem Speer im Bein hochgelaufen.",
+   "max_dauer_s": 5.0,
+   "paar": "zf_wechselrede_01",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_01__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Und seitdem erzählst du davon. Der Speer hatte es leichter.",
+   "max_dauer_s": 5.0,
+   "paar": "zf_wechselrede_01",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_02__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Zu meiner Zeit gab es keine Zwischenzeiten. Nur Überlebende.",
+   "max_dauer_s": 4.5,
+   "paar": "zf_wechselrede_02",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_02__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Das erklärt, warum du nie eine Bestzeit hattest.",
+   "max_dauer_s": 4.0,
+   "paar": "zf_wechselrede_02",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_03__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Ich rieche Angst auf dieser Strecke.",
+   "max_dauer_s": 3.5,
+   "paar": "zf_wechselrede_03",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_03__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Das ist dein Mittagessen, Gorrak.",
+   "max_dauer_s": 3.0,
+   "paar": "zf_wechselrede_03",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_04__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das war eine saubere Linie. Respekt.",
+   "max_dauer_s": 3.5,
+   "paar": "zf_wechselrede_04",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_04__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Ein Lob von dir? Soll ich einen Arzt rufen?",
+   "max_dauer_s": 4.5,
+   "paar": "zf_wechselrede_04",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_05__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "'87 hab ich in so einer Abfahrt drei Zähne gelassen.",
+   "max_dauer_s": 5.0,
+   "paar": "zf_wechselrede_05",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_05__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Ich weiß. Die Kurve heißt seitdem nach dir.",
+   "max_dauer_s": 4.0,
+   "paar": "zf_wechselrede_05",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_06__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Früher sind wir barfuß über das Pflaster gelaufen.",
+   "max_dauer_s": 4.0,
+   "paar": "zf_wechselrede_06",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_06__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Früher bist du auch noch gelaufen, Gorrak.",
+   "max_dauer_s": 3.5,
+   "paar": "zf_wechselrede_06",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_07__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Die Jugend von heute hält nichts mehr aus.",
+   "max_dauer_s": 4.0,
+   "paar": "zf_wechselrede_07",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_07__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Die Jugend von heute verdient das Zehnfache von dir.",
+   "max_dauer_s": 4.5,
+   "paar": "zf_wechselrede_07",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_08__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Vex, was sagst du zu dieser Zeit?",
+   "max_dauer_s": 3.5,
+   "paar": "zf_wechselrede_08",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_08__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Ich hab gewettet. Ich sage nichts ohne meinen Anwalt.",
+   "max_dauer_s": 4.5,
+   "paar": "zf_wechselrede_08",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_09__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Ich hätte den Kerl einfach von der Brücke gestoßen.",
+   "max_dauer_s": 4.5,
+   "paar": "zf_wechselrede_09",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_09__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Deswegen sitzt du hier oben und nicht mehr da unten.",
+   "max_dauer_s": 5.0,
+   "paar": "zf_wechselrede_09",
+   "folge": 2
+  },
+  {
+   "id": "zf_wechselrede_10__gorrak",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "gorrak",
+   "emotion": "theatrical",
+   "text": "Das ist der schönste Sport der Welt.",
+   "max_dauer_s": 3.5,
+   "paar": "zf_wechselrede_10",
+   "folge": 1
+  },
+  {
+   "id": "zf_wechselrede_10__vex",
+   "ereignis": "zf_wechselrede",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Da blutet gerade jemand in einen Heuballen, Gorrak.",
+   "max_dauer_s": 4.0,
+   "paar": "zf_wechselrede_10",
+   "folge": 2
+  }
+ ]
+}

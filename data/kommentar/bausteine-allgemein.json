@@ -1,0 +1,499 @@
+{
+ "stand": "2026-12-12",
+ "disziplin": null,
+ "status": "Stilprobe, noch nicht von Chris abgenommen, noch nicht vertont",
+ "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md",
+ "ereignisse": [
+  {
+   "ereignis": "allg_begruessung",
+   "ausloeser": "Begrüßung zu Beginn der Übertragung",
+   "varianten": 4
+  },
+  {
+   "ereignis": "allg_vor_start",
+   "ausloeser": "Ansage unmittelbar vor dem Start",
+   "varianten": 4
+  },
+  {
+   "ereignis": "allg_fueller",
+   "ausloeser": "Füller bei ruhigem Spiel",
+   "varianten": 6
+  },
+  {
+   "ereignis": "allg_foul",
+   "ausloeser": "Reaktion auf ein Foul",
+   "varianten": 5
+  },
+  {
+   "ereignis": "allg_pfiff",
+   "ausloeser": "Der Schiedsrichter pfeift",
+   "varianten": 4
+  },
+  {
+   "ereignis": "allg_schiri_entscheidung",
+   "ausloeser": "Strittige oder auffällige Schiri-Entscheidung",
+   "varianten": 4
+  },
+  {
+   "ereignis": "allg_bestechung",
+   "ausloeser": "Bestechungsverdacht",
+   "varianten": 5
+  },
+  {
+   "ereignis": "allg_doping",
+   "ausloeser": "Dopingverdacht bei auffälliger Leistung",
+   "varianten": 2
+  },
+  {
+   "ereignis": "allg_verletzung",
+   "ausloeser": "Verletzung, Spieler fällt aus",
+   "varianten": 5
+  },
+  {
+   "ereignis": "allg_revanche",
+   "ausloeser": "Revanche: offene Rechnung zwischen zwei Spielern oder Teams",
+   "varianten": 2
+  },
+  {
+   "ereignis": "allg_comeback",
+   "ausloeser": "Comeback nach Rückstand",
+   "varianten": 2
+  },
+  {
+   "ereignis": "allg_ergebnis",
+   "ausloeser": "Das Ergebnis steht fest",
+   "varianten": 6
+  },
+  {
+   "ereignis": "allg_verabschiedung",
+   "ausloeser": "Verabschiedung am Ende der Übertragung",
+   "varianten": 4
+  }
+ ],
+ "bausteine": [
+  {
+   "id": "allg_begruessung__gorrak_1",
+   "ereignis": "allg_begruessung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Willkommen zur Olympiade der Welten. Ich bin Gorrak, und ich hab schlechte Laune.",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_begruessung__gorrak_2",
+   "ereignis": "allg_begruessung",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Die Arena ist voll, die Sanitäter sind wach. Es kann losgehen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_begruessung__vex_1",
+   "ereignis": "allg_begruessung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Und ich bin Vex Nightshade. Ich bin nur wegen des Geldes hier.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_begruessung__vex_2",
+   "ereignis": "allg_begruessung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Guten Abend allerseits. Machen Sie es sich bequem, es wird hässlich.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_vor_start__gorrak_1",
+   "ereignis": "allg_vor_start",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Gleich geht's los. Hände aus den Taschen, Zähne zusammen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_vor_start__gorrak_2",
+   "ereignis": "allg_vor_start",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Die Teams stehen bereit. Ich will Blut sehen, oder wenigstens Einsatz.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_vor_start__vex_1",
+   "ereignis": "allg_vor_start",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Noch ist alles ruhig. Genießen Sie es, das hält nicht lange.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_vor_start__vex_2",
+   "ereignis": "allg_vor_start",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Die Aufstellungen stehen. Ob das Absicht war, sehen wir gleich.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_fueller__gorrak_1",
+   "ereignis": "allg_fueller",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Hier passiert gerade gar nichts. Dafür zahlt doch keiner Eintritt.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_fueller__gorrak_2",
+   "ereignis": "allg_fueller",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Bewegt euch da unten! Das ist doch kein Kaffeekränzchen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_fueller__gorrak_3",
+   "ereignis": "allg_fueller",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "'87 hätten wir in der Zeit schon drei Mann verloren.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_fueller__vex_1",
+   "ereignis": "allg_fueller",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Eine ruhige Phase. Zeit, über das eigene Leben nachzudenken.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_fueller__vex_2",
+   "ereignis": "allg_fueller",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "So ruhig war es zuletzt bei der Dopingkontrolle. Da kam auch keiner.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_fueller__vex_3",
+   "ereignis": "allg_fueller",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Falls jemand Bier holen will: Jetzt wäre der Moment.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_foul__gorrak_1",
+   "ereignis": "allg_foul",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Ein Foul wie aus dem Lehrbuch. Wunderschön.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_foul__gorrak_2",
+   "ereignis": "allg_foul",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Der Ellbogen saß. Da wächst so schnell nichts mehr gerade.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_foul__gorrak_3",
+   "ereignis": "allg_foul",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Gefoult wird hier richtig oder gar nicht!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_foul__vex_1",
+   "ereignis": "allg_foul",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Foul. Oder wie man hier sagt: Guten Tag.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "allg_foul__vex_2",
+   "ereignis": "allg_foul",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Das gibt einen blauen Fleck in der Größe eines Kleinwagens.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_pfiff__gorrak_1",
+   "ereignis": "allg_pfiff",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Schon wieder ein Pfiff! Laufen lassen, Mensch!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_pfiff__gorrak_2",
+   "ereignis": "allg_pfiff",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Abgepfiffen. Schade, es wurde gerade interessant.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_pfiff__vex_1",
+   "ereignis": "allg_pfiff",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Ein Pfiff. Der Schiedsrichter wollte auch mal ins Bild.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_pfiff__vex_2",
+   "ereignis": "allg_pfiff",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Es wird gepfiffen. Irgendwer muss ja so tun, als gäbe es Regeln.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_schiri_entscheidung__gorrak_1",
+   "ereignis": "allg_schiri_entscheidung",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Was für eine Entscheidung! Hat der Tomaten auf den Augen?",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_schiri_entscheidung__gorrak_2",
+   "ereignis": "allg_schiri_entscheidung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Diesmal liegt der Schiri richtig. Schreibt euch das Datum auf.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_schiri_entscheidung__vex_1",
+   "ereignis": "allg_schiri_entscheidung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Mutige Entscheidung. Falsch, aber mutig.",
+   "max_dauer_s": 3.0
+  },
+  {
+   "id": "allg_schiri_entscheidung__vex_2",
+   "ereignis": "allg_schiri_entscheidung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Die Entscheidung steht. Proteste bitte schriftlich und in dreifacher Ausfertigung.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_bestechung__gorrak_1",
+   "ereignis": "allg_bestechung",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Das stinkt doch zum Himmel! Wer hat den bezahlt?",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_bestechung__gorrak_2",
+   "ereignis": "allg_bestechung",
+   "sprecher": "gorrak",
+   "emotion": "sarcastic",
+   "text": "Bestochen? Hier? Niemals. Und ich bin ein Elf.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "allg_bestechung__vex_1",
+   "ereignis": "allg_bestechung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Ich unterstelle nichts. Aber der Schiri trägt eine neue Uhr.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_bestechung__vex_2",
+   "ereignis": "allg_bestechung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Reiner Zufall, dass diese Pfiffe immer nur eine Seite treffen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_bestechung__vex_3",
+   "ereignis": "allg_bestechung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{team}! Das Geld war gut angelegt, würde ich sagen.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_doping__gorrak_1",
+   "ereignis": "allg_doping",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Was die geschluckt haben, will ich auch.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_doping__vex_1",
+   "ereignis": "allg_doping",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Diese Leistung ist völlig natürlich. Sagt jedenfalls der Teamarzt.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_verletzung__gorrak_1",
+   "ereignis": "allg_verletzung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das Bein sollte so nicht aussehen. Das weiß sogar ich.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_verletzung__gorrak_2",
+   "ereignis": "allg_verletzung",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Runter vom Feld damit, es geht weiter!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_verletzung__vex_1",
+   "ereignis": "allg_verletzung",
+   "sprecher": "vex",
+   "emotion": "sad",
+   "text": "Das sieht nach einer langen Pause aus.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_verletzung__vex_2",
+   "ereignis": "allg_verletzung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Die Sanitäter kommen. Den Weg kennen sie inzwischen auswendig.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_verletzung__vex_3",
+   "ereignis": "allg_verletzung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{name}! Das war's für heute. Vermutlich auch für nächste Woche.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_revanche__gorrak_1",
+   "ereignis": "allg_revanche",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Da ist noch eine Rechnung offen. Heute wird bezahlt.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_revanche__vex_1",
+   "ereignis": "allg_revanche",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Revanche. Manche Leute können einfach nicht vergessen. Zum Glück.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_comeback__gorrak_1",
+   "ereignis": "allg_comeback",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Totgesagte leben länger! Was für ein Comeback!",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_comeback__vex_1",
+   "ereignis": "allg_comeback",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Abgeschrieben, ausgelacht und jetzt vorn. Ich nehme alles zurück.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_ergebnis__gorrak_1",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "text": "Aus und vorbei! Das Ding ist durch.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_ergebnis__gorrak_2",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "text": "Verloren, und zwar zu Recht. Ab in die Kabine und schämen.",
+   "max_dauer_s": 5.0
+  },
+  {
+   "id": "allg_ergebnis__gorrak_3",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "So ein Ergebnis muss man sich erst mal erarbeiten.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_ergebnis__vex_1",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "{team}! Verdient gewonnen. Ich sage das ungern.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_ergebnis__vex_2",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Das Ergebnis steht fest. Die Ausreden folgen in Kürze.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_ergebnis__vex_3",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Ein Sieg ist ein Sieg. Über das Wie reden wir lieber nicht.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_verabschiedung__gorrak_1",
+   "ereignis": "allg_verabschiedung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Das war's von uns. Ich geh jetzt was trinken.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_verabschiedung__gorrak_2",
+   "ereignis": "allg_verabschiedung",
+   "sprecher": "gorrak",
+   "emotion": null,
+   "text": "Bis zum nächsten Mal. Bringt Verbandszeug mit.",
+   "max_dauer_s": 3.5
+  },
+  {
+   "id": "allg_verabschiedung__vex_1",
+   "ereignis": "allg_verabschiedung",
+   "sprecher": "vex",
+   "emotion": null,
+   "text": "Danke fürs Zuschauen. Wir hatten ja auch keine Wahl.",
+   "max_dauer_s": 4.5
+  },
+  {
+   "id": "allg_verabschiedung__vex_2",
+   "ereignis": "allg_verabschiedung",
+   "sprecher": "vex",
+   "emotion": "sarcastic",
+   "text": "Schalten Sie wieder ein. Schlimmer wird es bestimmt.",
+   "max_dauer_s": 4.0
+  }
+ ]
+}
