@@ -120,6 +120,52 @@ Kreditprüfung lesen die reine Sponsor-Erwartung, nur die KI-Kaufplanung rechnet
 schon auf dem Server vergröbert). Doku: `docs/design/sponsoren-rework-22-11.md`, `docs/design/sponsoren-rework-bau-24-11.md`,
 `docs/design/sponsoren-seite-24-11.md`.
 
+### Sponsoren mit Sternen (Chris, 07.12., gebaut 07.12.)
+
+Freigabe Chris, 07.12., wörtlich: „sponsorkonzept bitte bauen“. Die 15 offenen Fragen des Konzepts hat Chris nicht einzeln beantwortet: **es gelten die
+Empfehlungen des Konzepts** (`docs/design/sponsoren-sterne-konzept-07-12.md`, Abschnitt 9). Damit gilt ab der Sterne-Regel:
+
+- **Sterne statt „keine Seltenheitsstufen“:** jede der 200 Dachmarken hat fest (nicht gewürfelt) 1 bis 5 Sterne, eine Hausfarbe und einen Blick
+  (`lib/sponsors/sponsor-marken-sterne.ts`, erzeugt von `scripts/erzeuge-sponsor-sterne-tabellen.ts`). Sterne verteilen den Liga-Topf nur um
+  (Sternfaktor −6 / −3 / 0 / +3 / +6 % an Stelle der Passung, normiert je Liga), der Marktgrößen-Term entfällt. Nicht jede Marke bietet jede
+  Vertragsart (1 Stern nur Fest, 4 und 5 Sterne kein Fest).
+- **Sponsor-Ruf** entscheidet, welche Sterne anklopfen: Saison 1 Philosophie (Beliebtheit 70 %, Ambition 30 %, nach GM), ab Saison 2 Erfolg 30,
+  Werbewert 25, Beliebtheit 20, Ruhm 15, Verlässlichkeit 10; Stufe nach dem Platz in der eigenen Liga (2 / 3 / 6 / 3 / 2 je 16). Drei Angebote:
+  sicher, eigene Stufe, Griff nach oben.
+- **Fest / Leistung / Prämie:** Fest 0,98 × G ohne Rangwirkung; Leistung 3 % von G je Platz gegen den Zielrang, höchstens 4 Plätze; Prämie
+  Garantie 0,85 × G plus drei Prämien-Marken. Wagniszuschlag 0,98 / 1,00 / 1,02 ist topfneutral. Je Spieltag wird **nur die Garantie** gebucht,
+  Prämien, Platzgeld, Ziel und Farben am Saisonende. **Vorstand, Kreditprüfung und KI-Kaufplanung planen nur mit der Garantie.**
+- **Ziel = reiner Bonus** (bis 4 / 6 / 8 / 10 C), kein Abzug; Plan 50 % Erfüllung vorab aus dem Topf, Rest in den Übertrag (Deckel 4 % statt 3 %).
+  Jedes Ziel ist eine Aufgabe mit Messgröße, Start, Zielwert, Einfluss und Fortschritt; Seite und Postfach lesen dieselbe Rechnung.
+- **Farbe:** die Hausfarbe der Marke ist der erste Farb-Partner, die zweite Farbe ist frei. Farb-Stärke = Philosophie (ohne Kader 100 %) bzw.
+  40 % Philosophie + 60 % Kader, beides als Platz in der eigenen Liga.
+- **Marketing wirkt nie auf Wertung und Marktwert; auf den Sponsor nur offen über den Ruf (Werbewert 25 %) und als Sponsorziel** (neu ab der
+  Sterne-Regel; die Marketing-Kasse selbst bleibt unberührt).
+- Regel im Spielstand: Version `"sterne"` in `seasonState.sponsorRegel` (Abfrage `sponsorRegelFuer` / `sponsorSterneAktiv`; jede Topf-Rechnung gilt
+  weiter, `sponsorTopfAktiv` ist auch unter „sterne“ wahr). Neues Spiel ab Saison 1, laufender Spielstand ab dem nächsten Saisonwechsel; Verträge
+  aus einer Topf-Saison rechnen bis zu ihrem Ende nach „topf“. Rückweg `OLY_SPONSOR_STERNE=alt` (oder `topf`): neue Saisons wieder „topf“;
+  Notbremse `aus-sofort`: nur noch die Garantie zahlt. Nur Server (compose + `.env.example`). Bau und Messung: `docs/design/sponsoren-sterne-bau-07-12.md`.
+
+### Liga-Faktor für alle Einnahmen, kein Kader-Ersatz (Chris, 07.12., nur neue Spiele)
+
+Chris, 07.12., wörtlich: „Kader Ersatz aufheben! ich verstehe nicht was das soll, als beispiel wenn wir eine Season haben mit 0,8 Sponsor Faktor ist
+ja der sinn das im Grunde wenn man keine Gegenmaßnahmen trifft die Liga um 20% weniger Wert ist als davor bzw man 20% weniger einnahmen erzielt -
+das trifft sponsoren aber auch Arena, marketing etc wird dadurch zurückahltender!“
+Präzisiert, 07.12., wörtlich: „du kannst marketing/arena ein wenig anders schwanken lassen als sponsoren aber bei 0,8 soll amn zurückhaltung spüren
+aber trifft die bereiche unterschiedlcih“ und „Medaillen geben immer den gleichen wert und sind konstant!“
+
+- **Kein Kader-Ersatz** (weder der Grundanteil 6 % noch der Saison-1-Zuschlag), **keine Bremse** des Betriebsteils, **keine Liga-Wert-Korrektur**:
+  der Topf ist `F × Σ (Kosten − übrige Plan-Einnahmen)`. Bei Faktor 1,0 und ohne Transfers liegt die Liga-GuV bei etwa 0. Die alte Abnahme
+  „Liga-Wert ±3 %“ (24.11.) ist damit ersetzt: der Liga-Wert darf in der Kaufphase fallen, wenn Teams Wert vernichten.
+- **Der Faktor der Saison wirkt auf alle Einnahmen, je Bereich verschieden stark** (Elastizität e, Bereichsfaktor `1 + e × (F − 1)`, im Stempel
+  festgeschrieben): Sponsoren e = 1 (verhandeln jede Saison neu über das Budget der Wirtschaft), Marketing e = 0,8 (Werbebudgets folgen der
+  Konjunktur fast so stark, die Teammarke federt ab), Arena/Tickets e = 0,6 (Stammpublikum und Dauerkarten halten die Kasse stabiler). Bei 0,8:
+  Sponsoren −20 %, Marketing −16 %, Arena −12 %. **Medaillen konstant** (kein Faktor). Vorstandsziele und Sponsorentermine tragen den Faktor nicht.
+- Regel im Spielstand: `seasonState.sponsorRegel.einnahmenFaktor = "alle"` mit `einnahmenElastizitaet` (Abfrage `einnahmenFaktorAktiv` /
+  `einnahmenFaktorFuer(gameState, bereich)`, `lib/resolve/sponsor-regel.ts`), Kader-Ersatz `kaderErsatz: 0`. **Nur neue Spiele ab Saison 1**; ein
+  Spielstand trägt die Regel über den Saisonwechsel weiter, ein laufender alter Spielstand bekommt sie nie. Rückweg `OLY_LIGA_FAKTOR=alt` (neue
+  Spiele und neue Saisons ohne die Regel), nur Server. Die Sterne bleiben summengleich mit diesem Topf. Messung: `docs/design/sponsoren-sterne-bau-07-12.md`.
+
 ## Ruhm und Truhen, Regel 2 (Chris, 02./05.12.)
 
 Chris, 05.12.: „bau das Ruhm-Mockup, Gold-Sperre streichen“. Ruhm ist eine eigene Währung (Ausrüstung, `lib/ausruestung/`); **Truhen nur für Ruhm, nie für Geld** (22.11. bleibt). Regel im Spielstand
@@ -138,8 +184,8 @@ Bau, Messung, Beispielrechnung: `docs/design/ruhm-regel-2-bau-05-12.md`; Konzept
 
 ## Marketing (Chris, 22.11.)
 
-Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung,
-Marktwert oder Sponsor. Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
+Werbegeld je Spieler, dynamischer Team-Anteil und Teammarke in der Kasse (Posten "Marketing"), Spieler-Anteil hebt die Moral; wirkt nie auf Wertung
+und Marktwert; auf den Sponsor nur offen über Ruf und Sponsorziel (Sterne-Regel, Chris 07.12., Konzept-Empfehlung 2). Regel im Spielstand (`seasonState.marketingRegel`, Abfrage nur `marketingAktiv(gameState)`), Rückweg `OLY_MARKETING=aus` / `aus-sofort`, nur
 Server. Eine Rechenstelle: `lib/marketing/marketing-team.ts`. Bau, Messung, Folgeaufträge: `docs/design/marketing-bau-22-11.md`.
 
 ## Saisonende-Feier und Erinnerungsfotos (Chris, 29.11.)

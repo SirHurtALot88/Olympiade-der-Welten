@@ -35,6 +35,7 @@ import { buildFormCardSeasonUsageAudit } from "@/lib/lineups/legacy-lineup-modif
 import { isTeamMatchdayLineupComplete, isTeamMatchdayLineupSubmitted } from "@/lib/foundation/matchday-lineup-readiness";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
+import { sterneKurzstand } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { offeneSponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { buildCaptainCandidateProfiles, hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
@@ -886,7 +887,9 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             category: "sponsor",
             severity: "warning",
             title: "Sponsor automatisch unterschrieben",
-            description: `${team.shortCode}: Zum Stichtag lag keine Wahl vor. ${auto.name} wurde als Leistungsvertrag (1 Saison, Farben ${auto.sponsorTopf.farben.map((f) => f.toUpperCase()).join(" + ")}) unterschrieben.`,
+            description: auto.sponsorTopf.sterne
+              ? `${team.shortCode}: Zum Stichtag lag keine Wahl vor. Die KI hat nach denselben Regeln wie für KI-Teams ${auto.name} (${auto.sponsorTopf.sterne.sterne} Sterne, ${auto.sponsorTopf.vertragsart === "praemie" ? "Prämie" : auto.sponsorTopf.vertragsart === "fest" ? "Fest" : "Leistung"}, ${auto.sponsorTopf.laufzeit} Saison${auto.sponsorTopf.laufzeit > 1 ? "s" : ""}, Farben ${auto.sponsorTopf.farben.map((f) => f.toUpperCase()).join(" + ")}) unterschrieben.`
+              : `${team.shortCode}: Zum Stichtag lag keine Wahl vor. ${auto.name} wurde als Leistungsvertrag (1 Saison, Farben ${auto.sponsorTopf.farben.map((f) => f.toUpperCase()).join(" + ")}) unterschrieben.`,
             targetView: "teams",
             targetParams: { team: team.teamId, panel: "sponsor-choice" },
             ctaLabel: "Vertrag ansehen",
@@ -894,6 +897,34 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
             createdAt,
           }),
         );
+      }
+      // STERNE (07.12., Konzept 6.4): Meldung bei 50 %, bei Erfuellung und bei Gefahr (Prognose unter 50 % ab Spieltag 5). Dieselbe Rechnung wie die
+      // Sponsorenseite (`sterneKurzstand`); die Meldung steht nur im Postfach des eigenen Teams.
+      const kurz = sterneKurzstand(input.gameState, team.teamId);
+      const z = kurz?.ziel;
+      if (kurz && z && !z.vorlaeufig) {
+        const gebuchtTage = z.verlauf.length;
+        const stufe = z.erfuellung >= 1 ? "erfuellt" : z.erfuellung >= 0.5 ? "haelfte" : gebuchtTage >= 5 && z.erfuellungPrognose < 0.5 ? "gefahr" : null;
+        if (stufe) {
+          const standText = z.kleinerBesser ? `Platz ${z.stand}` : `${z.stand}`;
+          items.push(
+            createItem({
+              itemId: `sponsor_ziel:${input.saveId}:${input.gameState.season.id}:${team.teamId}:${stufe}`,
+              saveId: input.saveId,
+              seasonId: input.gameState.season.id,
+              teamId: team.teamId,
+              category: "sponsor",
+              severity: stufe === "gefahr" ? "warning" : "info",
+              title: stufe === "erfuellt" ? `${kurz.markeName}: Sponsorziel erfüllt` : stufe === "haelfte" ? `${kurz.markeName}: Halbzeit beim Sponsorziel` : `${kurz.markeName}: Sponsorziel in Gefahr`,
+              description: `${z.aufgabe} Stand ${standText} (${z.einheit}), Prognose ${z.kleinerBesser ? `Platz ${z.prognose}` : z.prognose}; bei Abrechnung heute +${z.bonusHeute.toFixed(1).replace(".", ",")} C von ${z.zielMax} C.`,
+              targetView: "teams",
+              targetParams: { team: team.teamId, panel: "sponsor-choice" },
+              ctaLabel: "Ziel ansehen",
+              source: `sponsor_sterne_ziel:${stufe}`,
+              createdAt,
+            }),
+          );
+        }
       }
       for (const termin of offeneSponsorTermine(input.gameState, team.teamId)) {
         items.push(

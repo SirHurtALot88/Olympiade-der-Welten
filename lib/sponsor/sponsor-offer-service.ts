@@ -68,9 +68,12 @@ import {
 } from "@/lib/sponsor/sponsor-v3-model";
 import { buildSeasonStrategyState } from "@/lib/ai/ai-manager-doctrine-service";
 import { resolveChallengeSlotIndex } from "@/lib/sponsor/sponsor-special-objectives";
-import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, sponsorSterneAktiv, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { topfStandFuer } from "@/lib/sponsors/sponsor-topf-buchung";
+import { baueSterneAngebote, hatSterneAngebote, kiSterneWahl } from "@/lib/sponsors/sponsor-sterne-angebote";
+import { stempleRuf } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
-import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
+import { baueTopfWahlKontext, ergaenzeTopfWahl, pruefeSterneWahl, pruefeTopfWahl, wendeTopfWahlAn, type TopfWahl, type TopfWahlKontext } from "@/lib/sponsors/sponsor-topf-wahl";
 import {
   applySponsorV3ToOffers,
   getSponsorV3Terms,
@@ -289,6 +292,10 @@ export function buildSponsorOffersForTeam(input: {
   if (!team) {
     return [];
   }
+  // STERNE (07.12.): drei gestufte Angebote (sicher / eigene Stufe / Griff nach oben) aus dem Marken-Katalog mit Sternen; keine Leiter, kein Wurf.
+  if (sponsorSterneAktiv(input.gameState)) {
+    return baueSterneAngebote(input.gameState, input.teamId, input.globalParentUsage);
+  }
   const rows = buildTeamSeasonOverviewRows({ gameState: input.gameState });
   const identity = input.gameState.teamIdentities.find((entry) => entry.teamId === input.teamId) ?? null;
   const profile = getTeamStrategyProfile(input.gameState, input.teamId);
@@ -480,7 +487,9 @@ export function buildSponsorOffersForTeam(input: {
   });
 }
 
-export function regenerateSponsorOffersForSeason(gameState: GameState, teamIds?: string[]): GameState {
+export function regenerateSponsorOffersForSeason(gameState0: GameState, teamIds?: string[]): GameState {
+  // STERNE: der Ruf der Saison wird VOR den Angeboten eingefroren (er bestimmt ihre Sterne); ohne Sterne dieselbe Referenz.
+  const gameState = stempleRuf(gameState0);
   const targetTeamIds = teamIds ?? gameState.teams.map((team) => team.teamId);
   const nextOffers = { ...(gameState.seasonState.sponsorOffersByTeamId ?? {}) };
 
@@ -520,7 +529,8 @@ export function regenerateSponsorOffersForSeason(gameState: GameState, teamIds?:
   };
 }
 
-export function ensureSeasonSponsorOffers(gameState: GameState): GameState {
+export function ensureSeasonSponsorOffers(gameState0: GameState): GameState {
+  const gameState = stempleRuf(gameState0);
   const seasonId = gameState.season.id;
   const existingOffers = gameState.seasonState.sponsorOffersByTeamId ?? {};
   const nextOffers: Record<string, SponsorOffer[]> = {};
@@ -570,9 +580,10 @@ export function ensureSeasonSponsorOffers(gameState: GameState): GameState {
     //
     // Der Vergleich laeuft jetzt gegen die Konstante, damit eine spaetere Aenderung der Angebotszahl
     // dieselbe Falle nicht erneut aufstellt.
-    const hasCurrentSeasonOffers =
-      currentOffers.length === SPONSOR_ANGEBOTE_JE_TEAM &&
-      currentOffers.every((offer) => offer.seasonId === seasonId && getSponsorV3Terms(offer) != null);
+    const hasCurrentSeasonOffers = sponsorSterneAktiv(gameState)
+      ? hatSterneAngebote(currentOffers, seasonId)
+      : currentOffers.length === SPONSOR_ANGEBOTE_JE_TEAM &&
+        currentOffers.every((offer) => offer.seasonId === seasonId && getSponsorV3Terms(offer) != null);
     if (!hasCurrentSeasonOffers) {
       const built = buildSponsorOffersForTeam({ gameState, teamId: team.teamId, globalParentUsage });
       nextOffers[team.teamId] = built;
@@ -740,7 +751,24 @@ export function chooseSponsorOffer(input: {
   // gibt es wieder genau EINEN Zahlungszeitpunkt, und die Anzeige kann gegen keine zweite Buchung
   // driften — die Begruendung steht in sponsor-v3-model.ts.
   // SPONSOR-TOPF (24.11.): Vertragsart, Laufzeit und Farben haengen am Vertrag. Die Treue zur Marke wird VOR dem Verlaufseintrag gezaehlt.
-  if (sponsorTopfAktiv(nextGameState)) {
+  if (sponsorSterneAktiv(nextGameState) && offer.sponsorSterne) {
+    // STERNE (07.12.): nur angebotene Arten und Laufzeiten; die Hausfarbe ist der erste Farb-Partner, die zweite Farbe ist frei. Fehlende Felder
+    // fuellt die KI nach denselben Regeln (`kiSterneWahl`).
+    const fehler = pruefeTopfWahl(input.topf) ?? pruefeSterneWahl(offer.sponsorSterne, input.topf);
+    if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
+    const ki = kiSterneWahl(input.gameState, input.teamId, [offer], { ...input.topf, offerId: offer.offerId })!;
+    const kiFelder: Array<"vertragsart" | "laufzeit" | "farben"> = [];
+    if (input.topf?.vertragsart == null) kiFelder.push("vertragsart");
+    if (input.topf?.laufzeit == null) kiFelder.push("laufzeit");
+    if (input.topf?.farben == null) kiFelder.push("farben");
+    nextGameState = wendeTopfWahlAn(
+      nextGameState,
+      input.teamId,
+      { vertragsart: ki.vertragsart, laufzeit: ki.laufzeit, farben: ki.farben, von: input.topf?.von ?? "ki", kiFelder },
+      treueSaisonsFuerMarke(input.gameState, input.teamId, offer.sponsorParentBrandId),
+      offer.sponsorSterne,
+    );
+  } else if (sponsorTopfAktiv(nextGameState)) {
     const fehler = pruefeTopfWahl(input.topf);
     if (fehler) return { gameState: input.gameState, contract: null, error: fehler };
     nextGameState = wendeTopfWahlAn(
@@ -1363,6 +1391,11 @@ export function chooseSponsorOfferForAiTeams(
 
   // SPONSOR-TOPF (24.11.): die Raenge fuer die KI-Wahl einmal je Runde (die Teams unterschreiben nacheinander).
   const topfKontext = sponsorTopfAktiv(nextGameState) ? baueTopfWahlKontext(nextGameState) : undefined;
+  // STERNE: der Grundbetrag je Team vor dem Sternfaktor EINMAL je Runde (Vorab-Zusage im Stempel, sonst die Live-Rechnung des Topfs).
+  const sterneGrund: Record<string, number> | null = sponsorSterneAktiv(nextGameState)
+    ? gueltigerSponsorStempel(nextGameState)?.vorlaeufig?.grund ??
+      Object.fromEntries(Object.values(topfStandFuer(nextGameState, { live: true })?.teams ?? {}).map((t) => [t.teamId, t.grundbetrag]))
+    : null;
   for (const team of nextGameState.teams) {
     if (getTeamSponsorContract(nextGameState, team.teamId)) {
       continue;
@@ -1377,6 +1410,20 @@ export function chooseSponsorOfferForAiTeams(
     }
     const offers = getTeamSponsorOffers(nextGameState, team.teamId);
     if (offers.length === 0) {
+      continue;
+    }
+    // STERNE (07.12.): Mensch und KI nach denselben Regeln — Marke nach Erwartung, Ziel, Terminen, Hausfarbe und Treue; Art nach
+    // Risikobereitschaft; Laufzeit nach Finanzwert; zweite Farbe nach Farb-Staerke.
+    if (sponsorSterneAktiv(nextGameState) && offers.some((o) => o.sponsorSterne)) {
+      const wahl = kiSterneWahl(nextGameState, team.teamId, offers, {}, sterneGrund?.[team.teamId]);
+      if (!wahl) continue;
+      const result = chooseSponsorOffer({
+        gameState: nextGameState,
+        teamId: team.teamId,
+        offerId: wahl.offerId,
+        topf: { vertragsart: wahl.vertragsart, laufzeit: wahl.laufzeit, farben: wahl.farben, von: control?.controlMode === "manual" ? "delegiert" : "ki" },
+      });
+      nextGameState = result.gameState;
       continue;
     }
     const identity = nextGameState.teamIdentities.find((entry) => entry.teamId === team.teamId) ?? null;

@@ -3,10 +3,11 @@
  * Kreditpruefung ueber `sponsor-erwartung.ts` auch im Client-Bundle landen.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, istTopfVersion } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { SPONSOR_TOPF, runde1 } from "@/lib/sponsors/sponsor-topf-modell";
-import { ligaGroesseVon, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { istErsteSaison, ligaGroesseVon, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { sterneGarantie, sterneKonditionen, sternfaktor } from "@/lib/sponsors/sponsor-sterne-modell";
 import type { SponsorRegelStempel } from "@/lib/sponsors/sponsor-topf-typen";
 
 /**
@@ -15,15 +16,26 @@ import type { SponsorRegelStempel } from "@/lib/sponsors/sponsor-topf-typen";
  */
 export function topfPlanungSponsor(gameState: GameState, teamId: string, opts: { mitVerdraengtem?: boolean } = {}): number | null {
   const stempel = gueltigerSponsorStempel(gameState);
-  if (!stempel || stempel.version !== "topf") return null;
+  if (!stempel || !istTopfVersion(stempel.version)) return null;
   const vertrag = getTeamSponsorContract(gameState, teamId);
-  const treue = vertrag?.sponsorTopf ? SPONSOR_TOPF.treueBonus[Math.min(3, Math.max(1, vertrag.sponsorTopf.jahr)) - 1] ?? 0 : 0;
+  const profil = stempel.version === "sterne" ? vertrag?.sponsorTopf?.sterne ?? null : null;
+  const jahr = Math.min(3, Math.max(1, vertrag?.sponsorTopf?.jahr ?? 1));
+  const treue = profil ? profil.treue[jahr - 1] ?? 0 : vertrag?.sponsorTopf ? SPONSOR_TOPF.treueBonus[jahr - 1] ?? 0 : 0;
   const eingefroren = stempel.eingefroren?.teams[teamId];
   const verdraengt = opts.mitVerdraengtem ? verdraengteEinnahmenFuerPlanung(gameState, teamId, stempel) : 0;
+  // STERNE (Konzept Frage 10): Vorstand, Kreditpruefung und KI-Kaufplanung planen nur mit der GARANTIE der Vertragsart (Fest: der ganze Betrag,
+  // Praemie: 0,85 G), nie mit Platzgeld, Praemien-Marken oder Ziel. Dieselbe Zahl, die je Spieltag gebucht wird.
+  if (eingefroren?.sterne) return runde1(eingefroren.sterne.garantie + eingefroren.treue + verdraengt);
   if (eingefroren) return runde1(eingefroren.grundbetrag + eingefroren.treue + verdraengt);
   const vorl = stempel.vorlaeufig?.grund[teamId];
   if (vorl == null) return null;
-  return runde1(vorl * SPONSOR_TOPF.zusage + treue + verdraengt);
+  const zusage = stempel.einnahmenFaktor === "alle" ? SPONSOR_TOPF.zusageLigaFaktor : SPONSOR_TOPF.zusage;
+  if (profil && vertrag?.sponsorTopf) {
+    const g = vorl * zusage * sternfaktor(profil.sterne);
+    const k = sterneKonditionen(g, (ligaGroesseVon(gameState, teamId) + 1) / 2, ligaGroesseVon(gameState, teamId), istErsteSaison(gameState));
+    return runde1(sterneGarantie(k, vertrag.sponsorTopf.vertragsart) + treue + verdraengt);
+  }
+  return runde1(vorl * zusage + treue + verdraengt);
 }
 
 /**

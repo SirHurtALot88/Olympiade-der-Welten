@@ -6,6 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { rechneHeimspiel, runde2 } from "@/lib/arena/arena-modell";
 import { heimSpieltage, holeArenaStand, istLiga1, ligaTabellenAnteil, sponsorStufen } from "@/lib/arena/arena-stand";
 
@@ -20,6 +21,7 @@ export function erwartungJeHeimspiel(gameState: GameState, teamId: string): numb
     sponsorStufe: sponsorStufen(gameState).get(teamId) ?? 0.5,
     tabellenAnteil: ligaTabellenAnteil(gameState, teamId),
     dauer: stand.dauerkarten?.seasonId === stand.seasonId ? stand.dauerkarten.plaetze : undefined,
+    faktor: einnahmenFaktorFuer(gameState, "arena"),
   });
   return r.tickets;
 }

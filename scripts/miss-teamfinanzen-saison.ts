@@ -65,7 +65,7 @@ import { chooseSponsorOfferForAiTeams } from "@/lib/sponsor/sponsor-offer-servic
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
 import { sponsorRegelFuer } from "@/lib/resolve/sponsor-regel";
-import { topfFarbVerteilung } from "@/lib/sponsors/sponsor-topf-buchung";
+import { sterneZielStand, topfFarbVerteilung } from "@/lib/sponsors/sponsor-topf-buchung";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
 import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
@@ -611,7 +611,9 @@ async function main() {
     const transferBeginn = get().gameState.transferHistory.length;
     const imMittenDerSaison = RESUME && saison === startSaison && !arg("skip-kauf", "");
     void imMittenDerSaison;
-    if (saison > 1 && !arg("skip-kauf", "")) {
+    // --skip-kauf gilt nur fuer die Saison, in der die Wiederaufnahme beginnt (07.12.: sonst lief Saison 3 nach einem Abbruch in Saison 2 ohne Kaufphase).
+    const kaufUeberspringen = Boolean(arg("skip-kauf", "")) && RESUME !== "" && saison === startSaison;
+    if (saison > 1 && !kaufUeberspringen) {
       // Kaufphase der KI in der neuen Saison -- derselbe Dienst wie die Route.
       const vorKauf = get().gameState;
       phasen[`${praefix}_00_vor_kaufphase`] = { snap: snap(vorKauf) };
@@ -704,6 +706,21 @@ async function main() {
       sponsorRegel: sponsorRegelFuer(vorAbschluss),
       sponsorTopf: vorAbschluss.seasonState.sponsorRegel?.eingefroren ?? null,
       sponsorTermine: (vorAbschluss.seasonState.sponsorRegel?.termine ?? []).map((t) => ({ id: t.id, team: t.teamId, status: t.status, von: t.entschiedenVon ?? null })),
+      // STERNE (07.12.): Ruf je Team, Vertraege (Sterne, Stufe, Art, Laufzeit, Hausfarbe) und Ziel-Stand am Saisonende.
+      sponsorRuf: vorAbschluss.seasonState.sponsorRegel?.ruf ?? null,
+      sponsorVertraege: Object.fromEntries(
+        Object.entries(vorAbschluss.seasonState.sponsorContractsByTeamId ?? {}).map(([id, c]) => [
+          id,
+          c ? { marke: c.sponsorParentBrandId ?? null, art: c.sponsorTopf?.vertragsart ?? null, laufzeit: c.sponsorTopf?.laufzeit ?? null, jahr: c.sponsorTopf?.jahr ?? null, sterne: c.sponsorTopf?.sterne?.sterne ?? null, stufe: c.sponsorTopf?.sterne?.stufe ?? null, hausfarbe: c.sponsorTopf?.sterne?.hausfarbe ?? null, farben: c.sponsorTopf?.farben ?? [], zielTyp: c.sponsorTopf?.sterne?.zielTyp ?? null, von: c.sponsorTopf?.gewaehltVon ?? null } : null,
+        ]),
+      ),
+      sponsorZiele: Object.fromEntries(
+        vorAbschluss.teams.map((t) => {
+          const c = vorAbschluss.seasonState.sponsorContractsByTeamId?.[t.teamId];
+          const z = c ? sterneZielStand(vorAbschluss, c) : null;
+          return [t.teamId, z ? { typ: z.typ, start: z.start, ziel: z.ziel, stand: z.stand, erfuellung: z.erfuellung, bonus: z.bonusHeute, max: z.zielMax } : null];
+        }),
+      ),
     };
     schreibe();
     // Basis fuer paarweise Vergleiche des Saisonwechsels (Transferfenster, `scripts/miss-transferfenster-gemeinsam.ts`):
@@ -720,7 +737,7 @@ async function main() {
       snap: snap(nachComp), phase: nachComp.gamePhase, guv: guvSnapshot(nachComp), kontoauszug: kontoauszugSummen(nachComp, sid),
       // SPONSOR-TOPF (24.11.): gebuchte Sponsor-Summe je Team und die Verteilung der Farb-Toepfe (Summe je Topf = Topf).
       sponsorCashJeTeam: Object.fromEntries(getSeasonSponsorCashByTeam(nachComp)),
-      farbToepfe: sponsorRegelFuer(nachComp) === "topf" ? topfFarbVerteilung(nachComp)?.toepfe ?? null : null,
+      farbToepfe: sponsorRegelFuer(nachComp) !== "alt" ? topfFarbVerteilung(nachComp)?.toepfe ?? null : null,
     };
     schreibe();
     // Flip-Lauf (--flip-sponsor): Saison 1 lief im alten System (OLY_SPONSOR_REGEL=aus beim Anlegen), ab dem Saisonwechsel gilt die Topf-Regel.
