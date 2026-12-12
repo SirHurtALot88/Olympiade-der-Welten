@@ -103,3 +103,10 @@
 {"typ":"zuordnung","id":"toolu_019SnESCc838sdPyResBnC7c","t":1797109515133,"agent_id":"ad172d8010bfc6179"}
 {"typ":"ende","id":"toolu_01VtKmjRZFkdy2VxD5tcXgkv","t":1797109547015,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"aa3b00f1973902210","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"ende","id":"toolu_019SnESCc838sdPyResBnC7c","t":1797109658779,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a1f6eedbf1998ede8","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01RCSVBb2fwsExE5HrtfRpzj","t":1797111414405,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Iso-Konzept gegen Bibel und Mockup prüfen","bereich":"Iso-Konzept","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01RCSVBb2fwsExE5HrtfRpzj","t":1797111414480,"agent_id":"a8e61e2eeede9d291"}
+{"typ":"ende","id":"toolu_01RCSVBb2fwsExE5HrtfRpzj","t":1797111423377,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"aa7e204fe45426864","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01GcvJzNRBTzYpzUGmmhga84","t":1797115605423,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"fable","beschreibung":"Kommentar-Bausteine Zeitfahren schreiben","bereich":"Kommentar-Bausteine","grund":"Chris verlangt Kommentartexte in sauberem, idiomatischem Deutsch mit Witz; ein von Opus geschriebener Probesatz war sprachlich misslungen, deshalb schreibt Fable die Stilprobe (Regel aus der PM-Übergabe 12.12.).","hintergrund":true}
+{"typ":"start","id":"toolu_017QCuU3CmwMdo8cDHRZwgcP","t":1797115624034,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Zeitfahren komplett bauen, Abschnitt 1","bereich":"Zeitfahren","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01GcvJzNRBTzYpzUGmmhga84","t":1797115624339,"agent_id":"a18e82058c2e1faf6"}
+{"typ":"zuordnung","id":"toolu_017QCuU3CmwMdo8cDHRZwgcP","t":1797115624341,"agent_id":"ad1e9d69ab0071ff9"}
