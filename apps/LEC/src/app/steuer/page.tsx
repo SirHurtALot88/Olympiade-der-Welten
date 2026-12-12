@@ -280,6 +280,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <p className="bst-sub">Vorschau mit dem heutigen Bestand. Festgeschrieben wird am 01.01.2027 um 0 Uhr mit dem Bestand von dann.</p>
               <div className="bst-kv"><span>Topf 19 %</span><b className="bst-num">{stichtag.summe["19"].artikel} Artikel · {stichtag.summe["19"].stueck} Stück · EK {eur(stichtag.summe["19"].ekWert)}</b></div>
               <div className="bst-kv"><span>davon 0 Verkäufe (Display) · ältere Edition (Sammlung) · Set unbekannt</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.sammlung} · {stichtag.gruende.set_unbekannt} Artikel</b></div>
+              <div className="bst-kv"><span>davon von privat gekauft, vorgemerkt (Schalter im Artikel)</span><b className="bst-num">{stichtag.gruende.privat ?? 0} Artikel</b></div>
               <div className="bst-kv"><span>Topf § 25a (Nachkauf von privat, Set ab 2024)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
               <div className="bst-kv"><span>Ersparnis durch § 25a (16 % des EK im Topf § 25a)</span><b className="bst-num">{eur(Math.round(stichtag.summe["25a"].ekWert * (19 / 119) * 100) / 100)}</b></div>
               <details style={{ marginTop: 8 }}>
