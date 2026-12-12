@@ -158,3 +158,18 @@ Erste Fassung (feste Stufen) gab fast allen 9–11 %: nur 2 Artikel verkaufen mi
   damit die Runden sie nicht wieder unter 10 % drücken.
 - Gebucht als Runde `runde-2026-12-12`, `prevRate` = Satz vorher bei eBay. Bewertung: vorher 23.11./30.11., nachher 14.12./21.12., bewertbar ab 28.12.;
   bei Einbruch „zurück“ auf den alten eBay-Satz.
+
+## 3c. Ladenhüter: bis 15 %, aber Traffic im Blick (Chris 12.12.2026, freigegeben)
+
+> „Also Ladenhüter mit mehr Werbung zu verkaufen und da bis 15 % zu gehen, ist für mich fein. Das ist freigegeben. Das liegt aber auch daran,
+> dass das Geld dann frei wird. … dann soll er einfach nur raus, weil was ist die Alternative? Wenn ich alternativ den Preis um 10 % oder so senke
+> … verliere ich ja sogar noch mehr“
+
+> „du musst bei den Ladenhütern trotzdem noch den Traffic im Blick behalten. Weil wenn die jetzt ultra viele Klicks kriegen, aber nicht gekauft
+> werden, dann könnte es ja auch einfach an einem zu hohen Preis oder so liegen … dann kannst du ruhig auch wieder ein bisschen runterregeln …
+> dann können wir ja 6, 7, 8 % verlieren, was ziemlich viel ist, wenn der Artikel zum Beispiel 60 € kostet. Also da immer mit Vorsicht zu genießen.“
+
+Umsetzung:
+- Ladenhüter (> 180 Tage ohne Verkauf, auch nie verkaufte Erstangebote) ohne Deckel beim Deckungsbeitrag, auch ohne EK; Anheben ist freigegeben.
+- Teure Karten vorsichtiger (`ladenhueterDeckel`): ab 30 € höchstens 13 %, ab 60 € höchstens 11 %.
+- Bewertung: angehoben, Impressions mindestens +30 %, aber kein Verkauf → „zurück“ auf den alten Satz (liegt eher an Preis oder Interesse).

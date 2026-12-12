@@ -304,6 +304,8 @@ model MarketPriceHistory {
   priceAvg30 Float?
 
   @@index([articleId, at])
+  /// Die Marktliste auf „Heute“ liest alle Stände der letzten 24 Tage (Chris 12.12.2026: schnelleres Laden).
+  @@index([at])
 }
 
 /// Retouren, Reklamationen und Schwund (beschaedigt, verloren), von Chris im Drawer erfasst (14.11.2026): Billbee fuehrt das nicht als Kosten.

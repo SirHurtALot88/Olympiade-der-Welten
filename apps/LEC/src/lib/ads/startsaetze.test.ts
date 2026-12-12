@@ -46,15 +46,22 @@ describe("Startsätze relativ", () => {
     expect(satzVon(plan, viel)).toBeLessThan(satzVon(plan, einer) as number);
   });
 
-  it("Ladenhüter: am wenigsten gesehen 15, dann 14, dann 13 %; nie unter 10 %, Deckel beim ganzen DB", () => {
+  it("Ladenhüter: am wenigsten gesehen 15, dann 14, dann 13 %, ohne Deckel beim DB", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
     const a = [art({ ...lh, organicImpressions: 0, adImpressions: 90 }), art({ ...lh, organicImpressions: 0, adImpressions: 900 }), art({ ...lh, organicImpressions: 0, adImpressions: 9000 })];
     const plan = planeStartsaetze(a, new Map(), new Map());
     expect(a.map((x) => satzVon(plan, x))).toEqual([15, 14, 13]);
-    // DB 2,4 auf 20 € = 12 % → gedeckelt bei 12; DB 1 auf 20 € = 5 % → trotzdem 10.
-    const b = [art({ ...lh, dbBeforeAds: 2.4, adImpressions: 0 }), art({ ...lh, dbBeforeAds: 1, adImpressions: 1 })];
+    // Kleiner DB oder EK unbekannt: trotzdem 13–15 % (Chris 12.12.2026: „dann soll er einfach nur raus“).
+    const b = [art({ ...lh, dbBeforeAds: 0.2, adImpressions: 0 }), art({ ...lh, dbBeforeAds: null, adImpressions: 1 })];
     const plan2 = planeStartsaetze(b, new Map(), new Map());
-    expect(b.map((x) => satzVon(plan2, x))).toEqual([12, 10]);
+    expect(b.map((x) => satzVon(plan2, x))).toEqual([15, 14]);
+  });
+
+  it("teure Ladenhüter vorsichtiger: ab 30 € höchstens 13, ab 60 € höchstens 11 %", () => {
+    const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300, adImpressions: 0 };
+    const a = [art({ ...lh, price: 35 }), art({ ...lh, price: 65 })];
+    const plan = planeStartsaetze(a, new Map(), new Map());
+    expect(a.map((x) => satzVon(plan, x))).toEqual([13, 11]);
   });
 
   it("Übrige (kein Verkauf in 90 Tagen, kein Ladenhüter): obere Hälfte Sichtbarkeit 9, untere 10 %", () => {
@@ -80,12 +87,12 @@ describe("Startsätze relativ", () => {
   });
 });
 
-describe("Regelwerk: Ladenhüter-Deckel", () => {
-  it("Ladenhüter-Obergrenze ist der ganze DB, mindestens 10 %", () => {
+describe("Regelwerk: Ladenhüter ohne DB-Deckel", () => {
+  it("Ladenhüter-Spanne 13–15 %, auch bei kleinem DB oder ohne EK", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
-    expect(zielspanne(art({ ...lh, dbBeforeAds: 1 })).obergrenze).toBe(10);
-    expect(zielspanne(art({ ...lh, dbBeforeAds: 2.4 })).obergrenze).toBe(12);
-    expect(zielspanne(art({ ...lh, dbBeforeAds: 10 })).obergrenze).toBe(15);
+    for (const db of [0.2, 1, 10, null]) expect(zielspanne(art({ ...lh, dbBeforeAds: db }))).toMatchObject({ obergrenze: 15, min: 13, max: 15, margeTraegt: true });
+    expect(zielspanne(art({ ...lh, price: 35 }))).toMatchObject({ obergrenze: 13, max: 13 });
+    expect(zielspanne(art({ ...lh, price: 65 }))).toMatchObject({ obergrenze: 11, min: 11, max: 11 });
   });
 });
 

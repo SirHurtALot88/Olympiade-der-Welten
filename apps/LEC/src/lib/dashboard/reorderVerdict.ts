@@ -39,7 +39,8 @@ export interface Verdict {
 const de1 = (v: number) => v.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const pct = (v: number) => `${Math.round(v * 100)} %`;
-const day = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" });
+const DAY_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" });
+const day = (iso: string) => DAY_FMT.format(new Date(iso));
 
 export function reorderVerdict(i: VerdictInput): Verdict {
   if (!i.active) return { answer: "nein", reason: "Der Artikel ist ausgelaufen, er steht nicht mehr im Billbee-Stamm." };

@@ -30,9 +30,11 @@ export function compact(value: number): string {
   return Math.round(value).toLocaleString("de-DE");
 }
 
+const DATE_DE = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+
 export function dateDe(d: Date | null): string {
   if (!d) return "—";
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+  return DATE_DE.format(d);
 }
 
 /** Artikelname ohne das immer gleiche "Yu-Gi-Oh!"-Praefix. */
