@@ -7,8 +7,7 @@ import { RATE_MAX, RATE_MIN } from "@/lib/ads/step";
 import { dayKey } from "@/lib/orders/days";
 import { regelwerkAktiv, uebernehmeRunde } from "@/lib/ads/regelwerkLoad";
 import { applyProposals, setHandRate, undoLastProposalBatch } from "@/lib/ads/rates";
-import { ladeRegelArtikel } from "@/lib/ads/regelwerkLoad";
-import { planeStartsaetze, uebernehmeStartsaetze } from "@/lib/ads/startsaetze";
+import { uebernehmeStartsaetze } from "@/lib/ads/startsaetze";
 import { ladeKampagnenStand } from "@/lib/ebay/anzeigenSetzen";
 import { getAccessToken } from "@/lib/ebay/oauth";
 
@@ -40,19 +39,17 @@ export async function POST(req: NextRequest) {
     revalidatePath("/anzeigen/wochen");
     return NextResponse.json({ ok: true, count: res.count, batch: res.batch });
   }
-  // Startsätze (Chris 12.12.2026): einmalig je Artikel ohne Verlauf ein Satz nach Stufe; { trocken: true } zeigt nur den Plan.
+  // Startsätze (Chris 12.12.2026): einmalig je Artikel ohne Verlauf ein Satz relativ zu den anderen; { trocken: true } zeigt nur den Plan, { ersetzen: true } plant die von heute neu.
   if (action === "startsaetze") {
     try {
       const alt = await ladeAlteSaetze();
-      if (b?.trocken === true) {
-        const { artikel, history } = await ladeRegelArtikel(prisma);
-        const plan = planeStartsaetze(artikel, history, alt);
-        return NextResponse.json({ ok: true, plan });
+      const trocken = b?.trocken === true;
+      const res = await uebernehmeStartsaetze(prisma, alt, new Date(), { ersetzen: b?.ersetzen === true, trocken });
+      if (!trocken) {
+        revalidatePath("/anzeigen");
+        revalidatePath("/anzeigen/wochen");
       }
-      const res = await uebernehmeStartsaetze(prisma, alt);
-      revalidatePath("/anzeigen");
-      revalidatePath("/anzeigen/wochen");
-      return NextResponse.json({ ok: true, ...res });
+      return NextResponse.json({ ok: true, trocken, ...res, plan: trocken ? res.plan : undefined });
     } catch (e) {
       return NextResponse.json({ error: e instanceof Error ? e.message : "Startsätze fehlgeschlagen." }, { status: 502 });
     }

@@ -1,69 +1,91 @@
 import { describe, expect, it } from "vitest";
-import type { RegelArtikel } from "./regelwerk";
+import { zielspanne, type RegelArtikel } from "./regelwerk";
 import type { RateEntry } from "./rates";
 import { bewertungsWochen } from "./regelwerkLoad";
 import { planeStartsaetze } from "./startsaetze";
 
-const art = (o: Partial<RegelArtikel> = {}): RegelArtikel => ({
-  articleId: "a1",
-  name: "Dunkler Dragoner",
-  itemId: "100",
-  active: true,
-  stock: 3,
-  price: 20,
-  dbBeforeAds: 10,
-  organicSold: 6,
-  adSold: 4,
-  organicImpressions: 3000,
-  adImpressions: 6000,
-  trafficDays: 90,
-  lowQuartileImpressions: 20,
-  daysSinceSale: 5,
-  listedDays: 400,
-  inTest: false,
-  ...o,
-});
+let n = 0;
+const art = (o: Partial<RegelArtikel> = {}): RegelArtikel => {
+  n++;
+  return {
+    articleId: `a${n}`,
+    name: `Karte ${n}`,
+    itemId: `${100 + n}`,
+    active: true,
+    stock: 3,
+    price: 20,
+    dbBeforeAds: 10,
+    organicSold: 1,
+    adSold: 1,
+    organicImpressions: 3000,
+    adImpressions: 6000,
+    trafficDays: 90,
+    lowQuartileImpressions: 20,
+    daysSinceSale: 5,
+    listedDays: 400,
+    inTest: false,
+    ...o,
+  };
+};
 
-const plan1 = (a: RegelArtikel, alt: number | null = 11, history = new Map<string, RateEntry[]>()) => planeStartsaetze([a], history, new Map([[a.itemId, alt]]));
+const satzVon = (plan: ReturnType<typeof planeStartsaetze>, a: RegelArtikel) => plan.find((p) => p.articleId === a.articleId)?.satz;
 
-describe("Startsätze je Stufe", () => {
-  it("Selbstläufer (organisch ≥ 50 %) startet bei 5 %", () => {
-    const [p] = plan1(art());
-    expect(p.stufe).toBe("selbstlaeufer");
-    expect(p.satz).toBe(5);
-    expect(p.alt).toBe(11);
-    expect(p.grund).toContain("vorher bei eBay 11 %");
+describe("Startsätze relativ", () => {
+  it("Verkäufer nach organischem Anteil in Viertel: 5, 7, 8, 10 %", () => {
+    const a = [art({ organicSold: 4, adSold: 0 }), art({ organicSold: 2, adSold: 1 }), art({ organicSold: 1, adSold: 2 }), art({ organicSold: 0, adSold: 3 })];
+    const plan = planeStartsaetze(a, new Map(), new Map(a.map((x) => [x.itemId, 11])));
+    expect(a.map((x) => satzVon(plan, x))).toEqual([5, 7, 8, 10]);
+    expect(plan.every((p) => p.gruppe === "verkaeufer")).toBe(true);
+    expect(plan[0].grund).toContain("vorher bei eBay 11 %");
   });
 
-  it("Läufer 7 %, überwiegend über Anzeigen 9 %", () => {
-    expect(plan1(art({ organicSold: 3, adSold: 7 }))[0].satz).toBe(7);
-    expect(plan1(art({ organicSold: 1, adSold: 9 }))[0].satz).toBe(9);
+  it("ein einzelner organischer Verkauf zählt weniger als vier", () => {
+    const viel = art({ organicSold: 4, adSold: 0 });
+    const einer = art({ organicSold: 1, adSold: 0 });
+    const plan = planeStartsaetze([einer, viel], new Map(), new Map());
+    expect(satzVon(plan, viel)).toBeLessThan(satzVon(plan, einer) as number);
   });
 
-  it("Ladenhüter mit tragender Marge 15 %, sonst bis an die DB-Obergrenze, ohne EK unterer Rand (13 %)", () => {
+  it("Ladenhüter: am wenigsten gesehen 15, dann 14, dann 13 %; nie unter 10 %, Deckel beim ganzen DB", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
-    expect(plan1(art(lh))[0].satz).toBe(15);
-    expect(plan1(art({ ...lh, dbBeforeAds: null }))[0].satz).toBe(13);
-    // Obergrenze 35 % des DB: 0,35 × 4 / 20 = 7 %.
-    expect(plan1(art({ ...lh, dbBeforeAds: 4 }))[0].satz).toBe(7);
-    // 0,35 × 6,3 / 20 = 11,0 % → 11 (trägt die 13 nicht, aber mehr als 9).
-    expect(plan1(art({ ...lh, dbBeforeAds: 6.3 }))[0].satz).toBe(11);
+    const a = [art({ ...lh, organicImpressions: 0, adImpressions: 90 }), art({ ...lh, organicImpressions: 0, adImpressions: 900 }), art({ ...lh, organicImpressions: 0, adImpressions: 9000 })];
+    const plan = planeStartsaetze(a, new Map(), new Map());
+    expect(a.map((x) => satzVon(plan, x))).toEqual([15, 14, 13]);
+    // DB 2,4 auf 20 € = 12 % → gedeckelt bei 12; DB 1 auf 20 € = 5 % → trotzdem 10.
+    const b = [art({ ...lh, dbBeforeAds: 2.4, adImpressions: 0 }), art({ ...lh, dbBeforeAds: 1, adImpressions: 1 })];
+    const plan2 = planeStartsaetze(b, new Map(), new Map());
+    expect(b.map((x) => satzVon(plan2, x))).toEqual([12, 10]);
   });
 
-  it("Obergrenze drückt auch Selbstläufer (DB klein)", () => {
-    // 0,35 × 2 / 20 = 3,5 %
-    expect(plan1(art({ dbBeforeAds: 2 }))[0].satz).toBe(3.5);
+  it("Übrige (kein Verkauf in 90 Tagen, kein Ladenhüter): obere Hälfte Sichtbarkeit 9, untere 10 %", () => {
+    const u = { organicSold: 0, adSold: 0, daysSinceSale: 120 };
+    const a = [art({ ...u, adImpressions: 9000 }), art({ ...u, adImpressions: 10 })];
+    const plan = planeStartsaetze(a, new Map(), new Map());
+    expect(a.map((x) => satzVon(plan, x))).toEqual([9, 10]);
   });
 
-  it("ohne Traffic-Zahlen 9 % (unter der Obergrenze)", () => {
-    expect(plan1(art({ organicSold: null, adSold: null, daysSinceSale: 20 }))[0].satz).toBe(9);
+  it("außer Ladenhütern gilt die 35-%-DB-Obergrenze; ohne Zahlen 9 %", () => {
+    const klein = art({ organicSold: 0, adSold: 3, dbBeforeAds: 2 });
+    const ohne = art({ organicSold: null, adSold: null, organicImpressions: null, adImpressions: null, daysSinceSale: 20 });
+    const plan = planeStartsaetze([klein, ohne], new Map(), new Map());
+    expect(satzVon(plan, klein)).toBe(3.5);
+    expect(satzVon(plan, ohne)).toBe(9);
   });
 
   it("Artikel mit Verlauf, im Test, ohne Bestand bleiben außen vor", () => {
-    const h = new Map<string, RateEntry[]>([["a1", [{ articleId: "a1", rate: 8, since: new Date(), reason: null, prevRate: 9, source: "hand", batch: null }]]]);
-    expect(plan1(art(), 11, h)).toHaveLength(0);
-    expect(plan1(art({ inTest: true }))).toHaveLength(0);
-    expect(plan1(art({ stock: 0 }))).toHaveLength(0);
+    const a = art();
+    const h = new Map<string, RateEntry[]>([[a.articleId, [{ articleId: a.articleId, rate: 8, since: new Date(), reason: null, prevRate: 9, source: "hand", batch: null }]]]);
+    expect(planeStartsaetze([a], h, new Map())).toHaveLength(0);
+    expect(planeStartsaetze([art({ inTest: true }), art({ stock: 0 })], new Map(), new Map())).toHaveLength(0);
+  });
+});
+
+describe("Regelwerk: Ladenhüter-Deckel", () => {
+  it("Ladenhüter-Obergrenze ist der ganze DB, mindestens 10 %", () => {
+    const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
+    expect(zielspanne(art({ ...lh, dbBeforeAds: 1 })).obergrenze).toBe(10);
+    expect(zielspanne(art({ ...lh, dbBeforeAds: 2.4 })).obergrenze).toBe(12);
+    expect(zielspanne(art({ ...lh, dbBeforeAds: 10 })).obergrenze).toBe(15);
   });
 });
 

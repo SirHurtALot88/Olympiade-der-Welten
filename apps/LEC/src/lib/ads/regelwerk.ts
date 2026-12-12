@@ -117,6 +117,15 @@ export interface Zielspanne {
   ohneZahlen: boolean;
 }
 
+/** Mindestsatz für Ladenhüter, auch wenn der DB weniger trägt. */
+export const LADENHUETER_MIN = 10;
+
+/** Obergrenze für Ladenhüter: die Anzeige frisst höchstens den ganzen DB II vor Anzeigen, aber nie unter 10 % und nie über 15 %; ohne EK 15 %. */
+export function ladenhueterDeckel(db: number | null, price: number | null): number {
+  if (db === null || price === null || !(price > 0)) return REGEL_MAX;
+  return Math.min(REGEL_MAX, Math.max(LADENHUETER_MIN, Math.floor((db / price) * 1000) / 10));
+}
+
 /** Verkäufe je 30 Tage aus dem 90-Tage-Bericht (organisch + Anzeige). */
 function verkaufJe30(a: RegelArtikel): number | null {
   if (a.organicSold === null && a.adSold === null) return null;
@@ -134,7 +143,6 @@ function verkaufJe30(a: RegelArtikel): number | null {
 export function zielspanne(a: RegelArtikel): Zielspanne {
   const je30 = verkaufJe30(a);
   const days = Math.max(1, a.trafficDays ?? 90);
-  const obergrenze = adCap(a.dbBeforeAds, a.price);
   const ohneZahlen = je30 === null;
   const totalSold = (a.organicSold ?? 0) + (a.adSold ?? 0);
   const impPerDay = ((a.organicImpressions ?? 0) + (a.adImpressions ?? 0)) / days;
@@ -154,6 +162,8 @@ export function zielspanne(a: RegelArtikel): Zielspanne {
     stufe = "normal";
   }
   const info = STUFEN[stufe];
+  // Ladenhüter (Chris 12.12.2026: „müssten die dann ja alle höher sein“): Deckel beim ganzen DB statt bei 35 %, nie unter 10 %.
+  const obergrenze = stufe === "ladenhueter" ? ladenhueterDeckel(a.dbBeforeAds, a.price) : adCap(a.dbBeforeAds, a.price);
   const dbBekannt = a.dbBeforeAds !== null && a.price !== null;
   const margeTraegt = dbBekannt && obergrenze >= info.spanne.min - 1e-9;
   const max = Math.max(REGEL_MIN, Math.min(info.spanne.max, obergrenze));
