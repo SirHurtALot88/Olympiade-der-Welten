@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { AnzeigenSetzenStand } from "@/lib/ads/anzeigenAutomatik";
-import { zusammenfassung, type SetzErgebnis } from "@/lib/ebay/anzeigenSetzen";
+import type { SetzErgebnis } from "@/lib/ebay/anzeigenSetzen";
+import { zusammenfassung } from "@/lib/ebay/anzeigenSetzenText";
 
 const dmyhm = (iso: string) => {
   const d = new Date(iso);

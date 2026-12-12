@@ -55,7 +55,9 @@ describe("Automatik-Plan", () => {
   it("nachts neue Angebote, einmal am Tag, erst nach dem ersten Lauf", () => {
     expect(automatikPlan(an, true, DI_NACHT)).toMatchObject({ art: "neue", tag: "2026-12-15" });
     expect(automatikPlan({ ...an, letzteNacht: "2026-12-15" }, true, DI_NACHT)).toBeNull();
-    expect(automatikPlan({ ...an, ersterLaufAm: null }, true, DI_NACHT)).toBeNull();
+    // ohne ersten Lauf: erst der erste Lauf (alle Angebote), nie zwischen 6 und 9 Uhr
+    expect(automatikPlan({ ...an, ersterLaufAm: null }, true, DI_NACHT)).toMatchObject({ art: "erster" });
+    expect(automatikPlan({ ...an, ersterLaufAm: null }, true, MO_08_BERLIN)).toBeNull();
   });
   it("nach einem Fehler erst nach der Wartezeit wieder", () => {
     const s = { ...an, letzterFehler: "x", letzterVersuchAt: "2026-12-14T09:00:00Z" };
@@ -88,21 +90,24 @@ describe("Läufe", () => {
     const z = await ladeAlleZiele(db.prisma);
     expect(z.map((x) => [x.listingId, x.satz]).sort()).toEqual([["901", 6.5], ["902", 9]]);
   });
-  it("Schalter aus (Voreinstellung): der Takt tut nichts", async () => {
+  it("Schalter aus: der Takt tut nichts (Voreinstellung seit Chris' Freigabe 12.12. an)", async () => {
     await artikel(2);
+    expect((await ladeAnzeigenSetzenStand(db.prisma)).state.automatik).toBe(true);
+    await setzeAutomatik(db.prisma, false);
     const f = f0();
     const r = await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: MO_10 });
     expect(r).toBeNull();
     expect(f.aufrufe).toHaveLength(0);
     expect(uebernehme).not.toHaveBeenCalled();
   });
-  it("erster Lauf der Montags-Runde: Runde übernehmen, alle Angebote setzen, nur einmal je Runde", async () => {
+  it("erster Lauf setzt alle Angebote, danach die Montags-Runde (übernehmen), nur einmal je Runde", async () => {
     await artikel(3);
     const f = f0();
-    await setzeAutomatik(db.prisma, true);
     const r = await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: MO_10, sleep: async () => undefined });
-    expect(uebernehme).toHaveBeenCalledTimes(1);
+    expect(uebernehme).not.toHaveBeenCalled();
     expect(r?.zaehler).toMatchObject({ verschoben: 1, gesetzt: 1, fehler: 0 });
+    await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: new Date("2026-12-14T10:30:00Z"), sleep: async () => undefined });
+    expect(uebernehme).toHaveBeenCalledTimes(1);
     const lec = f.kampagnen.find((k) => k.name === LEC_KAMPAGNE_NAME);
     expect([...(lec?.ads.keys() ?? [])].sort()).toEqual(["901", "902"]);
     const s = await ladeAnzeigenSetzenStand(db.prisma);

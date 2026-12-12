@@ -276,13 +276,9 @@ export const zaehle = (eintraege: Eintrag[]): Zaehler => {
   return z;
 };
 
-export function zusammenfassung(e: { zaehler: Zaehler; trocken?: boolean }): string {
-  const z = e.zaehler;
-  const t = [`${z.gesetzt} ${e.trocken ? "neu anzulegen" : "neu gesetzt"}`, `${z.aktualisiert} ${e.trocken ? "zu ändern" : "geändert"}`, `${z.verschoben} ${e.trocken ? "zu verschieben" : "verschoben"}`, `${z.unveraendert} unverändert`, `${z.blockiert} blockiert`];
-  if (z.fehler) t.push(`${z.fehler} Fehler`);
-  if (z.abweichungen) t.push(`${z.abweichungen} Abweichungen beim Rücklesen`);
-  return t.join(", ");
-}
+// Reine Textfunktion liegt in anzeigenSetzenText.ts (darf in Browser-Komponenten, dieses Modul zieht oauth/node:crypto nach sich).
+import { zusammenfassung } from "./anzeigenSetzenText";
+export { zusammenfassung };
 
 type Plan = "anlegen" | "update" | "verschieben" | "gleich";
 
