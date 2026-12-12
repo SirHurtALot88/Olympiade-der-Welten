@@ -33,12 +33,12 @@ describe("adCap (R3: Bruttopreis)", () => {
     // DB 0,50: 35 % davon = 0,175 € = 3,51 % vom Bruttopreis -> abgerundet 3,5
     expect(adCap(0.5, 4.99)).toBe(3.5);
   });
-  it("12,99-Euro-Karte mit gutem DB: höchstens 10 % (rechnerisch 10,8 %)", () => {
-    expect(adCap(4, 12.99)).toBe(10);
+  it("12,99-Euro-Karte mit gutem DB: Obergrenze 10,7 % (rechnerisch 10,78 %, abgerundet)", () => {
+    expect(adCap(4, 12.99)).toBe(10.7);
   });
   it("Untergrenze 2 %, ohne DB der Höchstsatz", () => {
     expect(adCap(0.05, 4.99)).toBe(2);
-    expect(adCap(null, null)).toBe(10);
+    expect(adCap(null, null)).toBe(15);
   });
 });
 
@@ -59,8 +59,8 @@ describe("decideStep", () => {
     const r = step({ current: period({ adSold: 3, organicSold: 2 }) });
     expect(r).toMatchObject({ action: "-1", newRate: 8, reason: "Sweetspot suchen" });
   });
-  it("Maximum 10 %: kein +1 über 10", () => {
-    const r = step({ rate: 10, prevRate: 9, current: period({ adSold: 0, organicSold: 0, adImpressions: 10 }), lowQuartileImpressions: 5 });
+  it("Maximum 15 %: kein +1 über 15", () => {
+    const r = step({ rate: 15, prevRate: 14, dbBeforeAds: null, price: null, current: period({ adSold: 0, organicSold: 0, adImpressions: 10 }), lowQuartileImpressions: 5 });
     expect(r.action).toBe("halten");
   });
   it("kein Verkauf und wenig Sichtbarkeit: +1 bis zur Obergrenze, nie auslisten", () => {

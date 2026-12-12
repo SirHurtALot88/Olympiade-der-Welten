@@ -6,6 +6,7 @@ import { dayKey } from "../orders/days";
 import { dbBeforeAds } from "./economics";
 import { pickPeriods, type OfferPeriod } from "./periods";
 import { currentRate, loadRateHistory, type RateSource } from "./rates";
+import { loadRegelwerk, regelwerkAktiv } from "./regelwerkLoad";
 import { buildRoasHistory, reportDays, type AdReportSummary, type ListingFactBatch, type RoasRow } from "./roas";
 import { adCap, decideStep, lowerQuartileByClass, priceClass, SWEET_LOCK_DAYS, SWEET_REASON, type StepAction } from "./step";
 
@@ -130,6 +131,26 @@ export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()):
       impressions: current ? current.adImpressions : null,
       days: current ? current.days : null,
     });
+  }
+  // Ab dem Start des Regelwerks (14.12.2026) löst es die alte Schritt-Regel ab: Vorschläge, Grund und neuer Satz kommen aus der Montags-Runde.
+  // An Nicht-Montagen ist es nur eine Vorschau (Aktion „warten“), übernommen wird nur in der Runde.
+  if (regelwerkAktiv(today)) {
+    const rw = await loadRegelwerk(prisma, now);
+    const byId = new Map(rw.vorschlaege.map((v) => [v.articleId, v]));
+    for (const r of rows) {
+      const v = byId.get(r.articleId);
+      if (!v) continue;
+      const aendert = (v.aktion === "senken" || v.aktion === "anheben" || v.aktion === "zurück") && v.neuerSatz !== v.rate;
+      if (aendert && !rw.vorschau) {
+        r.action = v.neuerSatz > v.rate ? "+1" : "-1";
+        r.newRate = v.neuerSatz;
+        r.reason = v.grund;
+      } else {
+        r.action = aendert ? "warten" : v.aktion === "warten" ? "warten" : "halten";
+        r.newRate = r.rate;
+        r.reason = aendert ? `Vorschau (nächste Runde ${rw.rundenDatum.slice(8, 10)}.${rw.rundenDatum.slice(5, 7)}.): ${v.grund}` : v.grund;
+      }
+    }
   }
   return { today, reports: history0, rows, hasReports: true, latest: { periodStart: latestReport.periodStart, periodEnd: latestReport.periodEnd, adTempo: latestAdTempo } };
 }

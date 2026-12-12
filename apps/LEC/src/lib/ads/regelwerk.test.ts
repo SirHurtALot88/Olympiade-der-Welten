@@ -1,0 +1,265 @@
+import { describe, expect, it } from "vitest";
+import {
+  bewerte,
+  bilanz,
+  gesamtbremse,
+  istMontag,
+  naechsteRunde,
+  planeRunde,
+  REGELWERK_AB,
+  zielspanne,
+  type Aenderung,
+  type RegelArtikel,
+  type Bewertung,
+  type WocheZahlen,
+} from "./regelwerk";
+import type { RateEntry } from "./rates";
+
+const art = (o: Partial<RegelArtikel> = {}): RegelArtikel => ({
+  articleId: "a1",
+  name: "Dunkler Dragoner",
+  itemId: "100",
+  active: true,
+  stock: 3,
+  price: 20,
+  dbBeforeAds: 10,
+  organicSold: 6,
+  adSold: 4,
+  organicImpressions: 3000,
+  adImpressions: 6000,
+  trafficDays: 90,
+  lowQuartileImpressions: 20,
+  daysSinceSale: 5,
+  listedDays: 400,
+  inTest: false,
+  ...o,
+});
+
+const entry = (o: Omit<Partial<RateEntry>, "since"> & { since: string }): RateEntry => ({
+  articleId: "a1",
+  rate: 9,
+  reason: null,
+  prevRate: null,
+  source: "regel",
+  batch: null,
+  ...o,
+  since: new Date(`${o.since}T10:00:00Z`),
+});
+const verlaufOf = (...e: RateEntry[]) => new Map([["a1", e]]);
+const wo = (o: Partial<WocheZahlen> = {}): WocheZahlen => ({ adImpressions: 0, adSold: 0, organicSold: 0, adRevenue: 0, adFees: 0, ...o });
+
+describe("Zielspanne", () => {
+  it("organischer Anteil der Verkäufe bestimmt die Spanne", () => {
+    expect(zielspanne(art({ organicSold: 6, adSold: 4 }))).toMatchObject({ stufe: "selbstlaeufer", min: 4, max: 6, organischerAnteil: 0.6 });
+    expect(zielspanne(art({ organicSold: 3, adSold: 7 }))).toMatchObject({ stufe: "laeufer", min: 6, max: 8 });
+    expect(zielspanne(art({ organicSold: 1, adSold: 9 }))).toMatchObject({ stufe: "normal", min: 8, max: 10 });
+    // genau 50 % und genau 25 % zählen zur besseren Stufe
+    expect(zielspanne(art({ organicSold: 5, adSold: 5 })).stufe).toBe("selbstlaeufer");
+    expect(zielspanne(art({ organicSold: 25, adSold: 75 })).stufe).toBe("laeufer");
+  });
+  it("kaum Verkäufe: wenig Impressions im unteren Viertel → 10–13, sonst normal 8–10", () => {
+    const kaum = { organicSold: 1, adSold: 1, daysSinceSale: 40 };
+    expect(zielspanne(art({ ...kaum, organicImpressions: 100, adImpressions: 200, lowQuartileImpressions: 20 }))).toMatchObject({ stufe: "schwach", min: 10, max: 13, organischerAnteil: null });
+    expect(zielspanne(art({ ...kaum, organicImpressions: 9000, adImpressions: 9000 })).stufe).toBe("normal");
+  });
+  it("über 180 Tage ohne Verkauf (Marge trägt es): bis 15 %", () => {
+    expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: 200 }))).toMatchObject({ stufe: "ladenhueter", min: 13, max: 15, margeTraegt: true });
+    // nie verkauft, aber über 180 Tage gelistet
+    expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: null, listedDays: 300 })).stufe).toBe("ladenhueter");
+  });
+  it("DB-Obergrenze (35 % des DB vor Anzeigen) drückt die Spanne; ohne Marge keine Erhöhung", () => {
+    // 4,99 €, DB 0,50 € → Obergrenze 3,5 %
+    const z = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 1, adSold: 9 }));
+    expect(z.obergrenze).toBe(3.5);
+    expect(z).toMatchObject({ min: 3.5, max: 3.5, margeTraegt: false });
+    const l = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
+    expect(l).toMatchObject({ stufe: "ladenhueter", max: 3.5, margeTraegt: false });
+  });
+  it("ohne eBay-Zahlen keine Einstufung", () => {
+    expect(zielspanne(art({ organicSold: null, adSold: null })).ohneZahlen).toBe(true);
+  });
+});
+
+describe("Runde: Montag, Vorschau, Start", () => {
+  const a = art({ organicSold: 6, adSold: 4 });
+  it("Start ist Montag 14.12.2026; davor und an Nicht-Montagen nur Vorschau", () => {
+    expect(REGELWERK_AB).toBe("2026-12-14");
+    expect(istMontag("2026-12-14")).toBe(true);
+    const sa = planeRunde("2026-12-12", [a], new Map());
+    expect(sa.vorschau).toBe(true);
+    expect(sa.rundenDatum).toBe("2026-12-14");
+    expect(planeRunde("2026-12-15", [a], new Map()).vorschau).toBe(true);
+    expect(planeRunde("2026-12-15", [a], new Map()).rundenDatum).toBe("2026-12-21");
+    const mo = planeRunde("2026-12-14", [a], new Map());
+    expect(mo.vorschau).toBe(false);
+    expect(mo.rundenDatum).toBe("2026-12-14");
+    expect(planeRunde("2027-01-04", [a], new Map()).vorschau).toBe(false);
+    expect(naechsteRunde("2026-12-01")).toBe("2026-12-14");
+  });
+});
+
+describe("Runde: Schritte", () => {
+  it("weit über der Spanne: 2 Punkte, danach 1; nie unter die Spanne; Grund mit Anteil und Ziel", () => {
+    // Selbstläufer (60 % organisch) → Ziel 4–6, Startsatz 9: 3 Punkte darüber → −2
+    const r1 = planeRunde("2026-12-14", [art()], new Map()).vorschlaege[0];
+    expect(r1).toMatchObject({ aktion: "senken", rate: 9, neuerSatz: 7, schritt: -2 });
+    expect(r1.grund).toBe("Runde 14.12.: organisch 60 % → Ziel 4–6 %, −2 Punkte");
+    // 7 → 1 Punkt auf 6 (vorher 14 Tage Ruhe)
+    const h = verlaufOf(entry({ rate: 7, prevRate: 9, since: "2026-11-30", batch: "runde-2026-11-30" }));
+    const r2 = planeRunde("2026-12-14", [art()], h, { bewertungen: new Map([["a1", { entscheidung: "weiter" } as Bewertung]]) }).vorschlaege[0];
+    expect(r2).toMatchObject({ aktion: "senken", neuerSatz: 6, schritt: -1 });
+    // 5,5 liegt in der Spanne: halten
+    const r3 = planeRunde("2026-12-14", [art()], verlaufOf(entry({ rate: 5.5, since: "2026-11-01" }))).vorschlaege[0];
+    expect(r3.aktion).toBe("halten");
+  });
+  it("Senken geht nicht tiefer als die Untergrenze der Spanne", () => {
+    // Satz 6,5 über Ziel 4–6 → −1 = 5,5 (in der Spanne)
+    const r = planeRunde("2026-12-14", [art()], verlaufOf(entry({ rate: 6.5, since: "2026-11-01" }))).vorschlaege[0];
+    expect(r.neuerSatz).toBe(5.5);
+  });
+  it("höchstens ein Schritt je 14 Tage", () => {
+    const h13 = verlaufOf(entry({ rate: 9, since: "2026-12-01", source: "hand" }));
+    expect(planeRunde("2026-12-14", [art()], h13).vorschlaege[0].aktion).toBe("warten");
+    const h14 = verlaufOf(entry({ rate: 9, since: "2026-11-30", source: "hand" }));
+    expect(planeRunde("2026-12-14", [art()], h14).vorschlaege[0].aktion).toBe("senken");
+  });
+  it("Anheben nur bei schwacher Sichtbarkeit / Ladenhüter und wenn die Marge es trägt", () => {
+    const lade = art({ organicSold: 0, adSold: 0, daysSinceSale: 300 });
+    const r = planeRunde("2026-12-14", [lade], new Map()).vorschlaege[0];
+    expect(r).toMatchObject({ aktion: "anheben", rate: 9, neuerSatz: 11, schritt: 2 });
+    // schon 13: in der Spanne
+    expect(planeRunde("2026-12-14", [lade], verlaufOf(entry({ rate: 13, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
+    // Marge trägt es nicht: DB klein
+    const eng = art({ organicSold: 0, adSold: 0, daysSinceSale: 300, price: 4.99, dbBeforeAds: 0.5 });
+    const re = planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0];
+    expect(re.aktion).toBe("halten");
+    expect(re.grund).toContain("Marge");
+    // ein gut laufender Artikel unter der Spanne wird nicht angehoben
+    expect(planeRunde("2026-12-14", [art({ organicSold: 1, adSold: 9 })], verlaufOf(entry({ rate: 5, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
+  });
+  it("DB-Obergrenze: Satz darüber wird gesenkt, auch innerhalb der 14 Tage und trotz Bremse", () => {
+    const eng = art({ price: 4.99, dbBeforeAds: 1.2, organicSold: 1, adSold: 9 }); // Obergrenze 8,4
+    const h = verlaufOf(entry({ rate: 9, since: "2026-12-10", source: "hand" }));
+    const r = planeRunde("2026-12-14", [eng], h, { bremse: gesamtbremse(1) }).vorschlaege[0];
+    expect(r).toMatchObject({ aktion: "senken", neuerSatz: 8.4 });
+    expect(r.grund).toContain("Obergrenze 8,4 %");
+  });
+  it("Test läuft / kein Bestand / inaktiv: Satz bleibt", () => {
+    const p = (o: Partial<RegelArtikel>) => planeRunde("2026-12-14", [art(o)], new Map()).vorschlaege[0];
+    expect(p({ inTest: true }).grund).toBe("Test läuft, Satz bleibt");
+    expect(p({ stock: 0 }).aktion).toBe("halten");
+    expect(p({ active: false }).aktion).toBe("halten");
+  });
+});
+
+describe("Gesamtbremse", () => {
+  it("unter 90 % der Basis (7,4) keine Senkungen", () => {
+    expect(gesamtbremse(6.6).aktiv).toBe(true);
+    expect(gesamtbremse(6.7).aktiv).toBe(false);
+    expect(gesamtbremse(null).aktiv).toBe(false);
+    const r = planeRunde("2026-12-14", [art()], new Map(), { bremse: gesamtbremse(5) }).vorschlaege[0];
+    expect(r.aktion).toBe("halten");
+    expect(r.grund).toContain("Gesamtbremse");
+  });
+});
+
+describe("Bewertung nach 2 Wochen", () => {
+  const aend: Aenderung = { articleId: "a1", von: 9, nach: 7, zielErreicht: false, dbJeStueck: 3 };
+  const vorher = [wo({ adSold: 2, organicSold: 2, adImpressions: 500, adRevenue: 20 }), wo({ adSold: 2, organicSold: 2, adImpressions: 500, adRevenue: 20 })];
+  const gruppe = { vorher: wo({ adSold: 50, organicSold: 50, adImpressions: 20000 }), nachher: wo({ adSold: 45, organicSold: 45, adImpressions: 18000 }), artikel: 40 };
+
+  it("Verkauf hält: Netto positiv, Ziel nicht erreicht → weiter (Ersparnis 0,40 € = 2 Punkte × 20 € Umsatz je Woche)", () => {
+    const nachher = [wo({ adSold: 2, organicSold: 2, adImpressions: 480, adRevenue: 20 }), wo({ adSold: 2, organicSold: 2, adImpressions: 470, adRevenue: 20 })];
+    const b = bewerte(aend, vorher, nachher, gruppe);
+    // erwartet: 8 Stück × 0,9 = 7,2; tatsächlich 8 → Mehrverkauf, Verlust (7,2−8) × 3 € ÷ 2 Wochen = −1,20 €
+    expect(b).toMatchObject({ ersparnis: 0.4, verlust: -1.2, netto: 1.6, entscheidung: "weiter", stueckErwartet: 3.6, stueckNachher: 4 });
+  });
+  it("Verkauf bricht ein: Netto negativ → zurück", () => {
+    const nachher = [wo({ adSold: 1, organicSold: 0, adImpressions: 450, adRevenue: 10 }), wo({ adSold: 0, organicSold: 1, adImpressions: 450, adRevenue: 0 })];
+    const b = bewerte(aend, vorher, nachher, gruppe);
+    // erwartet 7,2, tatsächlich 2 → Verlust 5,2 × 3 ÷ 2 = 7,80; Ersparnis 0,02 × 10 ÷ 2 = 0,10
+    expect(b).toMatchObject({ ersparnis: 0.1, verlust: 7.8, netto: -7.7, entscheidung: "zurück" });
+    expect(b.grund).toContain("Netto −7,70 €/Woche");
+  });
+  it("Zielspanne erreicht und Netto positiv → halten", () => {
+    const nachher = [wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 }), wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 })];
+    expect(bewerte({ ...aend, zielErreicht: true }, vorher, nachher, gruppe).entscheidung).toBe("halten");
+  });
+  it("Vergleichsgruppe gleicht den Gesamttrend aus: sinkt die Gruppe auch um 50 %, ist ein Rückgang um 50 % kein Verlust", () => {
+    const gruppeSchwach = { vorher: wo({ adSold: 50, organicSold: 50, adImpressions: 20000 }), nachher: wo({ adSold: 25, organicSold: 25, adImpressions: 10000 }), artikel: 40 };
+    const nachher = [wo({ adSold: 1, organicSold: 1, adImpressions: 250, adRevenue: 10 }), wo({ adSold: 1, organicSold: 1, adImpressions: 250, adRevenue: 10 })];
+    const b = bewerte(aend, vorher, nachher, gruppeSchwach);
+    expect(b.stueckErwartet).toBe(2);
+    expect(b.stueckNachher).toBe(2);
+    expect(b.verlust).toBe(0);
+    expect(b.netto).toBeGreaterThan(0);
+    expect(b.entscheidung).toBe("weiter");
+    // ohne Vergleichsgruppe wäre es ein Einbruch
+    const ohne = bewerte(aend, vorher, nachher, null);
+    expect(ohne.entscheidung).toBe("zurück");
+  });
+  it("zu dünne Vergleichsgruppe (unter 10 Stück) wird nicht zur Bereinigung benutzt", () => {
+    const dünn = { vorher: wo({ adSold: 3 }), nachher: wo({ adSold: 0 }), artikel: 2 };
+    const nachher = vorher;
+    expect(bewerte(aend, vorher, nachher, dünn).stueckErwartet).toBe(4);
+  });
+  it("Impressions mehr als 30 % und Stück mehr als 25 % gesunken → zurück, auch bei positivem Netto", () => {
+    const nachher = [wo({ adSold: 1, organicSold: 1, adImpressions: 200, adRevenue: 200 }), wo({ adSold: 1, organicSold: 1, adImpressions: 200, adRevenue: 200 })];
+    const b = bewerte({ ...aend, dbJeStueck: 0 }, vorher, nachher, null);
+    expect(b.netto).toBeGreaterThan(0);
+    expect(b.entscheidung).toBe("zurück");
+    expect(b.grund).toContain("Impressions");
+  });
+  it("Anheben ohne Mehrverkauf → zurück; mit Mehrverkauf und positivem Netto → weiter", () => {
+    const hoch: Aenderung = { articleId: "a1", von: 9, nach: 11, zielErreicht: false, dbJeStueck: 3 };
+    const gleich = bewerte(hoch, vorher, vorher.map((w) => ({ ...w, adRevenue: 30 })), null);
+    expect(gleich.entscheidung).toBe("zurück");
+    expect(gleich.grund).toContain("ohne Mehrverkauf");
+    const mehr = [wo({ adSold: 3, organicSold: 2, adRevenue: 20 }), wo({ adSold: 3, organicSold: 2, adRevenue: 20 })];
+    const b = bewerte(hoch, vorher, mehr, null);
+    // Mehrgebühr 0,02 × 20 = 0,40 €/Woche (Ersparnis −0,40), Mehr-DB: 2 Stück × 3 € ÷ 2 = 3,00 € (Verlust −3,00)
+    expect(b).toMatchObject({ ersparnis: -0.4, verlust: -3, netto: 2.6, entscheidung: "weiter" });
+  });
+  it("fehlende Wochen: offen", () => {
+    expect(bewerte(aend, vorher.slice(0, 1), vorher, null).entscheidung).toBe("offen");
+  });
+});
+
+describe("Zurück und Sweetspot-Sperre", () => {
+  const zurueckBew = { entscheidung: "zurück", grund: "Netto −3,40 €/Woche", netto: -3.4 } as Bewertung;
+  it("Bewertung zurück → alter Satz mit Grund; danach 60 Tage keine Senkung", () => {
+    const h = verlaufOf(entry({ rate: 7, prevRate: 9, since: "2026-12-14", batch: "runde-2026-12-14", reason: "Runde 14.12.: …" }));
+    const r = planeRunde("2026-12-28", [art()], h, { bewertungen: new Map([["a1", zurueckBew]]) }).vorschlaege[0];
+    expect(r).toMatchObject({ aktion: "zurück", rate: 7, neuerSatz: 9 });
+    expect(r.grund).toContain("zurück auf 9,0 %: Netto −3,40 €/Woche");
+    // nach dem Zurück-Eintrag: gesperrt bis 27.02.
+    const nach = verlaufOf(entry({ rate: 9, prevRate: 7, since: "2026-12-28", batch: "runde-2026-12-28", reason: r.grund }));
+    const gesperrt = planeRunde("2027-01-25", [art()], nach).vorschlaege[0];
+    expect(gesperrt.aktion).toBe("halten");
+    expect(gesperrt.grund).toContain("Sweetspot gesperrt bis 26.02.");
+    expect(planeRunde("2027-03-01", [art()], nach).vorschlaege[0].aktion).toBe("senken");
+  });
+  it("Änderung noch nicht bewertbar: warten", () => {
+    const h = verlaufOf(entry({ rate: 7, prevRate: 9, since: "2026-12-14", batch: "runde-2026-12-14" }));
+    const r = planeRunde("2026-12-28", [art()], h).vorschlaege[0];
+    expect(r.aktion).toBe("warten");
+    expect(r.grund).toContain("Bewertung");
+  });
+});
+
+describe("Bilanz", () => {
+  const b = (netto: number, ersparnis: number, verlust: number, entscheidung: Bewertung["entscheidung"]): Bewertung => ({ entscheidung, netto, ersparnis, verlust, impressionen: null, stueckVeraenderung: null, stueckVorher: 0, stueckErwartet: 0, stueckNachher: 0, grund: "" });
+  it("summiert gehaltene Änderungen je Woche und rechnet das Aufgelaufene", () => {
+    const r = bilanz(
+      [
+        { articleId: "a", tag: "2026-12-14", bewertung: b(2, 3, 1, "halten"), zurueck: false },
+        { articleId: "b", tag: "2026-12-14", bewertung: b(-1, 0.5, 1.5, "zurück"), zurueck: true },
+        { articleId: "c", tag: "2026-12-28", bewertung: b(0, 0, 0, "offen"), zurueck: false },
+      ],
+      "2027-01-11",
+    );
+    expect(r).toMatchObject({ bewertet: 2, gehalten: 1, zurueck: 1, ersparnisWoche: 3, verlustWoche: 1, nettoWoche: 2 });
+    // a: 2 € × 4 Wochen = 8, b: −1 € × 2 Testwochen = −2
+    expect(r.aufgelaufen).toBe(6);
+  });
+});

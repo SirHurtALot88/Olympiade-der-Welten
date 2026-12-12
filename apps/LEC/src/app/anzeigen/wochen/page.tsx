@@ -9,6 +9,8 @@ import { dayKey } from "@/lib/orders/days";
 import { isEbayConnected } from "@/lib/ebay/adsSync";
 import { loadWeekSync } from "@/lib/ads/weekSync";
 import { loadWeeksPage } from "@/lib/ads/weeksLoad";
+import { loadRegelwerk } from "@/lib/ads/regelwerkLoad";
+import { RegelwerkKarte } from "@/components/ads/RegelwerkKarte";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ const dmy = (iso: string) => {
 /** Wochen-Tracking der Anzeigen: nur Datenbank, nie eBay (der Abruf läuft nachts im Hintergrund). */
 export default async function Page() {
   const now = new Date();
-  const [data, sync, connected] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now)]);
+  const [data, sync, connected, regelwerk] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now), loadRegelwerk(prisma, now)]);
   const latest = data.weeks[0] ?? null;
   return (
     <AppShell title="Anzeigen nach Wochen" subtitle="Was wurde geändert, welcher Satz lief, was kam an Impressions und Verkäufen heraus: immer Montag bis Sonntag">
@@ -28,6 +30,7 @@ export default async function Page() {
         <p className="bst-sub">
           <Link href="/anzeigen">← Zurück zu den Anzeigen</Link>
         </p>
+        <RegelwerkKarte stand={regelwerk} />
         <section className="bst-card">
           <h3>{latest ? `Auswertung ${latest.label}` : "Auswertung"}</h3>
           {latest ? (

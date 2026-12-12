@@ -53,11 +53,11 @@ describe("Satz je Angebot", () => {
     const [a, b] = await db.prisma.article.findMany({ orderBy: { nameNormalized: "asc" } });
     expect(currentRate((await loadRateHistory(db.prisma)).get(a.id)).rate).toBe(9);
     const now = new Date("2027-03-01T10:00:00Z");
-    const res = await applyProposals(db.prisma, [{ articleId: a.id, newRate: 8, reason: "Sweetspot suchen" }, { articleId: b.id, newRate: 12.34, reason: "zu hoch" }], now);
+    const res = await applyProposals(db.prisma, [{ articleId: a.id, newRate: 8, reason: "Sweetspot suchen" }, { articleId: b.id, newRate: 17.34, reason: "zu hoch" }], now);
     expect(res.count).toBe(2);
     const h = await loadRateHistory(db.prisma);
     expect(h.get(a.id)).toMatchObject([{ rate: 8, prevRate: 9, source: "regel" }]);
-    expect(h.get(b.id)?.[0].rate).toBe(10);
+    expect(h.get(b.id)?.[0].rate).toBe(15);
     await setHandRate(db.prisma, a.id, 4.26, new Date("2027-03-02T10:00:00Z"));
     expect(currentRate((await loadRateHistory(db.prisma)).get(a.id))).toMatchObject({ rate: 4.3 });
     const undone = await undoLastProposalBatch(db.prisma);
@@ -81,7 +81,7 @@ describe("Seite laden", () => {
     expect(page.rows.length).toBe(105);
     const r0 = page.rows.find((r) => r.itemId === "300000000");
     expect(r0).toMatchObject({ rate: 9, rateSource: "start", sold: 6 });
-    expect(r0?.cap).toBeLessThanOrEqual(10);
+    expect(r0?.cap).toBeLessThanOrEqual(15);
     // Gesamttempo der Anzeigenverkäufe liegt weit unter 7,4: die Bremse hält -1, außer wegen der Obergrenze
     expect(page.rows.filter((r) => r.action === "-1").every((r) => r.reason.includes("frisst"))).toBe(true);
   });
