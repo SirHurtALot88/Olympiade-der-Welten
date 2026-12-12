@@ -25,10 +25,10 @@ SCHIRIS = {
         text="Ehemalige Ausbilderin einer Strafkompanie; pfeift schon, wenn ein Spieler nur wegsieht, und hat nie einen Platzverweis zurueckgenommen.",
         prompt=("stern fantasy orc woman referee, dark green skin, two large pointed tusks sticking up from the lower jaw over the lip, heavy brow, long scar across the cheek, cold yellow eyes, tight black military bun, "
                 "black and white striped referee collar, black armband on the upper arm, brass whistle in her clenched teeth, a red card in the breast pocket, unyielding glare")),
-    "okto-binde": dict(name="Okto Binde", rasse="Zyklop", geschlecht="m", zug="blind", saat=4001,
-        text="Sein einziges Auge liegt hinter einer Binde; er pfeift nach Gehoer und Bauchgefuehl und zeigt selbstsicher in die falsche Richtung.",
-        prompt=("fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, a cyclops has exactly one huge eye in the centre of the face and no other eyes, no nose bridge between two eyes, "
-                "the single huge central eye is completely covered by a thick white cloth bandage wrapped around the whole head, small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband")),
+    "okto-binde": dict(name="Okto Binde", rasse="Halbriese", geschlecht="m", zug="blind", saat=4001,
+        text="Blind und stolz darauf: die Binde ueber den Augen traegt er offen; er pfeift nach Gehoer und Bauchgefuehl und zeigt selbstsicher in die falsche Richtung.",
+        prompt=("huge bald half-giant man referee, pale blue-grey skin, broad lumpy head, a wide white cloth blindfold tied across BOTH eyes covering the eyes completely, the blindfold is a thick horizontal white band wrapped around the head at eye level like a blind man, "
+                "small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord around the neck, black and white striped referee shirt, yellow armband with three black dots, white cane with a red tip")),
     "grabsch-goldzahn": dict(name="Grabsch Goldzahn", rasse="Goblin", geschlecht="m", zug="bestechlich", saat=4002,
         text="Flinker Pfeifenmann, dessen Innentaschen groesser sind als er selbst; nennt Umschlaege 'Aufwandsentschaedigung'.",
         prompt=("sly fantasy goblin man referee, olive-green skin, long pointed nose, big pointed ears, orange eyes looking sideways, crooked grin with one shiny gold tooth, "

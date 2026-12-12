@@ -10,7 +10,7 @@ Chris, 12.12., sinngemäß: viel Variation, auch Frauen; Frauen und Männer dür
 | Nr. | Name | Rasse | Geschl. | Zug (Folge auf dem Platz) | Beschreibung |
 |---|---|---|---|---|---|
 | 1 | **Ghoralda Eisenpfiff** | Orkin | w | streng | Ehemalige Ausbilderin einer Strafkompanie; pfeift schon, wenn ein Spieler nur wegsieht, und hat nie einen Platzverweis zurueckgenommen. |
-| 2 | **Okto Binde** | Zyklop | m | blind | Sein einziges Auge liegt hinter einer Binde; er pfeift nach Gehoer und Bauchgefuehl und zeigt selbstsicher in die falsche Richtung. |
+| 2 | **Okto Binde** | Halbriese | m | blind | Blind und stolz darauf: die Binde über beiden Augen trägt er offen; er pfeift nach Gehoer und Bauchgefuehl und zeigt selbstsicher in die falsche Richtung. |
 | 3 | **Grabsch Goldzahn** | Goblin | m | bestechlich | Flinker Pfeifenmann, dessen Innentaschen groesser sind als er selbst; nennt Umschlaege 'Aufwandsentschaedigung'. |
 | 4 | **Vexia Samtpfiff** | Daemonin | w | sadistisch | Teilt Karten aus, weil sie es liebt: gelb fuer das Vergnuegen, rot fuer den Applaus. Freizuegig im Auftritt, gnadenlos im Urteil. |
 | 5 | **Brando Bizeps** | Mensch | m | showman | Oberkoerperfreier Muskelberg, der nach jedem Pfiff posiert; das Publikum liebt ihn, die Spielregeln kennt er nur ungefaehr. |
@@ -28,7 +28,7 @@ Mögliche Folgen im Dreck-System je Zug (Konzept bleibt getrennt): streng = mehr
 - Ablage: `public/portraits/schiedsrichter/<id>.png` (192×224, Büste, Stil und Endpunkt wie die GM- und Kommentatoren-Porträts: `/v2/create-image-pixflux`), Herkunft und Prompts in `public/portraits/schiedsrichter/quellen.json`, Bestellskript `scripts/pixellab-schiri-portraets.py` (je Bild ein POST, `--neu <versatz>` für die von Hand bestellte Neufassung).
 - Erkennungszeichen auf jedem Porträt: gestreiftes Element, Armbinde, Pfeife, Karte (nicht jedes Zeichen bei jedem sichtbar, mindestens Streifen plus eines der anderen). Keine echten Personen und keine bekannten Figuren im Prompt, nur Merkmale.
 - Neu bestellt (je einmal): Ghoralda (Erstfassung ohne Hauer, wirkte nicht wie Orkin), Okto (Erstfassung hatte zwei Augen), Mortia (Erstfassung nicht erkennbar untot), Morgrim (Erstfassung wach statt dösend).
-- **Offener Mangel:** Okto Binde ist als Zyklop nicht erkennbar; die Zweitfassung zeigt gar kein Auge (Stirnbinde, wirkt menschlich). Pfeife nur als Anhänger sichtbar. Für eine dritte Fassung braucht es Chris' Wort (Regel: ein Neubestellen je Porträt) oder eine andere Rasse (Halbriese).
+- **Okto Binde (Chris, 12.12.):** „Okto Binde ist blind und soll einfach die Binde über seinen Augen tragen, die braucht er ja eh nicht.“ Rasse jetzt Halbriese statt Zyklop; Drittfassung (Saat 4201, 1 Generation) zeigt die breite weiße Binde klar quer über beiden Augen, gelbe Armbinde mit drei schwarzen Punkten, Pfeife am Hals. Damit ist der frühere Mangel behoben.
 - Vergleichsbild mit Beschriftung: nicht im Repo (Arbeitsstand), erzeugt im Scratchpad.
 
 ## Später: Figuren und Animationen (nichts bestellt)

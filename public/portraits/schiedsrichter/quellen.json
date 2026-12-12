@@ -45,13 +45,13 @@
   "endpunkt": "/create-image-pixflux",
   "groesse": "192x224",
   "name": "Okto Binde",
-  "rasse": "Zyklop",
+  "rasse": "Halbriese",
   "zug": "blind",
-  "saat": 4101,
+  "saat": 4201,
   "generationen": 1.0,
-  "guthaben_vorher": 2883.05,
-  "guthaben_nachher": 2882.05,
-  "prompt": "fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, a cyclops has exactly one huge eye in the centre of the face and no other eyes, no nose bridge between two eyes, the single huge central eye is completely covered by a thick white cloth bandage wrapped around the whole head, small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "guthaben_vorher": 2705.05,
+  "guthaben_nachher": 2704.05,
+  "prompt": "huge bald half-giant man referee, pale blue-grey skin, broad lumpy head, a wide white cloth blindfold tied across BOTH eyes covering the eyes completely, the blindfold is a thick horizontal white band wrapped around the head at eye level like a blind man, small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord around the neck, black and white striped referee shirt, yellow armband with three black dots, white cane with a red tip, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
   "ersetzt": [
    {
     "paket": "PixelLab",
@@ -65,6 +65,19 @@
     "guthaben_vorher": 2892.05,
     "guthaben_nachher": 2891.05,
     "prompt": "fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, ONE single big eye in the middle of the forehead hidden behind a thick white cloth bandage, big ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Okto Binde",
+    "rasse": "Zyklop",
+    "zug": "blind",
+    "saat": 4101,
+    "generationen": 1.0,
+    "guthaben_vorher": 2883.05,
+    "guthaben_nachher": 2882.05,
+    "prompt": "fantasy cyclops man referee, pale blue-grey skin, bald lumpy head, a cyclops has exactly one huge eye in the centre of the face and no other eyes, no nose bridge between two eyes, the single huge central eye is completely covered by a thick white cloth bandage wrapped around the whole head, small ears, stubbly jaw, serene confident smile, head tilted as if listening, tin whistle on a cord, wrongly buttoned black and white striped referee shirt, black armband, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
    }
   ]
  },
