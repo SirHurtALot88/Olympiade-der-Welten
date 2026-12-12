@@ -1,0 +1,126 @@
+import type { PrismaClient } from "@prisma/client";
+import { getAccessToken } from "./oauth";
+
+/**
+ * eBay-Guthaben (Chris 09.12.2026: „prüfen, ob du die offenen Zahlungen von eBay ziehen und anzeigen kannst, also das, was man sich
+ * theoretisch auszahlen könnte“). Finances API, nur lesend (Recht `sell.finances` ist in der eBay-Anmeldung): Guthaben-Übersicht und die
+ * letzten Auszahlungen. Keine Bank- oder Kontodaten: gespeichert werden nur Beträge, Datum und Status.
+ */
+
+export const FINANCES_BASE = "https://apiz.ebay.com/sell/finances/v1";
+/** So lange gilt ein Stand; danach holt der nächste Aufruf neu (im Hintergrund). */
+export const GUTHABEN_GUELTIG_MS = 30 * 60_000;
+const KEY = "ebay.guthaben";
+
+type FetchFn = typeof fetch;
+
+interface Betrag {
+  value?: string;
+  currency?: string;
+}
+
+export interface Guthaben {
+  /** Auszahlbar jetzt (availableFunds). */
+  verfuegbar: number | null;
+  /** In Bearbeitung (processingFunds). */
+  inBearbeitung: number | null;
+  /** Zurückgehalten (fundsOnHold). */
+  zurueckgehalten: number | null;
+  /** Gesamt (totalFunds). */
+  gesamt: number | null;
+  waehrung: string;
+  /** Letzte bzw. nächste Auszahlung (ohne Bankdaten). */
+  auszahlungen: { datum: string | null; betrag: number | null; status: string | null }[];
+}
+
+export interface GuthabenStand {
+  guthaben: Guthaben | null;
+  /** ISO-Zeit des letzten erfolgreichen Abrufs. */
+  stand: string | null;
+  fehler: string | null;
+  versuch: string | null;
+}
+
+const zahl = (b: Betrag | undefined): number | null => {
+  const v = b?.value != null ? Number(b.value) : NaN;
+  return Number.isFinite(v) ? v : null;
+};
+
+/** Reine Umrechnung der Antwort von `seller_funds_summary`. */
+export function parseGuthaben(body: { totalFunds?: Betrag; processingFunds?: Betrag; availableFunds?: Betrag; fundsOnHold?: Betrag }): Omit<Guthaben, "auszahlungen"> {
+  return {
+    verfuegbar: zahl(body.availableFunds),
+    inBearbeitung: zahl(body.processingFunds),
+    zurueckgehalten: zahl(body.fundsOnHold),
+    gesamt: zahl(body.totalFunds),
+    waehrung: body.totalFunds?.currency ?? body.availableFunds?.currency ?? "EUR",
+  };
+}
+
+/** Reine Umrechnung der Antwort von `payout` (nur Datum, Betrag, Status). */
+export function parseAuszahlungen(body: { payouts?: { payoutDate?: string; amount?: Betrag; payoutStatus?: string }[] }): Guthaben["auszahlungen"] {
+  return (body.payouts ?? []).map((p) => ({ datum: p.payoutDate ?? null, betrag: zahl(p.amount), status: p.payoutStatus ?? null }));
+}
+
+async function hole<T>(url: string, token: string, fetchFn: FetchFn): Promise<T> {
+  const res = await fetchFn(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-EBAY-C-MARKETPLACE-ID": "EBAY_DE" } });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`eBay-Guthaben: HTTP ${res.status}${res.status === 403 ? " (fehlt das Recht „Finanzen lesen“? Dann einmal neu mit eBay verbinden)" : ""} ${text.slice(0, 200)}`);
+  }
+  return (await res.json()) as T;
+}
+
+/** Holt Guthaben und die letzten Auszahlungen direkt von eBay. */
+export async function holeGuthaben(token: string, fetchFn: FetchFn = fetch): Promise<Guthaben> {
+  const summe = parseGuthaben(await hole(`${FINANCES_BASE}/seller_funds_summary`, token, fetchFn));
+  // Auszahlungen sind eine Zugabe: scheitert der Abruf, zeigt die Kachel trotzdem das Guthaben.
+  let auszahlungen: Guthaben["auszahlungen"] = [];
+  try {
+    auszahlungen = parseAuszahlungen(await hole(`${FINANCES_BASE}/payout?limit=3&sort=-payoutDate`, token, fetchFn));
+  } catch {
+    auszahlungen = [];
+  }
+  return { ...summe, auszahlungen };
+}
+
+const LEER: GuthabenStand = { guthaben: null, stand: null, fehler: null, versuch: null };
+
+export async function ladeGuthabenStand(prisma: PrismaClient): Promise<GuthabenStand> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
+  if (!row) return LEER;
+  try {
+    return { ...LEER, ...(JSON.parse(row.value) as GuthabenStand) };
+  } catch {
+    return LEER;
+  }
+}
+
+async function speichere(prisma: PrismaClient, s: GuthabenStand): Promise<void> {
+  const value = JSON.stringify(s);
+  await prisma.appSetting.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value } });
+}
+
+/** Ist der Stand zu alt (oder gibt es keinen)? Nach einem Fehler erst nach derselben Frist ein neuer Versuch. */
+export function guthabenFaellig(s: GuthabenStand, now: Date): boolean {
+  const letzter = s.versuch ?? s.stand;
+  return !letzter || now.getTime() - new Date(letzter).getTime() >= GUTHABEN_GUELTIG_MS;
+}
+
+/** Holt neu, wenn fällig, und speichert Stand oder Fehler. Wirft nie. */
+export async function aktualisiereGuthaben(prisma: PrismaClient, opts: { fetchFn?: FetchFn; now?: Date; erzwingen?: boolean } = {}): Promise<GuthabenStand> {
+  const now = opts.now ?? new Date();
+  const alt = await ladeGuthabenStand(prisma);
+  if (!opts.erzwingen && !guthabenFaellig(alt, now)) return alt;
+  try {
+    const token = await getAccessToken(prisma, opts.fetchFn ?? fetch, now);
+    const guthaben = await holeGuthaben(token, opts.fetchFn ?? fetch);
+    const neu: GuthabenStand = { guthaben, stand: now.toISOString(), fehler: null, versuch: now.toISOString() };
+    await speichere(prisma, neu);
+    return neu;
+  } catch (e) {
+    const neu: GuthabenStand = { ...alt, fehler: e instanceof Error ? e.message : String(e), versuch: now.toISOString() };
+    await speichere(prisma, neu);
+    return neu;
+  }
+}
