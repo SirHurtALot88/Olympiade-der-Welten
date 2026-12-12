@@ -52,3 +52,9 @@
 {"id":"v-mxl1puww-8p0","art":"agent-zu-lang","text":"Agent \"Iso-Gesamtkonzept aller 20 Disziplinen\" (fable) läuft seit 144 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01VtKmjRZFkdy2VxD5tcXgkv","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797118102976}
 {"id":"v-mxl1puww-xzi","art":"agent-zu-lang","text":"Agent \"Fehlende Figuren in Menschen-Kadern prüfen\" (sonnet) läuft seit 143 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_019SnESCc838sdPyResBnC7c","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797118102976}
 {"id":"v-mxl24wo0-hzh","art":"agent-zu-lang","text":"Agent \"Iso-Konzept gegen Bibel und Mockup prüfen\" (sonnet) läuft seit 123 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01RCSVBb2fwsExE5HrtfRpzj","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797118805088}
+{"typ":"erledigt","id":"v-mxl1puww-f1h","t":1797119137750,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxl1puww-3wb","t":1797119137781,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxl1puww-hhb","t":1797119137812,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxl1puww-8p0","t":1797119137844,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxl1puww-xzi","t":1797119137876,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxl24wo0-hzh","t":1797119137906,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
