@@ -53,3 +53,10 @@ Voraussetzung: Chris gibt die Bestellung frei (neue Animationen). Preisregel aus
 | **Summe fehlend** | | **rund 184 bis 188** (untere Grenze bei durchweg 1 je Richtung: 148) |
 
 Gerechnet über die Streifenhöhen im Repo: 96 + 84 + Lava-Golem 4 bis 8 = **184 bis 188**; wäre überall 1 je Richtung, wären es 148. Zum Vergleich: die Standbilder kosten nichts. Das Kern-Konzept hatte für zwei Testteams 240 geschätzt (30 Figuren × 4 × 2); die Zahl sinkt, weil sieben Figuren die Diagonalen schon haben.
+
+## Nachtrag 12.12.: Diagonalanimationen der 18 Figuren bestellt (Freigabe Chris, 300 Generationen)
+
+- **Bestellt:** Südost und Nordost für walk, angriff, treffer, tod der 18 Figuren (alyssa, amber, bubblegrim, camille, devlish, flimmera, gram, inefinna, ithuriel, lithara, lulu, rahel, rhyx-tal, runo, seraphene, tyriana, vision, xelara): 144 Aufträge (je ein POST, Modus pixminimax, an die bestehende Gruppe angehängt, Texte in `scripts/figuren-diagonalen-texte.json`, Protokoll `data/generated/figuren-diagonalen-bestellung.json`), dazu 1 Nachbestellung (Camille angriff NO). **Verbrauch Teil B: 175 Generationen** (1 je Richtung bei Canvas unter 96 px, 2 je Richtung bei Amber, Flimmera, Gram, Inefinna und teils Tyriana/Xelara).
+- **Ergebnis:** alle 144 Streifen haben 17 Bilder (treffer 9), Richtung stimmt in allen. Streifenhöhe weicht je Richtung ab (wie schon bei S/O/N, z. B. Amber 96/92/100): die Engine muss die Höhe je Datei nehmen und am Fußpunkt verankern.
+- **Bekannter Mangel:** Camille `angriff` Nordost, Bilder 5 bis 8: Dreiviertel-Drehung mit sichtbarem Profil und Augenblitz; auch die einmal nachbestellte Fassung zeigt das. Xelara `tod` Nordost: Brustemblem leuchtet durch den Rücken (Effekt).
+- Kontaktbögen neu: `docs/design/iso-diagonalen-12-12/bogen-01.png` bis `bogen-07.png`. Lava-Golem (walk, angriff) bleibt offen.
