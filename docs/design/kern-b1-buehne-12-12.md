@@ -40,6 +40,42 @@ Die Zeichenfunktion der Figur entscheidet die Blickrichtung aus `u.vx/u.vy`. Fü
 - `tests/kern-buehne-raute.test.ts` (Umrechnung, Karte, Tiefe, Kürzel, Verträge), `tests/engine-module-konsistent.test.ts`, `tests/arena-sonden-schluessel.test.ts` (neue Sonde `kernAnsicht`).
 - Sichtprüfung am aktuellen Spielstand (Abbild `live-save`, Chris' Team Death Peaches, Spieltag 6 mit TDM) bei 1920×1080 und 2560×1440, Gegenprobe alt/neu im selben Spiel über `kernAnsicht("flach")`.
 
+## Abgleich Mockup gegen App (Aufnahmen aus der echten App, Chris' Spielstand)
+
+Aufnahmen am Abbild von `live-save` (Spieltag 6, TDM, Team Death Peaches, Vigilante Wranglers als Gegner), Produktions-Build, Chromium ohne Skalierung. Bilder in `docs/design/kern-b1-12-12/`:
+
+| Bild | Inhalt |
+|---|---|
+| `mockup-raute-1920.jpg`, `mockup-raute-2560.jpg` | Mockup `kern-2-5d-12-12.html`, Ansicht Raute |
+| `app-tdm-raute-1920.jpg`, `app-tdm-raute-2560.jpg` | TDM in der App nach dem Bau (26 s Wanduhr) |
+| `app-tdm-raute-45s-1920.jpg` | dasselbe Spiel später, Gefecht 2, ein Treffer |
+| `app-tdm-alt-draufsicht-1920.jpg`, `…-2560.jpg` | Gegenprobe im selben Spiel über `kernAnsicht("flach")` (alte Draufsicht) |
+| `kontaktbogen-stichproben-unveraendert.jpg` | Battlefield (Kampf), Hockey (Feldspiel), Spurt (Bahn), Tennis (Bühne): unverändert, kein Fehler in der Konsole |
+
+Messung je Aufnahme (`messung.jsonl`): Seite 1920×1080 bzw. 2560×1440 ohne Scroll, kein HUD-Element außerhalb des Fensters, keine Konsolenfehler im Lauf bei 2560.
+
+**Drin:**
+- Raute als Boden aus Kacheln mit Fugen, Heim- und Gastzone farbig, Mittellinie, Anstoßkreis.
+- Mauer hinten (zwei Seiten) mit Lichtern, Tribüne ringsum mit Publikumspunkten in Teamfarben.
+- Figuren und Säulen nach Tiefe sortiert, Gefallene zuunterst.
+- Team-Ring als Raute-Ellipse am Boden, Kürzel am Boden, Lebensbalken darunter.
+- Boden, Blutflecken, Frontlinie, Ziellinien, Pfeile, Schwebetexte, Treffer-Effekte und Zielansage in derselben Umrechnung.
+- Kulissenvarianten (Sand, Lava, Frost) wählen Kachelbild und Ton.
+
+**Angepasst (warum):**
+- Säulen stehen außen an den Ecken, nicht im Feld: das Spiel kennt keine Hindernisse, Bild = Wertung.
+- Kürzel statt Name über dem Kopf, ohne Rollensymbol: Namen staffelten sich im Gedränge weit nach unten; Rollensymbol und volle Namen gehören zum HUD (B3), die Rolle am Spieler zu B6.
+- Das Bildfeld ist weiter 2,64:1 (1240×470) statt 16:9: das HUD der App sitzt rundherum, der Umbau auf die Bildformat-Wahl ist B3. Die Raute füllt die Höhe des Bildfelds; links und rechts bleibt Tribüne.
+- Kachelbild ist die vorhandene Draufsicht-Kachel in der Bodenebene (Mockup vermerkt das selbst); echte Iso-Kacheln kommen von PixelLab (Stilprobe, braucht Chris' Freigabe).
+- Figuren in den vorhandenen vier Richtungen (O und W tragen fast alles); Diagonalen klärt ein anderer Auftrag, `kernBlickWahl` ist die eine Stelle für acht.
+
+**Fehlt (warum):**
+- Turm, Spielstand mit Abstandszeile, Kamera-Feld, Fokuskarte, Eingriffe, Kommentarzeile, Spielverlauf: HUD, B3.
+- Regie-Kamera, freier Modus, Zoom, kleines Fenster: B2.
+- Schiedsrichter mit Blickfeld, Respawn-Platz mit Bogen, Bannkreis, Schutzlinie, Revanche-Ring, Schleifspur: das sind Kern-Ereignisse (B4/B5/B7), die der alte Rechenweg nicht kennt (Platzhalter im Mockup).
+- Lebensring als Bogen um die Figur: heute zeigen Ring (Team) und Balken (Leben) es getrennt; Umbau mit dem HUD.
+- Das Gefecht spielt weiter in der Mitte des Felds (die Simulation setzt die Orte so); das ändert erst der Kern (B5).
+
 ## Offen (gehört zu späteren Bauabschnitten)
 
 B2 Kamera (Fahrt, Zoom, freier Modus), B3 HUD (Turm, Fokuskarte, Spielverlauf, Rollensymbol), B4 Körper-Schicht in Metern, B5 Kern-Rechnung hinter dem Stempel, B6 Rolle und Waffe. Diagonale Richtungen und Iso-Kacheln brauchen PixelLab-Freigaben.
