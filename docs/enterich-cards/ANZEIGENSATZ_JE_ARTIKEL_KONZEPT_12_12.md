@@ -146,14 +146,15 @@ Nach dem Okay:
 - Pilotgruppen automatisch bilden.
 - Schreibweg zu eBay mit Rücknahme bauen.
 
-## 3b. Startsätze am 12.12.2026 (Chris: „heute schon analysieren und sofort anpassen und direkt mit unterschiedlichen Sätzen starten“)
+## 3b. Startsätze am 12.12.2026, relativ (Chris: „Du musst das ja immer in Relation zu den anderen sehen“)
 
-Statt alle Angebote einheitlich mit 9 % in die LEC-Kampagne zu legen, bekommt jeder Artikel **ohne Verlauf** einmalig einen Startsatz nach seiner Stufe:
-Selbstläufer 5 %, Läufer 7 %, normal 9 %, schwach 12 %, Ladenhüter 15 %, jeweils in seine Zielspanne und unter die DB-Obergrenze (35 % des DB II) gedrückt.
-Schwach/Ladenhüter, deren Marge die Spanne nicht trägt: bis an die DB-Obergrenze; ohne EK unterer Rand der Spanne (10 bzw. 13 %). Ohne Traffic-Zahlen von eBay: 9 %.
+Erste Fassung (feste Stufen) gab fast allen 9–11 %: nur 2 Artikel verkaufen mindestens 1× im Monat. Neu wird jeder Artikel gegen die anderen gestellt
+(`lib/ads/startsaetze.ts`, Route `/api/ads/rates` Aktion `startsaetze`, `trocken: true` = nur Plan, `ersetzen: true` = Startsätze von heute neu planen):
 
-- Gebucht als Runde `runde-2026-12-12` (`lib/ads/startsaetze.ts`, Route `/api/ads/rates` Aktion `startsaetze`, `trocken: true` = nur Plan).
-  `prevRate` ist der Satz, den das Angebot vorher bei eBay hatte (meist 11 % dynamisch aus „Kampagne für Alle“).
-- Bewertung wie jede Runde: vorher die 2 vollen Wochen vor der Woche der Änderung (23.11., 30.11.), nachher die 2 vollen Wochen ab dem
-  nächsten Montag (14.12., 21.12.), bewertbar ab 28.12.; bei Einbruch „zurück“ auf den alten eBay-Satz. Vorher (14-Tage-Frist) wird nichts verändert.
-- Hatte ein Angebot schon genau den Startsatz, wird er nur vermerkt (Quelle „start“, keine Bewertung).
+- **Verkäufer** (≥ 1 Verkauf in 90 Tagen): Rang nach geglättetem organischem Anteil (organisch + 0,5) / (Stück + 1), dann Stückzahl; Viertel 5 / 7 / 8 / 10 %.
+- **Ladenhüter** (> 180 Tage ohne Verkauf): alle höher, nach Sichtbarkeit (wenig gesehen zuerst) Drittel 15 / 14 / 13 %; Deckel beim ganzen DB II, nie unter 10 %.
+- **Übrige** (kein Verkauf in 90 Tagen, kein Ladenhüter): obere Hälfte Sichtbarkeit 9 %, untere 10 %. **Ohne Traffic-Zahlen:** 9 %.
+- Außer bei Ladenhütern gilt die 35-%-DB-Obergrenze des Regelwerks. Im Regelwerk selbst gilt für Ladenhüter jetzt derselbe Deckel (ganzer DB, mindestens 10 %),
+  damit die Runden sie nicht wieder unter 10 % drücken.
+- Gebucht als Runde `runde-2026-12-12`, `prevRate` = Satz vorher bei eBay. Bewertung: vorher 23.11./30.11., nachher 14.12./21.12., bewertbar ab 28.12.;
+  bei Einbruch „zurück“ auf den alten eBay-Satz.
