@@ -51,7 +51,8 @@ export interface AutomatikState {
   letzterFehler: string | null;
 }
 
-export const LEERER_STAND: AutomatikState = { automatik: false, ersterLaufAm: null, letzteRunde: null, letzteNacht: null, letzterVersuchAt: null, letzterFehler: null };
+/** Chris 12.12.2026: „du hast doch jetzt die Freigabe, setz das bitte aktiv, damit ich es direkt morgen sehen kann“ → ohne gespeicherten Stand an. */
+export const LEERER_STAND: AutomatikState = { automatik: true, ersterLaufAm: null, letzteRunde: null, letzteNacht: null, letzterVersuchAt: null, letzterFehler: null };
 
 export async function ladeAutomatikState(prisma: PrismaClient): Promise<AutomatikState> {
   const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
@@ -78,7 +79,7 @@ export async function setzeAutomatik(prisma: PrismaClient, an: boolean, wer = "K
   return s;
 }
 
-export type AutomatikArt = "runde" | "neue";
+export type AutomatikArt = "erster" | "runde" | "neue";
 export interface AutomatikPlan {
   art: AutomatikArt;
   /** Berliner Tag. */
@@ -91,6 +92,8 @@ export function automatikPlan(state: AutomatikState, connected: boolean, now: Da
   if (!state.automatik || !connected) return null;
   if (state.letzterFehler && state.letzterVersuchAt && now.getTime() - new Date(state.letzterVersuchAt).getTime() < RETRY_STUNDEN * 3_600_000) return null;
   const { day, hour } = berlinDayAndHour(now);
+  // Erster Lauf (alle aktiven Angebote in die LEC-Kampagne), sobald die Automatik an ist; nie zwischen 6 und 9 Uhr.
+  if (!state.ersterLaufAm && !(hour >= 6 && hour < 9)) return { art: "erster", tag: day, charge: null };
   if (day >= REGELWERK_AB && weekStartKey(day) === day && hour >= RUNDE_AB_STUNDE) {
     const charge = chargeFuer(day);
     if (state.letzteRunde !== charge) return { art: "runde", tag: day, charge };
@@ -171,7 +174,9 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
   const erg = await exklusiv(async () => {
     try {
       let result: SetzErgebnis;
-      if (plan.art === "runde") {
+      if (plan.art === "erster") {
+        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (erster Lauf)" });
+      } else if (plan.art === "runde") {
         const r = await uebernehmeRunde(prisma, now);
         // 409 (schon übernommen) und 404 (keine Änderung) sind kein Hindernis: gesetzt wird trotzdem.
         if (!r.ok && r.status !== 409 && r.status !== 404) throw new AnzeigenFehler(r.fehler);
@@ -194,7 +199,11 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
         ...frisch,
         letzterVersuchAt: now.toISOString(),
         letzterFehler: null,
-        ...(plan.art === "runde" ? { letzteRunde: plan.charge, ersterLaufAm: frisch.ersterLaufAm ?? (result.zaehler.fehler === 0 ? result.at : null) } : { letzteNacht: plan.tag }),
+        ...(plan.art === "erster"
+          ? { ersterLaufAm: frisch.ersterLaufAm ?? (result.zaehler.fehler === 0 ? result.at : null) }
+          : plan.art === "runde"
+            ? { letzteRunde: plan.charge, ersterLaufAm: frisch.ersterLaufAm ?? (result.zaehler.fehler === 0 ? result.at : null) }
+            : { letzteNacht: plan.tag }),
       });
       return result;
     } catch (e) {
