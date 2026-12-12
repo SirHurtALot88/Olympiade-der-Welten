@@ -128,3 +128,41 @@ Der missglückte Satz „Überraschung: niemand“ stammte vom PM selbst (Opus) 
   - Rolle/Waffe-Vorschlag: PR #2116, 439 Spieler, 71 strittig
 - **Waffenliste (PM-Entscheid):** Die elf Werte aus #2116 gelten: Schwert, Axt, Hammer, Speer, Dolch, Fäuste, Klauen, Bogen, Schusswaffe, Stab, Zauberhand.
 - **Hinweis aus #2116:** Nur 166 von 439 Kaderspielern haben eine eigene PixelLab-Figur. Fernkampf ist mit 24 Spielern knapp. Die Testteams sollten je mindestens zwei Fernkämpfer haben.
+
+## Nachtrag 23:00 (Stand für die nächste PM-Sitzung)
+**Entscheidungen Chris:**
+- **Gorrak** = Fish `f389411d1f424002b029075e2d9925a5` („Orc Warlock“), ohne Filter.
+- **Vex** wie bisher.
+- **Werbesprecher** = Satyr-Crooner, die Truhe bleibt als Maskottchen.
+- **Silas** = v3b.
+- **Namen:** englische im Original, nur nicht-englische als Sprechtext.
+- **Iso-Raute für alle 20** ist gesetzt.
+- **Testteams** bestehen nur aus Spielern mit echter Figur und dürfen frei zusammengestellt sein. Das ist meine Verletzung vom Abend: Ich hatte ein KI-Team mit Glatzkopf-Figuren genommen.
+- **Raster-Regel:** Umgebung in derselben Pixelstärke wie die Figuren, Chibi-Stil.
+- **Etappen-Profile:** Die Pp-Abweichung zählt über den Satz der Strecken (neue Regel in `docs/regeln/abnahme-arena.md`, kommt mit #2124).
+
+**Gemergt am 12.12.:**
+- #2108 Wächter-Fix
+- #2109 Porträts
+- #2111 Sponsoren-Sterne
+- #2112 Übergabe
+- #2115 Kern-Konzept
+- #2107 Steuerleiste (Squash, Bilder als WebP)
+- #2117 Diagonalen und 10 Schiri-Porträts
+- #2118 Namen Gorrak/Vex
+- #2122 Iso-Bühne B1: TDM läuft in der Raute, Sonde `window.__arena.testKader`
+
+**Offen:**
+- **#2124 Iso-Konzept alle 20** (dritte Fassung, Fable): mergen, sobald grün. Klickbares Mockup als Artefakt: https://claude.ai/artifact/HLduFrDzjBfSKVDtZFGUgA
+- **Pflicht-Paket** 1.650 bis 2.365 Generationen ist NICHT freigegeben. Chris will zuerst Zeitfahren komplett gebaut sehen.
+- **Zeitfahren-Bau:** Agent auf `claude/zeitfahren-iso-12-12` (Plan Z0 bis Z6, baut Z0 bis Z3 ohne Bestellung).
+- **Kommentar-Bausteine** (Fable-Stilprobe, Zeitfahren und allgemein) auf `claude/kommentar-bausteine-12-12`. Danach mit Gorrak und Vex vertonen (Fish, 0 €), Sprachprüfung.
+- **Vertonung aller rund 3.000 Namen**, Vex zuerst, dann der neue Gorrak, auf `claude/kommentar-namen-alle-12-12`. Pool auf dem Daten-Branch `kommentar-audio-pool`. Der Weg auf die externe Server-Platte muss noch eingerichtet werden.
+- **#2110 Kapitän:** Bild des Kapitäns-Moments fehlt.
+- **#2114 Steckbriefe:** Wächter-Notbehelf in `agent-auftrag.mjs` entfernen, die Wächter-Logik prüft nur Beschreibung und Aufgabe.
+- **#2116 Rolle/Waffe:** 11 strittige Fälle für Chris.
+- **#2123 Figuren-Lücken** (Doku): 273 von 439 Kaderspielern ohne Figur.
+- **Wächter-Bug:** Das Ende von Agenten, die per Hand-back abschließen, wird oft nicht erfasst. Dann erscheinen Falschmeldungen „agent-zu-lang“, die bisher per `--erledigt` abgehakt wurden.
+- **PixelLab-Guthaben** etwa 2.702.
+
+**Verbrauch:** Chris meldet 13 % Wochennutzung am Abend des 12.12. Fable-Konzept rund 1,9 Mio Tokens, die PM-Sitzung ist sehr groß. **Neue PM-Sitzung starten.**
