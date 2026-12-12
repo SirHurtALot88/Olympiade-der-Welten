@@ -45,7 +45,7 @@ Für die neue PM-Sitzung (Opus). Die alte Sitzung wurde beendet, weil sie zu lan
   - In der Halle **Silas + Werbesprecher**, je 10 Disziplinen, als Hallensprecher (Einlauf, Siegerehrung, Sponsoren-Spots, Show-Disziplinen).
   - **Brutus raus.**
 - **Stimmen** (Fish Audio, Modell `s3-pro-free` = 0 €, API-Schlüssel per Proxy, Header `Authorization: Bearer platzhalter`):
-  - **Gorrak: `a118a546632c4ea8a091d250f5a8563b`** („Veteran Game Announcer“, Casting 3 Nr. 7, Chris 12.12.).
+  - **Gorrak: `3b0b5d834e134b5ab7460ebb7676c72e`** („Stoic Orc Warrior“, Casting 5 Nr. 3, immer mit Ork-Filter; Chris 12.12. abends). Die frühere Stimme `a118a546…` ist verworfen.
   - **Vex: `d056e4cabd094165b66a1acd65e00cc0`** („Witch“, britisch, edel), immer `(sarcastic)`.
   - **Silas: `f7af7c05cc6042d8a8f90be8bb233044`** („Old Goblin“), mit Markern `(excited) (theatrical)`.
   - **Werbesprecher: `b6cd2532e0664256b56f776ccda2bcf9`** („Classic Radio DJ“).
@@ -118,3 +118,13 @@ Der missglückte Satz „Überraschung: niemand“ stammte vom PM selbst (Opus) 
 - **Aussprache:** Laut Chris klingen die Sprechtexte (Lautschrift-Schreibweise für die deutsche TTS) fast immer besser als das Original. Deshalb bekommt jeder Name, den eine deutsche Stimme falsch lesen könnte, einen Sprechtext. Englische Namen werden englisch ausgesprochen, einzelne deutsch (zum Beispiel Ivera = „Iwehra“). Das Lexikon mit Regeln ist in Arbeit, Priorität haben die Kader der 32 Teams.
 - **Kern-Konzept (PR #2115):** Chris findet die Raute (2,5D isometrisch) „richtig cool“. Die übrigen Fragen aus Abschnitt 8 hat er noch nicht beantwortet.
 - **Idee für später (nicht bauen, nur merken):** Aus dem Iso-Look ließe sich ein rundenbasierter Modus machen, aber nur im Einzelspieler und am ehesten für die Kampf-Disziplinen. Im Mehrspieler würde das ausarten. Bei Gelegenheit in die Ideen-Liste der Bibel aufnehmen.
+
+## Nachtrag 20:10
+- **Gorrak:** Casting 5, Kandidat 3 mit Ork-Filter (Chris).
+- **Namen:** Englische Namen werden im Original vorgelesen, Teams immer. Einen Sprechtext bekommen nur nicht-englische Namen (Chris: „Original gefällt mir doch besser“). Ein Agent spricht alle 471 Kadernamen mit Gorrak und Vex ein (Branch `claude/kommentar-namen-12-12`).
+- **Bau gestartet** (Phase „bau“ in `.claude/pm/config.json`):
+  - TDM-Pilot B1, Iso-Bühne (`claude/tdm-kern-b1-buehne`)
+  - Diagonalen und Schiedsrichter-Entwurf (`claude/iso-diagonalen-schiris-12-12`)
+  - Rolle/Waffe-Vorschlag: PR #2116, 439 Spieler, 71 strittig
+- **Waffenliste (PM-Entscheid):** Die elf Werte aus #2116 gelten: Schwert, Axt, Hammer, Speer, Dolch, Fäuste, Klauen, Bogen, Schusswaffe, Stab, Zauberhand.
+- **Hinweis aus #2116:** Nur 166 von 439 Kaderspielern haben eine eigene PixelLab-Figur. Fernkampf ist mit 24 Spielern knapp. Die Testteams sollten je mindestens zwei Fernkämpfer haben.
