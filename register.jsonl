@@ -66,3 +66,5 @@
 {"typ":"zuordnung","id":"toolu_01GjSdxjW2nQn891opBDwWgr","t":1797104220280,"agent_id":"ac79c1474bf9f5062"}
 {"typ":"zuordnung","id":"toolu_014Vn42g7va7n6zNtroJT5z2","t":1797104220285,"agent_id":"a1bbec03db8126643"}
 {"typ":"zuordnung","id":"toolu_011M4zubYnfVyZ3rKydp5pNV","t":1797104220309,"agent_id":"a12527b8f8682b592"}
+{"typ":"ende","id":"toolu_01GjSdxjW2nQn891opBDwWgr","t":1797104236910,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a7edc62eca08bc757","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01KHppGJmfbPnr6wfnc4kjUx","t":1797104678013,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Alle Namen einsprechen: Gorrak und Vex","bereich":"Alle","grund":"","hintergrund":true}
