@@ -1,6 +1,6 @@
 # Spiel-Bibel: Olympiade der Welten
 
-Stand 12.12., **Entwurf zur Abnahme durch Chris.** Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
+Stand 12.12., **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren noch in Arbeit). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
 
 ## Kern
 
@@ -17,12 +17,14 @@ Stand 12.12., **Entwurf zur Abnahme durch Chris.** Verdichtet aus `docs/design/s
   - Teamfight Manager: Kämpfe, Rollen, kurze Matches.
   - Mean Ugly Dirty Sports und Blood Bowl: Dreck, Arenen mit Gefahren, Humor.
   - Football Manager: Zero to Hero, Karrieren, Inbox.
-  - NBA 2K und FIFA: Übertragung und Kommentar.
-  - Pro Cycling Manager: Streckenübersicht.
+  - **Formel 1: moderne Übertragung und Einblendungen** (Platzierung, Abstände, UI).
+  - NBA 2K und FIFA: Kommentar.
+  - Pro Cycling Manager: Streckenübersicht für Renndisziplinen (Time Trial u. Ä.).
   - Robot Wars: Fallen, die angreifen.
   - Physical 100: Strongman-Stationen.
   - Nidhogg: Fecht-Variante.
 - **Rahmen:** Gladiatoren der modernen Zeit. In der Zukunft ist das die beliebteste Sportart überhaupt. Stars verdienen Millionen und führen ein Leben, das sie sonst nie hätten.
+- **Tabu ist nur der Standard: kein Rassismus u. Ä.** Humor und Brutalität sollen trotzdem voll rauskommen.
 - **Ton: brutal mit schwarzem Humor.** Gut sind Blood Bowl, Deadpool, South Park. Nicht gewollt: flacher Humor, Boomer-Humor, alte Männersprüche. Witze müssen zum echten Ereignis passen und dürfen sich nicht wiederholen.
 - **Gewalt: alles erlaubt, kein Schalter.** Blut, brutale Tode passend zum Charakter, Folter beim Breaking. TDM-Tote respawnen. **Kein Permatod.** Eine Verletzung wiegt schwerer als ein Tod, weil der Spieler ausfällt.
 - **Gesinnung:** grob wie die D&D-Achse, ablesbar an Rassen und Klassen (Golden Gladiators rechtschaffen gut, Hell Raisers chaotisch böse). Trotzdem ist alles Grauzone, jedes Team hat seine Berechtigung, auch die, böse zu sein.
@@ -32,8 +34,10 @@ Stand 12.12., **Entwurf zur Abnahme durch Chris.** Verdichtet aus `docs/design/s
 Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorgelegt.
 
 1. **Bild = Wertung:** Entscheidet das sichtbare Geschehen das Ergebnis, und nicht ein vorab gerechneter Wert, der nur nachgespielt wird?
-2. **Kontakt:** Wird gerempelt, geschubst, getroffen, geblockt oder sabotiert, passend zur Sportart? Nebeneinanderherlaufen reicht nicht.
-3. **Rollen sichtbar:** Erkennt man Nahkampf, Fernkampf, Magie und Heiler an Waffe und Verhalten?
+2. **Kontakt bzw. Dreck:** Wird gerempelt, geschubst, getroffen, geblockt oder sabotiert, passend zur Sportart? Nebeneinanderherlaufen reicht nicht.
+   - Es ist ein Kontaktsport, aber nicht jede Disziplin braucht Körperkontakt (z. B. Speedschach).
+   - Dort wird anders dreckig gespielt (Uhr herauszögern, ablenken). Dreckig spielen kann man immer, muss man aber nicht.
+3. **Rollen sichtbar:** Erkennt man Nahkampf, Fernkampf, Magie und Heiler an Waffe und Verhalten? Das ist vor allem bei Teamkampf-Disziplinen Pflicht, bei Einzelduellen nur, wo es passt.
    - Rollen und Waffen werden per Bildsichtung als feste Spielerfelder gepflegt.
    - Heiler können immer auch angreifen.
 4. **Persönlichkeit sichtbar:** Zeigt sich der Charakter (Slots, Attribute, Traits, Persönlichkeit) im Verhalten?
@@ -43,19 +47,22 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 5. **Dreck mit Folgen:** Gibt es Fouls mit Schiedsrichter-Reaktion, und Verletzungen im Verhältnis zur Sportart (auch ohne Gegnereinwirkung)?
 6. **Spannung:** Gibt es knappe Momente und Comebacks, statt dass die Besten vorwegrennen und man zum Ende skippt?
 7. **Dauer:** 3 bis 5 Minuten. Das Zuschauen lohnt sich, ohne sich zu ziehen. Lieber kürzere Abschnitte (Best-of) als Leerlauf, keine Zeitlupe.
+   - Chris will lieber 3–5 Minuten und **spult bei Bedarf schneller** (Vorlauf).
+   - Spult er zu oft, wird nachjustiert, z. B. mit kürzeren Varianten von 1–2 Minuten.
 8. **Varianten:** Mindestens zwei klar verschiedene Varianten. Über die Varianten hinweg gibt es Team- und Solo-Wertung. Ergibt Solo keinen Sinn, kommt eine dritte Variante dazu (Basketball: Streetball 1v1).
 9. **Mehrere Wege zum Erfolg:** Primär- und Nebenweg über verschiedene Attribute, Eignungsmatrix unangetastet.
 
 ## Arena als Sportübertragung
 
-- **Sie fühlt sich an wie eine moderne Sportübertragung (Formel 1, NBA 2K).** Keine Zufallszahlen über den Köpfen. Stand, Position, Zeit und Rückstand stehen in Tabellen bzw. Einblendungen.
+- **Sie fühlt sich an wie eine moderne Sportübertragung (vor allem Formel 1, dazu NBA 2K).** Keine Zufallszahlen über den Köpfen. Stand, Position, Zeit und Rückstand stehen in Tabellen bzw. Einblendungen.
   - Man weiß immer, wo man steht.
   - Das heutige HUD mit Bandbreite, Über- oder Unterperformance und PP ist gut.
 - **Kamera:**
-  - Regie-Modus, der automatisch zur Action schneidet und bei Verletzung, krassem Play oder knappem Ende zoomt.
+  - Regie-Modus, der automatisch zur Action schneidet und bei Verletzung, krassem Play oder knappem Ende zoomt. **Die Kameraführung folgt immer einer guten, nachvollziehbaren Logik.**
   - Freier Modus: Klick auf einen Spieler, die Kamera folgt.
   - Streckenleiste anklickbar.
-- **2,5D bzw. isometrisch** als Ziel: Bodenebene, Figuren nebeneinander statt übereinander, gekachelte Kulissen, Kamera folgt. Keine Einzel-Bitmap als Feld, außer bei Suchbild-Disziplinen.
+- **2,5D bzw. isometrisch als Ziel, sehr wichtig.** Bodenebene, Figuren nebeneinander statt übereinander, gekachelte Kulissen, Kamera folgt. Keine Einzel-Bitmap als Feld, außer bei Suchbild-Disziplinen.
+  - **Alles, was neu generiert wird (Hintergründe, Kulissen, Assets aller Disziplinen), wird für 2,5D bzw. isometrisch bestellt.**
 - **Ton:**
   - Publikum, Treffer, Pfiffe; das Heimpublikum ist lauter, bei Highlights geht es ab.
   - Kommentatoren mit Stimme.
@@ -83,7 +90,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - Das Teamprofil wird aus vorhandenen Daten geschrieben: Ratings, Board Confidence, Schwerpunkte, Lieblings- und Hass-Traits, Rassen- und Klassenvorlieben, Logos.
   - Fehlende Rating-Werte Chris vorschlagen.
 - **Fester Spielstil, den auch die KI befolgt:** die Giants brutal, die Peaches mit miesen Tricks.
-- **Rivalitätenmatrix** (−5 bis +5, gerichtet) als Startwert. Rivalitäten entwickeln sich aus der Geschichte weiter und wirken künftig auch auf dem Feld. **Derbys** gegen Rivalen bekommen mehr Gewicht und Aufmachung.
+- **Rivalitätenmatrix** (−5 bis +5, gerichtet) als Startwert. Sie ist schon im Code (`lib/rivalries/team-rivalries.ts`); Chris kann sie bei Bedarf neu liefern. Rivalitäten entwickeln sich aus der Geschichte weiter und wirken künftig auch auf dem Feld. **Derbys** gegen Rivalen bekommen mehr Gewicht und Aufmachung.
 - **Ligen:** heute 2×16, langfristig eine dritte Liga und bis zu 20 Teams je Liga. Man pickt ein vorhandenes Team, keine selbst erstellten.
 
 ## Dreck-System
@@ -99,6 +106,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - Kontrollen zufällig, Top-Teams etwas häufiger, aber kein Freifahrtschein für Schwache.
   - Aufgeflogene Fälle sind offizielle News mit Strafen.
 - **Bestechung** von Schiedsrichtern ist denkbar, nicht jeder ist bestechlich, immer mit Risiko.
+- **Stand 12.12.:** Schiedsrichter-Charaktere, Liga-Strafen, Doping und Bestechung gibt es noch nicht. Sie werden als Konzept ausgearbeitet.
 - **Verletzungen:**
   - Angreifer und Verteidiger, auch der Angreifer kann sich verletzen.
   - Auch ohne Gegnereinwirkung möglich.
@@ -112,6 +120,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - **Kein Mikromanagement:** Training gibt eine Richtung vor, der Rest passiert automatisch. Taktisches Tüfteln ist erwünscht (Formkarten, schonen, Einsatz abwägen), aber nie kleinteilig.
 - **Während des Spiels 2–3 Eingriffe:** Zuruf, Taktikwechsel, Auswechseln, Auszeit. Sie ändern Verhalten, nie pauschal Werte. **Kein No-Brainer-Knopf**, mal klappt es, mal nicht.
 - **Einsetzen macht man selbst.** Ein Assistent (optimiert einsetzen bzw. alle einsetzen) ist optional.
+- **Schwierigkeitsgrade der KI** sind erwünscht, das Konzept ist offen. Leitplanke: Eine höhere Stufe trifft bessere Entscheidungen (Transfers, Training, Einsatz), bekommt aber nie bessere Zahlen und schummelt nie.
 - **Die KI nutzt alle Features wie der Mensch** und sieht beim Scouting nur Bereiche. Upgrades machen auch sie besser.
   - GMs haben Investitionsvorlieben (Scouting, Training, Reha).
   - Ihre Entscheidungen erscheinen nachvollziehbar in den Liga-News (Transfers, Gerüchte, „warum geboostet“).
@@ -140,13 +149,14 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - In einer Konferenzschaltung sieht man andere Partien zur gleichen Spielminute.
   - Danach kann man in jede Begegnung hineinspringen.
 
-## Kommentatoren
+## Kommentatoren (Stand 12.12., Stimmen noch in Arbeit)
 
-- **Trio Infernale**, Mann und Frau gemischt, wenn es Ramonas Idee wird. Die Stimmenwahl läuft noch.
-  - **Silas Velvet** führt immer: untoter, schmieriger Showmaster mit Sponsoren-Werbung als Running Gag. Die Spots spricht ein eigener Werbesprecher.
-  - **Gorrak Schädelspalter**, Ork-Altveteran („'87 …“), mehr bei Kampf und Kraft.
-  - **Vex Nightshade**, zynische Dunkelelfe mit Deadpool-Mundwerk, mehr bei Technik und Kopf.
-  - Brutus Bonecrack als vierter ist noch offen.
+- **In der Kabine, für alle 20 Disziplinen: Gorrak Schädelspalter + Vex Nightshade**, ein Mann und eine Frau (Ramonas Idee).
+  - Gorrak: verbitterter, aggressiver Ork-Altveteran, der immer seine alten Geschichten erzählt („'87 …“).
+  - Vex: zynische Dunkelelfe mit Deadpool-Sarkasmus.
+  - Die beiden reiben sich aneinander.
+- **In der Halle: Silas Velvet** (untoter, schmieriger Showmaster) **und der Radio-DJ** als Hallensprecher, je 10 Disziplinen. Sie machen Einlauf, Siegerehrung, Sponsoren-Ansagen und Werbespots und moderieren Show-Disziplinen vor Ort.
+- Brutus ist raus.
 - **Text und Stimme:** aus einer einmal erzeugten Bibliothek mit ganzen Sätzen. Namen nur als eigener Ruf, nie Wort für Wort zusammengesetzt. Sperre gegen Wiederholung, Spezialzeilen für dritten Titel, Derby, Revanche und Comeback.
 - **Keine laufenden KI-Kosten.** Fish Audio (frei bzw. günstig), Dateien liegen dauerhaft bei uns.
 
@@ -167,6 +177,5 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 
 ## Offen (Chris)
 
-- Stärke der KI: eine faire Stufe oder mehrere?
-- Tabu-Themen trotz „brutal“?
-- Stimmen für Vex und Brutus, Ramonas Mann/Frau-Idee, die Aufteilung im Trio.
+- Endgültige Stimmen für Vex (britisch oder deutsch) und die Zuteilung der Hallensprecher je Disziplin.
+- Konzept für die KI-Schwierigkeitsgrade.
