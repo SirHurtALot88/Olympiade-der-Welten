@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+   "neue_gruppe": false,
+   "jobs": [
+    "a835db98-75be-4e3c-818c-a29f86c59458"
+   ],
+   "generationen": 2.0,
+   "action_description": "its white eyes dim, the stone-like black body cracks, it sinks onto its knees folding the wings around itself, then crumbles into black dust and drifting shadow wisps, leaving a heap of black feathers and dust with the arrows sticking in it, lies still",
+   "subject_description": "a huge black voidborn gargoyle with a horned head, glowing white eyes, a muscular dark body and two big black feathered wings with arrows stuck in them"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+   "neue_gruppe": false,
+   "jobs": [
+    "f173df14-c2fb-436e-9e5b-fe996ea179b0"
+   ],
+   "generationen": 2.0,
+   "action_description": "its white eyes dim, the stone-like black body cracks, it sinks onto its knees folding the wings around itself, then crumbles into black dust and drifting shadow wisps, leaving a heap of black feathers and dust with the arrows sticking in it, lies still",
+   "subject_description": "a huge black voidborn gargoyle with a horned head, glowing white eyes, a muscular dark body and two big black feathered wings with arrows stuck in them"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "7179b6e7-f40a-4495-a1f2-c01b06b489ca",
+   "neue_gruppe": false,
+   "jobs": [
+    "928566a0-959b-4ad9-9570-0e7327e99b6c"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: its glow dims, the black body cracks, it sinks onto its knees folding the wings around itself, then crumbles away from the camera into black dust and drifting shadow wisps, leaving a heap of black feathers with the arrows sticking in it, lies still",
+   "subject_description": "a huge black voidborn gargoyle seen from directly behind: a broad muscular dark back, two big black feathered wings with arrows stuck in them, a horned head"
+  }
+ }
+}

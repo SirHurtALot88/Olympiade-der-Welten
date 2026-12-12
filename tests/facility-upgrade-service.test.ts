@@ -1,5 +1,5 @@
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { GameState, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
 import {
@@ -88,6 +88,17 @@ function persistenceMock(sourceSave: PersistedSaveGame) {
     saveSingleplayerState,
   };
 }
+
+// Diese Tests pruefen den Ausbau OHNE Bauzeit (Rueckweg OLY_BAUZEIT=alt, sofort fertig). Die Bauzeit steht in tests/gebaeude-bauzeit.test.ts.
+let bauzeitMerker: string | undefined;
+beforeAll(() => {
+  bauzeitMerker = process.env.OLY_BAUZEIT;
+  process.env.OLY_BAUZEIT = "alt";
+});
+afterAll(() => {
+  if (bauzeitMerker === undefined) delete process.env.OLY_BAUZEIT;
+  else process.env.OLY_BAUZEIT = bauzeitMerker;
+});
 
 describe("facility upgrade service", () => {
   it("previews level 0 to 1 with costs, upkeep, cash and confirm token", () => {

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+   "neue_gruppe": false,
+   "jobs": [
+    "257dc769-1c79-435b-a7d6-9bb473b08e8a"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the stone-like armor, which crumbles into dark rubble and dust, lies still",
+   "subject_description": "a huge dark-skinned warrior in dark stone-like armor with glowing red gems on the chest and shoulders, a massive stone hammer in one hand"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+   "neue_gruppe": false,
+   "jobs": [
+    "fd7211fb-4b0e-4910-b8ba-1780f385dce3"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the stone-like armor, which crumbles into dark rubble and dust, lies still",
+   "subject_description": "a huge dark-skinned warrior in dark stone-like armor with glowing red gems on the chest and shoulders, a massive stone hammer in one hand"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e671c421-9a23-45f7-83c1-df3dc7186cc2",
+   "neue_gruppe": false,
+   "jobs": [
+    "9d56a9a6-1bff-425c-9f99-fa86f8c9ad96"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red gems on his armor flicker and go dark one after another, the hammer slides from his grip, he drops to his knees as cracks run through the armor, which crumbles away from the camera into dark rubble and dust, lies still",
+   "subject_description": "a huge dark-skinned warrior seen from directly behind: dark rocky armor on a broad back with glowing red gems, a massive stone hammer at his side"
+  }
+ }
+}

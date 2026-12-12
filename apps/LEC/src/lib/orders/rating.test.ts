@@ -110,6 +110,14 @@ describe("rateOrder", () => {
     expect(rateOrder({ ...base, country: "DE", shippingPaid: null }).shippingIncome).toBe(0);
     expect(rateOrder({ ...base, country: "DE" }).foreign).toBe(false);
   });
+  it("eBay-Provision auf Artikel plus Versand vom Kaeufer (Chris, 08.12.: Bestellung USA 7,99 € + 9,99 € Versand)", () => {
+    const base = { items: [{ qty: 1, unitPrice: 7.99, ek: 1.49 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO };
+    const us = rateOrder({ ...base, country: "US", shippingPaid: 9.99 });
+    expect(us.fee).toBeCloseTo((0.1 + (7.99 + 9.99) * 0.049) * 1.19, 2);
+    expect(us.fee).toBeCloseTo(1.17, 2);
+    // Ohne Kaeufer-Versand (Inland) bleibt es die Provision auf den Artikel.
+    expect(rateOrder({ ...base, country: "DE", shippingPaid: 0 }).fee).toBeCloseTo(orderFee(7.99, S, AT, DEFAULT_EBAY_PROMO).fee, 2);
+  });
   it("Inland: Standardbrief unter 30 € Warenkorb, ab 30 € Einschreiben Einwurf plus 110er Marke (99 %)", () => {
     const klein = rateOrder({ items: [{ qty: 1, unitPrice: 4.24, ek: 0.5 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO, country: "DE" });
     expect(klein.postage).toBeCloseTo(0.9725, 2);

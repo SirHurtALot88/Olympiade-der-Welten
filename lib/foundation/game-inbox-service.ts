@@ -1,4 +1,5 @@
 import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
+import { pronomen } from "@/lib/text/pronomen";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { istJeSpieltagSaison, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
@@ -422,7 +423,7 @@ function buildContractDissolutionInboxTasks(input: {
       playerId: offers.length === 1 ? offers[0].playerId : null,
       category: "warning",
       severity: "warning",
-      title: offers.length === 1 ? "Spieler will seinen Vertrag auflösen" : `${offers.length} Spieler wollen ihren Vertrag auflösen`,
+      title: offers.length === 1 ? `${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).nomen} will ${pronomen(input.gameState.players.find((p) => p.id === offers[0].playerId)).sein("en")} Vertrag auflösen` : `${offers.length} Spieler wollen ihren Vertrag auflösen`,
       description: `${shown}${rest}. Annehmen bringt den vollen Verkaufspreis und spart den Buyout; ablehnen kostet den Spieler weiter Moral.`,
       targetView: "teams",
       targetParams: { team: input.team.teamId },
@@ -1472,8 +1473,11 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         teamId: event.teamId,
         category: "facility",
         severity: "info",
-        title: `${facilityName} ${event.nextLevel > event.previousLevel ? "ausgebaut" : "zurückgestuft"}`,
-        description: `${facilityName}: Stufe ${event.previousLevel} → ${event.nextLevel}.`,
+        title: `${facilityName} ${event.source === "facility_build_completed" ? "fertiggestellt" : event.nextLevel > event.previousLevel ? "ausgebaut" : "zurückgestuft"}`,
+        description:
+          event.source === "facility_build_completed"
+            ? `${facilityName}: Der Ausbau ist fertig, ab dem nächsten Spieltag gilt Stufe ${event.nextLevel} (vorher ${event.previousLevel}).`
+            : `${facilityName}: Stufe ${event.previousLevel} → ${event.nextLevel}.`,
         targetView: "trainingV2",
         targetParams: { team: event.teamId, panel: "facilities" },
         source: "facility_events",

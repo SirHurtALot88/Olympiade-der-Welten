@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/ki-schonung-reha-regeln";
 import { getFacilityLevelDefinition } from "@/lib/facilities/facility-catalog";
 import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import { applyFacilityUpgrade, previewFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
 import { normalisiereFinanzwert, resolveKiRuecklageFuerTeam } from "@/lib/finance/ki-ruecklage";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -87,6 +88,9 @@ export function bewerteKiRehaFuerTeam(
     finanzwert: normalisiereFinanzwert(identity?.finances),
     freiesGeldNachRuecklage: freiesGeld,
     naechsteStufeKosten,
+    // BAUZEIT (07.12.): dieselben Funktionen wie Seite und Buchung (`facility-bauzeit.ts`).
+    bauLaeuft: leseGebaeudeBau(gameState, teamId, "recovery_center") != null,
+    bauzeitPasstInSaison: bauzeitAktiv(gameState) ? bauzeitPasstInSaison(gameState, bauzeitFuerStufe(aktuelleStufe + 1)) : true,
   });
   return { ...entscheidung, aktuelleStufe, freiesGeld };
 }

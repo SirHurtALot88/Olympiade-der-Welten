@@ -219,7 +219,6 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   // Einkauf je Stueck: bei Regelbesteuerung ohne Vorsteuer auf den Rechnungsanteil (ekNetto), sonst wie gezahlt.
   const ekOf = (i: RatingItem) => ekNetto(real(i) ?? est(i) ?? 0, ks);
   const ek = items.reduce((s, i) => s + i.qty * ekOf(i), 0);
-  const { fee, kind } = orderFee(revenue, settings, placedAt, promo);
   // Basis-Anzeigen: Satz auf den Artikelpreis. Kleinunternehmer: Umsatzsteuer obendrauf (Beleg 25-15458-91573: 10 % x 1,19 = 11,9 % je Artikel); Regelbesteuerung: netto.
   const adNet = items.reduce((sum, i) => sum + i.qty * i.unitPrice * Math.max(0, i.adRate ?? orderAdRate), 0);
   const adFee = u ? adNet : adNet * (1 + settings.ebayCommissionVat);
@@ -233,6 +232,9 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const packaging = u ? shipping.packaging / (1 + u.satz) : shipping.packaging;
   // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
   const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
+  // eBay-Provision auf den Gesamtbetrag der Bestellung, also Artikel PLUS Versand vom Kaeufer (Chris, 08.12.2026: „die eBay-Gebuehren
+  // fallen doch auch auf den Versand an“). Vorher nur auf den Artikelpreis; bei Auslandsbestellungen mit 9,99 € Versand fehlte so rund 0,60 €.
+  const { fee, kind } = orderFee(revenue + shippingIncome, settings, placedAt, promo);
   const shippingPackaging = postage + packaging;
   // Umsatzsteuer auf Artikel UND Kaeufer-Versand (Versand ist steuerpflichtig).
   const ust = u ? (revenue + shippingIncome) * ustAnteil(u) : 0;

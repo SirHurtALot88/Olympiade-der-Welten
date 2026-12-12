@@ -80,10 +80,28 @@ export function stepLine(r: PriceStepResult, price: number): string | null {
   return `Preis beim Nachkauf: ${eur(r.newPrice)} (${r.action === "+1" ? "+1 €" : "−1 €"}, jetzt ${eur(price)}) – ${r.reason}`;
 }
 
-/** Empfohlener VK einer Zeile: dynamischer VK, sonst Mitte der Zielspanne. */
-export function recommendedVk(m: { dynamicVk?: number | null; targetMin: number | null; targetOpt: number | null } | null | undefined): number | null {
+/** Höchste x,99-Stufe, die nicht über `v` liegt (15,42 → 14,99; 14,99 → 14,99). */
+export const stufeBis = (v: number): number => r2(Math.floor(v + 0.011) - 0.01);
+
+/**
+ * Empfohlener VK einer Zeile: dynamischer VK, sonst Mitte der Zielspanne, aber IMMER in der Zielspanne (Chris 09.12.2026: „die Empfehlung
+ * war 12,99 und somit außerhalb der Zielspanne! Wenn man den Preis reduziert, würde ich eher das obere Ende als Empfehlung aussprechen“).
+ * Mit Preis: liegt er über der Spanne, ist die Empfehlung die höchste ,99-Stufe bis zum oberen Ende; liegt er in der Spanne, wird nicht
+ * gesenkt (die Empfehlung ist dann höchstens der Preis, anheben bleibt möglich); liegt er darunter, die Empfehlung in der Spanne.
+ */
+export function recommendedVk(m: { dynamicVk?: number | null; targetMin: number | null; targetOpt: number | null } | null | undefined, price?: number | null): number | null {
   if (!m) return null;
-  if (m.dynamicVk != null && m.dynamicVk > 0) return m.dynamicVk;
-  if (m.targetMin != null && m.targetOpt != null) return r2((m.targetMin + m.targetOpt) / 2);
-  return m.targetOpt ?? m.targetMin ?? null;
+  const lo = m.targetMin;
+  const hi = m.targetOpt;
+  const basis = m.dynamicVk != null && m.dynamicVk > 0 ? m.dynamicVk : lo != null && hi != null ? r2((lo + hi) / 2) : (hi ?? lo ?? null);
+  if (basis == null) return null;
+  if (lo == null || hi == null || !(hi >= lo)) return basis;
+  const inSpanne = r2(Math.min(hi, Math.max(lo, basis)));
+  if (price == null || !(price > 0)) return inSpanne;
+  if (price > hi + 0.005) {
+    const oben = stufeBis(hi);
+    return oben >= lo - 0.005 ? oben : r2(hi);
+  }
+  if (price >= lo - 0.005) return Math.max(inSpanne, r2(price));
+  return inSpanne;
 }

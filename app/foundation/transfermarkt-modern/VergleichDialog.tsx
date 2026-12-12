@@ -8,6 +8,7 @@ import { MARKT_ACHSEN, type SpielerSicht } from "@/lib/market/transfermarkt-sich
 
 import { betragC, de, jeSpieltag, rangText } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -19,12 +20,14 @@ type ReihenDef = {
   zahl?: (z: Zeile) => number | null;
   besser?: "hoch" | "tief";
   text?: (z: Zeile) => string;
+  farbe?: (z: Zeile) => string;
   balken?: (z: Zeile) => number | null;
   rang?: (z: Zeile) => ReturnType<typeof wirkungMitKandidat> | null;
   disziplinId?: string;
 };
 
 export default function VergleichDialog(props: {
+  stufenSchwellen?: StufenSchwellen;
   zeilen: Zeile[];
   disziplinIds: string[];
   disziplinNamen: Record<string, string>;
@@ -55,6 +58,7 @@ export default function VergleichDialog(props: {
       schluessel: `achse-${a}`,
       label: a.toUpperCase(),
       zahl: (z) => z.sicht.achsen[a].summe ?? z.sicht.achsen[a].sortWert,
+      farbe: (z) => stufenKlasseFuer(z.sicht.achsen[a].summe, a, props.stufenSchwellen),
       besser: "hoch",
       text: (z) => z.sicht.achsen[a].anzeige ?? "?",
     })),
@@ -64,6 +68,7 @@ export default function VergleichDialog(props: {
       disziplinId: d,
       label: disziplinNamen[d],
       zahl: (z) => z.sicht.disziplinen[d]?.schaetzung ?? null,
+      farbe: (z) => stufenKlasseFuerSichtWert(z.sicht.disziplinen[d], spalteDisziplin(d), props.stufenSchwellen),
       besser: "hoch",
       text: (z) => {
         const w = z.sicht.disziplinen[d];
@@ -126,7 +131,7 @@ export default function VergleichDialog(props: {
                   const w = r.rang?.(z) ?? null;
                   return (
                     <div key={r.schluessel} className={`vz${bester ? " best" : ""}`}>
-                      <b className="t">{r.text?.(z)}</b>
+                      <b className={`t ${r.farbe?.(z) ?? ""}`.trim()}>{r.text?.(z)}</b>
                       {r.balken && <span className="bal"><i style={{ width: `${r.balken(z) ?? 0}%` }} /></span>}
                       {w && (
                         <span className="rg t">

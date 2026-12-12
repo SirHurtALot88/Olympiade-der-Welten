@@ -107,7 +107,7 @@ function rennenImBrowser(kader) {
   A.endstandNachlauf(true);
   if (kader) A.kaderSetzen(kader);
   A.setDisc("staffel");
-  document.getElementById("einlauf").hidden = true;
+  { const e = document.getElementById("einlauf"); if (e) e.hidden = true; }
   const RANG = ["klein", "mittel", "gross", "finale"];
   const DAUER = { klein: 600, mittel: 1200, gross: 2400, finale: 3500 };
   const prot = document.getElementById("protokoll");
@@ -283,9 +283,9 @@ try {
       wurzel?.classList.add("im-spiel");
     });
     await seite2.click("#t2");
-    await seite2.evaluate((k) => { const A = window.__arena; A.endstandNachlauf(true); if (k) A.kaderSetzen(k); A.setDisc("staffel"); document.getElementById("einlauf").hidden = true; }, bildLauf.kader);
+    await seite2.evaluate((k) => { const A = window.__arena; A.endstandNachlauf(true); if (k) A.kaderSetzen(k); A.setDisc("staffel"); { const e = document.getElementById("einlauf"); if (e) e.hidden = true; } }, bildLauf.kader);
     await seite2.waitForTimeout(1500); // Sprites laden
-    await seite2.evaluate((k) => { const A = window.__arena; if (k) A.kaderSetzen(k); A.setDisc("staffel"); document.getElementById("einlauf").hidden = true; }, bildLauf.kader);
+    await seite2.evaluate((k) => { const A = window.__arena; if (k) A.kaderSetzen(k); A.setDisc("staffel"); { const e = document.getElementById("einlauf"); if (e) e.hidden = true; } }, bildLauf.kader);
     const ev = bildLauf.ereignisse;
     const marken = [];
     const ueb = ev.find((e) => e.typ === "uebergabe" && !e.dosis); if (ueb) marken.push({ tick: ueb.tick + 4, name: "1-uebergabe-plus4" });
@@ -355,7 +355,7 @@ try {
         out.__pixel = {};
         for (const d of ["spurt", "time-trial"]) {
           out.__pixel[d] = await s.evaluate((dd) => {
-            const A = window.__arena; A.setDisc(dd); document.getElementById("einlauf").hidden = true;
+            const A = window.__arena; A.setDisc(dd); { const e = document.getElementById("einlauf"); if (e) e.hidden = true; }
             A.sondenLauf(900); return document.getElementById("cv").toDataURL("image/png");
           }, d);
           out.__pixel[d] = createHash("sha256").update(out.__pixel[d]).digest("hex").slice(0, 16);

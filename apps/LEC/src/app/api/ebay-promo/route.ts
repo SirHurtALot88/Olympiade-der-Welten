@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
+// Schreib-Route: der Sortiment-Speicher gilt danach als veraltet (eigene Änderung sofort sichtbar).
+import { revalidiere as revalidatePath } from "@/lib/dashboard/sortimentCache";
 import { prisma } from "@/lib/db/client";
 import { loadAdRate, loadEbayPromo, saveAdRate, saveEbayPromo } from "@/lib/orders/ebayPromo";
 

@@ -14,6 +14,8 @@ import { eur, loadOrderList, pct, singleItemLabel } from "@/lib/orders/view";
 import { daysFromTo, einkaufGegenPlan, loadDb2Target, loadMonthPlan, loadMonthPurchase, planRevenueForDays, type EinkaufGegenPlan } from "@/lib/orders/plan";
 import { dayKey, weekStartKey } from "@/lib/orders/days";
 import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "@/lib/orders/overview";
+import { loadBasketYears } from "@/lib/orders/basketYears";
+import type { BasketStats } from "@/lib/orders/overview";
 import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
 import { loadMonthRows } from "@/lib/orders/archive";
 import { loadRadar } from "@/lib/reorder/load";
@@ -133,14 +135,21 @@ function EinkaufTiles({ ek }: { ek: EinkaufGegenPlan }) {
           <b className={ek.gap === null ? undefined : ek.gap >= 0 ? "good" : "neg"}>{ek.gap !== null ? `ca. ${sgnEur(ek.gap)}` : "offen"}</b>
           {ek.profit !== null && <small className="bst-perday">Ist {eur(ek.profit)} · Plan {eur(ek.planProfit)}</small>}
         </div>
-        <div title={`So viel Einkauf ist bis Monatsende noch drin, damit der Monat den Plan-Gewinn hält: Plan-Einkauf ${eur(ek.planPurchase)} − schon eingekauft ${eur(ek.spent)} ± was Umsatz und Kosten bis heute gegen den Plan liegen. Annahme: der Rest des Monats läuft wie geplant.`}>
-          <span>Einkauf noch frei</span>
-          <b className={ek.frei === null ? undefined : ek.frei >= 0 ? undefined : "neg"}>{ek.frei !== null ? eur(ek.frei) : "offen"}</b>
-          <small className="bst-perday">Plan-Einkauf {eur(ek.planPurchase)}</small>
+        <div title={`Bis heute: Plan-Einkauf bis heute ${eur(ek.planPurchaseToDate)} − schon eingekauft ${eur(ek.spent)} ± was Umsatz und Kosten bis heute gegen den Plan liegen. Bis Monatsende kommt der Plan-Einkauf der restlichen Tage dazu (${ek.frei !== null ? eur(ek.frei) : "offen"}), wenn der Rest des Monats wie geplant läuft.`}>
+          <span>Einkauf frei bis heute</span>
+          <b className={ek.freiHeute === null ? undefined : ek.freiHeute >= 0 ? undefined : "neg"}>{ek.freiHeute !== null ? eur(ek.freiHeute) : "offen"}</b>
+          <small className="bst-perday">bis Monatsende {ek.frei !== null ? eur(ek.frei) : "offen"} · Plan-Einkauf {eur(ek.planPurchase)}</small>
         </div>
       </div>
     </div>
   );
+}
+
+/** Vergleich im Warenkorb: „ · 2026: x · 2025: y“ (Jahr bis heute und Vorjahr), leer ohne Daten. */
+function jahre(y: { year: number; current: BasketStats | null; previous: BasketStats | null } | null, f: (b: BasketStats) => string): string {
+  if (!y) return "";
+  const parts = [y.current ? `${y.year}: ${f(y.current)}` : null, y.previous ? `${y.year - 1}: ${f(y.previous)}` : null].filter(Boolean);
+  return parts.length ? ` (${parts.join(" · ")})` : "";
 }
 
 function Legend({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: number; fixedPerOrder: number; until?: string | null } | null }) {
@@ -165,12 +174,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
-  const [plan, db2Target, radar, monthRows, monthPurchase] = await Promise.all([
+  const [plan, db2Target, radar, monthRows, monthPurchase, basketYears] = await Promise.all([
     loadMonthPlan(prisma, now).catch(() => null),
     loadDb2Target(prisma),
     loadRadar(prisma, now).catch(() => null),
     older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]),
     loadMonthPurchase(prisma, now).catch(() => null),
+    loadBasketYears(prisma, now).catch(() => null),
   ]);
   const today = dayKey(now.toISOString());
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
@@ -308,9 +318,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             {basket && (
               <div className="bst-card">
                 <h3>Warenkorb <span className="bst-daycount">· {basket.orders} Bestellungen im Fenster</span></h3>
-                <div className="bst-li"><span>Ø Warenwert</span><em>{eur(basket.avgBasket)} (Jahr 2026: 13,29 €)</em></div>
-                <div className="bst-li"><span>Ø Artikel je Bestellung</span><em>{basket.avgItems.toFixed(2).replace(".", ",")} (Jahr 2026: 1,50)</em></div>
-                <div className="bst-li" title="Bei unter 5 € Warenwert frisst das Porto den Gewinn."><span>Unter 5 € Warenwert</span><em>{pct(basket.shareUnder5)}</em></div>
+                <div className="bst-li"><span>Ø Warenwert</span><em>{eur(basket.avgBasket)}{jahre(basketYears, (b) => eur(b.avgBasket))}</em></div>
+                <div className="bst-li"><span>Ø Artikel je Bestellung</span><em>{basket.avgItems.toFixed(2).replace(".", ",")}{jahre(basketYears, (b) => b.avgItems.toFixed(2).replace(".", ","))}</em></div>
+                <div className="bst-li" title="Bei unter 5 € Warenwert frisst das Porto den Gewinn."><span>Unter 5 € Warenwert</span><em>{pct(basket.shareUnder5)}{jahre(basketYears, (b) => pct(b.shareUnder5))}</em></div>
+                {basketYears && <p className="bst-sub" style={{ marginTop: 4 }}>{basketYears.year} bis heute ({basketYears.current?.orders ?? 0} Bestellungen) · {basketYears.year - 1} ganzes Jahr ({basketYears.previous?.orders ?? 0})</p>}
               </div>
             )}
           </aside>

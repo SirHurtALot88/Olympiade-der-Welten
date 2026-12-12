@@ -11,6 +11,8 @@ import { ergebnisFuer, listTests, type TestView } from "@/lib/experiments/testsS
 import { belastbarkeit, KIND_NAME, STATUS_NAME, type PortoVergleich, type Pruefpunkt } from "@/lib/experiments/tests";
 import { effektMitBereich, type Delta, type TestEvaluation } from "@/lib/experiments/evaluate";
 import { EbayTestliste } from "@/components/tests/EbayTestliste";
+import { BillbeeApiTests } from "@/components/tests/BillbeeApiTests";
+import { EbaySteuerTests } from "@/components/tests/EbaySteuerTests";
 
 export const dynamic = "force-dynamic";
 
@@ -242,6 +244,14 @@ export default async function Page() {
         <h2 className="bst-sub" style={{ margin: "16px 0 4px" }}>Abgeschlossene Tests ({fertig.length})</h2>
         {fertig.length === 0 && <p className="bst-sub">Noch kein Test abgeschlossen.</p>}
         {fertig.map((t) => <TestKarte key={t.id} t={t} ev={ergebnisse.get(t.id) ?? null} art={art} />)}
+        <section className="bst-card" id="billbee-tests">
+          <h3>Billbee-Prüfläufe B1 bis B3</h3>
+          <BillbeeApiTests />
+        </section>
+        <section className="bst-card" id="steuer-tests">
+          <h3>Steuer am eBay-Angebot: S1 und S2</h3>
+          <EbaySteuerTests />
+        </section>
         <section className="bst-card" id="ebay-tests">
           <h3>eBay-Prüfpunkte T1 bis T10</h3>
           <EbayTestliste />

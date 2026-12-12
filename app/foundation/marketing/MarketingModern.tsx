@@ -10,8 +10,10 @@
  */
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState, type CSSProperties } from "react";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -198,7 +200,7 @@ function KaderTabelle({
         <SortKopf text="Werbegeld" kopf={kopf("wg")} re />
         <SortKopf text="3 · Team-Anteil" kopf={kopf("q")} />
         <SortKopf text="ans Team" kopf={kopf("gt")} re />
-        <SortKopf text="an ihn" kopf={kopf("gs")} re />
+        <SortKopf text="an Spieler" kopf={kopf("gs")} re />
       </div>
       {sortiert.map((z) => {
         const farbe = KLASSEN_FARBE[z.className];
@@ -351,7 +353,6 @@ function KontextFan({ u }: { u: ReturnType<typeof marketingTeamUebersicht> }) {
       <div className="mk-kopf">
         <span className="gk">Farbe der Fans</span>
         <FarbeBalken farbe={p.fanfarbe} start={start} />
-        <p className="mk-klein">Die Farbe driftet beim Saisonwechsel mit deinem Kader und deinem Erfolg und wirkt als Farb-Glied der Passung (höchstens ±5 %).</p>
       </div>
     </div>
   );
@@ -369,7 +370,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
         <p className="mk-traits">{z.traits.length ? z.traits.map((t) => <Marke key={t} text={t} />) : <Marke text="KEINE TRAITS" art="leer" />}</p>
       </div>
       <div className="mk-frage">
-        <h4>1 · Warum fällt er auf?</h4>
+        <h4>1 · Warum fällt {pronomen(z).er} auf?</h4>
         <div className="mk-zl"><span>Leistung (Perzentil × 0,30)</span><b className="bc-t">{Math.round(e.leistung)}</b></div>
         <div className="mk-zl"><span>Ausstrahlung aus den Traits (10 + 1,2 × {vz(e.traitSumme)})</span><b className="bc-t">{Math.round(e.ausstrahlung)}</b></div>
         <div className="mk-zl"><span>Typ (Klasse und Rasse)</span><b className="bc-t">{Math.round(e.typ)}</b></div>
@@ -378,7 +379,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
         <p className="mk-klein">Ton {vz(e.ton)} ({tonWort(e.ton)}) · Kante {e.kante.toLocaleString("de-DE")} {e.kante < 0.2 ? "(brav und farblos)" : e.kante >= 0.6 ? "(viel Profil)" : ""}</p>
       </div>
       <div className="mk-frage">
-        <h4>2 · Warum passt er zu deinen Fans?</h4>
+        <h4>2 · Warum passt {pronomen(z).er} zu deinen Fans?</h4>
         <div className="mk-zl"><span>Kante (Langweiler-Abschlag bis Kanten-Bonus)</span><b className={`bc-t ${tonKlasse(e.passKante)}`}>{pp(e.passKante)} %</b></div>
         <div className="mk-zl"><span>Ton gegen den Ton der Fans</span><b className={`bc-t ${tonKlasse(e.passTon)}`}>{pp(e.passTon)} %</b></div>
         <div className="mk-zl"><span>Thema: {e.themaTexte.length ? e.themaTexte.join(" · ") : "nichts, was die Fans mögen oder meiden"}</span><b className={`bc-t ${tonKlasse(e.passThema)}`}>{pp(e.passThema)} %</b></div>
@@ -397,7 +398,7 @@ function KontextSpieler({ z, u }: { z: MarketingKaderZeile | null; u: ReturnType
         <div className="mk-zl is-su"><span>Team-Anteil{e.teamAnteilRoh !== e.teamAnteilProzent ? ` (rechnerisch ${e.teamAnteilRoh} %, begrenzt auf 15 bis ${e.teamAnteilGrenze} %)` : ""}</span><b className="bc-t">{e.teamAnteilProzent} %</b></div>
         <div className="mk-zl"><span>Werbegeld je Saison</span><b className="bc-t">{C1(e.werbegeld)}</b></div>
         <div className="mk-zl"><span>ans Team{e.netzGreift ? ` (Sicherheitsnetz: höchstens ${Math.round(MARKETING_KONFIG.klauselNetz[String(z.klausel) as "-1" | "0" | "1"] * 100)} % des Gehalts)` : ""}</span><b className="bc-t">{C1(e.ansTeam)}</b></div>
-        <div className="mk-zl"><span>an ihn: seine Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
+        <div className="mk-zl"><span>an {pronomen(z).ihn}: {pronomen(z).sein("e")} Werbeverträge</span><b className="bc-t">{C1(e.anIhn)}</b></div>
         <div className="mk-zl"><span>Moral aus den Werbeverträgen</span><b className="bc-t">{e.moralZuschlag > 0 ? <><BcMoralGesicht wert={Math.min(100, (z.moralOhne ?? 50) + e.moralZuschlag)} groesse={16} /> +{e.moralZuschlag}</> : "±0"}</b></div>
         <p className="mk-klein">Verletzte zählen zur Hälfte. Team-Anteile gelten je Saison und Kaderstand (Moral im Anteil eingefroren{u.vorschau ? "; Vorschau: noch nicht gebucht, die Zahlen rechnen mit dem heutigen Stand" : ""}); je Spieltag wird ein Zwanzigstel gebucht. Der Teamerfolg der Vorsaison gilt für alle Spieler des Teams ({u.erfolg.grund}).</p>
       </div>
@@ -426,13 +427,6 @@ function KontextVerlauf({ gameState, u }: { gameState: GameState; u: ReturnType<
             </div>
           ))}
         </div>
-      </div>
-      <div className="mk-frage">
-        <h4>Die Regel</h4>
-        <p className="mk-klein">
-          Beim Saisonwechsel wandert jede Farbe ein Stück zum Ziel: je zur Hälfte der Anteil der Klassenfarben im Kader und der Anteil deiner Punkte nach Disziplinfarbe. Der Schritt ist
-          10 % (Saisonziel verfehlt), 15 % (erreicht) oder 20 % (Titel oder Farb-Meister). Keine Farbe entfernt sich mehr als 6 Punkte vom Startwert, die Summe bleibt 20. Ein Fanprofil kippt nicht in einer Saison.
-        </p>
       </div>
     </div>
   );
@@ -467,6 +461,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
 
   return (
     <div className="bc fin mk" data-testid="marketing-modern">
+      <SeitenInfo seite="marketing" />
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}
@@ -501,7 +496,7 @@ export default function MarketingModern({ gameState, teamId, startKontext = "fan
         <section className="fin-pan" aria-label="Dein Kader">
           <div className="fin-pk">
             <h2>Dein Kader: wer wirbt, und warum?</h2>
-            <span className="fin-hin">Je Spieler: warum er auffällt, warum er zu deinen Fans passt und wie viel davon beim Team bleibt.</span>
+            <span className="fin-hin">Je Spieler: Auffälligkeit, Passung zu deinen Fans und der Teil davon, der beim Team bleibt.</span>
             <span className="fin-sp" />
           </div>
           <div className="fin-kb">

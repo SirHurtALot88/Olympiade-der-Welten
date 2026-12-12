@@ -13,6 +13,18 @@
  * haelt vor dem Abschluss an; SQLite + Start-JSON bleiben fuer wiederholte Abschluesse liegen).
  * Parameter fuer einen Lauf ueberschreiben: OLY_ENT_PARAMS='{"negativSaisonGrenze":6}' (nur dieses Skript, nie das Spiel).
  * Schwellen der Verteilung: STARK = Summe >= +8 bzw. <= -8, KAUM = |Summe| <= 2 (Begruendung in der Doku).
+ *
+ * Kalibrierung neu3 (Chris, 07.12.: „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen"):
+ *   --regel-start <alt|neu|neu2|neu3>  stempelt JEDE Saison des Laufs zu Saisonbeginn mit dieser Entwicklungsregel
+ *   --alle-ki                          alle Teams auf KI (auch Menschen-Teams eines Live-Abbilds), KI-Trainingsplaene fuer alle
+ *   --klon                             misst auf einem Klon des Spielstands (neue saveId = neuer Saatstamm der Arena)
+ *   --hart-team <teamId>               dieses Team trainiert jeden Spieltag durchgehend hart (Szenario „ein Team hart")
+ *   --arena-modus quick-sim            Arena-Vorlauf ueber den Node-Runner (wie der Quick-Sim-Knopf, kein Chromium); Standard inline
+ *   --fortsetzen                       einen abgebrochenen Lauf (z. B. Speicherknappheit) auf derselben SQLite fortsetzen: Saisonstart-
+ *                                      Schnappschuesse und fertige Saisons stehen in `<out>.zustand.json` bzw. `<out>`
+ * Neu in den Kennzahlen: Eignung je Disziplin (ligaweiter Rang gegen ALLE Spieler, Mittel ueber die 20 Disziplinen) zu Saisonbeginn
+ * und -ende je Kaderspieler (`e0`/`e1`/`dE`), Verteilung je Spieler (Median, p90, Maximum) fuer Attributpunkte, Eignung und OVR,
+ * groesster Sprung eines einzelnen Attributs, dieselben Zahlen fuer das harte Team.
  */
 import fs from "node:fs";
 
@@ -35,6 +47,7 @@ import { runLocalSeasonCompletion, SEASON_COMPLETION_CONFIRM_TOKEN } from "@/lib
 import { chooseSponsorOfferForAiTeams } from "@/lib/sponsor/sponsor-offer-service";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { ppAbstandFuerEinsatz, ppTagesIndex } from "@/lib/training/entwicklung-tag";
 import { buildOrganicSeasonProgression, buildProjectedSeasonTrainingAccumulatorOverrides } from "@/lib/training/organic-season-progression";
@@ -68,6 +81,7 @@ const VON_ANLAGE = arg("von-anlage", "");
 const SAISONS = Number(arg("saisons", "1")) || 1;
 const SPIELTAGE = Number(arg("spieltage", "0")) || 0;
 const START_JSON = arg("start-json", "");
+const ARENA_MODUS = arg("arena-modus", "inline") as "inline" | "quick-sim";
 const t0 = Date.now();
 const log = (msg: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${msg}`);
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -122,6 +136,16 @@ type Zeile = {
   ungeliebtAnteil: number;
   /** Messfall Bank (`--bank`): zusaetzlich verpflichteter Spieler, der vorwiegend auf der Bank sitzt. */
   bank?: boolean;
+  /** Eignung (Mittel ueber alle Disziplinen, ligaweiter Rang gegen alle Spieler) zu Saisonbeginn und -ende, Aenderung. */
+  e0: number | null;
+  e1: number | null;
+  dE: number | null;
+  /** Groesste Aenderung eines einzelnen Attributs ueber die Saison (mit Vorzeichen, Betrag maximal). */
+  maxAttr: number;
+  /** Szenario `--hart-team`: Spieler des durchgehend hart trainierenden Teams. */
+  hart?: boolean;
+  /** Potenzial-Luecke zu Saisonbeginn (verdecktes Potenzial minus Gesamt), fuer „Toptalent". */
+  luecke: number | null;
   /** Je Spieltag der Saison (Reihenfolge `matchdayIds`): gebuchtes Training, Abbau und PP-Abstand zum Liga-Median (null = kein Einsatz) -- fuer die Offline-Eichung. */
   tagZ?: number[];
   tagA?: number[];
@@ -154,6 +178,28 @@ function caSnapshot(gs: GameState): Record<string, number> {
     if (!ids.has(p.id)) continue;
     const v = computeCurrentAbilityScore(p.coreStats);
     if (v != null) out[p.id] = v;
+  }
+  return out;
+}
+
+/** Eignung je Kaderspieler: Mittel ueber alle Disziplinen, ligaweit gegen ALLE Spieler gerechnet (derselbe Weg wie die Buchung). */
+function eignungSnapshot(gs: GameState): Record<string, number> {
+  const ids = new Set(gs.rosters.map((r) => r.playerId));
+  const alle = buildLeagueDisciplineRatingsWithAttributeOverrides(gs.players, {});
+  const out: Record<string, number> = {};
+  for (const id of ids) {
+    const werte = Object.values(alle.get(id) ?? {}).filter((w) => Number.isFinite(w));
+    if (werte.length > 0) out[id] = werte.reduce((a, b) => a + b, 0) / werte.length;
+  }
+  return out;
+}
+
+function attributSnapshot(gs: GameState): Record<string, number[]> {
+  const ids = new Set(gs.rosters.map((r) => r.playerId));
+  const out: Record<string, number[]> = {};
+  for (const p of gs.players) {
+    if (!ids.has(p.id) || !p.attributeSheetStats) continue;
+    out[p.id] = PROGRESSION_ATTRIBUTE_ORDER.map((a) => Number(p.attributeSheetStats![a] ?? NaN));
   }
   return out;
 }
@@ -292,8 +338,39 @@ function kennzahlen(zeilen: Zeile[]) {
     caUnter6LeistungMittel: r2(mitCa.filter((z) => z.dCa! < -6).reduce((a, z) => a + z.sumP, 0) / Math.max(1, mitCa.filter((z) => z.dCa! < -6).length)),
     caUnter6AusfallMittel: r2(mitCa.filter((z) => z.dCa! < -6).reduce((a, z) => a + z.ausfall, 0) / Math.max(1, mitCa.filter((z) => z.dCa! < -6).length)),
   };
+  const verteilung = (werte: number[]) => ({
+    mittel: r2(werte.reduce((a, b) => a + b, 0) / Math.max(1, werte.length)),
+    median: r2(median(werte) ?? 0),
+    p10: r2(perzentil(werte, 0.1)),
+    p90: r2(perzentil(werte, 0.9)),
+    min: r2(werte.length ? Math.min(...werte) : 0),
+    max: r2(werte.length ? Math.max(...werte) : 0),
+  });
+  const mitE = zeilen.filter((z) => z.dE != null);
+  const hart = zeilen.filter((z) => z.hart);
+  const gruppe = (g: Zeile[]) => ({
+    n: g.length,
+    attributpunkte: verteilung(g.map((z) => z.netto)),
+    eignung: verteilung(g.filter((z) => z.dE != null).map((z) => z.dE!)),
+    ovr: verteilung(g.filter((z) => z.dCa != null).map((z) => z.dCa!)),
+    groessterAttributSprung: verteilung(g.map((z) => z.maxAttr)),
+  });
+  const neu3Kz = {
+    eignungMittel: r2(mitE.reduce((a, z) => a + z.dE!, 0) / Math.max(1, mitE.length)),
+    eignungN: mitE.length,
+    alle: gruppe(zeilen),
+    ...(hart.length
+      ? {
+          hartTeam: gruppe(hart),
+          // Toptalente des harten Teams: die Haelfte mit der groessten Potenzial-Luecke.
+          hartTopTalente: gruppe([...hart].sort((a, b) => (b.luecke ?? -99) - (a.luecke ?? -99)).slice(0, Math.max(1, Math.ceil(hart.length / 2)))),
+          ohneHartTeam: gruppe(zeilen.filter((z) => !z.hart)),
+        }
+      : {}),
+  };
   return {
     ...caKz,
+    ...neu3Kz,
     spieler: n,
     mittel: r2(zeilen.reduce((a, z) => a + z.netto, 0) / Math.max(1, n)),
     p1: r2(perzentil(zeilen.map((z) => z.netto), 0.01)),
@@ -366,7 +443,37 @@ async function main() {
     log(`Save ${saveId}: 32 KI-Teams, Kader ${persistence.getSaveById(saveId)!.gameState.rosters.length}`);
     if (flag("nur-anlage")) { console.log(`SAVE_ID=${saveId}`); return; }
   }
+  const ZUSTAND = OUT ? `${OUT}.zustand.json` : "";
+  type Zustand = { saveId: string; saison?: string; start?: Record<string, number>; caStart?: Record<string, number>; eignungStart?: Record<string, number>; attributStart?: Record<string, number[]>; potStart?: Record<string, number>; prognoseBeginn?: unknown };
+  const fortsetzen = flag("fortsetzen") && ZUSTAND !== "" && fs.existsSync(ZUSTAND);
+  let zustand: Zustand = fortsetzen ? (JSON.parse(fs.readFileSync(ZUSTAND, "utf8")) as Zustand) : { saveId };
+  if (fortsetzen) {
+    saveId = zustand.saveId;
+    log(`Fortsetzen ${saveId} (${zustand.saison ?? "-"})`);
+  }
+  const merkeZustand = () => ZUSTAND && fs.writeFileSync(ZUSTAND, JSON.stringify(zustand));
+  if (!fortsetzen && flag("klon")) {
+    // Zweiter Saatstamm am selben Ausgangsstand: die Arena-Saat haengt an der saveId (`buildArenaMatchSeed`).
+    const klon = persistence.cloneSave(saveId, `messung-klon-${Date.now()}`, null, { activate: true });
+    saveId = klon.saveId;
+    log(`Klon ${saveId}`);
+  }
+  if (!fortsetzen && flag("alle-ki")) {
+    const gs0 = persistence.getSaveById(saveId)!.gameState;
+    persistence.saveSingleplayerState(saveId, applyGameModeOwnership(gs0, { saveMode: "solo_1", chrisTeamIds: [], frankyTeamIds: [], ramonaTeamIds: [] }));
+    log("alle Teams auf KI");
+  }
+  zustand.saveId = saveId;
+  merkeZustand();
   const get = () => persistence.getSaveById(saveId)!;
+  const HART_TEAM = arg("hart-team", "");
+  const setzeHartTeam = () => {
+    if (!HART_TEAM) return;
+    const gs0 = get().gameState;
+    const ids = new Set(gs0.rosters.filter((r) => r.teamId === HART_TEAM).map((r) => r.playerId));
+    if (ids.size === 0) throw new Error(`--hart-team ${HART_TEAM}: kein Kader`);
+    persistence.saveSingleplayerState(saveId, { ...gs0, players: gs0.players.map((p) => (ids.has(p.id) ? { ...p, trainingMode: "hart" as const } : p)) });
+  };
   // MESSFALL BANK (`--bank K [--bank-teams N]`): N Teams (Standard 8) bekommen K zusaetzliche Spieler (aus den Freien, nach Staerke
   // knapp unter dem eigenen Kader), die ueber den Kader hinaus mittrainieren, aber kaum aufgestellt werden.
   const bankIds = new Set<string>();
@@ -399,6 +506,17 @@ async function main() {
     saisons: [],
   };
   const schreibe = () => OUT && fs.writeFileSync(OUT, JSON.stringify(ergebnis));
+  if (fortsetzen && fs.existsSync(OUT)) {
+    ergebnis.saisons = (JSON.parse(fs.readFileSync(OUT, "utf8")) as typeof ergebnis).saisons;
+    if (ergebnis.saisons.some((x) => x.saison === get().gameState.season.id)) {
+      // Abgebrochen zwischen Auswertung und Saisonwechsel: zuerst die neue Saison anlegen.
+      const latest = get();
+      const setup = buildPreSeasonNextSeasonSetupToken(latest);
+      const next = applyPreSeasonNextSeasonSetupLightweight(latest, setup.confirmToken, persistence);
+      if (!next.applied) throw new Error(`Naechste Saison blockiert: ${next.blockingReasons.join(" | ")}`);
+      log(`Neue Saison ${get().gameState.season.id}`);
+    }
+  }
 
   if (flag("erst-naechste-saison")) {
     // Ein Lauf, der nach der Saisonend-Progression stehen blieb (vorheriger Aufruf mit --keep): zuerst die neue Saison anlegen.
@@ -408,11 +526,22 @@ async function main() {
     if (!next.applied) throw new Error(`Naechste Saison blockiert: ${next.blockingReasons.join(" | ")}`);
     log(`Neue Saison ${get().gameState.season.id}`);
   }
-  for (let k = 0; k < SAISONS; k += 1) {
+  for (let k = ergebnis.saisons.length; k < SAISONS; k += 1) {
     const sid = get().gameState.season.id;
     let start: Record<string, number>;
-    const caStartMap = caSnapshot(get().gameState);
-    if (flag("nur-abschluss") && START_JSON) start = JSON.parse(fs.readFileSync(START_JSON, "utf8")) as Record<string, number>;
+    const regelStart = arg("regel-start", "");
+    const weiter = zustand.saison === sid;
+    if (!weiter && (regelStart === "alt" || regelStart === "neu" || regelStart === "neu2" || regelStart === "neu3")) {
+      const gs0 = get().gameState;
+      persistence.saveSingleplayerState(saveId, { ...gs0, seasonState: { ...gs0.seasonState, entwicklungsRegel: { seasonId: sid, regel: regelStart } } });
+      log(`${sid}: Stempel entwicklungsRegel = ${regelStart}`);
+    }
+    const caStartMap = weiter ? zustand.caStart! : caSnapshot(get().gameState);
+    const eignungStart = weiter ? zustand.eignungStart! : eignungSnapshot(get().gameState);
+    const attributStart = weiter ? zustand.attributStart! : attributSnapshot(get().gameState);
+    const potStart = weiter ? zustand.potStart! : potWerte(get().gameState);
+    if (weiter) start = zustand.start!;
+    else if (flag("nur-abschluss") && START_JSON) start = JSON.parse(fs.readFileSync(START_JSON, "utf8")) as Record<string, number>;
     else {
       start = startSnapshot(get().gameState);
       if (START_JSON) fs.writeFileSync(START_JSON, JSON.stringify(start));
@@ -423,22 +552,36 @@ async function main() {
       const gs0 = get().gameState;
       persistence.saveSingleplayerState(saveId, { ...gs0, seasonState: { ...gs0.seasonState, trainingsVorlieben: { seasonId: sid, regel: vorliebenArg === "an" ? "v1" : "aus" } } });
     }
-    let prognoseBeginn: ReturnType<typeof prognoseZuBeginn> | null = null;
-    try {
-      prognoseBeginn = prognoseZuBeginn(get().gameState);
-      log(`${sid} Prognose zu Saisonbeginn: ${JSON.stringify(prognoseBeginn)}`);
-    } catch (e) {
-      log(`Prognose zu Saisonbeginn nicht berechnet: ${String(e)}`);
+    let prognoseBeginn: ReturnType<typeof prognoseZuBeginn> | null = weiter ? ((zustand.prognoseBeginn ?? null) as ReturnType<typeof prognoseZuBeginn> | null) : null;
+    if (!weiter) {
+      try {
+        prognoseBeginn = prognoseZuBeginn(get().gameState);
+        log(`${sid} Prognose zu Saisonbeginn: ${JSON.stringify(prognoseBeginn)}`);
+      } catch (e) {
+        log(`Prognose zu Saisonbeginn nicht berechnet: ${String(e)}`);
+      }
+      zustand = { saveId, saison: sid, start, caStart: caStartMap, eignungStart, attributStart, potStart, prognoseBeginn };
+      merkeZustand();
     }
     if (!flag("nur-abschluss")) {
       const md = get().gameState.season.matchdayIds.length;
       const bis = SPIELTAGE > 0 ? Math.min(md, SPIELTAGE) : md;
-      for (let i = 0; i < bis; i += 1) {
+      // Fortsetzen: ab dem Spieltag, auf dem der Spielstand steht; eine schon abgeschlossene Saison spielt keinen Spieltag mehr.
+      const gsJetzt = get().gameState;
+      const ab = gsJetzt.gamePhase === "season_completed" || isSeasonEndPhase(gsJetzt.gamePhase) ? bis : Math.max(0, gsJetzt.season.matchdayIds.indexOf(gsJetzt.matchdayState.matchdayId));
+      for (let i = ab; i < bis; i += 1) {
         const ts = Date.now();
+        setzeHartTeam();
         const matchdayId = get().gameState.matchdayState.matchdayId;
+        if (get().gameState.matchdayState.status === "resolved") {
+          const adv0 = await executeMatchdayAdvance({ saveId, seasonId: sid, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
+          if (!adv0.ok || !adv0.applied) throw new Error(`Wechsel blockiert: ${adv0.blockingReasons.join(" | ")}`);
+          log(`${sid} Spieltag ${i + 1}/${bis} war gewertet, nur Wechsel`);
+          continue;
+        }
         const run = await runLocalMatchdayAutoRun(
           { saveId, seasonId: sid, matchdayId, source: "sqlite", execute: true, dryRun: false, confirmToken: MATCHDAY_AUTO_RUN_CONFIRM_TOKEN,
-            options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false } },
+            options: { includeWarningLineups: true, overwriteExistingLineups: true, stopOnTie: false, advanceAfterCashApply: false, arenaModus: ARENA_MODUS } },
           persistence,
         );
         if (!run.ok) throw new Error(`${matchdayId} blockiert: ${run.blockingReasons.slice(0, 3).join(" | ")}`);
@@ -449,7 +592,7 @@ async function main() {
       if (flag("stop-vor-abschluss")) { log("Stop vor Abschluss (SQLite bleibt)"); return; }
     }
     const regelArg = arg("regel", "");
-    if (regelArg === "neu" || regelArg === "alt" || regelArg === "neu2") {
+    if (regelArg === "neu" || regelArg === "alt" || regelArg === "neu2" || regelArg === "neu3") {
       // Messhebel: Stempel der laufenden Saison setzen (ein vor dem 22.11. angelegter Stand traegt "alt").
       const gs0 = get().gameState;
       persistence.saveSingleplayerState(saveId, { ...gs0, seasonState: { ...gs0.seasonState, entwicklungsRegel: { seasonId: sid, regel: regelArg } } });
@@ -504,6 +647,8 @@ async function main() {
     }
     const nachSumme = startSnapshot(get().gameState);
     const caEnde = caSnapshot(get().gameState);
+    const eignungEnde = eignungSnapshot(get().gameState);
+    const attributEnde = attributSnapshot(get().gameState);
     const deckeNach = deckenSummen(get().gameState);
     const potNach = potWerte(get().gameState);
     const zeilen: Zeile[] = [];
@@ -535,6 +680,22 @@ async function main() {
         bank: bankIds.has(id),
         ca0: caStart[id] ?? null, ca1: caEnde[id] ?? null,
         dCa: caStart[id] != null && caEnde[id] != null ? r2(caEnde[id]! - caStart[id]!) : null,
+        e0: eignungStart[id] != null ? r2(eignungStart[id]!) : null,
+        e1: eignungEnde[id] != null ? r2(eignungEnde[id]!) : null,
+        dE: eignungStart[id] != null && eignungEnde[id] != null ? r2(eignungEnde[id]! - eignungStart[id]!) : null,
+        maxAttr: (() => {
+          const a0 = attributStart[id];
+          const a1 = attributEnde[id];
+          if (!a0 || !a1) return 0;
+          let best = 0;
+          for (let i = 0; i < a0.length; i += 1) {
+            const d = (a1[i] ?? 0) - (a0[i] ?? 0);
+            if (Number.isFinite(d) && Math.abs(d) > Math.abs(best)) best = d;
+          }
+          return r2(best);
+        })(),
+        hart: HART_TEAM ? team.get(id) === HART_TEAM : undefined,
+        luecke: potStart[id] != null && caStart[id] != null ? r2(potStart[id]! - caStart[id]!) : null,
         ...(() => {
           const ev = (vor.players.find((p) => p.id === id)?.seasonTrainingAccumulator?.verlauf ?? []).filter((e) => e.s === "t");
           const mitZiel = ev.filter((e) => e.d).length || 1;

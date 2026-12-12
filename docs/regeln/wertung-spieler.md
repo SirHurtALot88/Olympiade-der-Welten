@@ -95,6 +95,24 @@ Saisonende); die Raten müssen dafür neu gebalanced werden (bisher auf ~10 Spie
 Trainiert wird auf eine **Ziel-Disziplin mit Weg** (Primär-/Nebenweg, Matrix nur gelesen), Fokus jederzeit wechselbar.
 Verletzte trainieren nicht; Überlastung drückt die Form leicht. Kein Alter.
 
+## Intensität und Trainingswunsch (Chris, 07.12.)
+
+Chris, 07.12., wörtlich: „hier stimmt was nicht, leichtes training bringt mehr punkte als mittleres und teils hartes training. wieso passiert
+das? das soll so nicht sein! da ist was kaputt gegangen“ und „der bonus im training sollte eher geringer sein wenn man das korrekte auswählt,
+das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man einige leute hat denen man das gewährt“.
+
+- **Leicht < Mittel < Hart beim Training, immer** (ohne Überlastung). Die Wunsch-Passung der Trainingsgüte ist ein kleiner **Faktor**
+  (erfüllt ×1,05, eine Stufe daneben ×0,97, zwei ×0,92, `lib/training/trainings-guete.ts`), kleiner als der Stufenabstand des Satzes
+  (M/L ×1,27, H/M ×1,42). Vorher Summand +0,20/−0,15/−0,35 neben der Entfaltung ±0,5: am Live-Abbild buchten 49 % der Kaderspieler
+  bei Leicht mehr als bei Mittel. Nur die Überlastung (Belastung ab 50/80) darf Hart unter Mittel drücken; sie steht als eigener Teil
+  (`belastung`) im Ergebnis und in der Netto-Zerlegung der Trainingsseite.
+- **Der Wunsch wirkt über die Moral** (Stempel `seasonState.trainingsWunsch`, `lib/resolve/trainings-wunsch.ts`, Rückweg
+  `OLY_TRAININGS_WUNSCH=alt`, ab dem nächsten gewerteten Spieltag): erfüllter Wunsch +3 Moral mehr als bisher, dazu **Team-Stimmung**
+  für den ganzen Kader ab zwei Wünschen: ≥ 50 % erfüllt +1, ≥ 75 % +2 (`lib/morale/team-stimmung-wuensche.ts`, eine Rechenstelle
+  für Moral-Dienst und Kachel). Unerfüllt nach der Schonfrist wie bisher.
+- **Netto und „Eignung bis Saisonende“ rechnen wie die Buchung**: Training + Leistung (Erwartung) − Abbau je Spieltag mit Ziel-Disziplin
+  (`lib/training/saison-entwicklung-prognose.ts`), nicht mehr nach Klassenprofil und nicht mehr ohne Abbau.
+
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
 Ausrüsten wirkt als flacher Eignungs-Aufschlag (`ausruestungWirkung`, `lib/ausruestung/ausruestung-wirkung.ts`, im Formkanal der Arena-Aufstellung): zwei Plätze je Spieler, ein Teil je Familie, Deckel +8, Regler 1,0 im Stempel `seasonState.ausruestungRegel`, kein Verschleiß, keine Bindung, Sperre ab Abgabe der Einsatzliste (auch zwischen D1 und D2), Captain verdoppelt nichts, verletzt halb; Vorgabe `OLY_AUSRUESTUNG` leer = `attribute` (seit Schritt 2 mit den Seiten, 06.12.; davor `besitz`), Rückweg `OLY_AUSRUESTUNG=besitz|aus|aus-sofort`; „abgegeben“ heißt Status `locked` (blosses Speichern sperrt nicht), die Belegung bei der Buchung steht als Schnappschuss im Spielstand. Alle acht Entscheidungen und die Schritt-1-API: `docs/design/ausruestung-phase2-mockup-06-12.md`.

@@ -610,7 +610,7 @@ function initialen(name: string): string {
 /** „verletzt · ×50 %“ – derselbe Faktor wie im Kader-Adapter (INJURY_PERFORMANCE_MULTIPLIER). */
 function VerletztChip() {
   return (
-    <span className="chip verl" data-testid="arena-vorstellung-verletzt" title="Verletzt sich an diesem Spieltag: tritt mit 50 % seiner Eignung und Attribute an (gezeigt = gebucht)">
+    <span className="chip verl" data-testid="arena-vorstellung-verletzt" title="Verletzt sich an diesem Spieltag: tritt mit 50 % von Eignung und Attributen an (gezeigt = gebucht)">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/sprites/icons/postfach/verletzung.png" alt="" />
       verletzt · ×50 %
@@ -764,7 +764,7 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
             className={`aw${offen ? " an" : ""}${zelle.aufschluesselung.verletzt ? " verl" : ""}`}
             data-testid="arena-wert-knopf"
             aria-expanded={offen}
-            title="Was wirkt auf ihn in dieser Disziplin? Basis, Form, Moral, Formkarte, Captain, Verletzung, Mutator"
+            title="Was wirkt in dieser Disziplin? Basis, Form, Moral, Formkarte, Captain, Verletzung, Mutator"
             onClick={() => setOffen((o) => !o)}
           >
             Arena {zahl1(zelle.aufschluesselung.arenaWert)}

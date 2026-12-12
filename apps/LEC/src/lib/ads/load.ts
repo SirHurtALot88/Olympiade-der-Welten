@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { loadArticleAggregates } from "../dashboard/queries";
+import { loadArticleAggregatesCached } from "../dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "../dashboard/viewModel";
 import { articlesInRunningTests } from "../experiments/store";
 import { dayKey } from "../orders/days";
@@ -48,7 +48,7 @@ export interface AdsPageData {
 export async function loadAdsPage(prisma: PrismaClient, now: Date = new Date()): Promise<AdsPageData> {
   const today = dayKey(now.toISOString());
   const [{ aggregates, allAggregates, costSettings }, reportRows, factRows, history, inTest] = await Promise.all([
-    loadArticleAggregates(prisma),
+    loadArticleAggregatesCached(prisma),
     prisma.adReport.findMany({ orderBy: { periodEnd: "desc" } }),
     prisma.ebayListingFact.groupBy({ by: ["importBatchId"], _min: { reportFrom: true }, _max: { reportTo: true }, _sum: { adFeesPremium: true, adFeesExternal: true } }),
     loadRateHistory(prisma),

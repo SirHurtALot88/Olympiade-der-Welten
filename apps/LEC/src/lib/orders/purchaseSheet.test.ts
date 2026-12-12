@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { normalizeDropboxUrl, parsePurchaseSheet, resetPurchaseSheetCache, sheetPurchaseForMonth } from "./purchaseSheet";
+import { normalizeDropboxUrl, parsePurchaseSheet, resetPurchaseSheetCache, sheetPurchaseForMonth, warmPurchaseSheet } from "./purchaseSheet";
 
 async function book(): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
@@ -59,5 +59,41 @@ describe("Abruf hängt nie die Seite auf (07.12.2026)", () => {
     expect(await sheetPurchaseForMonth(prisma, "2026-11", kaputt, 100)).toBeNull();
     expect(await sheetPurchaseForMonth(prisma, "2026-11", kaputt, 100)).toBeNull();
     expect(calls).toBe(1);
+  });
+});
+
+describe("Neustart: letzter Stand aus der Datenbank (07.12.2026)", () => {
+  const URL_ = "https://www.dropbox.com/scl/fi/abc/D.xlsx?dl=1";
+  function db() {
+    const rows = new Map<string, string>([["purchaseSheet", JSON.stringify({ url: URL_ })]]);
+    return {
+      rows,
+      prisma: {
+        appSetting: {
+          findUnique: async ({ where }: { where: { key: string } }) => (rows.has(where.key) ? { key: where.key, value: rows.get(where.key)! } : null),
+          upsert: async ({ where, update }: { where: { key: string }; update: { value: string } }) => void rows.set(where.key, update.value),
+        },
+      } as never,
+    };
+  }
+  beforeEach(() => resetPurchaseSheetCache());
+
+  it("vorgeladen und gespeichert; nach dem Neustart steht der Wert sofort da, auch wenn Dropbox hängt", async () => {
+    const { rows, prisma } = db();
+    const buf = await book();
+    await warmPurchaseSheet(prisma, (async () => new Response(buf)) as unknown as typeof fetch);
+    expect(await sheetPurchaseForMonth(prisma, "2026-12", (async () => new Response(buf)) as unknown as typeof fetch, 10)).toBeCloseTo(30.97);
+    expect(rows.has("purchaseSheetStand")).toBe(true);
+
+    resetPurchaseSheetCache();
+    const haengt = (() => new Promise<Response>(() => undefined)) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-12", haengt, 10)).toBeCloseTo(30.97);
+  });
+
+  it("anderer Link: alter Stand gilt nicht", async () => {
+    const { rows, prisma } = db();
+    rows.set("purchaseSheetStand", JSON.stringify({ url: "https://www.dropbox.com/scl/fi/alt/A.xlsx?dl=1", at: Date.now(), data: { "2026-12": 999 } }));
+    const kaputt = (async () => new Response("nein", { status: 500 })) as unknown as typeof fetch;
+    expect(await sheetPurchaseForMonth(prisma, "2026-12", kaputt, 50)).toBeNull();
   });
 });

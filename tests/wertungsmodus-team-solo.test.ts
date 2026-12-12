@@ -336,6 +336,9 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
       (a as unknown as { dauerBloecke: (r: unknown) => void }).dauerBloecke("alt");
       // CLIMBING-ROUTE (30.11.): der Motor vor dem 30.11. kannte nur die eine Canyon-Wand.
       a.climbingRoute?.("kurz");
+      // GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): der Motor vor dem 07.12. stellte die Gastseite ohne Aufstellung aus den
+      // ersten n im Array (bewegt die Spurt-Zeilen); der Rueckweg "alt" rechnet bit-gleich wie damals.
+      (a as unknown as { gastRueckfall?: (r: unknown) => unknown }).gastRueckfall?.("alt");
       const zeilen: Array<[string, unknown]> = [];
       for (const d of ["showcase", "eiskunstlauf", "wettessen", "i-spy", "spurt", "climbing"]) {
         for (const s of [1, 7, 42]) {
@@ -344,6 +347,7 @@ describe("(d) Eine Quelle, Umschlag, heutige Zuordnung bit-gleich", () => {
       }
       a.buehneInhalt?.(null);
       a.climbingRoute?.(null);
+      (a as unknown as { gastRueckfall?: (r: unknown) => unknown }).gastRueckfall?.(null);
       // I-SPY PP-RUNDE (06.12., docs/design/ispy-pp-06-12.md): neues I-Spy-Rezept bewegt die drei i-spy-Zeilen (WERTUNGSMODUS-HEUTE im Fingerabdruck neu).
       expect(hash(zeilen)).toBe("ef7ef1f681f1");
     } finally { k.aufraeumen(); }

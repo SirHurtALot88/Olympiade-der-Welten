@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
+
+/** Tests, die die Test-DB im Testkörper aufbauen (alle Migrationen): unter CI-Last dauert das über die 5 s der Vorgabe (CI 08.12.2026). */
+const DB_TEST_TIMEOUT_MS = 30_000;
 import {
   clearAccessTokenCache,
   deleteEbayCredentials,
@@ -261,7 +264,7 @@ describe("T1-Abgleich", () => {
     } finally {
       await db.cleanup();
     }
-  });
+  }, DB_TEST_TIMEOUT_MS);
 });
 
 describe("Testliste", () => {
@@ -286,5 +289,5 @@ describe("Testliste", () => {
     } finally {
       await db.cleanup();
     }
-  });
+  }, DB_TEST_TIMEOUT_MS);
 });

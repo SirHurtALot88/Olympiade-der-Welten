@@ -216,10 +216,23 @@
       // laengst false, s. down:u.stolper>0 unten).
       const parcTaumel=(parcTakeshi&&u.vizZustand==="aufrappeln")
         ? Math.sin(t*16+u.id)*0.10*(u.vizAufrappelnT/PARCOURS_AUFRAPPELN_T) : 0;
-      // Richtung fuer das Startnummernband unten -- dieselbe blickAus()-Eingabe wie der
-      // zeichneSprite()-Aufruf direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
+      // BLICKRICHTUNG FOLGT DER BEWEGUNG (07.12., Chris live: "models laufen zum teil falsch rum"):
+      //   - Staffel-Oval: staffelAnzeigeBewegung() (62-08) -- Tangente des Ovals, Wartende in Laufrichtung.
+      //   - Route/Halle (tg): Tangente mit Hysterese (blickAusWinkel); waehrend eines Sturzes (tg null)
+      //     bleibt die zuletzt gezeigte Richtung stehen, statt auf den Seiten-Rueckfall von blickAus()
+      //     (Seite 1 = links) zu springen.
+      //   - Gerade Bahn: immer nach rechts (dort die Laufrichtung), auch im Stehen/Stolpern.
+      //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
+      // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
+      const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
+      const bahnBlickR=ovalBew?ovalBew.r
+        :(tg?blickAusWinkel(u,tg.tx,tg.ty)
+        :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
+        :(!istWand()&&!istHyroxHalle()?3:undefined)));
+      // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
+      // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
-        ? blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite}) : 0;
+        ? (bahnBlickR!=null?bahnBlickR:blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite})) : 0;
       // HYROX-ARBEITSPOSE (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
       // Abschnitt 2, ersetzt die erste Fassung "immer dieselbe liegende Stolper-Pose" aus
       // PR #1368): `u.hyroxGruppe`/`u.stolper` sind rein kosmetische Felder, die ausschliesslich
@@ -251,8 +264,10 @@
         // WARTENDE JOGGEN NICHT AUF DER STELLE (Staffel-Oval, s. Kommentar oben):
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
-        vx:u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4))),
-        vy:tg?tg.ty*4:(wandBlick?-4:0), side:u.seite,
+        // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
+        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt
@@ -271,8 +286,10 @@
         // wuerde u.stolper>0 (hier der Arbeitspose-Zeitgeber, kein echter Sturz) ueber `vizSturz`
         // denselben istUnten-Zweig ausloesen und die HYROX-Arbeitspose (hyroxGid) nie erreichen.
         lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge),
-        down:bahnHyroxAktiv?false:(u.stolper>0),
-        vizSturz:bahnHyroxAktiv?false:(u.stolper>0),
+        // STAFFEL (07.12.): u.stolper>0 ist dort die Uebergabe (der Nehmer laeuft mit 35 % Tempo an), kein
+        // Sturz -- die Treffer-Pose zeigt nur ein echter Fehlwechsel (ovalBew.sturz), sonst laeuft er.
+        down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
         hp:1,max:1};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf

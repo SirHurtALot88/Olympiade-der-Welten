@@ -1,0 +1,252 @@
+[
+ {
+  "slug": "alarm",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "32a371de-6557-42e9-a9e1-797022c3098f",
+  "frames": 16,
+  "jobs": [
+   "b30a66a3-4ced-4d17-9add-185b3c31f722"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera on its short legs with a heavy rolling gait, then returns to the starting pose",
+  "subjekt": "a round dark grey and rust-brown robot seen from directly behind: a rounded riveted metal back, small red boots, a little red staff in one hand",
+  "pose": "standing with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "umbra",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "5ba7acb6-9669-46a2-a942-beb28d01b7c2",
+  "frames": 8,
+  "jobs": [
+   "f2bd977b-f782-473f-9e9d-4e62810d9a5d"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the tattered coat whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hooded figure seen from directly behind: a black hood with a bird-like mask beak in profile, a tattered black coat, a pistol held at its side",
+  "pose": "standing with its back to the camera, the pistol held low",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bladewalker",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "ef98b961-af77-4977-9b39-1ec869d499d8",
+  "frames": 16,
+  "jobs": [
+   "c60c0874-f418-4516-aae4-0d72b149bafb"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws both cyan blades and brings them down in a tight crossing chop toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a dark blue armored cyber ninja seen from directly behind: a dark blue helmet, armored back plates with a glowing cyan core, two cyan blades crossed on its back",
+  "pose": "standing with its back to the camera, two blades crossed on its back",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "90ab4f60-1fea-47e1-89f6-33446f24a218",
+  "frames": 16,
+  "jobs": [
+   "002282f9-bf11-4e64-a786-77f997482171"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a brief crescent of golden light flashes above her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a white-haired angel woman seen from directly behind: very long pale blond hair down her back under a golden halo, a long white and gold cloak",
+  "pose": "standing with her back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "malagor",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "4e593acb-8dc3-431b-9873-5f1a5514d9d1",
+  "frames": 8,
+  "jobs": [
+   "34b31b51-4924-4c1a-87fd-45bbab0fba6c"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the tattered cloak whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking dark demon knight seen from directly behind: two big curved horns on a dark helmet, spiked black shoulder armor, a long tattered black cloak",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "994e6b3b-e2de-4b29-a28a-4720a60f748e",
+  "frames": 16,
+  "jobs": [
+   "fa99bb7c-66dd-4cd1-bac4-782280d26d3d"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a slow gliding stride, the long black coat swaying, then returns to the starting pose",
+  "subjekt": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0021813f-67b3-485a-b80e-8f6aa270f1fe",
+  "frames": 16,
+  "jobs": [
+   "ff248e00-3470-4ed7-9b3b-050254f34a7e"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one thin hand above its head and a ring of pale light pulses close around it toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "e3223a2b-a685-43ae-9d65-12b14a1a2810",
+  "frames": 8,
+  "jobs": [
+   "a9ac771f-4a4b-4502-a38f-3ce71b48482d"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the long black coat whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bombblitzer",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "23f6599a-0406-49e0-9315-1a7b9357e5bd",
+  "frames": 16,
+  "jobs": [
+   "5e216eb9-3009-4904-ac00-d30891f4bda8"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera with a heavy stride, the football under his arm, then returns to the starting pose",
+  "subjekt": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm",
+  "pose": "standing with his back to the camera, the football under his arm",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "puschelix",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "4e4ce621-e644-4eec-8f26-87c817e4168a",
+  "frames": 8,
+  "jobs": [
+   "6376ce7d-0c43-47d7-89c0-b300fd443171"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the leafy fur puffing up, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a small fluffy green moss cat seen from directly behind: leafy fur, pointed leafy ears, a big leafy tail",
+  "pose": "sitting with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "yinen",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "f107a28d-4c2a-4233-9d5c-1ea9378e7083",
+  "frames": 8,
+  "jobs": [
+   "e9033c2d-7a12-444d-89b3-89a1159cfe22"
+  ],
+  "guthaben_vorher": 2959.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the dark cloth whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "xylaris",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "d4d029c7-3676-4140-a8b5-3aa271bdb233",
+  "frames": 16,
+  "jobs": [
+   "9587582f-be0c-4a0f-9545-ce8c1cb95135"
+  ],
+  "guthaben_vorher": 2952.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a ring of golden light pulses close around her toward an unseen target beyond her at the top of the picture, the body staying fully visible, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a winged angel woman seen from directly behind: long white hair, two large golden feathered wings spread behind her, a long green and cream gown",
+  "pose": "standing with her back to the camera, wings spread behind her",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "tremble",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "c3591e41-d094-4b7b-b163-62d44fb5600d",
+  "frames": 16,
+  "jobs": [
+   "b9c05a33-5676-498e-ad59-be43e8d1eba9"
+  ],
+  "guthaben_vorher": 2951.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises both arms and brings them down in a heavy overhead smash toward an unseen target beyond it at the top of the picture, a few green sparks close around it, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a hulking bony green monster seen from directly behind: two curved horns on a dark skull, a ribbed bony back with glowing green spots, long thin arms",
+  "pose": "standing with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sir-ruckus",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "4f01fe93-bfa4-4f92-b472-52856bbc9db0",
+  "frames": 16,
+  "jobs": [
+   "eeb29ccb-bf33-403b-8d26-cd0094402df4"
+  ],
+  "guthaben_vorher": 2950.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hops forward and swings a quick overhead chop toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a knight rabbit seen from directly behind: two long brown ears sticking out of a steel helmet, silver armor, a short red cape",
+  "pose": "standing with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "etherealmind",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "9018dc68-3a2d-47a1-95a2-1ab2055df599",
+  "frames": 8,
+  "jobs": [],
+  "guthaben_vorher": 2950.04619942709,
+  "fehler": "HTTP 409 POST /characters/animations: {\"detail\":\"animation group 9018dc68-3a2d-47a1-95a2-1ab2055df599 was made with mode='v3', frame_count=8, keep_first_frame=true. Every direction of one animation is made on the same model, and this call has mode='pixminimax' (v3 when left out). Pass mode='v3' to add directions to it, or leave animation_group_id out to start a new animation.\"}",
+  "generations": 0.0
+ }
+]

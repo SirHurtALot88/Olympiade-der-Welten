@@ -20,9 +20,41 @@ export type ArenaHudPaarung = {
   ergebnis: [number, number] | null;
   /** Gebuchte Team-Punkte (2/1/0), [heim, gast]. */
   teamPunkte: [number, number] | null;
+  /**
+   * WERTUNGSMODUS IM SCORE (07.12., Chris: „bei team passt 85:57 bei 1v1 müsste es dann 5:0 direkt da stehen“): der gebuchte
+   * Seitenstand in der Einheit des Modus (`duellSeiten`, [heim, gast]: Team-Score = Summe, Solo = Duellbilanz), nur bei
+   * Arena-Duellen (`resolutionSource: "arena"`); sonst `null` (PPS-Score ist keine Spielzahl).
+   */
+  seiten?: [number, number] | null;
+  /** Gebuchtes Punkteverhaeltnis (Tabellen-Differenz) aus Sicht des Heimteams. */
+  verhaeltnis?: number | null;
+  /** Wertungsmodus, nach dem diese Begegnung gebucht ist. */
+  wertungsModus?: "team" | "solo" | null;
 };
 
-export type ArenaHudTabellenZeile = { teamId: string; name: string; kurz: string; rang: number; punkte: number };
+export type ArenaHudTabellenZeile = {
+  teamId: string;
+  name: string;
+  kurz: string;
+  rang: number;
+  punkte: number;
+  /** Punkteverhaeltnis der Saison vor dieser Disziplin (erster Tiebreaker nach den Punkten, wie die Saisontabelle). */
+  verhaeltnis?: number | null;
+};
+
+/**
+ * VIERERGRUPPE (Pod) dieser Disziplin in der eigenen Liga (07.12., docs/design/arena-overlays-live-07-12.md): Staffel, Takeshi,
+ * Mini-DM und Battlefield laufen als Gruppe zu viert, nicht als Zweier-Paarung des Spielplans. Das Ergebnis je Team kommt aus der
+ * Spieltags-Vorschau (`miniDmPod`, vom Vorlauf VOR dem Spiel gerechnet); das HUD zeigt es fuer fremde Gruppen im Takt des eigenen
+ * Spiels und fuer die eigene Gruppe erst am Ende (kein Spoiler).
+ */
+export type ArenaHudGruppe = {
+  podId: string;
+  teamIds: string[];
+  eigenes: boolean;
+  /** Gebuchtes Ergebnis je Team (Reihenfolge wie `teamIds`); `null` ohne Buchung. */
+  teams: Array<{ teamId: string; platz: number | null; wert: number | null; teamWert: number | null; teamPunkte: number | null }> | null;
+};
 
 export type ArenaHudKontext = {
   matchdayNummer: number | null;
@@ -30,11 +62,21 @@ export type ArenaHudKontext = {
   disziplinAnzahl: number;
   danachName: string | null;
   /** Die schon gespielte andere Disziplin dieses Spieltags (nur bei Disziplin 2): Name und gebuchtes Ergebnis [heim, gast]. */
-  davor: { name: string; ergebnis: [number, number] | null } | null;
+  davor: {
+    name: string;
+    ergebnis: [number, number] | null;
+    /** Seitenstand in der Einheit des Modus [heim, gast] (nur Arena-Duell), Tabellen-Differenz (heim) und Modus, s. `ArenaHudPaarung`. */
+    seiten?: [number, number] | null;
+    verhaeltnis?: number | null;
+    wertungsModus?: "team" | "solo" | null;
+    disciplineId?: string | null;
+  } | null;
   ligaName: string | null;
   /** Die Disziplin ist schon gewertet (steckt in der Tabelle): das HUD rechnet keine Live-Punkte mehr dazu. */
   bereitsGewertet: boolean;
   paarungen: ArenaHudPaarung[];
+  /** Vierergruppen dieser Disziplin in der eigenen Liga; `null`, wenn die Disziplin als Paarung laeuft. */
+  gruppen: ArenaHudGruppe[] | null;
   tabelle: ArenaHudTabellenZeile[];
   /** Gebuchte Spieler-PP (playerId -> PP) beider Teams des eigenen Spiels; leer ohne Buchung. */
   gebuchtePp: Record<string, number>;
@@ -72,17 +114,62 @@ export function baueArenaHudKontext(input: {
     const ergebnis = e1 ? ([e1[0], e1[1]] as [number, number]) : seiten ? ([seiten[0], seiten[1]] as [number, number]) : null;
     const tp = typeof h?.teamPoints === "number" && typeof g?.teamPoints === "number" ? ([h.teamPoints, g.teamPoints] as [number, number]) : null;
     const eigenes = (f.homeTeamId === input.heimTeamId || f.homeTeamId === input.gastTeamId) && (f.awayTeamId === input.heimTeamId || f.awayTeamId === input.gastTeamId);
-    return { heimTeamId: f.homeTeamId, gastTeamId: f.awayTeamId, eigenes, ergebnis, teamPunkte: tp };
+    const arena = h?.resolutionSource === "arena" && seiten && !h?.miniDmPod;
+    return {
+      heimTeamId: f.homeTeamId,
+      gastTeamId: f.awayTeamId,
+      eigenes,
+      ergebnis,
+      teamPunkte: tp,
+      seiten: arena ? ([seiten![0], seiten![1]] as [number, number]) : null,
+      verhaeltnis: typeof h?.verhaeltnis === "number" ? h.verhaeltnis : null,
+      wertungsModus: h?.wertungsModus ?? null,
+    };
   });
   const ligaTeamIds = new Set(ligaFixtures.flatMap((f) => [f.homeTeamId, f.awayTeamId]));
   const standings = gameState.seasonState?.standings ?? {};
   const tabelle: ArenaHudTabellenZeile[] = gameState.teams
     .filter((t) => ligaTeamIds.size === 0 || ligaTeamIds.has(t.teamId))
-    .map((t) => ({ teamId: t.teamId, name: t.name, kurz: t.shortCode ?? t.name.slice(0, 3).toUpperCase(), rang: 0, punkte: standings[t.teamId]?.points ?? 0, rangVorher: standings[t.teamId]?.rank ?? null }))
+    .map((t) => ({
+      teamId: t.teamId,
+      name: t.name,
+      kurz: t.shortCode ?? t.name.slice(0, 3).toUpperCase(),
+      rang: 0,
+      punkte: standings[t.teamId]?.points ?? 0,
+      rangVorher: standings[t.teamId]?.rank ?? null,
+      verhaeltnis: typeof standings[t.teamId]?.verhaeltnis === "number" ? standings[t.teamId]!.verhaeltnis! : null,
+    }))
     .sort((a, b) => b.punkte - a.punkte || (a.rangVorher ?? 99) - (b.rangVorher ?? 99) || a.name.localeCompare(b.name, "de"))
-    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte }));
+    .map((z, i) => ({ teamId: z.teamId, name: z.name, kurz: z.kurz, rang: i + 1, punkte: z.punkte, verhaeltnis: z.verhaeltnis }));
+  // VIERERGRUPPEN (07.12.): aus den Pod-Zeilen der Vorschau, nur Gruppen der eigenen Liga.
+  const podZeilen = (disziplin?.teamResults ?? []).filter((z) => z.miniDmPod && Array.isArray(z.miniDmPod.teamIds));
+  let gruppen: ArenaHudGruppe[] | null = null;
+  if (podZeilen.length) {
+    const jePod = new Map<string, ArenaHudGruppe>();
+    for (const z of podZeilen) {
+      const pod = z.miniDmPod!;
+      const teamIds = [...pod.teamIds];
+      if (ligaTeamIds.size && !teamIds.some((id) => ligaTeamIds.has(id))) continue;
+      let g = jePod.get(pod.podId);
+      if (!g) {
+        g = { podId: pod.podId, teamIds, eigenes: teamIds.includes(input.heimTeamId), teams: [] };
+        jePod.set(pod.podId, g);
+      }
+      g.teams!.push({
+        teamId: z.teamId,
+        platz: typeof pod.platz === "number" ? pod.platz : null,
+        wert: typeof pod.wert === "number" ? pod.wert : null,
+        teamWert: typeof pod.teamWert === "number" ? pod.teamWert : null,
+        teamPunkte: typeof z.teamPoints === "number" ? z.teamPoints : null,
+      });
+    }
+    gruppen = [...jePod.values()]
+      .map((g) => ({ ...g, teams: g.teams!.length === g.teamIds.length ? g.teamIds.map((id) => g.teams!.find((t) => t.teamId === id)!) : null }))
+      .sort((a, b) => Number(b.eigenes) - Number(a.eigenes) || a.podId.localeCompare(b.podId));
+  }
   const gebuchtePp: Record<string, number> = {};
-  for (const teamId of [input.heimTeamId, input.gastTeamId]) {
+  const eigeneGruppe = gruppen?.find((g) => g.eigenes) ?? null;
+  for (const teamId of eigeneGruppe ? eigeneGruppe.teamIds : [input.heimTeamId, input.gastTeamId]) {
     for (const e of zeileVon(teamId)?.entries ?? []) {
       if (typeof e.pointsAwarded === "number" && Number.isFinite(e.pointsAwarded)) gebuchtePp[e.playerId] = e.pointsAwarded;
     }
@@ -93,7 +180,15 @@ export function baueArenaHudKontext(input: {
     const d1 = preview?.disciplinePreviews.find((d) => d.disciplineId === input.davorId);
     const h = d1?.teamResults.find((z) => z.teamId === input.heimTeamId);
     const e = Array.isArray(h?.ergebnisNormiert) ? h!.ergebnisNormiert : Array.isArray(h?.duellSeiten) ? h!.duellSeiten : null;
-    davor = { name: input.davorName, ergebnis: e ? [e[0], e[1]] : null };
+    const s = h?.resolutionSource === "arena" && Array.isArray(h?.duellSeiten) && !h?.miniDmPod ? h!.duellSeiten : null;
+    davor = {
+      name: input.davorName,
+      ergebnis: e ? [e[0], e[1]] : null,
+      seiten: s ? [s[0], s[1]] : null,
+      verhaeltnis: typeof h?.verhaeltnis === "number" ? h.verhaeltnis : null,
+      wertungsModus: h?.wertungsModus ?? null,
+      disciplineId: input.davorId,
+    };
   }
   const nummer = gameState.season?.currentMatchday ?? null;
   return {
@@ -105,6 +200,7 @@ export function baueArenaHudKontext(input: {
     ligaName,
     bereitsGewertet: input.bereitsGewertet,
     paarungen,
+    gruppen,
     tabelle,
     gebuchtePp,
   };

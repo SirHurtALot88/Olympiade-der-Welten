@@ -11,7 +11,7 @@ interface Tracked {
 }
 interface Overview {
   configured: boolean;
-  orders: Tracked;
+  orders: Tracked & { ebayOrders?: Tracked };
   products: Tracked;
   full: Tracked & { progress: { percent: number; label: string } | null };
   ebay: Tracked;
@@ -26,11 +26,11 @@ const btn = { padding: "6px 12px", borderRadius: 8, border: "1px solid var(--lin
 type Key = "orders" | "products" | "full" | "ebay" | "market";
 
 const ROWS: { key: Key; title: string; plan: string; text: string; url: string; needsBillbee: boolean }[] = [
-  { key: "orders", title: "Bestellungen", plan: "sofort per Webhook, dazu alle 10 Min", text: "Nur die neuesten Bestellungen von Billbee, ihre Verkäufe und der Bestand dieser Artikel.", url: "/api/orders-sync", needsBillbee: true },
+  { key: "orders", title: "Bestellungen", plan: "sofort per Webhook, dazu alle 10 Min", text: "Zuerst direkt aus eBay (sofort sichtbar), dann von Billbee (Steuer, Versand, Bestand); Billbee ersetzt die eBay-Fassung derselben Bestellung.", url: "/api/orders-sync", needsBillbee: true },
   { key: "products", title: "Artikelstamm", plan: "auf Knopfdruck", text: "Artikel, Bestand, VK, EK und Mindestbestand neu aus Billbee. Keine Bestellungen.", url: "/api/products-sync", needsBillbee: true },
   { key: "ebay", title: "eBay-Shop", plan: "alle 6 Stunden", text: "Kartenbilder und aktuelle Angebotspreise von deiner Shopseite.", url: "/api/images/sync", needsBillbee: false },
   { key: "market", title: "Cardmarket", plan: "täglich um 0 Uhr", text: "Marktwerte aus der Preisliste von Cardmarket.", url: "/api/market-sync", needsBillbee: false },
-  { key: "full", title: "Alles aus Billbee", plan: "alle 3 Stunden", text: "Stamm, gesamte Historie und die Fenster 30, 90, 365 Tage neu rechnen. Dauert am längsten.", url: "/api/billbee/sync", needsBillbee: true },
+  { key: "full", title: "Alles aus Billbee", plan: "täglich 4 Uhr", text: "Stamm, gesamte Historie und die Fenster 30, 90, 365 Tage neu rechnen. Dauert am längsten.", url: "/api/billbee/sync", needsBillbee: true },
 ];
 
 /**
@@ -107,6 +107,11 @@ export function AktualisierenCard() {
                     : `Stand ${fmt(s?.lastFinishedAt)}${s?.lastDetail ? ` · ${s.lastDetail}` : ""}`}
               </span>
             </div>
+            {row.key === "orders" && ov?.orders.ebayOrders && (ov.orders.ebayOrders.lastFinishedAt || ov.orders.ebayOrders.lastError) && (
+              <div style={{ fontSize: 11.5, color: ov.orders.ebayOrders.lastError ? "var(--crit)" : "var(--muted)", marginTop: 4 }}>
+                Direkt aus eBay: {ov.orders.ebayOrders.lastError ? `Fehler: ${ov.orders.ebayOrders.lastError.slice(0, 160)}` : `Stand ${fmt(ov.orders.ebayOrders.lastFinishedAt)}${ov.orders.ebayOrders.lastDetail ? ` · ${ov.orders.ebayOrders.lastDetail}` : ""}`}
+              </div>
+            )}
             {row.key === "orders" && ov?.orders.latestOrderAt && <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 4 }}>Jüngste Bestellung: {fmt(ov.orders.latestOrderAt)}</div>}
           </div>
         );

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8d6d8271-772e-408c-834d-2ede669a8abe",
+   "neue_gruppe": false,
+   "jobs": [
+    "b5504683-2b14-4901-9856-55a16182293f"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises her glowing blue tablet above her head and a ring of blue light pulses close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "aea7afe2-1436-401d-be07-ffd714b736ee",
+   "neue_gruppe": false,
+   "jobs": [
+    "14feeda1-f244-4b2f-9356-abbe83af9a64"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the blue glow flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "1f3bc1ff-5562-4acb-ad85-a41ce0541b97",
+   "neue_gruppe": false,
+   "jobs": [
+    "15751c96-8fd0-4309-b87f-4606b4771ef7"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: shuffles away from the camera with small careful steps, her hood bobbing, then returns to the starting pose",
+   "subject_description": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her"
+  }
+ }
+}

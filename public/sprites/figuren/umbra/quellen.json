@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2b78b804-30d4-4e8e-a2a8-b0832b84fbb7",
+   "neue_gruppe": false,
+   "jobs": [
+    "074b30d4-c786-48af-8da2-14f8609b6585"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a slow steady stride, the pistol held low, then returns to the starting pose",
+   "subject_description": "a hooded figure seen from directly behind: a black hood with a bird-like mask beak in profile, a tattered black coat, a pistol held at its side"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "5ba7acb6-9669-46a2-a942-beb28d01b7c2",
+   "neue_gruppe": false,
+   "jobs": [
+    "f2bd977b-f782-473f-9e9d-4e62810d9a5d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the tattered coat whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hooded figure seen from directly behind: a black hood with a bird-like mask beak in profile, a tattered black coat, a pistol held at its side"
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "e0bb5f9d-4710-4cb9-83fd-9b1c2885de10"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, the green glow steady, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hulking tree golem with a bark body, green moss and leaves on its shoulders and glowing green runes"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "ab963f51-e611-4465-ba59-b600082416a3"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, the green glow steady, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hulking tree golem with a bark body, green moss and leaves on its shoulders and glowing green runes"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "d63ed694-8db5-4422-9b26-8de4d2561b5c",
+   "neue_gruppe": false,
+   "jobs": [
+    "ccd2a053-fd7b-47e6-bfac-857167bd63a8"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle in heavy strides, the thick arms swinging slowly, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a hulking tree golem seen from directly behind: a broad bark back covered in green moss and leaves, thick arms"
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+   "neue_gruppe": false,
+   "jobs": [
+    "a726eef4-7d95-4d83-b05a-3cca3b91ecd6"
+   ],
+   "generationen": 1.0,
+   "action_description": "she takes one last desperate running stride, her legs give out, she slides along the ground in a cloud of dust and tumbles to a stop on her back, a small dark red scrape on her arm, lies still",
+   "subject_description": "a short brown-haired female runner in tight dark brown and grey scout armor with shoulder plates and boots"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+   "neue_gruppe": false,
+   "jobs": [
+    "f027c6a6-cd4e-43f1-80ea-04a55b803a4e"
+   ],
+   "generationen": 1.0,
+   "action_description": "she takes one last desperate running stride, her legs give out, she slides along the ground in a cloud of dust and tumbles to a stop on her back, a small dark red scrape on her arm, lies still",
+   "subject_description": "a short brown-haired female runner in tight dark brown and grey scout armor with shoulder plates and boots"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c76e5b7d-39e1-4398-af2d-b3feb736f6e2",
+   "neue_gruppe": false,
+   "jobs": [
+    "da40448f-75ef-491e-b981-2b367991ae58"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she takes one last desperate running stride away, her legs give out, she slides forward away from the camera in a cloud of dust and comes to a stop face down, lies still",
+   "subject_description": "a short brown-haired female runner seen from directly behind: short brown hair, tight dark brown and grey scout armor with a backpack plate and shoulder plates"
+  }
+ }
+}

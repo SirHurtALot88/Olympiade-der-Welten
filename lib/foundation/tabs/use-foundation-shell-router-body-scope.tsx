@@ -1,4 +1,5 @@
 "use client";
+import { pronomen } from "@/lib/text/pronomen";
 import { fordereOfficeReiterAn } from "@/lib/foundation/office-reiter-anfrage";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { getBelastungsPauseMatchdayId } from "@/lib/fatigue/fatigue-injury-service";
@@ -217,7 +218,7 @@ import {
   getScoutingWishlistSlotLimit,
   getTeamTransferWishlistEntries,
 } from "@/lib/scouting/scouting-wishlist-slots";
-import { shouldAutoOpenSeasonBriefing, type GameFlowView } from "@/lib/foundation/game-flow-controller";
+import { ersterSchrittNachTransfers, shouldAutoOpenSeasonBriefing, type GameFlowView } from "@/lib/foundation/game-flow-controller";
 import { formatGameFlowBlocker, formatGameFlowBlockerList } from "@/lib/foundation/game-flow-blocker-labels";
 import { holeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { ligaAufbauAktivitaetStatus } from "@/lib/foundation/takt-auswahl";
@@ -4661,8 +4662,11 @@ export function useFoundationShellRouterBodyScope({
         );
         return;
       }
+      const bauText = payload.summary.bauzeit
+        ? `${payload.summary.facility?.label ?? "Gebäude"}: Ausbau auf Stufe ${payload.summary.nextLevel} gestartet, fertig an ${payload.summary.bauzeit.fertigAnText} (${payload.summary.bauzeit.spieltage} ${payload.summary.bauzeit.spieltage === 1 ? "Spieltag" : "Spieltage"}). Bis dahin wirkt Stufe ${payload.summary.currentLevel} weiter · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)}.`
+        : null;
       setFacilityUpgradeSuccess(
-        `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
+        bauText ?? `${payload.summary.facility?.label ?? "Gebäude"} aktualisiert: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
         } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
           payload.summary.nextEffect ?? payload.summary.currentEffect,
@@ -4670,8 +4674,8 @@ export function useFoundationShellRouterBodyScope({
       );
       setFoundationActionFeedback({
         tone: "success",
-        title: payload.summary.action === "downgrade" ? "Gebäude gedowngradet" : "Gebäude aktualisiert",
-        detail: `${payload.summary.facility?.label ?? "Gebäude"}: Stufe ${payload.summary.currentLevel} → ${
+        title: payload.summary.action === "downgrade" ? "Gebäude gedowngradet" : payload.summary.bauzeit ? "Ausbau gestartet" : "Gebäude aktualisiert",
+        detail: bauText ?? `${payload.summary.facility?.label ?? "Gebäude"}: Stufe ${payload.summary.currentLevel} → ${
           payload.summary.nextLevel ?? payload.summary.currentLevel
         } · Kasse ${gebaeudeC(payload.summary.cashBefore)} → ${gebaeudeC(payload.summary.cashAfter)} · ${effektText(
           payload.summary.nextEffect ?? payload.summary.currentEffect,
@@ -7543,7 +7547,16 @@ export function useFoundationShellRouterBodyScope({
         // calling it with the current activeSaveId is a light, in-place refresh.
         await loadSave(activeSaveId);
         acknowledgeFlowStep("finalize_transfers");
-        navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
+        // Chris, 07.12.: nach den Transfers erst Gebaeude, dann Training, dann Taktik. `gameState` ist hier noch der
+        // Stand vor dem Finalisieren; `ersterSchrittNachTransfers` nimmt „finalisiert" an. Der Schritt gilt mit dem
+        // Hinspringen als gesehen, das naechste „Weiter" zeigt dann den folgenden. Nichts offen: wie bisher zur Taktik.
+        const folgeSchritt = ersterSchrittNachTransfers(gameState, teamId);
+        if (folgeSchritt) {
+          acknowledgeFlowStep(folgeSchritt.stepId);
+          navigateToGameFlowStep(folgeSchritt.targetView, folgeSchritt.teamId, folgeSchritt.targetPanel);
+        } else {
+          navigateToGameFlowStep("lineup", resolveLineupIssueTeamId(teamId));
+        }
       } catch (error) {
         console.error(error);
         setShowGameFlowPanel(true);
@@ -12373,7 +12386,10 @@ export function useFoundationShellRouterBodyScope({
                     ? ` · Buyout von ${formatTransfermarktCurrency(applied.waivedBuyout)} entfällt`
                   : ""
               }.`
-            : `${applied.playerName} erfüllt seinen Vertrag weiter — das kostet ihn Moral. Nächste Saison darf er erneut fragen.`,
+            : (() => {
+                const pr = pronomen(gameState.players.find((p) => p.id === playerId));
+                return `${applied.playerName} erfüllt ${pr.sein("en")} Vertrag weiter — das kostet ${pr.ihn} Moral. Nächste Saison darf ${pr.er} erneut fragen.`;
+              })(),
       });
 
       await loadSave(activeSaveId);

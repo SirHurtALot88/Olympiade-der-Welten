@@ -360,6 +360,8 @@ export interface OrderMeta {
   state: number | null;
   /** Versanddatum (Billbee ShippedAt), null = nicht versandt oder nicht geliefert. */
   shippedAt: Date | null;
+  /** Interne Billbee-ID der Bestellung (BillBeeOrderId), fuer Schreibzugriffe wie den Steuermodus; null = nicht geliefert. */
+  billbeeId?: string | null;
 }
 
 /** Datum aus einem Billbee-Feld (ISO-Text); ungueltig oder leer = null. */
@@ -379,7 +381,8 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const iso = typeof addr.CountryISO2 === "string" && addr.CountryISO2.trim() ? addr.CountryISO2.trim().toUpperCase() : null;
     const name = typeof addr.Country === "string" && addr.Country.trim() ? addr.Country.trim() : null;
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt) });
+    const bid = order.BillBeeOrderId ?? order.Id;
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null });
   }
   return out;
 }

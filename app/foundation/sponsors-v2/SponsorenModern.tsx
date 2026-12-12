@@ -7,6 +7,7 @@
  * Routen: `POST /api/sponsor/choose` (Vertragsart, Laufzeit, Farben) und `POST /api/sponsor/event` (Sponsorentermin).
  * Einheit C; Betraege gross je Saison, klein je Spieltag. Die Liga-Vergleich- und Rechenansicht liegen in `SponsorenLigaRechnung.tsx`.
  */
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
@@ -105,6 +106,7 @@ export default function SponsorenModern({
 
   return (
     <div className="bc so-seite" data-testid="sponsoren-modern">
+      <SeitenInfo seite="sponsoren" />
       <BcHero
         wappen={wappen}
         wappenAlt={teamName}
@@ -503,9 +505,6 @@ function AngeboteAnsicht({
               <small>mindestens 90 % des Grundbetrags, vor der Kaufphase</small>
             </div>
           </div>
-          <div className="so-hinweis">
-            <b>Drei Vertragsarten, eine Marke.</b> Alle zahlen bei Erwartungsrang fast dasselbe. Sie unterscheiden sich darin, wie stark jeder Tabellenplatz zählt: Fest ×0,5, Leistung ×1, Prämie ×1,5.
-          </div>
           <table className="so-mini" aria-label="Passung der Angebote">
             <thead>
               <tr>
@@ -524,9 +523,6 @@ function AngeboteAnsicht({
               ))}
             </tbody>
           </table>
-          <div className="so-hinweis">
-            Es gibt keine Seltenheitsstufen mehr. Die Passung (±5 %) hebt oder senkt den Grundbetrag leicht und stammt zu zwei Dritteln aus der Beliebtheit deines Kaders, zu einem Drittel aus der Treue zur Marke. Über die Liga ist sie neutral.
-          </div>
         </div>
       </section>
 
@@ -622,9 +618,6 @@ function AngeboteAnsicht({
               </button>
             ))}
           </div>
-          <p className="leise" style={{ margin: 0, fontSize: "0.9em" }}>
-            Vertragsart und Marke sind für die Laufzeit fest. Treuebonus +1 C im zweiten, +2 C im dritten Jahr. Der Erwartungsrang wird jede Saison neu gesetzt.
-          </p>
           <div className="so-kopfzeile">Farb-Partner: zwei aus vier</div>
           <div className="so-chips" role="group" aria-label="Farb-Partner">
             {SPONSOR_FARBEN.map((f) => (

@@ -83,6 +83,16 @@ export interface RennerArticle {
   snoozeUntil: string | null;
   /** „Gerade nachbestellt“ seit (ISO) oder null. */
   reorderedAt: string | null;
+  /** Set-Code und Seltenheit für die Anzeige (Seite „Heute“). */
+  setCode?: string | null;
+  /** Marktwert, letzter EK und aktueller VK (eBay bzw. Billbee) für die Karte; null = unbekannt. */
+  mw?: number | null;
+  ek?: number | null;
+  vk?: number | null;
+  /** Verkäufe je Monat, 12 Werte, ältester Monat zuerst (letzter Wert = laufender Monat). */
+  monate?: number[];
+  /** Bildkennung (`?v=`) oder null ohne Bild. */
+  bild?: string | null;
 }
 
 export interface CalendarItem {
@@ -137,6 +147,8 @@ export interface MorningInput {
   einkaufArtikelIds?: string[];
   /** Quellen, die nicht geladen werden konnten (der Rest des Berichts kommt trotzdem). */
   fehler?: string[];
+  /** Steuerart der Bestellungen ab 2027 (Kontrollliste vor dem Rechnungslauf); fehlt = nichts offen. */
+  steuerart?: { offen: number; fehler: number; abweichend: number } | null;
 }
 
 /** Kurzfassung des Einkauf-Radars für den Morgenbericht (nur wenn mindestens ein Renner leer ist). */
@@ -253,6 +265,19 @@ export function cleanDone(raw: unknown, today: string): DoneMap {
   return out;
 }
 
+/** Reihenfolge der Renner (Chris, 09.12.2026): Bestand 0 zuerst, dann die mit den meisten Verkäufen in 365 Tagen, dann nach Name. */
+export function rennerOrder(a: Pick<RennerArticle, "stock" | "units365" | "name">, b: Pick<RennerArticle, "stock" | "units365" | "name">): number {
+  return Number(b.stock <= 0) - Number(a.stock <= 0) || b.units365 - a.units365 || a.name.localeCompare(b.name, "de");
+}
+
+/** Renner für die Seite: wie im Bericht (aktiv, sichtbar, ab 4 Stück, Bestand höchstens 1, nicht zurückgestellt, nicht gerade nachbestellt), aber ohne die 7-Tage-Pause. */
+export function rennerFuerSeite(articles: RennerArticle[], nowMs: number): RennerArticle[] {
+  return articles
+    .filter((a) => a.active && !a.hidden && a.units365 >= RENNER_MIN_STUECK && a.stock <= RENNER_MAX_BESTAND)
+    .filter((a) => !(a.snoozeUntil && Date.parse(a.snoozeUntil) > nowMs) && !a.reorderedAt)
+    .sort(rennerOrder);
+}
+
 /** Renner ausverkauft: Bedingung und Pause je Artikel. */
 export function rennerEntries(articles: RennerArticle[], shown: Record<string, string>, today: string, now?: string): MorningEntry[] {
   // Zurückgestellt: genau wie die Sortiment-Seite gegen den Zeitpunkt prüfen (nicht gegen den UTC-Tag).
@@ -264,7 +289,7 @@ export function rennerEntries(articles: RennerArticle[], shown: Record<string, s
       const last = shown[a.id];
       return !last || daysBetween(last, today) >= RENNER_PAUSE_TAGE;
     })
-    .sort((a, b) => b.units365 - a.units365 || a.name.localeCompare(b.name, "de"))
+    .sort(rennerOrder)
     .map((a) => ({
       kind: "renner" as const,
       key: `renner:${a.id}`,
@@ -314,6 +339,11 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
     fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: KAMPAGNE_HREF });
   }
+  const sa = input.steuerart;
+  if (sa && sa.offen + sa.fehler + sa.abweichend > 0) {
+    const teile = [sa.offen ? `${sa.offen} offen` : "", sa.fehler ? `${sa.fehler} mit Fehler` : "", sa.abweichend ? `${sa.abweichend} abweichend` : ""].filter(Boolean).join(", ");
+    fresh.push({ kind: "steuer", key: "steuer:steuerart", title: `Steuerart der Bestellungen prüfen: ${teile}`, detail: "Vor dem Rechnungslauf in Billbee: Kontrollliste auf der Steuerseite.", href: "/steuer#steuerart" });
+  }
   for (const f of input.fehler ?? []) fresh.push({ kind: "fehler", key: `fehler:${f}`, title: `${f} konnte nicht geladen werden`, detail: "Der Rest des Berichts ist vollständig; morgen versucht LEC es wieder.", href: "/heute" });
 
   // Einmalige Einträge behalten ihren ersten Tag; offene aus früheren Berichten bleiben bis zum Abhaken (höchstens bis `until`).
@@ -361,6 +391,7 @@ export function summarize(entries: MorningEntry[], today: string): string {
   if (tests) parts.push(`${tests} ${tests === 1 ? "Test" : "Tests"} fertig`);
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
+  if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");
   if (n("fehler")) parts.push("Daten teils nicht geladen");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
 }

@@ -1,5 +1,13 @@
 import type { GameFlowStep } from "@/lib/foundation/game-flow-controller";
 
+/**
+ * Die zwei empfohlenen Schritte nach „Transfers finalisiert" (Gebaeude, Training). Sie gehen der
+ * Taktik voraus, schlagen aber nie einen frueheren Pflichtschritt (z. B. fehlendes Training).
+ */
+export const POST_TRANSFER_FACILITIES_STEP_ID = "facilities_after_transfers";
+export const POST_TRANSFER_TRAINING_STEP_ID = "training_after_transfers";
+const POST_TRANSFER_STEP_IDS = new Set<string>([POST_TRANSFER_FACILITIES_STEP_ID, POST_TRANSFER_TRAINING_STEP_ID]);
+
 const POST_MATCHDAY_ACK_STEP_IDS = ["review_matchday_results", "open_season_standings"] as const;
 
 /**
@@ -14,6 +22,10 @@ const VIEW_ONLY_ACKNOWLEDGEABLE_STEP_IDS = new Set<string>([
   "scouting_facilities",
   "review_matchday_results",
   "open_season_standings",
+  // Empfohlene Schritte nach den Transfers: Anschauen genuegt. Auch ueber die Anschau-Liste, weil die
+  // Oberflaeche sie beim Finalisieren quittiert, wenn der Spielstand sie noch als erledigt fuehrt.
+  POST_TRANSFER_FACILITIES_STEP_ID,
+  POST_TRANSFER_TRAINING_STEP_ID,
 ]);
 
 /**
@@ -92,6 +104,18 @@ export function resolveGameFlowActionStep(
 
   if (postMatchdayAckDone && facilitiesPending) {
     return facilitiesOptional;
+  }
+
+  // In Schrittfolge-Reihenfolge: steht ein empfohlener Nach-Transfer-Schritt VOR jedem handlungsfaehigen
+  // Pflichtschritt (Taktik, Formkarten ...), fuehrt er das „Weiter". Ein frueherer Pflichtschritt
+  // (z. B. Training fehlt) bleibt vorn.
+  const ersterOffener = actionableSteps.find(
+    (step) =>
+      (POST_TRANSFER_STEP_IDS.has(step.stepId) && step.status === "optional") ||
+      (isReadyLike(step) && step.status !== "blocked" && step.stepId !== "advance_to_next_matchday"),
+  );
+  if (ersterOffener && POST_TRANSFER_STEP_IDS.has(ersterOffener.stepId)) {
+    return ersterOffener;
   }
 
   const advanceStep = readyLike.find((step) => step.stepId === "advance_to_next_matchday");

@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+   "neue_gruppe": false,
+   "jobs": [
+    "25afa316-2301-4050-9d71-44065decf861"
+   ],
+   "generationen": 1.0,
+   "action_description": "it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it rolls onto its back with the legs curled up, a pale ghostly wisp rising from the body, lies still",
+   "subject_description": "a slender brown praying mantis standing on four thin legs with folded spiked forelegs, a triangular head and long thin antennae"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+   "neue_gruppe": false,
+   "jobs": [
+    "32ca55e2-e6fa-4aa8-8513-7e2493494ed7"
+   ],
+   "generationen": 2.0,
+   "action_description": "it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it rolls onto its back with the legs curled up, a pale ghostly wisp rising from the body, lies still",
+   "subject_description": "a slender brown praying mantis standing on four thin legs with folded spiked forelegs, a triangular head and long thin antennae"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "5e0c2073-b97f-4ebd-aa9c-4f1f0bd8bcfe",
+   "neue_gruppe": false,
+   "jobs": [
+    "fcc42dca-8510-4a12-b148-0353cb4c8acc"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: it rears up with its spiked forelegs raised, trembles, then the thin legs fold under it one by one and it sinks away from the camera onto its belly, a pale ghostly wisp rising from the body, lies still",
+   "subject_description": "a slender brown praying mantis seen from directly behind: a long segmented body, folded wings on its back, four thin legs, long antennae"
+  }
+ }
+}

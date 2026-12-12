@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0fb2d909-14bd-46e4-a424-65384f805ff8",
+   "neue_gruppe": false,
+   "jobs": [
+    "6c3fbda5-41db-430e-a0d3-a91274c1b994"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a small glowing blue butterfly flutters up from her palm in a ring of pale blue sparks close above her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a young woman seen from directly behind: brown hair in a bun, translucent pale blue fairy wings on her back, a black bodysuit"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9c47fec1-9e0d-4e95-8cb9-2d9db2ef84b3",
+   "neue_gruppe": false,
+   "jobs": [
+    "9d9bcd1e-feb8-4635-accb-2728c1a1ee34"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her fairy wings flutter and go still, the blue glow fades, she falls forward away from the camera, face down, lies still",
+   "subject_description": "a young woman seen from directly behind: brown hair in a bun, translucent pale blue fairy wings on her back, a black bodysuit"
+  }
+ }
+}

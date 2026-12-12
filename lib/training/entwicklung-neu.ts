@@ -14,7 +14,7 @@
  * `setzeEntwicklungsParameterFuerMessung` (`scripts/miss-entwicklung.ts`); die Umgebung wird im Spiel nie gelesen.
  */
 
-import { entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
+import { entwicklungTempoNeu3Fuer, entwicklungVerteilungFuer, type EntwicklungsRegelQuelle } from "@/lib/resolve/entwicklung-regel";
 
 export type EntwicklungsParameter = {
   /** Gewichte Training / Leistung (Chris, 22.11.: 60 / 40) und fuer Spieler mit dem Merkmal Diligent (75 / 25). */
@@ -121,8 +121,26 @@ export const ENTWICKLUNGS_PARAMETER_NEU2: EntwicklungsParameter = {
   negativSaisonGrenze: 60,
 };
 
+/**
+ * Stempel "neu3" (Vorgabe seit 07.12.): dieselbe Form wie "neu2", aber TRAINING UND ABBAU mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3`;
+ * Leistung und Schwung bleiben beim Tempo von "neu2". Chris 07.12.: „wir hatten doch erst sowas wie 7-10 attributspunkte und jetzt wären ein paar
+ * mehr ok weil die season länger ist" (Ziel: Toptalent mit hartem Training etwa 10 bis 13 Attributpunkte je Saison) und „der durchschnitt der
+ * liga nach abzügen [soll] auch immer bei -1 bis +1 liegen". Ein gemeinsames Tempo 2,0 stauchte die Gesamtwert-Baender (60 % „gleich", 1 %
+ * „deutlich schlechter"), weil die Leistung die Streuung traegt; deshalb bleibt sie stehen. Chris 07.12. (Entscheidung): „dann mach 1,5 tempo,
+ * zur not können wir flat oder % vom MW noch anpassen". Training minus Abbau eines Toptalents mit hartem Training: etwa 7 je Tempo-Einheit.
+ * Messung: docs/design/entwicklung-balance-22-11.md Abschnitt 10.
+ */
+export const ENTWICKLUNGS_TEMPO_NEU3 = 1.5;
+
+export const ENTWICKLUNGS_PARAMETER_NEU3: EntwicklungsParameter = {
+  ...ENTWICKLUNGS_PARAMETER_NEU2,
+  trainingsSkala: ENTWICKLUNGS_PARAMETER_STANDARD.trainingsSkala * ENTWICKLUNGS_TEMPO_NEU3 * 1.25,
+  abbauSkala: ENTWICKLUNGS_PARAMETER_STANDARD.abbauSkala * ENTWICKLUNGS_TEMPO_NEU3,
+};
+
 let parameterCache: EntwicklungsParameter | null = null;
 let parameterNeu2Cache: EntwicklungsParameter | null = null;
+let parameterNeu3Cache: EntwicklungsParameter | null = null;
 let messUeberschreibung: Partial<EntwicklungsParameter> = {};
 
 /**
@@ -133,6 +151,7 @@ export function setzeEntwicklungsParameterFuerMessung(ueberschreibung: Partial<E
   messUeberschreibung = ueberschreibung ?? {};
   parameterCache = null;
   parameterNeu2Cache = null;
+  parameterNeu3Cache = null;
 }
 
 export function entwicklungsParameter(): EntwicklungsParameter {
@@ -144,6 +163,10 @@ export function entwicklungsParameter(): EntwicklungsParameter {
 /** Die Parameter der Saison: Stempel "neu2" (Verteilung, 23.11.) rechnet mit `ENTWICKLUNGS_PARAMETER_NEU2`, "neu" mit dem Stand vom 22.11. */
 export function entwicklungsParameterFuer(gameState: EntwicklungsRegelQuelle): EntwicklungsParameter {
   if (!entwicklungVerteilungFuer(gameState)) return entwicklungsParameter();
+  if (entwicklungTempoNeu3Fuer(gameState)) {
+    if (!parameterNeu3Cache) parameterNeu3Cache = { ...ENTWICKLUNGS_PARAMETER_NEU3, ...messUeberschreibung };
+    return parameterNeu3Cache;
+  }
   if (!parameterNeu2Cache) parameterNeu2Cache = { ...ENTWICKLUNGS_PARAMETER_NEU2, ...messUeberschreibung };
   return parameterNeu2Cache;
 }

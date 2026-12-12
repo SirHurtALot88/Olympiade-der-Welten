@@ -486,6 +486,7 @@
       if(patzer){
         naechster.reserve=Math.max(0,naechster.reserve-12);
         u.gestolpert++;
+        staffelFehlwechselAnzeige.add(naechster);   // nur Anzeige (Taumel-Pose statt Anlaufen), s. staffelAnzeigeBewegung
         schwebe({...laeuferSchwebeXY(u,-20),txt:"Wechsel verpatzt",life:1.2,crit:true,_laeufer:u.id});
         // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): eine verpatzte
         // Uebergabe ist der Staffel-Moment schlechthin (die "Fumble"-Entsprechung) --
@@ -586,6 +587,12 @@
       M.zurueck(g);
       return erg;
     },
+    // BLICK UND GANG (07.12.): je Laeufer die gezeichnete Richtung (blickAus-Schluessel 0 hinten, 1 links,
+    // 2 vorn, 3 rechts), ob er laeuft, ob er taumelt, und der Bildschirmpunkt -- dieselbe Quelle wie die
+    // Zeichnung (staffelAnzeigeBewegung, laeuferXY). Reine Anzeige-Sonde.
+    staffelBlickProbe:()=>BA().staffel?LAEUFER.map(u=>{ const b=staffelAnzeigeBewegung(u), p=laeuferXY(u);
+      return {n:u.n,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,fertig:u.fertig!=null,stolper:u.stolper>0,
+        anteil:+ovalAnteil(u).toFixed(4),x:Math.round(p.x),y:Math.round(p.y),r:b.r,laeuft:b.laeuft,sturz:b.sturz}; }):null,
     staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
       fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
     // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster

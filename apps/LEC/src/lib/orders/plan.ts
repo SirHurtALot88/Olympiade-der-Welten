@@ -127,6 +127,13 @@ export interface EinkaufGegenPlan {
   planPurchase: number;
   /** Einkauf, der bis Monatsende noch drin ist, damit der Monat den Plan-Gewinn hält; negativ = schon drüber. */
   frei: number | null;
+  /** Plan-Einkauf anteilig bis heute. */
+  planPurchaseToDate: number;
+  /**
+   * Bis heute noch frei (Chris 08.12.2026: „bis auf den aktuellen Tag runterbrechen“): Plan-Einkauf bis heute − Einkauf ± was Umsatz und Kosten
+   * bis heute gegen den Plan liegen. Gleich `frei` minus dem Plan-Einkauf der restlichen Tage; negativ = heute schon über dem Plan.
+   */
+  freiHeute: number | null;
 }
 
 export function einkaufGegenPlan(
@@ -153,6 +160,8 @@ export function einkaufGegenPlan(
     gap: profit !== null ? profit - planProfit : null,
     planPurchase: plan.purchase,
     frei: op !== null ? plan.purchase - spent + (op - planOp) : null,
+    planPurchaseToDate: plan.purchase * plan.share,
+    freiHeute: op !== null ? plan.purchase * plan.share - spent + (op - planOp) : null,
   };
 }
 

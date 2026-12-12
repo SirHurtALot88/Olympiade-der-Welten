@@ -17,6 +17,7 @@ import {
   type OfficialDisciplineWeightId,
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
+import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import { calculateFormMoralSignal, FORM_MORAL_STANDARD_DOSIS_PCT } from "@/lib/morale/form-moral-modifikator";
 import {
   MORAL_SKALA_FAKTOR,
@@ -146,8 +147,13 @@ export type TrainingZeile = {
   potenzial: number | null;
   /** Potenzial minus Gesamtwert (Luft nach oben), `null` ohne Potenzial. */
   potenzialRest: number | null;
-  /** Netto-Zuwachs bis Saisonende laut Engine (Setpoints). */
+  /**
+   * Netto bis Saisonende: Training + Leistung (Erwartung) - Abbau, Spieltag fuer Spieltag mit Ziel-Disziplin und Modus, also dieselbe
+   * Rechnung wie die Buchung (`prognostiziereSaisonEntwicklung`, 07.12.). Vorher die Saisonend-Rechnung nach Klassenprofil.
+   */
   netto: number;
+  /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
+  nettoTeile: NettoTeile | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
   transparenz: SpieltagsTransparenz | null;
   wunsch: PlayerTrainingMode | null;
@@ -166,6 +172,15 @@ export type TrainingZeile = {
   form: number | null;
   rasse: string;
   traits: string[];
+};
+
+export type NettoTeile = {
+  training: number;
+  leistung: number;
+  abbau: number;
+  /** Faktor der Wunsch-Passung auf das Trainingsbudget (1 ohne Wunsch) und Abschlag der Ueberlastung (<= 0), aus der Trainingsguete. */
+  wunschFaktor: number;
+  belastung: number;
 };
 
 export type WunschDaten = {
@@ -205,6 +220,10 @@ export function baueTrainingZeilen(input: {
   return input.rows.map((row) => {
     const player: Player | undefined = spieler.get(row.player.id);
     const bestimmt = player ? bestimmeTrainingsZiel(kontext, player) : null;
+    const saison =
+      player && bestimmt
+        ? prognostiziereSaisonEntwicklung({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })
+        : null;
     const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel) : [];
     const verletzt = ausfall.has(row.player.id);
     const gesamt = row.developmentStars.currentAbilityRating;
@@ -241,7 +260,16 @@ export function baueTrainingZeilen(input: {
       gesamt,
       potenzial,
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
-      netto: row.organicForecast.netSetpoints,
+      netto: saison ? Number(saison.nettoSumme.toFixed(2)) : row.organicForecast.netSetpoints,
+      nettoTeile: saison
+        ? {
+            training: saison.trainingSumme,
+            leistung: saison.leistungSumme,
+            abbau: saison.abbauSumme,
+            wunschFaktor: saison.guete?.passungFaktor ?? 1,
+            belastung: saison.guete?.belastung ?? 0,
+          }
+        : null,
       transparenz:
         player && bestimmt && !verletzt
           ? (berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })?.transparenz ?? null)
@@ -761,7 +789,7 @@ export function baueLegende(): LegendeEintrag[] {
     {
       id: "intensitaet",
       titel: "Intensität",
-      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} SP Grundbudget je Spieltag (vor Potenzial, Trait, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht.`,
+      text: `Leicht ${zahlDe(lL!.sp, 3)}, Mittel ${zahlDe(lM!.sp, 3)}, Hart ${zahlDe(lH!.sp, 3)} SP Grundbudget je Spieltag (vor Potenzial, Trait, Gebäude). Belastung je Training: +${lL!.last} / +${lM!.last} / +${lH!.last}; ab ${UEBERLASTUNG_SCHWELLE} überlastet, das drückt die Form leicht. Ein Intensitätswunsch ändert das Training nur um ×1,05 (erfüllt) / ×0,97 / ×0,92, die Reihenfolge Leicht < Mittel < Hart bleibt; er wirkt über Moral und Team-Stimmung.`,
     },
   ];
 }

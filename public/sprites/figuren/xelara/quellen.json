@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "994e6b3b-e2de-4b29-a28a-4720a60f748e",
+   "neue_gruppe": false,
+   "jobs": [
+    "fa99bb7c-66dd-4cd1-bac4-782280d26d3d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a slow gliding stride, the long black coat swaying, then returns to the starting pose",
+   "subject_description": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat"
+  },
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "0021813f-67b3-485a-b80e-8f6aa270f1fe",
+   "neue_gruppe": false,
+   "jobs": [
+    "ff248e00-3470-4ed7-9b3b-050254f34a7e"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one thin hand above its head and a ring of pale light pulses close around it toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e3223a2b-a685-43ae-9d65-12b14a1a2810",
+   "neue_gruppe": false,
+   "jobs": [
+    "a9ac771f-4a4b-4502-a38f-3ce71b48482d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the long black coat whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a tall pale grey alien seen from directly behind: a smooth round grey head, a long black coat"
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "c3591e41-d094-4b7b-b163-62d44fb5600d",
+   "neue_gruppe": false,
+   "jobs": [
+    "b9c05a33-5676-498e-ad59-be43e8d1eba9"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises both arms and brings them down in a heavy overhead smash toward an unseen target beyond it at the top of the picture, a few green sparks close around it, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a hulking bony green monster seen from directly behind: two curved horns on a dark skull, a ribbed bony back with glowing green spots, long thin arms"
+  }
+ }
+}

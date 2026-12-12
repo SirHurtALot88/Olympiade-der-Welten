@@ -15,22 +15,34 @@
  *   "neu2"  Entwicklung mit Verteilung 10/20/40/20/10 (Chris, 23.11.): wie "neu", dazu eine Trainingsguete je Spieler (Passung der Intensitaet,
  *           Vorlieben, Wunsch, Fokus, Belastung) und Entfaltung je Saison, die die Gesamtwert-Aenderung (OVR) spreizt
  *           (docs/design/entwicklung-balance-22-11.md, Abschnitt "Verteilung 10/20/40/20/10")
+ *   "neu3"  VORGABE seit 07.12.: wie "neu2", aber Training und Abbau mit dem kleineren Tempo `ENTWICKLUNGS_TEMPO_NEU3` (1,5), Leistung und
+ *           Schwung wie "neu2" (Chris 07.12.: „wir hatten doch erst
+ *           sowas wie 7-10 attributspunkte" und „der durchschnitt der liga nach abzügen [soll] auch immer bei -1 bis +1 liegen! wähle eine
+ *           enstprechende trainingsgeschwindigkeit die das gewährleistet"). Die Eignung bleibt ein Rang gegen ALLE Spieler (Option c);
+ *           Kalibrierung und Messtabelle: docs/design/entwicklung-balance-22-11.md Abschnitt 10.
  *   "alt"   Stand vor dem 22.11.
  *
  * BESTEHENDE SAVES: ohne Stempel (oder mit dem Stempel einer anderen Saison) gilt "alt"; die Lade-Migration
  * (`stempleEntwicklungsRegelNachLaden`, save-repository.ts) schreibt fuer die laufende Saison "alt" fest, ab dem naechsten
  * Saisonwechsel gilt der Schalter. Kein Prozesszustand: jeder Rechenweg liest den Stempel des Spielstands, den er rechnet.
  *
+ * SAISON OHNE GEBUCHTE ENTWICKLUNG (07.12.): steht die laufende Saison auf "neu2" oder "neu3", ist aber noch KEIN Spieltag gewertet und
+ * keine Entwicklung gebucht (kein Trainingsverlauf, kein Progressions-Ereignis der Saison), stempelt die Lade-Migration sie auf den Wert des
+ * Schalters um (`stempleEntwicklungsRegelNachLaden`). Damit gilt die neue Fassung ab dem naechsten gespielten Spieltag, ohne dass eine gebuchte
+ * Entwicklung anders gerechnet wird; sobald der erste Spieltag gebucht ist, bleibt die Saison, wie sie ist. Nur zwischen "neu2" und "neu3".
+ *
  * SCHALTER `OLY_ENTWICKLUNG` (nur Server, deploy/hetzner/docker-compose.yml):
- *   nicht gesetzt | "neu2" | "an" neue Saisons bekommen "neu2" (Standard, seit 23.11.)
- *   "neu"                          Rueckweg auf die Fassung vom 22.11. (Runde 2 ohne Verteilung)
- *   "alt" | "aus" | "0"            Rueckweg: neue Saisons bekommen "alt"; gestempelte Saisons rechnen weiter wie gestempelt
+ *   nicht gesetzt | "neu3" | "an"   neue Saisons bekommen "neu3" (Standard seit 07.12.); eine noch ungespielte Saison mit "neu2" ebenfalls
+ *   "neu2"                          Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); eine noch ungespielte "neu3"-Saison wird wieder "neu2"
+ *   "neu"                           Rueckweg auf die Fassung vom 22.11. (Runde 2 ohne Verteilung), nur neue Saisons
+ *   "alt" | "aus" | "0"             Rueckweg: neue Saisons bekommen "alt"; gestempelte Saisons rechnen weiter wie gestempelt
  *   (`OLY_TRAINING_JE_SPIELTAG=aus` wirkt wie `OLY_ENTWICKLUNG=alt`, solange `OLY_ENTWICKLUNG` nicht gesetzt ist)
+ *   Eine eigene Notbremse mitten in einer gespielten Saison gibt es nicht (wie bisher): eine gebuchte Saison rechnet zu Ende wie gestempelt.
  * Nur Battle-Spielstaende bekommen einen Stempel; der Manager-Modus bleibt "alt".
  */
-import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, SeasonState } from "@/lib/data/olyDataTypes";
 
-export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2";
+export type EntwicklungsRegelVersion = "alt" | "neu" | "neu2" | "neu3";
 
 export type EntwicklungsRegelStempel = { seasonId: string; regel: EntwicklungsRegelVersion };
 
@@ -40,8 +52,13 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
   if (w === "alt" || w === "aus" || w === "0" || w === "false" || w === "nein" || w === "off") return "alt";
   // "neu" = die Fassung vom 22.11. (Rueckweg von "neu2" auf den Stand davor); alles andere (an, neu2, ...) = die aktuelle Fassung.
   if (w === "neu" || w === "v2") return "neu";
-  return "neu2";
+  // Rueckweg auf die Fassung vom 23.11. (Tempo 3,9); alles andere (an, neu3, ...) = die aktuelle Fassung "neu3" (07.12.).
+  if (w === "neu2") return "neu2";
+  return ENTWICKLUNGS_REGEL_VORGABE;
 }
+
+/** Die aktuelle Fassung fuer neue Saisons (seit 07.12.: "neu3", kleineres Tempo, Liga-Mittel der Eignung -1..+1). */
+export const ENTWICKLUNGS_REGEL_VORGABE: EntwicklungsRegelVersion = "neu3";
 
 /**
  * Nur Server-Variable: der Stempel wird auf dem Server gesetzt, der Browser liest ihn aus dem Spielstand.
@@ -51,7 +68,7 @@ function leseSchalter(wert: string | undefined): EntwicklungsRegelVersion | null
 export function entwicklungsRegelSchalter(): EntwicklungsRegelVersion {
   const ausdruecklich = leseSchalter(process.env.OLY_ENTWICKLUNG);
   if (ausdruecklich) return ausdruecklich;
-  return leseSchalter(process.env.OLY_TRAINING_JE_SPIELTAG) === "alt" ? "alt" : "neu2";
+  return leseSchalter(process.env.OLY_TRAINING_JE_SPIELTAG) === "alt" ? "alt" : ENTWICKLUNGS_REGEL_VORGABE;
 }
 
 export type EntwicklungsRegelQuelle =
@@ -85,14 +102,50 @@ export function stempleEntwicklungsRegelBeimAnlegen(gameState: GameState): GameS
   return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: entwicklungsRegelFuerNeueSaison(seasonId) } };
 }
 
+/** Fassungen, zwischen denen eine noch ungespielte Saison beim Laden umgestempelt werden darf (dieselbe Form, nur das Tempo). */
+const UMSTEMPELBAR: ReadonlySet<EntwicklungsRegelVersion> = new Set(["neu2", "neu3"]);
+
+type LadeQuelle = NonNullable<EntwicklungsRegelQuelle> &
+  Pick<GameState, "seasonState"> & {
+    players?: ReadonlyArray<Pick<Player, "seasonTrainingAccumulator">> | null;
+    matchdayState?: Pick<GameState["matchdayState"], "matchdayId" | "status" | "resolvedFixtureIds"> | null;
+    playerProgressionEvents?: ReadonlyArray<{ seasonId?: string | null }> | null;
+    season?: { id?: string; matchdayIds?: readonly string[] } | null;
+  };
+
+/**
+ * Ist in der laufenden Saison noch NICHTS gebucht, was die Entwicklungsregel rechnet? Streng: Spieltag-Zustand auf dem ersten Spieltag der
+ * Saison und ungewertet, kein Trainingsverlauf eines Spielers fuer diese Saison (auch kein offener D1-Teil), kein Progressions-Ereignis der
+ * Saison. Fehlt eine dieser Angaben (Teilstand, Test), gilt die Saison als gespielt -- im Zweifel bleibt der Stempel.
+ */
+export function saisonOhneGebuchteEntwicklung(gameState: LadeQuelle, seasonId: string): boolean {
+  const players = gameState.players;
+  const md = gameState.matchdayState;
+  const ersterSpieltag = gameState.season?.matchdayIds?.[0];
+  if (!players || !md || !ersterSpieltag) return false;
+  if (md.matchdayId !== ersterSpieltag || md.status === "resolved" || (md.resolvedFixtureIds?.length ?? 0) > 0) return false;
+  for (const player of players) {
+    const akku = player.seasonTrainingAccumulator;
+    if (akku && akku.seasonId === seasonId && ((akku.verlauf?.length ?? 0) > 0 || (akku.matchdaysCounted ?? 0) > 0)) return false;
+  }
+  return !(gameState.playerProgressionEvents ?? []).some((e) => e?.seasonId === seasonId);
+}
+
 /**
  * LADE-MIGRATION: ein Battle-Spielstand ohne gueltigen Stempel der laufenden Saison bekommt "alt" -- die Saison rechnet
- * zu Ende wie gespielt, ab dem naechsten Saisonwechsel gilt der Schalter. Rein und idempotent.
+ * zu Ende wie gespielt, ab dem naechsten Saisonwechsel gilt der Schalter. Steht die Saison auf "neu2" oder "neu3", ist aber noch nichts
+ * gebucht (`saisonOhneGebuchteEntwicklung`), gilt der Schalter schon fuer diese Saison (ab dem naechsten gespielten Spieltag). Rein und idempotent.
  */
-export function stempleEntwicklungsRegelNachLaden<T extends NonNullable<EntwicklungsRegelQuelle> & Pick<GameState, "seasonState">>(gameState: T): T {
+export function stempleEntwicklungsRegelNachLaden<T extends LadeQuelle>(gameState: T, schalter: EntwicklungsRegelVersion = entwicklungsRegelSchalter()): T {
   if (!gameState?.seasonState || !istBattle(gameState)) return gameState;
   const seasonId = gameState.seasonState.seasonId;
-  if (!seasonId || gameState.seasonState.entwicklungsRegel?.seasonId === seasonId) return gameState;
+  if (!seasonId) return gameState;
+  const stempel = gameState.seasonState.entwicklungsRegel;
+  if (stempel?.seasonId === seasonId) {
+    if (stempel.regel === schalter || !UMSTEMPELBAR.has(stempel.regel) || !UMSTEMPELBAR.has(schalter)) return gameState;
+    if (!saisonOhneGebuchteEntwicklung(gameState, seasonId)) return gameState;
+    return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: schalter } } };
+  }
   return { ...gameState, seasonState: { ...gameState.seasonState, entwicklungsRegel: { seasonId, regel: "alt" as const } } };
 }
 
@@ -107,10 +160,16 @@ export function entwicklungsRegelFuer(gameState: EntwicklungsRegelQuelle): Entwi
 /** Kurzform fuer die Rechenwege: gilt in dieser Saison die neue Entwicklungsregel (je Spieltag, 60/40; "neu" und "neu2")? Ohne Spielstand: nein. */
 export function entwicklungNeuFuer(gameState: EntwicklungsRegelQuelle): boolean {
   const regel = entwicklungsRegelFuer(gameState);
-  return regel === "neu" || regel === "neu2";
+  return regel === "neu" || regel === "neu2" || regel === "neu3";
 }
 
-/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Nur bei Stempel "neu2". */
+/** Gilt in dieser Saison die Verteilungs-Fassung (Chris, 23.11.: 10/20/40/20/10)? Bei Stempel "neu2" und "neu3" (kleineres Tempo). */
 export function entwicklungVerteilungFuer(gameState: EntwicklungsRegelQuelle): boolean {
-  return entwicklungsRegelFuer(gameState) === "neu2";
+  const regel = entwicklungsRegelFuer(gameState);
+  return regel === "neu2" || regel === "neu3";
+}
+
+/** Nur "neu3" (Vorgabe seit 07.12.): die Fassung mit dem kleineren Tempo. */
+export function entwicklungTempoNeu3Fuer(gameState: EntwicklungsRegelQuelle): boolean {
+  return entwicklungsRegelFuer(gameState) === "neu3";
 }

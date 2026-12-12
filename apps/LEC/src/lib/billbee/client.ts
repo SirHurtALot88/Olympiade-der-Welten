@@ -107,8 +107,8 @@ export class BillbeeClient {
     }
   }
 
-  /** Schreibende Aufrufe (POST/DELETE) ohne Wiederholung: ein doppeltes Anlegen waere schlimmer als ein Fehler. Antwort als JSON, bei leerem Body null. */
-  async send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T | null> {
+  /** Schreibende Aufrufe (POST/PUT/PATCH/DELETE) ohne Wiederholung: ein doppeltes Anlegen waere schlimmer als ein Fehler. Antwort als JSON, bei leerem Body null. */
+  async send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T | null> {
     const url = new URL(this.config.baseUrl.replace(/\/$/, "") + path);
     const wait = this.last + this.minGapMs - Date.now();
     if (wait > 0) await this.sleep(wait);

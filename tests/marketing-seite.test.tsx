@@ -6,6 +6,7 @@
  *  - je Spieler die Zerlegung in drei Schritten, drei Reiter rechts, sortierbare Spalten
  *  - die Ansicht ist erreichbar (Routing-Liste, Navigation, Router) und lesend
  */
+import { SEITEN_INFO } from "@/lib/foundation/seiten-info";
 import { readFileSync } from "node:fs";
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -65,7 +66,7 @@ describe("Marketing-Seite", () => {
 
   it("die drei Schritte, die drei Reiter und die sortierbaren Spaltenkoepfe stehen da", () => {
     const html = render(gs, A);
-    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Marketability", "Werbegeld", "ans Team", "an ihn"]) expect(html).toContain(t);
+    for (const t of ["1 · Reichweite", "2 · Passung zu den Fans", "3 · Team-Anteil", "Marketability", "Werbegeld", "ans Team", "an Spieler"]) expect(html).toContain(t);
     for (const t of ["Fanprofil", "Spieler", "Verlauf"]) expect(html).toContain(t);
     expect(html.match(/aria-sort=/g)!.length).toBeGreaterThanOrEqual(8);
     expect(html).toContain("Dein Kader: wer wirbt, und warum?");
@@ -90,7 +91,8 @@ describe("Marketing-Seite", () => {
 
   it("Reiter Verlauf zeigt die Regel und mindestens die Startzeile", () => {
     const html = render(gs, A, "verlauf");
-    expect(html).toContain("Die Regel");
+    // Die Regel steht seit 07.12. im Infofenster (lib/foundation/seiten-info.ts), nicht mehr dauerhaft auf der Seite.
+    expect(SEITEN_INFO.marketing.abschnitte.map((a) => a.titel)).toContain("Die Regel");
     expect(html).toMatch(/S\d+/);
   });
 

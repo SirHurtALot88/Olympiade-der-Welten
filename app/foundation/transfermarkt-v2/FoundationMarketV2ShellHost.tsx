@@ -31,6 +31,7 @@ import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-servic
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { useMemo } from "react";
+import { ligaStufenSchwellenFuerMarkt } from "@/lib/foundation/stufen-farbe";
 import { useMarketV2Derivations } from "@/lib/foundation/tabs/use-market-v2-derivations";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 
@@ -208,6 +209,11 @@ export default function FoundationMarketV2ShellHost({
     [gameState, activeSaveId],
   );
 
+  const stufenSchwellen = useMemo(
+    () => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)),
+    [gameState.players, gameState.disciplines],
+  );
+
   return (
     <FoundationTransfermarktV2Panel
       active
@@ -246,6 +252,7 @@ export default function FoundationMarketV2ShellHost({
         leagueTeamCount: gameState.teams.length,
         leagueTeamIds,
         nebelAus: isScoutingNebelAus(gameState),
+        stufenSchwellen,
         ligaDraftLaeuft: ligaDraftDieserSaison(gameState)?.status === "laeuft",
         injuredPlayerIds,
         disziplinBedarf,

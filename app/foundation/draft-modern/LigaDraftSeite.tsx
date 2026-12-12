@@ -12,6 +12,7 @@
  * Sie erscheint in der Foundation-Shell an der Stelle des Schildes „Liga wird erstellt …“, sobald ein Draft-Zustand
  * existiert (Standard seit der Abnahme 19.11.; `OLY_LIGA_DRAFT_MODUS=block` ist der Rueckweg auf den alten Hintergrund-Draft).
  */
+import { ligaStufenSchwellenFuerMarkt } from "@/lib/foundation/stufen-farbe";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
 
@@ -155,6 +156,10 @@ export default function LigaDraftSeite({
   });
 
   const gepickt = useMemo(() => new Set((ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.playerId).map((e) => e.playerId as string)), [ansicht?.verlauf]);
+  const stufenSchwellen = useMemo(
+    () => ligaStufenSchwellenFuerMarkt(gameState.players, gameState.disciplines.map((d) => d.id)),
+    [gameState.players, gameState.disciplines],
+  );
   const alleZeilen = useMemo<DraftZeile[]>(() => feed.items.map((item) => ({ item, sicht: baueSpielerSicht(item, { nebelAus }) })), [feed.items, nebelAus]);
   const zeilen = useMemo(() => alleZeilen.filter((z) => !gepickt.has(z.item.playerId)), [alleZeilen, gepickt]);
   const zeilenById = useMemo(() => new Map(alleZeilen.map((z) => [z.item.playerId, z])), [alleZeilen]);
@@ -225,6 +230,7 @@ export default function LigaDraftSeite({
         feedBusy: feed.busy,
         feedFehler: feed.fehler,
         nebelAus,
+        stufenSchwellen,
         disziplin,
         setDisziplin,
         wappen: (id) => {

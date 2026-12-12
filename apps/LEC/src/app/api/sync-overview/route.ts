@@ -19,7 +19,7 @@ export async function GET() {
   const latestOrder = await prisma.shopOrder.findFirst({ orderBy: { placedAt: "desc" }, select: { placedAt: true } });
   return NextResponse.json({
     configured: billbee.configured,
-    orders: { ...orders, latestOrderAt: latestOrder?.placedAt.toISOString() ?? null },
+    orders: { ...orders, latestOrderAt: latestOrder?.placedAt.toISOString() ?? null, ebayOrders: getSyncStatus("ebay-orders") },
     products,
     full: { running: billbee.running, lastFinishedAt: billbee.lastReport?.finishedAt ?? null, lastError: billbee.lastError, progress: billbee.progress ?? null },
     ebay: { running: images.running, ...mergeRun({ lastFinishedAt: images.lastReport?.finishedAt ?? null, lastError: images.lastError }, await recallRun(prisma, "ebay")) },

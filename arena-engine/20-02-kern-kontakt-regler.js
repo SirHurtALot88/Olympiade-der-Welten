@@ -392,7 +392,7 @@
       kontaktZaehle(u,"ministun"); kontaktZaehle(u,"zeitBezahlt",s*KB.verlustStolper);
       schwebe({x:camX(u.pos),y:bahnY(u.bahnZ)-34,txt:"ins Leere!",life:.9,crit:false,_laeufer:u.id});
     }
-    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen."
+    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen."
                                :o.n+" steckt den Rempler weg."+(K.s1?" "+u.n+" kommt aus dem Tritt.":""));
   }
     const clamp=(v)=>Math.max(0,Math.min(100,Math.round(v)));

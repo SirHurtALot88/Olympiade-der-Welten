@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff2-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "553124fe-59a4-4a0c-89a2-e49b160eede8",
+   "neue_gruppe": true,
+   "jobs": [
+    "72b20217-4a5d-4084-97e5-3c196cade00d"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: draws both swords from its back and brings them down in a tight crossing chop toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a hooded dark wraith assassin seen from directly behind: a black hood, a long ragged black cloak, two long swords crossed on its back"
+  }
+ }
+}

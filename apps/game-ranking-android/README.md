@@ -5,7 +5,7 @@ Chris 06.12.2026: statt KWGT eine eigene App mit zwei Startbildschirm-Widgets im
 
 - **Halbe Seite:** nächste Releases der Steam-Wishlist (Datumsblock, Online-Koop, „in X Tagen“) und Key-Deals (−%, Key-Preis, Steam-Preis, Händler).
 - **Ganze Seite:** dasselbe mit Covern, mehr Zeilen und „Game Ranking öffnen“.
-- Zeilen passen sich der Widget-Höhe an. Release antippen → Steam-Seite, Deal antippen → Key-Angebot,
+- Zeilen passen sich der Widget-Höhe an. Release antippen → Steam-Seite, beim Deal Name/Cover → Steam-Seite und Preis (halbe Seite auch Rabatt) → Key-Angebot,
   `⋯` → Menü (Steam/Key, im Game Ranking öffnen über `…/game-ranking#app=<appid>`, 7 Tage ausblenden),
   „Stand“ antippen → sofort aktualisieren, sonst alle 30 Minuten (WorkManager).
 

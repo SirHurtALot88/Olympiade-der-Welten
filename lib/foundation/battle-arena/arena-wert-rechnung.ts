@@ -58,6 +58,12 @@ export type ArenaWertAufschluesselung = {
   mutator: number;
   /** Verletzt sich an diesem Spieltag: tritt mit 50 % an. */
   verletzt: boolean;
+  /**
+   * Rollenpassung im Slot (07.12.): der Aufschlag, den der Motor SELBST auf die Eignung legt (`slotAufschlag()`, Slotprofil gegen Grundprofil der
+   * Disziplin x 2,2, geklemmt +-8,5; Football x 0,35). Er ist NICHT in `arenaWert` (Eingang in den Motor) enthalten, sondern kommt danach dazu:
+   * `eignungImSlot = arenaWert + aufschlag`. `null`, wenn die Rolle oder der Attributbogen fehlt.
+   */
+  rolle: { label: string; aufschlag: number; eignungImSlot: number; text: string } | null;
 };
 
 export type ArenaFormMoralEingang = { multiplier: number; formPct: number; moralePct: number };
@@ -85,6 +91,34 @@ export function kapitaenArenaZuschlagFuer(input: {
   const halb = Boolean(input.heuteVerletzt) && kapitaenVerletzungHalbiert(input.gameState);
   const eignung = halb && istZahl(input.eignung) ? input.eignung * INJURY_PERFORMANCE_MULTIPLIER : input.eignung;
   return kapitaenZuschlag(eignung, input.disciplineId);
+}
+
+/**
+ * Captain-Bonus FUER DIE ANZEIGE (Dropdown der Einsatzliste, Meldung nach der Wahl): derselbe Zuschlag, den die Buchung und das C-Abzeichen
+ * auf der Karte lesen (`kapitaenArenaZuschlagFuer`), mit der Basis OHNE den eigenen Zuschlag (Eignung aus `disciplineRatings`, nie ein
+ * Wert, der den Captain schon enthaelt). Unabhaengig davon, ob der Spieler schon gewaehlt ist. `null`, wenn die Regel nicht wirkt
+ * (kein Stempel "an") oder die Eignung fehlt.
+ */
+export function kapitaenAnzeigeBonus(input: {
+  gameState: (KapitaenQuelle & { players?: ReadonlyArray<{ id: string; disciplineRatings?: Record<string, number> | null }>; seasonState?: any }) | null | undefined;
+  playerId: string | null | undefined;
+  disciplineId: string | null | undefined;
+  teamId: string | null | undefined;
+  matchdayId: string | null | undefined;
+}): number | null {
+  const gs = input.gameState;
+  if (!gs || !input.playerId || !input.disciplineId || !kapitaenArenaAktiv(gs)) return null;
+  const spieler = gs.players?.find((p) => p.id === input.playerId);
+  const basis = spieler?.disciplineRatings?.[input.disciplineId];
+  if (typeof basis !== "number" || !Number.isFinite(basis)) return null;
+  const heuteVerletzt = Boolean(
+    input.matchdayId &&
+      (gs.seasonState?.injuryEvents ?? []).some(
+        (e: { matchdayId?: string; teamId?: string; playerId?: string; result?: string }) =>
+          e.matchdayId === input.matchdayId && e.teamId === input.teamId && e.playerId === input.playerId && e.result === "injured",
+      ),
+  );
+  return kapitaenArenaZuschlagFuer({ gameState: gs, isCaptain: true, eignung: basis, disciplineId: input.disciplineId, heuteVerletzt });
 }
 
 /**
@@ -124,6 +158,8 @@ export function rechneArenaWert(input: {
   ausruestung?: number | null;
   /** Saison-Kapitaen (07.12., `kapitaensFormFuer`): Spielplan + Nervenstaerke im Formkanal. Nur als eigener Schritt, wenn er nicht 0 ist. */
   saisonKapitaen?: number | null;
+  /** Rollenpassung aus `berechneSlotAufschlag` (Name der Rolle, Aufschlag in Punkten, Football-Skala schon enthalten). */
+  rolle?: { label: string; aufschlag: number | null; skala?: number | null } | null;
 }): ArenaWertAufschluesselung {
   const basis = input.basis;
   const fm = input.formMoral && istZahl(input.formMoral.multiplier) ? input.formMoral : null;
@@ -172,15 +208,27 @@ export function rechneArenaWert(input: {
   if (saisonKapitaen !== 0) {
     schritte.push({ art: "saisonKapitaen", label: "Binde", delta: saisonKapitaen, text: "Saison-Kapitän: Spielplan und Nervenstärke als Form (zusammen höchstens +3,0)" });
   }
+  const arenaWert = eignungImKader + formkanal + mutator;
+  const rolleAufschlag = input.rolle && istZahl(input.rolle.aufschlag) ? input.rolle.aufschlag : null;
+  const rolle =
+    input.rolle && rolleAufschlag != null
+      ? {
+          label: input.rolle.label,
+          aufschlag: rolleAufschlag,
+          eignungImSlot: arenaWert + rolleAufschlag,
+          text: `Attribut-Profil im Slot gegen das Grundprofil der Disziplin × 2,2, höchstens ±8,5${input.rolle.skala && input.rolle.skala !== 1 ? ` (hier × ${input.rolle.skala.toLocaleString("de-DE")})` : ""}. Die Simulation legt diesen Aufschlag selbst auf die Eignung.`,
+        }
+      : null;
   return {
     disciplineId: input.disciplineId,
     basis,
     schritte,
-    arenaWert: eignungImKader + formkanal + mutator,
+    arenaWert,
     eignungImKader,
     formkanal,
     mutator,
     verletzt,
+    rolle,
   };
 }
 
@@ -188,5 +236,6 @@ export function rechneArenaWert(input: {
 export function arenaWertKurztext(a: ArenaWertAufschluesselung): string {
   const z = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const teile = a.schritte.filter((s) => Math.abs(s.delta) >= 0.05).map((s) => `${s.label} ${s.delta > 0 ? "+" : "−"}${z(Math.abs(s.delta))}`);
-  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}`;
+  const rolle = a.rolle ? ` · Rolle ${a.rolle.label} ${a.rolle.aufschlag >= 0 ? "+" : "−"}${z(Math.abs(a.rolle.aufschlag))} = im Slot ${z(a.rolle.eignungImSlot)}` : "";
+  return [`Basis ${z(a.basis)}`, ...teile].join(" · ") + ` = Arena ${z(a.arenaWert)}${rolle}`;
 }

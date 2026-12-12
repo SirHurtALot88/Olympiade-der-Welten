@@ -47,13 +47,26 @@ export async function loadMorningDone(prisma: PrismaClient, today: string): Prom
   return cleanDone(await readJson(prisma, KEY_DONE), today);
 }
 
+/**
+ * Häkchen nacheinander schreiben (Chris 09.12.: „teilweise kommen gecheckte Karten wieder“): alle Häkchen liegen in EINEM JSON-Eintrag;
+ * zwei schnelle Klicks lasen sonst denselben alten Stand und der zweite überschrieb den ersten. Ein Prozess, also reicht eine Kette.
+ */
+let doneKette: Promise<unknown> = Promise.resolve();
+function nacheinander<T>(fn: () => Promise<T>): Promise<T> {
+  const lauf = doneKette.then(fn, fn);
+  doneKette = lauf.catch(() => undefined);
+  return lauf;
+}
+
 /** Häkchen setzen (`done`) oder entfernen. */
-export async function setMorningDone(prisma: PrismaClient, today: string, key: string, done: { title: string; kind: EntryKind } | null): Promise<DoneMap> {
-  const cur = await loadMorningDone(prisma, today);
-  if (done) cur[key] = { day: today, title: done.title, kind: done.kind };
-  else delete cur[key];
-  await writeJson(prisma, KEY_DONE, cur);
-  return cur;
+export function setMorningDone(prisma: PrismaClient, today: string, key: string, done: { title: string; kind: EntryKind } | null): Promise<DoneMap> {
+  return nacheinander(async () => {
+    const cur = await loadMorningDone(prisma, today);
+    if (done) cur[key] = { day: today, title: done.title, kind: done.kind };
+    else delete cur[key];
+    await writeJson(prisma, KEY_DONE, cur);
+    return cur;
+  });
 }
 
 export async function loadMorningCalendar(prisma: PrismaClient): Promise<CalendarItem[]> {

@@ -1,0 +1,65 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+   "neue_gruppe": false,
+   "jobs": [
+    "e592e31d-7394-4279-b770-9904b2dbfa00"
+   ],
+   "generationen": 1.0,
+   "action_description": "the blue lights on her suit flicker out one by one, a crack runs across the dark visor, a puff of white steam hisses from the suit, she sinks to her knees and tips over, lies still",
+   "subject_description": "a mage in a round copper space helmet with a dark glass visor and a bronze and grey armored suit with glowing blue lights"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+   "neue_gruppe": false,
+   "jobs": [
+    "1c3f4e23-4f74-4b71-83b9-6bc8327cf9f6"
+   ],
+   "generationen": 1.0,
+   "action_description": "the blue lights on her suit flicker out one by one, a crack runs across the dark visor, a puff of white steam hisses from the suit, she sinks to her knees and tips over, lies still",
+   "subject_description": "a mage in a round copper space helmet with a dark glass visor and a bronze and grey armored suit with glowing blue lights"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e26fb43e-d0eb-4e56-94c5-9f448fcc477c",
+   "neue_gruppe": false,
+   "jobs": [
+    "f201545d-6691-438f-af2b-a2e4c5e51a45"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue lights on her suit flicker out one by one, a puff of white steam hisses from the backpack unit, she sinks to her knees and falls forward away from the camera, face down, lies still",
+   "subject_description": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights"
+  },
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "fd1be538-0712-4f8a-b49a-0b0da33eeae2",
+   "neue_gruppe": false,
+   "jobs": [
+    "6acf43bc-4ac5-475a-bb98-f84ddc5c4acf"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one gloved hand above her head and a ring of pale blue light pulses close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights"
+  },
+  "treffer-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "e8d6bb5a-14c1-4e6c-84eb-0fed5cf6773d",
+   "neue_gruppe": false,
+   "jobs": [
+    "7915853e-8f32-438b-9164-e64b5b8f9312"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the blue lights flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights"
+  }
+ }
+}

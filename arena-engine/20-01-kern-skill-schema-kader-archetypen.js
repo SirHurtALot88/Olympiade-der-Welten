@@ -321,18 +321,15 @@
   // bleibt der fest hinterlegte Text unangetastet.
   // ECHTE TEAM-IDENTITAET UEBERALL, NICHT NUR IN DER LEDE — reine Anzeige, keine Zeile
   // Kampflogik. Die Huelle traegt die beiden Beispielteams fest in fbar, Anzeigetafel,
-  // Gegner-Spalte und (unten) im Einlauf; ohne die Updates hier stand nach der Team-Wahl
+  // Gegner-Spalte; ohne die Updates hier stand nach der Team-Wahl
   // im Spiel weiterhin "Vigilante Wranglers" auf der Anzeigetafel. `echteVereine` liest
-  // spaeter auch der VEREIN-Block des Einlaufs (Name, Kuerzel, Tabellenplatz, Punkte —
+  // spaeter auch der VEREIN-Block (71-02: Name und Kuerzel —
   // das Kuerzel entscheidet zugleich, welches Wappen unter /team-logos/ geladen wird).
   // Standalone/Artefakt (kein meta): alles bleibt wortgleich beim Beispiel.
   const kurzVon=(name)=>String(name).trim().split(/\s+/).map(w=>w[0]).join("-").toUpperCase();
   const echteVereine=(echterKader&&echterKader.meta&&echterKader.meta.heimName&&echterKader.meta.gastName)?{
-    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName),
-       platz:echterKader.meta.heimPlatz??null,punkte:echterKader.meta.heimPunkte??null},
-    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName),
-       platz:echterKader.meta.gastPlatz??null,punkte:echterKader.meta.gastPunkte??null},
-    ligaGroesse:echterKader.meta.ligaGroesse??null,
+    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName)},
+    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName)},
     spieltag:echterKader.meta.spieltag??null
   }:null;
   if(echteVereine){

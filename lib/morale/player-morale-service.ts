@@ -1,4 +1,5 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { pronomen } from "@/lib/text/pronomen";
 import { medaillenAktiv } from "@/lib/medaillen/medaillen-regel";
 import { medaillenMoralZuschlag } from "@/lib/medaillen/medaillen-modell";
 import { awardsMoralZuschlag } from "@/lib/awards/awards-wirkung";
@@ -38,6 +39,7 @@ import {
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { evaluateTrainingModeDemandDelta } from "@/lib/training/training-mode-demand-service";
+import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { aktuellesTrainingsZielId, vorliebeArt, vorliebeMoral } from "@/lib/training/trainings-vorlieben";
 import { LEAGUE_SIZE, TEAM_COUNT_TOTAL, getLeagueOf, getLeagueTeamIds, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -1099,7 +1101,7 @@ function computePlayerMorale(input: {
       addReason(
         reasons,
         art > 0 ? "training_favorite_discipline" : "training_disliked_discipline",
-        art > 0 ? "Trainiert seine Lieblingsdisziplin" : "Trainiert, was er nicht mag",
+        art > 0 ? `Trainiert ${pronomen(player).sein("e")} Lieblingsdisziplin` : `Trainiert, was ${pronomen(player).er} nicht mag`,
         delta,
         "training",
       );
@@ -1229,6 +1231,20 @@ function computePlayerMorale(input: {
   if (award && award.punkte > 0) {
     morale = roundValue(clamp(morale + award.punkte, 0, 100));
     addReason(reasons, "awards", award.text, award.punkte, "awards");
+  }
+  // TEAM-STIMMUNG (07.12., lib/morale/team-stimmung-wuensche.ts, Regel `trainingsWunsch` "neu"): je mehr Intensitaetswuensche im Kader
+  // erfuellt sind, desto mehr Moral fuer alle (+1 / +2, fester Zuschlag nach der Streckung). Die Zeile traegt genau diese Punkte, die
+  // Trainingsseite liest dieselbe Funktion (gezeigt = gebucht).
+  const stimmung = teamStimmungAusWuenschen(gameState, team.teamId);
+  if (stimmung.moral !== 0) {
+    morale = roundValue(clamp(morale + stimmung.moral, 0, 100));
+    addReason(
+      reasons,
+      "team_stimmung_wuensche",
+      `Team-Stimmung: ${stimmung.erfuellt} von ${stimmung.mitWunsch} Trainingswünschen erfüllt`,
+      stimmung.moral,
+      "training",
+    );
   }
   const visibleMood = getVisibleMood(morale);
   const contractIntent = getContractIntent(morale, player);

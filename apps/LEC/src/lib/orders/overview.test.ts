@@ -76,3 +76,20 @@ describe("basketStats", () => {
     expect(s.shareUnder5).toBe(0.25);
   });
 });
+
+describe("Warenkorb je Jahr aus den Verkäufen", () => {
+  it("fasst Einzelverkäufe je Bestellnummer zusammen", async () => {
+    const { basketFromSales } = await import("./basketYears");
+    const s = basketFromSales([
+      { orderRef: "A", qty: 1, unitPrice: 3 },
+      { orderRef: "A", qty: 2, unitPrice: 5 },
+      { orderRef: "B", qty: 1, unitPrice: 4 },
+      { orderRef: null, qty: 9, unitPrice: 9 },
+    ])!;
+    expect(s.orders).toBe(2);
+    expect(s.avgBasket).toBeCloseTo((13 + 4) / 2, 6);
+    expect(s.avgItems).toBeCloseTo(2, 6);
+    expect(s.shareUnder5).toBeCloseTo(0.5, 6);
+    expect(basketFromSales([])).toBeNull();
+  });
+});

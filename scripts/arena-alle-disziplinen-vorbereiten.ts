@@ -49,6 +49,23 @@ bearbeite((ss: any) => {
   const md1 = ss.disciplineSchedule.find((m: any) => m.matchdayId === MD);
   md1.discipline1 = { ...eintrag, occurrenceInSeason: 1 };
   if (md1.discipline2.disciplineId === disziplin) md1.discipline2 = { ...ss.disciplineSchedule.find((m: any) => m.matchdayId !== MD).discipline1 };
+  // 07.12. (arena-hud-alle-formate): AHD_D2=<disziplin> legt zusaetzlich Disziplin 2 fest (Wechsel D1 -> D2 in der Arena),
+  // AHD_FORMATE=disziplin:format,... setzt das Format dieses Spieltags in der Ziehung (formatVarianten.ziehung), statt es per Hash zu ziehen.
+  const d2 = process.env.AHD_D2;
+  if (d2 && d2 !== disziplin) {
+    const e2 = ss.disciplineSchedule.flatMap((m: any) => [m.discipline1, m.discipline2]).filter((x: any) => x.disciplineId === d2)
+      .sort((x: any, y: any) => y.playerCount - x.playerCount)[0];
+    if (!e2) throw new Error("Disziplin 2 nicht im Spielplan: " + d2);
+    md1.discipline2 = { ...e2, occurrenceInSeason: 1 };
+  }
+  if (process.env.AHD_FORMATE && ss.formatVarianten) {
+    ss.formatVarianten.ziehung = ss.formatVarianten.ziehung ?? {};
+    const z = (ss.formatVarianten.ziehung[MD] = { ...(ss.formatVarianten.ziehung[MD] ?? {}) });
+    for (const paar of process.env.AHD_FORMATE.split(",")) {
+      const [d, f] = paar.split(":");
+      if (d && f) z[d] = f;
+    }
+  }
   gemerkt = ss.teamControlSettings[teamId];
   ss.teamControlSettings[teamId] = Object.assign({}, ss.teamControlSettings["A-A"], { teamId });
 });
