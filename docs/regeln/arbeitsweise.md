@@ -98,3 +98,32 @@ Oly-CI. `scripts/ci-beruehrt.sh` sagt, welches Nebenprojekt angefasst wurde.
 
 **Jeder neue CI-Job braucht die Weiche** (`needs: weiche` und `if: ${{ !cancelled() && needs.weiche.outputs.nur_kartenschmiede != 'true' }}`).
 Sonst läuft er bei jedem Moosgrab-PR mit; `tests/kartenschmiede.test.ts` („CI-Weiche“) wird dann rot.
+
+## Regel-Wächter (12.12.)
+
+Anlass: Am 07.12. liefen bis zu 18 Agenten gleichzeitig, viele davon Opus, obwohl Umsetzung immer Sonnet macht. Speicher und Kontingent waren nach zwei Tagen weg.
+
+**Regeln (Chris, 08.12.), wörtlich übernommen:**
+1. Höchstens 5 Agenten gleichzeitig. Chris: „So ein paar ist okay, aber mehr als 5 sollten das vielleicht nicht sein.“
+2. Umsetzung immer Sonnet. Opus nur für unabhängige Reviews, Wertungsänderungen und heikle Arena-Engine-Eingriffe. Fable nur für Konzepte und Mockups. Chris: „die ganzen Umsetzungen sollte doch eigentlich immer Sonnet machen und die Anweisung hast du auch schon sehr lange.“
+3. Simulationen und Messläufe deutlich kürzer.
+4. Warnung ab 15 % bzw. 20 % Tagesverbrauch (keine harte Sperre).
+5. Verstöße gehen sofort an den PM, damit er eingreift.
+
+Ergänzend: ein Agent je Bereich; Kontaktbogen vor „fertig“; `tsc` und volle Tests nur in der CI; kleine PRs; fertige Agenten stoppen; **Konzepte zuerst, Balancing einmal am Ende** (Chris, 09.12.).
+
+**Was der Wächter prüft** (deterministisch, ohne LLM; Logik in `.claude/hooks/waechter-kern.mjs`, Test `tests/agent-waechter.test.ts`):
+- `PreToolUse` auf `Agent|Task` (`.claude/hooks/agent-waechter.mjs`) verweigert den Start, wenn (a) in derselben Sitzung schon 5 Agenten aktiv sind (Start ohne Ende; Einträge ohne Ende älter als 3 h gelten als tot), (b) `model` opus oder fable ist und im Prompt keine Zeile `Modell-Grund: …` steht, (c) `model` fable ist oder Beschreibung/Prompt nach Konzept, Mockup oder Disziplin-Design klingt und der Prompt `docs/design/spiel-bibel.md` nicht nennt (Ausnahme: „Bugfix“ oder „Fix:“ in der Beschreibung). Ohne `model` wird nichts blockiert, nur „Sonnet empfohlen“ als Hinweis ausgegeben.
+- Optional im Prompt: Zeile `Bereich: …` (sonst zählt das erste Wort der Beschreibung als Bereich).
+- Ende und Tokens erfassen `SubagentStop` und `PostToolUse(Agent|Task)` (`.claude/hooks/pm-hook.mjs ende`). Tokens aus dem Agenten-Transcript (`usage`: input, output, cache_read, cache_creation; „gesamt“ = input + output + cache_creation), sonst aus der Tool-Antwort; ohne Zuordnung geht das Ende an den ältesten offenen Start derselben Sitzung und ist als „geschätzt“ markiert.
+- Automatische Verstöße: Tageswarnung 15 %/20 % (einmal je Stufe und Tag), Agent über 120 min ohne Ende, Opus/Fable ohne Grund, Messlauf in der Konzeptphase (`PreToolUse` auf Bash: `miss-alle-disziplinen`, `messe-arena-einfluss`, `miss-spieldauer`, `pruefe-rangtreue`, solange `phase` in `.claude/pm/config.json` `"konzept"` ist; meldet nur, blockiert nie).
+
+**`pm-status` benutzen:**
+- `node scripts/pm-status.mjs`: aktive Agenten x/5, Opus/Fable heute mit Grund, Tokens heute/Woche je Bereich und je Agent, offene Verstöße.
+- `--kurz` (eine Zeile, wird beim SessionStart ausgegeben), `--nachtrag <agent-id|beschreibung> <tokens>` (z. B. `120k`), `--verstoss "<text>"`, `--erledigt <id> "<was getan>"`, `--sync`.
+- Offene Verstöße gibt der `UserPromptSubmit`-Hook bei jeder Runde als Kontext aus (höchstens etwa 10 Zeilen), bis sie mit `--erledigt` abgehakt sind. Der PM greift ein (Agent stoppen, Prompt korrigieren) und hakt dann ab.
+- Das Tageskontingent steht in `.claude/pm/config.json` (`tageskontingent_tokens`, „legt Chris fest“; 0 = Warnung aus). `phase` steht zu Beginn auf `"konzept"`, für die Balancing-Phase auf `"balancing"` setzen.
+
+**Speicher:** lokal `.claude/pm/` (gitignored: `register.jsonl`, `verstoesse.jsonl`, `config.json`, `hook-felder.jsonl` mit den Feldnamen der ersten Hook-Eingaben). Dauerhaft auf dem Branch `pm-waechter` (Muster `bug-reports`); `--sync` holt ihn, führt die Zeilen zusammen (Duplikate raus, nach Zeit sortiert) und pusht nur diesen Branch, ohne Arbeitsbaum und nie erzwungen. Läuft beim SessionStart und nach jedem 5. Registereintrag.
+
+**Fail-open:** Jeder interne Fehler (kaputtes Hook-JSON, Register nicht les-/schreibbar, kein Netz beim Sync) führt zu „erlauben“ plus einer Warnzeile. Der Wächter legt keine Sitzung lahm. Notausgang: die Hook-Einträge in `.claude/settings.json` entfernen.
