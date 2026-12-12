@@ -181,6 +181,15 @@ describe("Bewertung nach 2 Wochen", () => {
     expect(b).toMatchObject({ ersparnis: 0.1, verlust: 7.8, netto: -7.7, entscheidung: "zurück" });
     expect(b.grund).toContain("Netto −7,70 €/Woche");
   });
+  it("wenig Verkauf (unter 3 erwarteten Stück in 2 Wochen): kein „zurück“ wegen eines Einzelverkaufs, nur bei Impressions-Einbruch", () => {
+    const wenigVorher = [wo({ adSold: 1, organicSold: 0, adImpressions: 500, adRevenue: 10 }), wo({ adSold: 0, organicSold: 1, adImpressions: 500, adRevenue: 0 })];
+    const ohneVerkauf = [wo({ adSold: 0, organicSold: 0, adImpressions: 480, adRevenue: 0 }), wo({ adSold: 0, organicSold: 0, adImpressions: 470, adRevenue: 0 })];
+    const b = bewerte(aend, wenigVorher, ohneVerkauf, null);
+    expect(b.entscheidung).toBe("halten");
+    expect(b.grund).toContain("zu wenig Verkauf");
+    const einbruch = [wo({ adSold: 0, organicSold: 0, adImpressions: 200, adRevenue: 0 }), wo({ adSold: 0, organicSold: 0, adImpressions: 200, adRevenue: 0 })];
+    expect(bewerte(aend, wenigVorher, einbruch, null).entscheidung).toBe("zurück");
+  });
   it("Zielspanne erreicht und Netto positiv → halten", () => {
     const nachher = [wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 }), wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 })];
     expect(bewerte({ ...aend, zielErreicht: true }, vorher, nachher, gruppe).entscheidung).toBe("halten");

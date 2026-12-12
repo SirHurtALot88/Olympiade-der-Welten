@@ -237,6 +237,9 @@ const ratio = (nach: number, vor: number): number | null => (vor > 0 ? nach / vo
  * Entscheidung: Netto < 0 oder (Impressions mehr als 30 % UND Stück mehr als 25 % gesunken) → zurück; angehoben ohne Mehrverkauf → zurück;
  * sonst Ziel erreicht → halten, Ziel nicht erreicht → weiter.
  */
+/** Unter so vielen erwarteten Stück in den 2 Bewertungswochen entscheiden Verkäufe allein nicht über „zurück“ (Rauschen bei Einzelkarten). */
+export const BEWERTUNG_MIN_STUECK = 3;
+
 export function bewerte(a: Aenderung, wochenVorher: WocheZahlen[], wochenNachher: WocheZahlen[], vergleich: Vergleichsgruppe | null): Bewertung {
   const leer = (grund: string): Bewertung => ({ entscheidung: "offen", ersparnis: 0, verlust: 0, netto: 0, impressionen: null, stueckVeraenderung: null, stueckVorher: 0, stueckErwartet: 0, stueckNachher: 0, grund });
   if (wochenVorher.length < 2 || wochenNachher.length < 2) return leer("Zahlen der 2 Wochen davor oder danach fehlen");
@@ -269,6 +272,13 @@ export function bewerte(a: Aenderung, wochenVorher: WocheZahlen[], wochenNachher
   const einbruch = impVer !== null && stueckVer !== null && impVer < -BEWERTUNG_IMPRESSIONEN_EINBRUCH * 100 && stueckVer < -BEWERTUNG_STUECK_EINBRUCH * 100;
   const angehoben = a.nach > a.von;
 
+  // Wenig Verkauf (Chris' Karten verkaufen oft 1–2× im Monat): unter 3 erwarteten Stück in 2 Wochen entscheidet ein einzelner Verkauf
+  // nicht über „zurück“. Dann zählt nur ein klarer Impressions-Einbruch, sonst wird gehalten und weiter beobachtet.
+  if (erwartet < BEWERTUNG_MIN_STUECK && nachher < BEWERTUNG_MIN_STUECK) {
+    if (impVer !== null && impVer < -BEWERTUNG_IMPRESSIONEN_EINBRUCH * 100 && !angehoben)
+      return { ...base, entscheidung: "zurück", grund: `wenig Verkauf, aber Impressions ${signed(impVer, 0)} %: Sichtbarkeit bricht ein, ${nettoTxt}` };
+    return { ...base, entscheidung: "halten", grund: `zu wenig Verkauf für ein Urteil (${nf(erwartet / 2, 1)} erwartet/Woche), Impressions ${impVer === null ? "unbekannt" : `${signed(impVer, 0)} %`}; weiter beobachten` };
+  }
   if (angehoben && nachher <= erwartet + 1e-9) return { ...base, entscheidung: "zurück", grund: `angehoben ohne Mehrverkauf (${nf(nachher / 2, 1)} statt erwartet ${nf(erwartet / 2, 1)} Stück/Woche), ${nettoTxt}` };
   if (einbruch) return { ...base, entscheidung: "zurück", grund: `Impressions ${signed(impVer as number, 0)} % und Stück ${signed(stueckVer as number, 0)} % (bereinigt), ${nettoTxt}` };
   if (netto < -0.005) return { ...base, entscheidung: "zurück", grund: nettoTxt };
