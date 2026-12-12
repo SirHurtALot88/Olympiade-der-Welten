@@ -39,7 +39,7 @@
   // Welche Kachelkarte und Ansicht eine Disziplin bekommt. Nur TDM; die anderen Kampf-Disziplinen (Mini-DM, Battlefield)
   // und alle Chassis behalten ihre Zeichnung, bis sie dran sind (Fahrplan Abschnitt 7).
   const KERN_BUEHNEN=Object.freeze({
-    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
+    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
   });
   // Kachelbilder je Kulisse der Disziplin (kulisseAktiv.id): Bild aus A_TEILE, Farbton, Abdunklung, Fugenfarbe.
   const KERN_BODEN_TDM=Object.freeze({
@@ -101,8 +101,10 @@
 
   // ---- Die Totale: ganze Karte im Bild, Leinwand voll ausgenutzt ----------------------------------------------
   function kernKameraBauen(ans,buehne,variante){
-    const reserveOben=1.5, reserveUnten=44, rand=4;  // oben Platz fuer Koepfe an der hinteren Ecke (in T), unten fuer Name und Balken (in Punkten)
-    const ecken=[[0,0],[buehne.breite,0],[0,buehne.tiefe],[buehne.breite,buehne.tiefe]].map(p=>[ans.a*p[0]+ans.c*p[1],ans.b*p[0]+ans.d*p[1]]);
+    const reserveOben=1.0, reserveUnten=38, rand=4;  // oben Platz fuer Koepfe an der hinteren Ecke (in T), unten fuer Name und Balken (in Punkten)
+    // Eingepasst wird der Innenbereich (`innen` Meter Abstand zum Rand): die Raute fuellt das Bildfeld, die aeussersten Kacheln laufen aus dem Bild; die Figuren stehen im Innenbereich.
+    const ni=buehne.innen||0;
+    const ecken=[[ni,ni],[buehne.breite-ni,ni],[ni,buehne.tiefe-ni],[buehne.breite-ni,buehne.tiefe-ni]].map(p=>[ans.a*p[0]+ans.c*p[1],ans.b*p[0]+ans.d*p[1]]);
     const xs=ecken.map(e=>e[0]), ys=ecken.map(e=>e[1]);
     const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
     const T=Math.min((H-2*rand-reserveUnten)/((maxY-minY)+reserveOben),(W-2*rand)/(maxX-minX));
@@ -112,9 +114,9 @@
       // Matrix Leinwandpunkt -> Bild (fuer Zeichnungen, die in Leinwandpunkten gerechnet sind, z. B. Blutflecken am Boden)
       m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
       koerperHoch:19,   // Fuss/Ring liegen 19 Punkte unter der Koerpermitte der Simulation
-      fig:Math.max(0.5,Math.min(1.1,T*0.0245)), // Figurenmass: ein Mensch ist etwa 1,5 Kacheln hoch
+      fig:Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
       mass:Math.max(0.35,T*0.021),              // Laengenmass fuer Wellen und Strahlen (Leinwandpunkte -> Bild)
-      ringRx:ans.ringRx*0.62*T, ringRy:ans.ringRy*0.62*T,
+      ringRx:ans.ringRx*0.5*T, ringRy:ans.ringRy*0.5*T,
       variante,boden:null,bodenSchluessel:null};
   }
   // Gibt die Kamera zurueck, solange die Disziplin die Raute hat (und der QA-Schalter nicht "flach" steht), sonst null.

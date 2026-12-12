@@ -40,6 +40,12 @@ Die Zeichenfunktion der Figur entscheidet die Blickrichtung aus `u.vx/u.vy`. Fü
 - `tests/kern-buehne-raute.test.ts` (Umrechnung, Karte, Tiefe, Kürzel, Verträge), `tests/engine-module-konsistent.test.ts`, `tests/arena-sonden-schluessel.test.ts` (neue Sonde `kernAnsicht`).
 - Sichtprüfung am aktuellen Spielstand (Abbild `live-save`, Chris' Team Death Peaches, Spieltag 6 mit TDM) bei 1920×1080 und 2560×1440, Gegenprobe alt/neu im selben Spiel über `kernAnsicht("flach")`.
 
+## Nachbesserung 12.12. (PM-Sichtprüfung)
+
+- **Größe und Füllung:** Die Kamera passt den Innenbereich der Karte (2,4 m Abstand zum Rand) ins Bildfeld, die äußersten Kacheln laufen aus dem Bild. Kachel T wächst von etwa 31 auf etwa 42 Punkte. Die Figurengröße hängt an T (`fig = 0,0285 · T`, eine Stelle), etwa 2 Kacheln hoch wie im Mockup und größer als in der alten Draufsicht.
+- **Kürzel und Ringe:** Ringe sind kleiner (0,5 m). Die Kürzel weichen nach Tiefe und seitlich aus (dieselbe Entzerrung wie beim Fünf-Punkte-Pod), keine Staffelung mehr nach Gedränge.
+- **Schaufenster-Kader:** `window.__arena.testKader({heim:[Namen], gast:[Namen]})` setzt NUR für Aufnahmen und Sichtprüfung die Namen auf den Einheiten im Speicher der Arena (nach `reset()` weg), damit beide Teams nur Figuren mit echter PixelLab-Figur zeigen. Es gibt keine Verbindung zu Spielstand, Wertung, Replay-Protokoll oder Buchung. Die Aufnahmen nutzen für Vigilante Wranglers die Figuren des alten Kaders (Draco, Lava Golem, Krolach, Johanna, King Arlen Morgolor, Gram, …); Death Peaches (Heimteam des Spielers) bleibt unverändert. Diagonalen sind auf `main` noch nicht, die Aufnahme nutzt die nächste vorhandene Richtung.
+
 ## Abgleich Mockup gegen App (Aufnahmen aus der echten App, Chris' Spielstand)
 
 Aufnahmen am Abbild von `live-save` (Spieltag 6, TDM, Team Death Peaches, Vigilante Wranglers als Gegner), Produktions-Build, Chromium ohne Skalierung. Bilder in `docs/design/kern-b1-12-12/`:

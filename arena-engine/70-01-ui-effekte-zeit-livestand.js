@@ -674,7 +674,7 @@
     // Versatz statt echter Kraeftesimulation, wie von der Audit selbst vorgeschlagen.
     // Frei stehende Figuren (der Normalfall) bekommen Versatz 0 und damit exakt dieselbe
     // Position wie vorher.
-    const LABEL_KLUSTER_DX=kr?30:80,LABEL_KLUSTER_DY=kr?9:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
+    const LABEL_KLUSTER_DX=kr?0:80,LABEL_KLUSTER_DY=kr?0:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
     const labelPositionen=[];
     // NACHTRAG (Review-Fund, 28.09., zweiter Durchgang): `labelPositionen` oben loest nur
     // Name/Status GEGEN Name/Status — es sagt nichts ueber die tatsaechlich gezeichnete
@@ -855,7 +855,7 @@
       // ENTZERREN (Sichtpruefung 28.11., nur Fuenf-Punkte-Pod): Namen von Figuren, die dicht beieinander stehen, lagen
       // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
       // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
-      if(KP&&KP.pod&&bfIstD5(KP.pod.format)){
+      if(kr||(KP&&KP.pod&&bfIstD5(KP.pod.format))){
         const belegt=[];
         const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
         for(const i of sortiert){

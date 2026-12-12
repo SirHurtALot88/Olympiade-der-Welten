@@ -81,10 +81,10 @@ describe("Kern-Buehne B1: Umrechnung, Karte, Tiefe", () => {
     expect((y[1] - o[1]) / (y[0] - o[0])).toBeCloseTo(-0.5, 9);
   });
 
-  it("die ganze Karte liegt in der Leinwand (Totale), mit Platz oben fuer die Koepfe und unten fuer die Beschriftung", () => {
-    const ecken = [[0, 0], [28, 0], [0, 18], [28, 18]].map(([x, y]) => tdm.kernProjekt(kr, x, y));
+  it("der Innenbereich der Karte (2,4 m Abstand zum Rand) liegt in der Leinwand, die aeussersten Kacheln laufen aus dem Bild", () => {
+    const ecken = [[2.4, 2.4], [25.6, 2.4], [2.4, 15.6], [25.6, 15.6]].map(([x, y]) => tdm.kernProjekt(kr, x, y));
     for (const [sx, sy] of ecken) { expect(sx).toBeGreaterThan(0); expect(sx).toBeLessThan(1240); expect(sy).toBeGreaterThan(40); expect(sy).toBeLessThan(470 - 40); }
-    expect(kr.T).toBeGreaterThan(25);
+    expect(kr.T).toBeGreaterThan(36);
   });
 
   it("Tiefensortierung: wer weiter hinten steht (kleineres Bild-y), kommt zuerst; Gefallene liegen unten; Gleichstand bleibt stabil", () => {
