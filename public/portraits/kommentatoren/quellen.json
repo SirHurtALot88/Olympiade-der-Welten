@@ -1,0 +1,181 @@
+{
+ "_hinweis": "Kommentatoren-Porträts (12.12., Freigabe Chris). PixelLab /create-image-pixflux, 192x224, Stil wie die GM-Porträts (scripts/pixellab-gm-portraets.py, Modus kommentator). Je ein POST ohne Wiederholung unter flock /tmp/pixellab-bestell.lock, je 1,0 Generation, zusammen 4,0; Guthaben 2908,05 -> 2904,05. Statische Porträts, keine Spielfiguren.",
+ "gorrak-schaedelspalter.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Gorrak Schaedelspalter",
+  "kommentator": "gorrak-schaedelspalter",
+  "saat": 3400,
+  "generationen": 1.0,
+  "guthaben_vorher": 2904.05,
+  "guthaben_nachher": 2903.05,
+  "prompt": "very old grumpy bitter male orc veteran, grey-green wrinkled leathery skin with deep wrinkles and old scars across the face, white hair and a long scraggly grey beard, one tusk broken off short and one long yellowed tusk, one cloudy milky blind eye, heavy drooping eyelids, grim sour scowl, battered scratched old champion belt buckle on the chest, wearing a worn old broadcast headset with a microphone, holding a dented beer mug, grumpy old commentator, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Gorrak Schaedelspalter",
+    "kommentator": "gorrak-schaedelspalter",
+    "saat": 2900,
+    "generationen": 1.0,
+    "guthaben_vorher": 2908.05,
+    "guthaben_nachher": 2907.05,
+    "prompt": "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset with a microphone, sports commentator booth with microphones, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ],
+  "verworfener_korrekturversuch": {
+   "saat": 3000,
+   "hinweis": "Korrekturversuch 12.12. (Hauer/Guertel), wirkte menschlich, 1 Generation, verworfen"
+  }
+ },
+ "vex-nightshade.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Vex Nightshade",
+  "kommentator": "vex-nightshade",
+  "saat": 2901,
+  "generationen": 1.0,
+  "guthaben_vorher": 2907.05,
+  "guthaben_nachher": 2906.05,
+  "prompt": "elegant female dark elf, dusky violet-grey skin, long pointed ears, sharp cheekbones, white silver hair, one raised eyebrow, sarcastic smirk, stylish black leather jacket with high collar, wearing a headset, holding a notepad and a pen, dangerous and clever look, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "silas-v3b.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Silas Velvet",
+  "kommentator": "silas-velvet",
+  "variante": "silas-v3b",
+  "saat": 3701,
+  "generationen": 1.0,
+  "guthaben_vorher": 2899.05,
+  "guthaben_nachher": 2898.05,
+  "prompt": "gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, wearing a broadcast headset with a microphone, bone-pale sallow skin, glowing amber golden eyes, black coat with a silver chain across the chest, dark background with warm purple and reddish light, no green, bust portrait, head and shoulders, facing the viewer, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "saat": 2902,
+    "generationen": 1.0,
+    "guthaben_vorher": 2906.05,
+    "guthaben_nachher": 2905.05,
+    "prompt": "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "saat": 3402,
+    "generationen": 1.0,
+    "guthaben_vorher": 2903.05,
+    "guthaben_nachher": 2902.05,
+    "prompt": "undead zombie game show host, greenish-grey cracked rotting skin, hollow sunken cheeks, exposed jawbone showing on one side of the jaw, one clouded dead eye, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, cheesy zombie TV host, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "saat": 3502,
+    "generationen": 1.0,
+    "guthaben_vorher": 2901.05,
+    "guthaben_nachher": 2900.05,
+    "prompt": "undead zombie game show host, sickly grey-green cracked rotting skin with deep cracks and peeling flesh, hollow sunken cheeks, a hole in the cheek with the jawbone and teeth showing, dark rings around milky dead eyes, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, cheesy zombie TV host, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Silas Velvet",
+    "kommentator": "silas-velvet",
+    "variante": "silas-v3a",
+    "saat": 3700,
+    "generationen": 1.0,
+    "guthaben_vorher": 2900.05,
+    "guthaben_nachher": 2899.05,
+    "prompt": "gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, wearing a broadcast headset with a microphone, ashen grey skin with a slight blue tint, glowing ice-blue eyes, dark velvet coat in deep crimson and black, cold blue-violet dark background, no green, bust portrait, head and shoulders, facing the viewer, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+   }
+  ],
+  "hinweis": "Von Chris am 12.12. als Silas festgelegt; silas-velvet.png (Zombie-Showmaster) und silas-v3a.png verworfen, Bilddateien entfernt."
+ },
+ "werbesprecher.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Der Werbesprecher (Satyr-Crooner)",
+  "kommentator": "werbesprecher",
+  "variante": "werbesprecher-v4b",
+  "saat": 3801,
+  "generationen": 1.0,
+  "guthaben_vorher": 2897.05,
+  "guthaben_nachher": 2896.05,
+  "prompt": "satyr goat-man lounge crooner, twisted ram horns, dark sunglasses, burgundy velvet blazer, gold chain, smooth smug grin, retro tube microphone in front, lounge lighting, bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "ersetzt": [
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Der Werbesprecher",
+    "kommentator": "werbesprecher",
+    "saat": 2903,
+    "generationen": 1.0,
+    "guthaben_vorher": 2905.05,
+    "guthaben_nachher": 2904.05,
+    "prompt": "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+    "_status": "verworfen (Goblin), Chris 12.12."
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Der Werbesprecher",
+    "kommentator": "werbesprecher",
+    "variante": "werbesprecher-v4a",
+    "saat": 3800,
+    "generationen": 1.0,
+    "guthaben_vorher": 2898.05,
+    "guthaben_nachher": 2897.05,
+    "prompt": "small red-skinned devil imp salesman, small curved horns, slicked pomaded black hair, a gold tooth in a wide slimy grin, pinstripe suit, holding a contract with tiny fine print, wearing a retro radio headset, bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+    "_status": "verworfen (Teufel)"
+   },
+   {
+    "paket": "PixelLab",
+    "endpunkt": "/create-image-pixflux",
+    "groesse": "192x224",
+    "name": "Der Werbesprecher",
+    "kommentator": "werbesprecher",
+    "variante": "werbesprecher-v4c",
+    "saat": 3802,
+    "generationen": 1.0,
+    "guthaben_vorher": 2896.05,
+    "guthaben_nachher": 2895.05,
+    "prompt": "lizardfolk used-car salesman, copper and orange scales, a slicked-back crest combed backwards, pastel blazer, gold rings, tongue slightly sticking out, retro radio microphone, bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+    "_status": "verworfen (Echse)"
+   }
+  ],
+  "_entscheidung": "Chris 12.12.: Satyr als Werbesprecher."
+ },
+ "maskottchen-truhe.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Truhen-Maskottchen",
+  "kommentator": "werbesprecher",
+  "variante": "werbesprecher-v4d",
+  "saat": 3803,
+  "generationen": 1.0,
+  "guthaben_vorher": 2895.05,
+  "guthaben_nachher": 2894.05,
+  "prompt": "living treasure chest mimic with a row of teeth as a mouth and a long tongue, wearing a bow tie and a tiny top hat, a retro microphone standing in front of it, gold coins spilling out of the lid, cheerful salesman grin, bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline",
+  "_entscheidung": "PM 12.12.: kein Werbesprecher, als Maskottchen fuer Ruhm-Truhen bzw. Sponsoren-Einspieler aufbewahrt."
+ }
+}
