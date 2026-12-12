@@ -519,3 +519,5 @@ Alles davon.
 - **Hallensprecher als Konzept gefällt:** Silas und der Radio-DJ (Werbesprecher, Stimme 19) teilen sich die Disziplinen, je 10, als Hallensprecher bzw. Werbe-Typ.
   - Daraus folgt die Kabine **Gorrak + Vex** für alle 20 Disziplinen.
   - **In der Halle Silas oder der Radio-DJ, je nach Disziplin.**
+
+- **2,5D für alle (Chris, 12.12.):** „und zum 2,5D nicht nur alles was neu bestellt wird! ALLE disziplinen müssen in dem look laufen! Ich will dann keine altlasten mehr sehen wie dieses hässliche gewichtheben wo nix passiert etc!“
