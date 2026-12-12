@@ -35,8 +35,10 @@ export function startSatz(z: Zielspanne): number {
   const anheben = z.stufe === "schwach" || z.stufe === "ladenhueter";
   // Ohne Traffic-Zahlen von eBay keine Einstufung nach Anteil: Standard 9 % (unter der Obergrenze); Ladenhüter erkennt man auch ohne Bericht.
   if (z.ohneZahlen && z.stufe !== "ladenhueter") return clampRate(Math.min(RATE_START, z.obergrenze));
-  // Mehr Sichtbarkeit nur, wenn die Marge es trägt (wie in der Runde); sonst höchstens 9 %.
-  if (anheben && !z.margeTraegt) return clampRate(Math.min(RATE_START, z.max));
+  // Mehr Sichtbarkeit nur, soweit die Marge es trägt: trägt sie die Tabellenspanne nicht, geht der Satz bis an die DB-Obergrenze (z.max).
+  // Ohne EK (Obergrenze unbekannt, dann 15 %): unterer Rand der Tabellenspanne (schwach 10, Ladenhüter 13 %); die Gebühr fällt nur beim
+  // Verkauf an, und nach 2 Wochen bewertet das Regelwerk die Änderung.
+  if (anheben && !z.margeTraegt) return clampRate(z.obergrenze >= z.tabelle.min - 1e-9 ? z.tabelle.min : z.max);
   return clampRate(Math.min(z.max, Math.max(z.min, START_SATZ_JE_STUFE[z.stufe])));
 }
 
