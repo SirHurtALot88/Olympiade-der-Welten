@@ -923,3 +923,9 @@ Aufnahmen im Repo unter `docs/design/iso-alle-20-12-12/`: `welt-takeshi.jpg`, `w
 - Ton und Kommentar je neuer Ereignisart: Die Bibliothek braucht Zeilen für die neuen Formate (Tafel, Strongman, Lebendschach), für Derby, Revanche und Schlägerei. Auf die Formulierungen achten (Chris, 12.12.).
 - Fundstelle zu Chris' früherer Beschreibung der Football-Gefahren-Arena in `docs/design` suchen (Interview Block 7, Nr. 7).
 - Iso-Kachelpreis und Kachelbreite: klärt die Stilprobe.
+
+
+## Nachtrag Chris 12.12.: Zeitfahren mit vielen Etappen-Typen
+
+Chris will beim Zeitfahren „alles Mögliche“ an Etappen, jede mit eigenem Profil aus der Matrix in anderer Zusammensetzung, damit je Etappe andere Spieler gewinnen: Bergetappe (Alpe-d'Huez-Typ: Stamina, Power, Will), hügelige Etappe (Bergisches Land: wenige, kurze Anstiege, Rhythmus und Tempohärte), Wüstenstrecke (reine Ausdauer und Aushalten: Stamina, Health, Determination), Kopfsteinpflaster (Standfestigkeit und Stürze: Health, Dexterity, Power), Sprint- bzw. Flachetappe (Speed, Awareness, Positionskampf), klassisches Zeitfahren (gleichmäßiges Tempo: Speed, Intelligence, Stamina), dazu Küste und Stadt aus dem Konzept. Die Gewichte oben sind Richtung, keine Festlegung; die Profile werden beim Bau so gesetzt, dass der Satz die Matrixzeile trifft.
+**Abnahme:** neue Regel in `docs/regeln/abnahme-arena.md` („Etappen- bzw. Strecken-Profile“): Pp-Abweichung über den Satz aller Etappen (gewichtet), rho je Etappe gegen deren Profil. Das Mockup zeigt vorerst Bergkurs und Talrunde; die übrigen Etappen sind Konzept.
