@@ -145,3 +145,15 @@ Nach dem Okay:
 - Stufen-Anzeige auf der Anzeigen-Seite.
 - Pilotgruppen automatisch bilden.
 - Schreibweg zu eBay mit Rücknahme bauen.
+
+## 3b. Startsätze am 12.12.2026 (Chris: „heute schon analysieren und sofort anpassen und direkt mit unterschiedlichen Sätzen starten“)
+
+Statt alle Angebote einheitlich mit 9 % in die LEC-Kampagne zu legen, bekommt jeder Artikel **ohne Verlauf** einmalig einen Startsatz nach seiner Stufe:
+Selbstläufer 5 %, Läufer 7 %, normal 9 %, schwach 12 %, Ladenhüter 15 %, jeweils in seine Zielspanne und unter die DB-Obergrenze (35 % des DB II) gedrückt.
+Schwach/Ladenhüter, deren Marge das nicht trägt (oder EK fehlt): höchstens 9 %. Ohne Traffic-Zahlen von eBay: 9 %.
+
+- Gebucht als Runde `runde-2026-12-12` (`lib/ads/startsaetze.ts`, Route `/api/ads/rates` Aktion `startsaetze`, `trocken: true` = nur Plan).
+  `prevRate` ist der Satz, den das Angebot vorher bei eBay hatte (meist 11 % dynamisch aus „Kampagne für Alle“).
+- Bewertung wie jede Runde: vorher die 2 vollen Wochen vor der Woche der Änderung (23.11., 30.11.), nachher die 2 vollen Wochen ab dem
+  nächsten Montag (14.12., 21.12.), bewertbar ab 28.12.; bei Einbruch „zurück“ auf den alten eBay-Satz. Vorher (14-Tage-Frist) wird nichts verändert.
+- Hatte ein Angebot schon genau den Startsatz, wird er nur vermerkt (Quelle „start“, keine Bewertung).
