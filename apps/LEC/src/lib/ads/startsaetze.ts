@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { dayKey, startOfBerlinDay } from "../orders/days";
-import { REGEL_LADENHUETER_TAGE, RUNDE_PREFIX, type RegelArtikel } from "./regelwerk";
+import { ladenhueterDeckel, REGEL_LADENHUETER_TAGE, RUNDE_PREFIX, type RegelArtikel } from "./regelwerk";
 import { ladeRegelArtikel } from "./regelwerkLoad";
 import { clampRate, type RateEntry } from "./rates";
 import { adCap, RATE_START } from "./step";
@@ -13,7 +13,8 @@ import { adCap, RATE_START } from "./step";
  *  - Verkäufer (mindestens 1 Verkauf in den 90 Tagen des eBay-Berichts): Rang nach organischem Anteil (geglättet, damit 1 Verkauf nicht
  *    gleich 100 % ist), bei Gleichstand nach Stückzahl. Viertel: oberstes 5 %, zweites 7 %, drittes 8 %, unterstes (fast nur über Anzeigen) 10 %.
  *  - Ladenhüter (über 180 Tage ohne Verkauf): alle höher, nach Sichtbarkeit; das am wenigsten gesehene Drittel 15 %, dann 14 %, dann 13 %.
- *    Gedeckelt beim Deckungsbeitrag (die Anzeige frisst nie mehr als den ganzen DB II), aber nie unter 10 %.
+ *    Ohne Deckel beim Deckungsbeitrag (Chris 12.12.2026, freigegeben: „dann soll er einfach nur raus“, Preis senken kostet mehr),
+ *    aber teure Karten vorsichtiger: ab 30 € höchstens 13 %, ab 60 € höchstens 11 % (`ladenhueterDeckel`).
  *  - Übrige (kein Verkauf in 90 Tagen, aber kein Ladenhüter): nach Sichtbarkeit; obere Hälfte 9 %, untere Hälfte 10 %.
  *  - Ohne Traffic-Zahlen von eBay (und kein Ladenhüter): 9 %.
  *  - Außer bei Ladenhütern gilt die Obergrenze des Regelwerks: die Anzeige frisst höchstens 35 % des DB II vor Anzeigen.
@@ -23,7 +24,6 @@ import { adCap, RATE_START } from "./step";
 
 export const START_VERKAEUFER = [5, 7, 8, 10] as const;
 export const START_LADENHUETER = [15, 14, 13] as const;
-export const LADENHUETER_MINDEST = 10;
 export const START_UEBRIGE = [9, 10] as const;
 
 export type StartGruppe = "verkaeufer" | "ladenhueter" | "uebrige" | "ohne-zahlen";
@@ -95,19 +95,13 @@ export function planeStartsaetze(artikel: RegelArtikel[], history: Map<string, R
     push(x, "verkaeufer", satz, `${x.k.verkauft90}× verkauft in 90 Tagen, davon ${x.k.organisch90} organisch; Rang ${i + 1} von ${vs.length} nach organischem Anteil`);
   });
 
-  // Ladenhüter: am wenigsten gesehen zuerst; Deckel beim ganzen DB, nie unter 10 %.
+  // Ladenhüter: am wenigsten gesehen zuerst; kein Deckel beim DB.
   const ls = [...ladenhueter].sort((x, y) => (x.k.impressionenJeTag ?? 0) - (y.k.impressionenJeTag ?? 0) || x.a.articleId.localeCompare(y.a.articleId));
   ls.forEach((x, i) => {
-    let satz: number = START_LADENHUETER[teil(i, ls.length, START_LADENHUETER.length)];
-    let deckel = "";
-    if (x.k.db !== null && x.k.preis !== null && x.k.preis > 0) {
-      const ganzerDb = Math.floor((x.k.db / x.k.preis) * 1000) / 10;
-      if (ganzerDb < satz) {
-        satz = Math.max(LADENHUETER_MINDEST, ganzerDb);
-        deckel = ganzerDb < LADENHUETER_MINDEST ? `, DB trägt nur ${nf(Math.max(0, ganzerDb))} %, trotzdem ${LADENHUETER_MINDEST} %` : `, gedeckelt beim DB (${nf(ganzerDb)} %)`;
-      }
-    }
-    push(x, "ladenhueter", satz, `${x.k.tageOhneVerkauf} Tage ohne Verkauf, Sichtbarkeit Rang ${i + 1} von ${ls.length} (wenig gesehen zuerst)${deckel}`);
+    const wunsch: number = START_LADENHUETER[teil(i, ls.length, START_LADENHUETER.length)];
+    const deckel = ladenhueterDeckel(x.k.preis);
+    const satz = Math.min(wunsch, deckel);
+    push(x, "ladenhueter", satz, `${x.k.tageOhneVerkauf} Tage ohne Verkauf, Sichtbarkeit Rang ${i + 1} von ${ls.length} (wenig gesehen zuerst)${satz < wunsch ? `, teure Karte: höchstens ${deckel} %` : ""}`);
   });
 
   // Übrige: meist gesehen zuerst.

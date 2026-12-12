@@ -1,3 +1,4 @@
+import { berlinTag } from "../zeit";
 import type { PrismaClient } from "@prisma/client";
 import { planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagPlan } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
@@ -9,7 +10,7 @@ import { loadSetDates, setPrefix } from "./setDates";
  */
 
 const STICHTAG_KEY = "steuer.stichtag";
-const berlinTag = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+
 
 /** Topf, den ein Artikel nach der Stichtag-Regel bekäme (für die Anzeige im Artikel): verkauft je, vorgemerkt, angelegt. */
 export async function stichtagPrognose(prisma: PrismaClient, articleId: string): Promise<{ topf: "19" | "25a"; grund: string; privat: boolean } | null> {
@@ -97,7 +98,7 @@ export async function loadStichtagStand(prisma: PrismaClient): Promise<StichtagS
 export async function applyStichtag(prisma: PrismaClient, now: Date = new Date(), opts: { force?: boolean } = {}): Promise<StichtagStand | null> {
   const done = await loadStichtagStand(prisma);
   if (done) return done;
-  const berlinDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(now);
+  const berlinDay = berlinTag(now);
   if (!opts.force && berlinDay < REGELBESTEUERUNG_AB) return null;
   const plan = await loadStichtagPlan(prisma);
   const data = plan.rows.map((r) => ({ articleId: r.id, topf: r.topf, menge: r.stock, rest: r.stock, ekBrutto: r.ek, herkunft: "stichtag", am: STICHTAG_AM }));

@@ -73,8 +73,8 @@ describe("Zielspanne", () => {
     expect(z.obergrenze).toBe(3.5);
     expect(z).toMatchObject({ min: 3.5, max: 3.5, margeTraegt: false });
     const l = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
-    // Ladenhüter (Chris 12.12.2026: „müssten die dann ja alle höher sein“): Deckel beim ganzen DB, nie unter 10 %; trägt die 13 nicht → kein Anheben über 10.
-    expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 10, max: 10, margeTraegt: false });
+    // Ladenhüter (Chris 12.12.2026, freigegeben): 13–15 % ohne Deckel beim DB.
+    expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 15, min: 13, max: 15, margeTraegt: true });
   });
   it("ohne eBay-Zahlen keine Einstufung", () => {
     expect(zielspanne(art({ organicSold: null, adSold: null })).ohneZahlen).toBe(true);
@@ -130,9 +130,12 @@ describe("Runde: Schritte", () => {
     expect(r).toMatchObject({ aktion: "anheben", rate: 9, neuerSatz: 11, schritt: 2 });
     // schon 13: in der Spanne
     expect(planeRunde("2026-12-14", [lade], verlaufOf(entry({ rate: 13, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
-    // Marge trägt es nicht: DB klein
+    // Ladenhüter mit kleinem DB wird trotzdem angehoben (Chris 12.12.2026, freigegeben)
     const eng = art({ organicSold: 0, adSold: 0, daysSinceSale: 300, price: 4.99, dbBeforeAds: 0.5 });
-    const re = planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0];
+    expect(planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 5 });
+    // Schwach (kein Ladenhüter), Marge trägt es nicht: halten
+    const schwach = art({ organicSold: 0, adSold: 0, daysSinceSale: 100, price: 4.99, dbBeforeAds: 0.5, organicImpressions: 0, adImpressions: 0 });
+    const re = planeRunde("2026-12-14", [schwach], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0];
     expect(re.aktion).toBe("halten");
     expect(re.grund).toContain("Marge");
     // ein gut laufender Artikel unter der Spanne wird nicht angehoben
@@ -190,6 +193,15 @@ describe("Bewertung nach 2 Wochen", () => {
     expect(b.grund).toContain("zu wenig Verkauf");
     const einbruch = [wo({ adSold: 0, organicSold: 0, adImpressions: 200, adRevenue: 0 }), wo({ adSold: 0, organicSold: 0, adImpressions: 200, adRevenue: 0 })];
     expect(bewerte(aend, wenigVorher, einbruch, null).entscheidung).toBe("zurück");
+  });
+  it("Ladenhüter angehoben: deutlich mehr gesehen, aber kein Verkauf → zurück (Preis/Interesse); ohne mehr Sichtbarkeit halten", () => {
+    const hoch: Aenderung = { articleId: "a1", von: 11, nach: 15, zielErreicht: true, dbJeStueck: 5 };
+    const nichts = [wo({ adImpressions: 100 }), wo({ adImpressions: 100 })];
+    const gesehen = [wo({ adImpressions: 200 }), wo({ adImpressions: 180 })];
+    const b = bewerte(hoch, nichts, gesehen, null);
+    expect(b.entscheidung).toBe("zurück");
+    expect(b.grund).toContain("kein Verkauf");
+    expect(bewerte(hoch, nichts, [wo({ adImpressions: 110 }), wo({ adImpressions: 100 })], null).entscheidung).toBe("halten");
   });
   it("Zielspanne erreicht und Netto positiv → halten", () => {
     const nachher = [wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 }), wo({ adSold: 2, organicSold: 2, adRevenue: 20, adImpressions: 500 })];
