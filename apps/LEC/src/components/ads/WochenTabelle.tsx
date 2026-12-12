@@ -1,7 +1,10 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
 import type { WeekChangeView, WeekView } from "@/lib/ads/weeksLoad";
+import type { Delta } from "@/lib/ads/vergleich";
+import { EuroDelta } from "./VergleichKarten";
 
 const nf = (n: number, d = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
 const eur = (n: number) => `${nf(n, 2)} €`;
@@ -23,9 +26,9 @@ function Delta({ v, unit = "%", good = "up" }: { v: number | null | undefined; u
   );
 }
 
-type WeekKey = "key" | "actualRate" | "rateMin" | "rateMax" | "impressions" | "clicks" | "ctr" | "adSold" | "organicSold" | "revenue" | "fees" | "roas";
+type WeekKey = "key" | "actualRate" | "rateMin" | "rateMax" | "impressions" | "clicks" | "ctr" | "adSold" | "organicSold" | "revenue" | "fees" | "dkalk" | "roas";
 
-function weekValue(w: WeekView, k: WeekKey): number | string {
+function weekValue(w: WeekView, k: WeekKey, vg: Record<string, Delta>): number | string {
   switch (k) {
     case "key": return w.key;
     case "actualRate": return w.actualRate ?? -Infinity;
@@ -38,6 +41,7 @@ function weekValue(w: WeekView, k: WeekKey): number | string {
     case "organicSold": return w.stats.organicSold;
     case "revenue": return w.stats.adRevenue;
     case "fees": return w.stats.adFees;
+    case "dkalk": return vg[w.key]?.kalk ?? -Infinity;
     case "roas": return w.roas ?? -Infinity;
   }
 }
@@ -109,7 +113,7 @@ function Aenderungen({ changes }: { changes: WeekChangeView[] }) {
             const p = c.before && c.after && c.before.adImpressions > 0 ? (c.after.adImpressions / c.before.adImpressions - 1) * 100 : null;
             return (
               <tr key={c.articleId}>
-                <td>{c.name}</td>
+                <td><Link href={`/sortiment?artikel=${encodeURIComponent(c.articleId)}`} title="Artikel öffnen: dort steht der Anzeigen-Verlauf">{c.name}</Link></td>
                 <td className="num">
                   <span className={`bst-pill ${c.to < c.from ? "good" : "warn"}`}>
                     {nf(c.from, 1)} → {nf(c.to, 1)} %
@@ -133,10 +137,10 @@ function Aenderungen({ changes }: { changes: WeekChangeView[] }) {
 }
 
 /** Wochentabelle (neueste oben, sortierbar) mit aufklappbarer Auswertung und den in der Woche geänderten Artikeln. */
-export function WochenTabelle({ weeks }: { weeks: WeekView[] }) {
+export function WochenTabelle({ weeks, vergleich = {} }: { weeks: WeekView[]; /** Mehrkosten/Ersparnis je Woche (Schlüssel: Montag). */ vergleich?: Record<string, Delta> }) {
   const { key, asc, th } = useSort<WeekKey>("key", false);
   const [open, setOpen] = useState<string | null>(weeks[0]?.key ?? null);
-  const sorted = useMemo(() => order(weeks, (w) => weekValue(w, key), asc), [weeks, key, asc]);
+  const sorted = useMemo(() => order(weeks, (w) => weekValue(w, key, vergleich), asc), [weeks, key, asc, vergleich]);
   return (
     <div className="tax-scroll">
       <table className="tax-table wo-table">
@@ -153,6 +157,7 @@ export function WochenTabelle({ weeks }: { weeks: WeekView[] }) {
             {th("organicSold", "Verkauft organisch", true)}
             {th("revenue", "Anzeigenumsatz", true)}
             {th("fees", "Gebühr", true)}
+            {th("dkalk", "Δ € gg. Kalk", true)}
             {th("roas", "ROAS", true)}
           </tr>
         </thead>
@@ -179,11 +184,12 @@ export function WochenTabelle({ weeks }: { weeks: WeekView[] }) {
                   <td className="num">{nf(w.stats.organicSold)}<Delta v={d?.sold} /></td>
                   <td className="num">{eur(w.stats.adRevenue)}<Delta v={d?.revenue} /></td>
                   <td className="num">{eur(w.stats.adFees)}<Delta v={d?.fees} good="none" /></td>
+                  <td className="num" title="Mehrkosten (+) oder Ersparnis (−) gegen den Kalk-Satz: (tatsächlicher Satz − Kalk-Satz) × Anzeigenumsatz"><EuroDelta v={vergleich[w.key]?.kalk} /></td>
                   <td className="num">{w.roas === null ? "–" : nf(w.roas, 1)}</td>
                 </tr>
                 {isOpen && (
                   <tr className="wo-detail">
-                    <td colSpan={12}>
+                    <td colSpan={13}>
                       <h4>Auswertung {w.label}</h4>
                       <ul className="wo-list">
                         {w.review.map((b, i) => <li key={i}>{b}</li>)}

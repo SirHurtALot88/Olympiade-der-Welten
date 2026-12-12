@@ -24,3 +24,7 @@
 .wo-list { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
 .wo-list li { margin-bottom: 4px; }
 .wo-inner td, .wo-inner th { font-size: 0.85rem; }
+.wo-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.wo-filter .chip.on { background: var(--accent, #2a6df4); color: #fff; }
+.tax-table .wo-good { color: var(--good, #2e8b57); }
+.tax-table .wo-bad { color: var(--bad, #c0392b); }
