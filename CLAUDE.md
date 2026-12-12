@@ -75,6 +75,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 
 - **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, eigenes CSS im Mockup-Stil, alte Fassung fliegt raus (Fahrplan `docs/design/seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups: `public/mockups/basketball-ui-mockup-17-11.html`, `einsatzliste-modern-17-11.html`, `oly-start-modern-17-11.html`; Plan `docs/design/oly-seiten-modern-17-11.md`.
 - **Größere Konzepte immer zuerst Mockup + Erklärung**, erst nach Chris' „bau das“ bauen.
+- **Assets und sichtbare Änderungen gelten erst nach selbst angesehener Aufnahme bzw. Darstellung im Spiel als fertig** (Chris, 12.12.; `docs/regeln/arbeitsweise.md`, `pixellab.md`).
 - **Jeder Bau endet mit Abgleich gegen das Mockup:** Aufnahmen aus der echten App bei 1920×1080 und 2560×1440 neben dem Mockup, Liste drin / angepasst / fehlt, Korrekturschleife; Stichproben über Feldspiel, Bahn, Bühne, Mini-DM/Spurt. Aufnahmen unter `flock /tmp/oly-aufnahme.lock`. Kein Seitenscroll, keine Überlappung, kein abgeschnittener Text, kein Platzhaltertext.
 - **Sichtprüfung am aktuellen echten Spielstand** (siehe oben), nicht am frischen Testspiel.
 - **Arena: Was Chris an einer Disziplin bemängelt, gilt für alle 20 und jedes Format** (Liste und Kontaktbogen-Pflicht: `docs/regeln/ui-stil.md`, Abschnitt „Arena: eine Regel für alle 20“, 07.12.); nie „überall fertig“ ohne Kontaktbogen.
@@ -135,6 +136,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
+| Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag bauen: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"`, Grundregeln `docs/regeln/agent-grundregeln.md` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
 
 Unterordner-`CLAUDE.md` (automatisch geladen, sobald dort gelesen wird) verweisen auf dieselben Dateien: `public/mockups/`, `lib/foundation/battle-arena/`, `app/foundation/discipline-stage/`, `app/foundation/`, `lib/resolve/`, `lib/finance/`, `lib/ai/`, `lib/contracts/`, `lib/sponsors/`, `deploy/hetzner/`, `scripts/`.
