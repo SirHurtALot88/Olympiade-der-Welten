@@ -1,0 +1,92 @@
+# PM-Übergabe 12.12. (abends)
+
+Für die neue PM-Sitzung (Opus). Die alte Sitzung wurde beendet, weil sie zu lang geworden war: Jede Antwort las rund 590.000 Tokens Verlauf, das waren heute 102 Mio. Cache-Lesen, am 07.12. sogar 750 Mio. **Diese Datei ersetzt den alten Verlauf.**
+
+## Zuerst lesen (in dieser Reihenfolge)
+1. `CLAUDE.md`, besonders „Regel-Wächter“ unter „Rollen der Modelle“.
+2. `docs/design/spiel-bibel.md`: Spiel-Bibel, von Chris am 12.12. durchgesehen.
+3. Diese Datei.
+4. Nur bei Bedarf:
+   - `docs/design/spiel-bibel-interview.md`: Chris' Antworten wörtlich.
+   - `docs/design/pm-plan-08-12.md`: Rückstand und offene Punkte.
+   - `docs/regeln/arbeitsweise.md`: Regeln vom 08.12. und Wächter.
+
+## Arbeitsregeln (Chris, verbindlich)
+- **Höchstens 5 Agenten gleichzeitig.** Der Wächter (`.claude/hooks/`) blockt.
+- **Umsetzung immer Sonnet.** Opus und Fable nur mit `Modell-Grund:`-Zeile.
+- Konzeptaufträge verweisen auf `docs/design/spiel-bibel.md`.
+- **Konzepte zuerst, Balancing einmal am Ende.** In der Konzeptphase keine rho-, Pp- oder Dauer-Messläufe.
+- **Aufnahmen bzw. Dev-Server immer nur ein Agent zur Zeit.** Drei gleichzeitig führten zu OOM bei ca. 13 GB, die Platte lief voll.
+- **Grundregeln-Block für jeden Agenten:** `/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/agent-grundregeln.md`. Der Scratchpad ist flüchtig. Fehlt die Datei, neu schreiben; Kern: Worktree mit Sparse ohne `docs/`, merge statt rebase, kein tsc lokal, Locks, Aufnahmen am echten Spielstand, Trailer, Draft-PR.
+- **Jeder Bericht an Chris nennt den Verbrauch:** Agenten (Tokens, Anteil Sonnet/Opus/Fable) und PM selbst (neu und Cache-Lesen). Die Zahlen liefert `node scripts/pm-status.mjs`. PM-eigene Zahlen bis zum Wächter-Ausbau per Auswertung des eigenen Transcripts (`~/.claude/projects/…/<session>.jsonl`, `message.usage` je Tag summieren).
+  - Chris' Anzeige stand bei 3 %, obwohl Agenten heute ca. 1,6 Mio. Tokens verbraucht hatten. Die Umrechnung 650 k ≈ 3 % ist also noch nicht geeicht. Chris nennt abends seine Prozentzahl.
+- **Weckrufe sparen:** Auf PR-Ereignisse wie `subscription.created` und `ready_for_review` nicht reagieren. Nach der Fertigmeldung eines Agenten einmal gesammelt prüfen, nach dem Merge abbestellen.
+
+## Offene PRs (Stand 19:00)
+| PR | Inhalt | Stand | Nächster Schritt |
+|---|---|---|---|
+| #2107 | Arena-Steuerleiste oben, Impact-Leiste unten | Code fertig, Tests grün, **Kontaktbogen fehlt** | Aufnahmen-Agent läuft; danach mergen |
+| #2108 | Wächter-Fix (Testdaten, Zählung, Tokens, Bereich) | CI lief | grün → mergen |
+| #2109 | 4 Kommentatoren-Porträts (PixelLab, 4 Gen.) | CI lief | grün → mergen |
+| #2110 | Kapitän (Profil, Captain-Wahl) | Build-Fix vom PM gepusht (doppelte Stempel-Zeile), **3 Aufnahmen fehlen** | Aufnahmen-Agent; CI; mergen |
+| #2111 | Sponsoren-Sterne + Liga-Faktor (nur neue Spiele; GuV −0,3 C bei 1,0, −13 C bei 0,8) | **Overlap „Ziel Platz 2“ bei 2560** | Aufnahmen-Agent fixt; mergen |
+
+- **Laufender Agent (Sonnet):** „Aufnahmen nachholen“, nacheinander #2111 → #2107 → #2110. Er nutzt die Worktrees `/home/user/wt-sponsor-bau`, `/home/user/wt-leiste` und `/home/user/wt-kapitaen-bau`. **Diese nach dem Merge löschen**, sie fressen Platte.
+- **Platte:** 252 GB, beim letzten Check 6,8 GB frei. Alte `/tmp/abbild-*.sqlite` (je 229 MB) regelmäßig löschen.
+
+## Entscheidungen von heute (nicht noch einmal fragen)
+- **Interview fertig, Bibel abgenommen.**
+  - 2,5D gilt für **alle 20 Disziplinen**, keine Altlasten. Das alte Gewichtheben wird komplett neu gebaut.
+  - **Formel 1 ist Vorbild der Übertragung.**
+  - Tabu ist nur der Standard (kein Rassismus u. Ä.).
+  - KI-Schwierigkeitsgrade sind erwünscht, Konzept offen: bessere Entscheidungen, nie bessere Zahlen.
+- **Kommentatoren:**
+  - In der Kabine **Gorrak + Vex** für alle 20 Disziplinen.
+  - In der Halle **Silas + Werbesprecher**, je 10 Disziplinen, als Hallensprecher (Einlauf, Siegerehrung, Sponsoren-Spots, Show-Disziplinen).
+  - **Brutus raus.**
+- **Stimmen** (Fish Audio, Modell `s3-pro-free` = 0 €, API-Schlüssel per Proxy, Header `Authorization: Bearer platzhalter`):
+  - **Gorrak: `a118a546632c4ea8a091d250f5a8563b`** („Veteran Game Announcer“, Casting 3 Nr. 7, Chris 12.12.).
+  - **Vex: `d056e4cabd094165b66a1acd65e00cc0`** („Witch“, britisch, edel), immer `(sarcastic)`.
+  - **Silas: `f7af7c05cc6042d8a8f90be8bb233044`** („Old Goblin“), mit Markern `(excited) (theatrical)`.
+  - **Werbesprecher: `b6cd2532e0664256b56f776ccda2bcf9`** („Classic Radio DJ“).
+  - Gefühls-Marker am Satzanfang funktionieren: `(sarcastic)`, `(angry)`, `(excited)`, `(sad)`, `(theatrical)`.
+  - **Tempo für schnelle Ansagen: `prosody.speed = 1.15`.** 1,3 ist zu schnell.
+  - ElevenLabs: Gratis-Konto per API gesperrt (Cloud-Proxy), Bibliotheksstimmen nur im Abo. Nicht weiterverfolgen.
+- **Formulierungen (Chris, 12.12.):** Sprüche müssen sauber und idiomatisch auf Deutsch sein, keine wörtlich übersetzten englischen Wendungen. Negativbeispiel: „Amber trifft. Facecloak fällt. Überraschung: niemand.“ Jede Textbibliothek bekommt vor dem Vertonen eine Sprachprüfung.
+- **Porträts:** Vex, Silas und Werbesprecher passen. **Gorrak wirkt zu jung** (kein graues Haar, kein abgebrochener Hauer). Neubestellung kostet 1 Generation: `scripts/pixellab-gm-portraets.py kommentator-neu gorrak-schaedelspalter`. Chris fragen.
+- **Hörseiten:**
+  - Demo-Szene: https://claude.ai/artifact/9yi5e2U7Br3LtGH81cgXv3
+  - Casting 2: https://claude.ai/artifact/DSjRkN34FnxSoCEwsmgts6
+  - Casting 3: https://claude.ai/artifact/Miwf7Mr1BqkPZ3Egeic6VZ
+- **Wächter-Kontingent:** `.claude/pm/config.json` → `tageskontingent_tokens = 21,7 Mio.` (vorläufig, siehe oben).
+- **Wöchentlicher Regel-Prüfer:** geplante Aufgabe sonntags 19:37 mit Sonnet, Funde gehen in die Verstoß-Liste.
+
+## Nächste Schritte (in dieser Reihenfolge)
+1. **PRs mergen**, sobald CI grün ist und die Aufnahmen da sind (#2108, #2109 sofort; #2111, #2107, #2110 nach dem Aufnahmen-Agenten). Worktrees aufräumen.
+2. **Wächter-Ausbau (Sonnet):**
+   - PM-Sitzung mitzählen (`transcript_path` aus dem SessionStart-Hook, je Tag neu und Cache getrennt, Anzeige „PM (Opus)“).
+   - Fehlalarm des Vision-Wächters beheben: „Mockup-Abgleich“ in einem Aufnahme-Auftrag ist kein Konzept; die Wortliste schärfen.
+3. **Namen einsprechen (Sonnet, 0 €):**
+   - Gorrak und Vex sprechen alle Spieler- und Teamnamen, je zwei Betonungen (neutral, aufgeregt).
+   - Ablage dauerhaft im Repo unter `public/audio/kommentar/namen/<stimme>/` mit Index-JSON. Größe prüfen (ca. 300 aktive Spieler + 32 Teams; Platzbedarf vorher schätzen).
+   - Fair Use: in Schüben.
+4. **Auf Chris' „Go“ warten** (gefragt, noch offen):
+   - **Bereichs-Steckbriefe** `docs/bereiche/<bereich>.md` (je 1 Seite: Ziel, relevante Bibel-Leitplanken, Chris-Entscheidungen, Stand, Aufgaben, Dateien), dazu ein **Auftrags-Baukasten** `scripts/agent-auftrag.mjs` (Grundregeln + Steckbrief + Aufgabe).
+   - Danach das **Kern-Konzept** mit Fable: Kampf- und Kontakt-Kern, 2,5D-Bühne und Kamera. Dann den Pilot TDM bauen.
+5. **Wellen 2 und 3 der kleinen Positionen** (ohne Konzept):
+   - Trainingstempo 1,5 inkl. Ausreißer +61
+   - Shootout-Countdown
+   - Time-Trial-Fokus und Scrollen
+   - Solo/Team-Kennzeichnung in der Aufstellung
+   - **Spieltagswertung „Beide Ligen“: Ergebnis (z. B. 3:0) immer zeigen**
+   - Kader Drag & Drop und Pfeiltasten
+   - Markierungen für Forderungen
+   - Scouting-Farben auf den Restseiten
+   - nurBattle-Stempellücke
+6. **Danach laut Bibel-Reihenfolge:** Disziplin-Steckbriefe in 4 Gruppen (Fable) → Umbau Disziplin für Disziplin (Sonnet, 2,5D, Kontaktbogen) → Kommentar-System → Dreck-System → End-Balancing.
+
+## Offene Fragen an Chris
+- Go für Steckbriefe, Baukasten und Kern-Konzept?
+- Gorrak-Porträt neu bestellen (1 Generation)?
+- Name für den Werbesprecher?
+- Abends die aktuelle Prozentzahl für die Eichung.
