@@ -88,3 +88,8 @@
 {"typ":"ende","id":"toolu_01YREvFwAbgaRDi4oVbTRZfs","t":1797106353904,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","agent_id":"a32fc009d6233aa7e","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"start","id":"toolu_011fqEBYCwoUhnhSJfuagk2a","t":1797107609215,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","modell":"sonnet","beschreibung":"LEC: Anzeigen Mehrkosten/Ersparnis je Artikel","bereich":"LEC","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_011fqEBYCwoUhnhSJfuagk2a","t":1797107617857,"agent_id":"ac32498266a9e72fc"}
+{"typ":"start","id":"toolu_016emVQAmY17Qw8ymfAikRYt","t":1797107995870,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Gorrak-Casting 6: Ork und Stiermensch","bereich":"Gorrak-Casting","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_016emVQAmY17Qw8ymfAikRYt","t":1797107995971,"agent_id":"a25351567322ebee2"}
+{"typ":"ende","id":"toolu_016emVQAmY17Qw8ymfAikRYt","t":1797108004715,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a318864bb7a4ba5fb","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_015AKtZmpaZNKMjv1ewH5NqN","t":1797109217682,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Okto Binde mit Augenbinde neu","bereich":"Okto","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_015AKtZmpaZNKMjv1ewH5NqN","t":1797109217760,"agent_id":"adb946c748c3a5a34"}
