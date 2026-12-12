@@ -430,3 +430,21 @@ Alles davon.
   - **Silas: neuer Favorit Stimme 15** = „Dramatischer Antagonist“ **mit Gefühls-Markern** `(excited) (theatrical)`, `(sarcastic)`, `(sad)` im Text (S3 versteht sie). Trifft aber den „untoten, krassen, evtl. nervigen Game-Master“ noch nicht.
   - Runde 4 auf der Hörseite: Gorrak 10–15 (Troll, Oger, Haudegen), Silas 17–23 (schrille Showtypen, alle mit Markern).
   - **Chris: „wenn es fürs Erste free ist, können wir einiges damit generieren“.** Plan: Die ganze Bibliothek kostenlos mit `s3-pro-free` erzeugen, sobald Stimmen und Texte stehen. In Schüben (Fair Use, keine Nacht-Massenläufe), mit Protokoll; die Dateien liegen dauerhaft bei uns.
+
+## Nachträge 09.–12.12.
+
+- **Stimmen (Fish, `s3-pro-free`):**
+  - **Silas: Favorit Stimme 21 = „Old Goblin“** (`f7af7c05cc6042d8a8f90be8bb233044`) mit Gefühls-Markern, vor Stimme 17.
+  - Stimme 17 („Cackling Character Voice“, `63ec10d7424b4cc9a3ce87af53d01161`) „klingt wie die Katze aus Dungeon Crawler Carl“.
+  - **Stimme 19 („Classic Radio DJ“, `b6cd2532e0664256b56f776ccda2bcf9`) ist perfekt für Werbespots** und wird damit die Stimme der Sponsoren-Werbung.
+  - Chris: „Können wir dann damit was bauen und probieren?“
+  - Fish-Preise laut Chris' Konto (12/2026): `s3-pro-free` 0 $, `s3-pro` 15 $ je 1 Mio. UTF-8-Bytes, `drama-3` 10 $ (Einführungspreis, sonst 50 $). `s1` wird am 31.12.2026 eingestellt. Gleichzeitigkeit im Nutzungstarif: 5.
+- **Trio Infernale statt zwei Duos (Chris):** drei Kommentatoren für **alle** Disziplinen: Gorrak, Silas, Vex.
+  - Ein Hauptkommentator, die anderen sind Color Commentators, jeder mit eigenen Sprüchen in seine Richtung.
+  - Die Anteile wechseln je Disziplin: Gorrak mehr in Kampf-Disziplinen, Silas mehr bei Showcase u. Ä., Vex z. B. beim Fechten.
+  - Teils reden alle drei, teils nur einer. Disziplinen werden nicht mehr zwischen den Duos aufgeteilt. Brutus entfällt vorerst.
+- **Samstag-Reihenfolge (Chris):** **zuerst das Interview fertig machen, bevor irgendetwas Konzeptionelles gebaut wird.**
+  - Erlaubt vorab: Bugfixes, grundlegende Fixes ohne neue Features, den Wächter aufbauen.
+  - Nicht mit 100 Agenten.
+  - Konzeptionelles erst nach Chris' Feedback zum Interview.
+  - „Ich hoffe, dass du die Nachrichten hier alle durchliest, bevor du dann loslegst.“
