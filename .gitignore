@@ -77,3 +77,6 @@ scripts/_tmp-*.ts
 
 # Messcache (scripts/lib/messcache.mjs), je Arbeitsbaum bzw. gemeinsam im Hauptbaum
 data/cache/
+
+# Regel-Waechter: lokales Register (Dauerablage auf Branch pm-waechter, siehe scripts/pm-status.mjs)
+.claude/pm/
