@@ -1,0 +1,6 @@
+{"typ":"start","id":"tu1","t":1797088382379,"session_id":"s1","modell":"sonnet","beschreibung":"Huerden bauen","bereich":"Huerden","grund":"","hintergrund":true}
+{"typ":"start","id":"tu2","t":1797088382415,"session_id":"s1","modell":"unbekannt","beschreibung":"Doku schreiben","bereich":"Doku","grund":"","hintergrund":false}
+{"typ":"zuordnung","id":"tu1","t":1797088382551,"agent_id":"ag-1"}
+{"typ":"ende","id":"tu1","t":1797088382588,"session_id":"s1","agent_id":"ag-1","quelle":"SubagentStop","tokens":{"input":1000,"output":500,"cache_read":9000,"cache_creation":2000,"gesamt":3500},"geschaetzt":false}
+{"typ":"ende","id":"tu2","t":1797088382623,"session_id":"s1","agent_id":"","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"nachtrag","id":"tu2","t":1797088382799,"tokens":{"input":0,"output":0,"cache_read":0,"cache_creation":0,"gesamt":120000},"manuell":true}

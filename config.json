@@ -1,0 +1,5 @@
+{
+  "_kommentar": "legt Chris fest: tageskontingent_tokens = geschaetzter Tagesverbrauch (input+output+cache_creation) = 100 %. 0 = Warnung aus.",
+  "tageskontingent_tokens": 0,
+  "phase": "konzept"
+}
