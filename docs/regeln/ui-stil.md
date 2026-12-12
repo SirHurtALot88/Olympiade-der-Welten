@@ -162,3 +162,9 @@ Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für
 - Kontaktbogen aus der echten App am aktuellen Live-Abbild: je Disziplinart (Feldspiel, Bahn, Bahn-Pod, Bühne-Duell, Auftritt, Kampf-Duell, Kampf-Pod, Mini-DM/Spurt) und betroffenem Format ein Bild mitten im Spiel, dazu jedes Overlay.
 - Selbst ansehen, gegen diese Liste abhaken, in den PR legen.
 - „Überall fertig“ darf nur melden, wer diesen Kontaktbogen gesehen hat.
+
+## Stufenfarbe für Werte und Nebel-Bereiche (Chris, 07.12.)
+
+Wörtlich: „kannst du auch hier bei der vorschau das farblich markieren … top farbe ist blau -> dann grün -> gelb -> orange -> rot grob gesagt“.
+**Eine Farbfunktion für alle Stellen** (Spielerliste, Transfermarkt, Draft, Vergleich): `lib/foundation/stufen-farbe.ts` (`stufenFarbe`, `stufenKlasseFuer`, Klassen `sf-blau` bis `sf-rot` in `app/globals.css`).
+Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert, nie der wahre Wert hinter dem Nebel; die gestrichelte Kante verdeckter Werte bleibt (`sf-kante`). Skala je Spalte (OVR, POW/SPE/MEN/SOC, 20 Disziplinen, 12 Attribute) in Quintilen der Liga-Verteilung aller Spieler, für alle Teams gleich. Neue Stellen mit Zahl oder Bereich nutzen dieselbe Funktion, keine eigene Farbskala.
