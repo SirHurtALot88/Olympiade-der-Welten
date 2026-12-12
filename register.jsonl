@@ -4,3 +4,12 @@
 {"typ":"ende","id":"tu1","t":1797088382588,"session_id":"s1","agent_id":"ag-1","quelle":"SubagentStop","tokens":{"input":1000,"output":500,"cache_read":9000,"cache_creation":2000,"gesamt":3500},"geschaetzt":false}
 {"typ":"ende","id":"tu2","t":1797088382623,"session_id":"s1","agent_id":"","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"nachtrag","id":"tu2","t":1797088382799,"tokens":{"input":0,"output":0,"cache_read":0,"cache_creation":0,"gesamt":120000},"manuell":true}
+{"typ":"start","id":"toolu_019PnELCQmRdjoJE3pNc4j2Q","t":1797096317521,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Kapitän fertigstellen","bereich":"Kapitän. Projekt „Olympiade der Welten“, Repo /home/user/Olympiade-der-Welten.","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01KnxT4n5tP2ayfEg7MHL4PJ","t":1797096327565,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Sponsoren-Sterne fertigstellen","bereich":"Sponsoren. Projekt „Olympiade der Welten“, Repo /home/user/Olympiade-der-Welten.","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01LBqaReRBFVM6QE4bDA2P3u","t":1797096337161,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Arena-Steuerleiste oben fertigstellen","bereich":"Arena-HUD. Projekt „Olympiade der Welten“, Repo /home/user/Olympiade-der-Welten.","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_019PnELCQmRdjoJE3pNc4j2Q","t":1797096337439,"agent_id":"a88dfeee0d1f0407e"}
+{"typ":"zuordnung","id":"toolu_01LBqaReRBFVM6QE4bDA2P3u","t":1797096337440,"agent_id":"a45cd1bf1d4d2c375"}
+{"typ":"zuordnung","id":"toolu_01KnxT4n5tP2ayfEg7MHL4PJ","t":1797096337454,"agent_id":"a062c058e0b32e8a8"}
+{"typ":"ende","id":"toolu_019PnELCQmRdjoJE3pNc4j2Q","t":1797096670584,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a0c5ab9d2234aa482","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_01KnxT4n5tP2ayfEg7MHL4PJ","t":1797096850504,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"ad13bcf0f62203448","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_01LBqaReRBFVM6QE4bDA2P3u","t":1797097103277,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a2adc0387dd88927c","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
