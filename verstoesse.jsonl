@@ -37,3 +37,12 @@
 {"id":"v-mxkz369s-5yu","art":"agent-zu-lang","text":"Agent \"LEC: Anzeigensätze automatisch bei eBay setzen\" (sonnet) läuft seit 123 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01YREvFwAbgaRDi4oVbTRZfs","session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","typ":"verstoss","t":1797113685376}
 {"id":"v-mxkzugh1-ywi","art":"agent-zu-lang","text":"Agent \"LEC: Anzeigen Mehrkosten/Ersparnis je Artikel\" (sonnet) läuft seit 122 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_011fqEBYCwoUhnhSJfuagk2a","session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","typ":"verstoss","t":1797114958309}
 {"typ":"erledigt","id":"v-mxkzugh1-ywi","t":1797114976347,"was":"Agent einer anderen Sitzung (LEC), nicht von dieser PM-Sitzung gestartet"}
+{"typ":"erledigt","id":"v-mxkxrrvc-hnu","t":1797115708380,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxkxrrvc-jm0","t":1797115708418,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxkxrrvc-08z","t":1797115708451,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxkxrrvc-d9h","t":1797115708487,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxky4bem-ypv","t":1797115708519,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxky89cy-tkg","t":1797115708548,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxkyk4l2-hp1","t":1797115708579,"was":"Agent fertig (Bericht erhalten), Ende vom Hook nicht erfasst"}
+{"typ":"erledigt","id":"v-mxkz369s-sz2","t":1797115708610,"was":"laeuft bewusst lange (13.000 Fish-Aufnahmen), geprueft"}
+{"typ":"erledigt","id":"v-mxkz369s-5yu","t":1797115708646,"was":"Agent einer anderen Sitzung (LEC)"}

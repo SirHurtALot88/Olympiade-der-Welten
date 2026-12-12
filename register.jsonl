@@ -110,3 +110,6 @@
 {"typ":"start","id":"toolu_017QCuU3CmwMdo8cDHRZwgcP","t":1797115624034,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Zeitfahren komplett bauen, Abschnitt 1","bereich":"Zeitfahren","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01GcvJzNRBTzYpzUGmmhga84","t":1797115624339,"agent_id":"a18e82058c2e1faf6"}
 {"typ":"zuordnung","id":"toolu_017QCuU3CmwMdo8cDHRZwgcP","t":1797115624341,"agent_id":"ad1e9d69ab0071ff9"}
+{"typ":"ende","id":"toolu_01GcvJzNRBTzYpzUGmmhga84","t":1797115744268,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a63d14a9a8f8731f3","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_017QCuU3CmwMdo8cDHRZwgcP","t":1797115934777,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a18e82058c2e1faf6","quelle":"SubagentStop","tokens":{"input":18,"output":32267,"cache_read":784656,"cache_creation":122562,"gesamt":154847},"geschaetzt":true}
+{"typ":"start","id":"toolu_01HLttgxhgznW1qVrZ99pC4q","t":1797116292493,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Zeitfahren: Stilprobe und Landschafts-Assets","bereich":"Zeitfahren","grund":"","hintergrund":true}
