@@ -1,5 +1,5 @@
 {
-  "_kommentar": "legt Chris fest: tageskontingent_tokens = geschaetzter Tagesverbrauch (input+output+cache_creation) = 100 %. 0 = Warnung aus.",
-  "tageskontingent_tokens": 0,
-  "phase": "konzept"
+ "_kommentar": "Chris 12.12.: 650 k Agenten-Tokens (Sonnet) ≈ 3 % Wochennutzung → 1 % ≈ 217 k, Woche ≈ 21,7 Mio. Als Bezugsgröße für die Tageswarnung eingetragen: Warnung ab 15 % bzw. 20 % der WOCHE an einem Tag (≈ 3,3 / 4,3 Mio.). Zählt nur Agenten, nicht die PM-Sitzung selbst. Benchmark, wird nachgeprüft.",
+ "tageskontingent_tokens": 21700000,
+ "phase": "bau"
 }
