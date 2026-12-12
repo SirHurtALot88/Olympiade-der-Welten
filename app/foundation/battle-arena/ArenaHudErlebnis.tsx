@@ -8,6 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { getClassColorToken } from "@/app/foundation/classVisuals";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import {
@@ -21,6 +22,7 @@ import {
   HUD_ZUSTAND_TEXT,
   hudWertungsMass,
   hudZustand,
+  impactRatingGruppen,
   parseStand,
   rangtreueFuer,
   vorzeichen1,
@@ -61,6 +63,39 @@ import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
  * aus derselben Rechenstelle wie die PP-Buchung (`ppFuerArenaBoxscoreEintrag`). Wertungs-Fingerabdruck unberuehrt.
  */
 
+/**
+ * STEUERLEISTE NACH OBEN (07.12., Chris: „die steuerelemente könntest du während der arena nach ganz oben machen neben das du steuerst“).
+ * Die Bedienleiste des Motors (`.ctrl`, bei Mini-DM `.mdffa-ctrl`) sitzt im HUD-Modus nicht mehr unten auf der Leinwand, sondern im
+ * Platz `.oly-arena-buehne-bedien` der obersten Leiste der Bühne (rechts neben „Du steuerst“). Es zieht derselbe DOM-Knoten um, mit allen
+ * Schaltern und Tastenkürzeln des Motors (Knöpfe tragen ihre IDs und Klick-Handler weiter) -- keine zweite Leiste, keine neue Schnittstelle.
+ * Beim Verlassen des HUD-Modus (Seite, Vorraum, Abbau) geht der Knoten an seinen Platz im Motor zurück.
+ */
+type BedienUmzug = { el: HTMLElement; eltern: HTMLElement; nachfolger: Node | null };
+function bedienSlotVon(container: HTMLElement): HTMLElement | null {
+  return container.closest<HTMLElement>(".oly-arena-buehne")?.querySelector<HTMLElement>(".oly-arena-buehne-bedien") ?? null;
+}
+function bedienNachOben(wurzel: HTMLElement, slot: HTMLElement, umzuege: BedienUmzug[]): void {
+  for (const sel of [".arenaraum > .ctrl", ".mdffa-leinwand > .mdffa-ctrl"]) {
+    const neu = wurzel.querySelector<HTMLElement>(sel);
+    if (!neu) continue;
+    // Ein Motor-Neuaufbau (Team- oder Disziplinwechsel) bringt eine frische Leiste mit; die alte oben ist dann tot und geht weg.
+    for (const alt of Array.from(slot.children)) if (alt.className === neu.className && alt !== neu) alt.remove();
+    umzuege.push({ el: neu, eltern: neu.parentElement!, nachfolger: neu.nextSibling });
+    slot.appendChild(neu);
+  }
+  slot.toggleAttribute("data-belegt", slot.childElementCount > 0);
+}
+function bedienZurueck(umzuege: BedienUmzug[], slot: HTMLElement | null): void {
+  for (const u of umzuege.splice(0)) {
+    if (!u.eltern.isConnected) {
+      u.el.remove();
+      continue;
+    }
+    u.eltern.insertBefore(u.el, u.nachfolger && u.nachfolger.parentNode === u.eltern ? u.nachfolger : null);
+  }
+  slot?.removeAttribute("data-belegt");
+}
+
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
 type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
@@ -71,6 +106,8 @@ type SpielerModell = {
   seite: 0 | 1;
   playerId: string | null;
   portrait: string | null;
+  /** Klasse des Spielers (nur Anzeige: Klassenfarbe am Impact-Rating unten). */
+  klasse: string | null;
   eignung: number | null;
   nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
   impact: number;
@@ -90,6 +127,9 @@ type SpielerModell = {
   duellLabel: string | null;
   gebucht: boolean;
 };
+
+/** Klassenfarben (rot POW, grün SPE, blau MEN, gelb SOC) wie in der Einsatzliste (`FORM_HEX`). */
+const FARBE_KLASSE: Record<string, string> = { red: "#ff8b86", green: "#a8e7aa", blue: "#a9ccff", yellow: "#ffd987" };
 
 const BLAETTER = [
   ["spieltag", "Spieltag", "1"],
@@ -273,6 +313,8 @@ export default function ArenaHudErlebnis({
     if (!container) return;
     let overlay: HTMLElement | null = null;
     let leisteHost: HTMLElement | null = null;
+    const umzuege: BedienUmzug[] = [];
+    const slot = bedienSlotVon(container);
     const tick = () => {
       const wurzel = container.querySelector<HTMLElement>(".oly-battle-arena");
       const buehne = container.closest<HTMLElement>(".oly-arena-buehne");
@@ -284,7 +326,15 @@ export default function ArenaHudErlebnis({
       setAktiv(an);
       if (!an || !wurzel || !frame || !s) {
         if (wurzel) wurzel.removeAttribute("data-hud-erlebnis");
+        bedienZurueck(umzuege, slot);
         return;
+      }
+      if (slot) {
+        // Neue Leiste im Motor (Neuaufbau) oder noch nicht umgezogen: nach oben holen. Schon umgezogene sind nicht mehr im Motor.
+        if (wurzel.querySelector(".arenaraum > .ctrl, .mdffa-leinwand > .mdffa-ctrl")) bedienNachOben(wurzel, slot, umzuege);
+        wurzel.toggleAttribute("data-bedien-oben", slot.childElementCount > 0);
+        // Welche der beiden Motor-Leisten gilt: Mini-DM hat seine eigene (.mdffa-ctrl), alle anderen die Hauptleiste (.ctrl).
+        slot.setAttribute("data-pod", s.pod?.art ?? "");
       }
       wurzel.setAttribute("data-hud-erlebnis", "1");
       wurzel.setAttribute("data-hud-pod", s.pod ? s.pod.art : "");
@@ -296,21 +346,16 @@ export default function ArenaHudErlebnis({
         overlay.className = "oly-hud-erlebnis-host";
         frame.appendChild(overlay);
       }
-      const leiste = s.pod?.art === "mini-dm" ? wurzel.querySelector<HTMLElement>(".mdffa-ctrl") : wurzel.querySelector<HTMLElement>(".arenaraum>.ctrl");
+      const leiste =
+        (s.pod?.art === "mini-dm" ? wurzel.querySelector<HTMLElement>(".mdffa-ctrl") : wurzel.querySelector<HTMLElement>(".arenaraum>.ctrl")) ??
+        (slot?.querySelector<HTMLElement>(s.pod?.art === "mini-dm" ? "#mdffaCtrl" : ".ctrl") ?? null);
       if (leiste && (!leisteHost || !leisteHost.isConnected || leisteHost.parentElement !== leiste)) {
         leisteHost?.remove();
         leisteHost = document.createElement("span");
         leisteHost.className = "oly-hud-erlebnis-bedien";
         leiste.appendChild(leisteHost);
       }
-      // Abstand Leinwand-Unterkante -> Rahmen-Unterkante: dort liegt die Bedienleiste (auf Hoehe der Top-3-Leiste).
       const cv = wurzel.querySelector<HTMLElement>("#cv");
-      if (cv) {
-        const unten = Math.max(0, Math.round(frame.getBoundingClientRect().bottom - cv.getBoundingClientRect().bottom));
-        if (wurzel.style.getPropertyValue("--hud-unten-px") !== `${unten}px`) wurzel.style.setProperty("--hud-unten-px", `${unten}px`);
-        const rechts = Math.max(0, Math.round(frame.getBoundingClientRect().right - cv.getBoundingClientRect().right));
-        if (wurzel.style.getPropertyValue("--hud-rechts-px") !== `${rechts}px`) wurzel.style.setProperty("--hud-rechts-px", `${rechts}px`);
-      }
       // SEITENRAND (05.12.): liegen die Spielerkarten ueber der Leinwand, haelt die Buehnen-Anzeige der Engine (Seitentafeln, Ketten, Kopf)
       // diese Flaeche frei. Gemessen in logischen Leinwand-Pixeln: Breite je Seite (l, r) und Unterkante des Kartenstapels (ul, ur, in y;
       // auf 8 aufgerundet, damit die Anzeige nicht bei jeder Kartenhoehe wackelt). 0 bei ausgeblendeten Karten, im Pod oder ohne Leinwand.
@@ -346,12 +391,6 @@ export default function ArenaHudErlebnis({
         const alt = a.seitenRand();
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
-      // Platz der Bedienleiste unten rechts: die Top-3-Leiste links daneben endet davor (mit Knopf „Spieler“ und „Finale in
-      // Echtzeit“ ist die Leiste bei 1920 breiter als die Luft zwischen beiden).
-      if (leiste && leiste.offsetParent) {
-        const belegt = Math.max(0, Math.round(frame.getBoundingClientRect().right - leiste.getBoundingClientRect().left));
-        if (wurzel.style.getPropertyValue("--hud-leiste-px") !== `${belegt}px`) wurzel.style.setProperty("--hud-leiste-px", `${belegt}px`);
-      }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
       const sig = JSON.stringify(s);
       if (sig !== letzteSignatur.current) {
@@ -365,7 +404,9 @@ export default function ArenaHudErlebnis({
       window.clearInterval(uhr);
       overlay?.remove();
       leisteHost?.remove();
+      bedienZurueck(umzuege, slot);
       const w = container.querySelector<HTMLElement>(".oly-battle-arena");
+      w?.removeAttribute("data-bedien-oben");
       w?.removeAttribute("data-hud-erlebnis");
       w?.removeAttribute("data-hud-karten");
       w?.removeAttribute("data-hud-einb");
@@ -550,6 +591,7 @@ export default function ArenaHudErlebnis({
         seite,
         playerId,
         portrait: portraitVon(player),
+        klasse: player?.className ?? null,
         eignung,
         nebel,
         impact,
@@ -1109,8 +1151,14 @@ export default function ArenaHudErlebnis({
     return l;
   };
 
-  const top3 = alle.slice(0, 3);
-  const flop = [...alle.slice(3)].sort((a, b) => a.delta - b.delta)[0] ?? null;
+  // IMPACT-RATING UNTEN (07.12.): beide Teams, alle Spieler im Einsatz, nach Impact -- links das eigene Team (ownTeamId = aktives Team
+  // des Betrachters), rechts der Gegner. Dieselbe Zahl wie Spielerkarte und Leistungsblatt (`spieler`, nichts Neues gerechnet).
+  // VIERERGRUPPE (Mini-DM, Bahn-Pod, Battlefield): der Motor liefert keine Spielerdaten, also die vier Teams mit Live-Platz (Rang 1 ist der beste).
+  const eigenerPodName = ownTeamId ? teamsById.get(ownTeamId)?.name ?? null : null;
+  const podZeile = (stand.pod?.teams ?? [])
+    .map((t, i) => ({ ...t, i, eigen: !!eigenerPodName && t.name === eigenerPodName }))
+    .sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99) || a.i - b.i);
+  const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
   const overlay = (
@@ -1234,34 +1282,72 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {!istPod && top3.length ? (
-        <div className="hud top glas">
-          <div className="ti">
-            <span>Top 3</span>
-            <b>Impact</b>
-          </div>
-          {top3.map((x, i) => (
-            <a key={x.key} className={`tc ${x.seite ? "g" : ""}`} onClick={() => setBlatt("leistung")}>
-              <i>{i + 1}</i>
-              <Por src={x.portrait} name={x.n} />
-              <span>
-                <b>{x.n}</b>
-                {x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)} zur Erwartung
+      {istPod ? (
+        <div className="hud rating pod glas" data-testid="arena-hud-rating-pod" aria-label="Vierergruppe live">
+          <span className="rt" title="In der Vierergruppe zählt die Platzierung des Teams; Impact je Spieler gibt es hier nicht">
+            <b>Vierergruppe</b>
+            <small>{stand.done ? "Endstand" : "live"}</small>
+          </span>
+          {podZeile.length ? (
+            podZeile.map((t) => (
+              <a
+                key={t.seite}
+                className={`rc pz ${t.eigen ? "eigen" : ""}`}
+                style={t.farbe ? ({ "--tf": t.farbe } as CSSProperties) : undefined}
+                onClick={() => setBlatt("tabelle")}
+                title={`${t.name} · ${t.platz ? `Platz ${t.platz}` : "noch ohne Platz"}${t.anzeige ? ` · ${t.anzeige}` : ""}`}
+              >
+                <i>{t.platz ?? "–"}</i>
+                <span>
+                  <b>{t.name}</b>
+                  {t.liga != null ? <em className="t">{t.liga} Ligapunkte</em> : t.info ? <em>{t.info}</em> : null}
+                </span>
+                <strong className="t">{t.anzeige}</strong>
+              </a>
+            ))
+          ) : (
+            <span className="rhinweis">Die Platzierung der vier Teams erscheint mit dem Start.</span>
+          )}
+        </div>
+      ) : null}
+
+      {!istPod && alle.length ? (
+        <div className="hud rating glas" data-testid="arena-hud-rating" aria-label="Impact-Rating beider Teams">
+          {ratingGruppen.map((g) => (
+            <div key={g.seite} className={`rg ${g.seite ? "g" : ""} ${g.eigen ? "eigen" : ""}`} data-testid={g.eigen ? "arena-hud-rating-eigen" : "arena-hud-rating-gegner"}>
+              <span className="rt" title={`${team(g.seite)?.name ?? ""} · Impact, Rang 1 ist der beste`}>
+                <Wappen teamId={g.seite === 0 ? heimTeamId : gastTeamId} kurz={team(g.seite)?.shortCode ?? ""} />
+                <b>{team(g.seite)?.shortCode ?? team(g.seite)?.name}</b>
+                <small>Impact</small>
               </span>
-              <strong className="t">{de1(x.impact)}</strong>
-            </a>
+              {g.spieler.map((x, i) => {
+                const f = x.klasse ? FARBE_KLASSE[getClassColorToken(x.klasse) ?? ""] : undefined;
+                const abw = x.delta >= HUD_ZUSTAND_REGEL.stark ? "plus" : x.delta <= HUD_ZUSTAND_REGEL.schwach ? "minus" : "null";
+                return (
+                  <a
+                    key={x.key}
+                    className={`rc ${x.zustand === "fire" ? "fire" : x.zustand === "kalt" ? "kalt" : ""}`}
+                    style={f ? ({ "--kf": f } as CSSProperties) : undefined}
+                    onClick={() => {
+                      setSortierung({ spalte: "imp", richtung: -1 });
+                      setBlatt("leistung");
+                    }}
+                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} · ${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)} zur Erwartung · Rang ${i + 1} im Team`}
+                  >
+                    <span className="pw">
+                      <Por src={x.portrait} name={x.n} />
+                      <i>{i + 1}</i>
+                    </span>
+                    <b className="nm">{x.n}</b>
+                    <span className="zz">
+                      <strong className="t">{de1(x.impact)}</strong>
+                      <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
           ))}
-          {flop ? (
-            <a className="tc flop" onClick={() => setBlatt("leistung")} title="Größter Rückstand auf die eigene Erwartung">
-              <i>{flop.zustand === "kalt" ? "läuft nicht" : "Rückstand"}</i>
-              <Por src={flop.portrait} name={flop.n} />
-              <span>
-                <b>{flop.n}</b>
-                {flop.nebel && !flop.nebel.exakt ? "≈" : ""}{vorzeichen1(flop.delta)} zur Erwartung
-              </span>
-              <strong className="t">{de1(flop.impact)}</strong>
-            </a>
-          ) : null}
         </div>
       ) : null}
 
@@ -1333,7 +1419,7 @@ export default function ArenaHudErlebnis({
         <use href={`#ohe-${icon}`} />
       </svg>
       <span>
-        {txt}
+        <span className="ohe-tx">{txt}</span>
         <kbd>{k}</kbd>
       </span>
     </button>

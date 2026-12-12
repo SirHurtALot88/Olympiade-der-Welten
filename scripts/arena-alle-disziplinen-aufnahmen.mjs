@@ -26,7 +26,7 @@ const ALLE = ["hockey", "basketball", "football", "tdm", "battlefield", "mini-dm
 const DISZ = (process.argv[3] && process.argv[3] !== "alle" ? process.argv[3].split(",") : ALLE);
 const SCHRITTE = new Set((process.argv[4] || "pause,lauf,karten,voll,tab,hilfe,ende").split(","));
 const PRAEFIX = process.env.AHD_PRAEFIX || "";
-const VPS = [[1920, 1080], [2560, 1440], [1710, 1112]];
+const VPS = (process.env.AHD_VPS || "1920x1080,2560x1440,1710x1112").split(",").map((x) => x.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const LOG = path.join(OUT, `${PRAEFIX}messung.jsonl`);
 
@@ -55,7 +55,15 @@ const MASSE = `(() => {
   const mdKinder = md ? Array.from(md.children).filter(sichtbar).map((e) => (e.id || String(e.className).split(" ")[0]) + ":" + Math.round(e.getBoundingClientRect().top) + "-" + Math.round(e.getBoundingClientRect().bottom)) : null;
   const a = window.__arena;
   const h = a && a.hudErlebnis ? a.hudErlebnis() : null;
-  return { vw, vh, scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight],
+  // STEUERLEISTE OBEN / IMPACT-RATING (07.12.): Leiste ohne Seitwaerts-Ueberlauf, kein abgeschnittener Text, keine ueberlappenden Knoepfe, Hoehe der Rating-Leiste.
+  const lei = document.querySelector(".oly-arena-buehne-leiste"), rat = document.querySelector(".oly-hud-erlebnis .rating");
+  const leiAbg = [], leiKn = lei ? Array.from(lei.querySelectorAll("button,.oly-regie-schritt,.oly-regie-du,.oly-regie-ort")).filter(sichtbar) : [];
+  if (lei) for (const e of lei.querySelectorAll("*")) { if (e.children.length === 0 && sichtbar(e) && e.scrollWidth > e.clientWidth + 2 && e.textContent.trim().length > 2) leiAbg.push(e.textContent.trim().slice(0, 30)); }
+  const leiUeb = [];
+  for (let i = 0; i < leiKn.length; i += 1) for (let j = i + 1; j < leiKn.length; j += 1) { const a = leiKn[i].getBoundingClientRect(), b = leiKn[j].getBoundingClientRect(); if (!leiKn[i].contains(leiKn[j]) && !leiKn[j].contains(leiKn[i]) && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) leiUeb.push((leiKn[i].textContent || "").trim().slice(0, 14) + "x" + (leiKn[j].textContent || "").trim().slice(0, 14)); }
+  const ratAbg = rat ? Array.from(rat.querySelectorAll("b,em,strong")).filter((e) => sichtbar(e) && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim()) : [];
+  const steuer = lei ? Array.from(lei.querySelectorAll("#play,#spd,#ton,#finaleschalter,#mdffaStart,[data-hud-erlebnis-knopf]")).filter(sichtbar).map((e) => e.id || e.getAttribute("data-hud-erlebnis-knopf")) : [];
+  return { leiste: lei ? [lei.scrollWidth, lei.clientWidth, r(lei)] : null, leisteAbg: leiAbg, leisteUeber: leiUeb, rating: r(rat), ratingAbg: ratAbg, steuer, bedienUnten: !!document.querySelector(".oly-arena-buehne .arenaraum > .ctrl, .oly-arena-buehne .mdffa-leinwand > .mdffa-ctrl"), vw, vh, scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight],
     cv: r(cv), cvAnteil: cv ? [+(cv.getBoundingClientRect().width / vw).toFixed(2), +(cv.getBoundingClientRect().height / vh).toFixed(2)] : null,
     mdKinder, mdCv: (() => { const c = document.querySelector("#mdffaCv"); if (!c) return null; const st = getComputedStyle(c); return [r(c), st.aspectRatio, st.width, st.height, st.objectFit]; })(), fortsetzung: r(document.querySelector(".oly-arena-fortsetzung")), hud: r(hud), tafeln,
     fullscreen: !!document.fullscreenElement, fsEnthaelt: !!document.fullscreenElement && !!hud && document.fullscreenElement.contains(hud) && !!document.querySelector(".ctrl,.mdffa-ctrl") && document.fullscreenElement.contains(document.querySelector(".ctrl,.mdffa-ctrl")), aus, abgeschnitten, doppelteKnoepfe: dupl,
