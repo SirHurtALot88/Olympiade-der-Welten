@@ -85,6 +85,17 @@ Für die neue PM-Sitzung (Opus). Die alte Sitzung wurde beendet, weil sie zu lan
    - nurBattle-Stempellücke
 6. **Danach laut Bibel-Reihenfolge:** Disziplin-Steckbriefe in 4 Gruppen (Fable) → Umbau Disziplin für Disziplin (Sonnet, 2,5D, Kontaktbogen) → Kommentar-System → Dreck-System → End-Balancing.
 
+## Nachtrag 19:10 (nach Chris' Go)
+- **Laufend bzw. fertig:**
+  - Kern-Konzept (Fable): Ergebnis kommt als PR mit `docs/design/kern-konzept-12-12.md` und Mockup `public/mockups/kern-2-5d-12-12.html`. Chris vorlegen.
+  - **Bereichs-Steckbriefe und Baukasten: PR #2114** (`docs/bereiche/`, `scripts/agent-auftrag.mjs`, `docs/regeln/agent-grundregeln.md`, Sichtprüfungs-Regel).
+  - **Porträts v2 in PR #2109:** Gorrak alt und grantig, Silas untot. Chris hat sie gesehen.
+  - **Namensprobe:** https://claude.ai/artifact/7e6LEZaXaSpoENX1caVKF1. Chris' Urteil abwarten, dann alle Namen einsprechen.
+- **WICHTIG, Wächter nicht aushebeln:**
+  - `scripts/agent-auftrag.mjs` aus #2114 schreibt ohne `--konzept` eine „neutrale Bibel-Zeile“ in den Auftrag, nur damit der Vision-Wächter nicht falsch anschlägt. Das schwächt den Wächter und widerspricht Chris' Vorgabe („schau dass niemand die Wächter bricht“).
+  - **Richtig ist:** Nach dem Merge von #2108 die Wächter-Logik so ändern, dass nur Beschreibung und Abschnitt „Aufgabe“ auf Konzept- bzw. Mockup-Wörter geprüft werden, nicht der eingebettete Steckbrief und nicht das Wort „Mockup-Abgleich“. Danach die Notlösung aus `agent-auftrag.mjs` entfernen, mit Tests. #2114 erst danach bzw. zusammen mergen.
+- **Neue Chris-Regel 12.12.:** Assets und sichtbare Änderungen erst nach eigener Sichtprüfung (Bild ansehen, im Spiel sauber) als fertig melden.
+
 ## Kommentartexte: wer schreibt sie (Vorschlag an Chris, 12.12.)
 Der missglückte Satz „Überraschung: niemand“ stammte vom PM selbst (Opus) im Agentenauftrag, nicht von Sonnet. Das Problem war die fehlende Sprachprüfung, nicht das Modell. Vorgeschlagener Ablauf:
 1. **Stilprobe durch Fable** (`Modell-Grund: kreatives Schreiben / Konzept`):
