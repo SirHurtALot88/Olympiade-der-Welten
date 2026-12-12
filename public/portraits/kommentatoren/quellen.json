@@ -91,5 +91,31 @@
   "guthaben_vorher": 2905.05,
   "guthaben_nachher": 2904.05,
   "prompt": "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy, bust portrait, head and shoulders, facing the viewer, dark manager office background with warm lamp light, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "silas-v3a.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Silas Velvet",
+  "kommentator": "silas-velvet",
+  "variante": "silas-v3a",
+  "saat": 3700,
+  "generationen": 1.0,
+  "guthaben_vorher": 2900.05,
+  "guthaben_nachher": 2899.05,
+  "prompt": "gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, wearing a broadcast headset with a microphone, ashen grey skin with a slight blue tint, glowing ice-blue eyes, dark velvet coat in deep crimson and black, cold blue-violet dark background, no green, bust portrait, head and shoulders, facing the viewer, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
+ },
+ "silas-v3b.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/create-image-pixflux",
+  "groesse": "192x224",
+  "name": "Silas Velvet",
+  "kommentator": "silas-velvet",
+  "variante": "silas-v3b",
+  "saat": 3701,
+  "generationen": 1.0,
+  "guthaben_vorher": 2899.05,
+  "guthaben_nachher": 2898.05,
+  "prompt": "gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, wearing a broadcast headset with a microphone, bone-pale sallow skin, glowing amber golden eyes, black coat with a silver chain across the chest, dark background with warm purple and reddish light, no green, bust portrait, head and shoulders, facing the viewer, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline"
  }
 }

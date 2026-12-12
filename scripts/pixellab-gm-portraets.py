@@ -87,6 +87,18 @@ KOMMENTATOR_NEU = {
         "dark rings around milky dead eyes, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, "
         "holding an old vintage stage microphone, cheesy zombie TV host")),
 }
+# Silas v3 (12.12., Chris: kein Gruen, kantiges hartes Gesicht, untoter Monsterjaeger). Zwei Varianten, Datei silas-v3a/v3b, Saat 3700/3701.
+SILAS_V3_KERN = ("gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, "
+                 "long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, "
+                 "wearing a broadcast headset with a microphone, ")
+SILAS_V3 = {
+    "silas-v3a": dict(saat=3700, prompt=(SILAS_V3_KERN + "ashen grey skin with a slight blue tint, glowing ice-blue eyes, dark velvet coat in deep crimson and black, "
+                      "cold blue-violet dark background, no green, bust portrait, head and shoulders, facing the viewer, "
+                      "detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")),
+    "silas-v3b": dict(saat=3701, prompt=(SILAS_V3_KERN + "bone-pale sallow skin, glowing amber golden eyes, black coat with a silver chain across the chest, "
+                      "dark background with warm purple and reddish light, no green, bust portrait, head and shoulders, facing the viewer, "
+                      "detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")),
+}
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
 GM_GROESSE = (192, 224)
 # Wie public/portraits/vorstand (Stilprobe 22.11.), nur Buero statt Sitzungssaal.
@@ -297,6 +309,11 @@ def main():
             n = KOMMENTATOR_NEU.get(slug) if neu else None
             bestelle(KOMMENTATOR_ZIEL, slug + ".png", f"{(n or k)['prompt']}, {GM_STIL}", GM_GROESSE, k["saat"] + (n["versatz"] if n else 500), False,
                      {"name": k["name"], "kommentator": slug}, ersetzen=neu)
+    elif art == "kommentator-v3":
+        for slug in sys.argv[2:]:
+            v = SILAS_V3[slug]
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", v["prompt"], GM_GROESSE, v["saat"], False,
+                     {"name": "Silas Velvet", "kommentator": "silas-velvet", "variante": slug})
     elif art in ("icon", "icon-neu"):
         # icon-neu (07.12.): bewusster zweiter Auftrag von Hand fuer ein missratenes Icon, Prompt aus ICON_NEU, Saat + 500.
         for slug in sys.argv[2:]:
