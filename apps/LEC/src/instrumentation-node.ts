@@ -4,7 +4,7 @@
  * sowie Cardmarket-Marktwerte (src/lib/market/). Chris pflegt in der App nichts von Hand —
  * die Daten kommen von selbst.
  */
-import { prisma, resolveImageDir } from "./lib/db/client";
+import { aktiviereWal, prisma, resolveImageDir } from "./lib/db/client";
 import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
@@ -27,6 +27,9 @@ function runShop() {
 }
 
 if (process.env.NODE_ENV === "production") {
+  void aktiviereWal()
+    .then((m) => console.log(`[db] Journal-Modus: ${m}`))
+    .catch((e: unknown) => console.error("[db] WAL nicht aktiviert:", e));
   // Kurz warten, bis der Server steht (Migrationen laufen schon vorher in start-hosted.sh).
   setTimeout(() => {
     // Billbee-Vollabruf beim Start nur, wenn der letzte länger als 20 Stunden her ist (sonst reicht der nächtliche Lauf).
