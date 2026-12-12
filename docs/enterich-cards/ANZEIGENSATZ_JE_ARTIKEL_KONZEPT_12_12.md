@@ -173,3 +173,18 @@ Umsetzung:
 - Ladenhüter (> 180 Tage ohne Verkauf, auch nie verkaufte Erstangebote) ohne Deckel beim Deckungsbeitrag, auch ohne EK; Anheben ist freigegeben.
 - Teure Karten vorsichtiger (`ladenhueterDeckel`): ab 30 € höchstens 13 %, ab 60 € höchstens 11 %.
 - Bewertung: angehoben, Impressions mindestens +30 %, aber kein Verkauf → „zurück“ auf den alten Satz (liegt eher an Preis oder Interesse).
+
+## 3d. Nachprüfung 12.12.2026 (unabhängiger Review), behoben
+
+- Montagsrunde und Nachtlauf gleichen **alle** aktiven Angebote mit eBay ab (nicht nur die Charge der Runde): Startsätze, Handsätze und Fehlversuche
+  kommen so sicher an; LEC ist die Wahrheit, abweichende Sätze bei eBay werden nachts auf den LEC-Satz gebracht.
+- Zeitüberschreitung beim Anlegen: vor dem Zurücklegen in die alte Kampagne wird der Stand neu gelesen (kein Doppel in zwei Kampagnen); das Rücklesen
+  prüft auch Fehler-Einträge auf „keine“ oder „doppelte“ Anzeige.
+- „Schwach“ (Anheben) nur ohne Verkauf in 90 Tagen: Verkäufer mit 1–2 Stück werden nicht wieder hochgesetzt.
+- Nach „zurück“ gilt die 60-Tage-Sperre auch gegen Anheben (kein Hin und Her bei Ladenhütern).
+- Vergleichsgruppe zu klein (nach den Startsätzen hat fast jeder Artikel eine Änderung): der ganze Shop dient als Maß für Saison/Gesamttrend;
+  Impressions werden nur mit ausreichend großer Gruppe bereinigt (Weihnachtsflaute ≠ Einbruch).
+- Startsätze nie an einem Montag planen (Charge `runde-<Tag>` fiele mit der Montagsrunde zusammen); `tag` erlaubt das Ersetzen eines bestimmten Tages.
+- Offen, bewusst so gelassen: Gesamtbremse mit festem Basiswert 7,4 Anzeigenverkäufe/Tag (kann in der Weihnachtsflaute Senkungen blockieren, das ist
+  die vorsichtige Richtung); Angebote ohne alten Satz bekommen 9 % als Vorher-Satz (1 Angebot); gleichzeitiger Knopf „Runde“ und Automatik ist nicht
+  atomar abgesichert (nur theoretisch, beide laufen auf demselben Server).

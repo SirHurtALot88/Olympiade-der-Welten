@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
 import { DeleteVoucher, FiledButton, SteuerartSchalter, TopfUmschalter, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
@@ -30,22 +31,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const today = dayKey(now.toISOString());
   const id = parseQuarter(typeof sp.q === "string" ? sp.q : null) ?? currentQuarter(now);
   const { from, to } = quarterRange(id);
+  const m = neueMessung("steuer");
+  // Alles, was nicht voneinander abhängt, lädt gleichzeitig (Chris 12.12.2026: schnelleres Laden); die Zeiten stehen klein unten auf der Seite.
+  const stichtagP = m.mess("Töpfe", loadStichtagStand(prisma).then(async (stand) => ({ stand, plan: stand ? null : await loadStichtagPlan(prisma) })));
+  const zweiteP = Promise.all([
+    m.mess("Kontrollliste", loadKontrollliste(prisma, now)),
+    m.mess("USt-Automatik", vatModeAuto(prisma)),
+    m.mess("Zugänge", loadZugaenge(prisma)),
+    m.mess("eBay-USt", loadEbayVatStand(prisma)),
+  ]);
   const [t, filed, vouchers, euYear, euPrev, quote, zp, wechsel] = await Promise.all([
-    loadQuarterTax(prisma, id, today),
+    m.mess("Quartal", loadQuarterTax(prisma, id, today)),
     loadFiled(prisma),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
-    euYearGross(prisma, id.year),
+    m.mess("EU-Schwelle", euYearGross(prisma, id.year)),
     euYearGross(prisma, id.year - 1),
-    loadBelegquote(prisma, id.year),
+    m.mess("Belegquote", loadBelegquote(prisma, id.year)),
     // Zahlplan: dieselbe Funktion wie im Morgenbericht (echte Zahllast für vorbei, Hochrechnung fürs laufende Quartal, sonst Forecast).
-    loadZahlplan(prisma, now, { heute: today }),
+    m.mess("Zahlplan", loadZahlplan(prisma, now, { heute: today })),
     id.year === 2026 || (id.year === 2027 && id.q === 1) ? loadJahreswechselHinweis(prisma) : Promise.resolve(null),
   ]);
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
-  const stichtagStand = await loadStichtagStand(prisma);
-  const stichtag = stichtagStand ? null : await loadStichtagPlan(prisma);
-  const [kontrolle, autoVat, zugaenge, ebayVat] = await Promise.all([loadKontrollliste(prisma, now), vatModeAuto(prisma), loadZugaenge(prisma), loadEbayVatStand(prisma)]);
+  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat]] = await Promise.all([stichtagP, zweiteP]);
   const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf, ausdrücklich 19 %", hand: "von Hand" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
@@ -57,10 +65,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monthU = monatsMuster(rowsOfYear, id);
   // Schattenrechnung Differenzbesteuerung (nur Anzeige): Wareneinkauf aus dem Forecast ersetzt Monate ohne EÜR-Eintrag.
   const forecastWare = rowsOfYear ? rowsOfYear.map((r) => r.WE) : [];
-  const diff = await loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
+  const diff = await m.mess("Differenzbesteuerung", loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
     const mu = monatsMuster(rowsOfYear, qt.id);
     return hochrechnungFuer(qt, today, mu)?.factor ?? 1;
-  }, today);
+  }, today));
   const eu = euSchwelle(euYear, euPrev, id.year);
   const filings = quarterFilings(id, regel);
   const due = filings[filings.length - 1].due;
@@ -344,6 +352,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </p>
         </section>
       </div>
+      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
     </AppShell>
   );
 }

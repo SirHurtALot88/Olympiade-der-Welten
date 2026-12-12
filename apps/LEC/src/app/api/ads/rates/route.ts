@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     try {
       const alt = await ladeAlteSaetze();
       const trocken = b?.trocken === true;
-      const res = await uebernehmeStartsaetze(prisma, alt, new Date(), { ersetzen: b?.ersetzen === true, trocken });
+      const res = await uebernehmeStartsaetze(prisma, alt, new Date(), { ersetzen: b?.ersetzen === true, trocken, tag: typeof b?.tag === "string" ? b.tag : undefined });
       if (!trocken) {
         revalidatePath("/anzeigen");
         revalidatePath("/anzeigen/wochen");
