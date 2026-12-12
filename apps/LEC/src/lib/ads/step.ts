@@ -1,11 +1,11 @@
 /**
  * Schritt-Regel für den Anzeigensatz je Angebot (Chris, 05.12.2026): Basis-Anzeigen kosten nur beim Verkauf, der Satz wandert in Schritten
- * von +1 oder -1 Prozentpunkt, je nachdem, ob mehr Werbung etwas bringt. Maximum 10 %, Minimum 2 % (eBay-Untergrenze). Nie pausieren:
+ * von +1 oder -1 Prozentpunkt, je nachdem, ob mehr Werbung etwas bringt. Maximum 15 % (Chris, 12.12.2026: LEC darf überall bis 15 % setzen), Minimum 2 % (eBay-Untergrenze). Nie pausieren:
  * ein Angebot ohne Verkauf bleibt in der Werbung, denn es kostet nichts. Reine Funktion ohne Datenbank (Laden in `load.ts`).
  */
 
-/** Höchstsatz, auch wenn eBay mehr vorschlägt (Chris, 05.12.). */
-export const RATE_MAX = 10;
+/** Höchstsatz (Chris, 12.12.2026: bis 15 %; 10 % war nur der bisherige Rahmen). */
+export const RATE_MAX = 15;
 /** Mindestsatz (eBay-Untergrenze). */
 export const RATE_MIN = 2;
 /** Startsatz für alle aktiven Angebote, solange kein Satz gesetzt ist (heutiger Deckel). */
@@ -102,7 +102,7 @@ export const PRICE_CLASS_LABELS = ["unter 3 €", "3 bis 6 €", "6 bis 12 €",
 
 /**
  * Obergrenze des Satzes: Die Gebühr (Satz × Verkaufspreis BRUTTO, so berechnet eBay sie) darf höchstens 35 % des DB II vor Anzeigen je Stück
- * auffressen, also Satz ≤ 0,35 × DB ÷ Bruttopreis, zwischen 2 und 10 %. Beispiel: 4,99 €, DB 1,20 € → 8,4 % (mit dem Nettopreis hätte
+ * auffressen, also Satz ≤ 0,35 × DB ÷ Bruttopreis, zwischen 2 und 15 %. Beispiel: 4,99 €, DB 1,20 € → 8,4 % (mit dem Nettopreis hätte
  * es 10,0 % ergeben, die Gebühr hätte 41,6 % des DB gefressen). Ohne bekannten DB (EK fehlt) gilt der Höchstsatz.
  */
 export function adCap(dbBeforeAds: number | null, price: number | null): number {

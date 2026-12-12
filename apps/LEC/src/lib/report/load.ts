@@ -13,6 +13,7 @@ import { monatsVerkaeufe } from "./marktZeilen";
 import { loadTestsForReport } from "../experiments/testsStore";
 import { isEbayConnected, loadAdsSync } from "../ebay/adsSync";
 import { parseReview } from "../ads/weeksLoad";
+import { loadRegelwerk, regelwerkZusammenfassung } from "../ads/regelwerkLoad";
 import { isoWeek } from "../ads/weeks";
 import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
 
@@ -115,7 +116,9 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
       const w = await prisma.adWeek.findFirst({ orderBy: { weekStart: "desc" }, select: { weekStart: true, fetchedAt: true, review: true } });
       if (!w) return null;
       const weekStart = dayKey(w.weekStart.toISOString());
-      return { weekStart, kw: isoWeek(weekStart), readyDay: dayKey(w.fetchedAt.toISOString()), bullets: parseReview(w.review) };
+      // Dazu das Regelwerk „Traffic gegen Ersparnis“: Runde, laufende Bewertungen, Bilanz.
+      const regel = await loadRegelwerk(prisma, now).then(regelwerkZusammenfassung).catch(() => [] as string[]);
+      return { weekStart, kw: isoWeek(weekStart), readyDay: dayKey(w.fetchedAt.toISOString()), bullets: [...parseReview(w.review), ...regel] };
     }, null),
     // Einkauf-Radar: nur leere Renner
     safe("Einkauf", fehler, async () => {

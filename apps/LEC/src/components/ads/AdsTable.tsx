@@ -132,7 +132,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
                 <td className="num">{r.db === null ? "EK fehlt" : `${fmt(r.db)} €`}</td>
                 <td className="num">{pct(r.cap)}</td>
                 <td className="num" title={SOURCES[r.source] ?? r.source}>{pct(r.rate)}</td>
-                <td><span className={`bst-pill ${r.action === "+1" ? "warn" : r.action === "-1" ? "good" : ""}`}>{r.action === "+1" ? "+1 Punkt" : r.action === "-1" ? "−1 Punkt" : r.action === "warten" ? "warten" : "halten"}</span></td>
+                <td><span className={`bst-pill ${r.action === "+1" ? "warn" : r.action === "-1" ? "good" : ""}`}>{r.action === "+1" || r.action === "-1" ? `${r.action === "+1" ? "+" : "−"}${fmt(Math.abs(r.newRate - r.rate), 0)} ${Math.abs(r.newRate - r.rate) >= 1.5 ? "Punkte" : "Punkt"}` : r.action === "warten" ? "warten" : "halten"}</span></td>
                 <td className="num">{r.action === "+1" || r.action === "-1" ? pct(r.newRate) : "–"}</td>
                 <td className="num" title="Satzänderung × Anzeigenumsatz des Angebots im neuesten Bericht, auf 30 Tage umgerechnet. Minus = weniger Gebühr.">{r.wirkung === null ? "–" : `${r.wirkung > 0 ? "+" : r.wirkung < 0 ? "−" : ""}${fmt(Math.abs(r.wirkung))} €`}</td>
                 <td className="ads-reason">{r.reason}</td>
@@ -141,7 +141,7 @@ export function AdsTable({ rows }: { rows: AdsRowView[] }) {
                   <input
                     inputMode="decimal"
                     aria-label={`Satz für ${r.name}`}
-                    placeholder="2 bis 10"
+                    placeholder="2 bis 15"
                     value={edit[r.articleId] ?? ""}
                     onChange={(e) => setEdit({ ...edit, [r.articleId]: e.target.value })}
                   />
