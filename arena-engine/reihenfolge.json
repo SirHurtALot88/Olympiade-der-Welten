@@ -685,6 +685,15 @@
       "inhalt": "Angezeigte Zeit, Bahn-Rangliste/-Teamstand, updateHudBahn, Bauchbinde; updateHud (Kampf)"
     },
     {
+      "datei": "61-00-kern-buehne-raute.js",
+      "anker": "  // ==================== KERN-BUEHNE (Bauabschnitt B1, 12.12.): DIE RAUTE",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Kern-Buehne B1: Kachelkarte, eine Umrechnung Boden -> Bild (Ansicht Raute), Tiefensortierung, Boden in Zwischenflaeche, Figuren-Blickwahl; TDM zeichnet damit"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,

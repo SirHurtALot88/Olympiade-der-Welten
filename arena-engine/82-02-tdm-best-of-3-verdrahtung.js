@@ -602,7 +602,8 @@
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
       ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
-      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
+      const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
+      ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }
     ctx.restore();
   }

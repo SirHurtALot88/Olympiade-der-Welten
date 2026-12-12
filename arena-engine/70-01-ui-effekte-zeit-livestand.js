@@ -535,7 +535,8 @@
   function zeichneEffekte(dt){
     for(const e of EFFEKTE)e.t+=dt;
     EFFEKTE=EFFEKTE.filter(e=>e.t<e.dauer);
-    for(const e of EFFEKTE){
+    for(const e0 of EFFEKTE){
+      const e=kernAktuell?kernEffekt(kernAktuell,e0):e0; // Raute: Stellen als Bildpunkte (flache Kopie je Bild), sonst unveraendert
       const a=1-e.t/e.dauer;
       const farbe=e.seite===0?"242,160,61":"69,176,201";
       ctx.save();
@@ -587,6 +588,7 @@
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
     blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
@@ -596,10 +598,17 @@
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
-    zeichneBoden();
+    // KERN-BUEHNE (B1, 12.12.): TDM zeichnet in der Raute (61-00). `kr` ist die Kamera oder null (alte Draufsicht); `PK` legt einen
+    // Koerperpunkt der Simulation ins Bild, ohne Kamera ist es die Identitaet (dieselben Zahlen wie vorher).
+    kernAktuell=null;
+    const kr=kernBuehneBereit();
+    kernAktuell=kr;
+    const PK=kr?((x,y)=>kernKoerper(kr,x,y)):((x,y)=>[x,y]);
+    if(kr)kernBodenZeichnen(kr); else zeichneBoden();
     if(KP)zeichneKontrollpunkt();
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
-    blutKampfTakt(); blutKampf.boden(ctx,blutKampfUhr);
+    blutKampfTakt();
+    if(kr)kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr)); else blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -609,7 +618,8 @@
       const frontFarbe=tdmFrontFarbe===0?css("--home"):tdmFrontFarbe===1?css("--away"):"rgba(255,255,255,.5)";
       ctx.save();
       ctx.strokeStyle=frontFarbe;ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.setLineDash([2,10]);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(frontX,28);ctx.lineTo(frontX,H-28);ctx.stroke();
+      const fv0=kr?kernPunkt(kr,frontX,28):[frontX,28], fv1=kr?kernPunkt(kr,frontX,H-28):[frontX,H-28];
+      ctx.beginPath();ctx.moveTo(fv0[0],fv0[1]);ctx.lineTo(fv1[0],fv1[1]);ctx.stroke();
       ctx.restore();
     }
 
@@ -639,12 +649,14 @@
         ctx.save();
         ctx.strokeStyle=FOKUS_FARBE;ctx.globalAlpha=.7;ctx.lineWidth=2.5;
         ctx.setLineDash([9,6]);ctx.lineDashOffset=-(t*40)%15;
-        ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();
+        const zl0=PK(u.x,u.y), zl1=PK(tg.x,tg.y);
+        ctx.beginPath();ctx.moveTo(zl0[0],zl0[1]);ctx.lineTo(zl1[0],zl1[1]);ctx.stroke();
         ctx.restore();
       } else if(dist(u,tg)<=u.reach+6){
         ctx.strokeStyle=kampfSeitenFarbe(u.side);
         ctx.globalAlpha=.28;ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();ctx.globalAlpha=1;
+        const zl0=PK(u.x,u.y), zl1=PK(tg.x,tg.y);
+        ctx.beginPath();ctx.moveTo(zl0[0],zl0[1]);ctx.lineTo(zl1[0],zl1[1]);ctx.stroke();ctx.globalAlpha=1;
       }
     }
     let kfMarke=null;
@@ -662,7 +674,7 @@
     // Versatz statt echter Kraeftesimulation, wie von der Audit selbst vorgeschlagen.
     // Frei stehende Figuren (der Normalfall) bekommen Versatz 0 und damit exakt dieselbe
     // Position wie vorher.
-    const LABEL_KLUSTER_DX=80,LABEL_KLUSTER_DY=30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4;
+    const LABEL_KLUSTER_DX=kr?30:80,LABEL_KLUSTER_DY=kr?9:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
     const labelPositionen=[];
     // NACHTRAG (Review-Fund, 28.09., zweiter Durchgang): `labelPositionen` oben loest nur
     // Name/Status GEGEN Name/Status — es sagt nichts ueber die tatsaechlich gezeichnete
@@ -703,13 +715,20 @@
     }
     const spaeteLabels=[];
     const hpStufenTags=[];
-    for(const u of U){
+    // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
+    const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
+    if(kr)kernRequisitenBereitstellen(kr);
+    for(const u of (kr?kernTiefeSortiert(kr,U):U)){
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
       if(u.lunge>0&&u.tgt){const dx=u.tgt.x-u.x,dy=u.tgt.y-u.y,L=Math.hypot(dx,dy)||1;
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
+      if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
+        kernRequisitenBis(kr,kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
+      }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
       // hier gezeichnet laege der Ring unter den spaeter gemalten Figuren und der Pfeil
@@ -731,18 +750,18 @@
       // Kaempfern auf engem Raum.
       ctx.globalAlpha=u.down?.10:.22;
       ctx.fillStyle=c;
-      ctx.beginPath();ctx.ellipse(x,y+19,16,6,0,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX,rgY,0,0,6.3);ctx.fill();
       ctx.globalAlpha=u.down?.12:.30;
       ctx.fillStyle="#000";
-      ctx.beginPath();ctx.ellipse(x,y+19,13,4.5,0,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX2,rgY2,0,0,6.3);ctx.fill();
       ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.globalAlpha=u.down?.22:.95;
-      ctx.beginPath();ctx.ellipse(x,y+19,16,6,0,0,6.3);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX,rgY,0,0,6.3);ctx.stroke();
       ctx.globalAlpha=u.down?.28:1;
       ctx.imageSmoothingEnabled=false;
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
-      zeichneSprite(ctx,u,x,y);
+      if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
         // Schmaler und flacher als vorher: neben einer 64 px breiten Figur war ein 44 px
@@ -789,7 +808,7 @@
       // Name UND Status ALS BLOCK nach unten, wenn diese Figur einer schon gezeichneten zu
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
-      const nameTxt=u.n.length>14?u.n.slice(0,13)+"…":u.n;
+      const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
       const nameHalb=schrift(nameTxt,nameDy,c,9.5);
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
@@ -827,6 +846,7 @@
         ctx.fillText("?",x,y-6);
       }
     }
+    if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -924,9 +944,10 @@
       const dx=pf.vx,dy=pf.vy,L=Math.hypot(dx,dy)||1;
       ctx.strokeStyle=pf.side===0?css("--home"):css("--away");
       ctx.lineWidth=2;ctx.beginPath();
-      ctx.moveTo(pf.x,pf.y);ctx.lineTo(pf.x-dx/L*13,pf.y-dy/L*13);ctx.stroke();
+      const pk0=PK(pf.x,pf.y), pk1=PK(pf.x-dx/L*13,pf.y-dy/L*13);
+      ctx.moveTo(pk0[0],pk0[1]);ctx.lineTo(pk1[0],pk1[1]);ctx.stroke();
       ctx.fillStyle=pf.side===0?css("--home"):css("--away");
-      ctx.beginPath();ctx.arc(pf.x,pf.y,2.4,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.arc(pk0[0],pk0[1],2.4,0,6.3);ctx.fill();
     }
     // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
     blutKampf.oben(ctx,blutKampfUhr);
@@ -952,6 +973,7 @@
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     ctx.textAlign="center";
     for(const f of floats){
+      const fPos=kr?kernFloatPunkt(kr,f):null, fx=kr?fPos[0]:f.x, fyBasis=kr?fPos[1]:f.y; // Raute: Bildstelle des Schwebetexts
       ctx.globalAlpha=Math.max(0,f.life);
       // `ansage` ist der Ruf im Moment der Zielansage — eigene Groesse und die Fokusfarbe,
       // damit er sich von Schaden (--crit), Heilung (--ok) und Skill-Namen (--home)
@@ -966,11 +988,11 @@
       // ~15 px rohem Hoehenunterschied — zufaellig fast FLOAT_ZEILENHOEHE — landeten nach
       // EINEM Schritt exakt uebereinander statt getrennt). Deshalb hier hochzaehlen, bis
       // die naechste Zeile wirklich frei ist.
-      let floatVersatz=0,fy=f.y,frei=false;
+      let floatVersatz=0,fy=fyBasis,frei=false;
       while(!frei){
         frei=true;
         for(const p of floatPositionen){
-          if(Math.abs(fy-p.fy)<FLOAT_DY_TOL&&Math.abs(f.x-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+          if(Math.abs(fy-p.fy)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         // Review-Fund (28.09., zweiter Durchgang, s. Kommentar an labelSchwebeBoxen oben):
         // zusaetzlich gegen die schon gezeichneten Name/Status-Boxen pruefen, nicht nur
@@ -980,20 +1002,21 @@
         // durchlaufen), also ist labelSchwebeBoxen bereits vollstaendig.
         if(frei){
           for(const p of labelSchwebeBoxen){
-            if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(f.x-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
           }
         }
-        if(!frei){floatVersatz++;fy=f.y-floatVersatz*FLOAT_ZEILENHOEHE;}
+        if(!frei&&kr&&floatVersatz>=3)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
+        if(!frei){floatVersatz++;fy=fyBasis-floatVersatz*FLOAT_ZEILENHOEHE;}
       }
-      floatPositionen.push({x:f.x,fy,halbBreite});
+      floatPositionen.push({x:fx,fy,halbBreite});
       if(f.ansage){
         ctx.lineWidth=4;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
-        ctx.strokeText(f.txt,f.x,fy);
-        ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
+        ctx.strokeText(f.txt,fx,fy);
+        ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
       ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):css("--ink");
-      ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
+      ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();

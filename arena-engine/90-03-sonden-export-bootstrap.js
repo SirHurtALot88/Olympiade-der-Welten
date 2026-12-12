@@ -105,6 +105,8 @@
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
+    // KERN-BUEHNE (B1, 12.12.): "flach" schaltet TDM auf die alte Draufsicht (Gegenprobe zur Raute), null/"raute" auf den Standard. Liefert die vorige Wahl.
+    kernAnsicht:(v)=>{ const vorher=kernAnsichtQa; if(v!==undefined)kernAnsichtQa=(v==="flach")?"flach":null; try{draw();}catch(e){} return vorher; },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
     // Bau, die Variante des zuletzt gebauten Buehnen-Spiels und W_variante -- reine Lesezugriffe
