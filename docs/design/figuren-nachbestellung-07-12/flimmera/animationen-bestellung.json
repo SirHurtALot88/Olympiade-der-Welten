@@ -1,0 +1,333 @@
+{
+ "slug": "flimmera",
+ "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "scuttles forward on its six thin legs in quick tiny steps, the wings quivering and the antennae bobbing, the teapot steaming beside it, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a cute fluffy cream-white giant moth creature on six thin legs with two huge black eyes, large feathery antennae and folded translucent tan-gold wings, one small golden teapot with steam beside its feet",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:36",
+   "antwort": {
+    "background_job_ids": [
+     "931e95a4-2077-43fd-8fdd-816180482425",
+     "823fb189-302f-4718-8fd6-2582919d4c04"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+   "jobs": [
+    "931e95a4-2077-43fd-8fdd-816180482425",
+    "823fb189-302f-4718-8fd6-2582919d4c04"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: scuttles away from the camera on its six thin legs in quick tiny steps, the wings quivering, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a fluffy cream-white giant moth creature seen from directly behind: a round furry back, two large translucent tan-gold wings folded on its back, six thin legs, the feathery antennae pointing up and forward, one small golden teapot beside it",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on all six legs with its back to the camera, wings folded on its back",
+    "animation_group_id": "f66dd6c2-de94-464b-9c7a-16eafa404a3e"
+   },
+   "gesendet": "17:49:56",
+   "antwort": {
+    "background_job_ids": [
+     "1dd66218-4241-4f52-bba2-de710366cdef"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+   "jobs": [
+    "1dd66218-4241-4f52-bba2-de710366cdef"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "plants all six legs, spreads its large wings and beats them once, a puff of glittering golden scale dust swirls close around it and flickers bright, dim, bright, then folds the wings and returns to the starting pose. Stays on its legs, the body stays fully visible. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a cute fluffy cream-white giant moth creature on six thin legs with two huge black eyes, large feathery antennae and folded translucent tan-gold wings, one small golden teapot with steam beside its feet",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:51:45",
+   "antwort": {
+    "background_job_ids": [
+     "f2d8599a-a609-47a6-b817-57ca8cad8e69",
+     "f1abe019-3e7f-49fe-be28-f661c09cd401"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+   "jobs": [
+    "f2d8599a-a609-47a6-b817-57ca8cad8e69",
+    "f1abe019-3e7f-49fe-be28-f661c09cd401"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: plants all six legs, spreads its large wings and beats them once, a puff of glittering golden scale dust swirls upward toward an unseen target beyond it at the top of the picture and flickers bright, dim, bright, then folds the wings and returns to the starting pose. Stays on its legs. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a fluffy cream-white giant moth creature seen from directly behind: a round furry back, two large translucent tan-gold wings folded on its back, six thin legs, the feathery antennae pointing up and forward, one small golden teapot beside it",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on all six legs with its back to the camera, wings folded on its back",
+    "animation_group_id": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50"
+   },
+   "gesendet": "17:52:57",
+   "antwort": {
+    "background_job_ids": [
+     "1d425aee-7cdb-4d33-8d16-0ff5a7081ac2"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+   "jobs": [
+    "1d425aee-7cdb-4d33-8d16-0ff5a7081ac2"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "flutters backward in a startled hop, the fur puffing up and the antennae flattening, then settles back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a cute fluffy cream-white giant moth creature on six thin legs with two huge black eyes, large feathery antennae and folded translucent tan-gold wings, one small golden teapot with steam beside its feet",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:54:10",
+   "antwort": {
+    "background_job_ids": [
+     "7088f7de-cc4b-442b-a538-e8c447236356",
+     "8850b77e-6f82-4c26-9f3f-f852f52003f4"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+   "jobs": [
+    "7088f7de-cc4b-442b-a538-e8c447236356",
+    "8850b77e-6f82-4c26-9f3f-f852f52003f4"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: hops forward away from the camera in a startled flutter, the fur puffing up, then settles back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a fluffy cream-white giant moth creature seen from directly behind: a round furry back, two large translucent tan-gold wings folded on its back, six thin legs, the feathery antennae pointing up and forward, one small golden teapot beside it",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on all six legs with its back to the camera, wings folded on its back",
+    "animation_group_id": "db7033d3-b6c6-4fc1-b525-aea797ea9914"
+   },
+   "gesendet": "17:57:10",
+   "antwort": {
+    "background_job_ids": [
+     "75de6ea1-8357-4987-bdbe-c3aea64d2fef"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+   "jobs": [
+    "75de6ea1-8357-4987-bdbe-c3aea64d2fef"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "flickers like a candle going out, bright, dim, bright, dim, the wings curl up, the fluffy fur loses its color and the body shrivels into a pale grey husk, a last puff of golden dust drifts up, the steam from the teapot stops, lies still",
+    "animation_name": "tod",
+    "subject_description": "a cute fluffy cream-white giant moth creature on six thin legs with two huge black eyes, large feathery antennae and folded translucent tan-gold wings, one small golden teapot with steam beside its feet",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:59:06",
+   "antwort": {
+    "background_job_ids": [
+     "c4834bdb-1508-4118-ba50-3f518e8b9055",
+     "7ddf4dd2-2526-4967-9d77-6136cf42bbb2"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+   "jobs": [
+    "c4834bdb-1508-4118-ba50-3f518e8b9055",
+    "7ddf4dd2-2526-4967-9d77-6136cf42bbb2"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: flickers like a candle going out, bright, dim, bright, dim, the wings curl up over its back, the fur loses its color and the body shrivels into a pale grey husk, a last puff of golden dust drifts up, lies still",
+    "animation_name": "tod",
+    "subject_description": "a fluffy cream-white giant moth creature seen from directly behind: a round furry back, two large translucent tan-gold wings folded on its back, six thin legs, the feathery antennae pointing up and forward, one small golden teapot beside it",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing on all six legs with its back to the camera, wings folded on its back",
+    "animation_group_id": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc"
+   },
+   "gesendet": "17:59:54",
+   "antwort": {
+    "background_job_ids": [
+     "2ee0d91a-7398-4888-b759-ab4eb34f8f61"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+   "jobs": [
+    "2ee0d91a-7398-4888-b759-ab4eb34f8f61"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 21.0,
+ "balance_nachher": 3164.04619942709
+}

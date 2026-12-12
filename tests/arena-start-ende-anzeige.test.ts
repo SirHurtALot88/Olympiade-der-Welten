@@ -12,8 +12,7 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
  *  1. KEIN ENDSTAND VOR DEM START: vor dem ersten Tick stand oben "7 · 3 (von 10)" und unten in der
  *     Kaderleiste "7:3" -- die Rangpunkte N..1 auf der stabilen Laeuferreihenfolge, solange noch
  *     niemand einen Meter gezeigt hat. Vor dem Start steht jede Bahn jetzt 0 : 0.
- *  2. VORSTELLUNG IM VIER-TEAM-POD: die Vorstellung zeigte die ersten beiden Teams der Gruppe statt
- *     des gesteuerten Teams. Der Host reicht `eigeneSeite`/`gegnerSeite` mit, die Vorstellung liest sie.
+ *  (Punkt 2, die Seitenwahl der Einlauf-Vorstellung im Vier-Team-Pod, entfiel mit der Vorstellung am 07.12.)
  *
  * Laeuft ueber den Node-Motor (kein Chromium). Kader: erste Paarung der Kaderfamilie (echte Spieler).
  */
@@ -24,8 +23,6 @@ type Arena = {
   setDisc: (d: string) => void;
   zeitfahrenVizProbe: () => Probe;
   bahnLauf: (d: string, s: number) => Lauf;
-  battlefieldPodAnzeigen: (pod: unknown) => boolean;
-  einlaufSeitenProbe: () => number[];
 };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
@@ -84,37 +81,3 @@ describe("kein Endstand vor dem Start", () => {
   });
 });
 
-describe("Vorstellung im Vier-Team-Pod zeigt das gesteuerte Team", () => {
-  const pod = (eigeneSeite: number | null, gegnerSeite: number | null) => ({
-    teams: [0, 1, 2, 3].map((i) => ({
-      name: `Team ${i}`,
-      kurz: null,
-      kader: (i < 2 ? familie[2] : familie[3])[i % 2 === 0 ? "heim" : "gast"],
-    })),
-    k: 4,
-    saat: 4711,
-    aufstellung: [{}, {}, {}, {}],
-    eigeneSeite,
-    gegnerSeite,
-  });
-
-  it("ohne Pod bleibt es bei Heim gegen Gast", () => {
-    voll.battlefieldPodAnzeigen(null);
-    voll.setDisc("battlefield");
-    expect(voll.einlaufSeitenProbe()).toEqual([0, 1]);
-  });
-
-  it("mit eigeneSeite/gegnerSeite zeigt die Vorstellung genau diese beiden", () => {
-    voll.setDisc("battlefield");
-    expect(voll.battlefieldPodAnzeigen(pod(2, 3))).toBe(true);
-    expect(voll.einlaufSeitenProbe()).toEqual([2, 3]);
-    expect(voll.battlefieldPodAnzeigen(pod(3, null))).toBe(true);
-    expect(voll.einlaufSeitenProbe()).toEqual([3, 0]);
-  });
-
-  it("ohne Angabe (alter Host) bleibt es bei den ersten beiden der Gruppe", () => {
-    expect(voll.battlefieldPodAnzeigen(pod(null, null))).toBe(true);
-    expect(voll.einlaufSeitenProbe()).toEqual([0, 1]);
-    voll.battlefieldPodAnzeigen(null);
-  });
-});

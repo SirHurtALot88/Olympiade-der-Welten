@@ -6,6 +6,7 @@
  * bestaetigen), serverseitig hinter `authorizeServerRoomWrite`. Der Plan bis zu einer Zielstufe ist eine Anzeige: gebucht wird Stufe fuer Stufe.
  */
 import { FACILITY_CONDITION_WARNING } from "@/lib/facilities/facility-condition";
+import { bauzeitFuerStufe } from "@/lib/facilities/bauzeit-tabelle";
 import type { FacilityId, SpecialistWingVariant } from "@/lib/facilities/facility-catalog";
 
 import type {
@@ -17,6 +18,8 @@ import {
   C,
   MAX_STUFE,
   PHASE_TEXT,
+  bauRestText,
+  bauzeitText,
   beschreibeVariante,
   wirksameVariante,
   einnahmeJetzt,
@@ -73,13 +76,16 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
   const gebaut = row.level > 0;
   const ton = zustandsTon(row);
   const busy = p.upBusy || p.wartBusy;
+  // BAUZEIT (07.12.): laeuft schon ein Ausbau, gilt die Stufe `row.level` weiter; neue Ausbauten und der Rueckbau warten auf die Fertigstellung.
+  const bau = row.bau ?? null;
 
   // Eine Vorschau gilt nur fuer genau dieses Gebaeude, diese Aktion und diesen Stand (nach dem Buchen ist sie veraltet).
   const up =
     aktion !== "maintenance" &&
     p.upPreview?.facility?.facilityId === row.id &&
     (p.upPreview.action ?? "upgrade") === aktion &&
-    p.upPreview.currentLevel === row.level
+    p.upPreview.currentLevel === row.level &&
+    !bau
       ? p.upPreview
       : null;
   const wart =
@@ -114,12 +120,17 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
   let label: string;
   let aus = p.readOnly || busy;
-  if (aktion === "upgrade") {
+  // Bauzeit des naechsten Ausbaus: die Vorschau (Server) gewinnt, sonst die Zeile der Seite (dieselbe Funktion, `facility-bauzeit.ts`).
+  const bauzeitNext = up?.bauzeit ?? row.nextBauzeit ?? null;
+  if (bau && aktion !== "maintenance") {
+    label = aktion === "upgrade" ? `Im Bau · fertig an ${bau.fertigAnText}` : "Rückbau erst nach dem Bau";
+    aus = true;
+  } else if (aktion === "upgrade") {
     if (maxStufe) {
       label = "Höchste Stufe";
       aus = true;
     } else {
-      label = `${bereit ? "Ausbau bestätigen" : "Ausbau prüfen"} · Stufe ${naechste} · ${C(kostenNaechste)}`;
+      label = `${bereit ? "Ausbau bestätigen" : "Ausbau prüfen"} · Stufe ${naechste} · ${C(kostenNaechste)}${bauzeitNext ? ` · fertig an ${bauzeitNext.fertigAnText}` : ""}`;
       aus = aus || Boolean(clientSperre) || (vorschau != null && !vorschau.ok);
     }
   } else if (aktion === "maintenance") {
@@ -179,10 +190,23 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
 
         {tab === "ausbau" ? (
           <>
-            <div className="geb-leiter" role="group" aria-label="Stufen">
+            {bau ? (
+              <div className="geb-bau" data-testid="gebaeude-bau-karte">
+                <h4>Im Bau: Stufe {row.level} → {bau.zielStufe}</h4>
+                <span className="geb-bauband" role="img" aria-label={`Baufortschritt ${Math.round(bau.fortschritt * 100)} %`}>
+                  <b style={{ width: `${Math.round(bau.fortschritt * 100)}%` }} />
+                </span>
+                <p className="bc-t">
+                  <b>{bauRestText(bau)}</b> · Bauzeit {bauzeitText(bau.bauzeit)}, schon bezahlt.
+                </p>
+                <p>Bis dahin wirkt Stufe {row.level} weiter. Wirkung, Unterhalt und Einnahmen der neuen Stufe gelten erst ab der Fertigstellung; ab dem nächsten Spieltag danach zählt sie.</p>
+              </div>
+            ) : null}
+            <div className={`geb-leiter${row.bauzeitAktiv ? " geb-leiter--bau" : ""}`} role="group" aria-label="Stufen">
               <div className="geb-leiter__kopf">
                 <span>Stufe</span>
                 <span>Wirkung</span>
+                {row.bauzeitAktiv ? <i>Bauzeit</i> : null}
                 <i>Ausbau</i>
                 <i>Unterhalt</i>
               </div>
@@ -193,7 +217,8 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                   <button key={s} type="button" className={klasse} disabled={s <= row.level} onClick={() => p.onZiel(s)} aria-pressed={s > row.level && s <= zielStufe} data-testid={`gebaeude-stufe-${s}`}>
                     <b className="bc-t">{s}</b>
                     <span title={d.wirkung}>{d.wirkung}</span>
-                    <i className="bc-t">{s <= row.level ? "gebaut" : C(row.stufenKosten[s - 1] ?? null)}</i>
+                    {row.bauzeitAktiv ? <i className="bc-t">{s <= row.level ? "–" : bauzeitText(bauzeitFuerStufe(s))}</i> : null}
+                    <i className="bc-t">{s <= row.level ? "gebaut" : bau && s === bau.zielStufe ? "im Bau" : C(row.stufenKosten[s - 1] ?? null)}</i>
                     <i className="bc-t">{C(d.unterhalt)}</i>
                   </button>
                 );
@@ -214,7 +239,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
             {row.id === "specialist_wing" && row.level > 0 ? <p className="geb-meld is-i">{beschreibeVariante(wirksameVariante(row, p.variante), row.level, row.efficiencyPct)}</p> : null}
             {maxStufe ? (
               <p className="geb-meld is-g">Höchste Stufe erreicht, nichts mehr auszubauen.</p>
-            ) : (
+            ) : bau ? null : (
               <div className="geb-vn">
                 <div>
                   <small>Nächster Schritt: Stufe {row.level} → {naechste}</small>
@@ -244,6 +269,15 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                     )}
                   </strong>
                 </div>
+                {bauzeitNext ? (
+                  <div className="geb-vn__breit" data-testid="gebaeude-bauzeit">
+                    <small>Bauzeit</small>
+                    <strong className="bc-t">{bauzeitText(bauzeitNext.spieltage)}</strong>{" "}
+                    <span className="geb-leise geb-klein">
+                      Fertig an {bauzeitNext.fertigAnText}. Bezahlt wird jetzt, bis dahin wirkt Stufe {row.level} weiter; Wirkung und Unterhalt der neuen Stufe gelten erst ab Fertigstellung.
+                    </span>
+                  </div>
+                ) : null}
                 {zielStufe > naechste ? (
                   <div className="geb-vn__breit" data-testid="gebaeude-plan">
                     <small>Dein Plan bis Stufe {zielStufe}</small>
@@ -255,7 +289,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
                 ) : null}
               </div>
             )}
-            {!maxStufe ? <FreigabeKarte f={f} kosten={kostenNaechste} /> : null}
+            {!maxStufe && !bau ? <FreigabeKarte f={f} kosten={kostenNaechste} /> : null}
           </>
         ) : null}
 
@@ -294,7 +328,10 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
           )
         ) : null}
 
-        {tab === "rueck" ? (
+        {tab === "rueck" && bau ? (
+          <p className="geb-meld is-a" data-testid="gebaeude-rueck-bau">Rückbau geht erst, wenn der Ausbau fertig ist ({bauRestText(bau)}).</p>
+        ) : null}
+        {tab === "rueck" && !bau ? (
           gebaut ? (
             <>
               <div className="geb-vn">
@@ -328,7 +365,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
           )
         ) : null}
 
-        {clientSperre && aktion !== "downgrade" ? <p className="geb-meld is-w" data-testid="gebaeude-sperre">{clientSperre}</p> : null}
+        {clientSperre && aktion !== "downgrade" && !bau ? <p className="geb-meld is-w" data-testid="gebaeude-sperre">{clientSperre}</p> : null}
         {serverGrund ? <p className="geb-meld is-w">{serverGrund}</p> : null}
         {fehler && !serverGrund ? <p className="geb-meld is-w">{fehler}</p> : null}
         {erfolg ? (

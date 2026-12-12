@@ -31,6 +31,7 @@ import { ergebnisSkalaAnker } from "@/lib/resolve/ergebnis-skala";
 
 type Arena = {
   kampfRegel: (r: unknown) => unknown;
+  gastRueckfall: (r: unknown) => unknown;
   spieleTdmGefecht: (d: string, saat: number) => unknown;
   spiele: (d: string, saat: number) => unknown;
   miniDmFfaEvent: (teams: unknown[], saat: number, platz: unknown, opt: Record<string, unknown>) => MdffaEvent;
@@ -150,6 +151,9 @@ describe("Kampf-Regel im Motor", () => {
 
   it("Rueckweg bit-identisch: alte Regel trifft die Fingerabdruck-Zeilen vor der Aenderung", () => {
     A.kampfRegel("alt");
+    // Ein Spieltag unter der alten Kampf-Regel liegt vor dem 07.12. und damit auch unter dem alten Gast-Rueckfall
+    // (lib/resolve/gast-rueckfall.ts): die Zeilen von damals rechnen mit beiden Rueckwegen.
+    const gastVorher = A.gastRueckfall("alt");
     try {
       expect([1, 7, 42].map((s) => h(A.spieleTdmGefecht("tdm", s)))).toEqual(["036b01e5a577", "572dd51c8621", "4a0b24df9c4f"]);
       expect(h(A.spiele("tdm", 1))).toBe("60140c4709fa");
@@ -157,13 +161,15 @@ describe("Kampf-Regel im Motor", () => {
       // Die Event-Option schlaegt den Messhebel nicht -- aber sie wirkt allein: { kampf: "alt" } ohne Hebel ebenso.
     } finally {
       A.kampfRegel(null);
+      A.gastRueckfall(gastVorher);
     }
     expect(h(A.miniDmFfaEvent(vierKader, 1, null, { k: 4, kampf: "alt" }))).toBe("52f159b823f8");
     expect(h(A.miniDmFfaEvent(vierKader, 1, null, { k: 4 }))).not.toBe("52f159b823f8");
   });
 
   it("Kader-Umschlag kampf: alt schaltet den gebuchten Spieltag auf die alte Regel (gezeigt = gebucht)", async () => {
-    const { A: B, kontext } = await oeffne({ kampf: "alt" });
+    // Umschlag eines Spieltags vor dem 07.12.: alte Kampf-Regel und alter Gast-Rueckfall reisen gemeinsam mit.
+    const { A: B, kontext } = await oeffne({ kampf: "alt", gastRueckfall: "alt" });
     try {
       expect(h(B.spieleTdmGefecht("tdm", 1))).toBe("036b01e5a577");
     } finally {

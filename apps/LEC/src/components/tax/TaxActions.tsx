@@ -111,3 +111,62 @@ export function UstRegelForm({ modus, dfv }: { modus: "quartal" | "monat"; dfv: 
     </div>
   );
 }
+
+/** Steuerart der Bestellungen: Notschalter (LEC schreibt den Steuermodus nach Billbee) und Lauf von Hand. */
+export function SteuerartSchalter({ auto, ebayAuto }: { auto: boolean; ebayAuto: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function post(body: Record<string, unknown>, ok: string) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/tax/vatmode", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const b = (await r.json().catch(() => null)) as { run?: { skipped?: string; zugeteilt: number; gesetzt: number; fehler: number } | null } | null;
+      if (!r.ok) setMsg("Nicht geklappt.");
+      else {
+        const run = b?.run;
+        setMsg(run ? (run.skipped ? `Nichts gesetzt: ${run.skipped}.` : `${run.zugeteilt} zugeteilt, ${run.gesetzt} gesetzt, ${run.fehler} Fehler.`) : ok);
+        router.refresh();
+      }
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="tax-form">
+      <label className="tax-filed-item">
+        <input type="checkbox" checked={auto} disabled={busy} onChange={(e) => void post({ auto: e.target.checked }, e.target.checked ? "LEC setzt die Steuerart wieder selbst." : "Notschalter an: LEC schreibt nichts mehr nach Billbee.")} /> LEC setzt die Steuerart in Billbee selbst
+      </label>
+      <label className="tax-filed-item">
+        <input type="checkbox" checked={ebayAuto} disabled={busy} onChange={(e) => void post({ ebayAuto: e.target.checked }, e.target.checked ? "LEC setzt die Steuer am eBay-Angebot wieder selbst." : "Notschalter an: LEC ändert keine eBay-Angebote mehr.")} /> LEC setzt die Steuer am eBay-Angebot (19 % / leer)
+      </label>
+      <button className="bst-btn" disabled={busy} onClick={() => void post({ jetzt: true }, "Lauf fertig.")}>Jetzt prüfen und setzen</button>
+      {msg && <small className="tax-msg">{msg}</small>}
+    </div>
+  );
+}
+
+/** Topf eines Zugangs umstellen: Nachkauf ausdrücklich 19 % oder zurück auf § 25a. */
+export function TopfUmschalter({ lotId, topf }: { lotId: string; topf: "19" | "25a" }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const next = topf === "19" ? "25a" : "19";
+  async function go() {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/tax/lot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lotId, topf: next }) });
+      if (r.ok) router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button className="bst-btn" disabled={busy} onClick={go} title={next === "19" ? "Dieser Einkauf hatte ausgewiesene Umsatzsteuer" : "Zurück auf Differenzbesteuerung"}>
+      auf {next === "19" ? "19 %" : "§ 25a"}
+    </button>
+  );
+}
+

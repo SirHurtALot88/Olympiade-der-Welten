@@ -136,7 +136,7 @@ try {
         if (st && st.hidden && stingerAn != null && stingerAus == null) stingerAus = t;
         if (s.laeuft && laeuftAb == null) laeuftAb = t;
         if (s.laeuft && s.ticks > 0 && tickAb == null) tickAb = t;
-        if (document.getElementById("einlauf").hidden && einlaufWegAb == null) einlaufWegAb = t;
+        if ((document.getElementById("einlauf")?.hidden ?? true) && einlaufWegAb == null) einlaufWegAb = t;
         if ((tickAb != null && (stingerAus != null || t > tickAb + 1500)) || t > 8000) resolve({ r, direkt, texte, stingerAn, stingerAus, laeuftAb, tickAb, einlaufWegAb, frameMax, stingerGestartet: A.anpfiffStatus().stingerZahl - stingerVor });
         else requestAnimationFrame(schritt);
       };
@@ -178,7 +178,7 @@ try {
     setTimeout(() => {
       const t0 = performance.now(); p.click();
       const nach = A.anpfiffStatus();
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve({ vor, nach, ticks: A.anpfiffStatus().ticks, ms: performance.now() - t0, einlauf: document.getElementById("einlauf").hidden, overlay: document.getElementById("anpfiff").hidden })));
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve({ vor, nach, ticks: A.anpfiffStatus().ticks, ms: performance.now() - t0, einlauf: document.getElementById("einlauf")?.hidden ?? true, overlay: document.getElementById("anpfiff").hidden })));
     }, 400);
   }));
   pruefe(a4.vor.countdown && !a4.nach.countdown && a4.nach.laeuft && a4.ticks > 0 && a4.einlauf && a4.overlay,
@@ -346,7 +346,7 @@ try {
       const A = window.__arena; A.anpfiffCountdown(false);
       const lauf = (nachlauf) => {
         A.endstandNachlauf(nachlauf); A.setDisc(dd);
-        document.getElementById("einlauf").hidden = true; // sondenLauf() geht nie ueber #play
+        { const e = document.getElementById("einlauf"); if (e) e.hidden = true; } // sondenLauf() geht nie ueber #play
         let n = 0; while (!A.vorbei() && n < 60 * 60 * 20) { A.sondenLauf(30); n += 30; }
         const sichtbarBeiDone = !document.getElementById("endstand").hidden;
         const st = A.endstandNachlaufStatus();
@@ -380,7 +380,7 @@ try {
   // und der Score-Bug darf das letzte Duell erst nach der Lampe zaehlen.
   const n3 = await seite.evaluate(() => {
     const A = window.__arena; A.endstandNachlauf(true); A.setDisc("gewichtheben");
-    document.getElementById("einlauf").hidden = true;
+    { const e = document.getElementById("einlauf"); if (e) e.hidden = true; }
     let n = 0; while (!A.vorbei() && n < 60 * 60 * 20) { A.sondenLauf(20); n += 20; }
     const phasenFolge = []; let lampeVorEndstand = false, scoreBeiDone = document.getElementById("score").textContent;
     const aktiv = () => A.cypherVizProbe().filter((x) => x.phase && x.phase !== "boden").map((x) => x.phase).join(",");

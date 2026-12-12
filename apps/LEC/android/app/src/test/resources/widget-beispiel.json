@@ -245,20 +245,26 @@
   {
    "name": "Beispielkarte D",
    "stueck": 5,
-   "stueckText": "5 St.",
-   "link": "/sortiment?artikel=top-0"
+   "stueckText": "312 €",
+   "link": "/sortiment?artikel=top-0",
+   "umsatz": 312,
+   "wertText": "312 €"
   },
   {
    "name": "Beispielkarte E",
    "stueck": 3,
-   "stueckText": "3 St.",
-   "link": "/sortiment?artikel=top-1"
+   "stueckText": "148 €",
+   "link": "/sortiment?artikel=top-1",
+   "umsatz": 148,
+   "wertText": "148 €"
   },
   {
    "name": "Beispielkarte F",
    "stueck": 3,
-   "stueckText": "3 St.",
-   "link": "/sortiment?artikel=top-2"
+   "stueckText": "97 €",
+   "link": "/sortiment?artikel=top-2",
+   "umsatz": 97,
+   "wertText": "97 €"
   }
  ],
  "links": {
@@ -267,5 +273,6 @@
   "einkauf": "/einkauf",
   "forecast": "/forecast"
  },
- "fehlerTeile": []
+ "fehlerTeile": [],
+ "topSellerTitel": "Top-Seller Dezember · Umsatz"
 }

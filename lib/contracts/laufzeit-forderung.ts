@@ -170,7 +170,7 @@ export function naechsteAnnehmbareLaufzeit(
 export function laufzeitForderungSatz(b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct">): string {
   const s = (n: number) => `${n} ${n === 1 ? "Saison" : "Saisons"}`;
   if (b.abgelehnt) return `Will mindestens ${s(b.mindest)} oder geht.`;
-  if (b.unter > 0) return `Unter seiner Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
-  if (b.ueber > 0) return `Länger als er will (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
+  if (b.unter > 0) return `Unter der Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
+  if (b.ueber > 0) return `Länger als gewünscht (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`;
   return `Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`;
 }

@@ -2,7 +2,11 @@ import { stempleBattlefieldFormat } from "@/lib/resolve/battlefield-format";
 import { stempleClimbingFormat } from "@/lib/resolve/climbing-format";
 import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
+import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
+import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
+import { schliesseBauzeitAb } from "@/lib/facilities/facility-bauzeit";
 import { bucheTransferBilanzNachSpieltag, friereTransferErwartungenEin } from "@/lib/board/transfer-bilanz";
 import { stempleBasketballPuste } from "@/lib/resolve/basketball-puste";
 import { stempleBasketballRegel } from "@/lib/resolve/basketball-regel";
@@ -934,7 +938,7 @@ export class LegacyMatchdayResultApplyService {
     // wurde, beim ersten Neuladen "schon gebucht, kein Stempel -> altes Format" angenommen (Rueckfall der Lade-Migration)
     // und die im neuen Format gebuchten Spieltage rueckwirkend auf das alte Format gesetzt. Rein und idempotent.
     // TRANSFER-BILANZ (07.12.): Neuzugaenge ohne eingefrorene Erwartung bekommen sie hier, VOR dem Buchen dieses Spieltags.
-    const gameStateMitLinien = friereTransferErwartungenEin(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleTransferBilanzRegel(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState)))))))))))))))))))))))))), params.matchdayId);
+    const gameStateMitLinien = friereTransferErwartungenEin(stempleTrainingsWunsch(stempleSpielzeitRegel(stempleDauerRegel(stempleKaderRegel(stempleSpeedSchachFormat(stempleWettessenFormat(stempleShowcaseFormat(stempleClimbingRoute(stempleTakeshiKurs(stempleZeitfahrenStrecke(stempleKampfRegel(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleRuhmRegel(stempleAusruestungRegel(stempleWertungsModi(stempleWertungEinMass(stempleHockeyModus(stempleFormatVarianten(stempleHockeyRollen(stempleBreakingFormat(stempleBasketballRegel(stempleBasketballPuste(stempleHockeyTorwart(stempleClimbingFormat(stempleBattlefieldFormat(sichereSponsorTopf(ensureSeasonApronLinesFrozen(save.gameState))))))))))))))))))))))))))))), params.matchdayId);
     const seasonState = gameStateMitLinien.seasonState;
     const nextGameStateOhnePraemien = {
       ...gameStateMitLinien,
@@ -973,12 +977,16 @@ export class LegacyMatchdayResultApplyService {
     // Ausruestung (Phase 1a, 22.11.): Ruhm, Holztruhen-Gutscheine, Platzierungs-Gold und die KI-Runde. Beruehrt die Wertung nicht
     // (nur `gameState.ausruestung`); ohne aktive Regel (Manager-Modus, Schalter aus) bleibt der Spielstand dieselbe Referenz.
     // Transfer-Bilanz (07.12.): nach Spieltag 10 (Halbzeit) und 20 (Ende), sobald der Spieltag komplett gewertet ist, fuer alle Teams; rein Ablage im Spielstand.
-    const nextGameState = bucheTransferBilanzNachSpieltag(
-      bucheAusruestungNachSpieltag(
-        bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
-        matchdayResultId,
+    // BAUZEIT (07.12.): Gebaeude-Bauten, deren Zeit mit diesem Spieltag ablaeuft, werden fertig (nur bei komplett gewertetem Spieltag, sonst No-Op).
+    const nextGameState = schliesseBauzeitAb(
+      bucheTransferBilanzNachSpieltag(
+        bucheAusruestungNachSpieltag(
+          bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
+          matchdayResultId,
+        ),
+        params.matchdayId,
+        now,
       ),
-      params.matchdayId,
       now,
     );
     /**

@@ -27,6 +27,7 @@ import type { VerhandlungsInfo } from "@/lib/contracts/verhandlungs-info";
 import { APRON_ZONE_TEXT } from "@/lib/market/apron-anzeige";
 import { bewerteLaufzeit, laufzeitForderungSatz, type LaufzeitBewertung } from "@/lib/contracts/laufzeit-forderung";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { pronomen } from "@/lib/text/pronomen";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -53,6 +54,8 @@ export type TischProps = {
   fit?: number | null;
   mercenary?: boolean;
   name: string;
+  /** `player.gender` für sein/ihr, er/sie in den Texten. */
+  geschlecht?: string | null;
   klasse: string;
   rasse: string;
   /** Porträt UND Figur stehen immer im Kopf (Chris 29.11.); die Figur kommt über `playerId`, fehlt sie, steht ein Platzhalter. */
@@ -235,6 +238,7 @@ function ausstiegJeJahr(plan: ReadonlyArray<{ salary?: number | null }>): number
 
 export default function VerhandlungsTisch(props: TischProps) {
   const { modus, saveId, seasonId, teamId, source, controlMode, roomContext, playerId, name } = props;
+  const pr = pronomen(props.geschlecht);
   const [laenge, setLaenge] = useState<number | null>(null);
   const [form, setForm] = useState<ContractShape | null>(null);
   const [gehalt, setGehalt] = useState<number | null>(null);
@@ -358,7 +362,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       setAntwort({
         art: "nein",
         titel: "Absage: zu kurz",
-        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ihn zum Verkaufswert ziehen." : ""}`,
+        text: `${name} will mindestens ${lz.mindest} Saison${lz.mindest === 1 ? "" : "s"} oder geht.${modus === "verl" ? " Biete die Laufzeit an oder lass ${pr.ihn} zum Verkaufswert ziehen." : ""}`,
         mindestLaufzeit: lz.mindest,
       });
       return;
@@ -375,7 +379,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             ? `${name} will einfach nicht zu ${props.teamKuerzel}. Mehr Geld ändert daran nichts.`
             : verdikt === "reject_affront"
               ? `${name} zieht sich zurück: Dein Angebot lag niedriger als zuletzt. Das zählt als Vertrauensbruch.`
-              : `${name} lehnt ab. Hebe das Gehalt an oder passe den Vertrag an, dann verhandelt er neu.`,
+              : `${name} lehnt ab. Hebe das Gehalt an oder passe den Vertrag an, dann verhandelt ${pr.er} neu.`,
       });
       return;
     }
@@ -383,7 +387,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       void schreibeErgebnis("countered").then(() => setNachlauf((n) => n + 1));
       setAntwort({
         art: "gegen",
-        titel: neg.concededFromLastCounter ? "Er kommt dir entgegen" : "Gegenangebot",
+        titel: neg.concededFromLastCounter ? `${pr.Er} kommt dir entgegen` : "Gegenangebot",
         text: `${name} will eher ${betragC(neg.counterSalary ?? null)} je Saison (${betragC(jeSpieltag(neg.counterSalary ?? null), 2)} je Spieltag).`,
         gegenGehalt: neg.counterSalary ?? null,
       });
@@ -627,7 +631,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                       <b className="t">?<small>nicht gescoutet</small></b>
                     )}
                   </div>
-                  <div className="gz" data-testid="tisch-formkarte" title="Formkarten seiner Klassenfarbe, gemessen am Bedarf der Disziplinen und an den Spielern derselben Farbe im Kader.">
+                  <div className="gz" data-testid="tisch-formkarte" title={`Formkarten ${pr.sein("er")} Klassenfarbe, gemessen am Bedarf der Disziplinen und an den Spielern derselben Farbe im Kader.`}>
                     <span>Formkarte {anzeige.formkarteFarbe ? FARB_WORT[anzeige.formkarteFarbe] ?? "" : ""}</span>
                     <b className="t">+{de(anzeige.formkarte, 1)}<small>C je Saison</small></b>
                   </div>
@@ -711,7 +715,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                           className={`${(laenge ?? wunschLaenge) === n ? "an" : ""} ${wunschLaenge === n && !ueberMoral ? "wunsch" : ""} ${ueberMoral ? "gesp" : b?.abgelehnt ? "lz-nein" : marke ? "lz-auf" : ""}`}
                           onClick={() => { setLaenge(n); setAntwort(null); }}
                           disabled={beschaeftigt || ueberMoral}
-                          title={ueberMoral ? `Wegen seiner Moral will er höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
+                          title={ueberMoral ? `Wegen ${pr.sein("er")} Moral will ${pr.er} höchstens ${stand?.moralLimit} ${stand?.moralLimit === 1 ? "Saison" : "Saisons"} unterschreiben — ${n} Saisons ist nicht unterschreibbar.` : b ? laufzeitForderungSatz(b) : undefined}
                           data-testid={`tisch-laufzeit-${n}`}
                         >
                           {n}<small>{marke ?? (n === 1 ? "Saison" : "Saisons")}</small>
@@ -722,7 +726,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                   {stand?.laufzeit ? (
                     <div className={`lz-satz ${stand.laufzeit.abgelehnt ? "w" : stand.laufzeit.aufschlagPct > 0 ? "a" : ""}`} data-testid="tisch-laufzeit-forderung">
                       {laufzeitForderungSatz(stand.laufzeit)}
-                      <small> {stand.laufzeit.haltung === "fest" ? "Besteht auf seiner Länge." : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
+                      <small> {stand.laufzeit.haltung === "fest" ? `Besteht auf ${pr.sein("er")} Länge.` : stand.laufzeit.haltung === "flexibel" ? "Bei der Länge flexibel." : ""}</small>
                     </div>
                   ) : null}
                 </div>
@@ -879,6 +883,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : null}
               {stand?.klausel ? (
                 <WerbeklauselBlock
+                  geschlecht={props.geschlecht}
                   zeilen={stand.klausel.zeilen}
                   gewaehlt={klausel ?? stand.klausel.gewaehlt}
                   vonKi={klausel == null && stand.klausel.gewaehlt !== 0}

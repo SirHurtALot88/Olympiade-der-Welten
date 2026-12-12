@@ -61,6 +61,9 @@
 // Der Motor rechnet ohne Umschlag-Feld `gewichthebenFormat` die sechs Hantel-Duelle -- GESAMT bewegt sich nicht. Die Schicht steht als eigene
 // Summe `GEWICHTHEBEN-SCHICHT` AUSSERHALB von GESAMT: je Saat `spieleBuehneHeben gewichtheben/schicht` (Team-Score = Silo-kg) und
 // `.../schicht-solo` (Solo-Duelle, Slot gegen Slot) -- Seitenstand, Boxscore (Tragenoten), Silo-kg je Seite.
+// GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, docs/design/sonden-gast-symmetrie-07-12.md): GESAMT `f9631712c6ab` ->
+// `651201f3ecfb` (93); es bewegen sich NUR TDM- und Spurt-Zeilen (46 Zeilen samt Schutzsummen TDM-*, SPIELZEIT-ALT, WERTUNGSMODUS-*).
+// Die alte Regel als `GAST-RUECKFALL-ALT` (16 Zeilen `.../gast-alt`, je Zeile der alte Wert) AUSSERHALB von GESAMT.
 // GESAMT-STAND (07.12., Basketball-Regel "rang", docs/design/basketball-rho-sym-07-12.md): `GESAMT 4d715e0e0437 (93)`; gegenueber
 // `7149de1b9551` aendern sich NUR `spiele basketball 1|7|42` (-> ea7611d60e8f/2f88474265c5/6586a572f3c5). Die Regel "defense" steht als
 // `BASKETBALL-RANG-ALT 636baebe474f` (drei Zeilen `spiele basketball/rang-alt <saat>`, die alten Werte) AUSSERHALB von GESAMT;
@@ -640,7 +643,24 @@ try {
       catch (e) { tdmSerieMax5.push(["disziplinProbe tdm/max5", "FEHLER " + String(e)]); }
       finally { A.tdmSerieMax(null); }
     }
-    return { dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    // GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, Rueckweg OLY_GAST_RUECKFALL=alt): ohne Aufstellung nimmt die
+    // Gastseite jetzt ihre besten n wie die Heimseite. GESAMT rechnet mit der neuen Regel (Motor-Vorgabe); die alte Regel (Gast = erste n
+    // im Array) steht hier als `GAST-RUECKFALL-ALT` AUSSERHALB von GESAMT. Jede Zeile muss den Wert treffen, den dieselbe Zeile ohne
+    // Suffix VOR dem 07.12. hatte (bit-gleich zum alten Motor). Die anderen 18 Disziplinen bewegen sich nicht, weil der Standalone-
+    // Gastkader dort keine Disziplinwerte traegt (d[X] = 0, die stabile Sortierung ist die Identitaet). Die Wirkung in diesen
+    // Disziplinen prueft tests/gast-rueckfall-motor.test.ts mit eigenem Gastkader (Kampf, Buehne, Feldspiel, Bahn; "neu" und "alt").
+    const gastAlt = [];
+    if (A.gastRueckfall) {
+      const ga = (name, f) => { try { A.gastRueckfall("alt"); gastAlt.push([`${name}/gast-alt`, f()]); } catch (e) { gastAlt.push([`${name}/gast-alt`, "FEHLER " + String(e)]); } finally { A.gastRueckfall(null); } };
+      for (const d of ["tdm", "spurt"]) for (const s of SAATEN) ga(`spiele ${d} ${s}`, () => A.spiele(d, s));
+      ga("disziplinProbe tdm", () => A.disziplinProbe("tdm", { n: 6 }));
+      for (const fmt of ["hatz", "hyrox"]) for (const s of SAATEN) ga(`spiele spurt/${fmt} ${s}`, () => {
+        A.bahnFlags({ spurtFormat: fmt });
+        try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); }
+      });
+      if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s));
+    }
+    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -657,6 +677,8 @@ try {
   if (ergebnis.pusteAlt?.length) console.log(`BASKETBALL-PUSTE-ALT ${h(ergebnis.pusteAlt)} (${ergebnis.pusteAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.defenseAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.defenseAlt?.length) console.log(`BASKETBALL-DEFENSE-ALT ${h(ergebnis.defenseAlt)} (${ergebnis.defenseAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.gastAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.gastAlt?.length) console.log(`GAST-RUECKFALL-ALT ${h(ergebnis.gastAlt)} (${ergebnis.gastAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.rangAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.rangAlt?.length) console.log(`BASKETBALL-RANG-ALT ${h(ergebnis.rangAlt)} (${ergebnis.rangAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.rollenAlt || []) console.log(`${h(wert)}  ${name}`);

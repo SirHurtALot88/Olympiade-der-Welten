@@ -15,6 +15,7 @@ import { abgelehnteIds, angeboteAktualisieren, DEALS_PFAD, preisZahl, rankingApp
 import { getDoc, isPlainObject, setDoc, updateDoc, type JsonObject } from "./store";
 import { sendPushToAll, type PushMessage } from "../push/send";
 import { berlinDayAndHour } from "../dailyRun";
+import { steamListeFaellig } from "./steamLauf";
 
 export const WIDGET_PFAD = "meta/widget";
 export { DEALS_PFAD, preisZahl };
@@ -240,6 +241,8 @@ export async function rankingJobs(prisma: PrismaClient, jetzt = new Date()): Pro
   const stand = typeof cache?.data.stand === "string" ? new Date(cache.data.stand).getTime() : 0;
   if (!dealsLaeuft && jetzt.getTime() - stand > DEALS_ALTER_MS) dealsStarten(prisma);
   const { hour } = berlinDayAndHour(jetzt);
+  /* Steam-Daten der Rankingspiele einmal am Tag, nachts, damit tagsüber nichts gegen Steam drängelt */
+  if (hour >= 2 && hour <= 6) await steamListeFaellig(prisma, jetzt).catch(() => false);
   if (hour >= 8 && hour <= 23 && jetzt.getTime() - letzterReleaseCheck > RELEASE_TAKT_MS) {
     letzterReleaseCheck = jetzt.getTime();
     await releaseCheck(prisma, jetzt).catch(() => undefined);

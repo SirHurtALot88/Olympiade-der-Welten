@@ -125,3 +125,46 @@ bekannt, hier eintragen.
 
 Wörtlich: „meiner meinung nach muss die mitte immernoch größer werden und die Auswahl von Captain und Einsatz muss in den oberen bereich rücken -> die Zeile mit dem Vergleich + auffüllen und optimieren kommt zuerst, dann captain + einsatz und die statuszeile dort kann weg weil das sieht man ja auch oben schon“.
 Reihenfolge der Mitte von oben: (1) Vergleichszeile mit Auffüllen/Optimieren/Rückgängig, (2) Zeile Einsatz + Captain (+ Team-Power, Spielweise, bei Breaking „Waffen je Gang“, Waffenblatt klappt unter der Zeile über dem Feld auf), (3) Feld (bekommt den frei werdenden Platz), (4) Formkarten. Die Pause-Statuszeile entfällt; der Text hängt als Tooltip an „Taktik · Spieltag N · Pause“ im Kopf. Bericht und Bilder: `docs/design/einsatzliste-mitte-07-12/`.
+
+## Arena: eine Regel für alle 20 Disziplinen und jedes Format (Chris, 07.12.)
+
+Chris, 07.12., wörtlich: „ob meine aussagen nun reichen die layouts bzw HUD etc in jeder diszi so zu fixen dass es beim nächsten mal sauber ist oder ich das noch 100x sagen muss und du immer einzelne diszis korrigierst?“
+
+Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für **alle 20 Disziplinen und jede Format-Variante** (`FORMAT_VARIANTEN`: Duell, Vierergruppe/Pod, Solo/Team, Shootout, Goal-Line …). Wer eine Arena-Sache korrigiert, prüft und korrigiert sie in allen Disziplinen, nicht nur in der gemeldeten.
+
+**Verbindliche Anforderungen (Stand 07.12.):**
+
+1. **Vollfläche und neues HUD sind die Vorgabe**, in jedem Spiel, nach jedem Disziplinwechsel und auch nach „Zur Seite“. Es gibt keinen alten Seitenmodus: kein grauer Kasten „Battle Arena · …“, keine Ticker- oder Wertungsspalte, keine alte Motor-Steuerleiste, keine Einlauf-Vollfläche vor dem Anpfiff.
+2. **Die Overlays SPIELTAG, TABELLE, LEISTUNG und VERLAUF zeigen in jeder Art echten Live-Inhalt:**
+   - Andere Spiele laufen ab 0 % proportional mit; am Ende steht exakt der gebuchte Wert.
+   - Vierergruppen erscheinen als Gruppe mit Live-Platz, nie als falsche Zweier-Paarung.
+   - Die Live-Tabelle zählt den eigenen Stand jetzt mit, auch in Pods und auf der Bahn.
+   - LEISTUNG zeigt die disziplintypischen Kennzahlen (Bahn: Abschnitt und Vorsprung; Duell: Treffer; Feldspiel: Tore; Bühne: Noten; Kampf: Kills).
+   - Leere Flächen oder Remis-Platzhalter vor der ersten Wertung sind verboten.
+3. **Der Wertungsmodus ist vorher klar und im Score sichtbar:**
+   - Die Einsatzliste sagt je Disziplin „Team-Score“ oder „Solo“.
+   - Die Hauptzahl im Banner steht in der Einheit des Modus: Team als Summe (z. B. 85:57), Solo als Duelle (z. B. 5:0).
+   - In die Tabelle geht beides über dieselbe Umrechnung in die Tabellen-Differenz ein.
+4. **Sichtbare Handlung statt Stillstand:**
+   - Wer sich duelliert, berührt sich: Ausfall, Treffer am Körper, Parade mit Klingenkontakt, Tackle, Block, Gerangel.
+   - Figuren stehen nie nur voreinander.
+   - Tempo zeigt sich in der Bewegung (Laufgeschwindigkeit aus demselben Wert wie die Wertung).
+5. **Figuren:**
+   - Die Blickrichtung folgt der tatsächlichen Bewegung, auch in Kurven, auf der Gegengeraden und in der Wartezone.
+   - Laufen fällt nie auf Angriff, Treffer oder Tod zurück.
+   - Echtes Porträt im Kreis, Pixelfigur klein dazu, wo vorhanden.
+6. **Gezeigt = gebucht für jede Zahl:**
+   - Jede Zahl auf einer Karte findet sich in der Aufschlüsselung wieder, mit derselben Funktion (Rollenpassung, Kapitän, Form, Moral, Karte, Verletzung, Mutator).
+   - Bei Punktgleichheit gilt überall dieselbe Rangfolge wie in der Saisontabelle.
+7. **Dauerhafte Erklärkästen gehören ins ⓘ-Infofenster** (`lib/foundation/seiten-info.ts`) oder ins Tutorial, nicht auf die Seite.
+
+**Abnahme-Pflicht für jede Arena-Änderung:**
+- Kontaktbogen aus der echten App am aktuellen Live-Abbild: je Disziplinart (Feldspiel, Bahn, Bahn-Pod, Bühne-Duell, Auftritt, Kampf-Duell, Kampf-Pod, Mini-DM/Spurt) und betroffenem Format ein Bild mitten im Spiel, dazu jedes Overlay.
+- Selbst ansehen, gegen diese Liste abhaken, in den PR legen.
+- „Überall fertig“ darf nur melden, wer diesen Kontaktbogen gesehen hat.
+
+## Stufenfarbe für Werte und Nebel-Bereiche (Chris, 07.12.)
+
+Wörtlich: „kannst du auch hier bei der vorschau das farblich markieren … top farbe ist blau -> dann grün -> gelb -> orange -> rot grob gesagt“.
+**Eine Farbfunktion für alle Stellen** (Spielerliste, Transfermarkt, Draft, Vergleich): `lib/foundation/stufen-farbe.ts` (`stufenFarbe`, `stufenKlasseFuer`, Klassen `sf-blau` bis `sf-rot` in `app/globals.css`).
+Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert, nie der wahre Wert hinter dem Nebel; die gestrichelte Kante verdeckter Werte bleibt (`sf-kante`). Skala je Spalte (OVR, POW/SPE/MEN/SOC, 20 Disziplinen, 12 Attribute) in Quintilen der Liga-Verteilung aller Spieler, für alle Teams gleich. Neue Stellen mit Zahl oder Bereich nutzen dieselbe Funktion, keine eigene Farbskala.

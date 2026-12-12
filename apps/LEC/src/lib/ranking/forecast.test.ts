@@ -30,12 +30,12 @@ describe("Game Forecast", () => {
         best_purchase_option: { formatted_final_price: "19,99€", discount_pct: 10 },
         assets: { asset_url_format: "steam/apps/5/${FILENAME}?t=1", header: "abc/header.jpg" },
         tags: [{ tagid: 19 }, { tagid: 1685 }, { tagid: 999 }],
-        categories: { supported_player_categoryids: [2, 38] },
+        categories: { supported_player_categoryids: [2, 38], controller_categoryids: [28] },
         basic_info: { short_description: "Kurz" },
       },
       tags
     );
-    expect(f).toMatchObject({ appid: 5, kommend: true, positiv: 180, negativ: 20, preis: "19,99€", rabatt: 10, tags: ["Action", "Co-op"], koop: "online" });
+    expect(f).toMatchObject({ appid: 5, kommend: true, positiv: 180, negativ: 20, preis: "19,99€", rabatt: 10, tags: ["Action", "Co-op"], koop: "online", controller: "voll" });
     expect(f?.bild).toBe("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5/abc/header.jpg?t=1");
     expect(itemZuForecast({ appid: 6, name: "DLC", type: 4, success: 1 }, tags)).toBeNull();
     expect(itemZuForecast({ appid: 7, name: "X", type: 0, success: 1, content_descriptorids: [1, 3] }, tags)?.erwachsen).toBe(true);

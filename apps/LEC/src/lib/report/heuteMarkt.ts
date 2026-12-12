@@ -1,0 +1,169 @@
+/**
+ * Lader für die Seite „Heute“ (Mockup heute-v2-09-12, Chris 09.12.2026):
+ * - Marktliste: alle Änderungen ab 10 % und 0,30 € gegen den zuletzt getrackten Stand (MW alt → neu), mit VK-Schritt je Zeile.
+ * - Renner: Bestand 0 zuerst, dann nach Verkäufen in 365 Tagen.
+ * - 14-Tage-Leiste mit der Liste je Tag in derselben Zeilenform.
+ * Reine Zeilenrechnung (`baueMarktZeile`, `baueRennerKarte`) getrennt vom Laden, damit sie ohne Datenbank testbar ist.
+ */
+import type { PrismaClient } from "@prisma/client";
+import { dayKey } from "../orders/days";
+import { rowPriceStep } from "../dashboard/rowPriceStep";
+import { loadSortimentCached } from "../dashboard/sortimentCache";
+import type { SortimentRow } from "../dashboard/viewModel";
+import { isRenner } from "../pricing/priceStep";
+import { loadMwVerlaufDaten, type MwAenderung, type MwEkAngaben, type MwTag } from "../market/history";
+import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
+import { loadRennerArticles } from "./load";
+import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
+import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
+import { rarityFromTitle } from "../market/rarity";
+
+/** Was die Zeilen aus dem Sortiment brauchen. */
+export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
+
+export interface ZeilenKontext {
+  rows: ReadonlyMap<string, HeuteRow>;
+  bilder: Readonly<Record<string, string>>;
+  kurven: ReadonlyMap<string, number[]>;
+  rennerIds: ReadonlySet<string>;
+  done: DoneMap | undefined;
+  today: string;
+  /** Stückpreis des jüngsten Einkaufs je Artikel (Einkäufe), Rückfall für den EK-Vergleich. */
+  letzterEinkauf?: ReadonlyMap<string, number>;
+  /** EK, der beim jüngsten Verkauf festgehalten wurde (Bestellposition), letzter Rückfall. */
+  ekBeimVerkauf?: ReadonlyMap<string, number>;
+}
+
+/** EK-Angaben je Artikel aus dem Sortiment, damit der Verlauf denselben Marktwert rechnet wie der Drawer. */
+export function ekAngaben(rows: readonly Pick<HeuteRow, "articleId" | "currentEk" | "market">[]): MwEkAngaben {
+  return new Map(rows.map((r) => [r.articleId, { ek: r.currentEk ?? null, avgEk: r.market?.avgEk ?? null, faktor: r.market?.conditionFactor ?? 1 }]));
+}
+
+/**
+ * Letzter EK als Vergleichswert neben dem Marktwert (Chris 09.12.: „die meisten Artikel haben einen EK“): Artikelstamm-EK, sonst der
+ * jüngste Einkauf, sonst der Ø EK aus den Verkäufen (365 Tage), sonst der beim letzten Verkauf festgehaltene EK.
+ */
+export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined, beimVerkauf?: number): number | null => {
+  const kandidaten = [row?.currentEk, einkauf, row?.market?.lastEk, row?.ek, beimVerkauf];
+  for (const v of kandidaten) if (v != null && v > 0) return v;
+  return null;
+};
+
+/** Cardmarket-Link wie im Drawer (Chris 11.12.: „die CM-Links laufen heute oft ins Leere“): Direktlink auf die Seltenheit, wo bekannt, sonst die Suche. */
+export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName">): string | null {
+  try {
+    const pack = cleanTitle(row.nameRaw).pack;
+    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw));
+    return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
+  } catch {
+    return null;
+  }
+}
+
+/** Eine Änderung des Marktwerts als Zeile: VK jetzt und Vorschlag über denselben Preis-Schritt wie Preisrunde und Artikel (gezeigt = gebucht). */
+export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
+  const row = ctx.rows.get(a.articleId);
+  const stock = row?.stock ?? a.stock;
+  const ps = row && row.active && !row.hidden && stock > 0 ? rowPriceStep(row) : null;
+  const price = ps?.price ?? (row?.listingVk != null && row.listingVk > 0 ? row.listingVk : null);
+  let vorschlag: number | null = null;
+  let grund: string;
+  if (a.pruefen) grund = "erst Zuordnung prüfen";
+  else if (!ps) grund = vkGrund({ price, recommended: null, action: null, reason: "", stock });
+  else {
+    vorschlag = vorschlagZurEmpfehlung(ps.price, ps.recommended, ps.step.action, ps.step.newPrice);
+    grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock, neu: vorschlag });
+  }
+  return {
+    articleId: a.articleId,
+    name: a.name.replace(/\s+/g, " ").trim(),
+    setCode: row?.setCode ?? null,
+    rarity: row?.rarity ?? null,
+    stock,
+    vorher: a.vorher,
+    nachher: a.nachher,
+    diffEur: a.diffEur,
+    pct: a.pct,
+    trend: a.trend,
+    gemeldet: a.gemeldet,
+    pruefen: a.pruefen,
+    vk: price,
+    vorschlag,
+    ek: letzterEk(row, ctx.letzterEinkauf?.get(a.articleId), ctx.ekBeimVerkauf?.get(a.articleId)),
+    cm: row ? safeCm(row) : null,
+    grund,
+    renner: ctx.rennerIds.has(a.articleId) || (!!row && isRenner({ paceMonth: row.perMonth ?? null, coverMonths: row.stockMonthsCover })),
+    bild: ctx.bilder[a.articleId] ?? null,
+    kurve: ctx.kurven.get(a.articleId) ?? [],
+    erledigt: isDone({ key: `markt:${a.articleId}`, kind: "markt" }, ctx.done, ctx.today),
+  };
+}
+
+/** Eine Renner-Karte aus dem geladenen Artikel; MW, EK und VK aus dem Sortiment, Hinweis aus der heutigen Bewegung. */
+export function baueRennerKarte(a: RennerArticle, row: HeuteRow | undefined, heute: MarktZeile | undefined, bilder: Readonly<Record<string, string>>, today: string): RennerKarte {
+  return {
+    id: a.id,
+    name: a.name,
+    setCode: a.setCode ?? row?.setCode ?? null,
+    rarity: row?.rarity ?? null,
+    stock: Math.max(0, a.stock),
+    units365: Math.round(a.units365),
+    lastSoldAt: a.lastSoldAt,
+    leerSeitTage: a.stock <= 0 && a.lastSoldAt ? Math.max(0, tageZwischen(a.lastSoldAt, today)) : null,
+    mw: row?.market?.value ?? a.mw ?? null,
+    ek: row?.currentEk ?? a.ek ?? null,
+    vk: row?.listingVk ?? a.vk ?? null,
+    monate: a.monate ?? new Array<number>(12).fill(0),
+    bild: bilder[a.id] ?? null,
+    cm: row ? safeCm(row) : null,
+    hinweis: rennerHinweis(heute),
+  };
+}
+
+export interface HeuteTag extends TagKachel {
+  zeilen: MarktZeile[];
+}
+
+export interface HeuteMarkt {
+  today: string;
+  /** Die Liste „Marktwert bewegt“ von heute (alle Zeilen, Filter und Sortierung macht die Seite). */
+  heute: MarktZeile[];
+  /** 14 Tage, älteste zuerst, je Tag mit Zeilen (nach |Euro| sortiert). */
+  tage: HeuteTag[];
+  renner: RennerKarte[];
+  /** Roh-Verlauf für die Kachel „Änderungen in 14 Tagen“. */
+  verlauf: MwTag[];
+}
+
+/** Fenster der gesammelten Liste „Marktwert bewegt“ (Chris 09.12.2026: „pro Woche … von mir aus auch 14 Tage, ich update nicht täglich“). */
+export const MW_SAMMEL_TAGE = 14;
+
+export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: DoneMap): Promise<HeuteMarkt> {
+  const today = dayKey(now.toISOString());
+  const [sortiment, rennerAlle] = await Promise.all([loadSortimentCached(prisma), loadRennerArticles(prisma, now)]);
+  const rows = new Map<string, HeuteRow>(sortiment.rows.map((r) => [r.articleId, r]));
+  // Derselbe Marktwert wie im Sortiment/Drawer: letzter EK, Ø EK (doppelt) und Zustandsfaktor gehen mit ein.
+  // Abgehakt bzw. VK gesetzt = gecheckt: ab diesem Tag zählt die Änderung neu (Chris 09.12.: „dismissen, damit sie nicht ewig stehen bleiben“).
+  const gecheckt = new Map(Object.entries(done ?? {}).filter(([k, d]) => k.startsWith("markt:") && d.kind === "markt").map(([k, d]) => [k.slice("markt:".length), d.day] as const));
+  const { tage: verlauf, kurven, gesammelt } = await loadMwVerlaufDaten(prisma, now, MW_SAMMEL_TAGE, ekAngaben(sortiment.rows), gecheckt);
+  const renner = rennerFuerSeite(rennerAlle, now.getTime());
+  // Jüngster Einkauf je Artikel der Liste (Chris 09.12.: „sehe keinen letzten EK“, wenn der Billbee-EK fehlt).
+  const ids = [...new Set([...gesammelt.map((g) => g.articleId), ...verlauf.flatMap((t) => t.aenderungen.map((x) => x.articleId))])];
+  const [einkaeufe, positionen] = ids.length
+    ? await Promise.all([
+        prisma.purchase.findMany({ where: { articleId: { in: ids }, unitEk: { gt: 0 } }, orderBy: { date: "desc" }, distinct: ["articleId"], select: { articleId: true, unitEk: true } }),
+        prisma.shopOrderItem.findMany({ where: { articleId: { in: ids }, ekAtSale: { gt: 0 } }, orderBy: { order: { placedAt: "desc" } }, distinct: ["articleId"], select: { articleId: true, ekAtSale: true } }),
+      ])
+    : [[], []];
+  const letzterEinkauf = new Map(einkaeufe.map((e) => [e.articleId, e.unitEk]));
+  const ekBeimVerkauf = new Map(positionen.flatMap((p) => (p.articleId && p.ekAtSale ? [[p.articleId, p.ekAtSale] as const] : [])));
+  const ctx: ZeilenKontext = { rows, bilder: sortiment.imageVersions, kurven, rennerIds: new Set(rennerAlle.map((r) => r.id)), done, today, letzterEinkauf, ekBeimVerkauf };
+  const nachEuro = (l: MarktZeile[]) => l.sort((x, y) => Math.abs(y.diffEur) - Math.abs(x.diffEur));
+  const kacheln = tageLeiste(verlauf, today);
+  const tage: HeuteTag[] = kacheln.map((k) => ({ ...k, zeilen: nachEuro((verlauf.find((t) => t.day === k.day)?.aenderungen ?? []).map((a) => baueMarktZeile(a, ctx))) }));
+  // Die Liste „Marktwert bewegt“: je Karte EINE Zeile über die letzten 14 Tage (Chris 09.12.: „gesammelt, keine Artikel doppelt“).
+  const heute = nachEuro(gesammelt.map((a) => ({ ...baueMarktZeile(a, ctx), seit: a.vorherTag, erledigt: false })));
+  const heuteBy = new Map(heute.map((z) => [z.articleId, z]));
+  return { today, heute, tage, renner: renner.map((a) => baueRennerKarte(a, rows.get(a.id), heuteBy.get(a.id), sortiment.imageVersions, today)), verlauf };
+}

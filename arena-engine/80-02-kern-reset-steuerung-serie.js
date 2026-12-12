@@ -31,7 +31,7 @@
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
     // ABGELAUFENEN Spiel und darf im naechsten Endstand nicht mehr auftauchen; ein noch
-    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber den neuen Einlauf stehen.
+    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber dem neuen Spiel stehen.
     HIGHLIGHTS=[];
     // T-4/T-5 (Arena Paket 1 "Arena sichtbar", Klasse A): dieselbe Logik wie bei HIGHLIGHTS
     // darueber -- die Anzeige-Gedaechtnisse gehoeren zum ABGELAUFENEN Spiel (alte
@@ -179,7 +179,7 @@
     // fuer jede andere Disziplin — exakt der bisherige Aufbau; die Pod-Teamnamen werden dann
     // wieder gegen die Duell-Namen getauscht.
     // FIGUREN DES NAECHSTEN SPIELS (03.11.): Liste neu, beide Kader sofort anfordern — so laedt
-    // es schon waehrend Einlauf und Countdown, nicht erst ab dem ersten Kampf-Frame.
+    // es schon vor dem Anpfiff und waehrend des Countdowns, nicht erst ab dem ersten Kampf-Frame.
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen([...SQUAD,...OPP].map(p=>p&&p.n)); }catch(e){}
@@ -277,9 +277,6 @@
     // Viertelpause-Overlay wie Endstand zuruecksetzen — ein Reset waehrend einer laufenden
     // Pause (z.B. Disziplinwechsel mitten im Spiel) darf keine Karteileiche stehenlassen.
     const vp=document.getElementById("viertelpause"); if(vp)vp.hidden=true;
-    // POD: die Einlauf-Karte kennt nur Heim/Gast — im Vier-Team-Rennen stellt die Tafel auf der
-    // Leinwand die Teams vor (zeichneBahnPodTafel), der Einlauf bleibt aus.
-    if(bahnPodAnzeigeAktiv())zeigeEinlauf(false); else { renderEinlauf();zeigeEinlauf(true); }
     // WELLE-2-FUND (time-trial-einzelzeitfahren-wertung-plan-05-09.md Abschnitt 1.5):
     // "Plan der KI" (#arenaplan) zeigte im Time-Trial den TDM-Text weiter an. Ursache war
     // nicht die istBahn-Fallunterscheidung in renderOpp() selbst (die baut fuer Bahn schon
@@ -370,7 +367,6 @@
     // ausdruecklich abgeschaltet hat.
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
-    zeigeEinlauf(false);
     spielLaeuft(!running);
   });
   document.getElementById("reset").addEventListener("click",reset);

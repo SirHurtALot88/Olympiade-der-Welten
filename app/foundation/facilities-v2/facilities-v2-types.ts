@@ -25,6 +25,20 @@ export type FacilityRowView = {
   nextLevelEffect: string;
   /** Gebaute Variante des Specialist Wing (nur ab Stufe 1), aus dem Facility-State; sonst `null`. */
   variant?: string | null;
+  /** BAUZEIT (07.12.): laeuft gerade ein Ausbau? Die Stufe `level` gilt bis zur Fertigstellung weiter. */
+  bau?: {
+    zielStufe: number;
+    bauzeit: number;
+    /** Noch zu buchende Spieltage. */
+    noch: number;
+    /** 0..1 */
+    fortschritt: number;
+    fertigAnText: string;
+  } | null;
+  /** BAUZEIT: Bauzeit des naechsten Ausbaus, wenn er jetzt beginnt (`null` = Regel aus, hoechste Stufe oder Arena). */
+  nextBauzeit?: { spieltage: number; fertigAnText: string } | null;
+  /** BAUZEIT: hat die Regel fuer diesen Spielstand Bauzeit? */
+  bauzeitAktiv?: boolean;
 };
 
 export type FacilityUpgradePreviewView = {
@@ -38,6 +52,8 @@ export type FacilityUpgradePreviewView = {
   nextEffect: string | null;
   upgradeCost: number | null;
   refundAmount?: number | null;
+  /** BAUZEIT: gesetzt, wenn dieser Ausbau Bauzeit hat. */
+  bauzeit?: { spieltage: number; fertigAnText: string } | null;
   currentUpkeep: number;
   newUpkeep: number;
   currentIncome: number;

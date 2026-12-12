@@ -1,0 +1,17 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "16af7f77-5278-47ae-9454-03c303c49479",
+   "neue_gruppe": true,
+   "jobs": [
+    "1d10803b-aad4-4239-a72d-b28be5874c77"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the two daggers slip from her hands, she sinks to her knees and falls forward away from the camera, face down, the long hair spilling over her back, lies still",
+   "subject_description": "a young ninja woman seen from directly behind: long silver-grey hair with red-orange tips falling down her back, a black outfit, a thin dagger in each hand"
+  }
+ }
+}

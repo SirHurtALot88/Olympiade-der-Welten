@@ -20,6 +20,7 @@ import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot"
 import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { prognostiziereDisziplinTraining } from "@/lib/training/disziplin-trainings-prognose";
+import { teamStimmungAusWuenschen } from "@/lib/morale/team-stimmung-wuensche";
 import {
   baueTrainingsZielKontext,
   bestimmeAusfallSpielerFuerSpieltag,
@@ -519,6 +520,27 @@ const istRot = (z: TrainingZeile) => !z.verletzt && z.fatigue >= 50;
 
 /* ================================================================ Kader: Tabelle */
 
+/** Moral-Folge des Wunsches bei der gewählten Intensität (Zustand, dieselbe Rechnung wie der Moral-Dienst). */
+function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
+  const folge = wunschFolge(zeile, zeile.modus);
+  if (!folge || folge.punkte === 0) return null;
+  return <small className={`bc-t ${ton(folge.punkte)}`}> {vz(folge.punkte, 0)} Moral</small>;
+}
+
+/** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
+function nettoTipp(z: TrainingZeile): string {
+  const t = z.nettoTeile;
+  if (!t) return `Netto bis Saisonende ${vz(z.netto, 1)} Attributpunkte.`;
+  const teile = [
+    `Netto bis Saisonende ${vz(z.netto, 1)} Attributpunkte = Training ${vz(t.training, 1)}`,
+    t.leistung !== 0 ? ` · Leistung (Erwartung) ${vz(t.leistung, 1)}` : "",
+    ` · Abbau ${vz(-t.abbau, 1)}.`,
+    t.wunschFaktor !== 1 ? ` Wunsch ×${zahl(t.wunschFaktor, 2)} auf das Training.` : "",
+    t.belastung < 0 ? ` Überlastung ${vz(t.belastung * 100, 0)} % auf das Training (kann Hart unter Mittel drücken).` : "",
+  ];
+  return teile.join("");
+}
+
 function KaderTabelle({
   zeilen,
   gewaehlt,
@@ -598,7 +620,11 @@ function KaderTabelle({
       breite: "6.2em",
       rechts: true,
       ...kopf("netto", "Netto Saison"),
-      render: (z) => <b className={`bc-t ${ton(z.netto)}`}>{vz(z.netto, 1)}</b>,
+      render: (z) => (
+        <b className={`bc-t ${ton(z.netto)}`} data-testid="training-kader-netto" data-bc-tip={nettoTipp(z)}>
+          {vz(z.netto, 1)}
+        </b>
+      ),
     },
     {
       key: "potenzial",
@@ -665,13 +691,14 @@ function KaderTabelle({
       : []),
     {
       key: "wunsch",
-      breite: "5.6em",
+      breite: "7.8em",
       rechts: true,
       ...kopf("wunsch", "Wunsch"),
       render: (z) =>
         z.wunsch ? (
-          <span className={`te-wunsch${z.wunsch === z.modus ? " is-ok" : ""}`} data-bc-tip={z.row.trainingDemand?.detail}>
+          <span className={`te-wunsch${z.wunsch === z.modus ? " is-ok" : ""}`} data-bc-tip={z.row.trainingDemand?.detail} data-testid="training-kader-wunsch">
             {z.wunsch === z.modus ? "erfüllt" : `will ${z.wunsch.slice(0, 1).toUpperCase()}`}
+            <WunschMoral zeile={z} />
           </span>
         ) : (
           <span className="bc-null">—</span>
@@ -1281,6 +1308,8 @@ export default function TrainingModern(props: TrainingModernProps) {
     [gameState, playerRows, kontext, ausfall],
   );
   const kenn = useMemo(() => baueKaderKennzahlen(zeilen), [zeilen]);
+  // Team-Stimmung (07.12.): dieselbe Funktion, die der Moral-Dienst bucht.
+  const stimmung = useMemo(() => teamStimmungAusWuenschen(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
   const aktiv = zeilen.find((z) => z.playerId === gewaehlt) ?? zeilen[0] ?? null;
   const aktivIndex = aktiv ? zeilen.findIndex((z) => z.playerId === aktiv.playerId) : 0;
   const aktivId = aktiv?.playerId ?? null;
@@ -1392,6 +1421,19 @@ export default function TrainingModern(props: TrainingModernProps) {
                 <strong className="bc-t">{kenn.wuenscheOffen}</strong>
                 <small>von {kenn.wuenscheGesamt}</small>
               </div>
+              {stimmung.aktiv ? (
+                <div
+                  className={stimmung.moral > 0 ? "" : "is-wunsch"}
+                  data-testid="training-kennzahl-stimmung"
+                  data-bc-tip={`Team-Stimmung: ${stimmung.erfuellt} von ${stimmung.mitWunsch} Trainingswünschen erfüllt → ${vz(stimmung.moral, 0)} Moral für jeden im Kader. Ab 50 % erfüllt +1, ab 75 % +2 (ab zwei Wünschen im Kader).`}
+                >
+                  <em>Team-Stimmung</em>
+                  <strong className={`bc-t ${ton(stimmung.moral)}`}>{vz(stimmung.moral, 0)}</strong>
+                  <small>
+                    {stimmung.erfuellt} von {stimmung.mitWunsch} erfüllt
+                  </small>
+                </div>
+              ) : null}
               <div>
                 <em>Verletzt</em>
                 <strong className="bc-t">{kenn.verletzt}</strong>

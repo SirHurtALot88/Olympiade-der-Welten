@@ -22,6 +22,9 @@ export interface PersistResult {
  * (das Dashboard aggregiert je Fenster-Key -- mehrere Snapshots wuerden sonst
  * doppelt zaehlen).
  */
+/** So lange gilt ein von LEC bei eBay gesetzter VK, auch wenn Billbee noch den alten Preis liefert. */
+export const VK_GESETZT_SCHUTZ_TAGE = 30;
+
 export async function persistImportPlan(
   prisma: PrismaClient,
   plan: ImportPlan
@@ -120,10 +123,11 @@ export async function persistBillbeeArtikel(
   let upserted = 0;
   // Bestand VOR dem Import merken: jede Abweichung wird als Warenbewegung mitgeschrieben
   // (Billbee liefert keine Lagerhistorie; der erste Stand eines Artikels ist nur Ausgangswert).
-  const before = new Map<string, { id: string; stock: number; active: boolean; vk: number | null; ek: number | null }>();
-  for (const a of await prisma.article.findMany({ select: { id: true, nameNormalized: true, stock: true, active: true, currentVk: true, currentEk: true } })) {
-    before.set(a.nameNormalized, { id: a.id, stock: a.stock, active: a.active, vk: a.currentVk, ek: a.currentEk });
+  const before = new Map<string, { id: string; stock: number; active: boolean; vk: number | null; ek: number | null; vkGesetztAt: Date | null }>();
+  for (const a of await prisma.article.findMany({ select: { id: true, nameNormalized: true, stock: true, active: true, currentVk: true, currentEk: true, vkGesetztAt: true } })) {
+    before.set(a.nameNormalized, { id: a.id, stock: a.stock, active: a.active, vk: a.currentVk, ek: a.currentEk, vkGesetztAt: a.vkGesetztAt });
   }
+  const now = new Date();
   // Erster Abgleich ueber die API = Startbestand: der alte Stand stammt aus einem Datei-Import und waere
   // kein verlaesslicher Vergleich. Bewegungen werden erst ab dem zweiten API-Abgleich mitgeschrieben.
   const lastApiRun = await prisma.importBatch.findFirst({ where: { kind: "billbee_artikel", fileName: "Billbee-API" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
@@ -132,7 +136,7 @@ export async function persistBillbeeArtikel(
   // Gleicher Name nach Normalisierung (z. B. "3x Foo" und "Foo") ist ein Artikel: nur die erste Zeile zaehlt,
   // sonst entstuende bei jedem Lauf eine Phantom-Bewegung.
   const seen = new Set<string>();
-  for (const row of rows) {
+  for (let row of rows) {
     if (seen.has(row.nameNormalized)) continue;
     seen.add(row.nameNormalized);
     const prev = before.get(row.nameNormalized);
@@ -145,6 +149,12 @@ export async function persistBillbeeArtikel(
         stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: row.currentEk as number, since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
       }
     }
+    // VK von LEC direkt bei eBay gesetzt (09.12.2026): Billbee kennt den neuen Preis erst nach seinem Artikelimport aus eBay. Bis dahin
+    // (höchstens 30 Tage) bleibt der gesetzte VK; liefert Billbee denselben Preis, ist der Merker erledigt.
+    const gesetzt = prev?.vkGesetztAt && now.getTime() - prev.vkGesetztAt.getTime() < VK_GESETZT_SCHUTZ_TAGE * 86_400_000 ? prev : null;
+    const billbeeGleich = gesetzt && gesetzt.vk !== null && row.currentVk !== null && Math.abs(gesetzt.vk - row.currentVk) <= 0.004;
+    const vkSchutz = gesetzt && !billbeeGleich && gesetzt.vk !== null;
+    if (vkSchutz) row = { ...row, currentVk: gesetzt.vk };
     // VK-Aenderung mitschreiben (nur wenn beide Staende bekannt sind; der erste Stand ist nur Ausgangswert).
     if (hadApiRun && prev && prev.vk !== null && row.currentVk !== null && Math.abs(prev.vk - row.currentVk) > 0.004) {
       await prisma.priceChange.create({ data: { articleId: prev.id, before: prev.vk, after: row.currentVk } });
@@ -175,6 +185,7 @@ export async function persistBillbeeArtikel(
         active: true,
         currentVk: row.currentVk,
         currentEk: row.currentEk,
+        ...(prev?.vkGesetztAt && !vkSchutz ? { vkGesetztAt: null } : {}),
         // "Gerade nachbestellt" ist erledigt, sobald der Bestand steigt.
         ...(prev && row.stock > prev.stock ? { reorderedAt: null, reorderedQty: null } : {}),
       },

@@ -654,9 +654,9 @@
     const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
     if(rr()<=technik){                             // PRIMAERWEG: sauber
       if(meldeTyp==="stark"){
-        schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
         melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-          " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+          " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
       }
       return;
     }
@@ -734,7 +734,7 @@
     } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
       schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
       melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
     } else {
       schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
       feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");

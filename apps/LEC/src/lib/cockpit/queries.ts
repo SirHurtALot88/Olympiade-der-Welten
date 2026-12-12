@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { SaleWindowKey } from "../parsing/date";
-import { listRecentImportBatches, loadArticleAggregates } from "../dashboard/queries";
+import { listRecentImportBatches } from "../dashboard/queries";
+import { loadArticleAggregatesCached } from "../dashboard/sortimentCache";
 import { euerEinkaufSchnitt, euerQuoten } from "../forecast/ampel";
 import { loadForecast } from "../forecast/store";
 import { loadMonthPlan, purchasesThisMonth } from "../orders/plan";
@@ -54,7 +55,7 @@ export async function loadControlling(prisma: PrismaClient, purchases: PurchaseF
 
 export async function loadCockpitViewModel(prisma: PrismaClient, window: SaleWindowKey): Promise<CockpitViewModel> {
   const now = new Date();
-  const [{ aggregates, allAggregates, costSettings }, purchases, imports] = await Promise.all([loadArticleAggregates(prisma), loadPurchaseFacts(prisma, now), loadImportStatus(prisma)]);
+  const [{ aggregates, allAggregates, costSettings }, purchases, imports] = await Promise.all([loadArticleAggregatesCached(prisma), loadPurchaseFacts(prisma, now), loadImportStatus(prisma)]);
   const { controlling, euerEinkauf } = await loadControlling(prisma, purchases, now);
   return buildCockpitViewModel({ aggregates, sumAggregates: allAggregates, costSettings, window, purchases, imports, controlling, euerEinkauf });
 }

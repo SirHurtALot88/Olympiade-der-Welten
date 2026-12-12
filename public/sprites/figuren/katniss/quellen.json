@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+   "neue_gruppe": false,
+   "jobs": [
+    "43724e34-eef8-414d-9f16-4bfbe4c98b6d"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle, arms swinging naturally, the long cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a blonde woman with long wavy hair in ornate red and green armor with a long dark red cape"
+  },
+  "walk-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+   "neue_gruppe": false,
+   "jobs": [
+    "3f6e3d03-a974-4379-9f38-33a2a2da5d82"
+   ],
+   "generationen": 1.0,
+   "action_description": "walks forward with a calm steady walking cycle, arms swinging naturally, the long cape swaying behind her, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a blonde woman with long wavy hair in ornate red and green armor with a long dark red cape"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "3cb287be-e3a6-4cc6-82b2-2ff154bcae2f",
+   "neue_gruppe": false,
+   "jobs": [
+    "a3a7f0ff-c6e8-44aa-9478-e006390948c3"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a calm steady walking cycle, arms swinging naturally, the long cape swaying, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a blonde woman seen from directly behind: long wavy blonde hair, a long dark red cape over ornate armor"
+  }
+ }
+}

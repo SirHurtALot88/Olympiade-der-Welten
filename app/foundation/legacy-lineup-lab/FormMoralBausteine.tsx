@@ -439,7 +439,7 @@ export function FormMoralProfil({
  * -> Captain -> Verletzung -> Mutator -> Arena-Wert, aus `rechneArenaWert` (dieselbe Rechnung wie die Adapter, die den Motor
  * fuettern). Summe der Zeilen = Arena-Wert. Der Slot-Aufschlag der Rolle kommt im Motor dazu.
  */
-export function ArenaWertBlock({ a, disziplinName }: { a: ArenaWertAufschluesselung; disziplinName: string }) {
+export function ArenaWertBlock({ a, disziplinName, platzWert }: { a: ArenaWertAufschluesselung; disziplinName: string; platzWert?: number | null }) {
   return (
     <div className="fm-aw" data-testid="elm-arenawert-block">
       <div className="fm-aw__kopf">
@@ -464,9 +464,33 @@ export function ArenaWertBlock({ a, disziplinName }: { a: ArenaWertAufschluessel
         </tbody>
         <tfoot>
           <tr>
-            <td>Arena-Wert (Eingang in die Simulation)</td>
+            <td>{a.rolle ? "Arena-Wert vor der Rolle" : "Arena-Wert (Eingang in die Simulation)"}</td>
             <td>{ZAHL.format(a.arenaWert)}</td>
           </tr>
+          {a.rolle ? (
+            <>
+              <tr className={Math.abs(a.rolle.aufschlag) < 0.05 ? "is-null" : a.rolle.aufschlag > 0 ? "is-plus" : "is-minus"} title={a.rolle.text} data-testid="elm-arenawert-rolle">
+                <td>
+                  Rollenpassung ({a.rolle.label})
+                  <small>{a.rolle.text}</small>
+                </td>
+                <td>{vz(a.rolle.aufschlag)}</td>
+              </tr>
+              <tr data-testid="elm-arenawert-imslot">
+                <td>Eignung im Slot (setzt die Simulation ein)</td>
+                <td>{ZAHL.format(a.rolle.eignungImSlot)}</td>
+              </tr>
+              {platzWert != null && Math.abs(platzWert - a.rolle.eignungImSlot) >= 0.05 ? (
+                <tr className="is-null" data-testid="elm-arenawert-platzwert" title="Die große Zahl auf der Karte ist die Punkte-Prognose des Platzes: Eignung im Slot plus Intensität, abzüglich Erschöpfung und Karten-/Captain-Anteil der Prognose.">
+                  <td>
+                    Platzwert der Karte (Prognose)
+                    <small>Eignung im Slot {vz(platzWert - a.rolle.eignungImSlot)}: Intensität, Erschöpfung und die Prognose-Anteile der Seite</small>
+                  </td>
+                  <td>{ZAHL.format(platzWert)}</td>
+                </tr>
+              ) : null}
+            </>
+          ) : null}
         </tfoot>
       </table>
     </div>

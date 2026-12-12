@@ -73,7 +73,7 @@
             wert:z=>z.bd&&z.bd.gest||null},
           {id:"stops", kopf:"Stops", top:true, titel:"Gestörte Würfe, die danebengingen oder geblockt wurden",
             wert:z=>z.bd&&z.bd.stops||null},
-          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den von ihm gestörten Würfen (niedriger ist besser)",
+          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den vom Spieler gestörten Würfen (niedriger ist besser)",
             wert:z=>z.bd&&z.bd.dfgV?Math.round(z.bd.dfgT/z.bd.dfgV*100):null, fmt:v=>v+"%"}]:[]),
         {id:"imp", kopf:"Imp", titel:"Kompositwert — exakt der Wert aus MOTOREN[disc].wert() (feldspielWert), nicht mehr eine feste Kopie der Basketball-Formel",
           wert:z=>{const v=feldspielWert(z.u); return v?v:null;},

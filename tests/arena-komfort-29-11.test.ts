@@ -51,9 +51,11 @@ describe("Tab gehalten = Leistungstafel", () => {
     expect(effekt).not.toContain("tabVorherRef.current = null");
   });
   it("am Ende steht in der Tafel PP (gebucht), davor Impact", () => {
-    expect(hud).toContain('fertig ? "PP" : "Impact"');
-    expect(hud).toContain('fertig ? "PP gebucht" : "Impact"');
-    expect(hud).toContain("spieler.every((x) => x.gebucht)");
+    // Seit 07.12. steht die Leistungstafel in ArenaOverlayBlaetter.tsx (docs/design/arena-overlays-live-07-12.md); das HUD reicht `fertig` herein.
+    const blaetter = lies("app/foundation/battle-arena/ArenaOverlayBlaetter.tsx");
+    expect(blaetter).toContain('["imp", fertig ? "PP" : "Impact", true]');
+    expect(blaetter).toContain('{fertig ? "PP gebucht" : "Impact"}');
+    expect(hud).toContain("fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)}");
   });
 });
 

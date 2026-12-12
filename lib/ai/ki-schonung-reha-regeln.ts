@@ -119,6 +119,10 @@ export type KiRehaEingabe = {
   freiesGeldNachRuecklage: number;
   /** Kosten der naechsten Stufe. */
   naechsteStufeKosten: number | null;
+  /** BAUZEIT (07.12.): am Recovery Center laeuft schon ein Bau; die KI baut nicht doppelt. */
+  bauLaeuft?: boolean;
+  /** BAUZEIT: der Bau der naechsten Stufe wird noch vor dem Saisonende fertig (fehlt = ja). */
+  bauzeitPasstInSaison?: boolean;
 };
 
 export type KiRehaEntscheidung = {
@@ -169,6 +173,12 @@ export function entscheideKiReha(input: KiRehaEingabe): KiRehaEntscheidung {
     grund.push("freies_geld_bei_finanzwert");
   }
   if (wunsch === 0 || input.aktuelleStufe >= wunsch) return { zielStufe: wunsch, grund, amGeldGescheitert: false, bauen: false };
+  // BAUZEIT (07.12.): ein Bau laeuft schon (je Gebaeude nur einer), oder er wuerde erst am Saisonende fertig und taugte nichts mehr:
+  // die KI baut dann nicht (und kauft nichts, was nie wirkt). Sie baut also frueh in der Saison, solange sich die Zeit noch lohnt.
+  if (input.bauLaeuft) return { zielStufe: wunsch, grund: [...grund, "bau_laeuft"], amGeldGescheitert: false, bauen: false };
+  if (input.bauzeitPasstInSaison === false) {
+    return { zielStufe: wunsch, grund: [...grund, "bauzeit_zu_lang_fuer_saison"], amGeldGescheitert: false, bauen: false };
+  }
   const kosten = input.naechsteStufeKosten;
   if (kosten == null || kosten > input.freiesGeldNachRuecklage + 1e-9) {
     return { zielStufe: wunsch, grund, amGeldGescheitert: true, bauen: false };

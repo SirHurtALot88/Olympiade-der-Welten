@@ -1,0 +1,219 @@
+{
+ "slug": "devlish",
+ "spieler_id": "player-1269-devlish",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 51524 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/devlish.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "17e020db-fc6f-4c1f-9342-6334b286240e",
+  "character_id": "cbaceb93-9ffc-4380-9b53-af4e048c2c66",
+  "status": "processing"
+ },
+ "tag": "devlish",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "17e020db-fc6f-4c1f-9342-6334b286240e",
+  "status": "completed",
+  "created_at": "2026-12-07T17:45:58.310828+00:00",
+  "last_response": {
+   "seed": 866362,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7252 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6660 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4992 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4928 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4808 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4908 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4964 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6664 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.6790178571428571,
+   "canvas_size": 80,
+   "character_id": "cbaceb93-9ffc-4380-9b53-af4e048c2c66",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 7252 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6660 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4992 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4928 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4808 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4908 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4964 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6664 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:45:58.421285+00:00",
+   "original_image_n_colors": 7161,
+   "quantized_image_n_colors": 86
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "cbaceb93-9ffc-4380-9b53-af4e048c2c66",
+  "name": "Devlish, a Sprinter of race Demon, archetype Warlo...",
+  "state_name": "Idle",
+  "prompt": "Devlish, a Sprinter of race Demon, archetype Warlock/Succubus. A confident, powerful, cool and wicked demon sorceress with a smirk. Long wavy fiery red hair, pale skin, glowing red eyes, pointed ears and two large curved black horns. She wears spiked black demonic plate armor with red gem inlays on the chest and one huge spiked right shoulder pauldron, a deep V neckline, a black corset, black gauntlets and a dark red cape. Two small bat wings folded behind her. In her left hand she holds one single tall black staff topped with a burning skull with small orange flames. A small flame also dances in the palm of her right hand. No second staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:45:58.356282+00:00",
+  "updated_at": "2026-12-07T17:47:39.942450+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/south.png?t=1796665659",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/west.png?t=1796665659",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/east.png?t=1796665659",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/north.png?t=1796665659",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/south-east.png?t=1796665659",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/north-east.png?t=1796665659",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/north-west.png?t=1796665659",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cbaceb93-9ffc-4380-9b53-af4e048c2c66/rotations/south-west.png?t=1796665659"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "devlish"
+  ],
+  "group_id": "cab45bc7-a41a-4cef-b06f-f263e95888cf",
+  "skeletons": {}
+ },
+ "balance_nachher": 3351.04619942709
+}

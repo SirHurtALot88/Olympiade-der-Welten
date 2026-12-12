@@ -437,14 +437,14 @@ export function beschreibeWertungsErgebnis(
  * Gewichtheben-3:3, das der kg-Tiebreak als Sieg gebucht hatte, ein „U" neben 2,0 Punkten. Ohne Verhaeltnis (aeltere
  * Zeilen) wie bisher der Seitenstand.
  */
-export function wertungsMarke(ergebnis: MatchdayPanelSideResult | null): { text: string; ton: "s" | "z" | "n" } | null {
+export function wertungsMarke(ergebnis: MatchdayPanelSideResult | null): { text: string; ton: "s" | "z" | "n" | "u" } | null {
   if (!ergebnis) return null;
   if (ergebnis.art === "duell") {
     const d =
       typeof ergebnis.verhaeltnis === "number" && Number.isFinite(ergebnis.verhaeltnis)
         ? ergebnis.verhaeltnis
         : ergebnis.eigen - ergebnis.gegner;
-    return d > 0 ? { text: "S", ton: "s" } : d < 0 ? { text: "N", ton: "n" } : { text: "U", ton: "z" };
+    return d > 0 ? { text: "S", ton: "s" } : d < 0 ? { text: "N", ton: "n" } : { text: "U", ton: "u" };
   }
   return { text: `${ergebnis.platz}.`, ton: ergebnis.platz === 1 ? "s" : ergebnis.platz === 2 ? "z" : "n" };
 }

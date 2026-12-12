@@ -231,8 +231,10 @@ export async function previewCampaignReport(prisma: PrismaClient, report: Campai
  * organischen Zahlen getrennt, den Berichtszeitraum, und erkennt beendete Angebote EXAKT über den Status. Packs und andere Spiele stehen nicht im
  * Bericht und werden deshalb nicht als beendet behandelt (anders als beim Traffic-Bericht, wo Fehlen als Beendet galt). Der Import wird für
  * „Rückgängig“ protokolliert (campaignImportLog.ts).
+ * `fromApi` (täglicher eBay-Abruf, 12.12.2026): kein Schnappschuss und kein Protokoll (sonst entstünde täglich ein 90-Tage-Bericht im Anzeigen-Verlauf
+ * und der Rückgängig-Eintrag eines CSV-Imports ginge verloren); Artikelzahlen mit neuerem Stand (z. B. ein jüngerer CSV-Bericht) bleiben stehen.
  */
-export async function applyCampaignReport(prisma: PrismaClient, report: CampaignReport, now: Date = new Date()): Promise<CampaignApplyResult> {
+export async function applyCampaignReport(prisma: PrismaClient, report: CampaignReport, now: Date = new Date(), opts: { fromApi?: boolean } = {}): Promise<CampaignApplyResult> {
   const w = await planCampaignReport(prisma, report, now);
   const { at, from } = w;
   const ops = [];
@@ -245,7 +247,7 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
     if (!r.active) continue;
     ops.push(
       prisma.article.updateMany({
-        where: { id: { in: articles.map((a) => a.id) } },
+        where: { id: { in: articles.map((a) => a.id) }, ...(opts.fromApi ? { OR: [{ trafficAt: null }, { trafficAt: { lte: at } }] } : {}) },
         data: {
           trafficViews: r.adClicks + r.organicClicks,
           trafficImpressions: r.adImpressions + r.organicImpressions,
@@ -283,6 +285,7 @@ export async function applyCampaignReport(prisma: PrismaClient, report: Campaign
   await setReportKind(prisma, "kampagne");
   await markEndedDone(prisma, at, `Kampagnenbericht: ${w.endedIds.length} beendet, ${w.relistedIds.length} wieder gelistet`);
   // Schnappschuss je Bericht (Anzeigen, P4): Grundlage für ROAS-Verlauf und Schritt-Regel; Rücknahme des Imports entfernt ihn mit.
+  if (opts.fromApi) return w.plan;
   const adReportId = await saveAdSnapshot(prisma, report, new Map(w.matches.map((m) => [m.row.itemId, m.articles[0].id])), now);
   await saveCampaignImportLog(prisma, {
     appliedAt: now.toISOString(),

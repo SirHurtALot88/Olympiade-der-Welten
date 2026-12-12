@@ -32,6 +32,7 @@ export type MarketingKaderZeile = {
   name: string;
   className: string;
   race: string;
+  gender?: string | null;
   portraitUrl: string | null;
   rating: number;
   gehalt: number;
@@ -218,6 +219,7 @@ function zeileAus(player: Player, entry: RosterEntry, moralOhne: number | null, 
     name: player.name,
     className: player.className,
     race: player.race,
+    gender: player.gender,
     portraitUrl: player.portraitUrl ?? player.portraitPath ?? null,
     rating: player.rating,
     gehalt: entry.salary,

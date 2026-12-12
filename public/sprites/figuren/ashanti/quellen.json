@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+   "neue_gruppe": false,
+   "jobs": [
+    "4405a3c3-ff96-49e6-83a7-8a8339e13a8f"
+   ],
+   "generationen": 1.0,
+   "action_description": "an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still",
+   "subject_description": "a blonde female elf archer with pointed ears in dark leather armor and trousers, a bow and a quiver of arrows on her back"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+   "neue_gruppe": false,
+   "jobs": [
+    "64b17460-289c-4041-9293-f1ab5ca06f95"
+   ],
+   "generationen": 1.0,
+   "action_description": "an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still",
+   "subject_description": "a blonde female elf archer with pointed ears in dark leather armor and trousers, a bow and a quiver of arrows on her back"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2ad3c50d-3ded-4113-ba9b-d097edb20a95",
+   "neue_gruppe": false,
+   "jobs": [
+    "73fec684-55ab-4a29-98cd-7c1ad32dd178"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: an arrow hits her in the back, she staggers, sinks to her knees and falls forward away from the camera, face down, green forest leaves drifting down and settling over her back, lies still",
+   "subject_description": "a blonde female elf archer seen from directly behind: long blonde hair down her back, a long bow and a quiver of arrows across her back, dark leather armor"
+  }
+ }
+}

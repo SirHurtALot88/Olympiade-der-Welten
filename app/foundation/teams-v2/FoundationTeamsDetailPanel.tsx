@@ -1,6 +1,7 @@
 // @ts-nocheck
 "use client";
 
+import { pronomen } from "@/lib/text/pronomen";
 import { istVerlaengernInSaisonOffen } from "@/lib/contracts/verlaengerung-in-saison";
 import { Fragment, memo, startTransition, useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
@@ -864,17 +865,17 @@ function FoundationTeamsDetailPanel({
                                 {offer.playerName}
                               </button>
                               <span className="teams-dissolution-chips">
-                                <span className="teams-dissolution-chip is-risk" title="Je unzufriedener, desto mehr gibt er auf.">
+                                <span className="teams-dissolution-chip is-risk" title={`Je unzufriedener, desto mehr gibt ${pronomen(offerPlayer).er} auf.`}>
                                   Moral {formatNlNumber(offer.morale, 1)}
                                 </span>
-                                <span className="teams-dissolution-chip" title="Restlaufzeit seines Vertrags.">
+                                <span className="teams-dissolution-chip" title={`Restlaufzeit ${pronomen(offerPlayer).sein("es")} Vertrags.`}>
                                   {offer.remainingContractLength}{" "}
                                   {offer.remainingContractLength === 1 ? "Saison" : "Saisons"}
                                 </span>
                                 {offer.previouslyDeclined ? (
                                   <span
                                     className="teams-dissolution-chip is-warn"
-                                    title="Du hast schon einmal abgelehnt — das verschiebt seinen Verzicht, je nach Charakter in beide Richtungen."
+                                    title={`Du hast schon einmal abgelehnt — das verschiebt ${pronomen(offerPlayer).sein("en")} Verzicht, je nach Charakter in beide Richtungen.`}
                                   >
                                     fragt erneut
                                   </span>
@@ -931,7 +932,7 @@ function FoundationTeamsDetailPanel({
                               className="nl-teams-action nl-teams-action-danger"
                               disabled={busy || anyBusy}
                               onClick={() => void onDecideContractDissolution?.(offer.playerId, "declined")}
-                              title="Der Spieler bleibt und erfüllt seinen Vertrag — seine Moral bricht deutlich ein."
+                              title={`Der Spieler bleibt und erfüllt ${pronomen(offerPlayer).sein("en")} Vertrag — ${pronomen(offerPlayer).sein("e")} Moral bricht deutlich ein.`}
                             >
                               {busy ? "…" : "Ablehnen"}
                             </button>

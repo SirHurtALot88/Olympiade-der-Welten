@@ -85,10 +85,28 @@ export function berechneDockMax(rahmenHoehe: number): number {
   return Math.round(Math.min(DOCK_MAX_PX, Math.max(DOCK_MIN_PX, rahmenHoehe * DOCK_ANTEIL)));
 }
 
+/**
+ * Motor anhalten bzw. wieder anwerfen (über seinen eigenen Knopf #play, keine neue Motor-Schnittstelle). Liefert `true`, wenn
+ * geklickt wurde. Reine Bedienung: dieselbe Wirkung wie Leertaste bzw. Klick auf „Pause“/„Weiter“ in der Arena.
+ */
+function motorLaeuftSchalten(buehne: HTMLElement | null, soll: "anhalten" | "weiter"): boolean {
+  type Stand = { laeuft?: boolean; done?: boolean; disc?: string };
+  const motor = (window as unknown as { __arena?: { hudErlebnis?: () => Stand | null } }).__arena;
+  const stand = motor?.hudErlebnis?.() ?? null;
+  // Mini-DM hat eine eigene Buehne mit eigenem Startknopf (#mdffaStart); dort bleibt alles, wie es ist.
+  if (!stand || stand.done || stand.disc === "mini-dm") return false;
+  if (soll === "anhalten" ? !stand.laeuft : stand.laeuft) return false;
+  const knopf = buehne?.querySelector<HTMLButtonElement>(".oly-battle-arena #play");
+  if (!knopf || knopf.disabled) return false;
+  knopf.click();
+  return true;
+}
+
 export default function ArenaVollflaecheBuehne({
   titel,
   paarung,
   istSpieltag = false,
+  spielKennung,
   zusatz,
   seiteHervorheben = false,
   children,
@@ -96,7 +114,12 @@ export default function ArenaVollflaecheBuehne({
   titel: ReactNode;
   paarung?: ReactNode;
   istSpieltag?: boolean;
-  /** Zusatzknöpfe des Hosts in der Leiste (z. B. Quick-Sim der Spieltags-Ansicht). */
+  /**
+   * Kennung des gezeigten Spiels (Spieltag + Disziplin). Wechselt sie, liegt die Arena wieder als Vollfläche
+   * (Chris 07.12.: nach „Zur Seite (Wertung)“ und „Weiter zu Disziplin 2“ öffnete Basketball sonst im alten Seitenlayout).
+   */
+  spielKennung?: string | null;
+  /** Zusatzknöpfe des Hosts in der Leiste (z. B. Quick-Sim der Spieltags-Ansicht, „Weiter: Disziplin 2“). */
   zusatz?: ReactNode;
   /** Spiel zu Ende: der Weg zurück in die Seite (Wertung, nächste Disziplin) wird zum Hauptknopf. */
   seiteHervorheben?: boolean;
@@ -104,12 +127,23 @@ export default function ArenaVollflaecheBuehne({
 }) {
   const buehneRef = useRef<HTMLDivElement | null>(null);
   const leisteRef = useRef<HTMLDivElement | null>(null);
-  // Bewusst NICHT gespeichert: die Arena oeffnet immer als Vollflaeche (Chris' Ziel); „Seite" gilt nur,
-  // solange diese Ansicht offen ist — etwa um nach dem Spiel an Spieltagsauswahl und Wertung zu kommen.
+  // Bewusst NICHT gespeichert: die Arena oeffnet immer als Vollflaeche (Chris' Ziel); „Seite" gilt nur
+  // fuer das gerade gezeigte Spiel — etwa um nach dem Spiel an Spieltagsauswahl und Wertung zu kommen.
+  // Mit jedem neuen Spiel (`spielKennung`) liegt die Arena wieder als Vollflaeche.
   const [vorliebe, setVorliebe] = useState(true);
+  const [vorliebeFuer, setVorliebeFuer] = useState<string | null | undefined>(spielKennung);
+  if (vorliebeFuer !== spielKennung) {
+    setVorliebeFuer(spielKennung);
+    setVorliebe(true);
+  }
   const [grossGenug, setGrossGenug] = useState(false);
   const [arenaReiter, setArenaReiter] = useState(false);
   const voll = vorliebe && grossGenug && arenaReiter;
+  // SEITENMODUS IM SPIELTAG (07.12.): das alte eingebettete Motor-Layout (Spielaufbau-Kasten, Ticker-/Wertungsspalte,
+  // alte Steuerleiste) wird nicht mehr gezeigt. Die Arena klappt zu einer Zeile zusammen; der Motor bleibt eingehaengt
+  // (Groessenmessung, gebuchtes Spiel), ist aber nicht sichtbar und wird angehalten, solange er lief.
+  const seiteZu = istSpieltag && grossGenug && arenaReiter && !vorliebe;
+  const angehaltenRef = useRef(false);
 
   useEffect(() => {
     const mq = window.matchMedia(VOLLFLAECHE_MEDIA);
@@ -218,7 +252,18 @@ export default function ArenaVollflaecheBuehne({
     };
   }, [voll, messen]);
 
-  const umschalten = (an: boolean) => setVorliebe(an);
+  const umschalten = (an: boolean) => {
+    if (istSpieltag && !an) angehaltenRef.current = motorLaeuftSchalten(buehneRef.current, "anhalten");
+    if (istSpieltag && an && angehaltenRef.current) {
+      angehaltenRef.current = false;
+      motorLaeuftSchalten(buehneRef.current, "weiter");
+    }
+    setVorliebe(an);
+  };
+  // Neues Spiel: ein fuer das alte Spiel gemerktes Anhalten gilt nicht mehr.
+  useEffect(() => {
+    angehaltenRef.current = false;
+  }, [spielKennung]);
 
   return (
     <div
@@ -227,6 +272,7 @@ export default function ArenaVollflaecheBuehne({
       data-voll={voll ? "1" : "0"}
       data-arena-reiter={arenaReiter ? "1" : "0"}
       data-spieltag={istSpieltag ? "1" : "0"}
+      data-seite-zu={seiteZu ? "1" : "0"}
       data-testid="oly-arena-buehne"
     >
       <div ref={leisteRef} className="oly-arena-buehne-leiste" role="toolbar" aria-label="Arena-Leiste" hidden={!voll}>
@@ -245,14 +291,20 @@ export default function ArenaVollflaecheBuehne({
         </button>
       </div>
       {grossGenug && !vorliebe ? (
-        <div className="oly-arena-buehne-zurueck">
+        <div className="oly-arena-buehne-zurueck" data-testid="oly-arena-buehne-zurueck">
+          {seiteZu ? (
+            <span className="oly-arena-buehne-zurueck-text">
+              <b>Arena ausgeblendet</b>
+              <span>Wertung und nächster Schritt stehen unten; ein laufendes Spiel ist angehalten.</span>
+            </span>
+          ) : null}
           <button
             type="button"
             data-testid="oly-arena-vollflaeche-an"
             onClick={() => umschalten(true)}
             title="Arena über das ganze Fenster legen"
           >
-            ⤢ Vollfläche
+            {seiteZu ? "⤢ Zurück in die Arena" : "⤢ Vollfläche"}
           </button>
         </div>
       ) : null}

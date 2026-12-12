@@ -129,7 +129,7 @@
       rand:Number.isFinite(v.rand)?v.rand:1};
     if(!kulisseBilder[v.bild]){
       const im=new Image();
-      // Steht das Spiel noch (Einlauf, vor dem Anpfiff), zeichnet niemand nach — also einmal
+      // Steht das Spiel noch (vor dem Anpfiff), zeichnet niemand nach — also einmal
       // selbst nachzeichnen, sobald das Bild da ist, statt bis zum Anpfiff den alten Boden zu zeigen.
       im.onload=()=>{ try{ if(!running&&kulisseAktiv&&kulisseAktiv.bild===v.bild&&kulisseAktiv.disc===disc)draw(); }catch(e){} };
       im.src=v.bild; kulisseBilder[v.bild]=im;

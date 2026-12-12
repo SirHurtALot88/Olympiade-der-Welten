@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+// Schreib-Route: der Sortiment-Speicher gilt danach als veraltet (eigene Änderung sofort sichtbar).
+import { revalidiere as revalidatePath } from "@/lib/dashboard/sortimentCache";
 import { prisma } from "@/lib/db/client";
 import { syncBillbeeOrdersCompact } from "@/lib/billbee/ordersSync";
 import { BillbeeNotConfigured } from "@/lib/billbee/sync";
 import { notifyNewOrders } from "@/lib/orders/notify";
 import { getSyncStatus, runTracked } from "@/lib/syncStatus";
+import { steuerTakt } from "@/lib/tax/steuerTakt";
+import { syncEbayOrders } from "@/lib/ebay/orders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,12 +19,15 @@ export async function GET() {
 
 /** Kompakter Bestellabruf (nur die neuesten Bestellungen) auf Knopfdruck. Login-geschuetzt wie alle Routen. */
 export async function POST() {
+  // Zuerst direkt aus eBay; ein Fehler dort (z. B. nicht verbunden) hält den Billbee-Abruf nicht auf.
+  await runTracked("ebay-orders", () => syncEbayOrders(prisma), (r) => `${r.geholt} von eBay geholt${r.neu.length ? `, ${r.neu.length} neu` : ""}`).catch((e: unknown) => console.error("[ebay-orders]", e));
   try {
     const report = await runTracked(
       "orders",
       async () => {
         const r = await syncBillbeeOrdersCompact(prisma);
         await notifyNewOrders(prisma);
+        await steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Steuerart fehlgeschlagen:", e));
         return r;
       },
       (r) => (r.newRefs.length > 0 ? `${r.newRefs.length} neue Bestellung${r.newRefs.length === 1 ? "" : "en"}` : "keine neue Bestellung")

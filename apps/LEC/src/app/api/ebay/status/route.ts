@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db/client";
 import { loadEbayCredentials, statusOf } from "@/lib/ebay/credentials";
 import { loadT1Result } from "@/lib/ebay/t1";
 import { EBAY_TESTS, loadTestStatus } from "@/lib/ebay/testplan";
-import { loadAdsSync, loadCsvComparison } from "@/lib/ebay/adsSync";
+import { adsSyncRunningSince, loadAdsSync, loadCsvComparison } from "@/lib/ebay/adsSync";
 import { publicBaseUrl } from "@/lib/billbee/webhook";
 
 export const runtime = "nodejs";
@@ -17,6 +17,7 @@ export async function GET() {
   const adsSync = await loadAdsSync(prisma);
   return NextResponse.json({
     adsSync,
+    adsSyncRunningSince: adsSyncRunningSince(),
     csvComparison: await loadCsvComparison(prisma, adsSync),
     secretConfigured: !!process.env.LEC_AUTH_SECRET,
     status: statusOf(creds),

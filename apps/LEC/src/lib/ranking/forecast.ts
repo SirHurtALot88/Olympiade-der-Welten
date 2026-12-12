@@ -37,6 +37,8 @@ export type ForecastSpiel = {
   tags: string[];
   kurz: string;
   koop: "online" | "lokal" | null;
+  /** Controller laut Steam: volle (28) oder teilweise (18) Unterstützung; für Ramona, die mit Controller spielt. */
+  controller?: "voll" | "teil" | null;
   quellen: ("kommend" | "neu" | "wunsch")[];
   /** Hype 0 bis 100 (Chris 06.12.2026: „wie groß ist der Hype“), siehe hypeWert. */
   hype: number;
@@ -53,12 +55,37 @@ export type ForecastErgebnis = {
   spiele: ForecastSpiel[];
   stand: string;
   wunsch: { steamid: string | null; status: "ok" | "keine-id" | "privat-oder-leer" | "fehler"; anzahl: number };
+  /** true, wenn Steam gerade drosselt und der letzte gute Stand geliefert wird. */
+  veraltet?: boolean;
 };
 
+/**
+ * Chris 09.12.: „Steam war nicht erreichbar: Steam antwortet 429“. Steam drosselt, wenn zu viele Anfragen auf einmal
+ * kommen (nach jedem Deploy ist der Zwischenspeicher leer). Darum bei 429/503 bis zu dreimal mit wachsender Pause
+ * nachfassen, und die Suchseiten nacheinander statt alle gleichzeitig holen.
+ */
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function hole(url: string): Promise<Response> {
-  const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`Steam antwortet ${r.status}`);
-  return r;
+  for (let versuch = 0; ; versuch++) {
+    const r = await fetch(url, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
+    if (r.ok) return r;
+    if ((r.status === 429 || r.status === 503) && versuch < 3) {
+      const nach = Number(r.headers.get("retry-after"));
+      await pause(Number.isFinite(nach) && nach > 0 ? Math.min(nach, 30) * 1000 : 2000 * (versuch + 1) ** 2);
+      continue;
+    }
+    throw new Error(`Steam antwortet ${r.status}`);
+  }
+}
+
+/** Suchseiten nacheinander mit kurzer Pause (statt 13 Anfragen auf einmal). */
+async function sucheSeiten(filter: string, starts: number[]): Promise<number[]> {
+  const out: number[] = [];
+  for (const s of starts) {
+    out.push(...(await suche(filter, s)));
+    await pause(400);
+  }
+  return out;
 }
 
 /** App-IDs aus einer Seite der Steam-Suche (infinite=1 liefert results_html). Bundles und Pakete fallen raus. */
@@ -110,7 +137,7 @@ type StoreItem = {
   assets?: { asset_url_format?: string; header?: string };
   tags?: { tagid: number; weight?: number }[];
   tagids?: number[];
-  categories?: { supported_player_categoryids?: number[] };
+  categories?: { supported_player_categoryids?: number[]; controller_categoryids?: number[] };
   content_descriptorids?: number[];
   basic_info?: { short_description?: string };
 };
@@ -124,6 +151,7 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
   const fmt = it.assets?.asset_url_format;
   const bild = fmt && it.assets?.header ? `https://shared.akamai.steamstatic.com/store_item_assets/${fmt.replace("${FILENAME}", it.assets.header)}` : null;
   const kat = new Set(it.categories?.supported_player_categoryids ?? []);
+  const ctrl = new Set(it.categories?.controller_categoryids ?? []);
   const tagIds = (it.tags?.map((t) => t.tagid) ?? it.tagids ?? []).slice(0, 15);
   const kurz = (it.basic_info?.short_description ?? "").replace(/\s+/g, " ").trim();
   return {
@@ -141,6 +169,7 @@ export function itemZuForecast(it: StoreItem, tags: Map<number, string>): Foreca
     tags: tagIds.map((id) => tags.get(id)).filter((t): t is string => !!t),
     kurz: kurz.length > 220 ? kurz.slice(0, 217) + "…" : kurz,
     koop: [...kat].some((k) => KOOP_ONLINE.has(k)) ? "online" : [...kat].some((k) => KOOP_LOKAL.has(k)) ? "lokal" : null,
+    controller: ctrl.has(28) ? "voll" : ctrl.has(18) ? "teil" : null,
     quellen: [],
     hype: 0,
     hypeText: "",
@@ -211,12 +240,17 @@ export async function forecast(steamEingabe: string, neu = false): Promise<Forec
 
   const tags = await tagMap();
   const seiten = [0, 50, 100, 150];
-  const [baldListe, wunschListe] = await Promise.all([
-    Promise.all(seiten.map((s) => suche("popularcomingsoon", s))).then((x) => x.flat()),
-    Promise.all(seiten.map((s) => suche("popularwishlist", s))).then((x) => x.flat()),
-  ]);
+  let baldListe: number[], wunschListe: number[], neuIds: number[];
+  try {
+    baldListe = await sucheSeiten("popularcomingsoon", seiten);
+    wunschListe = await sucheSeiten("popularwishlist", seiten);
+    neuIds = await sucheSeiten("popularnew", [0, 50, 100, 150, 200]);
+  } catch (e) {
+    /* Steam drosselt trotz Nachfassen: lieber den letzten Stand zeigen als gar nichts */
+    if (c) return { ...c.erg, veraltet: true };
+    throw e;
+  }
   const kommend = [...new Set([...baldListe, ...wunschListe])];
-  const neuIds = (await Promise.all([0, 50, 100, 150, 200].map((s) => suche("popularnew", s)))).flat();
 
   let wunsch: ForecastErgebnis["wunsch"] = { steamid: null, status: "keine-id", anzahl: 0 };
   let wItems: WunschItem[] = [];
@@ -272,7 +306,7 @@ const topCache: { am: number; spiele: ForecastSpiel[] } = { am: 0, spiele: [] };
 export async function topseller(): Promise<ForecastSpiel[]> {
   if (Date.now() - topCache.am < TTL_MS && topCache.spiele.length) return topCache.spiele;
   const tags = await tagMap();
-  const ids = [...new Set((await Promise.all([0, 50].map((s) => suche("topsellers", s)))).flat())];
+  const ids = [...new Set(await sucheSeiten("topsellers", [0, 50]))];
   const d = await details(ids, tags);
   const spiele: ForecastSpiel[] = [];
   for (const [appid, f] of d) {

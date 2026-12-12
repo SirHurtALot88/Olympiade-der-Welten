@@ -440,9 +440,9 @@
     // ueberhaupt antritt, las bisher nur die Heimseite aus der Aufstellung.
     //
     // Dieselbe Regel wie oben, Unterzahl eingeschlossen: wer gesetzt ist, spielt. Ohne
-    // Aufstellung Zeichen fuer Zeichen das alte `OPP.slice(0,n)`.
+    // Aufstellung die besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===feldspielDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(feldspielDisc)).slice(0,n);
     // Eine Slot-Kennung, die der Motor nicht kennt, liefert stillschweigend Aufschlag 0.
     // Das passiert real: vier Disziplinen fuehren im Motor nur vier Slots, ihre
     // Themenliste im Spiel aber sechs — ein gespeicherter slotIndex 4 oder 5 zeigt dann

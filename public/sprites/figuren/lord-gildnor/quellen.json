@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+   "neue_gruppe": false,
+   "jobs": [
+    "ce72d2c5-f15a-4521-af95-c6f066768807"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red eyes in the helmet go dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+   "subject_description": "a demon lord in dark spiked plate armor with a horned helmet, glowing red eyes and a long dark red cape"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+   "neue_gruppe": false,
+   "jobs": [
+    "a254ad35-e6aa-4ee0-a6cd-894a349aaad5"
+   ],
+   "generationen": 1.0,
+   "action_description": "the red eyes in the helmet go dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+   "subject_description": "a demon lord in dark spiked plate armor with a horned helmet, glowing red eyes and a long dark red cape"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "9cfcaba7-9b12-4812-9d6f-66f892169fe6",
+   "neue_gruppe": false,
+   "jobs": [
+    "f387c595-b89b-415e-977a-ce22e1240364"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the red glow goes dark, black-red ichor leaks from the armor joints, he drops to his knees and the armor caves in on itself away from the camera, leaving an empty suit of dark spiked armor with the red cape draped over it, lies still",
+   "subject_description": "a demon lord seen from directly behind: a dark horned helmet, a long dark red cape over spiked black armor, the sword held low at his side"
+  }
+ }
+}

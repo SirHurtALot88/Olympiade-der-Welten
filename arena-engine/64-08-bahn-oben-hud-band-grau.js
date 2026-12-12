@@ -51,11 +51,11 @@
   // immer null ist -- die Tangente gilt nur auf Takeshis Route), damit Koerperpose und
   // Stab-Handpunkt nie auseinanderlaufen, unabhaengig davon, ob `o` die Schleifenvariable
   // (der aktuelle Traeger) oder ein per LAEUFER.find() nachgeschlagener Geber ist.
+  // 07.12.: die Koerperrichtung kommt jetzt fuer jeden Staffellaeufer aus staffelAnzeigeBewegung() (Tangente
+  // des Ovals mit Hysterese, s. dort) -- diese Funktion fragt dieselbe Quelle, damit Stab-Hand und Figur
+  // auch in Kurve und Gegengerade zusammenbleiben.
   function staffelBlickRichtung(o){
-    const owartet=!o.aktiv && o.fertig==null;
-    const oAnlaufLaeuft=owartet && o.vizAnlauf>0.4;
-    const ovx=o.stolper>0?0:((owartet&&!oAnlaufLaeuft)?0:4);
-    return ovx!==0?3:(o.seite===0?3:1);
+    return staffelAnzeigeBewegung(o).r;
   }
   // ENTSAETTIGTER SPRITE OHNE ctx.filter (Performance-Review 16.11., Takeshi: Ausgeschiedene).
   // Zeichnet zeichneSprite() mit derselben Transformation in ein festes Offscreen-Blatt (Fuss des

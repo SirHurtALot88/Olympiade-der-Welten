@@ -14,6 +14,7 @@
  * Die KI fuehrt keine Gespraeche; sie ruft weiter dieselben Wirkfunktionen direkt (`entscheideKiVorstandMassnahmen`).
  */
 
+import { pronomen } from "@/lib/text/pronomen";
 import { getTeamObjectivePool, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import { lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type {
@@ -233,7 +234,7 @@ function zusageSperre(gameState: GameState, teamId: string, antrag: GespraechAnt
       const l = lieblingFuerSaison(gameState, teamId);
       if (!l || !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === l.playerId)) return "Es gibt keinen Lieblingsspieler im Kader.";
       if (verlaengertDieseSaison(gameState, teamId, l.playerId)) return "Der Lieblingsspieler ist in dieser Saison schon verlängert: das lässt sich nicht noch einmal zusagen.";
-      if (antrag.bitte === "liebling") return "Widerspricht der Bitte: du willst ihn ja freigeben.";
+      if (antrag.bitte === "liebling") return `Widerspricht der Bitte: du willst ${pronomen(gameState.players.find((p) => p.id === l.playerId)).ihn} ja freigeben.`;
       return null;
     }
   }

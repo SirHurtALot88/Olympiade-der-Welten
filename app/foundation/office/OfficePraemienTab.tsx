@@ -8,6 +8,7 @@
  */
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
 import { BcIcon, BcMoralGesicht, BcPanel } from "@/components/foundation/broadcast";
@@ -101,6 +102,7 @@ export function OfficePraemienTab({
 
   return (
     <div className="off-gr off-gr--praemien" data-testid="office-praemien">
+      <SeitenInfo seite="office.praemien" />
       {/* ------------------------------------------------------------ Mannschaft */}
       <BcPanel titel="Mannschaftsprämien" className="off-pan" bodyClassName="off-pan__k">
         <section className="off-praemie">
@@ -135,14 +137,6 @@ export function OfficePraemienTab({
             <i className={treue ? "is-plus" : ""}>{treue ? `Moral +${TREUE_STUFEN[treue]!.moral} für den Spieler` : "keine Wirkung"}</i>
           </div>
         </section>
-        <div className="off-gk">Regeln</div>
-        <ul className="off-regeln">
-          <li><BcIcon name="check" /><span><b>Zahlt aus dem Gehaltstopf.</b> Die Freigabe des Vorstands gilt auch hier, hart.</span></li>
-          <li><BcIcon name="check" /><span><b>Nur wer spielt, verdient.</b> Verletzte sind nicht einsetzbar und bekommen keine Siegprämie.</span></li>
-          <li><BcIcon name="check" /><span><b>Gebucht je Spieltag.</b> Wie Gehalt und Sponsor-Rate.</span></li>
-          <li><BcIcon name="check" /><span><b>Je Team getrennt.</b> Nur ein Mensch legt Prämien fest; die KI nutzt sie noch nicht.</span></li>
-        </ul>
-        <p className="off-idee"><BcIcon name="info" /><span><b>Prämien bewegen die Moral, nie direkt die Leistung.</b> Die Moral wirkt wie heute über Form und Moral auf die Eignung; die Rangtreue der Disziplinen bleibt unberührt.</span></p>
       </BcPanel>
 
       {/* ------------------------------------------------------------ Spieler */}

@@ -277,6 +277,9 @@ dialog li{margin:6px 0}
   select,input[type=text],input[type=search]{max-width:100%}
   .podium{display:none}
 }
+.zahlwahl{position:fixed;z-index:9999;display:grid;gap:4px;padding:8px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.zahlwahl button{min-width:44px;height:36px;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.zahlwahl button:hover{border-color:var(--gold)}.zahlwahl button.an{background:var(--gold);color:#111;border-color:var(--gold)}.zahlwahl button.leer{grid-column:1/-1;font-weight:400;font-size:13px;height:30px}
 </style>
 <style>
 a.gname{color:var(--ink);font-weight:650;white-space:nowrap}
@@ -369,7 +372,9 @@ const CFG = {
    {k:'manager',name:'Manager: scouten, entwickeln, günstig kaufen, teuer verkaufen',gewicht:14},
    {k:'builds',name:'Charakterentwicklung und Build-Vielfalt',gewicht:8},
    {k:'direktkampf',name:'Direktes Kampfsystem im Action-RPG',gewicht:8},
-   {k:'stats',name:'Stats und Tabellen',gewicht:6}],
+   {k:'stats',name:'Stats und Tabellen',gewicht:6},
+   /* Chris 09.12.: „bitte Auto Battler noch hinzufügen, ich mag die Spiele gerne“ */
+   {k:'autobattler',name:'Auto Battler',gewicht:10}],
   dealbreaker:[
    {k:'novoice',name:'Viel Text ohne Sprachausgabe',gewicht:12},
    {k:'emptyworld',name:'Leere Open World',gewicht:10},
@@ -378,7 +383,11 @@ const CFG = {
    {k:'pvp',name:'PvP gegen Menschen',gewicht:18},
    {k:'lang',name:'Sehr lange RPGs (Ermüdung ab 60–70 h)',gewicht:8},
    {k:'sandbox',name:'Sandbox ohne roten Faden',gewicht:10},
-   {k:'crunch',name:'System-Crunch, der die Story begräbt',gewicht:8}],
+   {k:'crunch',name:'System-Crunch, der die Story begräbt',gewicht:8},
+   /* Chris 08.12.: aus den Forecast-Ablehnungen (je 3 bis 4 Ablehnungen, kein Gegenbeispiel bzw. „Seicht“ nur leicht) */
+   {k:'plattform2d',name:'2D-Plattformer und Metroidvanias',gewicht:12},
+   {k:'jobsim',name:'Job- und Berufs-Simulatoren',gewicht:12},
+   {k:'seicht',name:'Zu seicht, keine Tiefe',gewicht:6}],
   fit:{basis:55,steamSchwelle:70,steamAbzug:10},
   lernregeln:[
    {kat:'p',merkmal:'pixel',richtung:-1,text:'Präsentation bei Pixel- oder niedlicher Optik'},
@@ -465,7 +474,7 @@ function fit(o){const P=D.profil;let v=P.fit.basis;const plus=[],minus=[];const 
   for(const x of P.vorlieben)if(m.includes(x.k)){v+=x.gewicht;plus.push(x);}
   for(const x of P.dealbreaker)if(m.includes(x.k)){v-=x.gewicht;minus.push(x);}
   const p=pct(o.steam);let steamWarn=false;if(p!=null&&nrev(o.steam)>=20&&p<P.fit.steamSchwelle){v-=P.fit.steamAbzug;steamWarn=true;}
-  const lern=o.fc?lernAbzug(o):null;if(lern)v-=lern.v;
+  const lern=(o.fc||(o.chris&&prov(o)))?lernAbzug(o):null;if(lern)v-=lern.v;
   return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus,steamWarn,lern};}
 const diff=(g,k)=>(g.chris[k]??0)-g.claude[k].wert;
 function status(g,k){if(!hasCl(g)||g.chris[k]==null)return 'keiner';const e=(g.ent||{})[k];if(e)return e;const d=Math.abs(diff(g,k));
@@ -513,6 +522,15 @@ function persist(id,patch){
     .then(()=>setSave('gespeichert'),e=>{setSave('Fehler beim Speichern');toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));});
   wq.set(id,p);return p;}
 let profT=null;
+/* Einmalige Profil-Updates (Chris 08.12.: „Sag wenn der Forecast damit aktualisiert ist“): neue Dealbreaker aus dem Start-Profil
+   ergänzen, die im gespeicherten Profil noch fehlen, und Pixel-Optik von 13 auf 10 senken (Blood of Rome abgehakt,
+   Songs of Conquest und Time Walker gern gespielt). Läuft je Schritt nur einmal (profil.updates). */
+const PROFIL_UPDATES=[['2026-12-08-forecast-muster',P=>{for(const x of CFG.profilStart.dealbreaker)if(!P.dealbreaker.some(y=>y.k===x.k))P.dealbreaker.push({...x});
+  const px=P.dealbreaker.find(y=>y.k==='pixel');if(px&&px.gewicht>10)px.gewicht=10;}],
+  ['2026-12-09-autobattler',P=>{for(const x of CFG.profilStart.vorlieben)if(!P.vorlieben.some(y=>y.k===x.k))P.vorlieben.push({...x});}]];
+function profilNachziehen(){const P=D.profil;P.updates=Array.isArray(P.updates)?P.updates:[];let neu=false;
+  for(const [id,fn] of PROFIL_UPDATES)if(!P.updates.includes(id)){fn(P);P.updates.push(id);neu=true;}
+  if(neu)persistProfil();}
 function persistProfil(){if(READONLY||!DB)return;clearTimeout(profT);profT=setTimeout(()=>{setSave('speichert …');
   withRetry(()=>DB.doc('meta/profil').set(JSON.parse(JSON.stringify(D.profil)))).then(()=>setSave('gespeichert'),()=>setSave('Fehler beim Speichern'));},600);}
 async function withRetry(fn){for(let i=0;i<5;i++){try{return await fn();}catch(e){const c=e&&e.code;
@@ -1080,7 +1098,9 @@ let mobilVorher=null;window.addEventListener('resize',()=>{const m=MOBIL();if(mo
 const TAGREGELN=[['rundentaktik',/turn-based|tactical|tactics|rundenbasiert/],['builds',/deckbuild|roguelike|roguelite|arpg|loot|card battler|auto battler|character customization|build/],
   ['begleiter',/party-based|crpg|squad|jrpg/],['manager',/management|manager|tycoon|esports/],['stats',/management|grand strategy|economy|statistic|simulation|sports/],
   ['direktkampf',/action rpg|hack (&|and) slash|souls-?like|action combat|character action/],['sandbox',/sandbox|colony sim|city builder|open world survival/],
-  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/]];
+  ['pixel',/pixel graphics|cute/],['pvp',/\bpvp\b|competitive|moba/],['rhythmus',/rhythm/],
+['autobattler',/auto ?battler/],
+    ['plattform2d',/2d platformer|metroidvania|side scroller|precision platformer/],['jobsim',/job simulator|hobby sim/],['seicht',/minimalist|hyper casual|clicker/]];
 const merkmaleAusTags=t=>{const s=(t||[]).join(' | ').toLowerCase();return TAGREGELN.filter(([,rx])=>rx.test(s)).map(([k])=>k);};
 const tagsVon=o=>[...new Set([...(o.tags||[]),...((o.steam&&o.steam.steamTags)||[])])];
 const NEU_F=()=>({genre:'all',sub:'all',mk:[],ex:[],tags:[],modus:'alle',n:40});
@@ -1100,6 +1120,8 @@ function filterLeiste(ns,basis){const F=state[ns],P=D.profil;
   const gl=basis.filter(o=>F.genre==='all'||o.genre===F.genre);
   const zaehl={};for(const o of gl)for(const t of tagsVon(o))zaehl[t]=(zaehl[t]||0)+1;
   const top=Object.entries(zaehl).filter(([t])=>!/^(Singleplayer|Multiplayer|Indie|Great Soundtrack|Early Access|Free to Play)$/.test(t)).sort((a,b)=>b[1]-a[1]).slice(0,28).map(([t])=>t);
+  /* Lieblings-Tags immer zeigen, auch wenn sie selten sind (Chris 09.12.: Auto Battler) */
+  for(const t of ['Auto Battler'])if(zaehl[t]&&!top.includes(t))top.push(t);
   const tags=[...F.tags.filter(t=>!top.includes(t)),...top];
   const subs=F.genre==='all'?[]:(SUBORDER[F.genre]||[]);
   return `<div class="filter">
@@ -1118,13 +1140,13 @@ function tagZeile(o,F){const t=tagsVon(o);const sel=t.filter(x=>F.tags.includes(
   return `<div class="tags">${sel.map(x=>`<span class="tag" style="border-color:var(--gold);color:var(--gold)">${esc(x)}</span>`).join('')}${rest.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`;}
 const mehrKnopf=(ns,n,gesamt)=>gesamt>n?`<div class="pager"><button class="btn sm" data-act="fmehr" data-ns="${ns}">${Math.min(40,gesamt-n)} weitere zeigen</button><span class="small">${n} von ${gesamt}</span></div>`:'';
 
-function renderEmpf(){compute();const F=state.empf;
+function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.fcEntLaedt){state.fcEntLaedt=true;DB.collection('forecast').limit(5000).get().then(e=>{state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;if(state.tab==='empf')render();},()=>{state.fcEnt=new Map();});}
   const basis=(F.quelle==='offen'?aktiv().filter(prov):aktiv());
   const list=sortiere(filtere(basis,F),F);
   const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${F.sort===k?'on':''}" data-act="fset" data-ns="empf" data-k="sort" data-v="${k}"${ti?tipAttr(ti):''}>${t}${F.sort===k?' ▾':''}</th>`;
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>PASSENDE SPIELE</small></div>
     <div><h2>Empfehlungen aus deiner Liste</h2><div class="small">Sortiert nach „Passt zu Chris“: ${D.profil.fit.basis} Grundpunkte plus Vorlieben minus Dealbreaker, Steam unter ${D.profil.fit.steamSchwelle} % kostet ${D.profil.fit.steamAbzug}. Wähl Genre, Merkmale oder Steam-Tags, die dir gerade wichtig sind.</div>
-    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}</div></div></div>
+    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}${lernKnopf()}</div></div></div>
   <div class="card mt">${filterLeiste('empf',basis)}</div>
   ${SERVER?keyLeiste():''}
   ${MOBIL()?empfKarten(list.slice(0,F.n),F):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('fit','Passt','','Passt zu Chris, 0 bis 100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${F.mk.length+F.tags.length?th('treffer','Treffer','c','Wie viele deiner gewählten Merkmale und Tags passen'):''}${SERVER?`<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th>`:''}<th>Warum</th></tr></thead><tbody>
@@ -1148,7 +1170,21 @@ async function fcLaden(neu){if(state.fcLaedt)return;state.fcLaedt=true;state.fcF
   try{const r=await fetch('/api/ranking/forecast?steam='+encodeURIComponent(D.profil.steamId||'')+(neu?'&neu=1':''),{credentials:'same-origin'});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||('HTTP '+r.status));state.fcDaten=j;state.fcObjs=j.spiele.map(fcObj);
     if(DB&&!state.fcEnt){try{const e=await DB.collection('forecast').limit(5000).get();state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}catch(e){state.fcEnt=new Map();}}}catch(e){state.fcFehler=String(e&&e.message||e);}
-  state.fcLaedt=false;if(state.tab==='forecast')render();}
+  state.fcLaedt=false;if(state.tab==='forecast'||state.tab==='koop')render();}
+/* Score neu berechnen (Chris 08.12.: „bei Empfehlungen und Forecast einen Button, der anhand meiner neuesten Annahmen und
+   Ablehnungen den Score aktualisiert“): holt Profil, Forecast- und Koop-Entscheidungen frisch vom Server (auch was du am
+   Handy entschieden hast), verwirft das Gelernte und rechnet „Passt zu Chris“, Tipp und Koop-Tipp neu. Das Gelernte aus
+   Forecast-Absagen zieht jetzt auch bei noch nicht gespielten Spielen in den Empfehlungen ab. */
+const lernKnopf=()=>SERVER||DB?`<button class="btn sm" data-act="lernneu" ${state.lernLaedt?'disabled':''}${tipAttr('Holt deine neuesten Annahmen, Ablehnungen und Profiländerungen (auch vom Handy) und rechnet alle Scores neu')}>${state.lernLaedt?'Rechne neu …':'↻ Score neu berechnen'}</button>`:'';
+async function lernNeu(){if(!DB||state.lernLaedt)return;state.lernLaedt=true;render();
+  try{const [prof,fe,ke]=await Promise.all([DB.doc('meta/profil').get(),DB.collection('forecast').limit(5000).get(),DB.collection('koopentscheid').limit(5000).get().catch(()=>null)]);
+    if(prof.exists){D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),JSON.parse(JSON.stringify(prof.data())));profilNachziehen();}
+    state.fcEnt=new Map(fe.docs.map(d=>[Number(d.id),d.data()]));if(ke)state.koopEnt=new Map(ke.docs.map(d=>[Number(d.id),d.data()]));
+    state.fcLern=null;state.koopLern=null;if(state.fcObjs)state.fcObjs=state.fcObjs.map(o=>fcObj(o.fc));
+    const E=[...state.fcEnt.values()],L=fcLernStand(),top=[...L.schlecht].sort((a,b)=>L.r[b]-L.r[a]).slice(0,6);
+    toast(`Score neu berechnet: ${E.filter(e=>e.status==='abgelehnt').length} Ablehnungen, ${E.filter(e=>e.status!=='abgelehnt').length} Annahmen.${top.length?' Zieht ab bei: '+esc(top.join(', '))+'.':''}`);}
+  catch(e){toast('Konnte nicht neu laden: '+esc(e&&e.message||e));}
+  state.lernLaedt=false;render();}
 /* Annehmen / Ablehnen im Forecast (Chris 06.12.): Abgelehntes verschwindet, Gründe und Tags fließen ins Lernen. */
 /* Ablehnen (Chris 06.12.: „je nach Genre dynamischer, ein paar Standards wie wirkt qualitativ schlecht oder Grafik,
    ganz kompakt, dafür mehrere Tags“): Gründe sind antippbare Tags, mehrere gleichzeitig; dazu je Genre eigene und die
@@ -1206,9 +1242,9 @@ function renderForecast(){compute();const F=state.fc;
   const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${F.sort===k?'on':''}" data-act="fset" data-ns="fc" data-k="sort" data-v="${k}"${ti?tipAttr(ti):''}>${t}${F.sort===k?' ▾':''}</th>`;
   const zeitTip={neu:'Erschienen in den letzten 90 Tagen',bald:'Release in den nächsten 3 Wochen',monate:'Release in den nächsten 3 Monaten',kommend:'Alles, was noch nicht erschienen ist, auch ohne Datum',alle:'Neu, kommend und die ganze Wishlist'};
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--blue)">${list.length}<small>SPIELE IM FORECAST</small></div>
-    <div><h2>Game Forecast</h2><div class="small">Beliebte neue und kommende Steam-Spiele plus deine Wishlist, bewertet mit „Passt zu Chris“ aus den Steam-Tags. Stand ${new Date(state.fcDaten.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} · ${esc(wInfo)} · <a href="#" data-act="fcneu">${state.fcLaedt?'lädt …':'neu laden'}</a></div>
+    <div><h2>Game Forecast</h2><div class="small">Beliebte neue und kommende Steam-Spiele plus deine Wishlist, bewertet mit „Passt zu Chris“ aus den Steam-Tags. Stand ${new Date(state.fcDaten.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}${state.fcDaten.veraltet?' <b style="color:var(--gold)">(Steam drosselt gerade, das ist der letzte gute Stand)</b>':''} · ${esc(wInfo)} · <a href="#" data-act="fcneu">${state.fcLaedt?'lädt …':'neu laden'}</a></div>
     <div class="chips" style="margin-top:8px"><span class="l">Zeitraum</span>${[['neu','Neu erschienen'],['bald','Nächste 3 Wochen'],['monate','Nächste 3 Monate'],['kommend','Alle kommenden'],['alle','Alles']].map(([k,t])=>fchip('fc','fset','zeit',k,`${t} <span class="small">${zahl(k)}</span>`,F.zeit===k,zeitTip[k])).join('')}</div>
-    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}</div>
+    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}${lernKnopf()}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['fit','Passt zu mir',''],['hype','Hype','Platz in Steams Listen „Meistgewünscht“/„Beliebt“, sonst Zahl der Reviews'],['datum','Release','']].map(([k,t,ti])=>fchip('fc','fset','sort',k,t,F.sort===k,ti)).join('')}</div>
     ${fcLernStand().schlecht.size?`<p class="small" style="margin:8px 0 0"${tipAttr('Je öfter du Spiele mit einem Tag ablehnst und je seltener er bei Spielen vorkommt, die du magst, desto stärker der Abzug bei „Passt zu Chris“ (3 Punkte je Tag, höchstens 12).')}>Gelernt aus deinen Ablehnungen: weniger ${esc([...fcLernStand().schlecht].slice(0,8).join(', '))}</p>`:''}
     ${W.status==='ok'?'':steamBox}</div></div>
@@ -1279,7 +1315,9 @@ function keyKarte(g){const lauf=state.keys[keyName(g)];
    alle 12 Stunden (src/lib/ranking/angebote.ts): Wishlist plus Hype-Spiele (Steam-Topseller, beliebte Neuerscheinungen),
    die nicht im Ranking stehen. Bester Preis = günstiger aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis.
    Top-Deal = halb Tipp (Passt + Hype), halb Rabatt; Wishlist-Spiele bekommen 10 Punkte dazu, weil du sie selbst vorgemerkt hast. */
-state.angF=Object.assign({q:'alle',koop:false,ab:'25',tief:false,sort:'top',n:40},state.angF||{});
+state.angF=Object.assign({q:'alle',kp:'alle',ab:'25',tief:false,sort:'top',n:40},state.angF||{});
+/* Koop aus Steam-Kategorien (Server), sonst aus den Steam-Tags; Chris 07.12.: „hier bitte noch nen Tag für Koop-Games“ */
+const angKoop=d=>{if(d.koop)return d.koop;const t=(d.tags||[]).map(x=>String(x).toLowerCase());return t.includes('online co-op')?'online':t.some(x=>x==='co-op'||x==='local co-op')?'lokal':null;};
 const ANG_WUNSCH_BONUS=10;
 const angObj=d=>{const o=fcObj(Object.assign({quellen:d.quelle==='wunsch'?['wunsch']:[]},d));o.ang=d;return o;};
 const angRabatt=o=>Math.round(o.ang.rabatt*100);
@@ -1301,20 +1339,22 @@ function angPreise(d){const steam=d.steamRabatt>0?`<s>${eur(d.steamNormal)}</s> 
   return {steam,key};}
 function angZiel(d){return d.besterBei==='key'&&d.link?d.link:`https://store.steampowered.com/app/${Number(d.appid)}/`;}
 function angKnoepfe(o){const d=o.ang;return `<a class="btn sm gold" href="${esc(angZiel(d))}" target="_blank" rel="noopener">${d.besterBei==='key'?'Zum Key-Angebot':'Zu Steam'} ↗</a><button class="btn sm" data-act="wiaus" data-v="d:${d.appid}" data-k="${esc(d.name)}"${tipAttr(`Taucht ${AUSBLENDEN_TAGE} Tage hier und im Widget nicht auf`)}>${AUSBLENDEN_TAGE} Tage ausblenden</button>${d.quelle==='hype'?`<button class="btn sm" data-act="angnein" data-v="${d.appid}" data-k="${esc(d.name)}"${tipAttr('Interessiert dich nicht: fliegt dauerhaft raus und zählt im Forecast als abgelehnt')}>Kein Interesse</button>`:''}`;}
-function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr(d.hypeText)}>🔥 Hype</span>`}${d.koop==='online'?'<span class="tag" style="border-color:var(--violet);color:var(--violet)">Online-Koop</span>':''}${d.earlyAccess?'<span class="tag warn">Early Access</span>':''}${angTief(d)?`<span class="tag" style="border-color:var(--green);color:var(--green)"${tipAttr('Key liegt höchstens 5 % über dem bisherigen Tiefstpreis')}>Tiefstpreis</span>`:''}`;}
+function angTags(o){const d=o.ang;return `${d.quelle==='wunsch'?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':`<span class="tag" style="border-color:var(--red);color:var(--red)"${tipAttr(d.hypeText)}>🔥 Hype</span>`}${angKoop(d)==='online'?`<span class="tag" style="border-color:var(--violet);color:var(--violet)"${tipAttr('Online-Koop laut Steam: jeder an seinem PC')}>👥 Online-Koop</span>`:angKoop(d)==='lokal'?`<span class="tag"${tipAttr('Koop laut Steam nur an einem Bildschirm (Splitscreen oder Couch)')}>Nur lokaler Koop</span>`:''}${d.earlyAccess?'<span class="tag warn">Early Access</span>':''}${angTief(d)?`<span class="tag" style="border-color:var(--green);color:var(--green)"${tipAttr('Key liegt höchstens 5 % über dem bisherigen Tiefstpreis')}>Tiefstpreis</span>`:''}`;}
 function renderAngebote(){compute();const F=state.angF;
   if(!SERVER){$('#main').innerHTML='<div class="card"><h2>Angebote</h2><p class="sub">Die Angebote kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
   if(state.ang===undefined&&!state.angLaedt)angLaden();
   if(!state.ang){$('#main').innerHTML=`<div class="card"><h2>Top-Angebote</h2><p class="sub">${state.angLaedt||state.ang===undefined?'lädt …':'Konnte nicht geladen werden. <a href="#" data-act="angladen">Nochmal versuchen</a>'}</p></div>`;return;}
   const A=state.ang,alle=state.angObjs||[];
-  const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(!F.koop||o.ang.koop==='online')&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
+  const passt=o=>(F.q==='alle'||o.ang.quelle===F.q)&&(F.kp==='alle'||angKoop(o.ang)===F.kp)&&angRabatt(o)>=Number(F.ab)&&(!F.tief||angTief(o.ang));
   const sorts={top:o=>angTop(o),rabatt:o=>angRabatt(o),preis:o=>-o.ang.bester,tipp:o=>tipp(o),hype:o=>hypeVon(o)};
   const list=alle.filter(passt).sort((a,b)=>sorts[F.sort](b)-sorts[F.sort](a));
   const zahl=q=>alle.filter(o=>(q==='alle'||o.ang.quelle===q)&&angRabatt(o)>=Number(F.ab)).length;
+  const kzahl=k=>alle.filter(o=>(F.q==='alle'||o.ang.quelle===F.q)&&angRabatt(o)>=Number(F.ab)&&(k==='alle'||angKoop(o.ang)===k)).length;
   const stand=A.stand?new Date(A.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):null;
   const kopf=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>ANGEBOTE</small></div>
     <div><h2>Top-Angebote</h2><div class="small">Deine Steam-Wishlist und Hype-Spiele (Steam-Topseller und beliebte Neuerscheinungen), die noch nicht in deinem Ranking stehen. Bester Preis aus Key (KeyForSteam) und Steam, Rabatt gegen den Steam-Normalpreis. ${stand?`Stand ${stand}`:'Noch keine Preise geholt'}${A.laeuft||state.angWartet?' · <b>holt gerade neu …</b>':` · <a href="#" data-act="angneu">jetzt neu holen</a>`}</div>
-    <div class="chips" style="margin-top:8px"><span class="l">Woher</span>${[['alle','Alle'],['wunsch','★ Wishlist'],['hype','🔥 Hype-Spiele']].map(([k,t])=>fchip('angF','fset','q',k,`${t} <span class="small">${zahl(k)}</span>`,F.q===k)).join('')}${fchip('angF','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop)}${fchip('angF','fbool','tief','1','Nur nahe Tiefstpreis',F.tief,'Key höchstens 5 % über dem bisherigen Tiefstpreis')}</div>
+    <div class="chips" style="margin-top:8px"><span class="l">Woher</span>${[['alle','Alle'],['wunsch','★ Wishlist'],['hype','🔥 Hype-Spiele']].map(([k,t])=>fchip('angF','fset','q',k,`${t} <span class="small">${zahl(k)}</span>`,F.q===k)).join('')}${fchip('angF','fbool','tief','1','Nur nahe Tiefstpreis',F.tief,'Key höchstens 5 % über dem bisherigen Tiefstpreis')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Koop</span>${[['alle','egal'],['online',`👥 Online-Koop mit ${esc(CFG.meta.koopPartner)}`],['lokal','Nur lokal']].map(([k,t])=>fchip('angF','fset','kp',k,`${t} <span class="small">${kzahl(k)}</span>`,F.kp===k)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Rabatt ab</span>${[['0','alle'],['25','25 %'],['50','50 %'],['75','75 %']].map(([k,t])=>fchip('angF','fset','ab',k,t,F.ab===k)).join('')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['top','Top-Deal','Halb Tipp (Passt + Hype), halb Rabatt; Wishlist +10'],['rabatt','Rabatt',''],['preis','Preis','Günstigste zuerst'],['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['hype','Hype','']].map(([k,t,ti])=>fchip('angF','fset','sort',k,t,F.sort===k,ti)).join('')}</div></div></div>`;
   const leer=`<p class="small">${!A.stand?'Die Preise werden im Hintergrund geholt (alle 12 Stunden, beim ersten Mal ein paar Minuten). Oder oben „jetzt neu holen“.':'Gerade kein Angebot mit diesen Filtern. Rabatt-Schwelle runter oder „Alle“ wählen.'}</p>`;
@@ -1334,19 +1374,131 @@ function renderAngebote(){compute();const F=state.angF;
   $('#main').innerHTML=kopf+(MOBIL()?karten:tabelle)+mehrKnopf('angF',F.n,list.length)+`<p class="note mt">Keyshops verkaufen oft Keys aus anderen Regionen, Gutscheine und Gebühren beim Händler prüfen. Ausgeblendetes verwaltest du unter „Handy &amp; Widget“.</p>`;}
 
 /* ============================ KOOP ============================ */
-function renderKoop(){compute();const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
+/* Chris 08.12.: „das müsste viel mehr ausgearbeitet sein, Aufteilung in Wishlist-Koop-Games und Forecast-Koop-Games, da
+   muss ich auch mit Gründen ablehnen können, weswegen mir oder Ramona was nicht gefällt, damit das auch lernen kann.“
+   Bereiche: Gerankt (Koop-Wertung wie bisher), Wishlist-Koop und Forecast-Koop (Online-Koop laut Steam, nicht im Ranking),
+   Vorgemerkt, Abgehakt, Abgelehnt. Entscheidungen liegen getrennt vom eigenen Forecast unter koopentscheid/<appid>
+   ({status, wer: chris|ramona|beide, gruende, stoerTags, grund, name, tags, am}), damit eine Absage für Ramona dir
+   nichts aus dem eigenen Forecast nimmt. „Für Ramona“ rechnet nach den Koop-Kriterien aus der Koop-Notiz (Stand 07.12.)
+   plus dem Gelernten aus Absagen mit „Ramona“ oder „uns beiden“; „Für dich“ ist dein Passt-Wert plus Gelerntes aus „mir“. */
+const KOOP_RAMONA=[
+  [/roguelite|roguelike/,8,'Runs mit Builds'],[/action rpg|hack (&|and) slash|looter|\bloot\b/,8,'Action mit Beute'],
+  [/shooter|\bfps\b/,4,'Ballern wie Gravhounds/Darktide'],[/character customization|class-based|\brpg\b/,4,'Charakterentwicklung'],
+  [/zombies/,4,'Zombie-Action (Dead Island 2)'],[/tower defense/,4,'Verteidigen wie Gravhounds'],[/dark fantasy|fantasy|mythology/,3,'Fantasy'],[/\bpve\b/,3,'Reines PvE'],
+  [/horror/,-20,'Horror'],[/\bpvp\b|pvpve|competitive|extraction shooter|battle royale/,-25,'PvP'],[/survival|open world survival craft/,-12,'Survival'],
+  [/base building|colony sim|city builder|automation/,-8,'Basisbau'],[/party game|minigames|cooking|trivia|rhythm/,-20,'Party, Kochen, Minispiele'],
+  [/pixel graphics/,-10,'Pixel-Optik'],[/2d platformer|side scroller|metroidvania/,-8,'2D-Plattformer'],[/puzzle/,-6,'Puzzle'],
+  [/souls-?like|difficult/,-6,'Eher schwer'],[/mmorpg|massively multiplayer/,-6,'MMO'],[/turn-based/,-4,'Rundenbasiert: ziehen beide gleichzeitig?']];
+const KOOP_GRUENDE=['Zu gruselig','PvP drin','Survival oder Basisbau','Party oder Minispiele','Optik oder Pixel','Wirkt billig','Nur Maus und Tastatur','Zu schwer','Zu komplex','Story erst allein','Abwechselnd ziehen','Kämpfe zu lang','Zu grindig','Haben was Ähnliches','Genre gefällt nicht'];
+/* Gründe, die für das Lernen wie ein Steam-Tag zählen */
+const KOOP_GRUND_TAGS={'Zu gruselig':['Horror'],'PvP drin':['PvP'],'Survival oder Basisbau':['Survival','Base Building'],'Party oder Minispiele':['Party Game'],'Optik oder Pixel':['Pixel Graphics'],'Zu schwer':['Difficult','Souls-like']};
+const KOOP_WER={ramona:CFG.meta.koopPartner,chris:'Mir',beide:'Uns beiden'};
+state.koopF=Object.assign({bereich:'wunsch',zeit:'alle',ctrl:false,sort:'tipp',n:40},state.koopF||{});
+/* Vorwissen aus der Koop-Notiz im Gaming-Projekt (Stand 08.12.): schon ausgeschlossen bzw. schon gespielt. Zählt wie eine
+   Entscheidung, bis ihr selbst eine trefft; „Zurückholen“ hebt es auf. */
+const KOOP_VORWISSEN=[
+  [/granblue fantasy:? relink/i,'abgelehnt','ramona','Story erst allein, Demo-Fortschritt geht verloren, 30–40 FPS (Abend 29.11.)'],
+  [/^deadlock$/i,'abgelehnt','ramona','Nichts für Ramona (06.12.)'],[/godbreakers/i,'abgelehnt','beide','Ravenswatch macht mehr Spaß, zurückgegeben (29.11.)'],
+  [/remnant (2|ii)/i,'abgelehnt','beide','Schon ausgeschlossen'],[/monster hunter/i,'abgelehnt','beide','Schon ausgeschlossen'],[/borderlands/i,'abgelehnt','ramona','Borderlands-Stil mag sie nicht'],
+  [/destiny 2/i,'abgelehnt','beide','Schon ausgeschlossen'],[/^warframe/i,'abgelehnt','beide','Schon ausgeschlossen'],[/teenage mutant|tmnt/i,'abgelehnt','beide','Schon ausgeschlossen'],
+  [/helldivers 2/i,'abgelehnt','beide','Schon ausgeschlossen'],[/nightreign/i,'abgelehnt','beide','Schon ausgeschlossen'],[/^r\.?e\.?p\.?o\.?$/i,'abgelehnt','beide','Schon ausgeschlossen'],
+  [/deep rock galactic/i,'abgelehnt','beide','Schon ausgeschlossen'],[/risk of rain 2/i,'abgelehnt','beide','Schon ausgeschlossen'],[/plateup/i,'abgelehnt','beide','Kochen, Party'],
+  [/lego voyagers/i,'abgelehnt','beide','Party- und Minispiel-Richtung'],[/lonely mountains/i,'abgelehnt','beide','Kein Interesse'],[/^trine 5/i,'abgelehnt','beide','Kein Interesse'],
+  [/dungeon defenders: going rogue/i,'abgelehnt','beide','Nur 42 % positiv'],[/lost castle 2/i,'abgelehnt','ramona','2D-Figürchen, Netcode'],[/^hunger$/i,'abgelehnt','ramona','PvP und Horror (06.12.)'],
+  [/ravenswatch/i,'abgehakt','beide','Spielt ihr schon: Ramonas Favorit'],[/gravhounds/i,'abgehakt','beide','Spielt ihr schon, gefällt Ramona'],[/darktide/i,'abgehakt','beide','Spielt ihr schon'],
+  [/dead island 2/i,'abgehakt','beide','Ramona liebt es'],[/slay the spire 2/i,'abgehakt','beide','Spielt ihr schon'],[/absolum/i,'abgehakt','beide','Demo gespielt, okay']];
+function koopVorwissen(name){for(const [rx,status,wer,grund] of KOOP_VORWISSEN)if(rx.test(String(name||'').trim()))return {status,wer,grund,vorwissen:true};return null;}
+function koopStatus(o){const e=(state.koopEnt||new Map()).get(o.fc.appid);if(e)return e.status==='offen'?null:e;return koopVorwissen(o.fc.name);}
+async function koopEntLaden(){if(state.koopEnt||state.koopEntLaedt||!DB)return;state.koopEntLaedt=true;
+  try{const e=await DB.collection('koopentscheid').limit(5000).get();state.koopEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));}catch(e){state.koopEnt=new Map();}
+  state.koopEntLaedt=false;state.koopLern=null;if(state.tab==='koop')render();}
+function koopLernStand(){if(state.koopLern)return state.koopLern;const mk=()=>({r:{},a:{},schlecht:new Set()}),L={ramona:mk(),chris:mk()};
+  for(const [,e] of state.koopEnt||new Map()){const ziele=e.wer==='beide'?['ramona','chris']:[e.wer==='chris'?'chris':'ramona'];
+    for(const z of ziele){const S=L[z];if(e.status==='abgelehnt'){const st=(e.stoerTags||[]).length?e.stoerTags:null;
+        for(const t of st||(e.tags||[]).slice(0,6))S.r[t]=(S.r[t]||0)+(st?2:1);
+        for(const g of e.gruende||[])for(const t of KOOP_GRUND_TAGS[g]||[])S.r[t]=(S.r[t]||0)+2;}
+      else if(e.status==='vorgemerkt'||e.status==='abgehakt')for(const t of (e.tags||[]).slice(0,6))S.a[t]=(S.a[t]||0)+1;}}
+  for(const S of Object.values(L))for(const t of Object.keys(S.r))if(S.r[t]>=2&&S.r[t]/(S.r[t]+(S.a[t]||0)/3)>=0.6&&!/^(Singleplayer|Indie|Action|Adventure|Casual|Strategy|Simulation|RPG|Co-op|Online Co-Op|Multiplayer)$/.test(t))S.schlecht.add(t);
+  return state.koopLern=L;}
+const koopLernTreffer=(o,wer)=>{const S=koopLernStand()[wer],tl=tagsVon(o).map(x=>x.toLowerCase());return [...S.schlecht].filter(t=>tl.includes(t.toLowerCase()));};
+function ramonaFit(o){let v=60;const plus=[],minus=[],s=tagsVon(o).join(' | ').toLowerCase();
+  for(const [rx,w,txt] of KOOP_RAMONA){if(!rx.test(s))continue;let ww=w;if(txt==='Horror'&&/zombies/.test(s)&&/funny|comedy|gore/.test(s))ww=-6;if(txt==='Basisbau'&&/tower defense/.test(s))ww=0;
+    if(!ww)continue;v+=ww;(ww>0?plus:minus).push(txt);}
+  const c=o.fc&&o.fc.controller;if(c==='voll'){v+=5;plus.push('Volle Controller-Unterstützung');}else if(c==='teil')minus.push('Controller nur teilweise');
+  else if(state.koopCtrlBekannt){v-=8;minus.push('Kein Controller laut Steam');}
+  const p=pct(o.steam);if(p!=null&&nrev(o.steam)>=20&&p<70){v-=10;minus.push('Steam unter 70 %');}
+  const l=koopLernTreffer(o,'ramona');if(l.length){v-=Math.min(15,l.length*4);minus.push('ähnlich wie Abgelehntes ('+l.join(', ')+')');}
+  return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus};}
+function chrisKoopFit(o){const f=fit(o),l=koopLernTreffer(o,'chris');return {v:Math.max(0,f.v-Math.min(12,l.length*3)),f,l};}
+const koopTipp=o=>Math.round(.45*ramonaFit(o).v+.30*chrisKoopFit(o).v+.25*hypeVon(o));
+const koopTipTxt=o=>{const r=ramonaFit(o),c=chrisKoopFit(o);return `Koop-Tipp ${koopTipp(o)} = 45 % für ${CFG.meta.koopPartner} (${r.v}) + 30 % für dich (${c.v}) + 25 % Hype (${hypeVon(o)})`;};
+function koopWarum(o){const r=ramonaFit(o),c=chrisKoopFit(o);const plus=r.plus.slice(0,3),minus=[...r.minus,...c.f.minus.map(x=>kurzName(x.name)),...(c.l.length?['dir ähnlich wie Abgelehntes']:[])];
+  return `<div class="mwarum">${plus.length?`<span style="color:var(--green)">✓ ${esc(plus.join(' · '))}</span>`:''}${minus.length?` <span style="color:var(--red)">✗ ${esc(minus.slice(0,4).join(' · '))}</span>`:''}</div>`;}
+async function koopEntscheiden(appid,status,extra){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);const alt=(state.koopEnt||new Map()).get(appid)||{};
+  const e=Object.assign({status,name:o?o.fc.name:alt.name||'',tags:o?o.fc.tags.slice(0,10):alt.tags||[],quelle:o&&o.fc.quellen.includes('wunsch')?'wunsch':'forecast',am:new Date().toISOString()},extra||{});
+  state.koopEnt=state.koopEnt||new Map();state.koopEnt.set(appid,e);state.koopLern=null;state.koopAblehnen=null;state.koopWahl=null;
+  if(!READONLY&&DB){try{await withRetry(()=>DB.doc('koopentscheid/'+appid).set(e));}catch(err){toast('Speichern fehlgeschlagen: '+esc(err&&err.message||err));}}
+  const n=esc(e.name);if(status==='offen'){toast(`<b>${n}</b> ist wieder offen.`);render();return;}toast(status==='vorgemerkt'?`<b>${n}</b> für den Koop-Abend vorgemerkt.`:status==='abgehakt'?`<b>${n}</b> abgehakt.`:`<b>${n}</b> abgelehnt (${esc(KOOP_WER[e.wer]||'')}). Das fließt ins Lernen ein.`);render();}
+async function koopZurueck(appid){state.koopEnt&&state.koopEnt.delete(appid);state.koopLern=null;if(!READONLY&&DB){try{await withRetry(()=>DB.doc('koopentscheid/'+appid).delete());}catch(e){}}render();}
+const koopWahl=()=>state.koopWahl||(state.koopWahl={wer:'ramona',gruende:new Set(),tags:new Set()});
+function koopAblehnInhalt(o){const s=o.fc,W=koopWahl(),v=state.koopAblehnenText||'';
+  const chip=(act,wert,text,an)=>`<button class="chip klein" data-act="${act}" data-v="${s.appid}" data-k="${esc(wert)}" aria-pressed="${an}">${esc(text)}</button>`;
+  const n=W.gruende.size+W.tags.size;
+  return `<div class="ablehn"><div class="small" style="margin-bottom:4px"><b>Warum passt ${esc(s.name)} nicht?</b> Wem gefällt es nicht, dann Gründe antippen.</div>
+  <div class="chips wrap"><span class="l">Wem</span>${Object.entries(KOOP_WER).map(([k,t])=>chip('koopwer',k,t,W.wer===k)).join('')}</div>
+  <div class="chips wrap" style="margin-top:4px">${KOOP_GRUENDE.map(g=>chip('koopgrund',g,g,W.gruende.has(g))).join('')}</div>
+  ${(s.tags||[]).length?`<div class="chips wrap" style="margin-top:4px"><span class="l">Liegt an</span>${s.tags.slice(0,8).map(t=>chip('kooptag',t,t,W.tags.has(t))).join('')}</div>`:''}
+  <div class="sugbox ablehnfuss"><input type="text" id="koopGrund" value="${esc(v)}" placeholder="Eigener Grund (optional)" aria-label="Eigener Grund für die Absage"><button class="btn sm gold" data-act="koopablehnok" data-v="${s.appid}">Ablehnen${n?` (${n})`:''}</button><button class="btn sm" data-act="koopablehnweg">Abbrechen</button></div></div>`;}
+function koopKnoepfe(o,bereich){const s=o.fc,e=koopStatus(o)||{};
+  if(['vorgemerkt','abgehakt','abgelehnt'].includes(bereich)){const wann=e.am?new Date(e.am).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):'';
+    const info=e.vorwissen?`${bereich==='abgelehnt'?esc(KOOP_WER[e.wer]||'')+': ':''}${esc(e.grund)} <i>(Koop-Notiz)</i>`:bereich==='abgelehnt'?`${esc(KOOP_WER[e.wer]||'')}: ${esc(e.grund||'ohne Grund')}`:`${bereich} ${wann}`;
+    return `<span class="small">${info}</span>${bereich==='vorgemerkt'?`<button class="btn sm" data-act="koopabhaken" data-v="${s.appid}"${tipAttr('Gespielt oder erledigt')}>✓ Abhaken</button>`:''}<button class="btn sm" data-act="koopzurueck" data-v="${s.appid}" data-k="${e.vorwissen?'vorwissen':''}">Zurückholen</button>`;}
+  return `<button class="btn sm gold" data-act="koopvormerken" data-v="${s.appid}"${tipAttr('Kandidat für den nächsten Koop-Abend: landet unter „Vorgemerkt“ und zählt beim Lernen als „passt“')}>★ Vormerken</button><button class="btn sm" data-act="koopabhaken" data-v="${s.appid}"${tipAttr('Gesehen, erledigt: verschwindet aus der Liste')}>✓ Abhaken</button><button class="btn sm" data-act="koopablehnen" data-v="${s.appid}"${tipAttr('Passt nicht für euch: mit Gründen, für wen, damit das Lernen weiß, was stört')}>Ablehnen</button>`;}
+function koopTags(o){const s=o.fc,c=s.controller;return `${s.quellen.includes('wunsch')?'<span class="tag" style="border-color:var(--gold);color:var(--gold)">★ Wishlist</span>':''}${s.kommend?'<span class="tag" style="border-color:var(--blue);color:var(--blue)">kommt '+esc(relText(s))+'</span>':''}${s.earlyAccess?'<span class="tag warn">Early Access</span>':''}${c==='voll'?'<span class="tag" style="border-color:var(--green);color:var(--green)">🎮 Controller</span>':c==='teil'?'<span class="tag">🎮 teilweise</span>':''}`;}
+function ramonaCell(o){const r=ramonaFit(o),c=chrisKoopFit(o),t=koopTipp(o);return `<div style="white-space:nowrap"${tipAttr(koopTipTxt(o)+(r.plus.length?' · Plus: '+r.plus.join(', '):'')+(r.minus.length?' · Minus: '+r.minus.join(', '):''))}><b style="font:700 24px/1 var(--disp);color:${passFarbe(t)}">${t}</b><div class="small">${esc(CFG.meta.koopPartner)} ${r.v} · Du ${c.v} · Hype ${hypeVon(o)}</div></div>`;}
+function koopGerankt(){const w=CFG.modell.koop.gewichte;const on=aktiv().filter(g=>g.koop&&g.koop.modus==='online').map(g=>({g,s:koopScore(g)}));
   const done=on.filter(o=>!o.s.prov).sort((a,b)=>b.s.v-a.s.v),pv=on.filter(o=>o.s.prov).sort((a,b)=>b.s.v-a.s.v),lokal=aktiv().filter(g=>g.koop&&g.koop.modus==='lokal');
   const sel=(id,act,v,lab)=>`<select data-chg="${act}" data-id="${esc(id)}" aria-label="${lab}">${['',...Array.from({length:21},(_,i)=>20-i)].map(x=>`<option value="${x}" ${String(v??'')===String(x)?'selected':''}>${x===''?'offen':x}</option>`).join('')}</select>`;
   const row=(o,i)=>{const {g,s}=o,k=g.koop;return `<tr class="${s.prov?'prov':''}"><td class="rank">${s.prov?'–':i+1}</td><td><div class="title"><a href="#" data-act="open" data-id="${esc(g.id)}">${esc(gname(g))}</a></div>${s.prov?'<div class="tags"><span class="tag warn">vorläufig · Koop-Fun fehlt</span></div>':''}</td>
     <td><div class="tot" style="color:var(--violet)">${s.prov?'~':''}${f1(s.v)}</div><div class="tbar"><i style="width:${s.v}%;background:var(--violet)"></i></div></td>
     <td class="c">${sel(g.id,'koopfun',k.fun,'Koop-Fun für '+esc(gname(g)))}</td><td class="c">${sel(g.id,'koopdesign',k.design,'Koop-Design für '+esc(gname(g)))}</td><td class="c"><span class="cell" style="background:${heat(g.chris.g)}">${g.chris.g??'–'}</span></td>
     <td class="n">${g._rank?`Platz ${g._rank}`:'vorläufig'}</td><td class="small" style="min-width:200px">${esc(k.notiz||'')}</td></tr>`;};
-  $('#main').innerHTML=`
-  <div class="card dhead"><div class="big" style="color:var(--violet)">${done.length}<small>KOOP-SPIELE GERANKT</small></div><div><h2>Koop mit ${CFG.meta.koopPartner}</h2><div class="small">${esc(CFG.modell.koop.regel)} Ein Spiel kommt hierher, wenn du im Report unter „Bearbeiten“ Online-Koop wählst.</div></div>
-    <div class="dstats"><div class="dstat"><div class="l">Koop-Fun</div><div class="v">${w.koopFun} %</div></div><div class="dstat"><div class="l">Koop-Design</div><div class="v">${w.koopDesign} %</div></div><div class="dstat"><div class="l">Gameplay</div><div class="v">${w.gameplay} %</div></div></div></div>
-  <div class="scroll mt"><table><thead><tr><th>Platz</th><th>Spiel</th><th>Koop-Wertung</th><th class="c">Koop-Fun<div style="text-transform:none;letter-spacing:0;font-weight:400">Chris &amp; ${CFG.meta.koopPartner}</div></th><th class="c">Koop-Design<div style="text-transform:none;letter-spacing:0;font-weight:400">wie gut zu zweit</div></th><th class="c">Gameplay</th><th class="n">Solo</th><th>Notiz</th></tr></thead><tbody>${done.map(row).join('')}${pv.map(row).join('')||''}${!on.length?'<tr><td colspan="8" class="small">Noch kein Spiel mit Online-Koop markiert.</td></tr>':''}</tbody></table></div>
+  return `<div class="scroll mt"><table><thead><tr><th>Platz</th><th>Spiel</th><th>Koop-Wertung</th><th class="c">Koop-Fun<div style="text-transform:none;letter-spacing:0;font-weight:400">Chris &amp; ${CFG.meta.koopPartner}</div></th><th class="c">Koop-Design<div style="text-transform:none;letter-spacing:0;font-weight:400">wie gut zu zweit</div></th><th class="c">Gameplay</th><th class="n">Solo</th><th>Notiz</th></tr></thead><tbody>${done.map(row).join('')}${pv.map(row).join('')||''}${!on.length?'<tr><td colspan="8" class="small">Noch kein Spiel mit Online-Koop markiert. Im Report unter „Bearbeiten“ Online-Koop wählen.</td></tr>':''}</tbody></table></div>
   <div class="grid g2e mt"><div class="card"><h2>Zählt nicht</h2><p class="sub">Koop vorhanden, aber nur lokal.</p>${lokal.map(g=>`<div class="ins"><div><b>${esc(gname(g))}</b><div class="small">${esc(g.koop.notiz||'')}</div></div></div>`).join('')||'<p class="small">keins</p>'}</div>
   <div class="card"><h2>So wird gerechnet</h2><p class="sub" style="margin:0">Koop-Wertung = ${w.koopFun} % Koop-Fun + ${w.koopDesign} % Koop-Design + ${w.gameplay} % Gameplay, jeweils von 20 Punkten auf 100 hochgerechnet. Koop-Design beschreibt, wie gut das Spiel zu zweit funktioniert (Sitzungslänge, Rollen, Wartezeiten). Ohne Koop-Fun bleibt das Spiel vorläufig.</p></div></div>`;}
+function koopLernKarte(){const L=koopLernStand(),z=(S)=>Object.entries(S.r).filter(([t])=>S.schlecht.has(t)).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="tag" style="border-color:var(--red);color:var(--red)">${esc(t)} ${n}</span>`).join('')||'<span class="small">noch nichts</span>';
+  const n=[...(state.koopEnt||new Map()).values()].filter(e=>e.status==='abgelehnt');const cnt=w=>n.filter(e=>e.wer===w).length;
+  return `<div class="grid g2e mt"><div class="card"><h2>Gelernt aus euren Absagen</h2><p class="sub">${n.length} Absagen (${esc(CFG.meta.koopPartner)} ${cnt('ramona')}, du ${cnt('chris')}, beide ${cnt('beide')}). Ein Tag zählt als störend ab 2 Punkten (angetippter Tag oder Grund 2, sonst 1), solange Vorgemerktes nicht dagegen spricht.</p>
+    <div class="small" style="margin-top:6px"><b>${esc(CFG.meta.koopPartner)}:</b></div><div class="tags">${z(L.ramona)}</div><div class="small" style="margin-top:6px"><b>Du:</b></div><div class="tags">${z(L.chris)}</div></div>
+    <div class="card"><h2>So wird gerechnet</h2><p class="sub" style="margin:0">Koop-Tipp = 45 % „Für ${esc(CFG.meta.koopPartner)}“ + 30 % „Für dich“ + 25 % Hype. „Für ${esc(CFG.meta.koopPartner)}“ startet bei 60 und folgt euren Koop-Kriterien: Plus für Runs mit Builds, Action mit Beute, Ballern, Zombie-Action, Verteidigen, volle Controller-Unterstützung; Minus für Horror, PvP, Survival, Basisbau als Selbstzweck, Party und Kochen, Pixel-Optik, 2D-Plattformer, Puzzle, schwere Souls-likes, Steam unter 70 % und Gelerntes aus Absagen. „Für dich“ ist dein Passt-Wert plus Gelerntes aus Absagen mit „Mir“. Nur Online-Koop laut Steam, nur Spiele, die noch nicht in deinem Ranking stehen.</p></div></div>`;}
+function renderKoop(){compute();const F=state.koopF;if(!state.koopEnt)koopEntLaden();
+  const kandidaten=()=>{if(!state.fcObjs)return [];const inListe=new Set(D.spiele.filter(g=>g.steam&&g.steam.appid).map(g=>Number(g.steam.appid)));const FE=state.fcEnt||new Map();
+    return state.fcObjs.filter(o=>o.fc.koop==='online'&&!inListe.has(o.fc.appid)&&!(FE.get(o.fc.appid)&&FE.get(o.fc.appid).status==='abgelehnt'&&!o.fc.quellen.includes('wunsch')));};
+  if(SERVER&&!state.fcDaten&&!state.fcLaedt&&!state.fcFehler)fcLaden(false);
+  const alle=kandidaten();state.koopCtrlBekannt=alle.some(o=>o.fc.controller!==undefined&&o.fc.controller!==null);
+  const st=o=>(koopStatus(o)||{}).status;
+  const bereiche={wunsch:o=>!st(o)&&o.fc.quellen.includes('wunsch'),forecast:o=>!st(o)&&!o.fc.quellen.includes('wunsch'),vorgemerkt:o=>st(o)==='vorgemerkt',abgehakt:o=>st(o)==='abgehakt',abgelehnt:o=>st(o)==='abgelehnt'};
+  const zahl=b=>alle.filter(bereiche[b]).length,gerankt=aktiv().filter(g=>g.koop&&g.koop.modus==='online').length;
+  const kopf=`<div class="card dhead"><div class="big" style="color:var(--violet)">${zahl('vorgemerkt')}<small>VORGEMERKT</small></div><div><h2>Koop mit ${esc(CFG.meta.koopPartner)}</h2>
+    <div class="small">Online-Koop-Spiele aus deiner Steam-Wishlist und dem Game Forecast, bewertet für ${esc(CFG.meta.koopPartner)} und dich. Vormerken für den nächsten Abend, ablehnen mit Gründen und für wen, damit die Liste dazulernt.${state.fcLaedt?' · <b>lädt Steam-Daten …</b>':''}${state.fcFehler?' · Steam nicht erreichbar':''}</div>
+    <div class="chips" style="margin-top:8px"><span class="l">Bereich</span>${[['wunsch','★ Wishlist-Koop'],['forecast','🔮 Forecast-Koop'],['vorgemerkt','Vorgemerkt'],['gerankt','Gerankt'],['abgehakt','Abgehakt'],['abgelehnt','Abgelehnt']].map(([k,t])=>fchip('koopF','fset','bereich',k,`${t} <span class="small">${k==='gerankt'?gerankt:zahl(k)}</span>`,F.bereich===k)).join('')}</div>
+    ${F.bereich==='gerankt'?'':`<div class="chips" style="margin-top:6px"><span class="l">Release</span>${[['alle','alle'],['erschienen','erschienen'],['kommend','kommt noch']].map(([k,t])=>fchip('koopF','fset','zeit',k,t,F.zeit===k)).join('')}${fchip('koopF','fbool','ctrl','1','🎮 Nur mit Controller',F.ctrl,'Nur Spiele mit voller Controller-Unterstützung laut Steam')}</div>
+    <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Koop-Tipp'],['ramona','Für '+CFG.meta.koopPartner],['chris','Für dich'],['hype','Hype'],['datum','Release']].map(([k,t])=>fchip('koopF','fset','sort',k,esc(t),F.sort===k)).join('')}</div>`}</div></div>`;
+  if(F.bereich==='gerankt'){$('#main').innerHTML=kopf+koopGerankt();return;}
+  if(!SERVER){$('#main').innerHTML=kopf+'<div class="card mt"><p class="sub">Wishlist- und Forecast-Koop kommen von deinem Server und laufen nur unter game-rankings.duckdns.org.</p></div>';return;}
+  const sorts={tipp:o=>koopTipp(o),ramona:o=>ramonaFit(o).v,chris:o=>chrisKoopFit(o).v,hype:o=>hypeVon(o),datum:o=>o.fc.release?(o.fc.kommend?-o.fc.release:o.fc.release-9e9):-9e12};
+  const list=alle.filter(bereiche[F.bereich]).filter(o=>(F.zeit==='alle'||(F.zeit==='kommend'?o.fc.kommend:!o.fc.kommend))&&(!F.ctrl||o.fc.controller==='voll')).sort((a,b)=>sorts[F.sort](b)-sorts[F.sort](a));
+  const sicht=list.slice(0,F.n),leer=`<p class="small">${!state.fcDaten?'Hole die Spiele von Steam …':F.bereich==='wunsch'&&!D.profil.steamId?'Trag im Game Forecast dein Steam-Profil ein, dann kommen hier die Koop-Spiele deiner Wishlist.':'Gerade kein Spiel in diesem Bereich.'}</p>`;
+  const abl=o=>state.koopAblehnen===o.fc.appid;
+  const karten=`<div class="mlist mt">${sicht.map(o=>{const s=o.fc,p=pct(o.steam),t=koopTipp(o),r=ramonaFit(o);return `<div class="mcard fckarte"><div class="mcv">${coverHtml(o,false)}</div>
+    <div class="mbody"><div class="mname">${nameLink(o)}</div><div class="small">${esc(relText(s))}${p!=null?` · ${f0(p)} % Steam`:''}</div><div class="tags">${koopTags(o)}</div></div>
+    <div class="mright"${tipAttr(koopTipTxt(o))}><div class="mbig" style="color:${passFarbe(t)}">${t}</div><div class="small">${esc(CFG.meta.koopPartner)} ${r.v}</div></div>
+    <div class="mfuss">${koopWarum(o)}<div class="acts mact">${koopKnoepfe(o,F.bereich)}</div></div></div>${abl(o)?`<div class="mcard ablehnen">${koopAblehnInhalt(o)}</div>`:''}`;}).join('')||leer}</div>`;
+  const tabelle=`<div class="scroll mt"><table><thead><tr><th></th><th>Spiel</th><th>Koop-Tipp</th><th>Warum</th><th class="n">Steam</th><th>Release</th><th></th></tr></thead><tbody>
+    ${sicht.map(o=>{const s=o.fc,p=pct(o.steam);return `<tr><td class="cv">${coverHtml(o,false)}</td><td>${nameLink(o)}<div class="tags">${koopTags(o)}</div>${s.kurz?`<div class="small" style="max-width:420px;margin-top:4px">${esc(s.kurz)}</div>`:''}</td>
+      <td>${ramonaCell(o)}</td><td style="max-width:320px">${koopWarum(o)}</td><td class="n">${p!=null?f0(p)+' %':'–'}<div class="small">${fi(nrev(o.steam))}</div></td><td class="small" style="white-space:nowrap">${esc(relText(s))}</td>
+      <td><div class="acts" style="flex-direction:column;align-items:stretch;gap:6px">${koopKnoepfe(o,F.bereich)}</div></td></tr>${abl(o)?`<tr class="ablehnen"><td></td><td colspan="6">${koopAblehnInhalt(o)}</td></tr>`:''}`;}).join('')||`<tr><td colspan="7">${leer}</td></tr>`}</tbody></table></div>`;
+  $('#main').innerHTML=kopf+(MOBIL()?karten:tabelle)+mehrKnopf('koopF',F.n,list.length)+koopLernKarte();}
 
 /* ============================ STEAM ============================ */
 function scatter(pts){const W=600,H=380,m={l:44,r:14,t:12,b:38},x0=40,x1=100,y0=30,y1=100;
@@ -1406,6 +1558,7 @@ async function steamAktualisieren(id,still){const g=game(id);if(!g||!g.steam||!g
 async function alleSteam(){const l=aktiv().filter(g=>g.steam&&g.steam.appid);let ok=0;
   for(const [i,g] of l.entries()){state.busy._steam=`${i+1} / ${l.length}`;const b=$('#steamAlle');if(b)b.textContent=`Aktualisiere ${i+1} / ${l.length} …`;
     if(await steamAktualisieren(g.id,true))ok++;await sleep(900);}
+  if(ok&&DB&&!READONLY){try{await withRetry(()=>DB.doc('meta/steamstand').set({stand:new Date().toISOString(),ok,gesamt:l.length}));D.stand=new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});$('#stand').textContent=D.stand;}catch(e){}}
   delete state.busy._steam;toast(`Steam-Daten für ${ok} von ${l.length} Spielen aktualisiert`);render();}
 
 /* ============================ NEUES SPIEL ============================ */
@@ -1508,6 +1661,17 @@ document.addEventListener('click',e=>{const a0=e.target.closest('a[href^="https:
     const teile=[...W.gruende,...[...W.tags].map(t=>'liegt an '+t)];if(eigen)teile.push(eigen);
     fcEntscheiden(Number(v),'abgelehnt',teile.join(' · ').slice(0,300),W);}
   else if(a==='fczurueck'){fcZurueck(Number(v));}
+  else if(a==='lernneu'){lernNeu();}
+  else if(a==='koopvormerken'){koopEntscheiden(Number(v),'vorgemerkt');}
+  else if(a==='koopabhaken'){koopEntscheiden(Number(v),'abgehakt');}
+  else if(a==='koopzurueck'){if(k==='vorwissen')koopEntscheiden(Number(v),'offen');else koopZurueck(Number(v));}
+  else if(a==='koopablehnen'){state.koopAblehnen=Number(v);state.koopAblehnenText='';state.koopWahl=null;render();const i=$('#koopGrund');if(i)i.focus();}
+  else if(a==='koopablehnweg'){state.koopAblehnen=null;render();}
+  else if(a==='koopwer'||a==='koopgrund'||a==='kooptag'){const W=koopWahl();const i=$('#koopGrund');if(i)state.koopAblehnenText=i.value;
+    if(a==='koopwer')W.wer=k;else{const set=a==='koopgrund'?W.gruende:W.tags;if(set.has(k))set.delete(k);else set.add(k);}render();}
+  else if(a==='koopablehnok'){const i=$('#koopGrund'),W=koopWahl(),eigen=i?i.value.trim().slice(0,300):'';
+    const teile=[...W.gruende,...[...W.tags].map(t=>'liegt an '+t)];if(eigen)teile.push(eigen);
+    koopEntscheiden(Number(v),'abgelehnt',{wer:W.wer,gruende:[...W.gruende],stoerTags:[...W.tags],grund:teile.join(' · ').slice(0,300)});}
   else if(a==='fcabhaken'){fcEntscheiden(Number(v),'abgehakt','');}
   else if(a==='fcadd'){el.disabled=true;el.textContent='Lege an …';fcAufListe(Number(v));}
   else if(a==='keyeins'){const o=game(id)||(state.fcObjs||[]).find(x=>x.id===id);if(o){keyHolen(o,false).then(render);render();}}
@@ -1598,6 +1762,7 @@ async function boot(){
     clearTimeout(slow);
     const have=new Map(gs.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
     if(prof.exists){const p=JSON.parse(JSON.stringify(prof.data()));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),p);}
+    profilNachziehen();
     D.log=lg.docs.map(d=>d.data());
     const sv=sy.exists?sy.data():null;
     if(file&&(!sv||String(sv.version)<String(file.version))){
@@ -1613,8 +1778,32 @@ async function boot(){
   }catch(e){clearTimeout(slow);setSave('Fehler beim Laden');
     $('#banner').innerHTML=`<p class="banner">Die gespeicherten Daten konnten nicht geladen werden (${esc(e&&e.code||e&&e.message||e)}). Lade die Seite später neu.</p>`;
     if(file){D.spiele=file.spiele;D.stand=file.stand;}READONLY=true;}
+  /* Server frischt die Steam-Daten der Rankingspiele täglich auf (meta/steamstand, Chris 08.12.); oben steht dann dieses Datum */
+  if(DB){try{const m=await DB.doc('meta/steamstand').get();if(m.exists&&m.data().stand)D.stand=new Date(m.data().stand).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});}catch(e){}}
   booted=true;$('#stand').textContent=D.stand;render();sprungAusAdresse();}
 renderTabs();boot();
+
+/* Zahlen-Auswahl (Chris 08.12.: „die Dropdowns hängen zum Teil, bei 1–20 geht's auch nur bis 7 runter“): Auf dem PC
+   öffnet jedes Zahlen-Dropdown (Werte 1–20, Finished-Bonus, Koop-Fun …) statt der nativen Liste ein Raster mit allen
+   Werten auf einen Blick. Die Auswahl setzt den Wert des Selects und löst dasselbe change-Ereignis aus, Speichern läuft
+   also unverändert. Tastatur und Handy behalten die native Auswahl. */
+let zahlWahlEl=null;
+const istZahlSelect=s=>s.options.length>6&&[...s.options].every(o=>/^(–\s*)?(offen)?(\s*–)?$|^\d+([.,]\d+)?$/.test(o.text.trim()));
+function zahlWahlLage(){const d=zahlWahlEl;if(!d)return;const sel=d._sel;if(!sel.isConnected){zahlWahlZu();return;}const r=sel.getBoundingClientRect();
+  if(r.bottom<0||r.top>innerHeight){zahlWahlZu();return;}const h=d.offsetHeight,w=d.offsetWidth,unten=r.bottom+6+h<=innerHeight;
+  d.style.top=(unten?r.bottom+6:Math.max(6,r.top-6-h))+'px';d.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left))+'px';}
+function zahlWahlZu(){if(zahlWahlEl){zahlWahlEl.remove();zahlWahlEl=null;}}
+function zahlWahlAuf(sel){zahlWahlZu();const opts=[...sel.options],r=sel.getBoundingClientRect(),zahlen=opts.filter(o=>/\d/.test(o.text)).length;
+  const d=document.createElement('div');d.className='zahlwahl';d.setAttribute('role','listbox');d.style.gridTemplateColumns=`repeat(${zahlen>12?5:4},auto)`;
+  d.innerHTML=opts.map((o,i)=>`<button type="button" role="option" data-i="${i}" class="${o.selected?'an':''}${/\d/.test(o.text)?'':' leer'}">${esc(o.text.replace(/–/g,'').trim()||'offen')}</button>`).join('');
+  document.body.appendChild(d);d._sel=sel;zahlWahlEl=d;zahlWahlLage();
+  d.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;sel.selectedIndex=Number(b.dataset.i);sel.dispatchEvent(new Event('change',{bubbles:true}));zahlWahlZu();});}
+document.addEventListener('mousedown',e=>{if(zahlWahlEl&&e.target.closest('.zahlwahl'))return;
+  const s=e.target.closest&&e.target.closest('select');
+  if(s&&e.button===0&&matchMedia('(pointer:fine)').matches&&istZahlSelect(s)){e.preventDefault();const offen=zahlWahlEl&&zahlWahlEl._sel===s;zahlWahlZu();if(!offen){s.focus({preventScroll:true});zahlWahlAuf(s);}return;}
+  zahlWahlZu();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')zahlWahlZu();});
+addEventListener('scroll',()=>zahlWahlLage(),true);addEventListener('resize',zahlWahlZu);
 </script>
 </body>
 </html>

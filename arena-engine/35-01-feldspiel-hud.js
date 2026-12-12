@@ -61,8 +61,7 @@
   // genau diesem Moment schon zeigt (Abschnitt 3.5: "Wiederholung derselben Zahl, kein
   // Ersatz fuer .scoreline") -- eine einzige Fuellfunktion fuer alle vier Chassis statt
   // vier eigener, weil die zugrundeliegenden Elemente bei allen vieren dieselben sind.
-  // Sichtbar nur waehrend des laufenden Spiels: weder waehrend des Einlaufs (die
-  // #einlauf-Vollflaeche deckt den Bug ohnehin ab) noch nach Spielende.
+  // Ausgeblendet nach Spielende (ausser im Endstand-Nachlauf) und im Pod.
   //
   // Q1-ERWEITERUNG (27.09.): Feldspiel bekommt zusaetzlich eine zweite Zeile unter Score/Uhr
   // (Periode+Restzeit abwaerts, Ballbesitz/PP/SOG, s. feldspielKontextZusatz oben) sowie die
@@ -111,13 +110,12 @@
   function aktualisiereBbug(){
     const bug=document.getElementById("bbug");
     if(!bug)return;
-    const einlauf=document.getElementById("einlauf");
     // ENDSTAND-NACHLAUF (2.6): waehrend der 3,5 s zwischen Schlusspfiff und Endstand-Overlay
     // bleibt der Bug mit dem Endstand stehen -- sonst verschwaende der Score im Moment des
     // Pfiffs und der Nachlauf zeigte eine Szene ohne Ergebnis.
     // POD (02.11.): der Bug kennt nur Heim/Gast — im Vier-Team-FFA uebernimmt die Tafel auf der
     // Leinwand (zeichneBfPodTafel) Namen, Stand und Uhr.
-    bug.hidden=!!(einlauf&&!einlauf.hidden)||(!!done&&!endstandNachlauf)||bfPodAktiv();
+    bug.hidden=(!!done&&!endstandNachlauf)||bfPodAktiv();
     if(bahnPodAnzeigeAktiv())bug.hidden=true; // Bahn-Pod: dieselbe Rolle hat zeichneBahnPodTafel
     if(bug.hidden){
       // B2: das Lauf-Band haengt lose neben #bbug (eigenes Overlay-Element, s.o.) und
@@ -151,7 +149,7 @@
     };
     const bl=document.getElementById("bbugL"),br=document.getElementById("bbugR"),
       mitte=document.getElementById("bbugMitte");
-    // C2: Wappen vor dem Namen, wie im Einlauf -- bbugWappenHtml() cached das Ergebnis
+    // C2: Wappen vor dem Namen -- bbugWappenHtml() cached das Ergebnis
     // selbst (s. dort), aktualisiereBbug() ruft es trotz des 60x/Sekunde-Takts hier also
     // unbesorgt bei jedem Tick auf.
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1, Zone A): der Teamstand steht in der Einheit des

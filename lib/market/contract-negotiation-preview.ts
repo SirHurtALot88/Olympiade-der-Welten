@@ -37,6 +37,7 @@ import { getTransfermarktScoutingRecruitmentBonus } from "@/lib/market/transferm
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { loadPlayerFormulaSources } from "@/lib/player-formulas/formula-source-loader";
 import { getCanonicalSeasonLabelAtOffset } from "@/lib/season/season-label";
+import { pronomen } from "@/lib/text/pronomen";
 import { restlaufzeitInSaisons, vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 
@@ -731,8 +732,8 @@ export function buildPlayerContractPreference(
     scoreAdjustment -= lengthPreference === "long" ? 8 : 6;
     warnings.push(
       lengthPreference === "long"
-        ? "Er will lange Sicherheit — ein kurzer Vertrag kostet Vertrauen und Gehalt."
-        : "Er will flexibel bleiben — ein langer Vertrag kostet Aufschlag.",
+        ? `${pronomen(player).Er} will lange Sicherheit — ein kurzer Vertrag kostet Vertrauen und Gehalt.`
+        : `${pronomen(player).Er} will flexibel bleiben — ein langer Vertrag kostet Aufschlag.`,
     );
   }
   if (!shapeMatches) {
@@ -1155,7 +1156,7 @@ export function recommendContractOfferForPlayer(input: {
     const annehmbar = naechsteAnnehmbareLaufzeit(input.laufzeitFenster, vorher);
     if (annehmbar != null && annehmbar !== vorher) {
       contractLength = annehmbar;
-      reasons.push(`Laufzeit-Forderung: er will mindestens ${input.laufzeitFenster.mindest} Saisons, Angebot ${annehmbar}.`);
+      reasons.push(`Laufzeit-Forderung: ${pronomen(input.player).er} will mindestens ${input.laufzeitFenster.mindest} Saisons, Angebot ${annehmbar}.`);
     }
   }
 
@@ -1908,6 +1909,7 @@ function calculateNegotiationChances(input: {
 }
 
 export function buildContractNegotiationPreview(input: NegotiationPreviewInput): ContractNegotiationPreview {
+  const pr = pronomen(input.player);
   const reasons: string[] = [];
   const warnings: string[] = [];
   const blockingReasons: string[] = [];
@@ -2176,11 +2178,11 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       points: BASE_INTEREST_ANCHOR + stammplatzPunkte + kaderplatzPunkte,
       reason:
         stammplatzPunkte >= 2
-          ? "Er waere bei euch sofort gesetzt — das macht den Wechsel attraktiv."
+          ? `${pr.Er} waere bei euch sofort gesetzt — das macht den Wechsel attraktiv.`
           : stammplatzPunkte <= -2
-            ? "Er saehe sich bei euch hinter dem halben Kader — wenig Aussicht auf Spielzeit."
+            ? `${pr.Er} saehe sich bei euch hinter dem halben Kader — wenig Aussicht auf Spielzeit.`
             : freiePlaetze === 0
-              ? "Euer Kader ist voll; Spielzeit waere fuer ihn unsicher."
+              ? `Euer Kader ist voll; Spielzeit waere fuer ${pr.ihn} unsicher.`
               : "Spieler ist grundsaetzlich offen fuer ein Angebot.",
     });
 
@@ -2326,7 +2328,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           points: -3,
           reason: "Ambitionierter Spieler sieht wenig sportliche Perspektive im Projekt.",
         });
-        warnings.push("Ehrgeiziger Spieler: ein schwaches Projekt macht ihn kritischer.");
+        warnings.push(`Ehrgeiziger Spieler: ein schwaches Projekt macht ${pr.ihn} kritischer.`);
       }
     }
 
@@ -2446,16 +2448,16 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
         label: "Trotz",
         category: "personality",
         multiplier: roundMoney(1 + priorSurcharge, 4),
-        reason: `Euer Lowball in dieser Verhandlung hat er persoenlich genommen: +${Math.round(priorSurcharge * 1000) / 10} % auf die Forderung, fuer den Rest dieser Verhandlung.`,
+        reason: `Euer Lowball in dieser Verhandlung hat ${pr.er} persoenlich genommen: +${Math.round(priorSurcharge * 1000) / 10} % auf die Forderung, fuer den Rest dieser Verhandlung.`,
       });
       reasons.push(
-        `Seine Forderung steht wegen eures frueheren Lowballs bei ${roundMoney(D, 2)} statt ${roundMoney(D0, 2)}.`,
+        `${pr.Sein("e")} Forderung steht wegen eures frueheren Lowballs bei ${roundMoney(D, 2)} statt ${roundMoney(D0, 2)}.`,
       );
     }
     if (surchargeFromOffer > priorSurcharge) {
       warnings.push("defiance_surcharge_pending");
       reasons.push(
-        `Wenn ihr DAS verhandelt, steigt seine Forderung auf ${roundMoney(D0 * (1 + pendingSurcharge), 2)} — mehr als ${Math.round((1 - insultRatio) * 100)} % unter der Forderung nimmt er persoenlich.`,
+        `Wenn ihr DAS verhandelt, steigt ${pr.sein("e")} Forderung auf ${roundMoney(D0 * (1 + pendingSurcharge), 2)} — mehr als ${Math.round((1 - insultRatio) * 100)} % unter der Forderung nimmt ${pr.er} persoenlich.`,
       );
     }
 
@@ -2473,7 +2475,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       // Vorschau, sobald "rejected_bad_experience" persistiert und priorBadExperience gesetzt ist.
       verdict = "reject_affront";
       warnings.push("retreat_after_counter_affront");
-      reasons.push("Ihr seid nach seinem Entgegenkommen mit einem niedrigeren Angebot zurueckgerudert — er bricht ab.");
+      reasons.push(`Ihr seid nach ${pr.sein("em")} Entgegenkommen mit einem niedrigeren Angebot zurueckgerudert — ${pr.er} bricht ab.`);
     } else if (laufzeitBewertung?.abgelehnt) {
       // LAUFZEIT-FORDERUNG (28.11.): mehr als eine Saison unter seiner Mindestlaufzeit — am Geld liegt es nicht, kein Betrag rettet das.
       // Er nennt seine Bedingung (Mindestlaufzeit, Wunschform) statt einer Zahl.
@@ -2490,7 +2492,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       // selbst ausgeloest hat, dasselbe Angebot in der naechsten Runde zum Vertrauensbruch
       // machen — zweimal bestraft fuer denselben Griff.
       verdict = "reject_lowball";
-      reasons.push("Angebot ist zu weit von der Forderung entfernt — er bricht die Verhandlung ab.");
+      reasons.push(`Angebot ist zu weit von der Forderung entfernt — ${pr.er} bricht die Verhandlung ab.`);
     } else if (r >= rFull) {
       verdict = "accept";
     } else if (r >= rMoney) {
@@ -2505,13 +2507,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           contractShape: contractPreference.shapePreference,
         };
       }
-      reasons.push("Beim Gehalt ist man sich einig — er verhandelt jetzt ueber Laufzeit/Form statt ueber Geld.");
+      reasons.push(`Beim Gehalt ist man sich einig — ${pr.er} verhandelt jetzt ueber Laufzeit/Form statt ueber Geld.`);
     } else if (r >= pride) {
       // Ueber Anspruch + Stolz-Kappe, aber unter der Geld-Schwelle: mehr Geld zu fordern waere
       // fuer ihn selbst unglaubwuerdig (er nennt nie mehr als D*P). Er sagt ehrlich ab, statt
       // eine Zahl zu nennen, die er selbst nicht vertreten kann.
       verdict = "reject_not_about_money";
-      reasons.push("Am Geld liegt es nicht — er will einfach nicht zu euch, unabhaengig vom Angebot.");
+      reasons.push(`Am Geld liegt es nicht — ${pr.er} will einfach nicht zu euch, unabhaengig vom Angebot.`);
     } else {
       const target = D * Math.min(rFull, pride);
       if (target - O < 0.02) {
@@ -2590,13 +2592,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
           // sinnvollen Gehaltsschritt gedrueckt — dann sagt er zu, statt um Cents zu feilschen.
           counterSalary = null;
           verdict = "accept";
-          reasons.push("Ihr seid ihm entgegengekommen — der Rest ist ihm zu klein, um noch zu verhandeln.");
+          reasons.push(`Ihr seid ${pr.ihm} entgegengekommen — der Rest ist ${pr.ihm} zu klein, um noch zu verhandeln.`);
         } else {
           verdict = "counter_money";
           reasons.push(
             concededFromLastCounter
-              ? `Ihr seid ihm entgegengekommen — er geht mit und senkt seine Forderung auf ${counterSalary}.`
-              : "Er verhandelt nach: ein hoeheres Gehalt als euer aktuelles Angebot.",
+              ? `Ihr seid ${pr.ihm} entgegengekommen — ${pr.er} geht mit und senkt ${pr.sein("e")} Forderung auf ${counterSalary}.`
+              : `${pr.Er} verhandelt nach: ein hoeheres Gehalt als euer aktuelles Angebot.`,
           );
         }
       }

@@ -253,3 +253,8 @@
 .rr .fund .nimm strong{color:var(--creme)}
 .rr .blatt .kf{font-size:calc(1.45 * var(--u));padding:calc(1.1 * var(--u)) calc(1.6 * var(--u));white-space:normal}
 @keyframes rr-auf{from{opacity:0;transform:translateY(1.6rem) scale(.96)}to{opacity:1;transform:none}}
+/* Lager-Vorschau: Item-Icons direkt (dieselben wie im Reiter Lager), keine Textkacheln */
+.rr .platz .ausr2-ico{width:calc(3.8 * var(--u));height:calc(3.8 * var(--u));border-radius:calc(.7 * var(--u))}
+.rr .platz .ausr2-ico img{width:calc(3 * var(--u));height:calc(3 * var(--u))}
+.rr .platz .ausr2-ico svg{width:calc(2.4 * var(--u));height:calc(2.4 * var(--u))}
+.rr .platz.voll .mat{font-size:calc(1.4 * var(--u))}

@@ -209,3 +209,15 @@
   .geb-p-geb__in { overflow-x: auto; }
 }
 .geb-stufenchips { display: inline-flex; gap: calc(var(--u) * .3); margin-left: calc(var(--u) * .6); vertical-align: middle; }
+
+/* BAUZEIT (07.12.): laufende Ausbauten, Baufortschritt, Bauzeit-Spalte der Stufenleiter */
+.geb-im-bau { color: var(--bc-gold); font-weight: 700; }
+.geb-bauband { display: inline-block; width: calc(var(--u) * 5.5); height: calc(var(--u) * .4); border-radius: calc(var(--u) * .2); background: rgba(255, 255, 255, .08); overflow: hidden; vertical-align: middle; margin-right: calc(var(--u) * .4); }
+.geb-bauband b { display: block; height: 100%; background: var(--bc-gold); }
+.geb-tab td small.geb-bauzeile { display: flex; align-items: center; margin-top: calc(var(--u) * .15); }
+.geb-karte .geb-bauband { display: block; width: 100%; margin: calc(var(--u) * .25) 0 0; }
+.geb-bau { display: grid; gap: calc(var(--u) * .4); background: rgba(240, 195, 90, .1); border: 1px solid var(--bc-gold); border-radius: calc(var(--u) * .4); padding: calc(var(--u) * .6) calc(var(--u) * .75); }
+.geb-bau h4 { margin: 0; font-size: calc(var(--u) * 1.05); color: var(--bc-gold); }
+.geb-bau .geb-bauband { display: block; width: 100%; height: calc(var(--u) * .55); margin: 0; }
+.geb-bau p { margin: 0; font-size: calc(var(--u) * .92); color: var(--bc-tinte); line-height: 1.3; }
+.geb-leiter--bau > button, .geb-leiter--bau .geb-leiter__kopf { grid-template-columns: calc(var(--u) * 2) minmax(0, 1fr) calc(var(--u) * 5.2) calc(var(--u) * 4) calc(var(--u) * 4.4); }

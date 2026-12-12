@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+   "neue_gruppe": false,
+   "jobs": [
+    "86fc34a4-25a7-4f27-b776-8c1abcff96fa"
+   ],
+   "generationen": 1.0,
+   "action_description": "a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls onto her back, a thin layer of white frost spreading over her armor and silver hair, her breath fogging, lies still",
+   "subject_description": "a female elf hunter with long silver-white hair, pointed ears, dark leather straps and bracers, a long bow and a quiver of arrows"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+   "neue_gruppe": false,
+   "jobs": [
+    "b6b6ba9f-6ec0-41dd-b664-5df0c12bc272"
+   ],
+   "generationen": 1.0,
+   "action_description": "a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls onto her back, a thin layer of white frost spreading over her armor and silver hair, her breath fogging, lies still",
+   "subject_description": "a female elf hunter with long silver-white hair, pointed ears, dark leather straps and bracers, a long bow and a quiver of arrows"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "8eadd6a4-19ee-4e5e-b3b4-aae45a1da28f",
+   "neue_gruppe": false,
+   "jobs": [
+    "f7780a1a-067a-41bb-8c87-cce80234cb9d"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: a gust of pale frost swirls around her, the bow slips from her hand, she sinks to her knees and falls forward away from the camera, face down, a thin layer of white frost spreading over her back and silver hair, lies still",
+   "subject_description": "a female elf hunter seen from directly behind: long silver-white hair down her back, a quiver of arrows and a long bow slung across her back, dark leather straps"
+  }
+ }
+}

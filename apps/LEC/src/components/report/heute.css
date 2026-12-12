@@ -1,5 +1,5 @@
 /* Seite „Heute“ (Morgenbericht), baut auf den bst-Klassen der Bestellseiten auf. */
-.bst.heute { max-width: 900px; }
+.bst.heute { max-width: 2300px; width: 100%; margin: 0 auto; }
 .bst.heute > * { min-width: 0; }
 .heute-form { display: grid; gap: 10px; font-size: 0.9rem; }
 .heute-form select { padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--ink); font: inherit; }

@@ -1,0 +1,225 @@
+[
+ {
+  "slug": "lumen-serene",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "88dd63b4-3e45-46a9-8927-48349c287586",
+  "frames": 16,
+  "jobs": [
+   "4145aec8-8a14-4916-83bd-421cce887a46"
+  ],
+  "guthaben_vorher": 3170.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her golden glow flares and she sinks, falls forward away from the camera, face down, her large cream wings spreading flat, a soft golden light pouring out and rising as golden motes while a few white feathers drift down, lies still",
+  "subjekt": "a dark-haired angel woman seen from directly behind: short dark hair, two large cream feathered wings spread behind her, a long white dress",
+  "pose": "standing with her back to the camera, wings folded behind her",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lady-mournvale",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e0f67e0d-245b-44a5-81c9-2fcc1a2c8474",
+  "frames": 16,
+  "jobs": [
+   "83418b64-c46d-4a39-8f63-909504ad340c"
+  ],
+  "guthaben_vorher": 3169.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her green brooch light flickers out, she sways, falls forward away from the camera, face down, a spreading puddle of thick black-red ichor under her dark green gown, thin dark vapor rising, lies still",
+  "subjekt": "a tall pale lady seen from directly behind: dark grey hair in a bun, a long dark green Victorian gown with puffed sleeves",
+  "pose": "standing with her back to the camera, hands at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "3029cacc-75dc-4a29-aa4c-2507a3f47285",
+  "frames": 16,
+  "jobs": [
+   "126933b1-2cc7-43ce-86fd-2fd79b8f69cf"
+  ],
+  "guthaben_vorher": 3168.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green arcane glow around him dies, his horned golden mask slips, he sinks forward away from the camera, his black robe collapsing flat as thin green arcane sparks and violet smoke rise from it, only the empty black robe and the red sash remaining, lies still",
+  "subjekt": "a hooded demon mage seen from directly behind: a black hood with two golden horns, a black robe with a red sash, hands folded",
+  "pose": "standing with his back to the camera, hands folded in front of him",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d617706e-9167-4358-b2c5-9197fb542540",
+  "frames": 16,
+  "jobs": [
+   "073214ca-6de0-4ac8-8095-3c3f0857be49"
+  ],
+  "guthaben_vorher": 3168.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green glow in her staff dies, she sinks forward away from the camera, her tangle of roots and moss withering, then collapses into a heap of dark roots from which pale glowing green mushrooms sprout and a soft green spore cloud drifts up, lies still",
+  "subjekt": "an undead druid seen from directly behind: long tangled dark brown hair like roots down her back, a ragged moss-green robe of roots and leaves",
+  "pose": "standing with her back to the camera, staff held at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+  "frames": 16,
+  "jobs": [
+   "1672f5d7-6d2d-44c7-9ffb-920d9cd69354"
+  ],
+  "guthaben_vorher": 3168.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light stalking stride, the dagger held low in her right hand, her hair swaying, then returns to the starting pose",
+  "subjekt": "an elf rogue woman seen from directly behind: long plain dark brown hair down her back, a dark leather top, dark trousers, a dagger in her right hand",
+  "pose": "standing with her back to the camera, the dagger held low at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+  "frames": 16,
+  "jobs": [
+   "7f84f643-4a58-4934-aa90-96954225e841"
+  ],
+  "guthaben_vorher": 3168.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: ducks low, then lunges upward in a quick dagger stab toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "an elf rogue woman seen from directly behind: long plain dark brown hair down her back, a dark leather top, dark trousers, a dagger in her right hand",
+  "pose": "standing with her back to the camera, the dagger held low at her side",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "corsair",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "east",
+  "gid": "45c76a7d-dc23-463d-9645-ff82d0fbf9d7",
+  "frames": 16,
+  "jobs": [
+   "b2f2230b-1983-43eb-b063-9b99ef7e51bc"
+  ],
+  "guthaben_vorher": 3166.04619942709,
+  "text": "raises her glowing blue hand and fires one compact blue energy pulse in a short burst close in front of her, her long ponytail swaying, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a female augmented spec ops mage in sleek dark armor with glowing cyan lights, a long black ponytail and a glowing blue orb in her hand, blue flames at her feet",
+  "pose": null,
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lucien-valecroft",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "east",
+  "gid": "f81440da-5376-4dcf-b829-027cb41d78cd",
+  "frames": 16,
+  "jobs": [
+   "9c1e28e0-3c60-4229-b678-6b1556a95c6c"
+  ],
+  "guthaben_vorher": 3166.04619942709,
+  "text": "lifts the wine glass, then sweeps his black cape open wide with a fast step forward and bares his fangs, a swirl of dark mist close around him, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a pale vampire lord with slicked black hair in a black high-collared cape, holding a wine glass in one hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "fa8c7243-a903-4c22-9a78-61621921942f",
+  "frames": 16,
+  "jobs": [
+   "9cf17aa9-4160-4923-9391-d18bf8258d90"
+  ],
+  "guthaben_vorher": 3166.04619942709,
+  "text": "walks forward with a calm wanderer's stride, his brown robe swaying, his empty hands swinging naturally, then returns to the starting pose",
+  "subjekt": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, hands empty",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "elum-kaa",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "east",
+  "gid": "371a74af-30c0-4dda-8ee4-66a5b6a6b6d7",
+  "frames": 16,
+  "jobs": [
+   "28d60f7c-7482-4b96-b211-64ad6bb88630"
+  ],
+  "guthaben_vorher": 3164.04619942709,
+  "text": "raises both open hands and a ring of green leaves and small vines swirls close around him, then he lowers his hands and the leaves settle, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a bearded dark-skinned man with long dreadlocks in a brown hooded wanderer's robe with green vines at his wrists, hands empty",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kento",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "east",
+  "gid": "a21759a1-a78d-4397-85c7-8f3892447ba5",
+  "frames": 16,
+  "jobs": [
+   "c1514bfe-bd0a-41ff-ac82-5ae1f432c614"
+  ],
+  "guthaben_vorher": 3162.04619942709,
+  "text": "creeps forward in a stealthy upright stride, the two thin blades held low at his sides, then returns to the starting pose. He stays upright the whole time.",
+  "subjekt": "a young ninja with short black hair, a black mask over his nose and mouth and black clothes, one thin curved blade in each hand",
+  "pose": null,
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kiti",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c271f85f-49e9-46e2-a1e8-de734abbdc0b",
+  "frames": 8,
+  "jobs": [],
+  "guthaben_vorher": 3159.04619942709,
+  "fehler": "HTTP 404 POST /characters/animations: {\"detail\":\"unknown animation_group_id for this character: c271f85f-49e9-46e2-a1e8-de734abbdc0b\"}",
+  "generations": 0.0
+ },
+ {
+  "slug": "darkblade",
+  "art": "angriff",
+  "name": "angriff2",
+  "richtung": "north",
+  "gid": "725b852b-0eb3-4e72-b5b6-e28abfe7caed",
+  "frames": 16,
+  "jobs": [],
+  "guthaben_vorher": 3158.04619942709,
+  "fehler": "HTTP 404 POST /characters/animations: {\"detail\":\"unknown animation_group_id for this character: 725b852b-0eb3-4e72-b5b6-e28abfe7caed\"}",
+  "generations": 0.0
+ },
+ {
+  "slug": "seraphel-luxori",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "eef1b7c2-a446-4a5c-91ec-dd43ade2b0c9",
+  "frames": 16,
+  "jobs": [],
+  "guthaben_vorher": 3158.04619942709,
+  "fehler": "HTTP 404 POST /characters/animations: {\"detail\":\"unknown animation_group_id for this character: eef1b7c2-a446-4a5c-91ec-dd43ade2b0c9\"}",
+  "generations": 0.0
+ }
+]
