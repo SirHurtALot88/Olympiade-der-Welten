@@ -57,3 +57,4 @@
 {"typ":"zuordnung","id":"toolu_01JUe1vK55mSUryHaGtPdKEH","t":1797103851060,"agent_id":"af5edd2f8047b346b"}
 {"typ":"zuordnung","id":"toolu_01VCiKrravB75dN1dHf2XT67","t":1797103851076,"agent_id":"a0f28a23b10433300"}
 {"typ":"zuordnung","id":"toolu_0157dHynRaZgm4KNZh7FTHER","t":1797103851081,"agent_id":"a4bb2f30e97956fa9"}
+{"typ":"ende","id":"toolu_0157dHynRaZgm4KNZh7FTHER","t":1797103979836,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"aeefe0e97a24f239b","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
