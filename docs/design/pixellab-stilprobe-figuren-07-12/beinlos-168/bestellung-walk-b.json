@@ -1,0 +1,235 @@
+{
+ "schritt": "walk-b",
+ "endpoint": "/characters/animations",
+ "body_ohne_bild": {
+  "character_id": "c2f6c696-9fde-4487-a13c-2db4e1133d86",
+  "mode": "pixminimax",
+  "frame_count": 12,
+  "action_description": "slithers forward on its tail",
+  "animation_name": "slithers forward on its tail",
+  "subject_description": "a deep-sea naga creature with a fish-man torso, two arms and one long coiled serpentine fish tail instead of legs, no legs, no feet, dark teal skin and pale cyan fins",
+  "directions": [
+   "south"
+  ]
+ },
+ "erwartet_generationen_hoechstens": 2,
+ "balance_vorher": 4560.41008651042,
+ "post_antwort": {
+  "background_job_ids": [
+   "cd965ec9-cdef-468d-b409-edef06d6aa6b"
+  ],
+  "directions": [
+   "south"
+  ],
+  "animation_group_id": "0958aa79-cdd6-4c5d-a34d-8ea42b32a026",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null,
+  "note": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   },
+   "id": "cd965ec9-cdef-468d-b409-edef06d6aa6b",
+   "status": "completed",
+   "created_at": "2026-12-07T10:05:49.930348+00:00",
+   "last_response": {
+    "seed": 1930519089,
+    "type": "done",
+    "action": "slithers forward on its tail",
+    "images": [
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 18120 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 17644 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 17544 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 17592 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 17148 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 17120 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16680 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16412 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16356 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16716 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16988 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16868 Zeichen>",
+      "height": 200
+     },
+     {
+      "type": "base64",
+      "width": 200,
+      "base64": "<base64 16600 Zeichen>",
+      "height": 200
+     }
+    ],
+    "status": "initializing",
+    "progress": 0.9637142857142856,
+    "direction": "south",
+    "frame_count": 13,
+    "animation_id": "134d6bab-7d6b-44cc-b38e-9a9e6810e8eb",
+    "character_id": "c2f6c696-9fde-4487-a13c-2db4e1133d86",
+    "storage_urls": {
+     "frames": [
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/0.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/1.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/2.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/3.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/4.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/5.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/6.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/7.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/8.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/9.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/10.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/11.png",
+      "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/12.png"
+     ]
+    },
+    "billing_usage": {
+     "usd": 0.0,
+     "type": "generations",
+     "generations": 1
+    },
+    "generation_id": "279f8a59-9d01-49ea-9e24-1b512f2aecfc",
+    "animation_name": "custom-slithers forward on its tail",
+    "queue_position": 0,
+    "target_palette": null,
+    "billing_charged": true,
+    "generation_model": "pixminimax",
+    "keep_first_frame": true,
+    "saved_to_storage": true,
+    "direction_prompts": null,
+    "animation_group_id": "0958aa79-cdd6-4c5d-a34d-8ea42b32a026",
+    "input_frames_digest": null,
+    "generation_started_at": "2026-12-07T10:06:16.653469+00:00",
+    "requested_frame_count": 12,
+    "estimated_wait_seconds": 0
+   }
+  }
+ ],
+ "usage_generations": [
+  1.0
+ ],
+ "character": {
+  "id": "c2f6c696-9fde-4487-a13c-2db4e1133d86",
+  "name": "Abyssalfin 168 Weg B (Referenz) 07.12.",
+  "state_name": "Idle",
+  "prompt": "Abyssalfin, a deep-sea naga creature: half fish-man, half sea serpent. It has NO legs and NO feet. Upper body: a lean dark torso with visible ribs, two long thin arms with clawed webbed hands, a smooth alien fish head with glowing blue eyes and long swept-back head fins. Long flowing translucent ribbon fins trail from the head, forearms and back. From the waist down the body is ONE single long thick serpentine fish tail with belly scales that lies coiled on the ground and ends in a wide translucent tail fin. It rests upright on its coiled tail like a cobra or naga and slithers, it never stands on feet. Very dark slate-blue and grey-teal skin, pale grey-blue fins. Pixel art game sprite.",
+  "size": {
+   "width": 168,
+   "height": 168
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T10:00:40.232312+00:00",
+  "updated_at": "2026-12-07T10:02:27.568956+00:00",
+  "animation_count": 1,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/south.png?t=1796637747",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/west.png?t=1796637747",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/east.png?t=1796637747",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/north.png?t=1796637747",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/south-east.png?t=1796637747",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/north-east.png?t=1796637747",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/north-west.png?t=1796637747",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/rotations/south-west.png?t=1796637747"
+  },
+  "style_settings": {
+   "generation_mode": "v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "673588c8-afae-420e-b57f-0ccd7f6738ab",
+  "skeletons": null,
+  "animations": [
+   {
+    "animation_type": "custom-slithers forward on its tail",
+    "display_name": "slithers forward on its tail",
+    "animation_group_id": "0958aa79-cdd6-4c5d-a34d-8ea42b32a026",
+    "directions": [
+     {
+      "direction": "south",
+      "frame_count": 13,
+      "frames": [
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/0.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/1.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/2.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/3.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/4.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/5.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/6.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/7.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/8.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/9.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/10.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/11.png?t=1796637997",
+       "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c2f6c696-9fde-4487-a13c-2db4e1133d86/animations/134d6bab-7d6b-44cc-b38e-9a9e6810e8eb/south/12.png?t=1796637997"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "balance_nachher": 4559.41008651042
+}

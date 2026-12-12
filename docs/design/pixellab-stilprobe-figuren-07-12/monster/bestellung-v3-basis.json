@@ -1,0 +1,104 @@
+{
+ "schritt": "basis",
+ "endpoint": "/create-character-v3",
+ "body_ohne_bild": {
+  "description": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character.",
+  "name": "Leviathan v3-Probe 07.12.",
+  "reference_image": {
+   "type": "base64",
+   "format": "png",
+   "base64": "<base64 31 Zeichen>"
+  },
+  "n_directions": 8,
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "view": "low top-down",
+  "template_id": "custom"
+ },
+ "erwartet_generationen_hoechstens": 1,
+ "balance_vorher": 4759.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "9884b130-b5ae-40f1-87ae-e2f665e9a3fa",
+  "character_id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 1.0
+   },
+   "id": "9884b130-b5ae-40f1-87ae-e2f665e9a3fa",
+   "status": "completed",
+   "created_at": "2026-12-07T09:01:19.593830+00:00",
+   "last_response": {
+    "status": "completed",
+    "character_id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+    "storage_urls": {
+     "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/east.png",
+     "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/west.png",
+     "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north.png",
+     "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south.png",
+     "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-east.png",
+     "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-west.png",
+     "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-east.png",
+     "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-west.png"
+    },
+    "billing_usage": {
+     "type": "generations",
+     "generations": 1.0
+    },
+    "character_name": "Leviathan v3-Probe 07.12.",
+    "directions_type": "8-directions",
+    "generation_mode": "v3",
+    "directions_count": 8,
+    "character_description": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character."
+   }
+  }
+ ],
+ "usage_generations": [
+  1.0
+ ],
+ "character": {
+  "id": "77a9c71f-230e-4d9a-beeb-accc870d7404",
+  "name": "Leviathan v3-Probe 07.12.",
+  "state_name": "Idle",
+  "prompt": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T09:01:19.657714+00:00",
+  "updated_at": "2026-12-07T09:02:09.973661+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south.png?t=1796634129",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/west.png?t=1796634129",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/east.png?t=1796634129",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north.png?t=1796634129",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-east.png?t=1796634129",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-east.png?t=1796634129",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/north-west.png?t=1796634129",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/77a9c71f-230e-4d9a-beeb-accc870d7404/rotations/south-west.png?t=1796634129"
+  },
+  "style_settings": {
+   "generation_mode": "v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "e6f93446-9a17-455e-a0fa-cc5330a25bef",
+  "skeletons": null,
+  "animations": []
+ },
+ "balance_nachher": 4758.41008651042
+}

@@ -1,0 +1,252 @@
+{
+ "stand": "2026-11-30",
+ "engine": "/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/engine-t1.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "faelle": {
+  "climbing": {
+   "disziplin": "climbing",
+   "art": "duell",
+   "beschr": "Canyon",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 48,
+     "wandMin": 48,
+     "wandMax": 48,
+     "s60S": 60,
+     "wand": [
+      48
+     ],
+     "s60": [
+      60,
+      58,
+      60
+     ]
+    },
+    "3": {
+     "wandS": 41,
+     "wandMin": 41,
+     "wandMax": 41,
+     "s60S": 78,
+     "wand": [
+      41
+     ],
+     "s60": [
+      78,
+      78,
+      78
+     ]
+    },
+    "4": {
+     "wandS": 35,
+     "wandMin": 35,
+     "wandMax": 35,
+     "s60S": 54,
+     "wand": [
+      35
+     ],
+     "s60": [
+      52,
+      54,
+      62
+     ]
+    },
+    "5": {
+     "wandS": 41,
+     "wandMin": 41,
+     "wandMax": 41,
+     "s60S": 82,
+     "wand": [
+      41
+     ],
+     "s60": [
+      80,
+      82,
+      82
+     ]
+    },
+    "6": {
+     "wandS": 37,
+     "wandMin": 37,
+     "wandMax": 37,
+     "s60S": 66,
+     "wand": [
+      37
+     ],
+     "s60": [
+      66,
+      66,
+      66
+     ]
+    }
+   }
+  },
+  "takeshi-pod": {
+   "disziplin": "takeshis-castle",
+   "art": "pod-bahn",
+   "beschr": "Vierer-Pod, langer Kurs",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 85,
+     "wandMin": 85,
+     "wandMax": 85,
+     "s60S": 86,
+     "wand": [
+      85
+     ],
+     "s60": [
+      86,
+      84,
+      100
+     ]
+    },
+    "3": {
+     "wandS": 97,
+     "wandMin": 97,
+     "wandMax": 97,
+     "s60S": 98,
+     "wand": [
+      97
+     ],
+     "s60": [
+      98,
+      92,
+      98
+     ]
+    },
+    "4": {
+     "wandS": 99,
+     "wandMin": 99,
+     "wandMax": 99,
+     "s60S": 96,
+     "wand": [
+      99
+     ],
+     "s60": [
+      100,
+      94,
+      96
+     ]
+    },
+    "5": {
+     "wandS": 96,
+     "wandMin": 96,
+     "wandMax": 96,
+     "s60S": 98,
+     "wand": [
+      96
+     ],
+     "s60": [
+      96,
+      98,
+      100
+     ]
+    },
+    "6": {
+     "wandS": 101,
+     "wandMin": 101,
+     "wandMax": 101,
+     "s60S": 96,
+     "wand": [
+      101
+     ],
+     "s60": [
+      102,
+      92,
+      96
+     ]
+    }
+   }
+  },
+  "takeshi-duell": {
+   "disziplin": "takeshis-castle",
+   "art": "duell",
+   "beschr": "Duell (Referenz)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 53,
+     "wandMin": 53,
+     "wandMax": 53,
+     "s60S": 54,
+     "wand": [
+      53
+     ],
+     "s60": [
+      54,
+      76,
+      54
+     ]
+    },
+    "3": {
+     "wandS": 71,
+     "wandMin": 71,
+     "wandMax": 71,
+     "s60S": 88,
+     "wand": [
+      71
+     ],
+     "s60": [
+      72,
+      96,
+      88
+     ]
+    },
+    "4": {
+     "wandS": 93,
+     "wandMin": 93,
+     "wandMax": 93,
+     "s60S": 94,
+     "wand": [
+      93
+     ],
+     "s60": [
+      94,
+      96,
+      90
+     ]
+    },
+    "5": {
+     "wandS": 86,
+     "wandMin": 86,
+     "wandMax": 86,
+     "s60S": 90,
+     "wand": [
+      86
+     ],
+     "s60": [
+      88,
+      90,
+      92
+     ]
+    },
+    "6": {
+     "wandS": 101,
+     "wandMin": 101,
+     "wandMax": 101,
+     "s60S": 100,
+     "wand": [
+      101
+     ],
+     "s60": [
+      102,
+      98,
+      100
+     ]
+    }
+   }
+  }
+ }
+}

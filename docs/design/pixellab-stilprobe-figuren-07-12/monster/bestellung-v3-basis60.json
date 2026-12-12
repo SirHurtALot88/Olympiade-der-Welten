@@ -1,0 +1,101 @@
+{
+ "schritt": "basis60",
+ "endpoint": "/create-character-v3",
+ "body_ohne_bild": {
+  "description": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character.",
+  "name": "Leviathan v3-Probe 60x60 07.12.",
+  "image_size": {
+   "width": 60,
+   "height": 60
+  },
+  "view": "low top-down",
+  "template_id": "custom"
+ },
+ "erwartet_generationen_hoechstens": 2,
+ "balance_vorher": 4747.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "d34166d4-f534-41b3-b7e8-a5e0297dedf6",
+  "character_id": "a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 2.0
+   },
+   "id": "d34166d4-f534-41b3-b7e8-a5e0297dedf6",
+   "status": "completed",
+   "created_at": "2026-12-07T09:05:41.851336+00:00",
+   "last_response": {
+    "status": "completed",
+    "character_id": "a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d",
+    "storage_urls": {
+     "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/east.png",
+     "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/west.png",
+     "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north.png",
+     "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south.png",
+     "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north-east.png",
+     "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north-west.png",
+     "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south-east.png",
+     "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south-west.png"
+    },
+    "billing_usage": {
+     "type": "generations",
+     "generations": 2.0
+    },
+    "character_name": "Leviathan v3-Probe 60x60 07.12.",
+    "directions_type": "8-directions",
+    "generation_mode": "pixen_v3",
+    "directions_count": 8,
+    "character_description": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character."
+   }
+  }
+ ],
+ "usage_generations": [
+  2.0
+ ],
+ "character": {
+  "id": "a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d",
+  "name": "Leviathan v3-Probe 60x60 07.12.",
+  "state_name": "Idle",
+  "prompt": "Leviathan, a Charger of race Dragon. NOT a human and NOT humanoid: a huge eastern sea serpent dragon with a long coiling dark blue-teal scaly serpentine body and golden belly scales, a golden flowing mane and spiky golden fins along its back, a fierce dragon head with open fanged jaws, glowing eyes and long whiskers, two clawed forelegs, large dark bat-like wings, and broken rusty iron chains hanging from its body. No clothes. Full body pixel art character.",
+  "size": {
+   "width": 60,
+   "height": 60
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T09:05:41.885866+00:00",
+  "updated_at": "2026-12-07T09:07:12.440602+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south.png?t=1796634432",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/west.png?t=1796634432",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/east.png?t=1796634432",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north.png?t=1796634432",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south-east.png?t=1796634432",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north-east.png?t=1796634432",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/north-west.png?t=1796634432",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a3c0e4f9-94e8-4c15-a2b6-1a1d068f364d/rotations/south-west.png?t=1796634432"
+  },
+  "style_settings": {
+   "detail": "medium detail",
+   "outline": "single color black outline",
+   "generation_mode": "pixen_v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "d778954d-791e-4b8a-accf-38f184d7061a",
+  "skeletons": null,
+  "animations": []
+ },
+ "balance_nachher": 4741.41008651042,
+ "hinweis": "Skript nach dem POST gestoppt (Chris zog die 60x60-Probe zurueck); Job und Figur per kostenlosem GET nachgetragen. Keine Animation auf dieser Figur bestellt."
+}

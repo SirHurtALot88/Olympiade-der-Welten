@@ -1,0 +1,219 @@
+{
+ "slug": "amber",
+ "spieler_id": "player-0780-amber",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Amber, a Rogue of race Human, archetype Pirate/Swashbuckler/Amazoness. A confident, powerful, cool, muscular tanned pirate warrior woman with a swaggering stance. Long wavy dark brown hair, strong toned arms and abs, black ink tattoos on her arms and a large butterfly tattoo on her stomach. She wears a black leather bikini top, short black denim shorts with a wide brown belt with pouches, black fingerless gloves and black boots, bare muscular midriff and bare strong legs, no shirt. She holds one single long black curved cutlass lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 42372 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/amber.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "8d984a62-e5c8-43af-bf0a-ad7c3c42177a",
+  "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+  "status": "processing"
+ },
+ "tag": "amber",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "8d984a62-e5c8-43af-bf0a-ad7c3c42177a",
+  "status": "completed",
+  "created_at": "2026-12-07T17:45:56.319849+00:00",
+  "last_response": {
+   "seed": 530768,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5128 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4676 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4080 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3968 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4612 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.6589285714285714,
+   "canvas_size": 80,
+   "character_id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Amber, a Rogue of race Human, archetype Pirate/Swashbuckler/Amazoness. A confident, powerful, cool, muscular tanned pirate warrior woman with a swaggering stance. Long wavy dark brown hair, strong toned arms and abs, black ink tattoos on her arms and a large butterfly tattoo on her stomach. She wears a black leather bikini top, short black denim shorts with a wide brown belt with pouches, black fingerless gloves and black boots, bare muscular midriff and bare strong legs, no shirt. She holds one single long black curved cutlass lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5128 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4676 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4080 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3968 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4612 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Amber, a Rogue of race Human, archetype Pirate/Swashbuckler/Amazoness. A confident, powerful, cool, muscular tanned pirate warrior woman with a swaggering stance. Long wavy dark brown hair, strong toned arms and abs, black ink tattoos on her arms and a large butterfly tattoo on her stomach. She wears a black leather bikini top, short black denim shorts with a wide brown belt with pouches, black fingerless gloves and black boots, bare muscular midriff and bare strong legs, no shirt. She holds one single long black curved cutlass lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:45:56.407741+00:00",
+   "original_image_n_colors": 4784,
+   "quantized_image_n_colors": 66
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "ba48d5d0-c5d6-4bc3-b586-5ff92f547058",
+  "name": "Amber, a Rogue of race Human, archetype Pirate/Swa...",
+  "state_name": "Idle",
+  "prompt": "Amber, a Rogue of race Human, archetype Pirate/Swashbuckler/Amazoness. A confident, powerful, cool, muscular tanned pirate warrior woman with a swaggering stance. Long wavy dark brown hair, strong toned arms and abs, black ink tattoos on her arms and a large butterfly tattoo on her stomach. She wears a black leather bikini top, short black denim shorts with a wide brown belt with pouches, black fingerless gloves and black boots, bare muscular midriff and bare strong legs, no shirt. She holds one single long black curved cutlass lowered in her right hand, the point toward the ground. No second weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:45:56.354311+00:00",
+  "updated_at": "2026-12-07T17:47:28.603237+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/south.png?t=1796665648",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/west.png?t=1796665648",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/east.png?t=1796665648",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/north.png?t=1796665648",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/south-east.png?t=1796665648",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/north-east.png?t=1796665648",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/north-west.png?t=1796665648",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ba48d5d0-c5d6-4bc3-b586-5ff92f547058/rotations/south-west.png?t=1796665648"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "amber"
+  ],
+  "group_id": "6c557898-9bdd-48b8-9a2f-0cef50daf2cd",
+  "skeletons": {}
+ },
+ "balance_nachher": 3361.04619942709
+}

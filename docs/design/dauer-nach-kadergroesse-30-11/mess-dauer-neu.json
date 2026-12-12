@@ -1,0 +1,195 @@
+{
+ "stand": "2026-11-30",
+ "engine": "public/mockups/battle-mode.engine.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  6
+ ],
+ "faelle": {
+  "showcase": {
+   "disziplin": "showcase",
+   "art": "duell",
+   "beschr": "Auftritt, drei Runden",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 88,
+     "wandMin": 88,
+     "wandMax": 88,
+     "s60S": 90,
+     "wand": [
+      88
+     ],
+     "s60": [
+      90,
+      90,
+      90
+     ]
+    },
+    "6": {
+     "wandS": 248,
+     "wandMin": 248,
+     "wandMax": 248,
+     "s60S": 250,
+     "wand": [
+      248
+     ],
+     "s60": [
+      250,
+      250,
+      250
+     ]
+    }
+   }
+  },
+  "speed-schach": {
+   "disziplin": "speed-schach",
+   "art": "duell",
+   "beschr": "Duell, drei Partien",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 74,
+     "wandMin": 74,
+     "wandMax": 74,
+     "s60S": 74,
+     "wand": [
+      74
+     ],
+     "s60": [
+      74,
+      74,
+      74
+     ]
+    },
+    "6": {
+     "wandS": 222,
+     "wandMin": 222,
+     "wandMax": 222,
+     "s60S": 222,
+     "wand": [
+      222
+     ],
+     "s60": [
+      222,
+      222,
+      222
+     ]
+    }
+   }
+  },
+  "eiskunstlauf": {
+   "disziplin": "eiskunstlauf",
+   "art": "duell",
+   "beschr": "Auftritt",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 92,
+     "wandMin": 92,
+     "wandMax": 92,
+     "s60S": 92,
+     "wand": [
+      92
+     ],
+     "s60": [
+      92,
+      92,
+      92
+     ]
+    },
+    "6": {
+     "wandS": 260,
+     "wandMin": 260,
+     "wandMax": 260,
+     "s60S": 260,
+     "wand": [
+      260
+     ],
+     "s60": [
+      260,
+      260,
+      260
+     ]
+    }
+   }
+  },
+  "fechten": {
+   "disziplin": "fechten",
+   "art": "duell",
+   "beschr": "Duell nach Bahnen",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 69,
+     "wandMin": 69,
+     "wandMax": 69,
+     "s60S": 70,
+     "wand": [
+      69
+     ],
+     "s60": [
+      70,
+      70,
+      70
+     ]
+    },
+    "6": {
+     "wandS": 199,
+     "wandMin": 199,
+     "wandMax": 199,
+     "s60S": 200,
+     "wand": [
+      199
+     ],
+     "s60": [
+      200,
+      200,
+      200
+     ]
+    }
+   }
+  },
+  "tennis": {
+   "disziplin": "tennis",
+   "art": "duell",
+   "beschr": "Duell",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 90,
+     "wandMin": 90,
+     "wandMax": 90,
+     "s60S": 90,
+     "wand": [
+      90
+     ],
+     "s60": [
+      90,
+      90,
+      90
+     ]
+    },
+    "6": {
+     "wandS": 235,
+     "wandMin": 235,
+     "wandMax": 235,
+     "s60S": 236,
+     "wand": [
+      235
+     ],
+     "s60": [
+      236,
+      236,
+      236
+     ]
+    }
+   }
+  }
+ }
+}

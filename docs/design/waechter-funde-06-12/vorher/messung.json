@@ -1,0 +1,214 @@
+{
+ "1920x1080": {
+  "home": [
+   {
+    "t": "Duell · 2 / 1 / 0 · Kulisse Oase · 1. Durchgang",
+    "sw": 191,
+    "cw": 187
+   },
+   {
+    "t": "Duell · 2 / 1 / 0 · Kulisse Speisewagen · 1. Durchgang",
+    "sw": 259,
+    "cw": 259
+   }
+  ],
+  "marketing": [
+   {
+    "t": "Spieler",
+    "sw": 204,
+    "cw": 204
+   },
+   {
+    "t": "1 · Reichweite",
+    "sw": 235,
+    "cw": 235
+   },
+   {
+    "t": "2 · Passung zu den Fans",
+    "sw": 298,
+    "cw": 298
+   },
+   {
+    "t": "Marketability ▾",
+    "sw": 101,
+    "cw": 62
+   },
+   {
+    "t": "Werbegeld",
+    "sw": 80,
+    "cw": 80
+   },
+   {
+    "t": "3 · Team-Anteil",
+    "sw": 235,
+    "cw": 235
+   },
+   {
+    "t": "ans Team",
+    "sw": 92,
+    "cw": 92
+   },
+   {
+    "t": "an ihn",
+    "sw": 112,
+    "cw": 112
+   }
+  ],
+  "depth": [
+   {
+    "t": "Blood Cook Brutta",
+    "sw": 71,
+    "cw": 69
+   }
+  ],
+  "transfers": [
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "+0,1",
+    "farbe": "rgb(98, 211, 148)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   }
+  ],
+  "ausTexte": [
+   "Konto und ShopRuhm & Truhen18Ruhm",
+   "Ruhm",
+   "Für 20 Ruhm öffnen",
+   "Für 45 Ruhm öffnen"
+  ],
+  "ruhm": [
+   {
+    "t": "+3",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "?",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "?",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "≥ 3",
+    "farbe": "rgb(240, 195, 90)"
+   }
+  ]
+ },
+ "2560x1440": {
+  "home": [
+   {
+    "t": "Duell · 2 / 1 / 0 · Kulisse Oase · 1. Durchgang",
+    "sw": 320,
+    "cw": 320
+   },
+   {
+    "t": "Duell · 2 / 1 / 0 · Kulisse Speisewagen · 1. Durchgang",
+    "sw": 392,
+    "cw": 392
+   }
+  ],
+  "marketing": [
+   {
+    "t": "Spieler",
+    "sw": 312,
+    "cw": 312
+   },
+   {
+    "t": "1 · Reichweite",
+    "sw": 360,
+    "cw": 360
+   },
+   {
+    "t": "2 · Passung zu den Fans",
+    "sw": 456,
+    "cw": 456
+   },
+   {
+    "t": "Marketability ▾",
+    "sw": 134,
+    "cw": 62
+   },
+   {
+    "t": "Werbegeld",
+    "sw": 90,
+    "cw": 80
+   },
+   {
+    "t": "3 · Team-Anteil",
+    "sw": 360,
+    "cw": 360
+   },
+   {
+    "t": "ans Team",
+    "sw": 92,
+    "cw": 92
+   },
+   {
+    "t": "an ihn",
+    "sw": 112,
+    "cw": 112
+   }
+  ],
+  "depth": [],
+  "transfers": [
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "+0,1",
+    "farbe": "rgb(98, 211, 148)",
+    "eltern": "rgb(238, 242, 248)"
+   },
+   {
+    "t": "±0,0",
+    "farbe": "rgb(122, 134, 156)",
+    "eltern": "rgb(238, 242, 248)"
+   }
+  ],
+  "ausTexte": [
+   "Konto und ShopRuhm & Truhen18Ruhm",
+   "Ruhm",
+   "Für 20 Ruhm öffnen",
+   "Für 45 Ruhm öffnen"
+  ],
+  "ruhm": [
+   {
+    "t": "+3",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "?",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "?",
+    "farbe": "rgb(102, 115, 138)"
+   },
+   {
+    "t": "≥ 3",
+    "farbe": "rgb(240, 195, 90)"
+   }
+  ]
+ }
+}

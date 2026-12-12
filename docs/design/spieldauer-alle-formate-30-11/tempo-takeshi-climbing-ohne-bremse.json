@@ -1,0 +1,50 @@
+{
+ "takeshis-castle": {
+  "welt": {
+   "lauf": 1.86,
+   "laufAnteil": 0.46,
+   "median": 1.13,
+   "mittel": 1.3,
+   "p95": 2.75,
+   "anteilBewegt": 0.85
+  },
+  "sicht": {
+   "lauf": 1.71,
+   "laufAnteil": 0.44,
+   "median": 1.04,
+   "mittel": 1.18,
+   "p95": 2.41,
+   "anteilBewegt": 0.84
+  },
+  "figuren": 12,
+  "ereignisseProMin": 29.6,
+  "fps": 60,
+  "proben": 1872,
+  "dauerS": null,
+  "fehler": 0
+ },
+ "climbing": {
+  "welt": {
+   "lauf": 0,
+   "laufAnteil": 0,
+   "median": 0,
+   "mittel": 0,
+   "p95": 0,
+   "anteilBewegt": 0
+  },
+  "sicht": {
+   "lauf": 0,
+   "laufAnteil": 0,
+   "median": 0,
+   "mittel": 0,
+   "p95": 0,
+   "anteilBewegt": 0
+  },
+  "figuren": 0,
+  "ereignisseProMin": 46.6,
+  "fps": 59,
+  "proben": 0,
+  "dauerS": 32,
+  "fehler": 0
+ }
+}

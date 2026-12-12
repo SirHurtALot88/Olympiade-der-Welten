@@ -1,0 +1,70 @@
+{
+ "viewport": "2560x1440",
+ "engineAlt": false,
+ "strecke": null,
+ "bilder": [
+  {
+   "name": "nachher-2560-t20-0.jpg",
+   "zeitpunkt": 0,
+   "rennT": 20.12,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.848,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 103.9298758529093,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:28"
+  },
+  {
+   "name": "nachher-2560-t20-1.jpg",
+   "zeitpunkt": 0,
+   "rennT": 20.2,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.851,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 104.01450922349089,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:28"
+  }
+ ],
+ "rennEndeSim": 49.69999999999846,
+ "wandzeitGesamtS": 65,
+ "ende": "nachher-2560-ende.jpg"
+}

@@ -1,0 +1,128 @@
+{
+ "character_id": "1ca21551-1179-4714-91c6-77419d71e2be",
+ "animationen": [
+  {
+   "art": "walk",
+   "gid": "44bebb88-cbff-4520-9b64-89de512f0d54",
+   "frames": 16,
+   "richtungen": [
+    "south",
+    "east"
+   ],
+   "jobs": [
+    "8cfdab8c-f2b0-41fb-bdd4-0c9c494f9008",
+    "38429ba3-5a03-4294-af12-6c8450cd908b"
+   ],
+   "text": "The petal dragon walks forward lightly on all four legs with a graceful steady stride, its translucent petal wings bobbing like blossoms in the wind, the leafy mane and long petal tail fluttering behind it, then returns to the starting pose",
+   "generations": 3.0,
+   "status": "completed"
+  },
+  {
+   "art": "angriff",
+   "gid": "d37f918c-3907-4d98-b47e-643f35087e42",
+   "frames": 16,
+   "richtungen": [
+    "south",
+    "east"
+   ],
+   "jobs": [
+    "d299e0ad-254d-456c-9d2b-65b7f4500d16",
+    "c4c458b5-9744-4140-a016-79f1fc0c91b0"
+   ],
+   "text": "The petal dragon plants its four legs, spreads its large petal wings wide and beats them forward once, unleashing a swirling storm of pale green and pink petals that sweeps at an enemy in front, the petals whirling close around it and staying in the picture, then folds its wings and returns to the starting pose",
+   "generations": 3.0,
+   "status": "completed"
+  },
+  {
+   "art": "treffer",
+   "gid": "3fe19515-de46-45e9-8248-26ab3ac857fe",
+   "frames": 8,
+   "richtungen": [
+    "south",
+    "east"
+   ],
+   "jobs": [
+    "d21548ba-09f2-4553-996b-97fef303a6c4",
+    "edc0a4d7-433d-4979-8a31-913d5eac6e28"
+   ],
+   "text": "The petal dragon recoils backward sharply as if struck by a heavy hit, a puff of loose petals bursting off its body, it flinches and folds its petal wings around itself, then steadies",
+   "generations": 2.0,
+   "status": "completed"
+  },
+  {
+   "art": "tod",
+   "gid": "58601fab-d592-4402-9776-54fa0c07a824",
+   "frames": 16,
+   "richtungen": [
+    "south",
+    "east"
+   ],
+   "jobs": [
+    "0adc6e72-f0a3-443c-98fa-239d29a30e2e",
+    "222a5810-72c1-492f-aece-124b35309946"
+   ],
+   "text": "The petal dragon is struck down: its pink shimmer fades and its petals turn brown and wilted, its petal wings droop and crumble, its four legs buckle and it sinks to the ground, then its whole body falls apart into a heap of withered brown leaves that settle and lie still",
+   "generations": 3.0,
+   "status": "completed"
+  },
+  {
+   "art": "walk",
+   "gid": "44bebb88-cbff-4520-9b64-89de512f0d54",
+   "frames": 16,
+   "richtungen": [
+    "north"
+   ],
+   "jobs": [
+    "42a6350f-30e4-47ea-be32-0d0b7bb20123"
+   ],
+   "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon walks away from the camera on all four legs with a light steady stride, petal wings bobbing, leafy tail swaying, then returns to the starting pose",
+   "generations": 2.0,
+   "status": "completed"
+  },
+  {
+   "art": "angriff",
+   "gid": "d37f918c-3907-4d98-b47e-643f35087e42",
+   "frames": 16,
+   "richtungen": [
+    "north"
+   ],
+   "jobs": [
+    "ce12efe7-68ea-458f-a9f1-84bf8101d0d2"
+   ],
+   "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon spreads its petal wings and beats them once, sending a swirling storm of pale green and pink petals at an enemy beyond it at the top of the picture, then folds its wings and returns to the starting pose",
+   "generations": 2.0,
+   "status": "completed"
+  },
+  {
+   "art": "treffer",
+   "gid": "3fe19515-de46-45e9-8248-26ab3ac857fe",
+   "frames": 8,
+   "richtungen": [
+    "north"
+   ],
+   "jobs": [
+    "8a3617ad-9209-4da3-88ab-7f91fb52123b"
+   ],
+   "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon flinches from a heavy hit, a puff of loose petals bursting off its back, wings folding for a moment, then steadies in the starting pose",
+   "generations": 1.0,
+   "status": "completed"
+  },
+  {
+   "art": "tod",
+   "gid": "58601fab-d592-4402-9776-54fa0c07a824",
+   "frames": 16,
+   "richtungen": [
+    "north"
+   ],
+   "jobs": [
+    "cb4decef-1161-474e-920a-dcb39e4bafb8"
+   ],
+   "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the petal dragon's petals wilt and turn brown, its wings droop and crumble, it sinks down forward away from the camera and falls apart into a heap of withered brown leaves, lying still",
+   "generations": 2.0,
+   "status": "completed"
+  }
+ ],
+ "summe": 18.0,
+ "balance_vorher": 4352.41008651042,
+ "balance_nachher": 4334.41008651042
+}

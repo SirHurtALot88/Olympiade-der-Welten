@@ -1,0 +1,333 @@
+{
+ "slug": "alyssa",
+ "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "saunters forward with a confident swaying stride, hips swaying, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a sly dark demon woman with long dark brown hair, two big dark red and black bat wings, a black lace bra top, lace briefs, fishnet tights, tattooed arms, black fingerless gloves, one broadsword planted point down in front of her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:32",
+   "antwort": {
+    "background_job_ids": [
+     "b3c4d048-cc8f-4515-be3e-596d222f88d6",
+     "9d3e6b21-18d0-478a-8eb8-0a7fe0723b3e"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+   "jobs": [
+    "b3c4d048-cc8f-4515-be3e-596d222f88d6",
+    "9d3e6b21-18d0-478a-8eb8-0a7fe0723b3e"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: saunters away from the camera with a confident swaying stride, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a dark demon woman seen from directly behind: long straight dark brown hair down her back, two big dark red and black bat wings folded behind her, a strapped black lace top, fishnet tights, one broadsword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74"
+   },
+   "gesendet": "17:49:12",
+   "antwort": {
+    "background_job_ids": [
+     "7984d85c-4feb-44b8-8464-4fd31bddf345"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+   "jobs": [
+    "7984d85c-4feb-44b8-8464-4fd31bddf345"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "grips the one single broadsword in both hands, flips it up and slashes it in a fast wide arc in front of her, then follows with a quick lunge, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a sly dark demon woman with long dark brown hair, two big dark red and black bat wings, a black lace bra top, lace briefs, fishnet tights, tattooed arms, black fingerless gloves, one broadsword planted point down in front of her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:52:40",
+   "antwort": {
+    "background_job_ids": [
+     "467252dd-8275-4da0-bb3e-00daba528c15",
+     "664341b5-7ef6-4ff9-9c6a-aef3a586808b"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+   "jobs": [
+    "467252dd-8275-4da0-bb3e-00daba528c15",
+    "664341b5-7ef6-4ff9-9c6a-aef3a586808b"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: grips the one single broadsword in both hands, lifts it high and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, shoulders staying square, the wings flaring only slightly, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a dark demon woman seen from directly behind: long straight dark brown hair down her back, two big dark red and black bat wings folded behind her, a strapped black lace top, fishnet tights, one broadsword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d"
+   },
+   "gesendet": "17:53:54",
+   "antwort": {
+    "background_job_ids": [
+     "d98f1be5-4bcb-4dae-9b72-682bf4a3f11d"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+   "jobs": [
+    "d98f1be5-4bcb-4dae-9b72-682bf4a3f11d"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "flinches and arches back, the wings snapping open halfway, a smirk turning into a grimace, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a sly dark demon woman with long dark brown hair, two big dark red and black bat wings, a black lace bra top, lace briefs, fishnet tights, tattooed arms, black fingerless gloves, one broadsword planted point down in front of her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:53:59",
+   "antwort": {
+    "background_job_ids": [
+     "c1bfcccf-7bc5-48b8-8499-2e1a56267fb5",
+     "58633367-b456-4ed7-801f-74ad334787ec"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+   "jobs": [
+    "c1bfcccf-7bc5-48b8-8499-2e1a56267fb5",
+    "58633367-b456-4ed7-801f-74ad334787ec"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a dark demon woman seen from directly behind: long straight dark brown hair down her back, two big dark red and black bat wings folded behind her, a strapped black lace top, fishnet tights, one broadsword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "bdeb968f-f60b-4ff8-8598-a717e554273a"
+   },
+   "gesendet": "17:54:02",
+   "antwort": {
+    "background_job_ids": [
+     "d948fb78-d84d-4c54-b35f-61bcd06d0b50"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+   "jobs": [
+    "d948fb78-d84d-4c54-b35f-61bcd06d0b50"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the smirk fades, she sinks to her knees and her wings curl around her body like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still",
+    "animation_name": "tod",
+    "subject_description": "a sly dark demon woman with long dark brown hair, two big dark red and black bat wings, a black lace bra top, lace briefs, fishnet tights, tattooed arms, black fingerless gloves, one broadsword planted point down in front of her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:54:04",
+   "antwort": {
+    "background_job_ids": [
+     "e2e6c4bf-b47e-400d-8f4e-ad2e7bb4faa0",
+     "7e14d555-4616-473f-83b8-f0014ba0ab52"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+   "jobs": [
+    "e2e6c4bf-b47e-400d-8f4e-ad2e7bb4faa0",
+    "7e14d555-4616-473f-83b8-f0014ba0ab52"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "363981c4-7b30-405f-b2bf-2254206707da",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she sinks to her knees with her back to the camera and her wings curl around her like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still",
+    "animation_name": "tod",
+    "subject_description": "a dark demon woman seen from directly behind: long straight dark brown hair down her back, two big dark red and black bat wings folded behind her, a strapped black lace top, fishnet tights, one broadsword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e"
+   },
+   "gesendet": "17:57:05",
+   "antwort": {
+    "background_job_ids": [
+     "d182f903-56f8-4892-b7d1-4c8a9527855b"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+   "jobs": [
+    "d182f903-56f8-4892-b7d1-4c8a9527855b"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 12.0,
+ "balance_nachher": 3164.04619942709
+}

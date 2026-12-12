@@ -1,0 +1,100 @@
+{
+ "schritt": "basis256",
+ "endpoint": "/create-character-v3",
+ "body_ohne_bild": {
+  "description": "A deep-sea humanoid merman creature with a long finned tail instead of legs, translucent fins, bioluminescent skin, full body pixel art character.",
+  "name": "Abyssalfin v3-Probe 256x256 07.12.",
+  "image_size": {
+   "width": 256,
+   "height": 256
+  },
+  "view": "low top-down",
+  "template_id": "custom"
+ },
+ "erwartet_generationen_hoechstens": 9,
+ "balance_vorher": 4673.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "38d87f1f-d04a-4703-bbe2-0d6403cbacb3",
+  "character_id": "a4dbb5a4-f201-47f6-a83a-a4fe8c996a99",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 9.0
+   },
+   "id": "38d87f1f-d04a-4703-bbe2-0d6403cbacb3",
+   "status": "completed",
+   "created_at": "2026-12-07T09:30:04.252078+00:00",
+   "last_response": {
+    "status": "completed",
+    "character_id": "a4dbb5a4-f201-47f6-a83a-a4fe8c996a99",
+    "storage_urls": {
+     "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/east.png",
+     "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/west.png",
+     "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north.png",
+     "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south.png",
+     "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north-east.png",
+     "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north-west.png",
+     "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south-east.png",
+     "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south-west.png"
+    },
+    "billing_usage": {
+     "type": "generations",
+     "generations": 9.0
+    },
+    "character_name": "Abyssalfin v3-Probe 256x256 07.12.",
+    "directions_type": "8-directions",
+    "generation_mode": "pixen_v3",
+    "directions_count": 8,
+    "character_description": "A deep-sea humanoid merman creature with a long finned tail instead of legs, translucent fins, bioluminescent skin, full body pixel art character."
+   }
+  }
+ ],
+ "usage_generations": [
+  9.0
+ ],
+ "character": {
+  "id": "a4dbb5a4-f201-47f6-a83a-a4fe8c996a99",
+  "name": "Abyssalfin v3-Probe 256x256 07.12.",
+  "state_name": "Idle",
+  "prompt": "A deep-sea humanoid merman creature with a long finned tail instead of legs, translucent fins, bioluminescent skin, full body pixel art character.",
+  "size": {
+   "width": 256,
+   "height": 256
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T09:30:04.288941+00:00",
+  "updated_at": "2026-12-07T09:31:58.984865+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south.png?t=1796635918",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/west.png?t=1796635918",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/east.png?t=1796635918",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north.png?t=1796635918",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south-east.png?t=1796635918",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north-east.png?t=1796635918",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/north-west.png?t=1796635918",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/a4dbb5a4-f201-47f6-a83a-a4fe8c996a99/rotations/south-west.png?t=1796635918"
+  },
+  "style_settings": {
+   "detail": "medium detail",
+   "outline": "single color black outline",
+   "generation_mode": "pixen_v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "42954984-31a1-4a79-8f8a-51652900a268",
+  "skeletons": null,
+  "animations": []
+ },
+ "balance_nachher": 4664.41008651042
+}

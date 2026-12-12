@@ -1,0 +1,290 @@
+[
+ {
+  "slug": "yuko",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a small glowing blue butterfly flutters up from her palm in a ring of pale blue sparks close above her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a young woman seen from directly behind: brown hair in a bun, translucent pale blue fairy wings on her back, a black bodysuit",
+  "pose": "standing with her back to the camera, wings folded"
+ },
+ {
+  "slug": "yuko",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her fairy wings flutter and go still, the blue glow fades, she falls forward away from the camera, face down, lies still",
+  "subjekt": "a young woman seen from directly behind: brown hair in a bun, translucent pale blue fairy wings on her back, a black bodysuit",
+  "pose": "standing with her back to the camera, wings folded"
+ },
+ {
+  "slug": "dr-ironmind",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises her glowing blue tablet above her head and a ring of blue light pulses close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "dr-ironmind",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the blue glow flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "dr-ironmind",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shuffles away from the camera with small careful steps, her hood bobbing, then returns to the starting pose",
+  "subjekt": "an old woman seen from directly behind: a brown hood and a long brown wool robe, a faint blue glow at her hands in front of her",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "lys-puppenkopf",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: claps her hands above her head and a ring of pale dust bursts out close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a pale girl seen from directly behind: long straight brown hair down her back, a grey-blue dress",
+  "pose": "standing with her back to the camera, arms at her sides"
+ },
+ {
+  "slug": "lys-puppenkopf",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, her long hair swinging, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pale girl seen from directly behind: long straight brown hair down her back, a grey-blue dress",
+  "pose": "standing with her back to the camera, arms at her sides"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a brief burst of golden light flashes above her toward an unseen target beyond her at the top of the picture, the wings staying folded, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress",
+  "pose": "standing with her back to the camera, wings folded behind her"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the white wings ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress",
+  "pose": "standing with her back to the camera, wings folded behind her"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light gliding stride, the wings folded, then returns to the starting pose",
+  "subjekt": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress",
+  "pose": "standing with her back to the camera, wings folded behind her"
+ },
+ {
+  "slug": "sanctrix",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her golden glow fades, her wings droop, she falls forward away from the camera, face down, white feathers floating down over her, lies still",
+  "subjekt": "an angel woman seen from directly behind: long teal hair down her back, two white feathered wings folded behind her, a long pale green dress",
+  "pose": "standing with her back to the camera, wings folded behind her"
+ },
+ {
+  "slug": "yinen",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: crouches low, then springs up in a quick upward stab, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt",
+  "pose": "standing with his back to the camera"
+ },
+ {
+  "slug": "yinen",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: sneaks away from the camera in a low stalking creep, then returns to the starting pose",
+  "subjekt": "a hooded masked assassin seen from directly behind: a black hood, dark leather armor with shoulder plates, a dark belt",
+  "pose": "standing with his back to the camera"
+ },
+ {
+  "slug": "shadowsage",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the staff above his head and a ring of purple sparks pulses close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a skeleton mage seen from directly behind: a blue-purple hood and a long purple robe with pink trim, a tall wooden staff with a glowing purple orb in his hand",
+  "pose": "standing with his back to the camera, the staff upright in his hand"
+ },
+ {
+  "slug": "shadowsage",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the purple orb flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a skeleton mage seen from directly behind: a blue-purple hood and a long purple robe with pink trim, a tall wooden staff with a glowing purple orb in his hand",
+  "pose": "standing with his back to the camera, the staff upright in his hand"
+ },
+ {
+  "slug": "bombblitzer",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the football over his head in both hands and slams it down in a heavy overhead smash, a short flash of sparks, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm",
+  "pose": "standing with his back to the camera, the football under his arm"
+ },
+ {
+  "slug": "bombblitzer",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the spiked shoulder pads rattling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking armored football brute seen from directly behind: a dark helmet with a red stripe, spiked black and red shoulder pads with a number nine, a football under one arm",
+  "pose": "standing with his back to the camera, the football under his arm"
+ },
+ {
+  "slug": "clara",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a ring of ice crystals swirls close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a crowned queen seen from directly behind: long white hair down her back under a golden crown, a long white and pale blue gown",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "hegrun",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a small flame bursts above her palm toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a woman seen from directly behind: long wavy golden hair with a thin golden band, a long cream gown",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "hegrun",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she faints, falls forward away from the camera, face down, the long cream gown spreading around her, a few golden sparks drifting up, lies still",
+  "subjekt": "a woman seen from directly behind: long wavy golden hair with a thin golden band, a long cream gown",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "puschelix",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: pounces upward in a quick hop and swipes with a leafy paw above it, a few green leaves flying close around it, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a small fluffy green moss cat seen from directly behind: leafy fur, pointed leafy ears, a big leafy tail",
+  "pose": "sitting with its back to the camera"
+ },
+ {
+  "slug": "don-micelio-valens",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises a small fist and jabs it upward, a puff of cigar smoke curling close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a small mouse mobster seen from directly behind: round grey ears, a black suit, a thin pink tail",
+  "pose": "standing with his back to the camera"
+ },
+ {
+  "slug": "steel-sinister",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: thrusts one hand upward and a ring of green light pulses close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a man seen from directly behind: a dark horned bronze helmet and a long green cloak covering his back",
+  "pose": "standing with his back to the camera"
+ },
+ {
+  "slug": "xil-vera",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: rears up and stabs its front claws upward in a fast double strike toward an unseen target beyond it at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a dark glossy spider-like creature seen from directly behind: a segmented dark carapace, long jointed legs",
+  "pose": "standing on its legs with its back to the camera"
+ },
+ {
+  "slug": "hisihida",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the staff above his head and a swirl of golden sparks pulses close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a stag-headed old wizard seen from directly behind: big branching antlers, a long white mane down his back, a long olive-brown robe, a wooden staff in his hand",
+  "pose": "standing with his back to the camera, the staff upright in his hand"
+ },
+ {
+  "slug": "byrnja",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: slices downward with one small kitchen knife in a quick chop toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a pale girl seen from directly behind: a round cake on top of her head, a white bob haircut, a black dress",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "rex",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera with a heavy stride, the orange cracks glowing, then returns to the starting pose",
+  "subjekt": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms",
+  "pose": "standing with its back to the camera"
+ },
+ {
+  "slug": "rex",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the orange cracks flaring for a moment, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms",
+  "pose": "standing with its back to the camera"
+ },
+ {
+  "slug": "rex",
+  "art": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its glow dims, the rocky body cracks, it sinks and collapses forward away from the camera into a smoldering heap of cooling rock with fading embers, lies still",
+  "subjekt": "a hulking horned lava demon seen from directly behind: a broad rocky back with glowing orange cracks, two big curved horns, huge arms",
+  "pose": "standing with its back to the camera"
+ },
+ {
+  "slug": "umbra",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a slow steady stride, the pistol held low, then returns to the starting pose",
+  "subjekt": "a hooded figure seen from directly behind: a black hood with a bird-like mask beak in profile, a tattered black coat, a pistol held at its side",
+  "pose": "standing with its back to the camera, the pistol held low"
+ },
+ {
+  "slug": "nefruet-pixelwick",
+  "art": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera in a shuffling stride, then returns to the starting pose",
+  "subjekt": "a bandaged mummy man seen from directly behind: a bandage-wrapped head, a tattered brown coat",
+  "pose": "standing with his back to the camera"
+ },
+ {
+  "slug": "greybeard",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: lifts the staff high above his head with both hands and slams it down in a tight chop, a ring of pale blue sparks close around him toward an unseen target beyond him at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a stocky old viking shaman seen from directly behind: long grey hair, a broad back in a brown leather vest, tattooed bare arms, a long wooden staff",
+  "pose": "standing with his back to the camera, the staff in his hand"
+ },
+ {
+  "slug": "timantha",
+  "art": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one gloved hand above her head and a ring of pale blue light pulses close around her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "timantha",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the blue lights flickering, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a mage seen from directly behind: a round copper helmet, a bronze and grey armored suit with a backpack unit and glowing blue lights",
+  "pose": "standing with her back to the camera"
+ },
+ {
+  "slug": "frayja-accounting",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hunched crow-like accountant seen from directly behind: a shaggy dark feathered back, a spiky feather crest, thin legs",
+  "pose": "standing hunched with its back to the camera"
+ },
+ {
+  "slug": "deadface",
+  "art": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the tattered cloak whipping, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a grim man seen from directly behind: a black hood, spiked black shoulder armor, a long tattered black cloak",
+  "pose": "standing with his back to the camera"
+ }
+]

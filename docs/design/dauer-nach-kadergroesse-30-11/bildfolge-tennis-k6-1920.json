@@ -1,0 +1,47 @@
+{
+ "disziplin": "tennis",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  180,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 232,
+  "imBand": true,
+  "simProSekunde": 0.333,
+  "zeitSpruenge": [],
+  "pausenSekunden": 17,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": true,
+  "tafeln": [
+   "Zwischenstand nach Runde 1 von 3",
+   "Zwischenstand nach Runde 2 von 3"
+  ],
+  "endstandKopf": "2 : 3",
+  "endstandSonde": [
+   2,
+   3
+  ],
+  "bloecke": 3,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "tennis-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Runde 1 von 3",
+   "v": 71
+  },
+  {
+   "datei": "tennis-k6-1920-tafel-2.jpg",
+   "tafel": "Zwischenstand nach Runde 2 von 3",
+   "v": 153
+  },
+  {
+   "datei": "tennis-k6-1920-ende.jpg",
+   "kopf": "2 : 3"
+  }
+ ],
+ "fehler": []
+}

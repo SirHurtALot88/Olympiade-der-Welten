@@ -1,0 +1,291 @@
+{
+ "viewport": "1920x1080",
+ "engineAlt": false,
+ "strecke": null,
+ "bilder": [
+  {
+   "name": "nachher-1920-t08-0.jpg",
+   "zeitpunkt": 0,
+   "rennT": 8.08,
+   "zoom": 3.22,
+   "links": 0.365,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.479,
+   "fahrend": 3,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 73.92484689209681,
+    "zz": {
+     "nr": 1,
+     "zeit": 29.12699999999992
+    }
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:35"
+  },
+  {
+   "name": "nachher-1920-t08-1.jpg",
+   "zeitpunkt": 0,
+   "rennT": 8.22,
+   "zoom": 3.22,
+   "links": 0.372,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.485,
+   "fahrend": 3,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 74.25179633570532,
+    "zz": {
+     "nr": 1,
+     "zeit": 29.12699999999992
+    }
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:35"
+  },
+  {
+   "name": "nachher-1920-t08-2.jpg",
+   "zeitpunkt": 0,
+   "rennT": 8.48,
+   "zoom": 3.22,
+   "links": 0.385,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.496,
+   "fahrend": 3,
+   "imBild": [
+    "Lava Golem"
+   ],
+   "hud": {
+    "platz": 2,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 74.95682560400509,
+    "zz": {
+     "nr": 1,
+     "zeit": 29.12699999999992
+    }
+   },
+   "phase": "läuft",
+   "stand": "51 : 27",
+   "uhr": "0:37"
+  },
+  {
+   "name": "nachher-1920-t20-0.jpg",
+   "zeitpunkt": 1,
+   "rennT": 20.05,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.846,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 103.86371592025397,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:27"
+  },
+  {
+   "name": "nachher-1920-t20-1.jpg",
+   "zeitpunkt": 1,
+   "rennT": 20.22,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.851,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 104.03169082489835,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:28"
+  },
+  {
+   "name": "nachher-1920-t20-2.jpg",
+   "zeitpunkt": 1,
+   "rennT": 20.35,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "Lava Golem",
+   "fokusPos": 0.856,
+   "fahrend": 7,
+   "imBild": [
+    "Lava Golem",
+    "Krag'Zul"
+   ],
+   "hud": {
+    "platz": 7,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 104.17215568204976,
+    "zz": {
+     "nr": 2,
+     "zeit": 71.61300000000155
+    }
+   },
+   "phase": "läuft",
+   "stand": "43 : 35",
+   "uhr": "1:29"
+  },
+  {
+   "name": "nachher-1920-t34-0.jpg",
+   "zeitpunkt": 2,
+   "rennT": 34.1,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "King Arlen Morgolor",
+   "fokusPos": 0.875,
+   "fahrend": 7,
+   "imBild": [
+    "Krolach",
+    "King Arlen Morgolor",
+    "Cassandra"
+   ],
+   "hud": {
+    "platz": 11,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 80.60210989899254,
+    "luecke": {
+     "sek": 6.260479964493912,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 2,
+     "zeit": 56.282999999997934
+    }
+   },
+   "phase": "läuft",
+   "stand": "25,1 : 48,8",
+   "uhr": "2:29"
+  },
+  {
+   "name": "nachher-1920-t34-1.jpg",
+   "zeitpunkt": 2,
+   "rennT": 34.23,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "King Arlen Morgolor",
+   "fokusPos": 0.878,
+   "fahrend": 7,
+   "imBild": [
+    "Krolach",
+    "King Arlen Morgolor",
+    "Cassandra"
+   ],
+   "hud": {
+    "platz": 11,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 80.96398875243469,
+    "luecke": {
+     "sek": 6.50194235443988,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 2,
+     "zeit": 56.282999999997934
+    }
+   },
+   "phase": "läuft",
+   "stand": "25,1 : 48,8",
+   "uhr": "2:29"
+  },
+  {
+   "name": "nachher-1920-t34-2.jpg",
+   "zeitpunkt": 2,
+   "rennT": 34.37,
+   "zoom": 3.22,
+   "links": 0.689,
+   "breite": 0.311,
+   "seite": true,
+   "fokus": "King Arlen Morgolor",
+   "fokusPos": 0.882,
+   "fahrend": 6,
+   "imBild": [
+    "King Arlen Morgolor",
+    "Cassandra"
+   ],
+   "hud": {
+    "platz": 12,
+    "rampe": false,
+    "faehrt": true,
+    "fokus": true,
+    "prognose": 81.32174145955204,
+    "luecke": {
+     "sek": 6.741784310578465,
+     "bezug": "Hot Seat"
+    },
+    "zz": {
+     "nr": 2,
+     "zeit": 56.282999999997934
+    }
+   },
+   "phase": "läuft",
+   "stand": "27,8 : 45,8",
+   "uhr": "2:30"
+  }
+ ],
+ "rennEndeSim": 49.69999999999846,
+ "wandzeitGesamtS": 69,
+ "ende": "nachher-1920-ende.jpg"
+}

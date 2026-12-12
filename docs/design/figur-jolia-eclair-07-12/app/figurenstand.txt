@@ -1,0 +1,1 @@
+figurenStand {"aktiv":true,"kulisse":true,"engineBilder":true,"engineBilderOffen":0,"engineBildProbe":2,"n":23,"alle":true,"ohneGrundpose":[],"ohneAlleBilder":[],"wartet":false,"laeuft":false}

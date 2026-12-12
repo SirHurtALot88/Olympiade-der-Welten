@@ -1,0 +1,23 @@
+{
+  "url": "http://localhost:3292/foundation?view=matchday-arena&team=D-P&saveId=new-game-1795114260527-nzr0z9",
+  "fehler": [],
+  "replayAnfragen": [
+    {
+      "url": "saveId=new-game-1795114260527-nzr0z9&seasonId=season-2&matchdayId=season-2-matchday-1&teamId=D-P&source=sqlite&replayDisciplineId=basketball",
+      "status": "fehlt",
+      "teams": null
+    }
+  ],
+  "kopf": {
+    "stand": "Wicked WizardsHeim · 4. Liga 192BasketballEndeWiederholung · heutiger Spielstand63Death PeachesGast · 13. Liga 1ΣTeam-ScoreEs zählt die Summe des Teams: Punkte. Gleiche Summe = Unentschieden.Stand als Ergebnis 9 : 6Wiederholung auf dem heutigen Spielstand – gebucht war 10 : 3W-WCrumbsage 26 %Lune 23 %Dyrth 22 %Vortex 17 %Sage 12 %92D-PBrightpaw 31 %Lilithara 26 %Emilia 22 %Zynara 16 %Zyra 4 %63Balken = Stand der Wertung · Abschnitte = Anteil am Impact des Teams",
+    "mass": "ΣTeam-ScoreEs zählt die Summe des Teams: Punkte. Gleiche Summe = Unentschieden.Stand als Ergebnis 9 : 6Wiederholung auf dem heutigen Spielstand – gebucht war 10 : 3",
+    "hinweis": "Wiederholung auf dem heutigen Spielstand – gebucht war 10 : 3",
+    "gewertet": "Gewertet: Niederlage gegen Wicked Wizards 55 : 91 → 3 : 10 · 0 Pkt.",
+    "scroll": [
+      1920,
+      1080,
+      1920,
+      1080
+    ]
+  }
+}

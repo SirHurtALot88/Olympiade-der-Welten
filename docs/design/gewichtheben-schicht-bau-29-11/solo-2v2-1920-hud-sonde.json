@@ -1,0 +1,103 @@
+{
+ "seiten": [
+  1.5,
+  0.5
+ ],
+ "wertungsModus": "solo",
+ "gewichthebenFormat": "schicht",
+ "duelle": [
+  {
+   "brett": 0,
+   "a": [
+    "Ravager"
+   ],
+   "b": [
+    "Krag'Zul"
+   ],
+   "status": "live",
+   "dran": false,
+   "stand": [
+    575,
+    345
+   ],
+   "punkte": 1,
+   "label": "Slot 1"
+  },
+  {
+   "brett": 1,
+   "a": [
+    "Elyon"
+   ],
+   "b": [
+    "Enoma"
+   ],
+   "status": "live",
+   "dran": false,
+   "stand": [
+    240,
+    240
+   ],
+   "punkte": 0.5,
+   "label": "Slot 2"
+  }
+ ],
+ "spieler": [
+  {
+   "n": "Ravager",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 0,
+   "live": null,
+   "gs": {
+    "kg": 575,
+    "slot": 0,
+    "station": 3,
+    "stationen": [
+     3
+    ],
+    "wechsel": 0,
+    "saecke": 5
+   }
+  },
+  {
+   "n": "Elyon",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 1,
+   "live": null,
+   "gs": {
+    "kg": 240,
+    "slot": 1,
+    "station": 2,
+    "stationen": [
+     2
+    ],
+    "wechsel": 0,
+    "saecke": 3
+   }
+  },
+  {
+   "n": "Krag'Zul",
+   "seite": 1,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 0,
+   "live": null,
+   "gs": {
+    "kg": 345,
+    "slot": 0,
+    "station": 3,
+    "stationen": [
+     3
+    ],
+    "wechsel": 0,
+    "saecke": 3
+   }
+  }
+ ]
+}

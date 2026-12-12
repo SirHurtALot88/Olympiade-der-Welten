@@ -1,0 +1,992 @@
+[
+ {
+  "js": 2,
+  "saat": 1,
+  "ticks": 11595,
+  "dauer": 193.25,
+  "stapel": 292,
+  "stapel10": 419,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 23
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.124984252746799,
+    "zittern": 27
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280944865,
+    "zittern": 30
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.340000000003556,
+    "zittern": 26
+   }
+  ]
+ },
+ {
+  "js": 2,
+  "saat": 7,
+  "ticks": 12345,
+  "dauer": 205.75,
+  "stapel": 453,
+  "stapel10": 554,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945313,
+    "zittern": 26
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945313,
+    "zittern": 27
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.0959910291474095,
+    "zittern": 27
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809107,
+    "zittern": 36
+   }
+  ]
+ },
+ {
+  "js": 2,
+  "saat": 42,
+  "ticks": 14970,
+  "dauer": 249.5,
+  "stapel": 359,
+  "stapel10": 524,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945313,
+    "zittern": 19
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 34
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 35
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 29
+   }
+  ]
+ },
+ {
+  "js": 3,
+  "saat": 1,
+  "ticks": 11970,
+  "dauer": 199.5,
+  "stapel": 281,
+  "stapel10": 372,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 24
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 28
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 19
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 23
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945486,
+    "zittern": 24
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206846,
+    "zittern": 25
+   }
+  ]
+ },
+ {
+  "js": 3,
+  "saat": 7,
+  "ticks": 12345,
+  "dauer": 205.75,
+  "stapel": 84,
+  "stapel10": 207,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 22
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 26
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 20
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 21
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280910794,
+    "zittern": 25
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206861,
+    "zittern": 18
+   }
+  ]
+ },
+ {
+  "js": 3,
+  "saat": 42,
+  "ticks": 11595,
+  "dauer": 193.25,
+  "stapel": 302,
+  "stapel10": 420,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 20
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945313,
+    "zittern": 22
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 19
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203202936,
+    "zittern": 24
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.92013392809454,
+    "zittern": 19
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 19
+   }
+  ]
+ },
+ {
+  "js": 4,
+  "saat": 1,
+  "ticks": 13095,
+  "dauer": 218.25,
+  "stapel": 361,
+  "stapel10": 596,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.2535559507392735,
+    "zittern": 22
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203202936,
+    "zittern": 29
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 28
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950743915,
+    "zittern": 24
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950743875,
+    "zittern": 18
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206861,
+    "zittern": 28
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.7380272371856424,
+    "zittern": 15
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206893,
+    "zittern": 28
+   }
+  ]
+ },
+ {
+  "js": 4,
+  "saat": 7,
+  "ticks": 13470,
+  "dauer": 224.5,
+  "stapel": 586,
+  "stapel10": 835,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950743896,
+    "zittern": 17
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280945313,
+    "zittern": 28
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206877,
+    "zittern": 25
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206861,
+    "zittern": 29
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950739293,
+    "zittern": 21
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203202936,
+    "zittern": 23
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.340404488104468,
+    "zittern": 27
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950739293,
+    "zittern": 28
+   }
+  ]
+ },
+ {
+  "js": 4,
+  "saat": 42,
+  "ticks": 11280,
+  "dauer": 188,
+  "stapel": 323,
+  "stapel10": 498,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206822,
+    "zittern": 24
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.920133928094477,
+    "zittern": 26
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206861,
+    "zittern": 26
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.9201339280944953,
+    "zittern": 21
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.253555950739293,
+    "zittern": 9
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203203802,
+    "zittern": 12
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203202936,
+    "zittern": 22
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.467057203206861,
+    "zittern": 15
+   }
+  ]
+ },
+ {
+  "js": 5,
+  "saat": 1,
+  "ticks": 15720,
+  "dauer": 262,
+  "stapel": 907,
+  "stapel10": 1407,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237315478,
+    "zittern": 37
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319832,
+    "zittern": 34
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 40
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319832,
+    "zittern": 28
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308716602,
+    "zittern": 31
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721559,
+    "zittern": 25
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745445732,
+    "zittern": 28
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745449462,
+    "zittern": 29
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745445718,
+    "zittern": 33
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.871625796798364,
+    "zittern": 25
+   }
+  ]
+ },
+ {
+  "js": 5,
+  "saat": 7,
+  "ticks": 13095,
+  "dauer": 218.25,
+  "stapel": 268,
+  "stapel10": 775,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319813,
+    "zittern": 27
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319832,
+    "zittern": 22
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 18
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319794,
+    "zittern": 16
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745445718,
+    "zittern": 21
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 22
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 31
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745449462,
+    "zittern": 29
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745445718,
+    "zittern": 31
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 24
+   }
+  ]
+ },
+ {
+  "js": 5,
+  "saat": 42,
+  "ticks": 12345,
+  "dauer": 205.75,
+  "stapel": 339,
+  "stapel10": 700,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308716602,
+    "zittern": 26
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319832,
+    "zittern": 22
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 20
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.919164237319832,
+    "zittern": 18
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745445718,
+    "zittern": 20
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.8716257967949277,
+    "zittern": 21
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.294501745449462,
+    "zittern": 22
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 21
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 28
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.2945017454495105,
+    "zittern": 19
+   }
+  ]
+ },
+ {
+  "js": 6,
+  "saat": 1,
+  "ticks": 13470,
+  "dauer": 224.5,
+  "stapel": 605,
+  "stapel10": 1085,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 27
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.062165921681773,
+    "zittern": 29
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006085206,
+    "zittern": 32
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.09697216913256,
+    "zittern": 17
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.817734306979261,
+    "zittern": 26
+   },
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006084703,
+    "zittern": 34
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 17
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.096972169136172,
+    "zittern": 28
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006084703,
+    "zittern": 17
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.096972169136132,
+    "zittern": 24
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.52423000608467,
+    "zittern": 21
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 3.817734306979261,
+    "zittern": 13
+   }
+  ]
+ },
+ {
+  "js": 6,
+  "saat": 7,
+  "ticks": 11280,
+  "dauer": 188,
+  "stapel": 486,
+  "stapel10": 889,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.096972169136172,
+    "zittern": 21
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.817734306979254,
+    "zittern": 19
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006084703,
+    "zittern": 25
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 2.1568484848484104,
+    "zittern": 18
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006088675,
+    "zittern": 21
+   },
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 22
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308721597,
+    "zittern": 15
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006084686,
+    "zittern": 15
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.09697216913256,
+    "zittern": 17
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.09697216913256,
+    "zittern": 18
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.062165921677346,
+    "zittern": 15
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.096972169136172,
+    "zittern": 7
+   }
+  ]
+ },
+ {
+  "js": 6,
+  "saat": 42,
+  "ticks": 11280,
+  "dauer": 188,
+  "stapel": 774,
+  "stapel10": 987,
+  "spieler": [
+   {
+    "n": "Elyon",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 5.679417308717008,
+    "zittern": 16
+   },
+   {
+    "n": "Enforcer",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.8177343069758756,
+    "zittern": 25
+   },
+   {
+    "n": "Cherubino",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006084703,
+    "zittern": 17
+   },
+   {
+    "n": "Udjnyna",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 4.09697216913256,
+    "zittern": 19
+   },
+   {
+    "n": "Drop Dead",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.8177343069758822,
+    "zittern": 17
+   },
+   {
+    "n": "Greenkraut",
+    "seite": 0,
+    "spruenge": 0,
+    "maxSchritt": 3.7199999999998,
+    "zittern": 26
+   },
+   {
+    "n": "Krag'Zul",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.062165921677326,
+    "zittern": 17
+   },
+   {
+    "n": "Enoma",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.062165921677346,
+    "zittern": 20
+   },
+   {
+    "n": "Chromasyl",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.096972169136172,
+    "zittern": 18
+   },
+   {
+    "n": "Eryndor",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006088675,
+    "zittern": 21
+   },
+   {
+    "n": "Hyperion",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 5.062165921681773,
+    "zittern": 18
+   },
+   {
+    "n": "Zinnik",
+    "seite": 1,
+    "spruenge": 0,
+    "maxSchritt": 4.524230006088643,
+    "zittern": 16
+   }
+  ]
+ }
+]

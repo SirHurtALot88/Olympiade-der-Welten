@@ -1,0 +1,26 @@
+[
+ {
+  "slug": "bluschel",
+  "art": "treffer",
+  "richtung": "south",
+  "gid": "3fe19515-de46-45e9-8248-26ab3ac857fe",
+  "jobs": [
+   "ee5363d7-dcbb-46fb-8c04-3e6828f039ef"
+  ],
+  "text": "facing the camera the whole time: the petal dragon flinches from a heavy hit, a puff of loose petals bursts off its body and it ducks its head for a moment, its large petal wings stay spread open and raised behind it the whole time, never folded in front of the body, then it steadies in the starting pose",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bluschel",
+  "art": "treffer",
+  "richtung": "east",
+  "gid": "3fe19515-de46-45e9-8248-26ab3ac857fe",
+  "jobs": [
+   "16358a61-dcde-4d73-89cb-711b10e43165"
+  ],
+  "text": "seen from the side facing right the whole time: the petal dragon recoils a step backward from a heavy hit, a puff of loose petals bursts off its body, its large petal wings stay raised above its back the whole time, never wrapped around the body, then it steadies in the starting pose",
+  "generations": 1.0,
+  "status": "completed"
+ }
+]

@@ -1,0 +1,70 @@
+{
+ "seiten": [
+  1265,
+  1070
+ ],
+ "wertungsModus": "team",
+ "gewichthebenFormat": "schicht",
+ "duelle": null,
+ "spieler": [
+  {
+   "n": "Ravager",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 0,
+   "live": null,
+   "gs": {
+    "kg": 506,
+    "slot": 0,
+    "station": 3,
+    "stationen": [
+     3
+    ],
+    "wechsel": 0,
+    "saecke": 5.2
+   }
+  },
+  {
+   "n": "Elyon",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 1,
+   "live": null,
+   "gs": {
+    "kg": 293,
+    "slot": 1,
+    "station": 2,
+    "stationen": [
+     2,
+     3
+    ],
+    "wechsel": 1,
+    "saecke": 3.6
+   }
+  },
+  {
+   "n": "Enforcer",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "stand",
+   "brett": 2,
+   "live": null,
+   "gs": {
+    "kg": 115,
+    "slot": 2,
+    "station": 1,
+    "stationen": [
+     1,
+     2
+    ],
+    "wechsel": 1,
+    "saecke": 2
+   }
+  }
+ ]
+}

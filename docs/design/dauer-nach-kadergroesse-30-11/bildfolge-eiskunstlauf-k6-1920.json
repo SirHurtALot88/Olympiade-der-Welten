@@ -1,0 +1,47 @@
+{
+ "disziplin": "eiskunstlauf",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  180,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 254,
+  "imBand": true,
+  "simProSekunde": 0.741,
+  "zeitSpruenge": [],
+  "pausenSekunden": 8,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": true,
+  "tafeln": [
+   "Zwischenstand nach Programm 1 von 3",
+   "Zwischenstand nach Programm 2 von 3"
+  ],
+  "endstandKopf": "10726 : 10480",
+  "endstandSonde": [
+   10726,
+   10480
+  ],
+  "bloecke": 3,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "eiskunstlauf-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Programm 1 von 3",
+   "v": 82
+  },
+  {
+   "datei": "eiskunstlauf-k6-1920-tafel-2.jpg",
+   "tafel": "Zwischenstand nach Programm 2 von 3",
+   "v": 168
+  },
+  {
+   "datei": "eiskunstlauf-k6-1920-ende.jpg",
+   "kopf": "10726 : 10480"
+  }
+ ],
+ "fehler": []
+}

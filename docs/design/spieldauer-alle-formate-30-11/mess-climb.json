@@ -1,0 +1,174 @@
+{
+ "stand": "2026-11-30",
+ "engine": "public/mockups/battle-mode.engine.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "faelle": {
+  "climbing": {
+   "disziplin": "climbing",
+   "art": "duell",
+   "beschr": "Canyon",
+   "bremse": 1.7,
+   "je_k": {
+    "2": {
+     "wandS": 81,
+     "wandMin": 81,
+     "wandMax": 81,
+     "s60S": 102,
+     "wand": [
+      81
+     ],
+     "s60": [
+      102,
+      98.6,
+      102
+     ]
+    },
+    "3": {
+     "wandS": 69,
+     "wandMin": 69,
+     "wandMax": 69,
+     "s60S": 133,
+     "wand": [
+      69
+     ],
+     "s60": [
+      132.6,
+      132.6,
+      132.6
+     ]
+    },
+    "4": {
+     "wandS": 60,
+     "wandMin": 60,
+     "wandMax": 60,
+     "s60S": 92,
+     "wand": [
+      60
+     ],
+     "s60": [
+      88.4,
+      91.8,
+      105.4
+     ]
+    },
+    "5": {
+     "wandS": 70,
+     "wandMin": 70,
+     "wandMax": 70,
+     "s60S": 139,
+     "wand": [
+      70
+     ],
+     "s60": [
+      136,
+      139.4,
+      139.4
+     ]
+    },
+    "6": {
+     "wandS": 64,
+     "wandMin": 64,
+     "wandMax": 64,
+     "s60S": 112,
+     "wand": [
+      64
+     ],
+     "s60": [
+      112.2,
+      112.2,
+      112.2
+     ]
+    }
+   }
+  },
+  "climbing-standard": {
+   "disziplin": "climbing",
+   "art": "duell",
+   "beschr": "Standard (alte Wand, Bremse 1)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 59,
+     "wandMin": 59,
+     "wandMax": 59,
+     "s60S": 76,
+     "wand": [
+      59
+     ],
+     "s60": [
+      76,
+      70,
+      76
+     ]
+    },
+    "3": {
+     "wandS": 47,
+     "wandMin": 47,
+     "wandMax": 47,
+     "s60S": 82,
+     "wand": [
+      47
+     ],
+     "s60": [
+      82,
+      82,
+      80
+     ]
+    },
+    "4": {
+     "wandS": 44,
+     "wandMin": 44,
+     "wandMax": 44,
+     "s60S": 82,
+     "wand": [
+      44
+     ],
+     "s60": [
+      70,
+      82,
+      96
+     ]
+    },
+    "5": {
+     "wandS": 43,
+     "wandMin": 43,
+     "wandMax": 43,
+     "s60S": 72,
+     "wand": [
+      43
+     ],
+     "s60": [
+      72,
+      72,
+      84
+     ]
+    },
+    "6": {
+     "wandS": 45,
+     "wandMin": 45,
+     "wandMax": 45,
+     "s60S": 78,
+     "wand": [
+      45
+     ],
+     "s60": [
+      74,
+      78,
+      108
+     ]
+    }
+   }
+  }
+ }
+}

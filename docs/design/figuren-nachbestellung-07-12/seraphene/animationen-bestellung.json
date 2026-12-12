@@ -1,0 +1,333 @@
+{
+ "slug": "seraphene",
+ "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "glides forward in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, thin red ribbons trailing close behind her, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a pale female vampire priestess in a long black nun's veil and a tattered black lace habit, glowing red eyes, a red cross emblem on her chest, both hands stained crimson, thin red ribbons of magic around her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:29",
+   "antwort": {
+    "background_job_ids": [
+     "7c858e3e-f005-4276-88e3-50e7496e1b97",
+     "afff62f6-6956-47d6-bc23-297830ae2a1a"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+   "jobs": [
+    "7c858e3e-f005-4276-88e3-50e7496e1b97",
+    "afff62f6-6956-47d6-bc23-297830ae2a1a"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: glides away from the camera in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a female vampire priestess seen from directly behind: the back of a long black nun's veil over black hair, a tattered black lace habit and a long ragged black skirt, crimson stained hands at her sides",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, both hands open at her sides",
+    "animation_group_id": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b"
+   },
+   "gesendet": "17:48:31",
+   "antwort": {
+    "background_job_ids": [
+     "aa8934a8-f4bb-4305-9d9e-83c0191ffe74"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+   "jobs": [
+    "aa8934a8-f4bb-4305-9d9e-83c0191ffe74"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "plants her feet, raises both crimson hands high and thin red ribbons of magic whip out and spiral in a tight ring close around her, then she claps her hands together and the ribbons snap back into her palms, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a pale female vampire priestess in a long black nun's veil and a tattered black lace habit, glowing red eyes, a red cross emblem on her chest, both hands stained crimson, thin red ribbons of magic around her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:37",
+   "antwort": {
+    "background_job_ids": [
+     "4294bb6f-f846-4e73-8bba-de4456c04723",
+     "ea60825c-1b17-4e37-96cf-2454320fb595"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+   "jobs": [
+    "4294bb6f-f846-4e73-8bba-de4456c04723",
+    "ea60825c-1b17-4e37-96cf-2454320fb595"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises both crimson hands high above her head and thin red ribbons of magic spiral upward close around her, aiming at an unseen target beyond her at the top of the picture, then she claps her hands and the ribbons snap back, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a female vampire priestess seen from directly behind: the back of a long black nun's veil over black hair, a tattered black lace habit and a long ragged black skirt, crimson stained hands at her sides",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, both hands open at her sides",
+    "animation_group_id": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502"
+   },
+   "gesendet": "17:52:07",
+   "antwort": {
+    "background_job_ids": [
+     "6003dfb7-1712-4fc5-94b8-c73a3c1bddf3"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+   "jobs": [
+    "6003dfb7-1712-4fc5-94b8-c73a3c1bddf3"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "hunches forward and sways, the black veil whipping to one side, her glowing red eyes squeezed shut for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a pale female vampire priestess in a long black nun's veil and a tattered black lace habit, glowing red eyes, a red cross emblem on her chest, both hands stained crimson, thin red ribbons of magic around her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:53:51",
+   "antwort": {
+    "background_job_ids": [
+     "c40d3e82-8786-4a95-af1e-f8fe3e9d6f70",
+     "1465d690-2356-4567-80a7-12d9bbeb3530"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+   "jobs": [
+    "c40d3e82-8786-4a95-af1e-f8fe3e9d6f70",
+    "1465d690-2356-4567-80a7-12d9bbeb3530"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the black veil whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a female vampire priestess seen from directly behind: the back of a long black nun's veil over black hair, a tattered black lace habit and a long ragged black skirt, crimson stained hands at her sides",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, both hands open at her sides",
+    "animation_group_id": "41869ce3-8b02-4d96-bb17-00296ce68c36"
+   },
+   "gesendet": "17:55:11",
+   "antwort": {
+    "background_job_ids": [
+     "6728143d-9eeb-4e2e-a066-5cf866972f84"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+   "jobs": [
+    "6728143d-9eeb-4e2e-a066-5cf866972f84"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "her glowing red eyes flicker and go dark and the red cross on her chest fades, she sinks to her knees with her crimson hands open, then her body crumbles into pale grey ash and dust from the edges inward, the black veil and the tattered habit settling on the small pile of ash, lies still",
+    "animation_name": "tod",
+    "subject_description": "a pale female vampire priestess in a long black nun's veil and a tattered black lace habit, glowing red eyes, a red cross emblem on her chest, both hands stained crimson, thin red ribbons of magic around her",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:55:59",
+   "antwort": {
+    "background_job_ids": [
+     "e6cea432-758c-4c79-b217-9585fbb2a896",
+     "114acc6a-b280-4d7c-a961-bc3694193375"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+   "jobs": [
+    "e6cea432-758c-4c79-b217-9585fbb2a896",
+    "114acc6a-b280-4d7c-a961-bc3694193375"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "67225f62-d219-4ec3-941a-a6796900ab59",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her red glow flickers out, she sinks to her knees and falls forward away from the camera, face down, her body crumbles into pale grey ash and dust, the black veil settling on the small pile of ash, lies still",
+    "animation_name": "tod",
+    "subject_description": "a female vampire priestess seen from directly behind: the back of a long black nun's veil over black hair, a tattered black lace habit and a long ragged black skirt, crimson stained hands at her sides",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, both hands open at her sides",
+    "animation_group_id": "518258b5-73b6-4a4e-9448-d3ba35ae199f"
+   },
+   "gesendet": "17:58:27",
+   "antwort": {
+    "background_job_ids": [
+     "3ba8ac0c-4878-49a3-a09a-23f5eda21dc5"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+   "jobs": [
+    "3ba8ac0c-4878-49a3-a09a-23f5eda21dc5"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 12.0,
+ "balance_nachher": 3164.04619942709
+}

@@ -1,0 +1,333 @@
+{
+ "slug": "ithuriel",
+ "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "strides forward with long swift steps like a fast runner, the wings folded close, the sword held low and the feather skirt swaying, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a dark winged valkyrie woman with wild silver-white hair and glowing red eyes, black plated armor with sharp shoulder plates, two large black feathered wings, a short skirt of black feathers, holding one long thin black sword low",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:48:30",
+   "antwort": {
+    "background_job_ids": [
+     "bfdf0e64-556c-420c-bf5c-ea18d57ed360",
+     "1ed501be-42db-4192-ba0e-44802d31ee77"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "c689e593-2714-4176-a11e-88d7a320fc5c",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c689e593-2714-4176-a11e-88d7a320fc5c",
+   "jobs": [
+    "bfdf0e64-556c-420c-bf5c-ea18d57ed360",
+    "1ed501be-42db-4192-ba0e-44802d31ee77"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: strides away from the camera with long swift steps like a fast runner, the wings folded close, the sword held low, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a dark winged valkyrie seen from directly behind: wild silver-white hair down her back, two large black feathered wings folded behind her, black plated back armor, a short skirt of black feathers, one long thin black sword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "c689e593-2714-4176-a11e-88d7a320fc5c"
+   },
+   "gesendet": "17:48:35",
+   "antwort": {
+    "background_job_ids": [
+     "afa8a6ff-f6dc-43b2-ada2-5e06a83ca5cf"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "c689e593-2714-4176-a11e-88d7a320fc5c",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c689e593-2714-4176-a11e-88d7a320fc5c",
+   "jobs": [
+    "afa8a6ff-f6dc-43b2-ada2-5e06a83ca5cf"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "plants her feet, lifts the one single black sword with both hands and brings it down in a tight diagonal slash in front of her, a short pale silver streak following the blade, the wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a dark winged valkyrie woman with wild silver-white hair and glowing red eyes, black plated armor with sharp shoulder plates, two large black feathered wings, a short skirt of black feathers, holding one long thin black sword low",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:49:53",
+   "antwort": {
+    "background_job_ids": [
+     "28c17411-b12d-49a7-a198-0d848720ea2c",
+     "293d7a77-c27d-4cfb-8829-af19ef7c7b76"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "837ce69e-c410-423a-b295-717393fabba4",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "837ce69e-c410-423a-b295-717393fabba4",
+   "jobs": [
+    "28c17411-b12d-49a7-a198-0d848720ea2c",
+    "293d7a77-c27d-4cfb-8829-af19ef7c7b76"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: lifts the one single black sword high with both hands and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, a short pale silver streak following the blade, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a dark winged valkyrie seen from directly behind: wild silver-white hair down her back, two large black feathered wings folded behind her, black plated back armor, a short skirt of black feathers, one long thin black sword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "837ce69e-c410-423a-b295-717393fabba4"
+   },
+   "gesendet": "17:51:43",
+   "antwort": {
+    "background_job_ids": [
+     "18cf87f5-87c9-4156-abe8-182939bf7bae"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "837ce69e-c410-423a-b295-717393fabba4",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "837ce69e-c410-423a-b295-717393fabba4",
+   "jobs": [
+    "18cf87f5-87c9-4156-abe8-182939bf7bae"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "reels back, her black wings snapping open halfway and loose black feathers flying off, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a dark winged valkyrie woman with wild silver-white hair and glowing red eyes, black plated armor with sharp shoulder plates, two large black feathered wings, a short skirt of black feathers, holding one long thin black sword low",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:52:55",
+   "antwort": {
+    "background_job_ids": [
+     "1c31304e-b476-4120-92e7-3ecd541cd0e8",
+     "2be1f3fd-9a22-4a92-a68a-f0264fdce45b"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+   "jobs": [
+    "1c31304e-b476-4120-92e7-3ecd541cd0e8",
+    "2be1f3fd-9a22-4a92-a68a-f0264fdce45b"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the black wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a dark winged valkyrie seen from directly behind: wild silver-white hair down her back, two large black feathered wings folded behind her, black plated back armor, a short skirt of black feathers, one long thin black sword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "70c8da10-722a-48e8-8db9-07d1a67b62c7"
+   },
+   "gesendet": "17:56:29",
+   "antwort": {
+    "background_job_ids": [
+     "4e13520b-1ade-4b4f-9953-ea9d935041f0"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+   "jobs": [
+    "4e13520b-1ade-4b4f-9953-ea9d935041f0"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "her red eyes go dark, the sword slips from her hand, her wings go limp and shed their black feathers in a cloud that falls around her, she sinks to her knees and topples sideways, the loose feathers settling over her armor, lies still",
+    "animation_name": "tod",
+    "subject_description": "a dark winged valkyrie woman with wild silver-white hair and glowing red eyes, black plated armor with sharp shoulder plates, two large black feathered wings, a short skirt of black feathers, holding one long thin black sword low",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:57:03",
+   "antwort": {
+    "background_job_ids": [
+     "a25dc844-efdf-4685-9aaa-affedd320000",
+     "ab7bed6e-b90e-4088-8d02-7d5f5d9d53c7"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "11ab6047-1826-49bd-a550-a3d19fc18412",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "11ab6047-1826-49bd-a550-a3d19fc18412",
+   "jobs": [
+    "a25dc844-efdf-4685-9aaa-affedd320000",
+    "ab7bed6e-b90e-4088-8d02-7d5f5d9d53c7"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "6db5d105-a41f-4159-bb80-87601334f50f",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: her wings go limp and shed their black feathers in a cloud, the sword slips from her hand, she sinks to her knees and falls forward away from the camera, face down, the loose feathers settling over her back, lies still",
+    "animation_name": "tod",
+    "subject_description": "a dark winged valkyrie seen from directly behind: wild silver-white hair down her back, two large black feathered wings folded behind her, black plated back armor, a short skirt of black feathers, one long thin black sword in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the sword held low at her side",
+    "animation_group_id": "11ab6047-1826-49bd-a550-a3d19fc18412"
+   },
+   "gesendet": "17:58:23",
+   "antwort": {
+    "background_job_ids": [
+     "cf78bbfe-3d36-44b8-8f7e-01dd390459d4"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "11ab6047-1826-49bd-a550-a3d19fc18412",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "11ab6047-1826-49bd-a550-a3d19fc18412",
+   "jobs": [
+    "cf78bbfe-3d36-44b8-8f7e-01dd390459d4"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3341.04619942709,
+ "summe_animationen": 12.0,
+ "balance_nachher": 3164.04619942709
+}

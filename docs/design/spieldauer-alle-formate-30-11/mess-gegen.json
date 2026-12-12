@@ -1,0 +1,123 @@
+{
+ "stand": "2026-11-30",
+ "engine": "public/mockups/battle-mode.engine.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  4
+ ],
+ "faelle": {
+  "tdm": {
+   "disziplin": "tdm",
+   "art": "duell",
+   "beschr": "Gefecht bis zum Ende (tdmGefecht)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 76,
+     "wandMin": 76,
+     "wandMax": 76,
+     "s60S": 76,
+     "wand": [
+      76
+     ],
+     "s60": [
+      76,
+      64,
+      90
+     ]
+    },
+    "4": {
+     "wandS": 76,
+     "wandMin": 76,
+     "wandMax": 76,
+     "s60S": 76,
+     "wand": [
+      76
+     ],
+     "s60": [
+      76,
+      68,
+      100
+     ]
+    }
+   }
+  },
+  "battlefield-pod": {
+   "disziplin": "battlefield",
+   "art": "pod-bf",
+   "beschr": "Vierer-Pod, Fuenf Punkte frei",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 182,
+     "wandMin": 182,
+     "wandMax": 182,
+     "s60S": 178,
+     "wand": [
+      182
+     ],
+     "s60": [
+      184,
+      178,
+      170
+     ]
+    },
+    "4": {
+     "wandS": 192,
+     "wandMin": 192,
+     "wandMax": 192,
+     "s60S": 154,
+     "wand": [
+      192
+     ],
+     "s60": [
+      194,
+      146,
+      154
+     ]
+    }
+   }
+  },
+  "hockey-shootout": {
+   "disziplin": "hockey",
+   "art": "duell",
+   "beschr": "Shootout",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 192,
+     "wandMin": 192,
+     "wandMax": 192,
+     "s60S": 192,
+     "wand": [
+      192
+     ],
+     "s60": [
+      192,
+      192,
+      192
+     ]
+    },
+    "4": {
+     "wandS": 291,
+     "wandMin": 291,
+     "wandMax": 291,
+     "s60S": 294,
+     "wand": [
+      291
+     ],
+     "s60": [
+      292,
+      294,
+      294
+     ]
+    }
+   }
+  }
+ }
+}

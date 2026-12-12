@@ -1,0 +1,90 @@
+[
+ {
+  "slug": "brightpaw",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a heavy blow hits its back, its legs buckle and it sinks down flat onto its belly away from the camera, head down between its front paws, the blue rune glow fades out, lies still. No other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "team": "D-P",
+  "kosten_geschaetzt": 2
+ },
+ {
+  "slug": "akali",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "akali",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a hidden blade strikes her in the back, she drops both blades, sinks to her knees and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood under her, long black hair spread over her back, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and slashes both slim blades in a fast crossing cut, aimed at an unseen target beyond her at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "akali",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, flinching, then steadies in the starting pose. No blood effects, no blood splatter, no red slash effect.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "brightpaw",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, crouches low on all four legs and pounces one short leap away from the camera, snapping its jaws at the target, a brief blue rune glow around its body, aimed at an unseen target beyond it at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter. No second weapon, no other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "team": "D-P",
+  "kosten_geschaetzt": 2
+ },
+ {
+  "slug": "brightpaw",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, flinching, then steadies in the starting pose. No blood effects, no blood splatter, no red slash effect. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "team": "D-P",
+  "kosten_geschaetzt": 1
+ },
+ {
+  "slug": "brightpaw",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: pads away from the camera toward the top of the picture on all four legs with a clear trotting stride, tail swaying, then returns to the starting pose. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "team": "D-P",
+  "kosten_geschaetzt": 2
+ }
+]

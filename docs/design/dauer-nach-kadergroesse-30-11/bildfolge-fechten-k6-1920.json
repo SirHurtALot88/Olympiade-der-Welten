@@ -1,0 +1,41 @@
+{
+ "disziplin": "fechten",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  180,
+  300
+ ],
+ "pruefungen": {
+  "dauerSek": 196,
+  "imBand": true,
+  "simProSekunde": 0.617,
+  "zeitSpruenge": [],
+  "pausenSekunden": 4,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": true,
+  "tafeln": [
+   "Zwischenstand nach Runde 1 von 2"
+  ],
+  "endstandKopf": "1,5 : 4,5",
+  "endstandSonde": [
+   1.5,
+   4.5
+  ],
+  "bloecke": 2,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "fechten-k6-1920-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Runde 1 von 2",
+   "v": 96
+  },
+  {
+   "datei": "fechten-k6-1920-ende.jpg",
+   "kopf": "1,5 : 4,5"
+  }
+ ],
+ "fehler": []
+}

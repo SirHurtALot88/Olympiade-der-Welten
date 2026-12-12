@@ -1,0 +1,173 @@
+{
+ "seiten": [
+  4,
+  2
+ ],
+ "wertungsModus": "solo",
+ "gewichthebenFormat": "schicht",
+ "duelle": [
+  {
+   "brett": 0,
+   "a": [
+    "Ravager"
+   ],
+   "b": [
+    "Krag'Zul"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    1994,
+    1177
+   ],
+   "punkte": 1,
+   "label": "Slot 1"
+  },
+  {
+   "brett": 1,
+   "a": [
+    "Elyon"
+   ],
+   "b": [
+    "Enoma"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    1499,
+    1886
+   ],
+   "punkte": 0,
+   "label": "Slot 2"
+  },
+  {
+   "brett": 2,
+   "a": [
+    "Enforcer"
+   ],
+   "b": [
+    "Chromasyl"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    515,
+    622
+   ],
+   "punkte": 0,
+   "label": "Slot 3"
+  },
+  {
+   "brett": 3,
+   "a": [
+    "Greenkraut"
+   ],
+   "b": [
+    "Eryndor"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    843,
+    635
+   ],
+   "punkte": 1,
+   "label": "Slot 4"
+  },
+  {
+   "brett": 4,
+   "a": [
+    "Cherubino"
+   ],
+   "b": [
+    "Hyperion"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    280,
+    210
+   ],
+   "punkte": 1,
+   "label": "Slot 5"
+  },
+  {
+   "brett": 5,
+   "a": [
+    "Udjnyna"
+   ],
+   "b": [
+    "Zinnik"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    320,
+    240
+   ],
+   "punkte": 1,
+   "label": "Slot 6"
+  }
+ ],
+ "spieler": [
+  {
+   "n": "Ravager",
+   "seite": 0,
+   "wert": 808,
+   "fortschritt": 1,
+   "art": "stand",
+   "brett": 0,
+   "live": null,
+   "gs": {
+    "kg": 1994,
+    "slot": 0,
+    "station": 3,
+    "stationen": [
+     3
+    ],
+    "wechsel": 0,
+    "saecke": 17.3
+   }
+  },
+  {
+   "n": "Elyon",
+   "seite": 0,
+   "wert": 652,
+   "fortschritt": 1,
+   "art": "stand",
+   "brett": 1,
+   "live": null,
+   "gs": {
+    "kg": 1499,
+    "slot": 1,
+    "station": 2,
+    "stationen": [
+     2,
+     3
+    ],
+    "wechsel": 1,
+    "saecke": 13.3
+   }
+  },
+  {
+   "n": "Enforcer",
+   "seite": 0,
+   "wert": 498,
+   "fortschritt": 1,
+   "art": "stand",
+   "brett": 2,
+   "live": null,
+   "gs": {
+    "kg": 515,
+    "slot": 2,
+    "station": 1,
+    "stationen": [
+     1,
+     2
+    ],
+    "wechsel": 1,
+    "saecke": 7.5
+   }
+  }
+ ]
+}

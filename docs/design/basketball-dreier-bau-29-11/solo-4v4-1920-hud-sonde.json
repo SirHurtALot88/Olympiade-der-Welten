@@ -1,0 +1,134 @@
+{
+ "seiten": [
+  3,
+  1
+ ],
+ "wertungsModus": "solo",
+ "basketballFormat": "dreier",
+ "duelle": [
+  {
+   "brett": 0,
+   "a": [
+    "Cherubino"
+   ],
+   "b": [
+    "Krag'Zul"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    48,
+    9
+   ],
+   "punkte": 1,
+   "label": "Duell 1"
+  },
+  {
+   "brett": 1,
+   "a": [
+    "Drop Dead"
+   ],
+   "b": [
+    "Enoma"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    32,
+    10
+   ],
+   "punkte": 1,
+   "label": "Duell 2"
+  },
+  {
+   "brett": 2,
+   "a": [
+    "Becky"
+   ],
+   "b": [
+    "Chromasyl"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    39,
+    10
+   ],
+   "punkte": 1,
+   "label": "Duell 3"
+  },
+  {
+   "brett": 3,
+   "a": [
+    "Emphi"
+   ],
+   "b": [
+    "Eryndor"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    24,
+    45
+   ],
+   "punkte": 0,
+   "label": "Duell 4"
+  }
+ ],
+ "spieler": [
+  {
+   "n": "Cherubino",
+   "seite": 0,
+   "wert": 43.36432131995313,
+   "fortschritt": 1,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 0,
+   "live": null,
+   "bd": {
+    "punkte": 48,
+    "wuerfe": 44,
+    "treffer": 34,
+    "guete": 41.82,
+    "dran": false
+   }
+  },
+  {
+   "n": "Drop Dead",
+   "seite": 0,
+   "wert": 32.28823627747738,
+   "fortschritt": 1,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 1,
+   "live": null,
+   "bd": {
+    "punkte": 32,
+    "wuerfe": 44,
+    "treffer": 23,
+    "guete": 32.38,
+    "dran": false
+   }
+  },
+  {
+   "n": "Becky",
+   "seite": 0,
+   "wert": 36.5558199920186,
+   "fortschritt": 1,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 2,
+   "live": null,
+   "bd": {
+    "punkte": 39,
+    "wuerfe": 44,
+    "treffer": 30,
+    "guete": 35.74,
+    "dran": false
+   }
+  }
+ ]
+}

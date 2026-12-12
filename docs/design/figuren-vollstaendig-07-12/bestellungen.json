@@ -1,0 +1,3307 @@
+[
+ {
+  "slug": "brightpaw",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "f71799e6-9b09-4174-8914-e9f0809dabe8",
+  "frames": 16,
+  "jobs": [
+   "8f04dacd-aa75-4459-b080-a0063b22513c"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a heavy blow hits its back, its legs buckle and it sinks down flat onto its belly away from the camera, head down between its front paws, the blue rune glow fades out, lies still. No other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "ed2340c8-61e9-41d7-bc38-e964074db94b",
+  "frames": 16,
+  "jobs": [
+   "3802844e-0379-4861-a169-e1f59d8b4718"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c8b1c6b5-0b71-4065-bb67-5273a6e65df1",
+  "frames": 16,
+  "jobs": [
+   "e799dc68-fc49-4b21-b47b-02bba1bcb68f"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: a hidden blade strikes her in the back, she drops both blades, sinks to her knees and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood under her, long black hair spread over her back, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "frames": 16,
+  "jobs": [
+   "87bd5cbc-2b03-4e4f-bd1d-25cdb466241b"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and slashes both slim blades in a fast crossing cut, aimed at an unseen target beyond her at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3b7fb6f8-c6c8-4eb2-a9c6-a6435d83d13e",
+  "frames": 8,
+  "jobs": [
+   "918ec6a8-4b61-4ffa-a51d-efcb12d2f798"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, flinching, then steadies in the starting pose. No blood effects, no blood splatter, no red slash effect.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "ffa1a058-bf54-4f4b-bdc0-43b1996a2c30",
+  "frames": 16,
+  "jobs": [
+   "7c06eed4-989f-49cc-a0c6-820416ecd72a"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, crouches low on all four legs and pounces one short leap away from the camera, snapping its jaws at the target, a brief blue rune glow around its body, aimed at an unseen target beyond it at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter. No second weapon, no other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3a18a658-06d1-4c8e-b1d8-145b2c569deb",
+  "frames": 8,
+  "jobs": [
+   "0ca7d052-98a1-444e-b29f-68f98bfdbf16"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, flinching, then steadies in the starting pose. No blood effects, no blood splatter, no red slash effect. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "ee41afb5-4228-4da8-a87c-af2602f66339",
+  "frames": 16,
+  "jobs": [
+   "ba76bc9d-04c9-4cf7-9b52-3abc445ec311"
+  ],
+  "guthaben_vorher": 3711.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: pads away from the camera toward the top of the picture on all four legs with a clear trotting stride, tail swaying, then returns to the starting pose. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "frames": 16,
+  "jobs": [
+   "a0373520-a3a2-4772-8c8a-acb32b6453f9"
+  ],
+  "guthaben_vorher": 3698.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and slashes both slim blades in a fast crossing cut, only a thin silver glint along the blades, aimed at an unseen target beyond her at the top of the picture, then returns to the starting pose. No blood effects, no blood splatter, no red impact burst, no red color effects. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3b7fb6f8-c6c8-4eb2-a9c6-a6435d83d13e",
+  "frames": 8,
+  "jobs": [
+   "6de2a4aa-db47-4942-ae1f-3ac67407c0a5"
+  ],
+  "guthaben_vorher": 3698.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "frames": 16,
+  "jobs": [
+   "da434ac9-6ba3-41ee-9e5c-b7d40bd8f16e"
+  ],
+  "guthaben_vorher": 3696.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and slashes both slim blades in a fast crossing cut, only a thin silver glint along the blades, through the empty air toward the top of the picture, nothing is hit, then returns to the starting pose. No blood effects, no blood splatter, no impact burst, no hit spark, no red color effects. No second weapon, no other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "akali",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0a677c9a-a414-4f6f-b8eb-bbee82e59cd1",
+  "frames": 16,
+  "jobs": [
+   "125ec74a-efd2-4136-989c-0609b7511f37"
+  ],
+  "guthaben_vorher": 3694.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, she raises both slim blades and sweeps them in a wide silver crescent arc over her head, leaving a pale grey blade trail in the air above her, then returns to the starting pose. Clean silver and grey motion trail only. No other character anywhere in the picture.",
+  "subjekt": "a slim masked female ninja assassin seen from directly behind: very long flowing black hair down her back, the katana strapped diagonally across her back, black leather bodysuit with straps, one slim blade held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "ffa1a058-bf54-4f4b-bdc0-43b1996a2c30",
+  "frames": 16,
+  "jobs": [
+   "1e03ae8d-8295-4c6f-8177-86a6a475a9c6"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, crouches low on all four legs and pounces one short leap away from the camera with a soft blue rune glow around its body, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3a18a658-06d1-4c8e-b1d8-145b2c569deb",
+  "frames": 8,
+  "jobs": [
+   "dececc4a-e7d5-49be-9a5a-b0e491c7c07b"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "49ab5a46-9950-44b9-a0d9-a14266a71fd9",
+  "frames": 16,
+  "jobs": [
+   "4899c0ff-87a7-4423-bef2-bf81d662584f"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers, its tentacles go limp and it collapses forward away from the camera onto its armored belly, face down, a pool of dark blue blood spreading, lies still. No other character anywhere in the picture.",
+  "subjekt": "a hulking blue-grey deep-sea kraken brute seen from directly behind: broad armored blue-grey back covered in spikes, many curling tentacles sprouting from its back and shoulders, two massive clawed crab arms at its sides, thick legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "b8c60e0c-fb71-46d9-b3ca-b6d6a9080c21",
+  "frames": 16,
+  "jobs": [
+   "1fc85f52-d164-453e-a632-5879d7c85ea8"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises both massive crab claws high and slams them down in a heavy overhead smash, tentacles lashing, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking blue-grey deep-sea kraken brute seen from directly behind: broad armored blue-grey back covered in spikes, many curling tentacles sprouting from its back and shoulders, two massive clawed crab arms at its sides, thick legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "78550e2a-d47d-4a42-85b4-52da2a008111",
+  "frames": 16,
+  "jobs": [
+   "f3cc0287-17a0-486e-ba48-6067c9dff441"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: stomps away from the camera toward the top of the picture with heavy lumbering steps, tentacles swaying, then returns to the starting pose.",
+  "subjekt": "a hulking blue-grey deep-sea kraken brute seen from directly behind: broad armored blue-grey back covered in spikes, many curling tentacles sprouting from its back and shoulders, two massive clawed crab arms at its sides, thick legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "abysskraken",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "96e797b3-7351-4216-b941-df517680204f",
+  "frames": 8,
+  "jobs": [
+   "b4bbf071-1f61-4534-9e57-f6aa935b7097"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a hulking blue-grey deep-sea kraken brute seen from directly behind: broad armored blue-grey back covered in spikes, many curling tentacles sprouting from its back and shoulders, two massive clawed crab arms at its sides, thick legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "alarm",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "67095704-fbec-43d1-9def-dc76c28614e2",
+  "frames": 16,
+  "jobs": [
+   "1d944eda-b4b0-4fbc-b7fd-2c81ba58f174"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lurches one step away from the camera and swings both heavy mechanical arms down in a hammer blow, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking round alarm-siren robot seen from directly behind: the round dark steel back hull with bolts and vents, thick mechanical arms and stubby legs, no red light visible from behind",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bana",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d94fd68b-fd9e-46e7-8fa1-8fc668b30e91",
+  "frames": 16,
+  "jobs": [
+   "2059da32-85c5-4afa-9747-79d4165a7ac7"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: faints, her knees give way and she tips forward away from the camera onto her stomach, face down, lying curled in the yellow hoodie, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a small shy girl in a huge oversized yellow hoodie seen from directly behind: the back of the huge fluffy bright yellow hoodie with the hood pulled up, baggy blue jeans and sneakers, hands hidden in front",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bana",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "f4ab5c3e-3d5e-4112-8360-8897067870e9",
+  "frames": 16,
+  "jobs": [
+   "e1a9f09f-8248-44aa-b8b7-5a146730e43c"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, hunches her shoulders and does a small clumsy shove with both hands toward the target, the hood stays up, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a small shy girl in a huge oversized yellow hoodie seen from directly behind: the back of the huge fluffy bright yellow hoodie with the hood pulled up, baggy blue jeans and sneakers, hands hidden in front",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bana",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "a07436f1-769e-4fbf-8c53-bb4907b0ec93",
+  "frames": 8,
+  "jobs": [
+   "bfa5e00d-2cae-4355-a750-036cda6faf47"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a small shy girl in a huge oversized yellow hoodie seen from directly behind: the back of the huge fluffy bright yellow hoodie with the hood pulled up, baggy blue jeans and sneakers, hands hidden in front",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "breeze",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "fe9320ca-36e2-467b-b54e-70e12a2e92ff",
+  "frames": 16,
+  "jobs": [
+   "f958f3db-4a8f-46b0-b8e4-114a75a489f3"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden magic around her fades, she drops the spellbook and sinks forward away from the camera, lying face down with her long hair spread over the cream robe, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a young woman scholar mage seen from directly behind: very long wavy dark brown hair down her back, long flowing cream-gold robe dress with wide sleeves, the spellbook held in front of her chest, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "breeze",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "581189e0-d65c-48d4-b933-7136ace26196",
+  "frames": 16,
+  "jobs": [
+   "11fbc2d6-b8e0-4a50-8181-44924d5d1d3a"
+  ],
+  "guthaben_vorher": 3683.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the spellbook above her head with both hands and a swirl of golden magic bursts upward around her and the book, staying in the picture, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a young woman scholar mage seen from directly behind: very long wavy dark brown hair down her back, long flowing cream-gold robe dress with wide sleeves, the spellbook held in front of her chest, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "breeze",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "5c88e7ab-d29b-4ef2-bfe0-c16710b28dd5",
+  "frames": 8,
+  "jobs": [
+   "a2f63f51-9513-4603-9086-d2fcebc32b8b"
+  ],
+  "guthaben_vorher": 3681.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a young woman scholar mage seen from directly behind: very long wavy dark brown hair down her back, long flowing cream-gold robe dress with wide sleeves, the spellbook held in front of her chest, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bronzebrow",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "74c86dff-9938-445b-b626-4b3b51ce54b0",
+  "frames": 16,
+  "jobs": [
+   "bafe99fb-a495-437e-bac4-d30fd23b27fb"
+  ],
+  "guthaben_vorher": 3680.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, throws a fast one-two punch combination with wrapped fists straight ahead, leaning in, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a green-skinned orc boxer seen from directly behind: broad green back and shoulders, black hair on the back of the head, black tank top and dark trousers, fists wrapped",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "bronzebrow",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "74755ec0-862f-4190-adc2-dcde3a1c2219",
+  "frames": 16,
+  "jobs": [
+   "c4fe542a-bcc4-4644-8702-238cc5e71bd0"
+  ],
+  "guthaben_vorher": 3680.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: takes a heavy hook from the side, staggers and falls forward away from the camera flat onto his stomach, face down, knocked out, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a green-skinned orc boxer seen from directly behind: broad green back and shoulders, black hair on the back of the head, black tank top and dark trousers, fists wrapped",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "byrd",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "a7fb2308-ec40-406e-87ad-74923fc5b472",
+  "frames": 16,
+  "jobs": [
+   "c826d87c-355c-4223-867e-61cfdcc7b41d"
+  ],
+  "guthaben_vorher": 3679.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings her handbag up and whacks it down in front of her, onion-skin flakes flying close around her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a tiny stooped old onion-headed woman seen from directly behind: the back of her huge shiny purple-red onion bulb head with a pointed tip, baggy mustard-yellow knitted cardigan, long red floral skirt, white slippers",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "byrd",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "406ecb0d-869b-46b8-86c1-998770ca6161",
+  "frames": 8,
+  "jobs": [
+   "2b366664-7458-4923-8142-8a23fa58feb7"
+  ],
+  "guthaben_vorher": 3676.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a tiny stooped old onion-headed woman seen from directly behind: the back of her huge shiny purple-red onion bulb head with a pointed tip, baggy mustard-yellow knitted cardigan, long red floral skirt, white slippers",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cadrael",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "8c00b24a-6201-4e7e-9dbd-9a5d0db64b56",
+  "frames": 16,
+  "jobs": [
+   "12bd30eb-f660-4c1d-b70b-1a180ad2c3ed"
+  ],
+  "guthaben_vorher": 3674.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the flame on her spear goes out, her wings droop and fold, she sinks forward away from the camera face down, golden light pours from her back instead of blood, lies still. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a slender golden angel warrior woman seen from directly behind: large white feathered wings half folded behind her, long golden-strawberry hair, sheer pale gold veils, golden armored greaves, the long golden spear-staff with a flame tip held upright at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cadrael",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "6792be6c-53c4-450e-9748-9675dd975370",
+  "frames": 16,
+  "jobs": [
+   "caa54cd5-9d48-4daa-81e3-304e41d6c7a2"
+  ],
+  "guthaben_vorher": 3674.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, keeps her wings half folded, raises the golden spear-staff and thrusts it straight up and forward toward the top of the picture in a short stab, a small flash of flame at the tip, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a slender golden angel warrior woman seen from directly behind: large white feathered wings half folded behind her, long golden-strawberry hair, sheer pale gold veils, golden armored greaves, the long golden spear-staff with a flame tip held upright at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cassandra",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "1e64a7c7-d295-425c-a327-b458e232278d",
+  "frames": 16,
+  "jobs": [
+   "02885870-2343-46cb-9e08-3b00ee0724fc"
+  ],
+  "guthaben_vorher": 3672.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: an arrow hits her back, she drops the longbow and falls forward away from the camera onto her stomach, face down, red hair spread over the green cloak, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an athletic red-haired archer woman seen from directly behind: very long wavy fiery copper-red hair over a dark green hooded cloak, the quiver of arrows on her back, green thigh-high boots, the longbow held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cassandra",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "13ff2c83-2bad-4d0a-91a5-8d5667efa90a",
+  "frames": 16,
+  "jobs": [
+   "d2f5119d-c495-4607-a5e7-35d7d004f3cb"
+  ],
+  "guthaben_vorher": 3670.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, draws an arrow from the quiver on her back, raises the longbow and shoots straight up toward the top of the picture with a snap of the string, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "an athletic red-haired archer woman seen from directly behind: very long wavy fiery copper-red hair over a dark green hooded cloak, the quiver of arrows on her back, green thigh-high boots, the longbow held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cogfina-skyforge",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "b6305675-6524-4665-a8b7-1448aa34c809",
+  "frames": 16,
+  "jobs": [
+   "33fdf4e6-1375-4c53-94c0-3135a316302d"
+  ],
+  "guthaben_vorher": 3664.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings her brass wrench overhead and brings it down in a short chop, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a steampunk owl-person seen from directly behind: brown-grey feathered back and folded owl wings, the back of a round feathered head, brass harness straps and gears",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "crumbsage",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "20849239-6567-4b02-b929-3e47b6f8de5f",
+  "frames": 16,
+  "jobs": [
+   "cbd96738-fec1-4021-afad-552d1542fb46"
+  ],
+  "guthaben_vorher": 3664.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue glow dies, it cracks apart and crumbles forward away from the camera into a heap of broken cookies and crumbs, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a floating golem made of golden-brown chocolate chip cookies seen from directly behind: the back of a big round chocolate chip cookie head, a body of stacked cookies, cookie arms, a swirl of stacked cookies below floating above the ground, small blue magic orbs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "crumbsage",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "34d6f55e-5f83-42db-a7c1-33ed0cce2ce6",
+  "frames": 16,
+  "jobs": [
+   "9f9a7870-2e8b-4a8c-b864-9418b42e5ca7"
+  ],
+  "guthaben_vorher": 3664.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, raises both cookie arms and fires a burst of blue magic orbs straight up toward the top of the picture, staying close above it, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. No legs.",
+  "subjekt": "a floating golem made of golden-brown chocolate chip cookies seen from directly behind: the back of a big round chocolate chip cookie head, a body of stacked cookies, cookie arms, a swirl of stacked cookies below floating above the ground, small blue magic orbs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "cyra",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2c264cf5-ee84-4d19-bb4f-b3b31deab122",
+  "frames": 16,
+  "jobs": [
+   "0b4b3171-b403-4c09-9c38-59feb1f4bfcf"
+  ],
+  "guthaben_vorher": 3663.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is shot in the back, drops the rifle and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim female sci-fi soldier seen from directly behind: long dark braided hair over a dark teal armored back plate, the black rifle held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "d-artagnon",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "c635a6d7-48a5-4295-bacc-2ab62f5c6bd9",
+  "frames": 16,
+  "jobs": [
+   "c86ab9ba-b721-4abf-8b36-3c04acd44bbd"
+  ],
+  "guthaben_vorher": 3662.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, draws the rapier and thrusts it straight ahead in a fast fencing lunge, one arm raised behind him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a musketeer swordsman seen from directly behind: a wide black feathered musketeer hat seen from behind, a long black cape covering his back, black boots, the rapier held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "enforcer",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a624b440-1cbd-4cbc-8906-56c38ffc64ac",
+  "frames": 16,
+  "jobs": [
+   "2020cbf8-fcaa-4738-89fd-fb09d8a2f462"
+  ],
+  "guthaben_vorher": 3662.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, drops the warhammer, sinks to his knees and falls forward away from the camera face down, wings limp, golden light seeps from the wound instead of blood, lies still. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a golden-armored angelic knight seen from directly behind: white hood and white tabard on his back, golden shoulder plates and golden wings folded close behind him, the warhammer held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "enforcer",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "fa93de0c-4188-47bf-bb00-0d701e6e8c33",
+  "frames": 16,
+  "jobs": [
+   "7e782a66-2c3c-4e0e-bf71-0df716c60a2e"
+  ],
+  "guthaben_vorher": 3661.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, keeps his wings folded, raises the warhammer high over his head with both hands and brings it down in a tight overhead smash, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a golden-armored angelic knight seen from directly behind: white hood and white tabard on his back, golden shoulder plates and golden wings folded close behind him, the warhammer held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "falcon",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "cc47bd8e-bf1f-485a-804a-7b6dd58347ae",
+  "frames": 16,
+  "jobs": [
+   "d5246af1-cf76-4c04-ad40-c0e4a92f8f7c"
+  ],
+  "guthaben_vorher": 3661.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, steps forward away from the camera and swipes his right hand upward in a fast hooked-talon motion with a thin white motion trail, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a tall bald-eagle-headed gentleman seen from directly behind: the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "falcon",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "95795b4f-6a4c-4a95-b1c1-f1e04aad3b72",
+  "frames": 16,
+  "jobs": [
+   "909123e2-bcb5-4a20-9023-0f8f0e02afc5"
+  ],
+  "guthaben_vorher": 3655.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck in the back, staggers and falls forward away from the camera onto his stomach, face down, white feathers scattered, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a tall bald-eagle-headed gentleman seen from directly behind: the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "falcon",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "15f34f3e-84db-47a4-9285-48de3384adfc",
+  "frames": 8,
+  "jobs": [
+   "e77653c4-b356-4c10-97be-69bef99cc771"
+  ],
+  "guthaben_vorher": 3654.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a tall bald-eagle-headed gentleman seen from directly behind: the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "falcon",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "c4887f04-2374-4433-8a54-9f05e9412d2e",
+  "frames": 16,
+  "jobs": [
+   "5845eb9b-166b-43bc-bf36-f6d22c52160d"
+  ],
+  "guthaben_vorher": 3653.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a tall bald-eagle-headed gentleman seen from directly behind: the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gary-the-keeper",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a86ce781-a867-48ff-957f-62ce8e431b2d",
+  "frames": 16,
+  "jobs": [
+   "3b263526-6127-4bdd-a0c6-517341e83c43"
+  ],
+  "guthaben_vorher": 3653.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, drops the greatsword and falls forward away from the camera onto his stomach, face down, the blue cape spread over his back, lies still. No other character anywhere in the picture.",
+  "subjekt": "a golden-armored knight seen from directly behind: golden helmet seen from behind, a long dark blue cape over his back, golden armored legs, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gary-the-keeper",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "46cc78d5-570c-4ee6-bbbd-3a940ef8740f",
+  "frames": 16,
+  "jobs": [
+   "9c32597e-7e05-454c-aaa1-95babbce643c"
+  ],
+  "guthaben_vorher": 3652.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lifts the greatsword with both hands high above his head and delivers a heavy overhead chop straight down in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a golden-armored knight seen from directly behind: golden helmet seen from behind, a long dark blue cape over his back, golden armored legs, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "genta",
+  "art": "walk",
+  "name": "walk2",
+  "richtung": "north",
+  "gid": "3518e6ef-d80c-4af2-b37e-652400311185",
+  "frames": 16,
+  "jobs": [
+   "ba66a0cd-8eaf-483e-b61e-91c622f9c232"
+  ],
+  "guthaben_vorher": 3652.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a stocky young guardian in a cap seen from directly behind: the back of a dark blue cap, dark blue hoodie jacket, brown trousers and boots",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "glockenfresser",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "004e885b-2d8a-41ec-ac4d-0c52f64ea61f",
+  "frames": 16,
+  "jobs": [
+   "4d46ab9a-2a11-492f-af09-7cb86d07b536"
+  ],
+  "guthaben_vorher": 3651.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises both huge fists over his head and slams them down in a heavy hammer blow, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking hooded brute seen from directly behind: huge brown-grey muscular back with crossed leather straps, the back of a bald head, thick arms hanging",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gralakar",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "95db6199-3381-409e-9119-b2ebfe296498",
+  "frames": 16,
+  "jobs": [
+   "ce1d12e7-cffd-488c-b274-38298637799b"
+  ],
+  "guthaben_vorher": 3649.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: floats away from the camera toward the top of the picture, its rags trailing and swaying, then returns to the starting pose. No legs.",
+  "subjekt": "a floating black wraith in tattered rags seen from directly behind: the back of a dark black hood, long tattered flowing black rags, long bony arms, rags trailing into wisps below with no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gralakar",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "b2bf7c19-306c-4af6-aa32-741a34a3d356",
+  "frames": 16,
+  "jobs": [
+   "d9689205-965c-4d75-baee-1531292065cb"
+  ],
+  "guthaben_vorher": 3649.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, rears up and rakes both long skeletal claws down in a fast double swipe, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. No legs.",
+  "subjekt": "a floating black wraith in tattered rags seen from directly behind: the back of a dark black hood, long tattered flowing black rags, long bony arms, rags trailing into wisps below with no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gralakar",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "8d5c5365-00b2-4619-adbb-54ff60328e78",
+  "frames": 16,
+  "jobs": [
+   "f1cc8be9-c59f-4e4b-9940-d0e1208626f2"
+  ],
+  "guthaben_vorher": 3640.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shrieks silently, its rags unravel and it collapses forward away from the camera into a heap of black rags that dissolves into dark smoke, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a floating black wraith in tattered rags seen from directly behind: the back of a dark black hood, long tattered flowing black rags, long bony arms, rags trailing into wisps below with no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "gralakar",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3be1ceee-6adc-43d6-8c7c-ea16321d6709",
+  "frames": 8,
+  "jobs": [
+   "072fc009-31de-4230-889c-90183f4db785"
+  ],
+  "guthaben_vorher": 3639.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its rags flutter and it jerks forward, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs.",
+  "subjekt": "a floating black wraith in tattered rags seen from directly behind: the back of a dark black hood, long tattered flowing black rags, long bony arms, rags trailing into wisps below with no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "greenkraut",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "489ed88c-65b0-40fa-995a-46db0782b259",
+  "frames": 16,
+  "jobs": [
+   "6c5b13f5-d47d-42db-a987-f9a846e2c8a3"
+  ],
+  "guthaben_vorher": 3637.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings both heavy bark arms up and smashes them down in front of him, a few leaves flying close around him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a big hunched wooden tree golem seen from directly behind: a broad back overgrown with green moss, twigs and small leaves, a large orange trumpet mushroom growing up from his back, pale grey bark arms",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grimflora",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2c934538-1fb5-4280-9a02-720198826a75",
+  "frames": 8,
+  "jobs": [
+   "8e567a50-6b71-4b5a-8db0-9765c04e289a"
+  ],
+  "guthaben_vorher": 3637.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, leaves shake loose, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a hulking dark green plant monster seen from directly behind: a mass of dark green leaves and vines covering its back and the back of its head, thick vine arms",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "38e4fb1c-8c7c-43b6-9d53-f8c0fd37b4bc",
+  "frames": 16,
+  "jobs": [
+   "83d4584f-b962-47bb-aab7-a7505992f04d"
+  ],
+  "guthaben_vorher": 3637.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings her bony arms wildly in a clawing double swipe with grey dust trails, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a pale undead old granny seen from directly behind: messy grey hair on the back of her head, dark grey shawl over a hunched back, faded red skirt",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grossmutter-igid",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "0620a0b1-3228-4dae-930c-fd80fae41b7d",
+  "frames": 16,
+  "jobs": [
+   "c7d1b4bd-f12b-4fec-8146-db70e1e96a91"
+  ],
+  "guthaben_vorher": 3637.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her bones give out, she crumples forward away from the camera onto her stomach, face down, a puff of grave dust, black-red ichor, lies still. No other character anywhere in the picture.",
+  "subjekt": "a pale undead old granny seen from directly behind: messy grey hair on the back of her head, dark grey shawl over a hunched back, faded red skirt",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grumpp",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "abb10aac-0ade-4da0-ba29-07a6a5805902",
+  "frames": 8,
+  "jobs": [
+   "33f34631-ccad-4d27-92d2-940a8b6d6098"
+  ],
+  "guthaben_vorher": 3636.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, his whole body wobbles, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a big green frog brute seen from directly behind: a broad bumpy dark green back, thick green legs, short arms",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grumpp",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "9e4f1eff-f122-4b1e-9d1a-0da7f5548d67",
+  "frames": 16,
+  "jobs": [
+   "92c4154a-bf93-4588-b5f3-90bec39fb938"
+  ],
+  "guthaben_vorher": 3636.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, rears up and slaps both webbed hands down in a heavy smash, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a big green frog brute seen from directly behind: a broad bumpy dark green back, thick green legs, short arms",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "haldor",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "b98ef786-60c5-4fd0-bb10-e46f53550a1a",
+  "frames": 16,
+  "jobs": [
+   "392ca2e6-0ffa-4f66-85e9-332d8155b2ee"
+  ],
+  "guthaben_vorher": 3636.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, drops the golden teapot and falls forward away from the camera onto his stomach, face down, steam escaping from the spilled teapot, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an old white-bearded dwarf seen from directly behind: long white hair down his back, a teal-blue robe and dark belt, the golden teapot held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "haldor",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "44009d5a-44c1-4bb7-9343-e3f095e5f4e8",
+  "frames": 8,
+  "jobs": [
+   "70bb63eb-0245-4cb6-a2d8-3fda23c870fd"
+  ],
+  "guthaben_vorher": 3636.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, steam puffs from the teapot, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "an old white-bearded dwarf seen from directly behind: long white hair down his back, a teal-blue robe and dark belt, the golden teapot held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "haldor",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "c02cbb4f-c3a5-4200-b605-2e277290d2af",
+  "frames": 16,
+  "jobs": [
+   "7bb640c8-fc32-44cc-a029-f167de6938c6"
+  ],
+  "guthaben_vorher": 3636.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings the heavy golden teapot overhead and brings it down like a club, a puff of steam close around it, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "an old white-bearded dwarf seen from directly behind: long white hair down his back, a teal-blue robe and dark belt, the golden teapot held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "hargorin-todbringer",
+  "art": "angriff",
+  "name": "angriff2",
+  "richtung": "north",
+  "gid": "b594320b-797e-469c-982b-d65a146dfe53",
+  "frames": 16,
+  "jobs": [
+   "80c3625e-0904-42ee-b978-35f9a7ba2584"
+  ],
+  "guthaben_vorher": 3635.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the flaming greatsword above his head with both hands and brings it down in a tight overhead chop, a short burst of flame where it lands, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a massive dark-armored warlord seen from directly behind: spiked black plate armor on the back, a long dark red cape, a black horned helmet seen from behind, the flaming greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "harold",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "4f6d735e-78cf-48fd-ab9c-5502c2c44670",
+  "frames": 16,
+  "jobs": [
+   "c4439366-edcd-4e53-aab8-3f4a2d3b339f"
+  ],
+  "guthaben_vorher": 3634.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings the heavy ale tankard up and smashes it down in front of him, a splash of foam close around it, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a jovial stout bearded viking seen from directly behind: the back of his bald head with red hair at the sides, red plaid shirt over a broad back, dark trousers, the ale tankard held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "harold",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2c447f91-f217-4c4d-a0a8-7aca4adb4ed9",
+  "frames": 16,
+  "jobs": [
+   "b0567882-92ea-4768-8488-4f25f86f332c"
+  ],
+  "guthaben_vorher": 3633.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers, drops the tankard and falls forward away from the camera flat onto his belly, face down, ale spilling, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a jovial stout bearded viking seen from directly behind: the back of his bald head with red hair at the sides, red plaid shirt over a broad back, dark trousers, the ale tankard held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "horst-schlurff",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0624a1cc-492e-43fd-8159-ab1d26d87662",
+  "frames": 16,
+  "jobs": [
+   "aae62182-a41f-4a85-9515-1a9a222c5fff"
+  ],
+  "guthaben_vorher": 3631.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lifts the heavy mop handle over his head with both hands and brings it down in a clumsy whack, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a pale undead zombie janitor seen from directly behind: the back of a bald grey head, a dark grey work jacket and trousers, the mop held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "jihanna",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "5f916297-bd5b-4d52-a19a-1e5fe18f5501",
+  "frames": 16,
+  "jobs": [
+   "bfbbe330-5f6d-4e38-a567-87884bc42910"
+  ],
+  "guthaben_vorher": 3630.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lunges one step away from the camera and stabs both daggers in a fast crossing strike with thin silver glints, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a battle-worn elf assassin seen from directly behind: long pale blonde hair down her back, dark green leather armor, a dagger in each hand held low",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "knisterl",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "3c40ad6d-be55-477e-a710-7123a51fc01f",
+  "frames": 16,
+  "jobs": [
+   "7b031005-2ebd-438b-a1ef-af89f96b34c5"
+  ],
+  "guthaben_vorher": 3629.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its wings stop buzzing, it drops forward away from the camera face down and its body crackles into glowing orange embers that fade, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a small teal fairy imp with insect wings seen from directly behind: translucent teal insect wings on its back, dark green spiky hair and antennae on the back of its head, a slim teal body",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "knisterl",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "e64a2d5d-2b3a-4dde-a0ff-cfcf7c97ec16",
+  "frames": 16,
+  "jobs": [
+   "e9d8dc1c-b4b5-4c70-af46-cd93931c1942"
+  ],
+  "guthaben_vorher": 3628.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, flutters up and flings a burst of glowing orange fire sparks from both hands straight up toward the top of the picture, the sparks staying close in front of it, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a small teal fairy imp with insect wings seen from directly behind: translucent teal insect wings on its back, dark green spiky hair and antennae on the back of its head, a slim teal body",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "knisterl",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "687cade8-f638-4ced-b7ab-e4c057ea27f4",
+  "frames": 8,
+  "jobs": [
+   "7a7708ac-4c08-4069-a08f-bbb74edd9f75"
+  ],
+  "guthaben_vorher": 3628.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its wings crumple for a moment, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a small teal fairy imp with insect wings seen from directly behind: translucent teal insect wings on its back, dark green spiky hair and antennae on the back of its head, a slim teal body",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "krosis",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "f62740c4-6bdf-412b-804f-51a94902a5b2",
+  "frames": 16,
+  "jobs": [
+   "43ed3f9d-1ab5-4943-9961-2dd0da2f2b3c"
+  ],
+  "guthaben_vorher": 3620.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: his crown slips off, his body crumbles forward away from the camera into a heap of dark purple cloak and bone dust, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a tall undead lich king seen from directly behind: a spiked black crown on the back of his head, a long tattered dark purple cloak covering his back, the skull staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "krosis",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "669cb19e-330c-4f4a-b43b-1b5af8c34526",
+  "frames": 16,
+  "jobs": [
+   "b565da0f-539f-4991-b592-2b75b1a2480a"
+  ],
+  "guthaben_vorher": 3619.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a slow stately stride, cloak dragging, then returns to the starting pose.",
+  "subjekt": "a tall undead lich king seen from directly behind: a spiked black crown on the back of his head, a long tattered dark purple cloak covering his back, the skull staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kyori",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "959f245a-3c74-4329-b8bb-a152c7ceb8b0",
+  "frames": 16,
+  "jobs": [
+   "48a5958d-773d-4c58-805e-71ae8b9f8dac"
+  ],
+  "guthaben_vorher": 3619.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, draws the katana and slashes in a short vertical cut straight in front of him, tail bracing, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture. No legs, the lower body is a tail.",
+  "subjekt": "a black-and-white orca swordsman with a fish tail seen from directly behind: a glossy black back with a tall dorsal fin, a red sash, a long black tail curving behind instead of legs, the katana held low",
+  "pose": "hovering upright with his back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kyori",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "996cee06-298b-41f2-b3c7-15744cf5a26b",
+  "frames": 8,
+  "jobs": [
+   "ce7e232e-6baa-4401-b653-d2ff0beb9e7e"
+  ],
+  "guthaben_vorher": 3619.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, his tail jerks, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, the lower body is a tail.",
+  "subjekt": "a black-and-white orca swordsman with a fish tail seen from directly behind: a glossy black back with a tall dorsal fin, a red sash, a long black tail curving behind instead of legs, the katana held low",
+  "pose": "hovering upright with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lady-mournvale",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "42a23dcd-9151-49c2-a527-3d5679f6d363",
+  "frames": 16,
+  "jobs": [
+   "668c18c1-17c6-4688-ae99-008d8cab02d4"
+  ],
+  "guthaben_vorher": 3619.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lunges one step away from the camera, her head snapping forward, both hands clawing the air, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a slim noblewoman in a black Victorian gown seen from directly behind: dark hair pulled back in a bun on the back of her head, high collar, a long black Victorian gown with puffed shoulders seen from behind",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lady-mournvale",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e0f67e0d-245b-44a5-81c9-2fcc1a2c8474",
+  "frames": 16,
+  "jobs": [
+   "64f3d577-891e-4e34-8be3-ecd200f3fa6f"
+  ],
+  "guthaben_vorher": 3617.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers, clutches her throat and falls forward away from the camera onto her stomach, face down, the black gown spread out, black-red ichor, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim noblewoman in a black Victorian gown seen from directly behind: dark hair pulled back in a bun on the back of her head, high collar, a long black Victorian gown with puffed shoulders seen from behind",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+  "frames": 16,
+  "jobs": [
+   "08300e4d-e1d6-4e1d-9373-acf303a4c6a0"
+  ],
+  "guthaben_vorher": 3617.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a fierce eyepatched woman fighter seen from directly behind: long dark brown hair with a red streak down her back, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d499ae31-ec87-4e27-bc6a-ff39b64c5c7f",
+  "frames": 16,
+  "jobs": [
+   "9b3bdc36-4ddb-4649-a8f2-1ed497eda2e0"
+  ],
+  "guthaben_vorher": 3615.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is stabbed in the back, drops her dagger and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a fierce eyepatched woman fighter seen from directly behind: long dark brown hair with a red streak down her back, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+  "frames": 16,
+  "jobs": [
+   "765838ef-880e-4520-8567-f45763c2d08d"
+  ],
+  "guthaben_vorher": 3615.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lunges one step away from the camera and thrusts the dagger forward in a fast stab with a thin silver glint, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a fierce eyepatched woman fighter seen from directly behind: long dark brown hair with a red streak down her back, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "4179a1d8-e5ce-467e-8a97-4afed7fc5983",
+  "frames": 16,
+  "jobs": [
+   "73a87849-9b0f-4a66-8ac6-e520881b1bbf"
+  ],
+  "guthaben_vorher": 3615.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: rose petals wilt and fall from him as he crumples forward away from the camera onto his stomach, face down, black-red ichor, lies still. No other character anywhere in the picture.",
+  "subjekt": "a pale undead nobleman seen from directly behind: short messy blond-brown hair on the back of his head, a long dark crimson coat, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "51e25bbe-e170-4dcd-a07a-1ca4993d40ba",
+  "frames": 16,
+  "jobs": [
+   "4a50dc37-ebe2-439f-bf30-de828e7ab8a6"
+  ],
+  "guthaben_vorher": 3615.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, sweeps his arm overhead casting a whirl of dark red rose petals that swirl close around him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a pale undead nobleman seen from directly behind: short messy blond-brown hair on the back of his head, a long dark crimson coat, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "daf10790-1103-4cc0-8517-040b6064454e",
+  "frames": 16,
+  "jobs": [
+   "80d89a4c-12ce-49ae-abf0-9909b1e9e14a"
+  ],
+  "guthaben_vorher": 3612.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a pale undead nobleman seen from directly behind: short messy blond-brown hair on the back of his head, a long dark crimson coat, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lord-amaranth",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "1291e5c8-ea67-4953-a270-2cc4edf6dfb6",
+  "frames": 8,
+  "jobs": [
+   "fe39d9b5-52e1-4be7-8ab0-5bfc58ced955"
+  ],
+  "guthaben_vorher": 3609.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a pale undead nobleman seen from directly behind: short messy blond-brown hair on the back of his head, a long dark crimson coat, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "88dd63b4-3e45-46a9-8927-48349c287586",
+  "frames": 16,
+  "jobs": [
+   "e6d00fe3-3df5-41b1-a9c8-93e40547b425"
+  ],
+  "guthaben_vorher": 3605.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her wings droop and fold, she sinks forward away from the camera face down, golden light pours from her back instead of blood, lies still. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a winged angelic woman seen from directly behind: short dark hair on the back of her head, large cream-white feathered wings folded behind her, a flowing light cream robe dress",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lyselith",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a0662250-ce74-4e13-b6f9-52f5554fbf66",
+  "frames": 16,
+  "jobs": [
+   "36146723-a60b-478b-8716-ec43f5b792db"
+  ],
+  "guthaben_vorher": 3605.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, drops her sword and falls forward away from the camera onto her stomach, face down, golden hair spread over the red cape, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an armored blonde elf knight seen from directly behind: very long golden-blonde hair over a red cape, golden armored legs, the sword held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lyselith",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "f40bd7fb-1a0c-4b55-af15-f7d754f91ccf",
+  "frames": 16,
+  "jobs": [
+   "dfddfc04-b365-43f0-90eb-651bc499ef2d"
+  ],
+  "guthaben_vorher": 3605.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises her sword over her head and brings it down in a tight overhead chop in front of her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "an armored blonde elf knight seen from directly behind: very long golden-blonde hair over a red cape, golden armored legs, the sword held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "marzipella",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "de80f629-b66e-4e45-bc03-f9fc7ceacbfe",
+  "frames": 16,
+  "jobs": [
+   "af99372f-cb37-43d7-93f6-fb6c122c2307"
+  ],
+  "guthaben_vorher": 3605.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: wobbles dizzily and topples forward away from the camera onto her stomach, face down, her candy crown rolling off, sprinkles scattered, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a candy-crowned girl seen from directly behind: big curly golden-blonde hair with a candy crown on the back of her head, a puffy dark red dress",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrkos",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "6d9c6f1b-452c-4443-8bf7-4b97ecb8f13a",
+  "frames": 8,
+  "jobs": [
+   "803672e3-8c36-4076-ae35-731f345b0014"
+  ],
+  "guthaben_vorher": 3605.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, his tentacles twitch, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a gaunt haggard man with a mutated tentacle arm seen from directly behind: a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrkos",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "1ca86610-0509-48c5-b6aa-6376fbc6dd14",
+  "frames": 16,
+  "jobs": [
+   "83072c30-b389-4fb4-b53c-775252666c1a"
+  ],
+  "guthaben_vorher": 3604.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, swings his huge tentacle arm overhead and slams it down in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a gaunt haggard man with a mutated tentacle arm seen from directly behind: a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrkos",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "861db4be-7812-4721-9cc4-9499d3d76a84",
+  "frames": 16,
+  "jobs": [
+   "063807b9-6e0b-4c70-8626-a797acab43a1"
+  ],
+  "guthaben_vorher": 3602.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops his walking stick and collapses forward away from the camera onto his stomach, face down, tentacles going limp, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a gaunt haggard man with a mutated tentacle arm seen from directly behind: a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrkos",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "46e91948-b5e4-4fc9-a803-acfa3fd56e40",
+  "frames": 16,
+  "jobs": [
+   "c2c76dff-0d74-49e0-82dc-60b6e0532713"
+  ],
+  "guthaben_vorher": 3600.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shuffles away from the camera toward the top of the picture leaning on his walking stick, tentacles swaying, then returns to the starting pose.",
+  "subjekt": "a gaunt haggard man with a mutated tentacle arm seen from directly behind: a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c9fc75df-9d20-484e-a657-c67f536f3665",
+  "frames": 16,
+  "jobs": [
+   "72e78fa3-0530-484e-bcd6-06e818882569"
+  ],
+  "guthaben_vorher": 3600.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: she fades, her ghostly body dissolves forward away from the camera into pale blue wisps of smoke and a few falling playing cards, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a translucent pale blue ghost girl seen from directly behind: long pale blonde hair with a dark bow on the back of her head, a translucent pale blue ghostly body trailing wisps of smoke below, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "87a4a7b5-58dc-4e38-9b62-b18f9860d3a8",
+  "frames": 16,
+  "jobs": [
+   "66e949fe-3520-41a4-a09c-cb15e31570ea"
+  ],
+  "guthaben_vorher": 3599.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, raises both hands and a whirl of playing cards bursts up around her, staying close, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture. No legs.",
+  "subjekt": "a translucent pale blue ghost girl seen from directly behind: long pale blonde hair with a dark bow on the back of her head, a translucent pale blue ghostly body trailing wisps of smoke below, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrth",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "b96936b6-9a45-42b0-badc-da0cd09983b0",
+  "frames": 8,
+  "jobs": [
+   "a33100d7-e385-4038-a30d-5f31f9e4dda9"
+  ],
+  "guthaben_vorher": 3599.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, her ghostly wisps scatter, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs.",
+  "subjekt": "a translucent pale blue ghost girl seen from directly behind: long pale blonde hair with a dark bow on the back of her head, a translucent pale blue ghostly body trailing wisps of smoke below, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "f7b4c3d8-5491-474f-8086-e4eb2cf08cf1",
+  "frames": 16,
+  "jobs": [
+   "abcf6413-6dc9-4777-b7fb-986306b00998"
+  ],
+  "guthaben_vorher": 3599.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its smoke unravels and it sinks forward away from the camera into a fading heap of dark smoke and dying orange embers, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a ghostly skeletal apparition of dark swirling smoke seen from directly behind: a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "fb726cbf-1c57-4d33-bff1-eebd40f50fb5",
+  "frames": 16,
+  "jobs": [
+   "50d2d782-2a3a-433f-92b8-da1b0ab2e0b4"
+  ],
+  "guthaben_vorher": 3597.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, surges up and slams a smoky fist down in front of it, a burst of orange embers close around the fist, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. No legs.",
+  "subjekt": "a ghostly skeletal apparition of dark swirling smoke seen from directly behind: a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "0734e462-7de0-45d4-b57a-df8554160585",
+  "frames": 16,
+  "jobs": [
+   "9393cb4d-a946-4a53-adc3-219d687bf9a3"
+  ],
+  "guthaben_vorher": 3596.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drifts away from the camera toward the top of the picture, wisps of smoke trailing, then returns to the starting pose. No legs.",
+  "subjekt": "a ghostly skeletal apparition of dark swirling smoke seen from directly behind: a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2a2f5eaf-f262-4179-b960-12c23bde2313",
+  "frames": 8,
+  "jobs": [
+   "59524725-4d98-44be-b565-a386cad601e4"
+  ],
+  "guthaben_vorher": 3595.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its smoke scatters, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs.",
+  "subjekt": "a ghostly skeletal apparition of dark swirling smoke seen from directly behind: a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nekira",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "cce6a9dc-fff2-4dbb-b8dc-c6ca4086a6b6",
+  "frames": 16,
+  "jobs": [
+   "55ce12bf-63b6-48e7-a6b9-82e1cb2cb1b0"
+  ],
+  "guthaben_vorher": 3590.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, pounces one short step away from the camera and swipes both long bony claws in a frenzied double swipe with pale bone-white motion trails, tail lashing, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "an undead skeletal cat-beast seen from directly behind: a bony spine and ribcage on its back, the back of a horned cat skull, a long bony tail",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d617706e-9167-4358-b2c5-9197fb542540",
+  "frames": 16,
+  "jobs": [
+   "7741b548-22f6-4aea-b6e6-8e407509e7dc"
+  ],
+  "guthaben_vorher": 3590.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops his staff and crumbles forward away from the camera into a heap of dry bark, roots and dust, sickly green sap, no red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an undead bark-skinned druid seen from directly behind: long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "f5f77f7c-3550-409e-9451-80aab4824929",
+  "frames": 16,
+  "jobs": [
+   "8dc0e970-4eac-42ae-84d6-5b28f2138e4e"
+  ],
+  "guthaben_vorher": 3590.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the gnarled staff above his head and fires a burst of sickly green energy straight up toward the top of the picture, staying close above him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "an undead bark-skinned druid seen from directly behind: long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "9e5447ca-7f41-4907-90d1-a18ccec32133",
+  "frames": 8,
+  "jobs": [
+   "a9afeda9-3697-4d47-ac4e-c6bfef957ab2"
+  ],
+  "guthaben_vorher": 3589.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, his root hair shakes, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "an undead bark-skinned druid seen from directly behind: long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "141f732c-388a-4bf8-bd95-2e0dae8488f0",
+  "frames": 16,
+  "jobs": [
+   "15836c49-c224-40ae-ac2e-6498f8cded01"
+  ],
+  "guthaben_vorher": 3587.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shuffles away from the camera toward the top of the picture leaning on his gnarled staff, then returns to the starting pose.",
+  "subjekt": "an undead bark-skinned druid seen from directly behind: long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nytharos",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "e916984c-1efa-4f08-94a1-64aa846c158a",
+  "frames": 16,
+  "jobs": [
+   "11c253e8-3f7e-4387-8874-78075ad786f8"
+  ],
+  "guthaben_vorher": 3587.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, rears up high and darts its head forward and down in a fast lunge, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. No legs, no arms.",
+  "subjekt": "a massive dark green cobra serpent with no limbs seen from directly behind: the back of a flared hood with dark green and black scales, a long coiled scaled body, no limbs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nytharos",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2c6ee713-40bf-45df-81fd-3a84d81353a2",
+  "frames": 8,
+  "jobs": [
+   "bf3bba0e-9f3c-4276-ba29-e32fe7ca5838"
+  ],
+  "guthaben_vorher": 3585.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its coils jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, no arms.",
+  "subjekt": "a massive dark green cobra serpent with no limbs seen from directly behind: the back of a flared hood with dark green and black scales, a long coiled scaled body, no limbs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orakelpfropf",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "a7cadbe8-5e73-4fc0-9cdf-a727ca28faec",
+  "frames": 16,
+  "jobs": [
+   "506fe446-5bb1-4114-8714-acb7cb95f96a"
+  ],
+  "guthaben_vorher": 3582.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flops over forward away from the camera, sprawled flat on its belly, the plastic cup tipping off its head, no blood, lies still. No other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a very fat round brown tabby house cat with a plastic cup over its head seen from directly behind: a round fat back with brown tabby stripes, a short tail, short stubby legs, a clear upside-down plastic cup over the back of its head",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orakelpfropf",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "15e952c1-e06a-4206-9385-1a161c91300f",
+  "frames": 16,
+  "jobs": [
+   "702470f5-8c6e-4686-842e-441715c3aba3"
+  ],
+  "guthaben_vorher": 3582.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, crouches low on four legs and pounces one short hop away from the camera, swiping one paw, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture. Stays on all four legs.",
+  "subjekt": "a very fat round brown tabby house cat with a plastic cup over its head seen from directly behind: a round fat back with brown tabby stripes, a short tail, short stubby legs, a clear upside-down plastic cup over the back of its head",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orakelpfropf",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "ae475e0f-ebf6-4040-9fdf-31c87057ac51",
+  "frames": 16,
+  "jobs": [
+   "abd24e18-3c11-4a20-8816-fde6f5973d31"
+  ],
+  "guthaben_vorher": 3582.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: waddles away from the camera toward the top of the picture on four short stubby legs, belly swaying, then returns to the starting pose. Stays on all four legs.",
+  "subjekt": "a very fat round brown tabby house cat with a plastic cup over its head seen from directly behind: a round fat back with brown tabby stripes, a short tail, short stubby legs, a clear upside-down plastic cup over the back of its head",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2aa5e641-9d7c-44a1-8a3d-c2b8dddf3200",
+  "frames": 8,
+  "jobs": [
+   "62d7dd0f-a1f8-4cca-bd37-ddcb65c2d98c"
+  ],
+  "guthaben_vorher": 3582.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, his robes jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a tall masked demon warlock seen from directly behind: a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "7806e6b6-6df2-4221-b404-c8de161f055b",
+  "frames": 16,
+  "jobs": [
+   "610b1f16-677d-4351-9c99-b4663c86ea3a"
+  ],
+  "guthaben_vorher": 3581.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises both hands above his head and a glowing green hexagram seal flares above his hands, staying close above him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a tall masked demon warlock seen from directly behind: a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "3f6db3f0-5341-4629-bd9b-e3ec62c58c3b",
+  "frames": 16,
+  "jobs": [
+   "d0535714-cf8c-4f76-ab16-bb2f791f9c98"
+  ],
+  "guthaben_vorher": 3575.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a slow measured stride, robes swaying, then returns to the starting pose.",
+  "subjekt": "a tall masked demon warlock seen from directly behind: a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "3029cacc-75dc-4a29-aa4c-2507a3f47285",
+  "frames": 16,
+  "jobs": [
+   "253d9ef5-ba6c-4ce9-88a4-1af36dd178bf"
+  ],
+  "guthaben_vorher": 3575.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the green seal above him cracks, he sinks to his knees and falls forward away from the camera face down, robes spread, black-red ichor, lies still. No other character anywhere in the picture.",
+  "subjekt": "a tall masked demon warlock seen from directly behind: a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "phantomblade",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "9d9ef8e9-689b-45b8-8eff-d7a97108247d",
+  "frames": 16,
+  "jobs": [
+   "79be2a53-54ca-4d9f-aba2-2d4c8668f765"
+  ],
+  "guthaben_vorher": 3575.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, dashes one step away from the camera and sweeps both curved knives in a fast silver crossing arc over her head, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a slim blindfolded white-haired fighter woman seen from directly behind: short messy white hair, the knot of a black blindfold on the back of her head, a black leather jacket and pants, a curved knife held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "pinkypie",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d7df97a7-85ad-442d-a3ff-c745c4ecabb0",
+  "frames": 16,
+  "jobs": [
+   "bc00c42c-e744-45e1-8619-61f36f730d3b"
+  ],
+  "guthaben_vorher": 3575.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, her witch hat falls off and she topples forward away from the camera onto her stomach, face down, pink hair spread out, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a short pink-haired dwarven witch seen from directly behind: a wide dark purple witch hat seen from behind, long pink braided hair down her back, a dark purple robe",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ralazar-the-balanced",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "1f6b3d1c-2057-4644-b12d-8169536621bf",
+  "frames": 16,
+  "jobs": [
+   "b6680b7a-8e0e-48e0-990c-f1aa67f82070"
+  ],
+  "guthaben_vorher": 3572.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: staggers and falls forward away from the camera onto his stomach, face down, armor clanking, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a broad-shouldered man in ornate dark steel plate armor seen from directly behind: short dark slicked-back hair, a high dark collar, layered spiky dark steel shoulder pauldrons and back plate, a mustard-gold sash",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ralazar-the-balanced",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "19221085-b99e-489a-9089-8d3a911b20cd",
+  "frames": 16,
+  "jobs": [
+   "9d30042e-8791-4e16-a825-c398448b2271"
+  ],
+  "guthaben_vorher": 3572.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a broad-shouldered man in ornate dark steel plate armor seen from directly behind: short dark slicked-back hair, a high dark collar, layered spiky dark steel shoulder pauldrons and back plate, a mustard-gold sash",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "ralazar-the-balanced",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "5990fa58-7bad-492b-8599-90698866e689",
+  "frames": 16,
+  "jobs": [
+   "a011d175-78eb-45a5-9b0f-b7cb3f26811c"
+  ],
+  "guthaben_vorher": 3570.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, punches straight ahead with an armored fist, then follows with a second punch, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a broad-shouldered man in ornate dark steel plate armor seen from directly behind: short dark slicked-back hair, a high dark collar, layered spiky dark steel shoulder pauldrons and back plate, a mustard-gold sash",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "serena",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "bdcfa75e-c1c3-4ec3-939a-89d561f534f2",
+  "frames": 16,
+  "jobs": [
+   "0eb0e340-398c-4a8f-8255-c7f2c0b7acad"
+  ],
+  "guthaben_vorher": 3568.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises her sword over her head and brings it down in a tight overhead strike in front of her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "an armored warrior-queen seen from directly behind: very long silver-white hair down her back, a silver crown on the back of her head, a pale silver armored dress, the sword held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skittermind",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "eb71b050-93c1-4d30-8690-6f240df9b4f6",
+  "frames": 16,
+  "jobs": [
+   "dd0f0557-3fb0-4f61-8949-632054d33b9c"
+  ],
+  "guthaben_vorher": 3566.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, rears back and throws both knives straight up toward the top of the picture with a quick overhead flick, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a small wiry teal lizard goblin seen from directly behind: scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skittermind",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "409011fe-687f-4b49-a1b2-29aa3303021d",
+  "frames": 8,
+  "jobs": [
+   "a9762868-1395-4478-abdb-3810f769767c"
+  ],
+  "guthaben_vorher": 3566.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its tail whips, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a small wiry teal lizard goblin seen from directly behind: scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skull-knight",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "4ad47bf4-83a2-4c17-99fa-6d346701c986",
+  "frames": 16,
+  "jobs": [
+   "f37ffdc8-08ae-4ad8-8ad0-af4e177a2ea5"
+  ],
+  "guthaben_vorher": 3566.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down, drops the katana and falls forward away from the camera onto his stomach, face down, blue ghost light seeping from the armor instead of blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a dark armored samurai knight seen from directly behind: dark grey layered samurai armor plates on his back, the back of a horned dark helmet, the katana held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skull-knight",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "20ea1e69-ce77-4c77-8e52-572af811b7e0",
+  "frames": 16,
+  "jobs": [
+   "5a8d48ca-7087-4311-9a21-0d616f70bdae"
+  ],
+  "guthaben_vorher": 3558.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, draws the katana and slashes in a short vertical cut straight in front of him with a trail of blue ghost light, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a dark armored samurai knight seen from directly behind: dark grey layered samurai armor plates on his back, the back of a horned dark helmet, the katana held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "stormfang",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "ba213fd7-d71c-4459-8990-7d453812b718",
+  "frames": 8,
+  "jobs": [
+   "8df0df5e-7d9f-4e2d-874b-a1a951c3d1bd"
+  ],
+  "guthaben_vorher": 3557.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: flinches and jerks forward away from the camera as if shoved hard from behind, shoulders hunching, its armor plates rattle, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles.",
+  "subjekt": "a hulking armored wolf-headed brute seen from directly behind: a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "stormfang",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "6325eb92-7a0e-4b65-880a-7830ea85b6c9",
+  "frames": 16,
+  "jobs": [
+   "e50c3380-37ec-4fd0-a3a4-3c491b67751c"
+  ],
+  "guthaben_vorher": 3556.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: is struck down and falls forward away from the camera flat onto its armored front, face down, oil and sparks from the armor, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a hulking armored wolf-headed brute seen from directly behind: a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "brightpaw",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "3a18a658-06d1-4c8e-b1d8-145b2c569deb",
+  "frames": 8,
+  "jobs": [
+   "e7155d0d-a084-4ed3-839d-90128c6d358f"
+  ],
+  "guthaben_vorher": 3550.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, arms twitching, then straightens back into the starting pose. Only the figure moves, the air around it stays empty. Stays on all four legs.",
+  "subjekt": "a large fluffy white four-legged wolf seen from directly behind: thick cream-white fur, the back of its pointed ears, its rump and big bushy tail, glowing blue rune on the hind leg",
+  "pose": "standing on all four legs with its back to the camera, tail toward the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "wingless",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "4c8edb82-4005-4ad0-8045-3e9d9f9cdef4",
+  "frames": 16,
+  "jobs": [
+   "fc082241-1111-4b23-bb1d-6d61d6b84416"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises both hands above her head and a swirling blue magic orb flares and pulses close above her hands, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a slender elf sorceress seen from directly behind: very long flowing silver-white hair down her back, ornate spiky dark navy and black armor, a long dark skirt, a glowing blue magic orb hovering at one side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "whispra",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "66ca050b-a75c-4f8a-ba77-267177ba6ff8",
+  "frames": 16,
+  "jobs": [
+   "c4d9e530-7bf9-4a6f-98c1-e020cef40b0f"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its wings droop, it drops forward away from the camera face down in a heap of black feathers, a small dark red stain, lies still. No other character anywhere in the picture.",
+  "subjekt": "a small hunched black crow creature seen from directly behind: a black hood over the back of its head, glossy black feathers, large black wings folded at its sides, black taloned bird feet",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "whispra",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "1b91c7c0-91c1-4dfe-900b-1bc1c1ec92b7",
+  "frames": 8,
+  "jobs": [
+   "49474cf6-1cd5-41b5-8256-9456e5504a64"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its feathers ruffle, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a small hunched black crow creature seen from directly behind: a black hood over the back of its head, glossy black feathers, large black wings folded at its sides, black taloned bird feet",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "vaelynn",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "1f1a579d-8ec2-477f-aec8-5fae177e7a83",
+  "frames": 16,
+  "jobs": [
+   "0b4b0cad-7ab7-42bf-8334-2ab309fdadf9"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: an arrow hits her back, she drops the bow and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a grey-skinned elf ranger seen from directly behind: the back of a grey hood, a dark grey leather cloak and armor, a quiver on her back, the bow held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "umbrafond",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "e3940e65-05d6-4e28-b869-1186b24bf1df",
+  "frames": 16,
+  "jobs": [
+   "cbff1dcf-4e80-45a6-abf0-17612b8d52f1"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its leaves wither and fall, its trunk cracks and it topples forward away from the camera into a heap of dry bark and dead leaves, dark green sap, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a dark fungal tree creature seen from directly behind: a broad dark green leafy canopy on top, a gnarled dark bark trunk back, long root arms and root legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "vaelynn",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "cfad0782-d20a-4c37-bd0a-09f206d87cb7",
+  "frames": 8,
+  "jobs": [
+   "f04322db-5039-430c-bebe-9d23c6e5187a"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, her hood jerks, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a grey-skinned elf ranger seen from directly behind: the back of a grey hood, a dark grey leather cloak and armor, a quiver on her back, the bow held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "vaelynn",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "c66c9ddf-6de1-4267-87f9-b49662aec53b",
+  "frames": 16,
+  "jobs": [
+   "ba40573d-97e2-4b20-9e2b-1b52ff74d43e"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, draws the bow, aims straight up toward the top of the picture and looses a crystal-tipped arrow with a sharp snap, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a grey-skinned elf ranger seen from directly behind: the back of a grey hood, a dark grey leather cloak and armor, a quiver on her back, the bow held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "whispra",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "bc1a014b-b78a-4b09-b0eb-62dede698576",
+  "frames": 16,
+  "jobs": [
+   "299a0c2d-cb11-41c8-b95f-3cc36c18e044"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, spreads its black wings and beats them once, a burst of black feathers swirling close around it, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a small hunched black crow creature seen from directly behind: a black hood over the back of its head, glossy black feathers, large black wings folded at its sides, black taloned bird feet",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "wingless",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "06903f1b-7f5a-4327-972e-a144ae6e359b",
+  "frames": 16,
+  "jobs": [
+   "f59b10b1-bf4d-4396-b938-21bd53c898c9"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the blue flames go out, she sinks forward away from the camera onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slender elf sorceress seen from directly behind: very long flowing silver-white hair down her back, ornate spiky dark navy and black armor, a long dark skirt, a glowing blue magic orb hovering at one side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "daa1b3a9-02a8-4512-90c2-c76c9514f6d7",
+  "frames": 16,
+  "jobs": [
+   "c2146f94-b068-46f9-a905-c865dccfe73c"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the glowing spellbook above her head and a burst of golden light flares up from its pages, staying close above her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a young woman scribe with a glowing spellbook seen from directly behind: long wavy golden-blonde hair down her back, a long dark green dress, the spellbook held in front of her, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "therella",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0e63defb-9270-4f67-9557-16b58f17d978",
+  "frames": 16,
+  "jobs": [
+   "3713fd3b-60cf-455b-90eb-fce7781364ee"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, rears up and lashes her head forward in a fast lunge, a small splash of pale blue water close around her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a pale blue water serpent dragon seen from directly behind: a long pale icy-blue scaled serpent body coiled below, the back of her head with pale blue fins and frills, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "tollim-ks",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "64f5d42a-12d6-41ad-b0f7-eef3dec05cdf",
+  "frames": 16,
+  "jobs": [
+   "919fa263-d268-4c6d-82da-724d022e2d60"
+  ],
+  "guthaben_vorher": 3549.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lunges one step away from the camera and strikes with the edge of his tablet in a short overhead chop, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a golden eagle-griffin person seen from directly behind: golden-orange feathered wings folded on his back, the back of a round golden feathered head with a headset band, a golden feathered tail",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "25697ae1-2470-4077-a39c-1ffa5896947f",
+  "frames": 16,
+  "jobs": [
+   "87026672-06e0-4465-ab4e-f62c10fe21f4"
+  ],
+  "guthaben_vorher": 3548.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the golden glow fades, she drops the spellbook and falls forward away from the camera onto her stomach, face down, blonde hair spread over the green dress, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a young woman scribe with a glowing spellbook seen from directly behind: long wavy golden-blonde hair down her back, a long dark green dress, the spellbook held in front of her, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "therella",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "ed69a048-ba05-4a6a-a29f-63106deb02fd",
+  "frames": 16,
+  "jobs": [
+   "a0fdc085-63ac-4342-bfe6-76c151f98416"
+  ],
+  "guthaben_vorher": 3544.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her coils go limp and she slumps forward away from the camera into a loose heap of coils, face down, blue blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a pale blue water serpent dragon seen from directly behind: a long pale icy-blue scaled serpent body coiled below, the back of her head with pale blue fins and frills, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "88ccd076-6d03-477b-a32b-0b50ff7c3ffc",
+  "frames": 8,
+  "jobs": [
+   "edc7b28e-8b44-4b7d-a146-db190d685c97"
+  ],
+  "guthaben_vorher": 3543.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, her hair flies, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a young woman scribe with a glowing spellbook seen from directly behind: long wavy golden-blonde hair down her back, a long dark green dress, the spellbook held in front of her, hidden by her body",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "sunny",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "fa6611e6-19c8-483e-9a7e-26aecc42cf63",
+  "frames": 16,
+  "jobs": [
+   "33dcd519-ad1f-4ff5-8171-4e41785b208f"
+  ],
+  "guthaben_vorher": 3542.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, keeps her wings folded, raises the battle axe over her head with both hands and brings it down in a tight chop in front of her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a blonde angel warrior woman seen from directly behind: long wavy golden-blonde hair between large white feathered wings folded behind her, dark steel back plate, a dark red skirt, the battle axe held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "burster",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "bb67c746-11e0-4465-8b08-4e1eebc5d106",
+  "frames": 16,
+  "jobs": [
+   "f651b6d5-74e6-4b3c-b103-32872b5afaca"
+  ],
+  "guthaben_vorher": 3542.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises both forearm bone blades and brings them down in a tight crossing chop in front of it, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking red flesh demon seen from directly behind: a broad red muscular back with a ridge of bony spine plates, the back of a bald head, long curved bone blades on both forearms",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "raven",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "0ac5ef18-4764-4cfb-a7e5-bb3a458a328d",
+  "frames": 16,
+  "jobs": [
+   "ac9bea85-dd20-4a06-b6b8-8aa25bb0df47"
+  ],
+  "guthaben_vorher": 3542.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, beats his huge black wings once and slashes both hands downward, a swirl of black feathers close around him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a muscular raven-headed warrior seen from directly behind: huge black feathered wings spread from his back, the back of a black-feathered raven head, black feathers down the neck, dark leather trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "blorgh",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "fcb04623-0faf-4cd3-bb8f-a2614007adb0",
+  "frames": 16,
+  "jobs": [
+   "fabedcf4-2b8f-4c8e-8ca7-728808c58800"
+  ],
+  "guthaben_vorher": 3540.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops the sledgehammer and collapses forward away from the camera onto his stomach, face down, the green cloak over his back, black-red ichor, lies still. No other character anywhere in the picture.",
+  "subjekt": "a hulking pale undead brute seen from directly behind: a ragged dark green hooded cloak over a huge hunched back, pale grey arms, the huge rusty sledgehammer held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "whispra",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "52222259-8271-4182-93b3-a1980e2877f7",
+  "frames": 16,
+  "jobs": [
+   "69a355f0-2e84-4978-9205-464651c689ec"
+  ],
+  "guthaben_vorher": 3540.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a small hunched black crow creature seen from directly behind: a black hood over the back of its head, glossy black feathers, large black wings folded at its sides, black taloned bird feet",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "iska",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "6984ff3b-903c-43ba-a663-76ce5a85d963",
+  "frames": 16,
+  "jobs": [
+   "d1cc70c4-0da4-479f-a5ba-e88dd2e8b426"
+  ],
+  "guthaben_vorher": 3534.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her glow fades and she dissolves forward away from the camera into a puddle of pale blue water and drifting wisps, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a translucent pale blue water ghost girl seen from directly behind: very long flowing pale cyan hair down her back, a translucent pale blue ghostly body trailing wisps below, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "wu-tang",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "fde47932-cbed-42e4-bc0b-d74ba824a85d",
+  "frames": 16,
+  "jobs": [
+   "6c2b6080-9340-4b91-8da8-7bed58899244"
+  ],
+  "guthaben_vorher": 3533.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, spreads her kelp arms and whips long seaweed strands upward in a swirl close around her, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a tall kelp spirit woman seen from directly behind: a crown of branching coral antlers, long dark green seaweed hair down her back, a body of olive-green and golden kelp strands flowing down to the ground",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "teravolt",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "05cd2d4d-7fa8-4f5d-b9ad-3ba4e6715744",
+  "frames": 16,
+  "jobs": [
+   "4e7665f5-66fb-457b-92dc-c1cf2d797879"
+  ],
+  "guthaben_vorher": 3533.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: his lightning flickers out and his ghostly body sinks forward away from the camera into fading dark smoke, no blood, lies still. No other character anywhere in the picture. No legs.",
+  "subjekt": "a dark ghostly storm demon seen from directly behind: a dark navy ghostly back with two curved horns on the back of his head, crackling blue lightning wisps at the shoulders, a smoky tail instead of legs",
+  "pose": "hovering upright with his back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "blorgh",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "b8c622cf-4ef3-4ed2-8935-feebd2f86aba",
+  "frames": 16,
+  "jobs": [
+   "8850d1e7-c91e-43e8-934a-43885f18a04d"
+  ],
+  "guthaben_vorher": 3532.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the huge rusty sledgehammer high overhead with both hands and slams it down in front of him, a puff of dust, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking pale undead brute seen from directly behind: a ragged dark green hooded cloak over a huge hunched back, pale grey arms, the huge rusty sledgehammer held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "raven",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "c6fbe905-b72f-4f20-8113-8fd6d101388b",
+  "frames": 16,
+  "jobs": [
+   "bb875024-4c6a-4a42-b416-555e9cf84f40"
+  ],
+  "guthaben_vorher": 3529.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: his wings go limp, he falls forward away from the camera onto his stomach, face down, wings spread flat over his back, black feathers scattered, a little dark red blood, lies still. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a muscular raven-headed warrior seen from directly behind: huge black feathered wings spread from his back, the back of a black-feathered raven head, black feathers down the neck, dark leather trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "lord-gildnor",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "523b90c6-6362-4c1f-9595-ca76b6b5e9c1",
+  "frames": 16,
+  "jobs": [
+   "6ef07ca8-a9e7-4f7a-a061-e1f3b838d80e"
+  ],
+  "guthaben_vorher": 3527.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises his sword over his head with both hands and brings it down in a tight overhead chop in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a demon lord in dark spiked plate armor seen from directly behind: a dark horned helmet seen from behind, a long dark red cape over spiked black armor, the sword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "brontar",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "56f15d0d-7583-43d6-a79a-08195e5000ad",
+  "frames": 16,
+  "jobs": [
+   "aea0155a-a707-4995-b414-6bb045195ae3"
+  ],
+  "guthaben_vorher": 3527.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: cracks apart and collapses forward away from the camera into a heap of dark stone plates and dust, stone splinters, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a hulking dark rock-armored construct beast seen from directly behind: a huge craggy dark brown stone-plated back with spikes, thick stone arms and legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "wu-tang",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "69f72d2c-9095-4a45-9501-7a3e9a6d2e72",
+  "frames": 16,
+  "jobs": [
+   "24393e16-37fe-4341-a7dd-4a3fbc2ca95f"
+  ],
+  "guthaben_vorher": 3527.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her kelp body wilts and turns brown, she collapses forward away from the camera into a heap of limp seaweed, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a tall kelp spirit woman seen from directly behind: a crown of branching coral antlers, long dark green seaweed hair down her back, a body of olive-green and golden kelp strands flowing down to the ground",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "skittermind",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "56972fc1-3482-48dc-8902-73ac6d8de7a3",
+  "frames": 16,
+  "jobs": [
+   "d4f52d15-5ec8-4474-b933-df7c07a3b246"
+  ],
+  "guthaben_vorher": 3527.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops its knives and falls forward away from the camera flat onto its belly, face down, tail limp, a little green blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a small wiry teal lizard goblin seen from directly behind: scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "phantomblade",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "375b2258-7106-4b84-b627-74fa22c2de53",
+  "frames": 16,
+  "jobs": [
+   "4e679045-b95d-45dd-9748-7bd310246b69"
+  ],
+  "guthaben_vorher": 3527.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops both knives and falls forward away from the camera onto her stomach, face down, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim blindfolded white-haired fighter woman seen from directly behind: short messy white hair, the knot of a black blindfold on the back of her head, a black leather jacket and pants, a curved knife held low in each hand",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "nekira",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "0613ce1f-6c7e-4851-bb31-db624262982a",
+  "frames": 16,
+  "jobs": [
+   "de9a7510-92c8-4c15-9557-22d2ceb784b7"
+  ],
+  "guthaben_vorher": 3523.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its bones rattle apart and it collapses forward away from the camera into a heap of bones with the skull face down, bone dust, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an undead skeletal cat-beast seen from directly behind: a bony spine and ribcage on its back, the back of a horned cat skull, a long bony tail",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "snow-eagle",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "7bd8fb81-4be1-4806-887f-2ff13b2fdf2c",
+  "frames": 16,
+  "jobs": [
+   "67f34867-2048-4875-bf2c-2483583f4c74"
+  ],
+  "guthaben_vorher": 3523.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a steady mechanical stride, wings spread, then returns to the starting pose.",
+  "subjekt": "a golden armored eagle-winged robot seen from directly behind: golden armored back plate, large spiky golden wings spread behind it, the back of a round golden helmet",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "tollim-ks",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "cc1b13c3-6bd3-4438-b385-d1a910eeae9e",
+  "frames": 16,
+  "jobs": [
+   "9d8d0098-d6a0-4e8d-832e-a3dd514196b9"
+  ],
+  "guthaben_vorher": 3523.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: his wings droop and he falls forward away from the camera onto his stomach, face down, golden feathers scattered, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a golden eagle-griffin person seen from directly behind: golden-orange feathered wings folded on his back, the back of a round golden feathered head with a headset band, a golden feathered tail",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "serena",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "2e8383f4-cf38-4ad3-8d7e-79efd911c8d5",
+  "frames": 16,
+  "jobs": [
+   "9f2e029b-c45f-4a8a-ae5a-69acd7a434b0"
+  ],
+  "guthaben_vorher": 3510.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops her sword and falls forward away from the camera onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "an armored warrior-queen seen from directly behind: very long silver-white hair down her back, a silver crown on the back of her head, a pale silver armored dress, the sword held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "nytharos",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "1c444595-6c93-4924-8a6c-90188c34f586",
+  "frames": 16,
+  "jobs": [
+   "ec0b9980-8230-4c0e-acea-78210cb23df1"
+  ],
+  "guthaben_vorher": 3509.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: its hood folds, it slumps forward away from the camera and its coils go limp in a heap, head face down, green blood, lies still. No other character anywhere in the picture. No legs, no arms.",
+  "subjekt": "a massive dark green cobra serpent with no limbs seen from directly behind: the back of a flared hood with dark green and black scales, a long coiled scaled body, no limbs",
+  "pose": "hovering upright with its back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "horst-schlurff",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "c555e73a-ea25-4591-8c20-0fef1dae0787",
+  "frames": 8,
+  "jobs": [
+   "71526f9f-69e6-48ba-addf-7e96bddc96d8"
+  ],
+  "guthaben_vorher": 3507.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, arms twitching, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a pale undead zombie janitor seen from directly behind: the back of a bald grey head, a dark grey work jacket and trousers, the mop held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "iska",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "52350dea-07b4-4fbf-a2c6-8973ba09c41f",
+  "frames": 16,
+  "jobs": [
+   "33299ad6-58c4-4897-af14-c74d34fc7549"
+  ],
+  "guthaben_vorher": 3507.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: the body stays turned away from the camera, head does not turn, raises both hands and a swirl of icy blue water spirals up around her, staying close, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture. No legs.",
+  "subjekt": "a translucent pale blue water ghost girl seen from directly behind: very long flowing pale cyan hair down her back, a translucent pale blue ghostly body trailing wisps below, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "crumbsage",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "8327506b-6841-4495-a292-042815f45cb3",
+  "frames": 8,
+  "jobs": [
+   "a20e4cb7-095f-4ff6-8b1e-4703a3600ee8"
+  ],
+  "guthaben_vorher": 3507.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, arms twitching, then straightens back into the starting pose. Only the figure moves, the air around it stays empty. No legs.",
+  "subjekt": "a floating golem made of golden-brown chocolate chip cookies seen from directly behind: the back of a big round chocolate chip cookie head, a body of stacked cookies, cookie arms, a swirl of stacked cookies below floating above the ground, small blue magic orbs",
+  "pose": "hovering upright with its back to the camera",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "fyrn",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "777b4b21-aef9-4b3a-9cb5-12429fd65ee0",
+  "frames": 16,
+  "jobs": [
+   "8a08c2d5-a1fd-473f-97f5-aa1746624b8a"
+  ],
+  "guthaben_vorher": 3507.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, rears up and breathes a short burst of orange fire straight up toward the top of the picture, the flames staying close above it, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a small winged brown dragon seen from directly behind: brown scaly back with a ridge of spikes, small brown bat wings folded, a long curling tail",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 2.0
+ },
+ {
+  "slug": "stormfang",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "279d6e8b-40c4-428b-8204-cb375ca1c3a9",
+  "frames": 16,
+  "jobs": [
+   "b69b50f5-5a18-4b77-9f0a-9bfc907e7d58"
+  ],
+  "guthaben_vorher": 3506.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a hulking armored wolf-headed brute seen from directly behind: a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "king-garawall",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "540663c3-085d-496e-8dd1-b45cedde43ad",
+  "frames": 8,
+  "jobs": [],
+  "guthaben_vorher": 3493.04619942709,
+  "fehler": "HTTP 422 POST /characters/animations: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A subject description and starting pose only apply to PixMiniMax animations\",\"input\":{\"character_id\":\"8aa5c944-4e75-4400-8b93-f85e061481a1\",\"mode\":\"v3\",\"frame_count\":8,\"action_description\":\"seen from behind, back to the camera the whole time, never turns around, face never visible: drops the g",
+  "generations": 0.0
+ },
+ {
+  "slug": "byrd",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "3b0ae967-dcac-4f6b-83aa-c7529d4e8e12",
+  "frames": 16,
+  "jobs": [
+   "dd99be38-fdf1-426b-adaf-0033a879b933"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: wobbles, her onion head droops and she topples forward away from the camera onto her stomach, face down, onion skin flakes scattered, no blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a tiny stooped old onion-headed woman seen from directly behind: the back of her huge shiny purple-red onion bulb head with a pointed tip, baggy mustard-yellow knitted cardigan, long red floral skirt, white slippers",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "leviathan",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "1d89da50-3b7a-4a63-8bdb-e06165d1b997",
+  "frames": 16,
+  "jobs": [
+   "f916449a-8e7c-47d7-ad03-f0d51c803503"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: slithers away from the camera toward the top of the picture in smooth coils, wings half spread, then returns to the starting pose. No legs.",
+  "subjekt": "a huge sea serpent dragon seen from directly behind: a long coiling dark blue-teal scaly serpent body, a golden flowing mane and spiky golden fins down its back, dark bat-like wings spread, no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "genta",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "7eb974e7-001f-4e98-a609-c0dfbfea3688",
+  "frames": 16,
+  "jobs": [
+   "3bd2c616-ad7d-451d-b86d-388f3a6eba8b"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises a round wooden shield and shoves it forward in a short shield bash, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a stocky young guardian in a cap seen from directly behind: the back of a dark blue cap, dark blue hoodie jacket, brown trousers and boots",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "wahiru",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "48053a2c-9732-4239-84b4-bd1dbdf52426",
+  "frames": 16,
+  "jobs": [
+   "f6b0da5c-282f-454b-af0e-8a7677c5e0d9"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises the heavy battle axe over his head and brings it down in a tight overhead chop in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a bearded viking warrior seen from directly behind: a horned helmet seen from behind, a huge shaggy brown fur cloak covering his back, the battle axe held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "sunny",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "6e726850-1e5d-4cef-bae7-aa4df17871ae",
+  "frames": 16,
+  "jobs": [
+   "af0618d5-add4-4014-8aa1-9e403de3aa07"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: her wings droop, she drops the axe and falls forward away from the camera face down, wings spread flat, a small pool of dark red blood, lies still. No other character anywhere in the picture. The body stays fully visible the whole time.",
+  "subjekt": "a blonde angel warrior woman seen from directly behind: long wavy golden-blonde hair between large white feathered wings folded behind her, dark steel back plate, a dark red skirt, the battle axe held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "hyperion",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "d6f4423c-e3a0-416a-99b6-d70003e00332",
+  "frames": 16,
+  "jobs": [
+   "9b1fd67c-c045-49c1-ad07-0b00be18320f"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: his blue lines flicker out, he falls forward away from the camera onto his stomach, face down, sparks from his suit, a little dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a slim augmented agent seen from directly behind: short pale grey-blond hair on the back of his head, a dark teal armored suit with glowing blue lines on the back",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skittermind",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "ba788c70-2416-493f-a71e-7bce53affa86",
+  "frames": 16,
+  "jobs": [
+   "8169dbf6-c61f-4225-879d-44fc33159879"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a small wiry teal lizard goblin seen from directly behind: scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "stormfang",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "832e3338-93b6-4fd8-97c6-86d2435421d9",
+  "frames": 16,
+  "jobs": [
+   "8b3a21a1-38bc-4e77-9ef7-fba9d3df6e77"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, raises its armored arms and slams its shoulder shield forward in a heavy bash, the motion stays close around it toward the top of the picture, then returns to the starting pose. Clean motion in its own colors only. No other character anywhere in the picture.",
+  "subjekt": "a hulking armored wolf-headed brute seen from directly behind: a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "king-garawall",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "d770aa34-cf24-4fd0-915f-a63a50dd9072",
+  "frames": 8,
+  "jobs": [],
+  "guthaben_vorher": 3493.04619942709,
+  "fehler": "HTTP 422 POST /characters/animations: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A subject description and starting pose only apply to PixMiniMax animations\",\"input\":{\"character_id\":\"8aa5c944-4e75-4400-8b93-f85e061481a1\",\"mode\":\"v3\",\"frame_count\":8,\"action_description\":\"seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders s",
+  "generations": 0.0
+ },
+ {
+  "slug": "krosis",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "87c35111-a440-4af6-84b2-84c6318a1bbb",
+  "frames": 8,
+  "jobs": [
+   "609cefbf-4cdc-49bb-bb4e-ac08bcd63852"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his cloak billows, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a tall undead lich king seen from directly behind: a spiked black crown on the back of his head, a long tattered dark purple cloak covering his back, the skull staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "leviathan",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "ea63e4e8-4b91-4203-a373-925b0f3144b7",
+  "frames": 8,
+  "jobs": [
+   "d4e2271d-9783-47a3-a733-1a993efbe55e"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its coils jerk, then straightens back into the starting pose. Only the figure moves, the air around it stays empty. No legs.",
+  "subjekt": "a huge sea serpent dragon seen from directly behind: a long coiling dark blue-teal scaly serpent body, a golden flowing mane and spiky golden fins down its back, dark bat-like wings spread, no legs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "crumbsage",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "b3e1a2dd-7016-4d8e-b7b2-3c6ef3396cb7",
+  "frames": 16,
+  "jobs": [
+   "cbfc7004-1d6a-48e1-b946-4ecf1d6b70bb"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: floats away from the camera toward the top of the picture, the cookie swirl bobbing, then returns to the starting pose. No legs.",
+  "subjekt": "a floating golem made of golden-brown chocolate chip cookies seen from directly behind: the back of a big round chocolate chip cookie head, a body of stacked cookies, cookie arms, a swirl of stacked cookies below floating above the ground, small blue magic orbs",
+  "pose": "hovering upright with its back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "therella",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "8becdab3-d521-4a1a-b94b-00dda22b5091",
+  "frames": 16,
+  "jobs": [
+   "c9240331-8e69-4968-8fa5-db5f51e589bc"
+  ],
+  "guthaben_vorher": 3493.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: slithers away from the camera toward the top of the picture in smooth coils, then returns to the starting pose.",
+  "subjekt": "a pale blue water serpent dragon seen from directly behind: a long pale icy-blue scaled serpent body coiled below, the back of her head with pale blue fins and frills, no legs",
+  "pose": "hovering upright with her back to the camera",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skull-knight",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "c6face46-3e21-4f38-bc71-28c80105f27f",
+  "frames": 16,
+  "jobs": [
+   "2aa6c915-4645-4d08-bf5b-3d299c38a233"
+  ],
+  "guthaben_vorher": 3488.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a dark armored samurai knight seen from directly behind: dark grey layered samurai armor plates on his back, the back of a horned dark helmet, the katana held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "umbrafond",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "41a749f8-9d23-4405-b0ae-4bd1d7d9de8a",
+  "frames": 16,
+  "jobs": [
+   "d3f10194-0387-4af8-8c7c-7f59202f76bb"
+  ],
+  "guthaben_vorher": 3487.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a dark fungal tree creature seen from directly behind: a broad dark green leafy canopy on top, a gnarled dark bark trunk back, long root arms and root legs",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "myrkos",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "6d9c6f1b-452c-4443-8bf7-4b97ecb8f13a",
+  "frames": 8,
+  "jobs": [
+   "1e57d459-72a3-41df-a3bd-f895a004c349"
+  ],
+  "guthaben_vorher": 3485.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his tentacles twitch, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a gaunt haggard man with a mutated tentacle arm seen from directly behind: a worn leather aviator cap on the back of his head, a ragged grey-brown coat, a mass of slimy grey octopus tentacles hanging over his shoulder and down his back, a walking stick",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "falcon",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "15f34f3e-84db-47a4-9285-48de3384adfc",
+  "frames": 8,
+  "jobs": [
+   "c1c77cfd-ab72-49bf-a0e6-05df3b606be4"
+  ],
+  "guthaben_vorher": 3483.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, arms twitching, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a tall bald-eagle-headed gentleman seen from directly behind: the back of his white-feathered eagle head, dark green tailored suit jacket, one dark steel shoulder pauldron, dark trousers",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "orichalcos",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2aa5e641-9d7c-44a1-8a3d-c2b8dddf3200",
+  "frames": 8,
+  "jobs": [
+   "83e04457-7a56-46a5-80d2-06ad7a37379c"
+  ],
+  "guthaben_vorher": 3481.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his robes jerk, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a tall masked demon warlock seen from directly behind: a black hood with two golden horns rising from the back of a golden helmet, long black robes with a deep red sash at the back, a sword at his hip",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "walk",
+  "name": "walk",
+  "richtung": "north",
+  "gid": "9c7a4c1f-9400-4397-a885-24ca505c9e21",
+  "frames": 16,
+  "jobs": [
+   "a6320132-0473-4b26-b0bc-e7d620d63599"
+  ],
+  "guthaben_vorher": 3481.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera toward the top of the picture with a clear steady stepping stride, arms swinging naturally, then returns to the starting pose.",
+  "subjekt": "a fierce eyepatched woman fighter seen from directly behind: long dark brown hair down her back with one thin red strand, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "kyori",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "996cee06-298b-41f2-b3c7-15744cf5a26b",
+  "frames": 8,
+  "jobs": [
+   "28cfbe44-744d-4c22-8353-a7353997d6fa"
+  ],
+  "guthaben_vorher": 3481.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his tail jerks, then straightens back into the starting pose. Only the figure moves, the air around it stays empty. No legs, the lower body is a tail.",
+  "subjekt": "a black-and-white orca swordsman with a fish tail seen from directly behind: a glossy black back with a tall dorsal fin, a red sash, a long black tail curving behind instead of legs, the katana held low",
+  "pose": "hovering upright with his back to the camera",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "knisterl",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "687cade8-f638-4ced-b7ab-e4c057ea27f4",
+  "frames": 8,
+  "jobs": [
+   "f30b4cd7-c9f8-475f-8f4c-5e427779eb6a"
+  ],
+  "guthaben_vorher": 3481.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its wings crumple for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a small teal fairy imp with insect wings seen from directly behind: translucent teal insect wings on its back, dark green spiky hair and antennae on the back of its head, a slim teal body",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "grumpp",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "abb10aac-0ade-4da0-ba29-07a6a5805902",
+  "frames": 8,
+  "jobs": [
+   "e0153d46-17a2-444d-8d5b-4f5b86a13dc4"
+  ],
+  "guthaben_vorher": 3479.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his whole body wobbles, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a big green frog brute seen from directly behind: a broad bumpy dark green back, thick green legs, short arms",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "stormfang",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "ba213fd7-d71c-4459-8990-7d453812b718",
+  "frames": 8,
+  "jobs": [
+   "5cfa33ed-7a9d-4b4a-b243-802e06401dc8"
+  ],
+  "guthaben_vorher": 3478.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its armor plates rattle, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking armored wolf-headed brute seen from directly behind: a huge dark steel armored back, the back of a grey wolf head with pointed ears, thick armored arms with a shoulder shield",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "skittermind",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "409011fe-687f-4b49-a1b2-29aa3303021d",
+  "frames": 8,
+  "jobs": [
+   "b6e57f99-bffc-49be-82f1-e002ef82bf62"
+  ],
+  "guthaben_vorher": 3471.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its tail whips, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a small wiry teal lizard goblin seen from directly behind: scaly teal back and the back of a big wide lizard head, worn leather shoulder armor, a long curling tail, a throwing knife in each claw",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "nezhet",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "9e5447ca-7f41-4907-90d1-a18ccec32133",
+  "frames": 8,
+  "jobs": [
+   "251cbfa5-1e05-45e8-9013-fcd74f690d2b"
+  ],
+  "guthaben_vorher": 3471.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, his root hair shakes, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "an undead bark-skinned druid seen from directly behind: long matted dark brown bark-like hair and roots covering his back, a dark brown robe, the gnarled staff held at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 1.0,
+  "status": "completed"
+ },
+ {
+  "slug": "lilly",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "8c0a7a72-751b-49d0-bad7-ead19848151e",
+  "frames": 16,
+  "jobs": [
+   "71e3f0cb-3943-48b9-bd0d-1979c4c8b594"
+  ],
+  "guthaben_vorher": 3468.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lunges one step away from the camera and thrusts the dagger forward in a fast stab with a thin silver glint, the motion stays close around her toward the top of the picture, then returns to the starting pose. Clean motion in her own colors only. No other character anywhere in the picture.",
+  "subjekt": "a fierce eyepatched woman fighter seen from directly behind: long dark brown hair down her back with one thin red strand, the straps of a dark brown leather corset, black trousers and boots, the dagger held low at her side",
+  "pose": "standing with her back to the camera, arms low at her sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "grimflora",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2c934538-1fb5-4280-9a02-720198826a75",
+  "frames": 8,
+  "jobs": [
+   "df9cdf8a-8cee-4d55-875f-11f1e9e4299a"
+  ],
+  "guthaben_vorher": 3465.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, leaves shake loose, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "subjekt": "a hulking dark green plant monster seen from directly behind: a mass of dark green leaves and vines covering its back and the back of its head, thick vine arms",
+  "pose": "standing with its back to the camera, arms low at its sides",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "nefar-safety",
+  "art": "treffer",
+  "name": "treffer",
+  "richtung": "north",
+  "gid": "2a2f5eaf-f262-4179-b960-12c23bde2313",
+  "frames": 8,
+  "jobs": [
+   "d8aecf4e-fc38-471a-b737-090f72553a29"
+  ],
+  "guthaben_vorher": 3465.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, its smoke scatters, then straightens back into the starting pose. Only the figure moves, the air around it stays empty. No legs.",
+  "subjekt": "a ghostly skeletal apparition of dark swirling smoke seen from directly behind: a dark smoky back and the back of a dark hooded skull, smoky arms, trailing wisps of smoke instead of legs, no glow visible from behind",
+  "pose": "hovering upright with its back to the camera",
+  "status": "completed",
+  "generations": 1.0
+ },
+ {
+  "slug": "king-garawall",
+  "art": "tod",
+  "name": "tod",
+  "richtung": "north",
+  "gid": "540663c3-085d-496e-8dd1-b45cedde43ad",
+  "frames": 8,
+  "jobs": [
+   "7b6f18e2-09ea-48c3-a3d4-ca833c0e824f"
+  ],
+  "guthaben_vorher": 3459.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: drops the greatsword, sinks to his knees and falls forward away from the camera onto his stomach, face down, the brown cloak over his back, a small pool of dark red blood, lies still. No other character anywhere in the picture.",
+  "subjekt": "a grizzled old warrior king seen from directly behind: long grey hair on the back of his head, a long brown fur-trimmed cloak covering heavy plate armor, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 4.0,
+  "status": "completed"
+ },
+ {
+  "slug": "king-garawall",
+  "art": "angriff",
+  "name": "angriff",
+  "richtung": "north",
+  "gid": "d770aa34-cf24-4fd0-915f-a63a50dd9072",
+  "frames": 8,
+  "jobs": [
+   "72528ea9-430a-44a0-a78f-6b710cdf057a"
+  ],
+  "guthaben_vorher": 3459.04619942709,
+  "text": "seen from behind, back to the camera the whole time, never turns around, face never visible: shoulders stay square to the camera, head does not turn, lifts the massive greatsword over his head with both hands and brings it down in a heavy overhead chop in front of him, the motion stays close around him toward the top of the picture, then returns to the starting pose. Clean motion in his own colors only. No other character anywhere in the picture.",
+  "subjekt": "a grizzled old warrior king seen from directly behind: long grey hair on the back of his head, a long brown fur-trimmed cloak covering heavy plate armor, the greatsword held low at his side",
+  "pose": "standing with his back to the camera, arms low at his sides",
+  "generations": 4.0,
+  "status": "completed"
+ }
+]

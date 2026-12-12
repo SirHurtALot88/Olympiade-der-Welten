@@ -1,0 +1,219 @@
+{
+ "slug": "korgo-velvetmane",
+ "spieler_id": "player-2821-korgo-velvetmane",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 44972 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/korgo-velvetmane.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 4263.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "f2a488fd-7e13-455b-ac1b-cec18837d6d0",
+  "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+  "status": "processing"
+ },
+ "tag": "korgo-velvetmane",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "f2a488fd-7e13-455b-ac1b-cec18837d6d0",
+  "status": "completed",
+  "created_at": "2026-12-07T11:07:35.435612+00:00",
+  "last_response": {
+   "seed": 714099,
+   "type": "message_done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5812 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5520 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4032 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3652 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3784 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4264 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5492 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.7044642857142858,
+   "canvas_size": 80,
+   "character_id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5812 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5520 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4032 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3752 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3652 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3784 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4264 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5492 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T11:07:35.508085+00:00",
+   "original_image_n_colors": 6224,
+   "quantized_image_n_colors": 79
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "cf26c6d7-ee1d-4618-9abc-b5355cbbeac3",
+  "name": "Korgo Velvetmane, a Tank of race Orc. Massive, hea...",
+  "state_name": "Idle",
+  "prompt": "Korgo Velvetmane, a Tank of race Orc. Massive, heavy-set male orc gangster boss with a bald head, green skin, small tusks, clearly visible round gold-rimmed glasses and a gold earring, wearing a purple silk suit with a purple waistcoat, a black fur collar, a white shirt and a black bow tie, thick gold chains with a big gold medallion, gold rings and a gold wristwatch. His right hand holds a big brown cigar raised near his mouth, with a thick curl of grey smoke rising above his head, visible from every side. His left hand rests on one single black walking cane with a gold knob, planted on the ground beside him, visible from every side. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T11:07:35.467203+00:00",
+  "updated_at": "2026-12-07T11:08:58.249536+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/south.png?t=1796641738",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/west.png?t=1796641738",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/east.png?t=1796641738",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/north.png?t=1796641738",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/south-east.png?t=1796641738",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/north-east.png?t=1796641738",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/north-west.png?t=1796641738",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/cf26c6d7-ee1d-4618-9abc-b5355cbbeac3/rotations/south-west.png?t=1796641738"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "korgo-velvetmane"
+  ],
+  "group_id": "36d56067-9e61-450e-80e4-ef24e4e62950",
+  "skeletons": {}
+ },
+ "balance_nachher": 4253.41008651042
+}

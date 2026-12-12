@@ -1,0 +1,168 @@
+{
+ "seiten": [
+  28,
+  8
+ ],
+ "wertungsModus": "team",
+ "basketballFormat": "dreier",
+ "duelle": [
+  {
+   "brett": 0,
+   "a": [
+    "Cherubino"
+   ],
+   "b": [
+    "Krag'Zul"
+   ],
+   "status": "fertig",
+   "dran": false,
+   "stand": [
+    26,
+    7
+   ],
+   "punkte": 1,
+   "label": "Duell 1"
+  },
+  {
+   "brett": 1,
+   "a": [
+    "Drop Dead"
+   ],
+   "b": [
+    "Enoma"
+   ],
+   "status": "live",
+   "dran": true,
+   "stand": [
+    2,
+    1
+   ],
+   "punkte": 1,
+   "label": "Duell 2"
+  },
+  {
+   "brett": 2,
+   "a": [
+    "Becky"
+   ],
+   "b": [
+    "Chromasyl"
+   ],
+   "status": "offen",
+   "dran": false,
+   "stand": [
+    0,
+    0
+   ],
+   "punkte": null,
+   "label": "Duell 3"
+  },
+  {
+   "brett": 3,
+   "a": [
+    "Emphi"
+   ],
+   "b": [
+    "Eryndor"
+   ],
+   "status": "offen",
+   "dran": false,
+   "stand": [
+    0,
+    0
+   ],
+   "punkte": null,
+   "label": "Duell 4"
+  },
+  {
+   "brett": 4,
+   "a": [
+    "Elyon"
+   ],
+   "b": [
+    "Hyperion"
+   ],
+   "status": "offen",
+   "dran": false,
+   "stand": [
+    0,
+    0
+   ],
+   "punkte": null,
+   "label": "Duell 5"
+  },
+  {
+   "brett": 5,
+   "a": [
+    "Ravager"
+   ],
+   "b": [
+    "Zinnik"
+   ],
+   "status": "offen",
+   "dran": false,
+   "stand": [
+    0,
+    0
+   ],
+   "punkte": null,
+   "label": "Duell 6"
+  }
+ ],
+ "spieler": [
+  {
+   "n": "Cherubino",
+   "seite": 0,
+   "wert": 22.17839624734324,
+   "fortschritt": 1,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 0,
+   "live": null,
+   "bd": {
+    "punkte": 26,
+    "wuerfe": 22,
+    "treffer": 19,
+    "guete": 20.9,
+    "dran": false
+   }
+  },
+  {
+   "n": "Drop Dead",
+   "seite": 0,
+   "wert": 2.088442365009128,
+   "fortschritt": 0.1353503184713004,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 1,
+   "live": null,
+   "bd": {
+    "punkte": 2,
+    "wuerfe": 3,
+    "treffer": 2,
+    "guete": 2.12,
+    "dran": true
+   }
+  },
+  {
+   "n": "Becky",
+   "seite": 0,
+   "wert": 0,
+   "fortschritt": 0,
+   "art": "summe",
+   "torwart": false,
+   "basis": 0,
+   "brett": 2,
+   "live": null,
+   "bd": {
+    "punkte": 0,
+    "wuerfe": 0,
+    "treffer": 0,
+    "guete": 0,
+    "dran": false
+   }
+  }
+ ]
+}

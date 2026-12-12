@@ -1,0 +1,219 @@
+{
+ "slug": "bubblegrim",
+ "spieler_id": "player-2482-bubblegrim",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 42096 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/bubblegrim.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "00a3ec33-2da6-40ec-b6db-f08165248d47",
+  "character_id": "c6b547a6-6a89-463c-8228-80cdd76859d0",
+  "status": "processing"
+ },
+ "tag": "bubblegrim",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "00a3ec33-2da6-40ec-b6db-f08165248d47",
+  "status": "completed",
+  "created_at": "2026-12-07T17:46:00.251935+00:00",
+  "last_response": {
+   "seed": 823792,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4264 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4444 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3632 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3860 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3788 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3832 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3520 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4424 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.7325892857142857,
+   "canvas_size": 80,
+   "character_id": "c6b547a6-6a89-463c-8228-80cdd76859d0",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4264 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4444 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3632 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3860 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3788 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3832 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3520 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4424 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:46:00.326951+00:00",
+   "original_image_n_colors": 5027,
+   "quantized_image_n_colors": 83
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "c6b547a6-6a89-463c-8228-80cdd76859d0",
+  "name": "Bubblegrim, a Sprinter of race Human, archetype Va...",
+  "state_name": "Idle",
+  "prompt": "Bubblegrim, a Sprinter of race Human, archetype Vampire/Ninja/Wraith. A confident, powerful, cool and eerie gothic woman with a cold unreadable stare. Pale face with dark gothic makeup, straight black hair in a bob with bangs. She wears a glossy dark maroon latex catsuit zipped up the front over her whole body, tight and curvy. On her back a brass steampunk backpack with two round tanks and pipes. In each hand she holds the end of a thin chain; each chain hangs down at her side and ends in one glass flask of dark bubbling liquid, two flasks in total, one at each side. No other weapon. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:46:00.279072+00:00",
+  "updated_at": "2026-12-07T17:47:11.280001+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/south.png?t=1796665631",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/west.png?t=1796665631",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/east.png?t=1796665631",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/north.png?t=1796665631",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/south-east.png?t=1796665631",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/north-east.png?t=1796665631",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/north-west.png?t=1796665631",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/c6b547a6-6a89-463c-8228-80cdd76859d0/rotations/south-west.png?t=1796665631"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "bubblegrim"
+  ],
+  "group_id": "88cb7de0-f491-44ae-b890-c1ff13c96c41",
+  "skeletons": {}
+ },
+ "balance_nachher": 3391.04619942709
+}

@@ -1,0 +1,333 @@
+{
+ "slug": "tyriana",
+ "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "walks forward with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, the cyan frost swirl floating at her left hand, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a graceful dark winged sorceress with long fiery red hair, a skin-tight black filigree bodysuit, thigh-high black boots, two black feathered wings with glowing cyan tips, a feather tail, holding one tall black staff with a cyan crystal blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:50:50",
+   "antwort": {
+    "background_job_ids": [
+     "a07ba258-9643-434d-9057-8e26ae47179f",
+     "6824816c-6d41-45f8-a112-2ebecdd3b0c8"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "38b1f45d-6f68-451b-a592-a617685699c3",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "38b1f45d-6f68-451b-a592-a617685699c3",
+   "jobs": [
+    "a07ba258-9643-434d-9057-8e26ae47179f",
+    "6824816c-6d41-45f8-a112-2ebecdd3b0c8"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: walks away from the camera with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a dark winged sorceress seen from directly behind: long wavy fiery red hair, two black feathered wings with glowing cyan tips folded behind her, a long train of black feathers, one tall black staff with a cyan crystal in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the staff held at her side",
+    "animation_group_id": "38b1f45d-6f68-451b-a592-a617685699c3"
+   },
+   "gesendet": "17:50:55",
+   "antwort": {
+    "background_job_ids": [
+     "7078b610-ef4b-41c1-99c3-ce3ddcf64ecd"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "38b1f45d-6f68-451b-a592-a617685699c3",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "38b1f45d-6f68-451b-a592-a617685699c3",
+   "jobs": [
+    "7078b610-ef4b-41c1-99c3-ce3ddcf64ecd"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "spins the one single staff in a quick circle and stabs it forward in a short thrust, a burst of cyan frost shards flares close around the crystal tip while the swirl of frost in her left hand pulses, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a graceful dark winged sorceress with long fiery red hair, a skin-tight black filigree bodysuit, thigh-high black boots, two black feathered wings with glowing cyan tips, a feather tail, holding one tall black staff with a cyan crystal blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:51:00",
+   "antwort": {
+    "background_job_ids": [
+     "a5043844-e3bb-4e2f-9fc5-90afc2615441",
+     "0b0282fe-0a41-48d0-8791-ae92c9317968"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+   "jobs": [
+    "a5043844-e3bb-4e2f-9fc5-90afc2615441",
+    "0b0282fe-0a41-48d0-8791-ae92c9317968"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: spins the one single staff in a quick circle and thrusts it upward in a short stab toward an unseen target beyond her at the top of the picture, a burst of cyan frost shards flaring around the crystal tip, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+    "animation_name": "angriff",
+    "subject_description": "a dark winged sorceress seen from directly behind: long wavy fiery red hair, two black feathered wings with glowing cyan tips folded behind her, a long train of black feathers, one tall black staff with a cyan crystal in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the staff held at her side",
+    "animation_group_id": "10897e97-80fa-4447-a2c1-323f956f2ccf"
+   },
+   "gesendet": "17:51:47",
+   "antwort": {
+    "background_job_ids": [
+     "145c5514-9759-4cb7-a1d9-000d02965373"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+   "jobs": [
+    "145c5514-9759-4cb7-a1d9-000d02965373"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "flinches back with a gasp, the feathers of her wings ruffling and the frost swirl scattering for a moment, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a graceful dark winged sorceress with long fiery red hair, a skin-tight black filigree bodysuit, thigh-high black boots, two black feathered wings with glowing cyan tips, a feather tail, holding one tall black staff with a cyan crystal blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:53:00",
+   "antwort": {
+    "background_job_ids": [
+     "30f18250-7f3d-43fe-993c-da9c73beba3a",
+     "2cb4a7dc-8a48-4e63-b0ec-4ab3546df326"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "c852900b-079d-4065-9079-1432094e18d0",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c852900b-079d-4065-9079-1432094e18d0",
+   "jobs": [
+    "30f18250-7f3d-43fe-993c-da9c73beba3a",
+    "2cb4a7dc-8a48-4e63-b0ec-4ab3546df326"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: jolts forward away from the camera as if struck in the back, the feathers of her wings ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+    "animation_name": "treffer",
+    "subject_description": "a dark winged sorceress seen from directly behind: long wavy fiery red hair, two black feathered wings with glowing cyan tips folded behind her, a long train of black feathers, one tall black staff with a cyan crystal in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the staff held at her side",
+    "animation_group_id": "c852900b-079d-4065-9079-1432094e18d0"
+   },
+   "gesendet": "17:56:31",
+   "antwort": {
+    "background_job_ids": [
+     "bc653759-67de-47ac-a3d4-3b33394d448b"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "c852900b-079d-4065-9079-1432094e18d0",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c852900b-079d-4065-9079-1432094e18d0",
+   "jobs": [
+    "bc653759-67de-47ac-a3d4-3b33394d448b"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the cyan glow of the crystal and the wing tips goes dark, frost creeps up her body from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still",
+    "animation_name": "tod",
+    "subject_description": "a graceful dark winged sorceress with long fiery red hair, a skin-tight black filigree bodysuit, thigh-high black boots, two black feathered wings with glowing cyan tips, a feather tail, holding one tall black staff with a cyan crystal blade",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "17:57:46",
+   "antwort": {
+    "background_job_ids": [
+     "aa529454-dd75-4c5b-a6a3-e8233d1fecbe",
+     "6bf24f54-d9a4-4da8-9a29-70a57f615462"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+   "jobs": [
+    "aa529454-dd75-4c5b-a6a3-e8233d1fecbe",
+    "6bf24f54-d9a4-4da8-9a29-70a57f615462"
+   ],
+   "generations": 3.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "ff2333e5-1b25-44db-9f77-fac0c5729859",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the cyan glow goes dark, frost creeps up her back from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still",
+    "animation_name": "tod",
+    "subject_description": "a dark winged sorceress seen from directly behind: long wavy fiery red hair, two black feathered wings with glowing cyan tips folded behind her, a long train of black feathers, one tall black staff with a cyan crystal in her right hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, wings folded behind her, the staff held at her side",
+    "animation_group_id": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81"
+   },
+   "gesendet": "17:59:11",
+   "antwort": {
+    "background_job_ids": [
+     "07090274-4b07-46ae-b95e-47dd85a4f63e"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+   "jobs": [
+    "07090274-4b07-46ae-b95e-47dd85a4f63e"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3312.04619942709,
+ "summe_animationen": 18.0,
+ "balance_nachher": 3164.04619942709
+}

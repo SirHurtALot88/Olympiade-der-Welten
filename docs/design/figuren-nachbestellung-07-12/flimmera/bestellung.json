@@ -1,0 +1,219 @@
+{
+ "slug": "flimmera",
+ "spieler_id": "player-2500-flimmera",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Flimmera, a Tactician of race Animal, archetype Beast. NOT a human and NOT humanoid: a cute fluffy giant moth creature sitting on six thin legs, no arms, no human body. Thick cream-white fur covering a round body like a coat, a small head with two huge round glossy black eyes and two large feathery cream antennae, two large translucent tan-gold wings folded behind its back. Next to its feet stands one single small golden ornate teapot with a curl of steam rising from the spout. A calm, clever, self-assured look. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 37384 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/flimmera.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "dbd7cae2-5abe-4b5a-a0d9-329aa033691b",
+  "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+  "status": "processing"
+ },
+ "tag": "flimmera",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "dbd7cae2-5abe-4b5a-a0d9-329aa033691b",
+  "status": "completed",
+  "created_at": "2026-12-07T17:46:02.191262+00:00",
+  "last_response": {
+   "seed": 417049,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6120 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5696 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5616 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5024 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4484 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5040 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5624 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5752 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.75,
+   "canvas_size": 80,
+   "character_id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Flimmera, a Tactician of race Animal, archetype Beast. NOT a human and NOT humanoid: a cute fluffy giant moth creature sitting on six thin legs, no arms, no human body. Thick cream-white fur covering a round body like a coat, a small head with two huge round glossy black eyes and two large feathery cream antennae, two large translucent tan-gold wings folded behind its back. Next to its feet stands one single small golden ornate teapot with a curl of steam rising from the spout. A calm, clever, self-assured look. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 6120 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5696 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5616 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5024 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 4484 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5040 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5624 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 5752 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Flimmera, a Tactician of race Animal, archetype Beast. NOT a human and NOT humanoid: a cute fluffy giant moth creature sitting on six thin legs, no arms, no human body. Thick cream-white fur covering a round body like a coat, a small head with two huge round glossy black eyes and two large feathery cream antennae, two large translucent tan-gold wings folded behind its back. Next to its feet stands one single small golden ornate teapot with a curl of steam rising from the spout. A calm, clever, self-assured look. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:46:02.278246+00:00",
+   "original_image_n_colors": 8511,
+   "quantized_image_n_colors": 48
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd",
+  "name": "Flimmera, a Tactician of race Animal, archetype Be...",
+  "state_name": "Idle",
+  "prompt": "Flimmera, a Tactician of race Animal, archetype Beast. NOT a human and NOT humanoid: a cute fluffy giant moth creature sitting on six thin legs, no arms, no human body. Thick cream-white fur covering a round body like a coat, a small head with two huge round glossy black eyes and two large feathery cream antennae, two large translucent tan-gold wings folded behind its back. Next to its feet stands one single small golden ornate teapot with a curl of steam rising from the spout. A calm, clever, self-assured look. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:46:02.226543+00:00",
+  "updated_at": "2026-12-07T17:47:28.009816+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/south.png?t=1796665648",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/west.png?t=1796665648",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/east.png?t=1796665648",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/north.png?t=1796665648",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/south-east.png?t=1796665648",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/north-east.png?t=1796665648",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/north-west.png?t=1796665648",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/d0b2c8dd-82b7-49d0-b83e-a2e03e8abdfd/rotations/south-west.png?t=1796665648"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "flimmera"
+  ],
+  "group_id": "81c28279-8cb5-43e5-8186-3cac8ec0547e",
+  "skeletons": {}
+ },
+ "balance_nachher": 3371.04619942709
+}

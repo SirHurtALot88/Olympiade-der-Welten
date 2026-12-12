@@ -1,0 +1,36 @@
+{
+ "endpunkt": "POST /create-character-pro",
+ "character_id": "a7fb2d54-9255-4f11-9d19-2bf982562c25",
+ "background_job_id": "7d7ff655-a41f-469f-b48d-6e4a933f7ed7",
+ "job_status": "completed",
+ "usage": {
+  "type": "generations",
+  "generations": 10.0
+ },
+ "erstellt": "2026-12-07T10:30:29.730714+00:00",
+ "size": {
+  "width": 80,
+  "height": 80
+ },
+ "directions": 8,
+ "template_id": "custom",
+ "view": "low top-down",
+ "tags": [
+  "bluschel"
+ ],
+ "prompt": "Bluschel, a Tactician of race Dragon, archetype Jungle. NOT a human and NOT humanoid: a small cute chibi dragon made of flower petals, standing on four short sturdy legs with small claws, with chibi proportions like our other small pixel-art creatures: a big head, a compact rounded body and short legs. Pale mint-green body built from layered pointed petals, a soft pink shimmer on the throat, neck and chest, a feathery crest mane of pointed pale green leaf petals with pink tips running from the head down the neck, two large translucent pale white-green flower-petal wings raised from its back, and a long tapering petal tail ending in a leafy tuft. It stands on all four legs. No clothes, no rider. Compact pose with a small margin inside the frame. Full body pixel art character.",
+ "seed": 666532,
+ "body_ohne_bild": {
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": "public/portraits/bluschel.jpg",
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "balance_vorher": 4459.41008651042,
+ "balance_nachher": 4449.41008651042,
+ "animationen": "keine bestellt (Chris 07.12.: erst Durchsicht der Grundfigur)"
+}

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEC Forecast v2 – Mockup (Handy zuerst)</title>
+<style>
+  :root{
+    --bg:#f4f2f8; --panel:#ffffff; --panel2:#faf8fc; --ink:#211c2b; --muted:#665f79; --faint:#9990a6;
+    --border:#e6e1ee; --line:#efeaf5;
+    --accent:#a8791f; --accent-ink:#7d5a12; --accent-soft:#f4e8cf;
+    --good:#1c9860; --good-bg:#e2f3ea; --warn:#96610d; --warn-bg:#f7e6cc; --crit:#c84040; --crit-bg:#fbe3e3;
+    --market:#356bb0; --market-bg:#e6eef9;
+    --shadow:0 1px 2px rgba(30,20,50,.04),0 8px 24px -12px rgba(40,25,70,.12); --r:14px;
+    --fs-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#131019; --panel:#1d1726; --panel2:#241d30; --ink:#ece7f3; --muted:#a79eb7; --faint:#746b86; --border:#2f2540; --line:#271e35;
+    --accent:#d8ab45; --accent-ink:#e7c877; --accent-soft:#372c18; --good:#43c188; --good-bg:#152820; --warn:#e2a13f; --warn-bg:#2b2312; --crit:#e46a6a; --crit-bg:#2c1a1d; --market:#63a0e6; --market-bg:#152234;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fs-sans);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 14px 90px}
+  .sticky{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sp{flex:1}
+  h1{font-size:18px;margin:0}
+  .sum{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;margin-top:6px}
+  .sum b{font-size:17px}
+  .sum small{color:var(--muted);font-size:11.5px;margin-right:4px}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:7px;cursor:pointer;min-height:34px}
+  .seg button.on{background:var(--accent-soft);color:var(--accent-ink)}
+  .chip{border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:99px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+  .chip.on{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+  .pill{display:inline-flex;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+  .good{color:var(--good)} .bad{color:var(--crit)} .p-good{background:var(--good-bg);color:var(--good)} .p-crit{background:var(--crit-bg);color:var(--crit)} .p-warn{background:var(--warn-bg);color:var(--warn)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);margin-top:12px;overflow:hidden}
+  .card h2{margin:0;font-size:14px;padding:13px 14px 4px;display:flex;gap:8px;align-items:center}
+  .card h2 .r{margin-left:auto;font-weight:600;font-size:12px;color:var(--faint)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px}
+  @media (min-width:980px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.grid .left{grid-column:1}.grid .right{grid-column:2;grid-row:1/span 3}}
+  /* Hebel */
+  .lever{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+  .lever .nm{font-weight:600;font-size:14px}
+  .lever .ef{grid-column:1;font-size:12px;color:var(--muted)}
+  .step{display:flex;align-items:center;gap:6px;grid-row:1/span 2;grid-column:2}
+  .step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:22px;font-weight:600;cursor:pointer}
+  .step button:active{background:var(--accent-soft)}
+  .step output{min-width:74px;text-align:center;font-weight:700;font-size:16px}
+  .more summary{padding:11px 14px;color:var(--accent-ink);font-weight:600;font-size:13px;cursor:pointer;border-top:1px solid var(--line)}
+  /* Baum */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);padding:8px 8px;text-align:right;font-weight:600;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:0 8px;height:46px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  tr.y td{font-weight:700;background:var(--panel2)}
+  tr.q td{font-weight:600}
+  tr.m td{font-size:13.5px;color:var(--muted)}
+  tr.m td:first-child{padding-left:38px} tr.q td:first-child{padding-left:22px}
+  tr.tap{cursor:pointer} tr.tap:active td{background:var(--accent-soft)}
+  .caret{display:inline-block;width:16px;color:var(--faint);transition:transform .12s}
+  tr.open .caret{transform:rotate(90deg)}
+  .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--faint)} .st.ist{background:var(--good)}
+  .hide-s{display:none}
+  @media (min-width:700px){.hide-s{display:table-cell}}
+  .pad{padding:4px 14px 14px}
+  .w{border-left:4px solid var(--border);padding:7px 10px;margin:8px 0;background:var(--panel2);border-radius:8px;font-size:13px}
+  .w.crit{border-color:var(--crit)} .w.warn{border-color:var(--warn)} .w.info{border-color:var(--market)}
+  .w b{display:block}
+  .w span{color:var(--muted);font-size:12px}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;padding:6px 14px 12px}
+  .adj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:13.5px}
+  .adj small{display:block;color:var(--faint)}
+  .switch{width:46px;height:28px;border-radius:99px;border:1px solid var(--border);background:var(--panel2);position:relative;cursor:pointer;padding:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--faint);transition:.12s}
+  .switch.on{background:var(--accent-soft);border-color:var(--accent)} .switch.on::after{left:21px;background:var(--accent)}
+  .del{border:0;background:none;color:var(--faint);font-size:20px;cursor:pointer;min-width:36px;min-height:36px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--border);padding:8px 14px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:30}
+  .bar button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+  .bar .pri{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent)}
+  .legend{font-size:11.5px;color:var(--faint);padding:0 14px 12px}
+  svg{display:block;width:100%;height:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sticky">
+    <div class="row" style="flex-wrap:nowrap"><h1>Forecast</h1><span class="sp"></span><div class="seg"><button data-sc="vorsichtig">Vorsichtig</button><button class="on" data-sc="plan">Plan</button><button data-sc="ehrgeizig">Ehrgeizig</button></div></div>
+    <div class="sum" id="sum"></div>
+  </div>
+
+  <div class="grid">
+    <div class="left">
+      <div class="card"><h2>Hebel <span class="r" id="leverFor">für 2027</span></h2>
+        <div class="row" style="padding:4px 14px 10px;gap:6px" id="yearChips"></div>
+        <div id="levers"></div>
+        <details class="more"><summary>Mehr Hebel (Steuer, Nebenkosten, Aktion)</summary><div id="levers2"></div></details>
+      </div>
+      <div class="card"><h2>Schnell-Anpassungen <span class="r">ein Tipp = an oder aus</span></h2>
+        <div class="quick" id="quick"></div><div id="adjList"></div></div>
+    </div>
+    <div class="right">
+      <div class="card"><h2>Jahresübersicht <span class="r"><button class="chip" id="expandAll" style="padding:4px 11px;min-height:30px">Alles aufklappen</button></span></h2>
+        <svg id="chart" viewBox="0 0 700 150" aria-label="Umsatz je Monat"></svg>
+        <div class="legend" id="legend"></div>
+        <div style="overflow-x:auto"><table id="tree"></table></div>
+      </div>
+      <div class="card"><h2>Warnungen <span class="r" id="wcount"></span></h2><div class="pad" id="warns"></div></div>
+    </div>
+  </div>
+</div>
+<div class="bar"><button id="undo">Zurück auf gespeichert</button><button class="pri" id="save">Als Budget festschreiben</button></div>
+
+<script>
+const MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const IST={U:[1354.49,1620.91,1921.56,1975.22,2676.53,2343.17,2429.69,2337.77,1498.97,2123.73,2304.90],WE:[881.87,876.88,337.13,879.50,1432.07,755.97,750.84,692.94,431.06,1023.71,664.63],Z:[416.65,575.68,814.98,813.47,386.67,802.08,1082.75,781.62,372.27,819.74,833.67],R:[567.59,514.01,312.99,851.31,355.95,397.36,682.07,241.53,132.58,364.78,271.64]};
+const PY={U:[5109.91,2550.71,2066.19,2163.14,1973.29,1422.50,1577.91,1029.12,1176.90,2170.81,1307.08,1633.63],WE:[1191.34,1124.56,871.11,1114.63,964.60,542.49,843.58,339.69,416.76,332.29,491.07,424.08],Z:[1868.05,710.10,171.95,719.57,532.16,352.93,562.54,466.80,599.01,960.97,477.68,803.08],R:[1420.00,555.52,554.28,295.26,403.24,438.59,65.64,247.64,379.59,306.89,1781.02,414.45]};
+const sum=a=>a.reduce((x,y)=>x+y,0), baseFix=sum(IST.R)/11;
+const DEF={u26:2000,qWE26:20,qZ26:30,g27:9.4,g28:9.1,qWE27:36,qWE28:35,qZ27:34,qZ28:34,auf:170,aktion:175,aktionM:3,ust27:6.5,ust28:6.7};
+const QUICK=[
+ {id:'nach',t:'Nachbuchung 27 Rechnungen',d:'Dez: Umsatz +548 €, Gebühren +548 €',on:true,eff:[['Umsatz','abs',548,'2026-12','2026-12'],['Gebühren/Übrige','abs',548,'2026-12','2026-12']]},
+ {id:'einkauf',t:'Einkauf −3 %',d:'Wareneinkauf 2027 und 2028 um 3 % günstiger',on:true,eff:[['Wareneinkauf','pct',-3,'2027-01','2028-12']]},
+ {id:'urlaub',t:'Urlaub Dezember',d:'Dezember-Umsatz −45 % (zwei Wochen)',on:false,eff:[['Umsatz','pct',-45,'2026-12','2026-12']]},
+ {id:'sale',t:'Aktion Sommer',d:'Juni bis August 2027: Umsatz +15 %',on:false,eff:[['Umsatz','pct',15,'2027-06','2027-08']]},
+ {id:'preis',t:'Preise +3 %',d:'Ab 2027 Umsatz +3 %',on:false,eff:[['Umsatz','pct',3,'2027-01','2028-12']]}];
+const SC={vorsichtig:{u26:1700,g27:5,g28:5,qWE27:38,qWE28:37},plan:{u26:2000,g27:9.4,g28:9.1,qWE27:36,qWE28:35},ehrgeizig:{u26:2400,g27:12,g28:10,qWE27:34,qWE28:32}};
+let D={...DEF}, Q=QUICK.map(q=>q.on), SAVED=null, YR=2027, SCN='plan', OPEN=new Set();
+const k=s=>{const [y,m]=s.split('-');return +y*12+(+m-1)};
+function adj(t,y,m,v){let r=v;QUICK.forEach((q,i)=>{if(!Q[i])return;q.eff.forEach(e=>{if(e[0]!==t)return;const kk=y*12+m;if(kk<k(e[3])||kk>k(e[4]))return;r=e[1]==='pct'?r*(1+e[2]/100):r+e[2];});});return r;}
+const mk=(y,m,ist,U,WE,Z,R,Zl)=>({y,m,ist,U,WE,Z,R,Zl,E:U-WE-Z-R,En:U-WE-Z-R-Zl});
+function model(d){
+ const rows={2026:[],2027:[],2028:[]},baseU=[...IST.U,d.u26],sb=sum(baseU),sh=baseU.map(x=>x/sb);
+ for(let m=0;m<12;m++){const ist=m<11,ub=baseU[m];rows[2026].push(mk(2026,m,ist,ist?ub:adj('Umsatz',2026,m,ub),ist?IST.WE[m]:adj('Wareneinkauf',2026,m,ub*d.qWE26/100),ist?IST.Z[m]:adj('Gebühren/Übrige',2026,m,ub*d.qZ26/100),ist?IST.R[m]:baseFix-d.aktion,0));}
+ let prev=sum(rows[2026].map(r=>r.U));
+ [2027,2028].forEach(y=>{const qW=y===2027?d.qWE27:d.qWE28,qZ=y===2027?d.qZ27:d.qZ28,ust=y===2027?d.ust27:d.ust28,a=[];
+  for(let m=0;m<12;m++){const ub=prev*sh[m]*(1+((y===2027?d.g27:d.g28)/100));const U=adj('Umsatz',y,m,ub),WE=adj('Wareneinkauf',y,m,ub*qW/100),Z=adj('Gebühren/Übrige',y,m,ub*qZ/100),R=baseFix+d.auf/12*(y-2026)-(y===2027&&m<d.aktionM?d.aktion:0);a.push(mk(y,m,false,U,WE,Z,R,Math.max(0,(U-Z)*ust/100)));}
+  rows[y]=a;prev=sum(a.map(r=>r.U));});
+ return rows;}
+const py=rows=>({2026:PY.U.map((u,m)=>mk(2025,m,true,u,PY.WE[m],PY.Z[m],PY.R[m],0)),2027:rows[2026],2028:rows[2027]});
+const tot=a=>{const t={U:sum(a.map(r=>r.U)),WE:sum(a.map(r=>r.WE)),Z:sum(a.map(r=>r.Z)),R:sum(a.map(r=>r.R)),Zl:sum(a.map(r=>r.Zl)),E:sum(a.map(r=>r.E)),En:sum(a.map(r=>r.En))};t.M=t.U?(t.U-t.WE-t.Z)/t.U*100:0;return t;};
+const e0=n=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}).format(Math.round(n))+' €';
+const p1=n=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n)+' %';
+const sg=(n,f)=>(n>0?'+':n<0?'−':'')+f(Math.abs(n));
+const dc=n=>n>0.5?'good':n<-0.5?'bad':'';
+
+const LEV={2026:[['u26','Umsatz je Forecast-Monat',100,e0],['qWE26','Wareneinkauf Dezember',1,p1],['qZ26','Gebühren und Übrige Dezember',1,p1]],
+ 2027:[['g27','Umsatzwachstum',1,p1],['qWE27','Wareneinkauf-Quote',1,p1],['qZ27','Gebühren und Übrige',.5,p1]],
+ 2028:[['g28','Umsatzwachstum',1,p1],['qWE28','Wareneinkauf-Quote',1,p1],['qZ28','Gebühren und Übrige',.5,p1]]};
+const MORE=[['ust27','Umsatzsteuer-Quote 2027',.5,p1],['ust28','Umsatzsteuer-Quote 2028',.5,p1],['auf','Nebenkosten-Aufschlag je Jahr',10,e0],['aktion','eBay-Aktion Ersparnis je Monat',5,e0],['aktionM','Aktionsmonate 2027',1,v=>v+' Mon.']];
+function leverHTML(l,yr){const [key,label,st,f]=l;const up=model({...D,[key]:D[key]+st}),cur=model(D);const dE=tot(up[yr]).E-tot(cur[yr]).E;
+ return `<div class="lever"><div class="nm">${label}</div><div class="ef"><b class="${dc(dE)}">${sg(dE,e0)}</b> Ergebnis ${yr} je ${key==='u26'?'+100 €':'+'+String(st).replace('.',',')+' Pkt'}</div><div class="step"><button data-k="${key}" data-d="-${st}" aria-label="weniger">−</button><output>${f(D[key])}</output><button data-k="${key}" data-d="${st}" aria-label="mehr">+</button></div></div>`;}
+
+function render(){
+ const rows=model(D),p=py(rows),T=tot(rows[2026]),T27=tot(rows[2027]),T28=tot(rows[2028]);
+ const base=SAVED?tot(SAVED[2026]):null, dE=SAVED?T.E-tot(SAVED[2026]).E:0;
+ const rr=rows[YR];
+ document.getElementById('sum').innerHTML=`<span><small>Umsatz 2026</small><b class="num">${e0(T.U)}</b></span><span><small>Ergebnis</small><b class="num ${dc(T.E)}">${e0(T.E)}</b></span><span><small>2027 / 28</small><b class="num">${e0(T27.U)} / ${e0(T28.U)}</b></span>${SAVED?`<span class="pill ${dE>=0?'p-good':'p-crit'}">${sg(dE,e0)} Ergebnis 2026 gegen gespeichert</span>`:''}<span class="pill ${T.U>=25000?'p-good':'p-warn'}">Ziel 25.000 € ${sg(T.U-25000,e0)}</span>`;
+ document.getElementById('leverFor').textContent='für '+YR;
+ document.getElementById('yearChips').innerHTML=[2026,2027,2028].map(y=>`<button class="chip ${y===YR?'on':''}" data-yr="${y}">${y}</button>`).join('');
+ document.getElementById('levers').innerHTML=LEV[YR].map(l=>leverHTML(l,YR)).join('');
+ document.getElementById('levers2').innerHTML=MORE.map(m=>`<div class="lever"><div class="nm">${m[1]}</div><div class="step"><button data-k="${m[0]}" data-d="-${m[2]}">−</button><output>${m[3](D[m[0]])}</output><button data-k="${m[0]}" data-d="${m[2]}">+</button></div></div>`).join('');
+ document.getElementById('quick').innerHTML=QUICK.map((q,i)=>`<button class="chip ${Q[i]?'on':''}" data-q="${i}" title="${q.d}">${Q[i]?'✓ ':''}${q.t}</button>`).join('');
+ document.getElementById('adjList').innerHTML=QUICK.filter((q,i)=>Q[i]).map(q=>`<div class="adj"><span class="st ist"></span><div>${q.t}<small>${q.d}</small></div></div>`).join('')||'<div class="adj"><span></span><div><small>Keine Anpassung aktiv.</small></div></div>';
+ chart(rr,p[YR]);tree(rows,p);warn(rows,p,T);
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const kk=b.dataset.k,s=+b.dataset.d;D[kk]=Math.round((D[kk]+s)*100)/100;SCN='';markSc();render();});
+ document.querySelectorAll('[data-yr]').forEach(b=>b.onclick=()=>{YR=+b.dataset.yr;render();});
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{Q[+b.dataset.q]=!Q[+b.dataset.q];render();});
+}
+function chart(cur,pyc){const W=700,H=150,pl=8,pr=8,pt=8,pb=18,iw=W-pl-pr,ih=H-pt-pb;const mx=Math.max(...cur.map(r=>r.U),...pyc.map(r=>r.U))*1.1,y=v=>pt+ih-v/mx*ih,x=m=>pl+iw/12*(m+.5),bw=iw/12*.55;
+ let s='<defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--accent-soft)"/><line x2="0" y2="6" stroke="var(--accent)" stroke-width="2"/></pattern></defs>';
+ cur.forEach((r,m)=>{s+=`<rect x="${x(m)-bw/2}" y="${y(r.U)}" width="${bw}" height="${ih+pt-y(r.U)}" rx="3" fill="${r.ist?'var(--accent)':'url(#h)'}" stroke="var(--accent)" stroke-width="${r.ist?0:1}"/><text x="${x(m)}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--faint)">${MN[m]}</text>`;});
+ s+=`<polyline fill="none" stroke="var(--market)" stroke-width="2" stroke-dasharray="4 3" points="${pyc.map((r,m)=>x(m)+','+y(r.U)).join(' ')}"/>`;
+ document.getElementById('chart').innerHTML=s;
+ document.getElementById('legend').innerHTML=`Umsatz ${YR}: Balken Ist, schraffiert Forecast, gestrichelt Vorjahr`;}
+function line(label,cls,id,r,pr,lvl){const d=pr.U?(r.U-pr.U)/pr.U*100:0;const open=OPEN.has(id),has=cls!=='m';
+ return `<tr class="${cls} ${has?'tap':''} ${open?'open':''}" ${has?`data-t="${id}"`:''}><td>${has?'<span class="caret">▶</span>':''}${cls==='m'?`<span class="st ${r.ist?'ist':''}"></span>`:''}${label}</td><td class="num">${e0(r.U)}</td><td class="num hide-s ${dc(d)}">${sg(d,v=>v.toFixed(0))} %</td><td class="num ${dc(r.E)}">${e0(r.E)}</td><td class="num hide-s">${p1(r.U?(r.U-r.WE-r.Z)/r.U*100:0)}</td></tr>`;}
+const agg=a=>({U:sum(a.map(r=>r.U)),WE:sum(a.map(r=>r.WE)),Z:sum(a.map(r=>r.Z)),R:sum(a.map(r=>r.R)),E:sum(a.map(r=>r.E)),ist:a.every(r=>r.ist)});
+function tree(rows,p){let h='<thead><tr><th>Zeitraum</th><th>Umsatz</th><th class="hide-s">Δ Vorjahr</th><th>Ergebnis</th><th class="hide-s">Marge</th></tr></thead><tbody>';
+ [2026,2027,2028].forEach(y=>{const a=rows[y],b=p[y];h+=line(y+(y===2026?' (Ist bis Nov)':' (Forecast)'),'y','y'+y,agg(a),agg(b));
+  if(OPEN.has('y'+y))for(let q=0;q<4;q++){const qa=a.slice(q*3,q*3+3),qb=b.slice(q*3,q*3+3),id=`q${y}${q}`;h+=line('Q'+(q+1),'q',id,agg(qa),agg(qb));
+   if(OPEN.has(id))qa.forEach((r,i)=>{h+=line(MN[q*3+i],'m','',r,qb[i]);});}});
+ document.getElementById('tree').innerHTML=h+'</tbody>';
+ document.querySelectorAll('[data-t]').forEach(r=>r.onclick=()=>{const id=r.dataset.t;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render();});}
+function warn(rows,p,T){const w=[],ist=rows[2026].filter(r=>r.ist),neg=ist.filter(r=>r.E<0).map(r=>MN[r.m]);
+ w.push({s:neg.length>=3?'warn':'info',t:`${neg.length} von ${ist.length} Monaten im Minus`,d:neg.join(', ')});
+ const luft=T.U-25000;w.push({s:luft<0?'crit':luft<500?'warn':'info',t:luft<0?`Unter der 25.000-€-Schwelle (${e0(luft)})`:`Nur ${e0(luft)} über der Schwelle`,d:'Regelbesteuerung ab 2027 ist gewollt'});
+ const t27=tot(rows[2027]).U;w.push({s:t27<27500*.98?'warn':'info',t:t27<27500*.98?`2027 liegt ${e0(27500-t27)} unter dem Ziel`:'2027 erreicht das Ziel',d:`Forecast ${e0(t27)} · Ziel 27.500 €`});
+ w.push({s:'info',t:'Einmaleffekte beim Vorjahr',d:'Nov 2025 Abschreibung 1.167 €, Nebenkosten Q4 im Dezember 2025'});
+ const o=w.filter(x=>x.s==='crit'||x.s==='warn').length;document.getElementById('wcount').textContent=o+' offen';
+ document.getElementById('warns').innerHTML=w.map(x=>`<div class="w ${x.s}"><b>${x.t}</b><span>${x.d}</span></div>`).join('');}
+function markSc(){document.querySelectorAll('[data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc===SCN));}
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{SCN=b.dataset.sc;D={...D,...SC[SCN]};markSc();render();});
+document.getElementById('expandAll').onclick=()=>{const all=['y2026','y2027','y2028'];for(const y of [2026,2027,2028])for(let q=0;q<4;q++)all.push(`q${y}${q}`);const full=all.every(i=>OPEN.has(i));all.forEach(i=>full?OPEN.delete(i):OPEN.add(i));document.getElementById('expandAll').textContent=full?'Alles aufklappen':'Alles zuklappen';render();};
+document.getElementById('undo').onclick=()=>{if(SAVED){D={...DEF};Q=QUICK.map(q=>q.on);SCN='plan';markSc();render();}else{D={...DEF};Q=QUICK.map(q=>q.on);render();}};
+document.getElementById('save').onclick=e=>{SAVED=model(D);e.target.textContent='Festgeschrieben ✓';setTimeout(()=>e.target.textContent='Als Budget festschreiben',1800);render();};
+SAVED=model(D);render();
+</script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+{
+ "slug": "blood-cook-brutta",
+ "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "lumbers forward with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand and dripping blood, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare blood-splattered arms, a blood-soaked leather butcher apron, holding one huge bloody meat cleaver",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "13:05:01",
+   "antwort": {
+    "background_job_ids": [
+     "fcafe314-fd61-44d7-ae91-32be48d00ea3",
+     "4c33b4f6-4c06-48d3-8ace-ffd297e43a72"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+   "jobs": [
+    "fcafe314-fd61-44d7-ae91-32be48d00ea3",
+    "4c33b4f6-4c06-48d3-8ace-ffd297e43a72"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: lumbers away from the camera with a heavy, swaggering stride, the bloody meat cleaver swinging in her hand, the braid swinging on her back, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare blood-splattered back and shoulders, the apron strings tied behind, one huge bloody meat cleaver in her hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody cleaver in her hand",
+    "animation_group_id": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f"
+   },
+   "gesendet": "13:05:03",
+   "antwort": {
+    "background_job_ids": [
+     "c3b004af-9bf0-4ee8-a430-a0a9cdaea365"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "d0554f58-b7d2-49ed-a10a-1589e6b9cd8f",
+   "jobs": [
+    "c3b004af-9bf0-4ee8-a430-a0a9cdaea365"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy in front, blood splattering, grinning, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare blood-splattered arms, a blood-soaked leather butcher apron, holding one huge bloody meat cleaver",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "13:05:08",
+   "antwort": {
+    "background_job_ids": [
+     "b49debc0-d91f-4491-a7d2-8f31cb27638a",
+     "8265f0b5-f107-4a6a-b79c-d78999988a1e"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "74bbd662-7625-4803-b6be-008c44897a3a",
+   "jobs": [
+    "b49debc0-d91f-4491-a7d2-8f31cb27638a",
+    "8265f0b5-f107-4a6a-b79c-d78999988a1e"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises the huge meat cleaver high over her head and chops it down hard like butchering meat at an enemy beyond her at the top of the picture, blood splattering, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare blood-splattered back and shoulders, the apron strings tied behind, one huge bloody meat cleaver in her hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody cleaver in her hand",
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a"
+   },
+   "gesendet": "13:05:10",
+   "antwort": {
+    "background_job_ids": [
+     "772f2d46-53a3-4932-abdf-d0279cc511bb"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "74bbd662-7625-4803-b6be-008c44897a3a",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "74bbd662-7625-4803-b6be-008c44897a3a",
+   "jobs": [
+    "772f2d46-53a3-4932-abdf-d0279cc511bb"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "takes a heavy hit, blood spatters from her shoulder, she grunts, then grins and tightens her grip on the cleaver",
+    "animation_name": "treffer",
+    "subject_description": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare blood-splattered arms, a blood-soaked leather butcher apron, holding one huge bloody meat cleaver",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "13:05:12",
+   "antwort": {
+    "background_job_ids": [
+     "a0219434-1cd7-4b67-9ddf-4a27104f3462",
+     "af6896aa-d0f7-4708-8cd5-3dcf8f268c71"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "86825542-2b0e-42ce-bb50-9306a339260e",
+   "jobs": [
+    "a0219434-1cd7-4b67-9ddf-4a27104f3462",
+    "af6896aa-d0f7-4708-8cd5-3dcf8f268c71"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: takes a heavy hit, blood spatters from her shoulder, she grunts and steadies",
+    "animation_name": "treffer",
+    "subject_description": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare blood-splattered back and shoulders, the apron strings tied behind, one huge bloody meat cleaver in her hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody cleaver in her hand",
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e"
+   },
+   "gesendet": "13:05:14",
+   "antwort": {
+    "background_job_ids": [
+     "d06d5788-a37e-49e2-beb0-d637c1810f9e"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "86825542-2b0e-42ce-bb50-9306a339260e",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "86825542-2b0e-42ce-bb50-9306a339260e",
+   "jobs": [
+    "d06d5788-a37e-49e2-beb0-d637c1810f9e"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "is hacked down: blood gushes from her chest and mouth, the cleaver drops from her hand, she crashes heavily onto her knees and falls face down like a slaughtered beast into a spreading pool of blood, lying still",
+    "animation_name": "tod",
+    "subject_description": "a huge muscular female orc butcher with grey-green skin, big tusks, black top-knot and long braid, bare blood-splattered arms, a blood-soaked leather butcher apron, holding one huge bloody meat cleaver",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "13:05:16",
+   "antwort": {
+    "background_job_ids": [
+     "e010a292-e45b-45b9-9f16-c539aaacbd00",
+     "51f32ffa-af12-4b35-9242-0431a141b76e"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "54d490a4-61e2-4fdd-af0d-52611fc88271",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "54d490a4-61e2-4fdd-af0d-52611fc88271",
+   "jobs": [
+    "e010a292-e45b-45b9-9f16-c539aaacbd00",
+    "51f32ffa-af12-4b35-9242-0431a141b76e"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "62ec3613-8b9c-4bb3-bdef-ceb7a1481feb",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: is hacked down: blood gushes out, the cleaver drops from her hand, she crashes onto her knees and falls forward away from the camera, face down into a spreading pool of blood, lying still",
+    "animation_name": "tod",
+    "subject_description": "a huge muscular female orc butcher seen from behind: black top-knot and a long thick black braid down her back, broad bare blood-splattered back and shoulders, the apron strings tied behind, one huge bloody meat cleaver in her hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "standing with her back to the camera, the bloody cleaver in her hand",
+    "animation_group_id": "54d490a4-61e2-4fdd-af0d-52611fc88271"
+   },
+   "gesendet": "13:06:20",
+   "antwort": {
+    "background_job_ids": [
+     "49ad13a4-c8cc-4c1f-bd3f-86ef70bb5a71"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "54d490a4-61e2-4fdd-af0d-52611fc88271",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "54d490a4-61e2-4fdd-af0d-52611fc88271",
+   "jobs": [
+    "49ad13a4-c8cc-4c1f-bd3f-86ef70bb5a71"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 3925.41008651042,
+ "summe_animationen": 21.0,
+ "balance_nachher": 3897.41008651042
+}

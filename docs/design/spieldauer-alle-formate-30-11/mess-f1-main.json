@@ -1,0 +1,1164 @@
+{
+ "stand": "2026-11-30",
+ "engine": "/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/engine-faktor1.js",
+ "saaten": [
+  1,
+  7,
+  42
+ ],
+ "ks": [
+  2,
+  4,
+  6
+ ],
+ "faelle": {
+  "tdm": {
+   "disziplin": "tdm",
+   "art": "duell",
+   "beschr": "Gefecht bis zum Ende (tdmGefecht)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 42,
+     "wand": [],
+     "s60": [
+      42,
+      34,
+      48
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 42,
+     "wand": [],
+     "s60": [
+      42,
+      36,
+      54
+     ]
+    },
+    "6": {
+     "wandS": 51,
+     "wandMin": 51,
+     "wandMax": 51,
+     "s60S": 52,
+     "wand": [
+      51
+     ],
+     "s60": [
+      52,
+      50,
+      54
+     ]
+    }
+   }
+  },
+  "mini-dm": {
+   "disziplin": "mini-dm",
+   "art": "mdffa",
+   "beschr": "Vierer-FFA, Rundenshow",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": 24,
+     "wandMin": 24,
+     "wandMax": 24,
+     "s60S": null,
+     "wand": [
+      24,
+      24,
+      24
+     ],
+     "s60": []
+    },
+    "4": {
+     "wandS": 48,
+     "wandMin": 47,
+     "wandMax": 49,
+     "s60S": null,
+     "wand": [
+      47,
+      48,
+      49
+     ],
+     "s60": []
+    },
+    "6": {
+     "wandS": 71,
+     "wandMin": 70,
+     "wandMax": 73,
+     "s60S": null,
+     "wand": [
+      70,
+      71,
+      73
+     ],
+     "s60": []
+    }
+   }
+  },
+  "battlefield-pod": {
+   "disziplin": "battlefield",
+   "art": "pod-bf",
+   "beschr": "Vierer-Pod, Fuenf Punkte frei",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 76,
+     "wand": [],
+     "s60": [
+      78,
+      76,
+      72
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 66,
+     "wand": [],
+     "s60": [
+      82,
+      62,
+      66
+     ]
+    },
+    "6": {
+     "wandS": 90,
+     "wandMin": 90,
+     "wandMax": 90,
+     "s60S": 92,
+     "wand": [
+      90
+     ],
+     "s60": [
+      92,
+      68,
+      92
+     ]
+    }
+   }
+  },
+  "basketball": {
+   "disziplin": "basketball",
+   "art": "duell",
+   "beschr": "Mannschaftsspiel",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 398,
+     "wand": [],
+     "s60": [
+      374,
+      398,
+      402
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 392,
+     "wand": [],
+     "s60": [
+      392,
+      386,
+      406
+     ]
+    },
+    "6": {
+     "wandS": 380,
+     "wandMin": 380,
+     "wandMax": 380,
+     "s60S": 386,
+     "wand": [
+      380
+     ],
+     "s60": [
+      382,
+      392,
+      386
+     ]
+    }
+   }
+  },
+  "football": {
+   "disziplin": "football",
+   "art": "duell",
+   "beschr": "Mannschaftsspiel",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 284,
+     "wand": [],
+     "s60": [
+      284,
+      284,
+      284
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 284,
+     "wand": [],
+     "s60": [
+      284,
+      284,
+      284
+     ]
+    },
+    "6": {
+     "wandS": 283,
+     "wandMin": 283,
+     "wandMax": 283,
+     "s60S": 284,
+     "wand": [
+      283
+     ],
+     "s60": [
+      284,
+      284,
+      284
+     ]
+    }
+   }
+  },
+  "hockey": {
+   "disziplin": "hockey",
+   "art": "duell",
+   "beschr": "Feldspiel (Rollen, Torwart)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 242,
+     "wand": [],
+     "s60": [
+      242,
+      242,
+      242
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 242,
+     "wand": [],
+     "s60": [
+      242,
+      242,
+      242
+     ]
+    },
+    "6": {
+     "wandS": 242,
+     "wandMin": 242,
+     "wandMax": 242,
+     "s60S": 242,
+     "wand": [
+      242
+     ],
+     "s60": [
+      242,
+      242,
+      242
+     ]
+    }
+   }
+  },
+  "gewichtheben": {
+   "disziplin": "gewichtheben",
+   "art": "duell",
+   "beschr": "Hantel-Duell",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 38,
+     "wand": [],
+     "s60": [
+      38,
+      38,
+      38
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 74,
+     "wand": [],
+     "s60": [
+      74,
+      74,
+      74
+     ]
+    },
+    "6": {
+     "wandS": 111,
+     "wandMin": 111,
+     "wandMax": 111,
+     "s60S": 112,
+     "wand": [
+      111
+     ],
+     "s60": [
+      112,
+      112,
+      112
+     ]
+    }
+   }
+  },
+  "showcase": {
+   "disziplin": "showcase",
+   "art": "duell",
+   "beschr": "Auftritt, drei Runden",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 66,
+     "wand": [],
+     "s60": [
+      66,
+      66,
+      66
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 126,
+     "wand": [],
+     "s60": [
+      126,
+      126,
+      126
+     ]
+    },
+    "6": {
+     "wandS": 185,
+     "wandMin": 185,
+     "wandMax": 185,
+     "s60S": 186,
+     "wand": [
+      185
+     ],
+     "s60": [
+      186,
+      186,
+      186
+     ]
+    }
+   }
+  },
+  "eiskunstlauf": {
+   "disziplin": "eiskunstlauf",
+   "art": "duell",
+   "beschr": "Auftritt",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 22,
+     "wand": [],
+     "s60": [
+      22,
+      22,
+      22
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 42,
+     "wand": [],
+     "s60": [
+      42,
+      42,
+      42
+     ]
+    },
+    "6": {
+     "wandS": 62,
+     "wandMin": 62,
+     "wandMax": 62,
+     "s60S": 62,
+     "wand": [
+      62
+     ],
+     "s60": [
+      62,
+      62,
+      62
+     ]
+    }
+   }
+  },
+  "breaking": {
+   "disziplin": "breaking",
+   "art": "duell",
+   "beschr": "Tag-Team",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 34,
+     "wand": [],
+     "s60": [
+      32,
+      34,
+      34
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 88,
+     "wand": [],
+     "s60": [
+      92,
+      88,
+      82
+     ]
+    },
+    "6": {
+     "wandS": 117,
+     "wandMin": 117,
+     "wandMax": 117,
+     "s60S": 122,
+     "wand": [
+      117
+     ],
+     "s60": [
+      118,
+      122,
+      134
+     ]
+    }
+   }
+  },
+  "wettessen": {
+   "disziplin": "wettessen",
+   "art": "duell",
+   "beschr": "Auftritt, drei Gaenge",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 188,
+     "wand": [],
+     "s60": [
+      188,
+      188,
+      188
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 188,
+     "wand": [],
+     "s60": [
+      188,
+      188,
+      188
+     ]
+    },
+    "6": {
+     "wandS": 187,
+     "wandMin": 187,
+     "wandMax": 187,
+     "s60S": 188,
+     "wand": [
+      187
+     ],
+     "s60": [
+      188,
+      188,
+      188
+     ]
+    }
+   }
+  },
+  "speed-schach": {
+   "disziplin": "speed-schach",
+   "art": "duell",
+   "beschr": "Duell, drei Partien",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 74,
+     "wand": [],
+     "s60": [
+      74,
+      74,
+      74
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 148,
+     "wand": [],
+     "s60": [
+      148,
+      148,
+      148
+     ]
+    },
+    "6": {
+     "wandS": 222,
+     "wandMin": 222,
+     "wandMax": 222,
+     "s60S": 222,
+     "wand": [
+      222
+     ],
+     "s60": [
+      222,
+      222,
+      222
+     ]
+    }
+   }
+  },
+  "i-spy": {
+   "disziplin": "i-spy",
+   "art": "duell",
+   "beschr": "Schatzsuche",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 22,
+     "wand": [],
+     "s60": [
+      22,
+      22,
+      22
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 44,
+     "wand": [],
+     "s60": [
+      44,
+      44,
+      44
+     ]
+    },
+    "6": {
+     "wandS": 64,
+     "wandMin": 64,
+     "wandMax": 64,
+     "s60S": 64,
+     "wand": [
+      64
+     ],
+     "s60": [
+      64,
+      64,
+      64
+     ]
+    }
+   }
+  },
+  "tennis": {
+   "disziplin": "tennis",
+   "art": "duell",
+   "beschr": "Duell",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 22,
+     "wand": [],
+     "s60": [
+      22,
+      22,
+      22
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 42,
+     "wand": [],
+     "s60": [
+      42,
+      42,
+      42
+     ]
+    },
+    "6": {
+     "wandS": 62,
+     "wandMin": 62,
+     "wandMax": 62,
+     "s60S": 62,
+     "wand": [
+      62
+     ],
+     "s60": [
+      62,
+      62,
+      62
+     ]
+    }
+   }
+  },
+  "fechten": {
+   "disziplin": "fechten",
+   "art": "duell",
+   "beschr": "Duell nach Bahnen",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 20,
+     "wand": [],
+     "s60": [
+      20,
+      20,
+      20
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 42,
+     "wand": [],
+     "s60": [
+      42,
+      42,
+      42
+     ]
+    },
+    "6": {
+     "wandS": 61,
+     "wandMin": 61,
+     "wandMax": 61,
+     "s60S": 62,
+     "wand": [
+      61
+     ],
+     "s60": [
+      62,
+      62,
+      62
+     ]
+    }
+   }
+  },
+  "spurt": {
+   "disziplin": "spurt",
+   "art": "duell",
+   "beschr": "Huerdenlauf (klassisch)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 20,
+     "wand": [],
+     "s60": [
+      20,
+      22,
+      20
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 20,
+     "wand": [],
+     "s60": [
+      22,
+      20,
+      20
+     ]
+    },
+    "6": {
+     "wandS": 21,
+     "wandMin": 21,
+     "wandMax": 21,
+     "s60S": 20,
+     "wand": [
+      21
+     ],
+     "s60": [
+      22,
+      20,
+      20
+     ]
+    }
+   }
+  },
+  "time-trial": {
+   "disziplin": "time-trial",
+   "art": "duell",
+   "beschr": "Zeitfahren, lange Strecke",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 30,
+     "wand": [],
+     "s60": [
+      30,
+      30,
+      30
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 40,
+     "wand": [],
+     "s60": [
+      40,
+      40,
+      40
+     ]
+    },
+    "6": {
+     "wandS": 48,
+     "wandMin": 48,
+     "wandMax": 48,
+     "s60S": 48,
+     "wand": [
+      48
+     ],
+     "s60": [
+      48,
+      48,
+      48
+     ]
+    }
+   }
+  },
+  "climbing": {
+   "disziplin": "climbing",
+   "art": "duell",
+   "beschr": "Canyon",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 38,
+     "wand": [],
+     "s60": [
+      38,
+      36,
+      38
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 34,
+     "wand": [],
+     "s60": [
+      34,
+      34,
+      40
+     ]
+    },
+    "6": {
+     "wandS": 41,
+     "wandMin": 41,
+     "wandMax": 41,
+     "s60S": 42,
+     "wand": [
+      41
+     ],
+     "s60": [
+      42,
+      42,
+      42
+     ]
+    }
+   }
+  },
+  "staffel-pod": {
+   "disziplin": "staffel",
+   "art": "pod-bahn",
+   "beschr": "Vierer-Pod",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 12,
+     "wand": [],
+     "s60": [
+      12,
+      14,
+      12
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 14,
+     "wand": [],
+     "s60": [
+      14,
+      14,
+      14
+     ]
+    },
+    "6": {
+     "wandS": 14,
+     "wandMin": 14,
+     "wandMax": 14,
+     "s60S": 16,
+     "wand": [
+      14
+     ],
+     "s60": [
+      14,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  "takeshi-pod": {
+   "disziplin": "takeshis-castle",
+   "art": "pod-bahn",
+   "beschr": "Vierer-Pod, langer Kurs",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 40,
+     "wand": [],
+     "s60": [
+      40,
+      40,
+      46
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 44,
+     "wand": [],
+     "s60": [
+      46,
+      44,
+      44
+     ]
+    },
+    "6": {
+     "wandS": 47,
+     "wandMin": 47,
+     "wandMax": 47,
+     "s60S": 46,
+     "wand": [
+      47
+     ],
+     "s60": [
+      48,
+      42,
+      46
+     ]
+    }
+   }
+  },
+  "hockey-shootout": {
+   "disziplin": "hockey",
+   "art": "duell",
+   "beschr": "Shootout",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 192,
+     "wand": [],
+     "s60": [
+      192,
+      192,
+      192
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 294,
+     "wand": [],
+     "s60": [
+      292,
+      294,
+      294
+     ]
+    },
+    "6": {
+     "wandS": 250,
+     "wandMin": 250,
+     "wandMax": 250,
+     "s60S": 252,
+     "wand": [
+      250
+     ],
+     "s60": [
+      250,
+      252,
+      254
+     ]
+    }
+   }
+  },
+  "breaking-gauntlet": {
+   "disziplin": "breaking",
+   "art": "duell",
+   "beschr": "Gauntlet",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 32,
+     "wand": [],
+     "s60": [
+      32,
+      32,
+      34
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 74,
+     "wand": [],
+     "s60": [
+      74,
+      74,
+      72
+     ]
+    },
+    "6": {
+     "wandS": 107,
+     "wandMin": 107,
+     "wandMax": 107,
+     "s60S": 106,
+     "wand": [
+      107
+     ],
+     "s60": [
+      108,
+      106,
+      104
+     ]
+    }
+   }
+  },
+  "spurt-hatz": {
+   "disziplin": "spurt",
+   "art": "duell",
+   "beschr": "Hatz",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 12,
+     "wand": [],
+     "s60": [
+      12,
+      12,
+      12
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 44,
+     "wand": [],
+     "s60": [
+      44,
+      44,
+      44
+     ]
+    },
+    "6": {
+     "wandS": 72,
+     "wandMin": 72,
+     "wandMax": 72,
+     "s60S": 74,
+     "wand": [
+      72
+     ],
+     "s60": [
+      74,
+      74,
+      74
+     ]
+    }
+   }
+  },
+  "spurt-hyrox": {
+   "disziplin": "spurt",
+   "art": "duell",
+   "beschr": "HYROX",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 22,
+     "wand": [],
+     "s60": [
+      22,
+      22,
+      22
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 20,
+     "wand": [],
+     "s60": [
+      20,
+      20,
+      20
+     ]
+    },
+    "6": {
+     "wandS": 20,
+     "wandMin": 20,
+     "wandMax": 20,
+     "s60S": 20,
+     "wand": [
+      20
+     ],
+     "s60": [
+      22,
+      20,
+      20
+     ]
+    }
+   }
+  },
+  "climbing-standard": {
+   "disziplin": "climbing",
+   "art": "duell",
+   "beschr": "Standard (alte Wand, Bremse 1)",
+   "bremse": 1,
+   "je_k": {
+    "2": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 18,
+     "wand": [],
+     "s60": [
+      18,
+      16,
+      18
+     ]
+    },
+    "4": {
+     "wandS": null,
+     "wandMin": null,
+     "wandMax": null,
+     "s60S": 20,
+     "wand": [],
+     "s60": [
+      16,
+      20,
+      22
+     ]
+    },
+    "6": {
+     "wandS": 17,
+     "wandMin": 17,
+     "wandMax": 17,
+     "s60S": 18,
+     "wand": [
+      17
+     ],
+     "s60": [
+      18,
+      18,
+      26
+     ]
+    }
+   }
+  }
+ }
+}

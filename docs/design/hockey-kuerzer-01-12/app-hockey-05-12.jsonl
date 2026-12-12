@@ -1,0 +1,25 @@
+{"nr":1,"t":11,"fortschritt":0.03541666666666658,"stand":"0 : 0","ticks":510,"done":false,"uhr":"1. Drittel · 1:11","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":2,"t":21,"fortschritt":0.08013888888888937,"stand":"0 : 0","ticks":1154,"done":false,"uhr":"1. Drittel · 1:00","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":3,"t":32,"fortschritt":0.12486111111111381,"stand":"0 : 0","ticks":1799,"done":false,"uhr":"1. Drittel · 0:50","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":4,"t":43,"fortschritt":0.16972222222222327,"stand":"0 : 0","ticks":2444,"done":false,"uhr":"1. Drittel · 0:39","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":5,"t":54,"fortschritt":0.21499999999999847,"stand":"0 : 0","ticks":3097,"done":false,"uhr":"1. Drittel · 0:28","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":6,"t":65,"fortschritt":0.2599999999999959,"stand":"0 : 0","ticks":3744,"done":false,"uhr":"1. Drittel · 0:17","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":7,"t":75,"fortschritt":0.3045833333333267,"stand":"0 : 0","ticks":4387,"done":false,"uhr":"1. Drittel · 0:06","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":8,"t":86,"fortschritt":0.34569444444443553,"stand":"0 : 0","ticks":4978,"done":false,"uhr":"2. Drittel · 0:00","score":"0 : 0","pause":true,"scroll":[1920,1080,1920,1080]}
+{"nr":9,"t":97,"fortschritt":0.3770833333333226,"stand":"0 : 0","ticks":5550,"done":false,"uhr":"2. Drittel · 1:09","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":10,"t":108,"fortschritt":0.4218055555555423,"stand":"0 : 0","ticks":6195,"done":false,"uhr":"2. Drittel · 0:58","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":11,"t":118,"fortschritt":0.46666666666665085,"stand":"0 : 0","ticks":6840,"done":false,"uhr":"2. Drittel · 0:48","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":12,"t":129,"fortschritt":0.5116666666666483,"stand":"0 : 0","ticks":7488,"done":false,"uhr":"2. Drittel · 0:37","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":13,"t":140,"fortschritt":0.5566666666666458,"stand":"0 : 0","ticks":8136,"done":false,"uhr":"2. Drittel · 0:26","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":14,"t":151,"fortschritt":0.6015277777777543,"stand":"0 : 0","ticks":8783,"done":false,"uhr":"2. Drittel · 0:15","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":15,"t":161,"fortschritt":0.6469444444444185,"stand":"0 : 0","ticks":9436,"done":false,"uhr":"2. Drittel · 0:04","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":16,"t":172,"fortschritt":0.6748611111110835,"stand":"0 : 0","ticks":9958,"done":false,"uhr":"3. Drittel · 1:18","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":17,"t":183,"fortschritt":0.7195833333333032,"stand":"0 : 0","ticks":10602,"done":false,"uhr":"3. Drittel · 1:07","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":18,"t":194,"fortschritt":0.7643055555555229,"stand":"0 : 0","ticks":11247,"done":false,"uhr":"3. Drittel · 0:56","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":19,"t":205,"fortschritt":0.8091666666666314,"stand":"0 : 0","ticks":11893,"done":false,"uhr":"3. Drittel · 0:45","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":20,"t":215,"fortschritt":0.8543055555555178,"stand":"0 : 0","ticks":12543,"done":false,"uhr":"3. Drittel · 0:34","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":21,"t":226,"fortschritt":0.8993055555555152,"stand":"0 : 0","ticks":13191,"done":false,"uhr":"3. Drittel · 0:24","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":22,"t":237,"fortschritt":0.9440277777777349,"stand":"0 : 0","ticks":13834,"done":false,"uhr":"3. Drittel · 0:13","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":23,"t":248,"fortschritt":0.9886111111110657,"stand":"0 : 0","ticks":14477,"done":false,"uhr":"3. Drittel · 0:02","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"nr":24,"t":258,"fortschritt":1,"stand":"0 : 0","ticks":15130,"done":true,"uhr":"3. Drittel · Ende","score":"0 : 0","pause":false,"scroll":[1920,1080,1920,1080]}
+{"name":"ende","dauerS":258}

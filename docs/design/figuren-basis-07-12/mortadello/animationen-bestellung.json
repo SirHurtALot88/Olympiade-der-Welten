@@ -1,0 +1,333 @@
+{
+ "slug": "mortadello",
+ "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+ "schritte": [
+  {
+   "art": "walk",
+   "teil": "vorn",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "rides forward on his old battered scooter, staying seated the whole time, small puffs of grey exhaust smoke from the back, headlight glowing, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:11:15",
+   "antwort": {
+    "background_job_ids": [
+     "d83605da-f7d2-4f1a-a571-0847d5190d6c",
+     "9fc2df5b-49c7-4791-9f47-73219927e551"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+   "jobs": [
+    "d83605da-f7d2-4f1a-a571-0847d5190d6c",
+    "9fc2df5b-49c7-4791-9f47-73219927e551"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "walk",
+   "teil": "nord",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: rides away from the camera on his old scooter, staying seated the whole time, small puffs of grey exhaust smoke toward the viewer, then returns to the starting pose",
+    "animation_name": "walk",
+    "subject_description": "a skeleton rider seen from behind: black hood and cap, back of a black hooded jacket, seated on an old dark scooter with a black PIZZA delivery box on the rear rack, a rusty scythe raised in one hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "seated on the scooter with his back to the camera, the pizza box toward the viewer",
+    "animation_group_id": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5"
+   },
+   "gesendet": "11:11:18",
+   "antwort": {
+    "background_job_ids": [
+     "435ca6fd-8d03-4743-bf83-ee1ef361579d"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "a07d2501-5fa9-4527-9dfd-bae8b9a737b5",
+   "jobs": [
+    "435ca6fd-8d03-4743-bf83-ee1ef361579d"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "vorn",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy in front, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:11:20",
+   "antwort": {
+    "background_job_ids": [
+     "0f9f5758-44e7-4599-bac7-5293572edda7",
+     "64c6df90-05b7-4075-b36d-94425a64ab74"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+   "jobs": [
+    "0f9f5758-44e7-4599-bac7-5293572edda7",
+    "64c6df90-05b7-4075-b36d-94425a64ab74"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "angriff",
+   "teil": "nord",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: stays seated on his scooter and swings his rusty scythe in a wide arc at an enemy beyond him at the top of the picture, then returns to the starting pose",
+    "animation_name": "angriff",
+    "subject_description": "a skeleton rider seen from behind: black hood and cap, back of a black hooded jacket, seated on an old dark scooter with a black PIZZA delivery box on the rear rack, a rusty scythe raised in one hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "seated on the scooter with his back to the camera, the pizza box toward the viewer",
+    "animation_group_id": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af"
+   },
+   "gesendet": "11:11:22",
+   "antwort": {
+    "background_job_ids": [
+     "97dad8b7-619c-4ce3-aca8-c1858111628e"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "e41b7de3-55d6-4f9e-acbf-d088fa09b6af",
+   "jobs": [
+    "97dad8b7-619c-4ce3-aca8-c1858111628e"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "vorn",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "recoils backward on his scooter from a heavy hit, the scooter wobbling and his bones rattling, then steadies",
+    "animation_name": "treffer",
+    "subject_description": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:11:24",
+   "antwort": {
+    "background_job_ids": [
+     "e0f1d89f-7d1f-4fe3-9489-ea7ce104cc5b",
+     "80f38ad2-2419-4d66-8cfe-c4c217152ff3"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "7631cd85-1593-4e3b-9211-f4052a5b8876",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "7631cd85-1593-4e3b-9211-f4052a5b8876",
+   "jobs": [
+    "e0f1d89f-7d1f-4fe3-9489-ea7ce104cc5b",
+    "80f38ad2-2419-4d66-8cfe-c4c217152ff3"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "treffer",
+   "teil": "nord",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 8,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: recoils on his scooter from a heavy hit, the scooter wobbling, then steadies",
+    "animation_name": "treffer",
+    "subject_description": "a skeleton rider seen from behind: black hood and cap, back of a black hooded jacket, seated on an old dark scooter with a black PIZZA delivery box on the rear rack, a rusty scythe raised in one hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "seated on the scooter with his back to the camera, the pizza box toward the viewer",
+    "animation_group_id": "7631cd85-1593-4e3b-9211-f4052a5b8876"
+   },
+   "gesendet": "11:11:26",
+   "antwort": {
+    "background_job_ids": [
+     "b4c43534-11a6-4fc0-812e-b6cf7fdeadd3"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "7631cd85-1593-4e3b-9211-f4052a5b8876",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "7631cd85-1593-4e3b-9211-f4052a5b8876",
+   "jobs": [
+    "b4c43534-11a6-4fc0-812e-b6cf7fdeadd3"
+   ],
+   "generations": 1.0,
+   "job_status": [
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "vorn",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "the scooter tips over onto its side, he falls off and his skeleton bones fall apart and scatter on the ground next to the pizza box, lying still",
+    "animation_name": "tod",
+    "subject_description": "a grim reaper skeleton in a black hooded jacket and black cap riding an old battered dark scooter with a glowing headlight and a black PIZZA box on the back, holding a rusty scythe",
+    "directions": [
+     "south",
+     "east"
+    ]
+   },
+   "gesendet": "11:11:28",
+   "antwort": {
+    "background_job_ids": [
+     "8e79271e-64ec-4dee-b2a1-1edb7b5c1a7f",
+     "6cfa5a06-63a8-4f78-b383-4ed2cd985405"
+    ],
+    "directions": [
+     "south",
+     "east"
+    ],
+    "animation_group_id": "c518162f-66e0-4bd6-91f7-69e26edcbe36",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c518162f-66e0-4bd6-91f7-69e26edcbe36",
+   "jobs": [
+    "8e79271e-64ec-4dee-b2a1-1edb7b5c1a7f",
+    "6cfa5a06-63a8-4f78-b383-4ed2cd985405"
+   ],
+   "generations": 4.0,
+   "job_status": [
+    "completed",
+    "completed"
+   ]
+  },
+  {
+   "art": "tod",
+   "teil": "nord",
+   "body": {
+    "character_id": "642866e5-6b19-4a7e-bac9-7888370171c1",
+    "mode": "pixminimax",
+    "frame_count": 16,
+    "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the scooter tips over onto its side away from the camera, he falls off and his skeleton bones fall apart and scatter on the ground, lying still",
+    "animation_name": "tod",
+    "subject_description": "a skeleton rider seen from behind: black hood and cap, back of a black hooded jacket, seated on an old dark scooter with a black PIZZA delivery box on the rear rack, a rusty scythe raised in one hand",
+    "directions": [
+     "north"
+    ],
+    "initial_pose": "seated on the scooter with his back to the camera, the pizza box toward the viewer",
+    "animation_group_id": "c518162f-66e0-4bd6-91f7-69e26edcbe36"
+   },
+   "gesendet": "11:12:01",
+   "antwort": {
+    "background_job_ids": [
+     "248e742e-fdab-4c70-93bc-cbf638270492"
+    ],
+    "directions": [
+     "north"
+    ],
+    "animation_group_id": "c518162f-66e0-4bd6-91f7-69e26edcbe36",
+    "status": "processing",
+    "enhanced_prompt": null,
+    "enhance_usage": null,
+    "note": null
+   },
+   "gid": "c518162f-66e0-4bd6-91f7-69e26edcbe36",
+   "jobs": [
+    "248e742e-fdab-4c70-93bc-cbf638270492"
+   ],
+   "generations": 2.0,
+   "job_status": [
+    "completed"
+   ]
+  }
+ ],
+ "balance_vorher": 4247.41008651042,
+ "summe_animationen": 21.0,
+ "balance_nachher": 4218.41008651042
+}

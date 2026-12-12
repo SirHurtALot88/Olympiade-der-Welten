@@ -1,0 +1,46 @@
+{
+ "disziplin": "breaking",
+ "k": 6,
+ "viewport": "1920x1080",
+ "saat": 1,
+ "band": [
+  220,
+  280
+ ],
+ "pruefungen": {
+  "dauerSek": 222,
+  "imBand": true,
+  "simProSekunde": 1.017,
+  "zeitSpruenge": [
+   {
+    "v": 21,
+    "dt": 1.65
+   }
+  ],
+  "pausenSekunden": 3,
+  "zeigerBewegtInPause": 0,
+  "uhrZaehltInPauseWeiter": false,
+  "tafeln": [
+   "Zwischenstand nach Runde 1 von 2"
+  ],
+  "endstandKopf": "2 : 0",
+  "endstandSonde": [
+   2,
+   0
+  ],
+  "bloecke": 1,
+  "endstandGleich": true
+ },
+ "bilder": [
+  {
+   "datei": "breaking-k6-1920-gauntlet-tafel-1.jpg",
+   "tafel": "Zwischenstand nach Runde 1 von 2",
+   "v": 112
+  },
+  {
+   "datei": "breaking-k6-1920-gauntlet-ende.jpg",
+   "kopf": "2 : 0"
+  }
+ ],
+ "fehler": []
+}

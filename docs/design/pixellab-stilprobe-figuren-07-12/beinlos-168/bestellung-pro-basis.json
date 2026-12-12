@@ -1,0 +1,219 @@
+{
+ "schritt": "pro-basis",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Abyssalfin, an evil and menacing deep-sea naga creature exactly as in the concept image: glowing blue eyes, bared sharp teeth, long clawed webbed hands, spiky head fins and spines along the back, long flowing translucent fins. It has NO legs and NO feet: from the waist down the body is ONE single long thick sea serpent naga tail with belly scales that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail and slithers, it never stands on feet. Very dark slate-blue bioluminescent skin, pale grey-blue fins. Chibi proportions like a small retro game sprite: big head, short compact torso. Full body pixel art character.",
+  "image_size": {
+   "width": 168,
+   "height": 168
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 62356 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "erwartet_generationen_hoechstens": 25,
+ "balance_vorher": 4553.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "79420025-183f-4886-bd3b-adbe20205e0d",
+  "character_id": "ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d",
+  "status": "processing"
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 25.0
+   },
+   "id": "79420025-183f-4886-bd3b-adbe20205e0d",
+   "status": "completed",
+   "created_at": "2026-12-07T10:09:38.816936+00:00",
+   "last_response": {
+    "seed": 885035,
+    "type": "done",
+    "view": "low top-down",
+    "action": "Removing background",
+    "images": [
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14020 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14888 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13108 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13068 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 12108 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13008 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 12908 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14900 Zeichen>",
+      "height": 168
+     }
+    ],
+    "status": "initializing",
+    "progress": 0.6803571428571429,
+    "canvas_size": 168,
+    "character_id": "ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d",
+    "n_directions": 8,
+    "billing_usage": {
+     "usd": 0.0,
+     "type": "generations",
+     "generations": 25
+    },
+    "character_name": "Abyssalfin, an evil and menacing deep-sea naga creature exactly as in the concept image: glowing blue eyes, bared sharp teeth, long clawed webbed hands, spiky head fins and spines along the back, long flowing translucent fins. It has NO legs and NO feet: from the waist down the body is ONE single long thick sea serpent naga tail with belly scales that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail and slithers, it never stands on feet. Very dark slate-blue bioluminescent skin, pale grey-blue fins. Chibi proportions like a small retro game sprite: big head, short compact torso. Full body pixel art character.",
+    "billing_charged": true,
+    "directions_type": "8-directions",
+    "generation_mode": "pro",
+    "style_reference": "built-in placeholder set",
+    "style_selection": null,
+    "directions_count": 8,
+    "quantized_images": [
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14020 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14888 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13108 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13068 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 12108 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 13008 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 12908 Zeichen>",
+      "height": 168
+     },
+     {
+      "type": "base64",
+      "width": 168,
+      "base64": "<base64 14900 Zeichen>",
+      "height": 168
+     }
+    ],
+    "saved_to_storage": true,
+    "uploaded_directions": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north",
+     "north-west",
+     "west",
+     "south-west"
+    ],
+    "style_reference_path": "rotations/160x160/low-top_down/south.png",
+    "character_description": "Abyssalfin, an evil and menacing deep-sea naga creature exactly as in the concept image: glowing blue eyes, bared sharp teeth, long clawed webbed hands, spiky head fins and spines along the back, long flowing translucent fins. It has NO legs and NO feet: from the waist down the body is ONE single long thick sea serpent naga tail with belly scales that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail and slithers, it never stands on feet. Very dark slate-blue bioluminescent skin, pale grey-blue fins. Chibi proportions like a small retro game sprite: big head, short compact torso. Full body pixel art character.",
+    "generation_started_at": "2026-12-07T10:09:39.117874+00:00",
+    "original_image_n_colors": 13047,
+    "quantized_image_n_colors": 41
+   }
+  }
+ ],
+ "usage_generations": [
+  25.0
+ ],
+ "character": {
+  "id": "ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d",
+  "name": "Abyssalfin, an evil and menacing deep-sea naga cre...",
+  "state_name": "Idle",
+  "prompt": "Abyssalfin, an evil and menacing deep-sea naga creature exactly as in the concept image: glowing blue eyes, bared sharp teeth, long clawed webbed hands, spiky head fins and spines along the back, long flowing translucent fins. It has NO legs and NO feet: from the waist down the body is ONE single long thick sea serpent naga tail with belly scales that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail and slithers, it never stands on feet. Very dark slate-blue bioluminescent skin, pale grey-blue fins. Chibi proportions like a small retro game sprite: big head, short compact torso. Full body pixel art character.",
+  "size": {
+   "width": 168,
+   "height": 168
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T10:09:38.868097+00:00",
+  "updated_at": "2026-12-07T10:11:28.726559+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/south.png?t=1796638288",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/west.png?t=1796638288",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/east.png?t=1796638288",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/north.png?t=1796638288",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/south-east.png?t=1796638288",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/north-east.png?t=1796638288",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/north-west.png?t=1796638288",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ddaf369e-f66e-4fc4-b4c1-4fc3fbf9b29d/rotations/south-west.png?t=1796638288"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "b7cebb6a-f910-4bdc-acc7-22caf3b58b34",
+  "skeletons": {},
+  "animations": []
+ },
+ "balance_nachher": 4528.41008651042
+}

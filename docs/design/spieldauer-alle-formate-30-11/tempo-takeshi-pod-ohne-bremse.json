@@ -1,0 +1,26 @@
+{
+ "takeshis-castle": {
+  "welt": {
+   "lauf": 1.76,
+   "laufAnteil": 0.45,
+   "median": 1.15,
+   "mittel": 1.24,
+   "p95": 2.61,
+   "anteilBewegt": 0.82
+  },
+  "sicht": {
+   "lauf": 1.62,
+   "laufAnteil": 0.42,
+   "median": 1.11,
+   "mittel": 1.17,
+   "p95": 2.33,
+   "anteilBewegt": 0.74
+  },
+  "figuren": 8,
+  "ereignisseProMin": 28.5,
+  "fps": 51,
+  "proben": 1223,
+  "dauerS": null,
+  "fehler": 0
+ }
+}

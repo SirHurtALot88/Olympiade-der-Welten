@@ -1,0 +1,102 @@
+{
+ "schritt": "a-basis",
+ "endpoint": "/create-character-v3",
+ "body_ohne_bild": {
+  "description": "Abyssalfin, a deep-sea naga creature: half fish-man, half sea serpent. It has NO legs and NO feet. Upper body: a slim scaly torso with two arms, webbed hands, a fish-like head with a spiky crest fin and fin ears. From the waist down the body is ONE single long thick serpentine fish tail that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail like a cobra or naga and slithers, it never stands on feet. Dark teal-blue bioluminescent skin with glowing cyan spots, pale cyan translucent fins. Pixel art game sprite.",
+  "name": "Abyssalfin 168 Weg A (Text) 07.12.",
+  "image_size": {
+   "width": 168,
+   "height": 168
+  },
+  "view": "low top-down",
+  "template_id": "custom",
+  "outline": "single color black outline",
+  "detail": "medium detail"
+ },
+ "erwartet_generationen_hoechstens": 5,
+ "balance_vorher": 4604.41008651042,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "979f37a6-ae17-4e32-9867-8d1b1e808ec9",
+  "character_id": "ad01d7e4-cd4b-43e1-800d-43ccbc038ce3",
+  "status": "processing",
+  "enhanced_prompt": null,
+  "enhance_usage": null
+ },
+ "jobs": [
+  {
+   "usage": {
+    "type": "generations",
+    "generations": 5.0
+   },
+   "id": "979f37a6-ae17-4e32-9867-8d1b1e808ec9",
+   "status": "completed",
+   "created_at": "2026-12-07T09:53:42.517816+00:00",
+   "last_response": {
+    "status": "completed",
+    "character_id": "ad01d7e4-cd4b-43e1-800d-43ccbc038ce3",
+    "storage_urls": {
+     "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/east.png",
+     "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/west.png",
+     "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north.png",
+     "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south.png",
+     "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north-east.png",
+     "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north-west.png",
+     "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south-east.png",
+     "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south-west.png"
+    },
+    "billing_usage": {
+     "type": "generations",
+     "generations": 5.0
+    },
+    "character_name": "Abyssalfin 168 Weg A (Text) 07.12.",
+    "directions_type": "8-directions",
+    "generation_mode": "pixen_v3",
+    "directions_count": 8,
+    "character_description": "Abyssalfin, a deep-sea naga creature: half fish-man, half sea serpent. It has NO legs and NO feet. Upper body: a slim scaly torso with two arms, webbed hands, a fish-like head with a spiky crest fin and fin ears. From the waist down the body is ONE single long thick serpentine fish tail that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail like a cobra or naga and slithers, it never stands on feet. Dark teal-blue bioluminescent skin with glowing cyan spots, pale cyan translucent fins. Pixel art game sprite."
+   }
+  }
+ ],
+ "usage_generations": [
+  5.0
+ ],
+ "character": {
+  "id": "ad01d7e4-cd4b-43e1-800d-43ccbc038ce3",
+  "name": "Abyssalfin 168 Weg A (Text) 07.12.",
+  "state_name": "Idle",
+  "prompt": "Abyssalfin, a deep-sea naga creature: half fish-man, half sea serpent. It has NO legs and NO feet. Upper body: a slim scaly torso with two arms, webbed hands, a fish-like head with a spiky crest fin and fin ears. From the waist down the body is ONE single long thick serpentine fish tail that lies coiled on the ground and ends in a translucent tail fin. It rests upright on its coiled tail like a cobra or naga and slithers, it never stands on feet. Dark teal-blue bioluminescent skin with glowing cyan spots, pale cyan translucent fins. Pixel art game sprite.",
+  "size": {
+   "width": 168,
+   "height": 168
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T09:53:42.550402+00:00",
+  "updated_at": "2026-12-07T09:55:21.506786+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south.png?t=1796637321",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/west.png?t=1796637321",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/east.png?t=1796637321",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north.png?t=1796637321",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south-east.png?t=1796637321",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north-east.png?t=1796637321",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/north-west.png?t=1796637321",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/ad01d7e4-cd4b-43e1-800d-43ccbc038ce3/rotations/south-west.png?t=1796637321"
+  },
+  "style_settings": {
+   "detail": "medium detail",
+   "outline": "single color black outline",
+   "generation_mode": "pixen_v3"
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [],
+  "group_id": "f731f276-00ec-4cd8-93f5-2947b5a6a4b1",
+  "skeletons": null,
+  "animations": []
+ },
+ "balance_nachher": 4599.41008651042
+}

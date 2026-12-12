@@ -1,0 +1,219 @@
+{
+ "slug": "vision",
+ "spieler_id": "player-1058-vision",
+ "endpoint": "/create-character-pro",
+ "body_ohne_bild": {
+  "description": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "image_size": {
+   "width": 80,
+   "height": 80
+  },
+  "method": "create_from_concept",
+  "concept_image": {
+   "type": "base64",
+   "format": "jpeg",
+   "base64": "<base64 28196 Zeichen>"
+  },
+  "template_id": "custom",
+  "view": "low top-down"
+ },
+ "konzeptbild": "public/portraits/vision.jpg",
+ "erwartet_generationen": 10,
+ "balance_vorher": 3451.04619942709,
+ "post_antwort": {
+  "usage": null,
+  "background_job_id": "65bfd5ba-c950-43d6-a579-435730a3c65f",
+  "character_id": "8f06620b-bd5b-49b4-8b5a-45fd1a66e024",
+  "status": "processing"
+ },
+ "tag": "vision",
+ "job": {
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "id": "65bfd5ba-c950-43d6-a579-435730a3c65f",
+  "status": "completed",
+  "created_at": "2026-12-07T17:47:09.216996+00:00",
+  "last_response": {
+   "seed": 598184,
+   "type": "done",
+   "view": "low top-down",
+   "action": "Removing background",
+   "images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3060 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2332 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 1960 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2132 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 1976 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3084 Zeichen>",
+     "height": 80
+    }
+   ],
+   "status": "initializing",
+   "progress": 0.7379464285714286,
+   "canvas_size": 80,
+   "character_id": "8f06620b-bd5b-49b4-8b5a-45fd1a66e024",
+   "n_directions": 8,
+   "billing_usage": {
+    "usd": 0.0,
+    "type": "generations",
+    "generations": 10
+   },
+   "character_name": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "billing_charged": true,
+   "directions_type": "8-directions",
+   "generation_mode": "pro",
+   "style_reference": "built-in placeholder set",
+   "style_selection": null,
+   "directions_count": 8,
+   "quantized_images": [
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3060 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2332 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 1960 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2132 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 1976 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 2288 Zeichen>",
+     "height": 80
+    },
+    {
+     "type": "base64",
+     "width": 80,
+     "base64": "<base64 3084 Zeichen>",
+     "height": 80
+    }
+   ],
+   "saved_to_storage": true,
+   "uploaded_directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "style_reference_path": "rotations/64x64/low-top_down/south.png",
+   "character_description": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+   "generation_started_at": "2026-12-07T17:47:09.312801+00:00",
+   "original_image_n_colors": 2185,
+   "quantized_image_n_colors": 20
+  }
+ },
+ "usage_generations": 10.0,
+ "character": {
+  "id": "8f06620b-bd5b-49b4-8b5a-45fd1a66e024",
+  "name": "Vision, a Mage of race Human, archetype Jungle/War...",
+  "state_name": "Idle",
+  "prompt": "Vision, a Mage of race Human, archetype Jungle/Warlock/Isolated. A confident, powerful, cool, calm and eerie dark sorceress. A black hood pulled up over her head, a pale face with closed eyes looking down, dark hair under the hood, a long black cloak with jagged spiked shoulder pieces, a black corset top with a deep neckline and a bare midriff with a small glyph tattoo, a long ragged black skirt. Both hands hang open at her sides with fingertips glowing ember red and a few red embers rising from them. No weapon, no staff. Compact pose with a small margin inside the frame. Chibi proportions like a cute game sprite. Full body pixel art character.",
+  "size": {
+   "width": 80,
+   "height": 80
+  },
+  "directions": 8,
+  "created_at": "2026-12-07T17:47:09.253836+00:00",
+  "updated_at": "2026-12-07T17:48:21.065813+00:00",
+  "animation_count": 0,
+  "template_id": "custom",
+  "view": "low top-down",
+  "status": "completed",
+  "rotation_urls": {
+   "south": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/south.png?t=1796665701",
+   "west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/west.png?t=1796665701",
+   "east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/east.png?t=1796665701",
+   "north": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/north.png?t=1796665701",
+   "south-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/south-east.png?t=1796665701",
+   "north-east": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/north-east.png?t=1796665701",
+   "north-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/north-west.png?t=1796665701",
+   "south-west": "https://backblaze.pixellab.ai/file/pixellab-characters/cc5695d9-a972-4bf6-8a48-75bbc31eaa4d/8f06620b-bd5b-49b4-8b5a-45fd1a66e024/rotations/south-west.png?t=1796665701"
+  },
+  "style_settings": {
+   "detail": "",
+   "outline": "",
+   "shading": ""
+  },
+  "guidance": null,
+  "ai_freedom": null,
+  "tags": [
+   "vision"
+  ],
+  "group_id": "8557cc6c-23d0-482f-be47-37c6cc23e002",
+  "skeletons": {}
+ },
+ "balance_nachher": 3341.04619942709
+}

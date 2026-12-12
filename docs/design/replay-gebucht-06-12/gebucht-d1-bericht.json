@@ -1,0 +1,26 @@
+{
+  "url": "http://localhost:3292/foundation?view=matchday-arena&team=D-P&saveId=new-game-1795114260527-nzr0z9",
+  "fehler": [],
+  "replayAnfragen": [
+    {
+      "url": "saveId=new-game-1795114260527-nzr0z9&seasonId=season-2&matchdayId=season-2-matchday-2&teamId=D-P&source=sqlite&replayDisciplineId=gewichtheben",
+      "status": "da",
+      "teams": [
+        "D-P",
+        "T-T"
+      ]
+    }
+  ],
+  "kopf": {
+    "stand": "Death PeachesHeim · 10. Liga 13GewichthebenEndeEndstand · gebuchtes Spiel2Terrible TeachersGast · 15. Liga 11v1Solo-DuelleSlot gegen Slot (Platz 1 gegen Platz 1 usw.); je Duell entscheidet: Zweikampf-kg je Duell. Mehr gewonnene Duelle gewinnt. Bei 5 gegen 5: Unentschieden nur, wenn ein Duell selbst unentschieden endet (½ : ½).Stand als Ergebnis 4 : 2D-P gewinntAmarie349,0 : 311,0ExecutionerT-T gewinntZyra286,0 : 287,0NezhetD-P gewinntBlood284,0 : 278,0KuroD-P gewinntBrightpaw281,0 : 272,0IveraD-P gewinntCalista277,0 : 229,0Harlan",
+    "mass": "1v1Solo-DuelleSlot gegen Slot (Platz 1 gegen Platz 1 usw.); je Duell entscheidet: Zweikampf-kg je Duell. Mehr gewonnene Duelle gewinnt. Bei 5 gegen 5: Unentschieden nur, wenn ein Duell selbst unentschieden endet (½ : ½).Stand als Ergebnis 4 : 2",
+    "hinweis": null,
+    "gewertet": "Gewertet: Sieg gegen Terrible Teachers 3 : 2 · Solo-Duelle → 4 : 2 · 2 Pkt.",
+    "scroll": [
+      1920,
+      1080,
+      1920,
+      1080
+    ]
+  }
+}
