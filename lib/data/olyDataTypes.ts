@@ -4524,6 +4524,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TRAININGS_WUNSCH (07.12., lib/resolve/trainings-wunsch.ts): Wechselliste der laufenden Saison. */
+  trainingsWunsch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GAST_RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): Wechselliste der laufenden Saison. */
+  gastRueckfall?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * LAUFENDE GEBAEUDE-BAUTEN je Team und Gebaeude (07.12., `lib/facilities/facility-bauzeit.ts`). Die Stufe im Bestand (`teamFacilities`) bleibt
    * bis zur Fertigstellung die alte; der Eintrag verschwindet beim Buchen des Spieltags, an dem die Bauzeit ablaeuft. Laeuft ueber den Saisonwechsel weiter.
@@ -4574,7 +4578,7 @@ export type SeasonState = {
    * ENTWICKLUNGSREGEL DIESER SAISON (22.11., lib/resolve/entwicklung-regel.ts): "neu" (PP-Faktor auf das Training, Ertragskurve,
    * Verfall, mittelwertneutrale Potentialdrift) oder "alt". Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel.
    */
-  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" } | null;
+  entwicklungsRegel?: { seasonId: string; regel: "alt" | "neu" | "neu2" | "neu3" } | null;
   /**
    * TRAININGSVORLIEBEN DIESER SAISON (22.11., lib/resolve/trainings-vorlieben.ts): "v1" = zwei Lieblings-Disziplinen (Training x1,15, Moral +3) und eine
    * ungeliebte (x0,80, Moral -6) je Spieler gelten; "aus" = nichts davon. Gesetzt beim Anlegen eines Spiels und beim Saisonwechsel, nie mitten in der Saison.

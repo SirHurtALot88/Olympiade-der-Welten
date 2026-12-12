@@ -312,3 +312,10 @@
 .spm-leg i.ich { background: none; border: 2px solid var(--bc-gold); }
 .spm-leg i.bdl { border-radius: 0; width: calc(0.35 * var(--spu)); height: calc(0.9 * var(--spu)); background: repeating-linear-gradient(135deg, var(--bc-leise) 0 2px, transparent 2px 4px); }
 .spm-sr .pl strong small { font-size: 0.62em; color: var(--bc-leise); font-weight: 600; }
+
+/* Stufenfarbe (07.12.): die führende Achse bleibt markiert, aber als Unterstrich in der Achsenfarbe; die Zahl trägt die Stufenfarbe. */
+.spm .ax4 > i.h[class*="sf-"] { background: transparent; font-weight: 700; }
+.spm .ax4 > i.h.a0[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a0); }
+.spm .ax4 > i.h.a1[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a1); }
+.spm .ax4 > i.h.a2[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a2); }
+.spm .ax4 > i.h.a3[class*="sf-"] { box-shadow: inset 0 calc(-0.14 * var(--spu)) 0 var(--spm-a3); }

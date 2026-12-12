@@ -81,7 +81,8 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   const cancelledRefs = allRefs.filter((r) => !counted.has(r));
 
   // Einzelverkaeufe dieser Bestellungen ersetzen (die uebrigen bleiben unangetastet).
-  await prisma.sale.deleteMany({ where: { source: "billbee-api", orderRef: { in: allRefs } } });
+  // Auch die vorläufigen Einzelverkäufe aus eBay (`ebay-api`): Billbee liefert die Bestellung jetzt selbst (keine Doppelzählung).
+  await prisma.sale.deleteMany({ where: { source: { in: ["billbee-api", "ebay-api"] }, orderRef: { in: allRefs } } });
   // Verkaeufe ohne Bestellnummer lassen sich nicht ersetzen (deleteMany greift nur ueber die Nummer): sie kaemen alle 10 Minuten doppelt dazu.
   // Der volle Abruf schreibt sie neu.
   const saleRows = resolved.flatMap((r) => (r.articleId && r.orderRef ? [{ articleId: r.articleId, soldAt: r.soldAt, qty: r.qty, unitPrice: r.unitPrice, orderRef: r.orderRef, source: "billbee-api" }] : []));
@@ -107,7 +108,7 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
         stockChanged++;
       }
     } catch {
-      // Ein einzelner Artikel darf den Lauf nicht kippen: der volle Abruf holt den Bestand spaetestens nach drei Stunden.
+      // Ein einzelner Artikel darf den Lauf nicht kippen: der volle Abruf holt den Bestand spaetestens in der Nacht.
     }
   }
 

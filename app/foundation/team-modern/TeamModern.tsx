@@ -465,7 +465,7 @@ export default function TeamModern(props: TeamModernProps) {
                 </>
               ) : null}
               {s.verletzt ? (
-                <span className="tsm-tag w" title="Verletzt: nicht einsetzbar, in seiner Verletzungs-Disziplin nur 50 %">
+                <span className="tsm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %">
                   verletzt
                 </span>
               ) : s.muede ? (

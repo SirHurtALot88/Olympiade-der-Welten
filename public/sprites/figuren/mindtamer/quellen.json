@@ -1,0 +1,41 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "tod-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+   "neue_gruppe": false,
+   "jobs": [
+    "9fc9d5dd-d236-458a-9f77-ecebf1858e4f"
+   ],
+   "generationen": 1.0,
+   "action_description": "the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still",
+   "subject_description": "a slim grey alien woman with a big glass dome helmet with a glowing orange brain inside, a dark bodysuit and drifting orange sparks around her"
+  },
+  "tod-east": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+   "neue_gruppe": false,
+   "jobs": [
+    "362f8917-7f44-4f40-912e-bc6d841ca705"
+   ],
+   "generationen": 1.0,
+   "action_description": "the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still",
+   "subject_description": "a slim grey alien woman with a big glass dome helmet with a glowing orange brain inside, a dark bodysuit and drifting orange sparks around her"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "2be7bfd4-140e-4bd3-9992-290e54db0b1d",
+   "neue_gruppe": false,
+   "jobs": [
+    "581d1076-8999-483e-b933-7fe9971711f2"
+   ],
+   "generationen": 1.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass, she sinks to her knees and tips forward away from the camera, face down, lies still",
+   "subject_description": "a slim grey alien woman seen from directly behind: a big round glass dome helmet with a glowing orange brain inside, a dark bodysuit, orange sparks around her"
+  }
+ }
+}

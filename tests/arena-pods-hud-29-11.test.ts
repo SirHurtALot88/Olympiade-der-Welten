@@ -28,7 +28,8 @@ describe("Vierergruppen: Teams einmal im HUD", () => {
   });
   it("Mini-DM: Paarungsliste (Runde 1 bis 6) steht im Blatt Leistung", () => {
     expect(motor).toContain('"#mdffaPaarungen .mdffa-paarung"');
-    expect(hud).toContain('data-testid="arena-hud-paarungen"');
+    // Seit 07.12. steht das Leistungsblatt in ArenaOverlayBlaetter.tsx (docs/design/arena-overlays-live-07-12.md).
+    expect(lies("app/foundation/battle-arena/ArenaOverlayBlaetter.tsx")).toContain('data-testid="arena-hud-paarungen"');
     expect(hud).toContain("podPaarungen={stand.pod?.paarungen ?? null}");
   });
   it("die Mittelanzeige des Stands kuerzt lange Phasenzeilen statt ueber Rang und Status zu laufen", () => {

@@ -10,6 +10,7 @@ import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { buildTrainingModeDemandRecord } from "@/lib/training/training-mode-demand-service";
+import { wunschMoralZuschlagFuer } from "@/lib/resolve/trainings-wunsch";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 
@@ -483,6 +484,7 @@ function buildTrainingModePlayerDemand(input: {
       seasonId: input.context.seasonId,
       teamId: input.context.teamId,
       matchdayIndex: input.context.matchdayIndex ?? null,
+      moralZuschlagErfuellt: input.context.gameState ? wunschMoralZuschlagFuer(input.context.gameState) : 0,
     },
     player: {
       id: input.player.id,

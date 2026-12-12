@@ -20,7 +20,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst committet und pusht der Auto-Export Spielstände auf `main`).
 - **Sichtprüfung immer am aktuellen Spielstand** (Chris, 01.12.): Abbild aus `live-save` holen, Seiten als Chris' aktives Team ansehen, nicht an einem frischen Testspiel (Details `docs/regeln/ui-stil.md`).
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
-- **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
+- **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
 
 ## Abnahme jeder Disziplin (Details und Werkzeuge: `docs/regeln/abnahme-arena.md`)
 
@@ -54,7 +54,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Mutator = Form, keine Punkte** (kein Score, keine PP im Battle-Modus). Moral als Gesicht in Farbe plus Zahl, nicht als Herz oder Emoji.
 - **Verletzt heißt: nicht einsetzbar** (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen, nicht gewertet) und 50 % der Basisleistung in der Verletzungs-Disziplin; nie als bloßer Formabzug anzeigen.
 - **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Jede PP-Änderung muss alle Abnehmer kennen.
-- **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht; kein Alter. Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`).
+- **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht; kein Alter. Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor und wirkt über Moral/Team-Stimmung (Stempel `trainingsWunsch`).
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 % (OVR-Änderung), aus Ursachen, nicht aus dem Würfel; Stempel `entwicklungsRegel`.
 
 ## Wirtschaft: harte Vorgaben (Details `docs/regeln/wirtschaft.md`)
@@ -77,6 +77,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Größere Konzepte immer zuerst Mockup + Erklärung**, erst nach Chris' „bau das“ bauen.
 - **Jeder Bau endet mit Abgleich gegen das Mockup:** Aufnahmen aus der echten App bei 1920×1080 und 2560×1440 neben dem Mockup, Liste drin / angepasst / fehlt, Korrekturschleife; Stichproben über Feldspiel, Bahn, Bühne, Mini-DM/Spurt. Aufnahmen unter `flock /tmp/oly-aufnahme.lock`. Kein Seitenscroll, keine Überlappung, kein abgeschnittener Text, kein Platzhaltertext.
 - **Sichtprüfung am aktuellen echten Spielstand** (siehe oben), nicht am frischen Testspiel.
+- **Arena: Was Chris an einer Disziplin bemängelt, gilt für alle 20 und jedes Format** (Liste und Kontaktbogen-Pflicht: `docs/regeln/ui-stil.md`, Abschnitt „Arena: eine Regel für alle 20“, 07.12.); nie „überall fertig“ ohne Kontaktbogen.
 - **Zielbildschirme:** Hauptziel 32"-4K-Monitor in 16:9 (2560×1440 und 1920×1080 zuerst), dann MacBook 15" M4 (1710×1112). Jeder Screen nutzt so viel Bildschirm wie möglich, die Arena jeden cm; keine zentrierte Schmalspalte.
 - **Schrift:** RaniraSeason für Überschriften und Namen, Barlow Condensed für Fließtext, Zahlen, Labels, beide lokal (`--schrift-haus`, `--schrift-zahl`); Seiten tragen keine eigene Schrift ein.
 - Alle Tabellen sortierbar; steht eine Zahl, keine Notenstufe daneben; Klassen immer in Klassenfarbe.
@@ -91,6 +92,8 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 ## Rollen der Modelle
 
 **Opus führt** (Projektmanagement: Ziele, kleine Fragen selbst entscheiden und dokumentieren, Bugs fixen, Agenten prüfen, committen, PRs bis grün führen und mergen; nur echte Grundsatzfragen an Chris), **Sonnet baut** (Umsetzung nach fertigem Entwurf, Doku, Tests, Screenshots), **Fable berät** (teurer externer Berater: Design, Mockups, Konzepte, Asset-Bestellungen; nicht fürs Ausbauen). Opus als Agent nur für unabhängige Reviews von Wertungsänderungen und heikle Arena-Engine-Eingriffe. Priorität: Assets und HUD/UI vor neuen Posen/Animationen.
+
+**Regel-Wächter (Chris, 08.12.):** höchstens 5 Agenten gleichzeitig, Umsetzung immer Sonnet, Opus/Fable nur mit `Modell-Grund:`-Zeile im Prompt, Konzept-Aufträge nennen `docs/design/spiel-bibel.md`; Hooks in `.claude/settings.json`, Status `node scripts/pm-status.mjs`, Details `docs/regeln/arbeitsweise.md`.
 
 ## PixelLab und Assets (Details `docs/regeln/pixellab.md`)
 

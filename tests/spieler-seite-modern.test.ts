@@ -233,7 +233,7 @@ describe("Aufbau der Seite", () => {
   });
 
   it("Verletzt ist nicht einsetzbar und sichtbar markiert", () => {
-    expect(SEITE).toContain("Verletzt: nicht einsetzbar, in seiner Verletzungs-Disziplin nur 50 %");
+    expect(SEITE).toContain("Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %");
     expect(SEITE).toContain('data-verletzt="1"');
     expect(CSS).toContain(".spm-tr.verl");
   });

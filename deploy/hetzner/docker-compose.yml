@@ -191,9 +191,9 @@ services:
       # plusminus), "aus" = Rueckweg (neue Saisons alt), "aus-sofort" = Notbremse (Gegenfarbe und Duellgewicht aus, auch mitten in
       # der Saison). Nur Server: der Browser loest die Regel nie selbst auf, sie steht im Spielstand. Siehe deploy/hetzner/.env.example.
       OLY_FORMKARTEN_PLUSMINUS: ${OLY_FORMKARTEN_PLUSMINUS:-}
-      # Spielerentwicklung (22.11., docs/design/entwicklung-balance-22-11.md): leer = Standard (neue Saisons bekommen die Regel neu:
-      # Liga-Mittel um 0, wenige starke Auf- und Absteiger, PP-Faktor auf das Training), "alt" = Rueckweg (neue Saisons wie vor dem
-      # 22.11.; gestempelte Saisons rechnen weiter wie gestempelt). Nur Server: die Regel steht im Spielstand. Siehe deploy/hetzner/.env.example.
+      # Spielerentwicklung (22.11./07.12., docs/design/entwicklung-balance-22-11.md Abschnitt 10): leer = Standard (neue Saisons und eine noch
+      # ungespielte Saison bekommen die Regel neu3: kleineres Tempo, Liga-Mittel der Eignung -1..+1), "neu2" = Rueckweg auf das Tempo vom 23.11.,
+      # "alt" = wie vor dem 22.11. (gespielte Saisons rechnen weiter wie gestempelt). Nur Server: die Regel steht im Spielstand. Siehe .env.example.
       OLY_ENTWICKLUNG: ${OLY_ENTWICKLUNG:-}
       # Marketing (22.11., docs/design/marketing-bau-22-11.md): leer = Standard (neue Saisons bekommen Werbegeld, Team-Anteil, Teammarke und
       # Moral-Zuschlag), "aus" = Rueckweg (neue Saisons ohne), "aus-sofort" = Notbremse (keine Buchung, kein Zuschlag, auch mitten in der
@@ -267,6 +267,10 @@ services:
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
       # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
+      # trainings-wunsch (lib/resolve/trainings-wunsch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TRAININGS_WUNSCH: ${OLY_TRAININGS_WUNSCH:-}
+      # gast-rueckfall (lib/resolve/gast-rueckfall.ts): leer = Gast ohne Aufstellung stellt seine besten n wie Heim (neues Spiel ab Saison 1, laufender Spielstand ab Saisonwechsel), "alt" (oder "aus-sofort") = Rueckweg (erste n im Kader) ab dem naechsten gewerteten Spieltag.
+      OLY_GAST_RUECKFALL: ${OLY_GAST_RUECKFALL:-}
       # bauzeit-regel (lib/resolve/bauzeit-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BAUZEIT: ${OLY_BAUZEIT:-}
     volumes:
@@ -301,6 +305,9 @@ services:
   # Befehlen (s. dort) -- ein Fehler im einen haelt den anderen nicht mehr auf, und keiner baut
   # neu, wenn nur der jeweils andere sich geaendert hat.
   lec-app:
+    # Seit 07.12.2026 baut GitHub Actions das Image (.github/workflows/lec-image.yml) und auto-deploy.sh zieht es aus GHCR;
+    # der build-Block bleibt als Notweg (OLY_DEPLOY_LEC_LOKAL_BAUEN=1, oder wenn GHCR das Image nicht liefert).
+    image: ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app:main
     build:
       context: ../../apps/LEC
       dockerfile: Dockerfile

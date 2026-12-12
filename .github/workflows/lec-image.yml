@@ -1,0 +1,71 @@
+name: lec-app-Image
+
+# Baut das lec-app-Image (Lord Enterich Cards) in GitHub Actions und schiebt es nach GHCR (07.12.2026). Vorher baute der
+# Hetzner-Server LEC bei jedem LEC-Merge selbst (`npm ci` + `next build`, gut 3,5 Minuten Volllast auf 3,7 GB RAM); in der
+# Zeit waren LEC und die Olympiade spürbar langsam. Der Server zieht jetzt nur noch `sha-<letzter LEC-Commit>`
+# (deploy/hetzner/auto-deploy.sh), wie bei oly-app (oly-image.yml).
+#
+# Tag = der letzte Commit, der apps/LEC/ berührt (nicht github.sha): auto-deploy.sh rechnet denselben Commit aus
+# (`git log -1 -- apps/LEC`) und findet das Image so auch dann, wenn nach dem LEC-Merge schon ein reiner Oly-Merge kam.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/LEC/**"
+      - ".github/workflows/lec-image.yml"
+  workflow_dispatch:
+
+# Ein laufender Build wird nie abgebrochen; kommen mehrere Pushes, wartet nur der neueste.
+concurrency:
+  group: lec-image-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Genug Verlauf, um den letzten LEC-Commit zu finden; nur apps/LEC wird ausgecheckt (das Repo ist groß).
+          fetch-depth: 300
+          sparse-checkout: apps/LEC
+
+      - id: stand
+        run: |
+          sha="$(git log -1 --format=%H -- apps/LEC)"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "kurz=${sha:0:7}" >> "$GITHUB_OUTPUT"
+          echo "datum=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "LEC-Stand: ${sha}"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image bauen und nach GHCR schieben
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/LEC
+          file: apps/LEC/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ steps.stand.outputs.sha }}
+          cache-from: type=gha,scope=lec-app
+          cache-to: type=gha,mode=max,scope=lec-app
+          # Version für die Anzeige in LEC (Seitenleiste, /api/health).
+          build-args: |
+            LEC_COMMIT=${{ steps.stand.outputs.kurz }}
+            LEC_BUILT_AT=${{ steps.stand.outputs.datum }}

@@ -22,7 +22,7 @@ export function urteilsSatz(charakter: TransferBilanzCharakter, z: TransferBilan
   const name = z.playerName;
   if (z.stufe === 0) {
     return z.einsaetze === 0
-      ? `${name} hat noch keinen Einsatz. Ein Urteil gibt es erst ab 3 Einsätzen: ich will ihn öfter auf dem Platz sehen.`
+      ? `${name} hat noch keinen Einsatz. Ein Urteil gibt es erst ab 3 Einsätzen: ich will mehr Einsätze sehen.`
       : `${name} hatte erst <b>${z.einsaetze}</b> ${z.einsaetze === 1 ? "Einsatz" : "Einsätze"}. Ein Urteil gibt es erst ab 3 Einsätzen.`;
   }
   const je = z.ppJeEinsatz != null ? de(z.ppJeEinsatz, 2) : "–";
@@ -48,7 +48,7 @@ export function urteilsSatz(charakter: TransferBilanzCharakter, z: TransferBilan
       return `<b>${name}</b> ist ein ordentlicher Kauf: ${je} PP je Einsatz, ${besser ? "knapp über" : "knapp unter"} dem Soll von ${soll}. Nicht mehr, nicht weniger.`;
     case 2:
       return falsch
-        ? `Bei <b>${name}</b> bin ich enttäuscht: ${je} PP je Einsatz (Soll ${soll}). Nur ${lieblingGespielt} seiner drei Lieblings-Disziplinen wurde gespielt. Das trennt einen schwachen Kauf vom falschen Einsatz.`
+        ? `Bei <b>${name}</b> bin ich enttäuscht: ${je} PP je Einsatz (Soll ${soll}). Nur ${lieblingGespielt} der drei Lieblings-Disziplinen wurde gespielt. Das trennt einen schwachen Kauf vom falschen Einsatz.`
         : `Bei <b>${name}</b> bin ich enttäuscht: ${je} PP je Einsatz gegen ${soll} erwartet.${charakter === "antreiber" ? "" : preisTeil}`;
     default:
       return `<b>${name}</b> ist ein Fehlgriff: ${je} PP je Einsatz gegen ${soll} erwartet.${wertTeil}`;

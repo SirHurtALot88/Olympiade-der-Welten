@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "walk-south": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6f29e0cc-c198-47b6-a84a-764415d3ac8b",
+   "neue_gruppe": false,
+   "jobs": [
+    "6b00e379-0935-440e-83ca-621e34acd9ed"
+   ],
+   "generationen": 1.0,
+   "action_description": "waddles forward with a calm steady walking cycle, the short arms swinging naturally, the frying pan staying on its back, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a pink teddy bear standing upright with big black eyes, a blue bow tie and a black frying pan on its back"
+  },
+  "walk-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6f29e0cc-c198-47b6-a84a-764415d3ac8b",
+   "neue_gruppe": false,
+   "jobs": [
+    "3678b89f-7e1a-47d1-957f-f33bdd626c88"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: waddles away from the camera with a calm steady walking cycle, the short arms swinging naturally, the frying pan staying on its back, then returns to the starting pose. Only the figure moves, the air around it stays empty.",
+   "subject_description": "a pink teddy bear seen from directly behind: a round pink back, round ears, a black frying pan on its back"
+  }
+ }
+}

@@ -63,6 +63,8 @@ model Article {
   /// Set-Codes, die zum Namen im Titel passen (nur wenn Name und Code nicht zusammenpassen).
   codeHint        String?
   ebayPriceAt    DateTime?
+  /// VK zuletzt von LEC direkt bei eBay gesetzt (09.12.2026). Solange Billbee noch den alten Preis liefert (höchstens 30 Tage), bleibt in LEC der gesetzte VK.
+  vkGesetztAt    DateTime?
   /// Seit wann der Artikel laut Shopseite nicht mehr bei eBay gelistet ist (null = gelistet/unbekannt). Beim ersten Erkennen blendet der Abruf ausverkaufte Artikel aus.
   ebayEndedAt    DateTime?
   /// Angebotsstart laut Kampagnenbericht (echtes Einstelldatum des aktiven Angebots), null = unbekannt
@@ -109,6 +111,7 @@ model Article {
   losses       StockLoss[]
   marketPrices MarketPrice[]
   ebayFacts    EbayListingFact[]
+  stockLots    StockLot[]
 
   @@index([setCode])
   /// "Gerade nachbestellt" (Chris, 26.11.): solange gesetzt, kein Nachbestell-Hinweis; setzt sich zurueck, wenn der Bestand steigt.
@@ -605,3 +608,43 @@ model RankingDoc {
   data      String
   updatedAt DateTime @updatedAt
 }
+
+/// Los eines Artikels in einem Steuer-Topf (Differenzbesteuerung ab 01.01.2027, Konzept DIFFERENZBESTEUERUNG_KONZEPT_08_12.md).
+/// topf "19" = Ware mit Regelbesteuerung (neu aus Displays, Einkauf mit ausgewiesener USt), "25a" = Differenzbesteuerung.
+/// Abgang: zuerst Topf 19, im Topf das älteste Los zuerst (src/lib/tax/lots.ts).
+model StockLot {
+  id         String   @id @default(cuid())
+  articleId  String
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  topf       String
+  menge      Int
+  rest       Int
+  /// Einkaufspreis je Stück brutto; null = unbekannt.
+  ekBrutto   Float?
+  /// "stichtag" | "neu" | "nachkauf" | "nachkauf_19" | "hand"
+  herkunft   String
+  purchaseId String?
+  am         DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([articleId, topf])
+}
+
+/// Steuerart einer Bestellung ab 01.01.2027: erwarteter Billbee-Steuermodus (0 Regel, 4 Differenz), gesetzter Wert und Status.
+model OrderTax {
+  /// Bestellnummer wie ShopOrder.ref.
+  ref        String   @id
+  billbeeId  String?
+  placedAt   DateTime
+  expected   Int
+  vatModeSet Int?
+  /// "offen" | "gesetzt" | "abweichend" | "fehler"
+  status     String
+  detail     String?
+  /// JSON: Zuteilung je Position [{ articleId, lotId, topf, qty, ek }].
+  lots       String
+  updatedAt  DateTime @updatedAt
+
+  @@index([placedAt])
+}
+

@@ -7,6 +7,7 @@
  * Alle Zahlen kommen aus den Diensten, die auch buchen (`berechneSpieltagsZuwachs` ueber `training-heatmap.ts`): die Seite rechnet nichts ein zweites
  * Mal. Das Standardmass der Heatmap sind die Skillpunkte bis Saisonende; Zelle, Vorschau, Kaderliste und Kopf zeigen dieselbe Groesse aus derselben Funktion.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import {
   useMemo,
@@ -507,8 +508,12 @@ function zellenTipp(
       ))}
       <b>Summe {pm(zelle.sp)} SP bis Saisonende</b>
       <div>
-        Eignung {zeile.label}: {zahl(eignungHeute, 1)} (Zuwachs über die Matrix{" "}
-        {pm(zelle.eignung)})
+        Training brutto, vor dem Abbau der Saison. Netto und Eignung bis
+        Saisonende rechnet die Vorschau rechts mit dem Abbau.
+      </div>
+      <div>
+        Eignung {zeile.label}: {zahl(eignungHeute, 1)} (Training × Matrix{" "}
+        {pm(zelle.eignung)} Rohpunkte, keine Eignungspunkte)
       </div>
       {zeile.vorliebe !== 0 ? (
         <div>
@@ -1132,7 +1137,7 @@ function Vorschau({
                 </>
               ) : (
                 <>
-                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist ihm
+                  {aktZiel ? label(aktZiel.disziplinId) : "Das Ziel"} ist {pronomen(gameState.players.find((p) => p.id === zeile.playerId)).ihm}
                   gleich: kein Bonus, kein Abzug. Ein Herz in der Heatmap
                   brächte +{Math.round((VORLIEBE_FAKTOR_LIEBLING - 1) * 100)} %
                   Budget und +{VORLIEBE_MORAL_LIEBLING} Moral.

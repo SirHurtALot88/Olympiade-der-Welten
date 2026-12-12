@@ -1,0 +1,29 @@
+{
+ "nachbestellung_07_12": {
+  "_hinweis": "Chris 07.12.: 'generische animationen bitte neu machen ja + blutfarben'. Doku docs/design/figuren-nachbestellung-07-12.md, Protokolle docs/design/figuren-nachbestellung-07-12/*-protokoll.json",
+  "angriff-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "6dae6423-4af1-4305-811f-f95ade61b2fd",
+   "neue_gruppe": false,
+   "jobs": [
+    "323682c5-f762-4aed-926b-89e2f4687f14"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: raises one hand above her head and a small flame bursts above her palm toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+   "subject_description": "a woman seen from directly behind: long wavy golden hair with a thin golden band, a long cream gown"
+  },
+  "tod-north": {
+   "paket": "PixelLab",
+   "quelle": "api.pixellab.ai /v2/characters/animations (mode pixminimax, Richtung neu bestellt)",
+   "animation_group_id": "038597e1-3181-4de7-814b-385092d84ba6",
+   "neue_gruppe": false,
+   "jobs": [
+    "c41ff421-178d-4a41-aa40-1d8bdc6d1889"
+   ],
+   "generationen": 2.0,
+   "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible: she faints, falls forward away from the camera, face down, the long cream gown spreading around her, a few golden sparks drifting up, lies still",
+   "subject_description": "a woman seen from directly behind: long wavy golden hair with a thin golden band, a long cream gown"
+  }
+ }
+}

@@ -4279,10 +4279,50 @@
   const ANIBILDER={walk:9,slash:6,shoot:13,hurt:6};
 
   // Blickrichtung aus der Bewegung: 0 hinten, 1 links, 2 vorn, 3 rechts.
+  // `u.vizBlick` (0..3) setzt nur ein Zeichen-Stellvertreter (das Sprite-Argument der Bahn, nie ein
+  // Spieler- oder Laeuferobjekt): der Aufrufer kennt die Richtung dann schon aus der Bewegung (mit
+  // Hysterese, s. blickAusWinkel) -- auch fuer eine STEHENDE Figur, die in Laufrichtung schauen soll.
   function blickAus(u){
+    if(u.vizBlick!=null&&u.vizBlick>=0&&u.vizBlick<=3)return u.vizBlick;
     if(Math.abs(u.vx||0)>Math.abs(u.vy||0)*1.2)return (u.vx||0)<0?1:3;
     if(Math.abs(u.vy||0)>2)return (u.vy||0)<0?0:2;
     return u.side%2===0?3:1; // Pod: Seite 0/2 links, 1/3 rechts (bfPodHome); im Duell wie side===0
+  }
+  // BLICKRICHTUNG AUS EINEM BEWEGUNGSWINKEL, MIT HYSTERESE (07.12., Chris live in der Staffel: "models
+  // laufen zum teil falsch rum"). Eingang ist die Bewegungsrichtung auf dem BILDSCHIRM (tx,ty; y nach
+  // unten), Ausgang die naechstliegende Blickrichtung im blickAus()-Schluessel. Damit eine Figur in der
+  // Kurve nicht an der Sektorgrenze hin- und herflackert, bleibt die zuletzt gezeigte Richtung stehen,
+  // bis der Winkel BLICK_HYSTERESE ueber die Grenze hinaus ist. Die Erinnerung liegt in einer WeakMap
+  // NEBEN dem Laeufer (kein Feld am Objekt, Wertungs-Fingerabdruck unberuehrt), kein rr(), kein Zufall.
+  //
+  // VORBEREITET FUER ACHT RICHTUNGEN: gerechnet wird in BLICK_STUFEN Sektoren (Index k, 0 = Osten,
+  // im Uhrzeigersinn auf dem Bildschirm: 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO bei acht). Heute gibt
+  // es je Figur nur vier Richtungen, BLICK_STUFEN ist darum 4. Kommen die Diagonalen (SO/NO, West =
+  // gespiegelt), wird BLICK_STUFEN 8 und der Zeichner fragt `blickSektor()` nach k; fuer jede Figur
+  // OHNE Diagonal-Streifen faellt BLICK_8_AUF_4 auf die naechste der vier Richtungen zurueck (die
+  // Diagonale nach der Waagerechten, weil Laeufer auf der Bahn ueberwiegend seitlich laufen).
+  const BLICK_STUFEN=4;
+  const BLICK_HYSTERESE=0.24;                       // rad (~14 Grad) ueber die Sektorgrenze hinaus
+  const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
+  const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
+  const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
+  function blickSektor(w,kVorher,n){
+    const breite=2*Math.PI/n;
+    const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    return ((Math.round(w/breite)%n)+n)%n;
+  }
+  // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
+  // Bildschirm. Ohne verwertbare Richtung (Betrag ~0) bleibt die zuletzt gezeigte stehen.
+  function blickAusWinkel(traeger,tx,ty){
+    const n=BLICK_STUFEN;
+    let m=traeger?blickMerk.get(traeger):null;
+    if(m&&m.n!==n)m=null;
+    if(!(Math.abs(tx)+Math.abs(ty)>1e-9)||!isFinite(tx)||!isFinite(ty))
+      return m?(n===8?BLICK_8_AUF_4[m.k]:BLICK_4_AUS_SEKTOR[m.k]):3;
+    const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
+    if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
+    return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind
@@ -4802,6 +4842,72 @@
     return f;
   }
   //
+  // LAUF-STREIFEN MIT ANGRIFF DARIN (07.12., Chris live in der Staffel: "lumen serene laeuft nicht sondern
+  // greift an"). Die Auswahl war richtig ("walk"), der STREIFEN selbst ist falsch generiert: bei Lumen
+  // Serene zeigt walk-east ab Bild 12 einen ausgestreckten Arm mit Lichtzauber, walk-south/-north ab Bild 9
+  // einen Lichtblitz bzw. erhobene Arme mit Heiligenschein -- eine Angriffs-/Zauberbewegung mitten im
+  // Gehzyklus. Durchgesehen wurden alle Lauf-Streifen des Bestands (Pixelscan nach Breite/neuen Farben je
+  // Bild, dann jede auffaellige Figur per Augenschein); dieselbe Art Fehler (Angriff, Zauber oder eine
+  // zweite Figur im Gehzyklus) haben die Figuren unten. Bis zur Nachbestellung (Chris' Freigabe, s.
+  // docs/regeln/pixellab.md) spielt der Gehzyklus nur die sauberen Bilder [von,bis] (einschliesslich) des
+  // Streifens; `null` heisst: kein brauchbarer Bereich (unter sechs saubere Bilder am Stueck), dann geht die
+  // Figur mit der Grundpose der Richtung plus Wippen (dieselbe Ersatzbewegung wie bei Figuren ganz ohne
+  // Lauf-Streifen). RUECKFALLKETTE BEIM LAUFEN: Lauf-Streifen -> saubere Bilder daraus -> Grundpose mit
+  // Wippen. Nie Angriff, Treffer oder Tod. Rein praesentational, wie PIXEL_ANGRIFF_SPERRFRAMES.
+  //
+  // DATENGETRIEBEN UND SELBSTABLAUFEND: jeder Eintrag gilt nur fuer GENAU den Streifen, an dem er gemessen
+  // wurde -- `n` (Bildzahl) und `k` (Kennung: FNV-1a ueber Breite, Hoehe und Deckmaske Alpha>16, s.
+  // laufStreifenKennung; dieselbe Rechnung fuer Dateien: node scripts/lauf-streifen-kennung.mjs <png...>).
+  // Wird der Streifen nachbestellt (andere Kennung oder Bildzahl) oder passt der Bereich nicht mehr in den
+  // Streifen, laeuft wieder der VOLLE Zyklus -- kein Bild wird verschluckt, der Eintrag ist dann tot und
+  // kann geloescht werden. Laesst sich die Kennung nicht messen (gesperrte Leinwand), gilt der Eintrag.
+  // Stand 07.12. (Live-Fund Staffel); die Nachbestellung laeuft auf PR #2042.
+  const PIXEL_LAUF_BEREICH={
+    "Lumen Serene":{east:{b:[0,11],n:17,k:"60e7c408"},south:{b:[0,8],n:17,k:"9a94bacd"},north:{b:[0,8],n:17,k:"ae81cfe5"}},
+    "Kelektros":{east:{b:null,n:17,k:"6af2020b"},south:{b:[0,7],n:17,k:"adc15836"},north:{b:[0,9],n:17,k:"067fe596"}},
+    "Katniss":{east:{b:[0,5],n:17,k:"5d15370b"},south:{b:[0,11],n:17,k:"a4993bd5"},north:{b:null,n:17,k:"8047bdd6"}},
+    "Waechterbot":{east:{b:[9,16],n:17,k:"55cb7a79"},south:{b:[7,16],n:17,k:"fee8392f"},north:{b:[8,16],n:17,k:"299d3418"}},
+    "Bearington":{south:{b:[0,12],n:17,k:"7ab5a261"},north:{b:[0,13],n:17,k:"378a2712"}},
+    "Reefstrike":{east:{b:[0,11],n:17,k:"60e6bcd8"},south:{b:[0,15],n:17,k:"e6c3e626"},north:{b:[0,11],n:17,k:"1a8f4343"}},
+    "Lyselith":{east:{b:null,n:17,k:"8d9d911a"}},
+    "Treantos":{east:{b:[0,14],n:17,k:"37742d2a"},south:{b:[0,13],n:17,k:"3d448ec8"},north:{b:[0,13],n:17,k:"c510cfa1"}},
+    "Italo-Delta":{north:{b:null,n:17,k:"6d0a0a99"}},
+    "Sister Ilora":{east:{b:null,n:17,k:"a2d659d1"},south:{b:null,n:17,k:"65343308"}},
+  };
+  // Kennung eines geladenen Streifens (einmal je Bild gerechnet, in einer WeakMap am Bild; nur fuer Figuren
+  // mit Tabelleneintrag). null, wenn die Leinwand gesperrt ist.
+  const laufKennungen=new WeakMap();
+  function laufStreifenKennung(im){
+    if(!im)return null;
+    if(laufKennungen.has(im))return laufKennungen.get(im);
+    let k=null;
+    try{
+      const w=im.width, h=im.height, c=document.createElement("canvas"); c.width=w; c.height=h;
+      const cx=c.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(im,0,0);
+      const d=cx.getImageData(0,0,w,h).data;
+      let x=2166136261>>>0; const mix=(v)=>{ x^=v; x=Math.imul(x,16777619)>>>0; };
+      mix(w&255); mix(w>>8); mix(h&255); mix(h>>8);
+      for(let i=3;i<d.length;i+=4)mix(d[i]>16?1:0);
+      k=x.toString(16).padStart(8,"0");
+    }catch(e){ k=null; }
+    try{ laufKennungen.set(im,k); }catch(e){}
+    return k;
+  }
+  // Liefert [von,anzahl] der nutzbaren Bilder eines Lauf-Streifens (voller Zyklus [0,n], wenn nichts
+  // gesperrt ist oder der Eintrag nicht mehr zum Streifen passt) oder null (Streifen nicht benutzen).
+  function laufBereich(name,dir,n,e){
+    const t=name&&Object.prototype.hasOwnProperty.call(PIXEL_LAUF_BEREICH,name)?PIXEL_LAUF_BEREICH[name]:null;
+    const ein=t&&Object.prototype.hasOwnProperty.call(t,dir)?t[dir]:null;
+    if(!ein||ein.n!==n)return [0,n];
+    const k=laufStreifenKennung(e&&e.im);
+    if(k!=null&&k!==ein.k)return [0,n];
+    if(!ein.b)return null;
+    const von=ein.b[0], bis=ein.b[1];
+    if(!(von>=0&&bis>=von&&bis<=n-1))return [0,n];
+    return [von,bis-von+1];
+  }
+  //
   // HYROX-ARBEITSPOSEN (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
   // Abschnitt 2): drei zusaetzliche, OPTIONALE Arten -- `u.hyroxPose` (gesetzt in zeichneSpurt()
   // aus dem rein kosmetischen `u.hyroxGruppe`/`u.stolper`, s. dort) nennt TECHNIK/KLETTERN/KRAFT,
@@ -4870,7 +4976,9 @@
         const d=def[wunsch]?wunsch:(def.east?"east":"south");
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
-        if(e&&e.im&&e.mass){
+        // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
+        const lauf=(art==="walk")?laufBereich(u.n,d,n,e):null;
+        if(e&&e.im&&e.mass&&(art!=="walk"||lauf)){
           let f;
           // `istUnten` statt des literalen art==="tod": ein Sturz waehlt oben den
           // treffer-Streifen (`art="treffer"`), spielt ihn aber mit derselben
@@ -4883,8 +4991,9 @@
           else if(art==="angriff")f=angriffFrameSicher(u.n,d,Math.max(0,Math.min(n-1,Math.floor((1-u.lunge/0.2)*n))));
           else if(art==="treffer")f=Math.max(0,Math.min(n-1,Math.floor(trefferSeit/0.3*n)));
           else{
-            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*n:(t*7*n/9+u.id);
-            f=Math.floor(((zyklus%n)+n)%n);
+            const [von,anz]=lauf||[0,n];
+            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*anz:(t*7*anz/9+u.id);
+            f=von+Math.floor(((zyklus%anz)+anz)%anz);
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
@@ -4990,10 +5099,8 @@
   // Koerperblatts (body_walk, die VORDERE Hand im Profil-Vollausschlag der Laufanimation,
   // docs/design/sprite-handpunkte.md, Tabelle "Links/rechts ... Spalte 5") — ein
   // Staffellaeufer traegt den Stab in genau der Hand, mit der ein Hockeyspieler seinen
-  // Schlaeger haelt. Auf der Staffel-Bahn ist der Fall sogar einfacher als im Feldspiel:
-  // zeichneSpurt() (s. dort) gibt einem LAUFENDEN Staffellaeufer IMMER vx:4, blickAus()
-  // liefert damit IMMER richtung 3 ("rechts"), unabhaengig von der Seite — eine eigene
-  // Messrunde haette an derselben, schon dokumentierten Zahl geendet.
+  // Schlaeger haelt. Seit 07.12. folgt die Richtung auf dem Oval der Bewegung (Tangente, alle vier
+  // Richtungen, s. staffelAnzeigeBewegung); HOCKEY_HAND hat fuer alle vier einen gemessenen Punkt.
   const STAFFEL_HAND=HOCKEY_HAND;
   // Kein Phasen-Faecher wie HOCKEY_PHASEN/HEBEN_PHASEN — der Stab aendert seine Haltung nie
   // (kein Schuss, kein Heben, nur Halten). `phase` bleibt trotzdem im Funktionskopf, weil
@@ -5167,9 +5274,12 @@
   // Klinge zeigt exakt zum Gegner), `laenge` ein Reichweiten-Faktor je Phase — beim Ausfall
   // reicht die Klinge sichtbar weiter, bei der Parade wird sie verkuerzt gehalten.
   const FECHTEN_PHASEN={
-    engarde: {winkel:0.55, laenge:0.74},
+    // 07.12. (Chris: Klingen zeigten "in die Luft"): Grundstellung mit der Spitze auf den Gegner (0,22 statt 0,55 rad),
+    // dazu "getroffen" (Klinge sinkt) fuer die Treffer-Reaktion der Regie in stepFechten().
+    engarde: {winkel:0.22, laenge:0.8},
     ausfall: {winkel:0.05, laenge:1.16},
     parade:  {winkel:1.05, laenge:0.62},
+    getroffen:{winkel:-0.45, laenge:0.72},
   };
   // x/y ist die Hand (aus FECHTEN_HAND), s die Groesse (Z), richtung 0..3 wie blickAus() (0
   // hinten, 1 links, 2 vorn, 3 rechts), phase eine der drei FECHTEN_PHASEN-Schluessel
@@ -7584,18 +7694,15 @@
   // bleibt der fest hinterlegte Text unangetastet.
   // ECHTE TEAM-IDENTITAET UEBERALL, NICHT NUR IN DER LEDE — reine Anzeige, keine Zeile
   // Kampflogik. Die Huelle traegt die beiden Beispielteams fest in fbar, Anzeigetafel,
-  // Gegner-Spalte und (unten) im Einlauf; ohne die Updates hier stand nach der Team-Wahl
+  // Gegner-Spalte; ohne die Updates hier stand nach der Team-Wahl
   // im Spiel weiterhin "Vigilante Wranglers" auf der Anzeigetafel. `echteVereine` liest
-  // spaeter auch der VEREIN-Block des Einlaufs (Name, Kuerzel, Tabellenplatz, Punkte —
+  // spaeter auch der VEREIN-Block (71-02: Name und Kuerzel —
   // das Kuerzel entscheidet zugleich, welches Wappen unter /team-logos/ geladen wird).
   // Standalone/Artefakt (kein meta): alles bleibt wortgleich beim Beispiel.
   const kurzVon=(name)=>String(name).trim().split(/\s+/).map(w=>w[0]).join("-").toUpperCase();
   const echteVereine=(echterKader&&echterKader.meta&&echterKader.meta.heimName&&echterKader.meta.gastName)?{
-    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName),
-       platz:echterKader.meta.heimPlatz??null,punkte:echterKader.meta.heimPunkte??null},
-    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName),
-       platz:echterKader.meta.gastPlatz??null,punkte:echterKader.meta.gastPunkte??null},
-    ligaGroesse:echterKader.meta.ligaGroesse??null,
+    0:{name:echterKader.meta.heimName,kurz:echterKader.meta.heimKurz||kurzVon(echterKader.meta.heimName)},
+    1:{name:echterKader.meta.gastName,kurz:echterKader.meta.gastKurz||kurzVon(echterKader.meta.gastName)},
     spieltag:echterKader.meta.spieltag??null
   }:null;
   if(echteVereine){
@@ -8509,7 +8616,7 @@
       kontaktZaehle(u,"ministun"); kontaktZaehle(u,"zeitBezahlt",s*KB.verlustStolper);
       schwebe({x:camX(u.pos),y:bahnY(u.bahnZ)-34,txt:"ins Leere!",life:.9,crit:false,_laeufer:u.id});
     }
-    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen."
+    feedRoutine(o.seite,weicht?o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen."
                                :o.n+" steckt den Rempler weg."+(K.s1?" "+u.n+" kommt aus dem Tritt.":""));
   }
     const clamp=(v)=>Math.max(0,Math.min(100,Math.round(v)));
@@ -12432,9 +12539,9 @@
     // ueberhaupt antritt, las bisher nur die Heimseite aus der Aufstellung.
     //
     // Dieselbe Regel wie oben, Unterzahl eingeschlossen: wer gesetzt ist, spielt. Ohne
-    // Aufstellung Zeichen fuer Zeichen das alte `OPP.slice(0,n)`.
+    // Aufstellung die besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===feldspielDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(feldspielDisc)).slice(0,n);
     // Eine Slot-Kennung, die der Motor nicht kennt, liefert stillschweigend Aufschlag 0.
     // Das passiert real: vier Disziplinen fuehren im Motor nur vier Slots, ihre
     // Themenliste im Spiel aber sechs — ein gespeicherter slotIndex 4 oder 5 zeigt dann
@@ -16197,7 +16304,37 @@
   }
   // Wege: jeder Versuch legt fuer alle Spieler Segmente (Aufstellen, Kontakt, Lauf). Beim Wechsel der Serie laufen die Seiten ueber einen
   // Zwischenpunkt aneinander vorbei (kein Durchlaufen).
+  //
+  // KONTAKT STATT NEBENEINANDERSTEHEN (07.12., Chris zu Spieltag 1: „sehe keinen football? und kaum interaktion“, „die leute stehen einfach
+  // nur voreinander, die müssten sich bewegen tacklen aufhalten prügeln etc“). Vorher rueckte ein Block-Paar beim Schnappen nur um 0,22 Yard
+  // (rund 2 % der Bildbreite), Laeufer und Tackler trafen sich erst im letzten Bild, niemand fiel. Jetzt, in denselben Zeitfenstern (tSnap,
+  // tEnde, tFertig unveraendert, also gleiche Spieldauer und gleicher Buchungszeitpunkt):
+  //   1. PRALL: beide Linien springen beim Schnappen aufeinander zu und stehen Brust an Brust (GF_ZEIG.prall, kontaktX).
+  //   2. SCHIEBEN: wer seinen Block gewinnt (e.gewinn, schon gerechnet), schiebt das Paar in Stoessen ueber die Linie (GF_ZEIG.schub), mit
+  //      Gerangel (seitliches Zerren, deterministisch aus Sinus, KEIN rr()); der Verlierer wird am Ende zurueckgeworfen (Treffer-Pose, Kippen).
+  //   3. TACKLE: der Tackler loest sich (falls er im Block steht) und trifft den Laeufer schon GF_ZEIG.tackleVor Sekunden vor dem Ende. Gestoppt:
+  //      er treibt den Laeufer auf den gebuchten Punkt zurueck, der Laeufer geht zu Boden und bleibt bis zum naechsten Aufstellen liegen.
+  //      Touchdown: der Laeufer bricht durch, der Tackler rutscht ab und faellt.
+  //   4. VERFOLGER: freie Verteidiger laufen auf den Haufen zu.
+  // Die gebuchten Endpunkte (v.ziel, Raumgewinn) bleiben dieselben -- gezeigt = gebucht. Rein zeichnend: keine Zufallszahl, nichts an der
+  // Rechnung, keine neuen Felder an Spielerobjekten (Kippwinkel in GF_KIPPE, einer WeakMap; Rollen je Versuch am Versuchsobjekt).
+  const GF_ZEIG={snap:0.42, prall:0.28, kontaktX:13, schub:0.55, stoss:0.32, rangel:6, tackleVor:0.8, loesen:0.5,
+    liegt:1.38, wirft:0.34, aufstehen:0.45, blockTakt:0.5};
+  let GF_KIPPE=new WeakMap();
+  const gfSetze=(u,t,x,y)=>{ const w=gfWeg(u), l=w[w.length-1]; if(t>l.t+1e-6)w.push({t,x,y}); };
+  // Schiebe-Weg eines Paares: von (x0) um dx in Stoessen, mit Zerren in x und y. k = Paar-Nummer (Phase des Gerangels).
+  function gfSchiebeWeg(ua,ub,t0,t1,xa,xb2,ya,yb,dx,k){
+    const Z=GF_ZEIG, n=Math.max(2,Math.round((t1-t0)/Z.stoss));
+    for(let i=1;i<=n;i++){
+      const p=i/n, t=t0+(t1-t0)*p;
+      const vor=dx*(1-Math.pow(1-p,1.6)), zx=i<n?Z.rangel*Math.sin(i*2.3+k*1.7):0, zy=i<n?Z.rangel*0.6*Math.sin(i*1.9+k*2.9):0;
+      gfSetze(ua,t,xa+vor+zx,ya+zy);
+      if(ub)gfSetze(ub,t,xb2+vor+zx,yb+zy);
+    }
+  }
   function gfZeitplanWege(){
+    const Z=GF_ZEIG, yp=GF_YPX(), kx=Z.kontaktX;
+    let vorher=null;
     for(const serie of GF.serien){
       serie.versuche.forEach((v,idx)=>{
         const tA0=v.t0, tA1=v.tSnap-0.25;
@@ -16210,11 +16347,75 @@
             gfGehe(f.u,tm,tA1,f.x,f.y);
           } else gfGehe(f.u,tA0,tA1,f.x,f.y);
         }
-        for(const k of v.kontakt)gfGehe(k.u,v.tSnap,v.tSnap+0.55,k.x,k.y);
-        const cu=v.O[v.c];
+        v.vorher=vorher; vorher=v;
+        // Stillstand bis zum Snap (kein Fehlstart): jeder steht in seiner Formation, bis der Ball geschnappt ist.
+        for(const f of v.form)gfSetze(f.u,v.tSnap,f.x,f.y);
+        const nO=v.O.length, nD=v.D.length, cu=v.O[v.c], T=v.T, xb=gfXY(v.rem);
+        const fo=new Map(v.form.map(f=>[f.u,f]));
+        // DER SNAP: der Angreifer naechst der Feldmitte (nicht der Laeufer) steht ueber dem Ball und schnappt ihn nach hinten.
+        const yM=gfLaneY((nO-1)/2,nO); let zi=-1, zd=1e9;
+        for(let i=0;i<nO;i++){ if(i===v.c)continue; const d=Math.abs(gfLaneY(i,nO)-yM); if(d<zd){ zd=d; zi=i; } }
+        const fz=zi>=0?fo.get(v.O[zi]):null;
+        v.snapVon=fz?{x:fz.x+yp*0.36,y:fz.y+14}:{x:xb,y:yM+14};
+        const rolle=new Map(); v.rolle=rolle;
+        const tP=v.tSnap+Z.prall, tK=Math.max(v.tSnap+1.0,v.tEnde-Z.tackleVor), tLos=tK-Z.loesen;
+        v.tK=tK;
+        // 1./2. BLOCK-PAARE. Ein Verteidiger mit zwei Blockern (mehr Angreifer als Verteidiger): der zweite drueckt seitlich versetzt mit.
+        const imPaar=new Set();
+        v.bl.forEach((e,k)=>{
+          const s=e.gewinn?1:-1, yd=gfLaneY(e.j,nD), erster=v.pro[e.j]===e;
+          const ya=erster?yd:yd+(gfLaneY(e.i,nO)>yd?1:-1)*18, xc=xb+yp*0.05;
+          const dx=s*yp*Z.schub*(erster?1:0.7);
+          gfSetze(e.o,tP,xc-kx,ya);
+          if(erster&&e.d!==T)gfSetze(e.d,tP,xc+kx,yd);
+          if(e.d===T&&erster){
+            // der Tackler steht kurz im Block und reisst sich dann los; sein Blocker stolpert ihm nach.
+            gfSetze(e.d,tP,xc+kx,yd);
+            gfSchiebeWeg(e.o,e.d,tP,tLos,xc-kx,xc+kx,ya,yd,dx*0.4,k);
+            gfSetze(e.o,tLos+0.35,xc-kx+dx*0.4+yp*0.25,ya+6);
+            rolle.set(e.o,{art:"block",s:1,t0:v.tSnap,t1:tLos,faellt:false});
+          } else {
+            gfSchiebeWeg(e.o,erster?e.d:null,tP,v.tEnde-0.1,xc-kx,xc+kx,ya,yd,dx,k);
+            rolle.set(e.o,{art:"block",s:1,t0:v.tSnap,t1:v.tEnde+0.5,faellt:!e.gewinn});
+            if(erster)rolle.set(e.d,{art:"block",s:-1,t0:v.tSnap,t1:v.tEnde+0.5,faellt:e.gewinn});
+          }
+          imPaar.add(e.o); if(erster)imPaar.add(e.d);
+        });
+        // 3. LAEUFER UND TACKLER. M = Treffpunkt beim Tackle.
+        const yEnd=v.ziel.y;
+        let M;
+        if(v.td)M={x:Math.min(gfXY(0.3),gfXY(Math.max(0.3,v.rem*0.45))),y:yEnd};
+        else M={x:v.ziel.x+yp*0.3,y:yEnd};
         gfGehe(cu,v.tSnap,v.tSnap+0.7,v.hand.x,v.hand.y);
-        gfGehe(cu,v.tSnap+0.7,v.tEnde,v.ziel.x,v.ziel.y);
-        gfGehe(v.T,v.tSnap+0.55,v.tEnde,v.tackleZiel.x,v.tackleZiel.y);
+        gfGehe(cu,v.tSnap+0.7,tK,M.x,M.y);
+        const tStart=imPaar.has(T)?tLos:tP+0.15;
+        gfGehe(T,tStart,tK,M.x+kx*1.6,M.y-4);
+        if(v.td){
+          // durchgebrochen: der Laeufer schleift den Tackler einen Schritt mit und laeuft in die Endzone; der Tackler rutscht ab und liegt.
+          gfSetze(cu,tK+0.3,M.x+yp*0.18,M.y+3);
+          gfSetze(cu,v.tEnde,v.ziel.x,v.ziel.y);
+          gfSetze(T,tK+0.3,M.x+yp*0.18+kx*1.2,M.y+6);
+          gfSetze(T,tK+0.75,M.x+yp*0.3+kx,M.y+20);
+          rolle.set(cu,{art:"laeufer",td:true,tK});
+          rolle.set(T,{art:"tackler",td:true,tK,faelltAb:tK+0.3});
+        } else {
+          // gestoppt: der Tackler treibt den Laeufer auf den gebuchten Punkt zurueck, beide gehen zu Boden.
+          gfSetze(cu,tK+0.25,M.x-yp*0.06,M.y+2);
+          gfSetze(cu,v.tEnde,v.ziel.x,v.ziel.y);
+          gfSetze(T,tK+0.25,M.x-yp*0.06+kx*1.4,M.y-3);
+          gfSetze(T,v.tEnde,v.ziel.x+kx*1.5,v.ziel.y-6);
+          rolle.set(cu,{art:"laeufer",td:false,tK});
+          rolle.set(T,{art:"tackler",td:false,tK});
+        }
+        // 4. VERFOLGER: freie Verteidiger laufen auf den Haufen zu (oben/unten versetzt, nicht auf die Figuren).
+        let nf=0;
+        for(let j=0;j<nD;j++){
+          const d=v.D[j]; if(imPaar.has(d)||d===T)continue;
+          const seite=nf++%2===0?-1:1, yz=Math.max(H*0.16,Math.min(H*0.74,yEnd+seite*30));
+          gfSetze(d,tP,xb+yp*0.4,gfLaneY(j,nD));
+          gfGehe(d,tK-0.25,v.tEnde,(v.td?gfXY(-0.3):v.ziel.x+yp*0.32),yz);
+          rolle.set(d,{art:"verfolger",t0:tK-0.25,t1:v.tEnde+0.4});
+        }
       });
     }
   }
@@ -16293,25 +16494,65 @@
     for(const v of GF.ereignisse)if(t<v.tFertig)return v;
     return GF.ereignisse[GF.ereignisse.length-1];
   }
+  // Posen je Rolle (07.12., s. Choreografie bei gfZeitplanWege): Block = Angriffs-Pose im Takt der Stoesse, Verlierer = Treffer-Pose und
+  // Kippen nach hinten, Tackler = Angriffs-Pose beim Treffen, Laeufer = Treffer-Pose und liegen (gestoppt) bzw. Jubel-Stoss (Touchdown).
+  // Pixel-Figuren lesen u.vizArt/u.vizArtProg, Baukasten-Figuren (ohne eigene PixelLab-Figur) nur u.lunge -- beide Felder gibt es an jedem
+  // Feldspieler schon (bauFeldspiel), hier werden sie nur je Bild aus der Zeit gesetzt. Kippwinkel in GF_KIPPE (WeakMap, nur Anzeige).
+  function gfPose(u,art,prog){
+    u.vizArt=art; u.vizArtProg=prog;
+    // Baukasten: dieselbe Angriffs-Pose ueber u.lunge (Bild = (1-lunge/0,2)*n), Treffer gibt es dort nicht (nur das Kippen).
+    if(art==="angriff")u.lunge=Math.max(0.001,0.2*(1-Math.min(0.999,prog)));
+  }
+  function gfKippWinkel(v,u,tt){
+    const r=v.rolle&&v.rolle.get(u); if(!r)return 0;
+    const Z=GF_ZEIG, k=(a,b)=>hsKl((tt-a)/Math.max(1e-6,b-a),0,1);
+    if(r.art==="block"&&r.faellt)return r.s*-1*Z.wirft*k(v.tEnde-0.25,v.tEnde+0.15);
+    if(r.art==="laeufer"&&!r.td)return -Z.liegt*k(r.tK+0.15,v.tEnde);
+    if(r.art==="tackler"&&r.td)return -Z.liegt*0.9*k(r.faelltAb,r.faelltAb+0.45);
+    if(r.art==="tackler"&&!r.td)return -0.5*k(v.tEnde-0.3,v.tEnde);
+    return 0;
+  }
   function gfFigurenSetzen(){
     if(!GF)return;
-    const tt=fsT, v=gfVersuchJetzt(tt);
+    const tt=fsT, v=gfVersuchJetzt(tt), Z=GF_ZEIG;
     for(const team of FSTEAM)for(const u of team){
       const p=gfPos(u,tt);
       u.x=p.x; u.y=p.y;
       const geht=Math.abs(p.vx)+Math.abs(p.vy)>=3;
       const angriffTeam=v&&u.side===v.seite;
       u.vx=geht?p.vx:(angriffTeam?0.5:-0.5); u.vy=geht?p.vy:0;
-      u.vizArt=null; u.vizArtProg=0;
+      u.vizArt=null; u.vizArtProg=0; u.lunge=0;
+      GF_KIPPE.set(u,0);
     }
     if(!v)return;
-    const k0=v.tSnap+0.45, k1=v.tEnde;
-    if(tt>=k0&&tt<=k1+0.2){
-      const pr=hsKl((tt-k0)/(k1+0.2-k0),0,1);
-      for(const e of v.bl){ e.o.vizArt="angriff"; e.o.vizArtProg=pr; e.d.vizArt="angriff"; e.d.vizArtProg=pr; }
-      v.T.vizArt="angriff"; v.T.vizArtProg=hsKl((tt-(v.tEnde-0.7))/0.9,0,1);
+    // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
+    const pv=v.vorher;
+    if(pv&&tt<pv.tFertig+Z.aufstehen)for(const u of [...pv.O,...pv.D]){
+      const w=gfKippWinkel(pv,u,pv.tFertig);
+      if(w)GF_KIPPE.set(u,w*(1-hsKl((tt-pv.tFertig)/Z.aufstehen,0,1)));
     }
-    if(!v.td&&tt>=v.tEnde&&tt<=v.tEnde+0.9){ const cu=v.O[v.c]; cu.vizArt="treffer"; cu.vizArtProg=hsKl((tt-v.tEnde)/0.9,0,1); }
+    if(tt<v.tSnap)return;
+    const blick=(u,rechts)=>{ u.vx=rechts?0.5:-0.5; u.vy=0; };
+    for(const [u,r] of (v.rolle||[])){
+      const angreifer=u.side===v.seite;
+      if(r.art==="block"&&tt>=r.t0&&tt<=r.t1){
+        blick(u,angreifer);
+        if(r.faellt&&tt>=v.tEnde-0.25)gfPose(u,"treffer",hsKl((tt-(v.tEnde-0.25))/0.5,0,1));
+        else gfPose(u,"angriff",((tt-r.t0)/Z.blockTakt)%1);
+      } else if(r.art==="tackler"&&tt>=r.tK-0.35){
+        blick(u,false);
+        if(r.td&&tt>=r.faelltAb)gfPose(u,"treffer",hsKl((tt-r.faelltAb)/0.5,0,1));
+        else gfPose(u,"angriff",hsKl((tt-(r.tK-0.35))/0.6,0,1));
+      } else if(r.art==="laeufer"&&tt>=r.tK){
+        blick(u,true);
+        if(!r.td)gfPose(u,"treffer",hsKl((tt-r.tK)/0.5,0,1));
+        else if(tt>=v.tEnde&&tt<v.tEnde+0.7)gfPose(u,"angriff",hsKl((tt-v.tEnde)/0.7,0,1)); // Touchdown: Ball in die Endzone stossen
+      } else if(r.art==="verfolger"&&!v.td&&tt>=v.tEnde&&tt<=r.t1){
+        blick(u,false); gfPose(u,"angriff",hsKl((tt-v.tEnde)/0.4,0,1));
+      }
+      const w=gfKippWinkel(v,u,Math.min(tt,v.tFertig));
+      if(w)GF_KIPPE.set(u,w);
+    }
   }
   
   // ===================================================================================
@@ -16326,14 +16567,40 @@
     for(const s of GF.serien)if(t<s.ende)return s;
     return GF.serien[GF.serien.length-1];
   }
-  function gfBall(x,y,r){
+  // DER BALL (07.12.): vorher ein gezeichnetes Oval mit r=5,5 (rund 16x9 Leinwand-Pixel, in Fuesshoehe des Laeufers) -- in Chris' Aufnahme
+  // „sehe keinen football?“. Jetzt das PixelLab-Sprite public/sprites/football/ball_football.png (dasselbe wie im Football-Spiel), 1,6-fach,
+  // mit hellem Saum, damit er vor dunklen Figuren steht; getragen in Hueft-/Brusthoehe vor dem Koerper, beim Schnappen fliegt er im Bogen
+  // vom Center zum Laeufer. Ersatz, solange das Bild laedt: das alte Oval, groesser. w = Drehung (Laengsachse), h = Flughoehe (Schatten).
+  function gfBall(x,y,w,h){
     ctx.save();
-    ctx.translate(x,y);
-    ctx.fillStyle="#8b4a1f"; ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle="#f3e6d3"; ctx.lineWidth=Math.max(1,r*0.2);
-    ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.5,0); ctx.stroke();
+    if(h>0.5){ ctx.globalAlpha=0.28; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(x,y+h+2,8,3,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+    ctx.translate(x,y); ctx.rotate(w||0);
+    ctx.shadowColor="rgba(255,248,225,.95)"; ctx.shadowBlur=5;
+    if(fkDa("ball_football")){
+      ctx.imageSmoothingEnabled=false;
+      ctx.rotate(Math.PI/2); // das Sprite steht hochkant (14x16, Naehte laengs): quer legen
+      ctx.drawImage(fkBild.ball_football,-11,-13,22,26);
+    } else {
+      const r=8;
+      ctx.fillStyle="#8b4a1f"; ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0; ctx.strokeStyle="#f3e6d3"; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.5,0); ctx.stroke();
+    }
     ctx.restore();
+  }
+  // Wo der Ball gerade ist: am Boden vor dem Center (vor dem Schnappen), im Flug zum Laeufer, in dessen Arm (dreht mit, wenn er faellt).
+  const GF_FUSS=18, GF_ARM={x:12,y:-27};
+  function gfArm(u){
+    const k=GF_KIPPE.get(u)||0, c=Math.cos(k), s=Math.sin(k);
+    return {x:u.x+GF_ARM.x*c-GF_ARM.y*s, y:u.y+GF_FUSS+GF_ARM.x*s+GF_ARM.y*c, w:k};
+  }
+  function gfBallJetzt(v,tt){
+    const cu=v.O[v.c], von=v.snapVon||{x:v.ballX0,y:H*0.5};
+    if(tt<v.tSnap)return {x:von.x,y:von.y,w:0,h:0};
+    const arm=gfArm(cu), f=(tt-v.tSnap)/GF_ZEIG.snap;
+    if(f<1){ const h=22*Math.sin(Math.PI*f); return {x:von.x+(arm.x-von.x)*f, y:von.y+(arm.y-von.y)*f-h, w:f*Math.PI*2, h}; }
+    return {x:arm.x,y:arm.y,w:arm.w,h:0};
   }
   function gfFeldZeichnen(v){
     const xg=GF_XG(), yp=GF_YPX(), top=H*0.11, bot=H*0.80;
@@ -16366,15 +16633,10 @@
     const tt=fsT, v=gfVersuchJetzt(tt), serie=gfSerieJetzt(tt), R=GF_REGEL, yp=GF_YPX();
     kulisseZeichnen();
     gfFeldZeichnen(v);
-    // Ball und Linie des Schnappens (blau) -- der Ball liegt am Schnappen, folgt dem Laeufer, bleibt am Ende des Laufs liegen.
+    // Ball und Linie des Schnappens (blau).
     let ball=null;
     if(v){
-      const tH=v.tSnap+0.7, cu=v.O[v.c];
-      const yMitte=gfLaneY((v.O.length-1)/2,v.O.length);
-      if(tt<v.tSnap)ball={x:v.ballX0,y:yMitte};
-      else if(tt<tH)ball={x:v.ballX0-yp*0.4,y:yMitte};
-      else if(tt<v.tEnde+0.01)ball={x:cu.x+8,y:cu.y+14};
-      else ball={x:v.ziel.x+6,y:v.ziel.y+14};
+      ball=gfBallJetzt(v,tt);
       ctx.save(); ctx.strokeStyle="rgba(95,179,255,.85)"; ctx.lineWidth=3; ctx.setLineDash([7,5]);
       ctx.beginPath(); ctx.moveTo(v.ballX0,H*0.11); ctx.lineTo(v.ballX0,H*0.80); ctx.stroke(); ctx.restore();
     }
@@ -16385,13 +16647,16 @@
       const imAngriff=v&&u.side===v.seite, laeufer=v&&v.O[v.c]===u&&tt>=v.t0;
       ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
       if(laeufer){ ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=2.5; ctx.globalAlpha=0.95; ctx.beginPath(); ctx.ellipse(u.x,u.y+24,22,8,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
-      ctx.save(); ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
+      // Kippen um die Fuesse (Tackle, zurueckgeworfen, liegen), s. gfKippWinkel.
+      const kw=GF_KIPPE.get(u)||0;
+      ctx.save(); if(kw){ ctx.translate(u.x,u.y+GF_FUSS); ctx.rotate(kw); ctx.translate(-u.x,-u.y-GF_FUSS); }
+      ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
       // Name: Angreifer links der Figur (rechtsbuendig), Verteidiger rechts -- so ueberlappen die Schilder beider Linien nicht.
       const nm=u.n.length>13?u.n.slice(0,12)+"…":u.n;
       hsText((laeufer?"► ":"")+nm,u.x+(imAngriff?-22:22),u.y+20,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",ausrichtung:imAngriff?"right":"left",
         box:laeufer?"rgba(17,24,35,.9)":"rgba(17,24,35,.6)",rand:laeufer?farbe:null,pad:3});
     }
-    if(ball)gfBall(ball.x,ball.y,5.5);
+    if(ball)gfBall(ball.x,ball.y,ball.w,ball.h);
     // Rufe: Raumgewinn nach dem Lauf, Touchdown, Stand.
     if(v&&tt>=v.tEnde&&tt<v.tFertig){
       const rest=v.rem-Math.max(0,v.yard);
@@ -22040,8 +22305,7 @@
   // genau diesem Moment schon zeigt (Abschnitt 3.5: "Wiederholung derselben Zahl, kein
   // Ersatz fuer .scoreline") -- eine einzige Fuellfunktion fuer alle vier Chassis statt
   // vier eigener, weil die zugrundeliegenden Elemente bei allen vieren dieselben sind.
-  // Sichtbar nur waehrend des laufenden Spiels: weder waehrend des Einlaufs (die
-  // #einlauf-Vollflaeche deckt den Bug ohnehin ab) noch nach Spielende.
+  // Ausgeblendet nach Spielende (ausser im Endstand-Nachlauf) und im Pod.
   //
   // Q1-ERWEITERUNG (27.09.): Feldspiel bekommt zusaetzlich eine zweite Zeile unter Score/Uhr
   // (Periode+Restzeit abwaerts, Ballbesitz/PP/SOG, s. feldspielKontextZusatz oben) sowie die
@@ -22090,13 +22354,12 @@
   function aktualisiereBbug(){
     const bug=document.getElementById("bbug");
     if(!bug)return;
-    const einlauf=document.getElementById("einlauf");
     // ENDSTAND-NACHLAUF (2.6): waehrend der 3,5 s zwischen Schlusspfiff und Endstand-Overlay
     // bleibt der Bug mit dem Endstand stehen -- sonst verschwaende der Score im Moment des
     // Pfiffs und der Nachlauf zeigte eine Szene ohne Ergebnis.
     // POD (02.11.): der Bug kennt nur Heim/Gast — im Vier-Team-FFA uebernimmt die Tafel auf der
     // Leinwand (zeichneBfPodTafel) Namen, Stand und Uhr.
-    bug.hidden=!!(einlauf&&!einlauf.hidden)||(!!done&&!endstandNachlauf)||bfPodAktiv();
+    bug.hidden=(!!done&&!endstandNachlauf)||bfPodAktiv();
     if(bahnPodAnzeigeAktiv())bug.hidden=true; // Bahn-Pod: dieselbe Rolle hat zeichneBahnPodTafel
     if(bug.hidden){
       // B2: das Lauf-Band haengt lose neben #bbug (eigenes Overlay-Element, s.o.) und
@@ -22130,7 +22393,7 @@
     };
     const bl=document.getElementById("bbugL"),br=document.getElementById("bbugR"),
       mitte=document.getElementById("bbugMitte");
-    // C2: Wappen vor dem Namen, wie im Einlauf -- bbugWappenHtml() cached das Ergebnis
+    // C2: Wappen vor dem Namen -- bbugWappenHtml() cached das Ergebnis
     // selbst (s. dort), aktualisiereBbug() ruft es trotz des 60x/Sekunde-Takts hier also
     // unbesorgt bei jedem Tick auf.
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1, Zone A): der Teamstand steht in der Einheit des
@@ -26403,7 +26666,7 @@
     // Fehler #1, hier nie geschlossen): vorher immer `OPP.slice(0,n)`, unabhaengig von der
     // tatsaechlich gesetzten Aufstellung. Zeichen fuer Zeichen wie bauFeldspiel.
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===buehneDisc);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(buehneDisc)).slice(0,n);
     const slotFuer=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc)?place[p.n].slot
                           :((slotListe[i%Math.max(1,slotListe.length)]||{}).id||null);
     // NACH SLOT GEORDNET, NICHT NACH KADERLISTE (Chris, 08.11.): `mine`/`gegner` stehen in
@@ -29520,7 +29783,7 @@
           sfx("gewichtheben","uebergabe");
         }
         if(tr.rutscher){
-          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht ihm weg.",false,undefined,"rutscher");
+          feed(seite.side,name+" verliert den Sack auf "+st+" — rutscht weg.",false,undefined,"rutscher");
           sfx("gewichtheben","sack_fall");
         }
         if(tr.pause){
@@ -30961,7 +31224,7 @@
         {id:"st",  kopf:"St", titel:"Startstation und jeder Wechsel (1 = 35 kg/24 m, 2 = 80 kg/16 m, 3 = 115 kg/8 m)", wert:z=>pfad(z)},
         {id:"sack",kopf:"Säcke", titel:"getragene Säcke, anteilig nach Metern (wer übergibt oder ablegt, teilt den Sack)",
           wert:z=>z.sv.saecke?z.sv.saecke:null, fmt:v=>v.toFixed(1).replace(".",",")},
-        {id:"abl", kopf:"Abl%", titel:"Anteil seiner Entscheidungen an der Ablage: ablegen + kurz rasten", wert:z=>anteil(z,"normal")},
+        {id:"abl", kopf:"Abl%", titel:"Anteil der Entscheidungen an der Ablage: ablegen + kurz rasten", wert:z=>anteil(z,"normal")},
         {id:"dur", kopf:"Dur%", titel:"Anteil durchpowern bis zum Silo (frei und erzwungen, wenn kein Abholer da war)", wert:z=>anteil(z,"durch")},
         {id:"dir", kopf:"Dir%", titel:"Anteil Direktübergabe in die Hand", wert:z=>anteil(z,"direkt")},
         {id:"pau", kopf:"Pau", titel:"Zwangspausen", wert:z=>zahl(z.sv.pausen)},
@@ -32559,7 +32822,7 @@
           haenger:" — Gerangel mit "+g,foul:" — Foul an "+g+", Zeitstrafe"}[S.ausgang]||"")
         :({treffer:" — wird von "+g+" weggeschubst und sucht sich einen neuen Ort",
           ausgewichen:" — weicht "+g+" aus und sucht sich einen neuen Ort",abgeprallt:" — hält gegen "+g+" stand",
-          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult ihn, keine Zeit verloren"}[S.ausgang]||"");
+          haenger:" — Gerangel mit "+g,foul:" — "+g+" foult, keine Zeit verloren"}[S.ausgang]||"");
       const ort=r.wechsel==="verdraengt"?u.n+" weicht aus und "
         :r.wechsel==="aussicht"?u.n+" sucht sich einen besseren Ort und "
         :r.reaktion?u.n+" eilt herbei und ":u.n+" ";
@@ -32571,7 +32834,7 @@
     }
     if(erfolg){
       const praefix=r.reaktion?u.n+" eilt herbei und untersucht "
-        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe und untersucht "
+        :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe und untersucht "
         :u.n+" untersucht ";
       return praefix+(ISPY_STUFE_AKK[stufe]||"den Fund")+" ("+artLabel+", Stufe "+stufe+") — "
         +ereignis+"! +"+r.punkte;
@@ -32581,7 +32844,7 @@
     // s. Kommentar bei den Konstanten oben. ISPY_STUFE_AN traegt die Praeposition schon
     // mit ("am Tresor" ist "an dem Tresor", nicht "an" + "dem Tresor" zusammengesetzt).
     const praefix=r.reaktion?u.n+" eilt herbei, scheitert aber "
-      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei seiner eigenen Aufgabe — scheitert "
+      :hinweisOhneFolge?u.n+" hört den Jubel drüben, bleibt aber bei der eigenen Aufgabe — scheitert "
       :u.n+" scheitert ";
     return praefix+(ISPY_STUFE_AN[stufe]||"am Fund")+" ("+artLabel+", Stufe "+stufe+") — "
       +ereignis+"; jetzt (weiter) angebrochen (+15% für den Nächsten). +"+r.punkte;
@@ -37377,124 +37640,218 @@
   }
 
   // ================== ZIEL 10: FECHTEN BEWEGT SICH (stepFechten) ==================
-  // Scorecard-Fund (docs/design/gesamtstand-fertigstellungsgrad-alle-disziplinen-09-10.md,
-  // Fechten-Zeile, 16.09.): Movement 35 %, Assets 55 % — mit Abstand die schwaechsten zwei
-  // Achsen. Seit dem Chassis-Umzug (03.09., docs/design/tennis-fechten-buehne-umsetzung.md)
-  // lief Fechten rein optisch ueber den generischen Buehnen-Duell-Zweig (wie Speed-Schach/
-  // Tennis VOR deren eigener Politur): kein eigenes Buehnenbild, keine eigene Bewegung, keine
-  // Waffen-Requisite in der Hand (s. FECHTEN_HAND-Kommentar oben bei DISZIPLIN_PROP).
-  // `BUEHNE_ART.fechten` traegt das Flag `fechten:true` und buehnenBewegung() den
-  // typeof-gewachten Aufruf schon seit PR 0.3 ("Ziel 10") — diese Funktion ist der Nachzug,
-  // den der Kommentar dort ankuendigt.
+  // NEUFASSUNG 07.12. (Chris live an Spieltag 2: "beim fechten wird sich immernoch nicht getroffen" und "man kann beim
+  // fechten kein ausweichen erkennen, es wird sich nicht physisch getroffen, keine taktik kein vor und zurueckweichen").
+  // Befund der alten Fassung (16.09., Ziel 10): die Fechter standen an En-garde-Linien je 15 % der Bahnlaenge von der Mitte
+  // (Luecke ~290 px), der Ausfall schob die Figur nur 30 px vor und lief erst NACH der Enthuellung an -- die Klinge kam nie
+  // auch nur in die Naehe des Gegners, der "Funke" sass in der leeren Bahnmitte. Der Degen stand in der Grundstellung
+  // 0,55 rad in der Luft. "DOPPELTREFFER" leuchtete, sobald beide Trefferlampen (2,5 s Nachleuchten) zugleich an waren,
+  // also auch bei zwei Treffern in verschiedenen Gaengen.
   //
-  // HARTER VERTRAG WIE BEI stepSchach()/stepCypher() (Kommentar dort woertlich uebernommen):
-  // niemals rr(), niemals u.summe/u.runden/u.aktuell/u.vorteil/u.zweikampf/u.lunge/buehneAkt/
-  // buehneZeiger/done anfassen — nur neue, praesentationale `viz*`-Felder auf `u`.
-  // disziplinProbe()/miss-alle-disziplinen.mjs duerfen diese Funktion mit jedem Frame
-  // mitlaufen lassen, ohne dass sich eine Rangtreue-Zahl bewegt. Rezept/wert()/Erfolgskurve/
-  // rundenN/failAbzug (BUEHNE_ART.fechten) sind in dieser PR nicht angefasst.
+  // NEU: eine Regie je Gefecht, die jeden Gang als Schlagabtausch zeigt. Ein Gang besteht aus zwei Enthuellungen (Heim,
+  // dann Gast; `runden[]` beider Fechter stehen seit bauBuehne() fest). Die Regie schaut in die Warteschlange
+  // (buehneQueue[buehneZeiger], Restzeit buehneAkt bzw. Zwischenstand-Pause) und startet den Ausfall des naechsten
+  // Fechters so, dass die Klingenspitze GENAU im Moment seiner Enthuellung ankommt:
+  //   Treffer           -> Ausfall bis an den Koerper, Treffer-Reaktion (Pose `treffer`, Rueckstoss), Lampe, Funke am Koerper.
+  //   kommt zu spaet    -> knapp: Parade des Gegners mit Klingenkontakt (Funke zwischen den Klingen);
+  //                        sonst je nach Stil des Verteidigers Parade (Geschick+Uebersicht) oder Ausweichen nach hinten (Tempo).
+  //   zweite Aktion     -> Riposte/Gegenangriff des Gasts auf die Heim-Aktion desselben Gangs.
+  //   beide treffen     -> echter Doppeltreffer: beide fallen gleichzeitig aus (bei der Heim-Enthuellung), Banner nur dann.
+  //   nach einem Treffer-> beide weichen zur En-garde-Linie zurueck; der naechste Angriff kommt dann mit langem Ausfall.
+  // Dazwischen Beinarbeit: Abstand suchen, vor und zurueck, Finten (Tempo, Wagnis und Uebersicht des Fechters bestimmen
+  // Schrittweite, Takt und wie weit er die Mitte sucht).
   //
-  // WARUM EINE ECHTE ZUSTANDSMASCHINE, NICHT NUR u.lunge ABLESEN (wie zeichneTennis() es fuer
-  // den Ballwechsel tut): ein Ausfallschritt braucht drei sichtbar unterschiedene Phasen (hin,
-  // zurueck, Grundstellung), eine Parade eine vierte, unabhaengige — die noetig ist, WEIL sie
-  // an ein Ereignis (den Fehlschlag) auf einem ANDEREN Teilnehmer haengt als dem, der gerade
-  // enthuellt wurde (dem Angreifer). Dafuer gibt es kein bestehendes viz*-Feld, deshalb der
-  // eigene, u.aktuell-getriebene Zustandsautomat wie bei stepSchach()/stepCypher().
-  //
-  // ZUSTAENDE (u.vizFechtPhase): "engarde" (Grundstellung, Default/nach Rueckkehr), "ausfall"
-  // (der Angreifer stoesst nach vorn), "erholung" (derselbe Angreifer geht zurueck in die
-  // Grundstellung), "parade" (der GEGNER weicht/pariert bei einem Fehlschlag des Angreifers,
-  // s. Auftrag Punkt 1). u.vizFunkeT ist unabhaengig davon ein reiner Anzeige-Timer fuer den
-  // Klingenkontakt-Effekt bei einem Treffer (auf BEIDEN Beteiligten gesetzt, s.
-  // zeichneFechten()).
-  //
-  // ANTI-FREEZE (M1, dasselbe wiederkehrende Risikomuster wie in der Scorecard unter
-  // "eingefrorene Sprite-Animation" beschrieben): u.vizFechtBounceT laeuft IMMER, auch
-  // ausserhalb von Ausfall/Parade — ein sehr kleiner, dauerhafter Grundstellungs-Wipper
-  // (zeichneFechten() liest ihn als vizFechtBob), damit ein wartender Fechter nie als
-  // Standbild einfriert, selbst wenn gerade kein Treffer/Fehlschlag enthuellt wird.
-  const FECHT_AUSFALL_T=0.22, FECHT_ERHOL_T=0.24, FECHT_PARADE_T=0.28, FECHT_FUNKE_T=0.24;
-  const FECHT_AUSFALL_PX=30, FECHT_PARADE_PX=11;
-  // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1): 2,5 s
-  // Nachleuchten, genau das "Nachleuchten"-Prinzip aus Abschnitt 2.4 des Dokuments (ein
-  // Ereignis von 0,5 s hinterlaesst eine Spur, die laenger stehen bleibt als das Ereignis
-  // selbst).
-  const FECHT_LAMPE_T=2.5;
-  function stepFechten(dt,art){
-    if(!TEILNEHMER.length)return;
-    // ERKENNUNG "FRISCH ENTHUELLT" (Vorbild schachUhrWert()/vizSchachHalb-Vergleich bei
-    // stepSchach oben): u.vizFechtAktuell haelt fest, welchen Durchgang diese Funktion fuer
-    // `u` zuletzt gesehen hat. Anders als bei Speed-Schach (ein einzelnes Fokus-Brett) laeuft
-    // Fechten OHNE Spotlight — alle Bretter gleichzeitig, wie bei Tennis — deshalb hier eine
-    // Schleife ueber ALLE Teilnehmer statt nur ueber ein Brettpaar.
-    for(const u of TEILNEHMER){
-      if(u.brett==null)continue; // Sicherheitsnetz, sollte bei art.duell nie greifen.
-      if(u.vizFechtAktuell==null)u.vizFechtAktuell=-1;
-      if(u.aktuell>=0 && u.aktuell!==u.vizFechtAktuell){
-        u.vizFechtAktuell=u.aktuell;
-        u.vizFechtPhase="ausfall"; u.vizFechtT=0;
-        const r=u.runden[u.aktuell];
-        // F-B1 -- TREFFERLAMPE (s. FECHT_LAMPE_T-Kommentar oben): leuchtet auf der Seite
-        // dieses Fechters, unabhaengig vom Gegner (der eigene Erfolg zaehlt, auch wenn der
-        // Gegner denselben Gang ebenfalls trifft -- Doppeltreffer, Dokument-Tabelle
-        // Abschnitt 5: beide Lampen leuchten dann unabhaengig voneinander, eine je Seite).
-        if(r&&r.ereignis===art.erfolgWort)u.vizLampeT=FECHT_LAMPE_T;
-        const gegner=TEILNEHMER.find(x=>x.brett===u.brett&&x.side!==u.side);
-        if(gegner){
-          if(r&&r.ereignis===art.erfolgWort){
-            // TREFFER: Klingenkontakt-Funke auf BEIDEN Fechtern dieses Brettes
-            // (zeichneFechten() zeichnet ihn einmal am Beruehrungspunkt, s. dort) — der Gegner
-            // bleibt sonst in seiner aktuellen Phase (kein Ausweich-Sonderfall bei einem
-            // Treffer, nur bei einem Fehlschlag, s. Auftrag Punkt 1).
-            u.vizFunkeT=FECHT_FUNKE_T; gegner.vizFunkeT=FECHT_FUNKE_T;
-            sfx("fechten","klingen"); sfx("fechten","treffer");
-          } else {
-            // FEHLSCHLAG: der Gegner pariert/weicht aus — eigener Zustand auf dem GEGNER,
-            // nicht auf dem Angreifer (der bleibt im Ausfall, s. Auftrag Punkt 1: "ein
-            // Parade-Ausweichen bei Fehlschlag" ist eine Reaktion des Verteidigers).
-            gegner.vizFechtPhase="parade"; gegner.vizFechtT=0;
-            sfx("fechten","klingen"); sfx("fechten","halt");
-          }
-        }
-      }
+  // HARTER VERTRAG (unveraendert): niemals rr(), niemals u.summe/u.runden/u.aktuell/u.vorteil/u.lunge/u.treffer/
+  // buehneAkt/buehneZeiger/buehneQueue/done schreiben -- nur lesen. ALLER neue Zustand liegt in WeakMaps (FECHT_ZUSTAND je
+  // Fechter, FECHT_SICHT je Fechter als Zeichen-Sicht), nichts davon am Teilnehmer-Objekt. Gezeichnet wird eine Sicht
+  // `Object.create(u)` mit eigenen Anzeige-Feldern (vizArt/vizArtProg/vizAniPhase/lunge/vizFechtPhase), damit der
+  // Teilnehmer selbst unberuehrt bleibt. Die Uhr ist die Simulationsuhr (dt), keine Zeitlupe.
+  const FECHT_ANTIZIP_T=0.2;   // Ausfall: so lange vor der Enthuellung startet er (Spitze kommt bei der Enthuellung an)
+  const FECHT_HALTE_T=0.1, FECHT_ERHOL_T=0.2, FECHT_TREFFER_T=0.35, FECHT_PARADE_T=0.3, FECHT_FUNKE_T=0.24;
+  const FECHT_LAMPE_T=2.5, FECHT_DOPPEL_T=0.6;   // Doppeltreffer-Banner ~1 s Wanduhr (Dehnung 1,62), endet vor dem naechsten Gang
+  // Masse in "Einheiten" = Pixel bei Figurgroesse 1 (die grosse Bahn zeichnet mit sk=1,45). Reichweite aus Degen-Requisite:
+  // Hand (FECHTEN_HAND, ~8,5 vor der Figurmitte) + Klinge im Ausfall (30*1,16=34,8) = ~43 je Groessenfaktor.
+  const FECHT_REICH=43, FECHT_KOERPER=12, FECHT_KLINGE_PARADE=17, FECHT_AUSFALL_U=34;
+  let fechtGardeU=69;          // Abstand Bahnmitte -> En-garde-Linie in Einheiten (zeichneFechten() setzt ihn, s. dort)
+  const FECHT_ZUSTAND=new WeakMap();  // Teilnehmer -> Anzeige-Zustand (Beinarbeit, Aktion, Reaktion, Lampe)
+  const FECHT_SICHT=new WeakMap();    // Teilnehmer -> Object.create(u) zum Zeichnen
+  let fechtUhr=0;                     // reine Anzeige-Uhr (Summe der dt dieser Funktion)
+  const fechtZ=(u)=>{
+    let z=FECHT_ZUSTAND.get(u);
+    if(!z){
+      const a=u.attr||{};
+      const tempo=Math.max(0,Math.min(100,a.speed??50)), wag=Math.max(0,Math.min(100,u.WAGNIS??50));
+      const sicht=Math.max(0,Math.min(100,((a.awareness??50)+(a.dexterity??50))/2));
+      z={f:0,lauf:0,laufV:0,akt:null,reakt:null,lampeT:0,funkeT:0,doppelT:0,gezeigt:-1,ueberspringe:-1,vorTreffer:-1,
+        zurueck:false,funkeArt:null,gesehen:u.aktuell,tempo,wag,sicht,phase:(u.id*1.7)%6.283};
+      FECHT_ZUSTAND.set(u,z);
     }
-    // PHASEN-UHREN. Getrennt von der Erkennungs-Schleife oben, damit ein FRISCH auf
-    // "ausfall"/"parade" gesetzter Teilnehmer in DEMSELBEN Frame schon eine (winzige)
-    // Fortschrittszahl bekommt statt einen Frame lang bei 0 zu haengen — dieselbe Reihenfolge
-    // wie bei stepKuer/stepCypher (erst Ereignis erkennen, danach alle Uhren einmal
-    // weiterlaufen lassen).
-    for(const u of TEILNEHMER){
-      if(u.brett==null)continue;
-      if(u.vizFunkeT>0)u.vizFunkeT=Math.max(0,u.vizFunkeT-dt);
-      if(u.vizLampeT>0)u.vizLampeT=Math.max(0,u.vizLampeT-dt);
-      const phase=u.vizFechtPhase;
-      if(phase==="ausfall"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_AUSFALL_T){ u.vizFechtPhase="erholung"; u.vizFechtT=0; }
-      } else if(phase==="erholung"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_ERHOL_T){ u.vizFechtPhase="engarde"; u.vizFechtT=0; }
-      } else if(phase==="parade"){
-        u.vizFechtT=(u.vizFechtT||0)+dt;
-        if(u.vizFechtT>=FECHT_PARADE_T){ u.vizFechtPhase="engarde"; u.vizFechtT=0; }
-      }
-      // GRUNDSTELLUNGS-WIPPER (M1, Anti-Freeze) — laeuft immer, unabhaengig von der Phase
-      // oben; `+u.id` phasenverschiebt jedes Brett gegen die anderen, damit nicht alle
-      // Fechter im Gleichtakt wippen.
-      u.vizFechtBounceT=(u.vizFechtBounceT||0)+dt;
-      u.vizFechtBob=Math.sin(u.vizFechtBounceT*6.2+u.id)*1.4;
+    return z;
+  };
+  const fechtGF=(u)=>(typeof groesseFaktor==="function"?groesseFaktor(u.groesse):1);
+  const fechtReich=(u)=>FECHT_REICH*fechtGF(u);
+  const fechtEase=(p)=>{ const q=Math.max(0,Math.min(1,p)); return 1-(1-q)*(1-q); };
+  // Naechste Enthuellung dieses Gefechts: wer, und in wie vielen Sim-Sekunden (inkl. Zwischenstand-Pause). Nur lesen.
+  function fechtNaechste(a,b){
+    if(typeof buehneQueue==="undefined"||!buehneQueue||buehneZeiger>=buehneQueue.length)return null;
+    const n=buehneQueue[buehneZeiger];
+    if(n!==a&&n!==b)return null;
+    let rest=Math.max(buehneAkt,buehneBlockPauseBis-buehneT);
+    if(buehneBlockGrenzen&&buehneBlockGrenzen.has(buehneZeiger)&&buehneBlockPauseGedient!==buehneZeiger)rest+=BUEHNE_BLOCK_PAUSE;
+    return {n,rest};
+  }
+  function fechtAktionStarten(art,n,g,rest){
+    const gegner=n===g.a?g.b:g.a;
+    const zn=fechtZ(n), zg=fechtZ(gegner);
+    const gang=n.aktuell+1;
+    zn.gezeigt=gang;
+    zn.doppelT=0; zg.doppelT=0;                // neue Aktion: ein altes Doppeltreffer-Banner verschwindet sofort
+    if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
+    const r=n.runden[gang]; if(!r)return;
+    const erfolg=r.ereignis===art.erfolgWort;
+    const rg=gegner.runden[gang];
+    const doppel=erfolg&&gegner.aktuell<gang&&!!rg&&rg.ereignis===art.erfolgWort;
+    // Abwehr bei "kommt zu spaet": knapp -> Parade mit Klingenkontakt; sonst Stil des Verteidigers.
+    const abwehr=erfolg?null:((r.knapp||zg.sicht>=zg.tempo)?"parade":"ausweichen");
+    const t0=fechtUhr, tTreff=fechtUhr+Math.max(0.05,rest);
+    zn.akt={t0,tTreff,gang,erfolg,abwehr,doppel,gegner,gapStart:null,beruehrt:false};
+    zn.zurueck=false; zg.zurueck=false;
+    if(doppel){
+      zg.akt={t0,tTreff,gang,erfolg:true,abwehr:null,doppel:true,gegner:n,gapStart:null,beruehrt:false};
+      zg.ueberspringe=gang;
+    } else if(abwehr==="ausweichen"){
+      zg.reakt={typ:"ausweichen",t0:tTreff-0.12};
     }
   }
-  // Vorschub in Pixeln Richtung Gegner (positiv) bzw. von ihm weg (negativ), aus dem
-  // aktuellen u.vizFechtPhase/u.vizFechtT — reine Ableitung, kein weiterer Zustand. Von
-  // zeichneFechten() gelesen, direkt neben der Zustandsmaschine platziert, deren Felder sie
-  // liest.
-  function fechtVersatz(u){
-    const t=u.vizFechtT||0;
-    if(u.vizFechtPhase==="ausfall")return FECHT_AUSFALL_PX*Math.min(1,t/FECHT_AUSFALL_T);
-    if(u.vizFechtPhase==="erholung")return FECHT_AUSFALL_PX*Math.max(0,1-t/FECHT_ERHOL_T);
-    if(u.vizFechtPhase==="parade")return -FECHT_PARADE_PX*Math.sin(Math.PI*Math.min(1,t/FECHT_PARADE_T));
-    return 0;
+  function stepFechten(dt,art){
+    if(!TEILNEHMER.length)return;
+    fechtUhr+=dt;
+    const bretter=Math.max(1,...TEILNEHMER.map(u=>(u.brett??0)+1));
+    for(let i=0;i<bretter;i++){
+      const a=TEILNEHMER.find(u=>u.side===0&&u.brett===i), b=TEILNEHMER.find(u=>u.side===1&&u.brett===i);
+      if(!a||!b)continue;
+      const za=fechtZ(a), zb=fechtZ(b), g={a,b};
+      // 1) Vorausschau: der naechste Fechter dieses Gefechts beginnt seinen Ausfall FECHT_ANTIZIP_T vor der Enthuellung.
+      const nx=fechtNaechste(a,b);
+      if(nx&&nx.rest<=FECHT_ANTIZIP_T&&fechtZ(nx.n).gezeigt<nx.n.aktuell+1&&nx.n.aktuell+1<nx.n.runden.length)
+        fechtAktionStarten(art,nx.n,g,nx.rest);
+      // 2) Enthuellungen nachfassen: Mensur-Treffer (Grenze ueberschritten) zuenden die Lampe bei der Enthuellung;
+      //    ein Treffer ohne gezeigten Ausfall (z. B. Seite im Spiel neu geladen) ebenso.
+      for(const [u,z] of [[a,za],[b,zb]]){
+        if(z.gesehen!==u.aktuell){
+          z.gesehen=u.aktuell;
+          const r=u.runden[u.aktuell];
+          if(r&&(r.mensurTreffer||(r.ereignis===art.erfolgWort&&z.gezeigt<u.aktuell)))z.lampeT=FECHT_LAMPE_T;
+          if(z.gezeigt<u.aktuell)z.gezeigt=u.aktuell;
+        }
+      }
+      // 3) Aktionen und Reaktionen weiterschalten.
+      const gap=()=>2*fechtGardeU-za.f-zb.f;
+      for(const [u,z,zo] of [[a,za,zb],[b,zb,za]]){
+        const ak=z.akt; if(!ak)continue;
+        if(ak.gapStart==null)ak.gapStart=gap();
+        if(!ak.beruehrt&&fechtUhr>=ak.tTreff){
+          ak.beruehrt=true;
+          if(ak.erfolg){
+            z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
+            zo.reakt={typ:"treffer",t0:fechtUhr};
+            if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
+            sfx("fechten","klingen"); sfx("fechten","treffer");
+          } else if(ak.abwehr==="parade"){
+            zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
+            sfx("fechten","klingen"); sfx("fechten","halt");
+          } else {
+            sfx("fechten","halt");
+          }
+        }
+        if(ak.beruehrt&&fechtUhr>=ak.tTreff+FECHT_HALTE_T+FECHT_ERHOL_T){
+          if(ak.erfolg){ z.zurueck=true; zo.zurueck=true; }
+          z.akt=null;
+        }
+      }
+      for(const z of [za,zb]){
+        if(z.lampeT>0)z.lampeT=Math.max(0,z.lampeT-dt);
+        if(z.funkeT>0)z.funkeT=Math.max(0,z.funkeT-dt);
+        if(z.doppelT>0)z.doppelT=Math.max(0,z.doppelT-dt);
+        if(z.reakt){
+          const lang=z.reakt.typ==="treffer"?FECHT_TREFFER_T:z.reakt.typ==="parade"?FECHT_PARADE_T:0.4;
+          if(fechtUhr-z.reakt.t0>lang)z.reakt=null;
+        }
+      }
+      // 4) Beinarbeit: Ziel-Abstand je Lage, Finten-Wippen, begrenzte Schrittgeschwindigkeit (Tempo des Fechters).
+      const fertigA=a.aktuell+1>=art.rundenN, fertigB=b.aktuell+1>=art.rundenN;
+      const gefechtAus=fertigA&&fertigB&&!za.akt&&!zb.akt;
+      const laufend=typeof duellLaufendesBrett==="function"?duellLaufendesBrett():null;
+      const laeuft=!!nx||!!za.akt||!!zb.akt||(laufend===i&&a.aktuell>=0);
+      const nahGap=Math.max(fechtReich(a)+FECHT_KOERPER*fechtGF(b),fechtReich(b)+FECHT_KOERPER*fechtGF(a))+FECHT_AUSFALL_U;
+      const vorRaum=Math.max(0,2*fechtGardeU-nahGap);
+      const gleich=nx&&nx.rest<=0.6;                         // gleich wird angegriffen: auf Ausfall-Distanz gehen
+      for(const [u,z,zo] of [[a,za,zb],[b,zb,za]]){
+        const anteil=(0.6+z.wag/100)/((0.6+z.wag/100)+(0.6+zo.wag/100));
+        let ziel=0;
+        if(laeuft&&!gefechtAus){
+          // Nach einem Treffer zurueck zur Linie, bis die naechste Aktion anlaeuft (dann langer Ausfall aus der Distanz).
+          ziel=z.zurueck?0:vorRaum*anteil*(gleich||z.akt||zo.akt?1:0.55);
+          // Finte/Abstand suchen: wippt vor und zurueck, aber nicht waehrend der eigenen Aktion.
+          if(!z.akt){
+            const amp=(3+z.tempo/22)*(zo.akt?0.4:1);
+            ziel+=amp*Math.sin(fechtUhr*(4.2+z.tempo/30)+z.phase)+amp*0.5*Math.sin(fechtUhr*9.1+z.phase*2);
+          }
+        }
+        if(z.reakt&&z.reakt.typ==="ausweichen")ziel=Math.min(ziel,z.f)-22;   // Satz nach hinten
+        ziel=Math.max(-fechtGardeU*0.35,Math.min(fechtGardeU*0.95,ziel));
+        const vMax=(z.reakt&&z.reakt.typ==="ausweichen")?220:(120+1.3*z.tempo);
+        const d=ziel-z.f, schritt=Math.sign(d)*Math.min(Math.abs(d),vMax*dt, Math.abs(d)*Math.min(1,dt*14));
+        z.f+=schritt;
+        z.laufV=dt>0?schritt/dt:0;
+        z.lauf+=schritt/24;
+      }
+    }
+  }
+  // Ausfall-Weg (Einheiten, Richtung Gegner) und Pose eines Fechters aus seiner Aktion -- reine Ableitung.
+  function fechtAusfall(u,z,gapJetzt){
+    const ak=z.akt; if(!ak)return {l:0,prog:null,phase:null};
+    const reichGap=ak.erfolg?fechtReich(u)+FECHT_KOERPER*fechtGF(ak.gegner)*(ak.doppel?0.4:0.8)
+      :ak.abwehr==="parade"?fechtReich(u)+FECHT_KLINGE_PARADE*fechtGF(ak.gegner):fechtReich(u)+FECHT_KOERPER*fechtGF(ak.gegner);
+    // Treffer/Parade: der Weg folgt dem aktuellen Abstand (Spitze trifft genau); Ausweichen: Weg aus dem Startabstand,
+    // der Verteidiger springt waehrenddessen zurueck -- die Spitze geht ins Leere.
+    const basisGap=ak.erfolg||ak.abwehr==="parade"?gapJetzt:(ak.gapStart??gapJetzt);
+    // Doppeltreffer: beide fallen aus, jeder deckt die Haelfte des Weges.
+    const voll=Math.max(6,ak.doppel?(gapJetzt-reichGap)/2:basisGap-reichGap);
+    const T=Math.max(0.05,ak.tTreff-ak.t0);
+    const s=fechtUhr-ak.t0;
+    if(s<T){ const p=s/T; return {l:voll*fechtEase(p),prog:0.72*p,phase:p>0.25?"ausfall":"engarde"}; }
+    const nach=s-T;
+    if(nach<FECHT_HALTE_T)return {l:voll,prog:0.72+0.13*(nach/FECHT_HALTE_T),phase:"ausfall"};
+    const q=Math.min(1,(nach-FECHT_HALTE_T)/FECHT_ERHOL_T);
+    return {l:voll*(1-fechtEase(q)),prog:0.85+0.15*q,phase:q<0.5?"ausfall":"engarde"};
+  }
+  // Aktiv fuer die Nahansicht-Regie (duellFokusWaehlen): Aktion oder Reaktion laeuft.
+  const fechtAktiv=(u)=>{ const z=FECHT_ZUSTAND.get(u); return !!z&&(!!z.akt||!!z.reakt||z.funkeT>0); };
+  // Gezeigter Trefferstand: der gebuchte plus ein schon gezeigter, noch nicht enthuellter Doppeltreffer des Gasts.
+  const fechtTrefferGezeigt=(u)=>{ const z=FECHT_ZUSTAND.get(u); return (u.treffer||0)+((z&&z.vorTreffer===u.aktuell+1)?1:0); };
+  // Zeichen-Sicht: Object.create(u) mit eigenen Anzeige-Feldern; u selbst bekommt kein neues Feld.
+  function fechtSicht(u,z,aus,pixel){
+    let s=FECHT_SICHT.get(u);
+    if(!s){ s=Object.create(u); FECHT_SICHT.set(u,s); }
+    s.vx=0; s.vy=0; s.vizArt=null; s.vizArtProg=0; s.lunge=0; s.vizFechtPhase="engarde";
+    const re=z.reakt, seit=re?fechtUhr-re.t0:0;
+    if(aus.prog!=null){
+      s.vizArt="angriff"; s.vizArtProg=Math.min(0.999,aus.prog); s.vizFechtPhase=aus.phase||"engarde";
+      s.lunge=0.2*(1-Math.min(0.999,aus.prog));
+    } else if(re&&re.typ==="treffer"){
+      s.vizArt="treffer"; s.vizArtProg=Math.min(0.999,seit/FECHT_TREFFER_T); s.vizFechtPhase="getroffen";
+    } else if(re&&re.typ==="parade"){
+      s.vizFechtPhase="parade";
+    }
+    const bewegt=Math.abs(z.laufV)>18;
+    if(!s.vizArt){
+      if(pixel){ s.vizAniPhase=bewegt?z.lauf:null; }
+      else s.vizAniPhase=z.lauf;      // Rueckfall-Figur: Laufbild nur, wenn sie wirklich geht (sonst steht das Bild)
+      if(re&&re.typ==="parade")s.vizAniPhase=pixel?null:z.lauf;
+    } else s.vizAniPhase=null;
+    if(s.vizArt==="treffer"&&!pixel){ s.vizArt=null; }
+    return s;
   }
 
   // FECHTEN-VARIANTE (Dokument Abschnitt 3, Q1): eine Treffer-Treppe statt einer Vorteils-
@@ -37556,8 +37913,8 @@
   // Paaren, s. Kommentar bei "WER NICHT LAEUFT, WIRD KLEIN..." weiter unten), damit sich die
   // Bahnen bei jeSeite:6 nicht ueberlappen.
   //
-  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH stepFechten()s viz*-Felder (vizFechtPhase/
-  // vizFechtT ueber fechtVersatz(), vizFechtBob, vizFunkeT) — kein neuer buehnenBewegung()-
+  // BEWEGUNG UND FUNKEN LESEN AUSSCHLIESSLICH die Regie von stepFechten() (FECHT_ZUSTAND, seit 07.12.;
+  // vorher viz*-Felder am Teilnehmer) — kein neuer buehnenBewegung()-
   // Zweig hier, kein rr()-Aufruf.
   function zeichneFechten(art){
     if(!TEILNEHMER.length)return;
@@ -37568,13 +37925,17 @@
     // Treffers ist noch sichtbar — alles ausser der ruhenden En-garde-Stellung. Fuettert
     // duellFokusWaehlen()s aktivFn (s. Kommentar dort): ein Ausfallschritt ist kurz genug,
     // dass die reine 3s-Uhr ihn oft verpassen wuerde.
-    const fechtenAktiv=(u)=>(u.vizFechtPhase&&u.vizFechtPhase!=="engarde")||((u.vizFunkeT||0)>0);
-    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtenAktiv);
+    // 07.12.: liest die Regie (FECHT_ZUSTAND), nicht mehr u.vizFechtPhase.
+    fechtenFokus=duellFokusWaehlen(fechtenFokus,bretter,paar,art.rundenN,fechtAktiv);
     const xL=140, xR=W-140, mitte=(xL+xR)/2, bahnLen=xR-xL;
     // En-garde-Abstand ~15% der Bahnlaenge vom Zentrum je Seite — das FIE-Regelwerk setzt die
     // En-garde-Linien 2 m von der Mitte auf einer 14 m langen Bahn (~14%), hier aufgerundet
     // fuer sichtbaren Abstand zwischen den Sprites.
-    const gardeAbstand=bahnLen*0.15;
+    // 07.12.: 15 % liessen ~290 px zwischen den Fechtern -- bei Figuren von ~90 px (~1,8 m, also ~50 px je Meter) sind
+    // das fast 6 m statt der 4 m des FIE-Regelwerks. 10,5 % der Bahnlaenge (~100 px je Seite) sind die 2 m im Massstab der
+    // Figuren; von dort aus erreicht ein Ausfall nach einem Schritt vor den Gegner (s. Regie oben).
+    const gardeAbstand=bahnLen*0.105;
+    fechtGardeU=gardeAbstand/1.45;
     // TAUZIEH-VERSATZ (s. buehneTauziehVersatz()-Kommentar oben): hoechstens 30 % des
     // En-garde-Abstands. Selbst im Extremfall (voller Versatz UND volle gleichzeitige
     // Ausfallschritt-Auslenkung, FECHT_AUSFALL_PX=30) bleibt jeder Fechter auf seiner
@@ -37609,7 +37970,7 @@
       // EIN MASS (0b): Treffergleichstand = "½" ohne Teamfarbe statt eines verdeckten Prioritaets-Siegers.
       if(brettFertig)return pa.gefechtRemis?{fertig:true,text:"½",farbVar:null,fokus:i===fechtenFokus}
         :{fertig:true,text:"✓",farbVar:pa.gefechtSieg?"--home":"--away",fokus:i===fechtenFokus};
-      return {fertig:false,text:(pa.treffer||0)+":"+(pb.treffer||0),farbVar:null,fokus:i===fechtenFokus};
+      return {fertig:false,text:fechtTrefferGezeigt(pa)+":"+fechtTrefferGezeigt(pb),farbVar:null,fokus:i===fechtenFokus};
     });
     zeichneMannschaftsLeiste(W/2,H*0.145,Math.min(W-40,bretter*50),leisteBoxen);
 
@@ -37638,7 +37999,7 @@
         [xL,xR].forEach(gx=>{ ctx.beginPath(); ctx.moveTo(gx,laneY-halbH); ctx.lineTo(gx,laneY+halbH); ctx.stroke(); });
         ctx.lineWidth=1;
         // F-B1 -- TREFFERLAMPEN (Broadcast-Optik-Dokument 27-09, Abschnitt 5, Prioritaet 1):
-        // liest ausschliesslich a.vizLampeT/b.vizLampeT (stepFechten() setzt sie beim frisch
+        // liest ausschliesslich die Lampen-Uhr der Regie (seit 07.12. FECHT_ZUSTAND; stepFechten() setzt sie beim
         // enthuellten Erfolg, 2,5 s Nachleuchten), zeichnet nur. ECHTE FARBEN (Q4/offene
         // Frage 1, Voreinstellung Chris): rot links (Heim steht immer links), gruen rechts --
         // unabhaengig von --home/--away, weil die Lampe an einem festen Bahnende haengt, nie
@@ -37648,12 +38009,15 @@
         const lampY=laneY-halbH-14;
         const lampeAn=(t)=>(t||0)>0;
         ctx.beginPath(); ctx.arc(xL+14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(a.vizLampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
+        const zA=fechtZ(a), zB=fechtZ(b);
+        ctx.fillStyle=lampeAn(zA.lampeT)?"#e0463c":"rgba(224,70,60,.16)"; ctx.fill();
         ctx.strokeStyle="rgba(230,232,240,.4)"; ctx.lineWidth=1; ctx.stroke();
         ctx.beginPath(); ctx.arc(xR-14,lampY,6,0,Math.PI*2);
-        ctx.fillStyle=lampeAn(b.vizLampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
+        ctx.fillStyle=lampeAn(zB.lampeT)?"#3fb56a":"rgba(63,181,106,.16)"; ctx.fill();
         ctx.stroke();
-        if(lampeAn(a.vizLampeT)&&lampeAn(b.vizLampeT)){
+        // 07.12.: nur bei einem ECHTEN Doppeltreffer (beide treffen im selben Gang, Regie setzt doppelT), nicht mehr,
+        // sobald beide Lampen aus verschiedenen Gaengen noch nachleuchten.
+        if(zA.doppelT>0||zB.doppelT>0){
           ctx.font="800 12px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#f2d75a";
           ctx.lineWidth=3; ctx.strokeStyle="rgba(8,10,14,.85)"; ctx.textAlign="center";
           ctx.strokeText("DOPPELTREFFER",cx,laneY-halbH-30); ctx.fillText("DOPPELTREFFER",cx,laneY-halbH-30);
@@ -37666,16 +38030,26 @@
       // nach rechts, von a weg (zurueckweichen), weil b schon rechts von a steht.
       const tDiff=(a.treffer||0)-(b.treffer||0);
       const zug=buehneTauziehVersatz(tDiff,5,vorteilVersatzPx);
-      // FECHTER-POSITIONEN: Grundstand +/- fechtVersatz() (Ausfall/Parade) +/- Tauzieh-Versatz,
-      // plus der Grundstellungs-Wipper aus stepFechten() fuer den y-Versatz. Mini-Bahnen
-      // (gross===false) lassen Ausfall/Tauzieh-Versatz weg (dxA/dxB/zug*0) — bei sk=0.42 wuerde
-      // der volle Ausschlag Nachbar-Chips beruehren, und die Bewegung ist ohnehin kaum zu
-      // erkennen, solange das Gefecht nicht im Fokus steht.
-      const dxA=gross?fechtVersatz(a):0, dxB=gross?fechtVersatz(b):0, zugEff=gross?zug:0;
-      const ax=baseX0+dxA+zugEff, ay=laneY+(gross?(a.vizFechtBob||0):0);
-      const bx=baseX1-dxB+zugEff, by=laneY+(gross?(b.vizFechtBob||0):0);
+      // FECHTER-POSITIONEN: Grundstand + Regie (Beinarbeit/Ausfall/Rueckstoss, s. unten) +/- Tauzieh-Versatz,
+      // plus ein leichtes Wippen fuer den y-Versatz. Mini-Bahnen (gross===false) lassen den Tauzieh-Versatz weg (zug*0).
+      // 07.12.: Positionen aus der Regie (Beinarbeit f + Ausfall l + Rueckstoss beim Treffer), in Einheiten; k rechnet
+      // Einheiten in Pixel dieser Bahn um (gross: k = sk = 1,45; Mini-Bahn: k = miniCw/fechtGardeU). Auch die Mini-Bahnen
+      // zeigen damit dieselbe Beinarbeit, nur kleiner (begrenzt auf 85 % ihres Abstands, damit sich nichts kreuzt).
+      const zA=fechtZ(a), zB=fechtZ(b);
+      const k=cw/fechtGardeU, gapU=2*fechtGardeU-zA.f-zB.f;
+      const ausA=fechtAusfall(a,zA,gapU), ausB=fechtAusfall(b,zB,gapU);
+      const rueck=(z)=>(z.reakt&&z.reakt.typ==="treffer")?-7*Math.sin(Math.PI*Math.min(1,(fechtUhr-z.reakt.t0)/FECHT_TREFFER_T)):0;
+      let vorA=(zA.f+ausA.l+rueck(zA))*k, vorB=(zB.f+ausB.l+rueck(zB))*k;
+      if(!gross){ const lim=cw*0.85; vorA=Math.min(vorA,lim); vorB=Math.min(vorB,lim); }
+      const zugEff=gross?zug:0;
+      // Anti-Freeze: leichtes Wippen in der Grundstellung (wie zuvor vizFechtBob, jetzt aus der Regie-Uhr).
+      const wipp=(u)=>gross?Math.sin(fechtUhr*6.2+u.id)*1.4:0;
+      const ax=baseX0+vorA+zugEff, ay=laneY+wipp(a);
+      const bx=baseX1-vorB+zugEff, by=laneY+wipp(b);
+      const pixA=!!pixelFigurBereit(a.n), pixB=!!pixelFigurBereit(b.n);
+      const sichtA=fechtSicht(a,zA,ausA,pixA), sichtB=fechtSicht(b,zB,ausB,pixB);
       posMap.set(a.id,{x:ax,y:ay}); posMap.set(b.id,{x:bx,y:by});
-      [[a,ax,ay,"--home"],[b,bx,by,"--away"]].forEach(([u,px,py,farbVar])=>{
+      [[a,ax,ay,"--home",sichtA],[b,bx,by,"--away",sichtB]].forEach(([u,px,py,farbVar,sicht])=>{
         const c=css(farbVar);
         // KOPF-KACHEL-KOLLISION BEI VOLLBILD-KREATUREN (Review-Fund, 30.09., zu Punkt 23):
         // die Spielerkachel (zeichneSpielerKachel() unten, fest bei py-70, Radius 11 ->
@@ -37711,7 +38085,8 @@
         ctx.globalAlpha=1;
         // `true` schaltet den istFechten()-Requisitenblock in zeichneSprite() frei (Degen an
         // der Hand statt des alten Schwert-Overlays, s. FECHTEN_HAND-Kommentar oben).
-        zeichneSprite(ctx,u,px,py,true);
+        // 07.12.: gezeichnet wird die Sicht (Object.create(u)) mit den Posen der Regie: angriff/treffer/walk.
+        zeichneSprite(ctx,sicht,px,py,true);
         ctx.restore();
         // NAMEN NUR AM FOKUS-GEFECHT — bei den engen Mini-Bahnen (miniCw=22) wuerden zwei
         // Namenszuege nebeneinander kollidieren; die kombinierte "Bahn X · Treffer"-Zeile
@@ -37756,9 +38131,9 @@
         const prioA=beideFertig&&a.gefechtGleichstand&&a.prioritaet;
         const prioB=beideFertig&&b.gefechtGleichstand&&b.prioritaet;
         const tafelY=laneY-halbH-14;
-        const segA=(prioA?"[P] ":"")+(a.treffer||0);
+        const segA=(prioA?"[P] ":"")+fechtTrefferGezeigt(a);
         const segMid="  ·  "+periode+". PERIODE  "+uhrTxt+"  ·  Gang "+gangJetzt+"/"+art.rundenN+"  ·  ";
-        const segB=(b.treffer||0)+(prioB?" [P]":"");
+        const segB=fechtTrefferGezeigt(b)+(prioB?" [P]":"");
         ctx.font="800 15px 'RaniraSeason',Georgia,'Times New Roman',serif";
         const wA=ctx.measureText(segA).width, wB=ctx.measureText(segB).width;
         ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";
@@ -37774,10 +38149,15 @@
         ctx.textAlign="center";
         // KLINGENKONTAKT-FUNKE (Auftrag Punkt 1, Treffer-Fall): stepFechten() setzt vizFunkeT
         // auf BEIDEN Beteiligten gleichzeitig — genau EINE Zeichnung am Beruehrungspunkt reicht.
-        const funke=Math.max(a.vizFunkeT||0,b.vizFunkeT||0);
+        // 07.12.: der Funke sitzt dort, wo die Klinge ankommt -- beim Treffer am Koerper des Getroffenen (Hoehe der
+        // Klingenspitze), bei der Parade an der Spitze des Angreifers, wo sie auf die Klinge des Verteidigers trifft. Beim
+        // Doppeltreffer zwei Funken (je Angreifer einer).
+        for(const [z,vonX,vonY,zuX,dir,att] of [[zA,ax,ay,bx,1,a],[zB,bx,by,ax,-1,b]]){
+        const funke=z.funkeT||0;
         if(funke>0){
           const leben=funke/FECHT_FUNKE_T;
-          const fx=(ax+bx)/2, fy=(ay+by)/2;
+          const fx=z.funkeArt==="klinge"?vonX+dir*fechtReich(att)*sk:zuX-dir*FECHT_KOERPER*0.7*sk;
+          const fy=vonY-4*sk;
           // PixelLab-Funke (17.11., fx_klingen, 2-fach, 7 Bilder ueber FECHT_FUNKE_T); Rueckfall: Canvas-Funke.
           if(!zeichneFxBild("fx_klingen",fx,fy,1-leben,null,2)){
           ctx.save(); ctx.globalAlpha=leben; ctx.globalCompositeOperation="lighter";
@@ -37792,6 +38172,7 @@
           ctx.restore();
           }
         }
+        }
         // Q1 -- TREFFER-TREPPE unter der Bahn (Broadcast-Optik-Dokument 27-09, Abschnitt 3):
         // die Fechten-Variante der Verlaufskurve, weil seit F1 der Trefferstand das Ergebnis
         // ist, nicht der Vorteil.
@@ -37801,14 +38182,14 @@
         // 3.5: "Nebenbahnen winzig, Trefferstand kaum lesbar") -- 1.5px groessere Schrift,
         // hellerer Ton (naeher an --ink als am gedaempften --faint-Grau), reine Anzeige.
         ctx.font="600 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.fillStyle="#c7cedb";
-        const bahnTxt="Bahn "+(i+1)+" · "+(a.treffer||0)+":"+(b.treffer||0);
+        const bahnTxt="Bahn "+(i+1)+" · "+fechtTrefferGezeigt(a)+":"+fechtTrefferGezeigt(b);
         ctx.fillText(bahnTxt,cx,laneY-halbH-8);
         // F-B1 MINI-LAMPE (Dokument Abschnitt 5): "wo passiert gerade was" der uebrigen
         // Bahnen auf einen Blick, ohne die kompakte Zeile zu sprengen.
-        if((a.vizLampeT||0)>0||(b.vizLampeT||0)>0){
+        if(zA.lampeT>0||zB.lampeT>0){
           const tw=ctx.measureText(bahnTxt).width;
           ctx.beginPath(); ctx.arc(cx+tw/2+7,laneY-halbH-10,2,0,Math.PI*2);
-          ctx.fillStyle=(a.vizLampeT||0)>0?"#e0463c":"#3fb56a"; ctx.fill();
+          ctx.fillStyle=zA.lampeT>0?"#e0463c":"#3fb56a"; ctx.fill();
         }
       }
     };
@@ -44433,7 +44814,7 @@
         // sind (showcaseAlleFertig(), dieselbe Spoiler-Regel wie "funde"/"reak" bei I-Spy
         // unten). `art.showcase` ist der einzige Nutzer dieser Spalte.
         ...(art.showcase?[
-          {id:"etikett",kopf:"Etikett", titel:"Bester Act seiner Kategorie (steht erst, wenn alle Acts fertig sind)",
+          {id:"etikett",kopf:"Etikett", titel:"Bester Act der Kategorie (steht erst, wenn alle Acts fertig sind)",
             wert:z=>{
               if(!showcaseAlleFertig())return null;
               const sieger=showcaseKategoriesieger();
@@ -47418,6 +47799,22 @@
   // vorher unveraendert durch `saat*1664525` (JS koerziert numerische Strings klaglos), laufen
   // jetzt aber durch den Hash-Pfad und liefern damit einen ANDEREN Lauf als vor diesem Fix.
   // Nur echte, nicht-leere Text-Seeds waren vom Kollaps-Bug betroffen und sind das Ziel hier.
+  // GAST-RUECKFALL SYMMETRISCH (07.12., Chris: „ja korrigieren“, docs/design/sonden-gast-symmetrie-07-12.md): ohne jeden
+  // Eintrag in `place` fuer die Disziplin stellte die Heimseite ihre besten n nach `d[disz]`, die Gastseite aber die ersten n
+  // im OPP-Array. Neu stellen beide Seiten ihre besten n nach derselben Sortierung (stabil, derselbe Vergleich wie die Heimseite).
+  // Stempel `seasonState.gastRueckfall` (lib/resolve/gast-rueckfall.ts), Umschlag `formatByDisciplineId.gastRueckfall`: nur der
+  // Rueckweg "alt" reist mit; ohne Feld gilt "neu". Messhebel `window.__arena.gastRueckfall("alt"|"neu"|null)` vor dem Umschlag.
+  // Wirkt NUR, wenn die Gastseite fuer die Disziplin gar keinen Eintrag traegt; eine gesetzte Aufstellung bleibt unberuehrt.
+  let GAST_RUECKFALL_EXPLIZIT=null;
+  function gastRueckfallSym(){
+    if(GAST_RUECKFALL_EXPLIZIT!=null)return GAST_RUECKFALL_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gastRueckfall;
+    return f!=="alt";
+  }
+  // Die Reihe, aus der die Gastseite ohne Aufstellung ihre ersten n nimmt: "neu" sortiert wie die Heimseite, "alt" das OPP-Array.
+  function gastRueckfallReihe(disz){
+    return gastRueckfallSym()?[...OPP].sort((a,b)=>(b.d[disz]||0)-(a.d[disz]||0)):OPP;
+  }
   function normalisiereSaat(saat){
     if(typeof saat==="string"&&saat.length){
       let h=2166136261;
@@ -47747,10 +48144,10 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Arena immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung Zeichen fuer
-    // Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `disc` ist). Ohne Aufstellung die besten n wie
+    // die Heimseite (gastRueckfallReihe, Rueckweg "alt" = das alte `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     // BATTLEFIELD-GASTSEITE (27.10.): derselbe Weg wie die Heimseite — Slot aus der Aufstellung,
     // sonst reihum aus den Rollen fuer GENAU diese Kopfzahl (bfSlotsFuer), Reihe aus dem Slot.
     // Vorher bekam die Gastseite den Slot ihrer Reihe aus der VIERER-Liste, bei 2 gegen 2 also
@@ -50347,7 +50744,7 @@
             wert:z=>z.bd&&z.bd.gest||null},
           {id:"stops", kopf:"Stops", top:true, titel:"Gestörte Würfe, die danebengingen oder geblockt wurden",
             wert:z=>z.bd&&z.bd.stops||null},
-          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den von ihm gestörten Würfen (niedriger ist besser)",
+          {id:"dfg", kopf:"DFG%", titel:"Gegner-Trefferquote bei den vom Spieler gestörten Würfen (niedriger ist besser)",
             wert:z=>z.bd&&z.bd.dfgV?Math.round(z.bd.dfgT/z.bd.dfgV*100):null, fmt:v=>v+"%"}]:[]),
         {id:"imp", kopf:"Imp", titel:"Kompositwert — exakt der Wert aus MOTOREN[disc].wert() (feldspielWert), nicht mehr eine feste Kopie der Basketball-Formel",
           wert:z=>{const v=feldspielWert(z.u); return v?v:null;},
@@ -51978,7 +52375,7 @@
       rand:Number.isFinite(v.rand)?v.rand:1};
     if(!kulisseBilder[v.bild]){
       const im=new Image();
-      // Steht das Spiel noch (Einlauf, vor dem Anpfiff), zeichnet niemand nach — also einmal
+      // Steht das Spiel noch (vor dem Anpfiff), zeichnet niemand nach — also einmal
       // selbst nachzeichnen, sobald das Bild da ist, statt bis zum Anpfiff den alten Boden zu zeigen.
       im.onload=()=>{ try{ if(!running&&kulisseAktiv&&kulisseAktiv.bild===v.bild&&kulisseAktiv.disc===disc)draw(); }catch(e){} };
       im.src=v.bild; kulisseBilder[v.bild]=im;
@@ -58229,6 +58626,16 @@
   }
   // Radius der gezeichneten Spur `i` (0 = innen) in ihrer MITTE.
   const ovalSpurR=(i)=>OVAL_R_AUSSEN-(OVAL_BAHNEN-i-0.5)*OVAL_BAHN_ABSTAND;
+  // LAUFRICHTUNG AUF DEM BILDSCHIRM an einem Oval-Anteil (07.12., Chris live: "models laufen zum teil
+  // falsch rum"): Einheitsvektor der Tangente in Laufrichtung (Anteil waechst = im Uhrzeigersinn: oben
+  // nach rechts, rechte Kurve nach unten, Gegengerade nach links, linke Kurve nach oben). Als Differenz
+  // zweier bahnPunkt()-Werte gerechnet, damit die Stauchung der Kurven von selbst drinsteckt. Reine
+  // Zeichengeometrie, liest keinen Laeufer.
+  function ovalTangente(anteil,r){
+    const e=0.0015, a=bahnPunkt(anteil-e,r), b=bahnPunkt(anteil+e,r);
+    const dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy)||1;
+    return {x:dx/l, y:dy/l};
+  }
   // DIESELBE Stadionform als Canvas-Pfad. Die zwei Halbkreise werden nach der Stauchung zu
   // Halb-ELLIPSEN mit rx=r, ry=r*OVAL_STAUCH — deckungsgleich mit bahnPunkt() oben, damit
   // Boden und Laeufer nie auseinanderlaufen. Die Stauchung steckt in den Radien und NICHT
@@ -58262,13 +58669,18 @@
   const STAFFEL_WARTE_VORSPRUNG_PX=18;
   const STAFFEL_GEBER_ABGANG_S=1.2;
   const staffelUebergabeZeit=new WeakMap();
+  // Nehmer, deren Uebergabe ein echter Fehlwechsel war (stepStaffel, patzer) -- nur fuer die Taumel-Pose in
+  // staffelAnzeigeBewegung (u.wechselPatzer gibt es nur mit eingeschalteter Marke). Kein Laeuferfeld.
+  const staffelFehlwechselAnzeige=new WeakSet();
   let staffelSichtUhr=0;   // Zuschauer-Sekunden seit dem ersten Staffel-Schritt (waechst nur in stepStaffel)
   function staffelNaechsterAmStart(o){
     if(!BA().staffel||o.aktiv||o.fertig!=null||o.durch)return false;
     const vor=LAEUFER.find(q=>q.seite===o.seite&&q.bein===o.bein-1);
     return !!(vor&&vor.aktiv);
   }
-  function ovalPunkt(u){
+  // `endPunkt` (07.12.): fuer den Geber nach der Uebergabe den ZIELpunkt im Innenfeld liefern statt der
+  // Zwischenposition auf dem Weg dorthin (staffelAnzeigeBewegung braucht die Gehrichtung).
+  function ovalPunkt(u,endPunkt){
     const platz=rennFertig.indexOf(u);
     // GESTUERZTER/STOLPERNDER LAEUFER BLEIBT AUCH OPTISCH STEHEN (Chris' Meldung, s.
     // PR-Beschreibung). u.stolper ist bei der Staffel PHYSISCH (tempoVon() drosselt auf 35%
@@ -58398,7 +58810,7 @@
     // uebrigen Wartenden (vorher sprang er im selben Bild dorthin), s. staffelUebergabeZeit.
     const p=bahnPunkt(anteil,bahnR);
     const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
-    if(geberT!=null){
+    if(geberT!=null&&!endPunkt){
       const w=Math.max(0,Math.min(1,(staffelSichtUhr-geberT)/STAFFEL_GEBER_ABGANG_S));
       if(w<1){
         const e=w*w*(3-2*w);
@@ -58407,6 +58819,39 @@
       }
     }
     return {x:p.x+vx, y:p.y+vy};
+  }
+  // BLICK UND GANG AUF DEM OVAL (07.12., Chris live in der Staffel-Vierergruppe: "models laufen zum teil
+  // falsch rum und lumen serene laeuft nicht sondern greift an"). Vorher bekam JEDER laufende
+  // Staffellaeufer vx:4 (Blick nach rechts) -- auf der Gegengeraden lief er damit rueckwaerts, in den Kurven
+  // seitwaerts, und wer stand (vx:0), schaute je nach Seite nach links oder rechts (blickAus-Rueckfall
+  // `side%2`). Jetzt folgt der Blick der tatsaechlichen Bewegung:
+  //   - Laufender (auch waehrend der Uebergabe, u.stolper>0): Tangente des Ovals an seinem gezeichneten Punkt.
+  //     Die Uebergabe zeigt NICHT mehr die Treffer-/Sturz-Pose -- er nimmt den Stab und laeuft an. Nur ein
+  //     echter Fehlwechsel (u.wechselPatzer) taumelt wie bisher.
+  //   - Geber auf dem Weg ins Innenfeld (STAFFEL_GEBER_ABGANG_S): geht in Richtung seines Warteplatzes.
+  //   - Wartende, Naechster an der Linie, Eingelaufene: stehen und schauen in Laufrichtung der Bahn an ihrem
+  //     Punkt (an der Ziellinie also nach rechts); der Naechste laeuft ab vizAnlauf>0,4 an (Ziel 6 M1).
+  //   - Eigene Team-Feier: Blick nach vorn (zur Kamera).
+  // Die Richtung kommt aus blickAusWinkel() (Hysterese gegen Flackern in der Kurve, WeakMap neben dem
+  // Laeufer). Liest nur, schreibt kein Laeuferfeld, kein rr(). r im blickAus()-Schluessel (0..3).
+  // feierBild: staffelFeierBild(u) des Aufrufers (zeichneSpurt), sonst leer.
+  function staffelAnzeigeBewegung(u,feierBild){
+    const platz=rennFertig.indexOf(u);
+    const spurR=ovalSpurR(OVAL_SPUR0+u.bahnZ);
+    const anteil=(u.stolper>0&&u.vizStolperAnteil!=null)?u.vizStolperAnteil:ovalAnteil(u);
+    const tan=ovalTangente(anteil,spurR);
+    if(u.aktiv&&u.fertig==null&&platz<0){
+      return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:true, sturz:u.stolper>0&&(!!u.wechselPatzer||staffelFehlwechselAnzeige.has(u))};
+    }
+    if(feierBild&&feierBild.feiert){ blickAusWinkel(u,tan.x,tan.y); return {r:2, tx:0, ty:0, laeuft:false, sturz:false}; }
+    const geberT=(u.durch&&u.fertig==null&&!u.aktiv&&platz<0)?staffelUebergabeZeit.get(u):undefined;
+    if(geberT!=null&&(staffelSichtUhr-geberT)<STAFFEL_GEBER_ABGANG_S){
+      const von=bahnPunkt(anteil,spurR), nach=ovalPunkt(u,true);
+      const dx=nach.x-von.x, dy=nach.y-von.y, l=Math.hypot(dx,dy);
+      if(l>2)return {r:blickAusWinkel(u,dx/l,dy/l), tx:dx/l, ty:dy/l, laeuft:true, sturz:false};
+    }
+    const anlauf=staffelNaechsterAmStart(u)&&u.vizAnlauf>0.4;
+    return {r:blickAusWinkel(u,tan.x,tan.y), tx:tan.x, ty:tan.y, laeuft:anlauf, sturz:false};
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): aus zeichneSpurt() gezogen (nach der Laeuferschleife), Aufruf dort als
@@ -59313,11 +59758,11 @@
     // DIE GASTSEITE LIEST DIE AUFSTELLUNG GENAUSO WIE DIE HEIMSEITE — sonst rechnet die
     // Bahn immer mit `art.jeSeite` Gegnern, egal wie viele der Gegner-Manager tatsaechlich
     // gesetzt hat. Zeichen fuer Zeichen wie bauFeldspiel/bauBuehne (dort `feldspielDisc`/
-    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung Zeichen
-    // fuer Zeichen das alte `OPP.slice(0,n)`.
+    // `buehneDisc`, hier `d`, das oben bereits `bahnDisc` ist). Ohne Aufstellung die
+    // besten n wie die Heimseite (gastRueckfallReihe in 51-01; Rueckweg "alt" = `OPP.slice(0,n)`).
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
     // Staffel: dieselbe Slot-Reihenfolge fuer die Gastseite (s. staffelNachSlot oben).
-    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):OPP).slice(0,n);
+    const gegen=(gastGesetzt.length?staffelNachSlot(gastGesetzt):gastRueckfallReihe(d)).slice(0,n);
     // STAFFEL: BEINZAHL JE SEITE = TATSAECHLICH AUFGESTELLTE LAEUFER, NICHT art.jeSeite
     // (Opus-Review PR #1295, 19.10., Chris' Meldung "Staffel zeigt 0,0"). Die Saison wuerfelt die
     // Feldgroesse JEDER Disziplin gleichverteilt 2..6 (`buildSeasonPlayerCountByDiscipline()`),
@@ -61934,9 +62379,9 @@
     const technik=Math.min(0.97,Math.max(0.02,(A.technikBasis??0.35)+koennen*(A.technikSpanne??0.0065)-pusteAbzug-balanceAbzug));
     if(rr()<=technik){                             // PRIMAERWEG: sauber
       if(meldeTyp==="stark"){
-        schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+        schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
         melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-          " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+          " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
       }
       return;
     }
@@ -62014,7 +62459,7 @@
     } else if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
       schwebe({...laeuferSchwebeXY(u,-20),txt:"Fuß rutscht",life:1.0,crit:true,_laeufer:u.id});
       melde("schwach",u.n+" rutscht an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+        " ab — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
     } else {
       schwebe({...laeuferSchwebeXY(u,-20),txt:"rutscht ab",life:1.0,crit:true,_laeufer:u.id});
       feed(u.seite,u.n+" rutscht ab und fällt ins Seil bis zur letzten Exe zurück.");
@@ -62676,9 +63121,9 @@
             // S-N5 TICKER FUER DIE SAUBERE STATION (nur mit QA-Schalter, kein rr()).
             if(A.spurt&&u.kriechK!=null)spurtStationSauber(u,meldeStation,wortAkk);
             if(meldeTyp==="stark"){
-              schwebe({...laeuferSchwebeXY(u,-20),txt:"seine Falle",life:.9,crit:false,_laeufer:u.id});
+              schwebe({...laeuferSchwebeXY(u,-20),txt:"Stärke",life:.9,crit:false,_laeufer:u.id});
               melde("stark",u.n+" spaziert durch "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-                " — "+((A.lang||{})[hTyp]||hTyp)+" ist seine Stärke.");
+                " — "+((A.lang||{})[hTyp]||hTyp)+" ist eine Stärke.");
             }
             continue;
           }
@@ -62764,7 +63209,7 @@
           // schwaechste Seite abfragt. Ersetzt die Standardzeile, statt sie zu verdoppeln.
           if(meldeTyp==="schwach" && !bahnKoennenGemeldet.has(meldeStation+"|schwach")){
             melde("schwach",u.n+" liegt an "+(A.hindernisWort||"Hürde")+" "+(meldeStation+1)+
-              " — "+((A.lang||{})[hTyp]||hTyp)+" ist nicht sein Fach.");
+              " — "+((A.lang||{})[hTyp]||hTyp)+" ist keine Stärke.");
           } else {
             // T-STURZ (Takeshi-Ticker-Paket, 07.10., docs/design/takeshi-ticker-paket-plan-
             // 07-10.md, korrigiert nach Opus-Review): bisher ohne stufe, also "normal"
@@ -62914,7 +63359,7 @@
             // laeuferXY() statt camX/bahnY direkt, s. Begruendung beim Gedraenge-Effekt oben.
             { const p=laeuferXY(o); effekt({typ:"spur",x:p.x-10,y:p.y,x2:p.x+16,y2:p.y-16,seite:o.seite,dauer:.4}); }
             schwebe({x:camX(o.pos),y:bahnY(o.bahnZ)-20,txt:"weicht aus",life:.9,crit:false,_laeufer:o.id});
-            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt ihn ins Leere laufen.");
+            feed(o.seite,o.n+" sieht "+u.n+" kommen und lässt den Angriff ins Leere laufen.");
           } else {
             const stark=u.WUCHT/(u.WUCHT+o.ROBUST);
             if(rr()<stark){
@@ -63582,6 +64027,7 @@
       if(patzer){
         naechster.reserve=Math.max(0,naechster.reserve-12);
         u.gestolpert++;
+        staffelFehlwechselAnzeige.add(naechster);   // nur Anzeige (Taumel-Pose statt Anlaufen), s. staffelAnzeigeBewegung
         schwebe({...laeuferSchwebeXY(u,-20),txt:"Wechsel verpatzt",life:1.2,crit:true,_laeufer:u.id});
         // HIGHLIGHT-SCHAERFUNG (Broadcast Runde 2, Vorschlag 1, 26.09.): eine verpatzte
         // Uebergabe ist der Staffel-Moment schlechthin (die "Fumble"-Entsprechung) --
@@ -63682,6 +64128,12 @@
       M.zurueck(g);
       return erg;
     },
+    // BLICK UND GANG (07.12.): je Laeufer die gezeichnete Richtung (blickAus-Schluessel 0 hinten, 1 links,
+    // 2 vorn, 3 rechts), ob er laeuft, ob er taumelt, und der Bildschirmpunkt -- dieselbe Quelle wie die
+    // Zeichnung (staffelAnzeigeBewegung, laeuferXY). Reine Anzeige-Sonde.
+    staffelBlickProbe:()=>BA().staffel?LAEUFER.map(u=>{ const b=staffelAnzeigeBewegung(u), p=laeuferXY(u);
+      return {n:u.n,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,fertig:u.fertig!=null,stolper:u.stolper>0,
+        anteil:+ovalAnteil(u).toFixed(4),x:Math.round(p.x),y:Math.round(p.y),r:b.r,laeuft:b.laeuft,sturz:b.sturz}; }):null,
     staffelFeierProbe:()=>BA().staffel?LAEUFER.map(u=>({id:u.id,seite:u.seite,bein:u.bein,aktiv:!!u.aktiv,
       fertig:u.fertig!=null,gestolpert:u.gestolpert||0,anteil:ovalAnteil(u),...staffelFeierBild(u)})):null,
     // STAFFEL "MARKE UND ZUG" (Paket O2, 04.10.) — QA-SCHALTER nach dem Muster
@@ -64831,11 +65283,11 @@
   // immer null ist -- die Tangente gilt nur auf Takeshis Route), damit Koerperpose und
   // Stab-Handpunkt nie auseinanderlaufen, unabhaengig davon, ob `o` die Schleifenvariable
   // (der aktuelle Traeger) oder ein per LAEUFER.find() nachgeschlagener Geber ist.
+  // 07.12.: die Koerperrichtung kommt jetzt fuer jeden Staffellaeufer aus staffelAnzeigeBewegung() (Tangente
+  // des Ovals mit Hysterese, s. dort) -- diese Funktion fragt dieselbe Quelle, damit Stab-Hand und Figur
+  // auch in Kurve und Gegengerade zusammenbleiben.
   function staffelBlickRichtung(o){
-    const owartet=!o.aktiv && o.fertig==null;
-    const oAnlaufLaeuft=owartet && o.vizAnlauf>0.4;
-    const ovx=o.stolper>0?0:((owartet&&!oAnlaufLaeuft)?0:4);
-    return ovx!==0?3:(o.seite===0?3:1);
+    return staffelAnzeigeBewegung(o).r;
   }
   // ENTSAETTIGTER SPRITE OHNE ctx.filter (Performance-Review 16.11., Takeshi: Ausgeschiedene).
   // Zeichnet zeichneSprite() mit derselben Transformation in ein festes Offscreen-Blatt (Fuss des
@@ -66015,10 +66467,23 @@
       // laengst false, s. down:u.stolper>0 unten).
       const parcTaumel=(parcTakeshi&&u.vizZustand==="aufrappeln")
         ? Math.sin(t*16+u.id)*0.10*(u.vizAufrappelnT/PARCOURS_AUFRAPPELN_T) : 0;
-      // Richtung fuer das Startnummernband unten -- dieselbe blickAus()-Eingabe wie der
-      // zeichneSprite()-Aufruf direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
+      // BLICKRICHTUNG FOLGT DER BEWEGUNG (07.12., Chris live: "models laufen zum teil falsch rum"):
+      //   - Staffel-Oval: staffelAnzeigeBewegung() (62-08) -- Tangente des Ovals, Wartende in Laufrichtung.
+      //   - Route/Halle (tg): Tangente mit Hysterese (blickAusWinkel); waehrend eines Sturzes (tg null)
+      //     bleibt die zuletzt gezeigte Richtung stehen, statt auf den Seiten-Rueckfall von blickAus()
+      //     (Seite 1 = links) zu springen.
+      //   - Gerade Bahn: immer nach rechts (dort die Laufrichtung), auch im Stehen/Stolpern.
+      //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
+      // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
+      const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
+      const bahnBlickR=ovalBew?ovalBew.r
+        :(tg?blickAusWinkel(u,tg.tx,tg.ty)
+        :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
+        :(!istWand()&&!istHyroxHalle()?3:undefined)));
+      // Richtung fuer das Startnummernband unten -- dieselbe Richtung wie der zeichneSprite()-Aufruf
+      // direkt darunter, damit Band und Laeufer nie auseinanderlaufen.
       const parcRicht=parcTakeshi
-        ? blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite}) : 0;
+        ? (bahnBlickR!=null?bahnBlickR:blickAus({vx:u.stolper>0?0:(tg?tg.tx*4:(wartet?0:4)),vy:tg?tg.ty*4:0,side:u.seite})) : 0;
       // HYROX-ARBEITSPOSE (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
       // Abschnitt 2, ersetzt die erste Fassung "immer dieselbe liegende Stolper-Pose" aus
       // PR #1368): `u.hyroxGruppe`/`u.stolper` sind rein kosmetische Felder, die ausschliesslich
@@ -66050,8 +66515,10 @@
         // WARTENDE JOGGEN NICHT AUF DER STELLE (Staffel-Oval, s. Kommentar oben):
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
-        vx:u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4))),
-        vy:tg?tg.ty*4:(wandBlick?-4:0), side:u.seite,
+        // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
+        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt
@@ -66070,8 +66537,10 @@
         // wuerde u.stolper>0 (hier der Arbeitspose-Zeitgeber, kein echter Sturz) ueber `vizSturz`
         // denselben istUnten-Zweig ausloesen und die HYROX-Arbeitspose (hyroxGid) nie erreichen.
         lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge),
-        down:bahnHyroxAktiv?false:(u.stolper>0),
-        vizSturz:bahnHyroxAktiv?false:(u.stolper>0),
+        // STAFFEL (07.12.): u.stolper>0 ist dort die Uebergabe (der Nehmer laeuft mit 35 % Tempo an), kein
+        // Sturz -- die Treffer-Pose zeigt nur ein echter Fehlwechsel (ovalBew.sturz), sonst laeuft er.
+        down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
         hp:1,max:1};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
@@ -67622,7 +68091,7 @@
   // bei >=480px). Statt eine zweite Zahl zu raten, wird die tatsaechliche Bug-Unterkante
   // bei jedem Aufruf gemessen -- reine Anzeigeposition (getBoundingClientRect()), kein
   // Einfluss auf MESS/Wertung/RNG. Faellt auf den CSS-Wert zurueck, wenn #bbug fehlt,
-  // gerade ausgeblendet ist (Einlauf/Spielende) oder keinen passenden Bezugsrahmen hat.
+  // gerade ausgeblendet ist (Spielende) oder keinen passenden Bezugsrahmen hat.
   function positioniereCallout(banner){
     const bug=document.getElementById("bbug");
     const bezug=banner.offsetParent;
@@ -68469,7 +68938,7 @@
   // ---- A3 Stinger-Wischer ----
   // fable-ideen-broadcast-praesentation-30-09.md A3: zwei Keile in --home/--away, dazwischen
   // ein schwarzer Streifen, 450 ms von links nach rechts; das darunterliegende Overlay wird
-  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Einlauf
+  // in der Mitte (225 ms, voll abgedeckt) umgeschaltet. Einsatzstellen in DIESER Runde: Aufstellung
   // -> Anpfiff (Ende des A4-Countdowns) und Spiel -> Endstand (Ende des Nachlaufs). Laeuft
   // nur, wo eine dieser beiden Pausen auch wirklich laeuft -- bei uebersprungenem Countdown,
   // bei "Sofort starten" und mit ausgeschaltetem Nachlauf schneidet es hart wie bisher.
@@ -68540,11 +69009,9 @@
   let ticksSeitReset=0;         // loop()-Ticks seit reset() -- fuer warteAufAnpfiff() in Skripten
   function anpfiffOverlayAus(){
     const o=document.getElementById("anpfiff"); if(o)o.hidden=true;
-    const e=document.getElementById("einlauf"); if(e)e.classList.remove("anpfiff-laeuft");
   }
   function anpfiffCountdownStarten(ritual){
     anpfiffLauf={startWand:wandMs(), ritual, stufe:-1, stinger:false};
-    const e=document.getElementById("einlauf"); if(e)e.classList.add("anpfiff-laeuft");
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
@@ -68577,7 +69044,6 @@
   function anpfiffAusfuehren(mitSignal){
     const l=anpfiffLauf; anpfiffLauf=null;
     anpfiffOverlayAus();
-    zeigeEinlauf(false);
     if(mitSignal&&l&&l.ritual.ton)sfx(l.ritual.ton[0],l.ritual.ton[1]);
     spielLaeuft(true);
   }
@@ -70547,63 +71013,25 @@
 
 
   // ===================================================================================
-  // EINLAUF — was vor dem Anpfiff zu sehen ist.
+  // VEREINE — Name und Kuerzel beider Seiten (Score-Bug, Ansagen, Endstand).
   //
-  // Wappen, Tabellenplatz und beide Aufstellungen. Die Zahlen stammen aus dem
-  // Spielstand (teams, season_states.standings, Saison 2 nach Spieltag 10): die
-  // Vigilante Wranglers stehen auf 9 mit 112,2 Punkten, Armageddon Aftermath auf 22
-  // mit 78,1 von 32 Teams. Die Wappen liegen als statische Dateien unter
-  // /team-logos/<Kuerzel>.jpg — im Spiel laedt der Reiter sie von dort. Wird die Datei
-  // nicht gefunden (etwa beim Oeffnen ueber file://), tritt ein Monogramm an ihre
-  // Stelle, damit der Einlauf nie leer aussieht.
-  // platzDiszi: der DISZIPLIN-SPEZIFISCHE Rang jedes Teams unter allen 32 Ligateams —
-  // nicht die Tabellenplatzierung oben (die kommt aus Punkten/Ergebnissen), sondern wie
-  // stark der Kader FUER GENAU DIESE DISZIPLIN im Ligavergleich dasteht.
-  //
-  // Quelle: dieselbe Formel, die die echte App fuer Team-Disziplin-Raenge auch anzeigt
-  // (Teams-Tab und Team-Profil) — lib/foundation/team-discipline-rank-engine.ts,
-  // buildTeamDisciplineRankRowsFromGameState(). Team-Score je Disziplin = Summe der
-  // TOP-6 player.disciplineRatings[disciplineId] im Kader; disziplinRatings selbst kommt
-  // aus lib/player-formulas/discipline-rating-engine.ts (gewichtete Attributsumme ->
-  // Liga-Rang -> Rank-zu-Stat-Tabelle, dieselben Gewichte wie BASIS_JE_DISC oben). Kein
-  // neu erfundenes Mass — derselbe Live-Pfad, den Chris im Teams-Tab sieht.
-  //
-  // Gezogen am 25.08.2026 aus dem live-save-Abbild (git fetch origin live-save; siehe
-  // CLAUDE.md) mit: OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx
-  // scripts/fable-discipline-rank-pull.ts — Spielstand new-game-1787123325719-swnjlk,
-  // Saison 2, 32 Teams/2984 Spieler/328 Kaderzeilen im Abbild. Gesamt-Teamstaerke-Rang
-  // laut derselben Formel: V-W 20 von 32, A-A 24 von 32 — deckt sich der RICHTUNG nach
-  // mit der Tabelle (Platz 9 vs. 22), auch wenn Kaderstaerke und Punktestand naturgemaess
-  // nicht dieselbe Zahl sind (Ergebnisse vs. Rohpotential). Um zukuenftig neu zu ziehen,
-  // dasselbe Skript erneut laufen lassen, sobald der Spielstand fortgeschritten ist.
+  // Kommt der Kader aus der App, stehen hier die echten Vereine (`echteVereine`, Host-Umschlag
+  // meta.heimName/gastName/heimKurz/gastKurz); das Kuerzel entscheidet zugleich, welches Wappen
+  // unter /team-logos/<Kuerzel>.jpg geladen wird (bbugWappenHtml unten). Ohne Host (Standalone/
+  // Artefakt) bleiben die beiden Beispielteams.
+  // Die alte Einlauf-Vorstellung (#einlauf, Wappen/Tabellenplatz/Aufstellung vor dem Anpfiff) ist
+  // seit 07.12. entfernt (Chris: „der ist alt und kann weg“); die Vorstellung vor dem Spiel zeigt
+  // die App selbst (ArenaVorstellungAusSpielstand), danach steht das HUD direkt auf ANPFIFF.
   const VEREIN=echteVereine?{0:echteVereine[0],1:echteVereine[1]}:{
-    0:{name:"Vigilante Wranglers",  kurz:"V-W", platz:9,  punkte:112.2,
-      platzDiszi:{tdm:6,spurt:29,"time-trial":32,climbing:31,"takeshis-castle":10,staffel:30,
-        "mini-dm":8,fechten:32,battlefield:7,gewichtheben:2,showcase:3,eiskunstlauf:11,
-        breaking:3,wettessen:14,basketball:18,football:4,hockey:19,tennis:27,
-        "speed-schach":24,"i-spy":19}},
-    1:{name:"Armageddon Aftermath", kurz:"A-A", platz:22, punkte:78.1,
-      platzDiszi:{tdm:20,spurt:16,"time-trial":7,climbing:12,"takeshis-castle":26,staffel:25,
-        "mini-dm":21,fechten:10,battlefield:30,gewichtheben:24,showcase:31,eiskunstlauf:27,
-        breaking:25,wettessen:24,basketball:27,football:27,hockey:15,tennis:14,
-        "speed-schach":10,"i-spy":26}}
+    0:{name:"Vigilante Wranglers",  kurz:"V-W"},
+    1:{name:"Armageddon Aftermath", kurz:"A-A"}
   };
-  const LIGAGROESSE=(echteVereine&&echteVereine.ligaGroesse)||32;
-
-  function wappen(v){
-    const box=el("div");box.className="ewappenbild mono";box.textContent=v.kurz;
-    const im=new Image();
-    im.onload=()=>{ if(box.parentNode){const b=el("img");b.className="ewappenbild";
-      b.src=im.src;b.alt=v.name;box.parentNode.replaceChild(b,box);} };
-    im.src="/team-logos/"+v.kurz+".jpg";
-    return box;
-  }
 
   // C2 (Fable-Ideen-Broadcast-Praesentation 30.09., Abschnitt 4, C2; Reihenfolge Abschnitt
-  // 7, Reihe 2) -- dasselbe Wappen wie im Einlauf, jetzt auch im Score-Bug. Anders als
-  // wappen() oben baut diese Variante eine HTML-STRING-Kachel statt eines DOM-Knotens:
+  // 7, Reihe 2) -- das Vereinswappen im Score-Bug. Diese Funktion baut eine HTML-STRING-Kachel
+  // statt eines DOM-Knotens:
   // aktualisiereBbug() setzt #bbugL/#bbugR per `innerHTML=` NEU bei JEDEM Tick (bis zu 60x/
-  // Sekunde, solange running) -- ein per appendChild() eingehaengter wappen()-Knoten wuerde
+  // Sekunde, solange running) -- ein per appendChild() eingehaengter Bild-Knoten wuerde
   // dabei bei jedem einzelnen Frame zerstoert und durch ein frisches `new Image()` ersetzt
   // (staendiges Neuladen/Neu-Decodieren, nur um danach doch dasselbe Bild zu zeigen). Diese
   // Variante probiert das Logo deshalb GENAU EINMAL je Seite und merkt sich das Ergebnis
@@ -70643,10 +71071,10 @@
     // 0`, s. dort); diese Zeile bekommt jetzt denselben Schutz, den drei andere Stellen in
     // dieser Datei fuer genau diesen Fall schon haben (Zeilen ~12052/12055/16916:
     // `SLOTVON[x]?SLOTVON[x].label:x`) -- vorher fehlte er hier und liess JEDE Seite mit einem
-    // in "endgame"/"gambit" gesetzten Spieler beim Einlauf-Rendern crashen (`renderEinlauf()`
-    // ruft `aufschluesselung()` fuer JEDEN gesetzten Spieler, unabhaengig von der Disziplin, in
-    // der er steht). Nie zuvor erreichbar, weil vor dieser Welle keine echte Aufstellung fuer
-    // Speed-Schach je durch die Arena-Bruecke lief.
+    // in "endgame"/"gambit" gesetzten Spieler crashen (damals in der inzwischen entfernten
+    // Einlauf-Vorstellung, die `aufschluesselung()` fuer JEDEN gesetzten Spieler rief). Nie zuvor
+    // erreichbar, weil vor dieser Welle keine echte Aufstellung fuer Speed-Schach je durch die
+    // Arena-Bruecke lief.
     if(sl){
       const slotDef=SLOTVON[sl];
       teile.push(["Slot",slotAufschlag(p,sl,dId),
@@ -70665,320 +71093,6 @@
     const summe=teile.reduce((a,[,v])=>a+v,0);
     return {teile,summe};
   }
-  const aufschlussText=(a)=>a.teile.map(([k,v],i)=>
-    (i===0?"":(v>0?"+ ":"− "))+(i===0?"":Math.abs(v).toFixed(1)+" ")+k+(i===0?" "+v.toFixed(1):"")
-  ).join("  ")+"   =  "+a.summe.toFixed(1);
-
-  // Dieselbe Perzentil-Logik wie getPoolHeatClass() in lib/foundation/player-league-heat.ts
-  // (App-Code, nicht Teil dieses Mockups) — 8 Baender, Rand 1=schwaechster Wert im Pool,
-  // Rand 8=staerkster. Ohne Liga-Pool (das Mockup kennt nur diese 24 Spieler) laeuft die
-  // Perzentil-Berechnung ueber genau diese 24, statt einer erfundenen Liga-Verteilung.
-  function heatBand(wert,pool){
-    const sortiert=[...new Set(pool.filter(x=>Number.isFinite(x)))].sort((a,b)=>a-b);
-    if(sortiert.length<2)return 5;
-    let idx=0; for(let i=0;i<sortiert.length;i++)if(sortiert[i]<=wert)idx=i;
-    const perzentil=idx/(sortiert.length-1);
-    return Math.min(7,Math.max(0,Math.floor(perzentil*8)))+1;
-  }
-
-  // ===================================================================================
-  // AUFGABE 2 — ATTRIBUT-EINFLUSS-TRANSPARENZ IM EINLAUF (nur Basketball).
-  //
-  // Chris' Wunsch (woertlich): "du musst zumindest angeben, welcher Stat sich überhaupt
-  // wie sehr auswirkt". Reine Anzeige-Ergaenzung: nichts hier veraendert eine
-  // Gameplay-Formel, alles liest nur, was bauSpieler laengst in u[SUBSKILL] berechnet hat
-  // und was FB().rezept ohnehin als Attribut-Gewichtung fuehrt. Chris hat einer
-  // Beispielkarte (Artifact) ausdruecklich zugestimmt — Sub-Skill-Liste mit Balken +
-  // Heat-Band-Farbe + Attribut-Herkunft in Prozent, plus eine kurze "Bester Fit"-Zeile
-  // und ein Rollen-Guide darunter. WICHTIG: die bestehenden Komfort-Features der
-  // Aufstellung (Slot-Sortierung per Klick, "Bester Freier"-Autopick — renderBoard/
-  // renderList weiter oben, ueber slotFokus/besterFuer) sind ein ANDERER Screen
-  // (plist/pitch) und werden von alldem hier nicht beruehrt.
-  const BASKETBALL_SKILL_LABEL={AUFBAU:"Aufbau",SCHUSS_NAH:"Schuss Nah",SCHUSS_FERN:"Schuss Fern",
-    TECHNIK:"Technik",ZWEITCHANCE:"Zweitchance",ABWEHR:"Abwehr",TEAMGEIST:"Teamgeist",
-    AUSDAUER:"Ausdauer",LAUFTEMPO:"Lauftempo"};
-  // Vier grobe Rollen, abgeleitet aus den neun Sub-Skills — dieselbe Gliederung wie die
-  // Beispielkarte. `primary` entscheidet sowohl den "Bester Fit"-Vorschlag je Spieler als
-  // auch, welcher eigene Spieler im Rollen-Guide als Vorschlag auftaucht.
-  const BASKETBALL_ROLLEN=[
-    {id:"scorer", label:"Scorer",
-      need:"Punktesammler. Braucht mindestens eine der beiden Schuss-Distanzen weit über Durchschnitt — Distanzschütze über Schuss Fern, Korbleger über Schuss Nah.",
-      primary:["SCHUSS_FERN","SCHUSS_NAH"], sek:["TECHNIK"]},
-    {id:"spielmacher", label:"Spielmacher",
-      need:"Bringt den Ball in Abschlussposition und hält den Zug am Laufen, ohne selbst abschließen zu müssen.",
-      primary:["AUFBAU"], sek:["TECHNIK","TEAMGEIST"]},
-    {id:"rebound", label:"Rebound-Anker",
-      need:"Holt zweite Chancen und blockt am Ring — meist am Center-Slot, mit hohem Power-Anteil.",
-      primary:["ZWEITCHANCE"], sek:["ABWEHR","SCHUSS_NAH"]},
-    {id:"verteidiger", label:"Verteidiger",
-      need:"Beendet gegnerische Züge per Steal oder Block, bevor es überhaupt zum Wurf kommt.",
-      primary:["ABWEHR"], sek:["LAUFTEMPO"]}
-  ];
-  // Wo ein Spieler am weitesten UEBER SEINEM EIGENEN Schnitt (nicht ueber dem Liga-
-  // Schnitt) liegt — genau die Frage, die Chris' Beispiel stellte ("worin sticht ER
-  // heraus"), nicht "ist er allgemein gut". Scorer unterscheidet danach zusaetzlich
-  // Distanzschuetze/Korbleger, je nachdem welcher der beiden Schuss-Skills vorn liegt.
-  function bestFitBasketball(u){
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
-    const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
-    let beste=null,besterWert=-Infinity;
-    for(const rl of BASKETBALL_ROLLEN)for(const sk of rl.primary){
-      const dev=(u[sk]||0)-schnitt;
-      if(dev>besterWert){besterWert=dev;beste={rolle:rl,sub:sk};}
-    }
-    const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
-    const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
-    return {rolle:beste.rolle, sub:beste.sub, label,
-      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über seinem Schnitt ("+Math.round(u[beste.sub])+
-        "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
-  }
-  // Die Aufklapp-Karte selbst: Fit-Zeile plus eine Zeile je Sub-Skill (Wert absteigend
-  // sortiert — der staerkste Skill zuerst, wie in der Beispielkarte), mit Balken, Wert als
-  // Heat-Band-Chip (dieselben acht Baender wie .edelta) und der Attribut-Herkunft in
-  // Prozent direkt aus FB().rezept[k] — derselben Gewichtung, mit der mische() den Wert
-  // in bauSpieler ueberhaupt erst berechnet hat.
-  function baueBasketballSkillkarte(u,pool){
-    const box=el("div","ekarte"); box.hidden=true;
-    const fit=bestFitBasketball(u);
-    const fitBox=el("p","ekfit");
-    fitBox.appendChild(el("b",null,"Bester Fit: "+fit.label+". "));
-    fitBox.appendChild(document.createTextNode(fit.text));
-    box.appendChild(fitBox);
-    const rezept=FB().rezept||{};
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL).sort((a,b)=>(u[b]||0)-(u[a]||0));
-    for(const k of keys){
-      const row=el("div","ekstat");
-      const links=el("div");
-      links.appendChild(el("div","eksname",BASKETBALL_SKILL_LABEL[k]));
-      const gew=rezept[k]||{};
-      const summeW=Object.values(gew).reduce((s,w)=>s+w,0)||1;
-      const feedTxt=Object.entries(gew).sort((a,b)=>b[1]-a[1])
-        .map(([at,w])=>Math.round(w/summeW*100)+"% "+at).join(" · ");
-      links.appendChild(el("div","eksfeed",feedTxt));
-      row.appendChild(links);
-      const val=Math.max(1,Math.min(99,Math.round(u[k]||0)));
-      const hb=heatBand(val,(pool&&pool[k])||[val]);
-      const track=el("div","ekbar");
-      const fill=el("span","heat-"+hb); fill.style.width=val+"%";
-      track.appendChild(fill);
-      row.appendChild(track);
-      row.appendChild(el("span","edelta heat-"+hb+" ekval",String(val)));
-      box.appendChild(row);
-    }
-    return box;
-  }
-  // Wer aus der EIGENEN Aufstellung am besten zu dieser Rolle passt (dieselbe
-  // Bester-Fit-Logik, nur ueber ALLE aktuell aufgestellten eigenen Spieler statt ueber die
-  // neun Sub-Skills eines einzelnen — bewusst ueber FSTEAM[0].length statt einer fest
-  // angenommenen Sechs: Basketball wird wie andere Disziplinen mit 2 bis 6 Spielern je
-  // Seite gespielt, s. rank-to-points.json/getRankToPointsValue, und diese Funktion nimmt
-  // nirgends an, dass es genau sechs oder genau einen Spieler je Rolle geben muss — bei
-  // zwei Spielern liefert sie trotzdem fuer jede der vier Rollen den besseren der beiden).
-  // Rein informativ im Rollen-Guide, kein Autopick-Button: das eigentliche "besten Spieler
-  // direkt reinsetzen" bleibt Aufgabe der Aufstellung (besterFuer/renderBoard), die dieser
-  // Screen nicht anfasst.
-  function erolleBesterEigener(rolle){
-    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
-    let beste=null,besterWert=-Infinity;
-    for(const u of FSTEAM[0]){
-      const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
-      for(const sk of rolle.primary){
-        const dev=(u[sk]||0)-schnitt;
-        if(dev>besterWert){besterWert=dev;beste=u;}
-      }
-    }
-    return beste;
-  }
-  // Baut nur den INHALT (Ueberschrift/Hinweis/Grid), kein eigener Wrapper — der Aufrufer
-  // (renderEinlauf) haelt den einen Container #erollen schon vor und setzt dessen Klasse
-  // selbst; sonst gaebe es zwei verschachtelte .erollen-Elemente.
-  function baueRollenGuide(){
-    const frag=document.createDocumentFragment();
-    frag.appendChild(el("h5",null,"Was jede Rolle braucht"));
-    frag.appendChild(el("p","erhint",
-      "Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. „Bester Fit“ oben in der Liste "+
-      "zeigt je Spieler, wo er am weitesten über seinem eigenen Schnitt liegt; hier steht "+
-      "zusätzlich, wer aus der eigenen Aufstellung gerade am besten zu welcher Rolle passt. "+
-      "Gilt unabhängig von der Kadergröße (Basketball läuft mit 2 bis 6 Spielern je Seite) — "+
-      "nicht jede Rolle muss besetzt sein, und ein Spieler kann mehrere teilweise erfüllen."));
-    const grid=el("div","erolgrid");
-    for(const rl of BASKETBALL_ROLLEN){
-      const card=el("div","erolcard");
-      const head=el("div","erolhead");
-      head.appendChild(el("span","eroltitel",rl.label));
-      const beste=erolleBesterEigener(rl);
-      if(beste)head.appendChild(el("span","erolbadge",beste.n+" passt"));
-      card.appendChild(head);
-      card.appendChild(el("p","erolneed",rl.need));
-      const pills=el("div","erolpills");
-      rl.primary.forEach(sk=>pills.appendChild(el("span","erolpill primary",BASKETBALL_SKILL_LABEL[sk])));
-      (rl.sek||[]).forEach(sk=>pills.appendChild(el("span","erolpill",BASKETBALL_SKILL_LABEL[sk])));
-      card.appendChild(pills);
-      grid.appendChild(card);
-    }
-    frag.appendChild(grid);
-    return frag;
-  }
-
-  // WELCHE ZWEI SEITEN DIE VORSTELLUNG ZEIGT (Chris' Live-Befund 18.11., Spieltag 1, D2 Battlefield:
-  // "Obwohl ich N-N steuere, geht er auf ein anderes Spiel, wenn ich zu Diszi 2 wechsle"). Die
-  // Vorstellung hat zwei Plaetze (L/R) und las immer Seite 0 und 1 -- im Vier-Team-Pod sind das die
-  // ersten beiden Teams der GRUPPE (Pod-Reihenfolge der Buchung), nicht das gesteuerte Team. Der Host
-  // reicht im Pod `eigeneSeite` (Index des gesteuerten Teams in der Gruppe) und `gegnerSeite` (sein
-  // Spieltagsgegner, falls in derselben Gruppe) mit; die Vorstellung zeigt dann diese beiden. Reine
-  // Anzeige: Seitennummern, Pod-Reihenfolge, Saat und Aufstellung des Laufs bleiben unberuehrt.
-  // Ohne Pod oder ohne Angabe bleibt es bei [0,1] wie bisher.
-  function einlaufSeiten(){
-    let roh=null;
-    try{
-      if(istKampf(disc)&&bfPodAktiv())roh=bfPodAnzeigeKontext();
-      else if(istBahn(disc)&&bahnPodAnzeigeAktiv())roh=bahnPodAnzeigeKontext();
-    }catch(e){ roh=null; }
-    if(!roh)return [0,1];
-    const N=roh.teams.length;
-    const gueltig=(s)=>Number.isInteger(s)&&s>=0&&s<N;
-    const eigen=gueltig(roh.eigeneSeite)?roh.eigeneSeite:0;
-    const gegner=gueltig(roh.gegnerSeite)&&roh.gegnerSeite!==eigen?roh.gegnerSeite:(eigen===0?1:0);
-    return [eigen,gegner];
-  }
-  function renderEinlauf(){
-    const seitenZuordnung=einlaufSeiten();
-    // Erster Durchlauf ueber beide Seiten: Basis+Anpassung je Spieler EINMAL berechnen
-    // (nicht pro Zeile neu, s.u.) und den Anpassungs-Pool fuer die Faerbung sammeln —
-    // braucht beide Teams, bevor die erste Zeile gezeichnet wird.
-    const aufschluesselungenJeSeite=[[],[]];
-    const deltaPool=[];
-    for(const platzL of [0,1]){
-      const seite=seitenZuordnung[platzL];
-      const feldRoh=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite)
-        :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite)
-        :istFeldspiel(disc)?FSTEAM[seite]
-        :U.filter(u=>u.side===seite);
-      for(const u of feldRoh){
-        const p=seite===0?SQUAD.find(x=>x.n===u.n):OPP.find(x=>x.n===u.n);
-        const auf=p?aufschluesselung(p,disc,seite===1):{teile:[["Basis",u.eig,""]],summe:u.eig};
-        aufschluesselungenJeSeite[platzL].push(auf);
-        deltaPool.push(auf.summe-auf.teile[0][1]);
-      }
-    }
-    // AUFGABE 2: Sub-Skill-Pool je Attribut ueber alle 12 sichtbaren Feldspieler, fuer die
-    // Heat-Band-Faerbung in der Aufklapp-Karte (baueBasketballSkillkarte) — dieselbe
-    // Perzentil-Idee wie deltaPool oben, nur je Sub-Skill statt fuer die eine Endzahl.
-    let basketballSkillPool=null;
-    if(disc==="basketball"){
-      basketballSkillPool={};
-      const alle=[...FSTEAM[0],...FSTEAM[1]];
-      for(const sk of Object.keys(BASKETBALL_SKILL_LABEL))
-        basketballSkillPool[sk]=alle.map(x=>x[sk]).filter(Number.isFinite);
-    }
-    for(const platzL of [0,1]){
-      const seite=seitenZuordnung[platzL];
-      const v=VEREIN[seite]||VEREIN[platzL];
-      const k=document.getElementById(platzL===0?"eteamL":"eteamR");
-      k.textContent="";
-      k.appendChild(wappen(v));
-      const txt=el("div");
-      txt.appendChild(el("h4",null,v.name));
-      // Platz-Zeile nur, wenn es die Zahlen wirklich gibt (echte Standings oder das
-      // Beispiel) — eine leere Behauptung saehe aus wie eine Messung.
-      if(v.platz!=null&&v.punkte!=null){
-        const pl=el("p");pl.className="eplatz";
-        pl.appendChild(el("b","","Platz "+v.platz));
-        pl.appendChild(document.createTextNode(" von "+LIGAGROESSE+" · "+v.punkte+" Punkte"));
-        txt.appendChild(pl);
-      }
-
-      // Zweite, eigene Zeile: der Rang ist der DISZIPLIN-Rang, nicht die Tabellenplatzierung
-      // oben — deshalb eigene Klasse, eigene Farbe und explizit "in <Disziplin>" im Text.
-      const dr=v.platzDiszi&&v.platzDiszi[disc];
-      const pd=el("p");pd.className="eplatzdiszi";
-      pd.appendChild(el("b","",dr?"Platz "+dr:"—"));
-      pd.appendChild(document.createTextNode(" von "+LIGAGROESSE+" in "+DISCS[disc].label));
-      txt.appendChild(pd);
-      k.appendChild(txt);
-
-      // Die Aufstellung kommt aus DENSELBEN Einheiten, die gleich kaempfen — nicht aus
-      // einer zweiten Liste, die auseinanderlaufen koennte.
-      const liste=document.getElementById(platzL===0?"elisteL":"elisteR");
-      liste.textContent="";
-      const feld=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite).map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite).map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :istFeldspiel(disc)?FSTEAM[seite].map(u=>({n:u.n,eig:u.eig,side:seite}))
-        :U.filter(u=>u.side===seite);
-      const mitte=feld.length?feld.map(u=>u.eig).sort((a,b)=>a-b)[Math.floor(feld.length/2)]:0;
-      feld.forEach((u,i)=>{
-        const z=el("div");z.className="ezeile"+(u.eig>=mitte*1.35?" stern":"");
-        const pl=place[u.n];
-        // Fable-Playtest (25.08.): ein Spieler, der nur fuer eine ANDERE Disziplin
-        // aufgestellt war, zeigte hier trotzdem deren Rollen-Label (z.B. TDM-Slot
-        // "Shotcaller" beim Basketball-Einlauf) — place[n].d haelt fest, fuer welche
-        // Disziplin der Slot gilt, wurde hier aber nie geprueft.
-        let rolle=(pl&&pl.d===disc&&SLOTVON[pl.slot])?SLOTVON[pl.slot].label:(u.ord||"");
-        // WEG C PARALLEL (Stufe 3): vor dem Slot die STARTSTATION (nach LAST), exakt die
-        // Aufstellung, die baueSandsackParallelFrei() gebaut hat.
-        if(istBuehne(disc)&&BB().heben&&SANDSACK_PAR_SZENE){
-          const t=TEILNEHMER.find(x=>x.side===seite&&x.n===u.n);
-          if(t&&t.parStation!=null)rolle="Station "+t.parStation+" · "+(rolle||t.vizSlotLabel||"");
-        }
-        z.appendChild(el("span","erolle",rolle.toUpperCase()));
-        z.appendChild(el("span","ename",u.n));
-        // Chris' Fund (25.08.): hier stand nur die fertig verrechnete Endzahl — jetzt
-        // Basiswert (der reine Disziplinwert aus den zwoelf Attributen) plus die Anpassung
-        // (Slot/Form/Mutator/Intensitaet zusammen) in Klammern, z.B. "71 (+8,5)". Die
-        // Anpassung ist gefaerbt (heatBand, s.o.) — rot=verschlechtert den Spieler fuer
-        // diesen Slot spuerbar, blau=hebt ihn deutlich, dieselbe Skala wie im echten Spiel.
-        const auf=aufschluesselungenJeSeite[platzL][i];
-        const basis=auf.teile[0][1], deltaWert=auf.summe-basis;
-        const w=el("span","ewert");
-        w.appendChild(document.createTextNode(basis.toFixed(1)+" "));
-        const vz=deltaWert>=0?"+":"−";
-        w.appendChild(el("span","edelta heat-"+heatBand(deltaWert,deltaPool),
-          "("+vz+Math.abs(deltaWert).toFixed(1)+")"));
-        w.tabIndex=0;
-        tipOn(w,"Wie sich "+auf.summe.toFixed(1)+" zusammensetzt",
-          auf.teile.map(([k,v,warum])=>k+" "+(v>=0&&k!=="Basis"?"+":"")+v.toFixed(1)+" — "+warum).join("\n"));
-        z.appendChild(w);
-        // AUFGABE 2: Sub-Skill-Aufklappkarte, nur Basketball — `voll` ist die echte
-        // FSTEAM-Einheit mit den Sub-Skill-Feldern (u oben ist auf {n,eig,side}
-        // abgemagert, s. `feld` weiter oben). Klick/Enter auf der ganzen Zeile toggelt,
-        // der bestehende Hover-Tooltip auf `w` bleibt unveraendert bestehen.
-        if(disc==="basketball"&&istFeldspiel(disc)){
-          const voll=FSTEAM[seite][i];
-          z.classList.add("aufklappbar");
-          z.tabIndex=0; z.setAttribute("role","button"); z.setAttribute("aria-expanded","false");
-          const karte=baueBasketballSkillkarte(voll,basketballSkillPool);
-          const umschalten=()=>{karte.hidden=!karte.hidden; z.setAttribute("aria-expanded",String(!karte.hidden));};
-          z.addEventListener("click",umschalten);
-          z.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();umschalten();}});
-          liste.appendChild(z);
-          liste.appendChild(karte);
-        } else {
-          liste.appendChild(z);
-        }
-      });
-    }
-    // AUFGABE 2: Rollen-Guide, nur Basketball — rein informationell (s. Kommentar bei
-    // baueRollenGuide), ersetzt keine Bedienelemente der Aufstellung.
-    const erwrap=document.getElementById("erollen");
-    if(erwrap){
-      erwrap.textContent="";
-      erwrap.className="erollen"+(disc==="basketball"?" an":"");
-      if(disc==="basketball")erwrap.appendChild(baueRollenGuide());
-    }
-    document.getElementById("edisz").textContent=DISCS[disc].label;
-    const eg=document.querySelector(".egegen");
-    if(eg){
-      let mz=eg.querySelector(".emutator");
-      if(!mz){mz=el("div","emutator");eg.appendChild(mz);}
-      mz.textContent="";
-      // Beide mit "+": "ab" ist nur die FARBE eines thematisch negativ gelisteten Traits, die
-      // Wirkung ist dieselbe — siehe mutatorTreffer(). Seit "2 aus 36" (29.09.) kann jeder der
-      // beiden positiv oder negativ sein, deshalb je Trait nachgesehen statt nach Position.
-      for(const t of MUTATOREN)mz.appendChild(el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf"),"+"+t));
-    }
-  }
-  const zeigeEinlauf=(an)=>{const e=document.getElementById("einlauf");if(e)e.hidden=!an;};
-
 
   // ===================================================================================
   // KADERLEISTE und ENDSTAND.
@@ -73791,7 +73905,7 @@
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
     // ABGELAUFENEN Spiel und darf im naechsten Endstand nicht mehr auftauchen; ein noch
-    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber den neuen Einlauf stehen.
+    // sichtbarer Callout aus dem letzten Spiel darf nicht ueber dem neuen Spiel stehen.
     HIGHLIGHTS=[];
     // T-4/T-5 (Arena Paket 1 "Arena sichtbar", Klasse A): dieselbe Logik wie bei HIGHLIGHTS
     // darueber -- die Anzeige-Gedaechtnisse gehoeren zum ABGELAUFENEN Spiel (alte
@@ -73939,7 +74053,7 @@
     // fuer jede andere Disziplin — exakt der bisherige Aufbau; die Pod-Teamnamen werden dann
     // wieder gegen die Duell-Namen getauscht.
     // FIGUREN DES NAECHSTEN SPIELS (03.11.): Liste neu, beide Kader sofort anfordern — so laedt
-    // es schon waehrend Einlauf und Countdown, nicht erst ab dem ersten Kampf-Frame.
+    // es schon vor dem Anpfiff und waehrend des Countdowns, nicht erst ab dem ersten Kampf-Frame.
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
     pixelFigurenImSpiel=[];
     try{ pixelFigurVorladen([...SQUAD,...OPP].map(p=>p&&p.n)); }catch(e){}
@@ -74037,9 +74151,6 @@
     // Viertelpause-Overlay wie Endstand zuruecksetzen — ein Reset waehrend einer laufenden
     // Pause (z.B. Disziplinwechsel mitten im Spiel) darf keine Karteileiche stehenlassen.
     const vp=document.getElementById("viertelpause"); if(vp)vp.hidden=true;
-    // POD: die Einlauf-Karte kennt nur Heim/Gast — im Vier-Team-Rennen stellt die Tafel auf der
-    // Leinwand die Teams vor (zeichneBahnPodTafel), der Einlauf bleibt aus.
-    if(bahnPodAnzeigeAktiv())zeigeEinlauf(false); else { renderEinlauf();zeigeEinlauf(true); }
     // WELLE-2-FUND (time-trial-einzelzeitfahren-wertung-plan-05-09.md Abschnitt 1.5):
     // "Plan der KI" (#arenaplan) zeigte im Time-Trial den TDM-Text weiter an. Ursache war
     // nicht die istBahn-Fallunterscheidung in renderOpp() selbst (die baut fuer Bahn schon
@@ -74130,7 +74241,6 @@
     // ausdruecklich abgeschaltet hat.
     const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
-    zeigeEinlauf(false);
     spielLaeuft(!running);
   });
   document.getElementById("reset").addEventListener("click",reset);
@@ -74472,7 +74582,7 @@
   function bfPodVereineSetzen(teams){
     teams.forEach((tm,s)=>{
       const name=String((tm&&tm.name)||("Team "+(s+1)));
-      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name), platz:null, punkte:null};
+      VEREIN[s]={name, kurz:(tm&&tm.kurz)||kurzVon(name)};
     });
   }
   function bfPodKaderVon(tm){ return Array.isArray(tm)?tm:(tm&&Array.isArray(tm.kader)?tm.kader:[]); }
@@ -76337,7 +76447,7 @@
     const ersatz=[...SQUAD].sort((a,b)=>(b.d[d]||0)-(a.d[d]||0)).slice(0,n);
     const mine=(gesetzt.length?gesetzt:ersatz).slice(0,n);
     const gastGesetzt=OPP.filter(p=>place[p.n]&&place[p.n].d===d);
-    const gegner=(gastGesetzt.length?gastGesetzt:OPP).slice(0,n);
+    const gegner=(gastGesetzt.length?gastGesetzt:gastRueckfallReihe(d)).slice(0,n);
     return {mine,gegner,n};
   }
 
@@ -80329,8 +80439,8 @@
     if(done)return Promise.resolve({disc,done:true,ticks:0});
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
-    // Countdown/Einlauf weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); zeigeEinlauf(false); anpfiffErfolgt=true;
+    // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
+    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -80655,6 +80765,10 @@
       else BUEHNE_INHALT_EXPLIZIT=null;
       return vorher;
     },
+    // GAST-RUECKFALL (07.12., s. gastRueckfallReihe in 51-01) -- MESSHEBEL: gastRueckfall("alt"|"neu"|null): "alt" = Gast ohne
+    // Aufstellung nimmt die ersten n im Array (Stand vor dem 07.12.), "neu" = die besten n wie die Heimseite, null = Umschlag/Vorgabe "neu".
+    // Wirkt ab dem naechsten gebauten Spiel. Liefert den vorherigen Hebel zurueck.
+    gastRueckfall:(r)=>{ const vorher=GAST_RUECKFALL_EXPLIZIT; GAST_RUECKFALL_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
     // DAUER NACH KADERGROESSE (30.11., s. DAUER_BLOECKE) -- MESSHEBEL: dauerBloecke("alt"|"neu"|null): "alt" = Stand vor dem 30.11.
     // (Bloecke wie BUEHNE_INHALT_BLOECKE bzw. ein Block), null = Umschlag/Vorgabe "neu". Wirkt ab dem naechsten gebauten Spiel.
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
@@ -80822,8 +80936,6 @@
       M.zurueck(g);
       return hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
     },
-    // Welche zwei Seiten die Vorstellung gerade zeigt (einlaufSeiten(), 18.11.) -- nur gelesen.
-    einlaufSeitenProbe:()=>einlaufSeiten(),
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie
     // spieleFeldspiel() direkt darueber, hier fuer den Kontrollpunkt-Sieg (ARENA_DOMINATION).
     // Liefert null fuer jede Disziplin ohne Domination-Konfiguration (aktuell alle ausser
@@ -82310,6 +82422,31 @@
     motoren:()=>Object.keys(MOTOREN), matrix:(d)=>PP_MATRIX_JE_DISC[d]||{}, bahnen:()=>Object.keys(BAHN_ART), kader:()=>SQUAD, opp:()=>OPP, slots:(d)=>slotsVon(d||"tdm"), traitAufschlag, mutatoren:()=>MUTATOREN, mess:()=>MESS, nutzwert:()=>Object.keys(SCHEMA).map(id=>({id,name:SKILLS[id].name,...nutzwertStatisch(SKILLS[id])})), einheiten:()=>U.map(u=>({n:u.n,seite:u.side,hp:Math.round(u.hp),max:u.max,
     x:Math.round(u.x),y:Math.round(u.y),ziel:u.tgt?u.tgt.n:null,durch:!!u.durch,zwang:!!u.zwang,
     down:u.down,TMP:u.TMP,ANG:u.ANG,VER:u.VER,LP:u.LP,AUS:u.AUS,eig:u.eig,slot:u.slot,heiler:!!u.heiler,reach:u.reach,st:u.st})), zeit:()=>t, vorbei:()=>done };
+  // <hash-aus> ARENA-OVERLAY LEISTUNG (07.12., docs/design/arena-overlays-live-07-12.md). Lesesonde fuer das Blatt „Leistung“ des
+  // Arena-HUD (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die WERTUNGSTABELLE der laufenden Disziplin (wertungVon(disc),
+  // dieselben Spalten wie renderWertungTabelle: Tore/Assists, Treffer, Noten, Schaden/KO, Etappe/Wechsel ...) auf dem bisher
+  // GEZEIGTEN Stand, je Zeile als Text. Im sichtbaren Bahn-Pod (Staffel, Takeshi) zusaetzlich je Laeufer der Live-Wert der Buchung
+  // (bahnPodErgebnis: Rang- bzw. Burgpunkte), aus dem der Host mit derselben Kurve wie die Buchung die PP rechnet.
+  // Reine Anzeige: liest nur, ruft kein rr(), schreibt nichts, haengt nichts an Spieler- oder Laeuferobjekte.
+  // Der Block steht zwischen den Marken <hash-aus> ... </hash-aus>: der Vorlauf-Eingabe-Hash (lib/battle/arena-eingabe-hash.ts)
+  // laesst ihn aus, ein schon gerechneter Vorlauf bleibt damit gueltig (die Rechenvorschrift aendert sich nicht).
+  function hudErlebnisTabelle(){
+    try{
+      const w=wertungVon(disc);
+      if(!w||!Array.isArray(w.spalten)||typeof w.zeilen!=="function")return null;
+      const zeilen=w.zeilen();
+      const live=istBahn(disc)&&bahnPodAnzeigeAktiv()?bahnPodErgebnis(bahnSeitenN()).punkte:null;
+      const text=(s,v)=>v==null?null:(s.fmt?String(s.fmt(v)):(typeof v==="number"?String(Math.round(v)):String(v)));
+      return {namen:w.namen||"Spieler", spalten:w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null})),
+        zeilen:zeilen.map(z=>{
+          const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
+          if(live&&z.u)e.wert=live.get(z.u.id)??0;
+          return e;
+        })};
+    }catch(e){ return null; }
+  }
+  window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // </hash-aus>
 
   // BOOTSTRAP-AUFRUF (verschoben hierher bei der TDM-Gefecht-Verdrahtung 11.11., urspruenglich
   // direkt nach `zieheFormkarten(20260823)` weit oben im Modul, s. Kommentar dort): `reset()`

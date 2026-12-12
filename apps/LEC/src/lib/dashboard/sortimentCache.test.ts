@@ -58,3 +58,33 @@ describe("Sortiment-Zwischenspeicher", () => {
     expect(compute).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Sortiment-Zwischenspeicher: alter Stand nach Hintergrund-Änderung (Chris 09.12.: Heute langsam)", () => {
+  it("liefert nach einer Hintergrund-Änderung sofort den alten Stand und rechnet im Hintergrund neu", async () => {
+    let n = 0;
+    const compute = vi.fn(async () => ({ ...data(), band: [{ m: ++n, min: 0, opt: 0 }] }));
+    let sig = "a";
+    const c = createSortimentCache(compute, () => sig, () => 0, 60_000, 600_000);
+    const erst = await c.get();
+    sig = "b";
+    const zweit = await c.get();
+    expect(zweit).toBe(erst);
+    expect(compute).toHaveBeenCalledTimes(2);
+    await new Promise((r) => setTimeout(r, 0));
+    const dritt = await c.get();
+    expect(dritt.band[0].m).toBe(2);
+    expect(compute).toHaveBeenCalledTimes(2);
+  });
+
+  it("nach einer Benutzer-Änderung wird frisch gerechnet und darauf gewartet", async () => {
+    let n = 0;
+    const compute = vi.fn(async () => ({ ...data(), band: [{ m: ++n, min: 0, opt: 0 }] }));
+    let sig = "a";
+    const c = createSortimentCache(compute, () => sig, () => 0, 60_000, 600_000);
+    await c.get();
+    sig = "b";
+    c.veraltet();
+    const neu = await c.get();
+    expect(neu.band[0].m).toBe(2);
+  });
+});

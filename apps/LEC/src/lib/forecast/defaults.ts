@@ -17,8 +17,10 @@ export const DEFAULT_SETTINGS: Settings = {
   aktion: 175,
   aktionM: 3,
   aktionDez26: 1,
-  // Umsatzsteuer ab 2027, 19 % auf alles (Chris, 05.12.2026). Händler und Displays etwa 400 von 800 € Einkauf im Monat (Chris), Rest privat.
-  vstWE: 50,
+  // Umsatzsteuer ab 2027 (Chris, 05.12.2026), seit 08.12.2026 mit Differenzbesteuerung in zwei Töpfen (diff = 1): Händler und Displays mit Rechnung
+  // künftig etwa 4.000 € im Jahr von rund 9.600 € Wareneinkauf (Chris 08.12.2026: „zukünftig 4k und Rest dann privat“) = 42 %, der Rest privat (§ 25a).
+  vstWE: 42,
+  diff: 1,
   vstZ: 85,
   vstR: 40,
   // Porto und Verpackung als Quote vom EÜR-Umsatz (BETRIEBSZAHLEN: 2026 ca. 2.880 € gegen ca. 25.181 € EÜR-Umsatz = 11,4 %, gerundet auf 11,5;
@@ -122,7 +124,7 @@ export const NOV_VORLAEUFIG = { umsatz: 2304.9, gebuehren: 833.67 };
  * deshalb nur hierüber. Sie wird einmalig angewendet (Version in AppSetting `forecast.seedVersion`) und nur, wenn der gespeicherte Wert noch EXAKT einem
  * der alten Seed-Werte entspricht, damit Handeinträge nie überschrieben werden.
  */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 export const SEED_KORREKTUREN: { version: number; jahr: number; monat: number; feld: "umsatz" | "wareneinkauf" | "gebuehren" | "betriebskosten"; alt: number[]; neu: number }[] = [
   // November 2026, Zeile 60: 1.427,31 und der Zwischenstand 1.534,41 wurden durch 1.659,57 ersetzt (beide Claude-Belege, +232,26 €), Commit 17a76977c.
   { version: 2, jahr: 2026, monat: 10, feld: "gebuehren", alt: [1427.31, 1534.41], neu: 1659.57 },
@@ -133,4 +135,6 @@ export const SETTING_KORREKTUREN: { version: number; key: keyof Settings; alt: n
   { version: 2, key: "qPV", alt: [10.7], neu: 11.5 },
   // Nebenkosten-Aufschlag aus der Haushaltsplanung (06.12.2026) statt Platzhalter 170.
   { version: 3, key: "auf", alt: [170], neu: 80 },
+  // Differenzbesteuerung (08.12.2026): Händler und Displays künftig rund 4.000 von 9.600 € Einkauf = 42 % statt der Annahme 50 %.
+  { version: 4, key: "vstWE", alt: [50], neu: 42 },
 ];

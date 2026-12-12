@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, PFLICHT_TERMIN, rennerEntries, sortCalendar, type MorningInput, type RennerArticle } from "./morning";
+import { applyReportToState, buildMorningReport, catchUpDays, cleanCalendar, cleanDone, cleanSettings, cleanState, DEFAULT_CALENDAR, EMPTY_STATE, isDone, PFLICHT_TERMIN, rennerEntries, rennerFuerSeite, sortCalendar, type MorningInput, type RennerArticle } from "./morning";
 import { pickPriceMoves, type PriceMoveRow } from "../market/priceAlert";
 import { taxReminders } from "../tax/reminders";
 
@@ -23,6 +23,16 @@ describe("Renner ausverkauft", () => {
     expect(rennerEntries([art({ snoozeUntil: "2027-01-15T00:00:00.000Z" })], {}, TODAY)).toHaveLength(0);
     expect(rennerEntries([art({ snoozeUntil: "2026-11-01T00:00:00.000Z" })], {}, TODAY)).toHaveLength(1);
     expect(rennerEntries([art({ reorderedAt: "2026-12-01T00:00:00.000Z" })], {}, TODAY)).toHaveLength(0);
+  });
+  it("Bestand 0 zuerst, dann nach Verkäufen in 365 Tagen (Chris, 09.12.2026)", () => {
+    const l = [art({ id: "k1", name: "Knapp viel", stock: 1, units365: 20 }), art({ id: "l1", name: "Leer wenig", stock: 0, units365: 4 }), art({ id: "l2", name: "Leer viel", stock: 0, units365: 9 })];
+    expect(rennerEntries(l, {}, TODAY).map((e) => e.key)).toEqual(["renner:l2", "renner:l1", "renner:k1"]);
+    expect(rennerFuerSeite(l, Date.parse("2026-12-07T10:00:00Z")).map((a) => a.id)).toEqual(["l2", "l1", "k1"]);
+  });
+  it("Seite: ohne 7-Tage-Pause, aber nicht zurückgestellt oder nachbestellt", () => {
+    const now = Date.parse("2026-12-07T10:00:00Z");
+    const l = [art({ id: "a" }), art({ id: "b", snoozeUntil: "2027-01-01T00:00:00.000Z" }), art({ id: "c", reorderedAt: "2026-12-01T00:00:00.000Z" }), art({ id: "d", stock: 2 }), art({ id: "e", units365: 3 })];
+    expect(rennerFuerSeite(l, now).map((a) => a.id)).toEqual(["a"]);
   });
   it("derselbe Artikel höchstens alle 7 Tage", () => {
     expect(rennerEntries([art()], { a1: "2026-12-01" }, TODAY)).toHaveLength(0); // 6 Tage

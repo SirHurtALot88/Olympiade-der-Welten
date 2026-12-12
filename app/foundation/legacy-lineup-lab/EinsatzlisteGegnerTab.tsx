@@ -10,10 +10,12 @@
  * seine Aufstellung noch nicht gesetzt hat, ist es eine PROGNOSE (beste Aufstellung) und steht auch so
  * da. Keine erfundenen Zahlen; reine Anzeige.
  */
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { getPlayerPortraitBrowserUrl, getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { SpielerKreis } from "./SpielerKreis";
+import { getPlayerPortraitBrowserUrl, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import { berechneDisziRang } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { baueGruppenStand, duellStand, spannenMitte, type GruppenEingang } from "@/lib/lineups/einsatzliste-gegner-vergleich";
@@ -29,6 +31,7 @@ export type GegnerTabPlatz = {
   rolle: string;
   eigenName: string | null;
   eigenPortrait: string | null;
+  eigenSpielerId?: string | null;
   eigenWert: number | null;
 };
 
@@ -46,19 +49,6 @@ export type GegnerTabProps = {
   gruppe: { art: "pod" | "duell"; gegnerNamen: string[]; gegnerTeamIds?: string[] } | null;
   rivalen: Array<{ teamId: string; teamName: string; rank: number }>;
 };
-
-function Bild({ url, name, klasse }: { url: string | null; name: string; klasse: string }) {
-  const [fehler, setFehler] = useState(false);
-  return (
-    <span className={klasse} aria-hidden="true">
-      {getPlayerPortraitInitials(name)}
-      {url && !fehler ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFehler(true)} />
-      ) : null}
-    </span>
-  );
-}
 
 function TeamLogo({ teamId, name }: { teamId: string; name: string }) {
   const [fehler, setFehler] = useState(false);
@@ -177,6 +167,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
   return (
     <div className="gg" data-testid="elm-gegner">
+      <SeitenInfo seite="einsatzliste.gegner" />
       {istPod ? (
         <p className="gg-quelle" data-testid="elm-gegner-podkopf">
           <span className="bc-marke is-gelb">4 TEAMS · POD</span>
@@ -236,7 +227,6 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
               </div>
             );
           })}
-          <p className="gg-fuss">Ungespielte Pluskarten verfallen am Saisonende. Wer viel übrig hat, kann noch zulegen, verschenkt aber Punkte, wenn er sie nicht einsetzt.</p>
         </section>
       ) : null}
 
@@ -255,7 +245,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
             return (
               <div key={pl.key} className="gg-duell" data-stand={stand}>
                 <span className="gg-duell__l">
-                  {pl.eigenName ? <Bild klasse="gg-por" url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
+                  {pl.eigenName ? <SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
                   <span className="gg-duell__nm">
                     <b>{pl.eigenName ?? "frei"}</b>
                     <small>{pl.kuerzel} · {pl.rolle}</small>
@@ -274,12 +264,11 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                       {g?.spanne ? ` · Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : " · nicht erkennbar"}
                     </small>
                   </span>
-                  {g?.spielerName ? <Bild klasse="gg-por" url={portraitVon(g.spielerId)} name={g.spielerName} /> : <span className="gg-por is-leer" />}
+                  {g?.spielerName ? <SpielerKreis klasse="gg-por" spielerId={g.spielerId} url={portraitVon(g.spielerId)} name={g.spielerName} blick="west" /> : <span className="gg-por is-leer" />}
                 </span>
               </div>
             );
           })}
-          <p className="gg-fuss">Gezeigt wird die rohe Disziplin-Eignung, nicht der Platzwert mit Rolle und Einsatz. Grau heißt: innerhalb der Unsicherheit.</p>
         </section>
       ) : null}
 
@@ -307,7 +296,6 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
           ) : (
             <p className="elm-leer">{gruppe?.gegnerNamen.length ? gruppe.gegnerNamen.join(" · ") : "Gruppe noch nicht bekannt."}</p>
           )}
-          <p className="gg-fuss">In Gruppen-Disziplinen zählt die Platzierung unter vier Teams, nicht das direkte Duell. Die Gegner sind Schätzungen aus ihrem Kader.</p>
         </section>
       ) : null}
 

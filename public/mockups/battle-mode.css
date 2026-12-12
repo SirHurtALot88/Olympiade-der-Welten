@@ -539,7 +539,6 @@
   .oly-battle-arena.oly-battle-arena .twohin{margin-left:auto;color:var(--faint);font:600 10px/1.4 "RaniraSeason",Georgia,"Times New Roman",serif;cursor:help}
   .oly-battle-arena.oly-battle-arena .tleer{color:var(--faint);font-style:italic}
 
-  .oly-battle-arena.oly-battle-arena .emutator{display:flex;gap:4px;justify-content:center;margin-top:6px}
   .oly-battle-arena.oly-battle-arena .formkarte{position:absolute;left:-3px;top:-4px;font:700 8px/1 "RaniraSeason",Georgia,"Times New Roman",serif;
     padding:1px 3px;border-radius:3px;font-style:normal;color:#0d1119}
   .oly-battle-arena.oly-battle-arena .formkarte.rot{background:#e07a6a}.oly-battle-arena.oly-battle-arena .formkarte.gruen{background:#7fd396}
@@ -817,7 +816,7 @@
      Kontext ohne erzwungenes data-theme="dark" (jeder Standalone-Aufruf dieser Datei,
      jeder Browser mit hellem OS-Farbschema) blieb der Bildschirm nach dem Spiel damit
      creme/weiss, obwohl die Arena selbst waehrend des Spiels ueber Canvas UND fest
-     dunkle Overlays (.einlauf, .viertelpause, .bbug & Co., s. deren rgba(16..)-Werte
+     dunkle Overlays (.viertelpause, .bbug & Co., s. deren rgba(16..)-Werte
      oben) durchgehend dunkel wirkt -- genau der Bruch, den der Spieler sieht. NACHHER:
      .endstand PINNT dieselben Tokennamen, die die Arena schon durchgehend benutzt
      (--surface/--ink/--home/--away/...), auf ihre dunklen Werte (identisch zum
@@ -921,7 +920,7 @@
      kein neuer Akzentton dazukommt. */
   .oly-battle-arena.oly-battle-arena .mvpstern{color:var(--warn);margin-right:4px;cursor:help}
 
-  /* Viertelpause (nur Basketball) — dieselbe dunkle Vollflaeche wie .einlauf, aber
+  /* Viertelpause (nur Basketball) — dieselbe dunkle Vollflaeche wie .endstand, aber
      zentriert statt zweispaltig: eine Pause hat keine Aufstellung zu zeigen, nur einen
      Grund und einen Countdown. */
   .oly-battle-arena.oly-battle-arena .viertelpause{position:absolute;inset:0;background:rgba(16,20,26,.94);
@@ -934,9 +933,8 @@
     font-style:normal;color:var(--warn)}
 
   /* A4 ANPFIFF-COUNTDOWN (Klasse T, Chris 07.10.): das Startritual der Sportart, dieselbe Typo
-     wie #vpCountdown, ueber dem Einlauf. Der Einlauf selbst bleibt stehen, nur seine Wappen
-     fahren nach aussen und die Aufstellung blendet aus (.anpfiff-laeuft) -- "Einlauf-Overlay
-     faehrt die beiden Wappen nach aussen, in der Mitte zaehlt …" (Konzept A4). */
+     wie #vpCountdown, ueber der Leinwand. (Die Einlauf-Vorstellung, deren Wappen dabei nach
+     aussen fuhren, ist seit 07.12. entfernt.) */
   .oly-battle-arena.oly-battle-arena .anpfiff{position:absolute;inset:0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none}
   .oly-battle-arena.oly-battle-arena .anpfiff[hidden]{display:none}
@@ -947,13 +945,6 @@
     text-shadow:0 2px 14px rgba(0,0,0,.55)}
   .oly-battle-arena.oly-battle-arena .anpfiff b.pop{animation:anpfiffPop 260ms ease-out both}
   @keyframes anpfiffPop{from{opacity:0;transform:scale(1.3)}to{opacity:1;transform:scale(1)}}
-  .oly-battle-arena.oly-battle-arena .einlauf .eteam,
-  .oly-battle-arena.oly-battle-arena .einlauf .egegen,
-  .oly-battle-arena.oly-battle-arena .einlauf .eaufstellung{transition:transform 700ms ease-in,opacity 300ms ease-out}
-  .oly-battle-arena.oly-battle-arena .einlauf.anpfiff-laeuft .eteam{transform:translateX(-12%)}
-  .oly-battle-arena.oly-battle-arena .einlauf.anpfiff-laeuft .eteam.r{transform:translateX(12%)}
-  .oly-battle-arena.oly-battle-arena .einlauf.anpfiff-laeuft .egegen,
-  .oly-battle-arena.oly-battle-arena .einlauf.anpfiff-laeuft .eaufstellung{opacity:0}
 
   /* A3 STINGER-WISCHER: ein schraeges Band (Heim-Keil · Schwarz · Gast-Keil), 450 ms von
      links nach rechts. Rechnung: Band = 300 % der Flaeche; Start -100 % (ganz links draussen),
@@ -974,7 +965,7 @@
   /* BROADCAST-BUG: persistentes HUD-Overlay waehrend des laufenden Spiels (Recherche
      docs/design/broadcast-praesentation-uebergreifend-recherche-06-09.md Abschnitt 3).
      Halbtransparent statt blickdicht -- die Leinwand dahinter bleibt sichtbar, anders als
-     bei .einlauf/.endstand/.viertelpause. pointer-events:none, weil der Bug nie etwas
+     bei .endstand/.viertelpause. pointer-events:none, weil der Bug nie etwas
      Klickbares zeigt und keine Maus-Interaktion auf der Leinwand blockieren darf. */
   .oly-battle-arena.oly-battle-arena .bbug{position:absolute;top:8px;left:8px;right:8px;
     display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
@@ -1249,10 +1240,10 @@
      (OVAL_CY-OVAL_RY liegt bei ~22% der Leinwandhoehe, s. engine.js). */
   .oly-battle-arena.oly-battle-arena .bahnhud{position:absolute;top:15%;left:2.2%;right:2.2%;
     display:flex;justify-content:space-between;align-items:stretch;gap:8px;pointer-events:none}
-  /* KEIN eigener z-index: das Panel steht im Markup VOR .einlauf/.endstand/
+  /* KEIN eigener z-index: das Panel steht im Markup VOR .endstand/
      .viertelpause (alle drei ohne eigenen z-index) — bei gleichem Stapel-Level
      (auto) gewinnt die Dokumentreihenfolge, die drei Vollflaechen-Overlays decken
-     das HUD also waehrend Einlauf/Endstand/Pause korrekt zu. Ein z-index hier
+     das HUD also waehrend Endstand/Pause korrekt zu. Ein z-index hier
      wuerde das umkehren (Fund beim eigenen Sichttest: das Panel lag ueber der
      "... gewinnt"-Kopfzeile des Endstands statt darunter). */
   .oly-battle-arena.oly-battle-arena .bahnhud[hidden]{display:none}
@@ -1299,7 +1290,7 @@
      Zonenuhr, mittig oben in derselben 15%-Zeile wie .bahnhud (beide Panels sind
      wechselseitig ausschliessend -- Bahn und I-Spy sind nie gleichzeitig aktiv). KEIN
      eigener z-index, aus demselben Grund wie bei .bahnhud direkt darueber dokumentiert:
-     die Dokumentreihenfolge (vor .einlauf/.endstand/.viertelpause) laesst diese drei
+     die Dokumentreihenfolge (vor .endstand/.viertelpause) laesst diese
      Vollflaechen-Overlays korrekt darueberliegen. */
   .oly-battle-arena.oly-battle-arena .ispyzuguhr{position:absolute;top:15%;left:50%;
     transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;
@@ -1343,63 +1334,7 @@
   .oly-battle-arena.oly-battle-arena .ispysplit .isp-delta.vorn{color:#7ee787}
   .oly-battle-arena.oly-battle-arena .ispysplit .isp-delta.hinten{color:#ff7b72}
 
-  /* Einlauf vor dem Anpfiff */
   .oly-battle-arena.oly-battle-arena .arenaraum{position:relative}
-  .oly-battle-arena.oly-battle-arena .einlauf{position:absolute;inset:0;background:rgba(16,20,26,.94);display:flex;
-    flex-direction:column;justify-content:center;gap:clamp(8px,2.2vw,22px);
-    padding:clamp(8px,2vw,26px);overflow:auto}
-  .oly-battle-arena.oly-battle-arena .einlauf[hidden]{display:none}
-  .oly-battle-arena.oly-battle-arena .ewappen{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(8px,2vw,24px)}
-  .oly-battle-arena.oly-battle-arena .eteam{display:flex;align-items:center;gap:clamp(6px,1.4vw,16px)}
-  .oly-battle-arena.oly-battle-arena .eteam.r{flex-direction:row-reverse;text-align:right}
-  .oly-battle-arena.oly-battle-arena .ewappenbild{width:clamp(48px,7vw,84px);height:clamp(48px,7vw,84px);border-radius:12px;
-    object-fit:cover;background:#222831;border:1px solid #39424f;flex:none}
-  .oly-battle-arena.oly-battle-arena .ewappenbild.mono{display:flex;align-items:center;justify-content:center;
-    font:700 clamp(15px,2.4vw,28px)/1 "RaniraSeason",Georgia,"Times New Roman",serif;color:#c9d4e2;letter-spacing:.04em}
-  .oly-battle-arena.oly-battle-arena .eteam h4{margin:0;font-size:clamp(13px,1.7vw,21px);color:#eef3f9}
-  .oly-battle-arena.oly-battle-arena .eteam .eplatz{margin:2px 0 0;font-size:clamp(10px,1.15vw,13px);color:#93a1b3}
-  .oly-battle-arena.oly-battle-arena .eteam .eplatz b{color:#e8c07a}
-  .oly-battle-arena.oly-battle-arena .eteam .eplatzdiszi{margin:1px 0 0;font-size:clamp(9px,1.05vw,12px);color:#7fb8cf}
-  .oly-battle-arena.oly-battle-arena .eteam .eplatzdiszi b{color:#7fb8cf}
-  .oly-battle-arena.oly-battle-arena .egegen{text-align:center;color:#93a1b3}
-  .oly-battle-arena.oly-battle-arena .egegen b{display:block;font-size:clamp(13px,1.9vw,22px);color:#eef3f9;letter-spacing:.06em;
-    /* WERTUNGS-AKZENT IM EINLAUF (Broadcast-Audit Runde 2, Punkt 25, 30.09.): derselbe
-       `--wakzent` wie an Wertungstabelle/Score-Bug (s. Kommentar dort), hier als
-       Unterstreichung unter dem Disziplinnamen -- der erste Moment jeder Sendung, in dem
-       die Disziplinfarbe auffallen kann. `width:max-content`+`margin:0 auto` haelt den
-       Strich so breit wie den Namen selbst (statt der vollen Spaltenbreite), `em` bleibt
-       dank unveraendertem `display:block` auf der naechsten Zeile. */
-    width:max-content;max-width:100%;margin:0 auto 4px;padding:0 2px 3px;
-    border-bottom:3px solid var(--wakzent, transparent)}
-  .oly-battle-arena.oly-battle-arena .egegen em{font-style:normal;font-size:clamp(9px,1.05vw,12px)}
-  .oly-battle-arena.oly-battle-arena .eaufstellung{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,2vw,24px)}
-  .oly-battle-arena.oly-battle-arena .eliste{display:flex;flex-direction:column;gap:3px}
-  .oly-battle-arena.oly-battle-arena .ezeile{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;
-    padding:3px clamp(5px,.8vw,9px);border-radius:6px;background:#1b222b;
-    font-size:clamp(9px,1.05vw,12.5px)}
-  .oly-battle-arena.oly-battle-arena .eliste.r .ezeile{direction:rtl}
-  .oly-battle-arena.oly-battle-arena .eliste.r .ezeile>*{direction:ltr}
-  .oly-battle-arena.oly-battle-arena .ezeile .erolle{color:#7f8c9e;font:600 clamp(8px,.9vw,10px)/1.6 "RaniraSeason",Georgia,"Times New Roman",serif;
-    text-transform:uppercase;letter-spacing:.05em}
-  .oly-battle-arena.oly-battle-arena .ezeile .ename{color:#e6edf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .oly-battle-arena.oly-battle-arena .ezeile .ewert{color:#e8c07a;font:600 clamp(9px,1.05vw,12.5px)/1 "RaniraSeason",Georgia,"Times New Roman",serif;
-    display:inline-flex;align-items:baseline;gap:4px}
-  .oly-battle-arena.oly-battle-arena .ezeile.stern{background:#232c22;box-shadow:inset 0 0 0 1px #3c5238}
-  /* Chris' Fund (25.08.): der Einlauf zeigte nur die fertig verrechnete Endzahl, nicht den
-     Basiswert samt Anpassung ("Draco 71 (+8,5)" statt nur "79.5"). Die Faerbung der Anpassung
-     uebernimmt dieselben acht Baender wie getPoolHeatClass() in lib/foundation/
-     player-league-heat.ts (rot=schwach -> blau=stark) — hier ohne Liga-Pool als eigenstaendige
-     Perzentil-Berechnung ueber die 24 sichtbaren Einlauf-Spieler (das Mockup haelt sonst keine
-     Liga-Werte vor), aber dieselben acht Hex-Paare, damit es sich wie derselbe Maßstab liest. */
-  .oly-battle-arena.oly-battle-arena .edelta{border-radius:4px;padding:0 4px;font-weight:700;font-size:.92em}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-1{background:#7c3434;color:#fff0ed}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-2{background:#c9827a;color:#25100e}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-3{background:#d89a65;color:#261308}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-4{background:#e4d59c;color:#181508}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-5{background:#abc994;color:#111811}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-6{background:#5f8f59;color:#f7fff4}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-7{background:#7fa2d1;color:#101929}
-  .oly-battle-arena.oly-battle-arena .edelta.heat-8{background:#355f9d;color:#f7fbff}
 
   .oly-battle-arena.oly-battle-arena .ctrl{display:flex;gap:8px;align-items:center;padding:11px 18px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
   .oly-battle-arena.oly-battle-arena .btn{font-family:"RaniraSeason",Georgia,"Times New Roman",serif;font-size:15px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
@@ -1572,15 +1507,15 @@
      Weil `--wakzent` auf `#p2` selbst definiert wird, VERERBT es sich an jeden Nachfahren,
      der es konsumiert: `.wertung` (Streifen oben, unterer Rahmen der th-Kopfzellen, die
      "laufend"-Klammer in .wtitel, alle drei s. unten) genauso wie `#bbugMitte` (Score-Bug-
-     Rand) und `#edisz` (Einlauf-Disziplinname) weiter unten in dieser Datei -- Runde-2-
+     Rand) weiter unten in dieser Datei -- Runde-2-
      Befund war "korrekt gebaut, aber unsichtbar", ein einzelner 3px-Streifen an einer
      Tabelle unten im Bild fiel beim Zuschauen nicht auf. DIESELBE Farbzuordnung wie am
      28.09., keine neue Farblogik, nur eine hoehere Reichweite (Selektor `#p2[data-disc=...]`
      statt `.wertung[data-disc=...]`) UND zwei weitere, auffaelligere Verbraucher. Angewendet
      wird er weiterhin bewusst DEZENT (dichte Broadcast-Tabelle, kein Farbfeuerwerk): ein
      3px-Streifen oben an .wertung, der untere Rahmen der th-Kopfzellen (s. .wtbl th oben),
-     die "laufend"-Klammer in .wtitel, ein 2px-Rahmen am Score-Bug und eine Unterstreichung
-     am Einlauf-Disziplinnamen -- kein Fluten der ganzen Flaeche.
+     die "laufend"-Klammer in .wtitel und ein 2px-Rahmen am Score-Bug -- kein Fluten der
+     ganzen Flaeche.
      FARBWAHL: an der schon etablierten Boden-/Requisiten-Optik der jeweiligen Disziplin
      orientiert (bodenArena/bodenFeldspiel/bodenBuehne/bodenSpurt & ihre Spezialfaelle
      bodenHeben/bodenEis/bodenShowcase/bodenWettessen in battle-mode.engine.js) und danach
@@ -2317,6 +2252,17 @@
   .oly-arena-buehne[data-voll="0"][data-arena-reiter="1"]>.oly-arena-buehne-zurueck{display:flex;justify-content:flex-end;margin:0 0 6px}
   .oly-arena-buehne-zurueck button{min-height:30px;padding:0 12px;border-radius:8px;cursor:pointer;font-weight:700;font-size:12px;
     border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit}
+  /* SEITENMODUS IM SPIELTAG (07.12., Chris: „basketball plötzlich mit altem HUD?“): kein eingebettetes Alt-Layout mehr
+     (Spielaufbau-Kasten, Ticker-/Wertungsspalte, alte Steuerleiste). Die Arena klappt zu EINER Zeile mit dem Weg zurueck;
+     der Motor bleibt eingehaengt (Breite fuer die Groessenmessung), ist aber unsichtbar und nimmt keine Hoehe ein. */
+  .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-koerper{height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+  .oly-arena-buehne[data-voll="0"][data-seite-zu="1"]>.oly-arena-buehne-zurueck{align-items:center;justify-content:space-between;gap:12px;
+    margin:0;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0d1219;color:#e8edf5}
+  .oly-arena-buehne-zurueck-text{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
+  .oly-arena-buehne-zurueck-text b{font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+  .oly-arena-buehne-zurueck-text span{font-size:12.5px;color:#9aa7ba}
+  .oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-zurueck button{min-height:36px;padding:0 16px;font-size:13px;
+    border-color:#F2A03D;background:color-mix(in srgb,#F2A03D 16%,transparent)}
   /* position:fixed braucht einen Vorfahren OHNE transform/will-change:transform -- die Einschwebe-
      Animation des Shells (.foundation-view-enter) hinterlaesst beides und machte die Buehne sonst
      zu einem Kasten innerhalb der Inhaltsspalte. Nur solange die Vollflaeche aktiv ist. */

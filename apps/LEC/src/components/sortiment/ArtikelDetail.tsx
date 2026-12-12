@@ -10,6 +10,8 @@ import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
+import { EbayPreisSetzen } from "./EbayPreisSetzen";
+import { PrivatGekauftSchalter } from "./PrivatGekauftSchalter";
 import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
 import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
 import { stepLine } from "@/lib/pricing/priceStep";
@@ -51,11 +53,15 @@ const WINDOWS = [
 const PRICE_VERDICT: Record<PriceEffect["verdict"], string> = { schneller: "seitdem schneller", langsamer: "seitdem langsamer", unveraendert: "ohne Wirkung", zu_wenig_daten: "zu wenig Daten" };
 const MOVE_KIND = { zugang: "Zugang", abgang: "Abgang ungeklärt", abgleich: "Abgleich", einkauf: "Einkauf", verkauf: "Verkauf" } as const;
 
-export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; imageSrc: string | null; onClose: () => void }) {
+export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: SortimentRow; imageSrc: string | null; onClose: () => void; /** Außerhalb des Sortiments (Heute): Zeile nach einer Änderung neu laden. */ onRefresh?: () => void }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const refresh = () => {
+    router.refresh();
+    onRefresh?.();
+  };
 
   const [snoozeDays, setSnoozeDays] = useState(90);
   async function setSnooze(days: number | null) {
@@ -67,7 +73,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ days }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -85,7 +91,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ reordered, qty: reordered ? reorderQty : null }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -95,6 +101,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
 
   const [ovInput, setOvInput] = useState("");
   const [ovOpen, setOvOpen] = useState(false);
+  const [ovMeldung, setOvMeldung] = useState<string | null>(null);
   async function saveOverride(value: number | null) {
     setBusy(true);
     try {
@@ -106,8 +113,14 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
       if (r.ok) {
         setOvOpen(false);
         setOvInput("");
-        router.refresh();
+        setOvMeldung(value == null ? "Marktwert von Hand zurückgenommen, es zählt wieder die Preisliste." : `Marktwert von Hand gesetzt: ${eur(value)} (180 Tage).`);
+        refresh();
+      } else {
+        const b = (await r.json().catch(() => ({}))) as { error?: string };
+        setOvMeldung(`Nicht gespeichert: ${b.error ?? `Fehler ${r.status}`}`);
       }
+    } catch {
+      setOvMeldung("Nicht gespeichert: keine Verbindung zum Server.");
     } finally {
       setBusy(false);
     }
@@ -122,7 +135,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ marked }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -140,7 +153,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ done, views: t?.views ?? 0, impressions: t?.impressions ?? 0, sold: t?.sold ?? 0, reportAt: t?.at ?? "" }),
       });
-      if (r.ok) router.refresh();
+      if (r.ok) refresh();
     } finally {
       setBusy(false);
     }
@@ -155,7 +168,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
         body: JSON.stringify({ hidden }),
       });
       if (r.ok) {
-        router.refresh();
+        refresh();
         onClose();
       }
     } finally {
@@ -201,6 +214,8 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
     w90 < 3 ? null : w30 / 30 > (prev60 / 60) * 1.25 ? { label: "↑ steigen", tone: "good" } : w30 / 30 < (prev60 / 60) * 0.75 ? { label: "↓ lassen nach", tone: "warn" } : { label: "→ stabil", tone: undefined };
   const marketDir = mk && mk.avg7 != null && mk.avg30 != null && mk.avg30 > 0 ? (mk.avg7 > mk.avg30 * 1.05 ? { label: "↑ steigt", tone: "good" as Tone } : mk.avg7 < mk.avg30 * 0.95 ? { label: "↓ fällt", tone: "warn" as Tone } : { label: "→ stabil", tone: undefined }) : null;
   const noSale90 = row.stock > 0 && w90 === 0;
+  // Lagermenge steht in der Lager-Kachel immer mit da, nicht nur die Nachbestellmenge (Chris, 07.12.).
+  const bestandZeile = `Bestand ${row.stock} Stk${row.stock > 0 && row.stockMonthsCover ? ` · reicht ${de1(row.stockMonthsCover)} Monate` : ""}`;
   const pattern = salesPattern(sales);
 
   // Lagerbewegungen: Zugänge, Einkäufe, Verkäufe (Bestandsabgang mit passendem Verkauf oder passender Bestellung, 3 Tage davor bis 1 Tag danach)
@@ -319,6 +334,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             {row.reorderDue ? (
               <>
                 <b>{row.reorderQty ?? 1} Stk nachbestellen</b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setSnooze(snoozeDays)} title="Du hast den Artikel geprüft und willst ihn jetzt nicht nachbestellen: er verschwindet für die gewählte Zeit aus „Nachbestellen fällig“ und den Empfehlungen.">
                     Zurückstellen
@@ -349,6 +365,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                   nachbestellt am {day(row.reorderedAt)}
                   {row.reorderedQty ? ` · ${row.reorderedQty} Stk` : ""}
                 </b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setReordered(false)} title="Zurücknehmen: der Hinweis „Nachbestellen“ kommt wieder, wenn der Artikel knapp ist. Sonst setzt es sich von selbst zurück, sobald der Bestand steigt.">
                     Zurücksetzen
@@ -358,6 +375,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             ) : row.reorderSnoozedUntil ? (
               <>
                 <b>zurückgestellt bis {day(row.reorderSnoozedUntil)}</b>
+                <small>{bestandZeile}</small>
                 <div className="bd-dec-act">
                   <button type="button" className="chip" disabled={busy} onClick={() => void setSnooze(null)} title="Nachbestellen ist bis zum Datum ausgesetzt. „Aktivieren“ nimmt den Artikel wieder in die Empfehlungen.">
                     Aktivieren
@@ -365,7 +383,10 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
                 </div>
               </>
             ) : (
-              <b>{row.reorderSkipReason ? "kein Nachkauf" : row.stock > 0 ? (row.stockMonthsCover ? `reicht ${de1(row.stockMonthsCover)} Monate` : `${row.stock} Stk, kein Tempo`) : "kein Bestand"}</b>
+              <>
+                <b>{row.reorderSkipReason ? "kein Nachkauf" : row.stock > 0 ? (row.stockMonthsCover ? `reicht ${de1(row.stockMonthsCover)} Monate` : "kein Verkaufstempo") : "kein Bestand"}</b>
+                {row.stock > 0 && <small>Bestand {row.stock} Stk</small>}
+              </>
             )}
           </div>
           <div className={`bd-dec-f${sortimentTone ? ` ${sortimentTone}` : ""}`} title={row.sortiment ? `${row.sortiment.reason}${row.daysAtPrice != null ? ` Seit ${row.daysAtPrice} Tagen am aktuellen Preis.` : ""}` : undefined}>
@@ -468,7 +489,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
             label="Marktwert"
             value={m?.value != null ? eur(m.value) : m?.range ? `${formatEuroCents(m.range.min)}–${eur(m.range.max)}` : "—"}
             sub={m?.conditionFactor && m.conditionFactor < 1 ? `${m.condition} · ${Math.round(m.conditionFactor * 100)} % von NM` : "Cardmarket"}
-            info={`Durchschnitt aus Trend, Ø 1, 7 und 30 Tage, ab (zählt doppelt) und deinem Ø EK (zählt doppelt; ohne Ø EK der letzte EK einfach).${m?.conditionFactor && m.conditionFactor < 1 ? ` Zustand ${m.condition}: ${Math.round(m.conditionFactor * 100)} % vom NM-Preis (EX 85, GD 70, LP 60, PL 45, Poor 30 %).` : ""}`}
+            info={`Durchschnitt aus Trend, Ø 1, 7 und 30 Tage und deinem Ø EK (zählt doppelt; ohne Ø EK der letzte EK, auch doppelt). Das günstigste Angebot (ab) zählt nicht: es gilt für alle Länder, Sprachen und Zustände.${m?.conditionFactor && m.conditionFactor < 1 ? ` Zustand ${m.condition}: ${Math.round(m.conditionFactor * 100)} % vom NM-Preis (EX 85, GD 70, LP 60, PL 45, Poor 30 %).` : ""}`}
           />
           <Stat
             tone={m?.margin == null ? undefined : m.margin < 0 ? "crit" : m.margin < 0.25 ? "warn" : "good"}
@@ -520,7 +541,7 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
           <Group id="markt" title="Markt" info={`Cardmarket-Preise vom ${day(detail.market.fetchedAt)}. Steigt oder fällt: Ø 7 Tage liegt mehr als 5 % über oder unter Ø 30 Tage.`} extra={<>{marketDir && <span className={`bd-dt-trend${marketDir.tone ? ` ${marketDir.tone}` : ""}`}>{marketDir.label}</span>}<span className="bd-grp-x">Stand {dm(detail.market.fetchedAt)}</span></>}>
             <table className="bd-dt-t">
               <tbody>
-                <Row label="ab ×2" tip="Günstigstes Angebot bei Cardmarket. Zählt doppelt im Marktwert, wenn plausibel." value={eur(detail.market.low)} warn />
+                <Row label="ab" tip="Günstigstes Angebot bei Cardmarket über alle Länder, Sprachen und Zustände. Zählt nicht im Marktwert (Chris 09.12.)." value={eur(detail.market.low)} />
                 <Row label="Ø 1 / 7 / 30 Tage" tip="Durchschnittlicher Verkaufspreis bei Cardmarket der letzten 1, 7 und 30 Tage." value={`${eur(detail.market.avg1)} / ${eur(detail.market.avg7)} / ${eur(detail.market.avg30)}`} />
                 <Row label="Trend" tip="Trendpreis laut Cardmarket." value={eur(detail.market.trend)} />
                 {k && (
@@ -575,28 +596,39 @@ export function ArtikelDetail({ row, imageSrc, onClose }: { row: SortimentRow; i
               </b>
             </div>
     {ovOpen && (
-      <div className="bd-kurz-why bd-ov-form" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1" }}>
+      <form
+        className="bd-kurz-why bd-ov-form"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", gridColumn: "1 / -1", margin: "4px 0 6px" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = Number(ovInput.replace(",", "."));
+          if (v > 0) void saveOverride(v);
+        }}
+      >
         <label>
           Marktwert je Artikel (€){" "}
           <input
             inputMode="decimal"
+            autoFocus
             value={ovInput}
             onChange={(e) => setOvInput(e.target.value)}
             placeholder={m?.value != null ? String(m.value.toFixed(2)).replace(".", ",") : ""}
-            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit" }}
+            style={{ width: 90, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "inherit", font: "inherit" }}
           />
         </label>
-        <button type="button" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)} onClick={() => saveOverride(Number(ovInput.replace(",", ".")))} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
-          Setzen (180 Tage)
+        <button type="submit" className="chip bd-dt-primary" disabled={busy || !(Number(ovInput.replace(",", ".")) > 0)}>
+          {busy ? "Speichert …" : "Setzen (180 Tage)"}
         </button>
         {m?.check?.override && (
-          <button type="button" disabled={busy} onClick={() => saveOverride(null)} style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--panel2)", color: "inherit", font: "inherit", fontWeight: 600, cursor: "pointer" }}>
+          <button type="button" className="chip" disabled={busy} onClick={() => void saveOverride(null)}>
             Zurücksetzen
           </button>
         )}
-      </div>
+      </form>
     )}
+    {ovMeldung && <div className="bd-kurz-why" role="status" style={{ gridColumn: "1 / -1" }}>{ovMeldung}</div>}
             <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <PrivatGekauftSchalter articleId={row.articleId} />
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
               <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>
@@ -955,11 +987,12 @@ function EbayActions({ row, cardmarketPfad, hidden, busy, onToggleHidden, onTogg
   const cmHint = cardmarketHint(row);
   return (
     <div className="bd-dt-actions">
-      {l.revise && (
-        <a className="chip bd-dt-primary" href={l.revise} target="_blank" rel="noopener noreferrer" title="Öffnet das Bearbeiten-Formular des Angebots bei eBay.">
-          Preis ändern ↗
-        </a>
-      )}
+      {l.revise && (() => {
+        // Preis direkt bei eBay setzen (Chris 09.12.2026) statt Link zum eBay-Formular; Vorgabe = Preis-Schritt der Preisrunde.
+        const ps = rowPriceStep(row);
+        const vorschlag = ps && ps.step.newPrice != null && Math.abs(ps.step.newPrice - ps.price) > 0.005 ? ps.step.newPrice : null;
+        return <EbayPreisSetzen articleId={row.articleId} vk={row.listingVk} vorschlag={vorschlag} />;
+      })()}
       <a className="chip" href={l.manage} target="_blank" rel="noopener noreferrer" title="Öffnet deine aktiven eBay-Angebote (Seller Hub), gefiltert auf diese Karte. Dort kannst du das Angebot beenden.">
         Beenden ↗
       </a>

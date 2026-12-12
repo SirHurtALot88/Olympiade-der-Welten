@@ -257,7 +257,37 @@
   }
   // Wege: jeder Versuch legt fuer alle Spieler Segmente (Aufstellen, Kontakt, Lauf). Beim Wechsel der Serie laufen die Seiten ueber einen
   // Zwischenpunkt aneinander vorbei (kein Durchlaufen).
+  //
+  // KONTAKT STATT NEBENEINANDERSTEHEN (07.12., Chris zu Spieltag 1: „sehe keinen football? und kaum interaktion“, „die leute stehen einfach
+  // nur voreinander, die müssten sich bewegen tacklen aufhalten prügeln etc“). Vorher rueckte ein Block-Paar beim Schnappen nur um 0,22 Yard
+  // (rund 2 % der Bildbreite), Laeufer und Tackler trafen sich erst im letzten Bild, niemand fiel. Jetzt, in denselben Zeitfenstern (tSnap,
+  // tEnde, tFertig unveraendert, also gleiche Spieldauer und gleicher Buchungszeitpunkt):
+  //   1. PRALL: beide Linien springen beim Schnappen aufeinander zu und stehen Brust an Brust (GF_ZEIG.prall, kontaktX).
+  //   2. SCHIEBEN: wer seinen Block gewinnt (e.gewinn, schon gerechnet), schiebt das Paar in Stoessen ueber die Linie (GF_ZEIG.schub), mit
+  //      Gerangel (seitliches Zerren, deterministisch aus Sinus, KEIN rr()); der Verlierer wird am Ende zurueckgeworfen (Treffer-Pose, Kippen).
+  //   3. TACKLE: der Tackler loest sich (falls er im Block steht) und trifft den Laeufer schon GF_ZEIG.tackleVor Sekunden vor dem Ende. Gestoppt:
+  //      er treibt den Laeufer auf den gebuchten Punkt zurueck, der Laeufer geht zu Boden und bleibt bis zum naechsten Aufstellen liegen.
+  //      Touchdown: der Laeufer bricht durch, der Tackler rutscht ab und faellt.
+  //   4. VERFOLGER: freie Verteidiger laufen auf den Haufen zu.
+  // Die gebuchten Endpunkte (v.ziel, Raumgewinn) bleiben dieselben -- gezeigt = gebucht. Rein zeichnend: keine Zufallszahl, nichts an der
+  // Rechnung, keine neuen Felder an Spielerobjekten (Kippwinkel in GF_KIPPE, einer WeakMap; Rollen je Versuch am Versuchsobjekt).
+  const GF_ZEIG={snap:0.42, prall:0.28, kontaktX:13, schub:0.55, stoss:0.32, rangel:6, tackleVor:0.8, loesen:0.5,
+    liegt:1.38, wirft:0.34, aufstehen:0.45, blockTakt:0.5};
+  let GF_KIPPE=new WeakMap();
+  const gfSetze=(u,t,x,y)=>{ const w=gfWeg(u), l=w[w.length-1]; if(t>l.t+1e-6)w.push({t,x,y}); };
+  // Schiebe-Weg eines Paares: von (x0) um dx in Stoessen, mit Zerren in x und y. k = Paar-Nummer (Phase des Gerangels).
+  function gfSchiebeWeg(ua,ub,t0,t1,xa,xb2,ya,yb,dx,k){
+    const Z=GF_ZEIG, n=Math.max(2,Math.round((t1-t0)/Z.stoss));
+    for(let i=1;i<=n;i++){
+      const p=i/n, t=t0+(t1-t0)*p;
+      const vor=dx*(1-Math.pow(1-p,1.6)), zx=i<n?Z.rangel*Math.sin(i*2.3+k*1.7):0, zy=i<n?Z.rangel*0.6*Math.sin(i*1.9+k*2.9):0;
+      gfSetze(ua,t,xa+vor+zx,ya+zy);
+      if(ub)gfSetze(ub,t,xb2+vor+zx,yb+zy);
+    }
+  }
   function gfZeitplanWege(){
+    const Z=GF_ZEIG, yp=GF_YPX(), kx=Z.kontaktX;
+    let vorher=null;
     for(const serie of GF.serien){
       serie.versuche.forEach((v,idx)=>{
         const tA0=v.t0, tA1=v.tSnap-0.25;
@@ -270,11 +300,75 @@
             gfGehe(f.u,tm,tA1,f.x,f.y);
           } else gfGehe(f.u,tA0,tA1,f.x,f.y);
         }
-        for(const k of v.kontakt)gfGehe(k.u,v.tSnap,v.tSnap+0.55,k.x,k.y);
-        const cu=v.O[v.c];
+        v.vorher=vorher; vorher=v;
+        // Stillstand bis zum Snap (kein Fehlstart): jeder steht in seiner Formation, bis der Ball geschnappt ist.
+        for(const f of v.form)gfSetze(f.u,v.tSnap,f.x,f.y);
+        const nO=v.O.length, nD=v.D.length, cu=v.O[v.c], T=v.T, xb=gfXY(v.rem);
+        const fo=new Map(v.form.map(f=>[f.u,f]));
+        // DER SNAP: der Angreifer naechst der Feldmitte (nicht der Laeufer) steht ueber dem Ball und schnappt ihn nach hinten.
+        const yM=gfLaneY((nO-1)/2,nO); let zi=-1, zd=1e9;
+        for(let i=0;i<nO;i++){ if(i===v.c)continue; const d=Math.abs(gfLaneY(i,nO)-yM); if(d<zd){ zd=d; zi=i; } }
+        const fz=zi>=0?fo.get(v.O[zi]):null;
+        v.snapVon=fz?{x:fz.x+yp*0.36,y:fz.y+14}:{x:xb,y:yM+14};
+        const rolle=new Map(); v.rolle=rolle;
+        const tP=v.tSnap+Z.prall, tK=Math.max(v.tSnap+1.0,v.tEnde-Z.tackleVor), tLos=tK-Z.loesen;
+        v.tK=tK;
+        // 1./2. BLOCK-PAARE. Ein Verteidiger mit zwei Blockern (mehr Angreifer als Verteidiger): der zweite drueckt seitlich versetzt mit.
+        const imPaar=new Set();
+        v.bl.forEach((e,k)=>{
+          const s=e.gewinn?1:-1, yd=gfLaneY(e.j,nD), erster=v.pro[e.j]===e;
+          const ya=erster?yd:yd+(gfLaneY(e.i,nO)>yd?1:-1)*18, xc=xb+yp*0.05;
+          const dx=s*yp*Z.schub*(erster?1:0.7);
+          gfSetze(e.o,tP,xc-kx,ya);
+          if(erster&&e.d!==T)gfSetze(e.d,tP,xc+kx,yd);
+          if(e.d===T&&erster){
+            // der Tackler steht kurz im Block und reisst sich dann los; sein Blocker stolpert ihm nach.
+            gfSetze(e.d,tP,xc+kx,yd);
+            gfSchiebeWeg(e.o,e.d,tP,tLos,xc-kx,xc+kx,ya,yd,dx*0.4,k);
+            gfSetze(e.o,tLos+0.35,xc-kx+dx*0.4+yp*0.25,ya+6);
+            rolle.set(e.o,{art:"block",s:1,t0:v.tSnap,t1:tLos,faellt:false});
+          } else {
+            gfSchiebeWeg(e.o,erster?e.d:null,tP,v.tEnde-0.1,xc-kx,xc+kx,ya,yd,dx,k);
+            rolle.set(e.o,{art:"block",s:1,t0:v.tSnap,t1:v.tEnde+0.5,faellt:!e.gewinn});
+            if(erster)rolle.set(e.d,{art:"block",s:-1,t0:v.tSnap,t1:v.tEnde+0.5,faellt:e.gewinn});
+          }
+          imPaar.add(e.o); if(erster)imPaar.add(e.d);
+        });
+        // 3. LAEUFER UND TACKLER. M = Treffpunkt beim Tackle.
+        const yEnd=v.ziel.y;
+        let M;
+        if(v.td)M={x:Math.min(gfXY(0.3),gfXY(Math.max(0.3,v.rem*0.45))),y:yEnd};
+        else M={x:v.ziel.x+yp*0.3,y:yEnd};
         gfGehe(cu,v.tSnap,v.tSnap+0.7,v.hand.x,v.hand.y);
-        gfGehe(cu,v.tSnap+0.7,v.tEnde,v.ziel.x,v.ziel.y);
-        gfGehe(v.T,v.tSnap+0.55,v.tEnde,v.tackleZiel.x,v.tackleZiel.y);
+        gfGehe(cu,v.tSnap+0.7,tK,M.x,M.y);
+        const tStart=imPaar.has(T)?tLos:tP+0.15;
+        gfGehe(T,tStart,tK,M.x+kx*1.6,M.y-4);
+        if(v.td){
+          // durchgebrochen: der Laeufer schleift den Tackler einen Schritt mit und laeuft in die Endzone; der Tackler rutscht ab und liegt.
+          gfSetze(cu,tK+0.3,M.x+yp*0.18,M.y+3);
+          gfSetze(cu,v.tEnde,v.ziel.x,v.ziel.y);
+          gfSetze(T,tK+0.3,M.x+yp*0.18+kx*1.2,M.y+6);
+          gfSetze(T,tK+0.75,M.x+yp*0.3+kx,M.y+20);
+          rolle.set(cu,{art:"laeufer",td:true,tK});
+          rolle.set(T,{art:"tackler",td:true,tK,faelltAb:tK+0.3});
+        } else {
+          // gestoppt: der Tackler treibt den Laeufer auf den gebuchten Punkt zurueck, beide gehen zu Boden.
+          gfSetze(cu,tK+0.25,M.x-yp*0.06,M.y+2);
+          gfSetze(cu,v.tEnde,v.ziel.x,v.ziel.y);
+          gfSetze(T,tK+0.25,M.x-yp*0.06+kx*1.4,M.y-3);
+          gfSetze(T,v.tEnde,v.ziel.x+kx*1.5,v.ziel.y-6);
+          rolle.set(cu,{art:"laeufer",td:false,tK});
+          rolle.set(T,{art:"tackler",td:false,tK});
+        }
+        // 4. VERFOLGER: freie Verteidiger laufen auf den Haufen zu (oben/unten versetzt, nicht auf die Figuren).
+        let nf=0;
+        for(let j=0;j<nD;j++){
+          const d=v.D[j]; if(imPaar.has(d)||d===T)continue;
+          const seite=nf++%2===0?-1:1, yz=Math.max(H*0.16,Math.min(H*0.74,yEnd+seite*30));
+          gfSetze(d,tP,xb+yp*0.4,gfLaneY(j,nD));
+          gfGehe(d,tK-0.25,v.tEnde,(v.td?gfXY(-0.3):v.ziel.x+yp*0.32),yz);
+          rolle.set(d,{art:"verfolger",t0:tK-0.25,t1:v.tEnde+0.4});
+        }
       });
     }
   }
@@ -353,25 +447,65 @@
     for(const v of GF.ereignisse)if(t<v.tFertig)return v;
     return GF.ereignisse[GF.ereignisse.length-1];
   }
+  // Posen je Rolle (07.12., s. Choreografie bei gfZeitplanWege): Block = Angriffs-Pose im Takt der Stoesse, Verlierer = Treffer-Pose und
+  // Kippen nach hinten, Tackler = Angriffs-Pose beim Treffen, Laeufer = Treffer-Pose und liegen (gestoppt) bzw. Jubel-Stoss (Touchdown).
+  // Pixel-Figuren lesen u.vizArt/u.vizArtProg, Baukasten-Figuren (ohne eigene PixelLab-Figur) nur u.lunge -- beide Felder gibt es an jedem
+  // Feldspieler schon (bauFeldspiel), hier werden sie nur je Bild aus der Zeit gesetzt. Kippwinkel in GF_KIPPE (WeakMap, nur Anzeige).
+  function gfPose(u,art,prog){
+    u.vizArt=art; u.vizArtProg=prog;
+    // Baukasten: dieselbe Angriffs-Pose ueber u.lunge (Bild = (1-lunge/0,2)*n), Treffer gibt es dort nicht (nur das Kippen).
+    if(art==="angriff")u.lunge=Math.max(0.001,0.2*(1-Math.min(0.999,prog)));
+  }
+  function gfKippWinkel(v,u,tt){
+    const r=v.rolle&&v.rolle.get(u); if(!r)return 0;
+    const Z=GF_ZEIG, k=(a,b)=>hsKl((tt-a)/Math.max(1e-6,b-a),0,1);
+    if(r.art==="block"&&r.faellt)return r.s*-1*Z.wirft*k(v.tEnde-0.25,v.tEnde+0.15);
+    if(r.art==="laeufer"&&!r.td)return -Z.liegt*k(r.tK+0.15,v.tEnde);
+    if(r.art==="tackler"&&r.td)return -Z.liegt*0.9*k(r.faelltAb,r.faelltAb+0.45);
+    if(r.art==="tackler"&&!r.td)return -0.5*k(v.tEnde-0.3,v.tEnde);
+    return 0;
+  }
   function gfFigurenSetzen(){
     if(!GF)return;
-    const tt=fsT, v=gfVersuchJetzt(tt);
+    const tt=fsT, v=gfVersuchJetzt(tt), Z=GF_ZEIG;
     for(const team of FSTEAM)for(const u of team){
       const p=gfPos(u,tt);
       u.x=p.x; u.y=p.y;
       const geht=Math.abs(p.vx)+Math.abs(p.vy)>=3;
       const angriffTeam=v&&u.side===v.seite;
       u.vx=geht?p.vx:(angriffTeam?0.5:-0.5); u.vy=geht?p.vy:0;
-      u.vizArt=null; u.vizArtProg=0;
+      u.vizArt=null; u.vizArtProg=0; u.lunge=0;
+      GF_KIPPE.set(u,0);
     }
     if(!v)return;
-    const k0=v.tSnap+0.45, k1=v.tEnde;
-    if(tt>=k0&&tt<=k1+0.2){
-      const pr=hsKl((tt-k0)/(k1+0.2-k0),0,1);
-      for(const e of v.bl){ e.o.vizArt="angriff"; e.o.vizArtProg=pr; e.d.vizArt="angriff"; e.d.vizArtProg=pr; }
-      v.T.vizArt="angriff"; v.T.vizArtProg=hsKl((tt-(v.tEnde-0.7))/0.9,0,1);
+    // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
+    const pv=v.vorher;
+    if(pv&&tt<pv.tFertig+Z.aufstehen)for(const u of [...pv.O,...pv.D]){
+      const w=gfKippWinkel(pv,u,pv.tFertig);
+      if(w)GF_KIPPE.set(u,w*(1-hsKl((tt-pv.tFertig)/Z.aufstehen,0,1)));
     }
-    if(!v.td&&tt>=v.tEnde&&tt<=v.tEnde+0.9){ const cu=v.O[v.c]; cu.vizArt="treffer"; cu.vizArtProg=hsKl((tt-v.tEnde)/0.9,0,1); }
+    if(tt<v.tSnap)return;
+    const blick=(u,rechts)=>{ u.vx=rechts?0.5:-0.5; u.vy=0; };
+    for(const [u,r] of (v.rolle||[])){
+      const angreifer=u.side===v.seite;
+      if(r.art==="block"&&tt>=r.t0&&tt<=r.t1){
+        blick(u,angreifer);
+        if(r.faellt&&tt>=v.tEnde-0.25)gfPose(u,"treffer",hsKl((tt-(v.tEnde-0.25))/0.5,0,1));
+        else gfPose(u,"angriff",((tt-r.t0)/Z.blockTakt)%1);
+      } else if(r.art==="tackler"&&tt>=r.tK-0.35){
+        blick(u,false);
+        if(r.td&&tt>=r.faelltAb)gfPose(u,"treffer",hsKl((tt-r.faelltAb)/0.5,0,1));
+        else gfPose(u,"angriff",hsKl((tt-(r.tK-0.35))/0.6,0,1));
+      } else if(r.art==="laeufer"&&tt>=r.tK){
+        blick(u,true);
+        if(!r.td)gfPose(u,"treffer",hsKl((tt-r.tK)/0.5,0,1));
+        else if(tt>=v.tEnde&&tt<v.tEnde+0.7)gfPose(u,"angriff",hsKl((tt-v.tEnde)/0.7,0,1)); // Touchdown: Ball in die Endzone stossen
+      } else if(r.art==="verfolger"&&!v.td&&tt>=v.tEnde&&tt<=r.t1){
+        blick(u,false); gfPose(u,"angriff",hsKl((tt-v.tEnde)/0.4,0,1));
+      }
+      const w=gfKippWinkel(v,u,Math.min(tt,v.tFertig));
+      if(w)GF_KIPPE.set(u,w);
+    }
   }
   
   // ===================================================================================
@@ -386,14 +520,40 @@
     for(const s of GF.serien)if(t<s.ende)return s;
     return GF.serien[GF.serien.length-1];
   }
-  function gfBall(x,y,r){
+  // DER BALL (07.12.): vorher ein gezeichnetes Oval mit r=5,5 (rund 16x9 Leinwand-Pixel, in Fuesshoehe des Laeufers) -- in Chris' Aufnahme
+  // „sehe keinen football?“. Jetzt das PixelLab-Sprite public/sprites/football/ball_football.png (dasselbe wie im Football-Spiel), 1,6-fach,
+  // mit hellem Saum, damit er vor dunklen Figuren steht; getragen in Hueft-/Brusthoehe vor dem Koerper, beim Schnappen fliegt er im Bogen
+  // vom Center zum Laeufer. Ersatz, solange das Bild laedt: das alte Oval, groesser. w = Drehung (Laengsachse), h = Flughoehe (Schatten).
+  function gfBall(x,y,w,h){
     ctx.save();
-    ctx.translate(x,y);
-    ctx.fillStyle="#8b4a1f"; ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle="#f3e6d3"; ctx.lineWidth=Math.max(1,r*0.2);
-    ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.5,0); ctx.stroke();
+    if(h>0.5){ ctx.globalAlpha=0.28; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(x,y+h+2,8,3,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+    ctx.translate(x,y); ctx.rotate(w||0);
+    ctx.shadowColor="rgba(255,248,225,.95)"; ctx.shadowBlur=5;
+    if(fkDa("ball_football")){
+      ctx.imageSmoothingEnabled=false;
+      ctx.rotate(Math.PI/2); // das Sprite steht hochkant (14x16, Naehte laengs): quer legen
+      ctx.drawImage(fkBild.ball_football,-11,-13,22,26);
+    } else {
+      const r=8;
+      ctx.fillStyle="#8b4a1f"; ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0; ctx.strokeStyle="#f3e6d3"; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.ellipse(0,0,r*1.45,r*0.85,0,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.5,0); ctx.stroke();
+    }
     ctx.restore();
+  }
+  // Wo der Ball gerade ist: am Boden vor dem Center (vor dem Schnappen), im Flug zum Laeufer, in dessen Arm (dreht mit, wenn er faellt).
+  const GF_FUSS=18, GF_ARM={x:12,y:-27};
+  function gfArm(u){
+    const k=GF_KIPPE.get(u)||0, c=Math.cos(k), s=Math.sin(k);
+    return {x:u.x+GF_ARM.x*c-GF_ARM.y*s, y:u.y+GF_FUSS+GF_ARM.x*s+GF_ARM.y*c, w:k};
+  }
+  function gfBallJetzt(v,tt){
+    const cu=v.O[v.c], von=v.snapVon||{x:v.ballX0,y:H*0.5};
+    if(tt<v.tSnap)return {x:von.x,y:von.y,w:0,h:0};
+    const arm=gfArm(cu), f=(tt-v.tSnap)/GF_ZEIG.snap;
+    if(f<1){ const h=22*Math.sin(Math.PI*f); return {x:von.x+(arm.x-von.x)*f, y:von.y+(arm.y-von.y)*f-h, w:f*Math.PI*2, h}; }
+    return {x:arm.x,y:arm.y,w:arm.w,h:0};
   }
   function gfFeldZeichnen(v){
     const xg=GF_XG(), yp=GF_YPX(), top=H*0.11, bot=H*0.80;
@@ -426,15 +586,10 @@
     const tt=fsT, v=gfVersuchJetzt(tt), serie=gfSerieJetzt(tt), R=GF_REGEL, yp=GF_YPX();
     kulisseZeichnen();
     gfFeldZeichnen(v);
-    // Ball und Linie des Schnappens (blau) -- der Ball liegt am Schnappen, folgt dem Laeufer, bleibt am Ende des Laufs liegen.
+    // Ball und Linie des Schnappens (blau).
     let ball=null;
     if(v){
-      const tH=v.tSnap+0.7, cu=v.O[v.c];
-      const yMitte=gfLaneY((v.O.length-1)/2,v.O.length);
-      if(tt<v.tSnap)ball={x:v.ballX0,y:yMitte};
-      else if(tt<tH)ball={x:v.ballX0-yp*0.4,y:yMitte};
-      else if(tt<v.tEnde+0.01)ball={x:cu.x+8,y:cu.y+14};
-      else ball={x:v.ziel.x+6,y:v.ziel.y+14};
+      ball=gfBallJetzt(v,tt);
       ctx.save(); ctx.strokeStyle="rgba(95,179,255,.85)"; ctx.lineWidth=3; ctx.setLineDash([7,5]);
       ctx.beginPath(); ctx.moveTo(v.ballX0,H*0.11); ctx.lineTo(v.ballX0,H*0.80); ctx.stroke(); ctx.restore();
     }
@@ -445,13 +600,16 @@
       const imAngriff=v&&u.side===v.seite, laeufer=v&&v.O[v.c]===u&&tt>=v.t0;
       ctx.save(); ctx.globalAlpha=0.25; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(u.x,u.y+20,13,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
       if(laeufer){ ctx.save(); ctx.strokeStyle="#f2c94c"; ctx.lineWidth=2.5; ctx.globalAlpha=0.95; ctx.beginPath(); ctx.ellipse(u.x,u.y+24,22,8,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
-      ctx.save(); ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
+      // Kippen um die Fuesse (Tackle, zurueckgeworfen, liegen), s. gfKippWinkel.
+      const kw=GF_KIPPE.get(u)||0;
+      ctx.save(); if(kw){ ctx.translate(u.x,u.y+GF_FUSS); ctx.rotate(kw); ctx.translate(-u.x,-u.y-GF_FUSS); }
+      ctx.translate(u.x,u.y); ctx.scale(1.15,1.15); ctx.translate(-u.x,-u.y); zeichneSprite(ctx,u,u.x,u.y,true); ctx.restore();
       // Name: Angreifer links der Figur (rechtsbuendig), Verteidiger rechts -- so ueberlappen die Schilder beider Linien nicht.
       const nm=u.n.length>13?u.n.slice(0,12)+"…":u.n;
       hsText((laeufer?"► ":"")+nm,u.x+(imAngriff?-22:22),u.y+20,{px:8.5,haus:true,gewicht:"400",farbe:"#fff",ausrichtung:imAngriff?"right":"left",
         box:laeufer?"rgba(17,24,35,.9)":"rgba(17,24,35,.6)",rand:laeufer?farbe:null,pad:3});
     }
-    if(ball)gfBall(ball.x,ball.y,5.5);
+    if(ball)gfBall(ball.x,ball.y,ball.w,ball.h);
     // Rufe: Raumgewinn nach dem Lauf, Touchdown, Stand.
     if(v&&tt>=v.tEnde&&tt<v.tFertig){
       const rest=v.rem-Math.max(0,v.yard);

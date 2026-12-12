@@ -3,7 +3,7 @@ import type { SaleWindowKey } from "../parsing/date";
 /**
  * Zeilen, die der Billbee-API-Abruf (`billbee/map.ts`) an die Pipeline uebergibt: Verkaeufe je Artikel und Fenster (`BillbeeRow`,
  * `BillbeeImportResult`) und der Artikelstamm (`BillbeeArtikelRow`). Frueher kamen sie auch aus dem Datei-Import (Seite /import, am 05.12.2026
- * entfernt: die Billbee-API liefert alles alle 10 Minuten bzw. 3 Stunden).
+ * entfernt: die Billbee-API liefert alles alle 10 Minuten bzw. einmal am Tag).
  */
 
 export interface BillbeeRow {

@@ -201,6 +201,36 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
   });
 });
 
+describe("VK von LEC bei eBay gesetzt (09.12.2026)", () => {
+  it("der nächtliche Billbee-Abgleich überschreibt den gesetzten VK nicht, bis Billbee denselben Preis liefert", async () => {
+    const { persistBillbeeArtikel } = await import("../pipeline/persist");
+    const row = (vk: number) => ({ nameNormalized: "v", nameRaw: "V", setCode: null, packQty: 1, isCard: true, stock: 2, currentVk: vk, currentEk: 1, statusRaw: "" });
+    await persistBillbeeArtikel(db.prisma, [row(5.99)]);
+    await db.prisma.importBatch.create({ data: { kind: "billbee_artikel", fileName: "Billbee-API", rowCount: 1, matchedCount: 1, unmatchedCount: 0 } });
+    // LEC setzt bei eBay 6,99 (wie setzeEbayPreis)
+    await db.prisma.article.updateMany({ data: { currentVk: 6.99, ebayPrice: 6.99, vkGesetztAt: new Date() } });
+    await persistBillbeeArtikel(db.prisma, [row(5.99)]);
+    let a = await db.prisma.article.findFirst();
+    expect(a).toMatchObject({ currentVk: 6.99 });
+    expect(a?.vkGesetztAt).not.toBeNull();
+    expect(await db.prisma.priceChange.count()).toBe(0);
+    // Billbee hat den Preis aus eBay importiert: Merker erledigt, danach gilt wieder Billbee
+    await persistBillbeeArtikel(db.prisma, [row(6.99)]);
+    a = await db.prisma.article.findFirst();
+    expect(a).toMatchObject({ currentVk: 6.99, vkGesetztAt: null });
+    await persistBillbeeArtikel(db.prisma, [row(7.99)]);
+    expect((await db.prisma.article.findFirst())?.currentVk).toBe(7.99);
+  });
+  it("nach 30 Tagen gilt wieder Billbee", async () => {
+    const { persistBillbeeArtikel } = await import("../pipeline/persist");
+    const row = (vk: number) => ({ nameNormalized: "w", nameRaw: "W", setCode: null, packQty: 1, isCard: true, stock: 2, currentVk: vk, currentEk: 1, statusRaw: "" });
+    await persistBillbeeArtikel(db.prisma, [row(5.99)]);
+    await db.prisma.article.updateMany({ data: { currentVk: 6.99, vkGesetztAt: new Date(Date.now() - 31 * 86_400_000) } });
+    await persistBillbeeArtikel(db.prisma, [row(5.99)]);
+    expect(await db.prisma.article.findFirst()).toMatchObject({ currentVk: 5.99, vkGesetztAt: null });
+  });
+});
+
 describe("Artikel ausblenden und Bestandslog", () => {
   it("blendet ausgeblendete Artikel standardmaessig aus und liefert sie mit includeHidden", async () => {
     await db.prisma.article.create({ data: { nameNormalized: "a", nameRaw: "A", isCard: true } });

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
 import type { FoundationActivityItem } from "@/lib/foundation/foundation-activity-types";
 import { FoundationBandSlotProvider, FoundationBandSlotTarget } from "@/app/foundation/shell/foundation-band-slot";
+import { InfoSlotProvider, InfoSlotTarget } from "@/components/foundation/info-fenster/info-slot";
 import FoundationMeldungen, { type FoundationMeldung } from "@/app/foundation/shell/FoundationMeldungen";
 import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
@@ -199,6 +200,7 @@ export default function FoundationShell({
 
   return (
     <FoundationBandSlotProvider>
+    <InfoSlotProvider>
     <div className={`foundation-shell-layout${isPending ? " is-nav-pending" : ""}${compactRail ? " is-bc-rail" : ""}${compactRail && railPinned ? " is-rail-pinned" : ""}${arenaVoll ? " is-arena-voll" : ""}${istArena && arenaRahmen ? " is-arena-rahmen" : ""}`} data-testid="foundation-shell-layout">
       <FoundationSidebar
         activeView={activeView}
@@ -283,6 +285,7 @@ export default function FoundationShell({
                 </svg>
               </button>
             ) : null}
+            <InfoSlotTarget />
             {headerActions}
             {takt ? <FoundationTaktgeber {...takt} activities={activities} /> : null}
           </div>
@@ -295,6 +298,7 @@ export default function FoundationShell({
         </div>
       </div>
     </div>
+    </InfoSlotProvider>
     </FoundationBandSlotProvider>
   );
 }

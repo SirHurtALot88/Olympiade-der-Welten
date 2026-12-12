@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { seitenInfoFuer } from "@/lib/foundation/seiten-info";
 import { join } from "node:path";
 
 import React from "react";
@@ -210,7 +211,8 @@ describe("VerkaufsTischHost — Zustände des Verkaufsfensters", () => {
 
   it("Verkaufen ist immer erlaubt: eine kleine Kadergröße sperrt den Verkaufsknopf nicht", () => {
     const html = render({ marketSellPreview: makeSummary({ warnings: ["team_would_fall_under_7"], rosterAfter: 6 }) });
-    expect(html).toContain("Verkaufen ist immer erlaubt");
+    // Die Regel steht seit 07.12. im ⓘ-Infofenster der Seite (Chris: Erklärkästen nicht dauerhaft auf der Seite).
+    expect(JSON.stringify(seitenInfoFuer("transfermarkt"))).toContain("Verkaufen ist immer erlaubt");
     expect(knopfGesperrt(html)).toBe(false);
     expect(html).not.toContain("unter 7 Spieler");
   });

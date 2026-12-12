@@ -258,6 +258,72 @@
     return f;
   }
   //
+  // LAUF-STREIFEN MIT ANGRIFF DARIN (07.12., Chris live in der Staffel: "lumen serene laeuft nicht sondern
+  // greift an"). Die Auswahl war richtig ("walk"), der STREIFEN selbst ist falsch generiert: bei Lumen
+  // Serene zeigt walk-east ab Bild 12 einen ausgestreckten Arm mit Lichtzauber, walk-south/-north ab Bild 9
+  // einen Lichtblitz bzw. erhobene Arme mit Heiligenschein -- eine Angriffs-/Zauberbewegung mitten im
+  // Gehzyklus. Durchgesehen wurden alle Lauf-Streifen des Bestands (Pixelscan nach Breite/neuen Farben je
+  // Bild, dann jede auffaellige Figur per Augenschein); dieselbe Art Fehler (Angriff, Zauber oder eine
+  // zweite Figur im Gehzyklus) haben die Figuren unten. Bis zur Nachbestellung (Chris' Freigabe, s.
+  // docs/regeln/pixellab.md) spielt der Gehzyklus nur die sauberen Bilder [von,bis] (einschliesslich) des
+  // Streifens; `null` heisst: kein brauchbarer Bereich (unter sechs saubere Bilder am Stueck), dann geht die
+  // Figur mit der Grundpose der Richtung plus Wippen (dieselbe Ersatzbewegung wie bei Figuren ganz ohne
+  // Lauf-Streifen). RUECKFALLKETTE BEIM LAUFEN: Lauf-Streifen -> saubere Bilder daraus -> Grundpose mit
+  // Wippen. Nie Angriff, Treffer oder Tod. Rein praesentational, wie PIXEL_ANGRIFF_SPERRFRAMES.
+  //
+  // DATENGETRIEBEN UND SELBSTABLAUFEND: jeder Eintrag gilt nur fuer GENAU den Streifen, an dem er gemessen
+  // wurde -- `n` (Bildzahl) und `k` (Kennung: FNV-1a ueber Breite, Hoehe und Deckmaske Alpha>16, s.
+  // laufStreifenKennung; dieselbe Rechnung fuer Dateien: node scripts/lauf-streifen-kennung.mjs <png...>).
+  // Wird der Streifen nachbestellt (andere Kennung oder Bildzahl) oder passt der Bereich nicht mehr in den
+  // Streifen, laeuft wieder der VOLLE Zyklus -- kein Bild wird verschluckt, der Eintrag ist dann tot und
+  // kann geloescht werden. Laesst sich die Kennung nicht messen (gesperrte Leinwand), gilt der Eintrag.
+  // Stand 07.12. (Live-Fund Staffel); die Nachbestellung laeuft auf PR #2042.
+  const PIXEL_LAUF_BEREICH={
+    "Lumen Serene":{east:{b:[0,11],n:17,k:"60e7c408"},south:{b:[0,8],n:17,k:"9a94bacd"},north:{b:[0,8],n:17,k:"ae81cfe5"}},
+    "Kelektros":{east:{b:null,n:17,k:"6af2020b"},south:{b:[0,7],n:17,k:"adc15836"},north:{b:[0,9],n:17,k:"067fe596"}},
+    "Katniss":{east:{b:[0,5],n:17,k:"5d15370b"},south:{b:[0,11],n:17,k:"a4993bd5"},north:{b:null,n:17,k:"8047bdd6"}},
+    "Waechterbot":{east:{b:[9,16],n:17,k:"55cb7a79"},south:{b:[7,16],n:17,k:"fee8392f"},north:{b:[8,16],n:17,k:"299d3418"}},
+    "Bearington":{south:{b:[0,12],n:17,k:"7ab5a261"},north:{b:[0,13],n:17,k:"378a2712"}},
+    "Reefstrike":{east:{b:[0,11],n:17,k:"60e6bcd8"},south:{b:[0,15],n:17,k:"e6c3e626"},north:{b:[0,11],n:17,k:"1a8f4343"}},
+    "Lyselith":{east:{b:null,n:17,k:"8d9d911a"}},
+    "Treantos":{east:{b:[0,14],n:17,k:"37742d2a"},south:{b:[0,13],n:17,k:"3d448ec8"},north:{b:[0,13],n:17,k:"c510cfa1"}},
+    "Italo-Delta":{north:{b:null,n:17,k:"6d0a0a99"}},
+    "Sister Ilora":{east:{b:null,n:17,k:"a2d659d1"},south:{b:null,n:17,k:"65343308"}},
+  };
+  // Kennung eines geladenen Streifens (einmal je Bild gerechnet, in einer WeakMap am Bild; nur fuer Figuren
+  // mit Tabelleneintrag). null, wenn die Leinwand gesperrt ist.
+  const laufKennungen=new WeakMap();
+  function laufStreifenKennung(im){
+    if(!im)return null;
+    if(laufKennungen.has(im))return laufKennungen.get(im);
+    let k=null;
+    try{
+      const w=im.width, h=im.height, c=document.createElement("canvas"); c.width=w; c.height=h;
+      const cx=c.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(im,0,0);
+      const d=cx.getImageData(0,0,w,h).data;
+      let x=2166136261>>>0; const mix=(v)=>{ x^=v; x=Math.imul(x,16777619)>>>0; };
+      mix(w&255); mix(w>>8); mix(h&255); mix(h>>8);
+      for(let i=3;i<d.length;i+=4)mix(d[i]>16?1:0);
+      k=x.toString(16).padStart(8,"0");
+    }catch(e){ k=null; }
+    try{ laufKennungen.set(im,k); }catch(e){}
+    return k;
+  }
+  // Liefert [von,anzahl] der nutzbaren Bilder eines Lauf-Streifens (voller Zyklus [0,n], wenn nichts
+  // gesperrt ist oder der Eintrag nicht mehr zum Streifen passt) oder null (Streifen nicht benutzen).
+  function laufBereich(name,dir,n,e){
+    const t=name&&Object.prototype.hasOwnProperty.call(PIXEL_LAUF_BEREICH,name)?PIXEL_LAUF_BEREICH[name]:null;
+    const ein=t&&Object.prototype.hasOwnProperty.call(t,dir)?t[dir]:null;
+    if(!ein||ein.n!==n)return [0,n];
+    const k=laufStreifenKennung(e&&e.im);
+    if(k!=null&&k!==ein.k)return [0,n];
+    if(!ein.b)return null;
+    const von=ein.b[0], bis=ein.b[1];
+    if(!(von>=0&&bis>=von&&bis<=n-1))return [0,n];
+    return [von,bis-von+1];
+  }
+  //
   // HYROX-ARBEITSPOSEN (Nahkamera-PR, 08.11., s. docs/design/spurt-hyrox-nahkamera-08-11.md
   // Abschnitt 2): drei zusaetzliche, OPTIONALE Arten -- `u.hyroxPose` (gesetzt in zeichneSpurt()
   // aus dem rein kosmetischen `u.hyroxGruppe`/`u.stolper`, s. dort) nennt TECHNIK/KLETTERN/KRAFT,
@@ -326,7 +392,9 @@
         const d=def[wunsch]?wunsch:(def.east?"east":"south");
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
-        if(e&&e.im&&e.mass){
+        // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
+        const lauf=(art==="walk")?laufBereich(u.n,d,n,e):null;
+        if(e&&e.im&&e.mass&&(art!=="walk"||lauf)){
           let f;
           // `istUnten` statt des literalen art==="tod": ein Sturz waehlt oben den
           // treffer-Streifen (`art="treffer"`), spielt ihn aber mit derselben
@@ -339,8 +407,9 @@
           else if(art==="angriff")f=angriffFrameSicher(u.n,d,Math.max(0,Math.min(n-1,Math.floor((1-u.lunge/0.2)*n))));
           else if(art==="treffer")f=Math.max(0,Math.min(n-1,Math.floor(trefferSeit/0.3*n)));
           else{
-            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*n:(t*7*n/9+u.id);
-            f=Math.floor(((zyklus%n)+n)%n);
+            const [von,anz]=lauf||[0,n];
+            const zyklus=(u.vizAniPhase!=null&&isFinite(u.vizAniPhase))?u.vizAniPhase*anz:(t*7*anz/9+u.id);
+            f=von+Math.floor(((zyklus%anz)+anz)%anz);
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.

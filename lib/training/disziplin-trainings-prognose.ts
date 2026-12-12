@@ -18,11 +18,11 @@ import { berechneEignungNachAttributen, type EignungsModus } from "@/lib/trainin
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import {
   baueTrainingsZielKontext,
-  berechneSpieltagsZuwachs,
   bestimmeAusfallSpielerFuerSpieltag,
   bestimmeTrainingsZiel,
   hatVollenAttributbogen,
 } from "@/lib/training/spieltag-training";
+import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 export type DisziplinTrainingsPrognoseZeile = {
@@ -50,8 +50,13 @@ export type DisziplinTrainingsPrognose = {
   spieltageImFenster: number;
   spieltageTrainiert: number;
   spieltageVerletzt: number;
-  /** Projizierter Zuwachs je Attribut ueber das Fenster. */
+  /** Projizierter Trainingszuwachs T je Attribut ueber das Fenster (brutto, ohne Abbau). */
   zuwachsJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Abbau A (>= 0) und erwartete Leistung L je Attribut, Netto = T + L - A (wie gebucht). Die Eignung rechnet mit dem Netto. */
+  abbauJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  leistungJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  nettoJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  nettoSumme: number;
   /** Je Disziplin, groesstes Delta zuerst. */
   zeilen: DisziplinTrainingsPrognoseZeile[];
   annahme: "andere_spieler_unveraendert";
@@ -110,34 +115,23 @@ export function prognostiziereDisziplinTraining(input: {
 
   const ids = gameState.season.matchdayIds ?? [];
   const aktuell = gameState.matchdayState?.matchdayId ?? ids[0] ?? null;
-  const abIndex = aktuell ? Math.max(0, ids.indexOf(aktuell)) : 0;
-  const fenster = ids.slice(abIndex, input.spieltage != null ? abIndex + Math.max(0, Math.floor(input.spieltage)) : undefined);
-
   const kontext = baueTrainingsZielKontext(gameState, aktuell, aktuell ? bestimmeAusfallSpielerFuerSpieltag(gameState, aktuell) : new Set());
   const bestimmt = input.ziel ? { ziel: input.ziel, quelle: "manager" as const } : bestimmeTrainingsZiel(kontext, original);
 
-  let player: Player = original;
-  const zuwachsJeAttribut: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
-  let trainiert = 0;
-  let verletzt = 0;
-  let ersterTrainingsSpieltag: DisziplinTrainingsPrognose["ersterTrainingsSpieltag"] = null;
-  for (const matchdayId of fenster) {
-    if (bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId).has(original.id)) {
-      verletzt += 1;
-      continue;
-    }
-    if (!ersterTrainingsSpieltag) ersterTrainingsSpieltag = { matchdayId, nummer: ids.indexOf(matchdayId) + 1 };
-    if (!bestimmt) continue;
-    const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus });
-    if (!schritt) continue;
-    trainiert += 1;
-    const stats = { ...(player.attributeSheetStats as NonNullable<Player["attributeSheetStats"]>) };
-    for (const [a, w] of Object.entries(schritt.zuwachs) as Array<[PlayerGeneratorAttributeName, number]>) {
-      stats[a] = Number(((stats[a] as number) + w).toFixed(3));
-      zuwachsJeAttribut[a] = Number(((zuwachsJeAttribut[a] ?? 0) + w).toFixed(3));
-    }
-    player = { ...player, attributeSheetStats: stats };
-  }
+  // 07.12.: dieselbe Rechnung wie die Buchung, also Training + Leistung (Erwartung) - Abbau je Spieltag
+  // (`saison-entwicklung-prognose.ts`). Vorher ging nur der Trainingszuwachs in die Eignung ein; der Abbau (neu2: rund 10 Punkte
+  // je Saison) fehlte, und der Ligarang machte daraus Eignungsspruenge von +10 (Chris 07.12., Lilithara Staffel 64,6 -> 75,0).
+  const saison = prognostiziereSaisonEntwicklung({
+    gameState,
+    player: original,
+    ziel: bestimmt?.ziel ?? null,
+    quelle: bestimmt?.quelle ?? "ki",
+    modus,
+    spieltage: input.spieltage,
+  });
+  if (!saison) return null;
+  const zuwachsJeAttribut = saison.training;
+  const player = saison.spielerNachher;
 
   const projiziert = attributeVon(player)!;
   // Bezugspunkt ist der gespeicherte Wert (wie die Plan-Kacheln); das Delta kommt exakt aus der Engine, sobald die
@@ -166,14 +160,20 @@ export function prognostiziereDisziplinTraining(input: {
     ziel: bestimmt?.ziel ?? null,
     quelle: bestimmt?.quelle ?? null,
     modus,
-    spieltageImFenster: fenster.length,
-    spieltageTrainiert: trainiert,
-    spieltageVerletzt: verletzt,
+    spieltageImFenster: saison.spieltageImFenster,
+    spieltageTrainiert: saison.spieltageTrainiert,
+    spieltageVerletzt: saison.spieltageVerletzt,
     zuwachsJeAttribut,
+    abbauJeAttribut: saison.abbau,
+    leistungJeAttribut: saison.leistung,
+    nettoJeAttribut: saison.netto,
+    nettoSumme: saison.nettoSumme,
     zeilen,
     annahme: "andere_spieler_unveraendert",
     eignungsModus: eignung.modus,
-    ersterTrainingsSpieltag,
-    verletztJetzt: Boolean(fenster[0] && bestimmeAusfallSpielerFuerSpieltag(gameState, fenster[0]).has(original.id)),
+    ersterTrainingsSpieltag: saison.ersterTrainingsSpieltag,
+    verletztJetzt: Boolean(
+      aktuell && (input.spieltage == null || input.spieltage > 0) && bestimmeAusfallSpielerFuerSpieltag(gameState, aktuell).has(original.id),
+    ),
   };
 }

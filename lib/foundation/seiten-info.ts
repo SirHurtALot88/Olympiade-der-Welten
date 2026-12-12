@@ -1,0 +1,185 @@
+/**
+ * SEITEN-INFO (07.12.): die Erklär- und Regeltexte der Seiten an EINER Stelle.
+ *
+ * Chris, 07.12., wörtlich: „was nie zur debatte steht ist eher was fürs tutorial oder ein infofenster bzw hover aber nicht was
+ * ständig da steht genauso die info für mehrspieler etc auf anderen seiten“.
+ *
+ * Dauerhafte Regel- und Erklärblöcke stehen nicht mehr auf der Seite, sondern hier. Die Seite zeigt nur den ⓘ-Knopf im Band
+ * (`<SeitenInfo seite="…" />`, `components/foundation/info-fenster/SeitenInfo.tsx`); das Tutorial kann dieselben Texte importieren
+ * (`SEITEN_INFO`, `seitenInfoFuer`). Reine Daten, kein React, keine Spielstandabhängigkeit.
+ *
+ * Auszeichnung in den Texten: `**fett**`. Mehrspieler-Hinweise stehen hier als Regel (gilt für jedes Team gleich);
+ * eine Statuszeile auf der Seite bleibt nur, wenn der Bereich tatsächlich delegiert ist.
+ *
+ * Nicht enthalten: die Vorstandsseite (Office → Gespräch/Vorstand, `vorstand-gespraech`); sie kommt mit dem Umbau nach dem Mockup.
+ */
+
+export type InfoAbschnitt = {
+  readonly titel: string;
+  /** Fließtext, ein Eintrag je Absatz. */
+  readonly absaetze?: readonly string[];
+  /** Kurze Einzelregeln als Liste. */
+  readonly punkte?: readonly string[];
+};
+
+export type SeitenInfoInhalt = {
+  readonly titel: string;
+  readonly abschnitte: readonly InfoAbschnitt[];
+};
+
+export const SEITEN_INFO = {
+  "office.praemien": {
+    titel: "Prämien: so funktioniert es",
+    abschnitte: [
+      {
+        titel: "Regeln",
+        punkte: [
+          "**Zahlt aus dem Gehaltstopf.** Die Freigabe des Vorstands gilt auch hier, hart.",
+          "**Nur wer spielt, verdient.** Verletzte sind nicht einsetzbar und bekommen keine Siegprämie.",
+          "**Gebucht je Spieltag.** Wie Gehalt und Sponsor-Rate.",
+        ],
+      },
+      {
+        titel: "Moral, nicht Leistung",
+        absaetze: [
+          "**Prämien bewegen die Moral, nie direkt die Leistung.** Die Moral wirkt wie heute über Form und Moral auf die Eignung; die Rangtreue der Disziplinen bleibt unberührt.",
+        ],
+      },
+      {
+        titel: "Mehrspieler",
+        absaetze: [
+          "**Je Team getrennt.** Jedes Team legt seine Prämien selbst fest. Die KI nutzt Prämien noch nicht.",
+        ],
+      },
+    ],
+  },
+
+  finanzen: {
+    titel: "Finanzen: Regeln und Herkunft der Zahlen",
+    abschnitte: [
+      {
+        titel: "Gezeigt = gebucht",
+        absaetze: ["Die Zahlen auf dieser Seite stehen genau so im Kontoauszug und in der GuV. Es gibt keine zweite Rechnung."],
+      },
+      {
+        titel: "Die Sperre des Vorstands",
+        absaetze: [
+          "Die Sperre ist hart und gilt für jeden Kauf, jeden Vertrag und jedes Gebäude, für Mensch und KI gleich.",
+          "Der Vorstand nimmt nichts weg: Das Geld bleibt auf dem Konto, nur ein Teil davon ist ausgebbar. Über dem Budget gibt es keine neuen Verträge und keine Erhöhung, aber auch keinen Zwangsverkauf.",
+          "In Saison 1 gibt der Vorstand beide Budgets voll frei. Sein Urteil kommt nach der ersten Saison.",
+        ],
+      },
+    ],
+  },
+
+  sponsoren: {
+    titel: "Sponsoren: Vertragsarten, Passung, Laufzeit",
+    abschnitte: [
+      {
+        titel: "Drei Vertragsarten, eine Marke",
+        absaetze: [
+          "Alle zahlen bei Erwartungsrang fast dasselbe. Sie unterscheiden sich darin, wie stark jeder Tabellenplatz zählt: Fest ×0,5, Leistung ×1, Prämie ×1,5.",
+        ],
+      },
+      {
+        titel: "Passung",
+        absaetze: [
+          "Es gibt keine Seltenheitsstufen mehr. Die Passung (±5 %) hebt oder senkt den Grundbetrag leicht und stammt zu zwei Dritteln aus der Beliebtheit deines Kaders, zu einem Drittel aus der Treue zur Marke. Über die Liga ist sie neutral.",
+        ],
+      },
+      {
+        titel: "Laufzeit",
+        absaetze: [
+          "Vertragsart und Marke sind für die Laufzeit fest. Treuebonus +1 C im zweiten, +2 C im dritten Jahr. Der Erwartungsrang wird jede Saison neu gesetzt.",
+        ],
+      },
+    ],
+  },
+
+  marketing: {
+    titel: "Marketing: Fanfarbe und ihre Regel",
+    abschnitte: [
+      {
+        titel: "Farbe der Fans",
+        absaetze: [
+          "Die Farbe driftet beim Saisonwechsel mit deinem Kader und deinem Erfolg und wirkt als Farb-Glied der Passung (höchstens ±5 %).",
+        ],
+      },
+      {
+        titel: "Die Regel",
+        absaetze: [
+          "Beim Saisonwechsel wandert jede Farbe ein Stück zum Ziel: je zur Hälfte der Anteil der Klassenfarben im Kader und der Anteil deiner Punkte nach Disziplinfarbe. Der Schritt ist 10 % (Saisonziel verfehlt), 15 % (erreicht) oder 20 % (Titel oder Farb-Meister).",
+          "Keine Farbe entfernt sich mehr als 6 Punkte vom Startwert, die Summe bleibt 20. Ein Fanprofil kippt nicht in einer Saison.",
+        ],
+      },
+    ],
+  },
+
+  merkliste: {
+    titel: "Merkliste: wofür sie da ist",
+    abschnitte: [
+      {
+        titel: "Was gemerkte Teams bewirken",
+        absaetze: ["Gemerkte Teams stehen zusätzlich zu den menschlich geführten vor jedem Spieltag in der Arena."],
+      },
+      {
+        titel: "Mehrspieler",
+        absaetze: ["Die Liste gehört dir allein. Jeder Manager führt seine eigene."],
+      },
+    ],
+  },
+
+  transfermarkt: {
+    titel: "Transfermarkt: Regeln zu Kauf und Verkauf",
+    abschnitte: [
+      {
+        titel: "Verkaufen",
+        absaetze: [
+          "Verkaufen ist immer erlaubt, auch unter Marktwert. Ob es sich lohnt, zeigt die Spalte rechts im Verkaufsfenster: Erlös, frei werdendes Gehalt und die Lücke im Kader.",
+          "Fällt der Kader unter die Pflichtgröße, wird im selben Fenster nachgekauft.",
+        ],
+      },
+      {
+        titel: "Scouting-Nebel",
+        absaetze: ["Fremde Werte stehen als Stufen: 10er ungescoutet, 5er beobachtet, exakt erst gescoutet. Der Marktwert ist immer exakt."],
+      },
+    ],
+  },
+
+  "team.tiefe": {
+    titel: "Tiefe: wie „fähig“ gemessen wird",
+    abschnitte: [
+      {
+        titel: "Fähig",
+        absaetze: [
+          "„Fähig“ misst gegen den Liga-Schnitt der Disziplin (80 % des Einsatzschnitts aller Teams), nicht gegen eine feste Zahl.",
+          "Fremde Teams: Eignung nur in den Stufen, die du erkundet hast.",
+        ],
+      },
+    ],
+  },
+
+  "einsatzliste.gegner": {
+    titel: "Gegner-Blick: so liest du ihn",
+    abschnitte: [
+      {
+        titel: "Formkarten",
+        absaetze: ["Ungespielte Pluskarten verfallen am Saisonende. Wer viel übrig hat, kann noch zulegen, verschenkt aber Punkte, wenn er sie nicht einsetzt."],
+      },
+      {
+        titel: "Eignung der Gegner",
+        absaetze: ["Gezeigt wird die rohe Disziplin-Eignung, nicht der Platzwert mit Rolle und Einsatz. Grau heißt: innerhalb der Unsicherheit."],
+      },
+      {
+        titel: "Gruppen-Disziplinen",
+        absaetze: ["In Gruppen-Disziplinen zählt die Platzierung unter vier Teams, nicht das direkte Duell. Die Gegner sind Schätzungen aus ihrem Kader."],
+      },
+    ],
+  },
+} as const satisfies Record<string, SeitenInfoInhalt>;
+
+export type SeitenInfoId = keyof typeof SEITEN_INFO;
+
+export function seitenInfoFuer(id: SeitenInfoId): SeitenInfoInhalt {
+  return SEITEN_INFO[id];
+}

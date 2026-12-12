@@ -1,5 +1,6 @@
 "use client";
 
+import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { formatNlNumber } from "@/components/foundation/new-look";
 import type { MerklistenAnsicht } from "@/lib/merkliste/merkliste-ansicht";
 
@@ -46,14 +47,11 @@ export default function MerklisteClient({
 }: MerklisteClientProps) {
   return (
     <div className="merkliste-view" data-testid="merkliste-view">
+      <SeitenInfo seite="merkliste" />
       <div className="merkliste-head">
         <div>
           <span className="merkliste-eyebrow">Merkliste</span>
           <h2 className="merkliste-title">Was du im Auge behältst</h2>
-          <p className="merkliste-sub">
-            Gemerkte Teams stehen zusätzlich zu den menschlich geführten vor jedem Spieltag in der
-            Arena. Die Liste gehört dir allein — im Koop führt jeder seine eigene.
-          </p>
         </div>
         <span className="merkliste-count nl-tnum">
           {ansicht.gesamt === 1 ? "1 Eintrag" : `${formatNlNumber(ansicht.gesamt, 0)} Einträge`}

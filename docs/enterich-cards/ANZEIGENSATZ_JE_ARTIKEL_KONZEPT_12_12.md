@@ -1,0 +1,102 @@
+# Anzeigensatz je Artikel selbst steuern – Rahmenkonzept (12.12.2026, zum Absegnen)
+
+**Wunsch von Chris (09.12.2026):** Gute Artikel (viele Impressions, gute Klickrate, z. B. Dunkler Dragoner) brauchen keine 10–11 % Werbung, sondern deutlich weniger: die Ersparnis ist Marge. Schwächere Artikel dürfen mehr bekommen, statt sie mit 15–20 % Rabatt zu verramschen. **Absolutes Maximum 15 %.** Heute im Schnitt 9–10 %.
+
+**Status:** nur Konzept. Bei eBay wird nichts umgestellt, bevor Chris zustimmt.
+
+---
+
+## 1. Was es schon gibt (und was neu wäre)
+
+- **Schritt-Regel** (`src/lib/ads/step.ts`, Chris 05.12.):
+  - Der Satz wandert in Schritten von ±1 Punkt.
+  - Bisheriger Rahmen ist 2–10 %, Startsatz 9 %.
+  - Bewertet wird frühestens 14 Tage nach der letzten Änderung.
+  - Ein Rückschritt sperrt den Satz 60 Tage als „Sweetspot“.
+  - Die Werbung darf höchstens 35 % des DB II vor Anzeigen fressen.
+  - Bremse: Liegt das Gesamttempo der Anzeigenverkäufe unter 90 % der Basis (7,4 Stück pro Tag), gibt es keine Senkungen außer wegen der Obergrenze.
+- **Anzeigen-Seite:** Sie zeigt Vorschläge je Artikel, übernimmt sie als Charge (zurücknehmbar) und exportiert eine CSV für den Seller Hub.
+- **Laufender Test:** Maximum 11 %, Auswertung am 30.12.
+- **Daten:**
+  - Seit 12.12. kommen Impressions, Aufrufe, Klickrate, Conversion und die Anzeigen-Zahlen (bezahlt gegen organisch) je Artikel jede Nacht über 90 Tage direkt aus der eBay-API.
+  - Dazu kommen Verkäufe über 30, 90 und 365 Tage, Marge (DB II), Renner/Ladenhüter und alle 14 Tage ein Anzeigen-Schnappschuss.
+
+**Neu wäre:**
+1. Eine **Einordnung in Stufen** statt nur ±1 aus der Wirkung.
+2. Der Rahmen wird **2–15 %** statt 2–10 %.
+3. Später (eigene Freigabe) setzt LEC die Sätze **direkt bei eBay** statt per CSV.
+
+## 2. Was eBay technisch erlaubt
+
+- Einen eigenen Satz je Angebot gibt es nur in einer **Basis-Kampagne (Cost per Sale) mit festem Satz je Angebot**. In einer Kampagne mit „dynamischem Satz“ bestimmt eBay den Satz selbst (nur Aufschlag und Deckel sind einstellbar). Chris' heutige Kampagne ist dynamisch.
+- Schnittstelle: Marketing API (Recht `sell.marketing` ist schon in der eBay-Anmeldung).
+  - `bulkUpdateAdsBidByListingId` ändert die Sätze vorhandener Anzeigen.
+  - `bulkCreateAdsByListingId` legt neue an, z. B. für neu eingestellte Artikel.
+  - Die Kosten fallen nur beim Verkauf an, Klicks kosten nichts.
+- **Folge:** Für den Test braucht es eine **zweite Kampagne mit festem Satz je Angebot**. Die Testartikel wandern dorthin, der Rest bleibt in der dynamischen Kampagne. Ein Angebot kann nur in einer Basis-Kampagne gleichzeitig sein.
+- Ungeprüft und beim ersten Schritt zu klären: ob eBay für Sammelkarten eine Mindest- oder Höchstgrenze je Kategorie setzt (die Untergrenze war bisher 2 %).
+
+## 3. Stufen (Vorschlag)
+
+Eingeordnet wird jedes aktive Angebot **mit Bestand**. Grundlage sind 90 Tage aus der eBay-API, die Ränge vergleichen gegen alle anderen aktiven Angebote.
+
+| Stufe | Erkennung | Satz | Gedanke |
+|---|---|---:|---|
+| **A – Selbstläufer** | Organisch stark: organische Klickrate in den Top 25 %, mindestens 2 Verkäufe je 30 Tage, und mindestens 30 % der Verkäufe kommen **ohne** Anzeige | **4–6 %** | Verkauft sich auch ohne viel Werbung; jeder Punkt weniger ist reine Marge |
+| **B – Läufer** | Mindestens 2 Verkäufe je 30 Tage, aber überwiegend über Anzeigen | **7–9 %** | Werbung trägt den Verkauf; vorsichtig von 9 abwärts tasten |
+| **C – Normal** | 0,5 bis 2 Verkäufe je 30 Tage | **9–10 %** | Wie heute |
+| **D – Schwach sichtbar** | Kaum Verkäufe, Impressions im unteren Viertel der Preisklasse, Marge trägt mehr Werbung (DB-Obergrenze 35 %) | **11–13 %** | Mehr Sichtbarkeit statt Preisnachlass |
+| **E – Ladenhüter mit Marge** | Über 180 Tage ohne Verkauf, Marge erlaubt es | **bis 15 %** | Lieber 15 % Werbung beim Verkauf als 15–20 % Rabatt auf den Preis |
+| **ohne Werbung?** | – | – | Nie: Basis-Anzeigen kosten nur beim Verkauf |
+
+Feste Leitplanken:
+- **Nie über 15 %** (Chris) und nie über die DB-Obergrenze: Die Werbung frisst höchstens 35 % des DB II vor Anzeigen. Bei sehr billigen Karten ist das oft schon bei 6–8 % erreicht.
+- **Startsatz einer neuen Stufe:** Startpunkt ist die Mitte der Spanne. Danach wirkt die bestehende Schritt-Regel mit ±1 Punkt, frühestens alle 14 Tage, innerhalb der Stufenspanne.
+- **Sweetspot-Sperre** bleibt: Sinkt nach einem −1 das Tempo um 25 %, geht der Satz +1 zurück und ist 60 Tage gesperrt.
+- **Gesamtbremse** bleibt: Fällt das Tempo aller Anzeigenverkäufe unter 90 % der Basis, gibt es keine weiteren Senkungen.
+- Höchstens **ein Wechsel je 14 Tage** je Angebot. Jede Änderung wird mit Grund protokolliert und lässt sich zurücknehmen.
+
+## 4. Testdesign
+
+1. **Erst den laufenden Test abschließen (30.12.).** Wir werten Deckel 11 % gegen die Basis aus und stellen vorher nichts quer dazu um.
+2. **Ab Januar Pilot mit 2 Gruppen, 4 Wochen:**
+   - **Gruppe Senken:** rund 40 A/B-Artikel mit dem meisten Anzeigenumsatz. Die Hälfte kommt in die Fix-Kampagne mit Stufensatz. Die andere Hälfte bleibt dynamisch als Vergleich, gleich verteilt nach Preisklasse und Tempo.
+   - **Gruppe Anheben:** rund 40 D/E-Artikel, dieselbe Aufteilung.
+3. **Messen je Gruppe:** Stück je Tag, Umsatz, Anzeigengebühr, DB II nach Anzeigen, Impressions und Klickrate. Verglichen wird gegen die eigene Vergleichsgruppe im selben Zeitraum, damit Saison und Feiertage herausfallen.
+4. **Abbruch:**
+   - Senken: Sinkt das Stücktempo der Testhälfte um mehr als 25 % gegen die Vergleichshälfte, geht die Gruppe sofort zurück.
+   - Anheben: Bringt die Testhälfte nach 4 Wochen keine zusätzlichen Verkäufe, geht sie zurück auf 9–10 %.
+5. **Erfolg:** Der DB II nach Anzeigen der Testgruppe liegt mindestens 5 % über der Vergleichsgruppe, bei Stücktempo mindestens 90 % der Vergleichsgruppe. Dann folgt die schrittweise Ausweitung auf alle Artikel.
+
+## 5. Erwarteter Effekt (Überschlag aus der Basis vom 02.12.)
+
+- **Basis:** Anzeigenumsatz rund 5.540 € je 90 Tage. 1 Punkt Anzeigensatz ≈ 55 € je 90 Tage ≈ 220 € im Jahr.
+- **Senken:**
+  - Annahme: Die A/B-Artikel machen grob die Hälfte des Anzeigenumsatzes.
+  - Sinkt ihr Satz im Schnitt um 3 Punkte, spart das rund 3 × 110 € ≈ **330 € im Jahr**.
+  - Voraussetzung: Das Tempo bleibt. 10 % weniger Stück würden die Ersparnis halbieren, darum gibt es den Vergleichstest.
+- **Anheben:**
+  - Kostet nur bei Verkauf.
+  - Jeder zusätzliche Verkauf eines Ladenhüters mit 15 % Werbung statt 15–20 % Rabatt bringt mehr Marge als der Rabatt.
+  - Dazu wird gebundenes Kapital frei.
+  - Effekt erst nach dem Test bezifferbar.
+- **Gesamt (vorsichtig):** **+250 bis +500 € DB im Jahr**, ohne Mehrarbeit. Die genaue Zahl liefert der Pilot.
+
+## 6. Risiken
+
+- **Sichtbarkeit bricht ein:** Bei eBay hängt das Ranking am Satz. Abfangen durch kleine Schritte, Vergleichsgruppe, Sweetspot-Sperre und Gesamtbremse.
+- **Zwei Kampagnen** machen die Seller-Hub-Ansicht unübersichtlicher. LEC zeigt beide getrennt und zusammen.
+- **Zufall bei wenigen Verkäufen:** Einzelne Karten verkaufen 1–2 Mal im Monat. Bewertet wird deshalb gruppenweise, nicht je Karte.
+- **API-Schreibzugriff:** LEC setzt nur den Satz, nie Preis oder Bestand. Jede Charge ist zurücknehmbar. Ein Fehler stoppt die Charge.
+
+## 7. Entscheidungen für Chris
+
+1. **Stufen und Spannen wie in Abschnitt 3?** Oder z. B. Stufe A nicht unter 5 %?
+2. **Pilot ab Januar** mit zweiter Kampagne „fester Satz je Angebot“ (rund 80 Artikel, 4 Wochen)?
+3. **Später direkt per API setzen**, statt die CSV im Seller Hub hochzuladen?
+
+Nach dem Okay:
+- Rahmen in `step.ts` auf 2–15 % mit Stufen erweitern.
+- Stufen-Anzeige auf der Anzeigen-Seite.
+- Pilotgruppen automatisch bilden.
+- Schreibweg zu eBay mit Rücknahme bauen.
