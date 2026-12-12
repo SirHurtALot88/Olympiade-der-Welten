@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Budget-Gespräch: vier Hebel – Mockup 07.12.</title>
+<!--
+  BUDGET-GESPRAECH, SCHRITT 2 "VERHANDELN" MIT VIER HEBELN, MOCKUP 07.12. Konzept: docs/design/budget-gespraech-hebel-07-12.md.
+  Chris 07.12.: "grundidee und umsetzung geil, wuensche mir nur ggf. noch mehr optionen zum balancieren ... 3-4 spalten / einstellungen
+  waeren gut und dann sonderantrag als kleines extra feld kompakter" und "du kannst auch noch mehr optionen je spalte freigeben also zb
+  110% und 70% etc."
+  Aufbau, Tokens, Schriften, Schiene und Hero-Kopf wie budget-gespraech-22-11.html. Kein App-Code, kein PixelLab (0 Generationen).
+  ECHT:     Stufenleiter 50/70/80/90/100 nach Vertrauen, S1-Untergrenze 80 %, Gehaltsquote mindestens 75 %, Umschicht-Grenze
+            25/20/17,5/15/10 %, Anzapfen bis 50 % (5 Punkte je Viertel x 0,8/1/1,6; 0,25 Vertrauen je Viertel), "Alles auf eine Karte"
+            (Preis 20, 5 % Puffer, ab Vertrauen 4), Zusagen "Ziel hoeher" 8/5/2, "Gehaltsdeckel" 2/4/6, "Vertrauen einsetzen" 3,
+            "Ruecklage voll" 1/3/5, Bitte "Stufe" 14, "Ziel senken" 16/10/6, Regel Gewicht = Vertrauen x 2 + Zusagen gegen Preis.
+  VORSCHLAG (neu, Startwerte zum Messen): Stufe 110 % (Vorgriff, Preis 16), zweite Stufe tiefer, Ruecklage "Eisern" und "Locker",
+            Hebel 3 "Gehaltsrahmen", Hebel 4 "Investitionen" (Zweckbindung), alle Punktwerte dieser neuen Stufen.
+  BEISPIEL: Kasse, Gehaltsbasis, Regel-Ruecklage, Marktpreise (20,0 C Abloese, 5,8 C Gehalt), Erwartungsrang der drei Teams.
+  URL: ?team=S-C|C-C|C-S &saison=1|2 &amb=<Quote 70..110> &rl=eisern|vorsichtig|normal|locker|mutig &geh=spar|disz|vorschlag|gross|stars
+       &inv=0|5|10|15 &alles=1 &ve=1 &um=<C> &still=1 (ohne Mockup-Leiste)
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --bau:#b08cf0;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem; --r-s:.375rem;
+}
+html{font-size:clamp(11px,min(.8333vw,1.4815vh),30px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .leise{color:var(--leise)} .gold{color:var(--gold)} .acht{color:var(--acht)}
+
+/* Mockup-Steuerung (gehoert NICHT zum UI) */
+.demo{height:2.375rem;display:flex;align-items:center;gap:.5rem;padding:0 .875rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem;margin:0 .25rem 0 .5rem}
+.demo b:first-child{margin-left:0}
+.demo button{padding:.15rem .6rem;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button:hover{border-color:var(--gold)} .demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600}
+body.still .demo{display:none}
+
+/* Geruest */
+.app{display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - 2.375rem);background:var(--grund)}
+body.still .app{height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.625rem 0;background:#080b11;border-right:1px solid var(--linie)}
+.rail .logo{width:2.5rem;height:2.5rem;border-radius:.56rem;overflow:hidden;border:1px solid var(--linie-2);margin-bottom:.625rem}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail a{position:relative;width:2.75rem;height:2.75rem;border-radius:.56rem;display:grid;place-items:center;font-size:1.25rem;color:var(--stumm)}
+.rail a.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(240,195,90,.06));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-.625rem;top:.56rem;bottom:.56rem;width:3px;border-radius:2px;background:var(--gold)}
+.rail .luecke{flex:1}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+
+/* Hero-Kopf */
+.hero{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;gap:1.375rem;padding:.875rem 1.25rem 0;border-bottom:1px solid var(--linie);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 140% at 30% 0%,rgba(240,195,90,.13),transparent 70%),linear-gradient(90deg,#0b0f16,#06080c 60%)}
+.hk{display:flex;align-items:center;gap:.875rem;padding-bottom:.875rem}
+.hk .crest{width:3.875rem;height:3.875rem;border-radius:.625rem;overflow:hidden;border:2px solid var(--heim);box-shadow:0 6px 18px rgba(0,0,0,.5);flex:none}
+.hk .crest img{width:100%;height:100%;object-fit:cover}
+.hk h1{margin:0;font:400 2.125rem/1 var(--haus);color:#fff;white-space:nowrap}
+.hk .sub{margin-top:.3rem;font-size:.94rem;color:var(--leise);font-weight:500;white-space:nowrap}
+.tabs{display:flex;align-items:flex-end;gap:.625rem;min-width:0}
+.dtab{position:relative;flex:1 1 0;min-width:0;max-width:27rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;padding:.7rem 1.4rem .75rem 1.25rem;
+  background:rgba(18,24,36,.72);border:1px solid var(--linie);border-bottom:0;clip-path:polygon(.875rem 0,100% 0,calc(100% - .875rem) 100%,0 100%);color:var(--leise)}
+.dtab.an{background:linear-gradient(180deg,rgba(240,195,90,.2),rgba(18,24,36,.92) 70%);color:var(--tinte)}
+.dtab.an::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--gold)}
+.dtab .nr{width:2.375rem;height:2.375rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.5rem;font-weight:700;background:rgba(0,0,0,.35);border:1px solid var(--linie);color:var(--creme)}
+.dtab.an .nr{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.dtab.ok .nr{color:var(--gut);border-color:rgba(98,211,148,.5)}
+.dtab em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--stumm);white-space:nowrap}
+.dtab b{display:block;font:400 1.375rem/1.1 var(--haus);white-space:nowrap}
+.dtab .erw{text-align:right;font-size:.8rem;color:var(--stumm);white-space:nowrap}
+.dtab .erw strong{display:block;font-size:1.3rem;line-height:1;font-weight:700;color:var(--creme)}
+.hr{display:flex;align-items:center;gap:1rem;padding-bottom:.875rem}
+.frist{text-align:right;white-space:nowrap}
+.frist strong{display:block;font-size:1.3rem;line-height:1.1;font-weight:700;color:var(--creme)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;height:2.5rem;padding:0 1rem;border-radius:.45rem;border:1px solid var(--linie-2);background:var(--flaeche-2);font-weight:600;font-size:1.05rem;letter-spacing:.02em;white-space:nowrap}
+.btn:hover{background:var(--flaeche-3);border-color:var(--creme)}
+.btn.ja{background:var(--gold);border-color:var(--gold);color:#17120a} .btn.ja:hover{background:#ffd578}
+.btn.klein{height:2rem;padding:0 .7rem;font-size:.94rem}
+.btn[disabled]{opacity:.4;cursor:default;pointer-events:none}
+.marke{display:inline-flex;align-items:center;height:1.1rem;padding:0 .4rem;border-radius:3px;font-size:.72rem;font-weight:700;letter-spacing:.06em;color:#0b0d12;background:var(--leise);flex:none;white-space:nowrap;text-transform:uppercase}
+.marke.gold{background:var(--gold)} .marke.gut{background:var(--gut)} .marke.acht{background:var(--acht)} .marke.rot{background:var(--warn);color:#fff}
+.marke.leer{background:none;border:1px solid var(--linie-2);color:var(--leise)}
+
+/* Arbeitsflaeche */
+.work{flex:1;min-height:0;display:grid;grid-template-columns:22.5rem minmax(0,1fr) 23.5rem;gap:.75rem;padding:.75rem .875rem}
+.pan{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden}
+.pk{flex:none;display:flex;align-items:center;gap:.5rem;padding:.55rem .75rem;border-bottom:1px solid var(--linie);min-height:2.875rem}
+.pk h2{margin:0;font:400 1.2rem/1 var(--haus);color:var(--creme);white-space:nowrap}
+.pk .sp{flex:1}
+.pk .hin{font-size:.85rem;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb{flex:1;min-height:0;padding:.75rem;display:flex;flex-direction:column;gap:.625rem}
+.fuss{flex:none;display:flex;align-items:center;gap:.625rem;padding:.625rem .75rem;border-top:1px solid var(--linie);background:#0a0d13}
+.fuss .sp{flex:1} .fuss .hin{font-size:.94rem;color:var(--leise)}
+
+/* Vorstand */
+.vs-kopf{display:grid;grid-template-columns:6.4rem minmax(0,1fr);gap:.7rem;align-items:center}
+.vs-bild{position:relative;display:block;width:6.4rem;height:7.2rem;border-radius:.6rem;overflow:hidden;background:var(--flaeche-3);border:2px solid rgba(244,230,196,.3)}
+.vs-bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;image-rendering:pixelated}
+.vs-bild.zusage{border-color:rgba(98,211,148,.75)} .vs-bild.gegen{border-color:rgba(243,181,74,.8)} .vs-bild.nein{border-color:rgba(255,96,88,.8)}
+.vs-kopf h3{margin:.1rem 0 0;font:400 1.5rem/1.05 var(--haus);color:#fff}
+.vs-kopf p{margin:.3rem 0 0;font-size:.9rem;line-height:1.22;color:var(--leise)}
+.werte{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.werte div{padding:.35rem .5rem;border:1px solid var(--linie);border-radius:var(--r-s);background:var(--flaeche-2)}
+.werte strong{display:block;font-size:1.4rem;line-height:1;font-weight:700;color:var(--creme)}
+.blase{position:relative;padding:.6rem .75rem;border-radius:var(--r);background:var(--flaeche-2);border:1px solid var(--linie-2);font-size:1rem;line-height:1.25}
+.blase.zusage{border-color:rgba(98,211,148,.6)} .blase.gegen{border-color:rgba(243,181,74,.7)} .blase.nein{border-color:rgba(255,96,88,.7)}
+.blase .urteil{display:flex;align-items:center;gap:.5rem;margin-bottom:.25rem}
+.blase .urteil b{font:400 1.3rem/1 var(--haus)}
+.blase.zusage .urteil b{color:var(--gut)} .blase.gegen .urteil b{color:var(--acht)} .blase.nein .urteil b{color:var(--warn)}
+.blase ul{margin:.3rem 0 0;padding:0;list-style:none;display:grid;gap:.15rem;font-size:.94rem}
+.blase ul li{display:flex;justify-content:space-between;gap:.5rem;color:var(--tinte)}
+.blase ul li b{color:var(--gut);font-weight:700}
+.blase .btn{margin-top:.5rem;width:100%}
+
+/* Die Waage: Gewicht (gruen, nach rechts) gegen Preis (Marke) */
+.waage{border:1px solid var(--linie);border-radius:var(--r-s);padding:.55rem .65rem;background:#0a0d13}
+.waage .kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.4rem}
+.waage .kopf strong{font-size:1.5rem;line-height:1;font-weight:700}
+.waage .kopf strong i{font-style:normal;color:var(--stumm);font-weight:500;margin:0 .15rem}
+.wb{position:relative;height:1.05rem;border-radius:.3rem;background:var(--flaeche-3)}
+.wb i{position:absolute;left:0;top:0;bottom:0;border-radius:.3rem;background:linear-gradient(90deg,#3d8f66,var(--gut));transition:width .18s}
+.wb i.zu{background:linear-gradient(90deg,#a8792c,var(--acht))} .wb i.nein{background:linear-gradient(90deg,#8f3a36,var(--warn))}
+.wb u{position:absolute;top:-.3rem;bottom:-.3rem;width:3px;margin-left:-1.5px;background:var(--creme);border-radius:2px;transition:left .18s}
+.wb u::after{content:"Preis";position:absolute;top:-1.02rem;left:50%;transform:translateX(-50%);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--creme);text-decoration:none;font-weight:600}
+.luft{display:flex;justify-content:space-between;align-items:baseline;margin-top:.4rem;font-size:.94rem;color:var(--leise)}
+.luft b{font-size:1.2rem;font-weight:700}
+.posten{margin:.4rem 0 0;padding:.35rem 0 0;border-top:1px dashed var(--linie);list-style:none;font-size:.9rem;display:grid;gap:.1rem}
+.posten li{display:flex;justify-content:space-between;gap:.5rem;color:var(--leise)}
+.posten li b{font-weight:700}
+.vfolgen{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r-s);padding:.3rem .65rem;background:#0a0d13}
+.vfolgen div{flex:1;display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.98rem;color:var(--leise);border-bottom:1px dashed var(--linie)}
+.vfolgen div:last-child{border-bottom:0}
+.vfolgen div b{font-weight:700;font-size:1.15rem;white-space:nowrap}
+.regel{font-size:.8rem;line-height:1.22;color:var(--stumm);margin:0}
+
+/* Mitte: vier Hebel-Spalten */
+.hebel{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.625rem}
+.karte{min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r);background:var(--flaeche-2);padding:.6rem .65rem .65rem;overflow:hidden}
+.karte.aus{opacity:.42}
+.karte h3{margin:0;font:400 1.25rem/1.1 var(--haus);color:var(--creme);display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+.karte h3 .sp{flex:1}
+.karte .unter{font-size:.86rem;color:var(--leise);line-height:1.2;margin:.15rem 0 .45rem;min-height:2.07rem}
+.pkt{display:inline-flex;align-items:center;justify-content:center;min-width:2.5rem;height:1.25rem;padding:0 .35rem;border-radius:999px;font-size:.86rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pkt.g{background:rgba(98,211,148,.16);color:var(--gut);border:1px solid rgba(98,211,148,.45)}
+.pkt.p{background:rgba(243,181,74,.14);color:var(--acht);border:1px solid rgba(243,181,74,.5)}
+.pkt.n{background:none;color:var(--stumm);border:1px solid var(--linie)}
+.wahl{display:grid;gap:.3rem;flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.opt{position:relative;display:grid;grid-template-columns:1rem minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-content:center;gap:.2rem .5rem;align-items:center;padding:.3rem .55rem .3rem .6rem;border:1px solid var(--linie);border-radius:var(--r-s);background:rgba(0,0,0,.22);min-height:0}
+.opt:hover{border-color:var(--linie-2)}
+.opt .punkt{width:1rem;height:1rem;border-radius:50%;border:2px solid var(--stumm);position:relative}
+.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(240,195,90,.12)}
+.opt[aria-pressed=true] .punkt{border-color:var(--gold)}
+.opt[aria-pressed=true] .punkt::after{content:"";position:absolute;inset:.14rem;border-radius:50%;background:var(--gold)}
+.opt.vor::before{content:"";position:absolute;left:0;top:.35rem;bottom:.35rem;width:3px;border-radius:2px;background:var(--creme);opacity:.7}
+.opt strong{display:block;font-size:1.08rem;font-weight:700;line-height:1.1;color:var(--tinte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .txt{grid-column:2;display:block;font-size:.88rem;line-height:1.15;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .folge{grid-column:2/4;font-size:.82rem;line-height:1.1;color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt>b{font-size:1.3rem;line-height:1;font-weight:700;color:var(--creme);white-space:nowrap}
+.opt .eff{display:flex;gap:.2rem;align-items:center;justify-content:flex-end;align-self:start}
+.opt[disabled]{opacity:.36;pointer-events:none}
+.opt .schloss{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--stumm);font-weight:600}
+
+/* Extras: Sonderantrag und Vertrauen einsetzen als schmale Leiste */
+.extras{flex:none;display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr);gap:.625rem;align-items:stretch}
+.extras .titel{display:flex;flex-direction:column;justify-content:center;padding:0 .2rem 0 .1rem}
+.extras .titel b{font:400 1.1rem/1 var(--haus);color:var(--creme)}
+.schalt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.4rem .65rem;border:1px solid var(--linie);border-radius:var(--r-s);background:var(--flaeche-2);min-width:0}
+.schalt:hover{border-color:var(--linie-2)}
+.schalt .kipp{width:2.3rem;height:1.25rem;border-radius:999px;background:var(--flaeche-3);border:1px solid var(--linie-2);position:relative;flex:none}
+.schalt .kipp::after{content:"";position:absolute;top:.1rem;left:.12rem;width:.95rem;height:.95rem;border-radius:50%;background:var(--leise);transition:left .15s}
+.schalt[aria-pressed=true]{border-color:var(--gold);background:rgba(240,195,90,.12)}
+.schalt[aria-pressed=true] .kipp{background:var(--gold);border-color:var(--gold)}
+.schalt[aria-pressed=true] .kipp::after{left:1.13rem;background:#17120a}
+.schalt.rot[aria-pressed=true]{border-color:var(--warn);background:rgba(255,96,88,.12)}
+.schalt.rot[aria-pressed=true] .kipp{background:var(--warn);border-color:var(--warn)}
+.schalt strong{font-size:1.05rem;font-weight:700;color:var(--tinte);white-space:nowrap}
+.schalt span.txt{display:block;font-size:.84rem;line-height:1.15;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schalt[disabled]{opacity:.4;pointer-events:none}
+
+/* Aufteilung */
+.auft{flex:none;border:1px solid var(--linie);border-radius:var(--r);background:var(--flaeche-2);padding:.55rem .8rem .6rem}
+.auft h3{margin:0 0 .3rem;font:400 1.2rem/1 var(--haus);color:var(--creme);display:flex;align-items:baseline;gap:.5rem}
+.auft h3 .sp{flex:1} .auft h3 small{font:600 .72rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm)}
+.schieb{display:grid;grid-template-columns:13.5rem minmax(0,1fr) 13.5rem;gap:1.1rem;align-items:center}
+.schieb .seite{display:flex;flex-direction:column;gap:.1rem}
+.schieb .seite.r{text-align:right;align-items:flex-end}
+.schieb .seite .zl{display:flex;align-items:baseline;gap:.5rem}
+.schieb .seite strong{font-size:2.1rem;line-height:1;font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.schieb .seite .dl{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:4.2rem}
+.schieb .seite.r .dl{text-align:right}
+.schieb .seite small{font-size:.85rem;color:var(--leise)}
+.schieb .mitte{display:flex;flex-direction:column;gap:.15rem}
+.schieb .mitte .skala{display:flex;justify-content:space-between;font-size:.85rem;color:var(--stumm)}
+.schieb .mitte .wert{text-align:center;font-size:1.06rem;color:var(--tinte);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:1.6rem;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:.55rem;border-radius:.3rem;background:linear-gradient(90deg,var(--heim),var(--flaeche-3) 48%,var(--flaeche-3) 52%,var(--gast))}
+input[type=range]::-moz-range-track{height:.55rem;border-radius:.3rem;background:linear-gradient(90deg,var(--heim),var(--flaeche-3) 48%,var(--flaeche-3) 52%,var(--gast))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--gold);border:3px solid #17120a;margin-top:-.48rem;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--gold);border:3px solid #17120a}
+
+/* Entwurf rechts */
+.topf{border:1px solid var(--linie);border-radius:var(--r);padding:.55rem .7rem;background:var(--flaeche-2)}
+.topf .zeile{display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem}
+.topf .gross{font-size:2.6rem;line-height:.95;font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+body.offen .topf .gross>span:first-child,body.offen .eck strong{color:var(--acht)}
+.topf .gross small{font-size:1.1rem;color:var(--leise);font-weight:600}
+.topf .dl{font-size:1.15rem;font-weight:700;margin-left:.4rem}
+.topf .klein{font-size:.9rem;color:var(--leise);text-align:right;line-height:1.2}
+.topf .klein b{color:var(--tinte);font-weight:600}
+.balken{display:flex;height:.7rem;border-radius:.35rem;overflow:hidden;margin-top:.4rem;background:var(--flaeche-3)}
+.balken i{display:block;height:100%;transition:width .18s}
+.leg{display:flex;flex-wrap:wrap;gap:.1rem .7rem;margin-top:.3rem;font-size:.8rem;color:var(--leise)}
+.leg span::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:2px;margin-right:.3rem;background:var(--c)}
+.eck{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
+.eck div{padding:.35rem .5rem;border:1px solid var(--linie);border-radius:var(--r-s);background:var(--flaeche-2)}
+.eck strong{display:block;font-size:1.4rem;line-height:1;font-weight:700;color:var(--creme);white-space:nowrap}
+.kader{border:1px solid var(--linie);border-radius:var(--r);padding:.5rem .7rem;background:var(--flaeche-2)}
+.plaetze{display:grid;grid-template-columns:repeat(16,1fr);gap:.2rem;margin:.35rem 0 .3rem}
+.plaetze i{height:1.3rem;border-radius:3px;background:var(--flaeche-3);border:1px solid var(--linie)}
+.plaetze i.voll{background:var(--gold);border-color:var(--gold)}
+.plaetze i.pflicht.voll{background:var(--gut);border-color:var(--gut)}
+.plaetze i.ziel{box-shadow:inset 0 0 0 2px var(--creme)}
+.kader p{margin:0;font-size:.88rem;line-height:1.22;color:var(--leise)}
+.gegen-v{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r);padding:.3rem .7rem;background:var(--flaeche-2)}
+.gegen-v div{flex:1;display:flex;justify-content:space-between;align-items:center;font-size:.98rem;color:var(--leise);border-bottom:1px dashed var(--linie)}
+.gegen-v div:last-child{border-bottom:0}
+.gegen-v div b{font-weight:700;font-size:1.15rem}
+.tisch div{display:grid;grid-template-columns:1.9rem minmax(0,1fr) auto;gap:.5rem;align-items:center;padding:.3rem .5rem;border:1px solid var(--linie);border-radius:var(--r-s);font-size:.94rem}
+.tisch img{width:1.9rem;height:1.9rem;border-radius:4px;object-fit:cover}
+.tisch b{font-weight:600;color:var(--tinte);display:block;line-height:1.1}
+.tisch small{color:var(--stumm);font-size:.8rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.200 0 3 6 1.400 6 4.300 0 1.300-1.300 2.200-3 2.200-1.400 0-2.600-.6-3.200-1.600M12 6v2M12 16v2"/></symbol>
+  <symbol id="i-buero" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/></symbol>
+  <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-zur" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+</svg>
+
+<div class="demo" id="demo"></div>
+<div class="app">
+  <nav class="rail" aria-label="Hauptnavigation">
+    <div class="logo"><img id="raillogo" src="../team-logos/S-C.jpg" alt=""></div>
+    <a href="#" title="Start"><svg class="i"><use href="#i-home"/></svg></a>
+    <a href="#" title="Inbox"><svg class="i"><use href="#i-post"/></svg></a>
+    <a href="#" title="Einsatzliste"><svg class="i"><use href="#i-liste"/></svg></a>
+    <a href="#" title="Saisonstand"><svg class="i"><use href="#i-tab"/></svg></a>
+    <a href="#" title="Kader"><svg class="i"><use href="#i-team"/></svg></a>
+    <a href="#" title="Transfermarkt und Draft"><svg class="i"><use href="#i-markt"/></svg></a>
+    <span class="luecke"></span>
+    <a class="an" href="#" title="Office: Vorstand"><svg class="i"><use href="#i-buero"/></svg></a>
+    <a href="#" title="Finanzen"><svg class="i"><use href="#i-geld"/></svg></a>
+  </nav>
+  <main>
+    <header class="hero">
+      <div class="hk" id="hk"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="hr" id="hr"></div>
+    </header>
+    <div class="work">
+      <section class="pan" aria-label="Vorstand" id="vorstand"></section>
+      <section class="pan" aria-label="Verhandeln" id="mitte"></section>
+      <section class="pan" aria-label="Vereinbarung, Entwurf" id="rechts"></section>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================== Regeln. ECHT aus lib/finance/vorstand-budgetfreigabe.ts und vorstand-gespraech.ts, NEU = Vorschlag dieses Mockups */
+const STUFEN=[{ab:7.5,q:1},{ab:5,q:.9},{ab:3,q:.8},{ab:1.5,q:.7},{ab:-1e9,q:.5}];
+const LEITER=[.5,.7,.8,.9,1,1.1];                 /* NEU: 1,1 = Vorgriff */
+const GEZEIGT=[1.1,1,.9,.8,.7];                    /* die fuenf Zeilen der Spalte Ambition */
+const UMSCHICHT={1.1:.25,1:.25,.9:.2,.8:.175,.7:.15,.5:.1};
+const GEHALTS_UNTERGRENZE=.75, BODEN=.05, S1_UNTERGRENZE=.8, GEGENANGEBOT_SPANNE=10, SPIELTAGE=20;
+const ABLOESE=20, GEHALT_JE=5.8, PFLICHT=10, MAXKADER=16;
+const CH=["antreiber","kaufmann","kassenwart"];
+const CHARAKTER={antreiber:{name:"Der Antreiber",bild:"antreiber-orc",satz:"Er will Ergebnisse. Ein höheres Saisonziel überzeugt ihn am meisten."},
+  kaufmann:{name:"Der Kaufmann",bild:"kaufmann-dwarf",satz:"Er wägt ab. Jede Zusage zählt ähnlich."},
+  kassenwart:{name:"Der Kassenwart",bild:"kassenwart-construct",satz:"Er hütet die Kasse. Rücklage, Gehaltsdisziplin und Investitionen überzeugen ihn."}};
+const w3=(a,b,c)=>({antreiber:a,kaufmann:b,kassenwart:c});
+/* Ambition: Schritte gegen den Vorschlag. p = Preis (Bitte), g = Gewicht (Zusage), rang = Zielrang-Verschiebung, ok/nein = Vertrauen. */
+const AMB={
+  "2":{name:"Angriff",txt:"Ziel 2 Plätze besser",rang:-2,ok:.6,nein:-1.0,gTxt:"Ziel zwei Plätze besser",g:w3(14,9,4)},
+  "1":{name:"Ehrgeizig",txt:"Ziel 1 Platz besser",rang:-1,ok:.5,nein:-.9,gTxt:"Ziel einen Platz besser",g:w3(8,5,2)},
+  "0":{name:"Ziel des Vorstands",txt:"sein Vorschlag",rang:0,ok:.5,nein:-.4},
+  "-1":{name:"Bescheiden",txt:"Ziel 2 Plätze tiefer",rang:2,ok:.3,nein:-.4,pTxt:"Ziel zwei Plätze tiefer",p:w3(16,10,6),gTxt:"Freigabe eine Stufe tiefer",g:w3(4,4,4)},
+  "-2":{name:"Sicherheitskurs",txt:"Ziel 3 Plätze tiefer",rang:3,ok:.2,nein:-.3,pTxt:"Ziel drei Plätze tiefer",p:w3(24,15,9),gTxt:"Freigabe zwei Stufen tiefer",g:w3(8,8,8)},
+};
+const PREIS_STUFE=14, PREIS_VORGRIFF=16, PREIS_ALLES=20;
+/* Ruecklage: f1 = Anteil der Regel-Ruecklage in Saison 1 (Regel dort: die halbe), f2 = ab Saison 2. */
+const RL={
+  eisern:{name:"Eisern",f1:1.25,f2:1.5,g:w3(2,5,8),v:.3,txt:"Rücklage plus ein Viertel"},
+  vorsichtig:{name:"Vorsichtig",f1:1,f2:1.25,g:w3(1,3,5),v:.2,txt:"volle Rücklage"},
+  normal:{name:"Normal",f1:.5,f2:1,v:0,txt:"Regel des Vorstands"},
+  locker:{name:"Locker",f1:.375,f2:.75,p:w3(4,5,8),v:-.25,txt:"ein Viertel anzapfen"},
+  mutig:{name:"Mutig",f1:.25,f2:.5,p:w3(8,10,16),v:-.5,txt:"die Hälfte anzapfen"},
+};
+/* NEU Hebel 3, Gehaltsrahmen: d = Aufschlag auf den Gehaltstopf des Vorschlags, zu = kein Umschichten ins Gehalt. */
+const GEH={
+  stars:{name:"Stars holen",d:.10,p:w3(10,12,19),nein:-.2,txt:"Gehaltstopf +10 %"},
+  gross:{name:"Großzügig",d:.05,p:w3(5,6,10),nein:-.1,txt:"Gehaltstopf +5 %"},
+  vorschlag:{name:"Vorschlag",d:0,txt:"Rahmen des Vorstands"},
+  disz:{name:"Diszipliniert",d:0,zu:true,g:w3(2,4,6),txt:"Topf wächst nicht mit"},
+  spar:{name:"Sparkurs",d:-.10,zu:true,g:w3(4,7,10),txt:"Gehaltstopf −10 %"},
+};
+/* NEU Hebel 4, Investitionen: a = Anteil des Transfertopfs, der nur fuer Arena und Gebaeude ausgegeben werden darf. */
+const INV={
+  "15":{name:"Großer Ausbau",a:.15,g:w3(3,7,10),v:.2},
+  "10":{name:"Ausbau",a:.10,g:w3(2,5,7),v:.15},
+  "5":{name:"Kleiner Ausbau",a:.05,g:w3(1,3,4),v:.1},
+  "0":{name:"Alles in den Kader",a:0,v:0},
+};
+const VERTRAUEN_EINSETZEN={g:3,v:-.25};
+const TEAMS={
+  "S-C":{name:"Stronghold Crusaders",kasse:239,vertrauen:5.8,finanz:5.6,ambition:8.0,gehaltBasis:64.2,tragbar:55,rlVoll:36.3,rang:5,ziel:13},
+  "C-C":{name:"Cash Creators",kasse:255,vertrauen:3.76,finanz:9.72,ambition:2.84,gehaltBasis:66,tragbar:58,rlVoll:58,rang:11,ziel:13},
+  "C-S":{name:"Cold Steel",kasse:355,vertrauen:9.0,finanz:8.32,ambition:7.0,gehaltBasis:98,tragbar:92,rlVoll:74,rang:3,ziel:14},
+};
+const P=new URLSearchParams(location.search);
+const Z={team:TEAMS[P.get("team")]?P.get("team"):"S-C",saison:P.get("saison")==="2"?2:1,amb:null,rl:RL[P.get("rl")]?P.get("rl"):"normal",
+  geh:GEH[P.get("geh")]?P.get("geh"):"vorschlag",inv:INV[P.get("inv")]?P.get("inv"):"0",alles:P.get("alles")==="1",ve:P.get("ve")==="1",um:+(P.get("um")||0)||0};
+if(P.get("still")==="1")document.body.classList.add("still");
+
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace(".",",").replace("-","−");
+const f2=v=>(Math.round(v*100)/100).toFixed(2).replace(".",",").replace("-","−");
+const pz=q=>Math.round(q*100)+" %";
+const vz=v=>Math.abs(v)<.005?"0,0":(v>0?"+":"")+f2(v);
+const dC=v=>Math.abs(v)<.05?"±0,0 C":(v>0?"+":"")+f1(v)+" C";
+const kl=v=>Math.abs(v)<.05?"leise":v>0?"plus":"minus";
+const el=id=>document.getElementById(id);
+const q0von=t=>{let q=STUFEN.find(s=>t.vertrauen>=s.ab).q;if(Z.saison===1)q=Math.max(S1_UNTERGRENZE,q);return q;};
+const charakter=t=>{const s=t.finanz-Math.max(0,t.ambition-5);return s<3.5?"antreiber":s<7?"kaufmann":"kassenwart";};
+const schritt=(q,q0)=>LEITER.indexOf(q)-LEITER.indexOf(q0);
+function ambSperre(t,q){
+  const q0=q0von(t),d=schritt(q,q0);
+  if(Math.abs(d)>2)return "höchstens 2 Stufen";
+  if(Z.saison===1&&q<S1_UNTERGRENZE)return "erst ab Saison 2";
+  return null;
+}
+
+/* Preis und Gewicht einer Wahl (ohne Wuerfel). */
+function antrag(t,z){
+  const ch=charakter(t),q0=q0von(t),bitten=[],zusagen=[];
+  const d=z.alles?0:schritt(z.amb,q0),A=AMB[d];
+  if(z.alles)bitten.push({txt:"Alles auf eine Karte",p:PREIS_ALLES});
+  else{
+    if(d>0){let p=0;for(let i=1;i<=d;i++)p+=LEITER[LEITER.indexOf(q0)+i]>1?PREIS_VORGRIFF:PREIS_STUFE;
+      bitten.push({txt:z.amb>1?`Freigabe ${pz(z.amb)} (Vorgriff)`:`Freigabe ${pz(z.amb)}`,p});}
+    if(A.p)bitten.push({txt:A.pTxt,p:A.p[ch]});
+    if(A.g)zusagen.push({txt:A.gTxt,w:A.g[ch]});
+    const R=RL[z.rl];
+    if(R.p)bitten.push({txt:"Rücklage: "+R.txt,p:R.p[ch]});
+    if(R.g)zusagen.push({txt:"Rücklage: "+R.name.toLowerCase(),w:R.g[ch]});
+  }
+  const G=GEH[z.geh];
+  if(G.p)bitten.push({txt:G.txt,p:G.p[ch]});
+  if(G.g)zusagen.push({txt:"Gehalt: "+G.name.toLowerCase(),w:G.g[ch]});
+  const I=INV[z.inv];
+  if(I.g)zusagen.push({txt:`${z.inv} % für Arena und Gebäude`,w:I.g[ch]});
+  if(z.ve)zusagen.push({txt:"Vertrauen einsetzen",w:VERTRAUEN_EINSETZEN.g});
+  const preis=bitten.reduce((s,b)=>s+b.p,0),basis=Math.round(t.vertrauen*20)/10,gewicht=basis+zusagen.reduce((s,x)=>s+x.w,0);
+  const diff=Math.round((gewicht-preis)*10)/10,luecke=Math.max(0,-diff);
+  let urteil=luecke<=0?"zusage":luecke<=GEGENANGEBOT_SPANNE?"gegen":"nein",sperre=null,vorschlag=[];
+  if(z.alles&&t.vertrauen<4){urteil="nein";sperre="Unter Vertrauen 4 gibt es „Alles auf eine Karte“ nicht.";}
+  else if(urteil==="gegen"){vorschlag=gegenangebot(t,z,luecke);if(!vorschlag.length)urteil="nein";}
+  return {ch,q0,d,bitten,zusagen,preis,basis,gewicht,diff,luecke,urteil,vorschlag,sperre};
+}
+/* Gegenangebot: die wenigsten Hebel-Schritte (je einer Richtung Zusage), die die Luecke decken. Die Ambition fasst der Vorstand nicht an. */
+function gegenangebot(t,z,luecke){
+  const ch=charakter(t),k=[];
+  const pkt=x=>(x.g?x.g[ch]:0)-(x.p?x.p[ch]:0);
+  const reihe=(obj,keys,feld,jetzt,label)=>{const i=keys.indexOf(jetzt);for(let j=i-1;j>=0;j--)k.push({feld,wert:keys[j],gain:pkt(obj[keys[j]])-pkt(obj[jetzt]),txt:`${label} auf „${obj[keys[j]].name}“`});};
+  if(!z.alles)reihe(RL,["eisern","vorsichtig","normal","locker","mutig"],"rl",z.rl,"Rücklage");
+  reihe(GEH,["spar","disz","vorschlag","gross","stars"],"geh",z.geh,"Gehaltsrahmen");
+  reihe(INV,["15","10","5","0"],"inv",z.inv,"Investitionen");
+  if(!z.ve)k.push({feld:"ve",wert:true,gain:VERTRAUEN_EINSETZEN.g,txt:"Vertrauen einsetzen (−0,25)"});
+  /* erst ein einzelner Schritt, der reicht (der kleinste); sonst die groessten je Hebel zusammen */
+  const einer=k.filter(x=>x.gain>=luecke).sort((a,b)=>a.gain-b.gain)[0];
+  if(einer)return [einer];
+  const beste={};for(const x of k)if(!beste[x.feld]||x.gain>beste[x.feld].gain)beste[x.feld]=x;
+  const liste=Object.values(beste).sort((a,b)=>b.gain-a.gain),nimm=[];let rest=luecke;
+  for(const x of liste){if(rest<=0)break;nimm.push(x);rest-=x.gain;}
+  return rest>0?[]:nimm;
+}
+
+/* Die Toepfe. Wirksam ist nur, was der Vorstand zusagt; sonst gilt sein Vorschlag. */
+function toepfe(t,z,ok){
+  const q0=q0von(t),w=ok?z:{amb:q0,rl:"normal",geh:"vorschlag",inv:"0",alles:false,ve:false,um:0};
+  const alles=w.alles,q=alles?1:w.amb,d=alles?-99:schritt(q,q0);
+  const regel=t.rlVoll,rlSoll=alles?0:regel*(Z.saison===1?RL[w.rl].f1:RL[w.rl].f2);
+  const boden=BODEN*t.kasse;
+  const roh=alles?t.kasse-boden:q*(t.kasse-rlSoll);
+  const transfer0=Math.max(0,Math.min(roh,t.kasse-boden)),gedeckelt=!alles&&roh>t.kasse-boden+1e-9;
+  const vorgriff=!alles&&q>1?Math.max(0,transfer0-(t.kasse-rlSoll)):0;
+  const ruecklage=Math.max(0,Math.min(rlSoll,t.kasse-transfer0));
+  const gq=q>=1?1:Math.max(GEHALTS_UNTERGRENZE,q);
+  const gehalt0=Math.max(GEHALTS_UNTERGRENZE*t.gehaltBasis,gq*t.gehaltBasis*(1+GEH[w.geh].d));
+  const grenze=(UMSCHICHT[q]||.25)*gehalt0,maxG=GEH[w.geh].zu?0:grenze,maxT=Math.max(0,Math.min(grenze,.5*ruecklage,t.kasse-boden-transfer0));
+  const um=Math.max(-maxT,Math.min(maxG,w.um));
+  const transfer=transfer0-um,rlRest=Math.max(0,Math.min(ruecklage,t.kasse-transfer)),gehalt=gehalt0+um,gebunden=INV[w.inv].a*transfer,kaderGeld=transfer-gebunden;
+  const nT=kaderGeld/ABLOESE,nG=gehalt/GEHALT_JE,kader=Math.min(MAXKADER,Math.floor(Math.min(nT,nG)+1e-9));
+  const A=alles?{rang:-2,ok:.75,nein:-1}:AMB[d];
+  const zielRang=Math.max(1,t.rang+A.rang);
+  const sofort=(w.ve?VERTRAUEN_EINSETZEN.v:0)+(alles?0:RL[w.rl].v);
+  return {q,q0,alles,rl:w.rl,geh:w.geh,inv:w.inv,rlSoll,ruecklage:rlRest,vorgriff,gedeckelt,transfer0,gehalt0,grenze,maxG,maxT,um,transfer,gehalt,gebunden,kaderGeld,
+    vorbehalt:0,nT,nG,kader,zielRang,ok_:A.ok,nein_:A.nein+(GEH[w.geh].nein||0),sofort,invV:INV[w.inv].v};
+}
+
+/* ============================== Zeichnen */
+function alles(){
+  const t=TEAMS[Z.team],q0=q0von(t);
+  if(Z.amb==null){const a=+P.get("amb")/100;Z.amb=GEZEIGT.includes(a)&&!ambSperre(t,a)?a:q0;}
+  if(ambSperre(t,Z.amb))Z.amb=q0;
+  const a=antrag(t,Z),T=toepfe(t,Z,a.urteil!=="nein"),V=toepfe(t,Z,false);
+  if(a.urteil!=="nein")Z.um=T.um;
+  document.body.classList.toggle("offen",a.urteil==="gegen");
+  demo();kopf(t,a,T);vorstand(t,a,T);mitte(t,a,T,V);rechts(t,a,T,V);
+}
+function demo(){
+  const k=(l,f,w,an)=>`<button aria-pressed="${an}" onclick="${f}('${w}')">${l}</button>`;
+  el("demo").innerHTML=`<b>Mockup</b><b>Team</b>${k("Crusaders · Antreiber 5,8","setTeam","S-C",Z.team==="S-C")}${k("Cash Creators · Kassenwart 3,8","setTeam","C-C",Z.team==="C-C")}${k("Cold Steel · Kaufmann 9,0","setTeam","C-S",Z.team==="C-S")}
+  <b>Saison</b>${k("1","setSaison","1",Z.saison===1)}${k("ab 2","setSaison","2",Z.saison===2)}
+  <button onclick="zurueck()">Zurück auf den Vorschlag</button><span class="welle">Schritt 2 „Verhandeln“ · vier Hebel · Zahlen sind Beispiele</span>`;
+}
+function kopf(t,a,T){
+  el("raillogo").src=`../team-logos/${Z.team}.jpg`;
+  el("hk").innerHTML=`<div class="crest"><img src="../team-logos/${Z.team}.jpg" alt=""></div><div><span class="gk">Office · Vorstand</span><h1>Budget-Gespräch</h1><div class="sub">${t.name} · Saison ${Z.saison===1?"1 · vor dem Draft":"3 · Transferfenster"}</div></div>`;
+  const u={zusage:"Zusage",gegen:"Gegenangebot",nein:"Ablehnung"}[a.urteil];
+  el("tabs").innerHTML=`<div class="dtab ok"><span class="nr"><svg class="i"><use href="#i-haken"/></svg></span><span><em>Schritt 1 von 3</em><b>Lage</b></span><span class="erw"><strong>${pz(a.q0)}</strong>Vorschlag</span></div>
+  <div class="dtab an"><span class="nr">2</span><span><em>Schritt 2 von 3</em><b>Verhandeln</b></span><span class="erw"><strong class="${a.urteil==="zusage"?"plus":a.urteil==="gegen"?"acht":"minus"}">${u}</strong>Antwort</span></div>
+  <div class="dtab"><span class="nr">3</span><span><em>Schritt 3 von 3</em><b>Vereinbarung</b></span><span class="erw"><strong>offen</strong>Unterschrift</span></div>`;
+  el("hr").innerHTML=`<div class="frist"><span class="gk">Kasse</span><strong class="t">${f1(t.kasse)} C</strong></div><a class="btn" href="#"><svg class="i"><use href="#i-zur"/></svg>Zum Office</a>`;
+}
+function vorstand(t,a,T){
+  const c=CHARAKTER[a.ch],max=Math.max(a.gewicht,a.preis,t.vertrauen*2+12)*1.08;
+  const spruch=a.sperre?a.sperre:a.urteil==="zusage"?(a.preis===0&&a.zusagen.length===0?"„Das ist mein Vorschlag. Daran halte ich mich.“":a.diff>=6?"„Einverstanden. Da ist sogar noch Luft: Sie dürfen mehr verlangen.“":"„Einverstanden. Das trage ich mit.“")
+    :a.urteil==="gegen"?`„Es fehlen ${f1(a.luecke)} Punkte. Ich stimme zu, wenn Sie mir entgegenkommen:“`:`„Nein. Es fehlen ${f1(a.luecke)} Punkte, das decken auch Ihre Zusagen nicht. Es gilt mein Vorschlag.“`;
+  const kl_={zusage:"zusage",gegen:"gegen",nein:"nein"}[a.urteil];
+  const pos=[`<li><span>Vertrauen ${f1(t.vertrauen)} × 2</span><b class="plus">+${f1(a.basis)}</b></li>`,
+    ...a.zusagen.map(x=>`<li><span>${x.txt}</span><b class="plus">+${f1(x.w)}</b></li>`),
+    ...a.bitten.map(x=>`<li><span>${x.txt}</span><b class="acht">−${f1(x.p)}</b></li>`)];
+  el("vorstand").innerHTML=`<div class="pk"><h2>Der Vorstand</h2><span class="sp"></span><span class="hin">antwortet nach fester Regel</span></div>
+  <div class="kb">
+    <div class="vs-kopf"><span class="vs-bild ${kl_}"><img src="../portraits/vorstand/${c.bild}.png" alt="" onerror="this.remove()"></span>
+      <div><span class="gk">Charakter aus der Team-Identität</span><h3>${c.name}</h3><p>${c.satz}</p></div></div>
+    <div class="werte"><div><span class="gk">Vertrauen</span><strong class="t">${f1(t.vertrauen)}</strong></div><div><span class="gk">Finanzwert</span><strong class="t">${f1(t.finanz)}</strong></div><div><span class="gk">Ambition</span><strong class="t">${f1(t.ambition)}</strong></div></div>
+    <div class="blase ${kl_}"><div class="urteil"><b>${{zusage:"Zusage",gegen:"Gegenangebot",nein:"Ablehnung"}[a.urteil]}</b></div>${spruch}
+      ${a.urteil==="gegen"?`<ul>${a.vorschlag.map(x=>`<li><span>${x.txt}</span><b>+${f1(x.gain)}</b></li>`).join("")}</ul><button class="btn ja klein" onclick="annehmen()">Gegenangebot annehmen</button>`:""}</div>
+    <div class="waage"><div class="kopf"><span class="gk">Gewicht gegen Preis</span><strong class="t"><span class="plus">${f1(a.gewicht)}</span><i>:</i><span class="acht">${f1(a.preis)}</span></strong></div>
+      <div style="padding-top:.85rem"><div class="wb"><i class="${a.urteil==="zusage"?"":a.urteil==="gegen"?"zu":"nein"}" style="width:${Math.min(100,a.gewicht/max*100)}%"></i>${a.preis>0?`<u style="left:${a.preis/max*100}%"></u>`:""}</div></div>
+      <div class="luft"><span>${a.diff>=0?"Luft: so viel darf noch dazu":"Es fehlen"}</span><b class="t ${a.diff>=0?"plus":a.urteil==="gegen"?"acht":"minus"}">${a.diff>=0?"+":"−"}${f1(Math.abs(a.diff))} Punkte</b></div>
+      <ul class="posten t">${pos.join("")}</ul></div>
+    <div class="vfolgen t"><div><span>Ziel Rang ${T.zielRang} erreicht</span><b class="plus">${vz(T.ok_)}</b></div><div><span>Ziel verfehlt</span><b class="minus">${vz(T.nein_)}</b></div>
+      <div><span>Sofort (Rücklage, Einsatz)</span><b class="${kl(T.sofort)}">${vz(T.sofort)}</b></div>
+      <div><span>Investition gehalten / nicht</span><b class="${T.invV?"":"leise"}">${T.invV?`<span class="plus">${vz(T.invV)}</span> / <span class="minus">${vz(-T.invV)}</span>`:"—"}</b></div></div>
+    <p class="regel">Gewicht ≥ Preis: Zusage. Bis 10 Punkte Lücke: Gegenangebot. Sonst gilt der Vorschlag. Kein Würfel, keine Geldstrafe: es geht immer nur um Freigabe und Vertrauen.</p>
+  </div>`;
+}
+function pkt(x,ch){
+  const g=x.g?x.g[ch]:0,p=x.p?x.p[ch]:0;
+  return (g?`<span class="pkt g">+${g}</span>`:"")+(p?`<span class="pkt p">−${p}</span>`:"")||`<span class="pkt n">0</span>`;
+}
+function mitte(t,a,T,V){
+  const ch=a.ch,q0=a.q0,aus=Z.alles;
+  const opt=(an,f,w,name,txt,wert,punkte,extra)=>`<button class="opt ${extra&&extra.vor?"vor":""}" aria-pressed="${an}" ${extra&&extra.sperre?"disabled":""} onclick="${f}('${w}')"><span class="punkt"></span><strong>${name}</strong><b class="t">${wert}</b><span class="txt">${extra&&extra.sperre?extra.sperre:txt[0]}</span><span class="eff">${punkte}</span>${extra&&extra.sperre?"":`<span class="folge">${txt[1]}</span>`}</button>`;
+  /* 1 Ambition */
+  const h1=GEZEIGT.map(q=>{const d=schritt(q,q0),sp=ambSperre(t,q),A=AMB[d]||{name:pz(q),txt:""};
+    let p=0;if(d>0)for(let i=1;i<=d;i++)p+=LEITER[LEITER.indexOf(q0)+i]>1?PREIS_VORGRIFF:PREIS_STUFE;
+    const x={g:A.g,p:(p||A.p)?{[ch]:p+(A.p?A.p[ch]:0)}:null};
+    return opt(!aus&&Z.amb===q,"setAmb",q,sp?pz(q):A.name,sp?"":[A.txt,`erreicht ${vz(A.ok)} · verfehlt ${vz(A.nein)}`],pz(q),sp?"":pkt(x,ch),{vor:d===0,sperre:sp});}).join("");
+  /* 2 Ruecklage */
+  const h2=Object.entries(RL).map(([k,R])=>opt(!aus&&Z.rl===k,"setRl",k,R.name,[R.txt,R.v?"Vertrauen "+vz(R.v)+" sofort":"ohne Folge"],f1(t.rlVoll*(Z.saison===1?R.f1:R.f2))+" C",pkt(R,ch),{vor:k==="normal"})).join("");
+  /* 3 Gehaltsrahmen */
+  const gq=T.q>=1?1:Math.max(GEHALTS_UNTERGRENZE,T.q);
+  const h3=Object.entries(GEH).map(([k,G])=>opt(Z.geh===k,"setGeh",k,G.name,[G.txt,G.nein?"Ziel verfehlt: zusätzlich "+vz(G.nein):G.zu?"Schieber nur Richtung Transfer":"ohne Folge"],f1(Math.max(GEHALTS_UNTERGRENZE*t.gehaltBasis,gq*t.gehaltBasis*(1+G.d)))+" C",pkt(G,ch),{vor:k==="vorschlag"})).join("");
+  /* 4 Investitionen */
+  const h4=Object.entries(INV).sort((x,y)=>+y[0]-+x[0]).map(([k,I])=>opt(Z.inv===k,"setInv",k,I.name,I.a?[`${k} % fest für Ausbau`,`gehalten ${vz(I.v)} · nicht ${vz(-I.v)}`]:["nichts gebunden","ohne Folge"],I.a?f1(I.a*T.transfer)+" C":"0 C",pkt(I,ch),{vor:k==="0"})).join("");
+  const umMax=T.maxG,umMin=-T.maxT,ok=a.urteil==="zusage";
+  el("mitte").innerHTML=`<div class="pk"><h2>Verhandeln</h2><span class="sp"></span><span class="hin"><span class="pkt g">+</span> Zusage: bringt Gewicht · <span class="pkt p">−</span> Bitte: kostet Preis · heller Strich links = Vorschlag des Vorstands</span></div>
+  <div class="kb">
+    <div class="hebel">
+      <div class="karte ${aus?"aus":""}"><h3>1 · Ambition</h3><div class="unter">Freigabe gegen Zielrang. Über 100 % ist ein Vorgriff auf die Rücklage, nie ein Kredit.</div><div class="wahl">${h1}</div></div>
+      <div class="karte ${aus?"aus":""}"><h3>2 · Rücklage</h3><div class="unter">Weich: bestimmt, wie viel der Transfertopf zurückhält.${Z.saison===1?" Saison 1: Regel ist die halbe.":""}</div><div class="wahl">${h2}</div></div>
+      <div class="karte"><h3>3 · Gehaltsrahmen</h3><div class="unter">Gehaltstopf je Saison. Eine freiwillige Zusage, kein Deckel als Regel.</div><div class="wahl">${h3}</div></div>
+      <div class="karte"><h3>4 · Investitionen</h3><div class="unter">Teil des Transfertopfs fest für Arena und Gebäude: weniger für Ablösen.</div><div class="wahl">${h4}</div></div>
+    </div>
+    <div class="extras">
+      <div class="titel"><b>Extras</b><span class="gk">Sonderantrag</span></div>
+      <button class="schalt rot" aria-pressed="${Z.alles}" ${t.vertrauen<4?"disabled":""} onclick="setAlles()"><span class="kipp"></span><span><strong>Alles auf eine Karte</strong><span class="txt">${t.vertrauen<4?"erst ab Vertrauen 4":`Kasse bis auf 5 % frei, Ziel 2 Plätze besser, +0,75 / −1,00 · ersetzt Hebel 1 und 2`}</span></span><span class="pkt p">−${PREIS_ALLES}</span></button>
+      <button class="schalt" aria-pressed="${Z.ve}" onclick="setVe()"><span class="kipp"></span><span><strong>Vertrauen einsetzen</strong><span class="txt">−0,25 Vertrauen, sofort</span></span><span class="pkt g">+${VERTRAUEN_EINSETZEN.g}</span></button>
+    </div>
+    <div class="auft"><h3>Aufteilung<span class="sp"></span><small>1 C Transfer = 1 C Jahresgehalt · Grenze ${String(Math.round((UMSCHICHT[T.q]||.25)*1000)/10).replace(".",",")} % des Gehaltstopfs${T.maxG===0?" · ins Gehalt gesperrt (Hebel 3)":""}</small></h3>
+      <div class="schieb">
+        <div class="seite"><span class="gk" style="color:var(--heim)">Transfertopf</span><span class="zl"><strong id="s-tr">${f1(T.transfer)} C</strong><span class="dl ${kl(-T.um)}" id="s-trd">${Math.abs(T.um)<.05?"":dC(-T.um)}</span></span><small id="s-trk">davon ${f1(T.kaderGeld)} C für Ablösen</small></div>
+        <div class="mitte"><div class="wert" id="s-txt">${umText(T.um)}</div>
+          <input type="range" id="um" min="${umMin.toFixed(1)}" max="${umMax.toFixed(1)}" step="0.5" value="${T.um}" ${a.urteil!=="nein"&&(umMax-umMin)>.4?"":"disabled"} oninput="schiebe(this.value)" aria-label="Aufteilung Transfer gegen Gehalt">
+          <div class="skala"><span>← bis ${f1(T.maxT)} C mehr Transfer</span><span>bis ${f1(T.maxG)} C mehr Gehalt →</span></div></div>
+        <div class="seite r"><span class="gk" style="color:var(--gast)">Gehaltstopf je Saison</span><span class="zl"><span class="dl ${kl(T.um)}" id="s-ghd">${Math.abs(T.um)<.05?"":dC(T.um)}</span><strong id="s-gh">${f1(T.gehalt)} C</strong></span><small id="s-ghk">${f2(T.gehalt/SPIELTAGE)} C je Spieltag</small></div>
+      </div></div>
+  </div>
+  <div class="fuss"><a class="btn" href="#"><svg class="i"><use href="#i-zur"/></svg>Lage</a><span class="sp"></span>
+    <span class="hin">${ok?"Der Vorstand sagt zu.":a.urteil==="gegen"?"Erst das Gegenangebot annehmen oder weniger verlangen.":"Abgelehnt: so gilt der Vorschlag des Vorstands."}</span>
+    <button class="btn ja" ${ok?"":"disabled"}>Zur Vereinbarung<svg class="i"><use href="#i-pfeil"/></svg></button></div>`;
+}
+const umText=um=>Math.abs(um)<.05?"Vorschlag des Vorstands, nichts verschoben":um>0?`${f1(um)} C vom Transfer ins Gehalt`:`${f1(-um)} C vom Gehalt in den Transfer`;
+function rechts(t,a,T,V){
+  const ok=a.urteil==="zusage",k=t.kasse,pr=v=>Math.max(0,v/k*100);
+  const dT=T.transfer-V.transfer,dG=T.gehalt-V.gehalt,dK=T.kader-V.kader;
+  const plaetze=Array.from({length:MAXKADER},(_,i)=>`<i class="${i<T.kader?"voll":""} ${i<PFLICHT?"pflicht":""} ${i===t.ziel-1?"ziel":""}"></i>`).join("");
+  const eng=T.nT<T.nG?"Transfertopf":"Gehaltstopf";
+  el("rechts").innerHTML=`<div class="pk"><h2>Entwurf</h2><span class="sp"></span><span class="marke ${ok?"gut":a.urteil==="gegen"?"acht":"rot"}">${ok?"zugesagt":a.urteil==="gegen"?"Antrag · noch nicht zugesagt":"Vorschlag gilt"}</span></div>
+  <div class="kb">
+    <div class="topf"><span class="gk" style="color:var(--heim)">Transfertopf</span>
+      <div class="zeile"><div class="gross t"><span id="r-tr">${f1(T.transfer)}</span> <small>C</small><span class="dl ${kl(dT)}" id="r-trd">${Math.abs(dT)<.05?"":dC(dT)}</span></div>
+        <div class="klein">Kasse <b class="t">${f1(k)} C</b><br>gesperrt <b class="t" id="r-gs">${f1(k-T.transfer)} C</b></div></div>
+      <div class="balken"><i id="b-ab" style="width:${pr(T.kaderGeld)}%;background:var(--heim)"></i><i id="b-inv" style="width:${pr(T.gebunden)}%;background:var(--bau)"></i><i id="b-rl" style="width:${pr(T.ruecklage)}%;background:#5b6578"></i><i style="flex:1;background:repeating-linear-gradient(135deg,#3a4254 0 4px,#252c3a 4px 8px)"></i></div>
+      <div class="leg"><span style="--c:var(--heim)">Ablösen <b id="r-ab" class="t">${f1(T.kaderGeld)}</b></span>${T.gebunden>.05?`<span style="--c:var(--bau)">Arena, Gebäude <b id="r-inv" class="t">${f1(T.gebunden)}</b></span>`:""}<span style="--c:#5b6578">Rücklage <b id="r-rl" class="t">${f1(T.ruecklage)}</b></span><span style="--c:#3a4254">Vorbehalt</span></div>
+      ${T.vorgriff>.05?`<div class="leg"><span style="--c:var(--acht)">Vorgriff aus der Rücklage ${f1(T.vorgriff)} C${T.gedeckelt?" · gedeckelt: 5 % der Kasse bleiben immer":""}</span></div>`:""}</div>
+    <div class="topf"><span class="gk" style="color:var(--gast)">Gehaltstopf</span>
+      <div class="zeile"><div class="gross t"><span id="r-gh">${f1(T.gehalt)}</span> <small>C je Saison</small><span class="dl ${kl(dG)}" id="r-ghd">${Math.abs(dG)<.05?"":dC(dG)}</span></div>
+        <div class="klein"><b class="t" id="r-ghk">${f2(T.gehalt/SPIELTAGE)} C</b><br>je Spieltag</div></div>
+      <div class="balken"><i id="b-gh" style="width:${Math.min(100,T.gehalt/(t.gehaltBasis*1.35)*100)}%;background:var(--gast)"></i></div>
+      <div class="leg"><span style="--c:var(--gast)">frei für Verträge</span><span style="--c:${T.gehalt>t.tragbar+.05?"var(--acht)":"#5b6578"}" id="r-trg">tragbar wären ${f1(t.tragbar)} C${T.gehalt>t.tragbar+.05?" · darüber":""}</span></div></div>
+    <div class="eck"><div><span class="gk">Freigabe</span><strong class="t">${T.alles?"Alles":pz(T.q)}</strong></div><div><span class="gk">Zielrang</span><strong class="t">${T.zielRang}.</strong></div><div><span class="gk">Rücklage</span><strong class="t">${f1(T.ruecklage)} C</strong></div></div>
+    <div class="kader"><span class="gk">Kader-Ausblick · ${f1(ABLOESE)} C Ablöse, ${f1(GEHALT_JE)} C Gehalt</span><div class="plaetze" id="r-pl">${plaetze}</div>
+      <p id="r-kt">Reicht für etwa <b style="color:var(--tinte)">${T.kader} Spieler</b> (Pflicht ${PFLICHT}, Ziel ${t.ziel}). Es bindet der <b class="gold">${eng}</b>: Ablösen für ${f1(T.nT)}, Gehälter für ${f1(T.nG)} Spieler.</p></div>
+    <div class="gegen-v t"><span class="gk" style="padding-top:.25rem">Gegenüber dem Vorschlag des Vorstands</span>
+      <div><span>Transfertopf</span><b class="${kl(dT)}" id="v-tr">${dC(dT)}</b></div><div><span>davon für Ablösen</span><b class="${kl(T.kaderGeld-V.kaderGeld)}" id="v-ab">${dC(T.kaderGeld-V.kaderGeld)}</b></div>
+      <div><span>Gehaltstopf je Saison</span><b class="${kl(dG)}" id="v-gh">${dC(dG)}</b></div>
+      <div><span>Kader-Ausblick</span><b class="${kl(dK)}" id="v-k">${dK===0?"gleich":(dK>0?"+":"−")+Math.abs(dK)+" Spieler"}</b></div>
+      <div><span>Risiko bei verfehltem Ziel</span><b class="minus">${vz(T.nein_)} Vertrauen</b></div></div>
+    <div class="tisch"><div><img src="../team-logos/${Z.team}.jpg" alt=""><span><b>Chris · ${t.name}</b><small>selbst</small></span><span class="marke gold">Schritt 2</span></div></div>
+  </div>`;
+}
+/* Schieben ohne Neuaufbau: beide Toepfe, Deltas, Balken und Kader-Ausblick laufen sofort mit. */
+function schiebe(v){
+  Z.um=+v;const t=TEAMS[Z.team],T=toepfe(t,Z,true),V=toepfe(t,Z,false),k=t.kasse,set=(id,txt,cls)=>{const e=el(id);if(!e)return;e.textContent=txt;if(cls!=null)e.className=e.className.replace(/\b(plus|minus|leise)\b/g,"").trim()+" "+cls;};
+  const dT=T.transfer-V.transfer,dG=T.gehalt-V.gehalt,dK=T.kader-V.kader;
+  set("s-tr",f1(T.transfer)+" C");set("s-gh",f1(T.gehalt)+" C");set("s-trd",Math.abs(T.um)<.05?"":dC(-T.um),kl(-T.um));set("s-ghd",Math.abs(T.um)<.05?"":dC(T.um),kl(T.um));
+  set("s-trk",`davon ${f1(T.kaderGeld)} C für Ablösen`);set("s-ghk",f2(T.gehalt/SPIELTAGE)+" C je Spieltag");set("s-txt",umText(T.um));
+  set("r-tr",f1(T.transfer));set("r-gh",f1(T.gehalt));set("r-trd",Math.abs(dT)<.05?"":dC(dT),kl(dT));set("r-ghd",Math.abs(dG)<.05?"":dC(dG),kl(dG));
+  set("r-gs",f1(k-T.transfer)+" C");set("r-ghk",f2(T.gehalt/SPIELTAGE)+" C");set("r-ab",f1(T.kaderGeld));set("r-inv",f1(T.gebunden));
+  set("r-rl",f1(T.ruecklage));el("b-rl").style.width=T.ruecklage/k*100+"%";el("b-ab").style.width=T.kaderGeld/k*100+"%";el("b-inv").style.width=T.gebunden/k*100+"%";el("b-gh").style.width=Math.min(100,T.gehalt/(t.gehaltBasis*1.35)*100)+"%";
+  const hoch=T.gehalt>t.tragbar+.05;set("r-trg",`tragbar wären ${f1(t.tragbar)} C${hoch?" · darüber":""}`);el("r-trg").style.setProperty("--c",hoch?"var(--acht)":"#5b6578");
+  set("v-tr",dC(dT),kl(dT));set("v-ab",dC(T.kaderGeld-V.kaderGeld),kl(T.kaderGeld-V.kaderGeld));set("v-gh",dC(dG),kl(dG));set("v-k",dK===0?"gleich":(dK>0?"+":"−")+Math.abs(dK)+" Spieler",kl(dK));
+  [...el("r-pl").children].forEach((e,i)=>e.classList.toggle("voll",i<T.kader));
+  el("r-kt").innerHTML=`Reicht für etwa <b style="color:var(--tinte)">${T.kader} Spieler</b> (Pflicht ${PFLICHT}, Ziel ${t.ziel}). Es bindet der <b class="gold">${T.nT<T.nG?"Transfertopf":"Gehaltstopf"}</b>: Ablösen für ${f1(T.nT)}, Gehälter für ${f1(T.nG)} Spieler.`;
+}
+function setTeam(k){Z.team=k;zurueck();}
+function setSaison(s){Z.saison=+s;zurueck();}
+function zurueck(){Object.assign(Z,{amb:q0von(TEAMS[Z.team]),rl:"normal",geh:"vorschlag",inv:"0",alles:false,ve:false,um:0});alles();}
+function setAmb(q){Z.amb=+q;Z.alles=false;alles();}
+function setRl(k){Z.rl=k;Z.alles=false;alles();}
+function setGeh(k){Z.geh=k;alles();}
+function setInv(k){Z.inv=k;alles();}
+function setAlles(){Z.alles=!Z.alles;alles();}
+function setVe(){Z.ve=!Z.ve;alles();}
+function annehmen(){const a=antrag(TEAMS[Z.team],Z);for(const x of a.vorschlag)Z[x.feld]=x.wert;alles();}
+alles();
+</script>
+</body>
+</html>
