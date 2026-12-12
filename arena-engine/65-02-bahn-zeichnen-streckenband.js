@@ -106,9 +106,9 @@
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
       if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
-      const zfFremd=zfSeiteAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
-      const zfBlase=zfFokusU&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
-      const zfLabelAus=!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
+      const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
+      const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
+      const zfLabelAus=zfIsoAn||!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
       let bahnLabelVersatz=0;
       if(!zfLabelAus)for(const p of bahnLabelPositionen){
         if(Math.abs(x-p.x)<BAHN_LABEL_KLUSTER_DX&&Math.abs(y-p.y)<BAHN_LABEL_KLUSTER_DY)bahnLabelVersatz++;
@@ -131,7 +131,7 @@
       // `rennFertig`/`laeuferXY()`/`bahnRangliste()` bleiben unberuehrt, `platz` (seine
       // Reihenfolge in der Warteschlange) zaehlt normal weiter mit.
       const hotSeat=BA().startAbstand&&u.fertig!=null&&u.id===bahnHotSeatId;
-      if(hotSeat){
+      if(hotSeat&&!zfIsoAn){
         y-=34;
         ctx.fillStyle="rgba(40,30,10,.55)"; ctx.fillRect(x-16,y+38,32,6);
         ctx.fillStyle="rgba(120,90,30,.8)"; ctx.fillRect(x-11,y+32,22,8);
@@ -342,6 +342,7 @@
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
       const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
@@ -362,7 +363,7 @@
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
-      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
+      if(BA().zeitfahren&&u.fertig==null&&!zfIsoAn)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
@@ -446,7 +447,7 @@
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis && !zfIsoAn)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -619,7 +620,7 @@
       }
     }
     for(const f of floats){
-      if(!bahnFloatZeigen.has(f))continue;
+      if(zfIsoAn||!bahnFloatZeigen.has(f))continue;   // Iso-Welt: keine Schwebetexte ueber den Figuren (Ticker und Regie-Feld tragen sie)
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f.ansage?ANSAGE_FARBE:f.crit?css("--crit"):css("--ink");
       setzeFont(ctx,(f.ansage?"800 17px":f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif");
@@ -670,7 +671,7 @@
   // schreibt nichts, ruft nie rr().
   function zeichneStreckenband(){
     const A=BA();
-    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); if(zfIso())zfIsoUeberlagerung(); return; }
+    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); if(zfIso()){ zfIsoKopf(); zfIsoUeberlagerung(); } else zeichneZfKopf(); return; }
     const unten=!!A.startAbstand;                  // Zeitfahren: Band unten, sonst oben
     const rand=26, bx0=rand, bx1=W-rand, by=unten?H-13:13;
     const bandX=(frac)=>bx0+Math.max(0,Math.min(1,frac))*(bx1-bx0);

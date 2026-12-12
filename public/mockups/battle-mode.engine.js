@@ -55191,12 +55191,12 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const bx0=40, bx1=W-40, bw=bx1-bx0, yT=H-66, yB=H-19, hPx=28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
     ctx.save();
-    ctx.fillStyle="rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-14,bw+40,yB-yT+31,7); ctx.fill();
+    ctx.fillStyle=iso?"rgba(8,10,14,.5)":"rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-(iso?12:14),bw+40,yB-yT+(iso?27:31),7); ctx.fill();
     ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.stroke();
     // Flaeche unter dem Profil
     ctx.beginPath(); ctx.moveTo(bx0,yB+2);
@@ -55213,8 +55213,8 @@
       ctx.font="700 8px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.setLineDash([2,3]);
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
-        ctx.fillStyle="#97a1b3"; ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-4);
+        if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -55938,6 +55938,7 @@
         ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
+        if(zfSeiteAn&&zfIso()){ ctx.restore(); return; }   // Iso-Welt: nur die Marke, kein Text ueber den Figuren (Bibel: keine Zahlen ueber Koepfen)
         ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
         ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
         // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
@@ -56088,6 +56089,7 @@
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
+  let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
   let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
   let zfIsoVerdrahtet=false;
   const zfIsoK={x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Verfolgerfahrt",frei:null,welt:false};
@@ -56192,7 +56194,7 @@
   }
   function zfIsoRahmen(){
     const T=zfIsoStufe();
-    return {T,cx:zfIsoK.x,cy:zfIsoK.y,ox:W*0.46,oy:H*0.58};
+    return {T,cx:zfIsoK.x,cy:zfIsoK.y,ox:W*0.46,oy:H*0.56};
   }
   // Kamera-Ziel (in Welteinheiten x/y, T-unabhaengig) fuer einen Boden-Punkt mit Hoehe
   function zfIsoZiel(gx,gy,h){ const a=KERN_ANSICHTEN.raute; return [a.a*gx+a.c*gy, a.b*gx+a.d*gy-0.5*h]; }
@@ -56406,10 +56408,10 @@
       }
     }
     ctx.restore();
-    zfIsoSicht=[];
+    zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF)zfIsoSzeneBis(1e9); }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); zfIsoMarkenZeichnen(); } }
 
   // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
   function zfIsoLaeuferZiel(u){
@@ -56474,6 +56476,15 @@
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
+    // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
+    if(!k.frei&&fok){
+      const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
+      const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
+      if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
+      if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
+      if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
+      if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
+    }
   }
 
   // ---- Klicks: Laeufer im Bild, Mini-Karte, ins Leere -------------------------------------------------------------------------------
@@ -56512,7 +56523,7 @@
   function zfIsoKarteZeichnen(){
     const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
     const bx=-ZF_ISO_HB*0.5, by0=-1.6, bb=(ZF_ISO_WB+ZF_ISO_HB)*0.5*MT, bh=((ZF_ISO_WB+ZF_ISO_HB)*0.25+2.4)*MT;
-    const X=20, Y=H-96-bh-14, ox=X-bx*MT, oy=Y-by0*MT;
+    const X=14, Y=H-52-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
@@ -56536,7 +56547,7 @@
     const Pm=(gx,gy,h)=>[ox+(a.a*gx+a.c*gy)*MT,oy+(a.b*gx+a.d*gy-0.5*h)*MT];
     // Bildausschnitt der Kamera
     const f=zfIsoF||zfIsoRahmen();
-    const vw=W/f.T, vh=H/f.T, cx0=f.cx-0.46*vw, cy0=f.cy-0.58*vh;
+    const vw=W/f.T, vh=H/f.T, cx0=f.cx-0.46*vw, cy0=f.cy-0.56*vh;
     ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.2;
     ctx.save(); ctx.beginPath(); ctx.rect(X-6,Y-6,bb+12,bh+12); ctx.clip();
     ctx.strokeRect(Math.round(ox+cx0*MT)+0.5,Math.round(oy+cy0*MT)+0.5,Math.round(vw*MT),Math.round(vh*MT));
@@ -56558,21 +56569,53 @@
     ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.fillText("KARTE",X,Y+bh+4);
     ctx.restore();
   }
+  // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
+  // ueber der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
   function zfIsoRegieFeld(){
-    const k=zfIsoK, y=108;
-    const zeilen=[];
-    zeilen.push([k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 11px "]);
-    zeilen.push([k.grund||"","#e8ecf4","600 10.5px "]);
-    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 10.5px "]);
-    if(k.einstellung==="Freie Kamera")zeilen.push(["Klick ins Leere: zurück zur Regie","#97a1b3","600 10px "]);
+    const k=zfIsoK, kh=zfIsoKarteHit;
+    const zeilen=[[k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 10px "]];
+    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 9.5px "]); else zeilen.push([k.grund||"","#e8ecf4","600 9.5px "]);
     ctx.save(); ctx.textAlign="left";
-    let w=0; for(const z of zeilen){ ctx.font=z[2]+ZF_SCHRIFT; w=Math.max(w,ctx.measureText(z[0]).width); }
-    w=Math.min(w+20,430);
-    const x=Math.round(W/2-w/2);
-    ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(x,y,w,zeilen.length*14+9,6); ctx.fill();
-    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.28)"; ctx.lineWidth=1; ctx.stroke();
-    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-16)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+10,y+17+q*14); });
+    const w=212, h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
+    ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
+    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
+    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-14)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+8,y+15+q*13); });
     ctx.restore();
+  }
+  function zfIsoKopf(){
+    let nxt=null, rest=0, imZiel=0;
+    for(const u of LAEUFER){
+      if(u.fertig!=null){ imZiel++; continue; }
+      if((u.startT||0)>rennT){ rest++; if(!nxt||(u.startT||0)<(nxt.startT||0))nxt=u; }
+    }
+    const hs=bahnHotSeat(), zeilen=[];
+    if(nxt)zeilen.push([["NÄCHSTER ","#97a1b3"],[nxt.n.length>12?nxt.n.slice(0,11)+"…":nxt.n,bahnSeitenFarbe(nxt.seite)],["  "+bahnZeitText(bahnSpanneAnzeige(Math.max(0,(nxt.startT||0)-rennT))),"#ff8a7a"]]);
+    if(hs)zeilen.push([["HOT SEAT ","#f2d75a"],[hs.u.n.length>12?hs.u.n.slice(0,11)+"…":hs.u.n,bahnSeitenFarbe(hs.u.seite)],["  "+fmtZielzeit(hs.zeit),"#f2f4f8"]]);
+    if(imZiel>0)zeilen.push([["✓ "+imZiel+"/"+LAEUFER.length+" im Ziel","#7fe0a0"]]);
+    ctx.save(); ctx.textAlign="left"; ctx.font="800 10px "+ZF_SCHRIFT;
+    zeilen.forEach((z,q)=>{
+      let w=14; for(const t of z)w+=ctx.measureText(t[0]).width;
+      const x=W-14-w, y=H-52-(zeilen.length-q)*19;
+      ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,16,5); ctx.fill();
+      let tx=x+7; for(const t of z){ ctx.fillStyle=t[1]; ctx.fillText(t[0],tx,y+12); tx+=ctx.measureText(t[0]).width; }
+    });
+    ctx.restore();
+  }
+  // Ring in Teamfarbe am Boden und drei Buchstaben darunter (kernKuerzel, B1); der Fokus mit weissem Ring. Eingelaufene nur den Ring.
+  function zfIsoBodenmarke(u,x,y,fertig){
+    const T=zfIsoStufe(), rx=T*0.3, ry=rx*0.5, fy=y+16, fokus=u.id===bahnFokus;
+    ctx.save();
+    ctx.strokeStyle=fokus?"#ffffff":bahnSeitenFarbe(u.seite); ctx.lineWidth=fokus?2.4:1.6; ctx.globalAlpha=fertig?0.55:0.95;
+    ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,6.283); ctx.stroke();
+    if(fokus){ ctx.strokeStyle=bahnSeitenFarbe(u.seite); ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(x,fy,rx+3,ry+1.5,0,0,6.283); ctx.stroke(); }
+    ctx.restore();
+    // das Kuerzel kommt erst nach der Szene (zfIsoSzeneRest): Kacheln davor wuerden es sonst uebermalen
+    if(!fertig)zfIsoMarken.push({x,y:fy+ry+Math.max(9,T*0.17)+5,t:kernKuerzel(u),farbe:fokus?"#ffffff":bahnSeitenFarbe(u.seite),px:Math.max(8,Math.round(T*0.17))});
+  }
+  function zfIsoMarkenZeichnen(){
+    ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
+    for(const m of zfIsoMarken){ ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y); }
+    ctx.restore(); zfIsoMarken=[];
   }
   function zfIsoUeberlagerung(){
     zfIsoVerdrahten();
@@ -67249,9 +67292,9 @@
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
       if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
-      const zfFremd=zfSeiteAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
-      const zfBlase=zfFokusU&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
-      const zfLabelAus=!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
+      const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
+      const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
+      const zfLabelAus=zfIsoAn||!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
       let bahnLabelVersatz=0;
       if(!zfLabelAus)for(const p of bahnLabelPositionen){
         if(Math.abs(x-p.x)<BAHN_LABEL_KLUSTER_DX&&Math.abs(y-p.y)<BAHN_LABEL_KLUSTER_DY)bahnLabelVersatz++;
@@ -67274,7 +67317,7 @@
       // `rennFertig`/`laeuferXY()`/`bahnRangliste()` bleiben unberuehrt, `platz` (seine
       // Reihenfolge in der Warteschlange) zaehlt normal weiter mit.
       const hotSeat=BA().startAbstand&&u.fertig!=null&&u.id===bahnHotSeatId;
-      if(hotSeat){
+      if(hotSeat&&!zfIsoAn){
         y-=34;
         ctx.fillStyle="rgba(40,30,10,.55)"; ctx.fillRect(x-16,y+38,32,6);
         ctx.fillStyle="rgba(120,90,30,.8)"; ctx.fillRect(x-11,y+32,22,8);
@@ -67485,6 +67528,7 @@
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
       const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
@@ -67505,7 +67549,7 @@
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
-      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
+      if(BA().zeitfahren&&u.fertig==null&&!zfIsoAn)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
@@ -67589,7 +67633,7 @@
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis && !zfIsoAn)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -67762,7 +67806,7 @@
       }
     }
     for(const f of floats){
-      if(!bahnFloatZeigen.has(f))continue;
+      if(zfIsoAn||!bahnFloatZeigen.has(f))continue;   // Iso-Welt: keine Schwebetexte ueber den Figuren (Ticker und Regie-Feld tragen sie)
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f.ansage?ANSAGE_FARBE:f.crit?css("--crit"):css("--ink");
       setzeFont(ctx,(f.ansage?"800 17px":f.crit?"700 15px":"600 13px")+" 'RaniraSeason',Georgia,'Times New Roman',serif");
@@ -67813,7 +67857,7 @@
   // schreibt nichts, ruft nie rr().
   function zeichneStreckenband(){
     const A=BA();
-    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); if(zfIso())zfIsoUeberlagerung(); return; }
+    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); if(zfIso()){ zfIsoKopf(); zfIsoUeberlagerung(); } else zeichneZfKopf(); return; }
     const unten=!!A.startAbstand;                  // Zeitfahren: Band unten, sonst oben
     const rand=26, bx0=rand, bx1=W-rand, by=unten?H-13:13;
     const bandX=(frac)=>bx0+Math.max(0,Math.min(1,frac))*(bx1-bx0);

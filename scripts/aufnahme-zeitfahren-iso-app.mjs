@@ -26,16 +26,17 @@ try {
   const zur = page.getByText(/Zur (Battle )?Arena/i).first();
   await zur.waitFor({ state: "visible", timeout: 120000 }).catch(() => console.log("kein Zur-Arena-Knopf"));
   await zur.click().catch(() => undefined);
-  await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 240000 }).catch(() => undefined);
-  await page.waitForTimeout(2500);
   const st = page.getByTestId("arena-vorstellung-start");
+  await Promise.race([st.waitFor({ state: "visible", timeout: 120000 }), page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 })]).catch(() => undefined);
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
+  await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 }).catch(() => undefined);
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
   await page.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
-  if (process.env.AV_TESTKADER !== "0") await page.evaluate((g) => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "Okto Binde"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"], groessen: g || undefined }), process.env.AV_GROESSEN ? JSON.parse(process.env.AV_GROESSEN) : null);
+  if (process.env.AV_GROESSEN) await page.evaluate((g) => window.__arena.testKader({ groessen: g }), JSON.parse(process.env.AV_GROESSEN));   // nur Aufnahme: Zeichen-Groessen der echten Spieler setzen, keine Namen
+  else if (process.env.AV_TESTKADER === "1") await page.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
   const tempo = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await page.evaluate(() => document.getElementById("spd").click()); };
   for (const ziel of ZEITEN) {

@@ -90,29 +90,41 @@ Neues Engine-Modul `arena-engine/61-09-zeitfahren-iso-welt.js` (Etikett `time-tr
 
 **Figurengröße.** Die Engine skaliert Figuren schon (`groesseFaktor`, `10-01`): Größe 1 = 0,80, Größe 5 = 1,02 (ohne Wert 1,0), Größe 10 = 1,30, stetig, nicht ganzzahlig. Die Bahn reichte die Größe bisher nicht an die Zeichnung durch; in der Iso-Welt tut sie das jetzt (`groesse` im Zeichen-Stellvertreter, nur in der Iso-Welt, alle anderen Bahn-Disziplinen unverändert). **Abweichung von Chris' Richtwerten (10 ≈ 1,8, 2 ≈ 0,5): nur gemeldet, nicht umgebaut**; die Kurve legt das Welten-Konzept fest, es ist eine Stelle (`groesseFaktor`). Wege (3 Kacheln breit), die Engstelle (3 Kacheln zwischen den Felsen) und die Höhenblöcke sind auf Größe 5 bezogen; auch ein Läufer mit Faktor 1,8 hat in der Engstelle noch eine Kachel Luft. Raster: die Figuren-Skalierung bricht das Pixelraster (nicht ganzzahlig), das klärt das Welten-Konzept.
 
+### Nachbesserung nach der PM-Sichtprüfung (12.12.)
+
+| Fund | Behoben |
+|---|---|
+| Einblendungen stapeln sich in der Bildmitte, über den Figuren | **Feste Plätze am Rand.** Über den Figuren steht nichts mehr: keine Blase, keine Namen und Zahlenabzeichen, keine Schwebetexte, keine Zwischenzeit- und Rampentafel, kein Geist-Text, keine Zielzeit-Etiketten. Am Boden stehen Ring in Teamfarbe und drei Buchstaben (`kernKuerzel`), der Fokus mit weißem Ring. Regie-Feld klein links unten über der Karte (zwei Zeilen, bei Schnitt rot mit Ansage), Kopf („Nächster“, „Hot Seat“, „im Ziel“) rechts unten über dem Profil, Karte links unten, Profil unten. Die Ereignis-Banner oben („Läuft nicht“, „On Fire“) gehören dem HUD der App, nicht der Engine; der Engine-Anteil zeigt höchstens eine Ereigniszeile (das Regie-Feld). |
+| Rosa Rechtecke mit Diagonalstrich auf den Figuren | Das ist die **Startnummer-Weste** (`DISZIPLIN_PROP["time-trial"]`, Motorsport-Optik mit Rennstreifen), kein fehlendes Bild. In der Iso-Welt wird sie nicht mehr gezeichnet (die alte Seitenansicht behält sie). Die Figuren erscheinen als echte Sprites ohne Overlay. |
+| Höhenprofil verdeckt das untere Fünftel | Schmales Band (25 statt 53 Bildpunkte Innenhöhe), halbtransparent (50 %), Meterachse nur mit der höchsten Marke. Die Kamera klemmt den verfolgten Läufer in den Bildbereich zwischen 30 % und 64 % der Höhe und 25 % bis 70 % der Breite; er liegt nie unter dem Band. |
+| Kopfzeile zeigt „Climbing“ | **Ursache benannt, keine App-Cache-Falle:** Im Spielstand-Abbild gibt es für den aktiven Spieltag 6 bereits einen gespeicherten Arena-Vorlauf (`matchdayResolveSnapshots` mit `arenaVorlauf` für TDM und Climbing, Status ready). Eine geänderte `disciplineSchedule` in der Kopie ändert dessen Signatur nicht, der Vorlauf bleibt „bereits fertig“, die Arena zeigt TDM und Climbing. Lösung für die Aufnahme: in der **Kopie** den Spieltag auf 13 gestellt (laut Spielplan Zeitfahren an Tag 13; `matchday_states` auf `matchday-13`, Vorbereitung mit `AHD_MATCHDAY=matchday-13`), der Vorlauf wurde per Node-Weg wirklich neu gerechnet. Die App zeigt jetzt „Spieltag 13 · Time Trial · danach Football“ in Kopfzeile, Reitern und Karten. Der echte Spielstand und `main` sind unberührt. |
+| „Okto Binde“ im Kader | Kam aus meiner Schaufenster-Liste (`testKader`), nicht aus dem Spielstand; Okto Binde ist ein Schiedsrichter. Die Aufnahmen laufen jetzt **ohne** `testKader`: die echten Death Peaches (Camille, Akali, Xelara, Abu T) gegen Undercover Agents (Krolach, Draco, Lava Golem, Johanna) aus dem Spielstand, alle mit PixelLab-Figur. Das Aufnahmeskript nutzt den Schiedsrichternamen nirgends mehr. |
+
 ### Abgleich Mockup gegen App (Aufnahmen aus der echten App, Chris' Spielstand)
 
-Aufnahmen am Abbild von `live-save` (Spieltag 6, Death Peaches), Produktions-Build, Chromium ohne Skalierung. Bilder in `docs/design/zeitfahren-iso-12-12/`; die Arena-Seite der App zeigt dabei noch die Kopfzeile des Spieltags (Climbing), weil die Aufnahme die Disziplin über `window.__arena.setDisc("time-trial")` einschaltet (der Spielstand-Spieltag wird nicht verändert).
+Aufnahmen am Abbild von `live-save` (Kopie, Spieltag 13 mit Zeitfahren als Disziplin 1, Death Peaches), Produktions-Build, Chromium ohne Skalierung, 1920×1080 und 2560×1440, vier Rennzeiten. Bilder in `docs/design/zeitfahren-iso-12-12/`; die Mockup-Bilder liegen als Vorlage dabei.
 
 | Bild | Inhalt |
 |---|---|
 | `mockup-zeitfahren-1920.jpg`, `-2560.jpg` | Mockup, Einzelansicht Zeitfahren |
-| `app-t003-1920.jpg`, `app-t003-2560.jpg` | App, 3 s nach dem Start: Verfolgerfahrt mittel |
-| `app-t022-1920.jpg`, `app-t022-2560.jpg` | App, 22 s: Nahaufnahme beim Einholen |
-| `app-t045-1920.jpg`, `app-t045-2560.jpg` | App, 45 s |
-| `app-t070-1920.jpg`, `app-t070-2560.jpg` | App, alle im Ziel: Totale weit |
-| `app-groessen-t014-1920.jpg` | Größen 10, 5 und 3 nebeneinander (Schaufenster-Größen) |
-| `app-alt-seitenansicht-1920.jpg` | Gegenprobe: der Rückweg `zfAnsicht("seite")` zeigt die bisherige Seitenansicht |
+| `app-t003-1920.jpg`, `-2560.jpg` | App, 3 s nach dem Start |
+| `app-t015-1920.jpg`, `-2560.jpg` | App, 15 s: zwei Läufer im Bild, Schnitt-Ansage im Regie-Feld |
+| `app-t028-1920.jpg`, `-2560.jpg` | App, 28 s |
+| `app-t045-1920.jpg`, `-2560.jpg` | App, alle im Ziel: Totale |
+| `motor-groessen-t012-1920.jpg` | Motor-Seite: Lava Golem (Größe 10) neben Xelara (Größe 3), Engine-Skalierung 1,3 zu 0,87 (nur Aufnahme, Größen per `testKader`) |
+| `motor-alt-seitenansicht-t010-1920.jpg` | Gegenprobe auf der Motor-Seite: `zfAnsicht("seite")` zeigt die bisherige Seitenansicht (die App-Gegenprobe nach der Nachbesserung scheiterte an Aufnahmezuständen, nicht am Code) |
 | `kontaktbogen-stichproben-unveraendert.jpg` | Hockey, Spurt, Tennis, Battlefield, Climbing: unverändert |
 
-**Drin:** Welt größer als der Schirm mit Höhenstufen (Hochebene, Terrassen, Rampen am Weg), Klippenwände, Schlucht mit Brücke, Engstelle mit Felsen, Start- und Zielbogen, Zwischenzeit-Tore, Zuschauer am Anstieg, Bäume je Kulissen-Palette, Tiefensortierung, Verfolgerfahrt, Nahaufnahme, Totale, Schnitt mit Ansage, Regie-Feld mit Grund, anklickbare Mini-Karte mit Bildausschnitt, Klick auf Läufer, Höhenprofil mit allen Läufern und Meterachse, alle Bestandsteile aus Z0 (Blase, Rampenuhr, Hot Seat, Geist, Weste, ZZ-Tafel, Schnaufen).
+**Drin:** Welt größer als der Schirm mit Höhenstufen, Klippenwände, Schlucht mit Brücke, Engstelle mit Felsen, Start- und Zielbogen, Zwischenzeit-Tore, Zuschauer am Anstieg, Bäume je Kulissen-Palette, Tiefensortierung, Verfolgerfahrt, Nahaufnahme, Totale, Schnitt mit Ansage, Regie-Feld mit Grund, anklickbare Mini-Karte mit Bildausschnitt, Klick auf Läufer, Höhenprofil mit allen Läufern und Meterachse, Kopf (Nächster, Hot Seat, im Ziel), alle Bestandsteile aus Z0 (Rampenuhr und Hot Seat im Kopf, Geist als Marke, Schnaufen, Puste-Balken des Fokus).
 
-**Angepasst (warum):** Weg und Welt aus der Zonenliste der bisherigen Strecke statt zwei Etappen (Etappen kommen mit Z4); Boden, Klippen, Brücke, Bäume, Felsen, Zuschauer, Tore sind Platzhalter aus Code in der Palette der Kulisse (Assets Z5); Zoomstufen sind ganze Faktoren der logischen Kachelbreite (die Leinwand ist 1240 × 470 logisch, auf dem Schirm skaliert); Regie-Feld sitzt mittig unter dem Rampen-Kopf (links liegen die Spielerkarten der App); die Mini-Karte unten links über dem Profil (rechts oben liegt die Bauchbinde).
+**Angepasst (warum):** Weg und Welt aus der Zonenliste der bisherigen Strecke statt zwei Etappen (Etappen kommen mit Z4); Platzhalter aus Code in der Palette der Kulisse (Assets Z5); Zoomstufen als ganze Faktoren der logischen Kachelbreite; keine Texte über den Figuren (PM-Regel), dafür Ring und Kürzel am Boden und feste Plätze am Rand; Startnummer-Weste, Blase, Zwischenzeit-Tafel und Rampen-Countdown entfallen in der Iso-Welt (Bibel: keine Zahlen über Köpfen; die Information steht im HUD, im Kopf und im Profil).
 
-**Fehlt (warum):** kleines Fenster (Bild im Bild) mit dem Führenden (zweite Kamera, eigener Bauabschnitt); Tabs der Etappen im Profil und Gesamtwertung (Z4); Wegweiser, Fahnen, Heuballen, Marktstand (Assets Z5); Staubfahne in der Abfahrt (Effekt Z5); Umriss-Durchzeichnen verdeckter Läufer (die Szenenreihenfolge verdeckt korrekt, der Umriss ist ein Wunsch); echte Pixel-Kacheln und Bildasset-Raster (Z5).
+**Fehlt (warum):** kleines Fenster (Bild im Bild) mit dem Führenden (zweite Kamera, eigener Bauabschnitt); Etappen-Tabs und Gesamtwertung (Z4); Wegweiser, Fahnen, Heuballen, Marktstand (Assets Z5); Staubfahne in der Abfahrt (Effekt Z5); Umriss verdeckter Läufer (die Szenenreihenfolge verdeckt korrekt, der Umriss ist ein Wunsch).
+
+**Assets und Index (PM, 12.12.):** `ZF_ISO_ASSETS` ist nach `"welt/name"` geschlüsselt, passend zu `public/sprites/welten/<welt>/`. Der Index `public/sprites/welten/index.json` und der Branch `claude/pilot-welten-12-12` lagen beim Bau noch nicht vor; das Format ist darum nicht abgeglichen. Beim Einbau (Z5) kommt eine Ladefunktion, die den Index liest und je Eintrag `{w,h,ax,ay,bild}` setzt; die Zeichenstellen (`zfIsoAssetZeichnen`) bleiben, nur die Tabelle füllt sich. Die Welt-Id kommt aus `ZF_ISO_WELT_JE_KULISSE`; die drei Pilot-Welten (Orbitalring Kranz-7, Himmelsfeste, Höllenschlund) werden dort und in `ZF_ISO_WELTEN` eingetragen.
 
 ### Prüfungen
 
 - Fingerabdruck `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`: gleich Soll.
 - `tests/zeitfahren-iso-welt.test.ts` (neu), `tests/engine-module-konsistent.test.ts`, `tests/arena-sonden-schluessel.test.ts` (drei neue Sonden: `zfAnsicht`, `zfIsoProbe`, `zfIsoWelt`), `tests/kern-buehne-raute.test.ts`.
-- Konsole: keine Fehler im Lauf; die drei 404 beim Laden sind Kulissenbilder der Motor-Seite, die es schon vorher gab.
+- Konsole: keine Fehler im Lauf der App-Aufnahmen (die drei 404 der Motor-Seite sind Kulissenbilder und kommen auch in der alten Ansicht).

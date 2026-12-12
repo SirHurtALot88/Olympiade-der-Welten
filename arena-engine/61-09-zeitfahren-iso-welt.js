@@ -38,6 +38,7 @@
   let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
   let zfIsoF=null;                            // Bildzustand des laufenden draw()
   let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
+  let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
   let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
   let zfIsoVerdrahtet=false;
   const zfIsoK={x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Verfolgerfahrt",frei:null,welt:false};
@@ -142,7 +143,7 @@
   }
   function zfIsoRahmen(){
     const T=zfIsoStufe();
-    return {T,cx:zfIsoK.x,cy:zfIsoK.y,ox:W*0.46,oy:H*0.58};
+    return {T,cx:zfIsoK.x,cy:zfIsoK.y,ox:W*0.46,oy:H*0.56};
   }
   // Kamera-Ziel (in Welteinheiten x/y, T-unabhaengig) fuer einen Boden-Punkt mit Hoehe
   function zfIsoZiel(gx,gy,h){ const a=KERN_ANSICHTEN.raute; return [a.a*gx+a.c*gy, a.b*gx+a.d*gy-0.5*h]; }
@@ -356,10 +357,10 @@
       }
     }
     ctx.restore();
-    zfIsoSicht=[];
+    zfIsoSicht=[]; zfIsoMarken=[];
   }
   // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
-  function zfIsoSzeneRest(){ if(zfIsoF)zfIsoSzeneBis(1e9); }
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); zfIsoMarkenZeichnen(); } }
 
   // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
   function zfIsoLaeuferZiel(u){
@@ -424,6 +425,15 @@
     const t=Math.min(1,dt*(total?1.5:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
+    // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
+    if(!k.frei&&fok){
+      const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
+      const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
+      if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
+      if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
+      if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
+      if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
+    }
   }
 
   // ---- Klicks: Laeufer im Bild, Mini-Karte, ins Leere -------------------------------------------------------------------------------
@@ -462,7 +472,7 @@
   function zfIsoKarteZeichnen(){
     const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
     const bx=-ZF_ISO_HB*0.5, by0=-1.6, bb=(ZF_ISO_WB+ZF_ISO_HB)*0.5*MT, bh=((ZF_ISO_WB+ZF_ISO_HB)*0.25+2.4)*MT;
-    const X=20, Y=H-96-bh-14, ox=X-bx*MT, oy=Y-by0*MT;
+    const X=14, Y=H-52-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
     const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
     ctx.save();
@@ -486,7 +496,7 @@
     const Pm=(gx,gy,h)=>[ox+(a.a*gx+a.c*gy)*MT,oy+(a.b*gx+a.d*gy-0.5*h)*MT];
     // Bildausschnitt der Kamera
     const f=zfIsoF||zfIsoRahmen();
-    const vw=W/f.T, vh=H/f.T, cx0=f.cx-0.46*vw, cy0=f.cy-0.58*vh;
+    const vw=W/f.T, vh=H/f.T, cx0=f.cx-0.46*vw, cy0=f.cy-0.56*vh;
     ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.2;
     ctx.save(); ctx.beginPath(); ctx.rect(X-6,Y-6,bb+12,bh+12); ctx.clip();
     ctx.strokeRect(Math.round(ox+cx0*MT)+0.5,Math.round(oy+cy0*MT)+0.5,Math.round(vw*MT),Math.round(vh*MT));
@@ -508,21 +518,53 @@
     ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.fillText("KARTE",X,Y+bh+4);
     ctx.restore();
   }
+  // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
+  // ueber der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
   function zfIsoRegieFeld(){
-    const k=zfIsoK, y=108;
-    const zeilen=[];
-    zeilen.push([k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 11px "]);
-    zeilen.push([k.grund||"","#e8ecf4","600 10.5px "]);
-    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 10.5px "]);
-    if(k.einstellung==="Freie Kamera")zeilen.push(["Klick ins Leere: zurück zur Regie","#97a1b3","600 10px "]);
+    const k=zfIsoK, kh=zfIsoKarteHit;
+    const zeilen=[[k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 10px "]];
+    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 9.5px "]); else zeilen.push([k.grund||"","#e8ecf4","600 9.5px "]);
     ctx.save(); ctx.textAlign="left";
-    let w=0; for(const z of zeilen){ ctx.font=z[2]+ZF_SCHRIFT; w=Math.max(w,ctx.measureText(z[0]).width); }
-    w=Math.min(w+20,430);
-    const x=Math.round(W/2-w/2);
-    ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(x,y,w,zeilen.length*14+9,6); ctx.fill();
-    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.28)"; ctx.lineWidth=1; ctx.stroke();
-    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-16)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+10,y+17+q*14); });
+    const w=212, h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
+    ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
+    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
+    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-14)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+8,y+15+q*13); });
     ctx.restore();
+  }
+  function zfIsoKopf(){
+    let nxt=null, rest=0, imZiel=0;
+    for(const u of LAEUFER){
+      if(u.fertig!=null){ imZiel++; continue; }
+      if((u.startT||0)>rennT){ rest++; if(!nxt||(u.startT||0)<(nxt.startT||0))nxt=u; }
+    }
+    const hs=bahnHotSeat(), zeilen=[];
+    if(nxt)zeilen.push([["NÄCHSTER ","#97a1b3"],[nxt.n.length>12?nxt.n.slice(0,11)+"…":nxt.n,bahnSeitenFarbe(nxt.seite)],["  "+bahnZeitText(bahnSpanneAnzeige(Math.max(0,(nxt.startT||0)-rennT))),"#ff8a7a"]]);
+    if(hs)zeilen.push([["HOT SEAT ","#f2d75a"],[hs.u.n.length>12?hs.u.n.slice(0,11)+"…":hs.u.n,bahnSeitenFarbe(hs.u.seite)],["  "+fmtZielzeit(hs.zeit),"#f2f4f8"]]);
+    if(imZiel>0)zeilen.push([["✓ "+imZiel+"/"+LAEUFER.length+" im Ziel","#7fe0a0"]]);
+    ctx.save(); ctx.textAlign="left"; ctx.font="800 10px "+ZF_SCHRIFT;
+    zeilen.forEach((z,q)=>{
+      let w=14; for(const t of z)w+=ctx.measureText(t[0]).width;
+      const x=W-14-w, y=H-52-(zeilen.length-q)*19;
+      ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,16,5); ctx.fill();
+      let tx=x+7; for(const t of z){ ctx.fillStyle=t[1]; ctx.fillText(t[0],tx,y+12); tx+=ctx.measureText(t[0]).width; }
+    });
+    ctx.restore();
+  }
+  // Ring in Teamfarbe am Boden und drei Buchstaben darunter (kernKuerzel, B1); der Fokus mit weissem Ring. Eingelaufene nur den Ring.
+  function zfIsoBodenmarke(u,x,y,fertig){
+    const T=zfIsoStufe(), rx=T*0.3, ry=rx*0.5, fy=y+16, fokus=u.id===bahnFokus;
+    ctx.save();
+    ctx.strokeStyle=fokus?"#ffffff":bahnSeitenFarbe(u.seite); ctx.lineWidth=fokus?2.4:1.6; ctx.globalAlpha=fertig?0.55:0.95;
+    ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,6.283); ctx.stroke();
+    if(fokus){ ctx.strokeStyle=bahnSeitenFarbe(u.seite); ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(x,fy,rx+3,ry+1.5,0,0,6.283); ctx.stroke(); }
+    ctx.restore();
+    // das Kuerzel kommt erst nach der Szene (zfIsoSzeneRest): Kacheln davor wuerden es sonst uebermalen
+    if(!fertig)zfIsoMarken.push({x,y:fy+ry+Math.max(9,T*0.17)+5,t:kernKuerzel(u),farbe:fokus?"#ffffff":bahnSeitenFarbe(u.seite),px:Math.max(8,Math.round(T*0.17))});
+  }
+  function zfIsoMarkenZeichnen(){
+    ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
+    for(const m of zfIsoMarken){ ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y); }
+    ctx.restore(); zfIsoMarken=[];
   }
   function zfIsoUeberlagerung(){
     zfIsoVerdrahten();

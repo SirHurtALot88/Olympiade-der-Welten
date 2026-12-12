@@ -18,7 +18,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [aus, praefix] = args.filter((a) => !a.startsWith("--"));
 const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const ZEITEN = flag("zeiten", "1,10,30").split(",").map(Number);
-const ANSICHT = flag("ansicht", "iso");
+const ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
 mkdirSync(aus, { recursive: true });
 const server = await new Promise((resolve) => {
   const s = createServer((req, res) => {
@@ -42,7 +42,7 @@ try {
   await seite.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
-  await seite.evaluate(() => window.__arena.testKader({ heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "Okto Binde"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }));
+  await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
   const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
   for (const ziel of ZEITEN) {

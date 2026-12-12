@@ -256,12 +256,12 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const bx0=40, bx1=W-40, bw=bx1-bx0, yT=H-66, yB=H-19, hPx=28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
     ctx.save();
-    ctx.fillStyle="rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-14,bw+40,yB-yT+31,7); ctx.fill();
+    ctx.fillStyle=iso?"rgba(8,10,14,.5)":"rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-(iso?12:14),bw+40,yB-yT+(iso?27:31),7); ctx.fill();
     ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.stroke();
     // Flaeche unter dem Profil
     ctx.beginPath(); ctx.moveTo(bx0,yB+2);
@@ -278,8 +278,8 @@
       ctx.font="700 8px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.setLineDash([2,3]);
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
-        ctx.fillStyle="#97a1b3"; ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-4);
+        if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -1003,6 +1003,7 @@
         ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
+        if(zfSeiteAn&&zfIso()){ ctx.restore(); return; }   // Iso-Welt: nur die Marke, kein Text ueber den Figuren (Bibel: keine Zahlen ueber Koepfen)
         ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
         ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
         // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
