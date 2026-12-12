@@ -16,6 +16,7 @@ import {
 } from "@/lib/marketing/marketing-modell";
 import { awardsWerbewertFuer } from "@/lib/awards/awards-wirkung";
 import { gueltigerMarketingStempel, teamAnteilMaxFuer, werbeklauselAktiv } from "@/lib/marketing/marketing-regel";
+import { kapitaensStrahlkraft } from "@/lib/morale/kapitaens-binde";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { LEAGUE_SIZE, getLeagueOf } from "@/lib/season/league-split";
 
@@ -195,7 +196,16 @@ function teamEingabe(gameState: GameState, teamId: string): MarketingTeamEingabe
     erfolg = teamErfolgVorsaison(gameState, teamId);
     jeTeam.set(teamId, erfolg);
   }
-  return { profil: fanProfilFuer(gameState, teamId), liga: ligaStufeFuer(gameState, teamId), erfolgPunkte: erfolg.punkte, erfolgGrund: erfolg.grund, teamAnteilMax: teamAnteilMaxFuer(gameState) };
+  // KAPITAENS-PROFIL (07.12.): Strahlkraft als Posten „Kapitän“ im Team-Anteil, nur mit Regel "profil" (sonst null = kein Posten).
+  const kapitaen = kapitaensStrahlkraft(gameState, teamId);
+  return {
+    profil: fanProfilFuer(gameState, teamId),
+    liga: ligaStufeFuer(gameState, teamId),
+    erfolgPunkte: erfolg.punkte,
+    erfolgGrund: erfolg.grund,
+    teamAnteilMax: teamAnteilMaxFuer(gameState),
+    ...(kapitaen ? { kapitaenPunkte: kapitaen.punkte, kapitaenText: kapitaen.text } : {}),
+  };
 }
 
 const gesichtCache = new WeakMap<object, Map<string, string | null>>();

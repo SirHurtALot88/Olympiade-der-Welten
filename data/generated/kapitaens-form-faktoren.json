@@ -1,0 +1,82 @@
+{
+  "hinweis": "Faktor je Disziplin auf Spielplan und Nervenstaerke des Saison-Kapitaens (lib/morale/kapitaens-form.ts). Konzept 07.12. Abschnitt 4: liegt eine Disziplin in der Einfluss-Messung (scripts/miss-kapitaens-form.mjs --node, +3,0 Form auf alle Aufgestellten) ueber 3 Prozentpunkten Siegquote, wird dort der Wert je Stufe halbiert. Messung 07.12. (10 Spiele x 3 Paarungen x Seitentausch): 15 von 20 Disziplinen ueber 3 pp (bis 30 pp), die uebrigen vier gesaettigt (Kontrolle 100 %) oder Mini-DM (Pod). Deshalb gilt die Halbierung fuer alle (standard 0,5); Spielplan wirkt damit 0,2 und Nervenstaerke 0,15 Form je Stufe, zusammen hoechstens +1,75. Messwerte: docs/design/kapitaen-bau-07-12.md Abschnitt 5.",
+  "standard": 0.5,
+  "jeDisziplin": {
+    "tdm": 0.25,
+    "gewichtheben": 0.15,
+    "climbing": 0.15,
+    "spurt": 0.15,
+    "speed-schach": 0.15,
+    "breaking": 0.05,
+    "wettessen": 0.1
+  },
+  "messung07_12": {
+    "form": 3,
+    "spiele": 10,
+    "paarungen": 3,
+    "verschiebungPp": {
+      "tdm": 10.0,
+      "mini-dm": -1.7,
+      "battlefield": 6.7,
+      "gewichtheben": 13.3,
+      "climbing": 23.3,
+      "staffel": 8.3,
+      "time-trial": 1.7,
+      "spurt": 12.5,
+      "tennis": 3.3,
+      "hockey": 23.3,
+      "showcase": 0.0,
+      "speed-schach": 15.0,
+      "takeshis-castle": 5.0,
+      "breaking": 21.7,
+      "wettessen": 30.0,
+      "basketball": 5.0,
+      "football": 15.0,
+      "eiskunstlauf": 0.0,
+      "fechten": 8.3,
+      "i-spy": 11.7
+    }
+  },
+  "messungMitFaktor07_12": {
+    "form": "3 x Faktor",
+    "spiele": 10,
+    "paarungen": 3,
+    "verschiebungPp": {
+      "tdm": 8.3,
+      "mini-dm": 5.0,
+      "battlefield": -1.7,
+      "gewichtheben": 11.7,
+      "climbing": 14.2,
+      "staffel": 5.0,
+      "time-trial": 0.0,
+      "spurt": 10.8,
+      "tennis": 3.3,
+      "hockey": 3.3,
+      "showcase": 0.0,
+      "speed-schach": 11.7,
+      "takeshis-castle": 0.0,
+      "breaking": 13.3,
+      "wettessen": 16.7,
+      "basketball": 0.0,
+      "football": 5.0,
+      "eiskunstlauf": 0.0,
+      "fechten": 5.0,
+      "i-spy": 5.0
+    }
+  },
+  "entscheidung": "PM 07.12.: Halbierung bleibt (Standard 0,5). Ziel <= 3 pp, harte Grenze <= 5 pp je Disziplin; Disziplinen ueber 5 pp bekommen einen eigenen, kleineren Faktor (jeDisziplin), die uebrigen bleiben bei 0,5.",
+  "messungNachKalibrierung07_12": {
+    "spiele": 20,
+    "paarungen": 3,
+    "verschiebungPp": {
+      "tdm": 3.3,
+      "gewichtheben": 5.0,
+      "climbing": 3.3,
+      "spurt": 5.0,
+      "speed-schach": 2.5,
+      "breaking": 1.7,
+      "wettessen": 3.3
+    },
+    "hinweis": "Breaking reagiert in Stufen (F 0,15: 1,7 pp; 0,2: 4,2 pp; 0,3 und 0,5: 6,7 pp), deshalb 0,05."
+  }
+}

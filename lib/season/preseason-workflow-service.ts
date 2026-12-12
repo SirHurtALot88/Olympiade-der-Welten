@@ -2,6 +2,7 @@ import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
 import { bucheKaderRegelZumSaisonwechsel, kaderRegelFuerNeueSaison } from "@/lib/resolve/kader-regel";
 import { arenaStaendeFuerSaisonwechsel } from "@/lib/arena/arena-stand";
 import { kapitaenRegelFuerNeueSaison } from "@/lib/resolve/kapitaen-regel";
+import { kapitaensProfilFuerNeueSaison } from "@/lib/resolve/kapitaens-profil";
 import { feierRegelFuerNeueSaison } from "@/lib/feier/feier-regel";
 import { medaillenRegelFuerNeueSaison } from "@/lib/medaillen/medaillen-regel";
 import { moralFuerSaisonwechsel } from "@/lib/medaillen/medaillen-modell";
@@ -532,10 +533,18 @@ function carryOverTeamCaptains(previousGameState: GameState, nextSeasonId: strin
       continue;
     }
     const refreshed = buildCaptainRecordForPlayer(previousGameState, record.teamId, player);
+    // KAPITAENS-PROFIL (07.12.): der Vize kommt mit, solange er im Kader steht; der Wechsel der alten Saison verfaellt (zur Saisonpause
+    // ist die Wahl frei). Der Profil-Schnappschuss wird beim naechsten Laden frisch gerechnet.
+    const vizeBleibt =
+      record.vizePlayerId && previousGameState.rosters.some((entry) => entry.teamId === record.teamId && entry.playerId === record.vizePlayerId)
+        ? record.vizePlayerId
+        : null;
     carried.push({
       ...refreshed,
       seasonId: nextSeasonId,
       source: "carried_over",
+      vizePlayerId: vizeBleibt,
+      vizePlayerName: vizeBleibt ? record.vizePlayerName ?? null : null,
     });
   }
   return [...previousSeasonRecords, ...carried];
@@ -738,6 +747,9 @@ function buildNextSeasonGameState(
     awardsVergabe: null,
     // KAPITAEN-REGEL (28.11., lib/resolve/kapitaen-regel.ts): der Captain wirkt in der Arena ab der FOLGENDEN Saison. Rueckweg OLY_KAPITAEN_ARENA=aus.
     kapitaenRegel: kapitaenRegelFuerNeueSaison(nextSeasonId),
+    // KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts): der Saison-Kapitaen rechnet sein Profil aus acht Wirkungen ab der FOLGENDEN
+    // Saison. Rueckweg OLY_KAPITAENS_PROFIL=alt, Notbremse alt-sofort.
+    kapitaensProfil: kapitaensProfilFuerNeueSaison(nextSeasonId, save.gameState.scenarioMeta?.gameMode),
     // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): Kadergroesse +2 und +40 C Startkasse ab der FOLGENDEN Saison (die Kasse wird unten gebucht,
     // sobald der Stempel im Spielstand steht). Rueckweg OLY_KADER_REGEL=alt.
     kaderRegel: kaderRegelFuerNeueSaison(save.gameState, nextSeasonId) ?? null,

@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react";
 
-export type TeamReiterId = "roster" | "depth" | "contracts" | "transfer" | "profile" | "liga";
+export type TeamReiterId = "roster" | "depth" | "contracts" | "transfer" | "profile" | "kapitaen" | "liga";
 
 export const TEAM_REITER: ReadonlyArray<{ id: TeamReiterId; text: string }> = [
   { id: "roster", text: "Kader" },
@@ -16,6 +16,7 @@ export const TEAM_REITER: ReadonlyArray<{ id: TeamReiterId; text: string }> = [
   { id: "contracts", text: "Verträge" },
   { id: "transfer", text: "Transfers" },
   { id: "profile", text: "Profil" },
+  { id: "kapitaen", text: "Kapitän" },
   { id: "liga", text: "Alle Teams" },
 ];
 

@@ -1,4 +1,5 @@
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
+import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
@@ -683,6 +684,8 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
     sharedBase?.fatigueByTeamId.set(params.teamId, fatigueByPlayerId);
   }
   const localDisciplineWeights = sharedBase?.localDisciplineWeights ?? [];
+  // KAPITAENS-PROFIL (07.12.): Haerte-Faktor des Teams einmal je Kontext (Regel "alt": 1, Zahl unveraendert).
+  const haerteFaktor = kapitaensHaerteFaktor(normalizedGameState, params.teamId);
   const rosterPlayerRefs: LegacyLineupLoadedContext["rosterPlayers"] = activePlayers.map(({ player }) => {
     const availability = availabilityByPlayerId.get(player.id) ?? getPlayerAvailabilityView(normalizedGameState, player.id, params.teamId, params.matchdayId);
     const fatigue = availability.fatigue ?? player.fatigue ?? null;
@@ -704,14 +707,15 @@ function buildContextFromGameState(gameState: GameState, params: LegacyLineupKey
     const injuryRiskProjection = Object.fromEntries(
       (["conserve", "normal", "push"] as const).map((intensity) => [
         intensity,
-        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery }),
+        projectMatchdayInjuryRisk({ player, currentFatigue: fatigue ?? 0, intensity, activeRecovery, haerteFaktor }),
       ]),
     ) as LegacyInjuryRiskProjectionRef;
     // Belastungsregel v2: die Last haengt am Platz. Die Einsatzliste rechnet sie je Platz mit
     // `berechneEinsatzLast` (lib/fatigue/belastung-regel.ts) — derselben Formel wie die Buchung —
     // und braucht dafuer nur diese Faktoren des Spielers.
     const belastungsBasis: LegacyBelastungsBasisRef = {
-      traitMultiplikator: getPlayerFatigueLoadTraitMultiplier(player),
+      // KAPITAENS-PROFIL (07.12.): Haerte des Kapitaens auf die Last, dieselbe Zahl wie die Buchung (`getPlayerMatchdayFatigueDelta`).
+      traitMultiplikator: getPlayerFatigueLoadTraitMultiplier(player) * haerteFaktor,
       einsatzMultiplikator: { ...INTENSITY_FATIGUE_MULT },
       aktiveErholung: activeRecovery,
       altGrundlast: MATCHDAY_FATIGUE_LOAD,

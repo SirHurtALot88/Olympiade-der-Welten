@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kapitän neu gedacht: Profil aus Wirkungen (Mockup 07.12.)</title>
+<!--
+  KAPITAEN NEU GEDACHT (Mockup 07.12.). Kein App-Code, kein PixelLab, alles CSS/SVG plus vorhandene Portraits und Logos.
+  Konzept: docs/design/kapitaen-konzept-07-12.md. Tokens wie ausruestung-phase2-modern-06-12.html.
+
+  ECHT (Abbild live-save vom 07.12. 18:00 UTC, Spielstand "CF1", Team Death Peaches, Saison 1, Spieltag 1):
+    die vierzehn Spieler mit Klasse, Rasse, Traits und den zwoelf Attributen; "Fuehrung alt" und die Rolle nach der heutigen Formel
+    (lib/morale/team-captain-service.ts); Teamfarbe SOC (Identitaet soc 9,65); die Rivalitaet Death Peaches / Armageddon Aftermath
+    (Beziehungstabelle: beide -2).
+  GERECHNET im Mockup nach dem Vorschlag des Konzepts: eine Funktion `profil()` speist alle drei Ansichten.
+  ERFUNDEN: der Saisonverlauf der Kachel (der Spielstand steht am ersten Spieltag und hat noch keinen Kapitaen), die Postfach-Texte,
+    die Schach-Aufstellung des Moments. Alle Zahlen der Wirkung sind VORSCHLAG.
+
+  URL: ?ansicht=wahl|kachel|moment  &still=1 (ohne Mockup-Leiste)  &wahl=<Name>  &kader=alle  &sort=<faktor|summe|alt|name>
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#e8695c; --spe:#5fcf8f; --men:#62a6ec; --soc:#f0c35a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:1rem; --r-s:.6rem;
+}
+/* 1rem = 10px bei 1920 Breite; die Seite waechst mit dem Fenster (2560 -> 13,3px). */
+html{font-size:max(7.4px,calc(100vw / 192))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-size:1.6rem;font-weight:500}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:.4rem}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:1.2rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)}
+.pow{--ac:var(--pow)} .spe{--ac:var(--spe)} .men{--ac:var(--men)} .soc{--ac:var(--soc)}
+h1,h2,h3{margin:0;font-family:var(--haus);font-weight:700;color:var(--creme);line-height:1}
+img{display:block}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zum UI) ---------- */
+.demo{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#0d1016;border-bottom:1px solid #222a38;font-size:14px;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin-right:4px}
+.demo button{padding:3px 10px;border:1px solid #2b3445;border-radius:999px;color:var(--tinte);font-weight:600}
+.demo button[aria-pressed=true]{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.demo .welle{margin-left:auto;color:var(--gold);font-weight:600}
+body.still .demo{display:none}
+.buehne{height:calc(100vh - 38px);background:var(--grund);position:relative;overflow:hidden}
+body.still .buehne{height:100vh}
+.sicht{position:absolute;inset:0;display:none}
+.sicht.an{display:block}
+
+/* ---------- gemeinsame Bausteine ---------- */
+.tafel{background:linear-gradient(180deg,var(--flaeche-2),var(--flaeche-1));border:1px solid var(--linie);border-radius:var(--r)}
+.kl{display:inline-flex;align-items:center;gap:.5rem;color:var(--ac);font-weight:700}
+.kl img{width:1.9rem;height:1.9rem;object-fit:contain}
+.kl small{color:var(--leise);font-weight:500;font-size:1em}
+.trait{display:inline-block;padding:.05rem .7rem;border-radius:999px;font-size:1.35rem;font-weight:600;line-height:1.5;border:1px solid}
+.trait.p{color:var(--gut);border-color:rgba(98,211,148,.45);background:rgba(98,211,148,.08)}
+.trait.n{color:var(--warn);border-color:rgba(255,96,88,.45);background:rgba(255,96,88,.08)}
+.rolle{display:inline-block;padding:.1rem .9rem;border-radius:.5rem;background:var(--flaeche-3);border:1px solid var(--linie-2);color:var(--creme);font-weight:700;letter-spacing:.04em}
+.portrait{border-radius:.8rem;object-fit:cover;border:1px solid var(--linie-2);background:#000}
+.knopf{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;height:4.6rem;padding:0 2rem;border-radius:.8rem;border:1px solid var(--linie-2);font-weight:700;font-size:1.8rem;letter-spacing:.03em;color:var(--tinte);background:var(--flaeche-3)}
+.knopf.haupt{background:linear-gradient(180deg,#f6cf6e,#e0ad3c);color:#17120a;border-color:#f6cf6e}
+/* Balken: Stufe -2 .. +5, Nulllinie bei 2/7 */
+.bk{position:relative;height:.9rem;border-radius:.45rem;background:rgba(255,255,255,.07)}
+.bk::before{content:"";position:absolute;left:28.571%;top:-.25rem;bottom:-.25rem;width:1px;background:var(--linie-2)}
+.bk i{position:absolute;top:0;bottom:0;border-radius:.45rem;background:var(--gut)}
+.bk i.neg{background:var(--warn)}
+.bk i.wert{background:linear-gradient(90deg,#62d394,#f0c35a)}
+.wertung{color:var(--gold)}
+
+/* ============ (a) DIALOG ============ */
+#wahl{background:radial-gradient(120rem 70rem at 30% 0%,#17202f 0%,#06080c 70%)}
+.dlg{position:absolute;inset:2.4rem 3rem;display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:1.4rem;border:1px solid var(--linie-2);background:linear-gradient(180deg,#101622,#090c12);box-shadow:0 3rem 9rem rgba(0,0,0,.7)}
+.dlg-kopf{display:flex;align-items:center;gap:2.4rem;padding:1.6rem 2.4rem 1.4rem;border-bottom:1px solid var(--linie)}
+.dlg-kopf h1{font-size:3.8rem}
+.dlg-kopf p{margin:.5rem 0 0;color:var(--leise);font-size:1.7rem;line-height:1.25;max-width:92rem}
+.dlg-kopf p b{color:var(--creme);font-weight:600}
+.dlg-kopf .rechts{margin-left:auto;display:flex;align-items:center;gap:1.6rem}
+.schalter{display:inline-flex;border:1px solid var(--linie-2);border-radius:.8rem;overflow:hidden}
+.schalter button{padding:.6rem 1.4rem;font-weight:700;color:var(--leise)}
+.schalter button[aria-pressed=true]{background:var(--gold);color:#17120a}
+.dlg-leib{display:grid;grid-template-columns:minmax(0,1fr) 56rem;min-height:0}
+.liste{display:flex;flex-direction:column;min-height:0;padding:1rem 1.2rem 1.4rem 1.6rem}
+table.kt{width:100%;height:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.kt th{font-weight:600;color:var(--leise);font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;text-align:left;padding:.3rem .6rem;white-space:nowrap}
+.kt thead tr.gruppe th{padding:.2rem .6rem;font-size:1.15rem;color:var(--stumm);border-bottom:1px solid var(--linie)}
+.kt thead tr.gruppe th.g{color:var(--creme);text-align:center;border-left:1px solid var(--linie)}
+.kt thead tr.gruppe th.g.w{color:var(--gold)}
+.kt thead tr.sp th{height:3.4rem;border-bottom:1px solid var(--linie-2)}
+.kt th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;display:inline-flex;align-items:center;gap:.3rem}
+.kt th[aria-sort] button{color:var(--gold)}
+.kt th[aria-sort=descending] button::after{content:"▾"} .kt th[aria-sort=ascending] button::after{content:"▴"}
+.kt th.f,.kt td.f{text-align:left;padding-left:.7rem;padding-right:.7rem}
+.kt th.f{letter-spacing:.03em;font-size:1.15rem}
+.kt th.fg,.kt td.fg{border-left:1px solid var(--linie)}
+.kt td{padding:.2rem .6rem;border-bottom:1px solid var(--linie);vertical-align:middle}
+.kt tbody tr{cursor:pointer}
+.kt tbody tr:hover td{background:rgba(255,255,255,.03)}
+.kt tbody tr.gew td{background:linear-gradient(90deg,rgba(240,195,90,.16),rgba(240,195,90,.05))}
+.kt tbody tr.gew td:first-child{box-shadow:inset .4rem 0 0 var(--gold)}
+.wer{display:flex;align-items:center;gap:1rem}
+.wer img.portrait{width:4.6rem;height:4.6rem;flex:none}
+.wer b{display:block;font-family:var(--haus);font-size:2.2rem;color:var(--creme);line-height:1.05}
+.wer .kl{font-size:1.5rem}
+.kt td.tr{line-height:1}
+.kt td.tr .trait{margin:.15rem .3rem .15rem 0}
+.fz{display:flex;align-items:baseline;justify-content:space-between;font-size:1.9rem;font-weight:700;line-height:1;margin-bottom:.4rem}
+.fz small{font-size:1.25rem;font-weight:600;color:var(--stumm)}
+.kt td.su{text-align:right;font-size:2.6rem;font-weight:700;color:var(--creme)}
+.kt td.alt{text-align:right;color:var(--leise);font-size:1.7rem}
+.kt th.su,.kt th.alt{text-align:right}
+body.viele .wer img.portrait{width:3.6rem;height:3.6rem}
+body.viele .wer b{font-size:1.9rem}
+body.viele .trait{font-size:1.2rem;line-height:1.35}
+body.viele .fz{font-size:1.7rem;margin-bottom:.25rem}
+body.viele .kt td.su{font-size:2.2rem}
+
+.detail{display:flex;flex-direction:column;min-height:0;padding:1.6rem 2rem 1.6rem;border-left:1px solid var(--linie);background:rgba(0,0,0,.22);border-radius:0 0 1.4rem 0}
+.d-kopf{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:1.6rem;align-items:center}
+.d-kopf img.portrait{width:11rem;height:11rem}
+.d-kopf h2{font-size:3.6rem}
+.d-kopf .zeile{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:.7rem;font-size:1.6rem}
+.d-summe{display:flex;align-items:baseline;gap:.8rem;margin-top:.7rem;color:var(--leise)}
+.d-summe b{font-size:3rem;color:var(--gold);font-weight:700;line-height:1}
+.klartext{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:1.3rem}
+.klartext div{padding:.9rem 1.2rem;border-radius:.8rem;border:1px solid var(--linie);background:var(--flaeche-1);font-size:1.55rem;line-height:1.25}
+.klartext div.s{border-color:rgba(98,211,148,.35)} .klartext div.w{border-color:rgba(255,96,88,.35)}
+.klartext .gk{display:block;margin-bottom:.3rem}
+.klartext .s .gk{color:var(--gut)} .klartext .w .gk{color:var(--warn)}
+.klartext ul{margin:0;padding:0;list-style:none}
+.klartext li{margin:.15rem 0}
+.wirk{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;margin-top:1.2rem}
+.wz{display:grid;grid-template-columns:11.5rem 10rem 4.6rem minmax(0,1fr);gap:0 1.1rem;align-items:center}
+.wz b.n{font-weight:700;font-size:1.75rem;color:var(--creme);white-space:nowrap}
+.wz .st{font-weight:700;font-size:1.9rem;text-align:right}
+.wz .eff{font-size:1.55rem;font-weight:600;line-height:1.15}
+.wz .her{grid-column:1 / -1;font-size:1.3rem;color:var(--stumm);line-height:1.2;margin-top:.15rem}
+.wz .her em{font-style:normal;color:var(--leise)}
+.d-fuss{margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--linie)}
+.d-fuss .hin{font-size:1.4rem;color:var(--leise);line-height:1.25;margin-bottom:1rem}
+.d-fuss .hin b{color:var(--creme);font-weight:600}
+.d-knoepfe{display:flex;gap:1rem}
+.d-knoepfe .haupt{flex:1}
+
+/* ============ (b) KACHEL ============ */
+#kachel{display:none;grid-template-columns:6.4rem minmax(0,1fr)}
+#kachel.an{display:grid}
+.rail{background:#080b11;border-right:1px solid var(--linie);display:flex;flex-direction:column;align-items:center;padding:1rem 0;gap:.6rem}
+.rail img{width:4.2rem;height:4.2rem;border-radius:.9rem;border:1px solid var(--linie-2);object-fit:cover;margin-bottom:1rem}
+.rail span{width:4.4rem;height:4.4rem;border-radius:.9rem;background:var(--flaeche-1)}
+.rail span.an{background:linear-gradient(180deg,rgba(240,195,90,.3),rgba(240,195,90,.08))}
+.seite{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+.s-kopf{display:flex;align-items:flex-end;gap:2rem;padding:1.8rem 2.6rem 1.4rem;border-bottom:1px solid var(--linie)}
+.s-kopf h1{font-size:4rem}
+.s-kopf .gk{padding-bottom:.4rem}
+.s-kopf .beisp{margin-left:auto;font-size:1.4rem;color:var(--acht);border:1px dashed rgba(243,181,74,.5);border-radius:.6rem;padding:.3rem 1rem}
+.s-leib{display:grid;grid-template-columns:62rem minmax(0,1fr) 44rem;gap:1.6rem;padding:1.6rem 2.6rem 2rem;min-height:0}
+.s-leib>.tafel{min-height:0;display:flex;flex-direction:column;padding:1.6rem 1.8rem}
+.tk-kopf{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1.6rem;align-items:center}
+.tk-kopf img.portrait{width:13rem;height:13rem}
+.binde{display:inline-grid;place-items:center;width:3rem;height:3rem;border-radius:.6rem;background:var(--gold);color:#17120a;font-weight:700;font-size:2rem;font-family:var(--zahl)}
+.tk-kopf h2{font-size:3.8rem;display:flex;align-items:center;gap:1rem}
+.tk-kopf .zeile{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin-top:.7rem}
+.vize{display:flex;align-items:center;gap:1.2rem;margin-top:1.4rem;padding:.9rem 1.2rem;border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-1);font-size:1.55rem;line-height:1.25}
+.vize img.portrait{width:5rem;height:5rem;flex:none}
+.vize b{color:var(--creme);font-weight:700}
+.tk-wirk{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;margin:1.4rem 0}
+.tk-wirk .wz{grid-template-columns:13.5rem 9rem 4.6rem minmax(0,1fr)}
+.tk-wirk .wz .eff{white-space:nowrap}
+.tk-fuss{display:flex;align-items:center;gap:1.4rem;padding-top:1.2rem;border-top:1px solid var(--linie);font-size:1.4rem;color:var(--leise);line-height:1.25}
+.tk-fuss .knopf{flex:none}
+.zaehler{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem;margin:1.2rem 0 1.4rem}
+.zaehler div{padding:1rem 1.2rem;border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-1)}
+.zaehler b{display:block;font-size:3.4rem;line-height:1;font-weight:700;color:var(--creme);margin:.3rem 0 .2rem}
+.zaehler small{color:var(--leise);font-size:1.35rem;line-height:1.2;display:block}
+table.vt{width:100%;border-collapse:collapse;table-layout:fixed;flex:1}
+.vt th{font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--linie-2);white-space:nowrap}
+.vt th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.vt th[aria-sort] button{color:var(--gold)}
+.vt th[aria-sort=descending] button::after{content:" ▾"} .vt th[aria-sort=ascending] button::after{content:" ▴"}
+.vt td{padding:.5rem .7rem;border-bottom:1px solid var(--linie);vertical-align:middle;font-size:1.6rem;line-height:1.2}
+.vt td.z{font-weight:700;font-size:1.8rem}
+.vt .geg{display:flex;align-items:center;gap:.8rem}
+.vt .geg img{width:3rem;height:3rem;border-radius:.5rem;flex:none}
+.vt .geg small{display:block;color:var(--warn);font-size:1.25rem;font-weight:600}
+.mo{display:inline-block;margin:.15rem .4rem .15rem 0;padding:.05rem .8rem;border-radius:.5rem;border:1px solid var(--linie-2);background:var(--flaeche-3);font-size:1.4rem;font-weight:600;line-height:1.3}
+.mo.w{border-color:rgba(240,195,90,.6);color:var(--gold)}
+.mo.m{border-color:rgba(98,211,148,.45);color:var(--gut)}
+.mo.n{border-color:rgba(255,96,88,.45);color:var(--warn)}
+.post{flex:1;min-height:0;display:flex;flex-direction:column;gap:1rem;margin-top:1.2rem}
+.brief{padding:1rem 1.2rem;border:1px solid var(--linie);border-radius:.8rem;background:var(--flaeche-1);font-size:1.5rem;line-height:1.25;color:var(--leise)}
+.brief b{display:block;color:var(--creme);font-size:1.7rem;font-weight:700;margin-bottom:.2rem}
+.brief .gk{display:flex;justify-content:space-between;margin-bottom:.3rem}
+.kosten{margin-top:1.2rem;padding:1.1rem 1.3rem;border:1px solid rgba(243,181,74,.45);border-radius:.8rem;background:rgba(243,181,74,.06);font-size:1.5rem;line-height:1.3}
+.kosten .gk{color:var(--acht);display:block;margin-bottom:.4rem}
+.kosten ul{margin:0;padding-left:1.8rem}
+.tafel>h3{font-size:2.6rem}
+.tafel>h3+p{margin:.5rem 0 0;color:var(--leise);font-size:1.5rem;line-height:1.25}
+
+/* ============ (c) MOMENT ============ */
+#moment{background:#05070b}
+.arena{position:absolute;inset:0 62rem 0 0;overflow:hidden;background:
+  radial-gradient(70rem 40rem at 50% 38%,rgba(98,166,236,.22),transparent 70%),
+  repeating-conic-gradient(from 0deg at 50% 50%,#141b28 0 25%,#0c111a 0 50%) 50% 50% / 16rem 16rem,#0a0e15}
+.arena::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,11,.75) 0%,rgba(5,7,11,.15) 30%,rgba(5,7,11,.25) 55%,rgba(5,7,11,.92) 100%)}
+.hud{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:2.4rem;padding:2rem}
+.hud .team{display:flex;align-items:center;gap:1.2rem;font-family:var(--haus);font-size:3rem;color:var(--creme)}
+.hud .team img{width:6rem;height:6rem;border-radius:1rem;border:2px solid var(--heim)}
+.hud .team.gast img{border-color:var(--gast)}
+.hud .mitte{text-align:center}
+.hud .mitte b{display:block;font-size:2.4rem;color:var(--creme);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.hud .rv{display:inline-block;margin-top:.4rem;padding:.1rem 1rem;border-radius:.5rem;background:rgba(255,96,88,.16);border:1px solid rgba(255,96,88,.55);color:var(--warn);font-weight:700;font-size:1.5rem;letter-spacing:.08em;text-transform:uppercase}
+.trio{position:absolute;z-index:2;left:0;right:0;top:12rem;bottom:27rem;display:flex;justify-content:center;align-items:center;gap:4rem}
+.trio figure{margin:0;text-align:center;position:relative}
+.trio img{width:33rem;height:33rem;border-radius:1.4rem;object-fit:cover;border:2px solid var(--ac)}
+.trio figcaption{margin-top:1rem;font-family:var(--haus);font-size:3rem;color:var(--creme)}
+.trio figcaption small{display:block;font-family:var(--zahl);font-size:1.8rem;font-weight:700;color:var(--gold);margin-top:.3rem}
+.trio figcaption small i{font-style:normal;color:var(--leise);font-weight:600}
+.trio .binde{position:absolute;left:-1rem;top:-1rem;width:4.4rem;height:4.4rem;font-size:2.8rem;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.6)}
+.bauch{position:absolute;z-index:3;left:4rem;right:4rem;bottom:4rem;display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.2rem;align-items:center;padding:1.8rem 2.4rem;border-radius:1.4rem;border:1px solid rgba(240,195,90,.7);background:linear-gradient(90deg,rgba(28,22,8,.96),rgba(12,16,23,.96));box-shadow:0 2rem 6rem rgba(0,0,0,.7)}
+.bauch>img{width:15rem;height:15rem;border-radius:1.2rem;object-fit:cover;border:2px solid var(--gold)}
+.bauch .gk{color:var(--gold);font-size:1.5rem}
+.bauch h2{font-size:4.6rem;margin:.5rem 0 .7rem}
+.bauch p{margin:0;font-size:2rem;line-height:1.25;color:var(--tinte);max-width:88rem}
+.bauch p b{color:var(--gold);font-weight:700}
+.bauch .ch{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.1rem}
+.bauch .ch span{padding:.2rem 1.1rem;border-radius:.6rem;background:var(--flaeche-3);border:1px solid var(--linie-2);font-weight:700;font-size:1.7rem}
+.bauch .ch span.g{border-color:rgba(240,195,90,.7);color:var(--gold)}
+.neben{position:absolute;right:0;top:0;bottom:0;width:62rem;border-left:1px solid var(--linie);background:#090c12;padding:2rem 2.2rem;display:flex;flex-direction:column;gap:1.4rem}
+.neben h3{font-size:2.8rem}
+.neben>p{margin:0;color:var(--leise);font-size:1.55rem;line-height:1.25}
+table.bt{width:100%;border-collapse:collapse;table-layout:fixed}
+.bt th{font-size:1.2rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--linie-2);white-space:nowrap}
+.bt th:first-child,.bt td:first-child{text-align:left}
+.bt td{padding:.55rem .6rem;border-bottom:1px solid var(--linie);text-align:right;font-size:1.8rem;font-weight:700}
+.bt tbody td:first-child{font-family:var(--haus);font-size:2rem;color:var(--creme)}
+.bt td small{display:block;font-family:var(--zahl);font-size:1.3rem;font-weight:600;color:var(--leise)}
+.bt tfoot td{border-bottom:0;font-size:1.4rem;font-weight:500;color:var(--leise);text-align:left;line-height:1.25;padding-top:.8rem}
+.karte{padding:1.1rem 1.3rem;border:1px solid var(--linie);border-radius:.9rem;background:var(--flaeche-1);font-size:1.5rem;line-height:1.27;color:var(--leise)}
+.karte .gk{display:block;margin-bottom:.3rem}
+.karte b{color:var(--creme);font-weight:700}
+.karte.gold{border-color:rgba(240,195,90,.5)}
+.luft{flex:1}
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>Mockup Kapitän 07.12.</b>
+  <button data-a="wahl">a · Kapitän wählen</button>
+  <button data-a="kachel">b · Kachel im Team</button>
+  <button data-a="moment">c · Kapitäns-Moment</button>
+  <span class="welle">Spielstand CF1 · Death Peaches · Saison 1 · Wirkungen sind Vorschlag</span>
+</div>
+<div class="buehne">
+
+<!-- ================= (a) ================= -->
+<section class="sicht" id="wahl">
+  <div class="dlg" role="dialog" aria-label="Kapitän wählen">
+    <header class="dlg-kopf">
+      <div>
+        <h1>Kapitän wählen</h1>
+        <p>Jeder Kandidat bringt ein eigenes <b>Profil aus acht Wirkungen</b> mit. Jede Wirkung ist eine Stufe von −2 bis +5 und entsteht als Summe aus <b>Attributen, Führungsrolle, Traits und Teampassung</b>. Die Binde gilt für die Saison.</p>
+      </div>
+      <div class="rechts">
+        <span class="gk">Kandidaten</span>
+        <span class="schalter"><button data-k="acht">Die 8 von heute</button><button data-k="alle">Ganzer Kader (14)</button></span>
+      </div>
+    </header>
+    <div class="dlg-leib">
+      <div class="liste">
+        <table class="kt" id="kt">
+          <colgroup><col style="width:20rem"><col style="width:11.5rem"><col style="width:24rem">
+            <col><col><col><col><col><col><col><col><col style="width:8rem"><col style="width:7.5rem"></colgroup>
+          <thead>
+            <tr class="gruppe"><th colspan="3"></th><th class="g" colspan="3">Kabine und Moral</th><th class="g" colspan="2">Verein</th><th class="g w" colspan="2">Spieltag: Form</th><th class="g">Belastung</th><th colspan="2"></th></tr>
+            <tr class="sp" id="kt-kopf"></tr>
+          </thead>
+          <tbody id="kt-leib"></tbody>
+        </table>
+      </div>
+      <aside class="detail" id="detail"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= (b) ================= -->
+<section class="sicht" id="kachel">
+  <nav class="rail"><img src="../team-logos/D-P.jpg" alt=""><span></span><span class="an"></span><span></span><span></span><span></span><span></span></nav>
+  <div class="seite">
+    <header class="s-kopf">
+      <h1>Death Peaches</h1><span class="gk">Team · Kabine · Kapitän</span>
+      <span class="beisp">Beispielverlauf nach Spieltag 6 (erfunden, der Spielstand steht am ersten Spieltag)</span>
+    </header>
+    <div class="s-leib">
+      <div class="tafel" id="tk"></div>
+      <div class="tafel">
+        <h3>Was die Binde in dieser Saison bewirkt hat</h3>
+        <p>Jeder Eintrag ist eine gebuchte Wirkung aus dem Profil. Nichts davon wird gewürfelt.</p>
+        <div class="zaehler" id="zaehler"></div>
+        <table class="vt" id="vt"><thead><tr id="vt-kopf"></tr></thead><tbody id="vt-leib"></tbody></table>
+      </div>
+      <div class="tafel">
+        <h3>Postfach der Kabine</h3>
+        <div class="post">
+          <div class="brief"><span class="gk"><span>Spieltag 5 · Moral</span><span class="plus">Rückhalt</span></span><b>Vision fängt Runo auf</b>Runo saß in beiden Disziplinen auf der Bank. Sein Moralverlust fällt mit Vision und Vize Flimmera um 2,7 kleiner aus (−4,0 statt −6,7).</div>
+          <div class="brief"><span class="gk"><span>Spieltag 4 · Rivale</span><span class="wertung">Nervenstärke</span></span><b>Ruhe gegen Armageddon Aftermath</b>Im Schach stand Vision selbst am Brett: volle Wirkung, +1,5 Form für alle drei Aufgestellten.</div>
+          <div class="brief"><span class="gk"><span>Spieltag 3 · Niederlage</span><span class="plus">Aufrichten</span></span><b>Ansprache nach dem 0:2</b>Der ganze Kader bekommt +1,9 Moral zurück. Ohne Kapitän wäre der Schnitt auf 51 gefallen, so steht er bei 53.</div>
+          <div class="brief"><span class="gk"><span>Spieltag 2 · Schwäche</span><span class="minus">Härte</span></span><b>Vision schont niemanden und sich selbst auch nicht</b>Härte −0,4: Der Kader baut 0,6 % mehr Erschöpfung auf als ohne Kapitän.</div>
+          <div class="brief"><span class="gk"><span>Saisonstart · Wahl</span><span>Binde</span></span><b>Vision ist Kapitän, Flimmera Vize</b>Vision bekommt +6 Moral für die Binde. Niemand im Kader hatte die Binde gefordert.</div>
+        </div>
+        <div class="kosten"><span class="gk">Wechsel mitten in der Saison</span>
+          <ul><li>einmal je Saison, kostet kein Geld</li><li>Unruhe: ganzer Kader −3 Moral</li><li>der Neue wirkt am ersten Spieltag nur halb</li><li>der Abgesetzte verliert Moral (−5, mit Ego-Trait −12 bis −15)</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= (c) ================= -->
+<section class="sicht" id="moment">
+  <div class="arena">
+    <div class="hud">
+      <div class="team"><img src="../team-logos/D-P.jpg" alt="">Death Peaches</div>
+      <div class="mitte"><b>Speed-Schach · Spieltag 4</b><span class="rv">Rivalen-Duell</span></div>
+      <div class="team gast">Armageddon Aftermath<img src="../team-logos/A-A.jpg" alt=""></div>
+    </div>
+    <div class="trio" id="trio"></div>
+    <div class="bauch" id="bauch"></div>
+  </div>
+  <aside class="neben" id="neben"></aside>
+</section>
+</div>
+
+<script>
+/* ---------- Daten: Abbild live-save 07.12., Spielstand CF1, Team Death Peaches ---------- */
+const TEAMFARBE = "soc";
+const FARBE = {Mage:"men",Overseer:"men",Tactician:"men",Sprinter:"spe",Rogue:"spe",Charger:"spe",Bard:"soc",Hero:"soc",Templar:"soc",Berserker:"pow",Warlord:"pow",Tank:"pow",Badass:"pow"};
+const ROLLE = {leader:"Anführer",inspirer:"Antreiber",enforcer:"Zuchtmeister",operator:"Taktiker",wildcard:"Wildcard"};
+const S = [
+ ["Vision",66.3,"Mage","Human",["Ambitious","Motivated","Resourceful"],["Mercenary","ColdBlooded"],{power:14,health:21,stamina:9,intelligence:95,awareness:84,determination:55,speed:31,dexterity:6,charisma:45,will:83,spirit:61,torment:37}],
+ ["Seraphene",62.5,"Bard","Human",["Eloquent","Sexy"],["Manipulative"],{power:13,health:49,stamina:8,intelligence:48,awareness:57,determination:62,speed:41,dexterity:43,charisma:85,will:55,spirit:55,torment:61}],
+ ["Flimmera",56.7,"Tactician","Animal",["Caring","Healthy","Loyal"],[],{power:5,health:42,stamina:17,intelligence:63,awareness:77,determination:45,speed:64,dexterity:25,charisma:69,will:51,spirit:82,torment:7}],
+ ["Runo",51.2,"Hero","Human",["Flexible"],["FaintHearted"],{power:70,health:6,stamina:68,intelligence:70,awareness:40,determination:46,speed:72,dexterity:50,charisma:78,will:58,spirit:64,torment:7}],
+ ["Lithara",49.9,"Bard","Demon",["Sexy","Flexible"],["Devious"],{power:12,health:44,stamina:34,intelligence:55,awareness:41,determination:39,speed:72,dexterity:39,charisma:94,will:31,spirit:65,torment:27}],
+ ["Tyriana",48.8,"Overseer","Demon",["Diligent","Resourceful"],["FaintHearted","Lazy"],{power:14,health:1,stamina:15,intelligence:62,awareness:76,determination:22,speed:93,dexterity:74,charisma:59,will:49,spirit:27,torment:41}],
+ ["Devlish",44.1,"Sprinter","Demon",["Ambitious"],["Lazy","Manipulative"],{power:6,health:13,stamina:48,intelligence:72,awareness:71,determination:61,speed:67,dexterity:66,charisma:41,will:23,spirit:44,torment:71}],
+ ["Lilithara",41.1,"Sprinter","Demon",["Flexible","FiredUp"],["Devious"],{power:7,health:17,stamina:41,intelligence:54,awareness:68,determination:41,speed:86,dexterity:68,charisma:52,will:31,spirit:72,torment:22}],
+ ["Bubblegrim",39.9,"Sprinter","Human",["Sexy","Flexible"],["Diva","Scandalous","FaintHearted"],{power:42,health:47,stamina:59,intelligence:44,awareness:66,determination:52,speed:76,dexterity:82,charisma:34,will:38,spirit:21,torment:58}],
+ ["Rahel",37.3,"Sprinter","Demon",["Sexy"],["Scandalous","Feisty"],{power:10,health:17,stamina:59,intelligence:49,awareness:68,determination:26,speed:90,dexterity:65,charisma:50,will:21,spirit:72,torment:42}],
+ ["Amber",34.9,"Rogue","Human",["Flexible"],["Renegade"],{power:40,health:31,stamina:53,intelligence:57,awareness:57,determination:44,speed:62,dexterity:79,charisma:20,will:50,spirit:75,torment:42}],
+ ["Camille",33.2,"Rogue","Elf",["Flexible","Diligent"],["Diva"],{power:38,health:43,stamina:34,intelligence:49,awareness:66,determination:49,speed:85,dexterity:80,charisma:37,will:10,spirit:62,torment:58}],
+ ["Ithuriel",26.7,"Sprinter","Animal",[],["Gambler","Timid","Lazy"],{power:1,health:1,stamina:42,intelligence:34,awareness:67,determination:33,speed:85,dexterity:49,charisma:22,will:15,spirit:91,torment:2}],
+ ["Alyssa",20.3,"Rogue","Demon",["Altruistic","Sexy","Loyal"],["Paranoid"],{power:34,health:26,stamina:30,intelligence:31,awareness:45,determination:8,speed:85,dexterity:72,charisma:19,will:8,spirit:68,torment:47}],
+].map(([name,alt,klasse,rasse,tp,tn,a])=>({name,alt,klasse,rasse,tp,tn,a,farbe:FARBE[klasse],bild:`../portraits/${name.toLowerCase()}.jpg`}));
+
+/* ---------- Modell (Vorschlag, docs/design/kapitaen-konzept-07-12.md) ---------- */
+const AN = {charisma:"Charisma",spirit:"Spirit",will:"Wille",determination:"Entschlossenheit",awareness:"Übersicht",intelligence:"Intelligenz",stamina:"Ausdauer",torment:"Torment"};
+const F = [
+ {k:"rueckhalt",n:"Rückhalt",g:0,mix:{charisma:.5,spirit:.3,will:.2},tr:{caring:1,loyal:1,altruistic:1,fair:.5,coldblooded:-1,egomaniac:-1,cruel:-1,diva:-.5},
+   je:1,eff:v=>`Moralverlust je Ereignis ${vz(-v,1)}`,gut:"fängt Moralverluste im Kader ab",schlecht:"Moralverluste im Kader fallen größer aus"},
+ {k:"aufrichten",n:"Aufrichten",g:0,mix:{determination:.4,will:.4,spirit:.2},tr:{motivated:1,firedup:1,fearless:.5,ambitious:.5,fainthearted:-1,timid:-1,lazy:-.5},
+   je:.5,eff:v=>`${vz(v,1)} Moral für alle nach einem verlorenen Spieltag`,gut:"richtet die Kabine nach Niederlagen auf",schlecht:"zieht die Kabine nach Niederlagen mit runter"},
+ {k:"kabine",n:"Kabine",lang:"Kabinenfrieden",g:0,mix:{charisma:.4,awareness:.35,intelligence:.25},tr:{eloquent:1,fair:1,relaxed:.5,cool:.5,caring:.5,manipulative:-1,devious:-1,vindictive:-1,diva:-1,feisty:-.5,paranoid:-.5},
+   je:6,eff:v=>`Ärger aus Forderungen und Bank ${vz(-v,0)} %`,gut:"dämpft Ärger um Forderungen und Bankplätze",schlecht:"schürt Ärger um Forderungen und Bankplätze"},
+ {k:"vorstand",n:"Vorstand",lang:"Draht zum Vorstand",g:1,mix:{charisma:.4,intelligence:.3,determination:.3},tr:{loyal:1,disciplined:1,eloquent:.5,ambitious:.5,scandalous:-1,renegade:-1,mercenary:-1,cheater:-1},
+   je:.4,eff:v=>`Vorstands-Druck ${vz(-v,1)}`,gut:"nimmt Druck vom Vorstand",schlecht:"macht den Vorstand nervöser"},
+ {k:"strahl",n:"Strahlkraft",g:1,mix:{charisma:.7,spirit:.3},tr:{sexy:1,fanfavorite:1,eloquent:.5,scandalous:-1,cheater:-1,cruel:-.5,timid:-.5},
+   je:1,eff:v=>`Team-Anteil am Werbegeld ${vz(v,1)} Punkte`,gut:"bringt als Gesicht des Teams mehr Werbegeld",schlecht:"kostet als Gesicht des Teams Werbegeld"},
+ {k:"plan",n:"Spielplan",g:2,w:1,mix:{intelligence:.5,awareness:.5},tr:{resourceful:1,flexible:.5,diligent:.5,lazy:-.5,obsessive:-.5,gambler:-.5},
+   je:.4,eff:v=>`Kapitäns-Karte ${vz(v,1)} Form`,gut:"macht eine Formkarte je Spieltag stärker",schlecht:"schwächt eine Formkarte je Spieltag"},
+ {k:"nerven",n:"Nerven",lang:"Nervenstärke",g:2,w:1,mix:{will:.5,spirit:.25,awareness:.25},tr:{fearless:1,cool:1,coldblooded:1,relaxed:.5,fainthearted:-1,timid:-1,paranoid:-.5,feisty:-.5},
+   je:.3,eff:v=>`${vz(v,1)} Form im Rivalen-Duell`,gut:"hält das Team gegen Rivalen ruhig",schlecht:"wird gegen Rivalen selbst nervös"},
+ {k:"haerte",n:"Härte",g:3,mix:{determination:.4,stamina:.3,torment:.3},tr:{disciplined:1,diligent:1,healthy:.5,lazy:-1,gambler:-.5,fainthearted:-.5},
+   je:1.5,eff:v=>`Erschöpfungs-Aufbau ${vz(-v,1)} %`,gut:"hält den Kader frischer",schlecht:"lässt den Kader schneller ermüden"},
+];
+const ROLLENBONUS = {leader:{rueckhalt:1,vorstand:1},inspirer:{aufrichten:1,strahl:1},operator:{plan:1,nerven:1},enforcer:{haerte:2,rueckhalt:-1},wildcard:{nerven:1,kabine:-1}};
+const MIN=-2, MAX=5, GESAMTDECKEL=24, FORMDECKEL=3;
+const de=(x,n=1)=>x.toFixed(n).replace(".",",").replace("-","−");
+function vz(x,n){const r=Number(x.toFixed(n));return (r>0?"+":r<0?"−":"±")+Math.abs(r).toFixed(n).replace(".",",");}
+const norm=t=>t.toLowerCase().replace(/[^a-z]/g,"");
+function rolleVon(p){const t=[...p.tp,...p.tn].map(norm),a=p.a;
+  if(t.includes("eloquent")||a.charisma>=70)return "inspirer";
+  if(t.includes("renegade")||t.includes("scandalous")||a.torment>=65)return "enforcer";
+  if(a.awareness>=70||a.intelligence>=70)return "operator";
+  if(t.includes("gambler"))return "wildcard";return "leader";}
+function profil(p){
+  const rolle=rolleVon(p), traits=[...p.tp,...p.tn];
+  let fs=F.map(f=>{
+    const basis=Object.entries(f.mix).reduce((s,[k,g])=>s+p.a[k]*g,0);
+    const teile=[{q:"Attribute",t:Object.keys(f.mix).map(k=>AN[k]).join(", "),v:(basis-40)/12}];
+    const rb=(ROLLENBONUS[rolle]||{})[f.k]; if(rb)teile.push({q:"Rolle",t:ROLLE[rolle],v:rb});
+    for(const t of traits){const v=f.tr[norm(t)];if(v)teile.push({q:"Trait",t,v});}
+    if(p.farbe===TEAMFARBE&&(f.k==="rueckhalt"||f.k==="strahl"))teile.push({q:"Teamfarbe",t:"Teamfarbe SOC",v:.5});
+    const roh=teile.reduce((s,x)=>s+x.v,0);
+    const stufe=Math.round(Math.max(MIN,Math.min(MAX,roh))*10)/10;
+    return {f,teile,roh,stufe,deckel:roh>MAX?"Deckel +5":roh<MIN?"Deckel −2":null};
+  });
+  const pos=fs.reduce((s,x)=>s+Math.max(0,x.stufe),0);
+  if(pos>GESAMTDECKEL)fs=fs.map(x=>x.stufe>0?{...x,stufe:Math.round(x.stufe*GESAMTDECKEL/pos*10)/10,deckel:"Gesamtdeckel 24"}:x);
+  const map=Object.fromEntries(fs.map(x=>[x.f.k,x.stufe]));
+  const summe=Math.round(fs.reduce((s,x)=>s+x.stufe,0)*10)/10;
+  return {p,rolle,fs,map,summe};
+}
+const P = S.map(profil);
+const pv=n=>P.find(x=>x.p.name===n);
+function balken(st,wert){const null_=2/7*100,br=Math.abs(st)/7*100;
+  return `<div class="bk"><i class="${st<0?"neg":wert?"wert":""}" style="left:${st<0?null_-br:null_}%;width:${br}%"></i></div>`;}
+const traitChips=p=>p.tp.map(t=>`<span class="trait p">${t}</span>`).join("")+p.tn.map(t=>`<span class="trait n">${t}</span>`).join("");
+const klasse=p=>`<span class="kl ${p.farbe}"><img src="../class-icons/${p.klasse}.png" alt="">${p.klasse} <small>· ${p.rasse}</small></span>`;
+
+/* ---------- URL ---------- */
+const Q=new URLSearchParams(location.search);
+let ansicht=Q.get("ansicht")||"wahl", gewaehlt=Q.get("wahl")||"Vision", kader=Q.get("kader")||"acht", sort={k:Q.get("sort")||"summe",ab:true};
+const AMT="Vision", VIZE="Flimmera";
+if(Q.get("still")==="1")document.body.classList.add("still");
+
+/* ---------- (a) Dialog ---------- */
+function zeichneWahl(){
+  document.body.classList.toggle("viele",kader==="alle");
+  document.querySelectorAll(".schalter button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===kader));
+  const sp=[["name","Spieler",""],["rolle","Rolle",""],["traits","Traits",""],...F.map(f=>[f.k,f.n,"f"+(f.k==="rueckhalt"||f.k==="vorstand"||f.k==="plan"||f.k==="haerte"?" fg":"")]),["summe","Summe","su fg"],["alt","Führung alt","alt"]];
+  document.getElementById("kt-kopf").innerHTML=sp.map(([k,n,c])=>`<th class="${c}" ${sort.k===k?`aria-sort="${sort.ab?"descending":"ascending"}"`:""}>${k==="traits"?n:`<button data-s="${k}">${n}</button>`}</th>`).join("");
+  let zeilen=(kader==="alle"?P:P.slice(0,8)).slice();
+  const wert=x=>sort.k==="name"?x.p.name:sort.k==="rolle"?ROLLE[x.rolle]:sort.k==="summe"?x.summe:sort.k==="alt"?x.p.alt:x.map[sort.k];
+  zeilen.sort((a,b)=>{const x=wert(a),y=wert(b);const c=typeof x==="string"?y.localeCompare(x,"de"):x-y;return sort.ab?-c:c;});
+  document.getElementById("kt-leib").innerHTML=zeilen.map(x=>`<tr data-n="${x.p.name}" class="${x.p.name===gewaehlt?"gew":""}" tabindex="0">
+    <td><div class="wer"><img class="portrait" src="${x.p.bild}" alt=""><div><b>${x.p.name}</b>${klasse(x.p)}</div></div></td>
+    <td><span class="rolle">${ROLLE[x.rolle]}</span></td>
+    <td class="tr">${traitChips(x.p)}</td>
+    ${x.fs.map(s=>`<td class="f${["rueckhalt","vorstand","plan","haerte"].includes(s.f.k)?" fg":""}"><div class="fz t ${s.stufe>0.04?"plus":s.stufe<-0.04?"minus":"null"}"><span>${vz(s.stufe,1)}</span></div>${balken(s.stufe,s.f.w)}</td>`).join("")}
+    <td class="su fg t">${vz(x.summe,1)}</td><td class="alt t">${de(x.p.alt)}</td></tr>`).join("");
+  zeichneDetail();
+}
+function klartext(x){
+  const sortiert=x.fs.slice().sort((a,b)=>b.stufe-a.stufe);
+  const st=sortiert.filter(s=>s.stufe>=2).slice(0,3).map(s=>`<li>${s.f.gut} <b class="plus t">${vz(s.stufe,1)}</b></li>`);
+  const sw=sortiert.filter(s=>s.stufe<=.6).reverse().slice(0,3).map(s=>`<li>${s.stufe<-0.04?s.f.schlecht:"kaum Wirkung: "+(s.f.lang||s.f.n)} <b class="${s.stufe<-0.04?"minus":"null"} t">${vz(s.stufe,1)}</b></li>`);
+  return `<div class="s"><span class="gk">Stärken</span><ul>${st.join("")||"<li>keine ausgeprägte Stärke</li>"}</ul></div><div class="w"><span class="gk">Schwächen</span><ul>${sw.join("")||"<li>keine echte Schwäche</li>"}</ul></div>`;
+}
+function wirkZeilen(x,mitHer){
+  return x.fs.map(s=>{const v=s.stufe*s.f.je;
+    const her=s.teile.map(t=>`${t.q==="Attribute"?`<em>${t.t}</em>`:t.t} ${vz(t.v,1)}`).join(" · ")+(s.deckel?` · <em>${s.deckel}</em>`:"");
+    return `<div class="wz"><b class="n ${s.f.w?"wertung":""}">${s.f.lang||s.f.n}</b>${balken(s.stufe,s.f.w)}<span class="st t ${s.stufe>0.04?"plus":s.stufe<-0.04?"minus":"null"}">${vz(s.stufe,1)}</span><span class="eff t">${s.f.eff(v)}</span>${mitHer?`<span class="her t">${her}</span>`:""}</div>`;}).join("");
+}
+function zeichneDetail(){
+  const x=pv(gewaehlt), amt=pv(AMT);
+  const form=Math.min(FORMDECKEL,Math.max(0,x.map.plan*.4)+Math.max(0,x.map.nerven*.3));
+  const roh=x.map.plan*.4+x.map.nerven*.3;
+  document.getElementById("detail").innerHTML=`
+   <div class="d-kopf"><img class="portrait" src="${x.p.bild}" alt="">
+     <div><h2>${x.p.name}</h2>
+       <div class="zeile">${klasse(x.p)}<span class="rolle">${ROLLE[x.rolle]}</span></div>
+       <div class="zeile">${traitChips(x.p)}</div>
+       <div class="d-summe"><b class="t">${vz(x.summe,1)}</b> Summe aller Wirkungen · Führung alt ${de(x.p.alt)}</div></div></div>
+   <div class="klartext">${klartext(x)}</div>
+   <div class="wirk">${wirkZeilen(x,true)}</div>
+   <div class="d-fuss">
+     <div class="hin"><b class="wertung">Gold</b> zählt als Form in der Wertung: zusammen höchstens +3,0 Form je Spieler${roh>FORMDECKEL?` (hier ${vz(roh,1)}, gedeckelt auf ${vz(form,1)})`:` (hier ${vz(roh,1)})`}, voll nur, wenn ${x.p.name} selbst aufgestellt ist, sonst halb. ${x.p.name===AMT?"":`Ein Wechsel mitten in der Saison kostet den Kader 3 Moral.`}</div>
+     <div class="d-knoepfe"><button class="knopf haupt">${x.p.name} zum Kapitän machen</button><button class="knopf">Als Vize</button><button class="knopf">Abbrechen</button></div>
+   </div>`;
+}
+
+/* ---------- (b) Kachel ---------- */
+function zeichneKachel(){
+  const x=pv(AMT), v=pv(VIZE);
+  const bester=v.fs.slice().sort((a,b)=>b.stufe-a.stufe)[0];
+  const mit={...x,fs:x.fs.map(s=>s.f.k===bester.f.k?{...s,stufe:Math.round(Math.min(MAX,s.stufe+bester.stufe/2)*10)/10,teile:s.teile}:s)};
+  document.getElementById("tk").innerHTML=`
+   <div class="tk-kopf"><img class="portrait" src="${x.p.bild}" alt="">
+     <div><span class="gk">Saison-Kapitän</span><h2><span class="binde">K</span>${x.p.name}</h2>
+       <div class="zeile">${klasse(x.p)}<span class="rolle">${ROLLE[x.rolle]}</span></div>
+       <div class="zeile">${traitChips(x.p)}</div></div></div>
+   <div class="vize"><img class="portrait" src="${v.p.bild}" alt=""><div><span class="gk">Vize-Kapitän</span><br><b>${v.p.name}</b> · ${ROLLE[v.rolle]} · gibt die Hälfte ihrer besten Wirkung dazu: <b class="plus t">${bester.f.lang||bester.f.n} ${vz(bester.stufe/2,1)}</b>. Fällt ${x.p.name} aus, trägt sie die Binde.</div></div>
+   <div class="tk-wirk">${wirkZeilen(mit,false)}</div>
+   <div class="tk-fuss"><button class="knopf">Kapitän wechseln</button><span>Summe <b class="t" style="color:var(--gold);font-size:2rem">${vz(Math.round(mit.fs.reduce((s,a)=>s+a.stufe,0)*10)/10,1)}</b> mit Vize. Gold zählt als Form in der Wertung, der Rest wirkt auf Moral, Vorstand, Werbegeld und Erschöpfung.</span></div>`;
+  document.getElementById("zaehler").innerHTML=[
+    ["Moral gepuffert","34","Punkte über den ganzen Kader, sechs Spieltage","plus"],
+    ["Form gebucht","+7,5","Punkte in 4 von 12 Disziplinen","wertung"],
+    ["Vorstands-Druck","−0,6","jetzt 5,1 statt 5,7","plus"],
+    ["Werbegeld","+0,8","Punkte Team-Anteil, etwa +0,1 C je Saison","plus"]].map(([a,b,c,k])=>`<div><span class="gk">${a}</span><b class="t ${k}">${b}</b><small>${c}</small></div>`).join("");
+  zeichneVerlauf();
+}
+const VERLAUF=[
+ {st:1,geg:"V-W",name:"Vigilante Wranglers",riv:false,erg:"2:0",pkt:2,moral:55,form:2.0,mo:[["w","Kapitäns-Karte +2,0 Form"]]},
+ {st:2,geg:"P-S",name:"Project Suicide",riv:false,erg:"1:1",pkt:1,moral:56,form:0,mo:[["m","Rückhalt: 6 Moral gepuffert"],["n","Härte: +0,6 % Erschöpfung"]]},
+ {st:3,geg:"W-L",name:"Wrecking Legionnaires",riv:false,erg:"0:2",pkt:0,moral:53,form:2.0,mo:[["w","Kapitäns-Karte +2,0 Form"],["m","Aufrichten +1,9 Moral"]]},
+ {st:4,geg:"A-A",name:"Armageddon Aftermath",riv:true,erg:"2:0",pkt:2,moral:57,form:3.0,mo:[["w","Nervenstärke +1,5 Form"],["w","Kapitäns-Karte +1,5 Form, Deckel 3,0"]]},
+ {st:5,geg:"C-C",name:"Cash Creators",riv:false,erg:"1:1",pkt:1,moral:57,form:0.5,mo:[["w","Kapitäns-Karte halb +0,5 Form, Vision auf der Bank"],["m","Rückhalt: 9 Moral gepuffert"]]},
+ {st:6,geg:"V-D",name:"Vicious & Delicious",riv:false,erg:"0:2",pkt:0,moral:55,form:0,mo:[["m","Aufrichten +1,9 Moral"],["m","Rückhalt: 5 Moral gepuffert"]]},
+];
+let vsort={k:"st",ab:false};
+function zeichneVerlauf(){
+  const sp=[["st","Spieltag","7.5rem"],["name","Gegner","19rem"],["pkt","Ergebnis","8rem"],["form","Form","6.5rem"],["moral","Moral","6.5rem"],["mo","Wirkungen der Binde",""]];
+  document.getElementById("vt-kopf").innerHTML=sp.map(([k,n,w])=>`<th style="${w?`width:${w}`:""}" ${vsort.k===k?`aria-sort="${vsort.ab?"descending":"ascending"}"`:""}>${k==="mo"?n:`<button data-v="${k}">${n}</button>`}</th>`).join("");
+  const z=VERLAUF.slice().sort((a,b)=>{const x=a[vsort.k],y=b[vsort.k];const c=typeof x==="string"?x.localeCompare(y,"de"):x-y;return vsort.ab?-c:c;});
+  document.getElementById("vt-leib").innerHTML=z.map(r=>`<tr><td class="z t">${r.st}</td>
+    <td><div class="geg"><img src="../team-logos/${r.geg}.jpg" alt=""><div>${r.name}${r.riv?"<small>Rivale</small>":""}</div></div></td>
+    <td class="z t ${r.pkt===2?"plus":r.pkt===0?"minus":""}">${r.erg}</td>
+    <td class="z t ${r.form>0?"wertung":"null"}">${vz(r.form,1)}</td><td class="z t">${r.moral}</td>
+    <td>${r.mo.map(([k,t])=>`<span class="mo ${k}">${t}</span>`).join("")}</td></tr>`).join("");
+}
+
+/* ---------- (c) Moment ---------- */
+function zeichneMoment(){
+  const x=pv(AMT), nerv=x.map.nerven*.3, plan=x.map.plan*.4, roh=nerv+plan, ges=Math.min(FORMDECKEL,roh);
+  const planGed=Math.round((ges-nerv)*10)/10;
+  const drei=[["Vision",true,4,planGed],["Flimmera",false,4,planGed],["Devlish",false,2,0]];
+  document.getElementById("trio").innerHTML=drei.map(([n,k,karte,pl])=>{const p=pv(n).p;return `<figure class="${p.farbe}">${k?'<span class="binde">K</span>':""}<img src="${p.bild}" alt=""><figcaption>${n}<small class="t">Kapitän ${vz(nerv+pl,1)} Form <i>· Karte ${vz(karte,1)}</i></small></figcaption></figure>`;}).join("");
+  document.getElementById("bauch").innerHTML=`<img src="${x.p.bild}" alt=""><div>
+     <span class="gk">Kapitäns-Moment · Nervenstärke ${vz(x.map.nerven,1)}</span>
+     <h2>Vision hält die Kabine ruhig</h2>
+     <p>Rivalen-Duell gegen Armageddon Aftermath. Vision steht selbst am Brett, deshalb volle Wirkung: <b class="t">${vz(nerv,1)} Form</b> für alle drei Aufgestellten.</p>
+     <div class="ch"><span class="g t">Nervenstärke ${vz(nerv,1)} Form</span><span>Taktiker</span><span>Wille 83</span><span>ColdBlooded</span><span>Kapitän auf dem Platz: voll</span></div></div>`;
+  const zeile=(n,karte,kap,plan_)=>{const s=4+kap+plan_;return `<tr><td>${n}<small>${n==="Vision"?"Kapitän, Kartenträger MEN":n==="Flimmera"?"Vize, Kartenträgerin MEN":"Sprinter, keine Kartenfarbe"}</small></td><td class="t">${karte?"+4,0":"+2,0"}</td><td class="t wertung">${vz(kap,1)}</td><td class="t wertung">${plan_?vz(plan_,1):"—"}</td><td class="t plus">${vz((karte?4:2)+kap+plan_,1)}</td></tr>`;};
+  const bub=pv("Bubblegrim");
+  document.getElementById("neben").innerHTML=`
+   <h3>Gezeigt ist gebucht</h3>
+   <p>Der Moment ist kein Würfel. Er zeigt die Wirkung, die das Profil in dieser Disziplin ohnehin bucht: als Form im Aufstellungseintrag, genau wie eine Formkarte.</p>
+   <table class="bt"><thead><tr><th style="width:21rem">Aufstellung</th><th>Formkarte</th><th>Nerven</th><th>Spielplan</th><th>Form heute</th></tr></thead>
+    <tbody>${zeile("Vision",true,nerv,planGed)}${zeile("Flimmera",true,nerv,planGed)}${zeile("Devlish",false,nerv,0)}</tbody>
+    <tfoot><tr><td colspan="5">Kapitäns-Karte: die gelegte MEN-Karte wäre ${vz(plan,1)} wert, zusammen mit Nervenstärke ${vz(roh,1)}. Der Deckel von +3,0 Form je Spieler kürzt sie auf ${vz(planGed,1)}.</td></tr></tfoot></table>
+   <div class="karte gold"><span class="gk">Wann ein Moment erscheint</span><b>Höchstens einer je Disziplin, immer aus dem Profil:</b> Rivalen-Duell (Nervenstärke), die erste gelegte Pluskarte des Spieltags (Spielplan). Bei negativer Stufe erscheint er in Rot, mit Abzug.</div>
+   <div class="karte"><span class="gk">Nach dem Spieltag</span><b>Aufrichten:</b> nach einer Niederlage steht in der Bilanz „Ansprache von Vision, +1,9 Moral für alle“. <b>Rückhalt</b> und <b>Kabinenfrieden</b> stehen als Ursache in der Moral jedes Spielers und im Postfach.</div>
+   <div class="karte" style="border-color:rgba(255,96,88,.45)"><span class="gk minus">Dieselbe Szene mit Bubblegrim als Kapitän</span><b>Nervenstärke ${vz(bub.map.nerven,1)}</b> (FaintHearted, Wille 38): der Moment erscheint in Rot, <b class="minus t">${vz(bub.map.nerven*.3,1)} Form</b> für alle drei. Ein schwacher Kapitän kostet, er ist nie nur wirkungslos.</div>
+   <div class="luft"></div>
+   <div class="karte"><span class="gk">Kapitän nicht aufgestellt oder verletzt</span>Spielplan und Nervenstärke wirken halb. Ist er verletzt, trägt der Vize die Binde mit seinem eigenen Profil, bis er zurück ist.</div>`;
+}
+
+/* ---------- Schalten ---------- */
+function zeige(){
+  document.querySelectorAll(".sicht").forEach(s=>s.classList.toggle("an",s.id===ansicht));
+  document.querySelectorAll(".demo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===ansicht));
+  if(ansicht==="wahl")zeichneWahl(); else if(ansicht==="kachel")zeichneKachel(); else zeichneMoment();
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-a],[data-k],[data-s],[data-v],tr[data-n]"); if(!t)return;
+  if(t.dataset.a){ansicht=t.dataset.a;zeige();}
+  else if(t.dataset.k){kader=t.dataset.k;zeichneWahl();}
+  else if(t.dataset.s){sort=sort.k===t.dataset.s?{k:sort.k,ab:!sort.ab}:{k:t.dataset.s,ab:true};zeichneWahl();}
+  else if(t.dataset.v){vsort=vsort.k===t.dataset.v?{k:vsort.k,ab:!vsort.ab}:{k:t.dataset.v,ab:true};zeichneVerlauf();}
+  else if(t.dataset.n){gewaehlt=t.dataset.n;zeichneWahl();}
+});
+document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.closest("tr[data-n]");if(r&&(e.key==="Enter"||e.key===" ")){gewaehlt=r.dataset.n;zeichneWahl();}});
+window.__profile=P;
+zeige();
+</script>
+</body>
+</html>

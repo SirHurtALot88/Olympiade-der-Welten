@@ -22,6 +22,7 @@ import {
   type FormkartePlay,
 } from "@/lib/lineups/formkarten-farbregel";
 import { ausruestungWirkung } from "@/lib/ausruestung/ausruestung-wirkung";
+import { kapitaensFormFuer } from "@/lib/morale/kapitaens-form";
 import { formToStufe, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import { farbregelAusRegeln, resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import {
@@ -283,8 +284,13 @@ export function buildArenaAufstellung(
             verletzt: verletzungsstand?.heuteVerletzt.has(`${teamId}::${spielerId}`) ?? false,
           }).eignungDelta
         : 0;
+      // SAISON-KAPITAEN (07.12., lib/morale/kapitaens-form.ts): Spielplan + Nervenstaerke als Form (−1,4 … +3,0), nur mit Regel "profil".
+      // Eigener Posten neben dem C (kein Stapeln, kein Faktor auf die Eignung). Ohne Wirkung 0 und gar nicht addiert: Zeichen fuer Zeichen
+      // der alte Wert. Einsatzliste, Wert-Aufschluesselung und Vorstellungs-Tafel lesen dieselbe Funktion (gezeigt = gebucht).
+      const saisonKapitaen = kapitaensFormFuer(gameState, teamId, matchdayId, eintrag.disciplineId, eintrag.disciplineSide, spielerId);
       const formkanal = form + kapitaen;
-      aufstellung[name] = { ...aufstellung[name], form: ausruestung !== 0 ? formkanal + ausruestung : formkanal, intensitaet: echt.intensitaet };
+      const mitAusruestung = ausruestung !== 0 ? formkanal + ausruestung : formkanal;
+      aufstellung[name] = { ...aufstellung[name], form: saisonKapitaen !== 0 ? mitAusruestung + saisonKapitaen : mitAusruestung, intensitaet: echt.intensitaet };
     }
   }
 

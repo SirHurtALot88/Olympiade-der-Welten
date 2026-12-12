@@ -46,6 +46,8 @@ import {
   isBoardObjectivesV2Enabled,
 } from "@/lib/board/board-objectives-config";
 import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
+import { kapitaensVorstandsDaempfung } from "@/lib/morale/kapitaens-binde";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import {
   buildLeagueMetricStanding,
@@ -2572,6 +2574,8 @@ export function calculateBoardConfidence(input: {
   initialSeason?: boolean;
   /** Slice 4 (F2): team captain's leadership score; dampens perceivedPressure under V2. */
   captainLeadershipScore?: number | null;
+  /** KAPITAENS-PROFIL: Daempfung aus „Draht zum Vorstand“ (`kapitaensVorstandsDaempfung`); gesetzt = gilt statt des Fuehrungswerts. */
+  captainDampProfil?: number | null;
 }): TeamBoardConfidenceRecord {
   const boardV2 = isBoardObjectivesV2Enabled();
   if (input.neutralPreseasonBoard) {
@@ -2628,7 +2632,12 @@ export function calculateBoardConfidence(input: {
     const patienceDamp = 2.5 * patience;
     // Slice 4 (F2): a strong captain absorbs pressure — lowers perceivedPressure (and thereby GM-firing
     // risk + AI panic, which read it). Goals are untouched.
-    const captainDamp = clamp((input.captainLeadershipScore ?? 0) / BOARD_V2_CAPTAIN.leadershipDivisor, 0, BOARD_V2_CAPTAIN.maxDamp);
+    // KAPITAENS-PROFIL (07.12.): mit Regel "profil" kommt die Daempfung aus „Draht zum Vorstand“ (0,4 je Stufe, −0,8 … +2,0); ein Skandal-
+    // Kapitaen macht den Vorstand nervoeser (negativ). Keine Geldstrafe, keine Sperre. Mit "alt" wie bisher aus dem Fuehrungswert.
+    const captainDamp =
+      typeof input.captainDampProfil === "number"
+        ? clamp(input.captainDampProfil, -BOARD_V2_CAPTAIN.maxDamp, BOARD_V2_CAPTAIN.maxDamp)
+        : clamp((input.captainLeadershipScore ?? 0) / BOARD_V2_CAPTAIN.leadershipDivisor, 0, BOARD_V2_CAPTAIN.maxDamp);
     perceivedPressure = roundValue(clamp(11 - value + pressureMomentum - patienceDamp - captainDamp, 1, 10), 1);
   }
 
@@ -2771,7 +2780,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
     const gmChangedThisSeason = gmAssignment?.assignedSeasonId === gameState.season.id;
     // Slice 4 (F2): captain leadership dampens perceivedPressure under V2. selectTeamCaptain auto-derives
     // the top-leadership roster player, so this works even when no captain was manually assigned.
-    const captainLeadershipScore = isBoardObjectivesV2Enabled()
+    const captainLeadershipScore = isBoardObjectivesV2Enabled() && !kapitaensProfilAktiv(gameState)
       ? selectTeamCaptain(gameState, team.teamId)?.leadershipScore ?? null
       : null;
     const board = calculateBoardConfidence({
@@ -2784,6 +2793,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
       neutralPreseasonBoard,
       initialSeason,
       captainLeadershipScore,
+      captainDampProfil: isBoardObjectivesV2Enabled() ? kapitaensVorstandsDaempfung(gameState, team.teamId) : null,
     });
     boardConfidence[team.teamId] = board;
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.

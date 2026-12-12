@@ -12,6 +12,11 @@
  * MEDAILLEN, MEDAILLENSPIEGEL und die lange Team-Historie baut ein anderer Auftrag (Branch claude/awards-historie-bau-29-11): sie
  * haengen an `TeamProfilAwardsPlatz` (eigene Datei, eigener Rasterplatz `tsp-awards`), dieses Teil bleibt davon unberuehrt.
  */
+import { kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
+import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNG_VON, type KapitaensProfil } from "@/lib/morale/kapitaens-profil-rechner";
+import { kapitaensTitel } from "@/lib/morale/kapitaens-sprache";
+import { vz } from "@/lib/morale/kapitaens-moment-text";
+
 import { gmTitelDeutsch, kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useMemo } from "react";
 
@@ -121,6 +126,8 @@ export default function TeamProfil({
   const gm = data?.generalManager ?? null;
   const ziel = deriveRosterTargets(team);
   const kapitaen = data?.teamCaptain ?? null;
+  // KAPITAENS-PROFIL (07.12.): mit Regel "profil" zeigt die Zeile das Profil der Binde (Rivalitaets-Druck wirkte in der Arena nie).
+  const binde = kapitaensBindeFuer(gameState, team.teamId);
   const rivalen = data?.relationships.rivals ?? [];
   const verbuendete = data?.relationships.allies ?? [];
   const beziehungen = [...rivalen.slice(0, 3).map((r) => ({ ...r, art: "rivale" as const })), ...verbuendete.slice(0, 5 - Math.min(3, rivalen.length)).map((r) => ({ ...r, art: "verbuendet" as const }))].slice(0, 5);
@@ -222,12 +229,24 @@ export default function TeamProfil({
                   <button type="button" className="tsp-link" onClick={() => onOpenSpieler(kapitaen.playerId)}>
                     <b>{kapitaen.playerName}</b>
                   </button>
-                  <small>
-                    Kapitän · {kapitaensStilLabel(kapitaen.style)} · Führung {de(kapitaen.leadershipScore)}
-                  </small>
-                  <small>
-                    Moral-Puffer {de(kapitaen.effects.moraleBuffer)}, Rivalitäts-Druck −{Math.round(kapitaen.effects.rivalryPressureReductionPct)} %
-                  </small>
+                  {binde ? (
+                    <>
+                      <small>
+                        {kapitaensTitel(binde.traeger)} · {KAPITAENS_ROLLEN_NAME[binde.traegerProfil.rolle]} · Profil {vz(binde.profil.summe)}
+                        {binde.vize ? ` · Vize ${binde.vize.name}` : ""}
+                      </small>
+                      <small>
+                        {besteZwei(binde.profil).map((w) => `${KAPITAENS_WIRKUNG_VON[w.key].name} ${vz(w.stufe)}`).join(", ")}
+                      </small>
+                    </>
+                  ) : (
+                    <>
+                      <small>
+                        Kapitän · {kapitaensStilLabel(kapitaen.style)} · Führung {de(kapitaen.leadershipScore)}
+                      </small>
+                      <small>Moral-Puffer {de(kapitaen.effects.moraleBuffer)}, Vorstands-Druck gedämpft</small>
+                    </>
+                  )}
                 </div>
                 {eigenesTeam && onKapitaenWechseln ? (
                   <button type="button" className="tsm-knopf" onClick={onKapitaenWechseln} data-testid="team-kapitaen-wechseln">
@@ -457,4 +476,8 @@ export default function TeamProfil({
       </BcPanel>
     </div>
   );
+}
+
+function besteZwei(profil: KapitaensProfil) {
+  return profil.wirkungen.slice().sort((a, b) => b.stufe - a.stufe).slice(0, 2);
 }

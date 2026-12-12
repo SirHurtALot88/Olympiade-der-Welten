@@ -38,6 +38,8 @@ import { listOpenSponsorEvents } from "@/lib/sponsor/sponsor-event-service";
 import { offeneSponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { buildCaptainCandidateProfiles, hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
+import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { buildContractDissolutionOffers, buildTeamMoraleMap } from "@/lib/morale/contract-dissolution-service";
 import { isSeasonEndRosterPhase } from "@/lib/season/season-end-roster-window";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
@@ -743,7 +745,9 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     // Kapitän-Aufgabe schon anbieten, sobald der Kader das Ziel erreicht — die
     // Flow-Reihenfolge fragt den Kapitän vor dem Lineup, also nicht mehr erst
     // nach vollständigem Lineup nudgen (vorher: && lineupComplete).
-    if (controlMode === "manual" && rosterCount >= rosterMinTarget) {
+    if (controlMode === "manual" && rosterCount >= rosterMinTarget && kapitaensProfilAktiv(input.gameState)) {
+      items.push(...kapitaensPostfach({ gameState: input.gameState, saveId: input.saveId, teamId: team.teamId, shortCode: team.shortCode, aktiv: team.teamId === input.activeTeamId, createdAt }).map((x) => createItem(x)));
+    } else if (controlMode === "manual" && rosterCount >= rosterMinTarget) {
       const captainSet = hasPersistedTeamCaptain(input.gameState, team.teamId);
       items.push(
         createItem({

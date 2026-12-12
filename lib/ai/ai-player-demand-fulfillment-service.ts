@@ -1,9 +1,8 @@
 import type { GameState, Player, PlayerDemandRecord, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
-import { buildPlayerRatingContractMap, mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
+import { baueKapitaensDatensatz } from "@/lib/morale/kapitaens-binde";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import type { PlayerTrainingMode as TrainingMode } from "@/lib/training/training-plan-types";
-
-const CAPTAIN_POSITIVE_TRAITS = new Set(["eloquent", "motivated", "ambitious", "disciplined", "resourceful", "loyal"]);
 
 function stableDemandFulfillmentHash(value: string) {
   let hash = 2166136261;
@@ -14,71 +13,14 @@ function stableDemandFulfillmentHash(value: string) {
   return hash >>> 0;
 }
 
-function normalizeTrait(value: string | null | undefined) {
-  return (value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-function getTraits(player: Pick<Player, "traitsPositive" | "traitsNegative">) {
-  return [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].map(normalizeTrait).filter(Boolean);
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function round(value: number, digits = 1) {
-  return Number(value.toFixed(digits));
-}
-
 function shouldAiAttemptDemandFulfillment(gameState: GameState, demand: PlayerDemandRecord, probabilityPct = 38) {
   const key = [gameState.season.id, demand.teamId, demand.demandId, "ai-demand-fulfill"].join(":");
   return stableDemandFulfillmentHash(key) % 100 < probabilityPct;
 }
 
 function buildCaptainRecordForPlayer(gameState: GameState, teamId: string, player: Player): TeamCaptainRecord {
-  const ratings = buildPlayerRatingContractMap(gameState);
-  const traits = getTraits(player);
-  const stats = player.attributeSheetStats;
-  const traitBonus = traits.reduce(
-    (sum, trait) => sum + (CAPTAIN_POSITIVE_TRAITS.has(trait) ? 4 : trait === "renegade" || trait === "scandalous" ? 1.5 : 0),
-    0,
-  );
-  const leadershipScore = round(
-    (stats?.charisma ?? player.coreStats.soc ?? 0) * 0.32 +
-      (stats?.will ?? player.coreStats.men ?? 0) * 0.2 +
-      (stats?.determination ?? player.coreStats.pow ?? 0) * 0.18 +
-      (stats?.awareness ?? player.coreStats.men ?? 0) * 0.16 +
-      (mvsAlsGuete(ratings.get(player.id)?.mvs) ?? player.ovr ?? 0) * 0.08 +
-      traitBonus,
-    1,
-  );
-  const style =
-    traits.includes("eloquent") || (stats?.charisma ?? 0) >= 70
-      ? "inspirer"
-      : traits.includes("renegade") || traits.includes("scandalous") || (stats?.torment ?? 0) >= 65
-        ? "enforcer"
-        : (stats?.awareness ?? 0) >= 70 || (stats?.intelligence ?? 0) >= 70
-          ? "operator"
-          : traits.includes("gambler")
-            ? "wildcard"
-            : "leader";
-
-  return {
-    seasonId: gameState.season.id,
-    teamId,
-    playerId: player.id,
-    playerName: player.name,
-    leadershipScore,
-    style,
-    effects: {
-      moraleBuffer: round(clamp(leadershipScore / 18, 1, 6), 1),
-      rivalryPressureReductionPct: round(clamp(leadershipScore / 3.5, 4, 24), 1),
-      teamPowerModifierPct: round(clamp(leadershipScore / 9, 1, 8), 1),
-      conflictSoftenChancePct: round(clamp(leadershipScore / 2.5, 6, 32), 1),
-    },
-    traitSignals: traits.filter((trait) => CAPTAIN_POSITIVE_TRAITS.has(trait) || ["renegade", "scandalous", "gambler"].includes(trait)).slice(0, 4),
-    source: "ai_demand_fulfillment_captain",
-  };
+  // Eine Rechenstelle fuer den Datensatz (07.12., lib/morale/kapitaens-binde.ts); vorher stand die Fuehrungsformel hier als Kopie.
+  return baueKapitaensDatensatz(gameState, teamId, player, "ai_demand_fulfillment_captain");
 }
 
 function setPlayerTrainingMode(gameState: GameState, playerId: string, mode: TrainingMode): GameState {
@@ -138,7 +80,9 @@ export function applyAiTeamPlayerDemandFulfillment(input: {
         continue;
       }
 
-      if (demand.type === "captaincy") {
+      // KAPITAENS-PROFIL (07.12.): mit Regel "profil" waehlt die KI Kapitaen und Vize nur ueber `kapitaensVorschlag` (dieselbe Funktion wie der
+      // Vorschlag fuer Menschen), nicht ueber Forderungen. Die Forderung zaehlt dann als erfuellt, wenn der Spieler die Binde ohnehin bekommt.
+      if (demand.type === "captaincy" && !kapitaensProfilAktiv(nextGameState)) {
         const currentCaptain = (nextGameState.teamCaptains ?? []).find(
           (entry) => entry.seasonId === nextGameState.season.id && entry.teamId === input.teamId,
         );

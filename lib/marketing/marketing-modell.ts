@@ -164,6 +164,12 @@ export type MarketingTeamEingabe = {
   erfolgGrund: string;
   /** Obergrenze des Team-Anteils (Stempel `marketingRegel.teamAnteilMax`); fehlt = alte Grenze 65 %. */
   teamAnteilMax?: number;
+  /**
+   * KAPITAENS-PROFIL (07.12.): Strahlkraft des Saison-Kapitaens in Prozentpunkten Team-Anteil (−2 … +5), Posten „Kapitän“. Fehlt (Regel
+   * "alt") = kein Posten; die Zerlegung bleibt dann Zeichen fuer Zeichen die alte.
+   */
+  kapitaenPunkte?: number | null;
+  kapitaenText?: string | null;
 };
 
 export type TeamAnteilBaustein = { id: string; label: string; punkte: number; text: string };
@@ -232,7 +238,7 @@ export function berechneThema(
 /** Der Team-Anteil in seinen sechs Bausteinen (Konzept 4.2). */
 export function berechneTeamAnteil(
   e: Pick<MarketingSpielerEingabe, "traits" | "moralOhne" | "restlaufzeit" | "klausel" | "istGesicht">,
-  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax">,
+  t: Pick<MarketingTeamEingabe, "erfolgPunkte" | "erfolgGrund" | "teamAnteilMax" | "kapitaenPunkte" | "kapitaenText">,
 ): { prozent: number; roh: number; grenze: number; bausteine: TeamAnteilBaustein[] } {
   const gesehen = new Set<string>();
   let pers = 0;
@@ -281,6 +287,9 @@ export function berechneTeamAnteil(
     { id: "gesicht", label: "Aushängeschild", punkte: gesicht, text: e.istGesicht ? "der Verein führt die Kampagne" : "nicht das Gesicht der Saison" },
     { id: "erfolg", label: "Teamerfolg", punkte: t.erfolgPunkte, text: t.erfolgGrund },
   ];
+  if (typeof t.kapitaenPunkte === "number") {
+    bausteine.push({ id: "kapitaen", label: "Kapitän", punkte: t.kapitaenPunkte, text: t.kapitaenText ?? "Strahlkraft des Saison-Kapitäns" });
+  }
   const roh = MARKETING_KONFIG.teamAnteilBasis + bausteine.reduce((s, b) => s + b.punkte, 0);
   const grenze = t.teamAnteilMax ?? MARKETING_KONFIG.teamAnteilMaxAlt;
   return { prozent: klemme(roh, MARKETING_KONFIG.teamAnteilMin, grenze), roh, grenze, bausteine };
