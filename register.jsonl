@@ -13,6 +13,9 @@
 {"typ":"ende","id":"toolu_019PnELCQmRdjoJE3pNc4j2Q","t":1797096670584,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a0c5ab9d2234aa482","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"ende","id":"toolu_01KnxT4n5tP2ayfEg7MHL4PJ","t":1797096850504,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"ad13bcf0f62203448","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"ende","id":"toolu_01LBqaReRBFVM6QE4bDA2P3u","t":1797097103277,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a2adc0387dd88927c","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01DNvW29nhTfPMc8FmPQatqQ","t":1797099949246,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","modell":"sonnet","beschreibung":"LEC Anzeigen-Tracking wöchentlich","bereich":"LEC","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01DNvW29nhTfPMc8FmPQatqQ","t":1797100036696,"agent_id":"a8ddb22a398536c4c"}
+{"typ":"ende","id":"toolu_01DNvW29nhTfPMc8FmPQatqQ","t":1797100420503,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","agent_id":"a52c519e00d94477d","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"start","id":"toolu_01PXTtE4ntXPWZaJsBHE4X1f","t":1797100836532,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Bugfix: Wächter-Register zählt falsch","bereich":"Wächter. Bugfix: Der Regel-Wächter (PR #2100) zählt im echten Betrieb falsch. Repo /home/user/Olympiade-der-Welten.","grund":"","hintergrund":true}
 {"typ":"start","id":"toolu_016HVou1a3qYmx7HLo8dr96R","t":1797100852373,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Kommentatoren-Porträts bei PixelLab","bereich":"Assets Kommentatoren. Projekt „Olympiade der Welten“ (Dark-Fantasy-Sportmanager), Repo /home/user/Olympiade-der-Welten.","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01PXTtE4ntXPWZaJsBHE4X1f","t":1797100852675,"agent_id":"a6d8a14b2f633ac35"}
@@ -23,3 +26,5 @@
 {"typ":"ende","id":"toolu_016HVou1a3qYmx7HLo8dr96R","t":1797100974380,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a103930a4b40b5278","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
 {"typ":"start","id":"toolu_01W8NMX9obdKsr4fhr1ch7iV","t":1797101442075,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Stimmen-Casting Runde 3 (Vex, Gorrak)","bereich":"Kommentatoren-Stimmen. Projekt „Olympiade der Welten“ (Dark-Fantasy-Sportmanager). Kein Repo-Code nötig, du arbeitest nur im Scratchpad. Starte keine weiteren Agenten.","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01W8NMX9obdKsr4fhr1ch7iV","t":1797101442150,"agent_id":"aab25e9b6685003c4"}
+{"typ":"start","id":"toolu_01EkCB3q1Y5Kf7tgV14qExZ6","t":1797101618202,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","modell":"sonnet","beschreibung":"LEC Anzeigen-Regelwerk und Wochenvorschläge","bereich":"LEC","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01EkCB3q1Y5Kf7tgV14qExZ6","t":1797101627558,"agent_id":"ab5b02a90f62ef626"}
