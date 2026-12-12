@@ -70,7 +70,7 @@ if (process.env.NODE_ENV === "production") {
   setInterval(() => void steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Takt fehlgeschlagen:", e)), 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
-  // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob der Abruf (alle 14 Tage, nur wenn verbunden) fällig ist.
+  // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob etwas fällig ist (Artikelzahlen 90 Tage täglich nachts, nie 6 bis 9 Uhr; Anzeigen-Schnappschuss 14 Tage alle 14 Tage; nur wenn verbunden).
   setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
   // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
   // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.

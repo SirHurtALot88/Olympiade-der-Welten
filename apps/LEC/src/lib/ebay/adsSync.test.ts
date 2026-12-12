@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { buildMorningReport, EMPTY_STATE, type MorningInput } from "../report/morning";
 import { fetchTraffic, buildTrafficUrl, parseTrafficResponse } from "./analytics";
-import { adsSyncDue, adsSyncPeriod, adsSyncRunningSince, compareWithCsv, runAdsSyncExclusive, startAdsSyncInBackground, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
+import { adsSyncDue, adsSyncPlan, adsSyncPeriod, adsSyncRunningSince, compareWithCsv, runAdsSyncExclusive, startAdsSyncInBackground, EMPTY_ADS_SYNC, isEbayConnected, loadAdsSync, loadCsvComparison, runAdsSync, runAdsSyncIfDue, type AdsSyncState } from "./adsSync";
 import { buildCampaignFromApi } from "./campaignFromApi";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
 import { buildReportTaskBody, chooseMetricKeys, fetchAdListingReport, parseAdReportTsv } from "./marketing";
@@ -11,6 +11,8 @@ import { buildReportTaskBody, chooseMetricKeys, fetchAdListingReport, parseAdRep
 const SECRET = "ein-langes-app-geheimnis";
 const KEYS = { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" };
 const NOW = new Date("2026-12-20T09:00:00Z");
+/** 02:30 Berliner Zeit: im Nachtfenster des täglichen Abrufs. */
+const NIGHT = new Date("2026-12-20T01:30:00Z");
 
 describe("Parser Anzeigenbericht (TSV)", () => {
   it("liest über die Kopfzeile, egal in welcher Reihenfolge, und addiert doppelte Angebote", () => {
@@ -178,10 +180,34 @@ describe("Fälligkeit", () => {
     expect(adsSyncDue(failed, true, NOW)).toBe(false);
     expect(adsSyncDue({ ...failed, lastAttemptAt: "2026-12-20T02:00:00Z" }, true, NOW)).toBe(true);
   });
+  it("Plan: Artikelzahlen täglich nachts, nie 6 bis 9 Uhr, Schnappschuss alle 14 Tage", () => {
+    const night = new Date("2026-12-20T01:30:00Z"); // 02:30 Berlin
+    const day1 = { ...EMPTY_ADS_SYNC, lastOkAt: "2026-12-19T01:30:00Z", articlesOkAt: "2026-12-19T01:30:00Z" };
+    expect(adsSyncPlan(day1, false, night)).toBeNull();
+    expect(adsSyncPlan(day1, true, night)).toEqual({ articles: true, snapshot: false });
+    // heute schon geholt
+    expect(adsSyncPlan({ ...day1, articlesOkAt: "2026-12-20T00:30:00Z" }, true, night)).toBeNull();
+    // Schnappschuss 14 Berliner Tage her
+    expect(adsSyncPlan({ ...day1, lastOkAt: "2026-12-06T01:00:00Z" }, true, night)).toEqual({ articles: true, snapshot: true });
+    // tagsüber: nichts, auch wenn fällig
+    expect(adsSyncPlan(day1, true, new Date("2026-12-20T12:00:00Z"))).toBeNull();
+    // 6 bis 9 Uhr Berlin (5:00 bis 7:59 UTC im Winter): nie, auch beim ersten Abruf
+    for (const h of [5, 6, 7]) expect(adsSyncPlan(EMPTY_ADS_SYNC, true, new Date(`2026-12-20T0${h}:15:00Z`))).toBeNull();
+    // nie abgerufen, außerhalb des Fensters: sofort beides
+    expect(adsSyncPlan(EMPTY_ADS_SYNC, true, new Date("2026-12-20T12:00:00Z"))).toEqual({ articles: true, snapshot: true });
+    // nach einem Fehler: erst nach 6 Stunden, dann auch tagsüber
+    const failed = { ...day1, lastError: "x", lastAttemptAt: "2026-12-20T05:00:00Z" };
+    expect(adsSyncPlan(failed, true, new Date("2026-12-20T09:30:00Z"))).toBeNull();
+    expect(adsSyncPlan(failed, true, new Date("2026-12-20T12:00:00Z"))).toEqual({ articles: true, snapshot: false });
+  });
   it("Zeitraum: 14 Tage, Ende gestern", () => {
     const p = adsSyncPeriod(NOW);
     expect(p.to.toISOString()).toBe("2026-12-19T12:00:00.000Z");
     expect(p.from.toISOString()).toBe("2026-12-06T12:00:00.000Z");
+    // Artikelzahlen: 90 Tage, Ende gestern
+    const q = adsSyncPeriod(NOW, 90);
+    expect(q.to.toISOString()).toBe("2026-12-19T12:00:00.000Z");
+    expect(q.from.toISOString()).toBe("2026-09-21T12:00:00.000Z");
   });
   it("Gegenüberstellung mit Abweichung in Prozent", () => {
     const l = compareWithCsv({ rows: 1, adImpressions: 105, adClicks: 0, adSold: 10, organicSold: 5, adRevenue: 100, adFees: 9 }, { adImpressions: 100, adClicks: 0, adSold: 10, organicSold: 5, adRevenue: 100, adFees: 10 });
@@ -223,25 +249,74 @@ describe("Ablauf mit Datenbank", () => {
 
   it("nicht verbunden: kein Abruf", async () => {
     expect(await isEbayConnected(db.prisma, NOW)).toBe(false);
-    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW)).toBeNull();
+    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NIGHT)).toBeNull();
   });
 
   it("Erfolg: Schnappschuss mit Zeilen, Stand gespeichert, danach nicht mehr fällig", async () => {
     await connect();
     const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
     await db.prisma.sale.create({ data: { articleId: art.id, soldAt: new Date("2026-12-10T10:00:00Z"), qty: 3, unitPrice: 5.99, source: "t" } });
-    const res = await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW);
+    const res = await runAdsSyncIfDue(db.prisma, fakeEbay(), NIGHT);
     expect(res?.ok).toBe(true);
     const reports = await db.prisma.adReport.findMany({ include: { rows: true } });
     expect(reports).toHaveLength(1);
     expect(reports[0]).toMatchObject({ adImpressions: 100, adClicks: 4, adSold: 2, organicSold: 1, adRevenue: 12, adFees: 1.2, organicImpressions: 200 });
     expect(reports[0].rows[0].articleId).toBe(art.id);
     const st = await loadAdsSync(db.prisma);
-    expect(st).toMatchObject({ lastError: null, appliedToArticles: false, snapshotId: reports[0].id });
-    // Kurzer Zeitraum: Artikel-Traffic bleibt unberührt
-    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.adImpressions).toBeNull();
-    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NOW)).toBeNull();
+    expect(st).toMatchObject({ lastError: null, appliedToArticles: true, snapshotId: reports[0].id, articlesDays: 90 });
+    // 90-Tage-Artikelzahlen sind geschrieben (Zeitraum 90 Tage, Stand gestern), aber ohne zweiten Schnappschuss und ohne Rückgängig-Protokoll
+    const after = await db.prisma.article.findUnique({ where: { id: art.id } });
+    expect(after).toMatchObject({ adImpressions: 100, adClicks: 4, trafficImpressions: 300, trafficViews: 20 });
+    expect(after?.trafficAt?.toISOString()).toBe("2026-12-19T12:00:00.000Z");
+    expect(after?.trafficFrom?.toISOString()).toBe("2026-09-21T12:00:00.000Z");
+    expect(await db.prisma.appSetting.findUnique({ where: { key: "trafficLastImport" } })).toBeNull();
+    expect(await runAdsSyncIfDue(db.prisma, fakeEbay(), NIGHT)).toBeNull();
+    // nächste Nacht: nur Artikelzahlen, der 14-Tage-Schnappschuss bleibt der eine
+    const next = await runAdsSyncIfDue(db.prisma, fakeEbay(), new Date(NIGHT.getTime() + 86_400_000));
+    expect(next?.ok).toBe(true);
+    expect(await db.prisma.adReport.count()).toBe(1);
+    expect((await loadAdsSync(db.prisma)).articlesOkAt).toBe(new Date(NIGHT.getTime() + 86_400_000).toISOString());
     expect(await loadCsvComparison(db.prisma, st)).toBeNull();
+  });
+
+  it("Fehler bei den Artikelzahlen: alte Zahlen bleiben, Schnappschuss-Stand bleibt, Fehler gemeldet", async () => {
+    await connect();
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-10T12:00:00Z") } });
+    const base = fakeEbay();
+    // Traffic-Report scheitert nur beim langen Zeitraum (Tageslimit o. ä.)
+    const f = (async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).includes("/traffic_report") && String(url).includes("20260921") ? new Response("{}", { status: 429 }) : base(url, init)) as typeof fetch;
+    const res = await runAdsSync(db.prisma, f, NIGHT, undefined, { articles: true, snapshot: true });
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/Tageslimit/);
+    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.trafficImpressions).toBe(7);
+    const st = await loadAdsSync(db.prisma);
+    expect(st.lastError).toMatch(/Tageslimit/);
+    expect(st.lastOkAt).toBe(NIGHT.toISOString());
+    expect(st.articlesOkAt).toBeNull();
+    expect(await db.prisma.adReport.count()).toBe(1);
+  });
+
+  it("eBay lehnt 90 Tage mit 400 ab: Rückfall auf 60 Tage, Überschrift zeigt die echte Tageszahl", async () => {
+    await connect();
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true } });
+    const base = fakeEbay();
+    const f = (async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).includes("/traffic_report") && String(url).includes("20260921") ? new Response(JSON.stringify({ errors: [{ message: "date range" }] }), { status: 400 }) : base(url, init)) as typeof fetch;
+    const res = await runAdsSync(db.prisma, f, NIGHT, undefined, { articles: true, snapshot: false });
+    expect(res.ok).toBe(true);
+    expect(res.state.articlesDays).toBe(60);
+    const a = await db.prisma.article.findUnique({ where: { id: art.id } });
+    expect(a?.trafficFrom?.toISOString()).toBe("2026-10-21T12:00:00.000Z");
+    expect(await db.prisma.adReport.count()).toBe(0);
+  });
+
+  it("jüngerer Stand (CSV) wird von den API-Zahlen nicht überschrieben", async () => {
+    await connect();
+    const art = await db.prisma.article.create({ data: { nameNormalized: "karte-a", nameRaw: "Karte A", ebayItemId: "111111111", stock: 2, currentVk: 5.99, ebayActive: true, trafficImpressions: 7, trafficAt: new Date("2026-12-20T12:00:00Z") } });
+    const res = await runAdsSync(db.prisma, fakeEbay(), NIGHT, undefined, { articles: true, snapshot: false });
+    expect(res.ok).toBe(true);
+    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.trafficImpressions).toBe(7);
   });
 
   it("Token-Fehler: Fehlerstand, kein Schnappschuss; Morgenbericht meldet ihn", async () => {

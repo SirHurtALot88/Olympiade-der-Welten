@@ -209,7 +209,7 @@ export function EbayApiCard() {
           <button type="button" className="chip" onClick={runT1} disabled={testing || st?.state !== "verbunden"}>
             {testing ? "Prüft…" : "T1 testen"}
           </button>
-          <button type="button" className="chip" onClick={runAdsSync} disabled={syncing || running || st?.state !== "verbunden"} title="Anzeigenzahlen der letzten 14 Tage von eBay holen (läuft im Hintergrund, oft mehrere Minuten)">
+          <button type="button" className="chip" onClick={runAdsSync} disabled={syncing || running || st?.state !== "verbunden"} title="Artikelzahlen (90 Tage) und Anzeigen-Schnappschuss (14 Tage) von eBay holen (läuft im Hintergrund, oft mehrere Minuten)">
             {syncing || running ? "Läuft…" : "Anzeigenzahlen jetzt abrufen"}
           </button>
           <button type="button" className="chip" onClick={() => setEditing(true)}>
@@ -223,7 +223,7 @@ export function EbayApiCard() {
 
       {st?.state === "verbunden" && data?.adsSync && (
         <div style={{ fontSize: 12.5, marginBottom: 12, lineHeight: 1.6 }}>
-          <b>Anzeigenzahlen</b> (automatisch alle 14 Tage):{" "}
+          <b>Anzeigenzahlen</b> (Artikelzahlen täglich nachts, Anzeigen-Schnappschuss alle 14 Tage):{" "}
           {running ? (
             <span>
               läuft seit {fmtTime(data.adsSyncRunningSince!)} (eBay braucht oft mehrere Minuten, höchstens 30; die Seite darf zu, der Server arbeitet weiter)
@@ -233,7 +233,10 @@ export function EbayApiCard() {
               letzter Abruf{data.adsSync.lastAttemptAt ? ` am ${fmtTime(data.adsSync.lastAttemptAt)}` : ""} fehlgeschlagen: {data.adsSync.lastError}
             </span>
           ) : data.adsSync.lastOkAt ? (
-            <span className="up">zuletzt abgerufen am {fmtTime(data.adsSync.lastOkAt)}</span>
+            <span className="up">
+              Schnappschuss (14 Tage) zuletzt am {fmtTime(data.adsSync.lastOkAt)}
+              {data.adsSync.articlesOkAt ? `, Artikelzahlen (${data.adsSync.articlesDays ?? "?"} Tage) zuletzt am ${fmtTime(data.adsSync.articlesOkAt)}` : ", Artikelzahlen noch nicht abgerufen"}
+            </span>
           ) : (
             <span style={{ color: "var(--muted)" }}>noch kein Abruf</span>
           )}
