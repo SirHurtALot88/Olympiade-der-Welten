@@ -459,3 +459,38 @@ Alles davon.
   - Chris will Samples des vierten Kommentators (Brutus) hören. Vielleicht doch zwei Duos zu je 10 Disziplinen.
   - Casting-Seite 2: https://claude.ai/artifact/DSjRkN34FnxSoCEwsmgts6 mit Referenzen (Gorrak, Silas, Werbesprecher), 5× Vex, 3× Brutus, 2× Orkin, 3× Showmasterin.
 - **Freigabe Chris:** Die 12 Positionen ohne Neukonzept und ohne Interview sollen auf die Liste und ab sofort abgearbeitet werden. Welle 1 läuft: Kapitän, Sponsoren-Sterne, Steuerleiste.
+
+## Block 8: Mehrspieler und KI (12.12.)
+
+1. **Gleichzeitig spielen.** Chris und Franky sitzen im Discord, reden und spielen parallel. Kein Brief-Modus („einer schickt ab, einen Monat später geht's weiter“). Hören beide auf, ist Pause; Chris spielt dann höchstens allein weiter.
+2. **Direktes Duell gegen Franky:** Derby-Aufmachung, vielleicht Trash-Talk, und **die Kommentatoren gehen darauf ein**.
+3. KI-Stärke: noch nicht beantwortet.
+4. **KI-GM-Entscheidungen nachvollziehbar in den Liga-News:** Gerüchte, echte Transfers, auch **warum jemand geboostet hat**. Beispiel: Die Zero Heroes (KI) treffen auf ihren Rivalen Mavericks (KI) und boosten komplett, das taucht in den News auf.
+5. **Kein Gummiband.** Es gibt ein automatisches: Die Sponsoren decken die unteren Plätze so weit ab, dass man auch dort mit Plus rausgeht, wenn man Kosten spart.
+   - Prüfen, ob das auch in einer zweiten bzw. dritten Liga trägt („gut durchsurfen, wenn man einspart“).
+6. **Einsetzen macht man selbst.** Optional kann man einen Assistenten fragen. „Optimiert einsetzen“ und „alle einsetzen“ gibt es schon, das reicht.
+
+## Block 9: Immer und nie (12.12.)
+
+1. **Nie: zufällige Transfers.**
+   - Transfers sollen das Team widerspiegeln, später gern noch nachschärfen.
+   - Last Ride sind Untote, die Hell Raisers Dämonen. Die Peaches haben Succubi und andere „Bad Bitches“ mit „Bad-Bitch-Energy“.
+   - **Teams haben immer eine klare Identität.**
+2. **Immer:** klare Team-Identität (siehe 1).
+3. **Nervt in anderen Manager-Spielen:**
+   - **Mikromanagement.** Beispiel: Standardsituationen und Freistöße einstudieren, zu tief ins Training müssen. Das eigene Training ist gut so: Richtung angeben, der Rest passiert automatisch.
+   - **Zu lange Saisons.**
+   - **Sweet Spot je Disziplin:** Das Zuschauen soll sich lohnen, ohne sich zu ziehen. Wenn man nach 1–2 Minuten immer auf Quicksim drückt, muss nachgeregelt werden. Wir brauchen eine gute Grundlage, um die Zeit herunterzuregeln.
+   - Vorbild Teamfight Manager: ein Match dauert ca. 1 Minute, dafür mehrere (Best-of).
+4. **Momente, die sich am besten anfühlen:**
+   - Die **Zero-to-Hero-Story**: Team wird stärker, Aufstieg, Klassenerhalt, den besten Spieler der 2. Liga aufgebaut.
+   - **Spieler-Stories:** Einen schwächeren Spieler aufbauen, während andere Teams durchwechseln. Beispiel Terrible Teachers: „den haben wir aufgebaut, der ist immer noch da und jetzt Team-Captain“.
+   - **Saisonende mit Transfers ist Chris' Highlight:** verkaufen, Stats ansehen, wie es für die Teams lief, wer wen kauft und verkauft.
+5. **Saisonlänge:** nicht zu lang, 2–3 Stunden, mit Reden eher 3 Stunden, also **knapp 10 Minuten je Spieltag**. Saisonende und Transfers kommen obendrauf.
+6. Tabu-Themen: noch nicht beantwortet.
+7. **Version 1.0 ist fertig, wenn:**
+   - die Hauptfeatures aus dem Interview drin sind,
+   - die Simulation funktioniert und alle 20 Disziplinen sauber durchsimuliert werden,
+   - es keine Abstürze gibt und man **per Leertaste durch die ganze Saison** kommt,
+   - Transfers über mehrere Saisons funktionieren,
+   - **das Spiel sich nicht selbst kaputtbalanciert**, sondern gebalanced bleibt.
