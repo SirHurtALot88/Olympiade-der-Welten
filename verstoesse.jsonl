@@ -1,3 +1,4 @@
 {"id":"v-mxkk0ugn-rdr","typ":"verstoss","art":"messlauf-in-konzeptphase","text":"Messlauf in der Konzeptphase: miss-alle-disziplinen (Befehl: node scripts/miss-alle-disziplinen.mjs 3). Regel 08.12./09.12.: Konzepte zuerst, Balancing einmal am Ende.","schluessel":"messlauf-2026-12-12-miss-alle-disziplinen","t":1797088382519,"session_id":"s1"}
 {"id":"v-mxkk0uph-ov8","art":"manuell","text":"Test von Hand","session_id":"manuell","typ":"verstoss","t":1797088382837}
 {"typ":"erledigt","id":"v-mxkk0ugn-rdr","t":1797088382876,"was":"PM informiert"}
+{"typ":"erledigt","id":"v-mxkk0uph-ov8","t":1797091446719,"was":"Testeintrag des Wächter-Agenten, kein echter Verstoß"}
