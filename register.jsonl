@@ -49,3 +49,11 @@
 {"typ":"start","id":"toolu_018bTJYLUpMSg22e6ZFuAZDr","t":1797102788747,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Silas-Porträt v3 neu bestellen","bereich":"Silas-Porträt","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01SJxXUspiWiZPYMmChN8vWx","t":1797102788940,"agent_id":"aafbaebbb374ace08"}
 {"typ":"zuordnung","id":"toolu_018bTJYLUpMSg22e6ZFuAZDr","t":1797102788945,"agent_id":"a1451311613ae6878"}
+{"typ":"ende","id":"toolu_01SJxXUspiWiZPYMmChN8vWx","t":1797102800807,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a8d64a7e652422461","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_018bTJYLUpMSg22e6ZFuAZDr","t":1797102898290,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a1451311613ae6878","quelle":"SubagentStop","tokens":{"input":26,"output":6237,"cache_read":1180550,"cache_creation":50932,"gesamt":57195},"geschaetzt":false}
+{"typ":"start","id":"toolu_0157dHynRaZgm4KNZh7FTHER","t":1797103815476,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Gorrak-Casting 5 orkisch","bereich":"Gorrak-Casting","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01JUe1vK55mSUryHaGtPdKEH","t":1797103833191,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Werbesprecher-Porträts und Silas v3b","bereich":"Werbesprecher-Porträts","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01VCiKrravB75dN1dHf2XT67","t":1797103850842,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Aussprache-Lexikon mit Sprechtexten","bereich":"Aussprache-Lexikon","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01JUe1vK55mSUryHaGtPdKEH","t":1797103851060,"agent_id":"af5edd2f8047b346b"}
+{"typ":"zuordnung","id":"toolu_01VCiKrravB75dN1dHf2XT67","t":1797103851076,"agent_id":"a0f28a23b10433300"}
+{"typ":"zuordnung","id":"toolu_0157dHynRaZgm4KNZh7FTHER","t":1797103851081,"agent_id":"a4bb2f30e97956fa9"}
