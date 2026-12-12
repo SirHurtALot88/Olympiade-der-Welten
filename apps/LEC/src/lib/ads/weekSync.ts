@@ -1,0 +1,186 @@
+import type { PrismaClient } from "@prisma/client";
+import { berlinDayAndHour } from "../dailyRun";
+import { adsSyncRunningSince, isEbayConnected } from "../ebay/adsSync";
+import { fetchTraffic } from "../ebay/analytics";
+import { buildCampaignFromApi } from "../ebay/campaignFromApi";
+import { fetchAdListingReport, type AdListingRow } from "../ebay/marketing";
+import { EbayError, getAccessToken } from "../ebay/oauth";
+import { fetchActiveListings, type EbayListing } from "../ebay/trading";
+import { loadRateHistory } from "./rates";
+import { computeWeekReview } from "./weeksLoad";
+import { missingWeekStarts, rateAt, setRateStats, sumStats, weekRange, type WeekStats } from "./weeks";
+import { cleanWeekSync, EMPTY_WEEK_SYNC, type WeekSyncState } from "./weekState";
+
+/**
+ * Wochen-Schnappschuss der Anzeigen (Chris 12.12.2026): jeden Montag nachts die abgeschlossene Vorwoche (Montag bis Sonntag, Berliner Zeit) über die
+ * eBay-Schnittstelle holen (nur lesen) und in `AdWeek`/`AdWeekRow` speichern, danach die regelbasierte Auswertung. Getrennt vom 14-Tage-Schnappschuss
+ * (`AdReport`) und vom 90-Tage-Lauf in `adsSync.ts`: weder Schritt-Regel noch Anzeigen-Test sehen diese Tabellen.
+ * Fehlt eine Woche (Fehler, Server aus), holt der nächste Lauf sie nach, höchstens 4 Wochen zurück. Ein Fehler lässt den alten Stand stehen.
+ */
+
+const KEY = "ebay.adsWeeks";
+const CHUNK = 400;
+/** Nachtfenster (Berliner Stunde, einschließlich); nie zwischen 6 und 9 Uhr (Chris). Eine Stunde später als der tägliche Abruf, damit beide sich nicht ins Gehege kommen. */
+export const WEEK_SYNC_NIGHT_FROM = 2;
+export const WEEK_SYNC_NIGHT_TO = 5;
+/** Nach einem Fehler frühestens nach so vielen Stunden wieder versuchen. */
+export const WEEK_SYNC_RETRY_HOURS = 6;
+
+export async function loadWeekSync(prisma: PrismaClient): Promise<WeekSyncState> {
+  const row = await prisma.appSetting.findUnique({ where: { key: KEY } });
+  if (!row) return EMPTY_WEEK_SYNC;
+  try {
+    return cleanWeekSync(JSON.parse(row.value));
+  } catch {
+    return EMPTY_WEEK_SYNC;
+  }
+}
+
+async function saveWeekSync(prisma: PrismaClient, s: WeekSyncState): Promise<void> {
+  const value = JSON.stringify(s);
+  await prisma.appSetting.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value } });
+}
+
+/** Welche Wochen jetzt zu holen sind (Montage, älteste zuerst); leer = nichts. */
+export function weekSyncPlan(state: WeekSyncState, have: Iterable<string>, connected: boolean, now: Date): string[] {
+  if (!connected) return [];
+  const { hour } = berlinDayAndHour(now);
+  if (hour < WEEK_SYNC_NIGHT_FROM || hour > WEEK_SYNC_NIGHT_TO) return [];
+  if (state.lastError && state.lastAttemptAt && now.getTime() - new Date(state.lastAttemptAt).getTime() < WEEK_SYNC_RETRY_HOURS * 3_600_000) return [];
+  return missingWeekStarts(now, have);
+}
+
+/** Eine Woche über die drei eBay-Quellen holen und speichern. Wirft bei Fehlern (der Aufrufer meldet sie). */
+async function fetchAndSaveWeek(
+  prisma: PrismaClient,
+  token: string,
+  listings: EbayListing[],
+  weekStart: string,
+  fetchFn: typeof fetch,
+  now: Date,
+  sleep?: (ms: number) => Promise<void>,
+): Promise<void> {
+  const range = weekRange(weekStart);
+  const ads: AdListingRow[] = await fetchAdListingReport(token, range.from, range.to, fetchFn, sleep ? { sleep } : {});
+  const adSold = ads.reduce((a, r) => a + r.sold, 0);
+  if (adSold > 0 && ads.every((r) => r.revenue === 0 && r.fees === 0)) {
+    throw new EbayError(`Der Anzeigenbericht der Woche ab ${weekStart} hat ${adSold} Verkäufe, aber weder Umsatz noch Gebühr; nichts gespeichert.`);
+  }
+  const traffic = await fetchTraffic(token, [...listings.map((l) => l.itemId), ...ads.map((a) => a.itemId)], range.from, range.to, fetchFn);
+  // Eigene Verkäufe der Woche je eBay-Artikelnummer: genau Montag 00:00 bis Montag 00:00 Berliner Zeit.
+  const [sold, arts, history] = await Promise.all([
+    prisma.sale.groupBy({ by: ["articleId"], where: { soldAt: { gte: range.startsAt, lt: range.endsAt } }, _sum: { qty: true } }),
+    prisma.article.findMany({ where: { ebayItemId: { not: null } }, select: { id: true, ebayItemId: true, nameRaw: true } }),
+    loadRateHistory(prisma),
+  ]);
+  const itemOf = new Map(arts.map((a) => [a.id, a.ebayItemId as string]));
+  const articleOf = new Map(arts.map((a) => [a.ebayItemId as string, a]));
+  const salesByItem = new Map<string, number>();
+  for (const s of sold) {
+    const item = itemOf.get(s.articleId);
+    if (item) salesByItem.set(item, (salesByItem.get(item) ?? 0) + (s._sum.qty ?? 0));
+  }
+  const report = buildCampaignFromApi({ periodStart: range.from, periodEnd: range.to, listings, ads, traffic, salesByItem });
+  const weekEndAt = new Date(range.endsAt.getTime() - 1);
+  const rows = report.rows
+    .filter((r) => r.adImpressions > 0 || r.adClicks > 0 || r.adSold > 0 || r.organicSold > 0 || r.organicImpressions > 0 || r.adFees > 0)
+    .map((r) => {
+      const art = articleOf.get(r.itemId);
+      return {
+        itemId: r.itemId,
+        articleId: art?.id ?? null,
+        title: r.title || art?.nameRaw || null,
+        price: r.price,
+        adImpressions: r.adImpressions,
+        adClicks: r.adClicks,
+        adSold: r.adSold,
+        organicSold: r.organicSold,
+        organicImpressions: r.organicImpressions,
+        adRevenue: r.adRevenue,
+        adFees: r.adFees,
+        rate: art ? rateAt(history.get(art.id), weekEndAt) : null,
+      };
+    });
+  const totals: WeekStats = sumStats(rows);
+  const rates = setRateStats(rows);
+  await prisma.adWeek.deleteMany({ where: { weekStart: range.from } });
+  const created = await prisma.adWeek.create({
+    data: {
+      weekStart: range.from,
+      weekEnd: range.to,
+      fetchedAt: now,
+      offers: rows.length,
+      ...totals,
+      rateMin: rates.min,
+      rateMax: rates.max,
+      rateAvg: rates.avg,
+    },
+  });
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await prisma.adWeekRow.createMany({ data: rows.slice(i, i + CHUNK).map((r) => ({ ...r, weekId: created.id })) });
+  }
+  const review = await computeWeekReview(prisma, weekStart);
+  if (review) await prisma.adWeek.update({ where: { id: created.id }, data: { review: JSON.stringify(review) } });
+}
+
+export interface WeekSyncResult {
+  ok: boolean;
+  error?: string;
+  /** Montage der gespeicherten Wochen. */
+  saved: string[];
+  state: WeekSyncState;
+}
+
+/** Holt die genannten Wochen (Vorgabe: alle fehlenden, älteste zuerst). Wirft nie; bei einem Fehler bleiben die schon gespeicherten Wochen und der Rest folgt beim nächsten Lauf. */
+export async function runWeekSync(
+  prisma: PrismaClient,
+  fetchFn: typeof fetch = fetch,
+  now: Date = new Date(),
+  sleep?: (ms: number) => Promise<void>,
+  weeks?: string[],
+): Promise<WeekSyncResult> {
+  const before = await loadWeekSync(prisma);
+  let state: WeekSyncState = { ...before, lastAttemptAt: now.toISOString() };
+  const saved: string[] = [];
+  try {
+    const have = (await prisma.adWeek.findMany({ select: { weekStart: true } })).map((w) => w.weekStart.toISOString().slice(0, 10));
+    const todo = weeks ?? missingWeekStarts(now, have);
+    if (todo.length === 0) {
+      await saveWeekSync(prisma, { ...state, lastError: null });
+      return { ok: true, saved, state: { ...state, lastError: null } };
+    }
+    const token = await getAccessToken(prisma, fetchFn, now);
+    const listings = await fetchActiveListings(token, fetchFn);
+    for (const w of todo) {
+      await fetchAndSaveWeek(prisma, token, listings, w, fetchFn, now, sleep);
+      saved.push(w);
+      state = { ...state, lastOkAt: now.toISOString(), lastError: null, lastWeek: w };
+      await saveWeekSync(prisma, state);
+    }
+    return { ok: true, saved, state };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : "Unbekannter Fehler beim Abruf der Wochenzahlen.";
+    state = { ...state, lastError: error };
+    await saveWeekSync(prisma, state);
+    return { ok: false, error, saved, state };
+  }
+}
+
+const RUNNING_KEY = Symbol.for("lec.adsWeeks.runningSince");
+type RunningHolder = { [RUNNING_KEY]?: string | null };
+
+/** Stündlicher Takt: holt die fehlenden Wochen, wenn verbunden, im Nachtfenster und nicht gerade der tägliche Abruf läuft. */
+export async function runWeekSyncIfDue(prisma: PrismaClient, fetchFn: typeof fetch = fetch, now: Date = new Date(), sleep?: (ms: number) => Promise<void>): Promise<WeekSyncResult | null> {
+  const g = globalThis as RunningHolder;
+  if (g[RUNNING_KEY] || adsSyncRunningSince()) return null;
+  if (!(await isEbayConnected(prisma, now))) return null;
+  const have = (await prisma.adWeek.findMany({ select: { weekStart: true } })).map((w) => w.weekStart.toISOString().slice(0, 10));
+  const plan = weekSyncPlan(await loadWeekSync(prisma), have, true, now);
+  if (plan.length === 0) return null;
+  g[RUNNING_KEY] = new Date().toISOString();
+  try {
+    return await runWeekSync(prisma, fetchFn, now, sleep, plan);
+  } finally {
+    g[RUNNING_KEY] = null;
+  }
+}

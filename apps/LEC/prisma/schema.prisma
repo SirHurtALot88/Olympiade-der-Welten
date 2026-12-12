@@ -567,6 +567,51 @@ model AdReportRow {
   @@index([articleId])
 }
 
+/// Wochen-Tracking der Anzeigen (Chris 12.12.2026): jeden Montag nachts die abgeschlossene Vorwoche (Mo bis So, Berliner Zeit) über die eBay-Schnittstelle.
+/// Getrennt von AdReport (14-Tage-Schnappschuss für Anzeigen-Test und Schritt-Regel). weekStart = Montag als Berliner Tag um 12:00 UTC.
+/// rateMin/rateMax/rateAvg: eingestellter Satz (aus AdRate, Stand Wochenende) über die Angebote mit Anzeigen-Impressions; review: JSON-Liste der Auswertungs-Stichpunkte.
+model AdWeek {
+  id                 String       @id @default(cuid())
+  weekStart          DateTime     @unique
+  weekEnd            DateTime
+  fetchedAt          DateTime     @default(now())
+  offers             Int
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  organicImpressions Int
+  adRevenue          Float
+  adFees             Float
+  rateMin            Float?
+  rateMax            Float?
+  rateAvg            Float?
+  review             String?
+  rows               AdWeekRow[]
+}
+
+/// Eine Zeile je Angebot mit Aktivität in der Woche. rate = eingestellter Satz zum Wochenende.
+model AdWeekRow {
+  id                 String  @id @default(cuid())
+  weekId             String
+  week               AdWeek  @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  itemId             String
+  articleId          String?
+  title              String?
+  price              Float?
+  adImpressions      Int
+  adClicks           Int
+  adSold             Int
+  organicSold        Int
+  organicImpressions Int
+  adRevenue          Float
+  adFees             Float
+  rate               Float?
+
+  @@index([weekId])
+  @@index([articleId])
+}
+
 /// Verlauf des eingestellten Anzeigensatzes je Angebot (Artikel). Aktueller Satz = neuester Eintrag; ohne Eintrag gilt der Startsatz 9 %.
 /// source: start | regel | hand | test. `batch` gruppiert eine Übernahme ("Vorschläge übernehmen"), damit sie zurückgenommen werden kann.
 model AdRate {

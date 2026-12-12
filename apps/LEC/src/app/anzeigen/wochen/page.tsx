@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { AppShell } from "@/components/shell/AppShell";
+import { WochenTabelle } from "@/components/ads/WochenTabelle";
+import "@/components/orders/bestellungen.css";
+import "@/components/tax/tax.css";
+import "@/components/ads/ads.css";
+import { prisma } from "@/lib/db/client";
+import { dayKey } from "@/lib/orders/days";
+import { isEbayConnected } from "@/lib/ebay/adsSync";
+import { loadWeekSync } from "@/lib/ads/weekSync";
+import { loadWeeksPage } from "@/lib/ads/weeksLoad";
+
+export const dynamic = "force-dynamic";
+
+const dmy = (iso: string) => {
+  const k = dayKey(iso);
+  return `${k.slice(8, 10)}.${k.slice(5, 7)}.${k.slice(2, 4)}`;
+};
+
+/** Wochen-Tracking der Anzeigen: nur Datenbank, nie eBay (der Abruf läuft nachts im Hintergrund). */
+export default async function Page() {
+  const now = new Date();
+  const [data, sync, connected] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now)]);
+  const latest = data.weeks[0] ?? null;
+  return (
+    <AppShell title="Anzeigen nach Wochen" subtitle="Was wurde geändert, welcher Satz lief, was kam an Impressions und Verkäufen heraus: immer Montag bis Sonntag">
+      <div className="bst ads">
+        <p className="bst-sub">
+          <Link href="/anzeigen">← Zurück zu den Anzeigen</Link>
+        </p>
+        <section className="bst-card">
+          <h3>{latest ? `Auswertung ${latest.label}` : "Auswertung"}</h3>
+          {latest ? (
+            <ul className="wo-list">
+              {latest.review.map((b, i) => <li key={i}>{b}</li>)}
+            </ul>
+          ) : (
+            <p className="bst-sub">
+              {connected
+                ? "Noch keine Woche gespeichert. LEC holt die abgeschlossene Vorwoche jeden Montag nachts (bis zu vier verpasste Wochen werden nachgeholt); die erste Auswertung steht danach hier."
+                : "Noch nicht mit eBay verbunden (Einstellungen, eBay-Schnittstelle): ohne Verbindung gibt es kein Wochen-Tracking."}
+            </p>
+          )}
+          <p className="bst-foot">
+            Automatisch aus den Zahlen und dem Verlauf der Sätze, ohne KI. Wochenabruf: jeden Montag nachts für die Vorwoche (Mo bis So, Berliner Zeit).
+            {sync.lastOkAt ? ` Letzter Abruf: ${dmy(sync.lastOkAt)}.` : ""}
+          </p>
+          {sync.lastError && <div className="bst-note">Letzter Wochenabruf fehlgeschlagen: {sync.lastError} Die gespeicherten Wochen bleiben stehen; LEC versucht es in der nächsten Nacht wieder.</div>}
+        </section>
+        <section className="bst-card">
+          <h3>Wochen im Verlauf</h3>
+          {data.weeks.length === 0 ? (
+            <p className="bst-sub">Noch nichts gespeichert.</p>
+          ) : (
+            <>
+              <p className="bst-sub">
+                Neueste Woche oben, Spaltenköpfe sortieren. Eine Woche aufklappen zeigt ihre Auswertung und die Artikel, deren Satz in der Woche geändert wurde, mit den Zahlen der Vorwoche und dieser Woche.
+              </p>
+              <WochenTabelle weeks={data.weeks} />
+            </>
+          )}
+        </section>
+      </div>
+    </AppShell>
+  );
+}

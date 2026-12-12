@@ -132,6 +132,8 @@ export interface MorningInput {
   reportAt: string | null;
   /** Automatischer Abruf der Anzeigenzahlen über die eBay-Schnittstelle (P8b); fehlt oder `connected: false` = nur der Hinweis zum Hochladen. */
   autoAds?: AutoAdsInput | null;
+  /** Wochenauswertung der Anzeigen; fehlt = keine Woche gespeichert. */
+  adsWoche?: AdsWocheInput | null;
   state: MorningState;
   /** Laufende und beendete Tests (Seite „Tests“); fehlt = keine. */
   tests?: TestEnde[];
@@ -165,6 +167,17 @@ export interface TestEnde {
   kind: string;
   status: string;
   endDay: string;
+}
+
+/** Wochenauswertung der Anzeigen (Wochen-Tracking): Stichpunkte der zuletzt abgerufenen Woche. */
+export interface AdsWocheInput {
+  /** Montag der ausgewerteten Woche (YYYY-MM-DD). */
+  weekStart: string;
+  /** Kalenderwoche für die Überschrift. */
+  kw: number;
+  /** Berliner Tag, an dem die Woche abgerufen wurde: an diesem Tag steht der Eintrag im Bericht. */
+  readyDay: string;
+  bullets: string[];
 }
 
 /** Stand des automatischen Abrufs für den Bericht. */
@@ -338,6 +351,11 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     // nichts: Zahlen kommen von selbst
   } else if (hint && (!lastHint || daysBetween(lastHint, today) >= KAMPAGNE_PAUSE_TAGE)) {
     fresh.push({ kind: "kampagne", key: "kampagne", title: "Kampagnenbericht neu hochladen", detail: `${hint.text}. Die Anzeigensteuerung braucht frische Zahlen.`, href: KAMPAGNE_HREF });
+  }
+  const aw = input.adsWoche;
+  if (aw && aw.bullets.length > 0 && days.includes(aw.readyDay)) {
+    // Montag (bzw. der Tag, an dem die Woche nachts abgerufen wurde): die Auswertung der Vorwoche, ganz in den Stichpunkten.
+    fresh.push({ kind: "kampagne", key: `ads-woche:${aw.weekStart}`, title: `Anzeigen: Auswertung KW ${aw.kw}`, detail: aw.bullets.join(" "), href: "/anzeigen/wochen" });
   }
   const sa = input.steuerart;
   if (sa && sa.offen + sa.fehler + sa.abweichend > 0) {

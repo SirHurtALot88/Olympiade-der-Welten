@@ -12,3 +12,15 @@
 .ads-hand .bst-btn { padding: 4px 10px; font-size: 0.8rem; }
 .ads-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 760px) { .ads-two { grid-template-columns: 1fr; } .ads-reason { max-width: 180px; } }
+.wo-table td { vertical-align: top; }
+.wo-toggle { font-weight: 600; text-align: left; }
+.wo-chg { margin-left: 8px; }
+.wo-delta { display: block; font-size: 0.72rem; color: var(--muted); }
+.wo-delta.wo-good { color: var(--good, #2e8b57); }
+.wo-delta.wo-bad { color: var(--bad, #c0392b); }
+.wo-row.open td { background: var(--panel2); }
+.wo-detail > td { background: var(--panel2); padding: 12px 16px; }
+.wo-detail h4 { margin: 8px 0 6px; font-size: 0.95rem; }
+.wo-list { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
+.wo-list li { margin-bottom: 4px; }
+.wo-inner td, .wo-inner th { font-size: 0.85rem; }

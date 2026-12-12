@@ -12,6 +12,7 @@ import { triggerOrderSync } from "./lib/billbee/webhookRun";
 import { dailyRunDue } from "./lib/dailyRun";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
+import { runWeekSyncIfDue } from "./lib/ads/weekSync";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
@@ -72,6 +73,8 @@ if (process.env.NODE_ENV === "production") {
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob etwas fällig ist (Artikelzahlen 90 Tage täglich nachts, nie 6 bis 9 Uhr; Anzeigen-Schnappschuss 14 Tage alle 14 Tage; nur wenn verbunden).
   setInterval(() => void runAdsSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
+  // Wochen-Tracking der Anzeigen (Chris 12.12.2026): stündlich prüfen, ob eine abgeschlossene Woche (Mo bis So) fehlt; geholt wird nur nachts (Berliner Stunde 2 bis 5, nie 6 bis 9 Uhr), höchstens 4 Wochen zurück, nur lesen.
+  setInterval(() => void runWeekSyncIfDue(prisma).catch(() => undefined), HOUR_MS);
   // Game Ranking (Chris 06.12.2026): Key-Deals der Wishlist alle 12 Stunden, Release-Check samt Handy-Meldung alle 2 Stunden (08 bis 23 Uhr).
   // Der Takt prüft nur, ob etwas fällig ist; rankingJobs entscheidet selbst.
   setTimeout(() => void rankingJobs(prisma).catch(() => undefined), 3 * 60_000);

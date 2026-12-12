@@ -2,10 +2,11 @@
  * Töpfe je Bestandsstück für die Differenzbesteuerung ab 01.01.2027 (Konzept docs/enterich-cards/DIFFERENZBESTEUERUNG_KONZEPT_08_12.md).
  * Nur reine Regeln, keine Datenbank.
  *
- * Regeln von Chris (08.12.2026):
- * - Stichtag 31.12.2026: Artikel mit 0 Verkäufen kommen aus Displays → Topf 19; Karten aus älteren Editionen (Set vor 2024 erschienen,
- *   Chris' Sammlung: aus dem Privatvermögen eingelegt, § 25a nach UStAE 25a.1 Abs. 4 ausgeschlossen) → Topf 19; Set unbekannt → Topf 19
- *   (lieber zu viel Steuer); alle anderen (Nachkäufe über Cardmarket von privat) → Topf § 25a.
+ * Regeln von Chris (08.12.2026, Stichtag neu gefasst 12.12.2026: „es ist ALLES § 25a außer die, die noch NIE verkauft wurden von damals,
+ * und die, die NEU eingestellt werden, gültig ab heute … und alle Bestandskarten, die wir einkaufen, sind privat, außer ich sage was anderes“):
+ * - Stichtag 31.12.2026: vorgemerkt „von privat gekauft“ → § 25a; ab 12.12.2026 neu eingestellt → Topf 19 (Display-Ware, auch wenn
+ *   schon etwas davon verkauft ist); 0 Verkäufe → Topf 19 (Display); alles andere → Topf § 25a (Nachkäufe von privat). Die frühere
+ *   Ausnahme „ältere Edition / Set unbekannt → 19“ (08.12.) gilt NICHT mehr.
  * - Ab 01.01.2027: neu in LEC eingelesene Artikel immer zuerst Topf 19 (Display-Ware).
  * - Nachkauf eines bekannten Artikels (über Cardmarket) → § 25a, außer Chris gibt ausdrücklich 19 % an.
  * - Abgang: zuerst Topf 19, im Topf das älteste Los zuerst.
@@ -23,25 +24,24 @@ export type VatMode = typeof VAT_MODE_REGEL | typeof VAT_MODE_DIFF;
 export const vatModeLabel = (m: number | null | undefined): string =>
   m === VAT_MODE_REGEL ? "Regelbesteuerung (19 %)" : m === VAT_MODE_DIFF ? "Differenzbesteuerung (§ 25a)" : m === 1 ? "Kleinunternehmer" : m == null ? "nicht gesetzt" : `Steuermodus ${m}`;
 
-/** Sets, die vor diesem Tag erschienen sind, gelten als ältere Editionen (Sammlung): drei Jahre vor dem 01.01.2027. */
-export const SAMMLUNG_VOR = "2024-01-01";
 
-export type StichtagGrund = "display" | "sammlung" | "set_unbekannt" | "nachkauf" | "privat";
+export type StichtagGrund = "display" | "neu" | "nachkauf" | "privat";
+
+/** Ab diesem Berliner Tag neu eingestellte Artikel sind Display-Ware (Topf 19), auch wenn bis zum Stichtag schon etwas verkauft ist (Chris 12.12.2026). */
+export const DISPLAY_NEU_AB = "2026-12-12";
 export const STICHTAG_GRUND: Record<StichtagGrund, string> = {
-  display: "0 Verkäufe (Display-Ware)",
-  sammlung: "ältere Edition (Sammlung)",
-  set_unbekannt: "Set unbekannt",
-  nachkauf: "Nachkauf von privat",
+  display: "nie verkauft (Display-Ware)",
+  neu: "neu eingestellt ab 12.12.2026 (Display-Ware)",
+  nachkauf: "schon verkauft: Nachkauf von privat",
   privat: "von privat gekauft (vorgemerkt)",
 };
 
-/** Topf am Stichtag 31.12.2026 mit Grund. `setDatum` = Erscheinungsdatum des Sets (JJJJ-MM-TT), null = unbekannt. */
-export function stichtagTopf(soldEver: number, setDatum: string | null = "2099-01-01", privat = false): { topf: Topf; grund: StichtagGrund } {
+/** Topf am Stichtag 31.12.2026 mit Grund (Regel 12.12.2026). `angelegt` = Berliner Tag, an dem der Artikel in LEC angelegt wurde. */
+export function stichtagTopf(soldEver: number, privat = false, angelegt: string | null = null): { topf: Topf; grund: StichtagGrund } {
   // Vorgemerkt „von privat gekauft“ (Chris 09.12.): auch ein neuer Artikel ohne Verkauf ist dann keine Display-Ware.
   if (privat) return { topf: "25a", grund: "privat" };
+  if (angelegt != null && angelegt >= DISPLAY_NEU_AB) return { topf: "19", grund: "neu" };
   if (soldEver <= 0) return { topf: "19", grund: "display" };
-  if (setDatum === null) return { topf: "19", grund: "set_unbekannt" };
-  if (setDatum < SAMMLUNG_VOR) return { topf: "19", grund: "sammlung" };
   return { topf: "25a", grund: "nachkauf" };
 }
 
@@ -59,8 +59,10 @@ export interface StichtagArtikel {
   stock: number;
   soldEver: number;
   ek: number | null;
-  /** Erscheinungsdatum des Sets; null = unbekannt; fehlt = nicht geprüft (gilt als neu). */
+  /** Erscheinungsdatum des Sets (nur Anzeige); null = unbekannt. */
   setDatum?: string | null;
+  /** Berliner Tag der Anlage in LEC (JJJJ-MM-TT); ab 12.12.2026 = Display-Ware. */
+  angelegt?: string | null;
   /** Vorgemerkt „von privat gekauft“ (Topf § 25a, auch ohne Verkauf). */
   privat?: boolean;
 }
@@ -80,11 +82,11 @@ export interface StichtagPlan {
 /** Einteilung des Bestands am Stichtag (nur Artikel mit Bestand). */
 export function planStichtag(articles: StichtagArtikel[]): StichtagPlan {
   const summe: StichtagPlan["summe"] = { "19": { artikel: 0, stueck: 0, ekWert: 0 }, "25a": { artikel: 0, stueck: 0, ekWert: 0 } };
-  const gruende: StichtagPlan["gruende"] = { display: 0, sammlung: 0, set_unbekannt: 0, nachkauf: 0, privat: 0 };
+  const gruende: StichtagPlan["gruende"] = { display: 0, neu: 0, nachkauf: 0, privat: 0 };
   const rows: StichtagZeile[] = [];
   for (const a of articles) {
     if (a.stock <= 0) continue;
-    const { topf, grund } = stichtagTopf(a.soldEver, a.setDatum === undefined ? "2099-01-01" : a.setDatum, a.privat === true);
+    const { topf, grund } = stichtagTopf(a.soldEver, a.privat === true, a.angelegt ?? null);
     gruende[grund]++;
     rows.push({ ...a, topf, grund });
     summe[topf].artikel++;
