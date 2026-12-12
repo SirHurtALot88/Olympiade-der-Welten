@@ -64,6 +64,7 @@ import { useMarktFeed } from "./tm-daten";
 import { betragC, begrenze, de, jeSpieltag, rangText } from "./tm-format";
 import type { TransfermarktModernProps } from "./tm-typen";
 import "./transfermarkt-modern.css";
+import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert, type StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -699,7 +700,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       <small><KlassenFarbTag className={it.className} /> · {it.race} <span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span></small>
                     </span>
                     <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text} (Scouting-Stufe ${z.sicht.stufe}); Scouten schärft das Bild`) : "unbekannt"}>
-                      <b className="t">{eignungText(z.sicht, disziplin)}</b>
+                      <b className={`t ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(disziplin), props.stufenSchwellen)}${wert && !wert.exakt ? " sf-kante" : ""}`.trim()}>{eignungText(z.sicht, disziplin)}</b>
                       <span className="bal">
                         {wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}
                       </span>
@@ -707,7 +708,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                     <span className="ax t">
                       {MARKT_ACHSEN.map((a) => {
                         const s = z.sicht.achsen[a];
-                        return <i key={a} className={s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                        return <i key={a} className={`${s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : ""} ${stufenKlasseFuer(s.summe, a, props.stufenSchwellen)}`.trim()} title={`${ACHSEN_LABEL[a]}-Summe`}>{s.anzeige ?? "?"}</i>;
                       })}
                     </span>
                     <FitZelle item={it} />
@@ -941,6 +942,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           disziplinIds={DISZIPLINEN}
           disziplinNamen={disziplinNamen}
           vorbereitung={vorbereitung}
+          stufenSchwellen={props.stufenSchwellen}
           disziplin={disziplin}
           kulisse={kulisse}
           cash={cash}

@@ -189,7 +189,7 @@ describe("(c) Remis kommt als Remis an", () => {
     const e1 = berechneDuellErgebnisE1({ disciplineId: "fechten", playerCount: 6, outcome: "draw", marge: 0, leistungEigen: 1.5, leistungGegner: 1.4 });
     expect(e1.verhaeltnis).toBe(0);
     expect(e1.ergebnis[0]).toBe(e1.ergebnis[1]);
-    expect(wertungsMarke({ art: "duell", eigen: 3, gegner: 3, gegnerTeamId: "G", verhaeltnis: 0 })).toEqual({ text: "U", ton: "z" });
+    expect(wertungsMarke({ art: "duell", eigen: 3, gegner: 3, gegnerTeamId: "G", verhaeltnis: 0 })).toEqual({ text: "U", ton: "u" });
   });
 
   it("ein Remis aus dem Motor (Fechten 3 : 3) wird als Remis gebucht", () => {

@@ -14,13 +14,13 @@ import {
   type ReactElement,
 } from "react";
 
-import { teilKurzzeile, truheBildPfad } from "@/lib/ausruestung/ausruestung-anzeige";
+import { materialBildPfad, teilKurzzeile, truheBildPfad } from "@/lib/ausruestung/ausruestung-anzeige";
+import { TeilIcon } from "@/app/foundation/ausruestung/TeilIcon";
 import {
   AUFWERTEN_TEILE,
   LAGER_PLAETZE,
   MATERIAL_LABEL,
   RUHM_ANTRITT,
-  SELTENHEIT_LABEL,
   TRUHEN,
 } from "@/lib/ausruestung/ausruestung-katalog";
 import type {
@@ -36,6 +36,7 @@ import type {
 } from "@/lib/ausruestung/ausruestung-typen";
 
 import "./ruhm-truhen.css";
+import "./ausruesten-ansicht.css";
 
 const TRUHE_FARBE: Record<TruhenArt, string> = {
   holz: "#c98a4b",
@@ -613,7 +614,7 @@ export default function RuhmTruhenAnsicht({
                   onClick={onZumLager}
                   title={`${p.teil.name}: ${teilKurzzeile(p.teil)}`}
                 >
-                  <span>{SELTENHEIT_LABEL[p.teil.seltenheit]}</span>
+                  <TeilIcon familie={p.teil.familie} seltenheit={p.teil.seltenheit} />
                 </button>
               ) : (
                 <button
@@ -624,8 +625,15 @@ export default function RuhmTruhenAnsicht({
                   onClick={onZumLager}
                   title={MATERIAL_LABEL[p.stapel.material]}
                 >
+                  {materialBildPfad(p.stapel.material) ? (
+                    <span className="ausr2-ico ausr2-mat" style={{ "--sf": "#e8dcc0" } as CSSProperties}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={materialBildPfad(p.stapel.material) ?? undefined} alt="" />
+                    </span>
+                  ) : (
+                    <span>{MATERIAL_LABEL[p.stapel.material]}</span>
+                  )}
                   <span className="mat">×{p.stapel.anzahl}</span>
-                  <span>{MATERIAL_LABEL[p.stapel.material]}</span>
                 </button>
               ),
             )}

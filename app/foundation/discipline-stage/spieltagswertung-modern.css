@@ -8,7 +8,7 @@
   --grund: #06080c; --flaeche-1: #0c1017; --flaeche-2: #121824; --flaeche-3: #1a2231;
   --linie: rgba(244, 230, 196, 0.13); --linie-2: rgba(244, 230, 196, 0.3);
   --creme: #f4e6c4; --gold: #f0c35a; --tinte: #eef2f8; --leise: #9aa7ba; --stumm: #66738a;
-  --heim: #f2a03d; --drei: #b58be8; --gut: #62d394; --warn: #ff6058;
+  --heim: #f2a03d; --drei: #b58be8; --gut: #62d394; --gelb: #f2d544; --warn: #ff6058;
   --haus: "RaniraSeason", Georgia, "Times New Roman", serif;
   --zahl: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --r: calc(0.625 * var(--u));
@@ -72,6 +72,7 @@
 .swm .pl { display:inline-grid;place-items:center;min-width:calc(1.5 * var(--u));height:calc(1.5 * var(--u));padding:0 calc(0.25 * var(--u));border-radius:calc(0.25 * var(--u));font-size:calc(0.82 * var(--u));font-weight:700;background:var(--flaeche-3);color:var(--leise) }
 .swm .pl.s { background:var(--gut);color:#06140c }
 .swm .pl.z { background:rgba(98,211,148,.22);color:var(--gut) }
+.swm .pl.u { background:rgba(242,213,68,.2);color:var(--gelb) }
 .swm .pl.n { background:rgba(255,96,88,.16);color:var(--warn) }
 .swm .tab .dz em { font-style:normal;margin-left:auto;font-weight:700;color:var(--creme) }
 .swm .tab .dz em.o { color:var(--stumm) }

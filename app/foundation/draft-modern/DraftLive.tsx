@@ -32,6 +32,7 @@ import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalt
 import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
+import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { auslassenSperrGrund, betragC, de, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
@@ -714,7 +715,7 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <span className="ax t">
                   {MARKT_ACHSEN.map((x) => {
                     const sicht = z?.sicht.achsen[x];
-                    if (sicht) return <i key={x} className={sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"}>{sicht.anzeige ?? "?"}</i>;
+                    if (sicht) return <i key={x} className={`${sicht.exakt ? (sicht.sortWert != null && sicht.sortWert >= 4.5 ? "h" : sicht.sortWert != null && sicht.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(sicht.summe, x, k.stufenSchwellen)}`}>{sicht.anzeige ?? "?"}</i>;
                     const gruppe = info?.achsenGruppen?.[x] ?? null;
                     const wert = gruppe ? tierBereichSortWert(gruppe) : null;
                     return <i key={x} className={wert != null && wert >= 4.5 ? "nb h" : "nb"} title="Zweier-Gruppe (Nebel)">{gruppe ?? "?"}</i>;
@@ -835,13 +836,13 @@ export function DraftBrett({ k, aktionen, tastenAktiv = true }: { k: DraftKontex
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
               </span>
               <span className="eg" title={wert ? (wert.exakt ? "Eignung (gescoutet)" : `Eignung als Stufe ${wert.text}`) : "unbekannt"}>
-                <b className={`t${wert && !wert.exakt ? " nb" : ""}`}>{wert ? wert.text : "?"}</b>
+                <b className={`t${wert && !wert.exakt ? " nb sf-kante" : ""} ${stufenKlasseFuerSichtWert(wert, spalteDisziplin(k.disziplin), k.stufenSchwellen)}`}>{wert ? wert.text : "?"}</b>
                 <span className="bal">{wert && wert.von != null && wert.bis != null && !wert.exakt ? <u style={{ left: `${wert.von}%`, width: `${wert.bis - wert.von + 1}%` }} /> : <i style={{ width: `${wert?.schaetzung ?? 0}%` }} />}</span>
               </span>
               <span className="ax t">
                 {MARKT_ACHSEN.map((x) => {
                   const s = z.sicht.achsen[x];
-                  return <i key={x} className={s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb"} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
+                  return <i key={x} className={`${s.exakt ? (s.sortWert != null && s.sortWert >= 4.5 ? "h" : s.sortWert != null && s.sortWert >= 3.5 ? "m" : "") : "nb"} ${stufenKlasseFuer(s.summe, x, k.stufenSchwellen)}`} title={`${ACHSEN_LABEL[x]}-Summe`}>{s.anzeige ?? "?"}</i>;
                 })}
               </span>
               <FitZelle item={it} />

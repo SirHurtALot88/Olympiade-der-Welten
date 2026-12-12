@@ -1,3 +1,4 @@
+import type { StufenSchwellen } from "@/lib/foundation/stufen-farbe";
 import type { LigaDraftAnsicht } from "@/lib/draft/liga-draft-ansicht";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
 import type { DraftKaderZeile } from "./draft-liga";
@@ -21,6 +22,8 @@ export type DraftKontext = {
   feedBusy: boolean;
   feedFehler: string | null;
   nebelAus: boolean;
+  /** Stufenfarbe (Chris, 07.12.): Liga-Skala je Spalte, aus den wahren Werten aller Spieler (`lib/foundation/stufen-farbe.ts`). */
+  stufenSchwellen: StufenSchwellen;
   disziplin: string;
   setDisziplin: (id: string) => void;
   wappen: (teamId: string) => string | null;
