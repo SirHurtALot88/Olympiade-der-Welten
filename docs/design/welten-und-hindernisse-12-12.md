@@ -27,6 +27,7 @@ Die Eignungsmatrix bleibt unangetastet. Alle Zahlen zu Profilen in diesem Papier
 
 **Warum das trägt.**
 - Zeitfahren, Staffel, Takeshi, Spurt, Battlefield, Climbing, TDM, Mini-DM, Fechten und I-Spy gehen **hinaus in die Welt**. Hockey, Basketball und Co. bleiben Stadien, aber das Stadion **steht in einer Welt** (Bande, Tribüne, Horizont im Stil des Reichs).
+- **Heimspiel in der Heimwelt** (Chris, 12.12.): mehr Publikum in Teamfarben, Banner, Sprechchöre, Kommentar dazu; kein Wertungsvorteil.
 - **Die Welt fragt, was ihre Bewohner können.** In der Hölle liegen mehr Mut- und Aushalte-Hindernisse; die Hell Raisers haben hohen Willen und kommen so ehrlich auf ihre Kosten, ohne Heimbonus in der Rechnung.
 - Die Matrix bleibt der Maßstab: Eine einzelne Etappe darf abweichen, der **Satz** muss die Matrixzeile treffen (Planrechnung Zeitfahr-Rundfahrt: Etappen 47 bis 59 daneben, Rundfahrt 20; Takeshi-Beispielkurs 17; Schranke 25).
 - Glück gibt es nur in einer schmalen Grauzone beim Erkennen, und Heim und Gast würfeln mit denselben Zahlen.
@@ -37,14 +38,14 @@ Die Eignungsmatrix bleibt unangetastet. Alle Zahlen zu Profilen in diesem Papier
 |---|---:|---:|
 | Liga-Schicht (einmal, für alle Welten) | 33 | 52 |
 | Stilprobe Welten (Rest nach PR #2130) | 10 | 20 |
-| Pilot-Welt für das Zeitfahren (Kernsatz klein), je Welt | 47 | 78 |
-| **Pilot Zeitfahren mit 3 Welten** | **184** | **306** |
-| vierte Pilot-Welt | +47 | +78 |
+| Pilot-Welt für das Zeitfahren (Kernsatz klein, mit Publikum und Bannern), je Welt | 52 | 86 |
+| **Pilot Zeitfahren mit 3 Welten** | **199** | **330** |
+| vierte Pilot-Welt | +52 | +86 |
 | Vollausbau einer Pilot-Welt (für Takeshi, TDM, Mini-DM …) | +33 | +60 |
-| jede weitere Welt komplett | 80 | 138 |
+| jede weitere Welt komplett | 85 | 146 |
 | Bruchwelt (nutzt die Kacheln der anderen) | 14 | 22 |
 
-Die Zahlen rechnen mit den gemessenen Preisen der Stilprobe (Bodensatz 10, Requisit 1, Höhen als Block-Objekte). Freigegeben sind 300 für das Zeitfahren; drei Welten passen hinein (obere Grenze 306). Alle zwölf Welten komplett wären rund 940 bis 1.610 und passen nicht ganz neben den Rest des Iso-Plans. Empfehlung: Pilot mit 3 Welten, danach 3 weitere, der Rest in Monatsschüben.
+Die Zahlen rechnen mit den gemessenen Preisen der Stilprobe (Bodensatz 10, Requisit 1, Höhen als Block-Objekte). Freigegeben sind 300 für das Zeitfahren; drei Welten passen im günstigen und mittleren Fall hinein (199 bis 330). Alle zwölf Welten komplett wären rund 990 bis 1.700 und passen nicht ganz neben den Rest des Iso-Plans. Empfehlung: Pilot mit 3 Welten, danach 3 weitere, der Rest in Monatsschüben.
 
 ## 1. Leitgedanken
 
@@ -205,7 +206,30 @@ Jede Welt hat dieselben Felder. „Neigung“ nennt die Familien aus Abschnitt 4
 
 ### 2.13 Heimwelt
 
-- Die Heimwelt ist **Atmosphäre**: Tribüne in Teamfarben, lauteres Publikum, eigene Kommentarzeilen („Die Hell Raisers sind wieder daheim, und es riecht auch so“).
+**Entscheidung Chris (12.12.):** Spielt ein Team zu Hause **und** findet die Disziplin in seiner Heimwelt statt (Hell Raisers in der Hölle), sind die Fans deutlich lauter und sichtbarer, und die Kommentatoren reagieren darauf. Kein Wertungsvorteil.
+
+| Welt | Heimteams (Vorschlag) |
+|---|---|
+| Höllenschlund | Hell Raisers, Death Peaches, Mortal Sin |
+| Himmelsfeste | Golden Gladiators, The Chantry |
+| Orbitalring Kranz-7 | Silver Soldiers, Undercover Agents |
+| Gruftmoor | Last Ride, Project Suicide |
+| Schädelsteppe | Mayhem Mavericks, Raging Lunatics, Armageddon Aftermath, Vigilante Wranglers |
+| Welkwald | Natures Wrath, Wicked Wizards, Royal Court, Vicious & Delicious |
+| Neon-Moloch | Cash Creators, Nunchuck Ninjas, Terrible Teachers, Black Panthers |
+| Frostgrab | Vigorous Vikings, Cold Steel, Dire Legion |
+| Ertrunkenes Reich | Riptide Rivers, Pirate Crew, Blazing Beasts, Lost Kingdom |
+| Glimmertiefe | Stronghold Crusaders |
+| Schlackewerk | The Giants, Wrecking Legionnaires |
+| Bruchwelt | Zero Heroes |
+
+**Was im Heimspiel in der Heimwelt anders ist (nur Bild und Ton):**
+- **Mehr Publikum:** Die Zuschauergruppen an Strecke und Tribüne werden dichter gesetzt (Richtwert doppelt so viele Gruppen, innerhalb der Grenzen aus 5.10) und tragen die **Teamfarbe** des Heimteams (Umfärben im Spiel wie bei den Trikots).
+- **Banner und Fahnen in Teamfarbe** mit dem Teamlogo an Start, Ziel, Wahrzeichen und an jedem Hindernis; Gästefans bekommen einen kleinen Block.
+- **Sprechchöre und Lautstärke:** Heimpublikum lauter, eigene Chor-Schleife je Welt; bei Aktionen des Heimteams Jubel, beim Gast Pfiffe.
+- **Kommentatoren** haben eigene Zeilen dafür („Die Hell Raisers sind wieder daheim, und es riecht auch so“), mit Wiederholungssperre wie in der Bibel.
+- **Jubel am Hindernis:** Schafft ein Heimläufer ein Hindernis sauber, springt die Gruppe dort auf (zweite Phase des Zuschauer-Assets).
+- Spielt das Heimteam in einer fremden Welt, bleibt es beim heutigen Heimpublikum (lauter, aber ohne Farbenmeer).
 - **Kein Heimbonus in der Rechnung.** Der einzige Vorteil ist der ehrliche: Die Neigung der Welt verlangt Attribute, die ihre Bewohner ohnehin mitbringen.
 - **Vorschlag für die Weltwahl (Stempel, siehe Abschnitt 7):** In Einzel-Welt-Disziplinen läuft das Spiel in der Heimwelt des Heimteams. In der Zeitfahr-Rundfahrt gilt: Etappe 1 Heimwelt des Heimteams, Etappe 2 neutrale Welt, Etappe 3 Heimwelt des Gasts. Weil im Spielplan jedes Team gleich oft Heim und Gast ist, gleicht sich die Neigung über die Saison aus. Solange es erst drei Welten gibt, wird gezogen.
 
@@ -622,6 +646,7 @@ Es gilt Raster-Regel 3.1 des Iso-Konzepts ohne Abstriche: Kachel 48 × 24, Höhe
 | Höhen-Blöcke als Objekte (Deckel, Wand links, Wand rechts, Rampe in zwei Richtungen, Treppe) | 6 Teile | 6 Teile |
 | Brücke, Steg, Geländer, Treppe | 4 Teile | 4 Teile |
 | Deko | 8 | 10 bis 12 |
+| Publikum der Welt: 2 Zuschauergruppen (Bewohner der Welt, je sitzend und jubelnd als zwei Phasen in einem Bild), Banner und Fahne in Neutralgrau zum Umfärben in Teamfarbe | 4 Teile | 4 Teile |
 | Wahrzeichen (bis 400 × 400 Punkte Fläche) | 1 | 2 |
 | Hindernis-Skins (mit Zuständen) | 8 Teile | 18 Teile (12 Hindernisse, im Schnitt 1,5 Zustände) |
 | Effekte der Welt | 2 | 3 |
@@ -658,22 +683,22 @@ Preise nach Stilprobe und Iso-Konzept 5.1: Requisit 1, Höhen-Block-Teil 1, Bode
 |---|---|---:|---:|
 | Liga-Schicht | 20 Teile × 1,3 bis 2,0; 6 Effekte × 1,2 bis 2,0 | 33 | 52 |
 | Stilprobe Welten | Rest nach PR #2130: ein Bodensatz und ein paar Teile einer zweiten Welt | 10 | 20 |
-| Pilot-Welt, Zeitfahr-Kern | Bodensatz 10 bis 20; 6 + 4 + 8 + 1 + 8 = 27 Teile × 1,3 bis 2,0 = 35 bis 54; 2 Effekte 2 bis 4 | 47 | 78 |
-| **Pilot Zeitfahren, 3 Welten** | Liga + Probe + 3 Welten | **184** | **306** |
-| Pilot mit 4 Welten | + eine Welt | 231 | 384 |
+| Pilot-Welt, Zeitfahr-Kern | Bodensatz 10 bis 20; 6 + 4 + 8 + 4 + 1 + 8 = 31 Teile × 1,3 bis 2,0 = 40 bis 62; 2 Effekte 2 bis 4 | 52 | 86 |
+| **Pilot Zeitfahren, 3 Welten** | Liga + Probe + 3 Welten | **199** | **330** |
+| Pilot mit 4 Welten | + eine Welt | 251 | 416 |
 | Vollausbau einer Pilot-Welt | zweiter Bodensatz 10 bis 20; 2 bis 4 Deko, 1 Wahrzeichen, 10 Skin-Teile, 4 Stadion-Teile = 17 bis 19 Teile × 1,3 bis 2,0 = 22 bis 38; 1 Effekt 1 bis 2 | 33 | 60 |
-| Jede weitere Welt komplett | Kern + Vollausbau | 80 | 138 |
+| Jede weitere Welt komplett | Kern + Vollausbau | 85 | 146 |
 | Bruchwelt | 9 Teile × 1,3 bis 2,0; 2 Effekte | 14 | 22 |
 | Horizont-Bild je Welt (Wunsch) | 1 × 25 | 25 | 25 |
 
 | Ausbaustand | unten | oben |
 |---|---:|---:|
-| Pilot (3 Welten, Zeitfahr-Kern) | 184 | 306 |
-| 3 Pilot-Welten voll ausgebaut | 283 | 486 |
-| 6 Welten voll | 523 | 900 |
-| 12 Welten voll (11 + Bruchwelt) | 937 | 1.612 |
+| Pilot (3 Welten, Zeitfahr-Kern) | 199 | 330 |
+| 3 Pilot-Welten voll ausgebaut | 298 | 510 |
+| 6 Welten voll | 553 | 948 |
+| 12 Welten voll (11 + Bruchwelt) | 992 | 1.700 |
 
-**Abgleich mit dem Guthaben (rund 2.700):** Der Iso-Plan rechnet in der Pflicht mit 1.650 bis 2.365. Die Welten **ersetzen** einen Teil davon (Bodensets K1, Höhen-Baukasten K1b, Themen-Baukasten K7, Landschaft K8b und die Stations-Requisiten von Takeshi, Zeitfahren, Spurt, Mini-DM und TDM; zusammen grob 250 bis 450). Netto kommen für sechs volle Welten rund 70 bis 650 dazu. Sechs Welten sind damit bezahlbar, zwölf nur, wenn an anderer Stelle gestrichen wird. Die Stilprobe hat 28 Generationen verbraucht (Konto 2.672). Vor jeder Bestellung gelten die Regeln aus `docs/regeln/pixellab.md` (Kosten schätzen, `/balance` lesen, Stilprobe zuerst, kein POST doppelt).
+**Abgleich mit dem Guthaben (rund 2.700):** Der Iso-Plan rechnet in der Pflicht mit 1.650 bis 2.365. Die Welten **ersetzen** einen Teil davon (Bodensets K1, Höhen-Baukasten K1b, Themen-Baukasten K7, Landschaft K8b und die Stations-Requisiten von Takeshi, Zeitfahren, Spurt, Mini-DM und TDM; zusammen grob 250 bis 450). Netto kommen für sechs volle Welten rund 100 bis 700 dazu. Sechs Welten sind damit bezahlbar, zwölf nur, wenn an anderer Stelle gestrichen wird. Die Stilprobe hat 28 Generationen verbraucht (Konto 2.672). Vor jeder Bestellung gelten die Regeln aus `docs/regeln/pixellab.md` (Kosten schätzen, `/balance` lesen, Stilprobe zuerst, kein POST doppelt).
 
 ## 7. Reihenfolge und was die Wertung berührt
 
@@ -739,7 +764,7 @@ Preise nach Stilprobe und Iso-Konzept 5.1: Requisit 1, Höhen-Block-Teil 1, Bode
 1. **Zwölf Welten so?** Fehlt ein Reich, ist eines zu viel, heißt eines falsch?
 2. **Heimwelten:** Stimmt die Zuordnung der 32 Teams (Abschnitt 2)? Unsicher bin ich bei Dire Legion, Royal Court, Lost Kingdom, Black Panthers, Terrible Teachers und Vicious & Delicious.
 3. **Neigung der Welten:** Darf die Hölle wirklich mehr Mut verlangen und der Himmel mehr Geschick (ehrlicher Vorteil für die Bewohner, über die Saison ausgeglichen), oder soll die Welt reines Kleid sein?
-4. **Pilot:** Orbitalring, Himmelsfeste, Höllenschlund für das Zeitfahren im freigegebenen 300er-Rahmen (Schätzung 184 bis 306)? Soll das Gruftmoor als vierte Welt gleich mit (+47 bis 78)?
+4. **Pilot:** Orbitalring, Himmelsfeste, Höllenschlund für das Zeitfahren im freigegebenen 300er-Rahmen (Schätzung 199 bis 330)? Soll das Gruftmoor als vierte Welt gleich mit (+52 bis 86)?
 5. **Größenkurve:** Passt die Tabelle in 4.7 (10er = 1,8-fach, 2er = halb), und dürfen Riesen an der Standardtür wirklich hängen bleiben (Rahmen einreißen oder Umweg)?
 
 Nebenfrage ohne Eile: Rundfahrt-Takt, drei kurze Etappen mit 4-Sekunden-Startabstand (rund 3:50), oder lieber längere Etappen und dafür zwei statt drei?
