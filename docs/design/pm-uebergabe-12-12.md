@@ -85,6 +85,15 @@ Für die neue PM-Sitzung (Opus). Die alte Sitzung wurde beendet, weil sie zu lan
    - nurBattle-Stempellücke
 6. **Danach laut Bibel-Reihenfolge:** Disziplin-Steckbriefe in 4 Gruppen (Fable) → Umbau Disziplin für Disziplin (Sonnet, 2,5D, Kontaktbogen) → Kommentar-System → Dreck-System → End-Balancing.
 
+## Kommentartexte: wer schreibt sie (Vorschlag an Chris, 12.12.)
+Der missglückte Satz „Überraschung: niemand“ stammte vom PM selbst (Opus) im Agentenauftrag, nicht von Sonnet. Das Problem war die fehlende Sprachprüfung, nicht das Modell. Vorgeschlagener Ablauf:
+1. **Stilprobe durch Fable** (`Modell-Grund: kreatives Schreiben / Konzept`):
+   - Ein Stil-Leitfaden je Figur mit Ton, Wortschatz und Do/Don't, dazu gute und schlechte Beispiele.
+   - Dazu ca. 40 Mustersätze (Gorrak, Vex, Silas, Werbespot) zu typischen Ereignissen.
+2. **Chris bewertet die Muster** (gut, schlecht, warum). Das ergänzt den Leitfaden.
+3. **Sonnet schreibt die Masse** nach Leitfaden und Mustern.
+4. **Sprachprüfung jeder Zeile** gegen den Leitfaden (idiomatisches Deutsch, keine Anglizismen-Übersetzung, Pointe sitzt) durch einen getrennten Prüf-Agenten (Fable oder Opus), dazu Stichproben durch Chris. Erst dann vertonen.
+
 ## Offene Fragen an Chris
 - Go für Steckbriefe, Baukasten und Kern-Konzept?
 - Gorrak-Porträt neu bestellen (1 Generation)?
