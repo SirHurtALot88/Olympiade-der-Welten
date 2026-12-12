@@ -494,3 +494,5 @@ Alles davon.
    - es keine Abstürze gibt und man **per Leertaste durch die ganze Saison** kommt,
    - Transfers über mehrere Saisons funktionieren,
    - **das Spiel sich nicht selbst kaputtbalanciert**, sondern gebalanced bleibt.
+
+- **Klarstellung Spieltagswertung (12.12.):** Die Schlösser vor dem Abpfiff sind okay. Gemeint war: **In der Ansicht „Beide Ligen“ fehlt das Ergebnis** (z. B. 3:0). Dort steht nur S/N und die Punkte. Das Ergebnis soll immer sichtbar sein. → Kleiner Fix für Welle 2.
