@@ -1,0 +1,2708 @@
+[
+ {
+  "slug": "camille",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "97118d31-9fec-4288-822c-d69bd2e5fd9d",
+  "jobs": [
+   "09957c34-8bd4-460e-8bda-b1926ee2fd2c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2880.046,
+  "guthaben_nachher": 2880.046,
+  "diff": 0.0,
+  "zeit": "20:07:45",
+  "action_description": "sneaks forward in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+  "jobs": [
+   "9dd476cd-e8dc-4901-8678-01f374a5116d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:11",
+  "action_description": "saunters forward with a confident swaying stride, hips swaying, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "759aab2c-87c0-4c9a-a8d9-28c8b5857e74",
+  "jobs": [
+   "b92b2971-0cf7-4d0f-a2e1-9530cca0b788"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:17",
+  "action_description": "saunters away from the camera with a confident swaying stride, the wings folded close, the broadsword carried low in one hand, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+  "jobs": [
+   "56b2f196-4d89-4bf6-8c4f-4fc09e66c27e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:23",
+  "action_description": "swaggers forward with a loose confident stride, shoulders rolling, the long hair swaying, the cutlass swinging low in her hand, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "ee1cf3e8-105d-4898-8210-2453c5da908a",
+  "jobs": [
+   "fd9ca6bd-caf8-440b-b7bf-077571cc82a1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:28",
+  "action_description": "swaggers away from the camera with a loose confident stride, the long hair swaying, the cutlass swinging low in her hand, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "95a929a9-aa52-438c-a17b-3de4e332adb6",
+  "jobs": [
+   "a90934fe-27ff-45b5-9e5e-b7b26f94a22d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:34",
+  "action_description": "walks forward in a quick sleek stride, the two chain flasks swinging at her sides, the dark liquid in them bubbling, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "95a929a9-aa52-438c-a17b-3de4e332adb6",
+  "jobs": [
+   "a8adeeee-287f-475e-9176-2c7d1ef7fbc3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:40",
+  "action_description": "walks away from the camera in a quick sleek stride, the two chain flasks swinging at her sides, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "97118d31-9fec-4288-822c-d69bd2e5fd9d",
+  "jobs": [
+   "96c8a88d-4c7b-4a91-bcc2-f9d443f08222"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2879.046,
+  "diff": 0.0,
+  "zeit": "20:09:45",
+  "action_description": "sneaks away from the camera in a low, silent stalking crouch, the black cloak trailing, the bow held ready, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3dc0d7df-b538-4580-9c09-627d0337efb5",
+  "jobs": [
+   "2f0dbc35-e35f-4c2f-b781-1eee63dd43d5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2879.046,
+  "guthaben_nachher": 2878.046,
+  "diff": 1.0,
+  "zeit": "20:09:50",
+  "action_description": "sprints forward in a quick light stride, the red hair and the dark red cape streaming behind her, the skull staff carried close, the flame in her palm flickering, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3dc0d7df-b538-4580-9c09-627d0337efb5",
+  "jobs": [
+   "dcd84627-01e2-4a47-8a4e-9b36946b6794"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2878.046,
+  "guthaben_nachher": 2878.046,
+  "diff": 0.0,
+  "zeit": "20:09:56",
+  "action_description": "sprints away from the camera in a quick light stride, the red hair and the dark red cape streaming, the skull staff carried close, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+  "jobs": [
+   "1c1db800-80ad-4b05-86a6-384c769b285e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2878.046,
+  "guthaben_nachher": 2878.046,
+  "diff": 0.0,
+  "zeit": "20:10:01",
+  "action_description": "scuttles forward on its six thin legs in quick tiny steps, the wings quivering and the antennae bobbing, the teapot steaming beside it, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "f66dd6c2-de94-464b-9c7a-16eafa404a3e",
+  "jobs": [
+   "1aaa37ab-ce58-4761-83a5-befe47992cac"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2878.046,
+  "guthaben_nachher": 2878.046,
+  "diff": 0.0,
+  "zeit": "20:10:07",
+  "action_description": "scuttles away from the camera on its six thin legs in quick tiny steps, the wings quivering, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "3c5471a6-de96-4dba-bea9-8a17049abdd2",
+  "jobs": [
+   "1d1d75a9-d319-43f5-a2ba-8066fd4c6790"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2878.046,
+  "guthaben_nachher": 2869.046,
+  "diff": 9.0,
+  "zeit": "20:10:53",
+  "action_description": "stomps forward with a heavy rolling stride, the lava battle axe swinging low in one hand, the flame crest flickering, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "3c5471a6-de96-4dba-bea9-8a17049abdd2",
+  "jobs": [
+   "6c679b68-0410-4266-8c4a-a656581f41ba"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2869.046,
+  "guthaben_nachher": 2868.046,
+  "diff": 1.0,
+  "zeit": "20:10:58",
+  "action_description": "stomps away from the camera with a heavy rolling stride, the lava battle axe swinging low in one hand, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "039a6019-41a4-4884-89ca-82a24129d27e",
+  "jobs": [
+   "90035ef3-dc3f-4ebf-814d-3ad96620e004"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2868.046,
+  "guthaben_nachher": 2868.046,
+  "diff": 0.0,
+  "zeit": "20:11:04",
+  "action_description": "glides forward in a serene steady stride, the silver sword held point down in front of her, the long robes and cloak swaying, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "039a6019-41a4-4884-89ca-82a24129d27e",
+  "jobs": [
+   "2fac0884-6250-4206-a708-cc575a0c9e47"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2866.046,
+  "guthaben_nachher": 2866.046,
+  "diff": 0.0,
+  "zeit": "20:11:08",
+  "action_description": "glides away from the camera in a serene steady stride, the long cloak swaying, the silver sword held point down, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "c689e593-2714-4176-a11e-88d7a320fc5c",
+  "jobs": [
+   "04af81e7-d741-4104-8c22-cb34a15bfc5f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:13",
+  "action_description": "strides forward with long swift steps like a fast runner, the wings folded close, the sword held low and the feather skirt swaying, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "c689e593-2714-4176-a11e-88d7a320fc5c",
+  "jobs": [
+   "f60ddd8b-d186-4ccd-939e-6c1824702f0d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:20",
+  "action_description": "strides away from the camera with long swift steps like a fast runner, the wings folded close, the sword held low, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+  "jobs": [
+   "65bc49ca-14bf-46e1-bd41-2f30d111d0f4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:25",
+  "action_description": "glides forward with an elegant sashaying stride, the long gown swaying, tossing the red apple lightly in her raised hand, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bf15862a-34bc-48f4-9f45-1268683d0c66",
+  "jobs": [
+   "c6be8969-a31c-4c01-aaff-160a89abeb69"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:31",
+  "action_description": "glides away from the camera with an elegant sashaying stride, the long gown swaying, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "5f8f3463-5652-4ecf-836a-d3107b3a3140",
+  "jobs": [
+   "3112a91c-604e-46b8-b8b3-e029f6235cd1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:36",
+  "action_description": "walks forward with a light cheerful stride, the golden hair bouncing, one hand raised with small glowing golden leaves floating above it, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "5f8f3463-5652-4ecf-836a-d3107b3a3140",
+  "jobs": [
+   "e2c6df66-7b3e-44eb-b134-01144590e252"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2864.046,
+  "diff": 0.0,
+  "zeit": "20:11:41",
+  "action_description": "walks away from the camera with a light cheerful stride, the golden hair bouncing, one hand raised, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+  "jobs": [
+   "8bacd8bf-76ce-4919-bb89-4a8c19b1af7c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2864.046,
+  "guthaben_nachher": 2854.046,
+  "diff": 10.0,
+  "zeit": "20:12:28",
+  "action_description": "runs forward in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, the blue ring of light trailing her left hand, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "755f5eae-c5c1-4569-b9a5-d675f509739c",
+  "jobs": [
+   "236dccf8-4068-44dd-96d9-3da317cd67a9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2853.046,
+  "guthaben_nachher": 2852.046,
+  "diff": 1.0,
+  "zeit": "20:12:32",
+  "action_description": "runs away from the camera in a quick light sprinting stride, leaning into it, the feathered headdress and the mantle bouncing, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "fe896d98-47fb-47f7-9e89-1bfeaab652bf",
+  "jobs": [
+   "b1bfa676-dffe-402e-96e4-43ab00cf0713"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2852.046,
+  "guthaben_nachher": 2852.046,
+  "diff": 0.0,
+  "zeit": "20:12:38",
+  "action_description": "lumbers forward with a heavy hunched stride, the thick arms swinging low, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "fe896d98-47fb-47f7-9e89-1bfeaab652bf",
+  "jobs": [
+   "62033b84-3c1e-48c4-a7c9-171667b557c3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:12:44",
+  "action_description": "lumbers away from the camera with a heavy hunched stride, the thick arms swinging low, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+  "jobs": [
+   "bdb6b301-dc08-4687-9800-2b6e8149bcdd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:12:49",
+  "action_description": "marches forward with a heavy steady stride, the tattered cape swaying, lightning flickering in her left hand, the sword held low, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "cbd1481d-087e-4ffa-bb7f-ae22fca21209",
+  "jobs": [
+   "a10ca7c4-9100-4bed-af1a-dea565321336"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:12:55",
+  "action_description": "marches away from the camera with a heavy steady stride, the tattered cape swaying, the sword held low, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+  "jobs": [
+   "6eec6263-c606-4789-9886-c67323519430"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:13:00",
+  "action_description": "glides forward in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, thin red ribbons trailing close behind her, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "bef778a2-7765-4b7e-b5c3-9aa700ad9a1b",
+  "jobs": [
+   "5eff1c9e-347e-47f3-a1dd-b098a7f6f485"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:13:05",
+  "action_description": "glides away from the camera in slow measured steps with both crimson hands held open, the black veil and the ragged hem swaying, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "38b1f45d-6f68-451b-a592-a617685699c3",
+  "jobs": [
+   "3806c348-865a-4380-830b-e11df46dd3a0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:13:10",
+  "action_description": "walks forward with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, the cyan frost swirl floating at her left hand, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "38b1f45d-6f68-451b-a592-a617685699c3",
+  "jobs": [
+   "dd5e12f5-4caf-4803-8a8e-2e697a9bb73e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:13:15",
+  "action_description": "walks away from the camera with a light graceful stride, the long red hair and the black feather train swaying, the staff carried close, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "7a69179a-2439-4212-b1c2-f7e9291b8146",
+  "jobs": [
+   "b17f91c6-2912-4e99-8f66-2c8b40fc6b31"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2850.046,
+  "guthaben_nachher": 2850.046,
+  "diff": 0.0,
+  "zeit": "20:13:20",
+  "action_description": "walks forward with slow calm steps, the long black cloak trailing, her head bowed under the hood, a few red embers drifting from her fingertips, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "7a69179a-2439-4212-b1c2-f7e9291b8146",
+  "jobs": [
+   "4a2b4851-dda7-4d7d-a23b-2ea127aca8e2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2849.046,
+  "guthaben_nachher": 2847.046,
+  "diff": 2.0,
+  "zeit": "20:13:26",
+  "action_description": "walks away from the camera with slow calm steps, the long black cloak trailing, her hood up, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "walk",
+  "richtung": "south-east",
+  "gid": "994e6b3b-e2de-4b29-a28a-4720a60f748e",
+  "jobs": [
+   "2ff20f19-58a4-487f-b191-e86a90c0befa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2846.046,
+  "guthaben_nachher": 2846.046,
+  "diff": 0.0,
+  "zeit": "20:13:31",
+  "action_description": "walks forward in a slow gliding stride, the long dark coat swaying, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "walk",
+  "richtung": "north-east",
+  "gid": "994e6b3b-e2de-4b29-a28a-4720a60f748e",
+  "jobs": [
+   "140eab17-719b-4e53-a46b-1537a1950f85"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2846.046,
+  "guthaben_nachher": 2845.046,
+  "diff": 1.0,
+  "zeit": "20:13:36",
+  "action_description": "walks away from the camera in a slow gliding stride, the long dark coat swaying, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+  "jobs": [
+   "d1e63ab8-2fa7-46d5-8e3e-d6ec2aed3149"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2844.046,
+  "guthaben_nachher": 2844.046,
+  "diff": 0.0,
+  "zeit": "20:13:41",
+  "action_description": "grips the one single broadsword in both hands, flips it up and slashes it in a fast wide arc in front of her, then follows with a quick lunge, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "b2e64f8e-896f-492b-93b5-e89a7c0d4c4d",
+  "jobs": [
+   "5151f249-3f45-40b0-bb5d-b542b9e3aa1a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2844.046,
+  "guthaben_nachher": 2844.046,
+  "diff": 0.0,
+  "zeit": "20:13:46",
+  "action_description": "grips the one single broadsword in both hands, lifts it high and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, shoulders staying square, the wings flaring only slightly, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "ba37fdb8-8163-4137-85a0-f090e711664a",
+  "jobs": [
+   "e04d8a86-bd58-41dd-9e22-cc7b903cd3c9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2844.046,
+  "guthaben_nachher": 2843.046,
+  "diff": 1.0,
+  "zeit": "20:13:51",
+  "action_description": "spins the one single black cutlass in a fast flourish, slashes it across in a wide arc in front of her and finishes with a quick forward lunge, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "ba37fdb8-8163-4137-85a0-f090e711664a",
+  "jobs": [
+   "6c36bf25-b546-4acd-9eaf-19bac6012ce0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2843.046,
+  "guthaben_nachher": 2832.046,
+  "diff": 11.0,
+  "zeit": "20:14:36",
+  "action_description": "spins the one single black cutlass in a fast flourish, then thrusts it upward in a short stab toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "6eb85dfd-0b4c-47d2-838a-eaa3fc17f322",
+  "jobs": [
+   "9e864b23-04f7-4d17-b888-0ff476071ad3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2832.046,
+  "guthaben_nachher": 2832.046,
+  "diff": 0.0,
+  "zeit": "20:14:41",
+  "action_description": "swings both chains in a fast circle around her so the two glass flasks whirl, then flings them forward and they smash together and burst into a cloud of dark violet bubbles close in front of her, staying in the picture, then reels the chains back and returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "6eb85dfd-0b4c-47d2-838a-eaa3fc17f322",
+  "jobs": [
+   "282aa24a-14ec-4d8b-9d75-dfc8aba12c42"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2832.046,
+  "guthaben_nachher": 2832.046,
+  "diff": 0.0,
+  "zeit": "20:14:46",
+  "action_description": "swings both chains in a fast circle above her head so the two glass flasks whirl, then flings them upward toward an unseen target beyond her at the top of the picture, a cloud of dark violet bubbles bursting above her, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "7fe70c2d-d499-49ce-b7d4-fbadd98b5ac0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:14:51",
+  "action_description": "draws an arrow from her quiver, nocks it, pulls the bowstring back to her masked face aiming at an enemy in front, and releases with a snap of the string, the red eyes flaring, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "162f5d54-259c-4b69-a92a-de83ae5e3b6c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:14:56",
+  "action_description": "draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "c1305dc3-cb28-4e95-931f-61813cce2cf7",
+  "jobs": [
+   "213170ef-d918-427b-9200-58b8c6b963b4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:15:00",
+  "action_description": "slams the butt of the one single skull staff on the ground so the flames on the skull flare up, then thrusts her right palm forward and the small flame bursts into a ring of orange sparks close in front of her, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "c1305dc3-cb28-4e95-931f-61813cce2cf7",
+  "jobs": [
+   "7a8378be-2588-435f-8687-00d84bfd21f9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:15:05",
+  "action_description": "slams the butt of the one single skull staff on the ground so the flames on the skull flare up, then raises her right palm and the small flame bursts into a ring of orange sparks above her toward an unseen target beyond her at the top of the picture, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+  "jobs": [
+   "3b2b130b-687c-42a6-acb9-dcc7c0708a3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:15:11",
+  "action_description": "plants all six legs, spreads its large wings and beats them once, a puff of glittering golden scale dust swirls close around it and flickers bright, dim, bright, then folds the wings and returns to the starting pose. Stays on its legs, the body stays fully visible. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "9bf8ba8c-4d1d-4275-bfa5-a008ef34ca50",
+  "jobs": [
+   "997d0d86-a7d7-4f6f-ad39-1d59f9470c53"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:15:16",
+  "action_description": "plants all six legs, spreads its large wings and beats them once, a puff of glittering golden scale dust swirls upward toward an unseen target beyond it at the top of the picture and flickers bright, dim, bright, then folds the wings and returns to the starting pose. Stays on its legs. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "24000799-321d-4b72-b6c3-42245dc7703a",
+  "jobs": [
+   "21621e84-6913-43d0-9c11-75dd40ce89f8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2830.046,
+  "diff": 0.0,
+  "zeit": "20:15:20",
+  "action_description": "raises the huge lava battle axe overhead in both hands and brings it down in a heavy chopping blow at an enemy in front of him, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "24000799-321d-4b72-b6c3-42245dc7703a",
+  "jobs": [
+   "e204b558-3d56-41fb-89c9-cb749daba64d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2830.046,
+  "guthaben_nachher": 2829.046,
+  "diff": 1.0,
+  "zeit": "20:15:25",
+  "action_description": "raises the huge lava battle axe overhead in both hands and brings it down in a heavy chopping blow at an unseen enemy beyond him at the top of the picture, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "90ab4f60-1fea-47e1-89f6-33446f24a218",
+  "jobs": [
+   "bb48ddbd-4f22-40f8-b387-e09fc304fed9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2829.046,
+  "guthaben_nachher": 2820.046,
+  "diff": 9.0,
+  "zeit": "20:16:11",
+  "action_description": "raises the silver sword in both hands and sweeps it down in a bright arc of golden light at an enemy in front of her, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "90ab4f60-1fea-47e1-89f6-33446f24a218",
+  "jobs": [
+   "86966c95-5836-4694-a8c4-14da6b1c99e4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2820.046,
+  "guthaben_nachher": 2820.046,
+  "diff": 0.0,
+  "zeit": "20:16:15",
+  "action_description": "raises the silver sword in both hands and sweeps it down in a bright arc of golden light at an unseen enemy beyond her at the top of the picture, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "837ce69e-c410-423a-b295-717393fabba4",
+  "jobs": [
+   "efafb8cf-799f-4d8c-bc9c-f6c525a71b98"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2820.046,
+  "guthaben_nachher": 2818.046,
+  "diff": 2.0,
+  "zeit": "20:16:21",
+  "action_description": "plants her feet, lifts the one single black sword with both hands and brings it down in a tight diagonal slash in front of her, a short pale silver streak following the blade, the wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "837ce69e-c410-423a-b295-717393fabba4",
+  "jobs": [
+   "19223dc3-6e12-4833-8827-58ae8a962d3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2818.046,
+  "guthaben_nachher": 2818.046,
+  "diff": 0.0,
+  "zeit": "20:16:26",
+  "action_description": "lifts the one single black sword high with both hands and brings it down in a tight chop toward an unseen target beyond her at the top of the picture, a short pale silver streak following the blade, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "eaac045e-6268-4015-85c4-680ef9c7d372",
+  "jobs": [
+   "46481352-4bed-4532-abff-85b58843c186"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2818.046,
+  "guthaben_nachher": 2818.046,
+  "diff": 0.0,
+  "zeit": "20:16:31",
+  "action_description": "tosses the one single red apple high, snaps her fingers so a ring of dark red sparks pulses outward close around her, and catches the apple again with a sly smile, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "eaac045e-6268-4015-85c4-680ef9c7d372",
+  "jobs": [
+   "c902cfa0-3261-4d80-a3f3-8763926b1d05"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2818.046,
+  "guthaben_nachher": 2818.046,
+  "diff": 0.0,
+  "zeit": "20:16:36",
+  "action_description": "tosses the one single red apple high above her head toward an unseen target beyond her at the top of the picture, snaps her fingers so a ring of dark red sparks pulses close around her, and catches the apple again, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "66a091e6-1cbf-471c-a225-456670f9c9f8",
+  "jobs": [
+   "b4dfdc08-0fd8-4b00-a29f-dbcff995629f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2818.046,
+  "guthaben_nachher": 2818.046,
+  "diff": 0.0,
+  "zeit": "20:16:40",
+  "action_description": "sweeps her raised hand forward and sends a swirl of glowing golden leaves at an enemy in front of her, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "66a091e6-1cbf-471c-a225-456670f9c9f8",
+  "jobs": [
+   "3cf547ea-4bb4-49f0-8b65-aac570e140a8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2818.046,
+  "guthaben_nachher": 2816.046,
+  "diff": 2.0,
+  "zeit": "20:16:45",
+  "action_description": "sweeps her raised hand forward and sends a swirl of glowing golden leaves at an unseen enemy beyond her at the top of the picture, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+  "jobs": [
+   "6b8aefc6-59f5-44cc-baf8-9044af450056"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2816.046,
+  "guthaben_nachher": 2816.046,
+  "diff": 0.0,
+  "zeit": "20:16:50",
+  "action_description": "spins once on one foot, the feathers of her mantle fanning out, and sweeps her left hand in a tight arc so the blue ring of light flares and snaps shut close around her, a few loose feathers drifting down, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "6a3f0994-7df3-47de-89af-9e4e248b9960",
+  "jobs": [
+   "27e6a147-ae1a-4c74-bdc5-093e905c9ab3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2816.046,
+  "guthaben_nachher": 2806.046,
+  "diff": 10.0,
+  "zeit": "20:17:36",
+  "action_description": "raises her left hand high above her head toward an unseen target beyond her at the top of the picture, the blue ring of light flares and snaps shut close around her wrist, the feathers of her mantle fanning out, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "3a668ce1-cfdd-4901-b5ff-84e7dac55a3f",
+  "jobs": [
+   "b7dcb46a-8a7a-4a3f-8238-7ff0344564bc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2806.046,
+  "guthaben_nachher": 2806.046,
+  "diff": 0.0,
+  "zeit": "20:17:41",
+  "action_description": "rears up and smashes both huge clawed fists down onto an enemy in front of him, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "3a668ce1-cfdd-4901-b5ff-84e7dac55a3f",
+  "jobs": [
+   "e07047d8-e0ee-47b0-ab16-503381d87de1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2805.046,
+  "guthaben_nachher": 2805.046,
+  "diff": 0.0,
+  "zeit": "20:17:46",
+  "action_description": "rears up and smashes both huge clawed fists down onto an unseen enemy beyond him at the top of the picture, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+  "jobs": [
+   "2497aeea-d90c-42d7-931d-18eb19b33ebd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2805.046,
+  "guthaben_nachher": 2805.046,
+  "diff": 0.0,
+  "zeit": "20:17:51",
+  "action_description": "plants her feet, lightning arcs from her left hand down along the blade, then she raises the one single great sword with both hands and brings it down in a heavy overhead chop in front of her, a short burst of orange sparks where it lands, then lifts it back and returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "ff8eabad-6f7c-4ac2-ac29-45d03806f7e6",
+  "jobs": [
+   "b291e416-5284-4fd2-9953-7b02aabf6c56"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2805.046,
+  "guthaben_nachher": 2805.046,
+  "diff": 0.0,
+  "zeit": "20:17:56",
+  "action_description": "lightning arcs along the blade, she raises the one single great sword high with both hands and brings it down in a heavy chop toward an unseen target beyond her at the top of the picture, a short burst of orange sparks, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+  "jobs": [
+   "9098f2a3-e612-4a3c-98d1-1122201b2cd3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2805.046,
+  "guthaben_nachher": 2803.046,
+  "diff": 2.0,
+  "zeit": "20:18:01",
+  "action_description": "plants her feet, raises both crimson hands high and thin red ribbons of magic whip out and spiral in a tight ring close around her, then she claps her hands together and the ribbons snap back into her palms, staying in the picture, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "fa6607fc-b1df-4e1a-bf60-3ae7d4395502",
+  "jobs": [
+   "af477130-ac96-45e5-8530-eb46dcd11415"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2803.046,
+  "guthaben_nachher": 2803.046,
+  "diff": 0.0,
+  "zeit": "20:18:06",
+  "action_description": "raises both crimson hands high above her head and thin red ribbons of magic spiral upward close around her, aiming at an unseen target beyond her at the top of the picture, then she claps her hands and the ribbons snap back, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+  "jobs": [
+   "9e6b7da3-3b84-4397-bc22-f87213479981"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2803.046,
+  "guthaben_nachher": 2803.046,
+  "diff": 0.0,
+  "zeit": "20:18:10",
+  "action_description": "spins the one single staff in a quick circle and stabs it forward in a short thrust, a burst of cyan frost shards flares close around the crystal tip while the swirl of frost in her left hand pulses, her wings flaring only slightly and the body staying fully visible, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "10897e97-80fa-4447-a2c1-323f956f2ccf",
+  "jobs": [
+   "b371f5f6-59dc-4898-a783-c6d12dec7d6a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2803.046,
+  "guthaben_nachher": 2803.046,
+  "diff": 0.0,
+  "zeit": "20:18:15",
+  "action_description": "spins the one single staff in a quick circle and thrusts it upward in a short stab toward an unseen target beyond her at the top of the picture, a burst of cyan frost shards flaring around the crystal tip, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "b167e639-3ced-4d58-9e72-0c351a1ab673",
+  "jobs": [
+   "82d4801a-f4cf-468a-b7bc-0f01650c6847"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2802.046,
+  "guthaben_nachher": 2802.046,
+  "diff": 0.0,
+  "zeit": "20:18:20",
+  "action_description": "raises both glowing hands, the ember-red sparks gather between her palms, then she thrusts both palms forward and a burst of glowing red embers flares close in front of her, staying in the picture, her hood staying up, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "b167e639-3ced-4d58-9e72-0c351a1ab673",
+  "jobs": [
+   "12650ec7-3624-4334-90bf-0ca1831627e1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2801.046,
+  "guthaben_nachher": 2801.046,
+  "diff": 0.0,
+  "zeit": "20:18:25",
+  "action_description": "raises both glowing hands above her head so the ember-red sparks gather, then thrusts both palms upward toward an unseen target beyond her at the top of the picture, a burst of red embers flaring above her, hood staying up, shoulders staying square, then returns to the starting pose. No second weapon, no other character anywhere in the picture.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "0021813f-67b3-485a-b80e-8f6aa270f1fe",
+  "jobs": [
+   "dc9e2700-33e3-4c9e-ac29-f7ea1685f5cc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2801.046,
+  "guthaben_nachher": 2800.046,
+  "diff": 1.0,
+  "zeit": "20:18:30",
+  "action_description": "raises one hand, the blue chest emblem flares and a short pulse of blue light shoots toward an enemy in front of her, then returns to the starting pose",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0021813f-67b3-485a-b80e-8f6aa270f1fe",
+  "jobs": [
+   "a6c304af-2bc4-427d-8bd9-34c9459147dd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2800.046,
+  "guthaben_nachher": 2800.046,
+  "diff": 0.0,
+  "zeit": "20:18:35",
+  "action_description": "raises one hand and a short pulse of blue light shoots toward an unseen enemy beyond her at the top of the picture, then returns to the starting pose",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+  "jobs": [
+   "2c28a69f-657a-4843-a97b-cad23982b71b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2800.046,
+  "guthaben_nachher": 2792.046,
+  "diff": 8.0,
+  "zeit": "20:19:20",
+  "action_description": "flinches and arches back, the wings snapping open halfway, a smirk turning into a grimace, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "bdeb968f-f60b-4ff8-8598-a717e554273a",
+  "jobs": [
+   "f9acc789-56de-4d84-8c64-fdcf2153501c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2792.046,
+  "guthaben_nachher": 2789.046,
+  "diff": 3.0,
+  "zeit": "20:19:25",
+  "action_description": "jolts forward away from the camera as if struck in the back, the wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+  "jobs": [
+   "19335e65-4332-4a13-b5c4-993fd937145a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2789.046,
+  "guthaben_nachher": 2788.046,
+  "diff": 1.0,
+  "zeit": "20:19:30",
+  "action_description": "staggers back with a grunt, one hand flying to her ribs, her long hair whipping, then grits her teeth and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "0749cfb5-0a97-4adc-a8f0-269c8aa34413",
+  "jobs": [
+   "41281324-1c4e-44be-93c0-08cb9c3378d6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2788.046,
+  "guthaben_nachher": 2788.046,
+  "diff": 0.0,
+  "zeit": "20:19:34",
+  "action_description": "jolts forward away from the camera as if struck in the back, her long hair whipping, then grits her teeth and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "c7bcef26-a92b-4bca-b50f-4ab86e82e78e",
+  "jobs": [
+   "18e394ef-74a1-4dce-802f-a17244ff49d4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2788.046,
+  "guthaben_nachher": 2788.046,
+  "diff": 0.0,
+  "zeit": "20:19:39",
+  "action_description": "jerks back, the chains swinging wildly and the flasks bubbling over, her bob haircut whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "c7bcef26-a92b-4bca-b50f-4ab86e82e78e",
+  "jobs": [
+   "414e5b75-a321-410f-afc2-030f473ce71a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2788.046,
+  "guthaben_nachher": 2788.046,
+  "diff": 0.0,
+  "zeit": "20:19:44",
+  "action_description": "jolts forward away from the camera as if struck in the back, the chains swinging wildly, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "03e88d23-a868-4b9b-9158-be1191ec2182",
+  "jobs": [
+   "09e9fd3f-76e8-4604-8e05-9eefd57bfba3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2787.046,
+  "guthaben_nachher": 2787.046,
+  "diff": 0.0,
+  "zeit": "20:19:49",
+  "action_description": "flinches from a hit, the black cloak whipping around her, her red eyes flaring, then crouches ready again",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "03e88d23-a868-4b9b-9158-be1191ec2182",
+  "jobs": [
+   "77274830-7863-4548-a288-a87a6d3a8985"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2787.046,
+  "guthaben_nachher": 2787.046,
+  "diff": 0.0,
+  "zeit": "20:19:54",
+  "action_description": "flinches from a hit, the black cloak whipping around her, then crouches ready again",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "65f1b182-f5ae-47e0-b259-e7f80b77b0b2",
+  "jobs": [
+   "16e5adcc-27b9-437f-a8a2-fb4cb346b9d9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2786.046,
+  "guthaben_nachher": 2785.046,
+  "diff": 1.0,
+  "zeit": "20:19:59",
+  "action_description": "recoils with a hiss, the cape whipping and the flames on the skull guttering for a moment, then plants the staff and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "65f1b182-f5ae-47e0-b259-e7f80b77b0b2",
+  "jobs": [
+   "a87f67ef-fe0e-4868-8d07-fcdf75dcdd59"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2785.046,
+  "guthaben_nachher": 2785.046,
+  "diff": 0.0,
+  "zeit": "20:20:04",
+  "action_description": "jolts forward away from the camera as if struck in the back, the cape whipping, then plants the staff and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+  "jobs": [
+   "497d0871-ec9c-4a23-9f28-687731b17154"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2785.046,
+  "guthaben_nachher": 2784.046,
+  "diff": 1.0,
+  "zeit": "20:20:09",
+  "action_description": "flutters backward in a startled hop, the fur puffing up and the antennae flattening, then settles back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "db7033d3-b6c6-4fc1-b525-aea797ea9914",
+  "jobs": [
+   "1fe79523-b5ed-45aa-834a-7a9f2de5ec14"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2783.046,
+  "guthaben_nachher": 2782.046,
+  "diff": 1.0,
+  "zeit": "20:20:14",
+  "action_description": "hops forward away from the camera in a startled flutter, the fur puffing up, then settles back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "8af947c6-5a94-4e8a-83c4-94f2a60f1332",
+  "jobs": [
+   "ed30c8ce-c4a7-420c-9ba4-357ffe096903"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2781.046,
+  "guthaben_nachher": 2781.046,
+  "diff": 0.0,
+  "zeit": "20:20:18",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "8af947c6-5a94-4e8a-83c4-94f2a60f1332",
+  "jobs": [
+   "b73ccf0f-2a51-46fa-a9c1-10887fa252ff"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2781.046,
+  "guthaben_nachher": 2780.046,
+  "diff": 1.0,
+  "zeit": "20:20:23",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "e6e755e6-d67b-4d12-b646-1d68f3177524",
+  "jobs": [
+   "faa9ddfc-3fd0-4f36-b9f4-4ca6f26fa41e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2780.046,
+  "guthaben_nachher": 2780.046,
+  "diff": 0.0,
+  "zeit": "20:20:28",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "e6e755e6-d67b-4d12-b646-1d68f3177524",
+  "jobs": [
+   "411ff28b-035e-4e5f-a008-e103a60463b0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2780.046,
+  "guthaben_nachher": 2779.046,
+  "diff": 1.0,
+  "zeit": "20:20:33",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+  "jobs": [
+   "ea680a0a-dc88-4e28-b0ed-5d324989fc38"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2779.046,
+  "guthaben_nachher": 2779.046,
+  "diff": 0.0,
+  "zeit": "20:20:38",
+  "action_description": "reels back, her black wings snapping open halfway and loose black feathers flying off, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "70c8da10-722a-48e8-8db9-07d1a67b62c7",
+  "jobs": [
+   "da59ee38-d6d1-45b1-a0e8-bde341f1686d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2778.046,
+  "guthaben_nachher": 2778.046,
+  "diff": 0.0,
+  "zeit": "20:20:42",
+  "action_description": "jolts forward away from the camera as if struck in the back, the black wings snapping open halfway, then folds them and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+  "jobs": [
+   "46b7047d-b41c-4b5f-977e-8745b5e36eb3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2778.046,
+  "guthaben_nachher": 2777.046,
+  "diff": 1.0,
+  "zeit": "20:20:47",
+  "action_description": "flinches with a gasp, the wing flaring and the apple nearly slipping, her horns tilting, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "5a6bc114-d792-4170-9f7d-7552b4016b35",
+  "jobs": [
+   "467646df-ef4c-46e5-ae4b-4d12bcbea99b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2777.046,
+  "guthaben_nachher": 2777.046,
+  "diff": 0.0,
+  "zeit": "20:20:52",
+  "action_description": "jolts forward away from the camera as if struck in the back, the wing flaring, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "68b738e3-88d5-475b-adfb-232e0de67ee0",
+  "jobs": [
+   "a40bd1f3-7074-45e8-8cf2-29504039580d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2777.046,
+  "guthaben_nachher": 2777.046,
+  "diff": 0.0,
+  "zeit": "20:20:58",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "68b738e3-88d5-475b-adfb-232e0de67ee0",
+  "jobs": [
+   "97c4fbeb-acb3-4edf-83fe-d170bbe6cd13"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2776.046,
+  "guthaben_nachher": 2776.046,
+  "diff": 0.0,
+  "zeit": "20:21:02",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+  "jobs": [
+   "61489a0d-6b79-4968-a474-ea2ecc8a59ec"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2775.046,
+  "guthaben_nachher": 2773.046,
+  "diff": 2.0,
+  "zeit": "20:21:09",
+  "action_description": "flinches and ducks her head, the feathers of her headdress and mantle ruffling and flying up, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "eea6b82a-2156-4c25-a7c6-4135238fa905",
+  "jobs": [
+   "4f4b00cf-9bd0-4c47-a3c8-fafe0be07c6c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2771.046,
+  "guthaben_nachher": 2771.046,
+  "diff": 0.0,
+  "zeit": "20:21:13",
+  "action_description": "jolts forward away from the camera as if struck in the back, the feathers of her mantle ruffling, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "04b13638-fc69-474d-8873-5e05b3810387",
+  "jobs": [
+   "a0df1625-72d6-4ad9-ba38-a4d42725afdc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2770.046,
+  "guthaben_nachher": 2770.046,
+  "diff": 0.0,
+  "zeit": "20:21:18",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "04b13638-fc69-474d-8873-5e05b3810387",
+  "jobs": [
+   "b5d4b207-747d-4540-841f-392120f9bbd0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2770.046,
+  "guthaben_nachher": 2769.046,
+  "diff": 1.0,
+  "zeit": "20:21:23",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "f7fca1d2-7afc-466b-9036-34af56328d83",
+  "jobs": [
+   "78b05ed6-7784-4002-bebf-624d205afc74"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2768.046,
+  "guthaben_nachher": 2768.046,
+  "diff": 0.0,
+  "zeit": "20:21:28",
+  "action_description": "staggers back, her cape snapping, lightning in her palm flickering wildly for a moment, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "f7fca1d2-7afc-466b-9036-34af56328d83",
+  "jobs": [
+   "96efa785-6092-4dfe-ba64-8bd484c921de"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2767.046,
+  "guthaben_nachher": 2767.046,
+  "diff": 0.0,
+  "zeit": "20:21:32",
+  "action_description": "jolts forward away from the camera as if struck in the back, the cape snapping, then plants the sword and steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+  "jobs": [
+   "94fef909-f48b-4ce2-be2a-579a9d336bc8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2767.046,
+  "guthaben_nachher": 2767.046,
+  "diff": 0.0,
+  "zeit": "20:21:37",
+  "action_description": "hunches forward and sways, the black veil whipping to one side, her glowing red eyes squeezed shut for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "41869ce3-8b02-4d96-bb17-00296ce68c36",
+  "jobs": [
+   "950a0f7e-0301-49e4-9eaa-ec9e10a371ed"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2767.046,
+  "guthaben_nachher": 2767.046,
+  "diff": 0.0,
+  "zeit": "20:21:42",
+  "action_description": "jolts forward away from the camera as if struck in the back, the black veil whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "c852900b-079d-4065-9079-1432094e18d0",
+  "jobs": [
+   "4e54e469-47f4-4ed4-8594-047028a4c0a4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2767.046,
+  "guthaben_nachher": 2766.046,
+  "diff": 1.0,
+  "zeit": "20:21:47",
+  "action_description": "flinches back with a gasp, the feathers of her wings ruffling and the frost swirl scattering for a moment, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "c852900b-079d-4065-9079-1432094e18d0",
+  "jobs": [
+   "c26d797b-f2a3-4391-b7f4-6d003acbaa41"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2763.046,
+  "guthaben_nachher": 2763.046,
+  "diff": 0.0,
+  "zeit": "20:21:52",
+  "action_description": "jolts forward away from the camera as if struck in the back, the feathers of her wings ruffling, then steadies in the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "4bc248b8-c7b4-4138-a32e-ee97d4e42bf7",
+  "jobs": [
+   "124e1ce5-56a4-40ac-81f3-779f559a64d3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2763.046,
+  "guthaben_nachher": 2763.046,
+  "diff": 0.0,
+  "zeit": "20:21:56",
+  "action_description": "flinches and hunches, the black cloak whipping around her, the embers at her fingertips scattering for a moment, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "4bc248b8-c7b4-4138-a32e-ee97d4e42bf7",
+  "jobs": [
+   "5a0e0376-bdeb-41a1-a308-febccd5b9925"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2763.046,
+  "guthaben_nachher": 2761.046,
+  "diff": 2.0,
+  "zeit": "20:22:01",
+  "action_description": "jolts forward away from the camera as if struck in the back, the black cloak whipping, then straightens back into the starting pose. Only the figure moves, the air around it stays empty.",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "e3223a2b-a685-43ae-9d65-12b14a1a2810",
+  "jobs": [
+   "e6efa8da-5193-4d29-9e3d-77ad76f778fa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2760.046,
+  "guthaben_nachher": 2760.046,
+  "diff": 0.0,
+  "zeit": "20:22:06",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "e3223a2b-a685-43ae-9d65-12b14a1a2810",
+  "jobs": [
+   "684175ca-c5c1-471a-9150-e25ab5ee98f3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2760.046,
+  "guthaben_nachher": 2760.046,
+  "diff": 0.0,
+  "zeit": "20:22:11",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+  "jobs": [
+   "fa0d5be8-1ddf-49b1-a694-45e84711e82c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2760.046,
+  "guthaben_nachher": 2760.046,
+  "diff": 0.0,
+  "zeit": "20:22:15",
+  "action_description": "the smirk fades, she sinks to her knees and her wings curl around her body like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "alyssa",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "31cb2906-37bc-4057-84c4-0b2e8de9ec2e",
+  "jobs": [
+   "b873331f-c806-4e96-ab91-3f19a7276466"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2758.046,
+  "guthaben_nachher": 2757.046,
+  "diff": 1.0,
+  "zeit": "20:22:20",
+  "action_description": "she sinks to her knees with her back to the camera and her wings curl around her like a cocoon, her form dissolves into black smoke and glowing red embers rising, only the broadsword stays planted point down in a small pile of ash, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+  "jobs": [
+   "23163ee7-61f9-47bc-8e76-15e0c0eb9f8c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2757.046,
+  "guthaben_nachher": 2757.046,
+  "diff": 0.0,
+  "zeit": "20:22:26",
+  "action_description": "staggers, the cutlass slips from her hand and clatters to the ground, she sinks to her knees, laughs weakly and tips onto her back with her arms spread, a small dark red pool spreading beneath her, lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "amber",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "179431e9-b06c-42f0-8af5-42aa4d4c8a8b",
+  "jobs": [
+   "4d0eeb24-5e07-499f-ade4-df08f47e7bdf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2757.046,
+  "guthaben_nachher": 2757.046,
+  "diff": 0.0,
+  "zeit": "20:22:31",
+  "action_description": "staggers, the cutlass slips from her hand and clatters to the ground, she sinks to her knees and falls forward away from the camera, face down, a small dark red pool spreading beneath her, lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "62cfebc4-c184-4ea1-923b-2c4840aa09df",
+  "jobs": [
+   "731390f5-b844-4ecb-a2de-012bdfefa6da"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2756.046,
+  "guthaben_nachher": 2756.046,
+  "diff": 0.0,
+  "zeit": "20:22:36",
+  "action_description": "the flasks slip from her hands and shatter, she sinks to her knees and her body dissolves into a heap of glistening dark bubbles that pop one by one, only the glossy maroon catsuit and the brass backpack remain lying crumpled and empty, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "bubblegrim",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "62cfebc4-c184-4ea1-923b-2c4840aa09df",
+  "jobs": [
+   "f78aca7f-8292-465b-97f7-8132f9c88775"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2756.046,
+  "guthaben_nachher": 2756.046,
+  "diff": 0.0,
+  "zeit": "20:22:41",
+  "action_description": "the flasks slip from her hands and shatter, she falls forward away from the camera, face down, and her body dissolves into a heap of glistening dark bubbles that pop one by one, only the glossy maroon catsuit and the brass backpack remain lying crumpled and empty, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "76a4bf5c-7547-4de6-aa52-0ff8d68e5bd7",
+  "jobs": [
+   "d0c539cd-3179-4ef3-bf72-d09fc8fc3f94"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2755.046,
+  "guthaben_nachher": 2755.046,
+  "diff": 0.0,
+  "zeit": "20:22:45",
+  "action_description": "is struck by an arrow in the chest: blood runs down her black armor, her glowing red eyes flicker and go dark, she drops the bow, falls to her knees and collapses into her black cloak, a dark pool of blood spreading beneath her, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "camille",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "76a4bf5c-7547-4de6-aa52-0ff8d68e5bd7",
+  "jobs": [
+   "8c8542fe-8820-4725-a7bb-106b522f3f76"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2755.046,
+  "guthaben_nachher": 2748.046,
+  "diff": 7.0,
+  "zeit": "20:23:31",
+  "action_description": "is struck in the back: blood runs down her black cloak, she drops the bow, falls to her knees and collapses forward away from the camera, face down into her black cloak, a dark pool of blood spreading, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "fb6173eb-5ef5-4d70-814e-f92c50f03c6b",
+  "jobs": [
+   "8af6b96d-3642-4dd0-9eb5-b3a2baea9d17"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2747.046,
+  "guthaben_nachher": 2747.046,
+  "diff": 0.0,
+  "zeit": "20:23:36",
+  "action_description": "the flames on the skull and in her palm gutter out, her horns crack, she burns from within, glowing cracks spreading over her armor, she sinks to her knees and crumbles into a smoldering pile of grey ash and cinders, the burnt-out skull staff lying in it, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "devlish",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fb6173eb-5ef5-4d70-814e-f92c50f03c6b",
+  "jobs": [
+   "4313f133-b15e-44a8-b10d-65c899f1b546"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2747.046,
+  "guthaben_nachher": 2745.046,
+  "diff": 2.0,
+  "zeit": "20:23:41",
+  "action_description": "the flames gutter out, she sinks to her knees and falls forward away from the camera, face down, glowing cracks spreading over her back, she crumbles into a smoldering pile of grey ash and cinders, the burnt-out skull staff lying in it, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+  "jobs": [
+   "4d73a06c-0238-4e05-a615-79bfd70bcf01"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2745.046,
+  "guthaben_nachher": 2745.046,
+  "diff": 0.0,
+  "zeit": "20:23:46",
+  "action_description": "flickers like a candle going out, bright, dim, bright, dim, the wings curl up, the fluffy fur loses its color and the body shrivels into a pale grey husk, a last puff of golden dust drifts up, the steam from the teapot stops, lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "flimmera",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "8b362e2f-5737-436d-8cf7-4ed4c078a2fc",
+  "jobs": [
+   "c7d371e8-2b8c-4e6e-b141-c4dbfbbaf13a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2745.046,
+  "guthaben_nachher": 2745.046,
+  "diff": 0.0,
+  "zeit": "20:23:51",
+  "action_description": "flickers like a candle going out, bright, dim, bright, dim, the wings curl up over its back, the fur loses its color and the body shrivels into a pale grey husk, a last puff of golden dust drifts up, lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "5d05d15c-1c96-4f22-b184-004477d40762",
+  "jobs": [
+   "1127b188-9ed4-4753-b7f6-61b3ef2e9df4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2745.046,
+  "guthaben_nachher": 2745.046,
+  "diff": 0.0,
+  "zeit": "20:23:56",
+  "action_description": "is struck down, the axe drops from his hands, he falls to his knees as the orange lava cracks go dark grey and the flame crest dies out, then topples and lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "gram",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "5d05d15c-1c96-4f22-b184-004477d40762",
+  "jobs": [
+   "21d67597-b3f0-4d52-9202-c8071444bd67"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2745.046,
+  "guthaben_nachher": 2745.046,
+  "diff": 0.0,
+  "zeit": "20:24:01",
+  "action_description": "is struck down, the axe drops from his hands, he falls to his knees as the lava cracks go dark grey and the flame crest dies out, then topples forward and lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "17811b26-6184-4153-8ec8-ae6a585d1ca9",
+  "jobs": [
+   "13c5c8c9-ecc7-44b9-bb06-08641a8530b2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2745.046,
+  "guthaben_nachher": 2744.046,
+  "diff": 1.0,
+  "zeit": "20:24:06",
+  "action_description": "drops to her knees, the silver sword slipping from her hands, her golden halo flickers and fades out, she bows her head and sinks gently onto her side, lying still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "inefinna",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "17811b26-6184-4153-8ec8-ae6a585d1ca9",
+  "jobs": [
+   "54f7084b-82cc-4294-b830-3105bc0098fb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2744.046,
+  "guthaben_nachher": 2744.046,
+  "diff": 0.0,
+  "zeit": "20:24:11",
+  "action_description": "drops to her knees, the silver sword slipping from her hands, her golden halo flickers and fades out, she bows her head and sinks gently forward, lying still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "11ab6047-1826-49bd-a550-a3d19fc18412",
+  "jobs": [
+   "b9042d00-1994-4b06-8576-3ca1d4ba2e9c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2744.046,
+  "guthaben_nachher": 2736.046,
+  "diff": 8.0,
+  "zeit": "20:24:56",
+  "action_description": "her red eyes go dark, the sword slips from her hand, her wings go limp and shed their black feathers in a cloud that falls around her, she sinks to her knees and topples sideways, the loose feathers settling over her armor, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "ithuriel",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "11ab6047-1826-49bd-a550-a3d19fc18412",
+  "jobs": [
+   "7c225fa1-85cc-4405-ba55-318157d92f12"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2736.046,
+  "guthaben_nachher": 2732.046,
+  "diff": 4.0,
+  "zeit": "20:25:01",
+  "action_description": "her wings go limp and shed their black feathers in a cloud, the sword slips from her hand, she sinks to her knees and falls forward away from the camera, face down, the loose feathers settling over her back, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "50494266-402e-4f0e-ad7a-2d1c84990562",
+  "jobs": [
+   "9ceb029e-0aba-4d70-8e53-5e8b82dcbc50"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2730.046,
+  "guthaben_nachher": 2730.046,
+  "diff": 0.0,
+  "zeit": "20:25:06",
+  "action_description": "the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she sinks to her knees and collapses into the black gown that settles like a heap of cloth, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lithara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "50494266-402e-4f0e-ad7a-2d1c84990562",
+  "jobs": [
+   "090b1366-9642-412c-b025-60209a866a10"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2730.046,
+  "guthaben_nachher": 2730.046,
+  "diff": 0.0,
+  "zeit": "20:25:11",
+  "action_description": "the apple drops from her hand and rolls away, she clutches her throat as if poisoned, her horns and wing sag, dark fumes rise from her gown, she falls forward away from the camera, face down, the black gown settling over her like a heap of cloth, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "5e13d96f-d1bd-4aa8-b406-d54e7a6e08b6",
+  "jobs": [
+   "695835fd-6680-4800-a455-773b3f89056c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2730.046,
+  "guthaben_nachher": 2730.046,
+  "diff": 0.0,
+  "zeit": "20:25:16",
+  "action_description": "stumbles, the golden leaves around her hand wither and fall, she sinks to her knees and tips onto her side, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "lulu",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "5e13d96f-d1bd-4aa8-b406-d54e7a6e08b6",
+  "jobs": [
+   "396c13d6-12e6-40ab-99ab-e1066524ea43"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2730.046,
+  "guthaben_nachher": 2730.046,
+  "diff": 0.0,
+  "zeit": "20:25:21",
+  "action_description": "stumbles, the golden leaves around her hand wither and fall, she sinks to her knees and tips forward, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+  "jobs": [
+   "89f895d8-09fa-4b3b-9092-b0f739cf7501"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2730.046,
+  "guthaben_nachher": 2730.046,
+  "diff": 0.0,
+  "zeit": "20:25:26",
+  "action_description": "the blue ring of light flickers out and the gem on her headdress goes dark, she sinks to her knees and her headdress and mantle molt in a drift of brown and teal feathers that settles over her body like a blanket, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rahel",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "43544f84-6315-4c4d-b6b0-472bbd15176a",
+  "jobs": [
+   "84c98634-b7a0-4941-b261-94c7151f73f7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2728.046,
+  "guthaben_nachher": 2728.046,
+  "diff": 0.0,
+  "zeit": "20:25:31",
+  "action_description": "the blue light flickers out, she sinks to her knees and falls forward away from the camera, face down, her headdress and mantle molting in a drift of brown and teal feathers that settles over her back, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "757bd914-28d6-47a9-a409-909859a35663",
+  "jobs": [
+   "8fbdd2b9-190f-4882-b3a7-76a43e16a791"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2728.046,
+  "guthaben_nachher": 2728.046,
+  "diff": 0.0,
+  "zeit": "20:25:35",
+  "action_description": "staggers, the stony hide cracks and crumbles into grey dust, he sinks to his knees and slumps forward into a heap of rubble, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "rhyx-tal",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "757bd914-28d6-47a9-a409-909859a35663",
+  "jobs": [
+   "820fcedd-2e24-4424-a0fc-c3734a07e6c8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2728.046,
+  "guthaben_nachher": 2728.046,
+  "diff": 0.0,
+  "zeit": "20:25:41",
+  "action_description": "staggers, the stony hide cracks and crumbles into grey dust, he sinks to his knees and slumps forward away from the camera into a heap of rubble, lying still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+  "jobs": [
+   "b5eb14bf-c2ef-4423-a913-296d0ff05463"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2728.046,
+  "guthaben_nachher": 2720.046,
+  "diff": 8.0,
+  "zeit": "20:26:26",
+  "action_description": "the lightning in her palm gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, the black armor cracks along the seams with thin wisps of smoke, then she topples and the tattered cape settles over her, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "runo",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "4a19e63e-95c9-470c-805f-f92c16c3422f",
+  "jobs": [
+   "893c6e93-c3a8-4947-bd21-0649d1f091bb"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2720.046,
+  "guthaben_nachher": 2720.046,
+  "diff": 0.0,
+  "zeit": "20:26:31",
+  "action_description": "the lightning gutters out and the glow of the sword fades to dull grey, she drops to her knees leaning on the sword, then falls forward away from the camera, face down, the tattered cape settling over her, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+  "jobs": [
+   "7741c366-f162-4772-a19d-0ea97b14bd86"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2719.046,
+  "guthaben_nachher": 2719.046,
+  "diff": 0.0,
+  "zeit": "20:26:36",
+  "action_description": "her glowing red eyes flicker and go dark and the red cross on her chest fades, she sinks to her knees with her crimson hands open, then her body crumbles into pale grey ash and dust from the edges inward, the black veil and the tattered habit settling on the small pile of ash, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "seraphene",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "518258b5-73b6-4a4e-9448-d3ba35ae199f",
+  "jobs": [
+   "26a7f1e7-6c55-45ce-abf4-267a8ac48f7b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:26:40",
+  "action_description": "her red glow flickers out, she sinks to her knees and falls forward away from the camera, face down, her body crumbles into pale grey ash and dust, the black veil settling on the small pile of ash, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+  "jobs": [
+   "8aabaaa0-7807-4217-be31-00398ba01222"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:26:45",
+  "action_description": "the cyan glow of the crystal and the wing tips goes dark, frost creeps up her body from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still",
+  "usage_gen": 2.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "tyriana",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "1ff88af1-22c7-4ce4-a1f5-c721b09b7e81",
+  "jobs": [
+   "b5c2c47c-cde8-4e2c-9ada-76989deaa16d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:26:50",
+  "action_description": "the cyan glow goes dark, frost creeps up her back from the feet, she freezes solid and shatters into glittering pale blue ice shards that fall in a small heap with a few black feathers, the staff lying beside it, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "1c567a56-23b2-4b04-a12a-62b4a2f238ec",
+  "jobs": [
+   "b952513e-dd63-4614-bbc0-542354491a48"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:26:56",
+  "action_description": "the red glow in her fingertips goes out, she lowers her head and her body burns away into drifting glowing embers and grey ash, the empty black cloak with its hood sinking flat to the ground, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "vision",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "1c567a56-23b2-4b04-a12a-62b4a2f238ec",
+  "jobs": [
+   "956ed8f2-35f4-461b-bc4f-efe48d4f456f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:27:01",
+  "action_description": "the red glow in her fingertips goes out, she sinks forward away from the camera and her body burns away into drifting glowing embers and grey ash, the empty black cloak with its hood sinking flat to the ground, lies still",
+  "usage_gen": 1.0,
+  "job_status": "completed"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "70f9548d-f5ae-4c28-b85d-ed41b692b582"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2718.046,
+  "diff": 0.0,
+  "zeit": "20:27:06",
+  "action_description": "staggers, the blue emblem flickers out, she sinks to her knees and topples onto her back, lying still",
+  "usage_gen": 2.0,
+  "job_status": "processing"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "f737dfed-5e4e-45df-87fe-7f2ff4fbe196"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2718.046,
+  "guthaben_nachher": 2717.046,
+  "diff": 1.0,
+  "zeit": "20:27:10",
+  "action_description": "staggers, the blue emblem flickers out, she sinks to her knees and topples forward away from the camera, lying still",
+  "usage_gen": 0,
+  "job_status": "processing"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "nachbestellung": true,
+  "grund": "Drehung zur Kamera in Bildern 5-8 (Gesicht sichtbar)",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "d830694b-165b-45dc-a79e-db04c7b2489d"
+  ],
+  "guthaben_vorher": 2706.046,
+  "guthaben_nachher": 2706.046,
+  "action_description": "seen from behind, back to the camera the whole time, never turns around, face never visible, shoulders staying square: draws an arrow from her quiver, nocks it, pulls the bowstring back aiming at an enemy beyond her at the top of the picture, and releases with a snap of the string, then returns to the starting pose"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation_group_id 0e23a1d6-91c0-4b15-8820-42c1d507b26d already has north-east (saved or still generating). Delete that direction first (DELETE /v2/characters/e237342b-6d80-4c0e-a705-6d1a65397e61/animations?animation_group_id=0e23a1d6-91c0-4b15-8820-42c1d507b26d&direction=<direction>) or omit animation_group_id to create a new animation.\"}",
+  "zeit": "21:05:01"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "fehler": "HTTP 409",
+  "text": "{\"detail\":\"animation_group_id fa2bcc7d-690f-4805-8a91-c562ec204e52 already has north-east (saved or still generating). Delete that direction first (DELETE /v2/characters/027c9d0a-c5dd-45e5-8053-bd22bbc0dfd7/animations?animation_group_id=fa2bcc7d-690f-4805-8a91-c562ec204e52&direction=<direction>) or omit animation_group_id to create a new animation.\"}",
+  "zeit": "21:05:02"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "a70d6d2a-86cb-4adf-b410-2b5ea3d58f3f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2704.046,
+  "guthaben_nachher": 2704.046,
+  "diff": 0.0,
+  "zeit": "21:05:25",
+  "action_description": "draws the black recurve bow and shoots toward the upper right, seen from behind, her back stays toward the viewer the whole time, no turning of the head, the hood and long black hair always facing away, then returns to the starting pose",
+  "ergebnis": "Versuch 1: Profil in Bild 5-10 weiter sichtbar, verworfen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "3bb387a5-0b81-4a0b-9245-e7a6f163b4f9"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2704.046,
+  "guthaben_nachher": 2704.046,
+  "diff": 0.0,
+  "zeit": "21:05:27",
+  "action_description": "staggers, her glowing light goes out, no glow visible from behind, the emblem is hidden on the chest, she sinks to her knees and topples forward away from the camera, lying still",
+  "ergebnis": "Versuch 1: Leuchten am Kopf sichtbar, verworfen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "camille",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "0e23a1d6-91c0-4b15-8820-42c1d507b26d",
+  "jobs": [
+   "b392cc56-ff09-4681-9b4a-14d1e351002d"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2702.046,
+  "guthaben_nachher": 2702.046,
+  "diff": 0.0,
+  "zeit": "21:07:57",
+  "action_description": "stands with her back to the viewer, raises the bow in her right hand toward the upper right, pulls the string, shoots and lowers the bow again, the hooded head always faces away from the viewer, both shoulders stay square to the back view, only the arms move",
+  "ergebnis": "Versuch 2: behoben, uebernommen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ },
+ {
+  "slug": "xelara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "fa2bcc7d-690f-4805-8a91-c562ec204e52",
+  "jobs": [
+   "56fabd43-6a35-492c-819e-fd373c893059"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 2702.046,
+  "guthaben_nachher": 2702.046,
+  "diff": 0.0,
+  "zeit": "21:07:59",
+  "action_description": "staggers, sinks to her knees and topples forward away from the camera, lying still, plain dark coat seen from behind, nothing glows",
+  "ergebnis": "Versuch 2: behoben, uebernommen",
+  "usage_gen": 1.0,
+  "job_status": "completed",
+  "nachbestellung": true,
+  "grund": "Reparatur 12.12. (409: Richtung vorher per DELETE geloescht)"
+ }
+]
