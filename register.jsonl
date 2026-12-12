@@ -40,3 +40,6 @@
 {"typ":"zuordnung","id":"toolu_017aunr55Zqqcdg2yJPGsNU8","t":1797102318728,"agent_id":"ab95990f4dd282c5b"}
 {"typ":"zuordnung","id":"toolu_01AqGGVDc59tB7yaif6Ajizx","t":1797102318768,"agent_id":"a46f9c27824642b53"}
 {"typ":"zuordnung","id":"toolu_01MdfHmHCycgSz4hwPagsqTB","t":1797102318884,"agent_id":"aa0a96dee2883ed3b"}
+{"typ":"ende","id":"toolu_01AqGGVDc59tB7yaif6Ajizx","t":1797102428456,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a46f9c27824642b53","quelle":"SubagentStop","tokens":{"input":16,"output":6846,"cache_read":643178,"cache_creation":40142,"gesamt":47004},"geschaetzt":false}
+{"typ":"ende","id":"toolu_01MdfHmHCycgSz4hwPagsqTB","t":1797102449808,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"ac5bebdc0ea00df29","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_011LhJ1MLtLA2cbs4dgzVspx","t":1797102508332,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a5a4d1a5661e6d11e","quelle":"SubagentStop","tokens":{"input":26,"output":7692,"cache_read":1217515,"cache_creation":54899,"gesamt":62617},"geschaetzt":false}
