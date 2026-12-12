@@ -99,3 +99,7 @@
 {"typ":"start","id":"toolu_01VtKmjRZFkdy2VxD5tcXgkv","t":1797109471777,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"fable","beschreibung":"Iso-Gesamtkonzept aller 20 Disziplinen","bereich":"Iso-Gesamtkonzept","grund":"Gesamtkonzept und Asset-Planung für alle 20 Disziplinen ist Design- und Konzeptarbeit, für die laut Rollenregel Fable vorgesehen ist (Chris hat am 12.12. ausdrücklich Fable dafür verlangt).","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01HbzqWSk1QJmwpfQozsgmDU","t":1797109471854,"agent_id":"a3829e72e416810bb"}
 {"typ":"zuordnung","id":"toolu_01VtKmjRZFkdy2VxD5tcXgkv","t":1797109471863,"agent_id":"a4cafc1b960c95475"}
+{"typ":"start","id":"toolu_019SnESCc838sdPyResBnC7c","t":1797109515005,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Fehlende Figuren in Menschen-Kadern prüfen","bereich":"Fehlende","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_019SnESCc838sdPyResBnC7c","t":1797109515133,"agent_id":"ad172d8010bfc6179"}
+{"typ":"ende","id":"toolu_01VtKmjRZFkdy2VxD5tcXgkv","t":1797109547015,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"aa3b00f1973902210","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"ende","id":"toolu_019SnESCc838sdPyResBnC7c","t":1797109658779,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a1f6eedbf1998ede8","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
