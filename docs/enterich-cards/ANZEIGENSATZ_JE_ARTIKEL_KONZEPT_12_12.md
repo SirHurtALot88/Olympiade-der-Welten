@@ -99,7 +99,7 @@ Dazu gilt immer die Obergrenze, dass die Anzeige höchstens 35 % des DB II vor A
 
 LEC rechnet die Vorschläge und setzt sie, sobald der Schreibweg zu eBay steht (Kampagne mit Satz je Angebot, siehe Kampagnen-Prüfung). Bis dahin stehen sie als Liste zum Übernehmen da.
 
-**Start:** Die erste Runde ist am Montag, 04.01.2027, nach der Auswertung des laufenden 11-%-Tests am 30.12. Bis dahin zeigt der Wochenbericht die Ausgangslage und die Vorschau der ersten Runde, ohne etwas umzustellen.
+**Start (Chris 12.12.2026: „LEC darf bis 15 % setzen … du darfst auch den Test unterbrechen, 1–2 % Marge durch Anzeigen zu gewinnen wäre doch mega“):** Rahmen 2–15 % für alles, was LEC setzt. Der 11-%-Test wird zugunsten des Regelwerks beendet. Die erste Runde ist am **Montag, 14.12.2026**, die erste Bewertung zwei Wochen danach.
 
 ## 4. Testdesign
 
