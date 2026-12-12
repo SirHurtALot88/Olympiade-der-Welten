@@ -83,3 +83,8 @@
 {"typ":"start","id":"toolu_01HGsvHJiTPFhwok8NLBzsB2","t":1797105990907,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","modell":"sonnet","beschreibung":"Alle 3k Namen mit Stimmungen vertonen","bereich":"Alle","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01HGsvHJiTPFhwok8NLBzsB2","t":1797105992310,"agent_id":"a517ba02c6bf86905"}
 {"typ":"ende","id":"toolu_01HGsvHJiTPFhwok8NLBzsB2","t":1797106013650,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a704f77282f61b4b2","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_01YREvFwAbgaRDi4oVbTRZfs","t":1797106333321,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","modell":"sonnet","beschreibung":"LEC: Anzeigensätze automatisch bei eBay setzen","bereich":"LEC","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01YREvFwAbgaRDi4oVbTRZfs","t":1797106342372,"agent_id":"aff964851ddf0d0be"}
+{"typ":"ende","id":"toolu_01YREvFwAbgaRDi4oVbTRZfs","t":1797106353904,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","agent_id":"a32fc009d6233aa7e","quelle":"SubagentStop","tokens":null,"geschaetzt":true}
+{"typ":"start","id":"toolu_011fqEBYCwoUhnhSJfuagk2a","t":1797107609215,"session_id":"8483f8e7-9c85-5140-a19f-96cc11218d35","modell":"sonnet","beschreibung":"LEC: Anzeigen Mehrkosten/Ersparnis je Artikel","bereich":"LEC","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_011fqEBYCwoUhnhSJfuagk2a","t":1797107617857,"agent_id":"ac32498266a9e72fc"}
