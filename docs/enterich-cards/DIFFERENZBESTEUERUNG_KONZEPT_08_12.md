@@ -36,6 +36,19 @@ Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, H
 
 [offen] Ist diese Schätzung für den Altbestand ausreichend belegt? Die Stichtagsliste wird als Nachweis aufbewahrt.
 
+### 2a. Sonderfall: neue Artikel, aber privat gekauft (Chris 09.12.2026)
+
+Chris hat Karten von privat gekauft, die in LEC **neue Artikel** werden (Anlage im Lauf der Woche ab 09.12.). Sie gehören in den Topf **§ 25a**, obwohl sie neu eingestellt werden:
+
+- 3 × „Reichris Darkness“
+- 3 × „Reichris Savage Storms“
+- 3 × „Reichris Hollows“
+- „Tiefäugiger Weißer Drache“ / „der blaue Abgrund“
+
+(Namen so, wie Chris sie diktiert hat; beim Anlegen die genauen Artikelnamen in LEC nachtragen.)
+
+**Falle:** Am Stichtag haben diese Artikel 0 Verkäufe und kämen nach der Regel „0 Verkäufe = Display-Ware“ in Topf 19, und Stichtag-Lose sind bisher nicht umstellbar. Vor dem Stichtag muss es deshalb eine Vormerkung „privat gekauft“ je Artikel geben (oder ein umstellbares Stichtag-Los), die den Stichtag auf § 25a setzt. Erinnerungen: 28.12.2026 (vorbereiten und prüfen), 01.01.2027 (nach der Umstellung kontrollieren).
+
 ## 3. Verkauf: Reihenfolge und Steuerart je Bestellung
 
 - **Abgang:** Zuerst Topf 19, innerhalb eines Topfes das älteste Los zuerst.

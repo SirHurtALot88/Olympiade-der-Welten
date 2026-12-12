@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { topfFuerZugang, type Topf } from "./lots";
-import { loadStichtagStand, STICHTAG_AM } from "./lotsDb";
+import { loadPrivatGekauft, loadStichtagStand, STICHTAG_AM } from "./lotsDb";
 
 /**
  * Bestandszugänge ab 01.01.2027 als Lose (Regeln von Chris, 08.12.2026):
@@ -14,6 +14,8 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
   let neu = 0;
   let nachkauf = 0;
 
+  // Vorgemerkt „von privat gekauft“: neue Artikel kommen dann in § 25a statt 19 (Chris 09.12.).
+  const privat = await loadPrivatGekauft(prisma);
   // 1. Einkäufe seit dem Stichtag, die noch kein Los haben.
   const purchases = await prisma.purchase.findMany({ where: { date: { gte: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { id: true, articleId: true, qty: true, unitEk: true, date: true, article: { select: { createdAt: true } } } });
   if (purchases.length > 0) {
@@ -21,7 +23,7 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
     for (const p of purchases) {
       if (used.has(p.id) || p.qty <= 0) continue;
       const hasLots = (await prisma.stockLot.count({ where: { articleId: p.articleId } })) > 0;
-      const z = topfFuerZugang({ neuerArtikel: !hasLots && p.article.createdAt >= STICHTAG_AM });
+      const z = topfFuerZugang({ neuerArtikel: !hasLots && p.article.createdAt >= STICHTAG_AM, privat: privat.has(p.articleId) });
       await prisma.stockLot.create({ data: { articleId: p.articleId, topf: z.topf, menge: p.qty, rest: p.qty, ekBrutto: p.unitEk > 0 ? p.unitEk : null, herkunft: z.herkunft, purchaseId: p.id, am: p.date } });
       if (z.herkunft === "neu") neu++;
       else nachkauf++;
@@ -31,8 +33,10 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
   // 2. Neu eingelesene Artikel mit Bestand, aber ohne Los (ihr erster Bestand ist kein Einkauf im Abgleich).
   const fresh = await prisma.article.findMany({ where: { createdAt: { gte: STICHTAG_AM }, stock: { gt: 0 }, stockLots: { none: {} } }, select: { id: true, stock: true, currentEk: true, createdAt: true } });
   for (const a of fresh) {
-    await prisma.stockLot.create({ data: { articleId: a.id, topf: "19", menge: a.stock, rest: a.stock, ekBrutto: a.currentEk, herkunft: "neu", am: a.createdAt } });
-    neu++;
+    const z = topfFuerZugang({ neuerArtikel: true, privat: privat.has(a.id) });
+    await prisma.stockLot.create({ data: { articleId: a.id, topf: z.topf, menge: a.stock, rest: a.stock, ekBrutto: a.currentEk, herkunft: z.herkunft, am: a.createdAt } });
+    if (z.herkunft === "neu") neu++;
+    else nachkauf++;
   }
   return { neu, nachkauf };
 }

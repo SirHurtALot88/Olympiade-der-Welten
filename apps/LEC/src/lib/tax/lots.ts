@@ -26,16 +26,19 @@ export const vatModeLabel = (m: number | null | undefined): string =>
 /** Sets, die vor diesem Tag erschienen sind, gelten als ältere Editionen (Sammlung): drei Jahre vor dem 01.01.2027. */
 export const SAMMLUNG_VOR = "2024-01-01";
 
-export type StichtagGrund = "display" | "sammlung" | "set_unbekannt" | "nachkauf";
+export type StichtagGrund = "display" | "sammlung" | "set_unbekannt" | "nachkauf" | "privat";
 export const STICHTAG_GRUND: Record<StichtagGrund, string> = {
   display: "0 Verkäufe (Display-Ware)",
   sammlung: "ältere Edition (Sammlung)",
   set_unbekannt: "Set unbekannt",
   nachkauf: "Nachkauf von privat",
+  privat: "von privat gekauft (vorgemerkt)",
 };
 
 /** Topf am Stichtag 31.12.2026 mit Grund. `setDatum` = Erscheinungsdatum des Sets (JJJJ-MM-TT), null = unbekannt. */
-export function stichtagTopf(soldEver: number, setDatum: string | null = "2099-01-01"): { topf: Topf; grund: StichtagGrund } {
+export function stichtagTopf(soldEver: number, setDatum: string | null = "2099-01-01", privat = false): { topf: Topf; grund: StichtagGrund } {
+  // Vorgemerkt „von privat gekauft“ (Chris 09.12.): auch ein neuer Artikel ohne Verkauf ist dann keine Display-Ware.
+  if (privat) return { topf: "25a", grund: "privat" };
   if (soldEver <= 0) return { topf: "19", grund: "display" };
   if (setDatum === null) return { topf: "19", grund: "set_unbekannt" };
   if (setDatum < SAMMLUNG_VOR) return { topf: "19", grund: "sammlung" };
@@ -43,7 +46,8 @@ export function stichtagTopf(soldEver: number, setDatum: string | null = "2099-0
 }
 
 /** Topf eines Bestandszugangs ab 01.01.2027. */
-export function topfFuerZugang(z: { neuerArtikel: boolean; ausdruecklich19?: boolean }): { topf: Topf; herkunft: Herkunft } {
+export function topfFuerZugang(z: { neuerArtikel: boolean; ausdruecklich19?: boolean; privat?: boolean }): { topf: Topf; herkunft: Herkunft } {
+  if (z.neuerArtikel && z.privat) return { topf: "25a", herkunft: "hand" };
   if (z.neuerArtikel) return { topf: "19", herkunft: "neu" };
   if (z.ausdruecklich19) return { topf: "19", herkunft: "nachkauf_19" };
   return { topf: "25a", herkunft: "nachkauf" };
@@ -57,6 +61,8 @@ export interface StichtagArtikel {
   ek: number | null;
   /** Erscheinungsdatum des Sets; null = unbekannt; fehlt = nicht geprüft (gilt als neu). */
   setDatum?: string | null;
+  /** Vorgemerkt „von privat gekauft“ (Topf § 25a, auch ohne Verkauf). */
+  privat?: boolean;
 }
 
 export interface StichtagZeile extends StichtagArtikel {
@@ -74,11 +80,11 @@ export interface StichtagPlan {
 /** Einteilung des Bestands am Stichtag (nur Artikel mit Bestand). */
 export function planStichtag(articles: StichtagArtikel[]): StichtagPlan {
   const summe: StichtagPlan["summe"] = { "19": { artikel: 0, stueck: 0, ekWert: 0 }, "25a": { artikel: 0, stueck: 0, ekWert: 0 } };
-  const gruende: StichtagPlan["gruende"] = { display: 0, sammlung: 0, set_unbekannt: 0, nachkauf: 0 };
+  const gruende: StichtagPlan["gruende"] = { display: 0, sammlung: 0, set_unbekannt: 0, nachkauf: 0, privat: 0 };
   const rows: StichtagZeile[] = [];
   for (const a of articles) {
     if (a.stock <= 0) continue;
-    const { topf, grund } = stichtagTopf(a.soldEver, a.setDatum === undefined ? "2099-01-01" : a.setDatum);
+    const { topf, grund } = stichtagTopf(a.soldEver, a.setDatum === undefined ? "2099-01-01" : a.setDatum, a.privat === true);
     gruende[grund]++;
     rows.push({ ...a, topf, grund });
     summe[topf].artikel++;

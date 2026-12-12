@@ -11,6 +11,7 @@ import { classifyStockLog } from "@/lib/dashboard/stockMoves";
 import { boardVk, cardmarketDirektLink, cardmarketHint, cardmarketLink, cleanTitle, ebayLinks } from "@/lib/dashboard/board";
 import { CopyCode } from "./CopyCode";
 import { EbayPreisSetzen } from "./EbayPreisSetzen";
+import { PrivatGekauftSchalter } from "./PrivatGekauftSchalter";
 import { NachkaufHinweis } from "@/components/orders/NachkaufHinweis";
 import { rowPriceStep } from "@/lib/dashboard/rowPriceStep";
 import { stepLine } from "@/lib/pricing/priceStep";
@@ -627,6 +628,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
     )}
     {ovMeldung && <div className="bd-kurz-why" role="status" style={{ gridColumn: "1 / -1" }}>{ovMeldung}</div>}
             <div className="bd-kurz-kv"><span>Dein EK</span><b>{row.neverBought ? "noch nie eingekauft" : row.ekMissing ? "fehlt" : eur(row.currentEk)}</b></div>
+            <PrivatGekauftSchalter articleId={row.articleId} />
             <div className="bd-kurz-kv" title="Darunter bleibt nach eBay-Gebühr, Porto, Verpackung und Einkauf nichts übrig (ohne Fixkosten).">
               <span>Niedrigster Preis ohne Verlust</span>
               <b>{row.today?.breakEvenVk != null ? eur(Math.ceil(row.today.breakEvenVk * 100) / 100) : "—"}</b>

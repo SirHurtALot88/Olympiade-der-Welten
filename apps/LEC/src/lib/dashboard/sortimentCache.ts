@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import type { BandPoint } from "@/components/sortiment/PreisUeberblick";
+import { revalidatePath } from "next/cache";
 import { dbSignature } from "../db/signature";
 import { computeMarketTargetRange } from "../pricing/costEngine";
 import type { CostSettingsValues } from "../pricing/costSettings";
@@ -43,23 +44,66 @@ export async function computeSortimentData(prisma: PrismaClient): Promise<Sortim
   return { aggregates, costSettings, rows, imageVersions, band };
 }
 
-/** Zwischenspeicher mit austauschbarer Rechnung, Kennzeichen und Uhr (für Tests). */
-export function createSortimentCache(compute: () => Promise<SortimentData>, signature: () => string, now: () => number = Date.now, maxAgeMs = MAX_AGE_MS) {
-  let entry: { sig: string; at: number; promise: Promise<SortimentData> } | null = null;
+/**
+ * Zwischenspeicher mit austauschbarer Rechnung, Kennzeichen und Uhr (für Tests).
+ *
+ * `staleMs` > 0 (Chris 09.12.: „die Heute-Seite reagiert sehr langsam“): Hat sich nur durch einen Hintergrund-Abruf etwas geändert
+ * (Bestellungen alle 10 Minuten, Steuer-Takt, Marktwerte), liefert der Speicher sofort den bisherigen Stand und rechnet im Hintergrund neu,
+ * höchstens `staleMs` alt. Nach einer Änderung durch den Benutzer (`veraltet()`, z. B. Preis gesetzt, Marktwert von Hand) wird dagegen
+ * immer frisch gerechnet, damit die Änderung sofort zu sehen ist.
+ */
+export function createSortimentCache(compute: () => Promise<SortimentData>, signature: () => string, now: () => number = Date.now, maxAgeMs = MAX_AGE_MS, staleMs = 0) {
+  let entry: { sig: string; at: number; promise: Promise<SortimentData>; fertig: boolean } | null = null;
+  let benutzerAenderung = false;
+  let hintergrund: Promise<unknown> | null = null;
+  let generation = 0;
+
+  function frisch(sig: string, t: number): Promise<SortimentData> {
+    const gen = ++generation;
+    const promise = compute();
+    const mine = { sig, at: t, promise, fertig: false };
+    entry = mine;
+    promise.then(
+      () => {
+        mine.fertig = true;
+      },
+      () => {
+        // Ein Fehler wird nicht aufgehoben, sonst bliebe die Seite bis zum Ablauf kaputt.
+        if (entry === mine && generation === gen) entry = null;
+      },
+    );
+    return promise;
+  }
+
   return {
     get(): Promise<SortimentData> {
       // Das Kennzeichen wird VOR dem Laden genommen: wird währenddessen geschrieben, passt es beim nächsten Aufruf nicht mehr.
       const sig = signature();
       const t = now();
       if (entry && entry.sig === sig && t - entry.at < maxAgeMs) return entry.promise;
-      const promise = compute();
-      const mine = { sig, at: t, promise };
-      entry = mine;
-      // Ein Fehler wird nicht aufgehoben, sonst bliebe die Seite bis zum Ablauf kaputt.
-      promise.catch(() => {
-        if (entry === mine) entry = null;
-      });
-      return promise;
+      const alt = entry;
+      if (staleMs > 0 && alt && alt.fertig && !benutzerAenderung && t - alt.at < staleMs) {
+        if (!hintergrund) {
+          const gen = ++generation;
+          const promise = compute();
+          hintergrund = promise
+            .then((d) => {
+              // Nur übernehmen, wenn inzwischen nicht frisch gerechnet wurde (z. B. nach einer Benutzer-Änderung).
+              if (generation === gen) entry = { sig, at: t, promise: Promise.resolve(d), fertig: true };
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              hintergrund = null;
+            });
+        }
+        return alt.promise;
+      }
+      benutzerAenderung = false;
+      return frisch(sig, t);
+    },
+    /** Nach einer Änderung durch den Benutzer: der nächste Aufruf rechnet frisch (nicht den alten Stand zeigen). */
+    veraltet() {
+      benutzerAenderung = true;
     },
     clear() {
       entry = null;
@@ -73,6 +117,23 @@ declare global {
 
 /** Sortiment-Daten für Sortiment und Bestellungen, gemeinsam zwischengespeichert. */
 export function loadSortimentCached(prisma: PrismaClient): Promise<SortimentData> {
-  globalThis.__lecSortimentCache ??= createSortimentCache(() => computeSortimentData(prisma), () => dbSignature());
+  globalThis.__lecSortimentCache ??= createSortimentCache(() => computeSortimentData(prisma), () => dbSignature(), Date.now, MAX_AGE_MS, SORTIMENT_HOECHSTENS_ALT_MS);
   return globalThis.__lecSortimentCache.get();
+}
+
+/** So alt darf der Stand höchstens sein, den Seiten nach einer Hintergrund-Änderung sofort zeigen (während neu gerechnet wird). */
+export const SORTIMENT_HOECHSTENS_ALT_MS = 15 * 60_000;
+
+/** Nach einer Benutzer-Änderung aufrufen: die nächste Seite rechnet frisch. */
+export function sortimentVeraltet(): void {
+  globalThis.__lecSortimentCache?.veraltet();
+}
+
+/**
+ * Ersatz für `revalidatePath` in den Schreib-Routen: markiert den Sortiment-Speicher als veraltet und lässt Next die Seite neu rendern.
+ * So sieht der Benutzer seine eigene Änderung sofort, während Hintergrund-Änderungen den alten Stand zeigen dürfen.
+ */
+export function revalidiere(pfad: string, typ?: "layout" | "page"): void {
+  sortimentVeraltet();
+  revalidatePath(pfad, typ);
 }

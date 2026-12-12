@@ -24,20 +24,40 @@ export const dynamic = "force-dynamic";
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 const WOCHENTAG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
-export default async function Page() {
-  const now = new Date();
-  const today = dayKey(now.toISOString());
-  const doneMap = await loadMorningDone(prisma, today).catch(() => ({}));
+/** Lädt alles für die Seite und misst die Teile (Chris 09.12.: „die Heute-Seite reagiert sehr langsam“; Zeiten stehen klein unten). */
+async function ladeHeute(now: Date, today: string) {
+  const zeiten: [string, number][] = [];
+  const t0 = Date.now();
+  const mess = async <T,>(name: string, p: Promise<T>): Promise<T> => {
+    const s = Date.now();
+    try {
+      return await p;
+    } finally {
+      zeiten.push([name, Date.now() - s]);
+    }
+  };
+  const doneMap = await mess("Häkchen", loadMorningDone(prisma, today).catch(() => ({})));
   const [settings, last, live, calendar, markt] = await Promise.all([
     loadMorningSettings(prisma),
     loadLastReport(prisma),
-    liveMorningReport(prisma, now).catch(() => null),
+    mess("Bericht", liveMorningReport(prisma, now).catch(() => null)),
     loadMorningCalendar(prisma).catch(() => []),
-    loadHeuteMarkt(prisma, now, doneMap).catch((e) => {
-      console.error("[heute] Marktliste:", e);
-      return null;
-    }),
+    mess(
+      "Marktliste",
+      loadHeuteMarkt(prisma, now, doneMap).catch((e) => {
+        console.error("[heute] Marktliste:", e);
+        return null;
+      }),
+    ),
   ]);
+  return { doneMap, settings, last, live, calendar, markt, zeiten, gesamtMs: Date.now() - t0 };
+}
+
+export default async function Page() {
+  const now = new Date();
+  const today = dayKey(now.toISOString());
+  const { doneMap, settings, last, live, calendar, markt, zeiten, gesamtMs } = await ladeHeute(now, today);
+  if (gesamtMs > 1500) console.log(`[heute] ${gesamtMs} ms (${zeiten.map(([n, ms]) => `${n} ${ms}`).join(", ")})`);
   const done: DoneItem[] = Object.entries(doneMap)
     .filter(([, d]) => d.day >= new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10))
     .map(([key, d]) => ({ key, ...d }))
@@ -108,6 +128,9 @@ export default async function Page() {
         </div>
       </div>
       </HeuteArtikelDrawer>
+      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>
+        Seite berechnet in {(gesamtMs / 1000).toFixed(1).replace(".", ",")} s ({zeiten.map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1).replace(".", ",")} s`).join(" · ")})
+      </p>
     </AppShell>
   );
 }

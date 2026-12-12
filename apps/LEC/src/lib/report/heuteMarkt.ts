@@ -15,7 +15,9 @@ import { loadMwVerlaufDaten, type MwAenderung, type MwEkAngaben, type MwTag } fr
 import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
 import { loadRennerArticles } from "./load";
 import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
-import { cardmarketLink, cleanTitle } from "../dashboard/board";
+import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
+import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
+import { rarityFromTitle } from "../market/rarity";
 
 /** Was die Zeilen aus dem Sortiment brauchen. */
 export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
@@ -48,9 +50,12 @@ export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined
   return null;
 };
 
-function safeCm(row: HeuteRow): string | null {
+/** Cardmarket-Link wie im Drawer (Chris 11.12.: „die CM-Links laufen heute oft ins Leere“): Direktlink auf die Seltenheit, wo bekannt, sonst die Suche. */
+export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName">): string | null {
   try {
-    return cardmarketLink(row, cleanTitle(row.nameRaw).pack);
+    const pack = cleanTitle(row.nameRaw).pack;
+    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw));
+    return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
   } catch {
     return null;
   }
