@@ -150,7 +150,7 @@ Nach dem Okay:
 
 Statt alle Angebote einheitlich mit 9 % in die LEC-Kampagne zu legen, bekommt jeder Artikel **ohne Verlauf** einmalig einen Startsatz nach seiner Stufe:
 Selbstläufer 5 %, Läufer 7 %, normal 9 %, schwach 12 %, Ladenhüter 15 %, jeweils in seine Zielspanne und unter die DB-Obergrenze (35 % des DB II) gedrückt.
-Schwach/Ladenhüter, deren Marge das nicht trägt (oder EK fehlt): höchstens 9 %. Ohne Traffic-Zahlen von eBay: 9 %.
+Schwach/Ladenhüter, deren Marge die Spanne nicht trägt: bis an die DB-Obergrenze; ohne EK unterer Rand der Spanne (10 bzw. 13 %). Ohne Traffic-Zahlen von eBay: 9 %.
 
 - Gebucht als Runde `runde-2026-12-12` (`lib/ads/startsaetze.ts`, Route `/api/ads/rates` Aktion `startsaetze`, `trocken: true` = nur Plan).
   `prevRate` ist der Satz, den das Angebot vorher bei eBay hatte (meist 11 % dynamisch aus „Kampagne für Alle“).

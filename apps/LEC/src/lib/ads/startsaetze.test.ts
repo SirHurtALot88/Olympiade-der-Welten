@@ -40,12 +40,14 @@ describe("Startsätze je Stufe", () => {
     expect(plan1(art({ organicSold: 1, adSold: 9 }))[0].satz).toBe(9);
   });
 
-  it("Ladenhüter mit tragender Marge 15 %, ohne Marge höchstens 9 %", () => {
+  it("Ladenhüter mit tragender Marge 15 %, sonst bis an die DB-Obergrenze, ohne EK unterer Rand (13 %)", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
     expect(plan1(art(lh))[0].satz).toBe(15);
-    expect(plan1(art({ ...lh, dbBeforeAds: null }))[0].satz).toBe(9);
-    // Obergrenze 35 % des DB: 0,35 × 4 / 20 = 7 % → trägt die 13 nicht → höchstens 9 und unter der Obergrenze.
+    expect(plan1(art({ ...lh, dbBeforeAds: null }))[0].satz).toBe(13);
+    // Obergrenze 35 % des DB: 0,35 × 4 / 20 = 7 %.
     expect(plan1(art({ ...lh, dbBeforeAds: 4 }))[0].satz).toBe(7);
+    // 0,35 × 6,3 / 20 = 11,0 % → 11 (trägt die 13 nicht, aber mehr als 9).
+    expect(plan1(art({ ...lh, dbBeforeAds: 6.3 }))[0].satz).toBe(11);
   });
 
   it("Obergrenze drückt auch Selbstläufer (DB klein)", () => {
