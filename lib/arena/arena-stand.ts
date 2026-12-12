@@ -5,6 +5,7 @@
  * Lesen darf jeder Rechenweg, SCHREIBEN nur der Server: die Buchung beim Spieltagsabschluss (`bucheSpieltagFinanzen`), der Ausbau und
  * die Dauerkarten-Wahl (`/api/arena`, KI-Lauf). Der Stand wirkt nur auf Geld und Fans, nie auf die Wertung.
  */
+import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -423,7 +424,8 @@ function derbyMatrix(gameState: GameState): Map<string, number> {
 export function dauerkartenFuer(gameState: GameState, teamId: string, stufe: DauerkartenStufe, standard = false) {
   const stand = holeArenaStand(gameState, teamId);
   const heim = heimspieleDerSaison(gameState, teamId);
-  const geld = dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim);
+  // LIGA-FAKTOR (07.12.): auch das Dauerkarten-Geld traegt den Faktor der Saison.
+  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim) * einnahmenFaktorFuer(gameState, "arena"));
   return {
     seasonId: seasonIdVon(gameState),
     stufe,
@@ -531,6 +533,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         sponsorStufe: sponsor.get(teamId) ?? 0.5,
         tabellenAnteil: tabelle,
         dauer: dauer?.plaetze,
+        faktor: einnahmenFaktorFuer(gameState, "arena"),
       });
       kasse = r.tickets;
       heimspiel = {

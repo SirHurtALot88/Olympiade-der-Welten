@@ -111,7 +111,14 @@ export default function FoundationPrizeFinanceHost({
   prizePanelBaseProps,
 }: FoundationPrizeFinanceHostProps) {
   if (prizeFinanceTab === "sponsors") {
-    return <FoundationSponsorsPanel {...sponsorsPanelProps} prizeFinanceTab={prizeFinanceTab} />;
+    return (
+      <FoundationSponsorsPanel
+        {...sponsorsPanelProps}
+        prizeFinanceTab={prizeFinanceTab}
+        // STERNE (07.12.): die Links „So nimmst du Einfluss“ oeffnen die Ansicht der Icon-Schiene.
+        onOeffne={(ansicht) => prizePanelBaseProps.setFoundationView(ansicht, prizePanelBaseProps.setActiveView)}
+      />
+    );
   }
 
   return <FoundationPrizeV2HostInner {...prizePanelBaseProps} />;

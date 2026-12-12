@@ -72,6 +72,7 @@ export function berechneVergabe(gameState: GameState, m: LeadersModell): Vergabe
     if (medaillenSummen(m, d.id).einsaetze === 0) continue;
     for (const liga of [1, 2] as const) {
       for (const p of medaillenPlaetze(medaillenTabelle(m, d.id, liga), LEADERS_PRAEMIE[liga])) {
+        // Medaillen tragen KEINEN Liga-Faktor (Chris 07.12.: „Medaillen geben immer den gleichen wert und sind konstant!“).
         const geld = rund2(p.praemie);
         medaillen.push({ disziplinId: d.id, liga, teamId: p.teamId, platz: p.platz, geteilt: p.geteilt, geld, wert: Math.round(p.wert * 10) / 10 });
         gutschrift(p.teamId, "medaillen", geld);

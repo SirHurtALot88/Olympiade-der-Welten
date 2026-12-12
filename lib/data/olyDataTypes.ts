@@ -4,7 +4,7 @@ import type { MedaillenRegelStempel, MedaillenVergabe } from "@/lib/medaillen/me
 import type { ErinnerungsFoto } from "@/lib/feier/feier-typen";
 import type { FeierRegelStempel } from "@/lib/feier/feier-regel";
 import type { AwardsRegelStempel, AwardsVergabe } from "@/lib/awards/awards-typen";
-import type { SponsorRegelStempel, SponsorTopfVertrag } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorRegelStempel, SponsorSterneProfil, SponsorTopfVertrag } from "@/lib/sponsors/sponsor-topf-typen";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { SeasonGuvPosten } from "@/lib/finance/season-end-guv";
 import type { LeagueTier } from "@/lib/season/league-split";
@@ -1906,6 +1906,8 @@ export type SponsorOffer = {
   sponsorV3?: SponsorV3ContractTermsRecord;
   /** LEGACY, nur noch gelesen: V2-Konditionen aus Spielstaenden von vor dem V3-Umbau. */
   sponsorV2?: SponsorLegacyV2TermsRecord;
+  /** SPONSOREN MIT STERNEN (07.12., lib/sponsors/sponsor-sterne-angebote.ts): Profil der Marke unter dem Stempel "sterne". */
+  sponsorSterne?: SponsorSterneProfil;
 };
 
 export type SponsorCommercialRating = {
