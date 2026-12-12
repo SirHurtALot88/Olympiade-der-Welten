@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kern in 2,5D – TDM-Szene (Mockup 12.12.)</title>
+<!--
+  KERN-KONZEPT IN 2,5D, klickbares Standbild (Fable, 12.12.). Entwurfstext: docs/design/kern-konzept-12-12.md
+  - Reines HTML/CSS/Inline-JS, keine externen Skripte, keine Netzwerkzugriffe, KEIN Motor: nichts hier rechnet ein Spiel.
+    Die Szene ist von Hand gestellt, damit man Rollen, Kontakt, HUD und Kamera-Logik in einem Bild sieht.
+  - ECHT: die PixelLab-Figuren (public/sprites/figuren/<slug>/, Standposen und Bilder aus den vorhandenen
+    Animationsstreifen angriff/treffer/tod), Namen, Klassen und Traits (data/generated/oly-player-stats.json),
+    die Bodenkachel public/sprites/arena/boden_stein.png, die Wappen, die TDM-Slots (Breaker, Vanguard, Hold Line ...).
+  - ERFUNDEN: Spielstand, Uhr, PP, Kills, Abstaende, Kommentarzeilen, die Besetzung beider Teams (frei aus Figuren
+    gewaehlt, keine echten Kader), Rolle und Waffe je Spieler (kommen spaeter per Bildsichtung als feste Felder).
+  - PLATZHALTER aus Code (werden beim Bau PixelLab-Assets): Mauer, Tribuene, Saeulen, Lichter, alle Effekte.
+    In der Ansicht "Raute" ist die Bodenkachel nur gedreht; echte Rauten-Kacheln muessten bestellt werden.
+  - URL-Schalter: ?ansicht=schraeg|raute  &szene=tdm|lts  &fokus=<kuerzel>  &frei=1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:rgba(9,12,18,.88); --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a; --magie:#ac8af2;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.6rem; --r-s:.35rem;
+}
+*{box-sizing:border-box}
+html{font-size:calc(100vh / 67.5)}
+html,body{margin:0;height:100%;overflow:hidden;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.t{font-variant-numeric:tabular-nums}
+.haus{font-family:var(--haus)}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- Mockup-Steuerung (gehoert NICHT zum UI) ---------- */
+.demo{position:absolute;left:0;right:0;top:0;height:2.4rem;z-index:20;display:flex;align-items:center;gap:.6rem;padding:0 1rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.9rem;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600}
+.demo .gr{display:flex;border:1px solid #2a3344;border-radius:.4rem;overflow:hidden}
+.demo .gr button{padding:.2rem .7rem;color:var(--leise)}
+.demo .gr button[aria-pressed="true"]{background:var(--gold);color:#17130a;font-weight:700}
+.demo .hin{margin-left:auto;color:var(--stumm)}
+
+/* ---------- Buehne ---------- */
+.buehne{position:absolute;left:0;right:0;top:2.4rem;bottom:0;overflow:hidden;background:#05070b}
+#feld{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.tafel{position:absolute;background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--r);backdrop-filter:blur(3px)}
+
+/* Spielstand oben Mitte */
+.bug{left:50%;top:.9rem;transform:translateX(-50%);display:flex;align-items:stretch;overflow:hidden;height:4.5rem}
+.bug .seite{display:flex;align-items:center;gap:.7rem;padding:0 1rem;min-width:15.5rem}
+.bug .seite.g{flex-direction:row-reverse;text-align:right}
+.bug img{width:3rem;height:3rem;border-radius:.4rem;object-fit:cover;border:1px solid var(--linie-2)}
+.bug .nm{font-family:var(--haus);font-size:1.35rem;line-height:1;color:var(--creme)}
+.bug .sub{font-size:.8rem;color:var(--leise);letter-spacing:.06em;margin-top:.2rem}
+.bug .pkt{font-size:3rem;font-weight:700;width:4.2rem;display:grid;place-items:center;color:#10131a}
+.bug .pkt.h{background:var(--heim)} .bug .pkt.g{background:var(--gast)}
+.bug .mitte{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 1.1rem;background:#0b0f16;border-left:1px solid var(--linie);border-right:1px solid var(--linie);min-width:9.5rem}
+.bug .uhr{font-size:2rem;font-weight:700;line-height:1;color:var(--tinte)}
+.bug .fmt{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:.25rem;font-weight:600}
+.abstand{left:50%;top:5.7rem;transform:translateX(-50%);padding:.3rem .9rem;font-size:.92rem;color:var(--leise);border-radius:0 0 var(--r) var(--r);border-top:0;white-space:nowrap}
+.abstand b{color:var(--tinte);font-weight:600}
+.abstand .auf{color:var(--gast)}
+
+/* Turm links */
+.turm{left:1rem;top:.9rem;width:21.5rem;overflow:hidden}
+.turm .kopf{display:flex;align-items:center;justify-content:space-between;padding:.55rem .8rem;border-bottom:1px solid var(--linie);background:#0b0f16}
+.turm .kopf .haus{font-size:1.02rem;color:var(--creme);white-space:nowrap}
+.turm .wahl{display:flex;gap:.25rem}
+.turm .wahl span{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:.12rem .45rem;border-radius:.3rem;color:var(--leise);border:1px solid var(--linie)}
+.turm .wahl span.an{background:var(--creme);color:#14110a;border-color:var(--creme);font-weight:700}
+.turm .sp{display:grid;grid-template-columns:1.6rem .32rem 2.7rem 1.4rem 1fr 2.6rem 3.1rem;align-items:center;gap:.4rem;padding:0 .7rem 0 .5rem}
+.turm .kz{height:1.5rem;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stumm)}
+.turm .kz span:nth-child(n+6){text-align:right}
+.turm button.z{width:100%;height:2.02rem;border-top:1px solid rgba(244,230,196,.07);font-size:1.05rem}
+.turm button.z:hover{background:rgba(244,230,196,.05)}
+.turm button.z.gew{background:rgba(240,195,90,.14);box-shadow:inset .2rem 0 0 var(--gold)}
+.turm .pos{font-weight:700;text-align:center;color:var(--creme)}
+.turm .bal{height:1.3rem;border-radius:.1rem}
+.turm .kur{font-weight:700;letter-spacing:.04em}
+.turm .ro{font-size:1.05rem;color:var(--leise);display:grid;place-items:center}
+.turm .st{font-size:.82rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turm .st.re{color:var(--acht)} .turm .st.raus{color:var(--stumm)} .turm .st.rv{color:var(--warn)} .turm .st.sch{color:var(--gut)}
+.turm .ka{text-align:right;color:var(--leise)}
+.turm .ab{text-align:right;font-weight:600}
+.turm .ab.f{color:var(--gold)}
+.turm .fuss{padding:.45rem .8rem;border-top:1px solid var(--linie);font-size:.8rem;color:var(--stumm);line-height:1.25}
+
+/* Regie rechts */
+.regie{right:1rem;top:.9rem;width:21.5rem;overflow:hidden}
+.regie .kopf{display:flex;align-items:center;justify-content:space-between;padding:.5rem .8rem;border-bottom:1px solid var(--linie);background:#0b0f16}
+.regie .kopf .haus{font-size:1.1rem;color:var(--creme)}
+.modus{display:flex;border:1px solid var(--linie-2);border-radius:.35rem;overflow:hidden}
+.modus button{padding:.15rem .7rem;font-size:.85rem;font-weight:600;color:var(--leise);letter-spacing:.04em}
+.modus button[aria-pressed="true"]{background:var(--gold);color:#17130a}
+.pip{position:relative;height:11.4rem;background:#000;border-bottom:1px solid var(--linie)}
+.pip canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.pip .marke{position:absolute;left:.5rem;top:.45rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;background:var(--warn);color:#fff;padding:.1rem .45rem;border-radius:.25rem}
+.pip .wann{position:absolute;right:.5rem;top:.45rem;font-size:.8rem;background:rgba(0,0,0,.6);padding:.08rem .4rem;border-radius:.25rem;color:var(--creme)}
+.regie .grund{padding:.55rem .8rem;font-size:.95rem;line-height:1.25;border-bottom:1px solid var(--linie)}
+.regie .grund b{color:var(--gold);font-weight:600}
+.vor{padding:.5rem .8rem .6rem}
+.vor .ze{display:grid;grid-template-columns:2.6rem 1fr 3.4rem;gap:.5rem;align-items:center;font-size:.92rem;height:1.55rem}
+.vor .ze .wn{color:var(--stumm)}
+.vor .ze .pr{height:.4rem;background:var(--flaeche-3);border-radius:.2rem;overflow:hidden}
+.vor .ze .pr i{display:block;height:100%;background:var(--gold)}
+.vor .ze.top{color:var(--creme);font-weight:600}
+.vor .ze.top .pr i{background:var(--warn)}
+.regel{padding:.5rem .8rem;border-top:1px solid var(--linie);font-size:.8rem;color:var(--stumm);line-height:1.3}
+
+/* Fokuskarte rechts unten */
+.fokus{right:1rem;bottom:5.9rem;width:21.5rem;padding:.7rem .8rem;display:grid;grid-template-columns:4.6rem 1fr;gap:.2rem .8rem}
+.fokus .bild{grid-row:1/4;width:4.6rem;height:4.6rem;border-radius:.5rem;background:#0b0f16;border:1px solid var(--linie-2);display:grid;place-items:center;overflow:hidden}
+.fokus .bild img{width:6.4rem;height:6.4rem;image-rendering:pixelated;margin-top:-.4rem}
+.fokus .nm{font-family:var(--haus);font-size:1.3rem;color:var(--creme);line-height:1.05}
+.fokus .zl{font-size:.92rem;color:var(--leise)}
+.fokus .zl b{color:var(--tinte);font-weight:600}
+.fokus .tend{grid-column:1/3;display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+.fokus .tend span{font-size:.82rem;padding:.1rem .5rem;border-radius:1rem;border:1px solid var(--linie-2);color:var(--creme)}
+.fokus .jetzt{grid-column:1/3;margin-top:.4rem;font-size:.95rem;line-height:1.25;padding-top:.4rem;border-top:1px solid var(--linie)}
+.fokus .jetzt b{color:var(--gold);font-weight:600}
+
+/* Unterkante */
+.legende{left:1rem;bottom:5.9rem;width:21.5rem;padding:.55rem .8rem}
+.legende .gk{margin-bottom:.3rem}
+.legende .le{display:grid;grid-template-columns:2.4rem 1fr;align-items:center;gap:.5rem;font-size:.88rem;height:1.4rem;color:var(--tinte)}
+.legende .le svg{width:2.4rem;height:1.1rem}
+.kommentar{left:50%;bottom:5.9rem;transform:translateX(-50%);width:46rem;display:grid;grid-template-columns:auto 1fr;overflow:hidden}
+.kommentar .wer{background:var(--magie);color:#120d1c;display:flex;flex-direction:column;justify-content:center;padding:0 .9rem;font-weight:700;letter-spacing:.08em}
+.kommentar .wer small{font-weight:600;font-size:.7rem;letter-spacing:.1em;opacity:.8}
+.kommentar .txt{padding:.55rem .9rem}
+.kommentar .txt p{margin:0;font-size:1.3rem;line-height:1.2;color:var(--tinte)}
+.kommentar .txt .next{margin-top:.3rem;font-size:.85rem;color:var(--stumm)}
+.kommentar .txt .next b{color:var(--leise);font-weight:600}
+.eingriff{left:50%;bottom:11.6rem;transform:translateX(-50%);width:46rem;display:grid;grid-template-columns:auto repeat(4,1fr);gap:.4rem;padding:.4rem;align-items:stretch}
+.eingriff .kopf{display:flex;flex-direction:column;justify-content:center;padding:0 .5rem}
+.eingriff .kopf b{font-size:1.25rem;color:var(--gold);line-height:1}
+.eingriff .ek{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:var(--r-s);padding:.3rem .55rem;line-height:1.15}
+.eingriff .ek .n{font-weight:700;font-size:.98rem;color:var(--creme)}
+.eingriff .ek .w{font-size:.78rem;color:var(--gut)}
+.eingriff .ek .k{font-size:.78rem;color:var(--warn)}
+.eingriff .ek.aus{opacity:.45}
+.leiste{left:1rem;right:1rem;bottom:.9rem;height:4.2rem;padding:.35rem .9rem .3rem;display:grid;grid-template-columns:8.5rem 1fr 14rem;gap:.9rem;align-items:center}
+.leiste svg{width:100%;height:3.4rem;display:block}
+.leiste .li b{display:block;font-family:var(--haus);font-size:1.05rem;color:var(--creme);font-weight:400}
+.leiste .li span,.leiste .re{font-size:.8rem;color:var(--stumm);line-height:1.2}
+.leiste .re{text-align:right}
+</style>
+</head>
+<body>
+<div class="demo">
+  <b>Mockup Kern 2,5D</b><span>Ansicht</span>
+  <div class="gr" id="wAnsicht"><button data-v="schraeg">Tribünensicht</button><button data-v="raute">Raute (isometrisch)</button></div>
+  <span>Variante</span>
+  <div class="gr" id="wSzene"><button data-v="tdm">TDM mit Respawn</button><button data-v="lts">Last Team Standing</button></div>
+  <span class="hin">Gestelltes Standbild, kein Motor. Klick auf eine Figur oder eine Zeile im Turm: freie Kamera folgt diesem Spieler.</span>
+</div>
+
+<div class="buehne">
+  <canvas id="feld"></canvas>
+
+  <!-- Turm: Einzelwertung wie im F1-Zeitenturm -->
+  <div class="tafel turm">
+    <div class="kopf"><span class="haus">Einzelwertung</span><div class="wahl"><span class="an">PP</span><span>Schaden</span><span>Heilung</span></div></div>
+    <div class="sp kz"><span></span><span></span><span>Spieler</span><span></span><span>Gerade</span><span>K / A</span><span>Abstand</span></div>
+    <div id="turmZeilen"></div>
+    <div class="fuss" id="turmFuss"></div>
+  </div>
+
+  <!-- Spielstand -->
+  <div class="tafel bug">
+    <div class="seite"><img src="../team-logos/D-P.jpg" alt=""><div><div class="nm">Death Peaches</div><div class="sub" id="subH"></div></div></div>
+    <div class="pkt h t" id="pktH"></div>
+    <div class="mitte"><div class="uhr t" id="uhr"></div><div class="fmt" id="fmt"></div></div>
+    <div class="pkt g t" id="pktG"></div>
+    <div class="seite g"><img src="../team-logos/H-R.jpg" alt=""><div><div class="nm">Hell Raisers</div><div class="sub" id="subG"></div></div></div>
+  </div>
+  <div class="tafel abstand" id="abstand"></div>
+
+  <!-- Regie -->
+  <div class="tafel regie">
+    <div class="kopf"><span class="haus">Kamera</span>
+      <div class="modus" id="wModus"><button data-v="regie">Regie</button><button data-v="frei">Frei</button></div></div>
+    <div class="pip"><canvas id="pip"></canvas><span class="marke" id="pipMarke"></span><span class="wann t" id="pipWann"></span></div>
+    <div class="grund" id="grund"></div>
+    <div class="vor">
+      <div class="gk" style="margin-bottom:.25rem">Vorausschau, 2 Sekunden</div>
+      <div id="vorZeilen"></div>
+    </div>
+    <div class="regel">Regel der Regie: Das Ereignis mit der höchsten Priorität gewinnt. Ein Schnitt frühestens alle 3 Sekunden. Nahaufnahme nur bei Verletzung, krassem Play und knappem Ende.</div>
+  </div>
+
+  <div class="tafel fokus" id="fokus"></div>
+
+  <div class="tafel legende">
+    <div class="gk">Zeichen am Boden statt Zahlen über Köpfen</div>
+    <div class="le"><svg viewBox="0 0 48 22"><ellipse cx="24" cy="11" rx="17" ry="7" fill="none" stroke="#3a4252" stroke-width="3"/><path d="M41 11a17 7 0 0 1-30 4.6" fill="none" stroke="#F2A03D" stroke-width="3"/></svg><span>Ring in Teamfarbe, Füllung ist das Leben</span></div>
+    <div class="le"><svg viewBox="0 0 48 22"><circle cx="24" cy="11" r="8" fill="#F2A03D"/><path d="M24 6v10M19 11h10" stroke="#10131a" stroke-width="2.4"/></svg><span>Symbol ist die Rolle, darunter das Kürzel</span></div>
+    <div class="le"><svg viewBox="0 0 48 22"><path d="M4 11h40" stroke="#F2A03D" stroke-width="2.4" stroke-dasharray="5 4"/></svg><span>gestrichelt: schützt diesen Mitspieler</span></div>
+    <div class="le"><svg viewBox="0 0 48 22"><ellipse cx="24" cy="11" rx="17" ry="7" fill="none" stroke="#ff6058" stroke-width="2.4" stroke-dasharray="4 3"/></svg><span>rot gestrichelt: Ziel einer Revanche</span></div>
+    <div class="le"><svg viewBox="0 0 48 22"><path d="M6 14c8-3 12-3 20 0s12 3 16 0" stroke="#b9c2cf" stroke-width="2" fill="none"/><path d="M8 8c8-3 12-3 20 0s10 3 14 0" stroke="#7d8798" stroke-width="2" fill="none"/></svg><span>Schleifspur: Rückstoß nach einem Rempler</span></div>
+  </div>
+
+  <div class="tafel eingriff">
+    <div class="kopf"><b class="t">2 / 3</b><span class="gk">Eingriffe</span></div>
+    <div class="ek"><div class="n">Zuruf: Auf den Heiler</div><div class="w">Zielwahl kippt zum Heiler</div><div class="k">Die Front öffnet sich</div></div>
+    <div class="ek"><div class="n">Taktik: Zurückfallen</div><div class="w">Kurzer Weg nach dem Respawn</div><div class="k">Gegner bekommt Raum</div></div>
+    <div class="ek"><div class="n">Auswechseln</div><div class="w">Frischer Spieler kommt</div><div class="k">Sitzt bis zum nächsten Respawn</div></div>
+    <div class="ek aus"><div class="n">Auszeit</div><div class="w">Formation wird neu gestellt</div><div class="k">Schon genommen (1:48)</div></div>
+  </div>
+
+  <div class="tafel kommentar">
+    <div class="wer"><span>VEX</span><small>KABINE</small></div>
+    <div class="txt"><p id="komm"></p><div class="next" id="kommNext"></div></div>
+  </div>
+
+  <!-- Spielverlauf: das Gegenstueck zur Streckenleiste -->
+  <div class="tafel leiste">
+    <div class="li"><b>Spielverlauf</b><span>Klick springt zur Szene</span></div>
+    <svg id="verlauf" viewBox="0 0 1000 68" preserveAspectRatio="none"></svg>
+    <div class="re" id="leisteRe"></div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="r-nah" viewBox="0 0 24 24"><path d="M6 18L18 6M14 6h4v4M6 14l4 4M4 20l3-3"/></symbol>
+  <symbol id="r-fern" viewBox="0 0 24 24"><path d="M6 4c9 1 13 5 14 14M6 4l14 14M4 20L15 9M15 9h-4M15 9v4"/></symbol>
+  <symbol id="r-magie" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></symbol>
+  <symbol id="r-heil" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="r-assa" viewBox="0 0 24 24"><path d="M12 3l3 9H9zM12 12v6M9 15h6M12 18v3"/></symbol>
+</defs></svg>
+
+<script>
+(() => {
+"use strict";
+const Q = new URLSearchParams(location.search);
+const Z = { ansicht: Q.get("ansicht") === "raute" ? "raute" : "schraeg", szene: Q.get("szene") === "lts" ? "lts" : "tdm",
+            modus: Q.get("frei") ? "frei" : "regie", fokus: Q.get("fokus") || "HUL" };
+const ROLLE = {
+  nah:  { n: "Nahkampf",  p: "M6 18L18 6M14 6h4v4M6 14l4 4M4 20l3-3" },
+  fern: { n: "Fernkampf", p: "M6 4c9 1 13 5 14 14M6 4l14 14M4 20L15 9M15 9h-4M15 9v4" },
+  magie:{ n: "Magie",     p: "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" },
+  heil: { n: "Heiler",    p: "M12 5v14M5 12h14" },
+  assa: { n: "Assassine", p: "M12 3l3 9H9zM12 12v6M9 15h6M12 18v3" }
+};
+const FARBE = { h: "#F2A03D", g: "#45B0C9" };
+const FELD = { w: 28, h: 18 };
+// Jede Figur: Platz auf der Bodenebene (x nach rechts, y in die Tiefe), Blick, Bild.
+// bild: [Streifen, Bildnummer] oder null (Standpose). Streifen gibt es nur in ost/sued/nord; West ist Ost gespiegelt.
+const FIG = [
+  { k:"VAR", s:"varric-frankenstein", n:"Varric Frankenstein", t:"h", r:"nah", kl:"Tank", slot:"Hold Line", pers:"Bollwerk", waffe:"Fäuste, Ketten",
+    x:12.5,y:9.0, b:"o", bild:["angriff",6], leben:.62, pp:5.4, ki:2,a:6, st:["sch","schützt Faith"], lts:{x:12.7,y:9.0},
+    tend:["meidet Zweikämpfe","hält als Ziel dagegen","springt für Mitspieler ein"], jetzt:"<b>Schutz.</b> Stellt sich zwischen Steel Sentinel und Faith. Er verlässt den Platz nicht, solange Faith hinter ihm steht (Loyal)." },
+  { k:"HUL", s:"hulk", n:"Hulk", t:"h", r:"nah", kl:"Charger", slot:"Breaker", pers:"Draufgänger", waffe:"Hörner, Fäuste",
+    x:16.6,y:4.9, b:"o", bild:["angriff",9], leben:.78, pp:6.1, ki:5,a:2, st:["rv","Revanche: Ironhoof"], lts:{x:16.6,y:5.6},
+    tend:["sucht den Zweikampf","geht voll rein","sinnt auf Revanche"], jetzt:"<b>Revanche.</b> Ironhoof hat ihn in Minute 1 von hinten umgerissen. Seitdem jagt Hulk ihn, auch wenn ein leichteres Ziel näher steht (Vindictive, Fearless)." },
+  { k:"MOO", s:"moonveil", n:"Moonveil", t:"h", r:"magie", kl:"Mage", slot:"Shotcaller", pers:"Schleicher", waffe:"Stab",
+    x:8.6,y:6.0, b:"o", bild:["angriff",8], leben:.9, pp:5.8, ki:4,a:3, st:["","wirkt Bannkreis"], lts:null,
+    tend:["meidet Zweikämpfe","weicht als Ziel lieber aus","bleibt kontrolliert"], jetzt:"<b>Abstand.</b> Bleibt in der zweiten Reihe und zaubert in die Menge. Kommt ein Gegner auf drei Schritte heran, bricht sie ab und läuft (Timid)." },
+  { k:"FAI", s:"faith", n:"Faith", t:"h", r:"heil", kl:"Mage, Cleric", slot:"Rally Point", pers:"Beschützer", waffe:"Segen, Stab",
+    x:10.2,y:10.0, b:"o", bild:["angriff",7], leben:.84, pp:4.9, ki:0,a:9, st:["","heilt Hulk"], lts:{x:10.6,y:9.8},
+    tend:["bleibt sauber","springt für Mitspieler ein","heilt zuerst den Schwächsten"], jetzt:"<b>Heilt Hulk.</b> Ist niemand angeschlagen, greift sie selbst an: Heiler können immer auch kämpfen." },
+  { k:"JEN", s:"officer-jenny", n:"Officer Jenny", t:"h", r:"fern", kl:"Sprinter, Agent", slot:"Skirmisher", pers:"Opportunist", waffe:"Dienstwaffe",
+    x:11.9,y:13.6, b:"o", bild:["angriff",4], leben:.33, pp:4.2, ki:3,a:1, st:["","schießt: Mournvale"], lts:null,
+    tend:["nimmt Zweikämpfe mit, wenn sie kommen","pickt Angeschlagene","riskiert Fouls"], jetzt:"<b>Feuert auf Lady Mournvale</b> und merkt nicht, dass Jolia hinter ihr steht. Angeschlagen, kein Tank in der Nähe." },
+  { k:"UMB", s:"umbra", n:"Umbra", t:"h", r:"assa", kl:"Rogue, Assassin", slot:"Skirmisher", pers:"Schleicher", waffe:"Pistole, Klinge",
+    x:25.6,y:12.2, b:"w", bild:["angriff",8], leben:.7, pp:5.0, ki:4,a:0, st:["","in der Flanke"], lts:{x:23.8,y:8.4},
+    tend:["greift von hinten an","jagt Heiler und Fernkämpfer","geht voll rein"], jetzt:"<b>Flanke.</b> Hat die Front umlaufen und steht hinter Dawnwhisper. Assassinen suchen die hinterste Reihe." },
+  { k:"SEN", s:"steel-sentinel", n:"Steel Sentinel", t:"g", r:"nah", kl:"Hero, Guardian", slot:"Vanguard", pers:"Bollwerk", waffe:"Schild, Klinge",
+    x:15.3,y:9.3, b:"w", bild:["angriff",7], leben:.71, pp:5.6, ki:3,a:4, st:["","gegen Varric"], lts:{x:15.4,y:9.3},
+    tend:["bleibt sauber","hält als Ziel dagegen","nur wenn es sitzt"], jetzt:"<b>Schildstoß gegen Varric.</b> Sauber gespielt (Fair): der Schiedsrichter hat bei ihm nichts zu pfeifen." },
+  { k:"IRO", s:"ironhoof", n:"Ironhoof", t:"g", r:"nah", kl:"Charger", slot:"Breaker", pers:"Draufgänger", waffe:"Hörner, Axt",
+    x:18.9,y:4.6, b:"w", bild:["treffer",4], leben:.41, pp:4.4, ki:3,a:1, st:["rv","taumelt"], neig:.2, groll:true, lts:{x:18.9,y:5.3},
+    tend:["sucht den Zweikampf","riskiert Fouls","sinnt auf Revanche"], jetzt:"<b>Taumelt.</b> Von Hulk gerempelt, zwei Schritte zurückgestoßen, für eine Sekunde ohne Deckung. Er wird sich das merken (Feisty, Vindictive)." },
+  { k:"MOU", s:"lady-mournvale", n:"Lady Mournvale", t:"g", r:"magie", kl:"Mage, Vampire", slot:"Shotcaller", pers:"Duellant", waffe:"Blutmagie",
+    x:22.7,y:6.9, b:"w", bild:["angriff",8], leben:.55, pp:5.2, ki:4,a:2, st:["","zaubert: Varric"], lts:{x:22.0,y:7.2},
+    tend:["fordert den Stärksten","bleibt kontrolliert","sinnt auf Revanche"], jetzt:"<b>Zaubert auf Varric,</b> den stärksten Gegner. Steht unter Beschuss von Jenny." },
+  { k:"DAW", s:"dawnwhisper", n:"Dawnwhisper", t:"g", r:"heil", kl:"Bard, Cleric", slot:"Rally Point", pers:"Beschützer", waffe:"Laute, Segen",
+    x:22.6,y:11.2, b:"w", bild:null, leben:.6, pp:3.9, ki:0,a:7, st:["","sucht ein Heilziel"], lts:null,
+    tend:["meidet Zweikämpfe","weicht als Ziel lieber aus","springt für Mitspieler ein"], jetzt:"<b>Will Ironhoof heilen,</b> steht aber zu weit weg. Umbra ist schon hinter ihr." },
+  { k:"JOL", s:"jolia-noireclair", n:"Jolia Noireclair", t:"g", r:"assa", kl:"Rogue, Assassin", slot:"Skirmisher", pers:"Schleicher", waffe:"Schwarzes Eclair, Dolch",
+    x:9.3,y:14.0, b:"o", bild:["angriff",9], leben:.88, pp:5.7, ki:5,a:1, st:["","sticht Jenny"], lts:null,
+    tend:["greift von hinten an","pickt Angeschlagene","bleibt kalt"], jetzt:"<b>Abstauber.</b> Sucht sich die angeschlagene Fernkämpferin ohne Schutz (ColdBlooded)." },
+  { k:"ZEY", s:"zeynorr-driftblade", n:"Zeynorr Driftblade", t:"g", r:"fern", kl:"Sprinter, Agent", slot:"Skirmisher", pers:"Opportunist", waffe:"Wurfklingen",
+    x:19.4,y:10.2, b:"s", bild:["tod",16], leben:0, pp:3.1, ki:2,a:2, st:["re","Respawn in 3 s"], unten:true, lts:{x:19.4,y:10.2},
+    tend:["nimmt Zweikämpfe mit","riskiert Fouls","läuft oft allein"], jetzt:"<b>Am Boden.</b> Stand im Bannkreis von Moonveil. Im TDM kommt er in 3 Sekunden an der eigenen Seite zurück." }
+];
+const SCHIRI = { s:"__schiri", x:22.4, y:2.4, b:"s" };
+const SAEULEN = [ {x:9.2,y:3.2}, {x:18.6,y:14.6}, {x:14.0,y:13.2} ];
+const DIR = { o:"east", w:"west", s:"south", n:"north" };
+
+// ---------- Bilder ----------
+const bilder = new Map();
+function lade(src){ if(bilder.has(src)) return bilder.get(src); const im = new Image(); im.onload = zeichne; im.src = src; bilder.set(src, im); return im; }
+const pfad = (slug, datei) => `../sprites/figuren/${slug}/${datei}.png`;
+const kachel = lade("../sprites/arena/boden_stein.png");
+for(const f of FIG){ lade(pfad(f.s, DIR[f.b])); if(f.bild){ const r = f.b === "w" ? "east" : DIR[f.b]; lade(pfad(f.s, `${f.bild[0]}-${r}`)); } }
+lade(pfad(SCHIRI.s, "south"));
+
+// ---------- Projektion: EINE Funktion fuer beide Ansichten ----------
+// Welt = Bodenebene in Metern. Bildschirm = Welt mal 2x2-Matrix plus Versatz. Die Tiefe einer Figur ist ihr
+// Bildschirm-y am Fuss; danach wird sortiert (hinten zuerst), so steht niemand "uebereinander".
+function kamera(cv, mitte, zoom){
+  const W = cv.width, H = cv.height, R = H / (cv === $("pip") ? 11.4 : 65.1);
+  let T, m;
+  if(Z.ansicht === "schraeg"){ T = (cv === $("pip") ? 2.7 : 2.62) * R * zoom; m = [T, 0, 0, T * 0.7]; }
+  else { T = (cv === $("pip") ? 3.1 : 3.05) * R * zoom; m = [T/2, T/4, -T/2, T/4]; }
+  const cx = cv === $("pip") ? W/2 : W/2, cy = cv === $("pip") ? H*0.62 : H*(Z.ansicht === "schraeg" ? 0.47 : 0.455);
+  const ex = cx - (m[0]*mitte.x + m[2]*mitte.y), ey = cy - (m[1]*mitte.x + m[3]*mitte.y);
+  return { m, ex, ey, R, zoom, hoch: (Z.ansicht === "schraeg" ? 1.5 : 1.34) * R / 16 * zoom,
+           P: (x, y) => [m[0]*x + m[2]*y + ex, m[1]*x + m[3]*y + ey] };
+}
+const $ = (id) => document.getElementById(id);
+const fokusFig = () => FIG.find(f => f.k === Z.fokus) || FIG[1];
+const ort = (f) => (Z.szene === "lts" && f.lts) ? f.lts : f;
+const dabei = (f) => Z.szene !== "lts" || f.lts;
+
+function welt(c, K, fn){ c.save(); c.transform(K.m[0], K.m[1], K.m[2], K.m[3], K.ex, K.ey); fn(); c.restore(); }
+function poly(c, K, pts){ c.beginPath(); pts.forEach((p, i) => { const s = K.P(p[0], p[1]); i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1]); }); c.closePath(); }
+
+function zeichneSzene(cv, K, klein){
+  const c = cv.getContext("2d"); c.imageSmoothingEnabled = false;
+  const W = cv.width, H = cv.height, R = K.R;
+  c.fillStyle = "#06080c"; c.fillRect(0, 0, W, H);
+  // Tribuene und Publikum ringsum (Platzhalter aus Code)
+  const rand = 5;
+  poly(c, K, [[-rand,-rand],[FELD.w+rand,-rand],[FELD.w+rand,FELD.h+rand],[-rand,FELD.h+rand]]); c.fillStyle = "#0b0e14"; c.fill();
+  let sa = 7;
+  const zufall = () => (sa = (sa * 16807) % 2147483647) / 2147483647;
+  for(let i = 0; i < 520; i++){
+    const u = zufall() * (FELD.w + 2*rand) - rand, v = zufall() * (FELD.h + 2*rand) - rand;
+    if(u > -1.2 && u < FELD.w + 1.2 && v > -1.2 && v < FELD.h + 1.2) continue;
+    const s = K.P(u, v), heim = u < FELD.w / 2;
+    c.fillStyle = zufall() < .22 ? (heim ? "rgba(242,160,61,.5)" : "rgba(69,176,201,.5)") : "rgba(120,130,150,.28)";
+    c.fillRect(s[0], s[1] - R*.5*K.zoom, R*.42*K.zoom, R*.62*K.zoom);
+  }
+  // Boden: gekachelt aus EINER Kachel, in der Welt-Ebene gezeichnet (deshalb passt er in beiden Ansichten)
+  welt(c, K, () => {
+    if(kachel.complete && kachel.naturalWidth){
+      c.save(); c.scale(1/16, 1/16); c.fillStyle = c.createPattern(kachel, "repeat"); c.fillRect(0, 0, FELD.w*16, FELD.h*16); c.restore();
+    } else { c.fillStyle = "#3a3f49"; c.fillRect(0, 0, FELD.w, FELD.h); }
+    c.fillStyle = "rgba(6,8,12,.38)"; c.fillRect(0, 0, FELD.w, FELD.h);
+    // Seiten und Spawnzonen
+    c.fillStyle = "rgba(242,160,61,.16)"; c.fillRect(0, 0, 3.4, FELD.h);
+    c.fillStyle = "rgba(69,176,201,.16)"; c.fillRect(FELD.w - 3.4, 0, 3.4, FELD.h);
+    c.lineWidth = .07; c.strokeStyle = "rgba(244,230,196,.35)"; c.strokeRect(0, 0, FELD.w, FELD.h);
+    c.beginPath(); c.moveTo(FELD.w/2, 0); c.lineTo(FELD.w/2, FELD.h); c.stroke();
+    c.beginPath(); c.arc(FELD.w/2, FELD.h/2, 2.6, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(242,160,61,.6)"; c.strokeRect(0, 0, 3.4, FELD.h);
+    c.strokeStyle = "rgba(69,176,201,.6)"; c.strokeRect(FELD.w - 3.4, 0, 3.4, FELD.h);
+    if(Z.szene === "lts"){
+      // Der Ring zieht sich zu: ausserhalb brennt der Boden
+      c.beginPath(); c.rect(0, 0, FELD.w, FELD.h); c.ellipse(17, 8.4, 9.4, 6.4, 0, 0, 7, true);
+      c.fillStyle = "rgba(255,70,50,.26)"; c.fill("evenodd");
+      c.beginPath(); c.ellipse(17, 8.4, 9.4, 6.4, 0, 0, 7); c.lineWidth = .16; c.strokeStyle = "#ff6058"; c.stroke();
+      c.setLineDash([.4, .3]); c.beginPath(); c.ellipse(17, 8.4, 7.2, 4.8, 0, 0, 7); c.lineWidth = .07; c.strokeStyle = "rgba(255,96,88,.7)"; c.stroke(); c.setLineDash([]);
+    } else {
+      // Bannkreis von Moonveil
+      const g = c.createRadialGradient(19.4, 10.2, .2, 19.4, 10.2, 2.1);
+      g.addColorStop(0, "rgba(172,138,242,.55)"); g.addColorStop(1, "rgba(172,138,242,.08)");
+      c.fillStyle = g; c.beginPath(); c.arc(19.4, 10.2, 2.1, 0, 7); c.fill();
+      c.lineWidth = .1; c.strokeStyle = "#ac8af2"; c.stroke();
+      c.setLineDash([.25, .25]); c.beginPath(); c.arc(19.4, 10.2, 1.5, 0, 7); c.stroke(); c.setLineDash([]);
+      // Respawn-Platz von Zeynorr mit Countdown-Bogen
+      c.lineWidth = .12; c.strokeStyle = "rgba(69,176,201,.35)"; c.beginPath(); c.arc(26.2, 15.6, .8, 0, 7); c.stroke();
+      c.strokeStyle = "#45B0C9"; c.beginPath(); c.arc(26.2, 15.6, .8, -1.57, -1.57 + 6.28 * .4); c.stroke();
+    }
+    // Sichtkegel des Schiedsrichters
+    const sg = c.createRadialGradient(SCHIRI.x, SCHIRI.y, .2, SCHIRI.x, SCHIRI.y, 6.4);
+    sg.addColorStop(0, "rgba(243,181,74,.26)"); sg.addColorStop(1, "rgba(243,181,74,0)");
+    c.fillStyle = sg; c.beginPath(); c.moveTo(SCHIRI.x, SCHIRI.y); c.arc(SCHIRI.x, SCHIRI.y, 6.4, 2.2, 3.0); c.closePath(); c.fill();
+    // Schleifspur und Staub: Rueckstoss von Ironhoof
+    const iro = ort(FIG[7]);
+    c.lineCap = "round"; c.lineWidth = .1; c.strokeStyle = "rgba(15,17,22,.75)";
+    for(const d of [-.22, .22]){ c.beginPath(); c.moveTo(iro.x - 1.5, iro.y + .3 + d); c.quadraticCurveTo(iro.x - .8, iro.y + .1 + d, iro.x - .1, iro.y + d); c.stroke(); }
+    c.fillStyle = "rgba(200,205,215,.3)";
+    for(const p of [[-1.3,.5,.3],[-.9,.0,.24],[-.5,.5,.2],[-1.7,.1,.2]]){ c.beginPath(); c.arc(iro.x + p[0], iro.y + p[1], p[2], 0, 7); c.fill(); }
+    // Schutzlinie Varric -> Faith
+    const va = ort(FIG[0]), fa = ort(FIG[3]);
+    c.setLineDash([.3, .24]); c.lineWidth = .1; c.strokeStyle = "rgba(242,160,61,.9)";
+    c.beginPath(); c.moveTo(va.x, va.y); c.lineTo(fa.x, fa.y); c.stroke(); c.setLineDash([]);
+    // Ringe: Team, Leben, Revanche-Marke
+    for(const f of FIG){
+      if(!dabei(f)) continue; const o = ort(f);
+      if(f.unten) continue;
+      c.fillStyle = "rgba(0,0,0,.42)"; c.beginPath(); c.arc(o.x, o.y, .58, 0, 7); c.fill();
+      c.lineWidth = .13; c.strokeStyle = "rgba(20,24,32,.9)"; c.beginPath(); c.arc(o.x, o.y, .7, 0, 7); c.stroke();
+      c.strokeStyle = FARBE[f.t]; c.beginPath(); c.arc(o.x, o.y, .7, .5, .5 + 6.283 * f.leben); c.stroke();
+      if(f.groll){ c.setLineDash([.2, .16]); c.lineWidth = .09; c.strokeStyle = "#ff6058"; c.beginPath(); c.arc(o.x, o.y, 1.02, 0, 7); c.stroke(); c.setLineDash([]); }
+      if(f.k === Z.fokus && Z.modus === "frei"){ c.lineWidth = .09; c.strokeStyle = "#f0c35a"; c.beginPath(); c.arc(o.x, o.y, 1.16, 0, 7); c.stroke(); }
+    }
+  });
+  // Rueckwand (hinten) als Platzhalter-Quader mit Lichtern
+  if(Z.ansicht === "schraeg"){
+    const a = K.P(0, 0), b = K.P(FELD.w, 0), h = 2.1 * R * K.zoom;
+    const g = c.createLinearGradient(0, a[1] - h, 0, a[1]); g.addColorStop(0, "#1b202b"); g.addColorStop(1, "#0e1118");
+    c.fillStyle = g; c.fillRect(a[0], a[1] - h, b[0] - a[0], h);
+    c.fillStyle = "rgba(244,230,196,.12)"; c.fillRect(a[0], a[1] - h, b[0] - a[0], R*.14*K.zoom);
+    for(let i = 1; i < 14; i++){ const x = a[0] + (b[0]-a[0]) * i / 14; const fg = c.createRadialGradient(x, a[1]-h*.5, 1, x, a[1]-h*.5, h*.9); fg.addColorStop(0, "rgba(255,170,70,.5)"); fg.addColorStop(1, "rgba(255,170,70,0)"); c.fillStyle = fg; c.fillRect(x-h, a[1]-h*1.5, 2*h, 2*h); c.fillStyle = "#ffcf7a"; c.fillRect(x - R*.08*K.zoom, a[1]-h*.62, R*.16*K.zoom, R*.3*K.zoom); }
+  } else {
+    const h = 1.7 * R * K.zoom;
+    for(const [p, q, hell] of [[[0,0],[FELD.w,0],"#161b25"], [[0,0],[0,FELD.h],"#10141c"]]){
+      const a = K.P(p[0], p[1]), b = K.P(q[0], q[1]);
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b[0], b[1]-h); c.lineTo(a[0], a[1]-h); c.closePath(); c.fillStyle = hell; c.fill();
+      c.strokeStyle = "rgba(244,230,196,.16)"; c.lineWidth = Math.max(1, R*.08); c.beginPath(); c.moveTo(a[0], a[1]-h); c.lineTo(b[0], b[1]-h); c.stroke();
+      for(let i = 1; i < 9; i++){ const x = a[0] + (b[0]-a[0])*i/9, y = a[1] + (b[1]-a[1])*i/9 - h*.5; const fg = c.createRadialGradient(x, y, 1, x, y, h*.9); fg.addColorStop(0, "rgba(255,170,70,.45)"); fg.addColorStop(1, "rgba(255,170,70,0)"); c.fillStyle = fg; c.fillRect(x-h, y-h, 2*h, 2*h); c.fillStyle = "#ffcf7a"; c.fillRect(x - R*.08*K.zoom, y - R*.12*K.zoom, R*.16*K.zoom, R*.3*K.zoom); }
+    }
+  }
+  // ---------- Alles, was steht: nach Tiefe sortiert ----------
+  const dinge = [];
+  for(const s of SAEULEN) dinge.push({ t: K.P(s.x, s.y)[1], z: () => saeule(c, K, s) });
+  for(const f of FIG) if(dabei(f)){ const o = ort(f); dinge.push({ t: K.P(o.x, o.y)[1] - (f.unten ? 1e4 : 0), z: () => figur(c, K, f, o, klein) }); }
+  dinge.push({ t: K.P(SCHIRI.x, SCHIRI.y)[1], z: () => figur(c, K, { ...SCHIRI, schiri: true, bild: null }, SCHIRI, klein) });
+  dinge.sort((a, b) => a.t - b.t).forEach(d => d.z());
+  // ---------- Effekte ueber den Figuren ----------
+  const brust = (o) => { const s = K.P(o.x, o.y); return [s[0], s[1] - 30 * K.hoch]; };
+  c.lineCap = "round";
+  const hul = brust(ort(FIG[1])), irb = brust(ort(FIG[7]));
+  // Trefferblitz zwischen Hulk und Ironhoof
+  const tx = (hul[0] + irb[0]) / 2 + 6*K.hoch, ty = (hul[1] + irb[1]) / 2;
+  c.fillStyle = "#fff"; c.beginPath();
+  for(let i = 0; i < 16; i++){ const w = i * Math.PI / 8, r = (i % 2 ? 5 : 15) * K.hoch; c.lineTo(tx + Math.cos(w)*r, ty + Math.sin(w)*r*.8); }
+  c.closePath(); c.fill();
+  // Heilstrahl Faith -> Hulk
+  const fa = brust(ort(FIG[3]));
+  c.strokeStyle = "rgba(98,211,148,.85)"; c.lineWidth = 3.2 * K.hoch; c.beginPath(); c.moveTo(fa[0], fa[1] - 8*K.hoch);
+  c.quadraticCurveTo((fa[0]+hul[0])/2, Math.min(fa[1], hul[1]) - 60*K.hoch, hul[0] - 8*K.hoch, hul[1] - 16*K.hoch); c.stroke();
+  c.strokeStyle = "rgba(210,255,225,.9)"; c.lineWidth = 1.2 * K.hoch; c.stroke();
+  c.strokeStyle = "#62d394"; c.lineWidth = 2.4 * K.hoch;
+  for(const [dx, dy] of [[-16,-40],[12,-48],[-2,-58]]){ const px = hul[0]+dx*K.hoch, py = hul[1]+dy*K.hoch, l = 5*K.hoch; c.beginPath(); c.moveTo(px-l, py); c.lineTo(px+l, py); c.moveTo(px, py-l); c.lineTo(px, py+l); c.stroke(); }
+  if(dabei(FIG[4])){
+    // Schuss Jenny -> Mournvale
+    const je = brust(ort(FIG[4])), mo = brust(ort(FIG[8]));
+    const g = c.createLinearGradient(je[0], je[1], mo[0], mo[1]); g.addColorStop(0, "rgba(255,220,140,0)"); g.addColorStop(.75, "rgba(255,220,140,.9)"); g.addColorStop(1, "#fff");
+    const f = .72, px = je[0] + (mo[0]-je[0])*f, py = je[1] + (mo[1]-je[1])*f, p0x = je[0] + (mo[0]-je[0])*.35, p0y = je[1] + (mo[1]-je[1])*.35;
+    c.strokeStyle = g; c.lineWidth = 2.6 * K.hoch; c.beginPath(); c.moveTo(p0x, p0y); c.lineTo(px, py); c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(px, py, 3*K.hoch, 0, 7); c.fill();
+  }
+  // Blutzauber Mournvale -> Varric
+  { const mo = brust(ort(FIG[8])), va = brust(ort(FIG[0]));
+    c.strokeStyle = "rgba(224,99,122,.8)"; c.lineWidth = 2.6 * K.hoch; c.setLineDash([7*K.hoch, 6*K.hoch]); c.beginPath(); c.moveTo(mo[0], mo[1]-6*K.hoch); c.quadraticCurveTo((mo[0]+va[0])/2, Math.min(mo[1], va[1]) - 34*K.hoch, va[0] + 10*K.hoch, va[1] - 10*K.hoch); c.stroke(); c.setLineDash([]); }
+  // Schiedsrichter: gelbe Marke (er sieht den Rempler, pfeift nicht: harter, aber sauberer Kontakt)
+  if(!klein){
+    const s = K.P(SCHIRI.x, SCHIRI.y);
+    etikett(c, s[0], s[1] - 66*K.hoch, "SCHIRI · sieht hin", "#f3b54a", "#17130a", R);
+  }
+  // ---------- Kamera-Andeutung: Ausschnitt des naechsten Schnitts ----------
+  if(!klein){
+    const z = ziel(), s = K.P(z.x, z.y), bw = 13.5*R, bh = 7.3*R, x0 = s[0] - bw/2, y0 = s[1] - bh*.66, e = 1.4*R;
+    c.strokeStyle = "#f0c35a"; c.lineWidth = Math.max(2, R*.16);
+    for(const [x, y, dx, dy] of [[x0,y0,1,1],[x0+bw,y0,-1,1],[x0,y0+bh,1,-1],[x0+bw,y0+bh,-1,-1]]){ c.beginPath(); c.moveTo(x + dx*e, y); c.lineTo(x, y); c.lineTo(x, y + dy*e); c.stroke(); }
+    c.setLineDash([R*.35, R*.35]); c.lineWidth = Math.max(1, R*.06); c.strokeStyle = "rgba(240,195,90,.45)"; c.strokeRect(x0, y0, bw, bh); c.setLineDash([]);
+    etikett(c, x0 + bw/2, y0 - R*.75, Z.modus === "frei" ? "FREIE KAMERA · folgt " + fokusFig().n : "REGIE · nächster Schnitt in 1,2 s", "#f0c35a", "#17130a", R);
+  }
+}
+function etikett(c, x, y, text, bg, fg, R){
+  c.font = `700 ${R*.8}px "Barlow Condensed",sans-serif`; const w = c.measureText(text).width + R*.9, h = R*1.15;
+  c.fillStyle = bg; c.beginPath(); c.roundRect(x - w/2, y - h/2, w, h, R*.25); c.fill();
+  c.fillStyle = fg; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, x, y + R*.04);
+}
+function saeule(c, K, s){
+  const d = .8, h = 3.3 * K.R * K.zoom, e = [[s.x-d,s.y-d],[s.x+d,s.y-d],[s.x+d,s.y+d],[s.x-d,s.y+d]].map(p => K.P(p[0], p[1]));
+  welt(c, K, () => { c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(s.x + .5, s.y + .5, 1.5, 1.1, 0, 0, 7); c.fill(); });
+  const seite = (a, b, f) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b[0], b[1]-h); c.lineTo(a[0], a[1]-h); c.closePath(); c.fillStyle = f; c.fill(); };
+  if(Z.ansicht === "schraeg"){ seite(e[3], e[2], "#2a303c"); }
+  else { seite(e[3], e[2], "#2a303c"); seite(e[2], e[1], "#1d222c"); }
+  c.beginPath(); e.forEach((p, i) => i ? c.lineTo(p[0], p[1]-h) : c.moveTo(p[0], p[1]-h)); c.closePath(); c.fillStyle = "#3a4250"; c.fill();
+  c.strokeStyle = "rgba(244,230,196,.18)"; c.lineWidth = 1; c.stroke();
+}
+function figur(c, K, f, o, klein){
+  const s = K.P(o.x, o.y), sc = K.hoch * (f.schiri ? .92 : 1);
+  let im, sx = 0, fw, fh, spiegel = false;
+  if(f.bild){
+    const r = f.b === "w" ? "east" : DIR[f.b]; spiegel = f.b === "w";
+    im = bilder.get(pfad(f.s, `${f.bild[0]}-${r}`)); if(!im || !im.naturalWidth) return;
+    fh = im.naturalHeight; fw = fh; sx = Math.min(f.bild[1], Math.round(im.naturalWidth / fw) - 1) * fw;
+  } else { im = bilder.get(pfad(f.s, DIR[f.b])); if(!im || !im.naturalWidth) return; fw = im.naturalWidth; fh = im.naturalHeight; }
+  const fuss = fh/2 + 28;
+  c.save(); c.translate(s[0], s[1]);
+  if(f.neig) c.rotate(f.neig);
+  if(spiegel) c.scale(-1, 1);
+  c.drawImage(im, sx, 0, fw, fh, -fw/2*sc, -fuss*sc, fw*sc, fh*sc);
+  c.restore();
+  if(f.schiri || f.unten) return;
+  // Rollenmarke und Kuerzel am Boden (keine Zahlen ueber dem Kopf)
+  const r = (klein ? 7.4 : 6.6) * sc, mx = s[0], my = s[1] + 13*sc;
+  c.fillStyle = FARBE[f.t]; c.beginPath(); c.arc(mx, my, r, 0, 7); c.fill();
+  c.strokeStyle = "#0b0e14"; c.lineWidth = Math.max(1, r*.16); c.stroke();
+  c.save(); c.translate(mx - r*.68, my - r*.68); c.scale(r*1.36/24, r*1.36/24); c.strokeStyle = "#10131a"; c.lineWidth = 2.8; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(new Path2D(ROLLE[f.r].p)); c.restore();
+  c.font = `700 ${Math.max(10, 8.6*sc)}px "Barlow Condensed",sans-serif`; c.textAlign = "center"; c.textBaseline = "top";
+  c.lineWidth = Math.max(2, 2.2*sc); c.strokeStyle = "rgba(6,8,12,.9)"; c.strokeText(f.k, mx, my + r + 1*sc);
+  c.fillStyle = f.k === Z.fokus && Z.modus === "frei" ? "#f0c35a" : "#f4e6c4"; c.fillText(f.k, mx, my + r + 1*sc);
+}
+// Worauf die Kamera als Naechstes geht: in der Regie das wichtigste Ereignis, frei der gewaehlte Spieler.
+function ziel(){
+  if(Z.modus === "frei"){ const o = ort(fokusFig()); return { x: o.x, y: o.y }; }
+  const a = ort(FIG[1]), b = ort(FIG[7]); return { x: (a.x + b.x)/2, y: (a.y + b.y)/2 };
+}
+function zeichne(){
+  const cv = $("feld"), b = cv.parentElement.getBoundingClientRect();
+  if(cv.width !== Math.round(b.width) || cv.height !== Math.round(b.height)){ cv.width = Math.round(b.width); cv.height = Math.round(b.height); }
+  zeichneSzene(cv, kamera(cv, { x: FELD.w/2, y: FELD.h/2 }, 1), false);
+  const pv = $("pip"), pb = pv.getBoundingClientRect();
+  if(pv.width !== Math.round(pb.width)){ pv.width = Math.round(pb.width); pv.height = Math.round(pb.height); }
+  zeichneSzene(pv, kamera(pv, ziel(), 1), true);
+}
+
+// ---------- HUD ----------
+const ico = (r) => `<svg class="i" viewBox="0 0 24 24"><use href="#r-${r}"/></svg>`;
+function hud(){
+  const lts = Z.szene === "lts";
+  const reihe = FIG.slice().sort((a, b) => b.pp - a.pp), spitze = reihe[0].pp;
+  $("turmZeilen").innerHTML = reihe.map((f, i) => {
+    let st = f.st;
+    if(lts) st = f.lts ? (f.unten ? ["raus", "ausgeschaltet"] : f.st) : ["raus", "ausgeschaltet"];
+    return `<button class="z sp${f.k === Z.fokus && Z.modus === "frei" ? " gew" : ""}" data-k="${f.k}" title="${f.n} · ${ROLLE[f.r].n}">
+      <span class="pos t">${i + 1}</span><span class="bal" style="background:${FARBE[f.t]}"></span><span class="kur">${f.k}</span>
+      <span class="ro">${ico(f.r)}</span><span class="st ${st[0]}">${st[1]}</span>
+      <span class="ka t">${f.ki}/${f.a}</span><span class="ab t${i ? "" : " f"}">${i ? "+" + (spitze - f.pp).toFixed(1).replace(".", ",") : f.pp.toFixed(1).replace(".", ",")}</span></button>`;
+  }).join("");
+  $("turmFuss").textContent = lts
+    ? "Abstand = PP-Rückstand auf den Besten. Wer raus ist, bleibt in dieser Runde draußen und behält seine Wertung."
+    : "Abstand = PP-Rückstand auf den Besten. K / A = Ausschaltungen und Vorlagen. Die Spalte „Gerade“ sagt, was die Figur tut.";
+  $("pktH").textContent = lts ? "1" : "17"; $("pktG").textContent = lts ? "0" : "14";
+  $("uhr").textContent = lts ? "0:52" : "1:19";
+  $("fmt").textContent = lts ? "Runde 2 · Best of 3" : "TDM · Respawn 5 s";
+  $("subH").textContent = lts ? "noch 4 im Ring" : "Heim · 6 im Feld";
+  $("subG").textContent = lts ? "noch 3 im Ring" : "Gast · 5 im Feld, 1 kommt";
+  $("abstand").innerHTML = lts
+    ? `<b>Überzahl Death Peaches.</b> Der Ring schließt in <b class="t">0:18</b> auf die innere Linie.`
+    : `Abstand <b class="t">+3</b> · <span class="auf">Hell Raisers holen auf</span>: 4 der letzten 5 Ausschaltungen · Letztes Gefecht ohne Respawn ab <b class="t">0:30</b>`;
+  const f = fokusFig(), frei = Z.modus === "frei";
+  $("pipMarke").textContent = frei ? "Folgt " + f.k : "Als Nächstes";
+  $("pipWann").textContent = frei ? "frei" : "in 1,2 s";
+  $("grund").innerHTML = frei
+    ? `<b>Freie Kamera.</b> Folgt ${f.n}, bis du „Regie“ drückst. Die Regie meldet sich trotzdem mit einem kleinen Fenster, wenn woanders etwas Großes passiert.`
+    : `<b>Grund: Revanche.</b> Hulk gegen Ironhoof, offene Rechnung aus Minute 1. Schlägt die Spielminute davor ruhig, darf die Regie auf Nahaufnahme gehen.`;
+  const vor = lts
+    ? [["0,4 s", "Rempler Hulk trifft Ironhoof", 8, 1], ["1,3 s", "Umbra erreicht Mournvale", 7, 0], ["1,8 s", "Ring schließt, Sentinel muss weichen", 5, 0]]
+    : [["0,4 s", "Rempler Hulk trifft Ironhoof", 8, 1], ["1,1 s", "Jolia erwischt Jenny von hinten", 7, 0], ["1,6 s", "Faith heilt Hulk", 3, 0]];
+  $("vorZeilen").innerHTML = vor.map(v => `<div class="ze${v[3] ? " top" : ""}"><span class="wn t">${v[0]}</span><span>${v[1]}</span><span class="pr"><i style="width:${v[2] * 10}%"></i></span></div>`).join("");
+  $("fokus").innerHTML = `<div class="bild"><img src="${pfad(f.s, "south")}" alt=""></div>
+    <div class="nm">${f.n}</div>
+    <div class="zl"><b>${ROLLE[f.r].n}</b> · ${f.waffe}</div>
+    <div class="zl">${f.kl} · Auftrag <b>${f.slot}</b> · <b>${f.pers}</b></div>
+    <div class="tend">${f.tend.map(t => `<span>${t}</span>`).join("")}</div>
+    <div class="jetzt">${f.jetzt}</div>`;
+  $("komm").textContent = lts
+    ? "„Vier gegen drei, und der Boden wird kleiner. Wer jetzt noch höflich ist, ist gleich Dekoration.“"
+    : "„Hulk hat ein Gedächtnis wie ein Schuldeneintreiber. Ironhoof zahlt gerade die erste Rate.“";
+  $("kommNext").innerHTML = lts
+    ? "<b>Vorbereitet (in 1,3 s):</b> Gorrak über Umbra hinter der Blutmagierin"
+    : "<b>Vorbereitet (in 1,1 s):</b> Gorrak über Jolia und die ungedeckte Schützin";
+  $("leisteRe").innerHTML = lts ? "Runde 1 ging an Death Peaches nach 1:07" : "Gelb: Schiedsrichter · Rotes Kreuz: Verletzung<br>Rote Zone: letztes Gefecht ohne Respawn";
+  verlauf(lts);
+  for(const [id, key] of [["wAnsicht", "ansicht"], ["wSzene", "szene"], ["wModus", "modus"]])
+    $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === Z[key])));
+}
+function verlauf(lts){
+  // Vorsprung ueber die Zeit (oben Heim, unten Gast), darauf die Ereignisse als Marken.
+  const jetzt = lts ? 0.42 : 0.67, n = 40, w = 1000, mitte = 34;
+  let v = 0, pts = [[0, mitte]], sa = lts ? 11 : 5;
+  const zf = () => (sa = (sa * 16807) % 2147483647) / 2147483647;
+  const marken = [];
+  for(let i = 1; i <= n; i++){
+    const x = i / n; if(x > jetzt) break;
+    const d = zf() < (x < .45 ? .62 : .38) ? 1 : -1; if(zf() < .55){ v += d; marken.push([x, d]); }
+    pts.push([x * w, mitte - v * 4.2]);
+  }
+  const lx = jetzt * w, pfad_ = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("") + `L${lx} ${pts[pts.length-1][1].toFixed(1)}`;
+  let h = `<rect x="0" y="33" width="${w}" height="2" fill="rgba(244,230,196,.14)"/>`;
+  h += `<path d="${pfad_}L${lx} ${mitte}L0 ${mitte}Z" fill="rgba(242,160,61,.3)"/><path d="${pfad_}" fill="none" stroke="#F2A03D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  for(const m of marken) h += `<rect x="${(m[0]*w - 2).toFixed(1)}" y="${m[1] > 0 ? 4 : 56}" width="4" height="8" fill="${m[1] > 0 ? FARBE.h : FARBE.g}"/>`;
+  for(const x of lts ? [.2] : [.26, .49]) h += `<rect x="${x*w - 4}" y="28" width="8" height="12" fill="#f3b54a"/>`;
+  if(!lts) h += `<path d="M${.38*w - 7} 34h14M${.38*w} 27v14" stroke="#ff6058" stroke-width="4" vector-effect="non-scaling-stroke"/>`;
+  h += `<rect x="${lx - 1.5}" y="0" width="3" height="68" fill="#f4e6c4"/>`;
+  if(!lts) h += `<rect x="${.875*w}" y="0" width="${.125*w}" height="68" fill="rgba(255,96,88,.13)"/><rect x="${.875*w}" y="0" width="2" height="68" fill="rgba(255,96,88,.6)"/>`;
+  $("verlauf").innerHTML = h;
+}
+// ---------- Bedienung ----------
+function alles(){ hud(); zeichne(); }
+for(const [id, key] of [["wAnsicht", "ansicht"], ["wSzene", "szene"], ["wModus", "modus"]])
+  $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if(!b) return; Z[key] = b.dataset.v; alles(); });
+$("turmZeilen").addEventListener("click", (e) => { const b = e.target.closest("button"); if(!b) return; Z.fokus = b.dataset.k; Z.modus = "frei"; alles(); });
+$("feld").addEventListener("click", (e) => {
+  const cv = $("feld"), K = kamera(cv, { x: FELD.w/2, y: FELD.h/2 }, 1); let best = null, bd = 1e9;
+  for(const f of FIG){ if(!dabei(f)) continue; const o = ort(f), s = K.P(o.x, o.y), d = Math.hypot(e.offsetX - s[0], e.offsetY - (s[1] - 28*K.hoch)); if(d < bd){ bd = d; best = f; } }
+  if(best && bd < 60 * K.hoch){ Z.fokus = best.k; Z.modus = "frei"; alles(); }
+});
+addEventListener("resize", zeichne);
+alles();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(zeichne);
+})();
+</script>
+</body>
+</html>
