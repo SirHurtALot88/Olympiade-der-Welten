@@ -16,14 +16,15 @@
     // geraden Bahn gibt es nichts zu staffeln (jede Spur hat ihre eigene Zeile), dort
     // bleibt die Reihenfolge unveraendert.
     const zfSeiteAn=zfSeite();      // Zeitfahren-Seitenansicht (Task #155): eine Strasse, Tiefenstaffelung wie auf der Route
+    const zfIsoAn=zfSeiteAn&&zfIso(); // Zeitfahren in der Iso-Welt (61-09): Reihenfolge nach Bodentiefe, Szene eingeflochten
     // Seitenansicht: der Fokus-Laeufer (dem die Kamera folgt) wird ZULETZT gezeichnet, steht also nie hinter einem
     // Nebenmann (Rework 16.11.); unter den uebrigen bleibt die Tiefenstaffelung nach y.
-    const reihe=(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
+    const reihe=zfIsoAn?[...LAEUFER].sort((a,b)=>zfIsoSchluessel(a,rennFertig.indexOf(a))-zfIsoSchluessel(b,rennFertig.indexOf(b))||(a.id||0)-(b.id||0)):(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
     // Die Figur waechst mit der Kamera, damit sie auf einer bei 3,4x 190 px breiten Route
     // nicht als 32-px-Sprite verloren geht. Bei Zoom 1 ist sie so gross wie bisher.
     // Name, Plan und Sterne bleiben im Bildschirmraum, skalieren also NICHT mit.
     // Seitenansicht: die Figur waechst ein wenig mit dem Zoom der Folgekamera (Rework 16.11., bei Zoom 2,3 um 1/5).
-    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?Math.min(1.2,0.95+0.11*cam.zoom):1));
+    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?(zfIsoAn?zfIsoFigur():Math.min(1.2,0.95+0.11*cam.zoom)):1));
     // ETIKETTEN-KOLLISIONSVERMEIDUNG (Broadcast-Audit Runde 2, Punkt 14, 30.09.): dasselbe
     // Muster wie Phase 5 im Kampf (draw()s labelPositionen/labelVersatz, s. dortiger
     // Kommentar) -- hier fuer die Bahn uebernommen, wo es bislang GAR KEINE Kollisions-
@@ -96,7 +97,9 @@
     try{
     for(const u of reihe){
       const platz=rennFertig.indexOf(u);
+      if(zfIsoAn)zfIsoSzeneBis(zfIsoSchluessel(u,platz));   // alles, was hinter ihm liegt und ihn nicht verdecken darf, ist jetzt gemalt
       let {x,y}=laeuferXY(u);
+      if(zfIsoAn&&u.fertig==null)zfIsoLaeuferMerken(u,x,y,sk0);   // fuer Klicks auf Laeufer im Bild
       // WARTENDE AM START (Seitenansicht, Task #155): zwoelf Namen auf einem Podest waren der "Textsalat".
       // Nur der naechste Starter traegt Etiketten (und von den Eingelaufenen nur die letzten drei plus der Hot Seat), die uebrigen sind schlichte Figuren (die
       // Rampenuhr nennt den Naechsten ohnehin). `zfWk` -1 = steht nicht auf der Rampe.
@@ -291,7 +294,10 @@
         down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
-        hp:1,max:1};
+        hp:1,max:1,
+        // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die
+        // Figurenzeichnung durch (groesseFaktor, 10-01: 0,8 bis 1,3, nicht ganzzahlig); jede andere Bahn-Zeichnung bleibt wie vorher (undefined = 1,0).
+        groesse:zfIsoAn?u.groesse:undefined};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
       // `u.vizNeigung`, das ausschliesslich stepZeitfahren schreibt -- fuer jede andere Bahn
       // ist es undefined und `zfTilt`/`zfHaltung` bleiben bei ihrem Neutralwert (0/1), diese
@@ -334,7 +340,7 @@
       // Drehpunkt Fuss) und beugt sich, je erschoepfter sie ist (`u.vizErschoepft` 0..1, weich aus der
       // Puste -- liest nur). Beides 0 ausserhalb der Seitenansicht und fuer Wartende/Eingelaufene.
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
-      const zfSeiteWinkel=zfAufStrecke?zfWinkel(u.pos)*0.25:0;
+      const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
@@ -510,6 +516,7 @@
       else if(zfFremd)zeichneZfNummer(u,x,y-(sk0*0.88-1)*46,zfNr.get(u.id));
     }
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
+    if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
     if(bahnSpaeteTexte.length){
       ctx.save();
@@ -663,7 +670,7 @@
   // schreibt nichts, ruft nie rr().
   function zeichneStreckenband(){
     const A=BA();
-    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); return; }
+    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); if(zfIso())zfIsoUeberlagerung(); return; }
     const unten=!!A.startAbstand;                  // Zeitfahren: Band unten, sonst oben
     const rand=26, bx0=rand, bx1=W-rand, by=unten?H-13:13;
     const bandX=(frac)=>bx0+Math.max(0,Math.min(1,frac))*(bx1-bx0);

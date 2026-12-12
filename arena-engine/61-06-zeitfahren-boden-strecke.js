@@ -107,6 +107,7 @@
     return k;
   }
   function zfSeitenXY(u,platz){
+    if(zfIso())return zfIsoXY(u,platz);      // Iso-Welt (61-09): dieselbe Stelle, andere Abbildung
     const n=BAHNEN_N(), tief=((u.bahnZ+0.5)/n-0.5)*ZF_SPREIZ;
     const x0=camX(0);
     // AUF DER RAMPE: zwei Reihen auf dem Podest links vom Start, naechster Starter vorn.
@@ -268,9 +269,17 @@
     ctx.lineTo(bx1,yB+2); ctx.closePath(); ctx.fillStyle=zfPalette().profil; ctx.fill();
     // Ausschnitt, den die Kamera gerade zeigt
     const v=camView(), l=v.links/v.strecke, r=(v.links+v.viewW)/v.strecke;
-    if(r-l<0.995){
+    if(!zfIso()&&r-l<0.995){
       ctx.fillStyle="rgba(255,255,255,.09)"; ctx.fillRect(bandX(l),yT-4,bandX(r)-bandX(l),yB-yT+8);
       ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1; ctx.strokeRect(bandX(l)+.5,yT-3.5,bandX(r)-bandX(l)-1,yB-yT+7);
+    }
+    // Iso-Welt (61-09, Z3): Meterachse (gestrichelt, in ganzen Metern) und Titel; die Hoehe ist dieselbe wie in der Welt
+    if(zfIso()){
+      ctx.font="700 8px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.setLineDash([2,3]);
+      for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
+        ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
+        ctx.fillStyle="#97a1b3"; ctx.fillText("+"+m+" m",bx0-17,y+3); }
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-4);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -528,7 +537,7 @@
   }
   function bodenZeitfahren(){
     // SEITENANSICHT (Task #155, s. Kopfkommentar zfSeite): ersetzt den GANZEN Hintergrund.
-    if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ zfSeitenBild(BA().gelaende); return; }
+    if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ if(zfIso()){ zfIsoBoden(); return; } zfSeitenBild(BA().gelaende); return; }
     // KULISSE (Kulissen-Integration Batch 8, 08.11., s. scripts/baue-kulisse-zeitfahren.py): kommt
     // ueber bodenSpurtGerade() -> kulisseZeichnen(), kein eigener Aufruf noetig. Sie bringt nur das
     // Panorama der Streckenkarte (Kopfstreifen) und deren Asphalt (Bahnband) mit, NICHT das in die
@@ -986,7 +995,8 @@
       const te=Math.max(0,rennT-(fok.startT||0));
       const frac=bahnGeistPosition(hs,te);
       // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
-      const gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      let gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      if(zfSeiteAn&&zfIso()){ const q=zfIsoPunkt(frac), b=zfIsoBild(q.gx,q.gy,q.h); gx=b[0]; gy=b[1]-16; }
       if(gx>-20&&gx<W+20){
         ctx.save(); ctx.globalAlpha=0.75;
         ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.setLineDash([3,3]);

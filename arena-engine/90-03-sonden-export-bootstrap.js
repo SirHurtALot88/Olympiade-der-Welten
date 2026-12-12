@@ -113,11 +113,15 @@
     testKader:(o)=>{
       if(!o||!Array.isArray(U))return null;
       const gesetzt=[];
+      // Bahn (Zeitfahren Iso, 12.12.): dieselbe Sonde auf den Laeufern (Seite 0 bzw. 1 nach Startreihenfolge), sonst auf den Kampf-Einheiten
+      const bahn=istBahn(disc)&&Array.isArray(LAEUFER)&&LAEUFER.length>0;
       for(const s of [0,1]){
         const namen=s===0?o.heim:o.gast;
         if(!Array.isArray(namen)||!namen.length)continue;
-        U.filter(u=>u.side===s).forEach((u,i)=>{ if(namen[i]){ u.n=namen[i]; gesetzt.push(u.n); } });
+        (bahn?LAEUFER.filter(u=>u.seite===s):U.filter(u=>u.side===s)).forEach((u,i)=>{ if(namen[i]){ u.n=namen[i]; gesetzt.push(u.n); } });
       }
+      // Groessen nur fuer Aufnahmen (Zeichen-Groesse 1..10, 5 = Standard): {groessen:{Name:Wert}} auf Laeufern bzw. Einheiten
+      if(o.groessen)for(const u of (bahn?LAEUFER:U)){ if(o.groessen[u.n]!=null)u.groesse=o.groessen[u.n]; }
       pixelFigurVorladen(gesetzt);
       try{draw();}catch(e){}
       return gesetzt;
