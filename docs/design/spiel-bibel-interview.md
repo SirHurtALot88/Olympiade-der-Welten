@@ -448,3 +448,14 @@ Alles davon.
   - Nicht mit 100 Agenten.
   - Konzeptionelles erst nach Chris' Feedback zum Interview.
   - „Ich hoffe, dass du die Nachrichten hier alle durchliest, bevor du dann loslegst.“
+
+## 12.12. abends
+
+- **Schach (Block 7, Nr. 20):**
+  - Geklaute Figuren, manipulierte Uhr, umgeworfenes Brett sind Chris zu extrem bzw. „schwierig“.
+  - Beim Speedschach sieht er Dreck am ehesten darin, die Uhr zu manipulieren, sie maximal herauszuzögern oder den Gegner abzulenken, damit er das Drücken vergisst.
+  - **Schachboxen: „nicht meins“.** **Fable soll überlegen**, was man mit Zeit-Schach sonst machen kann und welche zweite Variante passt.
+- **Ramonas Idee:** Jedes Kommentatoren-Duo besteht aus einem Mann und einer Frau. Entweder wird Silas eine untote Showmasterin oder Gorrak eine Ork-Veteranin.
+  - Chris will Samples des vierten Kommentators (Brutus) hören. Vielleicht doch zwei Duos zu je 10 Disziplinen.
+  - Casting-Seite 2: https://claude.ai/artifact/DSjRkN34FnxSoCEwsmgts6 mit Referenzen (Gorrak, Silas, Werbesprecher), 5× Vex, 3× Brutus, 2× Orkin, 3× Showmasterin.
+- **Freigabe Chris:** Die 12 Positionen ohne Neukonzept und ohne Interview sollen auf die Liste und ab sofort abgearbeitet werden. Welle 1 läuft: Kapitän, Sponsoren-Sterne, Steuerleiste.
