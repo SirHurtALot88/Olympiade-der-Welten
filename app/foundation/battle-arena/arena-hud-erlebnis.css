@@ -529,3 +529,18 @@ html:has(.oly-arena-buehne[data-voll="1"]),
 body:has(.oly-arena-buehne[data-voll="1"]){height:100dvh;max-height:100dvh;overflow:hidden}
 body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:100dvh;overflow:hidden}
 
+
+/* ENGE LEISTE (12.12., Kontaktbogen Leiste oben): Hat eine Seite fuenf oder mehr Spieler im Rating (Showcase 5 gegen 6 u. a.), wird der Name
+   sonst zu "Serap..." gekappt. Dann entfaellt das Portraet (Rang-Zahl und Klassenfarbe bleiben) und der Name wird etwas schmaler gesetzt. */
+.oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .por{display:none}
+.oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .pw>i{position:static;margin:0}
+.oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .nm{font-size:calc(.7*var(--r))}
+.oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc strong{font-size:calc(1.1*var(--r))}
+.oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc{gap:calc(.3*var(--r));padding:0 calc(.35*var(--r)) 0 calc(.3*var(--r))}
+/* Vierergruppen-Kachel: lange Teamnamen ("Armageddon Aftermath") passen in die Kachel, statt mit "..." zu enden. */
+.oly-hud-erlebnis .podt b{font-size:calc(.84*var(--r))}
+/* Mini-DM nach dem Ende: Endstand-Kopf und Tabelle haengen sonst unter der Rating-Leiste und ueber den Bildrand hinaus; der Endstand steht
+   schon im Punkte-Kasten, im Teamstreifen und in der unteren Leiste. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 :is(#mdffaEndstandKopf,#mdffaEndstand){display:none}
+/* Mittelfeld der Anzeigetafel: lange Format-Titel ("BASKETBALL · MANNSCHAFTSSPIEL") werden nicht mehr gekappt. */
+.oly-hud-erlebnis .mi .dn{letter-spacing:.09em}
