@@ -18,3 +18,5 @@
 {"typ":"zuordnung","id":"toolu_01PXTtE4ntXPWZaJsBHE4X1f","t":1797100852675,"agent_id":"a6d8a14b2f633ac35"}
 {"typ":"zuordnung","id":"toolu_016HVou1a3qYmx7HLo8dr96R","t":1797100852687,"agent_id":"a8418d5fac43a4ee0"}
 {"typ":"ende","id":"toolu_01PXTtE4ntXPWZaJsBHE4X1f","t":1797100888174,"session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","agent_id":"a45cd1bf1d4d2c375","quelle":"SubagentStop","tokens":{"input":206,"output":38716,"cache_read":12730595,"cache_creation":165769,"gesamt":204691},"geschaetzt":true}
+{"typ":"verworfen","id":"tu1","t":1797100968667,"grund":"Testdaten aus Tests, kein echter Agent"}
+{"typ":"verworfen","id":"tu2","t":1797100968670,"grund":"Testdaten aus Tests, kein echter Agent"}
