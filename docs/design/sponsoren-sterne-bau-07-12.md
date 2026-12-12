@@ -86,7 +86,25 @@ GuV p.a. ist dieselbe Rechnung wie die Spalte der Liga-Finanzseite (`resolveSeas
 
 ### 5.1 GuV der Liga (C je Team und Saison, ohne Transfers)
 
-MESS_TABELLE
+Nachmessung 12.12. nach dem Merge von `origin/main`: ein Saatstamm, **eine Saison (S1)**, 32 KI-Teams von Anfang an, Faktor fest über `OLY_LONG_RUN_SALARY_FACTOR_PATTERN`
+(1,0 bzw. 0,8), Läufe nacheinander unter dem Schwer-Lock (`zerlege-liga-guv.ts --lauf`). Je Team und Saison in C, Mittel über 32 Teams:
+
+| Posten | Faktor 1,0 | Faktor 0,8 | Änderung |
+|---|---:|---:|---:|
+| **GuV (Mittel)** | **−0,3** | **−13,3** | |
+| GuV Median / Spanne | 1,8 / −21,0 bis +19,1 | −14,8 / −36,8 bis +18,2 | |
+| Sponsor | 52,3 | 41,0 | −21,6 % (Faktor voll, Soll −20 %) |
+| Marketing | 6,5 | 5,3 | −18 % (Elastizität 0,8: Soll −16 %) |
+| Tickets (Arena) | 8,5 | 7,2 | −15 % (Elastizität 0,6: Soll −12 %) |
+| Medaillen | 1,0 | 1,0 | 0 % (konstant, wie verlangt) |
+| Vorstandsziele | 6,0 | 6,3 | |
+| Gehälter / Gebäude-Unterhalt | −74,4 / −0,5 | −74,1 / −0,4 | gleich (Kader nach Draft) |
+| Kader-Ersatz je Team | 0,0 | 0,0 | entfallen |
+
+**Bei Faktor 1,0 liegt die Liga-GuV bei −0,3 C je Team (Ziel ≈ 0 erreicht)**; vorher (Kader-Ersatz, Faktor 0,99) +25,4 C. Bei Faktor 0,8 verliert das Durchschnittsteam 13,3 C je
+Saison: die Zurückhaltung ist deutlich spürbar, ohne dass die Liga abstürzt (Arena und Marketing dämpfen, Medaillen stehen). Abweichungen der Arena (−15 statt −12 %) und des Marketings
+(−18 statt −16 %) liegen leicht über der reinen Elastizität, weil die Posten auch von Kader und Rang abhängen; nicht nachkalibriert. Nur Saison 1 und ein Stamm: Saison 2 und 3 stehen aus
+den Messreihen LF-S1/LF-S2/LF-08 vom 07.12. (Tabelle unten, 5.2); eine erneute Mehrsaisonmessung ist Sache der Gesamtabnahme.
 
 ### 5.2 Sterne
 
@@ -117,18 +135,32 @@ Die Prämie fällt neu nie unter die Garantie (heute bis −5,8 C), hat oben meh
 
 Fingerabdruck der Wertung: `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen` → gleich Soll (GESAMT f9631712c6ab).
 
-## 5. Sichtprüfung und Mockup-Abgleich
+## 5.3 Sichtprüfung und Mockup-Abgleich
 
-SICHT_PLATZHALTER
+Aufnahmen am echten Spielstand (Abbild `live-save`, Spiel CF1, Team D-P Death Peaches, Saison 1, Spieltag 6), 1920×1080 und 2560×1440, Ordner
+`docs/design/sponsoren-sterne-bau-07-12/` (`neu-angebote|vertrag|saison-<breite>.png`, `neu-liga-topf-hover-1920.png`, `neu-finanzen-1920.png`). Chris' Spielstand läuft unter „topf“, die
+Sterne-Regel wurde dafür auf einer **Kopie** vorgezogen (`scripts/sponsor-sterne-vorschau-kopie.ts`, Stichtag + Unterschrift); der echte Stand bleibt unberührt. Aufnahmeskript meldet auf
+allen sechs Bildern: kein Seitenscroll, kein Innenscroll, kein abgeschnittener Text.
+
+- **Drin:** drei Ansichten nach Mockup (Angebote / Vertrag im Detail / Ziele und Prämien), Sponsor-Ruf mit Sternen und Kopfzeile, Farb-Partner, Prämien-Marken, Hochrechnung, Tabelle um das Team, Vergleichsbalken, drei Stellen „dieselbe Rechnung“.
+- **Angepasst:** Liga-Faktor-Info steht als Hinweis (Tooltip) am Kennzahlfeld „Liga-Topf“; sie erscheint nur in Spielen mit dem Stempel `einnahmenFaktor` (neue Spiele). Chris' Spielstand zeigt daher den Kurztext ohne Faktor (Aufnahme `neu-liga-topf-hover-1920.png`).
+- **Fehlt / offen:** (1) Im Sponsorziel-Kasten der Ansicht „Ziele und Prämien“ ist der Verlauf je Spieltag auf der Kopie leer (kein `zielVerlauf`, weil die Kopie nicht gespielt wurde) und die Beschriftung „Ziel Platz 2“ überlappt über dem Balken („Platz 2Platz“, 2560er Bild). (2) Die Finanz-Seite hat keine eigene Liga-Faktor-Anzeige; die Faktor-Info lebt nur an der Sponsorenseite. Beides Folgeauftrag, nicht in diesem Bau.
 
 ## 6. Tests und Prüfungen
 
-PRUEF_PLATZHALTER
+- Gezielte Tests grün (12.12., nach dem Merge): `tests/sponsor-sterne.test.ts`, `sponsor-topf-modell`, `sponsor-topf-regel`, `sponsor-topf-review`, `sponsor-ziel-klartext`, `sponsor-zielachse-im-board`, `marketing-bau`, `claude-md-groesse` (8 Dateien, 147 Tests).
+- Fingerabdruck der Wertung am 07.12. gleich Soll (siehe 5.2); der Merge ändert die Wertung der Sponsoren nicht, ein neuer Lauf steht für den PM aus.
+- Stempel-Muster: Regel in `seasonState.sponsorRegel` (`einnahmenFaktor`, `einnahmenElastizitaet`, `kaderErsatz`), Abfrage nur `einnahmenFaktorFuer`/`einnahmenFaktorAktiv`; `OLY_LIGA_FAKTOR` wird nur beim Stempeln eines neuen Spiels/einer neuen Saison gelesen, nie im Rechenweg. Rückweg `alt`/`aus`, nur Server (compose, `.env.example`). Eine eigene Notbremse `aus-sofort` gibt es nicht: der Faktor gilt nur in neuen Spielen und trifft die Einnahmen, `OLY_SPONSOR_REGEL=aus-sofort` und `OLY_SPONSOR_STERNE=aus-sofort` bleiben die Notbremsen.
 
 ## 7. Abweichungen vom Konzept
 
-ABWEICH_PLATZHALTER
+- Der Liga-Faktor ersetzt die Bremse ±15 %, den Übertrag-Anker und die Liga-Wert-Korrektur des Topfs (Chris 07.12.); „Kader-Ersatz“ entfällt, die Abnahme „±3 % Liga-Wert“ der 24.11.-Regel gilt für neue Spiele nicht mehr, an ihre Stelle tritt „GuV ≈ 0 bei Faktor 1“.
+- Frische der Marke ist nicht gebaut (Konzept Frage 14).
+- Aushängeschild-Latte nach Messung gelockert (voll bei 80 % des erwarteten Platzes, nichts ab dem 1,8-fachen +2) statt 0,6 / 1,4 des Konzepts.
 
 ## 8. Folgeaufträge
 
-FOLGE_PLATZHALTER
+- Verlauf-Diagramm und überlappende Ziel-Beschriftung der Ansicht „Ziele und Prämien“ prüfen (Abschnitt 5, Sichtprüfung).
+- Mehrsaison-Nachmessung des Liga-Faktors (S2, S3, zwei Saatstämme) in der Gesamtabnahme, auch Faktor 1,2.
+- Liga-Faktor-Anzeige auf der Finanz-Seite (Arena und Marketing getrennt ausweisen).
+- Frische der Marke.
