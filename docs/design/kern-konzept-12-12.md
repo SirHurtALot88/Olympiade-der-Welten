@@ -166,7 +166,7 @@ Zwei bis drei Eingriffe je Spiel: Zuruf, Taktikwechsel, Auswechseln, Auszeit. **
 
 Ob ein Zuruf ankommt, hängt am Charakter: Ein Egomaniac oder Renegade hört schlechter zu. Mal klappt es, mal nicht.
 
-**Ein Eingriff wirkt genau zwei Sekunden nach dem Klick.** Das ist die Zeit, die ein Zuruf braucht, und zugleich der Vorlauf der Simulation: Der schon gerechnete Vorlauf bleibt gültig, Regie und Kommentar stimmen weiter. Die KI nutzt dieselben Eingriffe nach denselben Regeln. Wer den Bereich delegiert hat (`isBereichDelegiert`), bekommt die KI-Eingriffe für sein Team; welches Team wem gehört, kommt wie überall aus `activeManagerTeamId` und `ownerId`.
+**(Überholt am 12.12., siehe Abschnitt 9.5: Eingriffe wirken sofort.)** ~~Ein Eingriff wirkt genau zwei Sekunden nach dem Klick.~~ Das ist die Zeit, die ein Zuruf braucht, und zugleich der Vorlauf der Simulation: Der schon gerechnete Vorlauf bleibt gültig, Regie und Kommentar stimmen weiter. Die KI nutzt dieselben Eingriffe nach denselben Regeln. Wer den Bereich delegiert hat (`isBereichDelegiert`), bekommt die KI-Eingriffe für sein Team; welches Team wem gehört, kommt wie überall aus `activeManagerTeamId` und `ownerId`.
 
 ### 2.10 Was bleibt, was ersetzt wird, in welcher Reihenfolge
 
@@ -472,3 +472,20 @@ Hinweise zum Fahrplan:
 6. **Rolle und Waffe:** Ein Agent schlägt aus Bild und Klasse vor, du bestätigst nur strittige Fälle. Einverstanden?
 7. **Schiedsrichter:** Eine Figur gibt es. Sollen für „streng, blind, bestechlich“ weitere Schiedsrichter-Figuren entstehen (Freigabe nötig)?
 8. **Fahrplan:** Reihenfolge der Wellen in Ordnung? Und darf die heutige TDM-Vorab-Rechnung nach dem End-Balancing ganz weg, oder soll sie als Rückweg bleiben?
+
+## 9. Entscheidungen (Chris und PM, 12.12.)
+
+Chris: „Für erste Entwürfe bist du der PM und entscheidest; nur Gravierendes entscheide ich.“ Diese Antworten auf Abschnitt 8 gelten ab jetzt:
+
+1. **Iso-Sicht (Raute) ist gesetzt.** Alle Kulissen, Böden und Requisiten werden für die Raute bestellt. Die Tribünensicht ist keine Ansicht im Spiel.
+2. **Testteams:** zwei Teams, deren Spieler bereits vollständige PixelLab-Figuren haben (bevorzugt menschliche Teams, die laut Regel vollständig sind). Der Bau-Agent wählt sie nach diesem Kriterium und nennt sie im PR.
+3. **Animationen:** Der Pilot baut zuerst mit vorhandenen Animationen und Kombinationen daraus, ohne neues Animationspaket. **Diagonalen kommen auf jeden Fall:** Zuerst prüfen, ob die acht Richtungen der vorhandenen Figuren ohne neue Generation abrufbar sind. Sonst folgt eine Stilprobe mit 8 Generationen und danach die Bestellung für die Testteams mit Kostenschätzung.
+4. **TDM-Regeln wie vorgeschlagen:** 4:00, Respawn nach 5 s, die letzten 30 s ohne Respawn. Last Team Standing bleibt Variante 2. Ein Champion-Duell gibt es vorerst nicht (PM).
+5. **Eingriffe wirken sofort, nicht nach zwei Sekunden.** Folgen für den Bau:
+   - Der Eingriff gilt ab dem angezeigten Zeitpunkt.
+   - Der schon gerechnete Vorlauf ab dort wird verworfen und mit gleichem Zustand und gleichem Zufallsstrom neu gerechnet (Schnappschuss je Tick). Vorbereitete Kommentar- und Regie-Einträge aus dem verworfenen Vorlauf fallen weg.
+   - Der Eingriff wird mit Tick gespeichert, damit die Nachrechnung auf dem Server gleich bleibt (Gleichlauf Node gegen Browser).
+   - Sichtbar wird er sofort: Über den betroffenen Figuren erscheint eine Sprechblase oder ein Zeichen, zum Beispiel das Zuruf-Symbol. Wer nicht zuhört (Egomaniac, Renegade), zeigt ein Abwinken oder ein Fragezeichen.
+6. **Rolle und Waffe:** Ein Agent schlägt sie vor, Chris bestätigt nur strittige Fälle.
+7. **Schiedsrichter:** Neue Figuren „streng“, „blind“ und „bestechlich“ sind freigegeben, jeweils mit Namen und Porträt aus PixelLab. Vor der Bestellung kommt eine Kostenschätzung.
+8. **Fahrplan:** Die Reihenfolge der Wellen bleibt. Die TDM-Vorab-Rechnung fällt nach dem End-Balancing ganz weg, bis dahin bleibt sie der Rückweg hinter dem Stempel `arenaKern`.
