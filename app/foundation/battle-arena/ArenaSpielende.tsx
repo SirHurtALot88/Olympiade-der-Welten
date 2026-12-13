@@ -116,7 +116,7 @@ export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEi
       <button
         type="button"
         className={`sw-haupt ${a.aktion === "bereit" && a.bereitSelbst ? "bereit" : ""}`}
-        data-testid="oly-arena-spielende-weiter"
+        data-testid="oly-arena-buehne-weiter"
         data-aktion={a.aktion}
         disabled={a.gesperrt}
         onClick={klick}

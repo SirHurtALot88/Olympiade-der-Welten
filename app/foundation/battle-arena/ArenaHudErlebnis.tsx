@@ -808,10 +808,10 @@ export default function ArenaHudErlebnis({
       } else if (k === "e" && !ev.repeat && spielEnde) {
         nimm();
         setTafelnAus((v) => !v);
-      } else if (k === " " && spielEnde && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-spielende-weiter"]')) {
+      } else if (k === " " && spielEnde && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-buehne-weiter"]')) {
         // Nach dem Spielende gehoert die Leertaste dem Hauptknopf „Weiter“ (Kopfleiste der Buehne), nicht mehr der Pause.
         nimm();
-        if (!ev.repeat) ziele.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLButtonElement>('[data-testid="oly-arena-spielende-weiter"]')?.click();
+        if (!ev.repeat) ziele.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLButtonElement>('[data-testid="oly-arena-buehne-weiter"]')?.click();
       } else if (k === " ") {
         // Pause-Fix 30.11.: die Leertaste gehoert der Pause, auch wenn ein anderer Knopf (Tempo, Vollbild, Ton ...) den Fokus hat.
         // Frueher liess `danach` Knoepfe aus, der Browser klickte den fokussierten Knopf, und das Spiel lief weiter.
