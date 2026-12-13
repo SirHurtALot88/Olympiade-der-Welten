@@ -222,6 +222,39 @@ describe("Gegner: exakt, roh + Slot-Bonus, ohne Tagesmodifikatoren; Formkarte ve
   });
 });
 
+describe("O11: Gegner-Aufschluesselung und Mutator-Chips (gezeigt = gebucht)", () => {
+  const gs = bauSpielstand({
+    teams: {
+      a: [{ id: "player-a0-a0", name: "A0", rating: 55 }, { id: "player-a1-a1", name: "A1", rating: 50 }],
+      b: [{ id: "player-b0-b0", name: "B0", rating: 61 }, { id: "player-b1-b1", name: "B1", rating: 44 }],
+    },
+    drafts: { a: eintraege("hockey", "a", [0, 1]), b: eintraege("hockey", "b", [0, 1]) },
+  });
+  (gs.players[0] as { traitsPositive?: string[] }).traitsPositive = ["Diligent"];
+  const tafel = baueVorstellungsTafel({
+    gameState: gs, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell",
+    mutatoren: ["Diligent", "ColdBlooded"],
+  });
+
+  it("der Gegner bekommt Basis + Rolle mit denselben Zahlen wie die Zelle, nichts Verdecktes", () => {
+    const z = tafel.teams[1]!.zellen[0]!;
+    expect(z.gegnerAufschluesselung).toEqual({ basis: z.roh, slotBonus: z.slotBonus, rolle: expect.any(String), eignung: z.eignung });
+    expect(z.aufschluesselung).toBeNull();
+    expect(tafel.teams[0]!.zellen[0]!.gegnerAufschluesselung).toBeNull();
+  });
+
+  it("Mutator-Chips: Namen, Lage der Liste und eigene Treffer; Treffer-Namen nur im eigenen Team", () => {
+    expect(tafel.mutatoren.map((m) => [m.name, m.lage, m.treffer])).toEqual([["Diligent", "pos", 1], ["ColdBlooded", "neg", 0]]);
+    expect(tafel.teams[0]!.zellen[0]!.mutatorTreffer).toEqual(["Diligent"]);
+    expect(tafel.teams[1]!.zellen[0]!.mutatorTreffer).toEqual([]);
+  });
+
+  it("ohne Wurf vom Host keine Chips", () => {
+    const leer = baueVorstellungsTafel({ gameState: gs, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell" });
+    expect(leer.mutatoren).toEqual([]);
+  });
+});
+
 describe("Verletzte nie in einer Zelle", () => {
   it("ein verletzungsgesperrter Spieler steht in keiner Zelle und erscheint unter Nicht aufgestellt", () => {
     const gs = bauSpielstand({

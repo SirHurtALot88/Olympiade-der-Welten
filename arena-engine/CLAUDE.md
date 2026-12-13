@@ -56,7 +56,7 @@ des Eintrags stehen lassen. `ARENA_ART` (TDM, Mini-DM, Battlefield) liegt ganz i
 
 | Disziplin | Module |
 |---|---|
-| basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-06` Korb/Linien/Effekte/Ton/HUD-Verlaufstext |
+| basketball | `30-02` art, `30-07` NBA2K/Kurve/Bewegung (auch Chassis), `31-03` Puste, `31-05` Puste/Defense, `32-02` Dreier-Shootout, `35-06` Korb/Linien/Effekte/Ton/HUD-Verlaufstext, `71-03` Skillkarte der HUD-Spielerkarte (hash-aus) |
 | football | `30-03` art, `32-03` Goal-Line, `33-02` Downs/Snap/NFL/WERTUNG_FOOTBALL/Spielerwert/Live-Schritt/Feld/Ball |
 | hockey | `00-02` Schläger, `30-04` art, `30-06` Schussablauf, `31-02` Torwart/Puck/Check, `31-03` Puste, `31-04` Strafen/Wall/Endphase, `31-06` Torwart-Regel, `31-07` Rollen, `32-01` Shootout, `33-01` Wert/Torwart/Bully, `34-02` Schuss gezeigt = gebucht, Bully, WERTUNG_HOCKEY (+Shootout), `35-02` Eisfläche |
 | gewichtheben | `00-02` Hantel, `40-04` art, `40-16` Lasten/Schicht-Format, `41-01` Rundenrechner, `41-02` Sandsack Weg C, `41-03` Sandsack-Präsentation, `41-04` Schicht, `44-04` Schritt, `45-07` Boden/Tafel, `46-05` Wertung/Bühnenbild/Lampe/Teambank |

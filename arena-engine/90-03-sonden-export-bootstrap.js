@@ -2064,6 +2064,51 @@
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
+  // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
+  // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die
+  // Zahl, mit der die Einheit tatsaechlich antritt; was die Teile nicht erklaeren (Slot-Fokus, Breite, Hebung), steht als eigene Zeile
+  // "Weitere Anpassungen", damit gezeigt = gebucht stimmt. Nur Duelle (Seite 0/1); Vierergruppen liefern nur die Mutatoren.
+  // Reine Anzeige: liest nur, ruft kein rr(), haengt nichts an Spieler- oder Laeuferobjekte.
+  function hudDetails(){
+    try{
+      const aus={disc, mutatoren:(MUTATOREN||[]).map(t=>({name:t, neg:MUTATOR_NEG.includes(t)})), spieler:[]};
+      const pod=(istBahn(disc)&&bahnPodAnzeigeAktiv())||(disc==="battlefield"&&bfPodAktiv())||disc==="mini-dm";
+      if(pod)return aus;
+      for(const seite of [0,1]){
+        const feld=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite)
+          :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite)
+          :istFeldspiel(disc)?(FSTEAM[seite]||[])
+          :U.filter(u=>u.side===seite);
+        for(const u of feld){
+          const p=(seite===0?SQUAD:OPP).find(x=>x.n===u.n); if(!p||!p.a)continue;
+          const basis=(p.d&&p.d[disc]!=null)?p.d[disc]:gewichtet(p.a,BASIS_JE_DISC[disc]||{});
+          const teile=[{k:"Eignung im Kader",v:basis,t:"Disziplinwert aus den zwölf Attributen, so wie die App ihn nach Form und Moral (und Verletzung) in die Simulation gibt."}];
+          const pl=place[u.n];
+          if(pl&&pl.d===disc&&SLOTVON[pl.slot])teile.push({k:"Slot",v:slotAufschlag(p,pl.slot,disc),t:"Passung zum Profil von "+SLOTVON[pl.slot].label+" (Rolle im Slot)."});
+          const fe=formEchtVon(u.n,disc), fk=fe?fe.form:0;
+          if(fk)teile.push({k:"Form",v:fk,t:fe?"Gespielte Formkarte (Einsatzliste).":"Formkarte des Spieltags."});
+          const tr=traitTreffer(p), treffer=[...tr.pos,...tr.neg];
+          // Die Intensitaet steht in u.eig, wo die Einsatzliste sie nennt. Der Mutator steht je nach Chassis in u.eig (Eignung inkl.
+          // eigMutator) oder wirkt nur ueber die Attribute (Feldspiel: mitMutator); je nachdem Teil der Summe oder reine Info-Zeile.
+          if(fe&&INTENSITAET[fe.int]&&INTENSITAET[fe.int].wert)teile.push({k:"Intensität",v:INTENSITAET[fe.int].wert,t:INTENSITAET[fe.int].label});
+          const eig=Number.isFinite(u.eig)?u.eig:teile.reduce((a,x)=>a+x.v,0);
+          const ohneMut=teile.reduce((a,x)=>a+x.v,0), mitMut=ohneMut+tr.netto;
+          const mutText=treffer.map(t=>"+"+t).join(", ")+" · +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut je Treffer (Form, kein Score)";
+          if(tr.netto){
+            if(Math.abs(eig-mitMut)<Math.abs(eig-ohneMut))teile.push({k:"Mutator",v:tr.netto,t:mutText});
+            else teile.push({k:"Mutator",v:tr.netto,t:mutText+". Wirkt in der Simulation auf die Attribute, nicht in der Eignungszahl oben.",i:true});
+          }
+          const summe=teile.filter(x=>!x.i).reduce((a,x)=>a+x.v,0);
+          if(Math.abs(eig-summe)>=0.05)teile.splice(teile.findIndex(x=>x.i)<0?teile.length:teile.findIndex(x=>x.i),0,{k:"Weitere Anpassungen",v:eig-summe,t:"Slot-Fokus, Breite und Tageshebung der Simulation."});
+          aus.spieler.push({n:u.n, seite, eig, teile, mut:treffer,
+            skills:disc==="basketball"&&istFeldspiel(disc)?basketballSkillDaten(u):null});
+        }
+      }
+      return aus;
+    }catch(e){ return null; }
+  }
+  window.__arena.hudDetails=hudDetails;
   // </hash-aus>
 
   // BOOTSTRAP-AUFRUF (verschoben hierher bei der TDM-Gefecht-Verdrahtung 11.11., urspruenglich
