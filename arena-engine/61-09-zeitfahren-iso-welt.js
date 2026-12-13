@@ -430,6 +430,7 @@
     let zx, zy;
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
     const total=rennT<2.5||(!aktiv.length&&!wartend);
+    const halt=zfKontaktHalt();
     if(total&&!k.frei){
       const w=zfIsoWelt(), m=zfIsoZiel(w.WB/2,w.HB/2,1);
       zx=m[0]; zy=m[1];
@@ -438,6 +439,18 @@
       k.id=fok?fok.id:null; k.ansage="";
     }else if(k.frei){
       zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
+    }else if(halt){
+      // REGIE-HALT (nur Anzeige, 64-06 zfKontaktHalt): Tackle bzw. Lava-Sturz. Sofort schneiden (keine Schnittsperre, keine Vorankuendigung), nah, Angreifer und Opfer
+      // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
+      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
+      zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
+      const titel=halt.art==="sturz"?"Lava-Sturz":"Tackle";
+      if(k.einstellung!==titel||k.id!==halt.b.id){
+        k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
+        if(Math.hypot(zx-k.x,zy-k.y)>3){ k.x=zx; k.y=zy; }
+        k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
+      }
+      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -455,7 +468,7 @@
           if(rennT>=k.cutBis){ k.id=k.cutId; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }
           else k.ansage="in "+Math.max(0,k.cutBis-rennT).toFixed(1).replace(".",",")+" s: "+grund;
         }
-      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
+      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung==="Lava-Sturz")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
       const ak=LAEUFER.find(o=>o.id===k.id)||fok, z2=zfIsoLaeuferZiel(ak);
       // ein Stueck vor dem Laeufer, damit der Weg voraus im Bild liegt
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
@@ -477,7 +490,7 @@
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
     // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
-    if(!k.frei&&fok){
+    if(!k.frei&&fok&&!halt){
       const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
       const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
       if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
@@ -574,13 +587,19 @@
   // ueber der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
   function zfIsoRegieFeld(){
     const k=zfIsoK, kh=zfIsoKarteHit;
-    const zeilen=[[k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 10px "]];
-    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 9.5px "]); else zeilen.push([k.grund||"","#e8ecf4","600 9.5px "]);
     ctx.save(); ctx.textAlign="left";
-    const w=212, h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
+    // Breite nach dem Text (bis ein Drittel des Bildes), lange Saetze brechen um statt mit "..." abgeschnitten zu werden (13.12.)
+    const kopf=k.einstellung.toUpperCase()+" · "+k.stufe, text=k.ansage||k.grund||"";
+    ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
+    ctx.font="600 9.5px "+ZF_SCHRIFT;
+    const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
+    const textZl=umbruch(text,wMax-14).slice(0,3);
+    const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
+    const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
+    const h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
-    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-14)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+8,y+15+q*13); });
+    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
     ctx.restore();
   }
   function zfIsoKopf(){

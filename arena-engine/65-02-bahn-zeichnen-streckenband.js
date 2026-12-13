@@ -352,8 +352,11 @@
       const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
-      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
+      // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
+      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?zfKoSprung(u)*10*sk0:0;
+      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
+      if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
       // innerhalb dieses save/restore-Blocks, also nur fuer die Figur selbst -- Name, Plan
       // und Puste-Leiste (ausserhalb dieses Blocks gezeichnet) bleiben scharf und tragen
@@ -377,6 +380,7 @@
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
+      if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
       // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
