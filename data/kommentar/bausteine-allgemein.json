@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-12",
+ "stand": "2026-12-13",
  "disziplin": null,
  "status": "Stilprobe, Tonalität gekoppelt (12.12.), noch nicht von Chris abgenommen",
  "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md Kopplung (12.12.): stimmung = Grundstimmung der Zeile (sachlich, begeistert, spoettisch, empoert, traurig), name_fassung = Namensaufnahme, die davorgesetzt wird (ruhig, ruf, spott, wuetend, enttaeuscht), null = kein Namensruf in der Zeile. Tabelle: docs/design/kommentar-stil-12-12.md, Abschnitt Tonalität.",
@@ -22,7 +22,7 @@
   {
    "ereignis": "allg_foul",
    "ausloeser": "Reaktion auf ein Foul",
-   "varianten": 5
+   "varianten": 6
   },
   {
    "ereignis": "allg_pfiff",
@@ -32,7 +32,7 @@
   {
    "ereignis": "allg_schiri_entscheidung",
    "ausloeser": "Strittige oder auffällige Schiri-Entscheidung",
-   "varianten": 4
+   "varianten": 5
   },
   {
    "ereignis": "allg_bestechung",
@@ -62,12 +62,22 @@
   {
    "ereignis": "allg_ergebnis",
    "ausloeser": "Das Ergebnis steht fest",
-   "varianten": 6
+   "varianten": 8
   },
   {
    "ereignis": "allg_verabschiedung",
    "ausloeser": "Verabschiedung am Ende der Übertragung",
    "varianten": 4
+  },
+  {
+   "ereignis": "allg_wow",
+   "ausloeser": "Wow-Moment: spektakuläre Aktion, Rekord oder unerwartete Wendung (aufgeregt)",
+   "varianten": 12
+  },
+  {
+   "ereignis": "allg_aufreger",
+   "ausloeser": "Aufreger: Fehlentscheidung, Pfiff, ungerechtes Foul oder Totalausfall (empört)",
+   "varianten": 12
   }
  ],
  "bausteine": [
@@ -105,11 +115,11 @@
    "id": "allg_begruessung__vex_2",
    "ereignis": "allg_begruessung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Guten Abend allerseits. Machen Sie es sich bequem, es wird hässlich.",
-   "max_dauer_s": 5.0
+   "max_dauer_s": 5.5
   },
   {
    "id": "allg_vor_start__gorrak_1",
@@ -145,7 +155,7 @@
    "id": "allg_vor_start__vex_2",
    "ereignis": "allg_vor_start",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Die Aufstellungen stehen. Ob das Absicht war, sehen wir gleich.",
@@ -195,7 +205,7 @@
    "id": "allg_fueller__vex_2",
    "ereignis": "allg_fueller",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "So ruhig war es zuletzt bei der Dopingkontrolle. Da kam auch keiner.",
@@ -245,7 +255,7 @@
    "id": "allg_foul__vex_1",
    "ereignis": "allg_foul",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Foul. Oder wie man hier sagt: Guten Tag.",
@@ -295,7 +305,7 @@
    "id": "allg_pfiff__vex_2",
    "ereignis": "allg_pfiff",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Es wird gepfiffen. Irgendwer muss ja so tun, als gäbe es Regeln.",
@@ -335,11 +345,11 @@
    "id": "allg_schiri_entscheidung__vex_2",
    "ereignis": "allg_schiri_entscheidung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Die Entscheidung steht. Proteste bitte schriftlich und in dreifacher Ausfertigung.",
-   "max_dauer_s": 5.0
+   "max_dauer_s": 6.0
   },
   {
    "id": "allg_bestechung__gorrak_1",
@@ -355,17 +365,17 @@
    "id": "allg_bestechung__gorrak_2",
    "ereignis": "allg_bestechung",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Bestochen? Hier? Niemals. Und ich bin ein Elf.",
-   "max_dauer_s": 4.0
+   "max_dauer_s": 5.5
   },
   {
    "id": "allg_bestechung__vex_1",
    "ereignis": "allg_bestechung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Ich unterstelle nichts. Aber der Schiri trägt eine neue Uhr.",
@@ -385,7 +395,7 @@
    "id": "allg_bestechung__vex_3",
    "ereignis": "allg_bestechung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{team}! Das Geld war gut angelegt, würde ich sagen.",
@@ -405,11 +415,11 @@
    "id": "allg_doping__vex_1",
    "ereignis": "allg_doping",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Diese Leistung ist völlig natürlich. Sagt jedenfalls der Teamarzt.",
-   "max_dauer_s": 4.5
+   "max_dauer_s": 5.0
   },
   {
    "id": "allg_verletzung__gorrak_1",
@@ -445,7 +455,7 @@
    "id": "allg_verletzung__vex_2",
    "ereignis": "allg_verletzung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Die Sanitäter kommen. Den Weg kennen sie inzwischen auswendig.",
@@ -545,7 +555,7 @@
    "id": "allg_ergebnis__vex_2",
    "ereignis": "allg_ergebnis",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das Ergebnis steht fest. Die Ausreden folgen in Kürze.",
@@ -595,11 +605,291 @@
    "id": "allg_verabschiedung__vex_2",
    "ereignis": "allg_verabschiedung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Schalten Sie wieder ein. Schlimmer wird es bestimmt.",
    "max_dauer_s": 4.0
+  },
+  {
+   "id": "allg_wow__gorrak_1",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Das hab ich nicht mal '87 gesehen! Und da war viel los!",
+   "max_dauer_s": 8.0
+  },
+  {
+   "id": "allg_wow__gorrak_2",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": "ruf",
+   "text": "{name}! Was war das denn? Das war nicht von dieser Welt!",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "allg_wow__gorrak_3",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Unfassbar! Da kriegt sogar ein alter Ork feuchte Augen.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_wow__gorrak_4",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Die Arena bebt! So laut war's hier lange nicht.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_wow__gorrak_5",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Das hier ist Geschichte! Geschichte mit Blut dran!",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_wow__gorrak_6",
+   "ereignis": "allg_wow",
+   "sprecher": "gorrak",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": "ruf",
+   "text": "{name}! Mach das noch mal! Das war wunderschön!",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_wow__vex_1",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": "ruf",
+   "text": "{name}! Moment. Das war tatsächlich großartig.",
+   "max_dauer_s": 4.0
+  },
+  {
+   "id": "allg_wow__vex_2",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Das war gut. Wirklich gut. Ich muss mich kurz setzen.",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "allg_wow__vex_3",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Ich sehe es, aber ich glaube es nicht.",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_wow__vex_4",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": "ruf",
+   "text": "{name}! Dafür hätte ich Eintritt bezahlt. Sagen Sie das bloß niemandem.",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "allg_wow__vex_5",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Gänsehaut! Ich dachte, das hätte ich mir abgewöhnt.",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_wow__vex_6",
+   "ereignis": "allg_wow",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Das war Kunst! Das hänge ich mir übers Bett.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_aufreger__gorrak_1",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Das ist ein Skandal! Ein verdammter Skandal!",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_aufreger__gorrak_2",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": "wuetend",
+   "text": "{name}! Wach werden! Schlafen kannst du zu Hause!",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_aufreger__gorrak_3",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Das war nie im Leben ein Foul! Nie im Leben!",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "allg_aufreger__gorrak_4",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Das ist eine Frechheit! Dafür gehört jemand verprügelt!",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_aufreger__gorrak_5",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Ich hab's genau gesehen, und keiner pfeift! Unglaublich!",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_aufreger__gorrak_6",
+   "ereignis": "allg_aufreger",
+   "sprecher": "gorrak",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": "wuetend",
+   "text": "{name}! Reiß dich zusammen! So was zeigt man nicht mal im Training!",
+   "max_dauer_s": 7.5
+  },
+  {
+   "id": "allg_aufreger__vex_1",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Das ist Betrug. Und nicht mal guter Betrug.",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "allg_aufreger__vex_2",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": "wuetend",
+   "text": "{name}! Das reicht jetzt. Selbst ich habe Grenzen.",
+   "max_dauer_s": 5.5
+  },
+  {
+   "id": "allg_aufreger__vex_3",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Eine Unverschämtheit. Und ich kenne mich mit Unverschämtheiten aus.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_aufreger__vex_4",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Das war Vorsatz! Und Sie alle haben es gesehen.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_aufreger__vex_5",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": "wuetend",
+   "text": "{name}! Unter jedem Niveau. Und das lag schon im Keller.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "allg_aufreger__vex_6",
+   "ereignis": "allg_aufreger",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Mir reicht's. Und ich bin nicht leicht aus der Ruhe zu bringen.",
+   "max_dauer_s": 8.0
+  },
+  {
+   "id": "allg_ergebnis__vex_4",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Aus! Was für ein Spiel! Davon rede ich noch in hundert Jahren.",
+   "max_dauer_s": 8.0
+  },
+  {
+   "id": "allg_foul__vex_3",
+   "ereignis": "allg_foul",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Von hinten in die Knie! Pfui! Das macht man nur, wenn keiner hinsieht!",
+   "max_dauer_s": 8.5
+  },
+  {
+   "id": "allg_schiri_entscheidung__vex_3",
+   "ereignis": "allg_schiri_entscheidung",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Unerhört! Und diesmal habe ich den Schiri nicht mal bestochen.",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "allg_ergebnis__vex_5",
+   "ereignis": "allg_ergebnis",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Verloren! Gegen diese Truppe! Ich bin außer mir.",
+   "max_dauer_s": 6.0
   }
  ]
 }
