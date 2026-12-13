@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TDM · Kampf-Benchmark in der Iso-Arena · Mockup 13.12.</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+  --kopf:2.25rem;
+}
+/* VOLLE FLAECHE wie im 28.11.-Mockup: Entwurfsmass 120 x 67,5 rem (= 1920 x 1080 bei 16 px), waechst mit Breite UND Hoehe */
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120808;overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;user-select:none}
+body{font-size:1rem}
+body.still{--kopf:0rem}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)} .acht{color:var(--acht)}
+img.wap{width:1.9rem;height:1.9rem;border-radius:.3rem;object-fit:cover;flex:none;border:1px solid var(--linie-2)}
+img.dic{width:1.6rem;height:1.6rem;display:inline-block;vertical-align:-.3rem;border-radius:.2rem}
+#blitz{position:fixed;inset:0;background:#ff9a50;opacity:0;pointer-events:none}
+#lade{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:#120808;color:#ffb35a;letter-spacing:.1em;z-index:200}
+.versch{display:none}
+/* graue Demo-Leiste (gehoert nicht zum UI, wie im 28.11.-Mockup) */
+.demo{position:fixed;left:0;right:0;top:0;height:2.25rem;z-index:90;display:flex;align-items:center;gap:.9rem;padding:0 .9rem;background:rgba(13,16,22,.96);border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem;cursor:pointer}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.demo i.tr{width:1px;height:1.1rem;background:#2a3344;flex:none}
+body.still .demo,body.hudaus .demo{display:none}
+/* HUD-Ebene ueber der Iso-Welt: die Welt bleibt Vollbild, das HUD liegt darueber */
+#hud{position:fixed;left:0;right:0;bottom:0;top:var(--kopf);z-index:20;pointer-events:none;overflow:hidden}
+#hud .hud{pointer-events:auto}
+body.hudaus #hud{display:none}
+
+/* ---------- HUD "Spielerlebnis" (aus public/mockups/arena-hud-spielerlebnis-28-11.html) ---------- */
+
+:root{--glas:rgba(8,11,17,.86);--glas2:rgba(18,24,36,.92);--feuer:#ff8a3c;--kalt:#7fb4e6}
+.hud{position:absolute;z-index:5}
+.glas{background:var(--glas);border:1px solid var(--linie);border-radius:.5rem;backdrop-filter:blur(6px)}
+
+/* ---------- Ecken ---------- */
+.eck{top:.7rem;display:flex;gap:.4rem;align-items:center}
+.eck.l{left:.8rem} .eck.r{right:.8rem}
+.eck a{display:inline-flex;align-items:center;gap:.45rem;height:2.1rem;padding:0 .7rem;font-size:.86rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.eck a b{color:var(--creme);font-weight:700} .eck a:hover{border-color:var(--gold);color:var(--tinte)}
+.eck a .auf{color:var(--gut);font-weight:700}
+
+/* ---------- Scorebug ---------- */
+.sb{top:.7rem;left:50%;transform:translateX(-50%);width:70rem;overflow:hidden}
+.sbz{display:grid;grid-template-columns:minmax(0,1fr) auto 13rem auto minmax(0,1fr);align-items:center;height:4.5rem}
+.tm{display:flex;align-items:center;gap:.7rem;padding:0 .9rem;min-width:0;height:100%}
+.tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:.3rem solid var(--heim)}
+.tm.g{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,rgba(69,176,201,.3),transparent);border-right:.3rem solid var(--gast)}
+.tm img{width:2.9rem;height:2.9rem;border-radius:.4rem;border:1px solid var(--linie-2);flex:none}
+.tm div{min-width:0} .tm b{display:block;font:400 1.35rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm small{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.pt{font-size:3.3rem;font-weight:700;line-height:1;padding:0 1rem;color:var(--tinte);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt.zeit{font-size:2.4rem;padding:0 .8rem} .pt.fuehrt.h{color:var(--heim)} .pt.fuehrt.g{color:var(--gast)}
+.mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;height:100%;border-left:1px solid var(--linie);border-right:1px solid var(--linie);background:rgba(0,0,0,.35);white-space:nowrap}
+.mi .dn{display:flex;align-items:center;gap:.35rem;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)} .mi .dn img{width:1.1rem;height:1.1rem}
+.mi b{font-size:1.35rem;line-height:1;color:var(--creme);font-variant-numeric:tabular-nums} .mi small{font-size:.74rem;color:var(--leise)}
+/* Wertungsmass: der wichtigste neue Baustein */
+.mass{display:flex;align-items:center;gap:.7rem;height:2.1rem;padding:0 .8rem;border-top:1px solid var(--linie);background:rgba(0,0,0,.4);font-size:.9rem;color:var(--tinte);white-space:nowrap}
+.mass .mk{display:inline-flex;align-items:center;gap:.4rem;height:1.5rem;padding:0 .65rem 0 .2rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:.8rem;color:#10131a;background:var(--creme);clip-path:polygon(.35rem 0,100% 0,calc(100% - .35rem) 100%,0 100%)}
+.mass .mk i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.2rem;margin-left:.3rem;background:#10131a;color:var(--creme);font-size:.82rem;letter-spacing:0;border-radius:.15rem;padding:0 .25rem}
+.mass.duell .mk{background:var(--gold)} .mass.duell .mk i{color:var(--gold)}
+.mass.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
+.mass .sp{flex:1} .mass .e1{color:var(--leise)} .mass .e1 b{color:var(--creme);font-size:1.1rem;margin-left:.3rem}
+.viz{padding:.45rem .8rem .55rem;border-top:1px solid var(--linie)}
+/* Team-Summe: wer traegt wie viel bei */
+.btr{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 5.4rem;gap:.5rem;align-items:center;height:1.45rem}
+.btr+.btr{margin-top:.25rem}
+.btr>b{font-size:.78rem;letter-spacing:.08em;color:var(--leise)} .btr>span.s{text-align:right;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:2px;height:100%}
+.seg i{--c:var(--heim);position:relative;display:flex;align-items:center;gap:.25rem;padding:0 .4rem;font-style:normal;font-size:.76rem;font-weight:700;color:#10131a;background:var(--c);white-space:nowrap;overflow:hidden;transition:flex-grow .5s ease;min-width:0;transform:skewX(-12deg)}
+.seg i>*{transform:skewX(12deg)} .seg i em{font-style:normal;opacity:.7;font-weight:600}
+.seg.g i{--c:var(--gast)} .seg i:nth-child(2){filter:brightness(.86)} .seg i:nth-child(3){filter:brightness(.72)} .seg i:nth-child(4){filter:brightness(.6)} .seg i:nth-child(n+5){filter:brightness(.5)}
+.seg i.fire{box-shadow:inset 0 0 0 2px #fff,0 0 .7rem var(--feuer);filter:none;background:linear-gradient(90deg,var(--feuer),var(--c))}
+.seg i.kalt{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,#1a2231) 0 .3rem,color-mix(in srgb,var(--c) 25%,#1a2231) .3rem .6rem);color:var(--tinte)}
+/* Duell fuer Duell: ein Feld je Matchup */
+.pips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem}
+.pip{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:.35rem;height:3.1rem;padding:0 .4rem;border-radius:.35rem;border:1px solid var(--linie);background:rgba(18,24,36,.7);position:relative;overflow:hidden;white-space:nowrap}
+.pip .por{width:2.2rem;height:2.2rem;border-radius:.3rem}
+.pip .n{font-size:.8rem;font-weight:600;color:var(--tinte);overflow:hidden;text-overflow:ellipsis} .pip .n.r{text-align:right}
+.pip .st{font-size:1.5rem;font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.pip small{position:absolute;left:50%;top:.08rem;transform:translateX(-50%);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.pips.eng .pip{gap:.22rem;padding:0 .3rem} .pips.eng .pip .por{width:1.8rem;height:1.8rem} .pips.eng .pip .n{font-size:.72rem} .pips.eng .pip .st{font-size:1.3rem}
+.pip.offen{opacity:.5} .pip.offen .st{color:var(--stumm)}
+.pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)} .pip.live small{color:var(--gold)}
+.pip.h{box-shadow:inset .25rem 0 0 var(--heim)} .pip.g{box-shadow:inset -.25rem 0 0 var(--gast)}
+.pip.h .n:not(.r),.pip.g .n.r{color:#fff;font-weight:700} .pip.h .n.r,.pip.g .n:not(.r){color:var(--stumm)}
+
+/* ---------- Spielerkarten links und rechts ---------- */
+.kol{top:3.5rem;width:19.5rem;display:flex;flex-direction:column;gap:.42rem}
+.kol.l{left:.8rem} .kol.r{right:.8rem}
+.sph{display:flex;align-items:baseline;gap:.5rem;padding:0 .2rem;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.sph b{font:400 1.05rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--heim)} .kol.r .sph b{color:var(--gast)} .sph .x{flex:1}
+.kol.dl{gap:.8rem} .kol.dl .sph{margin-bottom:-.1rem}
+.sk{--tf:var(--heim);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:.3rem .6rem;padding:.45rem .6rem .5rem .5rem;border-left:.25rem solid var(--tf);cursor:pointer;transition:opacity .2s,box-shadow .2s,border-color .2s}
+.kol.r .sk{--tf:var(--gast)}
+.sk:hover{border-color:var(--gold)}
+.sk .pw{position:relative;width:3.5rem;height:3.5rem;grid-row:1}
+.sk .pw .por{width:100%;height:100%;border-radius:.35rem}
+.sk .pw .rnr{position:absolute;left:-.3rem;top:-.3rem;min-width:1.2rem;height:1.2rem;border-radius:.2rem;background:#10131a;border:1px solid var(--linie-2);font-size:.76rem;font-weight:700;text-align:center;line-height:1.15rem;color:var(--creme)}
+.sk .pw svg{position:absolute;right:-.4rem;bottom:-.35rem;width:1.5rem;height:1.5rem}
+.sk .na{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.14rem}
+.sk .na b{font:400 1.12rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .na span{font-size:.82rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sk .na span b{font:700 .9rem/1 var(--zahl);color:var(--tinte);display:inline}
+.sk .zu{font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:.05rem .4rem;border-radius:.15rem;align-self:flex-start;white-space:nowrap}
+.sk .zu.fire{background:var(--feuer);color:#170c02} .sk .zu.kalt{background:rgba(127,180,230,.2);color:var(--kalt);border:1px solid rgba(127,180,230,.5)}
+.sk .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)} .sk .zu.norm{color:var(--stumm);border:1px solid var(--linie)} .sk .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
+.sk .im small{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.sk .im b{font-size:2.05rem;color:var(--creme);font-variant-numeric:tabular-nums}
+.sk .im em{font-style:normal;font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums}
+.sk .ib{grid-column:1 / span 3;display:grid;grid-template-columns:minmax(0,1fr) 5.2rem;gap:.6rem;align-items:center}
+.imb{position:relative;height:.55rem;background:rgba(255,255,255,.1);transform:skewX(-14deg);border-radius:1px}
+.imb i{position:absolute;left:0;top:0;bottom:0;background:var(--creme);transition:width .4s ease}
+.imb u{position:absolute;top:-.25rem;bottom:-.25rem;width:.14rem;background:#fff;box-shadow:0 0 0 1px #10131a}
+.sk.plus .im b,.sk.plus .im em{color:var(--gut)} .sk.plus .imb i{background:var(--gut)}
+.sk.minus .im b,.sk.minus .im em{color:var(--warn)} .sk.minus .imb i{background:var(--warn)}
+.sk.fire{border-color:var(--feuer);box-shadow:0 0 1.3rem rgba(255,138,60,.45),inset 0 0 0 1px rgba(255,138,60,.7);background:linear-gradient(90deg,rgba(255,138,60,.22),var(--glas) 70%)}
+.sk.fire .im b,.sk.fire .im em{color:var(--feuer)} .sk.fire .imb i{background:linear-gradient(90deg,var(--gold),var(--feuer))}
+.sk.kalt{background:rgba(10,14,22,.9)} .sk.kalt .por{filter:grayscale(.85) brightness(.75)} .sk.kalt .im b,.sk.kalt .im em{color:var(--kalt)} .sk.kalt .imb i{background:var(--kalt)} .sk.kalt .na b{color:var(--leise)}
+.sk svg.spk{width:100%;height:1.15rem;overflow:visible}
+.sk.wartet{opacity:.5} .sk.dran{box-shadow:0 0 0 1px var(--gold)} .sk.dran.fire{box-shadow:0 0 0 1px var(--gold),0 0 1.3rem rgba(255,138,60,.45)}
+.sk .du{position:absolute;right:.55rem;top:-.5rem;font-size:.58rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:.02rem .4rem;border-radius:.15rem;background:#10131a;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.sk.dran .du{background:var(--gold);color:#10131a;border-color:var(--gold)}
+@keyframes flacker{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.14) rotate(2deg)}}
+.sk.fire .pw svg{animation:flacker .7s ease-in-out infinite;transform-origin:50% 90%}
+
+/* ---------- Top 3 ---------- */
+.top{left:.8rem;bottom:.8rem;display:flex;align-items:stretch;height:3.9rem;overflow:hidden}
+.top .ti{display:flex;flex-direction:column;justify-content:center;padding:0 .8rem;background:rgba(240,195,90,.14);border-right:1px solid var(--linie);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);line-height:1.3;white-space:nowrap}
+.top .ti b{font:400 1.2rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)}
+.tc{--tf:var(--heim);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:0 .8rem 0 .6rem;border-right:1px solid var(--linie);width:15rem;box-shadow:inset 0 -.2rem 0 var(--tf);cursor:pointer}
+.tc.g{--tf:var(--gast)} .tc>i{font-style:normal;font-weight:700;font-size:1.3rem;color:var(--gold)} .tc .por{width:2.5rem;height:2.5rem;border-radius:.3rem}
+.tc span{min-width:0;font-size:.74rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15} .tc span b{display:block;font:400 1rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
+.tc strong{font-size:1.6rem;color:var(--creme);font-variant-numeric:tabular-nums}
+.tc.flop{box-shadow:inset 0 -.2rem 0 var(--kalt);border-right:0;background:rgba(127,180,230,.07)} .tc.flop>i{color:var(--kalt);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)} .tc.flop strong{color:var(--kalt)} .tc.flop .por{filter:grayscale(.8)}
+
+/* ---------- EINE Bedienleiste ---------- */
+.bed{right:.8rem;bottom:.8rem;display:flex;align-items:center;gap:.15rem;height:3.9rem;padding:0 .4rem}
+.bed button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.12rem;min-width:3.6rem;height:3.1rem;padding:0 .6rem;border-radius:.35rem;color:var(--tinte);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;text-align:center;white-space:nowrap}
+.bed button:hover{background:var(--flaeche-3)} .bed button svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bed button kbd{font:600 .62rem/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:.15rem;padding:.06rem .25rem;margin-left:.3rem;letter-spacing:0}
+.bed button span{display:flex;align-items:center}
+.bed button.haupt{background:var(--gold);color:#17120a;min-width:5.4rem} .bed button.haupt kbd{color:#17120a;border-color:rgba(23,18,10,.5)}
+.bed button.an{background:rgba(240,195,90,.2);color:var(--gold);box-shadow:inset 0 -.18rem 0 var(--gold)}
+.bed button b{font-size:1.15rem;line-height:1.35rem}
+.bed i.tr{width:1px;height:2.2rem;background:var(--linie-2);margin:0 .3rem}
+.bed .grp{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700;writing-mode:vertical-rl;transform:rotate(180deg);margin-right:.1rem}
+
+/* ---------- Blatt: Spieltag / Tabelle / Leistung ueber dem Bild ---------- */
+.bogen{left:21.2rem;right:21.2rem;bottom:5.5rem;max-height:calc(100% - 17.2rem);display:none;flex-direction:column;overflow:hidden;box-shadow:0 1.5rem 4rem rgba(0,0,0,.7);border-color:var(--linie-2);animation:hochb .22s ease both}
+@keyframes hochb{from{transform:translateY(1.2rem);opacity:0}to{transform:none;opacity:1}}
+.bogen.auf{display:flex}
+.bk{display:flex;align-items:stretch;height:2.7rem;border-bottom:1px solid var(--linie);flex:none;padding-left:.4rem}
+.bk a{position:relative;display:flex;align-items:center;gap:.35rem;padding:0 .9rem;font-size:.86rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.bk a.an{color:var(--creme)} .bk a.an::after{content:"";position:absolute;left:.6rem;right:.6rem;bottom:-1px;height:.19rem;background:var(--gold);transform:skewX(-14deg)}
+.bk a kbd{font:600 .62rem/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:.15rem;padding:.06rem .25rem}
+.bk .x{flex:1} .bk small{align-self:center;font-size:.76rem;color:var(--stumm);margin-right:.8rem;white-space:nowrap} .bk button{width:2.7rem;text-align:center;font-size:1.2rem;color:var(--leise);border-left:1px solid var(--linie)}
+.bb{padding:.6rem .9rem .8rem;min-height:0;display:grid;gap:.9rem}
+.bb h4{margin:0 0 .3rem;font:400 1.05rem/1 var(--haus);color:var(--creme);display:flex;align-items:baseline;gap:.5rem;white-space:nowrap} .bb h4 small{font:600 .68rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm)}
+.z{display:grid;grid-template-columns:var(--sp);gap:.5rem;align-items:center;height:2.05rem;padding:0 .5rem;border-top:1px solid rgba(244,230,196,.07);font-size:.96rem;white-space:nowrap;border-left:.2rem solid transparent}
+.z>span{min-width:0;overflow:hidden;text-overflow:ellipsis} .z>span.r{text-align:right} .z>span.c{text-align:center}
+.z.k{height:1.5rem;border-top:0;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase;color:var(--stumm);font-weight:700} .z.k [data-so]{cursor:pointer} .z.k .so{color:var(--gold)}
+.z.ich{background:rgba(242,160,61,.12);border-left-color:var(--heim)} .z .wap{width:1.5rem;height:1.5rem;border-radius:.2rem;display:inline-block;vertical-align:-.35rem;margin-right:.4rem}
+.z b{color:var(--creme)} .z .por{width:1.6rem;height:1.6rem;display:inline-block;vertical-align:-.4rem;margin-right:.45rem;border-radius:.2rem}
+.z.fire{border-left-color:var(--feuer)} .z.kalt{border-left-color:var(--kalt)}
+.z .live{font-size:.62rem;letter-spacing:.12em;font-weight:700;color:#10131a;background:var(--gold);padding:.02rem .3rem;border-radius:.15rem;margin-left:.4rem}
+.dvb{position:relative;height:.6rem;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--linie-2) calc(50% - 1px),var(--linie-2) calc(50% + 1px),transparent calc(50% + 1px))}
+.dvb i{position:absolute;top:0;bottom:0;border-radius:1px}
+.einb{top:11.6rem;left:50%;transform:translateX(-50%) skewX(-10deg);display:none;align-items:center;gap:.8rem;padding:.4rem 1.4rem .45rem .5rem;background:linear-gradient(90deg,var(--feuer),#c2410c);color:#fff;box-shadow:0 .8rem 2rem rgba(0,0,0,.6);white-space:nowrap}
+.einb.auf{display:flex;animation:wisch .35s cubic-bezier(.2,.8,.3,1) both} .einb>*{transform:skewX(10deg)}
+.einb.kalt{background:linear-gradient(90deg,#2a4a6e,#17283d)}
+@keyframes wisch{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.einb .por{width:3rem;height:3rem;border-radius:.3rem;border:2px solid #fff} .einb b{font:400 1.7rem/1 var(--haus)} .einb span{font-size:.95rem;line-height:1.15} .einb span b{font:700 1.05rem/1.1 var(--zahl);display:block}
+body.hudklein .kol,body.hudklein .top,body.hudklein .eck,body.hudklein .viz,body.hudklein .einb{display:none!important}
+
+/* ---------- Anpassungen fuer die Iso-Welt (Zeitfahren, Team-Score) ---------- */
+.kol .grp{display:flex;flex-direction:column;gap:.42rem}
+.kol.l,.kol.r{top:3.5rem}
+.tc{width:14rem}
+.bed button{min-width:3.35rem;padding:0 .45rem}
+.sk.wartet .im b{color:var(--stumm)}
+.rg{padding:.5rem .75rem .6rem;line-height:1.2}
+.rg .rk{font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rt{margin-top:.2rem;font-size:.98rem;color:var(--tinte);min-height:2.35rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rg .ra{margin-top:.1rem;font-size:.88rem;color:var(--feuer);font-weight:600;min-height:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rm{margin-top:.25rem;font-size:.8rem;color:var(--stumm);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.km{display:flex;flex-direction:column}
+.km .kk{display:flex;align-items:baseline;gap:.5rem;padding:.35rem .6rem .25rem;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.km .kk b{font:400 1.05rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)} .km .kk .x{flex:1}
+body.keinekarte .km{display:none}
+.einb{top:11.6rem}
+.hud.bogen{bottom:5.5rem}
+
+canvas#welt{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated}
+/* ---------- TDM: sechs Karten je Seite, Rolle an der Karte, Support im Impact-Balken ---------- */
+.kol{gap:.34rem} .kol .grp{gap:.34rem}
+.sph{background:rgba(8,11,17,.8);border-radius:.3rem;padding:.2rem .45rem!important}
+.sk{padding:.36rem .55rem .42rem .45rem;gap:.26rem .55rem}
+.sk .pw{width:3rem;height:3rem}
+.sk .pw svg.ro{position:absolute;right:-.45rem;bottom:-.3rem;width:1.4rem;height:1.4rem;animation:none!important}
+.sk .na b{font-size:1.05rem} .sk .na span{font-size:.78rem} .sk .na span b{font-size:.84rem}
+.sk .im b{font-size:1.75rem}
+.sk .ib{grid-template-columns:minmax(0,1fr) 4.3rem;gap:.5rem}
+.sk .ib small{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#58c7b0;text-align:right;white-space:nowrap}
+.imb s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#58c7b0 0 .2rem,#2a8472 .2rem .4rem)}
+.sk.aus{opacity:.6} .sk.aus .por{filter:grayscale(.9) brightness(.7)}
+.sk.straf{border-color:#f3d24a;box-shadow:inset 0 0 0 1px rgba(243,210,74,.7)} .sk.straf .du{background:#f3d24a;color:#10131a;border-color:#f3d24a}
+.sk.verl{border-color:var(--warn);box-shadow:inset 0 0 0 1px rgba(255,96,88,.7)} .sk.verl .du{background:var(--warn);color:#fff;border-color:var(--warn)}
+.sk.wahl{box-shadow:0 0 0 2px #fff}
+svg.ro{flex:none}
+.bank{display:flex;align-items:center;gap:.35rem;height:2.5rem;padding:0 .55rem;font-size:.64rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--stumm);white-space:nowrap}
+.bank img{width:1.8rem;height:1.8rem;border-radius:.25rem;filter:saturate(.7) brightness(.85)} .bank img.rein{filter:none;box-shadow:0 0 0 2px var(--gold)}
+.bank .x{flex:1} .bank em{font-style:normal;color:var(--leise);letter-spacing:.04em;text-transform:none;font-size:.76rem;font-weight:600}
+.km canvas{display:block;width:100%;height:12.4rem;border-radius:0 0 .5rem .5rem}
+.rg .rt{min-height:0;-webkit-line-clamp:3} .rg .ra{white-space:normal;min-height:0;line-height:1.2} .rg .rm{-webkit-line-clamp:1}
+.kf canvas{display:block;width:100%;height:9.2rem;image-rendering:pixelated;border-radius:0 0 .5rem .5rem}
+.kf .kk b{color:var(--gold)}
+.sch{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .55rem;align-items:center;padding:.35rem .6rem}
+.sch i{grid-row:1 / span 2;width:2.6rem;height:2.6rem;border-radius:.3rem;background:#1a2231 center 18%/210% no-repeat;image-rendering:pixelated;border:1px solid var(--linie-2)}
+.sch b{font:400 1rem/1 var(--haus);color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sch span{font-size:.76rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sch span em{font-style:normal;color:#f3d24a;font-weight:700}
+/* Kommentar + Spielverlauf */
+.kv{left:21.2rem;right:21.2rem;bottom:5.5rem;height:5.7rem;display:grid;grid-template-columns:1.22fr 1fr;overflow:hidden}
+.kv>div{min-width:0;padding:.45rem .8rem}
+.kv .ko{border-right:1px solid var(--linie);display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .7rem;align-content:center}
+.kv .spr{grid-row:1 / span 2;display:flex;gap:.3rem}
+.kv .spr u{text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:2.9rem;height:3.6rem;border-radius:.35rem;border:1px solid var(--linie-2);background:#141b28;font:700 .56rem/1.1 var(--zahl);letter-spacing:.1em;color:var(--stumm)}
+.kv .spr u b{font:400 1.5rem/1 var(--haus);color:var(--leise)} .kv .spr u.an{border-color:var(--gold);color:var(--gold);background:rgba(240,195,90,.14)} .kv .spr u.an b{color:var(--creme)}
+.kv .satz{font-size:1.06rem;line-height:1.22;color:var(--tinte);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kv .eti{display:flex;gap:.35rem;align-items:center;white-space:nowrap;overflow:hidden}
+.et{display:inline-block;font:700 .6rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;padding:.18rem .4rem;border-radius:.15rem;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.et.rev{color:#ff8a80;border-color:rgba(255,96,88,.6)} .et.sup{color:#58c7b0;border-color:rgba(88,199,176,.6)} .et.foul{color:#f3d24a;border-color:rgba(243,210,74,.6)} .et.verl{color:#fff;background:var(--warn);border-color:var(--warn)} .et.gold{color:var(--gold);border-color:rgba(240,195,90,.6)}
+.kv .eti small{font-size:.7rem;color:var(--stumm)}
+.kv .vl{display:flex;flex-direction:column;justify-content:center;gap:.22rem}
+.kv .vl p{margin:0;display:flex;align-items:center;gap:.45rem;font-size:.88rem;color:var(--tinte);white-space:nowrap;overflow:hidden}
+.kv .vl p>span:last-of-type{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kv .vl p b{font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums;width:2.1rem}
+.kv .vl p i{font-style:normal;font:700 .62rem/1 var(--zahl);letter-spacing:.08em;padding:.16rem .3rem;border-radius:.12rem;color:#10131a;background:var(--heim)} .kv .vl p i.g{background:var(--gast)} .kv .vl p i.s{background:#d9dde5}
+.kv .vl p:nth-child(n+2){opacity:.74}
+/* Rollen-Legende (Anpfiff) */
+.leg{display:flex;flex-direction:column;overflow:hidden}
+.leg>b{display:block;padding:.4rem .6rem .3rem;font:400 1.05rem/1 var(--haus);color:var(--creme);border-bottom:1px solid var(--linie)}
+.leg>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .55rem;align-content:center;padding:.1rem .6rem;border-bottom:1px solid rgba(244,230,196,.07)}
+.leg svg{grid-row:1 / span 2;width:1.55rem;height:1.55rem;align-self:center} .leg strong{font-size:.86rem;line-height:1.05;color:#fff;letter-spacing:.04em} .leg span{font-size:.72rem;color:var(--leise);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Schiri-Tafel, Banner, Einblender-Farben */
+.sri{top:11.6rem;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.1rem .9rem;align-items:center;padding:.5rem 1rem .55rem .6rem;white-space:nowrap}
+.sri i{grid-row:1 / span 2;width:3.6rem;height:3.6rem;border-radius:.35rem;background:#1a2231 center 18%/210% no-repeat;image-rendering:pixelated;border:1px solid var(--linie-2)}
+.sri small{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)} .sri b{font:400 1.45rem/1 var(--haus);color:#fff}
+.sri span{font-size:.9rem;color:var(--tinte)} .sri span em{font-style:normal;color:#f3d24a;font-weight:700} .sri .anp{grid-row:1 / span 2;grid-column:3;font:400 1.7rem/1 var(--haus);color:#10131a;background:var(--gold);padding:.5rem .9rem;transform:skewX(-10deg)}
+.einb.rot{background:linear-gradient(90deg,#c0392b,#6d1612)} .einb.gruen{background:linear-gradient(90deg,#2a8472,#124a40)} .einb.gelb{background:linear-gradient(90deg,#f3d24a,#c79a1c);color:#17120a} .einb.gelb .por{border-color:#17120a}
+.einb.z2{top:15.7rem}
+.ban{top:11.6rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1.1rem;padding:.4rem 1.3rem;background:linear-gradient(90deg,rgba(192,57,43,.95),rgba(109,22,18,.95));border:1px solid rgba(255,255,255,.35);border-radius:.3rem;white-space:nowrap;box-shadow:0 .8rem 2rem rgba(0,0,0,.6)}
+.ban b{font:400 1.5rem/1 var(--haus);color:#fff} .ban span{font-size:.95rem;color:#ffe1dc} .ban strong{font-size:2.6rem;line-height:1;color:#fff;font-variant-numeric:tabular-nums;padding-left:1rem;border-left:1px solid rgba(255,255,255,.4)}
+.einb.z3{top:16rem}
+/* Blatt Leistung mit Spalte Support */
+.hud.bogen.hoch{bottom:11.6rem}
+.z .sup{color:#58c7b0;font-weight:700} .z.k .sup{color:#58c7b0}
+.z svg.ro{width:1.25rem;height:1.25rem;display:inline-block;vertical-align:-.3rem;margin-right:.3rem}
+.z.tk{height:1.9rem;background:rgba(242,160,61,.14);border-left-color:var(--heim);font-size:.86rem} .z.tk.g{background:rgba(69,176,201,.12);border-left-color:var(--gast)} .z.tk b{font:400 1rem/1 var(--haus)}
+.bfus{padding:.4rem .9rem .5rem;border-top:1px solid var(--linie);font-size:.8rem;color:var(--leise);line-height:1.25} .bfus b{color:#58c7b0}
+/* Eingriff + Fokuskarte */
+.eing{right:21.2rem;bottom:5.5rem;width:36rem;padding:0;overflow:hidden;border-color:var(--linie-2);box-shadow:0 1.5rem 4rem rgba(0,0,0,.7)}
+.eing h4,.fok h4{margin:0;display:flex;align-items:baseline;gap:.6rem;padding:.5rem .8rem;border-bottom:1px solid var(--linie);font:400 1.2rem/1 var(--haus);color:var(--creme);white-space:nowrap} .eing h4 small,.fok h4 small{font:700 .68rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)} .eing h4 .x,.fok h4 .x{flex:1}
+.eg{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.1rem .7rem;padding:.42rem .8rem;border-bottom:1px solid rgba(244,230,196,.08)}
+.eg>b{grid-row:1 / span 2;align-self:center;font:700 .82rem/1.1 var(--zahl);letter-spacing:.1em;text-transform:uppercase;color:var(--creme)} .eg>b small{display:block;font-size:.62rem;color:var(--stumm);letter-spacing:.06em;margin-top:.2rem}
+.eg .op{display:flex;gap:.35rem;flex-wrap:nowrap;overflow:hidden} .eg .op a{font-size:.86rem;font-weight:600;padding:.16rem .55rem;border:1px solid var(--linie-2);border-radius:1rem;color:var(--tinte);white-space:nowrap} .eg .op a.an{background:var(--gold);border-color:var(--gold);color:#17120a;font-weight:700}
+.eg .pr{font-size:.8rem;color:var(--leise);line-height:1.2} .eg .pr em{font-style:normal;color:var(--acht);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.66rem;margin-right:.3rem}
+.eg.an{background:rgba(240,195,90,.08)}
+.erg{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.5rem .8rem .6rem}
+.erg div{padding:.35rem .55rem;border-radius:.3rem;font-size:.84rem;line-height:1.2;border:1px solid rgba(98,211,148,.5);color:var(--tinte)} .erg div b{display:block;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gut)}
+.erg div.nein{border-color:rgba(255,96,88,.6)} .erg div.nein b{color:var(--warn)}
+.fok{left:21.2rem;bottom:5.5rem;width:27rem;overflow:hidden;border-color:var(--linie-2);box-shadow:0 1.5rem 4rem rgba(0,0,0,.7)}
+.fok .kp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem .8rem;padding:.55rem .8rem;align-items:center}
+.fok .kp img{grid-row:1 / span 3;width:5rem;height:5rem;border-radius:.4rem;border:1px solid var(--linie-2)}
+.fok .kp b{font:400 1.5rem/1 var(--haus);color:#fff;display:flex;align-items:center;gap:.4rem} .fok .kp b svg{width:1.5rem;height:1.5rem}
+.fok .kp span{font-size:.84rem;color:var(--leise)}
+.fok .bl{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.5rem;align-items:center;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--stumm)} .fok .bl i{display:block;height:.5rem;background:rgba(255,255,255,.1);transform:skewX(-14deg)} .fok .bl i u{display:block;height:100%;background:var(--gut)} .fok .bl i u.p{background:var(--acht)}
+.fok ul{margin:0;padding:.1rem .8rem .6rem 1.9rem;font-size:.92rem;line-height:1.32;color:var(--tinte)} .fok ul li::marker{color:var(--gold)} .fok ul li em{font-style:normal;color:var(--gold);font-weight:700}
+.fok ul li.rot em{color:#ff8a80}
+.bed button.eingr{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)} .bed button.eingr.an{background:var(--gold);color:#17120a}
+.pips .pip{height:2.6rem}
+</style>
+</head>
+<body>
+<canvas id="welt"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="h-feuer" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.500 5 10.500A5 5 0 0 1 12 18a5 5 0 0 1-5-5.500C7 10 9 9 9.500 6.500 11 8 12 5 12 2z" fill="#ff8a3c" stroke="#170c02" stroke-width="1.2"/><path d="M12 11c.6 1.600 2 2.200 2 4a2 2 0 0 1-4 0c0-1.500 1.300-2 2-4z" fill="#ffe08a"/></symbol>
+  <symbol id="h-kalt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#17283d" stroke="#7fb4e6" stroke-width="1.6"/><path d="M12 6v12M7 9l10 6M17 9L7 15" stroke="#7fb4e6" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="b-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="b-pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="4"/></symbol>
+  <symbol id="b-kam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></symbol>
+  <symbol id="b-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="b-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="b-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="b-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></symbol>
+  <symbol id="b-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="b-karte" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="b-prof" viewBox="0 0 24 24"><path d="M2 19l5-7 4 3 5-9 6 13z"/></symbol>
+</defs></svg>
+<div class="demo" id="demo"></div>
+<div id="hud">
+  <div class="hud eck l" id="eckl"></div><div class="hud eck r" id="eckr"></div>
+  <div class="hud sb glas" id="sb"></div>
+  <div class="hud kol l" id="kolL"><div class="grp" id="spl"></div><div class="glas bank" id="bankL"></div><div class="glas rg" id="regie"></div><div class="glas leg" id="leg"></div><div class="glas km kf" id="pip"><div class="kk"><b>Kleines Fenster</b><span class="x"></span><span id="pipInfo"></span></div><canvas id="cPip" width="312" height="147"></canvas></div></div>
+  <div class="hud kol r" id="kolR"><div class="grp" id="spr"></div><div class="glas bank" id="bankR"></div><div class="glas km" id="karte"><div class="kk"><b>Karte</b><span class="x"></span><span id="kartenInfo"></span></div><canvas id="cKarte" width="312" height="198"></canvas></div><div class="glas sch" id="sch"></div></div>
+  <div id="extra"></div>
+  <div class="hud kv glas" id="kv"></div>
+  <div class="hud top glas" id="top"></div>
+  <div class="hud bed glas" id="bed"></div>
+</div>
+<div id="lade">TDM-Arena wird gemalt …</div>
+<script>
+// =====================================================================================
+// TDM · Kampf-Benchmark in der Iso-Arena (Mockup, Fable, 13.12.). Reine Darstellung: keine Wertung, keine Engine.
+// Echt aus dem Repo: Figuren (public/sprites/figuren), Porträts, Wappen, Disziplin-Icon, Blut-/Hieb-/Staub-Effekte,
+// Fackel, Feuerkessel, Schädelpfeiler, Knochenhaufen, Zuschauergruppen (Welt Hölle), Schiedsrichter-Figur __schiri.
+// Im Mockup nur GEMALT (prozedural, später aus PixelLab): Sandboden, Tribüne mit Publikum, Mauer, Spawntore, Säulen,
+// Barrikaden, Kabine, Zauberkreise, Heilpuls, Schutzbogen, Geschosse, Rollen-Zeichen, Zuruf-Blasen.
+// =====================================================================================
+const Q=new URLSearchParams(location.search), $=id=>document.getElementById(id);
+const klemm=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sst=(a,b,x)=>{x=klemm((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash2=(x,y,s)=>{let h=Math.imul(x*374761393+y*668265263+(s||0)*2147483647,1274126177);h=(h^(h>>>13))>>>0;return (Math.imul(h,1103515245)>>>0)/4294967296};
+function vnoise(x,y,seed){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=hash2(ix,iy,seed),b=hash2(ix+1,iy,seed),c=hash2(ix,iy+1,seed),d=hash2(ix+1,iy+1,seed);return lerp(lerp(a,b,u),lerp(c,d,u),v)}
+const fbm=(x,y,s)=>vnoise(x,y,s)*.5+vnoise(x*2.1,y*2.1,s+7)*.3+vnoise(x*4.3,y*4.3,s+13)*.2;
+const de=(x,n)=>Number(x).toFixed(n==null?1:n).replace(".",",");
+const vz=(x,n)=>(x>.0499?"+":x<-.0499?"−":"±")+de(Math.abs(x),n);
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const STILL=Q.get("still")==="1"; if(STILL)document.body.classList.add("still");
+
+// ---------- Bilder ----------
+const IMG={}; let offen=0;
+function bild(src){ if(IMG[src])return IMG[src]; const im=new Image(); offen++; const f=()=>{offen--;}; im.onload=f; im.onerror=()=>{console.warn("Bild fehlt",src);f();}; im.src=src; return IMG[src]=im; }
+const ok=im=>im&&im.naturalWidth?im:null;
+const FIG=(slug,n)=>"../sprites/figuren/"+slug+"/"+n+".png";
+const POR=slug=>"../portraits/"+slug+".jpg", LOGO=c=>"../team-logos/"+c+".jpg";
+const AR_="../sprites/arena/", HO="../sprites/welten/hoelle/";
+const FX={ spritzer:{d:AR_+"fx_blut_spritzer_mittel.png",n:8,w:58,h:36,ax:8,ay:31}, gross:{d:AR_+"fx_blut_spritzer_gross.png",n:11,w:73,h:47,ax:6,ay:40},
+  lache:{d:AR_+"fx_blut_lache.png",n:24,w:104,h:64,ax:52,ay:33}, fontaene:{d:AR_+"fx_blut_fontaene.png",n:16,w:72,h:76,ax:12,ay:63}, glanz:{d:AR_+"fx_blut_glanz.png",n:15,w:48,h:48,ax:24,ay:24},
+  splitter:{d:AR_+"fx_blut_splitter.png",n:12,w:59,h:35,ax:5,ay:28}, hieb:{d:AR_+"fx_hieb.png",n:7,w:56,h:56,ax:28,ay:28}, staub:{d:AR_+"fx_bodenstaub.png",n:8,w:32,h:32,ax:16,ay:27}, fackel:{d:AR_+"fackel.png",n:9,w:32,h:64,ax:16,ay:60} };
+const PROP={ kessel:[HO+"feuerkessel.png",17,38], pfeiler:[HO+"schaedelpfeiler.png",19,58], knochen:[HO+"knochenhaufen.png",21,28], zusA:[HO+"zuschauer_a.png",35,34], zusB:[HO+"zuschauer_b.png",35,38] };
+
+// ---------- Teams, Spieler, Rollen ----------
+const TEAMS=[{c:"D-P",n:"Death Peaches",kurz:"Heim · 2. Liga 2",col:"#F2A03D"},{c:"V-W",n:"Vigilante Wranglers",kurz:"Gast · 11. Liga 2",col:"#45B0C9"}];
+const ROLLE={ nah:{n:"Nahkampf",f:"#b8443a",s:"#fff",d:"M6 18l9-9M15 9l3-3M9 12l3 3M5 19l1.500-1.500",fill:0,t:"vorn · rempelt, blockt, hält die Linie"},
+  fern:{n:"Fernkampf",f:"#4f9a4a",s:"#fff",d:"M8 5c6 2 8 8 6 14M8 5l6 14M5 16l12-8M17 8l-3.200.400M17 8l-.600 3.200",fill:0,t:"zweite Reihe · hinter Deckung, Schuss mit Spur"},
+  mag:{n:"Magie",f:"#8a5cc9",s:"#fff",d:"M12 4l1.800 6.200L20 12l-6.200 1.800L12 20l-1.800-6.200L4 12l6.200-1.800z",fill:1,t:"Zauberkreis kündigt sich am Boden an"},
+  heil:{n:"Heiler",f:"#e7cf7a",s:"#3a2a08",d:"M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z",fill:1,t:"hinter der Front · heilt und greift auch an"},
+  ass:{n:"Assassine",f:"#23232b",s:"#fff",d:"M12 3l2.400 9.500h-4.800zM8.500 13.500h7M12 13.500v5.500M10.500 20h3",fill:1,t:"außen herum · sticht von hinten, flieht"} };
+const roSvg=(r,cls)=>{const R=ROLLE[r];return '<svg class="ro '+(cls||"")+'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="'+R.f+'" stroke="'+(r==="ass"?"#e6e6ee":"#10131a")+'" stroke-width="1.500"/><path d="'+R.d+'" fill="'+(R.fill?R.s:"none")+'" stroke="'+R.s+'" stroke-width="'+(R.fill?".6":"2")+'" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+// erw = erwarteter Impact aus der Eignung, dev = Abweichung am Spielende (Beispielwerte), sup = Anteil des Impacts aus Support
+const SP={
+  runo:{n:"Runo",t:0,ro:"nah",slot:"Vanguard",eig:45,erw:3.1,dev:.5,sup:.45,sc:1},
+  amber:{n:"Amber",t:0,ro:"nah",slot:"Breaker",eig:34,erw:2.6,dev:.9,sup:.1,sc:1},
+  camille:{n:"Camille",t:0,ro:"fern",slot:"Skirmisher",eig:34,erw:2.6,dev:1.4,sup:.12,sc:1},
+  devlish:{n:"Devlish",t:0,ro:"mag",slot:"Shotcaller",eig:19,erw:1.9,dev:-.3,sup:.15,sc:1},
+  lulu:{n:"Lulu",t:0,ro:"heil",slot:"Rally Point",eig:10,erw:1.5,dev:.8,sup:.7,sc:1},
+  alyssa:{n:"Alyssa",t:0,ro:"ass",slot:"Skirmisher",eig:22,erw:2,dev:-.9,sup:0,sc:1},
+  krolach:{n:"Krolach",t:1,ro:"nah",slot:"Hold Line",eig:61,erw:4.2,dev:.4,sup:.4,sc:.62},
+  draco:{n:"Draco",t:1,ro:"nah",slot:"Vanguard",eig:66,erw:4.5,dev:-.2,sup:.08,sc:.5},
+  lava:{n:"Lava Golem",slug:"lava-golem",t:1,ro:"fern",slot:"Breaker",eig:63,erw:4.3,dev:.9,sup:.05,sc:.66},
+  jorund:{n:"Jorund",t:1,ro:"mag",slot:"Shotcaller",eig:27,erw:2.3,dev:-.6,sup:.15,sc:.5},
+  inefinna:{n:"Inefinna",t:1,ro:"heil",slot:"Rally Point",eig:13,erw:1.7,dev:.3,sup:.65,sc:1},
+  xelara:{n:"Xelara",t:1,ro:"ass",slot:"Skirmisher",eig:33,erw:2.6,dev:.1,sup:0,sc:1},
+  gram:{n:"Gram",t:1,ro:"nah",slot:"Vanguard",eig:46,erw:3.1,dev:0,sup:.1,sc:1},
+  schiri:{n:"Schiedsrichter",slug:"__schiri",t:2,sc:1}
+};
+Object.keys(SP).forEach(k=>{SP[k].id=k;SP[k].slug=SP[k].slug||k;});
+const HEIM=["runo","amber","camille","devlish","lulu","alyssa"], GAST=["krolach","draco","lava","jorund","inefinna","xelara"];
+const BANK=[["ithuriel","rahel","tyriana","lithara"],["gram","king-arlen-morgolor","rhyx-tal","johanna"]];
+const SCHIRI={n:"Karzhan Eisenpfiff",art:"streng",t:"pfeift Nachtreten sofort · nicht bestechlich"};
+const DIR={se:["south-east","south-east",0],sw:["south-west","south-east",1],ne:["north-east","north-east",0],nw:["north-west","north-east",1],e:["east","east",0],w:["west","east",1],s:["south","south",0],n:["north","north",0]};
+const OHNE_DIAG={"lava-golem":{angriff:1,walk:1},draco:{walk:2},"__schiri":{pfiff:1,walk:1,stand:1}};
+function figDatei(slug,st,dir){ const D=DIR[dir]; let flip=D[2], n;
+  if(st==="stand"){ n=D[0]; if(OHNE_DIAG[slug]&&OHNE_DIAG[slug].stand){ n=dir==="se"||dir==="sw"||dir==="s"?"south":dir==="e"?"east":dir==="w"?"west":"north"; } return [FIG(slug,n),0]; }
+  let a=D[1]; const o=OHNE_DIAG[slug]&&OHNE_DIAG[slug][st];
+  if(o===2){a="south";flip=0;} else if(o){ if(a==="south-east")a=dir==="se"||dir==="sw"?"east":"south"; if(a==="north-east")a="east"; flip=(dir==="sw"||dir==="w"||dir==="nw")?1:0; }
+  return [FIG(slug,st+"-"+a),flip]; }
+
+// ---------- Welt ----------
+const HB=28.8, ZB=26;                 // Bildpunkte je Meter (halbe Rautenbreite) und je Meter Höhe im Zeichenpuffer; Figuren 1:1
+const AR=5.5;                          // Eckenradius der Arena (28 x 18 m, abgerundet: kein Kasten)
+let BW=1920,BH=1080,CAM={cx:14,cy:9,oy:0};
+const bX=(x,y)=>BW/2+((x-CAM.cx)-(y-CAM.cy))*HB, bY=(x,y,z)=>BH/2+CAM.oy+((x-CAM.cx)+(y-CAM.cy))*HB/2-(z||0)*ZB;
+function sdf(x,y){const qx=Math.abs(x-14)-(14-AR),qy=Math.abs(y-9)-(9-AR),ax=Math.max(qx,0),ay=Math.max(qy,0);return Math.hypot(ax,ay)+Math.min(Math.max(qx,qy),0)-AR}
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const SAND=["#3d2d20","#503b29","#654c33","#7a5d3e","#907049","#a58355","#b99663","#caaa76"].map(hex);
+const ALTBLUT=[[11.5,8.2,1.2],[15.8,10.4,1.5],[13.2,12.6,1],[18.5,6.6,.9],[8.2,11.4,.8],[20.6,10.2,1.1],[6.4,7.6,.7],[14.2,5.6,.8],[16.9,13.2,.7],[22.8,8.2,.6],[4.6,10.2,.6]];
+const SAEULEN=[[10.5,4.6,2.6,0],[17.5,13.4,2.6,0],[17.5,4.6,1.1,1],[10.5,13.4,1.1,1]];
+const BARRI=[[8.4,6.6],[19.6,11.4],[8.4,12.2],[19.6,5.8]];
+const KESSEL=[[5.2,3.6],[22.8,14.4],[22.6,3.4],[5.4,14.6]];
+function bodenBild(){ // der Sandboden wird Bildpunkt für Bildpunkt GEMALT (Rauschen, Pinselstriche, Trampelspur, altes Blut, Kreide): kein Kachelraster
+  const cv=document.createElement("canvas"); cv.width=BW; cv.height=BH; const g=cv.getContext("2d"), id=g.createImageData(BW,BH), D=id.data;
+  for(let py=0;py<BH;py++){ const v0=(py+.5-BH/2-CAM.oy)/(HB/2);
+    for(let px=0;px<BW;px++){ const u=(px+.5-BW/2)/HB, x=CAM.cx+(u+v0)/2, y=CAM.cy+(v0-u)/2;
+      if(x<-.2||x>28.2||y<-.2||y>18.2)continue; const d=sdf(x,y); if(d>0)continue;
+      let v=.6+(fbm(x*.33,y*.33,3)-.5)*.5;
+      const th=vnoise(x*.09,y*.09,21)*3.1+.5, co=Math.cos(th), si=Math.sin(th), s=x*co+y*si, t=-x*si+y*co;
+      v+=(vnoise(s*.5,t*3.2,5)-.5)*.28+(vnoise(s*1.3,t*7,9)-.5)*.1;                    // Pinselstriche
+      v-=.17*Math.exp(-Math.pow((y-9)/3.6,2))*sst(3,8,x)*sst(25,20,x)*(.5+vnoise(x*.5,y*.5,31)); // getrampelte Mitte
+      v+=.1*sst(-3.5,-.3,d);                                                           // aufgewehter Sand am Rand
+      v-=.24*sst(-2.3,-.1,d)*sst(.25,-.25,(x-14)/14+(y-9)/9);                          // Schatten der hinteren Mauer
+      let k=klemm(Math.floor(v*8+(hash2(px,py,1)-.5)*.75),0,7), r=SAND[k][0], gg=SAND[k][1], b=SAND[k][2];
+      let bl=0; for(const B of ALTBLUT){ const dd=Math.hypot(x-B[0],y-B[1])/B[2]+(vnoise(x*1.9,y*1.9,41)-.5)*.95; if(dd<1)bl=Math.max(bl,1-dd); }
+      if(bl>0){ const a=Math.min(.72,bl*1.8)*(.75+.25*hash2(px,py,3)); r=lerp(r,74,a); gg=lerp(gg,20,a); b=lerp(b,16,a); }
+      const dm=Math.hypot(x-14,y-9), kr=Math.abs(dm-2.3)<.07||Math.abs(x-14)<.045&&dm>2.3;                    // Kreide: Mittelkreis und Mittellinie
+      if(kr&&vnoise(x*2.6,y*2.6,51)>.34){ r=lerp(r,232,.5); gg=lerp(gg,220,.5); b=lerp(b,196,.5); }
+      for(let tm=0;tm<2;tm++){ const sx=tm?26.6:1.4, ds=Math.hypot(x-sx,y-9), C=tm?[69,176,201]:[242,160,61];                     // Spawnzonen in Teamfarbe, verblasst
+        if(ds<4.4){ const a=.1+(Math.abs(ds-4.3)<.09&&vnoise(x*2.2,y*2.2,61+tm)>.3?.45:0); r=lerp(r,C[0],a); gg=lerp(gg,C[1],a); b=lerp(b,C[2],a); } }
+      const o=(py*BW+px)*4; D[o]=r; D[o+1]=gg; D[o+2]=b; D[o+3]=255; } }
+  g.putImageData(id,0,0); return cv; }
+
+// Umriss der Arena mit Abstand d (für Mauer und Ränge); gleiche Stützstellen für jeden Abstand
+const PARAM=[]; (function(){ const cx=14-AR, cy=9-AR, add=(bx,by,nx,ny)=>PARAM.push({bx,by,nx,ny});
+  const E=(x0,y0,x1,y1,nx,ny,n)=>{for(let i=0;i<n;i++){const t=i/n;add(lerp(x0,x1,t),lerp(y0,y1,t),nx,ny)}};
+  const C=(mx,my,a0,n)=>{for(let i=0;i<n;i++){const a=a0+i/n*Math.PI/2;add(mx,my,Math.cos(a),Math.sin(a))}};
+  E(14-cx,9-cy,14+cx,9-cy,0,-1,15); C(14+cx,9-cy,-Math.PI/2,9); E(14+cx,9-cy,14+cx,9+cy,1,0,6); C(14+cx,9+cy,0,9); E(14+cx,9+cy,14-cx,9+cy,0,1,15); C(14-cx,9+cy,Math.PI/2,9); E(14-cx,9+cy,14-cx,9-cy,-1,0,6); C(14-cx,9-cy,Math.PI,9); })();
+const NP=PARAM.length, KR=6, DT=1.15;
+const RP=(i,d)=>{const p=PARAM[(i%NP+NP)%NP];return [p.bx+p.nx*(AR+d),p.by+p.ny*(AR+d)]};
+const FERN=PARAM.map(p=>sst(-.25,.25,-(p.nx+p.ny)/1.414));
+const TH=(i,k)=>k<0?0:lerp(.45-.5*k,1.5+.8*k,FERN[(i%NP+NP)%NP]);
+function viereck(g,P,f){ g.fillStyle=f; g.beginPath(); g.moveTo(P[0][0],P[0][1]); for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1]); g.closePath(); g.fill(); }
+const pj=(p,z)=>[bX(p[0],p[1]),bY(p[0],p[1],z)];
+const grau=(c,f)=>"rgb("+Math.round(c[0]*f)+","+Math.round(c[1]*f)+","+Math.round(c[2]*f)+")";
+function mensch(g,x,y,R,fern,tc){ const H=["#c9a27a","#7fae5a","#c8c2b4","#a8483e","#8d7bb8","#d9b38c"][Math.floor(R()*6)], K=["#3a2f3d","#4a3a2c","#2f3a44","#52332e","#3b4433","#5a4a3a"][Math.floor(R()*6)], hoch=R()<.32, dk=fern?1:.55;
+  x=Math.round(x); y=Math.round(y); const F=(c)=>{ const h=hex(c); g.fillStyle=grau(h,dk); };
+  F("#1c1614"); g.fillRect(x-3,y-4,2,4); g.fillRect(x+1,y-4,2,4);
+  F(K); g.fillRect(x-5,y-16,10,12); if(tc&&R()<.62){ F(tc); g.fillRect(x-5,y-14,10,3); }
+  F(hoch?H:K); if(hoch){ g.fillRect(x-8,y-25,3,10); g.fillRect(x+5,y-25,3,10); } else { g.fillRect(x-8,y-16,3,9); g.fillRect(x+5,y-16,3,9); }
+  F(H); g.fillRect(x-4,y-24,8,8);
+  if(fern){ g.fillStyle="#17100e"; g.fillRect(x-3,y-21,2,2); g.fillRect(x+1,y-21,2,2); if(R()<.5)g.fillRect(x-2,y-18,4,1); } else { F("#241a16"); g.fillRect(x-4,y-24,8,4); } }
+function raenge(g,fern){ const R=mulberry(fern?7:11);
+  const seg=i=>((FERN[i]+FERN[(i+1)%NP])/2>=.5)===fern;
+  if(fern){ for(let i=0;i<NP;i++){ if(!seg(i))continue; const a=RP(i,KR*DT),b=RP(i+1,KR*DT),h0=TH(i,KR-1),h1=TH(i+1,KR-1);   // Außenmauer mit Bögen
+      viereck(g,[pj(a,h0),pj(b,h1),pj(b,h1+3.2),pj(a,h0+3.2)],grau([44,34,33],.8+R()*.25));
+      if(i%2===0){ const m=[(a[0]+b[0])/2,(a[1]+b[1])/2], mx=bX(m[0],m[1]), my=bY(m[0],m[1],(h0+h1)/2+1.2); g.fillStyle="#120b0b"; g.beginPath(); g.ellipse(mx,my,9,20,0,0,7); g.fill(); g.fillStyle="rgba(255,140,60,.2)"; g.beginPath(); g.ellipse(mx,my+8,5,9,0,0,7); g.fill(); } } }
+  const ks=fern?[5,4,3,2,1,0]:[0,1,2,3,4,5];
+  for(const k of ks){ const d0=k*DT, d1=(k+1)*DT;
+    for(let i=0;i<NP;i++){ if(!seg(i))continue; const j=i+1, ha=TH(i,k), hb=TH(j,k), la=TH(i,k-1), lb=TH(j,k-1), a=RP(i,d0), b=RP(j,d0), c=RP(j,d1), e=RP(i,d1), t=.85+R()*.3;
+      if(fern){ viereck(g,[pj(a,ha),pj(b,hb),pj(c,hb),pj(e,ha)],grau([66,54,47],t));
+        viereck(g,[pj(a,la),pj(b,lb),pj(b,hb),pj(a,ha)],k?grau([40,32,30],t):grau([92,73,58],t));
+        if(!k){ const A=pj(a,ha),B=pj(b,hb),A0=pj(a,0),B0=pj(b,0); g.strokeStyle="rgba(214,180,130,.75)"; g.lineWidth=2; g.beginPath(); g.moveTo(A[0],A[1]+1); g.lineTo(B[0],B[1]+1); g.stroke();   // Mauerkrone, Risse, Sockelschatten
+          g.strokeStyle="rgba(28,18,14,.55)"; g.lineWidth=1; for(let q=0;q<2;q++){ const u=R(), X=lerp(A[0],B[0],u), Y=lerp(A[1],B[1],u)+4+R()*8; g.beginPath(); g.moveTo(X,Y); g.lineTo(X+(R()-.5)*5,Y+8+R()*14); g.stroke(); }
+          g.strokeStyle="rgba(20,12,10,.6)"; g.lineWidth=3; g.beginPath(); g.moveTo(A0[0],A0[1]-1); g.lineTo(B0[0],B0[1]-1); g.stroke(); } }
+      else { viereck(g,[pj(a,la),pj(b,lb),pj(b,hb),pj(a,ha)],grau([58,46,38],t)); viereck(g,[pj(a,ha),pj(b,hb),pj(c,hb),pj(e,ha)],grau(k?[40,33,31]:[84,68,54],t)); } }
+    for(let i=0;i<NP;i++){ if(!seg(i))continue; const j=i+1, a=RP(i,d0+.55), b=RP(j,d0+.55), len=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.round(len/.62)), tc=(a[0]+a[1]*.4<17.5)?TEAMS[0].col:TEAMS[1].col;
+      for(let q=0;q<n;q++){ const u=(q+R()*.6)/n, x=lerp(a[0],b[0],u), y=lerp(a[1],b[1],u), h=lerp(TH(i,k),TH(j,k),u);
+        if(fern&&k<2&&R()<.07){ const P=R()<.5?PROP.zusA:PROP.zusB, im=ok(bild(P[0])); if(im)g.drawImage(im,Math.round(bX(x,y)-P[1]),Math.round(bY(x,y,h)-P[2])); q++; continue; }
+        if(R()<.9)mensch(g,bX(x,y),bY(x,y,h),R,fern,tc); } } } }
+function torHeim(g,offen){ // Spawntor der Heimseite in der hinteren Mauer (gemalt)
+  const P=(y,z)=>[bX(0,y),bY(0,y,z)]; viereck(g,[P(6.9,0),P(11.1,0),P(11.1,3.4),P(6.9,3.4)],"#5d4a3b"); viereck(g,[P(6.9,3.4),P(11.1,3.4),[bX(-.9,11.1),bY(-.9,11.1,3.4)],[bX(-.9,6.9),bY(-.9,6.9,3.4)]],"#7a6350");
+  g.fillStyle="#0c0807"; g.beginPath(); const A=P(7.7,0); g.moveTo(A[0],A[1]); for(let i=0;i<=12;i++){ const y=7.7+i/12*2.6, z=1.5+Math.sin(i/12*Math.PI)*.9, p=P(y,z); g.lineTo(p[0],p[1]); } const E=P(10.3,0); g.lineTo(E[0],E[1]); g.closePath(); g.fill();
+  if(offen){ const p=P(9,1); const gr=g.createRadialGradient(p[0],p[1],2,p[0],p[1],38); gr.addColorStop(0,"rgba(255,170,70,.85)"); gr.addColorStop(1,"rgba(255,120,40,0)"); g.fillStyle=gr; g.fillRect(p[0]-40,p[1]-40,80,80); }
+  g.strokeStyle=offen?"rgba(40,28,20,.9)":"#2a2019"; g.lineWidth=2; for(let i=1;i<7;i++){ const y=7.7+i/7*2.6, a=P(y,offen?1.7:0), b=P(y,1.5+Math.sin(i/7*Math.PI)*.9); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+  if(!offen){ for(const z of[.6,1.3]){ const a=P(7.7,z),b=P(10.3,z); g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); } }
+  const lg=ok(bild(LOGO("D-P"))); if(lg){ const o=P(9.55,3.25); g.save(); g.transform(HB*1.1/lg.naturalWidth,-HB*.55/lg.naturalWidth,0,ZB*1.1/lg.naturalHeight,o[0],o[1]); g.drawImage(lg,0,0); g.restore(); } }
+function torGast(g,offen){ // Spawntor der Gastseite: vorn liegt die Mauer flach, man sieht zwei Torpfosten mit Fahne und den Schein auf dem Sand
+  for(const y of[7.4,10.6]){ const x=28.15, X=Math.round(bX(x,y)), Y=Math.round(bY(x,y)); g.fillStyle="#3a2e28"; g.fillRect(X-7,Y-52,14,54); g.fillStyle="#5d4a3b"; g.fillRect(X-7,Y-52,5,54); g.fillStyle="#7a6350"; g.fillRect(X-9,Y-56,18,6);
+    g.fillStyle=TEAMS[1].col; g.beginPath(); g.moveTo(X+7,Y-50); g.lineTo(X+27,Y-44); g.lineTo(X+7,Y-34); g.fill(); g.fillStyle="rgba(0,0,0,.25)"; g.fillRect(X+7,Y-44,14,3); }
+  const a=[bX(28.1,7.7),bY(28.1,7.7,.5)], b=[bX(28.1,10.3),bY(28.1,10.3,.5)]; g.strokeStyle=offen?"rgba(110,220,245,.9)":"#2a2019"; g.lineWidth=offen?3:5; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
+function isoPfad(g,x,y,fn){ g.save(); g.translate(bX(x,y),bY(x,y)); g.transform(HB,HB/2,-HB,HB/2,0,0); fn(g); g.restore(); }   // danach wird in Metern auf dem Boden gezeichnet
+function saeule(g,x,y,h,bruch){ const X=Math.round(bX(x,y)), Y=Math.round(bY(x,y)), T=Math.round(Y-h*ZB), r=15;
+  g.fillStyle="rgba(20,12,8,.42)"; g.beginPath(); g.ellipse(X+13,Y+5,27,10,0,0,7); g.fill();
+  g.fillStyle="#4a3f38"; g.beginPath(); g.ellipse(X,Y,r+4,(r+4)/2,0,0,7); g.fill();
+  const B=["#57493f","#76675a","#978674","#ad9c88","#8a7969","#5f5147"], bw=[4,5,7,6,5,3]; let xx=X-r; for(let i=0;i<6;i++){ g.fillStyle=B[i]; g.fillRect(xx,T,bw[i],Y-T); xx+=bw[i]; }
+  g.fillStyle=B[1]; g.beginPath(); g.ellipse(X,Y,r,r/2,0,0,Math.PI); g.fill();
+  g.fillStyle="rgba(30,20,16,.35)"; for(let i=0;i<5;i++)g.fillRect(X-r+3+i*6,T+4,1,Y-T-6);
+  g.fillStyle="rgba(86,22,18,.75)"; g.fillRect(X-9,Y-17,7,12); g.fillRect(X-4,Y-24,3,9); g.fillRect(X+3,Y-10,5,7);
+  if(bruch){ g.fillStyle="#b6a591"; g.beginPath(); g.moveTo(X-r,T); g.lineTo(X-8,T-9); g.lineTo(X-1,T-2); g.lineTo(X+6,T-12); g.lineTo(X+r,T-1); g.lineTo(X+r,T+4); g.lineTo(X-r,T+4); g.fill();
+    for(const t of[[-27,6,9],[24,11,8],[31,-2,6],[-19,13,6],[15,17,5]]){ g.fillStyle="#6b5d52"; g.fillRect(X+t[0],Y+t[1]-t[2],t[2]+3,t[2]); g.fillStyle="#9a8977"; g.fillRect(X+t[0],Y+t[1]-t[2],t[2]+3,2); } }
+  else { g.fillStyle="#6b5d52"; g.fillRect(X-r-3,T-5,2*r+6,6); g.fillStyle="#b6a591"; g.beginPath(); g.ellipse(X,T-5,r+3,(r+3)/2,0,0,7); g.fill(); const im=ok(bild(PROP.kessel[0])); if(im)g.drawImage(im,X-PROP.kessel[1],T-5-PROP.kessel[2]+3); } }
+function barrikade(g,x,y){ const X=bX(x,y), Y=bY(x,y); g.fillStyle="rgba(20,12,8,.4)"; g.beginPath(); g.ellipse(X+4,Y+5,34,10,0,0,7); g.fill();
+  const P=(dy,z)=>[bX(x,y+dy),bY(x,y+dy,z)]; g.lineCap="round";
+  for(let i=-2;i<=2;i++){ const a=P(i*.5-.22,0), b=P(i*.5+.3,1.05), c=P(i*.5+.3,0), e=P(i*.5-.22,1.05);
+    g.strokeStyle="#33210f"; g.lineWidth=6; g.beginPath(); g.moveTo(a[0]-9,a[1]); g.lineTo(b[0]-9,b[1]); g.moveTo(c[0]+3,c[1]+3); g.lineTo(e[0]+3,e[1]+3); g.stroke();
+    g.strokeStyle="#7a5330"; g.lineWidth=3; g.beginPath(); g.moveTo(a[0]-9,a[1]-1); g.lineTo(b[0]-9,b[1]-1); g.moveTo(c[0]+3,c[1]+2); g.lineTo(e[0]+3,e[1]+2); g.stroke();
+    g.fillStyle="#d9c7a6"; g.fillRect(Math.round(b[0]-11),Math.round(b[1]-4),3,4); }
+  const q=P(-1.25,.55), w=P(1.25,.55); g.strokeStyle="#2b1b0c"; g.lineWidth=7; g.beginPath(); g.moveTo(q[0]-3,q[1]); g.lineTo(w[0]-3,w[1]); g.stroke(); g.strokeStyle="#8d6238"; g.lineWidth=3; g.beginPath(); g.moveTo(q[0]-3,q[1]-2); g.lineTo(w[0]-3,w[1]-2); g.stroke(); g.lineCap="butt"; }
+function kabine(g){ const x=15.6, y=-4.4, h=TH(8,3)+.1, P=(dx,dy,z)=>[bX(x+dx,y+dy),bY(x+dx,y+dy,h+z)];
+  viereck(g,[P(0,0,0),P(4,0,0),P(4,0,2.1),P(0,0,2.1)],"#2c2330"); viereck(g,[P(0,0,2.1),P(4,0,2.1),P(4,-1.2,2.1),P(0,-1.2,2.1)],"#4a3b4f"); viereck(g,[P(4,0,0),P(4,-1.2,0),P(4,-1.2,2.1),P(4,0,2.1)],"#1d1722");
+  viereck(g,[P(.3,0,.9),P(3.7,0,.9),P(3.7,0,1.8),P(.3,0,1.8)],"#ffcf7a"); viereck(g,[P(.3,0,.9),P(3.7,0,.9),P(3.7,0,1.1),P(.3,0,1.1)],"#b9813a");
+  const a=P(1.1,0,1.1), b=P(2.8,0,1.1); g.fillStyle="#3d5a34"; g.fillRect(a[0]-7,a[1]-17,14,17); g.fillRect(a[0]-5,a[1]-26,10,10); g.fillStyle="#3a2f4a"; g.fillRect(b[0]-6,b[1]-16,12,16); g.fillStyle="#b9a6d6"; g.fillRect(b[0]-4,b[1]-24,8,9); }
+
+// ---------- Figuren, Effekte ----------
+const FUSS=new Map();
+function fussZeile(im,fw,fh,fr){ const k=im.src+"#"+fr; if(FUSS.has(k))return FUSS.get(k); let res=fh*.86;
+  try{ const cc=document.createElement("canvas"); cc.width=fw; cc.height=fh; const g=cc.getContext("2d"); g.drawImage(im,fr*fw,0,fw,fh,0,0,fw,fh); const d=g.getImageData(0,0,fw,fh).data; let cnt=0;
+    aus: for(let y=fh-1;y>=0;y--){ cnt=0; for(let x=0;x<fw;x++){ if(d[(y*fw+x)*4+3]>60)cnt++; } if(cnt>=3){ res=y+1; break aus; } } }catch(e){}
+  FUSS.set(k,res); return res; }
+const TINT=new Map();
+function fxBild(key,fr,farbe){ const F=FX[key], im=ok(bild(F.d)); if(!im)return null; fr=klemm(fr,0,F.n-1); if(!farbe)return [im,fr*F.w,0,F.w,F.h];
+  const k=key+fr+farbe; if(!TINT.has(k)){ const cv=document.createElement("canvas"); cv.width=F.w; cv.height=F.h; const g=cv.getContext("2d"); g.drawImage(im,fr*F.w,0,F.w,F.h,0,0,F.w,F.h); g.globalCompositeOperation="multiply"; g.fillStyle=farbe; g.fillRect(0,0,F.w,F.h); g.globalCompositeOperation="destination-in"; g.drawImage(im,fr*F.w,0,F.w,F.h,0,0,F.w,F.h); TINT.set(k,cv); }
+  return [TINT.get(k),0,0,F.w,F.h]; }
+function fx(g,key,fr,X,Y,o){ o=o||{}; const F=FX[key], B=fxBild(key,fr,o.farbe); if(!B)return; const s=o.sc||1; g.save(); g.translate(Math.round(X),Math.round(Y)); if(o.flip)g.scale(-1,1); if(o.a!=null)g.globalAlpha=o.a; g.drawImage(B[0],B[1],B[2],B[3],B[4],-F.ax*s,-F.ay*s,F.w*s,F.h*s); g.restore(); }
+const BLUT={rot:"#b3221b",gold:"#f2cf5a",lava:"#ff8a2a",blau:"#6ad0ff",kristall:"#7fe0d8"};
+function figur(g,u,LAB){ const P=SP[u.id], X=Math.round(bX(u.x,u.y)), Y=Math.round(bY(u.x,u.y)), col=u.id==="schiri"?"#e8e8e8":TEAMS[P.t].col, hp=u.hp==null?1:u.hp, tot=u.st==="tod";
+  if(u.lache)fx(g,"lache",u.lache,X+(u.lx||0),Y+4,{farbe:BLUT[u.blut||"rot"],a:.92});
+  g.save(); g.translate(X,Y); g.scale(1,.5); if(u.dim)g.globalAlpha=.5;
+  if(!tot){ const sg=g.createRadialGradient(0,0,2,0,0,17); sg.addColorStop(0,"rgba(0,0,0,.6)"); sg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=sg; g.beginPath(); g.arc(0,0,17,0,7); g.fill(); }
+  if(u.fire){ const fg=g.createRadialGradient(0,0,8,0,0,27); fg.addColorStop(0,"rgba(255,138,60,.55)"); fg.addColorStop(1,"rgba(255,138,60,0)"); g.fillStyle=fg; g.beginPath(); g.arc(0,0,27,0,7); g.fill(); }
+  if(u.id==="schiri"){ g.strokeStyle="rgba(240,240,240,.85)"; g.lineWidth=2; g.setLineDash([4,3]); g.beginPath(); g.arc(0,0,15,0,7); g.stroke(); g.setLineDash([]); }
+  else if(!tot){ g.lineWidth=3.2; g.strokeStyle="rgba(12,8,6,.75)"; g.beginPath(); g.arc(0,0,16,0,7); g.stroke(); g.strokeStyle=col; g.lineWidth=2.6; g.beginPath(); g.arc(0,0,16,-Math.PI/2,-Math.PI/2+6.283*hp); g.stroke(); }
+  if(u.rev){ g.strokeStyle="#ff3b30"; g.lineWidth=2.4; g.setLineDash([7,4]); g.beginPath(); g.arc(0,0,23,0,7); g.stroke(); g.setLineDash([]); g.lineWidth=1.4; g.beginPath(); g.arc(0,0,27,0,7); g.stroke(); }
+  if(u.schutz){ g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=2; g.setLineDash([3,3]); g.beginPath(); g.arc(0,0,21,0,7); g.stroke(); g.setLineDash([]); }
+  if(u.ziel){ g.strokeStyle=TEAMS[0].col; g.lineWidth=2.2; g.setLineDash([5,4]); g.beginPath(); g.arc(0,0,24,0,7); g.stroke(); g.setLineDash([]); for(let q=0;q<4;q++){ g.rotate(Math.PI/2); g.fillStyle=TEAMS[0].col; g.fillRect(24,-1.5,8,3); } }
+  g.restore();
+  const D=figDatei(P.slug,u.st==="stand"?"stand":u.st,u.dir||"se"), im=ok(bild(D[0])); if(im){ const fh=im.naturalHeight, n=Math.max(1,Math.round(im.naturalWidth/fh)), fw=im.naturalWidth/n;
+    const fr=u.st==="stand"?0:klemm(u.fr!=null?Math.round(u.fr*(n-1)):u.st==="tod"?n-1:u.st==="walk"?Math.round(n*.2):Math.round(n*.5),0,n-1), fu=fussZeile(im,fw,fh,fr), s=P.sc;
+    g.save(); g.translate(X,Y+(tot?4:2)); if(D[1])g.scale(-1,1); if(u.dim)g.globalAlpha=.7; g.drawImage(im,fr*fw,0,fw,fh,Math.round(-fw/2*s),Math.round(-fu*s),Math.round(fw*s),Math.round(fh*s)); g.restore(); g.imageSmoothingEnabled=false; }
+  const kopf=tot?Y-34:Y-56;
+  if(u.fxs)for(const e of u.fxs){ if(e[0]==="sterne"){ g.fillStyle="#ffe9a0"; for(let q=0;q<4;q++){ const a=q*1.57+.5, sx=Math.round(X+Math.cos(a)*13), sy=Math.round(kopf+Math.sin(a)*4); g.fillRect(sx-1,sy-3,2,6); g.fillRect(sx-3,sy-1,6,2); } }
+    else if(e[0]==="heil"){ g.fillStyle="#7dffa8"; for(const q of[[-12,-30],[9,-44],[-3,-58],[14,-20],[-15,-50]]){ g.fillRect(X+q[0]-1,Y+q[1]-4,3,9); g.fillRect(X+q[0]-4,Y+q[1]-1,9,3); } }
+    else fx(g,e[0],e[1],X+(e[2]||0),Y+(e[3]||0),{farbe:e[4]?BLUT[e[4]]:null,flip:e[5]}); }
+  if(u.id==="schiri"&&u.st==="pfiff"){ g.strokeStyle="#fff"; g.lineWidth=2; const dx=D[1]?-1:1; for(let q=1;q<=3;q++){ g.beginPath(); g.arc(X+dx*10,kopf+14,6+q*6,dx>0?-.7:Math.PI-.7,dx>0?.7:Math.PI+.7); g.stroke(); } }
+  if(LAB&&!u.ohneLabel)LAB.push({x:X,y:Y,u,P,col,kopf}); }
+function schussSpur(g,a,b,za,zb,t,art){ // Geschoss auf dem Weg von a nach b (t = 0..1), mit Spur
+  const pos=q=>{ const x=lerp(a[0],b[0],q), y=lerp(a[1],b[1],q), z=lerp(za,zb,q)+(art==="lava"?Math.sin(q*Math.PI)*2.4:Math.sin(q*Math.PI)*.35); return [bX(x,y),bY(x,y,z)]; };
+  if(art==="pfeil"){ for(let q=0;q<26;q++){ const p=pos(t-q*.018); if(t-q*.018<0)break; g.fillStyle="rgba(255,244,214,"+(.75*(1-q/26)).toFixed(2)+")"; g.fillRect(Math.round(p[0]),Math.round(p[1]),2,2); }
+    const p=pos(t), p0=pos(t-.045); g.strokeStyle="#3a2714"; g.lineWidth=3; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p[0],p[1]); g.stroke(); g.strokeStyle="#f1e2bd"; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p[0],p[1]); g.stroke(); g.fillStyle="#fff"; g.fillRect(Math.round(p[0])-1,Math.round(p[1])-1,3,3); }
+  else { const R=mulberry(5); for(let q=0;q<34;q++){ const tt=t-q*.014; if(tt<0)break; const p=pos(tt); g.fillStyle=q<8?"#ffd36a":q<18?"#ff8a2a":"rgba(160,50,20,.8)"; const s=q<8?3:2; g.fillRect(Math.round(p[0]+(R()-.5)*q*.5),Math.round(p[1]+(R()-.5)*q*.5+q*.25),s,s); }
+    const p=pos(t); g.fillStyle="#4a1a0c"; g.beginPath(); g.arc(p[0],p[1],8,0,7); g.fill(); g.fillStyle="#ff7a1c"; g.beginPath(); g.arc(p[0]-1,p[1]-1,6,0,7); g.fill(); g.fillStyle="#ffe08a"; g.fillRect(Math.round(p[0])-3,Math.round(p[1])-4,4,4); } }
+function heilStrahl(g,a,b,farbe){ const A=[bX(a[0],a[1]),bY(a[0],a[1],1.2)], B=[bX(b[0],b[1]),bY(b[0],b[1],1)]; for(let q=0;q<=14;q++){ const t=q/14, x=lerp(A[0],B[0],t), y=lerp(A[1],B[1],t)-Math.sin(t*Math.PI)*16; g.fillStyle=q%2?farbe:"#ffffff"; g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3); if(q%3===0){ g.fillStyle=farbe; g.fillRect(Math.round(x)-3,Math.round(y),7,1); g.fillRect(Math.round(x),Math.round(y)-3,1,7); } } }
+function zauberkreis(g,x,y,r,farbe,fuell){ isoPfad(g,x,y,g=>{ const gr=g.createRadialGradient(0,0,r*.1,0,0,r); gr.addColorStop(0,farbe.replace("1)",(.12+fuell*.5).toFixed(2)+")")); gr.addColorStop(1,farbe.replace("1)",(.06+fuell*.3).toFixed(2)+")")); g.fillStyle=gr; g.beginPath(); g.arc(0,0,r,0,7); g.fill();
+    g.strokeStyle=farbe; g.lineWidth=.09; g.beginPath(); g.arc(0,0,r,0,7); g.stroke(); g.lineWidth=.05; g.setLineDash([.22,.14]); g.beginPath(); g.arc(0,0,r*.78,0,7); g.stroke(); g.setLineDash([]);
+    if(fuell>.5){ g.beginPath(); for(let q=0;q<=5;q++){ const a=q*4*Math.PI/5-Math.PI/2; g[q?"lineTo":"moveTo"](Math.cos(a)*r*.78,Math.sin(a)*r*.78); } g.stroke(); }
+    g.lineWidth=.05; g.beginPath(); g.arc(0,0,r*1.08,-Math.PI/2,-Math.PI/2+6.283*fuell); g.strokeStyle="rgba(255,244,214,.9)"; g.stroke(); }); }
+function fussspuren(g,pts,a){ isoPfad(g,0,0,g=>{ g.fillStyle="rgba(40,26,16,"+(a||.34)+")"; for(let i=0;i<pts.length-1;i++){ const A=pts[i],B=pts[i+1],L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.floor(L/.42),nx=-(B[1]-A[1])/L,ny=(B[0]-A[0])/L; for(let q=0;q<n;q++){ const t=q/n,s=q%2?.13:-.13; g.beginPath(); g.ellipse(lerp(A[0],B[0],t)+nx*s,lerp(A[1],B[1],t)+ny*s,.13,.07,Math.atan2(B[1]-A[1],B[0]-A[0]),0,7); g.fill(); } } }); }
+function schleifspur(g,a,b){ isoPfad(g,0,0,g=>{ g.lineCap="round"; for(const o of[[-.16,.26,.5],[.14,.22,.42],[0,.1,.3]]){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L; g.strokeStyle="rgba(38,24,14,"+o[2]+")"; g.lineWidth=o[1]; g.beginPath(); g.moveTo(a[0]+nx*o[0],a[1]+ny*o[0]); g.lineTo(b[0]+nx*o[0],b[1]+ny*o[0]); g.stroke(); }
+    g.strokeStyle="rgba(214,184,132,.5)"; g.lineWidth=.06; g.beginPath(); g.moveTo(a[0]+.3,a[1]+.3); g.lineTo(b[0]+.3,b[1]+.3); g.stroke(); g.lineCap="butt"; }); }
+function blutspur(g,a,b){ isoPfad(g,0,0,g=>{ const R=mulberry(Math.round(a[0]*31+b[1]*17)); for(let q=0;q<16;q++){ const t=q/16; g.fillStyle="rgba(150,22,18,"+(.75-.3*t)+")"; g.beginPath(); g.ellipse(lerp(a[0],b[0],t)+(R()-.5)*.3,lerp(a[1],b[1],t)+(R()-.5)*.3,.07+R()*.12,.05+R()*.07,R()*3,0,7); g.fill(); } }); }
+function schutzbogen(g,x,y,dx,dy){ // Schutz fängt den Schlag ab: heller Bogen vor dem Tank, zur Gefahr hin
+  isoPfad(g,x,y,g=>{ const a=Math.atan2(dy,dx); g.lineCap="round"; g.strokeStyle="rgba(140,235,215,.35)"; g.lineWidth=.42; g.beginPath(); g.arc(0,0,.95,a-.95,a+.95); g.stroke(); g.strokeStyle="rgba(235,255,250,.95)"; g.lineWidth=.13; g.beginPath(); g.arc(0,0,.95,a-.95,a+.95); g.stroke(); g.lineCap="butt"; }); }
+function deckung(g,tank,schuetz,gefahr){ // Frontlinie: der Tank steht zwischen Gefahr und Schützling; die gedeckte Fläche liegt als Keil am Boden
+  const a=Math.atan2(schuetz[1]-gefahr[1],schuetz[0]-gefahr[0]); isoPfad(g,tank[0],tank[1],g=>{ g.fillStyle="rgba(88,199,176,.2)"; g.beginPath(); g.moveTo(0,0); g.arc(0,0,3.3,a-.5,a+.5); g.closePath(); g.fill(); g.strokeStyle="rgba(88,199,176,.85)"; g.lineWidth=.06; g.setLineDash([.25,.16]); g.beginPath(); g.moveTo(0,0); g.arc(0,0,3.3,a-.5,a+.5); g.closePath(); g.stroke(); g.setLineDash([]); }); }
+function blick(g,x,y,zx,zy){ const a=Math.atan2(zy-y,zx-x); isoPfad(g,x,y,g=>{ const gr=g.createRadialGradient(0,0,.3,0,0,6); gr.addColorStop(0,"rgba(255,255,255,.2)"); gr.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=gr; g.beginPath(); g.moveTo(0,0); g.arc(0,0,6,a-.42,a+.42); g.closePath(); g.fill(); }); }
+
+// ---------- Eine Einstellung zeichnen ----------
+const BODEN=new Map();
+function weltBild(bw,bh,cam,S,LAB){ BW=bw; BH=bh; CAM=cam; const cv=document.createElement("canvas"); cv.width=bw; cv.height=bh; const g=cv.getContext("2d"); g.imageSmoothingEnabled=false;
+  const hg=g.createLinearGradient(0,0,0,bh); hg.addColorStop(0,"#1a0d0e"); hg.addColorStop(.5,"#120a0b"); hg.addColorStop(1,"#070505"); g.fillStyle=hg; g.fillRect(0,0,bw,bh);
+  const R=mulberry(3); for(let i=0;i<90;i++){ g.fillStyle="rgba(255,"+(110+R()*90|0)+",50,"+(.15+R()*.4).toFixed(2)+")"; g.fillRect(R()*bw|0,R()*bh*.5|0,2,2); }
+  raenge(g,true); kabine(g); torHeim(g,!S.schluss&&!S.lts);
+  for(let i=1;i<NP;i+=4){ if(FERN[i]<.9)continue; const p=RP(i,.02), y0=PARAM[i].by; if(PARAM[i].nx<-.9&&y0>6.5&&y0<11.5)continue; fx(g,"fackel",(i*3)%9,bX(p[0],p[1]),bY(p[0],p[1],1.5)+8); }
+  const bk=bw+"x"+bh+":"+cam.cx+","+cam.cy+","+cam.oy; if(!BODEN.has(bk))BODEN.set(bk,bodenBild()); g.drawImage(BODEN.get(bk),0,0);
+  // feste Spuren auf dem Sand
+  fussspuren(g,[[2,9],[5.5,8.2],[9,8.6],[12.6,8.8]]); fussspuren(g,[[2,9.4],[5,11.5],[9.5,11.2],[13,11.4]],.28); fussspuren(g,[[26,9],[22.5,9.6],[18,9.2],[15,9.1]]); fussspuren(g,[[26,8.6],[23,6.5],[18.5,7],[15.5,7.6]],.28); fussspuren(g,[[4,12.5],[7.5,15],[12,15.6],[17,14.8]],.22);
+  schleifspur(g,[16.8,7.2],[18.3,6.7]); schleifspur(g,[9.6,12.9],[8.3,13.3]); blutspur(g,[15.6,10.3],[17.4,10.9]); blutspur(g,[11.6,8.3],[10.2,7.7]);
+  for(const t of[0,1]){ if(S.schluss||S.lts)break; const sx=t?26.9:1.1; isoPfad(g,sx,9,g=>{ const gr=g.createRadialGradient(0,0,.2,0,0,3); const c=t?"69,176,201":"242,160,61"; gr.addColorStop(0,"rgba("+c+",.42)"); gr.addColorStop(1,"rgba("+c+",0)"); g.fillStyle=gr; g.beginPath(); g.arc(0,0,3,0,7); g.fill(); }); }
+  for(const k of[[6.2,5.2],[21.8,12.8],[12.2,15.4],[15.8,2.6],[24.4,6.2],[3.6,11.8]]){ const im=ok(bild(PROP.knochen[0])); if(im)g.drawImage(im,Math.round(bX(k[0],k[1])-PROP.knochen[1]),Math.round(bY(k[0],k[1])-PROP.knochen[2])); }
+  if(S.boden)S.boden(g);
+  raenge(g,false); torGast(g,!S.schluss&&!S.lts);
+  // Figuren und Deckungen nach Tiefe sortiert
+  const L=[]; SAEULEN.forEach(s=>L.push({t:s[0]+s[1],f:()=>saeule(g,s[0],s[1],s[2],s[3])})); BARRI.forEach(b=>L.push({t:b[0]+b[1]+.1,f:()=>barrikade(g,b[0],b[1])}));
+  KESSEL.forEach(k=>L.push({t:k[0]+k[1],f:()=>{ const im=ok(bild(PROP.pfeiler[0])); if(im)g.drawImage(im,Math.round(bX(k[0],k[1])-PROP.pfeiler[1]),Math.round(bY(k[0],k[1])-PROP.pfeiler[2])); }}));
+  S.units.forEach(u=>L.push({t:u.x+u.y+(u.st==="tod"?-.6:0),f:()=>figur(g,u,LAB)}));
+  L.sort((a,b)=>a.t-b.t).forEach(o=>o.f());
+  if(S.luft)S.luft(g);
+  // Licht: Feuerschein und Randabdunklung
+  g.globalCompositeOperation="lighter"; for(const s of SAEULEN){ if(s[3])continue; const X=bX(s[0],s[1]), Y=bY(s[0],s[1],s[2]+.6), gr=g.createRadialGradient(X,Y,4,X,Y,150); gr.addColorStop(0,"rgba(255,150,60,.3)"); gr.addColorStop(1,"rgba(255,120,40,0)"); g.fillStyle=gr; g.fillRect(X-150,Y-150,300,300); }
+  g.globalCompositeOperation="source-over"; const vg=g.createRadialGradient(bw/2,bh*.52,bh*.42,bw/2,bh*.52,bh*1.05); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.6)"); g.fillStyle=vg; g.fillRect(0,0,bw,bh);
+  return cv; }
+
+// ---------- Szenen ----------
+const U=(id,st,dir,x,y,o)=>Object.assign({id,st,dir,x,y},o||{});
+const SZ={
+1:{ name:"Anpfiff", cam:{cx:14,cy:9,z:1,oy:40}, zeit:"4:00", stand:[0,0], prog:0, anpfiff:true,
+  units:[U("runo","stand","se",6.6,8),U("amber","stand","se",6.6,10.4),U("camille","stand","se",4.4,6.1),U("devlish","stand","se",4.4,11.6),U("lulu","stand","se",3.5,9),U("alyssa","stand","se",5.8,14),
+    U("krolach","stand","nw",21.4,10),U("draco","stand","nw",21.4,7.6),U("lava","stand","nw",23.6,11.9),U("jorund","stand","nw",23.6,6.4),U("inefinna","stand","nw",24.5,9),U("xelara","stand","nw",22.2,4),U("schiri","pfiff","s",14,9)],
+  regie:{art:"Regie · Totale",txt:"Aufstellung nach Slots. Die Heilerin steht gedeckt hinter der Front.",ans:"in 1,0 s: Nahaufnahme → Mitte, weil die Fronten sich treffen"},
+  kom:{wer:"V",satz:"„Karzhan Eisenpfiff pfeift heute. Der Mann hat seiner eigenen Mutter die Rote gezeigt. Auf ihrer Beerdigung.“",eti:[["gold","Anpfiff"],["foul","Schiri streng"]]},
+  verlauf:[["4:00","s","Anpfiff · Karzhan Eisenpfiff (streng)"],["","h","Death Peaches: Aufstellung Keil"],["","g","Vigilante Wranglers: Aufstellung Linien"]] },
+2:{ name:"Mittelphase", cam:{cx:14,cy:9.4,z:2,oy:50}, zeit:"2:47", stand:[5,6], prog:.45, kills:{runo:1,amber:2,camille:1,devlish:1,krolach:1,draco:2,lava:2,jorund:1}, falls:{runo:1,amber:2,devlish:2,alyssa:1,krolach:2,draco:1,jorund:1,xelara:1},
+  units:[U("runo","treffer","se",10.9,8.6,{hp:.55,rev:1,tag:["taumelt","#ffe9a0"],fxs:[["sterne"],["staub",3,-20,2],["staub",5,-6,6],["heil"]]}),U("krolach","angriff","nw",13.5,8.2,{hp:.8,tag:["Revanche","#ff8a80"],fxs:[["hieb",3,-58,-22]]}),
+    U("amber","angriff","se",12.3,12,{hp:.7}),U("draco","treffer","nw",14.2,12.4,{hp:.6,fxs:[["spritzer",4,6,-30,"rot"]]}),U("devlish","angriff","se",9,11.4),U("lulu","angriff","se",9.6,7.2,{tag:["heilt Runo","#7dffa8"]}),
+    U("camille","angriff","se",5.6,7.4),U("jorund","angriff","nw",18.4,7),U("lava","angriff","nw",21.2,7.9),U("inefinna","treffer","nw",18.8,9,{hp:.45,fxs:[["spritzer",3,8,-28,"gold"],["glanz",6,0,-34,"gold"]]}),
+    U("alyssa","angriff","nw",20.1,9.4,{tag:["von hinten","#e6e6ee"]}),U("xelara","walk","nw",9.6,14.3),U("schiri","stand","s",15.6,5)],
+  boden:g=>{ blick(g,15.6,5,12.2,8.4); schleifspur(g,[12.7,8.3],[11,8.58]); zauberkreis(g,14.4,12.5,1.6,"rgba(255,122,42,1)",.9); zauberkreis(g,9.5,10.7,1.7,"rgba(127,208,255,1)",.3); isoPfad(g,10.9,8.6,g=>{ g.strokeStyle="rgba(125,255,168,.8)"; g.lineWidth=.07; g.beginPath(); g.arc(0,0,1.05,0,7); g.stroke(); }); },
+  luft:g=>{ schussSpur(g,[5.9,7.4],[18.4,7],1.3,1.1,.62,"pfeil"); schussSpur(g,[21,7.9],[12.3,12],1.6,1,.55,"lava"); heilStrahl(g,[9.6,7.2],[10.9,8.6],"#7dffa8"); heilStrahl(g,[18.8,9],[13.5,8.2],"#ffe08a"); },
+  regie:{art:"Regie · Nahaufnahme Mitte · Wichtigkeit 8",txt:"Krolach rammt Runo: Revanche für die Ausschaltung bei 3:20. Runo taumelt, Lulu heilt.",ans:"in 1,0 s: Schnitt → rechte Flanke, weil Alyssa hinter der Heilerin zusticht"},
+  pip:{info:"linke Flanke",cam:{cx:9.2,cy:13.4,oy:16},txt:"Xelara schleicht an Devlish heran"},
+  einb:[["rot","krolach","Revanche!","Krolach · V-W","nimmt sich Runo vor · Grund: Ausschaltung bei 3:20"]],
+  kom:{wer:"G",satz:"„Krolach vergisst nichts! Der Klotz führt Buch, und Runo steht seit 3:20 ganz oben auf der Liste!“",eti:[["rev","Revanche"],["","Rempler"],["","Taumeln"]]},
+  verlauf:[["2:47","g","Krolach rammt Runo, Runo taumelt",["rev","Revanche"]],["2:51","h","Devlish zieht einen Brandkreis unter Draco"],["3:20","h","Runo schaltet Krolach aus",["gold","Erste Ausschaltung"]]] },
+3:{ name:"Support", cam:{cx:10,cy:9,z:2,oy:-52}, zeit:"2:05", stand:[8,8], prog:.6, blatt:true, kills:{runo:1,amber:3,camille:2,devlish:1,alyssa:1,krolach:2,draco:2,lava:2,jorund:1,xelara:1}, falls:{runo:1,amber:2,devlish:2,alyssa:2,lulu:1,krolach:2,draco:2,jorund:2,xelara:2},
+  status:{xelara:{du:"Respawn in 3 s",cls:"aus"}},
+  units:[U("lulu","angriff","e",8.6,10.2,{tag:["gedeckt · heilt Amber","#7dffa8"]}),U("runo","stand","e",10,9,{hp:.7,tag:["hält die Linie","#58c7b0"],fxs:[["hieb",3,34,-26]]}),U("draco","angriff","w",11.5,7.5,{hp:.75}),
+    U("amber","treffer","e",6.6,11,{hp:.3,fxs:[["heil"]]}),U("krolach","walk","w",13,7.2,{hp:.6}),U("camille","angriff","e",5.4,9),U("devlish","stand","se",3.8,11.6),
+    U("lava","angriff","w",11.6,3),U("jorund","angriff","w",14.2,5.6),U("schiri","stand","w",12.4,5)],
+  boden:g=>{ deckung(g,[10,9],[8.6,10.2],[11.5,7.5]); schutzbogen(g,10,9,1,-1); isoPfad(g,6.6,11,g=>{ g.strokeStyle="rgba(125,255,168,.85)"; g.lineWidth=.07; g.beginPath(); g.arc(0,0,.9,0,7); g.stroke(); g.strokeStyle="rgba(125,255,168,.4)"; g.beginPath(); g.arc(0,0,1.35,0,7); g.stroke(); }); },
+  luft:g=>{ heilStrahl(g,[8.6,10.2],[6.6,11],"#7dffa8"); schussSpur(g,[5.7,8.9],[11.5,7.5],1.3,1.2,.82,"pfeil"); schussSpur(g,[11.5,3.2],[10,9],1.6,1,.45,"lava"); },
+  regie:{art:"Regie · Nahaufnahme · Wichtigkeit 7",txt:"Runo steht zwischen Draco und Lulu und fängt den Hieb ab. Lulu heilt dahinter Amber.",ans:"bleibt 2 s stehen, weil Lulus Heilung gleich ankommt"},
+  einb:[["gruen","runo","Abgefangen!","Runo · D-P","fängt Dracos Hieb für Lulu ab · zählt als Support"]],
+  kom:{wer:"V",satz:"„Runo fängt den Hieb für Lulu ab. So sieht Freundschaft aus, wenn man sie in Prellungen misst.“",eti:[["sup","Schutz"],["sup","Heilung"]]},
+  verlauf:[["2:05","h","Runo fängt Dracos Hieb für Lulu ab",["sup","Schutz"]],["2:07","h","Lulu heilt Amber",["sup","Heilung"]],["2:09","h","Camille trifft Draco vor (Vorlage für Runo)",["sup","Vorlage"]]] },
+4:{ name:"Dreck", cam:{cx:12.6,cy:7.6,z:3,oy:16}, zeit:"1:32", stand:[10,11], prog:.75, kills:{runo:1,amber:4,camille:2,devlish:2,alyssa:1,krolach:3,draco:3,lava:3,jorund:1,xelara:1}, falls:{runo:2,amber:3,devlish:2,alyssa:2,lulu:2,krolach:2,draco:3,jorund:3,xelara:2},
+  status:{amber:{du:"Zeitstrafe 0:10",cls:"straf"},jorund:{du:"verletzt · fällt aus",cls:"verl"}},
+  units:[U("jorund","tod","se",13.1,8.1,{lache:21,lx:6,verl:1,tag:["verletzt · fällt aus","#ff8a80"]}),U("amber","angriff","se",11.6,7.4,{fr:.62,rev:1,tag:["Zeitstrafe 10 s","#f3d24a"],fxs:[["spritzer",5,26,-8,"rot"]]}),
+    U("schiri","pfiff","w",14.6,6.4,{tag:["Pfiff: Nachtreten","#ffffff"]}),U("inefinna","walk","ne",12.6,10.4),U("krolach","walk","nw",17.4,6.6,{tag:["Groll auf Amber","#ff8a80"]}),U("lulu","stand","se",9.3,10.9)],
+  boden:g=>{ blick(g,14.6,6.4,12.7,7.9); blutspur(g,[11.7,7.3],[12.9,8]); },
+  regie:{art:"Regie · Nahaufnahme Foul · Wichtigkeit 10",txt:"Amber tritt auf den liegenden Jorund. Der Schiedsrichter sieht es und pfeift. Jorund bleibt liegen.",ans:"in 1,0 s: Gegenschuss → Schiedsrichter, weil er Strafe und Verletzung anzeigt"},
+  einb:[["gelb","amber","Zeitstrafe","Amber · D-P · 10 s Bank","Nachtreten auf Liegenden · zweites Vergehen nach Verwarnung"],["rot z2","jorund","Verletzt","Jorund · V-W fällt aus","Gram kommt beim nächsten Respawn · +0,5 PP für Amber"]],
+  kom:{wer:"G",satz:"„Amber tritt nach, und Jorund liegt schon! '87 gab's dafür Szenenapplaus. Heute gibt's zehn Sekunden Bank.“",eti:[["foul","Foul"],["foul","Zeitstrafe"],["verl","Verletzung"]]},
+  verlauf:[["1:32","s","Pfiff: Zeitstrafe Amber, 10 s (Nachtreten)",["foul","Foul"]],["1:32","g","Jorund verletzt, fällt aus",["verl","Verletzung"]],["1:58","s","Verwarnung Amber (Schlag in den Spawnschutz)",["foul","Verwarnung"]]] },
+5:{ name:"Eingriff", cam:{cx:13.6,cy:8.2,z:2,oy:-30}, zeit:"1:10", stand:[11,14], prog:.85, eingriff:true, kills:{runo:1,amber:4,camille:3,devlish:2,alyssa:1,krolach:4,draco:3,lava:4,jorund:1,xelara:2}, falls:{runo:3,amber:3,devlish:3,alyssa:2,lulu:3,krolach:2,draco:3,jorund:3,xelara:2,lava:1},
+  status:{amber:{cls:"wahl",du:"Kamera folgt"},xelara:{du:"Respawn in 2 s",cls:"aus"}}, gram:true,
+  units:[U("runo","walk","e",15.2,6.2,{blase:"ok"}),U("camille","angriff","e",9.4,6.6,{blase:"ok"}),U("devlish","angriff","e",9,9.2,{blase:"ok"}),U("alyssa","walk","e",16,2.6,{blase:"ok"}),U("lulu","stand","e",8.6,12.2,{tag:["ungedeckt","#ffe9a0"]}),
+    U("amber","angriff","e",13.6,9.8,{blase:"nein",fokus:1,tag:["hört nicht · bleibt an Krolach","#ff8a80"]}),U("krolach","treffer","w",15,8.6,{hp:.55}),U("draco","walk","w",10.8,10.6,{tag:["durch die Lücke","#ffe9a0"]}),
+    U("inefinna","stand","w",17.6,6.4,{ziel:1,tag:["Ziel der Ansage","#F2A03D"]}),U("gram","stand","w",19,6.6),U("schiri","stand","n",13.4,12.6)],
+  boden:g=>{ zauberkreis(g,17.6,6.4,1.4,"rgba(255,122,42,1)",.35); fussspuren(g,[[13.6,7.8],[12.2,9.2],[10.9,10.5]],.55); },
+  luft:g=>{ schussSpur(g,[9.7,6.5],[17.6,6.4],1.3,1.1,.6,"pfeil"); schussSpur(g,[20,12],[9.4,6.6],1.6,1,.42,"lava"); },
+  regie:{art:"Freie Kamera · du folgst Amber",txt:"Zuruf „Auf die Heilerin!“: Runo, Camille, Devlish und Alyssa gehen auf Inefinna. Amber bleibt an Krolach.",ans:"Regie im kleinen Fenster: Draco läuft durch die offene Front auf Lulu zu"},
+  pip:{info:"Regie meldet",cam:{cx:9.8,cy:11.3,oy:18},txt:"Preis des Zurufs: die Front ist offen"},
+  kom:{wer:"V",satz:"„Vier hören auf die Ansage, Amber hört auf Amber. Konsequent ist sie ja.“",eti:[["gold","Zuruf"],["rev","hört nicht"]]},
+  verlauf:[["1:10","h","Zuruf „Auf die Heilerin!“ · 4 folgen, Amber nicht",["gold","Eingriff"]],["1:14","g","Gram kommt für den verletzten Jorund"],["1:22","s","Amber von der Strafbank zurück"]] },
+6:{ name:"Schlussphase", cam:{cx:14,cy:9,z:1,oy:50}, zeit:"0:19", stand:[16,16], prog:1, schluss:true, kills:{runo:2,amber:5,camille:5,devlish:2,alyssa:2,krolach:4,draco:4,lava:5,jorund:1,xelara:2}, falls:{runo:3,amber:4,devlish:4,alyssa:3,lulu:3,krolach:3,draco:4,jorund:3,xelara:3,lava:1,inefinna:2,camille:1},
+  status:{amber:{du:"ausgeschaltet",cls:"aus"},devlish:{du:"ausgeschaltet",cls:"aus"},alyssa:{du:"ausgeschaltet",cls:"aus"},draco:{du:"ausgeschaltet",cls:"aus"},inefinna:{du:"ausgeschaltet",cls:"aus"},xelara:{du:"ausgeschaltet",cls:"aus"},jorund:{du:"verletzt · raus",cls:"verl aus"}}, gram:true,
+  units:[U("camille","angriff","se",7.6,6.2,{fire:1}),U("runo","treffer","se",11.2,9.4,{hp:.3,fxs:[["heil"]]}),U("lulu","angriff","se",8.8,10.4),U("krolach","angriff","nw",13.6,9.8,{hp:.5}),U("lava","angriff","nw",21.2,12.4,{hp:.8,fire:1}),U("gram","walk","nw",16.8,7.4,{hp:.6}),
+    U("amber","tod","se",13.6,12.8,{lache:22,ohneLabel:1}),U("devlish","tod","sw",11.6,15.2,{lache:20,ohneLabel:1}),U("alyssa","tod","e",20.4,7.6,{lache:22,ohneLabel:1}),U("draco","tod","s",13.4,6.4,{lache:21,ohneLabel:1}),U("inefinna","tod","se",22.4,9.8,{lache:18,blut:"gold",ohneLabel:1}),U("xelara","tod","e",6.2,11,{lache:19,blut:"blau",ohneLabel:1}),U("schiri","stand","s",15.6,11.4)],
+  luft:g=>{ schussSpur(g,[7.9,6.3],[13.6,9.8],1.3,1.2,.7,"pfeil"); schussSpur(g,[21,12.3],[11.2,9.4],1.6,1,.55,"lava"); heilStrahl(g,[8.8,10.4],[11.2,9.4],"#7dffa8"); },
+  regie:{art:"Regie · Totale, ruhig",txt:"Letzte 30 Sekunden bei Gleichstand: Die Einstellung bleibt stehen, der Stand wird groß.",ans:"kein Schnitt mehr vor der Entscheidung (Regel für das knappe Ende)"},
+  einb:[["z3","camille","On Fire!","Camille · D-P","Impact 4,0 · +1,4 zur Erwartung · fünf Ausschaltungen"]],
+  kom:{wer:"G",satz:"„Drei hinten gelegen, jetzt Gleichstand, und die Tore sind zu! Wer jetzt fällt, bleibt liegen!“",eti:[["gold","Comeback"],["rev","Kein Respawn"]]},
+  verlauf:[["0:30","s","Tore zu: kein Respawn mehr",["rev","Schluss"]],["0:34","h","Camille schaltet Draco aus · 16:16",["gold","Comeback"]],["0:41","h","Lulu heilt Runo, Runo hält Krolach"]] },
+7:{ name:"Last Team Standing", cam:{cx:14,cy:9,z:1,oy:40}, zeit:"0:38", stand:[1,0], prog:.6, lts:true, kills:{amber:2,camille:1,krolach:1,lava:1}, falls:{},
+  status:{devlish:{du:"raus in Runde 2",cls:"aus"},alyssa:{du:"raus in Runde 2",cls:"aus"},jorund:{du:"raus in Runde 2",cls:"aus"},inefinna:{du:"raus in Runde 2",cls:"aus"},xelara:{du:"raus in Runde 2",cls:"aus"}},
+  units:[U("runo","angriff","se",10.6,8.2,{hp:.6}),U("krolach","angriff","nw",13,8.8,{hp:.7}),U("amber","angriff","se",12.2,11.4,{hp:.45}),U("draco","treffer","nw",14.4,11.7,{hp:.35,fxs:[["spritzer",4,6,-30,"rot"]]}),U("camille","angriff","se",7.2,5.6),U("lulu","stand","se",8.2,10.2,{tag:["hinter der Front","#7dffa8"]}),U("lava","angriff","nw",21.4,12.8,{hp:.9}),
+    U("devlish","stand","se",2.3,7.5,{dim:1,tag:["raus","#9aa7ba"]}),U("alyssa","stand","se",2.3,10.6,{dim:1,tag:["raus","#9aa7ba"]}),U("jorund","stand","nw",25.6,6.9,{dim:1,tag:["raus","#9aa7ba"]}),U("inefinna","stand","nw",25.9,9,{dim:1,tag:["raus","#9aa7ba"]}),U("xelara","stand","nw",25.6,11.1,{dim:1,tag:["raus","#9aa7ba"]}),U("schiri","stand","s",15.4,5.6)],
+  boden:g=>{ deckung(g,[10.6,8.2],[8.2,10.2],[13,8.8]); },
+  luft:g=>{ schussSpur(g,[7.5,5.7],[14.4,11.7],1.3,1.2,.6,"pfeil"); schussSpur(g,[21.2,12.7],[12.2,11.4],1.6,1,.45,"lava"); },
+  regie:{art:"Regie · Totale",txt:"Runde 2: vier gegen drei. Wer fällt, bleibt bis zur nächsten Runde am Tor stehen.",ans:"in 1,0 s: Nahaufnahme → Draco, weil er fast am Ende ist"},
+  kom:{wer:"V",satz:"„Vier gegen drei, und durchs Tor kommt keiner zurück. Wer jetzt leichtsinnig wird, schaut den Rest vom Rand aus zu.“",eti:[["gold","Überzahl"],["rev","Kein Respawn"]]},
+  verlauf:[["0:38","h","Amber trifft Draco schwer"],["0:29","g","Lava Golem schaltet Alyssa aus"],["0:21","h","Camille schaltet Inefinna aus"]] }
+};
+let NR=klemm(+(Q.get("s")||1),1,7), S=SZ[NR];
+const imp=id=>klemm(SP[id].erw+SP[id].dev*S.prog,.2,5.9), dlt=id=>imp(id)-SP[id].erw;
+const zust=id=>{ if(S.anpfiff)return "norm"; const d=dlt(id); return d>=.8?"fire":d<=-.8?"kalt":d>=.35?"gut":d<=-.35?"schw":"norm"; };
+const ZW={fire:"On Fire",kalt:"läuft nicht",gut:"stark",schw:"unter Wert",norm:"wie erwartet"};
+const por=(id,cls)=>'<img class="por '+(cls||"")+'" src="'+POR(SP[id]?SP[id].slug:id)+'" alt="">';
+const seiteVon=t=>(t?GAST:HEIM).map(id=>id==="jorund"&&S.gram?"gram":id);
+const SCHIRI_BILD="background-image:url("+FIG("__schiri","south")+")";
+
+function karte(id,rang){ const P=SP[id], w=imp(id), d=dlt(id), zu=zust(id), st=(S.status||{})[id]||{}, k=(S.kills||{})[id]||0, t=(S.falls||{})[id]||0;
+  const cls=(zu==="fire"?"fire":zu==="kalt"?"kalt":d>=.35?"plus":d<=-.35?"minus":"")+" "+(st.cls||"");
+  const zeile=S.anpfiff?P.slot+' · Eignung <b>'+P.eig+'</b>':'<b>'+k+'</b> Aussch. · '+t+'× gefallen';
+  const sup=w*P.sup, kb=(w-sup)/6*100, sb=sup/6*100;
+  return '<a class="sk glas '+cls+'"><span class="du">'+(st.du||(S.anpfiff?ROLLE[P.ro].n:S.lts?"steht":"im Kampf"))+'</span>'+
+    '<span class="pw">'+por(id)+'<span class="rnr t">'+rang+'</span>'+roSvg(P.ro)+'</span>'+
+    '<span class="na"><b>'+esc(P.n)+'</b><span>'+zeile+'</span><span class="zu '+(S.anpfiff?"norm":zu==="schw"?"schw":zu==="norm"?"norm":zu)+'">'+(S.anpfiff?"Erwartung "+de(P.erw):ZW[zu])+'</span></span>'+
+    '<span class="im"><small>Impact</small><b class="t">'+de(w)+'</b><em class="t">'+(S.anpfiff?"Start":vz(d))+'</em></span>'+
+    '<span class="ib"><span class="imb"><i style="width:'+kb.toFixed(1)+'%"></i><s style="left:'+kb.toFixed(1)+'%;width:'+sb.toFixed(1)+'%"></s><u style="left:'+(P.erw/6*100).toFixed(1)+'%"></u></span><small>'+(P.sup?"Support "+de(sup):"")+'</small></span></a>'; }
+function hud(){
+  $("demo").innerHTML='<b>Mockup TDM-Benchmark</b><i class="tr"></i>'+Object.keys(SZ).map(n=>'<a class="'+(+n===NR?"an":"")+'" href="?s='+n+'">'+n+' '+SZ[n].name+'</a>').join("")+'<i class="tr"></i><span>graue Leiste gehört nicht zum Spiel · still=1 blendet sie aus</span>';
+  $("eckl").innerHTML='<a class="glas">‹ <b>Spieltag 12</b></a><a class="glas">Disziplin <b>1 von 2</b> · danach Climbing</a>';
+  $("eckr").innerHTML='<a class="glas">Live-Tabelle <b>2.</b> · <b>29</b> Pkt</a>';
+  const a=S.stand[0], b=S.stand[1], fh=a>b?" fuehrt h":"", fg=b>a?" fuehrt g":"";
+  const mitte=S.lts?'<b class="t">'+S.zeit+'</b><small>Runde 2 von 3 · höchstens 75 s</small>':'<b class="t" style="'+(S.schluss?"color:#ff6058":"")+'">'+S.zeit+'</b><small>'+(S.schluss?"kein Respawn mehr":"Respawn nach 5 s · 1,5 s Schutz")+'</small>';
+  const seg=t=>{ const L=seiteVon(t).slice().sort((x,y)=>imp(y)-imp(x)); return L.map(id=>'<i class="'+(zust(id)==="fire"?"fire":zust(id)==="kalt"?"kalt":"")+'" style="flex-grow:'+imp(id).toFixed(2)+'"><span>'+esc(SP[id].n)+'</span> <em>'+de(imp(id))+'</em></i>').join(""); };
+  const sum=t=>seiteVon(t).reduce((x,id)=>x+imp(id),0);
+  const viz=S.lts?'<div class="pips"><div class="pip h"><small>Runde 1</small><span></span><span class="n">D-P · 2 standen noch</span><span class="st t">1 : 0</span><span class="n r">V-W</span><span></span></div><div class="pip live"><small>Runde 2 · läuft</small><span></span><span class="n">D-P · 4 stehen</span><span class="st t">4 – 3</span><span class="n r">V-W · 3 stehen</span><span></span></div><div class="pip offen"><small>Runde 3</small><span></span><span class="n">Aufstellung frei</span><span class="st">–</span><span class="n r">wenn nötig</span><span></span></div></div>'
+    :'<div class="btr"><b>D-P</b><div class="seg">'+seg(0)+'</div><span class="s t">Σ '+de(sum(0))+'</span></div><div class="btr"><b>V-W</b><div class="seg g">'+seg(1)+'</div><span class="s t">Σ '+de(sum(1))+'</span></div>';
+  $("sb").innerHTML='<div class="sbz"><div class="tm h"><img src="'+LOGO("D-P")+'" alt=""><div><b>Death Peaches</b><small>'+TEAMS[0].kurz+'</small></div></div><div class="pt'+fh+'">'+a+'</div>'+
+    '<div class="mi"><span class="dn"><img src="../discipline-icons/TDM.png" alt="">'+(S.lts?"TDM · Last Team Standing":"TDM · Respawn")+'</span>'+mitte+'</div><div class="pt'+fg+'">'+b+'</div><div class="tm g"><img src="'+LOGO("V-W")+'" alt=""><div><b>Vigilante Wranglers</b><small>'+TEAMS[1].kurz+'</small></div></div></div>'+
+    (S.lts?'<div class="mass duell"><span class="mk"><i>Bo3</i>Runde für Runde</span><span>Kein Respawn. Wer zuletzt steht, gewinnt die Runde. Zwei Runden gewinnen das Spiel.</span><span class="sp"></span><span class="e1">Runden <b>1 : 0</b></span></div>'
+      :'<div class="mass"><span class="mk"><i>Σ</i>Team-Summe</span><span>Jede Ausschaltung zählt einen Punkt. In den letzten 30 Sekunden kommt niemand mehr zurück.</span><span class="sp"></span><span class="e1">Stand als Ergebnis <b>'+(a===b?"5 : 5":a>b?"6 : 5":"5 : 6")+'</b></span></div>')+'<div class="viz">'+viz+'</div>';
+  [0,1].forEach(t=>{ const L=seiteVon(t).slice(); if(!S.anpfiff)L.sort((x,y)=>imp(y)-imp(x)); const alle=HEIM.concat(GAST).map(id=>id==="jorund"&&S.gram?"gram":id).sort((x,y)=>imp(y)-imp(x));
+    $(t?"spr":"spl").innerHTML='<div class="sph"><b>'+TEAMS[t].n+'</b><span class="x"></span><span>'+(S.anpfiff?"Einsatzliste":"nach Impact")+'</span></div>'+L.map(id=>karte(id,S.anpfiff?L.indexOf(id)+1:alle.indexOf(id)+1)).join("");
+    const bk=BANK[t].filter(x=>!(t&&S.gram&&x==="gram"));
+    $(t?"bankR":"bankL").innerHTML='<span>Bank</span>'+bk.map(x=>'<img src="'+POR(x)+'" alt="" class="'+(S.eingriff&&x==="rahel"?"rein":"")+'">').join("")+(t&&S.gram?'<img src="'+POR("jorund")+'" alt="" style="filter:grayscale(1) brightness(.6)">':"")+'<span class="x"></span><em>'+(t&&S.gram?"Jorund verletzt":S.eingriff&&!t?"Rahel bereit":"4 Wechsler")+'</em>'; });
+  $("regie").innerHTML='<div class="rk">'+esc(S.regie.art)+'</div><div class="rt">'+esc(S.regie.txt)+'</div><div class="ra">'+esc(S.regie.ans)+'</div>'+(S.anpfiff?'':'<div class="rm">Klick auf Figur oder Karte: Kamera folgt · Esc: Regie</div>');
+  $("leg").style.display=S.anpfiff?"":"none"; $("leg").innerHTML='<b>Rollen · woran man sie erkennt</b>'+Object.keys(ROLLE).map(r=>'<div>'+roSvg(r)+'<strong>'+ROLLE[r].n+'</strong><span>'+ROLLE[r].t+'</span></div>').join(""); $("pip").style.display=S.pip?"":"none"; if(S.pip)$("pipInfo").textContent=S.pip.info;
+  $("kartenInfo").textContent="28 × 18 m · "+(S.cam.z===1?"Totale":S.cam.z===2?"Zoom mittel":"Zoom nah");
+  const karten=NR>=4&&!S.lts?' · <em>1 Verwarnung, 1 Zeitstrafe</em>':"";
+  $("sch").innerHTML='<i style="'+SCHIRI_BILD+'"></i><b>'+SCHIRI.n+'</b><span>Schiedsrichter · '+SCHIRI.art+karten+'</span>';
+  const K=S.kom; $("kv").innerHTML='<div class="ko"><div class="spr"><u class="'+(K.wer==="G"?"an":"")+'"><b>G</b>GORRAK</u><u class="'+(K.wer==="V"?"an":"")+'"><b>V</b>VEX</u></div><div class="satz">'+K.satz+'</div><div class="eti">'+K.eti.map(e=>'<span class="et '+e[0]+'">'+e[1]+'</span>').join("")+'<small>Etiketten aus dem Ereignisstrom</small></div></div>'+
+    '<div class="vl">'+S.verlauf.map(v=>'<p><b class="t">'+v[0]+'</b><i class="'+v[1]+'">'+(v[1]==="h"?"D-P":v[1]==="g"?"V-W":"SR")+'</i><span>'+esc(v[2])+'</span>'+(v[3]?'<span class="et '+v[3][0]+'">'+v[3][1]+'</span>':"")+'</p>').join("")+'</div>';
+  const alle=HEIM.concat(GAST).map(id=>id==="jorund"&&S.gram?"gram":id).sort((x,y)=>imp(y)-imp(x)), fl=alle.slice().sort((x,y)=>dlt(x)-dlt(y))[0];
+  $("top").innerHTML='<div class="ti"><span>Top 3</span><b>Impact</b></div>'+alle.slice(0,3).map((id,n)=>'<a class="tc '+(SP[id].t?"g":"")+'"><i>'+(n+1)+'</i>'+por(id)+'<span><b>'+esc(SP[id].n)+'</b>'+(S.anpfiff?"Erwartung":vz(dlt(id))+" zur Erwartung")+'</span><strong class="t">'+de(imp(id))+'</strong></a>').join("")+
+    (S.anpfiff?"":'<a class="tc flop"><i>läuft nicht</i>'+por(fl)+'<span><b>'+esc(SP[fl].n)+'</b>'+vz(dlt(fl))+' zur Erwartung</span><strong class="t">'+de(imp(fl))+'</strong></a>');
+  const kn=(svg,txt,taste,cls)=>'<button class="'+(cls||"")+'">'+svg+'<span>'+txt+(taste?'<kbd>'+taste+'</kbd>':"")+'</span></button>', sv=n=>'<svg viewBox="0 0 24 24"><use href="#b-'+n+'"/></svg>';
+  $("bed").innerHTML=kn(sv("pause"),"Pause","␣","haupt")+kn('<b class="t">1×</b>',"Tempo","T")+kn(sv("kam"),S.eingriff?"Frei":"Regie","K",S.eingriff?"":"an")+'<i class="tr"></i>'+kn('<b class="t">'+(S.eingriff?"1":"2")+'</b>',"Eingriff","E","eingr"+(S.eingriff?" an":""))+'<i class="tr"></i><span class="grp">Einblenden</span>'+kn(sv("tag"),"Spieltag","1")+kn(sv("tab"),"Tabelle","2")+kn(sv("lei"),"Leistung","3",S.blatt?"an":"")+'<i class="tr"></i>'+kn(sv("karte"),"Karte","M","an")+kn(sv("hud"),"HUD","H")+kn(sv("voll"),"Vollbild","F");
+  // Szenen-Einblender
+  let x="";
+  if(S.anpfiff){ x+='<div class="hud sri glas"><i style="'+SCHIRI_BILD+'"></i><small>Schiedsrichter · stand schon in der Einsatzliste</small><b>'+SCHIRI.n+'</b><span style="grid-column:2"><em>streng</em> · '+SCHIRI.t+' · Zeitstrafe schon beim zweiten Vergehen</span><span class="anp">Anpfiff</span></div>';
+    }
+  (S.einb||[]).forEach(e=>{ x+='<div class="hud einb auf '+e[0]+'">'+por(e[1])+'<b>'+e[2]+'</b><span><b>'+e[3]+'</b>'+e[4]+'</span></div>'; });
+  if(S.schluss)x+='<div class="hud ban"><b>Letzte 30 Sekunden</b><span>Tore zu, kein Respawn · bei Gleichstand entscheidet die nächste Ausschaltung</span><strong>16 : 16</strong></div>';
+  if(S.blatt)x+=blatt();
+  if(S.eingriff)x+=eingriff();
+  $("extra").innerHTML=x;
+  $("kv").style.display=S.eingriff?"none":""; }
+function blatt(){ const sp="1.5rem minmax(0,1fr) 6.2rem 3rem 2.8rem 3.6rem 3.2rem 3.6rem 2.9rem 4.6rem 3rem 3rem 3.4rem 6rem 2.4rem";
+  const W={runo:[212,184,"–","41 s",2],amber:[318,22,"–","6 s",1],camille:[271,"–","–","–",3],devlish:[164,"–","–","–",2],lulu:[58,12,236,"–",1],alyssa:[96,"–","–","–",0]};
+  const L=HEIM.slice().sort((x,y)=>imp(y)-imp(x));
+  const zeile=(id,n)=>{ const P=SP[id], w=imp(id), d=dlt(id), zu=zust(id), q=W[id], br=klemm(Math.abs(d)/1.6*50,2,50);
+    return '<div class="z '+(zu==="fire"||zu==="kalt"?zu:"")+'" style="--sp:'+sp+'"><span class="r t">'+(n+1)+'</span><span>'+por(id)+'<b>'+esc(P.n)+'</b></span><span>'+roSvg(P.ro)+ROLLE[P.ro].n+'</span><span class="r t">'+q[0]+'</span><span class="r t">'+((S.kills||{})[id]||0)+'</span>'+
+      '<span class="r t">'+q[1]+'</span><span class="r t">'+q[2]+'</span><span class="r t">'+q[3]+'</span><span class="r t">'+q[4]+'</span><span class="r t sup">'+de(w*P.sup)+'</span><span class="r t"><b>'+de(w)+'</b></span><span class="r t">'+de(P.erw)+'</span><span class="r t '+(d>=.05?"plus":d<=-.05?"minus":"null")+'">'+vz(d)+'</span>'+
+      '<span><span class="dvb" style="display:block"><i style="'+(d>=0?"left:50%":"right:50%")+';width:'+br.toFixed(0)+'%;background:'+(d>=0?"var(--gut)":"var(--warn)")+'"></i></span></span><span class="r t">'+P.eig+'</span></div>'; };
+  return '<div class="hud bogen glas auf hoch"><div class="bk"><a>Spieltag <kbd>1</kbd></a><a>Tabelle <kbd>2</kbd></a><a class="an">Leistung <kbd>3</kbd></a><span class="x"></span><small>Klick auf eine Spalte sortiert · Rang 1 ist der beste</small><button>×</button></div>'+
+    '<div class="z k" style="--sp:'+sp+'"><span class="r">#</span><span>Spieler</span><span>Rolle</span><span class="r">Schd</span><span class="r">Aus</span><span class="r sup">Abgef.</span><span class="r sup">Heil</span><span class="r sup">Linie</span><span class="r sup">Vorl.</span><span class="r sup">Support</span><span class="r so">Imp ▾</span><span class="r">Erw.</span><span class="r">± Erw.</span><span></span><span class="r">Eig</span></div>'+
+    '<div class="z tk" style="--sp:1fr auto"><span><img class="wap" src="'+LOGO("D-P")+'" alt=""><b>Death Peaches</b></span><span>Team-Impact <b>'+de(HEIM.reduce((x,id)=>x+imp(id),0))+'</b> · davon Support <b class="sup">'+de(HEIM.reduce((x,id)=>x+imp(id)*SP[id].sup,0))+'</b></span></div>'+L.map(zeile).join("")+
+    '<div class="z tk g" style="--sp:1fr auto"><span><img class="wap" src="'+LOGO("V-W")+'" alt=""><b>Vigilante Wranglers</b> · sechs Zeilen eingeklappt</span><span>Team-Impact <b>'+de(GAST.reduce((x,id)=>x+imp(id),0))+'</b> · davon Support <b class="sup">'+de(GAST.reduce((x,id)=>x+imp(id)*SP[id].sup,0))+'</b></span></div>'+
+    '<div class="bfus"><b>Support</b> ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen (Abgef.), geheilt (Heil), die Linie vor einem Schützling gehalten (Linie), einen Gegner für den Mitspieler vorbereitet (Vorl.). Der Helfer zahlt mit Stillstand und Puste: Wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.</div></div>'; }
+function eingriff(){ return '<div class="hud fok glas"><h4>Fokuskarte<span class="x"></span><small>Kamera folgt</small></h4><div class="kp">'+por("amber","")+'<b>'+roSvg("nah")+'Amber</b><span>Nahkampf · Slot Breaker · Schwert</span><span>4 Ausschaltungen · 3× gefallen · 1 Verwarnung, 1 Zeitstrafe</span></div>'+
+    '<div class="kp" style="padding-top:0;grid-template-columns:1fr 1fr"><span class="bl">Leben<i><u style="width:62%"></u></i></span><span class="bl">Puste<i><u class="p" style="width:38%"></u></i></span></div>'+
+    '<ul><li><em>Draufgängerin.</em> Geht als Erste rein und bleibt auch angeschlagen drin.</li><li><em>Sucht den Stärksten:</em> gerade Krolach, bis einer fällt.</li><li class="rot"><em>Hört schlecht auf Zurufe</em> (Renegade). Die Ansage ist an ihr abgeprallt.</li><li><em>Groll:</em> Draco hat sie bei 2:31 von hinten erwischt.</li><li><em>Schützt niemanden</em> von sich aus, tritt nach, wenn keiner hinsieht.</li></ul></div>'+
+    '<div class="hud eing glas"><h4>Eingriff<span class="x"></span><small>1 von 2 übrig · wirkt sofort · ändert Verhalten, nie Werte</small></h4>'+
+    '<div class="eg an"><b>Zuruf<small>gerade gerufen</small></b><div class="op"><a class="an">Auf die Heilerin!</a><a>Schützt Lulu!</a><a>Haltet die Linie!</a></div><div class="pr"><em>Preis</em>Wer vorn stand, läuft mit. Die Front öffnet sich.</div></div>'+
+    '<div class="eg"><b>Taktik<small>bis zum Widerruf</small></b><div class="op"><a>Zurückfallen</a><a>Alles nach vorn</a></div><div class="pr"><em>Preis</em>Zurückfallen gibt Raum her. Alles nach vorn bringt mehr Fehlschläge und Fouls.</div></div>'+
+    '<div class="eg"><b>Auswechseln<small>zum nächsten Respawn</small></b><div class="op"><a>Rahel für Alyssa</a><a>andere Wahl …</a></div><div class="pr"><em>Preis</em>Alyssa sitzt bis zum Schluss. Rahel kommt kalt aufs Feld.</div></div>'+
+    '<div class="eg"><b>Auszeit<small>einmal je Spiel · verbraucht</small></b><div class="op"><a style="opacity:.45">Formation neu stellen</a></div><div class="pr"><em>Preis</em>Groll kühlt ab, aber der Gegner sortiert sich auch. Bei 2:20 genommen.</div></div>'+
+    '<div class="erg"><div><b>Kommt an bei 4 von 5</b>Runo, Camille, Devlish und Alyssa gehen auf Inefinna.</div><div class="nein"><b>Klappt nicht bei Amber</b>Renegade: winkt ab und bleibt an Krolach.</div></div></div>'; }
+
+// ---------- Beschriftung über der Welt (scharf, nicht im Pixelpuffer) ----------
+function schilder(c,LAB,ps,f){ const k=(S.cam.z>1?1.18:1)*f;
+  for(const l of LAB){ const u=l.u, P=l.P, X=l.x*ps, Y=l.y*ps+11*ps, sr=u.id==="schiri", name=sr?"Eisenpfiff":P.n, fs=13.5*k; c.font="600 "+fs+"px 'Barlow Condensed',sans-serif"; const tw=c.measureText(name).width, dz=17*k, w=dz+tw+11*k, h=18*k, x0=Math.round(X-w/2), y0=Math.round(Y);
+    c.fillStyle="rgba(10,7,6,.84)"; c.fillRect(x0,y0,w,h); c.fillStyle=l.col; c.fillRect(x0,y0+h-2*k,w,2*k);
+    c.save(); c.translate(x0+1*k,y0+1*k); c.scale(16*k/24,16*k/24); if(sr){ c.fillStyle="#f2f2f2"; c.beginPath(); c.arc(12,12,11,0,7); c.fill(); c.save(); c.clip(); c.fillStyle="#15151a"; for(const q of[5,10.5,16])c.fillRect(q,2,2.8,20); c.restore(); }
+    else { const R=ROLLE[P.ro]; c.fillStyle=R.f; c.beginPath(); c.arc(12,12,11,0,7); c.fill(); c.lineWidth=1.5; c.strokeStyle=P.ro==="ass"?"#e6e6ee":"#10131a"; c.stroke(); const p=new Path2D(R.d); c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=R.s; c.lineWidth=R.fill?.6:2; if(R.fill){ c.fillStyle=R.s; c.fill(p); } c.stroke(p); } c.restore();
+    c.fillStyle="#fff"; c.textBaseline="middle"; c.textAlign="left"; c.fillText(name,x0+dz+4*k,y0+h/2+1*k);
+    if(u.tag){ c.font="700 "+10.5*k+"px 'Barlow Condensed',sans-serif"; const t=u.tag[0].toUpperCase(), w2=c.measureText(t).width+10*k; c.fillStyle="rgba(10,7,6,.84)"; c.fillRect(Math.round(X-w2/2),y0+h+2*k,w2,14*k); c.fillStyle=u.tag[1]; c.textAlign="center"; c.fillText(t,X,y0+h+2*k+7.5*k); }
+    const ky=l.kopf*ps;
+    if(u.blase){ const bw2=34*k, bh2=24*k, bx=X-bw2/2, by=ky-bh2-6*k, ja=u.blase==="ok"; c.fillStyle="#f6f1e6"; c.strokeStyle=ja?"#1f8a55":"#c0392b"; c.lineWidth=2*k; c.beginPath(); c.roundRect(bx,by,bw2,bh2,5*k); c.fill(); c.stroke(); c.beginPath(); c.moveTo(X-4*k,by+bh2-1); c.lineTo(X,by+bh2+6*k); c.lineTo(X+4*k,by+bh2-1); c.fillStyle="#f6f1e6"; c.fill();
+      c.fillStyle="#2a2018"; c.beginPath(); c.moveTo(bx+6*k,by+10*k); c.lineTo(bx+10*k,by+10*k); c.lineTo(bx+16*k,by+5*k); c.lineTo(bx+16*k,by+19*k); c.lineTo(bx+10*k,by+14*k); c.lineTo(bx+6*k,by+14*k); c.fill();
+      c.strokeStyle=ja?"#1f8a55":"#c0392b"; c.lineWidth=2.6*k; c.lineCap="round"; c.beginPath(); if(ja){ c.moveTo(bx+20*k,by+12*k); c.lineTo(bx+23.5*k,by+16*k); c.lineTo(bx+29*k,by+7*k); } else { c.moveTo(bx+21*k,by+7*k); c.lineTo(bx+29*k,by+17*k); c.moveTo(bx+29*k,by+7*k); c.lineTo(bx+21*k,by+17*k); } c.stroke(); c.lineCap="butt"; }
+    if(u.verl){ const r=11*k, cy=ky+14*k; c.fillStyle="#fff"; c.beginPath(); c.arc(X,cy,r,0,7); c.fill(); c.strokeStyle="#c0392b"; c.lineWidth=2*k; c.stroke(); c.fillStyle="#c0392b"; c.fillRect(X-2.6*k,cy-7*k,5.2*k,14*k); c.fillRect(X-7*k,cy-2.6*k,14*k,5.2*k); }
+    if(u.fokus){ c.strokeStyle="#fff"; c.lineWidth=2*k; c.beginPath(); c.ellipse(X,l.y*ps,21*ps,10.5*ps,0,0,7); c.stroke(); }
+    if(u.fire){ const fx0=x0+w+3*k, fy0=y0; c.save(); c.translate(fx0,fy0-1*k); c.scale(18*k/24,18*k/24); c.fillStyle="#ff8a3c"; c.fill(new Path2D("M12 2c1 4 5 5.500 5 10.500A5 5 0 0 1 12 18a5 5 0 0 1-5-5.500C7 10 9 9 9.500 6.500 11 8 12 5 12 2z")); c.fillStyle="#ffe08a"; c.fill(new Path2D("M12 11c.6 1.600 2 2.200 2 4a2 2 0 0 1-4 0c0-1.500 1.300-2 2-4z")); c.restore(); } }
+  if(S.cam.z===1){ BW=Math.ceil(innerWidth/ps); BH=Math.ceil(innerHeight/ps); CAM=S.cam; const kx=bX(17.6,-5.6)*ps, ky=bY(17.6,-5.6,TH(8,3)+2.5)*ps; c.font="700 "+11*f+"px 'Barlow Condensed',sans-serif"; const t="KABINE · GORRAK & VEX", w=c.measureText(t).width+12*f; c.fillStyle="rgba(10,7,6,.84)"; c.fillRect(kx-w/2,ky-8*f,w,16*f); c.fillStyle="#f0c35a"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(t,kx,ky+1*f); } }
+function karteMalen(ps){ const cv=$("cKarte"), g=cv.getContext("2d"), W=cv.width, H=cv.height, m=9.4, ox=W/2-14*m, oy=H/2-9*m; g.clearRect(0,0,W,H); g.fillStyle="#141012"; g.fillRect(0,0,W,H);
+  g.fillStyle="#8b6c45"; g.beginPath(); g.roundRect(ox,oy,28*m,18*m,AR*m); g.fill(); g.strokeStyle="#5d4a3b"; g.lineWidth=5; g.stroke();
+  g.strokeStyle="rgba(232,220,196,.5)"; g.lineWidth=1; g.beginPath(); g.arc(ox+14*m,oy+9*m,2.3*m,0,7); g.moveTo(ox+14*m,oy); g.lineTo(ox+14*m,oy+18*m); g.stroke();
+  g.fillStyle=TEAMS[0].col; g.fillRect(ox-3,oy+7.6*m,5,2.8*m); g.fillStyle=TEAMS[1].col; g.fillRect(ox+28*m-2,oy+7.6*m,5,2.8*m);
+  g.fillStyle="#c9bca8"; SAEULEN.forEach(s=>{ g.beginPath(); g.arc(ox+s[0]*m,oy+s[1]*m,3.5,0,7); g.fill(); }); g.fillStyle="#6e4a2b"; BARRI.forEach(b=>g.fillRect(ox+b[0]*m-2,oy+b[1]*m-9,4,18));
+  S.units.forEach(u=>{ const P=SP[u.id]; if(u.st==="tod"){ g.strokeStyle=TEAMS[P.t].col; g.lineWidth=1.5; const x=ox+u.x*m, y=oy+u.y*m; g.beginPath(); g.moveTo(x-3,y-3); g.lineTo(x+3,y+3); g.moveTo(x+3,y-3); g.lineTo(x-3,y+3); g.stroke(); return; } g.fillStyle=u.id==="schiri"?"#fff":TEAMS[P.t].col; g.globalAlpha=u.dim?.5:1; g.beginPath(); g.arc(ox+u.x*m,oy+u.y*m,u.id==="schiri"?3:4.5,0,7); g.fill(); g.globalAlpha=1; g.strokeStyle="#10131a"; g.lineWidth=1; g.stroke(); });
+  if(S.cam.z>1){ const inv=(px,py)=>{ const u=(px-BW/2)/HB, v=(py-BH/2-CAM.oy)/(HB/2); return [ox+(CAM.cx+(u+v)/2)*m,oy+(CAM.cy+(v-u)/2)*m]; }, f=innerWidth/1920, l=330*f/ps, r=BW-330*f/ps, t=180*f/ps, b=BH-90*f/ps, E=[inv(l,t),inv(r,t),inv(r,b),inv(l,b)];
+    g.strokeStyle="#fff"; g.lineWidth=1.5; g.beginPath(); E.forEach((p,i)=>g[i?"lineTo":"moveTo"](p[0],p[1])); g.closePath(); g.stroke(); } }
+function zeichne(){ S=SZ[NR]; const cv=$("welt"), W=innerWidth, H=innerHeight; cv.width=W; cv.height=H; const c=cv.getContext("2d"), f=W/1920, ps=S.cam.z*f, bw=Math.ceil(W/ps), bh=Math.ceil(H/ps), LAB=[];
+  const B=weltBild(bw,bh,S.cam,S,LAB); c.imageSmoothingEnabled=false; c.drawImage(B,0,0,bw*ps,bh*ps); schilder(c,LAB,ps,f); hud(); BW=bw; BH=bh; CAM=S.cam; karteMalen(ps);
+  if(S.pip){ const pc=$("cPip"), P=weltBild(pc.width,pc.height,S.pip.cam,S,null), g=pc.getContext("2d"); g.imageSmoothingEnabled=false; g.drawImage(P,0,0); g.fillStyle="rgba(8,6,5,.8)"; g.fillRect(0,pc.height-22,pc.width,22); g.fillStyle="#f4e6c4"; g.font="600 13px 'Barlow Condensed',sans-serif"; g.textBaseline="middle"; g.fillText(S.pip.txt,8,pc.height-10); }
+  $("lade").style.display="none"; }
+// alles vorladen, dann malen
+Object.values(FX).forEach(F=>bild(F.d)); Object.values(PROP).forEach(P=>bild(P[0])); bild(LOGO("D-P")); bild(LOGO("V-W"));
+Object.values(SZ).forEach(s=>s.units.forEach(u=>bild(figDatei(SP[u.id].slug,u.st==="stand"?"stand":u.st,u.dir||"se")[0])));
+(async function(){ try{ await document.fonts.load("600 14px 'Barlow Condensed'"); await document.fonts.load("400 20px RaniraSeason"); await document.fonts.ready; }catch(e){}
+  const warte=()=>{ if(offen>0)return setTimeout(warte,60); zeichne(); window.__bereit=true; }; warte(); })();
+let rz=0; addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ BODEN.clear(); zeichne(); },120); });
+addEventListener("keydown",e=>{ const n=+e.key; if(n>=1&&n<=7){ NR=n; history.replaceState(null,"","?s="+n+(STILL?"&still=1":"")); zeichne(); } });
+window.__oly={ szene:n=>{ NR=klemm(n,1,7); zeichne(); } };
+</script>
+</body>
+</html>
