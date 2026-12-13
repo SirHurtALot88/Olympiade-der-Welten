@@ -170,6 +170,7 @@ export async function loadArticleAggregates(
     });
   }
 
+  const globalStand = articles.flatMap((a) => a.saleWindows.map((sw) => sw.snapshotDate)).reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
   const aggregates: ArticleAggregate[] = articles.map((article) => {
     const quote = latestQuoteByArticle.get(article.id);
     const windows: ArticleAggregate["windows"] = {};
@@ -204,6 +205,27 @@ export async function loadArticleAggregates(
           avgPrice: sw.avgPrice,
           rank: sw.rank ?? null,
         };
+      }
+    }
+
+    // Verkäufe NACH dem Fenster-Stand (der volle Billbee-Abruf schreibt die Fenster, der 10-Minuten-Abgleich und der eBay-Abruf nur
+    // Einzelverkäufe): sonst steht "zuletzt heute" neben "30 T: —". Der Aufschlag zählt Stück und Umsatz, die übrigen Spalten bleiben auf dem Stand.
+    for (const w of ["30", "90", "365", "all"] as SaleWindowKey[]) {
+      // Hat der Artikel im Fenster keine Zeile (kein Verkauf zum Stand), gilt der Stand des letzten vollen Abrufs.
+      const stand = article.saleWindows.filter((sw) => sw.window === w).reduce<Date | null>((m, sw) => (!m || sw.snapshotDate > m ? sw.snapshotDate : m), null) ?? globalStand;
+      if (!stand) continue;
+      const neu = (salesByArticle.get(article.id) ?? []).filter((x) => x.soldAt > stand);
+      if (neu.length === 0) continue;
+      const qty = neu.reduce((n, x) => n + x.qty, 0);
+      const revenue = neu.reduce((n, x) => n + x.qty * x.unitPrice, 0);
+      const cur = windows[w];
+      if (cur) {
+        cur.qty += qty;
+        cur.revenue += revenue;
+        cur.revenueNetto = (cur.revenueNetto ?? cur.revenue - revenue) + revenue;
+        cur.avgPrice = cur.qty > 0 ? cur.revenue / cur.qty : 0;
+      } else {
+        windows[w] = { qty, revenue, revenueNetto: revenue, ek: 0, ebayFeeTotal: 0, shippingCost: 0, dbI: 0, dbII: 0, fixedCostShare: 0, avgPrice: revenue / qty, rank: null };
       }
     }
 

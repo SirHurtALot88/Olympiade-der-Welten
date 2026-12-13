@@ -11,6 +11,7 @@
  * - Spieler der Saison: `baueMatchwinnerListe` (Bestenliste des Saisonstands).
  * Alles reine Lesefunktionen ohne React.
  */
+import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { GameState, LineupDraftModifierSide } from "@/lib/data/olyDataTypes";
 import { laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import { getFormCardFlowStatus } from "@/lib/foundation/form-card-flow";
@@ -252,7 +253,7 @@ export function bestesHeimspiel(gameState: GameState, teamId: string): BestesHei
     for (const row of gameState.seasonState.disciplineResults ?? []) {
       if (row.matchdayResultId !== r.id || row.teamId !== teamId || typeof row.teamPoints !== "number") continue;
       punkte += row.teamPoints;
-      moeglich += 2;
+      moeglich += moeglichePunkteJeEinsatz(gameState, r.matchdayId, row.disciplineId);
     }
     if (moeglich === 0) continue;
     const spieltag = gameState.season.matchdayIds.indexOf(r.matchdayId) + 1;

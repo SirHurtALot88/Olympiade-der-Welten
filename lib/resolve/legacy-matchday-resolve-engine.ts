@@ -1,3 +1,4 @@
+import { teamPunkteMitDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import { buildFormWirkungMap } from "@/lib/morale/form-moral-modifikator";
 import { hasResolveReadyModifierSources } from "@/lib/lineups/legacy-modifier-source-contract";
@@ -1004,6 +1005,10 @@ export function buildLegacyMatchdayResolvePreview(
     // Konstantsummen-Zweig) und hat eine gezogene Referenz -- also dieselbe Quelle wie dort, bis eine
     // Arena-Niveau-Referenz gezogen ist. Die Sieger-Ordnungs-Garantie haengt davon nicht ab.
     const niveauAusPps = niveauIstKonstantsumme || resolveNiveauReferenz("arena", disciplineId, legacyScorePlayerCountForThisDiscipline) == null;
+    // DREI PUNKTE (13.12., lib/resolve/drei-punkte.ts): ein Sieg (bzw. Platz 1 im Pod) in einer Disziplin mit 5 oder 6 Slots bucht 3
+    // statt 2; Remis, Niederlage und kleinere Disziplinen bleiben. Dieselbe Funktion `siegPunkteFuer` liest die Anzeige.
+    const dreiPunkteBuchung = (punkte: number) =>
+      teamPunkteMitDreiPunkte(base.gameState, base.matchdayId, legacyScorePlayerCountForThisDiscipline, punkte) ?? punkte;
     const teamResultsRanked = rankWithinLeagueScope(
       teamResultsAfterPowers,
       (result) => result.score,
@@ -1101,11 +1106,11 @@ export function buildLegacyMatchdayResolvePreview(
               ]
             : item.warnings,
         teamPoints: arenaOverride
-          ? arenaOverride.teamPoints
+          ? dreiPunkteBuchung(arenaOverride.teamPoints)
           : miniDmPod
-          ? miniDmPod.teamPoints
+          ? dreiPunkteBuchung(miniDmPod.teamPoints)
           : ppsDuell
-          ? ppsDuell.teamPoints
+          ? dreiPunkteBuchung(ppsDuell.teamPoints)
           : battleOhneDuell
           ? null
           : getRankToPointsValue(

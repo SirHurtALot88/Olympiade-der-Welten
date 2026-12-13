@@ -159,6 +159,8 @@
       // — hier NUR gelesen, um den Uebergang zu erkennen.
       if(u.fertig!=null && !u.vizZielTon){ u.vizZielTon=true; sfx("time-trial","ziel"); }
     }
+    // KOMMENTAR (70-02, nur Anzeige und Ton): Start, Ueberholen, Zielgerade, Bestzeit, knappes Ende aus dem Rennen ablesen
+    kommentarZeitfahrenBeobachten();
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
@@ -398,6 +400,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
           feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
+          kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
           zfKoSchnittSetzen(a,b,"sturz");
         } else {
@@ -405,6 +408,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
           feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
+          kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
           ereignis("raus",{dauerS:+d.toFixed(2)});
           zfKoSchnittSetzen(a,b,"raus");
         }

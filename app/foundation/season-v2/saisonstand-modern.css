@@ -119,6 +119,9 @@
 .ssm-karte__zahlen div { background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-radius: 7px; padding: 6px 9px; }
 .ssm-karte__zahlen dt { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); }
 .ssm-karte__zahlen dd { margin: 0; font-size: 24px; font-weight: 700; color: var(--bc-creme); }
+/* 3P-2P-U-N hat vier Zahlen (13.12.): eine Zeile, etwas kleiner, damit sie nie umbricht */
+.ssm-karte__zahlen .ssm-karte__sun dd { font-size: 19px; white-space: nowrap; }
+.ssm-karte__zahlen .ssm-karte__sun dt { white-space: nowrap; }
 .ssm-karte__block h3 { margin: 0 0 6px; }
 .ssm-steht { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(244, 230, 196, 0.06); font-size: 15px; }
 .ssm-spieler { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 4px; border-radius: 6px; }

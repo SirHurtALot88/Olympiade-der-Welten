@@ -284,7 +284,7 @@ export function useSeasonV2PanelModel({
     const ligaVon = ligaVonAusSpielstand(gameState);
     return buildTitleRace(
       standingsRows.map((row) => ({ teamId: row.teamId, points: row.points, liga: ligaVon ? ligaVon(row.teamId) : null })),
-      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState)), remainingMatchdays: 1 },
+      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState), gameState), remainingMatchdays: 1 },
     );
   }, [gameState, isViewingArchivedSeason, standingsRows]);
 

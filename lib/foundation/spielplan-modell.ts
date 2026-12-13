@@ -18,6 +18,7 @@
  *
  * Der Spielplan fremder Teams ist komplett oeffentlich (Chris 24.11. Nr. 9): Weg, Ergebnisse und Top-Spieler.
  */
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { auslastungFan, rechneHeimspiel } from "@/lib/arena/arena-modell";
@@ -84,6 +85,8 @@ export type SpSlot = {
   achse: SpAchse;
   /** Spieler je Team (Plaetze). */
   spieler: number | null;
+  /** Siegpunkte dieses Slots (3 bei 5 oder 6 Plaetzen und aktiver Drei-Punkte-Regel, sonst 2; `siegPunkteFuer`). */
+  siegPunkte: number;
   /** 1. oder 2. Durchgang der Saison. */
   durchgang: 1 | 2 | null;
   pod: boolean;
@@ -329,6 +332,7 @@ export function baueSpielplanModell(input: {
         name,
         achse: disz?.achse ?? KATEGORIE_ACHSE[roh?.category ?? ""] ?? "soc",
         spieler: roh?.playerCount ?? null,
+        siegPunkte: siegPunkteFuer(gameState, matchdayId, roh?.playerCount ?? null),
         durchgang: (roh?.occurrenceInSeason as 1 | 2 | undefined) ?? null,
         pod,
         modus,

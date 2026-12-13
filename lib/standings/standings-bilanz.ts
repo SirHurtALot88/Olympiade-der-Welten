@@ -25,7 +25,10 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 export type SaisonBilanz = {
+  /** ALLE Siege (3P und 2P zusammen); `siege3` ist der Teil davon mit 3 Punkten. */
   siege: number;
+  /** Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots, Regel `lib/resolve/drei-punkte.ts`, ab 13.12.). Fehlt = 0. */
+  siege3?: number;
   unentschieden: number;
   niederlagen: number;
   /** Anzahl Platz 1, 2, 3, 4 in Vierer-Pods. */
@@ -33,7 +36,7 @@ export type SaisonBilanz = {
 };
 
 function leereBilanz(): SaisonBilanz {
-  return { siege: 0, unentschieden: 0, niederlagen: 0, podPlaetze: [0, 0, 0, 0] };
+  return { siege: 0, siege3: 0, unentschieden: 0, niederlagen: 0, podPlaetze: [0, 0, 0, 0] };
 }
 
 export function summiereSaisonBilanz(
@@ -56,7 +59,10 @@ export function summiereSaisonBilanz(
     if (!istGewertet || typeof row.teamPoints !== "number") continue;
 
     const eintrag = bilanz.get(row.teamId) ?? leereBilanz();
-    if (row.teamPoints >= 2) eintrag.siege += 1;
+    if (row.teamPoints >= 2) {
+      eintrag.siege += 1;
+      if (row.teamPoints >= 3) eintrag.siege3 = (eintrag.siege3 ?? 0) + 1;
+    }
     else if (row.teamPoints >= 1) eintrag.unentschieden += 1;
     else eintrag.niederlagen += 1;
 
@@ -73,16 +79,27 @@ export function summiereSaisonBilanz(
   return gefunden ? bilanz : null;
 }
 
-/** „9-2-5" (Siege-Unentschieden-Niederlagen). */
-export function formatiereBilanz(bilanz: SaisonBilanz): string {
-  return `${bilanz.siege}-${bilanz.unentschieden}-${bilanz.niederlagen}`;
+/** Siege mit 3 Punkten bzw. mit 2 Punkten (Summe = `siege`). */
+export function siegeNachPunkten(bilanz: Pick<SaisonBilanz, "siege" | "siege3">): { dreiP: number; zweiP: number } {
+  const dreiP = Math.min(bilanz.siege, bilanz.siege3 ?? 0);
+  return { dreiP, zweiP: bilanz.siege - dreiP };
 }
 
-/** Ausfuehrlicher Hover-Text inklusive der Vierer-Pod-Platzierungen (die in S-U-N mitzaehlen). */
+/** Kopf der Bilanz-Spalte überall in der App (Chris, 13.12.: 3P-2P-U-N statt S-U-N). */
+export const BILANZ_KOPF = "3P-2P-U-N";
+
+/** „3-6-2-5" (Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen). */
+export function formatiereBilanz(bilanz: Pick<SaisonBilanz, "siege" | "siege3" | "unentschieden" | "niederlagen">): string {
+  const { dreiP, zweiP } = siegeNachPunkten(bilanz);
+  return `${dreiP}-${zweiP}-${bilanz.unentschieden}-${bilanz.niederlagen}`;
+}
+
+/** Ausfuehrlicher Hover-Text inklusive der Vierer-Pod-Platzierungen (die in 3P-2P-U-N mitzaehlen). */
 export function beschreibeBilanz(bilanz: SaisonBilanz): string {
   const einsaetze = bilanz.siege + bilanz.unentschieden + bilanz.niederlagen;
+  const { dreiP, zweiP } = siegeNachPunkten(bilanz);
   const teile = [
-    `${bilanz.siege} Siege · ${bilanz.unentschieden} Unentschieden · ${bilanz.niederlagen} Niederlagen in ${einsaetze} Einsätzen`,
+    `${dreiP} Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots) · ${zweiP} Siege mit 2 Punkten · ${bilanz.unentschieden} Unentschieden · ${bilanz.niederlagen} Niederlagen in ${einsaetze} Einsätzen`,
   ];
   const pods = bilanz.podPlaetze.reduce((summe, anzahl) => summe + anzahl, 0);
   if (pods > 0) {

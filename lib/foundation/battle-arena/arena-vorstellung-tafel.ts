@@ -1,3 +1,4 @@
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import type { GameState, LineupDraft, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import { baueVorraumTeams, type VorraumTeam } from "@/lib/foundation/battle-arena/arena-vorraum";
 import { getManualControlTeamIds, getTeamControlSettings, resolveOwnerDisplayLabel } from "@/lib/foundation/team-control-settings";
@@ -171,6 +172,8 @@ export type VorstellungTafel = {
   disciplineId: string;
   /** Kopfzahl des Spieltags = Zeilenzahl. */
   k: number;
+  /** Siegpunkte dieser Disziplin heute (`siegPunkteFuer`: 3 bei 5 oder 6 Slots und aktiver Regel, sonst 2). */
+  siegPunkte: number;
   /** "Slot", "Gefecht", "Läufer" ... */
   zeilenName: string;
   /** Hinweis fuer den Fuss, wenn die Zeile mehr als "Slot" bedeutet (Slot i gegen Slot i). */
@@ -597,6 +600,7 @@ export function baueVorstellungsTafel(input: {
     art,
     disciplineId,
     k,
+    siegPunkte: siegPunkteFuer(gameState, matchdayId, k),
     kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,

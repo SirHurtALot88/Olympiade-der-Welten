@@ -98,17 +98,20 @@ export function baueVorraumTeams(input: {
   });
 }
 
-/** Punkteschema je Spielart (Mockup Abschnitt 2): Duell 2/1/0, Vierergruppe 2-1-0-0. */
-export function punkteSchema(art: "duell" | "pod"): Array<{ label: string; punkte: number }> {
+/**
+ * Punkteschema je Spielart (Mockup Abschnitt 2): Duell 2/1/0, Vierergruppe 2-1-0-0.
+ * `siegPunkte` (13.12., `siegPunkteFuer`): 3 statt 2 in einer Disziplin mit 5 oder 6 Slots bei aktiver Drei-Punkte-Regel.
+ */
+export function punkteSchema(art: "duell" | "pod", siegPunkte = 2): Array<{ label: string; punkte: number }> {
   return art === "pod"
     ? [
-        { label: "Platz 1", punkte: 2 },
+        { label: "Platz 1", punkte: siegPunkte },
         { label: "Platz 2", punkte: 1 },
         { label: "Platz 3", punkte: 0 },
         { label: "Platz 4", punkte: 0 },
       ]
     : [
-        { label: "Sieg", punkte: 2 },
+        { label: "Sieg", punkte: siegPunkte },
         { label: "Remis", punkte: 1 },
         { label: "Niederlage", punkte: 0 },
       ];
