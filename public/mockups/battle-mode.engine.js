@@ -57021,9 +57021,10 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema=ZF_ISO_WELTEN[wid], schl=wid+JSON.stringify(zonen);
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen);
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
-    if(thema.gemalt){ const wg=zfHWelt(wid,thema,schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
+    if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
+    const thema=thema0;
     // Weg: Ecken abgerundet, vorn 6 m Anlauf (Startrampe), hinten 6 m Auslauf (Zielraum), alle 0,5 m ein Stuetzpunkt
     let p=zfIsoChaikin(ZF_ISO_PUNKTE.map(a=>a.slice()),2);
     const richt=(a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1; return [dx/l,dy/l]; };
@@ -57162,6 +57163,23 @@
       aus.push({id:u.id,st,gx:f.gx,gy:f.gy,dd,abstand:nb[1],hAbw:f.h-w.rh[k],schlucht:gk>0.5,pos:u.pos});
     }
     return {gemalt:true,laeufer:aus};
+  }
+  // Pruefsonde der erzeugten Strecke (13.12.): je Zone Gesamtkruemmung und Geradheit, kleinster Abstand zu fernen Wegteilen, kleinster Randabstand, Bruecke.
+  function zfIsoStreckeProbe(){
+    const w=zfIsoWelt(); if(!w.gemalt)return {gemalt:false};
+    const n=w.n, DS=w.SCHRITT, EXT=w.EXT, L=w.L, G=w.thema.gemalt, S=G.schlucht, schritt=Math.round(1/DS);
+    const kAt=(f)=>Math.max(0,Math.min(n-1,Math.round((EXT+f*L)/DS)));
+    const dw=(a,b)=>{ let d=b-a; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return d; };
+    const kopf=(k)=>{ const a=Math.max(0,k-4), b=Math.min(n-1,k+4); return Math.atan2(w.ry[b]-w.ry[a],w.rx[b]-w.rx[a]); };
+    const zonen=(BA().gelaende||[]).map(z=>{ const k0=kAt(z.von), k1=kAt(z.bis); let sum=0, netto=0, h0=kopf(k0); for(let k=k0+schritt;k<=k1;k+=schritt){ const h=kopf(k); sum+=Math.abs(dw(h0,h)); netto+=dw(h0,h); h0=h; }
+      return {art:z.art,von:z.von,bis:z.bis,gradBetrag:Math.round(sum*180/Math.PI),gradNetto:Math.round(netto*180/Math.PI)}; });
+    let nah=1e9, rand=1e9;
+    for(let a=0;a<n;a+=schritt){ rand=Math.min(rand,w.rx[a],w.ry[a],w.WB-w.rx[a],w.HB-w.ry[a]);
+      for(let b=a+schritt*24;b<n;b+=schritt){ const d=Math.hypot(w.rx[a]-w.rx[b],w.ry[a]-w.ry[b]); if(d<nah)nah=d; } }
+    const fb=(w.brueckeS-EXT)/L, zb=(BA().gelaende||[]).find(z=>fb>=z.von&&fb<=z.bis);
+    let schluchtImWeg=0; for(let k=0;k<n;k+=schritt){ if(Math.abs(k*DS-w.brueckeS)>6&&zfHSamp(w.D,w.D.gk,w.rx[k],w.ry[k])>0.05)schluchtImWeg++; }
+    return {gemalt:true,erzeugt:G.erzeugt||null,laenge:+(w.len).toFixed(1),zonen,nahMin:+nah.toFixed(2),randMin:+rand.toFixed(2),
+      bruecke:{bruchteil:+fb.toFixed(3),zone:zb?zb.art:null,mitte:[+S.x.toFixed(1),+S.y.toFixed(1)]},schluchtImWeg,vulkan:G.vulkan,sv:G.sv||0,start:[+w.rx[0].toFixed(1),+w.ry[0].toFixed(1)],ziel:[+w.rx[n-1].toFixed(1),+w.ry[n-1].toFixed(1)]};
   }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
@@ -57610,6 +57628,7 @@
   function zfIsoReset(){
     Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+    zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
     zfHVorladen();
   }
 
@@ -57681,6 +57700,99 @@
     return !!w.atlas;
   }
 
+  // ---- STRECKE AUS DEM SEED (13.12., Chris: Strecken und Arenen sollen je Spiel voellig verschieden aussehen) ---------------------------------
+  // NUR DARSTELLUNG, wie alles hier: kein rr(), kein Math.random(), nichts im Node-Motor, kein Feld an Laeufer-/Spielerobjekten. Der Seed ist ein Text
+  // aus Disziplin, gebuchter Saat und Paarung (wie die Kulissen-Wahl, aber mit eigenem Zusatz, damit beides unabhaengig streut); dieselbe Begegnung zeigt
+  // immer dieselbe Strecke. BILD = WERTUNG: der Generator liest dieselbe Zonenliste (BA().gelaende) wie die Rechnung und legt sie so, dass eine "kurve"-Zone
+  // im Bild eine echte Kurve ist (55 bis 160 Grad), "steigung"/"abfahrt" fast gerade laufen; die Hoehe je Bogenlaenge kommt weiter aus zfHoehe(). Reihenfolge,
+  // Art und Anteil der Zonen bleiben also, nur Weg, Schlucht (quer zum Weg, auf einer geraden Stelle), Lavasee, Gelaendehuegel, Vulkan, Requisiten, Wegbreite
+  // wechseln. Der Weg wird als Winkelplan (Gesamtwinkel je Zonenabschnitt, sin-Profil) ausgelegt und per Zufallssuche so lange verbessert, bis er in die Welt
+  // passt (Rand 5,5 Kacheln, Abstand zu fernen Wegteilen >= 12,5 m); findet sich nichts, bleibt die feste Strecke (ZF_ISO_WELTEN.hoellenschlund unveraendert).
+  // QA: window.__arena.zfStrecke("fest") = alte feste Strecke, zfStrecke("<Text>") = Seed erzwingen, zfStrecke(null) = Wahl aus dem Spiel.
+  let zfIsoStreckeQa=null, zfIsoStreckeSchl=null;
+  function zfIsoStreckeSchluessel(){
+    if(zfIsoStreckeQa!=null)return zfIsoStreckeQa==="fest"?"fest":"qa|"+zfIsoStreckeQa;
+    if(zfIsoStreckeSchl==null)zfIsoStreckeSetzen();
+    return zfIsoStreckeSchl;
+  }
+  // beim Rennstart (zfIsoReset) und bei Bedarf: Seed-Text aus dem Spiel
+  function zfIsoStreckeSetzen(){
+    const meta=(echterKader&&echterKader.meta)||{}, saat=gebuchteSaatFuerAktuelleDisziplin();
+    zfIsoStreckeSchl=["strecke",disc,saat==null?"":String(saat),meta.heimTeamId||"",meta.gastTeamId||"",meta.spieltag??""].join("|");
+  }
+  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S){
+    const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
+    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art}); p0=z.bis; }
+    if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
+    const grenze=(a)=>a.art==="kurve"?[55*GR,160*GR]:a.art==="gerade"?[0,Math.min(32,(a.bis-a.von)*140*2.2)*GR]:[0,10*GR];   // Betrag des Gesamtwinkels je Abschnitt (Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter, kein Knick)
+    const M=5.5, MIN=12.5, DS=2;
+    const abtasten=(P)=>{
+      const L=P.laenge-2*EXT, N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1); let th=0, x=0, y=0;
+      for(let k=1;k<=N;k++){
+        const f=((k-0.5)*DS-EXT)/L; let dth=0;
+        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*(PI/2*Math.sin(PI*(f-a.von)/(a.bis-a.von)))/((a.bis-a.von)*L)*DS; break; } }
+        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
+      }
+      return {xs,ys,N};
+    };
+    const kosten=(P)=>{
+      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9, bw=0;
+      for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
+      for(let r=0;r<24;r++){ const t=r*PI/12, co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
+        const o=Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); if(o<best){ best=o; bw=t; } }
+      return {c:c+best*2,rot:bw,xs,ys,N};
+    };
+    for(let versuch=0;versuch<12;versuch++){
+      const P={laenge:140+R()*36, w:ab.map(a=>{ const g=grenze(a); return (R()<0.5?-1:1)*(g[0]+R()*(g[1]-g[0])); })};
+      let K=kosten(P);
+      for(let it=0;it<2500&&K.c>0;it++){
+        const Q={laenge:P.laenge, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
+        if(i===ab.length)Q.laenge=Math.max(138,Math.min(176,P.laenge+(R()-0.5)*14));
+        else { const g=grenze(ab[i]), v=P.w[i]+(R()-0.5)*0.9, vv=R()<0.06?-v:v, b=Math.max(g[0],Math.min(g[1],Math.abs(vv))); Q.w[i]=(vv<0?-1:1)*b; }
+        const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
+      }
+      if(K.c>0)continue;
+      // in die Welt legen: beste Drehung, zufaellig gespiegelt und um 180 Grad gedreht, zufaellig verschoben
+      const co=Math.cos(K.rot), si=Math.sin(K.rot), spieg=R()<0.5?-1:1, N=K.N, xs=new Float64Array(N+1), ys=new Float64Array(N+1), dreh=R()<0.5?0:PI, c2=Math.cos(dreh), s2=Math.sin(dreh);
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg, u2=u*c2-v*s2, v2=u*s2+v*c2; xs[k]=u2; ys[k]=v2; x0=Math.min(x0,u2); x1=Math.max(x1,u2); y0=Math.min(y0,v2); y1=Math.max(y1,v2); }
+      const ox=M+R()*Math.max(0,WB-2*M-(x1-x0))-x0, oy=M+R()*Math.max(0,HB-2*M-(y1-y0))-y0;
+      for(let k=0;k<=N;k++){ xs[k]+=ox; ys[k]+=oy; }
+      // Schlucht: auf einem geraden Stueck (nicht in einer Kurvenzone), Linse quer zum Weg, fern von allen anderen Wegteilen und ganz in der Welt
+      const L=P.laenge-2*EXT, kand=[];
+      for(let k=4;k<N-4;k++){
+        const f=(k*DS-EXT)/L; if(f<0.06||f>0.94)continue;
+        let inK=false; for(const z of zl)if(z.art==="kurve"&&f>z.von-0.03&&f<z.bis+0.03)inK=true; if(inK)continue;
+        const a=Math.atan2(ys[k+4]-ys[k],xs[k+4]-xs[k]), b=Math.atan2(ys[k]-ys[k-4],xs[k]-xs[k-4]); let d=Math.abs(a-b); d=Math.min(d,2*PI-d); if(d>0.1)continue;
+        const tx=Math.cos(a), ty=Math.sin(a), nx=-ty, ny=tx, cx=xs[k], cy=ys[k]; let gut=true;
+        for(let j=0;j<=N;j++){ if(Math.abs(j-k)*DS<=11)continue; const px=xs[j]-cx, py=ys[j]-cy, an=px*nx+py*ny, at=px*tx+py*ty, u=Math.abs(an)/S.halb;
+          const dd=u>=1?Math.hypot(at,Math.abs(an)-S.halb):Math.abs(at)-S.br*Math.sqrt(1-u*u); if(dd<4.6){ gut=false; break; } }
+        if(!gut)continue;
+        for(const e of [[cx+nx*S.halb,cy+ny*S.halb],[cx-nx*S.halb,cy-ny*S.halb]])if(e[0]<4||e[1]<4||e[0]>WB-4||e[1]>HB-4)gut=false;
+        if(gut)kand.push({x:cx,y:cy,nx,ny});
+      }
+      if(!kand.length)continue;
+      const gw=kand[Math.floor(R()*kand.length)], punkte=[]; for(let k=0;k<=N;k++)punkte.push([xs[k],ys[k]]);
+      return {punkte,schlucht:{x:gw.x,y:gw.y,nx:gw.nx,ny:gw.ny},laenge:P.laenge,versuche:versuch+1};
+    }
+    return null;
+  }
+  // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  function zfHThemaFuerSeed(thema,schluessel){
+    if(schluessel==="fest")return thema;
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, str=zfHStreckeBauen(h,BA().gelaende||[],G.WB,G.HB,6,G.schlucht);
+    if(!str)return thema;
+    const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff);
+    // Vulkan am hinteren Rand (y = 1): die der Strecke fernste von acht Stellen
+    let vx=G.vulkan[0], bd=-1;
+    for(let q=0;q<8;q++){ const x=12+R()*40; let m=1e9; for(const p of str.punkte){ const d=Math.hypot(p[0]-x,p[1]-1); if(d<m)m=d; } if(m>bd){ bd=m; vx=Math.round(x); } }
+    // Requisiten: Dichte und Mischung wechseln (Gewichte 0,5 bis 1,5 mal), Zuschauer-Abschnitte leicht verschoben
+    const typen=thema.deko.typen.map(([nm,wt])=>[nm,wt*(0.5+R())]), zu=thema.deko.zuschauer.map(([a,b])=>{ const d=(R()-0.5)*0.04; return [Math.max(0.02,a+d),Math.min(0.97,b+d)]; });
+    const g2=Object.assign({},G,{punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vx,1],sv,breitePh:[R()*6.283,R()*6.283],erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche}});
+    return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.8+R()*0.5),typen,zuschauer:zu})});
+  }
+
   // ---- Die Welt als Daten: Weg (Catmull-Rom), Gelaende (Dreiecksnetz-Hoehen), Props ---------------------------------------------------
   function zfHCatmull(P){
     const n=P.length, out=[], g=(i)=>i<0?[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]]:i>=n?[2*P[n-1][0]-P[n-2][0],2*P[n-1][1]-P[n-2][1]]:P[i];
@@ -57695,15 +57807,18 @@
     out.push(P[n-1].slice()); return out;
   }
   // halbe Strassenbreite je Bogenlaenge (wechselt leicht)
-  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11)+0.12*Math.sin(s*0.27+1.3);
+  let zfHBreitePh=[0,0];                      // Phasen der Wegbreite (je Strecke aus dem Seed, zfHWelt setzt sie); [0,0] = die feste Strecke
+  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
   function zfHGelaende(w,G){
     const WB=G.WB, HB=G.HB, DR=4, DS=w.SCHRITT, n=w.n, S=G.schlucht, LV=G.lava;
     const gw=WB*DR+1, gh=HB*DR+1, N=gw*gh;
     const fh=new Float32Array(N), dd=new Float32Array(N), sS=new Float32Array(N), lk=new Float32Array(N), gk=new Float32Array(N);
     const tx=new Float32Array(n), ty=new Float32Array(n);
     for(let i=0;i<n;i++){ const a=Math.max(0,i-2), b=Math.min(n-1,i+2), dx=w.rx[b]-w.rx[a], dy=w.ry[b]-w.ry[a], l=Math.hypot(dx,dy)||1; tx[i]=dx/l; ty[i]=dy/l; }
-    const gorgeBreite=(y)=>{ const u=(y-S.y)/S.halb; return u*u>=1?0:S.br*Math.sqrt(1-u*u); };
-    const baseD=(x,y)=>-16+(zfHRausch(x,y,10,21)-0.5)*46+(zfHRausch(x,y,4.5,22)-0.5)*16;
+    // Schlucht als Linse: Laengsachse (nx,ny) -- die feste Strecke hat (0,1), eine erzeugte steht quer zum Weg an der Bruecke
+    const SNX=S.nx==null?0:S.nx, SNY=S.ny==null?1:S.ny, SV=G.sv||0;
+    const gorgeBreite=(an)=>{ const u=an/S.halb; return u*u>=1?0:S.br*Math.sqrt(1-u*u); };
+    const baseD=(x,y)=>-16+(zfHRausch(x,y,10,21+SV)-0.5)*46+(zfHRausch(x,y,4.5,22+SV)-0.5)*16;
     const D={gw,gh,fh,dd,sS,lk,gk,DR,PS:w.rhPx,DS,n,tx,ty};
     for(let gj=0;gj<gh;gj++)for(let gi=0;gi<gw;gi++){
       const x=gi/DR, y=gj/DR, id=gj*gw+gi;
@@ -57712,10 +57827,10 @@
       const t=zfHK((x-w.rx[bi])*tx[bi]+(y-w.ry[bi])*ty[bi],-DS,DS), s=bi*DS+t, dist=Math.sqrt(bd);
       const f=zfHK(s,0,(n-1)*DS)/DS, i0=Math.min(n-2,Math.floor(f)), hr=zfHL(w.rhPx[i0],w.rhPx[i0+1],f-i0), dr=dist-zfHHalbBreite(s);
       let h=zfHL(hr,baseD(x,y),zfHGl(0.5,3.9,dr));
-      const nl=zfHRausch(x,y,7.5,31)*0.65+zfHRausch(x,y,3.2,32)*0.35;
+      const nl=zfHRausch(x,y,7.5,31+SV)*0.65+zfHRausch(x,y,3.2,32+SV)*0.35;
       const l=zfHGl(0.60,0.78,nl)*zfHGl(3.4,5.6,dr)*zfHGl(5,9,Math.min(x,y,WB-x,HB-y));          // Lavasee
       h=zfHL(h,LV.niveau,l);
-      const gwid=gorgeBreite(y), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(x-S.x)):0;                    // Schlucht
+      const px=x-S.x, py=y-S.y, gwid=gorgeBreite(px*SNX+py*SNY), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(px*SNY-py*SNX)):0;   // Schlucht (quer zur Achse: Abstand zur Mittellinie)
       h=zfHL(h,S.boden,g);
       fh[id]=h; dd[id]=dr; sS[id]=s; lk[id]=l; gk[id]=g;
     }
@@ -57727,6 +57842,7 @@
   }
   function zfHWelt(wid,thema,schl){
     const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25;
+    zfHBreitePh=G.breitePh||[0,0];
     const pts=zfHCatmull(G.punkte), cum=[0];
     for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
     const len=cum[cum.length-1], n=Math.floor(len/DS+1e-6)+1, L=len-2*EXT;
@@ -57776,7 +57892,7 @@
         const p=posS(s,sg*(4.9+R()*2.6)), cx=Math.floor(p.gx), cy=Math.floor(p.gy);
         let r=R()*tot, id=dekoTypen[0][0]; for(const [nm,wt] of dekoTypen){ r-=wt; if(r<=0){ id=nm; break; } }
         if(cx<1||cy<1||cx>=WB-1||cy>=HB-1)continue;
-        const ct=cellTyp[cy*WB+cx]; if(ct===4||(Math.abs(p.gx-S.x)<4.5&&Math.abs(p.gy-S.y)<12))continue; if(ct!==2&&ct!==3)continue;
+        const ct=cellTyp[cy*WB+cx]; if(ct===4||(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<4.5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<12))continue; if(ct!==2&&ct!==3)continue;
         prop("t_"+id,p.gx,p.gy,hAt(p.gx,p.gy),1);
       }
     }
@@ -57790,12 +57906,12 @@
 
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
-    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2;
+    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
     // --- Boden (gemalt, gespiegelt gekachelt) ---
     const TW=WB*PPT, TH=HB*PPT, GT=zfHLeinwand(TW,TH,true), g0=GT.getContext("2d"); g0.imageSmoothingEnabled=false;
-    const base=zfHBild("boden"), R=zfHMul(88);
+    const base=zfHBild("boden"), R=zfHMul(88+SV);
     if(base){ for(let by=0;by<TH;by+=512)for(let bx=0;bx<TW;bx+=512){ g0.save(); const fx=R()<0.5, fy=R()<0.5; g0.translate(bx+(fx?512:0),by+(fy?512:0)); g0.scale(fx?-1:1,fy?-1:1); g0.drawImage(base,0,0); g0.restore(); } }
     else { g0.fillStyle="#1d1a1c"; g0.fillRect(0,0,TW,TH); }
     const gd=g0.getImageData(0,0,TW,TH), P=gd.data;
@@ -57806,10 +57922,10 @@
     for(let ty=0;ty<TH;ty++)for(let tx=0;tx<TW;tx++){
       const x=(tx+0.5)/PPT, y=(ty+0.5)/PPT, o=(ty*TW+tx)*4, l=zfHSamp(D,D.lk,x,y), gk=zfHSamp(D,D.gk,x,y), dr=zfHSamp(D,D.dd,x,y);
       let r=P[o], gg=P[o+1], b=P[o+2];
-      const mv=0.82+0.34*zfHRausch(tx,ty,70,51)+0.1*(zfHRausch(tx,ty,19,52)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
+      const mv=0.82+0.34*zfHRausch(tx,ty,70,51+SV)+0.1*(zfHRausch(tx,ty,19,52+SV)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
       if(dr<1.6){ const f=0.48+0.52*zfHGl(0,1.6,dr); r*=f; gg*=f; b*=f; }                                        // Russ neben der Strasse
       const ed=Math.min(x,y,WB-x,HB-y); if(ed<4){ const f=0.5+0.5*zfHGl(0,4,ed); r*=f; gg*=f; b*=f; }           // Weltrand dunkel
-      const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9)-0.5)*0.2;
+      const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9+SV)-0.5)*0.2;
       if(lv>0.14){
         const k=(mir(Math.floor(ty*0.9+gk*40),LH)*LW+mir(Math.floor(tx*0.9),LW))*4;
         if(lv>Math.max(thr,0.3)){ r=LVd[k]; gg=LVd[k+1]; b=LVd[k+2]; if(gk>0.1){ r*=0.78; gg*=0.62; b*=0.6; } }
@@ -57837,7 +57953,12 @@
       const a=(X1*dv2-X2*dv1)/det, cc=(X2*du1-X1*du2)/det, b=(Y1*dv2-Y2*dv1)/det, d=(Y2*du1-Y1*du2)/det, e=Pp[0][0]-a*T[0][0]-cc*T[0][1], f=Pp[0][1]-b*T[0][0]-d*T[0][1];
       const cu=(T[0][0]+T[1][0]+T[2][0])/3, cv2=(T[0][1]+T[1][1]+T[2][1])/3;
       g.setTransform(a,b,cc,d,e,f); g.fillStyle=pat; g.beginPath();
-      for(let k=0;k<3;k++){ const du=T[k][0]-cu, dv=T[k][1]-cv2, l=Math.hypot(du,dv)||1, x=T[k][0]+du/l*exp, y=T[k][1]+dv/l*exp; k?g.lineTo(x,y):g.moveTo(x,y); }
+      for(let k=0;k<3;k++){
+        const du=T[k][0]-cu, dv=T[k][1]-cv2, l=Math.hypot(du,dv)||1; let x=T[k][0]+du/l*exp, y=T[k][1]+dv/l*exp;
+        // Kantenparallel gesehene Dreiecke (z. B. Schluchtwand quer zur Blickrichtung): die Textur-Erweiterung wuerde sich auf dem Bild zu einem langen Strich dehnen; dann ohne Erweiterung
+        if(Math.hypot(a*x+cc*y+e-Pp[k][0],b*x+d*y+f-Pp[k][1])>6){ x=T[k][0]; y=T[k][1]; }
+        k?g.lineTo(x,y):g.moveTo(x,y);
+      }
       g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true; };
     const schattenAlpha=(V3)=>{
       const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
@@ -57889,7 +58010,7 @@
     schattenAnwenden(rg,SHR);
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;
-      const e=mp[o]/255, nh=zfHRausch(x,y,3,61)*0.5+zfHRausch(x,y,8,62)*0.5, nl=zfHRausch(x,y,38,63), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
+      const e=mp[o]/255, nh=zfHRausch(x,y,3,61+SV)*0.5+zfHRausch(x,y,8,62+SV)*0.5, nl=zfHRausch(x,y,38,63+SV), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
       if(e>thr)rp[o+3]=0; else if(e>thr-0.05){ rp[o]*=0.62; rp[o+1]*=0.58; rp[o+2]*=0.55; } }
     rg.putImageData(RD,0,0);
     g.setTransform(1,0,0,1,0,0);
@@ -57902,7 +58023,7 @@
       g.strokeStyle="#8a7767"; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_); g.lineTo(p1[0],p1[1]-Hh_); g.stroke();
       g.strokeStyle="rgba(10,4,4,.9)"; g.lineWidth=1; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.stroke(); } }
     // Geroell am Rand
-    const RR=zfHMul(404), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
+    const RR=zfHMul(404+SV), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
     for(let i=0;i<2400;i++){
       const s=RR()*w.len, sgn=RR()<0.5?-1:1, off=zfHHalbBreite(s)+0.12+Math.pow(RR(),2.2)*2.4, p=w.stelle(s,sgn*off);
       if(p.gx<1||p.gy<1||p.gx>WB-1||p.gy>HB-1)continue; if(zfHSamp(D,D.gk,p.gx,p.gy)>0.05||zfHSamp(D,D.lk,p.gx,p.gy)>0.05)continue;
@@ -57915,8 +58036,8 @@
     const da=ga.createImageData(AW,AH), db=gb.createImageData(AW,AH);
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4, r=ap[o], gr=ap[o+1], b=ap[o+2];
       if(ap[o+3]<200||r<175||r-b<110||gr<38||gr>205||b>110)continue;
-      if(zfHRausch(x,y,46,71)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
-      if(zfHRausch(x,y,46,72)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
+      if(zfHRausch(x,y,46,71+SV)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
+      if(zfHRausch(x,y,46,72+SV)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
     ga.putImageData(da,0,0); gb.putImageData(db,0,0);
     return {atl,GA,GB};
   }
@@ -67441,6 +67562,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
+    zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
+    zfStreckeProbe:()=>zfIsoStreckeProbe(),
+    zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,

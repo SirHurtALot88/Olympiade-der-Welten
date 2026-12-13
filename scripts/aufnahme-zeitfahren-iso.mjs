@@ -18,7 +18,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [aus, praefix] = args.filter((a) => !a.startsWith("--"));
 const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
 const ZEITEN = flag("zeiten", "1,10,30").split(",").map(Number);
-const WELT = flag("welt", null), VIDEO = flag("video", null);   // --welt=hoellenschlund erzwingt die Welt (QA-Schalter), --video=<ordner> nimmt ein webm auf
+const WELT = flag("welt", null), VIDEO = flag("video", null), STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest> erzwingt die Strecke der Hoellenschlund-Welt (13.12.); --welt=hoellenschlund erzwingt die Welt (QA-Schalter), --video=<ordner> nimmt ein webm auf
 const NUR_CANVAS = flag("canvas", null) !== null;   // --canvas: nur die Arena-Leinwand aufnehmen (Detailpruefung)
 const ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
 mkdirSync(aus, { recursive: true });
@@ -45,6 +45,7 @@ try {
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
   await seite.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   if (WELT) await seite.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
+  if (STRECKE) await seite.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   await seite.evaluate(() => document.getElementById("play").click());
   await warteAufAnpfiff(seite);
   await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
