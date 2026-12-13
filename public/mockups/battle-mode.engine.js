@@ -66201,14 +66201,16 @@
   // GATE: nur mit `zfKoAn` (Stempel `seasonState.bahnKontakt` = "neu" ueber `formatByDisciplineId.bahnKontakt`, oder Messhebel
   // `bahnKontakt("neu")`). Ohne Gate ist jede Zeile unten wirkungslos und kein rr() faellt an: Wertung bit-gleich zu vorher. Zustand der
   // Laeufer nur in WeakMaps (zfKoU, zfKoAttr), nie am Laeufer-Objekt (rennFertig wird hash-serialisiert).
-  // GEWICHTE: nicht die Matrix, sondern eigene Rezepte (Override-Weg wie spiel-eignung-overrides.ts): Power und Torment je hoechstens 8 von 100,
-  // der Rest Dexterity/Awareness/Intelligence (Kontakt ist Linie und Blick, nicht Kraft).
+  // GEWICHTE: nicht die Matrix, sondern eigene Rezepte (Override-Weg wie spiel-eignung-overrides.ts). Lesart: die Matrix gibt dem Zeitfahren
+  // Power 5 + Torment 3 = 8 von 100 (zusammen); die Kontakt-Rezepte nutzen Power und Torment ZUSAMMEN hoechstens 8 je Rezept (Summe <= 8, kein
+  // Rezept ueber der Matrix-Summe), der Rest Dexterity/Awareness/Intelligence (Kontakt ist Linie und Blick, nicht Kraft). Den hoechsten Kraftanteil
+  // hat STOSS (Power 4 + Torment 4 = 8), alle anderen liegen darunter.
   const ZF_KO=Object.freeze({weltM:164, naeheM:4, hilfeM:16, bruecke:Object.freeze([0.4837,0.5423]), pause:6, supportAnteil:0.35,
     sturzAnzS:2.5, stossNeigung:1.5, kehreFaktor:0.8, bruckeNaeheM:8});
   const ZF_KO_REZEPT=Object.freeze({
     LUECKE:Object.freeze({dexterity:40,awareness:34,intelligence:20,power:3,torment:3}),
     TUER:Object.freeze({awareness:40,dexterity:30,intelligence:22,power:4,torment:4}),
-    STOSS:Object.freeze({dexterity:30,awareness:24,intelligence:20,speed:10,power:8,torment:8}),
+    STOSS:Object.freeze({dexterity:30,awareness:24,intelligence:20,speed:10,power:4,torment:4}),
     HALT:Object.freeze({dexterity:36,awareness:30,intelligence:14,stamina:12,power:8}),
     HILFE:Object.freeze({intelligence:36,awareness:30,dexterity:20,stamina:10,power:4})
   });
@@ -66413,8 +66415,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           else if(begonnen){ einstieg=+b.pos.toFixed(5); ende=g; break; }
         }
         const hz=h?zfKoU.get(h):null;
+        // Support-Punkte in der Wertung: gleiche feste Zielzeiten fuer alle, dann bahnRangliste() mit und ohne Kontakt-Gate; die Differenz
+        // beim Helfer ist genau zfKontaktSupportPunkte (dieselbe Funktion fuer Anzeige und Buchung). Schreibt nur in die gesicherte Probe-Welt.
+        let supRangliste=0;
+        if(h){
+          LAEUFER.forEach((u,i)=>{ u.fertig=(u.startT||0)+60+i; });
+          const mit=bahnRangliste().punkte.get(h.id); zfKoAn=false;
+          const ohneG=bahnRangliste().punkte.get(h.id); zfKoAn=true;
+          supRangliste=+(mit-ohneG).toFixed(4);
+        }
         return {modus, pos0, begonnen, posMin:Math.min(...zeile), posMax:Math.max(...zeile), schritte:zeile.length, einstieg, brueckenkopf:ZF_KO.bruecke[0],
-          art:zb.art, stand:zfKontaktStand(), helferSupSim:hz?+hz.supSim.toFixed(4):0, dauerSim:+zb.dauer.toFixed(4)};
+          art:zb.art, stand:zfKontaktStand(), helferSupSim:hz?+hz.supSim.toFixed(4):0, dauerSim:+zb.dauer.toFixed(4), dehnung:zfKoDS(), supRangliste};
       } finally { stumm=false; ZF_KO_TEST=null; ZF_KO_EXPLIZIT=vorher; M.zurueck(gesichert); }
     },
     // ZEITFAHREN-SEITENANSICHT (Task #155): ohne Argument nur die Abfrage, ob sie gerade gezeichnet

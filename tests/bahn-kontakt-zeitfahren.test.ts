@@ -18,7 +18,7 @@ import { bahnKontaktAktivFuer, stempleBahnKontakt } from "@/lib/resolve/bahn-kon
  */
 type Probe = {
   modus: string; pos0: number; begonnen: boolean; posMin: number; posMax: number; schritte: number; einstieg: number | null; brueckenkopf: number;
-  dauerSim: number; helferSupSim: number; stand: { rausschub: number; stuerze: number; hilfen: number };
+  dauerSim: number; helferSupSim: number; dehnung: number; supRangliste: number; stand: { rausschub: number; stuerze: number; hilfen: number };
 };
 type Arena = {
   bahnKontakt: (r: unknown) => unknown;
@@ -98,7 +98,8 @@ describe("bahn-kontakt im Zeitfahren", () => {
     expect(r.stand.stuerze).toBeGreaterThan(0);
     expect(r.einstieg).not.toBeNull();
     expect(Math.abs(r.einstieg! - r.brueckenkopf)).toBeLessThan(0.004);
-    expect(r.dauerSim * 4.38).toBeCloseTo(2.5, 1);
+    expect(r.dehnung).toBeGreaterThan(1);
+    expect(r.dauerSim * r.dehnung).toBeCloseTo(2.5, 1);
   });
 
   it("Support: Hilfe kuerzt die Sperre und schreibt dem Helfer Zeitgewinn gut", async () => {
@@ -109,5 +110,8 @@ describe("bahn-kontakt im Zeitfahren", () => {
     expect(mit.schritte).toBeLessThan(ohne.schritte);
     expect(mit.helferSupSim).toBeGreaterThan(0);
     expect(ohne.helferSupSim).toBe(0);
+    // Die Gutschrift kommt in der Wertung an: bahnRangliste() gibt dem Helfer mit Kontakt mehr Punkte als ohne, ohne Hilfe aendert sich nichts.
+    expect(mit.supRangliste).toBeGreaterThan(0);
+    expect(ohne.supRangliste).toBe(0);
   });
 });

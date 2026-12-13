@@ -418,13 +418,14 @@
 /* EINE MELDUNG ZUR ZEIT: das Banner des Motors ("ENTSCHIEDEN", "BREAK!" ...) steht im HUD-Modus mittig am OBEREN RAND der
    Leinwand, ueber der Kopfzeile der Leinwand (Tennis "Duell 2 von 5 · Ballwechsel ...", Zeitfahren "NÄCHSTER ...") -- seit 29.11.
    nicht mehr ueber der Leinwand: die steht jetzt ueber die volle Breite direkt unter dem (hoeheren) Stand, dort laege es auf dem
-   Wertungsband. Einzeilig; solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt es. */
+   Wertungsband. Einzeilig; solange der eigene Einblender (On Fire / Laeuft nicht) steht, rutscht es darunter (eigene Plaetze, nie uebereinander:
+   Support-/Rausgetackelt-Ansage und On-Fire-Banner stehen zusammen im Bild, keins verschluckt das andere; Aufnahme h4b-support-banner). */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout{
   top:calc(.6*var(--r))!important;bottom:auto;max-width:calc(64*var(--r))!important;width:max-content;z-index:41;
   padding:calc(.3*var(--r)) calc(1.2*var(--r));font-size:calc(.95*var(--r));background:rgba(8,11,17,.92)}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cotitel{font-size:calc(1.5*var(--r))}
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.bbugcallout .cosatz{font-size:calc(.9*var(--r))}
-.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-einb] #p2 .arenaraum>.bbugcallout{visibility:hidden}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-einb] #p2 .arenaraum>.bbugcallout{top:calc(5.6*var(--r))!important}
 /* Endstand: das Sieger-Band steht am oberen Rand der Leinwand (wie das Banner), nicht mitten auf den Figuren im Ziel. */
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"] #p2 .arenaraum>.endstand{
   inset:calc(.6*var(--r)) 0 auto 0;padding:0!important;overflow:visible;justify-content:flex-end;align-items:center}
