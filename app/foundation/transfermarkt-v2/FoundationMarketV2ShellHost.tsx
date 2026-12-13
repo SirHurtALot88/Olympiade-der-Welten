@@ -1,5 +1,6 @@
 "use client";
 
+import { scoutAuftragFundIds } from "@/lib/scouting/scout-auftraege-ansicht";
 import dynamic from "next/dynamic";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -190,6 +191,8 @@ export default function FoundationMarketV2ShellHost({
   });
 
   // Das aktive Team des Managers, nie das erste menschliche (Mehrspieler). Nur lesen und rechnen, kein Schreiben.
+  // Marke „Fund“ (Scouting-Aufträge): nur die Funde des aktiven Teams, nie die eines anderen.
+  const scoutAuftragFundIdsFuerMarkt = useMemo(() => scoutAuftragFundIds(gameState, activeManagerTeamId), [gameState, activeManagerTeamId]);
   const geld = useMemo(() => (activeManagerTeamId ? baueGeldFreigabe(gameState, activeManagerTeamId) : null), [gameState, activeManagerTeamId]);
 
   const leagueTeamIds = useMemo(() => {
@@ -283,6 +286,7 @@ export default function FoundationMarketV2ShellHost({
           removeTransferWishlistEntry(playerId);
         },
         scoutingWatchPlayerIds: transferMarketScoutingWatchPlayerIds,
+        scoutingAuftragFundIds: scoutAuftragFundIdsFuerMarkt,
         scoutingIntelByPlayerId: transferMarketScoutingIntelByPlayerId,
         scoutingActiveWishlistPlayerIds: transferMarketActiveWishlistPlayerIds,
         scoutingCompletedWishlistPlayerIds: transferMarketCompletedWishlistPlayerIds,
