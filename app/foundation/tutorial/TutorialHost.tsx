@@ -170,10 +170,19 @@ export default function TutorialHost(props: TutorialHostProps) {
   const modalOffen = alleModale.some((e) => !zielKennungen.has(e.getAttribute("data-testid") ?? ""));
   const startFensterFaellig = bereit && !readOnly && !fremdesFensterOffen && stand.ersteSaison === "offen" && istFrischerAnfang(gameState);
   useEffect(() => {
-    if (startFensterFaellig && !startFensterGesehenRef.current && fenster == null) {
-      startFensterGesehenRef.current = true;
-      setFenster("start");
-    }
+    if (!startFensterFaellig || startFensterGesehenRef.current || fenster != null) return undefined;
+    // Saison-Info und Kader-Wahl haengen sich erst nach dem ersten Zeichnen ein: erst zeigen, wenn zweimal hintereinander kein fremdes Fenster offen ist.
+    let frei = 0;
+    const id = window.setInterval(() => {
+      const offen = document.querySelector('[role="dialog"][aria-modal="true"], [data-testid="season-briefing-backdrop"]');
+      frei = offen ? 0 : frei + 1;
+      if (frei >= 3) {
+        window.clearInterval(id);
+        startFensterGesehenRef.current = true;
+        setFenster("start");
+      }
+    }, 600);
+    return () => window.clearInterval(id);
   }, [startFensterFaellig, fenster]);
 
   const umfeld: TutorialUmfeld | null = bereit && typeof document !== "undefined" ? { activeView, zielDa, gameState, teamId } : null;
@@ -441,7 +450,7 @@ export default function TutorialHost(props: TutorialHostProps) {
           )
         : null}
 
-      {fenster === "start" && typeof document !== "undefined"
+      {fenster === "start" && !fremdesFensterOffen && typeof document !== "undefined"
         ? createPortal(
             <div className="tut-wurzel">
               <div className="tut-vorhang" data-testid="tutorial-start-vorhang">
