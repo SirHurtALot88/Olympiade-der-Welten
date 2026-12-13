@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { kapitaensFormFuer } from "@/lib/morale/kapitaens-form";
 import type { ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import {
@@ -101,6 +102,8 @@ export function baueArenaWertJeSpieler(input: {
     const ausruestung = platz.form != null && gameState.ausruestung
       ? ausruestungWirkung(gameState, teamId, spielerId, disciplineId, matchdayId, { verletzt: heuteVerletzt }).eignungDelta
       : 0;
+    // Saison-Kapitaen (07.12.): dieselbe Funktion wie der Adapter (gezeigt = gebucht).
+    const saisonKapitaen = platz.form != null ? kapitaensFormFuer(gameState, teamId, matchdayId, disciplineId, eintrag.disciplineSide as "d1" | "d2", spielerId) : 0;
     ergebnis.set(
       spielerId,
       rechneArenaWert({
@@ -108,8 +111,9 @@ export function baueArenaWertJeSpieler(input: {
         basis,
         formMoral: signal,
         heuteVerletzt,
-        formkarte: platz.form != null ? platz.form - kapitaen - ausruestung : 0,
+        formkarte: platz.form != null ? platz.form - kapitaen - ausruestung - saisonKapitaen : 0,
         ausruestung,
+        saisonKapitaen,
         kapitaen,
         kapitaenHalbiert: heuteVerletzt && kapitaenVerletzungHalbiert(gameState),
         mutatorTreffer: arenaMutatorTreffer(spieler, input.mutatoren),

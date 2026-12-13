@@ -454,7 +454,7 @@ export function useFoundationPageState({
   const [selectedMatchdaySummaryId, setSelectedMatchdaySummaryId] = useState<string | null>(null);
   const [teamSettingsSearch, setTeamSettingsSearch] = useState<string>("");
   const [showTeamDisciplines, setShowTeamDisciplines] = useState<boolean>(false);
-  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "liga">("roster");
+  const [selectedTeamDetailTab, setSelectedTeamDetailTab] = useState<"roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga">("roster");
   const [seasonV2HydrationPhase, setSeasonV2HydrationPhase] = useState<"shell" | "full">("shell");
   const [showTeamContractPreviewRows, setShowTeamContractPreviewRows] = useState<boolean>(false);
   const [teamRosterFocusMode, setTeamRosterFocusMode] = useState<TeamRosterFocusMode>("default");

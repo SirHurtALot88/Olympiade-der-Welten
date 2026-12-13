@@ -40,6 +40,7 @@ export const DELEGATION_BEREICHE: readonly DelegationBereich[] = [
   "sponsor",
   "ausruestung",
   "vorstand",
+  "kapitaen",
 ];
 
 export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
@@ -51,6 +52,7 @@ export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
   sponsor: "Sponsorwahl",
   ausruestung: "Ausrüstung (Truhen, Lager und Ausrüsten)",
   vorstand: "Budget-Gespräch mit dem Vorstand",
+  kapitaen: "Kapitän und Vize (Kabine)",
 };
 
 export const DELEGATION_STUFE_LABEL: Record<DelegationStufe, string> = {
@@ -75,6 +77,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     sponsor: "selbst",
     ausruestung: "selbst",
     vorstand: "selbst",
+    kapitaen: "selbst",
   },
   halbautomatik: {
     einsatzliste: "ki",
@@ -86,6 +89,8 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     ausruestung: "ki",
     // Chris-Entscheid 23.11. (PM, Frage 3): Ramona kauft selbst, soll aber nicht mit dem Vorstand verhandeln muessen.
     vorstand: "ki",
+    // KAPITAENS-PROFIL (07.12.): Halbautomatik = der Vorschlag ist vorgewaehlt und wird am ersten Spieltag ernannt, wenn niemand bestaetigt.
+    kapitaen: "ki",
   },
   voll_ki: {
     einsatzliste: "ki",
@@ -96,6 +101,7 @@ export const DELEGATION_STUFEN: Record<DelegationStufe, Record<DelegationBereich
     sponsor: "ki",
     ausruestung: "ki",
     vorstand: "ki",
+    kapitaen: "ki",
   },
 };
 

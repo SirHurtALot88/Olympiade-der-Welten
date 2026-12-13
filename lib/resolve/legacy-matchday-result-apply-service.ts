@@ -4,6 +4,7 @@ import { stempleHockeyTorwart } from "@/lib/resolve/hockey-torwart";
 import { stempleRuhmRegel } from "@/lib/resolve/ruhm-regel";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
+import { bucheKapitaensSpieltag } from "@/lib/morale/kapitaens-bilanz";
 import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { schliesseBauzeitAb } from "@/lib/facilities/facility-bauzeit";
@@ -978,16 +979,23 @@ export class LegacyMatchdayResultApplyService {
     // (nur `gameState.ausruestung`); ohne aktive Regel (Manager-Modus, Schalter aus) bleibt der Spielstand dieselbe Referenz.
     // Transfer-Bilanz (07.12.): nach Spieltag 10 (Halbzeit) und 20 (Ende), sobald der Spieltag komplett gewertet ist, fuer alle Teams; rein Ablage im Spielstand.
     // BAUZEIT (07.12.): Gebaeude-Bauten, deren Zeit mit diesem Spieltag ablaeuft, werden fertig (nur bei komplett gewertetem Spieltag, sonst No-Op).
-    const nextGameState = schliesseBauzeitAb(
-      bucheTransferBilanzNachSpieltag(
-        bucheAusruestungNachSpieltag(
-          bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
-          matchdayResultId,
+    // Kapitaens-Profil (07.12.): Kapitaens-Datensaetze nachfuehren (Vorschlag wird ernannt, frischer Profil-Schnappschuss) und die Bilanz dieser
+    // Seiten fuer Teams von Menschen ablegen, gerechnet auf dem Stand VOR dem Buchen (der Stand der Arena). Regel "alt": dieselbe Referenz.
+    const nextGameState = bucheKapitaensSpieltag(
+      save.gameState,
+      schliesseBauzeitAb(
+        bucheTransferBilanzNachSpieltag(
+          bucheAusruestungNachSpieltag(
+            bucheSiegpraemien(nextGameStateOhnePraemien, matchdayResultId, neuGeschriebeneSeiten),
+            matchdayResultId,
+          ),
+          params.matchdayId,
+          now,
         ),
-        params.matchdayId,
         now,
       ),
-      now,
+      params.matchdayId,
+      neuGeschriebeneSeiten as Array<"d1" | "d2">,
     );
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu

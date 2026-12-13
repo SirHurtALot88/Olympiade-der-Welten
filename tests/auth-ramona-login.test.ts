@@ -110,6 +110,8 @@ describe("Team-Zuordnung mit drei Menschen", () => {
       ausruestung: "ki",
       // Budget-Gespraech 23.11.: eigener Bereich „Vorstand“, bei Halbautomatik verhandelt die KI.
       vorstand: "ki",
+      // Kapitaen neu (07.12.): Bereich „Kapitän und Vize“, bei Halbautomatik waehlt die KI den Vorschlag.
+      kapitaen: "ki",
     });
     expect(resolveTeamDelegation(settings[chris]).stufe).toBe("voll_selbst");
     expect(resolveTeamDelegation(settings[franky]).stufe).toBe("voll_selbst");
