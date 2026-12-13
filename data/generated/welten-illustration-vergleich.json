@@ -1,0 +1,103 @@
+{
+ "hoelle_szene_flux": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "isometric 3/4 view diorama of a hellish volcanic crater race course: a winding cracked basalt path curving through the middle, rivers of glowing lava beside it, jagged black rock cliffs rising at the back, a giant horned demon skull gate as landmark at the far end, bone piles and rusty chains and burning braziers along the path, red-orange lava glow and floating embers, dark smoky red background, beautifully hand painted pixel art game background, rich ground detail with mottled dirt, cracks, tiny debris and scattered small props, soft dithered shading, no visible tile grid, no text, no letters, slightly cute chibi proportions but dark and grimy",
+  "saat": 4100,
+  "zweck": "Hoelle Szene, Versuch 1 pixflux isometric 400x300",
+  "gen": [
+   400,
+   300
+  ],
+  "body": {
+   "image_size": {
+    "width": 400,
+    "height": 300
+   },
+   "seed": 4100,
+   "outline": "single color black outline",
+   "shading": "detailed shading",
+   "detail": "highly detailed",
+   "no_background": false,
+   "isometric": true
+  },
+  "datum": "2026-12-13T00:37:10Z",
+  "gen_vorher": 2540.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2539.046,
+  "dateien": [
+   "hoelle_szene_flux.png"
+  ],
+  "groesse": [
+   400,
+   300
+  ]
+ },
+ "hoelle_szene_pixen@v1": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic crater race course seen in isometric 3/4 view: a winding cracked basalt path through ash-black ground with glowing lava veins, rivers and pools of lava, jagged black cliffs and rock spires at the back, a giant horned demon skull gate landmark, bone piles, rusty chains, burning braziers, red-orange lava glow and drifting embers, depth with foreground rocks, midground path and distant smoking volcano, beautifully hand painted pixel art game background, rich ground detail with mottled dirt, cracks, tiny debris and scattered small props, soft dithered shading, no visible tile grid, no text, no letters, slightly cute chibi proportions but dark and grimy",
+  "saat": 4101,
+  "zweck": "Hoelle Szene, Versuch 2 pixen 512x384",
+  "gen": [
+   512,
+   384
+  ],
+  "body": {
+   "image_size": {
+    "width": 512,
+    "height": 384
+   },
+   "seed": 4101,
+   "outline": "single color black outline",
+   "shading": "detailed shading",
+   "detail": "highly detailed",
+   "no_background": false,
+   "view": "high top-down"
+  },
+  "datum": "2026-12-13T00:37:40Z",
+  "gen_vorher": 2539.046,
+  "status": "FEHLER: HTTP 422 /create-image-pixen: {\"detail\":[{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"shading\"],\"msg\":\"Extra inputs are not permitted\",\"input\":\"detailed shading\"}]}",
+  "gen_nachher": 2539.046
+ },
+ "hoelle_szene_pixen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic crater race course seen in isometric 3/4 view: a winding cracked basalt path through ash-black ground with glowing lava veins, rivers and pools of lava, jagged black cliffs and rock spires at the back, a giant horned demon skull gate landmark, bone piles, rusty chains, burning braziers, red-orange lava glow and drifting embers, depth with foreground rocks, midground path and distant smoking volcano, beautifully hand painted pixel art game background, rich ground detail with mottled dirt, cracks, tiny debris and scattered small props, soft dithered shading, no visible tile grid, no text, no letters, slightly cute chibi proportions but dark and grimy",
+  "saat": 4101,
+  "zweck": "Hoelle Szene, Versuch 2 pixen 512x384",
+  "gen": [
+   512,
+   384
+  ],
+  "body": {
+   "image_size": {
+    "width": 512,
+    "height": 384
+   },
+   "seed": 4101,
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "no_background": false,
+   "view": "high top-down"
+  },
+  "datum": "2026-12-13T00:37:51Z",
+  "gen_vorher": 2539.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2538.046,
+  "dateien": [
+   "hoelle_szene_pixen.png"
+  ],
+  "groesse": [
+   512,
+   384
+  ]
+ }
+}
