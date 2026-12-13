@@ -11,7 +11,7 @@ import {
 } from "@/lib/foundation/team-control-settings";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { authorizeServerRoomWrite, authorizeTeamDelegationHostFallback } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     }
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
-    const writeAuth = authorizeServerRoomWrite({
+    const writeContext = {
       roomCode: body.roomCode,
       participantId: body.participantId,
       seatToken: body.seatToken,
@@ -100,12 +100,24 @@ export async function POST(request: Request) {
       saveId,
       // Bewusst ohne `teamId`: die Aktion steht in `HOST_LEVEL_ACTIONS` und wird gegen die Rolle
       // autorisiert, nicht gegen den Besitz eines einzelnen Teams.
-      action: "team_ownership_update",
+      action: "team_ownership_update" as const,
       source,
       dryRun: false,
       activeManagerTeamId: body.activeManagerTeamId,
       activeOwnerId,
-    });
+    };
+    // O41 (13.12.): ohne Raum war "host-level" fuer jede Sitzung offen. Jetzt dieselbe Host-Regel wie
+    // bei der Delegation (`authorizeTeamDelegationHostFallback`): im Raum der Raum-Host, ohne Raum der
+    // Standard-Besitzer (Einzelspieler ohne Login) oder der Ersteller des Spielstands (`saves.created_by`).
+    const rohAuth = authorizeServerRoomWrite(writeContext);
+    const writeAuth = rohAuth.allowed
+      ? authorizeTeamDelegationHostFallback(writeContext, {
+          allowed: false,
+          status: 403,
+          reason: "ownership_save_host_only",
+          warnings: rohAuth.warnings,
+        })
+      : rohAuth;
     if (!writeAuth.allowed) {
       return NextResponse.json({ success: false, error: writeAuth.reason }, { status: writeAuth.status });
     }
