@@ -260,6 +260,7 @@
   const bkLoop={publikum:null};
   function bkLoopLautstaerkeAnwenden(){
     if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16);
+    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
   }
   function bkLoopStart(){
     if(!bkLoop.publikum){

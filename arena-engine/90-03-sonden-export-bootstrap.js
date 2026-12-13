@@ -334,6 +334,9 @@
     anpfiffStatus:()=>({laeuft:running, countdown:!!anpfiffLauf, angepfiffen:anpfiffErfolgt,
       ticks:ticksSeitReset, done, stinger:stingerBisWand>0, stingerZahl, text:anpfiffLauf?(document.getElementById("anpfiffText")||{}).textContent||"":null}),
     anpfiffRitual:(d)=>{ const r=anpfiffRitualVon(d||disc); return r?JSON.parse(JSON.stringify(r)):null; },
+    // KOMMENTAR-ABSPIELER (70-02): reine Ablesung bzw. Schalter (localStorage "kommentarAn"); aendert nie das Spiel.
+    kommentarProbe:()=>kommentarProbe(),
+    kommentarSchalten:(an)=>kommentarSchalten(an),
     tempoStatus:()=>({speed, wirksam:wirksamesTempo(), finaleAktiv, finaleAbgewaehlt, finaleEchtzeitAn,
       drosselt:finaleDrosseltJetzt(), anzeige:(document.getElementById("spd")||{}).textContent||""}),
     // finaleProbe(z): reine Bedingung fuer einen gegebenen Zustand (Felder wie
