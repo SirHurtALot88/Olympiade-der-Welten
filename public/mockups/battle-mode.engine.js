@@ -56219,7 +56219,24 @@
   function zfIsoZiel(gx,gy,h){ const a=KERN_ANSICHTEN.raute; return [a.a*gx+a.c*gy, a.b*gx+a.d*gy-0.5*h]; }
   // Fussposition eines Laeufers in der Welt
   function zfIsoFuss(u,platz){
-    const w=zfIsoWelt(), n=BAHNEN_N(), quer=((u.bahnZ+0.5)/n-0.5)*1.9;
+    const w=zfIsoWelt(), n=BAHNEN_N();
+    let quer=((u.bahnZ+0.5)/n-0.5)*1.9;
+    if(w.gemalt){
+      // H2-Nachbesserung 2 (13.12.): Querversatz, Warteschlange und Auslauf bleiben auf dem gezeichneten Pflaster (nur Anzeige, u.pos bleibt).
+      // Die Strasse ist je Bogenlaenge unterschiedlich breit (zfHHalbBreite); davon gehen Randstein und Fussbreite (0,7 m) ab. Wartende stehen
+      // auf der Strecke vor dem Start (der Weg beginnt EXT = 6 m davor), Eingelaufene hinter dem Ziel (ebenso EXT), beide folgen der Kurve.
+      const rand=(s)=>Math.max(0.3,zfHHalbBreite(s)-0.7);
+      if(u.fertig==null&&(u.startT||0)>rennT){
+        const k=zfWarteIndex(u), r=Math.floor(Math.min(k,ZF_RAMPE_SICHT+2)/2), s=w.EXT-(1.4+r*0.8), q=(k%2)?0.8:-0.8, a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q)));
+        return {gx:a.gx,gy:a.gy,h:a.h};
+      }
+      if(platz>=0){
+        const s=w.EXT+w.L+Math.min(w.EXT-0.8,1.8+Math.floor(platz/6)*1.0), q=((platz%6)-2.5)*0.9, a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q))), e=w.wp(1,0);
+        return {gx:a.gx,gy:a.gy,h:e.h};
+      }
+      const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp), a=w.wp(u.pos,Math.max(-m,Math.min(m,quer)));
+      return {gx:a.gx,gy:a.gy,h:a.h};
+    }
     if(u.fertig==null&&(u.startT||0)>rennT){
       const k=zfWarteIndex(u), a=w.wp(0,0);
       const hinten=1.4+Math.min(k,ZF_RAMPE_SICHT+2)*0.85, q=((k%2)?0.45:-0.45);
@@ -56231,6 +56248,22 @@
     }
     const a=w.wp(u.pos,quer);
     return {gx:a.gx,gy:a.gy,h:a.h};
+  }
+  // H2-Nachbesserung 2: Pruefsonde. Je Laeufer die Randlage des angezeigten Fusses: dd = Abstand zum gezeichneten Wegrand in Metern (negativ = auf dem
+  // Pflaster; D.dd ist der Abstand zur Mittellinie minus halbe Strassenbreite), hAbw = Abweichung der Fusshoehe von der Pflasterhoehe an der naechsten
+  // Wegstelle (Bruecke: Fuss auf Deckhoehe, nicht darunter), schlucht = Fuss steht ueber der Schlucht (gk > 0.5, also auf der Bruecke).
+  function zfIsoFussProbe(){
+    const w=zfIsoWelt(); if(!w.gemalt)return {gemalt:false,laeufer:[]};
+    const D=w.D, aus=[];
+    for(const u of LAEUFER){
+      const platz=rennFertig.indexOf(u), f=zfIsoFuss(u,platz), st=u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf");
+      const nb=w.nahe(f.gx,f.gy), k=nb[0], gk=zfHSamp(D,D.gk,f.gx,f.gy);
+      // Wegenden: hinter dem ersten bzw. letzten Mittelpunkt gibt es kein Pflaster mehr; die Strecke dahinter zaehlt als Ueberstand
+      const k2=Math.min(w.n-2,k), tx=w.rx[k2+1]-w.rx[k2], ty=w.ry[k2+1]-w.ry[k2], tl=Math.hypot(tx,ty)||1, tt=((f.gx-w.rx[k])*tx+(f.gy-w.ry[k])*ty)/tl;
+      const ueber=(k===0&&tt<0)?-tt:((k===w.n-1&&tt>0)?tt:-1e9), dd=Math.max(zfHSamp(D,D.dd,f.gx,f.gy),ueber);
+      aus.push({id:u.id,st,gx:f.gx,gy:f.gy,dd,abstand:nb[1],hAbw:f.h-w.rh[k],schlucht:gk>0.5,pos:u.pos});
+    }
+    return {gemalt:true,laeufer:aus};
   }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
@@ -66150,6 +66183,7 @@
       kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
+    zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
