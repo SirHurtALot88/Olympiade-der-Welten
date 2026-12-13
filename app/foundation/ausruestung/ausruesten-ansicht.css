@@ -191,3 +191,14 @@
 .rr.ausr2-einsatz .ausr2-rz.ausr2-kopf{display:block}
 .rr.ausr2-einsatz{flex:none;display:block;font-size:calc(1.4 * var(--u))}
 .rr.ausr2-einsatz .ausr2-rz span{white-space:normal;text-overflow:clip}
+
+/* Ziehen und Ablegen (O20, 13.12.) */
+.rr .ausr2-lz.ausr2-ziehbar{cursor:grab}
+.rr .ausr2-lz.ausr2-zieht{opacity:.45}
+.rr .ausr2-slot.ausr2-dropbereit{border:1px dashed var(--gold);}
+.rr .ausr2-slot.ausr2-drop-ok,.rr .ausr2-tz.ausr2-drop-ok{border:1px solid var(--gut);box-shadow:0 0 0 2px color-mix(in srgb,var(--gut) 55%,transparent),0 0 calc(2 * var(--u)) color-mix(in srgb,var(--gut) 40%,transparent);background:color-mix(in srgb,var(--gut) 12%,var(--flaeche-2))}
+.rr .ausr2-slot.ausr2-drop-nein{border:1px solid var(--warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 12%,var(--flaeche-2));cursor:not-allowed}
+.rr .ausr2-drophinweis{font:600 calc(1.35 * var(--u))/1.25 var(--zahl);letter-spacing:.04em;color:var(--creme)}
+.rr .ausr2-drop-ok .ausr2-drophinweis{color:var(--gut)}
+.rr .ausr2-drop-nein .ausr2-drophinweis{color:var(--warn)}
+.rr .ausr2-blaettern{display:inline-flex;gap:calc(.4 * var(--u))}
