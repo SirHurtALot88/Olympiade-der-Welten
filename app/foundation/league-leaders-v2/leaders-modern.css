@@ -198,9 +198,9 @@
 .ld-ppz b { text-align: right; font-size: 1.12em; }
 .ld-best { display: flex; align-items: center; gap: 0.3em; justify-content: flex-end; white-space: nowrap; }
 .ld-best .ld-dzi { width: 1.25em; height: 1.25em; }
-.ld-tt .ld-th, .ld-tt .ld-tz { grid-template-columns: 2.8em minmax(8.5em, 1.4fr) 3.2em 4.4em 3em minmax(6em, 0.9fr) 2.4em minmax(8.5em, 1.1fr) 6em repeat(4, 2.3em); gap: 0.45em; }
+.ld-tt .ld-th, .ld-tt .ld-tz { grid-template-columns: 2.8em minmax(8.5em, 1.4fr) 3.2em 6.2em 3em minmax(6em, 0.9fr) 2.4em minmax(8.5em, 1.1fr) 6em repeat(4, 2.3em); gap: 0.45em; }
 .ld-tt .ld-tz, .ld-mt .ld-tz { flex: 1 1 0; }
-.ld-sun { white-space: nowrap; } .ld-sun i { font-style: normal; }
+.ld-sun { white-space: nowrap; } .ld-sun i { font-style: normal; } .ld-sun i.drei { font-weight: 800; }
 .ld-meds { display: flex; gap: 0.3em; justify-content: flex-end; align-items: center; }
 .ld-meds > span { display: inline-flex; align-items: center; gap: 0.15em; font-weight: 700; }
 .ld-meds .ld-med { font-size: 0.62em; }

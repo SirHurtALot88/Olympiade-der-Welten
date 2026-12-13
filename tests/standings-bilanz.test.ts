@@ -8,7 +8,7 @@
  * (a) `summiereSaisonBilanz`: 2/1/0 ALLER gewerteten Zeilen (Duell UND Vierer-Pod) -> S/U/N, Pods
  *     zusaetzlich nach Platz gezaehlt (`podPlaetze`, fuer den Hover), ungewertete Spieltage und
  *     Manager-Zeilen zaehlen nicht, Manager-Save -> `null`.
- * (b) SSR der Saisonstand-Tabelle: Spalte „S-U-N" nur mit Bilanz-Karte (Battle), sonst gar nicht.
+ * (b) SSR der Saisonstand-Tabelle: Spalte „3P-2P-U-N" nur mit Bilanz-Karte (Battle), sonst gar nicht.
  */
 import React from "react";
 import { renderToString } from "react-dom/server";
@@ -69,14 +69,18 @@ describe("(a) summiereSaisonBilanz", () => {
         zeile({ id: "5", resultId: "r2", teamId: "A", resolutionSource: "mini_dm_pod", teamPoints: 1, platz: 2 }),
         zeile({ id: "6", resultId: "r2", teamId: "B", resolutionSource: "mini_dm_pod", teamPoints: 0, platz: 4 }),
         zeile({ id: "7", resultId: "r3", teamId: "A", resolutionSource: "arena", teamPoints: 2 }),
+        // DREI PUNKTE (13.12.): ein Sieg in einer Disziplin mit 5 oder 6 Slots bucht 3 und zaehlt als 3P-Sieg
+        zeile({ id: "8", resultId: "r2", teamId: "A", resolutionSource: "arena", teamPoints: 3 }),
+        zeile({ id: "9", resultId: "r2", teamId: "B", resolutionSource: "arena", teamPoints: 0 }),
       ]),
       "season-1",
     );
-    expect(bilanz?.get("A")).toEqual({ siege: 1, unentschieden: 2, niederlagen: 0, podPlaetze: [0, 1, 0, 0] });
-    expect(bilanz?.get("B")).toEqual({ siege: 0, unentschieden: 1, niederlagen: 2, podPlaetze: [0, 0, 0, 1] });
-    expect(formatiereBilanz(bilanz!.get("A")!)).toBe("1-2-0");
+    expect(bilanz?.get("A")).toEqual({ siege: 2, siege3: 1, unentschieden: 2, niederlagen: 0, podPlaetze: [0, 1, 0, 0] });
+    expect(bilanz?.get("B")).toEqual({ siege: 0, siege3: 0, unentschieden: 1, niederlagen: 3, podPlaetze: [0, 0, 0, 1] });
+    // 3P-2P-U-N
+    expect(formatiereBilanz(bilanz!.get("A")!)).toBe("1-1-2-0");
     expect(beschreibeBilanz(bilanz!.get("A")!)).toBe(
-      "1 Siege · 2 Unentschieden · 0 Niederlagen in 3 Einsätzen — davon 1 Vierer-Pods: 0× Platz 1, 1× Platz 2, 0× Platz 3, 0× Platz 4",
+      "1 Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots) · 1 Siege mit 2 Punkten · 2 Unentschieden · 0 Niederlagen in 4 Einsätzen — davon 1 Vierer-Pods: 0× Platz 1, 1× Platz 2, 0× Platz 3, 0× Platz 4",
     );
   });
 
@@ -154,17 +158,17 @@ function render(teamBilanzByTeamId: unknown) {
 describe("(b) Saisonstand-Tabelle", () => {
   it("Manager Mode (keine Bilanz-Karte): weder Spalte noch Chip", () => {
     const html = render(null);
-    expect(html).not.toContain("S-U-N");
+    expect(html).not.toContain("3P-2P-U-N");
     expect(html).not.toContain("nl-standings-td-bilanz");
   });
 
-  it("Battle-Save: Spalte S-U-N mit 22-0-10, Team ohne Duell zeigt Strich", () => {
+  it("Battle-Save: Spalte 3P-2P-U-N mit 6-16-0-10, Team ohne Duell zeigt Strich", () => {
     const html = render(
-      new Map([["t1", { siege: 22, unentschieden: 0, niederlagen: 10, podPlaetze: [5, 3, 0, 0] }]]),
+      new Map([["t1", { siege: 22, siege3: 6, unentschieden: 0, niederlagen: 10, podPlaetze: [5, 3, 0, 0] }]]),
     );
-    expect(html).toContain("S-U-N");
+    expect(html).toContain("3P-2P-U-N");
     expect(html).toContain("nl-standings-th-bilanz");
-    expect(html).toContain(">22-0-10<");
+    expect(html).toContain(">6-16-0-10<");
     expect(html).toContain("5× Platz 1");
     expect(html).toMatch(/nl-standings-td-bilanz[^>]*>—</);
   });

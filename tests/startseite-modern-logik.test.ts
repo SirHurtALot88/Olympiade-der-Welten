@@ -37,9 +37,10 @@ describe("Startseite modern: Anzeigeregeln", () => {
     expect(ampelFuerRang(0)).toBe("");
   });
 
-  it("S-U-N zählt Duelle, nicht Spiele", () => {
-    const b = { siege: 14, unentschieden: 0, niederlagen: 10 };
-    expect(sunText(b)).toBe("14-0-10");
+  it("3P-2P-U-N zählt Duelle, nicht Spiele", () => {
+    const b = { siege: 14, siege3: 4, unentschieden: 0, niederlagen: 10 };
+    expect(sunText(b)).toBe("4-10-0-10");
+    expect(sunText({ siege: 14, unentschieden: 0, niederlagen: 10 })).toBe("0-14-0-10");
     expect(duelleText(b)).toBe("24 Duelle");
     expect(duelleText({ siege: 1, unentschieden: 0, niederlagen: 0 })).toBe("1 Duell");
     expect(`${sunText(b)} · ${duelleText(b)}`).not.toMatch(/Spiel/);

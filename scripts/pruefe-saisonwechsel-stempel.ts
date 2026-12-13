@@ -91,6 +91,7 @@ import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, b
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
+import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 
 const t0 = Date.now();
@@ -218,6 +219,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
+    z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),
