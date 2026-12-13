@@ -15,7 +15,7 @@
  */
 
 import { pronomen } from "@/lib/text/pronomen";
-import { getTeamObjectivePool, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
+import { findeZielErsatz, istZielTauschbar, tauscheVorstandsZiel, zielTauschZeitfenster } from "@/lib/board/team-season-objectives-service";
 import { lieblingFuerSaison, verlaengertDieseSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type {
   GameState,
@@ -26,7 +26,7 @@ import type {
   VorstandGespraechZustand,
   VorstandZusageArt,
 } from "@/lib/data/olyDataTypes";
-import { beantrageAlleAufEineKarte, zapfeRuecklageAn } from "@/lib/finance/vorstand-budget-aktionen";
+import { ANTRAG_MIN_VERTRAUEN, beantrageAlleAufEineKarte, zapfeRuecklageAn } from "@/lib/finance/vorstand-budget-aktionen";
 import { berechneVorstandBudgetStand, lesVorstandZustand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { GESPRAECHE_JE_SAISON, lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -187,7 +187,7 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
     case "alles":
       if (!fenster) return "„Alles auf eine Karte“ geht nur im Transferfenster.";
       if (stand.alleAufEineKarte.aktiv) return "„Alles auf eine Karte“ läuft in dieser Saison bereits.";
-      if (stand.vertrauen == null || stand.vertrauen < 4) return `Unter Vertrauen 4 traut der Vorstand dem Team die Wette nicht zu (jetzt ${stand.vertrauen == null ? "—" : stand.vertrauen.toFixed(1).replace(".", ",")}).`;
+      if (stand.vertrauen == null || stand.vertrauen < ANTRAG_MIN_VERTRAUEN) return `Unter Vertrauen ${ANTRAG_MIN_VERTRAUEN} traut der Vorstand dem Team die Wette nicht zu (jetzt ${stand.vertrauen == null ? "—" : stand.vertrauen.toFixed(1).replace(".", ",")}).`;
       return null;
     case "ziel": {
       const zeitFenster = zielTauschZeitfenster(gameState);
@@ -198,10 +198,9 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
       );
       if (!ziel) return "Dieses Ziel gibt es nicht.";
       if (!istZielTauschbar(ziel)) return "Dieses Ziel ist entschieden oder gehört nicht dem Vorstand und lässt sich nicht tauschen.";
-      const alternativen = getTeamObjectivePool(gameState, teamId).filter(
-        (k) => k.objectiveId !== ziel.objectiveId && k.status !== "completed" && k.status !== "failed" && !(gameState.seasonState.teamSeasonObjectives ?? []).some((o) => o.seasonId === gameState.season.id && o.teamId === teamId && o.objectiveId === k.objectiveId),
-      );
-      if (alternativen.length === 0) return "Der Vorstand hat kein anderes Ziel zur Hand.";
+      // Dieselbe Regel wie die Wirkung (`tauscheVorstandsZiel`): gezeigt = gebucht.
+      const ersatz = findeZielErsatz(gameState, teamId, ziel);
+      if (!ersatz.neu) return "Der Vorstand hat kein anderes Ziel zur Hand, das zu den übrigen passt.";
       return null;
     }
     case "liebling": {
@@ -458,10 +457,9 @@ export function stelleGespraechAntrag(gameState: GameState, teamId: string, antr
   if (einschaetzung.urteil === "zustimmung") {
     const w = wende(schreibeGespraech(gameState, teamId, z), teamId, antrag);
     if (!w.ok) {
-      // Die Wirkfunktion hat abgelehnt (feste Regel dort): das Gespraech ist trotzdem verbraucht.
-      const z2: VorstandGespraechZustand = { ...lesVorstandGespraech(w.gameState, teamId), genutzt, offen: null };
-      const z3 = { ...z2, protokoll: [...z2.protokoll, eintrag(antrag, "ablehnung", w.meldung, einschaetzung.gewicht, einschaetzung.verlangt, runde, gueltigeZusagen)].slice(-12) };
-      return ergebnis(schreibeGespraech(w.gameState, teamId, z3), true, "abgelehnt", `Der Vorstand lehnt ab: ${w.meldung}`, "ablehnung");
+      // Die Wirkfunktion hat abgelehnt (feste Regel dort, die die Vorpruefung nicht kannte): Systemablehnung, kein Verhandlungsausgang.
+      // Der Spielstand bleibt unveraendert, das Gespraech ist NICHT verbraucht (auch ein offenes Gegenangebot bleibt).
+      return ergebnis(gameState, false, w.reason ?? "wirkung_abgelehnt", w.meldung, null);
     }
     let next = bindeZusagen(w.gameState, teamId, gueltigeZusagen);
     const z2 = lesVorstandGespraech(next, teamId);
