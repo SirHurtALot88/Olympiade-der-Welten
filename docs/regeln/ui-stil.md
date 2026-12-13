@@ -42,6 +42,8 @@ und HTTP ≥ 400. Ausgabe `seiten-waechter.md` und `.json` plus ein Bild je Ansi
 
 Weitere Schalter: `--url`, `--vps 1920x1080,...`, `--nur homeV2,teams`, `--ohne-extras`, `--ohne-reiter`, `--warte <ms>`, `--alle-bilder`, `--anhaengen` (Ergebnisse im `--out` fortschreiben), `--max-ansicht <ms>` (Zeitlimit je Ansicht, Standard 420000). Ergebnisse werden nach jeder Ansicht geschrieben.
 Hinter `/login` (Server): `SW_USER=<name> SW_PASSWORT=<pw>` (nie ins Repo). Der erste Lauf im Dev-Server dauert lang (jede Ansicht kompiliert).
+**In der CI (O29, 13.12.):** Job `seiten-waechter` in `.github/workflows/ci.yml` (eigener Job: Prod-Build, Chromium, schreibgeschütztes CI-Smoke-Abbild, 1920×1080, rund 7 Minuten Lauf plus Build). Weiche `seiten_laufen` (`scripts/ci-umfang.sh`): auf PRs nur bei berührter Oberfläche (`app/`, `components/`, `lib/foundation/`, Schrift/Bilder/Mockups, der Wächter selbst) oder Infrastruktur, auf `main` immer. **Tor nach dem Muster `lint-regeln.md`:** `--altlasten scripts/seiten-waechter-altlasten.json`; Schlüssel `art|ansicht|selektor` (ohne Fenster und Reiter). Ein Fund, der nicht in der Liste steht, macht den Job rot (Exit 3); behobene Altlasten nennt der Lauf, sie werden gestrichen (Liste darf nur schrumpfen); neu aufbauen nur mit `--altlasten-schreiben`. Fehler des Wächters selbst (Ansicht nicht prüfbar) sind nur Warnung. Bericht und Bilder als Artefakt `seiten-waechter`. Die Saison-Info-Maske (`season-briefing-backdrop`) schließt der Wächter selbst (sie fing sonst jeden Schienenklick ab).
+
 Ein Fund ist ein Hinweis, kein Urteil: Fehlalarme gegen das Bild prüfen; erster Lauf und Fundliste `docs/design/seiten-waechter-06-12.md`.
 
 ## Neuer Stil überall — Seite für Seite neu konzipieren, nicht mischen (Chris, 18.11.)

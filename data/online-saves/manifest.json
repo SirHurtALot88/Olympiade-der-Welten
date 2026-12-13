@@ -1,8 +1,24 @@
 {
   "schemaVersion": "oly-online-saves-v1",
-  "exportedAt": "2026-08-15T18:13:12.813Z",
+  "exportedAt": "2026-12-13T04:17:01.677Z",
   "activeSaveId": "new-game-1785067203149-82cbka",
   "saves": [
+    {
+      "saveId": "save-1797135397903-5wz7d6",
+      "name": "CI Gameplay Smoke Save",
+      "status": "active",
+      "file": "save-1797135397903-5wz7d6.json.gz",
+      "uncompressedBytes": 11985419,
+      "gzipBytes": 1775576
+    },
+    {
+      "saveId": "save-singleplayer-dev",
+      "name": "Singleplayer Foundation",
+      "status": "archived",
+      "file": "save-singleplayer-dev.json.gz",
+      "uncompressedBytes": 11985299,
+      "gzipBytes": 1775401
+    },
     {
       "saveId": "new-game-1785067203149-82cbka",
       "name": "UI-Check Neues Spiel",
@@ -26,14 +42,6 @@
       "file": "fresh-season-1-1785061991768.json.gz",
       "uncompressedBytes": 12053547,
       "gzipBytes": 1823930
-    },
-    {
-      "saveId": "save-singleplayer-dev",
-      "name": "Singleplayer Foundation",
-      "status": "archived",
-      "file": "save-singleplayer-dev.json.gz",
-      "uncompressedBytes": 11858162,
-      "gzipBytes": 1758565
     },
     {
       "saveId": "fresh-season-1-1784669123253",
