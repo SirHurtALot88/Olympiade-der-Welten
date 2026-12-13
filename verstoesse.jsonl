@@ -68,3 +68,5 @@
 {"typ":"erledigt","id":"v-mxl55026-v9h","t":1797123857179,"was":"Fable-Agent der alten Sitzung, Ergebnis PR #2134 gemergt; Ende nicht erfasst"}
 {"id":"v-mxl5lc7w-6d2","art":"agent-zu-lang","text":"Agent \"Kommentar-System-Konzept (Play-by-Play, Lore)\" (fable) läuft seit 120 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_017gKsVH6bcGcyADwFBWX2UF","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797124610588}
 {"typ":"erledigt","id":"v-mxl5lc7w-6d2","t":1797124897457,"was":"Fable-Agent alte Sitzung, PR #2133 gemergt"}
+{"id":"v-mxl6c5co-8m9","art":"agent-zu-lang","text":"Agent \"Recherche Soundeffekte und Fan-Gesänge\" (sonnet) läuft seit 130 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_016ckfqBDvChhkF91v1woi7k","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797125861400}
+{"typ":"erledigt","id":"v-mxl6c5co-8m9","t":1797125878228,"was":"Agent alte Sitzung, PR #2135 gemergt"}
