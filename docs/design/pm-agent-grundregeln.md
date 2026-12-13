@@ -5,6 +5,7 @@
 ## Grundregeln für diesen Auftrag (PM, 12.12.)
 
 - **Zuerst lesen:**
+  - **Arena: immer 2D-isometrisch** (Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera; `docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`): nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nichts mehr verschönern, nur echte Blocker beheben (Chris, 13.12.)
   - `CLAUDE.md` komplett.
   - `docs/regeln/arbeitsweise.md`, mit Abschnitt „Regel-Wächter“.
   - Die Fachregel zu deinem Thema (Tabelle unten in `CLAUDE.md`).

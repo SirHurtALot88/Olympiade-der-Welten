@@ -3,6 +3,8 @@
 ## Ziel
 Die Arena fühlt sich an wie eine moderne Sportübertragung (Vorbild Formel 1, dazu NBA 2K) und läuft in **allen 20 Disziplinen** im 2,5D-Look: Bodenebene, Figuren nebeneinander, gekachelte Kulissen, Kamera folgt.
 
+**Verbindlich (Chris, 13.12.):** Arena immer **2D-isometrisch** (Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera; `docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`): nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nichts mehr verschönern, nur echte Blocker beheben (Chris, 13.12.).
+
 ## Bibel-Leitplanken
 - „Arena als Sportübertragung“: keine Zufallszahlen über Köpfen; Stand, Position, Zeit und Rückstand in Tabellen und Einblendungen; man weiß immer, wo man steht.
 - Kamera: Regie-Modus (schneidet zur Action, zoomt bei Verletzung, krassem Play, knappem Ende) und freier Modus (Klick auf Spieler); Streckenleiste anklickbar. Die Führung folgt immer einer nachvollziehbaren Logik.
