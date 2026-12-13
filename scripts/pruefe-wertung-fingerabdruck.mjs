@@ -517,6 +517,18 @@ try {
         }
       }
     }
+    // ZEITFAHREN-DICHT (14.12., docs/design/zeitfahren-startabstand-14-12.md): Startabstand 2,75 s statt 3,0 s. GESAMT rechnet weiter die Motor-Vorgabe "lang"
+    // (bit-gleich); die dichte Startfolge, zusammen mit der Kontakt-Regel "neu" (so fahren neue Saisons), als `ZEITFAHREN-DICHT` AUSSERHALB von GESAMT -- sechs Zeilen.
+    const streckeDicht = [];
+    if (A.zeitfahrenStrecke) {
+      for (const [name, f] of [["spiele time-trial", (s) => A.spiele("time-trial", s)], ["spieleBahn time-trial", (s) => A.spieleBahn("time-trial", s)]]) {
+        for (const s of SAATEN) {
+          try { A.zeitfahrenStrecke("dicht"); if (A.bahnKontakt) A.bahnKontakt("neu"); streckeDicht.push([`${name}/strecke-dicht ${s}`, f(s)]); }
+          catch (e) { streckeDicht.push([`${name}/strecke-dicht ${s}`, "FEHLER " + String(e)]); }
+          finally { A.zeitfahrenStrecke(null); if (A.bahnKontakt) A.bahnKontakt(null); }
+        }
+      }
+    }
     // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT rechnet den langen Kurs (Motor-Vorgabe "lang"). Der
     // Grundkurs (Rueckweg OLY_TAKESHI_KURS=alt) als `TAKESHI-KURS-ALT` AUSSERHALB von GESAMT -- die vier Zeilen muessen die frueheren
     // GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` treffen.
@@ -672,7 +684,7 @@ try {
       });
       if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s));
     }
-    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kontaktNeu, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -727,6 +739,8 @@ try {
   if (ergebnis.miniDmFfaEinzel?.length) console.log(`MINI-DM-FFA-EINZEL ${h(ergebnis.miniDmFfaEinzel)} (${ergebnis.miniDmFfaEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.streckeDicht || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.streckeDicht?.length) console.log(`ZEITFAHREN-DICHT ${h(ergebnis.streckeDicht)} (${ergebnis.streckeDicht.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kontaktNeu || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kontaktNeu?.length) console.log(`BAHN-KONTAKT-NEU ${h(ergebnis.kontaktNeu)} (${ergebnis.kontaktNeu.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);

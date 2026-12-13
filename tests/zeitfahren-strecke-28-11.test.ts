@@ -69,7 +69,7 @@ async function oeffne(umschlag?: Record<string, unknown>) {
   return { kontext, A: kontext.fenster.__arena as Arena };
 }
 
-function battleSave(opts: { seasonId: string; gebucht: string[]; stempel?: { seasonId: string; regel: "alt" | "lang" } }) {
+function battleSave(opts: { seasonId: string; gebucht: string[]; stempel?: { seasonId: string; regel: "alt" | "lang" | "dicht" } }) {
   return {
     scenarioMeta: { gameMode: "battle" },
     season: { id: opts.seasonId, matchdayIds: ["md-1", "md-2"] },
@@ -90,8 +90,8 @@ describe("Zeitfahren-Strecke: Stempel je Saison", () => {
     if (altEnv.b === undefined) delete process.env.NEXT_PUBLIC_OLY_ZEITFAHREN_STRECKE;
   });
 
-  it("neues Spiel lang, laufende Saison faehrt die alte Strecke zu Ende, naechste Saison lang", () => {
-    expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-1", gebucht: [] }))).toBe("lang");
+  it("neues Spiel dicht, laufende Saison faehrt die alte Strecke zu Ende, naechste Saison dicht", () => {
+    expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-1", gebucht: [] }))).toBe("dicht");
     expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-2", gebucht: ["md-1", "md-2"] }))).toBe("alt");
     const gestempelt = stempleZeitfahrenStrecke(battleSave({ seasonId: "season-2", gebucht: ["md-1"] })) as {
       seasonState: { zeitfahrenStrecke: unknown };
@@ -102,7 +102,21 @@ describe("Zeitfahren-Strecke: Stempel je Saison", () => {
     expect(zeitfahrenStreckeFuer(save)).toBe("lang");
     // Saisonwechsel: ein Stempel der Vorsaison zaehlt nicht.
     const naechste = battleSave({ seasonId: "season-3", gebucht: [], stempel: { seasonId: "season-2", regel: "alt" } });
+    expect(zeitfahrenStreckeStempelNachLaden(naechste, "dicht")).toEqual({ seasonId: "season-3", regel: "dicht" });
     expect(zeitfahrenStreckeStempelNachLaden(naechste, "lang")).toEqual({ seasonId: "season-3", regel: "lang" });
+  });
+
+  it("14.12.: eine Saison mit Stempel lang bleibt lang, nur neue Saisons werden dicht; Rueckweg OLY_ZEITFAHREN_STRECKE=lang", () => {
+    const laufend = battleSave({ seasonId: "season-4", gebucht: ["md-1"], stempel: { seasonId: "season-4", regel: "lang" } });
+    expect(zeitfahrenStreckeFuer(laufend)).toBe("lang");
+    expect(stempleZeitfahrenStrecke(laufend)).toBe(laufend);
+    process.env.OLY_ZEITFAHREN_STRECKE = "lang";
+    expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-5", gebucht: [] }))).toBe("lang");
+    process.env.OLY_ZEITFAHREN_STRECKE = "dicht";
+    expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-5", gebucht: [] }))).toBe("dicht");
+    // Notbremse: auch eine gestempelte dichte Saison rechnet sofort wieder mit der alten Strecke.
+    process.env.OLY_ZEITFAHREN_STRECKE = "aus-sofort";
+    expect(zeitfahrenStreckeFuer(battleSave({ seasonId: "season-5", gebucht: [], stempel: { seasonId: "season-5", regel: "dicht" } }))).toBe("alt");
   });
 
   it("idempotent und nur fuer Battle-Spielstaende", () => {
@@ -123,9 +137,9 @@ describe("Zeitfahren-Strecke: Stempel je Saison", () => {
   it("Kader-Umschlag und Anker-Variante", () => {
     const lang = battleSave({ seasonId: "season-1", gebucht: [] });
     const alt = battleSave({ seasonId: "season-2", gebucht: ["md-1"] });
-    expect(arenaFormatByDisciplineId(lang, "md-1", "time-trial")?.zeitfahrenStrecke).toBe("lang");
+    expect(arenaFormatByDisciplineId(lang, "md-1", "time-trial")?.zeitfahrenStrecke).toBe("dicht");
     expect(arenaFormatByDisciplineId(alt, "md-2", "time-trial")?.zeitfahrenStrecke).toBe("alt");
-    expect(arenaFormatByDisciplineId(lang, "md-1", "alle")?.zeitfahrenStrecke).toBe("lang");
+    expect(arenaFormatByDisciplineId(lang, "md-1", "alle")?.zeitfahrenStrecke).toBe("dicht");
     // Jede andere Disziplin traegt das Feld nicht (Umschlag Zeichen fuer Zeichen wie vorher).
     expect(arenaFormatByDisciplineId(lang, "md-1", "spurt")?.zeitfahrenStrecke).toBeUndefined();
     expect(arenaFormatByDisciplineId(lang, "md-1", "climbing")?.zeitfahrenStrecke).toBeUndefined();
@@ -161,7 +175,7 @@ describe("Zeitfahren-Strecke im Motor", () => {
 
   it("Motor-Konstanten = TS-Quelle", () => {
     const { konstante } = A.zeitfahrenStrecke(null);
-    for (const r of ["alt", "lang"] as const) {
+    for (const r of ["alt", "lang", "dicht"] as const) {
       expect(konstante[r]!.faktor).toBe(ZEITFAHREN_STRECKE_PARAMETER[r].faktor);
       expect(konstante[r]!.startAbstand).toBe(ZEITFAHREN_STRECKE_PARAMETER[r].startAbstand);
     }
@@ -170,6 +184,8 @@ describe("Zeitfahren-Strecke im Motor", () => {
     // von „lang“ 2,6 -> 3,0 Sim-s, weil noch kein Spielstand den Stempel trug. Die alte Strecke bleibt unberuehrt.
     expect(ZEITFAHREN_STRECKE_PARAMETER.lang).toEqual({ faktor: 1.4, startAbstand: 3.0 });
     expect(ZEITFAHREN_STRECKE_PARAMETER.alt).toEqual({ faktor: 1, startAbstand: 0.8 });
+    // 14.12. (Chris: die Laeufer sollen sich oefter einholen): "dicht" = dieselbe Strecke, Startabstand 2,75 statt 3,0. Die Motor-Vorgabe ohne Umschlag bleibt "lang".
+    expect(ZEITFAHREN_STRECKE_PARAMETER.dicht).toEqual({ faktor: 1.4, startAbstand: 2.75 });
   });
 
   it("Rueckweg ueber den Messhebel bit-identisch zur alten Strecke", () => {
@@ -219,6 +235,17 @@ describe("Zeitfahren-Strecke ueber den Kader-Umschlag (gezeigt = gebucht)", () =
       expect(h(lang.spieleBahn("time-trial", 1))).not.toBe(ALT_BAHN[0]);
     } finally {
       (k2 as { aufraeumen?: () => void }).aufraeumen?.();
+    }
+    // 14.12.: Umschlag dicht = lange Strecke mit Startabstand 2,75 Sim-s (Stempel zeitfahrenStrecke "dicht").
+    const { A: dicht, kontext: k3 } = await oeffne({ zeitfahrenStrecke: "dicht" });
+    try {
+      expect(dicht.zeitfahrenStreckeStand().waehlt.regel).toBe("dicht");
+      const lauf = dicht.bahnLauf("time-trial", 7);
+      const starts = lauf.laeufer.map((l) => l.startT).sort((a, b) => a - b);
+      expect(starts[1]! - starts[0]!).toBeCloseTo(ZEITFAHREN_STRECKE_PARAMETER.dicht.startAbstand, 6);
+      expect(h(dicht.spieleBahn("time-trial", 1))).not.toBe(ALT_BAHN[0]);
+    } finally {
+      (k3 as { aufraeumen?: () => void }).aufraeumen?.();
     }
   }, 120_000);
 });

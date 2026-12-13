@@ -105,6 +105,10 @@
       "hash": "0fd5c9948bfe",
       "eintraege": 6
     },
+    "ZEITFAHREN-DICHT": {
+      "hash": "f3dc8830619d",
+      "eintraege": 6
+    },
     "BAHN-KONTAKT-NEU": {
       "hash": "2537a49c7e96",
       "eintraege": 6
@@ -417,6 +421,12 @@
     "spieleBahn time-trial/strecke-alt 1": "9cc29d3532d1",
     "spieleBahn time-trial/strecke-alt 7": "8a7186082fda",
     "spieleBahn time-trial/strecke-alt 42": "ccdd297bfa76",
+    "spiele time-trial/strecke-dicht 1": "580489625d97",
+    "spiele time-trial/strecke-dicht 7": "f2ce43336234",
+    "spiele time-trial/strecke-dicht 42": "22f1e38cc7bd",
+    "spieleBahn time-trial/strecke-dicht 1": "931d92fc9ca2",
+    "spieleBahn time-trial/strecke-dicht 7": "4f418d83d1ff",
+    "spieleBahn time-trial/strecke-dicht 42": "67538061604d",
     "spiele time-trial/kontakt-neu 1": "11f396b08430",
     "spiele time-trial/kontakt-neu 7": "a9ed22db5877",
     "spiele time-trial/kontakt-neu 42": "454dc0f7f6da",

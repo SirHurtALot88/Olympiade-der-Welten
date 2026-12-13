@@ -574,14 +574,17 @@
     alt:Object.freeze({regel:"alt", faktor:1, startAbstand:0.8}),
     // Startabstand 2,6 -> 3,0 Sim-s (29.11., Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen“; innerhalb von „lang“, weil
     // noch kein Spielstand den Stempel traegt -- docs/design/spieldauer-angleichen-29-11.md).
-    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0})
+    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0}),
+    // DICHT (14.12., Chris: sich oefter einholen, mehr Interaktion): dieselbe lange Strecke, Startabstand 2,75 statt 3,0 Sim-s. Die Motor-Vorgabe
+    // ohne Umschlag bleibt "lang" (GESAMT unveraendert); "dicht" kommt nur ueber den Umschlag (Stempel `seasonState.zeitfahrenStrecke`) oder den Messhebel.
+    dicht:Object.freeze({regel:"dicht", faktor:1.4, startAbstand:2.75})
   });
   let ZF_STRECKE_EXPLIZIT=null;
   let bahnZfStrecke=ZF_STRECKE_KONSTANTE.alt;
   function zeitfahrenStreckeWaehlen(){
     if(ZF_STRECKE_EXPLIZIT)return ZF_STRECKE_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenStrecke;
-    return f==="alt"?ZF_STRECKE_KONSTANTE.alt:ZF_STRECKE_KONSTANTE.lang;
+    return f==="alt"?ZF_STRECKE_KONSTANTE.alt:f==="dicht"?ZF_STRECKE_KONSTANTE.dicht:ZF_STRECKE_KONSTANTE.lang;
   }
   // Streckenfaktor des laufenden Rennens (1 fuer jede andere Bahn und fuer die alte Strecke).
   const zfStreckeF=()=>bahnZfStrecke.faktor;
