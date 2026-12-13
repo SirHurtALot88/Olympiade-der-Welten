@@ -9,7 +9,7 @@ import { getClassColorToken } from "@/app/foundation/classVisuals";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gruppenWertText } from "@/lib/foundation/ergebnis-anzeige";
-import { de1, vorzeichen1 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { de1, spanneText, vorzeichen1 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { kampfRolleSortWert } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { LiveDuell, LiveGruppe, LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
@@ -742,7 +742,7 @@ function LeistungDuell({
               {mitImpact && x ? (
                 <>
                   <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
-                  <span className="r t">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
+                  <span className="r t">{grob && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)}</span>
                   <span className="r"><b className="t gross">{de1(x.impact)}</b></span>
                   <span className="dvz">
                     <span className="dvb">
