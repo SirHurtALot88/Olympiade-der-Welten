@@ -19,6 +19,11 @@ import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreiga
 import {
   beurteileGespraech,
   CHARAKTER_TEXT_NEU,
+  CHARAKTER_TEXT_VERHANDLUNG,
+  festerBittePreis,
+  gegenangebotSpanneFuer,
+  verhandlungNeuFuer,
+  vertrauensGewicht,
   gespraecheFrei,
   gespraecheLimit,
   stelleGespraechAntrag,
@@ -86,7 +91,8 @@ export function VorstandGespraech({
 
   const darf = kannSchreiben && Boolean(onAktion) && !busy;
   const charakter = m.charakter;
-  const cs = CHARAKTER_TEXT_NEU[charakter];
+  const verhandlung = verhandlungNeuFuer(gameState);
+  const cs = (verhandlung ? CHARAKTER_TEXT_VERHANDLUNG : CHARAKTER_TEXT_NEU)[charakter];
   const stand = m.stand;
 
   const antrag = useMemo<GespraechAntrag | null>(() => (bitte ? { bitte, betrag, zielId, angebotId, zusagen } : null), [bitte, betrag, zielId, angebotId, zusagen]);
@@ -175,7 +181,7 @@ export function VorstandGespraech({
     setZusagen((z) => (z.includes(a) ? z.filter((x) => x !== a) : [...z, a]));
   };
 
-  const gewicht = e?.gewicht ?? r1((stand.vertrauen ?? 5) * 2);
+  const gewicht = e?.gewicht ?? vertrauensGewicht(gameState, stand.vertrauen);
   const preis = e && bitte ? e.verlangt : null;
   const diff = preis == null ? 0 : gewicht - preis;
   const klickbar = schritt === "angebot" || schritt === "gegen";
@@ -256,6 +262,13 @@ export function VorstandGespraech({
     </>
   );
 
+  /** Verhandlung „neu": der kleinere Betrag, den der Vorstand noch mitträgt (nur Sonderbudget und Anzapfen). */
+  const kleinerKnopf = e?.kleiner != null && (bitte === "sonder" || bitte === "anzapf") ? (
+    <button type="button" className="btn gross" onClick={() => { setBetrag(e.kleiner ?? undefined); setSchritt("angebot"); }} data-testid="office-kleiner">
+      <Ic n="rueck" /> Kleiner bitten: {C(e.kleiner, 1)}
+    </button>
+  ) : null;
+
   const angebotSeite =
     bitte && bitte !== "ziel" && e ? (
       <>
@@ -285,10 +298,11 @@ export function VorstandGespraech({
                 <strong className="t">{C(betrag ?? 0.5, 1)}</strong>
               </div>
             ) : null}
+            {kleinerKnopf && e.urteil !== "zustimmung" ? <div className="fuss">{kleinerKnopf}</div> : null}
             <p className="wo">{e.sperre ?? wirkText(bitte, betrag, sim?.nachher, stand)}</p>
             {werte([["Preis der Bitte", de(e.verlangt)], ["Dein Gewicht", de(e.gewicht), diff >= 0 ? "plus" : "minus"], [diff >= 0 ? "Überschuss" : "Es fehlen", de(Math.abs(diff)), diff >= 0 ? "plus" : "minus"]])}
             <div className="verf">
-              <b>So rechnet er:</b> Vertrauen mal zwei plus deine Gegenleistungen gegen den Preis. Kein Würfel. Fehlen weniger als 10 Punkte, macht er einen Gegenvorschlag, sonst lehnt er ab.
+              <b>So rechnet er:</b> Vertrauen mal {verhandlung ? "1,25" : "zwei"} plus deine Gegenleistungen gegen den Preis. Kein Würfel. Fehlen weniger als {gegenangebotSpanneFuer(gameState)} Punkte, macht er einen Gegenvorschlag, sonst lehnt er ab.{verhandlung ? " Jeder Vorstands-Typ hat eigene Preise: was er gern hergibt, kostet wenig." : ""}
             </div>
           </div>
           <div className="zk">
@@ -378,8 +392,8 @@ export function VorstandGespraech({
   const ersatzKarte = (a: ZielTauschAngebot, kopf: string, extra?: React.ReactNode) => {
     const [mk, mt] = BEREICH_MARKE[a.bereich] ?? ["", a.bereich];
     const aufschlag = a.aufschlag[charakter];
-    const p = 6 + aufschlag;
-    const fehlt = p - (stand.vertrauen ?? 5) * 2;
+    const p = festerBittePreis(gameState, "ziel", charakter) + aufschlag;
+    const fehlt = p - vertrauensGewicht(gameState, stand.vertrauen);
     return (
       <div key={a.id} className={`zk${angebotId === a.id ? " an" : ""}`}>
         <div className="kopfz">
@@ -535,7 +549,10 @@ export function VorstandGespraech({
             <div className="zk">
               <h3>Abgelehnt</h3>
               <p className="wo">Das hat kein Gespräch gekostet und kein Vertrauen. Biete mehr an oder bitte um weniger.</p>
-              <div className="fuss"><button type="button" className="btn haupt gross" onClick={() => setSchritt(bitte === "ziel" ? "gegen" : "angebot")}><Ic n="rueck" /> Zurück und nachlegen</button></div>
+              <div className="fuss" style={{ gap: "calc(.6 * var(--vgu))" }}>
+                <button type="button" className="btn haupt gross" onClick={() => setSchritt(bitte === "ziel" ? "gegen" : "angebot")}><Ic n="rueck" /> Zurück und nachlegen</button>
+                {kleinerKnopf}
+              </div>
             </div>
           )}
           <div className="zk weg">
@@ -548,6 +565,7 @@ export function VorstandGespraech({
             <div className="fuss" style={{ gap: "calc(.6 * var(--vgu))" }}>
               {offen ? (
                 <>
+                  {kleinerKnopf}
                   <button type="button" className="btn gross" onClick={() => { setBitte(offen.bitte); setBetrag(offen.betrag); setZielId(offen.zielId); setAngebotId(offen.angebotId); setZusagen(offen.zusagen); setSchritt(offen.bitte === "ziel" ? "gegen" : "angebot"); }}><Ic n="rueck" /> Nachbessern</button>
                   <button type="button" className="btn gross" disabled={!darf} onClick={() => void sende({ aktion: "gespraech_zurueckziehen" })}>Zurückziehen</button>
                 </>
@@ -600,7 +618,7 @@ export function VorstandGespraech({
 
   /* ------------------------------------------------------------ Rechts */
   const skala = Math.max(25, gewicht + 3, (preis ?? 0) + 3);
-  const vertrauenGew = r1((stand.vertrauen ?? 5) * 2);
+  const vertrauenGew = vertrauensGewicht(gameState, stand.vertrauen);
   const urteil = !e || schritt === "bitte" || schritt === "ergebnis" ? null : e.sperre ? ["w", "Geht nicht", e.sperre] : e.urteil === "zustimmung" ? ["", "Reicht", `${de(gewicht)} gegen ${de(preis ?? 0)}. Stellst du den Antrag so, stimmt er zu.`] : e.urteil === "gegenangebot" ? ["a", "Er fordert nach", `Es fehlen ${de(e.luecke)}. Er wird einen Gegenvorschlag machen.`] : ["a", "Zu wenig", `Es fehlen ${de(e.luecke)}. So lehnt er ab.`];
   const aenderung = (() => {
     if (schritt === "ergebnis") return [<div key="v"><Ic n="check" /><span><b>Vereinbart.</b> Die Folgen stehen links und in der Mitte; nichts davon ist mehr offen.</span></div>];
@@ -717,7 +735,7 @@ export function VorstandGespraech({
               </div>
               <div className="wleg">{[0, 1, 2, 3, 4].map((k) => <span key={k}>{Math.round((skala / 4) * k)}</span>)}<span>{Math.round(skala)}</span></div>
               <div>
-                <div className="rz"><span>Vertrauen {m.vertrauen == null ? "—" : de(m.vertrauen)} <small>mal zwei</small></span><strong className="t">{de(vertrauenGew)}</strong></div>
+                <div className="rz"><span>Vertrauen {m.vertrauen == null ? "—" : de(m.vertrauen)} <small>{verhandlung ? "mal 1,25" : "mal zwei"}</small></span><strong className="t">{de(vertrauenGew)}</strong></div>
                 {zusagen.filter((a) => !e?.zusagenVerfuegbar[a]).map((a) => (
                   <div className="rz" key={a}><span>{ZUSAGE_TEXT_NEU[a].titel} <small>Gegenleistung</small></span><strong className="t plus">+{infos.find((i) => i.art === a)?.punkte}</strong></div>
                 ))}
@@ -737,7 +755,7 @@ export function VorstandGespraech({
                 ) : (
                   <>
                     <span className="st k o">Offen</span>
-                    <span>Dein Vertrauen {m.vertrauen == null ? "" : de(m.vertrauen)} wiegt allein <b>{de(vertrauenGew)}</b>. Kleine Bitten gehen damit ohne Gegenleistung, große brauchen mehr.</span>
+                    <span>Dein Vertrauen {m.vertrauen == null ? "" : de(m.vertrauen)} wiegt allein <b>{de(vertrauenGew)}</b>. {verhandlung ? "Die meisten Bitten brauchen eine Gegenleistung, nur kleine gehen bei gutem Vertrauen allein." : "Kleine Bitten gehen damit ohne Gegenleistung, große brauchen mehr."}</span>
                   </>
                 )}
               </div>
@@ -770,7 +788,6 @@ export function VorstandGespraech({
   );
 }
 
-const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Ein Satz: was die Bitte bewirkt, aus der Simulation (gezeigt = gebucht). */
 function wirkText(bitte: VorstandBitteArt, betrag: number | undefined, nachher: ReturnType<typeof berechneVorstandBudgetStand> | undefined, stand: ReturnType<typeof berechneVorstandBudgetStand>): string {
