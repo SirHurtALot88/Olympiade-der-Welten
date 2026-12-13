@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
-import { dayKey, sumOrders, type OrderSums } from "./days";
+import { abschlussHolen, bestellFingerabdruck, hash, kostenFingerabdruck } from "../cache/abschluss";
+import { dayKey, startOfBerlinDay, sumOrders, type OrderSums } from "./days";
 import { fixedCostForRange } from "./fixkosten";
 import { ORDER_INCLUDE, viewOrder, type OrdersContext } from "./view";
 
@@ -20,24 +21,37 @@ export interface MonthRow extends OrderSums {
  * Bestellungen vor `since` (Beginn des Berliner Fensters), je Monat summiert, neueste zuerst. Dieselbe Rechnung wie die Tagesliste
  * (`viewOrder`, `sumOrders`, Fixkosten je Tag mit Netto-Abos ab 2027), nur ohne die Einzelbestellungen auszuliefern.
  */
-export async function loadMonthRows(prisma: PrismaClient, ctx: OrdersContext, since: Date, now: Date = new Date()): Promise<MonthRow[]> {
-  const rows = await prisma.shopOrder.findMany({ where: { placedAt: { lt: since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
-  const by = new Map<string, ReturnType<typeof viewOrder>[]>();
-  for (const r of rows) {
-    const m = dayKey(r.placedAt.toISOString()).slice(0, 7);
-    const list = by.get(m) ?? [];
-    list.push(viewOrder(r, ctx, now));
-    by.set(m, list);
-  }
+export async function loadMonthRows(prisma: PrismaClient, ctx: OrdersContext, since: Date, now: Date = new Date(), opts: { neu?: boolean } = {}): Promise<MonthRow[]> {
+  // Erst nur die Monate und ihre Fingerabdrücke (leichte Abfrage ohne Positionen); gerechnet wird je Monat nur, wenn der Zwischenspeicher nicht passt.
+  const kopf = await prisma.shopOrder.findMany({ where: { placedAt: { lt: since } }, select: { placedAt: true }, orderBy: { placedAt: "desc" } });
+  const monate = [...new Set(kopf.map((r) => dayKey(r.placedAt.toISOString()).slice(0, 7)))];
   const windowStart = dayKey(since.toISOString());
-  return [...by.entries()].map(([month, list]) => {
-    const s = sumOrders(list);
+  const dayBeforeWindow = new Date(Date.parse(`${windowStart}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  let kostenFp: string | null = null;
+  const rechne = async (month: string): Promise<MonthRow> => {
+    const von = startOfBerlinDay(`${month}-01`);
+    const bis = startOfBerlinDay(new Date(Date.parse(`${month}-01T12:00:00Z`) + 32 * 86_400_000).toISOString().slice(0, 8) + "01");
+    const rows = await prisma.shopOrder.findMany({ where: { placedAt: { gte: von, lt: bis < since ? bis : since } }, orderBy: { placedAt: "desc" }, include: ORDER_INCLUDE });
+    const s = sumOrders(rows.map((r) => viewOrder(r, ctx, now)));
     const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
     const from = `${month}-01`;
     const lastKey = `${month}-${String(last).padStart(2, "0")}`;
-    const dayBeforeWindow = new Date(Date.parse(`${windowStart}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
     const to = lastKey < dayBeforeWindow ? lastKey : dayBeforeWindow;
     const fixed = fixedCostForRange(from, to, ctx.settings);
     return { ...s, month, from, to, fixed, gewinn: s.profit !== null ? s.profit - fixed : null };
-  });
+  };
+  const out: MonthRow[] = [];
+  for (const month of monate) {
+    const last = `${month}-${String(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()).padStart(2, "0")}`;
+    // Nur ein voller Monat vor dem Fenster ist abgeschlossen; der am Fensteranfang angebrochene Monat wird jedes Mal live gerechnet.
+    if (last <= dayBeforeWindow) {
+      kostenFp ??= await kostenFingerabdruck(prisma);
+      const von = startOfBerlinDay(`${month}-01`);
+      const bFp = await bestellFingerabdruck(prisma, von, new Date(startOfBerlinDay(last).getTime() + 36 * 3_600_000));
+      out.push(await abschlussHolen(prisma, `bestellungen-monat:${month}`, hash([kostenFp, bFp, last]), () => rechne(month), opts.neu));
+    } else {
+      out.push(await rechne(month));
+    }
+  }
+  return out;
 }
