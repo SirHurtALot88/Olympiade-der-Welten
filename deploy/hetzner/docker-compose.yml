@@ -71,6 +71,8 @@ services:
         NEXT_PUBLIC_OLY_SPIELZEIT: ${NEXT_PUBLIC_OLY_SPIELZEIT:-${OLY_SPIELZEIT:-}}
         # Dauer nach Kadergroesse (30.11., lib/resolve/dauer-nach-kadergroesse.ts): derselbe Weg, ohne eigenen Wert gilt OLY_DAUER_REGEL.
         NEXT_PUBLIC_OLY_DAUER_REGEL: ${NEXT_PUBLIC_OLY_DAUER_REGEL:-${OLY_DAUER_REGEL:-}}
+        # bahn-kontakt: derselbe Weg, ohne eigenen Wert gilt der Server-Schalter OLY_BAHN_KONTAKT. Leer = neue Regel.
+        NEXT_PUBLIC_OLY_BAHN_KONTAKT: ${NEXT_PUBLIC_OLY_BAHN_KONTAKT:-${OLY_BAHN_KONTAKT:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -288,6 +290,8 @@ services:
       OLY_BUDGET_HEBEL: ${OLY_BUDGET_HEBEL:-}
       # vorstand-verhandlung (lib/resolve/vorstand-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel, "alt-sofort" = Notbremse.
       OLY_VORSTAND_VERHANDLUNG: ${OLY_VORSTAND_VERHANDLUNG:-}
+      # bahn-kontakt (lib/resolve/bahn-kontakt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" (oder "alt-sofort") = Notbremse sofort, auch in der Anzeige (NEXT_PUBLIC_-Build-Argument unten; Anzeige erst nach neuem Image).
+      OLY_BAHN_KONTAKT: ${OLY_BAHN_KONTAKT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

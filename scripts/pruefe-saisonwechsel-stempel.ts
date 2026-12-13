@@ -71,6 +71,7 @@ import { WERTUNGS_MODUS_BEIDE, wertungsModusFuer } from "@/lib/resolve/wertungs-
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wirtschaftsRegel } from "@/lib/resolve/wirtschafts-regeln";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { bahnKontaktFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer } from "@/lib/resolve/buehne-inhalt";
@@ -164,6 +165,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kampfRegel", "kampfRegel", kampfRegelFuer(gs, md)),
     z("formRegel", "formRegel", formRegelFuer(gs)),
     z("zeitfahrenStrecke", "zeitfahrenStrecke", zeitfahrenStreckeFuer(gs, md)),
+    z("bahnKontakt", "bahnKontakt", bahnKontaktFuer(gs, md)),
     z("takeshiKurs", "takeshiKurs", takeshiKursFuer(gs, md)),
     z("climbingRoute", "climbingRoute", climbingRouteFuer(gs, md)),
     // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): je Disziplin ein Stempel.
@@ -528,7 +530,7 @@ function hashProbe(saveId: string) {
   const md = [...g.season.matchdayIds].reverse().find((m) => (g.seasonState.matchdayResults ?? []).some((r) => r.matchdayId === m && r.seasonId === sid)) ?? g.matchdayState.matchdayId;
   const w = (feld: string, wert: Record<string, string>) => ({ [feld]: { seasonId: sid, wechsel: [{ ab: null, ...wert }] } });
   const alt: Record<string, Record<string, unknown>> = {
-    "time-trial": { zeitfahrenStrecke: { seasonId: sid, regel: "alt" } },
+    "time-trial": { zeitfahrenStrecke: { seasonId: sid, regel: "alt" }, ...w("bahnKontakt", { format: "alt" }) },
     "takeshis-castle": { takeshiKurs: { seasonId: sid, regel: "alt" } },
     showcase: { showcaseFormat: { seasonId: sid, regel: "alt" } },
     wettessen: { wettessenFormat: { seasonId: sid, regel: "alt" } },

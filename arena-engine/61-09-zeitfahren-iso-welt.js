@@ -165,7 +165,11 @@
         const s=w.EXT+w.L+Math.min(w.EXT-0.8,1.8+Math.floor(platz/6)*1.0), q=((platz%6)-2.5)*0.9, a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q))), e=w.wp(1,0);
         return {gx:a.gx,gy:a.gy,h:e.h};
       }
-      const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp), a=w.wp(u.pos,Math.max(-m,Math.min(m,quer)));
+      const sp=w.EXT+Math.max(0,Math.min(1,u.pos))*w.L, m=rand(sp);
+      // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
+      const ko=zfKontaktVersatz(u,m);
+      if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
+      const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer)));
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
     if(u.fertig==null&&(u.startT||0)>rennT){
@@ -177,8 +181,9 @@
       const a=w.wp(1,0), vor=1.8+Math.floor(platz/4)*1.25, q=((platz%4)-1.5)*0.95;   // vier je Reihe, flach: Auslauf bleibt auf der Insel (H2: Ziel liegt 4 m vor dem Weltrand)
       return {gx:a.gx+a.tx*vor-a.ty*q, gy:a.gy+a.ty*vor+a.tx*q, h:a.h};
     }
-    const a=w.wp(u.pos,quer);
-    return {gx:a.gx,gy:a.gy,h:a.h};
+    const ko=zfKontaktVersatz(u,1.45);
+    const a=w.wp(u.pos,ko?quer+ko.quer:quer);
+    return {gx:a.gx,gy:a.gy,h:ko?a.h-ko.runter:a.h};
   }
   // H2-Nachbesserung 2: Pruefsonde. Je Laeufer die Randlage des angezeigten Fusses: dd = Abstand zum gezeichneten Wegrand in Metern (negativ = auf dem
   // Pflaster; D.dd ist der Abstand zur Mittellinie minus halbe Strassenbreite), hAbw = Abweichung der Fusshoehe von der Pflasterhoehe an der naechsten

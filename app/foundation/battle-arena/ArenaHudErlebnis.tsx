@@ -605,7 +605,8 @@ export default function ArenaHudErlebnis({
       ziel.remove();
     };
   }, [aktiv, ziele, pod]);
-  // Eine Meldung zur Zeit: solange der eigene Einblender (On Fire / Laeuft nicht) steht, schweigt das Banner des Motors.
+  // Eigene Plaetze: solange der eigene Einblender (On Fire / Laeuft nicht) steht, rutscht das Banner des Motors (Support, Rausgetackelt ...) darunter,
+  // statt ihn zu ueberdecken oder verschluckt zu werden (Attribut steuert nur die Lage, arena-hud-erlebnis.css).
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
   }, [ziele, einblender]);

@@ -4609,6 +4609,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_VERHANDLUNG (13.12., lib/resolve/vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
   vorstandVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BAHN_KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): Wechselliste der laufenden Saison. */
+  bahnKontakt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_GESPRAECH_REGEL (13.12., lib/resolve/vorstand-gespraech-regel.ts): Wechselliste der laufenden Saison. */
   vorstandGespraechRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BUDGET_HEBEL (13.12., lib/resolve/budget-hebel.ts): Wechselliste der laufenden Saison. */

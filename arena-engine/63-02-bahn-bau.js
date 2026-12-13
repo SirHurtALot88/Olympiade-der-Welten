@@ -322,6 +322,7 @@
       // Zittern ueber das ganze Rennen. Gated hinter `art.tagesform`; ohne das Feld bleibt
       // `u.formTag` undefined und tempoVon() liest `(u.formTag||1)` als 1.
       if(art.tagesform)L.formTag=1+(rr()-0.5)*2*art.tagesform;
+      zfKoAttr.set(L,attr);   // BAHN-KONTAKT (H4b): Attribute fuer die Kontakt-Rezepte, nur in einer WeakMap
       LAEUFER.push(L);
     };
     // Bahn i*N+s: die Teams liegen im Wechsel nebeneinander. Fuer N=2 genau die alten zwei
@@ -329,6 +330,7 @@
     seitenListen.forEach((liste,s)=>liste.forEach((p,i)=>setz(p,s,i*seitenN+s,s>0,i)));
     // E5 — STARTFOLGE "FAVORIT ZULETZT, TEAMS IM WECHSEL" (Zeitfahren): zeitfahrenStartfolge() (64-06).
     if(art.startAbstand&&LAEUFER.length)zeitfahrenStartfolge(art);
+    zfKontaktBauen(art);   // BAHN-KONTAKT (H4b): Gate und Startnummern je Team (64-06); ohne Stempel wirkungslos
     // STAFFEL "MARKE UND ZUG" (B3 Stufe 1): Haltungen erst NACH dem Aufbau beider Seiten,
     // weil die Marke vom Paar (Geber = Bein davor) abhaengt. Nur bei eingeschaltetem
     // QA-Schalter — sonst traegt kein Laeufer `haltung`/`marke`, s. Kopfkommentar dort.

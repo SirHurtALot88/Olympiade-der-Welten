@@ -263,9 +263,10 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
       expect(Math.min(p.oben, p.unten, p.links, p.rechts)).toBeGreaterThanOrEqual(0);
     }
   });
-  it("das Banner des Motors steht ueber der Leinwand und schweigt, solange der eigene Einblender laeuft", () => {
+  it("das Banner des Motors steht ueber der Leinwand und rutscht darunter, solange der eigene Einblender laeuft (nie uebereinander)", () => {
     expect(css).toMatch(/\.arenaraum>\.bbugcallout\{\s*top:calc\(\.6\*var\(--r\)\)!important;bottom:auto;/);
-    expect(css).toMatch(/\[data-hud-einb\] #p2 \.arenaraum>\.bbugcallout\{visibility:hidden\}/);
+    expect(css).toMatch(/\[data-hud-einb\] #p2 \.arenaraum>\.bbugcallout\{top:calc\(5\.6\*var\(--r\)\)!important\}/);
+    expect(css).not.toMatch(/\[data-hud-einb\][^{]*\.bbugcallout\{visibility:hidden/);
     expect(quelle).toContain('toggleAttribute("data-hud-einb", !!einblender)');
   });
   it("Tennis nennt den Ballwechsel-Stand (dieselbe Zaehlung wie die Duell-Kachel), nie mehr den Vorsprung als \"Punkt -32\"", () => {

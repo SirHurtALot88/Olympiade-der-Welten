@@ -18,6 +18,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { basketballPusteFuer } from "@/lib/resolve/basketball-puste";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
+import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
@@ -183,6 +184,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" ? { kampfRegel: kampfRegelFuer(input.gameState, input.matchdayId) } : {}),
       // ZEITFAHREN-STRECKE (28.11., lib/resolve/zeitfahren-strecke.ts): nur fuer das Zeitfahren; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "time-trial" ? { zeitfahrenStrecke: zeitfahrenStreckeFuer(input.gameState, input.matchdayId) } : {}),
+      // BAHN-KONTAKT (13.12., lib/resolve/bahn-kontakt.ts): nur fuer Zeitfahren und nur unter "neu" (unter "alt" bleibt der Hash wie vorher).
+      ...(input.disciplineId === "time-trial" && bahnKontaktAktivFuer(input.gameState, input.matchdayId) ? { bahnKontakt: "neu" } : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.

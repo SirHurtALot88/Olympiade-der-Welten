@@ -163,10 +163,11 @@ export default async function Page() {
           )}
         </section>
 
-        <section className="bst-card">
-          <h3>Kampagnenbericht einlesen</h3>
+        {/* Seit dem täglichen API-Abruf nur noch Rückfall, falls die Schnittstelle ausfällt (Review 13.12.2026). */}
+        <details className="bst-card">
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Kampagnenbericht von Hand einlesen (nur falls der automatische Abruf ausfällt)</summary>
           <TrafficCard />
-        </section>
+        </details>
       </div>
     </AppShell>
   );

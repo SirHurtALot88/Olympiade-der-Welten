@@ -1302,6 +1302,9 @@
     grosserTreffer:"GROSSER TREFFER",
     kontrollpunkt:"KONTROLLPUNKT",
     zielansage:"ZIELANSAGE",
+    rausgetackelt:"RAUSGETACKELT",
+    lavasturz:"LAVA-STURZ",
+    support:"SUPPORT",
     trade:"TRADE",
     // FELDSPIEL (basketball, hockey, football)
     tor:"TOR",
