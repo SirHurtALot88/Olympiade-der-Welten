@@ -203,8 +203,8 @@ describe.skipIf(UEBERSPRINGEN)(
       const zeilen = ende.gameState.seasonState.disciplineResults ?? [];
       expect(zeilen.length).toBeGreaterThan(0);
 
-      // KEINE Zeile mit teamPoints außerhalb {0,1,2}.
-      const verletztTeamPoints = zeilen.filter((zeile) => !([0, 1, 2] as const).includes(zeile.teamPoints as 0 | 1 | 2));
+      // KEINE Zeile mit teamPoints außerhalb {0,1,2,3} (3 = Drei-Punkte-Regel, 5er/6er-Disziplin).
+      const verletztTeamPoints = zeilen.filter((zeile) => !([0, 1, 2, 3] as const).includes(zeile.teamPoints as 0 | 1 | 2 | 3));
       expect(verletztTeamPoints, JSON.stringify(verletztTeamPoints.slice(0, 3))).toHaveLength(0);
 
       // KEINE Zeile mit resolutionSource "pps" (Rangtabellen-Pfad) in einem Battle-Save.
