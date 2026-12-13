@@ -53,8 +53,8 @@ Bindestrich nur, wo Betonung oder zwei getrennte Vokale es brauchen (Jau-ren-wo)
 |---|---|---|
 | `ruhig` | `{name}.` | alle |
 | `ruf` | `(excited) {name}!`, Tempo 1,15 | alle |
-| `spott` | `(sarcastic) {name}.` | alle (Teams, Kader, Pool) |
-| `wuetend` | `(angry) {name}!` | nur Teams |
+| `spott` | `(deadpan) {name}.` (seit 13.12., vorher `(sarcastic)`; Pool noch alt) | Teams, Kader |
+| `wuetend` | `(angry) {name}!` | Teams und Kader (seit 13.12.), nicht Pool |
 | `enttaeuscht` | `(sad) {name}…` | nur Teams |
 
 Teams haben je Stimme 5 Fassungen (die Teamnamen hört man oft), Spieler 3.
