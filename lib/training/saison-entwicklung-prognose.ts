@@ -114,6 +114,11 @@ export function prognostiziereSaisonEntwicklung(input: {
   const leistungJeTag = mitEntwicklung ? erwarteteLeistungJeTag(gameState, input.player) : {};
 
   let player = input.player;
+  // Saison-Deckel (13.12.): der Start der Saison ist der gebuchte `startAttribute`, ohne gebuchten Spieltag der Stand jetzt; die Projektion
+  // schreibt nicht in den Spielstand, also halten wir den Start hier fest, damit der Rest je projiziertem Spieltag schrumpft.
+  const saisonStart = player.seasonTrainingAccumulator?.seasonId === gameState.season.id && player.seasonTrainingAccumulator.startAttribute
+    ? player.seasonTrainingAccumulator.startAttribute
+    : attributeVon(player);
   const training: AttributWerte = {};
   const leistung: AttributWerte = {};
   const abbau: AttributWerte = {};
@@ -128,14 +133,14 @@ export function prognostiziereSaisonEntwicklung(input: {
     }
     if (!ersterTrainingsSpieltag) ersterTrainingsSpieltag = { matchdayId, nummer: ids.indexOf(matchdayId) + 1 };
     if (!input.ziel) continue;
-    const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: input.ziel, quelle: input.quelle, modus });
+    const schritt = berechneSpieltagsZuwachs({ gameState, player, ziel: input.ziel, quelle: input.quelle, modus, saisonStart });
     if (!schritt) continue;
     trainiert += 1;
     if (trainiert === 1) guete = schritt.guete;
     const vorher = attributeVon(player)!;
     // Regel alt (ohne Entwicklung je Spieltag): nur der Zuwachs, genau wie die Alt-Buchung (`bucheZuwachsAufAttribute`).
     const tag = mitEntwicklung
-      ? fuehreTagZusammen({ vorher, deckel: schritt.deckel, t: schritt.zuwachs, a: schritt.abbau, l: leistungJeTag })
+      ? fuehreTagZusammen({ vorher, deckel: schritt.deckel, t: schritt.zuwachs, a: schritt.abbau, l: leistungJeTag, saisonRest: schritt.saisonRest })
       : { t: schritt.zuwachs as AttributWerte, p: {} as AttributWerte, a: {} as AttributWerte };
     addiere(training, tag.t);
     addiere(leistung, tag.p);
