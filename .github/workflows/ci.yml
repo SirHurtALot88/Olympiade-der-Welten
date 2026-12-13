@@ -259,15 +259,23 @@ jobs:
         run: timeout 360 npx playwright install chromium --with-deps || npx playwright install chromium
       - run: npm run ci:ensure-gameplay-smoke-save | tee "${RUNNER_TEMP}/seiten-save.json"
       - name: Start production server
+        env:
+          OLY_AUTO_EXPORT_SAVES: "0"
+          OLY_AUTO_EXPORT_PUSH: "0"
         run: |
           npm run start &
           echo $! > .dev-server.pid
       - run: npm run app:check-live -- --startup-retries 90 --startup-delay-ms 2000
+      # HARTES ZEITGERUEST (Erstlauf 13.12.: Step nach 25 Minuten ohne eine Logzeile abgebrochen): je Ansicht hoechstens 90 s,
+      # je Warte-/Klickschritt 30 s, Gesamtbudget 9 Minuten auf PRs (nur Schienen-Ansichten, ohne Reiter) bzw. 13 Minuten auf
+      # main (mit Reitern); ist es um, werden Reste uebersprungen (Warnung, nie Rot). Fortschritt je Ansicht steht im Log.
       - name: Seiten-Waechter (nur neue Funde sind rot)
         run: |
           SAVE_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/seiten-save.json", "utf8").replace(/^[^{]*/, "")).saveId)')"
-          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --vps 1920x1080 --max-ansicht 180000 --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json
-        timeout-minutes: 25
+          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json
+        env:
+          ZEIT: ${{ github.event_name == 'pull_request' && '--budget 540000 --ohne-reiter' || '--budget 780000' }}
+        timeout-minutes: 15
       - name: Bericht und Bilder sichern
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

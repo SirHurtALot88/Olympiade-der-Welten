@@ -40,6 +40,12 @@ const WARTE = Number(arg("warte", "3000"));
 const MIT_EXTRAS = !flag("ohne-extras");
 const MIT_REITER = !flag("ohne-reiter");
 const MAX_ANSICHT = Number(arg("max-ansicht", "420000")); // ms je Ansicht samt Reitern
+// CI (13.12.): hartes Zeitgeruest, damit nie der ganze Lauf haengt. --timeout = Grenze je Warte-/Klickschritt (Standard wie bisher
+// grosszuegig fuer den Dev-Server), --budget = Gesamtzeit; ist sie um, werden die restlichen Ansichten uebersprungen (Warnung, nie Rot).
+const TIMEOUT = Number(arg("timeout", "240000"));
+const BUDGET = Number(arg("budget", "0"));
+const T0 = Date.now();
+const sek = (ms) => (ms / 1000).toFixed(0) + "s";
 const ALLE_BILDER = flag("alle-bilder"); // Aufnahme auch ohne Fund (zum Pruefen des Waechters selbst)
 mkdirSync(OUT, { recursive: true });
 
@@ -285,8 +291,8 @@ async function anmelden(page) {
 // Im Dev-Server kompiliert jede Ansicht beim ersten Besuch, das dauert mitunter eine Minute.
 async function bereit(page, aktiveSchiene) {
   let erreicht = true;
-  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { timeout: 90000 }).then(() => true).catch(() => false);
-  await page.waitForFunction(() => !/(wird geladen|lädt\.\.\.|laedt|wird vorbereitet|loading\.\.\.)/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
+  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { timeout: Math.min(90000, TIMEOUT) }).then(() => true).catch(() => false);
+  await page.waitForFunction(() => !/(wird geladen|lädt\.\.\.|laedt|wird vorbereitet|loading\.\.\.)/i.test(document.body.innerText), null, { timeout: Math.min(120000, TIMEOUT) }).catch(() => {});
   return erreicht;
 }
 
@@ -359,7 +365,7 @@ async function main() {
       const sammler = [];
       const neuePage = async () => {
         const p = await ctx.newPage();
-        p.setDefaultTimeout(240000);
+        p.setDefaultTimeout(TIMEOUT);
         p.on("console", (m) => { if (m.type() === "error") sammler.push({ art: "konsole", selektor: "console.error", text: m.text().replace(/\s+/g, " ").slice(0, 160), detail: m.location()?.url?.replace(URL_BASIS, "") || "" }); });
         p.on("pageerror", (e) => sammler.push({ art: "konsole", selektor: "pageerror", text: String(e.message || e).replace(/\s+/g, " ").slice(0, 160), detail: "" }));
         p.on("response", (r) => {
@@ -373,6 +379,15 @@ async function main() {
       let wiederholt = null;
       for (let ai = 0; ai < ansichten.length; ai++) {
         const a = ansichten[ai];
+        if (BUDGET && Date.now() - T0 > BUDGET) {
+          const rest = ansichten.slice(ai).map((x) => x.id);
+          console.log(`BUDGET ${sek(BUDGET)} aufgebraucht, uebersprungen: ${rest.join(",")}`);
+          alleFunde.push({ art: "konsole", selektor: "Waechter", text: `Zeitbudget ${sek(BUDGET)} aufgebraucht`, detail: `uebersprungen: ${rest.join(",")}`, ansicht: a.id, breite: w, hoehe: h, schwere: "hoch", bild: null });
+          schreibe();
+          break;
+        }
+        const tAnsicht = Date.now();
+        console.log(`> ${a.id} ${w}x${h} (Gesamt ${sek(Date.now() - T0)})`);
         // Zeitlimit je Ansicht (samt Reitern): haengt sie, wird die Seite geschlossen und der Fehler unten gemeldet.
         const wache = setTimeout(() => { page.close().catch(() => {}); }, MAX_ANSICHT);
         try {
@@ -393,10 +408,10 @@ async function main() {
             }
           }
           if (!geklickt) {
-            const antwort = await page.goto(urlFuer(a.id), { waitUntil: "domcontentloaded", timeout: 600000 });
+            const antwort = await page.goto(urlFuer(a.id), { waitUntil: "domcontentloaded", timeout: TIMEOUT });
             await anmelden(page);
             if (/\/login/.test(page.url()) === false && antwort && antwort.status() >= 400) sammler.push({ art: "http", selektor: "GET " + urlFuer(a.id).replace(URL_BASIS, ""), text: String(antwort.status()), detail: "" });
-            await page.getByTestId(`foundation-nav-${ansichten.find((x) => x.schiene)?.id || "homeV2"}`).first().waitFor({ state: "visible", timeout: 600000 }).catch(() => {});
+            await page.getByTestId(`foundation-nav-${ansichten.find((x) => x.schiene)?.id || "homeV2"}`).first().waitFor({ state: "visible", timeout: TIMEOUT }).catch(() => {});
           }
           erste = false;
           await schliesseBriefing(page, 3000);
@@ -462,6 +477,7 @@ async function main() {
           }
         } finally {
           clearTimeout(wache);
+          console.log(`  ${a.id} fertig nach ${sek(Date.now() - tAnsicht)}`);
           schreibe();
         }
       }
