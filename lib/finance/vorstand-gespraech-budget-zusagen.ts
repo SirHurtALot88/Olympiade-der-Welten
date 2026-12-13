@@ -36,6 +36,7 @@ export function stufeTieferZustandsSperre(gameState: GameState, teamId: string):
   const z = lesVorstandZustand(gameState, teamId);
   if ((z.stufenSenkung ?? 0) > 0 || (z.quoteSchritte ?? 0) < 0) return "Die Freigabe ist in dieser Saison schon gesenkt.";
   if (z.alleAufEineKarte) return "„Alles auf eine Karte“ läuft: die Freigabe ist ohnehin 100 %.";
+  if ((z.stufenAnhebung ?? 0) > 0 || (z.quoteSchritte ?? 0) > 0) return "Die Freigabe wurde in dieser Saison angehoben: sie kann nicht zugleich sinken.";
   const q0 = quoteVorSenkung(gameState, teamId);
   const saison = saisonNummer(gameState);
   if (saison <= 1 && q0 <= S1_QUOTE_UNTERGRENZE + 1e-9) return "In Saison 1 gibt der Vorstand mindestens 80 % frei: eine Stufe tiefer geht nicht.";

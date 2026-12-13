@@ -172,6 +172,17 @@ describe("Sperren gegen Bitten", () => {
     expect(sp("sonder", "ruecklageVoll")).toBeNull();
   });
 
+  it("Stufe tiefer ist gesperrt, wenn die Freigabe in dieser Saison angehoben wurde", () => {
+    for (const hebel of ["neu", "alt"] as const) {
+      const gs = fixture({ hebel });
+      const z = lesVorstandZustand(gs, "H-1");
+      const feld = hebel === "neu" ? { quoteSchritte: 1 } : { stufenAnhebung: 1 };
+      const hoch = { ...gs, seasonState: { ...gs.seasonState, vorstandBudget: { ...(gs.seasonState.vorstandBudget ?? {}), "H-1": { ...z, ...feld } } } } as GameState;
+      const e = beurteileGespraech(hoch, "H-1", { bitte: "sonder", betrag: 1, zusagen: [] });
+      expect(e.zusagenVerfuegbar.stufeTiefer).toMatch(/angehoben/);
+    }
+  });
+
   it("gesperrt, wenn schon gesenkt, schon angezapft oder schon voll gehalten; Saison 1 nicht unter 80 %", () => {
     for (const hebel of ["neu", "alt"] as const) {
       const gs = fixture({ hebel });
