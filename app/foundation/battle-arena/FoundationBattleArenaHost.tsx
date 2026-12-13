@@ -233,7 +233,12 @@ export default function FoundationBattleArenaHost({
      * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
      * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
      */
-    weiter?: { label: string; onWeiter: () => void; gesperrt: boolean } | null;
+    weiter?: { label: string; onWeiter: () => void; gesperrt: boolean;
+      /** Mehrspieler: alle Menschen im Raum, wer schon bereit ist (null = solo, dann sofort weiter). */
+      mitspieler?: Array<{ id: string; name: string; bereit: boolean; selbst: boolean }> | null;
+      /** Mehrspieler: eigener Bereit-Klick (Umschalter). */
+      onBereit?: (() => void) | null;
+    } | null;
   }) | null;
 }) {
   const teams = useMemo<ArenaTeamAuswahl[]>(

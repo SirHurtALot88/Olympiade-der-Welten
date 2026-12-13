@@ -9,6 +9,7 @@ import {
   resetRoomArenaReveal as buildResetRoomArenaState,
   resumeRoomArenaAfterRestart,
   setRoomArenaParticipantReady,
+  setRoomArenaParticipantWeiterBereit,
   setRoomArenaPaused as buildRoomArenaPausedState,
   switchRoomArenaDisciplinePhase as buildRoomArenaDisciplinePhaseState,
   startRoomArena as buildStartedRoomArenaState,
@@ -933,6 +934,38 @@ export function setRoomArenaReadyState(roomCode: string, seatToken: string, read
     participantId,
     ready,
     readyParticipantIds: room.state.arenaSyncState.readyParticipantIds,
+    requiredParticipantIds: room.state.arenaSyncState.requiredParticipantIds,
+    affectedViews: ["arena"],
+  });
+  syncPlayers(room);
+  return { ok: true as const, room };
+}
+
+export function setRoomArenaWeiterBereitState(roomCode: string, seatToken: string, bereit: boolean) {
+  const room = getRoom(roomCode);
+  if (!room) {
+    return { ok: false as const, error: RAUM_EXISTIERT_NICHT_MEHR_MELDUNG };
+  }
+  const { participantId } = findRoomParticipantBySeatToken(room, seatToken);
+  if (!participantId) {
+    return { ok: false as const, error: SITZPLATZ_UNGUELTIG_MELDUNG };
+  }
+
+  room.state = {
+    ...room.state,
+    arenaSyncState: setRoomArenaParticipantWeiterBereit({
+      arenaState: room.state.arenaSyncState,
+      participantId,
+      bereit,
+    }),
+  };
+  room.state = appendRoomEvent(room.state, "arena_ready_changed", {
+    roomCode: room.roomCode,
+    saveId: room.state.multiplayerRoom.saveId,
+    participantId,
+    ready: bereit,
+    weiter: true,
+    readyParticipantIds: room.state.arenaSyncState.weiterBereitParticipantIds ?? [],
     requiredParticipantIds: room.state.arenaSyncState.requiredParticipantIds,
     affectedViews: ["arena"],
   });
