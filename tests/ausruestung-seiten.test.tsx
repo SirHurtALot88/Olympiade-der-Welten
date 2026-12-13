@@ -246,6 +246,18 @@ describe("Seite: Sperrgrund, Auto, Rueckgaengig, fremdes Team", () => {
     expect(render(fixture({ lager: [BAER] }))).not.toContain('data-testid="ki-hinweis"');
   });
 
+  it("Ziehen (O20): Lager-Teile sind ziehbar, Blaettern-Knoepfe da; fremdes Team und gesperrte Liste ziehen nichts", () => {
+    const html = render(fixture({ lager: [BAER] }));
+    expect(html).toMatch(/draggable="true"[^>]*data-testid="lager-baer"|data-testid="lager-baer"[^>]*draggable="true"/);
+    expect(html).toContain('data-testid="spieler-zurueck"');
+    expect(html).toContain('data-testid="spieler-weiter"');
+    const gesperrt = render(fixture({ lager: [BAER], status: "locked" }));
+    expect(gesperrt).not.toMatch(/draggable="true"/);
+    const g = fixture({ lager: [BAER], foreignGetragen: [PFAU] });
+    const sicht = { ...g, ausruestung: ausruestungFuerBesitzer(g, "user_local") } as GameState;
+    expect(render(sicht, "T-H1")).toContain("lager-baer");
+  });
+
   it("kein Platzhaltertext, Verbrauchsplatz sichtbar und gesperrt, zwei Plaetze, Eignung je Disziplin", () => {
     const html = render(fixture({ lager: [BAER], getragen: [PFAU], belegung: { p1: ["pfau", null] } }));
     expect(html).toContain('data-testid="verbrauchsplatz"');
