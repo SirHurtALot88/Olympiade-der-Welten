@@ -18,7 +18,19 @@ import {
   type GespraechEinschaetzung,
 } from "@/lib/finance/vorstand-gespraech";
 import { EINFRIEREN_BRUCH_VERTRAUEN, ZUSATZZIEL_VERFEHLT_VERTRAUEN } from "@/lib/board/vorstand-ziele-erweitert";
+import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { zielLohn } from "@/lib/board/ziel-latte";
+
+/** Die Freigabe nach „eine Stufe tiefer“: dieselbe Rechnung wie die Wirkung (`wendeOfficeBudgetZusagen`), nur auf einer Kopie. */
+function vorherigeStufe(gameState: GameState, teamId: string, aktuell: number): number | null {
+  const probe: GameState = {
+    ...gameState,
+    seasonState: { ...gameState.seasonState, vorstandGespraeche: { ...(gameState.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...lesVorstandGespraech(gameState, teamId), zusagen: [{ art: "stufeTiefer", seit: "" }] } } },
+  };
+  const danach = berechneVorstandBudgetStand(wendeOfficeBudgetZusagen(probe, teamId), teamId).anteil;
+  return danach < aktuell - 1e-9 ? danach : null;
+}
 
 const de = (v: number, stellen = 1) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 
@@ -47,7 +59,7 @@ export function gegenleistungInfo(
 ): GegenleistungInfo {
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const sperre = e?.zusagenVerfuegbar[art] ?? null;
-  const basis = { art, titel: ZUSAGE_TEXT_NEU[art].titel, punkte: ZUSAGE_WERT[art][charakter], neu: art === "zusatz" || art === "gespraech", sperre };
+  const basis = { art, titel: ZUSAGE_TEXT_NEU[art].titel, punkte: ZUSAGE_WERT[art][charakter], neu: art === "zusatz" || art === "gespraech" || art === "stufeTiefer" || art === "ruecklageVoll", sperre };
   switch (art) {
     case "zielhoch": {
       const rang = verbindlichesRangZiel(gameState, teamId);
@@ -104,6 +116,24 @@ export function gegenleistungInfo(
         folge: "Erfüllt: +0,3 Vertrauen. Nicht verlängert: −0,5 Vertrauen.",
       };
     }
+    case "stufeTiefer": {
+      const q = stand.anteil;
+      const tiefer = e?.zusagenVerfuegbar.stufeTiefer == null ? vorherigeStufe(gameState, teamId, q) : null;
+      return {
+        ...basis,
+        kurz: tiefer != null ? `${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %` : `bleibt bei ${Math.round(q * 100)} %`,
+        bezug: tiefer != null ? `Der Vorstand gibt diese Saison eine Stufe weniger frei: ${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %.` : "Der Vorstand gibt diese Saison eine Stufe weniger frei.",
+        folge: "Kein Bruch möglich: gilt sofort, kein Vertrauensabzug.",
+      };
+    }
+    case "ruecklageVoll": {
+      return {
+        ...basis,
+        kurz: `${de(stand.herleitung.ruecklageZiel)} C bleiben unangetastet`,
+        bezug: `Die Rücklage (${de(stand.herleitung.ruecklageZiel)} C) bleibt diese Saison voll: kein Anzapfen.`,
+        folge: "Kein Bruch möglich: gilt sofort, kein Vertrauensabzug.",
+      };
+    }
     case "gespraech": {
       const limit = gespraecheLimit(gameState, teamId);
       const genutzt = limit - gespraecheFrei(gameState, teamId);
@@ -141,7 +171,7 @@ export function bitteKopf(gameState: GameState, teamId: string, bitte: VorstandB
   }
 }
 
-/** Welche Gegenleistungen es links zu sehen gibt (immer alle sechs; gesperrte grau). */
-export const GEGENLEISTUNGEN_REIHE: VorstandZusageArt[] = ["zielhoch", "zusatz", "vertrauen", "binden", "deckel", "gespraech"];
+/** Welche Gegenleistungen es links zu sehen gibt (immer alle acht; gesperrte grau). */
+export const GEGENLEISTUNGEN_REIHE: VorstandZusageArt[] = ["zielhoch", "zusatz", "vertrauen", "binden", "deckel", "stufeTiefer", "ruecklageVoll", "gespraech"];
 
 export type { GespraechAntrag };
