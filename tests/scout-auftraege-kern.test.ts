@@ -12,6 +12,7 @@ import {
   scoutAuftragPlaetze,
   scoutAuftragStand,
   scoutSuchfeldGroesse,
+  setzeScoutAutoWunschliste,
   sichtbarerBereich,
 } from "@/lib/scouting/scout-auftraege";
 import { SCOUT_AUFTRAG_STUFEN, scoutAuftragGebuehr } from "@/lib/scouting/scout-auftrag-tabelle";
@@ -345,7 +346,8 @@ describe("Scouting-Aufträge: Kosten", () => {
 
 describe("Scouting-Aufträge: Anbindung an den Spieltag und Mehrspieler", () => {
   it("der Spieltags-Tick lässt die Aufträge laufen, auch ohne Office, und der Refresh behält die Funde", () => {
-    const start = lege(spielstand({ buero: 0 }), { art: "offen" }).gs;
+    // Die Auto-Wunschliste (PR 3) legt den Fund sonst selbst auf die Wunschliste; dieser Fall prüft den reinen Kern.
+    const start = setzeScoutAutoWunschliste(lege(spielstand({ buero: 0 }), { art: "offen" }).gs, TEAM, false);
     const nach = advanceScoutIntelTick({ gameState: start, phase: "matchday", matchdayId: "md-1" });
     expect(scoutAuftragStand(nach, TEAM).auftraege[0]!.gesichtet).toHaveLength(1);
     const gefunden = scoutAuftragStand(nach, TEAM).auftraege[0]!.funde[0]!.playerId;
