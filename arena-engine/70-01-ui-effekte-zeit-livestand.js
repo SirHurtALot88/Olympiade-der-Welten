@@ -2355,6 +2355,7 @@
   function stoppeInstanz(){
     if(instanzGestoppt)return true;
     instanzGestoppt=true;
+    try{ document.removeEventListener("click",uiKlickTon,true); }catch{}
     try{ document.removeEventListener("keydown",liveStandTaste); }catch{} // LIVE-STAND: abgeloeste Instanz hoert keine Tasten mehr
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
@@ -2847,6 +2848,7 @@
       });
       // TASTE L (+ 1-4, 0). Nur solange die Arena sichtbar ist und nicht in Textfeldern.
       if(document.addEventListener)document.addEventListener("keydown",liveStandTaste);
+      if(document.addEventListener)document.addEventListener("click",uiKlickTon,true); // GRUNDSTOCK: UI-Klick-Ton
       liveStandKnopfText();
     }catch{}
   }

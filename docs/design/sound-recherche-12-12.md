@@ -1,6 +1,6 @@
 # Sound-Recherche: Stadionatmosphäre, Effekte, Fan-Gesänge (12.12.)
 
-Konzeptphase, nichts gekauft, nichts ins Repo geladen. Bezug: `docs/design/spiel-bibel.md` (Abschnitt Ton: Publikum, Treffer, Pfiffe, Heimpublikum lauter, Kommentatoren, Team-Hymnen später).
+Konzeptphase, nichts gekauft. **Stand 13.12.: CC0-Grundstock (25 Dateien, 1,4 MB) liegt unter `public/sound/grundstock/` und ist teilweise verdrahtet, s. dortige README.** Freesound-API aus der Cloud: 401; beschafft über die öffentlichen Seiten (HQ-Vorschau). Bezug: `docs/design/spiel-bibel.md` (Abschnitt Ton: Publikum, Treffer, Pfiffe, Heimpublikum lauter, Kommentatoren, Team-Hymnen später).
 **Stand der Recherche:** Lizenzaussagen stammen aus Websuche (Drittseiten, teils widersprüchlich). Vor jedem Kauf oder Bulk-Download den Originaltext der Lizenz auf der Anbieterseite sichern und ins Repo legen (`quellen.json`).
 
 ## 1. Was es im Repo schon gibt

@@ -1,4 +1,6 @@
   function bodenSpurt(){
+    // GRUNDSTOCK: Hoellenschlund-Ambiente enden lassen, sobald keine Zeitfahren-Bahn mehr gezeichnet wird.
+    if(zfAmbienteAn&&!BA().zeitfahren)zfAmbienteTon(false);
     // Publikums-Loop beenden, falls wir GERADE von Takeshi's Castle herkommen (s.
     // bodenTakeshiRoute oben) und jetzt eine andere Bahn-Disziplin zeichnen, ohne dass
     // zwischendurch reset() lief -- dasselbe Bookkeeping wie bodenBuehne() fuer

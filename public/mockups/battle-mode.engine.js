@@ -53841,6 +53841,10 @@
   // Basketballs separatem bkSfx()/Audio-Dateien-System dazugezaehlt sind das jetzt 12 von
   // 20 mit irgendeiner Tonbehandlung, acht bleiben offen) — sfx() auf eine unbekannte
   // Disziplin/ein unbekanntes Ereignis ist ein stiller No-Op, kein Fehler.
+  // SOUND-GRUNDSTOCK (13.12.): echte CC0-Aufnahmen aus public/sound/grundstock/ (Herkunft je Datei in
+  // quellen.json dort, Wächter tests/sound-grundstock-quellen.test.ts). Eintraege mit `datei` (String oder
+  // Feld fuer Varianten) schlagen den Synth; wer eine Datei wieder herausnimmt, laesst die Zeile auf {synth} zurueckfallen.
+  const G="/sound/grundstock/";
   const TON_KATALOG={
     gewichtheben:{
       ansage:        {synth:(vol)=>tonTon(vol,300,0.5)},
@@ -53864,8 +53868,8 @@
       //    Spoiler-Falle bei H2.2 -- derselbe Direktsprung, den zeichneHeben() dafuer schon
       //    auswertet).
       klatschen: {synth:(vol)=>tonKlick(vol,2800,0.05)},
-      ausbruch:  {synth:(vol)=>tonRauschen(vol,900,0.55,false)},
-      raunen:    {synth:(vol)=>tonRauschen((vol??0.6)*0.7,220,0.4,false)},
+      ausbruch:  {datei:G+"jubel_kurz.mp3", abstand:6, prio:"hoch", duck:3},
+      raunen:    {datei:G+"raunen.mp3", abstand:5},
       // G3 (Fable-Ideen 30.09., Politur A): KREIDE-KLICK, wenn die Ansage am Meldetisch
       // nachgezogen wird (s. `r.ansageAlt`-Aufruf). Kurzer, heller Klick wie `klatschen`,
       // aber auf einer eigenen, tieferen Tonhoehe, damit beide Ereignisse unterscheidbar
@@ -53933,9 +53937,9 @@
     // Ereignisses. "ausschaltung" feuert auf jedes schalteAus() (K.o./Fall), das ist von
     // Natur aus seltener. Reine Synth-Primitive, kein neues Audio-Asset.
     tdm:{
-      treffer:     {synth:(vol)=>tonSchlag(vol,260,90,0.14)},
-      ausschaltung:{synth:(vol)=>{ tonSchlag(vol,220,50,0.24); tonRauschen((vol??0.6)*0.5,500,0.22,false); }},
-      publikum:    {loop:true, synth:(vol)=>tonRauschen(vol,500,0,true)}
+      treffer:     {datei:[G+"kontakt_koerper.mp3",G+"kontakt_schlag.mp3",G+"kontakt_block.mp3"], abstand:0.9},
+      ausschaltung:{datei:G+"kontakt_wucht.mp3", abstand:1.2, prio:"hoch", duck:1.2},
+      publikum:    {loop:true, datei:G+"publikum_stadion.mp3", pegel:0.16}
     },
     // MINI-DM (Punkt 3): die drei Kulissen-Varianten (Grube/Saegewerk/Strom-Kaefig,
     // battle-mode.kulissen.js) waren bisher nur optisch unterscheidbar. `publikum` liest
@@ -53946,8 +53950,8 @@
     // Basis-Grube. Kein sechster Grundbaustein -- dieselbe Komposition wie ueberall im
     // Katalog, nur die Auswahl ist neu.
     "mini-dm":{
-      treffer:     {synth:(vol)=>tonSchlag(vol,240,80,0.13)},
-      ausschaltung:{synth:(vol)=>{ tonBuzzer(vol,0.22); tonSchlag((vol??0.6)*0.7,180,45,0.18); }},
+      treffer:     {datei:[G+"kontakt_koerper.mp3",G+"kontakt_schlag.mp3",G+"kontakt_block.mp3"], abstand:0.9},
+      ausschaltung:{datei:G+"kontakt_wucht.mp3", abstand:1.2, prio:"hoch", duck:1.2},
       publikum:    {loop:true, synth:(vol)=>{
         const variante=(kulisseAktiv&&kulisseAktiv.disc==="mini-dm")?kulisseAktiv.id:"basis";
         if(variante==="saegewerk")return tonRauschen(vol,3200,0,true);
@@ -53956,9 +53960,9 @@
       }}
     },
     battlefield:{
-      treffer:     {synth:(vol)=>tonSchlag(vol,250,85,0.14)},
-      ausschaltung:{synth:(vol)=>{ tonSchlag(vol,210,45,0.26); tonRauschen((vol??0.6)*0.5,460,0.24,false); }},
-      publikum:    {loop:true, synth:(vol)=>tonRauschen(vol,480,0,true)}
+      treffer:     {datei:[G+"kontakt_koerper.mp3",G+"kontakt_schlag.mp3",G+"kontakt_block.mp3"], abstand:0.9},
+      ausschaltung:{datei:G+"kontakt_wucht.mp3", abstand:1.2, prio:"hoch", duck:1.2},
+      publikum:    {loop:true, datei:G+"publikum_stadion.mp3", pegel:0.16}
     },
     "takeshis-castle":{
       falle:    {synth:(vol)=>{ tonSchlag(vol,180,70,0.14); tonKlick((vol??0.6)*0.7,1200,0.05); }},
@@ -53981,13 +53985,26 @@
       ziel:        {synth:(vol)=>tonDoppelton(vol,700,1050,0.32)},
       publikum:    {loop:true, synth:(vol)=>tonRauschen(vol,500,0,true)}
     },
+    // UI-KLICKS der Arena-Oberflaeche (Grundstock): ein delegierter Klick-Hoerer (uiKlickTon unten) spielt
+    // `klick` fuer jeden Arena-Knopf; `hover` und `bestaetigt` sind fuer Aufrufer bereit.
+    ui:{
+      klick:      {datei:[G+"ui_klick.mp3",G+"ui_klick2.mp3"], abstand:0.06},
+      hover:      {datei:G+"ui_hover.mp3", abstand:0.15},
+      bestaetigt: {datei:G+"ui_bestaetigt.mp3", abstand:0.3}
+    },
+    // HOELLENSCHLUND-AMBIENTE (Zeitfahren-Iso-Welt "hoellenschlund"): Lava-Brodeln als Dauerschleife, nahtlos
+    // ueberblendet. Gestartet von zfAmbienteTon() (bodenZeitfahren), nur in dieser Welt. Weitere Schichten
+    // (Wind, Hoehle) liegen bereit: hoellenschlund_wind.mp3, hoellenschlund_hoehle.mp3.
+    hoellenschlund:{
+      publikum: {loop:true, datei:G+"hoellenschlund_lava.mp3", pegel:0.2}
+    },
     football:{
       snap:       {synth:(vol)=>tonSchlag(vol,300,150,0.08)},
       pass:       {synth:(vol)=>tonRauschen(vol,1000,0.25,false)},
-      tackle:     {synth:(vol)=>{ tonSchlag(vol,180,60,0.22); tonRauschen((vol??0.6)*0.5,400,0.15,false); }},
-      touchdown:  {synth:(vol)=>{ tonDoppelton(vol,440,660,0.35); tonTon((vol??0.6)*0.7,880,0.3); }},
-      pfiff:      {synth:(vol)=>tonTon(vol,2600,0.35)},
-      publikum:   {loop:true, synth:(vol)=>tonRauschen(vol,500,0,true)}
+      tackle:     {datei:[G+"kontakt_wucht.mp3",G+"kontakt_koerper.mp3"], abstand:1.0},
+      touchdown:  {datei:G+"jubel_kurz.mp3", abstand:6, prio:"hoch", duck:3},
+      pfiff:      {datei:[G+"pfiff_kurz.mp3",G+"pfiff_lang.mp3"], abstand:2, prio:"hoch", duck:1},
+      publikum:   {loop:true, datei:G+"publikum_stadion.mp3", pegel:0.16}
     },
     "time-trial":{
       start:         {synth:(vol)=>tonSchlag(vol,900,300,0.12)},
@@ -54101,7 +54118,7 @@
     //    (tonLoopStart()s `if(!katalog)return`), ab hier spielt der Loop.
     showcase:{
       auftritt: {synth:(vol)=>tonDoppelton(vol,880,1320,0.28)},
-      applaus:  {synth:(vol)=>tonRauschen(vol,1500,0.6,false)},
+      applaus:  {datei:G+"applaus.mp3", abstand:4},
       buzzer:   {synth:(vol)=>tonBuzzer(vol,0.35)},
       klinge:   {synth:(vol)=>tonMetall(vol,1400,0.16)},
       schuss:   {synth:(vol)=>{ tonKlick(vol,2600,0.045); tonRauschen((vol??0.6)*0.5,1800,0.12,false); }},
@@ -54261,15 +54278,45 @@
         tonSfxLetzte[key]=jetzt;
       }
       if(eintrag.datei){
+        // TON-LEITPLANKEN (Chris, 13.12.: "nicht overwhelmed von den Sounds"): Datei-Toene werden gebremst, nie
+        // mehr als noetig. (1) Mindestabstand je Ereignis (`abstand`, Standard 0,6 s), (2) hoechstens 2 Datei-Effekte
+        // gleichzeitig (Ereignisse mit prio:"hoch" bis 4), (3) leiser als der Synth (TON_SPARSAM), (4) hohe
+        // Ereignisse druecken die Publikums-Schleife kurz herunter. Nur Anzeige, kein rr(), keine Wertung.
+        const jetzt=jetztMs()/1000, tk=disziplin+"|"+ereignis, hoch=eintrag.prio==="hoch", ui=disziplin==="ui";
+        if(jetzt-(tonDateiLetzte[tk]??-Infinity)<(eintrag.abstand??0.6))return;
+        if(!ui&&tonDateiLaufend()>=(hoch?4:2))return;
+        tonDateiLetzte[tk]=jetzt;
         if(!tonSfxPool[disziplin])tonSfxPool[disziplin]={};
-        let pool=tonSfxPool[disziplin][ereignis];
-        if(!pool)pool=tonSfxPool[disziplin][ereignis]=[0,1,2].map(()=>{const a=new Audio(eintrag.datei);a.preload="auto";return a;});
+        // `datei` darf ein Feld sein (Varianten). Gewechselt wird REIHUM ueber einen eigenen Zaehler -- nie ueber rr()
+        // (harte Regel oben), der Ton bewegt die Wertung nie.
+        const dateien=Array.isArray(eintrag.datei)?eintrag.datei:[eintrag.datei];
+        const nr=tonVarZaehler[tk]=((tonVarZaehler[tk]??-1)+1)%dateien.length;
+        if(!tonSfxPool[disziplin][ereignis])tonSfxPool[disziplin][ereignis]=[];
+        const pools=tonSfxPool[disziplin][ereignis];
+        const pool=pools[nr]||(pools[nr]=[0,1,2].map(()=>{const a=new Audio(dateien[nr]);a.preload="auto";return a;}));
         const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-        frei.currentTime=0; frei.volume=bkPegel(vol??0.6); frei.play().catch(()=>{});
+        frei.currentTime=0; frei.volume=Math.min(1,bkPegel((vol??0.6)*TON_SPARSAM)); frei.play().catch(()=>{});
+        if(hoch)tonLoopDuck(eintrag.duck??1.6);
         return;
       }
       if(typeof eintrag.synth==="function")eintrag.synth(vol??0.6);
     }catch(e){}
+  }
+  const tonVarZaehler={}; // GRUNDSTOCK: Reihum-Zaehler je Disziplin|Ereignis fuer Datei-Varianten (reine Anzeige)
+  const tonDateiLetzte={}; // Leitplanken: letzter Abspielzeitpunkt (s) je Disziplin|Ereignis
+  const TON_SPARSAM=0.6;   // Leitplanken: Datei-Effekte spielen mit 60 % der Aufrufer-Lautstaerke
+  function tonDateiLaufend(){
+    let n=0;
+    for(const d in tonSfxPool){ if(d==="ui")continue; for(const e in tonSfxPool[d])for(const pool of tonSfxPool[d][e])if(pool)for(const a of pool)if(!a.paused&&!a.ended)n++; }
+    return n;
+  }
+  // Ducking: Publikums-Schleife auf 45 % fuer `sek` Sekunden, danach zurueck auf ihren Basispegel.
+  let tonDuckTimer=null;
+  function tonLoopDuck(sek){
+    const a=tonLoopAktiv&&tonLoopAktiv.audio; if(!a)return;
+    a.volume=Math.min(1,(a._basis??a.volume)*0.45);
+    if(tonDuckTimer)clearTimeout(tonDuckTimer);
+    tonDuckTimer=setTimeout(()=>{ tonDuckTimer=null; try{ if(tonLoopAktiv&&tonLoopAktiv.audio===a)a.volume=a._basis; }catch(e){} },Math.round(sek*1000));
   }
   let tonLoopAktiv=null; // {disziplin, audio} ODER {disziplin, knoten:{src,gain}}
   function tonLoopStart(disziplin){
@@ -54279,7 +54326,7 @@
       const name=katalog.publikum?"publikum":(katalog.beat?"beat":null); if(!name)return;
       const eintrag=katalog[name];
       if(eintrag.datei){
-        const a=new Audio(eintrag.datei); a.loop=true; a.volume=bkPegel(0.16); a.play().catch(()=>{});
+        const a=new Audio(eintrag.datei); a.loop=true; a.volume=Math.min(1,bkPegel(eintrag.pegel??0.16)); a._basis=a.volume; a.play().catch(()=>{});
         tonLoopAktiv={disziplin,audio:a};
         return;
       }
@@ -54290,9 +54337,28 @@
   function tonLoopStop(){
     try{
       if(!tonLoopAktiv)return;
+      if(tonDuckTimer){ clearTimeout(tonDuckTimer); tonDuckTimer=null; }
       if(tonLoopAktiv.audio)tonLoopAktiv.audio.pause();
       else if(tonLoopAktiv.knoten&&tonLoopAktiv.knoten.src){ try{tonLoopAktiv.knoten.src.stop();}catch(e){} }
       tonLoopAktiv=null;
+    }catch(e){}
+  }
+
+  // UI-Klick der Arena-Knoepfe (Grundstock): eigener Hoerer in der Aufnahmephase, damit auch Knoepfe mit
+  // stopPropagation klingen. Rein Anzeige, kein rr(), keine Wertung. Wird in stoppeInstanz() entfernt.
+  function uiKlickTon(ev){
+    if(instanzGestoppt)return;
+    try{
+      const t=ev&&ev.target&&ev.target.closest?ev.target.closest("button,[role=button],.btn"):null;
+      if(t&&!t.disabled)sfx("ui","klick",0.25);
+    }catch(e){}
+  }
+  // Hoellenschlund-Ambiente: Flagge + Start/Stop wie staffelPublikumAn (reset() setzt sie zurueck).
+  let zfAmbienteAn=false;
+  function zfAmbienteTon(an){
+    try{
+      if(an&&!zfAmbienteAn){ tonLoopStart("hoellenschlund"); zfAmbienteAn=true; }
+      else if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; }
     }catch(e){}
   }
 
@@ -55407,6 +55473,8 @@
   }
 
   function bodenSpurt(){
+    // GRUNDSTOCK: Hoellenschlund-Ambiente enden lassen, sobald keine Zeitfahren-Bahn mehr gezeichnet wird.
+    if(zfAmbienteAn&&!BA().zeitfahren)zfAmbienteTon(false);
     // Publikums-Loop beenden, falls wir GERADE von Takeshi's Castle herkommen (s.
     // bodenTakeshiRoute oben) und jetzt eine andere Bahn-Disziplin zeichnen, ohne dass
     // zwischendurch reset() lief -- dasselbe Bookkeeping wie bodenBuehne() fuer
@@ -56312,6 +56380,8 @@
     // Rampe meist ausserhalb des Ausschnitts, die Anzeige sitzt deshalb fest oben links (zeichneZfKopf).
   }
   function bodenZeitfahren(){
+    // GRUNDSTOCK: Lava-Ambiente nur in der Iso-Welt "Hoellenschlund" (reine Anzeige, s. zfAmbienteTon).
+    zfAmbienteTon(zfIso()&&zfIsoWeltId()==="hoellenschlund");
     // SEITENANSICHT (Task #155, s. Kopfkommentar zfSeite): ersetzt den GANZEN Hintergrund.
     if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ if(zfIso()){ zfIsoBoden(); return; } zfSeitenBild(BA().gelaende); return; }
     // KULISSE (Kulissen-Integration Batch 8, 08.11., s. scripts/baue-kulisse-zeitfahren.py): kommt
@@ -71923,6 +71993,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function stoppeInstanz(){
     if(instanzGestoppt)return true;
     instanzGestoppt=true;
+    try{ document.removeEventListener("click",uiKlickTon,true); }catch{}
     try{ document.removeEventListener("keydown",liveStandTaste); }catch{} // LIVE-STAND: abgeloeste Instanz hoert keine Tasten mehr
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
@@ -72415,6 +72486,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       });
       // TASTE L (+ 1-4, 0). Nur solange die Arena sichtbar ist und nicht in Textfeldern.
       if(document.addEventListener)document.addEventListener("keydown",liveStandTaste);
+      if(document.addEventListener)document.addEventListener("click",uiKlickTon,true); // GRUNDSTOCK: UI-Klick-Ton
       liveStandKnopfText();
     }catch{}
   }
@@ -76659,6 +76731,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Gewichtheben behoben hat. Reiner Praesentationszustand, kein Einfluss auf rr() oder
     // Rangtreue.
     takeshiPublikumAn=false;
+    zfAmbienteAn=false; // GRUNDSTOCK: Hoellenschlund-Ambiente startet im naechsten Spiel neu
     // DASSELBE N1-MUSTER FUER HOCKEY (E2, Assets 80->100, 10.09.): ohne diese Zeile haelt
     // eisflaeche() die Flagge fuer "schon gestartet" und der Publikums-Loop kaeme ab dem
     // zweiten Hockey-Spiel nie wieder -- derselbe Fehler, den PR #879 fuer Gewichtheben
