@@ -137,6 +137,12 @@ export const API_WRITE_ROUTE_GUARD_REQUIRED: ApiWriteRoutePolicyEntry[] = [
     reason: "Team control settings write mutates seasonState.teamControlSettings for one team.",
   },
   {
+    routePath: "team-settings/tutorial",
+    methods: ["POST"],
+    policy: "require_room_write_guard",
+    reason: "Tutorial-Stand (seasonState.tutorialStand) je Besitzer; reine Anzeige-Ablage, keine Spielregel.",
+  },
+  {
     routePath: "team-settings/regeln",
     methods: ["POST"],
     policy: "require_room_write_guard",

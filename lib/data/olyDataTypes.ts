@@ -2366,6 +2366,11 @@ export type TeamSeasonObjectiveRecord = {
   laufzeit?: { vonSaisonNr: number; bisSaisonNr: number };
   /** Bei der Vergabe verworfenes Ziel, das dieses ersetzt (Widerspruchspruefung, Office 21.11.). */
   ersetzt?: { label: string; weil: string };
+  /**
+   * VORSTAND_GESPRAECH_REGEL „neu": im Gespraech getauscht gegen DASSELBE Ziel mit anderer Latte. Der Refresh rechnet Stand
+   * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
+   */
+  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number };
 };
 
 /**
@@ -2458,7 +2463,7 @@ export type BudgetVereinbarungStempel = {
 };
 
 /** Eine Zusage des Spielers im Vorstandsgespraech. */
-export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden";
+export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden" | "zusatz" | "gespraech" | "stufeTiefer" | "ruecklageVoll";
 /** Worum der Spieler im Vorstandsgespraech bittet. */
 export type VorstandBitteArt = "stufe" | "sonder" | "anzapf" | "alles" | "ziel" | "liebling";
 
@@ -2478,6 +2483,8 @@ export type VorstandGespraechOffen = {
   bitte: VorstandBitteArt;
   betrag?: number;
   zielId?: string;
+  /** VORSTAND_GESPRAECH_REGEL „neu": das gewaehlte Ersatzangebot beim Ziel-Tausch (`lib/board/ziel-tausch-angebote.ts`). */
+  angebotId?: string;
   zusagen: VorstandZusageArt[];
   vorschlag: VorstandZusageArt[];
   runde: number;
@@ -2492,9 +2499,11 @@ export type VorstandGespraechZustand = {
   genutzt: number;
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number }>;
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
+  /** VORSTAND_GESPRAECH_REGEL „neu": so viele Gespraeche hat der Mensch als Gegenleistung abgegeben (verringert die zwei je Saison). */
+  abgegeben?: number;
   protokoll: VorstandGespraechProtokollEintrag[];
 };
 
@@ -4598,6 +4607,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_GESPRAECH_REGEL (13.12., lib/resolve/vorstand-gespraech-regel.ts): Wechselliste der laufenden Saison. */
+  vorstandGespraechRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BUDGET_HEBEL (13.12., lib/resolve/budget-hebel.ts): Wechselliste der laufenden Saison. */
   budgetHebel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
@@ -4754,6 +4765,11 @@ export type SeasonState = {
    * deren Feier sich fuer diesen Manager schon geoeffnet hat. Geschrieben ueber `/api/season/feier-gesehen`.
    */
   feierGesehen?: Record<string, string[]>;
+  /**
+   * TUTORIAL-STAND je Besitzer (`ownerId`), nicht je Spielstand und nicht je Team (13.12., lib/tutorial/tutorial-stand.ts): Erste-Saison-Tour,
+   * gesehene Seiten-Touren, „nie wieder zeigen“. Keine Spielregel, keine Wertung. Geschrieben ueber `/api/team-settings/tutorial`.
+   */
+  tutorialStand?: Record<string, import("@/lib/tutorial/tutorial-stand").TutorialStand>;
   /** DIE VERGABE der abgelaufenen Saison (Medaillen, Farb-Meister, Geld, Moral): wird am Saisonende gebucht und beim Wechsel ins Archiv-Stempel der neuen Saison uebernommen. */
   medaillenVergabe?: MedaillenVergabe | null;
   /** AWARDS-REGEL DIESER SAISON (29.11., lib/awards/awards-regel.ts): Spieler-Awards mit Stufen am Saisonende, Wirkung auf Moral und Werbewert. Gesetzt beim Anlegen und beim Saisonwechsel. */

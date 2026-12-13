@@ -9,6 +9,7 @@
  * Konzept offen blieb, stehen in `docs/design/finanzen-v2-seite-18-11.md`.
  */
 
+import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { aufAbsteigerPlaetze, rahmenErwartung } from "@/lib/resolve/erwartungsrang-aufsteiger";
 import type { AlleAufEineKarteRecord, GameState, VorstandBudgetProtokollEintrag, VorstandBudgetZustand } from "@/lib/data/olyDataTypes";
 import {
@@ -68,7 +69,9 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
   if (!vorher.gedeckelt) return fehler(gameState, "nicht_aktiv", "Umschichten gibt es erst ab Saison 2: vorher ist alles freigegeben.");
   const wert = r2(betrag);
   // Zusage aus dem Vorstandsgespraech (Office 21.11): ein Gehaltsdeckel verbietet es, Geld ins Gehalt zu schieben.
-  if (wert > vorher.umschichten.aktuell && lesVorstandGespraech(gameState, teamId).zusagen.some((x) => x.art === "deckel")) {
+  // Regel VORSTAND_GESPRAECH „neu" (PM-Entscheid 13.12.): das Einfrieren ist weich, Umschichten bleibt moeglich und kostet 0,3 Vertrauen
+  // (Ziel „Gehaltsbudget eingefroren“, `baueGespraechZusageZiele`), keine harte Sperre.
+  if (!vorstandGespraechNeuFuer(gameState) && wert > vorher.umschichten.aktuell && lesVorstandGespraech(gameState, teamId).zusagen.some((x) => x.art === "deckel")) {
     return fehler(gameState, "gehaltsdeckel_zugesagt", "Du hast dem Vorstand einen Gehaltsdeckel zugesagt: kein Umschichten ins Gehalt in dieser Saison.");
   }
   if (wert < 0 && !fenster(gameState)) {

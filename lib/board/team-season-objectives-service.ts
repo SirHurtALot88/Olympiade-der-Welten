@@ -24,6 +24,7 @@ import {
   type ZielKontext,
 } from "@/lib/board/vorstand-ziele-erweitert";
 import { sponsorAnkerFuer } from "@/lib/resolve/sponsor-regel";
+import { wendeLatteAn } from "@/lib/board/ziel-latte";
 import { buildTeamSeasonOverviewRows, type TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { getTeamDevelopmentTendency } from "@/lib/foundation/team-development-tendency";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
@@ -2445,7 +2446,7 @@ function buildTeamObjectives(input: {
     ...sponsorDrafts,
     ...buildVorstandBudgetObjectiveDrafts({ gameState, team, row }),
     ...festeVorstandZiele,
-    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null),
+    ...baueGespraechZusageZiele(gameState, team.teamId, row.rank ?? null, candidateDrafts),
     // TRANSFER-BILANZ (07.12.): die gebuchte Wirkung der Halbzeit- bzw. Schlussbilanz auf das Vertrauen (kein Ziel, das man verfehlt: status bleibt open).
     ...((): ObjectiveDraft[] => {
       const bilanz = transferBilanzZielEntwurf(gameState, team.teamId);
@@ -2587,6 +2588,11 @@ function mergeStoredTeamObjectives(input: {
       // Ziel den Hinweis auch noch in der Abrechnung, in der es längst feststeht.
       provisional: generatedObjective.provisional,
       source: appendObjectiveSource(storedObjective.source, "status_refresh"),
+      // VORSTAND_GESPRAECH_REGEL „neu": im Gespraech auf eine andere Latte getauscht. Marke, Status und Vertrauenswirkung rechnen
+      // gegen die getauschte Marke (Stand kommt weiter vom Generator); Label und Text bleiben die beim Tausch geschriebenen.
+      ...(storedObjective.lattenTausch
+        ? { ...wendeLatteAn(storedObjective, generatedObjective), label: storedObjective.label, detail: storedObjective.detail ?? null, lattenTausch: storedObjective.lattenTausch }
+        : {}),
     });
   }
 

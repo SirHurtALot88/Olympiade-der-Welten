@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
   const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse]] = await Promise.all([stichtagP, zweiteP]);
   const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
-  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft" };
+  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
   const quoteHint = annahmeHinweis(quote.rows);
@@ -189,7 +189,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
-          <Erklaerung>Vorschlag, bis du bestätigst: neuer Artikel 19 % (Display-Ware), Nachkauf § 25a, „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
+          <Erklaerung>Vorschlag, bis du bestätigst: neuer Artikel ohne EK 19 % (Display-Ware), neuer Artikel mit EK § 25a, Nachkauf § 25a, Haken „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -342,9 +342,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <>
               <p className="bst-sub">Vorschau mit dem heutigen Bestand. Festgeschrieben wird am 01.01.2027 um 0 Uhr mit dem Bestand von dann.</p>
               <div className="bst-kv"><span>Topf 19 %</span><b className="bst-num">{stichtag.summe["19"].artikel} Artikel · {stichtag.summe["19"].stueck} Stück · EK {eur(stichtag.summe["19"].ekWert)}</b></div>
-              <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12.</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
-              <div className="bst-kv"><span>davon von privat gekauft, vorgemerkt (Schalter im Artikel)</span><b className="bst-num">{stichtag.gruende.privat ?? 0} Artikel</b></div>
-              <div className="bst-kv"><span>Topf § 25a (schon verkauft: Nachkauf von privat)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
+              <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12. ohne EK</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
+              <div className="bst-kv"><span>davon von Hand mit USt-Rechnung (Haken im Artikel abgewählt)</span><b className="bst-num">{stichtag.gruende.ust ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>Topf § 25a: davon neu eingestellt mit EK (privat gekauft) · von Hand vorgemerkt</span><b className="bst-num">{stichtag.gruende.neu_ek ?? 0} · {stichtag.gruende.privat ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>Topf § 25a (schon verkauft, neu mit EK oder von Hand)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
               <div className="bst-kv"><span>Ersparnis durch § 25a (16 % des EK im Topf § 25a)</span><b className="bst-num">{eur(Math.round(stichtag.summe["25a"].ekWert * (19 / 119) * 100) / 100)}</b></div>
               <details style={{ marginTop: 8 }}>
                 <summary style={{ cursor: "pointer" }}>Artikel im Topf 19 % ({stichtag.summe["19"].artikel})</summary>
@@ -360,7 +361,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             </>
           ) : null}
           <Erklaerung>
-            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Ein Artikel mit dem Schalter „privat gekauft“ im Drawer geht immer in § 25a. Ab 01.01.2027: neu eingestellte Artikel 19 %, Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
+            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 ohne EK neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Neu eingestellt mit EK heißt privat gekauft und geht in § 25a (Chris, 13.12.2026). Der Haken „privat gekauft“ im Artikel zeigt den Topf; abgehakt oder angehakt gegen die Regel gilt von Hand. Ab 01.01.2027: neu eingestellte Artikel ohne EK 19 %, mit EK § 25a (Vorschlag, jeder Zugang wird bestätigt), Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
           </Erklaerung>
         </section>
 

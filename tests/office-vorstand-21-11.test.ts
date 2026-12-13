@@ -4,6 +4,10 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+// Diese Datei prueft die ALTE Regel des Vorstandsgespraechs (Rueckweg `OLY_VORSTAND_GESPRAECH=alt`, bit-gleich wie vor dem Umbau
+// vom 13.12.). Die neue Regel testet `tests/vorstand-gespraech-neu-13-12.test.ts`.
+process.env.OLY_VORSTAND_GESPRAECH = "alt";
+
 // Durchreich-Mock: nur der Fehlerfix-Test unten laesst die Wirkung des Zieltauschs ablehnen (Systemablehnung).
 const wirkungsSchalter = vi.hoisted(() => ({ ziel: false }));
 vi.mock("@/lib/board/team-season-objectives-service", async (importOriginal) => {

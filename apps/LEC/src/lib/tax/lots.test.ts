@@ -35,7 +35,7 @@ describe("Töpfe: Regeln von Chris (08.12.2026)", () => {
       ["e", "25a"],
     ]);
     expect(p.summe).toEqual({ "19": { artikel: 1, stueck: 3, ekWert: 4.5 }, "25a": { artikel: 2, stueck: 3, ekWert: 0.8 } });
-    expect(p.gruende).toEqual({ display: 1, neu: 0, nachkauf: 2, privat: 0 });
+    expect(p.gruende).toEqual({ display: 1, neu: 0, neu_ek: 0, nachkauf: 2, privat: 0, ust: 0 });
     // ältere Edition zählt nicht mehr als Ausnahme (Chris 12.12.)
     const q = planStichtag([{ id: "s", name: "S", stock: 1, soldEver: 2, ek: 0, setDatum: "2010-01-01" }]);
     expect(q.rows[0]).toMatchObject({ topf: "25a", grund: "nachkauf" });
@@ -98,5 +98,36 @@ describe("Vormerkung „von privat gekauft“ (Chris 09.12.2026)", () => {
   it("Zugang: neuer Artikel, privat gekauft → § 25a (Herkunft „hand“)", () => {
     expect(topfFuerZugang({ neuerArtikel: true, privat: true })).toEqual({ topf: "25a", herkunft: "hand" });
     expect(topfFuerZugang({ neuerArtikel: true })).toEqual({ topf: "19", herkunft: "neu" });
+  });
+});
+
+describe("EK-Regel und Haken von Hand (Chris 13.12.2026)", () => {
+  it("Stichtag: ab 12.12. neu eingestellt mit EK = privat gekauft (§ 25a), ohne EK Display (19 %)", () => {
+    expect(stichtagTopf(0, false, "2026-12-13", 4.5)).toEqual({ topf: "25a", grund: "neu_ek" });
+    expect(stichtagTopf(0, false, "2026-12-13", null)).toEqual({ topf: "19", grund: "neu" });
+    expect(stichtagTopf(0, false, "2026-12-13", 0)).toEqual({ topf: "19", grund: "neu" });
+    // Altbestand nie verkauft bleibt 19 %, auch mit EK
+    expect(stichtagTopf(0, false, "2025-05-01", 3)).toEqual({ topf: "19", grund: "display" });
+    // schon verkauft bleibt § 25a
+    expect(stichtagTopf(5, false, "2025-05-01", 4.65)).toEqual({ topf: "25a", grund: "nachkauf" });
+  });
+  it("von Hand mit USt-Rechnung geht allem vor", () => {
+    expect(stichtagTopf(5, false, "2025-05-01", 4.65, true)).toEqual({ topf: "19", grund: "ust" });
+    expect(stichtagTopf(0, true, "2026-12-13", 4.5, true)).toEqual({ topf: "19", grund: "ust" });
+  });
+  it("Plan zählt die neuen Gründe", () => {
+    const p = planStichtag([
+      { id: "r", name: "Riss", stock: 3, soldEver: 0, ek: 2, angelegt: "2026-12-12" },
+      { id: "d", name: "Display", stock: 1, soldEver: 0, ek: null, angelegt: "2026-12-20" },
+      { id: "u", name: "Rechnung", stock: 1, soldEver: 4, ek: 1, ust: true },
+    ]);
+    expect(p.gruende).toMatchObject({ neu_ek: 1, neu: 1, ust: 1 });
+    expect(p.summe["25a"]).toMatchObject({ artikel: 1, stueck: 3 });
+  });
+  it("Zugang ab 01.01.: neuer Artikel mit EK § 25a (Vorschlag), ohne EK 19, von Hand 19 geht vor", () => {
+    expect(topfFuerZugang({ neuerArtikel: true, ek: 3 })).toEqual({ topf: "25a", herkunft: "neu_ek" });
+    expect(topfFuerZugang({ neuerArtikel: true, ek: 0 })).toEqual({ topf: "19", herkunft: "neu" });
+    expect(topfFuerZugang({ neuerArtikel: true, ek: 3, ausdruecklich19: true })).toEqual({ topf: "19", herkunft: "neu" });
+    expect(topfFuerZugang({ neuerArtikel: false, ek: 3 })).toEqual({ topf: "25a", herkunft: "nachkauf" });
   });
 });

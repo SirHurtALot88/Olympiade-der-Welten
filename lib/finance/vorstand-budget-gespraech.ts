@@ -51,6 +51,7 @@ import {
   type GespraechCharakter,
 } from "@/lib/finance/vorstand-gespraech";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -389,7 +390,8 @@ function wendeWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, quell
     const r = setzeUmschichtung(gs, teamId, wahl.umschichtung);
     if (r.ok) gs = r.gameState;
   }
-  return { gameState: gs, gebunden };
+  // Office-Zusagen (Regel „neu“: Stufe tiefer, Rücklage voll) überstehen das Neuverhandeln: `ohneWahl` hat sie zurückgesetzt.
+  return { gameState: wendeOfficeBudgetZusagen(gs, teamId), gebunden };
 }
 
 /** Wendet eine als zugesagt beurteilte Wahl unter der Hebel-Regel an (vier Hebel). Die Wirkfunktionen halten ihre harten Grenzen ein. */
@@ -450,7 +452,8 @@ function wendeHebelWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, 
     const betrag = berechneVorstandBudgetStand(gs, teamId).hebel?.gebunden ?? 0;
     mitZustand((z) => ({ ...z, investitionBetrag: betrag }));
   }
-  return { gameState: gs, gebunden };
+  // Office-Zusagen (Regel „neu“: Stufe tiefer, Rücklage voll) überstehen das Neuverhandeln: `ohneWahl` hat sie zurückgesetzt.
+  return { gameState: wendeOfficeBudgetZusagen(gs, teamId), gebunden };
 }
 
 /* ============================================================== Urteil */

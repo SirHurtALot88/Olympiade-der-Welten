@@ -49,7 +49,7 @@ export async function aufzeichnungDatei(prisma: PrismaClient, id: QuarterId): Pr
   return { name: `paragraf-25a-aufzeichnung-${quarterKey(id)}.csv`, csv: aufzeichnungCsv(a.zeilen, a.summe, `Summen ${quarterLabel(id)} (${a.bestellungen} Bestellungen)`) };
 }
 
-const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "von Hand / privat gekauft", stichtag: "Stichtag" };
+const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "von Hand / privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)", stichtag: "Stichtag" };
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 
 /** Wareneingänge (Lose nach dem Stichtag) eines Quartals mit Topf und Bestätigung. */

@@ -21,6 +21,9 @@ import { vorstandFordertAlleAufEineKarte } from "@/lib/finance/vorstand-budget-a
 import { C, prozent, zahl } from "./office-format";
 import BudgetGespraech from "./BudgetGespraech";
 import { OfficeGespraechTab } from "./OfficeGespraechTab";
+import { gespraecheLimit } from "@/lib/finance/vorstand-gespraech";
+import { VorstandGespraech } from "./VorstandGespraech";
+import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { OfficePraemienTab } from "./OfficePraemienTab";
 import { OfficeVorstandTab } from "./OfficeVorstandTab";
 import { OfficeTransferBilanzTab, type TransferBilanzSpielerAktion } from "./OfficeTransferBilanzTab";
@@ -110,7 +113,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
               titel="Gespräch"
               symbol={<BcIcon name="liste" />}
               wert={s.gedeckelt ? `${m.gespraech.frei}` : "—"}
-              wertNote={s.gedeckelt ? "von 2 frei" : "ab Saison 2"}
+              wertNote={s.gedeckelt ? `von ${gespraecheLimit(gameState, teamId)} frei` : "ab Saison 2"}
             />
             {toepfeAbSaison1(gameState) ? (
               <BcReiter
@@ -163,7 +166,11 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
           />
         ) : null}
         {reiter === "gespraech" ? (
-          <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
+          vorstandGespraechNeuFuer(gameState) ? (
+            <VorstandGespraech m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
+          ) : (
+            <OfficeGespraechTab m={m} gameState={gameState} onAktion={onVorstandAktion} kannSchreiben={schreiben} startBitte={startBitte} />
+          )
         ) : null}
         {reiter === "praemien" ? <OfficePraemienTab m={m} onAktion={onVorstandAktion} kannSchreiben={schreiben} /> : null}
         {reiter === "transfer" ? <OfficeTransferBilanzTab gameState={gameState} teamId={teamId} onSpielerAktion={onTransferSpielerAktion} /> : null}
