@@ -7,6 +7,7 @@ Platzhalter `<SCRATCHPAD>` (Scratchpad-Verzeichnis) und `<SESSION-URL>` (Sitzung
   - `docs/regeln/arbeitsweise.md`, mit Abschnitt „Regel-Wächter“.
   - Die Fachregel zu deinem Thema (Tabelle unten in `CLAUDE.md`).
 - **Konzeptphase.** Chris hat am 09.12. entschieden: „Konzepte zuerst, Balancing einmal am Ende“. Keine rho-, Pp- oder Dauer-Messläufe. Ausnahme: Dein Auftrag verlangt ausdrücklich eine kurze Nachmessung. Dann ein Saatstamm, kleines n, im Hintergrund.
+- **Arena und Disziplin-Darstellung:** Arena immer **2D-isometrisch** (Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera; `docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`): nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nichts mehr verschönern, nur echte Blocker beheben (Chris, 13.12.). Arbeitest du an einer Disziplin, die im Iso-Fahrplan neu gebaut wird, und siehst die alte flache Bühne: nicht verbessern, sondern im Bericht melden. Bibel Abschnitt „Arena als Sportübertragung“ (2,5D/isometrisch) gilt für jeden Arena-Auftrag, nicht nur der Kern.
 - **Arbeite NICHT im Haupt-Checkout `/home/user/Olympiade-der-Welten`.** Lege dir einen eigenen Worktree an, mit Sparse-Checkout ohne den schweren `docs/`-Ordner (2,5 GB, die Platte ist knapp):
   ```
   W=<SCRATCHPAD>/wt-<kurzname>

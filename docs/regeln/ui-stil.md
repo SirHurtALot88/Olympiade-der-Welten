@@ -134,6 +134,8 @@ Chris, 07.12., wörtlich: „ob meine aussagen nun reichen die layouts bzw HUD e
 
 Was Chris an einer einzelnen Disziplin bemängelt, gilt ab sofort als Regel für **alle 20 Disziplinen und jede Format-Variante** (`FORMAT_VARIANTEN`: Duell, Vierergruppe/Pod, Solo/Team, Shootout, Goal-Line …). Wer eine Arena-Sache korrigiert, prüft und korrigiert sie in allen Disziplinen, nicht nur in der gemeldeten.
 
+**Darstellung immer 2D-isometrisch (Chris, 13.12.):** „Das, was man hier sieht, ist doch gar nicht so richtig 2D isometrisch. Das ist einfach nur flach und die rennen immer noch von links nach rechts. Ohne Kamerabewegung … in isometrischer Ansicht kann man ja in 3D ausweichen.“ Regel: Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera mit Verfolgerfahrt, Schnitt und Zoom, Figuren nutzen die Tiefe zum Ausweichen und Überholen (`docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`). Nie eine flache Seiten- oder Draufsicht, auch nicht im Mockup oder Variantenvergleich. Disziplinen, die im Iso-Fahrplan neu gebaut werden: an der alten flachen Bühne nichts verschönern (Beispiel: Etiketten im alten Takeshi, #2164), nur Blocker beheben.
+
 **Verbindliche Anforderungen (Stand 07.12.):**
 
 1. **Vollfläche und neues HUD sind die Vorgabe**, in jedem Spiel, nach jedem Disziplinwechsel und auch nach „Zur Seite“. Es gibt keinen alten Seitenmodus: kein grauer Kasten „Battle Arena · …“, keine Ticker- oder Wertungsspalte, keine alte Motor-Steuerleiste, keine Einlauf-Vollfläche vor dem Anpfiff.
