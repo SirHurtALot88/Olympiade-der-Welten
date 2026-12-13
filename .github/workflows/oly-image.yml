@@ -11,7 +11,7 @@ on:
 
 # Ein laufender Build wird nie abgebrochen (cancel-in-progress: false). Kommen mehrere Pushes, wartet nur der
 # neueste; GitHub ersetzt dazwischen wartende Läufe. Zwischen-Commits können so ohne eigenes sha-Tag bleiben,
-# der Server braucht aber nur das Tag des neuesten main-Commits (auto-deploy.sh wartet darauf).
+# auto-deploy.sh wartet auf das Tag des neuesten main-Commits und rollt bis dahin das neueste fertige sha-Tag aus (13.12.).
 concurrency:
   group: oly-image-main
   cancel-in-progress: false

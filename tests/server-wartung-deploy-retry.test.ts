@@ -32,6 +32,18 @@ describe("auto-deploy.sh: gescheiterter Build wird wiederholt", () => {
     expect(DEPLOY).toContain("-lt 3600");
   });
 
+  it("rollt bei fehlendem neuesten Image den neuesten FERTIGEN Zwischenstand aus, nur vorwaerts (13.12.)", () => {
+    expect(DEPLOY).toContain("neuester_fertiger_zwischenstand() {");
+    expect(DEPLOY).toContain('git rev-list --first-parent --max-count=12 "${GEBAUT}..${REMOTE}"');
+    expect(DEPLOY).toContain('docker manifest inspect "${IMAGE_REPO}:sha-${sha}"');
+    expect(DEPLOY).toContain('local tag="sha-${1:-$REMOTE}"');
+    // Rueckgriff nur im Zweig "Image noch nicht da", und der Zwischenstand wird als gebaut vermerkt
+    const warteZweig = DEPLOY.indexOf('elif [ "$OLY_ERGEBNIS" = "2" ]; then');
+    const rueckgriff = DEPLOY.indexOf('oly_app_aus_ghcr "$ZWISCHEN"');
+    expect(rueckgriff).toBeGreaterThan(warteZweig);
+    expect(DEPLOY.indexOf('echo "$ZWISCHEN" > "$STAND_DATEI"')).toBeGreaterThan(rueckgriff);
+  });
+
   it("vergleicht die geaenderten Dateien gegen den gebauten Stand", () => {
     expect(DEPLOY).toContain('DATEIEN="$(git diff --name-only "$GEBAUT" "$REMOTE")"');
   });
