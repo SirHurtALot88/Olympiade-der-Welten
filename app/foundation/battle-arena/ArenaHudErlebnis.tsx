@@ -19,6 +19,8 @@ import {
   erwartungImNebel,
   eignungsLage,
   erwartungAusEignung,
+  erwartungMitMindestwert,
+  erwartungsSatz,
   hochrechnung,
   HUD_ZUSTAND_REGEL,
   HUD_ZUSTAND_TEXT,
@@ -707,9 +709,12 @@ export default function ArenaHudErlebnis({
       if (alt) return alt;
       const quantile = arenaPpsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor);
       const lage = eignung == null ? 0.5 : eignungsLage(eignung, gruppe);
-      const e = quantile
-        ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
-        : { pp: 0, wert: 0 };
+      // Anzeige-Erwartung mit Mindestwert (Chris, 13.12.: von keinem Spieler erwartet man 0); `wert` bleibt der reine Rohwert.
+      const e = erwartungMitMindestwert(
+        quantile
+          ? erwartungAusEignung({ lage, rho: rangtreueFuer(disc), quantile, ppAusWert: (w) => ppAusWert(w, torwart) })
+          : { pp: 0, wert: 0 },
+      );
       erwartungCache.current.set(schluessel, e);
       return e;
     },
@@ -1484,7 +1489,7 @@ export default function ArenaHudErlebnis({
             <b>
               {einb.n} · {team(einb.seite)?.shortCode}
             </b>
-            Impact {de1(einblender.impact)} · {vorzeichen1(einblender.delta)} zur Erwartung
+            {erwartungsSatz(einblender.impact, einb.erwartung)}
           </span>
         </div>
       ) : null}
@@ -1539,7 +1544,7 @@ export default function ArenaHudErlebnis({
                       setSortierung({ spalte: "imp", richtung: -1 });
                       setBlatt("leistung");
                     }}
-                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} · ${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)} zur Erwartung · Rang ${i + 1} im Team`}
+                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} (${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)}) · Rang ${i + 1} im Team`}
                   >
                     <span className="pw">
                       <Por src={x.portrait} name={x.n} />

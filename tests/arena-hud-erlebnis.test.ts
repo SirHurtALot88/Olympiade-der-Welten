@@ -9,6 +9,9 @@ import {
   eignungsLage,
   erwartungAusEignung,
   erwartungImNebel,
+  erwartungMitMindestwert,
+  erwartungsSatz,
+  HUD_ERWARTUNG_MINDEST_PP,
   hochrechnung,
   HUD_RANGTREUE_JE_SPIEL,
   hudWertungsMass,
@@ -329,5 +332,23 @@ describe("Abgleich Arena-HUD, Runde 2 (29.11.)", () => {
   it("9. Zeitfahren: Rampenuhr und Hot Seat stehen mittig oben, nicht in den Ecken unter den Kartenspalten", () => {
     expect(motor).toContain("const x0=Math.max(10,W/2-(w+(hsT?12+tw:0))/2);");
     expect(motor).not.toContain("zfRundRechteck(10,ky,w,24,6)");
+  });
+});
+
+describe("Mindesterwartung (Chris, 13.12.: von keinem Spieler erwartet man 0)", () => {
+  it("hebt eine Erwartung nahe null auf den Mindestwert, laesst hoehere und den Rohwert unveraendert", () => {
+    expect(erwartungMitMindestwert({ pp: 0.04, wert: 1 })).toEqual({ pp: HUD_ERWARTUNG_MINDEST_PP, wert: 1 });
+    expect(erwartungMitMindestwert({ pp: 0, wert: 0 }).pp).toBe(HUD_ERWARTUNG_MINDEST_PP);
+    expect(erwartungMitMindestwert({ pp: 1.4, wert: 7 })).toEqual({ pp: 1.4, wert: 7 });
+    expect(HUD_ERWARTUNG_MINDEST_PP).toBeGreaterThan(0);
+  });
+  it("der Einblender-Satz nennt Impact und den Abstand zur Erwartung in Klammern", () => {
+    expect(erwartungsSatz(3.4, 0.5)).toBe("Impact 3,4 (+2,9)");
+    expect(erwartungsSatz(0.2, 1.4)).toBe("Impact 0,2 (−1,2)");
+  });
+  it("die Quelle wendet den Mindestwert in der Erwartung an, auch ohne Quantile", () => {
+    const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");
+    expect(quelle).toContain("erwartungMitMindestwert(");
+    expect(quelle).not.toContain("zur Erwartung\n");
   });
 });
