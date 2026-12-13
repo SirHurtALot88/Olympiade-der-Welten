@@ -201,6 +201,16 @@ Neue Sitzung starten mit: „Lies `docs/design/pm-uebergabe-13-12.md` und `docs/
 
 **Geplante Erinnerungen der alten Sitzung:** nur noch 00:57 (Merge #2132/#2142). Danach ist sie still und dient nur zum Nachschlagen.
 
+### 11a. Chris' Klarstellung zur Drei-Varianten-Aufgabe (13.12., ca. 01:00, wörtlich)
+
+„jaja schön gezeichnet ja, aber wie bewegen sich unsere leute darauf? und was für eine diszi ist das? ich wollte es nicht nur als welt haben sondern als konkrete diszi zb time trial!“
+
+Folgerung für die Aufgabe aus Abschnitt 11:
+- Verglichen wird **nicht** ein Standbild einer Welt, sondern **eine echte Zeitfahren-Etappe** im Höllenschlund, je Variante (Baukasten / Mittelweg / 100 % handgemalt).
+- Jede Variante zeigt: die Strecke als Weg durch die gemalte Landschaft, unsere Figuren (vorhandene Animationen, eigener Kader), die darauf laufen, überholen und an Hindernissen reagieren, das Höhenprofil, die Kamera, die mitfährt.
+- Technischer Kern der handgemalten Varianten: Die Etappe ist ein langes gemaltes Band (mehrere Bilder nebeneinander oder ein breites Panorama), darauf liegt ein unsichtbarer **Laufpfad** (Linie mit Breite und Höhe je Punkt), auf dem die Figuren laufen. Hindernisse und Deko, vor oder hinter denen Figuren laufen, sind eigene Sprites mit Tiefensortierung. Gezeigt = gebucht: Der Pfad kommt aus derselben Streckendefinition wie die Wertung.
+- Abgabe: ein klickbares Mockup, das sich beim Öffnen bewegt, alle drei Varianten nebeneinander oder umschaltbar, mit Kostenschätzung je Variante für 12 Strecken.
+
 ## 12. Älterer Rückstand (vor dem 12.12.), bitte abgleichen
 
 Abschnitt 8 deckt nur die Fäden vom 12./13.12. ab. Dazu kommt Rückstand aus den Wochen davor. Diese Quellen gehören zum Einstieg; der Stand der einzelnen Punkte ist **nicht** frisch geprüft, also vor dem Weitergeben je Punkt gegen `main` abgleichen:
