@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { GameState, Player, RosterEntry, Team, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { quoteFuerSchritt, ambitionPreisHoch } from "@/lib/finance/budget-hebel-tabellen";
+import { baueHebelSpalten } from "@/lib/finance/budget-hebel-zeilen";
 import { berechneVorstandBudgetStand, kaufRahmen, pruefeGebaeudeGegenStand, pruefeKaufGegenRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
   BUDGET_VORSCHLAG,
@@ -92,9 +93,14 @@ afterEach(() => {
 
 describe("Leiter und Stufen (reine Tabellen)", () => {
   it("hoechstens zwei Stufen vom Vorschlag, 70 bis 110 %, in Saison 1 nie unter 80 %", () => {
-    expect(quoteFuerSchritt(0.9, 2, 2)).toBe(1.1);
-    expect(quoteFuerSchritt(1, 2, 2)).toBeNull();
-    expect(quoteFuerSchritt(1, 1, 2)).toBe(1.1);
+    expect(quoteFuerSchritt(0.9, 2, 3)).toBe(1.1);
+    expect(quoteFuerSchritt(1, 2, 3)).toBeNull();
+    expect(quoteFuerSchritt(1, 1, 3)).toBe(1.1);
+    // Chris 13.12.: 110 % (Vorgriff auf die Ruecklage) erst ab Saison 3, in Saison 1 und 2 gesperrt.
+    expect(quoteFuerSchritt(0.9, 2, 1)).toBeNull();
+    expect(quoteFuerSchritt(0.9, 2, 2)).toBeNull();
+    expect(quoteFuerSchritt(1, 1, 2)).toBeNull();
+    expect(quoteFuerSchritt(0.9, 1, 2)).toBe(1);
     expect(quoteFuerSchritt(0.9, -2, 2)).toBe(0.7);
     expect(quoteFuerSchritt(0.9, -2, 1)).toBeNull();
     expect(quoteFuerSchritt(0.5, -1, 2)).toBeNull();
@@ -110,8 +116,19 @@ describe("Leiter und Stufen (reine Tabellen)", () => {
 });
 
 describe("Hebel 1 · Ambition", () => {
+  it("110 % ist in Saison 2 gesperrt (Satz im UI), ab Saison 3 frei; Pruefung ueber dieselbe Funktion wie die Buchung", () => {
+    const s2 = fixture({ saison: 2 });
+    const u2 = beurteileBudgetWahl(s2, "H-1", wahl({ ambitionSchritt: 2, ambition: "hoch" }));
+    expect(u2.urteil).toBe("ablehnung");
+    expect(u2.sperre).toBeTruthy();
+    expect(baueHebelSpalten(s2, "H-1", BUDGET_VORSCHLAG, 0.9, false).ambition.find((z) => z.schluessel === "2")?.gesperrt).toMatch(/ab Saison 3/);
+    const s3 = fixture({ saison: 3, cash: 300 });
+    expect(beurteileBudgetWahl(s3, "H-1", wahl({ ambitionSchritt: 2, ambition: "hoch" })).sperre).toBeFalsy();
+    expect(baueHebelSpalten(s3, "H-1", BUDGET_VORSCHLAG, 0.9, false).ambition.find((z) => z.schluessel === "2")?.gesperrt).toBeNull();
+  });
+
   it("die Quote folgt dem Schritt: Vorschlag 90 %, +1 = 100 %, +2 = 110 %, −1 = 80 %", () => {
-    const gs = fixture({ saison: 2 });
+    const gs = fixture({ saison: 3 });
     const q = (s: number) => beurteileBudgetWahl(gs, "H-1", wahl({ ambitionSchritt: s as never })).standAntrag?.wirksamerAnteil;
     expect(q(0)).toBe(0.9);
     expect(q(1)).toBe(1);
@@ -136,7 +153,7 @@ describe("Hebel 1 · Ambition", () => {
   });
 
   it("Preise und Zusagen: Angriff kostet 30 (Vorschlag 90 %), Ehrgeizig 14; Bescheiden und Sicherheitskurs bringen Gewicht", () => {
-    const gs = fixture({ saison: 2 });
+    const gs = fixture({ saison: 3 });
     const eh = beurteileBudgetWahl(gs, "H-1", wahl({ ambitionSchritt: 1, ambition: "hoch" }));
     expect(eh.preis).toBe(14);
     const an = beurteileBudgetWahl(gs, "H-1", wahl({ ambitionSchritt: 2, ambition: "hoch" }));
@@ -269,7 +286,7 @@ describe("Hebel 4 · Investitionen (Zweckbindung)", () => {
 
 describe("Urteil, Gegenangebot, Sonderantrag", () => {
   it("der Vorschlag ist eine Zusage ohne Preis; eine teure Bitte mit Zusagen in anderen Spalten wird ausgeglichen", () => {
-    const gs = fixture({ saison: 2 });
+    const gs = fixture({ saison: 3 });
     expect(beurteileBudgetWahl(gs, "H-1", BUDGET_VORSCHLAG).urteil).toBe("zustimmung");
     const teuer = beurteileBudgetWahl(gs, "H-1", wahl({ ambitionSchritt: 2, ambition: "hoch" }));
     expect(teuer.preis).toBe(30);

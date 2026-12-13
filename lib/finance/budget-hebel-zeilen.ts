@@ -9,6 +9,7 @@ import {
   AMBITION_NAME,
   AMBITION_PLAETZE,
   AMBITION_SCHRITTE,
+  quoteFuerSchritt,
   GEHALTSRAHMEN_FOLGE_VERFEHLT,
   GEHALTSRAHMEN_STUFEN,
   INVESTITION_FOLGE,
@@ -92,7 +93,7 @@ export function baueHebelSpalten(gameState: GameState, teamId: string, wahl: Bud
       vorschlag: schritt === 0,
       gesperrt:
         sperrAlles ??
-        (p == null ? (schritt > 0 ? "über 110 % geht es nicht" : saison <= 1 ? "in Saison 1 nicht unter 80 %" : "nicht unter 70 %") : null),
+        (p == null ? (schritt > 0 ? (saison <= 2 && (quoteFuerSchritt(q0, schritt, 3) ?? 0) > 1 ? "ab Saison 3: Vorgriff auf die Rücklage erst, wenn sie voll ist" : "über 110 % geht es nicht") : saison <= 1 ? "in Saison 1 nicht unter 80 %" : "nicht unter 70 %") : null),
     };
   });
   // Die Quote einer gesperrten Stufe ist 0: dann zeigt die Zeile den Gedankenstrich im UI, nicht „0 %“.

@@ -119,6 +119,8 @@ export function quoteFuerSchritt(quoteVorschlag: number, schritt: AmbitionSchrit
   const q = QUOTEN_LEITER[i]!;
   if (schritt === 0) return q;
   if (schritt < 0 && q < 0.7 - 1e-9) return null;
+  // Chris 13.12.: der Vorgriff auf 110 % geht erst ab Saison 3 (Mensch und KI gleich), vorher ist die Ruecklage noch nicht voll.
+  if (q > 1 + 1e-9 && saisonNr <= 2) return null;
   if (saisonNr <= 1 && q < s1Untergrenze - 1e-9) return null;
   return q;
 }
