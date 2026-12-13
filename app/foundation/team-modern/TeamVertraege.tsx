@@ -25,6 +25,8 @@ import { anteilAmGehalt, auslaufStand, formatSpanne, gehaltsSpanne10, gehaltsStu
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta } from "@/components/foundation/broadcast/Delta";
+import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
+import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { de } from "../transfermarkt-modern/tm-format";
 
 export type VertragsZeile = {
@@ -82,7 +84,18 @@ export default function TeamVertraege({
   onOpenSpieler,
   onOpenBereich,
   kasse,
+  forderungen,
+  forderungenSchreibbar = false,
+  forderungBusy = false,
+  onForderungAnnehmen,
+  onForderungAblehnen,
 }: {
+  /** Offene Spielerforderungen je Spieler (nur eigenes Team); leer = Spalte entfaellt. */
+  forderungen?: ReadonlyMap<string, ForderungsAnzeige[]>;
+  forderungenSchreibbar?: boolean;
+  forderungBusy?: boolean;
+  onForderungAnnehmen?: (playerId: string, f: ForderungsAnzeige) => void;
+  onForderungAblehnen?: (playerId: string, f: ForderungsAnzeige) => void;
   gameState: GameState;
   team: Team;
   zeilen: VertragsZeile[];
@@ -96,6 +109,7 @@ export default function TeamVertraege({
   /** Kasse des Teams (fremde Teams nur als Spanne gezeigt). */
   kasse: number | null;
 }) {
+  const mitForderungen = eigenesTeam && (forderungen?.size ?? 0) > 0;
   const summeGehalt = zeilen.reduce((s, z) => s + (z.gehaltRoh ?? 0), 0);
   const stand = useMemo(
     () => auslaufStand(zeilen.map((z) => ({ restSaisons: z.rest, gehalt: z.gehaltRoh, plan: z.plan }))),
@@ -162,6 +176,7 @@ export default function TeamVertraege({
                 {th("mw", "Marktwert", "Marktwert, für alle Teams exakt sichtbar")}
                 {eigenesTeam ? th("vk", "Verkaufspreis", "Brutto-Verkaufspreis heute") : null}
                 {eigenesTeam ? th("netto", "Netto bei Verkauf", "Brutto minus offene Ablöse des Restvertrags; klein die Differenz zum Marktwert") : null}
+                {mitForderungen ? <th title="Offene Spielerforderungen: Annehmen führt den vorhandenen Weg aus (Training, Kapitän), Ablehnen gibt es nur beim Trainingswunsch">Forderung</th> : null}
                 {eigenesTeam ? <th className="r">Aktionen</th> : null}
               </tr>
             </thead>
@@ -246,6 +261,17 @@ export default function TeamVertraege({
                         ) : (
                           "—"
                         )}
+                      </td>
+                    ) : null}
+                    {mitForderungen ? (
+                      <td onClick={(e) => e.stopPropagation()} data-testid="team-vertrag-forderung">
+                        <ForderungsKnoepfe
+                          forderungen={forderungen?.get(z.playerId) ?? []}
+                          darfHandeln={forderungenSchreibbar}
+                          beschaeftigt={forderungBusy}
+                          onAnnehmen={onForderungAnnehmen ? (f) => onForderungAnnehmen(z.playerId, f) : undefined}
+                          onAblehnen={onForderungAblehnen ? (f) => onForderungAblehnen(z.playerId, f) : undefined}
+                        />
                       </td>
                     ) : null}
                     {eigenesTeam ? (
