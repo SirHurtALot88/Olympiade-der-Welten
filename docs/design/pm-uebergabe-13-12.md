@@ -200,3 +200,25 @@ Neue Sitzung starten mit: „Lies `docs/design/pm-uebergabe-13-12.md` und `docs/
 **Kommentar:** Spott ohne Vorlacher und Lacher-Sammlung liegen auf Branch `claude/kommentar-laute-12-12`, der Agent wurde sauber abgeschlossen. Die Vorprobe „alt gegen neu“ Chris vorlegen. Erst nach seinem Okay die Spott-Fassungen der Namen und Sätze neu vertonen. Lacher sind eigene Einwürfe, nie an Namen oder Satzanfang geklebt.
 
 **Geplante Erinnerungen der alten Sitzung:** nur noch 00:57 (Merge #2132/#2142). Danach ist sie still und dient nur zum Nachschlagen.
+
+## 12. Älterer Rückstand (vor dem 12.12.), bitte abgleichen
+
+Abschnitt 8 deckt nur die Fäden vom 12./13.12. ab. Dazu kommt Rückstand aus den Wochen davor. Diese Quellen gehören zum Einstieg; der Stand der einzelnen Punkte ist **nicht** frisch geprüft, also vor dem Weitergeben je Punkt gegen `main` abgleichen:
+
+1. **`docs/design/offene-punkte-backlog.md`** (Stand 07.12.). Rund 25 Zeilen stehen auf „offen“ oder „wartet“. Wichtigste:
+   - Ganz-Blob-`PUT /api/singleplayer-state`: Mitspieler können Kader fremder Teams überschreiben (Mehrspieler, Sicherheit).
+   - Spielstand-Blob wächst je Saison um etwa 9 MB, Blob zerlegen (Punkt 16).
+   - Arena-Vorspiel „Weiter: Arena starten“ tut nichts; Taktgeber führt nach dem Spiel nicht zur Wertung.
+   - Eigener Kader: Draftpicks ohne Figur (Rahel, Amber, Devlish, Bubblegrim) nach Draft-Ende prüfen.
+   - Kontoauszug ohne Startkasse, Kredit und Gebäudebau.
+   - Ausrüstung wirkt nirgends (Phase 2 offen).
+   - Ladezeit: Spieler-/Team-Seite 27/16 MB Bilder, Icons 69 MB, `globals.css` 1,7 MB.
+   - Basketball und Bühnen-Durchgänge im echten Spiel ansehen; Climbing-Wand mit Stoßkante; Breaking-Einblendungen übereinander.
+2. **`docs/design/pm-plan-08-12.md`**, Abschnitte 4 bis 6:
+   - WIP-Branches vom 07.12., laut `merge-base` nicht auf `main` (Squash-Merges möglich, daher prüfen): `claude/kapitaen-bau-07-12` (dazu PR #2110), `tutorial-bau-07-12`, `punkte-grossdisziplinen-07-12`, `spieltagswertung-sortierung-07-12`, `feldspiel-kamera-07-12`, `basketball-shootout-countdown-07-12`, `arena-spielende-mockup-07-12`, `vorstand-ziel-tausch-konzept-07-12` (zwei echte Fehler im Vorstandsgespräch). `sponsoren-sterne-bau-07-12` ist gemergt.
+   - Chris' Meldungen vom 08./09.12.: Mutator-Chips, Gegner-Aufschlüsselung und Basketball-Skillkarte zurück ins HUD; Solo/Team-Modus in Aufstellung und Banner; Einsatzliste mehr Platz; Spieler-Forderungen; Nebel-Stufenfarben; Formkarten-Plätze klären; TDM mit Respawn; Gewichtheben- und Wettessen-Rework; Zwischenstand nach D1; Basketball 1v1; „U“ gelb; Lager-Icons; Ausrüstung per Drag & Drop.
+3. **`docs/design/pm-uebergabe-12-12.md`**, Abschnitte „Offene Fragen“ und „Nachtrag 23:00“.
+4. **In-Game-Meldungen** auf dem Branch `bug-reports` (95 Dateien, neueste vom 07.12.). Vor jeder Runde lesen (`docs/BUGFIXING_AGENT.md`).
+5. **Offene PRs** über `gh api repos/SirHurtALot88/Olympiade-der-Welten/pulls?state=open`.
+
+Empfehlung: Als ersten Agenten-Auftrag (Sonnet) einen Abgleich vergeben, der die Punkte aus 1 bis 4 gegen `main` prüft und eine bereinigte Liste in `offene-punkte-backlog.md` schreibt (erledigt, offen, überholt). Danach mit Chris priorisieren, statt alles parallel anzufassen.
