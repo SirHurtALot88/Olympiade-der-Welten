@@ -1544,7 +1544,7 @@ export default function ArenaHudErlebnis({
                       setSortierung({ spalte: "imp", richtung: -1 });
                       setBlatt("leistung");
                     }}
-                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} · ${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)} zur Erwartung · Rang ${i + 1} im Team`}
+                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} (${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)}) · Rang ${i + 1} im Team`}
                   >
                     <span className="pw">
                       <Por src={x.portrait} name={x.n} />

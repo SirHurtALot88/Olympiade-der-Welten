@@ -342,9 +342,9 @@ describe("Mindesterwartung (Chris, 13.12.: von keinem Spieler erwartet man 0)", 
     expect(erwartungMitMindestwert({ pp: 1.4, wert: 7 })).toEqual({ pp: 1.4, wert: 7 });
     expect(HUD_ERWARTUNG_MINDEST_PP).toBeGreaterThan(0);
   });
-  it("der Einblender-Satz nennt Erwartung, Impact und Abstand", () => {
-    expect(erwartungsSatz(3.4, 0.5)).toBe("erwartet 0,5 · Impact 3,4 (+2,9)");
-    expect(erwartungsSatz(0.2, 1.4)).toBe("erwartet 1,4 · Impact 0,2 (−1,2)");
+  it("der Einblender-Satz nennt Impact und den Abstand zur Erwartung in Klammern", () => {
+    expect(erwartungsSatz(3.4, 0.5)).toBe("Impact 3,4 (+2,9)");
+    expect(erwartungsSatz(0.2, 1.4)).toBe("Impact 0,2 (−1,2)");
   });
   it("die Quelle wendet den Mindestwert in der Erwartung an, auch ohne Quantile", () => {
     const quelle = readFileSync(join(process.cwd(), "app/foundation/battle-arena/ArenaHudErlebnis.tsx"), "utf8");

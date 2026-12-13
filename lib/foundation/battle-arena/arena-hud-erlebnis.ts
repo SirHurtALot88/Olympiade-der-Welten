@@ -277,9 +277,9 @@ export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
   return e.pp >= HUD_ERWARTUNG_MINDEST_PP ? e : { ...e, pp: HUD_ERWARTUNG_MINDEST_PP };
 }
 
-/** Der Satz unter „On Fire“ und beim Spieler des Spiels: erst was erwartet war, dann was kam, der Abstand in Klammern. */
+/** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
 export function erwartungsSatz(impact: number, erwartung: number): string {
-  return `erwartet ${de1(erwartung)} · Impact ${de1(impact)} (${vorzeichen1(impact - erwartung)})`;
+  return `Impact ${de1(impact)} (${vorzeichen1(impact - erwartung)})`;
 }
 
 export function rangtreueFuer(disciplineId: string): number {
