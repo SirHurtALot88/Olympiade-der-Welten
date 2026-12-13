@@ -10,9 +10,8 @@
  *         Wertung (Punktesumme aus Rang und relativer Marge) haengt nicht an der Laufzeit-Skala; der Startabstand bewegt nur die
  *         Tick-Quantisierung am Startgatter. Deshalb ist es trotzdem eine Wertungsaenderung und steht im Spielstand.
  *   alt   Strecke und Startabstand bis zum 28.11. (bit-gleich, Fingerabdruck `ZEITFAHREN-STRECKE-ALT`).
- *   dicht (14.12., Chris: die Laeufer sollen sich oefter einholen, mehr Interaktion) dieselbe lange Strecke, aber Startabstand 2,75 statt 3,0
- *         Sim-s. Die Staffelung ist der Hebel fuer die Naehe: 2,75 s liefert im Mittel etwa einen sichtbaren Kontakt je Rennen (Rempler,
- *         Abprall, Hilfe), 3,0 s kaum einen (0,2). Die Kontakt-Regel (Naehe 2 m) bleibt. Wertungsaenderung: nur mit Stempel, bit-gleich ist
+ *   dicht (14.12., Chris: die Laeufer sollen sich oefter einholen, mehr Interaktion) dieselbe lange Strecke, aber Startabstand 2,0 statt 3,0
+ *         Sim-s (Chris, 14.12.: "verkuerze auf 2 Sekunden Abstand"). Die Staffelung ist der Hebel fuer die Naehe, Messwerte siehe Doku. Die Kontakt-Regel (Naehe 2 m) bleibt. Wertungsaenderung: nur mit Stempel, bit-gleich ist
  *         `lang` (Fingerabdruck `ZEITFAHREN-STRECKE-LANG`). Docs: docs/design/zeitfahren-startabstand-14-12.md.
  *
  * GEZEIGT = GEBUCHT: die Regel steht IM SPIELSTAND (`seasonState.zeitfahrenStrecke`, je Saison), gesetzt beim Anlegen eines Spiels und
@@ -22,7 +21,7 @@
  *
  * AB WANN: neues Spiel ab Saison 1; ein laufender Spielstand ab dem NAECHSTEN Saisonwechsel (die begonnene Saison faehrt die alte
  * Strecke zu Ende). SCHALTER `OLY_ZEITFAHREN_STRECKE` (Server; im Browser `NEXT_PUBLIC_OLY_ZEITFAHREN_STRECKE`):
- *   nicht gesetzt | "dicht" | "neu" | "an"  lange Strecke mit Startabstand 2,75 s fuer neue Saisons (Standard seit 14.12.)
+ *   nicht gesetzt | "dicht" | "neu" | "an"  lange Strecke mit Startabstand 2,0 s fuer neue Saisons (Standard seit 14.12.)
  *   "lang"                                  lange Strecke mit Startabstand 3,0 s (Stand 29.11. bis 14.12.) fuer neue Saisons
  *   "alt" | "aus" | "0" | "false"           neue Saisons wieder mit der alten Strecke; gestempelte Saisons behalten ihre Regel
  *   "aus-sofort"                            Notbremse: jeder Rechenweg rechnet sofort mit der alten Strecke (auch die laufende Saison)
@@ -51,7 +50,7 @@ export const ZEITFAHREN_STRECKE_DISZIPLIN = "time-trial";
 export const ZEITFAHREN_STRECKE_PARAMETER: Readonly<Record<ZeitfahrenStrecke, { faktor: number; startAbstand: number }>> = {
   alt: { faktor: 1, startAbstand: 0.8 },
   lang: { faktor: 1.4, startAbstand: 3.0 },
-  dicht: { faktor: 1.4, startAbstand: 2.75 },
+  dicht: { faktor: 1.4, startAbstand: 2.0 },
 };
 
 export type ZeitfahrenStreckeSchalter = ZeitfahrenStrecke | "aus-sofort";

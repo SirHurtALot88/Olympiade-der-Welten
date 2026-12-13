@@ -184,8 +184,8 @@ describe("Zeitfahren-Strecke im Motor", () => {
     // von „lang“ 2,6 -> 3,0 Sim-s, weil noch kein Spielstand den Stempel trug. Die alte Strecke bleibt unberuehrt.
     expect(ZEITFAHREN_STRECKE_PARAMETER.lang).toEqual({ faktor: 1.4, startAbstand: 3.0 });
     expect(ZEITFAHREN_STRECKE_PARAMETER.alt).toEqual({ faktor: 1, startAbstand: 0.8 });
-    // 14.12. (Chris: die Laeufer sollen sich oefter einholen): "dicht" = dieselbe Strecke, Startabstand 2,75 statt 3,0. Die Motor-Vorgabe ohne Umschlag bleibt "lang".
-    expect(ZEITFAHREN_STRECKE_PARAMETER.dicht).toEqual({ faktor: 1.4, startAbstand: 2.75 });
+    // 14.12. (Chris: die Laeufer sollen sich oefter einholen): "dicht" = dieselbe Strecke, Startabstand 2,0 statt 3,0 (Chris: "verkuerze auf 2 Sekunden"). Die Motor-Vorgabe ohne Umschlag bleibt "lang".
+    expect(ZEITFAHREN_STRECKE_PARAMETER.dicht).toEqual({ faktor: 1.4, startAbstand: 2.0 });
   });
 
   it("Rueckweg ueber den Messhebel bit-identisch zur alten Strecke", () => {
@@ -236,7 +236,7 @@ describe("Zeitfahren-Strecke ueber den Kader-Umschlag (gezeigt = gebucht)", () =
     } finally {
       (k2 as { aufraeumen?: () => void }).aufraeumen?.();
     }
-    // 14.12.: Umschlag dicht = lange Strecke mit Startabstand 2,75 Sim-s (Stempel zeitfahrenStrecke "dicht").
+    // 14.12.: Umschlag dicht = lange Strecke mit Startabstand 2,0 Sim-s (Stempel zeitfahrenStrecke "dicht").
     const { A: dicht, kontext: k3 } = await oeffne({ zeitfahrenStrecke: "dicht" });
     try {
       expect(dicht.zeitfahrenStreckeStand().waehlt.regel).toBe("dicht");
