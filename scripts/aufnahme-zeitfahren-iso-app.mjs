@@ -10,17 +10,19 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3377", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P";
 const ZEITEN = flag("zeiten", "2,12,30,60").split(",").map(Number), ANSICHT = flag("ansicht", "iso");
+const WELT = flag("welt", null), VIDEO = flag("video", null);   // --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
 const VPS = (flag("vps", "1920x1080,2560x1440")).split(",").map((v) => v.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
 const protokoll = { ansicht: ANSICHT, bilder: [], konsole: [] };
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
 try {
-  const ctx = await browser.newContext({ viewport: { width: VPS[0][0], height: VPS[0][1] }, deviceScaleFactor: 1, colorScheme: "dark" });
+  const ctx = await browser.newContext({ viewport: { width: VPS[0][0], height: VPS[0][1] }, deviceScaleFactor: 1, colorScheme: "dark", ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width: VPS[0][0], height: VPS[0][1] } } } : {}) });
   const page = await ctx.newPage();
   page.setDefaultTimeout(240000);
   page.on("pageerror", (e) => protokoll.konsole.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error") protokoll.konsole.push(m.text().slice(0, 200)); });
+  page.on("response", (r) => { if (r.status() >= 400) protokoll.konsole.push(r.status() + " " + r.url().replace(/^http:\/\/localhost:\d+/, "")); });
   await page.goto(`http://localhost:${PORT}/foundation?view=matchday-arena&team=${TEAM}&saveId=${SAVE}`, { waitUntil: "domcontentloaded", timeout: 600000 });
   for (const n of [/^Erledigt$/, /^Später$/, /^Verstanden$/]) { const b = page.getByRole("button", { name: n }); if (await b.first().isVisible().catch(() => false)) await b.first().click().catch(() => undefined); }
   const zur = page.getByText(/Zur (Battle )?Arena/i).first();
@@ -33,6 +35,7 @@ try {
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
   await page.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
+  if (WELT) await page.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   if (process.env.AV_GROESSEN) await page.evaluate((g) => window.__arena.testKader({ groessen: g }), JSON.parse(process.env.AV_GROESSEN));   // nur Aufnahme: Zeichen-Groessen der echten Spieler setzen, keine Namen
