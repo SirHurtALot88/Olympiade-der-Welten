@@ -159,6 +159,9 @@ export function normalizeRoomArenaState(state: RoomArenaState): RoomArenaState {
 
   return {
     ...state,
+    // Alte Raumstaende ohne Spielende-Bereitschaft bleiben gueltig.
+    weiterBereitParticipantIds: state.weiterBereitParticipantIds ?? [],
+    weiterBereitFuer: state.weiterBereitFuer ?? null,
     activeDisciplinePhase,
     revealedSlotCountByDiscipline,
     completedDisciplinePhases,
@@ -242,6 +245,8 @@ export function createRoomArenaState(input: {
     pausedBy: null,
     requiredParticipantIds: input.requiredParticipantIds ?? [],
     readyParticipantIds: [],
+    weiterBereitParticipantIds: [],
+    weiterBereitFuer: null,
     autoReadyControllerTypes: ["ai", "passive"],
     resultStatus: "preview",
     lastActionByParticipantId: null,
@@ -262,12 +267,104 @@ export function syncRoomArenaParticipants(state: OlyRoomState): RoomArenaState {
     readyParticipantIds: (state.arenaSyncState?.readyParticipantIds ?? []).filter((participantId) =>
       requiredSet.has(participantId),
     ),
+    weiterBereitParticipantIds: (state.arenaSyncState?.weiterBereitParticipantIds ?? []).filter((participantId) =>
+      requiredSet.has(participantId),
+    ),
   });
 }
 
 export function isRoomArenaReady(arenaState: RoomArenaState) {
   const readySet = new Set(arenaState.readyParticipantIds);
   return arenaState.requiredParticipantIds.every((participantId) => readySet.has(participantId));
+}
+
+/**
+ * BEREITSCHAFT AM SPIELENDE (Weiter-Knopf nach dem Spiel) — getrennt vom Bereit-Tor vor dem Anpfiff.
+ *
+ * Die Kennung benennt das Spiel, auf das sich die Haekchen beziehen: Spieltag plus Disziplinseite.
+ * Stimmt sie nicht mit dem aktuellen Spiel ueberein, gilt die Liste als leer, auch wenn ein
+ * Reset vergessen wurde.
+ */
+export function weiterBereitKennung(arenaState: Pick<RoomArenaState, "matchdayId" | "activeDisciplinePhase">): string {
+  return `${arenaState.matchdayId ?? ""}|${arenaState.activeDisciplinePhase}`;
+}
+
+/** Wer ist fuers AKTUELLE Spiel schon bereit (nur Pflicht-Teilnehmer, nur gueltige Kennung). */
+export function getRoomArenaWeiterBereitIds(arenaState: RoomArenaState): string[] {
+  const normalized = normalizeRoomArenaState(arenaState);
+  if (normalized.weiterBereitFuer !== weiterBereitKennung(normalized)) {
+    return [];
+  }
+  const bereit = new Set(normalized.weiterBereitParticipantIds ?? []);
+  return normalized.requiredParticipantIds.filter((participantId) => bereit.has(participantId));
+}
+
+export function setRoomArenaParticipantWeiterBereit(input: {
+  arenaState: RoomArenaState;
+  participantId: string;
+  bereit: boolean;
+  now?: string;
+}): RoomArenaState {
+  const arenaState = normalizeRoomArenaState(input.arenaState);
+  // Wer nicht zu den Pflicht-Teilnehmern gehoert (Zuschauer), aendert nichts.
+  if (!arenaState.requiredParticipantIds.includes(input.participantId)) {
+    return arenaState;
+  }
+  const kennung = weiterBereitKennung(arenaState);
+  const set = new Set(getRoomArenaWeiterBereitIds(arenaState));
+  if (input.bereit) {
+    set.add(input.participantId);
+  } else {
+    set.delete(input.participantId);
+  }
+  return {
+    ...arenaState,
+    weiterBereitParticipantIds: arenaState.requiredParticipantIds.filter((participantId) => set.has(participantId)),
+    weiterBereitFuer: kennung,
+    version: arenaState.version + 1,
+    lastActionByParticipantId: input.participantId,
+    updatedAt: input.now ?? new Date().toISOString(),
+  } satisfies RoomArenaState;
+}
+
+export type RoomArenaWeiterMitspieler = { id: string; name: string; bereit: boolean; selbst: boolean };
+
+/**
+ * Anzeige fuer den Weiter-Knopf nach dem Spielende.
+ *
+ * `mitspieler` ist `null`, wenn niemand sonst zu warten ist (Solo, Raum mit nur einem Menschen,
+ * alle anderen getrennt): dann geht es sofort weiter wie ohne Raum. Getrennte Teilnehmer
+ * blockieren nie und stehen nicht in der Liste; KI-/passive Teams sind keine Teilnehmer und
+ * kommen in der Pflichtliste nicht vor. `alleBereit` zaehlt nur die Anwesenden.
+ */
+export function getRoomArenaWeiterAnsicht(
+  state: Pick<OlyRoomState, "roomParticipants">,
+  arenaState: RoomArenaState,
+  selfParticipantId: string | null,
+): { mitspieler: RoomArenaWeiterMitspieler[] | null; selbstBereit: boolean; alleBereit: boolean } {
+  const normalized = normalizeRoomArenaState(arenaState);
+  const bereit = new Set(getRoomArenaWeiterBereitIds(normalized));
+  const mitspieler: RoomArenaWeiterMitspieler[] = [];
+  for (const participantId of normalized.requiredParticipantIds) {
+    const teilnehmer = state.roomParticipants.find((participant) => participant.participantId === participantId);
+    const selbst = participantId === selfParticipantId;
+    // Wer fehlt (getrennt oder nicht mehr im Raum), wird nie abgewartet; man selbst ist immer dabei.
+    if (!selbst && (!teilnehmer || teilnehmer.connectionStatus === "offline")) continue;
+    mitspieler.push({
+      id: participantId,
+      name: teilnehmer?.displayName ?? participantId,
+      bereit: bereit.has(participantId),
+      selbst,
+    });
+  }
+  if (mitspieler.length < 2) {
+    return { mitspieler: null, selbstBereit: false, alleBereit: true };
+  }
+  return {
+    mitspieler,
+    selbstBereit: mitspieler.some((eintrag) => eintrag.selbst && eintrag.bereit),
+    alleBereit: mitspieler.every((eintrag) => eintrag.bereit),
+  };
 }
 
 export function setRoomArenaParticipantReady(input: {
@@ -373,6 +470,8 @@ export function startRoomArena(input: {
     pausedBy: null,
     requiredParticipantIds,
     readyParticipantIds: [],
+    weiterBereitParticipantIds: [],
+    weiterBereitFuer: null,
     autoReadyControllerTypes: ["ai", "passive"],
     resultStatus: "preview",
     lastActionByParticipantId: input.participantId,
@@ -555,6 +654,8 @@ export function resetRoomArenaReveal(input: {
     stepDurationMs: ARENA_STEP_DURATION_MS,
     paused: false,
     pausedBy: null,
+    weiterBereitParticipantIds: [],
+    weiterBereitFuer: null,
     version: arenaState.version + 1,
     lastActionByParticipantId: input.participantId,
     updatedAt: now,
@@ -739,6 +840,9 @@ export function switchRoomArenaDisciplinePhase(input: {
     stepDurationMs: arenaState.stepDurationMs,
     paused: false,
     pausedBy: null,
+    // Neues Spiel: die Spielende-Haekchen des verlassenen Spiels zaehlen nicht mehr.
+    weiterBereitParticipantIds: [],
+    weiterBereitFuer: null,
     version: arenaState.version + 1,
     lastActionByParticipantId: input.participantId,
     updatedAt: now,
