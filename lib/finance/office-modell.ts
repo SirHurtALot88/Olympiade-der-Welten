@@ -25,7 +25,7 @@ import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, TeamSeasonObjectiveRecord, VorstandGespraechZustand, VorstandPraemienPlan } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand, VORSTAND_STUFEN, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
-import { gespraechCharakter, GESPRAECHE_JE_SAISON, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
+import { gespraechCharakter, gespraecheFrei, lesVorstandGespraech, type GespraechCharakter } from "@/lib/finance/vorstand-gespraech";
 import { lesPraemienPlan, SIEG_STUFEN, TREUE_STUFEN, vorschauPraemien, type PraemienVorschau } from "@/lib/finance/vorstand-praemien";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
@@ -95,12 +95,17 @@ export type OfficeModell = {
     playerId: string;
     name: string;
     pp: number;
-    quelle: "vorsaison" | "aktuell";
+    quelle: "vorsaison" | "aktuell" | "marktwert";
     imKader: boolean;
     freigegeben: boolean;
     portrait: string | null;
     className: string | null;
     vertragBisSaison: number | null;
+    /** Regel „neu“ (Lieblingsspieler-Karte): Rasse, Gehalt je Saison und Spieltag, Marktwert. */
+    rasse: string | null;
+    gehaltSaison: number | null;
+    gehaltSpieltag: number | null;
+    marktwert: number | null;
   };
   vertraege: { grenze: number; kader: number; balken: Array<{ saison: number; n: number; ueber: boolean }> } | null;
   hochrechnung: { vertrauen: number; zielGeld: number; erfuellt: number; gesamt: number };
@@ -164,7 +169,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
   const alle = overview.objectives.filter((o) => o.teamId === teamId && o.seasonId === gameState.season.id);
   // Die Transfer-Bilanz (07.12.) ist kein Ziel der Liste, sondern hat ihren eigenen Reiter; ihre gebuchte Wirkung zaehlt unten in die Hochrechnung.
   const sichtbar = alle.filter((o) => !/sponsor_v2/.test(o.source ?? "") && !o.objectiveId.startsWith("sponsor-") && !istTransferBilanzZiel(o.objectiveId));
-  const neuIds = new Set(["board-lieblingsspieler", "board-vertragslaufzeiten", "vorstand-gespraech-zielhoch", "vorstand-gespraech-binden", "vorstand-gespraech-vertrauen"]);
+  const neuIds = new Set(["board-lieblingsspieler", "board-vertragslaufzeiten", "vorstand-gespraech-zielhoch", "vorstand-gespraech-binden", "vorstand-gespraech-vertrauen", "vorstand-gespraech-einfrieren", "vorstand-gespraech-zusatz"]);
   const tauschFenster = zielTauschZeitfenster(gameState);
   const ziele: OfficeZiel[] = sichtbar.map((o) => {
     const laufzeit = o.laufzeit;
@@ -225,6 +230,10 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       portrait: p ? getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath) : null,
       className: p?.className ?? null,
       vertragBisSaison: roster ? (restlaufzeit(roster, gameState) + nr - 1) : null,
+      rasse: p?.race ?? null,
+      gehaltSaison: roster ? r2(roster.salary ?? 0) : null,
+      gehaltSpieltag: roster ? r2((roster.salary ?? 0) / Math.max(1, gameState.season.matchdayIds?.length ?? 20)) : null,
+      marktwert: p ? (p.marketValue ?? p.displayMarketValue ?? null) : null,
     };
   }
 
@@ -324,7 +333,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     vertraege,
     hochrechnung: { vertrauen: r2(vertrauenSumme), zielGeld: r2(zielGeld), erfuellt, gesamt: sichtbar.length },
     raenge,
-    gespraech: { ...gespr, frei: Math.max(0, GESPRAECHE_JE_SAISON - gespr.genutzt) },
+    gespraech: { ...gespr, frei: gespraecheFrei(gameState, teamId) },
     praemien: { plan, vorschau, spieler },
   };
 }
