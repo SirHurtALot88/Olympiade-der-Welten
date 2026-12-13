@@ -1,21 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
-import type { DashboardViewModel } from "@/lib/dashboard/viewModel";
+import type { Startseite } from "@/lib/dashboard/startseite";
 import { AppShell } from "@/components/shell/AppShell";
 import { DashboardBlocks } from "./DashboardBlocks";
-import { TASKS, taskCounts } from "@/lib/dashboard/tasks";
-import { capitalByAge } from "@/lib/dashboard/kapitalAlter";
-import { findDuplicateGroups } from "@/lib/dashboard/board";
+import { TASKS } from "@/lib/dashboard/tasks";
 
 interface Props {
-  viewModel: DashboardViewModel;
+  data: Startseite;
 }
 
-
-export function DashboardShell({ viewModel }: Props) {
-  const age = useMemo(() => capitalByAge(viewModel.sortiment), [viewModel.sortiment]);
-  const counts = useMemo(() => taskCounts(viewModel.sortiment, new Set(findDuplicateGroups(viewModel.sortiment).keys())), [viewModel.sortiment]);
+/** Startseite; alle Zahlen kommen fertig vom Server (`baueStartseite`), damit nicht das ganze Sortiment an den Browser geht. */
+export function DashboardShell({ data }: Props) {
+  const counts = data.counts;
 
   return (
     <AppShell
@@ -24,7 +20,7 @@ export function DashboardShell({ viewModel }: Props) {
       footer={
         <>
           <span>
-            Datenbasis: {viewModel.totals.cardArticleCount} Kartenartikel · Billbee 30/90/365T/Lebenszeit ·
+            Datenbasis: {data.cardArticleCount} Kartenartikel · Billbee 30/90/365T/Lebenszeit ·
             eBay-Report
           </span>
           <span>Alle Zahlen serverseitig aus den importierten Exporten berechnet.</span>
@@ -40,7 +36,7 @@ export function DashboardShell({ viewModel }: Props) {
         ))}
       </nav>
 
-      <DashboardBlocks rows={viewModel.sortiment} moversBad={viewModel.moversBad} age={age} />
+      <DashboardBlocks data={data} />
     </AppShell>
   );
 }

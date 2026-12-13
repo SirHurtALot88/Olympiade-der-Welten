@@ -44,8 +44,10 @@ interface Detail {
 }
 
 const eur = (v: number | null | undefined) => (v == null ? "—" : `${formatEuroCents(v)} €`);
-const day = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-const dm = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+const DAY_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const day = (iso: string) => DAY_FMT.format(new Date(iso));
+const DM_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
+const dm = (iso: string) => DM_FMT.format(new Date(iso));
 const de1 = (v: number) => v.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 const WINDOWS = [
   { key: "30", label: "30 T" },
