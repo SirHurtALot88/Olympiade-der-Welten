@@ -45,7 +45,6 @@ export function baueAuftrag({ bereich, aufgabe, konzept = false, modell = "sonne
 
   const kopf = [`Bereich: ${b}`];
   if (konzept) kopf.push(`Lies zuerst ${BIBEL_PFAD}`);
-  else kopf.push(`Hintergrund (nur bei Konzept-, Design- und Disziplin-Aufträgen Pflicht): ${BIBEL_PFAD}`);
   if (m !== "sonnet") kopf.push(`Modell-Grund: ${g}`);
 
   return [

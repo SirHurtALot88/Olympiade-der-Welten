@@ -1,5 +1,7 @@
 ## Grundregeln für diesen Auftrag (PM, 12.12.)
 
+Platzhalter `<SCRATCHPAD>` (Scratchpad-Verzeichnis) und `<SESSION-URL>` (Sitzungs-URL für Commit-Trailer und PR-Ende) setzt der PM beim Auftrag ein.
+
 - **Zuerst lesen:**
   - `CLAUDE.md` komplett.
   - `docs/regeln/arbeitsweise.md`, mit Abschnitt „Regel-Wächter“.
@@ -7,7 +9,7 @@
 - **Konzeptphase.** Chris hat am 09.12. entschieden: „Konzepte zuerst, Balancing einmal am Ende“. Keine rho-, Pp- oder Dauer-Messläufe. Ausnahme: Dein Auftrag verlangt ausdrücklich eine kurze Nachmessung. Dann ein Saatstamm, kleines n, im Hintergrund.
 - **Arbeite NICHT im Haupt-Checkout `/home/user/Olympiade-der-Welten`.** Lege dir einen eigenen Worktree an, mit Sparse-Checkout ohne den schweren `docs/`-Ordner (2,5 GB, die Platte ist knapp):
   ```
-  W=/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/wt-<kurzname>
+  W=<SCRATCHPAD>/wt-<kurzname>
   git -C /home/user/Olympiade-der-Welten worktree add --no-checkout $W <branch>
   cd $W && git sparse-checkout set --no-cone '/*' '!/docs/' '/docs/regeln/' '/docs/design/*.md' '/docs/bereiche/'
   git checkout
@@ -26,7 +28,7 @@
   - Abbild aus `live-save` holen (siehe `CLAUDE.md`), `OLY_APP_SQLITE_PATH` auf eine Kopie richten.
   - App nur mit `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0` starten.
   - Als aktives Team bei 1920×1080 und 2560×1440 aufnehmen (deviceScaleFactor 1).
-  - Bilder nach `/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/aufnahmen-<kurzname>/`.
+  - Bilder nach `<SCRATCHPAD>/aufnahmen-<kurzname>/`.
   - Liste: drin / angepasst / fehlt.
 - **Wertung:**
   - Reine Anzeige darf den Fingerabdruck nicht bewegen.
@@ -35,7 +37,7 @@
 - **Commit-Trailer genau so:**
   ```
   Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_01UYLNtXkprKr1XK4c3X2xQq
+  Claude-Session: <SESSION-URL>
   ```
 - **Push und PR:**
   - Push auf den eigenen Branch.
@@ -44,7 +46,7 @@
     ```
     🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-    https://claude.ai/code/session_01UYLNtXkprKr1XK4c3X2xQq
+    <SESSION-URL>
     ```
   - Nicht mergen, das macht der PM.
 - **Schlussbericht kurz:**
