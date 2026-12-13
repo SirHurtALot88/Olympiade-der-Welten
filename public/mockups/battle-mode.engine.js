@@ -8207,7 +8207,828 @@
   // (Cleric 68, Healer 59, Shaman 93, Druid 101).
 
   const HEILER=new Set(["Cleric","Healer","Shaman","Druid"]);
-  const istHeiler=(p)=>(p.sub||[]).some(x=>HEILER.has(x));
+  const istHeilerAlt=(p)=>(p.sub||[]).some(x=>HEILER.has(x));
+
+  // ARENA-KERN, SCHRITT P2 (13.12., docs/design/tdm-benchmark-bau-13-12.md): ROLLE und WAFFE je Figur als FESTE FELDER statt Raten.
+  // Fuenf Rollen (nahkampf, fernkampf, magie, heiler, assassine) und eine Waffe stehen je Spielername in data/generated/kampfrollen.json
+  // (Bildsichtung, von Chris korrigierbar) und werden von scripts/generiere-kampfrollen.mjs als Nachschlagetabelle KAMPFROLLEN erzeugt.
+  // KEIN neues Feld am Spielerobjekt (Fingerabdruck und Eingabe-Hash hashen die Spieler); die Tabelle ist modulweit.
+  // Zugriffe: kampfRolle(p), kampfWaffe(p), istHeiler(p). Unter dem Stempel "alt" (Umschlag arenaKern, Messhebel __arena.arenaKern) und fuer Figuren
+  // ohne Eintrag gilt das alte Raten bit-gleich: Heiler = Unterklasse Cleric/Healer/Shaman/Druid, Fernkampf = p.fern, sonst Nahkampf, Waffe unbekannt (null).
+  // Hinweis TDZ: arenaKernAktiv() liegt in 82-02 (spaeter); hier eine eigene Abfrage, damit ein Aufruf vor 82-02 nicht ueber ein noch nicht
+  // angelegtes `let` stolpert. Der Messhebel von 82-02 ruft arenaKernRollenHebel() mit auf.
+  // WERTUNG: istHeiler() liest das Feld NUR, wenn zusaetzlich der Heilerkreis-Schalter an ist (kampfRollenHeilerSchalter, Standard AUS). Grund: bei einem Teil
+  // der erfassten Figuren weicht das Bild von der Unterklasse ab (der Heiler-Kreis aendert sich, Liste in der Bau-Doku P2); das aendert die Wertung und
+  // braucht Chris' Entscheidung, neue Soll-Datei und Abnahme. Bis dahin bleibt istHeiler() das alte Raten, die Wertung unberuehrt.
+  // <<< GENERIERT: kampfrollen — nicht von Hand ändern
+  // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).
+  // Wer hier etwas von Hand ändert, verliert es beim nächsten Lauf; Korrekturen gehören in die JSON-Datei.
+  const KAMPFROLLEN={
+    "A'Kalya":["magie","zauber"],
+    "Abe Lincoln":["nahkampf","axt"],
+    "Abu-T":["nahkampf","faeuste"],
+    "Abyssalfin":["nahkampf","klauen"],
+    "Abysskraken":["nahkampf","klauen"],
+    "Adam Tricky":["assassine","dolch"],
+    "Aegirion":["fernkampf","kanone"],
+    "Aelindra":["heiler","zauber"],
+    "Aeloria":["heiler","stab"],
+    "Aeon Flux":["assassine","schwert"],
+    "Aerius Marrel":["nahkampf","faeuste"],
+    "Afro":["nahkampf","dolch"],
+    "Akali":["assassine","dolch"],
+    "Akame Quicktooth":["assassine","schwert"],
+    "Alara Silverlight":["heiler","stab"],
+    "Alarm":["magie","zauber"],
+    "Alastor":["assassine","klauen"],
+    "Alyssa":["nahkampf","schwert"],
+    "Amalyth":["magie","instrument"],
+    "Amarie":["nahkampf","speer"],
+    "Amber":["nahkampf","schwert"],
+    "Amoreus":["heiler","zauber"],
+    "Ampelato":["nahkampf","faeuste"],
+    "Andromeda":["magie","zauber"],
+    "Angrod":["fernkampf","schusswaffe"],
+    "Anub'Ra":["magie","stab"],
+    "Apex":["nahkampf","axt"],
+    "Aqualina Bubbles":["nahkampf","faeuste"],
+    "Aquamarino":["assassine","dolch"],
+    "Aquilla":["nahkampf","klauen"],
+    "Arabelle Stormtide":["nahkampf","schwert"],
+    "Arachna":["magie","zauber"],
+    "Armored Wraith":["nahkampf","axt"],
+    "Arun Shimmermore":["magie","zauber"],
+    "Asera":["heiler","zauber"],
+    "Ash":["nahkampf","faeuste"],
+    "Ashanti":["fernkampf","bogen"],
+    "Asher Caligo":["nahkampf","klauen"],
+    "Atchu":["magie","zauber"],
+    "Aurelian the Blinded":["heiler","zauber"],
+    "Aurora":["magie","zauber"],
+    "Auza":["magie","stab"],
+    "Avatar of Slaughter":["nahkampf","schwert"],
+    "Avilia":["nahkampf","axt"],
+    "Azuris":["nahkampf","speer"],
+    "Babuschinka":["magie","zauber"],
+    "Balrik":["heiler","zauber"],
+    "Bana":["nahkampf","faeuste"],
+    "Barkwing":["nahkampf","klauen"],
+    "Bastian":["nahkampf","schild"],
+    "Bearington":["nahkampf","keule"],
+    "Becky":["nahkampf","schwert"],
+    "Belandria":["magie","zauber"],
+    "Belinda":["heiler","stab"],
+    "Berzerk":["nahkampf","axt"],
+    "Biteback":["nahkampf","faeuste"],
+    "Bjorn":["nahkampf","axt"],
+    "Black Death":["nahkampf","sense"],
+    "Black Knight":["nahkampf","schwert"],
+    "Blacksmith":["nahkampf","hammer"],
+    "Bladefin":["fernkampf","schusswaffe"],
+    "Bladewalker":["assassine","dolch"],
+    "Bladewarden":["nahkampf","schwert"],
+    "Bloater":["nahkampf","faeuste"],
+    "Blood Cook Brutta":["nahkampf","axt"],
+    "Blorgh":["nahkampf","hammer"],
+    "Bluschel":["magie","zauber"],
+    "Bollum":["nahkampf","faeuste"],
+    "Bombblitzer":["nahkampf","faeuste"],
+    "Bond":["fernkampf","schusswaffe"],
+    "Bone":["nahkampf","schwert"],
+    "Bonethrone":["magie","zauber"],
+    "Bongo Skydrop":["nahkampf","faeuste"],
+    "Bovarox":["nahkampf","faeuste"],
+    "Brainvenom":["magie","zauber"],
+    "Breeze":["magie","zauber"],
+    "Brightpaw":["nahkampf","klauen"],
+    "Brimlina":["magie","stab"],
+    "Brinefang":["nahkampf","klauen"],
+    "Brobot":["assassine","klauen"],
+    "Brontar":["nahkampf","faeuste"],
+    "Bronzebrow":["nahkampf","faeuste"],
+    "Brother Kokonutt":["fernkampf","kanone"],
+    "Broxingar":["nahkampf","hammer"],
+    "Brujo Oso":["magie","zauber"],
+    "Brunhilde":["nahkampf","axt"],
+    "Bubblegrim":["assassine","peitsche"],
+    "Bumblecrank":["nahkampf","faeuste"],
+    "Burster":["nahkampf","klauen"],
+    "Butcher":["assassine","schwert"],
+    "Buttercup":["nahkampf","klauen"],
+    "Butterfly":["nahkampf","klauen"],
+    "Byrd":["nahkampf","keule"],
+    "Byrnja":["assassine","dolch"],
+    "Cadrael":["heiler","stab"],
+    "Calawynn":["magie","zauber"],
+    "Caldor":["nahkampf","schwert"],
+    "Calista":["nahkampf","schwert"],
+    "Callistra":["magie","zauber"],
+    "Camille":["fernkampf","bogen"],
+    "Cardinal Richelieu":["magie","zauber"],
+    "Cassandra":["fernkampf","bogen"],
+    "Cassian":["nahkampf","faeuste"],
+    "Catherine":["nahkampf","hammer"],
+    "Celebrimbor":["magie","stab"],
+    "Cerberus":["nahkampf","klauen"],
+    "Cerenna Garstochter":["nahkampf","keule"],
+    "Chain":["assassine","peitsche"],
+    "Chana":["nahkampf","speer"],
+    "Chandra":["magie","zauber"],
+    "Charity":["magie","zauber"],
+    "Chonk Seraph":["nahkampf","schwert"],
+    "Chou":["nahkampf","keule"],
+    "Chronenhirte":["heiler","stab"],
+    "Chyros":["nahkampf","klauen"],
+    "Ciacia":["nahkampf","klauen"],
+    "Cinderbound Pentinent":["nahkampf","faeuste"],
+    "Circe":["assassine","klauen"],
+    "Ciri Eisblatt":["assassine","schwert"],
+    "Clankette":["nahkampf","klauen"],
+    "Clara":["magie","zauber"],
+    "Cogfina Skyforge":["nahkampf","klauen"],
+    "Colonys Sting":["fernkampf","kanone"],
+    "Columbra & Dovian":["nahkampf","klauen"],
+    "Com Clarksson":["nahkampf","speer"],
+    "Conan":["magie","zauber"],
+    "Concrypto":["nahkampf","speer"],
+    "Coral":["nahkampf","klauen"],
+    "Coralville":["nahkampf","faeuste"],
+    "Corsair":["magie","zauber"],
+    "Corven":["fernkampf","schusswaffe"],
+    "Corvus":["magie","zauber"],
+    "Countess Flint":["nahkampf","schwert"],
+    "Cpt Desert":["fernkampf","schusswaffe"],
+    "Crucible Warden":["nahkampf","faeuste"],
+    "Crumbsage":["magie","zauber"],
+    "Curtis":["nahkampf","faeuste"],
+    "Cyra":["fernkampf","schusswaffe"],
+    "Cyrn":["nahkampf","speer"],
+    "Cyrven":["fernkampf","kanone"],
+    "D'Artagnon":["nahkampf","schwert"],
+    "Dalinya":["nahkampf","faeuste"],
+    "Danada":["magie","stab"],
+    "Dark Cloud":["nahkampf","schwert"],
+    "Darkblade":["assassine","dolch"],
+    "Darkbow":["fernkampf","bogen"],
+    "Darkfish":["magie","zauber"],
+    "Darkray":["magie","zauber"],
+    "Darrag Battlebender":["nahkampf","schwert"],
+    "Dawnwhisper":["heiler","zauber"],
+    "Deadface":["assassine","schwert"],
+    "Delamare":["magie","zauber"],
+    "Demiora":["nahkampf","speer"],
+    "Demonicon":["nahkampf","klauen"],
+    "Desiree":["nahkampf","faeuste"],
+    "Devastator":["nahkampf","schwert"],
+    "Devi":["nahkampf","faeuste"],
+    "Devlish":["magie","stab"],
+    "Diana":["fernkampf","bogen"],
+    "Die Liebenden":["nahkampf","faeuste"],
+    "Don Micelio Valens":["magie","zauber"],
+    "Dorothy":["magie","zauber"],
+    "Dorya":["nahkampf","faeuste"],
+    "Dr Ironmind":["heiler","zauber"],
+    "Draco":["nahkampf","axt"],
+    "Drash":["nahkampf","sense"],
+    "Dreadknight":["magie","zauber"],
+    "Dreamsmash":["magie","stab"],
+    "Drift Marrow":["nahkampf","klauen"],
+    "Dromekar":["fernkampf","kanone"],
+    "Drop Dead":["assassine","dolch"],
+    "Duskwhisper":["magie","zauber"],
+    "Dutchess Vayne":["assassine","dolch"],
+    "Dyrth":["nahkampf","klauen"],
+    "Earthshaper":["heiler","zauber"],
+    "Eclipsera":["fernkampf","bogen"],
+    "Eike":["magie","stab"],
+    "Eiravelle":["nahkampf","speer"],
+    "Eisenherz":["nahkampf","hammer"],
+    "Elaine":["magie","zauber"],
+    "Elara":["fernkampf","bogen"],
+    "Elda":["heiler","zauber"],
+    "Eldara":["magie","zauber"],
+    "Eldwyn":["heiler","stab"],
+    "Elea Cinnamora":["heiler","zauber"],
+    "Elum Kaa":["heiler","zauber"],
+    "Elyndra":["magie","zauber"],
+    "Elyon":["nahkampf","schwert"],
+    "Elyssa Nightclaw":["assassine","dolch"],
+    "Elythra":["magie","stab"],
+    "Elyu":["magie","zauber"],
+    "Ember Callahan":["magie","instrument"],
+    "Emilia":["magie","zauber"],
+    "Emissary Corwan":["magie","zauber"],
+    "Emphi":["magie","stab"],
+    "Enforcer":["nahkampf","hammer"],
+    "Enoma":["nahkampf","schwert"],
+    "Eorialia":["magie","zauber"],
+    "Eradicator":["nahkampf","schwert"],
+    "Eremal":["magie","stab"],
+    "Erna Wellenlaut":["magie","instrument"],
+    "Eternia":["nahkampf","schwert"],
+    "Etherealmind":["magie","stab"],
+    "ETPPC":["fernkampf","schusswaffe"],
+    "Etwas M":["magie","zauber"],
+    "Evolve":["assassine","klauen"],
+    "Executioner":["nahkampf","axt"],
+    "Exsukkator":["nahkampf","klauen"],
+    "Eylgrin":["magie","zauber"],
+    "Facecloak":["nahkampf","schwert"],
+    "Faith":["heiler","stab"],
+    "Falcon":["nahkampf","klauen"],
+    "Fallen Angel":["nahkampf","schwert"],
+    "Familie Flauschwinge":["assassine","klauen"],
+    "Father Slurpentine":["heiler","zauber"],
+    "Ferramina":["magie","zauber"],
+    "Flamira":["magie","zauber"],
+    "Flarewing":["nahkampf","klauen"],
+    "Flayed Star Reaver":["assassine","dolch"],
+    "Flimmera":["magie","zauber"],
+    "Floodspirit":["magie","speer"],
+    "Floralis":["nahkampf","faeuste"],
+    "Fog":["nahkampf","klauen"],
+    "Fox":["nahkampf","schwert"],
+    "Frayja Accounting":["magie","zauber"],
+    "Freyla":["magie","stab"],
+    "Frosthoof":["magie","stab"],
+    "Frostseer":["heiler","zauber"],
+    "Frosttitan":["nahkampf","faeuste"],
+    "Fungor":["magie","zauber"],
+    "Furomar":["nahkampf","speer"],
+    "Fyrin":["heiler","zauber"],
+    "Fyrn":["nahkampf","klauen"],
+    "Galactus":["nahkampf","klauen"],
+    "Gallahad":["nahkampf","axt"],
+    "Garnis Brinemaw":["nahkampf","klauen"],
+    "Gary the Keeper":["nahkampf","schwert"],
+    "General Maneketh":["nahkampf","schwert"],
+    "Genta":["nahkampf","faeuste"],
+    "Gideon":["nahkampf","faeuste"],
+    "Glibbera Onboarding":["magie","zauber"],
+    "Glockenfresser":["nahkampf","faeuste"],
+    "Glorpix":["nahkampf","faeuste"],
+    "Goddess of RNG":["magie","stab"],
+    "Goldweaver":["magie","zauber"],
+    "Gralakar":["nahkampf","klauen"],
+    "Gram":["nahkampf","axt"],
+    "Gravemind Atoll":["magie","zauber"],
+    "Greenkraut":["nahkampf","faeuste"],
+    "Greybeard":["heiler","stab"],
+    "Grieving Colossus":["nahkampf","faeuste"],
+    "Grimborg":["nahkampf","schwert"],
+    "Grimchoc":["nahkampf","klauen"],
+    "Grimflora":["nahkampf","klauen"],
+    "Grizz":["nahkampf","faeuste"],
+    "Grok'Na":["nahkampf","klauen"],
+    "Grokka":["nahkampf","axt"],
+    "Grommok One-Eye":["nahkampf","faeuste"],
+    "Grondak":["nahkampf","klauen"],
+    "Gronkslime":["nahkampf","faeuste"],
+    "Grossmutter Igid":["nahkampf","faeuste"],
+    "Grumpp":["nahkampf","klauen"],
+    "Grunak Crumbhand":["nahkampf","keule"],
+    "Guardian Nurukan":["nahkampf","speer"],
+    "Gunther":["nahkampf","axt"],
+    "Haekazura":["nahkampf","schwert"],
+    "Haki":["nahkampf","schwert"],
+    "Haldor":["nahkampf","faeuste"],
+    "Hammertime":["nahkampf","hammer"],
+    "Harbinger":["fernkampf","schusswaffe"],
+    "Hargorin Todbringer":["nahkampf","schwert"],
+    "Harold":["nahkampf","faeuste"],
+    "Hartmut":["nahkampf","faeuste"],
+    "Hegrun":["heiler","zauber"],
+    "Hellraiser":["magie","zauber"],
+    "Hellvoice":["magie","instrument"],
+    "Hereticus":["nahkampf","keule"],
+    "Hippo":["nahkampf","faeuste"],
+    "Hisihida":["heiler","stab"],
+    "Hitomi":["magie","stab"],
+    "Hollow":["nahkampf","faeuste"],
+    "Hollowmind":["magie","dolch"],
+    "Hollowmonk":["magie","zauber"],
+    "Holly":["assassine","schwert"],
+    "Holzfaust":["nahkampf","faeuste"],
+    "Hoptimus":["nahkampf","klauen"],
+    "Horst Schlurff":["nahkampf","faeuste"],
+    "Horst Wilhelm":["nahkampf","faeuste"],
+    "Houndmaster Riaje":["magie","zauber"],
+    "Hulk":["nahkampf","faeuste"],
+    "Humility":["heiler","zauber"],
+    "Hydra":["nahkampf","klauen"],
+    "Hyeliaze":["heiler","zauber"],
+    "Hyperion":["magie","zauber"],
+    "Ieloma":["nahkampf","speer"],
+    "Illyra Fay":["magie","zauber"],
+    "Impulse":["assassine","schwert"],
+    "Inefinna":["nahkampf","schwert"],
+    "Inge":["heiler","zauber"],
+    "Ink":["assassine","klauen"],
+    "Ione the Unbreakable":["nahkampf","schwert"],
+    "Iron Warlord":["nahkampf","faeuste"],
+    "Ironclaw":["nahkampf","klauen"],
+    "Ironhoof":["nahkampf","axt"],
+    "Ironstride":["nahkampf","faeuste"],
+    "Ishtui":["magie","zauber"],
+    "Iska":["magie","zauber"],
+    "Issyria":["magie","zauber"],
+    "Isuzu":["heiler","stab"],
+    "Italo-Delta":["nahkampf","faeuste"],
+    "Ithuriel":["assassine","schwert"],
+    "Ivera":["nahkampf","schwert"],
+    "JACK-BOT":["nahkampf","faeuste"],
+    "Jara":["nahkampf","schwert"],
+    "Jeraziah":["nahkampf","schwert"],
+    "Jhin Fate":["nahkampf","dolch"],
+    "Jihanna":["assassine","dolch"],
+    "Johanna":["nahkampf","hammer"],
+    "Johnny Smoke":["nahkampf","faeuste"],
+    "Jolia Noireclair":["assassine","schwert"],
+    "Jorund":["magie","stab"],
+    "Jump & Slash":["assassine","dolch"],
+    "Kael Rex":["nahkampf","schwert"],
+    "Kaelith":["nahkampf","faeuste"],
+    "Kaelthra":["nahkampf","klauen"],
+    "Kaijo Murane":["assassine","dolch"],
+    "Kappa Waterboard":["nahkampf","keule"],
+    "Kardenbelak":["nahkampf","klauen"],
+    "Kati":["assassine","dolch"],
+    "Katniss":["magie","zauber"],
+    "Kaya":["magie","zauber"],
+    "Kebet":["nahkampf","faeuste"],
+    "Keg":["nahkampf","faeuste"],
+    "Kelektros":["magie","zauber"],
+    "Kento":["assassine","schwert"],
+    "Kerrilandra":["nahkampf","schwert"],
+    "Kesselkind":["nahkampf","klauen"],
+    "Killian":["nahkampf","schwert"],
+    "King Aethar":["magie","zauber"],
+    "King Arlen Morgolor":["nahkampf","schwert"],
+    "King Garawall":["nahkampf","schwert"],
+    "King Gorak":["nahkampf","klauen"],
+    "King Leoric":["magie","stab"],
+    "Kirin":["nahkampf","klauen"],
+    "Kiti":["assassine","dolch"],
+    "Kloeschen":["nahkampf","faeuste"],
+    "Knisterl":["magie","zauber"],
+    "Knochenrichter":["magie","stab"],
+    "Knoedelsohn":["nahkampf","klauen"],
+    "Knorpsel":["nahkampf","keule"],
+    "Kogoro Mori":["nahkampf","faeuste"],
+    "Kols":["magie","stab"],
+    "Kora":["nahkampf","hammer"],
+    "Korgo Velvetmane":["nahkampf","faeuste"],
+    "Krag'Zul":["nahkampf","faeuste"],
+    "Kraken":["nahkampf","klauen"],
+    "Kranoth":["nahkampf","klauen"],
+    "Kreischende Kogge":["fernkampf","kanone"],
+    "Krissy":["heiler","stab"],
+    "Krolach":["nahkampf","faeuste"],
+    "Krosis":["magie","stab"],
+    "Kush'Mora":["nahkampf","faeuste"],
+    "Kyori":["nahkampf","schwert"],
+    "Lady Mournvale":["magie","zauber"],
+    "Lady Owen":["magie","zauber"],
+    "Lady Syrla":["assassine","dolch"],
+    "Lady Yueqin":["heiler","stab"],
+    "Lakshmi Ekelmann":["nahkampf","faeuste"],
+    "Lamayan":["nahkampf","speer"],
+    "Lava Golem":["nahkampf","faeuste"],
+    "Lawuth":["nahkampf","klauen"],
+    "Lazkul":["nahkampf","klauen"],
+    "Leif Eriksson":["nahkampf","axt"],
+    "Leira":["heiler","zauber"],
+    "Leroy the Gunner":["fernkampf","schusswaffe"],
+    "Leviathan":["nahkampf","klauen"],
+    "Lhyor":["assassine","schwert"],
+    "Lightning":["nahkampf","faeuste"],
+    "Lili":["magie","zauber"],
+    "Lilithara":["magie","zauber"],
+    "Lilly":["assassine","dolch"],
+    "Liluth":["magie","zauber"],
+    "Lionel":["nahkampf","keule"],
+    "Lionfrog":["nahkampf","faeuste"],
+    "Liora Somnia":["heiler","zauber"],
+    "Lithara":["magie","zauber"],
+    "Lizard":["nahkampf","keule"],
+    "Loli":["magie","instrument"],
+    "Lord Amaranth":["nahkampf","faeuste"],
+    "Lord Gildnor":["nahkampf","schwert"],
+    "Lord of Darkness":["magie","zauber"],
+    "Lord Zedd":["nahkampf","schwert"],
+    "Lorelei Lorafir":["assassine","dolch"],
+    "Lucien Valecroft":["nahkampf","schwert"],
+    "Lucien Vellmoor":["nahkampf","faeuste"],
+    "Lucky":["assassine","dolch"],
+    "Lucy":["nahkampf","speer"],
+    "Lulu":["heiler","zauber"],
+    "Luluria":["magie","zauber"],
+    "Lumen Serene":["heiler","zauber"],
+    "Lunaro":["magie","zauber"],
+    "Lurker":["nahkampf","klauen"],
+    "Lynara":["magie","zauber"],
+    "Lys Puppenkopf":["magie","zauber"],
+    "Lyselith":["nahkampf","schwert"],
+    "Madcat":["fernkampf","kanone"],
+    "Madora":["magie","zauber"],
+    "Magmus":["nahkampf","faeuste"],
+    "Malagor":["magie","zauber"],
+    "Marenna":["heiler","zauber"],
+    "Maribel":["nahkampf","faeuste"],
+    "Marin Solis":["magie","zauber"],
+    "Maru":["nahkampf","faeuste"],
+    "Mary Estelle Wren":["heiler","zauber"],
+    "Marzipella":["magie","zauber"],
+    "Matcha":["heiler","stab"],
+    "Maura":["magie","zauber"],
+    "Mavra":["nahkampf","axt"],
+    "Mawroot Titan":["nahkampf","klauen"],
+    "Medibull":["heiler","faeuste"],
+    "Melody":["magie","instrument"],
+    "Mentorax":["magie","zauber"],
+    "Mephisto":["nahkampf","faeuste"],
+    "Messiah":["nahkampf","schwert"],
+    "Mhu'Thak":["nahkampf","dolch"],
+    "Mictone":["fernkampf","bogen"],
+    "Midas":["magie","zauber"],
+    "Midorina":["heiler","zauber"],
+    "Migraya":["magie","zauber"],
+    "Milena Purchase":["nahkampf","faeuste"],
+    "Mina Pumpkinveil":["heiler","zauber"],
+    "Mindflayer":["magie","zauber"],
+    "Mindtamer":["magie","zauber"],
+    "Minion Master":["nahkampf","keule"],
+    "MIRA-K4":["nahkampf","keule"],
+    "Mirrojor":["assassine","klauen"],
+    "Mokra":["nahkampf","klauen"],
+    "Moleman":["nahkampf","faeuste"],
+    "Mongrel":["heiler","zauber"],
+    "Monk Ambra":["heiler","zauber"],
+    "Monochrome":["nahkampf","klauen"],
+    "Moonscourge":["nahkampf","axt"],
+    "Moonveil":["magie","stab"],
+    "Mora Schleck":["nahkampf","faeuste"],
+    "Morb":["nahkampf","faeuste"],
+    "Moro":["nahkampf","klauen"],
+    "Morphobrick":["nahkampf","faeuste"],
+    "Mortadello":["nahkampf","sense"],
+    "Mortivane":["magie","zauber"],
+    "Morvak":["nahkampf","faeuste"],
+    "Moses":["magie","stab"],
+    "Mossbound":["magie","stab"],
+    "Muradin":["nahkampf","schwert"],
+    "Muria Sisters":["magie","zauber"],
+    "Murky":["nahkampf","faeuste"],
+    "Mushu":["nahkampf","klauen"],
+    "Myrkos":["nahkampf","keule"],
+    "Myrth":["nahkampf","faeuste"],
+    "Myth":["magie","zauber"],
+    "Nachtschatten":["assassine","dolch"],
+    "Nahli-Ke":["nahkampf","faeuste"],
+    "Nebelkind":["magie","zauber"],
+    "Nebrauk":["nahkampf","klauen"],
+    "Necromancer":["magie","zauber"],
+    "Necrophos":["nahkampf","schwert"],
+    "Neera":["heiler","zauber"],
+    "Nefar Safety":["magie","zauber"],
+    "Nefruet Pixelwick":["nahkampf","faeuste"],
+    "Nekara":["magie","instrument"],
+    "Nekira":["assassine","klauen"],
+    "Nelchael":["magie","zauber"],
+    "Nemenlirea":["assassine","klauen"],
+    "Nemo":["nahkampf","klauen"],
+    "Nessara":["nahkampf","faeuste"],
+    "Nestinats":["nahkampf","klauen"],
+    "Nevermore":["magie","zauber"],
+    "Neyrissa":["nahkampf","schwert"],
+    "Nezhet":["magie","stab"],
+    "Nhyra-Vel":["magie","zauber"],
+    "Nightshade":["nahkampf","klauen"],
+    "Nimri":["magie","zauber"],
+    "Nimril":["heiler","zauber"],
+    "Nobunaga":["nahkampf","schwert"],
+    "Nocture":["magie","zauber"],
+    "Node":["nahkampf","faeuste"],
+    "Noface":["assassine","klauen"],
+    "Nrogor":["nahkampf","keule"],
+    "Nukka":["fernkampf","kanone"],
+    "Nula":["magie","zauber"],
+    "Nunva Skyclaw":["heiler","zauber"],
+    "Nyrell Winterfang":["fernkampf","bogen"],
+    "Nyrven":["heiler","zauber"],
+    "Nytharos":["nahkampf","klauen"],
+    "Nyxiel":["magie","zauber"],
+    "Nyxor":["magie","zauber"],
+    "Odr":["nahkampf","schwert"],
+    "Officer Jenny":["nahkampf","faeuste"],
+    "Ogbor":["nahkampf","faeuste"],
+    "Olivia":["nahkampf","schwert"],
+    "Omniclops":["nahkampf","faeuste"],
+    "Orakelpfropf":["nahkampf","klauen"],
+    "Oras Saftblut":["nahkampf","schwert"],
+    "Orichalcos":["magie","zauber"],
+    "Orkessa Glamcrusher":["nahkampf","faeuste"],
+    "Orun Hale":["magie","zauber"],
+    "Othrama":["assassine","klauen"],
+    "Pandemonium":["magie","zauber"],
+    "Panzerblitz":["nahkampf","klauen"],
+    "Pestilence":["nahkampf","faeuste"],
+    "Peter Poison":["magie","zauber"],
+    "Petra Brezelstein":["nahkampf","faeuste"],
+    "Pha'tul":["nahkampf","schwert"],
+    "Phantomblade":["assassine","dolch"],
+    "Phoebe":["nahkampf","schwert"],
+    "Phoenix":["nahkampf","klauen"],
+    "Phyriel":["nahkampf","faeuste"],
+    "Pialina":["assassine","dolch"],
+    "Pinkypie":["magie","zauber"],
+    "Pitchblack":["magie","zauber"],
+    "PIX-E":["nahkampf","faeuste"],
+    "PixiKat":["assassine","klauen"],
+    "Prince Ravel":["magie","stab"],
+    "Prinz Faelyn":["magie","zauber"],
+    "Prinz Morven":["magie","zauber"],
+    "Prinzessin Valeria":["heiler","stab"],
+    "Professor Paranoix":["magie","zauber"],
+    "Prototype":["nahkampf","faeuste"],
+    "Puschelix":["nahkampf","klauen"],
+    "Pvt Smith":["fernkampf","schusswaffe"],
+    "Pyrrhakos":["nahkampf","speer"],
+    "Qafsiel":["nahkampf","schwert"],
+    "Quarris":["nahkampf","faeuste"],
+    "Queen Butterfly":["magie","zauber"],
+    "Queen Loriana":["nahkampf","schwert"],
+    "Radditz":["nahkampf","schwert"],
+    "Ragnarok":["nahkampf","faeuste"],
+    "Rahel":["magie","zauber"],
+    "Ralazar the Balanced":["nahkampf","schwert"],
+    "Ranya":["assassine","dolch"],
+    "Ravager":["fernkampf","schusswaffe"],
+    "Raven":["nahkampf","faeuste"],
+    "Ravenor":["magie","zauber"],
+    "Ravok":["nahkampf","axt"],
+    "Razorleaf":["nahkampf","klauen"],
+    "Reefstrike":["nahkampf","faeuste"],
+    "Reiko":["fernkampf","schusswaffe"],
+    "Remiel":["nahkampf","faeuste"],
+    "Rex":["nahkampf","klauen"],
+    "Rhazgul Icebound":["nahkampf","keule"],
+    "Rhyx'Tal":["nahkampf","faeuste"],
+    "Riley Le Rogue":["assassine","schwert"],
+    "Robocop":["fernkampf","schusswaffe"],
+    "Roddox Harthelm":["nahkampf","keule"],
+    "Rok Kyl":["nahkampf","klauen"],
+    "Ronin":["nahkampf","schwert"],
+    "Rook Mareth":["magie","zauber"],
+    "Rootheart":["nahkampf","keule"],
+    "Rubio Stone":["nahkampf","hammer"],
+    "Runo":["nahkampf","schwert"],
+    "Runtha":["heiler","stab"],
+    "Rustfire Golem":["nahkampf","faeuste"],
+    "Ruxiliaa":["magie","stab"],
+    "Rynna":["nahkampf","schwert"],
+    "Sage":["magie","stab"],
+    "Sage Arogur":["magie","stab"],
+    "Sage Mage":["magie","zauber"],
+    "Salvador Mare":["magie","zauber"],
+    "Sanctrix":["heiler","zauber"],
+    "Sarah":["nahkampf","schwert"],
+    "Sarna":["heiler","stab"],
+    "Scavenger":["nahkampf","hammer"],
+    "Schattenwind":["assassine","klauen"],
+    "Schlurff":["assassine","dolch"],
+    "Schlurk":["nahkampf","faeuste"],
+    "Scout":["fernkampf","schusswaffe"],
+    "Scraddle":["assassine","dolch"],
+    "Scrappy":["nahkampf","faeuste"],
+    "Selara":["magie","stab"],
+    "Sepik":["assassine","klauen"],
+    "Ser Camelot":["nahkampf","axt"],
+    "Seraph-11":["heiler","zauber"],
+    "Seraphel Luxori":["heiler","zauber"],
+    "Seraphene":["magie","zauber"],
+    "Serena":["nahkampf","schwert"],
+    "Shadowforge":["assassine","dolch"],
+    "Shadowrunner":["assassine","dolch"],
+    "Shadowsage":["magie","stab"],
+    "Shadowsong":["assassine","dolch"],
+    "Shadowwing":["assassine","dolch"],
+    "Shady":["assassine","dolch"],
+    "Shas El T'Vara":["fernkampf","schusswaffe"],
+    "Shield":["nahkampf","keule"],
+    "Shin Chan":["nahkampf","schwert"],
+    "Shroud":["magie","zauber"],
+    "Silentblade":["assassine","dolch"],
+    "Sir Finley":["nahkampf","speer"],
+    "Sir Percival":["nahkampf","schwert"],
+    "Sir Quacksalot":["nahkampf","faeuste"],
+    "Sir Ruckus":["nahkampf","schwert"],
+    "Sir Turlin Pfahlhut":["nahkampf","speer"],
+    "Siren":["nahkampf","schwert"],
+    "Sister Ilora":["heiler","zauber"],
+    "Skag":["nahkampf","klauen"],
+    "Skarn":["nahkampf","klauen"],
+    "Skeleton King":["nahkampf","axt"],
+    "Skenhylde":["nahkampf","speer"],
+    "Skittermind":["assassine","klauen"],
+    "Skrixx Patchborn":["assassine","dolch"],
+    "Skull Knight":["nahkampf","schwert"],
+    "Skye EX30":["fernkampf","kanone"],
+    "Sloth":["magie","zauber"],
+    "Small Red Machine":["nahkampf","schwert"],
+    "Snow Eagle":["nahkampf","faeuste"],
+    "Sonnenherz":["heiler","zauber"],
+    "Soora Moonshadow":["magie","zauber"],
+    "Soulsinger":["magie","instrument"],
+    "Soulstorm":["magie","zauber"],
+    "Spineshard":["nahkampf","keule"],
+    "Squawklyn":["nahkampf","klauen"],
+    "Starbound":["magie","zauber"],
+    "Starflame":["magie","stab"],
+    "Starweaver":["magie","zauber"],
+    "Steamhorse":["nahkampf","klauen"],
+    "Steel Sentinel":["nahkampf","faeuste"],
+    "Steel Sinister":["magie","zauber"],
+    "Sterling":["nahkampf","speer"],
+    "Steroid":["nahkampf","faeuste"],
+    "Stinger":["nahkampf","faeuste"],
+    "Stormfang":["nahkampf","klauen"],
+    "Strider":["nahkampf","hammer"],
+    "Stryker":["fernkampf","schusswaffe"],
+    "Sunken Crown":["nahkampf","klauen"],
+    "Sunny":["nahkampf","axt"],
+    "Suzuna":["magie","stab"],
+    "Sweet Dreams":["magie","stab"],
+    "Swiftfoot":["nahkampf","faeuste"],
+    "Swordmaster Yamira":["assassine","schwert"],
+    "Sylith":["assassine","klauen"],
+    "Sylvara":["heiler","zauber"],
+    "Sylzhe":["magie","zauber"],
+    "Synthra":["assassine","dolch"],
+    "T Mask":["assassine","dolch"],
+    "Tahra":["nahkampf","schwert"],
+    "Talahon":["nahkampf","faeuste"],
+    "Talina":["assassine","schwert"],
+    "Talissa":["nahkampf","hammer"],
+    "Tartarus":["nahkampf","keule"],
+    "Taryn":["assassine","dolch"],
+    "Taurimoth":["nahkampf","klauen"],
+    "Tavascron":["fernkampf","schusswaffe"],
+    "Tenchu":["nahkampf","schwert"],
+    "Tentacle":["magie","zauber"],
+    "Teravolt":["magie","zauber"],
+    "Terradon":["nahkampf","faeuste"],
+    "Terratron":["nahkampf","klauen"],
+    "Tetora":["fernkampf","schusswaffe"],
+    "Thalorien":["magie","zauber"],
+    "The Dark Lady":["assassine","dolch"],
+    "The Surgeon":["assassine","dolch"],
+    "The Thing":["nahkampf","schwert"],
+    "The Unseen":["magie","zauber"],
+    "Therella":["magie","zauber"],
+    "Thornstrike":["nahkampf","klauen"],
+    "Thorun":["nahkampf","schwert"],
+    "Thorwald":["nahkampf","dolch"],
+    "Thrax":["nahkampf","axt"],
+    "Threnox":["magie","instrument"],
+    "Tidalwave":["nahkampf","faeuste"],
+    "Tidelord":["nahkampf","klauen"],
+    "Tidesinger":["magie","zauber"],
+    "Tidesprinter":["nahkampf","speer"],
+    "Timantha":["magie","zauber"],
+    "Titania":["nahkampf","schild"],
+    "Toddy":["heiler","zauber"],
+    "Tollim KS":["nahkampf","klauen"],
+    "Toothkrix":["nahkampf","klauen"],
+    "Towlie":["nahkampf","faeuste"],
+    "Toxic":["magie","zauber"],
+    "Treantos":["nahkampf","faeuste"],
+    "Tremble":["nahkampf","klauen"],
+    "Tropfina":["heiler","zauber"],
+    "Tsubaki Cleaning":["heiler","zauber"],
+    "Tucker":["fernkampf","schusswaffe"],
+    "Tulpia":["magie","zauber"],
+    "Tyriana":["nahkampf","speer"],
+    "Tzeentch":["nahkampf","axt"],
+    "Udjnyna":["nahkampf","schwert"],
+    "Umbra":["fernkampf","schusswaffe"],
+    "Umbrafond":["magie","zauber"],
+    "Umbramantis":["assassine","klauen"],
+    "Untaught Scribe":["magie","zauber"],
+    "Vaal":["magie","zauber"],
+    "Vaelynn":["fernkampf","bogen"],
+    "Valara":["magie","zauber"],
+    "Valkyrie":["nahkampf","speer"],
+    "Valtheris":["magie","zauber"],
+    "Van Zorring":["assassine","dolch"],
+    "Vaprix":["nahkampf","faeuste"],
+    "Vargan":["nahkampf","speer"],
+    "Varkon Darkheed":["nahkampf","klauen"],
+    "Varric Frankenstein":["nahkampf","faeuste"],
+    "Vega":["nahkampf","axt"],
+    "Velkin":["nahkampf","faeuste"],
+    "Velveth Howl":["magie","zauber"],
+    "Velza":["heiler","zauber"],
+    "Venanli":["nahkampf","klauen"],
+    "Venom":["nahkampf","klauen"],
+    "Venomouth":["nahkampf","klauen"],
+    "Venosk":["assassine","klauen"],
+    "Verla Compliance":["magie","zauber"],
+    "Vero":["nahkampf","faeuste"],
+    "Vervain":["assassine","schwert"],
+    "Vexana":["nahkampf","faeuste"],
+    "Vexel":["nahkampf","klauen"],
+    "Vexon":["nahkampf","faeuste"],
+    "Veza-Null":["assassine","dolch"],
+    "Vhor'Nath":["assassine","klauen"],
+    "Vigil":["nahkampf","klauen"],
+    "Violetscale":["magie","instrument"],
+    "Vireetha":["magie","zauber"],
+    "Vision":["magie","zauber"],
+    "Vladik Flotescu":["nahkampf","faeuste"],
+    "Vodianoi":["magie","zauber"],
+    "Voidbringer":["magie","zauber"],
+    "Voidrake":["assassine","klauen"],
+    "Voidseer":["magie","zauber"],
+    "Volcano":["nahkampf","faeuste"],
+    "Voldemort":["magie","zauber"],
+    "Volithor":["nahkampf","klauen"],
+    "Voltus":["fernkampf","schusswaffe"],
+    "Vorrak":["nahkampf","faeuste"],
+    "Vortex":["magie","zauber"],
+    "Voryne Darkclaw":["nahkampf","schwert"],
+    "Vraccs":["nahkampf","hammer"],
+    "VX-88":["fernkampf","schusswaffe"],
+    "Waechterbot":["nahkampf","klauen"],
+    "Wahiru":["nahkampf","axt"],
+    "Warrior":["nahkampf","klauen"],
+    "Watcher":["nahkampf","speer"],
+    "Wavebreaker":["nahkampf","keule"],
+    "Wavepiercer":["assassine","schwert"],
+    "Waxia":["heiler","zauber"],
+    "Weaver of Time":["magie","stab"],
+    "Webweaver":["magie","zauber"],
+    "Weevil":["nahkampf","schwert"],
+    "Weird":["magie","zauber"],
+    "Whaam":["nahkampf","faeuste"],
+    "Wheatley":["magie","zauber"],
+    "Whisperveil":["heiler","zauber"],
+    "Whispra":["assassine","klauen"],
+    "Wingless":["magie","zauber"],
+    "Wispwhisker":["magie","zauber"],
+    "Witzkralle":["magie","zauber"],
+    "Wu Tang":["magie","zauber"],
+    "Wurzelbart":["heiler","zauber"],
+    "Wurzelbert":["nahkampf","faeuste"],
+    "Xaleth":["heiler","zauber"],
+    "Xelara":["nahkampf","faeuste"],
+    "Xerathis":["nahkampf","faeuste"],
+    "Xhya":["nahkampf","axt"],
+    "Xil'Vera":["assassine","klauen"],
+    "Xuteria":["assassine","dolch"],
+    "Xylaris":["heiler","stab"],
+    "Xyrena":["fernkampf","schusswaffe"],
+    "Yabbo":["nahkampf","faeuste"],
+    "Yaorenwo":["magie","zauber"],
+    "Yarden":["assassine","schwert"],
+    "Yinen":["assassine","dolch"],
+    "Yssara":["heiler","stab"],
+    "Yukine":["nahkampf","speer"],
+    "Yuko":["magie","zauber"],
+    "Yurei":["assassine","klauen"],
+    "Zarrok":["nahkampf","hammer"],
+    "Zephie":["magie","stab"],
+    "Zephros":["assassine","klauen"],
+    "Zephyra":["magie","zauber"],
+    "Zeynorr Driftblade":["nahkampf","schwert"],
+    "Zhauron":["magie","zauber"],
+    "Zhen Mu":["heiler","zauber"],
+    "Zhyrak":["nahkampf","speer"],
+    "Zhyrra":["heiler","zauber"],
+    "Zinnik":["assassine","schwert"],
+    "Zognkzod":["magie","zauber"],
+    "Zolara":["assassine","dolch"],
+    "Zorp":["magie","stab"],
+    "Zynara":["magie","stab"],
+    "Zyra":["nahkampf","axt"]
+  };
+  // >>> ENDE GENERIERT: kampfrollen
+  let KERN_ROLLEN_HEBEL=null;
+  let KERN_HEILER_AUS_FELD=false;
+  function arenaKernRollenHebel(r){ const vorher=KERN_ROLLEN_HEBEL; KERN_ROLLEN_HEBEL=(r==="alt"||r==="neu")?r:null; return vorher; }
+  function kampfRollenHeilerSchalter(an){ const vorher=KERN_HEILER_AUS_FELD; if(an===true||an===false)KERN_HEILER_AUS_FELD=an; return vorher; }
+  function kampfRollenAktiv(){
+    if(KERN_ROLLEN_HEBEL!=null)return KERN_ROLLEN_HEBEL!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.arenaKern;
+    return f!=="alt";
+  }
+  function kampfRolleEintrag(p){
+    if(!p||!kampfRollenAktiv())return null;
+    return Object.prototype.hasOwnProperty.call(KAMPFROLLEN,p.n)?KAMPFROLLEN[p.n]:null;
+  }
+  const kampfRolle=(p)=>{ const e=kampfRolleEintrag(p); return e?e[0]:(istHeilerAlt(p)?"heiler":(p&&p.fern===true?"fernkampf":"nahkampf")); };
+  const kampfWaffe=(p)=>{ const e=kampfRolleEintrag(p); return e?e[1]:null; };
+  const istHeiler=(p)=>{ if(KERN_HEILER_AUS_FELD){ const e=kampfRolleEintrag(p); if(e)return e[0]==="heiler"; } return istHeilerAlt(p); };
 
   const SKTIP={
     h:"Haltung steuert, wann jemand abbricht. Defensiv löst sich schon bei knapp der Hälfte seiner Lebenspunkte aus dem Kampf und fällt zurück; ungestüm kämpft bis zum Ende weiter und zieht sich nie zurück.",
@@ -78037,6 +78858,68 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     };
   }
 
+  // ARENA-KERN, SCHRITT P1 (13.12., docs/design/tdm-benchmark-bau-13-12.md): JEDES TDM-Ereignis traegt eine WICHTIGKEIT (1 bis 10) und ETIKETTEN (Woerter).
+  // Eine Quelle fuer alles, was spaeter den Ereignisstrom liest (Regie, Kommentar, Tabelle): `tdmEreignisInfo(e)`. REINE ZUSATZANGABE: sie steht NICHT am
+  // Ereignisobjekt, sondern in einer WeakMap (Fingerabdruck und Eingabe-Hash lesen `takte[].ereignisse` mit -- am Objekt wuerde jedes neue Feld die Wertung
+  // "bewegen"). Kein Wuerfelaufruf, keine neue Reihenfolge der Berechnung; die Angaben werden NACH dem Takt aus dem Ereignis und dem Zwischenstand abgeleitet.
+  // Nur bei aktivem Stempel (`seasonState.arenaKern`, lib/resolve/arena-kern.ts): Umschlag `formatByDisciplineId.arenaKern`, nur der Rueckweg "alt" reist mit,
+  // ohne Feld gilt "neu"; Messhebel `window.__arena.arenaKern("alt"|"neu"|null)`. Unter "alt" gibt tdmEreignisInfo() null zurueck (nichts entsteht).
+  // WICHTIGKEIT (Startwerte, Chris kann sie im Balancing verschieben):
+  //   anlauf 1, daneben 1, treffer 3, schwachstelle 4, atem 7, ko 8, seite-raus 10;
+  //   ko 9, wenn er die Fuehrung dreht (Etikett "comeback": die Seite lag vorn zurueck und gleicht mit diesem K.o. aus oder zieht vorbei)
+  //   oder wenn der LETZTE Stehende einer Seite faellt (Etikett "letzter-gegner", gleicher Takt wie "seite-raus").
+  // ETIKETTEN: je Typ das Typ-Wort ("anlauf", "daneben", "treffer", "schwachstelle", "atem", "ko", "seite-raus"); dazu "letzter-atem" am Ereignis "atem"
+  // (der einmalige Atem eines Kaempfers), "comeback" und "letzter-gegner" am K.o.
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10});
+  const TDM_WICHTIGKEIT_WENDE=9;
+  const TDM_EREIGNIS_INFO=new WeakMap();
+  let ARENA_KERN_EXPLIZIT=null;
+  function arenaKernAktiv(){
+    if(ARENA_KERN_EXPLIZIT!=null)return ARENA_KERN_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.arenaKern;
+    return f!=="alt";
+  }
+  function tdmInfoBauen(typ,mehr){
+    const w=TDM_WICHTIGKEIT[typ];
+    if(w==null)return null;
+    const et=[typ];
+    if(typ==="atem")et.push("letzter-atem");
+    let wichtig=w;
+    if(typ==="ko"&&mehr){
+      if(mehr.comeback){ et.push("comeback"); wichtig=TDM_WICHTIGKEIT_WENDE; }
+      if(mehr.letzter){ et.push("letzter-gegner"); wichtig=TDM_WICHTIGKEIT_WENDE; }
+    }
+    return Object.freeze({wichtigkeit:wichtig, etiketten:Object.freeze(et)});
+  }
+  // Die EINE Leseschnittstelle: {wichtigkeit, etiketten} oder null (Stempel "alt" oder unbekannter Typ). Fehlt der WeakMap-Eintrag (Ereignis kopiert), gilt die
+  // Grundstufe des Typs; die Wende-Stufe (9) gibt es nur am Originalereignis.
+  function tdmEreignisInfo(e){
+    if(!e||!arenaKernAktiv())return null;
+    return TDM_EREIGNIS_INFO.get(e)||tdmInfoBauen(e.typ,null);
+  }
+  // Nach dem Takt: jedem Ereignis seine Angabe geben. `koKontext`: je K.o. {e, vor (Punktestand VOR diesem K.o.), gewinner (Seite des Schuetzen oder null), opfer (Seite)}.
+  function tdmTaktMarkieren(ereignisse,koKontext){
+    const letzte=new Map(); // Seite -> ihr zuletzt gefallener Kaempfer in diesem Takt (wenn die Seite in diesem Takt ausscheidet)
+    for(const e of ereignisse)if(e.typ==="seite-raus")letzte.set(e.side,null);
+    for(const x of koKontext)if(letzte.has(x.opfer))letzte.set(x.opfer,x.e);
+    for(const e of ereignisse){
+      let mehr=null;
+      if(e.typ==="ko"){
+        const x=koKontext.find(y=>y.e===e);
+        if(x){
+          let comeback=false;
+          if(x.gewinner!=null){
+            let vorn=-1; for(let s=0;s<x.vor.length;s++)if(s!==x.gewinner&&x.vor[s]>vorn)vorn=x.vor[s];
+            comeback=x.vor[x.gewinner]<vorn&&x.vor[x.gewinner]+1>=vorn;
+          }
+          mehr={comeback, letzter:letzte.get(x.opfer)===e};
+        }
+      }
+      const info=tdmInfoBauen(e.typ,mehr);
+      if(info)TDM_EREIGNIS_INFO.set(e,info);
+    }
+  }
+
   // DAS GEFECHT. `kaempfer` sind tdmKaempfer() (Index = idx), `N` die Seitenzahl, `saat` die
   // Kampfsaat. Kein rr(), kein Zustand ausserhalb der Argumente — dieselben Eingaben liefern
   // bitgleich dasselbe Gefecht. Jeder Takt: Zielwahl (Schwachstelle via Intelligence, sonst
@@ -78047,6 +78930,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const P=TDM_GEFECHT, Z=TDM_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
+    const kern=arenaKernAktiv(); // Ereignisstrom mit Wichtigkeit/Etiketten (nur Zusatzangabe, s. tdmEreignisInfo)
     let gespielt=0, ende="zeit";
     const lebendeSeiten=()=>{const s=new Set(); for(const k of kaempfer)if(!k.raus)s.add(k.side); return s;};
     // NEUE REGEL (KZW, 28.11.): der Stand traegt zusaetzlich Ort, Ziel und laufende Wertung je Kaempfer (Anzeige und HUD);
@@ -78088,6 +78972,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 2) SCHLAEGE, gleichzeitig. Wucht laesst ab `muedeAb` nach (Ausdauer), Deckung (Spirit)
       // mindert, Befehl (Charisma) hebt den eigenen Schlag, Schwachstelle gibt Bonus.
       const schadenJe=new Map();
+      const koKontext=[];
       const muede=(k)=>t>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
@@ -78110,8 +78995,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const m=schadenJe.get(k);
         let bester=null,bw=-1;
         if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
+        const vorKo=kern?punkte.slice():null;
         if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; punkte[bester.side]++; }
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
+        if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
       }
       // 4) AUSSCHEIDEN: eine Seite ohne Stehende ist raus.
       for(let s=0;s<N;s++){
@@ -78119,6 +79006,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         rausTakt[s]=t; ereignisse.push({typ:"seite-raus", side:s});
       }
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
+      if(kern)tdmTaktMarkieren(ereignisse,koKontext);
       takte.push({t, ereignisse, ...schnapp()});
     }
     if(ende==="zeit"&&lebendeSeiten().size<=1)ende="allein";
@@ -78607,6 +79495,31 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
+  // <hash-aus> ARENA-KERN P3 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Lesesonde fuer die Karten und das Blatt des HUD-Profils "Kampf"
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx, lib/foundation/battle-arena/arena-hud-kampf.ts). Je Kaempfer: Rolle, Slot, Ausschaltungen,
+  // wie oft gefallen, liegt er gerade, Leben, Support. REINE ANZEIGE: liest nur das fertige Protokoll bis zum GEZEIGTEN Takt (dieselbe Taktrechnung
+  // wie tdmLiveStand), ruft kein rr()/mdffaZufall, schreibt nichts, haengt nichts an Kaempfer-/Spieler-/Ereignisobjekte. Nur mit aktivem Stempel (arenaKernAktiv).
+  // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
+  // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
+  function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
+  function tdmKampfStand(){
+    const R=tdmReplay;
+    if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
+    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
+    const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
+      if(e.typ!=="ko")continue; if(e.wer!=null&&e.wer<n)ko[e.wer]++; if(e.ziel!=null&&e.ziel<n)gefallen[e.ziel]++; } };
+    if(R.serie)for(let i=0;i<R.idx;i++)zaehle(R.serie.gefechte[i].gefecht,1e9);
+    zaehle(gf,takt);
+    return {spieler:g.kaempfer.map((k,i)=>{
+      const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
+      const sl=k.slot&&SLOTVON[k.slot];
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null};
+    })};
+  }
+  // </hash-aus>
 
   // ===================================================================================
   // SONDEN TDM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
@@ -78615,6 +79528,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
+    // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
+    arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
+    tdmEreignisInfo,
+    // ARENA-KERN P2 (13.12.): Rolle und Waffe je Figur (Nachschlagetabelle aus data/generated/kampfrollen.json, Modul 20-01). `kampfRolle(p)` gibt
+    // nahkampf|fernkampf|magie|heiler|assassine, `kampfWaffe(p)` die Waffe oder null. Unter "alt" und ohne Eintrag das alte Raten. Messhebel
+    // `kampfRollenHeilerSchalter(true|false)` (Standard false, gibt den Stand davor zurueck): true laesst istHeiler() das Feld lesen (aendert die Wertung).
+    kampfRolle,
+    kampfWaffe,
+    istHeiler,
+    kampfRollenHeilerSchalter,
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
@@ -84363,15 +85286,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const zeilen=w.zeilen();
       const live=istBahn(disc)&&bahnPodAnzeigeAktiv()?bahnPodErgebnis(bahnSeitenN()).punkte:null;
       const text=(s,v)=>v==null?null:(s.fmt?String(s.fmt(v)):(typeof v==="number"?String(Math.round(v)):String(v)));
-      return {namen:w.namen||"Spieler", spalten:w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null})),
+      // ARENA-KERN P3 (13.12.): TDM mit aktivem Stempel bekommt die Spalte "Support" (Teil des Impacts aus Helfen, gezaehlt erst in P6: Zellen null,
+      // `immer` = die Spalte steht auch ohne Werte da) und die Erklaerung darunter (`fuss`). Nur in dieser Lesesonde; die Wertungstabelle des Motors bleibt.
+      const kampf=disc==="tdm"&&arenaKernAktiv();
+      const spalten=w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null}));
+      if(kampf)spalten.push({id:"support", kopf:"Support", titel:"Support: der Teil des Impacts, der aus Helfen kommt (abgefangene Schläge, Heilung, Linie halten, Vorlage).", immer:true});
+      const kopf={namen:w.namen||"Spieler", spalten,
         zeilen:zeilen.map(z=>{
           const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
+          if(kampf)e.zellen.push(null);
           if(live&&z.u)e.wert=live.get(z.u.id)??0;
           return e;
         })};
+      if(kampf)kopf.fuss="Support ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen, geheilt, die Linie vor einem Schützling gehalten, einen Gegner für den Mitspieler vorbereitet. Der Helfer zahlt mit Stillstand und Puste: wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.";
+      return kopf;
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // ARENA-KERN P3 (13.12.): Lesesonde des HUD-Profils "Kampf" (TDM), s. tdmKampfStand() in 82-02. null ausserhalb TDM und ohne Stempel.
+  window.__arena.hudKampf=tdmKampfStand;
   // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
   // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
   // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die

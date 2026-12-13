@@ -290,6 +290,8 @@ services:
       OLY_BUDGET_HEBEL: ${OLY_BUDGET_HEBEL:-}
       # vorstand-verhandlung (lib/resolve/vorstand-verhandlung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten Saisonwechsel, "alt-sofort" = Notbremse.
       OLY_VORSTAND_VERHANDLUNG: ${OLY_VORSTAND_VERHANDLUNG:-}
+      # arena-kern (lib/resolve/arena-kern.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ARENA_KERN: ${OLY_ARENA_KERN:-}
       # bahn-kontakt (lib/resolve/bahn-kontakt.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "aus-sofort" (oder "alt-sofort") = Notbremse sofort, auch in der Anzeige (NEXT_PUBLIC_-Build-Argument unten; Anzeige erst nach neuem Image).
       OLY_BAHN_KONTAKT: ${OLY_BAHN_KONTAKT:-}
     volumes:

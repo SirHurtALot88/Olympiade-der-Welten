@@ -3,12 +3,14 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import "./arena-overlay-blaetter.css";
+import { KampfRolleZelle } from "./ArenaHudKampf";
 
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gruppenWertText } from "@/lib/foundation/ergebnis-anzeige";
 import { de1, vorzeichen1 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { kampfRolleSortWert } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { LiveDuell, LiveGruppe, LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import { ergebnisMitTabellenDifferenz } from "@/lib/foundation/battle-arena/ergebnis-tabellen-differenz-huelle";
@@ -60,7 +62,7 @@ function sortKopf(spalten: Array<[string, string, boolean]>, s: Sortierung, setS
       key={k}
       className={`${rechts ? "r " : ""}${s.spalte === k ? "so" : ""}`}
       data-so={k}
-      onClick={() => setS(s.spalte === k ? { spalte: k, richtung: (s.richtung * -1) as 1 | -1 } : { spalte: k, richtung: k === "name" || k === "team" || k === "platz" || k === "rang" ? 1 : -1 })}
+      onClick={() => setS(s.spalte === k ? { spalte: k, richtung: (s.richtung * -1) as 1 | -1 } : { spalte: k, richtung: k === "name" || k === "team" || k === "platz" || k === "rang" || k === "rolle" ? 1 : -1 })}
     >
       {kopf}
       {s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : ""}
@@ -396,8 +398,11 @@ export type LeistungSpieler = {
 
 export type MotorTabelle = {
   namen: string;
-  spalten: Array<{ id: string; kopf: string; titel: string | null }>;
+  /** `immer`: die Spalte steht auch dann da, wenn noch keine Zeile einen Wert hat (Support im Profil Kampf: Zellen „–“). */
+  spalten: Array<{ id: string; kopf: string; titel: string | null; immer?: boolean }>;
   zeilen: Array<{ n: string; seite: number; raus: boolean; zellen: Array<string | null>; wert?: number }>;
+  /** Erklaerung unter der Tabelle (Profil Kampf: was „Support“ heisst). */
+  fuss?: string;
 };
 
 /**
@@ -567,7 +572,7 @@ export function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kop
   return t.spalten
     .map((s, i) => ({ ...s, i }))
     .filter((s) => !OHNE_SPALTEN.has(s.id))
-    .filter((s) => t.zeilen.some((z) => z.zellen[s.i] != null && z.zellen[s.i] !== "—"))
+    .filter((s) => s.immer || t.zeilen.some((z) => z.zellen[s.i] != null && z.zellen[s.i] !== "—"))
     .slice(0, 8);
 }
 
@@ -591,6 +596,8 @@ export function BlattLeistungLive(props: {
   playerCount: number | null;
   gebuchtZeigen: boolean;
   ownTeamId: string | null;
+  /** Profil Kampf: Rolle je Spieler (Schluessel `seite|name`, Wert = Kennung oder `null` = Rolle offen); `null`/fehlt = keine Spalte „Rolle“. */
+  kampfRollen?: Map<string, string | null> | null;
 }) {
   const tabelle = useMotorTabelle();
   const details = useMotorDetails();
@@ -607,6 +614,7 @@ function LeistungDuell({
   teamKurz,
   playersById,
   chassis,
+  kampfRollen,
 }: {
   spieler: LeistungSpieler[];
   tabelle: MotorTabelle | null;
@@ -616,6 +624,7 @@ function LeistungDuell({
   teamKurz: (t: 0 | 1) => string;
   playersById: Map<string, Player>;
   chassis: string;
+  kampfRollen?: Map<string, string | null> | null;
 }) {
   const [s, setS] = useState<Sortierung>({ spalte: "imp", richtung: -1 });
   const [offen, setOffen] = useState<string | null>(null);
@@ -631,6 +640,7 @@ function LeistungDuell({
     if (k === "rang") return z.x ? rangNachImpact.indexOf(z) : 99;
     if (k === "name") return z.n;
     if (k === "team") return z.seite;
+    if (k === "rolle") return kampfRolleSortWert(kampfRollen?.get(z.key));
     if (k === "eig") return z.x?.nebel ? z.x.nebel.mitte : -1;
     if (k === "erw") return z.x?.erwartung ?? -1;
     if (k === "imp") return z.x?.impact ?? -1;
@@ -644,6 +654,7 @@ function LeistungDuell({
     ["rang", "#", true],
     ["name", tabelle?.namen ?? "Spieler", false],
     ["team", "Team", false],
+    ...(kampfRollen ? ([["rolle", "Rolle", false]] as Array<[string, string, boolean]>) : []),
     ...(mitImpact
       ? ([
           ["eig", "Eign.", true],
@@ -658,6 +669,7 @@ function LeistungDuell({
     "calc(1.8*var(--r))",
     "minmax(calc(9*var(--r)),1.6fr)",
     "calc(3.4*var(--r))",
+    ...(kampfRollen ? ["calc(6.6*var(--r))"] : []),
     ...(mitImpact ? ["calc(3.8*var(--r))", "calc(4.4*var(--r))", "calc(4.4*var(--r))", "calc(7*var(--r))"] : []),
     ...kz.map(() => "minmax(calc(3.4*var(--r)),1fr)"),
   ];
@@ -726,6 +738,7 @@ function LeistungDuell({
                 {x?.zustandText ? <span className={x.zustand === "fire" ? "live feuer" : x.zustand === "kalt" ? "live kaltm" : `zu ${x.zustand}`}>{x.zustandText}</span> : null}
               </span>
               <span style={{ color: z.seite ? "var(--gast)" : "var(--heim)" }}>{teamKurz((z.seite ? 1 : 0) as 0 | 1)}</span>
+              {kampfRollen ? <KampfRolleZelle roh={kampfRollen.get(z.key)} /> : null}
               {mitImpact && x ? (
                 <>
                   <span className="r t">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : de1(x.nebel.mitte)) : "–"}</span>
@@ -740,7 +753,7 @@ function LeistungDuell({
                 </>
               ) : null}
               {kz.map((c) => (
-                <span key={c.id} className="r t" title={c.titel ?? undefined}>{z.m?.zellen[c.i] ?? "—"}</span>
+                <span key={c.id} className={`r t ${z.m?.zellen[c.i] == null ? "leer" : ""}`} title={c.titel ?? undefined}>{z.m?.zellen[c.i] ?? "—"}</span>
               ))}
             </div>
             {detail && offen === z.key ? <SpielerDetail d={detail} spalte={spalteEig ?? detail.teile[0]!.v} /> : null}
@@ -748,6 +761,7 @@ function LeistungDuell({
           );
         })}
       </div>
+      {tabelle?.fuss ? <p className="ohe-lei-fuss" data-testid="arena-leistung-fuss">{tabelle.fuss}</p> : null}
     </div>
   );
 }

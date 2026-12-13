@@ -1,0 +1,169 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
+
+import { ladeKampfrollen, modulAktuell } from "../scripts/generiere-kampfrollen.mjs";
+
+/**
+ * ARENA-KERN P2 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Rolle und Waffe je Figur als festes Feld
+ * (data/generated/kampfrollen.json -> Nachschlagetabelle KAMPFROLLEN in arena-engine/20-01).
+ * Die Wertung bleibt unberuehrt: istHeiler() liest das Feld nur mit dem Heilerkreis-Schalter (Standard aus);
+ * unter dem Stempel "alt" und fuer Figuren ohne Eintrag gilt das alte Raten bit-gleich.
+ */
+type Spieler = { n: string; sub: string[]; fern?: boolean };
+type Arena = {
+  arenaKern: (r: unknown) => unknown;
+  kampfRolle: (p: Spieler) => string;
+  kampfWaffe: (p: Spieler) => string | null;
+  istHeiler: (p: Spieler) => boolean;
+  kampfRollenHeilerSchalter: (an?: boolean) => boolean;
+  tdmGefecht: (seiten: unknown[], saat: number, jeSeite?: number) => unknown;
+};
+
+const WURZEL = process.cwd();
+const MOCKUPS = path.resolve(WURZEL, "public", "mockups");
+const daten = ladeKampfrollen() as {
+  rollen: string[];
+  waffen: string[];
+  figuren: Record<string, { rolle: string; waffe: string; sicher: boolean }>;
+};
+const stats = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/oly-player-stats.json"), "utf8")) as Array<{ name: string; subclasses: string[] }>;
+const sprites = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/figuren-sprites.json"), "utf8")) as Record<string, unknown>;
+const familie = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"), "utf8")).varianten as Array<{
+  heim: unknown[];
+  gast: unknown[];
+}>;
+const SAATEN = [1, 7, 42, 99, 2024];
+const HEILER = new Set(["Cleric", "Healer", "Shaman", "Druid"]);
+const alsSpieler = (s: { name: string; subclasses: string[] }): Spieler => ({ n: s.name, sub: s.subclasses });
+const altGeraten = (p: Spieler) => p.sub.some((x) => HEILER.has(x));
+const slugVon = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+async function oeffne(umschlag?: Record<string, unknown>) {
+  const skripte = ladeMotorSkripte(MOCKUPS);
+  const kontext = baueMotorKontext();
+  if (umschlag) {
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ formatByDisciplineId: umschlag });
+    vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+  }
+  skripte.rezepte.runInContext(kontext.fenster);
+  skripte.engine.runInContext(kontext.fenster);
+  for (let i = 0; i < 200 && !kontext.fenster.__arena; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  return kontext.fenster.__arena as Arena;
+}
+
+describe("Arena-Kern P2: die Datei kampfrollen.json", () => {
+  it("genau fuenf Rollen; jede Figur hat Rolle und Waffe aus den Listen und das Feld sicher", () => {
+    expect(daten.rollen).toEqual(["nahkampf", "fernkampf", "magie", "heiler", "assassine"]);
+    const namen = Object.keys(daten.figuren);
+    expect(namen.length).toBeGreaterThan(700);
+    for (const n of namen) {
+      expect(daten.rollen, n).toContain(daten.figuren[n]!.rolle);
+      expect(daten.waffen, n).toContain(daten.figuren[n]!.waffe);
+      expect(typeof daten.figuren[n]!.sicher, n).toBe("boolean");
+    }
+    // jede der fuenf Rollen kommt vor
+    for (const r of daten.rollen) expect(namen.some((n) => daten.figuren[n]!.rolle === r), r).toBe(true);
+  });
+
+  it("jeder Schluessel ist ein echter Spielername; jede Figur mit Sprite ist erfasst", () => {
+    const echt = new Set(stats.map((s) => s.name));
+    for (const n of Object.keys(daten.figuren)) expect(echt.has(n), `unbekannter Spieler ${n}`).toBe(true);
+    const ohne = stats.filter((s) => slugVon(s.name) in sprites && !(s.name in daten.figuren)).map((s) => s.name);
+    expect(ohne).toEqual([]);
+  });
+
+  it("das Engine-Modul 20-01 passt zur Datei (Erzeuger scripts/generiere-kampfrollen.mjs)", () => {
+    expect(modulAktuell()).toBe(true);
+  });
+});
+
+describe("Arena-Kern P2: Zugriffe im Motor", () => {
+  let A: Arena;
+  beforeAll(async () => {
+    A = await oeffne();
+  });
+
+  it("kampfRolle/kampfWaffe liefern fuer jede erfasste Figur genau den Eintrag der Datei", () => {
+    for (const s of stats) {
+      const e = daten.figuren[s.name];
+      if (!e) continue;
+      expect(A.kampfRolle(alsSpieler(s)), s.name).toBe(e.rolle);
+      expect(A.kampfWaffe(alsSpieler(s)), s.name).toBe(e.waffe);
+    }
+  });
+
+  it("ohne Eintrag gilt das alte Raten: Heiler per Unterklasse, Fernkampf per p.fern, sonst Nahkampf, Waffe null", () => {
+    expect(A.kampfRolle({ n: "Gibt es nicht", sub: ["Druid"] })).toBe("heiler");
+    expect(A.kampfRolle({ n: "Gibt es nicht", sub: ["Warrior"], fern: true })).toBe("fernkampf");
+    expect(A.kampfRolle({ n: "Gibt es nicht", sub: ["Warrior"] })).toBe("nahkampf");
+    expect(A.kampfWaffe({ n: "Gibt es nicht", sub: [] })).toBeNull();
+    // Namen wie Prototyp-Eigenschaften duerfen nichts treffen
+    expect(A.kampfRolle({ n: "constructor", sub: [] })).toBe("nahkampf");
+    expect(A.kampfWaffe({ n: "__proto__", sub: [] })).toBeNull();
+  });
+
+  it("bekannte Figuren: Amber Nahkampf mit Schwert, Cassandra Fernkampf mit Bogen, Akali Assassine mit Dolch, Faith Heilerin", () => {
+    const hole = (n: string) => alsSpieler(stats.find((s) => s.name === n)!);
+    expect([A.kampfRolle(hole("Amber")), A.kampfWaffe(hole("Amber"))]).toEqual(["nahkampf", "schwert"]);
+    expect([A.kampfRolle(hole("Cassandra")), A.kampfWaffe(hole("Cassandra"))]).toEqual(["fernkampf", "bogen"]);
+    expect([A.kampfRolle(hole("Akali")), A.kampfWaffe(hole("Akali"))]).toEqual(["assassine", "dolch"]);
+    expect(A.kampfRolle(hole("Faith"))).toBe("heiler");
+  });
+
+  it("Stempel alt (Messhebel und Umschlag): nur das alte Raten, keine Waffe", async () => {
+    const B = await oeffne();
+    B.arenaKern("alt");
+    const C = await oeffne({ arenaKern: "alt" });
+    for (const s of stats) {
+      const p = alsSpieler(s);
+      const alt = altGeraten(p) ? "heiler" : "nahkampf";
+      expect(B.kampfRolle(p), s.name).toBe(alt);
+      expect(C.kampfRolle(p), s.name).toBe(alt);
+      expect(B.kampfWaffe(p)).toBeNull();
+      expect(C.kampfWaffe(p)).toBeNull();
+    }
+  });
+
+  it("istHeiler: Standard = altes Raten fuer ALLE Spieler (auch mit Stempel neu)", () => {
+    for (const s of stats) expect(A.istHeiler(alsSpieler(s)), s.name).toBe(altGeraten(alsSpieler(s)));
+  });
+
+  it("Heilerkreis-Schalter an: istHeiler liest das Feld; unter alt oder ohne Eintrag unveraendert; Abweichungen sind genau die Figuren, deren Rolle nicht zur Unterklasse passt", async () => {
+    const B = await oeffne();
+    expect(B.kampfRollenHeilerSchalter(true)).toBe(false);
+    const abweichend: string[] = [];
+    for (const s of stats) {
+      const p = alsSpieler(s);
+      const e = daten.figuren[s.name];
+      if (e) expect(B.istHeiler(p), s.name).toBe(e.rolle === "heiler");
+      else expect(B.istHeiler(p), s.name).toBe(altGeraten(p));
+      if (e && (e.rolle === "heiler") !== altGeraten(p)) abweichend.push(s.name);
+    }
+    // die Liste ist bewusst klein und bekannt (Bau-Doku P2); waechst sie unbemerkt, soll das auffallen
+    expect(abweichend.length).toBeGreaterThan(0);
+    expect(abweichend.length).toBeLessThan(60);
+    B.arenaKern("alt");
+    for (const s of stats) expect(B.istHeiler(alsSpieler(s)), s.name).toBe(altGeraten(alsSpieler(s)));
+    expect(B.kampfRollenHeilerSchalter(false)).toBe(true);
+  });
+
+  it("Gefechte sind bit-gleich: Stempel neu = alt (Standard) und Rueckweg per Umschlag", async () => {
+    const jeSeite = 6;
+    const spiele = (X: Arena, saat: number) => JSON.stringify(X.tdmGefecht([familie[0]!.heim.slice(0, jeSeite), familie[0]!.gast.slice(0, jeSeite)], saat, jeSeite));
+    const neu = SAATEN.map((s) => spiele(A, s));
+    const B = await oeffne();
+    B.arenaKern("alt");
+    expect(SAATEN.map((s) => spiele(B, s))).toEqual(neu);
+    const C = await oeffne({ arenaKern: "alt" });
+    expect(SAATEN.map((s) => spiele(C, s))).toEqual(neu);
+    for (const j of neu) {
+      expect(j).not.toContain("kampfRolle");
+      expect(j).not.toContain("waffe");
+    }
+  });
+});

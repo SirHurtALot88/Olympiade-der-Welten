@@ -67,6 +67,68 @@
     };
   }
 
+  // ARENA-KERN, SCHRITT P1 (13.12., docs/design/tdm-benchmark-bau-13-12.md): JEDES TDM-Ereignis traegt eine WICHTIGKEIT (1 bis 10) und ETIKETTEN (Woerter).
+  // Eine Quelle fuer alles, was spaeter den Ereignisstrom liest (Regie, Kommentar, Tabelle): `tdmEreignisInfo(e)`. REINE ZUSATZANGABE: sie steht NICHT am
+  // Ereignisobjekt, sondern in einer WeakMap (Fingerabdruck und Eingabe-Hash lesen `takte[].ereignisse` mit -- am Objekt wuerde jedes neue Feld die Wertung
+  // "bewegen"). Kein Wuerfelaufruf, keine neue Reihenfolge der Berechnung; die Angaben werden NACH dem Takt aus dem Ereignis und dem Zwischenstand abgeleitet.
+  // Nur bei aktivem Stempel (`seasonState.arenaKern`, lib/resolve/arena-kern.ts): Umschlag `formatByDisciplineId.arenaKern`, nur der Rueckweg "alt" reist mit,
+  // ohne Feld gilt "neu"; Messhebel `window.__arena.arenaKern("alt"|"neu"|null)`. Unter "alt" gibt tdmEreignisInfo() null zurueck (nichts entsteht).
+  // WICHTIGKEIT (Startwerte, Chris kann sie im Balancing verschieben):
+  //   anlauf 1, daneben 1, treffer 3, schwachstelle 4, atem 7, ko 8, seite-raus 10;
+  //   ko 9, wenn er die Fuehrung dreht (Etikett "comeback": die Seite lag vorn zurueck und gleicht mit diesem K.o. aus oder zieht vorbei)
+  //   oder wenn der LETZTE Stehende einer Seite faellt (Etikett "letzter-gegner", gleicher Takt wie "seite-raus").
+  // ETIKETTEN: je Typ das Typ-Wort ("anlauf", "daneben", "treffer", "schwachstelle", "atem", "ko", "seite-raus"); dazu "letzter-atem" am Ereignis "atem"
+  // (der einmalige Atem eines Kaempfers), "comeback" und "letzter-gegner" am K.o.
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10});
+  const TDM_WICHTIGKEIT_WENDE=9;
+  const TDM_EREIGNIS_INFO=new WeakMap();
+  let ARENA_KERN_EXPLIZIT=null;
+  function arenaKernAktiv(){
+    if(ARENA_KERN_EXPLIZIT!=null)return ARENA_KERN_EXPLIZIT!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.arenaKern;
+    return f!=="alt";
+  }
+  function tdmInfoBauen(typ,mehr){
+    const w=TDM_WICHTIGKEIT[typ];
+    if(w==null)return null;
+    const et=[typ];
+    if(typ==="atem")et.push("letzter-atem");
+    let wichtig=w;
+    if(typ==="ko"&&mehr){
+      if(mehr.comeback){ et.push("comeback"); wichtig=TDM_WICHTIGKEIT_WENDE; }
+      if(mehr.letzter){ et.push("letzter-gegner"); wichtig=TDM_WICHTIGKEIT_WENDE; }
+    }
+    return Object.freeze({wichtigkeit:wichtig, etiketten:Object.freeze(et)});
+  }
+  // Die EINE Leseschnittstelle: {wichtigkeit, etiketten} oder null (Stempel "alt" oder unbekannter Typ). Fehlt der WeakMap-Eintrag (Ereignis kopiert), gilt die
+  // Grundstufe des Typs; die Wende-Stufe (9) gibt es nur am Originalereignis.
+  function tdmEreignisInfo(e){
+    if(!e||!arenaKernAktiv())return null;
+    return TDM_EREIGNIS_INFO.get(e)||tdmInfoBauen(e.typ,null);
+  }
+  // Nach dem Takt: jedem Ereignis seine Angabe geben. `koKontext`: je K.o. {e, vor (Punktestand VOR diesem K.o.), gewinner (Seite des Schuetzen oder null), opfer (Seite)}.
+  function tdmTaktMarkieren(ereignisse,koKontext){
+    const letzte=new Map(); // Seite -> ihr zuletzt gefallener Kaempfer in diesem Takt (wenn die Seite in diesem Takt ausscheidet)
+    for(const e of ereignisse)if(e.typ==="seite-raus")letzte.set(e.side,null);
+    for(const x of koKontext)if(letzte.has(x.opfer))letzte.set(x.opfer,x.e);
+    for(const e of ereignisse){
+      let mehr=null;
+      if(e.typ==="ko"){
+        const x=koKontext.find(y=>y.e===e);
+        if(x){
+          let comeback=false;
+          if(x.gewinner!=null){
+            let vorn=-1; for(let s=0;s<x.vor.length;s++)if(s!==x.gewinner&&x.vor[s]>vorn)vorn=x.vor[s];
+            comeback=x.vor[x.gewinner]<vorn&&x.vor[x.gewinner]+1>=vorn;
+          }
+          mehr={comeback, letzter:letzte.get(x.opfer)===e};
+        }
+      }
+      const info=tdmInfoBauen(e.typ,mehr);
+      if(info)TDM_EREIGNIS_INFO.set(e,info);
+    }
+  }
+
   // DAS GEFECHT. `kaempfer` sind tdmKaempfer() (Index = idx), `N` die Seitenzahl, `saat` die
   // Kampfsaat. Kein rr(), kein Zustand ausserhalb der Argumente — dieselben Eingaben liefern
   // bitgleich dasselbe Gefecht. Jeder Takt: Zielwahl (Schwachstelle via Intelligence, sonst
@@ -77,6 +139,7 @@
     const P=TDM_GEFECHT, Z=TDM_ZWECK, wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null);
     const takte=[];
+    const kern=arenaKernAktiv(); // Ereignisstrom mit Wichtigkeit/Etiketten (nur Zusatzangabe, s. tdmEreignisInfo)
     let gespielt=0, ende="zeit";
     const lebendeSeiten=()=>{const s=new Set(); for(const k of kaempfer)if(!k.raus)s.add(k.side); return s;};
     // NEUE REGEL (KZW, 28.11.): der Stand traegt zusaetzlich Ort, Ziel und laufende Wertung je Kaempfer (Anzeige und HUD);
@@ -118,6 +181,7 @@
       // 2) SCHLAEGE, gleichzeitig. Wucht laesst ab `muedeAb` nach (Ausdauer), Deckung (Spirit)
       // mindert, Befehl (Charisma) hebt den eigenen Schlag, Schwachstelle gibt Bonus.
       const schadenJe=new Map();
+      const koKontext=[];
       const muede=(k)=>t>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(t-P.muedeAb+1)*k.ermuedung):1;
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
@@ -140,8 +204,10 @@
         const m=schadenJe.get(k);
         let bester=null,bw=-1;
         if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
+        const vorKo=kern?punkte.slice():null;
         if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; punkte[bester.side]++; }
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
+        if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
       }
       // 4) AUSSCHEIDEN: eine Seite ohne Stehende ist raus.
       for(let s=0;s<N;s++){
@@ -149,6 +215,7 @@
         rausTakt[s]=t; ereignisse.push({typ:"seite-raus", side:s});
       }
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
+      if(kern)tdmTaktMarkieren(ereignisse,koKontext);
       takte.push({t, ereignisse, ...schnapp()});
     }
     if(ende==="zeit"&&lebendeSeiten().size<=1)ende="allein";
@@ -637,6 +704,31 @@
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
+  // <hash-aus> ARENA-KERN P3 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Lesesonde fuer die Karten und das Blatt des HUD-Profils "Kampf"
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx, lib/foundation/battle-arena/arena-hud-kampf.ts). Je Kaempfer: Rolle, Slot, Ausschaltungen,
+  // wie oft gefallen, liegt er gerade, Leben, Support. REINE ANZEIGE: liest nur das fertige Protokoll bis zum GEZEIGTEN Takt (dieselbe Taktrechnung
+  // wie tdmLiveStand), ruft kein rr()/mdffaZufall, schreibt nichts, haengt nichts an Kaempfer-/Spieler-/Ereignisobjekte. Nur mit aktivem Stempel (arenaKernAktiv).
+  // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
+  // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
+  function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
+  function tdmKampfStand(){
+    const R=tdmReplay;
+    if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
+    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
+    const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
+      if(e.typ!=="ko")continue; if(e.wer!=null&&e.wer<n)ko[e.wer]++; if(e.ziel!=null&&e.ziel<n)gefallen[e.ziel]++; } };
+    if(R.serie)for(let i=0;i<R.idx;i++)zaehle(R.serie.gefechte[i].gefecht,1e9);
+    zaehle(gf,takt);
+    return {spieler:g.kaempfer.map((k,i)=>{
+      const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
+      const sl=k.slot&&SLOTVON[k.slot];
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null};
+    })};
+  }
+  // </hash-aus>
 
   // ===================================================================================
   // SONDEN TDM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
@@ -645,6 +737,16 @@
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
+    // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
+    arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
+    tdmEreignisInfo,
+    // ARENA-KERN P2 (13.12.): Rolle und Waffe je Figur (Nachschlagetabelle aus data/generated/kampfrollen.json, Modul 20-01). `kampfRolle(p)` gibt
+    // nahkampf|fernkampf|magie|heiler|assassine, `kampfWaffe(p)` die Waffe oder null. Unter "alt" und ohne Eintrag das alte Raten. Messhebel
+    // `kampfRollenHeilerSchalter(true|false)` (Standard false, gibt den Stand davor zurueck): true laesst istHeiler() das Feld lesen (aendert die Wertung).
+    kampfRolle,
+    kampfWaffe,
+    istHeiler,
+    kampfRollenHeilerSchalter,
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },

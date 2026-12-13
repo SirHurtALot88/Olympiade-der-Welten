@@ -49,6 +49,7 @@ import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/da
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
+import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
 export type ClimbingFormat = "standard" | "canyon";
@@ -174,6 +175,8 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
 export type ArenaFormatByDisciplineId = {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
+  /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
+  arenaKern?: "alt";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -237,15 +240,21 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
     Parameters<typeof dauerRegelFuer>[0] &
-    Parameters<typeof gastRueckfallFuer>[0],
+    Parameters<typeof gastRueckfallFuer>[0] &
+    Parameters<typeof arenaKernFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
   const mitModus = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
   // GAST-RUECKFALL (07.12.): gilt fuer jede Disziplin; nur der Rueckweg "alt" reist mit, unter "neu" bleibt der Umschlag wie vorher.
   const rueckfall = disziplin ? gastRueckfallUmschlag(gameState, matchdayId) : {};
-  return rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
+  const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
+  // ARENA-KERN (13.12.): nur fuer die Kampf-Disziplinen (und "alle"); nur der Rueckweg "alt" reist mit.
+  const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
+  return kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
 }
+
+const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
 
 function arenaFormatOhneRueckfall(
   gameState: Parameters<typeof arenaFormatByDisciplineId>[0],

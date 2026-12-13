@@ -1,0 +1,49 @@
+/* HUD-PROFIL "KAMPF" (13.12., TDM-Benchmark P3, Mockup public/mockups/tdm-benchmark-13-12.html Szene 1 und 3). Sitzt auf dem HUD "Spielerlebnis"
+   (arena-hud-erlebnis.css, Tokens --r, --heim, --gast ...) und gilt nur, wenn die Wurzel `.oly-hud-erlebnis` den Marker `kampf` traegt (TDM hinter
+   dem Stempel arenaKern). Ohne den Marker aendert sich nichts. Schrift: --haus fuer Namen, --zahl fuer Zahlen und Labels (nie eigene Schrift). */
+
+/* ---------- Rollen-Symbol (rund, Rollenfarbe) ---------- */
+.oly-hud-erlebnis .kr-sym{--rf:var(--stumm);display:inline-grid;place-items:center;flex:none;width:calc(1.5*var(--r));height:calc(1.5*var(--r));border-radius:50%;
+  background:#0b0e14;border:calc(.1*var(--r)) solid var(--rf);color:var(--rf);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.oly-hud-erlebnis .kr-sym svg{width:78%;height:78%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.oly-hud-erlebnis .kr-sym.offen{border-style:dashed;opacity:.75}
+.oly-hud-erlebnis .kr-zelle{display:inline-flex;align-items:center;gap:calc(.4*var(--r));white-space:nowrap}
+.oly-hud-erlebnis .kr-zelle .kr-sym{width:calc(1.3*var(--r));height:calc(1.3*var(--r))}
+.oly-hud-erlebnis .kr-zelle.offen{color:var(--stumm)}
+
+/* ---------- Karten im Profil Kampf: Rolle am Portraet, Rollenwort, Slot und Eignung, Ausschaltungen, Support ---------- */
+.oly-hud-erlebnis.kampf .sk{gap:calc(.22*var(--r)) calc(.6*var(--r));padding:calc(.4*var(--r)) calc(.6*var(--r)) calc(.4*var(--r)) calc(.5*var(--r))}
+.oly-hud-erlebnis.kampf .sk .pw{align-self:start}
+.oly-hud-erlebnis.kampf .sk .pw .kr-sym{position:absolute;right:calc(-.4*var(--r));bottom:calc(-.35*var(--r));width:calc(1.55*var(--r));height:calc(1.55*var(--r))}
+.oly-hud-erlebnis.kampf .sk .pw svg.zst{position:absolute;left:calc(-.35*var(--r));right:auto;bottom:calc(-.3*var(--r));width:calc(1.4*var(--r));height:calc(1.4*var(--r))}
+.oly-hud-erlebnis.kampf .sk .na{gap:calc(.1*var(--r))}
+.oly-hud-erlebnis.kampf .sk .na .kz{display:flex;align-items:baseline;gap:calc(.4*var(--r));min-width:0;font-size:calc(.8*var(--r));color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis.kampf .sk .na .kz b{font:700 calc(.88*var(--r))/1 var(--zahl);color:var(--tinte)}
+.oly-hud-erlebnis.kampf .sk .na .kz .eg{font:700 calc(.78*var(--r))/1 var(--zahl);color:var(--creme);letter-spacing:.03em}
+.oly-hud-erlebnis.kampf .sk .na .kz .slot{overflow:hidden;text-overflow:ellipsis}
+.oly-hud-erlebnis.kampf .sk .na .kz.ko{color:var(--leise)}
+.oly-hud-erlebnis.kampf .sk .na .zr{margin-top:calc(.04*var(--r))}
+.oly-hud-erlebnis.kampf .sk .ib{grid-template-columns:minmax(0,1fr) auto;gap:calc(.7*var(--r))}
+.oly-hud-erlebnis.kampf .sk .ib .sup{font:700 calc(.66*var(--r))/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm);white-space:nowrap}
+.oly-hud-erlebnis.kampf .sk .ib .sup b{font:700 calc(.9*var(--r))/1 var(--zahl);letter-spacing:0;margin-left:calc(.3*var(--r));color:var(--creme)}
+.oly-hud-erlebnis.kampf .sk .ib .sup.leer b{color:var(--stumm)}
+/* Rollenwort oben rechts an der Karte (wie das Duell-Etikett der anderen Profile) */
+.oly-hud-erlebnis.kampf .sk .du.rolle{color:var(--rf,var(--leise));border-color:color-mix(in srgb,var(--rf,var(--leise)) 55%,transparent)}
+/* am Boden liegen (Respawn kommt mit P7; heute: ausgeschieden im Gefecht) */
+.oly-hud-erlebnis.kampf .sk.liegt{opacity:.62}
+.oly-hud-erlebnis.kampf .sk.liegt .por{filter:grayscale(.7) brightness(.8)}
+.oly-hud-erlebnis.kampf .kol .sph .kr-hinweis{font-weight:600;letter-spacing:.1em}
+
+/* ---------- Rollen-Legende unter den Karten der linken Spalte ---------- */
+.oly-hud-erlebnis .hud.kr-legende{position:relative;z-index:auto;flex:none;padding:calc(.45*var(--r)) calc(.7*var(--r)) calc(.5*var(--r))}
+.oly-hud-erlebnis .kr-kopf{font:400 calc(1*var(--r))/1.1 var(--haus);font-style:italic;color:var(--creme);margin-bottom:calc(.3*var(--r))}
+.oly-hud-erlebnis .kr-legende ul{list-style:none;margin:0;padding:0;display:grid;gap:calc(.28*var(--r))}
+.oly-hud-erlebnis .kr-legende li{display:flex;align-items:center;gap:calc(.55*var(--r));min-width:0}
+.oly-hud-erlebnis .kr-legende li>span:last-child{min-width:0;display:flex;flex-direction:column;line-height:1.1}
+.oly-hud-erlebnis .kr-legende li b{font:700 calc(.86*var(--r))/1.1 var(--zahl);color:var(--tinte)}
+.oly-hud-erlebnis .kr-legende li small{font:600 calc(.68*var(--r))/1.15 var(--zahl);color:var(--stumm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Blatt Leistung: Spalte Rolle, Erklaerung unter der Tabelle ---------- */
+.oly-hud-erlebnis .ohe-lei-fuss{margin:calc(.35*var(--r)) 0 0;padding:calc(.4*var(--r)) calc(.2*var(--r)) 0;border-top:1px solid var(--linie);font-size:calc(.74*var(--r));line-height:1.3;color:var(--leise);max-width:calc(110*var(--r))}
+.oly-hud-erlebnis .ohe-lei-fuss b{color:var(--creme)}
+.oly-hud-erlebnis .ohe-lei-t .z .r.leer{color:var(--stumm)}
