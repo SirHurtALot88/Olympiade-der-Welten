@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
 import { NextResponse } from "next/server";
 
 import {
@@ -125,6 +126,13 @@ export async function POST(request: Request) {
         umschichtung: typeof w.umschichtung === "number" && Number.isFinite(w.umschichtung) ? w.umschichtung : 0,
         zusagen: Array.isArray(w.zusagen) ? w.zusagen.filter((a): a is "deckel" | "vertrauen" => a === "deckel" || a === "vertrauen") : [],
       };
+      // BUDGET-HEBEL (13.12.): die vier Hebel nur lesen, wenn der Stempel im Spielstand sie gelten laesst (sonst bleibt es bei den drei Karten).
+      if (budgetHebelAktivFuer(save.gameState)) {
+        wahl.ruecklage = w.ruecklage === "eisern" || w.ruecklage === "vorsichtig" || w.ruecklage === "locker" || w.ruecklage === "mutig" ? w.ruecklage : "normal";
+        if (w.ambitionSchritt === -2 || w.ambitionSchritt === -1 || w.ambitionSchritt === 0 || w.ambitionSchritt === 1 || w.ambitionSchritt === 2) wahl.ambitionSchritt = w.ambitionSchritt;
+        if (w.gehaltsrahmen === "stars" || w.gehaltsrahmen === "grosszuegig" || w.gehaltsrahmen === "vorschlag" || w.gehaltsrahmen === "diszipliniert" || w.gehaltsrahmen === "sparkurs") wahl.gehaltsrahmen = w.gehaltsrahmen;
+        if (w.investition === 0.05 || w.investition === 0.1 || w.investition === 0.15) wahl.investition = w.investition;
+      }
       const u = unterschreibeBudgetVereinbarung(save.gameState, teamId, wahl, activeOwnerId ?? null);
       ergebnis = { ok: u.ok, reason: u.reason, meldung: u.meldung, gameState: u.gameState, stand: null };
     } else if (aktion === "praemien_setzen") {
