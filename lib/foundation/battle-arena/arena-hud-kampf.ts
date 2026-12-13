@@ -83,6 +83,8 @@ export type HudKampfSpieler = {
   leben: number | null;
   /** Support (Teil des Impacts aus Helfen). Gezaehlt wird erst in P6: bis dahin `null`. */
   support: number | null;
+  /** Kann im Kampf heilen (Tag Cleric, Healer, Shaman oder Druid). Mischrolle: Kampfart nach Bild, Heilung nach Tag. Anzeige folgt spaeter. */
+  heilt?: boolean;
 };
 
 export type HudKampfStand = { spieler: HudKampfSpieler[] };
