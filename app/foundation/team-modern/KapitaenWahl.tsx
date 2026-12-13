@@ -149,7 +149,7 @@ export default function KapitaenWahl({
       <div className="kpt-dlg" role="dialog" aria-modal="true" aria-label="Kapitän wählen" onClick={(e) => e.stopPropagation()}>
         <header className="kpt-dlg-kopf">
           <div>
-            <h1>Kapitän wählen</h1>
+            <h2>Kapitän wählen</h2>
             <p>
               Jeder Kandidat bringt ein eigenes <b>Profil aus acht Wirkungen</b> mit. Jede Wirkung ist eine Stufe von −2 bis +5 und entsteht als Summe aus{" "}
               <b>Attributen, Führungsrolle, Traits und Teampassung</b>. Die Binde gilt für die Saison.

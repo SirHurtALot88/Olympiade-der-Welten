@@ -286,7 +286,7 @@
   padding: calc(1.6 * var(--ku)) calc(2.4 * var(--ku)) calc(1.4 * var(--ku));
   border-bottom: 1px solid var(--linie);
 }
-.kpt-dlg-kopf h1 {
+.kpt-dlg-kopf h2 {
   font-size: calc(3.8 * var(--ku));
 }
 .kpt-dlg-kopf p {
