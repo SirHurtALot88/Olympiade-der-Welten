@@ -22,7 +22,8 @@ export interface LossRow {
 }
 
 const eur = (v: number | null | undefined) => (v == null ? "—" : `${formatEuroCents(v)} €`);
-const day = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const DAY_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const day = (iso: string) => DAY_FMT.format(new Date(iso));
 const KIND: Record<string, string> = { retoure: "Retoure", reklamation: "Reklamation", beschaedigt: "Beschädigt", verloren: "Verloren" };
 
 /** Retouren, Reklamationen und Schwund erfassen (TODO.md Punkt 6); bewertet wird zum aktuellen EK. */

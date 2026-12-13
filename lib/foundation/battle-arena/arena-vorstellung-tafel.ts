@@ -11,6 +11,7 @@ import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wi
 import {
   getModifierSelectionForSide,
   getTeamFormCardOptions,
+  mutatorTraitLage,
   resolveEffectiveLineupModifiers,
 } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
@@ -115,7 +116,27 @@ export type VorstellungZelle = {
   verletzt: boolean;
   /** Nur eigenes Team: Basis -> Form -> Moral -> Formkarte -> Captain -> Verletzung -> Mutator -> Arena-Wert (`rechneArenaWert`). */
   aufschluesselung: ArenaWertAufschluesselung | null;
+  /** Nur fremde Teams: Basis und Rolle ohne Tagesmodifikatoren (siehe `VorstellungGegnerAufschluesselung`). */
+  gegnerAufschluesselung: VorstellungGegnerAufschluesselung | null;
+  /** Nur eigenes Team: Namen der Mutatoren des Spieltags, die dieser Spieler als Trait traegt. */
+  mutatorTreffer: string[];
 };
+
+/**
+ * AUFSCHLUESSELUNG DES GEGNERS (13.12., Backlog O11): nur das, was die Vorstellung auch zeigt -- rohe Eignung und Slot-Rolle, dieselben
+ * Zahlen wie `roh`/`slotBonus`/`eignung` der Zelle. Form, Moral, Formkarte, Intensitaet und Mutator der Gegenseite bleiben bis zum Anpfiff
+ * verdeckt (Chris 22.11.), deshalb steht hier keine Zeile dafuer.
+ */
+export type VorstellungGegnerAufschluesselung = {
+  basis: number;
+  slotBonus: number | null;
+  /** Name der Rolle im Slot (Zeile der Tafel), `null` ohne Rollenprofil. */
+  rolle: string | null;
+  eignung: number;
+};
+
+/** Ein Mutator des Spieltags als Chip: Name, Lage der Liste (nur Farbe) und ob ein eigener Spieler getroffen ist. */
+export type VorstellungMutatorChip = { name: string; lage: "pos" | "neg" | null; treffer: number };
 
 export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null };
 
@@ -166,6 +187,8 @@ export type VorstellungTafel = {
    * bucht (Rivalen-Duell oder Kapitaens-Karte). Nur das eigene Team (die Kartenfarbe des Gegners bleibt verdeckt). Sonst null.
    */
   kapitaensMoment?: VorstellungKapitaensMoment | null;
+  /** Mutator-Wurf dieser Disziplin am Spieltag (Mutator = Form, keine Punkte); leer, wenn der Host keinen liefert. */
+  mutatoren: VorstellungMutatorChip[];
 };
 
 export type VorstellungKapitaensMoment = {
@@ -381,6 +404,13 @@ export function baueVorstellungsTafel(input: {
   const pfad = wertungsPfad(gameState, disciplineId);
   const kategorie = (gameState.disciplines ?? []).find((d) => d.id === disciplineId)?.category;
 
+  // Mutator-Wurf des Spieltags (Host: `mutatorenByDisciplineId`), je Name einmal; dieselbe Quelle wie `arenaMutatorTreffer`.
+  const mutatorNamen = [...new Set((input.mutatoren ?? []).map((m) => String(m ?? "").trim()).filter(Boolean))];
+  const mutatorTreffer = (spieler: Player, namen: readonly string[]): string[] => {
+    const eigene = new Set([...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])].map((t) => String(t ?? "").trim().toLowerCase()));
+    return namen.filter((n) => eigene.has(n.toLowerCase()));
+  };
+
   const teams: VorstellungTeam[] = vorraumTeams.map((team) => {
     const entwurf = entwurfVon.get(team.teamId) ?? null;
     const eintraege = (entwurf?.entries ?? []).filter((e) => e.disciplineId === disciplineId);
@@ -494,6 +524,11 @@ export function baueVorstellungsTafel(input: {
         karte,
         verletzt: heuteVerletzt(spielerId),
         aufschluesselung: arenaWerte?.get(spielerId) ?? null,
+        gegnerAufschluesselung:
+          !eigen && wert.eignung != null && wert.roh != null
+            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle?.label ?? null, eignung: wert.eignung }
+            : null,
+        mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
       };
       aufgestellt.add(spielerId);
     }
@@ -569,6 +604,11 @@ export function baueVorstellungsTafel(input: {
     slots,
     teams,
     vergleich,
+    mutatoren: mutatorNamen.map((name) => ({
+      name,
+      lage: mutatorTraitLage(name),
+      treffer: teams.filter((t) => t.eigen).reduce((n, t) => n + t.zellen.filter((z) => z?.mutatorTreffer.includes(name)).length, 0),
+    })),
   };
 }
 

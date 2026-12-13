@@ -16,7 +16,8 @@
 //        [--out docs/design/seiten-waechter-06-12] [--vps 1920x1080,2560x1440[,1710x1112]] [--nur home,teams,...] [--ohne-extras]
 //        [--ohne-reiter] [--warte 3000]
 // Anmeldung (nur wenn die App auf /login umleitet): SW_USER=chris SW_PASSWORT=...  (Passwort nie ins Repo).
-// Exit-Code 0 immer, ausser die App ist nicht erreichbar (2); die Funde stehen in <out>/seiten-waechter.md und .json.
+//        [--altlasten <datei.json>] [--altlasten-schreiben]   (CI-Tor, 13.12.: neue Funde = Exit 3, bekannte Altlasten nicht)
+// Exit-Code 0 immer (ohne --altlasten), ausser die App ist nicht erreichbar (2); die Funde stehen in <out>/seiten-waechter.md und .json.
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -39,6 +40,12 @@ const WARTE = Number(arg("warte", "3000"));
 const MIT_EXTRAS = !flag("ohne-extras");
 const MIT_REITER = !flag("ohne-reiter");
 const MAX_ANSICHT = Number(arg("max-ansicht", "420000")); // ms je Ansicht samt Reitern
+// CI (13.12.): hartes Zeitgeruest, damit nie der ganze Lauf haengt. --timeout = Grenze je Warte-/Klickschritt (Standard wie bisher
+// grosszuegig fuer den Dev-Server), --budget = Gesamtzeit; ist sie um, werden die restlichen Ansichten uebersprungen (Warnung, nie Rot).
+const TIMEOUT = Number(arg("timeout", "240000"));
+const BUDGET = Number(arg("budget", "0"));
+const T0 = Date.now();
+const sek = (ms) => (ms / 1000).toFixed(0) + "s";
 const ALLE_BILDER = flag("alle-bilder"); // Aufnahme auch ohne Fund (zum Pruefen des Waechters selbst)
 mkdirSync(OUT, { recursive: true });
 
@@ -284,8 +291,8 @@ async function anmelden(page) {
 // Im Dev-Server kompiliert jede Ansicht beim ersten Besuch, das dauert mitunter eine Minute.
 async function bereit(page, aktiveSchiene) {
   let erreicht = true;
-  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { timeout: 90000 }).then(() => true).catch(() => false);
-  await page.waitForFunction(() => !/(wird geladen|lädt\.\.\.|laedt|wird vorbereitet|loading\.\.\.)/i.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
+  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { timeout: Math.min(90000, TIMEOUT) }).then(() => true).catch(() => false);
+  await page.waitForFunction(() => !/(wird geladen|lädt\.\.\.|laedt|wird vorbereitet|loading\.\.\.)/i.test(document.body.innerText), null, { timeout: Math.min(120000, TIMEOUT) }).catch(() => {});
   return erreicht;
 }
 
@@ -358,7 +365,7 @@ async function main() {
       const sammler = [];
       const neuePage = async () => {
         const p = await ctx.newPage();
-        p.setDefaultTimeout(240000);
+        p.setDefaultTimeout(TIMEOUT);
         p.on("console", (m) => { if (m.type() === "error") sammler.push({ art: "konsole", selektor: "console.error", text: m.text().replace(/\s+/g, " ").slice(0, 160), detail: m.location()?.url?.replace(URL_BASIS, "") || "" }); });
         p.on("pageerror", (e) => sammler.push({ art: "konsole", selektor: "pageerror", text: String(e.message || e).replace(/\s+/g, " ").slice(0, 160), detail: "" }));
         p.on("response", (r) => {
@@ -372,15 +379,26 @@ async function main() {
       let wiederholt = null;
       for (let ai = 0; ai < ansichten.length; ai++) {
         const a = ansichten[ai];
+        if (BUDGET && Date.now() - T0 > BUDGET) {
+          const rest = ansichten.slice(ai).map((x) => x.id);
+          console.log(`BUDGET ${sek(BUDGET)} aufgebraucht, uebersprungen: ${rest.join(",")}`);
+          alleFunde.push({ art: "konsole", selektor: "Waechter", text: `Zeitbudget ${sek(BUDGET)} aufgebraucht`, detail: `uebersprungen: ${rest.join(",")}`, ansicht: a.id, breite: w, hoehe: h, schwere: "hoch", bild: null });
+          schreibe();
+          break;
+        }
+        const tAnsicht = Date.now();
+        console.log(`> ${a.id} ${w}x${h} (Gesamt ${sek(Date.now() - T0)})`);
         // Zeitlimit je Ansicht (samt Reitern): haengt sie, wird die Seite geschlossen und der Fehler unten gemeldet.
         const wache = setTimeout(() => { page.close().catch(() => {}); }, MAX_ANSICHT);
         try {
           // Erste Ansicht und alle Nicht-Schienen-Ansichten per URL, Schienenpunkte per Klick (echter Navigationsweg).
           const btn = a.schiene && !erste ? page.getByTestId(`foundation-nav-${a.id}`) : null;
           let geklickt = false;
+          await schliesseBriefing(page, erste ? 6000 : 0);
           if (btn && (await btn.count())) {
             // Klick kann vor der Hydration verpuffen: bis zu dreimal klicken, sonst per URL laden.
             for (let v = 0; v < 3 && !geklickt; v++) {
+              await schliesseBriefing(page);
               await btn.first().click({ timeout: 20000 });
               geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: v === 0 ? 25000 : 15000 }).then(() => true).catch(() => false);
             }
@@ -390,12 +408,13 @@ async function main() {
             }
           }
           if (!geklickt) {
-            const antwort = await page.goto(urlFuer(a.id), { waitUntil: "domcontentloaded", timeout: 600000 });
+            const antwort = await page.goto(urlFuer(a.id), { waitUntil: "domcontentloaded", timeout: TIMEOUT });
             await anmelden(page);
             if (/\/login/.test(page.url()) === false && antwort && antwort.status() >= 400) sammler.push({ art: "http", selektor: "GET " + urlFuer(a.id).replace(URL_BASIS, ""), text: String(antwort.status()), detail: "" });
-            await page.getByTestId(`foundation-nav-${ansichten.find((x) => x.schiene)?.id || "homeV2"}`).first().waitFor({ state: "visible", timeout: 600000 }).catch(() => {});
+            await page.getByTestId(`foundation-nav-${ansichten.find((x) => x.schiene)?.id || "homeV2"}`).first().waitFor({ state: "visible", timeout: TIMEOUT }).catch(() => {});
           }
           erste = false;
+          await schliesseBriefing(page, 3000);
           await pruefeSeite(page, ctx, a.id, vp, sammler, a.schiene ? getDefaultAktiv(a.id) : null);
           // Reiter der Ansicht durchklicken (nur die, die in der Seite selbst liegen, nicht die Schiene)
           if (MIT_REITER) {
@@ -458,6 +477,7 @@ async function main() {
           }
         } finally {
           clearTimeout(wache);
+          console.log(`  ${a.id} fertig nach ${sek(Date.now() - tAnsicht)}`);
           schreibe();
         }
       }
@@ -467,6 +487,20 @@ async function main() {
     await browser.close();
   }
   schreibe(false);
+  pruefeAltlasten();
+}
+
+// Die Saison-Info (season-briefing-backdrop) oeffnet sich beim Betreten einer Saison von selbst und faengt jeden Klick auf die
+// Schiene ab (frisches Spiel, CI-Smoke-Abbild; 13.12.): vor jedem Klick und jeder Pruefung wegklicken wie ein Spieler.
+async function schliesseBriefing(page, warteMs = 0) {
+  const backdrop = page.getByTestId("season-briefing-backdrop");
+  if (warteMs) await backdrop.waitFor({ state: "visible", timeout: warteMs }).catch(() => {});
+  for (let i = 0; i < 6; i++) {
+    if (!(await backdrop.isVisible().catch(() => false))) return;
+    const knopf = page.getByRole("button", { name: /^(Erledigt|Später)$/ }).first();
+    if (await knopf.isVisible().catch(() => false)) await knopf.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(500);
+  }
 }
 
 function schreibe(still = true) {
@@ -488,6 +522,38 @@ function schreibe(still = true) {
   for (const a of ansichtenErgebnis) zeilen.push(`| ${esc(a.ansicht)} | ${a.breite}×${a.hoehe} | ${a.funde || "ok"} |`);
   writeFileSync(path.join(OUT, "seiten-waechter.md"), zeilen.join("\n") + "\n");
   if (!still) console.log(`\n${alleFunde.length} Funde in ${path.relative(process.cwd(), OUT)}/seiten-waechter.md`);
+}
+
+// CI-Tor: Fundschluessel ohne Fenster und Reiter (Reiternamen tragen Live-Zahlen, die Fenster wechseln), also art|ansicht|selektor.
+// Die Liste ist eine Altlastenliste nach dem Muster von docs/regeln/lint-regeln.md: sie darf nur schrumpfen; ein Fund, der nicht
+// darin steht, macht das Tor rot. Fehler des Waechters selbst (konsole|Waechter: Ansicht nicht pruefbar) sind Infrastruktur und nur Warnung.
+function pruefeAltlasten() {
+  const datei = arg("altlasten", "");
+  if (!datei) return;
+  const schluessel = [...new Set(alleFunde.filter((f) => f.selektor !== "Waechter").map((f) => `${f.art}|${f.ansicht.split("#")[0]}|${f.selektor}`))].sort();
+  const pfad = path.resolve(datei);
+  if (flag("altlasten-schreiben")) {
+    writeFileSync(pfad, JSON.stringify({ erzeugt: new Date().toISOString().slice(0, 10), anzahl: schluessel.length, funde: schluessel }, null, 2) + "\n");
+    console.log(`Altlastenliste mit ${schluessel.length} Eintraegen geschrieben: ${datei}`);
+    return;
+  }
+  // Ein Lauf, der kaum etwas geprueft hat (Server nicht erreichbar, falscher Port, Dauerhaenger), darf nicht gruen sein.
+  const geprueft = new Set(ansichtenErgebnis.map((a) => a.ansicht.split("#")[0])).size;
+  if (geprueft * 2 < ansichten.length) {
+    console.error(`\nSEITEN-WAECHTER ROT: nur ${geprueft} von ${ansichten.length} Ansichten geprueft (Server, Port --url, Zeitgeruest pruefen).`);
+    process.exit(4);
+  }
+  const bekannt = new Set(JSON.parse(readFileSync(pfad, "utf8")).funde);
+  const neu = schluessel.filter((k) => !bekannt.has(k));
+  const behoben = [...bekannt].filter((k) => !schluessel.includes(k));
+  const pruefFehler = alleFunde.filter((f) => f.selektor === "Waechter");
+  for (const f of pruefFehler) console.log(`::warning::Seiten-Waechter konnte ${f.ansicht} nicht pruefen: ${f.text}`);
+  if (behoben.length) console.log(`${behoben.length} Altlasten nicht mehr gefunden (aus ${datei} streichen, die Liste darf nur schrumpfen):\n  ${behoben.join("\n  ")}`);
+  if (neu.length) {
+    console.error(`\nSEITEN-WAECHTER ROT: ${neu.length} neue Funde, nicht in ${datei}:\n  ${neu.join("\n  ")}`);
+    process.exit(3);
+  }
+  console.log(`Seiten-Waechter gruen: keine neuen Funde (${schluessel.length} Altlasten bekannt).`);
 }
 
 main().catch((e) => {

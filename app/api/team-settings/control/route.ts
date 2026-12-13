@@ -110,8 +110,12 @@ export async function POST(request: Request) {
       controlMode: body.controlMode,
     } as const;
     let writeAuth = authorizeServerRoomWrite(writeContext);
+    // KI-/Passiv-Teams haben keinen menschlichen Besitzer: ihre Automatik-Schalter stellt der Host des Spielstands (Raum-Host bzw. Standard-Besitzer/Ersteller)
+    // ein. Das ersetzt den frueheren Ganz-Blob-Weg des Einstellungen-Knopfs (`saveTeamSettings`), den der Kaderschutz am PUT fuer fremde Teams verwirft.
+    const vorabEinstellung = buildTeamControlSettingsMap(save.gameState.teams, save.gameState.seasonState.teamControlSettings)[teamId];
+    const keinMenschlichesTeam = vorabEinstellung != null && vorabEinstellung.controlMode !== "manual";
     // Delegation aendern: Besitzer des Teams oder Host (Chris, 18.11., F1) — sonst niemand.
-    if (patch.delegation !== undefined) {
+    if (patch.delegation !== undefined || keinMenschlichesTeam) {
       writeAuth = authorizeTeamDelegationHostFallback(writeContext, writeAuth);
     }
     if (!writeAuth.allowed) {

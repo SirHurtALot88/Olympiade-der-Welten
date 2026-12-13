@@ -4,6 +4,19 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+// Durchreich-Mock: nur der Fehlerfix-Test unten laesst die Wirkung des Zieltauschs ablehnen (Systemablehnung).
+const wirkungsSchalter = vi.hoisted(() => ({ ziel: false }));
+vi.mock("@/lib/board/team-season-objectives-service", async (importOriginal) => {
+  const echt = await importOriginal<typeof import("@/lib/board/team-season-objectives-service")>();
+  return {
+    ...echt,
+    tauscheVorstandsZiel: (...args: Parameters<typeof echt.tauscheVorstandsZiel>) =>
+      wirkungsSchalter.ziel
+        ? { ok: false, reason: "kein_ersatz", meldung: "Kein Ersatz (Test).", gameState: args[0] }
+        : echt.tauscheVorstandsZiel(...args),
+  };
+});
+
 import {
   buildTeamObjectiveOverview,
   buildTeamSeasonObjectiveSettlement,
@@ -898,5 +911,44 @@ describe("Review 21.11: Anzeigefehler", () => {
     const quote = pool.find((o) => o.objectiveId === "finance-salary-ratio");
     // In der Liga L1 gibt es zwei Teams: der Rang steht nie von 3.
     if (quote?.detail) expect(quote.detail).not.toMatch(/von 3\b/);
+  });
+});
+
+describe("Fehlerfix 13.12.: Vorpruefung = Wirkung, Systemablehnung verbraucht kein Gespraech", () => {
+  const basis = () => refreshTeamObjectiveState(fixture({ vertrauen: { "H-1": 8, "H-2": 3, "K-1": 5 } }));
+
+  it("Zieltausch: die Vorpruefung sperrt genau dann, wenn die Wirkung keinen Ersatz findet", () => {
+    const gs = basis();
+    const ziele = (gs.seasonState.teamSeasonObjectives ?? []).filter((o) => o.teamId === "H-1" && o.seasonId === gs.season.id);
+    expect(ziele.length).toBeGreaterThan(0);
+    for (const ziel of ziele) {
+      const e = beurteileGespraech(gs, "H-1", { bitte: "ziel", zielId: ziel.objectiveId, zusagen: [] });
+      const w = tauscheVorstandsZiel(gs, "H-1", ziel.objectiveId);
+      expect(e.sperre == null).toBe(w.ok);
+    }
+  });
+
+  it("Zieltausch: lehnt die Wirkung trotz Zustimmung ab, bleibt Spielstand und Gespraechszahl unveraendert", () => {
+    const gs = basis();
+    const probe = (gs.seasonState.teamSeasonObjectives ?? []).find((o) => o.teamId === "H-1" && istZielTauschbar(o))!;
+    const antrag = { bitte: "ziel" as const, zielId: probe.objectiveId, zusagen: ["vertrauen" as const, "binden" as const, "zielhoch" as const, "deckel" as const] };
+    expect(beurteileGespraech(gs, "H-1", antrag).urteil).toBe("zustimmung");
+    const vorher = lesVorstandGespraech(gs, "H-1");
+    wirkungsSchalter.ziel = true;
+    try {
+      const r = stelleGespraechAntrag(gs, "H-1", antrag);
+      expect(r.ok).toBe(false);
+      expect(r.ausgang).toBeNull();
+      expect(r.gameState).toBe(gs);
+      const nachher = lesVorstandGespraech(r.gameState, "H-1");
+      expect(nachher.genutzt).toBe(vorher.genutzt);
+      expect(nachher.protokoll.length).toBe(vorher.protokoll.length);
+    } finally {
+      wirkungsSchalter.ziel = false;
+    }
+    // Ohne Systemablehnung wirkt derselbe Antrag und verbraucht genau ein Gespraech.
+    const ok = stelleGespraechAntrag(gs, "H-1", antrag);
+    expect(ok.ausgang).toBe("zustimmung");
+    expect(lesVorstandGespraech(ok.gameState, "H-1").genutzt).toBe(vorher.genutzt + 1);
   });
 });

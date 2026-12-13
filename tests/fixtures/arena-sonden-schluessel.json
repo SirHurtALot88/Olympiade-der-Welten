@@ -1,6 +1,6 @@
 {
   "_hinweis": "Schluessel von window.__arena (Arena-Engine), alphabetisch. Stand vor dem Umzug der Sonden in die Disziplin-Module (Phase 2 Schritt 3, 06.12.). Waechter: tests/arena-sonden-schluessel.test.ts. Wer absichtlich eine Sonde hinzufuegt oder entfernt, traegt sie hier nach.",
-  "anzahl": 293,
+  "anzahl": 299,
   "schluessel": [
     "anpfiffCountdown",
     "anpfiffRitual",
@@ -140,6 +140,7 @@
     "hockeyWall",
     "hockeyschlaegerProbe",
     "hoehenKorrProbe",
+    "hudDetails",
     "hudDuellProbe",
     "hudErlebnis",
     "hudErlebnisTabelle",
@@ -160,6 +161,7 @@
     "kaderSetzen",
     "kampfAnsage",
     "kampfRegel",
+    "kernAnsicht",
     "kontaktBasis",
     "kontaktFlags",
     "kontaktPersZwang",
@@ -274,6 +276,7 @@
     "teamFeierStand",
     "teamFouls",
     "tempoStatus",
+    "testKader",
     "tonLoopProbe",
     "traitAufschlag",
     "ttAmpelProbe",
@@ -292,6 +295,9 @@
     "zeitfahrenStrecke",
     "zeitfahrenStreckeStand",
     "zeitfahrenVizProbe",
+    "zfAnsicht",
+    "zfIsoProbe",
+    "zfIsoWelt",
     "zfProbe",
     "zfSeite",
     "zielansageLauf"

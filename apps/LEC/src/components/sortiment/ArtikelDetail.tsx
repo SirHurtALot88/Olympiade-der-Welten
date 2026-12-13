@@ -5,6 +5,7 @@ import { tageSeitVerkaufVonZeile } from "@/lib/dashboard/ladenhueter";
 import { SchwundBlock, type KennzahlenData, type LossRow } from "./ArtikelKennzahlen";
 import { SORTIMENT_LABEL } from "@/lib/dashboard/lifecycle";
 import { useEffect, useState } from "react";
+import type { ArtikelVerlauf } from "@/lib/ads/vergleichLoad";
 import { useRouter } from "next/navigation";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { classifyStockLog } from "@/lib/dashboard/stockMoves";
@@ -24,6 +25,8 @@ import { salesPattern, type PriceEffect } from "@/lib/dashboard/kennzahlen";
 /** Detail-Fenster zu einem Artikel: Preise, Verkaeufe, Einkauf, Bestand. Rein lesend. */
 
 interface Detail {
+  /** Anzeigen-Verlauf Woche für Woche (null: nie getrackt). */
+  adsVerlauf?: ArtikelVerlauf | null;
   billbeeId?: string | null;
   cardmarketPfad?: string | null;
   kennzahlen: KennzahlenData | null;
@@ -41,8 +44,10 @@ interface Detail {
 }
 
 const eur = (v: number | null | undefined) => (v == null ? "—" : `${formatEuroCents(v)} €`);
-const day = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-const dm = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+const DAY_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const day = (iso: string) => DAY_FMT.format(new Date(iso));
+const DM_FMT = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
+const dm = (iso: string) => DM_FMT.format(new Date(iso));
 const de1 = (v: number) => v.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 const WINDOWS = [
   { key: "30", label: "30 T" },
@@ -437,6 +442,7 @@ export function ArtikelDetail({ row, imageSrc, onClose, onRefresh }: { row: Sort
 
         <section className="bd-kurz" aria-label="Für Preisvorschläge und Nachbestellen">
           {row.traffic && <TrafficCard t={row.traffic} />}
+          {detail?.adsVerlauf && <AdsVerlauf v={detail.adsVerlauf} />}
           {row.angebot && <AngebotCard row={row} a={row.angebot} busy={busy} onDone={setAngebotErledigt} />}
           {(() => {
             const v = reorderVerdict({
@@ -888,6 +894,53 @@ function TrafficCard({ t }: { t: NonNullable<SortimentRow["traffic"]> }) {
       </div>
       {t.ads && <AdLine a={t.ads} />}
       <div className="bd-kurz-why">{t.text}</div>
+    </div>
+  );
+}
+
+/** Aufklappbarer Anzeigen-Verlauf: je Woche Satz, Sichtbarkeit, Verkäufe, Gebühr und Mehrkosten/Ersparnis gegen Kalk-Satz und Satz vorher. */
+function AdsVerlauf({ v }: { v: ArtikelVerlauf }) {
+  const [open, setOpen] = useState(false);
+  const n0 = (n: number) => n.toLocaleString("de-DE");
+  const p1 = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`);
+  const e2 = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+  const d2 = (n: number | null) => (n === null ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(2).replace(".", ",")} €`);
+  const kw = (key: string) => {
+    const d = new Date(`${key}T12:00:00Z`);
+    const th = new Date(d.getTime() + 3 * 86_400_000);
+    return Math.floor((th.getTime() - Date.UTC(th.getUTCFullYear(), 0, 1)) / (7 * 86_400_000)) + 1;
+  };
+  return (
+    <div className="bd-kurz-card bd-tr">
+      <h4>
+        <button type="button" className="chip" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "▾" : "▸"} Anzeigen-Verlauf
+        </button>{" "}
+        <small title="Positiv = Mehrkosten, negativ = Ersparnis, gerechnet als (tatsächlicher Satz − Referenzsatz) × Anzeigenumsatz">
+          seit Start gegen Kalk-Satz {p1(v.kalkSatz)}: {d2(v.summe.kalk)} · gegen Satz vorher{v.vorherSatz !== null ? ` (${p1(v.vorherSatz)})` : ""}: {d2(v.summe.vorher)}
+        </small>
+      </h4>
+      {open && (
+        <div style={{ overflowX: "auto" }}>
+          <table className="bd-dt-t">
+            <thead>
+              <tr>
+                <th>KW</th><th className="r">Satz eingest.</th><th className="r">Satz tatsächl.</th><th className="r">Impr. Anzeige</th><th className="r">Impr. organisch</th><th className="r">Klicks</th><th className="r">Klickrate</th>
+                <th className="r">Verk. Anzeige</th><th className="r">Verk. organisch</th><th className="r">Umsatz</th><th className="r">Gebühr</th><th className="r">Δ € gg. Kalk</th><th className="r">Δ € gg. vorher</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.wochen.map((w) => (
+                <tr key={w.key}>
+                  <td title={w.key}>KW {kw(w.key)}</td><td className="r">{p1(w.rate)}</td><td className="r">{p1(w.tatsaechlich)}</td><td className="r">{n0(w.adImpressions)}</td><td className="r">{n0(w.organicImpressions)}</td>
+                  <td className="r">{n0(w.adClicks)}</td><td className="r">{w.klickrate === null ? "—" : `${w.klickrate.toFixed(2).replace(".", ",")} %`}</td><td className="r">{w.adSold}</td><td className="r">{w.organicSold}</td>
+                  <td className="r">{e2(w.adRevenue)}</td><td className="r">{e2(w.adFees)}</td><td className="r">{d2(w.deltaKalk)}</td><td className="r">{d2(w.deltaVorher)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

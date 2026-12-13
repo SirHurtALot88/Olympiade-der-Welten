@@ -111,9 +111,9 @@ describe("Basketball-Puste: Stempel beim Laden", () => {
     expect(basketballPusteFuer(g, "md-1")).toBe("neu");
   });
 
-  it("Manager-Spielstaende bekommen keinen Stempel", () => {
-    const g = spielstand([], undefined, "manager");
-    expect(stempleBasketballPuste(g)).toBe(g);
+  it("Manager-Spielstaende bekommen auch einen Stempel (O8: die alte Engine liest die Regel in jedem Modus)", () => {
+    const g = stempleBasketballPuste(spielstand(["md-1"], undefined, "manager")) as unknown as { seasonState: { basketballPuste?: unknown } };
+    expect(g.seasonState.basketballPuste).toEqual({ seasonId: "s1", wechsel: [{ ab: null, format: "alt" }, { ab: "md-2", format: "neu" }] });
   });
 
   it("Umschlag-Teil: Basketball traegt die Puste-Regel, 'alle' alle drei, andere nichts", () => {

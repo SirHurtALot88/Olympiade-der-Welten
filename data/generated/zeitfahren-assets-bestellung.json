@@ -1,0 +1,462 @@
+{
+ "probe_boden": {
+  "endpunkt": "/v2/create-tiles-pro",
+  "prompt": "1). grass meadow 2). packed brown dirt path 3). yellow beach sand 4). grey cobblestone",
+  "saat": 1201,
+  "zweck": "Stilprobe: vier Iso-Bodenkacheln (Wiese, Erdweg, Sand, Pflaster) 48 breit",
+  "datum": "2026-12-12T23:00:18Z",
+  "gen_vorher": 2700.046,
+  "status": "ok",
+  "body": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 1201,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "job": "e7052667-da52-435e-9c60-2383fe6e3e3d",
+  "tile_id": "bc42f452-4694-48cc-b0cf-275349aed2ca",
+  "usage_post": null,
+  "tile_kind": "tiles",
+  "tile_rules": null,
+  "usage": {
+   "type": "generations",
+   "generations": 10.0
+  },
+  "generationen": 10.0,
+  "gen_nachher": 2690.046,
+  "dateien": [
+   "probe_boden_00.png",
+   "probe_boden_01.png",
+   "probe_boden_02.png",
+   "probe_boden_03.png",
+   "probe_boden_04.png",
+   "probe_boden_05.png",
+   "probe_boden_06.png",
+   "probe_boden_07.png",
+   "probe_boden_08.png",
+   "probe_boden_09.png",
+   "probe_boden_10.png",
+   "probe_boden_11.png",
+   "probe_boden_12.png",
+   "probe_boden_13.png",
+   "probe_boden_14.png",
+   "probe_boden_15.png"
+  ],
+  "groesse": [
+   [
+    48,
+    48
+   ]
+  ]
+ },
+ "probe_palme_flux": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "prompt": "short stubby chibi palm tree with a fat curved trunk and a few big drooping green leaves, coconuts, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1211,
+  "zweck": "Stilprobe: Palme, pixflux",
+  "datum": "2026-12-12T23:01:42Z",
+  "gen_vorher": 2690.046,
+  "status": "ok",
+  "gen": [
+   64,
+   96
+  ],
+  "body": {
+   "image_size": {
+    "width": 64,
+    "height": 96
+   },
+   "no_background": true,
+   "seed": 1211,
+   "isometric": true
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2689.046,
+  "dateien": [
+   "probe_palme_flux.png"
+  ],
+  "groesse": [
+   [
+    64,
+    96
+   ]
+  ]
+ },
+ "probe_palme_pixen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "short stubby chibi palm tree with a fat curved trunk and a few big drooping green leaves, coconuts, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1211,
+  "zweck": "Stilprobe: Palme, pixen",
+  "datum": "2026-12-12T23:02:09Z",
+  "gen_vorher": 2689.046,
+  "status": "ok",
+  "gen": [
+   64,
+   96
+  ],
+  "body": {
+   "image_size": {
+    "width": 64,
+    "height": 96
+   },
+   "no_background": true,
+   "seed": 1211,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2688.046,
+  "dateien": [
+   "probe_palme_pixen.png"
+  ],
+  "groesse": [
+   [
+    64,
+    96
+   ]
+  ]
+ },
+ "probe_palme_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "short stubby chibi palm tree with a fat curved trunk and a few big drooping green leaves, coconuts, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1212,
+  "zweck": "Stilprobe: Palme ohne Sockel, pixen",
+  "datum": "2026-12-12T23:03:14Z",
+  "gen_vorher": 2688.046,
+  "status": "ok",
+  "gen": [
+   64,
+   96
+  ],
+  "body": {
+   "image_size": {
+    "width": 64,
+    "height": 96
+   },
+   "no_background": true,
+   "seed": 1212,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2687.046,
+  "dateien": [
+   "probe_palme_b.png"
+  ],
+  "groesse": [
+   [
+    64,
+    96
+   ]
+  ]
+ },
+ "probe_kaktus": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "chunky stubby chibi saguaro cactus with two short fat arms, tiny pink flower on top, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1213,
+  "zweck": "Stilprobe: Kaktus",
+  "datum": "2026-12-12T23:04:12Z",
+  "gen_vorher": 2687.046,
+  "status": "abgebrochen: Lauf nach Chris-Meldung (keine irdischen Landschaften) gestoppt, Bild nicht abgeholt",
+  "gen": [
+   48,
+   64
+  ],
+  "body": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 1213,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "generationen": 0.0,
+  "gen_nachher": 2687.046,
+  "hinweis": "Konto unveraendert (2687.046 vorher/nachher), nicht berechnet"
+ },
+ "probe_boden_dark": {
+  "endpunkt": "/v2/create-tiles-pro",
+  "prompt": "1). black basalt with glowing orange lava cracks 2). fluffy white and pink heaven cloud floor 3). riveted dark steel grating of a space station with cyan light strips 4). poisonous green swamp mud with bone fragments",
+  "saat": 1222,
+  "zweck": "Stilprobe Dark-Fantasy: vier Iso-Bodenkacheln (Hoelle, Himmel, Station, Untoten-Sumpf) 48 breit",
+  "datum": "2026-12-12T23:04:35Z",
+  "gen_vorher": 2687.046,
+  "status": "ok",
+  "body": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 1222,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "job": "e80df648-079f-41b4-8f03-b300bff28acb",
+  "tile_id": "5e60d675-fe36-4749-8d61-6470807b36d6",
+  "usage_post": null,
+  "tile_kind": "tiles",
+  "tile_rules": null,
+  "gen_nachher": 2677.046,
+  "generationen": 10.0,
+  "dateien": [
+   "probe_boden_dark_00.png",
+   "probe_boden_dark_01.png",
+   "probe_boden_dark_02.png",
+   "probe_boden_dark_03.png",
+   "probe_boden_dark_04.png",
+   "probe_boden_dark_05.png",
+   "probe_boden_dark_06.png",
+   "probe_boden_dark_07.png",
+   "probe_boden_dark_08.png",
+   "probe_boden_dark_09.png",
+   "probe_boden_dark_10.png",
+   "probe_boden_dark_11.png",
+   "probe_boden_dark_12.png",
+   "probe_boden_dark_13.png",
+   "probe_boden_dark_14.png",
+   "probe_boden_dark_15.png"
+  ],
+  "hinweis": "Download beim ersten Lauf mit 503 gescheitert, Auftrag war bezahlt; Bilder per GET nachgeholt"
+ },
+ "probe_stein_pfeiler": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "short fat chibi hell obelisk of black basalt with glowing orange lava cracks and a small horned skull on top, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1213,
+  "zweck": "Stilprobe Dark-Fantasy: Hoellen-Pfeiler",
+  "datum": "2026-12-12T23:06:23Z",
+  "gen_vorher": 2677.046,
+  "status": "ok",
+  "gen": [
+   48,
+   80
+  ],
+  "body": {
+   "image_size": {
+    "width": 48,
+    "height": 80
+   },
+   "no_background": true,
+   "seed": 1213,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2676.046,
+  "dateien": [
+   "probe_stein_pfeiler.png"
+  ],
+  "groesse": [
+   [
+    48,
+    80
+   ]
+  ]
+ },
+ "probe_station_kiste": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "chunky chibi sci-fi cargo crate of dented dark steel with yellow hazard stripes, glowing cyan lights, one oversized bolt on each corner, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1214,
+  "zweck": "Stilprobe Dark-Fantasy-SciFi: Stations-Kiste",
+  "datum": "2026-12-12T23:06:47Z",
+  "gen_vorher": 2676.046,
+  "status": "ok",
+  "gen": [
+   64,
+   64
+  ],
+  "body": {
+   "image_size": {
+    "width": 64,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 1214,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2675.046,
+  "dateien": [
+   "probe_station_kiste.png"
+  ],
+  "groesse": [
+   [
+    64,
+    64
+   ]
+  ]
+ },
+ "probe_wolkenbaum": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "chubby chibi heaven cloud pillar with a broken marble column on top, gold trim, a small cracked halo leaning on it, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1215,
+  "zweck": "Stilprobe Himmel: Wolkensaeule",
+  "datum": "2026-12-12T23:07:28Z",
+  "gen_vorher": 2675.046,
+  "status": "ok",
+  "gen": [
+   64,
+   96
+  ],
+  "body": {
+   "image_size": {
+    "width": 64,
+    "height": 96
+   },
+   "no_background": true,
+   "seed": 1215,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2674.046,
+  "dateien": [
+   "probe_wolkenbaum.png"
+  ],
+  "groesse": [
+   [
+    64,
+    96
+   ]
+  ]
+ },
+ "probe_zuschauer": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "group of three chunky chibi cartoon undead and demon spectators standing side by side cheering with raised arms, one zombie, one little red imp holding a flag, one skeleton, isolated object only, no ground patch, no base, no grass or dirt under it, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1216,
+  "zweck": "Stilprobe Dark-Fantasy: Zuschauergruppe",
+  "datum": "2026-12-12T23:08:04Z",
+  "gen_vorher": 2674.046,
+  "status": "ok",
+  "gen": [
+   96,
+   64
+  ],
+  "body": {
+   "image_size": {
+    "width": 96,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 1216,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2673.046,
+  "dateien": [
+   "probe_zuschauer.png"
+  ],
+  "groesse": [
+   [
+    96,
+    64
+   ]
+  ]
+ },
+ "probe_hoehe": {
+  "endpunkt": "/v2/create-tiles-pro",
+  "prompt": "black basalt plateau to glowing lava",
+  "saat": 1221,
+  "zweck": "Stilprobe: Hoehen-Set (Basalt erhoeht, Klippe, Uebergang zu Lava), 24 Punkte Hoehe",
+  "datum": "2026-12-12T23:09:02Z",
+  "gen_vorher": 2673.046,
+  "status": "FEHLER: HTTP 422 /create-tiles-pro: {\"detail\":[{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"elevation\"],\"msg\":\"Input should be less than or equal to 12\",\"input\":24,\"ctx\":{\"le\":12}}]}",
+  "body": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 1221,
+   "tile_feature": "tileset",
+   "tile_view_angle": 30,
+   "elevation": 24,
+   "step_slope": 0.0
+  },
+  "gen_nachher": 2673.046
+ },
+ "probe_hoehe2": {
+  "endpunkt": "/v2/create-tiles-pro",
+  "prompt": "black basalt plateau to glowing lava",
+  "saat": 1223,
+  "zweck": "Stilprobe: Hoehen-Set (Basalt erhoeht, Klippe, Uebergang zu Lava), elevation 12 (24 von der API abgelehnt, HTTP 422, nicht berechnet)",
+  "datum": "2026-12-12T23:09:11Z",
+  "gen_vorher": 2673.046,
+  "status": "FEHLER: HTTP 422 /create-tiles-pro: {\"detail\":\"elevation must be 0-6 px for a 48px tile (got 12) at a 30 degree view. The step must fit the tile's projected top face and wall depth.\"}",
+  "body": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 1223,
+   "tile_feature": "tileset",
+   "tile_view_angle": 30,
+   "elevation": 12,
+   "step_slope": 0.0
+  },
+  "gen_nachher": 2673.046
+ },
+ "probe_block": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "raised isometric terrain block of black basalt, one meter high, flat top with glowing orange lava cracks, visible front left and front right cliff faces of rough dark rock, same material on top, fills the whole 48 pixel wide diamond footprint, isometric view, 2:1 dimetric projection, seen from the south, object standing on the ground plane, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, no anti-aliasing, no gradients, no blur, cute chibi proportions, chunky and stubby shapes, oversized details, rounded corners, clean single color dark outline, at most three shades per material, saturated colors, slightly grimy dark fantasy, worn, weathered, dirt stains, transparent background, no ground shadow baked in, no text, no logo, single object centered",
+  "saat": 1224,
+  "zweck": "Stilprobe: Hoehenblock 1 m (Deckel 48x24 plus Wand 24), Basalt",
+  "datum": "2026-12-12T23:09:22Z",
+  "gen_vorher": 2673.046,
+  "status": "ok",
+  "gen": [
+   48,
+   48
+  ],
+  "body": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 1224,
+   "view": "high top-down",
+   "direction": "south"
+  },
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2672.046,
+  "dateien": [
+   "probe_block.png"
+  ],
+  "groesse": [
+   [
+    48,
+    48
+   ]
+  ]
+ }
+}

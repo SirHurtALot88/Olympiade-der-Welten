@@ -184,6 +184,8 @@
     // Dokuments — das Oval ist genau darauf ausgelegt), es gibt nichts zu
     // schwenken oder heranzuzoomen. `ovalPunkt()` liest `cam` ohnehin nie.
     if(istOval())return;
+    // ZEITFAHREN IN DER ISO-WELT (61-09): eigene Regie-Kamera, die alte Folgekamera bleibt fuer die Seitenansicht.
+    if(BA().zeitfahren&&zfIso()){ zfIsoKameraUpdate(dt); return; }
     // ================== WAND: HEADROOM STATT HARTEM SCHNITT (Broadcast-Optik Phase 5,
     // Climbing-Audit-Fund 28.09., Klasse A) ==================
     // Der Opus-Audit verglich Climbing direkt mit dem Nachbarn Breaking und fand die

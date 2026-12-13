@@ -56,6 +56,51 @@ Feste Leitplanken:
 - **Gesamtbremse** bleibt: Fällt das Tempo aller Anzeigenverkäufe unter 90 % der Basis, gibt es keine weiteren Senkungen.
 - Höchstens **ein Wechsel je 14 Tage** je Angebot. Jede Änderung wird mit Grund protokolliert und lässt sich zurücknehmen.
 
+## 3a. Regelwerk „Traffic gegen Ersparnis“ (Chris 12.12.2026, verbindlich)
+
+> „Die Anzeigen-% müssten ja vom Traffic abhängen, den der Artikel sowieso schon erhält, und der Beobachtung, wie stark es sinkt vs. den Preis, den wir sparen … so dass es nachvollziehbar und trackbar bleibt … im Wochenbericht aufarbeiten, mit Handlungsvorschlägen versehen und entsprechend handeln und nachkorrigieren.“
+
+**Grundgröße je Artikel: der organische Anteil.** Er zeigt, wie viel der Artikel auch ohne Werbung bekommt, über 90 Tage aus der eBay-API:
+- Anteil der Impressions, der organisch ist.
+- Anteil der Verkäufe, der organisch ist.
+
+Daraus ergibt sich die **Zielspanne**:
+
+| organischer Anteil der Verkäufe | Zielspanne |
+|---|---:|
+| ≥ 50 % (verkauft sich überwiegend von selbst) | 4–6 % |
+| 25–50 % | 6–8 % |
+| < 25 %, verkauft mindestens 1× je 30 Tage | 8–10 % |
+| verkauft kaum, Impressions im unteren Viertel der Preisklasse, Marge trägt es | 10–13 % |
+| über 180 Tage ohne Verkauf, Marge trägt es | bis 15 % |
+
+Dazu gilt immer die Obergrenze, dass die Anzeige höchstens 35 % des DB II vor Anzeigen kosten darf. Die Untergrenze ist 2 %.
+
+**Takt (nachvollziehbar):**
+1. Umgestellt wird **nur montags** in einer **Runde**. Jede Änderung bekommt Rundennummer, alten Satz, neuen Satz und Grund.
+2. Je Artikel gibt es höchstens **einen Schritt je 14 Tage**, Schrittweite **1 bis 2 Punkte** (2 nur, wenn der Satz weit über der Zielspanne liegt).
+3. **Bewertung nach 2 vollen Wochen:** die 2 Wochen nach der Änderung gegen die 2 Wochen davor, jeweils gegen die **unveränderten Artikel derselben Spanne** (Vergleichsgruppe). Das gleicht Saison, Feiertage und den Gesamttrend aus.
+4. **Rechnung je Artikel in Euro je Woche:**
+   - Ersparnis = (alter Satz − neuer Satz) × Anzeigenumsatz.
+   - Verlust = weniger verkaufte Stück (bereinigt um die Vergleichsgruppe) × DB II je Stück.
+   - **Netto = Ersparnis − Verlust.** Beim Anheben umgekehrt: Mehr-DB aus zusätzlichen Verkäufen minus Mehrgebühr.
+5. **Entscheidung:**
+   - Netto positiv und die Zielspanne noch nicht erreicht: nächster Schritt.
+   - Netto positiv und die Zielspanne erreicht: halten.
+   - Netto negativ, oder Impressions mehr als 30 % **und** Stück mehr als 25 % gesunken: **zurück auf den alten Satz**, danach 60 Tage Sweetspot-Sperre.
+   - Angehoben ohne Mehrverkauf nach 2 Wochen: zurück.
+6. **Gesamtbremse:** Fällt das Stücktempo aller Anzeigenverkäufe unter 90 % der Vergleichsbasis, gibt es keine weiteren Senkungen, bis es sich erholt.
+
+**Wochenbericht** (jeden Montag, Seite `/anzeigen/wochen` und Morgenbericht):
+- Lage der Woche.
+- Je laufender Änderung der Stand der Bewertung, also Ersparnis, Verlust und Netto.
+- **Handlungsvorschläge der Runde:** senken, halten, anheben, zurück, jeweils mit Grund.
+- **Bilanz:** Netto aller Änderungen seit Start in Euro.
+
+LEC rechnet die Vorschläge und setzt sie, sobald der Schreibweg zu eBay steht (Kampagne mit Satz je Angebot, siehe Kampagnen-Prüfung). Bis dahin stehen sie als Liste zum Übernehmen da.
+
+**Start (Chris 12.12.2026: „LEC darf bis 15 % setzen … du darfst auch den Test unterbrechen, 1–2 % Marge durch Anzeigen zu gewinnen wäre doch mega“):** Rahmen 2–15 % für alles, was LEC setzt. Der 11-%-Test wird zugunsten des Regelwerks beendet. Die erste Runde ist am **Montag, 14.12.2026**, die erste Bewertung zwei Wochen danach.
+
 ## 4. Testdesign
 
 1. **Erst den laufenden Test abschließen (30.12.).** Wir werten Deckel 11 % gegen die Basis aus und stellen vorher nichts quer dazu um.
@@ -100,3 +145,46 @@ Nach dem Okay:
 - Stufen-Anzeige auf der Anzeigen-Seite.
 - Pilotgruppen automatisch bilden.
 - Schreibweg zu eBay mit Rücknahme bauen.
+
+## 3b. Startsätze am 12.12.2026, relativ (Chris: „Du musst das ja immer in Relation zu den anderen sehen“)
+
+Erste Fassung (feste Stufen) gab fast allen 9–11 %: nur 2 Artikel verkaufen mindestens 1× im Monat. Neu wird jeder Artikel gegen die anderen gestellt
+(`lib/ads/startsaetze.ts`, Route `/api/ads/rates` Aktion `startsaetze`, `trocken: true` = nur Plan, `ersetzen: true` = Startsätze von heute neu planen):
+
+- **Verkäufer** (≥ 1 Verkauf in 90 Tagen): Rang nach geglättetem organischem Anteil (organisch + 0,5) / (Stück + 1), dann Stückzahl; Viertel 5 / 7 / 8 / 10 %.
+- **Ladenhüter** (> 180 Tage ohne Verkauf): alle höher, nach Sichtbarkeit (wenig gesehen zuerst) Drittel 15 / 14 / 13 %; Deckel beim ganzen DB II, nie unter 10 %.
+- **Übrige** (kein Verkauf in 90 Tagen, kein Ladenhüter): obere Hälfte Sichtbarkeit 9 %, untere 10 %. **Ohne Traffic-Zahlen:** 9 %.
+- Außer bei Ladenhütern gilt die 35-%-DB-Obergrenze des Regelwerks. Im Regelwerk selbst gilt für Ladenhüter jetzt derselbe Deckel (ganzer DB, mindestens 10 %),
+  damit die Runden sie nicht wieder unter 10 % drücken.
+- Gebucht als Runde `runde-2026-12-12`, `prevRate` = Satz vorher bei eBay. Bewertung: vorher 23.11./30.11., nachher 14.12./21.12., bewertbar ab 28.12.;
+  bei Einbruch „zurück“ auf den alten eBay-Satz.
+
+## 3c. Ladenhüter: bis 15 %, aber Traffic im Blick (Chris 12.12.2026, freigegeben)
+
+> „Also Ladenhüter mit mehr Werbung zu verkaufen und da bis 15 % zu gehen, ist für mich fein. Das ist freigegeben. Das liegt aber auch daran,
+> dass das Geld dann frei wird. … dann soll er einfach nur raus, weil was ist die Alternative? Wenn ich alternativ den Preis um 10 % oder so senke
+> … verliere ich ja sogar noch mehr“
+
+> „du musst bei den Ladenhütern trotzdem noch den Traffic im Blick behalten. Weil wenn die jetzt ultra viele Klicks kriegen, aber nicht gekauft
+> werden, dann könnte es ja auch einfach an einem zu hohen Preis oder so liegen … dann kannst du ruhig auch wieder ein bisschen runterregeln …
+> dann können wir ja 6, 7, 8 % verlieren, was ziemlich viel ist, wenn der Artikel zum Beispiel 60 € kostet. Also da immer mit Vorsicht zu genießen.“
+
+Umsetzung:
+- Ladenhüter (> 180 Tage ohne Verkauf, auch nie verkaufte Erstangebote) ohne Deckel beim Deckungsbeitrag, auch ohne EK; Anheben ist freigegeben.
+- Teure Karten vorsichtiger (`ladenhueterDeckel`): ab 30 € höchstens 13 %, ab 60 € höchstens 11 %.
+- Bewertung: angehoben, Impressions mindestens +30 %, aber kein Verkauf → „zurück“ auf den alten Satz (liegt eher an Preis oder Interesse).
+
+## 3d. Nachprüfung 12.12.2026 (unabhängiger Review), behoben
+
+- Montagsrunde und Nachtlauf gleichen **alle** aktiven Angebote mit eBay ab (nicht nur die Charge der Runde): Startsätze, Handsätze und Fehlversuche
+  kommen so sicher an; LEC ist die Wahrheit, abweichende Sätze bei eBay werden nachts auf den LEC-Satz gebracht.
+- Zeitüberschreitung beim Anlegen: vor dem Zurücklegen in die alte Kampagne wird der Stand neu gelesen (kein Doppel in zwei Kampagnen); das Rücklesen
+  prüft auch Fehler-Einträge auf „keine“ oder „doppelte“ Anzeige.
+- „Schwach“ (Anheben) nur ohne Verkauf in 90 Tagen: Verkäufer mit 1–2 Stück werden nicht wieder hochgesetzt.
+- Nach „zurück“ gilt die 60-Tage-Sperre auch gegen Anheben (kein Hin und Her bei Ladenhütern).
+- Vergleichsgruppe zu klein (nach den Startsätzen hat fast jeder Artikel eine Änderung): der ganze Shop dient als Maß für Saison/Gesamttrend;
+  Impressions werden nur mit ausreichend großer Gruppe bereinigt (Weihnachtsflaute ≠ Einbruch).
+- Startsätze nie an einem Montag planen (Charge `runde-<Tag>` fiele mit der Montagsrunde zusammen); `tag` erlaubt das Ersetzen eines bestimmten Tages.
+- Offen, bewusst so gelassen: Gesamtbremse mit festem Basiswert 7,4 Anzeigenverkäufe/Tag (kann in der Weihnachtsflaute Senkungen blockieren, das ist
+  die vorsichtige Richtung); Angebote ohne alten Satz bekommen 9 % als Vorher-Satz (1 Angebot); gleichzeitiger Knopf „Runde“ und Automatik ist nicht
+  atomar abgesichert (nur theoretisch, beide laufen auf demselben Server).

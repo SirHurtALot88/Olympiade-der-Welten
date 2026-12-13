@@ -3,28 +3,32 @@
 // scripts/pm-status.mjs benutzt. Alles hier ist deterministisch und mit festem `jetzt` testbar.
 //
 // Register-Ereignisse (register.jsonl, eine JSON-Zeile je Ereignis):
-//   start      { typ, id, t, session_id, modell, beschreibung, bereich, grund, hintergrund }
-//   zuordnung  { typ, id, t, agent_id }                      (Start-ID <-> Agent-ID aus PostToolUse/SubagentStop)
+//   start      { typ, id, t, session_id, modell, beschreibung, bereich, grund, hintergrund, transcript_pfad }
+//   zuordnung  { typ, id, t, agent_id, ausgabe }              (Start-ID <-> Agent-ID aus PostToolUse; ausgabe = outputFile der Task)
 //   ende       { typ, id, t, session_id, agent_id, tokens, geschaetzt, quelle }
+//              quelle: PostToolUse | SubagentStop | Abgleich (Transkript) | verwaist (von Hand aufgeräumt)
+//   stop-offen { typ, id, t, agent_id, offen }                (SubagentStop mit laufender Hintergrundarbeit: noch kein Ende, nur Beleg)
 //   nachtrag   { typ, id, t, tokens: { gesamt }, manuell }    (Tokens von Hand)
+//   verworfen  { typ, id, t, grund }                          (Start gilt als nie gewesen, z. B. Testdaten; überlebt den Sync)
 // Verstöße (verstoesse.jsonl):
 //   verstoss   { typ, id, t, art, text, schluessel, session_id }
 //   erledigt   { typ, id, t, was }
 
 export const MAX_AGENTEN = 5;
-export const TOT_NACH_MS = 3 * 60 * 60 * 1000; // Einträge ohne Ende, älter als 3 h, gelten als tot
+export const TOT_NACH_MS = 6 * 60 * 60 * 1000; // Einträge ohne Ende, älter als 6 h, gelten als verwaist (nicht mitgezählt, getrennt angezeigt)
+export const VERWAIST_NACH_MS = TOT_NACH_MS;
+export const STILL_NACH_MS = 60 * 60 * 1000; // Transkript so lange unverändert: Agent gilt als beendet (Abgleich)
+export const FERTIG_NACH_MS = 90 * 1000; // Transkript endet mit Text ohne Werkzeugaufruf und ist so lange unverändert: fertig
 export const LANG_MIN = 120; // Agent länger als 120 min ohne Ende -> Verstoß
 export const WARN_STUFEN = [0.15, 0.2];
 export const BIBEL_PFAD = "docs/design/spiel-bibel.md";
 
-const KONZEPT_WORTE = [
-  "konzept",
-  "mockup",
-  "disziplin-design",
-  "disziplin design",
-  "disziplindesign",
-  "design-entwurf",
-  "designentwurf",
+// Ganze Wörter, nicht Teilwörter: "Konzeptwörter" oder "Mockup-Abgleich" sind kein Konzept-Auftrag.
+const KONZEPT_MUSTER = [
+  /\bkonzept(?:e|en|s|ion)?\b/i,
+  /\bmockups?\b(?!-abgleich)/i,
+  /\bdisziplin[- ]?design\b/i,
+  /\bdesign-?entwurf\b/i,
 ];
 
 // ---------- Hilfen ----------
@@ -59,9 +63,17 @@ export function modellGrund(prompt) {
   return m ? m[1].trim() : "";
 }
 
+// Nur der Wert bis zum ersten Satzende (Punkt + Leerraum bzw. Zeilenende), nicht der Rest der Zeile.
+export function kuerzeBereich(text) {
+  return String(text || "").split(/\.(?:\s|$)/)[0].trim();
+}
+
 export function bereichAus(beschreibung, prompt) {
   const m = /^[ \t]*Bereich:[ \t]*(\S.*)$/im.exec(String(prompt || ""));
-  if (m) return m[1].trim();
+  if (m) {
+    const wert = kuerzeBereich(m[1]);
+    if (wert) return wert;
+  }
   const erstes = String(beschreibung || "").trim().split(/[\s:,]+/)[0];
   return erstes || "ohne";
 }
@@ -70,9 +82,23 @@ function istBugfix(beschreibung) {
   return /bugfix|fix:/i.test(String(beschreibung || ""));
 }
 
+// Abschnitt "Aufgabe" des Auftrags: ab der Überschrift (## Aufgabe ...) bis zur nächsten Überschrift.
+// Ohne solchen Abschnitt: nur die ersten 600 Zeichen des Prompts (nie eingebettete Steckbriefe oder Regelvorlagen).
+export function aufgabenText(prompt) {
+  const zeilen = String(prompt || "").split("\n");
+  const start = zeilen.findIndex((z) => /^#{1,6}\s*Aufgabe\b/i.test(z));
+  if (start < 0) return String(prompt || "").slice(0, 600);
+  const rest = [zeilen[start].replace(/^#{1,6}\s*Aufgabe\b:?/i, "")];
+  for (let i = start + 1; i < zeilen.length; i++) {
+    if (/^#{1,6}\s/.test(zeilen[i])) break;
+    rest.push(zeilen[i]);
+  }
+  return rest.join("\n");
+}
+
 export function klingtNachKonzept(beschreibung, prompt) {
-  const text = `${beschreibung || ""}\n${prompt || ""}`.toLowerCase();
-  return KONZEPT_WORTE.some((w) => text.includes(w));
+  const text = `${beschreibung || ""}\n${aufgabenText(prompt)}`;
+  return KONZEPT_MUSTER.some((m) => m.test(text));
 }
 
 export function tagVon(t) {
@@ -89,16 +115,28 @@ export function agentenListe(register) {
   for (const e of register) {
     if (e.typ === "start" && e.id) {
       if (!nachId.has(e.id)) reihenfolge.push(e.id);
-      nachId.set(e.id, { ...e, ende: null, agent_id: null, tokens: null, geschaetzt: false, hatEnde: false });
+      nachId.set(e.id, { ...e, bereich: kuerzeBereich(e.bereich) || e.bereich, ende: null, agent_id: null, tokens: null, geschaetzt: false, hatEnde: false });
     }
   }
   for (const e of register) {
+    if (e.typ === "verworfen") nachId.delete(e.id);
+  }
+  // Zuordnung (Start-ID <-> Agent-ID) zuerst einlesen, damit die Prüfung der Enden unten nicht von der Zeilenfolge abhängt.
+  const zugeordnet = new Map();
+  for (const e of register) if (e.typ === "zuordnung" && e.agent_id && !zugeordnet.has(e.id)) zugeordnet.set(e.id, e.agent_id);
+  for (const e of register) {
     const a = nachId.get(e.id);
     if (!a) continue;
-    if (e.typ === "zuordnung") a.agent_id = e.agent_id || a.agent_id;
+    if (e.typ === "zuordnung") {
+      a.agent_id = e.agent_id || a.agent_id;
+      if (e.ausgabe) a.ausgabe = e.ausgabe;
+    }
     else if (e.typ === "ende" && !a.hatEnde) {
+      // Ein SubagentStop zählt nur, wenn seine agent_id über die Zuordnung zu genau diesem Start gehört.
+      if (e.quelle === "SubagentStop" && (!e.agent_id || zugeordnet.get(e.id) !== e.agent_id)) continue;
       a.hatEnde = true;
       a.ende = e.t;
+      a.endeQuelle = e.quelle || "";
       a.agent_id = e.agent_id || a.agent_id;
       a.geschaetzt = !!e.geschaetzt;
       if (e.tokens) a.tokens = e.tokens;
@@ -107,13 +145,58 @@ export function agentenListe(register) {
       a.manuell = true;
     }
   }
-  return reihenfolge.map((id) => nachId.get(id));
+  return reihenfolge.filter((id) => nachId.has(id)).map((id) => nachId.get(id));
 }
 
-export function aktiveStarts(register, sessionId, jetzt) {
+// Verwaist: ohne Ende und entweder älter als 6 h oder die Sitzung läuft erkennbar nicht mehr (toteSitzungen: Set von session_id).
+export function istVerwaist(a, jetzt, toteSitzungen) {
+  if (a.hatEnde) return false;
+  return jetzt - a.t >= VERWAIST_NACH_MS || !!(toteSitzungen && toteSitzungen.has(a.session_id));
+}
+
+// Aktive Agenten einer Sitzung (sessionId leer = alle Sitzungen). Verwaiste zählen nicht.
+export function aktiveStarts(register, sessionId, jetzt, toteSitzungen) {
   return agentenListe(register).filter(
-    (a) => !a.hatEnde && (!sessionId || a.session_id === sessionId) && jetzt - a.t < TOT_NACH_MS,
+    (a) => !a.hatEnde && (!sessionId || a.session_id === sessionId) && !istVerwaist(a, jetzt, toteSitzungen),
   );
+}
+
+export function verwaisteStarts(register, sessionId, jetzt, toteSitzungen) {
+  return agentenListe(register).filter(
+    (a) => !a.hatEnde && (!sessionId || a.session_id === sessionId) && istVerwaist(a, jetzt, toteSitzungen),
+  );
+}
+
+// ---------- Ende über das Transkript des Agenten (Abgleich) ----------
+
+export function agentIdAusPfad(pfad) {
+  const m = /agent-([A-Za-z0-9]+)\.jsonl$/.exec(String(pfad || ""));
+  return m ? m[1] : "";
+}
+
+// Transkript des Agenten: erst die Task-Ausgabedatei (Verweis auf das Transkript), sonst abgeleitet aus dem Sitzungs-Transkript:
+// <sitzung>.jsonl -> <sitzung>/subagents/agent-<id>.jsonl
+export function transkriptKandidaten(a) {
+  const liste = [];
+  if (a.ausgabe) liste.push(a.ausgabe);
+  if (a.transcript_pfad && a.agent_id) liste.push(`${String(a.transcript_pfad).replace(/\.jsonl$/, "")}/subagents/agent-${a.agent_id}.jsonl`);
+  return liste;
+}
+
+// Zustand aus dem Ende des Transkripts: "fertig" (Text ohne Werkzeugaufruf bzw. Hand-back, danach ruhig), "still" (lange unverändert), sonst "laeuft".
+export function transkriptZustand(endeText, mtimeMs, jetzt) {
+  const ruhe = jetzt - mtimeMs;
+  const zeilen = leseJsonl(endeText);
+  const nachrichten = zeilen.filter((z) => z.type === "assistant" || z.type === "user");
+  const letzte = nachrichten[nachrichten.length - 1];
+  const inhalt = (z) => (z && z.message && Array.isArray(z.message.content) ? z.message.content : []);
+  if (letzte) {
+    const handback = nachrichten.slice(-3).some((z) => z.type === "assistant" && inhalt(z).some((c) => c && c.type === "tool_use" && c.name === "SubagentHandback"));
+    if (handback && ruhe >= 30 * 1000) return "fertig";
+    if (letzte.type === "assistant" && !inhalt(letzte).some((c) => c && c.type === "tool_use") && ruhe >= FERTIG_NACH_MS) return "fertig";
+  }
+  if (ruhe >= STILL_NACH_MS) return "still";
+  return "laeuft";
 }
 
 // ---------- Entscheidung beim Agent-Start ----------
@@ -145,7 +228,7 @@ export function entscheideAgentStart(input, register, jetzt) {
   if (konzeptig && !istBugfix(beschreibung) && !prompt.includes("spiel-bibel.md")) {
     gruende.push(
       `Vision-Wächter: Konzept-, Mockup- oder Disziplin-Design-Aufträge müssen auf ${BIBEL_PFAD} verweisen (Prompt: "Lies zuerst ${BIBEL_PFAD}"). ` +
-        `Ausnahme: Beschreibung mit "Bugfix" oder "Fix:".`,
+        `Geprüft werden nur Beschreibung und Abschnitt "## Aufgabe". Ausnahme: Beschreibung mit "Bugfix" oder "Fix:".`,
     );
   }
 
@@ -163,6 +246,7 @@ export function entscheideAgentStart(input, register, jetzt) {
     bereich: bereichAus(beschreibung, prompt),
     grund,
     hintergrund: !!ti.run_in_background,
+    transcript_pfad: (input && input.transcript_path) || "",
   };
   const hinweis =
     modell === "unbekannt" ? "Regel-Wächter: kein model angegeben. Sonnet empfohlen, bitte model: sonnet setzen (Umsetzung = Sonnet)." : "";
@@ -234,8 +318,13 @@ export function neuerVerstoss(verstoesse, v, jetzt) {
   return { id: `v-${jetzt.toString(36)}-${Math.random().toString(36).slice(2, 5)}`, ...v, typ: "verstoss", t: v.t ?? jetzt };
 }
 
-export function kontextFuerVerstoesse(verstoesse, maxZeilen = 10) {
-  const offen = offeneVerstoesse(verstoesse);
+// sessionId: nur Verstöße dieser Sitzung (und sitzungsübergreifende: "alle", "manuell", ohne Kennung).
+export function gehoertZuSitzung(v, sessionId) {
+  return !sessionId || !v.session_id || ["alle", "manuell", "unbekannt"].includes(v.session_id) || v.session_id === sessionId;
+}
+
+export function kontextFuerVerstoesse(verstoesse, maxZeilen = 10, sessionId = "") {
+  const offen = offeneVerstoesse(verstoesse).filter((v) => gehoertZuSitzung(v, sessionId));
   if (!offen.length) return "";
   const zeilen = ["[regel-waechter] Offene Verstöße (PM greift ein, dann abhaken: node scripts/pm-status.mjs --erledigt <id> \"was getan\"):"];
   for (const v of offen.slice(0, maxZeilen - 2)) zeilen.push(`- ${v.id} [${v.art}] ${v.text}`);
@@ -244,10 +333,12 @@ export function kontextFuerVerstoesse(verstoesse, maxZeilen = 10) {
 }
 
 // Automatische Verstöße aus dem Register: Agent > 120 min ohne Ende, Opus ohne Grund.
-export function autoVerstoesse(register, verstoesse, jetzt) {
+// sessionId: nur Agenten dieser Sitzung prüfen; toteSitzungen/Alter: verwaiste Einträge melden nie "zu lang".
+export function autoVerstoesse(register, verstoesse, jetzt, sessionId = "", toteSitzungen = null) {
   const neu = [];
   for (const a of agentenListe(register)) {
-    if (!a.hatEnde && jetzt - a.t > LANG_MIN * 60 * 1000 && jetzt - a.t < TOT_NACH_MS * 8) {
+    if (sessionId && a.session_id !== sessionId) continue;
+    if (!a.hatEnde && jetzt - a.t > LANG_MIN * 60 * 1000 && !istVerwaist(a, jetzt, toteSitzungen)) {
       const v = neuerVerstoss(verstoesse.concat(neu), {
         art: "agent-zu-lang",
         text: `Agent "${a.beschreibung || a.id}" (${a.modell}) läuft seit ${Math.round((jetzt - a.t) / 60000)} min ohne Ende (Grenze ${LANG_MIN} min). Stoppen oder prüfen.`,
@@ -316,16 +407,22 @@ export function tokensAusToolResponse(tr) {
   return null;
 }
 
-// Ende dem Start zuordnen: erst über Agent-ID/tool_use_id, sonst ältester offener Start derselben Sitzung (geschätzt).
-export function ordneEndeZu(register, { sessionId, agentId, toolUseId }, jetzt) {
+// Ende dem Start zuordnen: nur über die Agent-ID (Zuordnung) oder die tool_use_id. Kein Fallback auf "ältesten offenen Start":
+// fremde Agenten (z. B. Unter-Agenten) lösen sonst fälschlich Enden unserer Starts aus. Unbekannt -> { start: null }.
+export function ordneEndeZu(register, { agentId, toolUseId }) { // agentId darf aus agent_transcript_path stammen (agentIdAusPfad)
   const liste = agentenListe(register);
   let treffer = null;
   if (agentId) treffer = liste.find((a) => a.agent_id === agentId) || null;
   if (!treffer && toolUseId) treffer = liste.find((a) => a.id === toolUseId) || null;
-  if (treffer) return { start: treffer, geschaetzt: false };
-  const offen = liste.filter((a) => !a.hatEnde && a.session_id === sessionId && jetzt - a.t < TOT_NACH_MS);
-  offen.sort((x, y) => x.t - y.t);
-  return offen.length ? { start: offen[0], geschaetzt: true } : { start: null, geschaetzt: true };
+  return { start: treffer, geschaetzt: false };
+}
+
+// SubagentStop kommt auch, wenn der Agent nur auf eigene Hintergrundarbeit wartet: dann ist er nicht fertig.
+export function hatLaufendeHintergrundarbeit(input) {
+  const b = input && input.background_tasks;
+  if (Array.isArray(b)) return b.length > 0;
+  if (b && typeof b === "object") return Object.keys(b).length > 0;
+  return false;
 }
 
 // ---------- Auswertung ----------
@@ -358,36 +455,43 @@ export function tageswarnungsVerstoss(register, verstoesse, config, jetzt) {
   }, jetzt);
 }
 
-export function bericht(register, verstoesse, config, jetzt, sessionId) {
-  const alle = agentenListe(register);
-  const aktiv = alle.filter((a) => !a.hatEnde && jetzt - a.t < TOT_NACH_MS && (!sessionId || a.session_id === sessionId));
+export function bericht(register, verstoesse, config, jetzt, sessionId, toteSitzungen) {
+  const alleSitzungen = agentenListe(register);
+  // Mit sessionId: nur diese Sitzung (Anzeige, Tokens, Verstöße); ohne: alle Sitzungen.
+  const alle = sessionId ? alleSitzungen.filter((a) => a.session_id === sessionId) : alleSitzungen;
+  const aktiv = alle.filter((a) => !a.hatEnde && !istVerwaist(a, jetzt, toteSitzungen));
+  const verwaist = alle.filter((a) => istVerwaist(a, jetzt, toteSitzungen));
+  const andere = new Set(alleSitzungen.filter((a) => !a.hatEnde && sessionId && a.session_id !== sessionId && !istVerwaist(a, jetzt, toteSitzungen)).map((a) => a.session_id));
   const heute = tagVon(jetzt);
   const wocheAb = jetzt - 7 * 24 * 3600 * 1000;
-  const hoechstTag = {};
   const summe = (liste) => liste.reduce((s, a) => s + ((a.tokens && a.tokens.gesamt) || 0), 0);
+  // Tokens und Kontingent gelten für alle Sitzungen (ein Tageskontingent); die Agentenlisten nur für die gewählte Sitzung.
   const heuteListe = alle.filter((a) => tagVon(a.t) === heute);
   const wocheListe = alle.filter((a) => a.t >= wocheAb);
+  const heuteAlle = alleSitzungen.filter((a) => tagVon(a.t) === heute);
+  const wocheAlle = alleSitzungen.filter((a) => a.t >= wocheAb);
   const jeBereich = (liste) => {
     const m = {};
     for (const a of liste) m[a.bereich || "ohne"] = (m[a.bereich || "ohne"] || 0) + ((a.tokens && a.tokens.gesamt) || 0);
     return m;
   };
-  void hoechstTag;
   const kontingent = (config && config.tageskontingent_tokens) || 0;
-  const th = summe(heuteListe);
+  const th = summe(heuteAlle);
   return {
     aktiv,
+    verwaist,
+    andereSitzungenAktiv: andere.size,
     heuteListe,
     wocheListe,
     opusFableHeute: heuteListe.filter((a) => a.modell === "opus" || a.modell === "fable"),
     tokensHeute: th,
-    tokensWoche: summe(wocheListe),
-    bereichHeute: jeBereich(heuteListe),
-    bereichWoche: jeBereich(wocheListe),
+    tokensWoche: summe(wocheAlle),
+    bereichHeute: jeBereich(heuteAlle),
+    bereichWoche: jeBereich(wocheAlle),
     kontingent,
     anteilHeute: kontingent ? th / kontingent : null,
     stufe: warnstufe(th, kontingent),
-    offen: offeneVerstoesse(verstoesse),
+    offen: offeneVerstoesse(verstoesse).filter((v) => gehoertZuSitzung(v, sessionId)),
   };
 }
 

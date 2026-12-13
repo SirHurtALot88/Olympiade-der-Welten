@@ -3136,6 +3136,39 @@ export function zielTauschZeitfenster(gameState: GameState): { erlaubt: boolean;
   };
 }
 
+/**
+ * Das Ersatzziel fuer einen Tausch: dieselbe Regel fuer die Vorpruefung im Gespraech (`bitteSperre`) und die Wirkung
+ * (`tauscheVorstandsZiel`), damit gezeigt = gebucht gilt. Rein lesend.
+ */
+export function findeZielErsatz(
+  gameState: GameState,
+  teamId: string,
+  alt: TeamSeasonObjectiveRecord,
+): { neu: TeamSeasonObjectiveRecord | null; grund: string | null } {
+  const stored = (gameState.seasonState.teamSeasonObjectives ?? []).filter(
+    (o) => o.seasonId === gameState.season.id && o.teamId === teamId,
+  );
+  const bereich = bereichDesZiels(alt);
+  const uebrige = stored.filter((o) => o.objectiveId !== alt.objectiveId);
+  const pool = getTeamObjectivePool(gameState, teamId);
+  const kontext = { kaderUnterSoll: kaderUnterSoll(gameState, teamId) };
+  const vorhanden = new Set(stored.map((o) => o.objectiveId));
+  const taugt = (kandidat: TeamSeasonObjectiveRecord) =>
+    !vorhanden.has(kandidat.objectiveId) &&
+    istZielTauschbar(kandidat) &&
+    // Ein schon erfuelltes (oder verfehltes) Kandidatenziel waere ein geschenkter Erfolg bzw. ein Schlupfloch.
+    kandidat.status !== "failed" &&
+    kandidat.status !== "completed" &&
+    !ersterWiderspruch(uebrige, kandidat, kontext);
+  const gleicheKategorie = pool.filter((k) => k.category === alt.category && taugt(k));
+  const gleicherBereich = pool.filter((k) => bereichDesZiels(k) === bereich && taugt(k));
+  const neu = gleicheKategorie[0] ?? gleicherBereich[0] ?? null;
+  return {
+    neu,
+    grund: neu ? null : "Der Vorstand hat für diesen Bereich kein anderes Ziel, das zu den übrigen passt.",
+  };
+}
+
 export type ZielTauschErgebnis = {
   ok: boolean;
   reason: string | null;
@@ -3159,22 +3192,9 @@ export function tauscheVorstandsZiel(gameState: GameState, teamId: string, objec
   if (!istZielTauschbar(alt)) return fehler("ziel_nicht_tauschbar", "Dieses Ziel kann nicht getauscht werden.");
   const zeit = zielTauschZeitfenster(gameState);
   if (!zeit.erlaubt) return fehler("tausch_zu_spaet", zeit.grund ?? "Der Tausch ist jetzt nicht mehr möglich.");
-  const bereich = bereichDesZiels(alt);
-  const uebrige = stored.filter((o) => o.objectiveId !== objectiveId);
-  const pool = getTeamObjectivePool(gameState, teamId);
-  const kontext = { kaderUnterSoll: kaderUnterSoll(gameState, teamId) };
-  const vorhanden = new Set(stored.map((o) => o.objectiveId));
-  const taugt = (kandidat: TeamSeasonObjectiveRecord) =>
-    !vorhanden.has(kandidat.objectiveId) &&
-    istZielTauschbar(kandidat) &&
-    // Ein schon erfuelltes (oder verfehltes) Kandidatenziel waere ein geschenkter Erfolg bzw. ein Schlupfloch.
-    kandidat.status !== "failed" &&
-    kandidat.status !== "completed" &&
-    !ersterWiderspruch(uebrige, kandidat, kontext);
-  const gleicheKategorie = pool.filter((k) => k.category === alt.category && taugt(k));
-  const gleicherBereich = pool.filter((k) => bereichDesZiels(k) === bereich && taugt(k));
-  const neu = gleicheKategorie[0] ?? gleicherBereich[0];
-  if (!neu) return fehler("kein_ersatz", "Der Vorstand hat für diesen Bereich kein anderes Ziel, das zu den übrigen passt.");
+  const gefunden = findeZielErsatz(gameState, teamId, alt);
+  if (!gefunden.neu) return fehler("kein_ersatz", gefunden.grund ?? "Der Vorstand hat für diesen Bereich kein anderes Ziel, das zu den übrigen passt.");
+  const neu = gefunden.neu;
   const ersatz: TeamSeasonObjectiveRecord = {
     ...neu,
     source: `${neu.source}+gespraech_tausch`,

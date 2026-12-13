@@ -138,8 +138,10 @@ import { baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 import type { ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
 import { isBattleModeSave } from "@/lib/season/game-mode";
+import { mutatorTexte } from "@/lib/battle/mutator-texte";
 import { isMutatorAlsFormAktiv, MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-prefetch";
+import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import type { ArenaReplayAntwort, ArenaReplayZustand } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 
 // Disziplinen mit fertigem nativem Renderer (löst schrittweise das iframe ab).
@@ -2203,6 +2205,24 @@ export default function DisciplineStageArena({
     !matchdayHasBookedResult &&
     endedDisciplineIds.size === 0;
 
+  // Fehler O5 (13.12.): die Vorspiel-Tafel meldet ihren Weg nach vorn als Aktion des Taktgebers („Weiter: Arena starten“),
+  // sonst zielte der Knopf auf die Arena-Seite, auf der man schon steht, und tat nichts. Nur wenn die Tafel offen und der
+  // Start erlaubt ist (ganze Liga bereit); sonst bleibt die globale Aktion (Einsatzliste öffnen o. ä.).
+  const vorspielStartRef = useRef<() => void>(() => {});
+  vorspielStartRef.current = () => setPreMatchdayDismissed(true);
+  const vorspielTaktAktiv = showPreMatchday && preMatchdayReady;
+  useEffect(() => {
+    if (!vorspielTaktAktiv) return undefined;
+    setArenaTakt({
+      phase: "vorspiel",
+      label: "Arena starten",
+      title: "Weiter: Arena starten (die Arena für diesen Spieltag öffnen)",
+      statusClass: "is-ready",
+      onClick: () => vorspielStartRef.current(),
+    });
+    return () => loescheArenaTakt("vorspiel");
+  }, [vorspielTaktAktiv]);
+
   // Eigene Startbereitschaft (nur fürs eigene Team — Fog of War bleibt gewahrt,
   // von fremden Teams ist nur der Bereit-Status sichtbar, keine Aufstellung).
   const ownArenaReadiness = useMemo(
@@ -3293,7 +3313,7 @@ export default function DisciplineStageArena({
                       </span>
                     ))}
                     <span className="arena-prematch-mutnote">
-                      ◆ Spieler mit passendem Trait bekommen Bonus-Score und Bonus-PP gutgeschrieben
+                      {mutatorTexte(isBattleModeSave(gameState)).hinweis}
                     </span>
                   </div>
                 ) : null}

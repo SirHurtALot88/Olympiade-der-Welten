@@ -47,7 +47,12 @@ export type RegelStempelConfig<V extends string> = {
   vorgabe: V;
   /** Weitere Woerter, die den Rueckweg meinen (zusaetzlich zu alt/aus/0/false/nein/off/standard). */
   zusatzAltWoerter?: readonly string[];
-  /** Nur Battle-Spielstaende stempeln (Standard: true). */
+  /**
+   * Standard false (13.12., Fehler O8): JEDER Spielstand bekommt den Stempel, auch ausserhalb des Battle-Modus; sonst las
+   * `fuer()` dort bei jedem Aufruf neu aus dem Schalter und ein gebuchter Spieltag konnte nachtraeglich seinen Wert wechseln.
+   * true = die Regel gilt NUR im Battle-Modus: ein Nicht-Battle-Spielstand bekommt den eindeutigen Stempel "gilt nicht"
+   * (`altWert` ab Saisonbeginn), und `fuer()` antwortet dort ohne Stempel ebenfalls `altWert` (nie der Schalter).
+   */
   nurBattle?: boolean;
   /**
    * Regel greift erst ab dem NAECHSTEN Saisonwechsel (07.12., Transfer-Bilanz): ein laufender Spielstand ohne Stempel
@@ -62,7 +67,8 @@ const ALT_WOERTER = ["alt", "aus", "0", "false", "nein", "off", "standard"];
 
 export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<V>) {
   const altWoerter = new Set([...ALT_WOERTER, ...(cfg.zusatzAltWoerter ?? []).map((w) => w.toLowerCase())]);
-  const nurBattle = cfg.nurBattle !== false;
+  const nurBattle = cfg.nurBattle === true;
+  const istBattle = (gs: RegelStempelQuelle): boolean => gs?.scenarioMeta?.gameMode === "battle";
 
   function leseSchalter(wert: string | undefined): V | null {
     const w = (wert ?? "").trim().toLowerCase();
@@ -116,14 +122,20 @@ export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<
     return { seasonId, wechsel: [...vorhanden.wechsel, { ab: naechster, format: sw }] };
   }
 
+  /** Stempel "gilt nicht" fuer eine reine Battle-Regel in einem Nicht-Battle-Spielstand (ab Saisonbeginn `altWert`). */
+  function giltNichtStempel(gs: RegelStempelQuelle): RegelStempel<V> | null {
+    const seasonId = saisonIdVon(gs);
+    return seasonId ? { seasonId, wechsel: [{ ab: null, format: cfg.altWert }] } : null;
+  }
+
   /**
    * LADE-MIGRATION / NEUES SPIEL / SAISONWECHSEL: setzt bzw. ergaenzt `seasonState.<feld>`. Rein und idempotent;
    * gibt dasselbe Objekt zurueck, wenn sich nichts aendert.
    */
   function stemple<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
     if (!gameState?.seasonState) return gameState;
-    if (nurBattle && gameState.scenarioMeta?.gameMode !== "battle") return gameState;
-    const neu = stempelNachLaden(gameState as RegelStempelQuelle);
+    const quelle = gameState as RegelStempelQuelle;
+    const neu = nurBattle && !istBattle(quelle) ? giltNichtStempel(quelle) : stempelNachLaden(quelle);
     if (!neu) return gameState;
     const alt = (gameState.seasonState as unknown as Record<string, unknown>)[cfg.feld];
     if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return gameState;
@@ -135,8 +147,8 @@ export function definiereRegelStempel<V extends string>(cfg: RegelStempelConfig<
    * liegt (unbekannter Spieltag: der zuletzt gueltige). Ohne Stempel: der Wert auf dem Stempel, den die Migration setzen wuerde.
    */
   function fuer(gs: RegelStempelQuelle, matchdayId?: string | null): V {
-    const stempel = gueltigerStempel(gs) ?? stempelNachLaden(gs);
-    if (!stempel) return schalter();
+    const stempel = gueltigerStempel(gs) ?? (nurBattle && !istBattle(gs) ? giltNichtStempel(gs) : stempelNachLaden(gs));
+    if (!stempel) return nurBattle && !istBattle(gs) ? cfg.altWert : schalter();
     const ids = gs?.season?.matchdayIds ?? [];
     const hier = matchdayId ? ids.indexOf(matchdayId) : -1;
     let format = stempel.wechsel[0].format;

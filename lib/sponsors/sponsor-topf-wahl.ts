@@ -4,7 +4,7 @@
  * ("Mensch ueberschreibt, KI respektiert das": die KI fuellt nur, was nicht gesetzt ist).
  */
 import type { GameState, SponsorTermSeasons, TeamSponsorContract } from "@/lib/data/olyDataTypes";
-import { gueltigerSponsorStempel, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
+import { gueltigerSponsorStempel, istTopfVersion, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import {
   SPONSOR_FARBEN,
@@ -15,7 +15,7 @@ import {
   vertragsartZielEinsatz,
   zTreue,
 } from "@/lib/sponsors/sponsor-topf-modell";
-import type { SponsorFarbe, SponsorTopfVertrag, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+import type { SponsorFarbe, SponsorSterneProfil, SponsorTopfVertrag, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 import { berechneErwartungsraenge, ligaGroesseVon, treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 
 export type TopfWahl = {
@@ -37,6 +37,14 @@ export function pruefeTopfWahl(wahl: TopfWahl | null | undefined): string | null
   return null;
 }
 
+/** STERNE: die Wahl muss zum Angebot passen (angebotene Art und Laufzeit; die Hausfarbe ist ohnehin der erste Farb-Partner). */
+export function pruefeSterneWahl(profil: SponsorSterneProfil, wahl: TopfWahl | null | undefined): string | null {
+  if (!wahl) return null;
+  if (wahl.vertragsart != null && !profil.arten.includes(wahl.vertragsart)) return "sponsor_vertragsart_nicht_im_angebot";
+  if (wahl.laufzeit != null && !profil.laufzeiten.includes(wahl.laufzeit)) return "sponsor_laufzeit_nicht_im_angebot";
+  return null;
+}
+
 function farbeVonKategorie(kategorie: string | null | undefined): SponsorFarbe | null {
   switch (kategorie) {
     case "power": return "pow";
@@ -47,8 +55,8 @@ function farbeVonKategorie(kategorie: string | null | undefined): SponsorFarbe |
   }
 }
 
-/** Staerkerang je Farbe und Team (1 = bester Kader der Liga in dieser Farbe): Mittel der Top-6-Eignung der Disziplinen der Farbe. */
-export function farbStaerkeRang(gameState: GameState): Record<string, Record<SponsorFarbe, number>> {
+/** Kader-Staerke je Farbe und Team: Mittel der Top-6-Eignung der fuenf Disziplinen der Farbe (0 ohne Kader). */
+export function farbStaerkeWerte(gameState: GameState): Record<string, Record<SponsorFarbe, number>> {
   const kategorieVon = new Map(gameState.disciplines.map((d) => [d.id, farbeVonKategorie(d.category)] as const));
   const eignung = new Map(gameState.players.map((p) => [p.id, p.disciplineRatings ?? {}] as const));
   const kader = new Map<string, string[]>();
@@ -67,6 +75,12 @@ export function farbStaerkeRang(gameState: GameState): Record<string, Record<Spo
       SPONSOR_FARBEN.map((f) => [f, je[f].length ? je[f].reduce((a, b) => a + b, 0) / je[f].length : 0]),
     ) as Record<SponsorFarbe, number>;
   }
+  return staerke;
+}
+
+/** Staerkerang je Farbe und Team (1 = bester Kader der Liga in dieser Farbe): Mittel der Top-6-Eignung der Disziplinen der Farbe. */
+export function farbStaerkeRang(gameState: GameState): Record<string, Record<SponsorFarbe, number>> {
+  const staerke = farbStaerkeWerte(gameState);
   // in Raenge umrechnen (Liga egal: der Vergleich ist gegen alle 32, das genuegt fuer die Rangfolge der Farben eines Teams)
   const raenge: Record<string, Record<SponsorFarbe, number>> = {};
   for (const f of SPONSOR_FARBEN) {
@@ -138,7 +152,13 @@ export function ergaenzeTopfWahl(
  * Haengt die Wahl an den eben unterschriebenen Vertrag. Setzt Laufzeit und Restlaufzeit des Vertrags (die alte Lebenszyklus-Logik rollt
  * den Vertrag danach wie jeden Mehrjahresvertrag). Ohne Topf-Regel oder ohne Vertrag: dieselbe Referenz zurueck.
  */
-export function wendeTopfWahlAn(gameState: GameState, teamId: string, wahl: Required<TopfWahl> & { kiFelder?: Array<"vertragsart" | "laufzeit" | "farben"> }, treueSaisons: number): GameState {
+export function wendeTopfWahlAn(
+  gameState: GameState,
+  teamId: string,
+  wahl: Required<TopfWahl> & { kiFelder?: Array<"vertragsart" | "laufzeit" | "farben"> },
+  treueSaisons: number,
+  sterne?: SponsorSterneProfil,
+): GameState {
   if (!sponsorTopfAktiv(gameState)) return gameState;
   const contract = getTeamSponsorContract(gameState, teamId);
   if (!contract) return gameState;
@@ -150,8 +170,10 @@ export function wendeTopfWahlAn(gameState: GameState, teamId: string, wahl: Requ
     farben: [...wahl.farben],
     treueSaisons: Math.min(3, Math.max(0, treueSaisons)),
     gewaehltVon: wahl.von,
-    zielEinsatz: vertragsartZielEinsatz(wahl.vertragsart),
+    // STERNE: kein Einsatz (das Ziel ist ein reiner Bonus bis `sterne.zielMax`).
+    zielEinsatz: sterne ? 0 : vertragsartZielEinsatz(wahl.vertragsart),
     ...(wahl.kiFelder && wahl.kiFelder.length > 0 ? { kiFelder: wahl.kiFelder } : {}),
+    ...(sterne ? { sterne } : {}),
   };
   const neu: TeamSponsorContract = { ...contract, termSeasons: laufzeit as SponsorTermSeasons, seasonsRemaining: laufzeit, sponsorTopf: topf };
   return {
@@ -209,5 +231,5 @@ export function besteAngebotNachPassung<T extends { sponsorParentBrandId?: strin
 
 /** Hat das Team schon Vertragsdaten des Topf-Systems? */
 export function hatTopfVertrag(gameState: GameState, teamId: string): boolean {
-  return getTeamSponsorContract(gameState, teamId)?.sponsorTopf != null && gueltigerSponsorStempel(gameState)?.version === "topf";
+  return getTeamSponsorContract(gameState, teamId)?.sponsorTopf != null && istTopfVersion(gueltigerSponsorStempel(gameState)?.version);
 }

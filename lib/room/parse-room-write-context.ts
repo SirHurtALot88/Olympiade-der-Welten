@@ -115,6 +115,7 @@ const ROOM_WRITE_ERROR_MESSAGES: Record<string, string> = {
   user_participant_mismatch: "Dieser Sitzplatz gehört zu einem anderen Spieler.",
   participant_offline: "Deine Verbindung zum Raum ist getrennt — bitte neu verbinden und erneut versuchen.",
   host_only_action: "Nur der Host kann diese Aktion ausführen.",
+  ownership_save_host_only: "Nur der Host dieses Spielstands kann die Team-Zuordnung (Mensch/KI, Chris/Franky/Ramona) ändern.",
   forbidden_team_control: "Diese Aktion ist für dein Team in diesem Raum nicht erlaubt.",
   local_team_not_owned_or_ai_controlled: "Diese Aktion ist für dein Team in diesem Raum nicht erlaubt.",
   confirm_token_invalid_or_stale: "Bestätigung veraltet — bitte erneut versuchen.",

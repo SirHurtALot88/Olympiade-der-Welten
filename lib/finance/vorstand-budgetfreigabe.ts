@@ -454,11 +454,12 @@ export function berechneVorstandBudgetStand(gameState: GameState, teamId: string
   const alle = zustand.alleAufEineKarte != null;
 
   // Kontobewegungen dieser Saison (Ledger, nichts neu gespeichert).
+  // Kaeufe zaehlen mit `fee` (wie Kontoauszug und Cash-Abstimmung): der Nula-Kauf traegt `netCashImpact = -fee` und wuerde die Ausgaben senken.
   let kaeufe = 0;
   let verkaeufe = 0;
   for (const e of gameState.transferHistory ?? []) {
     if (e.seasonId !== seasonId) continue;
-    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.netCashImpact ?? e.fee;
+    if (e.transferType === "buy" && e.toTeamId === teamId) kaeufe += e.fee;
     else if (e.transferType === "sell" && e.fromTeamId === teamId) verkaeufe += e.netCashImpact ?? e.fee;
   }
   let gebaeude = 0;

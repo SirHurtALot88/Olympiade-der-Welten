@@ -29,6 +29,11 @@ const nextConfig = {
         source: "/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // Game Ranking (Chris 12.12.2026, „schneller laden“): die Schriftdateien ändern sich nie, der Browser darf sie behalten.
+      {
+        source: "/game-ranking/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

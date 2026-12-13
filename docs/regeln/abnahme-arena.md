@@ -145,6 +145,16 @@ Ansatz ersetzt werden kann, statt Spieler ohne das eine geforderte Attribut komp
 Kein Auftrag, alle zwanzig Disziplinen deswegen anzufassen — nur ein Kriterium, das ab jetzt bei
 jeder ohnehin anstehenden Rezept- oder Mechanik-Runde mitgedacht werden soll.
 
+## Etappen- bzw. Strecken-Profile: Abweichung über den Satz, nicht je Strecke (Chris, 12.12.)
+
+Chris wörtlich (12.12.): „Wichtig ist übrigens bei Time-Trailern, dass die Abweichung einzeln höher sein kann, beziehungsweise dass er eigentlich sogar gewünscht ist, weil wenn eine Bergetappe ist, dann würden ja andere Leute gewinnen, als jetzt beim klassischen Zeitfahren oder bei einer Sprintetappe etc. Und das soll sich halt auch zeigen. […] eine hügelige Etappe […] als würdest du durchs Bergische Land fahren, dann vielleicht auch eine Wüstenstrecke, wo es eher darum geht, […] man braucht eine gute Ausdauer und muss irgendwie aushalten. Dann Kopfsteinpflasterstrecken […] wo es dann auch jeweils irgendwie vielleicht nochmal auf einen anderen Wert ankommt. Natürlich weiterhin aus der Matrix, aber mit einer anderen Zusammensetzung. Und da musst du dann einfach darauf achten, dass es insgesamt die besten Leute jeweils immer gewinnen und nicht auf die Standardmatrix gerechnet. […] wenn es zum Beispiel 7 Strecken gibt, musst du halt die Abweichung der 7 Strecken nehmen und gucken, ob das passt und nicht so einzeln, weil ein Bergfahrer normalerweise nicht der klassische Time-Trial-Athlet ist.“
+
+Regel daraus (gilt für Zeitfahren und sinngemäß für jede Disziplin mit gezogenen Strecken, Etappen oder Arenen):
+- Jede Strecke hat ein **eigenes Profil**: dieselben zwölf Attribute, andere Zusammensetzung (Override auf tieferer Ebene nach Muster `lib/player-generator/spiel-eignung-overrides.ts`; die Matrix selbst bleibt gesperrt).
+- **Pp-Abweichung ≤ 25 wird über den Satz aller Strecken geprüft** (gewichtet mit ihrer Ziehwahrscheinlichkeit) gegen die Matrixzeile, **nicht je Strecke**. Einzelne Strecken dürfen und sollen deutlich abweichen (Bergspezialist gewinnt die Bergetappe).
+- **rho (≥ 0,75 in einem Spiel)** wird je Strecke gegen **das Profil dieser Strecke** gemessen: Auf jeder Etappe muss der für diese Etappe Beste vorn liegen. Zusätzlich muss über den Satz gelten: Wer nach Matrix insgesamt am besten ist, gewinnt im Mittel über alle Strecken am häufigsten.
+- Mischung des Satzes und Profile stehen in einem Stempel (Regel-Stempel-Muster), Messwerkzeug misst je Strecke und als Satz.
+
 ## Format-Varianten je Spiel (Chris, 29.11.)
 
 Das Format einer Disziplin wird **je Spiel** gezogen, nicht je Saison: zu Saisonbeginn, deterministisch aus Saison-Id, Spieltag und

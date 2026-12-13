@@ -663,6 +663,27 @@ export function canOwnerManageTeam(
   return getTeamOwner(settings) === activeOwnerId;
 }
 
+/**
+ * Der Ersteller eines Spielstands auf dem generischen Standard-Platz (Befund B3, docs/MULTIPLAYER_VOLLAUSBAU_PLAN.md): Solo-Teams legt
+ * `new-game-setup-service` auf `DEFAULT_ACTIVE_OWNER_ID`, nicht auf die Sitzungs-`ownerId` des Anlegenden. Wer angemeldet ist (`activeOwnerId`,
+ * nicht der Standard-Platz), das Team (noch) auf dem Standard-Platz liegt und `activeOwnerId` der Urheber des Spielstands ist (`saves.created_by`,
+ * serverseitig gelesen), verwaltet es trotzdem. EINE Regel fuer den Schreib-Guard (`authorizeLocalSingleplayerTeamWrite`) und den Kaderschutz
+ * am Ganz-Blob-PUT (`fremdeTeamIds`); ein Team, das ausdruecklich einem ANDEREN Menschen gehoert, bleibt gesperrt.
+ */
+export function ownsTeamAsSaveCreatorOnDefaultSlot(
+  settings: TeamControlSettings | null | undefined,
+  activeOwnerId: string | null | undefined,
+  saveCreatorOwnerId: string | null | undefined,
+): boolean {
+  const aktiv = activeOwnerId?.trim();
+  if (!aktiv || aktiv === DEFAULT_ACTIVE_OWNER_ID) return false;
+  return (
+    !canOwnerManageTeam(settings, aktiv) &&
+    canOwnerManageTeam(settings, DEFAULT_ACTIVE_OWNER_ID) &&
+    saveCreatorOwnerId === aktiv
+  );
+}
+
 export function canLocalUserManageTeam(
   gameState: GameState,
   teamId: string | null | undefined,

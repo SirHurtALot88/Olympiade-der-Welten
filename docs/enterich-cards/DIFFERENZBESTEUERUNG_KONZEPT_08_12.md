@@ -28,9 +28,15 @@ Zuordnung beim Zugang:
 
 ## 2. Stichtag 31.12.2026 (muss vor dem Jahreswechsel stehen)
 
-Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, Herkunft `stichtag`. Regel nach Chris (rund 90 % des Lagers stammt aus Privatkäufen):
-- Artikel mit **0 Verkäufen und ohne gebuchten Nachkauf** kommen in Topf 19 (Display-Herkunft).
-- **Alle übrigen** kommen in Topf 25a. Als EK gilt der letzte bekannte Einkaufspreis (`currentEk`).
+Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, Herkunft `stichtag`. Regel nach Chris (rund 90 % des Lagers stammt aus Privatkäufen), **neu gefasst am 12.12.2026**:
+
+> „Es ist ALLES § 25a außer die, die noch NIE verkauft wurden von damals, und die, die NEU eingestellt werden, gültig ab heute … wenn wir nächste Woche was einstellen, was sich erst 2027 verkauft, ist das noch aus nem Display. Und alle Bestandskarten, die wir einkaufen, sind privat, außer ich sage was anderes.“
+
+- Vorgemerkt „von privat gekauft“ (Schalter im Drawer, Abschnitt 2a) → Topf 25a.
+- **Ab 12.12.2026 neu eingestellt** (Anlage in LEC) → Topf 19 (Display-Ware), auch wenn bis zum Stichtag schon etwas davon verkauft ist.
+- Artikel mit **0 Verkäufen** → Topf 19 (Display-Herkunft).
+- **Alle übrigen** → Topf 25a, unabhängig von der Edition. Die frühere Ausnahme „ältere Edition / Set unbekannt → 19“ (08.12.) gilt nicht mehr. Als EK gilt der letzte bekannte Einkaufspreis (`currentEk`).
+- Einkäufe von Bestandskarten (Nachkauf) sind privat → § 25a, außer Chris gibt 19 % an.
 - Vor dem Schnappschuss zeigt LEC die Liste der Topf-19-Artikel. Chris kann einzelne Artikel umstellen.
 - Der Schnappschuss wird nicht überschrieben. Korrekturen laufen als eigene Buchung mit Datum.
 

@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 
 /**
- * Erscheinungsdatum je Set (YGOPRODeck cardsets.php), für die Stichtag-Regel „ältere Editionen = Sammlung = 19 %“ (Chris, 08.12.2026).
+ * Erscheinungsdatum je Set (YGOPRODeck cardsets.php). Früher für die Stichtag-Regel „ältere Editionen = 19 %“ (08.12.2026); seit Chris'
+ * Neufassung vom 12.12.2026 nur noch Anzeige in der Stichtag-Liste (die Edition entscheidet den Topf nicht mehr).
  * Gespeichert in AppSetting `ygo.setDates` (Präfix → frühestes TCG-Datum), höchstens einmal in 7 Tagen neu geladen. Die Seiten lesen nur
  * den Speicher, nie das Netz.
  */

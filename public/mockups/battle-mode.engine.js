@@ -33716,6 +33716,21 @@
     ttVerlauf.slice().reverse().slice(0,5).forEach((e,i)=>ttText(e.txt,vx+px(10),fy+px(38)+i*px(17),px(12),e.haelt?"#eef2f8":"#ff8a7c","left"));
     // ---- Wechselfenster: zwischen den beiden Ring-Spielern, damit die Figuren frei bleiben ----
     // Beim Ende (Aufgabe-Stempel) steht genau EIN Banner: das WECHSEL-Fenster des letzten Gangs entfaellt dann ganz, auch nach dem Stempel.
+    // <hash-aus> O9 (13.12.): EINE EINBLENDUNG ZUR ZEIT. Das WECHSEL-Fenster (y 214-300) und der Aufgabe-Stempel („GIBT AUF“/„GEBROCHEN“, y 270-292)
+    // liegen auf derselben Mitte und lagen ineinander, wenn ein Wechsel und ein Ausscheiden in dieselben ~2 s fielen (der Bruch loest den Wechsel aus).
+    // Der Stempel hat Vorrang (er ist der Moment); das Fenster wartet und erscheint danach noch mindestens 1,6 s, ausser der Kampf ist zu Ende
+    // (dann gilt die Regel direkt darunter: genau ein Banner). Nur Anzeige-Zustand (ttFenster.bis), kein rr(), keine Wertung.
+    if(ttFenster&&!ttFenster.weg&&letzterGauntletBruch&&!ttTafelSteht()){
+      const seitB=buehneT-letzterGauntletBruch.bruchT;
+      if(seitB>=0&&seitB<2.2){
+        if(ttFenster.bisMerk==null)ttFenster.bisMerk=Math.max(ttFenster.bis,letzterGauntletBruch.bruchT+2.2+1.6);
+        ttFenster.bis=-1;
+      } else if(ttFenster.bisMerk!=null){
+        ttFenster.bis=ttFenster.bisMerk; ttFenster.bisMerk=null;
+        if(done)ttFenster.weg=true;
+      }
+    }
+    // </hash-aus>
     if(ttFenster&&done&&letzterGauntletBruch&&buehneT-letzterGauntletBruch.bruchT<2.2)ttFenster.weg=true;
     if(ttFenster&&!ttFenster.weg&&buehneT<ttFenster.bis&&!ttTafelSteht()){
       const fw=px(300), fh2=px(86), x=px(620)-fw/2, y=px(214);
@@ -52244,6 +52259,341 @@
     aktualisiereTdmNotizen();
   }
 
+  // ==================== KERN-BUEHNE (Bauabschnitt B1, 12.12.): DIE RAUTE ====================
+  // Konzept: docs/design/kern-konzept-12-12.md (Abschnitt 3 Buehne/Kamera, 4.6 Bauabschnitte, 9 Entscheidungen), Mockup
+  // public/mockups/kern-2-5d-12-12.html (Ansicht "Raute"). Entschieden (Chris/PM 12.12.): die Iso-Sicht ist gesetzt, die
+  // Tribuenensicht kommt nicht ins Spiel.
+  //
+  // NUR DARSTELLUNG. Der Rechenweg bleibt der alte: Positionen, Geschwindigkeiten und Zielwahl rechnet weiter die
+  // Simulation in Leinwandpunkten (1240x470); dieses Modul liest sie nur beim Zeichnen und rechnet sie in Bilder um. Es
+  // setzt weder rr() noch Zufall ein (der Zufall der Kulisse ist ein eigener, fester Hash) und haengt KEIN neues Feld an
+  // Laeufer- oder Spielerobjekte: was es sich merkt, liegt in WeakMaps und modulweiten Listen. Kein Wertungs-Bezug: der
+  // Fingerabdruck bewegt sich nicht (draw() laeuft im Node-Motor nicht).
+  //
+  // WAS ES GIBT (die vier Dinge aus dem Bauabschnitt):
+  //  1. KACHELKARTE (kernKarteFuer): die Arena als Raster aus 1x1-Meter-Kacheln mit Art (Stein, Heimzone, Gastzone,
+  //     Mittellinie, Anstosskreis) und einem festen Tonwert je Kachel. TDM: 28 x 18 Meter wie im Konzept.
+  //  2. EINE UMRECHNUNG Boden -> Bild (kernProjekt, Ansicht als Parameter): alles andere (kernPunkt fuer Leinwandpunkte,
+  //     kernKoerper fuer Koerpermitte, die Zwischenflaeche des Bodens, die Tiefenschluessel) laeuft darueber. Die Ansicht
+  //     steht als Tabelle in KERN_ANSICHTEN; heute gibt es nur "raute" (echte Isometrie, Kachel 2:1). Eine weitere Ansicht
+  //     waere ein weiterer Eintrag, kein neuer Zeichenpfad.
+  //  3. TIEFENSORTIERUNG (kernTiefeSortiert, kernRequisitenBis): wer weiter hinten steht (kleineres Bild-y am Fuss), wird
+  //     zuerst gemalt. Figuren und Requisiten (Eck-Saeulen mit Fackel) teilen sich eine Rangfolge; Gefallene liegen unten.
+  //  4. BODEN IN EINER ZWISCHENFLAECHE (kernBodenZeichnen): Kacheln, Fugen, Zonen, Tribuene und Mauer werden einmal in eine
+  //     unsichtbare Leinwand gemalt und je Bild nur kopiert; neu gemalt wird nur bei neuer Groesse, neuer Kulisse oder
+  //     (einmalig) sobald die Kachelbilder geladen sind.
+  //
+  // FIGUREN: vorhandene Sprites und Richtungen (S, O, W, N; West ist Ost gespiegelt). Diagonalen gibt es noch nicht.
+  // kernBlickWahl() waehlt aus der Bildschirm-Richtung die naechste vorhandene Richtung ueber blickAusWinkel() (Hysterese
+  // in einer WeakMap neben der Figur); kommen acht Richtungen, wird dort BLICK_STUFEN 8 und nur diese eine Funktion
+  // (kernBlickWahl) fragt den Sektor ab. In der Raute laufen die beiden Feldachsen im Bild flach (27 Grad), deshalb zeigen
+  // O und W fast alles; S und N kommen bei Bewegungen quer dazu (im Bild senkrecht).
+  //
+  // GESCHAETZTE GRENZE DIESES SCHRITTS: die Simulation spielt noch auf 1240x470 Punkten, die Karte ist 28x18 Meter, also
+  // werden die Achsen unterschiedlich gestreckt (x 44 Punkte je Meter, y 26). Das ist reine Darstellung und faellt mit B4/B5
+  // weg, wenn der Kern selbst in Metern rechnet.
+  const KERN_ANSICHTEN=Object.freeze({
+    // Raute = echte Isometrie. Welt x laeuft im Bild nach rechts unten, Welt y nach links unten (je 26,6 Grad), eine Kachel
+    // ist T Pixel breit und T/2 hoch. Bild = Ursprung + T * (a*x + c*y, b*x + d*y).
+    raute:Object.freeze({id:"raute",a:0.5,b:0.25,c:-0.5,d:0.25,ringRx:0.7071,ringRy:0.35355})
+  });
+  // Welche Kachelkarte und Ansicht eine Disziplin bekommt. Nur TDM; die anderen Kampf-Disziplinen (Mini-DM, Battlefield)
+  // und alle Chassis behalten ihre Zeichnung, bis sie dran sind (Fahrplan Abschnitt 7).
+  const KERN_BUEHNEN=Object.freeze({
+    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
+  });
+  // Kachelbilder je Kulisse der Disziplin (kulisseAktiv.id): Bild aus A_TEILE, Farbton, Abdunklung, Fugenfarbe.
+  const KERN_BODEN_TDM=Object.freeze({
+    basis:Object.freeze({tex:"boden_sand",ton:"#8d7350",dunkel:0.16,fuge:"rgba(38,26,12,.34)",mauer:"#1b202b"}),
+    lava:Object.freeze({tex:"boden_stein",ton:"#9b4a30",dunkel:0.26,fuge:"rgba(24,6,2,.55)",mauer:"#241513"}),
+    frost:Object.freeze({tex:"boden_eis",ton:"#9cbad6",dunkel:0.18,fuge:"rgba(14,34,56,.40)",mauer:"#17202b"})
+  });
+  // QA-Schalter (window.__arena.kernAnsicht): "flach" = die alte Draufsicht, null = Standard. Reine Anzeige.
+  let kernAnsichtQa=null;
+  let kernKameraSpeicher=null;      // {schluessel, kr}: die Totale, nur bei neuer Leinwandgroesse oder Disziplin neu
+  const kernBlickGezeichnet=new WeakMap(); // Figur -> zuletzt gewaehlte Richtung (nur zum Sichtpruefen)
+  const kernFloatAnker=new WeakMap();      // Schwebetext -> {gx,gy}: die Bodenstelle, an der er entstand
+  let kernAktuell=null;                    // die Kamera des gerade laufenden draw() (null = alte Draufsicht)
+  let kernKarten=Object.create(null);      // Kachelkarten, je Disziplin und Kulisse einmal gebaut
+
+  // Fester, billiger Hash fuer Kachel-Toene und Tribuene (kein rr(), kein Math.random(): dieselbe Arena sieht immer gleich aus).
+  function kernHash(a,b,c){
+    let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647))|0;
+    h=Math.imul(h^(h>>>13),1274126177); h^=h>>>16;
+    return (h>>>0)/4294967296;
+  }
+
+  function kernAnsichtFuer(d){
+    if(kernAnsichtQa==="flach")return null;
+    const b=KERN_BUEHNEN[d];
+    return b?KERN_ANSICHTEN[b.ansicht]:null;
+  }
+
+  // ---- Kachelkarte ----------------------------------------------------------------------------------------
+  // Art je Kachel: 0 Stein, 1 Heimzone, 2 Gastzone, 3 Mittellinie, 4 Anstosskreis. Ton 0..3 (feste Abstufung).
+  function kernKarteFuer(d,variante){
+    const b=KERN_BUEHNEN[d]; if(!b)return null;
+    const k=d+"|"+variante;
+    if(kernKarten[k])return kernKarten[k];
+    const n=b.breite*b.tiefe, art=new Uint8Array(n), ton=new Uint8Array(n);
+    const mx=b.breite/2, my=b.tiefe/2;
+    for(let ty=0;ty<b.tiefe;ty++)for(let tx=0;tx<b.breite;tx++){
+      const i=ty*b.breite+tx, cx=tx+0.5, cy=ty+0.5;
+      let a=0;
+      if(cx<b.zone)a=1; else if(cx>b.breite-b.zone)a=2;
+      else if(Math.abs(cx-mx)<=0.5)a=3;
+      else if(Math.hypot(cx-mx,cy-my)<b.kreis)a=4;
+      art[i]=a; ton[i]=Math.floor(kernHash(tx,ty,d.length)*4);
+    }
+    return (kernKarten[k]={disc:d,breite:b.breite,tiefe:b.tiefe,zone:b.zone,kreis:b.kreis,saeulen:b.saeulen,art,ton,variante});
+  }
+
+  // ---- Die eine Umrechnung Boden (Meter) -> Bild ------------------------------------------------------------
+  function kernProjekt(kr,gx,gy){
+    const a=kr.ans;
+    return [kr.ex+kr.T*(a.a*gx+a.c*gy), kr.ey+kr.T*(a.b*gx+a.d*gy)];
+  }
+  // Leinwandpunkt der Simulation (Bodenpunkt unter der Figur, 1240x470) -> Bild. Gleiche Umrechnung, nur vorher Punkte -> Meter.
+  function kernPunkt(kr,x,y){ return kernProjekt(kr,x*kr.mx,y*kr.my); }
+  // Koerpermitte statt Bodenpunkt: die Simulation haengt Ring und Fuesse 19 Punkte unter die Koerpermitte (u.x,u.y).
+  function kernKoerper(kr,x,y){ const p=kernPunkt(kr,x,y); p[1]-=kr.koerperHoch; return p; }
+  // Tiefenschluessel: Bild-y des Bodenpunkts. Kleiner = weiter hinten = zuerst malen.
+  function kernTiefe(kr,x,y){ return kr.ey+kr.T*(kr.ans.b*x*kr.mx+kr.ans.d*y*kr.my); }
+
+  // ---- Die Totale: ganze Karte im Bild, Leinwand voll ausgenutzt ----------------------------------------------
+  function kernKameraBauen(ans,buehne,variante){
+    const reserveOben=1.0, reserveUnten=38, rand=4;  // oben Platz fuer Koepfe an der hinteren Ecke (in T), unten fuer Name und Balken (in Punkten)
+    // Eingepasst wird der Innenbereich (`innen` Meter Abstand zum Rand): die Raute fuellt das Bildfeld, die aeussersten Kacheln laufen aus dem Bild; die Figuren stehen im Innenbereich.
+    const ni=buehne.innen||0;
+    const ecken=[[ni,ni],[buehne.breite-ni,ni],[ni,buehne.tiefe-ni],[buehne.breite-ni,buehne.tiefe-ni]].map(p=>[ans.a*p[0]+ans.c*p[1],ans.b*p[0]+ans.d*p[1]]);
+    const xs=ecken.map(e=>e[0]), ys=ecken.map(e=>e[1]);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+    const T=Math.min((H-2*rand-reserveUnten)/((maxY-minY)+reserveOben),(W-2*rand)/(maxX-minX));
+    const ex=W/2-(minX+maxX)/2*T, ey=rand+reserveOben*T-minY*T;
+    const mx=buehne.breite/W, my=buehne.tiefe/H;
+    return {ans,disc:disc,T,ex,ey,mx,my,
+      // Matrix Leinwandpunkt -> Bild (fuer Zeichnungen, die in Leinwandpunkten gerechnet sind, z. B. Blutflecken am Boden)
+      m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
+      koerperHoch:19,   // Fuss/Ring liegen 19 Punkte unter der Koerpermitte der Simulation
+      fig:Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
+      mass:Math.max(0.35,T*0.021),              // Laengenmass fuer Wellen und Strahlen (Leinwandpunkte -> Bild)
+      ringRx:ans.ringRx*0.5*T, ringRy:ans.ringRy*0.5*T,
+      variante,boden:null,bodenSchluessel:null};
+  }
+  // Gibt die Kamera zurueck, solange die Disziplin die Raute hat (und der QA-Schalter nicht "flach" steht), sonst null.
+  function kernBuehneBereit(){
+    const ans=kernAnsichtFuer(disc); if(!ans)return null;
+    const b=KERN_BUEHNEN[disc];
+    const variante=(kulisseAktiv&&kulisseAktiv.disc===disc&&KERN_BODEN_TDM[kulisseAktiv.id])?kulisseAktiv.id:"basis";
+    const s=ans.id+"|"+disc+"|"+variante+"|"+W+"x"+H;
+    if(!kernKameraSpeicher||kernKameraSpeicher.schluessel!==s){
+      const kr=kernKameraBauen(ans,b,variante);
+      kr.karte=kernKarteFuer(disc,variante);
+      kernKameraSpeicher={schluessel:s,kr};
+    }
+    return kernKameraSpeicher.kr;
+  }
+
+  // ---- Kuerzel am Boden statt Name ueber dem Kopf: drei Buchstaben, Titel (King, Lady, Officer ...) werden uebersprungen ----
+  const KERN_TITEL=new Set(["king","queen","lady","lord","sir","officer","the","dr","saint","st","big","old","captain","lt","general"]);
+  function kernKuerzel(u){
+    const w=String(u.n||"").split(/[\s\-'’]+/).filter(Boolean);
+    const k=w.find(x=>!KERN_TITEL.has(x.toLowerCase()))||w[0]||"???";
+    return k.slice(0,3).toUpperCase();
+  }
+
+  // ---- Blickrichtung: naechste vorhandene Richtung zur Bildschirm-Richtung -----------------------------------
+  // Liefert den blickAus()-Schluessel (0 hinten, 1 links, 2 vorn, 3 rechts). Die Quelle ist die Laufrichtung, im Angriff die
+  // Richtung zum Ziel, im Stehen die zum Ziel oder zum Gegner. Mit acht Richtungen aendert sich nur BLICK_STUFEN (10-01) und
+  // diese Funktion fragt den Sektor ab (blickSektor); die Zeichnung selbst wuesste dann den Streifen ohne weiteres Zutun.
+  function kernBlickWahl(kr,u){
+    let dx=u.vx||0, dy=u.vy||0;
+    const geht=Math.abs(dx)+Math.abs(dy)>=3;
+    if(!geht||(u.lunge>0&&u.tgt)){
+      if(u.tgt&&!u.tgt.down){ dx=u.tgt.x-u.x; dy=u.tgt.y-u.y; }
+      else if(!geht){ dx=(u.side%2===0)?1:-1; dy=0; }
+    }
+    const sx=kr.m[0]*dx+kr.m[2]*dy, sy=kr.m[1]*dx+kr.m[3]*dy;   // Richtung im Bild
+    const r=blickAusWinkel(u,sx,sy);
+    kernBlickGezeichnet.set(u,r);
+    return r;
+  }
+  // Zeichnet eine Figur an der Koerpermitte (x,y) im Bild. Die Zeichenfunktion der Figur entscheidet die Blickrichtung aus
+  // u.vx/u.vy; damit sie die gewaehlte nimmt, bekommt sie fuer diesen einen Aufruf eine passende Stellvertreter-Geschwindigkeit
+  // (kleiner als die Gehschwelle, wenn die Figur steht) und die echte wird im finally zurueckgesetzt. Nichts davon liest die
+  // Simulation, das Zeichnen laeuft ausserhalb ihres Schritts.
+  function kernFigurZeichnen(kr,u,x,y){
+    const r=kernBlickWahl(kr,u);
+    const vx0=u.vx, vy0=u.vy;
+    const geht=Math.abs(vx0||0)+Math.abs(vy0||0)>=3, sp=geht?12:2.9;
+    u.vx=(r===1)?-sp:(r===3)?sp:0;
+    u.vy=(r===0)?-sp:(r===2)?sp:0;
+    ctx.save();
+    try{
+      ctx.translate(x,y+kr.koerperHoch); ctx.scale(kr.fig,kr.fig);
+      zeichneSprite(ctx,u,0,-kr.koerperHoch);
+    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+  }
+
+  // ---- Tiefensortierung ------------------------------------------------------------------------------------
+  // Figuren nach Bodentiefe, Gefallene zuunterst (sie liegen am Boden). Stabil: bei Gleichstand bleibt die alte Reihenfolge.
+  function kernTiefeSortiert(kr,liste){
+    const k=liste.map((u,i)=>({u,i,t:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0)}));
+    k.sort((p,q)=>p.t-q.t||p.i-q.i);
+    return k.map(p=>p.u);
+  }
+  // Die Requisiten (Eck-Saeulen) nach Tiefe; kernRequisitenBis(grenze) malt alle, die hinter dieser Bildtiefe stehen.
+  let kernRequisitenListe=[], kernRequisitenNaechste=0;
+  function kernRequisitenBereitstellen(kr){
+    const k=kr.karte;
+    kernRequisitenListe=(k&&k.saeulen?k.saeulen:[]).map(s=>({gx:s[0],gy:s[1],t:kernProjekt(kr,s[0],s[1])[1]}));
+    kernRequisitenListe.sort((p,q)=>p.t-q.t);
+    kernRequisitenNaechste=0;
+  }
+  function kernRequisitenBis(kr,grenze){
+    while(kernRequisitenNaechste<kernRequisitenListe.length&&kernRequisitenListe[kernRequisitenNaechste].t<=grenze){
+      kernSaeuleZeichnen(kr,kernRequisitenListe[kernRequisitenNaechste++]);
+    }
+  }
+  function kernSaeuleZeichnen(kr,s){
+    const d=0.55, h=1.25*kr.T;
+    const e=[[s.gx-d,s.gy-d],[s.gx+d,s.gy-d],[s.gx+d,s.gy+d],[s.gx-d,s.gy+d]].map(p=>kernProjekt(kr,p[0],p[1]));
+    const f=kernProjekt(kr,s.gx,s.gy);
+    ctx.save();
+    ctx.fillStyle="rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(f[0]+kr.T*0.18,f[1]+kr.T*0.06,kr.T*0.62,kr.T*0.31,0,0,6.283); ctx.fill();
+    const seite=(a,b,farbe)=>{ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(b[0],b[1]-h); ctx.lineTo(a[0],a[1]-h); ctx.closePath(); ctx.fillStyle=farbe; ctx.fill(); };
+    seite(e[3],e[2],"#2a303c"); seite(e[2],e[1],"#1d222c");
+    ctx.beginPath(); e.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]-h):ctx.moveTo(p[0],p[1]-h)); ctx.closePath(); ctx.fillStyle="#3a4250"; ctx.fill();
+    ctx.strokeStyle="rgba(244,230,196,.2)"; ctx.lineWidth=1; ctx.stroke();
+    // Fackel: Schein und Flamme (nach der Wanduhr, nicht nach der Simulationsuhr: Schmuck, beruehrt keine Messung)
+    const fl=0.8+0.2*Math.sin(jetztMs()/90+s.gx*3);
+    const g=ctx.createRadialGradient(f[0],f[1]-h-kr.T*0.2,1,f[0],f[1]-h-kr.T*0.2,kr.T*1.1);
+    g.addColorStop(0,"rgba(255,190,90,"+(0.5*fl)+")"); g.addColorStop(1,"rgba(255,150,40,0)");
+    ctx.fillStyle=g; ctx.fillRect(f[0]-kr.T*1.2,f[1]-h-kr.T*1.4,kr.T*2.4,kr.T*2.4);
+    ctx.fillStyle="#ffcf7a"; ctx.beginPath(); ctx.ellipse(f[0],f[1]-h-kr.T*0.22,kr.T*0.1,kr.T*0.2*fl,0,0,6.283); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- Zeichnungen in Leinwandpunkten (Blutflecken am Boden) mit der Boden-Matrix ---------------------------------
+  function kernBodenMatrix(kr,fn){
+    ctx.save();
+    try{ ctx.transform(kr.m[0],kr.m[1],kr.m[2],kr.m[3],kr.m[4],kr.m[5]); fn(); }
+    finally{ ctx.restore(); }
+  }
+
+  // ---- Effekte und Schwebetexte: Stellen in Bildpunkte umlegen --------------------------------------------------
+  // Eine flache Kopie je Bild (nur Anzeige): x,y / ux,uy / x2,y2 sind Koerperpunkte der Simulation, r ein Radius in Leinwandpunkten.
+  function kernEffekt(kr,e){
+    const o=Object.assign({},e);
+    const p=(k1,k2)=>{ if(Number.isFinite(e[k1])&&Number.isFinite(e[k2])){ const q=kernKoerper(kr,e[k1],e[k2]); o[k1]=q[0]; o[k2]=q[1]; } };
+    p("x","y"); p("ux","uy"); p("x2","y2");
+    if(Number.isFinite(e.r))o.r=e.r*kr.mass;
+    return o;
+  }
+  // Ein Schwebetext entsteht 26 bis 40 Punkte ueber der Koerpermitte einer Figur und steigt dann. Beim ersten Zeichnen wird die
+  // naechste Figur gesucht (WeakMap, kein Feld am Text); danach steht der Text an ihrer Bodenstelle von damals und steigt im Bild
+  // senkrecht, wie vorher.
+  function kernFloatPunkt(kr,f){
+    let an=kernFloatAnker.get(f);
+    if(!an){
+      let best=null, bd=1e18;
+      for(const u of U){ const dx=u.x-f.x, dy=u.y-(f.y+30), q=dx*dx+dy*dy; if(q<bd){ bd=q; best=u; } }
+      an={gx:f.x,gy:best?best.y:f.y+30};
+      kernFloatAnker.set(f,an);
+    }
+    const p=kernPunkt(kr,an.gx,an.gy);
+    return [p[0], p[1]-kr.koerperHoch-(an.gy-f.y)*kr.fig];
+  }
+
+  // ---- Der Boden in der Zwischenflaeche -----------------------------------------------------------------------------
+  function kernBodenZeichnen(kr){
+    const k=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
+    const pal=KERN_BODEN_TDM[kr.variante]||KERN_BODEN_TDM.basis;
+    const texDa=aDa(pal.tex);
+    const schluessel=kr.variante+"|"+k.toFixed(3)+"|"+(texDa?1:0);
+    if(!kr.boden||kr.bodenSchluessel!==schluessel){
+      const off=document.createElement("canvas");
+      off.width=Math.round(W*k); off.height=Math.round(H*k);
+      kernBodenMalen(kr,off.getContext("2d"),k,pal,texDa);
+      kr.boden=off; kr.bodenSchluessel=schluessel;
+    }
+    ctx.drawImage(kr.boden,0,0,W,H);
+  }
+  function kernBodenMalen(kr,oc,k,pal,texDa){
+    const kt=kr.karte, B=kt.breite, Tf=kt.tiefe, T=kr.T, a=kr.ans;
+    const P=(gx,gy)=>kernProjekt(kr,gx,gy);
+    oc.setTransform(k,0,0,k,0,0);
+    oc.imageSmoothingEnabled=false;
+    oc.fillStyle="#06080c"; oc.fillRect(0,0,W,H);
+    const flaeche=(pts,farbe)=>{ oc.beginPath(); pts.forEach((p,i)=>{ const s=P(p[0],p[1]); i?oc.lineTo(s[0],s[1]):oc.moveTo(s[0],s[1]); }); oc.closePath(); oc.fillStyle=farbe; oc.fill(); };
+    // Tribuene ringsum: dunkler Streifen und Publikum als Punkte (fester Hash, Heimseite orange, Gastseite blau)
+    const rd=6;
+    flaeche([[-rd,-rd],[B+rd,-rd],[B+rd,Tf+rd],[-rd,Tf+rd]],"#0b0e14");
+    for(let i=0;i<650;i++){
+      const u=kernHash(i,1,7)*(B+2*rd)-rd, v=kernHash(i,2,7)*(Tf+2*rd)-rd;
+      if(u>-1.3&&u<B+1.3&&v>-1.3&&v<Tf+1.3)continue;
+      const s=P(u,v); if(s[0]<-8||s[0]>W+8||s[1]<-8||s[1]>H+8)continue;
+      const z=kernHash(i,3,7), heim=u<B/2;
+      oc.fillStyle=z<0.2?(heim?"rgba(242,160,61,.42)":"rgba(69,176,201,.42)"):"rgba(120,130,150,.2)";
+      oc.fillRect(s[0],s[1]-T*0.3,T*0.2,T*0.3);
+    }
+    // Boden: ein Kachelbild je 2 x 2 Meter in der Bodenebene (deshalb sitzt es in der Raute richtig)
+    const ecke=[[0,0],[B,0],[B,Tf],[0,Tf]];
+    oc.save();
+    oc.beginPath(); ecke.forEach((p,i)=>{ const s=P(p[0],p[1]); i?oc.lineTo(s[0],s[1]):oc.moveTo(s[0],s[1]); }); oc.closePath(); oc.clip();
+    oc.save();
+    oc.transform(T*a.a,T*a.b,T*a.c,T*a.d,kr.ex,kr.ey);
+    if(texDa){
+      const im=aBild[pal.tex], tw=im.naturalWidth||32, th=im.naturalHeight||32;
+      oc.scale(2/tw,2/th);
+      oc.fillStyle=oc.createPattern(im,"repeat"); oc.fillRect(0,0,B*tw/2,Tf*th/2);
+      oc.setTransform(k,0,0,k,0,0); oc.transform(T*a.a,T*a.b,T*a.c,T*a.d,kr.ex,kr.ey);
+      oc.globalCompositeOperation="multiply"; oc.fillStyle=pal.ton; oc.fillRect(0,0,B,Tf); oc.globalCompositeOperation="source-over";
+    }else{
+      oc.fillStyle="#463823"; oc.fillRect(0,0,B,Tf);
+    }
+    oc.restore();
+    // Kachelton: jede Kachel um einen festen Wert heller oder dunkler, damit der Boden als Kacheln lesbar wird
+    for(let ty=0;ty<Tf;ty++)for(let tx=0;tx<B;tx++){
+      const i=ty*B+tx, t=kt.ton[i];
+      const dunkel=pal.dunkel+(t===0?0.10:t===1?0.04:t===2?0:-0.05);
+      flaeche([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],"rgba(8,8,12,"+Math.max(0,dunkel).toFixed(3)+")");
+      const art=kt.art[i];
+      if(art===1)flaeche([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],"rgba(242,160,61,.17)");
+      else if(art===2)flaeche([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],"rgba(69,176,201,.17)");
+      else if(art===3)flaeche([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],"rgba(244,230,196,.07)");
+      else if(art===4)flaeche([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],"rgba(244,230,196,.035)");
+    }
+    // Fugen: Linien entlang der beiden Bodenachsen
+    oc.strokeStyle=pal.fuge; oc.lineWidth=Math.max(1,T*0.03);
+    oc.beginPath();
+    for(let x=0;x<=B;x++){ const s0=P(x,0), s1=P(x,Tf); oc.moveTo(s0[0],s0[1]); oc.lineTo(s1[0],s1[1]); }
+    for(let y=0;y<=Tf;y++){ const s0=P(0,y), s1=P(B,y); oc.moveTo(s0[0],s0[1]); oc.lineTo(s1[0],s1[1]); }
+    oc.stroke();
+    oc.restore();
+    // Seitenlinien, Mittellinie, Anstosskreis, Zonenkanten
+    oc.lineWidth=Math.max(1.5,T*0.07);
+    const linie=(p,q,farbe)=>{ const s0=P(p[0],p[1]), s1=P(q[0],q[1]); oc.strokeStyle=farbe; oc.beginPath(); oc.moveTo(s0[0],s0[1]); oc.lineTo(s1[0],s1[1]); oc.stroke(); };
+    oc.strokeStyle="rgba(244,230,196,.4)"; oc.beginPath(); ecke.forEach((p,i)=>{ const s=P(p[0],p[1]); i?oc.lineTo(s[0],s[1]):oc.moveTo(s[0],s[1]); }); oc.closePath(); oc.stroke();
+    linie([B/2-0.04,0],[B/2-0.04,Tf],"rgba(242,160,61,.45)"); linie([B/2+0.04,0],[B/2+0.04,Tf],"rgba(69,176,201,.45)");
+    linie([kt.zone,0],[kt.zone,Tf],"rgba(242,160,61,.6)"); linie([B-kt.zone,0],[B-kt.zone,Tf],"rgba(69,176,201,.6)");
+    oc.strokeStyle="rgba(244,230,196,.4)"; oc.beginPath();
+    for(let i=0;i<=48;i++){ const w=i/48*6.2832, s=P(B/2+Math.cos(w)*kt.kreis,Tf/2+Math.sin(w)*kt.kreis); i?oc.lineTo(s[0],s[1]):oc.moveTo(s[0],s[1]); }
+    oc.stroke();
+    // Mauer hinten (zwei Seiten), niedrig, mit Lichtern; die vorderen Seiten bleiben offen
+    const h=0.56*T*2;
+    for(const [p,q,hell] of [[[0,0],[B,0],pal.mauer],[[0,0],[0,Tf],"#10141c"]]){
+      const s0=P(p[0],p[1]), s1=P(q[0],q[1]);
+      oc.beginPath(); oc.moveTo(s0[0],s0[1]); oc.lineTo(s1[0],s1[1]); oc.lineTo(s1[0],s1[1]-h); oc.lineTo(s0[0],s0[1]-h); oc.closePath(); oc.fillStyle=hell; oc.fill();
+      oc.strokeStyle="rgba(244,230,196,.18)"; oc.lineWidth=Math.max(1,T*0.05); oc.beginPath(); oc.moveTo(s0[0],s0[1]-h); oc.lineTo(s1[0],s1[1]-h); oc.stroke();
+      for(let i=1;i<9;i++){
+        const x=s0[0]+(s1[0]-s0[0])*i/9, y=s0[1]+(s1[1]-s0[1])*i/9-h*0.5;
+        const g=oc.createRadialGradient(x,y,1,x,y,h*0.9); g.addColorStop(0,"rgba(255,170,70,.4)"); g.addColorStop(1,"rgba(255,170,70,0)");
+        oc.fillStyle=g; oc.fillRect(x-h,y-h,2*h,2*h);
+        oc.fillStyle="#ffcf7a"; oc.fillRect(x-T*0.04,y-T*0.06,T*0.08,T*0.16);
+      }
+    }
+  }
   // ===================================================================================
   // DER BODEN, auf dem gekaempft wird.
   //
@@ -54707,6 +55057,7 @@
     return k;
   }
   function zfSeitenXY(u,platz){
+    if(zfIso())return zfIsoXY(u,platz);      // Iso-Welt (61-09): dieselbe Stelle, andere Abbildung
     const n=BAHNEN_N(), tief=((u.bahnZ+0.5)/n-0.5)*ZF_SPREIZ;
     const x0=camX(0);
     // AUF DER RAMPE: zwei Reihen auf dem Podest links vom Start, naechster Starter vorn.
@@ -54855,12 +55206,12 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const bx0=40, bx1=W-40, bw=bx1-bx0, yT=H-66, yB=H-19, hPx=28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
     ctx.save();
-    ctx.fillStyle="rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-14,bw+40,yB-yT+31,7); ctx.fill();
+    ctx.fillStyle=iso?"rgba(8,10,14,.5)":"rgba(8,10,14,.68)"; zfRundRechteck(bx0-20,yT-(iso?12:14),bw+40,yB-yT+(iso?27:31),7); ctx.fill();
     ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.stroke();
     // Flaeche unter dem Profil
     ctx.beginPath(); ctx.moveTo(bx0,yB+2);
@@ -54868,9 +55219,17 @@
     ctx.lineTo(bx1,yB+2); ctx.closePath(); ctx.fillStyle=zfPalette().profil; ctx.fill();
     // Ausschnitt, den die Kamera gerade zeigt
     const v=camView(), l=v.links/v.strecke, r=(v.links+v.viewW)/v.strecke;
-    if(r-l<0.995){
+    if(!zfIso()&&r-l<0.995){
       ctx.fillStyle="rgba(255,255,255,.09)"; ctx.fillRect(bandX(l),yT-4,bandX(r)-bandX(l),yB-yT+8);
       ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=1; ctx.strokeRect(bandX(l)+.5,yT-3.5,bandX(r)-bandX(l)-1,yB-yT+7);
+    }
+    // Iso-Welt (61-09, Z3): Meterachse (gestrichelt, in ganzen Metern) und Titel; die Hoehe ist dieselbe wie in der Welt
+    if(zfIso()){
+      ctx.font="700 8px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.setLineDash([2,3]);
+      for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
+        ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
+        if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -55128,7 +55487,7 @@
   }
   function bodenZeitfahren(){
     // SEITENANSICHT (Task #155, s. Kopfkommentar zfSeite): ersetzt den GANZEN Hintergrund.
-    if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ zfSeitenBild(BA().gelaende); return; }
+    if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ if(zfIso()){ zfIsoBoden(); return; } zfSeitenBild(BA().gelaende); return; }
     // KULISSE (Kulissen-Integration Batch 8, 08.11., s. scripts/baue-kulisse-zeitfahren.py): kommt
     // ueber bodenSpurtGerade() -> kulisseZeichnen(), kein eigener Aufruf noetig. Sie bringt nur das
     // Panorama der Streckenkarte (Kopfstreifen) und deren Asphalt (Bahnband) mit, NICHT das in die
@@ -55586,13 +55945,15 @@
       const te=Math.max(0,rennT-(fok.startT||0));
       const frac=bahnGeistPosition(hs,te);
       // Seitenansicht (Task #155): der Geist steht auf der Strasse an dieser Stelle, nicht auf einer Spur.
-      const gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      let gx=camX(frac), gy=zfSeiteAn?zfMitteY(frac)+5-16:bahnY(fok.bahnZ);
+      if(zfSeiteAn&&zfIso()){ const q=zfIsoPunkt(frac), b=zfIsoBild(q.gx,q.gy,q.h); gx=b[0]; gy=b[1]-16; }
       if(gx>-20&&gx<W+20){
         ctx.save(); ctx.globalAlpha=0.75;
         ctx.strokeStyle="#f2d75a"; ctx.lineWidth=2; ctx.setLineDash([3,3]);
         ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx,gy+20); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle="#f2d75a"; ctx.beginPath(); ctx.moveTo(gx,gy-24); ctx.lineTo(gx-4,gy-30); ctx.lineTo(gx+4,gy-30); ctx.closePath(); ctx.fill();
+        if(zfSeiteAn&&zfIso()){ ctx.restore(); return; }   // Iso-Welt: nur die Marke, kein Text ueber den Figuren (Bibel: keine Zahlen ueber Koepfen)
         ctx.textAlign="center"; setzeFont(ctx,"700 8px 'RaniraSeason',Georgia,'Times New Roman',serif");
         ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,10,14,.85)";
         // Seitenansicht: das Etikett weicht Blase und Zielraum-Etiketten aus (zfEtikPlatz), Marke und Linie bleiben am Ort
@@ -55703,6 +56064,586 @@
   }
 
 
+  // ==================== ZEITFAHREN IN DER ISO-SICHT (Z1 bis Z3, 12.12.): WELT, REGIE-KAMERA, KARTE ====================
+  // Bauplan: docs/design/zeitfahren-iso-bauplan-12-12.md. Konzept: docs/design/iso-alle-20-konzept-12-12.md (1.7 Welt, 1.8 Kameramann,
+  // 1.9 Iso mit Hoehen), Mockup public/mockups/iso-alle-20-12-12.html (?d=time-trial).
+  //
+  // NUR DARSTELLUNG. Die Rechnung bleibt die eindimensionale (u.pos 0..1 entlang der Strecke); dieses Modul legt die Strecke als Weg in
+  // eine Welt (Kacheln zu 1 m, Hoehenstufen in ganzen Metern, Rampen als schraege Deckel, Terrassen mit Klippenwaenden, Schlucht mit
+  // Bruecke, Engstelle) und liest u.pos, u.startT, u.fertig, rennT, bahnFokus nur beim Zeichnen. Kein rr(), kein Math.random() (der
+  // Zufall der Kulisse ist ein fester Hash), KEIN neues Feld an Laeufer- oder Spielerobjekten (WeakMaps und modulweite Listen).
+  // Im Node-Motor ist zfSeite() falsch (keine Kulisse), nichts hier laeuft dort: Fingerabdruck unberuehrt.
+  //
+  // WAS ES GIBT:
+  //  Z1 DIE WELT: Weg aus den Zonen (BAHN_ART["time-trial"].gelaende). Die Hoehe ist die der alten Seitenansicht (zfHoehe), in Metern
+  //     (ZF_ISO_HM je Hoehenpunkt); die Strecke steigt auf +4 m, faellt auf +2, steigt auf +6, faellt auf +4. Gelaende um den Weg: je
+  //     Kachel ganze Meter nach dem Abstand zum Weg (Terrassen), am Weg selbst schraege Deckel (Rampen). Klippenwaende wo ein Nachbar
+  //     tiefer liegt; Sockel rings um die Welt. Eine Schlucht (-2 m) mit Bruecke ueber dem Weg, eine Engstelle mit Felsen.
+  //     Tiefensortierung: Boden einmal, danach nur die Dinge, die jemanden verdecken koennen (Kacheln ab +1 m, Requisiten), nach
+  //     dem Schluessel gx+gy in die Reihenfolge der Laeufer eingeflochten (zfIsoSzeneBis).
+  //  Z2 REGIE-KAMERA: Verfolgerfahrt mit dem Fokus-Laeufer (bahnFokus, Auto-Regie der Strecke oder Klick), ganzzahlige Zoomstufen
+  //     weit/mittel/nah (springen, Fahrten sind stufenlos), harter Schnitt nur mit Ansage eine Sekunde vorher und mindestens drei
+  //     Sekunden Abstand; bei nahem Ziel faehrt die Kamera. Regie-Feld nennt Einstellung und Grund. Freier Modus: Klick auf einen
+  //     Laeufer oder die Karte; Klick ins Leere gibt die Kamera an die Regie zurueck. Keine Zeitlupe.
+  //  Z3 KARTE UND PROFIL: Mini-Karte (die ganze Welt, alle Laeufer, Bildausschnitt, anklickbar) und das Hoehenprofil des Streifens mit
+  //     Meterachse (zeichneZfProfilstreifen, 61-06).
+  //
+  // RUECKWEG: window.__arena.zfAnsicht("seite") bzw. kernAnsicht("flach") schaltet auf die bisherige Seitenansicht (61-06).
+  //
+  // GRENZEN, EHRLICH: Boden, Klippen, Bruecke, Baeume, Felsen, Zuschauer, Tore sind Platzhalter aus Code (ganze Bildpunkte, feste Palette
+  // der Kulisse), echte Iso-Kacheln und -Requisiten kommen mit Z5. Die Leinwand ist 1240x470 logisch; die Zoomstufen sind ganze Faktoren
+  // der logischen Kachelbreite (24/48/72), die Bildschirmpunkte ergeben sich aus dem Scharf-Faktor der Leinwand.
+  let zfAnsichtQa=null;                       // QA-Schalter: "seite" = alte Seitenansicht
+  const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
+  const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
+  const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:48,nah:72});
+  const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
+  const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
+  const ZF_ISO_SCHLUCHT=Object.freeze({x0:44,y0:18,y1:22,boden:-2});
+  const ZF_ISO_ENGE=Object.freeze({x0:34,x1:44,h:2});
+  let zfIsoWeltSpeicher=null;                 // {schluessel, welt}
+  let zfIsoF=null;                            // Bildzustand des laufenden draw()
+  let zfIsoSicht=[];                          // [{id,x,y}] Laeufer im Bild (fuer Klicks)
+  let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
+  let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
+  let zfIsoVerdrahtet=false;
+  const zfIsoK={x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Verfolgerfahrt",frei:null,welt:false};
+
+  function zfIso(){ return zfSeite()&&zfAnsichtQa!=="seite"&&kernAnsichtQa!=="flach"; }
+
+  // ---- Die Welt ------------------------------------------------------------------------------------------------------------
+  function zfIsoChaikin(p,n){
+    for(let k=0;k<n;k++){
+      const q=[p[0]];
+      for(let i=0;i<p.length-1;i++){
+        const a=p[i], b=p[i+1];
+        q.push([0.75*a[0]+0.25*b[0],0.75*a[1]+0.25*b[1]],[0.25*a[0]+0.75*b[0],0.25*a[1]+0.75*b[1]]);
+      }
+      q.push(p[p.length-1]); p=q;
+    }
+    return p;
+  }
+  function zfIsoWelt(){
+    const zonen=BA().gelaende||[];
+    const wid=zfIsoWeltId(), thema=ZF_ISO_WELTEN[wid], schl=wid+JSON.stringify(zonen);
+    if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
+    // Weg: Ecken abgerundet, vorn 6 m Anlauf (Startrampe), hinten 6 m Auslauf (Zielraum), alle 0,5 m ein Stuetzpunkt
+    let p=zfIsoChaikin(ZF_ISO_PUNKTE.map(a=>a.slice()),2);
+    const richt=(a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1; return [dx/l,dy/l]; };
+    const d0=richt(p[0],p[1]), d1=richt(p[p.length-2],p[p.length-1]), EXT=6;
+    p=[[p[0][0]-d0[0]*EXT,p[0][1]-d0[1]*EXT],...p,[p[p.length-1][0]+d1[0]*EXT,p[p.length-1][1]+d1[1]*EXT]];
+    const seg=[0]; for(let i=1;i<p.length;i++)seg.push(seg[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+    const gesamt=seg[seg.length-1], L=gesamt-2*EXT, SCHRITT=0.5, n=Math.floor(gesamt/SCHRITT)+1;
+    const rx=new Float32Array(n), ry=new Float32Array(n), rh=new Float32Array(n), rf=new Float32Array(n);
+    let j=0;
+    for(let k=0;k<n;k++){
+      const s=Math.min(gesamt,k*SCHRITT);
+      while(j<seg.length-2&&seg[j+1]<s)j++;
+      const q=(s-seg[j])/((seg[j+1]-seg[j])||1);
+      rx[k]=p[j][0]+(p[j+1][0]-p[j][0])*q; ry[k]=p[j][1]+(p[j+1][1]-p[j][1])*q;
+      rf[k]=Math.max(0,Math.min(1,(s-EXT)/L)); rh[k]=zfHoehe(rf[k])*ZF_ISO_HM;
+    }
+    const nahe=(x,y)=>{ let b=0, bd=1e9; for(let k=0;k<n;k++){ const d=(rx[k]-x)*(rx[k]-x)+(ry[k]-y)*(ry[k]-y); if(d<bd){ bd=d; b=k; } } return [b,Math.sqrt(bd)]; };
+    const WB=ZF_ISO_WB, HB=ZF_ISO_HB, N=WB*HB, G=ZF_ISO_SCHLUCHT, E=ZF_ISO_ENGE;
+    const c=new Float32Array(N*4), wr=new Float32Array(N*4), typ=new Uint8Array(N), zone=new Uint8Array(N), ton=new Uint8Array(N);
+    const vh=new Float32Array((WB+1)*(HB+1));
+    for(let vy=0;vy<=HB;vy++)for(let vx=0;vx<=WB;vx++)vh[vy*(WB+1)+vx]=rh[nahe(vx,vy)[0]];
+    const art={steigung:1,abfahrt:2,kurve:3};
+    for(let ty=0;ty<HB;ty++)for(let tx=0;tx<WB;tx++){
+      const i=ty*WB+tx, cx=tx+0.5, cy=ty+0.5, [k,d]=nahe(cx,cy);
+      const schlucht=cx>=G.x0&&cy>=G.y0&&cy<G.y1;
+      ton[i]=Math.floor(kernHash(tx,ty,41)*4);
+      if(d<=2.3){
+        const ecke=[vh[ty*(WB+1)+tx],vh[ty*(WB+1)+tx+1],vh[(ty+1)*(WB+1)+tx+1],vh[(ty+1)*(WB+1)+tx]];
+        for(let q=0;q<4;q++){ c[i*4+q]=ecke[q]; wr[i*4+q]=(schlucht&&d<=1.5)?G.boden:ecke[q]; }
+        typ[i]=d<=1.5?(schlucht?3:2):1;
+        const z=gelaendeAn(rf[k]); zone[i]=d<=1.5&&z?(art[z.art]||0):0;
+      }else{
+        let ht=Math.round(rh[k]*Math.max(0,1-(d-2.3)/9));
+        if(cx>=E.x0&&cx<E.x1&&((cy>=8&&cy<9)||(cy>=13&&cy<14)))ht=Math.max(ht,E.h);
+        if(schlucht)ht=G.boden;
+        for(let q=0;q<4;q++){ c[i*4+q]=ht; wr[i*4+q]=ht; }
+        typ[i]=0;
+      }
+    }
+    // Szene: Kacheln ab +1 m und Bruecken (koennen verdecken) sowie Requisiten, nach gx+gy sortiert
+    const szene=[];
+    for(let ty=0;ty<HB;ty++)for(let tx=0;tx<WB;tx++){
+      const i=ty*WB+tx; let hm=-9; for(let q=0;q<4;q++)hm=Math.max(hm,c[i*4+q]);
+      if(hm>=1||typ[i]===3)szene.push({key:tx+ty,k:"t",i:tx,j:ty});
+    }
+    const wp=(frac,quer)=>{ const f=Math.max(0,Math.min(1,frac))*L+EXT, kk=Math.min(n-1,Math.max(0,Math.round(f/SCHRITT)));
+      const k2=Math.min(n-1,kk+1), k1=Math.max(0,kk-1), dx=rx[k2]-rx[k1], dy=ry[k2]-ry[k1], l=Math.hypot(dx,dy)||1;
+      return {gx:rx[kk]-dy/l*quer, gy:ry[kk]+dx/l*quer, h:rh[kk], tx:dx/l, ty:dy/l}; };
+    const prop=(k,gx,gy,h,extra)=>szene.push(Object.assign({key:gx+gy,k,gx,gy,h},extra||{}));
+    // Baeume: feste Hash-Auswahl auf Gelaendekacheln abseits des Wegs
+    for(let ty=0;ty<HB;ty++)for(let tx=0;tx<WB;tx++){
+      const i=ty*WB+tx; if(typ[i]!==0||c[i*4]<0)continue;
+      const cx=tx+0.5, cy=ty+0.5, k=nahe(cx,cy);
+      if(k[1]<thema.deko.abstand||kernHash(tx,ty,11)>thema.deko.baum)continue;
+      if(cx>=E.x0-1&&cx<=E.x1+1&&cy>7&&cy<15)continue;
+      prop("baum",tx+0.2+0.6*kernHash(tx,ty,12),ty+0.2+0.6*kernHash(tx,ty,13),c[i*4],{r:0.8+0.5*kernHash(tx,ty,14)});
+    }
+    for(const h of thema.hindernisse)prop(h.art,h.x,h.y,E.h,{r:h.r});
+    // Zuschauer an den beiden Anstiegen, Tore an den Zwischenzeiten, Start und Ziel
+    for(const [fr,seite] of thema.deko.zuschauerStellen.map((f,q)=>[f,q%2?-1:1]))for(let g=0;g<2;g++){
+      const a=wp(fr+g*0.012,seite*2.7);
+      for(let m=0;m<4;m++)prop("zuschauer",a.gx+0.28*m*a.tx*1.6+0.2*(m%2),a.gy+0.28*m*a.ty*1.6,a.h,{farbe:(m+g)%3,m});
+    }
+    (BA().zwischenzeiten||[]).forEach((fr,q)=>{ const a=wp(fr,0); prop("tor",a.gx,a.gy,a.h,{tx:a.tx,ty:a.ty,text:"ZZ"+(q+1)}); });
+    { const a=wp(0,0); prop("start",a.gx,a.gy,a.h,{tx:a.tx,ty:a.ty}); const b=wp(1,0); prop("ziel",b.gx,b.gy,b.h,{tx:b.tx,ty:b.ty}); }
+    for(let s=0;s<L;s+=1){ const a=wp(s/L,0); if(!(a.gx>=G.x0&&a.gy>=G.y0-1&&a.gy<G.y1+1))continue;
+      for(const q of [-1.45,1.45]){ const r=wp(s/L,q); prop("gelaender",r.gx,r.gy,r.h,{tx:a.tx,ty:a.ty}); } }
+    szene.sort((a,b)=>a.key-b.key);
+    const welt={welt:wid,schluessel:schl,WB,HB,c,wr,typ,zone,ton,szene,L,EXT,rx,ry,rh,rf,n,SCHRITT,nahe,wp,kosten:null};
+    zfIsoWeltSpeicher={schluessel:schl,welt};
+    return welt;
+  }
+  function zfIsoPunkt(frac){ return zfIsoWelt().wp(frac,0); }
+
+  // ---- Die Umrechnung Boden (Kacheln, Meter) -> Bild; Ansicht aus KERN_ANSICHTEN.raute ---------------------------------------
+  function zfIsoStufe(){ return ZF_ISO_STUFEN[zfIsoK.stufe]||48; }
+  function zfIsoBild(gx,gy,h){
+    const a=KERN_ANSICHTEN.raute, f=zfIsoF||zfIsoRahmen(), T=f.T;
+    return [f.ox+T*(a.a*gx+a.c*gy-f.cx), f.oy+T*(a.b*gx+a.d*gy-0.5*h-f.cy)];
+  }
+  function zfIsoRahmen(){
+    const T=zfIsoStufe();
+    return {T,cx:zfIsoK.x,cy:zfIsoK.y,ox:W*0.46,oy:H*0.56};
+  }
+  // Kamera-Ziel (in Welteinheiten x/y, T-unabhaengig) fuer einen Boden-Punkt mit Hoehe
+  function zfIsoZiel(gx,gy,h){ const a=KERN_ANSICHTEN.raute; return [a.a*gx+a.c*gy, a.b*gx+a.d*gy-0.5*h]; }
+  // Fussposition eines Laeufers in der Welt
+  function zfIsoFuss(u,platz){
+    const w=zfIsoWelt(), n=BAHNEN_N(), quer=((u.bahnZ+0.5)/n-0.5)*1.9;
+    if(u.fertig==null&&(u.startT||0)>rennT){
+      const k=zfWarteIndex(u), a=w.wp(0,0);
+      const hinten=1.4+Math.min(k,ZF_RAMPE_SICHT+2)*0.85, q=((k%2)?0.45:-0.45);
+      return {gx:a.gx-a.tx*hinten-a.ty*q, gy:a.gy-a.ty*hinten+a.tx*q, h:0};
+    }
+    if(platz>=0){
+      const a=w.wp(1,0), vor=1.6+Math.floor(platz/3)*1.1, q=((platz%3)-1)*1.0;
+      return {gx:a.gx+a.tx*vor-a.ty*q, gy:a.gy+a.ty*vor+a.tx*q, h:a.h};
+    }
+    const a=w.wp(u.pos,quer);
+    return {gx:a.gx,gy:a.gy,h:a.h};
+  }
+  // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
+  function zfIsoXY(u,platz){
+    const f=zfIsoFuss(u,platz), p=zfIsoBild(f.gx,f.gy,f.h);
+    return {x:p[0], y:p[1]-16};
+  }
+  const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
+
+  // ---- Welten als Daten und Asset-Tabelle (Z5) ----------------------------------------------------------------------------------------
+  // WELTEN-NEUTRAL (PM 12.12., Chris: Dark-Fantasy-Sci-Fi; Strecken fuehren z. B. durch Hoelle, Himmel, Raumstation, Untoten-Sumpf):
+  // nichts Irdisches ist fest eingebaut. Eine WELT ist ein Eintrag in ZF_ISO_WELTEN: Name, Deko (Art und Dichte), Hindernisse an
+  // festen Stellen, optional eigene Farben. Fehlen die Farben, gelten die der Kulisse (zfPalette). Die Welt-Id kommt aus der gezogenen
+  // Kulisse (ZF_ISO_WELT_JE_KULISSE) und faellt auf "standard" (neutral) zurueck. Neue Welten sind neue Eintraege, kein neuer Code;
+  // der Welten- und Hindernis-Generator (Branch claude/welten-hindernisse-12-12) liefert Eintraege und Segmentlisten dazu.
+  // Deko-Arten: baum (Palette-Stil), fels, zuschauer; weitere Arten kommen mit den Assets. Hindernis-Eintraege: {art,x,y,r} in Kacheln.
+  const ZF_ISO_WELTEN=Object.freeze({
+    standard:Object.freeze({name:"Neutral (Platzhalter)",deko:Object.freeze({baum:0.07,abstand:3.4,zuschauerStellen:Object.freeze([0.28,0.64])}),
+      hindernisse:Object.freeze([...[0,1,2,3,4].flatMap(q=>[{art:"fels",x:34.6+q*2.1,y:8.45,r:0.55+0.25*(q%2)},{art:"fels",x:35.6+q*2.1,y:13.55,r:0.6}])])})
+  });
+  const ZF_ISO_WELT_JE_KULISSE=Object.freeze({});   // Kulissen-Id -> Welt-Id; leer, bis eigene Welten da sind
+  function zfIsoWeltId(){ const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
+  // Asset-Tabelle: "welt/name" -> {w,h,ax,ay,bild:Image} (Bildgroesse im Raster 48 je Meter, Anker = Fusspunkt). Chris hat 300 Generationen
+  // freigegeben; die Bilder legt ein anderer Auftrag unter public/sprites/kulissen/zeitfahren/<welt>/<name>.png ab und tragen sich hier ein.
+  // Solange ein Eintrag fehlt, zeichnet das Modul den Platzhalter aus Code (kein 404, kein Nachladen zur Laufzeit).
+  // Namen: Kacheln boden, weg, rand, klippe, rampe, bruecke; Requisiten baum1, baum2, busch, fels1, fels2, zuschauer, tor, start, ziel, deko1..deko4.
+  const ZF_ISO_ASSETS=Object.create(null);
+  function zfIsoAssetBild(name){
+    const e=ZF_ISO_ASSETS[zfIsoWeltId()+"/"+name];
+    return e&&e.bild&&e.bild.complete&&e.bild.naturalWidth>0?e:null;
+  }
+  // true, wenn das Asset gezeichnet wurde (ganzzahlig skaliert, nearest neighbour), sonst false -> Platzhalter
+  function zfIsoAssetZeichnen(name,x,y){
+    const e=zfIsoAssetBild(name); if(!e)return false;
+    const k=Math.max(1,Math.round(zfIsoStufe()/48)), im=ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(e.bild,Math.round(x-e.ax*k),Math.round(y-e.ay*k),e.w*k,e.h*k);
+    ctx.imageSmoothingEnabled=im; return true;
+  }
+
+  // ---- Farben ------------------------------------------------------------------------------------------------------------------
+  const zfIsoFarbenSpeicher=new Map();
+  function zfIsoRGB(hex){
+    let h=zfIsoFarbenSpeicher.get(hex); if(h)return h;
+    const m=/^#([0-9a-f]{6})$/i.exec(hex); h=m?[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16)]:[128,128,128];
+    zfIsoFarbenSpeicher.set(hex,h); return h;
+  }
+  function zfIsoTon(hex,f){ const c=zfIsoRGB(hex); return "rgb("+Math.max(0,Math.min(255,Math.round(c[0]*f)))+","+Math.max(0,Math.min(255,Math.round(c[1]*f)))+","+Math.max(0,Math.min(255,Math.round(c[2]*f)))+")"; }
+  function zfIsoPalette(){
+    const p=zfPalette();
+    return {gras:p.gras,narbe:p.narbe,erde:p.erde[0],erdeDunkel:p.erde[1],asphalt:p.asphalt[0],asphaltDunkel:p.asphalt[1],himmel:p.himmel[0],baum:p.baum,fern:p.fern[1]};
+  }
+
+  // ---- Zeichnen: Kachel, Wand, Requisit -------------------------------------------------------------------------------------------
+  function zfIsoWandZeichnen(w,pal,i,j){
+    const WB=w.WB, c=w.c, wr=w.wr, t=j*WB+i, f=zfIsoF;
+    const oben=(q)=>c[t*4+q];
+    // +gx-Kante (rechts vorn): meine Ecken 1 (i+1,j) und 2 (i+1,j+1) gegen Nachbar i+1: Ecken 0 und 3
+    const nachbar=(ni,nj,qa,qb)=>{
+      if(ni>=WB||nj>=w.HB)return [ZF_ISO_UNTEN,ZF_ISO_UNTEN];
+      const u=nj*WB+ni; return [wr[u*4+qa],wr[u*4+qb]];
+    };
+    const seiten=[
+      {a:[i+1,j,oben(1)],b:[i+1,j+1,oben(2)],n:nachbar(i+1,j,0,3),farbe:pal.erdeDunkel,fl:0.92},
+      {a:[i,j+1,oben(3)],b:[i+1,j+1,oben(2)],n:nachbar(i,j+1,0,1),farbe:pal.erde,fl:1.0}
+    ];
+    for(const s of seiten){
+      const na=Math.min(s.a[2],s.n[0]), nb=Math.min(s.b[2],s.n[1]);
+      if(s.a[2]-na<0.01&&s.b[2]-nb<0.01)continue;
+      const p0=zfIsoBild(s.a[0],s.a[1],s.a[2]), p1=zfIsoBild(s.b[0],s.b[1],s.b[2]), p2=zfIsoBild(s.b[0],s.b[1],nb), p3=zfIsoBild(s.a[0],s.a[1],na);
+      ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]); ctx.lineTo(p3[0],p3[1]); ctx.closePath();
+      ctx.fillStyle=zfIsoTon(s.farbe,s.fl*(0.9+0.1*w.ton[t]/3)); ctx.fill();
+      // Grasnarbe oben (0,4 m) und feine Schicht-Linie alle Meter
+      const lip=(h,drop)=>Math.max(h-0.4,drop);
+      const q0=p0, q1=p1, q2=zfIsoBild(s.b[0],s.b[1],lip(s.b[2],nb)), q3=zfIsoBild(s.a[0],s.a[1],lip(s.a[2],na));
+      ctx.beginPath(); ctx.moveTo(q0[0],q0[1]); ctx.lineTo(q1[0],q1[1]); ctx.lineTo(q2[0],q2[1]); ctx.lineTo(q3[0],q3[1]); ctx.closePath();
+      ctx.fillStyle=zfIsoTon(pal.narbe,s.fl*0.9); ctx.fill();
+      ctx.strokeStyle="rgba(12,8,4,.38)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(p3[0],p3[1]); ctx.lineTo(p2[0],p2[1]); ctx.stroke();
+    }
+  }
+  function zfIsoKachelZeichnen(w,pal,i,j,mitWand){
+    const WB=w.WB, t=j*WB+i, c=w.c, typ=w.typ[t], T=zfIsoF.T;
+    const p=[zfIsoBild(i,j,c[t*4]),zfIsoBild(i+1,j,c[t*4+1]),zfIsoBild(i+1,j+1,c[t*4+2]),zfIsoBild(i,j+1,c[t*4+3])];
+    { let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const q of p){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+      if(x1<-T||x0>W+T||y1<-T*0.5||y0>H+T*4)return; }
+    if(typ===3){
+      // Bruecke: Grund (Schluchtboden) und darueber der Deckel mit Dicke
+      const g=[zfIsoBild(i,j,w.wr[t*4]),zfIsoBild(i+1,j,w.wr[t*4+1]),zfIsoBild(i+1,j+1,w.wr[t*4+2]),zfIsoBild(i,j+1,w.wr[t*4+3])];
+      ctx.beginPath(); g.forEach((q,m)=>m?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fillStyle=zfIsoTon(pal.erdeDunkel,0.8); ctx.fill();
+    }
+    ctx.beginPath(); p.forEach((q,m)=>m?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath();
+    const v=0.94+0.12*w.ton[t]/3;
+    let farbe;
+    if(typ===3)farbe=zfIsoTon("#8a6a44",v);
+    else if(typ===2)farbe=zfIsoTon(pal.asphalt,v);
+    else if(typ===1)farbe=zfIsoTon(pal.narbe,v);
+    else farbe=zfIsoTon(pal.gras,v*(1+Math.max(0,c[t*4])*0.018));
+    ctx.fillStyle=farbe; ctx.fill();
+    const z=w.zone[t];
+    if(z){ ctx.fillStyle=z===1?"rgba(210,120,60,.20)":z===2?"rgba(90,160,235,.20)":"rgba(240,215,90,.14)"; ctx.fill(); }
+    if(typ===3){ ctx.strokeStyle="rgba(40,26,12,.55)"; ctx.lineWidth=1; ctx.beginPath(); const m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],o=[(p[3][0]+p[2][0])/2,(p[3][1]+p[2][1])/2]; ctx.moveTo(m[0],m[1]); ctx.lineTo(o[0],o[1]); ctx.stroke(); }
+    else if(typ===2){
+      // Randlinien: weiss an den beiden Wegraendern, quer zur Laufrichtung des Weges nur angedeutet durch eine feine Fuge
+      ctx.strokeStyle="rgba(0,0,0,.10)"; ctx.lineWidth=1; ctx.stroke();
+    }
+    if(mitWand)zfIsoWandZeichnen(w,pal,i,j);
+  }
+  function zfIsoRequisitZeichnen(w,pal,s){
+    const f=zfIsoF, T=f.T, p=zfIsoBild(s.gx,s.gy,s.h);
+    if(p[0]<-T*3||p[0]>W+T*3||p[1]<-T*6||p[1]>H+T*3)return;
+    const assetName=s.k==="baum"?(kernHash(Math.floor(s.gx*7),Math.floor(s.gy*7),5)>0.5?"baum1":"baum2"):s.k==="fels"?"fels1":s.k==="zuschauer"?"zuschauer":s.k;
+    if(zfIsoAssetZeichnen(assetName,p[0],p[1]))return;
+    ctx.save();
+    const schatten=(rx,ry,a)=>{ ctx.fillStyle="rgba(0,0,0,"+(a||0.28)+")"; ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,6.283); ctx.fill(); };
+    if(s.k==="baum"){
+      const r=s.r*T*0.5, st=pal.baum.stil;
+      schatten(r*1.1,r*0.5);
+      ctx.fillStyle=pal.baum.stamm; ctx.fillRect(Math.round(p[0]-T*0.05),Math.round(p[1]-r*1.0),Math.max(2,Math.round(T*0.1)),Math.round(r*1.0));
+      if(st==="nadel"||st==="zypresse"){
+        for(let q=0;q<3;q++){ ctx.fillStyle=q%2?pal.baum.a:pal.baum.b; const bb=r*(1.15-q*0.28), yy=p[1]-r*(0.7+q*0.75);
+          ctx.beginPath(); ctx.moveTo(p[0],yy-r*0.95); ctx.lineTo(p[0]+bb,yy); ctx.lineTo(p[0]-bb,yy); ctx.closePath(); ctx.fill(); }
+      }else if(st==="palme"){
+        ctx.fillStyle=pal.baum.b; for(let q=0;q<5;q++){ const a=q*1.257-1.57; ctx.beginPath(); ctx.ellipse(p[0]+Math.cos(a)*r*0.7,p[1]-r*1.9+Math.sin(a)*r*0.35,r*0.75,r*0.22,Math.cos(a)*0.6,0,6.283); ctx.fill(); }
+      }else if(st==="kaktus"){
+        ctx.fillStyle=pal.baum.b; ctx.fillRect(Math.round(p[0]-r*0.22),Math.round(p[1]-r*2.1),Math.round(r*0.44),Math.round(r*2.1));
+        ctx.fillRect(Math.round(p[0]-r*0.8),Math.round(p[1]-r*1.5),Math.round(r*0.6),Math.round(r*0.3)); ctx.fillRect(Math.round(p[0]-r*0.8),Math.round(p[1]-r*1.9),Math.round(r*0.25),Math.round(r*0.6));
+      }else{
+        ctx.fillStyle=pal.baum.a; ctx.beginPath(); ctx.ellipse(p[0],p[1]-r*1.8,r*1.0,r*0.95,0,0,6.283); ctx.fill();
+        ctx.fillStyle=pal.baum.b; ctx.beginPath(); ctx.ellipse(p[0]-r*0.25,p[1]-r*2.0,r*0.62,r*0.6,0,0,6.283); ctx.fill();
+      }
+    }else if(s.k==="fels"){
+      const r=s.r*T*0.62;
+      schatten(r*1.2,r*0.55);
+      ctx.fillStyle=zfIsoTon(pal.erde,0.8); ctx.beginPath(); ctx.moveTo(p[0]-r,p[1]); ctx.lineTo(p[0]-r*0.75,p[1]-r*1.1); ctx.lineTo(p[0]-r*0.1,p[1]-r*1.5); ctx.lineTo(p[0]+r*0.7,p[1]-r*0.95); ctx.lineTo(p[0]+r,p[1]); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=zfIsoTon(pal.erdeDunkel,1.1); ctx.beginPath(); ctx.moveTo(p[0]+r*0.1,p[1]); ctx.lineTo(p[0]-r*0.1,p[1]-r*1.5); ctx.lineTo(p[0]+r*0.7,p[1]-r*0.95); ctx.lineTo(p[0]+r,p[1]); ctx.closePath(); ctx.fill();
+    }else if(s.k==="zuschauer"){
+      const cs=["#d9534f","#4aa3df","#e8c547"], hoch=T*0.34;
+      ctx.fillStyle=cs[s.farbe]; ctx.fillRect(Math.round(p[0]-T*0.07),Math.round(p[1]-hoch),Math.max(2,Math.round(T*0.14)),Math.round(hoch*0.7));
+      ctx.fillStyle="#f0c8a0"; ctx.beginPath(); ctx.arc(p[0],p[1]-hoch-T*0.05,T*0.07,0,6.283); ctx.fill();
+      const wink=Math.sin(jetztMs()/160+s.m*1.7+s.gx)>0.2; if(wink){ ctx.fillStyle=cs[s.farbe]; ctx.fillRect(Math.round(p[0]+T*0.06),Math.round(p[1]-hoch-T*0.12),2,Math.round(T*0.16)); }
+    }else if(s.k==="gelaender"){
+      ctx.strokeStyle="#6b4a2a"; ctx.lineWidth=Math.max(2,T*0.05);
+      ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(p[0],p[1]-T*0.34); ctx.stroke();
+      const q=zfIsoBild(s.gx+s.tx,s.gy+s.ty,s.h);
+      ctx.strokeStyle="#9a7448"; ctx.lineWidth=Math.max(1.5,T*0.04); ctx.beginPath(); ctx.moveTo(p[0],p[1]-T*0.3); ctx.lineTo(q[0],q[1]-T*0.3); ctx.stroke();
+    }else if(s.k==="tor"||s.k==="start"||s.k==="ziel"){
+      const nx=-s.ty, ny=s.tx, b=1.9;
+      const a0=zfIsoBild(s.gx+nx*b,s.gy+ny*b,s.h), a1=zfIsoBild(s.gx-nx*b,s.gy-ny*b,s.h), hh=T*(s.k==="tor"?0.95:1.25);
+      ctx.strokeStyle=s.k==="ziel"?"#f4f4f4":"#2b2b33"; ctx.lineWidth=Math.max(2,T*0.1);
+      ctx.beginPath(); ctx.moveTo(a0[0],a0[1]); ctx.lineTo(a0[0],a0[1]-hh); ctx.moveTo(a1[0],a1[1]); ctx.lineTo(a1[0],a1[1]-hh); ctx.stroke();
+      if(s.k==="ziel"){
+        const n=8; for(let q=0;q<n;q++){ const x0=a0[0]+(a1[0]-a0[0])*q/n, x1=a0[0]+(a1[0]-a0[0])*(q+1)/n, y0=a0[1]+(a1[1]-a0[1])*q/n-hh, y1=a0[1]+(a1[1]-a0[1])*(q+1)/n-hh;
+          ctx.fillStyle=q%2?"#111":"#f4f4f4"; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x1,y1+T*0.22); ctx.lineTo(x0,y0+T*0.22); ctx.closePath(); ctx.fill(); }
+        ctx.font="800 "+Math.max(9,Math.round(T*0.2))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineWidth=3;
+        ctx.strokeText("ZIEL",(a0[0]+a1[0])/2,(a0[1]+a1[1])/2-hh-T*0.12); ctx.fillText("ZIEL",(a0[0]+a1[0])/2,(a0[1]+a1[1])/2-hh-T*0.12);
+      }else{
+        const mx=(a0[0]+a1[0])/2, my=(a0[1]+a1[1])/2-hh;
+        ctx.fillStyle=s.k==="tor"?"#f2d75a":"#d9534f"; ctx.fillRect(Math.round(Math.min(a0[0],a1[0])),Math.round(Math.min(a0[1],a1[1])-hh-T*0.06),Math.round(Math.abs(a1[0]-a0[0])),Math.round(T*0.26));
+        ctx.font="800 "+Math.max(8,Math.round(T*0.18))+"px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#14161c";
+        ctx.fillText(s.k==="tor"?s.text:"START",mx,Math.min(a0[1],a1[1])-hh+T*0.12);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Szene einflechten: alles mit Schluessel <= key, das noch nicht gezeichnet ist (die Laeufer laufen aufsteigend nach gx+gy)
+  function zfIsoSzeneBis(key){
+    const f=zfIsoF; if(!f)return;
+    const w=f.welt, pal=f.pal, s=w.szene;
+    while(f.zeiger<s.length&&s[f.zeiger].key<=key){
+      const e=s[f.zeiger++];
+      if(e.k==="t")zfIsoKachelZeichnen(w,pal,e.i,e.j,true); else zfIsoRequisitZeichnen(w,pal,e);
+    }
+  }
+  const zfIsoSchluessel=(u,platz)=>{ const f=zfIsoFuss(u,platz); return f.gx+f.gy; };
+
+  // Der Boden einmal: Himmel, Sockel, alle Kacheln (nur sichtbare), danach beginnt die Szene
+  function zfIsoBoden(){
+    const w=zfIsoWelt(), pal=zfIsoPalette();
+    zfIsoKameraEinrichten();
+    zfIsoF=Object.assign(zfIsoRahmen(),{welt:w,pal,zeiger:0});
+    const T=zfIsoF.T;
+    ctx.save();
+    const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,zfPalette().himmel[0]); g.addColorStop(1,zfPalette().himmel[1]);
+    ctx.fillStyle=zfIsoTon("#101820",1); ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=0.5; ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
+    // Kacheln hinten nach vorn (Diagonalen), nur was im Bild liegt
+    const WB=w.WB, HB=w.HB;
+    for(let s=0;s<=WB+HB-2;s++){
+      for(let i=Math.max(0,s-HB+1);i<=Math.min(WB-1,s);i++){
+        const j=s-i, t=j*WB+i;
+        const m=zfIsoBild(i+0.5,j+0.5,w.c[t*4]);
+        if(m[0]<-T*1.5||m[0]>W+T*1.5||m[1]<-T*3.5||m[1]>H+T*4.5)continue;
+        zfIsoKachelZeichnen(w,pal,i,j,true);
+      }
+    }
+    ctx.restore();
+    zfIsoSicht=[]; zfIsoMarken=[];
+  }
+  // Die Reste der Szene (alles hinter dem letzten Laeufer) nach der Laeuferschleife
+  function zfIsoSzeneRest(){ if(zfIsoF){ zfIsoSzeneBis(1e9); zfIsoMarkenZeichnen(); } }
+
+  // ---- Z2: Regie-Kamera -----------------------------------------------------------------------------------------------------
+  function zfIsoLaeuferZiel(u){
+    const platz=rennFertig.indexOf(u), f=zfIsoFuss(u,platz);
+    return zfIsoZiel(f.gx,f.gy,f.h);
+  }
+  // Ein Kamera-Schritt (dt in Sim-Sekunden, ohne Zeitdehnung gedacht: Fahrt je Wandsekunde mit zeitFaktor)
+  function zfIsoKameraEinrichten(){
+    if(!zfIsoK.welt){ zfIsoK.welt=true; zfIsoWelt(); }
+  }
+  function zfIsoKameraUpdate(dt){
+    const k=zfIsoK;
+    const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
+    const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
+    const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
+    let zx, zy;
+    // Totale: vor dem ersten Start und wenn alle im Ziel sind
+    const total=rennT<2.5||(!aktiv.length&&!wartend);
+    if(total&&!k.frei){
+      const w=zfIsoWelt(), m=zfIsoZiel(ZF_ISO_WB/2,ZF_ISO_HB/2,1);
+      zx=m[0]; zy=m[1];
+      if(k.stufe!=="weit"){ k.stufe="weit"; k.stufeSeit=rennT; }
+      k.einstellung="Totale"; k.grund=aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
+      k.id=fok?fok.id:null; k.ansage="";
+    }else if(k.frei){
+      zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
+    }else if(fok){
+      const ziel=zfIsoLaeuferZiel(fok);
+      if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
+      if(fok.id!==k.id){
+        const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
+        const weit=Math.hypot(ziel[0]-k.x,ziel[1]-k.y)>10;     // mehr als etwa 20 m im Bild: ein Schnitt, keine Fahrt
+        const grund=(altU&&altU.fertig!=null)?"Schnitt: "+fok.n+" ist jetzt auf der Strecke, der Vorgänger im Ziel":"Schnitt: "+fok.n+" liegt knapp am Hot Seat";
+        if(!weit){ k.id=fok.id; k.cutBis=null; k.einstellung="Verfolgerfahrt"; k.grund="Fahrt zu "+fok.n; }
+        else if(!bahnFokusAuto){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Freie Kamera"; k.grund="Klick auf "+fok.n; }
+        else if(k.cutBis==null){
+          if(rennT-k.cutSeit>=3){ k.cutBis=rennT+1.0; k.cutId=fok.id; k.ansage="in 1,0 s: "+grund; k.grund=grund; }
+          else { k.id=fok.id; k.einstellung="Verfolgerfahrt"; k.grund="Fahrt zu "+fok.n+" (zwischen zwei Schnitten mindestens 3 s)"; }
+        }else{
+          k.cutId=fok.id;
+          if(rennT>=k.cutBis){ k.id=k.cutId; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }
+          else k.ansage="in "+Math.max(0,k.cutBis-rennT).toFixed(1).replace(".",",")+" s: "+grund;
+        }
+      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
+      const ak=LAEUFER.find(o=>o.id===k.id)||fok, z2=zfIsoLaeuferZiel(ak);
+      // ein Stueck vor dem Laeufer, damit der Weg voraus im Bild liegt
+      const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
+      const lauf=ak.fertig==null&&(ak.startT||0)<=rennT;
+      zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
+      // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
+      let wunsch="mittel", grundZ="";
+      if(lauf){
+        const w=zfIsoWelt(); let nahe=null, nd=1e9;
+        for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
+        if(nahe&&nd<=7){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
+      }
+      if(wunsch!==k.stufe&&rennT-k.stufeSeit>=2){ k.stufe=wunsch; k.stufeSeit=rennT; }
+      if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
+      else if(k.einstellung==="Nahaufnahme"&&k.stufe!=="nah"){ k.einstellung="Verfolgerfahrt"; }
+      if(k.einstellung==="Nahaufnahme"&&k.stufe==="nah")k.grund=grundZ||k.grund;
+    }else return;
+    const t=Math.min(1,dt*(total?1.5:4));
+    if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
+    k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
+    // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
+    if(!k.frei&&fok){
+      const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
+      const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
+      if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
+      if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
+      if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
+      if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
+    }
+  }
+
+  // ---- Klicks: Laeufer im Bild, Mini-Karte, ins Leere -------------------------------------------------------------------------------
+  function zfIsoVerdrahten(){
+    if(zfIsoVerdrahtet||typeof cv==="undefined"||!cv)return;
+    zfIsoVerdrahtet=true;
+    cv.addEventListener("click",ev=>{
+      if(!zfIso())return;
+      const r=cv.getBoundingClientRect(); if(!r.width||!r.height)return;
+      const mx=(ev.clientX-r.left)*(W/r.width), my=(ev.clientY-r.top)*(H/r.height);
+      const kh=zfIsoKarteHit;
+      if(kh&&mx>=kh.x&&mx<=kh.x+kh.b&&my>=kh.y&&my<=kh.y+kh.h){
+        let best=null, bd=64;
+        for(const q of kh.punkte){ const d=Math.hypot(mx-q.x,my-q.y); if(d<bd){ bd=d; best=q; } }
+        if(best&&bd<=8){ zeitfahrenFokusWaehlen(best.id); zfIsoK.frei=null; return; }
+        const px=(mx-kh.ox)/kh.T, py=(my-kh.oy)/kh.T, a=KERN_ANSICHTEN.raute;
+        // zurueck ueber die Bodenebene (Hoehe 0): px = a*gx + c*gy, py = b*gx + d*gy
+        const det=a.a*a.d-a.c*a.b, gx=(px*a.d-py*a.c)/det, gy=(py*a.a-px*a.b)/det;
+        const z=zfIsoZiel(Math.max(0,Math.min(ZF_ISO_WB,gx)),Math.max(0,Math.min(ZF_ISO_HB,gy)),zfIsoHoeheAn(gx,gy));
+        zfIsoK.frei={x:z[0],y:z[1],grund:"Klick auf die Karte"}; bahnFokusAuto=false; ttPanelSig=""; renderZeitfahrenPanel();
+        return;
+      }
+      let best=null, bd=1e9;
+      for(const q of zfIsoSicht){ const dx=mx-q.x, dy=my-(q.y-22); if(Math.abs(dx)<=Math.max(12,q.b)&&dy>=-34&&dy<=34){ const d=dx*dx+dy*dy; if(d<bd){ bd=d; best=q; } } }
+      if(best){ zfIsoK.frei=null; zeitfahrenFokusWaehlen(best.id); return; }
+      if(!bahnFokusAuto||zfIsoK.frei){ zfIsoK.frei=null; bahnFokusAuto=true; ttPanelSig=""; renderZeitfahrenPanel(); }
+    });
+  }
+  function zfIsoHoeheAn(gx,gy){
+    const w=zfIsoWelt(), i=Math.max(0,Math.min(w.WB-1,Math.floor(gx))), j=Math.max(0,Math.min(w.HB-1,Math.floor(gy))), t=j*w.WB+i;
+    return (w.c[t*4]+w.c[t*4+1]+w.c[t*4+2]+w.c[t*4+3])/4;
+  }
+
+  // ---- Z3: Mini-Karte, Regie-Feld, Einblendung (nach allem anderen gezeichnet) --------------------------------------------------------
+  let zfIsoKarteBild=null;                    // {schluessel, cv}
+  function zfIsoKarteZeichnen(){
+    const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, MT=3.0;
+    const bx=-ZF_ISO_HB*0.5, by0=-1.6, bb=(ZF_ISO_WB+ZF_ISO_HB)*0.5*MT, bh=((ZF_ISO_WB+ZF_ISO_HB)*0.25+2.4)*MT;
+    const X=14, Y=H-52-bh-8, ox=X-bx*MT, oy=Y-by0*MT;
+    zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
+    const pal=zfIsoF?zfIsoF.pal:zfIsoPalette();
+    ctx.save();
+    ctx.fillStyle="rgba(8,10,14,.74)"; zfRundRechteck(X-6,Y-6,bb+12,bh+12,6); ctx.fill();
+    ctx.strokeStyle="rgba(240,235,220,.28)"; ctx.lineWidth=1; ctx.stroke();
+    const s=pal.gras+"|"+Math.round(bb);
+    if(!zfIsoKarteBild||zfIsoKarteBild.schluessel!==s||zfIsoKarteBild.w!==w){
+      const oc=document.createElement("canvas"); oc.width=Math.ceil(bb)+2; oc.height=Math.ceil(bh)+2; const c2=oc.getContext("2d");
+      const P=(gx,gy,h)=>[(a.a*gx+a.c*gy-bx)*MT+1,(a.b*gx+a.d*gy-0.5*h-by0)*MT+1];
+      for(let sdi=0;sdi<=w.WB+w.HB-2;sdi++)for(let i=Math.max(0,sdi-w.HB+1);i<=Math.min(w.WB-1,sdi);i++){
+        const j=sdi-i, t=j*w.WB+i, h=(w.c[t*4]+w.c[t*4+1]+w.c[t*4+2]+w.c[t*4+3])/4;
+        const q=[P(i,j,w.c[t*4]),P(i+1,j,w.c[t*4+1]),P(i+1,j+1,w.c[t*4+2]),P(i,j+1,w.c[t*4+3])];
+        c2.beginPath(); q.forEach((p,m)=>m?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1])); c2.closePath();
+        const ty=w.typ[t];
+        c2.fillStyle=ty===3?"#8a6a44":ty===2?zfIsoTon(pal.asphalt,1.25):h<-0.5?zfIsoTon(pal.erdeDunkel,0.9):zfIsoTon(pal.gras,0.78+0.075*Math.max(0,h));
+        c2.fill();
+      }
+      zfIsoKarteBild={schluessel:s,cv:oc,w};
+    }
+    ctx.drawImage(zfIsoKarteBild.cv,X-1,Y-1);
+    const Pm=(gx,gy,h)=>[ox+(a.a*gx+a.c*gy)*MT,oy+(a.b*gx+a.d*gy-0.5*h)*MT];
+    // Bildausschnitt der Kamera
+    const f=zfIsoF||zfIsoRahmen();
+    const vw=W/f.T, vh=H/f.T, cx0=f.cx-0.46*vw, cy0=f.cy-0.56*vh;
+    ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.2;
+    ctx.save(); ctx.beginPath(); ctx.rect(X-6,Y-6,bb+12,bh+12); ctx.clip();
+    ctx.strokeRect(Math.round(ox+cx0*MT)+0.5,Math.round(oy+cy0*MT)+0.5,Math.round(vw*MT),Math.round(vh*MT));
+    ctx.restore();
+    // Laeufer (nur unterwegs, Wartende und Eingelaufene als kleine Punkte am Start bzw. Ziel nicht)
+    const hs=bahnHotSeat();
+    for(const u of [...LAEUFER].sort((p,q)=>(p.id===bahnFokus)-(q.id===bahnFokus))){
+      const fertig=u.fertig!=null, wartet=!fertig&&(u.startT||0)>rennT;
+      if(wartet||fertig)continue;
+      const fz=zfIsoFuss(u,-1), p=Pm(fz.gx,fz.gy,fz.h), fokus=u.id===bahnFokus;
+      ctx.beginPath(); ctx.arc(p[0],p[1],fokus?4.4:2.8,0,6.283); ctx.fillStyle=bahnSeitenFarbe(u.seite); ctx.fill();
+      ctx.strokeStyle=fokus?"#fff":"rgba(8,10,14,.9)"; ctx.lineWidth=fokus?1.6:1; ctx.stroke();
+      zfIsoKarteHit.punkte.push({id:u.id,x:p[0],y:p[1]});
+    }
+    // Start und Ziel
+    const s0=Pm(...(()=>{ const q=w.wp(0,0); return [q.gx,q.gy,q.h]; })()), s1=Pm(...(()=>{ const q=w.wp(1,0); return [q.gx,q.gy,q.h]; })());
+    ctx.font="800 8px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle="#f2f4f8";
+    ctx.fillText("S",s0[0],s0[1]-4); ctx.fillText("Z",s1[0],s1[1]-4);
+    ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.fillText("KARTE",X,Y+bh+4);
+    ctx.restore();
+  }
+  // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
+  // ueber der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
+  function zfIsoRegieFeld(){
+    const k=zfIsoK, kh=zfIsoKarteHit;
+    const zeilen=[[k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 10px "]];
+    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 9.5px "]); else zeilen.push([k.grund||"","#e8ecf4","600 9.5px "]);
+    ctx.save(); ctx.textAlign="left";
+    const w=212, h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
+    ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
+    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
+    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-14)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+8,y+15+q*13); });
+    ctx.restore();
+  }
+  function zfIsoKopf(){
+    let nxt=null, rest=0, imZiel=0;
+    for(const u of LAEUFER){
+      if(u.fertig!=null){ imZiel++; continue; }
+      if((u.startT||0)>rennT){ rest++; if(!nxt||(u.startT||0)<(nxt.startT||0))nxt=u; }
+    }
+    const hs=bahnHotSeat(), zeilen=[];
+    if(nxt)zeilen.push([["NÄCHSTER ","#97a1b3"],[nxt.n.length>12?nxt.n.slice(0,11)+"…":nxt.n,bahnSeitenFarbe(nxt.seite)],["  "+bahnZeitText(bahnSpanneAnzeige(Math.max(0,(nxt.startT||0)-rennT))),"#ff8a7a"]]);
+    if(hs)zeilen.push([["HOT SEAT ","#f2d75a"],[hs.u.n.length>12?hs.u.n.slice(0,11)+"…":hs.u.n,bahnSeitenFarbe(hs.u.seite)],["  "+fmtZielzeit(hs.zeit),"#f2f4f8"]]);
+    if(imZiel>0)zeilen.push([["✓ "+imZiel+"/"+LAEUFER.length+" im Ziel","#7fe0a0"]]);
+    ctx.save(); ctx.textAlign="left"; ctx.font="800 10px "+ZF_SCHRIFT;
+    zeilen.forEach((z,q)=>{
+      let w=14; for(const t of z)w+=ctx.measureText(t[0]).width;
+      const x=W-14-w, y=H-52-(zeilen.length-q)*19;
+      ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,16,5); ctx.fill();
+      let tx=x+7; for(const t of z){ ctx.fillStyle=t[1]; ctx.fillText(t[0],tx,y+12); tx+=ctx.measureText(t[0]).width; }
+    });
+    ctx.restore();
+  }
+  // Ring in Teamfarbe am Boden und drei Buchstaben darunter (kernKuerzel, B1); der Fokus mit weissem Ring. Eingelaufene nur den Ring.
+  function zfIsoBodenmarke(u,x,y,fertig){
+    const T=zfIsoStufe(), rx=T*0.3, ry=rx*0.5, fy=y+16, fokus=u.id===bahnFokus;
+    ctx.save();
+    ctx.strokeStyle=fokus?"#ffffff":bahnSeitenFarbe(u.seite); ctx.lineWidth=fokus?2.4:1.6; ctx.globalAlpha=fertig?0.55:0.95;
+    ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,6.283); ctx.stroke();
+    if(fokus){ ctx.strokeStyle=bahnSeitenFarbe(u.seite); ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(x,fy,rx+3,ry+1.5,0,0,6.283); ctx.stroke(); }
+    ctx.restore();
+    // das Kuerzel kommt erst nach der Szene (zfIsoSzeneRest): Kacheln davor wuerden es sonst uebermalen
+    if(!fertig)zfIsoMarken.push({x,y:fy+ry+Math.max(9,T*0.17)+5,t:kernKuerzel(u),farbe:fokus?"#ffffff":bahnSeitenFarbe(u.seite),px:Math.max(8,Math.round(T*0.17))});
+  }
+  function zfIsoMarkenZeichnen(){
+    ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
+    for(const m of zfIsoMarken){ ctx.font="800 "+m.px+"px "+ZF_SCHRIFT; ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y); }
+    ctx.restore(); zfIsoMarken=[];
+  }
+  function zfIsoUeberlagerung(){
+    zfIsoVerdrahten();
+    zfIsoKarteZeichnen();
+    zfIsoRegieFeld();
+  }
+  // Laeufer-Rahmen fuer Klicks (aus der Laeuferschleife in zeichneSpurt aufgerufen)
+  function zfIsoLaeuferMerken(u,x,y,sk){ zfIsoSicht.push({id:u.id,x,y:y+16,b:12*sk,groesse:u.groesse}); }
+  // Neues Rennen: Kamera und Merker zuruecksetzen (aufgerufen aus bauSpurt, 63-02). Nur Anzeige.
+  function zfIsoReset(){
+    Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
+    zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+  }
   // ================== CLIMBING: EINE ECHTE WAND STATT EINER GERAUTEN BAHN (bodenWand, =======
   // ================== Climbing-Neubau PR 1, 24.09., ersetzt bodenClimbing() vom 17.09.) =====
   // Chris, 22.09., woertlich: "climbing ist total falsch geworden, das ist ja n hindernislauf
@@ -59132,6 +60073,8 @@
     // Dokuments — das Oval ist genau darauf ausgelegt), es gibt nichts zu
     // schwenken oder heranzuzoomen. `ovalPunkt()` liest `cam` ohnehin nie.
     if(istOval())return;
+    // ZEITFAHREN IN DER ISO-WELT (61-09): eigene Regie-Kamera, die alte Folgekamera bleibt fuer die Seitenansicht.
+    if(BA().zeitfahren&&zfIso()){ zfIsoKameraUpdate(dt); return; }
     // ================== WAND: HEADROOM STATT HARTEM SCHNITT (Broadcast-Optik Phase 5,
     // Climbing-Audit-Fund 28.09., Klasse A) ==================
     // Der Opus-Audit verglich Climbing direkt mit dem Nachbarn Breaking und fand die
@@ -59710,7 +60653,7 @@
     staffelBeinDuellGemeldet=new Set();
     spurtStationBest=[]; spurtFotofinishGezeigt=false;
     spurtStationStats=(BA().hindernisse||[]).map(()=>({sauber:0,durch:0,sturz:0}));
-    cam={zoom:1,cx:0.5}; bahnWahl=null; bahnFokus=null; bahnFokusAuto=true; ttPanelSig="";
+    cam={zoom:1,cx:0.5}; bahnWahl=null; bahnFokus=null; bahnFokusAuto=true; ttPanelSig=""; zfIsoReset();
     // Route: Kameramitte auf den Start setzen und die Bogenlaengen-Tabelle verwerfen —
     // letzteres, damit ein spaeterer Ausbau (eine Wegpunkt-Liste JE KURS, Plan 4.3 C)
     // beim Kurswechsel nicht auf der alten Kurve zeichnet.
@@ -64789,11 +65732,18 @@
     // wird; mit false/true wird sie fuer QA-Vergleiche (alte Draufsicht gegen neue Seitenansicht) aus-/
     // eingeschaltet. Reine Anzeige.
     zfSeite:(an)=>{ if(an!==undefined)zfSeiteErlaubt=!!an; return zfSeite(); },
+    // ZEITFAHREN ISO (61-09, 12.12.): "seite" schaltet auf die bisherige Seitenansicht zurueck, "iso" (oder null) auf die Iso-Welt; ohne Argument nur die Abfrage.
+    zfAnsicht:(v)=>{ if(v!==undefined)zfAnsichtQa=(v==="seite")?"seite":null; return zfIso()?"iso":(zfSeite()?"seite":"keine"); },
+    // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
+    zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei,
+      kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+    // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
+    zfIsoWelt:()=>{ const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
     zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
       punkte:zfBandPunkte.map(k=>({...k})),
-      laeufer:LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,pos:u.pos,startT:u.startT||0,fertig:u.fertig,leer:!!u.leer,
+      laeufer:LAEUFER.map(u=>({id:u.id,n:u.n,groesse:u.groesse,seite:u.seite,pos:u.pos,startT:u.startT||0,fertig:u.fertig,leer:!!u.leer,
         reserve:u.reserve,reserveMax:u.reserveMax,trend:zfPusteTrend(u),gefangen:u.gefangen||0,v:u.v}))}),
     // TIME-TRIAL J2 AMPEL-SONDE (04.10.): faehrt n Rennen je Paarung stumm und spielt danach
     // die Ampel-Logik aus updateHudBahn() in ECHTER Zeitreihenfolge nach (Messpunkt-Ereignis
@@ -66267,14 +67217,15 @@
     // geraden Bahn gibt es nichts zu staffeln (jede Spur hat ihre eigene Zeile), dort
     // bleibt die Reihenfolge unveraendert.
     const zfSeiteAn=zfSeite();      // Zeitfahren-Seitenansicht (Task #155): eine Strasse, Tiefenstaffelung wie auf der Route
+    const zfIsoAn=zfSeiteAn&&zfIso(); // Zeitfahren in der Iso-Welt (61-09): Reihenfolge nach Bodentiefe, Szene eingeflochten
     // Seitenansicht: der Fokus-Laeufer (dem die Kamera folgt) wird ZULETZT gezeichnet, steht also nie hinter einem
     // Nebenmann (Rework 16.11.); unter den uebrigen bleibt die Tiefenstaffelung nach y.
-    const reihe=(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
+    const reihe=zfIsoAn?[...LAEUFER].sort((a,b)=>zfIsoSchluessel(a,rennFertig.indexOf(a))-zfIsoSchluessel(b,rennFertig.indexOf(b))||(a.id||0)-(b.id||0)):(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
     // Die Figur waechst mit der Kamera, damit sie auf einer bei 3,4x 190 px breiten Route
     // nicht als 32-px-Sprite verloren geht. Bei Zoom 1 ist sie so gross wie bisher.
     // Name, Plan und Sterne bleiben im Bildschirmraum, skalieren also NICHT mit.
     // Seitenansicht: die Figur waechst ein wenig mit dem Zoom der Folgekamera (Rework 16.11., bei Zoom 2,3 um 1/5).
-    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?Math.min(1.2,0.95+0.11*cam.zoom):1));
+    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?(zfIsoAn?zfIsoFigur():Math.min(1.2,0.95+0.11*cam.zoom)):1));
     // ETIKETTEN-KOLLISIONSVERMEIDUNG (Broadcast-Audit Runde 2, Punkt 14, 30.09.): dasselbe
     // Muster wie Phase 5 im Kampf (draw()s labelPositionen/labelVersatz, s. dortiger
     // Kommentar) -- hier fuer die Bahn uebernommen, wo es bislang GAR KEINE Kollisions-
@@ -66321,6 +67272,9 @@
     zfEtik=[];
     // Vorgemerkte Etikettentexte (s. `ctx.fillText=bahnTextMerkF` in der Laeuferschleife unten).
     const bahnSpaeteTexte=[], bahnTextOrigF=ctx.fillText, bahnTextOrigS=ctx.strokeText;
+    // <hash-aus> O44 (13.12.): Besitzer-Marken fuer die Etiketten-Entzerrung (reine Anzeige, kein rr(), nichts am Laeuferobjekt).
+    const bahnTextBesitzer=[];
+    // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
     // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
@@ -66346,17 +67300,22 @@
     // zwischen Vormerken und Zeichnen darf deshalb kein translate/Schatten um die Etiketten gelegt werden.
     try{
     for(const u of reihe){
+      // <hash-aus> O44: ab hier gehoeren die vorgemerkten Etikettentexte diesem Laeufer.
+      bahnTextBesitzer.push({von:bahnSpaeteTexte.length,u});
+      // </hash-aus>
       const platz=rennFertig.indexOf(u);
+      if(zfIsoAn)zfIsoSzeneBis(zfIsoSchluessel(u,platz));   // alles, was hinter ihm liegt und ihn nicht verdecken darf, ist jetzt gemalt
       let {x,y}=laeuferXY(u);
+      if(zfIsoAn&&u.fertig==null)zfIsoLaeuferMerken(u,x,y,sk0);   // fuer Klicks auf Laeufer im Bild
       // WARTENDE AM START (Seitenansicht, Task #155): zwoelf Namen auf einem Podest waren der "Textsalat".
       // Nur der naechste Starter traegt Etiketten (und von den Eingelaufenen nur die letzten drei plus der Hot Seat), die uebrigen sind schlichte Figuren (die
       // Rampenuhr nennt den Naechsten ohnehin). `zfWk` -1 = steht nicht auf der Rampe.
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
       if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
-      const zfFremd=zfSeiteAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
-      const zfBlase=zfFokusU&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
-      const zfLabelAus=!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
+      const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
+      const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
+      const zfLabelAus=zfIsoAn||!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
       let bahnLabelVersatz=0;
       if(!zfLabelAus)for(const p of bahnLabelPositionen){
         if(Math.abs(x-p.x)<BAHN_LABEL_KLUSTER_DX&&Math.abs(y-p.y)<BAHN_LABEL_KLUSTER_DY)bahnLabelVersatz++;
@@ -66379,7 +67338,7 @@
       // `rennFertig`/`laeuferXY()`/`bahnRangliste()` bleiben unberuehrt, `platz` (seine
       // Reihenfolge in der Warteschlange) zaehlt normal weiter mit.
       const hotSeat=BA().startAbstand&&u.fertig!=null&&u.id===bahnHotSeatId;
-      if(hotSeat){
+      if(hotSeat&&!zfIsoAn){
         y-=34;
         ctx.fillStyle="rgba(40,30,10,.55)"; ctx.fillRect(x-16,y+38,32,6);
         ctx.fillStyle="rgba(120,90,30,.8)"; ctx.fillRect(x-11,y+32,22,8);
@@ -66542,7 +67501,10 @@
         down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
-        hp:1,max:1};
+        hp:1,max:1,
+        // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die
+        // Figurenzeichnung durch (groesseFaktor, 10-01: 0,8 bis 1,3, nicht ganzzahlig); jede andere Bahn-Zeichnung bleibt wie vorher (undefined = 1,0).
+        groesse:zfIsoAn?u.groesse:undefined};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
       // `u.vizNeigung`, das ausschliesslich stepZeitfahren schreibt -- fuer jede andere Bahn
       // ist es undefined und `zfTilt`/`zfHaltung` bleiben bei ihrem Neutralwert (0/1), diese
@@ -66585,8 +67547,9 @@
       // Drehpunkt Fuss) und beugt sich, je erschoepfter sie ist (`u.vizErschoepft` 0..1, weich aus der
       // Puste -- liest nur). Beides 0 ausserhalb der Seitenansicht und fuer Wartende/Eingelaufene.
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
-      const zfSeiteWinkel=zfAufStrecke?zfWinkel(u.pos)*0.25:0;
+      const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
@@ -66607,7 +67570,7 @@
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
-      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
+      if(BA().zeitfahren&&u.fertig==null&&!zfIsoAn)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
@@ -66691,7 +67654,7 @@
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis && !zfIsoAn)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -66761,7 +67724,93 @@
       else if(zfFremd)zeichneZfNummer(u,x,y-(sk0*0.88-1)*46,zfNr.get(u.id));
     }
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
+    if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
+    // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
+    // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
+    // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
+    // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
+    // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
+    if(bahnSpaeteTexte.length>2&&bahnTextBesitzer.length){
+      const BLK_MAX_HOCH=110, BLK_MAX_HOCH_EIGEN=260;
+      const bloecke=[]; let bi=-1;
+      for(let i=0;i<bahnSpaeteTexte.length;i++){
+        while(bi+1<bahnTextBesitzer.length&&bahnTextBesitzer[bi+1].von<=i)bi++;
+        if(bi<0)continue;
+        const own=bahnTextBesitzer[bi];
+        let blk=bloecke.length&&bloecke[bloecke.length-1].u===own.u?bloecke[bloecke.length-1]:null;
+        if(!blk){ blk={u:own.u,eintraege:[],items:new Map()}; bloecke.push(blk); }
+        const q=bahnSpaeteTexte[i], key=q.t+"|"+q.x+"|"+q.y;
+        let it=blk.items.get(key);
+        if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
+        it.idx.push(i);
+      }
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
+      // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
+      const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
+      const sichtOben=kam?(54-tr.f)/tr.d:null, sichtUnten=kam?(ctx.canvas.height-34-tr.f)/tr.d:null;
+      ctx.save();
+      const gelegt=[], haltelinien=[], weg=new Set();
+      for(const {b,p} of reihenfolge){
+        for(const it of b.eintraege){
+          const q=it.q, m=/(\d+(?:\.\d+)?)px/.exec(q.font||""), px=m?+m[1]:9.5;
+          ctx.font=q.font; const w=ctx.measureText(q.t).width+3;
+          const x0=q.ta==="left"?q.x:(q.ta==="right"?q.x-w:q.x-w/2);
+          it.box={l:x0-1,r:x0+w,t:q.y-px*0.9,b:q.y+px*0.2};
+        }
+        // Suche: erst nach oben (gerade so weit, dass der Block frei steht und noch im Bild bleibt), sonst nach unten unter den Pulk.
+        const hoch=(sichtOben)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.t-it.box.b-1; if(stoss===null||z<stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtOben===null||Math.min(...b.eintraege.map(c=>c.box.t))+dy>=sichtOben)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        const runter=(sichtUnten)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.b-it.box.t+1; if(stoss===null||z>stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtUnten===null||Math.max(...b.eintraege.map(c=>c.box.b))+dy<=sichtUnten)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        let dy=hoch(sichtOben);
+        const maxHoch=p<=1?BLK_MAX_HOCH_EIGEN:BLK_MAX_HOCH;
+        if(dy!==null&&-dy>maxHoch)dy=null;
+        if(dy===null){ const d2=runter(sichtUnten); if(d2!==null&&d2<=maxHoch)dy=d2; }
+        if(dy===null){
+          if(p>1){ for(const it of b.eintraege)for(const i of it.idx)weg.add(i); continue; }
+          dy=hoch(null)||0;   // eigener Block bleibt immer, notfalls auch angeschnitten
+        }
+        for(const it of b.eintraege){
+          const box={l:it.box.l,r:it.box.r,t:it.box.t+dy,b:it.box.b+dy};
+          gelegt.push(box);
+          if(dy!==0){ for(const i of it.idx)bahnSpaeteTexte[i].y+=dy; if(it.q.ta!=="right")bahnLabelSchwebeBoxen.push({x:(box.l+box.r)/2,y:it.q.y+dy,halbBreite:(box.r-box.l)/2}); }
+        }
+        if(Math.abs(dy)>14){
+          const nameIt=b.eintraege.reduce((a,c)=>(c.box.b>a.box.b?c:a));
+          const unten=Math.max(...b.eintraege.map(c=>c.box.b))+dy, oben=Math.min(...b.eintraege.map(c=>c.box.t))+dy;
+          haltelinien.push(dy<0?{x:nameIt.q.x,y0:unten+1,y1:nameIt.box.b+1,fs:nameIt.q.fs}:{x:nameIt.q.x,y0:nameIt.box.b+1,y1:oben-1,fs:nameIt.q.fs});
+        }
+      }
+      if(weg.size){ const rest=bahnSpaeteTexte.filter((_,i)=>!weg.has(i)); bahnSpaeteTexte.length=0; for(const q of rest)bahnSpaeteTexte.push(q); }
+      ctx.globalAlpha=0.55; ctx.lineWidth=1;
+      for(const l of haltelinien){ ctx.strokeStyle=l.fs; ctx.beginPath(); ctx.moveTo(l.x,l.y0); ctx.lineTo(l.x,l.y1); ctx.stroke(); }
+      ctx.restore();
+    }
+    // </hash-aus>
     if(bahnSpaeteTexte.length){
       ctx.save();
       for(const q of bahnSpaeteTexte){
@@ -66863,6 +67912,7 @@
       }
     }
     for(const f of floats){
+      if(zfIsoAn)continue;   // Iso-Welt: keine Schwebetexte ueber den Figuren (Ticker und Regie-Feld tragen sie)
       if(!bahnFloatZeigen.has(f))continue;
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f.ansage?ANSAGE_FARBE:f.crit?css("--crit"):css("--ink");
@@ -66914,7 +67964,7 @@
   // schreibt nichts, ruft nie rr().
   function zeichneStreckenband(){
     const A=BA();
-    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); return; }
+    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); if(zfIso()){ zfIsoKopf(); zfIsoUeberlagerung(); } else zeichneZfKopf(); return; }
     const unten=!!A.startAbstand;                  // Zeitfahren: Band unten, sonst oben
     const rand=26, bx0=rand, bx1=W-rand, by=unten?H-13:13;
     const bandX=(frac)=>bx0+Math.max(0,Math.min(1,frac))*(bx1-bx0);
@@ -67526,7 +68576,8 @@
   function zeichneEffekte(dt){
     for(const e of EFFEKTE)e.t+=dt;
     EFFEKTE=EFFEKTE.filter(e=>e.t<e.dauer);
-    for(const e of EFFEKTE){
+    for(const e0 of EFFEKTE){
+      const e=kernAktuell?kernEffekt(kernAktuell,e0):e0; // Raute: Stellen als Bildpunkte (flache Kopie je Bild), sonst unveraendert
       const a=1-e.t/e.dauer;
       const farbe=e.seite===0?"242,160,61":"69,176,201";
       ctx.save();
@@ -67578,6 +68629,7 @@
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
     blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
     // TEAM-FEIER-WACKELN (Konzept team-publikum-feiermomente 2.5): mitTeamFeierWackeln() ruft
     // die Chassis-Zeichnung ohne laufende grosse Feier unveraendert direkt auf, s. dort.
@@ -67587,10 +68639,17 @@
     if(istFeldspiel(disc)){mitTeamFeierWackeln(zeichneFeldspielMitKamera);return;} // KAMERA-MODUL (ohne kamera-Block: Totale)
     if(istBuehne(disc)){mitTeamFeierWackeln(zeichneBuehne); zeichneBuehneZwischenstand(); return;}
     if(istBahn(disc)){mitTeamFeierWackeln(bahnCanyonAktiv?zeichneCanyon:zeichneSpurt);return;}
-    zeichneBoden();
+    // KERN-BUEHNE (B1, 12.12.): TDM zeichnet in der Raute (61-00). `kr` ist die Kamera oder null (alte Draufsicht); `PK` legt einen
+    // Koerperpunkt der Simulation ins Bild, ohne Kamera ist es die Identitaet (dieselben Zahlen wie vorher).
+    kernAktuell=null;
+    const kr=kernBuehneBereit();
+    kernAktuell=kr;
+    const PK=kr?((x,y)=>kernKoerper(kr,x,y)):((x,y)=>[x,y]);
+    if(kr)kernBodenZeichnen(kr); else zeichneBoden();
     if(KP)zeichneKontrollpunkt();
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
-    blutKampfTakt(); blutKampf.boden(ctx,blutKampfUhr);
+    blutKampfTakt();
+    if(kr)kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr)); else blutKampf.boden(ctx,blutKampfUhr);
     if(disc==="tdm"){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
@@ -67600,7 +68659,8 @@
       const frontFarbe=tdmFrontFarbe===0?css("--home"):tdmFrontFarbe===1?css("--away"):"rgba(255,255,255,.5)";
       ctx.save();
       ctx.strokeStyle=frontFarbe;ctx.globalAlpha=.3;ctx.lineWidth=3;ctx.setLineDash([2,10]);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(frontX,28);ctx.lineTo(frontX,H-28);ctx.stroke();
+      const fv0=kr?kernPunkt(kr,frontX,28):[frontX,28], fv1=kr?kernPunkt(kr,frontX,H-28):[frontX,H-28];
+      ctx.beginPath();ctx.moveTo(fv0[0],fv0[1]);ctx.lineTo(fv1[0],fv1[1]);ctx.stroke();
       ctx.restore();
     }
 
@@ -67630,12 +68690,14 @@
         ctx.save();
         ctx.strokeStyle=FOKUS_FARBE;ctx.globalAlpha=.7;ctx.lineWidth=2.5;
         ctx.setLineDash([9,6]);ctx.lineDashOffset=-(t*40)%15;
-        ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();
+        const zl0=PK(u.x,u.y), zl1=PK(tg.x,tg.y);
+        ctx.beginPath();ctx.moveTo(zl0[0],zl0[1]);ctx.lineTo(zl1[0],zl1[1]);ctx.stroke();
         ctx.restore();
       } else if(dist(u,tg)<=u.reach+6){
         ctx.strokeStyle=kampfSeitenFarbe(u.side);
         ctx.globalAlpha=.28;ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();ctx.globalAlpha=1;
+        const zl0=PK(u.x,u.y), zl1=PK(tg.x,tg.y);
+        ctx.beginPath();ctx.moveTo(zl0[0],zl0[1]);ctx.lineTo(zl1[0],zl1[1]);ctx.stroke();ctx.globalAlpha=1;
       }
     }
     let kfMarke=null;
@@ -67653,7 +68715,7 @@
     // Versatz statt echter Kraeftesimulation, wie von der Audit selbst vorgeschlagen.
     // Frei stehende Figuren (der Normalfall) bekommen Versatz 0 und damit exakt dieselbe
     // Position wie vorher.
-    const LABEL_KLUSTER_DX=80,LABEL_KLUSTER_DY=30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4;
+    const LABEL_KLUSTER_DX=kr?0:80,LABEL_KLUSTER_DY=kr?0:30,LABEL_ZEILENHOEHE=10,LABEL_TEXT_SICHERHEIT=4; // Raute: Kuerzel statt Name (kernKuerzel), engere Staffelung
     const labelPositionen=[];
     // NACHTRAG (Review-Fund, 28.09., zweiter Durchgang): `labelPositionen` oben loest nur
     // Name/Status GEGEN Name/Status — es sagt nichts ueber die tatsaechlich gezeichnete
@@ -67694,13 +68756,20 @@
     }
     const spaeteLabels=[];
     const hpStufenTags=[];
-    for(const u of U){
+    // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
+    const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
+    if(kr)kernRequisitenBereitstellen(kr);
+    for(const u of (kr?kernTiefeSortiert(kr,U):U)){
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
       if(u.lunge>0&&u.tgt){const dx=u.tgt.x-u.x,dy=u.tgt.y-u.y,L=Math.hypot(dx,dy)||1;
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
+      if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
+        kernRequisitenBis(kr,kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
+      }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
       // hier gezeichnet laege der Ring unter den spaeter gemalten Figuren und der Pfeil
@@ -67722,18 +68791,18 @@
       // Kaempfern auf engem Raum.
       ctx.globalAlpha=u.down?.10:.22;
       ctx.fillStyle=c;
-      ctx.beginPath();ctx.ellipse(x,y+19,16,6,0,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX,rgY,0,0,6.3);ctx.fill();
       ctx.globalAlpha=u.down?.12:.30;
       ctx.fillStyle="#000";
-      ctx.beginPath();ctx.ellipse(x,y+19,13,4.5,0,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX2,rgY2,0,0,6.3);ctx.fill();
       ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.globalAlpha=u.down?.22:.95;
-      ctx.beginPath();ctx.ellipse(x,y+19,16,6,0,0,6.3);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(x,y+19,rgX,rgY,0,0,6.3);ctx.stroke();
       ctx.globalAlpha=u.down?.28:1;
       ctx.imageSmoothingEnabled=false;
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
-      zeichneSprite(ctx,u,x,y);
+      if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
         // Schmaler und flacher als vorher: neben einer 64 px breiten Figur war ein 44 px
@@ -67780,7 +68849,7 @@
       // Name UND Status ALS BLOCK nach unten, wenn diese Figur einer schon gezeichneten zu
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
-      const nameTxt=u.n.length>14?u.n.slice(0,13)+"…":u.n;
+      const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
       const nameHalb=schrift(nameTxt,nameDy,c,9.5);
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
@@ -67818,6 +68887,7 @@
         ctx.fillText("?",x,y-6);
       }
     }
+    if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -67826,7 +68896,7 @@
       // ENTZERREN (Sichtpruefung 28.11., nur Fuenf-Punkte-Pod): Namen von Figuren, die dicht beieinander stehen, lagen
       // uebereinander ("Cherubino/Ravager/Elyon"). Jeder Name sucht der Reihe nach die erste Lage ohne Ueberdeckung mit einem
       // schon gesetzten Namen: erst an Ort und Stelle, dann 10/20/30 px tiefer, dann seitlich versetzt. Reine Zeichnung.
-      if(KP&&KP.pod&&bfIstD5(KP.pod.format)){
+      if(kr||(KP&&KP.pod&&bfIstD5(KP.pod.format))){
         const belegt=[];
         const sortiert=spaeteLabels.map((l,i)=>i).sort((a,b)=>spaeteLabels[a].y-spaeteLabels[b].y||spaeteLabels[a].x-spaeteLabels[b].x);
         for(const i of sortiert){
@@ -67915,9 +68985,10 @@
       const dx=pf.vx,dy=pf.vy,L=Math.hypot(dx,dy)||1;
       ctx.strokeStyle=pf.side===0?css("--home"):css("--away");
       ctx.lineWidth=2;ctx.beginPath();
-      ctx.moveTo(pf.x,pf.y);ctx.lineTo(pf.x-dx/L*13,pf.y-dy/L*13);ctx.stroke();
+      const pk0=PK(pf.x,pf.y), pk1=PK(pf.x-dx/L*13,pf.y-dy/L*13);
+      ctx.moveTo(pk0[0],pk0[1]);ctx.lineTo(pk1[0],pk1[1]);ctx.stroke();
       ctx.fillStyle=pf.side===0?css("--home"):css("--away");
-      ctx.beginPath();ctx.arc(pf.x,pf.y,2.4,0,6.3);ctx.fill();
+      ctx.beginPath();ctx.arc(pk0[0],pk0[1],2.4,0,6.3);ctx.fill();
     }
     // BLUT-EFFEKTE: fliegende Teile (Spritzer, Funken, Splitter ...) ueber den Figuren, unter Hieb und Schadenszahl.
     blutKampf.oben(ctx,blutKampfUhr);
@@ -67943,6 +69014,7 @@
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     ctx.textAlign="center";
     for(const f of floats){
+      const fPos=kr?kernFloatPunkt(kr,f):null, fx=kr?fPos[0]:f.x, fyBasis=kr?fPos[1]:f.y; // Raute: Bildstelle des Schwebetexts
       ctx.globalAlpha=Math.max(0,f.life);
       // `ansage` ist der Ruf im Moment der Zielansage — eigene Groesse und die Fokusfarbe,
       // damit er sich von Schaden (--crit), Heilung (--ok) und Skill-Namen (--home)
@@ -67957,11 +69029,11 @@
       // ~15 px rohem Hoehenunterschied — zufaellig fast FLOAT_ZEILENHOEHE — landeten nach
       // EINEM Schritt exakt uebereinander statt getrennt). Deshalb hier hochzaehlen, bis
       // die naechste Zeile wirklich frei ist.
-      let floatVersatz=0,fy=f.y,frei=false;
+      let floatVersatz=0,fy=fyBasis,frei=false;
       while(!frei){
         frei=true;
         for(const p of floatPositionen){
-          if(Math.abs(fy-p.fy)<FLOAT_DY_TOL&&Math.abs(f.x-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+          if(Math.abs(fy-p.fy)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
         }
         // Review-Fund (28.09., zweiter Durchgang, s. Kommentar an labelSchwebeBoxen oben):
         // zusaetzlich gegen die schon gezeichneten Name/Status-Boxen pruefen, nicht nur
@@ -67971,20 +69043,21 @@
         // durchlaufen), also ist labelSchwebeBoxen bereits vollstaendig.
         if(frei){
           for(const p of labelSchwebeBoxen){
-            if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(f.x-p.x)<halbBreite+p.halbBreite){frei=false;break;}
+            if(Math.abs(fy-p.y)<FLOAT_DY_TOL&&Math.abs(fx-p.x)<halbBreite+p.halbBreite){frei=false;break;}
           }
         }
-        if(!frei){floatVersatz++;fy=f.y-floatVersatz*FLOAT_ZEILENHOEHE;}
+        if(!frei&&kr&&floatVersatz>=3)frei=true; // Raute: im Gedraenge hoechstens drei Zeilen hoch staffeln, sonst steigen die Texte aus dem Bild
+        if(!frei){floatVersatz++;fy=fyBasis-floatVersatz*FLOAT_ZEILENHOEHE;}
       }
-      floatPositionen.push({x:f.x,fy,halbBreite});
+      floatPositionen.push({x:fx,fy,halbBreite});
       if(f.ansage){
         ctx.lineWidth=4;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
-        ctx.strokeText(f.txt,f.x,fy);
-        ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
+        ctx.strokeText(f.txt,fx,fy);
+        ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
       ctx.fillStyle=f.skill?css("--home"):f.heil?css("--ok"):f.crit?css("--crit"):css("--ink");
-      ctx.fillText(f.txt,f.x,fy);ctx.globalAlpha=1;
+      ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
@@ -70479,6 +71552,27 @@
       +"<div class=\"hud-kaktion\"><button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"vor\" data-tip=\"Voriger Spieler (←)\">◀</button>"
       +(fokusMoeglich?"<button type=\"button\" class=\"hud-knopf breit"+(gedoppelt?" an":"")+"\" data-hud-aktion=\"doppeln\" aria-pressed=\""+gedoppelt+"\" data-tip=\"Hilfsverteidigung doppelt ihn bevorzugt (wie ein Klick auf ihn im Feld)\">"+(gedoppelt?"Wird gedoppelt":"Doppeln")+"</button>":"<span class=\"hud-kplatz\"></span>")
       +"<button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"nach\" data-tip=\"Nächster Spieler (→)\">▶</button></div>";
+    // <hash-aus> O11: reine Anzeige, nicht im Motor-Hash
+    // O11 (13.12.): Mutator-Chips des Spieltags (Mutator = Form, keine Punkte); ein Chip leuchtet, wenn DIESER Spieler den Trait traegt.
+    // Liest MUTATOREN und die Traits des Kaders (p.tp/p.tn), schreibt nichts an Spielerobjekte.
+    { const spieler=(z.side===0?SQUAD:OPP).find(x=>x.n===z.n), aktion=karte.querySelector(".hud-kaktion");
+      if(spieler&&aktion&&(MUTATOREN||[]).length){
+        const tr=traitTreffer(spieler), hit=new Set([...tr.pos,...tr.neg].map(mutatorSchluessel));
+        const reihe=el("div","hud-kmut"); reihe.appendChild(el("small",null,"Mutatoren"));
+        for(const t of MUTATOREN){
+          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+t);
+          c.title=hit.has(mutatorSchluessel(t))?z.n+" trägt diesen Trait: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" trägt ihn nicht";
+          reihe.appendChild(c);
+        }
+        karte.insertBefore(reihe,aktion);
+      } }
+    // O11 (13.12.): Basketball zeigt unter den Werten die Skillkarte (Bester Fit, neun Sub-Skills mit Herkunft). Nur Anzeige:
+    // liest die Teilwerte der Feldspiel-Einheit, haengt nichts an Spielerobjekte.
+    if(disc==="basketball"&&istFeldspiel(disc)){
+      const voll=(FSTEAM[z.side]||[]).find(x=>x.id===u.id)||(FSTEAM[0].concat(FSTEAM[1])).find(x=>x.id===u.id);
+      if(voll){ const aktion=karte.querySelector(".hud-kaktion"); const sk=baueBasketballSkillkarte(voll); if(aktion)karte.insertBefore(sk,aktion); else karte.appendChild(sk); }
+    }
+    // </hash-aus>
     karte.hidden=false;
   }
 
@@ -71094,6 +72188,90 @@
     return {teile,summe};
   }
 
+  // <hash-aus> O11: reine Anzeige (kein rr(), kein Schreibzugriff), zaehlt nicht zum Motor-Hash (lib/battle/arena-eingabe-hash.ts).
+  // ===================================================================================
+  // BASKETBALL-SKILLKARTE IN DER SPIELERKARTE DES HUD (13.12., Backlog O11; wiederhergestellt, war bis #2040 die
+  // Aufklappkarte der alten Einlauf-Vorstellung). Chris' Wunsch (woertlich): "du musst zumindest angeben, welcher
+  // Stat sich ueberhaupt wie sehr auswirkt". Reine Anzeige: liest nur, was bauSpieler laengst in u[SUBSKILL] berechnet
+  // hat, und die Gewichtung aus FB().rezept (dieselbe, mit der mische() die Teilwerte gebildet hat). Kein rr(), nichts
+  // wird an Spieler-/Laeuferobjekte gehaengt, nichts fliesst in die Wertung (Fingerabdruck).
+  const BASKETBALL_SKILL_LABEL={AUFBAU:"Aufbau",SCHUSS_NAH:"Schuss Nah",SCHUSS_FERN:"Schuss Fern",
+    TECHNIK:"Technik",ZWEITCHANCE:"Zweitchance",ABWEHR:"Abwehr",TEAMGEIST:"Teamgeist",
+    AUSDAUER:"Ausdauer",LAUFTEMPO:"Lauftempo"};
+  // Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. `primary` entscheidet den "Bester Fit"-Vorschlag je Spieler.
+  const BASKETBALL_ROLLEN=[
+    {id:"scorer", label:"Scorer",
+      need:"Punktesammler: mindestens eine der beiden Schuss-Distanzen weit ueber Durchschnitt.",
+      primary:["SCHUSS_FERN","SCHUSS_NAH"]},
+    {id:"spielmacher", label:"Spielmacher",
+      need:"Bringt den Ball in Abschlussposition und haelt den Zug am Laufen.",
+      primary:["AUFBAU"]},
+    {id:"rebound", label:"Rebound-Anker",
+      need:"Holt zweite Chancen und blockt am Ring, meist am Center-Slot.",
+      primary:["ZWEITCHANCE"]},
+    {id:"verteidiger", label:"Verteidiger",
+      need:"Beendet gegnerische Zuege per Steal oder Block, bevor es zum Wurf kommt.",
+      primary:["ABWEHR"]}
+  ];
+  // Wo ein Spieler am weitesten UEBER SEINEM EIGENEN Schnitt liegt ("worin sticht ER heraus"), nicht ueber dem Ligaschnitt.
+  function bestFitBasketball(u){
+    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
+    const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
+    let beste=null,besterWert=-Infinity;
+    for(const rl of BASKETBALL_ROLLEN)for(const sk of rl.primary){
+      const dev=(u[sk]||0)-schnitt;
+      if(dev>besterWert){besterWert=dev;beste={rolle:rl,sub:sk};}
+    }
+    const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
+    const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
+    return {rolle:beste.rolle, label,
+      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über dem eigenen Schnitt ("+Math.round(u[beste.sub])+
+        "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
+  }
+  // Band 1..8 nach Perzentil im Pool der Spieler auf dem Feld (dieselbe Idee wie die Heat-Baender der App).
+  function basketballSkillBand(wert,pool){
+    const sortiert=[...new Set(pool.filter(x=>Number.isFinite(x)))].sort((a,b)=>a-b);
+    if(sortiert.length<2)return 5;
+    let idx=0; for(let i=0;i<sortiert.length;i++)if(sortiert[i]<=wert)idx=i;
+    return Math.min(7,Math.max(0,Math.floor(idx/(sortiert.length-1)*8)))+1;
+  }
+  // Daten der Karte: Fit-Zeile, Rollenbeschreibung, je Sub-Skill (staerkster zuerst) Wert, Band 1..8 und Attribut-Herkunft in Prozent
+  // direkt aus FB().rezept (dieselbe Gewichtung, mit der mische() die Teilwerte gebildet hat).
+  function basketballSkillDaten(u){
+    const fit=bestFitBasketball(u);
+    const rezept=FB().rezept||{};
+    const alle=[...(FSTEAM[0]||[]),...(FSTEAM[1]||[])];
+    const keys=Object.keys(BASKETBALL_SKILL_LABEL).sort((a,b)=>(u[b]||0)-(u[a]||0));
+    return {fit:fit.label, text:fit.text, rolle:fit.rolle.need, skills:keys.map(k=>{
+      const gew=rezept[k]||{};
+      const summeW=Object.values(gew).reduce((s,w)=>s+w,0)||1;
+      const herkunft=Object.entries(gew).sort((a,b)=>b[1]-a[1]).map(([at,w])=>Math.round(w/summeW*100)+"% "+at).join(" · ");
+      const val=Math.max(1,Math.min(99,Math.round(u[k]||0)));
+      return {k, label:BASKETBALL_SKILL_LABEL[k], wert:val, band:basketballSkillBand(val,alle.map(x=>x[k])), herkunft};
+    })};
+  }
+  // DOM fuer die HUD-Spielerkarte der Engine (Basketball-Profil im Feldspiel-Format).
+  function baueBasketballSkillkarte(u){
+    const d=basketballSkillDaten(u);
+    const box=el("div","hud-skills");
+    const kopf=el("p","hud-sfit");
+    kopf.appendChild(el("b",null,"Bester Fit: "+d.fit+". "));
+    kopf.appendChild(document.createTextNode(d.text));
+    box.appendChild(kopf);
+    box.appendChild(el("p","hud-srolle",d.rolle));
+    for(const sk of d.skills){
+      const zeile=el("div","hud-sz");
+      zeile.title=sk.label+" "+sk.wert+" aus: "+sk.herkunft;
+      zeile.appendChild(el("span","hud-sn",sk.label));
+      const spur=el("span","hud-sb"), fuell=el("i");
+      fuell.style.width=sk.wert+"%"; fuell.style.background="hsl("+Math.round((sk.band-1)/7*200)+",62%,52%)";
+      spur.appendChild(fuell); zeile.appendChild(spur);
+      zeile.appendChild(el("b","t",String(sk.wert)));
+      box.appendChild(zeile);
+    }
+    return box;
+  }
+  // </hash-aus>
   // ===================================================================================
   // KADERLEISTE und ENDSTAND.
   //
@@ -76680,7 +77858,8 @@
     for(const u of U){
       if(u.down||!u.tgt||u.tgt.down)continue;
       ctx.globalAlpha=0.32; ctx.strokeStyle=kampfSeitenFarbe(u.side);
-      ctx.beginPath(); ctx.moveTo(u.x,u.y-4); ctx.lineTo(u.tgt.x,u.tgt.y-4); ctx.stroke();
+      const z0=kernAktuell?kernKoerper(kernAktuell,u.x,u.y):[u.x,u.y-4], z1=kernAktuell?kernKoerper(kernAktuell,u.tgt.x,u.tgt.y):[u.tgt.x,u.tgt.y-4]; // Raute (61-00) oder alte Draufsicht
+      ctx.beginPath(); ctx.moveTo(z0[0],z0[1]); ctx.lineTo(z1[0],z1[1]); ctx.stroke();
     }
     ctx.restore();
   }
@@ -80508,6 +81687,27 @@
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
+    // KERN-BUEHNE (B1, 12.12.): "flach" schaltet TDM auf die alte Draufsicht (Gegenprobe zur Raute), null/"raute" auf den Standard. Liefert die vorige Wahl.
+    kernAnsicht:(v)=>{ const vorher=kernAnsichtQa; if(v!==undefined)kernAnsichtQa=(v==="flach")?"flach":null; try{draw();}catch(e){} return vorher; },
+    // SCHAUFENSTER-KADER (B1, 12.12.): NUR FUER AUFNAHMEN UND SICHTPRUEFUNG. Setzt auf den Einheiten des laufenden Spiels (im Speicher der Arena, nach reset() weg)
+    // die Namen der Figuren, damit nur Spieler mit echter PixelLab-Figur zu sehen sind: {heim:[namen], gast:[namen]}, Seite 0 bzw. 1 der Reihe nach.
+    // Verbindung zu Spielstand, Wertung, Replay-Protokoll oder Buchung gibt es nicht (sie lesen ihre eigenen Listen); der Fingerabdruck laeuft ohne draw() und Sonden.
+    testKader:(o)=>{
+      if(!o||!Array.isArray(U))return null;
+      const gesetzt=[];
+      // Bahn (Zeitfahren Iso, 12.12.): dieselbe Sonde auf den Laeufern (Seite 0 bzw. 1 nach Startreihenfolge), sonst auf den Kampf-Einheiten
+      const bahn=istBahn(disc)&&Array.isArray(LAEUFER)&&LAEUFER.length>0;
+      for(const s of [0,1]){
+        const namen=s===0?o.heim:o.gast;
+        if(!Array.isArray(namen)||!namen.length)continue;
+        (bahn?LAEUFER.filter(u=>u.seite===s):U.filter(u=>u.side===s)).forEach((u,i)=>{ if(namen[i]){ u.n=namen[i]; gesetzt.push(u.n); } });
+      }
+      // Groessen nur fuer Aufnahmen (Zeichen-Groesse 1..10, 5 = Standard): {groessen:{Name:Wert}} auf Laeufern bzw. Einheiten
+      if(o.groessen)for(const u of (bahn?LAEUFER:U)){ if(o.groessen[u.n]!=null)u.groesse=o.groessen[u.n]; }
+      pixelFigurVorladen(gesetzt);
+      try{draw();}catch(e){}
+      return gesetzt;
+    },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
     // Bau, die Variante des zuletzt gebauten Buehnen-Spiels und W_variante -- reine Lesezugriffe
@@ -82446,6 +83646,51 @@
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
+  // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
+  // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die
+  // Zahl, mit der die Einheit tatsaechlich antritt; was die Teile nicht erklaeren (Slot-Fokus, Breite, Hebung), steht als eigene Zeile
+  // "Weitere Anpassungen", damit gezeigt = gebucht stimmt. Nur Duelle (Seite 0/1); Vierergruppen liefern nur die Mutatoren.
+  // Reine Anzeige: liest nur, ruft kein rr(), haengt nichts an Spieler- oder Laeuferobjekte.
+  function hudDetails(){
+    try{
+      const aus={disc, mutatoren:(MUTATOREN||[]).map(t=>({name:t, neg:MUTATOR_NEG.includes(t)})), spieler:[]};
+      const pod=(istBahn(disc)&&bahnPodAnzeigeAktiv())||(disc==="battlefield"&&bfPodAktiv())||disc==="mini-dm";
+      if(pod)return aus;
+      for(const seite of [0,1]){
+        const feld=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite)
+          :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite)
+          :istFeldspiel(disc)?(FSTEAM[seite]||[])
+          :U.filter(u=>u.side===seite);
+        for(const u of feld){
+          const p=(seite===0?SQUAD:OPP).find(x=>x.n===u.n); if(!p||!p.a)continue;
+          const basis=(p.d&&p.d[disc]!=null)?p.d[disc]:gewichtet(p.a,BASIS_JE_DISC[disc]||{});
+          const teile=[{k:"Eignung im Kader",v:basis,t:"Disziplinwert aus den zwölf Attributen, so wie die App ihn nach Form und Moral (und Verletzung) in die Simulation gibt."}];
+          const pl=place[u.n];
+          if(pl&&pl.d===disc&&SLOTVON[pl.slot])teile.push({k:"Slot",v:slotAufschlag(p,pl.slot,disc),t:"Passung zum Profil von "+SLOTVON[pl.slot].label+" (Rolle im Slot)."});
+          const fe=formEchtVon(u.n,disc), fk=fe?fe.form:0;
+          if(fk)teile.push({k:"Form",v:fk,t:fe?"Gespielte Formkarte (Einsatzliste).":"Formkarte des Spieltags."});
+          const tr=traitTreffer(p), treffer=[...tr.pos,...tr.neg];
+          // Die Intensitaet steht in u.eig, wo die Einsatzliste sie nennt. Der Mutator steht je nach Chassis in u.eig (Eignung inkl.
+          // eigMutator) oder wirkt nur ueber die Attribute (Feldspiel: mitMutator); je nachdem Teil der Summe oder reine Info-Zeile.
+          if(fe&&INTENSITAET[fe.int]&&INTENSITAET[fe.int].wert)teile.push({k:"Intensität",v:INTENSITAET[fe.int].wert,t:INTENSITAET[fe.int].label});
+          const eig=Number.isFinite(u.eig)?u.eig:teile.reduce((a,x)=>a+x.v,0);
+          const ohneMut=teile.reduce((a,x)=>a+x.v,0), mitMut=ohneMut+tr.netto;
+          const mutText=treffer.map(t=>"+"+t).join(", ")+" · +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut je Treffer (Form, kein Score)";
+          if(tr.netto){
+            if(Math.abs(eig-mitMut)<Math.abs(eig-ohneMut))teile.push({k:"Mutator",v:tr.netto,t:mutText});
+            else teile.push({k:"Mutator",v:tr.netto,t:mutText+". Wirkt in der Simulation auf die Attribute, nicht in der Eignungszahl oben.",i:true});
+          }
+          const summe=teile.filter(x=>!x.i).reduce((a,x)=>a+x.v,0);
+          if(Math.abs(eig-summe)>=0.05)teile.splice(teile.findIndex(x=>x.i)<0?teile.length:teile.findIndex(x=>x.i),0,{k:"Weitere Anpassungen",v:eig-summe,t:"Slot-Fokus, Breite und Tageshebung der Simulation."});
+          aus.spieler.push({n:u.n, seite, eig, teile, mut:treffer,
+            skills:disc==="basketball"&&istFeldspiel(disc)?basketballSkillDaten(u):null});
+        }
+      }
+      return aus;
+    }catch(e){ return null; }
+  }
+  window.__arena.hudDetails=hudDetails;
   // </hash-aus>
 
   // BOOTSTRAP-AUFRUF (verschoben hierher bei der TDM-Gefecht-Verdrahtung 11.11., urspruenglich

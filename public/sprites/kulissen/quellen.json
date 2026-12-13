@@ -1550,5 +1550,12 @@
     "verwendung": "Breaking (Folter), Folterkeller, Runde 2 (Eskalation)",
     "doku": "docs/design/kulissen-ispy-breaking-07-12.md",
     "stilbild": "data/generated/pixellab-kulissen-ispy-breaking-07-12/roh/breaking_keller_r1.png"
+  },
+  "zeitfahren/stilprobe/*": {
+    "paket": "PixelLab",
+    "quelle": "api.pixellab.ai /v2/create-tiles-pro (isometric, 48 px), /v2/create-image-pixen, /v2/create-image-pixflux",
+    "auftrag": "Protokoll data/generated/zeitfahren-assets-bestellung.json (Prompt, Saat, usage), Skript scripts/pixellab-zeitfahren-assets-12-12.py",
+    "datum": "2026-12-12",
+    "hinweis": "Stilprobe, noch kein Einbau; probe_boden* (Erde-Landschaft) und probe_palme* sind verworfene Erdlandschafts-Proben"
   }
 }

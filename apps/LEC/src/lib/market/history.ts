@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { marketValueOf } from "../dashboard/marketComparison";
 import { priceMove } from "./marketCheck";
+import { berlinTag } from "../zeit";
 
 /**
  * Marktwert-Verlauf je Tag (Chris 09.12.2026: „ich bekomme die Meldung, dass sich MWs geändert haben, aber es müsste dafür noch eine Historie
@@ -69,7 +70,7 @@ export interface MwTag {
   runter: number;
 }
 
-const berlinDay = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+const berlinDay = berlinTag;
 
 const mwOf = (r: HistRow, a: MwArtikel) =>
   marketValueOf({ priceFrom: r.priceFrom, priceTrend: r.priceTrend, priceAvg1: r.priceAvg1, priceAvg7: r.priceAvg7, priceAvg30: r.priceAvg30, available: null, fetchedAt: r.at, matchQuality: "eindeutig" }, a.packQty, a.ek ?? null, a.faktor ?? 1, a.avgEk ?? null);

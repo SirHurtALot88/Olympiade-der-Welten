@@ -1,4 +1,6 @@
 import type { SortimentRow } from "./viewModel";
+import { findDuplicateGroups } from "./board";
+import { taskCounts, type TaskKey } from "./tasks";
 
 /**
  * Sortiment-Zeilen für den Browser (U2, Review 02.12.): ausgeblendete Zeilen (bei eBay beendet, von Hand ausgeblendet) machen über die
@@ -48,9 +50,37 @@ export function sortimentCounts(rows: ReadonlyArray<SortimentRow>): SortimentCou
   return c;
 }
 
-/** Sichtbare Zeilen plus Zähler über alle Zeilen. */
-export function splitSortimentForClient(rows: ReadonlyArray<SortimentRow>): { visible: SortimentRow[]; counts: SortimentCounts } {
-  return { visible: rows.filter((r) => r.hidden !== true), counts: sortimentCounts(rows) };
+/**
+ * Ruhende Zeilen (Chris 12.12.2026: „das erste Laden dauert sehr lange“): ausgelaufen (nicht mehr in Billbee), ohne Bestand, ohne Markierung,
+ * ohne festgehaltene Fenster und ohne Lebenszyklus-Maßnahme. Das ist über die Hälfte des Sortiments; die Liste zeigt sie nur mit „Ausgelaufene“
+ * (oder per Direktlink), und in keinen Zähler der Seite gehen sie anders ein als über `dupGroups`/`taskCounts`, die hier auf dem Server entstehen.
+ */
+export const istRuhend = (r: SortimentRow): boolean =>
+  r.hidden !== true && !r.active && r.stock <= 0 && !r.delistMarkedAt && r.windowsFixed !== true && !r.lifecycle;
+
+/** Sichtbare Zeilen (ohne ausgeblendete und ruhende) plus Zähler, Doppelte und Aufgaben-Zähler über alle Zeilen. */
+export function splitSortimentForClient(rows: ReadonlyArray<SortimentRow>): {
+  visible: SortimentRow[];
+  counts: SortimentCounts;
+  dupGroups: Record<string, string>;
+  tasks: Record<TaskKey, number>;
+  ruhend: number;
+} {
+  const nichtAusgeblendet = rows.filter((r) => r.hidden !== true);
+  const dup = findDuplicateGroups(nichtAusgeblendet);
+  const visible = nichtAusgeblendet.filter((r) => !istRuhend(r));
+  return {
+    visible,
+    counts: sortimentCounts(rows),
+    dupGroups: Object.fromEntries(dup),
+    tasks: taskCounts(nichtAusgeblendet, new Set(dup.keys())),
+    ruhend: nichtAusgeblendet.length - visible.length,
+  };
+}
+
+/** Die ruhenden Zeilen (für das Nachladen bei „Ausgelaufene“). */
+export function ruhendeSortimentRows(rows: ReadonlyArray<SortimentRow>): SortimentRow[] {
+  return rows.filter(istRuhend);
 }
 
 /** Die ausgeblendeten Zeilen (für das Nachladen). */

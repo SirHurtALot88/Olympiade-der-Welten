@@ -2087,6 +2087,20 @@
   .oly-battle-arena.oly-battle-arena .hud-kwerte div.haupt{grid-column:span 2}
   .oly-battle-arena.oly-battle-arena .hud-keig{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 12px;font-size:12.5px;color:var(--hud-leise);border-bottom:1px solid var(--hud-linie)}
   .oly-battle-arena.oly-battle-arena .hud-keig b{color:#fff}
+  .oly-battle-arena.oly-battle-arena .hud-kmut{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 10px;border-bottom:1px solid var(--hud-linie);font-size:11px}
+  .oly-battle-arena.oly-battle-arena .hud-kmut small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--hud-leise);font-weight:600}
+  .oly-battle-arena.oly-battle-arena .hud-kmut .tchip{opacity:.8}
+  .oly-battle-arena.oly-battle-arena .hud-kmut .tchip.hit{opacity:1;box-shadow:0 0 0 1px currentColor inset}
+  /* O11: Basketball-Skillkarte in der Spielerkarte (Bester Fit, neun Sub-Skills mit Balken) */
+  .oly-battle-arena.oly-battle-arena .hud-skills{padding:6px 10px 5px;border-bottom:1px solid var(--hud-linie);display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:2px}
+  .oly-battle-arena.oly-battle-arena .hud-skills p{grid-column:1/-1;margin:0 0 2px;font-size:11px;line-height:1.3;color:var(--hud-leise)}
+  .oly-battle-arena.oly-battle-arena .hud-skills .hud-sfit{color:var(--hud-tinte)}
+  .oly-battle-arena.oly-battle-arena .hud-skills .hud-sfit b{color:#fff}
+  .oly-battle-arena.oly-battle-arena .hud-sz{display:grid;grid-template-columns:62px 1fr 20px;align-items:center;gap:5px;font-size:11px;color:var(--hud-tinte)}
+  .oly-battle-arena.oly-battle-arena .hud-sz .hud-sn{white-space:nowrap}
+  .oly-battle-arena.oly-battle-arena .hud-sz .hud-sb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+  .oly-battle-arena.oly-battle-arena .hud-sz .hud-sb i{display:block;height:100%;border-radius:3px}
+  .oly-battle-arena.oly-battle-arena .hud-sz b{text-align:right;color:#fff}
   .oly-battle-arena.oly-battle-arena .hud-kaktion{display:flex;gap:6px;padding:8px 10px}
   .oly-battle-arena.oly-battle-arena .hud-kplatz{flex:1}
   .oly-battle-arena.oly-battle-arena .hud-knopf{height:34px;min-width:38px;padding:0 10px!important;border:1px solid var(--hud-linie)!important;border-radius:var(--hud-r)!important;

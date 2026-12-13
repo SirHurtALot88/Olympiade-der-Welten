@@ -58,6 +58,60 @@ GM_VORSATZ = {
     "gm-star-chaser-06": "fantasy dwarf from a fantasy RPG, very short and very wide stocky body, oversized head, huge round potato nose, big pointed ears, enormous braided beard with golden rings reaching the belt, clearly not a human",
     "gm-systems-tinkerer-10": "gaunt old man with thin grey hair, deep wrinkles and sunken cheeks",
 }
+# Kommentatoren (12.12., Freigabe Chris): selber Stil, Format und Endpunkt wie die GM-Portraets, Ziel public/portraits/kommentatoren/.
+KOMMENTATOR_ZIEL = os.path.join(WURZEL, "public", "portraits", "kommentatoren")
+KOMMENTATOREN = {
+    "gorrak-schaedelspalter": dict(name="Gorrak Schaedelspalter", saat=2900, prompt=(
+        "ancient battle-scarred male orc veteran, dark green skin covered in old scars, one broken tusk and one long tusk, grey streaked hair in a "
+        "thick braid, grim bitter scowl, a trophy chain of teeth and a worn champion belt buckle on the chest, wearing a battered broadcast headset "
+        "with a microphone, sports commentator booth with microphones")),
+    "vex-nightshade": dict(name="Vex Nightshade", saat=2901, prompt=(
+        "elegant female dark elf, dusky violet-grey skin, long pointed ears, sharp cheekbones, white silver hair, one raised eyebrow, sarcastic "
+        "smirk, stylish black leather jacket with high collar, wearing a headset, holding a notepad and a pen, dangerous and clever look")),
+    "silas-velvet": dict(name="Silas Velvet", saat=2902, prompt=(
+        "undead male showman, pale grey decaying skin with stitches and a missing patch of cheek showing teeth, huge fake showman grin, sunken eyes, "
+        "slicked back pomaded black hair, crimson velvet suit with a bow tie, holding an old vintage stage microphone, greasy and creepy")),
+    "werbesprecher": dict(name="Der Werbesprecher", saat=2903, prompt=(
+        "small green imp goblin hall announcer, pointed ears, huge oversized salesman grin full of teeth, slicked pomade hair, loud checkered orange "
+        "and yellow jacket, holding a retro tube radio microphone, retro radio presenter, cheesy")),
+}
+# Neufassung 12.12. (Chris: Gorrak zu jung, Silas zu menschlich; Klischee ausdruecklich erlaubt). Saat-Versatz je Versuch von Hand erhoehen.
+KOMMENTATOR_NEU = {
+    "gorrak-schaedelspalter": dict(versatz=500, prompt=(
+        "very old grumpy bitter male orc veteran, grey-green wrinkled leathery skin with deep wrinkles and old scars across the face, white hair "
+        "and a long scraggly grey beard, one tusk broken off short and one long yellowed tusk, one cloudy milky blind eye, heavy drooping eyelids, "
+        "grim sour scowl, battered scratched old champion belt buckle on the chest, wearing a worn old broadcast headset with a microphone, "
+        "holding a dented beer mug, grumpy old commentator")),
+    "silas-velvet": dict(versatz=600, prompt=(
+        "undead zombie game show host, sickly grey-green cracked rotting skin with deep cracks and peeling flesh, hollow sunken cheeks, a hole in the cheek with the jawbone and teeth showing, "
+        "dark rings around milky dead eyes, huge greasy fake showman grin with grey teeth, slicked back pomaded black hair, crimson velvet suit with a bow tie, "
+        "holding an old vintage stage microphone, cheesy zombie TV host")),
+}
+# Silas v3 (12.12., Chris: kein Gruen, kantiges hartes Gesicht, untoter Monsterjaeger). Zwei Varianten, Datei silas-v3a/v3b, Saat 3700/3701.
+SILAS_V3_KERN = ("gaunt undead monster hunter, narrow hard angular face, sharp chiseled jaw, high cheekbones, hollow sunken cheeks, stern serious stare, "
+                 "long silver-grey hair tied back, grey stubble, old scars across the face and one scar over an eye, visible decay marks on the skin, "
+                 "wearing a broadcast headset with a microphone, ")
+SILAS_V3 = {
+    "silas-v3a": dict(saat=3700, prompt=(SILAS_V3_KERN + "ashen grey skin with a slight blue tint, glowing ice-blue eyes, dark velvet coat in deep crimson and black, "
+                      "cold blue-violet dark background, no green, bust portrait, head and shoulders, facing the viewer, "
+                      "detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")),
+    "silas-v3b": dict(saat=3701, prompt=(SILAS_V3_KERN + "bone-pale sallow skin, glowing amber golden eyes, black coat with a silver chain across the chest, "
+                      "dark background with warm purple and reddish light, no green, bust portrait, head and shoulders, facing the viewer, "
+                      "detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")),
+}
+# Werbesprecher v4 (12.12., Chris: kreativer, andere Rasse, kein Gruen als Hauptfarbe; Stimme = glatter Radio-DJ). Vier Varianten, Saat 3800 bis 3803.
+WERBE_V4_STIL = ("bust portrait, head and shoulders, facing the viewer, smug greasy salesman grin, dark radio studio background with warm amber lamp light, "
+                 "no green, detailed pixel art character portrait, 2D HD RPG style, rich shading, clean dark outline")
+WERBE_V4 = {
+    "werbesprecher-v4a": dict(saat=3800, prompt=("small red-skinned devil imp salesman, small curved horns, slicked pomaded black hair, a gold tooth in a wide slimy grin, "
+                      "pinstripe suit, holding a contract with tiny fine print, wearing a retro radio headset, " + WERBE_V4_STIL)),
+    "werbesprecher-v4b": dict(saat=3801, prompt=("satyr goat-man lounge crooner, twisted ram horns, dark sunglasses, burgundy velvet blazer, gold chain, "
+                      "smooth smug grin, retro tube microphone in front, lounge lighting, " + WERBE_V4_STIL)),
+    "werbesprecher-v4c": dict(saat=3802, prompt=("lizardfolk used-car salesman, copper and orange scales, a slicked-back crest combed backwards, pastel blazer, "
+                      "gold rings, tongue slightly sticking out, retro radio microphone, " + WERBE_V4_STIL)),
+    "werbesprecher-v4d": dict(saat=3803, prompt=("living treasure chest mimic with a row of teeth as a mouth and a long tongue, wearing a bow tie and a tiny top hat, "
+                      "a retro microphone standing in front of it, gold coins spilling out of the lid, cheerful salesman grin, " + WERBE_V4_STIL)),
+}
 GM_ZIEL = os.path.join(WURZEL, "public", "portraits", "gm")
 GM_GROESSE = (192, 224)
 # Wie public/portraits/vorstand (Stilprobe 22.11.), nur Buero statt Sitzungssaal.
@@ -260,6 +314,24 @@ def main():
             saat = 2300 + alle.index(gm_id) + (GM_NEU_VERSATZ.get(gm_id, GM_NEU_STANDARD) if neu else 0)
             bestelle(GM_ZIEL, gm_id + ".png", prompt, GM_GROESSE, saat, False,
                      {"gmId": gm_id, "name": a["name"], "archetyp": a["archetyp"], "rasse": a["rasse"]}, ersetzen=neu)
+    elif art in ("kommentator", "kommentator-neu"):
+        # kommentator-neu: bewusster zweiter Auftrag von Hand, Saat + 500, altes Bild wird ersetzt.
+        neu = art == "kommentator-neu"
+        for slug in sys.argv[2:]:
+            k = KOMMENTATOREN[slug]
+            n = KOMMENTATOR_NEU.get(slug) if neu else None
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", f"{(n or k)['prompt']}, {GM_STIL}", GM_GROESSE, k["saat"] + (n["versatz"] if n else 500), False,
+                     {"name": k["name"], "kommentator": slug}, ersetzen=neu)
+    elif art == "kommentator-v3":
+        for slug in sys.argv[2:]:
+            v = SILAS_V3[slug]
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", v["prompt"], GM_GROESSE, v["saat"], False,
+                     {"name": "Silas Velvet", "kommentator": "silas-velvet", "variante": slug})
+    elif art == "kommentator-v4":
+        for slug in sys.argv[2:]:
+            v = WERBE_V4[slug]
+            bestelle(KOMMENTATOR_ZIEL, slug + ".png", v["prompt"], GM_GROESSE, v["saat"], False,
+                     {"name": "Der Werbesprecher", "kommentator": "werbesprecher", "variante": slug})
     elif art in ("icon", "icon-neu"):
         # icon-neu (07.12.): bewusster zweiter Auftrag von Hand fuer ein missratenes Icon, Prompt aus ICON_NEU, Saat + 500.
         for slug in sys.argv[2:]:

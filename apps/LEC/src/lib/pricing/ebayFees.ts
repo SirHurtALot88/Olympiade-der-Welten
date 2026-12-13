@@ -65,7 +65,7 @@ export const AD_SALES_SHARE = 0.92;
 export const DEFAULT_AD_RATE = 0.092;
 
 /**
- * Effektiver Anzeigensatz (Anteil vom Umsatz, netto): der eingestellte Satz eines Angebots (`AdRate`, in Prozent, 2 bis 10) gilt nur fuer
+ * Effektiver Anzeigensatz (Anteil vom Umsatz, netto): der eingestellte Satz eines Angebots (`AdRate`, in Prozent, 2 bis 15) gilt nur fuer
  * die Verkaeufe ueber Anzeigen, also mal `AD_SALES_SHARE`. Ohne Satz je Angebot gilt der globale Satz (bereits ein Durchschnitt ueber alles).
  */
 export function effectiveAdRate(offerPercent: number | null | undefined, globalRate: number): number {

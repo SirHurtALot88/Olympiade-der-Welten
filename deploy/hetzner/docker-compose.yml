@@ -269,6 +269,10 @@ services:
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
       # kapitaens-profil (lib/resolve/kapitaens-profil.ts, 07.12.): leer = Saison-Kapitaen mit Profil aus acht Wirkungen (neue Saisons), "alt" = Rueckweg (neue Saisons rechnen die alte Fuehrungsformel), "alt-sofort" = Notbremse (auch mitten in der Saison alt).
       OLY_KAPITAENS_PROFIL: ${OLY_KAPITAENS_PROFIL:-}
+      # sponsor-sterne (lib/resolve/sponsor-regel.ts, Version "sterne" im Stempel seasonState.sponsorRegel): leer = neue Saisons mit Sternen, "alt"/"topf" = Rueckweg (neue Saisons wieder "topf"), "aus-sofort" = Notbremse (nur noch die Garantie zahlt).
+      OLY_SPONSOR_STERNE: ${OLY_SPONSOR_STERNE:-}
+      # liga-faktor (lib/resolve/sponsor-regel.ts, Stempel sponsorRegel.einnahmenFaktor, nur neue Spiele): leer = Faktor auf alle Einnahmen, kein Kader-Ersatz; "alt" = Rueckweg (neue Spiele und Saisons ohne).
+      OLY_LIGA_FAKTOR: ${OLY_LIGA_FAKTOR:-}
       # trainings-wunsch (lib/resolve/trainings-wunsch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TRAININGS_WUNSCH: ${OLY_TRAININGS_WUNSCH:-}
       # gast-rueckfall (lib/resolve/gast-rueckfall.ts): leer = Gast ohne Aufstellung stellt seine besten n wie Heim (neues Spiel ab Saison 1, laufender Spielstand ab Saisonwechsel), "alt" (oder "aus-sofort") = Rueckweg (erste n im Kader) ab dem naechsten gewerteten Spieltag.

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // PreToolUse-Hook auf Agent|Task (Regel-Wächter, Chris 08.12.). Fail-open: jeder interne Fehler erlaubt den Start.
 import { entscheideRoh, ausgabeFuerEntscheidung } from "./waechter-kern.mjs";
-import { haengeAn, leseRegister, leseStdin, syncNachFuenfEintraegen, protokolliereFelder } from "./pm-io.mjs";
+import { abgleichOffene, haengeAn, leseRegister, leseStdin, syncNachFuenfEintraegen, protokolliereFelder } from "./pm-io.mjs";
 
 try {
   const raw = leseStdin();
   let register = [];
   try {
+    // Vor dem Zählen: Agenten, deren Ende nie gemeldet wurde, über ihr Transkript abschließen.
+    if (abgleichOffene(leseRegister(), Date.now()) > 0) syncNachFuenfEintraegen();
     register = leseRegister();
   } catch {
     /* Register unlesbar: ohne Zählung weiter */

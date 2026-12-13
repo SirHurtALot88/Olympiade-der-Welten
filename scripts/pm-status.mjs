@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Regel-Wächter-Status (Chris, 08.12.): Agenten, Tokens, Verstöße. Doku: docs/regeln/arbeitsweise.md, Abschnitt "Regel-Wächter (12.12.)".
 //   node scripts/pm-status.mjs                       Gesamtbild
+//   node scripts/pm-status.mjs --alle                alle Sitzungen (Standard: nur die eigene, CLAUDE_CODE_SESSION_ID bzw. --sitzung <id>)
 //   node scripts/pm-status.mjs --kurz                eine Zeile (SessionStart)
+//   node scripts/pm-status.mjs --verwerfen-alt       verwaiste Einträge (ohne Ende, älter als 6 h oder Sitzung läuft nicht mehr) als beendet abschließen
 //   node scripts/pm-status.mjs --nachtrag <agent-id|beschreibung> <tokens>
+//   node scripts/pm-status.mjs --verwerfen <start-id-anfang> "<grund>"   Start (z. B. Testdaten) als nie gewesen markieren
 //   node scripts/pm-status.mjs --verstoss "<text>"
 //   node scripts/pm-status.mjs --erledigt <id> "<was getan>"
 //   node scripts/pm-status.mjs --sync [--leise]      Branch pm-waechter holen, zusammenführen, pushen (fail-open)
@@ -19,18 +22,32 @@ const io = await import(path.join(hooks, "pm-io.mjs"));
 const jetzt = Date.now();
 const args = process.argv.slice(2);
 const leise = args.includes("--leise");
+const sitzungArg = args.includes("--sitzung") ? args[args.indexOf("--sitzung") + 1] : "";
+// Standard: die eigene Sitzung. Ohne Kennung (z. B. von Hand in einer fremden Shell) alle.
+const sitzung = args.includes("--alle") ? "" : sitzungArg || process.env.CLAUDE_CODE_SESSION_ID || "";
 const BRANCH = "pm-waechter";
 const DATEIEN = ["register.jsonl", "verstoesse.jsonl"];
 
 const fmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} Mio` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(n));
 const zeit = (t) => new Date(t).toTimeString().slice(0, 5);
 
+function holeBericht(fuerSitzung = sitzung) {
+  io.abgleichOffene(io.leseRegister(), jetzt);
+  const register = io.leseRegister();
+  const tot = io.toteSitzungen(register, jetzt, fuerSitzung);
+  return { register, tot, b: kern.bericht(register, io.leseVerstoesse(), io.leseConfig(), jetzt, fuerSitzung, tot) };
+}
+
 function zeigeBericht() {
-  const config = io.leseConfig();
-  const b = kern.bericht(io.leseRegister(), io.leseVerstoesse(), config, jetzt);
+  const { b } = holeBericht();
   const out = [];
-  out.push(`Aktive Agenten: ${b.aktiv.length}/${kern.MAX_AGENTEN} (alle Sitzungen; Grenze gilt je Sitzung)`);
-  for (const a of b.aktiv) out.push(`  ${a.id.slice(0, 12)}  ${a.modell.padEnd(7)} seit ${zeit(a.t)}  [${a.bereich}] ${a.beschreibung}`);
+  const wer = sitzung ? `Sitzung ${sitzung.slice(0, 8)}` : "alle Sitzungen";
+  out.push(`Aktive Agenten: ${b.aktiv.length}/${kern.MAX_AGENTEN} (${wer}; Grenze gilt je Sitzung${sitzung && b.andereSitzungenAktiv ? `; in ${b.andereSitzungenAktiv} anderen Sitzungen laufen ebenfalls welche, --alle zeigt sie` : ""})`);
+  for (const a of b.aktiv) out.push(`  ${a.id.slice(0, 12)}  ${a.modell.padEnd(7)} seit ${zeit(a.t)}  [${a.bereich}] ${a.beschreibung}${sitzung ? "" : `  (${String(a.session_id).slice(0, 8)})`}`);
+  if (b.verwaist.length) {
+    out.push(`Verwaist (nicht mitgezaehlt, ohne Ende; --verwerfen-alt raeumt auf): ${b.verwaist.length}`);
+    for (const a of b.verwaist) out.push(`  ${a.id.slice(0, 12)}  ${a.modell.padEnd(7)} seit ${new Date(a.t).toISOString().slice(5, 16).replace("T", " ")}  (${String(a.session_id).slice(0, 8)}) ${a.beschreibung}`);
+  }
   out.push(`Opus/Fable heute: ${b.opusFableHeute.length}`);
   for (const a of b.opusFableHeute) out.push(`  ${a.modell} ${zeit(a.t)} ${a.beschreibung} -- Grund: ${a.grund || "(KEINER)"}`);
   const pct = b.anteilHeute === null ? "Kontingent nicht gesetzt (config.json, legt Chris fest)" : `${Math.round(b.anteilHeute * 100)} % des Kontingents`;
@@ -49,9 +66,17 @@ function zeigeBericht() {
   console.log(out.join("\n"));
 }
 
+function verwerfenAlt() {
+  // Immer über alle Sitzungen: Verwaiste stammen meist aus fremden oder beendeten Sitzungen.
+  const { b } = holeBericht("");
+  for (const a of b.verwaist) {
+    io.haengeAn("register.jsonl", { typ: "ende", id: a.id, t: jetzt, session_id: a.session_id, agent_id: a.agent_id || "", quelle: "verwaist", tokens: null, geschaetzt: true });
+  }
+  console.log(`Verwaiste Eintraege abgeschlossen: ${b.verwaist.length} (Register bleibt erhalten, sie stehen nun als beendet ohne Tokens).`);
+}
+
 function zeigeKurz() {
-  const config = io.leseConfig();
-  const b = kern.bericht(io.leseRegister(), io.leseVerstoesse(), config, jetzt);
+  const { b } = holeBericht();
   const anteil = b.anteilHeute === null ? "Kontingent offen" : `${Math.round(b.anteilHeute * 100)} %`;
   console.log(
     `[regel-waechter] Agenten aktiv ${b.aktiv.length}/${kern.MAX_AGENTEN}, Opus/Fable heute ${b.opusFableHeute.length}, Tokens heute ${fmt(b.tokensHeute)} (${anteil}), offene Verstoesse ${b.offen.length}. Regeln 08.12.: max. 5 Agenten, Umsetzung Sonnet, Modell-Grund fuer Opus/Fable.`,
@@ -78,6 +103,14 @@ function verstoss(text) {
   const v = kern.neuerVerstoss([], { art: "manuell", text, session_id: "manuell" }, jetzt);
   io.haengeAn("verstoesse.jsonl", v);
   console.log(`Verstoss eingetragen: ${v.id}`);
+}
+
+function verwerfen(id, grund) {
+  if (!id || !grund) throw new Error('Aufruf: --verwerfen <start-id-anfang> "<grund>"');
+  const a = kern.agentenListe(io.leseRegister()).find((x) => x.id.startsWith(id));
+  if (!a) throw new Error(`Kein Start "${id}"`);
+  io.haengeAn("register.jsonl", { typ: "verworfen", id: a.id, t: jetzt, grund });
+  console.log(`Verworfen: ${a.id} (${a.beschreibung})`);
 }
 
 function erledigt(id, was) {
@@ -156,12 +189,16 @@ try {
       meldung = `Sync fehlgeschlagen (fail-open, lokal alles intakt): ${String(e && e.message).split("\n")[0]}`;
     }
     if (!leise) console.log(meldung);
-  } else if (args.includes("--kurz")) zeigeKurz();
+  } else if (args.includes("--verwerfen-alt")) verwerfenAlt();
+  else if (args.includes("--kurz")) zeigeKurz();
   else if (args.includes("--nachtrag")) {
     const i = args.indexOf("--nachtrag");
     nachtrag(args[i + 1], args[i + 2]);
   } else if (args.includes("--verstoss")) verstoss(args[args.indexOf("--verstoss") + 1]);
-  else if (args.includes("--erledigt")) {
+  else if (args.includes("--verwerfen")) {
+    const i = args.indexOf("--verwerfen");
+    verwerfen(args[i + 1], args[i + 2]);
+  } else if (args.includes("--erledigt")) {
     const i = args.indexOf("--erledigt");
     erledigt(args[i + 1], args[i + 2]);
   } else zeigeBericht();
