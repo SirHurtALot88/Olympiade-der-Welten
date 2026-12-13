@@ -8,6 +8,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import type { TransfermarktSellPreviewSubject } from "@/lib/foundation/tabs/use-market-sell-derivations";
 import { schliesseSpielerKurzprofil, useSpielerKurzprofilAnfrage } from "@/lib/foundation/spieler-kurzprofil-store";
+import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { baueVertragsAktionen } from "./vertrags-aktionen";
 
 const SpielerKurzprofil = dynamic(() => import("./SpielerKurzprofil"), { ssr: false, loading: () => null });
@@ -25,6 +26,11 @@ export type SpielerKurzprofilHostProps = {
   openMarketSellPeek?: (subject: TransfermarktSellPreviewSubject, teamId?: string) => void | Promise<void>;
   /** Wird beim Wechsel der Disziplin im vollen Profil vorgewählt. */
   onStartDisziplin?: (disziplinId: string | null) => void;
+  /** Forderungen (O21): vorhandene Wege der Shell fuer Annehmen und Ablehnen. */
+  forderungsWege?: {
+    annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => void;
+    ablehnen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => void;
+  };
 };
 
 /**
@@ -39,6 +45,7 @@ export default function SpielerKurzprofilHost({
   openContractRenewalNegotiation,
   openMarketSellPeek,
   onStartDisziplin,
+  forderungsWege,
 }: SpielerKurzprofilHostProps) {
   const anfrage = useSpielerKurzprofilAnfrage();
   const kontext = useFoundationStateOptional();
@@ -86,9 +93,15 @@ export default function SpielerKurzprofilHost({
             openRenewal: openContractRenewalNegotiation,
             openSell: openMarketSellPeek,
             nachAktion: schliesseSpielerKurzprofil,
+            forderungen: forderungsWege
+              ? {
+                  annehmen: (f) => forderungsWege.annehmen(data.playerId, data.teamId, f),
+                  ablehnen: (f) => forderungsWege.ablehnen(data.playerId, data.teamId, f),
+                }
+              : undefined,
           })
         : null,
-    [data, gameState, nurLesen, manageableTeamIds, openContractRenewalNegotiation, openMarketSellPeek],
+    [data, gameState, nurLesen, manageableTeamIds, openContractRenewalNegotiation, openMarketSellPeek, forderungsWege],
   );
 
   if (!anfrage || !data || !aktionen) return null;

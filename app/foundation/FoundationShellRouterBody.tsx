@@ -23,6 +23,7 @@ import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSe
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 const LigaDraftSeite = dynamic(() => import("@/app/foundation/draft-modern/LigaDraftSeite"), { ssr: false });
 import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-aktionen";
+import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
@@ -709,6 +710,28 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       .map((team: Team) => team.teamId);
     return zaehleUngelesenFuerTeams(gameInboxItems as GameInboxItem[], eigeneTeamIds, gelesenIdsFuer(gameState, besitzer));
   })();
+
+  /**
+   * FORDERUNGEN SICHTBAR (O21): Annehmen und Ablehnen im Spielerprofil und im Kurzprofil rufen nur vorhandene Wege auf:
+   * Trainingsmodus setzen (`/api/training` ueber die Shell), Kapitaen ernennen (Weg der Team-Seite, nur fuer das gewaehlte Team),
+   * Trainingswunsch ablehnen = Postfach-Meldung erledigen (der Wunsch bleibt bestehen). Es entsteht keine neue Spielregel.
+   */
+  const forderungsWege = {
+    annehmen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
+      if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
+        setPlayerTrainingMode(spielerId, f.demand.targetValue as "leicht" | "mittel" | "hart");
+      } else if (f.demand.type === "captaincy" && teamId != null && teamId === selectedTeamId) {
+        void assignTeamCaptainForSelectedTeam(spielerId);
+      }
+    },
+    ablehnen: (spielerId: string, teamId: string | null | undefined, f: ForderungsAnzeige) => {
+      if (f.demand.type !== "training_mode") return;
+      const meldung = (gameInboxItems as GameInboxItem[]).find(
+        (item) => item.source === "player_training_wish" && item.playerId === spielerId && item.teamId === teamId && item.status !== "done",
+      );
+      if (meldung) updateInboxItemStatus(meldung, "done");
+    },
+  };
 
   /**
    * VERLÄNGERN ODER FREIGEBEN (Chris 19.11.), für Saisonfinale und Nachhol-Karte: Verlängern öffnet die normale
@@ -2132,25 +2155,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   openSell: props.openMarketSellPeek,
                   // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
                   forderungen: {
-                    annehmen: (f) => {
-                      const spielerId = playerProfileData.playerId;
-                      if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
-                        setPlayerTrainingMode(spielerId, f.demand.targetValue as "leicht" | "mittel" | "hart");
-                      } else if (f.demand.type === "captaincy" && playerProfileData.teamId === selectedTeamId) {
-                        void assignTeamCaptainForSelectedTeam(spielerId);
-                      }
-                    },
-                    ablehnen: (f) => {
-                      if (f.demand.type !== "training_mode") return;
-                      const meldung = (gameInboxItems as GameInboxItem[]).find(
-                        (item) =>
-                          item.source === "player_training_wish" &&
-                          item.playerId === playerProfileData.playerId &&
-                          item.teamId === playerProfileData.teamId &&
-                          item.status !== "done",
-                      );
-                      if (meldung) updateInboxItemStatus(meldung, "done");
-                    },
+                    annehmen: (f) => forderungsWege.annehmen(playerProfileData.playerId, playerProfileData.teamId, f),
+                    ablehnen: (f) => forderungsWege.ablehnen(playerProfileData.playerId, playerProfileData.teamId, f),
                   },
                 })}
               />
@@ -2181,6 +2187,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             openContractRenewalNegotiation={props.openContractRenewalNegotiation}
             openMarketSellPeek={props.openMarketSellPeek}
             onStartDisziplin={setProfilStartDisziplin}
+            forderungsWege={forderungsWege}
           />
           {/* Verkaufs-Einschätzung überall, auch auf der Team-Seite (29.11.): die alte Teams-Ansicht (FoundationTeamsDetailPanel) hängte die
               Einschätzung selbst ein und war deshalb hier ausgenommen; TeamModern tut das nicht, „Verkaufen“ im Kurzprofil blieb dort sonst stumm. */}

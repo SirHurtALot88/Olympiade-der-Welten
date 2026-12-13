@@ -410,13 +410,13 @@ export default function TeamModern(props: TeamModernProps) {
 
   /* ---- Forderungen (O21): nur eigenes Team, abgeleitet aus den vorhandenen Spielerforderungen, nichts Neues gebucht ---- */
   const forderungen = useMemo(() => {
-    const karte = new Map<string, ForderungsAnzeige[]>();
-    if (!eigenesTeam) return karte;
+    const ergebnis = new Map<string, ForderungsAnzeige[]>();
+    if (!eigenesTeam) return ergebnis;
     for (const [playerId, demands] of buildTeamPlayerDemandMap(gameState, selectedTeam.teamId)) {
       const offen = offeneForderungenVon(demands);
-      if (offen.length > 0) karte.set(playerId, offen);
+      if (offen.length > 0) ergebnis.set(playerId, offen);
     }
-    return karte;
+    return ergebnis;
   }, [eigenesTeam, gameState, selectedTeam.teamId]);
   const forderungAnnehmen = (playerId: string, f: ForderungsAnzeige) => {
     if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
