@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { applyStichtag, loadStichtagPlan, STICHTAG_AM } from "./lotsDb";
+import { applyStichtag, loadPrivatGekauft, loadStichtagPlan, loadUstGekauft, setzeTopfVonHand, STICHTAG_AM, stichtagPrognose } from "./lotsDb";
 import { buildSetDates, refreshSetDates, setPrefix } from "./setDates";
 
 const DB_TEST_TIMEOUT_MS = 30_000;
@@ -28,17 +28,35 @@ describe("Stichtag 31.12.2026 mit Datenbank", () => {
     await db.cleanup();
   });
 
-  it("Vorschau (Regel 12.12.): 0 Verkäufe → 19 %, verkauft → § 25a (auch alte Edition), ab 12.12. neu → 19 %, ohne Bestand nicht dabei", async () => {
-    const neu = await db.prisma.article.create({ data: { nameNormalized: "neu", nameRaw: "NEU", stock: 5, currentEk: 2, setCode: "JUSH-DE020", createdAt: new Date("2026-12-12T09:00:00Z") } });
+  it("Vorschau (Regel 12.12., EK-Regel 13.12.): 0 Verkäufe → 19 %, verkauft → § 25a (auch alte Edition), ab 12.12. neu ohne EK → 19 %, mit EK → § 25a, ohne Bestand nicht dabei", async () => {
+    const neu = await db.prisma.article.create({ data: { nameNormalized: "neu", nameRaw: "NEU", stock: 5, currentEk: null, setCode: "JUSH-DE020", createdAt: new Date("2026-12-12T09:00:00Z") } });
     await db.prisma.sale.create({ data: { articleId: neu.id, soldAt: new Date("2026-12-20T10:00:00Z"), qty: 1, unitPrice: 2, source: "t" } });
+    await db.prisma.article.create({ data: { nameNormalized: "riss", nameRaw: "RISS", stock: 3, currentEk: 2, setCode: "GLVI-DE001", createdAt: new Date("2026-12-12T09:00:00Z") } });
     const p = await loadStichtagPlan(db.prisma);
     expect(p.rows.map((r) => [r.name, r.topf, r.grund, r.stock])).toEqual([
       ["ALT", "25a", "nachkauf", 2],
       ["DISPLAY", "19", "display", 4],
       ["NEU", "19", "neu", 5],
+      ["RISS", "25a", "neu_ek", 3],
       ["SAMMLUNG", "25a", "nachkauf", 1],
     ]);
-    expect(p.summe["19"]).toEqual({ artikel: 2, stueck: 9, ekWert: 16 });
+    expect(p.summe["19"]).toEqual({ artikel: 2, stueck: 9, ekWert: 6 });
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("Haken „privat gekauft“ zeigt den Topf; gegen die Regel wird von Hand vorgemerkt, zurück zur Regel löscht die Vormerkung", async () => {
+    const alt = (await db.prisma.article.findFirst({ where: { nameNormalized: "alt" } }))!.id;
+    const display = (await db.prisma.article.findFirst({ where: { nameNormalized: "display" } }))!.id;
+    expect(await stichtagPrognose(db.prisma, alt)).toMatchObject({ topf: "25a", privat: true, vonHand: false });
+    expect(await stichtagPrognose(db.prisma, display)).toMatchObject({ topf: "19", privat: false, vonHand: false });
+    await setzeTopfVonHand(db.prisma, alt, false);
+    await setzeTopfVonHand(db.prisma, display, true);
+    expect(await stichtagPrognose(db.prisma, alt)).toMatchObject({ topf: "19", privat: false, vonHand: true });
+    expect(await stichtagPrognose(db.prisma, display)).toMatchObject({ topf: "25a", privat: true, vonHand: true });
+    expect([...(await loadUstGekauft(db.prisma))]).toEqual([alt]);
+    expect([...(await loadPrivatGekauft(db.prisma))]).toEqual([display]);
+    await setzeTopfVonHand(db.prisma, alt, true);
+    await setzeTopfVonHand(db.prisma, display, false);
+    expect((await loadUstGekauft(db.prisma)).size + (await loadPrivatGekauft(db.prisma)).size).toBe(0);
   }, DB_TEST_TIMEOUT_MS);
 
   it("Set-Daten: Präfix, frühestes Datum bei Neuauflagen, Neuladen höchstens alle 7 Tage", async () => {

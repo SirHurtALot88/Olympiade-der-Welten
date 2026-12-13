@@ -8,6 +8,7 @@ import { ArenaLadebild, ArenaVorstellungAusSpielstand, type VorraumAusblick } fr
 import { baueLadeSchritte, baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 
 import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaecheBuehne";
+import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
@@ -233,7 +234,12 @@ export default function FoundationBattleArenaHost({
      * WEITER ZU DISZIPLIN 2 (07.12.): gesetzt, wenn nach diesem Spiel die naechste Disziplin des Spieltags dran ist (Bedingung
      * wie der Wechsel-Screen der Arena-Seite). Der Host zeigt den Knopf erst nach dem Spielende in der Kopfleiste der Vollflaeche.
      */
-    weiter?: { label: string; onWeiter: () => void; gesperrt: boolean } | null;
+    weiter?: { label: string; onWeiter: () => void; gesperrt: boolean;
+      /** Mehrspieler: alle Menschen im Raum, wer schon bereit ist (null = solo, dann sofort weiter). */
+      mitspieler?: Array<{ id: string; name: string; bereit: boolean; selbst: boolean }> | null;
+      /** Mehrspieler: eigener Bereit-Klick (Umschalter). */
+      onBereit?: (() => void) | null;
+    } | null;
   }) | null;
 }) {
   const teams = useMemo<ArenaTeamAuswahl[]>(
@@ -1430,7 +1436,10 @@ export default function FoundationBattleArenaHost({
     // WEITER ZU DISZIPLIN 2 (07.12.): nach dem Spielende haengt der Weg zur naechsten Disziplin an der Kopfleiste der Vollflaeche,
     // statt nur auf der Seite darunter -- der Spieler muss die Arena dafuer nicht verlassen. Gezeigt erst nach dem Ende des
     // gezeigten Spiels; ob und wohin es weitergeht, entscheidet die Arena-Seite (dieselbe Bedingung wie ihr Wechsel-Screen).
-    const weiterKnopf = endeInfo != null && endeInfo.disziplin === disziplin && spieltag.weiter ? spieltag.weiter : null;
+    // SPIELENDE (13.12.): nach dem Ende ersetzt EIN Hauptknopf „Weiter“ (Leertaste) sowohl „Weiter: Disziplin 2“ als auch „Zur Seite
+    // (Wertung)“ -- mit `spieltag.weiter` zu Disziplin 2 (Mehrspieler: „Bereit“), ohne (letzte Disziplin) zur Spieltagswertung.
+    const spielEnde = endeInfo != null && endeInfo.disziplin === disziplin;
+    const weiterKnopf = spielEnde ? (spieltag.weiter ?? null) : null;
     return (
       <>
         {/* 07.12. (Chris: „basketball plötzlich mit altem HUD?“): der alte Kasten „Battle Arena · … / Quick-Sim“ ueber der
@@ -1470,20 +1479,11 @@ export default function FoundationBattleArenaHost({
           paarung={
             spieltag.regie ? undefined : podTeams ? `4 Teams · Pod · ${podTeams.join(", ")}` : `${heimName} gegen ${gastName}`
           }
-          seiteHervorheben={endeInfo != null && !weiterKnopf}
-          zusatz={
-            /* Nach dem Ende ersetzt „Weiter: Disziplin 2“ den Quick-Sim-Knopf (die Kopfleiste traegt die Regieleiste daneben). */
-            weiterKnopf ? (
-              <button
-                type="button"
-                className="ist-akzent"
-                data-testid="oly-arena-buehne-weiter"
-                onClick={weiterKnopf.onWeiter}
-                disabled={weiterKnopf.gesperrt}
-                title={weiterKnopf.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : `Weiter zu ${weiterKnopf.label} (das eigene Spiel)`}
-              >
-                Weiter: {weiterKnopf.label} →
-              </button>
+          seiteHervorheben={spielEnde && !weiterKnopf}
+          seiteKnopf={!spielEnde || !!weiterKnopf}
+          zusatz={({ zurSeite }) =>
+            spielEnde ? (
+              <SpielendeWeiterKnopf weiter={weiterKnopf} onZurSeite={zurSeite} />
             ) : (
               <button
                 type="button"

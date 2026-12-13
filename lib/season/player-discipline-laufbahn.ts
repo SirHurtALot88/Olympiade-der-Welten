@@ -36,6 +36,12 @@ export type LaufbahnAccumulator = {
   bestRang: number | null;
   bestWertung: number | null;
   spielerDesSpieltags: number;
+  /** SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen gegeben/bekommen, hochgezogen, angeschoben, geopferte Zeit. */
+  hilfen: number;
+  hilfenBekommen: number;
+  hochgezogen: number;
+  angeschoben: number;
+  opferSek: number;
 };
 
 export function initLaufbahnAccumulator(): LaufbahnAccumulator {
@@ -47,13 +53,18 @@ export function initLaufbahnAccumulator(): LaufbahnAccumulator {
     bestRang: null,
     bestWertung: null,
     spielerDesSpieltags: 0,
+    hilfen: 0,
+    hilfenBekommen: 0,
+    hochgezogen: 0,
+    angeschoben: 0,
+    opferSek: 0,
   };
 }
 
 /** Faltet EINE Performance-Zeile in den Akkumulator. Mutiert nicht, gibt den neuen Stand zurück. */
 export function foldLaufbahnEntry(
   acc: LaufbahnAccumulator,
-  entry: Pick<PlayerDisciplinePerformanceRecord, "rankInDiscipline" | "finalPlayerScore" | "isMvpCandidate">,
+  entry: Pick<PlayerDisciplinePerformanceRecord, "rankInDiscipline" | "finalPlayerScore" | "isMvpCandidate"> & Partial<Pick<PlayerDisciplinePerformanceRecord, "support">>,
 ): LaufbahnAccumulator {
   const rang = typeof entry.rankInDiscipline === "number" && Number.isFinite(entry.rankInDiscipline) ? entry.rankInDiscipline : null;
   const wertung =
@@ -66,6 +77,11 @@ export function foldLaufbahnEntry(
     bestRang: rang == null ? acc.bestRang : acc.bestRang == null ? rang : Math.min(acc.bestRang, rang),
     bestWertung: wertung == null ? acc.bestWertung : acc.bestWertung == null ? wertung : Math.max(acc.bestWertung, wertung),
     spielerDesSpieltags: acc.spielerDesSpieltags + (entry.isMvpCandidate ? 1 : 0),
+    hilfen: (acc.hilfen ?? 0) + (entry.support?.gegeben ?? 0),
+    hilfenBekommen: (acc.hilfenBekommen ?? 0) + (entry.support?.bekommen ?? 0),
+    hochgezogen: (acc.hochgezogen ?? 0) + (entry.support?.gezogen ?? 0),
+    angeschoben: (acc.angeschoben ?? 0) + (entry.support?.geschoben ?? 0),
+    opferSek: roundTo((acc.opferSek ?? 0) + (entry.support?.opferSek ?? 0), 1),
   };
 }
 
@@ -92,13 +108,19 @@ export function finalizeLaufbahnCounters(acc: LaufbahnAccumulator, verletzungen?
   if (acc.bestRang != null) result.bestRang = acc.bestRang;
   if (acc.bestWertung != null) result.bestWertung = roundTo(acc.bestWertung, 1);
   if (acc.spielerDesSpieltags > 0) result.spielerDesSpieltags = acc.spielerDesSpieltags;
+  // SUPPORT: nur Schluessel, zu denen es Daten gibt -- nie eine erfundene "0" (aelteste Saisons und alle anderen Disziplinen haben keine).
+  if ((acc.hilfen ?? 0) > 0) result.hilfen = acc.hilfen;
+  if ((acc.hilfenBekommen ?? 0) > 0) result.hilfenBekommen = acc.hilfenBekommen;
+  if ((acc.hochgezogen ?? 0) > 0) result.hochgezogen = acc.hochgezogen;
+  if ((acc.angeschoben ?? 0) > 0) result.angeschoben = acc.angeschoben;
+  if ((acc.opferSek ?? 0) > 0) result.opferSek = roundTo(acc.opferSek, 1);
   if (verletzungen && verletzungen > 0) result.verletzungen = verletzungen;
   return result;
 }
 
 /** Bequemlichkeits-Wrapper: faltet ein ganzes Array in einem Rutsch. */
 export function computeLaufbahnCountersForPerformances(
-  performances: readonly Pick<PlayerDisciplinePerformanceRecord, "rankInDiscipline" | "finalPlayerScore" | "isMvpCandidate">[],
+  performances: readonly (Pick<PlayerDisciplinePerformanceRecord, "rankInDiscipline" | "finalPlayerScore" | "isMvpCandidate"> & Partial<Pick<PlayerDisciplinePerformanceRecord, "support">>)[],
   verletzungen?: number,
 ): Record<string, number> | undefined {
   const acc = performances.reduce<LaufbahnAccumulator>((current, entry) => foldLaufbahnEntry(current, entry), initLaufbahnAccumulator());

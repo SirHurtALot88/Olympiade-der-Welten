@@ -18,6 +18,7 @@ import {
   runRoomAiAutoStep,
   setRoomArenaPausedState,
   setRoomArenaReadyState,
+  setRoomArenaWeiterBereitState,
   setParticipantReadyState,
   startRoomArenaSync,
   startRoom,
@@ -261,6 +262,17 @@ export function ensureSocketServer(httpServer: HttpServer) {
 
     socket.on("setRoomArenaReady", ({ roomCode, seatToken, ready }) => {
       const result = setRoomArenaReadyState(roomCode, seatToken, ready);
+      if (!result.ok) {
+        emitRoomError(io, socket.id, result.error, roomCode);
+        return;
+      }
+      const latestEvent = result.room.state.roomEvents.at(-1) ?? null;
+      if (latestEvent) io.to(result.room.roomCode).emit("roomGameplayEvent", latestEvent);
+      io.to(result.room.roomCode).emit("roomState", result.room.state);
+    });
+
+    socket.on("setRoomArenaWeiterBereit", ({ roomCode, seatToken, bereit }) => {
+      const result = setRoomArenaWeiterBereitState(roomCode, seatToken, bereit);
       if (!result.ok) {
         emitRoomError(io, socket.id, result.error, roomCode);
         return;

@@ -9,6 +9,7 @@ import {
 import { buildPlayerSeasonAwards, type PlayerSeasonAward } from "@/lib/foundation/player-season-awards";
 import { baueAchievements, type AchievementsModell } from "@/lib/awards/awards-historie";
 import { type PlayerDisciplineLaufbahn } from "@/lib/season/player-discipline-laufbahn";
+import { buildPlayerSupport, type PlayerSupportSicht } from "@/lib/season/player-support";
 import type { PlayerEconomyCompareRow } from "@/lib/foundation/player-economy-compare-service";
 import { buildPlayerEconomyCompareMap } from "@/lib/foundation/player-economy-compare-service";
 import { resolvePlayerEconomyContract, type PlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
@@ -624,6 +625,8 @@ export type PlayerDetailDrawerData = {
    * ist oder der Spielstand das Feld noch nicht traegt (Bestandsstaende).
    */
   seasonAwards: PlayerSeasonAward[];
+  /** SUPPORT (Teamhilfe, 13.12.): Hilfen dieser Saison und der Karriere (Climbing); `null`, wenn nie geholfen oder Hilfe bekommen. */
+  support?: PlayerSupportSicht | null;
   /** Achievements (29.11., lib/awards/awards-historie.ts): Awards mit Stufen, Zaehler, Laufbahn. Optional: der Arena-Drawer traegt sie nicht. */
   achievements?: AchievementsModell;
   ratingWarnings: string[];
@@ -2742,6 +2745,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     seasonHistory,
     historyRows,
     seasonAwards: buildPlayerSeasonAwards(input.gameState, player.id),
+    support: buildPlayerSupport(input.gameState, player.id),
     achievements: baueAchievements(input.gameState, player.id),
     ratingWarnings: playerRating?.warnings ?? [],
   };

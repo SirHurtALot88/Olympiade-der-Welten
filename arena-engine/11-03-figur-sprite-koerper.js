@@ -1628,7 +1628,7 @@
     if(b.leuchtenderBauch&&!u.down)zeichneLeuchtenderBauch(ctx,x,y-9*Z,11*Z);
     if(b.geist)ctx.globalAlpha=1;
     // GESICHTSMARKE FUER SPIELER OHNE EIGENE FIGUR (18.11., s. ohneEigeneFigur()).
-    if(b===BAU_STD&&!u.down&&ohneEigeneFigur(u.n))zeichneGesichtsMarke(ctx,u,x,y-58*Z,Z);
+    if(b===BAU_STD&&!u.down&&ohneEigeneFigur(u.n))zeichneGesichtsMarke(ctx,u,x,y-GESICHTSMARKE_HOEHE*Z,Z);
   }
   // SPIELER OHNE EIGENE FIGUR (Chris' Live-Befund 18.11., Spieltag 1: "Crimson Shadow, Fungor und
   // Nukka klettern als dieselbe generische glatzkoepfige Figur, nur Abyssalfin echt"). URSACHE: kein
@@ -1641,6 +1641,9 @@
   // zeigen, `battlePortraitBild`), und die Kaderleiste zeigt fuer ihn nur noch das Portraet statt
   // eines zweiten, nichtssagenden Platzhalters. Nur ueber HTTP (PIXEL_FIGUR_AKTIV): unter file://
   // (Messlaeufe, renderProbe) bleibt jedes Bild unveraendert. Reine Anzeige, liest nur u.n/u.down.
+  // 13.12.: Mittelpunkt der Marke ueber dem Fuss in Figurenhoehen-Einheiten (Z). Die Standardfigur ist ~36 Einheiten hoch; die Marke (Radius 11)
+  // sitzt auf dem Kopf statt frei in der Luft (vorher 58: schwebte bei grossen Figuren, z. B. Zeitfahren-Iso, weit ueber dem Kopf).
+  const GESICHTSMARKE_HOEHE=46;
   function ohneEigeneFigur(name){
     return !!name&&PIXEL_FIGUR_AKTIV&&!BAU[name]&&!Object.prototype.hasOwnProperty.call(PIXEL_FIGUREN,name);
   }

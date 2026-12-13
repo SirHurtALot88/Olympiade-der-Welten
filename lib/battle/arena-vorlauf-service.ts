@@ -61,6 +61,7 @@ import {
   type MatchdayResolveScope,
 } from "@/lib/foundation/matchday-resolve-snapshot";
 import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
+import type { SupportWerte } from "@/lib/resolve/arena-support";
 
 /**
  * ECHTER ROLLBACK-MECHANISMUS (OPUS-REVIEW, PR 5, Pflicht-Fix 8): `MINI_DM_FFA_VORLAUF_AKTIV`
@@ -530,6 +531,8 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaIndividualBoxscorePpsByDisciplineId = new Map<string, Map<string, number>>();
   // PP-TAGESANKER: C2-PP vor dem Anker, nur fuer E1 (lib/resolve/ergebnis-skala-anwenden.ts).
   const arenaIndividualBoxscorePpsVorAnkerByDisciplineId = new Map<string, Map<string, number>>();
+  // SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler, reine Statistik fuer die Leistungszeile (lib/resolve/arena-support.ts).
+  const arenaSupportByDisciplineId = new Map<string, Map<string, SupportWerte>>();
   const arenaAusfallByDisciplineId = new Map<string, ArenaAusfall>();
   // MINI-DM-FFA (PR 5), s. Kommentar weiter unten an der eigentlichen Verwendung.
   const miniDmFfaPodRohdatenByDisciplineId = new Map<string, Map<string, MiniDmFfaPodRohdaten>>();
@@ -566,13 +569,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number> } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; supportByPlayerId?: Map<string, SupportWerte> } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -595,7 +598,7 @@ async function fuehreVorlaufAusOhneFortschritt(
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, supportByPlayerId };
             letzterAusfall = null;
             break;
           }
@@ -629,6 +632,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId.set(disziplinId, erfolg.overridesByTeamId);
         arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsByPlayerId);
         if (erfolg.individualBoxscorePpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.individualBoxscorePpsVorAnkerByPlayerId);
+        if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         const eingabeHash = berechneArenaEingabeHash({
           gameState: current.gameState,
           saveId: input.saveId,
@@ -987,6 +991,7 @@ async function fuehreVorlaufAusOhneFortschritt(
         arenaTeamPointsByDisciplineId,
         arenaIndividualBoxscorePpsByDisciplineId,
         ...(arenaIndividualBoxscorePpsVorAnkerByDisciplineId.size > 0 ? { arenaIndividualBoxscorePpsVorAnkerByDisciplineId } : {}),
+        ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
         arenaAusfallByDisciplineId,
         ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),
         ...(battlefieldPodRohdatenByPodId ? { battlefieldPodRohdatenByPodId } : {}),
