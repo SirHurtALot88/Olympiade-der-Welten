@@ -33,6 +33,7 @@ import type {
 import { ANTRAG_MIN_VERTRAUEN, beantrageAlleAufEineKarte, zapfeRuecklageAn } from "@/lib/finance/vorstand-budget-aktionen";
 import { berechneVorstandBudgetStand, lesVorstandZustand, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { GESPRAECHE_JE_SAISON, lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { ruecklageVollZustandsSperre, stufeTieferZustandsSperre, wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 
 export { GESPRAECHE_JE_SAISON, lesVorstandGespraech };
@@ -45,6 +46,17 @@ export const CHARAKTER_TEXT: Record<GespraechCharakter, { name: string; satz: st
   kassenwart: { name: "Der Kassenwart", satz: "Er hütet die Kasse. Ein Gehaltsdeckel überzeugt ihn am meisten." },
 };
 
+/**
+ * BUDGET-GESPRAECH (23.11., `vorstand-budget-gespraech.ts`): die zwei neuen Punktwerte des geführten Antrags (Startwerte, zum Messen).
+ *  - Zusage „Ruecklage voll halten“ je Charakter (Antreiber / Kaufmann / Kassenwart): 1 / 3 / 5.
+ *  - Zusage „Freigabe eine Stufe tiefer“ (zaehlt bei „Bescheiden“): 4 fuer alle.
+ *  - Bitte „Ziel senken“ (Bescheiden: Ziel zwei Plaetze tiefer): 16 / 10 / 6.
+ */
+export const BUDGET_ZUSAGE_WERT = {
+  ruecklageVoll: { antreiber: 1, kaufmann: 3, kassenwart: 5 } as Record<GespraechCharakter, number>,
+  stufeTiefer: { antreiber: 4, kaufmann: 4, kassenwart: 4 } as Record<GespraechCharakter, number>,
+};
+
 /** Wert der Zusagen je Charakter (Startwerte, zum Messen). */
 export const ZUSAGE_WERT: Record<VorstandZusageArt, Record<GespraechCharakter, number>> = {
   zielhoch: { antreiber: 8, kaufmann: 5, kassenwart: 2 },
@@ -54,6 +66,9 @@ export const ZUSAGE_WERT: Record<VorstandZusageArt, Record<GespraechCharakter, n
   // VORSTAND_GESPRAECH_REGEL „neu" (Konzept 07.12., Abschnitt 3; Startwerte, zum Messen)
   zusatz: { antreiber: 5, kaufmann: 4, kassenwart: 2 },
   gespraech: { antreiber: 2, kaufmann: 2, kassenwart: 2 },
+  // Regel „neu": dieselben Punktwerte wie im Budget-Gespraech (eine Wahrheit, `BUDGET_ZUSAGE_WERT`)
+  stufeTiefer: BUDGET_ZUSAGE_WERT.stufeTiefer,
+  ruecklageVoll: BUDGET_ZUSAGE_WERT.ruecklageVoll,
 };
 
 export const ZUSAGE_TEXT: Record<VorstandZusageArt, { titel: string; kurz: string }> = {
@@ -63,6 +78,9 @@ export const ZUSAGE_TEXT: Record<VorstandZusageArt, { titel: string; kurz: strin
   binden: { titel: "Lieblingsspieler verlängern", kurz: "Bis Saisonende verlängern, sonst −0,5 Vertrauen." },
   zusatz: { titel: "Zusatzziel übernehmen", kurz: "Ein zweites Ziel des Vorstands: erreicht voller Lohn, verfehlt −0,2 Vertrauen." },
   gespraech: { titel: "Zweites Gespräch abgeben", kurz: "Du gibst das zweite Gespräch dieser Saison ab." },
+  // Nur unter Regel „neu“ gelistet (`zusagenFuer`); der Record-Typ verlangt den Eintrag.
+  stufeTiefer: { titel: "Freigabe eine Stufe tiefer", kurz: "Der Vorstand gibt diese Saison eine Stufe weniger frei (zum Beispiel 90 → 80 %)." },
+  ruecklageVoll: { titel: "Rücklage voll halten", kurz: "Die Rücklage bleibt diese Saison unangetastet: kein Anzapfen." },
 };
 
 /** VORSTAND_GESPRAECH_REGEL „neu": „Gehaltsdeckel“ klingt nach der verbotenen harten Regel, die Zusage heisst jetzt „Gehaltsbudget einfrieren“ und ist weich. */
@@ -97,16 +115,6 @@ const ANZAPF_FAKTOR: Record<GespraechCharakter, number> = { antreiber: 0.8, kauf
 /** Fehlt weniger als so viel, macht der Vorstand ein Gegenangebot, sonst lehnt er ab. */
 export const GEGENANGEBOT_SPANNE = 10;
 
-/**
- * BUDGET-GESPRAECH (23.11., `vorstand-budget-gespraech.ts`): die zwei neuen Punktwerte des geführten Antrags (Startwerte, zum Messen).
- *  - Zusage „Ruecklage voll halten“ je Charakter (Antreiber / Kaufmann / Kassenwart): 1 / 3 / 5.
- *  - Zusage „Freigabe eine Stufe tiefer“ (zaehlt bei „Bescheiden“): 4 fuer alle.
- *  - Bitte „Ziel senken“ (Bescheiden: Ziel zwei Plaetze tiefer): 16 / 10 / 6.
- */
-export const BUDGET_ZUSAGE_WERT = {
-  ruecklageVoll: { antreiber: 1, kaufmann: 3, kassenwart: 5 } as Record<GespraechCharakter, number>,
-  stufeTiefer: { antreiber: 4, kaufmann: 4, kassenwart: 4 } as Record<GespraechCharakter, number>,
-};
 export const BUDGET_PREIS_ZIEL_SENKEN: Record<GespraechCharakter, number> = { antreiber: 16, kaufmann: 10, kassenwart: 6 };
 export { ANZAPF_FAKTOR };
 /** Hoechstens so viele Runden je Gespraech. */
@@ -169,14 +177,15 @@ export function gespraechCharakter(gameState: GameState, teamId: string): { char
 }
 
 const ALLE_ZUSAGEN: VorstandZusageArt[] = ["zielhoch", "deckel", "vertrauen", "binden"];
+const NEUE_ZUSAGEN: VorstandZusageArt[] = ["zusatz", "gespraech", "stufeTiefer", "ruecklageVoll"];
 
 export function imFenster(gameState: GameState): boolean {
   return evaluateGamePhaseAction(gameState, "credit_borrow").allowed;
 }
 
-/** Welche Gegenleistungen es gibt: alt die vier bekannten (bit-gleich), neu zusaetzlich „Zusatzziel“ und „Zweites Gespraech abgeben“. */
+/** Welche Gegenleistungen es gibt: alt die vier bekannten (bit-gleich), neu zusaetzlich „Zusatzziel“, „Zweites Gespraech abgeben“, „Freigabe eine Stufe tiefer“ und „Ruecklage voll halten“. */
 export function zusagenFuer(gameState: GameState): VorstandZusageArt[] {
-  return vorstandGespraechNeuFuer(gameState) ? [...ALLE_ZUSAGEN, "zusatz", "gespraech"] : ALLE_ZUSAGEN;
+  return vorstandGespraechNeuFuer(gameState) ? [...ALLE_ZUSAGEN, ...NEUE_ZUSAGEN] : ALLE_ZUSAGEN;
 }
 
 /** Wie viele Gespraeche der Mensch in dieser Saison hoechstens fuehrt: zwei, abzueglich der abgegebenen (nur Regel „neu"). */
@@ -260,8 +269,11 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
       : `Alle Gespräche dieser Saison sind verbraucht oder abgegeben (${z.genutzt} von ${limit}).`;
   }
   const deckel = z.zusagen.some((x) => x.art === "deckel");
+  const stufeTiefer = z.zusagen.some((x) => x.art === "stufeTiefer");
+  const ruecklageVoll = z.zusagen.some((x) => x.art === "ruecklageVoll");
   switch (antrag.bitte) {
     case "stufe":
+      if (stufeTiefer) return "Du hast zugesagt, die Freigabe eine Stufe tiefer zu setzen: sie kann diese Saison nicht zugleich steigen.";
       if (stand.alleAufEineKarte.aktiv) return "„Alles auf eine Karte“ läuft: die Freigabe ist ohnehin 100 %.";
       if (stand.anteil >= 1 - 1e-9) return "Schon voll freigegeben.";
       if ((stand.zustand.stufenAnhebung ?? 0) > 0) return "Die Freigabe wurde in dieser Saison schon angehoben.";
@@ -275,12 +287,15 @@ function bitteSperre(gameState: GameState, teamId: string, stand: VorstandBudget
       return null;
     }
     case "anzapf":
+      if (ruecklageVoll) return "Du hast zugesagt, die Rücklage voll zu halten: sie lässt sich diese Saison nicht anzapfen.";
       if (!fenster) return "Die Rücklage kann nur im Transferfenster angezapft werden.";
       if (stand.alleAufEineKarte.aktiv) return "„Alles auf eine Karte“ ist aktiv: die Rücklage ist ohnehin frei.";
       if (stand.ruecklageAnzapfen.moeglich < 0.5) return "Es lässt sich nichts mehr anzapfen.";
       if (!(antrag.betrag != null && antrag.betrag >= 0.5)) return "Bitte einen Betrag ab 0,5 C wählen.";
       return null;
     case "alles":
+      if (stufeTiefer) return "Du hast zugesagt, die Freigabe eine Stufe tiefer zu setzen: „Alles auf eine Karte“ geht dann nicht.";
+      if (ruecklageVoll) return "Du hast zugesagt, die Rücklage voll zu halten: „Alles auf eine Karte“ geht dann nicht.";
       if (!fenster) return "„Alles auf eine Karte“ geht nur im Transferfenster.";
       if (stand.alleAufEineKarte.aktiv) return "„Alles auf eine Karte“ läuft in dieser Saison bereits.";
       if (stand.vertrauen == null || stand.vertrauen < ANTRAG_MIN_VERTRAUEN) return `Unter Vertrauen ${ANTRAG_MIN_VERTRAUEN} traut der Vorstand dem Team die Wette nicht zu (jetzt ${stand.vertrauen == null ? "—" : stand.vertrauen.toFixed(1).replace(".", ",")}).`;
@@ -344,6 +359,16 @@ function zusageSperre(gameState: GameState, teamId: string, antrag: GespraechAnt
       if (gespraecheLimit(gameState, teamId) - z.genutzt < 2) return "Du hast kein zweites Gespräch mehr, das du abgeben könntest.";
       return null;
     }
+    case "stufeTiefer":
+      if (!vorstandGespraechNeuFuer(gameState)) return "Diese Gegenleistung gibt es nicht.";
+      if (antrag.bitte === "stufe") return "Widerspricht der Bitte: du bittest ja um eine höhere Freigabe.";
+      if (antrag.bitte === "alles") return "Widerspricht der Bitte: „Alles auf eine Karte“ bedeutet 100 % Freigabe.";
+      return stufeTieferZustandsSperre(gameState, teamId);
+    case "ruecklageVoll":
+      if (!vorstandGespraechNeuFuer(gameState)) return "Diese Gegenleistung gibt es nicht.";
+      if (antrag.bitte === "anzapf") return "Widerspricht der Bitte: du willst die Rücklage ja anzapfen.";
+      if (antrag.bitte === "alles") return "Widerspricht der Bitte: „Alles auf eine Karte“ gibt die Rücklage frei.";
+      return ruecklageVollZustandsSperre(gameState, teamId);
     case "binden": {
       const l = lieblingFuerSaison(gameState, teamId);
       if (!l || !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === l.playerId)) return "Es gibt keinen Lieblingsspieler im Kader.";
@@ -546,7 +571,9 @@ export function bindeZusagen(gameState: GameState, teamId: string, zusagen: Vors
       return { art, seit };
     });
   const abgegeben = neu.some((x) => x.art === "gespraech") ? { abgegeben: (z.abgegeben ?? 0) + 1 } : {};
-  return schreibeGespraech(gameState, teamId, { ...z, ...abgegeben, zusagen: [...z.zusagen, ...neu] });
+  const gebucht = schreibeGespraech(gameState, teamId, { ...z, ...abgegeben, zusagen: [...z.zusagen, ...neu] });
+  // Regel „neu“: „Freigabe eine Stufe tiefer“ und „Ruecklage voll halten“ wirken sofort auf die Budgetwerte der Saison.
+  return neu.some((x) => x.art === "stufeTiefer" || x.art === "ruecklageVoll") ? wendeOfficeBudgetZusagen(gebucht, teamId) : gebucht;
 }
 
 /**

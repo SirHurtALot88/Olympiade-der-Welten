@@ -2463,7 +2463,7 @@ export type BudgetVereinbarungStempel = {
 };
 
 /** Eine Zusage des Spielers im Vorstandsgespraech. */
-export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden" | "zusatz" | "gespraech";
+export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden" | "zusatz" | "gespraech" | "stufeTiefer" | "ruecklageVoll";
 /** Worum der Spieler im Vorstandsgespraech bittet. */
 export type VorstandBitteArt = "stufe" | "sonder" | "anzapf" | "alles" | "ziel" | "liebling";
 
