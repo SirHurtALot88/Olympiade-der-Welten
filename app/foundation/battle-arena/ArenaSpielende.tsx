@@ -343,7 +343,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
                 <small>★ Spieler des Spiels</small>
                 <b>{stern.n}</b>
                 <span>
-                  Impact {de1(stern.impact)} · <i className={stern.delta > 0.04 ? "plus" : stern.delta < -0.04 ? "minus" : "null"}>{vorzeichen1(stern.delta)}</i> zur Erwartung
+                  Impact {de1(stern.impact)} (<i className={stern.delta > 0.04 ? "plus" : stern.delta < -0.04 ? "minus" : "null"}>{vorzeichen1(stern.delta)}</i>)
                 </span>
               </div>
             </div>

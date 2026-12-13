@@ -8,6 +8,7 @@ import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-co
 import { trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { entwicklungsParameterFuer } from "@/lib/training/entwicklung-neu";
+import { saisonRestFuer } from "@/lib/training/saison-zuwachs-deckel";
 import {
   fuehreTagZusammen,
   leistungFuerTag,
@@ -304,6 +305,7 @@ export function accumulateMatchdayTrainingProgress(input: {
             t: zuwachs.zuwachs,
             a: zuwachs.abbau,
             l: leistung,
+            saisonRest: zuwachs.saisonRest,
           });
           const hatT = Object.keys(tag.t).length > 0;
           const hatP = Object.keys(tag.p).length > 0;
@@ -436,7 +438,8 @@ function schliesseOffeneZuwaechseEinesSpielers(
       const einheiten = new Map<string, number>();
       const index = ppTagesIndex(input.gameState);
       const l = leistungFuerTag({ index, matchdayId: e.m, player, verlauf: alle.slice(0, position), einheiten, parameter: entwicklungsParameterFuer(input.gameState) });
-      const tag = fuehreTagZusammen({ vorher: pickAttributes(stats), deckel, t: e.z ?? {}, a: e.a ?? {}, l });
+      const saisonRest = saisonRestFuer({ gameState: input.gameState, player: { ...player, attributeSheetStats: stats }, spieltagId: e.m });
+      const tag = fuehreTagZusammen({ vorher: pickAttributes(stats), deckel, t: e.z ?? {}, a: e.a ?? {}, l, saisonRest });
       const fertig: TrainingsSpieltagEintrag = { ...e };
       delete fertig.o;
       delete fertig.z;

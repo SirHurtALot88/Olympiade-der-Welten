@@ -49,6 +49,7 @@ import { getAttributesForAxis } from "@/lib/scouting/player-attribute-ceiling-se
 import { DEVELOPMENT_MAX_ATTRIBUTE_VALUE } from "@/lib/training/training-levelup-service";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { baueSaisonFortschritt, spBisSaisonende } from "@/lib/training/training-heatmap";
+import { nettoSeitSaisonstart } from "@/lib/training/saison-zuwachs-deckel";
 import { leiteTrainingsVorliebenAb, vorliebeArt, type VorliebeArt } from "@/lib/training/trainings-vorlieben";
 import {
   ORGANIC_GAP_ACCEL_CAP,
@@ -152,6 +153,8 @@ export type TrainingZeile = {
    * Rechnung wie die Buchung (`prognostiziereSaisonEntwicklung`, 07.12.). Vorher die Saisonend-Rechnung nach Klassenprofil.
    */
   netto: number;
+  /** Was er in dieser Saison schon gebucht hat (Netto seit dem ersten gebuchten Spieltag, Summe der zwoelf Attribute). */
+  nettoBisher: number;
   /** Zerlegung des Netto fuer die Anzeige, `null` ohne Projektion (dann ist `netto` die Saisonend-Rechnung). */
   nettoTeile: NettoTeile | null;
   /** Transparenz des nächsten Spieltags (Potenzial-Beschleuniger, Deckel-Bremse), `null` bei Verletzung/ohne Ziel. */
@@ -192,6 +195,11 @@ export type WunschDaten = {
   /** Spieltage der Saison (für „bis Saisonende"), `null` unbekannt. */
   saisonSpieltage?: number | null;
 };
+
+/** „Netto Saison“ der Kaderliste: bisher gebucht plus Prognose bis Saisonende (Chris, 13.12.: kein Spieler legt in einer Saison mehr als 30 zu). */
+export function nettoSaison(z: Pick<TrainingZeile, "netto" | "nettoBisher">): number {
+  return Math.round((z.netto + (z.nettoBisher ?? 0)) * 100) / 100;
+}
 
 export function zielLabel(disziplinId: string): string {
   return officialDisciplineWeightLabels[disziplinId as OfficialDisciplineWeightId] ?? disziplinId;
@@ -261,6 +269,7 @@ export function baueTrainingZeilen(input: {
       potenzial,
       potenzialRest: gesamt != null && potenzial != null ? Math.max(0, potenzial - gesamt) : null,
       netto: saison ? Number(saison.nettoSumme.toFixed(2)) : row.organicForecast.netSetpoints,
+      nettoBisher: player ? nettoSeitSaisonstart(gameState, player) : 0,
       nettoTeile: saison
         ? {
             training: saison.trainingSumme,
@@ -323,7 +332,7 @@ function sortWert(z: TrainingZeile, schluessel: KaderSortSchluessel): number | s
     case "wunsch":
       return wunschRang(z);
     case "netto":
-      return z.netto;
+      return nettoSaison(z);
     case "potenzial":
       return z.potenzialRest ?? -1;
     case "belastung":

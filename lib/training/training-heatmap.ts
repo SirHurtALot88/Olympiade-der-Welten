@@ -174,6 +174,11 @@ export function projiziereZelle(input: {
     Player["attributeSheetStats"]
   >;
   const summe: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  // Saison-Deckel (13.12.): Start der Projektion festhalten, damit der Rest je Spieltag schrumpft (nichts wird gebucht).
+  const saisonStart =
+    player.seasonTrainingAccumulator?.seasonId === gameState.season.id && player.seasonTrainingAccumulator.startAttribute
+      ? player.seasonTrainingAccumulator.startAttribute
+      : ({ ...startStats } as Partial<Record<PlayerGeneratorAttributeName, number>>);
   const bremst = new Set<PlayerGeneratorAttributeName>();
   const deckel: Partial<Record<PlayerGeneratorAttributeName, number | null>> =
     {};
@@ -186,6 +191,7 @@ export function projiziereZelle(input: {
       ziel,
       quelle: "manager",
       modus,
+      saisonStart,
     });
     if (!schritt) return null;
     if (i === 0) budgetFaktor = schritt.budgetFaktor;
