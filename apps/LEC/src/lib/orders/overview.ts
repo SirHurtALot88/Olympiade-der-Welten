@@ -136,3 +136,38 @@ export function basketStats(orders: OrderView[]): BasketStats | null {
   const under = orders.filter((o) => o.rating.revenue < 5).length;
   return { orders: orders.length, avgBasket: revenue / orders.length, avgItems: units / orders.length, shareUnder5: under / orders.length };
 }
+
+/** Wochenkennzahl der Bestellungen für „Heute“: Fixgebühr und Porto fallen je Bestellung an, nicht je Karte (Review 13.12.2026). */
+export interface BestellKennzahl {
+  orders: number;
+  /** Ø Gewinn je Bestellung über die Bestellungen mit vollständigem EK; null, wenn keine vollständig ist. */
+  dbJeBestellung: number | null;
+  /** Anteil der Bestellungen mit genau einem Stück. */
+  anteilEinzel: number;
+}
+
+function kennzahlVon(orders: OrderView[]): BestellKennzahl | null {
+  if (orders.length === 0) return null;
+  const mitGewinn = orders.filter((o) => o.rating.profit !== null);
+  const summe = mitGewinn.reduce((s, o) => s + (o.rating.profit ?? 0), 0);
+  return {
+    orders: orders.length,
+    dbJeBestellung: mitGewinn.length > 0 ? summe / mitGewinn.length : null,
+    anteilEinzel: orders.filter((o) => o.rating.units === 1).length / orders.length,
+  };
+}
+
+/** Letzte 7 Tage (mit heute) gegen die 21 Tage davor. */
+export function bestellKennzahlen(orders: OrderView[], today: string): { woche: BestellKennzahl | null; vorher: BestellKennzahl | null } {
+  const ab = shiftDay(today, -6);
+  const vorherAb = shiftDay(today, -27);
+  const woche = orders.filter((o) => {
+    const k = dayKey(o.placedAt);
+    return k >= ab && k <= today;
+  });
+  const vorher = orders.filter((o) => {
+    const k = dayKey(o.placedAt);
+    return k >= vorherAb && k < ab;
+  });
+  return { woche: kennzahlVon(woche), vorher: kennzahlVon(vorher) };
+}

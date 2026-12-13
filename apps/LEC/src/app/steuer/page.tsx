@@ -366,10 +366,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
 
         <section className="bst-card">
-          <h3>Vergleich: Differenzbesteuerung (nur Rechnung, nicht gebucht) {id.year}</h3>
+          <h3>Vergleich: volle 19 % gegen Differenzbesteuerung (Schätzung, nicht gebucht) {id.year}</h3>
           {diff.mitDaten === 0 ? <p className="bst-sub">Für {id.year} liegen noch keine Umsätze oder Wareneinkäufe vor.</p> : (
             <div className="tax-scroll"><table className="tax-table">
-              <thead><tr><th>Quartal</th><th className="num">Echte Zahllast{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
+              <thead><tr><th>Quartal</th><th className="num">Zahllast mit 19 % auf alles{id.year < 2027 ? " (Probelauf)" : ""}</th><th className="num">Mit Differenzbesteuerung (Schätzung)</th><th className="num">Unterschied</th><th className="num">Belegquote</th></tr></thead>
               <tbody>
                 {diff.quartale.filter((d) => d.hatDaten).map((d) => (
                   <tr key={quarterKey(d.id)}>

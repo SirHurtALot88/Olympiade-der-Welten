@@ -23,6 +23,9 @@ import { berechneLage, PFLICHT_ARTEN } from "@/lib/report/marktZeilen";
 import { loadLastReport, loadMorningCalendar, loadMorningDone, loadMorningSettings } from "@/lib/report/store";
 import { loadBelegquote } from "@/lib/tax/load";
 import { BELEGQUOTE, jahresQuote } from "@/lib/tax/belegquote";
+import { loadStand, type StandItem } from "@/lib/dashboard/stand";
+import { loadOrderList, eur, pct } from "@/lib/orders/view";
+import { bestellKennzahlen } from "@/lib/orders/overview";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +45,7 @@ async function ladeHeute(now: Date, today: string) {
     }
   };
   const doneMap = await mess("Häkchen", loadMorningDone(prisma, today).catch(() => ({})));
-  const [settings, last, live, calendar, markt, beleg, sortimentLage] = await Promise.all([
+  const [settings, last, live, calendar, markt, beleg, sortimentLage, stand, bestell] = await Promise.all([
     loadMorningSettings(prisma),
     loadLastReport(prisma),
     mess("Bericht", liveMorningReport(prisma, now).catch(() => null)),
@@ -64,14 +67,24 @@ async function ladeHeute(now: Date, today: string) {
         return null;
       }),
     ),
+    // Veraltete Quellen laut zeigen (Review 13.12.2026): sonst sehen alte Zahlen aus wie gültige.
+    loadStand(prisma, now).catch(() => null),
+    // Kennzahlen je Bestellung (Fixgebühr und Porto fallen je Bestellung an).
+    mess(
+      "Bestellungen",
+      loadOrderList(prisma, 28, now)
+        .then((r) => bestellKennzahlen(r.orders, today))
+        .catch(() => null),
+    ),
   ]);
-  return { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, zeiten, gesamtMs: Date.now() - t0 };
+  return { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, stand, bestell, zeiten, gesamtMs: Date.now() - t0 };
 }
 
 export default async function Page() {
   const now = new Date();
   const today = dayKey(now.toISOString());
-  const { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, zeiten, gesamtMs } = await ladeHeute(now, today);
+  const { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, stand, bestell, zeiten, gesamtMs } = await ladeHeute(now, today);
+  const veraltet: StandItem[] = stand ? stand.items.filter((i) => i.level === "crit" || i.level === "none") : [];
   if (gesamtMs > 1500) console.log(`[heute] ${gesamtMs} ms (${zeiten.map(([n, ms]) => `${n} ${ms}`).join(", ")})`);
   const done: DoneItem[] = Object.entries(doneMap)
     .filter(([, d]) => d.day >= new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10))
@@ -91,6 +104,18 @@ export default async function Page() {
     <AppShell title="Heute" subtitle={`${tagLang} · was ansteht, was läuft und was Kapital bindet`}>
       <HeuteArtikelDrawer>
       <div className="bst heute hx">
+        {veraltet.length > 0 && (
+          <p className="tax-banner crit" role="alert">
+            Achtung, alte Daten:{" "}
+            {veraltet.map((i, n) => (
+              <span key={i.key}>
+                {n > 0 && ", "}
+                {i.label} {i.at ? `zuletzt am ${new Date(i.at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}` : "noch nie abgerufen"}
+              </span>
+            ))}
+            . Zahlen auf dieser Seite können veraltet sein · <a href="/einstellungen">Datenstand</a>
+          </p>
+        )}
         {live && markt && lage ? (
           <>
             <HeuteLage lage={lage} />
@@ -98,6 +123,14 @@ export default async function Page() {
             {beleg && (
               <p className="hx-mute" title="Anteil des Wareneinkaufs mit Rechnung und ausgewiesener Umsatzsteuer (nur dafür gibt es Vorsteuer)">
                 Belegquote {today.slice(0, 4)}: <span className={`bst-pill ${beleg.tone}`}>{Math.round(beleg.quote * 100)} %</span> (Ziel {Math.round(BELEGQUOTE.ziel * 100)} %, {beleg.monate} {beleg.monate === 1 ? "Monat" : "Monate"}) · <a href="/steuer#zugaenge">Wareneingang</a>
+              </p>
+            )}
+            {bestell?.woche && (
+              <p className="hx-mute" title="Fixgebühr und Porto fallen je Bestellung an. Gewinn je Bestellung nur über Bestellungen mit vollständigem EK.">
+                Letzte 7 Tage: {bestell.woche.orders} Bestellungen · Gewinn je Bestellung{" "}
+                <b>{bestell.woche.dbJeBestellung !== null ? eur(bestell.woche.dbJeBestellung) : "offen"}</b>
+                {bestell.vorher?.dbJeBestellung != null && <> (davor {eur(bestell.vorher.dbJeBestellung)})</>} · Ein-Karten-Bestellungen <b>{pct(bestell.woche.anteilEinzel)}</b>
+                {bestell.vorher && <> (davor {pct(bestell.vorher.anteilEinzel)})</>} · <a href="/bestellungen">Bestellungen</a>
               </p>
             )}
             <div className="hx-layout">
