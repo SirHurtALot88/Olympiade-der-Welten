@@ -365,7 +365,7 @@ export default function KaderAnsichten(props: Props) {
                     <div key={i}>
                       <b className="t">{de(summe, 1)}</b>
                       <i style={{ height: `${(summe / lastMax) * 100}%` }} />
-                      <span>{i === 0 ? "diese" : `+${i}`}</span>
+                      <span>{i === 0 ? "diese" : `in ${i}`}</span>
                     </div>
                   ))}
                 </div>

@@ -882,7 +882,7 @@ export default function SpielerModern(props: SpielerModernProps) {
     `calc(1.1 * var(--spu))`,
     `calc(1.2 * var(--spu))`,
     `calc(2.6 * var(--spu))`,
-    `minmax(calc(10.5 * var(--spu)),1.5fr)`,
+    `minmax(calc(10.5 * var(--spu)),2.1fr)`,
     `calc(4.6 * var(--spu))`,
   ];
   const gitter = [...fest, ...spalten.map((s) => s.breite)].join(" ");

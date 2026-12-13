@@ -238,7 +238,7 @@ function FoundationShellRouterPrizeContent({ hostProps }: { hostProps: Foundatio
   }, []);
 
   return (
-    <>
+    <div className="seite-eigenscroll">
       {!hostMounted ? (
         <section className="panel" id="foundation-prize" data-testid="foundation-prize">
           <FoundationPanelSkeleton variant="default" label="Sponsoren werden geladen…" />
@@ -247,7 +247,7 @@ function FoundationShellRouterPrizeContent({ hostProps }: { hostProps: Foundatio
       <FoundationDeferredMount onMounted={handleHostMounted}>
         <FoundationPrizeFinanceShellHost {...hostProps} />
       </FoundationDeferredMount>
-    </>
+    </div>
   );
 }
 

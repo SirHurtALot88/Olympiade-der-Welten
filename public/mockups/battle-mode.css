@@ -609,7 +609,7 @@
      damit die Kachel nicht deutlich breiter/hoeher wird als vorher. */
   .oly-battle-arena.oly-battle-arena .kk .kkportraet{width:19px;height:24px;border-radius:3px;flex:none}
   .oly-battle-arena.oly-battle-arena .kk .kkportraet .pkuerzel{font-size:8px}
-  .oly-battle-arena.oly-battle-arena .kk b{font-size:9.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52px}
+  .oly-battle-arena.oly-battle-arena .kk b{font-size:9.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:none}
   /* NAMEN IN TEAMFARBE (Chris, 30.08.). Auf dem FELD war das schon so — zeichneFeldspiel
      zieht seine Textfarbe seit jeher aus `c` (--home/--away), derselben Farbe wie
      Team-Ring, Schatten und Bewegungs-Schweif. Die Kaderleiste war die eine Stelle, an

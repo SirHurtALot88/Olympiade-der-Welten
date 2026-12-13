@@ -2626,7 +2626,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               Gate wie bei den uebrigen Views. `id` und `data-testid` bleiben — die
               Perf-Audit-Skripte warten darauf. */}
           {activeView === "generator" ? (
-          <section className="panel" id="foundation-generator" data-testid="foundation-generator">
+          <section className="panel seite-eigenscroll" id="foundation-generator" data-testid="foundation-generator">
             <div className="panel-header">
               <div className="stack season-panel-head">
                 <h2>Player Generator</h2>
@@ -3030,13 +3030,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : null}
 
           {/* Der Changelog braucht keinen Spielstand — er liest die zur Build-Zeit generierte Datei. */}
-          {activeView === "changelog" ? <FoundationChangelogHost /> : null}
+          {activeView === "changelog" ? <div className="seite-eigenscroll"><FoundationChangelogHost /></div> : null}
           {activeView === "battleArena" ? (
-            <FoundationBattleArenaHost
-              gameState={gameState}
-              activeManagerTeamId={activeManagerTeamId}
-              saveId={activeSaveId}
-            />
+            <div className="seite-eigenscroll">
+              <FoundationBattleArenaHost
+                gameState={gameState}
+                activeManagerTeamId={activeManagerTeamId}
+                saveId={activeSaveId}
+              />
+            </div>
           ) : null}
 
           {/* Der Debug-Block hing bis hierher nur an einer CSS-Klasse (`getViewClass` gibt
