@@ -21,7 +21,7 @@
 import { transferBilanzNotbremse } from "@/lib/resolve/transfer-bilanz-regel";
 import { kuerzeFremdeTransferBilanz } from "@/lib/board/transfer-bilanz-ziel";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
-import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID } from "@/lib/foundation/team-control-settings";
+import { buildTeamControlSettingsMap, canOwnerManageTeam, DEFAULT_ACTIVE_OWNER_ID, ownsTeamAsSaveCreatorOnDefaultSlot } from "@/lib/foundation/team-control-settings";
 import { kasseStufenwert } from "@/lib/foundation/team-seiten-ansichten";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 
@@ -44,10 +44,17 @@ function istZahl(wert: unknown): wert is number {
 }
 
 /** Die Teams, die der Betrachter nicht verwaltet (nur ihre Kassen werden genebelt). `ownerId` leer = lokaler Standard-Besitzer. */
-export function fremdeTeamIds(gameState: Pick<GameState, "teams" | "seasonState">, ownerId: string | null | undefined): string[] {
+export function fremdeTeamIds(
+  gameState: Pick<GameState, "teams" | "seasonState">,
+  ownerId: string | null | undefined,
+  /** Urheber des Spielstands (`saves.created_by`): sein Team auf dem Standard-Platz gilt als verwaltet (`ownsTeamAsSaveCreatorOnDefaultSlot`). */
+  erstellerId?: string | null,
+): string[] {
   const eigener = ownerId?.trim() || DEFAULT_ACTIVE_OWNER_ID;
   const kontrolle = buildTeamControlSettingsMap(gameState.teams, gameState.seasonState?.teamControlSettings);
-  return gameState.teams.filter((team) => !canOwnerManageTeam(kontrolle[team.teamId], eigener)).map((team) => team.teamId);
+  return gameState.teams
+    .filter((team) => !canOwnerManageTeam(kontrolle[team.teamId], eigener) && !ownsTeamAsSaveCreatorOnDefaultSlot(kontrolle[team.teamId], eigener, erstellerId))
+    .map((team) => team.teamId);
 }
 
 function stufeFeld(zeile: Zeile, feld: string, teamId: string, seasonId: string): Zeile {
@@ -70,8 +77,8 @@ function snapshotZeilenGenebelt(zeilen: Zeile[] | undefined, fremd: Set<string>,
 }
 
 /** Der Spielstand fuer den Browser eines Menschen: fremde Kassen der laufenden Saison als Stufe (siehe Kopf). */
-export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
-  const ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId);
+export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId: string | null | undefined, erstellerId?: string | null): T {
+  const ergebnis = nebelKasseFuerBrowserKern(gameState, ownerId, erstellerId);
   // Notbremse `OLY_TRANSFER_BILANZ=aus-sofort` (nur Server-Variable, kein Build-Arg): der Server liefert KEINE Bilanzen aus, auch nicht die des eigenen
   // Teams und auch nicht bei ausgeschaltetem Nebel. Die Lesestelle im Browser ist nur die zweite Absicherung.
   if (transferBilanzNotbremse() && ((ergebnis.seasonState.transferBilanzen?.length ?? 0) > 0)) {
@@ -80,11 +87,11 @@ export function nebelKasseFuerBrowser<T extends GameState>(gameState: T, ownerId
   return ergebnis;
 }
 
-function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: string | null | undefined): T {
+function nebelKasseFuerBrowserKern<T extends GameState>(gameState: T, ownerId: string | null | undefined, erstellerId?: string | null): T {
   if (isScoutingNebelAus(gameState)) return gameState;
   const seasonId = gameState.season?.id;
   if (!seasonId) return gameState;
-  const fremdListe = fremdeTeamIds(gameState, ownerId);
+  const fremdListe = fremdeTeamIds(gameState, ownerId, erstellerId);
   if (fremdListe.length === 0) return gameState;
   const fremd = new Set(fremdListe);
   const state = gameState.seasonState;
@@ -206,8 +213,13 @@ function uebernehmeZeilenFelder(vomClient: Zeile[] | undefined, vomServer: Zeile
  * Beim Speichern eines Browser-Spielstands: Finanzfelder nicht verwalteter Teams kommen IMMER vom Server. Verwalter ist der Besitz laut
  * Spielstand des Servers (`besitzer` = `resolveAuthoritativeWriteOwnerId()`, nie ein Feld aus dem Body). Entfernt `nebelKasse` (nur Auslieferung).
  */
-export function uebernehmeServerKassen<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined): T {
-  const ergebnis = uebernehmeServerKassenKern(vomClient, vomServer, besitzer);
+export function uebernehmeServerKassen<T extends GameState>(
+  vomClient: T,
+  vomServer: GameState,
+  besitzer: string | null | undefined,
+  erstellerId?: string | null,
+): T {
+  const ergebnis = uebernehmeServerKassenKern(vomClient, vomServer, besitzer, erstellerId);
   // Transfer-Bilanz (07.12.): Datensaetze und Erwartungen schreibt NUR der Server (Buchungsweg, Kaufweg), fuer ALLE Teams und unabhaengig vom Nebel.
   // Aus dem Browser kommt nie ein Wert an: so laesst sich weder Vertrauen faelschen noch eine Bilanz loeschen.
   const server = vomServer.seasonState;
@@ -226,7 +238,7 @@ export function uebernehmeServerKassen<T extends GameState>(vomClient: T, vomSer
   };
 }
 
-function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined): T {
+function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer: GameState, besitzer: string | null | undefined, erstellerId?: string | null): T {
   const { nebelKasse: _marker, ...ohneMarker } = vomClient;
   void _marker;
   const client = ohneMarker as T;
@@ -234,7 +246,7 @@ function uebernehmeServerKassenKern<T extends GameState>(vomClient: T, vomServer
   if (!seasonId) return client;
   // Geschuetzt ist die Vereinigung aus den Teams, die der Server-Besitz als fremd kennt, und denen, die der Auslieferungs-Marker des Clients nennt
   // (Besitzwechsel zwischen Laden und Speichern darf nie eine Stufenzahl als Kasse speichern).
-  const fremdListe = [...new Set([...fremdeTeamIds(vomServer, besitzer), ...(vomClient.nebelKasse?.teamIds ?? [])])];
+  const fremdListe = [...new Set([...fremdeTeamIds(vomServer, besitzer, erstellerId), ...(vomClient.nebelKasse?.teamIds ?? [])])];
   if (fremdListe.length === 0) return client;
   const fremd = new Set(fremdListe);
   const serverState = vomServer.seasonState;

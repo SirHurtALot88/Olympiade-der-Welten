@@ -88,6 +88,12 @@ export type SetRoomArenaReadyRequest = {
   ready: boolean;
 };
 
+export type SetRoomArenaWeiterBereitRequest = {
+  roomCode: string;
+  seatToken: string;
+  bereit: boolean;
+};
+
 export type AdvanceRoomArenaStepRequest = {
   roomCode: string;
   seatToken: string;
@@ -195,6 +201,7 @@ export type ClientToServerEvents = {
   advanceRoomFlow: (payload: AdvanceRoomFlowRequest) => void;
   startRoomArena: (payload: StartRoomArenaRequest) => void;
   setRoomArenaReady: (payload: SetRoomArenaReadyRequest) => void;
+  setRoomArenaWeiterBereit: (payload: SetRoomArenaWeiterBereitRequest) => void;
   advanceRoomArenaStep: (payload: AdvanceRoomArenaStepRequest) => void;
   setRoomArenaPaused: (payload: SetRoomArenaPausedRequest) => void;
   resetRoomArenaReveal: (payload: ResetRoomArenaRevealRequest) => void;

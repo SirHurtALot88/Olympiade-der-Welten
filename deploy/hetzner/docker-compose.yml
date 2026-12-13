@@ -210,6 +210,8 @@ services:
       OLY_KAPITAEN_ARENA: ${OLY_KAPITAEN_ARENA:-}
       # Saisonende-Feier und Erinnerungsfotos (29.11., docs/design/saisonende-feier-bau-29-11.md): leer = an (neue Saisons), "aus" = Rueckweg, "aus-sofort" = Notbremse. Nur Server.
       OLY_FEIER: ${OLY_FEIER:-}
+      # Tutorial (13.12., docs/design/tutorial-konzept-07-12.md): reine Anzeige, keine Spielregel, kein Stempel. leer = an, "aus" = Notbremse (das Overlay und das Fragezeichen werden nicht geladen). Nur Server.
+      OLY_TUTORIAL: ${OLY_TUTORIAL:-}
       # Breaking-Format (22.11., docs/design/breaking-tagteam-22-11.md): leer = Tag-Team (6 gegen 6, je Team einer im Ring,
       # Gang mit zwei Phasen, verdeckter Wechsel, Waffe frei waehlbar), "alt" = Abschalt-Schalter (ab dem naechsten gewerteten
       # Spieltag wieder der Gauntlet; gebuchte Spieltage bleiben). Siehe deploy/hetzner/.env.example.
@@ -267,6 +269,8 @@ services:
       OLY_RUHM_REGEL: ${OLY_RUHM_REGEL:-}
       # transfer-bilanz-regel (lib/resolve/transfer-bilanz-regel.ts): leer = Bilanz wirkt klein aufs Vertrauen (hoechstens +-0,30 je Saison), "aus" = Rueckweg ab dem naechsten gewerteten Spieltag (nur Anzeige), "aus-sofort" = Notbremse (nichts mehr rechnen, buchen, zeigen).
       OLY_TRANSFER_BILANZ: ${OLY_TRANSFER_BILANZ:-}
+      # kapitaens-profil (lib/resolve/kapitaens-profil.ts, 07.12.): leer = Saison-Kapitaen mit Profil aus acht Wirkungen (neue Saisons), "alt" = Rueckweg (neue Saisons rechnen die alte Fuehrungsformel), "alt-sofort" = Notbremse (auch mitten in der Saison alt).
+      OLY_KAPITAENS_PROFIL: ${OLY_KAPITAENS_PROFIL:-}
       # sponsor-sterne (lib/resolve/sponsor-regel.ts, Version "sterne" im Stempel seasonState.sponsorRegel): leer = neue Saisons mit Sternen, "alt"/"topf" = Rueckweg (neue Saisons wieder "topf"), "aus-sofort" = Notbremse (nur noch die Garantie zahlt).
       OLY_SPONSOR_STERNE: ${OLY_SPONSOR_STERNE:-}
       # liga-faktor (lib/resolve/sponsor-regel.ts, Stempel sponsorRegel.einnahmenFaktor, nur neue Spiele): leer = Faktor auf alle Einnahmen, kein Kader-Ersatz; "alt" = Rueckweg (neue Spiele und Saisons ohne).
@@ -277,6 +281,10 @@ services:
       OLY_GAST_RUECKFALL: ${OLY_GAST_RUECKFALL:-}
       # bauzeit-regel (lib/resolve/bauzeit-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BAUZEIT: ${OLY_BAUZEIT:-}
+      # vorstand-gespraech-regel (lib/resolve/vorstand-gespraech-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_VORSTAND_GESPRAECH: ${OLY_VORSTAND_GESPRAECH:-}
+      # budget-hebel (lib/resolve/budget-hebel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_BUDGET_HEBEL: ${OLY_BUDGET_HEBEL:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

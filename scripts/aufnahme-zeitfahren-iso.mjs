@@ -1,0 +1,72 @@
+// SICHTPRUEFUNG ZEITFAHREN ISO (12.12., docs/design/zeitfahren-iso-bauplan-12-12.md): Bildfolgen der Motor-Seite public/mockups/battle-mode.html
+// (kein Dev-Server) an festen RENNZEITEN (Sim-Sekunden). Nur Figuren mit echter PixelLab-Figur (window.__arena.testKader).
+// Aufruf (unter flock /tmp/oly-aufnahme.lock, ein Browser zugleich):
+//   node scripts/aufnahme-zeitfahren-iso.mjs <ordner> <praefix> [--bruecke=1 (nimmt die Leinwand, sobald ein Laeufer auf der Bruecke steht)] [--viewport=1920x1080] [--zeiten=1,10,30] [--ansicht=iso|seite] [--aktion=<name>]
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync, readFileSync, createReadStream, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import path from "node:path";
+import { sendungsrahmenAus, warteAufAnpfiff } from "./lib/arena-anpfiff.mjs";
+
+const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PUBLIC = path.join(WURZEL, "public");
+const FEST = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ttf": "font/ttf" };
+const args = process.argv.slice(2);
+const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : d; };
+const [aus, praefix] = args.filter((a) => !a.startsWith("--"));
+const [VW, VH] = flag("viewport", "1920x1080").split("x").map(Number);
+const ZEITEN = flag("zeiten", "1,10,30").split(",").map(Number);
+const WELT = flag("welt", null), VIDEO = flag("video", null);   // --welt=hoellenschlund erzwingt die Welt (QA-Schalter), --video=<ordner> nimmt ein webm auf
+const NUR_CANVAS = flag("canvas", null) !== null;   // --canvas: nur die Arena-Leinwand aufnehmen (Detailpruefung)
+const ANSICHT = flag("ansicht", "iso"), GROESSEN = flag("groessen", null);   // z. B. --groessen='{"Lava Golem":10,"Johanna":2}' (nur Aufnahme)
+mkdirSync(aus, { recursive: true });
+const server = await new Promise((resolve) => {
+  const s = createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost"); let p = path.join(PUBLIC, decodeURIComponent(url.pathname));
+    if (!p.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
+    try { if (statSync(p).isDirectory()) p = path.join(p, "index.html"); res.writeHead(200, { "Content-Type": MIME[path.extname(p)] || "application/octet-stream" }); createReadStream(p).pipe(res); } catch { res.writeHead(404); res.end(); }
+  }).listen(0, "127.0.0.1", () => resolve(s));
+});
+const browser = await chromium.launch({ ...(FEST ? { executablePath: FEST } : {}), args: ["--no-sandbox"] });
+const protokoll = { viewport: `${VW}x${VH}`, ansicht: ANSICHT, bilder: [], konsole: [] };
+try {
+  const kontext = await browser.newContext({ viewport: { width: VW, height: VH }, ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width: VW, height: VH } } } : {}) });
+  const seite = await kontext.newPage();
+  seite.on("pageerror", (e) => protokoll.konsole.push("pageerror: " + e.message));
+  seite.on("response", (r) => { if (r.status() >= 400) protokoll.konsole.push(r.status() + " " + r.url().replace(/^http:\/\/127\.0\.0\.1:\d+/, "")); });
+  seite.on("console", (m) => { if (m.type() === "error") protokoll.konsole.push(m.text()); });
+  await seite.addInitScript(() => { window.AudioContext = undefined; window.webkitAudioContext = undefined; });
+  await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
+  await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
+  await seite.evaluate(() => window.__arena.setDisc("time-trial"));
+  await seite.evaluate(() => document.getElementById("t2").click());
+  await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
+  await seite.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
+  if (WELT) await seite.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
+  await seite.evaluate(() => document.getElementById("play").click());
+  await warteAufAnpfiff(seite);
+  await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
+  const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
+  const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
+  // --bruecke: wartet, bis die Fusslagen-Sonde einen Laeufer ueber der Schlucht meldet, und nimmt dann die Leinwand auf (Pruefung: Laeufer auf Deckhoehe)
+  if (flag("bruecke", null) !== null) {
+    await stelle("4×");
+    await seite.waitForFunction(() => window.__arena.zfFussProbe().laeufer.some((v) => v.schlucht && v.st === "lauf"), null, { timeout: 600000, polling: 30 });
+    await stelle("1×"); await seite.waitForTimeout(250);
+    protokoll.bruecke = await seite.evaluate(() => window.__arena.zfFussProbe().laeufer.filter((v) => v.schlucht));
+    await seite.locator("#cv").screenshot({ path: path.join(aus, `${praefix}-bruecke.png`) });
+  }
+  for (const ziel of ZEITEN) {
+    const jetzt = await seite.evaluate(() => window.__arena.zfProbe().rennT);
+    if (ziel - jetzt > 2) { await stelle("4×"); await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, ziel - 0.8, { timeout: 600000, polling: 50 }); await stelle("1×"); }
+    await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, ziel, { timeout: 600000, polling: 50 });
+    const name = `${praefix}-t${String(ziel).padStart(3, "0")}.jpg`;
+    if (NUR_CANVAS) await seite.locator("#cv").screenshot({ path: path.join(aus, name), type: "jpeg", quality: 90 });
+    else await seite.screenshot({ path: path.join(aus, name), type: "jpeg", quality: 85 });
+    protokoll.bilder.push({ name, probe: await seite.evaluate(() => window.__arena.zfIsoProbe ? window.__arena.zfIsoProbe() : null) });
+  }
+} finally { await browser.close(); server.close(); }   // (Video: erst nach browser.close() fertig)
+writeFileSync(path.join(aus, `${praefix}.json`), JSON.stringify(protokoll, null, 1) + "\n");
+console.log(JSON.stringify(protokoll.konsole.slice(0, 5)), protokoll.bilder.map((b) => [b.name, b.probe && b.probe.einstellung, b.probe && b.probe.stufe].join(":")).join(" | "));

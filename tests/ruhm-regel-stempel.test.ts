@@ -57,8 +57,10 @@ describe("ruhm-regel: Stempel und Rueckweg", () => {
     expect(ruhmRegelFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
-  it("Manager-Spielstand wird nicht gestempelt", () => {
+  it("Manager-Spielstand wird auch gestempelt (O8: kein Spielstand ohne eindeutigen Stempel)", () => {
     const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
-    expect(stempleRuhmRegel(gs)).toBe(gs);
+    const gestempelt = stempleRuhmRegel(gs) as unknown as { seasonState: Record<string, unknown> };
+    expect(gestempelt.seasonState.ruhmRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(ruhmRegelFuer(gestempelt as never, "md-1")).toBe("neu");
   });
 });

@@ -1,13 +1,5 @@
-import { prisma } from "@/lib/db/client";
-import { buildDashboardViewModel } from "@/lib/dashboard/viewModel";
-import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
-import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { baueStartseite } from "@/lib/dashboard/startseite";
+// Startseite ist „Heute“ (Navigation 13.12.2026): das frühere Dashboard steht dort als Block „Läuft gut / Läuft schlecht / Muss weg“.
+// /heute bleibt als Adresse erhalten (Links im Morgenbericht und auf dem Handy).
+export { default } from "./heute/page";
 
 export const dynamic = "force-dynamic";
-
-export default async function DashboardPage() {
-  const { aggregates, allAggregates, costSettings, promo } = await loadArticleAggregatesCached(prisma);
-  const viewModel = buildDashboardViewModel(aggregates, costSettings, allAggregates, promo);
-  return <DashboardShell data={baueStartseite(viewModel)} />;
-}

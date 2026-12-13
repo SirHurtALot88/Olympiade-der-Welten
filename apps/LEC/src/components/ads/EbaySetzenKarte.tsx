@@ -56,7 +56,7 @@ export function EbaySetzenKarte({ stand, verbunden }: { stand: AnzeigenSetzenSta
   }
   async function setzen() {
     const z = vorschau?.zaehler;
-    const text = z ? `${z.gesetzt} neu, ${z.aktualisiert} ändern, ${z.verschoben} verschieben, ${z.blockiert} blockiert` : "alle aktiven Angebote";
+    const text = z ? `${z.gesetzt} neu, ${z.aktualisiert} ändern, ${z.verschoben} verschieben, ${z.blockiert} blockiert${z.beendet ? `, ${z.beendet} beendet (übersprungen)` : ""}` : "alle aktiven Angebote";
     if (!window.confirm(`Jetzt bei eBay setzen (${text})?\n\nPreise und Bestand bleiben unberührt; jedes Angebot steckt danach nur in einer Kampagne.`)) return;
     const b = await post({ action: "setzen" });
     if (b?.ergebnis) {

@@ -151,6 +151,10 @@ export interface MorningInput {
   fehler?: string[];
   /** Steuerart der Bestellungen ab 2027 (Kontrollliste vor dem Rechnungslauf); fehlt = nichts offen. */
   steuerart?: { offen: number; fehler: number; abweichend: number } | null;
+  /** Wareneingänge ohne bestätigten Topf (Pflicht ab 2027); fehlt oder 0 = nichts offen. */
+  zugaenge?: { anzahl: number; neuestesId: string | null } | null;
+  /** Monatsabschlüsse, die noch nicht zu sind (ab dem 1. des Folgemonats); fehlt = keiner. */
+  abschluss?: { month: string; label: string; offen: number; gesamt: number; bis: string }[];
 }
 
 /** Kurzfassung des Einkauf-Radars für den Morgenbericht (nur wenn mindestens ein Renner leer ist). */
@@ -192,15 +196,16 @@ export interface AutoAdsInput {
 /**
  * Vorgabe-Termine, solange noch kein eigener Kalender gespeichert ist (der Kalender ist auf der Seite „Heute“ pflegbar; beim ersten
  * Speichern wandern diese Vorgaben mit in den gespeicherten Kalender und lassen sich löschen).
- * Gebührenaktion endet am 31.03.2027; Wiedervorlage Differenzbesteuerung 14.06.2027 (Steuer-Plan 2); Auswertung Anzeigen-Test 30.12.2026.
+ * Gebührenaktion endet am 31.03.2027; Halbjahres-Check § 25a am 14.06.2027; Auswertung Anzeigen-Test 30.12.2026.
+ * (Bis 13.12.2026 hieß der Juni-Termin „Entscheidung mit Steuerberater“; die Entscheidung ist gefallen, § 25a gilt ab 01.01.2027.)
  */
 export const DEFAULT_CALENDAR: CalendarItem[] = [
   { day: "2026-12-30", text: "Auswertung Anzeigen-Test (9 % Basis, seit 02.12.)" },
   { day: "2027-03-17", text: "Gebührenaktion endet am 31.03. – Preise für April prüfen" },
-  { day: "2027-06-14", text: "Wiedervorlage Differenzbesteuerung (§ 25a) – Entscheidung mit Steuerberater" },
+  { day: "2027-06-14", text: "Halbjahres-Check § 25a (Differenzbesteuerung)" },
 ];
 
-/** Wiedervorlage-Termin, der immer da sein soll (Chris: „14.06.2027 Wiedervorlage Differenzbesteuerung“). */
+/** Termin, der immer da sein soll (Chris: „14.06.2027 Wiedervorlage Differenzbesteuerung“, seit 13.12.2026 als Halbjahres-Check § 25a). */
 export const PFLICHT_TERMIN: CalendarItem = DEFAULT_CALENDAR[2];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -240,7 +245,10 @@ export function cleanCalendar(raw: unknown): CalendarItem[] {
   if (!Array.isArray(raw)) return DEFAULT_CALENDAR;
   return raw.flatMap((v) => {
     const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-    return typeof o.day === "string" && DAY.test(o.day) && typeof o.text === "string" && o.text.trim() ? [{ day: o.day, text: o.text.trim() }] : [];
+    if (!(typeof o.day === "string" && DAY.test(o.day) && typeof o.text === "string" && o.text.trim())) return [];
+    // Der alte Vorgabe-Text („… Entscheidung mit Steuerberater“) ist überholt; gespeicherte Kalender zeigen den neuen Text.
+    if (o.day === PFLICHT_TERMIN.day && /Entscheidung mit Steuerberater/.test(o.text)) return [PFLICHT_TERMIN];
+    return [{ day: o.day, text: o.text.trim() }];
   });
 }
 
@@ -362,6 +370,14 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     const teile = [sa.offen ? `${sa.offen} offen` : "", sa.fehler ? `${sa.fehler} mit Fehler` : "", sa.abweichend ? `${sa.abweichend} abweichend` : ""].filter(Boolean).join(", ");
     fresh.push({ kind: "steuer", key: "steuer:steuerart", title: `Steuerart der Bestellungen prüfen: ${teile}`, detail: "Vor dem Rechnungslauf in Billbee: Kontrollliste auf der Steuerseite.", href: "/steuer#steuerart" });
   }
+  const zg = input.zugaenge;
+  if (zg && zg.anzahl > 0) {
+    // Ohne `until`: der Eintrag gilt nur, solange er offen ist (kein Nachhalten im Merker). Schlüssel mit dem jüngsten offenen Los: kommt ein neuer Einkauf dazu, steht der Eintrag wieder da, auch wenn er schon abgehakt war.
+    fresh.push({ kind: "steuer", key: `steuer:zugaenge:${zg.neuestesId ?? "x"}`, title: `Topf beim Wareneingang: ${zg.anzahl} ${zg.anzahl === 1 ? "Einkauf" : "Einkäufe"} offen`, detail: "Mit USt-Rechnung (19 %) oder ohne (§ 25a)? Auf der Steuerseite bestätigen.", href: "/steuer#zugaenge" });
+  }
+  for (const a of input.abschluss ?? []) {
+    fresh.push({ kind: "steuer", key: `steuer:abschluss:${a.month}`, title: `Monatsabschluss ${a.label}: ${a.offen} von ${a.gesamt} offen`, detail: today > a.bis ? `vorgesehen bis ${dmy(a.bis)}, überfällig` : `bis ${dmy(a.bis)} abhaken`, href: "/steuer#abschluss", due: a.bis });
+  }
   for (const f of input.fehler ?? []) fresh.push({ kind: "fehler", key: `fehler:${f}`, title: `${f} konnte nicht geladen werden`, detail: "Der Rest des Berichts ist vollständig; morgen versucht LEC es wieder.", href: "/heute" });
 
   // Einmalige Einträge behalten ihren ersten Tag; offene aus früheren Berichten bleiben bis zum Abhaken (höchstens bis `until`).
@@ -410,6 +426,8 @@ export function summarize(entries: MorningEntry[], today: string): string {
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
   if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");
+  if (entries.some((e) => e.key.startsWith("steuer:zugaenge:"))) parts.push("Topf beim Wareneingang offen");
+  if (entries.some((e) => e.key.startsWith("steuer:abschluss:"))) parts.push("Monatsabschluss offen");
   if (n("fehler")) parts.push("Daten teils nicht geladen");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
 }

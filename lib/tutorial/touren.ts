@@ -1,0 +1,509 @@
+/**
+ * TUTORIAL: DIE TOUREN ALS REINE DATEN (Chris, 07.12./13.12.). Kein Text steht in den Seiten, kein Ziel steht im Overlay.
+ *
+ * Ziele sind CSS-Auswahlen auf stabile `data-testid` der heutigen Seiten (Stand 13.12., Seiten im neuen Stil), nie auf Texte. Faellt ein
+ * Anker weg, wird `tests/tutorial-touren.test.ts` rot (Waechter), statt dass eine Tour still ins Leere zeigt. Fehlt ein Ziel zur Laufzeit
+ * (Reiter zu, Liste leer, Aufgabe schon erledigt), zeigt die Tour den Schritt nicht und bleibt nie auf einem leeren Rahmen stehen.
+ *
+ * Art: `P` Pflicht (goldener Rahmen, wartet auf den Klick ins Ziel; „Spaeter“ geht weiter), `K` Kann (gestrichelt), `I` Gut zu wissen.
+ * Jeder Schritt erklaert in drei Zeilen: Was ist das, Was tust du, Was bewirkt es. Du-Form, kurze Saetze.
+ */
+import type { DelegationBereich } from "@/lib/data/olyDataTypes";
+
+export type SchrittArt = "P" | "K" | "I";
+
+/** Pruefungen gegen den Spielstand: „Pflicht gilt als erledigt, wenn der Spielstand es sagt, nicht wenn geklickt wurde“. */
+export type ErledigtPruefung = "budget" | "einsatz-bereit" | "einsatz-abgegeben" | "sponsor";
+
+export type TourSchritt = {
+  id: string;
+  art: SchrittArt;
+  /** CSS-Auswahl des Ziels, immer ein `data-testid`. */
+  ziel: string;
+  /** Nur in diesen Ansichten (`activeView`); ohne Angabe ueberall. Noetig fuer Anker, die auf jeder Seite stehen (der gelbe Knopf). */
+  ansichten?: readonly string[];
+  titel: string;
+  was: string;
+  tust: string;
+  wirkt: string;
+  /** Delegierbarer Bereich: ist er an die KI abgegeben (`isBereichDelegiert`), wird der Schritt ausgelassen. */
+  bereich?: DelegationBereich;
+  erledigt?: ErledigtPruefung;
+};
+
+export type Kapitel = {
+  id: string;
+  titel: string;
+  schritte: readonly TourSchritt[];
+  /** Kommt erst, wenn alle anderen Kapitel durch sind (der Schritt auf das „?“). */
+  zuletzt?: boolean;
+};
+
+export type SeitenTour = {
+  id: string;
+  titel: string;
+  ansichten: readonly string[];
+  /** Steht diese Auswahl auf der Seite, ist die Seite geladen (unterscheidet z. B. Office von Uebersicht, beide `homeV2`). */
+  anker: string;
+  /** Schritt-IDs, entweder aus den Kapiteln (ein Text, zwei Verwendungen) oder aus `EIGENE_SCHRITTE`. */
+  schritte: readonly string[];
+};
+
+const t = (id: string) => `[data-testid="${id}"]`;
+const TAKT = t("foundation-global-next-button");
+
+export const KAPITEL: readonly Kapitel[] = [
+  {
+    id: "faden",
+    titel: "Der rote Faden",
+    schritte: [
+      {
+        id: "faden.gelber-knopf", art: "I", ziel: TAKT,
+        titel: "Der gelbe Knopf führt dich",
+        was: "Der Knopf zeigt immer deinen nächsten Schritt in der Saison. Unter ihm steht der ganze Ablauf.",
+        tust: "Wenn du nicht weißt, wohin: Leertaste oder Klick auf den Knopf.",
+        wirkt: "Du springst auf die Seite, auf der gerade etwas von dir gebraucht wird. Übersprungen wird dabei nichts.",
+      },
+      {
+        id: "faden.seitenleiste", art: "I", ziel: t("foundation-sidebar"),
+        titel: "Alle Seiten links",
+        was: "Die Leiste mit allen Bereichen deines Vereins. Ein roter Punkt heißt: dort wartet etwas.",
+        tust: "Mit der Maus drüberfahren, dann klappt sie auf.",
+        wirkt: "Du kommst überall hin, auch ohne den gelben Knopf.",
+      },
+      {
+        id: "faden.office-reiter", art: "K", ziel: t("foundation-subnav-office"), ansichten: ["homeV2"],
+        titel: "Das Office",
+        was: "Neben der Übersicht liegt dein Office: Vorstand, Ziele und Prämien.",
+        tust: "Klick auf „Office“, wenn du wissen willst, was der Vorstand von dir erwartet.",
+        wirkt: "Nichts wird gebucht. Du siehst nur, woran dich der Vorstand misst.",
+      },
+      {
+        id: "faden.vorstand", art: "I", ziel: t("office-vorstand"),
+        titel: "Dein Vorstand",
+        was: "Der Vorstand gibt dir Geld und ein Saisonziel. Das Vertrauen zeigt, wie zufrieden er ist.",
+        tust: "Ziel und Vertrauen merken.",
+        wirkt: "Viel Vertrauen heißt mehr freigegebenes Budget. Wenig Vertrauen heißt weniger. Geldstrafen gibt es nie.",
+        bereich: "vorstand",
+      },
+      {
+        id: "faden.zum-gespraech", art: "P", ziel: t("office-zum-gespraech"),
+        titel: "Zum Budget-Gespräch",
+        was: "Vor der Saison verhandelst du einmal mit dem Vorstand.",
+        tust: "Klick auf „Zum Gespräch“.",
+        wirkt: "Du kommst an den Verhandlungstisch. Ohne Unterschrift startet der Draft nicht.",
+        bereich: "vorstand", erledigt: "budget",
+      },
+    ],
+  },
+  {
+    id: "budget",
+    titel: "Budget-Gespräch",
+    schritte: [
+      {
+        id: "budget.lage", art: "I", ziel: t("budget-lage"),
+        titel: "So viel Geld gibt dir der Vorstand",
+        was: "Vier Töpfe für die Saison: Ablösen, Gehälter, Gebäude und die Rücklage.",
+        tust: "Nur lesen. Das ist der Vorschlag, bevor du verhandelst.",
+        wirkt: "Mehr als im Topf steht, gibt der Vorstand später nicht frei. Die Kasse allein reicht nicht.",
+        bereich: "vorstand",
+      },
+      {
+        id: "budget.weg", art: "K", ziel: t("budget-weg"),
+        titel: "Annehmen oder verhandeln",
+        was: "Du kannst den Vorschlag nehmen, wie er ist, oder um mehr Geld bitten.",
+        tust: "„Vorschlag annehmen“ geht sofort zur Unterschrift. „Verhandeln“ öffnet drei Hebel.",
+        wirkt: "Jede Bitte kostet Punkte, jede Zusage bringt welche. Gebrochene Zusagen kosten später Vertrauen.",
+        bereich: "vorstand",
+      },
+      {
+        id: "budget.hebel", art: "K", ziel: t("budget-hebel"),
+        titel: "Verhandeln: bitten und zusagen",
+        was: "Drei Hebel und ein Sonderantrag. Links antwortet der Vorstand sofort.",
+        tust: "Hebel stellen, bis die Antwort „Zustimmung“ lautet. Dann weiter zur Vereinbarung.",
+        wirkt: "Mehr Ambition heißt mehr Geld, aber auch ein härteres Ziel.",
+        bereich: "vorstand",
+      },
+      {
+        id: "budget.unterschreiben", art: "P", ziel: t("budget-unterschreiben"),
+        titel: "Unterschreiben",
+        was: "Die Vereinbarung für Saison 1, so wie sie im Spielstand stehen wird.",
+        tust: "Klick auf „Unterschreiben“.",
+        wirkt: "Die Töpfe gelten ab sofort. Der Draft startet erst, wenn alle Manager unterschrieben haben.",
+        bereich: "vorstand", erledigt: "budget",
+      },
+    ],
+  },
+  {
+    id: "draft",
+    titel: "Draft",
+    schritte: [
+      {
+        id: "draft.startwahl", art: "P", ziel: t("draft-startwahl-dialog"),
+        titel: "Selbst picken oder picken lassen",
+        was: "Die Frage, ob du den Draft selbst spielst.",
+        tust: "„Selbst picken“ wählen. Du kannst später jederzeit abgeben.",
+        wirkt: "Wählst du die KI, pickt sie für dich nach deinem Budget.",
+        bereich: "draft",
+      },
+      {
+        id: "draft.am-zug", art: "I", ziel: t("draft-am-zug"),
+        titel: "Du bist dran",
+        was: "Hier siehst du, wer jetzt pickt und wie lange du noch Zeit hast.",
+        tust: "Einen Spieler im Brett anklicken, um ihn vorzumerken.",
+        wirkt: "Läuft die Uhr ab, pickt die KI für dich.",
+        bereich: "draft",
+      },
+      {
+        id: "draft.brett", art: "K", ziel: t("draft-brett"),
+        titel: "Filtern und vergleichen",
+        was: "Das Brett mit allen freien Spielern: Suche, Klassenfarben, Eignung und Gehalt.",
+        tust: "Zum Beispiel „bezahlbar“ anklicken oder eine Spalte zum Sortieren.",
+        wirkt: "Das Brett zeigt nur noch passende Spieler. An deinem Pick ändert das nichts.",
+        bereich: "draft",
+      },
+      {
+        id: "draft.mein", art: "I", ziel: t("draft-mein"),
+        titel: "Was der Pick kostet",
+        was: "Der vorgemerkte Spieler mit Ablöse aus dem Transfertopf und Gehalt je Saison aus dem Gehaltsrahmen.",
+        tust: "Vor dem Pick kurz auf die Zahlen schauen.",
+        wirkt: "Reicht der Topf nicht, ist der Knopf gesperrt und sagt dir, was fehlt.",
+        bereich: "draft",
+      },
+      {
+        id: "draft.picken", art: "P", ziel: t("draft-mein-picken"),
+        titel: "Picken",
+        was: "Dein Zug im Draft. Der vorgemerkte Spieler steht auf dem Knopf.",
+        tust: "Klick auf „picken“.",
+        wirkt: "Der Spieler ist sofort in deinem Kader, Ablöse und Gehalt sind gebucht. Dann ist das nächste Team dran.",
+        bereich: "draft",
+      },
+      {
+        id: "draft.vorspulen", art: "K", ziel: t("draft-vor-zu-meinem-pick"),
+        titel: "Vorspulen",
+        was: "Das Tempo der fremden Picks.",
+        tust: "„Vor zu meinem Pick“ anklicken, wenn dir das Zuschauen zu lang dauert.",
+        wirkt: "Die anderen Teams picken sofort durch. An ihren Picks ändert das Tempo nichts.",
+        bereich: "draft",
+      },
+    ],
+  },
+  {
+    id: "markt",
+    titel: "Transfermarkt",
+    schritte: [
+      {
+        id: "markt.geld", art: "I", ziel: t("tm-geld"),
+        titel: "Dein Geld auf dem Markt",
+        was: "Transfertopf und Gehaltsrahmen: was frei ist und was der Vorstand freigibt.",
+        tust: "Vor jedem Kauf hier schauen.",
+        wirkt: "Über die Töpfe hinaus gibt der Vorstand nichts frei, auch wenn die Kasse voll ist.",
+        bereich: "transfers",
+      },
+      {
+        id: "markt.filter", art: "K", ziel: t("tm-suche"),
+        titel: "Suchen und filtern",
+        was: "Suche, Disziplin, Achsen und weitere Filter. Alle Tabellen sind sortierbar.",
+        tust: "Zum Beispiel eine Disziplin wählen und nach Eignung sortieren.",
+        wirkt: "Die Liste zeigt, wer in dieser Disziplin etwas bringt. Gekauft wird dadurch nichts.",
+        bereich: "transfers",
+      },
+      {
+        id: "markt.verhandeln", art: "K", ziel: t("tm-verhandeln-oeffnen"),
+        titel: "Einen Spieler kaufen",
+        was: "Der Verhandlungstisch: Ablöse, Gehalt, Laufzeit 1 bis 5 Saisons.",
+        tust: "Spieler wählen, „Verhandeln“ anklicken, Laufzeit wählen und bieten.",
+        wirkt: "Kauf gebucht, Gehalt läuft jede Saison. Vorzeitig verlängern geht nicht.",
+        bereich: "transfers",
+      },
+      {
+        id: "markt.verkaufen", art: "K", ziel: t("tm-reiter-verkauf"),
+        titel: "Verkaufen geht immer",
+        was: "Der Reiter „Verkauf“ zeigt deine eigenen Spieler mit ihrem Verkaufswert.",
+        tust: "Spieler wählen, Erlös ansehen, bestätigen.",
+        wirkt: "Geld kommt in die Kasse. Das Restgehalt zahlst du, und der Vorstand merkt sich gute und schlechte Geschäfte.",
+        bereich: "transfers",
+      },
+    ],
+  },
+  {
+    id: "gebaeude",
+    titel: "Gebäude",
+    schritte: [
+      {
+        id: "gebaeude.topf", art: "I", ziel: t("gebaeude-kpi-topf"),
+        titel: "Dein Gebäude-Topf",
+        was: "Das Geld, das der Vorstand für Gebäude freigibt.",
+        tust: "Vor jedem Ausbau darauf schauen.",
+        wirkt: "Mehr als im Topf steht, lässt sich nicht bauen.",
+        bereich: "gebaeude",
+      },
+      {
+        id: "gebaeude.liste", art: "K", ziel: t("gebaeude-liste"),
+        titel: "Deine Gebäude",
+        was: "Jedes Gebäude verbessert etwas Dauerhaftes: Training, Einnahmen, Scouting.",
+        tust: "Eine Zeile anklicken. Rechts steht dann, was der Ausbau kostet und bringt.",
+        wirkt: "Ansehen kostet nichts. Gebaut wird erst mit dem Knopf rechts.",
+        bereich: "gebaeude",
+      },
+      {
+        id: "gebaeude.freigabe", art: "I", ziel: t("gebaeude-freigabe"),
+        titel: "Was der Vorstand freigibt",
+        was: "Zeigt, ob der Ausbau in den freigegebenen Topf passt.",
+        tust: "Erst prüfen, dann bestätigen.",
+        wirkt: "Passt es nicht, ist der Ausbau gesperrt und sagt dir, warum.",
+        bereich: "gebaeude",
+      },
+      {
+        id: "gebaeude.tun", art: "K", ziel: t("gebaeude-tun"),
+        titel: "Ausbauen",
+        was: "Der Ausbau auf die nächste Stufe.",
+        tust: "Bestätigen, oder es für diese Saison lassen.",
+        wirkt: "Die Kosten gehen sofort ab, der Unterhalt steigt jede Saison. Die Wirkung kommt erst nach der Bauzeit.",
+        bereich: "gebaeude",
+      },
+    ],
+  },
+  {
+    id: "training",
+    titel: "Training",
+    schritte: [
+      {
+        id: "training.halle", art: "I", ziel: t("training-halle"),
+        titel: "Die Trainingshalle",
+        was: "Hier trainiert dein Kader. Jeder Spieler hat ein Ziel und einen Modus.",
+        tust: "Zuschauen. Die Zahlen daneben zeigen, was ankommt.",
+        wirkt: "Training wirkt nach jedem Spieltag. Verletzte trainieren nicht.",
+        bereich: "training",
+      },
+      {
+        id: "training.kader", art: "K", ziel: t("training-kader-tabelle"),
+        titel: "Wer trainiert was",
+        was: "Jeder Spieler bekommt einen Modus und eine Ziel-Disziplin. Leicht, Mittel, Hart: je härter, desto mehr, aber auch desto müder.",
+        tust: "Modus je Spieler wählen oder den Vorschlag übernehmen.",
+        wirkt: "Härteres Training bringt mehr Entwicklung und drückt die Moral stärker.",
+        bereich: "training",
+      },
+      {
+        id: "training.vorlieben", art: "I", ziel: t("training-kennzahl-vorlieben"),
+        titel: "Lieblings-Disziplinen",
+        was: "Jeder Spieler mag in dieser Saison zwei Disziplinen und eine nicht.",
+        tust: "Wenn es passt: Wünsche erfüllen.",
+        wirkt: "Erfüllte Wünsche heben die Moral, ungeliebtes Training drückt sie.",
+        bereich: "training",
+      },
+      {
+        id: "training.plan", art: "K", ziel: t("training-plan-aendern"),
+        titel: "Plan ändern",
+        was: "Der ganze Trainingsplan auf einen Blick, mit Vorschau.",
+        tust: "Plan öffnen, Ziele setzen und übernehmen.",
+        wirkt: "Die Vorschau zeigt, was ankommt, bevor du übernimmst.",
+        bereich: "training",
+      },
+    ],
+  },
+  {
+    id: "taktik",
+    titel: "Taktik und Formkarten",
+    schritte: [
+      {
+        id: "taktik.feld", art: "P", ziel: t("elm-feld"), ansichten: ["lineup", "lineupV2"],
+        titel: "Sechs Spieler je Disziplin setzen",
+        was: "Jeder Spieltag hat zwei Disziplinen. Für jede brauchst du sechs Spieler.",
+        tust: "Spieler aus dem Kader auf einen freien Platz ziehen.",
+        wirkt: "Nur gesetzte Spieler treten an. Die Zahl am Spieler ist sein Wert in genau dieser Disziplin.",
+        bereich: "einsatzliste", erledigt: "einsatz-bereit",
+      },
+      {
+        id: "taktik.karten", art: "K", ziel: t("elm-tab-karten"), ansichten: ["lineup", "lineupV2"],
+        titel: "Formkarten legen",
+        was: "Karten aus deiner Hand. Sie heben die Form eines Spielers für diesen Spieltag.",
+        tust: "Karte auf einen gesetzten Spieler ziehen. Am besten in seiner Klassenfarbe.",
+        wirkt: "Passt die Farbe, zählt die Karte doppelt. Gespielte Karten sind weg.",
+        bereich: "einsatzliste",
+      },
+      {
+        id: "taktik.waage", art: "I", ziel: t("elm-waage"), ansichten: ["lineup", "lineupV2"],
+        titel: "Die Waage: du gegen den Gegner",
+        was: "Dein Arenawert gegen den des Gegners, mit allem, was du gerade gesetzt hast.",
+        tust: "Nach jedem Umstellen hier schauen, ob es besser geworden ist.",
+        wirkt: "Die Waage ist eine Vorschau. Entschieden wird in der Arena.",
+        bereich: "einsatzliste",
+      },
+      {
+        id: "taktik.abgeben", art: "P", ziel: TAKT, ansichten: ["lineup", "lineupV2"],
+        titel: "Taktik abgeben",
+        was: "Damit gibst du deine Einsatzliste für diesen Spieltag ab. Der Knopf steht oben im Band.",
+        tust: "Klick auf „Abgeben“.",
+        wirkt: "Die Arena kann starten. Bis zum Anpfiff darfst du noch umstellen und neu abgeben.",
+        bereich: "einsatzliste", erledigt: "einsatz-abgegeben",
+      },
+    ],
+  },
+  {
+    id: "arena",
+    titel: "Arena",
+    schritte: [
+      {
+        id: "arena.vorraum", art: "I", ziel: t("arena-vorstellung"), ansichten: ["matchdayArena"],
+        titel: "Der Vorraum",
+        was: "Beide Aufstellungen nebeneinander, bevor es losgeht.",
+        tust: "Ansehen, wer gegen wen antritt.",
+        wirkt: "Nichts. Ab dem Anpfiff kannst du nur noch zuschauen und eingreifen.",
+      },
+      {
+        id: "arena.start", art: "P", ziel: t("arena-vorstellung-start"), ansichten: ["matchdayArena"],
+        titel: "Anpfiff",
+        was: "Der Start der Disziplin.",
+        tust: "„Start“ anklicken. Wer nicht zuschauen will, nimmt die Schnellwertung.",
+        wirkt: "Die Disziplin läuft. Das Ergebnis ist bei beiden Wegen dasselbe.",
+      },
+    ],
+  },
+  {
+    id: "ergebnis",
+    titel: "Ergebnis und Tabelle",
+    schritte: [
+      {
+        id: "ergebnis.tageswertung", art: "I", ziel: t("nds-tageswertung"),
+        titel: "So lief dein Spieltag",
+        was: "Punkte je Disziplin, dein bester Spieler, wer heiß und wer kalt ist.",
+        tust: "Auf Form und Moral schauen.",
+        wirkt: "Form und Moral gehen in den nächsten Spieltag mit.",
+      },
+      {
+        id: "ergebnis.tabelle", art: "I", ziel: t("ssm-teamkarte"),
+        titel: "Die Tabelle",
+        was: "Dein Platz in der Liga, deine Form und was als Nächstes kommt.",
+        tust: "Den Abstand zum Saisonziel merken.",
+        wirkt: "Am Saisonende entscheidet der Platz über Prämien und das Vertrauen des Vorstands.",
+      },
+    ],
+  },
+  {
+    id: "sponsor",
+    titel: "Sponsoren und Ziele",
+    schritte: [
+      {
+        id: "sponsor.wahl", art: "P", ziel: t("sponsor-angebote"),
+        titel: "Einen Sponsor wählen",
+        was: "Angebote mit Grundgeld und Bedingungen.",
+        tust: "Ein Angebot wählen, am besten vor dem ersten Spieltag.",
+        wirkt: "Geld je Spieltag. Hältst du die Bedingung nicht, zahlt der Sponsor weniger.",
+        bereich: "sponsor", erledigt: "sponsor",
+      },
+    ],
+  },
+  {
+    id: "hilfe",
+    titel: "Hier findest du alles wieder",
+    zuletzt: true,
+    schritte: [
+      {
+        id: "hilfe.knopf", art: "I", ziel: t("tutorial-hilfe-knopf"),
+        titel: "Hier findest du alles wieder",
+        was: "Das Fragezeichen steht auf jeder Seite an derselben Stelle, links neben dem gelben Knopf.",
+        tust: "Klick darauf: Tour dieser Seite, Erste-Saison-Tour oder alles wieder ausschalten.",
+        wirkt: "Nichts geht verloren. Jede Tour lässt sich jederzeit wiederholen.",
+      },
+    ],
+  },
+];
+
+/** Schritte, die nur eine Seiten-Tour braucht (die Kapitel der Erste-Saison-Tour tragen die uebrigen). */
+export const EIGENE_SCHRITTE: readonly TourSchritt[] = [
+  {
+    id: "start.hero", art: "I", ziel: t("hm-hero"),
+    titel: "Dein Verein",
+    was: "Kopf der Startseite: dein Team, deine Liga und der Spieltag.",
+    tust: "Nur ansehen. Von hier geht es mit dem gelben Knopf weiter.",
+    wirkt: "Nichts wird gebucht.",
+  },
+  {
+    id: "start.entscheidungen", art: "I", ziel: t("hm-entscheidungen"),
+    titel: "Was heute ansteht",
+    was: "Offene Entscheidungen aus dem Postfach, sortiert nach Dringlichkeit.",
+    tust: "Auf „öffnen“ klicken, um eine Entscheidung zu treffen.",
+    wirkt: "Rote Punkte halten den Spieltag auf, gelbe nicht.",
+  },
+  {
+    id: "start.kasse", art: "I", ziel: t("hm-kasse"),
+    titel: "Deine Finanzen",
+    was: "Kassenstand, Gehälter und Saisonergebnis auf einen Blick.",
+    tust: "Nur lesen. Die Seite „Finanzen“ zeigt alles genauer.",
+    wirkt: "Zahlen sind in C, große Zahlen gelten je Saison, kleine je Spieltag.",
+  },
+  {
+    id: "office.ziel", art: "I", ziel: t("office-ziel-expectation-rank"),
+    titel: "Das Saisonziel",
+    was: "Die Zielplatzierung, an der dich der Vorstand misst.",
+    tust: "Merken. Die übrigen Ziele stehen darunter.",
+    wirkt: "Erreichte Ziele heben das Vertrauen, verfehlte senken es.",
+    bereich: "vorstand",
+  },
+  {
+    id: "nds.form", art: "I", ziel: t("nds-form"),
+    titel: "Form nach dem Spieltag",
+    was: "Wer nach dem Spieltag heiß und wer kalt ist: die Form deiner Spieler, daneben ihre Moral.",
+    tust: "Durchlesen. Es gibt hier nichts zu entscheiden.",
+    wirkt: "Form und Moral gehen in den nächsten Spieltag mit.",
+  },
+  {
+    id: "saison.gegner", art: "I", ziel: t("ssm-naechster-gegner"),
+    titel: "Der nächste Gegner",
+    was: "Wer als Nächstes kommt und wie stark er ist.",
+    tust: "Hinschauen, bevor du aufstellst.",
+    wirkt: "Nichts wird gebucht.",
+  },
+  {
+    id: "saison.steht", art: "I", ziel: t("ssm-steht-auf-dem-spiel"),
+    titel: "Was auf dem Spiel steht",
+    was: "Punkte und Abstände, die an diesem Spieltag etwas ändern.",
+    tust: "Nur lesen.",
+    wirkt: "Hilft dir zu entscheiden, wie viel dir dieser Spieltag wert ist.",
+  },
+  {
+    id: "sponsoren.termin", art: "I", ziel: t("sponsor-termin"),
+    titel: "Deine Sponsoren",
+    was: "Angebote, laufender Vertrag und Bedingungen.",
+    tust: "Angebote ansehen, vergleichen und einen wählen.",
+    wirkt: "Ein Sponsor zahlt je Spieltag. Hältst du die Bedingung nicht, zahlt er weniger.",
+    bereich: "sponsor",
+  },
+];
+
+export const SEITEN_TOUREN: readonly SeitenTour[] = [
+  { id: "start", titel: "Startseite", ansichten: ["homeV2"], anker: t("hm-hero"), schritte: ["start.hero", "start.entscheidungen", "start.kasse", "faden.gelber-knopf"] },
+  { id: "office", titel: "Office", ansichten: ["homeV2"], anker: t("office-modern"), schritte: ["faden.vorstand", "office.ziel", "faden.zum-gespraech"] },
+  { id: "budget", titel: "Budget-Gespräch", ansichten: [], anker: t("budget-gespraech"), schritte: ["budget.lage", "budget.weg", "budget.hebel", "budget.unterschreiben"] },
+  { id: "draft", titel: "Draft", ansichten: [], anker: t("draft-brett"), schritte: ["draft.am-zug", "draft.brett", "draft.mein", "draft.picken"] },
+  { id: "markt", titel: "Transfermarkt", ansichten: ["marketV2"], anker: t("transfermarkt-modern"), schritte: ["markt.geld", "markt.filter", "markt.verhandeln", "markt.verkaufen"] },
+  { id: "gebaeude", titel: "Gebäude", ansichten: ["facilitiesOverviewV2"], anker: t("foundation-facilities-v2"), schritte: ["gebaeude.topf", "gebaeude.liste", "gebaeude.freigabe", "gebaeude.tun"] },
+  { id: "training", titel: "Training", ansichten: ["trainingCompact"], anker: t("training-modern"), schritte: ["training.halle", "training.kader", "training.vorlieben", "training.plan"] },
+  { id: "taktik", titel: "Taktik und Formkarten", ansichten: ["lineup", "lineupV2"], anker: t("lineup-modern"), schritte: ["taktik.feld", "taktik.karten", "taktik.waage", "taktik.abgeben"] },
+  { id: "arena", titel: "Arena", ansichten: ["matchdayArena"], anker: t("arena-vorstellung"), schritte: ["arena.vorraum", "arena.start"] },
+  { id: "nds", titel: "Nach dem Spieltag", ansichten: ["nachDemSpieltag"], anker: t("nach-dem-spieltag"), schritte: ["ergebnis.tageswertung", "nds.form"] },
+  { id: "saisonstand", titel: "Saisonstand", ansichten: ["seasonV2"], anker: t("saisonstand-modern"), schritte: ["ergebnis.tabelle", "saison.gegner", "saison.steht"] },
+  { id: "sponsoren", titel: "Sponsoren", ansichten: ["prize"], anker: t("sponsoren-modern"), schritte: ["sponsor.wahl", "sponsoren.termin"] },
+];
+
+const alleSchritte = (): TourSchritt[] => [...KAPITEL.flatMap((k) => k.schritte), ...EIGENE_SCHRITTE];
+
+export function findeSchritt(id: string): TourSchritt | undefined {
+  return alleSchritte().find((s) => s.id === id);
+}
+
+export function findeKapitelVonSchritt(schrittId: string): Kapitel | undefined {
+  return KAPITEL.find((k) => k.schritte.some((s) => s.id === schrittId));
+}
+
+export function schritteDerSeitenTour(tour: SeitenTour): TourSchritt[] {
+  return tour.schritte.map((id) => findeSchritt(id)).filter((s): s is TourSchritt => s != null);
+}
+
+/** Alle Ziel-Kennungen (`data-testid`), die die Touren brauchen: Grundlage des Waechter-Tests. */
+export function alleZielKennungen(): string[] {
+  const aus = (auswahl: string) => /data-testid="([^"]+)"/.exec(auswahl)?.[1];
+  const ids = [...alleSchritte().map((s) => aus(s.ziel)), ...SEITEN_TOUREN.map((x) => aus(x.anker))];
+  return Array.from(new Set(ids.filter((x): x is string => Boolean(x))));
+}

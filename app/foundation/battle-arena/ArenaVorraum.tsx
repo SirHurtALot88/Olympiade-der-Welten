@@ -16,6 +16,8 @@ import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/ar
 import { baueVorstellungsTafel, kulisseFuerVorstellung } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import type {
   VorstellungFeldplan,
+  VorstellungGegnerAufschluesselung,
+  VorstellungMutatorChip,
   VorstellungSlot,
   VorstellungTafel,
   VorstellungTeam,
@@ -679,6 +681,48 @@ export function ArenaWertTabelle({ a, slotBonus }: { a: ArenaWertAufschluesselun
   );
 }
 
+/** Aufschluesselung eines GEGNERS: nur Basis und Rolle, der Rest bleibt bis zum Anpfiff verdeckt (Chris 22.11.). */
+export function GegnerWertTabelle({ a }: { a: VorstellungGegnerAufschluesselung }) {
+  return (
+    <div className="awt" data-testid="arena-gegner-wert-tabelle">
+      <div className="awt-z basis">
+        <span>Basis-Eignung</span>
+        <b>{zahl1(a.basis)}</b>
+      </div>
+      <div className={`awt-z${a.slotBonus == null || Math.abs(a.slotBonus) < 0.05 ? " null" : a.slotBonus > 0 ? " plus" : " minus"}`} title="Rollenpassung im Slot, dieselbe Formel wie beim eigenen Team">
+        <span>{a.rolle ? `Rolle: ${a.rolle}` : "Rolle im Slot"}</span>
+        <b>{a.slotBonus != null ? vorzeichen1(a.slotBonus) : "–"}</b>
+      </div>
+      <div className="awt-z summe">
+        <span>Eignung im Slot</span>
+        <b>{a.eignung}</b>
+      </div>
+      <small>Form, Moral, Formkarte, Mutator und Intensität des Gegners bleiben bis zum Anpfiff verdeckt.</small>
+    </div>
+  );
+}
+
+/** Mutatoren des Spieltags als Chips (Mutator = Form, keine Punkte): Name, Farbe nach Liste, Zahl der eigenen Treffer. */
+export function MutatorChips({ mutatoren }: { mutatoren: readonly VorstellungMutatorChip[] }) {
+  if (mutatoren.length === 0) return null;
+  return (
+    <span className="mutchips" data-testid="arena-mutator-chips" title="Mutatoren dieses Spieltags: wer den Trait trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
+      <small>Mutatoren</small>
+      {mutatoren.map((m) => (
+        <span
+          key={m.name}
+          className={`mutchip${m.lage ? ` ${m.lage}` : ""}${m.treffer > 0 ? " hit" : ""}`}
+          data-testid="arena-mutator-chip"
+          title={m.treffer > 0 ? `${m.treffer} eigene${m.treffer === 1 ? "r Spieler trifft" : " Spieler treffen"} diesen Trait` : "kein eigener Spieler mit diesem Trait"}
+        >
+          +{m.name}
+          {m.treffer > 0 ? <b className="t">{m.treffer}</b> : null}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; team: VorstellungTeam; seite: "l" | "r" | "" }) {
   const [offen, setOffen] = useState(false);
   if (!zelle) {
@@ -716,6 +760,15 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
         {zelle.verletzt && !eigen ? (
           <div className="chips">
             <VerletztChip />
+          </div>
+        ) : null}
+        {eigen && zelle.mutatorTreffer.length > 0 ? (
+          <div className="chips">
+            {zelle.mutatorTreffer.map((m) => (
+              <span key={m} className="mutchip hit" title="Mutator-Treffer: Formschub in dieser Disziplin (+3,5 auf jedes Attribut je Treffer), kein Score">
+                +{m}
+              </span>
+            ))}
           </div>
         ) : null}
         {eigen && (zelle.captain || zelle.form || zelle.moral != null || zelle.karte || zelle.verletzt) ? (
@@ -770,10 +823,27 @@ function SpielerZelle({ zelle, team, seite }: { zelle: VorstellungZelle | null; 
             Arena {zahl1(zelle.aufschluesselung.arenaWert)}
           </button>
         ) : null}
+        {zelle.gegnerAufschluesselung ? (
+          <button
+            type="button"
+            className={`aw${offen ? " an" : ""}`}
+            data-testid="arena-gegner-wert-knopf"
+            aria-expanded={offen}
+            title="Woraus sich die Eignung des Gegners zusammensetzt: Basis und Rolle im Slot"
+            onClick={() => setOffen((o) => !o)}
+          >
+            Aufschlüsselung
+          </button>
+        ) : null}
       </div>
       {offen && zelle.aufschluesselung ? (
         <div className="aw-pop" role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
           <ArenaWertTabelle a={zelle.aufschluesselung} slotBonus={zelle.slotBonus} />
+        </div>
+      ) : null}
+      {offen && zelle.gegnerAufschluesselung ? (
+        <div className="aw-pop" role="dialog" aria-label={`Aufschlüsselung ${zelle.name}`}>
+          <GegnerWertTabelle a={zelle.gegnerAufschluesselung} />
         </div>
       ) : null}
     </div>
@@ -853,7 +923,7 @@ export function ArenaVorstellung({
       : (tafel.zeilenHinweis ?? "Gleiche Zeile = gleicher Slot auf beiden Seiten.");
   return (
     <div className="oly-vst-huelle" data-testid="arena-vorstellung" data-art={art}>
-      <div className="oly-vst" style={kulisse?.bild ? { ["--bild" as string]: `url(${kulisse.bild})` } : undefined}>
+      <div className={`oly-vst${tafel.kapitaensMoment ? " mit-moment" : ""}`} style={kulisse?.bild ? { ["--bild" as string]: `url(${kulisse.bild})` } : undefined}>
         <div className="bild" aria-hidden />
         <div className="kopf">
           <div className="dz">
@@ -877,6 +947,7 @@ export function ArenaVorstellung({
             ))}
           </div>
           <div className="re">
+            <MutatorChips mutatoren={tafel.mutatoren} />
             {art === "pod" ? (
               <span className="marke gold" data-testid="arena-podmarke" title="Vierergruppe: vier Teams gleichzeitig in einer Arena, Platz 1 bis 4">
                 4 Teams · Pod
@@ -924,6 +995,7 @@ export function ArenaVorstellung({
             {tafel.teams[1] ? <Teamtafel team={tafel.teams[1]} disziplinName={disziplinName} /> : <div />}
           </div>
         )}
+        {tafel.kapitaensMoment ? <KapitaensBauchbinde moment={tafel.kapitaensMoment} teams={tafel.teams} /> : null}
         <div className="fuss">
           <span className="hin" title={hinweis}>
             {slotText ? (
@@ -967,6 +1039,39 @@ export function ArenaVorstellung({
             Zur Arena
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * KAPITAENS-MOMENT (07.12., Mockup `kapitaen-07-12.html?ansicht=moment`): Bauchbinde der Binde des eigenen Teams vor der Disziplin. Kein Wuerfel:
+ * sie zeigt die Form, die `kapitaensFormSeite` in genau dieser Disziplin bucht (gezeigt = gebucht). Negative Stufe: derselbe Moment in Rot.
+ */
+function KapitaensBauchbinde({ moment, teams }: { moment: NonNullable<VorstellungTafel["kapitaensMoment"]>; teams: VorstellungTafel["teams"] }) {
+  const eigen = teams.find((t) => t.eigen) ?? null;
+  const zelle = eigen?.zellen.find((z) => z?.playerId === moment.traegerId) ?? null;
+  const bild = zelle?.portraitUrl ?? null;
+  const minus = moment.moment.ton === "minus";
+  return (
+    <div className={`bauch${minus ? " minus" : ""}`} data-testid="arena-kapitaens-moment">
+      {bild ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={bild} alt="" />
+      ) : (
+        <span className="binde-gross">K</span>
+      )}
+      <div className="text">
+        <span className="gk">{moment.text.kopf}</span>
+        <b>{moment.text.titel}</b>
+        <span className="satz">{moment.text.satz}</span>
+      </div>
+      <div className="ch">
+        {moment.text.chips.map((c) => (
+          <span key={c} className={c.startsWith("Nerven") || c.startsWith("Spielplan") ? "g t" : "t"}>
+            {c}
+          </span>
+        ))}
       </div>
     </div>
   );

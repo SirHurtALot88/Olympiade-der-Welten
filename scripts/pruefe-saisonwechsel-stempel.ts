@@ -34,6 +34,7 @@ import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
+import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -58,6 +59,7 @@ import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { gastRueckfallFuer } from "@/lib/resolve/gast-rueckfall";
 import { kapitaenArenaAktiv, kapitaenVerletzungHalbiert } from "@/lib/resolve/kapitaen-regel";
+import { kapitaensProfilFuer } from "@/lib/resolve/kapitaens-profil";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { sponsorRegelFuer } from "@/lib/resolve/sponsor-regel";
@@ -84,6 +86,7 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 
 const t0 = Date.now();
@@ -153,6 +156,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wertungEinMass", "wertungEinMass", wertungEinMassFuer(gs, md)),
     z("wertungsModi", "wertungsModi", `solo=${modi.filter((m) => m === "solo").length}/team=${modi.filter((m) => m === "team").length} (${WERTUNGS_MODUS_BEIDE.length} mit beiden Modi)`),
     z("kapitaenRegel", "kapitaenRegel", `arena=${kapitaenArenaAktiv(gs)} verletzungHalb=${kapitaenVerletzungHalbiert(gs)}`),
+    z("kapitaensProfil", "kapitaensProfil", kapitaensProfilFuer(gs)),
     z("battlefieldFormat", "battlefieldFormat", battlefieldFormatFuer(gs, md)),
     z("basketballRegel", "basketballRegel", `${basketballRegelFuer(gs, md)} (Umschlag ${basketballFormatFuer(gs, md)})`),
     z("kampfRegel", "kampfRegel", kampfRegelFuer(gs, md)),
@@ -207,6 +211,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
+    z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),
@@ -221,6 +226,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ausruestungRegel", "ausruestungRegel", JSON.stringify(ausruestungRegelFuer(gs, md))),
     z("ruhmRegel", "ruhmRegel", ruhmRegelFuer(gs, md)),
     z("transferBilanzRegel", "transferBilanzRegel", `${transferBilanzRegelFuer(gs, md)} wirkt=${transferBilanzWirktFuer(gs, md)}`),
+    z("vorstandGespraechRegel", "vorstandGespraechRegel", vorstandGespraechRegelFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

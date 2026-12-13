@@ -589,6 +589,27 @@
       +"<div class=\"hud-kaktion\"><button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"vor\" data-tip=\"Voriger Spieler (←)\">◀</button>"
       +(fokusMoeglich?"<button type=\"button\" class=\"hud-knopf breit"+(gedoppelt?" an":"")+"\" data-hud-aktion=\"doppeln\" aria-pressed=\""+gedoppelt+"\" data-tip=\"Hilfsverteidigung doppelt ihn bevorzugt (wie ein Klick auf ihn im Feld)\">"+(gedoppelt?"Wird gedoppelt":"Doppeln")+"</button>":"<span class=\"hud-kplatz\"></span>")
       +"<button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"nach\" data-tip=\"Nächster Spieler (→)\">▶</button></div>";
+    // <hash-aus> O11: reine Anzeige, nicht im Motor-Hash
+    // O11 (13.12.): Mutator-Chips des Spieltags (Mutator = Form, keine Punkte); ein Chip leuchtet, wenn DIESER Spieler den Trait traegt.
+    // Liest MUTATOREN und die Traits des Kaders (p.tp/p.tn), schreibt nichts an Spielerobjekte.
+    { const spieler=(z.side===0?SQUAD:OPP).find(x=>x.n===z.n), aktion=karte.querySelector(".hud-kaktion");
+      if(spieler&&aktion&&(MUTATOREN||[]).length){
+        const tr=traitTreffer(spieler), hit=new Set([...tr.pos,...tr.neg].map(mutatorSchluessel));
+        const reihe=el("div","hud-kmut"); reihe.appendChild(el("small",null,"Mutatoren"));
+        for(const t of MUTATOREN){
+          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+t);
+          c.title=hit.has(mutatorSchluessel(t))?z.n+" trägt diesen Trait: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" trägt ihn nicht";
+          reihe.appendChild(c);
+        }
+        karte.insertBefore(reihe,aktion);
+      } }
+    // O11 (13.12.): Basketball zeigt unter den Werten die Skillkarte (Bester Fit, neun Sub-Skills mit Herkunft). Nur Anzeige:
+    // liest die Teilwerte der Feldspiel-Einheit, haengt nichts an Spielerobjekte.
+    if(disc==="basketball"&&istFeldspiel(disc)){
+      const voll=(FSTEAM[z.side]||[]).find(x=>x.id===u.id)||(FSTEAM[0].concat(FSTEAM[1])).find(x=>x.id===u.id);
+      if(voll){ const aktion=karte.querySelector(".hud-kaktion"); const sk=baueBasketballSkillkarte(voll); if(aktion)karte.insertBefore(sk,aktion); else karte.appendChild(sk); }
+    }
+    // </hash-aus>
     karte.hidden=false;
   }
 
@@ -1040,8 +1061,13 @@
           }
           live={...(live||{}),...ex};
         }
+        // TEAMHILFE (Climbing-Canyon): Zaehler des Seilschaft-Systems fuer den Spielende-Bildschirm, Sekunden in Zuschauzeit. Neues Objekt
+        // nur im HUD-Stand, nichts an Laeufer-/Spielerobjekten.
+        const ts=canyonTeamStat(u);
+        const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
+          opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
         basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
-          art:"stand", live});
+          art:"stand", live, ...(team?{team}:{})});
       }
       return basis;
     }

@@ -15,6 +15,7 @@ import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
 import SaisonInfoModern from "@/app/foundation/season-briefing/SaisonInfoModern";
@@ -23,6 +24,7 @@ import type { DraftTaktZustand } from "@/app/foundation/draft-modern/LigaDraftSe
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 const LigaDraftSeite = dynamic(() => import("@/app/foundation/draft-modern/LigaDraftSeite"), { ssr: false });
 import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-aktionen";
+import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
 import {
   buildTeamShellThemeVars,
@@ -792,6 +794,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // bestehenden Nav-Konfiguration; Team-Kontext nur wenn wirklich vorhanden.
   // Abgabe der Einsatzliste als Hauptaktion des Taktgebers (statt zweitem Knopf im Dock der Einsatzliste).
   const einsatzlisteAbgabe = useSyncExternalStore(abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe, () => null);
+  const arenaTakt = useSyncExternalStore(abonniereArenaTakt, getArenaTakt, () => null);
   const [trainingLook] = useTrainingLook();
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
@@ -1112,6 +1115,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             draftHinweis: ligaDraftTor.hinweis,
             einsatzlisteAnsicht: activeView === "lineup" || activeView === "lineupV2",
             einsatzlisteMeldetAbgabe: einsatzlisteAbgabe != null,
+            arenaAnsicht: activeView === "matchdayArena",
+            arenaMeldetTakt: arenaTakt != null,
           });
           if (quelle === "draft" && draftTakt) {
             return { label: draftTakt.label, title: draftTakt.title, statusClass: draftTakt.statusClass, onClick: draftTakt.onClick };
@@ -1121,6 +1126,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
             return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
+          }
+          if (quelle === "arena-vorspiel" && arenaTakt) {
+            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, plan: taktPlan };
           }
           return { label: globalNextLabel, title: globalNextTitle, statusClass: globalNextStatusClass, onClick: triggerGlobalNext, plan: taktPlan, gesperrt: globalNextDisabled, istGlobal: true };
         })()}
@@ -1300,6 +1308,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         }
         headerActions={
           <>
+            <TutorialHost
+              gameState={gameState}
+              activeView={activeView}
+              activeManagerTeamId={activeManagerTeamId}
+              readOnly={Boolean(readMeta.readOnly) || readMeta.source === "prisma"}
+              onAktion={props.schreibeTutorialAktion}
+            />
             {screenPrimaryAction ? (
               <button
                 className={`secondary-button foundation-screen-action-button${screenPrimaryAction.disabled ? " is-disabled" : ""}`}

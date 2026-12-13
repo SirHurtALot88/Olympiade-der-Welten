@@ -1,198 +1,214 @@
-# Offene Punkte (Backlog)
+# Offene Punkte (Backlog), bereinigt am 13.12.2026
 
-Stand 30.11. Regel (Chris, 30.11.): gefundene Fehler sofort beheben oder hier eintragen. Wer beim Arbeiten etwas findet, das
-nicht in den eigenen Auftrag passt, trägt es in die Tabelle ein (Punkt, Bereich, Stand, Quelle) und markiert es als erledigt,
-sobald es behoben ist.
+Stand 13.12., geprüft gegen `origin/main` (Abgleich-Auftrag aus `docs/design/pm-uebergabe-13-12.md` Abschnitt 12, noch auf Branch `origin/claude/pm-uebergabe-final-13-12`, PR #2144). Die alte Fassung (Stand 07.12., 37 KB mit allen erledigten Zeilen) steht in der Git-Historie: `git show ab990ae4d:docs/design/offene-punkte-backlog.md`.
 
-| Punkt | Bereich | Stand | Quelle |
+**Regel (Chris, 30.11.):** gefundene Fehler sofort beheben oder hier eintragen (Punkt, Bereich, Schwere, Quelle, Beleg). Beim Beheben die Zeile nach „Erledigt“ verschieben.
+
+**Quellen des Abgleichs:** (1) altes Backlog, (2) `pm-plan-08-12.md` Abschnitte 4 bis 6 (WIP-Branches, Chris' Meldungen 08./09.12.), (3) `pm-uebergabe-12-12.md` („Offene Fragen“, „Nächste Schritte“, „Nachtrag 23:00“), (4) 95 In-Game-Meldungen auf `bug-reports`, (5) offene PRs. Maßstab für „überholt“: Iso-Raute für alle 20 und Kern-Konzept (`kern-konzept-12-12.md`, `iso-alle-20-konzept-12-12.md`), Entscheidungsprotokoll (`entscheidungen-chris.md`), Spiel-Bibel.
+
+**Schwere:** Fehler = etwas tut Falsches oder fehlt als Funktion; Wunsch = neue Funktion oder Politur; Aufräumen = Tempo, toter Code, Doku. **Beleg „unklar“** heißt: ohne laufende App nicht sicher zu klären, Grund steht dabei.
+
+Zählung: 38 offen (O1 bis O38), 5 unklar (K1 bis K5), 31 erledigt (E1 bis E31), 17 überholt (U1 bis U17). Die 95 Meldungen auf `bug-reports` sind in Abschnitt 7 nach Gruppen eingeordnet, nicht einzeln gezählt. Dazu 21 offene PRs (Abschnitt 2) und 10 WIP-Branches (Abschnitt 3), je mit Empfehlung.
+
+## 1. Offen
+
+### 1a. Sicherheit und Mehrspieler (zuerst)
+
+| Nr. | Punkt | Bereich | Schwere | Quelle | Beleg | Vorschlag |
+|---|---|---|---|---|---|---|
+| O1 | **Ganz-Blob-`PUT /api/singleplayer-state`: ein angemeldeter Mitspieler überschreibt Kader, Namen und Aufstellungen fremder Teams** (gemessen am 07.12.: Franky entfernt einen D-P-Spieler). Geschützt sind nur Kassen, Bilanzen, Erwartungen, Lager. | Mehrspieler, Schreibweg | Fehler (behoben 13.12., gemergt #2151) | Backlog 07.12.; `stabilitaet-07-12.md` Abschnitt 5 (S2); Übergabe 13.12. Abschnitt 12 | `app/api/singleplayer-state/route.ts:344-446`: der PUT übernimmt nur `uebernehmeServerAusruestung` und `uebernehmeServerKassen` (`lib/finance/nebel-kasse-filter.ts:209`) vom Server; weder dort noch in `ausruestung-sicht.ts` kommt `roster`/`lineup` vor. Gegenprobe: 46 API-Dateien nutzen `authorizeServerRoomWrite`, dieser Weg nicht für Kader. | Sonnet-Bau nach dem Muster `uebernehmeServerAusruestung`: für nicht verwaltete Teams (`canOwnerManageTeam`, `resolveAuthoritativeWriteOwnerId`) Kader, Namen, Aufstellungen immer vom Server; Tests Franky gegen Chris-Team, Round-Trip GET→PUT, KI-Teams. Wertung nicht berührt. Zuerst bauen. |
+| O2 | **`[auto-server]` TypeError „Cannot read properties of undefined (reading 'map')“ im PUT `/api/singleplayer-state`** (einzige Fehlerprotokoll-Meldung, 07.12. 14:56, aus der Stabilitäts-Testumgebung) | Server, Schreibweg | Fehler | `bug-reports` `bug-2026-12-07T14-56-…` | Stack liegt im Chunk von `app/api/singleplayer-state/route.ts`, Zeile nicht auflösbar; `istSpielstandKoerper` (Zeile ~370) fängt nur das Gerüst ab. Seit 07.12. kamen Nebel-Kasse-Schritt 3 und Transfer-Bilanz dazu, ob der Fehler noch auftritt, ist **unklar**. | Sonnet: PUT mit Teilkörper und alten Spielständen nachstellen (zusammen mit O1, gleiche Route); Fehlerprotokoll der Live-App nach neuen Einträgen fragen. |
+| O3 | Online-Raum mit Ramona als dritter Person (Raum kennt Gastgeber und einen Mitspieler) | Mehrspieler, Raum | Wunsch | Backlog; `neues-spiel-modern-30-11.md` Frage 6 | Zurückgestellt (Chris 01.12.: nicht nötig, Chris steuert Ramonas Teams selbst); nicht neu geprüft | Chris-Entscheidung, nur wenn Ramona selbst spielen soll |
+| O4 | **Vorstandsgespräch: Vorprüfung und Wirkung rechnen verschieden; das Gespräch wird auch bei Systemablehnung verbraucht** (Chris verliert Gespräche ohne Schuld) | Vorstand | Fehler (behoben 13.12., gemergt #2150) | `pm-plan-08-12.md` Abschnitt 4 (Branch `vorstand-ziel-tausch-konzept-07-12`) | `lib/finance/vorstand-gespraech.ts:200-203` (Vorprüfung nur „irgendein anderes Ziel im Pool“) und `:458-464` (Kommentar „das Gespraech ist trotzdem verbraucht“); Fix-Plan A in `vorstand-ziel-tausch-07-12.md` (nur auf dem Branch/PR-los) | Sonnet-Bau der zwei Sofort-Fixes ohne Stempel (Branch `claude/vorstand-ziel-tausch-konzept-07-12` enthält Mockup und Plan); Umbau des Gesprächs nach Mockup danach Chris-Entscheidung |
+
+### 1b. Fehler
+
+| Nr. | Punkt | Bereich | Schwere | Quelle | Beleg | Vorschlag |
+|---|---|---|---|---|---|---|
+| O5 | **Arena-Vorspiel: „Weiter: Arena starten“ tut auf der Arena-Seite nichts**, das Ablauf-Fenster öffnet sich über „Zur Battle Arena“ | Arena, Taktgeber | Fehler (behoben 13.12., gemergt #2155) | Backlog; `stabilitaet-07-12.md` Abschnitt 2 (A2) | `lib/foundation/game-flow-controller.ts:928-936` (Schritt `open_arena`); `git grep arena-vorspiel` in `app`/`lib` ohne Treffer, die vorgeschlagene Taktquelle `arena-vorspiel` (`waehleTaktQuelle`) fehlt | Sonnet-Bau nach Vorschlag in `stabilitaet-07-12.md` (Aktion `setPreMatchdayDismissed(true)`); danach Aufnahme. Prüfen, ob der Taktgeber nach dem Spiel „⤓ Zur Seite (Wertung)“ (`ArenaVollflaecheBuehne.tsx:293`) weiterführt (nicht belegt). |
+| O6 | **Kontoauszug kennt Startkasse, Kreditaufnahme/-ablösung und Gebäudebau nicht** (Geld stimmt, Zeilen fehlen) | Finanzen, Anzeige | Fehler (behoben 13.12., gemergt #2153)| Backlog; `stabilitaet-07-12.md` Abschnitt 3 | `lib/finance/kontoauszug.ts:17-44`: `KontoauszugArt` hat nur `kaderaufbau`, `kredit_zins/tilgung/eingang_spieltag`, `arena_ausbau`, `gebaeude_unterhalt_spieltag`; kein Startkasse-, Kredit-Aufnahme- oder Gebäudebau-Eintrag | Sonnet-Bau; Gebäudebau jetzt mit Bauzeit (#2036), Zeile beim Baubeginn buchen |
+| O7 | Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena, Formate | Fehler | Backlog „Altlasten“ | nicht neu geprüft; Format-Varianten sind seit 12.12. Teil des Iso-Plans, der Punkt fällt ohnehin in den Takeshi- und Zeitfahren-Umbau | Mit dem Takeshi-/Zeitfahren-Bau abhaken, kein eigener Auftrag |
+| O8 | **`nurBattle`-Stempellücke:** Regeln mit `nurBattle` bekommen in Nicht-Battle-Spielständen keinen Stempel | Regel-Stempel | Fehler (behoben 13.12., gemergt #2152)| `pm-plan-08-12.md` Abschnitt 5 (gefunden bei #2035); `pm-uebergabe-12-12.md` „Nächste Schritte“ 5 | `lib/resolve/regel-stempel-kern.ts:51` (Feld `nurBattle`), neuere Regeln setzen es auf `false` (`bauzeit-regel.ts:40`, `gast-rueckfall.ts:61`); kein Commit auf `main` zur Lücke gefunden | Sonnet-Bau: Lücke im Kern nachstellen, Test je `nurBattle`-Regel, Nicht-Battle-Spielstand |
+| O9 | Breaking-Arena: Einblendungen „WECHSEL · GANG“ und „GIBT AUF“ liegen übereinander | Arena, Engine-HUD | Fehler (behoben 13.12., PR offen) | Backlog; `stabilitaet-07-12/arena-breaking-einblendungen.jpg` | `arena-engine/43-01-breaking-motor.js:715` und `:756` zeichnen beide Texte, keine Auslöser-Sperre | Mit der Iso-Portierung des Breaking (Kern-Welle 1, Kampf) lösen; sonst kleiner Sonnet-Fix im Modul `43-01` |
+| O10 | Kader-Name „Blood Cook Brutta“ in der Arena-Kaderkarte bei 1710 mit „…“ gekappt | Arena-HUD | Fehler (klein) | Backlog; `stabilitaet-07-12.md` Abschnitt 1 | `#kaderL .kkkopf b` in der Engine, nur dokumentiert | Mit dem Iso-HUD erledigen (Turm mit Kürzel statt Kaderkarte, `kern-konzept-12-12.md` Abschnitt 3.5) |
+| O11 | **Chris' Meldungen 08./09.12.: Mutator-Chips, Gegner-Aufschlüsselung und Basketball-Skillkarte fehlen seit #2040 im Arena-HUD** | Arena-HUD | Fehler (behoben 13.12., PR offen) | `pm-plan-08-12.md` Abschnitt 5 | `arena-prematch-mutchip` gibt es nur im Vorspiel (`DisciplineStageArena.tsx:3291`); im Arena-HUD-Code (`arena-engine/`) nichts zu „Skillkarte“ oder Gegner-Aufschlüsselung gefunden; Iso-Regel „von den alten Features darf nichts fehlen“ (`entscheidungen-chris.md` 12.12.) | Sonnet: Feature-Inventur je Disziplin gegen das Iso-HUD (Teil der Kontaktbogen-Pflicht), die drei Dinge im neuen HUD einplanen; **Behoben 13.12.:** (1) Mutator-Chips mit Namen, Farbe nach Liste und Trefferzahl in der Arena-Vorstellung (`ArenaVorraum.tsx`, `MutatorChips`) und im Blatt „Leistung“ des HUD (`ArenaOverlayBlaetter.tsx`), Treffer-Chips je eigener Spieler; (2) Gegner-Aufschlüsselung: in der Vorstellung Basis + Rolle (Gegnerzahl ohne Tagesmodifikatoren, Chris 22.11.), im HUD-Blatt „Leistung“ je Spieler beider Teams aufklappbar (Kader-Eignung, Slot, Form, Mutator, Intensität, Summe = `u.eig`, Sonde `__arena.hudDetails`); (3) Basketball-Skillkarte (Bester Fit, neun Sub-Skills mit Herkunft) im Blatt „Leistung“ und in der Engine-Spielerkarte (`arena-engine/71-03-basketball-skillkarte.js`). Alles Anzeige, im Motor-Hash ausgespart (`hash-aus`), Fingerabdruck gleich Soll |
+| O12 | Solo/Team-Kennzeichnung in der Aufstellung (Kopfzeile je Disziplin und Einsatz-Zeile) | Einsatzliste | Fehler | `pm-plan-08-12.md` Abschnitt 5 (Chris 09.12.) | `LineupNewLook.tsx:1876` liest `wertungsModusBySide`, die neue `EinsatzlisteModern.tsx` kennt „Modus“ nur als Optimieren/Auffüllen (kein `wertungsModus`); in der Spieltagswertung steht die Marke (`DisciplineStageSpieltagswertung.tsx:409`). Ob `LineupNewLook` im Live-Weg noch gerendert wird, ist **unklar** | Sonnet-Bau, Quelle `lib/resolve/wertungs-modus.ts` (gezeigt = gebucht) |
+| O13 | Spieltagswertung zwischen D1 und D2: Gesamt, Rang und Saison-Rang nur als Schloss; Chris will den Zwischenstand (z. B. 3:0) sofort sehen | Spieltagswertung | Wunsch | `pm-plan-08-12.md` Abschnitt 5 (Chris 09.12.); `pm-uebergabe-12-12.md` | `DisciplineStageSpieltagswertung.tsx:417` zeigt „Wird erst mit dem Abpfiff aufgedeckt“; Lesart (vorläufiger Zwischenstand) war „am Samstag mit Chris bestätigen“, keine Bestätigung gefunden | Chris-Entscheidung (Lesart), dann Sonnet; hängt mit WIP `spieltagswertung-sortierung-07-12` zusammen |
+| O14 | Trainingstempo: ein Spieler mit +61 Attributpunkten prüfen; Bänder 10/20/40/20/10 mit Abbau in % vom MW nachjustieren? | Training, Entwicklung | Fehler/Frage | `pm-plan-08-12.md` Abschnitt 5 | #2051 (Trainingstempo 1,5) ist auf `main`, ein Folgebefund zum Ausreißer nicht | Sonnet: Ausreißer am Live-Abbild messen; Bänder entscheidet Chris |
+| O15 | Formkarten-Plätze: im Code nimmt Platz 1 Plus oder Minus, Platz 2 nur Plus; Chris hatte es umgekehrt beschrieben | Formkarten | Frage | `pm-plan-08-12.md` Abschnitt 5 | Regel in `docs/regeln/wertung-spieler.md` / `formkarten-plusminus-22-11.md`; keine Antwort von Chris im Protokoll | Chris-Entscheidung |
+
+### 1c. Wünsche und Umbau
+
+| Nr. | Punkt | Bereich | Schwere | Quelle | Beleg | Vorschlag |
+|---|---|---|---|---|---|---|
+| O16 | Eigener Kader: alle Spieler brauchen Figuren; für Franky/Ramona gilt es erst, sobald sie ein Team führen (273 von 439 Kaderplätzen ohne Figur) | PixelLab, Figuren | Wunsch | `figuren-luecken-12-12.md`; Backlog F1 | D-P hat 0 Lücken (`figuren-luecken-12-12.md`, Tabelle); Rahel, Amber, Devlish, Bubblegrim haben Ordner unter `public/sprites/figuren/` | Chris-Entscheidung: Kostenschätzung aus `figuren-luecken-12-12.md` freigeben, sobald Franky/Ramona Teams haben; keine Bestellung ohne Freigabe |
+| O17 | Verhandlungstisch: Lücken gegenüber dem Mockup (Kassensturz, Nachher-Gehalt, Potenzial, Einsatzplätze/Depth-Chart-Link, Nebenweg-Etikett, Teamangebote ohne Konzept) | Transfermarkt | Wunsch | Backlog „Altlasten“ | Apron-Balken, erwartete PP, Liga-Rang OVR kamen mit #1986; kein späterer Commit | Chris priorisiert (Teamangebote braucht Konzept) |
+| O18 | Hockey-Rollen: „beste Rolle für diesen Spieler“, Basketball-Gegenstück zum Block „Bringt / kostet“ | Einsatzliste | Wunsch | Backlog; `hockey-rollen-06-12.md` | Block „Bringt / kostet“ ist da (#1967), Rest nicht | zurückstellen, geht in Rolle/Waffe-Konzept (#2116) auf |
+| O19 | Shootout-HUD: Sichtprüfung in der echten App (Speicherlimit damals) | Arena-HUD | Aufräumen | Backlog | #1975 gemergt (07.12.), Bilder nicht neu geprüft | geht in die Iso-Umbau-Abnahme (Kontaktbogen) auf, kein eigener Auftrag |
+| O20 | Neue Ausrüstung: Items per Drag & Drop auf die Plätze ziehen, Pfeil hoch/runter durch die Spieler | Ausrüstung | Wunsch | `pm-plan-08-12.md` Abschnitt 5 (Chris 09.12.) | `git grep draggable` trifft nur Einsatzliste/Cockpit/Formkarten, nicht `app/foundation/ausruestung/` | Sonnet-Bau nach Mockup-Hinweis in `ui-stil.md` (zuerst kleine Skizze) |
+| O21 | Spieler-Forderungen sichtbar markieren, Annehmen und Ablehnen | Seiten | Wunsch | `pm-plan-08-12.md` Abschnitt 5 | Forderungs-Zahl in `SpielerModern.tsx:580`, `ContractOfferClient.tsx`; keine Markierung mit Annehmen/Ablehnen gefunden | Sonnet-Bau, Quelle Vertragslogik `lib/contracts/` |
+| O22 | Nebel-Stufenfarben auf den **Restseiten** (Spielerlisten, Markt, Draft, Liga-Vergleich) | Scouting-Nebel | Wunsch | `pm-plan-08-12.md` Abschnitt 5; `pm-uebergabe-12-12.md` | Teilweise erledigt in `df3c46c9e` (Stufenfarbe für Werte und Nebel-Bereiche); welche Seiten noch fehlen, ist **unklar** | Sonnet: `scripts/seiten-waechter.mjs` auf die Restseiten laufen lassen |
+| O23 | Takeshi neu denken (Wellen zu 4 Figuren, Zwischenzeiten, Geist; Karte füllt halbe Fläche), Bahn-Kontakt, Time-Trial-Fokus per Klick | Arena | Wunsch | `pm-plan-08-12.md` Abschnitt 5 | Konzeptionell in der Iso-Welt aufgegangen (`iso-alle-20-konzept-12-12.md` Takeshi 150×14, Kamera-Modul B2), Bau steht aus; B1 (TDM) und Zeitfahren Z0 bis Z3 (#2132) sind der Anfang | Läuft im Iso-Fahrplan, kein eigener Auftrag; Zeitfahren-Fokus per Klick ist Teil von B2 |
+| O24 | Basketball-Countdown (Dreier-Shootout mit knapper Uhr) | Arena | Wunsch | `pm-uebergabe-12-12.md` „Nächste Schritte“ 5 | Branch `claude/basketball-shootout-countdown-07-12` (rho k=2 unter 0,80); Basketball wird als Welle der Iso-Portierung neu gebaut | zurückstellen, mit der Basketball-Welle entscheiden |
+
+### 1d. Aufräumen und Tempo
+
+| Nr. | Punkt | Bereich | Schwere | Quelle | Beleg | Vorschlag |
+|---|---|---|---|---|---|---|
+| O25 | **Spielstand-Blob zerlegen** (Wachstum etwa 9 MB je Saison, Chris' Stand S3 23,6 MB; `seasonSnapshots`, `persistedSeasonDerivations`) | Persistenz, Tempo | Aufräumen | Backlog Audit 15/16; `stabilitaet-07-12.md` Abschnitt 6 | `lib/persistence/save-repository.ts:760` (`replaceSingleton`), `:1895-1896` schreibt `seasons`/`season_states` komplett; keine Zerlegung auf `main` | große PR-Serie (Sonnet, Opus-Review), zuerst am aktuellen Live-Abbild messen (Chris-Entscheidung zur Priorität) |
+| O26 | Disziplin-/Klassen-/Rassen-Icons verkleinern (69 MB) | Ladezeit | Aufräumen (behoben 13.12., gemergt #2158)| Audit 5 | `public/class-icons` 18 MB, `public/discipline-icons` 31 MB, `public/race-icons` 20 MB; 58 Dateien über 500 KB | Erledigt: alle 58 PNGs auf 384 px (Lanczos, PNG bleibt, oxipng), 71,0 MB auf 7,9 MB (class 18,4 auf 1,9; discipline 32,2 auf 3,8 inkl. SVG; race 20,5 auf 2,2); größte Anzeige ca. 184 px; Verfahren im PR |
+| O27 | `globals.css` (1,7 MB, auf jeder Seite) entrümpeln, tote `.nl-`-Klassen | Ladezeit | Aufräumen | Audit 11 | `app/globals.css` 1.675.789 Byte | Sonnet, nach jedem Seitenumbau; mit `knip` kombinieren |
+| O28 | Toter Code mit `knip` finden, alte Seiten (`LegacyLineupLabClient`, `*-v2`) mit Tests entfernen | Aufräumen | Aufräumen | Audit 19 | `knip` nicht in `package.json` | Sonnet in Wellen |
+| O29 | Seiten-Wächter (`scripts/seiten-waechter.mjs`) in die CI | Qualität | Aufräumen (behoben 13.12., PR offen) | Audit 3, Plan Stufe 2 | Skript da, in `.github/workflows/ci.yml` nur `ci:quelltext-waechter` und `ci:render-waechter` | Sonnet; mit Weiche in der CI (`CLAUDE.md`, CI-Weiche). **Erledigt:** Job `seiten-waechter` in `ci.yml` (Weiche `seiten_laufen`), Tor über Altlastenliste `scripts/seiten-waechter-altlasten.json`, Details `docs/regeln/ui-stil.md` |
+| O30 | 25 Browser-Dialoge (`confirm`) durch Rückfragen im neuen Stil ersetzen | UX | Aufräumen | Audit 10 | `git grep` in `app`/`lib`/`components`: 25 Treffer | Sonnet, bei jedem Seitenumbau |
+| O31 | Navigation vereinheitlichen, Testwerkzeuge raus | UX | Aufräumen | Audit 9 | nicht neu geprüft; kein Commit seit 07.12. | Sonnet, nach Chris' Wunsch |
+| O32 | Tabellen über `BcTable` (Regel „alle sortierbar“) | UX | Aufräumen | Audit 14 | nicht neu geprüft | Sonnet, bei jedem Seitenumbau |
+| O33 | Shell entlasten (12.700-Zeilen-Funktion), Spielerdaten-Rest im Browser-Paket | Konflikte, Tempo | Aufräumen | Audit 13, 17 | `FoundationShellRouterBody.tsx`/`use-foundation-shell-router-body-scope.tsx` bestehen; `bundle-groessen-06-12.md` (Rest Porträt-Karte) | Sonnet, große Serie, erst nach Iso-Welle |
+| O34 | Spieltag-Auflösung parallel (erst messen) | Tempo | Aufräumen | Audit 25 | `stabilitaet-07-12.md` Abschnitt 6: Median 18,2 s je Spieltag, Vorlauf 7,9 s | zurückstellen, erst bei Beschwerde |
+| O35 | Alte Szenen-HTMLs `public/szenen/` (87 MB) | Aufräumen | Aufräumen | Audit 20 | `public/szenen` 87 MB, noch genutzt von `DisciplinePixelScene.tsx` | Fällt mit der Iso-Welt weg; nach jeder portierten Disziplin die Szene löschen |
+| O36 | PP-/E1-Anker und -Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing, Takeshi, Spielzeit, Dauer, TDM-Serie) | Wertung | Aufräumen | Backlog (zwei Zeilen) | wartet auf Saisonende des Live-Spiels (`pp-skala-18-11.md` Abschnitt 8) | Sonnet nach Saisonende; Wertungsänderung (Fingerabdruck, Soll neu) |
+| O37 | Takeshi, Zeitfahren, Climbing, Basketball: „im echten Spiel ansehen“ (Sichtabnahme) | Arena, Abnahme | Aufräumen | Backlog | Alte Abnahmen gelten für die alte Bühne, siehe U-Zeile bei Iso | gilt künftig je Disziplin über die Kontaktbogen-Pflicht, kein eigener Auftrag |
+| O38 | **Zwei Chris-Server-Schritte:** Sicherungen aufräumen (`sicherungen-aufraeumen.sh`, #26) und tägliches Dropbox-Backup (`docs/regeln/backup.md`, #2139) einrichten, ersten Lauf (`LETZTES-BACKUP.txt`) prüfen | Server | Aufräumen | Backlog Audit 26; Übergabe Abschnitt 8.8 | Skripte auf `main`; ob Cron läuft, ist per HTTPS **nicht prüfbar** | Server-Schritt für Chris (Befehle in `docs/regeln/backup.md`) |
+| O39 | Kontoauszug: Kaufzeilen zeigen rohe IDs („player-0606-lilithara (manual_transfermarkt_buy)“) statt Spielername und „Kauf“ | Finanzen, Anzeige | Fehler (behoben 13.12., gemergt #2157) | PM-Sichtprüfung #2153 (13.12.) | `lib/finance/kontoauszug.ts` Zeilentext für `transferHistory`; Aufnahme `aufnahmen-konto/03-kontoauszug-1920.png` | **behoben 13.12.** (Draft-PR): `lib/finance/kontoauszug-texte.ts`, Spielername aus Spielerliste/Verlauf, Transferart und Gegenpartei übersetzt, Gebäude-, Sponsor-, Apron-, Notfall- und Kredit-Zeilen ohne rohe Schlüssel; Test `tests/kontoauszug-texte.test.ts` |
+| O40 | Kontoauszug geht in zwei Altständen nicht auf (`new-game-1785823388048-1hf25q` Rest 24,6 C bei S-C, `new-game-1785412846578-h0z7cl` Rest 4,6 C bei P-S) | Finanzen | Prüfen | Abgleich #2153 (13.12.) | aktive und jüngere Stände gehen auf (≤ 0,09 C); vermutlich frühere Buchungsversion | niedrig; nur prüfen, ob noch eine Buchungsart fehlt |
+| O41 | `/api/team-settings/ownership` erlaubt ohne Raum jeder angemeldeten Sitzung den Besitzwechsel (war beim Blob-Weg schon so) | Mehrspieler, Sicherheit | Fehler (behoben 13.12., PR in Arbeit: Route nutzt `authorizeTeamDelegationHostFallback`, Test `tests/besitzwechsel-nur-host-o41.test.ts`, gemergt #2156)| Nacharbeit #2151 (13.12.) | `app/api/team-settings/ownership/route.ts` | Sonnet: auf Host des Spielstands (Standard-Besitzer/Ersteller) einengen, Test |
+| O42 | Nebel: Ersteller auf `user_local`-Team sieht eigenes Team in einigen Ansichten genebelt (`standings-overview`, `transfermarkt/buy`, KI-Routen `picks-run`, `market-plan-apply`, `roster-fill`) | Mehrspieler, Scouting | Fehler | Nacharbeit #2151 (13.12.) | gemeinsame Regel `ownsTeamAsSaveCreatorOnDefaultSlot` (`lib/foundation/team-control-settings.ts`) dort noch nicht genutzt; heute ohne Folge (alle Stände `created_by` = `user_local`) | Sonnet, wenn Franky eigene Spielstände anlegt |
+| O43 | Arena-Vorspiel „Vor dem Anpfiff“ steht als schmale Mittelspalte auf 1920/2560 (Stilregel: jeden cm nutzen) | Arena, Seiten | Fehler | PM-Sichtprüfung #2155 (13.12.) | `app/foundation/discipline-stage/DisciplineStageArena.tsx`, Aufnahme `aufnahmen-vorspiel/1-vorspiel-1920.png` | Mockup-Abgleich, dann Sonnet |
+| O44 | Arena-Start: Namensschilder der Läufer stapeln sich übereinander (Takeshi, Startpulk) | Arena, Engine-HUD | Fehler (behoben 13.12., PR offen) | PM-Sichtprüfung #2155 (13.12.) | Aufnahme `aufnahmen-vorspiel/3-arena-laeuft-1920.png`; vermutlich alle Bahn-/Pulk-Disziplinen (Regel „eine für alle 20“) | Sonnet über `arena-engine/`-Module, Kontaktbogen |
+| O45 | Seiten-Wächter-Funde (Altlastenliste `scripts/seiten-waechter-altlasten.json`): Seitenscroll auf battleArena, changelog, generator, prize, trainingCompact; Plus/Minus ohne Farbklasse (lineup, marketV2); gekappte Namen (homeV2, players, battleArena, marketV2) | Seiten | Fehler | #2159 (13.12.) | Wächter-Bericht als CI-Artefakt `seiten-waechter` | Sonnet je Seite; behobene Einträge aus der Altlastenliste streichen |
+| O46 | Markt, Reiter Verkauf: `POST /api/transfermarkt/sell` schlägt im CI-Abbild fehl (console.error) – im echten Spiel prüfen | Markt | Prüfen | #2159 (13.12.) | im schreibgeschützten Abbild erwartbar | Sonnet: am Live-Abbild (Kopie) verkaufen |
+| O47 | Vorspiel-Hinweis „Spieler mit passendem Trait bekommen Bonus-Score und Bonus-PP“ ist im Battle-Modus falsch (Mutator = Form, keine Punkte) | Arena, Text | Fehler (behoben 13.12., PR offen; `lib/battle/mutator-texte.ts`, Text je Modus, Test `tests/mutator-texte-modus.test.ts`) | Bericht O11 (#2160, 13.12.) | `DisciplineStageArena.tsx` ca. 3296; Seite bedient auch den Manager-Modus | Text je Modus |
+
+## 2. Offene PRs: Empfehlung (Stand 13.12.)
+
+| PR | Inhalt | Status | Empfehlung |
 |---|---|---|---|
-| I-Spy näher an die Matrix (Pp gepoolt 18,6/17,1, Optimum < 15 verfehlt) | Arena, Pp-Abnahme | erledigt 06.12. (Rezept SPÜRSINN/LOGIK/NERVEN/AUSDAUER neu gemischt: Pp 12,7/9,5, rho k=6 0,860; offen bleibt k=2 rho 0,68, schon vorher 0,70) | `docs/design/ispy-pp-06-12.md`, Branch `claude/ispy-pp-06-12` |
-| Breaking, I-Spy und Mini-DM sind bei k=6 zu kurz (TDM erledigt 01.12.: Serie aus 3 bis 5 Gefechten) | Arena, Spieldauer | erledigt 06.12. (Breaking/I-Spy #1907, Mini-DM #1931, TDM schon 01.12.) | `docs/design/dauer-nach-kadergroesse-30-11.md` (Abschnitt 4), `docs/design/spieldauer-alle-formate-30-11.md` |
-| Hockey kürzer: rho je Spiel fällt unter 0,75, erst die Validität heben (Rezept/Kanäle), nicht die Uhr | Arena, Rangtreue | erledigt 06.12. (#1924: rho k=6 0,829, Pp 15,8/23,3) | `docs/design/spieldauer-alle-formate-30-11.md`, `docs/design/lange-disziplinen-kuerzen-30-11.md` |
-| Gezeigt = gebucht im echten Spielstand prüfen: zeigt das Arena-Replay dasselbe Ergebnis wie die Buchung (Anlass: Hockey-Abnahme 05.12., 0:0 im Replay, gebucht 2:4 nach Besitzwechsel im Testaufbau)? | Arena, Wertung | erledigt 06.12. (#1936; Buchung stimmig; Replay einer gebuchten Seite rechnete auf dem heutigen Spielstand. Jetzt legt der Apply die Team-Eingaben ab, das Replay spielt sie bit-genau ab; alte Buchungen ohne Ablage: Hinweis auf der Endtafel) | `docs/design/replay-gebucht-06-12.md`, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 9 |
-| Gewichtheben Solo-Duelle: die Duell-Leiste des Arena-HUD paart anders als der Motor (Leiste „Amarie – Executioner“, Motor „Amarie – Ivera“) und zählt 4 : 1 gewonnene Duelle, Ergebnis und Buchung sagen 3 : 2 | Arena, HUD | erledigt 06.12. (#1938, siehe Zeile „Gewichtheben-Duell-Leiste paarte nach Impact“ unten) | `docs/design/replay-gebucht-06-12.md` Abschnitt 6 (Bild `gebucht-d1-2-endtafel-1920x1080.jpg`) |
-| ~~Hatz: Zielbogen im echten Spiel prüfen~~ erledigt 06.12. (#1934, Sichtprüfung; Befund: Die rechte Spielerkarten-Spalte deckt Zielbogen und obere Bahnen ab, Neu-Punkt unten) | Arena, Spurt | geprüft | `docs/design/sichtpruefung-06-12.md` |
-| Bahn-Disziplinen (Spurt/Hatz, Takeshi, Staffel): Spielerkarten-Spalten deckten Start-/Zielbogen und die obersten 1–2 Bahnen ab (`oben=H*0.14`) | Arena, HUD | erledigt 06.12. (Bahnfläche beginnt unter der Kartenunterkante: `bahnOben()` aus `__arena.seitenRand`, Wächter `tests/arena-seitenrand-vertrag.test.ts`, Bilder `docs/design/bahn-seitenrand-06-12/`) | `docs/design/bahn-seitenrand-06-12.md` |
-| Basketball und die Bühnen-Durchgänge im echten Spiel ansehen | Arena, Abnahme | offen | `docs/design/basketball-dreier-bau-29-11.md`, `docs/design/buehne-mehr-inhalt-29-11.md` |
-| ~~Takeshi-Band und Goal-Line-Kopfzeile ohne Bild geprüft~~ erledigt 06.12. (#1939, Kamera-Label vom Band gelöst, Kopfzeile gekürzt) | Arena, HUD | erledigt | `docs/design/sichtpruefung-06-12.md` |
-| Taktik-Seite bei 1920×1080, Football: Feldkasten reicht bis in die Einsatz-Regler (Beschriftung „EINSATZ · FOOTBALL“ liegt auf dem Feldrand) | Seiten, Taktik | erledigt 06.12. (Feldkasten-Mindesthöhe 320 px entfernt, `einsatzliste-optik.css`; Bilder `docs/design/taktik-feld-1920-06-12/`) | `docs/design/sichtpruefung-06-12.md` |
-| Taktik-Seite, Breaking bei 1920×1080: Feldkasten 2 bis 198 px, Folter-Kette überdeckt sich (Waffenplan-Block mit sechs Zeilen plus Erklärtext zu hoch) | Seiten, Taktik | erledigt 06.12. (Waffenplan als Zusammenfassungsknopf, Blatt klappt über dem Feld auf; Kartenraster als letzter Ausweg in `entzerre`; Bilder `docs/design/breaking-einsatzliste-06-12/`). Rest erledigt 07.12.: Beschriftung bei 2560 frei (`entzerre` hält den Streifen frei), Formkarten-Namen nicht mehr gekappt. Offen, klein: Kader-Name „Blood Cook Brutta“ bei 1710 mit „…“ | `docs/design/breaking-einsatzliste-rest-07-12/` |
-| Climbing-Wand mit horizontaler Stoßkante | Arena, Climbing | offen | `docs/design/climbing-lange-route-30-11.md` |
-| PixelLab-Kulissen für die Climbing-Gebiete und den Takeshi-Burghof, sobald Guthaben da ist | Assets | wartet auf Guthaben | `docs/design/climbing-assets-18-11.md`, `docs/design/takeshi-langer-kurs-30-11.md` |
-| Takeshi Pp ~22 → gepoolt 8,5 / 8,3 (Rezept des Kurses weit nach Kanalgewicht, rho k=6 0,875 → 0,890) | Arena, Pp-Abnahme | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
-| Spurt-Mischung Pp über dem Optimum (17,7/22,0; Hatz allein ~25, HYROX ~19) | Arena, Pp-Abnahme | erledigt 06.12. (gepoolt 8,3/6,4, rho je Spiel 0,889) | `docs/design/spurt-mischung-pp-06-12.md` |
-| E1-/PP-Anker nach der ersten Saison aus echten Spielständen nachziehen (Climbing, Takeshi, Spielzeit, Dauer) | Wertungsskalen | wartet auf Saison 1 | `docs/design/pp-skala-18-11.md` Abschnitt 8, `docs/design/ergebnisskala-18-11.md` |
-| Verlängerung: gezeigt = gebucht (Fall Calista, 6,72 gezeigt, 7,19 gebucht): die Moral steckt jetzt in `expectedSalary` selbst | Verträge | erledigt 30.11. | `lib/contracts/contract-renewal-service.ts`, `tests/contract-renewal-service.test.ts` |
-| `salary` bei front_loaded/back_loaded war das Jahresgehalt, abgezogen wurde die erste Plan-Rate (Fall Abu-T, 2,17 gegen 2,60) | Verträge, Finanzen | erledigt 30.11. | `gehaltAusJahresplan` in `lib/foundation/player-economy-contract.ts` |
-| Veraltete Saison-Beschriftung im `yearlySalarySchedule` („Season 2/3/4" bei Saison 3 bis 5) | Verträge | erledigt 30.11. (neue Pläne richtig, Bestand wird beim Lesen abgeleitet) | `planBeschriftungsBasis`, `jahresplanMitSaisonLabels` in `lib/contracts/vertragslaufzeit.ts` |
-| CLAUDE.md, Abschnitt Finanzen: Satz zur Quote auf Verkaufserlöse war überholt | Doku | erledigt 30.11. | `lib/market/transferfenster-gemeinsam.ts` |
-| `scripts/e2e-saisonende-am-save-abbild.ts`: ohne Saisonabschluss hing die Kette bei `season_rewards`, Verkaufsprüfung veraltet | Skripte | erledigt 30.11. | `scripts/e2e-saisonende-am-save-abbild.ts` |
-| Online-Raum mit Ramona als dritter Person (Raum kennt heute Gastgeber und einen Mitspieler, `resolveFrankyParticipant`, Presets nur Chris/Franky) | Mehrspieler, Raum | zurückgestellt (Chris 01.12.: nicht nötig, Chris steuert Ramonas Teams selbst) | `docs/design/neues-spiel-modern-30-11.md` Frage 6 |
-| Fog of War ging beim Speichern verloren (`buildScenarioMeta` ohne `scoutingNebelAus`) | Persistenz | erledigt 30.11. | `lib/persistence/scenario-meta.ts`, `tests/neues-spiel-start-modern.test.ts` |
-| „Manuell sichern“ machte die Sicherung zum aktiven Spielstand (Server aktiviert jeden Klon) | Spielstände | erledigt 30.11. (Startseite aktiviert den bisherigen wieder) | `app/HomePageClient.tsx` |
-| `?newGame=1`-Absicht (`newGameIntentRef`) in der Shell hat keinen Absender mehr | Shell | erledigt 06.12. (toter Code entfernt: `newGameIntentRef`, Baseline-Ref, Effekt und `parseFoundationNewGameIntentFromUrl`; kein Absender mehr, Einstellungen leitet `?newGame=1` auf `/?v=neu`) | `lib/foundation/tabs/use-foundation-shell-router-body-scope.tsx` |
-| Seitenscroll der Arena-Seite in der App: Gesamthöhe 1947 px bei Viewport 1080 (2221 bei 1440), schon vor dem Kampfstart gemessen (Aufnahmen 01.12., Spielstand-Kopie), Arena füllt nicht das Fenster ohne Scroll | Arena, App-Seite | erledigt 05.12. (CSS-Kappung der Seite hinter der Vollfläche, Wächter `tests/arena-seite-kein-scroll.test.ts`, Messung `scripts/arena-seite-vollbild-aufnahmen.mjs`, Bilder `docs/design/arena-seite-vollbild-05-12/`) | `scripts/dauer-tdm-app-aufnahmen.mjs` (Feld `scroll` in `docs/design/dauer-tdm-minidm-01-12/app-messung.jsonl`) |
-| Bühnen-Seitenblöcke (Breaking-Standzeit/HP, Heben-Tafel, Eis-Zwischenstand, Showcase-Top-3, Wettessen-Plakette) lagen unter den halbtransparenten Spielerkarten der App und waren verdeckt | Arena, HUD | erledigt 05.12. (Host meldet Kartenbreite und -unterkante über `__arena.seitenRand`, Bühnen weichen aus, Wächter `tests/arena-seitenrand-vertrag.test.ts`, Bilder `docs/design/arena-seitenleisten-05-12/`) | `docs/design/arena-seitenleisten-05-12.md` |
-| Gewichtheben-Duell-Leiste paarte nach Impact (Platz 1 gegen Platz 1) statt nach Slot wie der Motor: Leiste 4 : 1, Banner und Buchung 3 : 2 | Arena, HUD, gezeigt = gebucht | erledigt 06.12. (#1938, `hudErlebnisStand` liefert `duelle` aus `duellNr`, Wächter `tests/heben-duell-leiste-06-12.test.ts`; Fechten/Tennis/Speed-Schach schon korrekt, Platz-Disziplinen paaren gewollt nach Leistung; Fingerabdruck unverändert) | `docs/design/heben-duell-leiste-06-12.md` |
-| Ganz-Blob-`PUT /api/singleplayer-state`: ein angemeldeter Mitspieler überschreibt Kader, Namen und Aufstellungen fremder Teams (gemessen: Franky entfernt einen D-P-Spieler); geschützt sind nur Kassen, Bilanzen, Erwartungen, Lager | Mehrspieler, Schreibweg | offen (Vorschlag: Server-Stand für nicht verwaltete Teams übernehmen oder 403 ohne eigenes Team) | `docs/design/stabilitaet-07-12.md` Abschnitt 5 (S2) |
-| Arena-Vorspiel: „Weiter: Arena starten“ tut auf der Arena-Seite nichts und öffnet das Ablauf-Fenster genau über „Zur Battle Arena“; nach dem Spiel führt der Taktgeber nicht über „⤓ Zur Seite (Wertung)“ | Arena, Taktgeber | offen | `docs/design/stabilitaet-07-12.md` Abschnitt 2 (A2) |
-| Chris' neues Spiel: D-P-Draftpicks ohne Figur (Rahel, Amber, Devlish, Bubblegrim, Stand 15:50) — eigener Kader muss immer Figuren haben | PixelLab, Figuren | offen (nach Draft-Ende ganzen Kader prüfen und bestellen) | `docs/design/stabilitaet-07-12.md` Abschnitt 4 (F1) |
-| Kontoauszug kennt Startkasse (Kader-Regel +40), Kreditaufnahme/-ablösung und Gebäudebau nicht (Geld stimmt, Zeilen fehlen) | Finanzen, Anzeige | offen | `docs/design/stabilitaet-07-12.md` Abschnitt 3 |
-| Spielstand-Blob wächst je Saison um ~9 MB (`seasonSnapshots` 6,2 → 12,3 MB, Chris' Stand S3 23,6 MB) — Punkt 16 dringlicher | Persistenz, Tempo | offen | `docs/design/stabilitaet-07-12.md` Abschnitt 6 |
-| Spieler-/Team-Seite laden beim ersten Aufruf 27,6 / 16,3 MB Bilder | Tempo, Bilder | offen (Vorschaubilder, lazy) | `docs/design/stabilitaet-07-12.md` Abschnitt 6 |
-| Nach „Abrechnung buchen“, „Verträge öffnen“ reagiert die Seite im Testbrowser ~60 s nicht (Neuladen/Neuberechnung) | Tempo, Saisonende | offen (Browser-Profil messen) | `docs/design/stabilitaet-07-12.md` Abschnitt 3 |
-| Regeltext „Vertragsende ist ein Verkauf (ablösefrei)“ gegen Code (Freigeben bucht Erlös zum Verkaufspreis, `vertragsende_abloese`) | Wirtschaft, Regel | Frage an Chris | `docs/design/stabilitaet-07-12.md` Abschnitt 3 |
-| Breaking-Arena: Einblendungen „WECHSEL · GANG“ und „GIBT AUF“ liegen übereinander | Arena, Engine-HUD | offen | `docs/design/stabilitaet-07-12/arena-breaking-einblendungen.jpg` |
+| #2147 | Deploy: neuesten fertigen Zwischenstand ausrollen | Draft, CI läuft, 18 Tests grün | **mergen**, wenn CI grün: löst das Problem „Server stand vier Stunden auf altem Stand“ |
+| #2146 | Kommentar: Lacher und Laute, Vorprobe Spott | Draft, CI läuft | **nacharbeiten**: erst Chris' Okay zur Vorprobe, dann neu vertonen; 120 Dateien, danach mergen |
+| #2145 | Welten-Illustration: Selfmade-Szenen, Vorlauf Hölle | Draft, CI läuft | **nacharbeiten**: Chris entscheidet Mittelweg oder handgemacht (Abschnitt 11/11a der Übergabe); Drei-Varianten-Mockup mit echter Zeitfahren-Etappe liefern |
+| #2144 | PM-Übergabe, finaler Nachtrag | CI läuft | **mergen** (Doku, danach Abschnitt 12 der Übergabe auf diese Liste verweisen) |
+| #2143 | Spiel-Bibel: Kommentatoren-Stimmen fest | Draft, 1 Datei | **mergen** (Doku) |
+| #2142 | Pilot-Welten-Assets (159 Teile, 10.218 Zeilen) | grün, `clean` | **nacharbeiten, nicht mergen** bis Chris über die Drei-Varianten-Vorlage entschieden hat: sein Urteil war „08/15-Baukasten“; die Teile könnten sonst Altlast werden. Falls Baukasten als Boden bleibt (Liga-Schicht): mergen |
+| #2132 | Zeitfahren Iso Z0 bis Z3 (Welt, Regie-Kamera, Karte, Profil) | `unstable`, 16 Jobs grün, 1 läuft | **mergen**, sobald der letzte Job grün ist (reine Anzeige, Fingerabdruck = Soll) |
+| #2114 | Bereichs-Steckbriefe, Auftrags-Baukasten | Draft, **Konflikte** (`dirty`) | **nacharbeiten**: main einmergen, Notbehelf „neutrale Bibel-Zeile“ in `agent-auftrag.mjs` entfernen, Wächter-Logik prüft nur Beschreibung und Aufgabe (`pm-uebergabe-12-12.md` Nachtrag 19:10) |
+| #2110 | Kapitän neu: Profil aus acht Wirkungen | Draft, **Konflikte**, 81 Dateien | **nacharbeiten**: Bild des Kapitäns-Moments in der Arena fehlt, main einmergen, dann mergen (Branch `claude/kapitaen-bau-07-12`, Wertung berührt, Fingerabdruck-Zeilen im PR nennen) |
+| #2034 | Tutorial-Konzept (Mockup) | Draft, `clean` | **Chris-Entscheidung**: ob das Tutorial jetzt kommen soll; Bau-Branch `tutorial-bau-07-12` ohne PR wartet darauf; sonst schließen |
+| #2032 | Kapitän-Konzept (Mockup) | Draft, `clean` | **schließen** nach Merge von #2110 (Konzept ist dort umgesetzt) |
+| #2024 | Budget-Gespräch: Mockup mit vier Hebeln | Draft | **Chris-Entscheidung**, nicht neu geprüft; sonst schließen (Vorstand-Umbau läuft mit O4) |
+| #1968 | Dependabot: 28 Minor/Patch-Updates (npm) | vom 06.12. | **nacharbeiten**: `@dependabot rebase`, CI abwarten, wegen 28 Updates nicht blind mergen |
+| #1966 | Dependabot: 9 Action-Updates | vom 06.12. | **mergen** nach grüner CI (klein, ohne Laufzeitrisiko) |
+| #1903 | Dependabot: LEC, 4 Updates | vom 05.12. | **mergen** nach grüner CI; LEC hat eigene Weiche |
+| #1479 | Football: Spirit↔Awareness-Verschiebung (verworfen) | Draft vom 15.11. | **schließen** (Titel sagt „verworfen“; Football besteht seit 16.11., `stand-aller-disziplinen.md` Zeile 40) |
+| #1463 | Football-Rezept nach Budget-Methode (Runde 1) | vom 14.11. | **schließen**: Football ist seit 15./16.11. produktiv geschaltet (Nachtrag in `stand-aller-disziplinen.md`), Rezept anders gelöst |
+| #1462 | Football-Rezept-Werkzeug härten | vom 14.11. | **schließen**, falls das Werkzeug (`baue-feldspiel-rezept.mjs`) ohnehin bleibt: Inhalt auf `main` prüfen, sonst Budget-Guard einzeln übernehmen (nicht geprüft) |
+| #1441 | Fable-Brainstorm: 20 Disziplinen, Arenen-Fallen | Draft vom 14.11. | **schließen**: im Iso-Konzept und im Hindernis-Baukasten aufgegangen (`iso-alle-20-konzept-12-12.md`) |
+| #1439 | Arena-Review: Pixel-Figuren animieren, Duell-Kopfzeile | Draft vom 14.11. | **schließen**: Arena seitdem mehrfach umgebaut, jetzt Iso |
+| #1358 | Einsatzliste-Revamp (Mini-Feld, Rollenkarte, Tooltips) | Draft vom 08.11. | **schließen**: `EinsatzlisteModern` (#1994 und Vorgänger) ist der Nachfolger |
 
-## Für Samstag 05.12. (Meldungen von Chris ab 01.12.)
+## 3. WIP-Branches vom 07.12. (nicht auf `main`)
 
-**Auftrag Samstag:** Sichtprüfung JEDER neuen Seite einzeln auf einer Kopie des aktuellen Spielstands, 1920 und 2560, mit Prüfliste: Layout hält mit echten Daten (viele/wenige/leere Einträge), Platz genutzt (keine leeren Flächen), Plus grün / Minus rot / Rang 1 = bester, kein abgeschnittener Text, kein Seitenscroll, Zahlen passen zur Legende, Knöpfe tun, was draufsteht. Fehler sofort beheben, Bildpaare vorher/nachher, PM sieht jedes Paar selbst an.
+Geprüft mit `git log origin/main..origin/<branch>`, `git cherry` (Squash-Merges erscheinen als „+“, daher Gegenprüfung: die Testdatei des Branches fehlt auf `main`).
 
-| Punkt | Bereich | Stand | Quelle |
-|---|---|---|---|
-| Team › Verträge: Layout aus den Fugen – nur ein Spieler sichtbar, die Laufzeit-Zelle („1 S läuft aus“) füllt die ganze Tabellenhöhe; vermutlich erst mit vielen auslaufenden Verträgen (6 von 11) | Team-Seite | erledigt 06.12. (Ursache: Klasse `aus` an der Laufzeit-Marke kollidierte mit der Wurzelklasse `.aus` der Ausrüstung-Seite, Höhe 919 px; umbenannt in `ist-aus`, Wächter `tests/team-seite-klassen-kollision.test.ts`; Bilder `docs/design/team-vertraege-kader-06-12/`) | Chris 01.12., Screenshot; `app/foundation/team-modern/TeamVertraege.tsx`, `team-ansichten.css` |
-| Team › Kader: MW-Differenz „(+4,8)“/„(−4,3)“ nicht grün/rot. Die Karten setzen `bc-plus`/`bc-minus`, die Farben stehen in `components/foundation/broadcast/broadcast.css` und greifen auf der Team-Seite nicht (nicht geladen oder überschrieben). Gleiche Klassen auch in der Legende und bei „VK − MW“ im Kopf prüfen | Team-Seite | erledigt 06.12. (seit Delta-Baustein #1906 behoben: Kader und Kopf nutzen `Delta`, Farbe über `.bc-delta.bc-plus/minus`) | Chris 01.12.; `TeamModern.tsx:518/624/704/947` |
-| Team › Kader: Platz nicht optimal genutzt – „Freier Platz“-Kachel, leerer Rand unten bei 1920/2560 | Team-Seite | erledigt 06.12. (Freier-Platz-Kachel zeigt Kader/Soll, Läuft aus, Verletzt, OVR-Schnitt und Transfermarkt-Knopf; Seitenhöhe am Limit ohne Seitenscroll: 1920 und 2560 ohne Scroll; Bilder `docs/design/team-vertraege-kader-06-12/`) | Chris 01.12., Screenshot |
-| TDM: Team-Text „Gefechte/Serie“ auch an Spieltagen mit Dauer-Regel alt/neu (nur Einzelgefecht) | Arena-Texte | erledigt 05.12. (`tdmSerieFuer` in `dauer-nach-kadergroesse.ts` -> `wertungsModusAnzeige`; Test `tests/tdm-team-text-dauer-regel.test.ts`) | Review #1831, `lib/resolve/wertungs-modus.ts` |
-| Breaking/I-Spy (Branch `claude/dauer-breaking-ispy-01-12`): fertig, aber 7 Konflikte mit main (TDM-`neu2`) auflösen, App-Aufnahme Breaking und korrigierte I-Spy-Tafel | Arena, Spieldauer | erledigt 06.12. (#1907) | Branch |
-| Hockey kürzer (Branch `claude/hockey-kuerzer-01-12`): Pp, Fingerabdruck, Anker, Abnahme-JSON für den letzten Stand nachziehen, App-Abnahme | Arena, Spieldauer | erledigt 06.12. (#1924) | Branch, `docs/design/hockey-kuerzer-01-12.md` Abschnitt 8 |
-| Mini-DM (Branch `claude/dauer-minidm-01-12`): lange Runden und Finale, Stufe neu2 | Arena, Spieldauer | erledigt 06.12. (#1931 in main: 234 s in der App bei k=6, rho je Runde 0,81 bis 0,84, Pp 6,6 bis 8,4, GESAMT unverändert; offen: Bildfolge bei 2560×1440 und 1710×1112) | `docs/design/dauer-minidm-01-12.md` |
-| Ausrüstung: Gegenstände wirken heute nirgends (nur Phase 1a „Besitz“, `wirkung` immer „keine“), Teile ohne Zweck, kein Crafting/Ausrüsten. Phase 2 (Ausrüsten + Wirkung als On-top-Effekt) direkt nach dem Ruhm-Rework (Chris 02.12.: ja) | Ausrüstung | offen, nach Ruhm-Regel 2 | Konzept 02.12. |
-| Ausrüstung-Bugs: Holz-Gutschein prüft `rank === 1` (Liga-Tagesbester statt Duellsieg), Platzierungs-Gold wertet beide Ligen gemischt, KI öffnet bei 10 Ruhm immer Holz und kommt nie an Eisen/Gold | Ausrüstung | erledigt 05.12. (Ruhm-Regel 2: Holz-Gutschein heißt „Tagesbester“ und bucht Rang 1 der Liga-Tageswertung, Platzierung je Liga, KI spart auf Eisen und Gold; `docs/design/ruhm-regel-2-bau-05-12.md`) | `lib/ausruestung/ausruestung-ruhm.ts`, `ausruestung-ki.ts` |
-| Ausrüstung › Verlauf zeigt rohe IDs („Spieltag matchday-20: +2 Ruhm“) und passt nicht zur Überschrift („Spieltag 9“) – Spieltag-Nummer und Text aus derselben Quelle | Ausrüstung | erledigt 05.12. (`lib/ausruestung/ausruestung-verlauf.ts`, Nummer aus `matchdayIds`, alte Zeilen werden beim Anzeigen umgeschrieben; Test `tests/ausruestung-verlauf-spieltag.test.ts`) | Chris 02.12., Screenshot; `app/foundation/ausruestung/AusruestungModern.tsx` |
-| **Ruhm/Truhen-Rework (Konzept zuerst, Mockup + Erklärung, dann Chris entscheidet):** Ruhm hängt heute an Duellpunkten, schwache Teams kommen nie an Truhen (Death Peaches nach halber Saison 18 Ruhm, Eisen kostet 20, Gold 45; Holz nur über den ersten Disziplinsieg), Crafting kaum nutzbar, manche Truhen gar nicht erreichbar. Ideen Chris: Truhen an Awards binden, über Sponsoren, kaufbar. Brainstorm PM: siehe Antwort 02.12. (Grundertrag je Spieltag, Leistung über Erwartung, Underdog-Bonus, Mitleidszähler, Saison-Aufgaben, Award-/Medaillen-Truhen, Sach-Sponsor, Kauf aus dem Investitionstopf, Holz→Eisen-Crafting) | Ausrüstung, Balance | Konzept fertig 02.12. (`docs/design/ruhm-truhen-rework-konzept-02-12.md`, Modell „Ruhm-Regel 2“), Chris hat am 02.12. entschieden (Abschnitt „Entscheidungen“ im Konzept: ab nächstem Spieltag, Kauf nur mit Ruhm, Episches ja, Phase 2 direkt danach, Antritt 3); Mockup 05.12., gebaut 05.12. (`docs/design/ruhm-regel-2-bau-05-12.md`), erledigt | Chris 02.12. |
-
-### Abarbeitungsplan (PM, 02.12., nach Wichtigkeit × Wirkung)
-
-Nummern = Punkte aus „Verbesserungen (Audit 02.12.)“ und „PM-Nachmessung“ unten. Punkt 27 (Probe-Server) ist verworfen
-(Chris 02.12.). Innerhalb einer Stufe von oben nach unten; eine Stufe beginnt erst, wenn die vorige erledigt oder bewusst
-geparkt ist. Jeder Punkt = eigene PR, Abnahme wie in CLAUDE.md (Fingerabdruck, Tests, Sichtprüfung am Spielstand).
-
-**Stufe 1 – Effizienz beim Coden: TOP-PRIO (Chris, 02.12.: „als allererstes die Sachen, die unsere Effizienz steigern, damit du weniger
-Kontext lesen und verarbeiten musst … wenn immer die gleichen Schritte nochmal neu gemacht werden müssen“).** Alles andere wartet, bis
-diese Stufe durch ist. Maßstab je Punkt: weniger Kontext je Auftrag, weniger wiederholte Handgriffe, kürzere Wartezeit.
-1. Backlog-Branch `claude/backlog-samstag-05-12` als PR mergen (enthält die CLAUDE.md-Regel „Sichtprüfung am aktuellen Spielstand“).
-2. **#2 + #4** CLAUDE.md nach Kategorien aufteilen (Kern oben, Fachregeln in Unterordner-CLAUDE.md, Verlauf/Veraltetes nach
-   `docs/CLAUDE-ALT.md`, nie automatisch geladen), Fingerabdruck als Soll-Datei. Vorher/Nachher-Größe festhalten.
-3. **#1** `docs/` aus dem Server-Image (Einzeiler).
-4. **#21** Lint-Regeln für prüfbare CLAUDE.md-Regeln – was eine Maschine prüft, muss nicht mehr jeder Agent lesen.
-5. **#7** Vorlage/Generator für Regel-Stempel (Resolver, Env, Build-Args, Umschlag, Tests in einem Schritt statt 10 Handgriffen).
-6. **#8 + #19** CI verkürzen (nur betroffene Tests, Spiel-Smoke nur bei Arena-Änderung) und toten Code/alte Seiten mit ihren Tests entfernen.
-7. **#12** Arena-Engine aufteilen (Kern/UI + je Disziplin ein Modul, bytegleich zusammengesetzt) – ein Arena-Auftrag liest dann nur
-   noch sein Modul statt 80.000 Zeilen. **Erledigt 06.12.:** Phase 1/1b (150 Module je Disziplin, `--liste`) und Phase 2 (Schritte 1 bis 3:
-   Funktionen je Disziplin, Zweige aus Bühne/Bahn/Feldspiel in eigene Funktionen, `window.__arena`-Sonden je Disziplin; #1940, #1949,
-   #1954, #1956, #1957, #1958, #1959). Offen nur `updateHudBahn`/`updateHudBuehne`/Feldspiel-HUDs. Verlauf und Belege:
-   `docs/design/engine-aufteilung-06-12.md`.
-8. **#24** Messcache je Disziplin (rho/Pp/Fingerabdruck nur neu, wenn sich der Abschnitt geändert hat).
-
-Danach, weiter klein: **#22** Server-Alarm.
-
-**Stufe 2 – Fehler, die Chris sieht (Qualität vor seinem Testlauf)**
-9. **#6** Plus/Minus- und Zahl-Baustein (behebt die ungefärbten Differenzen an der Wurzel).
-10. Sichtprüfung aller neuen Seiten am aktuellen Spielstand + Fixes aus der Tabelle oben (Team › Verträge/Kader, Ausrüstung-Verlauf, TDM-Text).
-11. **#3** Seiten-Wächter als Skript, gleich aus der Sichtprüfung heraus gebaut (Scroll, Überlauf, Farben, rohe IDs) – danach in CI. **Skript gebaut 06.12.** (`scripts/seiten-waechter.mjs`, `npm run seiten-waechter`, Start in `docs/regeln/ui-stil.md`), erster Lauf am Live-Abbild: `docs/design/seiten-waechter-06-12.md`. Offen: Funde abarbeiten, danach in CI.
-12. Arena-Seite scrollt (1947 px bei 1080).
-13. Arena-Spieldauer abschließen: Breaking/I-Spy → Hockey → Mini-DM (je Review + App-Bildfolge).
-
-**Stufe 3 – Spielinhalt (Chris' Entscheidungen 02.12.)**
-14. Ruhm-Regel 2: Mockup + Erklärung → Chris → Bau (inkl. Ausrüstung-Bugs). Erledigt 05.12.
-15. Ausrüstung Phase 2 (Ausrüsten + Wirkung als On-top-Effekt).
-
-**Stufe 4 – Tempo der App und der Entwicklung (mittel)**
-16. **#18** Paketgrößen messen → **#17** Spielerdaten aus dem Browser-Paket → **#5** Icons verkleinern.
-17. **#23** Fehlerprotokoll der App nach `bug-reports`.
-18. **#26** Aufräumregel Sicherungen/alte Spielstände.
-19. **#28** Abhängigkeiten wöchentlich (Renovate/Dependabot).
-
-**Stufe 5 – große Umbauten (je PR-Serie, Opus-Review, Fingerabdruck als Abnahme)**
-20. **#16** Spielstand-Blob zerlegen (bis 17 MB je Schreibvorgang; #15 geht darin auf).
-21. **#25** Spieltag-Auflösung parallel (erst messen, ob es nötig ist).
-
-**Stufe 6 – nach Gelegenheit, immer beim ohnehin anstehenden Seitenumbau**
-- **#9** Navigation, **#10** Rückfragen im neuen Stil, **#14** Tabellen über `BcTable`, **#11** `globals.css` entrümpeln, **#13** Shell entlasten.
-- Restliche alte Seiten (Merkliste, Lexikon, Changelog, Login), Altlasten (Tabelle unten).
-- **#20** alte Szenen und PixelLab-Liste – sobald Chris den Account wieder aktiviert (Erinnerung Samstag).
-
-Realistisch für Samstag: Stufe 1 (Punkte 1–6 sicher, Engine-Aufteilung und Messcache begonnen), danach Stufe 2 so weit es reicht.
-
-### Altlasten vom letzten Mal
-
-| Punkt | Bereich | Stand | Quelle |
-|---|---|---|---|
-| Fremde Kasse serverseitig im Scouting-Nebel vergröbern (heute nur in der Anzeige) | Nebel, Sicherheit | **Befund und Plan 06.12. (Abschnitt unten); Schritt 0 (Inventur, `docs/design/nebel-kasse-inventur-07-12.md`) und Schritt 1 gebaut 07.12. (Slice `baueFinanzVergleich`, `lib/finance/finanz-vergleich.ts`: Liga, Finanzen-Vergleich, Saisonstand neu); Schritt 2 und 3 (Auslieferung gefiltert, Schreibweg `uebernehmeServerKassen`) gebaut 07.12., Rest siehe `docs/design/nebel-kasse-schritt2-07-12.md` (klassische Ansichten, Cockpit ohne Admin-Begriff)** | Liste 29.11. |
-| Concurrency-Kommentar in `.github/workflows/oly-image.yml` nachziehen | CI | erledigt 06.12. (Kommentar nennt jetzt das tatsächliche Verhalten: laufender Build wird nie abgebrochen, wartende Läufe ersetzt GitHub durch den neuesten; Server holt immer das Tag des neuesten main-Commits) | Liste 29.11. |
-| Takeshi-/Zeitfahren-Format für Nicht-Battle-Spielstände ableiten | Arena-Formate | offen | Liste 29.11. |
-| `FoundationMarketSellShellHost.tsx` entfernen (durch Verkaufstisch ersetzt) | Aufräumen | erledigt 06.12. (Datei samt `NlMarketBeforeAfterRow` und altem Rendertest weg, Wächter auf `VerkaufsTisch` umgezogen; Funde: Board-Bilanz im Fenster fehlt, toter Hook `useMarketSellDerivations`) | Liste 29.11., Branch `claude/verkauf-alt-host-weg-06-12` |
-| Verkaufs-Einschätzung noch im alten Stil | Transfermarkt | erledigt 07.12. (neues Fenster `VerkaufsEinschaetzung`, alte Randleiste samt CSS weg; `docs/design/transfermarkt-verkauf-verhandlung-07-12.md`) | Liste 29.11. |
-| Verhandlungstisch: Lücken gegenüber dem Mockup | Transfermarkt | teils gebaut 07.12. (Apron-Balken, erwartete PP, Liga-Rang OVR); offen: Kassensturz, Nachher-Gehalt, Potenzial, Einsatzplätze/Depth-Chart-Link, Nebenweg-Etikett, Teamangebote (kein Konzept) | Liste 29.11. |
-| Hockey-Rollen „bringt/kostet“ aus dem Mockup fehlt | Einsatzliste | erledigt 07.12. (Block „Bringt / kostet“ im Reiter „Rolle“, nur wenn `hockeyFormatFuer` = „rollen“ und nur auf dem Platz der Defensiven, die als einzige Rolle im Motor messbar anders spielt; Zahlen aus der Motor-Konstante, Test gleicht ab; Scorer/Playmaker/Torwart ohne Block, weil der Unterschied im Ergebnis vernachlässigbar bzw. nicht rollenabhängig ist). Offen: „beste Rolle für diesen Spieler“, Basketball-Gegenstück | `docs/design/hockey-rollen-06-12.md`, `docs/design/hockey-rollen-06-12/` |
-| Shootout-HUD: Lücken gegenüber dem Mockup | Arena-HUD | gebaut 06.12. (Ablauf-Leiste, Ansage-Tafel, Regel-Blatt R); offen: Sichtprüfung in der echten App (Speicherlimit), Sprungsteuerung N/E bewusst nicht | `docs/design/shootout-hud-06-12.md` |
-| PP-Referenzen nach der ersten vollen Saison aus echten Spielständen neu ziehen (Climbing-Route, Takeshi weit, Spielzeit, Dauer, TDM-Serie) | Wertung | offen, nach Saisonende | Bau-Dokumente 30.11./01.12. |
-| Porträt „Lakshmi Ekelemann“ fehlt (404) | Bilder | erledigt 06.12. (Id-Slug `ekelemann`, Datei `lakshmi-ekelmann.jpg`: Alias in `getStaticPortraitUrl`, `lib/data/mediaAssets.ts`) | Liste 29.11. |
-| Takeshi Pp ~22 (Optimum < 15): neues Rezept des Kurses weit, Pp gepoolt 8,5 / 8,3; Rest: Will 2 unter der Matrix | Arena, Matrix-Treue | erledigt 06.12. | `docs/design/takeshi-pp-06-12.md` |
-| TDM: extreme Kantersiege bleiben auch mit 5 Gefechten kurz (~80 s Uhr) | Arena, Spieldauer | erledigt 06.12. (Deckel 5 -> 7 Gefechte, Kantersiege 188 bis 218 s; Abschnitt 4a) | `docs/design/dauer-tdm-minidm-01-12.md` |
-
-### Befund und Plan: fremde Kasse serverseitig (06.12.)
-
-**Befund (gemessen an einer Kopie des Live-Spielstands, 14,7 MB):** Der Browser bekommt den ganzen Spielstand als Blob (`GET /api/singleplayer-state`, einziger Filter heute `spielstandFuerBrowser` nur für `ausruestung`). Fremde exakte Kassenwerte stehen dort in: `teams[].cash` und `teams[].budget` (alle 32), `seasonState.seasonSnapshots[].finalStandings[]/teamSnapshots[]` (`cashEnd`, `cashFc`, `cashTotal`, `cashSeasonEnd`, `cashCarryOver`, `cashEntry`), `spieltagFinanzen[].cashDelta` (Kassenverlauf je Team), `marketingStand.<team>.ansKasse`, `ligaDraft.teams.<team>.startKasse`, Sponsor-/Kredit-/Apron-Logs (`cashDelta`, `borrowerCashDelta`, `lenderCashDelta`, `rewardCash`). Dazu `GET /api/season/standings-overview` (`cash`, `cashFc`, `cashTotal` je Team, Zeilen 220/417/455/491/528). Die Sponsoren-Seite ist sauber, weil sie einen eigenen Slice (`baueSponsorUebersicht`) hat; die Teams-Seiten (`kasseSpanne`, `gehaltsSpanne10`) vergröbern nur in der Anzeige.
-
-**Warum nicht „mal eben“:** (1) Der Client rechnet lokal mit den Werten (rund 200 Dateien lesen `cash`/`budget`, u. a. Finanzen-Vergleich, Vorstand, Marktvorschauen); vergröberte Werte im Blob ändern dort still Zahlen. (2) `PUT /api/singleplayer-state` schreibt den Client-Blob zurück; vergröberte Fremdkassen würden auf dem Server landen, wenn der Schreibweg sie nicht wie bei `ausruestung` (`uebernehmeServerAusruestung`) vom Serverstand zurückholt. Ein Teilfilter nur an `teams[].cash` brächte keine Sicherheit, solange Snapshots und Spieltag-Finanzen dieselben Zahlen tragen.
-
-**Plan (Aufwand grob 2 bis 3 Tage, drei Schritte):**
-1. Slices statt Blob-Felder: `baueFinanzVergleich(gameState, viewerOwnerId)` (Muster `baueSponsorUebersicht`) liefert je Team entweder exakt (eigen über `canOwnerManageTeam`, oder `isScoutingNebelAus`) oder die Nebel-Stufe (`kasseSpanne`, `gehaltsSpanne10`, Rang). Alle Fremd-Anzeigen (Teams-Liste, Liga, Finanzen-Vergleich, Standings-Overview) lesen nur noch diesen Slice.
-2. Auslieferung filtern: `spielstandFuerBrowser` entfernt für fremde Teams `teams[].cash/budget` (auf eine feste Stufe setzen, nie „~Zahl“ um den Wert), kürzt die Snapshot-Felder und löscht `spieltagFinanzen`, `marketingStand.ansKasse`, `ligaDraft.startKasse` und Fremd-Logs; `standings-overview` vergröbert `cash*` je Team mit derselben Funktion.
-3. Schreibweg absichern: `PUT` und die Teilschreib-Routen übernehmen für nicht verwaltete Teams die Finanzfelder immer vom Server; Tests: Antwort an Manager A ohne exakte Kasse von B, Fog aus exakt, eigene Kasse exakt, zwei Menschen, Round-Trip GET→PUT lässt Serverkassen unverändert, KI und Buchung unverändert (Fingerabdruck der Wertung).
-Vorher klären: welche Client-Rechnungen echte Fremdkassen brauchen (KI-Vorschauen im Browser gehören auf den Server oder bekommen die Stufe).
-
-### PixelLab (wartet auf Chris: Account wieder aktivieren)
-
-Requisiten/Kulissen, keine neuen Charaktere oder Animationen:
-
-| Wofür | Was | Quelle |
+| Branch | Status gegen `main` | Empfehlung |
 |---|---|---|
-| Climbing, Gebiete 2 und 3 | **erledigt 07.12.** (Freigabe Chris 07.12.): eigene Wände und eigene Ankertabellen für Eisfall und Halle, Seilbrücken und Abseilstellen als Sprites | `docs/design/pixellab-kulissen-07-12.md` |
-| Takeshi, Burghof | **erledigt 07.12.**: Hof-Boden, Wappenplatz, Brunnen, Galerien, Feuerkörbe mit Lichtschein, Standarten, Treppentürme, Doppelflügel-Haupttor, Außentor mit Torflügeln | `docs/design/pixellab-kulissen-07-12.md` |
-| I-Spy, zweite Halle | **erledigt 07.12.**: geprüft, eine eigene zweite Halle ist nicht nötig (jedes Match zeigt zwei verschiedene); für die Abwechslung zwei weitere Hallen (Geheimarchiv, Nachtmuseum), jetzt sechs | `docs/design/kulissen-ispy-breaking-07-12.md` |
-| Breaking, Runde 2 | **erledigt 07.12.**: PixelLab-Folterkeller (ersetzt die alten Szenen-Hintergründe), in Runde 2 eskaliert; härtere Geräte und Ring-Requisiten für den zweiten Kampf, PixelLab-Geräte verdrahtet | `docs/design/kulissen-ispy-breaking-07-12.md` |
+| `claude/kapitaen-bau-07-12` | nicht gemergt (`tests/kapitaens-profil-stempel.test.ts` fehlt), PR #2110 offen | siehe PR #2110 |
+| `claude/tutorial-bau-07-12` | nicht gemergt (`tests/tutorial-stand.test.ts` fehlt), 74 Dateien, kein PR | Chris-Entscheidung (siehe #2034); sonst archivieren |
+| `claude/punkte-grossdisziplinen-07-12` | nicht gemergt (`tests/punkte-regel-stempel.test.ts` fehlt), kein PR. Wertungsregel 3/1,5/0 bei 5–6 Startern, S1 gemessen: 50,8 % der Punkte aus großen Disziplinen | Chris-Entscheidung (Wertungsänderung); sonst archivieren, nicht rückwirkend einbauen |
+| `claude/spieltagswertung-sortierung-07-12` | nicht gemergt (`tests/tabellen-differenz-stempel.test.ts` fehlt), kein PR; Kalibrierung offen | Chris-Entscheidung mit O13 (Messtabelle an Chris) |
+| `claude/feldspiel-kamera-07-12` | nicht gemergt, 1 WIP-Commit | **überholt**: Kamera-Modul B2 des Kern-Konzepts (`kern-konzept-12-12.md` Abschnitt 3.4); archivieren |
+| `claude/basketball-shootout-countdown-07-12` | nicht gemergt, kein PR | zurückstellen, siehe O24 |
+| `claude/arena-spielende-mockup-07-12` | nicht gemergt, Mockup | Chris vorlegen oder verwerfen: der Spielende-Screen gehört in den Iso-Umbau (Regie/Turm, Kern-Konzept 3.5); sonst archivieren |
+| `claude/vorstand-ziel-tausch-konzept-07-12` | nicht gemergt, Mockup und Plan; die zwei Fehler sind noch in `main` | siehe O4: Sofort-Fixes bauen, Mockup Chris vorlegen |
+| `claude/arena-leiste-oben-07-12` | **gemergt** als #2107 (Squash, `tests/arena-leiste-oben-07-12.test.ts` auf `main`) | Branch löschen |
+| `claude/sponsoren-sterne-bau-07-12` | **gemergt** als #2111 | Branch löschen |
 
-## Verbesserungen (Audit 02.12.)
+## 4. Unklar (nicht ohne App zu klären)
 
-Volle Liste mit Belegen, Aufwand, Risiko und erstem Schritt: `docs/design/verbesserungen-audit-02-12.md`. Empfohlene Reihenfolge:
-1 → 2+4 → 3, danach nach Gelegenheit. Kein Punkt ändert die Wertung; 12 (Engine schneiden) nur bytegleich (Fingerabdruck unverändert).
-
-| Punkt | Bereich | Aufwand | Stand |
+| Nr. | Punkt | Quelle | Grund |
 |---|---|---|---|
-| 1. `docs/` (1,8 GB, ~4.000 Abnahme-Bilder) aus dem Server-Image: `.dockerignore` schließt `docs` nicht aus, `COPY . .` nimmt alles mit (nachgeprüft 02.12.) | Deploy, Platte | S | erledigt 06.12. (#1879)
-| 2. CLAUDE.md kürzen (108 KB, 29 % Fingerabdruck-Verlauf), Details in Doku/Unterordner-CLAUDE.md | Kosten je Auftrag | S | erledigt 06.12. (#1880)
-| 3. Seiten-Wächter: ein Skript über alle Ansichten am Spielstand-Abbild (Scroll, abgeschnittener Text, ungefärbtes Plus/Minus, rohe IDs) | Qualitätssicherung | M | offen |
-| 4. Fingerabdruck als Soll-Datei je Disziplin statt Prosa in CLAUDE.md | Konflikte | S | erledigt 06.12. (#1880, `data/generated/wertung-fingerabdruck-soll.json`)
-| 5. Disziplin-/Klassen-/Rassen-Icons verkleinern (82 PNGs, 69 MB, bis 1382 px) | Ladezeit | S | offen |
-| 6. Plus/Minus und Zahlen aus einem Baustein | UX | S | erledigt 06.12. (#1890, #1906, `components/foundation/broadcast/Delta.tsx`)
-| 7. Vorlage für Regel-Stempel (30 Stempel, 24 Build-Args je dreifach) | Entwicklungstempo | M | erledigt 06.12. (#1883, `scripts/neue-regel.mjs`)
-| 8. CI: nur betroffene Tests, Spiel-Smoke (~16 min) entlasten | Entwicklungstempo | M | erledigt 06.12. (#1881, `scripts/ci-umfang.sh`)
-| 9. Navigation: einheitliche Namen, Testwerkzeuge raus | UX | S | offen |
-| 10. Rückfragen im neuen Stil statt 23 Browser-Dialogen | UX | M | offen |
-| 11. `globals.css` (1,7 MB, auf jeder Seite) entrümpeln, ~900 tote `.nl-`-Klassen | Ladezeit | M | offen |
-| 12. Arena-Engine (80.000 Zeilen) in Abschnitte schneiden, bytegleich zusammensetzen | Konflikte | L | Phase 1, 1b, Phase 2 (Schritte 1 bis 3) erledigt 06.12. (#1940, #1949, #1954, #1956, #1957, #1958, #1959); offen nur `updateHudBahn`/`updateHudBuehne`/Feldspiel-HUDs, siehe `docs/design/engine-aufteilung-06-12.md`
-| 13. Shell entlasten: neue Seiten holen ihre Daten selbst (eine Funktion mit 12.700 Zeilen) | Konflikte, Tempo | L | offen |
-| 14. Tabellen über `BcTable` (Regel „alle sortierbar“) | UX | M | offen |
-| 15. Spielstand schlank halten | Serverlast | S | offen |
+| K1 | Spieler-/Team-Seite laden beim ersten Aufruf 27,6 / 16,3 MB Bilder | Backlog (`stabilitaet-07-12.md` Abschnitt 6) | `lib/data/mediaAssets.ts:213` kennt eine `thumb`-Variante; ob die Seiten sie nutzen, braucht eine Messung im Browser |
+| K2 | Nach „Abrechnung buchen“, „Verträge öffnen“ reagiert die Seite im Testbrowser rund 60 s nicht | Backlog | nur im Browser-Profil messbar |
+| K3 | Einsatzliste: „mehr Platz für die Slots, Hover-Infos verdecken keine Karten, Gegner-Aufstellung kompakt daneben“ | `pm-plan-08-12.md` Abschnitt 5 (Chris 08./09.12.) | #1994 (Mitte neu geordnet) kam am 07.12., Chris' Meldung ist neuer; Stand ist nur im Bild erkennbar |
+| K4 | Chris' Eichungs-Prozentzahl und Name des Werbesprechers | `pm-uebergabe-12-12.md` „Offene Fragen“ | Prozentzahl (13 % Wochennutzung) steht in der Übergabe; ein Name für den Satyr-Werbesprecher steht nirgends (`spiel-bibel.md` nennt nur die Stimm-ID) |
+| K5 | Einzelmeldungen Juli bis August (rund 40 Ein-Zeiler) ohne eigenen Test oder Commit-Beleg, siehe Abschnitt 6 | `bug-reports` | Sonnet-Auftrag: am aktuellen Live-Abbild abhaken, Ergebnis hierher |
 
-### PM-Nachmessung 02.12. (zusätzlich zum Audit)
+## 5. Erledigt (mit Beleg)
 
-| Punkt | Beleg | Aufwand | Stand |
-|---|---|---|---|
-| 16. **Spielstand-Blob zerlegen:** `season_states.payload_json` ist je Spielstand **ein** JSON von bis zu **17 MB** und wird bei jedem Schreiben komplett neu geschrieben (`lib/persistence/save-repository.ts:1864`, `replaceSingleton`). Größte Teile: `persistedSeasonDerivations` 3,5–5,8 MB (abgeleitet, prüfen ob nachrechenbar/Cache statt Speicher), `seasonSnapshots` 2,9–6,2 MB (Historie → eigene Tabelle je Saison, nur bei Bedarf laden), `injuryEvents` 1,5–2,4 MB, `playerDisciplinePerformances` bis 1,7 MB. Nutzen: jeder Klick/Spieltag schneller, kleineres Abbild, weniger RAM. Prüfen, ob der Browser den ganzen Blob bekommt. Erweitert Audit-Punkt 15. | Abbild 02.12., 6 Spielstände, `season_states` 69,6 MB | M–L | offen |
-| 17. **Spielerdaten im Browser-Paket:** `lib/data/mediaAssets.ts` wird von **44** Client-Komponenten importiert und zieht `oly-player-attributes.json` (1,9 MB, über `playerAttributeSheetData.ts`) und `player-portrait-map.json` (0,4 MB) mit ins Browser-Paket. Porträt-Pfad-Funktion in ein kleines eigenes Modul ohne Attribut-Tabelle schneiden. | `lib/data/mediaAssets.ts:1-7` | S–M | teilweise erledigt 06.12. (Attributtabelle und Spielerkatalog raus aus dem Browser-Paket, `/foundation` 10,8 auf 4,9 MB; Rest Porträt-Karte, `docs/design/bundle-groessen-06-12.md`) |
-| 18. **Einmal messen, was jede Seite lädt:** `@next/bundle-analyzer` einbauen und je Seite die Paketgröße festhalten (Grundlage für 11, 17, Engine). | – | S | erledigt 06.12. (`ANALYZE=1`, `scripts/miss-bundle-groessen.mjs`, `docs/design/bundle-groessen-06-12.md`) |
-| 19. **Toter Code finden:** `knip` (oder `ts-prune`) über `app/ lib/ components/` laufen lassen; alte Seiten (`*-v2`, `*NewLook`, `LegacyLineupLabClient` 6.648 Zeilen, `ai-needs-picks-compare-service` 9.822 Zeilen) sind noch verdrahtet und haben viele Tests. Nach jedem Seiten-Umbau die alte Fassung samt ihrer Tests entfernen – senkt auch die CI-Zeit (1.376 Testdateien). | Zählung 02.12. | S (Werkzeug), dann Wellen | offen |
-| 20. **Alte Szenen-HTMLs** `public/szenen/` (87 MB) noch von `DisciplinePixelScene.tsx`/`discipline-scenes.ts` genutzt – fallen mit der PixelLab-Umstellung weg, dann löschen. | `du public/szenen` | S | wartet auf PixelLab |
-| 21. **Regeln als Lint-Regeln statt Prosa:** CLAUDE.md-Regeln, die sich prüfen lassen, in `eslint.config.mjs` gießen (z. B. `process.env.OLY_*` nur in `lib/resolve/*` – heute lesen **86** Dateien in `app/`/`lib/` direkt; kein `teams[0]`/`"user_local"`/`=== "online_4v4"` (Mehrspieler); keine eigene Schrift/Farbe außerhalb der Tokens; kein `window.confirm`). Fehler fallen beim Schreiben auf, CLAUDE.md wird kürzer. | `git grep process.env.OLY_` | S–M | erledigt 06.12. (#1885, Job `oly-lint`, Altlastliste `docs/regeln/lint-regeln.md`) |
-| 22. **Server-Stand prüfen:** Deploy blieb schon mehrfach tagelang stehen, Spiegel standen 5 Tage – gemerkt hat es keiner. Push-Alarm verworfen (Chris 05.12.), stattdessen prüft die PM per HTTPS; Healthcheck meldet Commit (`scripts/pruefe-server-stand.ts`, im SessionStart-Hook). | CLAUDE.md Abschnitte Deploy/Spiegel | S | gebaut (05.12., `docs/regeln/server-betrieb.md`) |
-| 23. **Fehler-Protokoll aus der App:** kein Fehler-Monitoring (kein Sentry o. ä.). Unerwartete Server- und Browserfehler automatisch als Meldung in `bug-reports` (gleiche Mechanik wie die Flagge), mit Seite und Spielstand – Agenten sehen Fehler, die Chris nie meldet. | `package.json` | S–M | **gebaut** (05.12., `claude/fehlerprotokoll-05-12`) |
-| 24. **Messergebnisse zwischenspeichern:** rho-/Pp-/Fingerabdruck-Messungen laufen bei jedem Auftrag neu (Minuten bis Stunden). Ergebnis je Disziplin unter dem Hash von Engine-Abschnitt + Kader ablegen und nur neu messen, wenn sich der Hash ändert – passt zur Engine-Aufteilung (12); Grundlage seit 06.12.: `moduleFuerDisziplin()` in `scripts/lib/engine-module.mjs` liefert je Disziplin die Module (EIGEN + CHASSIS + KERN), deren Hash den Cache-Schlüssel bilden kann. **Gebaut 06.12. (`claude/messcache-06-12`):** `scripts/lib/messcache.mjs`, eingebaut in `miss-alle-disziplinen.mjs` (rho) und `messe-arena-einfluss.mjs` (Pp, je Saatversatz); der Fingerabdruck bleibt bewusst ungecacht; Anleitung `docs/regeln/abnahme-arena.md` Abschnitt „Messcache“. | – | M | erledigt 06.12. (#1942) |
-| 25. **Spieltag-Auflösung parallel:** Die Disziplinen eines Spieltags laufen im Node-Motor; unter Last war `OLY_ARENA_NODE_TIMEOUT_MS=400000` nötig. Prüfen, ob sie nacheinander laufen, und auf mehrere Worker verteilen. | Auflösung messen | M | offen (erst messen) |
-| 26. **Alte Spielstände und Sicherungen aufräumen:** Abbild 240 MB bei 6 Spielständen; `/root/oly-save-sicherungen/` wächst ohne Grenze. Aufbewahrungsregel (z. B. letzte 10 Sicherungen + je Saisonende eine) und Archiv-Knopf für alte Spielstände. | Abbild 02.12. | S | gebaut, wartet auf Einrichtung durch Chris (05.12., `docs/regeln/server-betrieb.md`) |
-| 27. **Probe-Server vor dem Live-Deploy:** Jeder Merge geht sofort live. Ein zweiter Container (`oly-probe`) auf dem Server baut `main` zuerst gegen eine Kopie des Spielstands und fährt einen kurzen Spieltag-Smoke; erst grün → live. Fängt Fehler ab, die nur mit echtem Spielstand auftreten. RAM des Servers vorher prüfen. | – | M | verworfen (Chris 02.12.) |
-| 28. **Abhängigkeiten aktuell halten:** Renovate/Dependabot für Sicherheits-Updates (Next 16, React 19, Vitest 4), gebündelt einmal je Woche, damit kein großer Versionssprung auf einmal anfällt. | `package.json` | S | gebaut, wartet auf Einrichtung durch Chris (05.12., `docs/regeln/server-betrieb.md`) |
-| 29. **Gewichtheben: weitere kg-Anzeigen auf Sinclair prüfen:** geprüft und behoben 06.12.: „braucht X kg“ (Bedarfszeile) nennt jetzt kg der Größe und Sinclair und rechnet Nullwertung richtig, „Nach dem Reißen“ zeigt den Abstand in Sinclair, Wertungstabelle hat die Spalte „Sinclair“, Kaderleiste und Team-Score heißen „Sinclair“ statt „kg“; Versuchstafel und Versuchs-Ticker bleiben kg der Größe (Information). Wächter `tests/heben-bedarf-06-12.test.ts` (`docs/design/heben-kg-ticker-06-12.md`). | `arena-engine/46-05` | S | erledigt 06.12. |
+| Nr. | Punkt | Beleg |
+|---|---|---|
+| E1 | Ausrüstung wirkt jetzt (Phase 2: Ausrüsten, Wirkung als flacher Eignungs-Aufschlag, Regler 0,35) | `lib/ausruestung/ausruestung-wirkung.ts`, `ausruestung-ausruesten.ts`; `docs/regeln/wertung-spieler.md:118`; #1993, #1983 |
+| E2 | Ruhm-Regel 2, Ausrüstung-Bugs, Verlauf mit Spieltag-Nummer | `ruhm-regel-2-bau-05-12.md`, `tests/ausruestung-verlauf-spieltag.test.ts` |
+| E3 | Sponsoren mit Sternen und Liga-Faktor (Ziele neu, Ziel-Beschriftung) | #2111; Branch gemergt |
+| E4 | Arena-Steuerleiste oben, Impact unten | #2107, `tests/arena-leiste-oben-07-12.test.ts` |
+| E5 | Einsatzliste: Captain gezeigt = gebucht | #2039 |
+| E6 | Nebel-Kasse Schritt 1 bis 3 (Slice, gefilterte Auslieferung, Schreibweg `uebernehmeServerKassen`) | `lib/finance/nebel-kasse-filter.ts`, `finanz-vergleich.ts`; Commits `17a01bee8`, `03d9064b9`; `nebel-kasse-schritt2-07-12.md`. Rest „Vorschau-Routen nicht einzeln geprüft“ bleibt dort vermerkt |
+| E7 | Vorstands-Transfer-Bilanz | `00aaad8f3`, `4c4587d6c`, `tests/transferbilanz-zaehlt-eigene-transfers.test.ts` |
+| E8 | Vertragsende = Verkauf zum VK, Regeltext angepasst | #2031; `CLAUDE.md` Wirtschaft |
+| E9 | Gebäude mit Bauzeit | #2036 |
+| E10 | Flow nach den Transfers zu Gebäuden und Training | #2033, `tests/flow-gebaeude-training-nach-transfers.test.ts` |
+| E11 | Training: Leicht < Mittel < Hart, Trainingstempo 1,5 | #2037, #2051 |
+| E12 | Gast-Rückfall symmetrisch | #2035 |
+| E13 | er/sie, sein/ihr nach Geschlecht | #2038 |
+| E14 | Einlauf-Vorstellung entfernt, neues HUD als Vorgabe | #2040, #2050 |
+| E15 | Overlays: Vierergruppen, Parallel-Ergebnisse, Live-Tabelle, Leistung je Spieler | #2047 |
+| E16 | Erklärkästen ins ⓘ-Infofenster | #2041 |
+| E17 | U gelb, Nebel-Bereiche und Werte in Stufenfarbe, Lager-Vorschau mit Icons | `df3c46c9e` |
+| E18 | Tabellen-Wächter und Team-Verträge-Layout, Kader-Delta, Freier-Platz-Kachel, Lakshmi-Porträt, Taktik-Seite 1920 | alte Backlog-Zeilen, erledigt 06.12. (#1906, `tests/team-seite-klassen-kollision.test.ts`) |
+| E19 | Gewichtheben-Duell-Leiste und Replay gezeigt = gebucht, Sinclair-Anzeigen | #1938, #1936, `tests/heben-bedarf-06-12.test.ts` |
+| E20 | Breaking/I-Spy, Mini-DM, Hockey, TDM Spieldauer; Pp-Abnahmen I-Spy, Takeshi, Spurt | #1907, #1931, #1924, `takeshi-pp-06-12.md`, `spurt-mischung-pp-06-12.md`, `ispy-pp-06-12.md` |
+| E21 | Arena-Seite ohne Seitenscroll, Bühnen-Seitenblöcke, Bahn-Seitenrand | `tests/arena-seite-kein-scroll.test.ts`, `tests/arena-seitenrand-vertrag.test.ts` |
+| E22 | PixelLab-Kulissen: Climbing (Eisfall, Halle, Übergänge), Takeshi-Burghof, I-Spy-Hallen, Breaking-Folterkeller | `f7c6bd139`, `pixellab-kulissen-07-12.md`, `kulissen-ispy-breaking-07-12.md` |
+| E23 | Effizienz-Stufe 1: CLAUDE.md aufgeteilt (#1880), `docs/` aus dem Image (#1879), Lint-Regeln (#1885), Regel-Stempel-Vorlage (#1883), CI nur betroffene Tests (#1881), Messcache (#1942), Engine in Module (#1940 bis #1959), Plus/Minus-Baustein (#1890, #1906), Bundle-Messung | Backlog-Zeilen 1 bis 8, 12, 18, 21, 24 |
+| E24 | Server-Stand prüfen, Fehlerprotokoll nach `bug-reports`, Dependabot eingerichtet (Dependabot-PRs laufen), Backup-Skript | `scripts/pruefe-server-stand.ts`, `.github/dependabot.yml`, #2139 |
+| E25 | D-P-Kader komplett (alle 14 mit Figur, Rahel/Amber/Devlish/Bubblegrim), 40 neue Tode, Lauf-Streifen | #2042, #2049, `figuren-luecken-12-12.md` |
+| E26 | Wächter-Fix und Regel-Wächter | #2100, #2108 |
+| E27 | Kommentatoren: Gorrak (Orc Warlock), Vex, Silas v3b, Werbesprecher Satyr, Namen vertont, Tonalität gekoppelt | #2109, #2118, #2131, #2129, #2137; `entscheidungen-chris.md` 12.12. |
+| E28 | Diagonal-Animationen, 10 Schiedsrichter-Porträts, Rolle/Waffe-Vorschlag, Figuren-Lücken-Prüfung | #2117, #2116, #2123 |
+| E29 | Kern-Konzept, Iso-Konzept, Pilot TDM in der Raute (B1) | #2115, #2124, #2122 |
+| E30 | Sound-Recherche, Kommentar-System und Welten-Konzept, Backup-Skript | #2135, #2133, #2134, #2139 |
+| E31 | Frühere Fehler aus Meldungen (Ewige Tabelle, Mutatorpunkte in der Saisontabelle, Saisonstand-Rang, Verkaufssperre mit echtem Grund, GuV in laufender Saison, KI-Captain bei negativer Formkarte, Apron) | Wächtertests `tests/ewige-tabelle-medaillen.test.ts`, `ewige-tabelle-nur-abgeschlossene-saisons.test.ts`, `ewige-tabelle-zeigt-den-saison-endstand.test.ts`, `mutatorpunkte-in-der-saisontabelle.test.ts`, `saisonstand-punkte-enthalten-mutator.test.ts`, `saisonstand-rang-hinter-pps.test.ts`, `verkaufssperre-nennt-den-echten-grund.test.ts`, `guv-erscheint-auch-in-der-laufenden-saison.test.ts`, `ai-captain-negative-form-card.test.ts`, `apron-*.test.ts` |
+
+## 6. Überholt (mit Beleg)
+
+| Nr. | Punkt | Grund |
+|---|---|---|
+| U1 | Alte Arena-Bühnen-Abnahmen und Bildprüfungen (Basketball-Dreier, Bühnen-Durchgänge, Climbing-Wand-Stoßkante, Takeshi-Karte, Shootout-HUD in der alten Bühne) | Iso-Raute für alle 20 (`entscheidungen-chris.md` 12.12.; `iso-alle-20-konzept-12-12.md`); Climbing-Wand steht dort als 20×34-Wand, Abnahme künftig per Kontaktbogen je Disziplin |
+| U2 | TDM mit Respawn statt fünf Runden | `kern-konzept-12-12.md` Abschnitt 4.1 (Respawn 5 s, letzte 30 s ohne), Pilot B1 gemergt (#2122), Entscheidung 4 im Konzept |
+| U3 | Gewichtheben und Wettessen: komplettes optisches Rework | Kern-Konzept Welle 6 „Neu“ (Strongman-Halle, Tafel als Kampfzone), `spiel-bibel.md` Zeile 66 („keine Altlasten“) |
+| U4 | Basketball 1v1 als Format (Konzeptauftrag) | `iso-alle-20-konzept-12-12.md` Zeile 343: Variante 3 Streetball 1 gegen 1, Chris: „passt, wunderschön“; Bau steht in der Basketball-Welle |
+| U5 | Feldspiel-Kamera (Branch 07.12.) | Kern-Konzept 3.4 und Baustufe B2 (Kamera-Modul mit Regie, freiem Modus, Zoomstufen) |
+| U6 | Time-Trial: Fokus per Klick, selbst scrollen im Höhenprofil | Kern-Konzept 3.4 „Freier Modus“, Streckenleiste; Zeitfahren Z0 bis Z3 in #2132 |
+| U7 | Takeshi neu denken (Wellen, Zwischenzeiten, Geist) | Iso-Konzept Takeshi (Welt 150×14), `takeshi-langer-kurs-30-11.md` als Vorgänger |
+| U8 | Einblendungs-Schnipsel und Arena-Review-Branches vom 14.11. | #1439, #1441 (Empfehlung: schließen) |
+| U9 | Football-Rezept-PRs (#1462, #1463, #1479) | Football produktiv seit 16.11., rho 0,832, Pp 17,6/15,9 (`stand-aller-disziplinen.md:40`) |
+| U10 | Probe-Server vor dem Live-Deploy | verworfen (Chris 02.12.) |
+| U11 | Alter Seitenmodus des HUDs | #2050 entfernt ihn |
+| U12 | Sponsor-Ziele „20 Spieler entwickeln, 6 MW gewinnen“ (Meldung 19.08.) | Ziele mit Sternen und Tracking neu (#2111, `sponsoren-sterne-bau-07-12`) |
+| U13 | Mutatorpunkte als Tabellenpunkte (Meldungen 19./22.08.) | Chris' Regel „Mutator = Form, keine Punkte“ (`CLAUDE.md` Wertung); Test `mutatorpunkte-in-der-saisontabelle.test.ts` |
+| U14 | Mindestkader als Verkaufsgrund (Meldung 14.08.) | `CLAUDE.md`: Verkaufen immer erlaubt, keine Kadergrößen-Bremse; `verkaufssperre-nennt-den-echten-grund.test.ts` |
+| U15 | Wishlist 15 Slots für den Draft (31.07.) | Draft-Neubau (`draft-neubau-kern-18-11.md`), Scouting-Slots je Stufe (`lib/scouting/scouting-wishlist-slots.ts`) |
+| U16 | Feldspiel- und Bühnen-Szenen-HTMLs, `DisciplinePixelScene` | Iso-Welt ersetzt sie (siehe O35) |
+| U17 | Pilot-Welten-Baukasten als Endform | Chris 13.12.: „08/15-Baukasten“, Drei-Varianten-Vergleich (#2145) |
+
+## 7. In-Game-Meldungen (`bug-reports`, 95 Dateien, 30.07. bis 07.12.)
+
+89 stammen von Chris, 5 von Franky, 1 ist das automatische Fehlerprotokoll (siehe O2). Nach 07.12. kamen keine neuen. Fast alle Notizen stammen aus den Spielstand-Runden Juli bis August; den größten Teil haben die Fix-Runden danach erledigt (Belege E31, U12 bis U15). Einordnung der Gruppen:
+
+| Gruppe (Anzahl ca.) | Beispiele | Stand |
+|---|---|---|
+| Saisonstand, Rang, Mutatorpunkte, GuV, Ewige Tabelle (16) | Rang falsch, Mutator nicht in Punkten, Medaillen, doppelte Punkte, nur abgeschlossene Saisons | erledigt (E31), Wächtertests |
+| Verkauf, Vertragsverlängerung geblockt, Spielerminimum, Saisonübergang blockiert Käufe (6) | „Verkauf geblockt“, „Vertragsverlängerung geblockt“ | erledigt bzw. überholt (U14) |
+| KI-Verhalten: Formkarten, Captain, Ermüdung, Training, Kredite, Apron, Gehälter, Gebäude (12) | „Teams setzen Captain trotz negativer Karte“, „KI plant Käufe im Minus“ | teils erledigt (E31 `ai-captain-negative-form-card`); der Rest ist **unklar** (K5), braucht Messung am Live-Spielstand |
+| Anzeige-Wünsche Team/Spieler/Saisonstand (Rank-Änderung, Verletzungs-Spalte, Rot bei negativem Cash, Training-Klassen, Portraits größer, PP je Bereich) (18) | | unklar (K5), je Meldung gegen die Seite abhaken |
+| Arena und Einsatzliste (Flow hängt, Slot-Reihenfolge, Zeitfahren zu schmal, Sound, Waffen, Tooltips im Endscreen, „Weiter: Training prüfen“) (14) | | Flow-Fixes erledigt (`tests/flow-*`), Waffen/Tooltips/Zeitfahren-Größe gehen in den Iso-Umbau (U1); **Sound** hängt an der Sound-Recherche (#2135, Übergabe 8.6) |
+| Gebäude-Rework (Analytics Room, Specialist Wing brauchen einen Zweck) (1) | 04.08. | Analytics Room wirkt seit dem Sponsoren-Umbau auf die Zielachse (`FoundationSponsorsNewLook.tsx:139`); Specialist Wing: **unklar** |
+| Awards, Most Improved, Legendäre Spieler ab S2 (3) | | Most-Improved-Erklärung gebaut (`LeagueLeadersNewLook.tsx:186`); Awards/Legendäre: **unklar** |
+| Attributbereiche und Filter ohne Scouting (2, 19.11.) | | **unklar**, hängt an Nebel-Stufenfarben (O22) |
+| Fehlerprotokoll (1, 07.12.) | `reading 'map'` | O2 |
+
+## 8. Hinweise für die nächste PM-Sitzung
+
+1. Zuerst O1 (Mitspieler überschreibt Kader) und O4 (Vorstandsgespräch verbraucht Gespräche) als Sonnet-Aufträge, beides ohne Wertungsänderung.
+2. Dann #2147, #2143, #2144, #2132 mergen (grün abwarten), Konflikt-PRs #2110 und #2114 nacharbeiten lassen.
+3. Alte PRs #1462, #1463, #1479, #1441, #1439, #1358 und #2032 (nach #2110) schließen; Branches `arena-leiste-oben-07-12` und `sponsoren-sterne-bau-07-12` löschen.
+4. Für Chris bleiben als Entscheidungen: Tutorial (#2034), Budget-Hebel (#2024), Punkte nach Größe, Tabellen-Differenz, Zwischenstand nach D1 (O13), Formkarten-Plätze (O15), Pilot-Welten (#2142/#2145), Blob zerlegen (O25) und die Server-Schritte (O38).

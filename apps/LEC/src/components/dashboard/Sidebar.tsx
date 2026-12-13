@@ -4,56 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { StandInfo } from "@/lib/dashboard/stand";
 import { UpdateButton } from "./UpdateButton";
+import { BEREICHE, EINSTELLUNGEN, bereichFuerPfad, unterTabFuerPfad } from "@/lib/navigation";
 
-type NavKey =
-  | "dashboard"
-  | "heute"
-  | "cockpit"
-  | "forecast"
-  | "steuer"
-  | "anzeigen"
-  | "tests"
-  | "sortiment"
-  | "bestellungen"
-  | "einkauf"
-  | "einstellungen"
-  | "ranking";
-
-// Nur zwei Seiten: Dashboard (das Wichtigste) und Sortiment (alle Details). Die uebrigen Seiten bleiben
-// per Adresse erreichbar, stehen aber nicht mehr in der Navigation. Einstellungen (Billbee-Zugang,
-// Datenstand) liegt als kleiner Link unten.
-const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
-  { key: "dashboard", label: "Dashboard", href: "/" },
-  { key: "heute", label: "Heute", href: "/heute" },
-  { key: "sortiment", label: "Sortiment", href: "/sortiment" },
-  { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
-  { key: "einkauf", label: "Einkauf", href: "/einkauf" },
-  { key: "cockpit", label: "Finanzen", href: "/cockpit" },
-  { key: "forecast", label: "Forecast", href: "/forecast" },
-  { key: "steuer", label: "Steuer", href: "/steuer" },
-  { key: "anzeigen", label: "Anzeigen", href: "/anzeigen" },
-  { key: "tests", label: "Tests", href: "/tests" },
-  // Game Ranking (Chris 05.12.2026): eigene Seite unter public/game-ranking/, gleiche Anmeldung wie LEC.
-  { key: "ranking", label: "Game Ranking", href: "/game-ranking" },
-];
-
-/** Ordnet die aktuelle Route dem Sidebar-Eintrag zu (aktiver Zustand aus der Route). */
-function navKeyForPath(pathname: string): NavKey {
-  if (pathname === "/") return "dashboard";
-  if (pathname.startsWith("/heute")) return "heute";
-  if (pathname.startsWith("/cockpit")) return "cockpit";
-  if (pathname.startsWith("/forecast")) return "forecast";
-  if (pathname.startsWith("/steuer")) return "steuer";
-  if (pathname.startsWith("/anzeigen")) return "anzeigen";
-  if (pathname.startsWith("/tests")) return "tests";
-  if (pathname.startsWith("/sortiment")) return "sortiment";
-  if (pathname.startsWith("/bestellungen")) return "bestellungen";
-  if (pathname.startsWith("/einkauf")) return "einkauf";
-  if (pathname.startsWith("/einstellungen")) return "einstellungen";
-  if (pathname.startsWith("/game-ranking")) return "ranking";
-  return "dashboard";
-}
-
+/** Die Leiste zeigt nur die sechs Bereiche aus `@/lib/navigation`; Unter-Tabs stehen oben auf der Seite (`BereichTabs`). */
 function agoShort(iso: string | null): string {
   if (!iso) return "nie";
   const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
@@ -104,7 +57,7 @@ function StandZeile() {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const active = navKeyForPath(pathname ?? "/");
+  const active = bereichFuerPfad(pathname ?? "/").key;
 
   return (
     <aside className="sidebar">
@@ -116,8 +69,8 @@ export function Sidebar() {
         </div>
       </div>
       <nav className="nav">
-        {NAV_ITEMS.map((item) => (
-          <a key={item.key} className={item.key === active ? "active" : undefined} href={item.href}>
+        {BEREICHE.map((item) => (
+          <a key={item.key} className={item.key === active ? "active" : undefined} href={item.href} aria-current={item.key === active ? "page" : undefined}>
             {item.label}
           </a>
         ))}
@@ -125,24 +78,45 @@ export function Sidebar() {
       <div className="sidefoot">
         <StandZeile />
         <UpdateButton />
-        <a href="/einstellungen" className={active === "einstellungen" ? "active" : undefined} style={{ color: "inherit", textDecoration: "underline dotted" }}>
-          Einstellungen &amp; Datenstand
-        </a>
+        <div className="sidefoot-links">
+          <a href={EINSTELLUNGEN.href} className={active === "einstellungen" ? "active" : undefined}>
+            Einstellungen &amp; Datenstand
+          </a>
+          {/* Game Ranking (Chris 05.12.2026) hat eine eigene Adresse und gehört nicht zu LEC; nur ein kleiner Link. */}
+          <a href="/game-ranking">Game Ranking ↗</a>
+        </div>
       </div>
     </aside>
   );
 }
 
-/** Untere Navigationsleiste fuer schmale Bildschirme (die Seitenleiste ist unter 920 px ausgeblendet). */
+/** Untere Navigationsleiste für schmale Bildschirme (die Seitenleiste ist unter 920 px ausgeblendet): sechs Bereiche plus Einstellungen. */
 export function BottomNav() {
   const pathname = usePathname();
-  const active = navKeyForPath(pathname ?? "/");
-  const items = [...NAV_ITEMS, { key: "einstellungen" as NavKey, label: "Einstellungen", href: "/einstellungen" }];
+  const active = bereichFuerPfad(pathname ?? "/").key;
+  const items = [...BEREICHE, { ...EINSTELLUNGEN, label: "⚙" }];
   return (
     <nav className="bottomnav" aria-label="Hauptnavigation">
       {items.map((item) => (
-        <a key={item.key} href={item.href} className={item.key === active ? "active" : undefined} aria-current={item.key === active ? "page" : undefined}>
+        <a key={item.key} href={item.href} className={item.key === active ? "active" : undefined} aria-current={item.key === active ? "page" : undefined} aria-label={item.key === "einstellungen" ? "Einstellungen" : undefined}>
           {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** Unter-Tabs des aktuellen Bereichs (z. B. Finanzen: Übersicht / Forecast / Steuer); ohne Unter-Tabs nichts. */
+export function BereichTabs() {
+  const pathname = usePathname() ?? "/";
+  const bereich = bereichFuerPfad(pathname);
+  const aktiv = unterTabFuerPfad(pathname);
+  if (!bereich.tabs || bereich.tabs.length < 2) return null;
+  return (
+    <nav className="subtabs" aria-label={`${bereich.label}: Unterseiten`}>
+      {bereich.tabs.map((t) => (
+        <a key={t.href} href={t.href} className={t === aktiv ? "active" : undefined} aria-current={t === aktiv ? "page" : undefined}>
+          {t.label}
         </a>
       ))}
     </nav>

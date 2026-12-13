@@ -118,13 +118,6 @@ export async function ladeAlleZiele(prisma: PrismaClient): Promise<ArtikelZiel[]
   return arts.map((a) => ({ articleId: a.id, listingId: a.ebayItemId as string, name: a.nameRaw, satz: klemmeSatz(currentRate(history.get(a.id)).rate ?? RATE_START) }));
 }
 
-/** Die in der Runde (Charge) geänderten Artikel mit dem neuen Satz. */
-async function ladeRundenZiele(prisma: PrismaClient, charge: string, alle: ArtikelZiel[]): Promise<ArtikelZiel[]> {
-  const rows = await prisma.adRate.findMany({ where: { batch: charge }, select: { articleId: true } });
-  const ids = new Set(rows.map((r) => r.articleId));
-  return alle.filter((z) => ids.has(z.articleId));
-}
-
 // ---------------------------------------------------------------- Läufe
 
 const RUNNING_KEY = Symbol.for("lec.anzeigenSetzen.running");
@@ -180,19 +173,13 @@ export async function runAnzeigenAutomatikIfDue(prisma: PrismaClient, o: LaufOpt
         const r = await uebernehmeRunde(prisma, now);
         // 409 (schon übernommen) und 404 (keine Änderung) sind kein Hindernis: gesetzt wird trotzdem.
         if (!r.ok && r.status !== 409 && r.status !== 404) throw new AnzeigenFehler(r.fehler);
-        const alle = await ladeAlleZiele(prisma);
-        let ziele: ArtikelZiel[];
-        if (!state.ersterLaufAm) ziele = alle;
-        else {
-          const geaendert = await ladeRundenZiele(prisma, plan.charge as string, alle);
-          const letzter = await ladeLetztesErgebnis(prisma);
-          const offen = new Set((letzter?.eintraege ?? []).filter((e) => e.status === "fehler" || e.abweichung).map((e) => e.listingId));
-          const ids = new Set(geaendert.map((z) => z.listingId));
-          ziele = [...geaendert, ...alle.filter((z) => offen.has(z.listingId) && !ids.has(z.listingId))];
-        }
+        // Immer ALLE aktiven Angebote abgleichen (Review 12.12.2026): setzeSaetze erkennt unveränderte selbst; so kommen auch Startsätze,
+        // von Hand gesetzte Sätze und Fehlversuche früherer Läufe sicher bei eBay an, nicht nur die Charge dieser Runde.
+        const ziele: ArtikelZiel[] = await ladeAlleZiele(prisma);
         result = await setzeSaetze(prisma, ziele, { fetchFn, now, sleep: o.sleep, wer: "Automatik (Montags-Runde)" });
       } else {
-        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (neue Angebote)", nurNeue: true });
+        // Nachts: neue Angebote anlegen und zugleich alles abgleichen, was seit dem letzten Lauf schiefstand (Review 12.12.2026).
+        result = await setzeSaetze(prisma, await ladeAlleZiele(prisma), { fetchFn, now, sleep: o.sleep, wer: "Automatik (nachts: neue Angebote, Abgleich)" });
       }
       const frisch = await ladeAutomatikState(prisma);
       await speichereState(prisma, {

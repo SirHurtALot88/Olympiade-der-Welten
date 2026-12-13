@@ -1,0 +1,25 @@
+{
+  "erzeugt": "2026-12-13",
+  "anzahl": 19,
+  "funde": [
+    "abgeschnitten|battleArena|div#kaderL > div.kk > div.kkkopf > b",
+    "abgeschnitten|battleArena|div#kaderR > div.kk.waehlbar > div.kkkopf > b",
+    "abgeschnitten|battleArena|div[data-testid=\"oly-arena-buehne\"]",
+    "abgeschnitten|homeV2|div.hm-ents > button.hm-ent.hm-w > span.hm-tx > small",
+    "abgeschnitten|homeV2|div.hm-kk > button.hm-sk > span.hm-un > b",
+    "abgeschnitten|homeV2|header[data-testid=\"hm-hero\"] > div.hm-hk > div > h2.hm-name",
+    "abgeschnitten|marketV2|button[data-testid=\"tm-disziplin-gewichtheben\"] > span.n",
+    "abgeschnitten|marketV2|div[data-testid=\"mein-kader-neu\"] > span.n",
+    "abgeschnitten|marketV2|div[data-testid=\"mein-kader-spieler\"] > span.n",
+    "abgeschnitten|players|div[data-testid=\"spieler-zeile\"] > span.c.nm > b",
+    "http|marketV2|POST /api/transfermarkt/sell",
+    "konsole|marketV2|console.error",
+    "plusminus|lineup|div.bc-tbl > div.bc-tbl__koerper > button.bc-tbl__zeile > span.bc-r",
+    "plusminus|lineup|div.bc-tbl > div.bc-tbl__koerper > button.bc-tbl__zeile.is-gold > span.bc-r",
+    "plusminus|marketV2|div.fb > div.last > div > span",
+    "scroll|battleArena|html",
+    "scroll|changelog|html",
+    "scroll|generator|html",
+    "scroll|prize|html"
+  ]
+}

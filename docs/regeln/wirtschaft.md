@@ -75,6 +75,11 @@ Fachregeln aus der Wurzel-`CLAUDE.md`, wörtlich übernommen (Auslagerung 05.12.
   Saison, klein darunter das je Spieltag.** Nie umgekehrt, nie gleich groß nebeneinander.
 - Gesamtkonzept: `docs/design/finanzkonzept-v2-18-11.md` (Chris: „gefällt mir sehr gut … genau so einbauen, nicht integrieren“).
 
+## Budgetgespräch mit vier Hebeln (Chris, 07.12. und 13.12.)
+
+Wortlaut 07.12.: „grundidee und umsetzung geil, wünsche mir nur ggf. noch mehr optionen zum balancieren wenn möglich? Mockup? 3-4 spalten / einstellungen wären gut und dann sonderantrag als kleines extra feld kompakter“; „du kannst auch noch mehr optionen je spalte freigeben also zb 110% und 70% etc.“ 13.12.: „Das Budgetgespräch soll auch verbessert werden.“
+Vier Hebel (Ambition 50–110 %, Rücklage, Gehaltsrahmen, Investitionen), Stempel `seasonState.budgetHebel`, Rückweg `OLY_BUDGET_HEBEL=alt`/`alt-sofort`. Kein Deckel, keine Geldstrafe, Sperre hart für Mensch und KI; Rücklage und Gehaltsrahmen weich. Details `docs/design/budget-gespraech-hebel-bau-13-12.md`.
+
 ## Vorstand: Transfer-Bilanz (Chris, 07.12.)
 
 Anlass, Chris am 07.12., wörtlich: „kennst du das spiel football executive 27? Das hat ein paar coole features wie zb dass nach der Saisonhälfte wenn ein neuer transfer im team is dieser quasi bewertet wird und gezeigt wird er hatte x einsätze hat y tore gemacht etc, das könnten wir doch mit nem neuen Spieler und den PPs etc auch machen, ne bewertung vom vorstand vom Transfer quasi“.

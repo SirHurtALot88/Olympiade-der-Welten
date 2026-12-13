@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import "./arena-overlay-blaetter.css";
 
@@ -69,7 +69,7 @@ function sortKopf(spalten: Array<[string, string, boolean]>, s: Sortierung, setS
 }
 
 /** Zellentext des Motors als Sortierwert: Zahl (auch „1:23,4“, „12 %“, „3/5“), sonst Text. */
-function sortWertAusText(t: string | null | undefined): number | string {
+export function sortWertAusText(t: string | null | undefined): number | string {
   if (t == null || t === "—" || t === "") return Number.NEGATIVE_INFINITY;
   const zeit = /^(\d+):(\d{1,2}(?:[.,]\d+)?)/.exec(t);
   if (zeit) return -(Number(zeit[1]) * 60 + Number(zeit[2]!.replace(",", ".")));
@@ -81,7 +81,7 @@ function sortWertAusText(t: string | null | undefined): number | string {
   return Number.isFinite(n) && /\d/.test(t) ? n : t;
 }
 
-function vergleiche(a: number | string, b: number | string): number {
+export function vergleiche(a: number | string, b: number | string): number {
   if (typeof a === "number" && typeof b === "number") return a === b ? 0 : a < b ? -1 : 1;
   return String(a).localeCompare(String(b), "de");
 }
@@ -394,16 +394,148 @@ export type LeistungSpieler = {
   gebucht: boolean;
 };
 
-type MotorTabelle = {
+export type MotorTabelle = {
   namen: string;
   spalten: Array<{ id: string; kopf: string; titel: string | null }>;
   zeilen: Array<{ n: string; seite: number; raus: boolean; zellen: Array<string | null>; wert?: number }>;
 };
 
-type Fenster = { __arena?: { hudErlebnisTabelle?: () => MotorTabelle | null } };
+/**
+ * DETAILS JE SPIELER (O11, 13.12.): Lesesonde `__arena.hudDetails` des Motors. Mutatoren des Spieltags, je Duell-Spieler die
+ * Aufschluesselung der Eignung (Summe = die Zahl, mit der die Einheit antritt) und beim Basketball die Skillkarte.
+ */
+export type MotorDetails = {
+  disc: string;
+  mutatoren: Array<{ name: string; neg: boolean }>;
+  spieler: Array<{
+    n: string;
+    seite: number;
+    eig: number;
+    teile: Array<{ k: string; v: number; t: string; i?: boolean }>;
+    mut: string[];
+    skills: {
+      fit: string;
+      text: string;
+      rolle: string;
+      skills: Array<{ k: string; label: string; wert: number; band: number; herkunft: string }>;
+    } | null;
+  }>;
+};
+
+type Fenster = { __arena?: { hudErlebnisTabelle?: () => MotorTabelle | null; hudDetails?: () => MotorDetails | null } };
+
+/** Lesesonde der Details, alle 1000 ms, solange das Blatt offen ist (die Zahlen sind nach dem Bau fest). */
+export function useMotorDetails(): MotorDetails | null {
+  const [d, setD] = useState<MotorDetails | null>(null);
+  useEffect(() => {
+    let sig = "";
+    const lies = () => {
+      const f = (window as unknown as Fenster).__arena?.hudDetails;
+      let neu: MotorDetails | null = null;
+      try {
+        neu = f ? f() : null;
+      } catch {
+        neu = null;
+      }
+      const t = JSON.stringify(neu);
+      if (t !== sig) {
+        sig = t;
+        setD(neu);
+      }
+    };
+    lies();
+    const uhr = window.setInterval(lies, 1000);
+    return () => window.clearInterval(uhr);
+  }, []);
+  return d;
+}
+
+/** Mutator-Chips des Spieltags (Mutator = Form, keine Punkte); leuchtet ein Chip, tragen Spieler beider Seiten den Trait. */
+export function LeistungMutatorChips({ details }: { details: MotorDetails | null }) {
+  if (!details || details.mutatoren.length === 0) return null;
+  return (
+    <span className="ohe-mut" data-testid="arena-leistung-mutatoren" title="Mutatoren dieses Spieltags: wer den Trait trägt, tritt in dieser Disziplin mit besserer Form an (kein Score, keine PP).">
+      <small>Mutatoren</small>
+      {details.mutatoren.map((m) => {
+        const treffer = details.spieler.filter((x) => x.mut.some((t) => t.toLowerCase() === m.name.toLowerCase())).length;
+        return (
+          <span key={m.name} className={`ohe-mc ${m.neg ? "neg" : "pos"}${treffer ? " hit" : ""}`}>
+            +{m.name}
+            {treffer ? <b className="t">{treffer}</b> : null}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** Aufklappzeile eines Spielers: Aufschluesselung der Eignung, Mutator-Treffer und (Basketball) die Skillkarte. */
+function SpielerDetail({ d: roh, spalte }: { d: MotorDetails["spieler"][number]; spalte: number }) {
+  // Die Spalte „Eign.“ nennt die rohe Eignung der Disziplin. Die Engine startet mit der Kader-Eignung, die die App nach Form, Moral und
+  // Verletzung in die Simulation gibt; der Unterschied steht als eigene Zeile, damit die erste Zeile der Spalte entspricht und die Summe
+  // weiter genau die Zahl ist, mit der die Einheit antritt.
+  const d = (() => {
+    const kader = roh.teile[0];
+    if (!kader || Math.abs(kader.v - spalte) < 0.05) return roh;
+    return {
+      ...roh,
+      teile: [
+        { k: "Basis-Eignung", v: spalte, t: "Rohe Eignung der Disziplin, dieselbe Zahl wie in der Spalte Eign." },
+        { k: "Form, Moral, Verletzung", v: kader.v - spalte, t: "Wie die App Form, Moral und Verletzung auf die Eignung legt, bevor die Simulation startet (Eignung im Kader " + de1(kader.v) + ")." },
+        ...roh.teile.slice(1),
+      ],
+    };
+  })();
+  return (
+    <div className="ohe-det" data-testid="arena-leistung-detail">
+      <div className="ohe-det-a">
+        <h5>Aufschlüsselung der Eignung</h5>
+        {d.teile.filter((t) => !t.i).map((t, i) => (
+          <div key={t.k} className={`r${i === 0 ? " basis" : t.v > 0.04 ? " plus" : t.v < -0.04 ? " minus" : ""}`} title={t.t}>
+            <span>{t.k}</span>
+            <b className="t">{i === 0 ? de1(t.v) : vorzeichen1(t.v)}</b>
+          </div>
+        ))}
+        <div className="r summe">
+          <span>Eignung</span>
+          <b className="t">{de1(d.eig)}</b>
+        </div>
+        {d.teile.filter((t) => t.i).map((t) => (
+          <div key={t.k} className="r info" title={t.t}>
+            <span>{t.k} (auf die Attribute)</span>
+            <b className="t">{vorzeichen1(t.v)}</b>
+          </div>
+        ))}
+        {d.mut.length ? (
+          <p className="mut">
+            Mutator-Treffer: {d.mut.map((m) => `+${m}`).join(", ")}
+          </p>
+        ) : null}
+      </div>
+      {d.skills ? (
+        <div className="ohe-det-s">
+          <h5>Skillkarte</h5>
+          <p>
+            <b>Bester Fit: {d.skills.fit}.</b> {d.skills.text}
+          </p>
+          <p className="leise">{d.skills.rolle}</p>
+          {d.skills.skills.map((sk) => (
+            <div key={sk.k} className="sz" title={`${sk.label} ${sk.wert} aus: ${sk.herkunft}`}>
+              <span>{sk.label}</span>
+              <i>
+                <u style={{ width: `${sk.wert}%`, background: `hsl(${Math.round(((sk.band - 1) / 7) * 200)},62%,52%)` }} />
+              </i>
+              <b className="t">{sk.wert}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** Die Wertungstabelle des Motors (Lesesonde), alle 500 ms neu, solange das Blatt offen ist. */
-function useMotorTabelle(): MotorTabelle | null {
+export function useMotorTabelle(): MotorTabelle | null {
   const [t, setT] = useState<MotorTabelle | null>(null);
   useEffect(() => {
     let sig = "";
@@ -430,7 +562,7 @@ function useMotorTabelle(): MotorTabelle | null {
 
 /** Spalten, die das Blatt schon selbst fuehrt (Eignung, Impact) oder die nichts sagen, bleiben weg; hoechstens acht Kennzahlen. */
 const OHNE_SPALTEN = new Set(["eig", "imp", "res"]);
-function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kopf: string; titel: string | null; i: number }> {
+export function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kopf: string; titel: string | null; i: number }> {
   if (!t) return [];
   return t.spalten
     .map((s, i) => ({ ...s, i }))
@@ -461,13 +593,15 @@ export function BlattLeistungLive(props: {
   ownTeamId: string | null;
 }) {
   const tabelle = useMotorTabelle();
-  if (props.istPod) return <LeistungGruppe {...props} tabelle={tabelle} />;
-  return <LeistungDuell {...props} tabelle={tabelle} />;
+  const details = useMotorDetails();
+  if (props.istPod) return <LeistungGruppe {...props} tabelle={tabelle} details={details} />;
+  return <LeistungDuell {...props} tabelle={tabelle} details={details} />;
 }
 
 function LeistungDuell({
   spieler,
   tabelle,
+  details,
   fertig,
   teamName,
   teamKurz,
@@ -476,6 +610,7 @@ function LeistungDuell({
 }: {
   spieler: LeistungSpieler[];
   tabelle: MotorTabelle | null;
+  details: MotorDetails | null;
   fertig: boolean;
   teamName: (t: 0 | 1) => string;
   teamKurz: (t: 0 | 1) => string;
@@ -483,6 +618,7 @@ function LeistungDuell({
   chassis: string;
 }) {
   const [s, setS] = useState<Sortierung>({ spalte: "imp", richtung: -1 });
+  const [offen, setOffen] = useState<string | null>(null);
   const kz = useMemo(() => kennzahlSpalten(tabelle), [tabelle]);
   const motorZeile = (seite: number, n: string) => tabelle?.zeilen.find((z) => z.seite === seite && z.n === n) ?? null;
   // Ohne Spielerkarten (Battlefield-Duell): nur die Wertungstabelle des Motors.
@@ -546,6 +682,7 @@ function LeistungDuell({
             </span>
           );
         })}
+        <LeistungMutatorChips details={details} />
         <span className="x" />
         <small>{chassis === "bahn" ? "Kennzahlen: Zeiten und Plätze" : chassis === "buehne" ? "Kennzahlen: Treffer, Punkte, Noten" : chassis === "feldspiel" ? "Kennzahlen: Tore, Assists, Würfe" : "Kennzahlen: Schaden, K.o."} · aus der Wertungstabelle des Spiels</small>
       </div>
@@ -556,8 +693,31 @@ function LeistungDuell({
           const player = x?.playerId ? playersById.get(x.playerId) : undefined;
           const grob = !!(x?.nebel && !x.nebel.exakt);
           const b = x ? Math.min(50, (Math.abs(x.delta) / 2.2) * 50) : 0;
+          // Unter Scouting-Nebel (Eignung nur als Spanne) bleibt die Zeile zu: die Aufschlüsselung würde den wahren Wert verraten.
+          const spalteEig = x?.nebel?.exakt ? x.nebel.mitte : null;
+          const detail = spalteEig != null ? (details?.spieler.find((dd) => dd.seite === z.seite && dd.n === z.n) ?? null) : null;
           return (
-            <div key={z.key} className={`z ${x && (x.zustand === "fire" || x.zustand === "kalt") ? x.zustand : ""} ${z.m?.raus ? "ohe-raus" : ""}`} style={{ ["--sp" as string]: sp }}>
+            <Fragment key={z.key}>
+            <div
+              className={`z ${x && (x.zustand === "fire" || x.zustand === "kalt") ? x.zustand : ""} ${z.m?.raus ? "ohe-raus" : ""}${detail ? " ohe-klick" : ""}${offen === z.key ? " ohe-offen" : ""}`}
+              style={{ ["--sp" as string]: sp }}
+              {...(detail
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-expanded": offen === z.key,
+                    "data-testid": "arena-leistung-zeile",
+                    title: "Klick: Aufschlüsselung der Eignung" + (detail.skills ? " und Skillkarte" : ""),
+                    onClick: () => setOffen((o) => (o === z.key ? null : z.key)),
+                    onKeyDown: (e: ReactKeyboardEvent) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setOffen((o) => (o === z.key ? null : z.key));
+                      }
+                    },
+                  }
+                : {})}
+            >
               <span className="r t">{x ? rangNachImpact.indexOf(z) + 1 : "–"}</span>
               <span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -583,6 +743,8 @@ function LeistungDuell({
                 <span key={c.id} className="r t" title={c.titel ?? undefined}>{z.m?.zellen[c.i] ?? "—"}</span>
               ))}
             </div>
+            {detail && offen === z.key ? <SpielerDetail d={detail} spalte={spalteEig ?? detail.teile[0]!.v} /> : null}
+            </Fragment>
           );
         })}
       </div>
@@ -596,6 +758,7 @@ function LeistungGruppe({
   podTeams,
   podPaarungen,
   tabelle,
+  details,
   done,
   gameState,
   playersById,
@@ -611,6 +774,7 @@ function LeistungGruppe({
   podTeams: Array<{ seite: number; name: string; platz: number | null; anzeige: string; pct?: number; farbe?: string }> | null;
   podPaarungen: Array<{ titel: string; text: string }> | null;
   tabelle: MotorTabelle | null;
+  details: MotorDetails | null;
   done: boolean;
   gameState: GameState;
   playersById: Map<string, Player>;
@@ -694,6 +858,7 @@ function LeistungGruppe({
             {typeof t.pct === "number" ? <u className="ohe-pb"><s style={{ width: `${t.pct}%` }} /></u> : null}
           </span>
         ))}
+        <LeistungMutatorChips details={details} />
         <span className="x" />
         <small>Vierergruppe · Platz 1 bis 4 · {mitPp ? "PP live = Hochrechnung der Buchung, ± zum Mittel aller Läufer" : "Kennzahlen aus der Wertungstabelle des Spiels"}</small>
       </div>

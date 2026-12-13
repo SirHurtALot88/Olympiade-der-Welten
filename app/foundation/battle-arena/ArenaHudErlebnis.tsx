@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
+import ArenaSpielende from "./ArenaSpielende";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -27,10 +28,22 @@ import {
   rangtreueFuer,
   vorzeichen1,
   type HudMotorStand,
+  type TeamHilfe,
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import {
+  HUD_SKALA_MAX,
+  HUD_SKALA_MIN,
+  HUD_SKALA_SCHRITT,
+  HUD_SKALA_STANDARD,
+  groessteHudSkalaDiePasst,
+  liesHudSkala,
+  merkeHudSkala,
+  normiereHudSkala,
+} from "@/lib/foundation/battle-arena/arena-hud-skala";
+import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-control-settings";
 import { baueLiveSpieltag, baueLiveTabelle } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import type { ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { arenaPpsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
@@ -96,6 +109,40 @@ function bedienZurueck(umzuege: BedienUmzug[], slot: HTMLElement | null): void {
   slot?.removeAttribute("data-belegt");
 }
 
+/**
+ * Messung fuer die Einpassung der HUD-Groesse: Zahl der Maengel = ueberlappende HUD-Hauptteile (Eck-Knoepfe, Stand, Spielerkarten,
+ * Fussleiste) plus abgeschnittene Texte innerhalb dieser Teile. Reine Leselogik, aendert nichts.
+ */
+function hudMaengel(host: HTMLElement): number {
+  const wurzel = host.querySelector<HTMLElement>(".oly-hud-erlebnis");
+  if (!wurzel) return 0;
+  const teile = Array.from(wurzel.querySelectorAll<HTMLElement>(":scope > .hud.eck, :scope > .hud.sb, :scope > .hud.kol, :scope > .hud.rating")).filter((e) => {
+    const st = getComputedStyle(e);
+    return st.display !== "none" && st.visibility !== "hidden" && e.offsetWidth > 2 && e.offsetHeight > 2;
+  });
+  const rects = teile.map((e) => e.getBoundingClientRect());
+  let maengel = 0;
+  for (let i = 0; i < rects.length; i++)
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i];
+      const b = rects[j];
+      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) maengel++;
+    }
+  for (const t of teile) {
+    for (const e of Array.from(t.querySelectorAll<HTMLElement>("*"))) {
+      // Die Segmente der Beitragsbalken kuerzen ihre Beschriftung absichtlich (kleine Anteile), das ist kein Mangel.
+      if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && !e.closest(".seg")) {
+        const o = getComputedStyle(e);
+        if (o.overflowX === "hidden" || o.textOverflow === "ellipsis") maengel++;
+      }
+    }
+    if (t.scrollWidth > t.clientWidth + 1) maengel++;
+  }
+  const vb = window.innerWidth;
+  for (const r of rects) if (r.left < -1 || r.right > vb + 1) maengel++;
+  return maengel;
+}
+
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
 type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
@@ -126,6 +173,7 @@ type SpielerModell = {
   wartet: boolean;
   duellLabel: string | null;
   gebucht: boolean;
+  team: TeamHilfe | null;
 };
 
 /** Klassenfarben (rot POW, grün SPE, blau MEN, gelb SOC) wie in der Einsatzliste (`FORM_HEX`). */
@@ -235,6 +283,7 @@ function Symbole() {
         <symbol id="ohe-spl" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.9.8 3 2.8 3 5.6" /></symbol>
         <symbol id="ohe-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 9v11" /></symbol>
         <symbol id="ohe-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
+        <symbol id="ohe-grs" viewBox="0 0 24 24"><path d="M5 19V5M5 12h10M19 8l-3 4 3 4M9 8L6 12l3 4" /><path d="M19 5v14" /></symbol>
         <symbol id="ohe-hlp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.2 9.4a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4M12 17.4v.2" /></symbol>
       </defs>
     </svg>
@@ -293,11 +342,47 @@ export default function ArenaHudErlebnis({
   const [aktiv, setAktiv] = useState(false);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
   const [klein, setKlein] = useState(false);
+  // HUD-Groesse (13.12.): je Mensch gemerkt (Besitzer des gesteuerten Teams), gilt fuer alle 20 Disziplinen gleich.
+  const besitzerId = useMemo(() => {
+    if (!ownTeamId) return null;
+    try {
+      return getTeamOwner(getTeamControlSettings(gameState, ownTeamId));
+    } catch {
+      return null;
+    }
+  }, [gameState, ownTeamId]);
+  const [skalaWahl, setSkalaWahl] = useState<number>(() => liesHudSkala(besitzerId));
+  const [skalaOffen, setSkalaOffen] = useState(false);
+  const [popLage, setPopLage] = useState<CSSProperties | null>(null);
+  const [fenster, setFenster] = useState<{ b: number; h: number }>(() => (typeof window === "undefined" ? { b: 1920, h: 1080 } : { b: window.innerWidth, h: window.innerHeight }));
+  // Wirksame Stufe: gewaehlte Stufe, auf die groesste gekuerzt, bei der auf DIESEM Bildschirm nichts ueberlappt oder abgeschnitten wird.
+  const [skalaWirksam, setSkalaWirksam] = useState<number>(() => liesHudSkala(besitzerId));
+  useEffect(() => {
+    // Besitzerwechsel (anderer Mensch im selben Browser): dessen gemerkten Wert holen -- Browser-Speicher, nicht ableitbar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSkalaWahl(liesHudSkala(besitzerId));
+  }, [besitzerId]);
+  useEffect(() => {
+    const m = () => setFenster({ b: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", m);
+    return () => window.removeEventListener("resize", m);
+  }, []);
+  const skalaSetzen = useCallback(
+    (wert: number) => {
+      const n = normiereHudSkala(wert);
+      setSkalaWahl(n);
+      merkeHudSkala(besitzerId, n);
+    },
+    [besitzerId],
+  );
   const [hilfe, setHilfe] = useState(false);
   // Tab gehalten (29.11.): Leistungstafel ueber dem Bild, Loslassen stellt das vorherige Blatt wieder her.
   const [tabHalt, setTabHalt] = useState(false);
   const tabVorherRef = useRef<{ blatt: Blatt | null } | null>(null);
   const [istVollbild, setIstVollbild] = useState(false);
+  // SPIELENDE (13.12.): Glas-Tafeln ueber der stehenden Arena, sobald das Spiel zu Ende ist; Taste E blendet sie aus und wieder ein.
+  const [tafelnAus, setTafelnAus] = useState(false);
+  const spielEnde = !!stand?.done;
   // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
   // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
   const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
@@ -414,8 +499,64 @@ export default function ArenaHudErlebnis({
   }, [container]);
 
   useEffect(() => {
+    // Neues Spiel: die Tafeln stehen wieder offen. Solange das Spiel zu Ende ist, ist der alte Motor-Endstand unsichtbar (CSS).
+    // Zustand zuruecksetzen, wenn ein neues Spiel beginnt -- bewusst aus dem Spielstand des Motors abgeleitet.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!spielEnde) setTafelnAus(false);
+    ziele?.wurzel.toggleAttribute("data-hud-spielende", spielEnde);
+    return () => ziele?.wurzel.removeAttribute("data-hud-spielende");
+  }, [ziele, spielEnde]);
+  useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
   }, [ziele, klein]);
+  // HUD-Groesse anlegen und auf dem Bildschirm einpassen (Messung der HUD-Teile, siehe hudMaengel).
+  const passeEin = useCallback(() => {
+    const w = ziele?.wurzel;
+    const host = ziele?.overlay;
+    if (!w || !host) return;
+    const stufe = groessteHudSkalaDiePasst(
+      skalaWahl,
+      (prozent) => w.style.setProperty("--hud-skala", String(prozent / 100)),
+      () => hudMaengel(host),
+    );
+    setSkalaWirksam((alt) => (alt === stufe ? alt : stufe));
+  }, [ziele, skalaWahl]);
+  useLayoutEffect(() => {
+    // Messung des echten Layouts (Browser-DOM), nicht ableitbar; setzt nur die wirksame Stufe.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    passeEin();
+  }, [passeEin, fenster, karten, klein, blatt, hilfe, stand?.pod?.art, stand?.spieler.length]);
+  useEffect(() => {
+    if (skalaWahl <= HUD_SKALA_STANDARD) return;
+    // Inhalte wechseln (Namen, Pods): bei grosser Stufe alle 2 s neu einpassen.
+    const uhr = window.setInterval(passeEin, 2000);
+    return () => window.clearInterval(uhr);
+  }, [skalaWahl, passeEin]);
+  useEffect(() => {
+    const w = ziele?.wurzel;
+    return () => {
+      w?.style.removeProperty("--hud-skala");
+    };
+  }, [ziele]);
+  useEffect(() => {
+    if (!skalaOffen) return;
+    const zu = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(".ohe-groesse, .ohe-groesse-pop")) return;
+      setSkalaOffen(false);
+    };
+    const taste = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setSkalaOffen(false);
+      }
+    };
+    document.addEventListener("pointerdown", zu, true);
+    document.addEventListener("keydown", taste, true);
+    return () => {
+      document.removeEventListener("pointerdown", zu, true);
+      document.removeEventListener("keydown", taste, true);
+    };
+  }, [skalaOffen]);
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-karten-aus", !karten);
   }, [ziele, karten]);
@@ -609,6 +750,7 @@ export default function ArenaHudErlebnis({
         wartet,
         duellLabel: null,
         gebucht: typeof gebuchtPp === "number",
+        team: s.team ?? null,
         _s: s,
       } as SpielerModell & { _s: typeof s };
     });
@@ -793,6 +935,13 @@ export default function ArenaHudErlebnis({
           setBlatt("leistung");
           setTabHalt(true);
         }
+      } else if (k === "e" && !ev.repeat && spielEnde) {
+        nimm();
+        setTafelnAus((v) => !v);
+      } else if (k === " " && spielEnde && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-buehne-weiter"]')) {
+        // Nach dem Spielende gehoert die Leertaste dem Hauptknopf „Weiter“ (Kopfleiste der Buehne), nicht mehr der Pause.
+        nimm();
+        if (!ev.repeat) ziele.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLButtonElement>('[data-testid="oly-arena-buehne-weiter"]')?.click();
       } else if (k === " ") {
         // Pause-Fix 30.11.: die Leertaste gehoert der Pause, auch wenn ein anderer Knopf (Tempo, Vollbild, Ton ...) den Fokus hat.
         // Frueher liess `danach` Knoepfe aus, der Browser klickte den fokussierten Knopf, und das Spiel lief weiter.
@@ -845,7 +994,7 @@ export default function ArenaHudErlebnis({
       document.removeEventListener("visibilitychange", wechsel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
-  }, [aktiv, blatt, hilfe, ziele, stand?.pod?.art, kartenUmschalten]);
+  }, [aktiv, blatt, hilfe, ziele, stand?.pod?.art, kartenUmschalten, spielEnde]);
 
   // Beim Verlassen der Arena darf keine Tab-Tafel haengen bleiben (nicht im Tasten-Effekt: der baut sich bei jedem Blattwechsel neu auf).
   useEffect(
@@ -1161,8 +1310,13 @@ export default function ArenaHudErlebnis({
   const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
+  const leistungBlatt = (
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
+  );
+
+  const spielendeOffen = stand.done && !tafelnAus;
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -1403,7 +1557,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelleLive liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
+              leistungBlatt
             ) : (
               <BlattVerlaufLive wurzel={ziele.wurzel} />
             )}
@@ -1435,15 +1589,97 @@ export default function ArenaHudErlebnis({
       {!istPod && spieler.length > 0
         ? knopf("spieler", "spl", "Spieler", "S", karten, karten ? "Spielerkarten ausblenden (Taste S)" : "Spielerkarten über dem Bild einblenden (Taste S)", kartenUmschalten)
         : null}
+      <span className="ohe-groesse" data-testid="arena-hud-groesse">
+        <button
+          type="button"
+          className={`btn g ohe-knopf ${skalaOffen || skalaWirksam !== HUD_SKALA_STANDARD ? "an" : ""}`}
+          title="HUD-Größe einstellen"
+          aria-haspopup="dialog"
+          aria-expanded={skalaOffen}
+          data-hud-erlebnis-knopf="groesse"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setPopLage({ top: Math.round(r.bottom + 8), right: Math.max(8, Math.round(window.innerWidth - r.right)) });
+            setSkalaOffen((v) => !v);
+          }}
+        >
+          <svg className="ohe-ic">
+            <use href="#ohe-grs" />
+          </svg>
+          <span>
+            <span className="ohe-tx">HUD-Größe</span>
+            <kbd>{skalaWirksam} %</kbd>
+          </span>
+        </button>
+        {skalaOffen && typeof document !== "undefined" ? createPortal(
+          <div className="ohe-groesse-pop" role="dialog" aria-label="HUD-Größe" style={popLage ?? undefined}>
+            <div className="ohe-groesse-kopf">
+              <b>HUD-Größe</b>
+              <output className="t" data-testid="arena-hud-groesse-wert">{skalaWirksam} %</output>
+            </div>
+            <input
+              type="range"
+              min={HUD_SKALA_MIN}
+              max={HUD_SKALA_MAX}
+              step={HUD_SKALA_SCHRITT}
+              value={skalaWahl}
+              aria-label="HUD-Größe in Prozent"
+              data-testid="arena-hud-groesse-regler"
+              onChange={(e) => skalaSetzen(Number(e.target.value))}
+            />
+            <div className="ohe-groesse-skala">
+              <span>{HUD_SKALA_MIN} %</span>
+              <span>{HUD_SKALA_STANDARD} %</span>
+              <span>{HUD_SKALA_MAX} %</span>
+            </div>
+            {skalaWahl > skalaWirksam ? <p className="ohe-groesse-hinweis" data-testid="arena-hud-groesse-hinweis">Auf diesem Bildschirm höchstens {skalaWirksam} %, sonst passt das HUD nicht.</p> : null}
+            <button type="button" className="btn g ohe-groesse-reset" disabled={skalaWahl === HUD_SKALA_STANDARD} onClick={() => skalaSetzen(HUD_SKALA_STANDARD)} data-testid="arena-hud-groesse-reset">
+              Zurücksetzen
+            </button>
+          </div>,
+          document.fullscreenElement ?? document.body,
+        ) : null}
+      </span>
       {knopf("hud", "hud", "HUD", "H", klein, "HUD klein: nur Stand und Bedienleiste (Taste H)", () => setKlein((v) => !v))}
       {knopf("voll", "voll", istVollbild ? "Vollbild aus" : "Vollbild", "F", istVollbild, istVollbild ? "Vollbild verlassen (Taste F oder Esc)" : "Echtes Vollbild (Taste F)", vollbild)}
       {knopf("hilfe", "hlp", "Tasten", "?", hilfe, "Tastenhilfe (Taste ?)", () => setHilfe((v) => !v))}
     </>
   ) : null;
 
+  const spielende = stand.done ? (
+    <ArenaSpielende
+      tafeln={!tafelnAus}
+      onTafeln={(an) => setTafelnAus(!an)}
+      ownTeamId={ownTeamId}
+      heimTeamId={heimTeamId}
+      gastTeamId={gastTeamId}
+      teamsById={teamsById}
+      playersById={playersById}
+      istKi={(id) => gameState.seasonState?.teamControlSettings?.[id]?.controlMode === "ai"}
+      istPod={istPod}
+      podTeams={stand.pod?.teams ?? null}
+      zahlen={zahlen && !istPod ? [zahlen[0], zahlen[1]] : null}
+      zahlText={[zahlA, zahlB]}
+      discName={disziplinName || disc}
+      disc={disc}
+      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
+      massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
+      dauer={/^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      spieler={spieler}
+      duelle={stand.duelle}
+      liveSpieltag={liveSpieltag}
+      liveTabelle={liveTabelle}
+      kontext={kontext}
+      wurzel={ziele.wurzel}
+      leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
+      gebuchtZeigen={wiedergabe !== "heute"}
+    />
+  ) : null;
+
   return (
     <>
       {createPortal(overlay, ziele.overlay)}
+      {spielende ? createPortal(spielende, ziele.overlay) : null}
       {ziele.leiste && bedien ? createPortal(bedien, ziele.leiste) : null}
     </>
   );

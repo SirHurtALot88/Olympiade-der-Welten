@@ -1,51 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { andereVersionText, reichweiteText, type AusgelaufenZeile, type GelegenheitZeile, type Radar, type RadarZeile, type RennerListeZeile } from "@/lib/reorder/radar";
+import { useSortierung, type Col } from "./sortierung";
 import "./einkauf.css";
 
 const eur = (n: number | null) => (n === null ? "–" : `${n.toFixed(2).replace(".", ",")} €`);
 const eur0 = (n: number) => `${Math.round(n)} €`;
-
-type Dir = "asc" | "desc";
-interface Col<T> {
-  key: string;
-  label: string;
-  num?: boolean;
-  /** Sortierwert; fehlt = Spalte nicht sortierbar. */
-  value?: (r: T) => string | number;
-  /** Erste Richtung beim Klick; Standard: Zahlen absteigend, Text aufsteigend. */
-  first?: Dir;
-}
-
-function useSortierung<T>(rows: T[], cols: Col<T>[], startKey: string, startDir: Dir) {
-  const [sort, setSort] = useState<{ key: string; dir: Dir }>({ key: startKey, dir: startDir });
-  const sorted = useMemo(() => {
-    const f = cols.find((c) => c.key === sort.key)?.value;
-    if (!f) return rows;
-    const m = sort.dir === "asc" ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      const x = f(a);
-      const y = f(b);
-      return (typeof x === "string" && typeof y === "string" ? x.localeCompare(y, "de") : (x as number) - (y as number)) * m;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, sort]);
-  const kopf = (c: Col<T>) => (
-    <th key={c.key} className={c.num ? "n" : undefined} aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-      {c.value ? (
-        <button type="button" className="eik-sort" onClick={() => setSort((s) => (s.key === c.key ? { key: c.key, dir: s.dir === "asc" ? "desc" : "asc" } : { key: c.key, dir: c.first ?? (c.num ? "desc" : "asc") }))}>
-          {c.label}
-          {sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
-        </button>
-      ) : (
-        c.label
-      )}
-    </th>
-  );
-  return { sorted, kopf };
-}
 
 function Spark({ verlauf }: { verlauf: number[] }) {
   const max = Math.max(1, ...verlauf);
@@ -75,7 +37,7 @@ function Karte({ id, name, setCode, pack, zusatz }: { id: string; name: string; 
 }
 
 /** Einkauf-Radar: Renner leer, Renner bald leer, ausgelaufen, Gelegenheiten; dazu die Top-Renner und die Regeln. */
-export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: string; text: string }[] }) {
+export function EinkaufPage({ radar, regeln, gefragt }: { radar: Radar; regeln: { titel: string; text: string }[]; gefragt?: { anzahl: number; geladen: boolean } | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -203,6 +165,15 @@ export function EinkaufPage({ radar, regeln }: { radar: Radar; regeln: { titel: 
           <span>reichen über 6 Wochen</span>
         </div>
       </div>
+
+      {gefragt && (
+        <div className="eik-card eik-verweis">
+          <span>
+            <b>Gefragt und fehlt:</b> {gefragt.geladen ? `${gefragt.anzahl} beliebte Karten (Trend 1 bis 10 €) fehlen im Lager.` : "noch keine Daten geladen."}
+          </span>
+          <a href="/einkauf/gefragt">Zur Liste →</a>
+        </div>
+      )}
 
       <div className="eik-layout">
         <div className="eik-main">

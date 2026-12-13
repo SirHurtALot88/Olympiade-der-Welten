@@ -16,14 +16,15 @@
     // geraden Bahn gibt es nichts zu staffeln (jede Spur hat ihre eigene Zeile), dort
     // bleibt die Reihenfolge unveraendert.
     const zfSeiteAn=zfSeite();      // Zeitfahren-Seitenansicht (Task #155): eine Strasse, Tiefenstaffelung wie auf der Route
+    const zfIsoAn=zfSeiteAn&&zfIso(); // Zeitfahren in der Iso-Welt (61-09): Reihenfolge nach Bodentiefe, Szene eingeflochten
     // Seitenansicht: der Fokus-Laeufer (dem die Kamera folgt) wird ZULETZT gezeichnet, steht also nie hinter einem
     // Nebenmann (Rework 16.11.); unter den uebrigen bleibt die Tiefenstaffelung nach y.
-    const reihe=(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
+    const reihe=zfIsoAn?[...LAEUFER].sort((a,b)=>zfIsoSchluessel(a,rennFertig.indexOf(a))-zfIsoSchluessel(b,rennFertig.indexOf(b))||(a.id||0)-(b.id||0)):(istRoute()||istHyroxHalle()||zfSeiteAn)?[...LAEUFER].sort((a,b)=>(zfSeiteAn?((a.id===bahnFokus)-(b.id===bahnFokus)):0)||laeuferXY(a).y-laeuferXY(b).y):LAEUFER;
     // Die Figur waechst mit der Kamera, damit sie auf einer bei 3,4x 190 px breiten Route
     // nicht als 32-px-Sprite verloren geht. Bei Zoom 1 ist sie so gross wie bisher.
     // Name, Plan und Sterne bleiben im Bildschirmraum, skalieren also NICHT mit.
     // Seitenansicht: die Figur waechst ein wenig mit dem Zoom der Folgekamera (Rework 16.11., bei Zoom 2,3 um 1/5).
-    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?Math.min(1.2,0.95+0.11*cam.zoom):1));
+    const sk0=istHyroxHalle()?Math.min(1.35,0.75+0.15*cam.zoom):(istRoute()?Math.min(1.3,0.9+0.12*cam.zoom):(zfSeiteAn?(zfIsoAn?zfIsoFigur():Math.min(1.2,0.95+0.11*cam.zoom)):1));
     // ETIKETTEN-KOLLISIONSVERMEIDUNG (Broadcast-Audit Runde 2, Punkt 14, 30.09.): dasselbe
     // Muster wie Phase 5 im Kampf (draw()s labelPositionen/labelVersatz, s. dortiger
     // Kommentar) -- hier fuer die Bahn uebernommen, wo es bislang GAR KEINE Kollisions-
@@ -70,6 +71,9 @@
     zfEtik=[];
     // Vorgemerkte Etikettentexte (s. `ctx.fillText=bahnTextMerkF` in der Laeuferschleife unten).
     const bahnSpaeteTexte=[], bahnTextOrigF=ctx.fillText, bahnTextOrigS=ctx.strokeText;
+    // <hash-aus> O44 (13.12.): Besitzer-Marken fuer die Etiketten-Entzerrung (reine Anzeige, kein rr(), nichts am Laeuferobjekt).
+    const bahnTextBesitzer=[];
+    // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
     // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
@@ -95,17 +99,22 @@
     // zwischen Vormerken und Zeichnen darf deshalb kein translate/Schatten um die Etiketten gelegt werden.
     try{
     for(const u of reihe){
+      // <hash-aus> O44: ab hier gehoeren die vorgemerkten Etikettentexte diesem Laeufer.
+      bahnTextBesitzer.push({von:bahnSpaeteTexte.length,u});
+      // </hash-aus>
       const platz=rennFertig.indexOf(u);
+      if(zfIsoAn)zfIsoSzeneBis(zfIsoSchluessel(u,platz));   // alles, was hinter ihm liegt und ihn nicht verdecken darf, ist jetzt gemalt
       let {x,y}=laeuferXY(u);
+      if(zfIsoAn&&u.fertig==null)zfIsoLaeuferMerken(u,x,y,sk0);   // fuer Klicks auf Laeufer im Bild
       // WARTENDE AM START (Seitenansicht, Task #155): zwoelf Namen auf einem Podest waren der "Textsalat".
       // Nur der naechste Starter traegt Etiketten (und von den Eingelaufenen nur die letzten drei plus der Hot Seat), die uebrigen sind schlichte Figuren (die
       // Rampenuhr nennt den Naechsten ohnehin). `zfWk` -1 = steht nicht auf der Rampe.
       const zfWk=(zfSeiteAn&&u.fertig==null&&(u.startT||0)>rennT)?zfWarteIndex(u):-1;
       if(zfWk>=ZF_RAMPE_SICHT&&u.id!==bahnFokus)continue;     // mehr als fuenf Wartende passen nicht aufs Podest, die uebrigen stehen dahinter (Rampenuhr zaehlt sie)
       const zfFokusU=zfSeiteAn&&u.id===bahnFokus;                          // der Laeufer, dem die Kamera folgt
-      const zfFremd=zfSeiteAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
-      const zfBlase=zfFokusU&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
-      const zfLabelAus=!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
+      const zfFremd=zfSeiteAn&&!zfIsoAn&&!zfFokusU&&u.fertig==null;                  // unterwegs oder auf der Rampe, aber nicht im Fokus: nur Startnummer, gedaempft
+      const zfBlase=zfFokusU&&!zfIsoAn&&u.fertig==null;                              // der Fokus traegt die Blase statt Name/Plan (auf der Rampe mit dem Countdown)
+      const zfLabelAus=zfIsoAn||!zfFokusU&&(zfWk>=1||zfFremd||(zfSeiteAn&&u.fertig!=null&&platz>=0&&platz<rennFertig.length-1&&u.id!==bahnHotSeatId));
       let bahnLabelVersatz=0;
       if(!zfLabelAus)for(const p of bahnLabelPositionen){
         if(Math.abs(x-p.x)<BAHN_LABEL_KLUSTER_DX&&Math.abs(y-p.y)<BAHN_LABEL_KLUSTER_DY)bahnLabelVersatz++;
@@ -128,7 +137,7 @@
       // `rennFertig`/`laeuferXY()`/`bahnRangliste()` bleiben unberuehrt, `platz` (seine
       // Reihenfolge in der Warteschlange) zaehlt normal weiter mit.
       const hotSeat=BA().startAbstand&&u.fertig!=null&&u.id===bahnHotSeatId;
-      if(hotSeat){
+      if(hotSeat&&!zfIsoAn){
         y-=34;
         ctx.fillStyle="rgba(40,30,10,.55)"; ctx.fillRect(x-16,y+38,32,6);
         ctx.fillStyle="rgba(120,90,30,.8)"; ctx.fillRect(x-11,y+32,22,8);
@@ -291,7 +300,10 @@
         down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         hyroxPose:hyroxAktivPose, hyroxProg,
-        hp:1,max:1};
+        hp:1,max:1,
+        // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die
+        // Figurenzeichnung durch (groesseFaktor, 10-01: 0,8 bis 1,3, nicht ganzzahlig); jede andere Bahn-Zeichnung bleibt wie vorher (undefined = 1,0).
+        groesse:zfIsoAn?u.groesse:undefined};
       // ZEITFAHREN-KOERPERHALTUNG (Opus-Plan 9.2, Teil 2): reiner Lesezugriff auf
       // `u.vizNeigung`, das ausschliesslich stepZeitfahren schreibt -- fuer jede andere Bahn
       // ist es undefined und `zfTilt`/`zfHaltung` bleiben bei ihrem Neutralwert (0/1), diese
@@ -334,8 +346,9 @@
       // Drehpunkt Fuss) und beugt sich, je erschoepfter sie ist (`u.vizErschoepft` 0..1, weich aus der
       // Puste -- liest nur). Beides 0 ausserhalb der Seitenansicht und fuer Wartende/Eingelaufene.
       const zfAufStrecke=zfSeiteAn&&u.fertig==null&&zfWk<0;
-      const zfSeiteWinkel=zfAufStrecke?zfWinkel(u.pos)*0.25:0;
+      const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
+      if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
@@ -346,6 +359,7 @@
       // Sprites wird der Ausgeschiedene in ein kleines Offscreen-Blatt gezeichnet, dort einmal
       // entsaettigt und als Bild aufgelegt (zeichneSpriteGrau). Rueckfall auf den alten Filter nur,
       // wenn die Transformation das nicht hergibt (stark gezoomt/ohne getTransform).
+      if(zfIsoAn)ctx.imageSmoothingEnabled=false;   // Pixel-Look: Figuren in der Iso-Welt scharf, nicht weichgezeichnet
       if(raus){
         if(!zeichneSpriteGrau(ctx,parcSpriteArg,x,y)){
           ctx.filter="grayscale(1) brightness(0.8)";
@@ -356,7 +370,7 @@
       // STARTNUMMERNBAND (Takeshi, im save/scale-Block der Figur): takeshiStartnummerZeichnen() (61-04).
       if(parcTakeshi&&u.fertig==null)takeshiStartnummerZeichnen(u,x,y,parcSpriteArg,parcRicht);
       // STARTNUMMER-WESTE (Zeitfahren, im save/scale-Block der Figur): zeitfahrenWesteZeichnen() (61-06).
-      if(BA().zeitfahren&&u.fertig==null)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
+      if(BA().zeitfahren&&u.fertig==null&&!zfIsoAn)zeitfahrenWesteZeichnen(u,x,y,parcSpriteArg,zfNeigung);
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
@@ -440,7 +454,7 @@
       ctx.fillText=bahnTextMerkF; ctx.strokeText=bahnTextMerkS;
       if(u.vizRampe>0&&!zfLabelAus&&!zfBlase)zeitfahrenRampeZeichnen(u,x,y,bahnLabelDy);
       // TT-1: ZWISCHENZEIT-TAFEL (Zeitfahren): zeitfahrenZzTafelZeichnen() (61-06).
-      if(u.vizZzFlash && rennT<u.vizZzFlash.bis)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
+      if(u.vizZzFlash && rennT<u.vizZzFlash.bis && !zfIsoAn)zeitfahrenZzTafelZeichnen(u,x,y,bahnLabelDy);
       ctx.textAlign="center";
       setzeFont(ctx,"400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif");
       ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
@@ -510,7 +524,93 @@
       else if(zfFremd)zeichneZfNummer(u,x,y-(sk0*0.88-1)*46,zfNr.get(u.id));
     }
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
+    if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
+    // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
+    // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
+    // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
+    // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
+    // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
+    if(bahnSpaeteTexte.length>2&&bahnTextBesitzer.length){
+      const BLK_MAX_HOCH=110, BLK_MAX_HOCH_EIGEN=260;
+      const bloecke=[]; let bi=-1;
+      for(let i=0;i<bahnSpaeteTexte.length;i++){
+        while(bi+1<bahnTextBesitzer.length&&bahnTextBesitzer[bi+1].von<=i)bi++;
+        if(bi<0)continue;
+        const own=bahnTextBesitzer[bi];
+        let blk=bloecke.length&&bloecke[bloecke.length-1].u===own.u?bloecke[bloecke.length-1]:null;
+        if(!blk){ blk={u:own.u,eintraege:[],items:new Map()}; bloecke.push(blk); }
+        const q=bahnSpaeteTexte[i], key=q.t+"|"+q.x+"|"+q.y;
+        let it=blk.items.get(key);
+        if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
+        it.idx.push(i);
+      }
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
+      // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
+      const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
+      const sichtOben=kam?(54-tr.f)/tr.d:null, sichtUnten=kam?(ctx.canvas.height-34-tr.f)/tr.d:null;
+      ctx.save();
+      const gelegt=[], haltelinien=[], weg=new Set();
+      for(const {b,p} of reihenfolge){
+        for(const it of b.eintraege){
+          const q=it.q, m=/(\d+(?:\.\d+)?)px/.exec(q.font||""), px=m?+m[1]:9.5;
+          ctx.font=q.font; const w=ctx.measureText(q.t).width+3;
+          const x0=q.ta==="left"?q.x:(q.ta==="right"?q.x-w:q.x-w/2);
+          it.box={l:x0-1,r:x0+w,t:q.y-px*0.9,b:q.y+px*0.2};
+        }
+        // Suche: erst nach oben (gerade so weit, dass der Block frei steht und noch im Bild bleibt), sonst nach unten unter den Pulk.
+        const hoch=(sichtOben)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.t-it.box.b-1; if(stoss===null||z<stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtOben===null||Math.min(...b.eintraege.map(c=>c.box.t))+dy>=sichtOben)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        const runter=(sichtUnten)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.b-it.box.t+1; if(stoss===null||z>stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtUnten===null||Math.max(...b.eintraege.map(c=>c.box.b))+dy<=sichtUnten)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        let dy=hoch(sichtOben);
+        const maxHoch=p<=1?BLK_MAX_HOCH_EIGEN:BLK_MAX_HOCH;
+        if(dy!==null&&-dy>maxHoch)dy=null;
+        if(dy===null){ const d2=runter(sichtUnten); if(d2!==null&&d2<=maxHoch)dy=d2; }
+        if(dy===null){
+          if(p>1){ for(const it of b.eintraege)for(const i of it.idx)weg.add(i); continue; }
+          dy=hoch(null)||0;   // eigener Block bleibt immer, notfalls auch angeschnitten
+        }
+        for(const it of b.eintraege){
+          const box={l:it.box.l,r:it.box.r,t:it.box.t+dy,b:it.box.b+dy};
+          gelegt.push(box);
+          if(dy!==0){ for(const i of it.idx)bahnSpaeteTexte[i].y+=dy; if(it.q.ta!=="right")bahnLabelSchwebeBoxen.push({x:(box.l+box.r)/2,y:it.q.y+dy,halbBreite:(box.r-box.l)/2}); }
+        }
+        if(Math.abs(dy)>14){
+          const nameIt=b.eintraege.reduce((a,c)=>(c.box.b>a.box.b?c:a));
+          const unten=Math.max(...b.eintraege.map(c=>c.box.b))+dy, oben=Math.min(...b.eintraege.map(c=>c.box.t))+dy;
+          haltelinien.push(dy<0?{x:nameIt.q.x,y0:unten+1,y1:nameIt.box.b+1,fs:nameIt.q.fs}:{x:nameIt.q.x,y0:nameIt.box.b+1,y1:oben-1,fs:nameIt.q.fs});
+        }
+      }
+      if(weg.size){ const rest=bahnSpaeteTexte.filter((_,i)=>!weg.has(i)); bahnSpaeteTexte.length=0; for(const q of rest)bahnSpaeteTexte.push(q); }
+      ctx.globalAlpha=0.55; ctx.lineWidth=1;
+      for(const l of haltelinien){ ctx.strokeStyle=l.fs; ctx.beginPath(); ctx.moveTo(l.x,l.y0); ctx.lineTo(l.x,l.y1); ctx.stroke(); }
+      ctx.restore();
+    }
+    // </hash-aus>
     if(bahnSpaeteTexte.length){
       ctx.save();
       for(const q of bahnSpaeteTexte){
@@ -612,6 +712,7 @@
       }
     }
     for(const f of floats){
+      if(zfIsoAn)continue;   // Iso-Welt: keine Schwebetexte ueber den Figuren (Ticker und Regie-Feld tragen sie)
       if(!bahnFloatZeigen.has(f))continue;
       ctx.globalAlpha=Math.max(0,f.life);
       ctx.fillStyle=f.ansage?ANSAGE_FARBE:f.crit?css("--crit"):css("--ink");
@@ -663,7 +764,7 @@
   // schreibt nichts, ruft nie rr().
   function zeichneStreckenband(){
     const A=BA();
-    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); zeichneZfKopf(); return; }
+    if(A.startAbstand&&zfSeite()){ zeichneZfProfilstreifen(); if(zfIso()){ zfIsoKopf(); zfIsoUeberlagerung(); } else zeichneZfKopf(); return; }
     const unten=!!A.startAbstand;                  // Zeitfahren: Band unten, sonst oben
     const rand=26, bx0=rand, bx1=W-rand, by=unten?H-13:13;
     const bandX=(frac)=>bx0+Math.max(0,Math.min(1,frac))*(bx1-bx0);

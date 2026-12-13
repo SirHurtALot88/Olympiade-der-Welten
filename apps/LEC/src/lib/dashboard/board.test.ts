@@ -129,12 +129,11 @@ describe("Links fuer Sonderfaelle (echte Titel)", () => {
     const u = c("Pokemon 080/162 Eisenkrieger Holo Gewalten der Zeit NM DE");
     expect(u.pathname).toBe("/de/Pokemon/Products/Search");
     expect(u.searchParams.get("searchString")).toBe("Eisenkrieger");
-    expect(u.searchParams.get("language")).toBe("3");
+    expect(u.searchParams.has("language")).toBe(false);
   });
-  it("Cardmarket: englische Karten mit Sprachfilter Englisch", () => {
-    expect(c("Yu-Gi-Oh! LC01-EN004 Blue Eyes White Dragon Ultra Rare, NM, EN Limited", "LC01-EN004").searchParams.get("language")).toBe("1");
-    expect(c("Pokemon 078/162 Flutter Mane Holo Promo Trick or Trade NM EN").searchParams.get("language")).toBe("1");
-    expect(c("Yu-Gi-Oh! RA03-DE169 Überlastfusion Platinum SecR NM 1st", "RA03-DE169").searchParams.get("language")).toBe("3");
+  it("Cardmarket: Suchlinks tragen keine Filter (sonst 'Keine Ergebnisse')", () => {
+    const u = c("Yu-Gi-Oh! LC01-EN004 Blue Eyes White Dragon Ultra Rare, NM, EN Limited", "LC01-EN004");
+    expect([...u.searchParams.keys()].sort()).toEqual(["category", "searchString"]);
   });
   it("Cardmarket: Sammlungen und Titel mit mehreren Codes bekommen keinen Link", () => {
     expect(cardmarketLink({ setCode: null, nameRaw: "250 YuGiOh! Karten Sammlung Deutsch 30 Holos", codeName: null })).toBeNull();
@@ -154,8 +153,6 @@ describe("cardmarketLink", () => {
     const url = new URL(cm({ setCode: "CT09-DE023" })!);
     expect(url.origin + url.pathname).toBe("https://www.cardmarket.com/de/YuGiOh/Products/Search");
     expect(url.searchParams.get("searchString")).toBe("CT09-023");
-    expect(url.searchParams.get("language")).toBe("3");
-    expect(url.searchParams.get("minCondition")).toBe("2");
   });
   it("nimmt bei Name/Code-Konflikt den Code, der zum Namen passt", () => {
     const url = new URL(cm({ setCode: "AAAA-DE001", codeName: { usedCode: "BBBB-DE002" } })!);

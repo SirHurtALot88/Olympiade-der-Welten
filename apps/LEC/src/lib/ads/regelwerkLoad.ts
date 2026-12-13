@@ -19,6 +19,7 @@ import {
   REGEL_ZURUECK,
   STUFEN,
   summe,
+  VERGLEICH_MIN_STUECK,
   zielspanne,
   type Bewertung,
   type Bilanz,
@@ -195,8 +196,14 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
       const von0 = startOfBerlinDay(w.vorher[0]).getTime();
       const bis0 = startOfBerlinDay(addDays(w.nachher[1], 7)).getTime();
       const gruppe = artikel.filter((x) => x.articleId !== e.articleId && ziele.get(x.articleId)?.stufe === z.stufe && !(history.get(x.articleId) ?? []).some((h) => h.since.getTime() >= von0 && h.since.getTime() < bis0));
-      const sumOf = (ms: string[]) => summe(gruppe.flatMap((g) => ms.map((m) => wocheOf(m, g.articleId))));
-      const vergleich: Vergleichsgruppe = { vorher: sumOf(w.vorher), nachher: sumOf(w.nachher), artikel: gruppe.length };
+      const sumOf = (l: RegelArtikel[], ms: string[]) => summe(l.flatMap((g) => ms.map((m) => wocheOf(m, g.articleId))));
+      let vergleich: Vergleichsgruppe = { vorher: sumOf(gruppe, w.vorher), nachher: sumOf(gruppe, w.nachher), artikel: gruppe.length };
+      // Zu kleine Gruppe (z. B. nach den Startsätzen vom 12.12.2026 hat fast jeder Artikel eine Änderung): der ganze Shop als Maß für Saison und
+      // Gesamttrend, sonst sähe die Weihnachtsflaute wie ein Einbruch aus (Review 12.12.2026).
+      if (vergleich.vorher.adSold + vergleich.vorher.organicSold < VERGLEICH_MIN_STUECK) {
+        const shop = artikel.filter((x) => x.articleId !== e.articleId);
+        vergleich = { vorher: sumOf(shop, w.vorher), nachher: sumOf(shop, w.nachher), artikel: shop.length };
+      }
       const dbJe = art.dbBeforeAds === null || art.price === null ? null : art.dbBeforeAds - (art.price * nach) / 100;
       const zielErreicht = nach < von ? nach <= z.max + 1e-9 : nach >= z.min - 1e-9;
       bew = bewerte({ articleId: e.articleId, von, nach, zielErreicht, dbJeStueck: dbJe }, w.vorher.every((m) => vorhanden.has(m)) ? w.vorher.map((m) => wocheOf(m, e.articleId)) : [], w.nachher.map((m) => wocheOf(m, e.articleId)), vergleich);

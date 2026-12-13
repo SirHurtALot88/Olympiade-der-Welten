@@ -736,6 +736,13 @@
       "inhalt": "Zeitfahren: Hoehenprofil, Seitenansicht, Folgekamera, Streckenbild, Gelaende (gelaendeFaktor, gelaendeZehrFaktor); aus zeichneSpurt: Weste, Startrampe, ZZ-Tafel, Schnaufen, Geisterfahrer"
     },
     {
+      "datei": "61-09-zeitfahren-iso-welt.js",
+      "anker": "  // ==================== ZEITFAHREN IN DER ISO-SICHT (Z1 bis Z3, 12.12.): WELT",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
@@ -951,6 +958,13 @@
       "davor": 1,
       "disziplinen": ["kern"],
       "inhalt": "VEREIN (Name/Kuerzel je Seite), Score-Bug-Wappen (bbugWappenHtml), aufschluesselung (Wertaufschluesselung der Aufstellungskarte)"
+    },
+    {
+      "datei": "71-03-basketball-skillkarte.js",
+      "anker": "  // BASKETBALL-SKILLKARTE IN DER SPIELERKARTE DES",
+      "davor": 2,
+      "disziplinen": ["basketball"],
+      "inhalt": "Skillkarte der HUD-Spielerkarte (nur Basketball): Skill-Labels, Rollen, Bester Fit, Sub-Skill-Balken"
     },
     {
       "datei": "71-05-ui-bedienung-fokus-rennplan.js",

@@ -161,7 +161,8 @@ export function zielspanne(a: RegelArtikel): Zielspanne {
     stufe = anteil !== null && anteil >= 0.5 ? "selbstlaeufer" : anteil !== null && anteil >= 0.25 ? "laeufer" : "normal";
   } else if (daysNoSale !== null && daysNoSale > REGEL_LADENHUETER_TAGE) {
     stufe = "ladenhueter";
-  } else if (a.lowQuartileImpressions !== null && impPerDay <= a.lowQuartileImpressions + 1e-12) {
+  } else if (totalSold === 0 && a.lowQuartileImpressions !== null && impPerDay <= a.lowQuartileImpressions + 1e-12) {
+    // „schwach“ nur ohne Verkauf in 90 Tagen: wer 1–2× verkauft hat, ist ein Verkäufer und wird nicht wieder angehoben (Review 12.12.2026).
     stufe = "schwach";
   } else {
     stufe = "normal";
@@ -263,7 +264,8 @@ export function bewerte(a: Aenderung, wochenVorher: WocheZahlen[], wochenNachher
   const n = summe(wochenNachher.slice(0, 2));
   const gruppeOk = vergleich !== null && stueck(vergleich.vorher) >= VERGLEICH_MIN_STUECK;
   const rStueck = gruppeOk ? (ratio(stueck(vergleich.nachher), stueck(vergleich.vorher)) ?? 1) : 1;
-  const rImp = vergleich !== null && vergleich.vorher.adImpressions > 0 ? (ratio(vergleich.nachher.adImpressions, vergleich.vorher.adImpressions) ?? 1) : 1;
+  // Auch die Impressions nur mit einer ausreichend großen Vergleichsgruppe bereinigen (Review 12.12.2026).
+  const rImp = gruppeOk && vergleich.vorher.adImpressions > 0 ? (ratio(vergleich.nachher.adImpressions, vergleich.vorher.adImpressions) ?? 1) : 1;
 
   const erwartet = stueck(v) * rStueck;
   const nachher = stueck(n);
@@ -438,6 +440,8 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
       continue;
     }
     if (rate < z.min - 1e-9) {
+      // Nach einer Rücknahme auch kein Anheben in der Sperrzeit, sonst springt ein Ladenhüter alle 4 Wochen hin und her (Review 12.12.2026).
+      if (st.sperreBis !== null && st.sperreBis >= heute) { out.push(halten(`nach Rücknahme gesperrt bis ${dm(st.sperreBis)}, Ziel ${zielTxt}`)); continue; }
       const sichtbarkeitsStufe = z.stufe === "schwach" || z.stufe === "ladenhueter";
       if (!sichtbarkeitsStufe) { out.push(halten(`unter der Zielspanne ${zielTxt}, läuft aber gut: bleibt`)); continue; }
       if (!z.margeTraegt) { out.push(halten(a.dbBeforeAds === null ? "EK fehlt, Marge unbekannt: kein Anheben" : `Marge trägt kein höheres Anzeigen-% (Obergrenze ${nf(z.obergrenze, 1)} %)`)); continue; }

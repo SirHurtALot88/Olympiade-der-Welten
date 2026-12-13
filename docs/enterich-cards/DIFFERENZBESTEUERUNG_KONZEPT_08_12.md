@@ -46,12 +46,12 @@ Einmal am 31.12. abends wird ein Schnappschuss des Bestands als Lose angelegt, H
 
 Chris hat Karten von privat gekauft, die in LEC **neue Artikel** werden (Anlage im Lauf der Woche ab 09.12.). Sie gehören in den Topf **§ 25a**, obwohl sie neu eingestellt werden:
 
-- 3 × „Reichris Darkness“
-- 3 × „Reichris Savage Storms“
-- 3 × „Reichris Hollows“
-- „Tiefäugiger Weißer Drache“ / „der blaue Abgrund“
+- 3 × „Dreireich-Riss Darkness“ (GLVI, englisch „Trirealm Rift Darkness“)
+- 3 × „Dreireich-Riss Savage Storms“ (GLVI, englisch „Trirealm Rift Savage Storms“)
+- 3 × „Dreireich-Riss Hollows“ (GLVI, englisch „Trirealm Rift Hollows“)
+- „Tiefäugiger weißer Drache, der blaue Abgrund“ (MAMS, englisch „Deep-Eyes White Dragon, the Blue Abyss“)
 
-(Namen so, wie Chris sie diktiert hat; beim Anlegen die genauen Artikelnamen in LEC nachtragen.)
+(Namen am 13.12.2026 nach Cardmarket berichtigt; diktiert waren sie als „Reichris …“. Chris bestätigt: Dreireich Darkness, Hollows, Storms.)
 
 **Falle:** Am Stichtag haben diese Artikel 0 Verkäufe und kämen nach der Regel „0 Verkäufe = Display-Ware“ in Topf 19, und Stichtag-Lose sind bisher nicht umstellbar. Vor dem Stichtag muss es deshalb eine Vormerkung „privat gekauft“ je Artikel geben (oder ein umstellbares Stichtag-Los), die den Stichtag auf § 25a setzt. Erinnerungen: 28.12.2026 (vorbereiten und prüfen), 01.01.2027 (nach der Umstellung kontrollieren).
 

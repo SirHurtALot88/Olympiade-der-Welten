@@ -85,3 +85,12 @@ export function annahmeHinweis(rows: QuoteRow[]): QuoteHint | null {
  */
 export const privatLohntBis = (haendlerBrutto: number): number => r2(haendlerBrutto / (1 + REGEL_UST.satz));
 export const PRIVAT_TIPP = "Ab 2027: Vom Händler mit Rechnung bekommst du 19 % Vorsteuer zurück.";
+
+/** Belegquote des Jahres bis jetzt, gewichtet (Summe Belege durch Summe Wareneinkauf brutto der Monate mit Quote); null ohne solche Monate. Für „Heute“. */
+export function jahresQuote(rows: readonly QuoteRow[]): { quote: number; tone: QuoteTone; monate: number } | null {
+  const have = rows.filter((r) => r.quote !== null);
+  const ware = have.reduce((s, r) => s + wareneinkaufBrutto(r.month, r.wareneinkauf ?? 0, r.haendler), 0);
+  if (have.length === 0 || !(ware > 0)) return null;
+  const quote = Math.min(1, have.reduce((s, r) => s + r.haendler, 0) / ware);
+  return { quote, tone: quoteTone(quote), monate: have.length };
+}

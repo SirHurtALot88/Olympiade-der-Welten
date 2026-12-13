@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
 import { OrdersSyncButton } from "@/components/orders/OrdersSyncButton";
 import { Stars } from "@/components/orders/Stars";
@@ -170,21 +171,22 @@ function Legend({ fixedPerDay, promo }: { fixedPerDay: number; promo: { rate: nu
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const tage = parseWindowDays(sp.tage);
-  const { orders: all, ctx, older, since } = await loadOrderList(prisma, tage);
+  const m = neueMessung("bestellungen");
+  const { orders: all, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
   const promo = ctx.promo;
   const now = new Date();
   const sums = periodSums(all, now);
   const [plan, db2Target, radar, monthRows, monthPurchase, basketYears] = await Promise.all([
-    loadMonthPlan(prisma, now).catch(() => null),
+    m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null)),
     loadDb2Target(prisma),
-    loadRadar(prisma, now).catch(() => null),
-    older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]),
-    loadMonthPurchase(prisma, now).catch(() => null),
-    loadBasketYears(prisma, now).catch(() => null),
+    m.mess("Radar", loadRadar(prisma, now).catch(() => null)),
+    m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([])),
+    m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null)),
+    m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null)),
   ]);
   const today = dayKey(now.toISOString());
   const src = plan ? (plan.source === "budget" ? "festgeschriebenes Budget" : "gespeicherter Forecast") : "";
-  const weekPlan = plan ? await planRevenueForDays(prisma, daysFromTo(weekStartKey(today), today), now).catch(() => null) : null;
+  const weekPlan = plan ? await m.mess("Wochenplan", planRevenueForDays(prisma, daysFromTo(weekStartKey(today), today), now).catch(() => null)) : null;
   const monthVs: VsPlan | null = plan
     ? { revenuePlan: plan.revenue * plan.share, db2Target, source: src }
     : null;
@@ -347,6 +349,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
         )}
       </div>
+      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
     </AppShell>
   );
 }

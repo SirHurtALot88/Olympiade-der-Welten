@@ -11,6 +11,7 @@ import { berechneKartenWirkung, wertungsPfad } from "@/lib/lineups/formkarten-wi
 import {
   getModifierSelectionForSide,
   getTeamFormCardOptions,
+  mutatorTraitLage,
   resolveEffectiveLineupModifiers,
 } from "@/lib/lineups/legacy-lineup-modifiers";
 import {
@@ -23,6 +24,8 @@ import {
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import KULISSEN_NAMEN from "@/data/generated/arena-kulissen-namen.json";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { kapitaensFormSeite, kapitaensMomentFuer, type KapitaensMoment } from "@/lib/morale/kapitaens-form";
+import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapitaens-moment-text";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -113,7 +116,27 @@ export type VorstellungZelle = {
   verletzt: boolean;
   /** Nur eigenes Team: Basis -> Form -> Moral -> Formkarte -> Captain -> Verletzung -> Mutator -> Arena-Wert (`rechneArenaWert`). */
   aufschluesselung: ArenaWertAufschluesselung | null;
+  /** Nur fremde Teams: Basis und Rolle ohne Tagesmodifikatoren (siehe `VorstellungGegnerAufschluesselung`). */
+  gegnerAufschluesselung: VorstellungGegnerAufschluesselung | null;
+  /** Nur eigenes Team: Namen der Mutatoren des Spieltags, die dieser Spieler als Trait traegt. */
+  mutatorTreffer: string[];
 };
+
+/**
+ * AUFSCHLUESSELUNG DES GEGNERS (13.12., Backlog O11): nur das, was die Vorstellung auch zeigt -- rohe Eignung und Slot-Rolle, dieselben
+ * Zahlen wie `roh`/`slotBonus`/`eignung` der Zelle. Form, Moral, Formkarte, Intensitaet und Mutator der Gegenseite bleiben bis zum Anpfiff
+ * verdeckt (Chris 22.11.), deshalb steht hier keine Zeile dafuer.
+ */
+export type VorstellungGegnerAufschluesselung = {
+  basis: number;
+  slotBonus: number | null;
+  /** Name der Rolle im Slot (Zeile der Tafel), `null` ohne Rollenprofil. */
+  rolle: string | null;
+  eignung: number;
+};
+
+/** Ein Mutator des Spieltags als Chip: Name, Lage der Liste (nur Farbe) und ob ein eigener Spieler getroffen ist. */
+export type VorstellungMutatorChip = { name: string; lage: "pos" | "neg" | null; treffer: number };
 
 export type VorstellungNichtAufgestellt = { playerId: string; name: string; grund: "verletzt" | "bank"; portraitUrl: string | null };
 
@@ -159,7 +182,53 @@ export type VorstellungTafel = {
   listenGesperrt: boolean;
   /** Ein Eintrag je Zeile, vom ERSTEN Team (= eigenes, sonst erstes) aus gesehen. */
   vergleich: Array<VorstellungVergleich | null>;
+  /**
+   * KAPITAENS-MOMENT (07.12., lib/morale/kapitaens-form.ts): Bauchbinde des eigenen Teams, wenn die Binde in dieser Disziplin eine Form-Wirkung
+   * bucht (Rivalen-Duell oder Kapitaens-Karte). Nur das eigene Team (die Kartenfarbe des Gegners bleibt verdeckt). Sonst null.
+   */
+  kapitaensMoment?: VorstellungKapitaensMoment | null;
+  /** Mutator-Wurf dieser Disziplin am Spieltag (Mutator = Form, keine Punkte); leer, wenn der Host keinen liefert. */
+  mutatoren: VorstellungMutatorChip[];
 };
+
+export type VorstellungKapitaensMoment = {
+  moment: KapitaensMoment;
+  text: KapitaensMomentText;
+  traegerId: string;
+  /** Kapitaens-Form je Aufgestelltem dieser Seite (gebucht, nach Deckel). */
+  jeSpieler: Array<{ playerId: string; name: string; plan: number; nerven: number; summe: number }>;
+};
+
+function kapitaensMomentDerTafel(
+  gameState: GameState,
+  ownTeamId: string | null | undefined,
+  matchdayId: string | null | undefined,
+  disciplineId: string,
+  teams: ReadonlyArray<{ teamId: string; name?: string }>,
+): VorstellungKapitaensMoment | null {
+  if (!ownTeamId || !matchdayId) return null;
+  let side: "d1" | "d2" | null = null;
+  try {
+    const plan = getSeasonDisciplineScheduleEntry(gameState, matchdayId);
+    side = plan?.discipline1?.disciplineId === disciplineId ? "d1" : plan?.discipline2?.disciplineId === disciplineId ? "d2" : null;
+  } catch {
+    side = null;
+  }
+  if (!side) return null;
+  const moment = kapitaensMomentFuer(gameState, ownTeamId, matchdayId, disciplineId, side);
+  if (!moment) return null;
+  const seite = kapitaensFormSeite(gameState, ownTeamId, matchdayId, disciplineId, side);
+  const traeger = gameState.players.find((p) => p.id === moment.traegerId);
+  if (!seite || !traeger) return null;
+  const gegnerName = moment.gegnerTeamIds.length === 1 ? teams.find((t) => t.teamId === moment.gegnerTeamIds[0])?.name ?? gameState.teams.find((t) => t.teamId === moment.gegnerTeamIds[0])?.name ?? null : null;
+  const nameVon = new Map(gameState.players.map((p) => [p.id, p.name] as const));
+  return {
+    moment,
+    text: kapitaensMomentText(moment, traeger, gegnerName),
+    traegerId: traeger.id,
+    jeSpieler: [...seite.jeSpieler.entries()].map(([playerId, e]) => ({ playerId, name: nameVon.get(playerId) ?? playerId, plan: e.plan, nerven: e.nerven, summe: e.summe })),
+  };
+}
 
 const ATTRIBUT_NAMEN: Record<string, string> = {
   power: "Power",
@@ -335,6 +404,13 @@ export function baueVorstellungsTafel(input: {
   const pfad = wertungsPfad(gameState, disciplineId);
   const kategorie = (gameState.disciplines ?? []).find((d) => d.id === disciplineId)?.category;
 
+  // Mutator-Wurf des Spieltags (Host: `mutatorenByDisciplineId`), je Name einmal; dieselbe Quelle wie `arenaMutatorTreffer`.
+  const mutatorNamen = [...new Set((input.mutatoren ?? []).map((m) => String(m ?? "").trim()).filter(Boolean))];
+  const mutatorTreffer = (spieler: Player, namen: readonly string[]): string[] => {
+    const eigene = new Set([...(spieler.traitsPositive ?? []), ...(spieler.traitsNegative ?? [])].map((t) => String(t ?? "").trim().toLowerCase()));
+    return namen.filter((n) => eigene.has(n.toLowerCase()));
+  };
+
   const teams: VorstellungTeam[] = vorraumTeams.map((team) => {
     const entwurf = entwurfVon.get(team.teamId) ?? null;
     const eintraege = (entwurf?.entries ?? []).filter((e) => e.disciplineId === disciplineId);
@@ -448,6 +524,11 @@ export function baueVorstellungsTafel(input: {
         karte,
         verletzt: heuteVerletzt(spielerId),
         aufschluesselung: arenaWerte?.get(spielerId) ?? null,
+        gegnerAufschluesselung:
+          !eigen && wert.eignung != null && wert.roh != null
+            ? { basis: wert.roh, slotBonus: wert.slotBonus, rolle: rolle?.label ?? null, eignung: wert.eignung }
+            : null,
+        mutatorTreffer: eigen ? mutatorTreffer(spieler, mutatorNamen) : [],
       };
       aufgestellt.add(spielerId);
     }
@@ -516,12 +597,18 @@ export function baueVorstellungsTafel(input: {
     art,
     disciplineId,
     k,
+    kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,
     zeilenHinweis: zeilenName.hinweis,
     slots,
     teams,
     vergleich,
+    mutatoren: mutatorNamen.map((name) => ({
+      name,
+      lage: mutatorTraitLage(name),
+      treffer: teams.filter((t) => t.eigen).reduce((n, t) => n + t.zellen.filter((z) => z?.mutatorTreffer.includes(name)).length, 0),
+    })),
   };
 }
 

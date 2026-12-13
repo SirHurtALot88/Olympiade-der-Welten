@@ -221,6 +221,14 @@ export type RoomArenaState = {
   pausedBy: string | null;
   requiredParticipantIds: string[];
   readyParticipantIds: string[];
+  /**
+   * Bereitschaft am SPIELENDE (Weiter-Knopf nach dem Spiel), getrennt vom Bereit-Tor vor dem
+   * Anpfiff. Gilt nur fuer das Spiel, das `weiterBereitFuer` benennt (Spieltag + Disziplinseite);
+   * Haekchen eines frueheren Spiels zaehlen nicht. Optional, damit alte Raumstaende gueltig bleiben
+   * (`normalizeRoomArenaState` setzt `[]`/`null`).
+   */
+  weiterBereitParticipantIds?: string[];
+  weiterBereitFuer?: string | null;
   autoReadyControllerTypes: TeamControllerType[];
   resultStatus: "preview" | "scored" | "applied";
   lastActionByParticipantId: string | null;

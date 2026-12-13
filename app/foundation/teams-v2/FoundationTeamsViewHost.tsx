@@ -60,10 +60,10 @@ type FoundationTeamsViewHostProps = Omit<
 > & {
   activeView: string;
   /** Reiter der Team-Seite: Kader, Depth Chart (neu 28.11.), Verträge, Transfers; „portraits“ ist der alte Name von Kader. */
-  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "liga";
+  selectedTeamDetailTab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga";
   /** Team des Betrachters (`activeManagerTeamId`) — bestimmt den Scouting-Nebel der Team-Seite. */
   viewerTeamId?: string | null;
-  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "liga") => void;
+  setSelectedTeamDetailTab?: (tab: "roster" | "depth" | "contracts" | "portraits" | "transfer" | "profile" | "kapitaen" | "liga") => void;
   /** Ein Team aus der Liga-Uebersicht oeffnen: setzt das gewaehlte Team und den Reiter Kader. */
   onSelectTeam?: (teamId: string) => void;
   /** Sprung in Finanzen, Sponsor oder Marketing (Profil und Vertraege). */
@@ -114,7 +114,7 @@ type FoundationTeamsViewHostProps = Omit<
   /** Aktueller Saison-Kapitän des gewählten Teams (playerId) — für die Kader-Kapitänswahl. */
   selectedTeamCaptainPlayerId?: string | null;
   /** Ernennt einen Spieler zum Saison-Kapitän (nur eigenes, steuerbares Team). */
-  assignTeamCaptainForSelectedTeam?: (playerId: string) => void | Promise<void>;
+  assignTeamCaptainForSelectedTeam?: (playerId: string, rolle?: "kapitaen" | "vize") => void | Promise<void>;
   assignTeamCaptainBusy?: boolean;
   /**
    * Wer gerade spielt — Schluessel der Merkliste (Lesezeichen auf Teams und Spielern).

@@ -14,6 +14,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { BcHero, BcReiter, BcIcon } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { apronKonjunkturKurzhinweis } from "@/lib/finance/apron-konjunktur-hinweis";
+import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -317,6 +318,23 @@ const ART_TEXT: Record<string, string> = {
   vorstandsziele: "Vorstandsziele",
   notfall_kasse: "Notfall-Kasse",
   kaderaufbau: "Kaderaufbau aus dem Startbudget",
+  startkasse: "Startkasse",
+  dauerkarten: "Dauerkarten",
+  tickets_spieltag: "Ticket-Einnahmen",
+  arena_ausbau: "Arena-Ausbau",
+  medaillen: "Medaillen",
+  farb_meister: "Farb-Meister",
+  vorstand_praemien: "Vorstands-Prämien",
+  kredit_aufnahme: "Kreditaufnahme",
+  kredit_vergabe: "Kredit vergeben",
+  kredit_rate_saisonende: "Kreditrate (Saisonende)",
+  kredit_abloesung: "Kreditablösung",
+  gebaeude_bau: "Gebäudebau",
+  gebaeude_rueckbau: "Gebäude-Rückbau (Erstattung)",
+  gebaeude_wartung: "Gebäude-Wartung",
+  gebaeude_unterhalt_saisonende: "Gebäude-Unterhalt (Saisonende)",
+  gebaeude_einnahme_saisonende: "Gebäude-Einnahme (Saisonende)",
+  sponsor_ereignis: "Sponsor-Ereignis",
 };
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
@@ -1247,7 +1265,7 @@ function KontextQuelle({ m, gew }: { m: FinanzSeiteModell; gew: number }) {
           <div className="fin-rek" key={i}>
             <span>
               <b>{z.text}</b>
-              <small>{ART_TEXT[z.art] ?? z.art} · aus {z.quelle}</small>
+              <small>{ART_TEXT[z.art] ?? z.art} · aus {ledgerText(z.quelle)}</small>
             </span>
             <strong className="bc-t"><Delta wert={z.betrag} suffix="C" schwelle={0.005} /></strong>
           </div>

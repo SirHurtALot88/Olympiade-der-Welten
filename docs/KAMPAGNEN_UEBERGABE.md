@@ -3,6 +3,9 @@
 Für den Agenten, der künftig Kampagnen, Szenarien, Karten und Audio-Cues für Chris' Tabletop-Runden baut.
 Stand 13.10.2026. Sprache mit Chris: Deutsch.
 
+> **Neuer Einstieg:** `docs/design/moosgrab-uebergabe.md` (Stand 13.12.2026). Diese Datei ist der Stand vom 13.10.;
+> Regelwerk, Audio-Regeln und der Weg von der Mini zur Karte gelten weiter, der Kampagnenstand (Map 3–5) ist überholt.
+
 ## Worum es geht
 
 Chris spielt mit Freunden (Franky, Ramona) OPR Age of Fantasy Quest mit selbst bemalten Minis. Dazu gibt es:

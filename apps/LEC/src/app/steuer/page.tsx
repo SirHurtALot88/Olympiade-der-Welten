@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Erklaerung } from "@/components/shell/Erklaerung";
+import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { DeleteVoucher, FiledButton, SteuerartSchalter, TopfUmschalter, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -17,6 +19,8 @@ import { STICHTAG_GRUND, vatModeLabel } from "@/lib/tax/lots";
 import { loadZugaenge } from "@/lib/tax/lotsSync";
 import { loadEbayVatStand } from "@/lib/tax/ebayVat";
 import { annahmeHinweis, BELEGQUOTE, ersparnisBeiZiel, euroProPunkt } from "@/lib/tax/belegquote";
+import { loadAufzeichnung } from "@/lib/tax/aufzeichnungLoad";
+import { loadAbschluesse, monatName } from "@/lib/tax/monatsabschluss";
 
 export const dynamic = "force-dynamic";
 
@@ -30,23 +34,33 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const today = dayKey(now.toISOString());
   const id = parseQuarter(typeof sp.q === "string" ? sp.q : null) ?? currentQuarter(now);
   const { from, to } = quarterRange(id);
+  const m = neueMessung("steuer");
+  // Alles, was nicht voneinander abhängt, lädt gleichzeitig (Chris 12.12.2026: schnelleres Laden); die Zeiten stehen klein unten auf der Seite.
+  const stichtagP = m.mess("Töpfe", loadStichtagStand(prisma).then(async (stand) => ({ stand, plan: stand ? null : await loadStichtagPlan(prisma) })));
+  const zweiteP = Promise.all([
+    m.mess("Kontrollliste", loadKontrollliste(prisma, now)),
+    m.mess("USt-Automatik", vatModeAuto(prisma)),
+    m.mess("Zugänge", loadZugaenge(prisma)),
+    m.mess("eBay-USt", loadEbayVatStand(prisma)),
+    m.mess("§ 25a-Aufzeichnung", loadAufzeichnung(prisma, id)),
+    m.mess("Monatsabschluss", loadAbschluesse(prisma, today)),
+  ]);
   const [t, filed, vouchers, euYear, euPrev, quote, zp, wechsel] = await Promise.all([
-    loadQuarterTax(prisma, id, today),
+    m.mess("Quartal", loadQuarterTax(prisma, id, today)),
     loadFiled(prisma),
     prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
-    euYearGross(prisma, id.year),
+    m.mess("EU-Schwelle", euYearGross(prisma, id.year)),
     euYearGross(prisma, id.year - 1),
-    loadBelegquote(prisma, id.year),
+    m.mess("Belegquote", loadBelegquote(prisma, id.year)),
     // Zahlplan: dieselbe Funktion wie im Morgenbericht (echte Zahllast für vorbei, Hochrechnung fürs laufende Quartal, sonst Forecast).
-    loadZahlplan(prisma, now, { heute: today }),
+    m.mess("Zahlplan", loadZahlplan(prisma, now, { heute: today })),
     id.year === 2026 || (id.year === 2027 && id.q === 1) ? loadJahreswechselHinweis(prisma) : Promise.resolve(null),
   ]);
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
-  const stichtagStand = await loadStichtagStand(prisma);
-  const stichtag = stichtagStand ? null : await loadStichtagPlan(prisma);
-  const [kontrolle, autoVat, zugaenge, ebayVat] = await Promise.all([loadKontrollliste(prisma, now), vatModeAuto(prisma), loadZugaenge(prisma), loadEbayVatStand(prisma)]);
-  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf, ausdrücklich 19 %", hand: "von Hand" };
+  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse]] = await Promise.all([stichtagP, zweiteP]);
+  const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
+  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
   const quoteHint = annahmeHinweis(quote.rows);
@@ -57,10 +71,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monthU = monatsMuster(rowsOfYear, id);
   // Schattenrechnung Differenzbesteuerung (nur Anzeige): Wareneinkauf aus dem Forecast ersetzt Monate ohne EÜR-Eintrag.
   const forecastWare = rowsOfYear ? rowsOfYear.map((r) => r.WE) : [];
-  const diff = await loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
+  const diff = await m.mess("Differenzbesteuerung", loadDifferenzJahr(prisma, id.year, forecastWare, (qt) => {
     const mu = monatsMuster(rowsOfYear, qt.id);
     return hochrechnungFuer(qt, today, mu)?.factor ?? 1;
-  }, today);
+  }, today));
   const eu = euSchwelle(euYear, euPrev, id.year);
   const filings = quarterFilings(id, regel);
   const due = filings[filings.length - 1].due;
@@ -72,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <AppShell title="Steuer" subtitle="Umsatzsteuer je Quartal: was sich ansammelt, welche Vorsteuer zurückkommt, was ans Finanzamt geht">
-      <div className="bst tax">
+      <div className="bst tax steuer">
         <TaxDueBanner />
         <nav className="tax-nav" aria-label="Quartal wählen">
           <Link className="bst-btn" href={`/steuer?q=${quarterKey(prevQuarter(id))}`}>‹</Link>
@@ -131,7 +145,51 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div><span>Frist</span> {filings.map((f) => `${f.label} bis ${dmy(f.due)}`).join(" · ")}{regel.dfv ? " (mit Dauerfristverlängerung)" : " (ohne Dauerfristverlängerung)"}</div>
           </div>
           <UstRegelForm modus={regel.modus} dfv={regel.dfv} />
-          <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+          <Erklaerung>Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</Erklaerung>
+        </section>
+
+        <section className="bst-card" id="abschluss">
+          <h3>Monatsabschluss</h3>
+          {abschluesse.length === 0 ? (
+            <p className="bst-sub">Der erste Abschluss ist für Dezember 2026 vorgesehen, am 1. bis 5. Januar 2027. Ab dann steht er auch auf „Heute“, bis alles abgehakt ist.</p>
+          ) : (
+            abschluesse.slice(0, 3).map((a, i) => (
+              <details key={a.month} open={i === 0 && !a.zu} style={{ marginTop: i ? 6 : 0 }}>
+                <summary style={{ cursor: "pointer" }}>
+                  <b>{monatName(a.month)}</b> · {a.zu ? <span className="bst-pill good">zu</span> : <span className={`bst-pill ${today > a.bis ? "crit" : "warn"}`}>{a.offen} von {a.punkte.length} offen · bis {dmy(a.bis)}</span>}
+                </summary>
+                <ul className="tax-check">
+                  {a.punkte.map((p) => (
+                    <li key={p.key}>
+                      {p.auto ? <input type="checkbox" checked={p.erledigt} disabled aria-label="prüft LEC" /> : <AbschlussHaken month={a.month} punkt={p.key} erledigt={p.erledigt} />}
+                      <span><b>{p.label}</b>{p.auto && !p.erledigt ? <> · {p.offen} offen, <a href="#zugaenge">unten bestätigen</a></> : null}{p.am ? <> · abgehakt am {dmy(p.am)}</> : null}<br /><small className="bst-sub">{p.hilfe}</small></span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))
+          )}
+          <Erklaerung>Ein Monat ist erst zu, wenn alles abgehakt ist. Die Wareneingänge prüft LEC selbst. Die Rücklage überweist du auf dein eigenes Konto; den Betrag nennt der Morgenbericht am Monatsersten.</Erklaerung>
+        </section>
+
+        <section className="bst-card" id="zugaenge">
+          <h3>Wareneingang: Topf je Einkauf{offeneZugaenge > 0 ? <> · <span className="bst-pill warn">{offeneZugaenge} offen</span></> : null}</h3>
+          {zugaenge.length === 0 ? (
+            <p className="bst-sub">Ab 01.01.2027 wird jeder Einkauf und jeder neue Artikel ein Zugang mit Topf. Hier bestätigst du je Zugang: Rechnung mit ausgewiesener Umsatzsteuer (19 %) oder ohne (§ 25a). Bis dahin steht er als offen auf „Heute“.</p>
+          ) : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Artikel</th><th>Datum</th><th>Herkunft</th><th className="num">Stück</th><th className="num">davon übrig</th><th>Topf</th><th>Rechnung mit USt?</th></tr></thead>
+              <tbody>
+                {zugaenge.map((z) => (
+                  <tr key={z.id}>
+                    <td>{z.name}</td><td>{dmy(dayKey(z.am))}</td><td>{HERKUNFT[z.herkunft] ?? z.herkunft}</td><td className="num">{z.menge}</td><td className="num">{z.rest}</td><td>{z.topf === "19" ? "19 %" : "§ 25a"}{z.bestaetigt ? "" : " (Vorschlag)"}</td>
+                    <td><TopfBestaetigen lotId={z.id} topf={z.topf} bestaetigt={!!z.bestaetigt} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          <Erklaerung>Vorschlag, bis du bestätigst: neuer Artikel ohne EK 19 % (Display-Ware), neuer Artikel mit EK § 25a, Nachkauf § 25a, Haken „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -142,7 +200,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <tbody>{plan.map((p) => <tr key={p.key}><td>{p.label}</td><td>{dmy(p.due)}</td><td className="num">{eur(p.betrag)}</td><td className="bst-sub">{p.quelle === "ist" ? "echte Zahllast" : p.quelle === "hochrechnung" ? "Hochrechnung" : "Forecast-Schätzung"}</td></tr>)}</tbody>
             </table></div>
           )}
-          <p className="bst-foot">Zeiträume, die vorbei sind, zeigen die echte Zahllast aus Bestellungen und Belegen (dieselbe Zahl wie im Morgenbericht), das laufende Quartal die Hochrechnung, spätere die Schätzung des Forecasts, jeweils im Fälligkeitsmonat. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung oben bei der Rücklage).</p>
+          <Erklaerung>Zeiträume, die vorbei sind, zeigen die echte Zahllast aus Bestellungen und Belegen (dieselbe Zahl wie im Morgenbericht), das laufende Quartal die Hochrechnung, spätere die Schätzung des Forecasts, jeweils im Fälligkeitsmonat. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung oben bei der Rücklage).</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -169,7 +227,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {t.vorsteuer.length === 0 ? <p className="bst-sub">Noch keine Vorsteuer in diesem Quartal.</p> : t.vorsteuer.map((v) => (
             <div key={v.kind} className="bst-kv"><span>{v.label}</span><b className="bst-num">{eur(v.amount)}</b></div>
           ))}
-          <p className="bst-foot">Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</p>
+          <Erklaerung>Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -248,23 +306,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           {ebayVat.fehler.length > 0 && <p className="bst-sub neg">Letzte Fehler am eBay-Angebot: {ebayVat.fehler.map((f) => `${f.itemId}: ${f.text}`).join(" · ")}</p>}
           <SteuerartSchalter auto={autoVat} ebayAuto={ebayVat.auto} />
-          {zugaenge.length > 0 && (
-            <details style={{ marginTop: 8 }}>
-              <summary style={{ cursor: "pointer" }}>Zugänge seit 01.01.2027 ({zugaenge.length}): Topf je Einkauf</summary>
-              <div className="tax-scroll"><table className="tax-table">
-                <thead><tr><th>Artikel</th><th>Datum</th><th>Herkunft</th><th className="num">Stück</th><th className="num">davon übrig</th><th>Topf</th><th /></tr></thead>
-                <tbody>
-                  {zugaenge.map((z) => (
-                    <tr key={z.id}>
-                      <td>{z.name}</td><td>{dmy(dayKey(z.am))}</td><td>{HERKUNFT[z.herkunft] ?? z.herkunft}</td><td className="num">{z.menge}</td><td className="num">{z.rest}</td><td>{z.topf === "19" ? "19 %" : "§ 25a"}</td>
-                      <td>{z.herkunft === "neu" ? null : <TopfUmschalter lotId={z.id} topf={z.topf} />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-            </details>
+          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
+        </section>
+
+        <section className="bst-card" id="aufzeichnung">
+          <h3>§ 25a-Aufzeichnung {quarterLabel(id)}: Dateien für Prüfer und Lexoffice</h3>
+          {aufz.bestellungen === 0 ? (
+            <p className="bst-sub">{id.year < 2027 ? "Die Aufzeichnung beginnt mit den Verkäufen ab 01.01.2027." : "In diesem Quartal ist noch keine Bestellung den Töpfen zugeteilt."}</p>
+          ) : (
+            <>
+              <div className="bst-kv"><span>Bestellungen (Steuertag = Versanddatum)</span><b className="bst-num">{aufz.bestellungen}</b></div>
+              <div className="bst-kv"><span>Differenzbesteuerung § 25a: Verkauf · Einkauf · Gesamtdifferenz</span><b className="bst-num">{eur(aufz.summe.differenz.vk)} · {eur(aufz.summe.differenz.ek)} · <span className={aufz.summe.differenz.gesamtdifferenz < 0 ? "neg" : undefined}>{eur(aufz.summe.differenz.gesamtdifferenz)}</span></b></div>
+              <div className="bst-kv"><span>Differenzbesteuerung: Bemessungsgrundlage netto · Steuer</span><b className="bst-num">{eur(aufz.summe.differenz.bemessung)} · {eur(aufz.summe.differenz.steuer)}</b></div>
+              <div className="bst-kv"><span>Regelbesteuerung 19 % (auch gemischte Bestellungen): Verkauf · Steuer</span><b className="bst-num">{eur(aufz.summe.regel.vk)} · {eur(aufz.summe.regel.steuer)}</b></div>
+              {aufz.summe.ohneEk > 0 && <p className="bst-sub neg">{aufz.summe.ohneEk} Zeilen ohne Einkaufspreis: in der Datei als 0 gerechnet (eher zu viel Steuer). EK im Artikel nachtragen, dann stimmen künftige Lose.</p>}
+            </>
           )}
-          <p className="bst-foot">Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</p>
+          <div className="tax-dl">
+            <a className="bst-btn pri" href={`/api/tax/export?art=verkaeufe&q=${quarterKey(id)}`} download>Verkäufe {quarterLabel(id)} (CSV)</a>
+            <a className="bst-btn" href={`/api/tax/export?art=zugaenge&q=${quarterKey(id)}`} download>Wareneingänge {quarterLabel(id)} (CSV)</a>
+            <a className="bst-btn" href="/api/tax/export?art=stichtag" download>Stichtagsliste 31.12.2026{stichtagStand ? "" : " (Vorschau)"} (CSV)</a>
+          </div>
+          <Erklaerung>Je Verkauf: Steuertag, Bestellung, Artikel, Topf, Besteuerung, Einkaufs- und Verkaufspreis, Differenz, Bemessungsgrundlage und Steuer (§ 25a Abs. 6 UStG). Nur Bestellungen, die ganz aus §-25a-Stücken bestehen, laufen mit Differenzbesteuerung; gemischte ganz mit 19 %. Die Steuer der Differenzbesteuerung entsteht aus der Gesamtdifferenz des Zeitraums, ein negativer Rest wird 0. Versand steht als eigene Zeile (EK 0, Steuer in beiden Lesarten gleich). Die Stichtagsliste wird beim Festschreiben am 01.01.2027 eingefroren. Keine Steuerberatung.</Erklaerung>
         </section>
 
         <section className="bst-card" id="stichtag">
@@ -279,9 +342,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <>
               <p className="bst-sub">Vorschau mit dem heutigen Bestand. Festgeschrieben wird am 01.01.2027 um 0 Uhr mit dem Bestand von dann.</p>
               <div className="bst-kv"><span>Topf 19 %</span><b className="bst-num">{stichtag.summe["19"].artikel} Artikel · {stichtag.summe["19"].stueck} Stück · EK {eur(stichtag.summe["19"].ekWert)}</b></div>
-              <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12.</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
-              <div className="bst-kv"><span>davon von privat gekauft, vorgemerkt (Schalter im Artikel)</span><b className="bst-num">{stichtag.gruende.privat ?? 0} Artikel</b></div>
-              <div className="bst-kv"><span>Topf § 25a (schon verkauft: Nachkauf von privat)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
+              <div className="bst-kv"><span>davon nie verkauft (Display) · neu eingestellt ab 12.12. ohne EK</span><b className="bst-num">{stichtag.gruende.display} · {stichtag.gruende.neu} Artikel</b></div>
+              <div className="bst-kv"><span>davon von Hand mit USt-Rechnung (Haken im Artikel abgewählt)</span><b className="bst-num">{stichtag.gruende.ust ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>Topf § 25a: davon neu eingestellt mit EK (privat gekauft) · von Hand vorgemerkt</span><b className="bst-num">{stichtag.gruende.neu_ek ?? 0} · {stichtag.gruende.privat ?? 0} Artikel</b></div>
+              <div className="bst-kv"><span>Topf § 25a (schon verkauft, neu mit EK oder von Hand)</span><b className="bst-num">{stichtag.summe["25a"].artikel} Artikel · {stichtag.summe["25a"].stueck} Stück · EK {eur(stichtag.summe["25a"].ekWert)}</b></div>
               <div className="bst-kv"><span>Ersparnis durch § 25a (16 % des EK im Topf § 25a)</span><b className="bst-num">{eur(Math.round(stichtag.summe["25a"].ekWert * (19 / 119) * 100) / 100)}</b></div>
               <details style={{ marginTop: 8 }}>
                 <summary style={{ cursor: "pointer" }}>Artikel im Topf 19 % ({stichtag.summe["19"].artikel})</summary>
@@ -296,9 +360,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </details>
             </>
           ) : null}
-          <p className="bst-foot">
-            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Ein Artikel mit dem Schalter „privat gekauft“ im Drawer geht immer in § 25a. Ab 01.01.2027: neu eingestellte Artikel 19 %, Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
-          </p>
+          <Erklaerung>
+            Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 ohne EK neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Neu eingestellt mit EK heißt privat gekauft und geht in § 25a (Chris, 13.12.2026). Der Haken „privat gekauft“ im Artikel zeigt den Topf; abgehakt oder angehakt gegen die Regel gilt von Hand. Ab 01.01.2027: neu eingestellte Artikel ohne EK 19 %, mit EK § 25a (Vorschlag, jeder Zugang wird bestätigt), Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
+          </Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -326,11 +390,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
-          <p className="bst-foot">
+          <Erklaerung>
             Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Ab 2027 gilt die Differenzbesteuerung mit zwei Töpfen (Entscheidung 08.12.2026); die echte Rechnung aus den Töpfen ersetzt diese Schätzung.
             Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Gesamtdifferenz besteuert; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten der Wareneinkauf des Forecasts und die Belegquote-Annahme der App.
             Die Quartalszeilen sind je Quartal gerechnet (negative Differenz = 0); die Summe verrechnet die Quartale im Jahr, so wie § 25a Abs. 4 UStG die Gesamtdifferenz für das Kalenderjahr ermittelt{diff.jahresVerrechnung !== 0 ? <> (Verrechnung in der Summe: {eur(diff.jahresVerrechnung)})</> : null}. Mit dem Steuerberater bestätigen. Keine Steuerberatung. Laut Finanzamt (26.11.2026) fallen Yu-Gi-Oh-Karten, die ohne ausgewiesene Umsatzsteuer eingekauft wurden, grundsätzlich unter § 25a.
-          </p>
+          </Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -339,11 +403,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="bst-kv"><span>EU-Privatkunden {id.year - 1}, netto (die Schwelle gilt für das Vorjahr und das laufende Jahr)</span><b className={`bst-num${eu.vorjahrUeber ? " neg" : ""}`}>{eur(eu.nettoVorjahr)}</b></div>
           <div className="bst-kv"><span>EU in diesem Quartal</span><b className="bst-num">{t.eu.orders} · {eur(t.eu.gross)}</b></div>
           <div className="bst-kv"><span>Außerhalb der EU (z. B. Schweiz) in diesem Quartal</span><b className="bst-num">{t.drittland.orders} · {eur(t.drittland.gross)}</b></div>
-          <p className="bst-foot">
+          <Erklaerung>
             Unter der Schwelle von 10.000 € netto im Vorjahr und im laufenden Jahr gilt für EU-Privatkunden die deutsche Umsatzsteuer, darüber die des Ziellands (OSS). Lieferungen außerhalb der EU sind nur mit Ausfuhrnachweis steuerfrei; LEC rechnet sie sicherheitshalber mit 19 %. Beides mit dem Steuerberater klären.
-          </p>
+          </Erklaerung>
         </section>
       </div>
+      <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>
     </AppShell>
   );
 }

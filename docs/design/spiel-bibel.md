@@ -1,6 +1,6 @@
 # Spiel-Bibel: Olympiade der Welten
 
-Stand 12.12., **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren noch in Arbeit). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
+Stand 12.12., **von Chris am 12.12. durchgesehen** (Kern bestätigt; Kommentatoren-Stimmen seit 12.12. fest). Verdichtet aus `docs/design/spiel-bibel-interview.md`, das Chris' Antworten wörtlich enthält; im Zweifel gilt das Interview. Pflichtlektüre für jeden Konzept-, Design- und Disziplin-Auftrag. Bugfixes und kleine Teilaufträge brauchen sie nicht.
 
 ## Kern
 
@@ -150,7 +150,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
   - In einer Konferenzschaltung sieht man andere Partien zur gleichen Spielminute.
   - Danach kann man in jede Begegnung hineinspringen.
 
-## Kommentatoren (Stand 12.12., Stimmen noch in Arbeit)
+## Kommentatoren (Stand 12.12., Stimmen fest)
 
 - **In der Kabine, für alle 20 Disziplinen: Gorrak Schädelspalter + Vex Nightshade**, ein Mann und eine Frau (Ramonas Idee).
   - Gorrak: verbitterter, aggressiver Ork-Altveteran, der immer seine alten Geschichten erzählt („'87 …“).
@@ -180,5 +180,5 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 
 ## Offen (Chris)
 
-- Endgültige Stimmen für Vex (britisch oder deutsch) und die Zuteilung der Hallensprecher je Disziplin.
+- Zuteilung der Hallensprecher (Silas bzw. Radio-DJ) je Disziplin. Die Stimmen sind seit 12.12. fest (siehe Kommentatoren); der Radio-DJ hat die Stimme „Classic Radio DJ“ (`b6cd2532…`) und das Aussehen des Satyr-Crooners.
 - Konzept für die KI-Schwierigkeitsgrade.

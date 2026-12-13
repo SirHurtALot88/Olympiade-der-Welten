@@ -3,6 +3,8 @@ import { dayKey } from "../orders/days";
 import { loadPriceMoves } from "../market/priceAlert";
 import { quarterOfDay } from "../tax/quarter";
 import { loadSteuerartStand } from "../tax/orderTax";
+import { loadOffeneZugaenge } from "../tax/lotsSync";
+import { loadAbschluesse, monatName } from "../tax/monatsabschluss";
 import { taxReminders, FRIST_VORLAUF_TAGE, type TaxReminder } from "../tax/reminders";
 import type { ZahlplanEintrag } from "../tax/zahlung";
 import { loadZahlplan } from "../tax/zahlplan";
@@ -102,7 +104,7 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   ]);
   // Versand: alle Tage seit dem letzten Lauf (nichts geht verloren, wenn ein Bericht ausfiel); Ansicht: nur heute.
   const days = opts.useState ? catchUpDays(state.lastRunDay, today) : [today];
-  const [articles, tax, reportAt, tests, priceMoves, autoAds, adsWoche, einkauf, steuerart] = await Promise.all([
+  const [articles, tax, reportAt, tests, priceMoves, autoAds, adsWoche, einkauf, steuerart, zugaenge, abschluss] = await Promise.all([
     safe("Renner", fehler, () => loadRennerArticles(prisma, now), [] as RennerArticle[]),
     safe("Steuer", fehler, () => loadTaxReminders(prisma, days, now), [] as TaxReminder[]),
     safe("Kampagnenbericht", fehler, () => prisma.article.aggregate({ _max: { trafficAt: true } }).then((r) => r._max.trafficAt), null),
@@ -131,12 +133,14 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
       return { stand, ids: r.jetzt.map((z) => z.id) };
     }, null as { stand: EinkaufStand | null; ids: string[] } | null),
     safe("Steuerart", fehler, () => loadSteuerartStand(prisma), null),
+    safe("Wareneingang", fehler, () => loadOffeneZugaenge(prisma), null),
+    safe("Monatsabschluss", fehler, async () => (await loadAbschluesse(prisma, today)).filter((a) => !a.zu).map((a) => ({ month: a.month, label: monatName(a.month), offen: a.offen, gesamt: a.punkte.length, bis: a.bis })), []),
   ]);
   const use: MorningState = opts.useState ? state : { ...EMPTY_STATE, rennerShown: {}, lastRunDay: state.lastRunDay, offen: state.offen };
   return {
     today,
     state,
-    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart },
+    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart, zugaenge, abschluss },
   };
 }
 

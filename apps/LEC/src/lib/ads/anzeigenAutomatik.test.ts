@@ -117,25 +117,25 @@ describe("Läufe", () => {
     expect(await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: new Date("2026-12-14T15:00:00Z") })).toBeNull();
     expect(f.aufrufe.length).toBe(n);
   });
-  it("Folge-Runde setzt nur die geänderten Artikel der Runde", async () => {
-    const [a, b] = await artikel(3);
+  it("Folge-Runde gleicht ALLE Angebote ab: geänderter Satz gesetzt, unveränderte bleiben (Review 12.12.2026)", async () => {
+    const [a] = await artikel(3);
     const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: new Map([["901", 9], ["902", 9]]) }]);
     await db.prisma.appSetting.create({ data: { key: "ebay.anzeigenSetzen.state", value: JSON.stringify(an) } });
     await db.prisma.adRate.create({ data: { articleId: a.id, rate: 7, source: "regel", batch: "runde-2026-12-14" } });
-    void b;
     const r = await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: MO_10 });
-    expect(r?.eintraege.map((e) => [e.listingId, e.status])).toEqual([["901", "aktualisiert"]]);
+    // 903 hat keinen Bestand und ist kein Ziel.
+    expect(r?.eintraege.map((e) => [e.listingId, e.status])).toEqual([["901", "aktualisiert"], ["902", "unveraendert"]]);
     expect(f.kampagnen[0].ads.get("901")).toBe(7);
     expect(f.kampagnen[0].ads.get("902")).toBe(9);
   });
-  it("nachts: neue Angebote mit Startsatz 9 %, vorhandene bleiben", async () => {
+  it("nachts: neue Angebote mit Startsatz 9 %, Abweichungen werden auf den LEC-Satz gebracht", async () => {
     await artikel(3);
     const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: new Map([["901", 5]]) }]);
     await db.prisma.appSetting.create({ data: { key: "ebay.anzeigenSetzen.state", value: JSON.stringify(an) } });
     const r = await runAnzeigenAutomatikIfDue(db.prisma, { fetchFn: f.fetchFn, now: DI_NACHT });
-    expect(r?.eintraege.map((e) => e.listingId)).toEqual(["902"]);
+    expect(r?.eintraege.map((e) => [e.listingId, e.status])).toEqual([["901", "aktualisiert"], ["902", "gesetzt"]]);
     expect(f.kampagnen[0].ads.get("902")).toBe(9);
-    expect(f.kampagnen[0].ads.get("901")).toBe(5);
+    expect(f.kampagnen[0].ads.get("901")).toBe(9);
     expect(uebernehme).not.toHaveBeenCalled();
   });
   it("Fehler bleibt im Zustand, der Takt wirft nicht", async () => {
