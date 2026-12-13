@@ -34,6 +34,8 @@ export type KontoauszugArt =
   | "gebaeude_einnahme_spieltag"
   | "gebaeude_unterhalt_spieltag"
   | "marketing_spieltag"
+  /** Scouting-Aufträge (13.12.): Gebühr je Spieltag für jeden bezahlten Auftrag (der erste ist gratis). */
+  | "scouting_auftrag_spieltag"
   | "tickets_spieltag"
   | "dauerkarten"
   | "arena_ausbau"
@@ -195,6 +197,16 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     add(b.teamId, { ...basis, art: "kredit_zins_spieltag", text: `Kreditzins Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditZins ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_tilgung_spieltag", text: `Kredittilgung Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditTilgung ?? 0 });
     add(b.teamId, { ...basis, art: "kredit_eingang_spieltag", text: `Kreditrückfluss Spieltag ${b.matchdayIndex}/${b.matchdayCount}`, betrag: b.kreditEingang ?? 0 });
+  }
+
+  // 2b2) SCOUTING-AUFTRÄGE (13.12.): Gebühr je Spieltag für jeden bezahlten Auftrag, eine Zeile je Team und Spieltag (Ledger `scoutAuftraegeByTeamId`).
+  for (const [teamId, stand] of Object.entries(gameState.seasonState.scoutAuftraegeByTeamId ?? {})) {
+    for (const g of stand.gebuehren ?? []) {
+      add(teamId, {
+        seasonId: g.seasonId, matchdayId: g.schluessel.split(":").slice(1).join(":") || null, phase: "saison", art: "scouting_auftrag_spieltag",
+        quelle: "scoutAuftraegeByTeamId", text: `Scouting-Aufträge (${g.auftraege} bezahlt)`, betrag: -g.betrag, zeit: g.zeit,
+      });
+    }
   }
 
   // 2c) ARENA (22.11.): Dauerkarten, die der Manager vor Spieltag 1 gewaehlt hat (sofort gutgeschrieben), und Ausbau-Schritte (aus dem Investitionstopf).
