@@ -4306,10 +4306,10 @@
   const BLICK_4_AUS_SEKTOR=[3,2,1,0];               // k bei vier Sektoren: O, S, W, N -> blickAus-Schluessel
   const BLICK_8_AUF_4=[3,3,2,1,1,1,0,3];            // k bei acht Sektoren -> blickAus-Schluessel (Rueckfall)
   const blickMerk=new WeakMap();                    // Laeufer -> {k, n} (nur Anzeige)
-  function blickSektor(w,kVorher,n){
+  function blickSektor(w,kVorher,n,hys){
     const breite=2*Math.PI/n;
     const norm=(a)=>{ a%=2*Math.PI; if(a>Math.PI)a-=2*Math.PI; if(a<-Math.PI)a+=2*Math.PI; return a; };
-    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+BLICK_HYSTERESE)return kVorher;
+    if(kVorher!=null&&Math.abs(norm(w-kVorher*breite))<=breite/2+(hys==null?BLICK_HYSTERESE:hys))return kVorher;
     return ((Math.round(w/breite)%n)+n)%n;
   }
   // traeger: das Objekt, an dem die Hysterese haengt (der Laeufer); tx/ty: Bewegungsrichtung auf dem
@@ -4323,6 +4323,25 @@
     const k=blickSektor(Math.atan2(ty,tx),m?m.k:null,n);
     if(traeger&&(!m||m.k!==k)){ try{ blickMerk.set(traeger,{k,n}); }catch(e){} }
     return n===8?BLICK_8_AUF_4[k]:BLICK_4_AUS_SEKTOR[k];
+  }
+
+  // ACHT RICHTUNGEN FUER FIGUREN MIT DIAGONAL-STREIFEN (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach
+  // rechts ... wir haben Nord, Sued, Ost, West und sogar schraeg"). Eigener Weg NEBEN blickAusWinkel(), damit kein anderer
+  // Aufrufer (Takeshi, Staffel, TDM) sich aendert: gerechnet wird in acht Sektoren (k 0 = Osten, im Uhrzeigersinn auf dem Bildschirm:
+  // 1 SO, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NO), mit eigener Hysterese in einer eigenen WeakMap NEBEN dem Laeufer (nur Anzeige, kein
+  // Feld am Objekt, kein Zufall). Ergebnis {k, r4}: r4 ist der blickAus()-Schluessel der naechsten der VIER Grundrichtungen
+  // (BLICK_8_AUF_4, der Rueckfall fuer jede Figur OHNE Diagonal-Streifen), k geht als `vizBlick8` ins Zeichen-Argument, wo
+  // zeichnePixelFigur() die Diagonale waehlt, falls die Figur sie hat.
+  const BLICK8_HYSTERESE=0.17;                      // rad (~10 Grad) ueber die Sektorgrenze hinaus
+  const blickMerk8=new WeakMap();                   // Laeufer -> k (nur Anzeige)
+  function blickAusWinkel8(traeger,tx,ty){
+    let k=traeger?blickMerk8.get(traeger):undefined;
+    if(Math.abs(tx)+Math.abs(ty)>1e-9&&isFinite(tx)&&isFinite(ty)){
+      k=blickSektor(Math.atan2(ty,tx),k==null?null:k,8,BLICK8_HYSTERESE);
+      if(traeger){ try{ blickMerk8.set(traeger,k); }catch(e){} }
+    }
+    if(k==null)k=0;
+    return {k,r4:BLICK_8_AUF_4[k]};
   }
 
   // VOLLBILD-CHARAKTERE (24.08.): manche neuen Monster-Blaetter (Golem/Kraken/Werwolf) sind
@@ -4958,6 +4977,12 @@
     // Nachgenerierung durch ist), bleibt die bisherige Naeherung: der Ost-Streifen, gespiegelt
     // je nach Lauf-/Blickrichtung links/rechts (`wunsch` unten faellt dann auf "east" zurueck).
     const spiegel=(r0===1)||(r0===0&&(u.vx||0)<0);
+    // ACHT RICHTUNGEN (Chris, 13.12.): `u.vizBlick8` (Sektor 0..7, 0 = Osten, im Uhrzeigersinn: 1 SO, 3 SW, 5 NW, 7 NO) setzt nur ein Zeichen-
+    // Stellvertreter (blickAusWinkel8, 10-01). Hat DIESE Figur fuer die gewuenschte Diagonale einen Streifen (bisher 24 Figuren:
+    // south-east/north-east, West ist Ost gespiegelt), wird er genommen; sonst bleibt es bei r0, der naechsten der vier Grundrichtungen.
+    const k8=(u.vizBlick8!=null&&u.vizBlick8>=0&&u.vizBlick8<8)?u.vizBlick8:-1;
+    const diagName=(k8===1||k8===3)?"south-east":(k8===5||k8===7)?"north-east":null;
+    const diagSpiegel=(k8===3||k8===5);
     const zeichneBild=(e,f,dx,dy,winkel,spiegeln)=>{
       const m=e.mass;
       ctx.save();
@@ -4973,7 +4998,8 @@
       const def=fig.a[art];
       if(def){
         const wunsch=(r0===2)?"south":(r0===0)?"north":"east";
-        const d=def[wunsch]?wunsch:(def.east?"east":"south");
+        const dd=(diagName&&def[diagName])?diagName:null;
+        const d=dd||(def[wunsch]?wunsch:(def.east?"east":"south"));
         const [stamm,n]=def[d];
         const e=z.bilder.get(stamm+"-"+d+".png");
         // Lauf-Streifen mit kaputten Bildern (PIXEL_LAUF_BEREICH): nur der saubere Bereich, sonst Grundpose.
@@ -4997,7 +5023,7 @@
           }
           if(!isFinite(f))f=n-1;
           // Gespiegelt wird nur der Ost-Streifen (fuer Westen); die Front nie.
-          zeichneBild(e,f,0,0,0,spiegel&&d==="east");
+          zeichneBild(e,f,0,0,0,dd?diagSpiegel:(spiegel&&d==="east"));
           return;
         }
       }
@@ -5009,6 +5035,10 @@
     let pe=z.bilder.get(wunschPose+".png"), poseSpiegeln=false;
     if(!geladen(pe)&&wunschPose==="west"&&geladen(z.bilder.get("east.png"))){ pe=z.bilder.get("east.png"); poseSpiegeln=true; }
     if(!geladen(pe))pe=grund;
+    if(diagName){
+      const pd=z.bilder.get((k8===1?"south-east":k8===3?"south-west":k8===5?"north-west":"north-east")+".png");
+      if(geladen(pd)){ pe=pd; poseSpiegeln=false; }
+    }
     let dx=0,dy=0,winkel=0;
     if(art==="walk")dy=-Math.abs(Math.sin((t*7+u.id)*Math.PI/4.5))*1.6*G;
     else if(art==="angriff")dx=(vor||1)*Math.sin(Math.min(1,Math.max(0,1-u.lunge/0.2))*Math.PI)*4*G;
@@ -57188,6 +57218,33 @@
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
+  // LAUFRICHTUNG DER FIGUR (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach rechts"). Die Figur schaut dorthin, wohin
+  // sie auf dem BILDSCHIRM laeuft: Wegrichtung an ihrer Stelle (Fenster +-1,2 m um den Fortschritt, damit eine Kurve nicht zackt), durch
+  // dieselbe Raute-Umrechnung wie die Figur selbst, Hoehenstufen (Hang, Bruecke) eingerechnet. Wartende schauen in Startrichtung, Eingelaufene
+  // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
+  // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
+  function zfIsoBlick(u,platz){
+    const w=zfIsoWelt();
+    const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
+    const d=Math.min(0.5,1.2/Math.max(8,w.L));
+    const a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
+    const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
+    let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
+    if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    const r=blickAusWinkel8(u,dx,dy);
+    return {tx:dx,ty:dy,k:r.k,r4:r.r4};
+  }
+
+  // Pruefsonde Laufrichtung: je Laeufer Position des Fusses in Welt-Bildeinheiten (ohne Kamera), Sektor k (0 = O, im Uhrzeigersinn, 8 Sektoren), gezeigte Grundrichtung r4 (0 N, 1 W, 2 S, 3 O) und ob
+  // seine Figur Diagonal-Streifen hat (dann wird der Sektor selbst gezeigt, sonst r4). Aus zwei Aufrufen laesst sich die tatsaechliche Bewegung im Bild messen.
+  function zfIsoBlickProbe(){
+    return LAEUFER.map(u=>{
+      const platz=rennFertig.indexOf(u), b=zfIsoBlick(u,platz), f=zfIsoFuss(u,platz), p0=zfIsoZiel(f.gx,f.gy,f.h), z=(typeof pixelFigurLaden==="function")?pixelFigurLaden(u.n):null;
+      const w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+      return {id:u.id,n:u.n,st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),x:p0[0],y:p0[1],k:b.k,r4:b.r4,tx:b.tx,ty:b.ty,
+        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:!!(w&&w["south-east"]&&w["north-east"]),pixel:!!z};
+    });
+  }
 
   // ---- Welten als Daten und Asset-Tabelle (Z5) ----------------------------------------------------------------------------------------
   // WELTEN-NEUTRAL (PM 12.12., Chris: Dark-Fantasy-Sci-Fi; Strecken fuehren z. B. durch Hoelle, Himmel, Raumstation, Untoten-Sumpf):
@@ -67570,6 +67627,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
+    zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
@@ -69268,7 +69326,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       //   - Wand (Climbing): unveraendert (vy:-4 = Ruecken).
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
-      const bahnBlickR=ovalBew?ovalBew.r
+      // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
+      const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
+      const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
         :(!istWand()&&!istHyroxHalle()?3:undefined)));
@@ -69308,9 +69368,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // vx:0 statt der sonst ueberall geltenden 4, wenn u wartet -- AUSSER er ist der
         // Naechste in der Wechselzone und laut vizAnlauf schon am Anlaufen.
         // STAFFEL-OVAL (07.12.): Gang und Richtung aus staffelAnzeigeBewegung() (s. oben).
-        vx:ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
-        vy:ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
-        vizBlick:bahnBlickR,
+        vx:zfBlick?(u.stolper>0?0:zfBlick.tx*4):ovalBew?(ovalBew.laeuft?ovalBew.tx*4:0):(u.stolper>0?0:(tg?tg.tx*4:(wandBlick?0:((wartet&&!anlaufLaeuft)?0:4)))),
+        vy:zfBlick?(u.stolper>0?0:zfBlick.ty*4):ovalBew?(ovalBew.laeuft?ovalBew.ty*4:0):(tg?tg.ty*4:(wandBlick?-4:0)), side:u.seite,
+        vizBlick:bahnBlickR, vizBlick8:zfBlick?zfBlick.k:undefined,
         // SCHRITTPHASE AUS DEM EIGENEN TEMPO (Zeitfahren, Ziel 8, s. stepZeitfahren):
         // ausschliesslich stepZeitfahren schreibt u.vizSchritt, diese Zeichenfunktion
         // liest es nur. Fuer jede andere Bahn ist es undefined und zeichneSprite faellt

@@ -225,6 +225,33 @@
     return {x:p[0], y:p[1]-16};
   }
   const zfIsoFigur=()=>Math.max(0.55,zfIsoStufe()*0.0285);
+  // LAUFRICHTUNG DER FIGUR (Chris, 13.12.: "Charaktere laufen nach oben, das Modell bewegt sich nach rechts"). Die Figur schaut dorthin, wohin
+  // sie auf dem BILDSCHIRM laeuft: Wegrichtung an ihrer Stelle (Fenster +-1,2 m um den Fortschritt, damit eine Kurve nicht zackt), durch
+  // dieselbe Raute-Umrechnung wie die Figur selbst, Hoehenstufen (Hang, Bruecke) eingerechnet. Wartende schauen in Startrichtung, Eingelaufene
+  // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
+  // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
+  function zfIsoBlick(u,platz){
+    const w=zfIsoWelt();
+    const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
+    const d=Math.min(0.5,1.2/Math.max(8,w.L));
+    const a=w.wp(Math.max(0,pos-d),0), b=w.wp(Math.min(1,pos+d),0);
+    const pa=zfIsoBild(a.gx,a.gy,a.h), pb=zfIsoBild(b.gx,b.gy,b.h);
+    let dx=pb[0]-pa[0], dy=pb[1]-pa[1]; const l=Math.hypot(dx,dy);
+    if(l>1e-6){ dx/=l; dy/=l; } else { dx=0; dy=0; }
+    const r=blickAusWinkel8(u,dx,dy);
+    return {tx:dx,ty:dy,k:r.k,r4:r.r4};
+  }
+
+  // Pruefsonde Laufrichtung: je Laeufer Position des Fusses in Welt-Bildeinheiten (ohne Kamera), Sektor k (0 = O, im Uhrzeigersinn, 8 Sektoren), gezeigte Grundrichtung r4 (0 N, 1 W, 2 S, 3 O) und ob
+  // seine Figur Diagonal-Streifen hat (dann wird der Sektor selbst gezeigt, sonst r4). Aus zwei Aufrufen laesst sich die tatsaechliche Bewegung im Bild messen.
+  function zfIsoBlickProbe(){
+    return LAEUFER.map(u=>{
+      const platz=rennFertig.indexOf(u), b=zfIsoBlick(u,platz), f=zfIsoFuss(u,platz), p0=zfIsoZiel(f.gx,f.gy,f.h), z=(typeof pixelFigurLaden==="function")?pixelFigurLaden(u.n):null;
+      const w=z&&z.fig&&z.fig.a&&z.fig.a.walk;
+      return {id:u.id,n:u.n,st:u.fertig!=null?"ziel":((u.startT||0)>rennT?"warte":"lauf"),x:p0[0],y:p0[1],k:b.k,r4:b.r4,tx:b.tx,ty:b.ty,
+        winkel:Math.round(Math.atan2(b.ty,b.tx)*180/Math.PI),diag:!!(w&&w["south-east"]&&w["north-east"]),pixel:!!z};
+    });
+  }
 
   // ---- Welten als Daten und Asset-Tabelle (Z5) ----------------------------------------------------------------------------------------
   // WELTEN-NEUTRAL (PM 12.12., Chris: Dark-Fantasy-Sci-Fi; Strecken fuehren z. B. durch Hoelle, Himmel, Raumstation, Untoten-Sumpf):
