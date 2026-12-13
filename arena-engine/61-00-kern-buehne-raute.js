@@ -134,7 +134,7 @@
       kernKameraSpeicher={schluessel:s,kr};
     }
     // <hash-aus> P5 (13.12.): die Regie-Kamera (82-04) liefert die Totale selbst (weit, Stempel "alt", kein Replay) oder eine Kamera mit Zoom; reine Anzeige.
-    return kernRegieKameraFuer(kernKameraSpeicher.kr);
+    if(typeof kernRegieKameraFuer==="function")return kernRegieKameraFuer(kernKameraSpeicher.kr);
     // </hash-aus>
     return kernKameraSpeicher.kr;
   }
