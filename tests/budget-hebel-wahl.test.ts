@@ -50,6 +50,8 @@ function fixture(opts: { hebel?: "neu" | "alt" | null; saison?: number; cash?: n
       seasonSnapshots: [],
       wirtschaftsRegeln: { ...wirtschaftsRegelnFuerNeueSaison(seasonId), toepfeS1: "neu" },
       budgetHebel: hebel,
+      // Dieses Gespraech wird mit den Zahlen von vor #2202 geprueft (Vertrauen x2, feste Preise); die neue Verhandlung hat ihren eigenen Test.
+      vorstandVerhandlung: { seasonId, wechsel: [{ ab: null, format: "alt" }] },
       boardConfidence: { "H-1": { value: opts.vertrauenH1 ?? 7.4 }, "H-2": { value: 2.4 }, "K-1": { value: 9 } },
       teamControlSettings: {
         "H-1": { teamId: "H-1", controlMode: "manual", ownerId: "user_local", displayLabel: "Chris" },
