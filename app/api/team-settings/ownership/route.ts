@@ -11,7 +11,7 @@ import {
 } from "@/lib/foundation/team-control-settings";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { authorizeServerRoomWrite, authorizeTeamDelegationHostFallback } from "@/lib/room/server-authoritative-write-guard";
+import { authorizeServerRoomWrite, authorizeTeamDelegationHostFallback, type ServerRoomWriteContext } from "@/lib/room/server-authoritative-write-guard";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     }
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
-    const writeContext = {
+    const writeContext: ServerRoomWriteContext = {
       roomCode: body.roomCode,
       participantId: body.participantId,
       seatToken: body.seatToken,
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       saveId,
       // Bewusst ohne `teamId`: die Aktion steht in `HOST_LEVEL_ACTIONS` und wird gegen die Rolle
       // autorisiert, nicht gegen den Besitz eines einzelnen Teams.
-      action: "team_ownership_update" as const,
+      action: "team_ownership_update",
       source,
       dryRun: false,
       activeManagerTeamId: body.activeManagerTeamId,
