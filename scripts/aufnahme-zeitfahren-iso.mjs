@@ -1,7 +1,7 @@
 // SICHTPRUEFUNG ZEITFAHREN ISO (12.12., docs/design/zeitfahren-iso-bauplan-12-12.md): Bildfolgen der Motor-Seite public/mockups/battle-mode.html
 // (kein Dev-Server) an festen RENNZEITEN (Sim-Sekunden). Nur Figuren mit echter PixelLab-Figur (window.__arena.testKader).
 // Aufruf (unter flock /tmp/oly-aufnahme.lock, ein Browser zugleich):
-//   node scripts/aufnahme-zeitfahren-iso.mjs <ordner> <praefix> [--viewport=1920x1080] [--zeiten=1,10,30] [--ansicht=iso|seite] [--aktion=<name>]
+//   node scripts/aufnahme-zeitfahren-iso.mjs <ordner> <praefix> [--bruecke=1 (nimmt die Leinwand, sobald ein Laeufer auf der Bruecke steht)] [--viewport=1920x1080] [--zeiten=1,10,30] [--ansicht=iso|seite] [--aktion=<name>]
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readFileSync, createReadStream, statSync, writeFileSync } from "node:fs";
@@ -50,6 +50,14 @@ try {
   await seite.evaluate((g) => window.__arena.testKader({ groessen: g ? JSON.parse(g) : undefined, heim: ["Draco", "Lava Golem", "Krolach", "Johanna", "Gram", "King Arlen Morgolor"], gast: ["Camille", "Xelara", "Abu T", "Akali", "Alyssa", "Amber"] }), GROESSEN);
   const tempo = () => seite.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await seite.evaluate(() => document.getElementById("spd").click()); };
+  // --bruecke: wartet, bis die Fusslagen-Sonde einen Laeufer ueber der Schlucht meldet, und nimmt dann die Leinwand auf (Pruefung: Laeufer auf Deckhoehe)
+  if (flag("bruecke", null) !== null) {
+    await stelle("4×");
+    await seite.waitForFunction(() => window.__arena.zfFussProbe().laeufer.some((v) => v.schlucht && v.st === "lauf"), null, { timeout: 600000, polling: 30 });
+    await stelle("1×"); await seite.waitForTimeout(250);
+    protokoll.bruecke = await seite.evaluate(() => window.__arena.zfFussProbe().laeufer.filter((v) => v.schlucht));
+    await seite.locator("#cv").screenshot({ path: path.join(aus, `${praefix}-bruecke.png`) });
+  }
   for (const ziel of ZEITEN) {
     const jetzt = await seite.evaluate(() => window.__arena.zfProbe().rennT);
     if (ziel - jetzt > 2) { await stelle("4×"); await seite.waitForFunction((z) => window.__arena.zfProbe().rennT >= z || window.__arena.zfProbe().done, ziel - 0.8, { timeout: 600000, polling: 50 }); await stelle("1×"); }
