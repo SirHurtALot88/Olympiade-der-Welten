@@ -83,6 +83,38 @@ pixen("p_knochentor", (96, 96), "a gate arch made of two tall bone and skull pil
 pixen("p_runentafel", (64, 64), "a standing black basalt rune stone tablet with glowing orange carved runes, a small flame brazier at its foot, " + STILP,
       7602, "Runentafel fuer Zwischenzeit", no_background=True, view="low top-down", outline="single color black outline")
 
+# ---- Iso-Stilprobe fuer B (13.12., zweiter Auftrag): Bodenstuecke direkt in 2:1-Iso-Ansicht, freigestellt ----
+STILI = ("isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, "
+         "with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, "
+         "no text, no letters, no characters, no people")
+ROAD = "a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab"
+pixen("j_gerade", (256, 256), "a straight road segment: " + ROAD + " runs diagonally from the upper-left corner of the diamond to the lower-right corner straight across the slab; " + STILI, 7701, "Iso-Probe Strasse gerade", no_background=True, view="low top-down", outline="single color black outline")
+pixen("j_kurve", (256, 256), "a curved road segment: " + ROAD + " enters at the upper-left side and turns by 90 degrees to leave at the upper-right side of the slab; " + STILI, 7702, "Iso-Probe Kurve", no_background=True, view="low top-down", outline="single color black outline")
+pixen("j_rampe", (256, 256), "a height step segment: " + ROAD + " runs diagonally across the slab and climbs a stone ramp up onto a raised plateau, the plateau edge shows a tall lava glowing cliff face; " + STILI, 7703, "Iso-Probe Rampe/Hoehenkante", no_background=True, view="low top-down", outline="single color black outline")
+pixen("j_lava", (256, 256), "a lava segment: the whole slab top is a flowing glowing lava lake with dark crust islands, no road; " + STILI, 7704, "Iso-Probe Lavastueck", no_background=True, view="low top-down", outline="single color black outline")
+
+# ---- Iso-Pool fuer B (nach gelungener Stilprobe j_*): Platten 6x6 Kacheln, Strasse fuellt fast die ganze Platte ----
+STILK = ("isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, "
+         "the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, "
+         "black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people")
+STRASSE = ("a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, "
+           "no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides")
+def iso(name, saat, weg, zweck):
+    pixen(name, (288, 224), weg + " " + STRASSE + "; " + STILK, saat, zweck, no_background=True, view="low top-down", outline="single color black outline")
+iso("k_g1", 7801, "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered.", "Iso-Pool Gerade 1")
+iso("k_g2", 7802, "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with a few skull piles on the verge.", "Iso-Pool Gerade 2")
+iso("k_g3", 7803, "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with two burning braziers on the verge.", "Iso-Pool Gerade 3")
+iso("k_wn", 7804, "a 90 degree road corner: the road enters at the middle of the upper-left edge and leaves at the middle of the upper-right edge, with a smooth rounded bend near the top corner of the diamond.", "Iso-Pool Ecke W-N")
+iso("k_ws", 7805, "a 90 degree road corner: the road enters at the middle of the upper-left edge and leaves at the middle of the lower-left edge, with a smooth rounded bend near the left corner of the diamond.", "Iso-Pool Ecke W-S")
+iso("k_es", 7806, "a 90 degree road corner: the road enters at the middle of the lower-right edge and leaves at the middle of the lower-left edge, with a smooth rounded bend near the bottom corner of the diamond.", "Iso-Pool Ecke E-S")
+
+# Varianten (zweite Runde): weitere Geraden und Plaetze fuer Abwechslung
+iso("k_g4", 7807, "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, worn and cracked with a few dark puddles.", "Iso-Pool Gerade 4")
+iso("k_g5", 7808, "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with small piles of bones on the lava verge.", "Iso-Pool Gerade 5")
+PLATZ = ("a square plaza slab: the whole slab top is covered with worn dark basalt flagstones and scattered bone fragments, a small skull on each corner of the slab, no lane markings; " + STILK)
+pixen("k_p2", (288, 224), PLATZ, 7809, "Iso-Pool Platz 2", no_background=True, view="low top-down", outline="single color black outline")
+pixen("k_p3", (288, 224), "a square plaza slab: the whole slab top is covered with large cracked dark basalt flagstones with glowing orange seams, a small bone pile on each corner of the slab, no lane markings; " + STILK, 7810, "Iso-Pool Platz 3", no_background=True, view="low top-down", outline="single color black outline")
+
 
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}

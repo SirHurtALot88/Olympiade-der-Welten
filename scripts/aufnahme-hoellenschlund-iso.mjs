@@ -10,7 +10,7 @@ const aus = process.argv[2] || "docs/design/hoellenschlund-iso-13-12";
 const basis = (process.argv[3] || "http://127.0.0.1:8731") + "/mockups/hoellenschlund-iso-13-12.html";
 const exe = process.env.OLY_CHROME || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 fs.mkdirSync(aus, { recursive: true });
-const FASSUNG = { 1: "A-kachel", 2: "B-mixed", 3: "C-gemalt" };
+const FASSUNG = { 1: "A-kachel", 2: "B-mixed", 3: "C-gemalt", 4: "B-iso" };
 const ZEITEN = { start: 3, einholen: 20, schlucht: 28 };
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 for (const [w, h] of [[1920, 1080], [2560, 1440]]) {

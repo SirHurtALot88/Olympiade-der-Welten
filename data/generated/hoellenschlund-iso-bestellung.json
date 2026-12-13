@@ -570,5 +570,425 @@
    64,
    64
   ]
+ },
+ "i_gerade": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally from the upper-left corner of the diamond to the lower-right corner straight across the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7701,
+  "zweck": "Iso-Probe Strasse gerade",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T08:00:28Z",
+  "gen_vorher": 2489.046,
+  "status": "FEHLER: HTTP 422 /create-image-pixen: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, no_background works up to 65,536 px of area (e.g. 256x256 or 512x128); 384x256 is 98,304, which comes back fully opaque. Use a canvas within that area, or set no_background=false.\",\"input\":{\"description\":\"a straight road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally from the upper-left corner of the diamond to the lower-right corner straight across the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square ",
+  "gen_nachher": 2489.046
+ },
+ "i_kurve": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a curved road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab enters at the upper-left side and turns by 90 degrees to leave at the upper-right side of the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7702,
+  "zweck": "Iso-Probe Kurve",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T08:00:28Z",
+  "gen_vorher": 2489.046,
+  "status": "FEHLER: HTTP 422 /create-image-pixen: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, no_background works up to 65,536 px of area (e.g. 256x256 or 512x128); 384x256 is 98,304, which comes back fully opaque. Use a canvas within that area, or set no_background=false.\",\"input\":{\"description\":\"a curved road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab enters at the upper-left side and turns by 90 degrees to leave at the upper-right side of the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of grou",
+  "gen_nachher": 2489.046
+ },
+ "i_rampe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a height step segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally across the slab and climbs a stone ramp up onto a raised plateau, the plateau edge shows a tall lava glowing cliff face; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7703,
+  "zweck": "Iso-Probe Rampe/Hoehenkante",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T08:00:29Z",
+  "gen_vorher": 2489.046,
+  "status": "FEHLER: HTTP 422 /create-image-pixen: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, no_background works up to 65,536 px of area (e.g. 256x256 or 512x128); 384x256 is 98,304, which comes back fully opaque. Use a canvas within that area, or set no_background=false.\",\"input\":{\"description\":\"a height step segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally across the slab and climbs a stone ramp up onto a raised plateau, the plateau edge shows a tall lava glowing cliff face; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy",
+  "gen_nachher": 2489.046
+ },
+ "i_lava": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a lava segment: the whole slab top is a flowing glowing lava lake with dark crust islands, no road; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7704,
+  "zweck": "Iso-Probe Lavastueck",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T08:00:29Z",
+  "gen_vorher": 2489.046,
+  "status": "FEHLER: HTTP 422 /create-image-pixen: {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, no_background works up to 65,536 px of area (e.g. 256x256 or 512x128); 384x256 is 98,304, which comes back fully opaque. Use a canvas within that area, or set no_background=false.\",\"input\":{\"description\":\"a lava segment: the whole slab top is a flowing glowing lava lake with dark crust islands, no road; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, g",
+  "gen_nachher": 2489.046
+ },
+ "j_gerade": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally from the upper-left corner of the diamond to the lower-right corner straight across the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7701,
+  "zweck": "Iso-Probe Strasse gerade",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T08:00:38Z",
+  "gen_vorher": 2489.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2488.046,
+  "dateien": [
+   "j_gerade.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "j_kurve": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a curved road segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab enters at the upper-left side and turns by 90 degrees to leave at the upper-right side of the slab; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7702,
+  "zweck": "Iso-Probe Kurve",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T08:01:03Z",
+  "gen_vorher": 2488.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2487.046,
+  "dateien": [
+   "j_kurve.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "j_rampe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a height step segment: a worn dark basalt flagstone race road with bone fragments, about one third as wide as the slab runs diagonally across the slab and climbs a stone ramp up onto a raised plateau, the plateau edge shows a tall lava glowing cliff face; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7703,
+  "zweck": "Iso-Probe Rampe/Hoehenkante",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T08:01:43Z",
+  "gen_vorher": 2487.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2486.046,
+  "dateien": [
+   "j_rampe.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "j_lava": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a lava segment: the whole slab top is a flowing glowing lava lake with dark crust islands, no road; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, with visible rock cliff faces on its two front sides, black basalt and ash, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7704,
+  "zweck": "Iso-Probe Lavastueck",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T08:02:14Z",
+  "gen_vorher": 2486.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2485.046,
+  "dateien": [
+   "j_lava.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "k_g1": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7801,
+  "zweck": "Iso-Pool Gerade 1",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:04:21Z",
+  "gen_vorher": 2485.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2484.046,
+  "dateien": [
+   "k_g1.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_g2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with a few skull piles on the verge. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7802,
+  "zweck": "Iso-Pool Gerade 2",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:05:00Z",
+  "gen_vorher": 2484.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2483.046,
+  "dateien": [
+   "k_g2.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_g3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with two burning braziers on the verge. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7803,
+  "zweck": "Iso-Pool Gerade 3",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:05:39Z",
+  "gen_vorher": 2483.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2482.046,
+  "dateien": [
+   "k_g3.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_wn": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a 90 degree road corner: the road enters at the middle of the upper-left edge and leaves at the middle of the upper-right edge, with a smooth rounded bend near the top corner of the diamond. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7804,
+  "zweck": "Iso-Pool Ecke W-N",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:06:04Z",
+  "gen_vorher": 2482.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2481.046,
+  "dateien": [
+   "k_wn.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_ws": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a 90 degree road corner: the road enters at the middle of the upper-left edge and leaves at the middle of the lower-left edge, with a smooth rounded bend near the left corner of the diamond. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7805,
+  "zweck": "Iso-Pool Ecke W-S",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:06:37Z",
+  "gen_vorher": 2481.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2480.046,
+  "dateien": [
+   "k_ws.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_es": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a 90 degree road corner: the road enters at the middle of the lower-right edge and leaves at the middle of the lower-left edge, with a smooth rounded bend near the bottom corner of the diamond. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7806,
+  "zweck": "Iso-Pool Ecke E-S",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:07:11Z",
+  "gen_vorher": 2480.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2479.046,
+  "dateien": [
+   "k_es.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_g4": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, worn and cracked with a few dark puddles. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7807,
+  "zweck": "Iso-Pool Gerade 4",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:10:10Z",
+  "gen_vorher": 2479.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2478.046,
+  "dateien": [
+   "k_g4.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_g5": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a straight road segment: the road runs diagonally from the middle of the upper-left edge to the middle of the lower-right edge, perfectly straight and centered, with small piles of bones on the lava verge. a very wide worn dark basalt flagstone race road covering almost the whole slab top (five of six tiles wide), with scattered bone fragments, no white lane markings, only a narrow strip of cracked glowing lava rock on both long sides; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7808,
+  "zweck": "Iso-Pool Gerade 5",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:10:47Z",
+  "gen_vorher": 2478.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2477.046,
+  "dateien": [
+   "k_g5.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_p2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a square plaza slab: the whole slab top is covered with worn dark basalt flagstones and scattered bone fragments, a small skull on each corner of the slab, no lane markings; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7809,
+  "zweck": "Iso-Pool Platz 2",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:11:14Z",
+  "gen_vorher": 2477.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2476.046,
+  "dateien": [
+   "k_p2.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
+ },
+ "k_p3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a square plaza slab: the whole slab top is covered with large cracked dark basalt flagstones with glowing orange seams, a small bone pile on each corner of the slab, no lane markings; isometric 2:1 dimetric pixel art, chunky 16-bit pixel art, dark fantasy hell, a floating square slab of ground seen from the front-top at 30 degrees, the slab top is an exact diamond that spans the full image width, with visible rock cliff faces below its two front sides, black basalt, glowing orange lava cracks, grimy, soft dithered shading, transparent background, no text, no letters, no characters, no people",
+  "saat": 7810,
+  "zweck": "Iso-Pool Platz 3",
+  "gen": [
+   288,
+   224
+  ],
+  "datum": "2026-12-13T08:11:47Z",
+  "gen_vorher": 2476.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2475.046,
+  "dateien": [
+   "k_p3.png"
+  ],
+  "groesse": [
+   288,
+   224
+  ]
  }
 }
