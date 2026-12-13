@@ -57,6 +57,9 @@ import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
+import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
+import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
+import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import "./team-modern.css";
 import "./team-ansichten.css";
 
@@ -134,6 +137,10 @@ export type TeamModernProps = {
   onOpenMarkt?: () => void;
   /** Das Team, das der angemeldete Manager steuert (null: keines). Grundlage von Scouting-Nebel und „du“; fehlt es, gilt das gewaehlte Team bei Steuerrecht. */
   meinTeamId?: string | null;
+  /** Forderungen (O21): Trainingsmodus eines Spielers setzen (vorhandener Schreibweg `/api/training`). */
+  onTrainingModus?: (playerId: string, modus: "leicht" | "mittel" | "hart") => void;
+  /** Forderungen (O21): Trainingswunsch ablehnen (Postfach-Meldung erledigen; der Wunsch bleibt bestehen). */
+  onForderungAblehnen?: (playerId: string) => void;
   /** Der angemeldete Besitzer (`effectiveActiveOwnerId`): bestimmt, welche Kassen die Liga-Ansicht exakt zeigt (Nebel-Kasse). */
   viewerOwnerId?: string | null;
 };
@@ -401,6 +408,25 @@ export default function TeamModern(props: TeamModernProps) {
   // KAPITAENS-PROFIL (07.12.): mit Regel "profil" der neue Dialog und der Reiter „Kapitän“; mit "alt" die bisherige Wahl.
   const profilAktiv = kapitaensProfilAktiv(gameState);
 
+  /* ---- Forderungen (O21): nur eigenes Team, abgeleitet aus den vorhandenen Spielerforderungen, nichts Neues gebucht ---- */
+  const forderungen = useMemo(() => {
+    const ergebnis = new Map<string, ForderungsAnzeige[]>();
+    if (!eigenesTeam) return ergebnis;
+    for (const [playerId, demands] of buildTeamPlayerDemandMap(gameState, selectedTeam.teamId)) {
+      const offen = offeneForderungenVon(demands);
+      if (offen.length > 0) ergebnis.set(playerId, offen);
+    }
+    return ergebnis;
+  }, [eigenesTeam, gameState, selectedTeam.teamId]);
+  const forderungAnnehmen = (playerId: string, f: ForderungsAnzeige) => {
+    if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
+      props.onTrainingModus?.(playerId, f.demand.targetValue as "leicht" | "mittel" | "hart");
+    } else if (f.demand.type === "captaincy") {
+      void props.assignTeamCaptainForSelectedTeam?.(playerId);
+    }
+  };
+  const forderungenSchreibbar = darfVerwalten && !props.selectedTeamReadOnly;
+
   function karte(s: KartenSpieler) {
     const { row } = s;
     const { entry, player } = row;
@@ -469,6 +495,7 @@ export default function TeamModern(props: TeamModernProps) {
                   ) : null}
                 </>
               ) : null}
+              {forderungen.get(player.id) ? <ForderungsMarke forderungen={forderungen.get(player.id)!} kompakt /> : null}
               {s.verletzt ? (
                 <span className="tsm-tag w" title="Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %">
                   verletzt
@@ -755,6 +782,7 @@ export default function TeamModern(props: TeamModernProps) {
                 spieler={sortiert}
                 kopf={kopf}
                 eigenesTeam={eigenesTeam}
+                forderungen={forderungen}
                 onOpen={(s) => void props.openPlayerDrawerById(s.id, s.row.entry.id)}
               />
             )}
@@ -815,6 +843,11 @@ export default function TeamModern(props: TeamModernProps) {
             }
             onOpenSpieler={(z) => void props.openPlayerDrawerById(z.playerId, z.entryId)}
             onOpenBereich={props.onOpenBereich}
+            forderungen={forderungen}
+            forderungenSchreibbar={forderungenSchreibbar}
+            forderungBusy={Boolean(props.assignTeamCaptainBusy)}
+            onForderungAnnehmen={forderungAnnehmen}
+            onForderungAblehnen={props.onForderungAblehnen ? (playerId) => props.onForderungAblehnen?.(playerId) : undefined}
           />
         ) : null}
 
@@ -976,8 +1009,10 @@ function ListenAnsicht({
   spieler,
   kopf,
   eigenesTeam,
+  forderungen,
   onOpen,
 }: {
+  forderungen: ReadonlyMap<string, ForderungsAnzeige[]>;
   spieler: KartenSpieler[];
   kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
   eigenesTeam: boolean;
@@ -1031,7 +1066,11 @@ function ListenAnsicht({
                 </td>
               ) : null}
               <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}>{s.rest} S</td>
-              <td>{s.verletzt ? <span className="tsm-tag w">verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : "—"}</td>
+              <td>
+                {s.verletzt ? <span className="tsm-tag w">verletzt</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
+                {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
+                {!s.verletzt && !s.muede && !forderungen.get(s.id) ? "—" : null}
+              </td>
             </tr>
           ))}
         </tbody>

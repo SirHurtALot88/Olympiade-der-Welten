@@ -19,6 +19,9 @@ import { getTrainingModePresentation } from "@/lib/training/training-mode-presen
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { BelastungsSparkline, PpBalken, achseKlasse, geld, kategorieAchse, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
+import { offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
+import type { VertragsAktionen } from "./TabVertrag";
 
 export type KurzReiterId = "ueberblick" | "disziplinen" | "entwicklung" | "leistung" | "vertrag" | "karriere";
 
@@ -527,9 +530,9 @@ const ABSICHT: Record<string, string> = {
   neutral: "neutral",
 };
 
-export function ReiterVertrag({ data, modell, onOpenFull }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenFull: (tab?: PlayerProfileTabId) => void }) {
+export function ReiterVertrag({ data, modell, onOpenFull, aktionen }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; onOpenFull: (tab?: PlayerProfileTabId) => void; aktionen?: VertragsAktionen }) {
   const absicht = data.morale?.contractIntent ? (ABSICHT[data.morale.contractIntent] ?? data.morale.contractIntent) : null;
-  const forderungen = data.demands.filter((eintrag) => eintrag.status === "open" || eintrag.status === "at_risk").slice(0, 2);
+  const forderungen = offeneForderungenVon(data.demands).slice(0, 2);
   return (
     <>
       <Abschnitt titel="Gehalt" klein={data.teamName ?? "vertragslos"} testId="spielerkurzprofil-gehalt">
@@ -577,12 +580,12 @@ export function ReiterVertrag({ data, modell, onOpenFull }: { data: PlayerDetail
       </Abschnitt>
       {forderungen.length > 0 ? (
         <Abschnitt titel="Forderungen" klein="offen" testId="spielerkurzprofil-forderungen">
-          {forderungen.map((eintrag) => (
-            <div key={eintrag.demandId} className="spr-zeile">
-              <span>{eintrag.label}</span>
-              <strong className="spr-t is-plus">+{zahl(eintrag.moraleReward, 0)}</strong>
-            </div>
-          ))}
+          <ForderungsKnoepfe
+            forderungen={forderungen}
+            darfHandeln={Boolean(aktionen?.forderungen?.darfHandeln)}
+            onAnnehmen={aktionen?.forderungen?.onAnnehmen}
+            onAblehnen={aktionen?.forderungen?.onAblehnen}
+          />
         </Abschnitt>
       ) : null}
       <VollerBericht voll="contract" onOpenFull={onOpenFull} />
