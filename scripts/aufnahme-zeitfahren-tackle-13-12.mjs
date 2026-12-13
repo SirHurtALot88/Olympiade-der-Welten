@@ -12,6 +12,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3391", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P", QA = process.env.AV_QA || "qa1";
 const VIDEO = flag("video", null), VP = flag("vp", "1920x1080").split("x").map(Number), BILDER = +flag("bilder", "12"), TAKT = +flag("takt", "300");
+const STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest>: Strecke der Hoellenschlund-Welt erzwingen (sonst aus dem Spiel)
 const FILM = args.includes("--film"), FILM_MS = +flag("film-ms", "7000");
 const WILL = (flag("ereignisse", "raus,sturz")).split(",");   // raus = Tackle, sturz = Lava-Sturz
 mkdirSync(OUT, { recursive: true });
@@ -39,6 +40,7 @@ try {
   await page.evaluate((q) => window.__arena.bahnKontakt(q), QA);
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
+  if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   const tempo = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
@@ -68,9 +70,9 @@ try {
       for (let i = 0; i < BILDER; i++) {
         const f = `${PRAEFIX}-${art}-${String(i).padStart(2, "0")}.png`;
         await page.mouse.move(2, 2);
-        const probe = await lesen();
+        const probe = await lesen(); probe.ziele = await page.evaluate(() => window.__arena.zfIsoProbe().ziele);
         await page.screenshot({ path: path.join(OUT, f) });
-        protokoll.bilder.push({ f, rennT: +probe.rennT.toFixed(2), einstellung: probe.einstellung, stufe: probe.stufe, fokus: probe.fokus, grund: probe.grund, kamera: probe.kamera, bild: probe.bild, ereignis: ev });
+        protokoll.bilder.push({ f, rennT: +probe.rennT.toFixed(2), einstellung: probe.einstellung, stufe: probe.stufe, fokus: probe.fokus, grund: probe.grund, kamera: probe.kamera, bild: probe.bild, ziele: probe.ziele, ereignis: ev });
         await umschalten(true); await page.waitForTimeout(TAKT); await umschalten(false); await page.waitForTimeout(150);
       }
       await umschalten(true);
