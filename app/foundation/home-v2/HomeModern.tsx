@@ -169,12 +169,15 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
   const vierer = k.art === "vierer";
   const mx = Math.max(1, ...k.gruppe.map((g) => g.staerke));
   const art = vierer ? `Vierergruppe · ${k.siegPunkte}-1-0-0` : `Duell · ${k.siegPunkte}/1/0`;
-  const kopfText = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
+  const kopfAnzeige = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
+  const kopfText = `${kopfAnzeige}${k.siegPunkte >= 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : ""}`;
   return (
     <button type="button" className={`hm-dz${vierer ? " hm-vierer" : ""}`} style={bildStil} onClick={onOpen}>
       <div className="hm-kopf">
         <b>{k.name}</b>
-        <small title={`${kopfText}${k.siegPunkte >= 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : ""}`} className={k.siegPunkte >= 3 || (k.plaetze ?? 0) >= 5 ? "hm-gross" : undefined} data-testid={(k.plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{kopfText}</small>
+        <small title={kopfText}>
+          <span className={k.siegPunkte >= 3 || (k.plaetze ?? 0) >= 5 ? "hm-gross" : undefined} data-testid={(k.plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{kopfAnzeige}</span>
+        </small>
       </div>
       {vierer ? (
         <>
