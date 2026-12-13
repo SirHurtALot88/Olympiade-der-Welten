@@ -3,7 +3,7 @@
 
     python3 -I scripts/baue-hoellenschlund-standalone.py <ziel/index.html>
 
-Gemalte Bloecke und Boden werden als WebP (verlustbehaftet, Qualitaet 82) eingebettet, Figuren und Kacheln bleiben PNG (Pixelgrafik).
+Gemalte Bloecke, Platten und Boden werden als WebP mit Alphakanal (Qualitaet 82) eingebettet, Figuren und Kacheln bleiben PNG (Pixelgrafik).
 Die Datei darf hoechstens 5 MB gross sein; sonst bricht das Skript ab.
 """
 import base64, io, json, os, re, sys
@@ -19,10 +19,8 @@ def daten(rel):
     if "hoellenschlund-iso/" in rel and not os.path.basename(rel).startswith("w_vulkan"):
         im = Image.open(p).convert("RGBA")
         b = io.BytesIO()
-        if os.path.basename(rel).startswith("w_"):
-            im.save(b, "WEBP", quality=88)
-        else:
-            im.convert("RGB").save(b, "WEBP", quality=82)
+        # Alphakanal immer behalten (Iso-Platten, Tor, Tafel sind freigestellt); WebP mit Alpha, Farbe verlustbehaftet
+        im.save(b, "WEBP", quality=88 if os.path.basename(rel).startswith("w_") else 82, alpha_quality=100)
         return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
     return "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
 
