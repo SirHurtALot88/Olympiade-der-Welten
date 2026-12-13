@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scouting-Aufträge (Mockup 13.12.)</title>
+<!--
+  SCOUTING-AUFTRAEGE (Fable, 13.12.). Dritter Reiter der Scouting-Seite, Vorbild Football Manager (Recruitment Focus).
+  Konzept, Regeln, Zahlen und offene Fragen: docs/design/scouting-auftraege-konzept-13-12.md
+  ECHT (Spielstand CF1, Abbild vom 13.12.): Death Peaches, Liga 2 Rang 1, Saison 1 Spieltag 7 von 20, Kasse 52,6 C;
+        Top-6-Schnitt je Achse und Rang in Liga 2; schwaechste Disziplinen; alle 14 Vertraege enden nach Saison 1;
+        die gezeigten freien Spieler mit Klasse, Rasse, Achsen, TDM- und Wettessen-Wert, Marktwert, Gehalt, Traits;
+        Groesse der Suchfelder (36 bzw. 1.011 freie Spieler); Baukosten und Bauzeit des Scouting Office.
+  ANGENOMMEN: Scouting Office Stufe 3 (heute hat kein Team eines gebaut), Lauf der Auftraege seit Spieltag 3 bzw. 5,
+        Scout-Noten und Scout-Texte, die Geruechte der anderen Teams, die Vorstands-Freigabe von 30 C, das Suchfeld
+        "Rolle Heiler" mit 58 Spielern (Rollen-Felder gibt es erst mit der TDM-Benchmark).
+  URL: ?ansicht=auftraege|neu|auto  ?still=1 (ohne Mockup-Leiste)
+  Kein App-Code, keine externen Skripte, Schriften lokal, 0 PixelLab-Generationen.
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#ff7a6e; --spe:#5fd68a; --men:#6fb0ff; --soc:#f3cf5a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --r:.625rem;
+}
+/* VOLLE FLAECHE: Entwurfsmass 120 x 67,5 rem (= 1920 x 1080 bei 16 px). */
+html{font-size:clamp(12.5px,min(0.8333vw,1.4815vh),34px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#020305;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased}
+body{font-size:1rem;overflow:hidden}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.t{font-variant-numeric:tabular-nums}
+.gk{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);font-weight:600}
+img{display:block}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .acht{color:var(--acht)}
+.demo{position:relative;z-index:90;height:2.25rem;display:flex;align-items:center;gap:.9rem;padding:0 .9rem;background:#0d1016;border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+body.still .demo{display:none}
+
+.app{--kopf:2.25rem;display:grid;grid-template-columns:4rem minmax(0,1fr);height:calc(100vh - var(--kopf));background:var(--grund)}
+body.still .app{--kopf:0rem}
+.rail{display:flex;flex-direction:column;gap:.12rem;padding:.6rem;background:#080b11;border-right:1px solid var(--linie);overflow:hidden}
+.rail .logo{width:2.75rem;height:2.75rem;border-radius:.55rem;overflow:hidden;border:1px solid var(--heim);margin-bottom:.6rem;flex:none}
+.rail .logo img{width:100%;height:100%;object-fit:cover}
+.rail a{position:relative;height:2.55rem;border-radius:.55rem;display:grid;place-items:center;font-size:1.25rem;color:var(--stumm);flex:none}
+.rail a.an{background:linear-gradient(90deg,rgba(240,195,90,.2),rgba(240,195,90,.04));color:var(--gold)}
+.rail a.an::before{content:"";position:absolute;left:-.6rem;top:.5rem;bottom:.5rem;width:.19rem;border-radius:0 2px 2px 0;background:var(--gold);box-shadow:0 0 .7rem rgba(240,195,90,.7)}
+.rail .zahl{position:absolute;right:.1rem;top:.1rem;min-width:1rem;height:1rem;border-radius:.5rem;background:var(--warn);color:#fff;font:700 .69rem/1rem var(--zahl);text-align:center;padding:0 .2rem}
+.rail .luecke{flex:1} .rail i.tr{height:.9rem;flex:none}
+
+.rechts{display:grid;grid-template-rows:4.5rem minmax(0,1fr);min-width:0;min-height:0}
+/* REGIEBAND */
+.band{position:relative;z-index:40;display:flex;align-items:center;gap:.9rem;height:4.5rem;padding:0 1rem 0 1.25rem;border-bottom:1px solid var(--linie);isolation:isolate;white-space:nowrap}
+.band .bkul{position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.band .bkul i{background-position:center 40%;background-size:cover;opacity:.5}
+.band .bkul i:first-child{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);margin-right:-12%}
+.band .bkul i:last-child{-webkit-mask-image:linear-gradient(270deg,#000 70%,transparent);mask-image:linear-gradient(270deg,#000 70%,transparent);margin-left:-12%}
+.band::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,8,12,.97) 0%,rgba(6,8,12,.8) 28%,rgba(6,8,12,.62) 55%,rgba(6,8,12,.9) 100%)}
+.ort em{display:block;font-style:normal;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold);height:1rem}
+.ort em span{color:var(--stumm)}
+.ort h1{margin:.1rem 0 0;font:400 1.95rem/1.05 var(--haus);color:#fff}
+.reiter{display:flex;align-self:stretch;gap:.1rem;flex:none;margin-left:.6rem}
+.reiter a{position:relative;display:flex;align-items:flex-end;gap:.35rem;padding:0 .62rem .85rem;font-size:.9rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.reiter a.an{color:var(--creme)}
+.reiter a.an::after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:-1px;height:.19rem;background:var(--gold);transform:skewX(-14deg)}
+.reiter u{text-decoration:none;min-width:1.05rem;height:1.05rem;border-radius:.55rem;background:var(--warn);color:#fff;font:700 .7rem/1.05rem var(--zahl);text-align:center;letter-spacing:0;margin-bottom:.05rem}
+.slot{flex:1;min-width:0;display:flex;justify-content:center;gap:.45rem}
+.kpi{padding:.38rem 1.05rem .42rem 1.1rem;background:rgba(14,19,29,.82);border:1px solid var(--linie);clip-path:polygon(.75rem 0,100% 0,calc(100% - .75rem) 100%,0 100%)}
+.kpi .gk{font-size:.64rem;display:block}
+.kpi strong{display:flex;align-items:baseline;gap:.3rem;font-size:1.5rem;line-height:1.6rem;font-weight:700;color:var(--creme)}
+.kpi strong small{font-weight:500;font-size:.8rem;color:var(--leise)}
+.kpi.frisch{border-top:2px solid var(--gut)} .kpi.frisch strong{color:var(--gut)}
+.regie{display:flex;align-items:center;gap:.55rem;flex:none}
+.chip{display:flex;flex-direction:column;justify-content:center;gap:.22rem;height:3rem;padding:0 .75rem;border-radius:.5rem;background:rgba(14,19,29,.78);border:1px solid var(--linie)}
+.chip .o{display:flex;align-items:baseline;gap:.4rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--leise)}
+.chip .o b{font-size:1.12rem;letter-spacing:0;color:var(--creme);font-weight:700;text-transform:none}
+.chip .o span{letter-spacing:0;text-transform:none;font-size:.82rem}
+.tk{display:flex;gap:.14rem}
+.tk i{width:.34rem;height:.5rem;transform:skewX(-14deg);background:rgba(255,255,255,.13);border-radius:1px}
+.tk i.s{background:var(--gut)} .tk i.u{background:var(--acht)} .tk i.n{background:var(--warn)}
+.tk i.j{background:var(--gold);box-shadow:0 0 .4rem var(--gold);height:.7rem;margin-top:-.1rem}
+.ikn{position:relative;width:3rem;height:3rem;border-radius:.5rem;display:grid;place-items:center;font-size:1.2rem;color:var(--leise);background:rgba(14,19,29,.78);border:1px solid var(--linie)}
+.ikn .zahl{position:absolute;right:-.3rem;top:-.3rem;min-width:1.05rem;height:1.05rem;border-radius:.55rem;background:var(--warn);color:#fff;font:700 .7rem/1.05rem var(--zahl);text-align:center;padding:0 .2rem}
+.takt{display:flex;flex-direction:column;gap:.22rem;width:16rem;margin-left:.25rem}
+.tb{height:2.6rem;padding:0 1.3rem;display:flex;align-items:center;justify-content:center;gap:.45rem;font-weight:700;font-size:1.02rem;letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:#17120a;clip-path:polygon(.6rem 0,100% 0,calc(100% - .6rem) 100%,0 100%)}
+.ts{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--leise);padding-left:.7rem}
+.ts i{width:.5rem;height:.5rem;border-radius:50%;background:var(--gut);flex:none} .ts b{color:var(--tinte);font-weight:600}
+
+/* BUEHNE: drei Spalten, fuellt die Resthoehe, nichts scrollt */
+.buehne{display:grid;grid-template-columns:24.5rem minmax(0,1fr) 29rem;gap:.72rem;padding:.8rem 1rem;min-height:0}
+.pan{display:flex;flex-direction:column;background:var(--flaeche-1);border:1px solid var(--linie);border-radius:var(--r);overflow:hidden;min-width:0;min-height:0}
+.pk{display:flex;align-items:center;gap:.6rem;padding:0 .9rem;border-bottom:1px solid var(--linie);height:2.9rem;flex:none;white-space:nowrap}
+.pk h2{margin:0;font:400 1.3rem/1 var(--haus);color:var(--creme)}
+.pk small{font-size:.88rem;color:var(--leise)}
+.pk .sp{flex:1} .pk a.lk{font-size:.88rem;font-weight:600;color:var(--gold)}
+.marke{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:.14rem .5rem;border-radius:.2rem;border:1px solid var(--linie-2);color:var(--creme);white-space:nowrap}
+.marke.gold{background:rgba(240,195,90,.14);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.marke.gut{background:rgba(98,211,148,.13);color:var(--gut);border-color:rgba(98,211,148,.5)}
+.marke.blau{background:rgba(69,176,201,.14);color:var(--gast);border-color:rgba(69,176,201,.5)}
+.marke.rot{background:rgba(255,96,88,.12);color:var(--warn);border-color:rgba(255,96,88,.5)}
+.pb{padding:.8rem .9rem;flex:1;min-height:0;display:flex;flex-direction:column;gap:.7rem}
+
+/* AUFTRAGSKARTEN (links) */
+.auf{position:relative;display:flex;flex-direction:column;gap:.5rem;padding:.75rem .8rem .7rem;border:1px solid var(--linie);border-radius:.55rem;background:var(--flaeche-2);flex:none}
+.auf.an{border-color:var(--gold);background:linear-gradient(180deg,rgba(240,195,90,.12),rgba(18,24,36,.9) 60%);box-shadow:0 0 0 1px rgba(240,195,90,.25)}
+.auf .k{display:flex;align-items:center;gap:.55rem}
+.auf .k .ik{width:2.3rem;height:2.3rem;border-radius:.45rem;display:grid;place-items:center;font-size:1.25rem;background:rgba(255,255,255,.06);border:1px solid var(--linie-2);flex:none}
+.auf .k b{font:400 1.22rem/1.05 var(--haus);color:#fff;white-space:nowrap}
+.auf .k small{display:block;font-size:.82rem;color:var(--leise);white-space:nowrap}
+.auf .k .marke{margin-left:auto}
+.krit{display:flex;flex-wrap:wrap;gap:.3rem}
+.kr{display:inline-flex;align-items:center;gap:.3rem;height:1.5rem;padding:0 .5rem;border-radius:.3rem;background:rgba(255,255,255,.05);border:1px solid var(--linie);font-size:.86rem;color:var(--tinte);white-space:nowrap}
+.kr em{font-style:normal;color:var(--leise);font-size:.78rem}
+.kr.pow{border-color:rgba(255,122,110,.6);color:var(--pow)} .kr.spe{border-color:rgba(95,214,138,.6);color:var(--spe)}
+.fort{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .6rem;align-items:center;font-size:.86rem;color:var(--leise);white-space:nowrap}
+.fort b{color:var(--tinte);font-weight:600}
+.bn{height:.42rem;background:rgba(255,255,255,.09);transform:skewX(-14deg);grid-column:1/3}
+.bn i{display:block;height:100%;background:var(--gold)}
+.auf .akt{display:flex;gap:.9rem;font-size:.84rem;font-weight:600;color:var(--leise);border-top:1px solid var(--linie);padding-top:.45rem}
+.auf .akt a{display:inline-flex;align-items:center;gap:.3rem} .auf .akt a.g{color:var(--gold)} .auf .akt .sp{flex:1}
+.auf.zu{background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 .5rem,transparent .5rem 1rem);border-style:dashed;color:var(--leise)}
+.auf.zu .k b{color:var(--leise)}
+.auf.zu p{margin:0;font-size:.88rem;line-height:1.3}
+.auf.zu p b{color:var(--creme);font-weight:600}
+.chef{margin-top:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.65rem .75rem;border:1px solid rgba(69,176,201,.45);border-radius:.55rem;background:rgba(69,176,201,.07);flex:none}
+.chef img{width:2.9rem;height:2.9rem;border-radius:50%;object-fit:cover;object-position:center 20%;border:1px solid var(--gast)}
+.chef b{display:block;font:400 1.05rem/1.1 var(--haus);color:#fff}
+.chef small{display:block;font-size:.84rem;color:var(--leise);line-height:1.25}
+.schalter{width:3rem;height:1.5rem;border-radius:1rem;background:var(--flaeche-3);border:1px solid var(--linie-2);position:relative;flex:none}
+.schalter::after{content:"";position:absolute;top:.14rem;left:.16rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--stumm)}
+.schalter.an{background:rgba(98,211,148,.25);border-color:var(--gut)} .schalter.an::after{left:1.62rem;background:var(--gut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;height:2.5rem;padding:0 1.1rem;font-weight:700;font-size:.95rem;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;border:1px solid var(--linie-2);border-radius:.3rem;color:var(--creme)}
+.btn.haupt{background:var(--gold);color:#17120a;border-color:var(--gold)}
+.btn.voll{width:100%;flex:none}
+
+/* FUNDLISTE (Mitte) */
+table{width:100%;border-collapse:separate;border-spacing:0 .34rem;table-layout:fixed}
+th{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--leise);font-weight:600;text-align:right;padding:0 .55rem .1rem;white-space:nowrap;cursor:pointer}
+th.l{text-align:left} th.m{text-align:center}
+th.sort{color:var(--gold)} th.sort::after{content:" ▾"}
+td{background:var(--flaeche-2);padding:0 .55rem;height:3.95rem;text-align:right;font-size:1.08rem;font-weight:600;white-space:nowrap;border-top:1px solid transparent;border-bottom:1px solid transparent}
+td:first-child{border-radius:.45rem 0 0 .45rem;border-left:1px solid transparent} td:last-child{border-radius:0 .45rem .45rem 0;border-right:1px solid transparent}
+tr.an td{background:linear-gradient(180deg,rgba(240,195,90,.14),rgba(18,24,36,.95));border-color:var(--gold)}
+tr.knapp td{background:rgba(18,24,36,.5);color:var(--leise);height:3rem}
+td.l{text-align:left} td.m{text-align:center}
+.sp1{display:flex;align-items:center;gap:.6rem;min-width:0}
+.sp1 img{width:2.6rem;height:2.6rem;border-radius:.35rem;object-fit:cover;object-position:center 15%;border:1px solid var(--linie-2);flex:none}
+tr.knapp .sp1 img{width:2.1rem;height:2.1rem;filter:grayscale(.7)}
+.sp1 b{display:flex;align-items:center;gap:.4rem;font:400 1.14rem/1.1 var(--haus);color:#fff;white-space:nowrap}
+tr.knapp .sp1 b{color:var(--leise);font-size:1.05rem}
+.sp1 small{display:flex;align-items:center;gap:.35rem;font-size:.84rem;color:var(--leise);font-weight:500;margin-top:.12rem}
+.kl{font-weight:700;font-size:.8rem;padding:0 .38rem;border-radius:.25rem;border:1px solid currentColor;line-height:1.35}
+.kl.red{color:var(--pow);background:rgba(229,72,60,.18)} .kl.green{color:var(--spe);background:rgba(47,176,100,.18)} .kl.blue{color:var(--men);background:rgba(58,128,230,.2)} .kl.yellow{color:var(--soc);background:rgba(230,184,40,.18)}
+.neu{font:700 .66rem/1 var(--zahl);letter-spacing:.1em;padding:.14rem .32rem;border-radius:.2rem;background:var(--gut);color:#06140c}
+.wis{display:flex;flex-direction:column;gap:.22rem;align-items:stretch}
+.wis .z{display:flex;justify-content:space-between;font-size:.8rem;color:var(--leise);font-weight:500} .wis .z b{color:var(--tinte);font-size:.95rem}
+.wis .bn{grid-column:auto} .wis .bn i{background:var(--gast)} .wis.voll .bn i{background:var(--gut)}
+.ber{display:inline-block;padding:.05rem .4rem;border-radius:.25rem;border:1px dashed var(--linie-2);color:var(--creme);font-weight:600}
+.exakt{color:#fff}
+.ring{position:relative;width:2.5rem;height:2.5rem;display:inline-grid;place-items:center;font-weight:700;font-size:.98rem;color:#fff}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring.gross{width:5.2rem;height:5.2rem;font-size:2rem} .ring.gross small{position:absolute;bottom:.85rem;font-size:.7rem;color:var(--leise);font-weight:600}
+.ring.gross span{margin-top:-.5rem}
+.stern{width:2.1rem;height:2.1rem;border-radius:.35rem;border:1px solid var(--linie-2);display:inline-grid;place-items:center;color:var(--leise);font-size:1.05rem}
+.stern.an{color:#17120a;background:var(--gold);border-color:var(--gold)}
+.gruppe{display:flex;align-items:center;gap:.6rem;font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;color:var(--leise);font-weight:700;flex:none}
+.gruppe::after{content:"";flex:1;height:1px;background:var(--linie)}
+.gruppe span{letter-spacing:0;text-transform:none;font-weight:500;font-size:.86rem;color:var(--stumm)}
+.fuss{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;flex:none}
+.wo{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem .65rem;border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2)}
+.wo svg{font-size:1.2rem;color:var(--gold);margin-top:.1rem}
+.wo b{display:block;font-size:.95rem;color:var(--creme);font-weight:700} .wo small{display:block;font-size:.84rem;color:var(--leise);line-height:1.25}
+
+/* KURZBERICHT (rechts) */
+.kopf{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.9rem;border-bottom:1px solid var(--linie);flex:none}
+.kopf>img{width:5.4rem;height:5.4rem;border-radius:.5rem;object-fit:cover;object-position:center 15%;border:1px solid var(--linie-2)}
+.kopf h3{margin:.3rem 0 .15rem;font:400 1.75rem/1 var(--haus);color:#fff;white-space:nowrap}
+.kopf p{margin:0;font-size:.92rem;color:var(--leise);display:flex;gap:.35rem;align-items:center;white-space:nowrap}
+.kopf .tags{display:flex;gap:.3rem}
+.ach{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 2.2rem;gap:.6rem;align-items:center;font-weight:700;font-size:.9rem;letter-spacing:.08em}
+.ach .sch{position:relative;height:.5rem;background:rgba(255,255,255,.08);transform:skewX(-14deg)}
+.ach .sch i{display:block;height:100%} .ach .sch u{position:absolute;top:-.25rem;bottom:-.25rem;width:.16rem;background:var(--heim)}
+.ach strong{text-align:right;font-size:1.15rem;color:#fff;letter-spacing:0}
+.kach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;flex:none}
+.ka{padding:.5rem .65rem;border:1px solid var(--linie);border-radius:.45rem;background:var(--flaeche-2)}
+.ka .gk{font-size:.66rem} .ka strong{display:block;font-size:1.6rem;line-height:1.15;color:var(--creme)} .ka small{font-size:.82rem;color:var(--leise)}
+.traits{display:flex;flex-wrap:wrap;gap:.3rem}
+.urteil{font-size:1rem;line-height:1.38;color:var(--tinte);margin:0}
+.urteil b{color:var(--gold);font-weight:700}
+.zeile{display:flex;gap:.5rem;align-items:flex-start;font-size:.95rem;line-height:1.3;color:var(--tinte)}
+.zeile i{width:.55rem;height:.55rem;border-radius:50%;margin-top:.35rem;flex:none;background:var(--gut)} .zeile i.n{background:var(--stumm)} .zeile i.r{background:var(--warn)}
+.zeile small{color:var(--leise);font-size:.88rem}
+.knopfe{margin-top:auto;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:.45rem;flex:none}
+.knopfe .btn{padding:0 .5rem;font-size:.86rem}
+
+/* NEUER AUFTRAG (Mitte) */
+.schritt{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.7rem;flex:none}
+.schritt>i{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;font:700 1.05rem var(--zahl);font-style:normal;background:var(--gold);color:#17120a}
+.schritt h4{margin:.1rem 0 .45rem;font:400 1.18rem/1 var(--haus);color:var(--creme);display:flex;gap:.6rem;align-items:baseline}
+.schritt h4 small{font:500 .88rem var(--zahl);color:var(--leise)}
+.wahl{display:flex;flex-wrap:wrap;gap:.35rem}
+.w{display:inline-flex;align-items:center;gap:.35rem;height:2rem;padding:0 .7rem;border-radius:.35rem;border:1px solid var(--linie);background:var(--flaeche-2);font-size:.95rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.w.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.w small{font-size:.78rem;font-weight:600;opacity:.85}
+.w.gr{height:3.2rem;flex-direction:column;align-items:flex-start;justify-content:center;gap:.05rem;padding:0 .8rem;min-width:7.4rem}
+.w.gr b{font-size:1.08rem} .w.gr.an small{color:#3d2f0c}
+.w.pow:not(.an){color:var(--pow)} .w.spe:not(.an){color:var(--spe)} .w.men:not(.an){color:var(--men)} .w.soc:not(.an){color:var(--soc)}
+.unter{margin-top:.45rem;display:flex;align-items:center;gap:.5rem;font-size:.86rem;color:var(--leise)}
+.regler{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 9rem;gap:.8rem;align-items:center;font-size:.95rem;color:var(--leise);height:2rem}
+.regler .bahn{position:relative;height:.4rem;background:rgba(255,255,255,.1);border-radius:.2rem}
+.regler .bahn i{position:absolute;top:0;bottom:0;background:var(--gold);border-radius:.2rem}
+.regler .bahn u{position:absolute;top:50%;width:1.05rem;height:1.05rem;margin:-.52rem 0 0 -.52rem;border-radius:50%;background:var(--creme);border:2px solid var(--gold)}
+.regler strong{font-size:1.15rem;color:var(--creme);text-align:right;white-space:nowrap}
+.regler strong small{font-size:.8rem;color:var(--leise);font-weight:500}
+.opt{display:flex;align-items:center;gap:.6rem;font-size:.95rem;color:var(--tinte);height:1.9rem} .opt small{color:var(--leise);font-size:.86rem}
+.vor{display:flex;flex-direction:column;gap:.15rem;padding:.75rem .85rem;border:1px solid var(--linie);border-radius:.5rem;background:var(--flaeche-2);flex:none}
+.vor strong{font-size:2.6rem;line-height:1;color:var(--creme)} .vor strong small{font-size:1.05rem;color:var(--leise);font-weight:600}
+.vor p{margin:.2rem 0 0;font-size:.9rem;line-height:1.3;color:var(--leise)} .vor p b{color:var(--tinte);font-weight:600}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;flex:none}
+.hinw{display:flex;gap:.55rem;padding:.6rem .7rem;border:1px solid rgba(243,181,74,.5);border-radius:.45rem;background:rgba(243,181,74,.08);font-size:.92rem;line-height:1.3;color:var(--tinte);flex:none}
+.hinw svg{color:var(--acht);font-size:1.15rem;margin-top:.1rem}
+.zitat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;align-items:center;flex:none}
+.zitat img{width:3.2rem;height:3.2rem;border-radius:50%;object-fit:cover;object-position:center 20%;border:1px solid var(--gast)}
+.zitat p{margin:0;font-size:.98rem;line-height:1.32;color:var(--tinte)} .zitat p small{display:block;color:var(--leise);font-size:.82rem;margin-top:.1rem}
+
+/* AUTOMATIK (Mitte + rechts) */
+.bed{display:grid;grid-template-columns:3rem minmax(0,1fr) 3.4rem 8rem;gap:.7rem;align-items:center;height:2.6rem;font-size:1.02rem}
+.bed>b{font-weight:700;letter-spacing:.08em}
+.bed .sch{position:relative;height:.6rem;background:rgba(255,255,255,.08);transform:skewX(-14deg)}
+.bed .sch i{display:block;height:100%} .bed .sch u{position:absolute;top:-.3rem;bottom:-.3rem;width:.16rem;background:var(--creme)}
+.bed strong{text-align:right;font-size:1.2rem;color:#fff}
+.bed span{color:var(--leise);white-space:nowrap} .bed span b{color:var(--tinte)} .bed span.r b{color:var(--warn)} .bed span.g b{color:var(--gut)}
+.spalten{display:grid;grid-template-columns:1.1fr 1fr;gap:1.1rem;flex:none}
+.kasten{display:flex;flex-direction:column;gap:.35rem}
+.dz{display:grid;grid-template-columns:minmax(0,1fr) 3rem 6.6rem;gap:.6rem;align-items:center;height:2.3rem;padding:0 .6rem;border-radius:.35rem;background:var(--flaeche-2);font-size:.98rem}
+.dz strong{text-align:right;color:#fff} .dz span{color:var(--tinte)} .dz span+strong+span{color:var(--leise);text-align:right} .dz span b{color:var(--warn)}
+.regelz{display:grid;grid-template-columns:1.9rem minmax(0,1fr);gap:.7rem;align-items:flex-start;font-size:1.08rem;line-height:1.32;color:var(--tinte)}
+.regelz>i{width:1.7rem;height:1.7rem;border-radius:.35rem;display:grid;place-items:center;font:700 .95rem var(--zahl);font-style:normal;background:rgba(69,176,201,.18);color:var(--gast);border:1px solid rgba(69,176,201,.5)}
+.regelz small{color:var(--leise);font-size:1rem}
+.ger{display:grid;grid-template-columns:2.3rem minmax(0,1fr);gap:.6rem;align-items:center;padding:.42rem .55rem;border-radius:.4rem;background:var(--flaeche-2);border:1px solid var(--linie);flex:none}
+.ger img{width:2.3rem;height:2.3rem;border-radius:.35rem;object-fit:cover}
+.ger b{display:block;font:400 1.02rem/1.1 var(--haus);color:#fff} .ger small{display:block;font-size:.9rem;color:var(--leise);line-height:1.25;white-space:nowrap}
+.ger small b{display:inline;font:600 .9rem var(--zahl);color:var(--creme)}
+.stufen{width:100%;border-spacing:0;table-layout:auto}
+.stufen th{padding:.2rem .45rem;cursor:default} .stufen td{height:1.85rem;font-size:1rem;background:none;border:0;border-top:1px solid var(--linie);border-radius:0!important;padding:0 .45rem}
+.stufen tr.an td{background:rgba(240,195,90,.12);color:var(--gold);border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.stufen tr.an td:first-child{border-left:0} .stufen tr.an td:last-child{border-right:0}
+.tage{display:flex;flex-direction:column;gap:.28rem;flex:none}
+.tg{display:grid;grid-template-columns:2.9rem minmax(0,1fr);gap:.5rem;font-size:.9rem;line-height:1.25;color:var(--leise)} .tg b{color:var(--creme);font-weight:700} .tg span b{color:var(--tinte);font-weight:600}
+.vgl{display:grid;grid-template-columns:7.2rem minmax(0,1fr) 2rem;gap:.6rem;align-items:center;font-size:.95rem;color:var(--leise);height:1.45rem}
+.vgl .sch{height:.45rem;background:rgba(255,255,255,.08);transform:skewX(-14deg)} .vgl .sch i{display:block;height:100%;background:rgba(255,122,110,.45)} .vgl.er .sch i{background:var(--pow)}
+.vgl strong{text-align:right;color:var(--tinte)} .vgl.er{color:#fff} .vgl.er strong{color:var(--pow)}
+.form{justify-content:space-between}
+.form .schritt h4{font-size:1.34rem;margin-bottom:.6rem} .form .schritt h4 small{font-size:.98rem}
+.form .w{height:2.5rem;font-size:1.08rem;padding:0 .9rem} .form .w.gr{height:4rem;min-width:9rem} .form .w.gr b{font-size:1.22rem} .form .w.gr small{font-size:.88rem}
+.form .unter{font-size:.98rem;margin-top:.6rem} .form .regler{height:2.7rem;font-size:1.05rem} .form .opt{height:2.5rem;font-size:1.06rem} .form .opt small{font-size:.95rem}
+.form .unter .lab{width:4.6rem;flex:none;font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;align-self:flex-start;margin-top:.5rem}
+.form .kl2 .w{height:1.95rem;font-size:.95rem;padding:0 .6rem}
+.lief{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:.6rem;align-items:baseline;font-size:.95rem;line-height:1.3;color:var(--leise)} .lief b{color:var(--gut);font-size:1.1rem;font-weight:700;white-space:nowrap} .lief span b{color:var(--tinte);font-size:inherit;font-weight:600}
+.klein{font-size:.86rem;color:var(--leise);line-height:1.3;margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-post" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-arena" viewBox="0 0 24 24"><path d="M4 20L20 4M14 4h6v6M4 4l16 16M4 10V4h6"/></symbol>
+  <symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></symbol>
+  <symbol id="i-spieler" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-markt" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-scout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-5-1.5-5 .8 0 2.6 5 1.4 5 4.2 0 2.2-4.2 2.2-5.4.4M12 6v12"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M8 21V9h8v12M2 21v-7h6M16 21v-9h6v9M1 21h22"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-buero" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></symbol>
+  <symbol id="i-rad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-glocke" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-stern" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></symbol>
+  <symbol id="i-schloss" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-ziel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+  <symbol id="i-ki" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="12" rx="2"/><path d="M12 7V3M9 12v2M15 12v2M2 12v3M22 12v3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-stift" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+  <symbol id="i-zeitung" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2h-1M7 9h7M7 12.5h7M7 16h4"/></symbol>
+  <symbol id="i-kraft" viewBox="0 0 24 24"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></symbol>
+  <symbol id="i-gabel" viewBox="0 0 24 24"><path d="M7 3v7a3 3 0 006 0V3M10 3v18M18 3c-2 2-3 5-3 8h3zM18 11v10"/></symbol>
+</defs></svg>
+
+<div class="demo" id="demo"></div>
+<div class="app">
+  <nav class="rail" aria-label="Hauptnavigation">
+    <span class="logo"><img src="../team-logos/D-P.jpg" alt="Death Peaches"></span>
+    <a><svg class="i"><use href="#i-home"/></svg></a>
+    <a><svg class="i"><use href="#i-post"/></svg><span class="zahl">3</span></a>
+    <a><svg class="i"><use href="#i-liste"/></svg></a>
+    <a><svg class="i"><use href="#i-arena"/></svg></a>
+    <a><svg class="i"><use href="#i-tab"/></svg></a>
+    <i class="tr"></i>
+    <a><svg class="i"><use href="#i-team"/></svg></a>
+    <a><svg class="i"><use href="#i-spieler"/></svg></a>
+    <a><svg class="i"><use href="#i-train"/></svg></a>
+    <i class="tr"></i>
+    <a><svg class="i"><use href="#i-markt"/></svg></a>
+    <a class="an"><svg class="i"><use href="#i-scout"/></svg></a>
+    <a><svg class="i"><use href="#i-geld"/></svg></a>
+    <i class="tr"></i>
+    <a><svg class="i"><use href="#i-rank"/></svg></a>
+    <a><svg class="i"><use href="#i-kal"/></svg></a>
+    <span class="luecke"></span>
+    <a><svg class="i"><use href="#i-buero"/></svg></a>
+    <a><svg class="i"><use href="#i-rad"/></svg></a>
+  </nav>
+  <div class="rechts">
+    <header class="band">
+      <div class="bkul"><i style="background-image:url(../sprites/kulissen/tdm/lava.jpg)"></i><i style="background-image:url(../sprites/kulissen/wettessen/nachtmarkt.jpg)"></i></div>
+      <div class="ort"><em>Markt <span>·</span> Death Peaches</em><h1>Scouting</h1></div>
+      <nav class="reiter"><a>Übersicht</a><a class="an">Aufträge <u>3</u></a><a>Scouting Report</a></nav>
+      <div class="slot">
+        <div class="kpi"><span class="gk">Aufträge</span><strong class="t">2 <small>von 2 Plätzen</small></strong></div>
+        <div class="kpi frisch"><span class="gk">Neue Funde</span><strong class="t">3 <small>beim Spieltag 7</small></strong></div>
+        <div class="kpi"><span class="gk">Tempo</span><strong class="t">4 <small>neue Spieler je Spieltag</small></strong></div>
+        <div class="kpi"><span class="gk">Scouting Office</span><strong class="t">Stufe 3 <small>von 5</small></strong></div>
+      </div>
+      <div class="regie">
+        <a class="chip"><span class="o">Saison 1 · Spieltag <b class="t">7</b><span>/ 20</span></span><span class="tk" id="tk"></span></a>
+        <a class="chip"><span class="o">Kasse</span><span class="o"><b class="t">52,6 C</b></span></a>
+        <a class="ikn"><svg class="i"><use href="#i-glocke"/></svg><span class="zahl">3</span></a>
+        <div class="takt"><button class="tb">Weiter: Einsatzliste <svg class="i"><use href="#i-r"/></svg></button><span class="ts"><i></i><span>Scouts unterwegs · <b>4 neue Spieler</b> beim Spieltag</span></span></div>
+      </div>
+    </header>
+    <main class="buehne">
+      <section class="pan" id="links"></section>
+      <section class="pan" id="mitte"></section>
+      <section class="pan" id="seite"></section>
+    </main>
+  </div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const ansicht = ["auftraege","neu","auto"].includes(q.get("ansicht")) ? q.get("ansicht") : "auftraege";
+if (q.get("still") === "1") document.body.classList.add("still");
+const $ = (id) => document.getElementById(id);
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const de = (n, st = 1) => n.toFixed(st).replace(".", ",");
+const FARBE = { Warlord:"red", Tank:"red", Berserker:"red", Sprinter:"green", Rogue:"green", Charger:"green", Mage:"blue", Overseer:"blue", Templar:"blue", Bard:"yellow", Hero:"yellow", Badass:"yellow", Tactician:"yellow" };
+const kl = (k) => `<span class="kl ${FARBE[k]}">${k}</span>`;
+
+$("demo").innerHTML = `<b>Mockup 13.12.</b> Scouting-Aufträge · Beispiel: Death Peaches mit Scouting Office Stufe 3 ` +
+  [["auftraege","Aufträge und Funde"],["neu","Neuer Auftrag"],["auto","Automatik und KI"]].map(([a,t]) => `<a class="${a===ansicht?"an":""}" href="?ansicht=${a}">${t}</a>`).join("");
+$("tk").innerHTML = "ssusns".split("").map((c) => `<i class="${c}"></i>`).join("") + `<i class="j"></i>` + "<i></i>".repeat(13);
+
+/* ---------- Daten (Quelle siehe Kopfkommentar) ---------- */
+const TEAM = { pow:34.8, spe:50.9, men:45.2, soc:47.5 };           // Top-6-Schnitt Death Peaches
+const POW6 = [41,37,35,34,32,29];                                    // die sechs besten POW-Werte im Kader
+const top6Plus = (pow) => (pow - POW6[5]) / 6;
+// wissen = Scouting-% (Sicherheit gegen die Schwelle 50 von Office Stufe 3); tdm: Zahl = exakt, [a,b] = Bereich
+const FUNDE = [
+  { id:"orinex", n:"Orinex", k:"Warlord", r:"Construct", st:3, wissen:100, pow:67, spe:37, men:41, soc:41, tdm:73, mw:32.1, g:8.0, note:"2+", ton:"gut", plus:["Ambitious","Caring"], minus:["FaintHearted"],
+    urteil:`Wäre sofort dein <b>stärkster Mann in POW</b> (67, dein Bester hat 41). Im TDM bringt er 73, deine besten drei kommen im Schnitt auf 38.`,
+    zeilen:[["","Lücke","schließt deine schwächste Achse (POW: Rang 16 von 16 in Liga 2)"],["","Preis","32,1 C liegen im Mittel für POW um 67"],["n","Passung","Construct, kein Dämon: passt nur mäßig zu den Peaches"],["r","Risiko","FaintHearted: knickt in engen Spielen eher ein"]] },
+  { id:"omega-m-300", n:"Omega M-300", k:"Warlord", r:"Construct", st:3, wissen:100, pow:69, spe:32, men:24, soc:27, tdm:72, mw:26.1, g:8.0, note:"2", ton:"gut", plus:["FiredUp","Altruistic"], minus:["Mercenary"] },
+  { id:"valgur-dampfkern", n:"Valgur Dampfkern", k:"Tank", r:"Dwarf", st:4, wissen:100, pow:65, spe:40, men:45, soc:41, tdm:68, mw:32.7, g:8.0, note:"2−", ton:"gut", plus:["Loyal","Healthy"], minus:["Renegade"] },
+  { id:"odr", n:"Odr", k:"Warlord", r:"Human", st:5, wissen:90, pow:65, spe:31, men:34, soc:40, tdm:[70,74], mw:28.6, g:7.7, note:"2–3", ton:"mittel", plus:["Cool"] },
+  { id:"myriaclaw", n:"Myriaclaw", k:"Tank", r:"Animal", st:6, wissen:70, pow:66, spe:47, men:30, soc:28, tdm:[65,69], mw:31.0, g:8.6, note:"2–3", ton:"mittel", plus:[] },
+  { id:"rooftrellen", n:"Rooftrellen", k:"Tank", r:"Construct", st:7, wissen:50, pow:68, spe:34, men:32, soc:34, tdm:[65,69], mw:32.0, g:7.9, note:"2–3", ton:"mittel", neu:true, plus:["Fearless"] },
+  { id:"amun-shek", n:"Amun-Shek", k:"Tank", r:"Divine", st:7, wissen:50, pow:63, spe:37, men:42, soc:30, tdm:[65,69], mw:32.3, g:8.3, note:"3–4", ton:"neutral", neu:true, plus:["Loyal"] },
+];
+const KNAPP = [
+  { id:"rasca-blutbeere", n:"Rasca Blutbeere", k:"Warlord", r:"Demon", st:6, pow:65, tdm:[60,64], mw:28.8, g:8.2, grund:"TDM knapp unter stark · passt als Dämonin zum Team" },
+  { id:"dreknar", n:"Dreknar", k:"Warlord", r:"Alien", st:5, pow:69, tdm:[60,64], mw:29.7, g:8.9, grund:"TDM knapp unter stark" },
+  { id:"battleborn", n:"Battleborn", k:"Warlord", r:"Construct", st:4, pow:68, tdm:53, mw:31.4, g:8.5, grund:"im TDM zu schwach" },
+];
+const RINGTON = { gut:"#62d394", mittel:"#45B0C9", neutral:"#9aa7ba" };
+function ring(f, gross) {
+  const u = 2 * Math.PI * 16, farbe = RINGTON[f.ton] || "#9aa7ba";
+  return `<span class="ring ${gross ? "gross" : ""}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="${gross ? 2.6 : 3.2}"/><circle cx="18" cy="18" r="16" fill="none" stroke="${farbe}" stroke-width="${gross ? 2.6 : 3.2}" stroke-dasharray="${u * f.wissen / 100} ${u}"/></svg><span>${f.note}</span>${gross ? `<small>${f.wissen} %</small>` : ""}</span>`;
+}
+const wert = (v) => Array.isArray(v) ? `<span class="ber t" title="Bereich: der Scout kennt den Wert noch nicht genau">${v[0]}–${v[1]}</span>` : `<span class="exakt t">${v}</span>`;
+
+/* ---------- Links: Aufträge ---------- */
+function auftragsKarten(markiert) {
+  const a1 = `<div class="auf ${markiert === 1 ? "an" : ""}">
+    <div class="k"><span class="ik" style="color:var(--pow)">${ic("kraft")}</span><div><b>Kraft für vorne</b><small>läuft seit Spieltag 3</small></div><span class="marke gold">Von Hand</span></div>
+    <div class="krit"><span class="kr pow"><em>Bereich</em> POW ab 60</span><span class="kr"><em>Stärke</em> TDM stark</span><span class="kr"><em>Marktwert</em> bis 35 C</span><span class="kr"><em>Gehalt</em> bis 9 C</span><span class="kr">freie Spieler</span></div>
+    <div class="fort"><span><b class="t">10 von 36</b> Spielern gesichtet</span><span><b class="t plus">7 Funde</b> · 2 neu</span><div class="bn"><i style="width:28%"></i></div><span>Suchfeld durch in etwa <b class="t">13 Spieltagen</b></span><span class="t">2 je Spieltag</span></div>
+    <div class="akt"><a class="g">${ic("stift")} Ändern</a><a>${ic("pause")} Pause</a><span class="sp"></span><a>${ic("x")} Beenden</a></div></div>`;
+  const a2 = ansicht === "neu"
+    ? `<div class="auf an"><div class="k"><span class="ik" style="color:var(--gold)">${ic("plus")}</span><div><b>Neuer Auftrag</b><small>wird gerade angelegt</small></div><span class="marke gold">Von Hand</span></div>
+       <div class="krit"><span class="kr spe"><em>Bereich</em> Rolle Heiler</span><span class="kr"><em>Stärke</em> Talent</span><span class="kr"><em>Marktwert</em> 10 bis 30 C</span><span class="kr"><em>Gehalt</em> bis 7 C</span></div>
+       <div class="fort"><span>ersetzt <b>Bedarf: Wettessen</b> vom Chefscout</span><span></span></div></div>`
+    : `<div class="auf ${markiert === 2 ? "an" : ""}">
+    <div class="k"><span class="ik" style="color:var(--gast)">${ic("gabel")}</span><div><b>Bedarf: Wettessen</b><small>läuft seit Spieltag 6</small></div><span class="marke blau">Chefscout</span></div>
+    <div class="krit"><span class="kr"><em>Bereich</em> Wettessen stark</span><span class="kr"><em>Marktwert</em> bis 25 C</span><span class="kr"><em>Gehalt</em> bis 7 C</span><span class="kr">freie Spieler</span></div>
+    <div class="fort"><span><b class="t">4 von 1.011</b> Spielern gesichtet</span><span><b class="t plus">3 Funde</b> · 1 neu</span><div class="bn"><i style="width:3%"></i></div><span>die nach Einschätzung Besten zuerst</span><span class="t">2 je Spieltag</span></div>
+    <div class="akt"><a class="g">${ic("stift")} Übernehmen und ändern</a><span class="sp"></span><a>${ic("x")} Beenden</a></div></div>`;
+  const a3 = `<div class="auf zu"><div class="k"><span class="ik">${ic("schloss")}</span><div><b>Dritter Auftrag</b><small>ab Scouting Office Stufe 4</small></div></div>
+    <p>Ausbau auf Stufe 4: <b class="t">32 C</b>, Bauzeit <b class="t">5 Spieltage</b>. Bringt einen dritten Auftrag, also <b class="t">6 statt 4</b> neue Spieler je Spieltag.</p></div>`;
+  return a1 + a2 + a3;
+}
+function links(markiert) {
+  $("links").innerHTML = `<div class="pk"><h2>Aufträge</h2><span class="sp"></span><span class="marke">2 von 2 Plätzen</span></div>
+  <div class="pb">${auftragsKarten(markiert)}
+    <div class="gruppe">Tagebuch der Scouts</div>
+    <div class="tage">
+      <div class="tg"><b>ST 7</b><span>Kraft für vorne: <b>Rooftrellen</b> und <b>Amun-Shek</b> gefunden</span></div>
+      <div class="tg"><b>ST 7</b><span>Wettessen: <b>Gas</b> gefunden, einer war nicht stark genug</span></div>
+      <div class="tg"><b>ST 6</b><span>Chefscout startet <b>Bedarf: Wettessen</b> (Rang 16 von 16) und findet <b>Terra</b> und <b>Aztec</b></span></div>
+      <div class="tg"><b>ST 6</b><span>Kraft für vorne: <b>Myriaclaw</b> gefunden, Rasca Blutbeere knapp daneben</span></div>
+      <div class="tg"><b>ST 5</b><span>Kraft für vorne: <b>Odr</b> gefunden, Dreknar knapp daneben</span></div>
+    </div>
+    <div class="chef"><img src="../portraits/scout.jpg" alt=""><div><b>Chefscout füllt freie Plätze</b><small>sucht dort, wo dein Kader am schwächsten ist</small></div><span class="schalter an" title="an"></span></div>
+    <a class="btn ${ansicht === "neu" ? "" : "haupt"} voll">${ic("plus")} Neuer Auftrag</a>
+  </div>`;
+}
+
+/* ---------- Ansicht 1: Funde ---------- */
+function zeigeBericht(f) {
+  const ach = [["POW","pow"],["SPE","spe"],["MEN","men"],["SOC","soc"]].map(([n,k]) => `<div class="ach" style="color:var(--${k})"><span>${n}</span><span class="sch"><i style="width:${f[k]}%;background:var(--${k})"></i><u style="left:${TEAM[k]}%"></u></span><strong class="t">${f[k]}</strong></div>`).join("");
+  const voll = f.wissen >= 100;
+  const zeilen = f.zeilen || (voll ? [["","Lücke","schließt deine schwächste Achse (POW: Rang 16 von 16 in Liga 2)"],["","Bericht fertig","alle Werte und Traits sind jetzt genau bekannt"]] : null) || [["","Lücke","schließt deine schwächste Achse (POW: Rang 16 von 16 in Liga 2)"],["n","Erster Eindruck","TDM liegt im Bereich, genauer nach weiteren Spieltagen"],["n","Noch offen","Traits und Schwächen sieht der Scout erst im vollen Bericht"]];
+  $("seite").innerHTML = `<div class="kopf"><img src="../portraits/${f.id}.jpg" alt=""><div><div class="tags"><span class="marke gut">Fund</span><span class="marke">${voll ? "Bericht fertig" : "Kurzbericht"}</span></div><h3>${f.n}</h3><p>${kl(f.k)} ${f.r} · freier Spieler</p></div>${ring(f, true)}</div>
+  <div class="pb">
+    <div class="gruppe">Fähigkeiten <span>oranger Strich: Schnitt deiner besten sechs</span></div>${ach}
+    <div class="kach"><div class="ka"><span class="gk">TDM</span><strong>${wert(f.tdm)}</strong><small>${Array.isArray(f.tdm) ? "Bereich, noch nicht genau" : "genau bekannt"}</small></div><div class="ka"><span class="gk">Marktwert</span><strong class="t">${de(f.mw)} C</strong><small>immer genau</small></div><div class="ka"><span class="gk">Gehalt je Saison</span><strong class="t">${de(f.g)} C</strong><small class="t">${de(f.g / 20, 2)} C je Spieltag</small></div></div>
+    <div class="gruppe">Traits</div>
+    <div class="traits">${voll ? f.plus.map((t) => `<span class="marke gut">${t}</span>`).join("") + f.minus.map((t) => `<span class="marke rot">${t}</span>`).join("") : (f.plus[0] ? `<span class="marke gut">${f.plus[0]}</span>` : "") + `<span class="marke">weitere noch verdeckt</span>`}</div>
+    <div class="gruppe">Urteil des Scouts</div>
+    <p class="urteil">${f.urteil || `${voll ? "Klare Sache" : "Erster Eindruck"}: <b>${de(top6Plus(f.pow))} Punkte mehr</b> im POW-Schnitt deiner besten sechs. ${voll ? "Der Bericht ist fertig." : `Für eine klare Note fehlt mir noch ${f.wissen >= 90 ? "ein Spieltag" : "etwas Zeit"}.`}`}</p>
+    ${zeilen.map(([t, a, b]) => `<div class="zeile"><i class="${t}"></i><span><b>${a}:</b> <small>${b}</small></span></div>`).join("")}
+    <div class="gruppe">POW im Vergleich mit deinem Kader</div>
+    <div><div class="vgl er"><span>${f.n}</span><span class="sch"><i style="width:${f.pow}%"></i></span><strong class="t">${f.pow}</strong></div>${[["Bubblegrim",41],["Runo",37],["Amber",35]].map(([n,v]) => `<div class="vgl"><span>${n}</span><span class="sch"><i style="width:${v}%"></i></span><strong class="t">${v}</strong></div>`).join("")}</div>
+    <div class="knopfe"><a class="btn haupt">${ic("stern")} Auf die Wunschliste</a><a class="btn">Zum Markt</a><a class="btn">${ic("x")} Passt nicht</a></div>
+  </div>`;
+}
+function ansichtAuftraege() {
+  links(1);
+  let wahl = FUNDE[0].id;
+  const zeile = (f) => `<tr data-id="${f.id}" class="${f.id === wahl ? "an" : ""}"><td class="l"><div class="sp1"><img src="../portraits/${f.id}.jpg" alt=""><div><b>${f.n}${f.neu ? `<span class="neu">NEU</span>` : ""}</b><small>${kl(f.k)} ${f.r}</small></div></div></td>
+    <td class="t">ST ${f.st}</td><td><div class="wis ${f.wissen >= 100 ? "voll" : ""}"><div class="z"><span>${f.wissen >= 100 ? "Bericht fertig" : "Kurzbericht"}</span><b class="t">${f.wissen} %</b></div><div class="bn"><i style="width:${f.wissen}%"></i></div></div></td>
+    <td class="t" style="color:var(--pow)">${f.pow}</td><td>${wert(f.tdm)}</td><td class="t">${de(f.mw)} C</td><td class="t">${de(f.g)} C</td><td class="t plus">+${de(top6Plus(f.pow))}</td><td class="m">${ring(f)}</td><td class="m"><span class="stern ${f.id === "orinex" ? "an" : ""}" title="Auf die Wunschliste">${ic("stern")}</span></td></tr>`;
+  const knapp = (f) => `<tr class="knapp"><td class="l"><div class="sp1"><img src="../portraits/${f.id}.jpg" alt=""><div><b>${f.n}</b></div></div></td><td class="t">ST ${f.st}</td><td class="l" colspan="2" style="font-size:.95rem;font-weight:500;white-space:normal;line-height:1.2">${f.grund}</td><td>${wert(f.tdm)}</td><td class="t">${de(f.mw)} C</td><td class="t">${de(f.g)} C</td><td colspan="3"></td></tr>`;
+  const male = () => {
+    $("mitte").innerHTML = `<div class="pk"><h2>Funde: Kraft für vorne</h2><small>7 Funde aus 10 gesichteten Spielern</small><span class="sp"></span><span class="marke gut">2 neu beim Spieltag 7</span><a class="lk">Alle im Transfermarkt zeigen ›</a></div>
+    <div class="pb"><table><colgroup><col><col style="width:3.6rem"><col style="width:8rem"><col style="width:3.4rem"><col style="width:5.2rem"><col style="width:5.4rem"><col style="width:4.7rem"><col style="width:4.6rem"><col style="width:4.2rem"><col style="width:4rem"></colgroup>
+      <thead><tr><th class="l">Spieler</th><th>Fund</th><th class="l">Wissen</th><th>POW</th><th>TDM</th><th>Marktwert</th><th>Gehalt</th><th title="Veränderung im POW-Schnitt deiner besten sechs">Top 6</th><th class="m sort">Note</th><th class="m">Merken</th></tr></thead>
+      <tbody>${FUNDE.map(zeile).join("")}</tbody></table>
+      <div class="gruppe">Knapp daneben <span>gesichtet, erfüllen den Auftrag aber nicht ganz</span></div>
+      <table><colgroup><col><col style="width:3.6rem"><col style="width:8rem"><col style="width:3.4rem"><col style="width:5.2rem"><col style="width:5.4rem"><col style="width:4.7rem"><col style="width:4.6rem"><col style="width:4.2rem"><col style="width:4rem"></colgroup><tbody>${KNAPP.map(knapp).join("")}</tbody></table>
+      <div class="fuss">
+        <div class="wo">${ic("scout")}<div><b>Hier in der Fundliste</b><small>bis zu 10 je Auftrag, beste Note oben</small></div></div>
+        <div class="wo">${ic("markt")}<div><b>Im Transfermarkt</b><small>wie gewohnt, mit Fernglas-Marke</small></div></div>
+        <div class="wo">${ic("post")}<div><b>In der Inbox</b><small>eine Meldung je Spieltag mit allen neuen</small></div></div>
+        <div class="wo">${ic("stern")}<div><b>Auf der Wunschliste</b><small>von Hand oder automatisch ab Note 2</small></div></div>
+      </div></div>`;
+    document.querySelectorAll("#mitte tbody tr[data-id]").forEach((tr) => tr.addEventListener("click", () => { wahl = tr.dataset.id; male(); }));
+    zeigeBericht(FUNDE.find((f) => f.id === wahl));
+  };
+  male();
+}
+
+/* ---------- Ansicht 2: Neuer Auftrag ---------- */
+function ansichtNeu() {
+  links(2);
+  const w = (t, an, kl2 = "") => `<a class="w ${an ? "an" : ""} ${kl2}">${t}</a>`;
+  $("mitte").innerHTML = `<div class="pk"><h2>Neuer Auftrag</h2><small>Was soll dein Scout suchen?</small><span class="sp"></span><a class="lk">Vorlagen: Bedarf · Talente · Schnäppchen ›</a></div>
+  <div class="pb form">
+    <div class="schritt"><i>1</i><div><h4>Suchbereich <small>genau einer, hier sucht der Scout</small></h4>
+      <div class="wahl"><a class="w gr"><b>Bedarf</b><small>wählt der Chefscout</small></a><a class="w gr"><b>Achse</b><small>POW · SPE · MEN · SOC</small></a><a class="w gr"><b>Disziplin</b><small>eine der 20</small></a><a class="w gr an"><b>Rolle</b><small>Nahkampf · Fernkampf · Magie · Heiler</small></a><a class="w gr"><b>Klasse oder Rasse</b><small>passend zum Team</small></a></div>
+      <div class="unter">${w("Nahkampf")}${w("Fernkampf")}${w("Magie")}${w("Heiler", true)}<span>Dein Kader hat <b style="color:var(--warn)">keinen Heiler</b>. Im TDM stehst du in Liga 2 auf Rang 16 von 16.</span></div></div></div>
+    <div class="schritt"><i>2</i><div><h4>Stärken <small>bis zu zwei, der Scout prüft sie beim Sichten</small></h4>
+      <div class="wahl">${w("Talent <small>viel Luft nach oben</small>", true)}${w("Passt zum Team")}${w("Günstig für sein Können")}${w("POW", false, "pow")}${w("SPE", false, "spe")}${w("MEN", false, "men")}${w("SOC", false, "soc")}</div>
+      <div class="unter"><span class="lab">Disziplin</span><div class="wahl kl2">${["TDM","Mini-DM","Battlefield","Gewichtheben","Climbing","Staffel","Time Trial","Spurt","Tennis","Hockey","Showcase","Speed-Schach","Takeshis Castle","Breaking","Wettessen","Basketball","Football","Eiskunstlauf","Fechten","I-Spy"].map((d) => w(d)).join("")}</div></div>
+      <div class="unter"><span class="lab">Attribut</span><div class="wahl kl2">${["Power","Health","Stamina","Speed","Dexterity","Determination","Intelligence","Awareness","Spirit","Charisma","Will","Torment"].map((d) => w(d)).join("")}</div></div></div></div>
+    <div class="schritt"><i>3</i><div><h4>Filter <small>Marktwert und Gehalt sind immer genau bekannt</small></h4>
+      <div class="regler"><span>Marktwert</span><span class="bahn"><i style="left:9%;width:17%"></i><u style="left:9%"></u><u style="left:26%"></u></span><strong class="t">10 bis 30 C</strong></div>
+      <div class="regler"><span>Gehalt je Saison</span><span class="bahn"><i style="left:0;width:35%"></i><u style="left:35%"></u></span><strong class="t">bis 7,0 C <small>0,35 C je Spieltag</small></strong></div>
+      <div class="unter" style="margin-top:.3rem"><span>Wer?</span>${w("Freie Spieler", true)}${w("Auch Spieler anderer Teams")}<span>Kasse 52,6 C · der Vorstand gibt für Käufe derzeit 30 C frei</span></div></div></div>
+    <div class="schritt"><i>4</i><div><h4>Automatik <small>was mit Funden passiert</small></h4>
+      <div class="opt"><span class="schalter an"></span><span>Beste Funde von selbst auf die Wunschliste <small>ab Note 2, dort werden sie voll aufgedeckt</small></span></div>
+      <div class="opt"><span class="schalter an"></span><span>Meldung in die Inbox nach jedem Spieltag <small>eine Meldung mit allen neuen Funden</small></span></div>
+      <div class="opt"><span class="schalter an"></span><span>Läuft weiter, bis ich beende <small>neue Spieler im Suchfeld werden zuerst gesichtet</small></span></div></div></div>
+  </div>`;
+  $("seite").innerHTML = `<div class="pk"><h2>Vorschau</h2><span class="sp"></span><span class="marke gold">Platz 2 von 2</span></div>
+  <div class="pb">
+    <div class="vor"><span class="gk">Suchfeld</span><strong class="t">58 <small>freie Spieler</small></strong><p>Gezählt nur nach dem, was jeder sieht: <b>Rolle, Marktwert, Gehalt</b>. Ob einer Talent hat, findet der Scout erst beim Sichten heraus.</p></div>
+    <div class="zwei"><div class="vor"><span class="gk">Tempo</span><strong class="t">2 <small>je Spieltag</small></strong><p>Office Stufe 3</p></div><div class="vor"><span class="gk">Suchfeld durch</span><strong class="t">29 <small>Spieltage</small></strong><p>erste Funde nach Spieltag 8</p></div></div>
+    <div class="vor"><span class="gk">Kosten</span><strong class="t">0 C</strong><p>Aufträge kosten nichts extra. Du zahlst das Office (Stufe 3: <b class="t">1,8 C</b> Unterhalt je Saison) und belegst einen deiner zwei Plätze.</p></div>
+    <div class="gruppe">Was du je Fund bekommst</div>
+    <div class="lief"><b>sofort</b><span><b>Kurzbericht:</b> eine Wissensstufe mehr, Werte als engere Bereiche</span></div>
+    <div class="lief"><b>+3 ST</b><span><b>Bericht fertig:</b> auf Stufe 3 sind dann alle Werte und Traits genau</span></div>
+    <div class="lief"><b>immer</b><span><b>Marktwert und Gehalt</b> genau, Scout-Note mit Begründung</span></div>
+    <div class="hinw">${ic("warn")}<span>Beide Plätze sind belegt. Der neue Auftrag <b>ersetzt „Bedarf: Wettessen“</b> vom Chefscout. Dessen 3 Funde bleiben in der Liste.</span></div>
+    <div class="zitat"><img src="../portraits/scout.jpg" alt=""><p>„Heiler mit Zukunft für kleines Geld. Gibt es, aber die guten muss man sich ansehen. Ich fange bei den billigsten Hoffnungen an.“<small>Dein Chefscout</small></p></div>
+    <div class="knopfe" style="grid-template-columns:1.6fr 1fr"><a class="btn haupt">${ic("ziel")} Auftrag starten</a><a class="btn">Abbrechen</a></div>
+  </div>`;
+}
+
+/* ---------- Ansicht 3: Automatik und KI ---------- */
+function ansichtAuto() {
+  links(2);
+  const bed = (n, k, wert2, liga, rang) => `<div class="bed" style="color:var(--${k})"><b>${n}</b><span class="sch"><i style="width:${wert2 * 1.4}%;background:var(--${k})"></i><u style="left:${liga * 1.4}%"></u></span><strong class="t">${de(wert2)}</strong><span class="${rang >= 12 ? "r" : rang <= 4 ? "g" : ""}">Rang <b class="t">${rang}</b> von 16</span></div>`;
+  $("mitte").innerHTML = `<div class="pk"><h2>Automatik: so sucht der Chefscout</h2><small>dieselbe Rechnung nutzen die KI-Teams</small><span class="sp"></span><span class="marke blau">Chefscout an</span></div>
+  <div class="pb" style="justify-content:space-between">
+    <div class="gruppe">Bedarf deines Kaders <span>Schnitt deiner besten sechs je Achse, heller Strich: Schnitt der Liga 2</span></div>
+    <div>${bed("POW","pow",34.8,43.2,16)}${bed("SPE","spe",50.9,42.7,1)}${bed("MEN","men",45.2,43.1,5)}${bed("SOC","soc",47.5,43.1,3)}</div>
+    <div class="spalten">
+      <div class="kasten"><div class="gruppe">Schwächste Disziplinen <span>deine besten drei</span></div>
+        <div class="dz"><span>TDM</span><strong class="t">38,0</strong><span>Rang <b class="t">16</b> von 16</span></div>
+        <div class="dz"><span>Wettessen</span><strong class="t">39,4</strong><span>Rang <b class="t">16</b> von 16</span></div>
+        <div class="dz"><span>Mini-DM</span><strong class="t">39,3</strong><span>Rang <b class="t">15</b> von 16</span></div>
+        <div class="dz"><span>Gewichtheben</span><strong class="t">43,2</strong><span>Rang <b class="t">14</b> von 16</span></div></div>
+      <div class="kasten"><div class="gruppe">Was noch zählt</div>
+        <div class="dz" style="grid-template-columns:minmax(0,1fr) auto"><span>Verträge, die nach Saison 1 enden</span><strong class="t acht">14 von 14</strong></div>
+        <div class="dz" style="grid-template-columns:minmax(0,1fr) auto"><span>Kasse</span><strong class="t">52,6 C</strong></div>
+        <div class="dz" style="grid-template-columns:minmax(0,1fr) auto"><span>Vom Vorstand frei für Käufe</span><strong class="t">30,0 C</strong></div>
+        <div class="dz" style="grid-template-columns:minmax(0,1fr) auto"><span>Gehälter je Saison</span><strong class="t">78,0 C</strong></div></div>
+    </div>
+    <div class="gruppe">Die Regeln des Chefscouts</div>
+    <div class="regelz"><i>1</i><span><b>Größte Lücke zuerst.</b> <small>Freie Plätze bekommen Aufträge für die schwächste Achse und die schwächste Disziplin, hier POW und Wettessen.</small></span></div>
+    <div class="regelz"><i>2</i><span><b>Nur was du bezahlen kannst.</b> <small>Marktwert höchstens so hoch wie die Freigabe des Vorstands, Gehalt höchstens wie dein teuerster Spieler.</small></span></div>
+    <div class="regelz"><i>3</i><span><b>Deine Aufträge gehen vor.</b> <small>Was du von Hand anlegst, fasst der Chefscout nie an. Er füllt nur freie Plätze und räumt sie wieder, wenn du einen brauchst.</small></span></div>
+    <div class="regelz"><i>4</i><span><b>Er kauft nicht.</b> <small>Er findet und merkt vor. Kaufen bleibt deine Entscheidung, außer du hast Transfers an die KI abgegeben.</small></span></div>
+    <div class="opt"><span class="schalter an"></span><span>Chefscout füllt freie Plätze nach Bedarf</span><span class="schalter an" style="margin-left:1.5rem"></span><span>Beste Funde von selbst auf die Wunschliste <small>ab Note 2</small></span></div>
+  </div>`;
+  const ger = (code, team, text) => `<div class="ger"><img src="../team-logos/${code}.jpg" alt=""><div><b>${team}</b><small>${text}</small></div></div>`;
+  const st = (s, a, t, g, an) => `<tr class="${an ? "an" : ""}"><td class="l">Stufe ${s}</td><td class="t">${a}</td><td class="t">${t}</td><td class="t">${g}</td></tr>`;
+  $("seite").innerHTML = `<div class="pk"><h2>Die Liga sucht auch</h2><span class="sp"></span><span class="marke">${ic("zeitung")} Gerüchte</span></div>
+  <div class="pb" style="gap:.5rem">
+    <p class="klein">KI-Teams vergeben dieselben Aufträge mit denselben Plätzen und demselben Nebel. Man erfährt nur den Bereich, nie Filter oder Funde.</p>
+    ${ger("T-G","The Giants","suchen <b>Tempo</b>, heißt es aus der Kabine")}
+    ${ger("L-K","Lost Kingdom","Scouts wurden beim <b>Fechten</b> gesehen")}
+    ${ger("R-C","Royal Court","der Hof will einen <b>Heiler</b>")}
+    ${ger("C-C","Cash Creators","schauen sich <b>Talente</b> an, Hauptsache billig")}
+    ${ger("D-P","Death Peaches","suchen <b>Kraft</b> <span style=\"color:var(--stumm)\">· so lesen es die anderen über dich</span>")}
+    <div class="gruppe" style="margin-top:.5rem">Was die Office-Stufe bringt</div>
+    <table class="stufen"><thead><tr><th class="l">Office</th><th>Aufträge</th><th>je Auftrag</th><th>je Spieltag</th></tr></thead><tbody>
+      ${st(0,"0","–","0")}${st(1,"1","1","1")}${st(2,"2","1","2")}${st(3,"2","2","4",true)}${st(4,"3","2","6")}${st(5,"3","3","9")}</tbody></table>
+    <p class="klein">Je Spieltag: so viele neue Spieler deckt dein Büro auf. Eine Saison hat 20 Spieltage, auf Stufe 3 sind das 80 Spieler.</p>
+    <div class="hinw" style="margin-top:auto">${ic("ki")}<span><b>Kein Vorteil für die KI:</b> sie sieht wie du nur Bereiche und wird erst mit eigenem Office besser.</span></div>
+  </div>`;
+}
+({ auftraege: ansichtAuftraege, neu: ansichtNeu, auto: ansichtAuto })[ansicht]();
+</script>
+</body>
+</html>
