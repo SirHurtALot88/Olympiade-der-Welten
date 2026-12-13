@@ -16,9 +16,9 @@ describe("buildCardmarketUrl", () => {
 });
 
 describe("buildCardmarketSearchUrl", () => {
-  it("verlinkt die Cardmarket-Suche mit Set-Code und den harten Parametern", () => {
+  it("verlinkt die Cardmarket-Suche nur mit searchString (Filter lassen die Suche leer laufen)", () => {
     expect(buildCardmarketSearchUrl("BROL-DE067", 3)).toBe(
-      "https://www.cardmarket.com/de/YuGiOh/Products/Search?searchString=BROL-DE067&sellerCountry=7&language=3&minCondition=2&amount=3"
+      "https://www.cardmarket.com/de/YuGiOh/Products/Search?category=-1&searchString=BROL-DE067"
     );
   });
 });

@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/shell/AppShell";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/sortiment/SortierListe";
 import { Pruefliste, TestAnlegen, TestKnoepfe } from "@/components/tests/TestsClient";
 import "@/components/orders/bestellungen.css";
@@ -74,16 +75,16 @@ function GruppenTabelle({ t, ev }: { t: TestView; ev: TestEvaluation }) {
           {row(n.b, "b", ev.vsBefore.b)}
         </tbody>
       </table>
-      <p className="bst-foot">
+      <Erklaerung>
         A gegen B im Test ({ev.during.days} Tage): Stück {signed(ev.aVsB.during.pieces)}, Umsatz {signed(ev.aVsB.during.revenue)}, DB {signed(ev.aVsB.during.db)}.
         Schon vorher lag A gegenüber B bei Stück {signed(ev.aVsB.before.pieces)} und DB {signed(ev.aVsB.before.db)}: nur der Unterschied dieser beiden Zahlen ist der Effekt des Tests.
-      </p>
+      </Erklaerung>
       <p className={b.belastbar ? "bst-foot" : "bst-note"}>{b.text}</p>
-      <p className="bst-foot">
+      <Erklaerung>
         {eff
           ? <>Effekt auf die Stückzahl (A gegen B, verglichen mit davor): <b>{pct(eff.effekt)}</b>, 95-%-Bereich {pct(eff.low)} bis {pct(eff.high)}. {eff.erkennbar ? "Der Bereich schließt 0 aus: der Effekt ist vom Zufall zu unterscheiden." : "Der Bereich schließt 0 ein: noch kein erkennbarer Effekt, nur größere Unterschiede oder mehr Verkäufe zeigen ihn."}</>
           : "Effekt auf die Stückzahl: noch nicht zu schätzen, eine der vier Zahlen (A/B, Test/davor) ist 0."}
-      </p>
+      </Erklaerung>
     </div>
   );
 }
@@ -122,13 +123,13 @@ function PortoTabelle({ v }: { v: PortoVergleich }) {
           </tr>
         </tbody>
       </table>
-      <p className="bst-foot">
+      <Erklaerung>
         Österreich nachher {v.after.byCountry.AT.orders} Bestellungen ({eur(v.after.byCountry.AT.revenue)}), Schweiz {v.after.byCountry.CH.orders} ({eur(v.after.byCountry.CH.revenue)});
         davor Österreich {v.before.byCountry.AT.orders} ({eur(v.before.byCountry.AT.revenue)}), Schweiz {v.before.byCountry.CH.orders} ({eur(v.before.byCountry.CH.revenue)}).
         Verglichen werden nur ganze Wochen, jeweils gleich viele vor und nach dem Stichtag.
         Der Umsatz ist der Artikelumsatz ohne das Porto vom Käufer (sonst sänke er mit dem Porto allein); der Versand-Saldo ist Käuferporto minus Portokosten.
         Artikelumsatz plus Versand-Saldo: {signed(v.deltaGesamt)} gegenüber davor. Entscheidend sind Bestellungen und diese Summe.
-      </p>
+      </Erklaerung>
       <p className={v.belastbarkeit.belastbar ? "bst-foot" : "bst-note"}>{v.belastbarkeit.text}</p>
     </div>
   );
@@ -226,7 +227,7 @@ export default async function Page() {
   const offeneTypen = aktiv.map((t) => t.kind);
 
   return (
-    <AppShell title="Tests" subtitle="Kleine, ehrliche Versuche: Los, Vergleichsgruppe, Auswertung. Erst nach Wochen entscheiden.">
+    <AppShell title="Werkzeuge · Tests" subtitle="Kleine, ehrliche Versuche: Los, Vergleichsgruppe, Auswertung. Erst nach Wochen entscheiden.">
       <div className="bst ads">
         <section className="bst-card">
           <h3>Test anlegen</h3>

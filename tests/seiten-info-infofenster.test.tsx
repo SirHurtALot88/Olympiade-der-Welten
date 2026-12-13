@@ -18,8 +18,10 @@ describe("seiten-info", () => {
     }
   });
 
-  it("Vorstandsseite ist nicht enthalten (kommt mit dem Mockup-Umbau)", () => {
-    expect(Object.keys(SEITEN_INFO).some((k) => /vorstand|gespraech/i.test(k))).toBe(false);
+  it("Vorstandsgespräch hat seit 13.12. sein Info-Fenster, die Vorstandsseite selbst nicht", () => {
+    const ids = Object.keys(SEITEN_INFO);
+    expect(ids).toContain("office.gespraech");
+    expect(ids.filter((k) => /vorstand/i.test(k))).toEqual([]);
   });
 
   it("**fett** wird zu <b>", () => {
@@ -29,6 +31,7 @@ describe("seiten-info", () => {
   it("jede Seiten-Id wird von mindestens einer Seite eingebunden", () => {
     const quellen = [
       "app/foundation/office/OfficePraemienTab.tsx",
+      "app/foundation/office/VorstandGespraech.tsx",
       "app/foundation/finances/FinanzenModern.tsx",
       "app/foundation/sponsors-v2/SponsorenModern.tsx",
       "app/foundation/marketing/MarketingModern.tsx",

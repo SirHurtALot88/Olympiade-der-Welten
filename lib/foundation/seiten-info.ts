@@ -11,7 +11,7 @@
  * Auszeichnung in den Texten: `**fett**`. Mehrspieler-Hinweise stehen hier als Regel (gilt für jedes Team gleich);
  * eine Statuszeile auf der Seite bleibt nur, wenn der Bereich tatsächlich delegiert ist.
  *
- * Nicht enthalten: die Vorstandsseite (Office → Gespräch/Vorstand, `vorstand-gespraech`); sie kommt mit dem Umbau nach dem Mockup.
+ * Das Vorstandsgespräch (`office.gespraech`, 13.12.) steht hier ebenfalls; die Vorstandsseite selbst bleibt ohne Info-Fenster.
  */
 
 export type InfoAbschnitt = {
@@ -28,6 +28,44 @@ export type SeitenInfoInhalt = {
 };
 
 export const SEITEN_INFO = {
+  "office.gespraech": {
+    titel: "Vorstandsgespräch: so antwortet der Vorstand",
+    abschnitte: [
+      {
+        titel: "So antwortet er",
+        absaetze: [
+          "**Dein Gewicht gegen den Preis.** Das Gewicht ist dein Vertrauen mal zwei plus die Punkte deiner Gegenleistungen. Reicht es, stimmt er zu. Reicht es knapp nicht, macht er einen Gegenvorschlag mit der kleinsten passenden Gegenleistung. Nur wenn es weit daneben liegt, lehnt er ab.",
+        ],
+      },
+      {
+        titel: "Wann du sprechen kannst",
+        punkte: [
+          "**Zwei Gespräche je Saison.** Zustimmung und angenommener Gegenvorschlag verbrauchen eines, Ablehnung und gesperrte Bitten nicht.",
+          "**Ein Zweites Gespräch abzugeben** kostet ein späteres Gespräch dieser Saison.",
+          "**Ziele tauschen geht immer:** es gibt stets drei Ersatzangebote, nie „kein Ersatz“.",
+        ],
+      },
+      {
+        titel: "Die drei Charaktere",
+        punkte: [
+          "**Antreiber:** liebt Ehrgeiz, höhere Latten und Zusatzziele.",
+          "**Kaufmann:** liebt Zahlen, Bindung und Vertrauen in der Bilanz.",
+          "**Kassenwart:** liebt eingefrorenes Gehaltsbudget und Ruhe.",
+        ],
+      },
+      {
+        titel: "Was nie zur Debatte steht",
+        punkte: [
+          "**Keine Geldstrafen.** Der Vorstand gibt nur weniger Budget frei.",
+          "**Verkaufen bleibt immer erlaubt.** Das Einfrieren des Gehaltsbudgets ist weich: Umschichten kostet dann 0,3 Vertrauen.",
+        ],
+      },
+      {
+        titel: "Mehrspieler",
+        absaetze: ["**Je Team getrennt.** Jedes Team führt sein eigenes Gespräch; die KI rechnet mit denselben Regeln."],
+      },
+    ],
+  },
   "office.praemien": {
     titel: "Prämien: so funktioniert es",
     abschnitte: [

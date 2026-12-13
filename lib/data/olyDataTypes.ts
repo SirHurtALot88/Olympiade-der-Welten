@@ -2366,6 +2366,11 @@ export type TeamSeasonObjectiveRecord = {
   laufzeit?: { vonSaisonNr: number; bisSaisonNr: number };
   /** Bei der Vergabe verworfenes Ziel, das dieses ersetzt (Widerspruchspruefung, Office 21.11.). */
   ersetzt?: { label: string; weil: string };
+  /**
+   * VORSTAND_GESPRAECH_REGEL „neu": im Gespraech getauscht gegen DASSELBE Ziel mit anderer Latte. Der Refresh rechnet Stand
+   * und Status weiter aus dem Generator, aber gegen diese Marke (`lib/board/ziel-tausch-angebote.ts`), nicht gegen die Vorgabe.
+   */
+  lattenTausch?: { richtung: "rang" | "min"; marke: number; format: "zahl" | "top" | "min"; deltaOk: number; deltaFail: number; rewardCash?: number };
 };
 
 /**
@@ -2413,7 +2418,22 @@ export type VorstandBudgetZustand = {
   /** Budget-Gespraech (23.11.): Zusage „Ruecklage voll halten“ — die volle Ruecklage gilt auch in Saison 1 / im ersten Fenster. */
   ruecklageVoll?: boolean;
   /** Budget-Gespraech (23.11.): Ambition „Bescheiden“ — zusaetzliches Rang-Ziel zwei Plaetze unter dem Ziel des Vorstands. */
-  zielTief?: { zielRang: number; basisRang: number } | null;
+  zielTief?: { zielRang: number; basisRang: number; plaetze?: number } | null;
+  /**
+   * BUDGET-HEBEL (13.12., `lib/resolve/budget-hebel.ts`): Schritte der Freigabe-Quote gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff) auf der
+   * Leiter 50/70/80/90/100/110 %. Ersetzt unter der Hebel-Regel `stufenAnhebung`/`stufenSenkung`.
+   */
+  quoteSchritte?: number;
+  /** BUDGET-HEBEL: Ruecklage-Stufe „eisern“ / „vorsichtig“ (halten mehr als die Regel); locker/mutig laufen ueber das Anzapfen. */
+  ruecklageStufe?: "eisern" | "vorsichtig" | null;
+  /** BUDGET-HEBEL: Gehaltsrahmen des Gespraechs (Stars holen, Grosszuegig, Diszipliniert, Sparkurs); null/fehlend = Vorschlag. */
+  gehaltsRahmen?: "stars" | "grosszuegig" | "diszipliniert" | "sparkurs" | null;
+  /** BUDGET-HEBEL: Rang-Ziel dieser Wahl; verfehlt der Rang es, kostet „Stars holen“ / „Grosszuegig“ zusaetzlich Vertrauen. */
+  gehaltsRahmenZielRang?: number | null;
+  /** BUDGET-HEBEL: Anteil des Transfertopfs, der fuer Arena und Gebaeude gebunden ist (0,05 / 0,10 / 0,15); 0 oder fehlend = nichts gebunden. */
+  investitionAnteil?: number;
+  /** BUDGET-HEBEL: der beim Vereinbaren gebundene Betrag in C (eingefroren; das Ziel „investiert“ misst die Gebaeude- und Arena-Ausgaben dagegen). */
+  investitionBetrag?: number;
 };
 
 /**
@@ -2431,7 +2451,11 @@ export type BudgetVereinbarungStempel = {
   quote: number;
   ambition: "tief" | "ziel" | "hoch" | "alles";
   zielRang: number | null;
-  ruecklageStufe: "vorsichtig" | "normal" | "mutig";
+  ruecklageStufe: "eisern" | "vorsichtig" | "normal" | "locker" | "mutig";
+  /** BUDGET-HEBEL (13.12.): Schritte der Ambition gegen den Vorschlag, Gehaltsrahmen, gebundener Anteil. */
+  ambitionSchritt?: number;
+  gehaltsrahmen?: "stars" | "grosszuegig" | "vorschlag" | "diszipliniert" | "sparkurs";
+  investition?: number;
   umschichtung: number;
   zusagen: string[];
   transferTopf: number;
@@ -2439,7 +2463,7 @@ export type BudgetVereinbarungStempel = {
 };
 
 /** Eine Zusage des Spielers im Vorstandsgespraech. */
-export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden";
+export type VorstandZusageArt = "zielhoch" | "deckel" | "vertrauen" | "binden" | "zusatz" | "gespraech";
 /** Worum der Spieler im Vorstandsgespraech bittet. */
 export type VorstandBitteArt = "stufe" | "sonder" | "anzapf" | "alles" | "ziel" | "liebling";
 
@@ -2459,6 +2483,8 @@ export type VorstandGespraechOffen = {
   bitte: VorstandBitteArt;
   betrag?: number;
   zielId?: string;
+  /** VORSTAND_GESPRAECH_REGEL „neu": das gewaehlte Ersatzangebot beim Ziel-Tausch (`lib/board/ziel-tausch-angebote.ts`). */
+  angebotId?: string;
   zusagen: VorstandZusageArt[];
   vorschlag: VorstandZusageArt[];
   runde: number;
@@ -2473,9 +2499,11 @@ export type VorstandGespraechZustand = {
   genutzt: number;
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string }>;
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number; zielId?: string }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
+  /** VORSTAND_GESPRAECH_REGEL „neu": so viele Gespraeche hat der Mensch als Gegenleistung abgegeben (verringert die zwei je Saison). */
+  abgegeben?: number;
   protokoll: VorstandGespraechProtokollEintrag[];
 };
 
@@ -4571,6 +4599,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_GESPRAECH_REGEL (13.12., lib/resolve/vorstand-gespraech-regel.ts): Wechselliste der laufenden Saison. */
+  vorstandGespraechRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BUDGET_HEBEL (13.12., lib/resolve/budget-hebel.ts): Wechselliste der laufenden Saison. */
+  budgetHebel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
    * KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts, docs/design/kapitaen-bau-07-12.md): welche Regel der Saison-Kapitaen
    * dieser Saison rechnet. "profil" = acht Wirkungen (Rueckhalt ... Haerte), "alt" = Fuehrungswert-Formel. Gesetzt beim Anlegen und

@@ -8,6 +8,9 @@ import { MarktListe } from "@/components/report/MarktListe";
 import { RennerBlock } from "@/components/report/RennerBlock";
 import { MwVerlaufLeiste } from "@/components/report/MwVerlaufLeiste";
 import { HeuteArtikelDrawer } from "@/components/report/HeuteArtikel";
+import { DashboardBlocks } from "@/components/dashboard/DashboardBlocks";
+import { Erklaerung } from "@/components/shell/Erklaerung";
+import { ladeStartseite } from "@/lib/dashboard/startseiteLoad";
 import "@/components/orders/bestellungen.css";
 import "@/components/report/heute.css";
 import "@/components/report/heute-markt.css";
@@ -39,7 +42,7 @@ async function ladeHeute(now: Date, today: string) {
     }
   };
   const doneMap = await mess("Häkchen", loadMorningDone(prisma, today).catch(() => ({})));
-  const [settings, last, live, calendar, markt, beleg] = await Promise.all([
+  const [settings, last, live, calendar, markt, beleg, sortimentLage] = await Promise.all([
     loadMorningSettings(prisma),
     loadLastReport(prisma),
     mess("Bericht", liveMorningReport(prisma, now).catch(() => null)),
@@ -53,14 +56,22 @@ async function ladeHeute(now: Date, today: string) {
     ),
     // Belegquote des Jahres (Review 13.12.2026: als Zahl auf „Heute“, nicht nur im Steuer-Reiter); vor 2027 gibt es keine.
     loadBelegquote(prisma, Number(today.slice(0, 4))).then((b) => jahresQuote(b.rows)).catch(() => null),
+    // Früher eigene Startseite „Dashboard“, seit 13.12.2026 ein Block auf Heute.
+    mess(
+      "Sortiment-Lage",
+      ladeStartseite(prisma).catch((e) => {
+        console.error("[heute] Sortiment-Lage:", e);
+        return null;
+      }),
+    ),
   ]);
-  return { doneMap, settings, last, live, calendar, markt, beleg, zeiten, gesamtMs: Date.now() - t0 };
+  return { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, zeiten, gesamtMs: Date.now() - t0 };
 }
 
 export default async function Page() {
   const now = new Date();
   const today = dayKey(now.toISOString());
-  const { doneMap, settings, last, live, calendar, markt, beleg, zeiten, gesamtMs } = await ladeHeute(now, today);
+  const { doneMap, settings, last, live, calendar, markt, beleg, sortimentLage, zeiten, gesamtMs } = await ladeHeute(now, today);
   if (gesamtMs > 1500) console.log(`[heute] ${gesamtMs} ms (${zeiten.map(([n, ms]) => `${n} ${ms}`).join(", ")})`);
   const done: DoneItem[] = Object.entries(doneMap)
     .filter(([, d]) => d.day >= new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10))
@@ -77,7 +88,7 @@ export default async function Page() {
   const tagLang = `${WOCHENTAG[new Date(`${today}T12:00:00Z`).getUTCDay()]}, ${dmy(today)}`;
 
   return (
-    <AppShell title="Heute" subtitle={`${tagLang} · was ansteht: ein Bericht am Morgen statt vieler Meldungen aufs Handy`}>
+    <AppShell title="Heute" subtitle={`${tagLang} · was ansteht, was läuft und was Kapital bindet`}>
       <HeuteArtikelDrawer>
       <div className="bst heute hx">
         {live && markt && lage ? (
@@ -102,20 +113,22 @@ export default async function Page() {
           </section>
         )}
 
+        {sortimentLage && <DashboardBlocks data={sortimentLage} />}
+
         <div className="hx-unten">
           {live && (weitere.length > 0 || done.length > 0) && (
             <section className="bst-card">
               <h3>Weitere Hinweise und Erledigtes</h3>
               <p className="heute-summary">{live.summary}</p>
               <MorningChecklist entries={weitere} done={done} today={today} />
-              <p className="bst-foot">Steuer, Termine und fertige Tests bleiben offen, bis du sie abhakst. Renner, Marktwerte und der Kampagnenbericht kommen nach dem Abhaken wieder, wenn die Lage nach der Ruhezeit noch besteht. Eine Voranmeldung abhaken heißt: abgegeben.</p>
+              <Erklaerung>Steuer, Termine und fertige Tests bleiben offen, bis du sie abhakst. Renner, Marktwerte und der Kampagnenbericht kommen nach dem Abhaken wieder, wenn die Lage nach der Ruhezeit noch besteht. Eine Voranmeldung abhaken heißt: abgegeben.</Erklaerung>
             </section>
           )}
 
           <section className="bst-card">
             <h3>Termine</h3>
             <CalendarEditor items={calendar} today={today} />
-            <p className="bst-foot">Am Tag des Termins steht er im Morgenbericht und auf dieser Seite, bis du ihn abhakst. Fehlt dir ein Termin, trag ihn hier ein; gelöschte Vorgabe-Termine kommen nicht zurück.</p>
+            <Erklaerung>Am Tag des Termins steht er im Morgenbericht und auf dieser Seite, bis du ihn abhakst. Fehlt dir ein Termin, trag ihn hier ein; gelöschte Vorgabe-Termine kommen nicht zurück.</Erklaerung>
           </section>
 
           <section className="bst-card heute-last">
@@ -132,7 +145,7 @@ export default async function Page() {
           <section className="bst-card">
             <h3>Einstellungen</h3>
             <MorningSettingsForm hour={settings.hour} marketAlertsInReport={settings.marketAlertsInReport} />
-            <p className="bst-foot">Neue Bestellungen melden sich weiterhin einzeln. Ohne offene Einträge schickt LEC keinen Bericht.</p>
+            <Erklaerung>Neue Bestellungen melden sich weiterhin einzeln. Ohne offene Einträge schickt LEC keinen Bericht.</Erklaerung>
           </section>
         </div>
       </div>

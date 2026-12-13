@@ -210,9 +210,17 @@ describe("Häkchen, Nachholen, offen bis abgehakt", () => {
 });
 
 describe("Termine", () => {
-  it("Vorgabe enthält die Wiedervorlage Differenzbesteuerung am 14.06.2027", () => {
-    expect(DEFAULT_CALENDAR).toContainEqual(expect.objectContaining({ day: "2027-06-14", text: expect.stringContaining("Wiedervorlage Differenzbesteuerung") }));
+  it("Vorgabe enthält den Halbjahres-Check § 25a am 14.06.2027", () => {
+    expect(DEFAULT_CALENDAR).toContainEqual(expect.objectContaining({ day: "2027-06-14", text: expect.stringContaining("Halbjahres-Check § 25a") }));
     expect(PFLICHT_TERMIN.day).toBe("2027-06-14");
+    expect(DEFAULT_CALENDAR.some((t) => t.text.includes("Steuerberater"))).toBe(false);
+  });
+  it("ersetzt den überholten gespeicherten Juni-Termin, lässt eigene Termine stehen", () => {
+    const alt = [
+      { day: "2027-06-14", text: "Wiedervorlage Differenzbesteuerung (§ 25a) – Entscheidung mit Steuerberater" },
+      { day: "2027-06-14", text: "Eigener Termin" },
+    ];
+    expect(cleanCalendar(alt)).toEqual([PFLICHT_TERMIN, { day: "2027-06-14", text: "Eigener Termin" }]);
   });
   it("sortiert nach Datum", () => {
     expect(sortCalendar([{ day: "2027-02-01", text: "b" }, { day: "2026-12-01", text: "a" }]).map((t) => t.text)).toEqual(["a", "b"]);
