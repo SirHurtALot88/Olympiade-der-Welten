@@ -28,6 +28,7 @@ import {
   rangtreueFuer,
   vorzeichen1,
   type HudMotorStand,
+  type TeamHilfe,
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
@@ -127,6 +128,7 @@ type SpielerModell = {
   wartet: boolean;
   duellLabel: string | null;
   gebucht: boolean;
+  team: TeamHilfe | null;
 };
 
 /** Klassenfarben (rot POW, grün SPE, blau MEN, gelb SOC) wie in der Einsatzliste (`FORM_HEX`). */
@@ -621,6 +623,7 @@ export default function ArenaHudErlebnis({
         wartet,
         duellLabel: null,
         gebucht: typeof gebuchtPp === "number",
+        team: s.team ?? null,
         _s: s,
       } as SpielerModell & { _s: typeof s };
     });
