@@ -363,8 +363,10 @@ describe("Gerüchte in den Liga-News", () => {
 });
 
 describe("Anbindung an den Spieltagsabschluss", () => {
-  it("advanceScoutIntelTick ruft Chefscout und KI-Aufträge mit, auch ohne Office und für das KI-Team", () => {
-    const nach = advanceScoutIntelTick({ gameState: spielstand(), phase: "matchday", matchdayId: MATCHDAYS[0] });
+  it("der Spieltagsabschluss lässt Chefscout und KI-Aufträge laufen, auch ohne Office und für das KI-Team; der Scouting-Dienst selbst nicht", () => {
+    const roh = advanceScoutIntelTick({ gameState: spielstand(), phase: "matchday", matchdayId: MATCHDAYS[0] });
+    expect(scoutAuftragStand(roh, "K-K").auftraege).toHaveLength(0);
+    const nach = tag(roh, 1);
     expect(scoutAuftragStand(nach, "K-K").auftraege).toHaveLength(1);
     expect(scoutAuftragStand(nach, "K-K").auftraege[0]!.gesichtet.length).toBeGreaterThan(0);
     // Das KI-Team sieht nur Bereiche: sein Wissen wächst wie beim Menschen um den Kurzbericht, nicht auf Stufe 5.

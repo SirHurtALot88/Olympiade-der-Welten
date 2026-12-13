@@ -12,7 +12,6 @@ import {
 } from "@/lib/scouting/scouting-wishlist-slots";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 import { scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
-import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout";
 
 // Lesende Zustandsfragen liegen seit 11.11. im Blatt-Modul `scouting-reveal-state.ts` (siehe dort,
 // Importkreis Wunschliste ↔ Pipeline); hier unverändert weiter exportiert.
@@ -307,10 +306,8 @@ export function advanceScoutIntelTick(input: {
     };
   }
 
-  // SCOUTING-AUFTRÄGE (13.12.): jeden gewerteten Spieltag laufen die Aufträge aller Teams, auch ohne Office (ein Auftrag ist gratis).
-  if (input.phase === "matchday") {
-    next = fuehreScoutAuftraegeMitChefscout(next, { matchdayId: input.matchdayId, ...(input.teamId ? { teamIds: [input.teamId] } : {}) });
-  }
+  // SCOUTING-AUFTRÄGE (13.12.): laufen NICHT hier. Der Spieltagsabschluss ruft `fuehreScoutAuftraegeMitChefscout` (lib/scouting/scout-chefscout.ts)
+  // selbst, denn der Chefscout hängt an der KI-Bedarfsrechnung (Server, SQLite), und dieser Dienst wird auch vom Browser-Bundle geladen.
 
   return next;
 }

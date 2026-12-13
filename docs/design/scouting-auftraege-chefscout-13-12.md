@@ -10,7 +10,7 @@ Der Chefscout (bei der KI: die KI selbst) ist **Standard**. Der Spieler kann jed
 KI; danach übernimmt die KI wieder. KI-Teams nutzen dasselbe wie die Menschen (gleiche Plätze, gleiches Tempo, gleicher Nebel). Gerüchte über den
 Suchbereich kommen für alle Teams gleich in die Liga-News.
 
-## Ablauf je Spieltag (`fuehreScoutAuftraegeMitChefscout`, gerufen von `advanceScoutIntelTick`)
+## Ablauf je Spieltag (`fuehreScoutAuftraegeMitChefscout`, gerufen vom Spieltagsabschluss in `matchday-progress-service.ts`, nicht von `advanceScoutIntelTick`: der Chefscout hängt an der Server-Rechnung, der Scouting-Dienst liegt auch im Browser-Bundle)
 
 1. **Bedarf rechnen** (`berechneScoutBedarf`), nur für Teams, die ihn brauchen (Automatik an und ein Platz frei, oder ein Bedarfs-Auftrag läuft).
    Es ist **dieselbe Rechnung wie beim KI-Kauf**: `buildOrganicDraftFrame` ohne Kandidaten, dann `buildStepTeamState(...).disciplineNeeds`
@@ -79,5 +79,5 @@ zweite bis vierte Aufträge und die Gebühren hinzu, die der Kern-Test nachrechn
 `tests/scout-chefscout.test.ts` (23 Fälle): Chefscout für zwei Menschen und ein KI-Team, Bedarf (größte Lücke zuerst, k-te Lücke je Auftrag), Filter,
 Schalter und Delegation, Idempotenz, Mensch überschreibt und der Chefscout füllt wieder, gratis Auftrag gehört dem Menschen, Hysterese und Wanderung,
 Rolle (Datei, Raten, Mischrollen, Suche, Vorschau), Auto-Wunschliste (Schalter, Kontingent, keine Doppelten, nie KI), Fund-Meldung, Gerüchte
-(Obergrenze, Pause, deterministisch, nie über das eigene Team, nie Filter oder Funde), Anbindung an `advanceScoutIntelTick`, Störung hält den Spieltag nie auf.
+(Obergrenze, Pause, deterministisch, nie über das eigene Team, nie Filter oder Funde), Anbindung an den Spieltagsabschluss, Störung hält den Spieltag nie auf.
 Der Kern-Test pinnt die Auto-Wunschliste ab (`setzeScoutAutoWunschliste`).

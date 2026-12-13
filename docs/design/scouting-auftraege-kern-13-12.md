@@ -45,7 +45,7 @@ gehört zu PR 4, vorher gibt es keine KI-Aufträge.
 
 ## Ablauf je Spieltag (`fuehreScoutAuftraegeAus` in `lib/scouting/scout-auftraege.ts`)
 
-Aufgerufen vom Spieltagsabschluss über `advanceScoutIntelTick({ phase: "matchday", matchdayId })`, **auch wenn der Mensch nicht da ist**.
+Aufgerufen vom Spieltagsabschluss (seit PR 3 über `fuehreScoutAuftraegeMitChefscout` in `matchday-progress-service.ts`, nicht mehr über `advanceScoutIntelTick`, weil der Chefscout an der Server-Rechnung hängt), **auch wenn der Mensch nicht da ist**.
 Idempotent je (Saison, Spieltag, Team) über `letzterSpieltag`.
 
 1. **Wer läuft:** die ersten `plaetze` nicht pausierten Aufträge; der erste gratis, die übrigen zahlen (Kasse prüfen).

@@ -16,6 +16,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
 import { advanceScoutIntelTick } from "@/lib/scouting/facility-scout-pipeline-service";
+import { fuehreScoutAuftraegeMitChefscout } from "@/lib/scouting/scout-chefscout";
 import { scoutAuftragStand } from "@/lib/scouting/scout-auftraege";
 
 if (!process.env.OLY_APP_SQLITE_PATH) {
@@ -70,7 +71,7 @@ if (planVorher) console.log(`Kaufplan vorher: ${Date.now() - tPlan0} ms, ${[...p
 const dauer: number[] = [];
 for (const matchdayId of ids) {
   const t0 = Date.now();
-  gs = advanceScoutIntelTick({ gameState: gs, phase: "matchday", matchdayId });
+  gs = fuehreScoutAuftraegeMitChefscout(advanceScoutIntelTick({ gameState: gs, phase: "matchday", matchdayId }), { matchdayId });
   dauer.push(Date.now() - t0);
 }
 const summe = (liste: number[]) => liste.reduce((a, b) => a + b, 0);
