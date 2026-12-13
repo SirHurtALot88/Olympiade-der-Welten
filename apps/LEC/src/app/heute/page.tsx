@@ -18,6 +18,8 @@ import { liveMorningReport } from "@/lib/report/load";
 import { loadHeuteMarkt } from "@/lib/report/heuteMarkt";
 import { berechneLage, PFLICHT_ARTEN } from "@/lib/report/marktZeilen";
 import { loadLastReport, loadMorningCalendar, loadMorningDone, loadMorningSettings } from "@/lib/report/store";
+import { loadBelegquote } from "@/lib/tax/load";
+import { BELEGQUOTE, jahresQuote } from "@/lib/tax/belegquote";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +39,7 @@ async function ladeHeute(now: Date, today: string) {
     }
   };
   const doneMap = await mess("Häkchen", loadMorningDone(prisma, today).catch(() => ({})));
-  const [settings, last, live, calendar, markt] = await Promise.all([
+  const [settings, last, live, calendar, markt, beleg] = await Promise.all([
     loadMorningSettings(prisma),
     loadLastReport(prisma),
     mess("Bericht", liveMorningReport(prisma, now).catch(() => null)),
@@ -49,14 +51,16 @@ async function ladeHeute(now: Date, today: string) {
         return null;
       }),
     ),
+    // Belegquote des Jahres (Review 13.12.2026: als Zahl auf „Heute“, nicht nur im Steuer-Reiter); vor 2027 gibt es keine.
+    loadBelegquote(prisma, Number(today.slice(0, 4))).then((b) => jahresQuote(b.rows)).catch(() => null),
   ]);
-  return { doneMap, settings, last, live, calendar, markt, zeiten, gesamtMs: Date.now() - t0 };
+  return { doneMap, settings, last, live, calendar, markt, beleg, zeiten, gesamtMs: Date.now() - t0 };
 }
 
 export default async function Page() {
   const now = new Date();
   const today = dayKey(now.toISOString());
-  const { doneMap, settings, last, live, calendar, markt, zeiten, gesamtMs } = await ladeHeute(now, today);
+  const { doneMap, settings, last, live, calendar, markt, beleg, zeiten, gesamtMs } = await ladeHeute(now, today);
   if (gesamtMs > 1500) console.log(`[heute] ${gesamtMs} ms (${zeiten.map(([n, ms]) => `${n} ${ms}`).join(", ")})`);
   const done: DoneItem[] = Object.entries(doneMap)
     .filter(([, d]) => d.day >= new Date(Date.parse(`${today}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10))
@@ -80,6 +84,11 @@ export default async function Page() {
           <>
             <HeuteLage lage={lage} />
             <PflichtLeiste entries={pflicht} today={today} />
+            {beleg && (
+              <p className="hx-mute" title="Anteil des Wareneinkaufs mit Rechnung und ausgewiesener Umsatzsteuer (nur dafür gibt es Vorsteuer)">
+                Belegquote {today.slice(0, 4)}: <span className={`bst-pill ${beleg.tone}`}>{Math.round(beleg.quote * 100)} %</span> (Ziel {Math.round(BELEGQUOTE.ziel * 100)} %, {beleg.monate} {beleg.monate === 1 ? "Monat" : "Monate"}) · <a href="/steuer#zugaenge">Wareneingang</a>
+              </p>
+            )}
             <div className="hx-layout">
               <MarktListe zeilen={markt.heute} />
               <RennerBlock karten={markt.renner} />

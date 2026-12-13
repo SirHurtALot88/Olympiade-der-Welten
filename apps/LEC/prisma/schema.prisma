@@ -672,6 +672,8 @@ model StockLot {
   herkunft   String
   purchaseId String?
   am         DateTime
+  /// Topf von Chris bestätigt (Wareneingang: Rechnung mit USt oder nicht); null = offen. Stichtag-Lose brauchen keine Bestätigung.
+  topfBestaetigt DateTime?
   createdAt  DateTime @default(now())
 
   @@index([articleId, topf])

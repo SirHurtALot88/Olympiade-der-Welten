@@ -29,3 +29,10 @@
 .tax .bst-kv b { white-space: nowrap; }
 .tax-form label.tax-filed-item { display: inline-flex; align-items: center; gap: 6px; }
 .tax-form label.tax-filed-item input { min-width: 0; }
+/* Monatsabschluss, Topf beim Wareneingang, Dateien (13.12.2026) */
+.tax-check { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tax-check li { display: flex; gap: 8px; align-items: flex-start; }
+.tax-check input { margin-top: 3px; }
+.tax-topf { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tax-topf .tax-msg { flex-basis: auto; }
+.tax-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

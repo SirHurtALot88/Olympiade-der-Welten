@@ -150,23 +150,56 @@ export function SteuerartSchalter({ auto, ebayAuto }: { auto: boolean; ebayAuto:
 }
 
 /** Topf eines Zugangs umstellen: Nachkauf ausdrücklich 19 % oder zurück auf § 25a. */
-export function TopfUmschalter({ lotId, topf }: { lotId: string; topf: "19" | "25a" }) {
+/** Topf eines Wareneingangs bestätigen (Pflicht ab 2027): Rechnung mit ausgewiesener USt → 19 %, ohne → § 25a. */
+export function TopfBestaetigen({ lotId, topf, bestaetigt }: { lotId: string; topf: "19" | "25a"; bestaetigt: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const next = topf === "19" ? "25a" : "19";
-  async function go() {
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go(next: "19" | "25a") {
     setBusy(true);
+    setMsg(null);
     try {
       const r = await fetch("/api/tax/lot", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lotId, topf: next }) });
-      if (r.ok) router.refresh();
+      const d = (await r.json().catch(() => null)) as { error?: string; verkauft?: number } | null;
+      if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
+      else {
+        if (d?.verkauft) setMsg(`${d.verkauft} Stück schon verkauft: die bleiben mit dem alten Topf abgerechnet.`);
+        router.refresh();
+      }
+    } catch {
+      setMsg("Keine Verbindung.");
     } finally {
       setBusy(false);
     }
   }
+  const on = (t: "19" | "25a") => (bestaetigt && topf === t ? " pri" : "");
   return (
-    <button className="bst-btn" disabled={busy} onClick={go} title={next === "19" ? "Dieser Einkauf hatte ausgewiesene Umsatzsteuer" : "Zurück auf Differenzbesteuerung"}>
-      auf {next === "19" ? "19 %" : "§ 25a"}
-    </button>
+    <span className="tax-topf">
+      <button className={`bst-btn${on("19")}`} disabled={busy} onClick={() => go("19")} title="Rechnung mit ausgewiesener Umsatzsteuer (Händler, Display): Topf 19 %, Vorsteuer">mit USt-Rechnung</button>
+      <button className={`bst-btn${on("25a")}`} disabled={busy} onClick={() => go("25a")} title="Ohne ausgewiesene Umsatzsteuer (privat, Kleinunternehmer, Händler mit § 25a): Topf § 25a">ohne</button>
+      {!bestaetigt && <span className="bst-pill warn">offen</span>}
+      {msg && <small className="tax-msg">{msg}</small>}
+    </span>
   );
 }
 
+/** Ein Punkt des Monatsabschlusses: Häkchen von Hand. */
+export function AbschlussHaken({ month, punkt, erledigt }: { month: string; punkt: string; erledigt: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(erledigt);
+  async function toggle(v: boolean) {
+    setBusy(true);
+    setOn(v);
+    try {
+      const r = await fetch("/api/tax/abschluss", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ month, key: punkt, erledigt: v }) });
+      if (!r.ok) throw new Error();
+      router.refresh();
+    } catch {
+      setOn(!v);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <input type="checkbox" checked={on} disabled={busy} aria-label="abhaken" onChange={(e) => void toggle(e.target.checked)} />;
+}
