@@ -1,3 +1,4 @@
+import { berlinTag } from "../zeit";
 import type { PrismaClient } from "@prisma/client";
 import type { BillbeeClient } from "../billbee/client";
 import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung } from "./lots";
@@ -16,7 +17,7 @@ import { REGELBESTEUERUNG_AB } from "./regime";
  */
 
 const AUTO_KEY = "steuer.vatmode.auto";
-const berlinDay = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
+const berlinDay = berlinTag;
 /** 01.01.2027, 0 Uhr Berliner Zeit. */
 export const STEUERART_AB = new Date("2026-12-31T23:00:00.000Z");
 

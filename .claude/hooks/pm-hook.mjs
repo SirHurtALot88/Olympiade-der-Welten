@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  autoVerstoesse, bibelKern, BIBEL_PFAD, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
+  autoVerstoesse, bibelKern, BIBEL_PFAD, hatLaufendeHintergrundarbeit, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
   summiereTokens, tageswarnungsVerstoss, tokensAusToolResponse,
 } from "./waechter-kern.mjs";
 import {
@@ -41,7 +41,7 @@ function ende(input) {
 
   if (ereignis === "PostToolUse") {
     const istAsync = tr && (tr.isAsync || tr.status === "async_launched");
-    const zu = ordneEndeZu(register, { sessionId, agentId, toolUseId: input.tool_use_id }, jetzt);
+    const zu = ordneEndeZu(register, { agentId, toolUseId: input.tool_use_id });
     if (istAsync) {
       // Hintergrund-Agent gestartet, noch nicht beendet: nur Zuordnung merken.
       if (zu.start && agentId) haengeAn("register.jsonl", { typ: "zuordnung", id: zu.start.id, t: jetzt, agent_id: agentId });
@@ -56,7 +56,8 @@ function ende(input) {
   }
 
   // SubagentStop
-  const zu = ordneEndeZu(register, { sessionId, agentId, toolUseId: "" }, jetzt);
+  if (hatLaufendeHintergrundarbeit(input)) return;
+  const zu = ordneEndeZu(register, { agentId, toolUseId: "" });
   if (!zu.start || zu.start.hatEnde) return;
   let tokens = null;
   const pfad = input.agent_transcript_path;
@@ -69,7 +70,7 @@ function ende(input) {
   }
   haengeAn("register.jsonl", {
     typ: "ende", id: zu.start.id, t: jetzt, session_id: sessionId, agent_id: agentId, quelle: "SubagentStop",
-    tokens, geschaetzt: zu.geschaetzt || !tokens,
+    tokens, geschaetzt: !tokens,
   });
 }
 

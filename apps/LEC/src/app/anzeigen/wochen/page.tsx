@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { WochenTabelle } from "@/components/ads/WochenTabelle";
+import { ArtikelVergleichTabelle, SatzAuswertung, VergleichKopf } from "@/components/ads/VergleichKarten";
+import { loadVergleichSeite } from "@/lib/ads/vergleichLoad";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
 import "@/components/ads/ads.css";
@@ -9,6 +11,10 @@ import { dayKey } from "@/lib/orders/days";
 import { isEbayConnected } from "@/lib/ebay/adsSync";
 import { loadWeekSync } from "@/lib/ads/weekSync";
 import { loadWeeksPage } from "@/lib/ads/weeksLoad";
+import { loadRegelwerk } from "@/lib/ads/regelwerkLoad";
+import { RegelwerkKarte } from "@/components/ads/RegelwerkKarte";
+import { EbaySetzenKarte } from "@/components/ads/EbaySetzenKarte";
+import { ladeAnzeigenSetzenStand } from "@/lib/ads/anzeigenAutomatik";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +26,7 @@ const dmy = (iso: string) => {
 /** Wochen-Tracking der Anzeigen: nur Datenbank, nie eBay (der Abruf läuft nachts im Hintergrund). */
 export default async function Page() {
   const now = new Date();
-  const [data, sync, connected] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now)]);
+  const [data, sync, connected, regelwerk, setzen, vergleich] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now), loadRegelwerk(prisma, now), ladeAnzeigenSetzenStand(prisma), loadVergleichSeite(prisma)]);
   const latest = data.weeks[0] ?? null;
   return (
     <AppShell title="Anzeigen nach Wochen" subtitle="Was wurde geändert, welcher Satz lief, was kam an Impressions und Verkäufen heraus: immer Montag bis Sonntag">
@@ -28,6 +34,8 @@ export default async function Page() {
         <p className="bst-sub">
           <Link href="/anzeigen">← Zurück zu den Anzeigen</Link>
         </p>
+        <RegelwerkKarte stand={regelwerk} />
+        <EbaySetzenKarte stand={setzen} verbunden={connected} />
         <section className="bst-card">
           <h3>{latest ? `Auswertung ${latest.label}` : "Auswertung"}</h3>
           {latest ? (
@@ -56,9 +64,26 @@ export default async function Page() {
               <p className="bst-sub">
                 Neueste Woche oben, Spaltenköpfe sortieren. Eine Woche aufklappen zeigt ihre Auswertung und die Artikel, deren Satz in der Woche geändert wurde, mit den Zahlen der Vorwoche und dieser Woche.
               </p>
-              <WochenTabelle weeks={data.weeks} />
+              <VergleichKopf v={vergleich} />
+              <WochenTabelle weeks={data.weeks} vergleich={vergleich.wochen} />
             </>
           )}
+        </section>
+        <section className="bst-card">
+          <h3>Welcher Satz bringt was</h3>
+          <p className="bst-sub">
+            Alle gespeicherten Angebot-Wochen mit Anzeigen-Impressions, gruppiert nach dem eingestellten Satz (Stand Wochenende). Conversion: Anzeigenverkäufe ÷ Anzeigenklicks. Ø verkauft: Anzeige plus organisch je Angebot und Woche.
+            Teure und billige Karten getrennt über die Preisklasse.
+          </p>
+          <SatzAuswertung baender={vergleich.baender} klassen={vergleich.klassen} />
+        </section>
+        <section className="bst-card">
+          <h3>Artikel mit Satzänderung: Mehrkosten und Ersparnis</h3>
+          <p className="bst-sub">
+            Je Artikel seit Start, gegen den Kalk-Satz {vergleich.kalkSatz.toLocaleString("de-DE", { maximumFractionDigits: 1 })} % und gegen den Satz vor der LEC-Steuerung. Positiv = Mehrkosten, negativ = Ersparnis.
+            Ein Klick auf den Artikel öffnet ihn im Sortiment, dort steht der „Anzeigen-Verlauf“ Woche für Woche.
+          </p>
+          <ArtikelVergleichTabelle artikel={vergleich.artikel} />
         </section>
       </div>
     </AppShell>

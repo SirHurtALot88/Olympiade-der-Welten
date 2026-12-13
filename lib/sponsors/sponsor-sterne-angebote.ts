@@ -1,0 +1,252 @@
+/**
+ * SPONSOREN MIT STERNEN: DIE DREI ANGEBOTE EINES TEAMS UND DIE WAHL DER KI (07.12., Konzept 3.2, 5.3, 8).
+ *
+ *   sicher   Marke mit Ruf-Stufe - 1 Sternen (mindestens 1)
+ *   eigen    Marke auf der eigenen Ruf-Stufe
+ *   oben     Marke mit Ruf-Stufe + 1 (hoechstens 5), deren Blick zur staerksten Seite des Teams passt
+ *
+ * Marken suchen ihre Farbe: "sicher" und "eigen" bevorzugen eine Hausfarbe unter den zwei staerksten Farben des Teams, die drei Angebote haben nach
+ * Moeglichkeit drei verschiedene Hausfarben, keine Marke wird in derselben Runde zweimal angeboten, die Marke des auslaufenden Vertrags kehrt
+ * (passt ihre Stufe) als Verlaengerung wieder. Kein Wurf: Gleichstand entscheidet ein fester Hash aus Saison, Team und Marke.
+ *
+ * Mensch und KI waehlen aus DENSELBEN Angeboten mit denselben Konditionen (`sterneAngebotRechnung`); die KI waehlt nach `kiAngebotWert`.
+ */
+import type { GameState, SponsorArchetype, SponsorOffer, SponsorRarity, SponsorTermSeasons } from "@/lib/data/olyDataTypes";
+import { getSponsorBrandParentById, SPONSOR_BRAND_PARENTS } from "@/lib/sponsor/sponsor-brand-parents";
+import { getRecentSponsorParentIds } from "@/lib/sponsor/sponsor-contract-lifecycle";
+import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
+import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
+import {
+  BLICK_LABEL,
+  SPONSOR_STERNE,
+  angebotsSterne,
+  kiAngebotWert,
+  kiLaufzeitSterne,
+  kiVertragsartSterne,
+  kiZweiteFarbe,
+  r1,
+  sterneErwartung,
+  sterneGarantie,
+  sterneKonditionen,
+  sterneMaximum,
+  sterneProfil,
+  sternfaktor,
+  type SterneKonditionen,
+} from "@/lib/sponsors/sponsor-sterne-modell";
+import { farbStaerkeAlle, philosophieVon, rufFuer, sponsorRisiko, staerksteSeite } from "@/lib/sponsors/sponsor-sterne-eingaben";
+import { berechneErwartungsraenge, istErsteSaison, ligaGroesseVon, treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { SPONSOR_FARBE_LABEL, SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
+import type { SponsorAngebotsStufe, SponsorFarbe, SponsorSterne, SponsorSterneProfil, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
+
+function hash(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+const RARITY: Record<SponsorSterne, SponsorRarity> = { 1: "gewöhnlich", 2: "gewöhnlich", 3: "magisch", 4: "selten", 5: "legendär" };
+const ARCHETYP: Record<SponsorAngebotsStufe, SponsorArchetype> = { sicher: "security", eigen: "identity", oben: "performance" };
+export const ANGEBOTS_REIHENFOLGE: readonly SponsorAngebotsStufe[] = ["sicher", "eigen", "oben"];
+
+function warumText(input: {
+  stufe: SponsorAngebotsStufe;
+  hausfarbe: SponsorFarbe;
+  blick: SponsorSterneProfil["blick"];
+  reihenfolge: readonly SponsorFarbe[];
+  philosophieWert: Record<SponsorFarbe, number>;
+  ligaGroesse: number;
+  farbRang: number;
+  verlaengerung: boolean;
+}): string {
+  if (input.verlaengerung) return "Dein bisheriger Sponsor möchte verlängern: jede weitere Saison zählt als Treue.";
+  const platz = input.reihenfolge.indexOf(input.hausfarbe);
+  const F = input.hausfarbe.toUpperCase();
+  const farbe =
+    platz === 0
+      ? `${F} ist deine stärkste Farbe (Platz ${Math.round(input.farbRang)} der Liga)`
+      : platz === 1
+        ? `${F} ist deine zweitstärkste Farbe`
+        : `${F} ist eine deiner schwächeren Farben`;
+  if (input.stufe === "oben") return `Kommt wegen deiner Stärke bei ${BLICK_LABEL[input.blick]}. ${farbe}.`;
+  if (platz <= 1) return `Passt zu deiner Philosophie: ${farbe}.`;
+  return `Eine solide Marke deiner Klasse; ${farbe}.`;
+}
+
+/**
+ * Die drei Angebote eines Teams unter "sterne". `globalUsage` zaehlt, welche Marken die Liga in dieser Runde schon angeboten bekam (der Aufrufer
+ * fuehrt sie fort, wie bei den alten Angeboten).
+ */
+export function baueSterneAngebote(gameState: GameState, teamId: string, globalUsage: Record<string, number> = {}): SponsorOffer[] {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return [];
+  const seasonId = gameState.season.id;
+  const ruf = rufFuer(gameState)[teamId];
+  const stufe = (ruf?.stufe ?? 3) as SponsorSterne;
+  const sterne = angebotsSterne(stufe);
+  const farbe = farbStaerkeAlle(gameState)[teamId];
+  const top2 = new Set((farbe?.reihenfolge ?? ["pow", "spe"]).slice(0, 2));
+  const seite = staerksteSeite(gameState, teamId, ruf);
+  const zuletzt = getRecentSponsorParentIds(gameState, teamId);
+  const verlaengerung = zuletzt[zuletzt.length - 1] ?? null;
+  const benutzt = new Set<string>();
+  const farbenBenutzt: SponsorFarbe[] = [];
+  const gewaehlt: Partial<Record<SponsorAngebotsStufe, { id: string; verlaengerung: boolean }>> = {};
+  // "oben" zuerst (braucht den Blick), dann die eigene Stufe, dann die sichere.
+  for (const slot of ["oben", "eigen", "sicher"] as const) {
+    const s = sterne[slot];
+    let best: { id: string; wert: number } | null = null;
+    for (const [id, m] of Object.entries(SPONSOR_MARKEN_STERNE)) {
+      if (m.sterne !== s || benutzt.has(id)) continue;
+      let wert = hash(`${seasonId}:${teamId}:${slot}:${id}`);
+      if (id === verlaengerung) wert += 100;
+      if (slot === "oben") {
+        if (m.blick === seite) wert += 10;
+        if (top2.has(m.hausfarbe)) wert += 3;
+      } else if (top2.has(m.hausfarbe)) wert += 10;
+      if (farbenBenutzt.includes(m.hausfarbe)) wert -= 6;
+      wert -= 20 * (globalUsage[id] ?? 0);
+      if (!best || wert > best.wert) best = { id, wert };
+    }
+    if (!best) continue;
+    benutzt.add(best.id);
+    farbenBenutzt.push(SPONSOR_MARKEN_STERNE[best.id]!.hausfarbe);
+    gewaehlt[slot] = { id: best.id, verlaengerung: best.id === verlaengerung };
+  }
+  const aus: SponsorOffer[] = [];
+  for (const slot of ANGEBOTS_REIHENFOLGE) {
+    const g = gewaehlt[slot];
+    if (!g) continue;
+    const parent = getSponsorBrandParentById(g.id) ?? SPONSOR_BRAND_PARENTS[0]!;
+    const m = SPONSOR_MARKEN_STERNE[g.id]!;
+    const profil = sterneProfil(g.id, slot, "");
+    profil.warum = warumText({
+      stufe: slot,
+      hausfarbe: m.hausfarbe,
+      blick: m.blick,
+      reihenfolge: farbe?.reihenfolge ?? [],
+      philosophieWert: farbe?.philosophieWert ?? { pow: 5, spe: 5, men: 5, soc: 5 },
+      ligaGroesse: farbe?.ligaGroesse ?? 16,
+      farbRang: farbe?.rang[m.hausfarbe] ?? 8,
+      verlaengerung: g.verlaengerung,
+    });
+    aus.push({
+      offerId: `${seasonId}:${teamId}:sterne:${slot}`,
+      seasonId,
+      teamId,
+      archetype: ARCHETYP[slot],
+      curveShape: "stetig",
+      rarity: RARITY[profil.sterne],
+      name: parent.name,
+      flavor: parent.flavorBase,
+      components: [
+        { componentId: "base-cash", kind: "base", label: "Garantie", targetValue: 0, rewardCash: 0 },
+        { componentId: "rank-target", kind: "rank", label: "Leistung nach Endrang", targetValue: 1, rewardCash: 0 },
+        ...(profil.zielTyp
+          ? [{ componentId: "sterne-ziel", kind: "special" as const, specialKey: `sterne_${profil.zielTyp}`, label: "Sponsorziel", targetValue: 0, rewardCash: 0 }]
+          : []),
+      ],
+      totalUpsideEstimate: 0,
+      sponsorBrandId: parent.id,
+      sponsorParentBrandId: parent.id,
+      variantKey: "sterne",
+      termSeasons: profil.laufzeiten[0] as SponsorTermSeasons,
+      demandProfile: slot === "sicher" ? "safe" : slot === "oben" ? "ambitious" : "balanced",
+      sponsorSterne: profil,
+    });
+  }
+  return aus;
+}
+
+/** Hat das Team schon Angebote dieser Saison nach den Sterne-Regeln? */
+export function hatSterneAngebote(offers: readonly SponsorOffer[] | undefined, seasonId: string): boolean {
+  return (offers ?? []).length > 0 && (offers ?? []).every((o) => o.seasonId === seasonId && o.sponsorSterne != null);
+}
+
+// ── Rechnung eines Angebots (Anzeige, KI, Seite) ───────────────────────────────────────────────────
+
+export type SterneAngebotRechnung = {
+  grund: number;
+  konditionen: SterneKonditionen;
+  arten: Array<{ art: SponsorVertragsart; garantie: number; erwartung: number; maximum: number }>;
+};
+
+/**
+ * Konditionen eines Angebots VOR der Unterschrift: Grundbetrag = vorlaeufiger Grundbetrag des Teams (Vorab-Zusage) x Sternfaktor; Erwartungsrang
+ * live (vor dem Draft: Liga-Mitte, Konzept Frage 12: Garantie und Erwartung sind zugesagt, die Marken setzt der Stichtag). Dieselbe Rechnung
+ * nutzen Karte, Detail und KI.
+ */
+export function sterneAngebotRechnung(gameState: GameState, teamId: string, profil: SponsorSterneProfil, grundTeam?: number, erwartungsrang?: number): SterneAngebotRechnung {
+  const s = gueltigerSponsorStempel(gameState);
+  const n = ligaGroesseVon(gameState, teamId);
+  // Ohne Vorab-Zusage (sollte nicht vorkommen: Saisonwechsel und Anlegen stempeln sie vor der Wahl) der Richtwert der Kosten je Team.
+  const g0 = grundTeam ?? s?.vorlaeufig?.grund[teamId] ?? SPONSOR_TOPF.richtwertKostenSaison1;
+  const grund = r1(g0 * sternfaktor(profil.sterne));
+  const e = erwartungsrang ?? berechneErwartungsraenge(gameState)[teamId] ?? (n + 1) / 2;
+  const k = sterneKonditionen(grund, e, n, istErsteSaison(gameState));
+  return {
+    grund,
+    konditionen: k,
+    arten: profil.arten.map((art) => ({ art, garantie: sterneGarantie(k, art), erwartung: sterneErwartung(k, art), maximum: sterneMaximum(k, art) })),
+  };
+}
+
+export type SterneKiWahl = { offerId: string; vertragsart: SponsorVertragsart; laufzeit: 1 | 2 | 3; farben: SponsorFarbe[] };
+
+/**
+ * Die Wahl der KI (Mensch und KI nach denselben Regeln; auch fuer delegierte Teams und die Empfehlung der Seite): je Angebot die Art nach
+ * Risikobereitschaft, dann das Angebot mit dem hoechsten `kiAngebotWert`; Laufzeit nach Finanzwert, zweite Farbe = staerkste Farbe ausser der
+ * Hausfarbe. `vorgabe` (vom Menschen gesetzte Felder) bleibt stehen.
+ */
+export function kiSterneWahl(
+  gameState: GameState,
+  teamId: string,
+  offers: readonly SponsorOffer[],
+  vorgabe: { offerId?: string; vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] } = {},
+  /** Grundbetrag des Teams vor dem Sternfaktor, wenn der Stempel noch keine Vorab-Zusage traegt (Runde der KI vor `stempleVorlaeufig`). */
+  grundTeam?: number,
+): SterneKiWahl | null {
+  const kandidaten = offers.filter((o) => o.sponsorSterne && (!vorgabe.offerId || o.offerId === vorgabe.offerId));
+  if (kandidaten.length === 0) return null;
+  const risiko = sponsorRisiko(gameState, teamId);
+  const farbe = farbStaerkeAlle(gameState)[teamId];
+  const top2 = (farbe?.reihenfolge ?? []).slice(0, 2);
+  const e = berechneErwartungsraenge(gameState)[teamId];
+  let best: { o: SponsorOffer; art: SponsorVertragsart; wert: number } | null = null;
+  for (const o of kandidaten) {
+    const p = o.sponsorSterne!;
+    const art = vorgabe.vertragsart && p.arten.includes(vorgabe.vertragsart) ? vorgabe.vertragsart : kiVertragsartSterne(p.arten, risiko);
+    const r = sterneAngebotRechnung(gameState, teamId, p, grundTeam, e);
+    const a = r.arten.find((x) => x.art === art)!;
+    const wert = kiAngebotWert({
+      erwartung: a.erwartung,
+      garantie: a.garantie,
+      zielMax: p.zielMax,
+      termine: p.termine,
+      treueMittel: p.treue.slice(0, kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten)).reduce((a, b) => a + b, 0) / kiLaufzeitSterne(philosophieVon(gameState, teamId)?.finances ?? 5, p.laufzeiten),
+      hausfarbePasst: top2.includes(p.hausfarbe),
+      treueSaisons: treueSaisonsFuerMarke(gameState, teamId, o.sponsorParentBrandId),
+      risiko,
+    });
+    if (!best || wert > best.wert + 1e-9) best = { o, art, wert };
+  }
+  const p = best!.o.sponsorSterne!;
+  const finanzwert = philosophieVon(gameState, teamId)?.finances ?? 5;
+  const laufzeit = vorgabe.laufzeit && p.laufzeiten.includes(vorgabe.laufzeit) ? vorgabe.laufzeit : kiLaufzeitSterne(finanzwert, p.laufzeiten);
+  return { offerId: best!.o.offerId, vertragsart: best!.art, laufzeit, farben: farbenMitHausfarbe(p.hausfarbe, vorgabe.farben, farbe?.reihenfolge ?? []) };
+}
+
+/** Hausfarbe = erster Farb-Partner; die zweite Farbe ist frei (Vorgabe des Menschen, sonst die staerkste andere Farbe). */
+export function farbenMitHausfarbe(hausfarbe: SponsorFarbe, vorgabe: readonly SponsorFarbe[] | undefined, reihenfolge: readonly SponsorFarbe[]): SponsorFarbe[] {
+  const frei = (vorgabe ?? []).find((f) => f !== hausfarbe);
+  return [hausfarbe, frei ?? kiZweiteFarbe(hausfarbe, reihenfolge)];
+}
+
+/** Kurzer Text fuer die Farb-Erklaerung: "SOC (Social)". */
+export function farbName(f: SponsorFarbe): string {
+  return `${f.toUpperCase()} (${SPONSOR_FARBE_LABEL[f]})`;
+}
+
+export { SPONSOR_STERNE };

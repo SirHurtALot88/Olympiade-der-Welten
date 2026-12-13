@@ -105,6 +105,23 @@
     // BATTLEFIELD: Sonden und Messhebel stehen in 81-01-battlefield-pod (`sondenBattlefield()`, Phase 2 Schritt 3, 06.12.).
     ...sondenBattlefield(),
     kulisseProbe:(saat)=>{ kulisseWaehlen(saat); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
+    // KERN-BUEHNE (B1, 12.12.): "flach" schaltet TDM auf die alte Draufsicht (Gegenprobe zur Raute), null/"raute" auf den Standard. Liefert die vorige Wahl.
+    kernAnsicht:(v)=>{ const vorher=kernAnsichtQa; if(v!==undefined)kernAnsichtQa=(v==="flach")?"flach":null; try{draw();}catch(e){} return vorher; },
+    // SCHAUFENSTER-KADER (B1, 12.12.): NUR FUER AUFNAHMEN UND SICHTPRUEFUNG. Setzt auf den Einheiten des laufenden Spiels (im Speicher der Arena, nach reset() weg)
+    // die Namen der Figuren, damit nur Spieler mit echter PixelLab-Figur zu sehen sind: {heim:[namen], gast:[namen]}, Seite 0 bzw. 1 der Reihe nach.
+    // Verbindung zu Spielstand, Wertung, Replay-Protokoll oder Buchung gibt es nicht (sie lesen ihre eigenen Listen); der Fingerabdruck laeuft ohne draw() und Sonden.
+    testKader:(o)=>{
+      if(!o||!Array.isArray(U))return null;
+      const gesetzt=[];
+      for(const s of [0,1]){
+        const namen=s===0?o.heim:o.gast;
+        if(!Array.isArray(namen)||!namen.length)continue;
+        U.filter(u=>u.side===s).forEach((u,i)=>{ if(namen[i]){ u.n=namen[i]; gesetzt.push(u.n); } });
+      }
+      pixelFigurVorladen(gesetzt);
+      try{draw();}catch(e){}
+      return gesetzt;
+    },
     kulisseQa:(id)=>{ kulisseQaId=id||null; kulisseWaehlen(seed); try{draw();}catch(e){} return kulisseAktiv?{...kulisseAktiv}:null; },
     // OBERFLAECHEN-EFFEKTE (08.11.): die Profile (Kopie), die Varianten-Wahl fuer eine Saat ohne
     // Bau, die Variante des zuletzt gebauten Buehnen-Spiels und W_variante -- reine Lesezugriffe

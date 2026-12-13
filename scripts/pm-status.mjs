@@ -3,6 +3,7 @@
 //   node scripts/pm-status.mjs                       Gesamtbild
 //   node scripts/pm-status.mjs --kurz                eine Zeile (SessionStart)
 //   node scripts/pm-status.mjs --nachtrag <agent-id|beschreibung> <tokens>
+//   node scripts/pm-status.mjs --verwerfen <start-id-anfang> "<grund>"   Start (z. B. Testdaten) als nie gewesen markieren
 //   node scripts/pm-status.mjs --verstoss "<text>"
 //   node scripts/pm-status.mjs --erledigt <id> "<was getan>"
 //   node scripts/pm-status.mjs --sync [--leise]      Branch pm-waechter holen, zusammenführen, pushen (fail-open)
@@ -78,6 +79,14 @@ function verstoss(text) {
   const v = kern.neuerVerstoss([], { art: "manuell", text, session_id: "manuell" }, jetzt);
   io.haengeAn("verstoesse.jsonl", v);
   console.log(`Verstoss eingetragen: ${v.id}`);
+}
+
+function verwerfen(id, grund) {
+  if (!id || !grund) throw new Error('Aufruf: --verwerfen <start-id-anfang> "<grund>"');
+  const a = kern.agentenListe(io.leseRegister()).find((x) => x.id.startsWith(id));
+  if (!a) throw new Error(`Kein Start "${id}"`);
+  io.haengeAn("register.jsonl", { typ: "verworfen", id: a.id, t: jetzt, grund });
+  console.log(`Verworfen: ${a.id} (${a.beschreibung})`);
 }
 
 function erledigt(id, was) {
@@ -161,7 +170,10 @@ try {
     const i = args.indexOf("--nachtrag");
     nachtrag(args[i + 1], args[i + 2]);
   } else if (args.includes("--verstoss")) verstoss(args[args.indexOf("--verstoss") + 1]);
-  else if (args.includes("--erledigt")) {
+  else if (args.includes("--verwerfen")) {
+    const i = args.indexOf("--verwerfen");
+    verwerfen(args[i + 1], args[i + 2]);
+  } else if (args.includes("--erledigt")) {
     const i = args.indexOf("--erledigt");
     erledigt(args[i + 1], args[i + 2]);
   } else zeigeBericht();

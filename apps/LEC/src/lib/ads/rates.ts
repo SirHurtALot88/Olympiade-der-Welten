@@ -13,7 +13,7 @@ export interface RateEntry {
   batch: string | null;
 }
 
-/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 10 %. */
+/** Satz auf eine Nachkommastelle im erlaubten Rahmen 2 bis 15 %. */
 export function clampRate(rate: number): number {
   return Math.min(RATE_MAX, Math.max(RATE_MIN, Math.round(rate * 10) / 10));
 }
@@ -53,16 +53,16 @@ async function writeChanges(prisma: PrismaClient, changes: RateChange[], source:
   return data.length;
 }
 
-/** „Vorschläge übernehmen“: alle Schritte der Regel als eine Charge (source „regel“), zurücknehmbar. */
-export async function applyProposals(prisma: PrismaClient, changes: RateChange[], now: Date = new Date()): Promise<{ batch: string | null; count: number }> {
+/** „Vorschläge übernehmen“: alle Schritte der Regel als eine Charge (source „regel“), zurücknehmbar. `batchName`: eigene Chargen-Nummer, z. B. `runde-2026-12-14` (Regelwerk). */
+export async function applyProposals(prisma: PrismaClient, changes: RateChange[], now: Date = new Date(), batchName?: string): Promise<{ batch: string | null; count: number }> {
   const real = changes.filter((c) => Number.isFinite(c.newRate));
   if (real.length === 0) return { batch: null, count: 0 };
-  const batch = `regel-${now.getTime()}`;
+  const batch = batchName ?? `regel-${now.getTime()}`;
   const count = await writeChanges(prisma, real, "regel", batch, now);
   return { batch, count };
 }
 
-/** Satz von Hand (2 bis 10 %). */
+/** Satz von Hand (2 bis 15 %). */
 export async function setHandRate(prisma: PrismaClient, articleId: string, rate: number, now: Date = new Date()): Promise<number> {
   if (!Number.isFinite(rate)) throw new Error("Satz fehlt.");
   const r = clampRate(rate);

@@ -69,7 +69,8 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Rangregel:** Rang 1 ist immer der beste (bei Kosten das günstigste Team).
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren und Filtern verraten nichts Verdecktes; Marktwert immer exakt sichtbar.
 - Test- und Messläufe: 32 KI-Teams von Anfang an, kein Preset mit nachträglich auf KI umgestelltem Menschenteam.
-- Sponsor-Topf, Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg `OLY_SPONSOR_REGEL`, `OLY_MARKETING`, `OLY_ARENA`, `OLY_MEDAILLEN`, `OLY_FEIER` jeweils `=aus`.
+- **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Sponsor voll, Marketing 0,8, Arena 0,6, Medaillen konstant; GuV ≈ 0 bei Faktor 1; Rückweg `OLY_LIGA_FAKTOR=alt`).
+- Sponsor-Topf (seit 07.12. mit Sternen, Version `sterne`, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg `OLY_SPONSOR_REGEL`, `OLY_MARKETING`, `OLY_ARENA`, `OLY_MEDAILLEN`, `OLY_FEIER` jeweils `=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)
 
@@ -137,6 +138,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | ESLint-Regeln aus dieser Datei (Altlastliste, Job `oly-lint`) | `docs/regeln/lint-regeln.md` | wenn `oly/*` meldet oder eine Altlast abgebaut wird |
 | Vorlage für neue Regel-Stempel | `docs/regeln/regel-stempel-vorlage.md` | jede neue Spielregel |
 | Bereichs-Steckbriefe (Ziel, Leitplanken, Verbote je Bereich); Auftrag bauen: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"`, Grundregeln `docs/regeln/agent-grundregeln.md` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
+| Sicherungskopie in der Dropbox (täglich, Mirror, Spielstand, Konfig, Wiederherstellen) | `docs/regeln/backup.md` | Backup-Skript, Wiederherstellung, Dropbox-Platz |
 | Verlauf, Überholtes, Herleitungen (nie automatisch geladen) | `docs/CLAUDE-ALT.md` | nur zum Nachschlagen |
 
 Unterordner-`CLAUDE.md` (automatisch geladen, sobald dort gelesen wird) verweisen auf dieselben Dateien: `public/mockups/`, `lib/foundation/battle-arena/`, `app/foundation/discipline-stage/`, `app/foundation/`, `lib/resolve/`, `lib/finance/`, `lib/ai/`, `lib/contracts/`, `lib/sponsors/`, `deploy/hetzner/`, `scripts/`.

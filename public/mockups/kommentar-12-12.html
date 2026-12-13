@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kommentar-System – Zeitfahren (Mockup 12.12.)</title>
+<!--
+  KOMMENTAR-SYSTEM, laufendes Mockup (Fable, 12.12.). Konzept: docs/design/kommentar-system-12-12.md
+  - Reines HTML/CSS/Inline-JS, kein Motor: die 62 Sekunden sind von Hand gestellt (Läufer, Schnitte, Zeilen).
+  - ECHT: die Tondateien der Namen (public/audio/kommentar/namen/) und der schon vertonten Sätze
+    (public/audio/kommentar/saetze/), die Namen der Figuren und Teams, die genannten Code-Quellen.
+  - ERFUNDEN: Besetzung, Ränge, Titel, Zeiten, Strecke. Die Draufsicht ist ein Platzhalter, keine Arena-Grafik.
+  - NEUE RAHMEN aus dem Konzept (Lore, Analyse, Zwei-Namen) sind noch nicht vertont: sie laufen als Untertitel
+    mit geschätzter Dauer, die Namensrufe darin sind echt.
+  - URL-Schalter: ?t=<sekunde>  &halt=1 (Standbild)  &frei=1 (freier Kameramodus)  &stumm=1
+-->
+<style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche:rgba(9,12,18,.90); --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --warn:#ff6058;
+  --pbp:#f0c35a; --analyse:#4fd1c5; --lore:#b494f7; --spruch:#ff8a5c;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--grund);color:var(--tinte);font-family:var(--zahl);font-weight:500;font-size:clamp(14px,.94vw,22px);letter-spacing:.01em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.seite{height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 24vw;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem;padding:.5rem}
+.kopf{grid-column:1/-1;display:flex;align-items:center;gap:1.2rem;padding:.35rem .9rem;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.5rem}
+.kopf h1{font-family:var(--haus);font-size:1.5rem;color:var(--creme);font-weight:700;white-space:nowrap}
+.kopf .etappe{color:var(--leise);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.kopf .uhr{margin-left:auto;font-size:1.6rem;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.knopf{padding:.3rem .8rem;border:1px solid var(--linie-2);border-radius:.4rem;background:var(--flaeche-3);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+.knopf:hover{border-color:var(--gold)} .knopf.an{background:var(--gold);color:#17130a;border-color:var(--gold)}
+.legende{display:flex;gap:.9rem;align-items:center;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.3rem;vertical-align:-1px}
+
+.buehne{position:relative;border:1px solid var(--linie);border-radius:.5rem;overflow:hidden;background:#0b1410;min-height:0}
+.buehne svg.haupt{position:absolute;inset:0;width:100%;height:100%}
+.turm{position:absolute;left:.7rem;top:.7rem;width:15.5rem;background:var(--flaeche);border:1px solid var(--linie);border-radius:.45rem;padding:.4rem .5rem}
+.turm h2,.regie h2,.spalte h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--stumm);font-weight:700;margin-bottom:.25rem}
+.turm button{display:grid;grid-template-columns:1.2rem .5rem 1fr auto;gap:.4rem;align-items:center;width:100%;text-align:left;padding:.16rem .2rem;border-radius:.25rem;font-weight:600}
+.turm button:hover{background:var(--flaeche-3)} .turm button.folge{outline:1px solid var(--gold)}
+.turm .pl{color:var(--stumm);text-align:right} .turm .fa{width:.5rem;height:1rem;border-radius:2px}
+.turm .ab{color:var(--leise);font-size:.85rem;font-variant-numeric:tabular-nums}
+.turm .hin{margin-top:.3rem;color:var(--stumm);font-size:.78rem}
+.regie{position:absolute;right:.7rem;top:.7rem;width:19rem;background:var(--flaeche);border:1px solid var(--linie);border-radius:.45rem;padding:.4rem .6rem}
+.regie .art{font-weight:700;color:var(--creme);font-size:1.05rem} .regie .grund{color:var(--leise);font-size:.9rem;line-height:1.25}
+.fenster{position:absolute;right:.7rem;top:7.2rem;width:19rem;aspect-ratio:16/9;border:2px solid var(--gold);border-radius:.4rem;overflow:hidden;background:#0b1410;display:none;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.6)}
+.fenster.zeigen{display:block} .fenster svg{width:100%;height:100%;display:block}
+.fenster .marke{position:absolute;left:0;top:0;background:var(--gold);color:#17130a;font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;padding:.08rem .45rem;border-bottom-right-radius:.3rem}
+.fenster.tv{border-color:var(--warn);cursor:pointer} .fenster.tv .marke{background:var(--warn);color:#fff}
+.zurueck{position:absolute;right:.7rem;top:calc(7.6rem + 19rem*9/16);display:none} .zurueck.zeigen{display:block}
+.einblendung{position:absolute;left:50%;top:.7rem;transform:translateX(-50%);background:var(--flaeche);border:1px solid var(--gold);border-radius:.4rem;padding:.25rem .9rem;font-weight:700;color:var(--creme);display:none;white-space:nowrap}
+.einblendung.zeigen{display:block}
+
+.band{position:absolute;left:50%;bottom:.9rem;transform:translateX(-50%);width:min(92%,62rem);min-height:5.6rem;background:var(--flaeche);border:1px solid var(--linie-2);border-left:.45rem solid var(--stumm);border-radius:.5rem;padding:.5rem .9rem;display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;align-items:center}
+.band .wer{grid-row:1/3;display:flex;flex-direction:column;align-items:center;gap:.2rem;width:6.5rem}
+.band .kopfbild{width:3.2rem;height:3.2rem;border-radius:50%;display:grid;place-items:center;font-family:var(--haus);font-size:1.6rem;color:#10131a;font-weight:700}
+.band .name{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.82rem;color:var(--leise)}
+.band .marken{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.chip{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:.05rem .45rem;border-radius:.25rem;color:#10131a}
+.chip.leer{background:none;border:1px solid var(--linie-2);color:var(--leise)}
+.band .text{font-size:1.75rem;font-weight:600;line-height:1.15;color:var(--tinte)}
+.band .text b{color:var(--creme);font-weight:700} .band .text .noch{opacity:.38}
+.band.ruhe{border-left-color:var(--stumm)} .band.ruhe .text{color:var(--stumm);font-size:1.2rem}
+
+.spalte{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.5rem;min-height:0}
+.kasten{background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.5rem;padding:.5rem .65rem;min-height:0;overflow:hidden}
+.fakten{display:flex;flex-direction:column;gap:.4rem}
+.fakt{border:1px solid var(--linie);border-left:.3rem solid var(--lore);border-radius:.35rem;padding:.3rem .5rem;background:var(--flaeche-3);opacity:.55;transition:opacity .3s}
+.fakt.neu{opacity:1;border-color:var(--linie-2)}
+.fakt .zeile1{display:flex;justify-content:space-between;gap:.5rem;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--leise);font-weight:700}
+.fakt .wert{font-size:1.15rem;font-weight:700;color:var(--creme);line-height:1.15}
+.fakt .quelle{font-size:.78rem;color:var(--stumm);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:0;overflow-wrap:anywhere}
+.fakt .da{color:#62d394} .fakt .fehlt{color:var(--warn)} .fakt .strom{color:var(--gold)}
+.leer-hinweis{color:var(--stumm);font-size:.9rem}
+.regeln{font-size:.88rem;color:var(--leise);line-height:1.3} .regeln li{margin-left:1rem} .regeln b{color:var(--creme)}
+
+.leiste{grid-column:1/-1;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:.5rem;padding:.35rem .7rem .45rem;display:grid;grid-template-columns:6.5rem 1fr;gap:.2rem .6rem;align-items:center}
+.leiste .lab{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--stumm);font-weight:700}
+.spur{position:relative;height:1.15rem;background:var(--flaeche-3);border-radius:.2rem;cursor:pointer;overflow:hidden}
+.spur .bl{position:absolute;top:0;bottom:0;border-radius:.15rem;font-size:.72rem;font-weight:700;color:#10131a;padding-left:.25rem;white-space:nowrap;overflow:hidden;line-height:1.15rem}
+.spur .schnitt{background:#2a3548;color:var(--leise);border-right:2px solid var(--grund)}
+.zeiger{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+.ton-hinweis{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--gold);color:#17130a;font-weight:700;font-size:1.3rem;padding:.6rem 1.4rem;border-radius:.5rem;display:none;box-shadow:0 .5rem 2rem rgba(0,0,0,.6)}
+.ton-hinweis.zeigen{display:block}
+</style>
+</head>
+<body>
+<div class="seite">
+  <header class="kopf">
+    <h1>Zeitfahren</h1>
+    <span class="etappe">Bergetappe · Last Ride gegen Hell Raisers · Mockup Kommentar</span>
+    <span class="legende">
+      <span><i style="background:var(--pbp)"></i>Play-by-Play</span>
+      <span><i style="background:var(--analyse)"></i>Analyse</span>
+      <span><i style="background:var(--lore)"></i>Lore</span>
+      <span><i style="background:var(--spruch)"></i>Spruch</span>
+    </span>
+    <span class="uhr" id="uhr">0:00</span>
+    <button class="knopf" id="k-halt">Pause</button>
+    <button class="knopf" id="k-ton">Ton an</button>
+    <button class="knopf" id="k-frei">Freier Modus</button>
+  </header>
+
+  <main class="buehne" id="buehne">
+    <svg class="haupt" id="svg-haupt" preserveAspectRatio="xMidYMid slice"></svg>
+    <div class="turm"><h2>Auf der Strecke</h2><div id="turm"></div><div class="hin">Klick auf einen Namen: freier Modus, Kamera folgt.</div></div>
+    <div class="regie"><h2 id="regie-titel">Regie</h2><div class="art" id="regie-art"></div><div class="grund" id="regie-grund"></div></div>
+    <div class="fenster" id="fenster"><span class="marke" id="fenster-marke">Zwischenzeit 2</span><svg id="svg-fenster" preserveAspectRatio="xMidYMid slice"></svg></div>
+    <button class="knopf zurueck" id="k-zurueck">Zurück zur Regie</button>
+    <div class="einblendung" id="einblendung"></div>
+    <div class="band ruhe" id="band">
+      <div class="wer"><div class="kopfbild" id="b-bild">·</div><div class="name" id="b-name">Publikum</div></div>
+      <div class="marken" id="b-marken"></div>
+      <div class="text" id="b-text">Atempause. Das Publikum hat das Wort.</div>
+    </div>
+    <button class="ton-hinweis" id="ton-hinweis">Klick für Ton</button>
+  </main>
+
+  <aside class="spalte">
+    <section class="kasten"><h2>Genutzte Fakten (neueste oben)</h2><div class="fakten" id="fakten"><div class="leer-hinweis">Noch kein Fakt gesprochen.</div></div></section>
+    <section class="kasten"><h2>Grundregeln</h2>
+      <ul class="regeln">
+        <li><b>Namen fallen immer:</b> der Handelnde, bei Zweierereignissen beide.</li>
+        <li><b>Kommentar folgt dem Bild:</b> gesprochen wird über die Figuren im Ausschnitt.</li>
+        <li><b>Anderes nur mit Fenster:</b> Führungswechsel woanders kommt als kleines Bild.</li>
+        <li><b>Eine Übertragung für alle:</b> im freien Modus läuft das TV-Bild klein weiter.</li>
+      </ul>
+    </section>
+  </aside>
+
+  <footer class="leiste">
+    <span class="lab">Regie</span><div class="spur" id="spur-regie"></div>
+    <span class="lab">Kommentar</span><div class="spur" id="spur-komm"></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg", DAUER=62, W=1600, H=900;
+var q=new URLSearchParams(location.search);
+var TEAMS={lr:{name:"Last Ride",farbe:"#F2A03D"},hr:{name:"Hell Raisers",farbe:"#45B0C9"}};
+var LAEUFER=[
+  {id:"alastor",name:"Alastor",team:"hr",kf:[[0,0],[1,0],[62,.22]]},
+  {id:"bonethrone",name:"Bonethrone",team:"lr",kf:[[0,.17],[13,.30],[62,.47]]},
+  {id:"cerberus",name:"Cerberus",team:"hr",kf:[[0,.33],[27,.445],[38,.512],[47,.528],[50,.546],[62,.62]]},
+  {id:"black-knight",name:"Black Knight",team:"lr",kf:[[0,.38],[27,.46],[38,.52],[47,.533],[50,.538],[62,.57]]},
+  {id:"amber",name:"Amber",team:"hr",kf:[[0,.50],[44,.66],[62,.80]]}
+];
+var MARKEN=[[0,"Start"],[.30,"Zwischenzeit 1"],[.52,"Engstelle"],[.66,"Zwischenzeit 2"],[1,"Ziel"]];
+var SCHNITTE=[
+  {von:0,bis:12.6,art:"Nah: Startrampe",ziel:["alastor"],zoom:3.0,grund:"Start eines Läufers. Der Kommentar stellt Alastor vor, solange er allein im Bild ist."},
+  {von:12.6,bis:18.2,art:"Schnitt: Zwischenzeit 1",ziel:["bonethrone"],zoom:3.0,grund:"Führungswechsel am Messpunkt, höchste Wichtigkeit im Vorlauf. Kamera ist eine halbe Sekunde vorher dort."},
+  {von:18.2,bis:27,art:"Totale: Anstieg",ziel:[],zoom:1,grund:"Kein Einzelereignis im Vorlauf. Die Totale zeigt den Berg, der Kommentar erklärt das Etappenprofil."},
+  {von:27,bis:54.6,art:"Zweier: Cerberus und Black Knight",ziel:["cerberus","black-knight"],zoom:3.4,grund:"Einholen im Vorlauf erkannt (Abstand unter 1 s). Der Kommentar spricht nur über diese zwei, mit beiden Namen."},
+  {von:54.6,bis:62,art:"Totale: ruhige Phase",ziel:[],zoom:1,grund:"Nichts Wichtiges in den nächsten 6 s. Platz für eine Wechselrede."}
+];
+var FENSTER={von:43.4,bis:48.6,ziel:["amber"],zoom:3.6,marke:"Zwischenzeit 2"};
+var FAKTEN=[
+  {art:"Rang",wer:"Alastor",wert:"Speed-Wertung: Rang 6",quelle:"lib/foundation/leaders-modern.ts · baueSpielerZeilen",status:"da"},
+  {art:"Titel",wer:"Alastor",wert:"3 × Meister im Zeitfahren",quelle:"kein Disziplin-Titel je Spieler im Spielstand",status:"fehlt"},
+  {art:"Ereignis",wer:"Bonethrone",wert:"Führt an Zwischenzeit 1",quelle:"Ereignisstrom: Zwischenzeit, Rang 1",status:"strom"},
+  {art:"Profil",wer:"Etappe",wert:"Bergetappe: Anstieg 24 % der Strecke",quelle:"Format des Spiels · formatVarianteFuer",status:"da"},
+  {art:"Ereignis",wer:"Cerberus / Black Knight",wert:"Abstand unter 1 s",quelle:"Ereignisstrom: Einholen, Akteur und Ziel",status:"strom"},
+  {art:"Vergleich",wer:"Cerberus / Black Knight",wert:"Speed-Wertung: Rang 5 gegen Rang 17",quelle:"lib/foundation/leaders-modern.ts · vergibRaenge",status:"da"},
+  {art:"Ereignis",wer:"Black Knight",wert:"Macht in der Engstelle die Tür zu",quelle:"Ereignisstrom: Tür zu, Akteur und Ziel",status:"strom"},
+  {art:"Ereignis",wer:"Amber",wert:"Bestzeit an Zwischenzeit 2 (kleines Fenster)",quelle:"Ereignisstrom: Zwischenzeit, Rang 1",status:"strom"},
+  {art:"Ereignis",wer:"Cerberus / Black Knight",wert:"Überholung nach der Engstelle",quelle:"Ereignisstrom: Überholen, Akteur und Ziel",status:"strom"}
+];
+var SPR={g:{name:"Gorrak",bild:"G",farbe:"#d9773a",ordner:"gorrak"},v:{name:"Vex",bild:"V",farbe:"#a98bf0",ordner:"vex"}};
+function ruf(sl,ms,fass){return{typ:"ruf",slug:sl,ms:ms,fass:fass||"ruf"};}
+function satz(id,ms){return{typ:"satz",id:id,ms:ms};}
+function text(ms){return{typ:"text",ms:ms};}
+/* teile: was nacheinander klingt. anz: Untertitel in denselben Stücken. */
+var ZEILEN=[
+  {t:.5,spr:"g",eb:"pbp",teile:[ruf("alastor",955),satz("zf_start__gorrak_1",2546)],anz:["<b>Alastor!</b>","Runter von der Rampe, und ab dafür!"],bau:"B Ruf plus Satz"},
+  {t:5,spr:"v",eb:"lore",teile:[text(900),text(1500)],anz:["Speed-Wertung:","Rang sechs."],fakt:0,bau:"C Rahmen plus Wert"},
+  {t:8,spr:"g",eb:"lore",teile:[text(900),text(1500),text(1900)],anz:["Dreimal.","Meister im Zeitfahren.","Den Berg kennt keiner besser."],fakt:1,bau:"C Wert plus Rahmen"},
+  {t:13,spr:"v",eb:"pbp",teile:[ruf("bonethrone",1276),satz("zf_zwischenzeit_vorn__vex_1",3388)],anz:["<b>Bonethrone!</b>","Schneller als alle bisher. Verdächtig schnell."],fakt:2,bau:"B Ruf plus Satz"},
+  {t:18.5,spr:"g",eb:"pbp",teile:[satz("zf_anstieg_beginn__gorrak_1",3868)],anz:["Jetzt geht's in den Berg. Hier wird gestorben."],bau:"A ganzer Satz"},
+  {t:23,spr:"v",eb:"analyse",teile:[text(3600)],anz:["Am Berg zählt Ausdauer. Sprinter zahlen hier drauf."],fakt:3,bau:"A ganzer Satz"},
+  {t:27.5,spr:"g",eb:"pbp",teile:[ruf("cerberus",985),text(1000),ruf("black-knight",1245,"ruhig")],anz:["<b>Cerberus!</b>","Im Nacken von:","<b>Black Knight!</b>"],fakt:4,bau:"D zwei Namen"},
+  {t:31.5,spr:"v",eb:"lore",teile:[text(900),text(1400)],anz:["Speed-Wertung:","Rang fünf."],fakt:5,bau:"C Rahmen plus Wert"},
+  {t:34.2,spr:"g",eb:"lore",teile:[text(1700),text(1300)],anz:["Gegen Rang siebzehn.","Das wird kurz."],bau:"C, Naht auf dem Sprecherwechsel"},
+  {t:38.2,spr:"v",eb:"spruch",teile:[ruf("black-knight",1159),satz("zf_tuer_zu__vex_1",3421)],anz:["<b>Black Knight!</b>","Rein zufällig steht da jemand mitten in der Engstelle."],fakt:6,bau:"B Ruf plus Satz"},
+  {t:43.8,spr:"g",eb:"pbp",teile:[ruf("amber",756),satz("zf_zwischenzeit_vorn__gorrak_2",3612)],anz:["<b>Amber!</b>","Bestzeit am Messpunkt. Jetzt bloß nicht nachdenken."],fakt:7,bau:"B Ruf plus Satz",fenster:true},
+  {t:49,spr:"v",eb:"pbp",teile:[ruf("cerberus",1117),text(900),ruf("black-knight",1360,"ruhig")],anz:["<b>Cerberus!</b>","Vorbei an:","<b>Black Knight!</b>"],fakt:8,bau:"D zwei Namen"},
+  {t:55,spr:"g",eb:"spruch",teile:[satz("zf_wechselrede_03__gorrak",2469)],anz:["Ich rieche Angst auf dieser Strecke."],bau:"A Wechselrede 1"},
+  {t:57.9,spr:"v",eb:"spruch",teile:[satz("zf_wechselrede_03__vex",2096)],anz:["Das ist dein Mittagessen, Gorrak."],bau:"A Wechselrede 2"}
+];
+var EB={pbp:["Play-by-Play","var(--pbp)"],analyse:["Analyse","var(--analyse)"],lore:["Lore","var(--lore)"],spruch:["Spruch","var(--spruch)"]};
+var LUECKE=.15;
+ZEILEN.forEach(function(z){var o=0;z.ab=[];z.teile.forEach(function(p){z.ab.push(o);o+=p.ms/1000+LUECKE;});z.dauer=o-LUECKE;z.vertont=z.teile.every(function(p){return p.typ!=="text";});});
+
+/* ---------- Strecke ---------- */
+var PFAD="M 120 770 C 300 770, 380 650, 520 660 S 700 790, 860 705 S 900 480, 1040 430 S 1250 520, 1330 380 S 1250 185, 1470 140";
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+var mess=el("svg",{width:0,height:0,style:"position:absolute"},document.body), messPfad=el("path",{d:PFAD},mess), LAENGE=messPfad.getTotalLength();
+function ort(f){var p=messPfad.getPointAtLength(Math.max(0,Math.min(1,f))*LAENGE);return{x:p.x,y:p.y};}
+function teil(a,b){var s="";for(var i=0;i<=40;i++){var p=ort(a+(b-a)*i/40);s+=(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)+" ";}return s;}
+function anteil(l,t){var k=l.kf;for(var i=1;i<k.length;i++){if(t<=k[i][0]){var a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]||1);}}return k[k.length-1][1];}
+
+function baueSzene(svg){
+  svg.setAttribute("viewBox","0 0 "+W+" "+H);
+  var fig={},mk=[];fig._mk=mk;
+  var d=el("defs",{},svg), g=el("linearGradient",{id:svg.id+"-g",x1:0,y1:1,x2:1,y2:0},d);
+  el("stop",{offset:0,"stop-color":"#16301f"},g);el("stop",{offset:.55,"stop-color":"#2a3a26"},g);el("stop",{offset:1,"stop-color":"#4a4a44"},g);
+  el("rect",{x:-400,y:-300,width:W+800,height:H+600,fill:"url(#"+svg.id+"-g)"},svg);
+  for(var i=0;i<60;i++){var x=(i*263)%W,y=(i*151)%H;el("circle",{cx:x,cy:y,r:7+(i%4)*3,fill:i%3?"#1d3a26":"#263f2a",opacity:.7},svg);}
+  el("path",{d:PFAD,fill:"none",stroke:"#0c0f0c",'stroke-width':46,'stroke-linecap':"round",opacity:.5},svg);
+  el("path",{d:PFAD,fill:"none",stroke:"#b9a37a",'stroke-width':34,'stroke-linecap':"round"},svg);
+  el("path",{d:teil(.36,.60),fill:"none",stroke:"#8a6a48",'stroke-width':34},svg);
+  el("path",{d:teil(.505,.535),fill:"none",stroke:"#5d4a3a",'stroke-width':34},svg);
+  el("path",{d:PFAD,fill:"none",stroke:"#fff",'stroke-width':1.5,'stroke-dasharray':"10 14",opacity:.35},svg);
+  var a=ort(.48);var tx=el("text",{x:a.x-150,y:a.y-10,fill:"#e9d9b4","font-size":20,"font-weight":700,"letter-spacing":2,opacity:.8},svg);tx.textContent="ANSTIEG";
+  MARKEN.forEach(function(m){var p=ort(m[0]);el("rect",{x:p.x-3,y:p.y-34,width:6,height:68,fill:"#fff",opacity:.85},svg);
+    var g2=el("g",{},svg);var t=el("text",{x:12,y:58,fill:"#fff","font-size":17,"font-weight":700,"letter-spacing":1.5,"paint-order":"stroke",stroke:"#0b100c","stroke-width":4},g2);t.textContent=m[1].toUpperCase();mk.push({g:g2,p:p});});
+    LAEUFER.forEach(function(l){var gr=el("g",{},svg);
+    el("ellipse",{cx:0,cy:9,rx:13,ry:5,fill:"#000",opacity:.4},gr);
+    el("circle",{cx:0,cy:0,r:11,fill:TEAMS[l.team].farbe,stroke:"#10131a","stroke-width":3},gr);
+    var t=el("text",{x:0,y:l.id==="cerberus"?32:-18,"text-anchor":"middle",fill:"#fff","font-weight":700,"paint-order":"stroke",stroke:"#0b100c","stroke-width":4},gr);t.textContent=l.name;
+    fig[l.id]={g:gr,t:t};});
+  return fig;
+}
+var svgH=document.getElementById("svg-haupt"), svgF=document.getElementById("svg-fenster");
+var figH=baueSzene(svgH), figF=baueSzene(svgF);
+
+function schnittBei(t){for(var i=0;i<SCHNITTE.length;i++)if(t<SCHNITTE[i].bis)return SCHNITTE[i];return SCHNITTE[SCHNITTE.length-1];}
+function kameraFuer(ziel,zoom,pos,seiten){
+  var w=W/zoom,h=w/seiten,cx=W/2,cy=H/2;
+  if(ziel.length){cx=0;cy=0;ziel.forEach(function(id){cx+=pos[id].x;cy+=pos[id].y;});cx/=ziel.length;cy/=ziel.length;cy+=h*.07;}
+  else{h=H*1.02;w=h*seiten;if(w<W*1.02){w=W*1.02;h=w/seiten;}}
+  return{x:cx-w/2,y:cy-h/2,w:w,h:h};
+}
+function zeichne(svg,fig,kam,pos,folge,klein){
+  svg.setAttribute("viewBox",kam.x.toFixed(1)+" "+kam.y.toFixed(1)+" "+kam.w.toFixed(1)+" "+kam.h.toFixed(1));
+  var s=kam.w/W, k=klein?1.9:1;
+  fig._mk.forEach(function(m){m.g.setAttribute("transform","translate("+m.p.x.toFixed(1)+" "+m.p.y.toFixed(1)+") scale("+((0.35+s*.9)*k).toFixed(3)+")");});
+  LAEUFER.forEach(function(l){var f=fig[l.id],p=pos[l.id];
+    f.g.setAttribute("transform","translate("+p.x.toFixed(1)+" "+p.y.toFixed(1)+") scale("+((0.55+s*1.1)*k).toFixed(3)+")");
+    f.t.setAttribute("font-size",15);f.g.setAttribute("opacity",folge&&folge!==l.id?.75:1);});
+}
+
+/* ---------- Ton ---------- */
+var tonAn=!q.has("stumm"), laufend=[], wecker=[];
+function tonStopp(){laufend.forEach(function(a){try{a.pause();}catch(e){}});laufend=[];wecker.forEach(clearTimeout);wecker=[];}
+function quelle(z,p){var o=SPR[z.spr].ordner;
+  if(p.typ==="ruf")return"../audio/kommentar/namen/"+o+"/"+p.slug+"-"+p.fass+".ogg";
+  if(p.typ==="satz")return"../audio/kommentar/saetze/"+o+"/"+p.id+".ogg";return null;}
+function spiele(z,versatz){
+  z.teile.forEach(function(p,i){var src=quelle(z,p);if(!src)return;var ab=z.ab[i]-versatz;
+    if(ab<-0.05)return;
+    wecker.push(setTimeout(function(){if(!tonAn||!laeuft)return;var a=new Audio(src);laufend.push(a);
+      var pr=a.play();if(pr&&pr.catch)pr.catch(function(){tonHinweis(true);});},Math.max(0,ab*1000)));});
+}
+/* vorab laden, damit die Stücke ohne Lücke starten */
+ZEILEN.forEach(function(z){z.teile.forEach(function(p){var s=quelle(z,p);if(s){var a=new Audio();a.preload="auto";a.src=s;}});});
+function tonHinweis(an){document.getElementById("ton-hinweis").classList.toggle("zeigen",an&&tonAn);}
+
+/* ---------- Oberfläche ---------- */
+var $=function(id){return document.getElementById(id);};
+var spurR=$("spur-regie"), spurK=$("spur-komm");
+SCHNITTE.forEach(function(s){var b=document.createElement("div");b.className="bl schnitt";b.style.left=(s.von/DAUER*100)+"%";b.style.width=((s.bis-s.von)/DAUER*100)+"%";b.textContent=s.art;spurR.appendChild(b);});
+(function(){var b=document.createElement("div");b.className="bl";b.style.cssText="left:"+(FENSTER.von/DAUER*100)+"%;width:"+((FENSTER.bis-FENSTER.von)/DAUER*100)+"%;background:var(--gold);top:55%;font-size:.6rem;line-height:.55rem";b.textContent="Fenster";spurR.appendChild(b);})();
+ZEILEN.forEach(function(z){var b=document.createElement("div");b.className="bl";b.style.left=(z.t/DAUER*100)+"%";b.style.width=(z.dauer/DAUER*100)+"%";b.style.background=EB[z.eb][1];b.textContent=SPR[z.spr].bild;b.title=SPR[z.spr].name+": "+z.anz.join(" ").replace(/<[^>]+>/g,"");spurK.appendChild(b);});
+var zeigerR=document.createElement("div"),zeigerK=document.createElement("div");zeigerR.className=zeigerK.className="zeiger";spurR.appendChild(zeigerR);spurK.appendChild(zeigerK);
+
+var zeit=Math.max(0,Math.min(DAUER-.1,parseFloat(q.get("t"))||0)), laeuft=!q.has("halt"), frei=q.has("frei"), folge=frei?"amber":null;
+var letzte=performance.now(), aktZeile=null, kamH=null, letzterSchnitt=null, gezeigteFakten=-1;
+
+function setzeFrei(an,id){frei=an;folge=an?(id||folge||"amber"):null;$("k-frei").classList.toggle("an",frei);kamH=null;}
+function springe(t){zeit=Math.max(0,Math.min(DAUER-.05,t));tonStopp();aktZeile=null;kamH=null;gezeigteFakten=-1;letzte=performance.now();}
+[spurR,spurK].forEach(function(s){s.addEventListener("click",function(e){var r=s.getBoundingClientRect();springe((e.clientX-r.left)/r.width*DAUER);});});
+$("k-halt").addEventListener("click",function(){laeuft=!laeuft;this.textContent=laeuft?"Pause":"Weiter";tonStopp();aktZeile=null;letzte=performance.now();});
+$("k-ton").addEventListener("click",function(){tonAn=!tonAn;if(!tonAn)tonStopp();else aktZeile=null;aktualisiereTon();tonHinweis(false);});
+$("k-frei").addEventListener("click",function(){setzeFrei(!frei);});
+$("k-zurueck").addEventListener("click",function(){setzeFrei(false);});
+$("fenster").addEventListener("click",function(){if(frei)setzeFrei(false);});
+$("ton-hinweis").addEventListener("click",function(){tonHinweis(false);aktZeile=null;});
+function aktualisiereTon(){$("k-ton").textContent=tonAn?"Ton an":"Ton aus";$("k-ton").classList.toggle("an",tonAn);}
+aktualisiereTon();$("k-halt").textContent=laeuft?"Pause":"Weiter";$("k-frei").classList.toggle("an",frei);
+
+function mmss(t){var s=Math.floor(t);return Math.floor(s/60)+":"+("0"+s%60).slice(-2);}
+function baueTurm(pos,ant){
+  var r=LAEUFER.slice().sort(function(a,b){return ant[b.id]-ant[a.id];}), h="";
+  r.forEach(function(l,i){var f=ant[l.id], wo=f<=0?"Start":f<.30?"vor ZZ 1":f<.36?"nach ZZ 1":f<.60?"im Anstieg":f<.66?"vor ZZ 2":"nach ZZ 2";
+    h+='<button data-id="'+l.id+'" class="'+(folge===l.id?"folge":"")+'"><span class="pl">'+(i+1)+'</span><span class="fa" style="background:'+TEAMS[l.team].farbe+'"></span><span>'+l.name+'</span><span class="ab">'+wo+'</span></button>';});
+  if($("turm").dataset.h!==h){$("turm").innerHTML=h;$("turm").dataset.h=h;}
+}
+$("turm").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setzeFrei(true,b.dataset.id);});
+
+function zeigeBand(z,rel){
+  var band=$("band");
+  if(!z){band.className="band ruhe";band.style.borderLeftColor="";$("b-bild").textContent="·";$("b-bild").style.background="var(--flaeche-3)";$("b-name").textContent="Publikum";$("b-marken").innerHTML=frei?'<span class="chip leer">TV-Bild</span>':"";$("b-text").textContent="Atempause. Das Publikum hat das Wort.";return;}
+  var s=SPR[z.spr],e=EB[z.eb];band.className="band";band.style.borderLeftColor=e[1];
+  $("b-bild").textContent=s.bild;$("b-bild").style.background=s.farbe;$("b-name").textContent=s.name;
+  $("b-marken").innerHTML='<span class="chip" style="background:'+e[1]+'">'+e[0]+'</span><span class="chip leer">Bau '+z.bau+'</span>'+
+    (z.vertont?'<span class="chip leer">vertont</span>':'<span class="chip leer" style="color:var(--warn);border-color:var(--warn)">Rahmen noch nicht vertont</span>')+
+    (z.fenster?'<span class="chip leer" style="color:var(--gold);border-color:var(--gold)">zum kleinen Fenster</span>':"")+
+    (frei?'<span class="chip leer" style="color:var(--warn);border-color:var(--warn)">TV-Bild</span>':"");
+  $("b-text").innerHTML=z.anz.map(function(a,i){return rel>=z.ab[i]-.05?a:'<span class="noch">'+a+'</span>';}).join(" ");
+}
+function zeigeFakten(t){
+  var bis=-1;ZEILEN.forEach(function(z,i){if(z.t<=t&&z.fakt!=null)bis=i;});
+  if(bis===gezeigteFakten)return;gezeigteFakten=bis;
+  var liste=[];ZEILEN.forEach(function(z,i){if(i<=bis&&z.fakt!=null)liste.unshift(z);});
+  liste=liste.slice(0,5);
+  var st={da:['da','im Spielstand'],fehlt:['fehlt','fehlt noch'],strom:['strom','aus dem Ereignisstrom']};
+  $("fakten").innerHTML=liste.length?liste.map(function(z,i){var f=FAKTEN[z.fakt],s=st[f.status];
+    return '<div class="fakt'+(i===0?" neu":"")+'" style="border-left-color:'+EB[z.eb][1]+'"><div class="zeile1"><span>Fakt · '+f.art+' · '+f.wer+'</span><span class="'+s[0]+'">'+s[1]+'</span></div><div class="wert">'+f.wert+'</div><div class="quelle">'+f.quelle+'</div></div>';}).join(""):'<div class="leer-hinweis">Noch kein Fakt gesprochen.</div>';
+}
+function misch(a,b,k){return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,w:a.w+(b.w-a.w)*k,h:a.h+(b.h-a.h)*k};}
+
+function bild(jetzt){
+  var dt=(jetzt-letzte)/1000;letzte=jetzt;
+  if(laeuft){zeit+=Math.min(dt,.25);if(zeit>=DAUER){zeit=0;tonStopp();aktZeile=null;kamH=null;gezeigteFakten=-1;}}
+  var pos={},ant={};LAEUFER.forEach(function(l){ant[l.id]=anteil(l,zeit);pos[l.id]=ort(ant[l.id]);});
+  var rH=svgH.getBoundingClientRect(), seitenH=rH.width/Math.max(1,rH.height);
+  var s=schnittBei(zeit), regie=kameraFuer(s.ziel,s.zoom,pos,seitenH);
+  var soll=frei?kameraFuer([folge],2.8,pos,seitenH):regie;
+  var hart=!kamH||(!frei&&letzterSchnitt!==s);letzterSchnitt=s;
+  kamH=hart?soll:misch(kamH,soll,Math.min(1,dt*6));
+  zeichne(svgH,figH,kamH,pos,frei?folge:null);
+
+  var fen=$("fenster"), pip=!frei&&zeit>=FENSTER.von&&zeit<FENSTER.bis;
+  fen.classList.toggle("zeigen",frei||pip);fen.classList.toggle("tv",frei);
+  $("k-zurueck").classList.toggle("zeigen",frei);
+  if(frei){$("fenster-marke").textContent="TV-Bild (Kommentar)";zeichne(svgF,figF,kameraFuer(s.ziel,s.zoom,pos,16/9),pos,null,true);}
+  else if(pip){$("fenster-marke").textContent=FENSTER.marke;zeichne(svgF,figF,kameraFuer(FENSTER.ziel,FENSTER.zoom,pos,16/9),pos,null,true);}
+  var ein=$("einblendung");
+  if(zeit>=13&&zeit<17.5){ein.textContent="ZWISCHENZEIT 1 · 1. BONETHRONE · neue Bestmarke";ein.classList.add("zeigen");}
+  else if(zeit>=43.8&&zeit<48.3){ein.textContent="ZWISCHENZEIT 2 · 1. AMBER · neue Bestmarke";ein.classList.add("zeigen");}
+  else ein.classList.remove("zeigen");
+
+  $("regie-titel").textContent=frei?"Freier Modus · du folgst "+LAEUFER.filter(function(l){return l.id===folge;})[0].name:"Regie";
+  $("regie-art").textContent=frei?"TV-Regie: "+s.art:s.art;
+  $("regie-grund").textContent=frei?"Der Kommentar bleibt die Übertragung für alle Zuschauer. Er gehört zum kleinen TV-Bild, nicht zu deiner Kamera.":s.grund;
+
+  var z=null;for(var i=0;i<ZEILEN.length;i++)if(zeit>=ZEILEN[i].t&&zeit<ZEILEN[i].t+ZEILEN[i].dauer+.5)z=ZEILEN[i];
+  if(z!==aktZeile){aktZeile=z;if(z&&laeuft&&tonAn)spiele(z,zeit-z.t);}
+  zeigeBand(z,z?zeit-z.t:0);zeigeFakten(zeit);baueTurm(pos,ant);
+  $("uhr").textContent=mmss(zeit);zeigerR.style.left=zeigerK.style.left=(zeit/DAUER*100)+"%";
+  requestAnimationFrame(bild);
+}
+/* Autoplay: Ton sofort versuchen; verweigert der Browser, läuft der Untertitel weiter und ein Klick schaltet den Ton zu. */
+(function(){if(!tonAn)return;var a=new Audio("../audio/kommentar/namen/gorrak/alastor-ruf.ogg");a.volume=0;var p=a.play();
+  if(p&&p.then)p.then(function(){a.pause();},function(){tonHinweis(true);});})();
+window.addEventListener("pointerdown",function(){if($("ton-hinweis").classList.contains("zeigen")){tonHinweis(false);aktZeile=null;}},true);
+requestAnimationFrame(bild);
+})();
+</script>
+</body>
+</html>

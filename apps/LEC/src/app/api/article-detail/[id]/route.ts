@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { cardmarketDirektPfad } from "@/lib/market/cardmarketDirekt";
 import { rarityFromTitle } from "@/lib/market/rarity";
 import { conditionFactor } from "@/lib/market/condition";
+import { loadArtikelVerlauf } from "@/lib/ads/vergleichLoad";
 import { daysToFirstSale, outOfStock, priceEffects, saleVsMarket } from "@/lib/dashboard/kennzahlen";
 
 export const runtime = "nodejs";
@@ -30,6 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     // Bestellungen aus Billbee: erklären Bestandsabgänge als Verkauf, auch bevor der Verkaufsbericht sie kennt.
     prisma.shopOrderItem.findMany({ where: { articleId: id, order: { excluded: false } }, orderBy: { order: { placedAt: "desc" } }, take: 100, select: { qty: true, order: { select: { placedAt: true, ref: true } } } }),
   ]);
+  const adsVerlauf = await loadArtikelVerlauf(prisma, id).catch(() => null);
   const now = new Date();
   const kennzahlen = article
     ? {
@@ -46,6 +48,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     // Direktlink auf die richtige Cardmarket-Version (nur Rarity-Collection RA01-RA05, sonst null = Suche)
     cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) : null,
     kennzahlen,
+    adsVerlauf,
     ekLog: ekLog.map((c) => ({ at: c.at.toISOString(), before: c.before, after: c.after })),
     losses: losses.map((l) => ({ id: l.id, at: l.at.toISOString(), kind: l.kind, qty: l.qty, unitEk: l.unitEk, note: l.note })),
     lossCost,

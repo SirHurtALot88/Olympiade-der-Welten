@@ -2,6 +2,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import os from "node:os";
 import { leseJsonl } from "./waechter-kern.mjs";
 
 export function projektDir() {
@@ -9,7 +10,11 @@ export function projektDir() {
 }
 
 export function pmDir() {
-  const d = process.env.OLY_PM_DIR || path.join(projektDir(), ".claude", "pm");
+  // Tests (Vitest) schreiben nie ins echte Register: ohne OLY_PM_DIR landen sie in einem Temp-Verzeichnis.
+  const imTest = !!(process.env.VITEST || process.env.NODE_ENV === "test");
+  const d =
+    process.env.OLY_PM_DIR ||
+    (imTest ? path.join(os.tmpdir(), "oly-pm-test") : path.join(projektDir(), ".claude", "pm"));
   mkdirSync(d, { recursive: true });
   return d;
 }
@@ -57,6 +62,7 @@ export function haengeAn(name, objekt) {
 // Nach jedem 5. Registereintrag Sync im Hintergrund anstoßen (fail-open, ohne Warten).
 export function syncNachFuenfEintraegen() {
   try {
+    if (process.env.VITEST || process.env.NODE_ENV === "test") return;
     const n = leseRegister().length;
     if (n > 0 && n % 5 === 0) {
       const skript = path.join(projektDir(), "scripts", "pm-status.mjs");

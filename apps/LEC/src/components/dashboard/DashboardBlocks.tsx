@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
-import type { MoverItem, SortimentRow } from "@/lib/dashboard/viewModel";
+import type { Startseite } from "@/lib/dashboard/startseite";
 import { cleanTitle } from "@/lib/dashboard/board";
 import { AGE_GROUPS, type CapitalAge } from "@/lib/dashboard/kapitalAlter";
 import { formatEuro, formatEuroCents, formatPercent } from "@/lib/format";
@@ -11,30 +10,9 @@ const open = (id: string) => `/sortiment?artikel=${encodeURIComponent(id)}`;
 const eur0 = (v: number) => `${formatEuro(v)} €`;
 
 /** Dashboard-Bloecke "Laeuft gut", "Laeuft schlecht", "Muss weg" (UX_KONZEPT_GESAMT.md, Entscheidungen 14.11.). Jede Zeile oeffnet den Drawer. */
-export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]; moversBad: MoverItem[]; age: CapitalAge }) {
-  const data = useMemo(() => {
-    const active = rows.filter((r) => r.active && !r.hidden);
-    const q = (r: SortimentRow, w: "30" | "90") => r.windows[w]?.qty ?? 0;
-    // Laeuft gut: Verkauf in 30 T, Marge nicht negativ; nach Gewinn (Gewinn je Stueck x Stueck 30 T)
-    const good = active
-      .filter((r) => q(r, "30") > 0 && r.today && r.today.profitPerUnit >= 0)
-      .map((r) => ({ r, profit: q(r, "30") * (r.today?.profitPerUnit ?? 0) }))
-      .sort((a, b) => b.profit - a.profit)
-      .slice(0, 5);
-    const top = active.filter((r) => r.articleClass === "champion" || r.articleClass === "solide");
-    const rev = active.reduce((n, r) => n + (r.revenue365 ?? 0), 0);
-    const topShare = rev > 0 ? top.reduce((n, r) => n + (r.revenue365 ?? 0), 0) / rev : 0;
-    const soldOutGood = active.filter((r) => r.stock <= 0 && q(r, "90") > 0).length;
-    // Laeuft schlecht
-    const falling = active.filter((r) => r.articleClass === "faellt_ab" && r.stock > 0).sort((a, b) => (b.revenue365 ?? 0) - (a.revenue365 ?? 0));
-    const lossCount = active.filter((r) => !r.ekMissing && r.dbIIPercent < 0 && q(r, "90") > 0).length;
-    const cheap = active.filter((r) => r.market?.rated && r.market.status === "zu_guenstig").length;
-    // Muss weg: Langsam + Ladenhueter
-    const byId = new Map(rows.map((r) => [r.articleId, r]));
-    const mustGo = age.items.filter((i) => i.group === "langsam" || i.group === "ladenhueter").slice(0, 5).flatMap((i) => (byId.get(i.articleId) ? [{ r: byId.get(i.articleId)!, i }] : []));
-    return { good, top: top.length, topShare, soldOutGood, falling, lossCount, cheap, mustGo };
-  }, [rows, age]);
-
+export function DashboardBlocks({ data }: { data: Startseite }) {
+  const age = data.age;
+  const moversBad = data.moversBad;
   const lh = age.groups.find((g) => g.key === "ladenhueter")!;
   const slow = age.groups.find((g) => g.key === "langsam")!;
   const maxCap = Math.max(1, age.total);
@@ -56,7 +34,7 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
               <div className="nm">{nameOf(r)}</div>
               <div className="rev">€ {formatEuroCents(profit)}</div>
               <div className="meta">
-                <span>{r.windows["30"]?.qty ?? 0} Stk</span>
+                <span>{r.qty30} Stk</span>
                 <span>{r.stock > 0 ? `${r.stock} auf Lager` : "ausverkauft"}</span>
               </div>
             </a>
@@ -75,10 +53,10 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
           Läuft schlecht <span className="r" title="Verlust: DB II unter 0 in 90 Tagen, nur mit bekanntem EK. Fällt ab: Klasse laut Tempo und Momentum.">Verlust · 90 Tage</span>
         </h3>
         <div className="dash-sub">
-          <a href="/sortiment?klasse=faellt_ab">{data.falling.length} fallen ab</a> · {data.lossCount} mit Verlust · <a href="/sortiment?aufgabe=preis">{data.cheap} zu günstig</a>
+          <a href="/sortiment?klasse=faellt_ab">{data.fallingCount} fallen ab</a> · {data.lossCount} mit Verlust · <a href="/sortiment?aufgabe=preis">{data.cheap} zu günstig</a>
         </div>
         <div className="movers">
-          {moversBad.length === 0 && data.falling.length === 0 && <div className="bd-none">Nichts Auffälliges.</div>}
+          {moversBad.length === 0 && data.fallingCount === 0 && <div className="bd-none">Nichts Auffälliges.</div>}
           {moversBad.slice(0, 3).map((m) => (
             <a className="mover" key={m.articleId} href={open(m.articleId)} title={m.nameRaw}>
               <div className="nm">{nameOf(m)}</div>
@@ -89,12 +67,12 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
               </div>
             </a>
           ))}
-          {data.falling.slice(0, 2).map((r) => (
+          {data.falling.map((r) => (
             <a className="mover" key={r.articleId} href={open(r.articleId)} title={r.nameRaw}>
               <div className="nm">{nameOf(r)}</div>
               <div className="rev">fällt ab</div>
               <div className="meta">
-                <span>{r.windows["90"]?.qty ?? 0} Stk in 90 T</span>
+                <span>{r.qty90} Stk in 90 T</span>
                 <span>{r.stock} auf Lager</span>
               </div>
             </a>
@@ -127,13 +105,13 @@ export function DashboardBlocks({ rows, moversBad, age }: { rows: SortimentRow[]
         </div>
         <div className="movers">
           {data.mustGo.length === 0 && <div className="bd-none">Kein Kapital über 180 Tage.</div>}
-          {data.mustGo.map(({ r, i }) => (
+          {data.mustGo.map(({ r, capital, days }) => (
             <a className="mover" key={r.articleId} href={open(r.articleId)} title={r.nameRaw}>
               <div className="nm">{nameOf(r)}</div>
-              <div className="rev">{eur0(i.capital)}</div>
+              <div className="rev">{eur0(capital)}</div>
               <div className="meta">
                 <span>{r.stock} Stk</span>
-                <span>{i.days} T ohne Verkauf</span>
+                <span>{days} T ohne Verkauf</span>
               </div>
             </a>
           ))}

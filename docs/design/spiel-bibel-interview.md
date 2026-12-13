@@ -521,3 +521,8 @@ Alles davon.
   - **In der Halle Silas oder der Radio-DJ, je nach Disziplin.**
 
 - **2,5D für alle (Chris, 12.12.):** „und zum 2,5D nicht nur alles was neu bestellt wird! ALLE disziplinen müssen in dem look laufen! Ich will dann keine altlasten mehr sehen wie dieses hässliche gewichtheben wo nix passiert etc!“
+
+- **Stimmen fest (Chris, 12.12. abends):** Gorrak = Casting 3 Nr. 7 („Veteran Game Announcer“, `a118a546632c4ea8a091d250f5a8563b`), Vex wie bisher („Witch“). Tempo +15 % für schnelle Ansagen, +30 % ist zu stark beschleunigt.
+- **Formulierungen:** „bei den Kommentaren und Sprüchen muss auf die Formulierungen geachtet werden“. Negativbeispiel: „(sarcastic) Amber trifft. Facecloak fällt. Überraschung: niemand.“
+- **Porträts:** Gorrak, Vex, Silas und Werbesprecher sind bei PixelLab bestellt (PR #2109). Gorrak wirkt noch zu jung.
+- **Verbrauch:** Chris' Anzeige stand nach ca. 1,6 Mio. Agenten-Tokens weiter bei 3 %. Chris will, dass der PM auch seine eigenen Tokens erfasst und meldet.

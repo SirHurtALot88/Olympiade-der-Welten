@@ -8,9 +8,13 @@
 <meta name="theme-color" content="#0a0d13">
 <link rel="icon" href="/game-ranking/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/game-ranking/icons/icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.0.14/600.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.0.14/700.css">
+<!-- Chris 12.12. („Seite schneller“): Schrift liegt jetzt bei uns statt auf einem fremden CDN (blockierte vorher den ersten Aufbau). -->
+<link rel="preload" href="/game-ranking/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/game-ranking/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="daten-version" content="2026-12-05.5">
 <style>
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(/game-ranking/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(/game-ranking/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
 :root{
   --bg:#0a0d13; --panel:#121722; --panel2:#19202e; --panel3:#212a3b; --line:#273044; --line2:#3a465e;
   --ink:#e9edf5; --mut:#93a0b8; --dim:#66728a;
@@ -121,6 +125,7 @@ td .tags .tag,.card>.tags .tag{white-space:normal}
 /* Detail */
 .dhead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .dhead .big{font:700 64px/0.9 var(--disp)}
+.dhead .kopfakt{margin-left:auto;display:flex;gap:8px;align-items:center}
 .dhead .big small{font:600 16px/1 var(--disp);color:var(--mut);display:block;letter-spacing:.5px;margin-top:6px}
 .dhead h2{font-size:34px}
 .dstats{display:flex;gap:8px 22px;flex-wrap:wrap;margin-left:auto}
@@ -436,16 +441,23 @@ let DB=null, SAMPLE=null, READONLY=false, SERVER=false;
 const BASE=location.pathname.startsWith('/game-ranking')?'/game-ranking/':'';
 /* Server-Fassung (LEC, /game-ranking): derselbe Speicher-Aufbau wie in Claude, nur über /api/ranking/db. */
 function serverDb(){
-  const call=async body=>{const r=await fetch('/api/ranking/db',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)});
+  /* Chris 12.12. („stabiler“): jede Anfrage hat ein Zeitlimit, Netzfehler gelten als „unavailable“ und werden beim
+     Lesen automatisch wiederholt (withRetry), statt dass die Seite hängen bleibt. */
+  const call=async body=>{let r;const ac=new AbortController(),zt=setTimeout(()=>ac.abort(),body.op==='batch'||body.op==='list'?45000:25000);
+    try{r=await fetch('/api/ranking/db',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(body),signal:ac.signal});}
+    catch(e){throw {code:'unavailable',message:e&&e.name==='AbortError'?'Server antwortet nicht (Zeitlimit)':'keine Verbindung zum Server'};}finally{clearTimeout(zt);}
     if(r.status===401){location.href='/login?next='+encodeURIComponent(location.pathname);throw {code:'unauthenticated',message:'nicht angemeldet'};}
     const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:r.status===400?'invalid_argument':'unavailable',message:j.error||('HTTP '+r.status)};return j;};
   const snap=d=>({id:d.id,exists:true,data:()=>d.data});
+  const lesen=body=>withRetry(()=>call(body));
   const doc=path=>({id:path.split('/').pop(),path,
-    async get(){const j=await call({op:'get',path});return j.doc?snap(j.doc):{id:path.split('/').pop(),exists:false,data:()=>undefined};},
+    async get(){const j=await lesen({op:'get',path});return j.doc?snap(j.doc):{id:path.split('/').pop(),exists:false,data:()=>undefined};},
     set:data=>call({op:'set',path,data}).then(()=>{}),update:data=>call({op:'update',path,data}).then(()=>{}),delete:()=>call({op:'delete',path}).then(()=>{})});
   const coll=(path,o={})=>({path,doc:id=>doc(path+'/'+(id||Math.random().toString(36).slice(2))),limit:n=>coll(path,Object.assign({},o,{limit:n})),orderBy:(f,d)=>coll(path,Object.assign({},o,{orderBy:f,dir:d})),
-    async get(){const j=await call(Object.assign({op:'list',path},o));const docs=j.docs.map(snap);return {docs,size:docs.length,empty:!docs.length};}});
-  return {doc,collection:p=>coll(p)};}
+    async get(){const j=await lesen(Object.assign({op:'list',path},o));const docs=j.docs.map(snap);return {docs,size:docs.length,empty:!docs.length};}});
+  /* Sammelabruf: mehrere get/list in EINER Anfrage (Start der Seite) */
+  const batch=async ops=>{const j=await lesen({op:'batch',ops});return j.results.map(x=>x.error?{error:x.error}:x.docs?{docs:x.docs.map(snap)}:{doc:x.doc?snap(x.doc):{exists:false,data:()=>undefined}});};
+  return {doc,collection:p=>coll(p),batch};}
 const state={tab:'ranking', game:null, genre:'all', status:'aktiv', suche:'', sort:{k:'total',dir:-1}, inbox:'stark', kalGenre:'rpg.crpg',
   steamSort:{k:'pct',dir:-1}, edit:null, page:0, busy:{}};
 
@@ -515,11 +527,13 @@ function pearson(xs,ys){const n=xs.length;if(n<3)return null;const mx=mean(xs),m
 /* ============================ SPEICHERN ============================ */
 const wq=new Map();
 function setSave(t){const el=$('#save');if(el)el.textContent=t;}
+const nochAlt=()=>{if(state.ausCache){toastOnce('Einen Moment: ich hole gerade den aktuellen Stand vom Server, dann kannst du ändern.');return true;}return false;};
 function persist(id,patch){
   if(READONLY||!DB){toastOnce('Nur Ansicht: Änderungen werden hier nicht gespeichert.');return Promise.resolve();}
+  if(nochAlt())return Promise.resolve();
   setSave('speichert …');
   const p=(wq.get(id)||Promise.resolve()).then(()=>withRetry(()=>DB.doc('spiele/'+id).update(patch)))
-    .then(()=>setSave('gespeichert'),e=>{setSave('Fehler beim Speichern');toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));});
+    .then(()=>{setSave('gespeichert');schnappMerken();},e=>{setSave('Fehler beim Speichern');toast('Speichern fehlgeschlagen: '+esc(e&&e.message||e));});
   wq.set(id,p);return p;}
 let profT=null;
 /* Einmalige Profil-Updates (Chris 08.12.: „Sag wenn der Forecast damit aktualisiert ist“): neue Dealbreaker aus dem Start-Profil
@@ -531,8 +545,8 @@ const PROFIL_UPDATES=[['2026-12-08-forecast-muster',P=>{for(const x of CFG.profi
 function profilNachziehen(){const P=D.profil;P.updates=Array.isArray(P.updates)?P.updates:[];let neu=false;
   for(const [id,fn] of PROFIL_UPDATES)if(!P.updates.includes(id)){fn(P);P.updates.push(id);neu=true;}
   if(neu)persistProfil();}
-function persistProfil(){if(READONLY||!DB)return;clearTimeout(profT);profT=setTimeout(()=>{setSave('speichert …');
-  withRetry(()=>DB.doc('meta/profil').set(JSON.parse(JSON.stringify(D.profil)))).then(()=>setSave('gespeichert'),()=>setSave('Fehler beim Speichern'));},600);}
+function persistProfil(){if(READONLY||!DB||nochAlt())return;clearTimeout(profT);profT=setTimeout(()=>{setSave('speichert …');
+  withRetry(()=>DB.doc('meta/profil').set(JSON.parse(JSON.stringify(D.profil)))).then(()=>{setSave('gespeichert');schnappMerken();},()=>setSave('Fehler beim Speichern'));},600);}
 async function withRetry(fn){for(let i=0;i<5;i++){try{return await fn();}catch(e){const c=e&&e.code;
   if((c==='resource_exhausted'||c==='unavailable')&&i<4){await sleep(1500*(i+1)+Math.random()*500);continue;}throw e;}}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1146,7 +1160,7 @@ function renderEmpf(){compute();const F=state.empf;if(DB&&!state.fcEnt&&!state.f
   const th=(k,t,cls='',ti='')=>`<th class="s ${cls} ${F.sort===k?'on':''}" data-act="fset" data-ns="empf" data-k="sort" data-v="${k}"${ti?tipAttr(ti):''}>${t}${F.sort===k?' ▾':''}</th>`;
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--green)">${list.length}<small>PASSENDE SPIELE</small></div>
     <div><h2>Empfehlungen aus deiner Liste</h2><div class="small">Sortiert nach „Passt zu Chris“: ${D.profil.fit.basis} Grundpunkte plus Vorlieben minus Dealbreaker, Steam unter ${D.profil.fit.steamSchwelle} % kostet ${D.profil.fit.steamAbzug}. Wähl Genre, Merkmale oder Steam-Tags, die dir gerade wichtig sind.</div>
-    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}${lernKnopf()}</div></div></div>
+    <div class="chips" style="margin-top:8px">${fchip('empf','fset','quelle','offen','Noch nicht gespielt',F.quelle==='offen','Spiele ohne Fun-Wert')}${fchip('empf','fset','quelle','alle','Alle Spiele',F.quelle==='alle')}</div></div><div class="kopfakt">${lernKnopf()}</div></div>
   <div class="card mt">${filterLeiste('empf',basis)}</div>
   ${SERVER?keyLeiste():''}
   ${MOBIL()?empfKarten(list.slice(0,F.n),F):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('fit','Passt','','Passt zu Chris, 0 bis 100')}${th('steam','Steam','n','Anteil positiver Steam-Reviews')}${F.mk.length+F.tags.length?th('treffer','Treffer','c','Wie viele deiner gewählten Merkmale und Tags passen'):''}${SERVER?`<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th>`:''}<th>Warum</th></tr></thead><tbody>
@@ -1168,14 +1182,19 @@ function fcZeit(s,z){const j=Date.now()/1000,genau=s.release&&/^date_(full|month
   if(z==='kommend')return s.kommend;return true;}
 async function fcLaden(neu){if(state.fcLaedt)return;state.fcLaedt=true;state.fcFehler=null;if(state.tab==='forecast'&&neu)render();
   try{const r=await fetch('/api/ranking/forecast?steam='+encodeURIComponent(D.profil.steamId||'')+(neu?'&neu=1':''),{credentials:'same-origin'});const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));state.fcDaten=j;state.fcObjs=j.spiele.map(fcObj);
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    /* Kam der Stand aus dem Server-Speicher (nach einem Neustart), holt der Server den neuen gerade im Hintergrund:
+       in einer Minute leise nachladen (Chris 12.12.: „schneller“). */
+    if(j.ausSpeicher&&!state.fcNachlade){state.fcNachlade=true;setTimeout(()=>{state.fcNachlade=false;fcLaden(false);},60000);}
+    if(state.fcDaten&&!neu&&state.fcDaten.stand===j.stand&&state.fcObjs){state.fcLaedt=false;return;}
+    state.fcDaten=j;state.fcObjs=j.spiele.map(fcObj);
     if(DB&&!state.fcEnt){try{const e=await DB.collection('forecast').limit(5000).get();state.fcEnt=new Map(e.docs.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}catch(e){state.fcEnt=new Map();}}}catch(e){state.fcFehler=String(e&&e.message||e);}
   state.fcLaedt=false;if(state.tab==='forecast'||state.tab==='koop')render();}
 /* Score neu berechnen (Chris 08.12.: „bei Empfehlungen und Forecast einen Button, der anhand meiner neuesten Annahmen und
    Ablehnungen den Score aktualisiert“): holt Profil, Forecast- und Koop-Entscheidungen frisch vom Server (auch was du am
    Handy entschieden hast), verwirft das Gelernte und rechnet „Passt zu Chris“, Tipp und Koop-Tipp neu. Das Gelernte aus
    Forecast-Absagen zieht jetzt auch bei noch nicht gespielten Spielen in den Empfehlungen ab. */
-const lernKnopf=()=>SERVER||DB?`<button class="btn sm" data-act="lernneu" ${state.lernLaedt?'disabled':''}${tipAttr('Holt deine neuesten Annahmen, Ablehnungen und Profiländerungen (auch vom Handy) und rechnet alle Scores neu')}>${state.lernLaedt?'Rechne neu …':'↻ Score neu berechnen'}</button>`:'';
+const lernKnopf=()=>SERVER||DB?`<button class="btn sm gold" data-act="lernneu" ${state.lernLaedt?'disabled':''}${tipAttr('Holt deine neuesten Annahmen, Ablehnungen und Profiländerungen (auch vom Handy) und rechnet alle Scores neu')}>${state.lernLaedt?'Rechne neu …':'↻ Score neu berechnen'}</button>`:'';
 async function lernNeu(){if(!DB||state.lernLaedt)return;state.lernLaedt=true;render();
   try{const [prof,fe,ke]=await Promise.all([DB.doc('meta/profil').get(),DB.collection('forecast').limit(5000).get(),DB.collection('koopentscheid').limit(5000).get().catch(()=>null)]);
     if(prof.exists){D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),JSON.parse(JSON.stringify(prof.data())));profilNachziehen();}
@@ -1244,10 +1263,10 @@ function renderForecast(){compute();const F=state.fc;
   $('#main').innerHTML=`<div class="card dhead"><div class="big" style="color:var(--blue)">${list.length}<small>SPIELE IM FORECAST</small></div>
     <div><h2>Game Forecast</h2><div class="small">Beliebte neue und kommende Steam-Spiele plus deine Wishlist, bewertet mit „Passt zu Chris“ aus den Steam-Tags. Stand ${new Date(state.fcDaten.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}${state.fcDaten.veraltet?' <b style="color:var(--gold)">(Steam drosselt gerade, das ist der letzte gute Stand)</b>':''} · ${esc(wInfo)} · <a href="#" data-act="fcneu">${state.fcLaedt?'lädt …':'neu laden'}</a></div>
     <div class="chips" style="margin-top:8px"><span class="l">Zeitraum</span>${[['neu','Neu erschienen'],['bald','Nächste 3 Wochen'],['monate','Nächste 3 Monate'],['kommend','Alle kommenden'],['alle','Alles']].map(([k,t])=>fchip('fc','fset','zeit',k,`${t} <span class="small">${zahl(k)}</span>`,F.zeit===k,zeitTip[k])).join('')}</div>
-    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}${lernKnopf()}</div>
+    <div class="chips" style="margin-top:6px">${fchip('fc','fbool','wunsch','1','★ Nur meine Wishlist',F.wunsch,W.status==='ok'?'Nur Spiele von deiner Steam-Wishlist':'Erst unten dein Steam-Profil eintragen')}${fchip('fc','fbool','koop','1',`Online-Koop mit ${esc(CFG.meta.koopPartner)}`,F.koop,'Steam-Kategorie Online-Koop')}${fchip('fc','fbool','ohneListe','1','Ohne Spiele aus meinem Ranking',F.ohneListe)}${fchip('fc','fbool','abgehakt','1',`Abgehakte zeigen <span class="small">${nHak}</span>`,F.abgehakt,'Was du schon gesehen und abgehakt hast, mit „Zurückholen“')}${fchip('fc','fbool','abgelehnt','1',`Abgelehnte zeigen <span class="small">${nAbg}</span>`,F.abgelehnt,'Hier siehst du, was du abgelehnt hast, mit Grund, und kannst es zurückholen')}</div>
     <div class="chips" style="margin-top:6px"><span class="l">Sortieren</span>${[['tipp','Tipp','55 % Passt zu Chris + 45 % Hype'],['fit','Passt zu mir',''],['hype','Hype','Platz in Steams Listen „Meistgewünscht“/„Beliebt“, sonst Zahl der Reviews'],['datum','Release','']].map(([k,t,ti])=>fchip('fc','fset','sort',k,t,F.sort===k,ti)).join('')}</div>
     ${fcLernStand().schlecht.size?`<p class="small" style="margin:8px 0 0"${tipAttr('Je öfter du Spiele mit einem Tag ablehnst und je seltener er bei Spielen vorkommt, die du magst, desto stärker der Abzug bei „Passt zu Chris“ (3 Punkte je Tag, höchstens 12).')}>Gelernt aus deinen Ablehnungen: weniger ${esc([...fcLernStand().schlecht].slice(0,8).join(', '))}</p>`:''}
-    ${W.status==='ok'?'':steamBox}</div></div>
+    ${W.status==='ok'?'':steamBox}</div><div class="kopfakt">${lernKnopf()}</div></div>
   <div class="card mt">${filterLeiste('fc',basis)}</div>
   ${keyLeiste()}
   ${MOBIL()?fcKarten(list.slice(0,F.n),F,ENT,inListe):`<div class="scroll mt"><table><thead><tr><th></th>${th('name','Spiel')}${th('datum','Release','','Kommende zuerst nach Datum, Erschienene nach Neuheit')}${th('tipp','Tipp','','55 % Passt zu Chris + 45 % Hype: so stehen größere Spiele vor kleinen Indie-Titeln')}${th('fit','Passt','','Passt zu Chris, 0 bis 100, aus Steam-Tags')}${th('hype','Hype','n','Platz in Steams Listen „Meistgewünscht“ und „Beliebt“, sonst Zahl der Reviews')}${th('steam','Steam','n')}${F.wunsch?th('wunsch','Auf Wishlist seit','n'):''}<th class="n"${tipAttr('Bestes Key-Angebot laut KeyForSteam, verglichen mit dem Steam-Preis')}>Key</th><th>Warum</th><th></th></tr></thead><tbody>
@@ -1604,7 +1623,9 @@ async function sugPick(appid,name){$('#nName').value=name;$('#nSteam').value='ht
 
 /* ============================ RAHMEN ============================ */
 function render(){renderTabs();if(!D.spiele.length&&!READONLY&&!booted){return;}
-  ({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  /* Chris 12.12. („stabiler“): ein Fehler in einem Reiter macht nicht mehr die ganze Seite leer */
+  try{({ranking:renderRanking,detail:renderDetail,kalib:renderKalib,empf:renderEmpf,forecast:renderForecast,angebote:renderAngebote,profil:renderProfil,koop:renderKoop,steam:renderSteam,widget:renderWidget,neu:renderNeu})[state.tab]();}
+  catch(e){console.error(e);$('#main').innerHTML=`<div class="card"><h2>Dieser Reiter konnte nicht angezeigt werden</h2><p class="sub">${esc(e&&e.message||e)}</p><div class="acts"><button class="btn sm" onclick="location.reload()">Seite neu laden</button><button class="btn sm" onclick="state.tab='ranking';render()">Zum Ranking</button></div></div>`;}}
 function info(){const d=$('#dlg');d.innerHTML=`<h2>So funktioniert's</h2><ul>
   <li><b>Speichern:</b> Jede Änderung (Werte, Fun, Bonus, Kommentar, Entscheidungen) wird sofort dauerhaft gespeichert${SERVER?', in der LEC-Datenbank auf deinem Server':''}, und ist auf jedem Gerät gleich.</li>
   <li><b>Neue Spiele:</b> Oben auf „+ Spiel“. Oder schreib mir im Chat, z. B. „Füg Football Manager 28 hinzu, Fun 18“, dann trage ich es ein.</li>
@@ -1746,29 +1767,103 @@ async function sync(file,have){
     else{await withRetry(()=>DB.doc('spiele/'+f.id).update(patch));Object.assign(have.get(f.id),patch);}}
   await withRetry(()=>DB.doc('meta/sync').set({version:file.version,stand:file.stand,am:new Date().toISOString()}));
   return todo.length;}
+/* ============================ START ============================ */
+/* Chris 12.12. („die Seite soll schneller laden“):
+   1. Sofort-Ansicht: Der letzte Stand liegt im Gerätespeicher (IndexedDB) und wird gleich gezeigt, während der Server
+      antwortet. Bis der frische Stand da ist, wird nichts gespeichert (Hinweis statt stiller Überschreibung).
+   2. Ein Sammelaufruf statt fünf bis sieben Einzelanfragen (Spiele, Profil, Sync, Log, Steam-Stand, Forecast- und
+      Koop-Entscheidungen).
+   3. daten.json (360 KB, Excel-Übernahme) wird nur noch geholt, wenn sie neuer ist als der Stand auf dem Server
+      (meta name="daten-version"), statt bei jedem Start.
+   4. Danach lädt der Forecast leise im Hintergrund, damit der Reiter sofort da ist. */
+const SCHNAPP_V=1;
+function idbOeffnen(){return new Promise((res,rej)=>{try{const q=indexedDB.open('game-ranking',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej('blockiert');}catch(e){rej(e);}});}
+async function schnappLesen(){try{const db=await Promise.race([idbOeffnen(),sleep(1500).then(()=>{throw 'zeit';})]);
+  return await new Promise(res=>{const r=db.transaction('kv').objectStore('kv').get('stand');r.onsuccess=()=>{const v=r.result;res(v&&v.v===SCHNAPP_V&&Array.isArray(v.spiele)?v:null);};r.onerror=()=>res(null);});}catch(e){return null;}}
+let schnappT=null;
+function schnappMerken(){if(!SERVER||READONLY||state.ausCache||!booted)return;clearTimeout(schnappT);schnappT=setTimeout(async()=>{
+  try{const db=await idbOeffnen();db.transaction('kv','readwrite').objectStore('kv').put({v:SCHNAPP_V,am:Date.now(),spiele:D.spiele,profil:D.profil,stand:D.stand,log:D.log.slice(0,300)},'stand');}catch(e){}},1500);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')schnappMerken();});
+/* Netz wieder da, nachdem der Start fehlgeschlagen war: einfach neu starten (Chris 12.12.: „stabiler“) */
+addEventListener('online',()=>{if(SERVER&&READONLY&&booted)location.reload();});
+const datenVersion=()=>{const m=document.querySelector('meta[name="daten-version"]');return m?m.content:'';};
+const datenDatei=()=>fetch(BASE+'daten.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+/* Startdaten vom Server: erst der Sammelaufruf, bei einem alten Server die bisherigen Einzelanfragen */
+async function startDaten(){
+  try{const R=await DB.batch([{op:'list',path:'spiele',limit:5000},{op:'get',path:'meta/profil'},{op:'get',path:'meta/sync'},{op:'list',path:'log',dir:'desc',limit:300},
+      {op:'get',path:'meta/steamstand'},{op:'list',path:'forecast',limit:5000},{op:'list',path:'koopentscheid',limit:5000}]);
+    for(const i of [0,1,2])if(R[i].error)throw {code:'unavailable',message:R[i].error};
+    return {gs:R[0].docs,prof:R[1].doc,sy:R[2].doc,lg:R[3].docs||[],ss:R[4].doc,fe:R[5].docs||null,ke:R[6].docs||null};}
+  catch(e){if(!(e&&e.code==='invalid_argument'))throw e;}
+  const [gs,prof,sy,lg,ss]=await Promise.all([DB.collection('spiele').limit(5000).get(),DB.doc('meta/profil').get(),DB.doc('meta/sync').get(),
+    DB.collection('log').orderBy('ts','desc').limit(300).get(),DB.doc('meta/steamstand').get().catch(()=>null)]);
+  return {gs:gs.docs,prof,sy,lg:lg.docs,ss,fe:null,ke:null};}
+function profilAus(p){D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),JSON.parse(JSON.stringify(p)));}
+function steamStandText(ss){return ss&&ss.exists&&ss.data()&&ss.data().stand?new Date(ss.data().stand).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):null;}
 async function boot(){
   let file=null;
-  try{const r=await fetch(BASE+'daten.json',{cache:'no-store'});if(r.ok)file=await r.json();}catch(e){}
   if(window.claude&&window.claude.use){
+    file=await datenDatei();
     try{DB=await window.claude.use('db');}catch(e){DB=null;}
     SAMPLE=null; /* Chris 05.12.: keine Claude-Abrufe aus der App, Vorschläge kommen vorab aus dem Chat */
   }else if(BASE){DB=serverDb();SERVER=true;$('#lecLink').style.display='';if('serviceWorker' in navigator)navigator.serviceWorker.register('/game-ranking-sw.js',{scope:'/game-ranking'}).catch(()=>{});}
-  if(!DB){READONLY=true;if(file){D.spiele=file.spiele;D.stand=file.stand;}
+  else file=await datenDatei();
+  if(!DB){READONLY=true;if(!file)file=await datenDatei();if(file){D.spiele=file.spiele;D.stand=file.stand;}
     $('#banner').innerHTML='<p class="banner">Nur Ansicht: Hier kann nicht gespeichert werden. Öffne das Ranking in Claude, angemeldet, um zu werten.</p>';
     setSave('nur Ansicht');booted=true;$('#stand').textContent=D.stand;render();return;}
+  if(!SERVER){return bootClaude(file);}
+  let fertig=false;const datenP=startDaten();datenP.then(()=>{fertig=true;},()=>{fertig=true;});
+  /* 1. Sofort-Ansicht aus dem Gerätespeicher, solange der Server noch rechnet */
+  const sn=await schnappLesen();
+  if(sn&&!fertig){D.spiele=sn.spiele;profilAus(sn.profil||{});D.log=sn.log||[];D.stand=sn.stand||'–';state.ausCache=true;booted=true;
+    setSave('aktualisiere …');$('#stand').textContent=D.stand;render();}
+  const slow=setTimeout(()=>{setSave('Server antwortet langsam …');},8000);
+  try{
+    const S=await datenP;clearTimeout(slow);
+    const have=new Map(S.gs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
+    D.profil=JSON.parse(JSON.stringify(CFG.profilStart));if(S.prof.exists)profilAus(S.prof.data());
+    D.log=S.lg.map(d=>d.data());
+    if(S.fe){state.fcEnt=new Map(S.fe.map(d=>[Number(d.id),d.data()]));state.fcLern=null;}
+    if(S.ke){state.koopEnt=new Map(S.ke.map(d=>[Number(d.id),d.data()]));state.koopLern=null;}
+    const sv=S.sy.exists?S.sy.data():null,dv=datenVersion();
+    /* Excel-Stand nur holen, wenn er neuer ist als der auf dem Server (oder die Seite die Version nicht kennt) */
+    if(!sv||!dv||String(sv.version)<dv){file=await datenDatei();}
+    state.ausCache=false;
+    profilNachziehen();
+    if(file&&(!sv||String(sv.version)<String(file.version))){
+      if(file.profil&&!S.prof.exists){await withRetry(()=>DB.doc('meta/profil').set(file.profil));profilAus(file.profil);}
+      if(Array.isArray(file.log)&&!D.log.length){for(const e of file.log){await withRetry(()=>DB.collection('log').doc('l'+e.ts).set(e));}D.log=file.log.slice().sort((a,b)=>b.ts-a.ts);}
+      if(!have.size){$('#main').innerHTML='<div class="loading">Erster Start: übernehme deine Spiele aus der Excel-Tabelle …</div>';}
+      const n=await sync(file,have);if(n)toast(`${n} Spiele übernommen bzw. aktualisiert (Datenstand ${esc(file.stand)})`);
+      D.stand=file.stand;
+    }else D.stand=sv?sv.stand:(file?file.stand:'–');
+    D.spiele=[...have.values()];
+    for(const g of D.spiele){g.chris=g.chris||{};g.finished=g.finished||0;}
+    /* Server frischt die Steam-Daten der Rankingspiele täglich auf (meta/steamstand, Chris 08.12.); oben steht dann dieses Datum */
+    const st=steamStandText(S.ss);if(st)D.stand=st;
+    setSave('gespeichert');$('#banner').innerHTML='';
+  }catch(e){clearTimeout(slow);state.ausCache=false;setSave('Fehler beim Laden');
+    const m=esc(e&&e.message||e&&e.code||e);
+    $('#banner').innerHTML=`<p class="banner">Der aktuelle Stand konnte nicht vom Server geladen werden (${m}).${sn?' Du siehst den zuletzt auf diesem Gerät gespeicherten Stand, Änderungen werden nicht gespeichert.':''} <button class="btn sm" onclick="location.reload()">Nochmal versuchen</button></p>`;
+    if(!sn){file=file||await datenDatei();if(file){D.spiele=file.spiele;D.stand=file.stand;}}
+    READONLY=true;}
+  booted=true;$('#stand').textContent=D.stand;render();sprungAusAdresse();schnappMerken();
+  /* 4. Forecast leise vorladen (Server hält ihn ohnehin vor), damit der Reiter sofort steht */
+  if(!READONLY){const vor=()=>{if(!state.fcDaten&&!state.fcLaedt&&!state.fcFehler)fcLaden(false);};
+    if('requestIdleCallback' in window)requestIdleCallback(vor,{timeout:4000});else setTimeout(vor,1500);}}
+/* Claude-Fassung (Artefakt): unverändert der alte Weg über window.claude.use('db') */
+async function bootClaude(file){
   const slow=setTimeout(()=>{setSave('Daten sind noch nicht erreichbar …');},10000);
   try{
-    const [gs,prof,sy,lg]=await Promise.all([DB.collection('spiele').limit(1000).get(),DB.doc('meta/profil').get(),DB.doc('meta/sync').get(),DB.collection('log').orderBy('ts','desc').limit(300).get()]);
+    const [gs,prof,sy,lg]=await Promise.all([DB.collection('spiele').limit(5000).get(),DB.doc('meta/profil').get(),DB.doc('meta/sync').get(),DB.collection('log').orderBy('ts','desc').limit(300).get()]);
     clearTimeout(slow);
     const have=new Map(gs.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]));
-    if(prof.exists){const p=JSON.parse(JSON.stringify(prof.data()));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),p);}
+    if(prof.exists)profilAus(prof.data());
     profilNachziehen();
     D.log=lg.docs.map(d=>d.data());
     const sv=sy.exists?sy.data():null;
     if(file&&(!sv||String(sv.version)<String(file.version))){
-      if(file.profil&&!prof.exists){await withRetry(()=>DB.doc('meta/profil').set(file.profil));D.profil=Object.assign(JSON.parse(JSON.stringify(CFG.profilStart)),file.profil);}
-      if(Array.isArray(file.log)&&!D.log.length){for(const e of file.log){await withRetry(()=>DB.collection('log').doc('l'+e.ts).set(e));}D.log=file.log.slice().sort((a,b)=>b.ts-a.ts);}
-      if(!have.size){$('#main').innerHTML='<div class="loading">Erster Start: übernehme deine Spiele aus der Excel-Tabelle …</div>';}
+      if(file.profil&&!prof.exists){await withRetry(()=>DB.doc('meta/profil').set(file.profil));profilAus(file.profil);}
       const n=await sync(file,have);if(n)toast(`${n} Spiele übernommen bzw. aktualisiert (Datenstand ${esc(file.stand)})`);
       D.stand=file.stand;
     }else D.stand=sv?sv.stand:(file?file.stand:'–');
@@ -1778,8 +1873,6 @@ async function boot(){
   }catch(e){clearTimeout(slow);setSave('Fehler beim Laden');
     $('#banner').innerHTML=`<p class="banner">Die gespeicherten Daten konnten nicht geladen werden (${esc(e&&e.code||e&&e.message||e)}). Lade die Seite später neu.</p>`;
     if(file){D.spiele=file.spiele;D.stand=file.stand;}READONLY=true;}
-  /* Server frischt die Steam-Daten der Rankingspiele täglich auf (meta/steamstand, Chris 08.12.); oben steht dann dieses Datum */
-  if(DB){try{const m=await DB.doc('meta/steamstand').get();if(m.exists&&m.data().stand)D.stand=new Date(m.data().stand).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});}catch(e){}}
   booted=true;$('#stand').textContent=D.stand;render();sprungAusAdresse();}
 renderTabs();boot();
 

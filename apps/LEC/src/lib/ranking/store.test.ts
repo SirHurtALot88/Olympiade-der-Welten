@@ -4,10 +4,17 @@ import { deepMerge, getDoc, isCollectionPath, isDocPath, listCollection, setDoc,
 /** Minimaler In-Memory-Ersatz fuer prisma.rankingDoc (nur die genutzten Aufrufe). */
 function fakeDb() {
   const rows = new Map<string, { path: string; data: string; updatedAt: Date }>();
+  const calls: { take?: number }[] = [];
   const rankingDoc = {
     findUnique: async ({ where }: { where: { path: string } }) => rows.get(where.path) ?? null,
-    findMany: async ({ where }: { where: { path: { startsWith: string } } }) =>
-      [...rows.values()].filter((r) => r.path.startsWith(where.path.startsWith)).sort((a, b) => a.path.localeCompare(b.path)),
+    findMany: async ({ where, orderBy, take }: { where: { path: { gte: string; lt: string } }; orderBy?: { path: "asc" | "desc" }; take?: number }) => {
+      calls.push({ take });
+      const out = [...rows.values()]
+        .filter((r) => r.path >= where.path.gte && r.path < where.path.lt)
+        .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      if (orderBy?.path === "desc") out.reverse();
+      return take ? out.slice(0, take) : out;
+    },
     upsert: async ({ where, create, update }: { where: { path: string }; create: { path: string; data: string }; update: { data: string } }) => {
       const cur = rows.get(where.path);
       rows.set(where.path, { path: where.path, data: cur ? update.data : create.data, updatedAt: new Date() });
@@ -19,7 +26,7 @@ function fakeDb() {
       rows.delete(where.path);
     },
   };
-  return { rankingDoc } as never;
+  return Object.assign({ rankingDoc } as never, { calls }) as never as Parameters<typeof getDoc>[0] & { calls: { take?: number }[] };
 }
 
 describe("Game-Ranking-Speicher", () => {
@@ -55,6 +62,24 @@ describe("Game-Ranking-Speicher", () => {
     await setDoc(db, "log/l3", { ts: 2 });
     const docs = await listCollection(db, "log", { orderBy: "ts", dir: "desc", limit: 2 });
     expect(docs.map((d) => d.id)).toEqual(["l2", "l3"]);
+  });
+
+  it("liest ohne orderBy nur so viele Zeilen wie nötig, neueste zuerst", async () => {
+    const db = fakeDb();
+    for (let i = 0; i < 20; i++) await setDoc(db, `log/l${1765000000000 + i}`, { ts: 1765000000000 + i });
+    await setDoc(db, "logbuch/x", { ts: 0 });
+    const docs = await listCollection(db, "log", { dir: "desc", limit: 3 });
+    expect(docs.map((d) => d.id)).toEqual(["l1765000000019", "l1765000000018", "l1765000000017"]);
+    expect(db.calls.at(-1)).toEqual({ take: 3 });
+  });
+
+  it("überspringt Unterdokumente auch beim Lesen mit Limit", async () => {
+    const db = fakeDb();
+    await setDoc(db, "spiele/a", { name: "A" });
+    await setDoc(db, "spiele/a/notizen/n1", { text: "x" });
+    await setDoc(db, "spiele/a/notizen/n2", { text: "y" });
+    await setDoc(db, "spiele/b", { name: "B" });
+    expect((await listCollection(db, "spiele", { limit: 2 })).map((d) => d.id)).toEqual(["a", "b"]);
   });
 
   it("lehnt Änderungen an fehlenden Dokumenten ab", async () => {

@@ -10,6 +10,7 @@ import "@/components/tax/tax.css";
 import "@/components/ads/ads.css";
 import { prisma } from "@/lib/db/client";
 import { loadAdsPage } from "@/lib/ads/load";
+import { REGELWERK_AB } from "@/lib/ads/regelwerk";
 import { dayKey } from "@/lib/orders/days";
 import { eur } from "@/lib/orders/view";
 import { listExperiments } from "@/lib/experiments/store";
@@ -114,10 +115,15 @@ export default async function Page() {
         <section className="bst-card">
           <h3>Satz je Angebot</h3>
           <p className="bst-sub">
-            Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick: kein Angebot wird aus der Werbung genommen. Der Satz geht in Schritten von einem Punkt, höchstens 10 %, mindestens 2 %.
+            Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick: kein Angebot wird aus der Werbung genommen. Der Satz geht in Schritten von einem bis zwei Punkten, höchstens 15 %, mindestens 2 %.
             Obergrenze je Angebot: die Gebühr (Satz × Bruttopreis) darf höchstens 35 % des Gewinns (DB II vor Anzeigen, nach Umsatzsteuer) auffressen. Neue Sätze werden frühestens 14 Tage nach der letzten Änderung bewertet,
             und nur mit einem Bericht, der nach der Änderung beginnt.
           </p>
+          <div className="bst-note">
+            {data.today >= REGELWERK_AB
+              ? <>Seit dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“: Zielspanne nach organischem Verkaufsanteil, Schritte von 1 bis 2 Punkten, nur montags in Runden, Bewertung nach 2 Wochen in Euro. Vorschläge, Bewertung und Bilanz stehen im <Link href="/anzeigen/wochen">Wochenbericht</Link>.</>
+              : <>Ab dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“ (Vorschau im <Link href="/anzeigen/wochen">Wochenbericht</Link>); bis dahin die Schritt-Regel von einem Punkt.</>}
+          </div>
           <div className="bst-note">
             Export für den Seller Hub: Die CSV (<code>Artikelnummer;Anzeigensatz</code>) funktioniert nur mit einer Kampagne mit Satz je Angebot (nicht dynamisch). Das Spaltenformat ist einmal gegen die Vorlage im Seller Hub zu prüfen, bevor die erste Datei hochgeladen wird.
           </div>
