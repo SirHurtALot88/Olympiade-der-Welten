@@ -1,0 +1,3176 @@
+[
+ {
+  "id": "himmel/block",
+  "welt": "himmel",
+  "typ": "hoehe",
+  "teil": "block",
+  "datei": "himmel/block.png",
+  "groesse": [
+   38,
+   41
+  ],
+  "fuss": [
+   19,
+   32
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-marmor-0",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "marmor",
+  "variante": 0,
+  "datei": "himmel/boden-marmor-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-marmor-1",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "marmor",
+  "variante": 1,
+  "datei": "himmel/boden-marmor-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-marmor-2",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "marmor",
+  "variante": 2,
+  "datei": "himmel/boden-marmor-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-marmor-3",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "marmor",
+  "variante": 3,
+  "datei": "himmel/boden-marmor-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-wolke-0",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "wolke",
+  "variante": 0,
+  "datei": "himmel/boden-wolke-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-wolke-1",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "wolke",
+  "variante": 1,
+  "datei": "himmel/boden-wolke-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-wolke-2",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "wolke",
+  "variante": 2,
+  "datei": "himmel/boden-wolke-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-wolke-3",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "wolke",
+  "variante": 3,
+  "datei": "himmel/boden-wolke-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-glas-0",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "glas",
+  "variante": 0,
+  "datei": "himmel/boden-glas-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-glas-1",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "glas",
+  "variante": 1,
+  "datei": "himmel/boden-glas-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-glas-2",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "glas",
+  "variante": 2,
+  "datei": "himmel/boden-glas-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/boden-glas-3",
+  "welt": "himmel",
+  "typ": "boden",
+  "teil": "glas",
+  "variante": 3,
+  "datei": "himmel/boden-glas-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/engelsstatue",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "engelsstatue",
+  "datei": "himmel/engelsstatue.png",
+  "groesse": [
+   37,
+   61
+  ],
+  "fuss": [
+   18,
+   52
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/glocke",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "glocke",
+  "datei": "himmel/glocke.png",
+  "groesse": [
+   37,
+   53
+  ],
+  "fuss": [
+   18,
+   44
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/harfe",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "harfe",
+  "datei": "himmel/harfe.png",
+  "groesse": [
+   35,
+   51
+  ],
+  "fuss": [
+   17,
+   43
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/klippenecke",
+  "welt": "himmel",
+  "typ": "hoehe",
+  "teil": "klippenecke",
+  "datei": "himmel/klippenecke.png",
+  "groesse": [
+   47,
+   41
+  ],
+  "fuss": [
+   23,
+   30
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/lichtbrunnen",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "lichtbrunnen",
+  "datei": "himmel/lichtbrunnen.png",
+  "groesse": [
+   33,
+   42
+  ],
+  "fuss": [
+   16,
+   34
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/lichtschranke",
+  "welt": "himmel",
+  "typ": "hindernis",
+  "teil": "lichtschranke",
+  "datei": "himmel/lichtschranke.png",
+  "groesse": [
+   41,
+   58
+  ],
+  "fuss": [
+   20,
+   48
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/rampe",
+  "welt": "himmel",
+  "typ": "hoehe",
+  "teil": "rampe",
+  "datei": "himmel/rampe.png",
+  "groesse": [
+   47,
+   48
+  ],
+  "fuss": [
+   23,
+   37
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/saeule",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "saeule",
+  "datei": "himmel/saeule.png",
+  "groesse": [
+   32,
+   62
+  ],
+  "fuss": [
+   16,
+   54
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/schmalsteg",
+  "welt": "himmel",
+  "typ": "hindernis",
+  "teil": "schmalsteg",
+  "datei": "himmel/schmalsteg.png",
+  "groesse": [
+   64,
+   32
+  ],
+  "fuss": [
+   32,
+   16
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "himmel/sperrblock",
+  "welt": "himmel",
+  "typ": "hindernis",
+  "teil": "sperrblock",
+  "datei": "himmel/sperrblock.png",
+  "groesse": [
+   38,
+   39
+  ],
+  "fuss": [
+   19,
+   30
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/trugwand_fest",
+  "welt": "himmel",
+  "typ": "hindernis",
+  "teil": "trugwand_fest",
+  "datei": "himmel/trugwand_fest.png",
+  "groesse": [
+   48,
+   64
+  ],
+  "fuss": [
+   24,
+   52
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/trugwand_trug",
+  "welt": "himmel",
+  "typ": "hindernis",
+  "teil": "trugwand_trug",
+  "datei": "himmel/trugwand_trug.png",
+  "groesse": [
+   32,
+   62
+  ],
+  "fuss": [
+   16,
+   54
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/urteilstafel",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "urteilstafel",
+  "datei": "himmel/urteilstafel.png",
+  "groesse": [
+   30,
+   44
+  ],
+  "fuss": [
+   15,
+   37
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/waage",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "waage",
+  "datei": "himmel/waage.png",
+  "groesse": [
+   48,
+   52
+  ],
+  "fuss": [
+   24,
+   40
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/weg-00",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "himmel/weg-00.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-01",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "himmel/weg-01.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-02",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 1,
+  "datei": "himmel/weg-02.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-03",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 2,
+  "datei": "himmel/weg-03.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-04",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 4,
+  "datei": "himmel/weg-04.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-05",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 8,
+  "datei": "himmel/weg-05.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-06",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 10,
+  "datei": "himmel/weg-06.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-07",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 5,
+  "datei": "himmel/weg-07.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-08",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 6,
+  "datei": "himmel/weg-08.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-09",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 12,
+  "datei": "himmel/weg-09.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-10",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 3,
+  "datei": "himmel/weg-10.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-11",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 9,
+  "datei": "himmel/weg-11.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-12",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 14,
+  "datei": "himmel/weg-12.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-13",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 13,
+  "datei": "himmel/weg-13.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-14",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 7,
+  "datei": "himmel/weg-14.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-15",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 15,
+  "datei": "himmel/weg-15.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-16",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 15,
+  "datei": "himmel/weg-16.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/weg-17",
+  "welt": "himmel",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": null,
+  "datei": "himmel/weg-17.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "himmel/wolkenrand",
+  "welt": "himmel",
+  "typ": "deko",
+  "teil": "wolkenrand",
+  "datei": "himmel/wolkenrand.png",
+  "groesse": [
+   39,
+   35
+  ],
+  "fuss": [
+   19,
+   26
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "himmel/zuschauer_a",
+  "welt": "himmel",
+  "typ": "publikum",
+  "teil": "zuschauer_a",
+  "datei": "himmel/zuschauer_a.png",
+  "groesse": [
+   83,
+   43
+  ],
+  "fuss": [
+   41,
+   31
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "himmel/zuschauer_b",
+  "welt": "himmel",
+  "typ": "publikum",
+  "teil": "zuschauer_b",
+  "datei": "himmel/zuschauer_b.png",
+  "groesse": [
+   85,
+   44
+  ],
+  "fuss": [
+   42,
+   32
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/block",
+  "welt": "hoelle",
+  "typ": "hoehe",
+  "teil": "block",
+  "datei": "hoelle/block.png",
+  "groesse": [
+   44,
+   43
+  ],
+  "fuss": [
+   22,
+   32
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-asche-0",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "asche",
+  "variante": 0,
+  "datei": "hoelle/boden-asche-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-asche-1",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "asche",
+  "variante": 1,
+  "datei": "hoelle/boden-asche-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-asche-2",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "asche",
+  "variante": 2,
+  "datei": "hoelle/boden-asche-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-asche-3",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "asche",
+  "variante": 3,
+  "datei": "hoelle/boden-asche-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-basalt-0",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "basalt",
+  "variante": 0,
+  "datei": "hoelle/boden-basalt-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-basalt-1",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "basalt",
+  "variante": 1,
+  "datei": "hoelle/boden-basalt-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-basalt-2",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "basalt",
+  "variante": 2,
+  "datei": "hoelle/boden-basalt-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-basalt-3",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "basalt",
+  "variante": 3,
+  "datei": "hoelle/boden-basalt-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-aschedune-0",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "aschedune",
+  "variante": 0,
+  "datei": "hoelle/boden-aschedune-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-aschedune-1",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "aschedune",
+  "variante": 1,
+  "datei": "hoelle/boden-aschedune-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-aschedune-2",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "aschedune",
+  "variante": 2,
+  "datei": "hoelle/boden-aschedune-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-aschedune-3",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "aschedune",
+  "variante": 3,
+  "datei": "hoelle/boden-aschedune-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-lava-0",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "lava",
+  "variante": 0,
+  "datei": "hoelle/boden-lava-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-lava-1",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "lava",
+  "variante": 1,
+  "datei": "hoelle/boden-lava-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-lava-2",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "lava",
+  "variante": 2,
+  "datei": "hoelle/boden-lava-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/boden-lava-3",
+  "welt": "hoelle",
+  "typ": "boden",
+  "teil": "lava",
+  "variante": 3,
+  "datei": "hoelle/boden-lava-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/daemonenstatue",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "daemonenstatue",
+  "datei": "hoelle/daemonenstatue.png",
+  "groesse": [
+   48,
+   61
+  ],
+  "fuss": [
+   24,
+   49
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/feuerkessel",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "feuerkessel",
+  "datei": "hoelle/feuerkessel.png",
+  "groesse": [
+   35,
+   40
+  ],
+  "fuss": [
+   17,
+   32
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/flammenduese",
+  "welt": "hoelle",
+  "typ": "hindernis",
+  "teil": "flammenduese",
+  "datei": "hoelle/flammenduese.png",
+  "groesse": [
+   40,
+   56
+  ],
+  "fuss": [
+   20,
+   46
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/kaefig",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "kaefig",
+  "datei": "hoelle/kaefig.png",
+  "groesse": [
+   38,
+   63
+  ],
+  "fuss": [
+   19,
+   54
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/ketten",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "ketten",
+  "datei": "hoelle/ketten.png",
+  "groesse": [
+   47,
+   57
+  ],
+  "fuss": [
+   23,
+   46
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/klippenecke",
+  "welt": "hoelle",
+  "typ": "hoehe",
+  "teil": "klippenecke",
+  "datei": "hoelle/klippenecke.png",
+  "groesse": [
+   40,
+   43
+  ],
+  "fuss": [
+   20,
+   33
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/knochenhaufen",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "knochenhaufen",
+  "datei": "hoelle/knochenhaufen.png",
+  "groesse": [
+   43,
+   34
+  ],
+  "fuss": [
+   21,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/lavafall",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "lavafall",
+  "datei": "hoelle/lavafall.png",
+  "groesse": [
+   55,
+   56
+  ],
+  "fuss": [
+   27,
+   44
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/rampe",
+  "welt": "hoelle",
+  "typ": "hoehe",
+  "teil": "rampe",
+  "datei": "hoelle/rampe.png",
+  "groesse": [
+   42,
+   38
+  ],
+  "fuss": [
+   21,
+   28
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/schaedelpfeiler",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "schaedelpfeiler",
+  "datei": "hoelle/schaedelpfeiler.png",
+  "groesse": [
+   38,
+   61
+  ],
+  "fuss": [
+   19,
+   52
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/schmalsteg",
+  "welt": "hoelle",
+  "typ": "hindernis",
+  "teil": "schmalsteg",
+  "datei": "hoelle/schmalsteg.png",
+  "groesse": [
+   64,
+   32
+  ],
+  "fuss": [
+   32,
+   16
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/schwefelquelle",
+  "welt": "hoelle",
+  "typ": "deko",
+  "teil": "schwefelquelle",
+  "datei": "hoelle/schwefelquelle.png",
+  "groesse": [
+   48,
+   40
+  ],
+  "fuss": [
+   24,
+   28
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/sperrblock",
+  "welt": "hoelle",
+  "typ": "hindernis",
+  "teil": "sperrblock",
+  "datei": "hoelle/sperrblock.png",
+  "groesse": [
+   40,
+   34
+  ],
+  "fuss": [
+   20,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/trugwand_fest",
+  "welt": "hoelle",
+  "typ": "hindernis",
+  "teil": "trugwand_fest",
+  "datei": "hoelle/trugwand_fest.png",
+  "groesse": [
+   45,
+   53
+  ],
+  "fuss": [
+   22,
+   42
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/trugwand_trug",
+  "welt": "hoelle",
+  "typ": "hindernis",
+  "teil": "trugwand_trug",
+  "datei": "hoelle/trugwand_trug.png",
+  "groesse": [
+   42,
+   56
+  ],
+  "fuss": [
+   21,
+   46
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/weg-00",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "hoelle/weg-00.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-01",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "hoelle/weg-01.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-02",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 1,
+  "datei": "hoelle/weg-02.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-03",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 2,
+  "datei": "hoelle/weg-03.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-04",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 4,
+  "datei": "hoelle/weg-04.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-05",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 8,
+  "datei": "hoelle/weg-05.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-06",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 10,
+  "datei": "hoelle/weg-06.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-07",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 5,
+  "datei": "hoelle/weg-07.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-08",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 6,
+  "datei": "hoelle/weg-08.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-09",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 12,
+  "datei": "hoelle/weg-09.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-10",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 3,
+  "datei": "hoelle/weg-10.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-11",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 9,
+  "datei": "hoelle/weg-11.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-12",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 14,
+  "datei": "hoelle/weg-12.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-13",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 13,
+  "datei": "hoelle/weg-13.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-14",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 11,
+  "datei": "hoelle/weg-14.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-15",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 7,
+  "datei": "hoelle/weg-15.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-16",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 15,
+  "datei": "hoelle/weg-16.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/weg-17",
+  "welt": "hoelle",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": null,
+  "datei": "hoelle/weg-17.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "hoelle/zuschauer_a",
+  "welt": "hoelle",
+  "typ": "publikum",
+  "teil": "zuschauer_a",
+  "datei": "hoelle/zuschauer_a.png",
+  "groesse": [
+   71,
+   36
+  ],
+  "fuss": [
+   35,
+   24
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "hoelle/zuschauer_b",
+  "welt": "hoelle",
+  "typ": "publikum",
+  "teil": "zuschauer_b",
+  "datei": "hoelle/zuschauer_b.png",
+  "groesse": [
+   71,
+   40
+  ],
+  "fuss": [
+   35,
+   28
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "liga/absperrung",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "absperrung",
+  "datei": "liga/absperrung.png",
+  "groesse": [
+   40,
+   26
+  ],
+  "fuss": [
+   20,
+   13
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "liga/banner",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "banner",
+  "datei": "liga/banner.png",
+  "groesse": [
+   27,
+   60
+  ],
+  "fuss": [
+   13,
+   54
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Banner neutralgrau, in Teamfarbe umfaerben"
+ },
+ {
+  "id": "liga/drohne",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "drohne",
+  "datei": "liga/drohne.png",
+  "groesse": [
+   30,
+   21
+  ],
+  "fuss": [
+   15,
+   14
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "liga/startrampe",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "startrampe",
+  "datei": "liga/startrampe.png",
+  "groesse": [
+   54,
+   41
+  ],
+  "fuss": [
+   27,
+   29
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "liga/weltentor",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "weltentor",
+  "datei": "liga/weltentor.png",
+  "groesse": [
+   63,
+   68
+  ],
+  "fuss": [
+   31,
+   56
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "liga/zeitmessbogen",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "zeitmessbogen",
+  "datei": "liga/zeitmessbogen.png",
+  "groesse": [
+   50,
+   59
+  ],
+  "fuss": [
+   25,
+   47
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "liga/zwischenzeit_tafel",
+  "welt": "liga",
+  "typ": "liga",
+  "teil": "zwischenzeit_tafel",
+  "datei": "liga/zwischenzeit_tafel.png",
+  "groesse": [
+   35,
+   45
+  ],
+  "fuss": [
+   17,
+   37
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/antenne",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "antenne",
+  "datei": "orbital/antenne.png",
+  "groesse": [
+   37,
+   58
+  ],
+  "fuss": [
+   18,
+   49
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/block",
+  "welt": "orbital",
+  "typ": "hoehe",
+  "teil": "block",
+  "datei": "orbital/block.png",
+  "groesse": [
+   46,
+   46
+  ],
+  "fuss": [
+   23,
+   35
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-gitterdeck-0",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "gitterdeck",
+  "variante": 0,
+  "datei": "orbital/boden-gitterdeck-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-gitterdeck-1",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "gitterdeck",
+  "variante": 1,
+  "datei": "orbital/boden-gitterdeck-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-gitterdeck-2",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "gitterdeck",
+  "variante": 2,
+  "datei": "orbital/boden-gitterdeck-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-gitterdeck-3",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "gitterdeck",
+  "variante": 3,
+  "datei": "orbital/boden-gitterdeck-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-hullplatte-0",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "hullplatte",
+  "variante": 0,
+  "datei": "orbital/boden-hullplatte-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-hullplatte-1",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "hullplatte",
+  "variante": 1,
+  "datei": "orbital/boden-hullplatte-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-hullplatte-2",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "hullplatte",
+  "variante": 2,
+  "datei": "orbital/boden-hullplatte-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-hullplatte-3",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "hullplatte",
+  "variante": 3,
+  "datei": "orbital/boden-hullplatte-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-magnetplatte-0",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "magnetplatte",
+  "variante": 0,
+  "datei": "orbital/boden-magnetplatte-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-magnetplatte-1",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "magnetplatte",
+  "variante": 1,
+  "datei": "orbital/boden-magnetplatte-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-magnetplatte-2",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "magnetplatte",
+  "variante": 2,
+  "datei": "orbital/boden-magnetplatte-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-magnetplatte-3",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "magnetplatte",
+  "variante": 3,
+  "datei": "orbital/boden-magnetplatte-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-leck-0",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "leck",
+  "variante": 0,
+  "datei": "orbital/boden-leck-0.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-leck-1",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "leck",
+  "variante": 1,
+  "datei": "orbital/boden-leck-1.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-leck-2",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "leck",
+  "variante": 2,
+  "datei": "orbital/boden-leck-2.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/boden-leck-3",
+  "welt": "orbital",
+  "typ": "boden",
+  "teil": "leck",
+  "variante": 3,
+  "datei": "orbital/boden-leck-3.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   24
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/fenster",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "fenster",
+  "datei": "orbital/fenster.png",
+  "groesse": [
+   60,
+   43
+  ],
+  "fuss": [
+   30,
+   31
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "orbital/frachtgreifer",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "frachtgreifer",
+  "datei": "orbital/frachtgreifer.png",
+  "groesse": [
+   52,
+   53
+  ],
+  "fuss": [
+   26,
+   41
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "orbital/hydrokultur",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "hydrokultur",
+  "datei": "orbital/hydrokultur.png",
+  "groesse": [
+   44,
+   40
+  ],
+  "fuss": [
+   22,
+   29
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/klippenecke",
+  "welt": "orbital",
+  "typ": "hoehe",
+  "teil": "klippenecke",
+  "datei": "orbital/klippenecke.png",
+  "groesse": [
+   38,
+   41
+  ],
+  "fuss": [
+   19,
+   32
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/kryotank",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "kryotank",
+  "datei": "orbital/kryotank.png",
+  "groesse": [
+   35,
+   53
+  ],
+  "fuss": [
+   17,
+   45
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/laserraster",
+  "welt": "orbital",
+  "typ": "hindernis",
+  "teil": "laserraster",
+  "datei": "orbital/laserraster.png",
+  "groesse": [
+   38,
+   53
+  ],
+  "fuss": [
+   19,
+   44
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/leitungen",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "leitungen",
+  "datei": "orbital/leitungen.png",
+  "groesse": [
+   40,
+   42
+  ],
+  "fuss": [
+   20,
+   32
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/rampe",
+  "welt": "orbital",
+  "typ": "hoehe",
+  "teil": "rampe",
+  "datei": "orbital/rampe.png",
+  "groesse": [
+   46,
+   39
+  ],
+  "fuss": [
+   23,
+   28
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/schleuse",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "schleuse",
+  "datei": "orbital/schleuse.png",
+  "groesse": [
+   60,
+   60
+  ],
+  "fuss": [
+   30,
+   48
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "orbital/schmalsteg",
+  "welt": "orbital",
+  "typ": "hindernis",
+  "teil": "schmalsteg",
+  "datei": "orbital/schmalsteg.png",
+  "groesse": [
+   64,
+   31
+  ],
+  "fuss": [
+   32,
+   15
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "orbital/sperrblock",
+  "welt": "orbital",
+  "typ": "hindernis",
+  "teil": "sperrblock",
+  "datei": "orbital/sperrblock.png",
+  "groesse": [
+   44,
+   46
+  ],
+  "fuss": [
+   22,
+   35
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/trugwand_fest",
+  "welt": "orbital",
+  "typ": "hindernis",
+  "teil": "trugwand_fest",
+  "datei": "orbital/trugwand_fest.png",
+  "groesse": [
+   46,
+   49
+  ],
+  "fuss": [
+   23,
+   38
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/trugwand_trug",
+  "welt": "orbital",
+  "typ": "hindernis",
+  "teil": "trugwand_trug",
+  "datei": "orbital/trugwand_trug.png",
+  "groesse": [
+   44,
+   40
+  ],
+  "fuss": [
+   22,
+   29
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/warnlampe",
+  "welt": "orbital",
+  "typ": "deko",
+  "teil": "warnlampe",
+  "datei": "orbital/warnlampe.png",
+  "groesse": [
+   32,
+   46
+  ],
+  "fuss": [
+   16,
+   38
+  ],
+  "kacheln": [
+   1,
+   1
+  ]
+ },
+ {
+  "id": "orbital/weg-00",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "orbital/weg-00.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-01",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 0,
+  "datei": "orbital/weg-01.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-02",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 1,
+  "datei": "orbital/weg-02.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-03",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 2,
+  "datei": "orbital/weg-03.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-04",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 4,
+  "datei": "orbital/weg-04.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-05",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 8,
+  "datei": "orbital/weg-05.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-06",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 5,
+  "datei": "orbital/weg-06.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-07",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 5,
+  "datei": "orbital/weg-07.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-08",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 6,
+  "datei": "orbital/weg-08.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-09",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 12,
+  "datei": "orbital/weg-09.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-10",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 10,
+  "datei": "orbital/weg-10.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-11",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 9,
+  "datei": "orbital/weg-11.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-12",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 7,
+  "datei": "orbital/weg-12.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-13",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 14,
+  "datei": "orbital/weg-13.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-14",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 14,
+  "datei": "orbital/weg-14.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-15",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 13,
+  "datei": "orbital/weg-15.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-16",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": 15,
+  "datei": "orbital/weg-16.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/weg-17",
+  "welt": "orbital",
+  "typ": "weg",
+  "teil": "weg",
+  "maske": null,
+  "datei": "orbital/weg-17.png",
+  "groesse": [
+   48,
+   48
+  ],
+  "fuss": [
+   24,
+   20
+  ],
+  "kacheln": [
+   1,
+   1
+  ],
+  "hinweis": "Maske Kantenbits N=1 O=2 S=4 W=8 (N = Kante oben rechts); maske null = Vollplatte/Platz"
+ },
+ {
+  "id": "orbital/zuschauer_a",
+  "welt": "orbital",
+  "typ": "publikum",
+  "teil": "zuschauer_a",
+  "datei": "orbital/zuschauer_a.png",
+  "groesse": [
+   73,
+   38
+  ],
+  "fuss": [
+   36,
+   26
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ },
+ {
+  "id": "orbital/zuschauer_b",
+  "welt": "orbital",
+  "typ": "publikum",
+  "teil": "zuschauer_b",
+  "datei": "orbital/zuschauer_b.png",
+  "groesse": [
+   92,
+   43
+  ],
+  "fuss": [
+   46,
+   31
+  ],
+  "kacheln": [
+   2,
+   1
+  ]
+ }
+]
