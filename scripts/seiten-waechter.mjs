@@ -537,6 +537,12 @@ function pruefeAltlasten() {
     console.log(`Altlastenliste mit ${schluessel.length} Eintraegen geschrieben: ${datei}`);
     return;
   }
+  // Ein Lauf, der kaum etwas geprueft hat (Server nicht erreichbar, falscher Port, Dauerhaenger), darf nicht gruen sein.
+  const geprueft = new Set(ansichtenErgebnis.map((a) => a.ansicht.split("#")[0])).size;
+  if (geprueft * 2 < ansichten.length) {
+    console.error(`\nSEITEN-WAECHTER ROT: nur ${geprueft} von ${ansichten.length} Ansichten geprueft (Server, Port --url, Zeitgeruest pruefen).`);
+    process.exit(4);
+  }
   const bekannt = new Set(JSON.parse(readFileSync(pfad, "utf8")).funde);
   const neu = schluessel.filter((k) => !bekannt.has(k));
   const behoben = [...bekannt].filter((k) => !schluessel.includes(k));

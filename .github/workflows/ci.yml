@@ -272,7 +272,7 @@ jobs:
       - name: Seiten-Waechter (nur neue Funde sind rot)
         run: |
           SAVE_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/seiten-save.json", "utf8").replace(/^[^{]*/, "")).saveId)')"
-          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json
+          node scripts/seiten-waechter.mjs --save "$SAVE_ID" --url http://localhost:3000 --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json
         env:
           ZEIT: ${{ github.event_name == 'pull_request' && '--budget 540000 --ohne-reiter' || '--budget 780000' }}
         timeout-minutes: 15
