@@ -298,6 +298,8 @@ services:
       OLY_DREI_PUNKTE: ${OLY_DREI_PUNKTE:-}
       # saison-zuwachs-deckel (lib/resolve/saison-zuwachs-deckel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SAISON_ZUWACHS_DECKEL: ${OLY_SAISON_ZUWACHS_DECKEL:-}
+      # scout-auftrag-regel (lib/resolve/scout-auftrag-regel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_SCOUT_AUFTRAEGE: ${OLY_SCOUT_AUFTRAEGE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

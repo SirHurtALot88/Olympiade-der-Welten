@@ -311,6 +311,7 @@ const ART_TEXT: Record<string, string> = {
   gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
   gebaeude_unterhalt_spieltag: "Gebäude-Unterhalt",
   marketing_spieltag: "Marketing",
+  scouting_auftrag_spieltag: "Scouting-Aufträge",
   kredit_zins_spieltag: "Kreditzins",
   kredit_tilgung_spieltag: "Kredittilgung",
   kredit_eingang_spieltag: "Kreditrückfluss",

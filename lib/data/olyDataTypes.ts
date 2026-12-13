@@ -2040,7 +2040,7 @@ export type TeamSponsorContract = {
   sponsorTopf?: SponsorTopfVertrag;
 };
 
-export type ScoutIntelSource = "watchlist" | "wishlist_mirror" | "passive_need" | "roster";
+export type ScoutIntelSource = "watchlist" | "wishlist_mirror" | "passive_need" | "roster" | "auftrag";
 
 export type PlayerScoutIntelRecord = {
   playerId: string;
@@ -2057,6 +2057,96 @@ export type PlayerScoutIntelRecord = {
    * nicht und belegt keinen Slot. Fehlt bei alten Saves = aktiv.
    */
   parked?: boolean;
+  /** Quelle `auftrag` (Scouting-Aufträge, 13.12.): der Auftrag, der den Spieler gesichtet hat (`seasonState.scoutAuftraegeByTeamId`). */
+  auftragId?: string;
+};
+
+/**
+ * SCOUTING-AUFTRÄGE (13.12., docs/design/scouting-auftraege-kern-13-12.md, Stempel `seasonState.scoutAuftragRegel`).
+ * Ein Auftrag sagt dem Scout, wo er suchen soll. Alles Folgende liegt je Team in `seasonState.scoutAuftraegeByTeamId`.
+ */
+export type ScoutAuftragQuelle = "mensch" | "chefscout" | "ki";
+export type ScoutAuftragAchse = "pow" | "spe" | "men" | "soc";
+/** Verdeckte Stärken kennen nur drei Stufen: solide ab 55, stark ab 65, Spitze ab 75. */
+export type ScoutStaerkeStufe = "solide" | "stark" | "spitze";
+export type ScoutAttributName =
+  | "power" | "health" | "stamina" | "intelligence" | "awareness" | "determination"
+  | "speed" | "dexterity" | "charisma" | "will" | "spirit" | "torment";
+
+/** Suchbereich (genau einer). Achse, Klasse, Rasse und „offen“ sind für jeden sichtbar; die Disziplin liegt im Nebel. */
+export type ScoutAuftragBereich =
+  | { art: "achse"; achse: ScoutAuftragAchse; ab: number }
+  | { art: "disziplin"; disziplinId: string; stufe: ScoutStaerkeStufe }
+  | { art: "klasse"; className: string }
+  | { art: "rasse"; race: string }
+  | { art: "offen" };
+
+/** Stärke (bis zu zwei je Auftrag). */
+export type ScoutAuftragStaerke =
+  | { art: "achse"; achse: ScoutAuftragAchse; ab: number }
+  | { art: "disziplin"; disziplinId: string; stufe: ScoutStaerkeStufe }
+  | { art: "attribut"; attribut: ScoutAttributName; stufe: ScoutStaerkeStufe };
+
+/** Marktwert und Gehalt sind immer exakt bekannt, deshalb sind diese Filter immer scharf (Gehalt je Saison, Einheit C). */
+export type ScoutAuftragFilter = {
+  marktwertVon?: number | null;
+  marktwertBis?: number | null;
+  gehaltBis?: number | null;
+  /** Standard false = nur freie Spieler; true = auch Spieler anderer Teams. */
+  auchAndereTeams?: boolean;
+};
+
+export type ScoutFund = {
+  playerId: string;
+  /** Scout-Note: Mittel der Untergrenzen der gezeigten Bereiche der verdeckten Ziele (0 ohne verdecktes Ziel). */
+  note: number;
+  /** Spieltag-Schlüssel der Sichtung. */
+  seit: string;
+};
+
+export type ScoutAuftrag = {
+  id: string;
+  quelle: ScoutAuftragQuelle;
+  bereich: ScoutAuftragBereich;
+  staerken: ScoutAuftragStaerke[];
+  filter: ScoutAuftragFilter;
+  pausiert?: boolean;
+  /** Saison, in der `gesichtet`, `funde` und `knappDaneben` gelten (Wissen gilt je Saison; der Auftrag selbst übersteht den Wechsel). */
+  saisonId: string;
+  gestartetAm: string;
+  /** In dieser Saison schon gesichtete Spieler (nie wieder gesichtet). */
+  gesichtet: string[];
+  /** „Passt nicht“: nie wieder in diesem Auftrag (über Saisons hinweg). */
+  abgelehnt: string[];
+  /** Höchstens 10, beste Note zuerst. */
+  funde: ScoutFund[];
+  /** Höchstens 5 Spieler, die höchstens 10 Punkte unter dem Ziel liegen. */
+  knappDaneben: ScoutFund[];
+  /** Zuletzt ausgeführter Spieltag-Schlüssel und ob der Auftrag dort wegen leerer Kasse ruhte. */
+  letzterLauf?: { schluessel: string; ruhte: boolean } | null;
+};
+
+export type ScoutAuftragGebuehr = {
+  seasonId: string;
+  /** Spieltag-Schlüssel (Saison:Spieltag). */
+  schluessel: string;
+  /** Betrag in C, positiv = abgebucht. */
+  betrag: number;
+  /** Wie viele bezahlte Aufträge diesen Spieltag liefen. */
+  auftraege: number;
+  zeit: string;
+};
+
+export type ScoutAuftragTeamStand = {
+  auftraege: ScoutAuftrag[];
+  /** Chefscout füllt freie Plätze (Standard an; die Automatik kommt in einem eigenen Schritt). */
+  chefscout: boolean;
+  naechsteNr: number;
+  gebuehren: ScoutAuftragGebuehr[];
+  /** Rundungsrest der Gebühr (unter 0,1 C), geht in den nächsten Spieltag. */
+  gebuehrRest: number;
+  /** Zuletzt ausgeführter Spieltag-Schlüssel (Idempotenz). */
+  letzterSpieltag?: string | null;
 };
 
 /**
@@ -4609,6 +4699,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */
   dreiPunkte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SCOUT_AUFTRAG_REGEL (13.12., lib/resolve/scout-auftrag-regel.ts): Wechselliste der laufenden Saison. */
+  scoutAuftragRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SAISON_ZUWACHS_DECKEL (13.12., lib/resolve/saison-zuwachs-deckel.ts): Wechselliste der laufenden Saison. */
   saisonZuwachsDeckel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_VERHANDLUNG (13.12., lib/resolve/vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
@@ -4901,6 +4993,8 @@ export type SeasonState = {
   loanOriginationLogs?: LoanOriginationLogRecord[]; // Ledger für Kredit-Auszahlung (Origination), siehe T-016
   scoutingWatchlist?: ScoutingWatchlistEntry[];
   scoutIntelByTeamId?: Record<string, PlayerScoutIntelRecord[]>;
+  /** SCOUTING-AUFTRÄGE (13.12.): Aufträge, Funde und Gebühren je Team; nur mit Stempel `scoutAuftragRegel` „neu“. */
+  scoutAuftraegeByTeamId?: Record<string, ScoutAuftragTeamStand>;
   formCards?: FormCardRecord[];
   formCardPlans?: FormCardPlanRecord[];
   teamPowers?: TeamPowerRecord[];
