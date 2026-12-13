@@ -1,0 +1,2851 @@
+{
+ "himmel/block.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4101,
+  "prompt": "raised isometric terrace block of white marble, plain flat marble top with a thin gold inlay line and nothing standing on it, visible front left and front right wall faces of white marble bricks with gold trim, simple cube shape, fills the whole 48 pixel wide diamond footprint, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4101,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Hoehenblock",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_block"
+ },
+ "himmel/boden-marmor-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-marmor-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-marmor-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-marmor-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-wolke-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-wolke-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-wolke-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-wolke-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-glas-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-glas-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-glas-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/boden-glas-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3200,
+  "prompt": "1). polished white marble floor with thin gold inlay lines 2). soft fluffy white and pink cloud floor 3). translucent glass floor tiles over a drop to clouds, pale blue 4). open sky with drifting clouds far below, pale blue and pink, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3200,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Bodensatz Marmor, Wolke, Glasboden, Abgrund",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_boden"
+ },
+ "himmel/engelsstatue.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3213,
+  "prompt": "a decayed headless angel statue of white marble with big feathered wings, one wing broken off, moss free but stained with dried blood, gold sash, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3213,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Engelsstatue im Verfall",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_engelsstatue"
+ },
+ "himmel/glocke.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3212,
+  "prompt": "a big golden bell hanging in a white marble frame, a rope, slightly dented, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3212,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Glocke",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_glocke"
+ },
+ "himmel/harfe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3215,
+  "prompt": "a golden harp automaton, a big gold harp on a small marble pedestal with gears and a crank handle, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 56
+   },
+   "no_background": true,
+   "seed": 3215,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Harfenautomat",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_harfe"
+ },
+ "himmel/klippenecke.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3203,
+  "prompt": "raised isometric marble terrace block with a broken crumbled corner, cracked marble chunks falling away, a few puffs of cloud at the edge, flat top, celestial fortress above the clouds, white marble with gold trim, cold divine light, dried blood stains on marble, stern and merciless but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3203,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Klippenecke (abgebrochene Terrasse)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_klippenecke"
+ },
+ "himmel/lichtbrunnen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3214,
+  "prompt": "a small fountain of glowing white light, a round marble basin with a golden spout and a column of shining light and sparkles, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3214,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Lichtbrunnen",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_lichtbrunnen"
+ },
+ "himmel/lichtschranke.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3209,
+  "prompt": "judgement light barrier, two slim white marble posts with gold tops and a glowing white and gold beam of light between them, celestial fortress above the clouds, white marble with gold trim, cold divine light, dried blood stains on marble, stern and merciless but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3209,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Taktgefahr Lichtschranke des Urteils",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_lichtschranke"
+ },
+ "himmel/rampe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4102,
+  "prompt": "small simple isometric marble stairway block with six wide steps and gold trim rising from the front right up to the back left, low marble side walls, compact, nothing else, fills the 48 pixel wide diamond footprint, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4102,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Rampe (Marmortreppe)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_rampe"
+ },
+ "himmel/saeule.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3211,
+  "prompt": "a tall white marble column with a gold capital and base, a small crack, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 32,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3211,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Saeule",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_saeule"
+ },
+ "himmel/schmalsteg.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4105,
+  "prompt": "one long narrow golden plank walkway, thin flat gold beam, nothing around it, running diagonally lower left to upper right, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 32
+   },
+   "no_background": true,
+   "seed": 4105,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Schmalsteg (Goldsteg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_schmalsteg"
+ },
+ "himmel/sperrblock.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4104,
+  "prompt": "a plain heavy white marble cube block with gold trim on the corners and one carved wing on the front, solid, nothing on top, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4104,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Sperrblock (Marmorblock)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_sperrblock"
+ },
+ "himmel/trugwand_fest.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3205,
+  "prompt": "a solid white marble wall slab with a gold frame and a carved sun disc, heavy and closed, celestial fortress above the clouds, white marble with gold trim, cold divine light, dried blood stains on marble, stern and merciless but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3205,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Trugwand echt (Marmorwand)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_trugwand_fest"
+ },
+ "himmel/trugwand_trug.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4103,
+  "prompt": "a thin flat vertical wall slab made of translucent glowing white holy light with a thin gold frame, ghostly see-through glow, no clouds, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 4103,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Trugwand falsch (Lichtvorhang)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_trugwand_trug"
+ },
+ "himmel/urteilstafel.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3217,
+  "prompt": "a tall white marble verdict tablet on a golden stand with blank carved lines and a golden wax seal, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 56
+   },
+   "no_background": true,
+   "seed": 3217,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Urteilstafel",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_urteilstafel"
+ },
+ "himmel/waage.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3216,
+  "prompt": "a golden judgement scale on a white marble stand, two golden pans, one pan heavy with a small black heart, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 56
+   },
+   "no_background": true,
+   "seed": 3216,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Waage",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_waage"
+ },
+ "himmel/weg-00.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-01.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-02.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-03.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-04.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-05.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-06.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-07.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-08.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-09.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-10.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-11.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-12.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-13.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-14.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-15.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-16.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/weg-17.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3201,
+  "prompt": "golden path on white marble floor, gold paving stones with a thin white edge, a divine road, celestial fortress above the clouds, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3201,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Himmel: Weg-Autotiles (Goldweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_weg"
+ },
+ "himmel/wolkenrand.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4401,
+  "prompt": "a low fluffy bank of bright white and light pink clouds, soft round puffs of similar size, no dark parts, simple, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 40
+   },
+   "no_background": true,
+   "seed": 4401,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Deko Wolkenrand",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_wolkenrand"
+ },
+ "himmel/zuschauer_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3218,
+  "prompt": "group of three chunky chibi angel spectators standing side by side cheering with raised arms, white robes, golden halos, small feathered wings, one holds a clipboard, stern faces, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3218,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Zuschauergruppe A",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_zuschauer_a"
+ },
+ "himmel/zuschauer_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3219,
+  "prompt": "group of three chunky chibi cherubs and a stern chibi angel judge standing side by side cheering, golden trumpets, pink and white robes, small halos, white marble with gold trim, cold divine light, a few small dried blood stains, stern but cute chibi, simple and uncluttered, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3219,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Himmel: Zuschauergruppe B",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#himmel_zuschauer_b"
+ },
+ "hoelle/block.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3102,
+  "prompt": "raised isometric terrain block of black basalt, one meter high, flat top with glowing orange lava cracks, visible front left and front right cliff faces of rough dark rock, fills the whole 48 pixel wide diamond footprint, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3102,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Hoehenblock",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_block"
+ },
+ "hoelle/boden-asche-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-asche-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-asche-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-asche-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-basalt-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-basalt-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-basalt-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-basalt-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-aschedune-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-aschedune-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-aschedune-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-aschedune-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-lava-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-lava-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-lava-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/boden-lava-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3100,
+  "prompt": "1). rough black ash and charcoal ground with small bone fragments 2). cracked black basalt slabs with glowing orange lava seams 3). deep grey ash dune field, soft and drifting 4). bubbling molten lava with bright orange glow and dark crust, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3100,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Bodensatz Aschefeld, Basaltplatte, Aschedünen (zehrt), Lava (Gefahr)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_boden"
+ },
+ "hoelle/daemonenstatue.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3115,
+  "prompt": "a stubby chibi demon statue of black stone with big curved horns, folded wings and glowing orange eyes, grinning, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3115,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Daemonenstatue",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_daemonenstatue"
+ },
+ "hoelle/feuerkessel.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3112,
+  "prompt": "a big iron fire cauldron on three stubby legs, full of roaring orange flames, rusty, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3112,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Feuerkessel",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_feuerkessel"
+ },
+ "hoelle/flammenduese.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3109,
+  "prompt": "a flame jet nozzle, a stubby black iron pipe on a basalt base spouting a big bright orange and yellow fire plume, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 56
+   },
+   "no_background": true,
+   "seed": 3109,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Taktgefahr Flammenduese",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_flammenduese"
+ },
+ "hoelle/kaefig.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3116,
+  "prompt": "a hanging iron cage on a short chain with a tiny shivering chibi sinner inside, rusty bars, orange glow below, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3116,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Kaefig mit Zuschauer",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_kaefig"
+ },
+ "hoelle/ketten.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3113,
+  "prompt": "a rusty iron frame with several heavy chains hanging down, ending in hooks and a dangling shackle, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3113,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Kettenbuendel",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_ketten"
+ },
+ "hoelle/klippenecke.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3103,
+  "prompt": "raised isometric basalt block with a broken jagged corner, hanging iron chain and a few loose rock chunks at the front edge, a lava drip, flat top, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3103,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Klippenecke (geborstene Saeule)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_klippenecke"
+ },
+ "hoelle/knochenhaufen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3114,
+  "prompt": "a pile of bones and skulls, ribs and femurs stacked in a heap, bone white, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 40
+   },
+   "no_background": true,
+   "seed": 3114,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Knochenhaufen",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_knochenhaufen"
+ },
+ "hoelle/lavafall.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3110,
+  "prompt": "a small lava waterfall pouring from a black basalt cliff into a glowing lava pool, bright orange, sulfur yellow foam, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3110,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Lavafall",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_lavafall"
+ },
+ "hoelle/rampe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3104,
+  "prompt": "isometric ramp made of giant curved ribcage bones laid as steps, rising from the front right up to the back left, dark basalt side walls, fills the 48 pixel wide diamond footprint, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3104,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Rampe (Rippenbogen)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_rampe"
+ },
+ "hoelle/schaedelpfeiler.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3111,
+  "prompt": "a tall black basalt pillar topped by a big horned skull with glowing red eyes, a few small skulls stacked on it, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3111,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Schaedelpfeiler",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_schaedelpfeiler"
+ },
+ "hoelle/schmalsteg.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4201,
+  "prompt": "one long narrow plank walkway made of lashed femur bones, thin flat beam of bones, nothing around it, running diagonally lower left to upper right, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 32
+   },
+   "no_background": true,
+   "seed": 4201,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Schmalsteg (Knochensteg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_schmalsteg"
+ },
+ "hoelle/schwefelquelle.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3117,
+  "prompt": "a sulfur vent, a small crater of yellow crusted rock with a plume of sickly yellow smoke and bubbles, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 40
+   },
+   "no_background": true,
+   "seed": 3117,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Deko Schwefelquelle",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_schwefelquelle"
+ },
+ "hoelle/sperrblock.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3107,
+  "prompt": "a heavy black basalt sarcophagus block bound with rusty chains, a carved horned skull on the front, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3107,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Sperrblock (Sarkophag)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_sperrblock"
+ },
+ "hoelle/trugwand_fest.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3105,
+  "prompt": "a solid closed gate wall of black basalt with an iron frame and a carved horned skull, heavy and sealed, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3105,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Trugwand echt (Basalttor)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_trugwand_fest"
+ },
+ "hoelle/trugwand_trug.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 3106,
+  "prompt": "a gate wall made only of dark red smoke and soot haze in the shape of a basalt wall with a faint iron frame, wispy and translucent, glowing embers, infernal pit, cracked black basalt, glowing lava seams, rusty chains, bone, sulfur, grim but cute chibi, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3106,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Trugwand falsch (Rauchtor)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_trugwand_trug"
+ },
+ "hoelle/weg-00.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-01.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-02.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-03.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-04.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-05.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-06.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-07.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-08.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-09.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-10.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-11.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-12.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-13.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-14.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-15.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-16.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/weg-17.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-13",
+  "saat": 3101,
+  "prompt": "path of cracked black basalt slabs with faint glowing orange seams on dark ash ground, a road through hell, infernal pit, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3101,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Hoelle: Weg-Autotiles (Basaltweg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_weg"
+ },
+ "hoelle/zuschauer_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4301,
+  "prompt": "group of three chunky chibi hell spectators standing side by side cheering with raised arms: a green zombie, a little red imp holding a lump of coal, a skeleton, only the three characters, no scenery, dark fantasy, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4301,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Zuschauergruppe A",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_zuschauer_a"
+ },
+ "hoelle/zuschauer_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4302,
+  "prompt": "group of three chunky chibi hell spectators on a bone bench cheering: a big red horned demon, a small black hellhound pup with three heads, a ghost with chains, only the three characters, no scenery, dark fantasy, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4302,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Hoelle: Zuschauergruppe B",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#hoelle_zuschauer_b"
+ },
+ "liga/absperrung.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3004,
+  "prompt": "short straight energy barrier segment, two small white posts with a glowing teal band between them, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 32
+   },
+   "no_background": true,
+   "seed": 3004,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Absperrung gerade",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_absperrung"
+ },
+ "liga/banner.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3005,
+  "prompt": "tall banner on a pole, plain light grey cloth hanging down with a swallow tail, no emblem, completely neutral grey so it can be recolored, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 32,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3005,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Banner neutral zum Umfaerben",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_banner"
+ },
+ "liga/drohne.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3003,
+  "prompt": "small hovering camera drone with one big round lens eye and four tiny rotors, white and teal body, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 32,
+    "height": 32
+   },
+   "no_background": true,
+   "seed": 3003,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Kameradrohne",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_drohne"
+ },
+ "liga/startrampe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3000,
+  "prompt": "low start ramp platform for runners with two small steps on the front and a glowing yellow start line painted on top, white and teal side panels, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3000,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Startrampe",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_startrampe"
+ },
+ "liga/weltentor.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3006,
+  "prompt": "world portal gate, a thick round white and teal ring standing upright with swirling glowing teal energy inside, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 80,
+    "height": 80
+   },
+   "no_background": true,
+   "seed": 3006,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Weltentor offen",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_weltentor"
+ },
+ "liga/zeitmessbogen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3001,
+  "prompt": "timing gate arch for a race track, two thick white and teal pillars joined by a top beam with a glowing yellow sensor strip and a small blank teal screen, open in the middle, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 80,
+    "height": 72
+   },
+   "no_background": true,
+   "seed": 3001,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Zeitmessbogen",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_zeitmessbogen"
+ },
+ "liga/zwischenzeit_tafel.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3002,
+  "prompt": "split time board on a short post, a teal hologram panel showing a few blank glowing yellow bars, no digits, clean futuristic sports broadcast equipment, white and teal panels, glowing yellow accents, slightly scuffed, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3002,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Liga: Zwischenzeit-Tafel",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#liga_zwischenzeit_tafel"
+ },
+ "orbital/antenne.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3315,
+  "prompt": "satellite dish antenna on a steel mast, slightly bent, blinking red light, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3315,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Antenne",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_antenne"
+ },
+ "orbital/block.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3302,
+  "prompt": "raised isometric deck block of dark steel, flat top of steel grating, visible front left and front right wall faces of riveted hull plates with a cyan light strip, fills the whole 48 pixel wide diamond footprint, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3302,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Hoehenblock",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_block"
+ },
+ "orbital/boden-gitterdeck-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-gitterdeck-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-gitterdeck-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-gitterdeck-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-hullplatte-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-hullplatte-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-hullplatte-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-hullplatte-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-magnetplatte-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-magnetplatte-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-magnetplatte-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-magnetplatte-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-leck-0.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-leck-1.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-leck-2.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/boden-leck-3.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3300,
+  "prompt": "1). brushed dark steel deck grating with cyan light strips 2). riveted steel hull plates with yellow-orange hazard stripe edge 3). sticky magnetic plate, dark blue with glowing cyan circles 4). open void of space with stars and a small dead planet, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3300,
+   "tile_view_angle": 30,
+   "tile_depth_ratio": 0.0
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Bodensatz Gitterdeck, Hullplatte, Magnetplatte, Leck ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_boden"
+ },
+ "orbital/fenster.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3313,
+  "prompt": "big round porthole window frame in a steel wall panel showing outer space with stars and a dead grey cracked planet, thick riveted frame, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3313,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Fenster ins All",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_fenster"
+ },
+ "orbital/frachtgreifer.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3317,
+  "prompt": "cargo crane grabber arm with a big claw hanging from a steel frame, holding a small crate, yellow-orange hazard stripes, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3317,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Frachtgreifer",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_frachtgreifer"
+ },
+ "orbital/hydrokultur.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3316,
+  "prompt": "steel planter tub with a hydroponic plant, glowing cyan grow light above, a few leafy green leaves, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3316,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Hydrokultur-Kuebel",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_hydrokultur"
+ },
+ "orbital/klippenecke.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3303,
+  "prompt": "raised isometric deck block with a broken torn corner, bent steel plates and exposed cables hanging at the front edge, flat top of steel grating, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3303,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Klippenecke (Abbruchkante)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_klippenecke"
+ },
+ "orbital/kryotank.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3314,
+  "prompt": "tall cryo tank capsule with a frosted glass window, a sleeping chibi shape inside, cyan glow, steel base, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 40,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3314,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Kryotank",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_kryotank"
+ },
+ "orbital/laserraster.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3309,
+  "prompt": "a laser grid emitter pair, two chunky steel posts with glowing red laser beams between them, warning triangle on the post, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3309,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Taktgefahr Laserraster",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_laserraster"
+ },
+ "orbital/leitungen.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3311,
+  "prompt": "bundle of thick cables and pipes running up out of a steel floor panel and bending over, a few sparks, cyan and orange wires, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3311,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Leitungen",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_leitungen"
+ },
+ "orbital/rampe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3304,
+  "prompt": "isometric loading ramp, a sloped steel plate with yellow-orange hazard stripes rising from the front right up to the back left, side walls of riveted hull plates, fills the 48 pixel wide diamond footprint, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3304,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Rampe (Laderampe)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_rampe"
+ },
+ "orbital/schleuse.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3310,
+  "prompt": "airlock door frame, a round heavy steel hatch door half open with yellow-orange hazard stripes and a cyan status light, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3310,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Schleuse",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_schleuse"
+ },
+ "orbital/schmalsteg.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4202,
+  "prompt": "one long narrow steel plank catwalk with hazard stripes, thin flat grated beam, nothing around it, running diagonally lower left to upper right, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 64,
+    "height": 32
+   },
+   "no_background": true,
+   "seed": 4202,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Schmalsteg (Rohrbruecke)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_schmalsteg"
+ },
+ "orbital/sperrblock.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3307,
+  "prompt": "a heavy sealed steel cargo container block with yellow-orange hazard stripes and big rivets, rounded corners, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3307,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Sperrblock (Container)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_sperrblock"
+ },
+ "orbital/trugwand_fest.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3305,
+  "prompt": "a solid closed bulkhead wall segment of dark steel with a sealed hatch and yellow-orange hazard stripes, cyan lights, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3305,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Trugwand echt (Schott)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_trugwand_fest"
+ },
+ "orbital/trugwand_trug.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3306,
+  "prompt": "a hologram wall segment, flickering translucent cyan holographic bulkhead with a faint grid, a glowing projector on each side, glitching scanlines, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 48,
+    "height": 64
+   },
+   "no_background": true,
+   "seed": 3306,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Trugwand falsch (Hologramm)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_trugwand_trug"
+ },
+ "orbital/warnlampe.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3312,
+  "prompt": "round orange rotating warning beacon lamp on a short steel post, glowing, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 32,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3312,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Deko Warnlampe",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_warnlampe"
+ },
+ "orbital/weg-00.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-01.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-02.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-03.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-04.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-05.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-06.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-07.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-08.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-09.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-10.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-11.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-12.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-13.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-14.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-15.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-16.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/weg-17.png": {
+  "quelle": "PixelLab /v2/create-tiles-pro",
+  "datum": "2026-12-12",
+  "saat": 3301,
+  "prompt": "steel walkway path on dark steel deck, glowing cyan edge lights, path of brushed light steel plates, derelict orbital station, pixel art, crisp hard pixels, dark inner outline",
+  "parameter": {
+   "tile_type": "isometric",
+   "tile_size": 48,
+   "seed": 3301,
+   "tile_feature": "roads",
+   "tile_view_angle": 30
+  },
+  "generationen": 10.0,
+  "zweck": "Orbital: Weg-Autotiles (Gitterdeck-Steg)",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_weg"
+ },
+ "orbital/zuschauer_a.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-13",
+  "saat": 4402,
+  "prompt": "group of three chunky chibi spectators standing side by side cheering with raised arms: a grey alien with big black eyes, a round cleaning robot with a broom, a chibi astronaut in an orange suit, only the three characters, no scenery, no spaceship, dark fantasy, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 4402,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Zuschauergruppe A",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_zuschauer_a"
+ },
+ "orbital/zuschauer_b.png": {
+  "quelle": "PixelLab /v2/create-image-pixen",
+  "datum": "2026-12-12",
+  "saat": 3319,
+  "prompt": "group of three chunky chibi robot fans standing side by side waving little flags: a tall boxy robot, a one-eyed drone on a stick, a stubby android with a cap, derelict orbital station, brushed steel panels, yellow-orange hazard stripes, cyan status lights, scratched, cold, pixel art game asset, same pixel density as an 80x80 chibi character sprite, crisp hard pixels, cute chibi proportions, chunky stubby shapes, oversized details, clean single dark outline, at most three shades per material, saturated colors, slightly grimy, worn, weathered, floating object cutout on transparent background, nothing underneath it, no text, no logo, no letters",
+  "parameter": {
+   "image_size": {
+    "width": 96,
+    "height": 48
+   },
+   "no_background": true,
+   "seed": 3319,
+   "view": "high top-down",
+   "direction": "south",
+   "outline": "single color black outline",
+   "detail": "medium detail"
+  },
+  "generationen": 1.0,
+  "zweck": "Orbital: Zuschauergruppe B",
+  "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_zuschauer_b"
+ }
+}
