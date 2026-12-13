@@ -107,6 +107,8 @@ export type TransfermarktModernProps = {
   onToggleWishlist?: ((item: TransfermarktFreeAgentItem) => void) | null;
   onRemoveWishlist?: ((playerId: string) => void) | null;
   scoutingWatchPlayerIds?: string[];
+  /** Spieler, die ein Scouting-Auftrag dieses Teams als Fund führt: bekommen die Marke „Fund“ (Chris 13.12., PR 2 der Aufträge). */
+  scoutingAuftragFundIds?: string[];
   scoutingIntelByPlayerId?: Record<string, number>;
   scoutingPipelineCapacity?: { occupied: number; max: number | null; draftSuspended?: boolean } | null;
   scoutingActiveWishlistPlayerIds?: string[];

@@ -1,0 +1,130 @@
+/*
+ * SCOUTING-AUFTRÄGE (13.12.). Vorlage: public/mockups/scouting-auftraege-13-12.html. Baut auf `scouting-modern.css` auf (Wurzel `bc scm`),
+ * eigene Bausteine mit Präfix `sau-`. Alle Maße hängen an der Wurzelschrift der Seite (wächst mit Breite und Höhe, Zielbildschirme
+ * 2560×1440 und 1920×1080). Schrift nur über die Tokens `--scm-haus` und `--scm-zahl`.
+ */
+.sau .scm-arbeit.sau-arbeit { grid-template-columns: minmax(0, 0.85fr) minmax(0, 2.6fr) minmax(0, 1.15fr); }
+.sau .sp { flex: 1; }
+.sau .a-pow { color: var(--scm-pow); }
+.sau .a-spe { color: var(--scm-spe); }
+.sau .a-men { color: var(--scm-men); }
+.sau .a-soc { color: var(--scm-soc); }
+.sau button:disabled { opacity: 0.45; cursor: default; }
+
+/* Auftragskarten (links) */
+.sau-auf { flex: none; display: flex; flex-direction: column; gap: 0.5em; padding: 0.7em 0.8em; border: 1px solid var(--bc-linie); border-radius: 0.55em; background: var(--bc-flaeche-2); }
+.sau-auf.an { border-color: var(--bc-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.12), rgba(18, 24, 36, 0.9) 60%); box-shadow: 0 0 0 1px rgba(240, 195, 90, 0.25); }
+.sau-auf.ruht { opacity: 0.75; }
+.sau-auf.zu { border-style: dashed; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 0.5em, transparent 0.5em 1em); color: var(--bc-leise); }
+.sau-auf.zu p { margin: 0; font-size: 0.88em; line-height: 1.3; }
+.sau-auf.zu p b { color: var(--bc-creme); font-weight: 600; }
+.sau-auf-kopf { display: flex; align-items: center; gap: 0.55em; width: 100%; text-align: left; color: inherit; }
+.sau-auf-name { display: block; min-width: 0; flex: 1; }
+.sau-auf-name b { display: block; font: 400 1.2em/1.05 var(--scm-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sau-auf-name small { display: block; font-size: 0.82em; color: var(--bc-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sau-krit { display: flex; flex-wrap: wrap; gap: 0.3em; }
+.sau-kr { display: inline-flex; align-items: center; gap: 0.3em; height: 1.55em; padding: 0 0.5em; border-radius: 0.3em; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--bc-linie); font-size: 0.86em; color: var(--bc-tinte); white-space: nowrap; }
+.sau-kr em { font-style: normal; color: var(--bc-leise); font-size: 0.9em; }
+.sau-fort { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2em 0.6em; align-items: center; font-size: 0.86em; color: var(--bc-leise); white-space: nowrap; }
+.sau-fort b { color: var(--bc-tinte); font-weight: 600; }
+.sau-fort b.plus { color: var(--bc-gut); }
+.sau-bn { display: block; height: 0.42em; background: rgba(255, 255, 255, 0.09); transform: skewX(-14deg); grid-column: 1 / 3; }
+.sau-bn i { display: block; height: 100%; background: var(--bc-gold); }
+.sau-akt { display: flex; gap: 0.9em; font-size: 0.84em; font-weight: 600; color: var(--bc-leise); border-top: 1px solid var(--bc-linie); padding-top: 0.45em; align-items: center; }
+.sau-akt button { color: var(--bc-gold); }
+.sau-akt button:hover:not(:disabled) { text-decoration: underline; }
+.sau-akt button.warn { color: var(--bc-warn); }
+.sau-preis { display: flex; flex-direction: column; gap: 0.25em; font-size: 0.86em; color: var(--bc-leise); line-height: 1.3; padding: 0.55em 0.7em; border: 1px solid var(--bc-linie); border-radius: 0.45em; flex: none; }
+.sau-preis > b:first-child { color: var(--bc-creme); font-size: 1.05em; }
+.sau-neu { margin-top: auto; width: 100%; }
+
+/* Fundliste (Mitte) */
+.sau-tab { padding: 0.4em 0.6em 0.7em; gap: 0.3em; }
+.sau-z { display: grid; grid-template-columns: minmax(11em, 4fr) 3em 4.4em repeat(4, 2.3em) 3.3em minmax(5.5em, 1.3fr) 5.9em 4.4em 3.8em 1em; gap: 0.4em; align-items: center; padding: 0 0.6em; min-height: 3.6em; border: 1px solid transparent; border-radius: 0.45em; background: var(--bc-flaeche-2); font-weight: 600; font-size: 1.02em; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums; flex: none; }
+.sau-z > span:first-child { text-align: left; }
+.sau-z:hover { background: var(--bc-flaeche-3); }
+.sau-z.an { border-color: var(--bc-gold); background: linear-gradient(180deg, rgba(240, 195, 90, 0.14), rgba(18, 24, 36, 0.95)); }
+.sau-z.knapp { background: rgba(18, 24, 36, 0.5); color: var(--bc-leise); min-height: 3em; }
+.sau-z.kopf { min-height: 2em; background: none; cursor: default; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); font-size: 0.72em; border: 0; }
+.sau-z.kopf button { color: inherit; letter-spacing: inherit; text-transform: inherit; font-weight: inherit; text-align: right; white-space: nowrap; }
+.sau-z.kopf button.l { text-align: left; }
+.sau-z.kopf button:hover { color: var(--bc-creme); }
+.sau-z.kopf button.is-an { color: var(--bc-gold); }
+.sau-sp { display: flex; align-items: center; gap: 0.6em; min-width: 0; }
+.sau-nm { display: block; min-width: 0; }
+.sau-nm b { padding-right: 0.2em; display: flex; align-items: center; gap: 0.4em; font: 400 1.1em/1.1 var(--scm-haus); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sau-nm small { display: block; font-size: 0.8em; color: var(--bc-leise); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sau-z.knapp .sau-nm b { color: var(--bc-leise); font-size: 1.02em; }
+.sau-neu-marke { font: 700 0.62em/1 var(--scm-zahl); letter-spacing: 0.1em; padding: 0.15em 0.35em; border-radius: 0.2em; background: var(--bc-gut); color: #06140c; text-decoration: none; }
+.sau-wis { display: flex; flex-direction: column; gap: 0.22em; align-items: stretch; }
+.sau-wis small { font-size: 0.8em; color: var(--bc-leise); text-align: right; }
+.sau-wis .sau-bn { grid-column: auto; }
+.sau-wis .sau-bn i { background: var(--bc-gast); }
+.sau-ziele { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2em 0.5em; }
+.sau-wert em { font-style: normal; color: var(--bc-leise); font-size: 0.8em; font-weight: 500; }
+.sau-wert.be b { display: inline-block; padding: 0.02em 0.4em; border-radius: 0.25em; border: 1px dashed var(--bc-linie-2); color: var(--bc-creme); font-weight: 600; }
+.sau-wert.ex b { color: #fff; }
+.sau-note { color: var(--bc-gold); }
+.sau-st { color: var(--bc-gold); }
+.sau-gruppe { display: flex; align-items: center; gap: 0.6em; font-size: 0.74em; letter-spacing: 0.13em; text-transform: uppercase; color: var(--bc-leise); font-weight: 700; margin: 0.8em 0 0.2em; flex: none; }
+.sau-gruppe::after { content: ""; flex: 1; height: 1px; background: var(--bc-linie); }
+.sau-gruppe span { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 1.1em; color: var(--bc-stumm); order: 3; }
+.sau-fuss { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; flex: none; padding-top: 0.6em; }
+.sau-fuss > div { padding: 0.5em 0.65em; border: 1px solid var(--bc-linie); border-radius: 0.45em; background: var(--bc-flaeche-2); }
+.sau-fuss b { display: block; font-size: 0.95em; color: var(--bc-creme); }
+.sau-fuss small { display: block; font-size: 0.84em; color: var(--bc-leise); line-height: 1.25; }
+
+/* Kurzbericht (rechts) */
+.sau-text { margin: 0.25em 0 0; font-size: 0.95em; line-height: 1.38; color: var(--bc-tinte); }
+.sau-text b { font-weight: 600; }
+.sau-knoepfe { margin-top: auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 0.45em; flex: none; padding-top: 0.7em; }
+.sau-knoepfe.zwei { grid-template-columns: 1.6fr 1fr; }
+.sau-knoepfe .scm-kn { padding: 0 0.5em; font-size: 0.86em; }
+
+/* Formular */
+.sau-form { gap: 0.9em; justify-content: space-between; font-size: 1.12em; }
+.sau-schritt { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 0.7em; flex: none; }
+.sau-schritt > i { width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; font: 700 1.05em var(--scm-zahl); font-style: normal; background: var(--bc-gold); color: #17120a; }
+.sau-schritt h4 { margin: 0.1em 0 0.45em; font: 400 1.2em/1 var(--scm-haus); color: var(--bc-creme); display: flex; gap: 0.6em; align-items: baseline; }
+.sau-schritt h4 small { font: 500 0.75em var(--scm-zahl); color: var(--bc-leise); }
+.sau-wahl { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.sau-w { display: inline-flex; align-items: center; gap: 0.35em; height: 2em; padding: 0 0.7em; border-radius: 0.35em; border: 1px solid var(--bc-linie); background: var(--bc-flaeche-2); font-size: 0.95em; font-weight: 600; color: var(--bc-leise); white-space: nowrap; }
+.sau-w:hover { color: var(--bc-tinte); border-color: var(--bc-linie-2); }
+.sau-w.an { color: #17120a; background: var(--bc-gold); border-color: var(--bc-gold); font-weight: 700; }
+.sau-w small { font-size: 0.78em; font-weight: 600; opacity: 0.85; }
+.sau-w.gr { height: 3.2em; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.05em; padding: 0 0.8em; min-width: 7.4em; }
+.sau-w.gr b { font-size: 1.08em; }
+.sau-w.pow:not(.an) { color: var(--scm-pow); }
+.sau-w.spe:not(.an) { color: var(--scm-spe); }
+.sau-w.men:not(.an) { color: var(--scm-men); }
+.sau-w.soc:not(.an) { color: var(--scm-soc); }
+.sau-wahl.kl .sau-w { height: 1.95em; font-size: 0.92em; padding: 0 0.6em; }
+.sau-unter { margin-top: 0.45em; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5em; font-size: 0.9em; color: var(--bc-leise); }
+.sau-lab { width: 5.4em; flex: none; font-size: 0.78em; letter-spacing: 0.13em; text-transform: uppercase; font-weight: 700; align-self: flex-start; margin-top: 0.5em; }
+.sau-hinweis { font-size: 0.9em; color: var(--bc-stumm); }
+.sau-feld { display: inline-flex; align-items: center; gap: 0.45em; font-size: 1em; color: var(--bc-leise); }
+.sau-feld input { width: 5.5em; height: 2em; padding: 0 0.5em; border-radius: 0.35em; border: 1px solid var(--bc-linie-2); background: var(--bc-flaeche-2); color: var(--bc-creme); font: 600 1em var(--scm-zahl); text-align: right; }
+.sau-feld input:focus { outline: 2px solid var(--bc-gold); outline-offset: 1px; }
+.sau-feld em { font-style: normal; }
+
+/* Vorschau */
+.sau-vor { display: flex; flex-direction: column; gap: 0.15em; padding: 0.7em 0.85em; border: 1px solid var(--bc-linie); border-radius: 0.5em; background: var(--bc-flaeche-2); flex: none; }
+.sau-gk { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-leise); font-weight: 600; }
+.sau-vor strong { font-size: 2.4em; line-height: 1; color: var(--bc-creme); }
+.sau-vor strong small { font-size: 0.4em; color: var(--bc-leise); font-weight: 600; }
+.sau-vor p { margin: 0.2em 0 0; font-size: 0.9em; line-height: 1.3; color: var(--bc-leise); }
+.sau-vor p b { color: var(--bc-tinte); font-weight: 600; }
+.sau-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; flex: none; }
+.sau-hinw { padding: 0.6em 0.7em; border: 1px solid rgba(243, 181, 74, 0.5); border-radius: 0.45em; background: rgba(243, 181, 74, 0.08); font-size: 0.92em; line-height: 1.3; color: var(--bc-tinte); flex: none; }
+.sau-hinw.warn { border-color: rgba(255, 96, 88, 0.5); background: rgba(255, 96, 88, 0.08); }
+.sau .scm-achsen .bahn u { background: var(--bc-heim, #f2a03d); }
+.sau .plus { color: var(--bc-gut); }
+.sau .null { color: var(--bc-stumm); }
+.sau-vgl { display: flex; flex-direction: column; gap: 0.25em; }
+.sau-vg { display: grid; grid-template-columns: 8em minmax(0, 1fr) 2em; gap: 0.6em; align-items: center; font-size: 0.95em; color: var(--bc-leise); min-height: 1.5em; }
+.sau-vg > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sau-vg .sau-bn { grid-column: auto; height: 0.45em; }
+.sau-vg .sau-bn i { background: rgba(255, 122, 110, 0.45); }
+.sau-vg.er { color: #fff; }
+.sau-vg.er .sau-bn i { background: var(--scm-pow); }
+.sau-vg b { text-align: right; color: var(--bc-tinte); }
