@@ -516,7 +516,10 @@ export default function ArenaHudErlebnis({
     if (!w || !host) return;
     const stufe = groessteHudSkalaDiePasst(
       skalaWahl,
-      (prozent) => w.style.setProperty("--hud-skala", String(prozent / 100)),
+      (prozent) => {
+        w.style.setProperty("--hud-skala", String(prozent / 100));
+        w.toggleAttribute("data-hud-gross", prozent > HUD_SKALA_STANDARD);
+      },
       () => hudMaengel(host),
     );
     setSkalaWirksam((alt) => (alt === stufe ? alt : stufe));
@@ -536,6 +539,7 @@ export default function ArenaHudErlebnis({
     const w = ziele?.wurzel;
     return () => {
       w?.style.removeProperty("--hud-skala");
+      w?.removeAttribute("data-hud-gross");
     };
   }, [ziele]);
   useEffect(() => {
