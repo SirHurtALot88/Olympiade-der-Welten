@@ -30,6 +30,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - **Pp-Abweichung ≤ 25 (Pflichtschranke), Optimum < 15**, zwei unabhängige Saatstämme, Messung `scripts/messe-arena-einfluss.mjs` / `einflussVon(dId,n)`. Bei Konflikt hat rho Vorrang vor der Pp-Zahl.
 - **Spieldauer:** 3 bis 5 Minuten, Ziel etwa 4, bei vollem Kader (k=6); **keine Zeitlupe**, Abspieltempo überall natürlich und gleich. Messung `scripts/miss-spieldauer-gebucht.mjs`.
 - **Fingerabdruck der Wertung:** `env -u NODE_OPTIONS node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-pruefen`. **Aktuelle Sollwerte: `data/generated/wertung-fingerabdruck-soll.json`.** Wer die Wertung absichtlich ändert, schreibt sie mit `--soll-schreiben` neu und nennt im PR die geänderten Zeilen. **Reine Anzeige darf ihn nicht bewegen; neue Felder an Läufer-/Spielerobjekten in eine WeakMap bzw. modulweite Arrays, nicht ans Objekt.** Läuft mehrere Minuten: in den Hintergrund, nur das Ende lesen.
+- **Bild = Wertung, Kontakte nur bei echter Nähe** (Chris, 13.12.): Tackle, Sturz, Hilfe, Windschatten u. a. gibt es nur, wenn beide Figuren in Rechnung UND Bild direkt beieinander sind (Zeitfahren höchstens 2 m); Messhebel erzwingen nie Nähe (`docs/regeln/abnahme-arena.md`).
 - **Format wird je Spiel gezogen** (`FORMAT_VARIANTEN`, Abfrage nur `formatVarianteFuer`); jedes Format hat Rückweg-Schalter, Stempel und Schutzsumme.
 
 ## Eignungsmatrix gesperrt (endgültig, alle 20 Disziplinen; Details `docs/regeln/abnahme-arena.md`)

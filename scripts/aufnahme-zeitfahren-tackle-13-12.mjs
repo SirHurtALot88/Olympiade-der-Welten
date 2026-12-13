@@ -38,6 +38,9 @@ try {
   await page.evaluate(() => window.__arena.kulisseQa("etappe-vulkan"));
   await page.evaluate((q) => window.__arena.bahnKontakt(q), QA);
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
+  // AV_SAAT=<zahl>: pinnt die Spielsaat (nur Aufnahme, __arena.saatQa) und baut das Rennen neu; mit AV_QA=neu ist es dann ein echtes Rennen OHNE Messhebel
+  // (suchen: scripts/suche-zeitfahren-kontakt-saat.mjs). Das Kontakt-Gate "neu" muss VOR dem Neubau stehen, sonst rechnet das Rennen ohne Kontakt.
+  if (process.env.AV_SAAT) { await page.evaluate((q) => window.__arena.bahnKontakt(q), QA); await page.evaluate((x) => window.__arena.saatQa(+x), process.env.AV_SAAT); await page.waitForTimeout(1000); }
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
