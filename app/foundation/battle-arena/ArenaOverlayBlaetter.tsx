@@ -470,7 +470,22 @@ export function LeistungMutatorChips({ details }: { details: MotorDetails | null
 }
 
 /** Aufklappzeile eines Spielers: Aufschluesselung der Eignung, Mutator-Treffer und (Basketball) die Skillkarte. */
-function SpielerDetail({ d }: { d: MotorDetails["spieler"][number] }) {
+function SpielerDetail({ d: roh, spalte }: { d: MotorDetails["spieler"][number]; spalte: number }) {
+  // Die Spalte „Eign.“ nennt die rohe Eignung der Disziplin. Die Engine startet mit der Kader-Eignung, die die App nach Form, Moral und
+  // Verletzung in die Simulation gibt; der Unterschied steht als eigene Zeile, damit die erste Zeile der Spalte entspricht und die Summe
+  // weiter genau die Zahl ist, mit der die Einheit antritt.
+  const d = (() => {
+    const kader = roh.teile[0];
+    if (!kader || Math.abs(kader.v - spalte) < 0.05) return roh;
+    return {
+      ...roh,
+      teile: [
+        { k: "Basis-Eignung", v: spalte, t: "Rohe Eignung der Disziplin, dieselbe Zahl wie in der Spalte Eign." },
+        { k: "Form, Moral, Verletzung", v: kader.v - spalte, t: "Wie die App Form, Moral und Verletzung auf die Eignung legt, bevor die Simulation startet (Eignung im Kader " + de1(kader.v) + ")." },
+        ...roh.teile.slice(1),
+      ],
+    };
+  })();
   return (
     <div className="ohe-det" data-testid="arena-leistung-detail">
       <div className="ohe-det-a">
@@ -678,7 +693,9 @@ function LeistungDuell({
           const player = x?.playerId ? playersById.get(x.playerId) : undefined;
           const grob = !!(x?.nebel && !x.nebel.exakt);
           const b = x ? Math.min(50, (Math.abs(x.delta) / 2.2) * 50) : 0;
-          const detail = details?.spieler.find((dd) => dd.seite === z.seite && dd.n === z.n) ?? null;
+          // Unter Scouting-Nebel (Eignung nur als Spanne) bleibt die Zeile zu: die Aufschlüsselung würde den wahren Wert verraten.
+          const spalteEig = x?.nebel?.exakt ? x.nebel.mitte : null;
+          const detail = spalteEig != null ? (details?.spieler.find((dd) => dd.seite === z.seite && dd.n === z.n) ?? null) : null;
           return (
             <Fragment key={z.key}>
             <div
@@ -726,7 +743,7 @@ function LeistungDuell({
                 <span key={c.id} className="r t" title={c.titel ?? undefined}>{z.m?.zellen[c.i] ?? "—"}</span>
               ))}
             </div>
-            {detail && offen === z.key ? <SpielerDetail d={detail} /> : null}
+            {detail && offen === z.key ? <SpielerDetail d={detail} spalte={spalteEig ?? detail.teile[0]!.v} /> : null}
             </Fragment>
           );
         })}
