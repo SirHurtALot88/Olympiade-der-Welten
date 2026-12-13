@@ -260,6 +260,8 @@
       if(marginAnteil>0&&zeitSpanne>0&&u.fertig!=null){
         const marginP=N-(bahnZeit(u)-zeitBest)/zeitSpanne*(N-1);
         p=(1-marginAnteil)*rangP+marginAnteil*marginP;
+        // BAHN-KONTAKT (H4b): Support-Impact des Helfers (Teil des Zeitgewinns des Geholfenen), dieselbe Funktion fuer Anzeige und Buchung.
+        if(zfKoAn)p+=zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil);
       }
       if(vorStart)p=0;
       punkte.set(u.id,p); seiten[u.seite]+=p;
