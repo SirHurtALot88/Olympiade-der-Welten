@@ -431,7 +431,7 @@ function simuliere(){
             const pj=posAt(o.s,o.d), dist=Math.hypot(pi.x-pj.x,pi.y-pj.y);
             if(dist<2.0){ const dd=o.d-q.d; const sg=Math.abs(dd)<.12?(i<j?1:-1):Math.sign(dd); q.d-=sg*(2.0-dist)*3.2*dt*2.2; if(o.s>q.s&&o.s-q.s<1.4) q.v*=1-1.6*dt; }
           } }
-        q.d=klemm(q.d,-2.85,2.85);
+        { const lim=MODE_D?hwD(q.s)-.6:2.85; q.d=klemm(q.d,-lim,lim); }   // D: nie ueber den gepflasterten Wegrand hinaus (halbe Strassenbreite minus Randstein und Fussbreite)
         q.s+=q.v*dt;
         if(q.s>=ZIEL_S){ q.ziel=t-r.start-(q.s-ZIEL_S)/Math.max(q.v,1); SIM.ziel[i]={zeit:q.ziel,t:t}; q.rest=finishedCount++; ereignisse.push({t,typ:"ziel",i}); }
       } else if(q.ziel!=null){
@@ -446,7 +446,7 @@ function simuliere(){
       }
       // Weltlage
       const p=posAt(q.s,q.d), n=k*NR+i;
-      SIM.s[n]=q.s;SIM.d[n]=q.d;SIM.x[n]=p.x;SIM.y[n]=p.y;SIM.z[n]=hAt(p.x,p.y);SIM.zustand[n]=zust;
+      SIM.s[n]=q.s;SIM.d[n]=q.d;SIM.x[n]=p.x;SIM.y[n]=p.y;SIM.z[n]=(MODE_D&&DG)?psAt(q.s):hAt(p.x,p.y);   /* D: Fusshoehe = Pflasterhoehe der Strecke, nicht das Gelaende darunter (auf der Bruecke sonst Schluchtboden) */SIM.zustand[n]=zust;
       // Bildschirmgeschwindigkeit (für Blickrichtung)
       const vxw=p.tx*q.v+(-p.ty)*0, vyw=p.ty*q.v;
       SIM.vx[n]=(vxw-vyw);SIM.vy[n]=(vxw+vyw)/2;
