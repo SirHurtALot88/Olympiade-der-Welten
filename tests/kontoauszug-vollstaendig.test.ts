@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { createFreshSeasonOneGameState } from "@/lib/game-state/singleplayer-state";
 import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
+import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { applyEarlyPayoff, originateLoan } from "@/lib/finance/loan-service";
 
 /**
@@ -115,6 +116,22 @@ describe("Kontoauszug geht auf (O6)", () => {
     };
     const r = rest(gs, t.teamId);
     expect(Math.abs(r.restStartPlusSaldo)).toBeLessThan(TOLERANZ);
+  });
+});
+
+describe("Vorstand-Budget zaehlt Kaeufe mit fee", () => {
+  it("ein Nula-Kauf (netCashImpact = -fee) senkt die Ausgaben nicht", () => {
+    const gs0 = neuesSpiel();
+    const t = gs0.teams[0]!;
+    const kauf = (netCashImpact?: number) => ({
+      transferType: "buy", source: "nula_mascot_rule_buy", fee: 6, ...(netCashImpact != null ? { netCashImpact } : {}), toTeamId: t.teamId, fromTeamId: null,
+      seasonId: gs0.season.id, matchdayId: "matchday-1", playerId: "p-nula", playerName: "Nula", happenedAt: "2026-01-01T00:00:00.000Z",
+    }) as never;
+    const mit = (e: never): GameState => ({ ...gs0, transferHistory: [e] });
+    const ohne = berechneVorstandBudgetStand(mit(kauf()), t.teamId).investition.ausgegeben;
+    const nula = berechneVorstandBudgetStand(mit(kauf(-6)), t.teamId).investition.ausgegeben;
+    expect(ohne).toBeCloseTo(6, 2);
+    expect(nula).toBeCloseTo(ohne, 2);
   });
 });
 
