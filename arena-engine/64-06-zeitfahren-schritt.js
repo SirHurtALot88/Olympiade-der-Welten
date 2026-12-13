@@ -296,15 +296,21 @@
   });
   let ZF_KO_EXPLIZIT=null, zfKoAn=false, zfKoR=null, ZF_KO_TEST=null;   // ZF_KO_TEST: nur die Probe (bahnKontaktProbe) erzwingt Rempler/Sturz/Hilfe
   const zfKoU=new WeakMap(), zfKoAttr=new WeakMap();
+  // REGIE-HALT (nur Anzeige, 13.12., Chris: "es steht da, aber ich sehe keinen Tackle"): ein erfolgreicher Rempler oder Lava-Sturz haelt die Kamera auf Angreifer UND
+  // Opfer (harter Schnitt, nah), solange Anzeige-Sekunden ZF_KO_HALT laufen; die Auto-Regie (J2 in 60-01, Schnittsperre in 61-09) darf dann nicht dazwischenfunken.
+  // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
+  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2});
+  let zfKoSchnitt=null, zfKoVersatzAus=false;
   function zfKoWaehlen(){
-    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qa";
+    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
   // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede Begegnung mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
 const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true,weit:12});
-const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:null);
+// "qa" = Begegnung bis 12 x Naehe (48 m, viele Ereignisse); "qa1" = echte Naehe (4 m, Rempler nur beim wirklichen Einholen), "qa3" = 12 m usw.
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:{...ZF_KO_QA,weit:+ZF_KO_EXPLIZIT.slice(2)}):null);
 const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
@@ -314,6 +320,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function zfKontaktBauen(art){
     zfKoAn=!!(art.zeitfahren&&LAEUFER.length&&zfKoWaehlen());
+    zfKoSchnitt=null; zfKoVersatzAus=false;
     zfKoR={saat:0,begegnungen:0,platz:0,tuer:0,ueberholt:0,rempler:0,abgeprallt:0,rausschub:0,stuerze:0,hilfen:0,verlustS:0,paarAktiv:new Map(),paarN:new Map(),log:[]};
     if(!zfKoAn)return;
     zfKoR.saat=Math.floor(rr()*1e6);
@@ -392,12 +399,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
           feed(b.seite,b.n+" stürzt von der Brücke in die Lava — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
+          zfKoSchnittSetzen(a,b,"sturz");
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
           feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
           ereignis("raus",{dauerS:+d.toFixed(2)});
+          zfKoSchnittSetzen(a,b,"raus");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
@@ -449,7 +458,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Anzeige: wo steht der Laeufer im Rausschub/Sturz (quer in Metern ueber die Wegkante hinaus, Absenkung in Metern); null = auf dem Weg.
   function zfKontaktVersatz(u,rand){
-    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
+    const z=zfKoAn&&!zfKoVersatzAus?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
     const p=1-z.rest/Math.max(1e-6,z.dauer);
     if(z.art==="raus"){ const s=p<0.25?p/0.25:(p<0.65?1:(1-p)/0.35); return {quer:z.vorz*s*(rand+1.3),runter:0}; }
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
@@ -458,6 +467,89 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0?(z.art==="raus"?"treffer":z.art==="sturz"?"tod":undefined):undefined; };
   const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0)return undefined; const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:0.4)); };
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
+  function zfKoSchnittSetzen(a,b,art){
+    if(!bahnFokusAuto)return;
+    if(zfKoSchnitt&&zfKoSchnitt.art==="sturz"&&rennT<zfKoSchnitt.bis&&art!=="sturz")return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub ueberschnitten
+    const dauer=ZF_KO_HALT[art]/zfKoDS();
+    zfKoSchnitt={a,b,art,t0:rennT,bis:rennT+dauer,dauer};
+    bahnFokus=b.id; ttRegieSeit=rennT+dauer;
+  }
+  // der laufende Halt oder null (Kamera 61-09 und J2-Regie 60-01 fragen hier)
+  function zfKontaktHalt(){
+    const h=zfKoSchnitt;
+    return (h&&zfKoAn&&bahnFokusAuto&&rennT>=h.t0&&rennT<h.bis&&h.b.fertig==null)?h:null;
+  }
+  // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
+  function zfKoAnim(u){
+    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
+    return {art:z.art,p:1-z.rest/Math.max(1e-6,z.dauer),dauerS:z.dauer*zfKoDS()};
+  }
+  // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
+  // Rausschub: kippt um ca. 83 Grad um den Fuss, bleibt kurz liegen und steht wieder auf. Lava-Sturz: dreht sich im Fall anderthalbmal und bleibt liegen.
+  function zfKoKippen(u){
+    const k=zfKoAnim(u); if(!k)return 0;
+    const p=k.p;
+    if(k.art==="sturz")return p<0.1?0:p<0.4?(p-0.1)/0.3*9.4:9.4;
+    const s=p<0.08?0:p<0.3?(p-0.08)/0.22:p<0.7?1:p<0.97?(0.97-p)/0.27:0;
+    return s*1.45;
+  }
+  // Deckkraft des Opfers: im Lava-Sturz taucht es ein und ist verschluckt (die Wiederkehr am Brueckenkopf ist das Ende der Sperre)
+  function zfKoDeckkraft(u){
+    const k=zfKoAnim(u); if(!k||k.art!=="sturz")return 1;
+    return k.p<0.3?1:k.p<0.5?1-(k.p-0.3)/0.2:0;
+  }
+  // kleiner Sprung (0..1) im Schub: das Opfer hebt ab, bevor es kippt
+  function zfKoSprung(u){ const k=zfKoAnim(u); return (k&&k.art==="raus"&&k.p<0.32)?Math.sin(Math.PI*k.p/0.32):0; }
+  // Ort des Zusammenstosses (Bildpunkt des Opfers OHNE Versatz), fuer den Treffer-Effekt
+  function zfKoKontaktXY(u){
+    zfKoVersatzAus=true;
+    try{ return laeuferXY(u); } finally{ zfKoVersatzAus=false; }
+  }
+  // TREFFER-EFFEKT (Pixel-Block-Optik, deterministisch aus Fortschritt und Laeufer-Id, kein Zufall): Raute mit Stern am Aufprall, Staubringe,
+  // beim Lava-Sturz Lavaspritzer am Aufschlag. x,y = Bildpunkt des Opfers (mit Versatz), g = Pixelblock in Bildpunkten, sk = Figurenmass.
+  function zfKoEffektZeichnen(u,x,y,sk){
+    const k=zfKoAnim(u); if(!k)return;
+    const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), kx=zfKoKontaktXY(u), fx=kx.x, fy=kx.y+16;
+    const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
+    if(p<0.3){
+      const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
+      for(let i=0;i<8;i++){
+        const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?"#fff6c8":"#ffb23a",a); }
+      }
+      blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
+      ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
+    }
+    if(k.art==="raus"){
+      // Staubwolke am Boden, solange das Opfer rutscht und aufschlaegt
+      if(p>0.05&&p<0.6){
+        const q=(p-0.05)/0.55, a=0.65*(1-q);
+        for(let i=0;i<7;i++){
+          const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,i%2?"#b9aa8f":"#8d8070",a);
+        }
+      }
+    } else {
+      // Lava-Sturz: Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      if(p>0.14&&p<0.85){
+        const q=(p-0.14)/0.71, a=1-q*q;
+        for(let i=0;i<14;i++){
+          const w=(i/14)*6.283+u.id, v=(0.55+((i*53)%7)/9)*g*sk*10;
+          const px=x+Math.cos(w)*v*q*0.9, py=y+16-Math.sin(q*Math.PI)*v*(0.6+((i*29)%5)/6)+Math.sin(w)*v*q*0.25;
+          blk(px,py,(i%3===0)?2:1,i%2?"#ffd23a":"#ff6a1a",a);
+        }
+        ctx.globalAlpha=a*0.6; ctx.strokeStyle="#ff8a2a"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
+      }
+      // Blasen an der Stelle, wo er versunken ist: die Lava blubbert, bis er am Brueckenkopf wieder auftaucht
+      if(p>0.42&&p<0.95){
+        const q=(p-0.42)/0.53;
+        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?"#ffd23a":"#ff7a1a",ph<0.8?0.9:0.9*(1-ph)*5); }
+      }
+    }
+    ctx.restore();
+  }
   function zfKontaktStand(){
     const R=zfKoR||{};
     return {an:zfKoAn, begegnungen:R.begegnungen||0, platz:R.platz||0, tuer:R.tuer||0, ueberholt:R.ueberholt||0, rempler:R.rempler||0,
@@ -472,7 +564,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
-    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qa')?r:null; return vorher; },
+    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
     // BAHN-KONTAKT-PROBE (H4b): stellt zwei Laeufer an eine feste Stelle und erzwingt "raus", "sturz" oder "hilfe"; liefert Ausgangspunkt, Verlauf von
     // u.pos waehrend der Sperre und den Wiedereinstieg (Test: der Gesperrte laeuft erst nach der Rueckkehr an den Ausgangspunkt weiter).
