@@ -55,6 +55,7 @@ const faelle = [
   ["duell", "v=duell", true],
   ["duell-arena", "v=duell&e=1", false],
   ["pod", "v=pod", false],
+  ["klettern", "v=klettern", false],
   ["mehr-offen", "v=mehr&bereit=0", false],
   ["mehr-bereit", "v=mehr&bereit=1", false],
   ["letzte", "v=letzte", false],

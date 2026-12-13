@@ -5,6 +5,8 @@ import {
   parseProtokollZeile,
   spielendeUrteil,
   spielerDesSpiels,
+  teamHilfeText,
+  teamplayerDesSpiels,
   weiterAnsicht,
   zeitDerSzene,
 } from "@/lib/foundation/battle-arena/arena-spielende";
@@ -112,5 +114,19 @@ describe("Spielverlauf aus dem Protokoll des Motors", () => {
     expect(zeitDerSzene(z, "Amber taucht durch die Mitte — Touchdown!")).toBe("0:47");
     expect(zeitDerSzene(z, "Camille — Neyrissa sprintet aussen herum — Touchdown!")).toBe("1:11");
     expect(zeitDerSzene(z, "etwas ganz anderes")).toBeNull();
+  });
+});
+
+describe("Teamplayer des Spiels (Teamhilfe)", () => {
+  const t = (gegeben: number, opferSek = 0, gezogen = 0, geschoben = 0) => ({ gegeben, bekommen: 0, gezogen, geschoben, opferSek, gespartSek: 0 });
+  it("niemand hat geholfen: kein Teamplayer", () => {
+    expect(teamplayerDesSpiels([{ n: "A" }, { n: "B", team: null }, { n: "C", team: t(0) }])).toBeNull();
+  });
+  it("die meisten Hilfen gewinnen, bei Gleichstand die geopferte Zeit", () => {
+    expect(teamplayerDesSpiels([{ n: "A", team: t(2, 1) }, { n: "B", team: t(3, 0.5) }, { n: "C", team: t(3, 1.5) }])?.n).toBe("C");
+  });
+  it("Text nennt nur, was zutrifft", () => {
+    expect(teamHilfeText(t(1, 0, 0, 1))).toBe("1 Hilfe · 1× angeschoben");
+    expect(teamHilfeText(t(3, 1, 2, 1))).toBe("3 Hilfen · 2× hochgezogen, 1× angeschoben · 1,0 s geopfert");
   });
 });

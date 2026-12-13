@@ -332,6 +332,35 @@ describe("battle mode arena team points in buildLegacyMatchdayResolvePreview", (
     expect(alphaWith?.teamPoints).toBe(ARENA_TEAM_POINTS.win);
   });
 
+  it("SUPPORT (Teamhilfe, 13.12.): arenaSupportByDisciplineId landet als `support` an der gebuchten Auftrittszeile, nur fuer arena-aufgeloeste Zeilen, Punkte unveraendert", () => {
+    const gameState = buildBattleModeGameState();
+    const contexts = [
+      createContext({ teamId: "A-A", teamName: "Alpha", d1Scores: [10, 5], d2Scores: [40], gameState }),
+      createContext({ teamId: "B-B", teamName: "Beta", d1Scores: [50, 40], d2Scores: [35], gameState }),
+    ];
+    const arena = new Map([
+      [
+        "basketball",
+        new Map([
+          ["A-A", { teamPoints: ARENA_TEAM_POINTS.win, arenaMatchSeed: "seed-a-b" }],
+          ["B-B", { teamPoints: ARENA_TEAM_POINTS.loss, arenaMatchSeed: "seed-a-b" }],
+        ]),
+      ],
+    ]);
+    const ohne = buildLegacyMatchdayResolvePreview(contexts, { arenaTeamPointsByDisciplineId: arena });
+    const mit = buildLegacyMatchdayResolvePreview(contexts, {
+      arenaTeamPointsByDisciplineId: arena,
+      arenaSupportByDisciplineId: new Map([["basketball", new Map([["A-A-d1-0", { gegeben: 2, bekommen: 1, gezogen: 2, geschoben: 0, opferSek: 1.1 }]])]]),
+    });
+    const spieler = (p: typeof ohne, id: string) => p.disciplinePreviews.find((d) => d.disciplineId === "basketball")!.topPlayers.find((e) => e.playerId === id)!;
+    expect(spieler(mit, "A-A-d1-0").support).toEqual({ gegeben: 2, bekommen: 1, gezogen: 2, geschoben: 0, opferSek: 1.1 });
+    expect(spieler(mit, "A-A-d1-1").support).toBeUndefined();
+    expect(spieler(ohne, "A-A-d1-0").support).toBeUndefined();
+    // Wertung unberuehrt: dieselben Punkte und Raenge mit und ohne Support.
+    expect(spieler(mit, "A-A-d1-0").pointsAwarded).toBe(spieler(ohne, "A-A-d1-0").pointsAwarded);
+    expect(spieler(mit, "A-A-d1-0").rankInDiscipline).toBe(spieler(ohne, "A-A-d1-0").rankInDiscipline);
+  });
+
   it("Basketball: ein Spieler OHNE eigenen Eintrag in arenaIndividualBoxscorePpsByPlayerId faellt fuer SICH ALLEIN auf PPS zurueck", () => {
     const gameState = buildBattleModeGameState();
     const contexts = [
