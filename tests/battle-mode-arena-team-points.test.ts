@@ -1043,6 +1043,38 @@ describe("runBattleModeArenaMatchday mit disciplineId (Gewichtheben-Produktivier
     expect(overridesByTeamId.get("liga1-b")?.teamPoints).toBe(ARENA_TEAM_POINTS.loss);
   });
 
+  it("SUPPORT: Hilfen aus dem Boxscore kommen als supportByPlayerId zurueck, ohne Hilfe fehlt die Map (Teamhilfe, 13.12.)", async () => {
+    const mit = await runBattleModeArenaMatchday({
+      gameState: buildGameState("gewichtheben"),
+      saveId: "save-1",
+      seasonId: "season-1",
+      matchdayId: "matchday-1",
+      disciplineId: "gewichtheben",
+      runArenaFixturesImpl: (async (_g: unknown, fixtures: Array<{ homeTeamId: string; awayTeamId: string }>) =>
+        fixtures.map((f) => ({
+          homeTeamId: f.homeTeamId,
+          awayTeamId: f.awayTeamId,
+          seiten: [4, 2] as [number, number],
+          boxscore: [
+            { name: "A", wert: 5, playerId: "p-hilft", side: "home", torwart: false, support: { gegeben: 2, bekommen: 0, gezogen: 2, geschoben: 0, opferSek: 1.1 } },
+            { name: "B", wert: 4, playerId: "p-ohne", side: "away", torwart: false },
+          ],
+        }))) as never,
+    });
+    expect(mit.supportByPlayerId?.get("p-hilft")).toMatchObject({ gegeben: 2, gezogen: 2, opferSek: 1.1 });
+    expect(mit.supportByPlayerId?.has("p-ohne")).toBe(false);
+    const ohne = await runBattleModeArenaMatchday({
+      gameState: buildGameState("gewichtheben"),
+      saveId: "save-1",
+      seasonId: "season-1",
+      matchdayId: "matchday-1",
+      disciplineId: "gewichtheben",
+      runArenaFixturesImpl: (async (_g: unknown, fixtures: Array<{ homeTeamId: string; awayTeamId: string }>) =>
+        fixtures.map((f) => ({ homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, seiten: [4, 2] as [number, number], boxscore: [] }))) as never,
+    });
+    expect(ohne.supportByPlayerId).toBeUndefined();
+  });
+
   it("ohne disciplineId bleibt der Default 'basketball' -- Rueckwaertskompatibilitaet mit Aufrufern von vor S6", async () => {
     const runArenaFixturesImpl = vi.fn(async (_gameState, fixtures, disziplin) => {
       expect(disziplin).toBe("basketball");

@@ -32,7 +32,8 @@ const rnd = () => {
 };
 
 const istPod = variante === "pod";
-const disc = istPod ? "staffel" : "tdm";
+const istKlettern = variante === "klettern";
+const disc = istPod ? "staffel" : istKlettern ? "climbing" : "tdm";
 const teamsById = new Map(daten.teams.map((t) => [t.teamId, { teamId: t.teamId, name: t.name, shortCode: t.kurz }] as const));
 for (const z of daten.tabelle) if (!teamsById.has(z.teamId)) teamsById.set(z.teamId, { teamId: z.teamId, name: z.name, shortCode: z.kurz });
 const playersById = new Map<string, { id: string; name: string; className: string | null }>();
@@ -65,20 +66,30 @@ for (const [seite, t] of [[0, heim], [1, gast]] as const) {
     });
   }
 }
+// Teamhilfe (Climbing): Beispielwerte im Mass des Motors (Hochziehen kostet etwa eine Sekunde Stillstand)
+const teamBeispiel = [[3, 1, 2, 1, 2.1], [1, 0, 0, 1, 0], [0, 2, 0, 0, 0], [2, 1, 1, 1, 0.7], [0, 0, 0, 0, 0], [1, 1, 1, 0, 0.7]] as const;
+if (istKlettern) {
+  spieler.forEach((x, i) => {
+    const [g, b, z, sch, o] = teamBeispiel[i % 6]!;
+    x.team = g || b ? { gegeben: g, bekommen: b, gezogen: z, geschoben: sch, opferSek: o, gespartSek: g * 0.4 } : null;
+  });
+}
 for (const x of spieler) if (x.nebel && !x.nebel.exakt) x.erwartungSpanne = [Math.max(0, x.erwartung - 0.7), x.erwartung + 0.7];
 
 // ---- Motor-Lesesonden (nachgebaut)
-const kennzahl = ["TD", "Lf", "Yd", "Bl", "St", "Güte"];
+const kennzahl = istKlettern ? ["Grif", "Saub", "ÖGrif", "Support", "Weit", "Zeit", "Stand"] : ["TD", "Lf", "Yd", "Bl", "St", "Güte"];
 const zeilenMotor = spieler.map((x) => ({
   n: x.n,
   seite: x.seite,
   raus: false,
-  zellen: istPod
+  zellen: istKlettern
+    ? ["10/10", String(8 + Math.round(rnd() * 2)), `${(rnd() * 0.6).toFixed(1).replace(".", ",")} s`, x.team?.gegeben ? String(x.team.gegeben) : "—", "100%", `${2 + Math.floor(rnd() * 2)}:${String(Math.round(rnd() * 59)).padStart(2, "0")},${Math.round(rnd() * 9)} min`, `Ziel ${1 + Math.floor(rnd() * 6)}`]
+    : istPod
     ? [`${(25 + rnd() * 3).toFixed(1).replace(".", ",")}`, `${(rnd() * 1.2).toFixed(1).replace(".", ",")}`]
     : [String(Math.round(rnd() * 2)), String(Math.round(rnd() * 5)), (rnd() * 3).toFixed(1).replace(".", ","), `${Math.round(rnd() * 12)}/${12 + Math.round(rnd() * 8)}`, "–", (25 + rnd() * 10).toFixed(1).replace(".", ",")],
 }));
 (window as unknown as { __arena: unknown }).__arena = {
-  hudErlebnisTabelle: () => ({ namen: "Spieler", spalten: (istPod ? ["Etappe", "Verl"] : kennzahl).map((k, i) => ({ id: `k${i}`, kopf: k, titel: istPod ? (k === "Etappe" ? "Zeit für den eigenen Abschnitt" : "Verlorene Zeit bei Übergaben") : ["Touchdowns", "Läufe", "Yards", "Blocks gewonnen/alle", "Stände am letzten Versuch", "Erwartete Leistung aus den Duellen"][i]! })), zeilen: zeilenMotor }),
+  hudErlebnisTabelle: () => ({ namen: "Spieler", spalten: (istPod ? ["Etappe", "Verl"] : kennzahl).map((k, i) => ({ id: `k${i}`, kopf: k, titel: istKlettern ? ({ Support: "Support gegeben: am Seil hochgezogen oder angeschoben (der Helfer zahlt mit Stillstand und Puste)" } as Record<string, string>)[k] ?? k : istPod ? (k === "Etappe" ? "Zeit für den eigenen Abschnitt" : "Verlorene Zeit bei Übergaben") : ["Touchdowns", "Läufe", "Yards", "Blocks gewonnen/alle", "Stände am letzten Versuch", "Erwartete Leistung aus den Duellen"][i]! })), zeilen: zeilenMotor }),
   hudDetails: () => ({ disc, mutatoren: [{ name: "Diligent", neg: false }, { name: "Healthy", neg: false }], spieler: [] }),
 };
 
@@ -196,9 +207,9 @@ function Seite() {
             podTeams={podTeams}
             zahlen={istPod ? null : [3, 5]}
             zahlText={istPod ? ["", ""] : ["3", "5"]}
-            discName={istPod ? "Staffel" : "Football"}
-            disc={istPod ? "staffel" : "football"}
-            formatText={istPod ? "Bahn · Vierergruppe · 6 Läufer je Team" : "Goal-Line-Stand · 6 gegen 6"}
+            discName={istPod ? "Staffel" : istKlettern ? "Climbing" : "Football"}
+            disc={istPod ? "staffel" : istKlettern ? "climbing" : "football"}
+            formatText={istPod ? "Bahn · Vierergruppe · 6 Läufer je Team" : istKlettern ? "Climbing · 1v1 Solo-Duelle" : "Goal-Line-Stand · 6 gegen 6"}
             massMarke={istPod ? { zeichen: "Σ", marke: "Team-Zeit · Zielreihenfolge" } : { zeichen: "Σ", marke: "Team-Summe · Touchdowns" }}
             dauer={istPod ? "2:46" : "4:01"}
             spieler={istPod ? [] : spieler}

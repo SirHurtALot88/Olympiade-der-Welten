@@ -21,6 +21,7 @@ import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import {
   replayAufstellungBeide,
   replayDeckt,
@@ -378,6 +379,11 @@ export type ArenaFixtureBoxscoreEintrag = {
    * Team-Wertung) und `wert` wissen davon nichts. Fehlt bei jeder anderen Disziplin.
    */
   duelle?: number;
+  /**
+   * SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Passthrough von `spieleBahn()`s `support`-Feld (nur Climbing-Canyon). Reine
+   * Statistik fuer Spielerakte und Rekordbuch, `wert` und `seiten` wissen davon nichts. Fehlt bei jeder anderen Disziplin.
+   */
+  support?: SupportWerte;
 };
 
 /**
@@ -697,7 +703,7 @@ export function bereiteFixturesVor(
  * (s. `baueEindeutigeNamenZuordnung()` im Aufrufer unten). `torwart` fehlt im rohen Objekt ganz,
  * wenn `false` (s. battle-mode.engine.js, `spieleFeldspiel()`) -- deshalb optional hier.
  */
-type RoherBrowserBoxscoreEintrag = { name: string; wert: number; torwart?: boolean; duelle?: number };
+type RoherBrowserBoxscoreEintrag = { name: string; wert: number; torwart?: boolean; duelle?: number; support?: unknown };
 /** Rohform von `ArenaMomentEintrag` vor der `teamId`-Aufloesung (s. dort): `seite` ist hier noch 0/1. */
 type RoherBrowserMomentEintrag = { typ: ArenaMomentEintrag["typ"]; seite: 0 | 1; spieler: string | null };
 export type RoherBrowserFixtureErgebnis = {
@@ -751,6 +757,7 @@ async function simuliereFixturesImBrowser(payload: {
       spieleBuehneAuftritt: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleBuehneGauntlet: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleBahn: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
+      spieleBahnMitSupport: (bd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
       spieleTdmGefecht: (fd: string, saat: number) => RoherBrowserFixtureErgebnis | null;
     };
     __olyArenaKader?: unknown;
@@ -814,7 +821,7 @@ async function simuliereFixturesImBrowser(payload: {
         : payload.chassis === "buehneGauntlet"
         ? fenster.__arena.spieleBuehneGauntlet(payload.disziplin, fixture.seed)
         : payload.chassis === "bahn"
-        ? fenster.__arena.spieleBahn(payload.disziplin, fixture.seed)
+        ? fenster.__arena.spieleBahnMitSupport(payload.disziplin, fixture.seed)
         : payload.chassis === "kampf"
         ? fenster.__arena.spieleTdmGefecht(payload.disziplin, fixture.seed)
         : fenster.__arena.spieleFeldspiel(payload.disziplin, fixture.seed),
@@ -861,7 +868,7 @@ export const ARENA_CHASSIS_MOTOR_EINSTIEG: Readonly<Record<ArenaChassis, string>
   buehneDuell: "spieleBuehneDuell",
   buehneAuftritt: "spieleBuehneAuftritt",
   buehneGauntlet: "spieleBuehneGauntlet",
-  bahn: "spieleBahn",
+  bahn: "spieleBahnMitSupport",
   kampf: "spieleTdmGefecht",
 };
 
@@ -904,6 +911,7 @@ export function baueArenaFixtureErgebnisse(
         torwart: !!eintrag.torwart,
         // Nur gesetzt, wenn der Motor es liefert (Spurt) -- jede andere Disziplin bleibt zeichengleich.
         ...(typeof eintrag.duelle === "number" ? { duelle: eintrag.duelle } : {}),
+        ...(leseSupport(eintrag.support) ? { support: leseSupport(eintrag.support)! } : {}),
       };
     });
     // "SPIEL DES TAGES" (Task #31 Paket 1, s. `ArenaMomentEintrag`): `seite` 0/1 wird hier,

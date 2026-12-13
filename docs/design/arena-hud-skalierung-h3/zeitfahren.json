@@ -1,0 +1,240 @@
+{
+ "disziplin": "time-trial",
+ "bilder": [
+  {
+   "name": "zeitfahren-70-1920.png",
+   "wert": "70 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "11.1996px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "70"
+   }
+  },
+  {
+   "name": "zeitfahren-100-1920.png",
+   "wert": "100 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "15.9994px",
+   "gespeichert": {}
+  },
+  {
+   "name": "zeitfahren-140-1920.png",
+   "wert": "105 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "16.7993px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  },
+  {
+   "name": "zeitfahren-70-2560.png",
+   "wert": "70 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2560,
+    970
+   ],
+   "r": "14.9327px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "70"
+   }
+  },
+  {
+   "name": "zeitfahren-100-2560.png",
+   "wert": "100 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2560,
+    970
+   ],
+   "r": "21.3325px",
+   "gespeichert": {}
+  },
+  {
+   "name": "zeitfahren-140-2560.png",
+   "wert": "105 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2560,
+    970
+   ],
+   "r": "22.3991px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  },
+  {
+   "name": "zeitfahren-70-1710.png",
+   "wert": "70 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "9.9746px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "70"
+   }
+  },
+  {
+   "name": "zeitfahren-100-1710.png",
+   "wert": "100 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "14.2494px",
+   "gespeichert": {}
+  },
+  {
+   "name": "zeitfahren-140-1710.png",
+   "wert": "105 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Ivera 2 %",
+    ":Sir 2 %",
+    ":Lithara 2 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "14.9619px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  }
+ ],
+ "konsole": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "nachReset": {
+  "wert": "100 %",
+  "gespeichert": []
+ }
+}

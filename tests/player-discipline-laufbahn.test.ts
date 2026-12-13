@@ -299,3 +299,15 @@ describe("Idempotenz je Spieltag-Reihenfolge (O7-Lehre, Achtzehnter Nachtrag Bef
     expect(secondBooking).toEqual(firstBooking);
   });
 });
+
+describe("Support in den Laufbahn-Zählern (Teamhilfe)", () => {
+  it("schreibt die Support-Schlüssel nur, wenn es Daten gibt, und summiert sie", () => {
+    const ohne = computeLaufbahnCountersForPerformances([perf({})]);
+    expect(ohne).not.toHaveProperty("hilfen");
+    const mit = computeLaufbahnCountersForPerformances([
+      { ...perf({}), support: { gegeben: 2, bekommen: 1, gezogen: 2, geschoben: 0, opferSek: 1.1 } },
+      { ...perf({}), support: { gegeben: 1, bekommen: 0, gezogen: 0, geschoben: 1, opferSek: 0 } },
+    ]);
+    expect(mit).toMatchObject({ hilfen: 3, hilfenBekommen: 1, hochgezogen: 2, angeschoben: 1, opferSek: 1.1 });
+  });
+});

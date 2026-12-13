@@ -271,3 +271,10 @@
 .oly-spielende .tm>div{overflow:hidden}
 .oly-spielende .rng .mi .mut{display:none}
 .oly-spielende .rng .mi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+
+/* Teamplayer des Spiels (Teamhilfe, 13.12.): Kasten neben „Spieler des Spiels“ und kleine Marke am Namen */
+.oly-spielende .sds.tp img,.oly-spielende .sds.tp .po.ini{border-color:var(--gut)}
+.oly-spielende .sds.tp small{color:var(--gut);display:flex;align-items:center;gap:calc(.3*var(--r))}
+.oly-spielende .sds.tp small .i{width:calc(.95*var(--r));height:calc(.95*var(--r))}
+.oly-spielende .tz b em.hilfe{display:inline-flex;align-items:center;gap:calc(.2*var(--r));margin-left:calc(.5*var(--r));font-style:normal;font-size:calc(.8*var(--r));font-weight:700;color:var(--gut);vertical-align:middle}
+.oly-spielende .tz b em.hilfe .i{width:calc(.95*var(--r));height:calc(.95*var(--r))}
