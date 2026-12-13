@@ -10,7 +10,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3377", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P";
 const ZEITEN = flag("zeiten", "2,12,30,60").split(",").map(Number), ANSICHT = flag("ansicht", "iso");
-const WELT = flag("welt", null), KULISSE = flag("kulisse", null), VIDEO = flag("video", null);   // --kulisse=etappe-vulkan pinnt die Kulisse (Welt wie im Spiel); --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
+const WELT = flag("welt", null), KULISSE = flag("kulisse", null), VIDEO = flag("video", null), STRECKE = flag("strecke", null);   // --strecke=<Seed-Text|fest>: Strecke der Hoellenschlund-Welt erzwingen (sonst aus dem Spiel);   // --kulisse=etappe-vulkan pinnt die Kulisse (Welt wie im Spiel); --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
 const VPS = (flag("vps", "1920x1080,2560x1440")).split(",").map((v) => v.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
@@ -38,6 +38,7 @@ try {
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
   await page.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   if (WELT) await page.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
+  if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
   protokoll.videoStartSek = (Date.now() - t0) / 1000;   // ab hier laeuft das Rennen: mit ffmpeg -ss davor abschneiden
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
@@ -59,6 +60,9 @@ try {
     }
     await page.setViewportSize({ width: VPS[0][0], height: VPS[0][1] });
   }
+  protokoll.strecke = await page.evaluate(() => window.__arena.zfStreckeProbe && window.__arena.zfStreckeProbe());   // Strecke aus Seed: Kruemmung je Zone, Abstaende, Bruecke (61-09)
+  protokoll.streckeKarte = await page.evaluate(() => window.__arena.zfStreckeKarte && window.__arena.zfStreckeKarte(1344));
+  if (protokoll.streckeKarte) { const { writeFileSync: wf } = await import("node:fs"); wf(path.join(OUT, `${PRAEFIX}-karte.jpg`), Buffer.from(protokoll.streckeKarte.split(",")[1], "base64")); delete protokoll.streckeKarte; }
   if (process.env.AV_KLICK === "1") {
     // Klicktest: Mini-Karte (freie Kamera), Laeufer im Bild (folgen), ins Leere (Regie zurueck)
     const auf = (px, py) => page.evaluate(([x, y]) => { const r = document.getElementById("cv").getBoundingClientRect(); return [r.left + x * r.width / 1240, r.top + y * r.height / 470]; }, [px, py]);

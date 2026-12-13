@@ -113,6 +113,23 @@ describe("Sortiment-Zeile: eBay-Live-VK und Cardmarket-Marktwert kommen an", () 
     expect(agg.marketQuote?.how).toBe("seltenheit");
   });
 
+  it("ein Verkauf nach dem Fenster-Stand (Einzelverkauf von heute) zählt in 30, 90, 365 und Gesamt mit", async () => {
+    const a = await seed();
+    const stand = new Date(Date.now() - 2 * 86_400_000);
+    for (const w of ["365", "all"]) {
+      await db.prisma.saleWindow.create({ data: { articleId: a.id, window: w, windowFrom: new Date("2025-01-01T00:00:00Z"), windowTo: stand, snapshotDate: stand, qty: 1, revenue: 14.99, ek: 0, margeBillbee: 0, dbI: 0, dbII: 0, avgPrice: 14.99 } });
+    }
+    await db.prisma.sale.create({ data: { articleId: a.id, soldAt: new Date(), qty: 1, unitPrice: 14.53, orderRef: "heute-1", source: "billbee-api" } });
+    const { aggregates } = await loadArticleAggregates(db.prisma);
+    const agg = aggregates.find((x) => x.articleId === a.id)!;
+    expect(agg.windows["30"]?.qty).toBe(1);
+    expect(agg.windows["90"]?.qty).toBe(1);
+    expect(agg.windows["30"]?.revenue).toBeCloseTo(14.53);
+    expect(agg.windows["365"]?.qty).toBe(2);
+    expect(agg.windows["all"]?.qty).toBe(2);
+    expect(agg.windows["365"]?.revenue).toBeCloseTo(29.52);
+  });
+
   it("fehlt das 365-Tage-Fenster, gilt das kürzere (ein Verkauf der letzten 30 Tage ist auch einer des Jahres)", async () => {
     const a = await seed();
     const t = new Date("2026-12-02T00:00:00Z");

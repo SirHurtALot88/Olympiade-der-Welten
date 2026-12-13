@@ -264,6 +264,24 @@ export function erwartungAusEignung(input: {
   return { pp, wert };
 }
 
+/**
+ * MINDESTERWARTUNG (Chris, 13.12.): „von keinem Spieler erwartet man 0“. Die gemessene Verteilung ist unten flach (in den meisten
+ * Disziplinen liegt das untere Viertel der Eignung bei 0,04 bis 0,2 PP), daher kam fuer schwache Spieler eine Erwartung von
+ * etwa 0,0 heraus und „+3,4 zur Erwartung“ las sich wie „+3,4 gegen nichts“. Die Anzeige-Erwartung hat deshalb eine Untergrenze
+ * von 0,5 PP (etwa die Erwartung des unteren Viertels der Liga). Nur Anzeige: Wertung, PP-Kurve und der Rohwert fuer die
+ * Hochrechnung (`wert`) bleiben unveraendert.
+ */
+export const HUD_ERWARTUNG_MINDEST_PP = 0.5;
+
+export function erwartungMitMindestwert(e: HudErwartung): HudErwartung {
+  return e.pp >= HUD_ERWARTUNG_MINDEST_PP ? e : { ...e, pp: HUD_ERWARTUNG_MINDEST_PP };
+}
+
+/** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
+export function erwartungsSatz(impact: number, erwartung: number): string {
+  return `Impact ${de1(impact)} (${vorzeichen1(impact - erwartung)})`;
+}
+
 export function rangtreueFuer(disciplineId: string): number {
   return HUD_RANGTREUE_JE_SPIEL[disciplineId] ?? RANGTREUE_RUECKFALL;
 }
@@ -418,9 +436,9 @@ export function andereSpieleFertigBei(heimTeamId: string, gastTeamId: string): n
   return 0.55 + 0.4 * ((h % 1000) / 1000);
 }
 
-/** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.). */
-export function teamPunkteAusStand(a: number, b: number): [number, number] {
-  return a > b ? [2, 0] : a < b ? [0, 2] : [1, 1];
+/** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.; `sieg` = 3 in Disziplinen mit 5 oder 6 Slots, 13.12.). */
+export function teamPunkteAusStand(a: number, b: number, sieg = 2): [number, number] {
+  return a > b ? [sieg, 0] : a < b ? [0, sieg] : [1, 1];
 }
 
 /**

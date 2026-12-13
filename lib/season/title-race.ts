@@ -32,6 +32,8 @@
  * à 16, jede mit eigener Tabelle): Titel, Aufstieg (Liga 2) und Abstieg (Liga 1).
  */
 import { DUELL_TEAM_PUNKTE } from "@/lib/resolve/battle-mode-pps-duell";
+import { SIEG_PUNKTE_GROSS, dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
+import type { GameState } from "@/lib/data/olyDataTypes";
 
 /** Punkte je teilnehmendem Spieler an einem Spieltag (Faustzahl von Chris). */
 export const POINTS_PER_PARTICIPATING_PLAYER = 3.3;
@@ -49,9 +51,24 @@ export const DUELL_DISCIPLINES_PER_MATCHDAY = 2;
 /** Höchstpunktzahl eines Teams an EINEM Spieltag im Battle-Spielstand: Sieg x Disziplinen = 4. */
 export const DUELL_MAX_POINTS_PER_MATCHDAY = DUELL_TEAM_PUNKTE.win * DUELL_DISCIPLINES_PER_MATCHDAY;
 
-/** Obergrenze je Spieltag für den Spielstand: Duellpunkte im Battle-Modus, sonst die alte Faustzahl. */
-export function maxPointsPerMatchdayFor(isBattleMode: boolean): number {
-  return isBattleMode ? DUELL_MAX_POINTS_PER_MATCHDAY : MAX_POINTS_PER_MATCHDAY;
+/** Höchstpunktzahl an EINEM Spieltag, wenn beide Disziplinen 5 oder 6 Slots haben und die Drei-Punkte-Regel gilt: 3 x 2 = 6. */
+export const DUELL_MAX_POINTS_PER_MATCHDAY_DREI_PUNKTE = SIEG_PUNKTE_GROSS * DUELL_DISCIPLINES_PER_MATCHDAY;
+
+/**
+ * Obergrenze je Spieltag für den Spielstand: Duellpunkte im Battle-Modus, sonst die alte Faustzahl.
+ *
+ * DREI PUNKTE (13.12., `lib/resolve/drei-punkte.ts`): Gilt die Regel in dieser Saison an irgendeinem Spieltag, ist die sichere
+ * Obergrenze 6 statt 4 (ein Sieg in zwei Disziplinen mit 5 oder 6 Slots). Bewusst zu hoch statt zu niedrig: ein zu kleiner Wert
+ * würde Teams voreilig als "Meister" oder "raus" einstufen. Ohne `gameState` (alte Aufrufer) bleibt es bei 4.
+ */
+export function maxPointsPerMatchdayFor(isBattleMode: boolean, gameState?: Pick<GameState, "seasonState" | "season" | "scenarioMeta"> | null): number {
+  if (!isBattleMode) return MAX_POINTS_PER_MATCHDAY;
+  if (gameState) {
+    const ids = gameState.season?.matchdayIds ?? [];
+    const dreiPunkteGilt = ids.length > 0 ? ids.some((id) => dreiPunkteFuer(gameState, id) === "neu") : dreiPunkteFuer(gameState) === "neu";
+    if (dreiPunkteGilt) return DUELL_MAX_POINTS_PER_MATCHDAY_DREI_PUNKTE;
+  }
+  return DUELL_MAX_POINTS_PER_MATCHDAY;
 }
 
 export type TitleRaceTeam = {

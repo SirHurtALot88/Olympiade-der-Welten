@@ -65,6 +65,7 @@ import { trainingsGueteFuerSpieler } from "@/lib/training/trainings-guete-spiele
 import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import { fokusDominanz, istDiligent, ligaAbbauFaktor } from "@/lib/training/entwicklung-tag";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { kappeZuwachsAufRest, saisonRestFuer, type SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
 
 import { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor, trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
 
@@ -190,6 +191,8 @@ export type SpieltagsZuwachs = {
   abbauFaktor: number;
   /** Entwicklung neu: Obergrenze je Attribut, die die Rechnung angewendet hat (fuer die Zusammenfuehrung mit der Leistung). */
   deckel: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Rest des Saison-Deckels (13.12.), `null` ohne Regel; geht an `fuehreTagZusammen`. */
+  saisonRest: SaisonRest | null;
   /** Entwicklung neu: Faktor auf das Spieltags-Budget (Eichung x Gewicht Training x Fokus); 1 bei Regel "alt". Seit Runde 2 auch x Vorliebe x Ausgleich. */
   budgetFaktor: number;
   /** Trainingsvorlieben (22.11.): Art der Ziel-Disziplin fuer diesen Spieler (1 Liebling, -1 ungeliebt, 0 neutral / Regel aus) und der Faktor, der im Budget steckt. */
@@ -264,6 +267,8 @@ export function berechneSpieltagsZuwachs(input: {
   facilities?: TeamFacilityCollection | null;
   /** Der Spieltag, der gerade gebucht wird (sein eigener Verlaufseintrag zaehlt nicht doppelt in den Fokus). */
   spieltagId?: string | null;
+  /** Projektionen: Attribute zu Beginn der Projektion als Start des Saison-Deckels (sonst der gebuchte Saisonstart). */
+  saisonStart?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
 }): SpieltagsZuwachs | null {
   if (!hatVollenAttributbogen(input.player)) return null;
   const profil = trainingsProfilFuerZiel(input.ziel);
@@ -309,7 +314,7 @@ export function berechneSpieltagsZuwachs(input: {
     if (zeile.abbauTag > 0) abbau[zeile.attribute] = rund(zeile.abbauTag * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
     deckelJeAttribut[zeile.attribute] = zeile.deckel;
   }
-  const zuwachs: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
+  let zuwachs: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   const nebeneffekt: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   const deckeBremst: PlayerGeneratorAttributeName[] = [];
   const record = resolvePlayerPotentialRecordForProgression({ gameState: input.gameState, player: input.player });
@@ -318,6 +323,9 @@ export function berechneSpieltagsZuwachs(input: {
     if (delta > 0) zuwachs[zeile.attribute] = delta;
     if (zeile.spillover > 0 && delta > 0) nebeneffekt[zeile.attribute] = rund(Math.min(delta, zeile.spillover));
   }
+  // SAISON-DECKEL (13.12.): das Training des Tages darf den Rest der Saison nicht ueberschreiten (Stempel `saisonZuwachsDeckel`).
+  const saisonRest = saisonRestFuer({ gameState: input.gameState, player: input.player, spieltagId: input.spieltagId, saisonStart: input.saisonStart });
+  zuwachs = kappeZuwachsAufRest(zuwachs, saisonRest);
   const transparenzAttribute: TransparenzAttribut[] = [];
   for (const eintrag of profil) {
     const kopf = getAttributeHeadroom({ player: input.player, attribute: eintrag.attribute, record });
@@ -356,6 +364,7 @@ export function berechneSpieltagsZuwachs(input: {
     abbau,
     abbauFaktor: rund(abbauFaktor, 3),
     deckel: deckelJeAttribut,
+    saisonRest,
     budgetFaktor: rund(budgetFaktor, 4),
     vorliebe: { art: vorliebeKind, faktor: rund(vorliebeF, 3) },
     guete,

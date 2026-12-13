@@ -2362,6 +2362,7 @@
     try{ document.removeEventListener("keydown",liveStandTaste); }catch{} // LIVE-STAND: abgeloeste Instanz hoert keine Tasten mehr
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
+    try{ kommentarStopp(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
     try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}

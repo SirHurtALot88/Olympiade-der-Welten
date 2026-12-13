@@ -14,6 +14,7 @@
 
   function reset(){
     running=false;done=false;last=0;acc=0;bahnSimAcc=0;pfeile=[];
+    kommentarZuruecksetzen(); // KOMMENTAR-ABSPIELER (70-02): Gedaechtnis und Warteschlange gehoeren zum abgelaufenen Spiel
     liveStandReset(); // LIVE-STAND: Reiter/Signaturen gehoeren zum abgelaufenen Spiel
     // A0.2: dieselbe Nullstellung wie fuer acc/last direkt davor, nur fuer die Sonden-Uhr
     // (s. sondenAktiv/jetztMs() oben). Ohne das wuerde ein zweiter window.__arena.sondenLauf()
@@ -324,6 +325,7 @@
     }
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
     running=an;
+    kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()

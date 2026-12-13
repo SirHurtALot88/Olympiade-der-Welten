@@ -29,6 +29,7 @@ import { officialDisciplineWeightLabels } from "@/lib/player-generator/official-
 import { getTransfermarktPortraitModel } from "@/lib/market/transfermarkt-lab";
 import { besteEignungMitPp } from "@/lib/market/verhandlung-eignung";
 
+import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
@@ -589,7 +590,16 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                       <button type="button" className={`kz${d === disziplin ? " an" : ""}`} onClick={() => { setDisziplin(d); setBlatt(0); }} title={`${disziplinNamen[d]}: ${spielplanLang(b, slotsGesamt)}. ${u.text}. Markt nach ${disziplinNamen[d]} ausrichten`} data-testid={`tm-disziplin-${d}`}>
                         <span className="n" style={achse ? { borderLeft: `3px solid ${ACHSEN_FARBE_HEX[achse]}` } : undefined}><i className={`bd ${u.art}`} />{disziplinNamen[d]}</span>
                         <span className="t sz">{spielplanKurz(b).replace(/^ST /, "")}</span>
-                        <span className="t sz">{slotsKurz(b)}</span>
+                        <span className="t sz" data-testid="tm-slots-zelle">
+                          {b && b.auftritte.length > 0
+                            ? b.auftritte.map((a, ai) => (
+                                <Fragment key={ai}>
+                                  {ai > 0 ? " · " : ""}
+                                  <span className={istGrosseDisziplin(a.slots) ? "gross" : undefined} data-gross={istGrosseDisziplin(a.slots) ? "1" : undefined}>{a.slots ?? "?"}</span>
+                                </Fragment>
+                              ))
+                            : "–"}
+                        </span>
                         <span className="stk" aria-label={`Stärke ${de(v)}`}>
                           <span className="bal"><i className="z" style={{ width: `${begrenze(vn - 20, 0, 70) / 0.7}%` }} /><i style={{ width: `${begrenze(v - 20, 0, 70) / 0.7}%` }} /></span>
                           <b className="t">{de(v)}</b>
@@ -606,7 +616,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               )}
               <div className="mfuss" data-testid="tm-bedarf-hinweis">
                 <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? "–"}. {fokusBedarf.text}</span>
-                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt"}</span>
+                <span className="stumm" data-testid="tm-slots-legende">{staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt · grün = 5 oder 6 Slots, Sieg bringt 3 Punkte"}</span>
               </div>
             </section>
           </div>

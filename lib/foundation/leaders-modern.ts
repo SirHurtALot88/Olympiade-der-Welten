@@ -319,7 +319,9 @@ export function baueSpieltagsMvps(m: LeadersModell): SpieltagsMvp[] {
 export type TeamZeile = {
   team: LeadersTeam;
   punkte: number;
+  /** Alle Siege; davon `s3` mit 3 Punkten (Disziplin mit 5 oder 6 Slots, `lib/resolve/drei-punkte.ts`). */
   s: number;
+  s3: number;
   u: number;
   n: number;
   verhaeltnis: number;
@@ -336,18 +338,20 @@ export function baueTeamZeilen(m: LeadersModell, zeit: LeadersZeit, spielerZeile
     const pp = meine.reduce((s, z) => s + z.pp, 0);
     const e = meine.reduce((s, z) => s + z.einsaetze, 0);
     const best = [...meine].sort((a, b) => b.pp - a.pp || a.spieler.name.localeCompare(b.spieler.name, "de"))[0] ?? null;
-    let punkte = 0, s = 0, u = 0, n = 0, vh = 0;
+    let punkte = 0, s = 0, s3 = 0, u = 0, n = 0, vh = 0;
     const pa: [number, number, number, number] = [0, 0, 0, 0];
     for (const x of m.einsaetze) {
       if (x.teamId !== team.teamId || (zeit > 0 && x.spieltag !== zeit)) continue;
       punkte += x.punkte;
-      if (x.punkte >= 2) s += 1;
-      else if (x.punkte === 1) u += 1;
+      if (x.punkte >= 2) {
+        s += 1;
+        if (x.punkte >= 3) s3 += 1;
+      } else if (x.punkte === 1) u += 1;
       else n += 1;
       vh += x.verhaeltnis;
       pa[achseVon.get(x.disziplinId) ?? 3] += x.punkte;
     }
-    return { team, punkte, s, u, n, verhaeltnis: rund(vh, 1), pp, ppJeEinsatz: e ? pp / e : 0, best: best ? { spieler: best.spieler, pp: best.pp } : null, pa };
+    return { team, punkte, s, s3, u, n, verhaeltnis: rund(vh, 1), pp, ppJeEinsatz: e ? pp / e : 0, best: best ? { spieler: best.spieler, pp: best.pp } : null, pa };
   });
 }
 

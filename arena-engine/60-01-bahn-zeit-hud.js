@@ -930,7 +930,7 @@
       // Startnummer —, mit einer Mindestverweildauer von 4 echten Sekunden, damit sie nicht
       // zwischen Kandidaten flackert. Nur im Auto-Modus und erst mit einem Hot Seat; ohne
       // Kandidaten bleibt die alte Automatik (naechster nach Startnummer, s. stepSpurt).
-      if(hs&&bahnFokusAuto&&!done&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
+      if(hs&&bahnFokusAuto&&!done&&!zfKontaktHalt()&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
         let kand=null;
         for(const u of LAEUFER){
           if(u.fertig!=null||!u.vizAmpel||(u.startT||0)>rennT)continue;

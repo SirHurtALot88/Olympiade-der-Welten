@@ -113,6 +113,8 @@ das sollte sich dafür mehr auf moral und stimmung im team auswirken wenn man ei
 - **Netto und „Eignung bis Saisonende“ rechnen wie die Buchung**: Training + Leistung (Erwartung) − Abbau je Spieltag mit Ziel-Disziplin
   (`lib/training/saison-entwicklung-prognose.ts`), nicht mehr nach Klassenprofil und nicht mehr ohne Abbau.
 
+- **Saison-Deckel 30 (Chris, 13.12.): „kein spieler verbesssert sich >30 in einer season!“** Netto seit Saisonbeginn (Summe der zwölf Attribute und je Attribut) höchstens 30, in Buchung, Prognose, Heatmap gleich (`lib/training/saison-zuwachs-deckel.ts`); Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`; Spalte „Netto Saison“ der Trainingsseite = bisher + Prognose; Doku `docs/design/entwicklung-balance-22-11.md` Abschnitt 11.
+
 ## Ausrüstung Phase 2 (Chris, 06.12.: „Empfehlungen ok, bau das“)
 
 Ausrüsten wirkt als flacher Eignungs-Aufschlag (`ausruestungWirkung`, `lib/ausruestung/ausruestung-wirkung.ts`, im Formkanal der Arena-Aufstellung): zwei Plätze je Spieler, ein Teil je Familie, Deckel +8, Regler 1,0 im Stempel `seasonState.ausruestungRegel`, kein Verschleiß, keine Bindung, Sperre ab Abgabe der Einsatzliste (auch zwischen D1 und D2), Captain verdoppelt nichts, verletzt halb; Vorgabe `OLY_AUSRUESTUNG` leer = `attribute` (seit Schritt 2 mit den Seiten, 06.12.; davor `besitz`), Rückweg `OLY_AUSRUESTUNG=besitz|aus|aus-sofort`; „abgegeben“ heißt Status `locked` (blosses Speichern sperrt nicht), die Belegung bei der Buchung steht als Schnappschuss im Spielstand. Alle acht Entscheidungen und die Schritt-1-API: `docs/design/ausruestung-phase2-mockup-06-12.md`.
@@ -139,3 +141,12 @@ Stempel `seasonState.kapitaensProfil = { seasonId, regel: "profil" | "alt" }` (`
 `alt`. Rückweg `OLY_KAPITAENS_PROFIL=alt` (neue Saisons), Notbremse `=alt-sofort`, nur Server. Abnahme: rho/Pp unberührt (gemessen ohne
 Form), Fingerabdruck gleich Soll; Einfluss-Messung `scripts/miss-kapitaens-form.mjs --node`. Bau und Messwerte:
 `docs/design/kapitaen-bau-07-12.md`.
+
+## Drei Punkte für den Sieg in großen Disziplinen (Chris, 13.12.)
+
+Wörtlich: „spieltage mit 5 oder 6 spielern [können] dann 3 punkte bringen … das könnte dann auch markiert werden, also 5+6 dann zb in grün hervorheben, dass man direkt sieht, was die diszis sind die ordentlich punkte bringen – das bringt noch mal bisschen pepp rein. Im saisonstand müsste dann ausgewiesen werden anzahl 3p-2p-unentschieden-niederlagen, bzw. in der ganzen app wo wir das zeigen.“
+- **Regel:** Ein Sieg (im Vierer-Pod Platz 1) in einer Disziplin mit **5 oder 6 Slots** bringt **3 statt 2 Punkte**. Remis bleibt 1, Niederlage 0, Disziplinen mit 2 bis 4 Slots bleiben bei 2. Slots = `legacyScorePlayerCount` der Engine = Spalte „Slots“ der Kaderstärke (je Auftritt, nicht je Disziplin).
+- **Eine Zahl, eine Funktion:** `siegPunkteFuer(gameState, matchdayId, slots)` in `lib/resolve/drei-punkte.ts`. Die Engine bucht damit (`teamPunkteMitDreiPunkte` am `teamPoints` in `legacy-matchday-resolve-engine.ts`), Anzeige (Arena-Vorstellung, Live-HUD, Spielplan, Kaderstärke) und der Höchstwert je Spieltag im Titelrennen (`maxPointsPerMatchdayFor`, 6 statt 4) lesen dieselbe Funktion.
+- **Stempel** `seasonState.dreiPunkte` (nur Battle-Modus). Neues Spiel ab Saison 1, **laufender Spielstand ab dem nächsten Saisonwechsel** (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihre Punkte. Rückweg `OLY_DREI_PUNKTE=alt` (nur Server, wirkt ab dem nächsten gewerteten Spieltag).
+- **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall grün markiert (Kaderstärke „Slots“, Spielplan-Marken und Kopf, Arena-Vorstellung).
+- **Messung:** `scripts/miss-drei-punkte-saison.ts` (32 KI-Teams, eine Saison, gleicher Draft-Stand, nur der Stempel unterscheidet alt und neu). Ergebnis im PR.

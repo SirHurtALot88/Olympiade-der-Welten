@@ -52727,7 +52727,7 @@
       // Startnummer —, mit einer Mindestverweildauer von 4 echten Sekunden, damit sie nicht
       // zwischen Kandidaten flackert. Nur im Auto-Modus und erst mit einem Hot Seat; ohne
       // Kandidaten bleibt die alte Automatik (naechster nach Startnummer, s. stepSpurt).
-      if(hs&&bahnFokusAuto&&!done&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
+      if(hs&&bahnFokusAuto&&!done&&!zfKontaktHalt()&&(rennT-ttRegieSeit)*zeitFaktor()>=TT_REGIE_MIN_SEK){
         let kand=null;
         for(const u of LAEUFER){
           if(u.fertig!=null||!u.vizAmpel||(u.startT||0)>rennT)continue;
@@ -54142,6 +54142,7 @@
   const bkLoop={publikum:null};
   function bkLoopLautstaerkeAnwenden(){
     if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16);
+    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
   }
   function bkLoopStart(){
     if(!bkLoop.publikum){
@@ -57481,9 +57482,10 @@
   }
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
-    const wid=zfIsoWeltId(), thema=ZF_ISO_WELTEN[wid], schl=wid+JSON.stringify(zonen);
+    const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen);
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
-    if(thema.gemalt){ const wg=zfHWelt(wid,thema,schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
+    if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
+    const thema=thema0;
     // Weg: Ecken abgerundet, vorn 6 m Anlauf (Startrampe), hinten 6 m Auslauf (Zielraum), alle 0,5 m ein Stuetzpunkt
     let p=zfIsoChaikin(ZF_ISO_PUNKTE.map(a=>a.slice()),2);
     const richt=(a,b)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1; return [dx/l,dy/l]; };
@@ -57622,6 +57624,23 @@
       aus.push({id:u.id,st,gx:f.gx,gy:f.gy,dd,abstand:nb[1],hAbw:f.h-w.rh[k],schlucht:gk>0.5,pos:u.pos});
     }
     return {gemalt:true,laeufer:aus};
+  }
+  // Pruefsonde der erzeugten Strecke (13.12.): je Zone Gesamtkruemmung und Geradheit, kleinster Abstand zu fernen Wegteilen, kleinster Randabstand, Bruecke.
+  function zfIsoStreckeProbe(){
+    const w=zfIsoWelt(); if(!w.gemalt)return {gemalt:false};
+    const n=w.n, DS=w.SCHRITT, EXT=w.EXT, L=w.L, G=w.thema.gemalt, S=G.schlucht, schritt=Math.round(1/DS);
+    const kAt=(f)=>Math.max(0,Math.min(n-1,Math.round((EXT+f*L)/DS)));
+    const dw=(a,b)=>{ let d=b-a; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return d; };
+    const kopf=(k)=>{ const a=Math.max(0,k-4), b=Math.min(n-1,k+4); return Math.atan2(w.ry[b]-w.ry[a],w.rx[b]-w.rx[a]); };
+    const zonen=(BA().gelaende||[]).map(z=>{ const k0=kAt(z.von), k1=kAt(z.bis); let sum=0, netto=0, h0=kopf(k0); for(let k=k0+schritt;k<=k1;k+=schritt){ const h=kopf(k); sum+=Math.abs(dw(h0,h)); netto+=dw(h0,h); h0=h; }
+      return {art:z.art,von:z.von,bis:z.bis,gradBetrag:Math.round(sum*180/Math.PI),gradNetto:Math.round(netto*180/Math.PI)}; });
+    let nah=1e9, rand=1e9;
+    for(let a=0;a<n;a+=schritt){ rand=Math.min(rand,w.rx[a],w.ry[a],w.WB-w.rx[a],w.HB-w.ry[a]);
+      for(let b=a+schritt*24;b<n;b+=schritt){ const d=Math.hypot(w.rx[a]-w.rx[b],w.ry[a]-w.ry[b]); if(d<nah)nah=d; } }
+    const fb=(w.brueckeS-EXT)/L, zb=(BA().gelaende||[]).find(z=>fb>=z.von&&fb<=z.bis);
+    let schluchtImWeg=0; for(let k=0;k<n;k+=schritt){ if(Math.abs(k*DS-w.brueckeS)>6&&zfHSamp(w.D,w.D.gk,w.rx[k],w.ry[k])>0.05)schluchtImWeg++; }
+    return {gemalt:true,erzeugt:G.erzeugt||null,laenge:+(w.len).toFixed(1),zonen,nahMin:+nah.toFixed(2),randMin:+rand.toFixed(2),
+      bruecke:{bruchteil:+fb.toFixed(3),zone:zb?zb.art:null,mitte:[+S.x.toFixed(1),+S.y.toFixed(1)]},schluchtImWeg,vulkan:G.vulkan,sv:G.sv||0,start:[+w.rx[0].toFixed(1),+w.ry[0].toFixed(1)],ziel:[+w.rx[n-1].toFixed(1),+w.ry[n-1].toFixed(1)]};
   }
   // laeuferXY-Zweig: Bildposition, y so, dass die Fuesse bei y+16 stehen (wie zfSeitenXY)
   function zfIsoXY(u,platz){
@@ -57852,6 +57871,7 @@
     let zx, zy;
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
     const total=rennT<2.5||(!aktiv.length&&!wartend);
+    const halt=zfKontaktHalt();
     if(total&&!k.frei){
       const w=zfIsoWelt(), m=zfIsoZiel(w.WB/2,w.HB/2,1);
       zx=m[0]; zy=m[1];
@@ -57860,6 +57880,18 @@
       k.id=fok?fok.id:null; k.ansage="";
     }else if(k.frei){
       zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
+    }else if(halt){
+      // REGIE-HALT (nur Anzeige, 64-06 zfKontaktHalt): Tackle bzw. Lava-Sturz. Sofort schneiden (keine Schnittsperre, keine Vorankuendigung), nah, Angreifer und Opfer
+      // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
+      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
+      zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
+      const titel=halt.art==="sturz"?"Lava-Sturz":"Tackle";
+      if(k.einstellung!==titel||k.id!==halt.b.id){
+        k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
+        if(Math.hypot(zx-k.x,zy-k.y)>3){ k.x=zx; k.y=zy; }
+        k.einstellung=titel; k.stufe="nah"; k.stufeSeit=rennT;
+      }
+      k.grund=halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":": raus aus der Spur");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -57877,7 +57909,7 @@
           if(rennT>=k.cutBis){ k.id=k.cutId; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }
           else k.ansage="in "+Math.max(0,k.cutBis-rennT).toFixed(1).replace(".",",")+" s: "+grund;
         }
-      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
+      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung==="Lava-Sturz")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
       const ak=LAEUFER.find(o=>o.id===k.id)||fok, z2=zfIsoLaeuferZiel(ak);
       // ein Stueck vor dem Laeufer, damit der Weg voraus im Bild liegt
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
@@ -57899,7 +57931,7 @@
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
     // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
-    if(!k.frei&&fok){
+    if(!k.frei&&fok&&!halt){
       const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
       const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
       if(sy>H*0.64)k.y+=(sy-H*0.64)/T;
@@ -57996,13 +58028,19 @@
   // ueber der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
   function zfIsoRegieFeld(){
     const k=zfIsoK, kh=zfIsoKarteHit;
-    const zeilen=[[k.einstellung.toUpperCase()+" · "+k.stufe,"#f2d75a","800 10px "]];
-    if(k.ansage)zeilen.push([k.ansage,"#ff8a7a","800 9.5px "]); else zeilen.push([k.grund||"","#e8ecf4","600 9.5px "]);
     ctx.save(); ctx.textAlign="left";
-    const w=212, h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
+    // Breite nach dem Text (bis ein Drittel des Bildes), lange Saetze brechen um statt mit "..." abgeschnitten zu werden (13.12.)
+    const kopf=k.einstellung.toUpperCase()+" · "+k.stufe, text=k.ansage||k.grund||"";
+    ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
+    ctx.font="600 9.5px "+ZF_SCHRIFT;
+    const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
+    const textZl=umbruch(text,wMax-14).slice(0,3);
+    const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
+    const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
+    const h=zeilen.length*13+9, x=14, y=(kh?kh.y:H-170)-h-5;
     ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
     ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
-    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; let t=z[0]; while(t.length>6&&ctx.measureText(t).width>w-14)t=t.slice(0,-2); if(t!==z[0])t+="…"; ctx.fillText(t,x+8,y+15+q*13); });
+    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
     ctx.restore();
   }
   function zfIsoKopf(){
@@ -58051,6 +58089,7 @@
   function zfIsoReset(){
     Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false});
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null;
+    zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
     zfHVorladen();
   }
 
@@ -58122,6 +58161,99 @@
     return !!w.atlas;
   }
 
+  // ---- STRECKE AUS DEM SEED (13.12., Chris: Strecken und Arenen sollen je Spiel voellig verschieden aussehen) ---------------------------------
+  // NUR DARSTELLUNG, wie alles hier: kein rr(), kein Math.random(), nichts im Node-Motor, kein Feld an Laeufer-/Spielerobjekten. Der Seed ist ein Text
+  // aus Disziplin, gebuchter Saat und Paarung (wie die Kulissen-Wahl, aber mit eigenem Zusatz, damit beides unabhaengig streut); dieselbe Begegnung zeigt
+  // immer dieselbe Strecke. BILD = WERTUNG: der Generator liest dieselbe Zonenliste (BA().gelaende) wie die Rechnung und legt sie so, dass eine "kurve"-Zone
+  // im Bild eine echte Kurve ist (55 bis 160 Grad), "steigung"/"abfahrt" fast gerade laufen; die Hoehe je Bogenlaenge kommt weiter aus zfHoehe(). Reihenfolge,
+  // Art und Anteil der Zonen bleiben also, nur Weg, Schlucht (quer zum Weg, auf einer geraden Stelle), Lavasee, Gelaendehuegel, Vulkan, Requisiten, Wegbreite
+  // wechseln. Der Weg wird als Winkelplan (Gesamtwinkel je Zonenabschnitt, sin-Profil) ausgelegt und per Zufallssuche so lange verbessert, bis er in die Welt
+  // passt (Rand 5,5 Kacheln, Abstand zu fernen Wegteilen >= 12,5 m); findet sich nichts, bleibt die feste Strecke (ZF_ISO_WELTEN.hoellenschlund unveraendert).
+  // QA: window.__arena.zfStrecke("fest") = alte feste Strecke, zfStrecke("<Text>") = Seed erzwingen, zfStrecke(null) = Wahl aus dem Spiel.
+  let zfIsoStreckeQa=null, zfIsoStreckeSchl=null;
+  function zfIsoStreckeSchluessel(){
+    if(zfIsoStreckeQa!=null)return zfIsoStreckeQa==="fest"?"fest":"qa|"+zfIsoStreckeQa;
+    if(zfIsoStreckeSchl==null)zfIsoStreckeSetzen();
+    return zfIsoStreckeSchl;
+  }
+  // beim Rennstart (zfIsoReset) und bei Bedarf: Seed-Text aus dem Spiel
+  function zfIsoStreckeSetzen(){
+    const meta=(echterKader&&echterKader.meta)||{}, saat=gebuchteSaatFuerAktuelleDisziplin();
+    zfIsoStreckeSchl=["strecke",disc,saat==null?"":String(saat),meta.heimTeamId||"",meta.gastTeamId||"",meta.spieltag??""].join("|");
+  }
+  function zfHStreckeBauen(hash,zonen,WB,HB,EXT,S){
+    const R=zfHMul(hash), PI=Math.PI, GR=PI/180, zl=zonen.slice().sort((a,b)=>a.von-b.von), ab=[]; let p0=0;
+    for(const z of zl){ if(z.von>p0)ab.push({von:p0,bis:z.von,art:"gerade"}); ab.push({von:z.von,bis:z.bis,art:z.art}); p0=z.bis; }
+    if(p0<1)ab.push({von:p0,bis:1,art:"gerade"});
+    const grenze=(a)=>a.art==="kurve"?[55*GR,160*GR]:a.art==="gerade"?[0,Math.min(32,(a.bis-a.von)*140*2.2)*GR]:[0,10*GR];   // Betrag des Gesamtwinkels je Abschnitt (Luecken zwischen den Zonen: hoechstens 2,2 Grad je Meter, kein Knick)
+    const M=5.5, MIN=12.5, DS=2;
+    const abtasten=(P)=>{
+      const L=P.laenge-2*EXT, N=Math.round(P.laenge/DS), xs=new Float64Array(N+1), ys=new Float64Array(N+1); let th=0, x=0, y=0;
+      for(let k=1;k<=N;k++){
+        const f=((k-0.5)*DS-EXT)/L; let dth=0;
+        if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*(PI/2*Math.sin(PI*(f-a.von)/(a.bis-a.von)))/((a.bis-a.von)*L)*DS; break; } }
+        th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
+      }
+      return {xs,ys,N};
+    };
+    const kosten=(P)=>{
+      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9, bw=0;
+      for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
+      for(let r=0;r<24;r++){ const t=r*PI/12, co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+        for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
+        const o=Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); if(o<best){ best=o; bw=t; } }
+      return {c:c+best*2,rot:bw,xs,ys,N};
+    };
+    for(let versuch=0;versuch<12;versuch++){
+      const P={laenge:140+R()*36, w:ab.map(a=>{ const g=grenze(a); return (R()<0.5?-1:1)*(g[0]+R()*(g[1]-g[0])); })};
+      let K=kosten(P);
+      for(let it=0;it<2500&&K.c>0;it++){
+        const Q={laenge:P.laenge, w:P.w.slice()}, i=Math.floor(R()*(ab.length+1));
+        if(i===ab.length)Q.laenge=Math.max(138,Math.min(176,P.laenge+(R()-0.5)*14));
+        else { const g=grenze(ab[i]), v=P.w[i]+(R()-0.5)*0.9, vv=R()<0.06?-v:v, b=Math.max(g[0],Math.min(g[1],Math.abs(vv))); Q.w[i]=(vv<0?-1:1)*b; }
+        const K2=kosten(Q); if(K2.c<=K.c){ P.laenge=Q.laenge; P.w=Q.w; K=K2; }
+      }
+      if(K.c>0)continue;
+      // in die Welt legen: beste Drehung, zufaellig gespiegelt und um 180 Grad gedreht, zufaellig verschoben
+      const co=Math.cos(K.rot), si=Math.sin(K.rot), spieg=R()<0.5?-1:1, N=K.N, xs=new Float64Array(N+1), ys=new Float64Array(N+1), dreh=R()<0.5?0:PI, c2=Math.cos(dreh), s2=Math.sin(dreh);
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let k=0;k<=N;k++){ const u=K.xs[k]*co-K.ys[k]*si, v=(K.xs[k]*si+K.ys[k]*co)*spieg, u2=u*c2-v*s2, v2=u*s2+v*c2; xs[k]=u2; ys[k]=v2; x0=Math.min(x0,u2); x1=Math.max(x1,u2); y0=Math.min(y0,v2); y1=Math.max(y1,v2); }
+      const ox=M+R()*Math.max(0,WB-2*M-(x1-x0))-x0, oy=M+R()*Math.max(0,HB-2*M-(y1-y0))-y0;
+      for(let k=0;k<=N;k++){ xs[k]+=ox; ys[k]+=oy; }
+      // Schlucht: auf einem geraden Stueck (nicht in einer Kurvenzone), Linse quer zum Weg, fern von allen anderen Wegteilen und ganz in der Welt
+      const L=P.laenge-2*EXT, kand=[];
+      for(let k=4;k<N-4;k++){
+        const f=(k*DS-EXT)/L; if(f<0.06||f>0.94)continue;
+        let inK=false; for(const z of zl)if(z.art==="kurve"&&f>z.von-0.03&&f<z.bis+0.03)inK=true; if(inK)continue;
+        const a=Math.atan2(ys[k+4]-ys[k],xs[k+4]-xs[k]), b=Math.atan2(ys[k]-ys[k-4],xs[k]-xs[k-4]); let d=Math.abs(a-b); d=Math.min(d,2*PI-d); if(d>0.1)continue;
+        const tx=Math.cos(a), ty=Math.sin(a), nx=-ty, ny=tx, cx=xs[k], cy=ys[k]; let gut=true;
+        for(let j=0;j<=N;j++){ if(Math.abs(j-k)*DS<=11)continue; const px=xs[j]-cx, py=ys[j]-cy, an=px*nx+py*ny, at=px*tx+py*ty, u=Math.abs(an)/S.halb;
+          const dd=u>=1?Math.hypot(at,Math.abs(an)-S.halb):Math.abs(at)-S.br*Math.sqrt(1-u*u); if(dd<4.6){ gut=false; break; } }
+        if(!gut)continue;
+        for(const e of [[cx+nx*S.halb,cy+ny*S.halb],[cx-nx*S.halb,cy-ny*S.halb]])if(e[0]<4||e[1]<4||e[0]>WB-4||e[1]>HB-4)gut=false;
+        if(gut)kand.push({x:cx,y:cy,nx,ny});
+      }
+      if(!kand.length)continue;
+      const gw=kand[Math.floor(R()*kand.length)], punkte=[]; for(let k=0;k<=N;k++)punkte.push([xs[k],ys[k]]);
+      return {punkte,schlucht:{x:gw.x,y:gw.y,nx:gw.nx,ny:gw.ny},laenge:P.laenge,versuche:versuch+1};
+    }
+    return null;
+  }
+  // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  function zfHThemaFuerSeed(thema,schluessel){
+    if(schluessel==="fest")return thema;
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, str=zfHStreckeBauen(h,BA().gelaende||[],G.WB,G.HB,6,G.schlucht);
+    if(!str)return thema;
+    const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff);
+    // Vulkan am hinteren Rand (y = 1): die der Strecke fernste von acht Stellen
+    let vx=G.vulkan[0], bd=-1;
+    for(let q=0;q<8;q++){ const x=12+R()*40; let m=1e9; for(const p of str.punkte){ const d=Math.hypot(p[0]-x,p[1]-1); if(d<m)m=d; } if(m>bd){ bd=m; vx=Math.round(x); } }
+    // Requisiten: Dichte und Mischung wechseln (Gewichte 0,5 bis 1,5 mal), Zuschauer-Abschnitte leicht verschoben
+    const typen=thema.deko.typen.map(([nm,wt])=>[nm,wt*(0.5+R())]), zu=thema.deko.zuschauer.map(([a,b])=>{ const d=(R()-0.5)*0.04; return [Math.max(0.02,a+d),Math.min(0.97,b+d)]; });
+    const g2=Object.assign({},G,{punkte:str.punkte,schlucht:Object.assign({},G.schlucht,str.schlucht),vulkan:[vx,1],sv,breitePh:[R()*6.283,R()*6.283],erzeugt:{schluessel,laenge:str.laenge,versuche:str.versuche}});
+    return Object.assign({},thema,{gemalt:g2,deko:Object.assign({},thema.deko,{saat:77+sv,dicht:thema.deko.dicht*(0.8+R()*0.5),typen,zuschauer:zu})});
+  }
+
   // ---- Die Welt als Daten: Weg (Catmull-Rom), Gelaende (Dreiecksnetz-Hoehen), Props ---------------------------------------------------
   function zfHCatmull(P){
     const n=P.length, out=[], g=(i)=>i<0?[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]]:i>=n?[2*P[n-1][0]-P[n-2][0],2*P[n-1][1]-P[n-2][1]]:P[i];
@@ -58136,15 +58268,18 @@
     out.push(P[n-1].slice()); return out;
   }
   // halbe Strassenbreite je Bogenlaenge (wechselt leicht)
-  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11)+0.12*Math.sin(s*0.27+1.3);
+  let zfHBreitePh=[0,0];                      // Phasen der Wegbreite (je Strecke aus dem Seed, zfHWelt setzt sie); [0,0] = die feste Strecke
+  const zfHHalbBreite=(s)=>3.45+0.25*Math.sin(s*0.11+zfHBreitePh[0])+0.12*Math.sin(s*0.27+1.3+zfHBreitePh[1]);
   function zfHGelaende(w,G){
     const WB=G.WB, HB=G.HB, DR=4, DS=w.SCHRITT, n=w.n, S=G.schlucht, LV=G.lava;
     const gw=WB*DR+1, gh=HB*DR+1, N=gw*gh;
     const fh=new Float32Array(N), dd=new Float32Array(N), sS=new Float32Array(N), lk=new Float32Array(N), gk=new Float32Array(N);
     const tx=new Float32Array(n), ty=new Float32Array(n);
     for(let i=0;i<n;i++){ const a=Math.max(0,i-2), b=Math.min(n-1,i+2), dx=w.rx[b]-w.rx[a], dy=w.ry[b]-w.ry[a], l=Math.hypot(dx,dy)||1; tx[i]=dx/l; ty[i]=dy/l; }
-    const gorgeBreite=(y)=>{ const u=(y-S.y)/S.halb; return u*u>=1?0:S.br*Math.sqrt(1-u*u); };
-    const baseD=(x,y)=>-16+(zfHRausch(x,y,10,21)-0.5)*46+(zfHRausch(x,y,4.5,22)-0.5)*16;
+    // Schlucht als Linse: Laengsachse (nx,ny) -- die feste Strecke hat (0,1), eine erzeugte steht quer zum Weg an der Bruecke
+    const SNX=S.nx==null?0:S.nx, SNY=S.ny==null?1:S.ny, SV=G.sv||0;
+    const gorgeBreite=(an)=>{ const u=an/S.halb; return u*u>=1?0:S.br*Math.sqrt(1-u*u); };
+    const baseD=(x,y)=>-16+(zfHRausch(x,y,10,21+SV)-0.5)*46+(zfHRausch(x,y,4.5,22+SV)-0.5)*16;
     const D={gw,gh,fh,dd,sS,lk,gk,DR,PS:w.rhPx,DS,n,tx,ty};
     for(let gj=0;gj<gh;gj++)for(let gi=0;gi<gw;gi++){
       const x=gi/DR, y=gj/DR, id=gj*gw+gi;
@@ -58153,10 +58288,10 @@
       const t=zfHK((x-w.rx[bi])*tx[bi]+(y-w.ry[bi])*ty[bi],-DS,DS), s=bi*DS+t, dist=Math.sqrt(bd);
       const f=zfHK(s,0,(n-1)*DS)/DS, i0=Math.min(n-2,Math.floor(f)), hr=zfHL(w.rhPx[i0],w.rhPx[i0+1],f-i0), dr=dist-zfHHalbBreite(s);
       let h=zfHL(hr,baseD(x,y),zfHGl(0.5,3.9,dr));
-      const nl=zfHRausch(x,y,7.5,31)*0.65+zfHRausch(x,y,3.2,32)*0.35;
+      const nl=zfHRausch(x,y,7.5,31+SV)*0.65+zfHRausch(x,y,3.2,32+SV)*0.35;
       const l=zfHGl(0.60,0.78,nl)*zfHGl(3.4,5.6,dr)*zfHGl(5,9,Math.min(x,y,WB-x,HB-y));          // Lavasee
       h=zfHL(h,LV.niveau,l);
-      const gwid=gorgeBreite(y), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(x-S.x)):0;                    // Schlucht
+      const px=x-S.x, py=y-S.y, gwid=gorgeBreite(px*SNX+py*SNY), g=gwid>0?zfHGl(0,0.9,gwid-Math.abs(px*SNY-py*SNX)):0;   // Schlucht (quer zur Achse: Abstand zur Mittellinie)
       h=zfHL(h,S.boden,g);
       fh[id]=h; dd[id]=dr; sS[id]=s; lk[id]=l; gk[id]=g;
     }
@@ -58168,6 +58303,7 @@
   }
   function zfHWelt(wid,thema,schl){
     const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25;
+    zfHBreitePh=G.breitePh||[0,0];
     const pts=zfHCatmull(G.punkte), cum=[0];
     for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
     const len=cum[cum.length-1], n=Math.floor(len/DS+1e-6)+1, L=len-2*EXT;
@@ -58217,7 +58353,7 @@
         const p=posS(s,sg*(4.9+R()*2.6)), cx=Math.floor(p.gx), cy=Math.floor(p.gy);
         let r=R()*tot, id=dekoTypen[0][0]; for(const [nm,wt] of dekoTypen){ r-=wt; if(r<=0){ id=nm; break; } }
         if(cx<1||cy<1||cx>=WB-1||cy>=HB-1)continue;
-        const ct=cellTyp[cy*WB+cx]; if(ct===4||(Math.abs(p.gx-S.x)<4.5&&Math.abs(p.gy-S.y)<12))continue; if(ct!==2&&ct!==3)continue;
+        const ct=cellTyp[cy*WB+cx]; if(ct===4||(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<4.5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<12))continue; if(ct!==2&&ct!==3)continue;
         prop("t_"+id,p.gx,p.gy,hAt(p.gx,p.gy),1);
       }
     }
@@ -58231,12 +58367,12 @@
 
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
-    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2;
+    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
     const scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
     // --- Boden (gemalt, gespiegelt gekachelt) ---
     const TW=WB*PPT, TH=HB*PPT, GT=zfHLeinwand(TW,TH,true), g0=GT.getContext("2d"); g0.imageSmoothingEnabled=false;
-    const base=zfHBild("boden"), R=zfHMul(88);
+    const base=zfHBild("boden"), R=zfHMul(88+SV);
     if(base){ for(let by=0;by<TH;by+=512)for(let bx=0;bx<TW;bx+=512){ g0.save(); const fx=R()<0.5, fy=R()<0.5; g0.translate(bx+(fx?512:0),by+(fy?512:0)); g0.scale(fx?-1:1,fy?-1:1); g0.drawImage(base,0,0); g0.restore(); } }
     else { g0.fillStyle="#1d1a1c"; g0.fillRect(0,0,TW,TH); }
     const gd=g0.getImageData(0,0,TW,TH), P=gd.data;
@@ -58247,10 +58383,10 @@
     for(let ty=0;ty<TH;ty++)for(let tx=0;tx<TW;tx++){
       const x=(tx+0.5)/PPT, y=(ty+0.5)/PPT, o=(ty*TW+tx)*4, l=zfHSamp(D,D.lk,x,y), gk=zfHSamp(D,D.gk,x,y), dr=zfHSamp(D,D.dd,x,y);
       let r=P[o], gg=P[o+1], b=P[o+2];
-      const mv=0.82+0.34*zfHRausch(tx,ty,70,51)+0.1*(zfHRausch(tx,ty,19,52)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
+      const mv=0.82+0.34*zfHRausch(tx,ty,70,51+SV)+0.1*(zfHRausch(tx,ty,19,52+SV)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
       if(dr<1.6){ const f=0.48+0.52*zfHGl(0,1.6,dr); r*=f; gg*=f; b*=f; }                                        // Russ neben der Strasse
       const ed=Math.min(x,y,WB-x,HB-y); if(ed<4){ const f=0.5+0.5*zfHGl(0,4,ed); r*=f; gg*=f; b*=f; }           // Weltrand dunkel
-      const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9)-0.5)*0.2;
+      const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9+SV)-0.5)*0.2;
       if(lv>0.14){
         const k=(mir(Math.floor(ty*0.9+gk*40),LH)*LW+mir(Math.floor(tx*0.9),LW))*4;
         if(lv>Math.max(thr,0.3)){ r=LVd[k]; gg=LVd[k+1]; b=LVd[k+2]; if(gk>0.1){ r*=0.78; gg*=0.62; b*=0.6; } }
@@ -58278,7 +58414,12 @@
       const a=(X1*dv2-X2*dv1)/det, cc=(X2*du1-X1*du2)/det, b=(Y1*dv2-Y2*dv1)/det, d=(Y2*du1-Y1*du2)/det, e=Pp[0][0]-a*T[0][0]-cc*T[0][1], f=Pp[0][1]-b*T[0][0]-d*T[0][1];
       const cu=(T[0][0]+T[1][0]+T[2][0])/3, cv2=(T[0][1]+T[1][1]+T[2][1])/3;
       g.setTransform(a,b,cc,d,e,f); g.fillStyle=pat; g.beginPath();
-      for(let k=0;k<3;k++){ const du=T[k][0]-cu, dv=T[k][1]-cv2, l=Math.hypot(du,dv)||1, x=T[k][0]+du/l*exp, y=T[k][1]+dv/l*exp; k?g.lineTo(x,y):g.moveTo(x,y); }
+      for(let k=0;k<3;k++){
+        const du=T[k][0]-cu, dv=T[k][1]-cv2, l=Math.hypot(du,dv)||1; let x=T[k][0]+du/l*exp, y=T[k][1]+dv/l*exp;
+        // Kantenparallel gesehene Dreiecke (z. B. Schluchtwand quer zur Blickrichtung): die Textur-Erweiterung wuerde sich auf dem Bild zu einem langen Strich dehnen; dann ohne Erweiterung
+        if(Math.hypot(a*x+cc*y+e-Pp[k][0],b*x+d*y+f-Pp[k][1])>6){ x=T[k][0]; y=T[k][1]; }
+        k?g.lineTo(x,y):g.moveTo(x,y);
+      }
       g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true; };
     const schattenAlpha=(V3)=>{
       const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
@@ -58330,7 +58471,7 @@
     schattenAnwenden(rg,SHR);
     const RD=rg.getImageData(0,0,AW,AH), MD=mg.getImageData(0,0,AW,AH), rp=RD.data, mp=MD.data;      // Rand mit Rauschen ausfressen
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4; if(rp[o+3]===0)continue;
-      const e=mp[o]/255, nh=zfHRausch(x,y,3,61)*0.5+zfHRausch(x,y,8,62)*0.5, nl=zfHRausch(x,y,38,63), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
+      const e=mp[o]/255, nh=zfHRausch(x,y,3,61+SV)*0.5+zfHRausch(x,y,8,62+SV)*0.5, nl=zfHRausch(x,y,38,63+SV), thr=1.04-0.09*nh-0.17*zfHGl(0.55,0.78,nl);
       if(e>thr)rp[o+3]=0; else if(e>thr-0.05){ rp[o]*=0.62; rp[o+1]*=0.58; rp[o+2]*=0.55; } }
     rg.putImageData(RD,0,0);
     g.setTransform(1,0,0,1,0,0);
@@ -58343,7 +58484,7 @@
       g.strokeStyle="#8a7767"; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_); g.lineTo(p1[0],p1[1]-Hh_); g.stroke();
       g.strokeStyle="rgba(10,4,4,.9)"; g.lineWidth=1; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.stroke(); } }
     // Geroell am Rand
-    const RR=zfHMul(404), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
+    const RR=zfHMul(404+SV), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
     for(let i=0;i<2400;i++){
       const s=RR()*w.len, sgn=RR()<0.5?-1:1, off=zfHHalbBreite(s)+0.12+Math.pow(RR(),2.2)*2.4, p=w.stelle(s,sgn*off);
       if(p.gx<1||p.gy<1||p.gx>WB-1||p.gy>HB-1)continue; if(zfHSamp(D,D.gk,p.gx,p.gy)>0.05||zfHSamp(D,D.lk,p.gx,p.gy)>0.05)continue;
@@ -58356,8 +58497,8 @@
     const da=ga.createImageData(AW,AH), db=gb.createImageData(AW,AH);
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4, r=ap[o], gr=ap[o+1], b=ap[o+2];
       if(ap[o+3]<200||r<175||r-b<110||gr<38||gr>205||b>110)continue;
-      if(zfHRausch(x,y,46,71)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
-      if(zfHRausch(x,y,46,72)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
+      if(zfHRausch(x,y,46,71+SV)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
+      if(zfHRausch(x,y,46,72+SV)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
     ga.putImageData(da,0,0); gb.putImageData(db,0,0);
     return {atl,GA,GB};
   }
@@ -67573,6 +67714,8 @@
       // — hier NUR gelesen, um den Uebergang zu erkennen.
       if(u.fertig!=null && !u.vizZielTon){ u.vizZielTon=true; sfx("time-trial","ziel"); }
     }
+    // KOMMENTAR (70-02, nur Anzeige und Ton): Start, Ueberholen, Zielgerade, Bestzeit, knappes Ende aus dem Rennen ablesen
+    kommentarZeitfahrenBeobachten();
   }
 
   // PHASE 2 SCHRITT 2 (06.12.): der `startAbstand`-Zweig des Zieleinlaufs aus stepSpurt() (Ticker mit vorlaeufigem Rang),
@@ -67710,15 +67853,21 @@
   });
   let ZF_KO_EXPLIZIT=null, zfKoAn=false, zfKoR=null, ZF_KO_TEST=null;   // ZF_KO_TEST: nur die Probe (bahnKontaktProbe) erzwingt Rempler/Sturz/Hilfe
   const zfKoU=new WeakMap(), zfKoAttr=new WeakMap();
+  // REGIE-HALT (nur Anzeige, 13.12., Chris: "es steht da, aber ich sehe keinen Tackle"): ein erfolgreicher Rempler oder Lava-Sturz haelt die Kamera auf Angreifer UND
+  // Opfer (harter Schnitt, nah), solange Anzeige-Sekunden ZF_KO_HALT laufen; die Auto-Regie (J2 in 60-01, Schnittsperre in 61-09) darf dann nicht dazwischenfunken.
+  // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
+  const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2});
+  let zfKoSchnitt=null, zfKoVersatzAus=false;
   function zfKoWaehlen(){
-    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qa";
+    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
   // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede Begegnung mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
 const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true,weit:12});
-const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:null);
+// "qa" = Begegnung bis 12 x Naehe (48 m, viele Ereignisse); "qa1" = echte Naehe (4 m, Rempler nur beim wirklichen Einholen), "qa3" = 12 m usw.
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:{...ZF_KO_QA,weit:+ZF_KO_EXPLIZIT.slice(2)}):null);
 const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
@@ -67728,6 +67877,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function zfKontaktBauen(art){
     zfKoAn=!!(art.zeitfahren&&LAEUFER.length&&zfKoWaehlen());
+    zfKoSchnitt=null; zfKoVersatzAus=false;
     zfKoR={saat:0,begegnungen:0,platz:0,tuer:0,ueberholt:0,rempler:0,abgeprallt:0,rausschub:0,stuerze:0,hilfen:0,verlustS:0,paarAktiv:new Map(),paarN:new Map(),log:[]};
     if(!zfKoAn)return;
     zfKoR.saat=Math.floor(rr()*1e6);
@@ -67805,13 +67955,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
           feed(b.seite,b.n+" stürzt von der Brücke in die Lava — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
+          kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
+          zfKoSchnittSetzen(a,b,"sturz");
         } else {
           R.rausschub++;
           const d=klemme(0.8+1.4*(0.75-ha),0.8,1.5);
           zfKoSperre(b,zb,"raus",d,0);
           feed(b.seite,b.n+" wird von "+a.n+" von der Strecke getackelt.",true,"Zurück an der Stelle, wo er rausflog · −"+d.toFixed(1).replace(".",",")+" s","rausgetackelt");
+          kommentarEreignis("allg_foul",{name:a.n,gegen:b.n});   // Kommentar (70-02): nur Ton
           ereignis("raus",{dauerS:+d.toFixed(2)});
+          zfKoSchnittSetzen(a,b,"raus");
         }
         zfKoHilfe(b,zb,g(5));
       } else {
@@ -67863,7 +68017,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Anzeige: wo steht der Laeufer im Rausschub/Sturz (quer in Metern ueber die Wegkante hinaus, Absenkung in Metern); null = auf dem Weg.
   function zfKontaktVersatz(u,rand){
-    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
+    const z=zfKoAn&&!zfKoVersatzAus?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
     const p=1-z.rest/Math.max(1e-6,z.dauer);
     if(z.art==="raus"){ const s=p<0.25?p/0.25:(p<0.65?1:(1-p)/0.35); return {quer:z.vorz*s*(rand+1.3),runter:0}; }
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
@@ -67872,6 +68026,89 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0?(z.art==="raus"?"treffer":z.art==="sturz"?"tod":undefined):undefined; };
   const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0)return undefined; const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:0.4)); };
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
+  function zfKoSchnittSetzen(a,b,art){
+    if(!bahnFokusAuto)return;
+    if(zfKoSchnitt&&zfKoSchnitt.art==="sturz"&&rennT<zfKoSchnitt.bis&&art!=="sturz")return;   // ein laufender Lava-Sturz wird nicht von einem Rausschub ueberschnitten
+    const dauer=ZF_KO_HALT[art]/zfKoDS();
+    zfKoSchnitt={a,b,art,t0:rennT,bis:rennT+dauer,dauer};
+    bahnFokus=b.id; ttRegieSeit=rennT+dauer;
+  }
+  // der laufende Halt oder null (Kamera 61-09 und J2-Regie 60-01 fragen hier)
+  function zfKontaktHalt(){
+    const h=zfKoSchnitt;
+    return (h&&zfKoAn&&bahnFokusAuto&&rennT>=h.t0&&rennT<h.bis&&h.b.fertig==null)?h:null;
+  }
+  // Anzeige-Zustand des Opfers: Art, Fortschritt 0..1 der Sperre, Dauer in Anzeige-Sekunden; null = nicht getackelt/gestuerzt
+  function zfKoAnim(u){
+    const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0||(z.art!=="raus"&&z.art!=="sturz"))return null;
+    return {art:z.art,p:1-z.rest/Math.max(1e-6,z.dauer),dauerS:z.dauer*zfKoDS()};
+  }
+  // Drehwinkel des Opfers in Bogenmass (Betrag; der Aufrufer setzt das Vorzeichen nach der Bildschirm-Seite des Versatzes).
+  // Rausschub: kippt um ca. 83 Grad um den Fuss, bleibt kurz liegen und steht wieder auf. Lava-Sturz: dreht sich im Fall anderthalbmal und bleibt liegen.
+  function zfKoKippen(u){
+    const k=zfKoAnim(u); if(!k)return 0;
+    const p=k.p;
+    if(k.art==="sturz")return p<0.1?0:p<0.4?(p-0.1)/0.3*9.4:9.4;
+    const s=p<0.08?0:p<0.3?(p-0.08)/0.22:p<0.7?1:p<0.97?(0.97-p)/0.27:0;
+    return s*1.45;
+  }
+  // Deckkraft des Opfers: im Lava-Sturz taucht es ein und ist verschluckt (die Wiederkehr am Brueckenkopf ist das Ende der Sperre)
+  function zfKoDeckkraft(u){
+    const k=zfKoAnim(u); if(!k||k.art!=="sturz")return 1;
+    return k.p<0.3?1:k.p<0.5?1-(k.p-0.3)/0.2:0;
+  }
+  // kleiner Sprung (0..1) im Schub: das Opfer hebt ab, bevor es kippt
+  function zfKoSprung(u){ const k=zfKoAnim(u); return (k&&k.art==="raus"&&k.p<0.32)?Math.sin(Math.PI*k.p/0.32):0; }
+  // Ort des Zusammenstosses (Bildpunkt des Opfers OHNE Versatz), fuer den Treffer-Effekt
+  function zfKoKontaktXY(u){
+    zfKoVersatzAus=true;
+    try{ return laeuferXY(u); } finally{ zfKoVersatzAus=false; }
+  }
+  // TREFFER-EFFEKT (Pixel-Block-Optik, deterministisch aus Fortschritt und Laeufer-Id, kein Zufall): Raute mit Stern am Aufprall, Staubringe,
+  // beim Lava-Sturz Lavaspritzer am Aufschlag. x,y = Bildpunkt des Opfers (mit Versatz), g = Pixelblock in Bildpunkten, sk = Figurenmass.
+  function zfKoEffektZeichnen(u,x,y,sk){
+    const k=zfKoAnim(u); if(!k)return;
+    const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), kx=zfKoKontaktXY(u), fx=kx.x, fy=kx.y+16;
+    const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    // Aufprall: Sternblitz mit acht Zacken, die in den ersten 22 % der Sperre aufgehen und verblassen
+    if(p<0.3){
+      const q=p/0.3, r=(2+q*7)*g*sk, a=1-q*q;
+      for(let i=0;i<8;i++){
+        const w=i*Math.PI/4, l=(i%2?0.65:1)*r;
+        for(let n=1;n<=Math.ceil(l/g);n++){ blk(fx+Math.cos(w)*n*g,fy-8*g*sk+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?"#fff6c8":"#ffb23a",a); }
+      }
+      blk(fx-g,fy-8*g*sk-g,2,"#ffffff",a);
+      ctx.globalAlpha=a*0.55; ctx.strokeStyle="#ffe6a0"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(fx,fy,(3+q*10)*g*sk,(3+q*10)*g*sk*0.5,0,0,6.283); ctx.stroke();
+    }
+    if(k.art==="raus"){
+      // Staubwolke am Boden, solange das Opfer rutscht und aufschlaegt
+      if(p>0.05&&p<0.6){
+        const q=(p-0.05)/0.55, a=0.65*(1-q);
+        for(let i=0;i<7;i++){
+          const w=(i+u.id*0.7)*0.9, rr0=(2+q*6)*g*sk*(0.6+0.4*((i*37)%5)/5);
+          blk(x+Math.cos(w)*rr0,y+16+Math.sin(w)*rr0*0.45-q*4*g,2,i%2?"#b9aa8f":"#8d8070",a);
+        }
+      }
+    } else {
+      // Lava-Sturz: Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      if(p>0.14&&p<0.85){
+        const q=(p-0.14)/0.71, a=1-q*q;
+        for(let i=0;i<14;i++){
+          const w=(i/14)*6.283+u.id, v=(0.55+((i*53)%7)/9)*g*sk*10;
+          const px=x+Math.cos(w)*v*q*0.9, py=y+16-Math.sin(q*Math.PI)*v*(0.6+((i*29)%5)/6)+Math.sin(w)*v*q*0.25;
+          blk(px,py,(i%3===0)?2:1,i%2?"#ffd23a":"#ff6a1a",a);
+        }
+        ctx.globalAlpha=a*0.6; ctx.strokeStyle="#ff8a2a"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
+      }
+      // Blasen an der Stelle, wo er versunken ist: die Lava blubbert, bis er am Brueckenkopf wieder auftaucht
+      if(p>0.42&&p<0.95){
+        const q=(p-0.42)/0.53;
+        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?"#ffd23a":"#ff7a1a",ph<0.8?0.9:0.9*(1-ph)*5); }
+      }
+    }
+    ctx.restore();
+  }
   function zfKontaktStand(){
     const R=zfKoR||{};
     return {an:zfKoAn, begegnungen:R.begegnungen||0, platz:R.platz||0, tuer:R.tuer||0, ueberholt:R.ueberholt||0, rempler:R.rempler||0,
@@ -67886,7 +68123,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
-    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qa')?r:null; return vorher; },
+    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
     // BAHN-KONTAKT-PROBE (H4b): stellt zwei Laeufer an eine feste Stelle und erzwingt "raus", "sturz" oder "hilfe"; liefert Ausgangspunkt, Verlauf von
     // u.pos waehrend der Sperre und den Wiedereinstieg (Test: der Gesperrte laeuft erst nach der Rueckkehr an den Ausgangspunkt weiter).
@@ -67933,6 +68170,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
+    zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
+    zfStreckeProbe:()=>zfIsoStreckeProbe(),
+    zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
     zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
@@ -69749,8 +69989,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const zfSeiteWinkel=(zfAufStrecke&&!zfIsoAn)?zfWinkel(u.pos)*0.25:0;
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
-      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12);
+      // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
+      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?zfKoSprung(u)*10*sk0:0;
+      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
+      if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur
       // innerhalb dieses save/restore-Blocks, also nur fuer die Figur selbst -- Name, Plan
       // und Puste-Leiste (ausserhalb dieses Blocks gezeichnet) bleiben scharf und tragen
@@ -69774,6 +70017,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // SPIKES (Spurt, im save/scale-Block der Figur): spurtSpikesZeichnen() (63-04).
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
+      if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
       // SCHNAUFEN (Task #155): Atemwolken sammeln, gezeichnet werden sie nach der Schleife (s. dort).
       if(zfAufStrecke&&zfErsch>0.3&&(zfFokusU||u.leer))zfSchnaufListe.push({x,y,u,zfErsch});
       // C6.2: BALANCE-RING (nur Climbing, `istWand()`): climbingBalanceRingZeichnen() (65-01).
@@ -72603,6 +72847,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     try{ document.removeEventListener("keydown",liveStandTaste); }catch{} // LIVE-STAND: abgeloeste Instanz hoert keine Tasten mehr
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
+    try{ kommentarStopp(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
     try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}
@@ -73169,6 +73414,314 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const root=document.getElementById("livestand"); if(root){ root.hidden=true; lsRaumKlassen(root,false,false); }
   }
 
+  // ===================================================================================
+  // KOMMENTAR-ABSPIELER (13.12., Chris: "die Aufnahmen sind da, werden aber nicht abgespielt").
+  // Ein gemeinsamer Abspieler fuer alle Disziplinen: die Disziplin MELDET Ereignisse
+  // (kommentarEreignis("zf_sturz",{name:...})), der Abspieler waehlt einen passenden, noch nicht
+  // gesprochenen Satz von Gorrak oder Vex (public/audio/kommentar/saetze/index.json, Namen als
+  // eigene Rufe aus .../namen/index.json) und spielt ihn mit Pausen und Vorrang ab.
+  // Konzept: docs/design/kommentar-system-12-12.md (Abschnitt 5.2 Prioritaeten),
+  // Doku dieses Bausteins: docs/design/kommentar-abspieler-13-12.md.
+  //
+  // REGELN (wie bei sfx()): NUR ANZEIGE UND TON. Kein rr(), nichts schreibt auf Laeufer, TEILNEHMER oder
+  // rennFertig (Zustand in eigenen Variablen/Maps, nie am Objekt), nichts liest oder aendert die Wertung.
+  // Die Wahl des Satzes nutzt einen eigenen kleinen Zufallsgenerator (Saat aus Disziplin und Laeufernamen),
+  // nie den globalen: gleiche Saat, gleicher Text fuer alle Zuschauer. In Quick-Sim, Sonden-Laeufen und
+  // Vorlaeufen (stumm / schnelldurchAktiv) und ohne Audio ist alles ein stiller No-Op.
+  // Lautstaerke und Stumm laufen ueber DENSELBEN Regler wie jeder andere Ton (bkPegel/bkMuted).
+  // Weitere Disziplinen: Ereignis-Tabelle KOM_EV ergaenzen (Schluessel = "ereignis" aus dem Satz-Index),
+  // in der Disziplin kommentarEreignis() rufen, in kommentarAn() die Disziplin freigeben.
+  // ===================================================================================
+  const KOM_SAETZE_URL="/audio/kommentar/saetze/index.json", KOM_NAMEN_URL="/audio/kommentar/namen/index.json";
+  const KOM_SAETZE_PFAD="/audio/kommentar/saetze/", KOM_NAMEN_PFAD="/audio/kommentar/namen/";
+  const KOM_PEGEL=0.9;             // Basislautstaerke vor bkPegel(): die Stimme steht ueber Publikum und Effekten
+  const KOM_LUECKE_MS=550;         // Pause zwischen zwei Saetzen
+  const KOM_NAME_LUECKE_MS=40;     // zwischen Namensruf und Satz (die Naht liegt bewusst auf dem Rufende)
+  const KOM_FADE_MS=140;           // so schnell blendet ein unterbrochener Satz aus
+  const KOM_MAX_WARTEND=5;
+  const KOM_RING_MAX=60;           // gemerkte zuletzt gesprochene Saetze ueber Spiele hinweg (nur Browser)
+  const KOM_DISZIPLINEN=Object.freeze(["time-trial"]);   // Disziplinen mit angeschlossenen Ereignissen
+  // prio: 1 = entscheidend (unterbricht Stufe 2/3 sofort), 2 = wartet kurz, 3 = verfaellt schnell (Konzept 5.2).
+  // wartS: so lange darf die Meldung in der Warteschlange stehen (wirkliche Sekunden), danach verfaellt sie.
+  // kuehlS: Mindestabstand zwischen zwei Meldungen derselben Art. nur: erlaubte Satz-Ids (sonst alle Varianten).
+  // rolle: wessen Name in {name} gehoert (die Saetze der Art meinen genau diese Rolle), nur zur Dokumentation.
+  const KOM_EV=Object.freeze({
+    zf_etappe_ansage:{prio:2,wartS:5,kuehlS:0},
+    zf_start:{prio:2,wartS:8,kuehlS:0,rolle:"Starter"},
+    zf_letzter_starter:{prio:3,wartS:3,kuehlS:0,rolle:"Starter"},
+    zf_einholen:{prio:3,wartS:3,kuehlS:14,rolle:"Eingeholter"},
+    zf_sturz:{prio:1,wartS:6,kuehlS:6,rolle:"Gestuerzter"},
+    allg_foul:{prio:2,wartS:2.5,kuehlS:9},
+    zf_sprint_finale:{prio:3,wartS:3,kuehlS:22,rolle:"Laeufer"},
+    zf_ziel_knapp:{prio:2,wartS:4,kuehlS:0,rolle:"Langsamerer"},
+    zf_bestzeit:{prio:2,wartS:5,kuehlS:0,rolle:"Laeufer"},
+    // Ende: nur Saetze, die ohne Gewinner-/Verlierer-Bezug stimmen (kein "verloren", kein {team}).
+    allg_ergebnis:{prio:1,wartS:14,kuehlS:0,nur:["allg_ergebnis__gorrak_1","allg_ergebnis__gorrak_3","allg_ergebnis__vex_2","allg_ergebnis__vex_4"]},
+    allg_verabschiedung:{prio:3,wartS:20,kuehlS:0}
+  });
+  let komSchalter=(()=>{ try{ return localStorage.getItem("kommentarAn")!=="0"; }catch(e){ return true; } })();
+  let komDaten=null, komLadeStatus="leer";      // komDaten={saetze:Map ereignis->[], namen:Map kleinname->Eintrag}
+  let komQueue=[];                              // wartende Meldungen {key,ctx,prio,t0,wartS}
+  let komAktuell=null;                          // laufender Satz {audio,id,prio,gen,ketteRest}
+  let komFreiAb=0;                              // Wandzeit (ms), ab der der naechste Satz starten darf
+  let komGen=0;                                 // Zaehler gegen verspaetete Callbacks abgebrochener Saetze
+  let komTimer=null, komPausiert=false;
+  let komGesprochen=new Set(), komLetzterSprecher=null, komLetzteMeldung=new Map(), komLog=[];
+  let komSeed=1, komSpielKennung=null;
+  let komZf=null;                               // Beobachter-Zustand Zeitfahren (nur dieses Spiel)
+
+  function kommentarAn(){
+    if(!komSchalter||stumm||schnelldurchAktiv||instanzGestoppt)return false;
+    if(typeof Audio!=="function"||typeof fetch!=="function")return false;
+    return KOM_DISZIPLINEN.indexOf(disc)>=0;
+  }
+  // eigener kleiner Zufallsgenerator (mulberry32); die Saat kommt aus Text, nie aus rr()
+  function komRnd(){
+    komSeed=(komSeed+0x6D2B79F5)|0;
+    let t=Math.imul(komSeed^(komSeed>>>15),1|komSeed);
+    t=(t+Math.imul(t^(t>>>7),61|t)^t)^(t>>>14);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  }
+  function komSaatAus(text){ let h=2166136261; for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619); } return h|0; }
+  function komRingLesen(){ try{ const r=JSON.parse(localStorage.getItem("kommentarRing")||"[]"); return Array.isArray(r)?r:[]; }catch(e){ return []; } }
+  function komRingMerken(id){
+    try{ const r=komRingLesen().filter(x=>x!==id); r.push(id); localStorage.setItem("kommentarRing",JSON.stringify(r.slice(-KOM_RING_MAX))); }catch(e){}
+  }
+  const komKlein=(s)=>String(s==null?"":s).trim().toLowerCase();
+  function komLaden(){
+    if(komLadeStatus!=="leer")return;
+    komLadeStatus="laedt";
+    Promise.all([fetch(KOM_SAETZE_URL).then(r=>r.json()),fetch(KOM_NAMEN_URL).then(r=>r.json())]).then(([s,n])=>{
+      const saetze=new Map();
+      for(const x of (s&&s.saetze)||[]){ if(!saetze.has(x.ereignis))saetze.set(x.ereignis,[]); saetze.get(x.ereignis).push(x); }
+      const namen=new Map();
+      // Eintraege mit pool=true liegen nur auf dem Daten-Branch (keine Datei hier): nicht verwenden.
+      for(const e of (n&&n.namen)||[]){ if(!e.pool)namen.set(komKlein(e.name),e); }
+      komDaten={saetze,namen}; komLadeStatus="bereit";
+    }).catch(()=>{ komLadeStatus="fehler"; });
+  }
+  // Wartet nichts mehr und ist nichts im Gang, schlaeft der Takt (Timer nur solange noetig).
+  function komTaktStarten(){ if(!komTimer)komTimer=setInterval(komPumpe,100); }
+  function komTaktStoppen(){ if(komTimer){ clearInterval(komTimer); komTimer=null; } }
+
+  // ---- Meldung aus der Disziplin ------------------------------------------------------------------
+  function kommentarEreignis(key,ctx){
+    try{
+      if(!kommentarAn()||bkMuted)return;
+      const def=KOM_EV[key]; if(!def)return;
+      const jetzt=wandMs();
+      // Tempo: ab doppelter Geschwindigkeit nur noch Entscheidendes (der Ton kaeme sonst nicht mehr hinterher).
+      if(speed>2&&def.prio>1)return;
+      const letzte=komLetzteMeldung.get(key);
+      if(def.kuehlS&&letzte!=null&&jetzt-letzte<def.kuehlS*1000)return;
+      komLetzteMeldung.set(key,jetzt);
+      komLaden();
+      komQueue.push({key,ctx:ctx||{},prio:def.prio,t0:jetzt,wartS:def.wartS});
+      // Entscheidendes zuerst; zu volle Warteschlange: das Unwichtigste faellt weg.
+      komQueue.sort((a,b)=>a.prio-b.prio||a.t0-b.t0);
+      if(komQueue.length>KOM_MAX_WARTEND)komQueue.length=KOM_MAX_WARTEND;
+      komTaktStarten();
+    }catch(e){}
+  }
+
+  // ---- Auswahl eines Satzes -----------------------------------------------------------------------
+  function komNameDatei(name,sprecher,fassung){
+    const e=komDaten.namen.get(komKlein(name)); if(!e||!e.dateien||!e.dateien[sprecher])return null;
+    const f=e.dateien[sprecher];
+    const wahl=[fassung,"ruf","ruhig"].filter(Boolean);
+    for(const w of wahl)if(f[w])return {datei:KOM_NAMEN_PFAD+f[w].datei,dauerMs:f[w].dauerMs||1400};
+    return null;
+  }
+  // gibt {satz,nameClip} oder null; ein Satz mit {name} braucht die Namensaufnahme in genau der Fassung
+  function komSatzWaehlen(key,ctx){
+    const def=KOM_EV[key], alle=(komDaten.saetze.get(key)||[]).filter(x=>!def.nur||def.nur.indexOf(x.id)>=0);
+    if(!alle.length)return null;
+    const ring=new Set(komRingLesen());
+    const kandidaten=[];
+    for(const x of alle){
+      let nameClip=null;
+      if(x.platzhalter==="name"){ nameClip=ctx.name?komNameDatei(ctx.name,x.sprecher,x.name_fassung):null; if(!nameClip)continue; }
+      else if(x.platzhalter==="team"||x.platzhalter==="zeit")continue;   // keine Aufnahme dieser Werte
+      if(komGesprochen.has(x.id))continue;
+      let gew=1;
+      if(x.sprecher===komLetzterSprecher)gew*=0.4;       // Wechsel der Sprecher bevorzugen
+      if(ring.has(x.id))gew*=0.3;                         // in frueheren Spielen gerade gehoert
+      if(nameClip)gew*=1.6;                               // mit Namen ist klarer, wer gemeint ist
+      kandidaten.push({x,nameClip,gew});
+    }
+    if(!kandidaten.length)return null;                    // alles gesprochen: lieber schweigen als wiederholen
+    let summe=0; for(const k of kandidaten)summe+=k.gew;
+    let r=komRnd()*summe;
+    for(const k of kandidaten){ r-=k.gew; if(r<=0)return {satz:k.x,nameClip:k.nameClip}; }
+    const k=kandidaten[kandidaten.length-1]; return {satz:k.x,nameClip:k.nameClip};
+  }
+
+  // ---- Abspielen -----------------------------------------------------------------------------------
+  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL));
+  function komKetteSpielen(clips,satz,prio){
+    const gen=++komGen;
+    const a={audio:null,id:satz.id,prio,gen,sprecher:satz.sprecher,rest:clips.slice(),start:wandMs()};
+    komAktuell=a;
+    const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0),0);
+    try{ tonLoopDuck(gesamt/1000+0.4); }catch(e){}
+    const naechster=()=>{
+      if(komAktuell!==a||a.gen!==komGen)return;
+      const clip=a.rest.shift();
+      if(!clip){ komSatzEnde(a); return; }
+      let au;
+      try{ au=new Audio(clip.datei); }catch(e){ komSatzEnde(a); return; }
+      a.audio=au; au.volume=komVol();
+      au.addEventListener("ended",()=>{ if(a.rest.length)setTimeout(naechster,KOM_NAME_LUECKE_MS); else komSatzEnde(a); });
+      au.addEventListener("error",()=>komSatzEnde(a));
+      const p=au.play(); if(p&&p.catch)p.catch(()=>komSatzEnde(a));   // gesperrt (keine Nutzergeste): still verwerfen
+    };
+    naechster();
+  }
+  function komSatzEnde(a){
+    if(komAktuell!==a)return;
+    komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS;
+  }
+  function komAbbrechen(){
+    const a=komAktuell; if(!a)return;
+    komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS;
+    const au=a.audio; if(!au)return;
+    const v0=au.volume, t0=wandMs();
+    const f=setInterval(()=>{
+      const p=Math.min(1,(wandMs()-t0)/KOM_FADE_MS);
+      try{ au.volume=Math.max(0,v0*(1-p)); }catch(e){}
+      if(p>=1){ clearInterval(f); try{ au.pause(); }catch(e){} }
+    },20);
+  }
+  function komPumpe(){
+    try{
+      if(instanzGestoppt||komSchalter===false){ kommentarStopp(); return; }
+      const jetzt=wandMs();
+      // verfallene Meldungen weg
+      komQueue=komQueue.filter(m=>jetzt-m.t0<=m.wartS*1000);
+      if(komPausiert)return;
+      if(komAktuell){
+        // Entscheidendes unterbricht einen Satz niedrigerer Stufe
+        const m=komQueue[0];
+        if(m&&m.prio===1&&komAktuell.prio>1)komAbbrechen();
+        else if(jetzt-komAktuell.start>20000)komSatzEnde(komAktuell);   // Notbremse: Satz haengt (kein ended-Ereignis)
+        return;
+      }
+      if(!komQueue.length){ if(!done&&!running){/* Pause des Spiels: Takt bleibt */} else if(done)komTaktStoppen(); return; }
+      if(komLadeStatus==="fehler"){ komQueue=[]; return; }
+      if(komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
+      while(komQueue.length){
+        const m=komQueue.shift();
+        const w=komSatzWaehlen(m.key,m.ctx);
+        if(!w)continue;
+        const s=w.satz, urls=[];
+        const satzClip={datei:KOM_SAETZE_PFAD+s.datei,dauerMs:s.dauer_ms||2500};
+        if(w.nameClip&&s.position==="ende")urls.push(satzClip,w.nameClip);
+        else if(w.nameClip)urls.push(w.nameClip,satzClip);
+        else urls.push(satzClip);
+        komGesprochen.add(s.id); komLetzterSprecher=s.sprecher; komRingMerken(s.id);
+        komLog.push({id:s.id,ereignis:m.key,name:m.ctx.name||null,prio:m.prio,t:Math.round(jetzt)});
+        komKetteSpielen(urls,s,m.prio);
+        break;
+      }
+    }catch(e){}
+  }
+  // Spiel pausiert/laeuft weiter: die Stimme haelt mit an (nicht nach dem Ende: dort darf der letzte Satz ausklingen)
+  function kommentarSpielLaeuft(an){
+    try{
+      if(done)return;
+      komPausiert=!an;
+      const au=komAktuell&&komAktuell.audio; if(!au)return;
+      if(an){ const p=au.play(); if(p&&p.catch)p.catch(()=>{}); } else au.pause();
+    }catch(e){}
+  }
+  function kommentarLautstaerkeAnwenden(){
+    try{
+      if(bkMuted){ komAbbrechen(); komQueue=[]; return; }
+      const au=komAktuell&&komAktuell.audio; if(au)au.volume=komVol();
+    }catch(e){}
+  }
+  function kommentarStopp(){
+    try{
+      komAbbrechen(); komQueue=[]; komTaktStoppen(); komPausiert=false;
+    }catch(e){}
+  }
+  // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
+  function kommentarZuruecksetzen(){
+    kommentarStopp();
+    komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[]; komZf=null; komSpielKennung=null;
+  }
+  // QA/Sonden: reine Ablesung, schreibt nichts ins Spiel
+  function kommentarProbe(){
+    return {schalter:komSchalter,an:kommentarAn(),laden:komLadeStatus,wartend:komQueue.map(m=>m.key),
+      laeuft:komAktuell?{id:komAktuell.id,prio:komAktuell.prio}:null,gespielt:komLog.slice(),pausiert:komPausiert};
+  }
+  function kommentarSchalten(an){
+    komSchalter=!!an; try{ localStorage.setItem("kommentarAn",an?"1":"0"); }catch(e){}
+    if(!an)kommentarStopp();
+    return komSchalter;
+  }
+
+  // ---- Zeitfahren: aus dem Rennen abgelesene Ereignisse ----------------------------------------------
+  // Aufruf am Ende von stepZeitfahren() (64-06). Liest nur: Positionen, Startzeiten, Zielzeiten.
+  function kommentarZeitfahrenBeobachten(){
+    if(!kommentarAn()||!LAEUFER||!LAEUFER.length)return;
+    const kennung=LAEUFER;   // ein neues Rennen baut ein neues Feld auf
+    if(!komZf||komSpielKennung!==kennung){
+      kommentarStopp();
+      komGesprochen=new Set(); komLetzterSprecher=null; komLetzteMeldung=new Map(); komLog=[];
+      komSpielKennung=kennung;
+      komSeed=komSaatAus("zf|"+LAEUFER.map(u=>u.n).join("|"));
+      komZf={vor:new Map(),gestartet:new Set(),fertig:new Set(),zeiten:[],sperre:new Map(),sprint:new Set(),erster:false};
+      komLaden();
+      kommentarEreignis("zf_etappe_ansage",{});
+    }
+    const Z=komZf, N=LAEUFER.length, fokus=bahnFokus;
+    const fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
+    // Starts: der erste Starter wird angesagt, der letzte ebenso; die dazwischen laufen still
+    for(const u of LAEUFER){
+      if(!Z.gestartet.has(u.id)&&fahrend(u)){
+        Z.gestartet.add(u.id);
+        if(!Z.erster){ Z.erster=true; kommentarEreignis("zf_start",{name:u.n}); }
+        else if(Z.gestartet.size===N)kommentarEreignis("zf_letzter_starter",{name:u.n});
+      }
+    }
+    // gerade Getackelte/Gestuerzte ueberholen "nicht": ihre Positionssprunge sind keine Ueberholungen
+    for(const u of LAEUFER){ const k=zfKoAn?zfKoU.get(u):null; if(k&&k.rest>0)Z.sperre.set(u.id,rennT+0.6); }
+    const jetztFahrend=LAEUFER.filter(fahrend);
+    for(let i=0;i<jetztFahrend.length;i++)for(let j=i+1;j<jetztFahrend.length;j++){
+      const a=jetztFahrend[i], b=jetztFahrend[j];
+      const va=Z.vor.get(a.id), vb=Z.vor.get(b.id);
+      if(va==null||vb==null)continue;
+      let vorn=null, hinten=null;
+      if(va<vb&&a.pos>=b.pos){ vorn=b; hinten=a; } else if(vb<va&&b.pos>=a.pos){ vorn=a; hinten=b; }
+      if(!hinten)continue;
+      if((Z.sperre.get(a.id)||0)>rennT||(Z.sperre.get(b.id)||0)>rennT)continue;
+      // Kommentar folgt dem Bild: nur Ueberholungen, an denen der Laeufer im Fokus beteiligt ist
+      if(fokus==null||(hinten.id!==fokus&&vorn.id!==fokus))continue;
+      kommentarEreignis("zf_einholen",{name:vorn.n,von:hinten.n});
+    }
+    for(const u of LAEUFER)Z.vor.set(u.id,u.pos);
+    // Zielgerade des Laeufers im Bild (einmal je Laeufer)
+    if(fokus!=null){
+      const f=LAEUFER.find(u=>u.id===fokus);
+      if(f&&fahrend(f)&&f.pos>=0.9&&!Z.sprint.has(f.id)){ Z.sprint.add(f.id); kommentarEreignis("zf_sprint_finale",{name:f.n}); }
+    }
+    // Ziel: Bestzeit, knapper Abstand, am Ende der Abschluss
+    for(const u of LAEUFER){
+      if(u.fertig==null||Z.fertig.has(u.id))continue;
+      Z.fertig.add(u.id);
+      const t=bahnZeitAnzeige(u); if(t==null)continue;
+      const fruehere=Z.zeiten.slice();
+      let nah=null;
+      for(const o of fruehere)if(nah==null||Math.abs(o.t-t)<Math.abs(nah.t-t))nah=o;
+      const knapp=nah&&Math.abs(nah.t-t)<0.6;
+      const bestzeit=!fruehere.length||t<Math.min(...fruehere.map(o=>o.t));
+      Z.zeiten.push({id:u.id,t,n:u.n});
+      if(knapp)kommentarEreignis("zf_ziel_knapp",{name:t>nah.t?u.n:nah.n});
+      if(bestzeit&&!knapp)kommentarEreignis("zf_bestzeit",{name:u.n});
+      if(Z.fertig.size===N){ kommentarEreignis("allg_ergebnis",{}); kommentarEreignis("allg_verabschiedung",{}); }
+    }
+  }
   // =====================================================================================
   // HUD-SYSTEM (17.11., docs/design/hud-system-17-11.md). Ein Broadcast-HUD fuer alle zwanzig
   // Disziplinen, das eine Disziplin nur KONFIGURIERT statt neu baut: Kopfleiste (Scorebug mit
@@ -77279,6 +77832,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   function reset(){
     running=false;done=false;last=0;acc=0;bahnSimAcc=0;pfeile=[];
+    kommentarZuruecksetzen(); // KOMMENTAR-ABSPIELER (70-02): Gedaechtnis und Warteschlange gehoeren zum abgelaufenen Spiel
     liveStandReset(); // LIVE-STAND: Reiter/Signaturen gehoeren zum abgelaufenen Spiel
     // A0.2: dieselbe Nullstellung wie fuer acc/last direkt davor, nur fuer die Sonden-Uhr
     // (s. sondenAktiv/jetztMs() oben). Ohne das wuerde ein zweiter window.__arena.sondenLauf()
@@ -77589,6 +78143,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
     running=an;
+    kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
     // KEIN FRUEHER return BEIM FEHLENDEN KNOPF (Opus-Review-Fund, 03.11.): running/
     // anpfiffErfolgt sind oben schon gesetzt -- ein return hier liesse aktualisiereTdmNotizen()
@@ -84501,6 +85056,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     anpfiffStatus:()=>({laeuft:running, countdown:!!anpfiffLauf, angepfiffen:anpfiffErfolgt,
       ticks:ticksSeitReset, done, stinger:stingerBisWand>0, stingerZahl, text:anpfiffLauf?(document.getElementById("anpfiffText")||{}).textContent||"":null}),
     anpfiffRitual:(d)=>{ const r=anpfiffRitualVon(d||disc); return r?JSON.parse(JSON.stringify(r)):null; },
+    // KOMMENTAR-ABSPIELER (70-02): reine Ablesung bzw. Schalter (localStorage "kommentarAn"); aendert nie das Spiel.
+    kommentarProbe:()=>kommentarProbe(),
+    kommentarSchalten:(an)=>kommentarSchalten(an),
     tempoStatus:()=>({speed, wirksam:wirksamesTempo(), finaleAktiv, finaleAbgewaehlt, finaleEchtzeitAn,
       drosselt:finaleDrosseltJetzt(), anzeige:(document.getElementById("spd")||{}).textContent||""}),
     // finaleProbe(z): reine Bedingung fuer einen gegebenen Zustand (Felder wie

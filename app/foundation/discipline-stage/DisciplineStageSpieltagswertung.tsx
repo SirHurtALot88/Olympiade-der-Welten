@@ -129,10 +129,17 @@ function DisziplinZelle({ seite, kurz = false }: { seite: WertungsSeitenWerte; k
   }
   const marke = wertungsMarke(seite.ergebnis);
   const a = seite.anzeige;
+  // Offizielles Ergebnis (E1, 0 bis 10 je Seite, eigene Seite zuerst) wie in der Spieltag-Ansicht: "8:2"; bei Gruppen der eigene E1-Wert.
+  const offiziellText = a?.skala ? a.skala.replace(/\s*:\s*/, ":") : seite.gruppe?.skala != null ? de(seite.gruppe.skala, 0) : null;
   if (kurz) {
     return (
       <span className="dz">
         {marke ? <span className={`pl ${marke.ton}`}>{marke.text}</span> : null}
+        {offiziellText ? (
+          <span className="of t" data-testid="spieltagswertung-offiziell" title="Offizielles Ergebnis 0 bis 10 je Seite (E1), eigene Seite zuerst">
+            {offiziellText}
+          </span>
+        ) : null}
         <em className={`t${seite.punkte ? "" : " o"}`}>{punkteText(seite.punkte)}</em>
       </span>
     );
@@ -727,7 +734,7 @@ export default function DisciplineStageSpieltagswertung(props: DisciplineStageSp
             {zeilen.length === 0 ? <div className="leer">Keine Teams in diesem Filter.</div> : null}
           </div>
           <div className="tfuss">
-            <b>#</b> Rang nur dieses Spieltags nach Gesamt · <b>S / N</b> Sieg, Niederlage · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
+            <b>#</b> Rang nur dieses Spieltags nach Gesamt · <b>S / N</b> Sieg, Niederlage, daneben das offizielle Ergebnis (0 bis 10 je Seite) · <b>1.–4.</b> Platz in der Vierergruppe ·{" "}
             <b>Differenz</b> = eigener Wert minus Gegner (bei Zeiten: Vorsprung) · <b>Form / Captain</b> je Disziplin haben die Aufstellung
             stärker oder schwächer gemacht, sie zählen nicht zusätzlich
           </div>

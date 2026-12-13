@@ -91,7 +91,10 @@ import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, b
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
+import { dreiPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
+import { saisonZuwachsDeckelFuer } from "@/lib/resolve/saison-zuwachs-deckel";
+import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 
 const t0 = Date.now();
 const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)}s] ${m}`);
@@ -217,7 +220,10 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
+    z("saisonZuwachsDeckel", "saisonZuwachsDeckel", saisonZuwachsDeckelFuer(gs, md)),
+    z("scoutAuftragRegel", "scoutAuftragRegel", scoutAuftragRegelFuer(gs, md)),
     z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
+    z("dreiPunkte", "dreiPunkte", dreiPunkteFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),

@@ -4,6 +4,7 @@
  * Gemeinsame Bausteine der Spielplan-Seite (29.11.): Kontext, Wappen, Disziplin-Kuerzel, Marken, Zahlenformat.
  * Reine Darstellung; gerechnet wird in `lib/foundation/spielplan-modell.ts`.
  */
+import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 import type { CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -76,12 +77,18 @@ export function Wappen({ team, klasse }: { team: Pick<SpTeam, "logoSrc" | "initi
 }
 
 /** Kleine Disziplin-Marke in Achsenfarbe (mit Kuerzel). */
-export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante">>; extra?: string; zusatz?: string }) {
+/** Hover-Zusatz für Disziplinen mit 5 oder 6 Plätzen: der Sieg bringt 3 Punkte (bzw. erst ab der nächsten Saison, solange die Regel nicht gilt). */
+export function grosseDisziplinHinweis(slot: { spieler?: number | null; siegPunkte?: number }): string {
+  if (!istGrosseDisziplin(slot.spieler)) return "";
+  return slot.siegPunkte === 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : " · 5 oder 6 Plätze: 3 Punkte für den Sieg ab der nächsten Saison";
+}
+
+export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "disziplinId" | "name" | "achse" | "pod" | "modus" | "modusMarke"> & Partial<Pick<SpSlot, "formatMarke" | "formatVariante" | "spieler" | "siegPunkte">>; extra?: string; zusatz?: string }) {
   // FORMAT JE SPIEL (29.11.): eine Variante traegt die Gold-Kante (`fv`), der Titel nennt die Marke („Hockey · Shootout“).
   return (
     <span
-      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}`}
-      title={`${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}`}
+      className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}`}
+      title={`${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`}
     >
       {kuerzelVon(slot.disziplinId, slot.name)}
       {zusatz ? <small>{zusatz}</small> : null}

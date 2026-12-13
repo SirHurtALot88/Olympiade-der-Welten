@@ -939,8 +939,8 @@ export function ArenaVorstellung({
             </div>
           </div>
           <div className="schema" data-testid="arena-vorstellung-schema">
-            {punkteSchema(art).map((eintrag) => (
-              <div key={eintrag.label}>
+            {punkteSchema(art, tafel.siegPunkte).map((eintrag, eIdx) => (
+              <div key={eintrag.label} className={eIdx === 0 && tafel.siegPunkte >= 3 ? "drei" : undefined} data-testid={eIdx === 0 && tafel.siegPunkte >= 3 ? "arena-vorstellung-drei-punkte" : undefined}>
                 <small>{eintrag.label}</small>
                 <b className="t">{eintrag.punkte} Pkt</b>
               </div>
@@ -971,7 +971,7 @@ export function ArenaVorstellung({
           <div className="tafel pod" data-testid="arena-vorstellung-tafel">
             <div className="kz">
               <div className="slot-kopf">
-                <span className="gk">{k} Slots</span>
+                <span className={`gk${k >= 5 ? " gross" : ""}`}>{k} Slots</span>
                 <b>
                   Zeile = {tafel.zeilenName}
                   <br />

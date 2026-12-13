@@ -421,8 +421,8 @@ describe.skipIf(UEBERSPRINGEN)(
       const nichtAusgefuehrt = ausfallZeilen.filter((z) => (z.arenaAusfall as ArenaAusfall).grund === "nicht_ausgefuehrt");
       expect(nichtAusgefuehrt, JSON.stringify(nichtAusgefuehrt.slice(0, 3))).toHaveLength(0);
       for (const zeile of arenaDisziplinenZeilen) {
-        // Ob ueber die Arena oder die Bruecke -- beide buchen gueltige 0/1/2.
-        expect([0, 1, 2]).toContain(zeile.teamPoints);
+        // Ob ueber die Arena oder die Bruecke -- beide buchen gueltige 0/1/2 (3 = Sieg in 5er/6er-Disziplin, Drei-Punkte-Regel).
+        expect([0, 1, 2, 3]).toContain(zeile.teamPoints);
       }
 
       // Gegenprobe: eine NICHT arena-aufgeloeste Disziplin (egal auf welchem der gelaufenen

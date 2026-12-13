@@ -551,3 +551,22 @@ T − A des Toptalents wächst linear mit dem Tempo (etwa 7 je Einheit); die Lei
 „Flat“ (`abbauBasis`) verschiebt nur das Mittel: +2 Abbaupunkte je Spieler (Abbau etwa +35 %) ergibt 6,0 / 12,0 / 60,8 / 17,8 / 3,3 bei Mittel +0,04; +4 (Abbau etwa +70 %) ergibt 5,7 / 8,1 / 53,3 / 28,9 / 3,9 bei Mittel −0,21, also einseitig. Der Ligafaktor (gedeckelt 0,6 bis 1,6) holt einen
 flachen Aufschlag zum Teil wieder zurück. Die Streuung trägt die Leistung (Steigung 0,16 je Punkt, Streuung je Spieler etwa 13 Punkte). Der wirksamere Hebel für 10 % „deutlich schlechter“ wäre der negative Rand der Leistung (`schwungMaxNegativ`, `negativSaisonGrenze`)
 oder eine größere `leistungsSkala`. Nur ein Saatstamm gemessen.
+
+## 11. Saison-Deckel 30 (Chris, 13.12.)
+
+Chris, 13.12., wörtlich: „die anzeigen beim training sind auch immernoch falsch -> kein spieler verbesssert sich >30 in einer season!“
+
+**Befund am Live-Abbild CF1 (Saison 1, 6 Spieltage gewertet, Vision, Hart, Potenzial ×2,02):** Die Prognose war richtig gerechnet, die Entwicklung selbst war zu groß. Gebucht waren nach 6 Spieltagen schon +13,7 (ein einzelnes Attribut +11,2); die Prognose „bis Saisonende“ addierte dazu weitere +35,2, also rund +49 in einer Saison. Die Spalte „Netto Saison“ zeigte nur den Rest (+33,0), obwohl ihre Überschrift die ganze Saison meinte. Zwei Fehler also: (1) kein Deckel in der Buchung (der Potenzial-Beschleuniger ×2,02 ist nur an den Abstand zum Potenzial gebunden), (2) die Spalte zeigte „bis Saisonende“ statt „Saison“.
+
+**Regel (Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`, Modul `lib/resolve/saison-zuwachs-deckel.ts`, Rechnung `lib/training/saison-zuwachs-deckel.ts`):** Das Netto einer Saison (Training + Leistung − Abbau seit dem ersten gebuchten Spieltag, `startAttribute` des Spielers) ist als Summe der zwölf Attribute UND je Attribut höchstens `SAISON_ZUWACHS_MAX` = 30. Der Rest der Saison (30 minus bisheriges Netto) kappt `berechneSpieltagsZuwachs` am Training des Tages und `fuehreTagZusammen` am ganzen Tag (erst je Attribut, dann Summe; Zuwächse werden gleichmäßig gekürzt, Abbau und negative Leistung bleiben). Buchung, Prognose (`saison-entwicklung-prognose.ts`), Heatmap/SP-Zahl (`training-heatmap.ts`) und Eignung „bis Saisonende“ rechnen mit demselben Rest (gezeigt = gebucht). Gebuchte Spieltage bleiben; der Deckel bremst nur die kommenden. Laufender Spielstand: ab dem nächsten gebuchten Spieltag.
+
+**Wirkung, gemessen:** Zwei Läufe auf Kopien des Live-Abbilds (CF1, Spieltag 7 bis 20 mit `scripts/pruefe-saisonwechsel-stempel.ts alle-ki` und `spieltage rest`, 439 Spieler mit gebuchtem Verlauf, Netto je Spieler = Summe von z + p − a über die Saison):
+
+| Lauf | p10 | Median | p90 | p99 | Maximum | über 30 | auf genau 30 | größtes Einzelattribut |
+|---|---|---|---|---|---|---|---|---|
+| ohne Deckel (`OLY_SAISON_ZUWACHS_DECKEL=alt`) | −17 | +0,1 | +29,2 | +63,7 | +85,8 | 44 (10 %) | – | +38,4 |
+| mit Deckel (Standard) | −17 | +0,3 | +26,7 | +30,0 | +30,0 | 0 | 7 (1,6 %) | +28,0 |
+
+Der Deckel trifft also rund jeden zehnten Spieler (die obersten Zuwächse); Mitte und untere Hälfte sind unverändert. +30 Netto entspricht etwa +4 Gesamtwert (Steigung 0,14 je Netto-Punkt, Abschnitt 9.1), das obere Band „deutlich besser (≥ +3)“ bleibt also besetzt. Am Live-Abbild (14 Spieler des aktiven Teams) ändert sich vor der Buchung allein Vision (Saison-Netto +49 → +29,0). Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
+
+**Anzeige:** Spalte „Netto Saison“ der Kaderliste = bisher gebucht + Prognose bis Saisonende (Tooltip nennt beide Teile). Der Kopfwert „Kader netto … bis Saisonende“ bleibt der Rest und ist so beschriftet.

@@ -19,6 +19,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltag
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { officialDisciplineWeightTable, playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { getLeagueOf } from "@/lib/season/league-split";
+import type { SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
 import {
   ertragsFaktor,
   entwicklungsParameter,
@@ -399,6 +400,8 @@ export function fuehreTagZusammen(input: {
   t: AttributWerte;
   a: AttributWerte;
   l: AttributWerte;
+  /** Saison-Deckel (13.12., `saison-zuwachs-deckel.ts`): was die Saison je Attribut und in der Summe noch zulegen darf; `null`/fehlt = kein Deckel. */
+  saisonRest?: SaisonRest | null;
 }): { t: AttributWerte; p: AttributWerte; a: AttributWerte } {
   const t: AttributWerte = {};
   const p: AttributWerte = {};
@@ -411,7 +414,7 @@ export function fuehreTagZusammen(input: {
     let aa = Math.max(0, input.a[attribute] ?? 0);
     let pp = input.l[attribute] ?? 0;
     if (pp > 0) pp *= Math.max(0.3, ertragsFaktor(deckel - vorher));
-    const platz = Math.max(0, deckel - vorher);
+    const platz = Math.max(0, Math.min(deckel - vorher, input.saisonRest?.jeAttribut[attribute] ?? Infinity));
     let pPlus = Math.max(0, pp);
     let pMinus = Math.max(0, -pp);
     let ueber = tt + pPlus - (aa + pMinus) - platz;
@@ -435,6 +438,32 @@ export function fuehreTagZusammen(input: {
     if (tR > 0) t[attribute] = tR;
     if (pR !== 0) p[attribute] = pR;
     if (aR > 0) a[attribute] = aR;
+  }
+  const rest = input.saisonRest;
+  if (rest) {
+    // Summen-Deckel: Netto des Tages (t + p - a) darf die Restsumme nicht ueberschreiten; Zuwaechse (t, positives p) werden gleichmaessig
+    // gekuerzt, der Abbau und negative Leistung bleiben.
+    let gewinn = 0;
+    let verlust = 0;
+    for (const attribute of ATTRIBUTE) {
+      gewinn += (t[attribute] ?? 0) + Math.max(0, p[attribute] ?? 0);
+      verlust += (a[attribute] ?? 0) + Math.max(0, -(p[attribute] ?? 0));
+    }
+    if (gewinn - verlust > rest.summe + 1e-9) {
+      const f = gewinn > 0 ? Math.max(0, (rest.summe + verlust) / gewinn) : 0;
+      for (const attribute of ATTRIBUTE) {
+        if (t[attribute] != null) {
+          const wert = r3(t[attribute]! * f);
+          if (wert > 0) t[attribute] = wert;
+          else delete t[attribute];
+        }
+        if ((p[attribute] ?? 0) > 0) {
+          const wert = r3(p[attribute]! * f);
+          if (wert > 0) p[attribute] = wert;
+          else delete p[attribute];
+        }
+      }
+    }
   }
   return { t, p, a };
 }
