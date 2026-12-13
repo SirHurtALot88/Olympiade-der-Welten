@@ -1542,7 +1542,7 @@ export default function EinsatzlisteModern(props: Props) {
         if (!kk) return <span className="fm-leise" data-bc-tip={`Trägt keine Karte.${gebucht}`}>–</span>;
         return (
           <span
-            className={`elm-kz__kk bc-t${kk.gewaehlt ? " is-gew" : ""}${kk.wert < 0 ? " is-neg" : ""}`}
+            className={`elm-kz__kk bc-t${kk.gewaehlt ? " is-gew" : ""}${kk.wert < 0 ? " is-neg" : kk.wert > 0 ? " is-plus" : ""}`}
             style={{ "--kf": FORM_HEX[kk.farbe] ?? "#9aa7ba" } as React.CSSProperties}
             data-bc-tip={`Karte ${FARBE_NAME[kk.farbe] ?? kk.farbe} ${vz(kk.wert)}${kk.passt ? "" : " (fremde Farbe, halber Wert)"}${kk.gewaehlt ? ", gelegt" : ""}.${gebucht}`}
           >
