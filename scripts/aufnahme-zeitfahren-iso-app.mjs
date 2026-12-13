@@ -10,7 +10,7 @@ const flag = (n, d) => { const a = args.find((x) => x.startsWith("--" + n + "=")
 const [OUT, PRAEFIX] = args.filter((a) => !a.startsWith("--"));
 const PORT = process.env.AV_PORT || "3377", SAVE = process.env.AV_SAVE, TEAM = process.env.AV_TEAM || "D-P";
 const ZEITEN = flag("zeiten", "2,12,30,60").split(",").map(Number), ANSICHT = flag("ansicht", "iso");
-const WELT = flag("welt", null), VIDEO = flag("video", null);   // --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
+const WELT = flag("welt", null), KULISSE = flag("kulisse", null), VIDEO = flag("video", null);   // --kulisse=etappe-vulkan pinnt die Kulisse (Welt wie im Spiel); --welt=hoellenschlund erzwingt die Welt; --video=<ordner> nimmt ein webm der ganzen Sitzung auf (nur bei einem Viewport sinnvoll)
 const VPS = (flag("vps", "1920x1080,2560x1440")).split(",").map((v) => v.split("x").map(Number));
 mkdirSync(OUT, { recursive: true });
 const fest = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"].find(existsSync);
@@ -18,6 +18,7 @@ const protokoll = { ansicht: ANSICHT, bilder: [], konsole: [] };
 const browser = await chromium.launch({ ...(fest ? { executablePath: fest } : {}), args: ["--disable-dev-shm-usage", "--disable-gpu", "--no-sandbox"] });
 try {
   const ctx = await browser.newContext({ viewport: { width: VPS[0][0], height: VPS[0][1] }, deviceScaleFactor: 1, colorScheme: "dark", ...(VIDEO ? { recordVideo: { dir: VIDEO, size: { width: VPS[0][0], height: VPS[0][1] } } } : {}) });
+  const t0 = Date.now();
   const page = await ctx.newPage();
   page.setDefaultTimeout(240000);
   page.on("pageerror", (e) => protokoll.konsole.push("pageerror: " + e.message));
@@ -33,9 +34,11 @@ try {
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 }).catch(() => undefined);
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
+  if (KULISSE) await page.evaluate((k) => window.__arena.kulisseQa(k), KULISSE);   // --kulisse=etappe-vulkan: die Welt kommt wie im Spiel aus der Kulisse (kein Umschalten)
   if (process.env.AV_SETDISC !== "0") { await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500); }
   await page.evaluate((a) => window.__arena.zfAnsicht(a), ANSICHT);
   if (WELT) await page.evaluate((v) => window.__arena.zfIsoWelt(v), WELT);
+  protokoll.videoStartSek = (Date.now() - t0) / 1000;   // ab hier laeuft das Rennen: mit ffmpeg -ss davor abschneiden
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   if (process.env.AV_GROESSEN) await page.evaluate((g) => window.__arena.testKader({ groessen: g }), JSON.parse(process.env.AV_GROESSEN));   // nur Aufnahme: Zeichen-Groessen der echten Spieler setzen, keine Namen

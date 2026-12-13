@@ -157,7 +157,7 @@
       return {gx:a.gx-a.tx*hinten-a.ty*q, gy:a.gy-a.ty*hinten+a.tx*q, h:0};
     }
     if(platz>=0){
-      const a=w.wp(1,0), vor=1.6+Math.floor(platz/3)*1.1, q=((platz%3)-1)*1.0;
+      const a=w.wp(1,0), vor=1.8+Math.floor(platz/4)*1.25, q=((platz%4)-1.5)*0.95;   // vier je Reihe, flach: Auslauf bleibt auf der Insel (H2: Ziel liegt 4 m vor dem Weltrand)
       return {gx:a.gx+a.tx*vor-a.ty*q, gy:a.gy+a.ty*vor+a.tx*q, h:a.h};
     }
     const a=w.wp(u.pos,quer);
@@ -184,7 +184,7 @@
     // deko = Props (Hash-Saat, Dichte, Arten mit Gewicht, Zuschauer-Abschnitte als Anteil der Strecke). Neue gemalte Welten sind neue Eintraege.
     hoellenschlund:Object.freeze({name:"Höllenschlund",
       gemalt:Object.freeze({WB:64,HB:48,pxm:9,vulkan:Object.freeze([30,1]),schlucht:Object.freeze({x:30,y:24,br:2.9,halb:10.5,boden:-60}),lava:Object.freeze({niveau:-34}),
-        punkte:Object.freeze([[2,8],[8,8],[15,8.4],[22,10],[29,9.4],[36,7.2],[43,7.6],[48,8],[53.7,10.3],[56,16],[53.7,21.7],[48,24],[38,23],[33,24],[27,24],[21,25.4],[15.5,24.3],[14,24],[8.3,26.3],[6,32],[8.3,37.7],[14,40],[20,40],[26,41.4],[33,39.2],[40,38.8],[46,40.8],[52,40],[58,38.9],[62,40]])}),
+        punkte:Object.freeze([[2,8],[8,8],[15,8.4],[22,10],[29,9.4],[36,7.2],[43,7.6],[48,8],[53.7,10.3],[56,16],[53.7,21.7],[48,24],[38,23],[33,24],[27,24],[21,25.4],[15.5,24.3],[14,24],[8.3,26.3],[6,32],[8.3,37.7],[14,40],[20,40],[26,41.4],[33,39.2],[40,38.8],[46,40.8],[52,40],[57.5,39.4]])}),
       deko:Object.freeze({saat:77,dicht:4.6,abstand:3.4,baum:0,zuschauerStellen:Object.freeze([]),zuschauer:Object.freeze([[0.1,0.16],[0.3,0.36],[0.5,0.56],[0.8,0.86]]),
         typen:Object.freeze([["feuerkessel",0.3],["knochenhaufen",0.25],["schaedelpfeiler",0.15],["daemonenstatue",0.1],["schwefelquelle",0.1],["ketten",0.1]])}),
       hindernisse:Object.freeze([])})
@@ -771,7 +771,7 @@
 
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
-    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2;
+    const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2;
     const scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
     // --- Boden (gemalt, gespiegelt gekachelt) ---
@@ -860,7 +860,7 @@
     const brueckenSeite=[];
     for(const q of quads){
       const brk=q.k>=SB0&&q.k<=SB1, a0=rv(q.s,-1), a1=rv(q.s,1), b0=rv(q.s1,-1), b1=rv(q.s1,1);
-      const u0=brk?(q.s-SB0)*PPT:q.s*PPT, u1=brk?(q.s1-SB0)*PPT:q.s1*PPT, pat=brk?patB:patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
+      const u0=brk?(q.s-SB0)*PPR:q.s*PPR, u1=brk?(q.s1-SB0)*PPR:q.s1*PPR, pat=brk?patB:patR, T0=[u0,0], T1=[u0,ZH], T2=[u1,0], T3=[u1,ZH];
       const Pq=[scr(...a0),scr(...a1),scr(...b0),scr(...b1)], dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
       if(brk)brueckenSeite.push({a0,a1,b0,b1});
       dreieck(rg,pat,[Pq[0],Pq[1],Pq[2]],[T0,T1,T2],0.8); tonung(shr,[Pq[0],Pq[1],Pq[2]],dA);
