@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-12",
+ "stand": "2026-12-13",
  "disziplin": "zeitfahren",
  "status": "Stilprobe, Tonalität gekoppelt (12.12.), noch nicht von Chris abgenommen",
  "hinweis": "emotion ist die Fish-Emotionsmarke; beim Vertonen wird sie als '(emotion) ' vor den Text gesetzt, null = ohne Marke. Platzhalter stehen immer als eigener Ruf am Satzrand ({name}! / {team}! / {etappe}. / {zeit}!), nie mitten im Satz: der Ruf ist eine eigene Tondatei, der Rest ein ganzer Satz. Stilregeln: docs/design/kommentar-stil-12-12.md Kopplung (12.12.): stimmung = Grundstimmung der Zeile (sachlich, begeistert, spoettisch, empoert, traurig), name_fassung = Namensaufnahme, die davorgesetzt wird (ruhig, ruf, spott, wuetend, enttaeuscht), null = kein Namensruf in der Zeile. Tabelle: docs/design/kommentar-stil-12-12.md, Abschnitt Tonalität.",
@@ -17,12 +17,12 @@
   {
    "ereignis": "zf_zwischenzeit_vorn",
    "ausloeser": "Zwischenzeit: schneller als alle bisher",
-   "varianten": 5
+   "varianten": 6
   },
   {
    "ereignis": "zf_zwischenzeit_hinten",
    "ausloeser": "Zwischenzeit: deutlich zurück",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_anstieg_beginn",
@@ -37,7 +37,7 @@
   {
    "ereignis": "zf_bergspezialist",
    "ausloeser": "Bergspezialist dreht auf der Bergetappe auf",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_abfahrt_riskant",
@@ -52,7 +52,7 @@
   {
    "ereignis": "zf_einholen",
    "ausloeser": "Ein Läufer holt den Vordermann ein",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_tuer_zu",
@@ -62,7 +62,7 @@
   {
    "ereignis": "zf_behinderung_pfiff",
    "ausloeser": "Abdrängen beim Einholen wird gepfiffen",
-   "varianten": 4
+   "varianten": 5
   },
   {
    "ereignis": "zf_steg_abkuerzung",
@@ -92,7 +92,7 @@
   {
    "ereignis": "zf_sprint_finale",
    "ausloeser": "Sprint auf der Zielgeraden",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_bestzeit",
@@ -117,12 +117,12 @@
   {
    "ereignis": "zf_favorit_patzt",
    "ausloeser": "Der Favorit patzt",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_aussenseiter_vorn",
    "ausloeser": "Ein Außenseiter liegt vorn",
-   "varianten": 6
+   "varianten": 7
   },
   {
    "ereignis": "zf_derby",
@@ -175,7 +175,7 @@
    "id": "zf_etappe_ansage__vex_2",
    "ereignis": "zf_etappe_ansage",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "{etappe}. Klingt nach Urlaub, ist es aber nicht.",
@@ -225,7 +225,7 @@
    "id": "zf_start__vex_2",
    "ereignis": "zf_start",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Noch sieht das alles sehr würdevoll aus.",
@@ -285,7 +285,7 @@
    "id": "zf_zwischenzeit_vorn__vex_2",
    "ereignis": "zf_zwischenzeit_vorn",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Vorn an der Zwischenzeit. Die Dopingkontrolle freut sich schon.",
@@ -325,7 +325,7 @@
    "id": "zf_zwischenzeit_hinten__vex_1",
    "ereignis": "zf_zwischenzeit_hinten",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Die Zeit ist da. Nur leider die falsche.",
@@ -335,7 +335,7 @@
    "id": "zf_zwischenzeit_hinten__vex_2",
    "ereignis": "zf_zwischenzeit_hinten",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Deutlich zurück. Man kann es auch Wandern nennen.",
@@ -345,7 +345,7 @@
    "id": "zf_zwischenzeit_hinten__vex_3",
    "ereignis": "zf_zwischenzeit_hinten",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Hinten dran. Aber die Aussicht ist bestimmt schön.",
@@ -395,11 +395,11 @@
    "id": "zf_anstieg_beginn__vex_2",
    "ereignis": "zf_anstieg_beginn",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Es geht bergauf. Zumindest mit der Strecke.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_anstieg_beginn__vex_3",
@@ -445,7 +445,7 @@
    "id": "zf_einbruch_berg__vex_1",
    "ereignis": "zf_einbruch_berg",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Das ist kein Laufen mehr, das ist Stehen mit Ehrgeiz.",
@@ -455,7 +455,7 @@
    "id": "zf_einbruch_berg__vex_2",
    "ereignis": "zf_einbruch_berg",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Die Beine sagen Nein. Der Vertrag sagt leider Ja.",
@@ -465,7 +465,7 @@
    "id": "zf_einbruch_berg__vex_3",
    "ereignis": "zf_einbruch_berg",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das tut schon beim Zusehen weh. Schön.",
@@ -515,11 +515,11 @@
    "id": "zf_bergspezialist__vex_2",
    "ereignis": "zf_bergspezialist",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Bergauf überholen. Manche haben einfach keinen Anstand.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 5.0
   },
   {
    "id": "zf_bergspezialist__vex_3",
@@ -575,7 +575,7 @@
    "id": "zf_abfahrt_riskant__vex_2",
    "ereignis": "zf_abfahrt_riskant",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Bergab mit Vollgas. Auf der Krankenstation ist noch ein Bett frei.",
@@ -595,11 +595,11 @@
    "id": "zf_sturz__gorrak_1",
    "ereignis": "zf_sturz",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Abflug! Voll auf die Fresse.",
-   "max_dauer_s": 3.0
+   "max_dauer_s": 3.5
   },
   {
    "id": "zf_sturz__gorrak_2",
@@ -625,7 +625,7 @@
    "id": "zf_sturz__vex_1",
    "ereignis": "zf_sturz",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Schöne Flugphase, aber bei der Landung gibt's Abzüge.",
@@ -635,7 +635,7 @@
    "id": "zf_sturz__vex_2",
    "ereignis": "zf_sturz",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Mit dem Gesicht gebremst. Auch eine Technik.",
@@ -645,11 +645,11 @@
    "id": "zf_sturz__vex_3",
    "ereignis": "zf_sturz",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Gestürzt. Der Boden war heute einfach schneller.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_einholen__gorrak_1",
@@ -695,11 +695,11 @@
    "id": "zf_einholen__vex_2",
    "ereignis": "zf_einholen",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Überholt beim Zeitfahren. Peinlicher wird's nur noch mit Publikum. Oh.",
-   "max_dauer_s": 5.0
+   "max_dauer_s": 6.0
   },
   {
    "id": "zf_einholen__vex_3",
@@ -745,7 +745,7 @@
    "id": "zf_tuer_zu__vex_1",
    "ereignis": "zf_tuer_zu",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Rein zufällig steht da jemand mitten in der Engstelle.",
@@ -755,21 +755,21 @@
    "id": "zf_tuer_zu__vex_2",
    "ereignis": "zf_tuer_zu",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{team}! Das war Mannschaftsdienst. Schmutzig, aber Mannschaftsdienst.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 5.5
   },
   {
    "id": "zf_tuer_zu__vex_3",
    "ereignis": "zf_tuer_zu",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Engstelle blockiert. Fairness wird hier nicht gewertet.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.5
   },
   {
    "id": "zf_behinderung_pfiff__gorrak_1",
@@ -795,7 +795,7 @@
    "id": "zf_behinderung_pfiff__vex_1",
    "ereignis": "zf_behinderung_pfiff",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Abgedrängt und abgepfiffen. Der Schiri hat heute seinen wachen Tag.",
@@ -805,11 +805,11 @@
    "id": "zf_behinderung_pfiff__vex_2",
    "ereignis": "zf_behinderung_pfiff",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Zeitstrafe. Abdrängen will eben gelernt sein.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_steg_abkuerzung__gorrak_1",
@@ -845,7 +845,7 @@
    "id": "zf_steg_abkuerzung__vex_2",
    "ereignis": "zf_steg_abkuerzung",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Über den Steg. Entweder mutig oder schlecht im Rechnen.",
@@ -855,7 +855,7 @@
    "id": "zf_steg_baden__gorrak_1",
    "ereignis": "zf_steg_baden",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Platsch! Und weg ist die Zeit.",
@@ -875,17 +875,17 @@
    "id": "zf_steg_baden__vex_1",
    "ereignis": "zf_steg_baden",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Baden gegangen. Und das meine ich wörtlich.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_steg_baden__vex_2",
    "ereignis": "zf_steg_baden",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Schwimmen wird hier leider nicht gewertet.",
@@ -915,11 +915,11 @@
    "id": "zf_stadt_gassen__vex_1",
    "ereignis": "zf_stadt_gassen",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Mitten über den Marktplatz. Die Händler sind hoffentlich versichert.",
-   "max_dauer_s": 4.5
+   "max_dauer_s": 5.0
   },
   {
    "id": "zf_stadt_gassen__vex_2",
@@ -965,17 +965,17 @@
    "id": "zf_wuestenhitze__vex_1",
    "ereignis": "zf_wuestenhitze",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Die Wüstenetappe. Bitte ausreichend trinken, liebe Geier.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 5.0
   },
   {
    "id": "zf_wuestenhitze__vex_2",
    "ereignis": "zf_wuestenhitze",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Außen knusprig, innen leer.",
@@ -995,7 +995,7 @@
    "id": "zf_kopfstein_sturz__gorrak_1",
    "ereignis": "zf_kopfstein_sturz",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das Pflaster holt sich den Nächsten!",
@@ -1015,27 +1015,27 @@
    "id": "zf_kopfstein_sturz__gorrak_3",
    "ereignis": "zf_kopfstein_sturz",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das Pflaster frisst sie alle. Herrlich.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_kopfstein_sturz__vex_1",
    "ereignis": "zf_kopfstein_sturz",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Kopfsteinpflaster. Der Name ist Programm.",
-   "max_dauer_s": 3.0
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_kopfstein_sturz__vex_2",
    "ereignis": "zf_kopfstein_sturz",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Zähne bitte einsammeln, die Strecke wird noch gebraucht.",
@@ -1095,7 +1095,7 @@
    "id": "zf_sprint_finale__vex_2",
    "ereignis": "zf_sprint_finale",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Ein Sprint, als wäre der Gerichtsvollzieher hinterher.",
@@ -1155,7 +1155,7 @@
    "id": "zf_bestzeit__vex_2",
    "ereignis": "zf_bestzeit",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Neue Bestzeit. Die anderen können eigentlich nach Hause gehen.",
@@ -1215,7 +1215,7 @@
    "id": "zf_ziel_knapp__vex_2",
    "ereignis": "zf_ziel_knapp",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Um ein Haar. Und genau das Haar fehlt jetzt.",
@@ -1245,7 +1245,7 @@
    "id": "zf_abgeschlagen__vex_1",
    "ereignis": "zf_abgeschlagen",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Auch schon da. Wir haben extra gewartet.",
@@ -1255,7 +1255,7 @@
    "id": "zf_abgeschlagen__vex_2",
    "ereignis": "zf_abgeschlagen",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Angekommen ist angekommen. Mehr Gutes fällt mir dazu nicht ein.",
@@ -1295,7 +1295,7 @@
    "id": "zf_letzter_starter__vex_2",
    "ereignis": "zf_letzter_starter",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Der letzte Lauf des Tages. Kein Druck. Gar keiner.",
@@ -1325,37 +1325,37 @@
    "id": "zf_favorit_patzt__gorrak_3",
    "ereignis": "zf_favorit_patzt",
    "sprecher": "gorrak",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Große Klappe, schwache Zeit. Kennt man.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.0
   },
   {
    "id": "zf_favorit_patzt__vex_1",
    "ereignis": "zf_favorit_patzt",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Als Favorit gestartet, als Warnung angekommen.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 4.5
   },
   {
    "id": "zf_favorit_patzt__vex_2",
    "ereignis": "zf_favorit_patzt",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das war der Favorit. Betonung auf war.",
-   "max_dauer_s": 3.5
+   "max_dauer_s": 5.0
   },
   {
    "id": "zf_favorit_patzt__vex_3",
    "ereignis": "zf_favorit_patzt",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Irgendwo weint jetzt ein Manager in sein Kissen.",
@@ -1405,11 +1405,11 @@
    "id": "zf_aussenseiter_vorn__vex_2",
    "ereignis": "zf_aussenseiter_vorn",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Ein Außenseiter ganz vorn. In den Wettbüros wird jetzt geschwitzt.",
-   "max_dauer_s": 5.0
+   "max_dauer_s": 6.0
   },
   {
    "id": "zf_aussenseiter_vorn__vex_3",
@@ -1455,11 +1455,11 @@
    "id": "zf_derby__vex_1",
    "ereignis": "zf_derby",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Derby. Man hasst sich aus Tradition und mit Hingabe.",
-   "max_dauer_s": 4.5
+   "max_dauer_s": 5.5
   },
   {
    "id": "zf_derby__vex_2",
@@ -1505,7 +1505,7 @@
    "id": "zf_fanliebling__vex_1",
    "ereignis": "zf_fanliebling",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": "spott",
    "text": "{name}! Der Liebling der Massen. Die Massen haben keinen Geschmack.",
@@ -1515,7 +1515,7 @@
    "id": "zf_fanliebling__vex_2",
    "ereignis": "zf_fanliebling",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Alle lieben den Fan-Liebling. Daher der Name, nehme ich an.",
@@ -1580,6 +1580,86 @@
    "name_fassung": null,
    "text": "Das war's. Irgendwo wird gerade ein Vertrag neu gelesen.",
    "max_dauer_s": 4.5
+  },
+  {
+   "id": "zf_zwischenzeit_vorn__vex_3",
+   "ereignis": "zf_zwischenzeit_vorn",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Schneller als alle am Messpunkt! Jetzt wird es spannend.",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "zf_bergspezialist__vex_4",
+   "ereignis": "zf_bergspezialist",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Da fliegt jemand den Berg hinauf! Die Schwerkraft hat heute frei.",
+   "max_dauer_s": 7.5
+  },
+  {
+   "id": "zf_einholen__vex_4",
+   "ereignis": "zf_einholen",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Eingeholt! Und wie! Das hat sogar mich geweckt.",
+   "max_dauer_s": 6.0
+  },
+  {
+   "id": "zf_sprint_finale__vex_4",
+   "ereignis": "zf_sprint_finale",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Endspurt! Jetzt zählt nur noch, wer mehr leiden kann!",
+   "max_dauer_s": 6.5
+  },
+  {
+   "id": "zf_aussenseiter_vorn__vex_4",
+   "ereignis": "zf_aussenseiter_vorn",
+   "sprecher": "vex",
+   "emotion": "excited",
+   "stimmung": "begeistert",
+   "name_fassung": null,
+   "text": "Niemand hat damit gerechnet! Ich am wenigsten, und ich rechne mit allem!",
+   "max_dauer_s": 8.0
+  },
+  {
+   "id": "zf_behinderung_pfiff__vex_3",
+   "ereignis": "zf_behinderung_pfiff",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Dafür wird gepfiffen? Dann hätte heute niemand das Ziel gesehen!",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "zf_favorit_patzt__vex_4",
+   "ereignis": "zf_favorit_patzt",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "Der große Favorit! Und dann so etwas! Mein schönes Geld!",
+   "max_dauer_s": 7.0
+  },
+  {
+   "id": "zf_zwischenzeit_hinten__vex_4",
+   "ereignis": "zf_zwischenzeit_hinten",
+   "sprecher": "vex",
+   "emotion": "angry",
+   "stimmung": "empoert",
+   "name_fassung": null,
+   "text": "So langsam? Das ist eine Beleidigung für die Stoppuhr!",
+   "max_dauer_s": 6.5
   }
  ],
  "wechselreden_hinweis": "Zwei Zeilen je paar, folge 1 (Gorrak) dann folge 2 (Vex), nur in ruhigen Phasen und immer zusammen.",
@@ -1600,7 +1680,7 @@
    "id": "zf_wechselrede_01__vex",
    "ereignis": "zf_wechselrede",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Und seitdem erzählst du davon. Der Speer hatte es leichter.",
@@ -1624,7 +1704,7 @@
    "id": "zf_wechselrede_02__vex",
    "ereignis": "zf_wechselrede",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Das erklärt, warum du nie eine Bestzeit hattest.",
@@ -1672,7 +1752,7 @@
    "id": "zf_wechselrede_04__vex",
    "ereignis": "zf_wechselrede",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Ein Lob von dir? Soll ich einen Arzt rufen?",
@@ -1720,7 +1800,7 @@
    "id": "zf_wechselrede_06__vex",
    "ereignis": "zf_wechselrede",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Früher bist du auch noch gelaufen, Gorrak.",
@@ -1792,7 +1872,7 @@
    "id": "zf_wechselrede_09__vex",
    "ereignis": "zf_wechselrede",
    "sprecher": "vex",
-   "emotion": "sarcastic",
+   "emotion": "deadpan",
    "stimmung": "spoettisch",
    "name_fassung": null,
    "text": "Deswegen sitzt du hier oben und nicht mehr da unten.",

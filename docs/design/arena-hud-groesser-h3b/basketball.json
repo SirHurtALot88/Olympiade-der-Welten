@@ -1,0 +1,257 @@
+{
+ "bilder": [
+  {
+   "name": "basketball-100-1920.png",
+   "wert": "100 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "15.9994px",
+   "gespeichert": {}
+  },
+  {
+   "name": "basketball-120-1920.png",
+   "wert": "120 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "19.1992px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "120"
+   }
+  },
+  {
+   "name": "basketball-140-1920.png",
+   "wert": "140 %",
+   "scroll": [
+    1920,
+    1080,
+    1920,
+    1080
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1920,
+    728
+   ],
+   "r": "22.3991px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  },
+  {
+   "name": "basketball-100-2560.png",
+   "wert": "100 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2258,
+    856
+   ],
+   "r": "21.3325px",
+   "gespeichert": {}
+  },
+  {
+   "name": "basketball-120-2560.png",
+   "wert": "120 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2258,
+    856
+   ],
+   "r": "25.599px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "120"
+   }
+  },
+  {
+   "name": "basketball-140-2560.png",
+   "wert": "140 %",
+   "scroll": [
+    2560,
+    1440,
+    2560,
+    1440
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    2258,
+    856
+   ],
+   "r": "29.8655px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  },
+  {
+   "name": "basketball-100-1710.png",
+   "wert": "100 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "14.2494px",
+   "gespeichert": {}
+  },
+  {
+   "name": "basketball-120-1710.png",
+   "wert": "120 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "17.0993px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "120"
+   }
+  },
+  {
+   "name": "basketball-140-1710.png",
+   "wert": "140 %",
+   "scroll": [
+    1710,
+    1112,
+    1710,
+    1112
+   ],
+   "teile": 6,
+   "ueber": [],
+   "abgeschnitten": [
+    ":Camille 23 %",
+    ":Amber 19 %",
+    ":Lithara 14 %",
+    ":Seraphene 5 %",
+    ":Bubblegrim 4 %"
+   ],
+   "ausserhalb": [],
+   "cv": [
+    1710,
+    648
+   ],
+   "r": "19.9492px",
+   "gespeichert": {
+    "oly.arena-hud.groesse.user_local": "140"
+   }
+  }
+ ],
+ "konsole": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "nachReset": {
+  "wert": "100 %",
+  "gespeichert": []
+ }
+}

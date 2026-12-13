@@ -130,6 +130,7 @@ import type {
 } from "@/lib/persistence/types";
 
 import { enforceRollingSaveRetention } from "@/lib/persistence/save-retention";
+import { kodiereJsonSpalte, parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 
 export { enforceRollingSaveRetention };
 
@@ -222,8 +223,8 @@ type PlayerSavePayload =
       player: Player;
     };
 
-function parseJsonColumn<T>(value: string): T {
-  return JSON.parse(value) as T;
+function parseJsonColumn<T>(value: string | Uint8Array): T {
+  return parseJsonSpalte<T>(value);
 }
 
 function normalizeLegacyCashCreatorsColdSteelCodes(gameState: GameState): GameState {
@@ -762,19 +763,23 @@ function appendOnlyCollection<T>(
   }
 }
 
+/** Tabellen, deren grosse Zeile gepackt abgelegt werden darf (`blob-ablage.ts`); die uebrigen bleiben Text fuer `json_extract`. */
+const GEPACKT_ERLAUBTE_SINGLETONS = new Set(["season_states"]);
+
 function replaceSingleton(tableName: string, saveId: string, payload: unknown) {
   const database = getDatabase();
   const statement = database.prepare(
     `INSERT INTO ${tableName} (save_id, payload_json) VALUES (?, ?)
      ON CONFLICT(save_id) DO UPDATE SET payload_json = excluded.payload_json`,
   );
-  statement.run(saveId, JSON.stringify(payload));
+  const json = JSON.stringify(payload);
+  statement.run(saveId, GEPACKT_ERLAUBTE_SINGLETONS.has(tableName) ? kodiereJsonSpalte(json) : json);
 }
 
 function loadSingleton<T>(tableName: string, saveId: string) {
   const database = getDatabase();
   const row = database.prepare(`SELECT payload_json FROM ${tableName} WHERE save_id = ?`).get(saveId) as
-    | { payload_json: string }
+    | { payload_json: string | Uint8Array }
     | undefined;
   return row ? parseJsonColumn<T>(row.payload_json) : null;
 }

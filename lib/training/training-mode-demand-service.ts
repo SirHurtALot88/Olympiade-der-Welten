@@ -175,7 +175,7 @@ export function buildTrainingModeDemand(input: {
     preferredMode,
     currentMode,
     status,
-    label: preferredMode === "leicht" ? "Leichteres Training" : "Haerteres Training",
+    label: preferredMode === "leicht" ? "Leichteres Training" : "Härteres Training",
     detail,
     ...mitZuschlag(getTrainingModeDemandTerms(currentMode, preferredMode), input.context.moralZuschlagErfuellt),
   };
