@@ -75,6 +75,14 @@ pixen("w_klippe", (256, 128), "seamless horizontally tiling vertical cliff wall 
 pixen("w_horizont", (512, 192), "hell horizon panorama seen from the side: blood-red smoky sky with ash clouds, silhouettes of jagged black mountains and several smoking volcanoes with lava glow on the horizon, seamless left and right edges, hand painted chunky 16-bit pixel art, dark fantasy hell, no text, no characters",
       7303, "Horizont-Kulisse", view="side")
 
+# ---- Nachbesserung 13.12.: hoellische Requisiten statt Liga-Sci-Fi (Tor, Zwischenzeit-Tafel) ----
+STILP = ("isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, black basalt and bone, glowing orange lava cracks, grimy, "
+         "soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people")
+pixen("p_knochentor", (96, 96), "a gate arch made of two tall bone and skull pillars joined by a rusty iron beam with hanging chains and two burning fire bowls on top, wide enough for runners to pass through, " + STILP,
+      7601, "Hoellen-Tor fuer Start, Ziel, Messpunkte", no_background=True, view="low top-down", outline="single color black outline")
+pixen("p_runentafel", (64, 64), "a standing black basalt rune stone tablet with glowing orange carved runes, a small flame brazier at its foot, " + STILP,
+      7602, "Runentafel fuer Zwischenzeit", no_background=True, view="low top-down", outline="single color black outline")
+
 
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}

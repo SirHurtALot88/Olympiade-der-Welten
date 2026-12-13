@@ -518,5 +518,57 @@
    512,
    192
   ]
+ },
+ "p_knochentor": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a gate arch made of two tall bone and skull pillars joined by a rusty iron beam with hanging chains and two burning fire bowls on top, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, black basalt and bone, glowing orange lava cracks, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 7601,
+  "zweck": "Hoellen-Tor fuer Start, Ziel, Messpunkte",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-13T07:43:29Z",
+  "gen_vorher": 2491.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2490.046,
+  "dateien": [
+   "p_knochentor.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "p_runentafel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing black basalt rune stone tablet with glowing orange carved runes, a small flame brazier at its foot, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy hell, black basalt and bone, glowing orange lava cracks, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 7602,
+  "zweck": "Runentafel fuer Zwischenzeit",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T07:43:49Z",
+  "gen_vorher": 2490.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2489.046,
+  "dateien": [
+   "p_runentafel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
  }
 }

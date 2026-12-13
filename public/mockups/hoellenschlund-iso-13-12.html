@@ -159,11 +159,6 @@ const MANIFEST={
 "t_boden-aschedune-3": "../sprites/welten/hoelle/boden-aschedune-3.png",
 "t_boden-asche-3": "../sprites/welten/hoelle/boden-asche-3.png",
 "t_boden-basalt-3": "../sprites/welten/hoelle/boden-basalt-3.png",
-"l_startrampe": "../sprites/welten/liga/startrampe.png",
-"l_zeitmessbogen": "../sprites/welten/liga/zeitmessbogen.png",
-"l_banner": "../sprites/welten/liga/banner.png",
-"l_zwischenzeit_tafel": "../sprites/welten/liga/zwischenzeit_tafel.png",
-"l_absperrung": "../sprites/welten/liga/absperrung.png",
 "p_b_g2": "../sprites/welten/hoellenschlund-iso/b_g2.png",
 "p_b_g3": "../sprites/welten/hoellenschlund-iso/b_g3.png",
 "p_b_steg": "../sprites/welten/hoellenschlund-iso/b_steg.png",
@@ -181,6 +176,9 @@ const MANIFEST={
 "w_horizont": "../sprites/welten/hoellenschlund-iso/w_horizont.png",
 "w_klippe": "../sprites/welten/hoellenschlund-iso/w_klippe.png",
 "w_vulkan": "../sprites/welten/hoellenschlund-iso/w_vulkan.png",
+"p_knochentor_f": "../sprites/welten/hoellenschlund-iso/p_knochentor_f.png",
+"p_knochentor": "../sprites/welten/hoellenschlund-iso/p_knochentor.png",
+"p_runentafel": "../sprites/welten/hoellenschlund-iso/p_runentafel.png",
 "p_boden": "../sprites/welten/hoellenschlund-iso/boden.png"
 };
 const PIECEMETA={"b_g2": [-1.0, -0.8], "b_g3": [1.3, 0.1], "b_steg": [1.6, 1.4], "c_r0b": [-7.0, 2.4], "c_r0c": [0.2, 0.2], "c_r1a": [1.5, 3.4], "c_r1c": [3.4, 0.8], "c_r2a": [-6.6, -7.7], "c_r2b": [-2.0, 3.8], "c_r2c": [1.1, 1.2], "c_steg": [3.1, 0.2], "c_v1": [1.1, -0.4], "c_v2": [-1.5, -1.1], "t_gerade": [1.3, 2.1]};
@@ -525,7 +523,7 @@ function baueBoden(kind){
       placePiece(g,img,vert,cx,cy,clip,fe,fx,fy,vert?0:dy);
     });
   });
-  return cvx;
+  return isoAtlas(cvx);
 }
 
 // ---------- Requisiten ----------
@@ -552,16 +550,15 @@ function baueProps(kind){
 }
 function baueTore(){ // Start, Ziel, Zwischenzeiten: gemeinsam für alle drei Fassungen
   const L=[]; const add=(img,s,d,sc,z)=>{const p=posAt(s,d);L.push({img,x:p.x,y:p.y,z:hAt(p.x,p.y),sc:sc,tag:"tor"});};
-  add("l_zeitmessbogen",START_S,-3.9,2.2); add("l_zeitmessbogen",START_S,3.9,2.2);
-  add("l_zeitmessbogen",ZIEL_S,-3.9,2.2); add("l_zeitmessbogen",ZIEL_S,3.9,2.2);
-  add("l_zwischenzeit_tafel",BRUECKE_S-16,4.3,2); add("l_zwischenzeit_tafel",134,4.3,2);
-  for(let s=START_S-14;s<START_S-1;s+=3.5){ add("l_absperrung",s,-3.6,1.7); add("l_absperrung",s,3.6,1.7); }
+  add("p_knochentor_f",START_S,0,1.9); add("p_knochentor_f",ZIEL_S,0,1.9);
+  add("p_runentafel",BRUECKE_S-16,4.6,1.5); add("p_runentafel",134,4.6,1.5);
+  for(let s=START_S-14,k=0;s<START_S-1;s+=3.5,k++){ const m=k%2?"t_feuerkessel":"t_flammenduese"; add(m,s,-3.7,1.4); add(m,s,3.7,1.4); }
   return L;
 }
 const FUSS={ // Fußpunkt (Pixel) und Größe der Bilder wird aus dem Bild gelesen; Fuß aus index.json
   t_daemonenstatue:[24,49],t_feuerkessel:[17,32],t_knochenhaufen:[21,24],t_kaefig:[19,54],t_ketten:[23,46],t_schaedelpfeiler:[19,52],t_schwefelquelle:[24,28],t_flammenduese:[20,46],
   t_zuschauer_a:[35,24],t_zuschauer_b:[35,28],t_lavafall:[27,44],t_block:[22,32],
-  l_startrampe:null,l_zeitmessbogen:null,l_banner:null,l_zwischenzeit_tafel:null,l_absperrung:null,w_vulkan:null
+  p_knochentor_f:[48,74],p_runentafel:[32,56],l_startrampe:null,l_zeitmessbogen:null,l_banner:null,l_zwischenzeit_tafel:null,l_absperrung:null,w_vulkan:null
 };
 function fussVon(key){ const f=FUSS[key]; if(f)return f; const im=bi(key); return im?[im.naturalWidth/2,im.naturalHeight-2]:[0,0]; }
 
@@ -597,12 +594,21 @@ function tileA(ci,cx,cy,h){
   const z=CAM.z; c.drawImage(im,Math.round(px-24*z),Math.round(py-fy*z),48*z+.5,48*z+.5);
   return true;
 }
+// Der Boden wird EINMAL sauber in die Iso-Raute gerechnet (gegl. Abtastung bei 1:1), danach je Zelle nur noch ganzzahlig/nearest
+// wie jedes andere Sprite gezeichnet: keine schrägen Nearest-Treppchen mehr.
+function isoAtlas(flat){
+  const AW=(NX+NY)*HALB, AH=(NX+NY)*12, a=document.createElement("canvas"); a.width=AW; a.height=AH;
+  const g=a.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+  const k=HALB/PPT, k2=12/PPT; g.setTransform(k,k2,-k,k2,NY*HALB,0); g.drawImage(flat,0,0); g.setTransform(1,0,0,1,0,0);
+  a._m=new Map(); a._flat=flat; return a;
+}
 function tileTex(G,cx,cy,h){
-  const sx=SX(cx,cy), sy=SY(cx,cy,h), k=HALB*CAM.z/PPT, k2=12*CAM.z/PPT;
-  c.setTransform(k,k2,-k,k2,sx,sy);
-  const x0=cx*PPT,y0=cy*PPT;
-  c.drawImage(G,x0-.6,y0-.6,PPT+1.2,PPT+1.2,-.6,-.6,PPT+1.2,PPT+1.2);
-  c.setTransform(1,0,0,1,0,0);
+  const key=cy*NX+cx; let t=G._m.get(key);
+  if(!t){ t=document.createElement("canvas"); t.width=50; t.height=26; const g=t.getContext("2d");
+    g.beginPath(); g.moveTo(25,0); g.lineTo(50,13); g.lineTo(25,26); g.lineTo(0,13); g.closePath(); g.clip();
+    g.drawImage(G,(cx-cy)*HALB+NY*HALB-25,(cx+cy)*12-1,50,26,0,0,50,26); G._m.set(key,t); }
+  const z=CAM.z, sx=SX(cx,cy), sy=SY(cx,cy,h);
+  c.drawImage(t,Math.round(sx-25*z),Math.round(sy-1*z),50*z,26*z);
 }
 function drawWall(kind,v,cx,cy,h,hn){ // kind 'x': Fläche zur Nachbarkachel x+1; 'y': y+1
   const dh=h-hn; if(dh<.05)return;
@@ -641,10 +647,23 @@ function brueckenDeck(cx,cy,h){ // Brückenplanken (Fassung A und Rückfall)
 }
 
 // ---------- Läufer ----------
-const hits=[];
+const hits=[]; const LABELS=[];
 function richtungVon(vx,vy,vorher){ if(Math.abs(vx)+Math.abs(vy)<.05)return vorher; const a=Math.atan2(vy,vx); let i=Math.round(a/(Math.PI/4)); if(i===-4)i=4; return i; }
 const RICHT={0:["east",false],1:["south-east",false],2:["south",false],3:["south-east",true],4:["east",true],"-3":["north-east",true],"-2":["north",false],"-1":["north-east",false]};
 const LASTDIR=new Array(NR).fill(1);
+function zeichneLabels(){ // Schilder nach allen Figuren, ohne Überlappung, lesbar auf dunklem Grund
+  const placed=[]; LABELS.sort((a,b)=>a.y-b.y);
+  for(const L of LABELS){
+    const z=Math.max(.9,L.z), fs=Math.round(10*z); c.font="700 "+fs+"px 'Barlow Condensed','Arial Narrow',sans-serif";
+    const w=c.measureText(L.kz).width+10*z, h=fs+4*z; let x=L.x-w/2, y=L.y;
+    for(let n=0;n<6;n++){ const hit=placed.find(p=>x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y); if(!hit)break; y=hit.y+hit.h+1; }
+    placed.push({x,y,w,h});
+    c.fillStyle="rgba(12,6,4,.82)"; c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
+    c.fillStyle=L.col; c.fillRect(Math.round(x),Math.round(y),Math.max(2,Math.round(2*z)),Math.round(h));
+    c.textAlign="center"; c.textBaseline="middle"; c.fillText(L.kz,x+w/2+1*z,y+h/2+1); c.textBaseline="alphabetic";
+  }
+  LABELS.length=0;
+}
 function zeichneLaeufer(i,t,fokus){
   const r=LAEUFER[i],p=lauf(i,t);
   const idx=p.zu===1?richtungVon(p.vx,p.vy,LASTDIR[i]):(p.zu===0?1:LASTDIR[i]); LASTDIR[i]=idx;
@@ -667,10 +686,7 @@ function zeichneLaeufer(i,t,fokus){
   if(spiegel)c.scale(-1,1);
   c.drawImage(im,walk?fr*fw:0,0,fw,fh,-fw/2*z,-fuss*z,fw*z,fh*z);
   c.restore();
-  // Kürzel am Boden
-  c.font="700 "+Math.round(13*Math.max(.9,z))+"px 'Barlow Condensed','Arial Narrow',sans-serif";c.textAlign="center";
-  c.lineWidth=3;c.strokeStyle="rgba(0,0,0,.75)";c.fillStyle=fokus?"#fff":r.col;
-  c.strokeText(r.kz,sx,sy+19*z);c.fillText(r.kz,sx,sy+19*z);
+  LABELS.push({kz:r.kz,col:fokus?"#fff":r.col,x:sx,y:sy+17*z,z:z});
   hits.push({i,x:sx,y:sy-34*z,r:30*z});
 }
 function zeichneRequisit(o){
@@ -733,7 +749,7 @@ function zeichneWelt(v,t,fokusI){
     while(ep<ents.length&&ents[ep].k<=d){ const e=ents[ep++]; if(e.run!=null)zeichneLaeufer(e.run,t,fokusI===e.run); else zeichneRequisit(e.prop); }
   }
   while(ep<ents.length){ const e=ents[ep++]; if(e.run!=null)zeichneLaeufer(e.run,t,fokusI===e.run); else zeichneRequisit(e.prop); }
-  embers(t);
+  zeichneLabels(); embers(t);
   // Vignette
   const vg=c.createRadialGradient(W*.5,Hh*.5,Math.min(W,Hh)*.35,W*.5,Hh*.5,Math.max(W,Hh)*.75);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.5)");c.fillStyle=vg;c.fillRect(0,0,W,Hh);
 }
@@ -817,7 +833,7 @@ let kartenBild=null;
 function baueKartenBild(){
   const w=NX*5,h=NY*5, cvx=document.createElement("canvas");cvx.width=w;cvx.height=h;const g=cvx.getContext("2d");
   const V=bereiteVor(Z.v);
-  if(V.boden){ g.imageSmoothingEnabled=true; g.drawImage(V.boden,0,0,w,h); }
+  if(V.boden){ g.imageSmoothingEnabled=true; g.drawImage(V.boden._flat||V.boden,0,0,w,h); }
   const px=w/NX;
   for(let cy=0;cy<NY;cy++)for(let cx=0;cx<NX;cx++){ const i=cy*NX+cx,t=CT[i],hh=H[i];
     if(!V.boden){ g.fillStyle=t===4?"#d94a12":t===3?"#a8360c":t===5?"#7a5a3c":(t<2?"#9a8f86":"#2a2226"); g.fillRect(cx*px,cy*px,px+.5,px+.5); }

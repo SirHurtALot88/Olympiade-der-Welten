@@ -1,9 +1,9 @@
 {
  "quelle": "PixelLab pixen (v2/create-image-pixen), bestellt mit scripts/pixellab-hoellenschlund-iso-13-12.py, Protokoll data/generated/hoellenschlund-iso-bestellung.json",
  "datum": "2026-12-13",
- "generationen": 20,
+ "generationen": 22,
  "cap": 45,
- "stuecke": "t_gerade, c_*, b_*: gemalte Bodenstuecke (Draufsicht, 384x256) fuer Fassung B/C; w_vulkan, w_klippe, w_horizont: Vulkan, Klippenwand, Horizont",
+ "stuecke": "t_gerade, c_*, b_*: gemalte Bodenstuecke (Draufsicht, 384x256) fuer Fassung B/C; w_vulkan, w_klippe, w_horizont: Vulkan, Klippenwand, Horizont; p_knochentor (Hoellen-Tor), p_runentafel (Zwischenzeit-Tafel), Nachbesserung 13.12.; Gates/Tafel ersetzen die Liga-Sci-Fi-Props",
  "wiederverwendet": "boden.png = m_boden aus PR #2145 (nahtloser Boden, keine neue Bestellung)",
  "kacheln_props": "Fassung A nutzt nur vorhandene Sprites aus public/sprites/welten/ (Pilot-Welten Hoelle, Liga-Tore), nicht neu bestellt",
  "figuren": "vorhandene Walk-Sheets aus public/sprites, keine neuen Figuren"

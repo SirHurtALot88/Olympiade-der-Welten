@@ -14,7 +14,7 @@ const FASSUNG = { 1: "A-kachel", 2: "B-mixed", 3: "C-gemalt" };
 const ZEITEN = { start: 3, einholen: 20, schlucht: 28 };
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 for (const [w, h] of [[1920, 1080], [2560, 1440]]) {
-  for (const v of [1, 2, 3]) {
+  for (const v of (process.env.FASSUNGEN || "1,2,3").split(",").map(Number)) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
     p.on("pageerror", (e) => console.log("[pageerror]", e.message));
     for (const [name, t] of Object.entries(ZEITEN)) {
@@ -28,7 +28,7 @@ for (const [w, h] of [[1920, 1080], [2560, 1440]]) {
   }
 }
 // Videos: 1280x720, etwa 19 s ab t = 17 s (Einholen, Schnitt, Schlucht)
-for (const v of [1, 2, 3]) {
+for (const v of (process.env.FASSUNGEN || "1,2,3").split(",").map(Number)) {
   const dir = path.join(aus, "_video" + v);
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir, size: { width: 1280, height: 720 } } });
   const p = await ctx.newPage();
