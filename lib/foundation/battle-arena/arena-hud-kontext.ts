@@ -84,6 +84,12 @@ export type ArenaHudKontext = {
   tabelle: ArenaHudTabellenZeile[];
   /** Gebuchte Spieler-PP (playerId -> PP) beider Teams des eigenen Spiels; leer ohne Buchung. */
   gebuchtePp: Record<string, number>;
+  /**
+   * Alle Spieler, die diese Disziplin an diesem Spieltag in beiden Ligen bestreiten (Einsatzliste der Vorschau). Das ist die Gruppe,
+   * in der der Tagesanker die PP verteilt; die Erwartung misst die Lage einer Eignung genau darin (13.12.). Leer, wenn die
+   * Vorschau keine Einsatzliste traegt.
+   */
+  eingesetzteIds?: string[];
 };
 
 export function baueArenaHudKontext(input: {
@@ -220,5 +226,6 @@ export function baueArenaHudKontext(input: {
     gruppen,
     tabelle,
     gebuchtePp,
+    eingesetzteIds: [...new Set((disziplin?.teamResults ?? []).flatMap((z) => (z.entries ?? []).map((e) => e.playerId)).filter((id): id is string => typeof id === "string" && id.length > 0))],
   };
 }

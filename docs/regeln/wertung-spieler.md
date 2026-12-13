@@ -150,3 +150,9 @@ Wörtlich: „spieltage mit 5 oder 6 spielern [können] dann 3 punkte bringen �
 - **Stempel** `seasonState.dreiPunkte` (nur Battle-Modus). Neues Spiel ab Saison 1, **laufender Spielstand ab dem nächsten Saisonwechsel** (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihre Punkte. Rückweg `OLY_DREI_PUNKTE=alt` (nur Server, wirkt ab dem nächsten gewerteten Spieltag).
 - **Anzeige:** Bilanzspalte heißt überall **3P-2P-U-N** (`BILANZ_KOPF`, `formatiereBilanz`): Saisonstand, Startseite, Bestenliste. 5- und 6-Slot-Disziplinen sind überall grün markiert (Kaderstärke „Slots“, Spielplan-Marken und Kopf, Arena-Vorstellung).
 - **Messung:** `scripts/miss-drei-punkte-saison.ts` (32 KI-Teams, eine Saison, gleicher Draft-Stand, nur der Stempel unterscheidet alt und neu). Ergebnis im PR.
+
+## Erwartung im Arena-HUD und auf dem Spielende-Bildschirm (13.12., nur Anzeige)
+
+- **Erwartung** = Rang der Eignung unter allen Eingesetzten dieser Disziplin an diesem Spieltag (beide Ligen, `kontext.eingesetzteIds`) → übliche PP dieses Rangs aus der gemessenen Verteilung (`erwartungAusEignung`, Rangtreue je Disziplin), mindestens 0,5.
+- **Skala wie die Buchung:** der typische Tagesfaktor der Disziplin (`typischerTagesFaktor`) und die weiche Kappe (`weicheKappe`) gelten für Erwartung UND Live-Impact, wenn der Tagesanker aktiv ist (`ppTagesankerFuer`). Vorher lag die Erwartung ohne Faktor und mit hartem Deckel 5 bis zu 30–40 % unter den gebuchten PP (Hockey, I-Spy, Eiskunstlauf, Showcase, TDM). Der Tagesfaktor schwankt von Tag zu Tag nur wenig (Standardabweichung 0,0–0,13).
+- **Erklär-Satz** `erwartungsHinweis`: „Eignung 61 = Rang 47 von 128 → üblich 1,9 PP“, unter Scouting-Nebel nur die Stufe (nie der Rang). Tooltip auf Erw. und Eig, sichtbare Zeile unter der Spielerleistung.
