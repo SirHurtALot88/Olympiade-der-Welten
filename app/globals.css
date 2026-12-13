@@ -69940,6 +69940,7 @@ button.foundation-team-portrait-card {
   .arena-prematch-disc { min-height: 0; align-content: start; align-self: stretch; }
   .arena-prematch-ctx, .arena-prematch-hero { align-self: start; }
   .arena-prematch-athletes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
 
 /* Seiten-Waechter (13.12.): lange Seiten (Changelog, Generator, Battle-Arena-Entwurf, Sponsoren-Rueckfall) scrollen in sich,
    nie das Dokument. Hoehe wie die modernen Seiten (.so-seite, .te): Fenster minus Kopf und Rahmen. */
