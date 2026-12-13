@@ -47,21 +47,23 @@ function ungespielt(regel: "neu2" | "neu3" | "neu" | "alt"): GameState {
 }
 
 describe("Entwicklung neu3: Vorgabe und Parameter", () => {
-  it("die Vorgabe ist neu3; neu2 ist der Rueckweg, neu und alt bleiben", () => {
+  it("die Vorgabe ist seit 13.12. neu4; neu3 und neu2 sind Rueckwege, neu und alt bleiben", () => {
     delete process.env.OLY_ENTWICKLUNG;
     delete process.env.OLY_TRAINING_JE_SPIELTAG;
-    expect(ENTWICKLUNGS_REGEL_VORGABE).toBe("neu3");
-    expect(entwicklungsRegelSchalter()).toBe("neu3");
-    for (const [wert, erwartet] of [["neu3", "neu3"], ["an", "neu3"], ["neu2", "neu2"], ["neu", "neu"], ["alt", "alt"], ["aus", "alt"]] as const) {
+    expect(ENTWICKLUNGS_REGEL_VORGABE).toBe("neu4");
+    expect(entwicklungsRegelSchalter()).toBe("neu4");
+    for (const [wert, erwartet] of [["neu4", "neu4"], ["an", "neu4"], ["neu3", "neu3"], ["neu2", "neu2"], ["neu", "neu"], ["alt", "alt"], ["aus", "alt"]] as const) {
       process.env.OLY_ENTWICKLUNG = wert;
       expect(entwicklungsRegelSchalter()).toBe(erwartet);
     }
   });
 
-  it("neues Spiel bekommt neu3 ab Saison 1, der Saisonwechsel ebenso", () => {
+  it("neues Spiel bekommt neu4 ab Saison 1, der Saisonwechsel ebenso (mit OLY_ENTWICKLUNG=neu3 die Fassung vom 07.12.)", () => {
     delete process.env.OLY_ENTWICKLUNG;
     const neu = { scenarioMeta: { gameMode: "battle" }, season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as GameState;
-    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu3" });
+    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu4" });
+    expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu4" });
+    process.env.OLY_ENTWICKLUNG = "neu3";
     expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu3" });
   });
 
@@ -93,7 +95,7 @@ describe("Entwicklung neu3: Lade-Migration einer noch ungespielten Saison", () =
     expect(entwicklungsRegelFuer(stempleEntwicklungsRegelNachLaden(ungespielt("neu3")))).toBe("neu2");
   });
 
-  it("eine gebuchte Entwicklung wird nie umgeschrieben: Trainingsverlauf, gewerteter Spieltag, spaeterer Spieltag, Progressions-Ereignis", () => {
+  it("ein BERUEHRTER Spieltag wird nie umgeschrieben: Trainingsverlauf des Tages, gewerteter Spieltag, teilgewerteter Spieltag, Progressions-Ereignis", () => {
     const basis = ungespielt("neu2");
     const mitVerlauf = {
       ...basis,
@@ -101,12 +103,22 @@ describe("Entwicklung neu3: Lade-Migration einer noch ungespielten Saison", () =
     } as unknown as GameState;
     const gewertet = { ...basis, matchdayState: { ...basis.matchdayState, status: "resolved" } } as GameState;
     const teilGewertet = { ...basis, matchdayState: { ...basis.matchdayState, resolvedFixtureIds: ["f1"] } } as GameState;
-    const spaeter = { ...basis, matchdayState: { ...basis.matchdayState, matchdayId: "matchday-2" } } as GameState;
     const mitEreignis = { ...basis, playerProgressionEvents: [{ seasonId: "season-1" }] } as unknown as GameState;
-    for (const gs of [mitVerlauf, gewertet, teilGewertet, spaeter, mitEreignis]) {
+    for (const gs of [mitVerlauf, gewertet, teilGewertet, mitEreignis]) {
       expect(saisonOhneGebuchteEntwicklung(gs, "season-1")).toBe(false);
       expect(stempleEntwicklungsRegelNachLaden(gs, "neu3")).toBe(gs);
     }
+  });
+
+  it("ein spaeterer, noch unberuehrter Spieltag darf umgestempelt werden (13.12.: Live-Stand lief auf neu2); gebuchte Spieltage bleiben", () => {
+    const basis = ungespielt("neu2");
+    const spaeter = {
+      ...basis,
+      matchdayState: { ...basis.matchdayState, matchdayId: "matchday-2" },
+      players: [{ id: "p1", seasonTrainingAccumulator: { seasonId: "season-1", matchdaysCounted: 1, verlauf: [{ m: "matchday-1", s: "t" }] } }],
+    } as unknown as GameState;
+    expect(saisonOhneGebuchteEntwicklung(spaeter, "season-1")).toBe(false);
+    expect(entwicklungsRegelFuer(stempleEntwicklungsRegelNachLaden(spaeter, "neu3"))).toBe("neu3");
   });
 
   it("ein Verlauf einer FRUEHEREN Saison zaehlt nicht als gebucht", () => {
