@@ -17,7 +17,7 @@ import type {
 import {
   C,
   MAX_STUFE,
-  PHASE_TEXT,
+  PHASE_TEXTE,
   bauRestText,
   bauzeitText,
   beschreibeVariante,
@@ -97,7 +97,7 @@ export default function GebaeudeBlatt(p: GebaeudeBlattProps) {
   // Die Phasen-Sperre steht schon als Hinweis oben im Blatt, sie muss hier nicht noch einmal rot stehen.
   const serverGrund =
     vorschau && !vorschau.ok
-      ? vorschau.blockingReasons.map(formatFacilityActionReason).filter((t) => t !== PHASE_TEXT).join(" · ") || null
+      ? vorschau.blockingReasons.map(formatFacilityActionReason).filter((t) => !PHASE_TEXTE.has(t)).join(" · ") || null
       : null;
 
   // Zahlen je Reiter. Der Ausbau bucht genau die naechste Stufe; der Plan bis zur Zielstufe zeigt nur die Summe.

@@ -1,6 +1,7 @@
 import type { GamePhase, GameState } from "@/lib/data/olyDataTypes";
 import { verlaengerungInSaisonAktiv } from "@/lib/contracts/verlaengerung-in-saison";
 import { hasFinalMatchdayResult } from "@/lib/season/season-completion-state";
+import { baufreigabeWirktFuer } from "@/lib/resolve/vorstand-baufreigabe";
 import {
   getTransferWindowStatus,
   isTransferBuyPhaseOpen,
@@ -16,6 +17,7 @@ export type GamePhaseAction =
   | "renew_contract"
   | "set_training"
   | "facility_apply"
+  | "facility_build"
   | "sponsor_choice"
   | "credit_borrow"
   | "credit_early_payoff"
@@ -113,6 +115,15 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
       warnings.push("in_season_renewal_window");
     }
     reason = allowed ? null : `phase_blocked:${action}:${phase}`;
+  } else if (action === "facility_build") {
+    // BAU UND AUSBAU (13.12., Regel `vorstandBaufreigabe`): im Management-Fenster wie `facility_apply`, mit der Regel zusaetzlich zwischen den
+    // Spieltagen einer laufenden Saison. Wartung und Rueckbau bleiben bei `facility_apply`. Nicht waehrend der Saisonabrechnung (`phase !== season_active`).
+    allowed = isPreseasonManagementOpen(gameState) || isEarlySeasonSetup(gameState);
+    if (!allowed && phase === "season_active" && baufreigabeWirktFuer(gameState)) {
+      allowed = true;
+      warnings.push("in_season_build_window");
+    }
+    reason = allowed ? null : `phase_blocked:facility_apply:${phase}`;
   } else if (action === "set_lineup") {
     allowed = phase === "season_active" || phase === "lineup_setup" || phase === "next_season_ready";
     reason = allowed ? null : `phase_blocked:set_lineup:${phase}`;
@@ -138,6 +149,7 @@ export function evaluateGamePhaseAction(gameState: GameState, action: GamePhaseA
       "renew_contract",
       "set_training",
       "facility_apply",
+      "facility_build",
       "sponsor_choice",
       "credit_borrow",
       "credit_early_payoff",

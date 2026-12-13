@@ -58,7 +58,8 @@ export async function POST(request: Request) {
     if (!save) {
       return NextResponse.json({ success: false, error: "save_not_found", summary: null }, { status: 404 });
     }
-    const phaseGate = evaluateGamePhaseAction(save.gameState, "facility_apply");
+    // Bau und Ausbau duerfen mit der Regel `vorstandBaufreigabe` auch zwischen den Spieltagen laufen, der Rueckbau bleibt im Management-Fenster.
+    const phaseGate = evaluateGamePhaseAction(save.gameState, action === "upgrade" ? "facility_build" : "facility_apply");
     if (!phaseGate.allowed && !dryRun) {
       return NextResponse.json(
         {

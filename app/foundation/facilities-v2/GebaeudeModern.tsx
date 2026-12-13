@@ -89,13 +89,14 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const f = useMemo(() => freigabeAnsicht(gameState, teamId), [gameState, teamId]);
   const kasse = f.kasse;
   const delegiert = isBereichDelegiert(gameState.seasonState?.teamControlSettings?.[teamId], "gebaeude");
-  const phase = useMemo(() => phaseHinweis(gameState), [gameState]);
+
   const arena = useArenaModell(gameState, teamId, f, !readOnly, onArenaAktion);
   const portfolio = useMemo(() => berechnePortfolio(rows, beliebtheit, arenaAn ? arenaUnterhaltDerSaison(gameState, teamId) : 0), [rows, beliebtheit, arenaAn, gameState, teamId]);
   const radar = useMemo(() => baueRadar(rows, f, beliebtheit), [rows, f, beliebtheit]);
 
   const [sel, setSel] = useState<string>(() => rows.find((r) => r.level > 0 && r.level < MAX_STUFE)?.id ?? rows[0]?.id ?? "steh");
   const [tab, setTab] = useState<BlattTab>("ausbau");
+  const phase = useMemo(() => phaseHinweis(gameState, tab === "ausbau" ? "ausbau" : tab === "wartung" ? "wartung" : "rueck"), [gameState, tab]);
   const [ansicht, setAnsicht] = useState<"liste" | "karten">("liste");
   const [filter, setFilter] = useState<FilterId>("alle");
   const [ziele, setZiele] = useState<Partial<Record<FacilityId, number>>>({});
@@ -203,6 +204,12 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
               <strong className="bc-t">{topfZu ? "gesperrt" : f.gedeckelt ? C(f.frei) : "alles frei"}</strong>
               <small>Investitionstopf frei · Quote {f.quotePct} %</small>
             </div>
+            {f.gedeckelt && (f.bauGesamt > 0 || f.vorschau) ? (
+              <div className="geb-kpi" data-testid="gebaeude-kpi-baufreigabe" title="Kassensturz des Vorstands nach Spieltag 5, 10 und 15: Geld nur für Gebäude und Arena">
+                <strong className="bc-t">{C(f.bauOffen)}</strong>
+                <small>Baufreigabe offen{f.vorschau && f.vorschau.betrag > 0 ? ` · nach Spieltag ${f.vorschau.nachSpieltag} ca. +${C(f.vorschau.betrag)}` : ""}</small>
+              </div>
+            ) : null}
             <div className="geb-kpi">
               <strong className="bc-t"><Delta wert={portfolio.einnahmen} nk={1} suffix="C" /></strong>
               <small>Gebäude-Einnahmen je Saison</small>

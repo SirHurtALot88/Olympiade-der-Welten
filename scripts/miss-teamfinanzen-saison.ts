@@ -74,6 +74,7 @@ import { marketingRegelFuerNeueSaison } from "@/lib/marketing/marketing-regel";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { assessPlayerMorale, buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { berechneVorstandBudgetStand, pflichtKaderFuer, SPERRE_ZAEHLER } from "@/lib/finance/vorstand-budgetfreigabe";
+import { setzeKassensturzAnteilFaktorFuerMessung } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
 import { applyNewGameSetup, previewNewGameSetup } from "@/lib/game/new-game-setup-service";
 import { fuehreLigaSetupDraftAus } from "@/lib/game/league-setup-draft-service";
 import { laufeKiZuege, starteLigaDraft } from "@/lib/draft/liga-draft-dienst";
@@ -117,6 +118,11 @@ const RESUME = arg("resume", "");
 /** "kaufphase": nach der Kaufphase von Saison 2 (und dem Saisonstart-Schnappschuss) aufhoeren.
  *  "spieltage": nach den Spieltagen von Saison 1, vor dem Saisonabschluss (Basis fuer den Saisonwechsel-Vergleich). */
 const STOP_AFTER = arg("stop-after", "");
+// BAUFREIGABE (13.12., Messplan Lauf C): Faktor auf die Quote des Kassensturzes, nur in diesem Messprozess.
+{
+  const f = Number(arg("baufreigabe-faktor", "1"));
+  if (Number.isFinite(f) && f !== 1) setzeKassensturzAnteilFaktorFuerMessung(f);
+}
 /** Nur das Spiel anlegen (32 KI, Sponsoren signiert), kein Draft: Basis fuer paarweise A/B-Laeufe. */
 const NUR_ANLAGE = process.argv.includes("--nur-anlage");
 /** Vorhandene (kopierte) Anlage-SQLite weiterverwenden: saveId, ab dem Draft laufen. */
@@ -185,6 +191,8 @@ type TeamSnap = {
   hatSponsor: boolean;
   /** Kaderstaerke: Mittel der Top-6-Eignung je Disziplin (fehlende Plaetze zaehlen 0). */
   staerke: number;
+  /** BAUFREIGABE (13.12.): Kassensturz-Summe der Saison, davon verbaut und noch offen; Zahl der Termine mit Freigabe. */
+  bau?: { gesamt: number; verbaut: number; offen: number; termineMitFreigabe: number };
   /** SPONSOR-TOPF (24.11.): der am Stichtag eingefrorene Stand dieses Teams (Erwartungsrang, Grundbetrag, Passung, Hebel, Farben, Plan-Posten); `null` ohne Topf-Regel oder vor dem Stichtag. */
   sponsorTopf?: unknown;
 };
@@ -214,6 +222,8 @@ function vorstandStatistik(gs: GameState) {
       umschichtung: z.umschichtung,
       ruecklageAngezapft: z.ruecklageAngezapft,
       lockerungAktiv: st.lockerung.aktiv,
+      // BAUFREIGABE (13.12.): Kassensturz-Summe der Saison, davon verbaut und noch offen.
+      baufreigabe: { gesamt: st.bau.gesamt, verbaut: st.bau.verbaut, offen: st.bau.offen, nutzbar: st.bau.nutzbar },
     };
   });
   const zaehle = (art: keyof typeof SPERRE_ZAEHLER) => ({
@@ -291,6 +301,7 @@ function snap(gs: GameState): Record<string, TeamSnap> {
       sponsorAnker: (() => { const a = getSponsorV3Terms(getTeamSponsorContract(gs, t.teamId))?.anchor; return typeof a === "number" ? r2(a) : null; })(),
       hatSponsor: getTeamSponsorContract(gs, t.teamId) != null,
       staerke: staerke.jeTeam[t.teamId] ?? 0,
+      bau: (() => { const st = berechneVorstandBudgetStand(gs, t.teamId); return { gesamt: st.bau.gesamt, verbaut: st.bau.verbaut, offen: st.bau.offen, termineMitFreigabe: st.bau.termine.filter((x) => x.betrag > 0).length }; })(),
       sponsorTopf: gs.seasonState.sponsorRegel?.eingefroren?.teams?.[t.teamId] ?? null,
       // ARENA und MEDAILLEN (22.11.): Plaetze, Fans, Ausbau der Saison und Medaillen-Geld, fuer `scripts/auswerte-arena-tickets-medaillen.ts`.
       arena: (() => {
