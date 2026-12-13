@@ -69924,11 +69924,12 @@ button.foundation-team-portrait-card {
   .arena-prematch {
     max-width: none;
     height: 100%;
+    min-height: calc(100vh - 150px);
     box-sizing: border-box;
     padding: 20px 28px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
-    align-content: start;
+    align-content: stretch;
     gap: 18px 24px;
   }
   .arena-prematch-kopf { grid-column: 2; grid-row: 1; text-align: center; }
@@ -69938,6 +69939,7 @@ button.foundation-team-portrait-card {
   .arena-prematch-disc-grid { display: contents; }
   .arena-prematch-disc.is-d1 { grid-column: 1; grid-row: 1 / -1; }
   .arena-prematch-disc.is-d2 { grid-column: 3; grid-row: 1 / -1; }
-  .arena-prematch-disc { min-height: 0; align-content: start; }
+  .arena-prematch-disc { min-height: 0; align-content: start; align-self: stretch; }
+  .arena-prematch-ctx, .arena-prematch-hero { align-self: start; }
   .arena-prematch-athletes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 }
