@@ -2067,15 +2067,25 @@
       const zeilen=w.zeilen();
       const live=istBahn(disc)&&bahnPodAnzeigeAktiv()?bahnPodErgebnis(bahnSeitenN()).punkte:null;
       const text=(s,v)=>v==null?null:(s.fmt?String(s.fmt(v)):(typeof v==="number"?String(Math.round(v)):String(v)));
-      return {namen:w.namen||"Spieler", spalten:w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null})),
+      // ARENA-KERN P3 (13.12.): TDM mit aktivem Stempel bekommt die Spalte "Support" (Teil des Impacts aus Helfen, gezaehlt erst in P6: Zellen null,
+      // `immer` = die Spalte steht auch ohne Werte da) und die Erklaerung darunter (`fuss`). Nur in dieser Lesesonde; die Wertungstabelle des Motors bleibt.
+      const kampf=disc==="tdm"&&arenaKernAktiv();
+      const spalten=w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null}));
+      if(kampf)spalten.push({id:"support", kopf:"Support", titel:"Support: der Teil des Impacts, der aus Helfen kommt (abgefangene Schläge, Heilung, Linie halten, Vorlage).", immer:true});
+      const kopf={namen:w.namen||"Spieler", spalten,
         zeilen:zeilen.map(z=>{
           const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
+          if(kampf)e.zellen.push(null);
           if(live&&z.u)e.wert=live.get(z.u.id)??0;
           return e;
         })};
+      if(kampf)kopf.fuss="Support ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen, geheilt, die Linie vor einem Schützling gehalten, einen Gegner für den Mitspieler vorbereitet. Der Helfer zahlt mit Stillstand und Puste: wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.";
+      return kopf;
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // ARENA-KERN P3 (13.12.): Lesesonde des HUD-Profils "Kampf" (TDM), s. tdmKampfStand() in 82-02. null ausserhalb TDM und ohne Stempel.
+  window.__arena.hudKampf=tdmKampfStand;
   // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
   // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
   // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die
