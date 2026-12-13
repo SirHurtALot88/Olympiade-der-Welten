@@ -1360,7 +1360,8 @@
     zwischenstand:"ZWISCHENSTAND",
     endstand:"ENDSTAND",
   };
-  const highlightTitel=(kind)=>(kind&&HIGHLIGHT_TITEL[kind])||null;
+  // Zeitfahren (13.12.): der Sturz heisst je Gebiet anders (Lava-, Spalten-, Treibsand-, Sumpf-Sturz); im Node-Motor und im Hoellenschlund bleibt es LAVA-STURZ
+  const highlightTitel=(kind)=>(kind&&(kind==="lavasturz"?zfGefahr().titel.toUpperCase():HIGHLIGHT_TITEL[kind]))||null;
   // D3 -- welcher Sender-Sting (TON_KATALOG.broadcast, s.o.) zu welchem `kind` gehoert.
   // Bewusst nur die fuenf Momentarten, die D3 selbst benennt -- nicht jedes `kind`, das
   // HIGHLIGHT_TITEL kennt: ein Sting je `big`-Ereignis waere wieder Play-by-Play-Laerm,

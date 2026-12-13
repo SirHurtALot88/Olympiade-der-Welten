@@ -2,7 +2,7 @@
 // (Produktions-Server auf der Spielstand-KOPIE, Spieltag vorbereitet mit scripts/arena-alle-disziplinen-vorbereiten.ts), aber mit Bildfolge je Ereignis:
 // sobald der Zaehler das Ereignis zeigt, laeuft das Rennen mit 1x weiter, und alle ~300 ms wird ein Bild gespeichert (plus Regie-Probe: Einstellung, Fokus).
 // AV_QA: Messhebel bahnKontakt(<wert>): "qa" = viele Ereignisse (Begegnung bis 48 m), "qa1" = nur beim echten Einholen (4 m).
-// Aufruf: AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3391 AV_QA=qa1 flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-tackle-13-12.mjs <ordner> <praefix> [--video=<ordner>] [--vp=1920x1080] [--bilder=12] [--takt=300]
+// Aufruf: [AV_KULISSE=<karte>] AV_SAVE=<saveId> AV_TEAM=D-P AV_PORT=3391 AV_QA=qa1 flock /tmp/oly-aufnahme.lock node scripts/aufnahme-zeitfahren-tackle-13-12.mjs <ordner> <praefix> [--video=<ordner>] [--vp=1920x1080] [--bilder=12] [--takt=300]
 import { chromium } from "playwright";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -35,7 +35,7 @@ try {
   if (await st.isVisible().catch(() => false)) { await st.click().catch(() => undefined); await page.waitForTimeout(2500); }
   await page.getByTestId("arena-hud-erlebnis").waitFor({ state: "visible", timeout: 120000 }).catch(() => undefined);
   await page.waitForFunction(() => window.__arena && window.__arena.zfProbe, null, { timeout: 120000 });
-  await page.evaluate(() => window.__arena.kulisseQa("etappe-vulkan"));
+  await page.evaluate((k) => window.__arena.kulisseQa(k), process.env.AV_KULISSE || "etappe-vulkan");   // AV_KULISSE=<Karte>: Gebiet der Karte (z. B. etappe-pass = Frostpass, wueste-hitze = Wuestenpfad, etappe-mittelgebirge = Moorwald)
   await page.evaluate((q) => window.__arena.bahnKontakt(q), QA);
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
