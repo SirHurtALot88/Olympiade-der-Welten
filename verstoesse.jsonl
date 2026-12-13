@@ -82,3 +82,5 @@
 {"typ":"erledigt","id":"v-mxljn7j8-qo4","t":1797148456086,"was":"Keine neuen Agenten; nur noch Nachbesserung Kapitän im laufenden Agenten, Tutorial/Budget laufen zu Ende"}
 {"id":"v-mxln04fm-bml","art":"agent-zu-lang","text":"Agent \"Tutorial bauen nach Konzept #2034\" (sonnet) läuft seit 135 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_019yodXfX7hr8s3S99ATKBdJ","session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","typ":"verstoss","t":1797153853810}
 {"id":"v-mxln04fm-ql8","art":"agent-zu-lang","text":"Agent \"Budget-Gespräch bauen nach #2024\" (sonnet) läuft seit 135 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01JMmr9S1gEYmbagBXEJPSy4","session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","typ":"verstoss","t":1797153853810}
+{"typ":"erledigt","id":"v-mxln04fm-ql8","t":1797153888555,"was":"Budget-Agent fertig, #2170 gemergt"}
+{"typ":"erledigt","id":"v-mxln04fm-bml","t":1797153898793,"was":"Tutorial-Agent zum Abschluss aufgefordert"}
