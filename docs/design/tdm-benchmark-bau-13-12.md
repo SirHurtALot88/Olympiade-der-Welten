@@ -152,3 +152,14 @@ Reine Anzeige auf dem fertigen HUD „Spielerlebnis“ (`ArenaHudErlebnis.tsx`),
 **Abgleich mit dem Mockup.** Siehe Bericht; Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p3-hud/`. Nicht gebaut (gehört zu anderen Schritten oder widerspricht früheren Chris-Entscheidungen): Bank der Ersatzspieler, Regie-Kasten, Kommentar und Spielverlauf, Minikarte, Eingriff/Regie-Knöpfe, Schiedsrichterkasten, Top-3-Leiste, Formatzeile „TDM · RESPAWN“, Bodenfläche und Kamera (P4, P5).
 
 **Aufnahme-Skript.** `scripts/aufnahme-tdm-hud-p3.mjs` (Dev-Server auf einer Spielstandkopie; `--rollen=1` legt nur für die Aufnahme Beispielrollen auf die Sonde, `--alt=1` schaltet den Rückweg im Motor).
+
+## P4: gemalte Bühne (Stand 13.12.)
+
+- **Hinter dem Stempel `arenaKern`** (Rückweg `alt` = altes Bild mit Kachelboden und Kästen). Neues Modul `arena-engine/61-10-tdm-buehne-gemalt.js`; `61-00` ruft es nur für TDM mit Stempel `neu` auf (`kr.gemalt`). Gezeichnet wird nur, die Wertung ist unberührt (Fingerabdruck gleich Soll).
+- **Boden:** Sandarena 28 mal 18 m, pro Pixel gemalt aus drei PixelLab-Texturen (je Zelle feste Drehung, Farbverlauf durch eine gemeinsame Sandrampe, keine Kachelfugen), plus festgetretene Mitte, Kreidelinien, Spawn-Zonen, altes Blut. Tribünenring mit fünf Rängen und Publikum (vier Sprites, nach Rang abgedunkelt), Mauer mit Fackeln.
+- **Bühnenbild:** Heimtor (Bogen mit Gitter, offen/zu), Gasttor (Fahnenpfosten, offen/zu), Kommentatorenkabine, Säulen (heil/gebrochen, je zwei Varianten), Barrikaden (zwei Varianten), Feuerschalen und Knochenhaufen aus den Höllen-Requisiten. Deckungsobjekte nur Bild, Wertung unverändert.
+- **Effektbilder** (VFX, je Blatt): Zauberkreis, Heilstrahl, Heilpuls, Schutzbogen, Respawn-Licht, Pfeil, Lavakugel, Zauberkugel. Im Spiel sichtbar ist zunächst das Respawn-Licht an beiden Toren; die übrigen hängen an den Ereignissen aus P1/P7 (QA: `__arena.tdmBuehne({effekte:true})`).
+- **QA-Hebel:** `__arena.tdmBuehne({tore:"offen"|"zu"|null, effekte:bool})`. Tore stehen ohne P7 auf offen.
+- **Kamera:** `KERN_BUEHNEN.tdm.innenGemalt` = 0,2 und Figurgröße `T*0,0205` nur im gemalten Bild.
+- **Assets:** `public/sprites/arena/tdm/` (Herkunft `quellen.json` dort), Bestellskript `scripts/pixellab-tdm-buehne-13-12.py`, Protokoll `data/generated/tdm-buehne-bestellung.json`, Rohbilder `data/generated/tdm-buehne-roh/`, Baukasten `scripts/tdm-buehne-assets-bauen.py`.
+- **Bekannte Abweichungen zum Mockup:** Leinwand der App ist 2,64:1, die Bühne füllt daher nicht den ganzen 16:9-Schirm (App-weit, Vorschlag für P5); Gasttor steht als Requisit statt in der Wand; Kreide, Spawn-Ringe und Blut sind Programmbild über den gemalten Texturen.

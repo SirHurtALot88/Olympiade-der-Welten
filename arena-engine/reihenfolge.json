@@ -694,6 +694,15 @@
       "inhalt": "Kern-Buehne B1: Kachelkarte, eine Umrechnung Boden -> Bild (Ansicht Raute), Tiefensortierung, Boden in Zwischenflaeche, Figuren-Blickwahl; TDM zeichnet damit"
     },
     {
+      "datei": "61-10-tdm-buehne-gemalt.js",
+      "anker": "  // ==================== TDM-BUEHNE (Benchmark-Schritt P4, 13.12.): DIE GEMALTE ARENA",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "TDM-Buehne P4: gemalte Arena (Atlas: Sandboden aus PixelLab-Bildern, Tribuene mit Publikum, Mauer), Requisiten (Saeulen, Barrikaden, Kessel), Tore, Kabine, Effekt-Blaetter; nur mit Stempel arenaKern"
+    },
+    {
       "datei": "61-01-kern-boden-kulisse-ton.js",
       "anker": "  // DER BODEN, auf dem gekaempft wird.",
       "davor": 1,

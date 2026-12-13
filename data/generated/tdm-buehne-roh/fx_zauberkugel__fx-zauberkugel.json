@@ -1,0 +1,235 @@
+{
+ "frames": [
+  {
+   "filename": "fx-zauberkugel 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 1.png",
+   "frame": {
+    "x": 78,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 2.png",
+   "frame": {
+    "x": 156,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 3.png",
+   "frame": {
+    "x": 0,
+    "y": 35,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 4.png",
+   "frame": {
+    "x": 78,
+    "y": 35,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 5.png",
+   "frame": {
+    "x": 156,
+    "y": 35,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 6.png",
+   "frame": {
+    "x": 0,
+    "y": 70,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "fx-zauberkugel 7.png",
+   "frame": {
+    "x": 78,
+    "y": 70,
+    "w": 78,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 35
+   },
+   "pivot": {
+    "x": 0.6794871794871795,
+    "y": 0.4857142857142857
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "fx-zauberkugel.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 234,
+   "h": 105
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 53,
+   "y": 17
+  },
+  "frameTags": [
+   {
+    "name": "fx-zauberkugel",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}
