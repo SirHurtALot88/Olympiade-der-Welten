@@ -218,3 +218,12 @@
 /* Offene Aufschluesselung: Zelle und Zeile ueber die Nachbarn heben, sonst schneidet overflow:hidden der Zelle sie ab. */
 .oly-vst .spz.pop-an{overflow:visible;z-index:40}
 .oly-vst .zeile:has(.spz.pop-an){z-index:40}
+/* Mutator-Chips (13.12., O11): Name wie im Spieltagswurf, Farbe nach Liste (nur Optik), Zahl = eigene Treffer. */
+.oly-vst .mutchips{display:inline-flex;align-items:center;gap:calc(.35*var(--u));flex-wrap:wrap}
+.oly-vst .mutchips>small{font-size:calc(.7*var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--leise)}
+.oly-vst .mutchip{display:inline-flex;align-items:center;gap:calc(.3*var(--u));height:calc(1.9*var(--u));padding:0 calc(.65*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--linie-2);background:var(--glas);font-size:calc(.86*var(--u));font-weight:700;color:var(--creme)}
+.oly-vst .mutchip.pos{color:var(--gut,#5fd08a);border-color:rgba(95,208,138,.5);background:rgba(95,208,138,.1)}
+.oly-vst .mutchip.neg{color:var(--warn,#ff6058);border-color:rgba(255,96,88,.5);background:rgba(255,96,88,.1)}
+.oly-vst .mutchip.hit{box-shadow:0 0 0 1px currentColor inset}
+.oly-vst .mutchip b{font-variant-numeric:tabular-nums}
+.oly-vst .info .chips .mutchip{height:auto;padding:calc(.05*var(--u)) calc(.4*var(--u));font-size:calc(.72*var(--u))}

@@ -86,6 +86,18 @@ const NEGATIVE_MUTATOR_TRAITS = [
   "Vindictive",
 ] as const;
 
+/**
+ * Wie ein Mutator-Trait gelistet ist (nur Anzeige: Farbe des Chips). Die Wirkung ist fuer beide Listen gleich (je Treffer dieselbe
+ * Formhebung, siehe `battle-mutator-organisch.ts`); "neg" ist nur die thematisch negative Liste. `null` = kein Mutator-Trait.
+ */
+export function mutatorTraitLage(trait: string | null | undefined): "pos" | "neg" | null {
+  const t = String(trait ?? "").trim().toLowerCase();
+  if (!t) return null;
+  if (POSITIVE_MUTATOR_TRAITS.some((x) => x.toLowerCase() === t)) return "pos";
+  if (NEGATIVE_MUTATOR_TRAITS.some((x) => x.toLowerCase() === t)) return "neg";
+  return null;
+}
+
 function hashSeed(input: string) {
   let hash = 2166136261;
   for (let index = 0; index < input.length; index += 1) {

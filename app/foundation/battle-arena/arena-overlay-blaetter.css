@@ -34,3 +34,29 @@
 .oly-hud-erlebnis .ohe-raus{opacity:.55}
 .oly-hud-erlebnis .ohe-paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.5*var(--r))}
 .oly-hud-erlebnis [data-testid="arena-overlay-tabelle"] .z{height:calc(1.75*var(--r));font-size:calc(.9*var(--r))}
+/* O11 (13.12.): Mutator-Chips im Kopf des Blatts Leistung und aufklappbare Detailzeile je Spieler */
+.oly-hud-erlebnis .ohe-mut{display:inline-flex;align-items:center;gap:calc(.35*var(--r));flex-wrap:wrap}
+.oly-hud-erlebnis .ohe-mut small{font-size:calc(.68*var(--r));color:var(--stumm);letter-spacing:.08em;text-transform:uppercase}
+.oly-hud-erlebnis .ohe-mc{display:inline-flex;align-items:center;gap:calc(.3*var(--r));padding:calc(.2*var(--r)) calc(.55*var(--r));border-radius:calc(.5*var(--r));border:1px solid var(--linie-2);font-size:calc(.8*var(--r));font-weight:700;color:var(--creme)}
+.oly-hud-erlebnis .ohe-mc.pos{color:var(--gut,#5fd08a);border-color:rgba(95,208,138,.5);background:rgba(95,208,138,.1)}
+.oly-hud-erlebnis .ohe-mc.neg{color:var(--warn,#ff6058);border-color:rgba(255,96,88,.5);background:rgba(255,96,88,.1)}
+.oly-hud-erlebnis .ohe-mc.hit{box-shadow:0 0 0 1px currentColor inset}
+.oly-hud-erlebnis .ohe-lei-t .z.ohe-klick{cursor:pointer}
+.oly-hud-erlebnis .ohe-lei-t .z.ohe-klick:hover,.oly-hud-erlebnis .ohe-lei-t .z.ohe-offen{background:rgba(240,195,90,.08)}
+.oly-hud-erlebnis .ohe-det{display:flex;flex-wrap:wrap;gap:calc(1.6*var(--r));padding:calc(.6*var(--r)) calc(1*var(--r)) calc(.8*var(--r));background:rgba(8,11,17,.55);border-bottom:1px solid var(--linie);font-size:calc(.86*var(--r))}
+.oly-hud-erlebnis .ohe-det h5{margin:0 0 calc(.3*var(--r));font-size:calc(.7*var(--r));letter-spacing:.1em;text-transform:uppercase;color:var(--stumm)}
+.oly-hud-erlebnis .ohe-det p{margin:0 0 calc(.25*var(--r));max-width:calc(30*var(--r));line-height:1.3;color:var(--creme)}
+.oly-hud-erlebnis .ohe-det p.leise,.oly-hud-erlebnis .ohe-det p.mut{color:var(--stumm)}
+.oly-hud-erlebnis .ohe-det-a{min-width:calc(16*var(--r));display:grid;align-content:start;gap:calc(.12*var(--r))}
+.oly-hud-erlebnis .ohe-det-a .r{display:flex;justify-content:space-between;gap:calc(1.2*var(--r));color:var(--creme)}
+.oly-hud-erlebnis .ohe-det-a .r.basis{color:var(--stumm)}
+.oly-hud-erlebnis .ohe-det-a .r.plus b{color:var(--gut,#5fd08a)}
+.oly-hud-erlebnis .ohe-det-a .r.minus b{color:var(--warn,#ff6058)}
+.oly-hud-erlebnis .ohe-det-a .r.summe{margin-top:calc(.15*var(--r));padding-top:calc(.2*var(--r));border-top:1px solid var(--linie);color:var(--gold,#f0c35a);font-weight:700}
+.oly-hud-erlebnis .ohe-det-s{min-width:calc(24*var(--r));display:grid;align-content:start;gap:calc(.14*var(--r))}
+.oly-hud-erlebnis .ohe-det-s .sz{display:grid;grid-template-columns:calc(7*var(--r)) 1fr calc(2.2*var(--r));align-items:center;gap:calc(.5*var(--r));color:var(--creme)}
+.oly-hud-erlebnis .ohe-det-s .sz i{display:block;height:calc(.45*var(--r));border-radius:calc(.25*var(--r));background:rgba(255,255,255,.08);overflow:hidden}
+.oly-hud-erlebnis .ohe-det-s .sz u{display:block;height:100%;border-radius:calc(.25*var(--r))}
+.oly-hud-erlebnis .ohe-det-s .sz b{text-align:right}
+.oly-hud-erlebnis .ohe-det-a .r.info{color:var(--stumm);font-style:italic}
+.oly-hud-erlebnis .ohe-det-a .r.info b{color:var(--gut,#5fd08a)}

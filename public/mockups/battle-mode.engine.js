@@ -71446,6 +71446,27 @@
       +"<div class=\"hud-kaktion\"><button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"vor\" data-tip=\"Voriger Spieler (←)\">◀</button>"
       +(fokusMoeglich?"<button type=\"button\" class=\"hud-knopf breit"+(gedoppelt?" an":"")+"\" data-hud-aktion=\"doppeln\" aria-pressed=\""+gedoppelt+"\" data-tip=\"Hilfsverteidigung doppelt ihn bevorzugt (wie ein Klick auf ihn im Feld)\">"+(gedoppelt?"Wird gedoppelt":"Doppeln")+"</button>":"<span class=\"hud-kplatz\"></span>")
       +"<button type=\"button\" class=\"hud-knopf\" data-hud-aktion=\"nach\" data-tip=\"Nächster Spieler (→)\">▶</button></div>";
+    // <hash-aus> O11: reine Anzeige, nicht im Motor-Hash
+    // O11 (13.12.): Mutator-Chips des Spieltags (Mutator = Form, keine Punkte); ein Chip leuchtet, wenn DIESER Spieler den Trait traegt.
+    // Liest MUTATOREN und die Traits des Kaders (p.tp/p.tn), schreibt nichts an Spielerobjekte.
+    { const spieler=(z.side===0?SQUAD:OPP).find(x=>x.n===z.n), aktion=karte.querySelector(".hud-kaktion");
+      if(spieler&&aktion&&(MUTATOREN||[]).length){
+        const tr=traitTreffer(spieler), hit=new Set([...tr.pos,...tr.neg].map(mutatorSchluessel));
+        const reihe=el("div","hud-kmut"); reihe.appendChild(el("small",null,"Mutatoren"));
+        for(const t of MUTATOREN){
+          const c=el("span","tchip "+(MUTATOR_NEG.includes(t)?"ab":"auf")+(hit.has(mutatorSchluessel(t))?" hit":""),"+"+t);
+          c.title=hit.has(mutatorSchluessel(t))?z.n+" trägt diesen Trait: Formschub +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut (kein Score)":"Mutator des Spieltags, "+z.n+" trägt ihn nicht";
+          reihe.appendChild(c);
+        }
+        karte.insertBefore(reihe,aktion);
+      } }
+    // O11 (13.12.): Basketball zeigt unter den Werten die Skillkarte (Bester Fit, neun Sub-Skills mit Herkunft). Nur Anzeige:
+    // liest die Teilwerte der Feldspiel-Einheit, haengt nichts an Spielerobjekte.
+    if(disc==="basketball"&&istFeldspiel(disc)){
+      const voll=(FSTEAM[z.side]||[]).find(x=>x.id===u.id)||(FSTEAM[0].concat(FSTEAM[1])).find(x=>x.id===u.id);
+      if(voll){ const aktion=karte.querySelector(".hud-kaktion"); const sk=baueBasketballSkillkarte(voll); if(aktion)karte.insertBefore(sk,aktion); else karte.appendChild(sk); }
+    }
+    // </hash-aus>
     karte.hidden=false;
   }
 
@@ -72061,6 +72082,90 @@
     return {teile,summe};
   }
 
+  // <hash-aus> O11: reine Anzeige (kein rr(), kein Schreibzugriff), zaehlt nicht zum Motor-Hash (lib/battle/arena-eingabe-hash.ts).
+  // ===================================================================================
+  // BASKETBALL-SKILLKARTE IN DER SPIELERKARTE DES HUD (13.12., Backlog O11; wiederhergestellt, war bis #2040 die
+  // Aufklappkarte der alten Einlauf-Vorstellung). Chris' Wunsch (woertlich): "du musst zumindest angeben, welcher
+  // Stat sich ueberhaupt wie sehr auswirkt". Reine Anzeige: liest nur, was bauSpieler laengst in u[SUBSKILL] berechnet
+  // hat, und die Gewichtung aus FB().rezept (dieselbe, mit der mische() die Teilwerte gebildet hat). Kein rr(), nichts
+  // wird an Spieler-/Laeuferobjekte gehaengt, nichts fliesst in die Wertung (Fingerabdruck).
+  const BASKETBALL_SKILL_LABEL={AUFBAU:"Aufbau",SCHUSS_NAH:"Schuss Nah",SCHUSS_FERN:"Schuss Fern",
+    TECHNIK:"Technik",ZWEITCHANCE:"Zweitchance",ABWEHR:"Abwehr",TEAMGEIST:"Teamgeist",
+    AUSDAUER:"Ausdauer",LAUFTEMPO:"Lauftempo"};
+  // Vier grobe Rollen, abgeleitet aus den neun Sub-Skills. `primary` entscheidet den "Bester Fit"-Vorschlag je Spieler.
+  const BASKETBALL_ROLLEN=[
+    {id:"scorer", label:"Scorer",
+      need:"Punktesammler: mindestens eine der beiden Schuss-Distanzen weit ueber Durchschnitt.",
+      primary:["SCHUSS_FERN","SCHUSS_NAH"]},
+    {id:"spielmacher", label:"Spielmacher",
+      need:"Bringt den Ball in Abschlussposition und haelt den Zug am Laufen.",
+      primary:["AUFBAU"]},
+    {id:"rebound", label:"Rebound-Anker",
+      need:"Holt zweite Chancen und blockt am Ring, meist am Center-Slot.",
+      primary:["ZWEITCHANCE"]},
+    {id:"verteidiger", label:"Verteidiger",
+      need:"Beendet gegnerische Zuege per Steal oder Block, bevor es zum Wurf kommt.",
+      primary:["ABWEHR"]}
+  ];
+  // Wo ein Spieler am weitesten UEBER SEINEM EIGENEN Schnitt liegt ("worin sticht ER heraus"), nicht ueber dem Ligaschnitt.
+  function bestFitBasketball(u){
+    const keys=Object.keys(BASKETBALL_SKILL_LABEL);
+    const schnitt=keys.reduce((s,k)=>s+(u[k]||0),0)/keys.length;
+    let beste=null,besterWert=-Infinity;
+    for(const rl of BASKETBALL_ROLLEN)for(const sk of rl.primary){
+      const dev=(u[sk]||0)-schnitt;
+      if(dev>besterWert){besterWert=dev;beste={rolle:rl,sub:sk};}
+    }
+    const schwaechste=keys.reduce((a,b)=>(u[a]||0)<(u[b]||0)?a:b);
+    const label=beste.rolle.id==="scorer"?(beste.sub==="SCHUSS_FERN"?"Distanzschütze":"Korbleger"):beste.rolle.label;
+    return {rolle:beste.rolle, label,
+      text:BASKETBALL_SKILL_LABEL[beste.sub]+" deutlich über dem eigenen Schnitt ("+Math.round(u[beste.sub])+
+        "), "+BASKETBALL_SKILL_LABEL[schwaechste]+" am schwächsten ("+Math.round(u[schwaechste])+")."};
+  }
+  // Band 1..8 nach Perzentil im Pool der Spieler auf dem Feld (dieselbe Idee wie die Heat-Baender der App).
+  function basketballSkillBand(wert,pool){
+    const sortiert=[...new Set(pool.filter(x=>Number.isFinite(x)))].sort((a,b)=>a-b);
+    if(sortiert.length<2)return 5;
+    let idx=0; for(let i=0;i<sortiert.length;i++)if(sortiert[i]<=wert)idx=i;
+    return Math.min(7,Math.max(0,Math.floor(idx/(sortiert.length-1)*8)))+1;
+  }
+  // Daten der Karte: Fit-Zeile, Rollenbeschreibung, je Sub-Skill (staerkster zuerst) Wert, Band 1..8 und Attribut-Herkunft in Prozent
+  // direkt aus FB().rezept (dieselbe Gewichtung, mit der mische() die Teilwerte gebildet hat).
+  function basketballSkillDaten(u){
+    const fit=bestFitBasketball(u);
+    const rezept=FB().rezept||{};
+    const alle=[...(FSTEAM[0]||[]),...(FSTEAM[1]||[])];
+    const keys=Object.keys(BASKETBALL_SKILL_LABEL).sort((a,b)=>(u[b]||0)-(u[a]||0));
+    return {fit:fit.label, text:fit.text, rolle:fit.rolle.need, skills:keys.map(k=>{
+      const gew=rezept[k]||{};
+      const summeW=Object.values(gew).reduce((s,w)=>s+w,0)||1;
+      const herkunft=Object.entries(gew).sort((a,b)=>b[1]-a[1]).map(([at,w])=>Math.round(w/summeW*100)+"% "+at).join(" · ");
+      const val=Math.max(1,Math.min(99,Math.round(u[k]||0)));
+      return {k, label:BASKETBALL_SKILL_LABEL[k], wert:val, band:basketballSkillBand(val,alle.map(x=>x[k])), herkunft};
+    })};
+  }
+  // DOM fuer die HUD-Spielerkarte der Engine (Basketball-Profil im Feldspiel-Format).
+  function baueBasketballSkillkarte(u){
+    const d=basketballSkillDaten(u);
+    const box=el("div","hud-skills");
+    const kopf=el("p","hud-sfit");
+    kopf.appendChild(el("b",null,"Bester Fit: "+d.fit+". "));
+    kopf.appendChild(document.createTextNode(d.text));
+    box.appendChild(kopf);
+    box.appendChild(el("p","hud-srolle",d.rolle));
+    for(const sk of d.skills){
+      const zeile=el("div","hud-sz");
+      zeile.title=sk.label+" "+sk.wert+" aus: "+sk.herkunft;
+      zeile.appendChild(el("span","hud-sn",sk.label));
+      const spur=el("span","hud-sb"), fuell=el("i");
+      fuell.style.width=sk.wert+"%"; fuell.style.background="hsl("+Math.round((sk.band-1)/7*200)+",62%,52%)";
+      spur.appendChild(fuell); zeile.appendChild(spur);
+      zeile.appendChild(el("b","t",String(sk.wert)));
+      box.appendChild(zeile);
+    }
+    return box;
+  }
+  // </hash-aus>
   // ===================================================================================
   // KADERLEISTE und ENDSTAND.
   //
@@ -83435,6 +83540,51 @@
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
+  // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
+  // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die
+  // Zahl, mit der die Einheit tatsaechlich antritt; was die Teile nicht erklaeren (Slot-Fokus, Breite, Hebung), steht als eigene Zeile
+  // "Weitere Anpassungen", damit gezeigt = gebucht stimmt. Nur Duelle (Seite 0/1); Vierergruppen liefern nur die Mutatoren.
+  // Reine Anzeige: liest nur, ruft kein rr(), haengt nichts an Spieler- oder Laeuferobjekte.
+  function hudDetails(){
+    try{
+      const aus={disc, mutatoren:(MUTATOREN||[]).map(t=>({name:t, neg:MUTATOR_NEG.includes(t)})), spieler:[]};
+      const pod=(istBahn(disc)&&bahnPodAnzeigeAktiv())||(disc==="battlefield"&&bfPodAktiv())||disc==="mini-dm";
+      if(pod)return aus;
+      for(const seite of [0,1]){
+        const feld=istBahn(disc)?LAEUFER.filter(u=>u.seite===seite)
+          :istBuehne(disc)?TEILNEHMER.filter(u=>u.side===seite)
+          :istFeldspiel(disc)?(FSTEAM[seite]||[])
+          :U.filter(u=>u.side===seite);
+        for(const u of feld){
+          const p=(seite===0?SQUAD:OPP).find(x=>x.n===u.n); if(!p||!p.a)continue;
+          const basis=(p.d&&p.d[disc]!=null)?p.d[disc]:gewichtet(p.a,BASIS_JE_DISC[disc]||{});
+          const teile=[{k:"Eignung im Kader",v:basis,t:"Disziplinwert aus den zwölf Attributen, so wie die App ihn nach Form und Moral (und Verletzung) in die Simulation gibt."}];
+          const pl=place[u.n];
+          if(pl&&pl.d===disc&&SLOTVON[pl.slot])teile.push({k:"Slot",v:slotAufschlag(p,pl.slot,disc),t:"Passung zum Profil von "+SLOTVON[pl.slot].label+" (Rolle im Slot)."});
+          const fe=formEchtVon(u.n,disc), fk=fe?fe.form:0;
+          if(fk)teile.push({k:"Form",v:fk,t:fe?"Gespielte Formkarte (Einsatzliste).":"Formkarte des Spieltags."});
+          const tr=traitTreffer(p), treffer=[...tr.pos,...tr.neg];
+          // Die Intensitaet steht in u.eig, wo die Einsatzliste sie nennt. Der Mutator steht je nach Chassis in u.eig (Eignung inkl.
+          // eigMutator) oder wirkt nur ueber die Attribute (Feldspiel: mitMutator); je nachdem Teil der Summe oder reine Info-Zeile.
+          if(fe&&INTENSITAET[fe.int]&&INTENSITAET[fe.int].wert)teile.push({k:"Intensität",v:INTENSITAET[fe.int].wert,t:INTENSITAET[fe.int].label});
+          const eig=Number.isFinite(u.eig)?u.eig:teile.reduce((a,x)=>a+x.v,0);
+          const ohneMut=teile.reduce((a,x)=>a+x.v,0), mitMut=ohneMut+tr.netto;
+          const mutText=treffer.map(t=>"+"+t).join(", ")+" · +"+MUTATOR_REGEL.jeTreffer+" auf jedes Attribut je Treffer (Form, kein Score)";
+          if(tr.netto){
+            if(Math.abs(eig-mitMut)<Math.abs(eig-ohneMut))teile.push({k:"Mutator",v:tr.netto,t:mutText});
+            else teile.push({k:"Mutator",v:tr.netto,t:mutText+". Wirkt in der Simulation auf die Attribute, nicht in der Eignungszahl oben.",i:true});
+          }
+          const summe=teile.filter(x=>!x.i).reduce((a,x)=>a+x.v,0);
+          if(Math.abs(eig-summe)>=0.05)teile.splice(teile.findIndex(x=>x.i)<0?teile.length:teile.findIndex(x=>x.i),0,{k:"Weitere Anpassungen",v:eig-summe,t:"Slot-Fokus, Breite und Tageshebung der Simulation."});
+          aus.spieler.push({n:u.n, seite, eig, teile, mut:treffer,
+            skills:disc==="basketball"&&istFeldspiel(disc)?basketballSkillDaten(u):null});
+        }
+      }
+      return aus;
+    }catch(e){ return null; }
+  }
+  window.__arena.hudDetails=hudDetails;
   // </hash-aus>
 
   // BOOTSTRAP-AUFRUF (verschoben hierher bei der TDM-Gefecht-Verdrahtung 11.11., urspruenglich
