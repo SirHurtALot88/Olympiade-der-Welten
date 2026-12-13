@@ -66,3 +66,4 @@
 {"typ":"erledigt","id":"v-mxl4ze9o-5qr","t":1797123594336,"was":"Agent der alten Sitzung (Stilprobe), Ergebnis PR #2130 gemergt; Ende nicht erfasst"}
 {"id":"v-mxl55026-v9h","art":"agent-zu-lang","text":"Agent \"Welten- und Hindernis-Baukasten (Konzept)\" (fable) läuft seit 121 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_01U986qiNBXkKaWETrZhUYRr","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797123848334}
 {"typ":"erledigt","id":"v-mxl55026-v9h","t":1797123857179,"was":"Fable-Agent der alten Sitzung, Ergebnis PR #2134 gemergt; Ende nicht erfasst"}
+{"id":"v-mxl5lc7w-6d2","art":"agent-zu-lang","text":"Agent \"Kommentar-System-Konzept (Play-by-Play, Lore)\" (fable) läuft seit 120 min ohne Ende (Grenze 120 min). Stoppen oder prüfen.","schluessel":"lang-toolu_017gKsVH6bcGcyADwFBWX2UF","session_id":"e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4","typ":"verstoss","t":1797124610588}
