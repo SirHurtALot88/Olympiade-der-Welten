@@ -1,6 +1,6 @@
 # Zeitfahren: Anzeige mit Zeiten, Rangband und Tabelle (Konzept 13.12.)
 
-Nur Entwurf, kein Spielcode. Mockup: `public/mockups/zeitfahren-anzeige-13-12.html` (acht Szenen, `?szene=live|zz|best|duell|knapp|tabelle|letzter|ende`, `?still=1` ohne graue Leiste). Bilder in 1920 unter `docs/design/zeitfahren-anzeige-13-12/`, alle 16 Bilder (1920 und 2560) unter `/mnt/project-files/zeitfahren-anzeige/`.
+Nur Entwurf, kein Spielcode. Von Chris am 13.12. freigegeben (Abschnitt 7). Mockup: `public/mockups/zeitfahren-anzeige-13-12.html` (acht Szenen, `?szene=live|zz|best|duell|knapp|tabelle|letzter|ende`, `?still=1` ohne graue Leiste). Bilder in 1920 unter `docs/design/zeitfahren-anzeige-13-12/`, alle 16 Bilder (1920 und 2560) unter `/mnt/project-files/zeitfahren-anzeige/`.
 
 Baut auf dem Arena-HUD „Spielerlebnis“ auf (`ArenaHudErlebnis.tsx`, #1779). Kopf, Team-Spalten, Karten, Einblender, Regie-Feld, Karte, Streckenleiste und Impact-Leiste bleiben, wo sie sind. Im Zeitfahren zeigen sie nur etwas anderes.
 
@@ -113,11 +113,13 @@ Dazu drei feste Grenzen: mindestens 4 Sekunden auf einer Einstellung (außer Reg
 
 Was für das Zeitfahren gilt, gilt danach für Spurt, Climbing und Takeshi (gleiche Rangpunkte, dort ohne Messpunkte). Die Staffel hat eine andere Wertung und braucht einen eigenen Blick.
 
-## 7. Offene Fragen an Chris
+## 7. Entschieden (Chris, 13.12., über den Koordinator weitergegeben)
 
-1. **Bleibt die Wertung, wie sie ist (Punkte nach Platz, ein Fünftel nach Zeitabstand), und wir zeigen sie nur endlich verständlich?** Empfehlung: ja. Sie ist gemessen und abgenommen, und am 28.11. hast du die Summe der Punkte gewählt. Eine reine Zeit-Summe wie bei der Tour wäre ein Umbau der Wertung mit neuer Abnahme.
-2. **Soll die Bestzeit im Zieleinlauf als durchscheinende Figur („Geist“) auf der Strecke mitlaufen?** Empfehlung: ja, nur auf dem letzten Viertel und nur, wenn es um einen Platz geht. Es ist dieselbe Figur durchscheinend gezeichnet, keine neue PixelLab-Bestellung. Im Mockup ist der Geist nur auf der Streckenleiste zu sehen.
-3. **Soll die Regie die Gesamttabelle in ruhigen Phasen von selbst kurz einblenden, oder nur auf Tab?** Empfehlung: beides, automatisch höchstens dreimal je Rennen und nie über einem Zieleinlauf.
+Chris übernimmt alle drei Empfehlungen. Der Bau ist damit freigegeben und läuft in frischen Threads (Abschnitt 6).
+
+1. **Die Wertung bleibt, wie sie ist** (Punkte nach Platz, ein Fünftel nach Zeitabstand). Sie wird nur endlich verständlich gezeigt. Keine reine Zeit-Summe, kein Umbau der Wertung.
+2. **Die Bestzeit läuft im Zieleinlauf als durchscheinende Figur („Geist“) auf der Strecke mit**, nur auf dem letzten Viertel und nur, wenn es um einen Platz oder den Teamsieg geht. Es ist dieselbe Figur durchscheinend gezeichnet, keine neue PixelLab-Bestellung. Der Geist ist reine Anzeige: Er löst keine Begegnung, kein Tackle und keinen Windschatten aus. Im Mockup ist er nur auf der Streckenleiste zu sehen.
+3. **Die Regie blendet die Gesamttabelle in ruhigen Phasen von selbst kurz ein** (Regel 7: höchstens dreimal je Rennen, nie über einem Zieleinlauf oder Halt), zusätzlich bleibt sie jederzeit auf Tab.
 
 ## 8. Nicht in diesem Entwurf
 
