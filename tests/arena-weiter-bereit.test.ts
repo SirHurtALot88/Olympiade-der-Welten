@@ -19,7 +19,7 @@ function teilnehmer(id: string, offline = false): RoomParticipant {
     controlledTeamIds: [`team-${id}`],
     readyState: "not_ready",
     lastSeenAt: "2026-12-13T00:00:00.000Z",
-  } as RoomParticipant;
+  } as unknown as RoomParticipant;
 }
 
 function arena(required: string[], extra: Partial<ReturnType<typeof createRoomArenaState>> = {}) {

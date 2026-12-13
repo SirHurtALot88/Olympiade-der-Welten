@@ -1427,7 +1427,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelleLive liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              {leistungBlatt}
+              leistungBlatt
             ) : (
               <BlattVerlaufLive wurzel={ziele.wurzel} />
             )}
