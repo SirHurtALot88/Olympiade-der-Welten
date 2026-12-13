@@ -9,7 +9,7 @@
  * `props.startseite` (Liga-Tabelle, Spieltag-Karte, Disziplinen, Meldungsband; gebaut von
  * `baueStartseiteModern`). Was es nicht gibt (Kassenkurve je Spieltag, Apron-Abstand, Einsatzliste je
  * Disziplin, Spieler des Tages), wird weggelassen oder klar leer gezeigt — nichts erfunden.
- * S-U-N zählt Disziplin-Duelle, nie „Spiele".
+ * 3P-2P-U-N zählt Disziplin-Duelle, nie „Spiele".
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -89,7 +89,7 @@ function BandKacheln({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten | nu
         <div className="hm-bk">
           <span className="hm-gk">Punkte</span>
           <strong className="hm-t">{hatWertung ? eigene?.punkte ?? p.points ?? 0 : 0}</strong>
-          <small className="hm-t" data-bc-tip="S-U-N zählt Disziplin-Duelle: Siege, Unentschieden, Niederlagen">
+          <small className="hm-t" data-bc-tip="3P-2P-U-N zählt Disziplin-Duelle: Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots), Siege mit 2 Punkten, Unentschieden, Niederlagen">
             {eigene?.bilanz ? (
               <>
                 {sunText(eigene.bilanz)} · {duelleText(eigene.bilanz)}
@@ -168,13 +168,16 @@ function KarteDuell({ k, ligaName, onOpen }: { k: SpieltagsKarte; ligaName: stri
   const bildStil = k.bild ? ({ "--bild": `url("${k.bild}")` } as CSSProperties) : undefined;
   const vierer = k.art === "vierer";
   const mx = Math.max(1, ...k.gruppe.map((g) => g.staerke));
-  const art = vierer ? "Vierergruppe · 2-1-0-0" : "Duell · 2/1/0";
-  const kopfText = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
+  const art = vierer ? `Vierergruppe · ${k.siegPunkte}-1-0-0` : `Duell · ${k.siegPunkte}/1/0`;
+  const kopfAnzeige = `${art}${k.kulisse ? ` · Kulisse ${k.kulisse}` : ""}${k.durchgang ? ` · ${k.durchgang}. Durchgang` : ""}`;
+  const kopfText = `${kopfAnzeige}${k.siegPunkte >= 3 ? " · 5 oder 6 Plätze: Sieg = 3 Punkte" : ""}`;
   return (
     <button type="button" className={`hm-dz${vierer ? " hm-vierer" : ""}`} style={bildStil} onClick={onOpen}>
       <div className="hm-kopf">
         <b>{k.name}</b>
-        <small title={kopfText}>{kopfText}</small>
+        <small title={kopfText}>
+          <span className={k.siegPunkte >= 3 || (k.plaetze ?? 0) >= 5 ? "hm-gross" : undefined} data-testid={(k.plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{kopfAnzeige}</span>
+        </small>
       </div>
       {vierer ? (
         <>
@@ -338,7 +341,7 @@ function TabellenZeile({ z, index, onOpen }: { z: LigaZeile; index: number; onOp
         <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{z.name}</span>
         {z.istEigen ? <span className="hm-du">DU</span> : z.istGegner ? <span className="hm-gg">GEGNER</span> : null}
       </span>
-      <span data-bc-tip="Siege-Unentschieden-Niederlagen in Disziplin-Duellen">{z.bilanz ? sunText(z.bilanz) : "0-0-0"}</span>
+      <span data-bc-tip="Siege mit 3 Punkten – Siege mit 2 Punkten – Unentschieden – Niederlagen in Disziplin-Duellen">{z.bilanz ? sunText(z.bilanz) : "0-0-0-0"}</span>
       <span className={ton(z.verhaeltnis)}>{z.rang != null && z.verhaeltnis != null ? vz(z.verhaeltnis) : "–"}</span>
       <span><FormKaestchen form={z.form} /></span>
       <strong>{z.punkte}</strong>
@@ -357,7 +360,7 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
       </div>
       <div className="hm-tab hm-t" style={{ gridTemplateRows: `1.7rem repeat(${Math.max(1, n)}, minmax(0, 1fr))` }}>
         <div className="hm-tz hm-kopf">
-          <span>#</span><span>±</span><span>Team</span><span data-bc-tip="Siege-Unentschieden-Niederlagen, gezählt in Disziplin-Duellen">S-U-N</span><span>Verh.</span><span>Form</span><span>Pkt</span>
+          <span>#</span><span>±</span><span>Team</span><span data-bc-tip="Siege mit 3 Punkten – Siege mit 2 Punkten – Unentschieden – Niederlagen, gezählt in Disziplin-Duellen">3P-2P-U-N</span><span>Verh.</span><span>Form</span><span>Pkt</span>
         </div>
         {sd.zeilen.map((z, i) => (
           <TabellenZeile key={z.teamId} z={z} index={i} onOpen={p.onOpenSeason} />
@@ -372,7 +375,7 @@ function Tabelle({ p, sd }: { p: HomeV2ClientProps; sd: StartseiteDaten }) {
           </>
         ) : null}
         <span className="hm-sp" />
-        <span className="hm-weg">S-U-N = Duelle · Sieg 2 · Remis 1 · Niederlage 0 · Gleichstand: Verhältnis</span>
+        <span className="hm-weg">3P-2P-U-N · Sieg 3 (5/6 Slots) oder 2 · Remis 1 · Nied. 0 · Gleichstand: Verhältnis</span>
       </div>
     </section>
   );
@@ -547,7 +550,7 @@ function Kachel({ d }: { d: DisziplinKachel }) {
   const stil = d.bild ? ({ "--bild": `url("${d.bild}")` } as CSSProperties) : undefined;
   const k = d.ampel ? ` hm-${d.ampel}` : "";
   return (
-    <div className={`hm-dk${k}${d.heute ? " hm-h" : ""}`} style={stil} data-bc-tip={`${d.name}: Kaderstärke-Rang ${d.rang ?? "–"}`}>
+    <div className={`hm-dk${k}${d.heute ? " hm-h" : ""}${d.gross ? " hm-gross" : ""}`} style={stil} data-bc-tip={`${d.name}: Kaderstärke-Rang ${d.rang ?? "–"}${d.gross ? " · Auftritt mit 5 oder 6 Plätzen: Sieg bringt 3 Punkte" : ""}`}>
       <small>{d.name}</small>
       <strong className="hm-t">{d.rang ? `${d.rang}.` : "–"}</strong>
       <em className="hm-t">{d.moeglich > 0 ? `${d.punkte} / ${d.moeglich} Pkt` : "noch offen"}</em>

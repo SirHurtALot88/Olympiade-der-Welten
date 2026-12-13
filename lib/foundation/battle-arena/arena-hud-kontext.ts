@@ -10,6 +10,8 @@
  *  - Die gebuchten Spieler-PP beider Teams des eigenen Spiels (`entries[].pointsAwarded`), fuer den Endwert der Karten.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
+import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 
 export type ArenaHudPaarung = {
@@ -74,6 +76,8 @@ export type ArenaHudKontext = {
   ligaName: string | null;
   /** Die Disziplin ist schon gewertet (steckt in der Tabelle): das HUD rechnet keine Live-Punkte mehr dazu. */
   bereitsGewertet: boolean;
+  /** Siegpunkte dieser Disziplin heute (`siegPunkteFuer`: 3 bei 5 oder 6 Slots und aktiver Regel, sonst 2); das HUD rechnet Live-Punkte damit. */
+  siegPunkte: number;
   paarungen: ArenaHudPaarung[];
   /** Vierergruppen dieser Disziplin in der eigenen Liga; `null`, wenn die Disziplin als Paarung laeuft. */
   gruppen: ArenaHudGruppe[] | null;
@@ -191,7 +195,20 @@ export function baueArenaHudKontext(input: {
     };
   }
   const nummer = gameState.season?.currentMatchday ?? null;
+  // DREI PUNKTE: dieselbe Funktion wie die Buchung (`lib/resolve/drei-punkte.ts`); Slot-Zahl aus dem Spielplan dieses Spieltags.
+  let slotsHeute: number | null = null;
+  if (matchdayId) {
+    try {
+      const eintrag = getSeasonDisciplineScheduleEntry(gameState as GameState, matchdayId);
+      for (const slot of [eintrag?.discipline1, eintrag?.discipline2]) {
+        if (slot?.disciplineId === disciplineId && typeof slot.playerCount === "number") slotsHeute = slot.playerCount;
+      }
+    } catch {
+      // unvollstaendiger Spielstand: 2 Punkte wie bisher
+    }
+  }
   return {
+    siegPunkte: siegPunkteFuer(gameState, matchdayId, slotsHeute),
     matchdayNummer: typeof nummer === "number" ? nummer : null,
     disziplinNr: input.disziplinNr,
     disziplinAnzahl: input.disziplinAnzahl,

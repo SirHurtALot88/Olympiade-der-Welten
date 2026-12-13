@@ -39,9 +39,10 @@ export function zwischenstandProportional(end: readonly [number, number], q: num
 }
 
 /** Liga-Punkte eines Platzes in der Vierergruppe (2-1-0-0, wie die Buchung). */
-export function gruppenPunkteFuerPlatz(platz: number | null | undefined): number | null {
+export function gruppenPunkteFuerPlatz(platz: number | null | undefined, siegPunkte = 2): number | null {
   if (platz == null || !Number.isFinite(platz) || platz < 1) return null;
-  return MINI_DM_POD_TEAM_PUNKTE[Math.round(platz) - 1] ?? 0;
+  const punkte = MINI_DM_POD_TEAM_PUNKTE[Math.round(platz) - 1] ?? 0;
+  return punkte === 2 ? siegPunkte : punkte;
 }
 
 export type LiveDuell = {
@@ -89,7 +90,7 @@ export function eigenerStandOffen(e: Pick<EigenesLive, "p" | "done" | "zahlen">)
   return !(e.p > 0) || (e.zahlen[0] === 0 && e.zahlen[1] === 0);
 }
 
-function duellLive(pa: ArenaHudPaarung, heimTeamId: string, eigen: EigenesLive): LiveDuell {
+function duellLive(pa: ArenaHudPaarung, heimTeamId: string, eigen: EigenesLive, sieg: number): LiveDuell {
   if (pa.eigenes) {
     const heimIstSeite0 = pa.heimTeamId === heimTeamId;
     const z = eigen.zahlen ? (heimIstSeite0 ? eigen.zahlen : ([eigen.zahlen[1], eigen.zahlen[0]] as [number, number])) : null;
@@ -105,7 +106,7 @@ function duellLive(pa: ArenaHudPaarung, heimTeamId: string, eigen: EigenesLive):
       status: eigen.done ? "fertig" : offen ? "offen" : "dieses",
       anteil: eigen.done ? 1 : Math.max(0, Math.min(1, eigen.p)),
       stand: offen && !eigen.done ? (z && eigen.p > 0 ? z : null) : z,
-      punkte: offen || !z ? null : teamPunkteAusStand(z[0], z[1]),
+      punkte: offen || !z ? null : teamPunkteAusStand(z[0], z[1], sieg),
       paarung: pa,
     };
   }
@@ -118,10 +119,10 @@ function duellLive(pa: ArenaHudPaarung, heimTeamId: string, eigen: EigenesLive):
   if (!(q > 0)) return { art: "duell", heimTeamId: pa.heimTeamId, gastTeamId: pa.gastTeamId, eigenes: false, status: "offen", anteil: 0, stand: null, punkte: null, paarung: pa };
   const stand = zwischenstandProportional(end, q);
   const offen = stand[0] === 0 && stand[1] === 0;
-  return { art: "duell", heimTeamId: pa.heimTeamId, gastTeamId: pa.gastTeamId, eigenes: false, status: "laeuft", anteil: q, stand, punkte: offen ? null : teamPunkteAusStand(stand[0], stand[1]), paarung: pa };
+  return { art: "duell", heimTeamId: pa.heimTeamId, gastTeamId: pa.gastTeamId, eigenes: false, status: "laeuft", anteil: q, stand, punkte: offen ? null : teamPunkteAusStand(stand[0], stand[1], sieg), paarung: pa };
 }
 
-function gruppeLive(g: ArenaHudGruppe, eigen: EigenesLive, wertText: (teamWert: number | null) => string | null): LiveGruppe {
+function gruppeLive(g: ArenaHudGruppe, eigen: EigenesLive, wertText: (teamWert: number | null) => string | null, sieg: number): LiveGruppe {
   const nachPlatz = (r: LiveGruppenTeam[]) => [...r].sort((a, b) => (a.platz ?? 9) - (b.platz ?? 9) || g.teamIds.indexOf(a.teamId) - g.teamIds.indexOf(b.teamId));
   const gebucht = g.teams;
   if (g.eigenes) {
@@ -133,7 +134,7 @@ function gruppeLive(g: ArenaHudGruppe, eigen: EigenesLive, wertText: (teamWert: 
     const reihe = g.teamIds.map((teamId) => {
       const m = motor?.find((x) => x.teamId === teamId) ?? null;
       const platz = begonnen ? m?.platz ?? null : null;
-      return { teamId, platz, anzeige: m?.anzeige ?? null, punkte: platz != null ? gruppenPunkteFuerPlatz(platz) : null };
+      return { teamId, platz, anzeige: m?.anzeige ?? null, punkte: platz != null ? gruppenPunkteFuerPlatz(platz, sieg) : null };
     });
     return { art: "gruppe", podId: g.podId, eigenes: true, status: eigen.done ? "fertig" : begonnen ? "dieses" : "offen", anteil: eigen.done ? 1 : Math.max(0, Math.min(1, eigen.p)), reihe: nachPlatz(reihe) };
   }
@@ -144,7 +145,7 @@ function gruppeLive(g: ArenaHudGruppe, eigen: EigenesLive, wertText: (teamWert: 
   // Zwischenstand der fremden Gruppe: die Reihenfolge des gebuchten Ergebnisses (proportional laeuft sie unveraendert mit), der
   // Wert erst im Ziel; bis dahin der Anteil des Rennens.
   const fertig = q >= 1;
-  const reihe = gebucht.map((t) => ({ teamId: t.teamId, platz: t.platz, anzeige: fertig ? wertText(t.teamWert) : `${Math.round(q * 100)} %`, punkte: fertig ? t.teamPunkte : gruppenPunkteFuerPlatz(t.platz) }));
+  const reihe = gebucht.map((t) => ({ teamId: t.teamId, platz: t.platz, anzeige: fertig ? wertText(t.teamWert) : `${Math.round(q * 100)} %`, punkte: fertig ? t.teamPunkte : gruppenPunkteFuerPlatz(t.platz, sieg) }));
   return { art: "gruppe", podId: g.podId, eigenes: false, status: fertig ? "fertig" : "laeuft", anteil: q, reihe: nachPlatz(reihe) };
 }
 
@@ -152,16 +153,16 @@ export type LiveSpieltag = { duelle: LiveDuell[]; gruppen: LiveGruppe[] | null }
 
 /** Alle Spiele dieses Spieltags in dieser Disziplin, mit dem Stand JETZT (Gruppen als Gruppen, sonst die Paarungen). */
 export function baueLiveSpieltag(input: {
-  kontext: Pick<ArenaHudKontext, "paarungen" | "gruppen">;
+  kontext: Pick<ArenaHudKontext, "paarungen" | "gruppen"> & Partial<Pick<ArenaHudKontext, "siegPunkte">>;
   heimTeamId: string;
   eigen: EigenesLive;
   wertText?: (teamWert: number | null) => string | null;
 }): LiveSpieltag {
   const wertText = input.wertText ?? ((w: number | null) => (w == null ? null : String(w)));
   if (input.kontext.gruppen && input.kontext.gruppen.length) {
-    return { duelle: [], gruppen: input.kontext.gruppen.map((g) => gruppeLive(g, input.eigen, wertText)) };
+    return { duelle: [], gruppen: input.kontext.gruppen.map((g) => gruppeLive(g, input.eigen, wertText, input.kontext.siegPunkte ?? 2)) };
   }
-  return { duelle: input.kontext.paarungen.map((pa) => duellLive(pa, input.heimTeamId, input.eigen)), gruppen: null };
+  return { duelle: input.kontext.paarungen.map((pa) => duellLive(pa, input.heimTeamId, input.eigen, input.kontext.siegPunkte ?? 2)), gruppen: null };
 }
 
 export type LiveZeile = ArenaHudTabellenZeile & {

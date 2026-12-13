@@ -400,6 +400,7 @@
 .tmk .kz.kopf { border-top: 0; }
 .tmk .kz:focus-visible { outline: 1px solid var(--gold); outline-offset: -1px; }
 .tmk .kz .sz { color: var(--leise); font-size: calc(0.88 * var(--u)); }
+.tmk .kz .sz .gross { color: var(--gut); font-weight: 700; }
 .tmk .kz .n { padding-left: calc(.4 * var(--u)); font-weight: 600; }
 .tmk .kz .stk { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.3 * var(--u)); gap: calc(.35 * var(--u)); align-items: center; }
 .tmk .kz .stk b { text-align: right; font-size: calc(1.05 * var(--u)); color: var(--creme); }

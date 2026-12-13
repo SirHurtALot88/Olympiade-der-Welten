@@ -569,7 +569,7 @@ export const GAME_ENCYCLOPEDIA_ENTRIES: GameEncyclopediaEntry[] = [
     short: "Sieg 2 Punkte, Remis 1, Niederlage 0 — je Disziplin, zwei Disziplinen je Spieltag.",
     meaning:
       "Die Tabelle zählt Duellpunkte. Je Spieltag trittst du in zwei Disziplinen gegen dein Gegnerteam an; jedes Duell bringt 2 Punkte für den Sieg, 1 für ein Remis, 0 für die Niederlage. Mehr als 4 Punkte sind an einem Spieltag nicht möglich. Bei Punktgleichheit entscheidet das Punkteverhältnis. In den Vierergruppen (z. B. Mini-DM, Battlefield) bekommt Platz 1 zwei Punkte, Platz 2 einen, die übrigen keinen.",
-    factors: ["Sieg 2 · Remis 1 · Niederlage 0 je Disziplin", "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2)", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "S-U-N = Siege, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
+    factors: ["Sieg 2 · Remis 1 · Niederlage 0 je Disziplin; ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 Punkte (grün markiert)", "höchstens 4 Punkte je Spieltag (2 Disziplinen × 2), bei zwei Disziplinen mit 5 oder 6 Slots höchstens 6", "Ergebnisskala: je Seite 0–10, Kantersieg 10:0, ein Median-Sieg etwa 7:4; ein Remis bleibt ein Remis", "3P-2P-U-N = Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen aus den Duellen, nicht aus Spielen"],
     usage: "Plane je Spieltag zwei Duelle, nicht ein Spiel. Der Abstand auf der Ergebnisskala zählt nur als Tiebreaker, nicht als Extrapunkte.",
   },
   {

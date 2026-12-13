@@ -25,7 +25,8 @@ import { SP_ACHSE_NAME } from "@/lib/foundation/spielplan-modell";
 import { getTeamRelationship } from "@/lib/rivalries/team-rivalries";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
-import { DiszIcon, DiszMarke, Ico, ModusMarke, Wappen, deZahl, kuerzelVon, platzText, type SpKontext } from "./spielplan-teile";
+import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
+import { DiszIcon, DiszMarke, Ico, grosseDisziplinHinweis, ModusMarke, Wappen, deZahl, kuerzelVon, platzText, type SpKontext } from "./spielplan-teile";
 
 const GRUPPE = ["A", "B", "C", "D", "E", "F"];
 
@@ -218,7 +219,7 @@ function SlotKopf({ slot, tag }: { slot: SpSlot; tag: SpTag }) {
       <span className="txt">
         <b data-testid="spielplan-slot-name">{slot.formatMarke ?? slot.name}</b>
         <small>
-          <span className="ach">{SP_ACHSE_NAME[slot.achse]}</span> · {slot.spieler ?? "–"} Plätze je Team{slot.durchgang ? ` · ${slot.durchgang}. Durchgang der Saison` : ""}
+          <span className="ach">{SP_ACHSE_NAME[slot.achse]}</span> · <span className={istGrosseDisziplin(slot.spieler) ? "gross" : undefined} data-testid="spielplan-slot-plaetze" data-bc-tip={grosseDisziplinHinweis(slot).replace(/^ · /, "") || undefined}>{slot.spieler ?? "–"} Plätze je Team{istGrosseDisziplin(slot.spieler) ? ` · Sieg ${slot.siegPunkte === 3 ? "= 3 Punkte" : "3 P ab nächster Saison"}` : ""}</span>{slot.durchgang ? ` · ${slot.durchgang}. Durchgang der Saison` : ""}
         </small>
       </span>
       <span className="sp" />
