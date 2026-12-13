@@ -311,7 +311,52 @@ Bei der Sichtprüfung gefunden und behoben: (1) der Format-Streifen lag hinter d
 
 ### Offene Punkte
 
-1. **Pp bei echter Kadergröße k=2 (30,7 / 31,9) und k=3 (25,2 / 25,2) über der Pflichtschranke 25**, nach altem Protokoll (volle Kader) ≤ 18. Hebel wäre nur der K.o.-Bonus (Chris-Vorgabe 15) oder Kanalstärken nur für Respawn; nicht ohne Chris angefasst.
+1. ~~Pp bei echter Kadergröße k=2 und k=3 über der Pflichtschranke 25~~ erledigt in P7b (siehe unten): jetzt k=2 20,9 / 19,6, k=3 17,0 / 18,4.
 2. Messwerkzeuge `miss-tdm-gefecht-abnahme.mjs`/`tdmGefechtEinfluss` nahmen bisher volle Kader; für andere Disziplinen mit „Kader auf k kürzen“ prüfen, ob dieselbe Lücke besteht.
 3. Laufender Spielstand bekommt das Format erst nach dem nächsten Saisonwechsel; Aufnahmen mit handgesetztem Stempel.
 4. `FORMAT_VARIANTEN.tdm` ist `freigegeben: false` (kein Ziehen je Spiel, Hauptformat Respawn): Last Team Standing könnte später als dritte Kennung dazukommen.
+
+## P7b: Pp-Abweichung des Respawn-Formats bei kleinen Kadern (Stand 13.12.)
+
+Wertungs-Schritt, nur Format Respawn. Auftrag: Pp bei echter Kadergröße (k=2 und k=3) von 30,7 / 31,9 und 25,2 / 25,2 unter die Pflichtschranke 25 bringen, ohne rho (je Spiel, Median) unter 0,85 zu drücken und ohne die Spieldauer zu ändern. **Nicht angefasst:** K.o.-Bonus 15 (Chris-Vorgabe), Präsenz 0,5, die Eignungsmatrix, das Serie-Format (Stempel „alt“, Schutzsumme `TDM-SERIE-ALT` unverändert).
+
+### Ursache (Budget-Methode)
+
+Ist-Anteile je Attribut gegen das Matrixgewicht (Matrix: power 28, health 20, stamina 14, spirit 12, charisma 10, determination 6, intelligence 6, awareness 2, torment 2). k=2, Strom 0, vorher: power 21,0 (−7), health 13,1 (−6,9), charisma 17,1 (+7,1), spirit 17,6 (+5,6), stamina 15,7 (+1,7). Die Kanäle Befehl (charisma) und Deckung (spirit) tragen im Respawn-Spiel zu viel, Wucht (power) und Stand (health) zu wenig. Grund: im Respawn-Spiel zählt der K.o.-Bonus über etwa 40 Ausschaltungen je Seite, und jedes Plus am Befehl macht jeden Schlag stärker, also mehr Ausschaltungen. Dazu sind die Kanalstärken (Spreizung 3, kappaWege 0,25) für das Einzelgefecht gezogen; im Respawn-Spiel schlägt die spitze Wirkung der taktischen Kanäle stärker durch als die gleichmäßige Wirkung über die Gesamteignung.
+
+Was nicht hilft (gemessen): mehr Wucht (`hebel.wucht` 5 bis 14) verschlechtert power sogar (Sättigung), mehr Stand (8 bis 30) bewegt health kaum. Der Hebel, der trägt, ist die **Gesamtstärke der Kanäle**: Spreizung 3 → 2 (Strom 0, n=48: k=2 30,7 → 22,3, k=3 25,2 → 18,3) und kappaWege 0,25 → 0,12 (die taktischen Kanäle folgen weniger der einzelnen Fähigkeit). Die Feinwerte (`stand` 6,5 → 8, `befehl` 4 → 3,5, `deckung` 6 → 5) sind kleine Korrekturen in dieselbe Richtung; eine Zufallssuche über alle Hebel (24 Kandidaten, n=96) fand nichts Besseres, k=2 liegt bei jeder Wahl um 19 bis 22 (Rauschboden bei zwei Kämpfern je Seite).
+
+### Änderung (nur Motor, `arena-engine/82-02`)
+
+- Neues Feld `TDM_RESPAWN_GRUND.kanal` überschreibt Felder von `TDM_GEFECHT` **nur im Respawn-Pfad** (`tdmRespP()`, gelesen von `tdmGefechtRespawn` und `tdmSchlagwechselRespawn`; `tdmKaempfer` bekommt die Werte als sechsten Parameter): `kanal: { spreizung: 2, kappaWege: 0.12, hebel: { stand: 8, befehl: 3.5, deckung: 5 } }`. Das Best of 3 und das Einzelgefecht lesen `TDM_GEFECHT` unverändert (Test: Serie bleibt bit-gleich, Saat 7 `4de5dde9964a`).
+- Messhebel: `tdmRespawnParameter({kanal: {...}})` ersetzt die Kanalwerte (`kanal: {}` rechnet exakt wie vor P7b), `--respawn='{"kanal":{...}}'` am Messwerkzeug.
+- Nicht berührt: K.o.-Bonus, Präsenz, Rückkehr (5 s), Schutz (1,5 s), Schlussphase, Verlängerung, alle Zeiten.
+
+### Vorher / nachher
+
+Messung wie in P7: `OLY_FORM_MODUS=echt`, Pp mit `--nur-pp --pp=48 --pp-je-seite=2..6 --node --abschneiden` (echte Kadergröße), rho mit `8 --je-seite=2..6 --node --abschneiden` (30 Paare × 8 Spiele, Median), Saatströme 0 / 10000000.
+
+| k | Pp vorher | Pp nachher | Pp nachher, dritter Strom 4242424 | rho vorher | rho nachher |
+|---|---|---|---|---|---|
+| 2 | 30,7 / 31,9 | **20,9 / 19,6** | 20,2 | 0,912 / 0,925 | 0,950 / 0,950 |
+| 3 | 25,2 / 25,2 | **17,0 / 18,4** | 14,8 | 0,943 / 0,943 | 0,943 / 0,932 |
+| 4 | 18,4 / 21,0 | 9,7 / 12,4 | 13,7 | 0,951 / 0,952 | 0,958 / 0,959 |
+| 5 | 17,5 / 16,7 | 11,3 / 11,4 | 10,9 | 0,960 / 0,959 | 0,952 / 0,959 |
+| 6 | 13,9 / 17,1 | 10,2 / 11,1 | 11,4 | 0,953 / 0,951 | 0,958 / 0,960 |
+
+- **Pp, volle Kader** (Vergleich mit den alten Dokumenten): k=2 17,4 / 18,0 → 13,6 / 13,9; k=3 17,7 / 17,4 → 11,3 / 11,7; k=6 17,0 / 15,5 → 7,8 / 11,4.
+- **rho:** jedes k über 0,93 (Schranke 0,75, Ziel 0,85); k=2 deutlich höher (0,950 statt 0,912/0,925), k=3 (0,943/0,932) und k=5 (0,952/0,959) im Rauschen des Vorher-Stands, k=4 und k=6 etwas höher. Paare unter 0,80 bei k=2: 7 und 5 von 30 (vorher 5 und 7), bei k=3: 3 und 0, sonst 0. Star auf Rang 1: k=2 88,3 / 90,8 %, k=6 85,8 / 84,2 %; Paartreue (Abstand ≥ 15) 100 %. **Kopfwert** (`miss-alle-disziplinen.mjs --node 24 tdm`, echte Aufstellung k=6): rho je Spiel **0,940** (vorher 0,930), Spannweite 0,051, rho Saison **0,979** (vorher 0,965).
+- **Ist-Anteile k=2, Strom 0, nachher:** power 23,5 (28), stamina 15,8 (14), spirit 14,8 (12), health 14,1 (20), charisma 11,5 (10); k=6: power 27,6, stamina 16,7, health 16,6, spirit 11,8, charisma 10,6. Charisma und spirit sind jetzt auf der Matrix, übrig bleibt bei k=2 ein Rest bei health (−6) und power (−4,5).
+- **Spieldauer** (`miss-spieldauer-gebucht.mjs tdm --k=2,4,6 --saaten=1,7,42`): Sechzigstel 246 s bei k=2, 4 und 6 in allen drei Saaten (unverändert), Wand k=6 242 s (vorher 241); keine Zeitlupe.
+
+### Anker neu gemessen
+
+Die Kanäle verschieben die Verteilung des Anteils und der Ausschaltungs-Marge leicht: `scripts/werte-tdm-respawn-anker.ts 6 --schreibe` neu gelaufen. Marge-Median k=2..6: 8 / 13 / 19 / 23 / 26 (vorher 9 / 15 / 19 / 23 / 27), p95 k=6 68,1 (vorher 71,5). Prüfung auf Strom 4242424: PP-Mittel Einzelgefecht gegen Respawn 1,69/1,70, 1,48/1,49, 1,43/1,45, 1,58/1,59, 1,51/1,52 (k=2..6), p90 innerhalb 0,07: „ANKER STIMMEN“. Geändert: `data/generated/dauer-wert-faktor.json` (`tdm-respawn`) und `data/generated/ergebnis-skala-kalibrierung.json` (`tdm.duellRespawn`).
+
+### Fingerabdruck der Wertung (geänderte Zeilen)
+
+`node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-schreiben`: GESAMT `cf85db924945` → `541c8f0b5bd9`; `TDM-GEFECHT` `b2b4a7f85aea` → `d860d1309c50`. Geändert (genau die neun Respawn-Zeilen aus P7): `spiele tdm 1|7|42` 10d1ca72355c → 521e5189de47, d6dca5885855 → 8e6d3fcf0045, 6d6f35d21a67 → 921f0533665b; `disziplinProbe tdm` 73c98fc2937c → 1d7d43279ac0; `spieleTdmGefecht 1|7|42` f29298298853 → 49f60e843b13, 7335939e722e → d81d95500770, 8ce6c829ae52 → e128b2bb1976. **Unverändert:** `TDM-SERIE-ALT` (alle sieben Zeilen), TDM-EINZEL, TDM-SERIE-MAX5, GAST-RUECKFALL-ALT, alle anderen Disziplinen.
+
+### Prüfung
+
+`tests/tdm-format-respawn.test.ts` (10; neu: Kanalwerte nur im Respawn-Pfad, Serie bit-gleich; die Saaten des Impact-Tests 5/19/22 → 3/9/15, weil sich mit den neuen Kanälen die Gleichstände verschoben haben), `tdm-format-anker`, `tdm-format-stempel`, `engine-module-konsistent`, `arena-sonden-schluessel`, `arena-regie`, `arena-hud-kampf`, `dauer-tdm-01-12`, `tdm-team-text-dauer-regel`, `format-varianten-29-11`: 98 Tests grün.

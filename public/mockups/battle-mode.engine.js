@@ -82334,7 +82334,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // DIE KANAELE EINES KAEMPFERS — Zeile fuer Zeile wie bfffaKaempfer()/mdffaKaempfer(). `idx`
   // ist die feste Kaempfer-Nummer im Gefecht (Wuerfelschluessel fuer mdffaZufall).
-  function tdmKaempfer(p,side,slotId,slotDef,idx){
+  function tdmKaempfer(p,side,slotId,slotDef,idx,Pin){
     const d="tdm";
     const engPunkte=slotId?slotAufschlag(p,slotId,d,slotDef):0;
     const breitPunkte=breitPunkteVon(p,d);
@@ -82343,7 +82343,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const E=eigOhneMutator+eigMutator(p,d);
     let attr=mitAufschlag(gehoben(p),engPunkte,betroffeneAttribute(slotId,d,true,slotDef),d);
     attr=mitAufschlag(attr,breitPunkte,betroffeneAttribute(slotId,d,false,slotDef),d);
-    const P=TDM_GEFECHT, R=P.mitte||50, W=BASIS_JE_DISC[d]||{};
+    const P=Pin||TDM_GEFECHT, R=P.mitte||50, W=BASIS_JE_DISC[d]||{};
     const dvK=(kp)=>(at)=>(E+kp*((attr[at]||0)-E)-R)/R;
     const dvGrund=dvK(P.kappa), dvWeg=dvK(P.kappaWege!=null?P.kappaWege:P.kappa);
     const g=(at)=>(W[at]||0)/100;
@@ -82590,8 +82590,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   //
   // DETERMINISMUS: alles aus der Saat (mdffaZufall mit den Zweck-Nummern des Gefechts), kein neuer Zufall, kein Zustand ausserhalb der Argumente. Ein Leben ist wie ein Gefecht des
   // alten Formats: Stand, Letzter Atem (Determination) und Ermuedung (Ausdauer) beginnen bei jeder Rueckkehr neu; ab `suddenAb` wachsende Wucht gibt es hier nicht (die Uhr beendet das Spiel).
-  const TDM_RESPAWN_GRUND=Object.freeze({spielSek:240, taktWand:2.5, dehnung:1.5, rueckSek:5, schutzSek:1.5, schlussSek:30, verlSek:30, torAbstand:30, torSpreizung:38});
+  const TDM_RESPAWN_GRUND=Object.freeze({spielSek:240, taktWand:2.5, dehnung:1.5, rueckSek:5, schutzSek:1.5, schlussSek:30, verlSek:30, torAbstand:30, torSpreizung:38,
+    // P7b (13.12.): Kanalstaerken NUR des Respawn-Formats (Budget-Methode, Pp bei echter Kadergroesse k=2..3 lag mit den Werten des Einzelgefechts bei 30,7 / 25,2 und damit ueber der Pflichtschranke 25):
+    // die Spreizung 3 -> 2 und kappaWege 0,25 -> 0,12 machen die Kanaele weniger spitz (der K.o.-Bonus 15 zaehlte sonst ueber den Befehl-Kanal zu viel fuer charisma/spirit, zu wenig fuer power/health),
+    // dazu mehr Stand (Health) und etwas weniger Befehl/Deckung. Das Einzelgefecht und die Serie lesen TDM_GEFECHT unveraendert.
+    kanal:Object.freeze({spreizung:2, kappaWege:0.12, hebel:Object.freeze({stand:8, befehl:3.5, deckung:5})})});
   let TDM_RESP=JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND));
+  // KANALSTAERKEN NUR FUER DAS FORMAT RESPAWN (P7b, 13.12.): `TDM_RESPAWN_GRUND.kanal` ueberschreibt Felder von TDM_GEFECHT (hebel, kappa, kappaWege, spreizung, ...) und gilt NUR im Respawn-Pfad
+  // (Kaempfer und Schlagwechsel des Respawn-Spiels); das Best of 3 und das Einzelgefecht lesen weiter TDM_GEFECHT unveraendert. Leer = TDM_GEFECHT selbst (bit-gleich).
+  function tdmRespP(){
+    const K=TDM_RESP.kanal;
+    if(!K||!Object.keys(K).length)return TDM_GEFECHT;
+    const misch=(a,b)=>{ for(const k2 in b){ if(b[k2]&&typeof b[k2]==="object"&&!Array.isArray(b[k2])&&a[k2]&&typeof a[k2]==="object")misch(a[k2],b[k2]); else a[k2]=b[k2]; } return a; };
+    return misch(JSON.parse(JSON.stringify(TDM_GEFECHT)),JSON.parse(JSON.stringify(K)));
+  }
   let TDM_FORMAT_EXPLIZIT=null; // Messhebel `window.__arena.tdmFormat("respawn"|"serie"|null)`
   // Gilt das Respawn-Format? Messhebel vor Kader-Umschlag (`formatByDisciplineId.tdmFormat`, nur der Rueckweg "serie" reist mit, lib/resolve/tdm-format.ts) vor der Vorgabe "respawn".
   // Es braucht die neue Kampf-Regel (Orte): unter "alt" rechnet der Motor das Gefecht wie vorher.
@@ -82611,7 +82623,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       taktWand:D, dehnung:Q.dehnung, taktSek:D/Q.dehnung, spielSek:Q.spielSek};
   }
   function tdmSchlagwechselRespawn(kaempfer,saat,N){
-    const P=TDM_GEFECHT, Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
+    const P=tdmRespP(), Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
     const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
     const kern=arenaKernAktiv();
     const r10=(x)=>Math.round(x*10)/10;
@@ -82714,12 +82726,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const k=jeSeite||seiten[0].length||ARENA_ART.tdm.jeSeite;
     const rollen=slotsVon("tdm").slice(0,Math.max(1,Math.min(6,Math.round(k))));
     const saatN=normalisiereSaat(saat);
+    const PR=tdmRespP();
     let idx=0;
     const kaempfer=[];
     seiten.forEach((team,side)=>{
       team.forEach((p,i)=>{
         const slotId=rollen[i%rollen.length].id;
-        kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++));
+        kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR));
       });
     });
     const g=tdmSchlagwechselRespawn(kaempfer,saatN,N);

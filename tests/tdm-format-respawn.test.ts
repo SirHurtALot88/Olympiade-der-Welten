@@ -137,7 +137,7 @@ describe("TDM Format Respawn (P7): Regeln im Gefecht", () => {
     const vorher = A.tdmRespawnParameter({ verlSek: 0 });
     try {
       let impact = 0;
-      for (const saat of [5, 19, 22]) {
+      for (const saat of [3, 9, 15]) {
         const r = spiele(A, saat, 3);
         if (r.entscheidung !== "impact") continue;
         impact += 1;
@@ -158,6 +158,24 @@ describe("TDM Format Respawn (P7): Regeln im Gefecht", () => {
     const B = await oeffne();
     for (const saat of SAATEN) expect(hash(spiele(A, saat))).toBe(hash(spiele(B, saat)));
     expect(hash(spiele(A, 1))).not.toBe(hash(spiele(A, 2)));
+  });
+
+  it("P7b: die Kanalstaerken des Respawn-Formats (`kanal`) wirken nur im Respawn-Pfad, die Serie bleibt bit-gleich", () => {
+    const grund = A.tdmRespawnParameter(null) as unknown as { kanal: { spreizung: number; kappaWege: number; hebel: Record<string, number> } };
+    expect(grund.kanal).toMatchObject({ spreizung: 2, kappaWege: 0.12, hebel: { stand: 8, befehl: 3.5, deckung: 5 } });
+    try {
+      const mit = hash(spiele(A, 7));
+      A.tdmRespawnParameter({ kanal: {} });
+      expect(hash(spiele(A, 7))).not.toBe(mit);
+      A.tdmFormat("serie");
+      const serieOhne = hash(spiele(A, 7));
+      A.tdmRespawnParameter(null);
+      expect(hash(spiele(A, 7))).toBe(serieOhne);
+      expect(serieOhne).toBe("4de5dde9964a");
+    } finally {
+      A.tdmFormat(null);
+      A.tdmRespawnParameter(null);
+    }
   });
 
   it("die neuen Ereignisse tragen Wichtigkeit und Etiketten (tdmEreignisInfo)", () => {
