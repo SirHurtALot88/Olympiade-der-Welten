@@ -52,3 +52,11 @@
 .frd-kn:disabled { opacity: 0.5; cursor: not-allowed; }
 .frd-hinweis { color: var(--bc-leise, #8b93a3); font-size: 0.82em; font-style: normal; }
 .frd-leer { color: var(--bc-leise, #8b93a3); }
+
+/* Schrift: Zahl-/Textschrift statt der Überschriftschrift (<b> erbt sonst RaniraSeason). */
+.frd-liste .frd-text b, .frd-text b { font-family: var(--schrift-zahl, inherit); font-weight: 700; font-style: normal; font-size: 1em; }
+[data-testid="team-vertrag-forderung"] .frd-text b { font-family: var(--schrift-zahl, inherit) !important; }
+/* In der Vertragstabelle einzeilig, damit die Zeilen nicht höher werden und kein Spieler aus dem Bild rutscht. */
+[data-testid="team-vertrag-forderung"] .frd-zeile { flex-wrap: nowrap; }
+[data-testid="team-vertrag-forderung"] .frd-text { flex-direction: row; align-items: baseline; gap: 0.6em; white-space: nowrap; }
+[data-testid="team-vertrag-forderung"] .frd-hinweis { display: none; }
