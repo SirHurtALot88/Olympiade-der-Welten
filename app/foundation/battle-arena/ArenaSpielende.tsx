@@ -19,6 +19,9 @@ import {
   parseProtokollZeile,
   spielendeUrteil,
   spielerDesSpiels,
+  teamHilfeText,
+  teamplayerDesSpiels,
+  type TeamHilfeWerte,
   weiterAnsicht,
   zeitDerSzene,
   type VerlaufEintrag,
@@ -49,13 +52,15 @@ export type SpielendeSpieler = {
   delta: number;
   nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
   gebucht: boolean;
+  /** Teamhilfe (Climbing: hochgezogen/angeschoben); fehlt, wenn die Disziplin keine Hilfsaktionen kennt oder nichts passiert ist. */
+  team?: TeamHilfeWerte | null;
 };
 
 export type SpielendePodTeam = { seite: number; name: string; platz: number | null; anzeige: string; farbe?: string; liga?: number | null };
 
 const KLASSE_HEX: Record<string, string> = { red: "#ff8b86", green: "#a8e7aa", blue: "#a9ccff", yellow: "#ffd987" };
 
-function Ico({ n }: { n: "stern" | "tab" | "auge" | "vor" }) {
+function Ico({ n }: { n: "stern" | "tab" | "auge" | "vor" | "team" }) {
   const pfad = {
     stern: <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z" />,
     tab: <path d="M4 5h16v14H4zM4 10h16M10 5v14" />,
@@ -66,6 +71,7 @@ function Ico({ n }: { n: "stern" | "tab" | "auge" | "vor" }) {
       </>
     ),
     vor: <path d="M5 12h14M13 6l6 6-6 6" />,
+    team: <path d="M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 100-5M17 14c2.8.3 5 2.6 5 6" />,
   }[n];
   return (
     <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -206,6 +212,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
     punkteEigen,
   });
   const stern = spielerDesSpiels(p.spieler);
+  const teamplayer = teamplayerDesSpiels(p.spieler);
   const details = useMotorDetails();
 
   const marken = (teamId: string | null, sieger: boolean) => (
@@ -341,6 +348,18 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
               </div>
             </div>
           ) : null}
+          {teamplayer?.team ? (
+            <div className="sds tp" data-testid="arena-spielende-teamplayer" title="Die meisten Hilfen im Spiel: am Seil hochgezogen oder angeschoben. Der Helfer zahlt mit Stillstand und Puste.">
+              <Portrait src={teamplayer.portrait} name={teamplayer.n} />
+              <div>
+                <small>
+                  <Ico n="team" /> Teamplayer des Spiels
+                </small>
+                <b>{teamplayer.n}</b>
+                <span>{teamHilfeText(teamplayer.team)}</span>
+              </div>
+            </div>
+          ) : null}
           <a className="glas ansehen" data-testid="arena-spielende-arena-ansehen" onClick={() => p.onTafeln(false)} title="Tafeln ausblenden, die stehende Arena ansehen (Taste E)">
             <Ico n="auge" />
             Arena ansehen <kbd>E</kbd>
@@ -473,6 +492,12 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
             <b>
               <u>{teamKurzVon(p, x.seite === 0 ? p.heimTeamId : p.gastTeamId)}</u> {x.n}
               {stern === x.key ? <Ico n="stern" /> : null}
+              {x.team?.gegeben ? (
+                <em className="hilfe" title={teamHilfeText(x.team)} data-testid="arena-spielende-hilfe-marke">
+                  <Ico n="team" />
+                  {x.team.gegeben}
+                </em>
+              ) : null}
             </b>
             {x.klasse ? (
               <small style={{ color: kf }} title={player?.className ?? undefined}>

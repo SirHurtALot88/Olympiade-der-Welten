@@ -1,3 +1,4 @@
+import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import type { LegacyMutatorSlotEffect, LegacyResolveMutatorMode } from "@/lib/lineups/legacy-lineup-types";
 import type { TeamPowerEffectType, TeamPowerTargetMode } from "@/lib/data/olyDataTypes";
@@ -42,6 +43,8 @@ export type PlayerPerformancePreview = {
   mutatorPpsBonus?: number | null;
   /** MUTATOR ORGANISCH (29.09.): Trefferzahl 0/1/2, s. `LegacyScoredEntry.mutatorHits`. */
   mutatorHits?: number | null;
+  /** SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen dieses Spielers im Spiel (nur Climbing-Canyon), reine Statistik. */
+  support?: SupportWerte | null;
   formShare?: number | null; // pro Spieler angewandter Form-Anteil (flach + Jitter)
   /** Systematischer Form-Anteil ohne Tagesform-Zufall (Grundlage der Form-Fortschreibung). */
   formSystematisch?: number | null;
@@ -290,6 +293,7 @@ export type DisciplineTeamResolvePreview = {
     mutatorBonus?: number | null;
     mutatorPpsBonus?: number | null;
     mutatorHits?: number | null;
+    support?: SupportWerte | null;
     formShare?: number | null; // pro Spieler angewandter Form-Anteil (flach + Jitter)
     formSystematisch?: number | null;
     /** Sein eigener Intensitaets-Wurf (schonen/normal/pushen), seeded pro Spieler und Spieltag. */

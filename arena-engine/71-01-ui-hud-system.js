@@ -1061,8 +1061,13 @@
           }
           live={...(live||{}),...ex};
         }
+        // TEAMHILFE (Climbing-Canyon): Zaehler des Seilschaft-Systems fuer den Spielende-Bildschirm, Sekunden in Zuschauzeit. Neues Objekt
+        // nur im HUD-Stand, nichts an Laeufer-/Spielerobjekten.
+        const ts=canyonTeamStat(u);
+        const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
+          opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
         basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
-          art:"stand", live});
+          art:"stand", live, ...(team?{team}:{})});
       }
       return basis;
     }

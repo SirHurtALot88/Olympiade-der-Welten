@@ -59220,6 +59220,10 @@
           wert:z=>{const k=kontaktBoxscore(z.u); return (k.versuche||k.getroffen)?k.versuche+"/"+k.treffer:null;}},
         {id:"kzeit",kopf:"±Zeit",titel:"Zeit durch Kontakt: anderen zugefügt / selbst bezahlt (Schätzung in Sekunden)",
           wert:z=>{const k=kontaktBoxscore(z.u); return (k.zeitZugefuegt||k.zeitBezahlt)?"+"+k.zeitZugefuegt.toFixed(1)+"/−"+k.zeitBezahlt.toFixed(1):null;}}]:[]),
+      // TEAMHILFE (Climbing-Canyon, reine Anzeige): wie oft er jemanden am Seil hochgezogen oder angeschoben hat. Wer hilft, zahlt
+      // beim Hochziehen mit Stillstand und Puste -- die Zeit steht im Teamplayer-Kasten des Spielende-Bildschirms.
+      ...(bahnCanyonAktiv?[{id:"support", kopf:"Support", titel:"Support: wie oft er jemanden am Seil hochgezogen oder angeschoben hat (der Helfer zahlt mit Stillstand und Puste)", top:true,
+        wert:z=>{ const t=canyonTeamStat(z.u); return t&&t.gegeben?t.gegeben:null; }}]:[]),
       {id:"weit", kopf:"Weit", titel:"erreichte Strecke", top:true, wert:z=>Math.round(z.u.pos*100), fmt:v=>v+"%"},
       {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
         farbe:v=>v==="leer"?"var(--crit)":null},
@@ -62913,7 +62917,7 @@
         form:1+(rr()-0.5)*2*P.formStreu, si:0, d:0, res:1, pause:0, zustand:"los", aussen:null, aussenFrei:false,
         vorstieg:false, ziel:null, splits:{}, versuche:0, x:K.sx, y:BODEN, wartet:false, schritt:0, schub:0,
         schiebt:0, hilfeCd:0, zuege:0, rangelN:0, warteLauf:0, warteSumme:0, engWarte:0, gegner:null,
-        nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gewechselt:0, obenrum:false, wegStart:S.weg});
+        nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gezogen:0, geschoben:0, opferS:0, gespartS:0, gewechselt:0, obenrum:false, wegStart:S.weg});
       K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
@@ -63012,6 +63016,7 @@
         if(vorn&&dist>100&&K.zuege<H.zugMax&&kletter&&K.res>.22&&s.typ!=="dach"&&s.typ!=="lippe"&&s.typ!=="bruecke"){
           K.pause=H.zugPause; K.zustand="zieht"; K.res=Math.max(.05,K.res-.05); p.schub=H.zugSchub; K.hilfeCd=H.zugCd;
           K.zuege++; K.gegeben++; p.bekommen++; K.seil.hilfen++; Z.zaehler.zieht++;
+          K.gezogen++; K.opferS+=H.zugPause; K.gespartS+=H.zugSchub*(1-1/H.zugFaktor); // Teamstatistik (reine Anzeige, nie gelesen)
           canyonMelde("zieht",K,K.u.n+" zieht "+p.u.n+" am Seil hoch","ZIEHT HOCH!",p);
           break;
         }
@@ -63019,6 +63024,7 @@
            &&K.res>.4&&!p.aussen&&!K.aussen){
           K.res=Math.max(.05,K.res-.04); p.schub=H.schiebSchub; K.schiebt=1.3; K.hilfeCd=H.schiebCd;
           K.gegeben++; p.bekommen++; K.seil.hilfen++; Z.zaehler.schiebt++;
+          K.geschoben++; K.gespartS+=H.schiebSchub*(1-1/H.zugFaktor); // Teamstatistik (reine Anzeige, nie gelesen)
           canyonMelde("schiebt",K,K.u.n+" schiebt "+p.u.n+" an",K.seil.hilfen===1?"ANGESCHOBEN!":"",p);
           break;
         }
@@ -63196,11 +63202,18 @@
       canyonLetzteMessung=canyonMesswerte();
     }
   }
+  // TEAMSTATISTIK fuer Anzeige (Spielende-Bildschirm, Tabellenspalte "Hilf"): wer wie oft hochgezogen/angeschoben hat, was ihn das
+  // an Zeit gekostet hat (Stillstand beim Hochziehen) und was der Geholfene (geschaetzt) gewonnen hat. Liest nur die Zaehler von
+  // CANYON.K, schreibt nichts, haengt nichts an Laeufer-/Spielerobjekte. Sekunden in Rennzeit (Welt-Sekunden durch Tempo), der Aufrufer rechnet mit bahnRealSek in Zuschauzeit um.
+  function canyonTeamStat(u){
+    const K=bahnCanyonAktiv&&CANYON&&CANYON.K?CANYON.K.get(u.id):null; if(!K)return null;
+    return {gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen||0, geschoben:K.geschoben||0, opferS:(K.opferS||0)/CANYON_P.tempo, gespartS:(K.gespartS||0)/CANYON_P.tempo};
+  }
   function canyonMesswerte(){
     const Z=CANYON; if(!Z)return null;
     const laeufer=LAEUFER.map(u=>{ const K=Z.K.get(u.id);
       return {n:u.n, id:u.id, seite:u.seite, eig:u.eig, weg:K.weg, wegStart:K.wegStart, eigen:K.eigen, seilNr:K.seil.nr,
-        seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen,
+        seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen, geschoben:K.geschoben, opferS:+K.opferS.toFixed(3), gespartS:+K.gespartS.toFixed(3),
         rangeln:K.rangelN, gewechselt:K.gewechselt, obenrum:K.obenrum, hochgerechnet:!!K.hochgerechnet,
         splits:{...K.splits}}; });
     return {zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,
@@ -72024,8 +72037,13 @@
           }
           live={...(live||{}),...ex};
         }
+        // TEAMHILFE (Climbing-Canyon): Zaehler des Seilschaft-Systems fuer den Spielende-Bildschirm, Sekunden in Zuschauzeit. Neues Objekt
+        // nur im HUD-Stand, nichts an Laeufer-/Spielerobjekten.
+        const ts=canyonTeamStat(u);
+        const team=ts&&(ts.gegeben||ts.bekommen)?{gegeben:ts.gegeben,bekommen:ts.bekommen,gezogen:ts.gezogen,geschoben:ts.geschoben,
+          opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
         basis.spieler.push({n:u.n, seite:u.seite, wert:punkte?(punkte.get(u.id)??0):0, fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
-          art:"stand", live});
+          art:"stand", live, ...(team?{team}:{})});
       }
       return basis;
     }
@@ -82354,6 +82372,18 @@
       const anzeige=st.zeiten?{art:"zeit",werte:[st.zeiten[0],st.zeiten[1]]}:null;
       M.zurueck(g);
       return anzeige?{disziplin:bd, seiten, boxscore, anzeige}:{disziplin:bd, seiten, boxscore};
+    },
+    // SUPPORT (Climbing-Canyon, 13.12.): wie spieleBahn(), plus Seilschaft-Hilfen je Kletterer als EIGENES Feld `support` im Boxscore --
+    // reine Statistik fuer Spielerakte und Rekordbuch. Bewusst ein eigener Einstieg: spieleBahn() selbst bleibt unberuehrt, weil der
+    // Wertungs-Fingerabdruck dessen ganzes Ergebnis hasht. Nur gesetzt, wenn jemand geholfen oder Hilfe bekommen hat.
+    spieleBahnMitSupport:(bd,saat)=>{
+      const vorher=canyonLetzteMessung;
+      const r=window.__arena.spieleBahn(bd,saat);
+      if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
+      const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
+        {gegeben:l.gegeben, bekommen:l.bekommen, gezogen:l.gezogen||0, geschoben:l.geschoben||0, opferSek:+bahnRealSek((l.opferS||0)/CANYON_P.tempo).toFixed(1)}]));
+      for(const e of r.boxscore)if(vonName.has(e.name))e.support=vonName.get(e.name);
+      return r;
     },
     // POD-FORMAT (01.11.): N Teams auf einer Bahn, s. spieleBahnPod()/bahnPodSonde() oben.
     // Eigener Einstieg neben spieleBahn() — der Duell-Pfad bleibt unangefasst.

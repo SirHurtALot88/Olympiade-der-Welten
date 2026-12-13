@@ -64,6 +64,37 @@ export function spielerDesSpiels<T extends { n: string; impact: number; delta: n
   return [...spieler].sort((a, b) => b.impact - a.impact || b.delta - a.delta || a.n.localeCompare(b.n, "de"))[0]!;
 }
 
+// ---------------------------------------------------------------- Teamplayer ----------------------------------------------------------------
+
+/** Hilfen eines Spielers im Spiel (Zaehler des Motors); Typ s. arena-hud-erlebnis.ts. */
+export type TeamHilfeWerte = { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number; gespartSek: number };
+
+/**
+ * Teamplayer des Spiels: wer die meisten Hilfen gegeben hat (hochgezogen oder angeschoben). Bei Gleichstand der, der mehr Zeit
+ * dafuer geopfert hat, dann mehr hochgezogen, dann der Name. `null`, wenn niemand geholfen hat. Reine Anzeige, keine Wertung.
+ */
+export function teamplayerDesSpiels<T extends { n: string; team?: TeamHilfeWerte | null }>(spieler: readonly T[]): T | null {
+  const helfer = spieler.filter((x) => (x.team?.gegeben ?? 0) > 0);
+  if (!helfer.length) return null;
+  return [...helfer].sort(
+    (a, b) =>
+      b.team!.gegeben - a.team!.gegeben || b.team!.opferSek - a.team!.opferSek || b.team!.gezogen - a.team!.gezogen || a.n.localeCompare(b.n, "de"),
+  )[0]!;
+}
+
+function sekText(x: number): string {
+  return `${(Math.round(x * 10) / 10).toFixed(1).replace(".", ",")} s`;
+}
+
+/** „3 Hilfen · 2× hochgezogen, 1× angeschoben · 1,0 s geopfert“; nur, was zutrifft. */
+export function teamHilfeText(t: TeamHilfeWerte): string {
+  const teile: string[] = [`${t.gegeben} ${t.gegeben === 1 ? "Hilfe" : "Hilfen"}`];
+  const art = [t.gezogen ? `${t.gezogen}× hochgezogen` : "", t.geschoben ? `${t.geschoben}× angeschoben` : ""].filter(Boolean);
+  if (art.length) teile.push(art.join(", "));
+  if (t.opferSek >= 0.05) teile.push(`${sekText(t.opferSek)} geopfert`);
+  return teile.join(" · ");
+}
+
 /** „A“, „A und B“, „A, B und C“. */
 export function namenListe(namen: readonly string[]): string {
   if (namen.length <= 1) return namen.join("");

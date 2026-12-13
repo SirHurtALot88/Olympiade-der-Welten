@@ -10,6 +10,7 @@ import type {
 // S. Kommentar an diesem Import in legacy-lineup-types.ts -- `import type` zieht keine
 // Playwright-/`node:fs`-Laufzeitimporte mit.
 import type { ArenaMomentEintrag } from "@/lib/battle/arena-headless-runner";
+import type { SupportWerte } from "@/lib/resolve/arena-support";
 
 export type MatchdayResultPayloadStatus = "preview_applied" | "superseded" | "voided";
 export type ResultReadinessStatus =
@@ -141,6 +142,8 @@ export type PlayerDisciplinePerformanceWritePayload = {
   mutatorPpsBonus: number | null;
   /** MUTATOR ORGANISCH (29.09.): Trefferzahl 0/1/2, s. `PlayerDisciplinePerformanceRecord.mutatorHits`. */
   mutatorHits: number | null;
+  /** SUPPORT (Teamhilfe, 13.12.): nur gesetzt, wenn dieser Spieler geholfen hat oder ihm geholfen wurde. */
+  support?: SupportWerte;
   scoreContribution: number;
   rankInTeam: number;
   rankInDiscipline: number;
@@ -334,6 +337,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
         mutatorScoreBonus: player.mutatorBonus ?? null,
         mutatorPpsBonus: player.mutatorPpsBonus ?? null,
         mutatorHits: player.mutatorHits ?? null,
+        ...(player.support ? { support: player.support } : {}),
         scoreContribution: player.pointsAwarded ?? player.scoreContribution,
         rankInTeam: player.rankInTeam,
         rankInDiscipline: player.rankInDiscipline,
