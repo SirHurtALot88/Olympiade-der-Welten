@@ -385,7 +385,7 @@ export const KAPITEL: readonly Kapitel[] = [
     titel: "Sponsoren und Ziele",
     schritte: [
       {
-        id: "sponsor.wahl", art: "P", ziel: t("team-sponsor-choice"),
+        id: "sponsor.wahl", art: "P", ziel: t("sponsor-angebote"),
         titel: "Einen Sponsor wählen",
         was: "Angebote mit Grundgeld und Bedingungen.",
         tust: "Ein Angebot wählen, am besten vor dem ersten Spieltag.",
