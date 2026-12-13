@@ -7,7 +7,7 @@
    wie vorher. */
 .oly-hud-erlebnis-host{position:absolute;inset:0;z-index:30;pointer-events:none}
 .oly-hud-erlebnis,.oly-battle-arena[data-hud-erlebnis="1"]{
-  --r:clamp(12.5px,min(0.8333vw,1.4815vh),34px);
+  --r:calc(clamp(12.5px,min(0.8333vw,1.4815vh),34px)*var(--hud-skala,1));
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
@@ -344,6 +344,24 @@
 .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien kbd{font:600 11px/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:3px;padding:2px 4px;letter-spacing:0;margin:0}
 .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
 .oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+/* HUD-Groesse (13.12.): Knopf mit Aufklapp-Regler in der Bedienleiste; die Leiste selbst ist Seitenrahmen und skaliert nicht mit. */
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien>.ohe-groesse{position:relative;display:inline-flex}
+.oly-arena-buehne-bedien .ohe-groesse>.btn{padding:0 9px;gap:5px}
+.oly-arena-buehne-bedien .ohe-groesse>.btn>span{display:inline-flex;align-items:center;gap:5px}
+.oly-arena-buehne-bedien .ohe-groesse>.btn.an{background:rgba(240,195,90,.2);color:var(--gold);border-color:rgba(240,195,90,.55)}
+.oly-arena-buehne-bedien .ohe-groesse>.btn.an kbd{color:var(--gold);border-color:rgba(240,195,90,.5)}
+.oly-arena-buehne-bedien .ohe-groesse>.btn kbd{display:inline-block!important;font-variant-numeric:tabular-nums}
+.ohe-groesse-pop{position:fixed;z-index:2000;width:260px;padding:12px 14px 14px;border-radius:10px;--linie-2:rgba(244,230,196,.30);--gold:#f0c35a;--creme:#f4e6c4;--tinte:#eef2f8;--leise:#9aa7ba;--stumm:#66738a;--acht:#f3b54a;--glas2:rgba(18,24,36,.96);--zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  background:var(--glas2);border:1px solid var(--linie-2);box-shadow:0 10px 30px rgba(0,0,0,.55);font-family:var(--zahl);color:var(--tinte);text-transform:none;letter-spacing:0;text-align:left}
+.ohe-groesse-pop .ohe-groesse-kopf{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ohe-groesse-pop .ohe-groesse-kopf b{font:700 13px/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--leise)}
+.ohe-groesse-pop .ohe-groesse-kopf output{font:700 22px/1 var(--zahl);color:var(--creme)}
+.ohe-groesse-pop input[type=range]{width:100%;margin:0;accent-color:var(--gold);cursor:pointer}
+.ohe-groesse-pop .ohe-groesse-skala{display:flex;justify-content:space-between;margin-top:4px;font:600 12px/1 var(--zahl);color:var(--stumm)}
+.ohe-groesse-pop .ohe-groesse-hinweis{margin:8px 0 0;font:600 13px/1.3 var(--zahl);color:var(--acht)}
+.ohe-groesse-pop .ohe-groesse-reset{width:100%;margin-top:10px;height:32px;border-radius:8px;border:1px solid var(--linie-2);background:rgba(255,255,255,.06);color:var(--tinte);font:700 14px/1 var(--zahl);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.ohe-groesse-pop .ohe-groesse-reset:not(:disabled):hover{background:rgba(255,255,255,.14)}
+.ohe-groesse-pop .ohe-groesse-reset:disabled{opacity:.45;cursor:default}
 /* Blutmenge (TDM, Battlefield, Mini-DM): dasselbe Segment wie im Motor, in der Leiste oben. */
 .oly-arena-buehne-bedien .blutmenge{display:inline-flex;align-items:stretch;height:34px;border:1px solid var(--linie-2);border-radius:8px;overflow:hidden;flex:none;font-family:var(--zahl)}
 .oly-arena-buehne-bedien .blutmenge .bm-titel{display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);border-right:1px solid var(--linie)}
