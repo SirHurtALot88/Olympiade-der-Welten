@@ -640,10 +640,17 @@ table.kpt-kt {
   gap: calc(1 * var(--ku));
 }
 .kpt-d-knoepfe .haupt {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpt-d-knoepfe .kpt-knopf:not(.haupt) {
+  flex: 0 0 auto;
+  min-width: calc(11 * var(--ku));
+  padding: 0 calc(2.4 * var(--ku));
+  white-space: nowrap;
 }
 
 /* ============ Reiter Kapitän (Kachel) ============ */
