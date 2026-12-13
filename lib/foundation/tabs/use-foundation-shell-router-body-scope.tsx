@@ -163,7 +163,6 @@ import { buildStandingsMatchdayRankDelta } from "@/lib/foundation/season-standin
 import {
   deriveTeamIdentityAxisBias,
   buildResolvedTeamIdentities,
-  buildTeamIdentityOverrideMap,
   withNormalizedTeamIdentityOverrides,
 } from "@/lib/foundation/team-identity-settings";
 import {
@@ -201,7 +200,6 @@ import {
   getGameModeOwnershipLimits,
   getTeamControlSettings,
   isFrankyOwnedTeamSettings,
-  mergeAiAutomationFromDraft,
   resolveGameModeFromState,
   type TeamControlFilter,
   withNormalizedTeamControlSettings,
@@ -657,7 +655,6 @@ import {
   syncFoundationTeamIdInUrl,
   syncFoundationViewInUrl,
   uniqueColumnIds,
-  withNormalizedLocalTeamSettings,
   withSynchronizedStrategyAliases,
   writeSeasonBriefingDismissedToStorage,
 } from "@/lib/foundation/tabs/foundation-page-module-helpers";
@@ -2591,11 +2588,10 @@ export function useFoundationShellRouterBodyScope({
    * while in a Room — those remain a solo/setup-time action for now (see Phase 2 co-op report).
    */
   async function saveTeamSettingsInRoom() {
-    const strategyChanged = gameState.teams.some(
-      (team) =>
-        JSON.stringify(teamStrategyDraft[team.teamId] ?? null) !==
-        JSON.stringify(resolvedTeamStrategyProfiles[team.teamId] ?? null),
-    );
+    const strategyChangedFor = (teamId: string) =>
+      JSON.stringify(teamStrategyDraft[teamId] ?? null) !== JSON.stringify(resolvedTeamStrategyProfiles[teamId] ?? null);
+    // Im Raum gibt es dafuer noch keinen Weg; ausserhalb laeuft das Strategy-Profil ueber die Identitaets-Route (siehe unten).
+    const strategyChanged = Boolean(roomContext) && gameState.teams.some((team) => strategyChangedFor(team.teamId));
     if (strategyChanged) {
       setTeamControlMessage(
         "Strategy-Profile können in einem laufenden Online-Room aktuell nicht gespeichert werden. Bitte nur Identity-, Admin- und Zuordnungs-Settings speichern oder außerhalb des Rooms anpassen.",
@@ -2617,6 +2613,21 @@ export function useFoundationShellRouterBodyScope({
      * Browser wäre nur eine Bequemlichkeit und keine Sicherung.
      */
     if (gameModeOwnershipDraftChanged) {
+      // Vorab-Pruefung fuer eine verstaendliche Meldung; massgeblich ist die Server-Pruefung der Route (`/api/team-settings/ownership`).
+      const ownershipModus = resolveGameModeFromState(gameState);
+      const ownershipLimits = getGameModeOwnershipLimits(ownershipModus);
+      if (ownershipModus === "online_4v4" && (gameModeOwnershipChrisIds.length !== 4 || gameModeOwnershipFrankyIds.length !== 4)) {
+        setTeamControlMessage("Online 4v4 braucht genau 4 Chris-Teams und 4 Franky-Teams.");
+        return;
+      }
+      if (ownershipModus === "solo_1" && gameModeOwnershipChrisIds.length !== 1) {
+        setTeamControlMessage("Solo braucht genau 1 menschliches Team.");
+        return;
+      }
+      if (gameModeOwnershipChrisIds.length > ownershipLimits.chrisMax || gameModeOwnershipFrankyIds.length > ownershipLimits.frankyMax) {
+        setTeamControlMessage("Zu viele Teams für den aktiven Spielmodus zugeordnet.");
+        return;
+      }
       const response = await fetch("/api/team-settings/ownership", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2638,6 +2649,19 @@ export function useFoundationShellRouterBodyScope({
         );
         return;
       }
+      // Wie frueher im Einzelspieler-Weg: zeigt das gewaehlte Team nach der Umstellung auf einen anderen Besitzer, wechselt der aktive Besitzer mit.
+      if (!roomContext && selectedTeam) {
+        const nachUmstellung = applyGameModeOwnership(gameState, {
+          saveMode: ownershipModus,
+          chrisTeamIds: gameModeOwnershipChrisIds,
+          frankyTeamIds: gameModeOwnershipFrankyIds,
+        });
+        const nextSelectedControl = nachUmstellung.seasonState.teamControlSettings?.[selectedTeam.teamId];
+        if (nextSelectedControl?.controlMode === "manual" && nextSelectedControl.ownerId && nextSelectedControl.ownerId !== activeOwnerId) {
+          setActiveOwnerId(nextSelectedControl.ownerId);
+          persistFoundationActiveOwnerId(nextSelectedControl.ownerId);
+        }
+      }
     }
 
     const changedTeamIds = new Set<string>();
@@ -2648,6 +2672,9 @@ export function useFoundationShellRouterBodyScope({
       }
       const currentControl = resolvedTeamControlSettings[team.teamId] ?? null;
       if (JSON.stringify(teamControlDraft[team.teamId] ?? null) !== JSON.stringify(currentControl)) {
+        changedTeamIds.add(team.teamId);
+      }
+      if (!roomContext && strategyChangedFor(team.teamId)) {
         changedTeamIds.add(team.teamId);
       }
     }
@@ -2670,11 +2697,19 @@ export function useFoundationShellRouterBodyScope({
     try {
       for (const teamId of changedTeamIds) {
         const draftIdentity = teamIdentityDraft[teamId];
-        if (draftIdentity) {
+        const draftStrategy = !roomContext && strategyChangedFor(teamId) ? teamStrategyDraft[teamId] : undefined;
+        if (draftIdentity || draftStrategy) {
           const response = await fetch("/api/team-settings/identity", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, identity: draftIdentity })),
+            body: JSON.stringify(
+              withRoomBody({
+                saveId: activeSaveId,
+                teamId,
+                ...(draftIdentity ? { identity: draftIdentity } : {}),
+                ...(draftStrategy ? { strategyProfile: draftStrategy } : {}),
+              }),
+            ),
           });
           const payload = await response.json().catch(() => ({}));
           if (await handleStaleRoomSaveWrite(payload)) {
@@ -2725,6 +2760,7 @@ export function useFoundationShellRouterBodyScope({
 
       setTeamIdentityMessage("Team-Identitäten wurden gespeichert.");
       setTeamControlMessage("Team-Admin-Settings wurden gespeichert.");
+      if (!roomContext) setTeamStrategyMessage("Strategy Profiles wurden gespeichert.");
       await loadSave(activeSaveId, foundationSaveMode, { compactInitial: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Team-Settings konnten nicht gespeichert werden.";
@@ -2734,87 +2770,18 @@ export function useFoundationShellRouterBodyScope({
     }
   }
 
+  /**
+   * Einstellungen-Knopf (Spielmodus, Zuordnung, Identitaet, KI-Automatik, Strategy-Profile). Seit dem Kaderschutz am Ganz-Blob-PUT (Backlog O1)
+   * laeuft nichts davon mehr ueber den Browser-Blob: der Server verwirft dort alles, was Teams betrifft, die der angemeldete Besitzer nicht
+   * verwaltet. Alle Aenderungen gehen deshalb ueber die Team-Settings-Routen, mit derselben Server-Pruefung mit oder ohne Raum.
+   */
   async function saveTeamSettings() {
     if (readMeta.readOnly) {
       showReadOnlyNotice();
       return;
     }
 
-    if (roomContext) {
-      await saveTeamSettingsInRoom();
-      return;
-    }
-
-    const identityOverrides = buildTeamIdentityOverrideMap(gameState.teams, teamIdentityDraft, kaderPlusFuer(gameState));
-    const resolvedIdentities = buildResolvedTeamIdentities(gameState.teams, gameState.teamIdentities, identityOverrides, kaderPlusFuer(gameState));
-    const saveMode = resolveGameModeFromState(gameState);
-    const limits = getGameModeOwnershipLimits(saveMode);
-    if (saveMode === "online_4v4" && (gameModeOwnershipChrisIds.length !== 4 || gameModeOwnershipFrankyIds.length !== 4)) {
-      setTeamControlMessage("Online 4v4 braucht genau 4 Chris-Teams und 4 Franky-Teams.");
-      return;
-    }
-    if (saveMode === "solo_1" && gameModeOwnershipChrisIds.length !== 1) {
-      setTeamControlMessage("Solo braucht genau 1 menschliches Team.");
-      return;
-    }
-    if (gameModeOwnershipChrisIds.length > limits.chrisMax || gameModeOwnershipFrankyIds.length > limits.frankyMax) {
-      setTeamControlMessage("Zu viele Teams für den aktiven Spielmodus zugeordnet.");
-      return;
-    }
-
-    const ownershipGameState = applyGameModeOwnership(gameState, {
-      saveMode,
-      chrisTeamIds: gameModeOwnershipChrisIds,
-      frankyTeamIds: gameModeOwnershipFrankyIds,
-    });
-    const nextTeamControlSettings = mergeAiAutomationFromDraft(
-      ownershipGameState.seasonState.teamControlSettings ?? {},
-      teamControlDraft,
-    );
-    const nextGameState = withNormalizedLocalTeamSettings({
-      ...ownershipGameState,
-      teamIdentities: resolvedIdentities,
-      seasonState: {
-        ...ownershipGameState.seasonState,
-        teamIdentityOverrides: identityOverrides,
-        teamControlSettings: nextTeamControlSettings,
-        teamStrategyProfiles: buildTeamStrategyProfileMap(
-          gameState.teams,
-          resolvedIdentities,
-          teamStrategyDraft,
-        ),
-      },
-    });
-
-    setGameState(nextGameState);
-    setIsSaveBusy(true);
-    try {
-      await persistLocalGameStateImmediately(nextGameState);
-      hasPersistedInitialState.current = false;
-      hasLoadedPersistentState.current = true;
-      setTeamControlDraft(nextTeamControlSettings);
-      const savedOwnership = deriveChrisFrankyTeamIdsFromSettings(nextGameState.teams, nextTeamControlSettings);
-      setGameModeOwnershipChrisIds(savedOwnership.chrisTeamIds);
-      setGameModeOwnershipFrankyIds(savedOwnership.frankyTeamIds);
-
-      const nextSelectedControl = selectedTeam ? nextTeamControlSettings[selectedTeam.teamId] : null;
-      if (nextSelectedControl?.controlMode === "manual" && nextSelectedControl.ownerId && nextSelectedControl.ownerId !== activeOwnerId) {
-        setActiveOwnerId(nextSelectedControl.ownerId);
-        persistFoundationActiveOwnerId(nextSelectedControl.ownerId);
-      }
-
-      setTeamIdentityMessage("Team-Identitäten wurden lokal gespeichert.");
-      setTeamControlMessage("Team-Admin-Settings wurden lokal gespeichert.");
-      setTeamStrategyMessage("Strategy Profiles wurden lokal gespeichert.");
-      await loadSave(activeSaveId, foundationSaveMode, { compactInitial: false });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Team-Settings konnten nicht lokal gespeichert werden.";
-      setTeamIdentityMessage(null);
-      setTeamControlMessage(message);
-      setTeamStrategyMessage(null);
-    } finally {
-      setIsSaveBusy(false);
-    }
+    await saveTeamSettingsInRoom();
   }
 
   async function enableAiLineupApplyForAiTeams() {

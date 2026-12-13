@@ -2,7 +2,7 @@ import { getActiveRoomBySaveId, getRoom, healParticipantPresenceByToken } from "
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { assertSaveNotRoomBound } from "@/lib/room/assert-save-not-room-bound";
 import { authorizeTeamWrite, type TeamWriteAction } from "@/lib/room/online-room-model";
-import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
+import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam, getTeamControlSettings, ownsTeamAsSaveCreatorOnDefaultSlot } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { getDatabase } from "@/lib/persistence/sqlite";
@@ -152,7 +152,7 @@ function isSandboxLikeSave(saveId: string) {
  * Schreibvorgang je Team zu teuer). `null`, wenn die Spalte leer ist (Alt-Save von vor der Spalte
  * oder ohne Login angelegt) — Befund B3 unten greift dann bewusst nicht.
  */
-function resolveSaveCreatedByOwnerId(saveId: string): string | null {
+export function resolveSaveCreatedByOwnerId(saveId: string): string | null {
   const database = getDatabase();
   const row = database.prepare(`SELECT created_by FROM saves WHERE save_id = ?`).get(saveId) as
     | { created_by?: string | null }
@@ -209,8 +209,7 @@ function authorizeLocalSingleplayerTeamWrite(input: ServerRoomWriteContext, warn
   const ownsAsSaveCreatorOnDefaultSlot =
     !ownsAsResolvedIdentity &&
     activeOwnerId !== DEFAULT_ACTIVE_OWNER_ID &&
-    canLocalUserManageTeam(save.gameState, input.teamId, DEFAULT_ACTIVE_OWNER_ID) &&
-    resolveSaveCreatedByOwnerId(input.saveId) === activeOwnerId;
+    ownsTeamAsSaveCreatorOnDefaultSlot(getTeamControlSettings(save.gameState, input.teamId), activeOwnerId, resolveSaveCreatedByOwnerId(input.saveId));
 
   if (!canFoundationLocalUserManageTeam(ownsAsResolvedIdentity || ownsAsSaveCreatorOnDefaultSlot)) {
     return {
