@@ -72,6 +72,13 @@ Die Seiten Steuer und Bestellungen zeigen unten ihre Ladezeiten je Teil (`lib/me
 
 Wird die alte Sitzung beendet, die Erinnerungen mit `update_trigger` bzw. neu mit `persistent_session_id` der neuen Sitzung anlegen.
 
+## 5a. Finanzen, Steuer, Finanzamt (privat)
+
+Persönliche Zahlen (EÜR je Jahr, Totalgewinnprognose, Einkommensteuer, Finanzamt-Korrespondenz, Anlagen) stehen **nicht** im Repo, sondern im privaten
+Claude-Dokument „Übergabe Finanzen und Steuer“ (Stand 13.12.2026; Link bei Chris bzw. in seiner Artifact-Liste) und den dort verlinkten privaten
+Unterlagen „LEC EÜR und Forecast“ (Tabelle) und „Steuer-Eckdaten und Nachzahlung 2026 bis 2028“. Die neue Sitzung liest es, bevor sie Steuer- oder
+Finanzfragen beantwortet.
+
 ## 6. Offene Entscheidungen von Chris
 
 - Händlerrechnungen (`HAENDLERRECHNUNG_ZUORDNUNG_KONZEPT_12_12.md`): Vorschlagsliste mit Bestätigung oder direkt ändern? Schlüssel wo hinterlegen?
