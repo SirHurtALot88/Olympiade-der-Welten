@@ -3129,7 +3129,7 @@ export default function DisciplineStageArena({
       (ownArenaReadiness?.formCardsRequired === true && ownArenaReadiness?.isReady === false && ownArenaReadiness?.lineupSubmitted === true);
     return (
       <div className="arena-prematch" data-testid="arena-stage" data-arena-prematch="true">
-        <div>
+        <div className="arena-prematch-kopf">
           <span className="arena-prematch-eyebrow">Arena · {matchdayNumberLabel}</span>
           <h2 className="arena-prematch-title">Vor dem Anpfiff</h2>
           {disciplineSubtitle ? <p className="arena-prematch-sub">{disciplineSubtitle}</p> : null}
@@ -3262,7 +3262,7 @@ export default function DisciplineStageArena({
             },
           ]).map(({ side, meta, required, filled, athleten }) =>
             meta ? (
-              <section key={side} className="arena-prematch-disc">
+              <section key={side} className={`arena-prematch-disc is-${side}`}>
                 <div className="arena-prematch-disc-head">
                   <h3>
                     Disziplin {side === "d1" ? 1 : 2} · {meta.displayName}

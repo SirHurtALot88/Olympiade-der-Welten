@@ -70,6 +70,7 @@ import { buildMatchdayMutatorTraitsBySide } from "@/lib/lineups/legacy-lineup-mo
 import { baueSlotBelastungsVorschau, slotEinsatzProjektion, type SlotBelastungsVorschau } from "@/lib/lineups/einsatzliste-belastung";
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
 
+import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { LineupNewLookProps } from "@/app/foundation/legacy-lineup-lab/LineupNewLook";
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
@@ -196,7 +197,14 @@ function GegnerRangKopf({ gegner }: { gegner: GegnerRangZeile[] }) {
 }
 
 /** Kopf-Zeile der Disziplin-Karte: „UNSER RANG · KADERSTÄRKE“, groß der Ligarang, klein der Rang unter allen. */
-function RangEyebrow({ seite, rang, fallback, gegner = [], format = null }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[]; format?: ReactNode }) {
+function RangEyebrow({ seite, rang, fallback, gegner = [], format = null, modus = null }: { seite: string; rang: DisziRang | null; fallback: number | null; gegner?: GegnerRangZeile[]; format?: ReactNode; modus?: WertungsModusAnzeige | null }) {
+  // WERTUNGSMODUS (O12, 13.12.): Team-Score oder Solo-Duelle, dieselbe Marke wie Spieltagswertung/Spielplan (gezeigt = gebucht).
+  const modusMarke = modus ? (
+    <small className={`elm-wm is-${modus.modus}`} data-testid={`elm-wertungsmodus-${seite}`} data-modus={modus.modus} data-bc-tip={`${modus.erklaerung} ${modus.remis}`}>
+      {modus.marke}
+    </small>
+  ) : null;
+  format = modusMarke ? <>{format}{modusMarke}</> : format;
   const quelle = rang?.quelle === "saison" ? "Saison" : "Kaderstärke";
   const gegnerZeile = gegner.length > 0 ? <GegnerRangKopf gegner={gegner} /> : null;
   if (!rang) return <span className="elm-rang">{seite.toUpperCase()} · Rang {fallback ?? "–"}{format}{gegnerZeile}</span>;
@@ -1302,6 +1310,11 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="elm-slot__ro">
           <BcMarke farbe={farbe}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>
           <span>{rollenZeile(slot.key)}</span>
+          {props.wertungsModusBySide?.[slot.disciplineSide] ? (
+            <i className={`elm-slot__wm is-${props.wertungsModusBySide[slot.disciplineSide]!.modus}`} data-testid={`elm-slot-wertungsmodus-${slot.key}`} data-bc-tip={`${props.wertungsModusBySide[slot.disciplineSide]!.marke}: ${props.wertungsModusBySide[slot.disciplineSide]!.erklaerung}`}>
+              {props.wertungsModusBySide[slot.disciplineSide]!.modus === "solo" ? "Solo" : "Team"}
+            </i>
+          ) : null}
         </span>
         {karte ? (
           <>
@@ -2047,6 +2060,7 @@ export default function EinsatzlisteModern(props: Props) {
                   rang={s === "d1" ? diszRangD1 : diszRangD2}
                   fallback={(s === "d1" ? d1Rank : d2Rank) ?? null}
                   gegner={gegnerRaengeJeSeite[s]}
+                  modus={props.wertungsModusBySide?.[s] ?? null}
                   // FORMAT JE SPIEL (29.11.): die Marke als Kurzform in der Kopfzeile des Reiters (der Titel ist zu eng fuer
                   // „Basketball · Dreier-Shootout“); die volle Marke steht im Tooltip und in `data-marke`.
                   format={
