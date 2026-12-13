@@ -117,3 +117,24 @@ describe("uebernehmeFremdeTeamsVomServer", () => {
     expect(() => uebernehmeFremdeTeamsVomServer(c, s, "user_local", true)).not.toThrow();
   });
 });
+
+describe("Ersteller auf dem Standard-Platz (Nacharbeit 13.12.)", () => {
+  it("Ersteller-Sitzung auf einem user_local-Team im Online-Modus = verwaltet (kommt aus dem Browser)", () => {
+    // Franky hat den Spielstand angelegt (created_by), sein Team T1 liegt noch auf dem Standard-Platz user_local.
+    const aus = uebernehmeFremdeTeamsVomServer(client(), server(), "franky_remote_placeholder", true, "franky_remote_placeholder");
+    expect(aus.teams.find((t) => t.teamId === "T1")?.name).toBe("T1 Browser");
+    // Teams anderer Menschen und KI bleiben vom Server.
+    expect(aus.teams.find((t) => t.teamId === "T2")?.name).toBe("T2 Server");
+    expect(aus.teams.find((t) => t.teamId === "T3")?.name).toBe("T3 Server");
+  });
+
+  it("Gegenprobe: ohne Ersteller-Kennung ist dasselbe Team fremd (Server-Stand)", () => {
+    const aus = uebernehmeFremdeTeamsVomServer(client(), server(), "franky_remote_placeholder", true, null);
+    expect(aus.teams.find((t) => t.teamId === "T1")?.name).toBe("T1 Server");
+  });
+
+  it("Ein anderer Ersteller schaltet das Team nicht frei", () => {
+    const aus = uebernehmeFremdeTeamsVomServer(client(), server(), "franky_remote_placeholder", true, "ramona_local");
+    expect(aus.teams.find((t) => t.teamId === "T1")?.name).toBe("T1 Server");
+  });
+});

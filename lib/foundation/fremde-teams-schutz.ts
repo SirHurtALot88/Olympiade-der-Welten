@@ -204,9 +204,11 @@ export function uebernehmeFremdeTeamsVomServer<T extends GameState>(
   vomServer: GameState,
   besitzer: string | null | undefined,
   onlineModus: boolean,
+  /** Urheber des Spielstands (`saves.created_by`); sein Team auf dem Standard-Platz (`user_local`) gilt als verwaltet, nicht als fremd. */
+  erstellerId?: string | null,
 ): T {
   if (!istMehrspielerSchutzAktiv(vomServer, besitzer, onlineModus)) return vomClient;
-  const fremdListe = fremdeTeamIds(vomServer, besitzer);
+  const fremdListe = fremdeTeamIds(vomServer, besitzer, erstellerId);
   if (fremdListe.length === 0) return vomClient;
   const fremd = new Set(fremdListe);
   const eigenerBesitzer = besitzer!.trim();

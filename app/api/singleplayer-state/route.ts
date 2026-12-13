@@ -41,7 +41,7 @@ import type { TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-ser
 import { getActiveRoomBySaveId } from "@/lib/room/room-store";
 import { findSeatByToken } from "@/lib/room/rejoin";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
-import { authorizeServerRoomWrite, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
+import { authorizeServerRoomWrite, resolveSaveCreatedByOwnerId, type ServerRoomWriteAuthorization } from "@/lib/room/server-authoritative-write-guard";
 import { applyNewGameFlowStepUpdate } from "@/lib/game/new-game-flow-scope";
 import { ensureSeasonSponsorOffers } from "@/lib/sponsor/sponsor-offer-service";
 import { heileSponsorAchsenAusgangslage } from "@/lib/sponsor/sponsor-achsen-ausgangslage-heilung";
@@ -315,7 +315,11 @@ function loadSqliteResponse(
       ...save,
       // Ausruestung: fremde Lager, Ruhm und die Saat verlassen den Server nicht (lib/ausruestung/ausruestung-sicht.ts).
       // Nebel-Kasse (07.12.): fremde Kassen der laufenden Saison verlassen den Server nur als Stufe (lib/finance/nebel-kasse-filter.ts).
-      gameState: nebelKasseFuerBrowser(spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId), ownerId),
+      gameState: nebelKasseFuerBrowser(
+        spielstandFuerBrowser(compactInitial ? compactFoundationInitialGameState(gameState) : gameState, ownerId),
+        ownerId,
+        ownerId ? resolveSaveCreatedByOwnerId(save.saveId) : null,
+      ),
     }),
     saves: finalResponseModeSaves.map(serializeSaveSummary),
     _meta: {
@@ -428,6 +432,8 @@ export async function PUT(request: Request) {
   const onlineModus = isOnlineSaveMode(
     resolveFoundationSaveMode({ name: existing.name, scenarioMeta: existing.gameState.scenarioMeta, gameState: existing.gameState }),
   );
+  // Urheber des Spielstands: sein Team auf dem Standard-Platz (`user_local`) ist nicht fremd (`ownsTeamAsSaveCreatorOnDefaultSlot`).
+  const erstellerId = sitzungsBesitzer ? resolveSaveCreatedByOwnerId(body.saveId) : null;
   const rehydratedGameState = uebernehmeServerKassen(
     uebernehmeServerAusruestung(
       uebernehmeFremdeTeamsVomServer(
@@ -435,12 +441,14 @@ export async function PUT(request: Request) {
         existing.gameState,
         sitzungsBesitzer,
         onlineModus,
+        erstellerId,
       ),
       existing.gameState,
     ),
     // Fehlen dem Server Ziele oder Vertrauen eines Teams (altes Spiel ohne Server-Refresh), ergaenzt er sie selbst; Body-Werte fremder Teams gelten nie.
     ergaenzeVorstandsStaende(existing.gameState),
     schreibBesitzer,
+    erstellerId,
   );
   const nextGameState = withNormalizedLocalTeamSettings(rehydratedGameState);
   const preparedGameState = body.materializeSeasonDerivations
