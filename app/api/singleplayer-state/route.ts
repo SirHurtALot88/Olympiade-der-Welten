@@ -51,6 +51,7 @@ import { resolveAuthoritativeWriteOwnerId, resolveSessionOwnerId } from "@/lib/a
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { spielstandFuerBrowser, uebernehmeServerAusruestung } from "@/lib/ausruestung/ausruestung-sicht";
 import { nebelKasseFuerBrowser, nebelKasseSaisonKonflikt, uebernehmeServerKassen } from "@/lib/finance/nebel-kasse-filter";
+import { uebernehmeFremdeTeamsVomServer } from "@/lib/foundation/fremde-teams-schutz";
 
 /**
  * Room-write context a caller may attach to a team-scoped gameplay action so it can be
@@ -421,8 +422,22 @@ export async function PUT(request: Request) {
     );
   }
   const schreibBesitzer = await resolveAuthoritativeWriteOwnerId();
+  // Kaderschutz (Backlog O1, lib/foundation/fremde-teams-schutz.ts): im Mehrspieler-Betrieb gelten fuer Teams, die der angemeldete Besitzer nicht
+  // verwalten darf, alle team-bezogenen Daten des Servers. Ohne Sitzung (Login aus) und im Einzelspieler bleibt der Blob unveraendert.
+  const sitzungsBesitzer = await resolveSessionOwnerId();
+  const onlineModus = isOnlineSaveMode(
+    resolveFoundationSaveMode({ name: existing.name, scenarioMeta: existing.gameState.scenarioMeta, gameState: existing.gameState }),
+  );
   const rehydratedGameState = uebernehmeServerKassen(
-    uebernehmeServerAusruestung(rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState), existing.gameState),
+    uebernehmeServerAusruestung(
+      uebernehmeFremdeTeamsVomServer(
+        rehydrateGameStateAfterCompactPut(existing.gameState, body.gameState),
+        existing.gameState,
+        sitzungsBesitzer,
+        onlineModus,
+      ),
+      existing.gameState,
+    ),
     // Fehlen dem Server Ziele oder Vertrauen eines Teams (altes Spiel ohne Server-Refresh), ergaenzt er sie selbst; Body-Werte fremder Teams gelten nie.
     ergaenzeVorstandsStaende(existing.gameState),
     schreibBesitzer,
