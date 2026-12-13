@@ -5,6 +5,9 @@ import { useMemo } from "react";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { SPIELTAGE_JE_SAISON, gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
 import { gehaltAusJahresplan } from "@/lib/foundation/player-economy-contract";
+import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
+import { istOffeneForderung, offeneForderungenVon } from "@/lib/morale/forderungs-anzeige";
+import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { Tafel, geld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 
@@ -14,6 +17,12 @@ export type VertragsAktionen = {
   grundGesperrt: string | null;
   onVerlaengern?: () => void;
   onVerkaufen?: () => void;
+  /** Forderungen (O21): vorhandene Schreibwege der Shell; fehlen sie, zeigt die Seite nur die Marke ohne Knoepfe. */
+  forderungen?: {
+    darfHandeln: boolean;
+    onAnnehmen?: (f: ForderungsAnzeige) => void;
+    onAblehnen?: (f: ForderungsAnzeige) => void;
+  };
 };
 
 const FORM_LABEL: Record<string, string> = {
@@ -203,7 +212,15 @@ export function TabVertrag({
           </div>
           <span className="spr-gk">Forderungen</span>
           <div className="spr-th" data-testid="spielerprofil-forderungen">
-            {(data.demands ?? []).map((forderung) => (
+            {offeneForderungenVon(data.demands).length > 0 ? (
+              <ForderungsKnoepfe
+                forderungen={offeneForderungenVon(data.demands)}
+                darfHandeln={Boolean(aktionen.forderungen?.darfHandeln)}
+                onAnnehmen={aktionen.forderungen?.onAnnehmen}
+                onAblehnen={aktionen.forderungen?.onAblehnen}
+              />
+            ) : null}
+            {(data.demands ?? []).filter((forderung) => !istOffeneForderung(forderung)).map((forderung) => (
               <div key={forderung.demandId} className="spr-zeile">
                 <span title={forderung.detail}>
                   {forderung.label}

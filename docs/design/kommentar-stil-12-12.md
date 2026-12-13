@@ -13,7 +13,7 @@ Stand: **Stilprobe, erste Lieferung, noch nicht von Chris abgenommen; vertont (G
 - **Ein Gedanke je Zeile.** Erst die Sache, dann höchstens eine Pointe. Die Pointe steht am Ende.
 - **Die Zeile muss ohne Bild stimmen und zum Ereignis passen.** Keine Zahlen, die die Simulation nicht liefert („zwölf Sekunden zurück“), kein „er“ oder „sie“ für Spieler (der Kader ist gemischt): Imperativ, „da“, „jemand“, „wer“ oder der Namensruf.
 - **Platzhalter nur als eigener Ruf am Satzrand:** `{name}!`, `{team}!`, `{etappe}.`, `{zeit}!`. Der Ruf ist eine eigene Tondatei, der Rest ein fertiger Satz (Bibel: Namen nie Wort für Wort zusammensetzen). Deshalb nie gebeugt, nie mit Artikel, nie mitten im Satz. `{zeit}` nur sparsam: Zahlen gehören in die Einblendung.
-- **Emotionsmarke** (`excited`, `angry`, `sarcastic`, `sad`, `theatrical` oder keine) steht im Feld `emotion` und wird beim Vertonen als `(marke) ` vor den Text gesetzt. Nur setzen, wenn der Satz sie trägt; die Hälfte der Zeilen kommt ohne aus.
+- **Emotionsmarke** (`excited`, `angry`, `deadpan`, `sad`, `theatrical` oder keine) steht im Feld `emotion` und wird beim Vertonen als `(marke) ` vor den Text gesetzt. Nur setzen, wenn der Satz sie trägt; die Hälfte der Zeilen kommt ohne aus.
 - **Fachsprache des Sports benutzen**, sie ist der halbe Ton: „Jetzt geht's in den Berg“, „der Mann mit dem Hammer“, „die Tür zumachen“, „auf dem Zettel haben“, „die Zeit, die es zu schlagen gilt“.
 
 ## Die beiden Stimmen
@@ -25,7 +25,7 @@ Stand: **Stilprobe, erste Lieferung, noch nicht von Chris abgenommen; vertont (G
 | Liebt | Härte, Risiko, saubere Fouls, den Berg | fremdes Scheitern, Geld, Wetten, den Blick hinter die Kulisse (Verträge, Schiri, Doping, Manager) |
 | Witz | meint alles ernst; komisch ist, wie ernst | Understatement, Nachsatz, wörtlich genommene Redensart |
 | Marke | „'87 …“, immer eine absurd brutale Erinnerung, höchstens eine je Spiel | „Schön.“, „Widerlich.“, „Oh.“ als trockener Schluss |
-| Emotion | `excited`, `angry`, selten ohne | `sarcastic` oder ohne, selten `sad` |
+| Emotion | `excited`, `angry`, selten ohne | `deadpan` oder ohne, selten `sad` |
 
 **Reibung:** Gorrak liefert die Vorlage, Vex den Konter. Vex gewinnt die Wechselrede, Gorrak merkt es nicht. Vex macht sich über Gorraks Geschichten lustig, nie über sein Alter an sich.
 
@@ -60,7 +60,7 @@ Jede Zeile trägt drei Felder: `emotion` (Fish-Marke für den Satz), `stimmung` 
 | Satzstimmung (`stimmung`) | Fish-Marke (`emotion`) | Namensfassung Spieler | Namensfassung Teams | Wann |
 |---|---|---|---|---|
 | begeistert | `excited` | `ruf` | `ruf` | Bestzeit, Überholen, Bergspezialist, Zielsprint, Außenseiter vorn, Comeback, Fan-Liebling |
-| spoettisch (spöttisch, schadenfroh) | `sarcastic` | `spott` | `spott` | Sturz, Baden, Einbruch am Berg, Favorit patzt, abgeschlagen, Schmutz, Bestechung |
+| spoettisch (spöttisch, schadenfroh) | `deadpan` | `spott` | `spott` | Sturz, Baden, Einbruch am Berg, Favorit patzt, abgeschlagen, Schmutz, Bestechung |
 | sachlich (neutral, trocken, ruhig) | keine | `ruhig` | `ruhig` | Füller, Ansagen, Zwischenzeit, Ergebnis, trockene Feststellungen |
 | empoert | `angry` | `ruf` (Ersatz, eigene Fassung `wuetend` für Spieler bei Bedarf nachbestellen) | `wuetend` | Foul, Behinderung, Schiri, Zeitstrafe, Zorn über Leistung |
 | traurig (mitleidig, enttäuscht) | `sad` | `enttaeuscht` (neu seit 12.12., alle 439 Kaderspieler) | `enttaeuscht` | Verletzung, knapp verloren, Lauf vorbei |
@@ -71,9 +71,17 @@ Jede Zeile trägt drei Felder: `emotion` (Fish-Marke für den Satz), `stimmung` 
 - Den Namen und den Satz nie in entgegengesetzten Stimmungen setzen. Zeilen, deren Pointe vom Kontrast lebt, trägt der Satz allein; der Name davor bleibt in der Satzstimmung.
 - Wer eine neue Zeile schreibt, setzt `emotion`, `stimmung` und `name_fassung` zusammen. `name_fassung` folgt aus `stimmung` laut Tabelle, nicht umgekehrt.
 - Füller und Ansagen ohne Name sind `sachlich`; Zeilen mit `{etappe}` oder `{zeit}` haben kein `name_fassung` (eigene Rufe, noch nicht vertont).
-- Gorrak ist vom Charakter her oft `angry` oder ohne Marke, Vex `sarcastic` oder ohne; bei Schadenfreude zählt der Inhalt der Zeile, nicht die Gewohnheit des Sprechers.
+- Gorrak ist vom Charakter her oft `angry` oder ohne Marke, Vex `deadpan` oder ohne; bei Schadenfreude zählt der Inhalt der Zeile, nicht die Gewohnheit des Sprechers.
 
 **Stand 12.12.:** 37 Emotionsmarken angepasst (Sätze neu vertont), Texte unverändert. Alle `{name}`/`{team}`-Zeilen tragen `name_fassung`. Spieler-Fassung `enttaeuscht` für die 439 Kaderspieler neu (Branch `claude/namen-fassung-ergaenzt-12-12`); der Pool mit 2.545 weiteren Spielern hat sie noch nicht.
+
+## Stand 13.12.: Spott ohne Vor-Lacher, Wow-Momente und Aufreger
+
+- **Spott klingt jetzt mit `(deadpan)` statt `(sarcastic)`** (Chris nach Hörprobe 13.12.): 65 Sätze und die Spott-Namen von 439 Kaderspielern und 32 Teams, beide Stimmen, neu vertont. Der Pool (2.545 Spieler) hat noch die alte Spott-Fassung. Tempo 1,0 (so wie in der Hörprobe), die Aufnahmen sind dadurch etwas länger als die alten; `max_dauer_s` der betroffenen 22 Zeilen wurde auf die gemessene Dauer angehoben.
+- **Neue Ereignisse:** `allg_wow` (aufgeregter Wow-Moment, Marke `excited`, Namensfassung `ruf`) und `allg_aufreger` (empört, Marke `angry`, Namensfassung `wuetend`), je 6 Zeilen Gorrak und Vex. Dazu 12 neue Vex-Zeilen in bestehenden Ereignissen (6 aufgeregt, 6 empört), weil Vex bisher fast nur spöttisch oder trocken sprach.
+- **Namensfassung `wuetend` gibt es jetzt auch für die 439 Kaderspieler** (878 Dateien); für den Pool noch nicht.
+- **Lautstärke (Chris 13.12.):** alle Satz- und Namensaufnahmen sind auf −19 LUFS (integriert) angeglichen, Spitze begrenzt auf −1,5 dBFS; Messung mit ffmpeg `ebur128`, Streuung danach unter ±1 LUFS für 29 von 4.963 Dateien ausgenommen (sehr kurze, spitze Namen, bis −23 LUFS). Neue Aufnahmen immer mit denselben Werten angleichen; Laute (`laute/`) sind nicht angeglichen. Der Pool auf `kommentar-audio-pool` ist noch nicht angeglichen.
+- Vertont mit `scripts/kommentar-vertonen.py` (Auftragsliste rein, fertige Opus-Dateien raus).
 
 ## Für die nächste Lieferung
 

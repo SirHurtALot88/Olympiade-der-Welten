@@ -14,7 +14,7 @@
  * /api/ausruestung, Besitzpruefung auf dem Server). Fremde Teams sind lesbar: nur Getragenes, das Lager bleibt verdeckt.
  */
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from "react";
 
 import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -107,6 +107,9 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
   const [sort, setSort] = useState<{ k: SortSchluessel; r: 1 | -1 }>({ k: "d0", r: -1 });
   const [meldung, setMeldung] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ziehTeilId, setZiehTeilId] = useState<string | null>(null);
+  const [ueberPlatz, setUeberPlatz] = useState<0 | 1 | null>(null);
+  const [ueberKader, setUeberKader] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ belegung: Record<string, [string | null, string | null]> } | null>(null);
 
   const eigen = ansehenId === teamId;
@@ -236,6 +239,114 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
     }
   };
 
+  /* ---- Pfeil hoch/runter blaettert durch den Kader (nicht in Eingabefeldern, nicht mit Umschalt/Strg/Alt) ---- */
+  const blaettere = (schritt: -1 | 1) => {
+    if (sortiert.length === 0) return;
+    const i = sortiert.findIndex((z) => z.playerId === spielerId);
+    const n = sortiert[Math.min(sortiert.length - 1, Math.max(0, (i < 0 ? 0 : i) + schritt))];
+    if (n) {
+      setSpielerWahl(n.playerId);
+      setZielPlatz(null);
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.isContentEditable)) return;
+      e.preventDefault();
+      blaettere(e.key === "ArrowUp" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  /* ---- Ziehen und Ablegen: dieselbe Aktion wie der Klick-Weg (`anlegen`), Server prueft Besitz ---- */
+  const ziehTeil = ziehTeilId ? alleTeile.find((t) => t.id === ziehTeilId) ?? null : null;
+  const dropPruefung = useMemo(() => {
+    if (!ziehTeilId || !spielerId || ueberPlatz == null || !eigen) return null;
+    return berechneVorschau(gameState, teamId, spielerId, ziehTeilId, ueberPlatz, disz, { matchdayId: tag });
+  }, [ziehTeilId, spielerId, ueberPlatz, eigen, gameState, teamId, disz, tag]);
+  const dropGrund = (): string | null => {
+    if (!darf) return "Ausrüsten ist gerade gesperrt.";
+    return dropPruefung?.grundText ?? null;
+  };
+  const ziehStart = (e: DragEvent, teilId: string) => {
+    if (!darf || busy) {
+      e.preventDefault();
+      return;
+    }
+    e.dataTransfer.setData("text/ausruestung-teil-id", teilId);
+    e.dataTransfer.effectAllowed = "move";
+    setZiehTeilId(teilId);
+    setWahlTeilId(teilId);
+  };
+  const ziehEnde = () => {
+    setZiehTeilId(null);
+    setUeberPlatz(null);
+    setUeberKader(null);
+  };
+  const platzDropProps = (i: 0 | 1) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!ziehTeilId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = dropGrund() ? "none" : "move";
+    },
+    onDragEnter: (e: DragEvent) => {
+      if (!ziehTeilId) return;
+      e.preventDefault();
+      setUeberPlatz(i);
+      setZielPlatz(i);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) setUeberPlatz((u) => (u === i ? null : u));
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/ausruestung-teil-id") || ziehTeilId;
+      const grund = dropGrund();
+      ziehEnde();
+      if (!id || !spielerId) return;
+      if (grund) {
+        setMeldung({ text: grund, ok: false });
+        return;
+      }
+      void fuehreAus({ aktion: "anlegen", teilId: id, spielerId, platz: i });
+    },
+  });
+  const kaderDropProps = (zeile: KaderZeile) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!ziehTeilId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = darf ? "move" : "none";
+    },
+    onDragEnter: () => ziehTeilId && setUeberKader(zeile.playerId),
+    onDragLeave: (e: DragEvent) => {
+      if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) setUeberKader((u) => (u === zeile.playerId ? null : u));
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/ausruestung-teil-id") || ziehTeilId;
+      ziehEnde();
+      if (!id) return;
+      setSpielerWahl(zeile.playerId);
+      const frei: 0 | 1 = zeile.plaetze[0] ? (zeile.plaetze[1] ? 0 : 1) : 0;
+      const v = berechneVorschau(gameState, teamId, zeile.playerId, id, frei, disz, { matchdayId: tag });
+      if (!darf || !v || v.grund) {
+        setMeldung({ text: !darf ? "Ausrüsten ist gerade gesperrt." : v?.grundText ?? "Das ging nicht.", ok: false });
+        return;
+      }
+      void fuehreAus({ aktion: "anlegen", teilId: id, spielerId: zeile.playerId, platz: frei });
+    },
+  });
+  /** Zustand des Platzes waehrend des Ziehens: Klasse und Hinweiszeile. */
+  const dropZustand = (i: 0 | 1) => {
+    if (!ziehTeilId) return { klasse: "", text: null as string | null };
+    if (ueberPlatz !== i) return { klasse: darf ? " ausr2-dropbereit" : "", text: null };
+    const g = dropGrund();
+    return g ? { klasse: " ausr2-drop-nein", text: g } : { klasse: " ausr2-drop-ok", text: dropPruefung?.art === "tauschen" ? `Tauscht mit ${dropPruefung.altTeil?.name ?? "dem Teil"}` : dropPruefung?.art === "umhaengen" ? `Hängt um von ${dropPruefung.vonSpielerName ?? "einem anderen Spieler"}` : "Hier ablegen zum Anlegen" };
+  };
+
   const aufgestelltIn = (i: number) => (spielerZeile?.jeDisziplin[i]?.aufgestellt ? true : false);
   const platzTextKopf = spielerZeile?.aufgestelltIn ? `aufgestellt ${disz.find((d) => d.id === spielerZeile.aufgestelltIn)?.name ?? ""}` : "Bank am nächsten Spieltag";
 
@@ -245,15 +356,18 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
     const geist = vorschau && !vorschau.grund && vorschau.art !== "ablegen" && vorschau.platz === i ? vorschau.teil : null;
     const zeige = geist ?? trage;
     const ab = vorschau && vorschau.art === "ablegen" && vorschau.platz === i;
+    const dz = dropZustand(i);
+    const dropHinweis = dz.text ? <span className="ausr2-drophinweis" role="status" data-testid={`drop-hinweis-${i}`}>{dz.text}</span> : null;
     if (!zeige) {
       return (
-        <div key={i} className="ausr2-slot ausr2-frei" role="button" tabIndex={0} onClick={() => klickPlatz(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && klickPlatz(i)} data-testid={`platz-${i}`}>
+        <div key={i} className={`ausr2-slot ausr2-frei${dz.klasse}`} {...platzDropProps(i)} role="button" tabIndex={0} onClick={() => klickPlatz(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && klickPlatz(i)} data-testid={`platz-${i}`}>
           <span className="ausr2-ort">
             Platz {i + 1}
             <span className="sp" />
             frei
           </span>
           <span className="ausr2-plusk">+</span>
+          {dropHinweis}
           <p>{wahlTeil ? "Hier anlegen" : eigen ? "Teil im Lager wählen, dann hier klicken" : "nichts angelegt"}</p>
         </div>
       );
@@ -261,7 +375,8 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
     return (
       <div
         key={i}
-        className={`ausr2-slot ausr2-an${geist ? " ausr2-vor" : ""}${wahlTeilId && zeige.id === wahlTeilId ? " ausr2-gew" : ""}`}
+        className={`ausr2-slot ausr2-an${geist ? " ausr2-vor" : ""}${wahlTeilId && zeige.id === wahlTeilId ? " ausr2-gew" : ""}${dz.klasse}`}
+        {...platzDropProps(i)}
         style={{ "--sf": SELTENHEIT_FARBE[zeige.seltenheit], ...(ab ? { opacity: 0.55 } : {}) } as CSSProperties}
         role="button"
         tabIndex={0}
@@ -287,6 +402,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
         <span className="ausr2-affl">
           <AffixText affixe={zeige.affixe} />
         </span>
+        {dropHinweis}
         <span className="ausr2-heute">
           {disz.map((d, k) => {
             const nur = wirkungAusTeilenFuer(gameState, zeige, d.id, tag);
@@ -318,7 +434,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
             <span>
               <b style={{ font: "600 calc(1.5 * var(--u)) var(--zahl)", color: "var(--tinte)" }}>So geht es</b>
             </span>
-            <span className="ausr2-umbruch">Teil im Lager anklicken zeigt den Vergleich vorher und nachher. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen. Gesperrt wird erst mit „Abgeben“ der Einsatzliste, Speichern genügt nicht.</span>
+            <span className="ausr2-umbruch">Teil im Lager anklicken zeigt den Vergleich vorher und nachher; ziehen Sie es auf einen Platz oder Spieler, um es anzulegen. Pfeil hoch/runter blättert durch die Spieler. Platz anklicken legt an, tauscht oder wählt ein getragenes Teil zum Ablegen. Gesperrt wird erst mit „Abgeben“ der Einsatzliste, Speichern genügt nicht.</span>
           </span>
         </div>
       );
@@ -439,7 +555,8 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
               <button
                 key={z.playerId}
                 type="button"
-                className={`ausr2-tz ausr2-kad ${achseVon(p)}${z.playerId === spielerId ? " ausr2-gew" : ""}`}
+                className={`ausr2-tz ausr2-kad ${achseVon(p)}${z.playerId === spielerId ? " ausr2-gew" : ""}${ueberKader === z.playerId ? " ausr2-drop-ok" : ""}`}
+                {...kaderDropProps(z)}
                 onClick={() => { setSpielerWahl(z.playerId); setZielPlatz(null); }}
                 data-testid={`kader-${z.playerId}`}
                 aria-pressed={z.playerId === spielerId}
@@ -486,6 +603,10 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
           <span className="marke"><KlassenFarbTag className={spieler.className} mitAchse={false} /></span>
           <span className="hin">{rolle}</span>
           <span className="sp" />
+          <span className="ausr2-blaettern" role="group" aria-label="Spieler blättern">
+            <button type="button" className="btn klein" onClick={() => blaettere(-1)} aria-label="Vorheriger Spieler (Pfeil hoch)" title="Vorheriger Spieler (Pfeil hoch)" data-testid="spieler-zurueck">▲</button>
+            <button type="button" className="btn klein" onClick={() => blaettere(1)} aria-label="Nächster Spieler (Pfeil runter)" title="Nächster Spieler (Pfeil runter)" data-testid="spieler-weiter">▼</button>
+          </span>
           <span className="hin">
             {plaetze.filter(Boolean).length} von 2 Plätzen · höchstens ein Teil je Familie
           </span>
@@ -639,10 +760,13 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
               {lager.map((o) => (
                 <div
                   key={o.teil.id}
-                  className={`ausr2-lz${wahlTeilId === o.teil.id ? " ausr2-gew" : ""}`}
+                  className={`ausr2-lz${wahlTeilId === o.teil.id ? " ausr2-gew" : ""}${ziehTeilId === o.teil.id ? " ausr2-zieht" : ""}${darf ? " ausr2-ziehbar" : ""}`}
                   style={{ "--sf": SELTENHEIT_FARBE[o.teil.seltenheit] } as CSSProperties}
                   role="button"
                   tabIndex={0}
+                  draggable={darf && !busy}
+                  onDragStart={(e) => ziehStart(e, o.teil.id)}
+                  onDragEnd={ziehEnde}
                   aria-pressed={wahlTeilId === o.teil.id}
                   onClick={() => {
                     setWahlTeilId(wahlTeilId === o.teil.id ? null : o.teil.id);

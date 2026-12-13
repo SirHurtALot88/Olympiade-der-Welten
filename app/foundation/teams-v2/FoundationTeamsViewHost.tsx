@@ -70,6 +70,9 @@ type FoundationTeamsViewHostProps = Omit<
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
   /** Sprung in den Transfermarkt. */
   onOpenMarkt?: () => void;
+  /** Forderungen (O21): Trainingsmodus setzen / Trainingswunsch ablehnen, vorhandene Wege der Shell. */
+  onTrainingModus?: TeamModernProps["onTrainingModus"];
+  onForderungAblehnen?: TeamModernProps["onForderungAblehnen"];
   /** Sprung in die Ranks (Übersicht aller 32 Teams, Brotkrume der Team-Seite). */
   onOpenRanks?: () => void;
   /**
@@ -156,6 +159,8 @@ export default function FoundationTeamsViewHost({
   onSelectTeam,
   onOpenBereich,
   onOpenMarkt,
+  onTrainingModus,
+  onForderungAblehnen,
   ...panelProps
 }: FoundationTeamsViewHostProps) {
   const { teamsHydrationPhase } = useTeamsHydrationPhase({
@@ -324,6 +329,8 @@ export default function FoundationTeamsViewHost({
       onSelectTeam={onSelectTeam}
       onOpenBereich={onOpenBereich}
       onOpenMarkt={onOpenMarkt}
+      onTrainingModus={onTrainingModus}
+      onForderungAblehnen={onForderungAblehnen}
       meinTeamId={meinTeamId}
       viewerOwnerId={activeOwnerId ?? null}
     />

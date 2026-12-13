@@ -1,5 +1,6 @@
 import type { Season, SeasonState } from "@/lib/data/olyDataTypes";
 import type { PersistedSeasonDerivationsRecord } from "@/lib/foundation/materialize-season-derivations";
+import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { readSeasonDerivationsSidecar } from "@/lib/persistence/season-derivations-sidecar";
 
@@ -11,16 +12,12 @@ export type PersistedSeasonDerivationsProjection = {
   signatureMatches: boolean;
 };
 
-function parseJsonColumn<T>(value: string): T {
-  return JSON.parse(value) as T;
-}
-
 function loadSingletonPayload<T>(tableName: string, saveId: string): T | null {
   const database = getDatabase();
   const row = database.prepare(`SELECT payload_json FROM ${tableName} WHERE save_id = ?`).get(saveId) as
-    | { payload_json: string }
+    | { payload_json: string | Uint8Array }
     | undefined;
-  return row ? parseJsonColumn<T>(row.payload_json) : null;
+  return row ? parseJsonSpalte<T>(row.payload_json) : null;
 }
 
 /** Read persistedSeasonDerivations from SQLite without materializing full GameState. */
