@@ -116,3 +116,17 @@ describe("Tutorial-Stand je Manager", () => {
     expect(aus.seasonState.tutorialStand?.["franky_local"]?.ersteSaison).toBe("fertig");
   });
 });
+
+import { seitenTourenAutomatisch, TUTORIAL_STAND_LEER as LEER_STAND } from "@/lib/tutorial/tutorial-stand";
+
+describe("Seiten-Touren automatisch", () => {
+  it("laufender Stand (offen): kein Auto-Popup", () => {
+    expect(seitenTourenAutomatisch({ ...LEER_STAND })).toBe(false);
+  });
+  it("neues Spiel nach Start-Fenster: Auto-Popup, ausser abgeschaltet oder nie", () => {
+    expect(seitenTourenAutomatisch({ ...LEER_STAND, ersteSaison: "laeuft" })).toBe(true);
+    expect(seitenTourenAutomatisch({ ...LEER_STAND, ersteSaison: "spaeter" })).toBe(true);
+    expect(seitenTourenAutomatisch({ ...LEER_STAND, ersteSaison: "spaeter", seitenTouren: false })).toBe(false);
+    expect(seitenTourenAutomatisch({ ...LEER_STAND, ersteSaison: "nie", seitenTouren: false })).toBe(false);
+  });
+});

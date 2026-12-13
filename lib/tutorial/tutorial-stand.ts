@@ -170,3 +170,12 @@ export function istFrischerAnfang(gameState: GameState): boolean {
   const ersteSaison = /(^|[^0-9])1$/.test(String(gameState.season?.id ?? "")) || (gameState.season?.year ?? 1) <= 1;
   return ersteSaison && ergebnisse.length === 0 && (gameState.season?.currentMatchday ?? 1) <= 1;
 }
+
+/**
+ * Seiten-Touren poppen nur in neuen Spielen von selbst auf: Der Manager hat das Start-Fenster beantwortet oder die Erste-Saison-Tour
+ * laeuft bzw. ist fertig (`ersteSaison` nicht mehr „offen“). Laufende Spielstaende bleiben bei „offen“ und bekommen Touren nur ueber das „?“
+ * (PM-Entscheidung 13.12.). Der Schalter `seitenTouren` bleibt zusaetzlich die Abschaltung.
+ */
+export function seitenTourenAutomatisch(stand: TutorialStand): boolean {
+  return stand.seitenTouren && stand.ersteSaison !== "offen" && stand.ersteSaison !== "nie";
+}

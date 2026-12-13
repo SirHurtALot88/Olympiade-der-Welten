@@ -25,6 +25,7 @@ import {
 } from "@/lib/tutorial/tutorial-logik";
 import {
   istFrischerAnfang,
+  seitenTourenAutomatisch,
   tutorialBesitzerFuerTeam,
   tutorialStandFuer,
   type TutorialAktion,
@@ -194,7 +195,7 @@ export default function TutorialHost(props: TutorialHostProps) {
       const w = waehleErsteSaisonSchritt(kapitelFertig, gezeigtFuer("erste"), umfeld);
       return w ? { typ: "erste", kapitel: w.kapitel, schritt: w.schritt, schrittIds: w.kapitel.schritte.map((s) => s.id), schluessel: "erste" } : null;
     }
-    if (stand.seitenTouren) {
+    if (seitenTourenAutomatisch(stand)) {
       const tour = findeSeitenTour(umfeld);
       if (!tour || stand.gesehen.includes(tour.id) || abgeschlossenRef.current.has(tour.id) || istSeitenTourDurchKapitelAbgedeckt(tour, kapitelFertig)) return null;
       const schritte = schritteDerSeitenTour(tour);
