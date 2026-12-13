@@ -75,6 +75,23 @@ describe("Taktgeber: welche Aktion gilt (je Zustand, 21.11.)", () => {
     expect(waehleTaktQuelle({ ...basis, einsatzlisteAnsicht: true, einsatzlisteMeldetAbgabe: true })).toBe("einsatzliste");
     expect(waehleTaktQuelle({ ...basis, einsatzlisteMeldetAbgabe: true })).toBe("global");
   });
+  it("Arena-Vorspiel (O5): meldet die Arena-Seite ihren Start, gilt diese Aktion, sonst global", () => {
+    expect(waehleTaktQuelle({ ...basis, arenaAnsicht: true, arenaMeldetTakt: true })).toBe("arena-vorspiel");
+    expect(waehleTaktQuelle({ ...basis, arenaAnsicht: false, arenaMeldetTakt: true })).toBe("global");
+    expect(waehleTaktQuelle({ ...basis, arenaAnsicht: true, arenaMeldetTakt: false })).toBe("global");
+    expect(waehleTaktQuelle({ ...basis, einsatzlisteAnsicht: true, einsatzlisteMeldetAbgabe: true, arenaAnsicht: true, arenaMeldetTakt: true })).toBe("einsatzliste");
+  });
+  it("Arena-Takt-Speicher: melden, abmelden nur der eigenen Phase", async () => {
+    const { setArenaTakt, getArenaTakt, loescheArenaTakt } = await import("@/lib/foundation/arena-takt-store");
+    let klicks = 0;
+    setArenaTakt({ phase: "vorspiel", label: "Arena starten", title: "t", statusClass: "is-ready", onClick: () => { klicks += 1; } });
+    getArenaTakt()?.onClick();
+    expect(klicks).toBe(1);
+    loescheArenaTakt("nachspiel");
+    expect(getArenaTakt()).not.toBeNull();
+    loescheArenaTakt("vorspiel");
+    expect(getArenaTakt()).toBeNull();
+  });
   it("alles andere (Startwahl, Transfermarkt, Training, Arena, Spieltagswertung, Saisonende): global", () => {
     expect(waehleTaktQuelle(basis)).toBe("global");
   });
