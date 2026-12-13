@@ -259,3 +259,7 @@
 {"typ":"stop-offen","id":"toolu_01EG3vJVghHonbFcEQEDYz5Q","t":1797147586550,"agent_id":"a1cd5fde826be8d1f","offen":1}
 {"typ":"ende","id":"toolu_01EG3vJVghHonbFcEQEDYz5Q","t":1797147617794,"session_id":"ab743cb5-9459-5028-9c6c-ef816920b665","agent_id":"a1cd5fde826be8d1f","quelle":"Abgleich","grund":"fertig","tokens":{"input":34,"output":9267,"cache_read":1570136,"cache_creation":114848,"gesamt":124149},"geschaetzt":false}
 {"typ":"stop-offen","id":"toolu_01VoyMDUckefaLXJ7H8d4mqc","t":1797147683693,"agent_id":"a2e648716babca07f","offen":7}
+{"typ":"stop-offen","id":"toolu_01VoyMDUckefaLXJ7H8d4mqc","t":1797147716559,"agent_id":"a2e648716babca07f","offen":6}
+{"typ":"stop-offen","id":"toolu_01VoyMDUckefaLXJ7H8d4mqc","t":1797147725029,"agent_id":"a2e648716babca07f","offen":6}
+{"typ":"stop-offen","id":"toolu_01VoyMDUckefaLXJ7H8d4mqc","t":1797148166461,"agent_id":"a2e648716babca07f","offen":4}
+{"typ":"ende","id":"toolu_01VoyMDUckefaLXJ7H8d4mqc","t":1797148212452,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","agent_id":"a2e648716babca07f","quelle":"Abgleich","grund":"fertig","tokens":{"input":348,"output":201755,"cache_read":31341832,"cache_creation":456790,"gesamt":658893},"geschaetzt":false}
