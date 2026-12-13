@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
-import { beendeAlteKampagne, klemmeSatz, ladeKampagnenStand, ladeLetztesErgebnis, ladeProtokoll, lecKampagne, LEC_KAMPAGNE_NAME, parseBulk, setzeSaetze } from "./anzeigenSetzen";
+import { beendeAlteKampagne, klemmeSatz, ladeKampagnenStand, ladeLetztesErgebnis, ladeProtokoll, istBeendetMeldung, lecKampagne, LEC_KAMPAGNE_NAME, parseBulk, setzeSaetze, zusammenfassung } from "./anzeigenSetzen";
 import { fakeEbay } from "./fakeEbayKampagnen";
 
 let db: TestDb;
@@ -134,10 +134,33 @@ describe("Setzen in der LEC-Kampagne", () => {
   });
   it("Teilfehler: nur das betroffene Angebot ist Fehler, die anderen laufen durch", async () => {
     const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({}) }]);
-    f.fehler["create:2"] = "Angebot beendet";
+    f.fehler["create:2"] = "Preis ungültig";
     const r = await setzeSaetze(db.prisma, [{ listingId: "1", satz: 5 }, { listingId: "2", satz: 5 }, { listingId: "3", satz: 5 }], opts(f));
-    expect(r.zaehler).toMatchObject({ gesetzt: 2, fehler: 1 });
-    expect(r.eintraege.find((e) => e.listingId === "2")?.hinweis).toContain("Angebot beendet");
+    expect(r.zaehler).toMatchObject({ gesetzt: 2, fehler: 1, beendet: 0 });
+    expect(r.eintraege.find((e) => e.listingId === "2")?.hinweis).toContain("Preis ungültig");
+  });
+  it("beendete Angebote: eigener Status, kein Fehler, in LEC ebayActive=false; Preis und Bestand unberührt", async () => {
+    const art = await db.prisma.article.create({ data: { nameNormalized: "beendet-a", nameRaw: "Beendet A", ebayItemId: "777", stock: 3, currentVk: 4.5, ebayActive: true } });
+    const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({ "8": 5 }) }]);
+    f.fehler["create:777"] = "The listing has ended.";
+    f.fehler["update:8"] = "Angebot ist beendet";
+    const r = await setzeSaetze(db.prisma, [{ listingId: "777", satz: 5 }, { listingId: "8", satz: 6 }, { listingId: "9", satz: 5 }], opts(f));
+    expect(r.zaehler).toMatchObject({ beendet: 2, fehler: 0, gesetzt: 1 });
+    expect(zusammenfassung(r)).toContain("2 beendet, übersprungen");
+    expect(zusammenfassung(r)).not.toContain("Fehler");
+    const a = await db.prisma.article.findUnique({ where: { id: art.id } });
+    expect(a).toMatchObject({ ebayActive: false, stock: 3, currentVk: 4.5 });
+  });
+  it("Vorschau (trocken) markiert nichts als beendet", async () => {
+    const art = await db.prisma.article.create({ data: { nameNormalized: "beendet-b", nameRaw: "Beendet B", ebayItemId: "778", stock: 1, currentVk: 2, ebayActive: true } });
+    const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({}) }]);
+    f.fehler["create:778"] = "listing ended";
+    await setzeSaetze(db.prisma, [{ listingId: "778", satz: 5 }], opts(f, { trocken: true }));
+    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))?.ebayActive).toBe(true);
+  });
+  it("istBeendetMeldung erkennt beendet-Texte, aber keine anderen Fehler", () => {
+    for (const t of ["Angebot beendet", "Das Angebot ist beendet.", "The listing has ended", "listing is no longer active", "Listing 123 is not active", "ended listing", "Item is inactive"]) expect(istBeendetMeldung(t)).toBe(true);
+    for (const t of ["Preis ungültig", "HTTP 500", "keine Antwort von eBay zu diesem Angebot", "Status 400", "", null, undefined, "Bid percentage must be between 2 and 15"]) expect(istBeendetMeldung(t as string)).toBe(false);
   });
   it("teilt Bulk-Aufrufe in Pakete zu höchstens 500", async () => {
     const f = fakeEbay([{ id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({}) }]);
