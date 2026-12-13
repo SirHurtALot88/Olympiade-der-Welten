@@ -1,5 +1,7 @@
 # Arena-Engine in Modulen (seit 05.12., Feinschnitt je Disziplin 06.12., Phase 2 Schritt 1 bis 3 06.12.)
 
+**Darstellung: immer 2D-isometrisch** (Chris, 13.12.): Iso-Raute mit Höhenstufen, Welt größer als der Schirm, Regie-Kamera (`docs/design/iso-alle-20-konzept-12-12.md`, Mockup `public/mockups/iso-alle-20-12-12.html`, Kern `arena-engine/61-00`). Nie eine flache Seiten- oder Draufsicht bauen, auch nicht im Mockup; an der alten flachen Bühne nichts verschönern, nur Blocker beheben und den Rest im Bericht melden.
+
 `public/mockups/battle-mode.engine.js` (eine async-IIFE, ~80.000 Zeilen) wird **aus den Modulen in diesem
 Ordner zusammengesetzt**. Die Module sind Textabschnitte, keine eigenständigen JS-Module: aneinandergehängt
 ergeben sie die Gesamtdatei **Byte für Byte**. Wertung, Fingerabdruck und Eingabe-Hash des Vorlaufs
