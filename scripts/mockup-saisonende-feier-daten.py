@@ -86,7 +86,11 @@ def png_rahmen(pfad):
 
 def main():
     c = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
-    st = json.loads(c.execute("select payload_json from season_states where save_id=?", (SAVE,)).fetchone()[0])
+    roh = c.execute("select payload_json from season_states where save_id=?", (SAVE,)).fetchone()[0]
+    if isinstance(roh, bytes):
+        import gzip
+        roh = gzip.decompress(roh)
+    st = json.loads(roh)
     snap = [s for s in st["seasonSnapshots"] if s["seasonId"] == SAISON][0]
     figuren = json.loads((WURZEL / "data/generated/figuren-sprites.json").read_text())
     klasse = {}

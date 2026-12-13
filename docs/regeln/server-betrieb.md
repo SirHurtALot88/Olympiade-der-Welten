@@ -92,6 +92,13 @@ Seit dem Stabilitäts-Durchlauf (`docs/design/stabilitaet-07-12.md`): Mit `OLY_A
 Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB → 1,8 MB). Rückwege nur Server:
 `OLY_API_LOGIN=aus`, `OLY_API_GZIP=aus`.
 
+## Spielstand gepackt ablegen (O25, 13.12.)
+
+`season_states` (der große Spielstand-Blob, 9 bis 17 MB) kann gepackt in SQLite liegen (etwa ein Zehntel). Schalter `OLY_BLOB_ABLAGE=gz`
+(Standard erst nach Schritt 2 so, bis dahin Text), Rückweg `OLY_BLOB_ABLAGE=text`; jede Zeile trägt ihre Form selbst, Lesen versteht immer
+beides. Eigene SQL-Abfragen auf `season_states.payload_json` über `lib/persistence/blob-ablage.ts` (Python: `gzip.decompress` bei `bytes`).
+Nie auf ein Image von vor dieser Änderung zurückgehen, solange gepackte Zeilen liegen. Messung und Plan: `docs/design/spielstand-verkleinern-13-12.md`.
+
 Lokale Prod-Starts für Prüfläufe zusätzlich mit `OLY_FEHLERPROTOKOLL=aus` (sonst schiebt der lokale Server Auto-Fehlermeldungen
 auf den Branch `bug-reports`) und, wenn der Arena-Vorlauf über Chromium laufen soll,
 `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.

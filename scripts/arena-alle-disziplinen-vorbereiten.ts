@@ -3,6 +3,7 @@
 // Vorlauf ueber den Node-Weg (Quick-Sim). Teil von scripts/arena-alle-disziplinen-aufnahmen.mjs (29.11.).
 //   OLY_APP_SQLITE_PATH=<kopie> npx tsx scripts/arena-alle-disziplinen-vorbereiten.ts <saveId> <teamId> <disziplin>
 import Database from "better-sqlite3";
+import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { setTeamCaptain, buildCaptainCandidateProfiles, hasPersistedTeamCaptain } from "@/lib/morale/team-captain-service";
@@ -17,7 +18,7 @@ if (!pfad || !saveId || !teamId || !disziplin) throw new Error("Nutzung: OLY_APP
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function bearbeite(f: (ss: any) => void) {
   const db = new Database(pfad as string);
-  const ss = JSON.parse((db.prepare("select payload_json from season_states where save_id=?").get(saveId) as { payload_json: string }).payload_json);
+  const ss = parseJsonSpalte<any>((db.prepare("select payload_json from season_states where save_id=?").get(saveId) as { payload_json: string | Uint8Array }).payload_json);
   f(ss);
   db.prepare("update season_states set payload_json=? where save_id=?").run(JSON.stringify(ss), saveId);
   db.close();
