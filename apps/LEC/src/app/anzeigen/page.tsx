@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { AppShell } from "@/components/shell/AppShell";
 import { AdsTable, type AdsRowView } from "@/components/ads/AdsTable";
 import { HonestyActions } from "@/components/ads/HonestyActions";
@@ -107,9 +108,9 @@ export default async function Page() {
               </table>
             </div>
           )}
-          <p className="bst-foot">
+          <Erklaerung>
             Aussagekräftig ist das Tempo bei sinkendem Satz (der ROAS wäre bei Basis-Anzeigen nur 100 ÷ Satz). Premium-Anzeigen (je Klick) lohnten fast nie, externe Anzeigen mal so, mal so: ihre Kosten stehen hier nur zum Mitverfolgen und kommen aus dem Verkaufsbericht (Zeitraum kann vom Kampagnenbericht abweichen).
-          </p>
+          </Erklaerung>
         </section>
 
         <section className="bst-card">
