@@ -84,6 +84,7 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 
 const t0 = Date.now();
@@ -207,6 +208,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
+    z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),

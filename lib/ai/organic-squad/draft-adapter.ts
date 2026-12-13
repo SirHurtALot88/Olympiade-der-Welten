@@ -681,7 +681,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   // ein zweites Mal als eigenen Puffer (Messung 18.11.: doppelt gezaehlt kostete -6 % Kaderstaerke).
   const ruecklage = vorstand.gedeckelt ? 0 : ruecklageRoh;
   const kaufRahmenFuerPlan = kaufRahmen(input.gameState, input.team.teamId);
-  const feeCap = vorstand.gedeckelt ? vorstand.investition.frei : undefined;
+  const feeCap = vorstand.gedeckelt ? vorstand.investition.freiAbloese ?? vorstand.investition.frei : undefined;
   const salaryCap = vorstand.gedeckelt ? vorstand.gehalt.frei : undefined;
   const planCash = ctx.cash;
   // Budget-Gespraech (23.11.): kein eigener Saison-1-Puffer mehr (`spielraumS1`). Steht die Quote ab Saison 1 im Topf, gibt der Topf

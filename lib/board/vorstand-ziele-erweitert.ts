@@ -287,7 +287,8 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
         targetValue: `Top ${zusage.zielRang}`,
         currentValue: rangAktuell ?? "offen",
         status,
-        boardConfidenceDelta: status === "completed" ? 0.5 : status === "failed" ? -0.5 : 0,
+        // BUDGET-HEBEL: „Angriff“ (zwei Plaetze besser) ist die groessere Wette: +0,6 / −0,6.
+        boardConfidenceDelta: (zusage.plaetze ?? 1) >= 2 ? (status === "completed" ? 0.6 : status === "failed" ? -0.6 : 0) : status === "completed" ? 0.5 : status === "failed" ? -0.5 : 0,
         source: "vorstand_gespraech_zusage",
         laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
       });
