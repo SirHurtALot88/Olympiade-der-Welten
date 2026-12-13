@@ -15,6 +15,8 @@
 import { endSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, TeamSeasonObjectiveRecord, TeamSeasonObjectiveStatus } from "@/lib/data/olyDataTypes";
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
+import { zielLohn } from "@/lib/board/ziel-latte";
 
 /** Strukturgleich zu `ObjectiveDraft` im Service. */
 export type ZielEntwurf = {
@@ -42,6 +44,13 @@ export const VERTRAGSLAUFZEIT_ZIEL_ID = "board-vertragslaufzeiten";
 export const GESPRAECH_ZIEL_HOCH_ID = "vorstand-gespraech-zielhoch";
 export const GESPRAECH_BINDEN_ID = "vorstand-gespraech-binden";
 export const GESPRAECH_VERTRAUEN_ID = "vorstand-gespraech-vertrauen";
+/** VORSTAND_GESPRAECH_REGEL „neu": das weiche Einfrieren des Gehaltsbudgets und das uebernommene Zusatzziel. */
+export const GESPRAECH_EINFRIEREN_ID = "vorstand-gespraech-einfrieren";
+export const GESPRAECH_ZUSATZ_ID = "vorstand-gespraech-zusatz";
+/** Umschichten ins Gehalt trotz zugesagtem Einfrieren kostet so viel Vertrauen (PM-Entscheid 13.12.). */
+export const EINFRIEREN_BRUCH_VERTRAUEN = -0.3;
+/** Ein verfehltes Zusatzziel kostet so viel Vertrauen, ein erreichtes zahlt den vollen Lohn des Ziels (Konzept 07.12.). */
+export const ZUSATZZIEL_VERFEHLT_VERTRAUEN = -0.2;
 
 /** Verkauf des Lieblingsspielers kostet, eine Verlaengerung bringt Vertrauen (Chris 21.11.). */
 export const LIEBLING_VERKAUF_VERTRAUEN = -1.0;
@@ -77,7 +86,8 @@ export type LieblingErgebnis = {
   playerName: string;
   /** PP (Vorsaison) bzw. Summe der Beitraege (Saison 1), nach denen gewaehlt wurde. */
   pp: number;
-  quelle: "vorsaison" | "aktuell";
+  /** „marktwert": VORSTAND_GESPRAECH_REGEL „neu", vor dem ersten Spieltag (noch keine PP) der Spieler mit dem hoechsten Marktwert. */
+  quelle: "vorsaison" | "aktuell" | "marktwert";
 };
 
 /** PP der Vorsaison je Spieler aus dem letzten Saison-Schnappschuss (nicht der laufenden Saison). */
@@ -132,6 +142,19 @@ export function ermittleLieblingsspieler(gameState: GameState, teamId: string): 
       bestMarkt = markt;
     }
   }
+  if (!best && vorstandGespraechNeuFuer(gameState)) {
+    // VORSTAND_GESPRAECH_REGEL „neu" (Chris 07.12.: „dafuer muss klar sein wer der lieblingsspieler vom vorstand ist"): vor dem
+    // ersten Spieltag gibt es keine PP, also zaehlt der teuerste Spieler des Kaders (Gleichstand: Name).
+    for (const id of kader) {
+      const spieler = byId.get(id);
+      const markt = spieler?.marketValue ?? spieler?.displayMarketValue ?? 0;
+      const name = spieler?.name ?? id;
+      if (!best || markt > bestMarkt || (markt === bestMarkt && name < best.playerName)) {
+        best = { playerId: id, playerName: name, pp: 0, quelle: "marktwert" };
+        bestMarkt = markt;
+      }
+    }
+  }
   return best;
 }
 
@@ -148,7 +171,7 @@ export function lieblingFuerSaison(gameState: GameState, teamId: string): Liebli
       playerId: gespeichert.targetValue,
       playerName: spieler?.name ?? gespeichert.targetValue,
       pp: Number.isFinite(pp) ? pp : 0,
-      quelle: /Vorsaison/.test(gespeichert.detail ?? "") ? "vorsaison" : "aktuell",
+      quelle: /Vorsaison/.test(gespeichert.detail ?? "") ? "vorsaison" : /teuerster Spieler/.test(gespeichert.detail ?? "") ? "marktwert" : "aktuell",
     };
   }
   return ermittleLieblingsspieler(gameState, teamId);
@@ -193,7 +216,7 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string): 
     objectiveId: LIEBLING_ZIEL_ID,
     category: "player",
     label: `Lieblingsspieler ${liebling.playerName} halten`,
-    detail: `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}). Verkauf: ${String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",")} Vertrauen, Verlängerung: +${String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",")}. Kein Geldabzug.`,
+    detail: `Der Vorstand hängt an ${liebling.playerName} (${liebling.quelle === "vorsaison" ? "bester Spieler der Vorsaison" : liebling.quelle === "marktwert" ? "teuerster Spieler im Kader, solange es noch keine PP gibt" : "bester Spieler dieser Saison"}, PP ${liebling.pp.toFixed(1).replace(".", ",")}). Verkauf: ${String(LIEBLING_VERKAUF_VERTRAUEN).replace(".", ",")} Vertrauen, Verlängerung: +${String(LIEBLING_VERLAENGERUNG_VERTRAUEN).replace(".", ",")}. Kein Geldabzug.`,
     actionHint: freigegeben ? "Der Vorstand hat den Verkauf freigegeben." : "Verkaufen kostet Vertrauen, verlängern bringt welches.",
     // Die Spieler-Id steht im Ziel: so bleibt die Wahl fuer die Saison fest, ohne eigenen Speicher.
     targetValue: liebling.playerId,
@@ -270,7 +293,7 @@ export function baueVertragslaufzeitZiel(gameState: GameState, teamId: string): 
 
 /* ============================================================== Gespraech-Zusagen als Ziele */
 
-export function baueGespraechZusageZiele(gameState: GameState, teamId: string, rangAktuell: number | null): ZielEntwurf[] {
+export function baueGespraechZusageZiele(gameState: GameState, teamId: string, rangAktuell: number | null, kandidaten: ZielEntwurf[] = []): ZielEntwurf[] {
   const z = lesVorstandGespraech(gameState, teamId);
   const nr = saisonNr(gameState) ?? 1;
   const ziele: ZielEntwurf[] = [];
@@ -287,7 +310,8 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
         targetValue: `Top ${zusage.zielRang}`,
         currentValue: rangAktuell ?? "offen",
         status,
-        boardConfidenceDelta: status === "completed" ? 0.5 : status === "failed" ? -0.5 : 0,
+        // BUDGET-HEBEL: „Angriff“ (zwei Plaetze besser) ist die groessere Wette: +0,6 / −0,6.
+        boardConfidenceDelta: (zusage.plaetze ?? 1) >= 2 ? (status === "completed" ? 0.6 : status === "failed" ? -0.6 : 0) : status === "completed" ? 0.5 : status === "failed" ? -0.5 : 0,
         source: "vorstand_gespraech_zusage",
         laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
       });
@@ -327,6 +351,48 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
         source: "vorstand_gespraech_zusage",
         laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
       });
+    }
+    if (zusage.art === "deckel" && vorstandGespraechNeuFuer(gameState)) {
+      // WEICHES EINFRIEREN (PM-Entscheid 13.12.): keine Sperre; wer doch ins Gehalt umschichtet, zahlt 0,3 Vertrauen.
+      const bz = gameState.seasonState.vorstandBudget?.[teamId];
+      const umgeschichtet = bz && bz.seasonId === gameState.season.id ? bz.umschichtung > 1e-9 : false;
+      ziele.push({
+        objectiveId: GESPRAECH_EINFRIEREN_ID,
+        category: "finance",
+        label: "Zusage an den Vorstand: Gehaltsbudget eingefroren",
+        detail: "Im Gespräch zugesagt: das Gehaltsbudget wächst diese Saison nicht. Umschichten ins Gehalt bleibt möglich, kostet dann aber 0,3 Vertrauen. Kein Geldabzug.",
+        targetValue: "kein Umschichten",
+        currentValue: umgeschichtet ? "umgeschichtet" : "eingefroren",
+        status: umgeschichtet ? "failed" : "open",
+        boardConfidenceDelta: umgeschichtet ? EINFRIEREN_BRUCH_VERTRAUEN : 0,
+        source: "vorstand_gespraech_zusage",
+        laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
+      });
+    }
+    if (zusage.art === "zusatz" && zusage.zielId) {
+      // ZUSATZZIEL (Konzept 07.12.): das gewaehlte Ziel aus dem Pool zaehlt als zweites verbindliches Ziel: erreicht der volle Lohn,
+      // verfehlt −0,20 Vertrauen. Stand und Status kommen vom Generator (der Pool enthaelt es), die Wirkung ist hier gesetzt.
+      const k = kandidaten.find((c) => c.objectiveId === zusage.zielId);
+      if (k) {
+        const lohn = zielLohn(k).ok;
+        const ok = k.status === "completed";
+        const aus = verbleibendeSpieltage(gameState) === 0;
+        const status: TeamSeasonObjectiveStatus = ok ? "completed" : k.status === "failed" ? (aus ? "failed" : "at_risk") : k.status;
+        ziele.push({
+          ...k,
+          objectiveId: GESPRAECH_ZUSATZ_ID,
+          label: `Zusatzziel: ${k.label}`,
+          detail: `Im Gespräch übernommen. Erreicht bringt es den vollen Lohn, verfehlt kostet es 0,2 Vertrauen. ${k.detail ?? ""}`.trim(),
+          status,
+          rewardCash: ok ? k.rewardCash : undefined,
+          penaltyCash: undefined,
+          boardConfidenceDelta: ok ? lohn : status === "failed" ? ZUSATZZIEL_VERFEHLT_VERTRAUEN : 0,
+          rankTarget: false,
+          optional: false,
+          source: "vorstand_gespraech_zusage",
+          laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
+        });
+      }
     }
   }
   return ziele;

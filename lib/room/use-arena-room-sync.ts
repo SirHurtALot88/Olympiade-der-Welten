@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
-import { getRoomArenaOfflineBlockerIds, matchesArenaScope, normalizeRoomArenaState } from "@/lib/room/arena-sync-state";
+import {
+  getRoomArenaOfflineBlockerIds,
+  getRoomArenaWeiterAnsicht,
+  matchesArenaScope,
+  normalizeRoomArenaState,
+  type RoomArenaWeiterMitspieler,
+} from "@/lib/room/arena-sync-state";
 import { computeArenaClockOffsetMs, systemArenaClock, type ArenaClockSource } from "@/lib/foundation/discipline-stage/arena-timeline";
 import { getClientSocket } from "@/lib/socket/client";
 import type { RoomJoinedPayload } from "@/types/events";
@@ -111,6 +117,14 @@ export type UseArenaRoomSyncResult = {
   roomArenaClockOffsetMs: number;
   emitHostRoomArenaAdvance: (maxSlotRevealCountByDiscipline: { d1: number; d2: number }) => void;
   emitArenaCoopReadyToggle: () => void;
+  /**
+   * Bereitschaft am Spielende (Weiter-Knopf nach dem Spiel). `weiterMitspieler` ist `null`, wenn
+   * niemand abzuwarten ist (solo, nur ein Mensch anwesend); Getrennte stehen nie darin.
+   */
+  weiterMitspieler: RoomArenaWeiterMitspieler[] | null;
+  isSelfWeiterBereit: boolean;
+  alleWeiterBereit: boolean;
+  emitArenaWeiterBereitToggle: () => void;
   emitStartRoomArena: (input: {
     seasonId?: string | null;
     matchdayId?: string | null;
@@ -367,6 +381,22 @@ export function useArenaRoomSync(input: UseArenaRoomSyncInput): UseArenaRoomSync
     });
   }, [roomContext, isSelfArenaReady]);
 
+  const weiterAnsicht = scopedRoomArenaSyncState
+    ? getRoomArenaWeiterAnsicht({ roomParticipants: roomSyncParticipants }, scopedRoomArenaSyncState, selfArenaParticipantId)
+    : { mitspieler: null, selbstBereit: false, alleBereit: true };
+
+  const emitArenaWeiterBereitToggle = useCallback(() => {
+    if (!roomContext) {
+      return;
+    }
+    const socket = getClientSocket();
+    socket.emit("setRoomArenaWeiterBereit", {
+      roomCode: roomContext.roomCode,
+      seatToken: roomContext.seatToken,
+      bereit: !weiterAnsicht.selbstBereit,
+    });
+  }, [roomContext, weiterAnsicht.selbstBereit]);
+
   const emitStartRoomArena = useCallback(
     (startInput: {
       seasonId?: string | null;
@@ -480,6 +510,10 @@ export function useArenaRoomSync(input: UseArenaRoomSyncInput): UseArenaRoomSync
     roomArenaClockOffsetMs,
     emitHostRoomArenaAdvance,
     emitArenaCoopReadyToggle,
+    weiterMitspieler: isRoomArenaCoop ? weiterAnsicht.mitspieler : null,
+    isSelfWeiterBereit: weiterAnsicht.selbstBereit,
+    alleWeiterBereit: weiterAnsicht.alleBereit,
+    emitArenaWeiterBereitToggle,
     emitStartRoomArena,
     emitHostRoomArenaPauseToggle,
     emitHostRoomArenaReset,

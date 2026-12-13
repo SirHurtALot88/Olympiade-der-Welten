@@ -3047,6 +3047,10 @@ export default function DisciplineStageArena({
     activeDisciplineSide === "d1" ? (scoringProgress?.d2.scored ?? false) : (scoringProgress?.d1.scored ?? false);
   const andereSeiteGeplantOben =
     activeDisciplineSide === "d1" ? (scoringProgress?.d2.required ?? false) : (scoringProgress?.d1.required ?? false);
+  const weiterMitspieler = roomContext ? roomArenaSync.weiterMitspieler : null;
+  const weiterAlleBereit = roomArenaSync.alleWeiterBereit;
+  const emitWeiterBereit = roomArenaSync.emitArenaWeiterBereitToggle;
+  const istRaumHost = roomArenaSync.isRoomHost;
   const weiterZuZweiter = useMemo(() => {
     if (devMode || !zweiteDisziplinId || zweiteDisziplinId === disciplineId) return null;
     // Erst wenn die gezeigte Seite im Spielstand gewertet ist (sonst meldet die Seite unten die fehlende Buchung).
@@ -3055,12 +3059,30 @@ export default function DisciplineStageArena({
     return {
       label: `Disziplin 2 · ${name}`,
       gesperrt: arenaGuestLocked,
+      // Mehrspieler (mehrere Menschen anwesend): erst weiter, wenn alle bereit sind; Solo und ein
+      // einzelner Mensch im Raum: wie bisher sofort. Gaeste warten, ihr Knopf ist "Bereit".
+      mitspieler: weiterMitspieler,
+      onBereit: weiterMitspieler ? emitWeiterBereit : null,
       onWeiter: () => {
         if (arenaGuestLocked) return;
         setDisciplineId(zweiteDisziplinId);
       },
     };
-  }, [devMode, zweiteDisziplinId, disciplineId, activeSideScoredInSave, andereSeiteGeplantOben, andereSeiteGewertetOben, matchdayDisciplineOptions, arenaGuestLocked]);
+  }, [devMode, zweiteDisziplinId, disciplineId, activeSideScoredInSave, andereSeiteGeplantOben, andereSeiteGewertetOben, matchdayDisciplineOptions, arenaGuestLocked, weiterMitspieler, emitWeiterBereit]);
+  // Sind alle Anwesenden bereit, schaltet der Host-Client genau einmal selbst weiter. Die Ref haelt
+  // die Kennung des Spiels, fuer das schon weitergeschaltet wurde (kein Doppelausloesen bei
+  // erneutem Rendern); sie wird frei, sobald das Weiter-Angebot oder die Bereitschaft wegfaellt.
+  const weiterAutoAusgeloestRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!weiterZuZweiter || !weiterMitspieler || !istRaumHost || !weiterAlleBereit) {
+      weiterAutoAusgeloestRef.current = null;
+      return;
+    }
+    const kennung = `${zweiteDisziplinId ?? ""}|${disciplineId}`;
+    if (weiterAutoAusgeloestRef.current === kennung) return;
+    weiterAutoAusgeloestRef.current = kennung;
+    weiterZuZweiter.onWeiter();
+  }, [weiterZuZweiter, weiterMitspieler, istRaumHost, weiterAlleBereit, zweiteDisziplinId, disciplineId]);
   const beimBattleArenaEnde = useCallback(
     (info: { disziplin: string; sieger: 0 | 1 | null }) => {
       if (info.disziplin !== disciplineId) return;

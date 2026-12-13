@@ -359,6 +359,7 @@
       // Sprites wird der Ausgeschiedene in ein kleines Offscreen-Blatt gezeichnet, dort einmal
       // entsaettigt und als Bild aufgelegt (zeichneSpriteGrau). Rueckfall auf den alten Filter nur,
       // wenn die Transformation das nicht hergibt (stark gezoomt/ohne getTransform).
+      if(zfIsoAn)ctx.imageSmoothingEnabled=false;   // Pixel-Look: Figuren in der Iso-Welt scharf, nicht weichgezeichnet
       if(raus){
         if(!zeichneSpriteGrau(ctx,parcSpriteArg,x,y)){
           ctx.filter="grayscale(1) brightness(0.8)";

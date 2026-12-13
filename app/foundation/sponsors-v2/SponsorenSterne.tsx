@@ -477,7 +477,7 @@ function AngeboteAnsicht(
   }
   const zusammenfassung = karte ? `${karte.markeName} · ${ART_LABEL[props.artVon(karte)]} · ${props.laufzeitVon(karte)} Saison${props.laufzeitVon(karte) > 1 ? "s" : ""} · ${props.hausfarbe?.toUpperCase() ?? ""} + ${props.zweite?.toUpperCase() ?? ""}` : "Wähle ein Angebot";
   return (
-    <div className="st-sicht st-v-angebote">
+    <div className="st-sicht st-v-angebote" data-testid="sponsor-angebote">
       {u.angebote.map((a) => (
         <AngebotKarte
           key={a.offerId}

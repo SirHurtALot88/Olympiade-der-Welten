@@ -24,6 +24,9 @@ Olympiade-Themen gehören nicht in die LEC-Sitzung.
 - Samstag-Aufgaben ab 16:05.
 - Steuer-Stichtag (12.12.): alles § 25a außer nie verkaufte Altbestände und neu eingestellte Display-Ware; zugekaufte Bestandskarten sind privat,
   außer Chris sagt anderes (Schalter „privat gekauft“ im Drawer).
+- EK-Regel (13.12.): neu eingestellte Artikel **mit EK** sind privat gekauft (§ 25a), am Stichtag und als Vorschlag ab 2027; Display-Karten
+  tragen in Billbee keinen EK (Chris). Der Haken „privat gekauft“ zeigt den echten Topf; gegen die Regel gesetzt gilt er von Hand
+  (`steuer.privatGekauft` bzw. `steuer.ustGekauft`), Schalter im Code `NEU_MIT_EK_IST_PRIVAT` (`src/lib/tax/lots.ts`).
 
 ## 3. Anzeigensätze (Hauptthema 12.12.)
 
@@ -87,3 +90,9 @@ Finanzfragen beantwortet.
 ## 7. Neu: Einkauf „Gefragt und fehlt“ (13.12., Branch `claude/lec-gefragt-fehlt-13-12`)
 
 Eigene Seite `/einkauf/gefragt` (Sidebar „Gefragt und fehlt“, im Radar nur ein Verweis mit Zähler): Top 50 der beliebtesten Karten (YGOPRODeck, Aufrufe gesamt), die nicht vorrätig sind und einen Druck mit Cardmarket-Trend 1 bis 10 € haben, je Seltenheit ein Preis. Dazu „Kartennamen einfügen“ (zweite Quelle, gleiche Auswertung). Daten dauerhaft in Tabelle `GefragtKarte` (Migration `20261213110000_gefragt_karte`, additiv), nachts 1 Uhr neu gebaut (`src/lib/reorder/gefragtSync.ts`, Takt in `instrumentation-node.ts`), Knopf „Jetzt aktualisieren“ (frühestens eine Stunde nach dem letzten Lauf). Bestand wird bei jedem Aufruf frisch gegengerechnet. `viewsweek` ist unbrauchbar (nur 231 von 14.734 Karten über 0), deshalb `views`.
+
+## 8. Neu: § 25a-Aufzeichnung, Topf-Pflicht, Monatsabschluss (13.12., Branch `claude/project-thread-wjy86u`)
+
+- **Dateien** (Steuerseite, Karte „§ 25a-Aufzeichnung“, Route `/api/tax/export`): `art=verkaeufe&q=2027-Q1` je Verkauf Steuertag, Bestellung, Artikel, Topf, Besteuerung, EK, VK, Differenz, Bemessungsgrundlage, Steuer plus Summen (`src/lib/tax/aufzeichnung25a.ts`, Laden `aufzeichnungLoad.ts`); `art=zugaenge` Wareneingänge je Quartal mit Topf; `art=stichtag` Stichtagsliste, beim Festschreiben in `AppSetting` `steuer.stichtag.liste` eingefroren (vorher Vorschau). Nur ganz-§-25a-Bestellungen laufen differenzbesteuert, gemischte mit 19 %; fehlender EK zählt als 0; Versand eigene Zeile mit EK 0.
+- **Topf-Pflicht beim Wareneingang:** `StockLot.topfBestaetigt` (Migration `20261213120000_topf_bestaetigt`, additiv). Jeder Zugang ab 2027 steht als offen auf „Heute“, bis Chris „mit USt-Rechnung“ (19 %) oder „ohne“ (§ 25a) klickt (Karte „Wareneingang“ auf der Steuerseite). Belegquote des Jahres als Zahl auf „Heute“ (ab 2027).
+- **Monatsabschluss** (`src/lib/tax/monatsabschluss.ts`, Häkchen in `AppSetting` `steuer.monatsabschluss`): ab Dezember 2026, am 1. bis 5. des Folgemonats; Wareneingänge prüft LEC selbst, sechs Punkte von Hand. Offene Monate stehen auf „Heute“. Das Rücklagekonto führt Chris selbst, LEC erinnert nur.

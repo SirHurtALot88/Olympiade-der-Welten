@@ -1,0 +1,177 @@
+/**
+ * VORSTAND_GESPRAECH_REGEL „neu": die Texte und Zahlen der Gegenleistungen und Bitten fuer die Seite (Mockup
+ * `public/mockups/vorstand-gespraech-13-12.html`: „Was ihm wichtig ist“ links, „Was du anbietest“ in der Mitte). Jede Gegenleistung
+ * nennt, WORAUF sie sich bezieht und was bei einem Bruch passiert. Reine Anzeige-Texte; gerechnet wird in `vorstand-gespraech.ts`
+ * (gezeigt = gebucht), hier wird nur gelesen.
+ */
+import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
+import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
+import { stufeFuerVertrauen, berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import {
+  gespraecheFrei,
+  gespraecheLimit,
+  verbindlichesRangZiel,
+  ZUSAGE_TEXT_NEU,
+  ZUSAGE_WERT,
+  type GespraechAntrag,
+  type GespraechCharakter,
+  type GespraechEinschaetzung,
+} from "@/lib/finance/vorstand-gespraech";
+import { EINFRIEREN_BRUCH_VERTRAUEN, ZUSATZZIEL_VERFEHLT_VERTRAUEN } from "@/lib/board/vorstand-ziele-erweitert";
+import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
+import { wendeOfficeBudgetZusagen } from "@/lib/finance/vorstand-gespraech-budget-zusagen";
+import { zielLohn } from "@/lib/board/ziel-latte";
+
+/** Die Freigabe nach „eine Stufe tiefer“: dieselbe Rechnung wie die Wirkung (`wendeOfficeBudgetZusagen`), nur auf einer Kopie. */
+function vorherigeStufe(gameState: GameState, teamId: string, aktuell: number): number | null {
+  const probe: GameState = {
+    ...gameState,
+    seasonState: { ...gameState.seasonState, vorstandGespraeche: { ...(gameState.seasonState.vorstandGespraeche ?? {}), [teamId]: { ...lesVorstandGespraech(gameState, teamId), zusagen: [{ art: "stufeTiefer", seit: "" }] } } },
+  };
+  const danach = berechneVorstandBudgetStand(wendeOfficeBudgetZusagen(probe, teamId), teamId).anteil;
+  return danach < aktuell - 1e-9 ? danach : null;
+}
+
+const de = (v: number, stellen = 1) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
+
+export type GegenleistungInfo = {
+  art: VorstandZusageArt;
+  titel: string;
+  /** Punkte beim Charakter des Vorstands. */
+  punkte: number;
+  /** Eine Zeile mit dem konkreten Bezug (linke Spalte). */
+  kurz: string;
+  /** Der Bezug als Satz (Karte „Was du anbietest“). */
+  bezug: string;
+  /** Was bei Erfuellung bzw. Bruch passiert. */
+  folge: string;
+  neu: boolean;
+  /** Grund, warum es gerade nicht geht (null = geht). */
+  sperre: string | null;
+};
+
+export function gegenleistungInfo(
+  gameState: GameState,
+  teamId: string,
+  charakter: GespraechCharakter,
+  art: VorstandZusageArt,
+  e: GespraechEinschaetzung | null,
+): GegenleistungInfo {
+  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const sperre = e?.zusagenVerfuegbar[art] ?? null;
+  const basis = { art, titel: ZUSAGE_TEXT_NEU[art].titel, punkte: ZUSAGE_WERT[art][charakter], neu: art === "zusatz" || art === "gespraech" || art === "stufeTiefer" || art === "ruecklageVoll", sperre };
+  switch (art) {
+    case "zielhoch": {
+      const rang = verbindlichesRangZiel(gameState, teamId);
+      const label = rang ? (gameState.seasonState.teamSeasonObjectives ?? []).find((o) => o.seasonId === gameState.season.id && o.teamId === teamId && o.objectiveId === rang.objectiveId)?.label ?? "dein Rangziel" : "dein Rangziel";
+      return {
+        ...basis,
+        kurz: rang ? (rang.rang <= 1 ? "Rangziel steht schon auf Top 1" : `„${label}“ wird Top ${rang.rang - 1}`) : "kein verbindliches Rangziel",
+        bezug: rang ? `Betrifft „${label}“: einen Platz besser, Top ${Math.max(1, rang.rang - 1)}.` : "Es gibt kein verbindliches Rangziel.",
+        folge: "Verfehlt: −0,5 Vertrauen.",
+      };
+    }
+    case "zusatz": {
+      const z = e?.zusatzZiel ?? null;
+      const lohn = z ? zielLohn(z) : null;
+      return {
+        ...basis,
+        kurz: z ? `${z.label}${(z.rewardCash ?? 0) > 0 ? ` · +${de(z.rewardCash ?? 0, 0)} C` : ""}` : "gerade kein Zusatzziel zur Hand",
+        bezug: z ? `Zusätzlich „${z.label}“.` : "Der Vorstand hat gerade kein Zusatzziel, das zu den übrigen passt.",
+        folge: z
+          ? `Erreicht: ${(z.rewardCash ?? 0) > 0 ? `+${de(z.rewardCash ?? 0, 0)} C, ` : ""}+${de(lohn!.ok, 2)} Vertrauen. Verfehlt: ${de(ZUSATZZIEL_VERFEHLT_VERTRAUEN, 2)} Vertrauen, kein Geld.`
+          : "",
+      };
+    }
+    case "deckel": {
+      const budget = stand.gehalt.gesamt;
+      const verzicht = Math.max(0, stand.umschichten.moeglichBis);
+      return {
+        ...basis,
+        kurz: `bleibt bei ${de(budget)} C · kein Umschichten`,
+        bezug: `Das Gehaltsbudget bleibt bei ${de(budget)} C: du verzichtest auf bis zu ${de(verzicht)} C Umschichten ins Gehalt.`,
+        folge: `Freiwillig. Schichtest du doch um: ${de(EINFRIEREN_BRUCH_VERTRAUEN)} Vertrauen.`,
+      };
+    }
+    case "vertrauen": {
+      const v = stand.vertrauen;
+      const nachher = v == null ? null : v - 0.25;
+      const st = nachher == null ? null : stufeFuerVertrauen(nachher);
+      return {
+        ...basis,
+        kurz: v == null ? "−0,25 Vertrauen" : `${de(v)} → ${de(nachher!, 2)} · Freigabe bleibt ${Math.round((st?.anteil ?? stand.anteil) * 100)} %`,
+        bezug: v == null ? "−0,25 Vertrauen, gebucht bei der nächsten Festlegung." : `−0,25 Vertrauen, gebucht bei der nächsten Festlegung: ${de(v)} → ${de(nachher!, 2)}.`,
+        folge: `Die Freigabe ${st && Math.abs(st.anteil - stand.anteil) > 1e-9 ? `sinkt auf ${Math.round(st.anteil * 100)} %` : `bleibt bei ${Math.round(stand.anteil * 100)} %`}.`,
+      };
+    }
+    case "binden": {
+      const l = lieblingFuerSaison(gameState, teamId);
+      const name = l?.playerName ?? "dein Lieblingsspieler";
+      const roster = l ? gameState.rosters.find((r) => r.teamId === teamId && r.playerId === l.playerId) : null;
+      const gehalt = roster ? roster.salary ?? 0 : null;
+      return {
+        ...basis,
+        kurz: l ? `${name}${gehalt != null ? ` · Gehalt ${de(gehalt, 2)} C je Saison` : ""}` : "kein Lieblingsspieler",
+        bezug: l ? `${name} bis Saisonende verlängern${gehalt != null ? `: sein Gehalt von heute ${de(gehalt, 2)} C je Saison wird neu verhandelt` : ""}.` : "Es gibt keinen Lieblingsspieler im Kader.",
+        folge: "Erfüllt: +0,3 Vertrauen. Nicht verlängert: −0,5 Vertrauen.",
+      };
+    }
+    case "stufeTiefer": {
+      const q = stand.anteil;
+      const tiefer = e?.zusagenVerfuegbar.stufeTiefer == null ? vorherigeStufe(gameState, teamId, q) : null;
+      return {
+        ...basis,
+        kurz: tiefer != null ? `${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %` : `bleibt bei ${Math.round(q * 100)} %`,
+        bezug: tiefer != null ? `Der Vorstand gibt diese Saison eine Stufe weniger frei: ${Math.round(q * 100)} → ${Math.round(tiefer * 100)} %.` : "Der Vorstand gibt diese Saison eine Stufe weniger frei.",
+        folge: "Kein Bruch möglich: gilt sofort, kein Vertrauensabzug.",
+      };
+    }
+    case "ruecklageVoll": {
+      return {
+        ...basis,
+        kurz: `${de(stand.herleitung.ruecklageZiel)} C bleiben unangetastet`,
+        bezug: `Die Rücklage (${de(stand.herleitung.ruecklageZiel)} C) bleibt diese Saison voll: kein Anzapfen.`,
+        folge: "Kein Bruch möglich: gilt sofort, kein Vertrauensabzug.",
+      };
+    }
+    case "gespraech": {
+      const limit = gespraecheLimit(gameState, teamId);
+      const genutzt = limit - gespraecheFrei(gameState, teamId);
+      const danach = Math.max(0, limit - 1 - (genutzt + 1));
+      return {
+        ...basis,
+        kurz: `danach ${danach} von 2 frei in dieser Saison`,
+        bezug: `Du gibst das zweite Gespräch dieser Saison ab: danach ${danach} von 2 frei.`,
+        folge: "Kein Bruch möglich: gilt sofort.",
+      };
+    }
+  }
+}
+
+export type BitteKopf = { titel: string; marke: "fin" | "sport" | "kader"; markeText: string; kurz: string; preisText: string };
+
+/** Die sechs Bitten fuer den Einstieg: Titel, Marke und Preis-Satz. */
+export function bitteKopf(gameState: GameState, teamId: string, bitte: VorstandBitteArt, charakter: GespraechCharakter): BitteKopf {
+  const stand = berechneVorstandBudgetStand(gameState, teamId);
+  const l = lieblingFuerSaison(gameState, teamId);
+  const faktor = { antreiber: 0.8, kaufmann: 1, kassenwart: 1.6 }[charakter];
+  switch (bitte) {
+    case "sonder":
+      return { titel: "Sonderbudget Gehalt", marke: "fin", markeText: "Geld", kurz: "Einmalig Geld aus dem Vorbehalt in den Gehaltstopf.", preisText: `4 + bis zu 10 je nach Betrag (Vorbehalt ${de(stand.gehalt.gesperrt)} C)` };
+    case "anzapf":
+      return { titel: "Notrücklage anzapfen", marke: "fin", markeText: "Geld", kurz: "Bis zur Hälfte des Rücklage-Ziels zusätzlich in den Transfertopf. Kostet Vertrauen.", preisText: `${de(5 * faktor, 1)} je Viertel` };
+    case "stufe":
+      return { titel: "Freigabe anheben", marke: "fin", markeText: "Geld", kurz: "Eine Stufe mehr für die ganze Saison, zum Beispiel 80 → 90 %.", preisText: "fest 14" };
+    case "alles":
+      return { titel: "Alles auf eine Karte", marke: "sport", markeText: "Risiko", kurz: "100 %, nur 5 % Puffer, dafür ein Ziel zwei Plätze besser.", preisText: "fest 20" };
+    case "ziel":
+      return { titel: "Ziel tauschen", marke: "sport", markeText: "Ziele", kurz: "Ein Saisonziel gegen ein anderes. Eigener Ablauf mit Ersatzangeboten.", preisText: "6 plus Aufschlag" };
+    case "liebling":
+      return { titel: "Lieblingsspieler freigeben", marke: "kader", markeText: "Kader", kurz: `${l?.playerName ?? "Der Lieblingsspieler"} verkaufen, ohne dass es Vertrauen kostet.`, preisText: "fest 8" };
+  }
+}
+
+/** Welche Gegenleistungen es links zu sehen gibt (immer alle acht; gesperrte grau). */
+export const GEGENLEISTUNGEN_REIHE: VorstandZusageArt[] = ["zielhoch", "zusatz", "vertrauen", "binden", "deckel", "stufeTiefer", "ruecklageVoll", "gespraech"];
+
+export type { GespraechAntrag };

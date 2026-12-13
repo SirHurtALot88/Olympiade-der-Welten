@@ -109,6 +109,7 @@ export default function ArenaVollflaecheBuehne({
   spielKennung,
   zusatz,
   seiteHervorheben = false,
+  seiteKnopf = true,
   children,
 }: {
   titel: ReactNode;
@@ -120,7 +121,9 @@ export default function ArenaVollflaecheBuehne({
    */
   spielKennung?: string | null;
   /** Zusatzknöpfe des Hosts in der Leiste (z. B. Quick-Sim der Spieltags-Ansicht, „Weiter: Disziplin 2“). */
-  zusatz?: ReactNode;
+  zusatz?: ReactNode | ((api: { zurSeite: () => void }) => ReactNode);
+  /** `false`: der Knopf „Seite“ entfaellt (nach dem Spielende ersetzt ihn der Hauptknopf „Weiter“ des Hosts). */
+  seiteKnopf?: boolean;
   /** Spiel zu Ende: der Weg zurück in die Seite (Wertung, nächste Disziplin) wird zum Hauptknopf. */
   seiteHervorheben?: boolean;
   children: ReactNode;
@@ -282,16 +285,18 @@ export default function ArenaVollflaecheBuehne({
             Anpfiff, Tempo, Ton, Finale in Echtzeit und die Reiter, rechts neben „Du steuerst“. Leer, solange das HUD nicht aktiv ist. */}
         {istSpieltag ? <span className="oly-arena-buehne-bedien" data-testid="arena-bedien-oben" /> : null}
         {istSpieltag ? <span className="oly-arena-buehne-luecke" /> : null}
-        {zusatz}
-        <button
-          type="button"
-          className={seiteHervorheben ? "ist-akzent" : undefined}
-          data-testid="oly-arena-vollflaeche-aus"
-          onClick={() => umschalten(false)}
-          title="Arena zurück in die Seite legen (App-Kopf, Spieltagsauswahl und Hinweise wieder sichtbar)"
-        >
-          {seiteHervorheben ? "⤓ Zur Seite (Wertung)" : "⤓ Seite"}
-        </button>
+        {typeof zusatz === "function" ? zusatz({ zurSeite: () => umschalten(false) }) : zusatz}
+        {seiteKnopf ? (
+          <button
+            type="button"
+            className={seiteHervorheben ? "ist-akzent" : undefined}
+            data-testid="oly-arena-vollflaeche-aus"
+            onClick={() => umschalten(false)}
+            title="Arena zurück in die Seite legen (App-Kopf, Spieltagsauswahl und Hinweise wieder sichtbar)"
+          >
+            {seiteHervorheben ? "⤓ Zur Seite (Wertung)" : "⤓ Seite"}
+          </button>
+        ) : null}
       </div>
       {grossGenug && !vorliebe ? (
         <div className="oly-arena-buehne-zurueck" data-testid="oly-arena-buehne-zurueck">

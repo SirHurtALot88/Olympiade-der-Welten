@@ -19,6 +19,15 @@ export function MwVerlaufLeiste({ tage }: { tage: HeuteTag[] }) {
   const mx = Math.max(1, ...tage.map((t) => Math.max(t.hoch, t.runter)));
   const t = tage.find((x) => x.day === an) ?? null;
   const istHeute = t?.day === heute;
+  // Leerer Zustand klein (Review 13.12.2026): ohne jede Bewegung eine Zeile statt 14 Tageskästen mit „0“.
+  if (tage.every((k) => k.hoch + k.runter === 0)) {
+    return (
+      <section className="hx-card hx-verlauf hx-einzeiler" id="verlauf">
+        <h3 className="hx-h3">Marktwert-Verlauf · 14 Tage</h3>
+        <span className="hx-mute">Nichts bewegt: keine Karte hat sich um 10 % und 0,30 € oder mehr verändert.</span>
+      </section>
+    );
+  }
   return (
     <section className="hx-card hx-verlauf" id="verlauf">
       <div className="hx-kartenkopf">

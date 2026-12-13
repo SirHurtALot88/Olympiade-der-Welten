@@ -341,5 +341,58 @@ export function buildLeagueRecordBook(gameState: GameState, ledgerInput?: Season
     });
   }
 
+  // --- Support (Teamhilfe, 13.12.): Hilfen aus Climbing, nur aus den Auftritten dieser Saison -----------
+  // Reine Statistik aus `PlayerDisciplinePerformanceRecord.support`; ohne Hilfe im Spielstand entsteht kein Eintrag (nie eine leere Zeile).
+  const supportJeSpieler = new Map<string, { gegeben: number; gezogen: number; geschoben: number; opferSek: number; spiele: number }>();
+  let meisteInEinemSpiel: { playerId: string; teamId: string; disciplineId: string; matchdayId: string; gegeben: number } | null = null;
+  for (const auftritt of gameState.seasonState.playerDisciplinePerformances ?? []) {
+    const gegeben = auftritt.support?.gegeben ?? 0;
+    if (gegeben <= 0 || !spieltagVonResult.has(auftritt.matchdayResultId)) continue;
+    const bisher = supportJeSpieler.get(auftritt.playerId) ?? { gegeben: 0, gezogen: 0, geschoben: 0, opferSek: 0, spiele: 0 };
+    bisher.gegeben += gegeben;
+    bisher.gezogen += auftritt.support?.gezogen ?? 0;
+    bisher.geschoben += auftritt.support?.geschoben ?? 0;
+    bisher.opferSek += auftritt.support?.opferSek ?? 0;
+    bisher.spiele += 1;
+    supportJeSpieler.set(auftritt.playerId, bisher);
+    if (meisteInEinemSpiel == null || gegeben > meisteInEinemSpiel.gegeben) {
+      meisteInEinemSpiel = { playerId: auftritt.playerId, teamId: auftritt.teamId, disciplineId: auftritt.disciplineId, matchdayId: spieltagVonResult.get(auftritt.matchdayResultId) ?? "", gegeben };
+    }
+  }
+  if (meisteInEinemSpiel) {
+    const m = meisteInEinemSpiel;
+    spieltagsSuperlative.push({
+      id: "most-support-single-game",
+      label: "Meiste Hilfen in einem Spiel",
+      beschreibung: "Wie oft ein Spieler in einem Spiel Mitspielern geholfen hat (am Seil hochgezogen oder angeschoben).",
+      displayValue: `${m.gegeben} ${m.gegeben === 1 ? "Hilfe" : "Hilfen"}`,
+      halter: spielerNamen.get(m.playerId) ?? m.playerId,
+      kontext: [disziplinNamen.get(m.disciplineId) ?? m.disciplineId, spieltagNamen.get(m.matchdayId) ?? m.matchdayId, teams.get(m.teamId)?.name ?? null].filter(Boolean).join(" · ") || null,
+      playerId: m.playerId,
+      teamId: m.teamId,
+      laeuftNoch: false,
+    });
+  }
+  let hilfsbereitester: { playerId: string; gegeben: number; gezogen: number; geschoben: number; opferSek: number; spiele: number } | null = null;
+  for (const [playerId, werte] of supportJeSpieler.entries()) {
+    if (hilfsbereitester == null || werte.gegeben > hilfsbereitester.gegeben || (werte.gegeben === hilfsbereitester.gegeben && werte.opferSek > hilfsbereitester.opferSek)) {
+      hilfsbereitester = { playerId, ...werte };
+    }
+  }
+  if (hilfsbereitester) {
+    const h = hilfsbereitester;
+    serien.push({
+      id: "most-helpful-player-season",
+      label: "Hilfsbereitester Spieler der Saison",
+      beschreibung: "Die meisten Hilfen für Mitspieler in dieser Saison (Support: am Seil hochgezogen oder angeschoben).",
+      displayValue: `${h.gegeben} ${h.gegeben === 1 ? "Hilfe" : "Hilfen"}`,
+      halter: spielerNamen.get(h.playerId) ?? h.playerId,
+      kontext: [`in ${h.spiele} ${h.spiele === 1 ? "Spiel" : "Spielen"}`, h.opferSek >= 0.05 ? `${formatZahl(h.opferSek, 1)} s geopfert` : null].filter(Boolean).join(" · "),
+      playerId: h.playerId,
+      teamId: null,
+      laeuftNoch: true,
+    });
+  }
+
   return { spieltagsSuperlative, serien, matchdaysPlayed };
 }

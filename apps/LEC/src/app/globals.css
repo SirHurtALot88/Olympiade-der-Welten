@@ -170,6 +170,14 @@ a {
 .upd-toast-x:hover { opacity: 1; }
 .upd-toast span { word-break: break-word; }
 .sidefoot { margin-top: auto; padding: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11px; }
+.sidefoot-links { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.sidefoot-links a { color: inherit; text-decoration: underline dotted; }
+.sidefoot-links a.active { color: var(--accent-ink); font-weight: 600; }
+/* Unter-Tabs eines Bereichs (Navigation 13.12.2026): eine Zeile unter der Kopfzeile, auf dem Handy seitlich scrollbar. */
+.subtabs { display: flex; gap: 4px; margin: -12px 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.subtabs a { padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subtabs a:hover { color: var(--ink); }
+.subtabs a.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
 /* ---------- Main ---------- */
 main { padding: 22px 26px 40px; min-width: 0; }
@@ -814,3 +822,24 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   .bd-trm-crit { color: var(--crit, #e5604d); }
 }
 .bd-dt-stat small.bd-atsale { white-space: normal; overflow: visible; text-overflow: clip; margin-top: 2px; }
+
+/* Eingeklappte Erklärtexte (components/shell/Erklaerung.tsx, Review 13.12.2026). */
+.erkl { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.erkl > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--faint); font-weight: 600; user-select: none; }
+.erkl > summary::-webkit-details-marker { display: none; }
+.erkl > summary:hover { color: var(--ink); }
+.erkl > summary > i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid currentColor; font-style: normal; font-size: 10.5px; line-height: 1; }
+.erkl[open] > summary { color: var(--muted); }
+.erkl-text { margin-top: 6px; line-height: 1.5; max-width: 110ch; }
+.erkl-text > p { margin: 0 0 6px; }
+/* Einzeilige Karte für leere Zustände (z. B. Marktwert-Verlauf ohne Bewegung). */
+.hx-einzeiler { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+/* Auf Heute: Name und Betrag in einer Zeile (die Blöcke stammen vom früheren Dashboard und waren dort einspaltig gestapelt). */
+.hx a.mover { display: grid; }
+/* Einstellungen-Unterseiten: Karten in zwei (ab 2200 px drei) Spalten statt untereinander. */
+.einst-spalten { columns: 2 520px; column-gap: 14px; }
+.einst-spalten > * { break-inside: avoid; margin-bottom: 14px; }
+@media (min-width: 2200px) { .einst-spalten { columns: 3 520px; } }
+/* Handy: sechs Bereiche plus Einstellungen passen ohne seitliches Scrollen (vorher 13 Einträge). */
+@media (max-width: 920px) { .bottomnav a { flex: 1 1 auto; } }
+@media (max-width: 440px) { .bottomnav a { padding: 12px 3px; font-size: 11px; } }

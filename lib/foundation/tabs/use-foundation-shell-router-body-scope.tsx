@@ -249,6 +249,7 @@ import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-att
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
+import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
 import type {
   GameMode,
   SeasonSnapshotRecord,
@@ -2188,6 +2189,37 @@ export function useFoundationShellRouterBodyScope({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, seasonId })),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (await handleStaleRoomSaveWrite(payload)) {
+        return;
+      }
+      if (response.ok && payload.success && payload.saveVersion != null) {
+        setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  /**
+   * Tutorial (13.12.): Stand je Manager. Wie Postfach und Feier: lokal sofort setzen, der Server (`/api/team-settings/tutorial`, hinter
+   * `authorizeServerRoomWrite`) bestaetigt und liefert die neue `saveVersion`. Zweimal melden ist einmal melden. Reine Anzeige-Ablage, keine Spielregel.
+   */
+  async function schreibeTutorialAktion(teamId: string, aktion: TutorialAktion) {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return;
+    }
+    const besitzer = tutorialBesitzerFuerTeam(gameState, teamId);
+    if (!besitzer) {
+      return;
+    }
+    setGameState((current) => setzeTutorialStand(current, besitzer, aktion));
+    try {
+      const response = await fetch("/api/team-settings/tutorial", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, ...aktion })),
       });
       const payload = await response.json().catch(() => ({}));
       if (await handleStaleRoomSaveWrite(payload)) {
@@ -13493,6 +13525,7 @@ export function useFoundationShellRouterBodyScope({
     foundationTeamsViewHostProps,
     foundationSpielerModernProps,
     saisonendeFeierProps,
+    schreibeTutorialAktion,
     foundationCockpitHostProps,
     foundationPrizeFinanceShellHostProps,
     foundationRanksHostProps,

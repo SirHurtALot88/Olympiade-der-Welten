@@ -4,7 +4,7 @@
  *
  *     npx tsx scripts/pruefe-server-stand.ts [--ohne-spiegel]
  *
- * Fragt `/api/health` (Status, database.ok, activeSaveId, commit, gebautAm), vergleicht den laufenden Commit
+ * Fragt `/api/health` (Status, database.ok, activeSaveId, commit, gebautAm, speicher), vergleicht den laufenden Commit
  * mit `origin/main` und zeigt danach das Spiegel-Alter (`pruefe-spiegel-frische.ts`). Endet immer mit 0.
  * `OLY_SERVER_URL` ueberschreibt die Adresse (Standard https://olympiade.duckdns.org).
  */
@@ -57,6 +57,7 @@ async function main() {
       gebautAm?: string | null;
       database?: { ok?: boolean; activeSaveId?: string | null };
       arenaChromium?: string;
+      speicher?: { ok?: boolean; freiGb?: number; gesamtGb?: number; freiProzent?: number; knapp?: boolean; fehler?: string };
     };
     const gut = antwort.status === 200 && koerper.ok === true && koerper.database?.ok === true;
     console.log(
@@ -65,6 +66,14 @@ async function main() {
     console.log(`  Spielstand   activeSaveId=${koerper.database?.activeSaveId ?? "keiner"}  arenaChromium=${koerper.arenaChromium ?? "?"}`);
     console.log(`  Build        ${koerper.commit ?? "unbekannt"}${koerper.gebautAm ? `  gebaut ${koerper.gebautAm}` : ""}`);
     console.log(`  Vergleich    ${vergleicheMitMain(koerper.commit)}`);
+    const sp = koerper.speicher;
+    console.log(
+      !sp
+        ? "  Speicher     unbekannt (alter Build ohne Speicher-Anzeige)"
+        : sp.ok === false
+          ? `  Speicher     nicht messbar (${sp.fehler ?? "?"})`
+          : `  Speicher     ${sp.freiGb} GB frei von ${sp.gesamtGb} GB (${sp.freiProzent} %)${sp.knapp ? "  KNAPP -- Chris: bash deploy/hetzner/docker-aufraeumen.sh" : ""}`,
+    );
   } catch (fehler) {
     console.log(`  Health       NICHT ERREICHBAR (${fehler instanceof Error ? fehler.message : String(fehler)})`);
   }
