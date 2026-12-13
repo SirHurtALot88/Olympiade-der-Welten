@@ -55,3 +55,7 @@ Jede Entscheidung von Chris kommt sofort hier hinein, mit Datum und Kernaussage.
 - Die Tonalität von Namensruf und Satz muss zusammenpassen: Die Stimmung des Satzes bestimmt, welche Fassung des Namens davor kommt.
 - Welten und Hindernisse: Chris findet Trugwand und Sperrblock gut. Größe 10 räumt Hindernisse weg, Kleine laufen unten durch, Normale springen drüber. Das gibt den Figuren Flair.
 - Für die drei Pilot-Welten (Orbitalring, Himmelsfeste, Höllenschlund) sind echte Assets im Rest des 300er-Rahmens freigegeben (bis zu 272 Generationen). Daraus soll eine fertige, prozedural erzeugte Strecke im Spiel entstehen.
+
+**13.12., früh**
+- Pilot-Welten-Baukasten: „sieht sehr nach 08/15-Baukasten aus“. Maßstab ist der Look der I-Spy-Szenen (schön gezeichnete Landschaften). Geht das prozedural nicht, wird handgemacht gebaut. Erst eine Welt in drei Fassungen vergleichen (Baukasten, Mittelweg mit gemalten Abschnitten, 100 % handgemacht).
+- Spöttische Aufnahmen: Kein Vorlacher vor Namen oder Sätzen, das klingt auf Dauer repetitiv. Lacher und Laute (Kichern, Giggeln, derpige Lacher …) kommen als eigene, einzelne Einwürfe.

@@ -176,3 +176,27 @@ Neue Sitzung starten mit: „Lies `docs/design/pm-uebergabe-13-12.md` und `docs/
 - Kein Promi- und kein Figuren-Ebenbild: kein Schauspielername im Prompt, keine Warcraft-, Herr-der-Ringe- oder Warhammer-Modelle bzw. -Namen.
 - Mehrspieler: Kommentar und Regie sind für alle Zuschauer gleich. Nie hart Chris, `teams[0]` oder `user_local`.
 - Server nur über HTTPS. Nie direkt schreiben, Spielstände nur auf Kopien von `live-save`.
+
+## 11. Finaler Nachtrag der alten PM-Sitzung (13.12., ca. 00:45)
+
+**Gemergt seit Abschnitt 7:** #2128 (Entscheidungsprotokoll), #2129 (Kommentar-Bausteine, vertont, Tonalität gekoppelt), #2135 (Sound-Recherche), #2137 (Namen „enttäuscht“), #2139 (Backup-Skript, Chris richtet es ein), #2140 (diese Übergabe).
+
+**Noch offen, CI läuft (die alte Sitzung merged sie um 00:57, wenn sie grün sind, sonst übernimmst du):**
+- **#2132 Zeitfahren Iso Z0–Z3.** Der rote Textvertrag-Test war `arena-hud-erlebnis` Nr. 8, er ist behoben.
+- **#2142 Pilot-Welten-Assets.** 159 Teile, Liga-Schicht plus Orbitalring, Himmelsfeste und Höllenschlund. Verbraucht 132 Generationen, von der Freigabe 272 bleiben 140. PixelLab-Guthaben etwa 2.540. Vorschau: `public/sprites/welten/vorschau/`.
+
+**Chris' Urteil zu den Pilot-Welten:** „Sieht sehr nach 08/15-Baukasten aus.“ Er will den Look der I-Spy-Szenen: schön gezeichnete Landschaften, nichts Kastenförmiges. Wörtlich: „Wenn das mit prozedural nicht möglich ist, sag Bescheid, dann müssen wir das weglassen und handmade bauen.“
+
+**Auftrag für die neue Sitzung (hat Vorrang vor Zeitfahren Z5):**
+- Eine Welt, empfohlen Höllenschlund, in drei Fassungen nebeneinander, mit einer I-Spy-Szene als Referenz:
+  1. Baukasten, wie heute.
+  2. **Mittelweg:** gemalte Streckenabschnitte mit festen Anschlussstellen, die prozedural aneinandergereiht werden. Dazu nahtlose Böden ohne Kachelkante und ein Wahrzeichen.
+  3. **100 % handgemacht:** eine Szene bzw. Strecke aus einem Guss.
+- Darauf echte Figuren im Maßstab. Ehrliches Urteil, ob der Mittelweg I-Spy-Qualität erreicht, und Kosten je Variante.
+- Dann entscheidet Chris: Mittelweg oder handgemacht.
+- Vorarbeit liegt auf Branch `claude/welten-illustration-12-12`. Der Agent wurde beim Übergang sauber angehalten, sein PR und Bericht nennen, was schon da ist. Budget aus dem Rest der Freigabe, dieser Vergleich war mit höchstens 40 Generationen angesetzt.
+- Erst nach dieser Entscheidung kommt Zeitfahren Z5 (Assets einhängen, Generator bzw. Abschnitts-Verkettung).
+
+**Kommentar:** Spott ohne Vorlacher und Lacher-Sammlung liegen auf Branch `claude/kommentar-laute-12-12`, der Agent wurde sauber abgeschlossen. Die Vorprobe „alt gegen neu“ Chris vorlegen. Erst nach seinem Okay die Spott-Fassungen der Namen und Sätze neu vertonen. Lacher sind eigene Einwürfe, nie an Namen oder Satzanfang geklebt.
+
+**Geplante Erinnerungen der alten Sitzung:** nur noch 00:57 (Merge #2132/#2142). Danach ist sie still und dient nur zum Nachschlagen.
