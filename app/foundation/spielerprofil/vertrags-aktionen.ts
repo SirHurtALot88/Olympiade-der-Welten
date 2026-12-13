@@ -1,6 +1,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { TransfermarktSellPreviewSubject } from "@/lib/foundation/tabs/use-market-sell-derivations";
+import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import type { VertragsAktionen } from "./TabVertrag";
 
 /**
@@ -15,6 +16,11 @@ export function baueVertragsAktionen(eingabe: {
   openRenewal?: (angaben: { teamId: string; playerId: string; playerName: string; contractLength?: number | null }) => void | Promise<void>;
   openSell?: (subject: TransfermarktSellPreviewSubject, teamId?: string) => void | Promise<void>;
   nachAktion?: () => void;
+  /** Forderungen (O21): die vorhandenen Schreibwege; ohne sie gibt es nur die Marke. */
+  forderungen?: {
+    annehmen?: (f: ForderungsAnzeige) => void;
+    ablehnen?: (f: ForderungsAnzeige) => void;
+  };
 }): VertragsAktionen {
   const { data, gameState, readOnly, manageableTeamIds } = eingabe;
   const teamId = data.teamId;
@@ -30,6 +36,9 @@ export function baueVertragsAktionen(eingabe: {
   return {
     darfHandeln,
     grundGesperrt: grund,
+    forderungen: eingabe.forderungen
+      ? { darfHandeln: steuerbar && !readOnly, onAnnehmen: eingabe.forderungen.annehmen, onAblehnen: eingabe.forderungen.ablehnen }
+      : undefined,
     onVerlaengern: darfHandeln
       ? () => {
           eingabe.nachAktion?.();

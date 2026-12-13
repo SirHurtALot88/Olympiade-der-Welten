@@ -353,6 +353,8 @@ export type PlayerDetailDrawerData = {
     detail: string;
     type: string;
     targetDisciplineName?: string | null;
+    /** Zielwert der Forderung (z. B. Trainingsmodus „leicht“), nur Anzeige. */
+    targetValue?: number | string | null;
     status: "open" | "fulfilled" | "at_risk" | "failed";
     priority: "low" | "medium" | "high";
     moraleReward: number;
@@ -2640,6 +2642,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       detail: demand.detail,
       type: demand.type,
       targetDisciplineName: demand.targetDisciplineName ?? null,
+      targetValue: demand.targetValue ?? null,
       status: demand.status,
       priority: demand.priority,
       moraleReward: demand.moraleReward,

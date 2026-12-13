@@ -12402,6 +12402,26 @@ export function useFoundationShellRouterBodyScope({
     onFeierGesehen: markiereFeierGesehen,
   };
 
+  /** Trainingswunsch ablehnen (O21): dieselbe Wirkung wie „Bei X bleiben“ im Postfach, die Meldung wird erledigt, der Wunsch bleibt bestehen. */
+  function forderungTrainingswunschAblehnen(playerId: string) {
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return;
+    }
+    const meldung = (gameInboxItems as GameInboxItem[]).find(
+      (item) => item.source === "player_training_wish" && item.playerId === playerId && item.teamId === selectedTeamId && item.status !== "done",
+    );
+    if (!meldung) {
+      setFoundationActionFeedback({
+        tone: "warning",
+        title: "Keine offene Meldung",
+        detail: "Zu diesem Trainingswunsch liegt im Postfach keine offene Meldung vor.",
+      });
+      return;
+    }
+    updateInboxItemStatus(meldung, "done");
+  }
+
   const foundationTeamsViewHostProps: Omit<FoundationTeamsViewHostProps, "selectedTeam"> = {
     // Schluessel der Merkliste (Lesezeichen auf Teams und Spielern). Ohne dieses Feld faellt
     // die Ansicht auf den Standardbesitzer zurueck — im Koop schriebe Franky dann in Chris'
@@ -12422,6 +12442,9 @@ export function useFoundationShellRouterBodyScope({
       else setFoundationView(bereich === "finanzen" ? "finances" : "marketing", setActiveView, { push: true });
     },
     onOpenMarkt: () => setFoundationView("marketV2", setActiveView),
+    // Forderungen sichtbar (O21): die Knoepfe der Team-Seite rufen die vorhandenen Wege auf (Trainingsmodus setzen, Wunsch im Postfach erledigen).
+    onTrainingModus: (playerId: string, modus: "leicht" | "mittel" | "hart") => setPlayerTrainingMode(playerId, modus),
+    onForderungAblehnen: (playerId: string) => forderungTrainingswunschAblehnen(playerId),
     // VK je Spieler aus dem SERVER-Slice — der Slice wird oben ohnehin fuer die Teams-Ansicht
     // geladen (`enabled: … || shouldBuildTeamsView`). Die Kaderkarte hatte bis hierhin nur die
     // lokale Rueckfallebene, und die faellt im kompakten Client-Payload auf VK == MW zusammen.

@@ -2130,6 +2130,28 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   manageableTeamIds: foundationManageableTeamIds,
                   openRenewal: props.openContractRenewalNegotiation,
                   openSell: props.openMarketSellPeek,
+                  // Forderungen (O21): Annehmen und Ablehnen gehen ueber die vorhandenen Wege (Training, Kapitaen, Postfach-Meldung).
+                  forderungen: {
+                    annehmen: (f) => {
+                      const spielerId = playerProfileData.playerId;
+                      if (f.demand.type === "training_mode" && typeof f.demand.targetValue === "string") {
+                        setPlayerTrainingMode(spielerId, f.demand.targetValue as "leicht" | "mittel" | "hart");
+                      } else if (f.demand.type === "captaincy" && playerProfileData.teamId === selectedTeamId) {
+                        void assignTeamCaptainForSelectedTeam(spielerId);
+                      }
+                    },
+                    ablehnen: (f) => {
+                      if (f.demand.type !== "training_mode") return;
+                      const meldung = (gameInboxItems as GameInboxItem[]).find(
+                        (item) =>
+                          item.source === "player_training_wish" &&
+                          item.playerId === playerProfileData.playerId &&
+                          item.teamId === playerProfileData.teamId &&
+                          item.status !== "done",
+                      );
+                      if (meldung) updateInboxItemStatus(meldung, "done");
+                    },
+                  },
                 })}
               />
             ) : activeView === "playerProfile" ? (
