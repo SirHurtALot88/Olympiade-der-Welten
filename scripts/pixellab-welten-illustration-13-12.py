@@ -77,6 +77,7 @@ def bestelle(name):
     w, h = a["gen"]
     body = {"description": a["prompt"], "image_size": {"width": w, "height": h}, "seed": a["saat"]}
     body.update(a.get("extra", {}))
+    body = {k: v for k, v in body.items() if v is not None}
     if a.get("init"):
         body["init_image"] = init_bild(os.path.join(WURZEL, a["init"]))
     e = {"endpunkt": "/v2" + ep, "prompt": a["prompt"], "saat": a["saat"], "zweck": a["zweck"], "gen": [w, h],
