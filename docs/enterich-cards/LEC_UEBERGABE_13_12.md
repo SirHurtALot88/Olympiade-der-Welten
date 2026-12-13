@@ -39,7 +39,7 @@ Design und Entscheidungen: `ANZEIGENSATZ_JE_ARTIKEL_KONZEPT_12_12.md`, Abschnitt
 - **Automatik** (`lib/ads/anzeigenAutomatik.ts`, an): Montag ab 10 Uhr Runde übernehmen und alle Angebote abgleichen; nachts 1–5 Uhr Abgleich
   inkl. neuer Angebote; nie 6–9 Uhr. Protokoll und Ergebnis auf `/anzeigen/wochen` (Karte „Sätze bei eBay setzen“).
 - **Bekannt offen:** 47 Angebote meldet eBay als beendet, LEC hält sie bis zum nächsten Shop-Abgleich für aktiv; sie erscheinen jede Nacht als
-  „Fehler“. Verbesserung: eBay-Meldung „Angebot ist beendet“ als eigenen Status führen und das Angebot in LEC als beendet markieren.
+  „Fehler“. Erledigt (Branch `claude/lec-beendete-angebote-13-12`): Status „beendet“ (Textmatch `istBeendetMeldung`, Fehlercode nicht belegt), Angebot bekommt `ebayActive=false`, zählt nicht als Fehler.
 - Bewusst so gelassen (siehe 3d): Gesamtbremse mit festem Basiswert 7,4; 1 Angebot mit erfundenem Vorher-Satz 9 %; Knopf „Runde“ und
   Automatik nicht atomar gegeneinander gesichert.
 

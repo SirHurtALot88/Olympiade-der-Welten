@@ -214,7 +214,17 @@ export interface Ziel {
   name?: string;
 }
 
-export type EintragStatus = "gesetzt" | "aktualisiert" | "verschoben" | "unveraendert" | "blockiert" | "fehler";
+export type EintragStatus = "gesetzt" | "aktualisiert" | "verschoben" | "unveraendert" | "blockiert" | "beendet" | "fehler";
+
+/**
+ * Meldet eBay, dass das Angebot beendet ist? Der genaue Fehlercode der Marketing-API ist im Repo nicht belegt (nur der Text „Angebot beendet“ aus
+ * dem Test und die Beobachtung vom 13.12.2026: 47 Angebote nachts als Fehler); deshalb wird robust auf die Fehlertexte gematcht (deutsch/englisch).
+ */
+export function istBeendetMeldung(meldung: string | null | undefined): boolean {
+  const m = (meldung ?? "").toLowerCase();
+  if (!m) return false;
+  return /beendet|nicht mehr (aktiv|verf[uü]gbar|eingestellt)|\b(listing|item|offer)\b[^.;]{0,60}\b(ended|closed|inactive|not active|no longer (active|available|listed))\b|\b(ended|closed|inactive) (listing|item|offer)\b|\b(ended|closed)\b[^.;]{0,30}\blisting\b/.test(m);
+}
 
 export interface Eintrag {
   listingId: string;
@@ -236,6 +246,8 @@ export interface Zaehler {
   verschoben: number;
   unveraendert: number;
   blockiert: number;
+  /** Bei eBay beendete Angebote: übersprungen, kein Fehler. */
+  beendet: number;
   fehler: number;
   abweichungen: number;
 }
@@ -268,7 +280,7 @@ export interface SetzOptionen {
 }
 
 export const zaehle = (eintraege: Eintrag[]): Zaehler => {
-  const z: Zaehler = { gesetzt: 0, aktualisiert: 0, verschoben: 0, unveraendert: 0, blockiert: 0, fehler: 0, abweichungen: 0 };
+  const z: Zaehler = { gesetzt: 0, aktualisiert: 0, verschoben: 0, unveraendert: 0, blockiert: 0, beendet: 0, fehler: 0, abweichungen: 0 };
   for (const e of eintraege) {
     z[e.status]++;
     if (e.abweichung) z.abweichungen++;
@@ -406,6 +418,9 @@ export async function setzeSaetze(prisma: PrismaClient, ziele: Ziel[], opts: Set
     if (r?.ok) {
       e.status = plan.get(id) === "verschieben" ? "verschoben" : "gesetzt";
       if (e.status === "verschoben") e.hinweis = `aus „${e.altKampagne}“ in „${lec.name}“ verschoben`;
+    } else if (istBeendetMeldung(r?.meldung)) {
+      e.status = "beendet";
+      e.hinweis = "bei eBay beendet, übersprungen";
     } else {
       const war = plan.get(id) === "verschieben";
       e.status = "fehler";
@@ -457,12 +472,19 @@ export async function setzeSaetze(prisma: PrismaClient, ziele: Ziel[], opts: Set
       const e = nachId.get(id) as Eintrag;
       const x = r.get(id);
       if (x?.ok) e.status = "aktualisiert";
-      else {
+      else if (istBeendetMeldung(x?.meldung)) {
+        e.status = "beendet";
+        e.hinweis = "bei eBay beendet, übersprungen";
+      } else {
         e.status = "fehler";
         e.hinweis = `Satzänderung fehlgeschlagen${x?.meldung ? `: ${x.meldung}` : ""}`;
       }
     }
   }
+
+  // 3b. Bei eBay beendete Angebote in LEC als inaktiv führen (ebayActive=false): sie fallen aus künftigen Abgleichen, bis der nächste Shop-Abgleich sie wieder als aktiv meldet.
+  const beendete = eintraege.filter((e) => e.status === "beendet").map((e) => e.listingId);
+  if (beendete.length > 0) await prisma.article.updateMany({ where: { ebayItemId: { in: beendete } }, data: { ebayActive: false } });
 
   // 4. Rücklesen: jedes bearbeitete Angebot genau in einer Kampagne, mit dem gewollten Satz.
   const geaendert = eintraege.filter((e) => e.status === "gesetzt" || e.status === "aktualisiert" || e.status === "verschoben" || e.status === "unveraendert" || e.status === "fehler");
