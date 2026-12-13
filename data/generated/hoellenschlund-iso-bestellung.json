@@ -1,0 +1,522 @@
+{
+ "c_start": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route ground map, the road runs HORIZONTALLY across the whole picture from the left edge to the right edge, exactly in the vertical middle, horizontal at both edges; a clearly visible lighter bone-grey flagstone racing road with dark stone curbs and worn cracks, exactly 256 pixels wide (half of the picture), that stands out in contrast from the black ash ground, a bone and iron starting gate area with torches and bones around, a painted white start line across the road, jagged black rocks and glowing lava cracks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people",
+  "saat": 7101,
+  "zweck": "C Block Start",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T07:10:10Z",
+  "gen_vorher": 2511.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2510.046,
+  "dateien": [
+   "c_start.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "c_ecke1": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route ground map, the road enters horizontally at the exact middle of the LEFT edge, makes ONE single sharp 90 degree turn with a rounded outer corner and leaves vertically downward at the exact middle of the BOTTOM edge; a clearly visible lighter bone-grey flagstone racing road with dark stone curbs and worn cracks, exactly 256 pixels wide (half of the picture), that stands out in contrast from the black ash ground, with torches and bones in the inner corner, jagged black rocks and glowing lava cracks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people",
+  "saat": 7110,
+  "zweck": "C Block Ecke 1",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T07:12:17Z",
+  "gen_vorher": 2510.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2509.046,
+  "dateien": [
+   "c_ecke1.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "t_gerade": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, burning braziers, bone piles, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7001,
+  "zweck": "Probe gerade 384x256",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:14:48Z",
+  "gen_vorher": 2509.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2508.046,
+  "dateien": [
+   "t_gerade.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "t_ecke": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, a single racing road enters horizontally at the exact middle of the LEFT edge, runs to the center of the picture, makes ONE single sharp 90 degree bend and leaves vertically downward at the exact middle of the BOTTOM edge, the road is an L shape with no branches and no loops, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, burning braziers, bone piles, jagged black rocks at the top and right edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7002,
+  "zweck": "Probe Ecke 384x384",
+  "gen": [
+   384,
+   384
+  ],
+  "datum": "2026-12-13T07:15:19Z",
+  "gen_vorher": 2508.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2507.046,
+  "dateien": [
+   "t_ecke.png"
+  ],
+  "groesse": [
+   384,
+   384
+  ]
+ },
+ "c_r0b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, sulfur pools with yellow steam, bone piles and burning torches, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7400,
+  "zweck": "C Abschnitt c_r0b",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:16:53Z",
+  "gen_vorher": 2507.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2506.046,
+  "dateien": [
+   "c_r0b.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r0c": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, rusty hanging cages, iron chains and cracked skull piles, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7401,
+  "zweck": "C Abschnitt c_r0c",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:17:39Z",
+  "gen_vorher": 2506.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2505.046,
+  "dateien": [
+   "c_r0c.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_v1": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, broken stone pillars, dead twisted black trees and a few small lava pools, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7402,
+  "zweck": "C Abschnitt c_v1",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:18:07Z",
+  "gen_vorher": 2505.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2504.046,
+  "dateien": [
+   "c_v1.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r1a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, wide glowing lava pools and tall black rock spires, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7403,
+  "zweck": "C Abschnitt c_r1a",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:18:42Z",
+  "gen_vorher": 2504.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2503.046,
+  "dateien": [
+   "c_r1a.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_steg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, in the middle of the picture a glowing lava river flows from the top edge to the bottom edge and the road crosses it on a short narrow stone bridge, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, burning braziers and bone piles, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7404,
+  "zweck": "C Abschnitt c_steg",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:19:08Z",
+  "gen_vorher": 2503.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2502.046,
+  "dateien": [
+   "c_steg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r1c": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, bone piles, impaled skulls on stakes and burning torches, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7405,
+  "zweck": "C Abschnitt c_r1c",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:19:41Z",
+  "gen_vorher": 2502.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2501.046,
+  "dateien": [
+   "c_r1c.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_v2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, dead twisted black trees, skull piles and rusty chains, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7406,
+  "zweck": "C Abschnitt c_v2",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:20:08Z",
+  "gen_vorher": 2501.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2500.046,
+  "dateien": [
+   "c_v2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r2a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, glowing lava rivers on both sides with small stone islands, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7407,
+  "zweck": "C Abschnitt c_r2a",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:20:43Z",
+  "gen_vorher": 2500.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2499.046,
+  "dateien": [
+   "c_r2a.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r2b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, sulfur pools, spiked iron fences and bone piles, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7408,
+  "zweck": "C Abschnitt c_r2b",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:21:16Z",
+  "gen_vorher": 2499.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2498.046,
+  "dateien": [
+   "c_r2b.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "c_r2c": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, rows of bone and skull piles like cheering crowds, burning torches and tattered banners, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7409,
+  "zweck": "C Abschnitt c_r2c",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:21:47Z",
+  "gen_vorher": 2498.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2497.046,
+  "dateien": [
+   "c_r2c.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_g2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, a few small bone piles and two torches only, otherwise simple dark ash ground, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7500,
+  "zweck": "B Pool b_g2",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:22:43Z",
+  "gen_vorher": 2497.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2496.046,
+  "dateien": [
+   "b_g2.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_g3": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, a few jagged black rocks and two torches only, otherwise simple dark ash ground, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7501,
+  "zweck": "B Pool b_g3",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:23:19Z",
+  "gen_vorher": 2496.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2495.046,
+  "dateien": [
+   "b_g3.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "b_steg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hellish volcanic race route segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, in the middle of the picture a glowing lava river flows from the top edge to the bottom edge and the road crosses it on a short narrow stone bridge, a clearly visible lighter pale-grey flagstone racing road with dark stone curbs and worn edges, about 100 pixels wide, that stands out in contrast from the black ash ground, black ash ground with glowing lava cracks, two torches only, otherwise simple dark ash ground, jagged black rocks at the top and bottom edge, beautifully hand painted chunky 16-bit pixel art, dark fantasy hell, cute chibi proportions but grimy and dirty, rich mottled ground detail, soft dithered shading, glowing red-orange lava light, no text, no letters, no characters, no people",
+  "saat": 7502,
+  "zweck": "B Pool b_steg",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T07:24:05Z",
+  "gen_vorher": 2495.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2494.046,
+  "dateien": [
+   "b_steg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "w_vulkan": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a huge smoking volcano with glowing lava rivers running down its slopes and a crater full of fire, black basalt rock, ash cloud above, front side view, hand painted chunky 16-bit pixel art, dark fantasy hell, no text, no characters",
+  "saat": 7301,
+  "zweck": "Wahrzeichen Vulkan",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T07:24:52Z",
+  "gen_vorher": 2494.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2493.046,
+  "dateien": [
+   "w_vulkan.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "w_klippe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless horizontally tiling vertical cliff wall texture seen from the front: black basalt rock columns with glowing orange lava cracks, flat even lighting, hand painted chunky 16-bit pixel art, dark fantasy hell, no text, no characters",
+  "saat": 7302,
+  "zweck": "Klippenwand-Textur",
+  "gen": [
+   256,
+   128
+  ],
+  "datum": "2026-12-13T07:25:17Z",
+  "gen_vorher": 2493.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2492.046,
+  "dateien": [
+   "w_klippe.png"
+  ],
+  "groesse": [
+   256,
+   128
+  ]
+ },
+ "w_horizont": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "hell horizon panorama seen from the side: blood-red smoky sky with ash clouds, silhouettes of jagged black mountains and several smoking volcanoes with lava glow on the horizon, seamless left and right edges, hand painted chunky 16-bit pixel art, dark fantasy hell, no text, no characters",
+  "saat": 7303,
+  "zweck": "Horizont-Kulisse",
+  "gen": [
+   512,
+   192
+  ],
+  "datum": "2026-12-13T07:25:57Z",
+  "gen_vorher": 2492.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2491.046,
+  "dateien": [
+   "w_horizont.png"
+  ],
+  "groesse": [
+   512,
+   192
+  ]
+ }
+}
