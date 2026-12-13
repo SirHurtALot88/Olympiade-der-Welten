@@ -1310,11 +1310,6 @@ export default function EinsatzlisteModern(props: Props) {
         <span className="elm-slot__ro">
           <BcMarke farbe={farbe}>{kuerzelJeSlot.get(slot.key) ?? "–"}</BcMarke>
           <span>{rollenZeile(slot.key)}</span>
-          {props.wertungsModusBySide?.[slot.disciplineSide] ? (
-            <i className={`elm-slot__wm is-${props.wertungsModusBySide[slot.disciplineSide]!.modus}`} data-testid={`elm-slot-wertungsmodus-${slot.key}`} data-bc-tip={`${props.wertungsModusBySide[slot.disciplineSide]!.marke}: ${props.wertungsModusBySide[slot.disciplineSide]!.erklaerung}`}>
-              {props.wertungsModusBySide[slot.disciplineSide]!.modus === "solo" ? "Solo" : "Team"}
-            </i>
-          ) : null}
         </span>
         {karte ? (
           <>
