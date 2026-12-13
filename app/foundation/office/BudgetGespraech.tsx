@@ -286,7 +286,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     <>
       <div className="pk"><h2>Die Lage {saisonNr <= 1 ? "vor dem Draft" : "vor dem Fenster"}</h2><span className="sp" /><span className="hin">So kommt der Vorstand auf seinen Vorschlag</span></div>
       <div className="kb">
-        <div className="raster lage">
+        <div className="raster lage" data-testid="budget-lage">
           <div className="karte">
             <h3>Vertrauen → Freigabe</h3>
             <div className="unter">{saisonNr <= 1 ? "In Saison 1 gibt es kein Vorjahr. Das Startvertrauen ist das Vertrauen aus der Team-Identität." : "Das Vertrauen aus der abgelaufenen Saison bestimmt die Stufe."}</div>
@@ -336,7 +336,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           </div>
         </div>
       </div>
-      <div className="fuss">
+      <div className="fuss" data-testid="budget-weg">
         <span className="hin">Sie können den Vorschlag so annehmen oder verhandeln. Höchstens drei Schritte.</span><span className="sp" />
         <button type="button" className="btn" onClick={() => { setWahl(BUDGET_VORSCHLAG); setSchritt(3); }}>Vorschlag annehmen</button>
         <button type="button" className="btn ja" onClick={() => setSchritt(2)}>Verhandeln<BcIcon name="rechts" /></button>
@@ -387,7 +387,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     <>
       <div className="pk"><h2>Verhandeln</h2><span className="sp" /><span className="hin">Drei Hebel und ein Sonderantrag. Die Antwort links ändert sich sofort.</span></div>
       <div className="kb">
-        <div className="raster hebel">
+        <div className="raster hebel" data-testid="budget-hebel">
           <div className="karte">
             <h3>1 · Ambition</h3>
             <div className="unter">Höheres Ziel: mehr Freigabe jetzt, mehr Risiko für das Vertrauen.</div>
@@ -510,7 +510,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         {unterschrieben && onFertig ? (
           <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>Zum Draft<BcIcon name="rechts" /></button>
         ) : (
-          <button type="button" className="btn ja" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
+          <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam)} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}
           </button>
         )}
