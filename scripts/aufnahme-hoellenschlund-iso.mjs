@@ -1,5 +1,6 @@
 // Aufnahmen fuer docs/design/hoellenschlund-iso-13-12: je Fassung 1920x1080 und 2560x1440 bei Start, Einholen, Schlucht, dazu je ein Video.
 //   flock -w 3600 /tmp/oly-aufnahme.lock node scripts/aufnahme-hoellenschlund-iso.mjs <Ordner> [basis-url]
+// Fassung D: FASSUNGEN=5 (Standard bleibt 1,2,3).
 // Der Basis-URL zeigt auf einen statischen Server, der public/ ausliefert (z. B. python3 -m http.server 8731 --directory public).
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ const aus = process.argv[2] || "docs/design/hoellenschlund-iso-13-12";
 const basis = (process.argv[3] || "http://127.0.0.1:8731") + "/mockups/hoellenschlund-iso-13-12.html";
 const exe = process.env.OLY_CHROME || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 fs.mkdirSync(aus, { recursive: true });
-const FASSUNG = { 1: "A-kachel", 2: "B-mixed", 3: "C-gemalt", 4: "B-iso" };
+const FASSUNG = { 1: "A-kachel", 2: "B-mixed", 3: "C-gemalt", 4: "B-iso", 5: "D-wege" };
 const ZEITEN = { start: 3, einholen: 20, schlucht: 28 };
 const b = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 for (const [w, h] of [[1920, 1080], [2560, 1440]]) {

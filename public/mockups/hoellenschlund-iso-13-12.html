@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Höllenschlund · Zeitfahren in der Iso-Welt · drei Fassungen</title>
+<title>Höllenschlund · Zeitfahren in der Iso-Welt · fünf Fassungen</title>
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -10,7 +10,7 @@
 html,body{margin:0;height:100%;background:#120808;overflow:hidden;color:#f1e2cf;font-family:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;user-select:none}
 canvas#welt{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated;cursor:grab}
 .tafel{position:fixed;background:rgba(18,10,10,.78);border:1px solid rgba(240,170,90,.35);border-radius:6px;backdrop-filter:blur(2px)}
-#kopf{left:12px;top:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:660px}
+#kopf{left:12px;top:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:820px}
 #kopf h1{margin:0;font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:#ffb35a;font-weight:700}
 #kopf .zeile{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 button{font:inherit;font-size:16px;color:#f1e2cf;background:#2b1a16;border:1px solid #7a4a2e;border-radius:4px;padding:3px 10px;cursor:pointer;letter-spacing:.03em}
@@ -51,6 +51,7 @@ button kbd{font:inherit;font-size:13px;opacity:.7;margin-right:4px}
     <button id="b2" data-v="2"><kbd>2</kbd>B Mixed</button>
     <button id="b3" data-v="3"><kbd>3</kbd>C Handgemalt</button>
     <button id="b4" data-v="4"><kbd>4</kbd>B-Iso Gemalt-Iso</button>
+    <button id="b5" data-v="5"><kbd>5</kbd>D Gemalte Wege</button>
   </div>
 </div>
 <div id="regie" class="tafel"><div class="art" id="rArt">Regie</div><div id="rTxt"></div><div class="ansage" id="rAns"></div><div class="modus" id="rMod"></div></div>
@@ -63,7 +64,7 @@ button kbd{font:inherit;font-size:13px;opacity:.7;margin-right:4px}
   <button id="bNeu"><kbd>R</kbd>Neustart</button>
 </div>
 <div id="turm" class="tafel"><h2>Zeitfahren · Live</h2><div id="turmZ"></div><div class="fuss" id="turmF"></div></div>
-<div id="hinweis">Klick auf Läufer = Kamera folgt · Klick in die Karte = freie Kamera · Esc = Regie · 1/2/3 = Fassung</div>
+<div id="hinweis">Klick auf Läufer = Kamera folgt · Klick in die Karte = freie Kamera · Esc = Regie · 1–5 = Fassung</div>
 <div id="profil" class="tafel"><canvas id="cProfil"></canvas></div>
 <div id="karte" class="tafel"><canvas id="cKarte"></canvas></div>
 <div id="lade">Höllenschlund wird geladen …</div>
@@ -197,6 +198,7 @@ const NX=64, NY=48;            // Welt in Kacheln (mehrere Bildschirme gross)
 const HALB=24;                 // halbe Kachelbreite in Bildpunkten (Raute 48 x 24)
 const PPT=16;                  // Bildpunkte je Kachel in den gemalten Abschnitten
 const Q=new URLSearchParams(typeof location!=="undefined"?location.search:"");
+const MODE_D=Q.get("v")==="5";   // Fassung D hat eine eigene, geschwungene Strecke (Wechsel zwischen A-C und D lädt neu)
 const $=id=>document.getElementById(id);
 const klemm=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -214,9 +216,18 @@ const bi=k=>IMG[k]&&IMG[k].naturalWidth?IMG[k]:null;
 // ---------- Die Strecke (Weltkoordinaten in Kacheln, x = Richtung unten rechts, y = unten links) ----------
 const PTS=[[2,8],[54,8],[54,24],[10,24],[10,40],[62,40]];
 const RC=3.2, DS=.25;
+// Fassung D: Mittellinie als glatte Kurve (zentripetaler Catmull-Rom-Spline) durch Wegpunkte; Haarnadeln als weite Bögen, die Geraden schlängeln leicht
+const WP_D=[[2,8],[8,8],[15,8.4],[22,10],[29,9.4],[36,7.2],[43,7.6],[48,8],[53.7,10.3],[56,16],[53.7,21.7],[48,24],[38,23],[33,24],[27,24],[21,25.4],[15.5,24.3],[14,24],[8.3,26.3],[6,32],[8.3,37.7],[14,40],[20,40],[26,41.4],[33,39.2],[40,38.8],[46,40.8],[52,40],[58,38.9],[62,40]];
+function catmullD(P){
+  const n=P.length,out=[],g=i=>i<0?[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]]:i>=n?[2*P[n-1][0]-P[n-2][0],2*P[n-1][1]-P[n-2][1]]:P[i];
+  const dist=(a,b)=>Math.pow(Math.hypot(a[0]-b[0],a[1]-b[1]),.5);
+  for(let i=0;i<n-1;i++){ const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),t0=0,t1=t0+dist(p0,p1),t2=t1+dist(p1,p2),t3=t2+dist(p2,p3),steps=Math.max(4,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/.4));
+    for(let k=0;k<steps;k++){ const t=t1+(t2-t1)*k/steps, m=(a,b,ta,tb)=>[(tb-t)/(tb-ta)*a[0]+(t-ta)/(tb-ta)*b[0],(tb-t)/(tb-ta)*a[1]+(t-ta)/(tb-ta)*b[1]];
+      const A1=m(p0,p1,t0,t1),A2=m(p1,p2,t1,t2),A3=m(p2,p3,t2,t3),B1=m(A1,A2,t0,t2),B2=m(A2,A3,t1,t3); out.push(m(B1,B2,t1,t2)); } }
+  out.push(P[n-1].slice()); return out; }
 const ROUTE={x:[],y:[],tx:[],ty:[],len:0};
 (function(){
-  const pts=[PTS[0].slice()];
+  let pts=[PTS[0].slice()];
   for(let i=1;i<PTS.length-1;i++){
     const a=PTS[i-1],b=PTS[i],c=PTS[i+1];
     const d1=[b[0]-a[0],b[1]-a[1]],l1=Math.hypot(...d1),d2=[c[0]-b[0],c[1]-b[1]],l2=Math.hypot(...d2);
@@ -226,6 +237,8 @@ const ROUTE={x:[],y:[],tx:[],ty:[],len:0};
     pts.push(p2);
   }
   pts.push(PTS[PTS.length-1].slice());
+  { let l0=0; for(let i=1;i<pts.length;i++)l0+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); ROUTE.lenAlt=l0; }
+  if(MODE_D) pts=catmullD(WP_D);
   const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
   const L=cum[cum.length-1];ROUTE.len=L;
   let j=0;
@@ -244,7 +257,8 @@ function routeAt(s){ const f=klemm(s,0,LEN)/DS,i=Math.min(ROUTE.x.length-2,Math.
 function posAt(s,d){ const r=routeAt(s); return {x:r.x-r.ty*d,y:r.y+r.tx*d,tx:r.tx,ty:r.ty}; }
 
 // Höhenprofil der Strecke in Bildpunkten (18 px = eine Stufe = 2 m), Schlüsselpunkte (s, h)
-const PROFIL=[[0,0],[26,0],[37,18],[52,18],[59,18],[67,36],[79,36],[91,9],[101,9],[108,0],[126,0],[141,0],[151,24],[161,24],[171,0],[LEN+1,0]];
+const PROFIL0=[[0,0],[26,0],[37,18],[52,18],[59,18],[67,36],[79,36],[91,9],[101,9],[108,0],[126,0],[141,0],[151,24],[161,24],[171,0],[LEN+1,0]];
+const PROFIL=MODE_D?PROFIL0.map((q,i,a)=>i===a.length-1?[LEN+1,0]:[q[0]*LEN/ROUTE.lenAlt,q[1]]):PROFIL0;   // D: Höhenprofil auf die neue Länge gestreckt
 function profilH(s){ s=klemm(s,0,LEN); let i=0;while(i<PROFIL.length-2&&PROFIL[i+1][0]<s)i++;const a=PROFIL[i],b=PROFIL[i+1],t=klemm((s-a[0])/(b[0]-a[0]),0,1);const u=t*t*(3-2*t);return lerp(a[1],b[1],u); }
 const START_S=16, ZIEL_S=LEN-12, BRUECKE_X=30, SCHLUCHT_B=2.6;
 function sVonX(x,y){ let best=0,bd=1e9; for(let i=0;i<ROUTE.x.length;i++){const d=(ROUTE.x[i]-x)**2+(ROUTE.y[i]-y)**2;if(d<bd){bd=d;best=i;}} return best*DS; }
@@ -278,6 +292,7 @@ const ROAD_HB=3.3, PLATEAU_HB=4.6, EBENE_H=-30;
 })();
 const cellH=(cx,cy)=>cx<0||cy<0||cx>=NX||cy>=NY?-140:H[cy*NX+cx];
 function hAt(x,y){ // glatte Höhe (bilinear über Kachelmitten)
+  if(MODE_D&&DG)return hD(x,y);
   const fx=klemm(x-.5,0,NX-1.001),fy=klemm(y-.5,0,NY-1.001),ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;
   const a=H[iy*NX+ix],b=H[iy*NX+ix+1],c=H[(iy+1)*NX+ix],d=H[(iy+1)*NX+ix+1];
   // nur zwischen Kacheln ähnlicher Höhe mischen (sonst Klippe): nimm die Höhe der Kachel unter den Füßen
@@ -472,7 +487,7 @@ function regieRechnen(){
 const cv=$("welt"), c=cv.getContext("2d");
 let W=0,Hh=0;
 function groesse(){ W=innerWidth;Hh=innerHeight; if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh;} }
-const FNAMEN={1:"Fassung A · Kachel-Iso",2:"Fassung B · Mixed (Draufsicht)",3:"Fassung C · Handgemalt",4:"Fassung B-Iso · gemalte Iso-Platten"};
+const FNAMEN={5:"Fassung D · Gemalte Wege",1:"Fassung A · Kachel-Iso",2:"Fassung B · Mixed (Draufsicht)",3:"Fassung C · Handgemalt",4:"Fassung B-Iso · gemalte Iso-Platten"};
 const WANDFARBE={1:"#2a2228",2:"#251b1a",3:"#251b1a",4:"#251b1a"};
 const SPRITE_VERZ="../sprites/";
 
@@ -534,6 +549,7 @@ function baueBoden(kind){
 // ---------- Requisiten ----------
 const PROP_SET={
   A:{dicht:2.7,typen:[["daemonenstatue",.1],["feuerkessel",.2],["knochenhaufen",.18],["kaefig",.08],["ketten",.08],["schaedelpfeiler",.12],["schwefelquelle",.1],["flammenduese",.14]]},
+  D:{dicht:4.6,typen:[["feuerkessel",.3],["knochenhaufen",.25],["schaedelpfeiler",.15],["daemonenstatue",.1],["schwefelquelle",.1],["ketten",.1]]},
   B:{dicht:5.4,typen:[["feuerkessel",.3],["knochenhaufen",.25],["schaedelpfeiler",.15],["daemonenstatue",.1],["schwefelquelle",.1],["ketten",.1]]}
 };
 function baueProps(kind){
@@ -542,15 +558,15 @@ function baueProps(kind){
   for(let s=14;s<LEN-4;s+=set.dicht*(.7+rng()*.6)){
     for(const sg of [-1,1]){
       if(rng()<.28)continue;
-      const d=sg*(5.7+rng()*2.6), p=posAt(s,d), cx=Math.floor(p.x),cy=Math.floor(p.y);
+      const d=sg*((MODE_D?4.9:5.7)+rng()*2.6), p=posAt(s,d), cx=Math.floor(p.x),cy=Math.floor(p.y);
       if(cx<1||cy<1||cx>=NX-1||cy>=NY-1)continue; const ci=cy*NX+cx; if(CT[ci]===4||Math.abs(p.x-BRUECKE_X)<4.5&&Math.abs(p.y-24)<12)continue;
       if(CT[ci]!==2&&CT[ci]!==3)continue;
       let r=rng()*tot,id=set.typen[0][0];for(const [n,w] of set.typen){r-=w;if(r<=0){id=n;break;}}
-      L.push({img:"t_"+id,x:p.x,y:p.y,z:H[ci],sc:1,tag:"deko"});
+      L.push({img:"t_"+id,x:p.x,y:p.y,z:MODE_D?hAt(p.x,p.y):H[ci],sc:1,tag:"deko"});
     }
   }
   // Zuschauer an den Anstiegen, am Rand der Strecke
-  [[27,38],[57,68],[84,95],[143,154]].forEach(([a,b],k)=>{ for(let s=a;s<b;s+=2.6){ const sg=rng()<.5?-1:1; const p=posAt(s,sg*(4.1+rng()*.4)); const ci=Math.floor(p.y)*NX+Math.floor(p.x); if(CT[ci]!==1&&CT[ci]!==2)continue; L.push({img:"t_zuschauer_"+(rng()<.5?"a":"b"),x:p.x,y:p.y,z:H[ci]-(CT[ci]===1?0:0),sc:1,tag:"publikum"}); }});
+  [[27,38],[57,68],[84,95],[143,154]].forEach(([a,b],k)=>{ for(let s=a;s<b;s+=2.6){ const sg=rng()<.5?-1:1; const p=posAt(s,sg*(4.1+rng()*.4)); const ci=Math.floor(p.y)*NX+Math.floor(p.x); if(CT[ci]!==1&&CT[ci]!==2)continue; L.push({img:"t_zuschauer_"+(rng()<.5?"a":"b"),x:p.x,y:p.y,z:MODE_D?hAt(p.x,p.y):H[ci],sc:1,tag:"publikum"}); }});
   return L;
 }
 function baueTore(){ // Start, Ziel, Zwischenzeiten: gemeinsam für alle drei Fassungen
@@ -575,6 +591,8 @@ function bereiteVor(v){
   if(v===2){ o.boden=baueBoden("B"); o.props=baueProps("B"); }
   if(v===3){ o.boden=baueBoden("C"); o.props=[]; }
   if(v===4){ o.boden=baueBodenIso(); o.props=baueProps("B"); }
+  if(v===5){ o.props=baueProps("D"); o.welt=baueWeltD(); o.boden={_flat:o.welt.flat};
+    for(const sg of [-1,1])for(const ds of [-5.6,5.6]){ const hw=hwD(BRUECKE_S+ds), p=posAt(BRUECKE_S+ds,sg*(hw+.5)); o.props.push({img:"t_schaedelpfeiler",x:p.x,y:p.y,z:hAt(p.x,p.y),sc:1,tag:"bruecke"}); const p2=posAt(BRUECKE_S+ds*1.5,sg*(hw+1.5)); o.props.push({img:"t_feuerkessel",x:p2.x,y:p2.y,z:hAt(p2.x,p2.y),sc:1,tag:"bruecke"}); } }
   o.tore=baueTore();
   VER[v]=o; return o;
 }
@@ -740,7 +758,7 @@ function zeichneLaeufer(i,t,fokus){
   const sx=SX(p.x,p.y),sy=SY(p.x,p.y,p.z),z=CAM.z;
   // Bodenring und Schatten
   c.save();c.translate(sx,sy);c.scale(1,.5);
-  if(Z.v===4){ const sg=c.createRadialGradient(0,0,2*z,0,0,16*z); sg.addColorStop(0,"rgba(0,0,0,.62)"); sg.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=sg; c.beginPath();c.arc(0,0,16*z,0,7);c.fill(); } else { c.fillStyle="rgba(0,0,0,.32)";c.beginPath();c.arc(0,0,13*z,0,7);c.fill(); }
+  if(Z.v===4||Z.v===5){ const sg=c.createRadialGradient(0,0,2*z,0,0,16*z); sg.addColorStop(0,"rgba(0,0,0,.62)"); sg.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=sg; c.beginPath();c.arc(0,0,16*z,0,7);c.fill(); } else { c.fillStyle="rgba(0,0,0,.32)";c.beginPath();c.arc(0,0,13*z,0,7);c.fill(); }
   c.lineWidth=(fokus?3.2:2)*z;c.strokeStyle=fokus?"#fff":r.col;c.globalAlpha=.95;c.beginPath();c.arc(0,0,(fokus?21:17)*z,0,7);c.stroke();
   c.restore();
   let im,fw,fh,fr=0;
@@ -804,8 +822,242 @@ function himmel(v,t){
     const gl=c.createRadialGradient(W*.5,Hh*.18,10,W*.5,Hh*.18,W*.6);gl.addColorStop(0,"rgba(190,60,20,.28)");gl.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gl;c.fillRect(0,0,W,Hh); }
 }
 
+// =====================================================================================
+// Fassung D · Gemalte Wege: geschwungene Strecke (Spline), eine gemalte Bodenfläche ohne Kachelraster,
+// weiche Hügel und Böschungen (Dreiecksnetz mit Höhen, Boden-Textur in Weltkoordinaten), Straße als Band
+// mit Pflaster und Randsteinen entlang der Kurve, nur die Schlucht hat echte Felswände.
+// Reine Darstellung, keine Wertung. Alles wird einmal in einen Iso-Atlas gebacken.
+// =====================================================================================
+const D_AX0=NY*HALB, D_AY0=100, D_AW=(NX+NY)*HALB, D_AH=(NX+NY)*12+100+120;
+const DRES=4;                         // Gitter je Kachel für Höhen, Abstände, Masken
+const MZ=2;                           // Maschen je Kachel im Dreiecksnetz
+const LAVA_NIVEAU=-34, SCHLUCHT_BODEN=-60;
+let DG=null;
+const sm01=(a,b,x)=>{const t=klemm((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const hwD=s=>3.45+.25*Math.sin(s*.11)+.12*Math.sin(s*.27+1.3);           // halbe Straßenbreite, wechselt leicht
+function gorgeBreite(y){ const u=(y-24)/10.5; return u*u>=1?0:2.9*Math.sqrt(1-u*u); }
+function baseD(x,y){ return -16+(vnoise(x,y,10,21)-.5)*46+(vnoise(x,y,4.5,22)-.5)*16; }
+function gS(arr,x,y){ const G=DG,fx=klemm(x*DRES,0,G.gw-1.001),fy=klemm(y*DRES,0,G.gh-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,w=G.gw;
+  return lerp(lerp(arr[j*w+i],arr[j*w+i+1],u),lerp(arr[(j+1)*w+i],arr[(j+1)*w+i+1],u),v); }
+const hD=(x,y)=>gS(DG.fh,x,y);
+function psAt(s){ const f=klemm(s,0,LEN)/DS,i=Math.min(DG.PS.length-2,Math.floor(f)); return lerp(DG.PS[i],DG.PS[i+1],f-i); }
+function baueGelaendeD(){
+  if(DG)return;
+  const gw=NX*DRES+1, gh=NY*DRES+1, n=gw*gh, nR=ROUTE.x.length;
+  const fh=new Float32Array(n), dd=new Float32Array(n), sS=new Float32Array(n), lk=new Float32Array(n), gk=new Float32Array(n), PS=new Float32Array(nR);
+  for(let i=0;i<nR;i++){ let a=0,k2=0; for(let k=-10;k<=10;k+=2){ a+=profilH(klemm(i+k,0,nR-1)*DS); k2++; } PS[i]=a/k2; }
+  DG={gw,gh,fh,dd,sS,lk,gk,PS};
+  for(let gj=0;gj<gh;gj++)for(let gi=0;gi<gw;gi++){
+    const x=gi/DRES,y=gj/DRES,id=gj*gw+gi;
+    let bi_=0,bd=1e9;
+    for(let i=0;i<nR;i++){const dx=ROUTE.x[i]-x,dy=ROUTE.y[i]-y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;bi_=i;}}
+    const t=klemm((x-ROUTE.x[bi_])*ROUTE.tx[bi_]+(y-ROUTE.y[bi_])*ROUTE.ty[bi_],-DS,DS), s=bi_*DS+t, dist=Math.sqrt(bd);
+    const hr=psAt(s), dr=dist-hwD(s);
+    const w=sm01(.5,3.9,dr);                                    // 0 auf Straße und Schulter, 1 ab 3,9 Kacheln: Böschung
+    let h=lerp(hr,baseD(x,y),w);
+    const nl=vnoise(x,y,7.5,31)*.65+vnoise(x,y,3.2,32)*.35;
+    const l=sm01(.60,.78,nl)*sm01(3.4,5.6,dr)*sm01(5,9,Math.min(x,y,NX-x,NY-y));                  // Lavasee
+    h=lerp(h,LAVA_NIVEAU,l);
+    const gx=Math.abs(x-30), gwid=gorgeBreite(y); const g=gwid>0?sm01(0,.9,gwid-gx):0;   // Schlucht
+    h=lerp(h,SCHLUCHT_BODEN,g);
+    fh[id]=h; dd[id]=dr; sS[id]=s; lk[id]=l; gk[id]=g;
+  }
+  // grobe Zellenfelder (Karte, Requisiten)
+  for(let cy=0;cy<NY;cy++)for(let cx=0;cx<NX;cx++){ const i=cy*NX+cx,x=cx+.5,y=cy+.5,dr=gS(dd,x,y),l=gS(lk,x,y),g=gS(gk,x,y);
+    H[i]=gS(fh,x,y); CS[i]=gS(sS,x,y);
+    CT[i]=dr<=0?(g>.5?5:0):dr<.9?1:g>.4?4:l>.5?3:2; }
+}
+
+// ---------- Texturen ----------
+const cvNeu=(w,h,gpu)=>{const k=document.createElement("canvas");k.width=w;k.height=h;if(!gpu)k.getContext("2d",{willReadFrequently:true});return k;};
+const kopieGpu=k=>{const o=cvNeu(k.width,k.height,true);o.getContext("2d").drawImage(k,0,0);return o;};
+function bandStreifen(img,y0,x0,x1,hh){ // Straßenstreifen aus einem gemalten Abschnitt, Zeilen y0..y0+hh
+  const k=cvNeu(x1-x0,hh),g=k.getContext("2d"); g.imageSmoothingEnabled=false; g.drawImage(img,x0,y0,x1-x0,hh,0,0,x1-x0,hh); return k; }
+function nahtlos(k,per,ueberg){ // macht aus dem Streifen einen nahtlosen Ring (Länge per), Übergang per Punktmuster
+  const hh=k.height,o=cvNeu(per,hh),g=o.getContext("2d"),src=k.getContext("2d").getImageData(0,0,k.width,hh),dst=g.createImageData(per,hh);
+  for(let y=0;y<hh;y++)for(let x=0;x<per;x++){
+    let sx=x; if(x<ueberg){ const f=x/ueberg; if(hash2(x,y,17)>f) sx=x+per; }
+    const a=(y*k.width+sx)*4,b=(y*per+x)*4; for(let q=0;q<4;q++)dst.data[b+q]=src.data[a+q]; }
+  g.putImageData(dst,0,0); return o; }
+function heller(k,f,c0){ const g=k.getContext("2d"),d=g.getImageData(0,0,k.width,k.height),p=d.data;
+  for(let i=0;i<p.length;i+=4)for(let q=0;q<3;q++)p[i+q]=klemm((p[i+q]-c0)*f+c0+8,0,255); g.putImageData(d,0,0); return k; }
+function spiegelPaar(o){ const k=cvNeu(o.width*2,o.height),g=k.getContext("2d"); g.imageSmoothingEnabled=false; g.drawImage(o,0,0); g.translate(o.width*2,0);g.scale(-1,1);g.drawImage(o,0,0); return k; }
+function baueBodenD(){
+  const TW=NX*PPT, TH=NY*PPT, GT=cvNeu(TW,TH), g=GT.getContext("2d"); g.imageSmoothingEnabled=false;
+  const base=bi("p_boden"), R=mulberry(88);
+  for(let by=0;by<TH;by+=512)for(let bx=0;bx<TW;bx+=512){ g.save(); const fx=R()<.5,fy=R()<.5; g.translate(bx+(fx?512:0),by+(fy?512:0)); g.scale(fx?-1:1,fy?-1:1); g.drawImage(base,0,0); g.restore(); }
+  const gd=g.getImageData(0,0,TW,TH), P=gd.data;
+  // Lavastück (gemalter Lavastrom aus c_steg), gespiegelt gekachelt
+  const st=bi("p_c_steg"), LW=48, LH=64, lc=cvNeu(LW,LH); lc.getContext("2d").drawImage(st,172,4,LW,LH,0,0,LW,LH);
+  const LV=lc.getContext("2d").getImageData(0,0,LW,LH).data;
+  const mir=(i,n)=>{ i=((i%(2*n))+2*n)%(2*n); return i<n?i:2*n-1-i; };
+  for(let ty=0;ty<TH;ty++)for(let tx=0;tx<TW;tx++){
+    const x=(tx+.5)/PPT,y=(ty+.5)/PPT, o=(ty*TW+tx)*4;
+    const l=gS(DG.lk,x,y), gk=gS(DG.gk,x,y), dr=gS(DG.dd,x,y);
+    let r=P[o],gg=P[o+1],b=P[o+2];
+    // große Helligkeitsschwankung (kein gleichmäßiger Teppich)
+    const mv=.82+.34*vnoise(tx,ty,70,51)+.1*(vnoise(tx,ty,19,52)-.5); r*=mv;gg*=mv;b*=mv;
+    // Ruß neben der Straße, damit sie sich abhebt
+    if(dr<1.6){ const f=.48+.52*sm01(0,1.6,dr); r*=f;gg*=f;b*=f; }
+    // Weltrand dunkel
+    const ed=Math.min(x,y,NX-x,NY-y); if(ed<4){ const f=.5+.5*sm01(0,4,ed); r*=f;gg*=f;b*=f; }
+    const lv=Math.max(l,gk>.1?1:0), thr=.46+(hash2(tx,ty,9)-.5)*.2;
+    if(lv>.14){
+      const k=(mir(Math.floor(ty*.9+gk*40),LH)*LW+mir(Math.floor(tx*.9),LW))*4;
+      if(lv>Math.max(thr,.3)){ r=LV[k];gg=LV[k+1];b=LV[k+2]; if(gk>.1){ r*=.78;gg*=.62;b*=.6; } }
+      else { r*=.5;gg*=.42;b*=.4; }                               // Kruste am Ufer
+    }
+    P[o]=klemm(r,0,255);P[o+1]=klemm(gg,0,255);P[o+2]=klemm(b,0,255);
+  }
+  g.putImageData(gd,0,0);
+  return GT;
+}
+function baueStrasseTex(){
+  const v1=bi("p_c_v1"), st=bi("p_c_steg"); const Z0=80, ZH=96;
+  const per=nahtlos(bandStreifen(v1,Z0,0,384,ZH),320,64);
+  const ring=heller(spiegelPaar(per),1.22,64);
+  const br=heller(bandStreifen(st,Z0,118,272,ZH),1.22,64);
+  const ramp=cvNeu(2,ZH),rg=ramp.getContext("2d"); for(let y=0;y<ZH;y++){ const e=Math.abs(y+.5-ZH/2)/(ZH/2); rg.fillStyle="rgb("+Math.round(e*255)+",0,0)"; rg.fillRect(0,y,2,1); }
+  return {ring,br,ramp,ZH};
+}
+
+// ---------- Dreiecke mit Textur ----------
+function dreieck(g,pat,P,T,exp){ // P: Bildschirm [x,y]*3, T: Textur [u,v]*3; füllt das Dreieck mit dem Muster, leicht aufgeweitet
+  const du1=T[1][0]-T[0][0],dv1=T[1][1]-T[0][1],du2=T[2][0]-T[0][0],dv2=T[2][1]-T[0][1],det=du1*dv2-du2*dv1; if(Math.abs(det)<1e-6)return false;
+  const X1=P[1][0]-P[0][0],Y1=P[1][1]-P[0][1],X2=P[2][0]-P[0][0],Y2=P[2][1]-P[0][1];
+  const a=(X1*dv2-X2*dv1)/det,cc=(X2*du1-X1*du2)/det,b=(Y1*dv2-Y2*dv1)/det,d=(Y2*du1-Y1*du2)/det,e=P[0][0]-a*T[0][0]-cc*T[0][1],f=P[0][1]-b*T[0][0]-d*T[0][1];
+  const cu=(T[0][0]+T[1][0]+T[2][0])/3,cv_=(T[0][1]+T[1][1]+T[2][1])/3;
+  g.setTransform(a,b,cc,d,e,f); g.fillStyle=pat; g.beginPath();
+  for(let k=0;k<3;k++){ const du=T[k][0]-cu,dv=T[k][1]-cv_,l=Math.hypot(du,dv)||1,x=T[k][0]+du/l*exp,y=T[k][1]+dv/l*exp; k?g.lineTo(x,y):g.moveTo(x,y); }
+  g.closePath(); g.fill(); g.setTransform(1,0,0,1,0,0); return true;
+}
+function schattenAlpha(V3){ // Licht von links oben: Steigung gegen das Licht hell, Rückseiten dunkel
+  const [a,b,c2]=V3, det=(b[0]-a[0])*(c2[1]-a[1])-(c2[0]-a[0])*(b[1]-a[1]); if(Math.abs(det)<1e-9)return 0;
+  const gx=((b[2]-a[2])*(c2[1]-a[1])-(c2[2]-a[2])*(b[1]-a[1]))/det, gy=((b[0]-a[0])*(c2[2]-a[2])-(c2[0]-a[0])*(b[2]-a[2]))/det, K=15;
+  const val=(gx*.8+gy*.45+K*.9)/(Math.hypot(gx,gy,K)*1.3), diff=val-.69;
+  return diff;
+}
+function tonung(sg,P,diff){ // Schattierung in eine eigene, deckende Ebene (kein Nahtraster durch halbtransparente Kanten)
+  const q=klemm(Math.round(diff/.04)*.04,-.45,.3), cx=(P[0][0]+P[1][0]+P[2][0])/3, cy=(P[0][1]+P[1][1]+P[2][1])/3;
+  sg.fillStyle="rgb("+Math.round(128+q*300)+",0,0)"; sg.beginPath();
+  for(let k=0;k<3;k++){ const dx=P[k][0]-cx,dy=P[k][1]-cy,l=Math.hypot(dx,dy)||1,x=P[k][0]+dx/l*.9,y=P[k][1]+dy/l*.9; k?sg.lineTo(x,y):sg.moveTo(x,y); }
+  sg.closePath(); sg.fill();
+}
+function schattenAnwenden(g,sh){ // Schattenebene auf die Farbebene rechnen
+  const A=g.getImageData(0,0,D_AW,D_AH), S=sh.getContext("2d").getImageData(0,0,D_AW,D_AH), a=A.data, b=S.data;
+  for(let o=0;o<a.length;o+=4){ if(b[o+3]<200||a[o+3]===0)continue; const q=(b[o]-128)/300;
+    if(q<-.04){ const k=Math.min(.6,-q*1.35); a[o]=a[o]*(1-k)+8*k; a[o+1]=a[o+1]*(1-k); a[o+2]=a[o+2]*(1-k)+2*k; }
+    else if(q>.04){ const k=Math.min(.3,q*.8); a[o]=a[o]*(1-k)+255*k; a[o+1]=a[o+1]*(1-k)+196*k; a[o+2]=a[o+2]*(1-k)+140*k; } }
+  g.putImageData(A,0,0);
+}
+const scrD=(x,y,z)=>[(x-y)*HALB+D_AX0,(x+y)*12-z+D_AY0];
+
+function baueWeltD(){
+  const GT=baueBodenD(), TX=baueStrasseTex();
+  const atl=cvNeu(D_AW,D_AH), g=atl.getContext("2d"); g.imageSmoothingEnabled=true; const SH=cvNeu(D_AW,D_AH), sg=SH.getContext("2d");
+  const patG=g.createPattern(GT,"repeat");
+  const kl=bi("w_klippe"), patW=kl?g.createPattern(kl,"repeat"):"#2a1c1a";
+  // --- Boden: Dreiecksnetz, hinten nach vorn ---
+  const mw=NX*MZ, mh=NY*MZ, vz=(i,j)=>hD(i/MZ,j/MZ);
+  const tri=(A,B,C)=>{ // A,B,C: [x,y,z]
+    const P=[A,B,C].map(v=>scrD(v[0],v[1],v[2])), dz=Math.max(Math.abs(A[2]-B[2]),Math.abs(B[2]-C[2]),Math.abs(A[2]-C[2]));
+    const diff=schattenAlpha([A,B,C]);
+    if(dz>17){ // echte Felswand (Schlucht): Wandmuster in Bildschirm-Koordinaten
+      const T=[A,B,C].map(v=>[(v[0]+v[1])*HALB+7,-v[2]+40]);
+      if(dreieck(g,patW,P,T,.8)){ tonung(sg,P,diff*.6-.22); return; } }
+    const T=[A,B,C].map(v=>[v[0]*PPT,v[1]*PPT]); dreieck(g,patG,P,T,.7); tonung(sg,P,diff);
+  };
+  for(let d=0;d<=mw+mh-2;d++)for(let i=Math.max(0,d-mh+1);i<=Math.min(d,mw-1);i++){ const j=d-i;
+    const x0=i/MZ,x1=(i+1)/MZ,y0=j/MZ,y1=(j+1)/MZ, z00=vz(i,j),z10=vz(i+1,j),z11=vz(i+1,j+1),z01=vz(i,j+1);
+    tri([x0,y0,z00],[x1,y0,z10],[x1,y1,z11]); tri([x0,y0,z00],[x1,y1,z11],[x0,y1,z01]); }
+  // Weltrand vorne (x = NX und y = NY): Felswand nach unten, damit die Insel nicht im Nichts endet
+  for(let j=0;j<mh;j++){ const y0=j/MZ,y1=(j+1)/MZ,za=vz(mw,j),zb=vz(mw,j+1); tri([NX,y0,za],[NX,y1,zb],[NX,y1,zb-160]); tri([NX,y0,za],[NX,y1,zb-160],[NX,y0,za-160]); }
+  for(let i=0;i<mw;i++){ const x0=i/MZ,x1=(i+1)/MZ,za=vz(i,mh),zb=vz(i+1,mh); tri([x0,NY,za],[x1,NY,zb],[x1,NY,zb-160]); tri([x0,NY,za],[x1,NY,zb-160],[x0,NY,za-160]); }
+  schattenAnwenden(g,SH);
+  // --- Straße als Band entlang der Kurve ---
+  const SHR=cvNeu(D_AW,D_AH), shr=SHR.getContext("2d"), RL=cvNeu(D_AW,D_AH), rg=RL.getContext("2d"), ML=cvNeu(D_AW,D_AH), mg=ML.getContext("2d"); rg.imageSmoothingEnabled=false; mg.imageSmoothingEnabled=false;
+  const patR=rg.createPattern(TX.ring,"repeat"), patB=rg.createPattern(TX.br,"repeat"), patM=mg.createPattern(TX.ramp,"repeat");
+  const SB0=BRUECKE_S-4.8, SB1=BRUECKE_S+4.8, ZH=TX.ZH, quads=[];
+  for(let s=0;s<LEN-.01;s+=.5){ const s1=Math.min(LEN,s+.5); quads.push({s,s1,k:(s+s1)/2}); }
+  const rv=(s,sg)=>{ const r=routeAt(s),hw=hwD(s),z=psAt(s); return [r.x-r.ty*sg*hw,r.y+r.tx*sg*hw,z]; };
+  const brueckenSeite=[];
+  for(const q of quads){
+    const br=q.k>=SB0&&q.k<=SB1, a0=rv(q.s,-1),a1=rv(q.s,1),b0=rv(q.s1,-1),b1=rv(q.s1,1);
+    const u0=br?(q.s-SB0)*PPT:q.s*PPT, u1=br?(q.s1-SB0)*PPT:q.s1*PPT;
+    const pat=br?patB:patR, T0=[u0,0],T1=[u0,ZH],T2=[u1,0],T3=[u1,ZH];
+    // Seitenwand der Brücke (vordere Kante), zuerst
+    const P=[scrD(...a0),scrD(...a1),scrD(...b0),scrD(...b1)];
+    const dA=schattenAlpha([a0,a1,b0]), dB=schattenAlpha([a1,b1,b0]);
+    if(br){ brueckenSeite.push({a0,a1,b0,b1}); }
+    dreieck(rg,pat,[P[0],P[1],P[2]],[T0,T1,T2],.8); tonung(shr,[P[0],P[1],P[2]],dA);
+    dreieck(rg,pat,[P[1],P[3],P[2]],[T1,T3,T2],.8); tonung(shr,[P[1],P[3],P[2]],dB);
+    dreieck(mg,patM,[P[0],P[1],P[2]],[[0,0],[0,ZH],[2,0]],.8); dreieck(mg,patM,[P[1],P[3],P[2]],[[0,ZH],[2,ZH],[2,0]],.8);
+  }
+  schattenAnwenden(rg,SHR);
+  // Rand mit Rauschen ausfressen: abgefahrene Kanten, Absplitterungen am Randstein
+  const RD=rg.getImageData(0,0,D_AW,D_AH), MD=mg.getImageData(0,0,D_AW,D_AH), rp=RD.data, mp=MD.data;
+  for(let y=0;y<D_AH;y++)for(let x=0;x<D_AW;x++){ const o=(y*D_AW+x)*4; if(rp[o+3]===0)continue;
+    const e=mp[o]/255, nh=vnoise(x,y,3,61)*.5+vnoise(x,y,8,62)*.5, nl=vnoise(x,y,38,63);
+    const thr=1.04-.09*nh-.17*sm01(.55,.78,nl);
+    if(e>thr){ rp[o+3]=0; } else if(e>thr-.05){ rp[o]*=.62;rp[o+1]*=.58;rp[o+2]*=.55; } }
+  rg.putImageData(RD,0,0);
+  // Brückenseiten (nur vordere Kante sichtbar) unter das Deck zeichnen
+  g.setTransform(1,0,0,1,0,0);
+  for(const q of brueckenSeite){ const n0=q.a1[0]+q.a1[1]>q.a0[0]+q.a0[1]?q.a1:q.a0, n1=q.a1[0]+q.a1[1]>q.a0[0]+q.a0[1]?q.b1:q.b0, H_=14;
+    const p0=scrD(...n0),p1=scrD(...n1); g.fillStyle="#2b2321"; g.beginPath(); g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.lineTo(p1[0],p1[1]+H_);g.lineTo(p0[0],p0[1]+H_);g.closePath();g.fill();
+    g.fillStyle="rgba(0,0,0,.35)"; g.fill(); g.strokeStyle="rgba(20,10,8,.8)";g.lineWidth=1;g.stroke(); }
+  g.drawImage(RL,0,0);
+  // Brüstung der Brücke: niedrige Mauer an beiden Kanten, Oberkante hell
+  for(const q of brueckenSeite){ for(const sgn of [0,1]){ const e0=sgn?q.a1:q.a0, e1=sgn?q.b1:q.b0, p0=scrD(...e0), p1=scrD(...e1), Hh_=9;
+      g.fillStyle=patW; g.setTransform(1,0,0,1,0,0); g.save(); g.beginPath(); g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]+.5);g.lineTo(p1[0],p1[1]-Hh_);g.lineTo(p0[0],p0[1]-Hh_);g.closePath(); g.clip(); g.fillStyle="#3a302c"; g.fillRect(0,0,D_AW,D_AH); g.restore();
+      g.strokeStyle="#8a7767"; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_);g.lineTo(p1[0],p1[1]-Hh_);g.stroke();
+      g.strokeStyle="rgba(10,4,4,.9)"; g.lineWidth=1; g.beginPath(); g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke(); } }
+  // Geröll am Rand und Bruchstücke
+  const R=mulberry(404), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
+  for(let i=0;i<2400;i++){ const s=R()*LEN, sg=R()<.5?-1:1, off=hwD(s)+.12+Math.pow(R(),2.2)*2.4, p=posAt(s,sg*off);
+    if(p.x<1||p.y<1||p.x>NX-1||p.y>NY-1)continue; if(gS(DG.gk,p.x,p.y)>.05||gS(DG.lk,p.x,p.y)>.05)continue;
+    const sc=scrD(p.x,p.y,hD(p.x,p.y)), sz=R()<.2?3:R()<.5?2:1, x=Math.round(sc[0]),y=Math.round(sc[1]);
+    g.fillStyle="rgba(0,0,0,.45)"; g.fillRect(x-sz,y+1,sz*2+1,1);
+    g.fillStyle=farben[Math.floor(R()*4)]; g.fillRect(x-sz,y-sz+1,sz*2,sz); g.fillStyle="#7a6a5e"; g.fillRect(x-sz,y-sz+1,Math.max(1,sz-1),1); }
+  // Glühschichten (Lava fließt: zwei Rausch-Phasen, werden überblendet)
+  const AD=g.getImageData(0,0,D_AW,D_AH), ap=AD.data, GA=cvNeu(D_AW,D_AH), GB=cvNeu(D_AW,D_AH), ga=GA.getContext("2d"), gb=GB.getContext("2d");
+  const da=ga.createImageData(D_AW,D_AH), db=gb.createImageData(D_AW,D_AH);
+  for(let y=0;y<D_AH;y++)for(let x=0;x<D_AW;x++){ const o=(y*D_AW+x)*4, r=ap[o],gr=ap[o+1],b=ap[o+2];
+    if(ap[o+3]<200||r<175||r-b<110||gr<38||gr>205||b>110)continue;
+    const na=vnoise(x,y,46,71),nb=vnoise(x,y,46,72);
+    if(na>.42){ da.data[o]=r;da.data[o+1]=gr;da.data[o+2]=b;da.data[o+3]=255; }
+    if(nb>.42){ db.data[o]=r;db.data[o+1]=gr;db.data[o+2]=b;db.data[o+3]=255; } }
+  ga.putImageData(da,0,0); gb.putImageData(db,0,0);
+  // Karte (flach)
+  const FL=cvNeu(NX*PPT,NY*PPT), fg=FL.getContext("2d"); fg.drawImage(GT,0,0); fg.strokeStyle="#b3a595"; fg.lineWidth=PPT*5.4; fg.lineJoin="round"; fg.beginPath();
+  for(let s=0;s<=LEN;s+=1){ const p=routeAt(s); s?fg.lineTo(p.x*PPT,p.y*PPT):fg.moveTo(p.x*PPT,p.y*PPT); } fg.stroke();
+  return {atl:kopieGpu(atl),GA:kopieGpu(GA),GB:kopieGpu(GB),flat:FL,GT,TX};
+}
+function atlasZeichnen(img){
+  const z=CAM.z, sx0=Math.max(0,Math.floor(-CAM.ox/z+D_AX0)), sy0=Math.max(0,Math.floor(-CAM.oy/z+D_AY0)), sx1=Math.min(D_AW,Math.ceil((W-CAM.ox)/z+D_AX0)), sy1=Math.min(D_AH,Math.ceil((Hh-CAM.oy)/z+D_AY0));
+  if(sx1<=sx0||sy1<=sy0)return;
+  c.drawImage(img,sx0,sy0,sx1-sx0,sy1-sy0,(sx0-D_AX0)*z+CAM.ox,(sy0-D_AY0)*z+CAM.oy,(sx1-sx0)*z,(sy1-sy0)*z);
+}
+function zeichneWeltD(t,fokusI){
+  const V=bereiteVor(5); hits.length=0; c.imageSmoothingEnabled=false; ZEIT=t; himmel(4,t); setzeKamera();
+  const W_=V.welt; atlasZeichnen(W_.atl);
+  c.save(); c.globalCompositeOperation="lighter";
+  const w=.5+.5*Math.sin(t*1.05), fl=.42+.06*Math.sin(t*3.1);
+  c.globalAlpha=fl*w; atlasZeichnen(W_.GA); c.globalAlpha=fl*(1-w); atlasZeichnen(W_.GB); c.restore();
+  const ents=[];
+  for(let i=0;i<NR;i++){const p=lauf(i,t);ents.push({f:p.x+p.y,run:i});}
+  for(const o of V.props)ents.push({f:o.x+o.y,prop:o});
+  for(const o of V.tore)ents.push({f:o.x+o.y,prop:o});
+  if(VULKAN)ents.push({f:VULKAN.x+VULKAN.y,prop:VULKAN});
+  ents.sort((a,b)=>a.f-b.f);
+  for(const e of ents){ if(e.run!=null)zeichneLaeufer(e.run,t,fokusI===e.run); else zeichneRequisit(e.prop); }
+  feuerLicht(5,t,V); funken(t); nebel(); zeichneLabels();
+  const vg=c.createRadialGradient(W*.5,Hh*.5,Math.min(W,Hh)*.35,W*.5,Hh*.5,Math.max(W,Hh)*.75);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.5)");c.fillStyle=vg;c.fillRect(0,0,W,Hh);
+}
+
 // ---------- Welt zeichnen ----------
 function zeichneWelt(v,t,fokusI){
+  if(v===5)return zeichneWeltD(t,fokusI);
   const V=bereiteVor(v); hits.length=0;
   c.imageSmoothingEnabled=false;
   ZEIT=t; LAVA_ZELLEN.length=0; himmel(v,t); setzeKamera();
@@ -857,7 +1109,7 @@ let VULKAN=null;
 const Z={v:+Q.get("v")||4,T:+Q.get("t")||0,play:Q.get("pause")!=="1",rate:1,mode:"regie",folge:null,frei:null,bias:1,karte:Q.get("karte")!=="0",hud:Q.get("hud")!=="0",blend:0,regieSicht:true};
 const TEMPI=[1,2,4,.5];
 const cProfil=$("cProfil"),pg=cProfil.getContext("2d"),cKarte=$("cKarte"),kg=cKarte.getContext("2d");
-function setzeFassung(v){ if(!VULKAN&&bi("w_vulkan")){ const cx=30,cy=1; VULKAN={img:"w_vulkan",x:cx+.5,y:cy+.5,z:H[cy*NX+cx]-6,sc:1.7,tag:"wahr"}; } Z.v=v; $("fname").textContent=FNAMEN[v]; for(let i=1;i<=4;i++)$("b"+i).classList.toggle("an",i===v); kartenBild=null; bereiteWaende(); bereiteVor(v); }
+function setzeFassung(v){ if((v===5)!==MODE_D){ const u=new URLSearchParams(location.search); u.set("v",v); u.set("t",Z.T.toFixed(1)); location.search=u.toString(); return; } if(!VULKAN&&bi("w_vulkan")){ const cx=30,cy=1; VULKAN={img:"w_vulkan",x:cx+.5,y:cy+.5,z:H[cy*NX+cx]-6,sc:1.7,tag:"wahr"}; } Z.v=v; $("fname").textContent=FNAMEN[v]; for(let i=1;i<=5;i++)$("b"+i).classList.toggle("an",i===v); kartenBild=null; bereiteWaende(); bereiteVor(v); }
 function neustart(){ Z.T=0; Z.bias=1; Z.mode="regie"; Z.folge=null; Z.frei=null; Z.blend=0; Z.play=true; $("bPause").lastChild.textContent="Pause"; snapKamera(); }
 function regieSetzen(){ Z.mode="regie"; Z.folge=null; Z.frei=null; Z.blend=1.4; }
 function folgen(i){ Z.mode="folgen"; Z.folge=i; Z.frei=null; }
@@ -971,7 +1223,7 @@ function schnittBlitz(t){ const n=REGIE.schnitte.filter(s=>s.t<=t).length; if(n!
 
 // ---------- Eingaben ----------
 function ereignisse(){
-  [1,2,3,4].forEach(i=>$("b"+i).onclick=()=>setzeFassung(i));
+  [1,2,3,4,5].forEach(i=>$("b"+i).onclick=()=>setzeFassung(i));
   $("bPause").onclick=()=>{Z.play=!Z.play;$("bPause").lastChild.textContent=Z.play?"Pause":"Weiter";};
   $("bTempo").onclick=()=>{Z.rate=TEMPI[(TEMPI.indexOf(Z.rate)+1)%TEMPI.length];$("bTempo").textContent="Tempo "+(Z.rate+"").replace(".",",")+"×";};
   $("bZm").onclick=()=>zoomBias(.8);$("bZp").onclick=()=>zoomBias(1.25);
@@ -979,7 +1231,7 @@ function ereignisse(){
   $("bKarte").onclick=()=>{Z.karte=!Z.karte;$("karte").style.display=Z.karte?"":"none";};
   $("bNeu").onclick=neustart;
   addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT")return; const k=e.key;
-    if(k==="1"||k==="2"||k==="3"||k==="4")setzeFassung(+k); else if(k==="r"||k==="R")neustart(); else if(k==="m"||k==="M")$("bKarte").onclick(); else if(k==="Escape")regieSetzen();
+    if(k==="1"||k==="2"||k==="3"||k==="4"||k==="5")setzeFassung(+k); else if(k==="r"||k==="R")neustart(); else if(k==="m"||k==="M")$("bKarte").onclick(); else if(k==="Escape")regieSetzen();
     else if(k===" "){e.preventDefault();$("bPause").onclick();} else if(k==="+"||k==="=")zoomBias(1.25); else if(k==="-")zoomBias(.8); else if(k==="d"||k==="D")Z.mess=!Z.mess; });
   $("turmZ").addEventListener("click",e=>{ const z=e.target.closest(".z"); if(z)folgen(+z.dataset.i); });
   let drag=null;
@@ -1004,6 +1256,7 @@ function bild(jetzt){
 }
 let MESS={};
 function start(){
+  if(MODE_D)baueGelaendeD();
   simuliere(); regieRechnen(); MESS=messAbstand();
   ereignisse();
   setzeFassung(Z.v); $("karte").style.display=Z.karte?"":"none";
