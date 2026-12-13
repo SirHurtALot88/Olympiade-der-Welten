@@ -368,7 +368,7 @@ export function getLegacyMutatorSourceSummary(): LegacyModifierSourceSummary {
     effectStatus: "ready",
     sourceLabel:
       "Matchday-Mutatoren: 2 Traits werden einmal pro Spieltag und Disziplin-Seite für alle Teams ausgewürfelt; +6 Score pro passendem Trait je eingesetztem Spieler und +0,3 Player-PPs pro betroffenem Spieler. " +
-      "Im Battle-Modus wirkt ein Treffer in den simulierten Disziplinen stattdessen als Attributbonus im Spiel selbst.",
+      "Im Battle-Modus gibt ein Treffer weder Score noch PP, sondern +3,5 Form (Attributbonus im Spiel selbst).",
     warnings: [],
   };
 }

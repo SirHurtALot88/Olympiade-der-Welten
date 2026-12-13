@@ -138,6 +138,7 @@ import { baueVorraumTeams } from "@/lib/foundation/battle-arena/arena-vorraum";
 import type { ArenaRegie } from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaWechsel from "@/app/foundation/battle-arena/ArenaWechsel";
 import { isBattleModeSave } from "@/lib/season/game-mode";
+import { mutatorTexte } from "@/lib/battle/mutator-texte";
 import { isMutatorAlsFormAktiv, MUTATOR_FORM_JE_TREFFER } from "@/lib/battle/battle-mutator-organisch";
 import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-prefetch";
 import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
@@ -3312,7 +3313,7 @@ export default function DisciplineStageArena({
                       </span>
                     ))}
                     <span className="arena-prematch-mutnote">
-                      ◆ Spieler mit passendem Trait bekommen Bonus-Score und Bonus-PP gutgeschrieben
+                      {mutatorTexte(isBattleModeSave(gameState)).hinweis}
                     </span>
                   </div>
                 ) : null}
