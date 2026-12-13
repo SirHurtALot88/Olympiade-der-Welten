@@ -1,5 +1,7 @@
 # KI-Schwierigkeitsgrade (Konzept, Fable, 13.12.)
 
+**Stand 13.12.: von Chris freigegeben (alle fünf Entscheidungen „ja erstmal“, Abschnitt 9). Noch nicht gebaut.**
+
 Grundlage: `docs/design/spiel-bibel.md` („Manager, Eingriffe, KI“, „Teams, Welt, Rivalität“, „Dreck-System“), Steckbrief `docs/bereiche/ki-gm.md`, Chris 12.12.: Schwierigkeitsgrade „cool“, höhere Stufe trifft **bessere Entscheidungen**, bekommt **nie bessere Zahlen**, schummelt nie.
 
 **Reines Konzept.** Kein Code, keine Messläufe. Alle Zahlen sind Startwerte fürs End-Balancing. Die Namen des Stempels, der Sonde und des Profils sind **Vorschläge für Neues**; alle anderen genannten Dateien und Funktionen habe ich im Repo nachgesehen. Was ich gelesen habe und was nicht, steht am Ende.
@@ -171,7 +173,9 @@ Hinweis: `scripts/miss-ki-schonung-lauf.ts` stellt auf einer Kopie alle Teams au
 - **Schwacher Hebel.** Es kann sein, dass einzelne Bereiche (Kisten, Budget-Gespräch) kaum Tabellenplätze bewegen. Das ist in Ordnung, solange die Kennzahl des Bereichs sich bewegt und die Summe den Korridor trifft.
 - **Zwei Wahrheiten.** Die alten Prozess-Schalter und der neue Stempel dürfen nicht dasselbe steuern. Regel: Der Stempel reicht Werte hinein, die Schalter bleiben reine Rückwege.
 
-## 9. Entscheidungsfragen an Chris
+## 9. Entscheidungen von Chris (13.12., „Ki alle ja erstmal“)
+
+**Alle fünf Fragen sind mit „ja“ beantwortet, jeweils wie empfohlen, „erstmal“ also als Startstand.** Gebaut wird noch nichts; der Bau kommt später nach den Paketen aus Abschnitt 6. Unten stehen die Fragen samt Empfehlung, die Chris bestätigt hat.
 
 1. **Vier Stufen mit diesen Namen, Blutzoll (= heute) als Standard?** Empfehlung: ja. Folge: Der Einbau ändert am laufenden Spielstand nichts, und es gibt eine leichte und zwei schwere Stufen.
 2. **Stufe je Spielstand, Wechsel nur zum Saisonwechsel mit Zustimmung aller Menschen?** Empfehlung: ja. Folge: Alle drei haben dieselben Gegner; „kluge und dumme GMs“ je Team bleibt eine spätere Zugabe.
