@@ -560,6 +560,13 @@ Chris, 13.12., wörtlich: „die anzeigen beim training sind auch immernoch fals
 
 **Regel (Stempel `seasonState.saisonZuwachsDeckel`, Rückweg `OLY_SAISON_ZUWACHS_DECKEL=alt`, Modul `lib/resolve/saison-zuwachs-deckel.ts`, Rechnung `lib/training/saison-zuwachs-deckel.ts`):** Das Netto einer Saison (Training + Leistung − Abbau seit dem ersten gebuchten Spieltag, `startAttribute` des Spielers) ist als Summe der zwölf Attribute UND je Attribut höchstens `SAISON_ZUWACHS_MAX` = 30. Der Rest der Saison (30 minus bisheriges Netto) kappt `berechneSpieltagsZuwachs` am Training des Tages und `fuehreTagZusammen` am ganzen Tag (erst je Attribut, dann Summe; Zuwächse werden gleichmäßig gekürzt, Abbau und negative Leistung bleiben). Buchung, Prognose (`saison-entwicklung-prognose.ts`), Heatmap/SP-Zahl (`training-heatmap.ts`) und Eignung „bis Saisonende“ rechnen mit demselben Rest (gezeigt = gebucht). Gebuchte Spieltage bleiben; der Deckel bremst nur die kommenden. Laufender Spielstand: ab dem nächsten gebuchten Spieltag.
 
-**Wirkung:** Nur Ausreißer. Am Live-Abbild (14 Spieler des aktiven Teams) ändert sich allein Vision (Saison-Netto +49 → +29,0); alle anderen rechnen bit-gleich. Die Verteilung 10/20/40/20/10 und das Liga-Mittel bleiben, weil p99 der Saison-Nettos bei rund 20 liegt (Tabellen 9 und 10). Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
+**Wirkung, gemessen:** Zwei Läufe auf Kopien des Live-Abbilds (CF1, Spieltag 7 bis 20 mit `scripts/pruefe-saisonwechsel-stempel.ts alle-ki` und `spieltage rest`, 439 Spieler mit gebuchtem Verlauf, Netto je Spieler = Summe von z + p − a über die Saison):
+
+| Lauf | p10 | Median | p90 | p99 | Maximum | über 30 | auf genau 30 | größtes Einzelattribut |
+|---|---|---|---|---|---|---|---|---|
+| ohne Deckel (`OLY_SAISON_ZUWACHS_DECKEL=alt`) | −17 | +0,1 | +29,2 | +63,7 | +85,8 | 44 (10 %) | – | +38,4 |
+| mit Deckel (Standard) | −17 | +0,3 | +26,7 | +30,0 | +30,0 | 0 | 7 (1,6 %) | +28,0 |
+
+Der Deckel trifft also rund jeden zehnten Spieler (die obersten Zuwächse); Mitte und untere Hälfte sind unverändert. +30 Netto entspricht etwa +4 Gesamtwert (Steigung 0,14 je Netto-Punkt, Abschnitt 9.1), das obere Band „deutlich besser (≥ +3)“ bleibt also besetzt. Am Live-Abbild (14 Spieler des aktiven Teams) ändert sich vor der Buchung allein Vision (Saison-Netto +49 → +29,0). Die Wertung der Spiele (PP, Arena, rho) ist nicht berührt.
 
 **Anzeige:** Spalte „Netto Saison“ der Kaderliste = bisher gebucht + Prognose bis Saisonende (Tooltip nennt beide Teile). Der Kopfwert „Kader netto … bis Saisonende“ bleibt der Rest und ist so beschriftet.

@@ -8,7 +8,7 @@
  * EINE Rechnung fuer Buchung, Prognose, Heatmap und Transparenz: `saisonRestFuer` liefert den Rest, der der Saison noch bleibt
  * (Deckel minus bisheriges Netto, Start = `seasonTrainingAccumulator.startAttribute`, in Projektionen der Stand zu Beginn der Projektion).
  * `berechneSpieltagsZuwachs` kappt damit das Training des Tages, `fuehreTagZusammen` den Tag aus Training, Leistung und Abbau.
- * Nur wo der Deckel greift, aendert sich ueberhaupt etwas; wer unter 30 bleibt, rechnet bit-gleich wie zuvor.
+ * Nur wo der Deckel greift, aendert sich ueberhaupt etwas; wer unter 30 bleibt, rechnet bit-gleich wie zuvor (Messung: docs/design/entwicklung-balance-22-11.md, Abschnitt 11).
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";

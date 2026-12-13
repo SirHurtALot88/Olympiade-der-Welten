@@ -5,7 +5,7 @@
  * Anlass: Vision (Hart, Potenzial x2,02) stand mit „Netto Saison +33,0“ in der Kaderliste, und die Buchung lag mit +13,7 nach sechs
  * Spieltagen (ein Attribut +11,2) auf demselben Kurs; die Prognose war also richtig gerechnet, die Entwicklung selbst zu gross.
  * Die Regel: Netto seit Saisonbeginn (Training + Leistung - Abbau, Summe der zwoelf Attribute) und je Attribut hoechstens
- * `SAISON_ZUWACHS_MAX` (30, `lib/training/saison-zuwachs-deckel.ts`). Ein Deckel, der nur die Ausreisser trifft (p99 liegt um 20);
+ * `SAISON_ZUWACHS_MAX` (30, `lib/training/saison-zuwachs-deckel.ts`). Ein Deckel, der nur die obersten Zuwaechse trifft (rund 10 % der Spieler lagen ueber 30, Median und untere Haelfte bleiben);
  * gebuchte Spieltage bleiben, der Deckel bremst nur die kommenden. Die Wertung (PP, Arena) bleibt unberuehrt.
  * Doku: `docs/design/entwicklung-balance-22-11.md`, Abschnitt 11.
  *
