@@ -72,6 +72,7 @@
     // Gewichtheben behoben hat. Reiner Praesentationszustand, kein Einfluss auf rr() oder
     // Rangtreue.
     takeshiPublikumAn=false;
+    zfAmbienteAn=false; // GRUNDSTOCK: Hoellenschlund-Ambiente startet im naechsten Spiel neu
     // DASSELBE N1-MUSTER FUER HOCKEY (E2, Assets 80->100, 10.09.): ohne diese Zeile haelt
     // eisflaeche() die Flagge fuer "schon gestartet" und der Publikums-Loop kaeme ab dem
     // zweiten Hockey-Spiel nie wieder -- derselbe Fehler, den PR #879 fuer Gewichtheben

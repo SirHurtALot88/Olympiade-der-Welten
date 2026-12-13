@@ -536,6 +536,8 @@
     // Rampe meist ausserhalb des Ausschnitts, die Anzeige sitzt deshalb fest oben links (zeichneZfKopf).
   }
   function bodenZeitfahren(){
+    // GRUNDSTOCK: Lava-Ambiente nur in der Iso-Welt "Hoellenschlund" (reine Anzeige, s. zfAmbienteTon).
+    zfAmbienteTon(zfIso()&&zfIsoWeltId()==="hoellenschlund");
     // SEITENANSICHT (Task #155, s. Kopfkommentar zfSeite): ersetzt den GANZEN Hintergrund.
     if(zfSeite()&&BA().gelaende&&BA().gelaende.length){ if(zfIso()){ zfIsoBoden(); return; } zfSeitenBild(BA().gelaende); return; }
     // KULISSE (Kulissen-Integration Batch 8, 08.11., s. scripts/baue-kulisse-zeitfahren.py): kommt

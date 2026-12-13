@@ -1,0 +1,203 @@
+{
+  "_hinweis": "Sound-Grundstock der Arena, beschafft am 13.12.2026. Alle Dateien sind CC0 (je Freesound-Seite geprueft: creativecommons.org/publicdomain/zero/1.0). Beschafft ueber die oeffentlichen Freesound-Seiten und deren HQ-Vorschau (die API ist aus der Cloud nicht erreichbar); die Originale liegen nicht im Repo. Keine Namensnennung noetig, wir nennen sie trotzdem. Neue Dateien hier nur mit Eintrag in dieser Liste; Wächter: tests/sound-grundstock-quellen.test.ts. Lautstaerken sind nach Zahlen angeglichen, noch nicht nach Gehoer abgenommen.",
+  "pfiff_kurz.mp3": {
+    "titel": "Referee whistle sound.wav",
+    "urheber": "Rosa-Orenes256 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/Rosa-Orenes256/sounds/538422/",
+    "verwendung": "Schiedsrichterpfiff kurz (Football pfiff)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "pfiff_lang.mp3": {
+    "titel": "Referee whistle blow, gymnasium.wav",
+    "urheber": "SpliceSound (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/SpliceSound/sounds/218318/",
+    "verwendung": "Schiedsrichterpfiff lang (Football pfiff, im Wechsel)",
+    "bearbeitung": "erste 1,4 s mit Ausblendung, Mono-MP3"
+  },
+  "schritt_erde_1.mp3": {
+    "titel": "Footsteps_6_Dirt_shoe.wav",
+    "urheber": "monte32 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/monte32/sounds/353799/",
+    "verwendung": "Schritt auf Erde, Variante 1 (bereit, noch nicht verdrahtet)",
+    "bearbeitung": "Ausschnitt einzelner Schritt aus dem Lauf, Mono-MP3, Lautheit angeglichen"
+  },
+  "schritt_erde_2.mp3": {
+    "titel": "Footsteps_6_Dirt_shoe.wav",
+    "urheber": "monte32 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/monte32/sounds/353799/",
+    "verwendung": "Schritt auf Erde, Variante 2 (bereit)",
+    "bearbeitung": "Ausschnitt einzelner Schritt aus dem Lauf, Mono-MP3, Lautheit angeglichen"
+  },
+  "schritt_erde_3.mp3": {
+    "titel": "Footsteps_6_Dirt_shoe.wav",
+    "urheber": "monte32 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/monte32/sounds/353799/",
+    "verwendung": "Schritt auf Erde, Variante 3 (bereit)",
+    "bearbeitung": "Ausschnitt einzelner Schritt aus dem Lauf, Mono-MP3, Lautheit angeglichen"
+  },
+  "schritt_erde_4.mp3": {
+    "titel": "Footsteps_6_Dirt_shoe.wav",
+    "urheber": "monte32 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/monte32/sounds/353799/",
+    "verwendung": "Schritt auf Erde, Variante 4 (bereit)",
+    "bearbeitung": "Ausschnitt einzelner Schritt aus dem Lauf, Mono-MP3, Lautheit angeglichen"
+  },
+  "schritt_stein.mp3": {
+    "titel": "FX_005_footstep_stone_l.wav",
+    "urheber": "d00121058 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/d00121058/sounds/390764/",
+    "verwendung": "Schritt auf Stein (bereit)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "kontakt_koerper.mp3": {
+    "titel": "body_hit.wav",
+    "urheber": "insanity54 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/insanity54/sounds/276600/",
+    "verwendung": "Treffer/Tackle Koerper (TDM, Mini-DM, Battlefield treffer; Football tackle)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "kontakt_schlag.mp3": {
+    "titel": "Punch",
+    "urheber": "danlucaz (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/danlucaz/sounds/517744/",
+    "verwendung": "Treffer Schlag (TDM, Mini-DM, Battlefield treffer)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "kontakt_block.mp3": {
+    "titel": "Blocking Arm With Hand",
+    "urheber": "mmasonghi (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/mmasonghi/sounds/321810/",
+    "verwendung": "Treffer geblockt (TDM, Mini-DM, Battlefield treffer)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "kontakt_wucht.mp3": {
+    "titel": "Heavy Slam Impact",
+    "urheber": "Qvantor (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/Qvantor/sounds/879268/",
+    "verwendung": "Ausschaltung / harter Tackle (TDM, Mini-DM, Battlefield ausschaltung; Football tackle)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "jubel_kurz.mp3": {
+    "titel": "BerlinGameScene.com Crowd Cheer 2",
+    "urheber": "BerlinGameScene (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/BerlinGameScene/sounds/267248/",
+    "verwendung": "Jubel kurz (Football touchdown, Gewichtheben ausbruch)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "jubel_lang.mp3": {
+    "titel": "Crowd cheer 2.wav",
+    "urheber": "deleted_user_2104797 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/deleted_user_2104797/sounds/346689/",
+    "verwendung": "Jubel lang (bereit, z. B. Sieg/Rekord)",
+    "bearbeitung": "Ausschnitt erste 10 s mit Ein-/Ausblendung, Mono-MP3, Lautheit angeglichen"
+  },
+  "applaus.mp3": {
+    "titel": "Voice_Crowd_Small_Expression_Applause_Stereo",
+    "urheber": "Nox_Sound (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/Nox_Sound/sounds/752710/",
+    "verwendung": "Applaus (Showcase applaus)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "buh.mp3": {
+    "titel": "Voice_Crowd_Small_Expression_Boo_Stereo",
+    "urheber": "Nox_Sound (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/Nox_Sound/sounds/752707/",
+    "verwendung": "Buhrufe (bereit, z. B. Gast-Pfiff)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "raunen.mp3": {
+    "titel": "CRWDReac_Crowd Gasping In Surprise, Voiced 02_ShaneVincent_GSC24_XY-AKG214-96k.wav",
+    "urheber": "ShangusBurger (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/ShangusBurger/sounds/763876/",
+    "verwendung": "Raunen / Luftholen der Menge (Gewichtheben raunen)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "ui_klick.mp3": {
+    "titel": "SFX UI Button Click",
+    "urheber": "suntemple (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/suntemple/sounds/253168/",
+    "verwendung": "Arena-Knopf Klick (Variante 1)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "ui_klick2.mp3": {
+    "titel": "UI Button Click",
+    "urheber": "benzix2 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/benzix2/sounds/467951/",
+    "verwendung": "Arena-Knopf Klick (Variante 2)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "ui_hover.mp3": {
+    "titel": "Hover 1",
+    "urheber": "plasterbrain (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/plasterbrain/sounds/237422/",
+    "verwendung": "UI Hover (bereit)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "ui_bestaetigt.mp3": {
+    "titel": "[UI Sound] Approval - High Pitched Bell Synth",
+    "urheber": "GabFitzgerald (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/GabFitzgerald/sounds/625174/",
+    "verwendung": "UI bestaetigt (bereit)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "horn.mp3": {
+    "titel": "Airhorn",
+    "urheber": "jacksonacademyashmore (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/jacksonacademyashmore/sounds/414208/",
+    "verwendung": "Signalhorn (bereit)",
+    "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
+  },
+  "hoellenschlund_lava.mp3": {
+    "titel": "Lava Loop 4",
+    "urheber": "Fission9 (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/Fission9/sounds/474852/",
+    "verwendung": "Hoellenschlund-Ambiente: Lava-Brodeln, Dauerschleife (Zeitfahren-Welt hoellenschlund)",
+    "bearbeitung": "Ausschnitt als Schleife, Naht per Ueberblendung (2 s), Mono-MP3, leise normalisiert"
+  },
+  "hoellenschlund_hoehle.mp3": {
+    "titel": "cave 01",
+    "urheber": "rucisko (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/rucisko/sounds/343742/",
+    "verwendung": "Hoellenschlund-Ambiente: Hoehle (bereit als zweite Schicht)",
+    "bearbeitung": "Ausschnitt als Schleife, Naht per Ueberblendung (2 s), Mono-MP3, leise normalisiert"
+  },
+  "hoellenschlund_wind.mp3": {
+    "titel": "wind_howl2_mono.wav",
+    "urheber": "swiftoid (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/swiftoid/sounds/117610/",
+    "verwendung": "Hoellenschlund-Ambiente: Wind (bereit als zweite Schicht)",
+    "bearbeitung": "Ausschnitt als Schleife, Naht per Ueberblendung (2 s), Mono-MP3, leise normalisiert"
+  },
+  "publikum_stadion.mp3": {
+    "titel": "Crowd Ambience",
+    "urheber": "FlatHill (Freesound)",
+    "lizenz": "CC0",
+    "url": "https://freesound.org/people/FlatHill/sounds/324757/",
+    "verwendung": "Publikums-Ambiente Dauerschleife (TDM, Battlefield, Football)",
+    "bearbeitung": "Ausschnitt als Schleife, Naht per Ueberblendung (2 s), Mono-MP3, leise normalisiert"
+  }
+}
