@@ -136,8 +136,9 @@ WARTE_MAX_SEKUNDEN=1200
 LOKAL_BAUEN="${OLY_DEPLOY_LOKAL_BAUEN:-$(grep -E '^OLY_DEPLOY_LOKAL_BAUEN=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" || true)}"
 
 # Rueckgabe: 0 = fertig, 2 = Image noch nicht in GHCR (spaeter erneut versuchen), 1 = Fehler.
+# Erstes Argument: der Commit, dessen Image gezogen wird (Standard: der neueste main-Stand).
 oly_app_aus_ghcr() {
-  local tag="sha-${REMOTE}"
+  local tag="sha-${1:-$REMOTE}"
   # Hoechstens ~4 Minuten je Cron-Lauf (der Cron laeuft alle 5 Minuten, Laeufe sollen nicht ueberlappen).
   if ! OLY_IMAGE_TAG="$tag" timeout 240 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" pull oly-app; then
     return 2
@@ -150,6 +151,26 @@ oly_app_aus_ghcr() {
   docker images --format '{{.Repository}}:{{.Tag}}' "$IMAGE_REPO" | grep ':sha-' | grep -v ":${tag}\$" \
     | xargs -r docker rmi >/dev/null 2>&1 || true
   return 0
+}
+
+# RUECKGRIFF AUF DEN NEUESTEN FERTIGEN ZWISCHENSTAND (13.12., PM-Fund): Bis hierher wartete der Server nur auf
+# das Image des allerneuesten main-Commits. oly-image.yml baut einen Lauf zu Ende und ersetzt wartende Laeufe
+# durch den neuesten Push; ein Build dauert rund 12 Minuten. Kommen Merges schneller als das, ist das Image fuer
+# den gerade neuesten Commit nie fertig, wenn der Cron schaut -- am 12./13.12. stand der Server so ueber vier
+# Stunden auf altem Code, obwohl dazwischen mehrere Images fertig in GHCR lagen. Jetzt: fehlt das neueste Image,
+# wird das neueste FERTIGE Image eines Commits zwischen dem gebauten Stand und main gezogen (nur vorwaerts,
+# nie zurueck), und der Server wartet danach weiter auf den neuesten Stand.
+neuester_fertiger_zwischenstand() {
+  git cat-file -e "${GEBAUT}^{commit}" 2>/dev/null || return 1
+  local sha
+  for sha in $(git rev-list --first-parent --max-count=12 "${GEBAUT}..${REMOTE}" 2>/dev/null); do
+    [ "$sha" = "$REMOTE" ] && continue
+    if timeout 20 docker manifest inspect "${IMAGE_REPO}:sha-${sha}" >/dev/null 2>&1; then
+      echo "$sha"
+      return 0
+    fi
+  done
+  return 1
 }
 
 OLY_ERGEBNIS=1
@@ -167,6 +188,18 @@ if [ "$OLY_BERUEHRT" = "1" ]; then
     rm -f "$FEHL_DATEI" "$WARTE_DATEI" 2>/dev/null || true
   elif [ "$OLY_ERGEBNIS" = "2" ]; then
     # Image noch nicht da (CI baut noch): kein Fehlversuch, der naechste Cron-Lauf probiert es wieder.
+    # Bis dahin den neuesten fertigen Zwischenstand ausrollen (Rueckgriff, s. neuester_fertiger_zwischenstand).
+    ZWISCHEN="$(neuester_fertiger_zwischenstand || true)"
+    if [ -n "$ZWISCHEN" ]; then
+      log "Image sha-${REMOTE:0:7} noch nicht in GHCR -- rolle den neuesten fertigen Zwischenstand sha-${ZWISCHEN:0:7} aus ..."
+      if oly_app_aus_ghcr "$ZWISCHEN"; then
+        log "oly-app: Zwischenstand ${ZWISCHEN:0:7} laeuft; ${REMOTE:0:7} folgt, sobald sein Image fertig ist."
+        echo "$ZWISCHEN" > "$STAND_DATEI" 2>/dev/null || log "WARNUNG: Stand-Datei $STAND_DATEI nicht schreibbar."
+        GEBAUT="$ZWISCHEN"
+      else
+        log "WARNUNG: Zwischenstand ${ZWISCHEN:0:7} liess sich nicht ausrollen -- es bleibt beim laufenden Stand."
+      fi
+    fi
     WARTE_SHA=""; WARTE_SEIT=0
     if [ -f "$WARTE_DATEI" ]; then read -r WARTE_SHA WARTE_SEIT < "$WARTE_DATEI" || true; fi
     if [ "${WARTE_SHA:-}" != "$REMOTE" ]; then WARTE_SEIT="$(date +%s)"; echo "$REMOTE $WARTE_SEIT" > "$WARTE_DATEI" 2>/dev/null || true; fi
