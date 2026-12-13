@@ -766,6 +766,13 @@
       "inhalt": "Staffel: Oval-Boden (bodenSpurtOval)"
     },
     {
+      "datei": "61-10-kern-regie.js",
+      "anker": "  // <hash-aus> KERN-REGIE (TDM-Benchmark P5, 13.12.)",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Kern-Regie P5 (hash-aus): reine Funktion Ereignisse + Uhr -> Einstellung (Prioritaet, Ansage 1 s vorher, Mindestdauer 2 s, 3 s zwischen harten Schnitten, drei Naehen, kleines Fenster, knappes Ende, freier Modus)"
+    },
+    {
       "datei": "62-01-bahn-art-kopf.js",
       "anker": "  // SPURT — ein Rennen, kein Kampf.",
       "davor": 1,
@@ -1044,6 +1051,13 @@
       "davor": 1,
       "disziplinen": ["battlefield"],
       "inhalt": "Battlefield-Pod: Replay (die sichtbare Arena spielt das fertige Gefecht ab)"
+    },
+    {
+      "datei": "82-04-tdm-regie.js",
+      "anker": "  // <hash-aus> TDM-REGIE (TDM-Benchmark P5, 13.12.)",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
     },
     {
       "datei": "83-01-minidm-ffa.js",

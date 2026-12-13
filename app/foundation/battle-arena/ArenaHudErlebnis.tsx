@@ -7,6 +7,7 @@ import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
+import ArenaHudRegie from "./ArenaHudRegie";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -666,6 +667,8 @@ export default function ArenaHudErlebnis({
   const kampfProfil = useMemo(() => kampfProfilGilt(disc, arenaKernAktivFuer(gameState, matchdayId)), [gameState, matchdayId, disc]);
   const kampfAn = kampfProfil && !!kampfStand;
   const kampfJeKey = useMemo(() => new Map<string, HudKampfSpieler>((kampfStand?.spieler ?? []).map((k): [string, HudKampfSpieler] => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k])), [kampfStand]);
+  // REGIE (TDM-Benchmark P5): Regie-Feld, kleines Fenster und Karte nur fuer TDM hinter dem Stempel `arenaKern` (gezeigt = gebucht, dieselbe Abfrage wie im Motor-Umschlag).
+  const regieAn = useMemo(() => disc === "tdm" && arenaKernAktivFuer(gameState, matchdayId), [gameState, matchdayId, disc]);
   /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
   const gruppe = useMemo(() => {
     const n = Math.max(1, playerCount ?? 4);
@@ -1475,6 +1478,7 @@ export default function ArenaHudErlebnis({
             </div>
           ))
         : null}
+      {regieAn && !istPod ? <ArenaHudRegie /> : null}
 
       {einb && einblender ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>

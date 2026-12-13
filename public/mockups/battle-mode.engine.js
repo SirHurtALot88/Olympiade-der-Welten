@@ -53220,6 +53220,9 @@
       kr.karte=kernKarteFuer(disc,variante);
       kernKameraSpeicher={schluessel:s,kr};
     }
+    // <hash-aus> P5 (13.12.): die Regie-Kamera (82-04) liefert die Totale selbst (weit, Stempel "alt", kein Replay) oder eine Kamera mit Zoom; reine Anzeige.
+    return kernRegieKameraFuer(kernKameraSpeicher.kr);
+    // </hash-aus>
     return kernKameraSpeicher.kr;
   }
 
@@ -59251,6 +59254,149 @@
     }
   }
 
+  // <hash-aus> KERN-REGIE (TDM-Benchmark P5, 13.12.): reine Anzeige, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte; zaehlt nicht zum Motor-Hash.
+  // ==================== KERN-REGIE: DER KAMERAMANN ALS REINE FUNKTION (Konzept iso-alle-20-konzept-12-12.md 1.8, tdm-benchmark Abschnitt 3 "Regie") ====================
+  // EINE Funktion, die nichts ueber TDM weiss: Ereignisse (mit Wichtigkeit, Etiketten, Ort, Zeit) + Uhr + bisheriger Zustand -> neuer Zustand mit der Einstellung der
+  // Kamera, der Ansage vor dem Schnitt und dem Inhalt des kleinen Fensters. Mini-DM und Battlefield nutzen sie spaeter mit ihrem eigenen Ereignisstrom; die Anbindung an
+  // TDM steht in 82-04. Alle Zeiten sind Sekunden EINER Uhr (hier: Zuschauersekunden bei Tempo 1), alle Orte Bodenmeter (gx, gy).
+  //
+  // SCHNITTREGELN (verbindlich, je Regel ein Test in tests/arena-regie.test.ts):
+  //  1. PRIORITAET: das wichtigste Ereignis im Vorlauf gewinnt (Wichtigkeit 1 bis 10); bei Gleichstand Verletzung, Entscheidung, Kontakt mit Folgen, Fuehrungswechsel,
+  //     Revanche, Rest (REGIE_ETIKETT_RANG), danach das frueheste.
+  //  2. VOR DEM EREIGNIS DA SEIN: der Schnitt liegt mindestens `vorlaufSek` (0,5 s) vor dem Ereignis. Das geht, weil die Simulation vorausgerechnet ist.
+  //  3. ANSAGE: eine Sekunde vor jedem harten Schnitt steht im Regie-Feld, wohin und warum ("in 1,0 s: Schnitt -> rechte Flanke, weil ...").
+  //  4. MINDESTDAUER: eine Einstellung steht mindestens 2 s, zwischen zwei harten Schnitten liegen mindestens 3 s. Liegt das Ziel im selben Ausschnitt
+  //     (gleiche Naehe, nah genug), faehrt die Kamera, statt zu schneiden.
+  //  5. ZWEITES EREIGNIS kommt in das kleine Fenster, nie als hektischer Gegenschnitt (das Fenster wechselt auch erst nach 2 s).
+  //  6. KNAPPES ENDE: bleibt die Totale, kein Schnitt vor der Entscheidung (`ende.knapp`, vom Aufrufer bestimmt).
+  //  7. BEGRUENDUNG: jede Einstellung nennt ihren Grund.
+  //  8. DREI NAEHEN, ganze Faktoren: weit (Totale, 1), mittel (2), nah (3); der Zoom springt, nur Fahrten sind stufenlos.
+  //  9. KEINE ZEITLUPE: die Uhr laeuft in echter Geschwindigkeit; die Regie kennt keine Dehnung.
+  // 10. FREIER MODUS: die Kamera folgt dem Klick (Figur oder Karte); die Regie rechnet weiter und meldet sich im kleinen Fenster.
+  const REGIE_REGELN=Object.freeze({
+    ansageSek:1.0, vorlaufSek:0.5, minEinstellungSek:2.0, minSchnittAbstandSek:3.0,
+    horizontSek:4.5,      // so weit schaut die Regie voraus; innerhalb dieses Fensters gewinnt das wichtigste Ereignis
+    vorgriffSek:0.3,      // Spielraum, damit auch grobe Bildschritte (hohes Tempo) die Ansage nicht verpassen
+    schwelleSchnitt:4,    // ab dieser Wichtigkeit lohnt eine andere Einstellung (darunter bleibt es bei der Totale)
+    naheAb:7,             // ab dieser Wichtigkeit Nahaufnahme, darunter (ab der Schwelle) mittel
+    ruheSek:3.0,          // so lange nichts Wichtiges laeuft, bevor die Kamera zur Totale zurueckkehrt
+    fahrtAnteil:0.8,      // Ziel innerhalb dieses Anteils der Sichtweite derselben Naehe: Fahrt statt Schnitt
+    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5
+  });
+  const REGIE_NAEHEN=Object.freeze({
+    weit:Object.freeze({id:"weit",name:"Totale",zoom:1}),
+    mittel:Object.freeze({id:"mittel",name:"Mittel",zoom:2}),
+    nah:Object.freeze({id:"nah",name:"Nahaufnahme",zoom:3})
+  });
+  // Rang bei gleicher Wichtigkeit: kleiner = vorrangig, alles Unbekannte ist 5 ("Rest").
+  const REGIE_ETIKETT_RANG=Object.freeze({verletzung:0,"seite-raus":1,"letzter-gegner":1,entscheidung:1,ko:2,foul:2,sturz:2,comeback:3,fuehrung:3,revanche:4});
+  function regieEtikettRang(et){
+    let r=5;
+    if(Array.isArray(et))for(const w of et){ const q=REGIE_ETIKETT_RANG[w]; if(q!=null&&q<r)r=q; }
+    return r;
+  }
+  // Sortierfunktion: das Vorrangige zuerst.
+  function regieVorrang(a,b){
+    return (b.wichtigkeit-a.wichtigkeit)||(regieEtikettRang(a.etiketten)-regieEtikettRang(b.etiketten))||(a.zeit-b.zeit)||(String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
+  }
+  // Welche Naehe ein Ereignis verdient (nur ab der Schnitt-Schwelle sinnvoll).
+  function regieNaeheFuer(w){ return w>=REGIE_REGELN.naheAb?"nah":w>=REGIE_REGELN.schwelleSchnitt?"mittel":"weit"; }
+  function regieZeitText(s){ return (Math.round(Math.max(0,s)*10)/10).toFixed(1).replace(".",","); }
+  function regieAbstand(a,b){ return (a&&b)?Math.hypot((a.gx||0)-(b.gx||0),(a.gy||0)-(b.gy||0)):1e9; }
+
+  // Anfangszustand einer Szene (neues Gefecht, Zwischenstand): Totale, nichts geplant. `uhr` ist der Beginn der Szene.
+  function regieNeu(uhr){
+    const u=Number.isFinite(uhr)?uhr:0;
+    return {
+      aktuell:{naehe:"weit",ziel:null,text:"Lage im Überblick",grund:"die Lage im Überblick bleibt",ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null,seit:u,art:"start"},
+      letzterHart:-1e9, geplant:null, fenster:null, kamera:null, ansage:null, uhr:u
+    };
+  }
+
+  // DER SCHRITT. `z` ist der Zustand von vorher (wird nie veraendert), `e`:
+  //   uhr        jetzt (Sekunden)
+  //   ereignisse [{id, zeit, ort:{gx,gy,figuren?}, wichtigkeit 1..10, etiketten:[...], text:"Hauptsatz", grund:"Nebensatz nach weil", ortName:"..."}] (Vergangenes der letzten Sekunden und Kommendes im Horizont)
+  //   sicht      {mittel:m, nah:m} Bodenmeter, innerhalb derer ein Ziel im selben Bild liegt (fuer "Fahrt statt Schnitt")
+  //   ende       {knapp:bool, voraus:bool}   knappes Ende: Totale halten, kein Schnitt vor der Entscheidung; `voraus`: es wird gleich knapp, dann beginnt kein Schnitt mehr auf ein Ereignis
+  //   frei       null oder {gx,gy,figuren?,naehe?,grund?}  freier Modus: die Kamera folgt dem Klick
+  // Rueckgabe: neuer Zustand {aktuell, letzterHart, geplant, fenster, kamera, ansage, uhr}. `aktuell` ist die Einstellung der Regie, `kamera` das, was wirklich gezeigt wird
+  // (im freien Modus das Klickziel), `ansage` null oder {inSek, text, naehe, ziel}.
+  function regieSchritt(z,e){
+    const R=REGIE_REGELN, uhr=e.uhr, evs=e.ereignisse||[], sicht=e.sicht||{mittel:6,nah:4};
+    const knapp=!!(e.ende&&e.ende.knapp), bald=knapp||!!(e.ende&&e.ende.voraus);   // knapp: jetzt; voraus: wird es innerhalb der naechsten Sekunden
+    let aktuell=z.aktuell, geplant=z.geplant, letzterHart=z.letzterHart;
+    const sichtVon=(n)=>sicht[n]||0;
+
+    // 1) Wird das Ende knapp, waehrend ein Schnitt auf ein Ereignis angesagt ist, wird er zurueckgenommen (Regel 6; der Ruecksprung zur Totale bleibt).
+    if(geplant&&knapp&&geplant.naehe!=="weit")geplant=null;
+    // Ein angesagter Schnitt wird ausgefuehrt, sobald seine Zeit da ist (Zeitpunkt des Schnitts = angesagte Zeit, nicht der Bildschritt).
+    if(geplant&&uhr>=geplant.cutZeit-1e-9){
+      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt"};
+      letzterHart=geplant.cutZeit; geplant=null;
+    }
+
+    // 2) Neue Einstellung planen (nur wenn gerade nichts angesagt ist).
+    if(!geplant){
+      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek);
+      if(uhr>=fruehestSchnitt-R.ansageSek-1e-9){
+        const cutMin=uhr+R.ansageSek;
+        const planWeit=(text,grund)=>({angesagtSeit:uhr,cutZeit:cutMin,naehe:"weit",ziel:null,text,grund,ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null});
+        if(knapp){
+          if(aktuell.naehe!=="weit")geplant=planWeit("Das Ende ist knapp: die Totale bleibt bis zur Entscheidung","das Ende knapp ist und die Totale bis zur Entscheidung bleibt");
+        }else if(!bald){
+          // Kandidaten: wichtig genug, noch vor uns (die Kamera muss `vorlaufSek` vorher da sein), im Horizont.
+          const kand=evs.filter(ev=>ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit>=cutMin+R.vorlaufSek-0.05&&ev.zeit<=uhr+R.horizontSek).sort(regieVorrang);
+          // Was die laufende Einstellung schon zeigt (gleiche oder naehere Einstellung, im Bild), braucht keinen Schnitt.
+          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheFuer(ev.wichtigkeit)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
+          const best=kand.find(ev=>!gedeckt(ev));
+          if(best){
+            // Faellig, wenn die Ansage jetzt beginnen muss, damit Schnitt und Vorlauf noch vor dem Ereignis liegen.
+            if(uhr+R.ansageSek+R.vorlaufSek+R.vorgriffSek>=best.zeit-1e-9){
+              const naehe=regieNaeheFuer(best.wichtigkeit);
+              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id};
+              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek;
+              if(fahrt){
+                // Gleiche Naehe, nahes Ziel: die Kamera faehrt, kein harter Schnitt, keine Ansage.
+                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt"};
+              }else geplant=plan;
+            }
+          }else if(aktuell.naehe!=="weit"){
+            // Zurueck zur Totale, wenn eine Weile nichts Wichtiges lief und nichts Wichtiges kommt.
+            let letztes=-1e9; for(const ev of evs)if(ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit<=uhr&&ev.zeit>letztes)letztes=ev.zeit;
+            const kommt=kand.length>0;
+            if(!kommt&&uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek)geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
+          }
+        }
+      }
+    }
+
+    // 3) Zweites Geschehen fuer das kleine Fenster: das wichtigste, das die Hauptkamera nicht schon zeigt. Es wechselt erst nach `fensterMinSek`.
+    let fenster=z.fenster;
+    const zeigt=(ev)=>ev.id===aktuell.ereignisId||(aktuell.naehe!=="weit"&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil);
+    const fKand=evs.filter(ev=>ev.wichtigkeit>=R.fensterSchwelle&&ev.zeit>=uhr-R.fensterNachSek&&ev.zeit<=uhr+R.fensterVorSek&&!zeigt(ev)).sort(regieVorrang);
+    const doppelt=!!fenster&&fenster.quelle==="geschehen"&&(fenster.ereignisId===aktuell.ereignisId||(aktuell.naehe!=="weit"&&regieAbstand(fenster.ziel,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil));
+    if(!fenster||doppelt||uhr>=fenster.seit+R.fensterMinSek){
+      const f=fKand[0];
+      if(f&&(!fenster||f.id!==fenster.ereignisId)){
+        fenster={naehe:"mittel",ziel:f.ort,text:f.text||f.grund||"",grund:f.grund||"",ortName:f.ortName||"",etiketten:f.etiketten||[],wichtigkeit:f.wichtigkeit,ereignisId:f.id,seit:uhr,quelle:"geschehen"};
+      }else if(!f&&fenster&&fenster.quelle==="geschehen"){
+        const nochDa=!doppelt&&evs.some(ev=>ev.id===fenster.ereignisId&&ev.zeit>=uhr-R.fensterNachSek);
+        if(!nochDa)fenster=null;
+      }
+    }
+    // 4) Freier Modus: die Kamera zeigt das Klickziel, die Regie bleibt im kleinen Fenster.
+    let kamera, fensterAus=fenster;
+    if(e.frei){
+      const fr=e.frei;
+      kamera={naehe:fr.naehe||"mittel",ziel:{gx:fr.gx,gy:fr.gy,figuren:fr.figuren||null},text:fr.text||"Freie Kamera",grund:fr.grund||"du die Kamera führst",quelle:"frei"};
+      fensterAus={naehe:aktuell.naehe,ziel:aktuell.ziel,text:aktuell.text,grund:aktuell.grund,ortName:aktuell.ortName,etiketten:aktuell.etiketten,wichtigkeit:aktuell.wichtigkeit,ereignisId:aktuell.ereignisId,seit:aktuell.seit,quelle:"regie"};
+    }else{
+      kamera={naehe:aktuell.naehe,ziel:aktuell.ziel,text:aktuell.text,grund:aktuell.grund,quelle:"regie"};
+    }
+    const ansage=geplant?{inSek:Math.max(0,geplant.cutZeit-uhr),text:"in "+regieZeitText(geplant.cutZeit-uhr)+" s: Schnitt → "+geplant.ortName+", weil "+geplant.grund,naehe:geplant.naehe,ziel:geplant.ziel,grund:geplant.grund}:null;
+    return {aktuell,letzterHart,geplant,fenster,fensterAus,kamera,ansage,uhr};
+  }
+  // </hash-aus>
   // ===================================================================================
   // SPURT — ein Rennen, kein Kampf.
   //
@@ -71116,6 +71262,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
+    // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
+    if(kr)kernRegieOben();
+    // </hash-aus>
   }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
@@ -80058,6 +80207,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
+    // <hash-aus> P5 (13.12.): Sonden der TDM-Regie (82-04).
+    ...sondenTdmRegie(),
+    // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
@@ -80255,6 +80407,270 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.restore();
   }
 
+  // <hash-aus> TDM-REGIE (TDM-Benchmark P5, 13.12.): reine Anzeige (Kamera, kleines Fenster, Lesesonde); kein rr(), kein Feld an Kaempfer- oder Einheitenobjekten; zaehlt nicht zum Motor-Hash.
+  // ==================== TDM-REGIE: ANBINDUNG DER KERN-REGIE (61-10) AN DAS ABGESPIELTE GEFECHT ====================
+  // Die Kern-Regie (61-10, reine Funktion) bekommt hier ihren Ereignisstrom: das fertig gerechnete Gefecht (`tdmGefecht()`, die Takte sind vorab bekannt) liefert je Ereignis
+  // Zeit, Ort, Wichtigkeit und Etiketten (P1: `tdmEreignisInfo`). Die Kamera selbst haengt in `kernBuehneBereit()` (61-00): sie bekommt die Totale (`kr`) und gibt entweder
+  // dieselbe Totale zurueck (weit, Stempel "alt", kein Replay) oder eine abgeleitete Kamera mit Zoom (mittel x2, nah x3) und neuem Mittelpunkt. Alles wird beim ZEICHNEN
+  // gerechnet; die Simulation liest nichts davon, im Node-Motor (kein draw()) laeuft es nie. Stempel: `arenaKernAktiv()` (seasonState.arenaKern); mit "alt" bleibt die feste Totale.
+  //
+  // UHR: Zuschauersekunden = Simulationszeit x zeitFaktor() (die Dehnung der Serie), damit "2 s je Einstellung" und "1,0 s Ansage" bei Tempo 1 echte Sekunden sind.
+  // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
+
+  // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
+  function tdmRegieZeitpunkt(e,mitOrt){
+    const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
+    const f=(((e.wer==null?0:e.wer)*0.6180339887)%1);
+    return istSchlag?(mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*f:0.12+0.66*f):0.9;
+  }
+  // Ortsname fuer die Ansage (aus dem Bild des Betrachters: Heimtor links oben, Gasttor rechts unten, die hintere Kante rechts, die vordere links).
+  function tdmRegieOrtName(gx,gy){
+    const b=KERN_BUEHNEN.tdm, u=gx/b.breite, v=gy/b.tiefe;
+    if(u<0.14)return "vor dem Heimtor";
+    if(u>0.86)return "vor dem Gasttor";
+    if(v<0.30)return "rechte Flanke";
+    if(v>0.70)return "linke Flanke";
+    return "Mitte";
+  }
+  // Satz zum Ereignis: `text` (Hauptsatz) und `grund` (Nebensatz nach "weil"), aus Typ und Etiketten des Ereignisstroms (P1), mit den Namen der Kaempfer.
+  function tdmRegieTexte(e,info,namen,teams){
+    const w=e.wer!=null&&namen[e.wer]?namen[e.wer]:null, z=e.ziel!=null&&namen[e.ziel]?namen[e.ziel]:null, et=info.etiketten||[];
+    switch(e.typ){
+      case "ko":
+        if(!w)return {text:z+" fällt",grund:z+" fällt"};
+        if(et.indexOf("letzter-gegner")>=0)return {text:w+" schaltet "+z+" aus: der letzte Gegner fällt",grund:w+" "+z+" ausschaltet und damit der letzte Gegner fällt"};
+        if(et.indexOf("comeback")>=0)return {text:w+" schaltet "+z+" aus und dreht die Führung",grund:w+" "+z+" ausschaltet und damit die Führung dreht"};
+        return {text:w+" schaltet "+z+" aus",grund:w+" "+z+" ausschaltet"};
+      case "atem": return {text:w+" bleibt mit letzter Kraft stehen",grund:w+" mit letzter Kraft stehen bleibt"};
+      case "schwachstelle": return {text:w+" trifft die Schwachstelle von "+z,grund:w+" die Schwachstelle von "+z+" trifft"};
+      case "treffer": return {text:w+" trifft "+z,grund:w+" "+z+" trifft"};
+      case "daneben": return {text:w+" schlägt daneben",grund:w+" danebenschlägt"};
+      case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
+      case "seite-raus": { const s=teams&&teams[e.side]?teams[e.side]:(e.side===0?"Heim":"Gast"); return {text:s+" hat keinen Kämpfer mehr",grund:s+" keinen Kämpfer mehr hat"}; }
+      default: return {text:e.typ,grund:e.typ};
+    }
+  }
+  // Der Ereignisstrom EINES Gefechts fuer die Regie. `g` ist das Einzelgefecht (Ergebnis von tdmGefechtEinzel); `tStart` Beginn in Simulationszeit, `zf` Dehnung (Uhr = Zeit x zf),
+  // `teams` optionale Teamnamen. Gibt je Ereignis zurueck: {id, zeit, ort:{gx,gy,figuren}, wichtigkeit, etiketten, text, grund, ortName, meta:{typ, zielSeite}}; leer bei Stempel "alt".
+  function tdmRegieEreignisseAus(g,tStart,zf,teams){
+    const gf=g.gefecht, takte=gf.takte, D=TDM_GEFECHT.taktSek, A=TDM_REPLAY_ANMARSCH, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    const mitOrt=!!(gf.start&&gf.start.k&&gf.start.k[0]&&gf.start.k[0].x!=null);
+    const namen=g.kaempfer.map(k=>k.n), seiten=g.kaempfer.map(k=>k.side);
+    const aus=[];
+    takte.forEach((tk,ti)=>{
+      let letzterKo=null;
+      tk.ereignisse.forEach((e,ei)=>{
+        const info=tdmEreignisInfo(e); if(!info)return;
+        const figuren=(e.typ==="seite-raus")?null:[e.wer,e.ziel].filter(i=>i!=null);
+        let ort=null;
+        const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
+        const ps=(figuren||[]).map(pos).filter(Boolean);
+        if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
+        else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
+        else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
+        const tx=tdmRegieTexte(e,info,namen,teams);
+        const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt)*D)*zf;
+        const eintrag={id:(ti+1)+":"+ei,zeit,ort,wichtigkeit:info.wichtigkeit,etiketten:info.etiketten.slice(),text:tx.text,grund:tx.grund,ortName:tdmRegieOrtName(ort.gx,ort.gy),
+          meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null}};
+        aus.push(eintrag);
+        if(e.typ==="ko")letzterKo=eintrag;
+      });
+    });
+    aus.sort((p,q)=>p.zeit-q.zeit);
+    return aus;
+  }
+  // Knappes Ende: kein Schnitt vor der Entscheidung. Nach allen K.o. bis `bis` stehen je Seite noch s0 und s1 Kaempfer; knapp, wenn beide noch stehen, hoechstens drei und hoechstens einer Unterschied.
+  function tdmRegieKnapp(ereignisse,start,bis){
+    const s=start.slice();
+    for(const x of ereignisse)if(x.meta&&x.meta.typ==="ko"&&x.zeit<=bis&&x.meta.zielSeite!=null)s[x.meta.zielSeite]--;
+    return s[0]>=1&&s[1]>=1&&Math.max(s[0],s[1])<=3&&Math.abs(s[0]-s[1])<=1;
+  }
+
+  // ---- Kamera: Zustand, Anbindung an die Totale aus 61-00 -----------------------------------------------------------------------
+  const REGIE_FAHRT_RATE=4.5;        // Fahrten: je Sekunde dieser Anteil des Restwegs (weich, stufenlos)
+  let regieZ=null, regieR=null, regieIdx=-1, regieEv=[], regieKam=null, regieUhr=0, regieUhrLetzte=null, regieFrei=null, regieFreiSprung=false, regieEnde=null;
+  let regieKamAus=false;             // QA-Schalter (window.__arena.regieKamera(false)): feste Totale
+  let regieKrAbgeleitet=null, regieKrFenster=null, regieFensterRect=null, regieVerdrahtet=false, regieAnfang=[0,0];
+  function tdmRegieAktiv(){ return !regieKamAus&&disc==="tdm"&&tdmReplayAktiv()&&arenaKernAktiv(); }
+
+  // Kamera mit Zoom und neuem Mittelpunkt aus der Totale ableiten. Ein dauerhaftes Objekt je Zweck (Hauptbild, kleines Fenster); der Boden wird nur neu gemalt, wenn sich der Ausschnitt aendert.
+  function kernRegieKrBauen(basis,zoom,gx,gy,px,py,alt){
+    const buehne=KERN_BUEHNEN[basis.disc]||KERN_BUEHNEN.tdm;
+    let o=alt;
+    if(!o||o.basisVon!==basis){ o=kernKameraBauen(basis.ans,buehne,basis.variante); o.basisVon=basis; o.karte=basis.karte; o.bodenSchluessel=null; o.boden=null; o.kamSchluessel=""; }
+    const a=basis.ans, T=basis.T*zoom;
+    const ex=Math.round((px-T*(a.a*gx+a.c*gy))*2)/2, ey=Math.round((py-T*(a.b*gx+a.d*gy))*2)/2;   // auf halbe Bildpunkte gerastert: ein ruhiger Ausschnitt malt den Boden nicht neu
+    const s=T.toFixed(2)+"|"+ex+"|"+ey;
+    if(o.kamSchluessel!==s){ o.kamSchluessel=s; o.boden=null; o.bodenSchluessel=null; }
+    o.ans=a; o.disc=basis.disc; o.T=T; o.ex=ex; o.ey=ey; o.mx=basis.mx; o.my=basis.my;
+    o.m=[T*a.a*o.mx,T*a.b*o.mx,T*a.c*o.my,T*a.d*o.my,ex,ey];
+    o.koerperHoch=basis.koerperHoch; o.fig=basis.fig*zoom; o.mass=basis.mass*zoom; o.ringRx=basis.ringRx*zoom; o.ringRy=basis.ringRy*zoom;
+    o.zoom=zoom;
+    return o;
+  }
+  // Bodenpunkt eines Regie-Ziels: bei Figuren der LEBENDE Ort (die Kamera folgt), sonst der feste Ort des Ereignisses.
+  function tdmRegieZielBoden(ziel,live){
+    if(!ziel)return null;
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    if(live&&ziel.figuren&&ziel.figuren.length){
+      let sx=0,sy=0,n=0;
+      for(const i of ziel.figuren){ const u=U[i]; if(u){ sx+=u.x*mx; sy+=u.y*my; n++; } }
+      if(n)return {gx:sx/n,gy:sy/n};
+    }
+    return {gx:ziel.gx,gy:ziel.gy};
+  }
+  function tdmRegieSicht(basis){
+    // Bodenmeter, innerhalb derer ein Ziel im selben Bild liegt: aus der Bildbreite und -hoehe der Naehe (Iso: eine Bodenstrecke d bewegt das Bild um hoechstens 0,707 T d waagerecht, 0,354 T d senkrecht).
+    const f=(zoom)=>Math.min(0.5*W*0.99/(basis.T*zoom*0.7071),0.5*H*0.99/(basis.T*zoom*0.3536))*0.85;
+    return {mittel:f(REGIE_NAEHEN.mittel.zoom),nah:f(REGIE_NAEHEN.nah.zoom)};
+  }
+  // Freier Modus: Figur (folgt) oder Bodenpunkt (springt hin); gibt die Eingabe fuer regieSchritt oder null.
+  function tdmRegieFreiAufloesen(){
+    const f=regieFrei; if(!f)return null;
+    if(f.figur!=null){
+      const u=U[f.figur]; if(!u){ regieFrei=null; return null; }
+      const b=KERN_BUEHNEN.tdm;
+      return {gx:u.x*b.breite/W,gy:u.y*b.tiefe/H,figuren:[f.figur],naehe:"mittel",text:"Freie Kamera: folgt "+u.n,grund:"du der Kamera auf "+u.n+" folgst"};
+    }
+    return {gx:f.gx,gy:f.gy,figuren:null,naehe:"mittel",text:"Freie Kamera: "+tdmRegieOrtName(f.gx,f.gy),grund:"du die Kamera hierhin gelegt hast"};
+  }
+
+  // Aufruf aus kernBuehneBereit() (61-00) in jedem Bild: Regie-Schritt rechnen und die Kamera liefern. `basis` ist die Totale.
+  function kernRegieKameraFuer(basis){
+    if(!basis||!tdmRegieAktiv()){ regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
+    kernRegieVerdrahten();
+    const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
+    const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
+    if(!regieZ||regieR!==R||regieIdx!==R.idx){
+      regieR=R; regieIdx=R.idx; regieZ=regieNeu(uhr); regieKam=null;
+      const teams=[VEREIN[0]&&VEREIN[0].name,VEREIN[1]&&VEREIN[1].name];
+      regieEv=tdmRegieEreignisseAus(R.g,R.tStart||0,zf,teams);
+      const n=[0,0]; for(const k of R.g.kaempfer)if(k.side<2)n[k.side]++; regieAnfang=n;
+    }
+    // Zwischenstand-Tafel und Spielende: Totale, nichts planen.
+    if(R.tafel>0||done){ regieZ=regieNeu(uhr); regieKam=null; return basis; }
+    const sicht=tdmRegieSicht(basis);
+    const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
+    const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
+    regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
+    const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;
+    if(k.naehe==="weit"){ regieKam=null; return basis; }
+    const tg=tdmRegieZielBoden(k.ziel,true); if(!tg)return basis;
+    // Mittelpunkt innerhalb der Innenflaeche halten (dort stehen die Figuren), damit das Bild nie ueber den Rand hinaus ins Leere zielt.
+    const ni=b.innen||0, gx0=Math.max(ni,Math.min(b.breite-ni,tg.gx)), gy0=Math.max(ni,Math.min(b.tiefe-ni,tg.gy));
+    const seit=regieZ.aktuell.seit, schnitt=!regieFrei&&regieZ.aktuell.art==="schnitt";
+    if(!regieKam||regieKam.naehe!==k.naehe||regieFreiSprung||(schnitt&&regieKam.seit!==seit)){ regieKam={naehe:k.naehe,gx:gx0,gy:gy0,seit}; regieFreiSprung=false; }
+    else{ const a=1-Math.exp(-dtU*REGIE_FAHRT_RATE); regieKam.gx+=(gx0-regieKam.gx)*a; regieKam.gy+=(gy0-regieKam.gy)*a; }
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*(zoom>=3?0.66:0.6),regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
+
+  // Das kleine Fenster (Bild im Bild): Boden und Figuren um das zweitwichtigste Geschehen, in den Rahmen, den das HUD angibt. Nach allem anderen gezeichnet (Aufruf am Ende von draw()).
+  function kernRegieOben(basisOderAbgeleitet){
+    if(!regieZ||!regieFensterRect||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
+    const basis=kernKameraSpeicher&&kernKameraSpeicher.kr; if(!basis)return;
+    const r=regieFensterRect, x=Math.round(r.x*W), y=Math.round(r.y*H), bw=Math.round(r.b*W), bh=Math.round(r.h*H);
+    if(!(bw>20&&bh>12))return;
+    const f=regieZ.fensterAus, b=KERN_BUEHNEN.tdm;
+    let gx=b.breite/2, gy=b.tiefe/2, zoom=Math.max(0.2,Math.min(1,bw/W*3.2));
+    if(f&&f.ziel&&f.naehe!=="weit"){ gx=Math.max(b.innen,Math.min(b.breite-b.innen,f.ziel.gx)); gy=Math.max(b.innen,Math.min(b.tiefe-b.innen,f.ziel.gy)); zoom=1; }
+    else if(f&&f.ziel){ gx=f.ziel.gx; gy=f.ziel.gy; zoom=1; }
+    regieKrFenster=kernRegieKrBauen(basis,zoom,gx,gy,x+bw/2,y+bh*0.7,regieKrFenster);
+    const kf=regieKrFenster;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x,y,bw,bh); ctx.clip();
+    ctx.fillStyle="#06080c"; ctx.fillRect(x,y,bw,bh);
+    kernBodenZeichnen(kf);
+    for(const u of kernTiefeSortiert(kf,U)){
+      const p=kernKoerper(kf,u.x,u.y);
+      if(p[0]<x-40||p[0]>x+bw+40||p[1]<y-60||p[1]>y+bh+60)continue;
+      const fuss=kernPunkt(kf,u.x,u.y);
+      ctx.save();
+      ctx.strokeStyle=kampfSeitenFarbe(u.side); ctx.lineWidth=Math.max(1,kf.ringRy*0.5); ctx.globalAlpha=u.down?0.35:0.95;
+      ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],kf.ringRx,kf.ringRy,0,0,6.283); ctx.stroke();
+      ctx.restore();
+      kernFigurZeichnen(kf,u,p[0],p[1]);
+    }
+    ctx.restore();
+  }
+
+  // ---- Freier Modus: Klick auf Figur, Esc ------------------------------------------------------------------------------------------
+  function kernRegieVerdrahten(){
+    if(regieVerdrahtet||typeof cv==="undefined"||!cv)return;
+    regieVerdrahtet=true;
+    cv.addEventListener("click",ev=>{
+      if(!tdmRegieAktiv()||!kernAktuell)return;
+      const rc=cv.getBoundingClientRect(); if(!rc.width||!rc.height)return;
+      const mx=(ev.clientX-rc.left)*(W/rc.width), my=(ev.clientY-rc.top)*(H/rc.height), kr=kernAktuell;
+      let best=null, bd=1e18;
+      U.forEach((u,i)=>{ const p=kernKoerper(kr,u.x,u.y), rad=Math.max(16,24*kr.fig), dx=mx-p[0], dy=my-p[1], q=dx*dx+dy*dy; if(q<=rad*rad&&q<bd){ bd=q; best=i; } });
+      if(best!=null){ regieFrei={figur:best}; regieFreiSprung=true; }
+      else if(regieFrei){ regieFrei=null; }   // Klick ins Leere gibt die Kamera an die Regie zurueck
+    });
+    const taste=ev=>{
+      if(instanzGestoppt||cv.isConnected===false){ document.removeEventListener("keydown",taste); return; }
+      if(ev.key==="Escape"&&regieFrei){ regieFrei=null; ev.preventDefault(); ev.arenaVerbraucht=true; }   // verbraucht: die App-Huelle verlaesst die Arena dann nicht zugleich
+    };
+    document.addEventListener("keydown",taste);
+  }
+
+  // Karte fuer das HUD: der Boden in Iso-Kacheleinheiten (derselbe Faktor wie die Raute), Figuren, Bildausschnitt der Hauptkamera.
+  function tdmRegieKarte(basis){
+    const a=basis.ans, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    const P=(gx,gy)=>[a.a*gx+a.c*gy,a.b*gx+a.d*gy];
+    const umriss=[P(0,0),P(b.breite,0),P(b.breite,b.tiefe),P(0,b.tiefe)];
+    const cam=(regieZ&&regieKam&&regieKrAbgeleitet&&regieZ.kamera.naehe!=="weit")?regieKrAbgeleitet:basis;
+    const ausschnitt={x0:(0-cam.ex)/cam.T,y0:(0-cam.ey)/cam.T,x1:(W-cam.ex)/cam.T,y1:(H-cam.ey)/cam.T};
+    const fokus=regieFrei&&regieFrei.figur!=null?regieFrei.figur:null;
+    const punkte=U.map((u,i)=>{ const p=P(u.x*mx,u.y*my); return {n:u.n,seite:u.side,sx:p[0],sy:p[1],raus:!!u.down,fokus:i===fokus,i}; });
+    const ziel=regieZ&&regieZ.kamera&&regieZ.kamera.ziel&&regieZ.kamera.naehe!=="weit"?tdmRegieZielBoden(regieZ.kamera.ziel,false):null;
+    return {umriss,punkte,ausschnitt,breite:b.breite,tiefe:b.tiefe,marke:ziel?P(ziel.gx,ziel.gy):null};
+  }
+  function tdmRegieStand(){
+    const basis=kernKameraSpeicher&&kernKameraSpeicher.kr;
+    if(!regieZ||!regieZ.kamera||!regieZ.aktuell||!basis||!tdmRegieAktiv())return null;
+    const z=regieZ, k=z.kamera, ak=z.aktuell, frei=!!regieFrei;
+    const nm=(n)=>REGIE_NAEHEN[n].name;
+    const fk=(x)=>x?{text:x.text||"",grund:x.grund||"",ortName:x.ortName||"",etiketten:(x.etiketten||[]).slice(),wichtigkeit:x.wichtigkeit||0,einstellung:nm(x.naehe||"mittel"),quelle:x.quelle||"geschehen"}:null;
+    const tg=k.naehe!=="weit"?tdmRegieZielBoden(k.ziel,false):null;
+    return {
+      aktiv:true, ende:regieEnde?{knapp:!!regieEnde.knapp,voraus:!!regieEnde.voraus}:null, modus:frei?"frei":"regie", naehe:k.naehe, zoom:REGIE_NAEHEN[k.naehe].zoom, einstellung:nm(k.naehe),
+      ortName:frei&&tg?tdmRegieOrtName(tg.gx,tg.gy):ak.ortName, text:frei?k.text:ak.text, grund:frei?k.grund:ak.grund,
+      etiketten:frei?[]:ak.etiketten.slice(), wichtigkeit:frei?0:ak.wichtigkeit, art:ak.art, seit:ak.seit, uhr:regieUhr,
+      regie:{einstellung:nm(ak.naehe),ortName:ak.ortName,text:ak.text,grund:ak.grund,etiketten:ak.etiketten.slice(),wichtigkeit:ak.wichtigkeit},
+      ansage:z.ansage?{inSek:Math.max(0,z.geplant.cutZeit-regieUhr),text:z.ansage.text,naehe:z.ansage.naehe}:null,
+      fenster:fk(z.fensterAus),
+      karte:tdmRegieKarte(basis),
+      kartenText:KERN_BUEHNEN.tdm.breite+" × "+KERN_BUEHNEN.tdm.tiefe+" m · "+nm(k.naehe).toLowerCase()
+    };
+  }
+  function tdmRegieFreiSetzen(arg){
+    if(arg==null){ regieFrei=null; return null; }
+    const b=KERN_BUEHNEN.tdm, basis=kernKameraSpeicher&&kernKameraSpeicher.kr;
+    if(arg.figur!=null){ regieFrei=U[arg.figur]?{figur:arg.figur}:null; regieFreiSprung=true; return regieFrei; }
+    let gx=arg.gx, gy=arg.gy;
+    if(arg.sx!=null&&basis){ const a=basis.ans, det=a.a*a.d-a.c*a.b; gx=(arg.sx*a.d-arg.sy*a.c)/det; gy=(arg.sy*a.a-arg.sx*a.b)/det; }
+    if(!Number.isFinite(gx)||!Number.isFinite(gy))return regieFrei;
+    gx=Math.max(0,Math.min(b.breite,gx)); gy=Math.max(0,Math.min(b.tiefe,gy));
+    // Ein Klick nahe einer Figur folgt der Figur, sonst springt die Kamera zum Punkt.
+    let best=null, bd=1.8*1.8; const mx=b.breite/W, my=b.tiefe/H;
+    U.forEach((u,i)=>{ const dx=u.x*mx-gx, dy=u.y*my-gy, q=dx*dx+dy*dy; if(q<bd){ bd=q; best=i; } });
+    regieFrei=best!=null?{figur:best}:{gx,gy}; regieFreiSprung=true;
+    return regieFrei;
+  }
+  function sondenTdmRegie(){ return {
+    // TDM-REGIE (P5, 13.12.): die reine Kern-Regie, ihr Ereignisstrom, die Lesesonde fuers HUD und die Hebel (freier Modus, Rahmen des kleinen Fensters, QA-Schalter).
+    regieNeu, regieSchritt,
+    regieRegeln:()=>({regeln:REGIE_REGELN,naehen:REGIE_NAEHEN}),
+    tdmRegieEreignisse:(g,tStart,zf,teams)=>tdmRegieEreignisseAus(g,tStart||0,zf||1,teams),
+    tdmRegieKnapp,
+    regieStand:()=>tdmRegieStand(),
+    regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
+    regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
+    regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
+  }; }
+  // </hash-aus>
   // ===================================================================================
   // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris' Sonderregel (06.09.), recherchiert in
   // docs/design/mini-dm-4-team-ffa-recherche-06-09.md: vier Teams, je ein Kaempfer, vier
