@@ -17,6 +17,7 @@ import {
   type DisziplinRang,
   type PpSpieltag,
 } from "@/lib/foundation/spielerprofil-modell";
+import { figurEinpassen, useFigurHuelle } from "./figur-huelle";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./spielerprofil.css";
 
@@ -159,6 +160,9 @@ const POSEN: Array<{ id: Pose; label: string; art: FigurAnimationKind | null }> 
   { id: "treffer", label: "Treffer", art: "treffer" },
 ];
 const RICHTUNGEN = ["south", "east", "west"] as const;
+const KACHEL_POSEN: Pose[] = ["stand", "walk", "angriff", "treffer"];
+/** Freier Rand der Figur in der Kachel (Bruchteil von Breite/Höhe); oben Platz für die Kulissen-Schrift. */
+const KACHEL_RAND = { links: 0.06, rechts: 0.06, oben: 0.14, unten: 0.05 };
 
 function useKastenGroesse() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -199,6 +203,10 @@ export function FigurBuehne({
   const [richtung, setRichtung] = useState(0);
   const { ref, groesse } = useKastenGroesse();
   const kachel = useKastenGroesse();
+  // Kachel unten rechts: die Figur wird nach ihrer gemessenen Hülle (alle Posen dieser Richtung) so eingepasst, dass sie ganz sichtbar ist.
+  const blick = RICHTUNGEN[richtung % RICHTUNGEN.length]!;
+  const huelle = useFigurHuelle(sprite, KACHEL_POSEN, blick);
+  const kachelLage = figurEinpassen(huelle, kachel.groesse.b, kachel.groesse.h, KACHEL_RAND);
   // Die Figur füllt nur die Mitte ihres Bildes: das Bild darf über den Kasten hinausragen (der Rest ist durchsichtig).
   const px = Math.max(96, Math.floor(Math.min(groesse.h * 1.25, groesse.b * 1.5)));
   const anim: FigurAnimationKind | "pose" = pose === "stand" ? "pose" : pose;
@@ -281,10 +289,11 @@ export function FigurBuehne({
                 <PlayerPixelSprite
                   key={`${data.playerId}-${pose}-${richtung}`}
                   playerId={data.playerId}
-                  size={Math.max(80, Math.floor(kachel.groesse.b * 1.45))}
-                  dir={RICHTUNGEN[richtung % RICHTUNGEN.length]}
+                  size={kachelLage.size}
+                  dir={blick}
                   anim={anim}
                   className="spr-fb__figur"
+                  style={{ left: kachelLage.links, top: kachelLage.oben, bottom: "auto", transform: "none" }}
                 />
                 {kulisseName ? <span className="spr-fb__kkul">{kulisseName}</span> : null}
               </div>
