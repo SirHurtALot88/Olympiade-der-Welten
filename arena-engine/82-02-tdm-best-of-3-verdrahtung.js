@@ -704,6 +704,31 @@
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
+  // <hash-aus> ARENA-KERN P3 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Lesesonde fuer die Karten und das Blatt des HUD-Profils "Kampf"
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx, lib/foundation/battle-arena/arena-hud-kampf.ts). Je Kaempfer: Rolle, Slot, Ausschaltungen,
+  // wie oft gefallen, liegt er gerade, Leben, Support. REINE ANZEIGE: liest nur das fertige Protokoll bis zum GEZEIGTEN Takt (dieselbe Taktrechnung
+  // wie tdmLiveStand), ruft kein rr()/mdffaZufall, schreibt nichts, haengt nichts an Kaempfer-/Spieler-/Ereignisobjekte. Nur mit aktivem Stempel (arenaKernAktiv).
+  // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
+  // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
+  function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
+  function tdmKampfStand(){
+    const R=tdmReplay;
+    if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
+    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
+    const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
+      if(e.typ!=="ko")continue; if(e.wer!=null&&e.wer<n)ko[e.wer]++; if(e.ziel!=null&&e.ziel<n)gefallen[e.ziel]++; } };
+    if(R.serie)for(let i=0;i<R.idx;i++)zaehle(R.serie.gefechte[i].gefecht,1e9);
+    zaehle(gf,takt);
+    return {spieler:g.kaempfer.map((k,i)=>{
+      const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
+      const sl=k.slot&&SLOTVON[k.slot];
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null};
+    })};
+  }
+  // </hash-aus>
 
   // ===================================================================================
   // SONDEN TDM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus

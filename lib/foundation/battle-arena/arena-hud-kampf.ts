@@ -1,0 +1,99 @@
+/**
+ * ARENA-HUD, PROFIL „KAMPF“ (13.12., TDM-Benchmark Schritt P3, docs/design/tdm-benchmark-bau-13-12.md; Konzept Abschnitt 3 und 4, Mockup
+ * public/mockups/tdm-benchmark-13-12.html Szene 1 und 3). Die Rechnung und die Festlegungen hinter dem Profil, ohne React und ohne DOM.
+ *
+ * Das Profil sitzt auf dem fertigen HUD „Spielerlebnis“ (ArenaHudErlebnis.tsx) und gilt nur fuer TDM hinter dem Stempel `arenaKern`
+ * (lib/resolve/arena-kern.ts). Es aendert nur die ANZEIGE: Rollen-Bodensymbol an der Karte, Zeile mit Ausschaltungen und Gefallenen,
+ * Spalte „Rolle“ und Spalte „Support“ im Blatt Leistung, Rollen-Legende. Die Wertung bleibt unberuehrt (Fingerabdruck).
+ *
+ * ROLLE: kommt als festes Feld je Figur aus P2. Bis dahin liefert die Lesesonde (`window.__arena.hudKampf()`) nur, was der Motor ohnehin weiss
+ * (Heiler); fehlt die Rolle, zeigt jedes Bauteil ein NEUTRALES Symbol (Ring, Wort „Rolle offen“), nie ein geratenes. Der Zugriff laeuft ueber
+ * `kampfRolleVon()`: dort, und nur dort, wird P2 angeschlossen.
+ *
+ * SUPPORT: das Konzept (Abschnitt 4) zaehlt Helfen als Teil des Impacts. Gezaehlt wird erst in P6; bis dahin steht die Spalte da und zeigt „–“.
+ */
+
+/** Die fuenf Kampfrollen des Konzepts (Abschnitt 3). */
+export type KampfRolle = "nahkampf" | "fernkampf" | "magie" | "heiler" | "assassine";
+
+export type KampfRolleInfo = {
+  id: KampfRolle;
+  /** Wort an der Karte und in der Tabelle. */
+  name: string;
+  /** Symbolform des Bodensymbols (siehe `KampfRolleSymbol`). */
+  symbol: "schwert" | "pfeil" | "stern" | "kreuz" | "dolch";
+  /** Farbe des Symbols (Konzept: Schwert rot, Pfeil gruen, Stern violett, Kreuz gold, Dolch weiss). */
+  farbe: string;
+  /** Platz in der Aufstellung, vorn zuerst (fuer die Sortierung). */
+  reihenfolge: number;
+  /** Eine Zeile Legende: wo sie steht und was sie tut. */
+  legende: string;
+};
+
+export const KAMPF_ROLLEN: Readonly<Record<KampfRolle, KampfRolleInfo>> = {
+  nahkampf: { id: "nahkampf", name: "Nahkampf", symbol: "schwert", farbe: "#ff6a63", reihenfolge: 0, legende: "vorn · rempelt, blockt, hält die Linie" },
+  fernkampf: { id: "fernkampf", name: "Fernkampf", symbol: "pfeil", farbe: "#62d394", reihenfolge: 1, legende: "zweite Reihe · hinter Deckung, Schuss mit Spur" },
+  magie: { id: "magie", name: "Magie", symbol: "stern", farbe: "#b48cff", reihenfolge: 2, legende: "zweite Reihe · Zauberkreis kündigt sich am Boden an" },
+  heiler: { id: "heiler", name: "Heiler", symbol: "kreuz", farbe: "#f0c35a", reihenfolge: 3, legende: "hinter der Front · heilt und greift auch an" },
+  assassine: { id: "assassine", name: "Assassine", symbol: "dolch", farbe: "#eef2f8", reihenfolge: 4, legende: "außen herum · sticht von hinten, flieht" },
+};
+
+export const KAMPF_ROLLEN_REIHE: readonly KampfRolleInfo[] = Object.values(KAMPF_ROLLEN).sort((a, b) => a.reihenfolge - b.reihenfolge);
+
+/** Das neutrale Symbol, solange eine Figur keine Rolle hat (P2 noch nicht angeschlossen oder Figur ohne Eintrag). */
+export const KAMPF_ROLLE_NEUTRAL = { name: "Rolle offen", farbe: "#66738a", legende: "Rolle noch nicht festgelegt" } as const;
+
+/**
+ * DER EINE ZUGRIFF auf die Rolle einer Figur. `roh` ist, was die Lesesonde je Figur meldet (`rolle`): eine der fuenf Kennungen oder nichts.
+ * Alles andere (unbekanntes Wort, leer) gilt als „keine Rolle“ und zeigt das neutrale Symbol.
+ */
+export function kampfRolleVon(roh: string | null | undefined): KampfRolleInfo | null {
+  if (typeof roh !== "string") return null;
+  return KAMPF_ROLLEN[roh.trim().toLowerCase() as KampfRolle] ?? null;
+}
+
+/** Sortierwert fuer die Spalte „Rolle“: Nahkampf vorn zuerst, ohne Rolle ganz hinten. */
+export function kampfRolleSortWert(roh: string | null | undefined): number {
+  return kampfRolleVon(roh)?.reihenfolge ?? 99;
+}
+
+/**
+ * Gilt das Profil? Nur TDM und nur mit aktivem Stempel (`arenaKernAktivFuer`). Bei Stempel „alt“ sieht TDM aus wie vor P3.
+ * `kernAktiv` kommt vom Aufrufer (EINE Abfrage im Host), damit diese Datei keine Prozessvariable liest.
+ */
+export function kampfProfilGilt(disziplinId: string, kernAktiv: boolean): boolean {
+  return disziplinId === "tdm" && kernAktiv;
+}
+
+/** Ein Kaempfer, wie ihn `window.__arena.hudKampf()` liefert (Lesesonde, Motor-Modul 82-02, reine Anzeige). */
+export type HudKampfSpieler = {
+  n: string;
+  seite: number;
+  /** Rolle (P2), sonst `null`. */
+  rolle: string | null;
+  /** Name des Slots („Vanguard“, „Hold Line“ ...), `null` wenn unbekannt. */
+  slot: string | null;
+  /** Ausschaltungen auf dem gezeigten Stand. */
+  ko: number;
+  /** Wie oft er gefallen ist. */
+  gefallen: number;
+  /** Liegt gerade am Boden. */
+  raus: boolean;
+  /** Anteil Leben 0..1 auf dem gezeigten Stand; `null` ohne Angabe. */
+  leben: number | null;
+  /** Support (Teil des Impacts aus Helfen). Gezaehlt wird erst in P6: bis dahin `null`. */
+  support: number | null;
+};
+
+export type HudKampfStand = { spieler: HudKampfSpieler[] };
+
+/** Zeile unter dem Namen der Karte: „2 Aussch. · 0× gefallen“. Vor dem ersten Takt: der Slot und die Eignung. */
+export function kampfKartenZeile(s: Pick<HudKampfSpieler, "ko" | "gefallen">): string {
+  return `${s.ko} Aussch. · ${s.gefallen}× gefallen`;
+}
+
+/** Support als Text: Zahl mit Komma und einer Stelle, ohne Zaehlung der Strich. */
+export function kampfSupportText(support: number | null | undefined): string {
+  if (support == null || !Number.isFinite(support)) return "–";
+  return (Math.round(support * 10) / 10).toFixed(1).replace(".", ",");
+}

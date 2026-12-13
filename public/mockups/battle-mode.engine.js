@@ -79495,6 +79495,31 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       anteil:roh.map(x=>Math.round(Math.max(0,x)/summe*100*1000)/1000)};
     return R.liveCache;
   }
+  // <hash-aus> ARENA-KERN P3 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Lesesonde fuer die Karten und das Blatt des HUD-Profils "Kampf"
+  // (app/foundation/battle-arena/ArenaHudErlebnis.tsx, lib/foundation/battle-arena/arena-hud-kampf.ts). Je Kaempfer: Rolle, Slot, Ausschaltungen,
+  // wie oft gefallen, liegt er gerade, Leben, Support. REINE ANZEIGE: liest nur das fertige Protokoll bis zum GEZEIGTEN Takt (dieselbe Taktrechnung
+  // wie tdmLiveStand), ruft kein rr()/mdffaZufall, schreibt nichts, haengt nichts an Kaempfer-/Spieler-/Ereignisobjekte. Nur mit aktivem Stempel (arenaKernAktiv).
+  // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
+  // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
+  function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
+  function tdmKampfStand(){
+    const R=tdmReplay;
+    if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
+    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
+    const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
+    const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
+      if(e.typ!=="ko")continue; if(e.wer!=null&&e.wer<n)ko[e.wer]++; if(e.ziel!=null&&e.ziel<n)gefallen[e.ziel]++; } };
+    if(R.serie)for(let i=0;i<R.idx;i++)zaehle(R.serie.gefechte[i].gefecht,1e9);
+    zaehle(gf,takt);
+    return {spieler:g.kaempfer.map((k,i)=>{
+      const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
+      const sl=k.slot&&SLOTVON[k.slot];
+      return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null};
+    })};
+  }
+  // </hash-aus>
 
   // ===================================================================================
   // SONDEN TDM (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
@@ -85261,15 +85286,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const zeilen=w.zeilen();
       const live=istBahn(disc)&&bahnPodAnzeigeAktiv()?bahnPodErgebnis(bahnSeitenN()).punkte:null;
       const text=(s,v)=>v==null?null:(s.fmt?String(s.fmt(v)):(typeof v==="number"?String(Math.round(v)):String(v)));
-      return {namen:w.namen||"Spieler", spalten:w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null})),
+      // ARENA-KERN P3 (13.12.): TDM mit aktivem Stempel bekommt die Spalte "Support" (Teil des Impacts aus Helfen, gezaehlt erst in P6: Zellen null,
+      // `immer` = die Spalte steht auch ohne Werte da) und die Erklaerung darunter (`fuss`). Nur in dieser Lesesonde; die Wertungstabelle des Motors bleibt.
+      const kampf=disc==="tdm"&&arenaKernAktiv();
+      const spalten=w.spalten.map(s=>({id:s.id, kopf:s.kopf, titel:s.titel||null}));
+      if(kampf)spalten.push({id:"support", kopf:"Support", titel:"Support: der Teil des Impacts, der aus Helfen kommt (abgefangene Schläge, Heilung, Linie halten, Vorlage).", immer:true});
+      const kopf={namen:w.namen||"Spieler", spalten,
         zeilen:zeilen.map(z=>{
           const e={n:z.n, seite:z.side, raus:!!z.raus, zellen:w.spalten.map(s=>{ try{ return text(s,s.wert(z)); }catch(f){ return null; } })};
+          if(kampf)e.zellen.push(null);
           if(live&&z.u)e.wert=live.get(z.u.id)??0;
           return e;
         })};
+      if(kampf)kopf.fuss="Support ist der Teil des Impacts, der aus Helfen kommt: Schaden für einen Mitspieler abgefangen, geheilt, die Linie vor einem Schützling gehalten, einen Gegner für den Mitspieler vorbereitet. Der Helfer zahlt mit Stillstand und Puste: wer deckt oder heilt, schlägt in der Zeit nicht selbst zu.";
+      return kopf;
     }catch(e){ return null; }
   }
   window.__arena.hudErlebnisTabelle=hudErlebnisTabelle;
+  // ARENA-KERN P3 (13.12.): Lesesonde des HUD-Profils "Kampf" (TDM), s. tdmKampfStand() in 82-02. null ausserhalb TDM und ohne Stempel.
+  window.__arena.hudKampf=tdmKampfStand;
   // O11 (13.12.): Lesesonde fuer die Detailzeile im Blatt „Leistung“ (app/foundation/battle-arena/ArenaOverlayBlaetter.tsx): die Mutatoren des
   // Spieltags (Mutator = Form, keine Punkte), je Spieler die Aufschluesselung seiner Eignung (Kader-Eignung, Slot, Form, Mutator,
   // Intensitaet: die Teile der alten Einlauf-Vorstellung, jetzt fuer beide Seiten) und beim Basketball die Skillkarte. Die Summe ist `u.eig`, die

@@ -129,3 +129,24 @@ Regeln dazu:
 - `tests/arena-kern-kampfrollen.test.ts`: Datei gültig (fünf Rollen, Waffen aus der Liste, jeder Schlüssel ein echter Spieler, jede Figur mit Sprite erfasst); Engine-Modul passt zur Datei; `kampfRolle`/`kampfWaffe` geben für jede erfasste Figur den Eintrag; ohne Eintrag und unter „alt“ das alte Raten; `istHeiler` ist im Standard für alle 2984 Spieler das alte Raten; mit Heilerkreis-Schalter genau die Abweichungsliste; **gleiche Saat gibt bit-gleiche Gefechte** (Stempel neu, Messhebel alt, Umschlag alt).
 - Wächter: `tests/arena-sonden-schluessel.test.ts` (vier neue Sonden, Fixture auf 307), `tests/engine-module-konsistent.test.ts`.
 - Fingerabdruck der Wertung (`--node --soll-pruefen`): **gleich Soll** (GESAMT `651201f3ecfb`), gemessen am 13.12. nach dem Bau von P2.
+
+## P3: HUD-Profil „Kampf“ (Stand 13.12.)
+
+Reine Anzeige auf dem fertigen HUD „Spielerlebnis“ (`ArenaHudErlebnis.tsx`), nur für TDM und nur hinter dem Stempel `arenaKern` (Host: `arenaKernAktivFuer`, Motor: `arenaKernAktiv()`). Mit Stempel „alt“ sieht TDM aus wie vorher (Gegenprobe über den Messhebel `window.__arena.arenaKern("alt")`, Bilder `alt-*`). Der Fingerabdruck der Wertung bewegt sich nicht.
+
+**Was es ist.**
+- Karte je Kämpfer: Rollen-Bodensymbol am Porträt, Rollen-Schild oben rechts, eine Zeile „Slot · Eignung“, nach dem ersten Ausschalten oder Fallen „n Aussch. · m× gefallen“, Zeile „Support –“. Die kleinen Kompaktkarten fallen im Profil weg, alle Karten sind gleich groß, damit die Legende Platz hat.
+- Rollen-Legende „woran man sie erkennt“ unter der linken Kartenspalte (fünf Rollen).
+- Blatt Leistung: neue Spalte „Rolle“ (Symbol und Wort, sortierbar, vorn zuerst), Spalte „Support“ (immer da, Zellen „–“), Erklärungsfuß unter der Tabelle. Der Text kommt aus der Motor-Sonde (`hudErlebnisTabelle().fuss`), derselbe Wortlaut wie bei Climbing.
+- Scorebug, Team-Score-Band, Impact-Balken unten und die eine Steuerleiste oben sind das bestehende HUD.
+
+**Wo die Daten herkommen.**
+- Neue Lesesonde `window.__arena.hudKampf()` in `arena-engine/82-02` (Block `hash-aus`, ändert keinen Vorlauf-Hash): je Figur Name, Seite, Rolle, Slot, Ausschaltungen, Gefallene, am Boden, Leben, Support. Gibt `null` ohne TDM, ohne Wiedergabe oder mit Stempel „alt“.
+- Support ist überall `null`, gezählt wird erst in P6.
+- Spalte „Support“ im Blatt: `90-03`, ebenfalls in `hash-aus`.
+
+**Anschlusspunkt für P2 (Rolle).** Zwei Stellen, sonst nichts: `tdmHudRolle(u)` in `arena-engine/82-02` (heute liefert sie nur „heiler“, wenn der Motor es ohnehin weiß, sonst `null`) und `kampfRolleVon()` in `lib/foundation/battle-arena/arena-hud-kampf.ts` (nimmt eine der fünf Kennungen `nahkampf, fernkampf, magie, heiler, assassine`). Fehlt die Rolle, zeigt jedes Bauteil ein neutrales gestricheltes Symbol und das Wort „Rolle offen“, nie eine geratene Rolle.
+
+**Abgleich mit dem Mockup.** Siehe Bericht; Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p3-hud/`. Nicht gebaut (gehört zu anderen Schritten oder widerspricht früheren Chris-Entscheidungen): Bank der Ersatzspieler, Regie-Kasten, Kommentar und Spielverlauf, Minikarte, Eingriff/Regie-Knöpfe, Schiedsrichterkasten, Top-3-Leiste, Formatzeile „TDM · RESPAWN“, Bodenfläche und Kamera (P4, P5).
+
+**Aufnahme-Skript.** `scripts/aufnahme-tdm-hud-p3.mjs` (Dev-Server auf einer Spielstandkopie; `--rollen=1` legt nur für die Aufnahme Beispielrollen auf die Sonde, `--alt=1` schaltet den Rückweg im Motor).

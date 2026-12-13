@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
+import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -32,6 +33,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { kampfProfilGilt, kampfRolleVon, kampfSupportText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import {
   HUD_SKALA_MAX,
@@ -47,6 +49,7 @@ import { getTeamControlSettings, getTeamOwner } from "@/lib/foundation/team-cont
 import { baueLiveSpieltag, baueLiveTabelle } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import type { ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { arenaPpsQuantile, arenaPpsRolle, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
+import { arenaKernAktivFuer } from "@/lib/resolve/arena-kern";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
@@ -145,7 +148,7 @@ function hudMaengel(host: HTMLElement): number {
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
-type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
+type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
 
 type SpielerModell = {
   key: string;
@@ -338,6 +341,9 @@ export default function ArenaHudErlebnis({
   wiedergabe?: ArenaWiedergabe;
 }) {
   const [stand, setStand] = useState<HudMotorStand | null>(null);
+  // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
+  const [kampfStand, setKampfStand] = useState<HudKampfStand | null>(null);
+  const letzteKampfSignatur = useRef("");
   const [ziele, setZiele] = useState<{ overlay: HTMLElement; leiste: HTMLElement | null; wurzel: HTMLElement } | null>(null);
   const [aktiv, setAktiv] = useState(false);
   const [blatt, setBlatt] = useState<Blatt | null>(null);
@@ -481,6 +487,12 @@ export default function ArenaHudErlebnis({
       if (sig !== letzteSignatur.current) {
         letzteSignatur.current = sig;
         setStand(s);
+      }
+      const kampf = s.disc === "tdm" && a?.hudKampf ? a.hudKampf() : null;
+      const ksig = JSON.stringify(kampf);
+      if (ksig !== letzteKampfSignatur.current) {
+        letzteKampfSignatur.current = ksig;
+        setKampfStand(kampf);
       }
     };
     tick();
@@ -649,6 +661,11 @@ export default function ArenaHudErlebnis({
     return "neu";
   }, [gameState, matchdayId, disc]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc, matchdayId), [gameState, disc, matchdayId]);
+  // PROFIL KAMPF (TDM-Benchmark P3): nur TDM und nur hinter dem Stempel `arenaKern` (derselbe Stempel wie im Motor-Umschlag, gezeigt = gebucht).
+  // Bei Stempel „alt“ sieht TDM aus wie vorher. Das Profil traegt nur Anzeige (Rolle, Ausschaltungen, Support-Spalte), nie Wertung.
+  const kampfProfil = useMemo(() => kampfProfilGilt(disc, arenaKernAktivFuer(gameState, matchdayId)), [gameState, matchdayId, disc]);
+  const kampfAn = kampfProfil && !!kampfStand;
+  const kampfJeKey = useMemo(() => new Map<string, HudKampfSpieler>((kampfStand?.spieler ?? []).map((k): [string, HudKampfSpieler] => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k])), [kampfStand]);
   /** Eignung der Eingesetzten der ganzen Liga (je Team die besten n): die Gruppe, in der die Lage einer Eignung gemessen wird. */
   const gruppe = useMemo(() => {
     const n = Math.max(1, playerCount ?? 4);
@@ -1230,14 +1247,19 @@ export default function ArenaHudErlebnis({
 
   const karte = (x: SpielerModell) => {
     const plusMinus = x.zustand === "fire" ? "fire" : x.zustand === "kalt" ? "kalt" : x.delta >= HUD_ZUSTAND_REGEL.stark ? "plus" : x.delta <= HUD_ZUSTAND_REGEL.schwach ? "minus" : "";
-    const flach = seite(x.seite).length >= 5;
+    // PROFIL KAMPF: alle Karten gleich gross (sechs je Seite), mit Rolle, Slot, Ausschaltungen und Support.
+    const k = kampfAn ? kampfJeKey.get(String(x.key)) ?? null : null;
+    const rolle = k ? kampfRolleVon(k.rolle) : null;
+    const flach = !k && seite(x.seite).length >= 5;
     const fokus = flach && fokusKey[x.seite] === x.key;
     const nebelText = x.nebel && !x.nebel.exakt;
+    const eignungText = x.nebel ? (x.nebel.exakt ? String(Math.round(x.nebel.mitte)) : `${x.nebel.von}–${x.nebel.bis}`) : null;
     return (
       <a
         key={x.key}
-        className={`sk glas ${plusMinus} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""}`}
+        className={`sk glas ${plusMinus} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""}`}
         data-sp={x.key}
+        {...(k ? { "data-rolle": rolle?.id ?? "offen" } : {})}
         data-pp={x.impact}
         data-pp-kurve={x.kurve}
         onClick={() => {
@@ -1246,20 +1268,39 @@ export default function ArenaHudErlebnis({
         }}
         title={`${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)} · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
       >
-        {x.duellLabel ? <span className="du">{x.duellLabel}</span> : null}
+        {k ? (
+          rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
+        ) : x.duellLabel ? <span className="du">{x.duellLabel}</span> : null}
         <span className="pw">
           <Por src={x.portrait} name={x.n} />
           <span className="rnr t">{x.rang}</span>
-          {x.zustand === "fire" ? <svg><use href="#ohe-feuer" /></svg> : x.zustand === "kalt" ? <svg><use href="#ohe-kalt" /></svg> : null}
+          {x.zustand === "fire" ? <svg className="zst"><use href="#ohe-feuer" /></svg> : x.zustand === "kalt" ? <svg className="zst"><use href="#ohe-kalt" /></svg> : null}
+          {k ? <KampfRolleSymbol roh={k.rolle} /> : null}
         </span>
         <span className="na">
           <b>{x.n}</b>
-          <span>{x.zeile}</span>
+          {k ? (
+            <>
+              {/* wie im Mockup EINE Zeile: vor dem ersten Ausschalten und Fallen Slot und Eignung, danach die Bilanz (spart die Hoehe fuer die Rollen-Legende) */}
+              {k.ko + k.gefallen === 0 ? (
+                <span className="kz" data-testid="arena-kampf-slot" title={k.slot ?? undefined}>
+                  <span className="slot">{k.slot ?? "–"}</span>
+                  {eignungText ? <span className="eg t">· Eignung {eignungText}</span> : null}
+                </span>
+              ) : (
+                <span className="kz ko" data-testid="arena-kampf-ko" title={k.slot ?? undefined}>
+                  <b className="t">{k.ko}</b> Aussch. · {k.gefallen}× gefallen
+                </span>
+              )}
+            </>
+          ) : (
+            <span>{x.zeile}</span>
+          )}
           {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
             <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span>
-            {x.nebel ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
+            {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>
         </span>
         <span className="im">
@@ -1276,7 +1317,13 @@ export default function ArenaHudErlebnis({
               <u style={{ left: `${((x.erwartung / 6) * 100).toFixed(1)}%` }} />
             )}
           </span>
-          <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
+          {k ? (
+            <span className={`sup ${k.support == null ? "leer" : ""}`} title="Support: der Teil des Impacts, der aus Helfen kommt" data-testid="arena-kampf-support">
+              Support<b className="t">{kampfSupportText(k.support)}</b>
+            </span>
+          ) : (
+            <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
+          )}
         </span>
       </a>
     );
@@ -1316,12 +1363,12 @@ export default function ArenaHudErlebnis({
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
   const leistungBlatt = (
-    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
   );
 
   const spielendeOffen = stand.done && !tafelnAus;
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"} ${kampfAn ? "kampf" : ""}`} data-testid="arena-hud-erlebnis" {...(kampfAn ? { "data-hud-kampf": "1" } : {})}>
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -1424,6 +1471,7 @@ export default function ArenaHudErlebnis({
                 <span>{istDuellBild ? "Gegner gegenüber" : "nach Impact"}</span>
               </div>
               {kartenReihe(t).map(karte)}
+              {kampfAn && t === 0 ? <KampfRollenLegende /> : null}
             </div>
           ))
         : null}
