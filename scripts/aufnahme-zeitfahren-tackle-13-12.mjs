@@ -41,12 +41,17 @@ try {
   await page.evaluate(() => window.__arena.setDisc("time-trial")); await page.waitForTimeout(1500);
   await page.evaluate(() => window.__arena.zfAnsicht("iso"));
   if (STRECKE) await page.evaluate((v) => window.__arena.zfStrecke(v), STRECKE);
+  const STURZ_HEBEL = process.env.AV_STURZ === "1";   // AV_STURZ=1: statt auf einen Zufallstreffer zu warten, wird kurz nach dem Start ein Lava-Sturz an der Bruecke erzwungen (bahnKontaktSturz, 64-06)
   await page.evaluate(() => { const play = document.getElementById("play"); if (play && !/Pause/i.test(play.textContent || "")) play.click(); });
   await page.waitForTimeout(1500);
   const tempo = () => page.evaluate(() => (document.getElementById("spd")?.textContent || "").trim());
   const stelle = async (ziel) => { for (let i = 0; i < 6 && !(await tempo()).includes(ziel); i++) await page.evaluate(() => document.getElementById("spd").click()); };
   await stelle("4×");
   const fertig = new Set();
+  if (STURZ_HEBEL) {
+    await page.waitForFunction(() => window.__arena.zfProbe().rennT >= 11 || window.__arena.zfProbe().done, null, { timeout: 600000, polling: 50 });
+    protokoll.sturzHebel = await page.evaluate(() => window.__arena.bahnKontaktSturz());
+  }
   const t0 = Date.now();
   const lesen = () => page.evaluate(() => { const k = window.__arena.bahnKontaktStand(), z = window.__arena.zfProbe(), i = window.__arena.zfIsoProbe(); return { log: k.log, done: z.done, rennT: z.rennT, fokus: z.fokus, einstellung: i.einstellung, stufe: i.stufe, grund: i.grund, kamera: i.kamera, folgt: i.folgt, bild: (i.bild || []).map((q) => [q.id, Math.round(q.x), Math.round(q.y)]) }; });
   while (fertig.size < WILL.length && Date.now() - t0 < 900000) {
