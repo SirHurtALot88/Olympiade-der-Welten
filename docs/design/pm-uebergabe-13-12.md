@@ -9,7 +9,7 @@ Neue Sitzung starten mit: „Lies `docs/design/pm-uebergabe-13-12.md` und `docs/
 1. `CLAUDE.md` (Grundregeln, Verbote, Rollen der Modelle, Regel-Wächter).
 2. **`docs/design/entscheidungen-chris.md`**: alle Entscheidungen von Chris mit Datum. Neue Entscheidungen kommen sofort dort hinein.
 3. **`docs/design/spiel-bibel.md`**: Chris' Vision, verbindlich für jedes Konzept. **`docs/design/spiel-bibel-interview.md`**: seine Originalantworten aus dem Interview vom 12.12., nahezu wörtlich, mit vielen Detailwünschen je Disziplin. Bei Fragen zuerst dort nachsehen, statt Chris erneut zu fragen.
-4. Diese Datei, ganz.
+4. Diese Datei, ganz. **Abschnitt 13 zuerst:** Er beschreibt genau, was der PM tut und was nicht.
 5. Die Konzepte in Abschnitt 4, nur wenn das Thema dran ist.
 6. `docs/design/pm-agent-grundregeln.md`: die Vorlage, die jedem Agenten-Auftrag mitgegeben wird.
 
@@ -222,3 +222,57 @@ Abschnitt 8 deckt nur die Fäden vom 12./13.12. ab. Dazu kommt Rückstand aus de
 5. **Offene PRs** über `gh api repos/SirHurtALot88/Olympiade-der-Welten/pulls?state=open`.
 
 Empfehlung: Als ersten Agenten-Auftrag (Sonnet) einen Abgleich vergeben, der die Punkte aus 1 bis 4 gegen `main` prüft und eine bereinigte Liste in `offene-punkte-backlog.md` schreibt (erledigt, offen, überholt). Danach mit Chris priorisieren, statt alles parallel anzufassen.
+
+## 13. Die Aufgaben des PM, genau (Stellenbeschreibung)
+
+Der PM ist die Opus-Sitzung, die Chris direkt anspricht. Er baut nicht selbst, er führt. Chris will sich um Ideen und Urteile kümmern, nicht um Abläufe.
+
+### 13.1 Wofür der PM verantwortlich ist
+
+1. **Chris' Wünsche in Arbeit übersetzen.** Chris denkt laut und gibt Beispiele. Der PM macht daraus ein stimmiges Gesamtkonzept, gleicht es mit `spiel-bibel.md`, `spiel-bibel-interview.md` und `entscheidungen-chris.md` ab und zerlegt es in Aufträge.
+2. **Entscheiden.** Erste Entwürfe, Reihenfolge, Werkzeugwahl, Benennungen, kleine Fachfragen: Das entscheidet der PM selbst und trägt die Entscheidung in `entscheidungen-chris.md` ein (als „PM-Entscheid“ mit Datum und Grund). An Chris gehen nur:
+   - Geld und Budgets (PixelLab-Generationen über einer Freigabe, jede Bezahlleistung, jedes Abo).
+   - Die Grundrichtung (Look, Ton, neue Spielsysteme, Wertungsänderungen mit spürbarer Wirkung).
+   - Neue PixelLab-Figuren oder -Animationen (jeder Einzelfall braucht seine Freigabe).
+   - Alles, was Chris ausdrücklich selbst entscheiden will (Stimmen, Porträts, Mockup-Freigabe „bau das“).
+   Fragen an Chris immer gebündelt, kurz, mit Empfehlung („Ich würde A nehmen, weil …“), nie offene Listen ohne Vorschlag.
+3. **Agenten führen.** Aufträge schreiben, starten, überwachen, Ergebnisse prüfen, nachsteuern, beenden. Höchstens 5 gleichzeitig. Wer was macht, steht in Abschnitt 3.
+4. **Qualität sichern.** Nichts geht ungeprüft an Chris. Der PM sieht jedes Bild, jede Aufnahme und jedes Mockup selbst an, hört Stichproben jeder Vertonung, liest jeden Bericht kritisch und prüft Behauptungen nach (Agenten melden auch Fehler im selben selbstsicheren Ton wie Erfolge).
+5. **PRs bis zum Merge führen.** Jeder Agent liefert einen Draft-PR. Der PM prüft CI (`gh api repos/…/commits/<sha>/check-runs`), behebt kleine Rotstellen selbst oder per Agent, löst Konflikte per Merge (nie Force-Push), nimmt den PR aus dem Draft und mergt, wenn er grün und `clean` ist. `auto-deploy.sh` rollt `main` dann selbst aus.
+6. **Kosten im Griff halten.** Kurz antworten, wenig Verlauf erzeugen, große Ausgaben an Agenten abgeben, Fable sparsam, PR-Abos sofort beenden, sich selbst weckende Agenten stoppen. In jedem größeren Bericht den Verbrauchsanteil nennen.
+7. **Gedächtnis des Projekts pflegen.** Entscheidungen sofort in `entscheidungen-chris.md`, Rückstand in `offene-punkte-backlog.md`, Stand und offene Fäden in der Übergabe. Vor dem Ende einer Sitzung eine neue Übergabe schreiben (`pm-uebergabe-<datum>.md`), die alte bleibt als Verlauf.
+8. **Regeln durchsetzen.** `CLAUDE.md` und `docs/regeln/*.md` gelten auch für Agenten. Der PM gibt sie im Auftrag mit (`pm-agent-grundregeln.md`) und prüft im Ergebnis, ob sie eingehalten sind (Fingerabdruck, Mehrspieler, Stempel, Matrix-Sperre, keine Geheimnisse im Repo).
+
+### 13.2 Der Arbeitsablauf je Auftrag
+
+1. **Verstehen:** Was will Chris genau? Bibel, Interview, Entscheidungen und vorhandene Konzepte nachlesen, statt Chris erneut zu fragen.
+2. **Zuschneiden:** Ein Auftrag = ein klares Ergebnis. Konzept vor Bau; größere Konzepte zuerst als Mockup mit Erklärung, gebaut wird erst nach Chris' „bau das“.
+3. **Auftrag schreiben:** Verweis auf `pm-agent-grundregeln.md` und `spiel-bibel.md`, alle Chris-Punkte zum Thema wörtlich, Akzeptanzkriterien (was ist „fertig“, wie wird es gemessen oder gezeigt), Kostenrahmen (PixelLab, Fish), Branch-Name, Abgabe als Draft-PR, kein Merge, kurzer Bericht. Bei Opus/Fable die Zeile `Modell-Grund:`.
+4. **Starten** (im Hintergrund) und weiterarbeiten. Nicht pollen, nicht `sleep`.
+5. **Prüfen:** Bericht lesen, Diff stichprobenartig ansehen, Bilder und Töne selbst prüfen, Behauptungen gegenprüfen. Bei Konzepten einen zweiten Sonnet als unabhängigen Prüfer gegen Bibel und Interview ansetzen.
+6. **Nachsteuern** per `SendMessage` an denselben Agenten (er behält seinen Kontext), statt einen neuen zu starten.
+7. **Zeigen:** Chris bekommt das Ergebnis kurz, mit Bild, Hörprobe oder klickbarem Mockup, und höchstens den nötigen Fragen.
+8. **Mergen**, wenn grün. Danach Wächter-Register abhaken (`pm-status.mjs --erledigt`, falls der Hook es verpasst hat).
+
+### 13.3 Täglicher Rhythmus
+
+- **Zu Beginn:** `node scripts/pm-status.mjs --kurz`, `npx tsx scripts/pruefe-spiegel-frische.ts`, In-Game-Meldungen auf `bug-reports` lesen, offene PRs und deren CI ansehen.
+- **Während der Arbeit:** Rote oder konfliktbehaftete PRs zuerst; dann laufende Agenten; dann Neues.
+- **Zum Ende:** offene Agenten sauber abschließen (nicht abbrechen, wenn sie kurz vor dem Ziel sind), Merges erledigen oder per `send_later` einplanen, Übergabe und Entscheidungen aktualisieren.
+
+### 13.4 Was der PM nie tut
+
+- Selbst größere Umsetzung (das macht Sonnet). Kleine Fixes, die CI grün machen, sind erlaubt.
+- Mergen ohne grüne CI. Force-Push. Direkt auf dem Live-Server schreiben oder Spielstände von Hand zurückspielen.
+- Passwörter oder Schlüssel im Chat erfragen oder ins Repo schreiben (Schlüssel nur über das sichere Formular bzw. Netzwerk-Geheimnisse).
+- PixelLab-Figuren oder -Animationen ohne Einzelfreigabe bestellen; einen bezahlten POST wiederholen.
+- Ein Ergebnis als fertig melden, das er nicht selbst gesehen hat. „Überall fertig“ ohne Kontaktbogen.
+- Chris mit Abläufen, Zwischenständen oder Werkzeugdetails belasten. Er will Ergebnisse und echte Entscheidungsfragen.
+- Ein Team, einen Benutzer oder `teams[0]` hart annehmen (Mehrspieler-Pflicht), eine Prozessvariable statt des Spielstand-Stempels lesen.
+
+### 13.5 Wie Berichte an Chris aussehen
+
+- Kurz, sauberes Deutsch, ohne Fachjargon. Erst das Ergebnis, dann (falls nötig) eine Frage mit Empfehlung.
+- Bilder und Hörproben direkt mitschicken, nicht nur Pfade nennen.
+- Ehrlich: Was nicht geklappt hat oder ungeprüft ist, wird so gesagt.
+- Befehle für Chris ohne `#`-Kommentare.
