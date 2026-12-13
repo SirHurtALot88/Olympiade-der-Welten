@@ -16,6 +16,7 @@
 // Aufruf: node scripts/pruefe-wertung-ein-mass-am-abbild.mjs <abbild.sqlite> [saveId]   (ohne saveId: aktiver Spielstand
 //         von user_local)
 import Database from "better-sqlite3";
+import zlib from "node:zlib";
 
 const [pfad, saveIdArg] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const ALS_JSON = process.argv.includes("--json");
@@ -23,7 +24,9 @@ if (!pfad) { console.error("Aufruf: node scripts/pruefe-wertung-ein-mass-am-abbi
 const db = new Database(pfad, { readonly: true, fileMustExist: true });
 const saveId = saveIdArg ?? db.prepare("select save_id from active_saves where owner_id = 'user_local'").get()?.save_id;
 if (!saveId) { console.error("kein Spielstand"); process.exit(2); }
-const ss = JSON.parse(db.prepare("select payload_json from season_states where save_id = ?").get(saveId).payload_json);
+const ssRoh = db.prepare("select payload_json from season_states where save_id = ?").get(saveId).payload_json;
+// gepackte Zeile (OLY_BLOB_ABLAGE=gz, lib/persistence/blob-ablage.ts) oder Text
+const ss = JSON.parse(typeof ssRoh === "string" ? ssRoh : zlib.gunzipSync(ssRoh).toString("utf8"));
 const namen = new Map();
 for (const r of db.prepare("select team_id, payload_json from teams where save_id = ?").all(saveId)) {
   const p = JSON.parse(r.payload_json);
