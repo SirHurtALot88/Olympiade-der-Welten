@@ -153,6 +153,10 @@ const BR_FORMAT_SCHALTER = brFormatArg ? brFormatArg.slice("--breaking-format=".
 // Motor-Vorgabe "lang".
 const zfStreckeArg = roheArgs.find((a) => a.startsWith("--zeitfahren-strecke="));
 const ZF_STRECKE_SCHALTER = zfStreckeArg ? zfStreckeArg.slice("--zeitfahren-strecke=".length) : null;
+// --bahn-kontakt=neu|alt (13.12., H4b): Messhebel `bahnKontakt` des Motors (Begegnung, Rausschub, Sturz, Support im Zeitfahren). Ohne den Schalter
+// gilt "alt" (kein Kontakt, bit-gleich zu vorher), weil der Umschlag in der Messung fehlt.
+const bahnKontaktArg = roheArgs.find((a) => a.startsWith("--bahn-kontakt="));
+const BAHN_KONTAKT_SCHALTER = bahnKontaktArg ? bahnKontaktArg.slice("--bahn-kontakt=".length) : null;
 // --takeshi-kurs=alt|lang|<json> (29.11., additiv): Messhebel `takeshiKurs` des Motors ("alt" = 14 Fallen auf der alten Route,
 // JSON = {faktor, fallen, ...} des langen Kurses, docs/design/spieldauer-runde2-29-11.md). Ohne den Schalter gilt die Motor-Vorgabe "lang".
 const tkKursArg = roheArgs.find((a) => a.startsWith("--takeshi-kurs="));
@@ -176,7 +180,7 @@ const SPIELZEIT_SCHALTER = spielzeitArg ? spielzeitArg.slice("--spielzeit=".leng
 const GAST_MODUS = gastModusAusArgs(roheArgs);
 const GAST_SORTIERT = GAST_MODUS === "sym";
 const CACHE_SCHALTER = cacheSchalterAusArgs(roheArgs);
-const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--bahn-kontakt=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -216,6 +220,7 @@ try {
   if (FB_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(FB_FORMAT_SCHALTER) : FB_FORMAT_SCHALTER);
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
+  if (BAHN_KONTAKT_SCHALTER) await seite.evaluate((w) => window.__arena.bahnKontakt(w), BAHN_KONTAKT_SCHALTER);
   if (TK_KURS_SCHALTER) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS_SCHALTER.startsWith("{") ? JSON.parse(TK_KURS_SCHALTER) : TK_KURS_SCHALTER);
   if (DAUER_SCHALTER) await seite.evaluate((w) => window.__arena.dauerBloecke(w), DAUER_SCHALTER);
   if (B_INHALT_SCHALTER) await seite.evaluate((w) => window.__arena.buehneInhalt(w), B_INHALT_SCHALTER.startsWith("{") ? JSON.parse(B_INHALT_SCHALTER) : B_INHALT_SCHALTER);
