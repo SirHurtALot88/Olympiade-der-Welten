@@ -83,3 +83,7 @@ Finanzfragen beantwortet.
 
 - Händlerrechnungen (`HAENDLERRECHNUNG_ZUORDNUNG_KONZEPT_12_12.md`): Vorschlagsliste mit Bestätigung oder direkt ändern? Schlüssel wo hinterlegen?
 - Stufe 3 Steuer (Zahllast aus den Töpfen) vor dem 10.04.2027.
+
+## 7. Neu: Einkauf „Gefragt und fehlt“ (13.12., Branch `claude/lec-gefragt-fehlt-13-12`)
+
+Eigene Seite `/einkauf/gefragt` (Sidebar „Gefragt und fehlt“, im Radar nur ein Verweis mit Zähler): Top 50 der beliebtesten Karten (YGOPRODeck, Aufrufe gesamt), die nicht vorrätig sind und einen Druck mit Cardmarket-Trend 1 bis 10 € haben, je Seltenheit ein Preis. Dazu „Kartennamen einfügen“ (zweite Quelle, gleiche Auswertung). Daten dauerhaft in Tabelle `GefragtKarte` (Migration `20261213110000_gefragt_karte`, additiv), nachts 1 Uhr neu gebaut (`src/lib/reorder/gefragtSync.ts`, Takt in `instrumentation-node.ts`), Knopf „Jetzt aktualisieren“ (frühestens eine Stunde nach dem letzten Lauf). Bestand wird bei jedem Aufruf frisch gegengerechnet. `viewsweek` ist unbrauchbar (nur 231 von 14.734 Karten über 0), deshalb `views`.
