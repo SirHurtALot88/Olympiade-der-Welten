@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { alleZielKennungen } from "@/lib/tutorial/touren";
 import {
   findeSeitenTour,
   istKapitelDurch,
@@ -161,7 +162,13 @@ export default function TutorialHost(props: TutorialHostProps) {
   }, [bereit]);
 
   // Start-Fenster: einmal je Manager, nur am frischen Anfang einer ersten Saison (laufende Spielstaende bekommen es nicht, Konzept Frage 3).
-  const startFensterFaellig = bereit && !readOnly && stand.ersteSaison === "offen" && istFrischerAnfang(gameState);
+  // Fremde Fenster (Saison-Info, Kader-Wahl, Verhandlung ...) haben Vorrang: Start-Fenster und Schritte warten, bis sie zu sind.
+  // Ausnahme fuer Schritte: ein Dialog, der selbst Ziel eines Schritts ist (z. B. die Draft-Startwahl), blockiert den Schritt nicht.
+  const alleModale = typeof document !== "undefined" ? Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], [data-testid="season-briefing-backdrop"]')) : [];
+  const zielKennungen = new Set(alleZielKennungen());
+  const fremdesFensterOffen = alleModale.length > 0;
+  const modalOffen = alleModale.some((e) => !zielKennungen.has(e.getAttribute("data-testid") ?? ""));
+  const startFensterFaellig = bereit && !readOnly && !fremdesFensterOffen && stand.ersteSaison === "offen" && istFrischerAnfang(gameState);
   useEffect(() => {
     if (startFensterFaellig && !startFensterGesehenRef.current && fenster == null) {
       startFensterGesehenRef.current = true;
@@ -170,7 +177,6 @@ export default function TutorialHost(props: TutorialHostProps) {
   }, [startFensterFaellig, fenster]);
 
   const umfeld: TutorialUmfeld | null = bereit && typeof document !== "undefined" ? { activeView, zielDa, gameState, teamId } : null;
-  const modalOffen = typeof document !== "undefined" && Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
   const ersteLaeuft = manuell?.art === "erste" || (stand.ersteSaison === "laeuft" && manuell == null);
   const darfAuto = bereit && !readOnly && !pausiert && fenster == null && !menueOffen && !modalOffen;
   const darfZeigen = bereit && fenster == null && !menueOffen && !modalOffen && (manuell != null || darfAuto);
