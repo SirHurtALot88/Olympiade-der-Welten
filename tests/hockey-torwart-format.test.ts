@@ -111,9 +111,9 @@ describe("Hockey-Torwart: Stempel beim Laden", () => {
     expect(hockeyTorwartFuer(g, "md-1")).toBe("neu");
   });
 
-  it("Manager-Spielstaende bekommen keinen Stempel", () => {
-    const g = spielstand([], undefined, "manager");
-    expect(stempleHockeyTorwart(g)).toBe(g);
+  it("Manager-Spielstaende bekommen auch einen Stempel (O8: die alte Engine liest die Regel in jedem Modus)", () => {
+    const g = stempleHockeyTorwart(spielstand(["md-1"], undefined, "manager")) as unknown as { seasonState: { hockeyTorwart?: unknown } };
+    expect(g.seasonState.hockeyTorwart).toEqual({ seasonId: "s1", wechsel: [{ ab: null, format: "alt" }, { ab: "md-2", format: "neu" }] });
   });
 
   it("Umschlag-Teil: Hockey traegt die Torwart-Regel, 'alle' beide, andere nichts", () => {
