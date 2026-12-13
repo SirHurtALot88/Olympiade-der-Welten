@@ -44,18 +44,19 @@ function umfang(datei: string | null, ereignis = "pull_request", label = "false"
 describe("scripts/ci-umfang.sh", () => {
   it("push und workflow_dispatch pruefen immer ALLES (main wird nie schwaecher)", () => {
     for (const ereignis of ["push", "workflow_dispatch"]) {
-      expect(umfang("docs/x.md", ereignis)).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true" });
+      expect(umfang("docs/x.md", ereignis)).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true", seiten_laufen: "true" });
     }
   });
 
   it("PR nur mit Doku/UI: Auswahl statt Volle, keine Arena, kein Docker", () => {
-    expect(umfang("docs/design/x.md")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false" });
-    expect(umfang("app/foundation/finances/X.tsx")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false" });
+    expect(umfang("docs/design/x.md")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false", seiten_laufen: "false" });
+    expect(umfang("app/foundation/finances/X.tsx")).toEqual({ volle_suite: "false", arena_laufen: "false", docker_laufen: "false", seiten_laufen: "true" });
   });
 
   it("PR an Arena/Wertung/Spielablauf: Chromium-Arena und Smokes laufen, Suite bleibt Auswahl", () => {
     for (const datei of ["public/mockups/battle-mode.engine.js", "lib/resolve/wertungs-skalen.ts", "lib/battle/x.ts", "lib/season/x.ts", "app/foundation/discipline-stage/x.tsx"]) {
-      expect(umfang(datei), datei).toEqual({ volle_suite: "false", arena_laufen: "true", docker_laufen: "false" });
+      const ergebnis = umfang(datei);
+      expect({ ...ergebnis, seiten_laufen: undefined }, datei).toEqual({ volle_suite: "false", arena_laufen: "true", docker_laufen: "false", seiten_laufen: undefined });
     }
   });
 
@@ -69,13 +70,22 @@ describe("scripts/ci-umfang.sh", () => {
     expect(umfang("deploy/hetzner/x.sh").docker_laufen).toBe("true");
   });
 
+  it("Seiten-Waechter (O29): nur bei Oberflaeche, Waechter oder Infrastruktur, nie bei reiner Doku oder Wertungslogik", () => {
+    for (const datei of ["app/foundation/finances/X.tsx", "components/x.tsx", "lib/foundation/x.ts", "public/mockups/x.html", "scripts/seiten-waechter.mjs", "scripts/seiten-waechter-altlasten.json", "package.json"]) {
+      expect(umfang(datei).seiten_laufen, datei).toBe("true");
+    }
+    for (const datei of ["docs/design/x.md", "lib/resolve/x.ts", "tests/x.test.ts"]) {
+      expect(umfang(datei).seiten_laufen, datei).toBe("false");
+    }
+  });
+
   it("Label volle-ci erzwingt alles", () => {
-    expect(umfang("docs/x.md", "pull_request", "true")).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true" });
+    expect(umfang("docs/x.md", "pull_request", "true")).toEqual({ volle_suite: "true", arena_laufen: "true", docker_laufen: "true", seiten_laufen: "true" });
   });
 
   it("unbekannte Basis (leer) heisst im Zweifel alles", () => {
     const ausgabe = execFileSync("bash", [join(WURZEL, "scripts/ci-umfang.sh"), "pull_request", "", "false"], { cwd: WURZEL, encoding: "utf8" });
-    expect(ausgabe).toBe("volle_suite=true\narena_laufen=true\ndocker_laufen=true\n");
+    expect(ausgabe).toBe("volle_suite=true\narena_laufen=true\ndocker_laufen=true\nseiten_laufen=true\n");
   });
 });
 
@@ -103,7 +113,7 @@ describe("scripts/ci-pr-testauswahl.ts", () => {
 
 describe("ci.yml haelt die Schalter ein", () => {
   it("jeder Job, der Node-Skripte fährt, installiert die Abhängigkeiten (Fund im ersten PR-Lauf: tsx not found)", () => {
-    for (const name of ["test-and-smoke", "build", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische"]) {
+    for (const name of ["test-and-smoke", "build", "browser-smokes", "full-test-suite", "arena-chromium-tests", "persistenz-suiten", "pps-referenz-frische", "seiten-waechter"]) {
       const anfang = ci.indexOf(`\n  ${name}:\n`);
       expect(anfang, name).toBeGreaterThan(-1);
       const naechster = ci.slice(anfang + 1).search(/\n  [a-z-]+:\n/);
@@ -113,7 +123,7 @@ describe("ci.yml haelt die Schalter ein", () => {
   });
 
   it("die Weiche liefert die drei Umfang-Ausgaben", () => {
-    for (const name of ["volle_suite", "arena_laufen", "docker_laufen"]) {
+    for (const name of ["volle_suite", "arena_laufen", "docker_laufen", "seiten_laufen"]) {
       expect(ci).toContain(`${name}: \${{ steps.umfang.outputs.${name} }}`);
     }
   });
@@ -128,6 +138,11 @@ describe("ci.yml haelt die Schalter ein", () => {
     expect(job("arena-chromium-tests")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
     expect(job("browser-smokes")).toContain("needs.weiche.outputs.arena_laufen == 'true'");
     expect(job("arena-image-chromium-probe")).toContain("needs.weiche.outputs.docker_laufen == 'true'");
+    const seiten = job("seiten-waechter");
+    expect(seiten).toContain("needs: weiche");
+    expect(seiten).toContain("needs.weiche.outputs.nur_kartenschmiede != 'true'");
+    expect(seiten).toContain("needs.weiche.outputs.seiten_laufen == 'true'");
+    expect(seiten).toContain("--altlasten scripts/seiten-waechter-altlasten.json");
   });
 
   it("die volle Suite laeuft auf main/Dispatch unveraendert in vier Shards, die Auswahl nur ohne volle_suite", () => {
