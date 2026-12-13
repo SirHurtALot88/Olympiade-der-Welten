@@ -256,7 +256,7 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40-ZFR_PROFIL_EXTRA:H-66, yB=iso?H-15:H-19, hPx=iso?14+ZFR_PROFIL_EXTRA-6:28;   // Iso: hoeher (61-10), damit die Berge des Bildes im Profil zu sehen sind
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
@@ -280,6 +280,7 @@
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
       ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){

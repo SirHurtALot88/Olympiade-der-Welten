@@ -65,7 +65,7 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
       expect(String(q.quelle)).toContain("PixelLab");
     });
     it("Laeufer stehen dort, wo die Rechnung sie hat: wp(u.pos) liest die Zonenhoehe zfHoehe, Hoehen nur aus der Welt, kein Zufall", () => {
-      expect(code).toContain("roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*G.pxm");
+      expect(code).toContain("roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*ZFR_PXM");   // 14.12.: Massstab aus 61-10 (Hoehenrelief), die Hoehe bleibt zfHoehe
       expect(code).toContain("zfIsoFuss");
       expect(code).not.toMatch(/Math\.random|\brr\(/);
     });

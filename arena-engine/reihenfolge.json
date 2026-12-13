@@ -743,6 +743,13 @@
       "inhalt": "Zeitfahren Iso (Z1-Z3): Welt mit Hoehenstufen aus den Zonen, Klippen, Schlucht mit Bruecke, Szenen-Reihenfolge, Regie-Kamera, Mini-Karte, Regie-Feld, Klicks"
     },
     {
+      "datei": "61-10-zeitfahren-hoehenrelief.js",
+      "anker": "  // ==================== ZEITFAHREN: ECHTES HOEHENRELIEF (14.12.)",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zeitfahren Iso: echtes Hoehenrelief (Bergmasse aus der Rechnung, Hoehenlinien, Hangschatten, Hoehenfarbe, Zonenpfeile), Tiefenbild und Verdeckung von Figuren und Requisiten hinter Haengen"
+    },
+    {
       "datei": "61-07-climbing-wand-kulisse.js",
       "anker": "  // ================== CLIMBING: EINE ECHTE W",
       "davor": 0,
