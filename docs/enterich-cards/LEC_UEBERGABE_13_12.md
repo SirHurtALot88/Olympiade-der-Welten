@@ -24,6 +24,9 @@ Olympiade-Themen gehören nicht in die LEC-Sitzung.
 - Samstag-Aufgaben ab 16:05.
 - Steuer-Stichtag (12.12.): alles § 25a außer nie verkaufte Altbestände und neu eingestellte Display-Ware; zugekaufte Bestandskarten sind privat,
   außer Chris sagt anderes (Schalter „privat gekauft“ im Drawer).
+- EK-Regel (13.12.): neu eingestellte Artikel **mit EK** sind privat gekauft (§ 25a), am Stichtag und als Vorschlag ab 2027; Display-Karten
+  tragen in Billbee keinen EK (Chris). Der Haken „privat gekauft“ zeigt den echten Topf; gegen die Regel gesetzt gilt er von Hand
+  (`steuer.privatGekauft` bzw. `steuer.ustGekauft`), Schalter im Code `NEU_MIT_EK_IST_PRIVAT` (`src/lib/tax/lots.ts`).
 
 ## 3. Anzeigensätze (Hauptthema 12.12.)
 

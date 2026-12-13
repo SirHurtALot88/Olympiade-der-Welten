@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { topfFuerZugang, type Topf } from "./lots";
-import { loadPrivatGekauft, loadStichtagStand, STICHTAG_AM } from "./lotsDb";
+import { loadPrivatGekauft, loadStichtagStand, loadUstGekauft, STICHTAG_AM } from "./lotsDb";
 
 /**
  * Bestandszugänge ab 01.01.2027 als Lose (Regeln von Chris, 08.12.2026):
@@ -15,7 +15,8 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
   let nachkauf = 0;
 
   // Vorgemerkt „von privat gekauft“: neue Artikel kommen dann in § 25a statt 19 (Chris 09.12.).
-  const privat = await loadPrivatGekauft(prisma);
+  // Von Hand „mit USt-Rechnung“: neue Artikel bleiben 19 %, auch mit EK (EK-Regel 13.12.).
+  const [privat, ust] = await Promise.all([loadPrivatGekauft(prisma), loadUstGekauft(prisma)]);
   // 1. Einkäufe seit dem Stichtag, die noch kein Los haben.
   const purchases = await prisma.purchase.findMany({ where: { date: { gte: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { id: true, articleId: true, qty: true, unitEk: true, date: true, article: { select: { createdAt: true } } } });
   if (purchases.length > 0) {
@@ -23,9 +24,9 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
     for (const p of purchases) {
       if (used.has(p.id) || p.qty <= 0) continue;
       const hasLots = (await prisma.stockLot.count({ where: { articleId: p.articleId } })) > 0;
-      const z = topfFuerZugang({ neuerArtikel: !hasLots && p.article.createdAt >= STICHTAG_AM, privat: privat.has(p.articleId) });
+      const z = topfFuerZugang({ neuerArtikel: !hasLots && p.article.createdAt >= STICHTAG_AM, privat: privat.has(p.articleId), ausdruecklich19: ust.has(p.articleId), ek: p.unitEk });
       await prisma.stockLot.create({ data: { articleId: p.articleId, topf: z.topf, menge: p.qty, rest: p.qty, ekBrutto: p.unitEk > 0 ? p.unitEk : null, herkunft: z.herkunft, purchaseId: p.id, am: p.date } });
-      if (z.herkunft === "neu") neu++;
+      if (z.herkunft === "neu" || z.herkunft === "neu_ek") neu++;
       else nachkauf++;
     }
   }
@@ -33,9 +34,9 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
   // 2. Neu eingelesene Artikel mit Bestand, aber ohne Los (ihr erster Bestand ist kein Einkauf im Abgleich).
   const fresh = await prisma.article.findMany({ where: { createdAt: { gte: STICHTAG_AM }, stock: { gt: 0 }, stockLots: { none: {} } }, select: { id: true, stock: true, currentEk: true, createdAt: true } });
   for (const a of fresh) {
-    const z = topfFuerZugang({ neuerArtikel: true, privat: privat.has(a.id) });
+    const z = topfFuerZugang({ neuerArtikel: true, privat: privat.has(a.id), ausdruecklich19: ust.has(a.id), ek: a.currentEk });
     await prisma.stockLot.create({ data: { articleId: a.id, topf: z.topf, menge: a.stock, rest: a.stock, ekBrutto: a.currentEk, herkunft: z.herkunft, am: a.createdAt } });
-    if (z.herkunft === "neu") neu++;
+    if (z.herkunft === "neu" || z.herkunft === "neu_ek") neu++;
     else nachkauf++;
   }
   return { neu, nachkauf };
@@ -83,7 +84,7 @@ export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl
 
 /** Herkunft nach dem Umstellen: neue Artikel bleiben „neu“ (19 %) bzw. werden „hand“ (privat, § 25a); Nachkäufe „nachkauf_19“ bzw. „nachkauf“. */
 export function herkunftNach(alt: string, topf: Topf): string {
-  if (alt === "neu" || alt === "hand") return topf === "19" ? "neu" : "hand";
+  if (alt === "neu" || alt === "hand" || alt === "neu_ek") return topf === "19" ? "neu" : "hand";
   return topf === "19" ? "nachkauf_19" : "nachkauf";
 }
 
