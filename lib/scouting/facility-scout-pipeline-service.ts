@@ -11,6 +11,7 @@ import {
   getScoutingWishlistQueue,
 } from "@/lib/scouting/scouting-wishlist-slots";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
+import { fuehreScoutAuftraegeAus, scoutAuftraegeAktivFuer } from "@/lib/scouting/scout-auftraege";
 
 // Lesende Zustandsfragen liegen seit 11.11. im Blatt-Modul `scouting-reveal-state.ts` (siehe dort,
 // Importkreis Wunschliste ↔ Pipeline); hier unverändert weiter exportiert.
@@ -70,6 +71,8 @@ export function getScoutPipelineConfig(gameState: GameState, teamId: string): Sc
   return {
     ...base,
     maxSlots: getScoutingPipelineSlotLimit(gameState, teamId),
+    // SCOUTING-AUFTRÄGE (13.12.): mit dem Stempel „neu“ ersetzen die Aufträge die passiven Scouts (lib/scouting/scout-auftraege.ts).
+    passiveSlots: scoutAuftraegeAktivFuer(gameState) ? 0 : base.passiveSlots,
   };
 }
 
@@ -228,6 +231,16 @@ export function refreshScoutPipeline(gameState: GameState, teamId: string): Game
     assigned.add(entry.playerId);
   }
 
+  // SCOUTING-AUFTRÄGE (13.12.): Funde der Aufträge (Quelle `auftrag`) gehören nicht zu Wunschliste, Beobachtung oder passiven Scouts,
+  // laufen über `fuehreScoutAuftraegeAus` und überstehen deshalb jeden Refresh. Steht der Spieler inzwischen auf der Wunschliste,
+  // gilt dort sein Wissen (der Eintrag ist oben schon übernommen).
+  for (const existing of existingByPlayerId.values()) {
+    if (existing.source === "auftrag" && !assigned.has(existing.playerId)) {
+      records.push(existing);
+      assigned.add(existing.playerId);
+    }
+  }
+
   return {
     ...gameState,
     seasonState: {
@@ -252,6 +265,8 @@ export function advanceScoutIntelTick(input: {
   gameState: GameState;
   teamId?: string;
   phase?: "matchday" | "preseason";
+  /** Der gerade abgeschlossene Spieltag (für die Scouting-Aufträge: Stempel und Idempotenz je Spieltag). */
+  matchdayId?: string | null;
 }): GameState {
   const teamIds = input.teamId ? [input.teamId] : input.gameState.teams.map((team) => team.teamId);
   let next = refreshScoutPipelineForAllTeams(input.gameState);
@@ -265,7 +280,8 @@ export function advanceScoutIntelTick(input: {
     }
     const focusPlayerId = getFocusScoutTarget(next, teamId)?.playerId ?? null;
     const records = getTeamScoutIntelRecords(next, teamId).map((record) => {
-      if (record.parked) {
+      if (record.parked || record.source === "auftrag") {
+        // Funde der Scouting-Aufträge reifen im Auftrag selbst (fuehreScoutAuftraegeAus), nicht mit dem Wunschlisten-Tick.
         return record;
       }
       const isFocusTarget = focusPlayerId != null && record.playerId === focusPlayerId && record.source === "wishlist_mirror";
@@ -288,6 +304,11 @@ export function advanceScoutIntelTick(input: {
         },
       },
     };
+  }
+
+  // SCOUTING-AUFTRÄGE (13.12.): jeden gewerteten Spieltag laufen die Aufträge aller Teams, auch ohne Office (ein Auftrag ist gratis).
+  if (input.phase === "matchday") {
+    next = fuehreScoutAuftraegeAus(next, { matchdayId: input.matchdayId, ...(input.teamId ? { teamIds: [input.teamId] } : {}) });
   }
 
   return next;

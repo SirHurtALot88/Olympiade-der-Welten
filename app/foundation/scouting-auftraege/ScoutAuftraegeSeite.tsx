@@ -1,0 +1,528 @@
+"use client";
+
+/**
+ * SCOUTING-AUFTRÄGE, die Seite (13.12., PR 2 von 4). Vorlage: public/mockups/scouting-auftraege-13-12.html (Ansichten „Aufträge und Funde“
+ * und „Neuer Auftrag“), Kern docs/design/scouting-auftraege-kern-13-12.md. Dritter Reiter der Scouting-Seite, im Stil von `ScoutingModern`
+ * (Wurzel `bc scm`, Präfix `sau-`). Chefscout, Inbox-Meldung und Automatik-Schalter gehören zu PR 3 und fehlen hier bewusst.
+ *
+ * Gezeigt = gebucht: Plätze, Tempo und Gebühr kommen aus `baueScoutAuftraegeAnsicht` (dieselbe Tabelle wie die Buchung im Spieltag).
+ * SCOUTING-NEBEL: verdeckte Werte nur als Bereich („60–69“), nie als „~Zahl“; sortiert wird nach dem gezeigten Wert (Untergrenze).
+ * MEHRSPIELER: alles gilt für das übergebene (aktive) Team; geschrieben wird nur über `onAendern` der Schale (prüft Besitz und Schreibschutz).
+ */
+import { useMemo, useState } from "react";
+
+import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { formatNlMoney } from "@/components/foundation/new-look/nl-format";
+import {
+  aendereScoutAuftrag,
+  beendeScoutAuftrag,
+  legeScoutAuftragAn,
+  lehneScoutFundAb,
+  pausiereScoutAuftrag,
+  scoutAuftragStand,
+  scoutSuchfeldGroesse,
+  type ScoutAuftragFehler,
+} from "@/lib/scouting/scout-auftraege";
+import {
+  auftragZuEntwurf,
+  baueScoutAuftraegeAnsicht,
+  entwurfZuEingabe,
+  leererScoutEntwurf,
+  SCOUT_ACHSEN_NAME,
+  type ScoutAuftragKarte,
+  type ScoutEntwurf,
+  type ScoutFundZeile,
+} from "@/lib/scouting/scout-auftraege-ansicht";
+import { SCOUT_AUFTRAG_STUFEN } from "@/lib/scouting/scout-auftrag-tabelle";
+import { addScoutingWatchlistEntry } from "@/lib/scouting/scouting-watchlist-service";
+import { canAddManualScoutingWatchEntry, getScoutingWishlistSlotMessage } from "@/lib/scouting/scouting-wishlist-slots";
+
+import ScoutAuftragFormular from "./ScoutAuftragFormular";
+import "@/app/foundation/scouting-modern/scouting-modern.css";
+import "./scouting-auftraege.css";
+
+export type ScoutAuftraegeSeiteProps = {
+  gameState: GameState;
+  teamId: string | null;
+  teamName: string;
+  /** Der Aufrufer darf für dieses Team schreiben (Besitz, nicht schreibgeschützt). */
+  kannSchreiben: boolean;
+  /** Schreibweg der Schale: wendet die Änderung auf den aktuellen Spielstand an (Besitz und Schreibschutz prüft die Schale). */
+  onAendern: (aenderung: (aktuell: GameState) => GameState) => void;
+  onOpenMarket: (playerId?: string) => void;
+  onOpenPlayer?: (playerId: string) => void;
+  onOpenFacilities?: () => void;
+};
+
+type SortKey = "name" | "seit" | "wissen" | "pow" | "spe" | "men" | "soc" | "top6" | "ziel" | "mw" | "gehalt" | "note";
+
+const FEHLER_TEXT: Record<ScoutAuftragFehler, string> = {
+  regel_aus: "Scouting-Aufträge gelten in diesem Spielstand noch nicht.",
+  keine_plaetze: "Alle Plätze sind mit deinen eigenen Aufträgen belegt. Beende einen oder baue das Scouting Office aus.",
+  ungueltiger_bereich: "Der Suchbereich ist unvollständig.",
+  ungueltige_staerke: "Eine Stärke ist ungültig.",
+  zu_viele_staerken: "Höchstens zwei Stärken je Auftrag.",
+  ungueltiger_filter: "Marktwert von darf nicht über Marktwert bis liegen.",
+  unbekannter_auftrag: "Diesen Auftrag gibt es nicht mehr.",
+};
+
+const geld = (wert: number | null) => (wert == null ? "—" : formatNlMoney(wert));
+const kleinGeld = (wert: number) => `${wert.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C`;
+
+function sortWert(z: ScoutFundZeile, key: SortKey): number | string {
+  switch (key) {
+    case "name": return z.name;
+    case "seit": return z.seit;
+    case "wissen": return z.wissenProzent;
+    case "pow": case "spe": case "men": case "soc": return Math.round(z.achsen[key]);
+    case "top6": return z.vergleich?.top6Plus ?? -1;
+    case "ziel": return z.ziele[0]?.untergrenze ?? -1;
+    case "mw": return z.marktwert ?? -1;
+    case "gehalt": return z.gehalt ?? -1;
+    default: return z.note;
+  }
+}
+
+function Portrait({ id, name }: { id: string; name: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="scm-ptr" src={getPlayerPortraitBrowserUrl(id, null, null) ?? undefined} alt={name} loading="lazy" />;
+}
+
+function Wert({ z }: { z: ScoutFundZeile["ziele"][number] }) {
+  return (
+    <span className={`sau-wert${z.exakt ? " ex" : " be"}`} title={z.exakt ? `${z.label}: genau bekannt` : `${z.label}: Bereich, der Scout kennt den Wert noch nicht genau`}>
+      <em>{z.label}</em> <b className="bc-t">{z.text}</b>
+    </span>
+  );
+}
+
+export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
+  const { gameState, teamId, teamName, kannSchreiben, onAendern, onOpenMarket, onOpenPlayer, onOpenFacilities } = props;
+  const [ansicht, setAnsicht] = useState<"funde" | "formular">("funde");
+  const [gewaehlterAuftrag, setGewaehlterAuftrag] = useState<string | null>(null);
+  const [gewaehlterFund, setGewaehlterFund] = useState<string | null>(null);
+  const [aendereId, setAendereId] = useState<string | null>(null);
+  const [entwurf, setEntwurf] = useState<ScoutEntwurf | null>(null);
+  const [beendeFrage, setBeendeFrage] = useState<string | null>(null);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>("note");
+  const [sortAuf, setSortAuf] = useState(false);
+
+  const modell = useMemo(() => (teamId ? baueScoutAuftraegeAnsicht(gameState, teamId) : null), [gameState, teamId]);
+
+  if (!teamId || !modell) {
+    return (
+      <section className="bc scm sau" data-testid="scout-auftraege">
+        <div className="scm-leer"><h3>Kein Team gewählt</h3><p>Wähle ein Team, um seine Scouting-Aufträge zu sehen.</p></div>
+      </section>
+    );
+  }
+  if (!modell.aktiv) {
+    return (
+      <section className="bc scm sau" data-testid="scout-auftraege" data-regel="aus">
+        <div className="scm-leer">
+          <h3>Scouting-Aufträge gelten hier noch nicht</h3>
+          <p>In diesem Spielstand läuft noch die alte Sichtung mit passiven Scouts. Die Aufträge starten mit dem nächsten gewerteten Spieltag.</p>
+        </div>
+      </section>
+    );
+  }
+
+  const karten = modell.karten;
+  const aktuelleKarte: ScoutAuftragKarte | null = karten.find((k) => k.id === gewaehlterAuftrag) ?? karten[0] ?? null;
+  const alleFunde = aktuelleKarte ? [...aktuelleKarte.funde, ...aktuelleKarte.knapp] : [];
+  const aktuellerFund = alleFunde.find((z) => z.playerId === gewaehlterFund) ?? aktuelleKarte?.funde[0] ?? aktuelleKarte?.knapp[0] ?? null;
+  const frei = Math.max(0, modell.plaetze - karten.length);
+  const naechsterPlatz = SCOUT_AUFTRAG_STUFEN.findIndex((s, i) => i > modell.buero && s.plaetze > modell.plaetze);
+  const sperre = !kannSchreiben;
+
+  const zeigeFehler = (fehler: ScoutAuftragFehler) => setMeldung(FEHLER_TEXT[fehler]);
+
+  const startNeu = () => {
+    setAendereId(null);
+    setEntwurf(leererScoutEntwurf(gameState));
+    setAnsicht("formular");
+    setMeldung(null);
+  };
+  const startAendern = (karte: ScoutAuftragKarte) => {
+    const auftrag = scoutAuftragStand(gameState, teamId).auftraege.find((a) => a.id === karte.id);
+    if (!auftrag) return;
+    setAendereId(karte.id);
+    setEntwurf(auftragZuEntwurf(gameState, auftrag));
+    setAnsicht("formular");
+    setMeldung(null);
+  };
+  const zurueck = () => {
+    setAnsicht("funde");
+    setEntwurf(null);
+    setAendereId(null);
+  };
+
+  const speichern = () => {
+    if (!entwurf) return;
+    const eingabe = entwurfZuEingabe(entwurf);
+    const probe = aendereId ? aendereScoutAuftrag(gameState, teamId, aendereId, eingabe) : legeScoutAuftragAn(gameState, teamId, eingabe);
+    if (!probe.ok) {
+      zeigeFehler(probe.fehler);
+      return;
+    }
+    onAendern((aktuell) => {
+      const r = aendereId ? aendereScoutAuftrag(aktuell, teamId, aendereId, eingabe) : legeScoutAuftragAn(aktuell, teamId, eingabe);
+      return r.ok ? r.gameState : aktuell;
+    });
+    setGewaehlterAuftrag(probe.auftragId);
+    setGewaehlterFund(null);
+    setMeldung(null);
+    zurueck();
+  };
+
+  const pause = (karte: ScoutAuftragKarte) => {
+    onAendern((aktuell) => {
+      const r = pausiereScoutAuftrag(aktuell, teamId, karte.id, !karte.pausiert);
+      return r.ok ? r.gameState : aktuell;
+    });
+  };
+  const beende = (karte: ScoutAuftragKarte) => {
+    onAendern((aktuell) => {
+      const r = beendeScoutAuftrag(aktuell, teamId, karte.id);
+      return r.ok ? r.gameState : aktuell;
+    });
+    setBeendeFrage(null);
+    if (gewaehlterAuftrag === karte.id) setGewaehlterAuftrag(null);
+  };
+  const passtNicht = (z: ScoutFundZeile) => {
+    onAendern((aktuell) => {
+      const r = lehneScoutFundAb(aktuell, teamId, z.auftragId, z.playerId);
+      return r.ok ? r.gameState : aktuell;
+    });
+    setGewaehlterFund(null);
+  };
+  const aufWunschliste = (z: ScoutFundZeile) => {
+    const pruefung = canAddManualScoutingWatchEntry(gameState, teamId);
+    if (!pruefung.ok) {
+      setMeldung(getScoutingWishlistSlotMessage(pruefung));
+      return;
+    }
+    onAendern((aktuell) => addScoutingWatchlistEntry({ gameState: aktuell, teamId, playerId: z.playerId }));
+    setMeldung(null);
+  };
+
+  const klickSort = (key: SortKey) => {
+    if (key === sortKey) setSortAuf((a) => !a);
+    else {
+      setSortKey(key);
+      setSortAuf(key === "name");
+    }
+  };
+  const sortiert = (liste: ScoutFundZeile[]) =>
+    [...liste].sort((a, b) => {
+      const x = sortWert(a, sortKey);
+      const y = sortWert(b, sortKey);
+      const d = typeof x === "string" ? x.localeCompare(y as string, "de") : (x as number) - (y as number);
+      return (sortAuf ? d : -d) || a.name.localeCompare(b.name, "de");
+    });
+  const kopf = (key: SortKey, text: string, klasse = "") => (
+    <button type="button" className={`${klasse}${sortKey === key ? " is-an" : ""}`} onClick={() => klickSort(key)} data-testid={`sau-sort-${key}`}>
+      {text}{sortKey === key ? (sortAuf ? " ▲" : " ▼") : ""}
+    </button>
+  );
+
+  /* ---------------------------------------------------------------- Kopf */
+  const kopfzeile = (
+    <header className="scm-kopf" data-testid="sau-kopf">
+      <span className="scm-dach">Scouting › {teamName} · Aufträge · Scouting Office {modell.buero > 0 ? `Stufe ${modell.buero} von 5` : "nicht gebaut"}</span>
+      <div className="scm-kpis">
+        <div><small>Aufträge</small><strong className="bc-t">{karten.length}<span> / {modell.plaetze}</span></strong></div>
+        <div><small>Neue Funde</small><strong className={`bc-t${modell.neueFundeGesamt ? " plus" : ""}`}>{modell.neueFundeGesamt}</strong></div>
+        <div><small>Tempo</small><strong className="bc-t">{modell.tempo}<span> je Spieltag</span></strong></div>
+        <div><small>Gebühr heute</small><strong className="bc-t">{modell.gebuehrHeute > 0 ? kleinGeld(modell.gebuehrHeute) : "gratis"}</strong></div>
+      </div>
+    </header>
+  );
+
+  /* ---------------------------------------------------------------- Links: Aufträge */
+  const kartenSpalte = (
+    <section className="scm-pan" aria-label="Aufträge" data-testid="sau-links">
+      <div className="scm-pk">
+        <h2>Aufträge</h2>
+        <span className="sp" />
+        <span className="scm-mk g">{karten.length} von {modell.plaetze} Plätzen</span>
+      </div>
+      <div className="scm-pb">
+        {karten.length === 0 ? (
+          <p className="scm-hinw">Noch kein Auftrag. Der erste ist immer gratis, auch ohne Scouting Office.</p>
+        ) : null}
+        {karten.map((karte) => (
+          <article
+            key={karte.id}
+            className={`sau-auf${karte.id === aktuelleKarte?.id ? " an" : ""}${karte.pausiert ? " ruht" : ""}`}
+            data-testid="sau-auftrag"
+            data-auftrag-id={karte.id}
+          >
+            <button type="button" className="sau-auf-kopf" onClick={() => { setGewaehlterAuftrag(karte.id); setGewaehlterFund(null); setAnsicht("funde"); }}>
+              <span className="sau-auf-name">
+                <b>{karte.titel}</b>
+                <small>
+                  {karte.pausiert ? "pausiert" : karte.ruhte ? "ruht, Kasse reichte nicht" : karte.laeuft ? "läuft" : "wartet auf einen Platz"}
+                  {" · "}
+                  {karte.gratis ? "gratis" : `${kleinGeld(modell.gebuehrJeSpieltag)} je Spieltag`}
+                </small>
+              </span>
+              <span className={`scm-mk ${karte.quelle === "mensch" ? "g" : "n"}`}>{karte.quelle === "mensch" ? "Von Hand" : karte.quelle === "chefscout" ? "Chefscout" : "KI"}</span>
+            </button>
+            <div className="sau-krit">
+              {karte.kriterien.map((k, i) => (
+                <span key={i} className={`sau-kr${k.achse ? ` a-${k.achse}` : ""}`}><em>{k.titel}</em> {k.text}</span>
+              ))}
+            </div>
+            <div className="sau-fort">
+              <span><b className="bc-t">{karte.gesichtet} von {karte.suchfeld}</b> Spielern gesichtet</span>
+              <span><b className={`bc-t${karte.fundeAnzahl ? " plus" : ""}`}>{karte.fundeAnzahl} {karte.fundeAnzahl === 1 ? "Fund" : "Funde"}</b>{karte.neueFunde ? ` · ${karte.neueFunde} neu` : ""}</span>
+              <div className="sau-bn"><i style={{ width: `${karte.suchfeld > 0 ? Math.min(100, Math.round((karte.gesichtet / karte.suchfeld) * 100)) : 0}%` }} /></div>
+              <span>Suchfeld durch in etwa <b className="bc-t">{Math.max(0, Math.ceil((karte.suchfeld - karte.gesichtet) / Math.max(1, modell.tempo)))} Spieltagen</b></span>
+              <span className="bc-t">{modell.tempo} je Spieltag</span>
+            </div>
+            <div className="sau-akt">
+              <button type="button" disabled={sperre} onClick={() => startAendern(karte)} data-testid="sau-aendern">{karte.quelle === "mensch" ? "Ändern" : "Übernehmen und ändern"}</button>
+              <button type="button" disabled={sperre} onClick={() => pause(karte)} data-testid="sau-pause">{karte.pausiert ? "Fortsetzen" : "Pause"}</button>
+              <span className="sp" />
+              {beendeFrage === karte.id ? (
+                <>
+                  <button type="button" className="warn" disabled={sperre} onClick={() => beende(karte)} data-testid="sau-beenden-ja">Wirklich beenden</button>
+                  <button type="button" onClick={() => setBeendeFrage(null)}>Nein</button>
+                </>
+              ) : (
+                <button type="button" className="warn" disabled={sperre} onClick={() => setBeendeFrage(karte.id)} data-testid="sau-beenden">Beenden</button>
+              )}
+            </div>
+          </article>
+        ))}
+        {naechsterPlatz >= 0 ? (
+          <article className="sau-auf zu" data-testid="sau-gesperrt">
+            <span className="sau-auf-name"><b>Weiterer Auftrag</b><small>ab Scouting Office Stufe {naechsterPlatz}</small></span>
+            <p>
+              Stufe {naechsterPlatz}: <b className="bc-t">{SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.plaetze} Plätze</b>, Tempo {SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.tempo}, jeder weitere Auftrag{" "}
+              {kleinGeld(SCOUT_AUFTRAG_STUFEN[naechsterPlatz]!.gebuehrJeSpieltag)} je Spieltag.
+            </p>
+            {onOpenFacilities ? <button type="button" className="scm-lk" onClick={onOpenFacilities}>Scouting Office ausbauen ›</button> : null}
+          </article>
+        ) : null}
+        <div className="sau-preis" data-testid="sau-preis">
+          <b>Was Aufträge kosten</b>
+{modell.plaetze > 1 ? (
+            <span>Der erste laufende Auftrag ist gratis. Jeder weitere kostet <b className="bc-t">{kleinGeld(modell.gebuehrJeSpieltag)}</b> je Spieltag (etwa {modell.gebuehrJeSaison.toLocaleString("de-DE", { minimumFractionDigits: 1 })} C je Saison), je höher das Office, desto weniger.</span>
+          ) : (
+            <span>Dein erster Auftrag ist gratis, auch ohne Scouting Office. Ein Ausbau bringt weitere Plätze; jeder weitere Auftrag kostet dann eine kleine Gebühr je Spieltag, je höher das Office, desto weniger.</span>
+          )}
+          {modell.gebuehrenBisher > 0 ? <span>Diese Saison bisher bezahlt: <b className="bc-t">{geld(modell.gebuehrenBisher)}</b></span> : null}
+        </div>
+        <button type="button" className={`scm-kn${ansicht === "formular" ? "" : " gold"} sau-neu`} disabled={sperre || frei + karten.filter((k) => k.quelle !== "mensch").length === 0} onClick={startNeu} data-testid="sau-neu">
+          + Neuer Auftrag
+        </button>
+        {frei === 0 && karten.every((k) => k.quelle === "mensch") ? <p className="scm-hinw">Alle Plätze belegt. Beende einen Auftrag oder baue das Office aus.</p> : null}
+      </div>
+    </section>
+  );
+
+  /* ---------------------------------------------------------------- Mitte: Fundliste */
+  const zeile = (z: ScoutFundZeile) => (
+    <div
+      key={z.playerId + (z.knapp ? "k" : "f")}
+      className={`sau-z${z.playerId === aktuellerFund?.playerId ? " an" : ""}${z.knapp ? " knapp" : ""}`}
+      onClick={() => setGewaehlterFund(z.playerId)}
+      data-testid="sau-fund"
+      data-player-id={z.playerId}
+    >
+      <span className="sau-sp">
+        <Portrait id={z.playerId} name={z.name} />
+        <span className="sau-nm">
+          <b>{z.name}{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
+          <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.race}{z.vergeben ? " · im Kader eines Teams" : ""}</small>
+        </span>
+      </span>
+      <span className="bc-t">{z.seitAnzeige}</span>
+      <span className="sau-wis"><small>{z.wissenProzent} %</small><span className="sau-bn"><i style={{ width: `${z.wissenProzent}%` }} /></span></span>
+      <span className="bc-t a-pow">{Math.round(z.achsen.pow)}</span>
+      <span className="bc-t a-spe">{Math.round(z.achsen.spe)}</span>
+      <span className="bc-t a-men">{Math.round(z.achsen.men)}</span>
+      <span className="bc-t a-soc">{Math.round(z.achsen.soc)}</span>
+      <span className={`bc-t${z.vergleich && z.vergleich.top6Plus > 0 ? " plus" : " null"}`} title={z.vergleich ? `Veränderung im ${SCOUT_ACHSEN_NAME[z.vergleich.achse]}-Schnitt deiner besten sechs` : "Der Auftrag hat keine Achse"}>{z.vergleich ? `+${z.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "—"}</span>
+      <span className="sau-ziele">{z.ziele.length === 0 ? <em className="null">offen</em> : z.ziele.map((ziel, i) => <Wert key={i} z={ziel} />)}</span>
+      <span className="bc-t">{geld(z.marktwert)}</span>
+      <span className="bc-t">{geld(z.gehalt)}</span>
+      <span className="bc-t sau-note">{z.ziele.length === 0 ? "—" : z.note.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 })}</span>
+      <span className="sau-st">{z.aufWunschliste ? "★" : ""}</span>
+    </div>
+  );
+  const fundKopf = (
+    <div className="sau-z kopf">
+      {kopf("name", "Spieler", "l")}
+      {kopf("seit", "Fund")}
+      {kopf("wissen", "Wissen")}
+      {kopf("pow", "POW")}
+      {kopf("spe", "SPE")}
+      {kopf("men", "MEN")}
+      {kopf("soc", "SOC")}
+      {kopf("top6", "Top 6")}
+      {kopf("ziel", "Gesucht")}
+      {kopf("mw", "Marktwert")}
+      {kopf("gehalt", "Gehalt")}
+      {kopf("note", "Note")}
+      <span />
+    </div>
+  );
+  const mitteFunde = (
+    <section className="scm-pan" aria-label="Funde" data-testid="sau-mitte">
+      <div className="scm-pk">
+        <h2>{aktuelleKarte ? `Funde: ${aktuelleKarte.titel}` : "Funde"}</h2>
+        {aktuelleKarte ? <small>{aktuelleKarte.fundeAnzahl} Funde aus {aktuelleKarte.gesichtet} gesichteten Spielern</small> : null}
+        <span className="sp" />
+        {aktuelleKarte?.neueFunde ? <span className="scm-mk p">{aktuelleKarte.neueFunde} neu beim letzten Spieltag</span> : null}
+        <button type="button" className="scm-lk" onClick={() => onOpenMarket()}>Zum Transfermarkt ›</button>
+      </div>
+      {meldung ? <div className="scm-nb" data-testid="sau-meldung">{meldung}</div> : null}
+      <div className="scm-pb sau-tab">
+        {!aktuelleKarte ? (
+          <div className="scm-leer">
+            <h3>Noch keine Aufträge</h3>
+            <p>Lege einen Auftrag an, dann deckt dein Scout jeden Spieltag neue Spieler auf. Gefundene Spieler erscheinen hier und im Transfermarkt mit einer Marke.</p>
+          </div>
+        ) : aktuelleKarte.funde.length === 0 && aktuelleKarte.knapp.length === 0 ? (
+          <div className="scm-leer" data-testid="sau-leer">
+            <h3>Noch keine Funde</h3>
+            <p>{aktuelleKarte.pausiert ? "Der Auftrag ist pausiert." : `Der Scout sichtet ${modell.tempo} ${modell.tempo === 1 ? "Spieler" : "Spieler"} je Spieltag. Das Suchfeld hat ${aktuelleKarte.suchfeld} Spieler, ${aktuelleKarte.gesichtet} sind schon gesichtet.`}</p>
+          </div>
+        ) : (
+          <>
+            {fundKopf}
+            {sortiert(aktuelleKarte.funde).map(zeile)}
+            {aktuelleKarte.knapp.length > 0 ? (
+              <>
+                <div className="sau-gruppe">Knapp daneben <span>gesichtet, erfüllen den Auftrag aber nicht ganz</span></div>
+                {sortiert(aktuelleKarte.knapp).map(zeile)}
+              </>
+            ) : null}
+          </>
+        )}
+        <div className="sau-fuss">
+          <div><b>Hier in der Fundliste</b><small>bis zu 10 je Auftrag, beste Note oben</small></div>
+          <div><b>Im Transfermarkt</b><small>wie gewohnt, mit der Marke „Fund“</small></div>
+          <div><b>Auf der Wunschliste</b><small>dort wird ein Fund voll aufgedeckt</small></div>
+        </div>
+      </div>
+    </section>
+  );
+
+  /* ---------------------------------------------------------------- Rechts: Kurzbericht */
+  const bericht = (
+    <section className="scm-pan" aria-label="Kurzbericht" data-testid="sau-rechts">
+      {aktuellerFund ? (
+        <>
+          <div className="scm-kopf3">
+            <Portrait id={aktuellerFund.playerId} name={aktuellerFund.name} />
+            <div>
+              <span className={`scm-mk ${aktuellerFund.knapp ? "q" : "p"}`}>{aktuellerFund.knapp ? "Knapp daneben" : "Fund"}</span>
+              <h3>{aktuellerFund.name}</h3>
+              <small className="scm-sub"><KlassenFarbTag className={aktuellerFund.className} mitAchse={false} /> · {aktuellerFund.race}</small>
+            </div>
+          </div>
+          <div className="scm-pb">
+            <div className="scm-ab"><b>Fähigkeiten</b><span>oranger Strich: Schnitt deiner besten sechs</span></div>
+            <div className="scm-achsen">
+              {(["pow", "spe", "men", "soc"] as const).map((a) => (
+                <div key={a} className={`spn a-${a}`}>
+                  <em>{SCOUT_ACHSEN_NAME[a]}</em>
+                  <span className="bahn"><i style={{ width: `${Math.min(100, aktuellerFund.achsen[a])}%` }} /><u style={{ left: `${Math.min(100, modell.kaderSchnitt[a])}%` }} title={`Schnitt deiner besten sechs: ${Math.round(modell.kaderSchnitt[a])}`} /></span>
+                  <b className="bc-t">{Math.round(aktuellerFund.achsen[a])}</b>
+                </div>
+              ))}
+            </div>
+            <div className="scm-kas3">
+              <div className="ka"><small>Marktwert</small><strong className="bc-t">{geld(aktuellerFund.marktwert)}</strong></div>
+              <div className="ka"><small>Gehalt je Saison</small><strong className="bc-t">{geld(aktuellerFund.gehalt)}</strong></div>
+              <div className="ka"><small>Wissen</small><strong className="bc-t">{aktuellerFund.wissenProzent} %</strong></div>
+            </div>
+            <div className="scm-ab"><b>Was der Scout gesehen hat</b><span>Stufe {aktuellerFund.wissensStufe} von 5</span></div>
+            {aktuellerFund.ziele.length === 0 ? (
+              <p className="sau-text">Dieser Auftrag sucht nur nach öffentlichen Kriterien: alles Gesuchte ist schon sichtbar.</p>
+            ) : (
+              aktuellerFund.ziele.map((ziel, i) => (
+                <p key={i} className="sau-text">
+                  <b>{ziel.label}:</b> {ziel.exakt ? <>genau <b className="bc-t">{ziel.text}</b></> : <>zwischen <b className="bc-t">{ziel.text}</b></>}, gesucht ab <b className="bc-t">{ziel.schwelle}</b>.
+                  {ziel.exakt ? "" : " Der Scout kennt den Wert noch nicht genau; ein Platz auf der Wunschliste deckt ihn voll auf."}
+                </p>
+              ))
+            )}
+            {aktuellerFund.vergleich ? (
+              <p className="sau-text" data-testid="sau-vergleich">
+                <b>Dein Kader:</b>{" "}
+                {aktuellerFund.vergleich.rang === 1
+                  ? <>Wäre dein <b>bester Mann in {SCOUT_ACHSEN_NAME[aktuellerFund.vergleich.achse]}</b></>
+                  : <>Käme in {SCOUT_ACHSEN_NAME[aktuellerFund.vergleich.achse]} auf <b>Platz {aktuellerFund.vergleich.rang} von {aktuellerFund.vergleich.kaderGroesse + 1}</b></>}
+                {aktuellerFund.vergleich.besterWert != null ? <> (dein Bester{aktuellerFund.vergleich.besterName ? `, ${aktuellerFund.vergleich.besterName},` : ""} hat {Math.round(aktuellerFund.vergleich.besterWert)}{aktuellerFund.vergleich.sechsterWert != null ? `, dein Sechster ${Math.round(aktuellerFund.vergleich.sechsterWert)}` : ""})</> : null}
+                {aktuellerFund.vergleich.top6Plus > 0 ? <>. Der Schnitt deiner besten sechs stiege um <b className="plus">+{aktuellerFund.vergleich.top6Plus.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>.</> : <>. Er käme nicht unter deine besten sechs.</>}
+              </p>
+            ) : null}
+            {aktuellerFund.vergleich ? (
+              <>
+                <div className="scm-ab"><b>{SCOUT_ACHSEN_NAME[aktuellerFund.vergleich.achse]} im Vergleich mit deinem Kader</b></div>
+                <div className="sau-vgl" data-testid="sau-balken">
+                  {[{ name: aktuellerFund.name, wert: aktuellerFund.achsen[aktuellerFund.vergleich.achse], er: true }, ...aktuellerFund.vergleich.beste.map((b) => ({ ...b, er: false }))].map((b, i) => (
+                    <div key={i} className={`sau-vg${b.er ? " er" : ""}`}>
+                      <span>{b.name}</span>
+                      <span className="sau-bn"><i style={{ width: `${Math.min(100, b.wert)}%` }} /></span>
+                      <b className="bc-t">{Math.round(b.wert)}</b>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {aktuellerFund.knapp ? <p className="sau-text">Liegt höchstens 10 Punkte unter dem Ziel. Mit mehr Wissen kann er noch auftauchen oder ganz herausfallen.</p> : null}
+            <div className="sau-knoepfe">
+              <button type="button" className="scm-kn gold" disabled={sperre || aktuellerFund.aufWunschliste} onClick={() => aufWunschliste(aktuellerFund)} data-testid="sau-wunschliste">
+                {aktuellerFund.aufWunschliste ? "Auf der Wunschliste" : "Auf die Wunschliste"}
+              </button>
+              <button type="button" className="scm-kn" onClick={() => (onOpenPlayer ? onOpenPlayer(aktuellerFund.playerId) : onOpenMarket(aktuellerFund.playerId))} data-testid="sau-profil">Profil</button>
+              <button type="button" className="scm-kn" onClick={() => onOpenMarket(aktuellerFund.playerId)} data-testid="sau-markt">Zum Markt</button>
+              <button type="button" className="scm-kn warn" disabled={sperre} onClick={() => passtNicht(aktuellerFund)} data-testid="sau-passt-nicht">Passt nicht</button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="scm-pk"><h2>Kurzbericht</h2></div>
+          <div className="scm-pb"><p className="scm-hinw">Wähle einen Fund in der Liste, dann erscheint hier der Kurzbericht des Scouts.</p></div>
+        </>
+      )}
+    </section>
+  );
+
+  /* ---------------------------------------------------------------- Formular (Mitte und rechts) */
+  const formular =
+    entwurf != null ? (
+      <ScoutAuftragFormular
+        gameState={gameState}
+        teamId={teamId}
+        modell={modell}
+        entwurf={entwurf}
+        onEntwurf={setEntwurf}
+        aendereId={aendereId}
+        meldung={meldung}
+        onStart={speichern}
+        onAbbrechen={zurueck}
+        suchfeld={scoutSuchfeldGroesse(gameState, teamId, entwurfZuEingabe(entwurf))}
+      />
+    ) : null;
+
+  return (
+    <section className="bc scm sau" data-testid="scout-auftraege" data-ansicht={ansicht}>
+      {kopfzeile}
+      <div className="scm-arbeit sau-arbeit">
+        {kartenSpalte}
+        {ansicht === "formular" && formular ? formular : (<>{mitteFunde}{bericht}</>)}
+      </div>
+    </section>
+  );
+}

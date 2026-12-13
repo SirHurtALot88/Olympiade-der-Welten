@@ -2,7 +2,7 @@
  * STARTSEITE MODERN (18.11.) — die reine Datenseite der neuen Home-Ansicht.
  *
  * Vorlage: public/mockups/oly-start-modern-18-11.html, Doku: docs/design/oly-start-modern-18-11.md.
- * Nichts hier erfindet Spielwerte. Rang, Punkte, Verhältnis kommen aus den Standings-Zeilen, S-U-N aus
+ * Nichts hier erfindet Spielwerte. Rang, Punkte, Verhältnis kommen aus den Standings-Zeilen, 3P-2P-U-N aus
  * den gebuchten Duell-Zeilen (`summiereSaisonBilanz`), Kaderstärke aus `buildTeamDisciplineRankRowsFromGameState`,
  * Paarungen aus `buildSpieltagsUebersicht`. Was es (noch) nicht gibt — Kassenkurve je Spieltag, Apron-Abstand,
  * Einsatzliste je Disziplin, Spieler des Tages —, liefert diese Funktion NICHT und die Ansicht blendet es aus.
@@ -29,7 +29,8 @@ import {
   type SaisonstandZone,
   type StehtAufDemSpiel,
 } from "@/lib/season/saisonstand-modern-logik";
-import { summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { grosseDisziplinenDerSaison, moeglichePunkteJeEinsatz, slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
+import { formatiereBilanz, summiereSaisonBilanz, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
 import {
   baueAbgeleiteteEntscheidungen,
   bestesHeimspiel,
@@ -76,12 +77,12 @@ export function ampelFuerRang(rang: number | null | undefined): Ampel {
   return "";
 }
 
-/** „14-0-10" — S-U-N zählt Disziplin-Duelle, nicht Spieltage. */
-export function sunText(b: Pick<SaisonBilanz, "siege" | "unentschieden" | "niederlagen">): string {
-  return `${b.siege}-${b.unentschieden}-${b.niederlagen}`;
+/** „6-8-0-10" — 3P-2P-U-N zählt Disziplin-Duelle, nicht Spieltage (Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden, Niederlagen). */
+export function sunText(b: Pick<SaisonBilanz, "siege" | "siege3" | "unentschieden" | "niederlagen">): string {
+  return formatiereBilanz(b);
 }
 
-/** Anzahl Duelle hinter S-U-N: „24 Duelle" (nie „Spiele"). */
+/** Anzahl Duelle hinter 3P-2P-U-N: „24 Duelle" (nie „Spiele"). */
 export function duelleText(b: Pick<SaisonBilanz, "siege" | "unentschieden" | "niederlagen">): string {
   const n = b.siege + b.unentschieden + b.niederlagen;
   return `${n} ${n === 1 ? "Duell" : "Duelle"}`;
@@ -129,6 +130,9 @@ export type SpieltagsKarte = {
   kulisse: string | null;
   bild: string | null;
   durchgang: 1 | 2 | null;
+  /** Einsatz-Plätze dieses Auftritts und Siegpunkte heute (3 bei 5 oder 6 Plätzen und aktiver Regel, sonst 2; `siegPunkteFuer`). */
+  plaetze: number | null;
+  siegPunkte: number;
   art: "duell" | "vierer";
   rangEigen: number | null;
   rangGegner: number | null;
@@ -158,6 +162,8 @@ export type DisziplinKachel = {
   punkte: number;
   moeglich: number;
   bild: string | null;
+  /** Hat die Disziplin in dieser Saison einen Auftritt mit 5 oder 6 Plätzen (Sieg bringt 3 Punkte)? Grün markiert. */
+  gross: boolean;
 };
 
 export type LetzteMeldung = { id: string; disziplin: string; text: string; ergebnis: string | null; punkte: number; ton: "plus" | "minus" | "acht" | "null" };
@@ -226,13 +232,14 @@ export function duellPunkteEigen(gameState: Pick<GameState, "seasonState" | "sea
       .map((r) => r.id),
   );
   const aus = new Map<string, { punkte: number; moeglich: number }>();
+  const spieltagVon = new Map((gameState.seasonState.matchdayResults ?? []).map((r) => [r.id, r.matchdayId] as const));
   for (const row of gameState.seasonState.disciplineResults ?? []) {
     if (row.teamId !== teamId || !gewertet.has(row.matchdayResultId)) continue;
     const quelle = row.resolutionSource;
     if (!(quelle === "arena" || quelle === "pps_duell" || quelle === "mini_dm_pod") || typeof row.teamPoints !== "number") continue;
     const zelle = aus.get(row.disciplineId) ?? { punkte: 0, moeglich: 0 };
     zelle.punkte += row.teamPoints;
-    zelle.moeglich += 2;
+    zelle.moeglich += moeglichePunkteJeEinsatz(gameState as GameState, spieltagVon.get(row.matchdayResultId), row.disciplineId);
     aus.set(row.disciplineId, zelle);
   }
   return aus;
@@ -375,6 +382,8 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           kulisse: d.kulisse?.label ?? null,
           bild: einsatzlisteKulisseBild(d.disciplineId, kulisseId),
           durchgang: d.occurrenceInSeason,
+          plaetze: slotsJeEinsatz(gameState, naechsteId, d.disciplineId),
+          siegPunkte: moeglichePunkteJeEinsatz(gameState, naechsteId, d.disciplineId),
         };
         if (podId) {
           const pod = (uebersicht?.miniDmPods ?? []).find((p) => p.podId === podId);
@@ -417,6 +426,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
 
   /* ---- Disziplin-Kacheln */
   const punkteEigen = duellPunkteEigen(gameState, teamId);
+  const grosseDisziplinen = grosseDisziplinenDerSaison(gameState);
   const disziplinen: DisziplinKachel[] = gameState.disciplines
     .map((d) => {
       const z = punkteEigen.get(d.id);
@@ -430,6 +440,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
         punkte: z?.punkte ?? 0,
         moeglich: z?.moeglich ?? 0,
         bild: einsatzlisteKulisseBild(d.id),
+        gross: grosseDisziplinen.has(d.id),
       };
     })
     .sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999) || a.name.localeCompare(b.name, "de"));
@@ -454,7 +465,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           const m = pod?.mitglieder.find((x) => x.teamId === teamId);
           if (m && m.teamPoints != null) {
             summe += m.teamPoints;
-            moeglich += 2;
+            moeglich += moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
             meldungen.push({
               id: `${d.disciplineId}-pod`,
               disziplin: d.disciplineName,
@@ -469,7 +480,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
         const s = eigeneSeite(d, heim);
         if (s.punkte == null) continue;
         summe += s.punkte;
-        moeglich += 2;
+        moeglich += moeglichePunkteJeEinsatz(gameState, letzteId, d.disciplineId);
         meldungen.push({
           id: d.disciplineId,
           disziplin: d.disciplineName,

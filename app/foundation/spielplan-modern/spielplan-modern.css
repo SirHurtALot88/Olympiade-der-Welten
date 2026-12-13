@@ -82,6 +82,9 @@
 /* Disziplin-Marke: Achsenfarbe als Unterkante */
 .spl-dt { display: inline-flex; align-items: center; justify-content: center; gap: 0.25em; height: 1.35em; padding: 0 0.35em; border-radius: 0.25em; background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-bottom: 0.16em solid var(--ac, var(--bc-linie)); font-size: 0.68em; font-weight: 700; letter-spacing: 0.04em; color: var(--bc-tinte); min-width: 0; white-space: nowrap; }
 .spl-dt.pod { background: rgba(255, 255, 255, 0.12); }
+/* 5 oder 6 Plätze: Sieg bringt 3 Punkte (13.12.), grün markiert */
+.spl-dt.gross { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.55); background: rgba(98, 211, 148, 0.1); }
+.spl-dk .txt small .gross { color: var(--bc-gut); font-weight: 700; }
 .spl-dt small { font-size: 0.85em; color: var(--bc-leise); font-weight: 600; }
 
 /* ---------- Filterleiste ---------- */

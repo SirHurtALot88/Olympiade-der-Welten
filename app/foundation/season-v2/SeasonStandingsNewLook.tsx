@@ -62,7 +62,7 @@ import {
 import type { SeasonStandingsTopPlayerEntry } from "@/lib/foundation/season-standings-top-players";
 import type { SeasonFormCardBonusEntry } from "@/lib/foundation/season-form-card-bonus";
 import { buildValueRanks as buildTeamValueRanks } from "@/lib/season/season-value-ranks";
-import { beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
+import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
 import {
   resolveSeasonDisciplineAreaTotal,
   SEASON_DISCIPLINE_AREA_GROUPS,
@@ -1735,7 +1735,7 @@ export default function SeasonStandingsNewLook({
             />
             {hasBilanz ? (
               <StatChip
-                label="S-U-N"
+                label={BILANZ_KOPF}
                 value={renderBilanzWert(row.teamId).text}
                 title={renderBilanzWert(row.teamId).title}
                 className="nl-standings-bilanz-chip"
@@ -1895,9 +1895,9 @@ export default function SeasonStandingsNewLook({
               {hasBilanz ? (
                 <th
                   className="nl-standings-th-bilanz"
-                  title="Sieg – Unentschieden – Niederlage je Disziplin-Duell (2/1/0 Punkte). Vierer-Pods zählen nicht mit, ihre Plätze stehen im Hover."
+                  title="Siege mit 3 Punkten (Disziplin mit 5 oder 6 Slots) – Siege mit 2 Punkten – Unentschieden – Niederlagen je Disziplin-Duell (3 oder 2 / 1 / 0 Punkte). Vierer-Pods zählen nicht mit, ihre Plätze stehen im Hover."
                 >
-                  S-U-N
+                  {BILANZ_KOPF}
                 </th>
               ) : null}
               <th className="nl-standings-th-bonus">{renderTableSortHeader("bonus", "dav. Bonus", BONUS_DAVON_TITLE)}</th>
