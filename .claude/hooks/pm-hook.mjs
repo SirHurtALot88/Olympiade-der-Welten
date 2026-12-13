@@ -9,11 +9,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  autoVerstoesse, bibelKern, BIBEL_PFAD, hatLaufendeHintergrundarbeit, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
+  agentIdAusPfad, autoVerstoesse, bibelKern, BIBEL_PFAD, hatLaufendeHintergrundarbeit, kontextFuerVerstoesse, neuerVerstoss, ordneEndeZu, pruefeBashBefehl,
   summiereTokens, tageswarnungsVerstoss, tokensAusToolResponse,
 } from "./waechter-kern.mjs";
 import {
-  haengeAn, leseConfig, leseRegister, leseStdin, leseVerstoesse, projektDir, protokolliereFelder, syncNachFuenfEintraegen, warnung,
+  abgleichOffene, haengeAn, leseConfig, leseRegister, leseStdin, leseVerstoesse, projektDir, protokolliereFelder, syncNachFuenfEintraegen,
+  toteSitzungen, warnung,
 } from "./pm-io.mjs";
 
 const modus = process.argv[2];
@@ -44,7 +45,7 @@ function ende(input) {
     const zu = ordneEndeZu(register, { agentId, toolUseId: input.tool_use_id });
     if (istAsync) {
       // Hintergrund-Agent gestartet, noch nicht beendet: nur Zuordnung merken.
-      if (zu.start && agentId) haengeAn("register.jsonl", { typ: "zuordnung", id: zu.start.id, t: jetzt, agent_id: agentId });
+      if (zu.start && agentId) haengeAn("register.jsonl", { typ: "zuordnung", id: zu.start.id, t: jetzt, agent_id: agentId, ausgabe: (tr && tr.outputFile) || "" });
       return;
     }
     if (!zu.start || zu.start.hatEnde) return;
@@ -55,10 +56,15 @@ function ende(input) {
     return;
   }
 
-  // SubagentStop
-  if (hatLaufendeHintergrundarbeit(input)) return;
-  const zu = ordneEndeZu(register, { agentId, toolUseId: "" });
+  // SubagentStop: die Kennung kommt aus agent_id, sonst aus dem Dateinamen des Agenten-Transkripts (agent-<id>.jsonl).
+  const stopId = input.agent_id || agentIdAusPfad(input.agent_transcript_path);
+  const zu = ordneEndeZu(register, { agentId: stopId, toolUseId: "" });
   if (!zu.start || zu.start.hatEnde) return;
+  if (hatLaufendeHintergrundarbeit(input)) {
+    // Agent wartet nur auf eigene Hintergrundarbeit: noch kein Ende. Der Abgleich (Transkript) entscheidet später.
+    haengeAn("register.jsonl", { typ: "stop-offen", id: zu.start.id, t: jetzt, agent_id: stopId, offen: Array.isArray(input.background_tasks) ? input.background_tasks.length : 1 });
+    return;
+  }
   let tokens = null;
   const pfad = input.agent_transcript_path;
   if (pfad && existsSync(pfad)) {
@@ -69,19 +75,20 @@ function ende(input) {
     }
   }
   haengeAn("register.jsonl", {
-    typ: "ende", id: zu.start.id, t: jetzt, session_id: sessionId, agent_id: agentId, quelle: "SubagentStop",
+    typ: "ende", id: zu.start.id, t: jetzt, session_id: sessionId, agent_id: stopId, quelle: "SubagentStop",
     tokens, geschaetzt: !tokens,
   });
 }
 
-function nachEnde() {
+function nachEnde(sessionId) {
+  abgleichOffene(leseRegister(), jetzt);
   const register = leseRegister();
   const verstoesse = leseVerstoesse();
   const config = leseConfig();
   const neu = [];
   const w = tageswarnungsVerstoss(register, verstoesse, config, jetzt);
   if (w) neu.push(w);
-  neu.push(...autoVerstoesse(register, verstoesse.concat(neu), jetzt));
+  neu.push(...autoVerstoesse(register, verstoesse.concat(neu), jetzt, sessionId, toteSitzungen(register, jetzt, sessionId)));
   schreibeVerstoesse(neu);
   syncNachFuenfEintraegen();
   if (neu.length) process.stdout.write(JSON.stringify({ systemMessage: `[regel-waechter] ${neu.map((v) => v.text).join(" | ")}` }) + "\n");
@@ -97,25 +104,26 @@ function bash(input) {
   process.stdout.write(JSON.stringify({ systemMessage: `[regel-waechter] ${n.text}` }) + "\n");
 }
 
-function prompt() {
+function prompt(sessionId) {
+  abgleichOffene(leseRegister(), jetzt);
   const register = leseRegister();
   let verstoesse = leseVerstoesse();
-  const neu = autoVerstoesse(register, verstoesse, jetzt);
+  const neu = autoVerstoesse(register, verstoesse, jetzt, sessionId, toteSitzungen(register, jetzt, sessionId));
   const w = tageswarnungsVerstoss(register, verstoesse.concat(neu), leseConfig(), jetzt);
   if (w) neu.push(w);
   schreibeVerstoesse(neu);
   verstoesse = verstoesse.concat(neu);
-  const text = kontextFuerVerstoesse(verstoesse, 10);
+  const text = kontextFuerVerstoesse(verstoesse, 10, sessionId);
   if (text) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: text } }) + "\n");
 }
 
-function start() {
+function start(sessionId) {
   const dir = projektDir();
   const skript = path.join(dir, "scripts", "pm-status.mjs");
   const zeilen = [];
   if (existsSync(skript)) {
     spawnSync(process.execPath, [skript, "--sync", "--leise"], { cwd: dir, timeout: 25000, stdio: "ignore" });
-    const r = spawnSync(process.execPath, [skript, "--kurz"], { cwd: dir, timeout: 5000, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [skript, "--kurz", ...(sessionId ? ["--sitzung", sessionId] : [])], { cwd: dir, timeout: 5000, encoding: "utf8" });
     if (r.stdout && r.stdout.trim()) zeilen.push(r.stdout.trim());
   }
   const bibel = path.join(dir, BIBEL_PFAD);
@@ -131,12 +139,12 @@ try {
   if (modus === "ende") {
     if (!input) throw new Error("JSON unlesbar");
     ende(input);
-    nachEnde();
+    nachEnde(input.session_id || "");
   } else if (modus === "bash") {
     if (!input) throw new Error("JSON unlesbar");
     bash(input);
-  } else if (modus === "prompt") prompt();
-  else if (modus === "start") start();
+  } else if (modus === "prompt") prompt((input && input.session_id) || "");
+  else if (modus === "start") start((input && input.session_id) || "");
 } catch (err) {
   try {
     warnung(`fail-open (${modus}): ${err && err.message}`);

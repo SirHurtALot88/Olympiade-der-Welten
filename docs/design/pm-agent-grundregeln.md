@@ -1,6 +1,6 @@
 # Agent-Grundregeln (PM-Vorlage, an jeden Agenten-Auftrag anhängen bzw. verlinken)
 
-> Pfade: Der Scratchpad-Pfad `/tmp/claude-0/…/scratchpad` gehört zur jeweiligen PM-Sitzung; eine neue Sitzung setzt ihren eigenen Scratchpad-Pfad ein. Ergänzungen 12.12.: Sichtprüfung vor „fertig“; Bilder bzw. Hörproben selbst ansehen; nur Figuren mit echter PixelLab-Figur in Aufnahmen; Fish/PixelLab nur mit Platzhalter-Header (`Authorization: Bearer platzhalter`), jeder POST einmal.
+> Platzhalter: `<SCRATCHPAD>` (Scratchpad-Verzeichnis der PM-Sitzung) und `<SESSION-URL>` (Sitzungs-URL für Commit-Trailer und PR-Ende) setzt der PM beim Auftrag ein; der Agent übernimmt sie unverändert aus dem Auftrag. Ergänzungen 12.12.: Sichtprüfung vor „fertig“; Bilder bzw. Hörproben selbst ansehen; nur Figuren mit echter PixelLab-Figur in Aufnahmen; Fish/PixelLab nur mit Platzhalter-Header (`Authorization: Bearer platzhalter`), jeder POST einmal.
 
 ## Grundregeln für diesen Auftrag (PM, 12.12.)
 
@@ -11,7 +11,7 @@
 - **Phase „bau“ (seit 12.12. abends):** Konzepte stehen, gebaut wird disziplinweise (Pilot Zeitfahren). Messläufe nur, wenn der Auftrag sie verlangt (ein Saatstamm, kleines n, im Hintergrund).
 - **Arbeite NICHT im Haupt-Checkout `/home/user/Olympiade-der-Welten`.** Lege dir einen eigenen Worktree an, mit Sparse-Checkout ohne den schweren `docs/`-Ordner (2,5 GB, die Platte ist knapp):
   ```
-  W=/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/wt-<kurzname>
+  W=<SCRATCHPAD>/wt-<kurzname>
   git -C /home/user/Olympiade-der-Welten worktree add --no-checkout $W <branch>
   cd $W && git sparse-checkout set --no-cone '/*' '!/docs/' '/docs/regeln/' '/docs/design/*.md'
   git checkout
@@ -30,7 +30,7 @@
   - Abbild aus `live-save` holen (siehe `CLAUDE.md`), `OLY_APP_SQLITE_PATH` auf eine Kopie richten.
   - App nur mit `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0` starten.
   - Als aktives Team bei 1920×1080 und 2560×1440 aufnehmen (deviceScaleFactor 1).
-  - Bilder nach `/tmp/claude-0/-home-user-Olympiade-der-Welten/e6571a3e-fed1-521c-a49f-0f3b2e7cb9a4/scratchpad/aufnahmen-<kurzname>/`.
+  - Bilder nach `<SCRATCHPAD>/aufnahmen-<kurzname>/`.
   - Liste: drin / angepasst / fehlt.
 - **Wertung:**
   - Reine Anzeige darf den Fingerabdruck nicht bewegen.
@@ -39,7 +39,7 @@
 - **Commit-Trailer genau so:**
   ```
   Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_01UYLNtXkprKr1XK4c3X2xQq
+  Claude-Session: <SESSION-URL>
   ```
 - **Push und PR:**
   - Push auf den eigenen Branch.
@@ -48,7 +48,7 @@
     ```
     🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-    https://claude.ai/code/session_01UYLNtXkprKr1XK4c3X2xQq
+    <SESSION-URL>
     ```
   - Nicht mergen, das macht der PM.
 - **Schlussbericht kurz:**
