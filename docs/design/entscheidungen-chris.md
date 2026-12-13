@@ -64,3 +64,6 @@ Jede Entscheidung von Chris kommt sofort hier hinein, mit Datum und Kernaussage.
 - PM-Entscheid 13.12.: „Gehaltsbudget einfrieren“ wird weich. Umschichten bleibt möglich und kostet dann 0,3 Vertrauen, keine harte Sperre (keine Geldstrafe, kein Deckel). Gilt nur bei Regel `vorstandGespraechRegel` = neu.
 - PM-Entscheid 13.12.: Vor Spieltag 1 ist der Lieblingsspieler des Vorstands der teuerste Spieler (höchster Marktwert) des Teams, danach wie bisher (bester Spieler nach PP).
 - PM-Entscheid 13.12.: „Marketing-Termin des Stars“ wird nicht gebaut.
+
+**Chris, 13.12. (Vorstandsgespräch ausbalancieren, „Ja, so bauen“)**
+- „wenn vertrauen x2 quasi immer zustimmt kann man sich sehr leicht noch mehr ressourcen holen, der basiswert ist also quasi zu hoch“; „ki muss auch nachverhandeln können“, Preise „je nach forderung oder je nach typ des GMs, manche geben vllt eher den lieblingsspieler auf andere evtl schneller mehr gehaltsbudget“. Umsetzung: Vertrauen ×1,25, Preisliste je Vorstands-Typ, zwei Gegenvorschläge; Stempel `vorstandVerhandlung`, Rückweg `OLY_VORSTAND_VERHANDLUNG=alt`. KI-Teams, die selbst beim Vorstand verhandeln, sind nicht Teil davon (eigener Thread).

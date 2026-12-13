@@ -4607,6 +4607,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VORSTAND_VERHANDLUNG (13.12., lib/resolve/vorstand-verhandlung.ts): Wechselliste der laufenden Saison. */
+  vorstandVerhandlung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VORSTAND_GESPRAECH_REGEL (13.12., lib/resolve/vorstand-gespraech-regel.ts): Wechselliste der laufenden Saison. */
   vorstandGespraechRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** BUDGET_HEBEL (13.12., lib/resolve/budget-hebel.ts): Wechselliste der laufenden Saison. */
