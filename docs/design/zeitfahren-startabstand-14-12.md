@@ -4,31 +4,43 @@
 
 ## Stand 14.12. (Chris: „verkürze mal auf 2 Sekunden Abstand sogar beim T-T“)
 
-Chris hat nach der ersten Fassung (2,75 s) **2,0 s** verlangt. Die Regel `dicht` steht jetzt auf **2,0 s**. Alle Zahlen unten, die 2,75 s nennen, sind die Zwischenmessung.
+Chris hat nach der ersten Fassung (2,75 s) **2,0 s** verlangt. Bei 2,0 s und der alten Strecke fiel die Spieldauer auf 2:47 (Mindestdauer 3:00). Entscheidung des PM, Weg A: **Startabstand 2,0 s und Streckenfaktor 1,7 statt 1,4**. Die Regel `dicht` steht auf diesen beiden Werten. Alle Zahlen im Abschnitt „Zwischenstand“ sind frühere Messungen.
 
 ## Was geändert ist
 
-- Neue Regel `dicht` im bestehenden Stempel `seasonState.zeitfahrenStrecke` (neben `alt` und `lang`): dieselbe lange Strecke (Faktor 1,4), aber **Startabstand 2,0 s statt 3,0 s** (`ZEITFAHREN_STRECKE_PARAMETER.dicht`, Spiegel `ZF_STRECKE_KONSTANTE.dicht` in `arena-engine/62-09`).
+- Neue Regel `dicht` im bestehenden Stempel `seasonState.zeitfahrenStrecke` (neben `alt` und `lang`): **Startabstand 2,0 s statt 3,0 s, Strecke Faktor 1,7 statt 1,4** (`ZEITFAHREN_STRECKE_PARAMETER.dicht`, Spiegel `ZF_STRECKE_KONSTANTE.dicht` in `arena-engine/62-09`). Die Mechanik rechnet je Meter wie vorher, die Strecke ist 21 % länger als `lang`.
 - Neue Spiele und neue Saisons ziehen `dicht` (Standard). Eine Saison, die schon `lang` gestempelt trägt, fährt `lang` zu Ende. Gebuchte Spieltage behalten ihre Regel.
-- **Rückweg:** `OLY_ZEITFAHREN_STRECKE=lang` (neue Saisons wieder 3,0 s), `=alt` (alte Strecke), Notbremse `=aus-sofort`.
+- **Rückweg:** `OLY_ZEITFAHREN_STRECKE=lang` (neue Saisons wieder 3,0 s und Faktor 1,4), `=alt` (alte Strecke), Notbremse `=aus-sofort`.
 - Die Motor-Vorgabe ohne Umschlag bleibt `lang`, damit GESAMT im Fingerabdruck unverändert ist. Die neue Regel steht als eigene Schutzsumme `ZEITFAHREN-DICHT` (6 Zeilen, mit Kontakt-Regel `neu`).
 
-## Messung bei 2,0 s (Node-Motor, Kontakt `neu`, je 200 Spiele, zwei Saatstämme)
+## Messung (Node-Motor, Kontakt `neu`, je 200 Spiele, zwei Saatstämme)
 
-| | 3,0 s (`lang`) | 2,0 s (`dicht`) |
+| | `lang` (3,0 s, Faktor 1,4) | `dicht` (2,0 s, Faktor 1,7) |
 |---|---|---|
-| sichtbare Kontakte je Spiel (Rausschub, Abprall, Sturz, Anschieben), Saatstamm 9000 | 0,10 | 1,86 |
-| dasselbe, Saatstamm 20000 | 0,24 | 1,02 |
-| Spiele mit mindestens einem Kontakt (9000 / 20000) | 20 / 46 von 200 | 199 / 114 von 200 |
-| Begegnungen je Spiel (auch ruhiges Überholen) | 6,7 / 6,9 | 12,9 / 13,2 |
-| größter Abstand bei einem Kontakt | 2,00 m | 2,00 m |
-| rho je Spiel (80 Spiele) | 0,914 | 0,914 (Spannweite 0,036) |
-| Pp-Abweichung Saatstamm 1 / 2 | 11,2 / 15,4 | 16,0 / 15,7 |
-| Spieldauer (Wanduhr, k=6) | 3:27 | **2:47** |
+| gegnerische Kontakte je Spiel (Rausschub, Abprall, Sturz), Saatstamm 9000 / 20000 | 0,10 / 0,24 | **1,82 / 2,03** |
+| dazu Teamhilfe (Anschieben, Hilfe) je Spiel | 0 | 0,63 / 0,63 |
+| Spiele mit mindestens einem Kontakt (ohne Teamhilfe) | 20 / 46 von 200 | 171 / 188 von 200 |
+| Begegnungen je Spiel (auch ruhiges Überholen) | 6,7 / 6,9 | 19,1 / 18,8 |
+| größter Abstand bei einem Kontakt | 2,00 m | **2,00 m** |
+| rho je Spiel (80 Spiele) | 0,914 | **0,915** (Spannweite 0,032) |
+| Pp-Abweichung Saatstamm 1 / 2 | 11,2 / 15,4 | **14,4 / 14,6** |
+| Spieldauer (Wanduhr, k=6) | 3:27 | **3:06** |
 
-**Die Spieldauer reißt die Mindestdauer von 3:00.** Grund: die Startstaffel wird mit der Zeitdehnung des Zeitfahrens (etwa 3,6 Wandsekunden je Sim-Sekunde) in Wanduhr umgerechnet, elf Abstände sparen also rund 40 s. Gemessener Ausweg: dieselbe Startfolge mit einer längeren Strecke (Faktor 1,7 statt 1,4) gibt **3:07**, dann aber 2,35 sichtbare Kontakte je Spiel (Faktor 1,9: 3:27 erwartet, aber 7,6 Kontakte, zu viele). Entscheidung steht aus.
+Zwischenschritte zur Dauer bei 2,0 s: Faktor 1,4 gibt 2:47 (zu kurz, 1,9 gegnerische Kontakte), Faktor 1,7 gibt 3:06, Faktor 1,9 gäbe etwa 3:27, dann aber 7,6 Kontakte je Spiel (zu viele). Die Startstaffel wird mit der Zeitdehnung des Zeitfahrens (etwa 3,6 Wandsekunden je Sim-Sekunde) in Wanduhr umgerechnet, elf Abstände sparen sonst rund 40 s.
 
-## Zwischenstand 2,75 s (erste Fassung, Dauer 3:19)
+Chris' Ziel war etwa ein sichtbarer Kontakt je Rennen. Mit 2,0 s liegt es bei etwa zwei gegnerischen Kontakten, das ist Chris' ausdrücklicher Wunsch (2 Sekunden). Wer weniger will, nimmt 2,4 s.
+
+## Abnahme
+
+- **rho** 0,915 (Schranke 0,75, Ziel 0,80, angestrebt 0,85). **Pp** 14,4 und 14,6 (Pflichtschranke 25, Optimum unter 15 erfüllt). **Dauer** 3:06 (3 bis 5 Minuten). Größter Kontaktabstand 2,00 m, die 2-m-Regel hält.
+- **Fingerabdruck:** GESAMT `651201f3ecfb` unverändert; `ZEITFAHREN-DICHT b511d15f55ac` (6 Zeilen) in `data/generated/wertung-fingerabdruck-soll.json`.
+- **Tests:** `tests/zeitfahren-strecke-28-11.test.ts` (Stempel, Schalter, Rückweg, Konstanten, Umschlag `dicht`) und 23 Wächter-Dateien.
+
+## Bildfolge (Sichtprüfung)
+
+`battle-mode.html`, Höllenschlund, `dicht`, Kontakt `neu`, Saat 1, 1920×1080 bei zweifacher Auflösung: `/mnt/project-files/zeitfahren-startabstand/bildfolge-2s-faktor17-1876.jpg`, Protokoll `protokoll-2s-faktor17-saat1.json`. Krag'Zul holt Lava Golem ein (Nahaufnahme „Einholen: Krag'Zul 2 m dahinter“), beide stehen im Bild direkt nebeneinander, bei 11,58 s Abprall mit 1,99 m Abstand in der Rechnung, die Kamera bleibt auf dem Paar. Ein Rausschub bei 2,0 s und Faktor 1,4 ist in `bildfolge-kontakt-2s-1876.jpg` zu sehen (Tidesprinter und Draco, 1,77 m, „Rausgetackelt“). Im Live-Feld der Motor-Seite trat bei Faktor 1,7 in den geprüften Saaten kein Rausschub auf, die Zählung über 400 Spiele im Node-Motor zeigt 263 und 292 Rausschübe je 200 Spiele, alle mit Abstand höchstens 2,00 m.
+
+## Zwischenstand 2,75 s und Strecke Faktor 1,4 (erste Fassung, Dauer 3:19)
 
 Sehr steiler Hebel zwischen 3,0 und 2,6 s, dann flacher (bei 2,0 s etwa 1 bis 2 sichtbare Kontakte):
 

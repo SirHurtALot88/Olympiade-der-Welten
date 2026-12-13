@@ -10,8 +10,8 @@
  *         Wertung (Punktesumme aus Rang und relativer Marge) haengt nicht an der Laufzeit-Skala; der Startabstand bewegt nur die
  *         Tick-Quantisierung am Startgatter. Deshalb ist es trotzdem eine Wertungsaenderung und steht im Spielstand.
  *   alt   Strecke und Startabstand bis zum 28.11. (bit-gleich, Fingerabdruck `ZEITFAHREN-STRECKE-ALT`).
- *   dicht (14.12., Chris: die Laeufer sollen sich oefter einholen, mehr Interaktion) dieselbe lange Strecke, aber Startabstand 2,0 statt 3,0
- *         Sim-s (Chris, 14.12.: "verkuerze auf 2 Sekunden Abstand"). Die Staffelung ist der Hebel fuer die Naehe, Messwerte siehe Doku. Die Kontakt-Regel (Naehe 2 m) bleibt. Wertungsaenderung: nur mit Stempel, bit-gleich ist
+ *   dicht (14.12., Chris: die Laeufer sollen sich oefter einholen, mehr Interaktion) Strecke Faktor 1,7 statt 1,4 (haelt die Spieldauer ueber 3:00) und
+ *         Startabstand 2,0 statt 3,0 Sim-s (Chris, 14.12.: "verkuerze auf 2 Sekunden Abstand"). Die Staffelung ist der Hebel fuer die Naehe, Messwerte siehe Doku. Die Kontakt-Regel (Naehe 2 m) bleibt. Wertungsaenderung: nur mit Stempel, bit-gleich ist
  *         `lang` (Fingerabdruck `ZEITFAHREN-STRECKE-LANG`). Docs: docs/design/zeitfahren-startabstand-14-12.md.
  *
  * GEZEIGT = GEBUCHT: die Regel steht IM SPIELSTAND (`seasonState.zeitfahrenStrecke`, je Saison), gesetzt beim Anlegen eines Spiels und
@@ -50,7 +50,7 @@ export const ZEITFAHREN_STRECKE_DISZIPLIN = "time-trial";
 export const ZEITFAHREN_STRECKE_PARAMETER: Readonly<Record<ZeitfahrenStrecke, { faktor: number; startAbstand: number }>> = {
   alt: { faktor: 1, startAbstand: 0.8 },
   lang: { faktor: 1.4, startAbstand: 3.0 },
-  dicht: { faktor: 1.4, startAbstand: 2.0 },
+  dicht: { faktor: 1.7, startAbstand: 2.0 },
 };
 
 export type ZeitfahrenStreckeSchalter = ZeitfahrenStrecke | "aus-sofort";
