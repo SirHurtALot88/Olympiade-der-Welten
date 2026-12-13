@@ -317,6 +317,17 @@ const ART_TEXT: Record<string, string> = {
   vorstandsziele: "Vorstandsziele",
   notfall_kasse: "Notfall-Kasse",
   kaderaufbau: "Kaderaufbau aus dem Startbudget",
+  startkasse: "Startkasse",
+  kredit_aufnahme: "Kreditaufnahme",
+  kredit_vergabe: "Kredit vergeben",
+  kredit_rate_saisonende: "Kreditrate (Saisonende)",
+  kredit_abloesung: "Kreditablösung",
+  gebaeude_bau: "Gebäudebau",
+  gebaeude_rueckbau: "Gebäude-Rückbau (Erstattung)",
+  gebaeude_wartung: "Gebäude-Wartung",
+  gebaeude_unterhalt_saisonende: "Gebäude-Unterhalt (Saisonende)",
+  gebaeude_einnahme_saisonende: "Gebäude-Einnahme (Saisonende)",
+  sponsor_ereignis: "Sponsor-Ereignis",
 };
 
 /** Sortierbarer Spaltenkopf der Finanz-Tabellen: Klick sortiert, zweiter Klick dreht (Designregel 21.11.). */
