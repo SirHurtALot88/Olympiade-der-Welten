@@ -1,3 +1,4 @@
+/* Gegen die Motor-Regel `.oly-battle-arena.oly-battle-arena h2` (Grossbuchstaben, 16 px) braucht jede Ueberschrift hier die dreifache Klasse. */
 /* SPIELENDE DER ARENA (13.12., Mockup public/mockups/arena-spielende-modern-07-12.html, Erklaerung docs/design/arena-spielende-modern-07-12.md).
    Glas-Tafeln ueber der stehenden Arena (ArenaSpielende.tsx), eigener Baum neben dem HUD (`.oly-hud-erlebnis`), deshalb alles unter
    `.oly-spielende`. Masse in `--r` (= die rem des Mockups, 16 px bei 1920 x 1080). Die Regeln unter "Mockup" sind die des Mockups,
@@ -31,7 +32,7 @@
 .oly-spielende .tm.re{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,color-mix(in srgb,var(--tf) 32%,transparent),transparent);border-left:0;border-right:calc(.35*var(--r)) solid var(--tf)}
 .oly-spielende .tm>img{width:calc(4.3*var(--r));height:calc(4.3*var(--r));border-radius:calc(.5*var(--r));border:1px solid var(--linie-2);object-fit:cover;flex:none}
 .oly-spielende .tm>div{min-width:0}
-.oly-spielende .tm h2{margin:0;font:400 calc(2.15*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende.oly-spielende.oly-spielende .tm h2{margin:0;text-transform:none;letter-spacing:normal;font:400 calc(2.15*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
 .oly-spielende .tm p{margin:calc(.3*var(--r)) 0 0;display:flex;gap:calc(.4*var(--r));align-items:center;font-size:calc(.9*var(--r));color:var(--leise);white-space:nowrap}
 .oly-spielende .tm.re p{justify-content:flex-end}
 .oly-spielende .marke{display:inline-flex;align-items:center;gap:calc(.3*var(--r));font-size:calc(.7*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.14*var(--r)) calc(.5*var(--r));border-radius:calc(.2*var(--r));white-space:nowrap;line-height:1.2}
@@ -54,7 +55,7 @@
 .oly-spielende .rf+.rf{box-shadow:-1px 0 0 var(--linie)}
 .oly-spielende .rf .pl{font-size:calc(3.6*var(--r));font-weight:700;line-height:1;color:var(--tf);font-variant-numeric:tabular-nums}
 .oly-spielende .rf img{width:calc(3.3*var(--r));height:calc(3.3*var(--r));border-radius:calc(.45*var(--r));border:1px solid var(--linie-2);object-fit:cover}
-.oly-spielende .rf h2{margin:0;font:400 calc(1.42*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende.oly-spielende.oly-spielende .rf h2{margin:0;text-transform:none;letter-spacing:normal;font:400 calc(1.42*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
 .oly-spielende .rf p{margin:calc(.25*var(--r)) 0 0;display:flex;gap:calc(.35*var(--r));align-items:center;font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
 .oly-spielende .rf .z{text-align:right;line-height:1}
 .oly-spielende .rf .z b{display:block;font-size:calc(1.75*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
@@ -62,9 +63,9 @@
 .oly-spielende .rf.ich2,.oly-spielende .tm.ich2{box-shadow:inset 0 0 0 2px var(--gold)}
 .oly-spielende .unten{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(1.4*var(--r));height:calc(4.2*var(--r));padding:0 calc(1.1*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.42)}
 .oly-spielende .urt{display:flex;align-items:center;gap:calc(.9*var(--r));white-space:nowrap}
-.oly-spielende .urt h3{margin:0;font:400 calc(2.2*var(--r))/1 var(--haus);color:var(--gut)}
-.oly-spielende .urt.nd h3{color:var(--warn)}
-.oly-spielende .urt.un h3{color:var(--creme)}
+.oly-spielende.oly-spielende.oly-spielende .urt h3{margin:0;text-transform:none;letter-spacing:normal;font:400 calc(2.2*var(--r))/1 var(--haus);color:var(--gut)}
+.oly-spielende.oly-spielende.oly-spielende .urt.nd h3{color:var(--warn)}
+.oly-spielende.oly-spielende.oly-spielende .urt.un h3{color:var(--creme)}
 .oly-spielende .urt .pk2{display:flex;flex-direction:column;line-height:1.05}
 .oly-spielende .urt .pk2 b{font-size:calc(1.5*var(--r));font-weight:700;color:var(--creme)}
 .oly-spielende .urt .pk2 small{font-size:calc(.8*var(--r));color:var(--leise);letter-spacing:.06em}
@@ -84,7 +85,7 @@
 .oly-spielende .sds span i{font-style:normal;font-weight:700}
 .oly-spielende .pan{display:flex;flex-direction:column;background:var(--glas2);border:1px solid var(--linie);border-radius:calc(.625*var(--r));overflow:hidden;min-width:0;min-height:0;backdrop-filter:blur(7px)}
 .oly-spielende .pk{display:flex;align-items:center;gap:calc(.6*var(--r));padding:0 calc(.8*var(--r));border-bottom:1px solid var(--linie);height:calc(2.7*var(--r));flex:none}
-.oly-spielende .pk h2{margin:0;font:400 calc(1.25*var(--r))/1 var(--haus);color:var(--creme);white-space:nowrap}
+.oly-spielende.oly-spielende.oly-spielende .pk h2{margin:0;text-transform:none;letter-spacing:normal;font:400 calc(1.25*var(--r))/1 var(--haus);color:var(--creme);white-space:nowrap}
 .oly-spielende .pk .sp{flex:1}
 .oly-spielende .pk small{font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
 .oly-spielende .umsch{display:flex;border:1px solid var(--linie-2);border-radius:calc(.4*var(--r));overflow:hidden}
@@ -224,7 +225,7 @@
 .oly-spielende .tk span,.oly-spielende .pk .umsch a,.oly-spielende [data-so]{cursor:pointer}
 /* Arena ansehen: die Tafeln sind weg, nur das Eck-Knoepfchen bleibt (der Stand oben und die Impact-Leiste unten sind das HUD). */
 .oly-spielende.frei{pointer-events:none}
-.oly-spielende .platzh{position:absolute;left:50%;top:calc(7.2*var(--r));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--r));white-space:nowrap;pointer-events:auto}
+.oly-spielende .platzh{position:absolute;left:50%;bottom:calc(4.6*var(--r));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--r));white-space:nowrap;pointer-events:auto}
 .oly-spielende .platzh a{display:flex;align-items:center;gap:calc(.5*var(--r));height:calc(2.7*var(--r));padding:0 calc(1*var(--r));font-size:calc(1.02*var(--r));font-weight:600;color:var(--creme)}
 .oly-spielende .platzh a:hover{border-color:var(--gold)}
 /* ---- Hauptknopf "Weiter" in der Kopfleiste der Buehne (liegt ausserhalb von .oly-spielende) ---- */
@@ -263,10 +264,10 @@
 .oly-spielende .nae-icon{grid-row:1 / span 3;font-size:calc(2.6*var(--r));color:var(--gold);display:grid;place-items:center;width:calc(3.4*var(--r))}
 /* Vierergruppe: lange Teamnamen kuerzen statt die Zeit zu ueberdecken; Mutatoren duerfen umbrechen. */
 .oly-spielende .rf>div:nth-of-type(1){min-width:0}
-.oly-spielende .rf h2{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.oly-spielende.oly-spielende.oly-spielende .rf h2{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .oly-spielende .rf p{overflow:hidden}
 .oly-spielende .rng .mi{overflow:hidden;padding:0 calc(.5*var(--r))}
-.oly-spielende .tm h2{overflow:hidden;text-overflow:ellipsis}
+.oly-spielende.oly-spielende.oly-spielende .tm h2{overflow:hidden;text-overflow:ellipsis}
 .oly-spielende .tm>div{overflow:hidden}
 .oly-spielende .rng .mi .mut{display:none}
 .oly-spielende .rng .mi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
