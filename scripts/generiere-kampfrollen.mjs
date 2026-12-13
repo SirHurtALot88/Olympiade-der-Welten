@@ -17,6 +17,9 @@ import { fileURLToPath } from "node:url";
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const JSON_PFAD = path.join(WURZEL, "data/generated/kampfrollen.json");
 export const MODUL_PFAD = path.join(WURZEL, "arena-engine/20-01-kern-skill-schema-kader-archetypen.js");
+export const STATS_PFAD = path.join(WURZEL, "data/generated/oly-player-stats.json");
+/** Die Tags (Unterklassen), die heilen. Dieselbe Liste wie `HEILER` im Motor (arena-engine/20-01); der Test haelt beide gleich. */
+export const HEILER_TAGS = ["Cleric", "Healer", "Shaman", "Druid"];
 export const MARKER_AUF = "  // <<< GENERIERT: kampfrollen — nicht von Hand ändern";
 export const MARKER_ZU = "  // >>> ENDE GENERIERT: kampfrollen";
 
@@ -32,6 +35,35 @@ export function ladeKampfrollen() {
     if (typeof e.sicher !== "boolean") throw new Error(`kampfrollen.json: "${name}" braucht sicher: true oder false.`);
   }
   return daten;
+}
+
+/**
+ * MISCHROLLEN (Chris, 13.12.): die Tags geben die Heilung, das Bild die Kampfart. Diese Auswertung folgt aus den Tags:
+ *  - mischrollen: Heiler-Tag, Rolle nicht "heiler" (z. B. Paladin: Nahkampf, heilt)
+ *  - reinHeiler:  Heiler-Tag und Rolle "heiler" (Priester)
+ *  - ohneTag:     Rolle "heiler" ohne Heiler-Tag (nur die Ausnahmen aus "heilerOhneTag", im Kampf heilen sie nicht)
+ *  - ohneEintrag: Heiler-Tag, aber nicht in der Datei (heilen trotzdem; die Rolle ist dann das alte Raten "heiler")
+ */
+export function heilerAbgleich(daten = ladeKampfrollen()) {
+  const stats = JSON.parse(readFileSync(STATS_PFAD, "utf8"));
+  const tags = new Set(HEILER_TAGS);
+  /** @type {{ mischrollen: [string, string][], reinHeiler: string[], ohneTag: string[], ohneEintrag: string[] }} */
+  const r = { mischrollen: [], reinHeiler: [], ohneTag: [], ohneEintrag: [] };
+  for (const s of stats) {
+    const hatTag = (s.subclasses || []).some((x) => tags.has(x));
+    const e = daten.figuren[s.name];
+    if (!e) { if (hatTag) r.ohneEintrag.push(s.name); continue; }
+    if (hatTag && e.rolle === "heiler") r.reinHeiler.push(s.name);
+    else if (hatTag) r.mischrollen.push([s.name, e.rolle]);
+    else if (e.rolle === "heiler") r.ohneTag.push(s.name);
+  }
+  return r;
+}
+
+/** Fehlermeldungen, wenn die Datei der Mischrollen-Regel widerspricht (leer = in Ordnung). */
+export function heilerFehler(daten = ladeKampfrollen()) {
+  const erlaubt = new Set(daten.heilerOhneTag || []);
+  return heilerAbgleich(daten).ohneTag.filter((n) => !erlaubt.has(n)).map((n) => `"${n}" hat die Rolle heiler, aber kein Heiler-Tag und steht nicht in "heilerOhneTag".`);
 }
 
 export function blockBauen(daten = ladeKampfrollen()) {
@@ -63,6 +95,11 @@ export function modulAktuell() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = process.argv.slice(2);
   if (arg.includes("--pruefen")) {
+    const fehler = heilerFehler();
+    if (fehler.length) {
+      console.error("Kampfrollen: Mischrollen-Regel verletzt (das Heiler-Tag gibt die Heilung, Rolle heiler nur mit Tag):\n" + fehler.join("\n"));
+      process.exit(1);
+    }
     if (!modulAktuell()) {
       console.error("Kampfrollen: das Engine-Modul 20-01 passt nicht zu data/generated/kampfrollen.json. Lauf: node scripts/generiere-kampfrollen.mjs --schreiben && node scripts/engine-zusammensetzen.mjs");
       process.exit(1);

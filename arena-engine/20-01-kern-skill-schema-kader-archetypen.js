@@ -841,9 +841,10 @@
   // ohne Eintrag gilt das alte Raten bit-gleich: Heiler = Unterklasse Cleric/Healer/Shaman/Druid, Fernkampf = p.fern, sonst Nahkampf, Waffe unbekannt (null).
   // Hinweis TDZ: arenaKernAktiv() liegt in 82-02 (spaeter); hier eine eigene Abfrage, damit ein Aufruf vor 82-02 nicht ueber ein noch nicht
   // angelegtes `let` stolpert. Der Messhebel von 82-02 ruft arenaKernRollenHebel() mit auf.
-  // WERTUNG: istHeiler() liest das Feld NUR, wenn zusaetzlich der Heilerkreis-Schalter an ist (kampfRollenHeilerSchalter, Standard AUS). Grund: bei einem Teil
-  // der erfassten Figuren weicht das Bild von der Unterklasse ab (der Heiler-Kreis aendert sich, Liste in der Bau-Doku P2); das aendert die Wertung und
-  // braucht Chris' Entscheidung, neue Soll-Datei und Abnahme. Bis dahin bleibt istHeiler() das alte Raten, die Wertung unberuehrt.
+  // MISCHROLLEN (Chris, 13.12.): die TAGS (Unterklassen Cleric/Healer/Shaman/Druid) geben die HEILUNG, das BILD (Rolle und Waffe aus der Datei) die KAMPFART.
+  // Ein Paladin ist Nahkampf mit Heilung, ein Priester reiner Heiler. istHeiler(p) = kannHeilen und liest nur die Tags: die Wertung ist unveraendert
+  // (kein Heilerkreis-Schalter mehr). kampfRolle(p) bleibt die Kampfart nach Bild (steht in der Datei, bei einem reinen Heiler "heiler").
+  // Ausnahme Medibull: Bild Heiler, aber ohne Tag, heilt im Kampf nicht (Liste "heilerOhneTag" in der Datei).
   // <<< GENERIERT: kampfrollen — nicht von Hand ändern
   // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).
   // Wer hier etwas von Hand ändert, verliert es beim nächsten Lauf; Korrekturen gehören in die JSON-Datei.
@@ -1638,9 +1639,7 @@
   };
   // >>> ENDE GENERIERT: kampfrollen
   let KERN_ROLLEN_HEBEL=null;
-  let KERN_HEILER_AUS_FELD=false;
   function arenaKernRollenHebel(r){ const vorher=KERN_ROLLEN_HEBEL; KERN_ROLLEN_HEBEL=(r==="alt"||r==="neu")?r:null; return vorher; }
-  function kampfRollenHeilerSchalter(an){ const vorher=KERN_HEILER_AUS_FELD; if(an===true||an===false)KERN_HEILER_AUS_FELD=an; return vorher; }
   function kampfRollenAktiv(){
     if(KERN_ROLLEN_HEBEL!=null)return KERN_ROLLEN_HEBEL!=="alt";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.arenaKern;
@@ -1652,7 +1651,8 @@
   }
   const kampfRolle=(p)=>{ const e=kampfRolleEintrag(p); return e?e[0]:(istHeilerAlt(p)?"heiler":(p&&p.fern===true?"fernkampf":"nahkampf")); };
   const kampfWaffe=(p)=>{ const e=kampfRolleEintrag(p); return e?e[1]:null; };
-  const istHeiler=(p)=>{ if(KERN_HEILER_AUS_FELD){ const e=kampfRolleEintrag(p); if(e)return e[0]==="heiler"; } return istHeilerAlt(p); };
+  const istHeiler=(p)=>istHeilerAlt(p);
+  const kampfHeilt=istHeiler;
 
   const SKTIP={
     h:"Haltung steuert, wann jemand abbricht. Defensiv löst sich schon bei knapp der Hälfte seiner Lebenspunkte aus dem Kampf und fällt zurück; ungestüm kämpft bis zum Ende weiter und zieht sich nie zurück.",

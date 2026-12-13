@@ -6,12 +6,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
 
-import { ladeKampfrollen, modulAktuell } from "../scripts/generiere-kampfrollen.mjs";
+import { HEILER_TAGS, heilerAbgleich, heilerFehler, ladeKampfrollen, modulAktuell } from "../scripts/generiere-kampfrollen.mjs";
 
 /**
  * ARENA-KERN P2 (13.12., docs/design/tdm-benchmark-bau-13-12.md): Rolle und Waffe je Figur als festes Feld
  * (data/generated/kampfrollen.json -> Nachschlagetabelle KAMPFROLLEN in arena-engine/20-01).
- * Die Wertung bleibt unberuehrt: istHeiler() liest das Feld nur mit dem Heilerkreis-Schalter (Standard aus);
+ * MISCHROLLEN (Chris, 13.12.): die Tags geben die Heilung, das Bild die Kampfart. Die Wertung bleibt unberuehrt: istHeiler() liest nur die Tags;
  * unter dem Stempel "alt" und fuer Figuren ohne Eintrag gilt das alte Raten bit-gleich.
  */
 type Spieler = { n: string; sub: string[]; fern?: boolean };
@@ -20,7 +20,7 @@ type Arena = {
   kampfRolle: (p: Spieler) => string;
   kampfWaffe: (p: Spieler) => string | null;
   istHeiler: (p: Spieler) => boolean;
-  kampfRollenHeilerSchalter: (an?: boolean) => boolean;
+  kampfHeilt: (p: Spieler) => boolean;
   tdmGefecht: (seiten: unknown[], saat: number, jeSeite?: number) => unknown;
 };
 
@@ -38,7 +38,7 @@ const familie = JSON.parse(readFileSync(path.join(WURZEL, "data/generated/kaderf
   gast: unknown[];
 }>;
 const SAATEN = [1, 7, 42, 99, 2024];
-const HEILER = new Set(["Cleric", "Healer", "Shaman", "Druid"]);
+const HEILER = new Set(HEILER_TAGS);
 const alsSpieler = (s: { name: string; subclasses: string[] }): Spieler => ({ n: s.name, sub: s.subclasses });
 const altGeraten = (p: Spieler) => p.sub.some((x) => HEILER.has(x));
 const slugVon = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -129,27 +129,34 @@ describe("Arena-Kern P2: Zugriffe im Motor", () => {
     }
   });
 
-  it("istHeiler: Standard = altes Raten fuer ALLE Spieler (auch mit Stempel neu)", () => {
+  it("istHeiler: nur die Tags, wie vor P2, fuer ALLE Spieler (auch mit Stempel neu; kein Schalter mehr)", () => {
     for (const s of stats) expect(A.istHeiler(alsSpieler(s)), s.name).toBe(altGeraten(alsSpieler(s)));
   });
 
-  it("Heilerkreis-Schalter an: istHeiler liest das Feld; unter alt oder ohne Eintrag unveraendert; Abweichungen sind genau die Figuren, deren Rolle nicht zur Unterklasse passt", async () => {
-    const B = await oeffne();
-    expect(B.kampfRollenHeilerSchalter(true)).toBe(false);
-    const abweichend: string[] = [];
-    for (const s of stats) {
-      const p = alsSpieler(s);
-      const e = daten.figuren[s.name];
-      if (e) expect(B.istHeiler(p), s.name).toBe(e.rolle === "heiler");
-      else expect(B.istHeiler(p), s.name).toBe(altGeraten(p));
-      if (e && (e.rolle === "heiler") !== altGeraten(p)) abweichend.push(s.name);
-    }
-    // die Liste ist bewusst klein und bekannt (Bau-Doku P2); waechst sie unbemerkt, soll das auffallen
-    expect(abweichend.length).toBeGreaterThan(0);
-    expect(abweichend.length).toBeLessThan(60);
-    B.arenaKern("alt");
-    for (const s of stats) expect(B.istHeiler(alsSpieler(s)), s.name).toBe(altGeraten(alsSpieler(s)));
-    expect(B.kampfRollenHeilerSchalter(false)).toBe(true);
+  it("Mischrollen: Heiler-Tag = heilt, egal welche Kampfart das Bild sagt (Paladin-Fall); reiner Heiler = Rolle heiler mit Tag", () => {
+    const hole = (n: string) => alsSpieler(stats.find((s) => s.name === n)!);
+    // Sir Percival: Bild Nahkampf mit Schwert, Tag heilt -> Nahkampf, der heilt
+    expect([A.kampfRolle(hole("Sir Percival")), A.kampfWaffe(hole("Sir Percival"))]).toEqual(["nahkampf", "schwert"]);
+    expect(A.kampfHeilt(hole("Sir Percival"))).toBe(true);
+    expect(A.istHeiler(hole("Sir Percival"))).toBe(true);
+    // Elyssa Nightclaw: Assassine, die heilt
+    expect([A.kampfRolle(hole("Elyssa Nightclaw")), A.kampfHeilt(hole("Elyssa Nightclaw"))]).toEqual(["assassine", true]);
+    // Faith: reine Heilerin
+    expect([A.kampfRolle(hole("Faith")), A.kampfHeilt(hole("Faith"))]).toEqual(["heiler", true]);
+    // Medibull: Bild Heiler, kein Tag -> Rolle heiler, heilt im Kampf nicht (Wertung unveraendert)
+    expect([A.kampfRolle(hole("Medibull")), A.kampfHeilt(hole("Medibull"))]).toEqual(["heiler", false]);
+    // Amber: kein Tag, kein Heiler
+    expect(A.kampfHeilt(hole("Amber"))).toBe(false);
+  });
+
+  it("die Datei folgt der Regel: Rolle heiler nur mit Tag (Ausnahmen stehen in heilerOhneTag), 38 Mischrollen, Motor und Skript haben dieselbe Tag-Liste", () => {
+    expect(heilerFehler()).toEqual([]);
+    const r = heilerAbgleich();
+    expect(r.ohneTag).toEqual(["Medibull"]);
+    expect(r.mischrollen.length).toBe(38);
+    expect(r.reinHeiler.length).toBeGreaterThan(50);
+    for (const [, rolle] of r.mischrollen) expect(rolle).not.toBe("heiler");
+    expect(["Cleric", "Healer", "Shaman", "Druid"]).toEqual(HEILER_TAGS);
   });
 
   it("Gefechte sind bit-gleich: Stempel neu = alt (Standard) und Rueckweg per Umschlag", async () => {

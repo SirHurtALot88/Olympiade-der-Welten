@@ -8217,9 +8217,10 @@
   // ohne Eintrag gilt das alte Raten bit-gleich: Heiler = Unterklasse Cleric/Healer/Shaman/Druid, Fernkampf = p.fern, sonst Nahkampf, Waffe unbekannt (null).
   // Hinweis TDZ: arenaKernAktiv() liegt in 82-02 (spaeter); hier eine eigene Abfrage, damit ein Aufruf vor 82-02 nicht ueber ein noch nicht
   // angelegtes `let` stolpert. Der Messhebel von 82-02 ruft arenaKernRollenHebel() mit auf.
-  // WERTUNG: istHeiler() liest das Feld NUR, wenn zusaetzlich der Heilerkreis-Schalter an ist (kampfRollenHeilerSchalter, Standard AUS). Grund: bei einem Teil
-  // der erfassten Figuren weicht das Bild von der Unterklasse ab (der Heiler-Kreis aendert sich, Liste in der Bau-Doku P2); das aendert die Wertung und
-  // braucht Chris' Entscheidung, neue Soll-Datei und Abnahme. Bis dahin bleibt istHeiler() das alte Raten, die Wertung unberuehrt.
+  // MISCHROLLEN (Chris, 13.12.): die TAGS (Unterklassen Cleric/Healer/Shaman/Druid) geben die HEILUNG, das BILD (Rolle und Waffe aus der Datei) die KAMPFART.
+  // Ein Paladin ist Nahkampf mit Heilung, ein Priester reiner Heiler. istHeiler(p) = kannHeilen und liest nur die Tags: die Wertung ist unveraendert
+  // (kein Heilerkreis-Schalter mehr). kampfRolle(p) bleibt die Kampfart nach Bild (steht in der Datei, bei einem reinen Heiler "heiler").
+  // Ausnahme Medibull: Bild Heiler, aber ohne Tag, heilt im Kampf nicht (Liste "heilerOhneTag" in der Datei).
   // <<< GENERIERT: kampfrollen — nicht von Hand ändern
   // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).
   // Wer hier etwas von Hand ändert, verliert es beim nächsten Lauf; Korrekturen gehören in die JSON-Datei.
@@ -9014,9 +9015,7 @@
   };
   // >>> ENDE GENERIERT: kampfrollen
   let KERN_ROLLEN_HEBEL=null;
-  let KERN_HEILER_AUS_FELD=false;
   function arenaKernRollenHebel(r){ const vorher=KERN_ROLLEN_HEBEL; KERN_ROLLEN_HEBEL=(r==="alt"||r==="neu")?r:null; return vorher; }
-  function kampfRollenHeilerSchalter(an){ const vorher=KERN_HEILER_AUS_FELD; if(an===true||an===false)KERN_HEILER_AUS_FELD=an; return vorher; }
   function kampfRollenAktiv(){
     if(KERN_ROLLEN_HEBEL!=null)return KERN_ROLLEN_HEBEL!=="alt";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.arenaKern;
@@ -9028,7 +9027,8 @@
   }
   const kampfRolle=(p)=>{ const e=kampfRolleEintrag(p); return e?e[0]:(istHeilerAlt(p)?"heiler":(p&&p.fern===true?"fernkampf":"nahkampf")); };
   const kampfWaffe=(p)=>{ const e=kampfRolleEintrag(p); return e?e[1]:null; };
-  const istHeiler=(p)=>{ if(KERN_HEILER_AUS_FELD){ const e=kampfRolleEintrag(p); if(e)return e[0]==="heiler"; } return istHeilerAlt(p); };
+  const istHeiler=(p)=>istHeilerAlt(p);
+  const kampfHeilt=istHeiler;
 
   const SKTIP={
     h:"Haltung steuert, wann jemand abbricht. Defensiv löst sich schon bei knapp der Hälfte seiner Lebenspunkte aus dem Kampf und fällt zurück; ungestüm kämpft bis zum Ende weiter und zieht sich nie zurück.",
@@ -79704,7 +79704,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
       const sl=k.slot&&SLOTVON[k.slot];
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
-        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null};
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null, heilt:!!(u&&u.heiler)};
     })};
   }
   // </hash-aus>
@@ -79720,12 +79720,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
     // ARENA-KERN P2 (13.12.): Rolle und Waffe je Figur (Nachschlagetabelle aus data/generated/kampfrollen.json, Modul 20-01). `kampfRolle(p)` gibt
-    // nahkampf|fernkampf|magie|heiler|assassine, `kampfWaffe(p)` die Waffe oder null. Unter "alt" und ohne Eintrag das alte Raten. Messhebel
-    // `kampfRollenHeilerSchalter(true|false)` (Standard false, gibt den Stand davor zurueck): true laesst istHeiler() das Feld lesen (aendert die Wertung).
+    // nahkampf|fernkampf|magie|heiler|assassine, `kampfWaffe(p)` die Waffe oder null. Unter "alt" und ohne Eintrag das alte Raten. Mischrollen:
+    // `istHeiler(p)`/`kampfHeilt(p)` = die Tags geben die Heilung (wertungsgleich), `kampfRolle(p)` die Kampfart nach Bild.
     kampfRolle,
     kampfWaffe,
     istHeiler,
-    kampfRollenHeilerSchalter,
+    kampfHeilt,
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
