@@ -50,7 +50,8 @@ const BASIS: Record<string, number> = { anlauf: 1, daneben: 1, treffer: 3, schwa
 describe("Arena-Kern P1: Ereignisstrom mit Wichtigkeit und Etiketten (TDM)", () => {
   let neu: Arena;
   beforeAll(async () => {
-    neu = await oeffne();
+    // Die Grundtabelle gilt fuer das Best of 3 (Rueckweg "serie"); das Format Respawn (P7) hat eigene Ereignisse und eigene Tests (tests/tdm-format-respawn.test.ts).
+    neu = await oeffne({ tdmFormat: "serie" });
   });
 
   it("jedes Ereignis traegt beides; Wichtigkeit 1 bis 10, Etiketten nicht leer und mit dem Typ-Wort", () => {

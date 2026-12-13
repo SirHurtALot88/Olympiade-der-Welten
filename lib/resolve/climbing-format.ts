@@ -52,6 +52,7 @@ import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-ro
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
+import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
 
 export type ClimbingFormat = "standard" | "canyon";
@@ -179,6 +180,8 @@ export type ArenaFormatByDisciplineId = {
   gastRueckfall?: "alt";
   /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
   arenaKern?: "alt";
+  /** TDM-FORMAT (13.12., lib/resolve/tdm-format.ts, P7): nur der Rueckweg "serie" (das Best of 3) reist mit; ohne Feld rechnet der Motor das Respawn-Format. Nur TDM und "alle". */
+  tdmFormat?: "serie";
   climbing?: ClimbingFormat;
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
@@ -251,7 +254,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof spielzeitRegelFuer>[0] &
     Parameters<typeof dauerRegelFuer>[0] &
     Parameters<typeof gastRueckfallFuer>[0] &
-    Parameters<typeof arenaKernFuer>[0],
+    Parameters<typeof arenaKernFuer>[0] &
+    Parameters<typeof tdmFormatFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -261,7 +265,10 @@ export function arenaFormatByDisciplineId(
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
   // ARENA-KERN (13.12.): nur fuer die Kampf-Disziplinen (und "alle"); nur der Rueckweg "alt" reist mit.
   const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
-  return kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  const mitKern = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
+  const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
+  return tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

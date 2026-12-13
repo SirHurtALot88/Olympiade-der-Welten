@@ -407,8 +407,13 @@
   }
 
   // ---- Tore: Zustand ---------------------------------------------------------------------------------------------------------------
-  // Offen waehrend des Spiels. "zu" kommt mit dem Format (P7: letzte 30 Sekunden ohne Rueckkehr); bis dahin nur ueber den QA-Hebel.
-  function tdmBToreOffen(){ return tdmBSt.tore!=="zu"; }
+  // Offen waehrend des Spiels. "zu" kommt mit dem Format "respawn" (P7: letzte 30 Sekunden ohne Rueckkehr, Lesestand tdmRespStand() aus 82-02); der QA-Hebel tdmBuehne({tore}) hat Vorrang.
+  function tdmBToreOffen(){
+    if(tdmBSt.tore==="zu")return false;
+    if(tdmBSt.tore==="offen")return true;
+    const r=tdmRespStand();   // Format "respawn" (P7): in den letzten 30 Sekunden und in der Verlaengerung sind die Tore zu
+    return !(r&&r.tore==="zu");
+  }
 
   // ---- Requisiten (mit den Figuren tiefensortiert) ---------------------------------------------------------------------------------------
   // Saeulen und Barrikaden je Thema stehen in TDM_B_THEMEN (Plaetze gleich, Bilder je Thema)

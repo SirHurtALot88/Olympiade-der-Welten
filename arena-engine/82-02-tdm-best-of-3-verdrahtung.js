@@ -79,7 +79,11 @@
   //   oder wenn der LETZTE Stehende einer Seite faellt (Etikett "letzter-gegner", gleicher Takt wie "seite-raus").
   // ETIKETTEN: je Typ das Typ-Wort ("anlauf", "daneben", "treffer", "schwachstelle", "atem", "ko", "seite-raus"); dazu "letzter-atem" am Ereignis "atem"
   // (der einmalige Atem eines Kaempfers), "comeback" und "letzter-gegner" am K.o.
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10});
+  // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
+  // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
+  // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung"});
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
   let ARENA_KERN_EXPLIZIT=null;
@@ -93,6 +97,7 @@
     if(w==null)return null;
     const et=[typ];
     if(typ==="atem")et.push("letzter-atem");
+    if(TDM_ZUSATZ_ETIKETT[typ])et.push(TDM_ZUSATZ_ETIKETT[typ]);
     let wichtig=w;
     if(typ==="ko"&&mehr){
       if(mehr.comeback){ et.push("comeback"); wichtig=TDM_WICHTIGKEIT_WENDE; }
@@ -235,6 +240,8 @@
   // wie bfPodLauf()s "gefecht"-Zweig (ohne die Battlefield-eigenen Felder besitz/erob/amOrt/
   // wechsel/besucht, die TDM nicht hat), damit Mess-Sonden sie identisch lesen koennen.
   function tdmGefecht(seiten,saat,jeSeite){
+    // FORMAT "RESPAWN" (13.12., P7): das Hauptformat von TDM; der Rueckweg `formatByDisciplineId.tdmFormat="serie"` (bzw. Messhebel `tdmFormat("serie")`) rechnet unveraendert das Best of 3.
+    if(tdmFormatRespawn())return tdmGefechtRespawn(seiten,saat,jeSeite);
     // BEST OF 3 (01.12.): ab Dauer-Regel "neu2" (und neuer Kampf-Regel) rechnet jede Buchung, Sonde und Anzeige die Serie; sonst EIN Gefecht wie bisher.
     return tdmSerieAktiv()?tdmSerie(seiten,saat,jeSeite):tdmGefechtEinzel(seiten,saat,jeSeite,0);
   }
@@ -263,6 +270,167 @@
         wertung:+teamWert[s].toFixed(3)})),
       kaempfer:kaempfer.map(x=>({n:x.n, side:x.side, slot:x.slot, eig:x.eigOhneMutator,
         wert:+(Math.max(0,x.wert)/summe*100).toFixed(3), roh:+x.wert.toFixed(3), ko:x.st.kos, down:!!x.raus})),
+      gefecht:g};
+  }
+
+  // ===================================================================================
+  // FORMAT "RESPAWN" (13.12., TDM-Benchmark P7, docs/design/tdm-benchmark-bau-13-12.md Abschnitt P7; Chris 13.12.: TDM behaelt den Respawn, die Aussage vom 21.11. gilt nicht mehr).
+  // Das Hauptformat von TDM: 4:00 Spielzeit (Zuschauersekunden, keine Zeitlupe), wer faellt kommt nach 5 s am EIGENEN Tor zurueck und hat danach 1,5 s Schutz (wer Schutz hat,
+  // richtet auch keinen Schaden an); in den letzten 30 Sekunden gibt es KEINE Rueckkehr (wer dann faellt, bleibt liegen). Teamwertung = Ausschaltungen. Gleichstand nach 4:00: die NAECHSTE
+  // Ausschaltung entscheidet, nach 30 s ohne Entscheidung gewinnt der hoehere Team-Impact. Einzelwertung unveraendert: Schaden, K.o.-Bonus 15, Praesenz 0,5 je Takt -- Praesenz nur
+  // solange die Figur auf dem Feld steht. Last Team Standing ist hoechstens eine spaetere Variante (nicht gebaut). Das alte Best of 3 bleibt als Rueckweg (`tdmGefecht` unten).
+  //
+  // ZEIT IM TAKT-MODELL: ein Takt dauert `taktWand` Zuschauersekunden (2,5 s; Anzeige-Takt in Simulationssekunden = taktWand/dehnung). 4:00 = 96 Takte, 5 s Rueckkehr = 2 Takte
+  // (das Opfer fehlt im naechsten und uebernaechsten Takt und steht zu Beginn des dritten am Tor), 30 s Schlussphase = 12 Takte. Schutz 1,5 s = 60 % des Rueckkehr-Taktes: in diesem
+  // Takt wirkt jeder Schlag von und auf die Figur nur zu 40 % (Erwartungswert eines 1,5 s langen Fensters ohne Schaden). Die Schlussphase beginnt zum Takt, in dem die Uhr 0:30 zeigt.
+  //
+  // DETERMINISMUS: alles aus der Saat (mdffaZufall mit den Zweck-Nummern des Gefechts), kein neuer Zufall, kein Zustand ausserhalb der Argumente. Ein Leben ist wie ein Gefecht des
+  // alten Formats: Stand, Letzter Atem (Determination) und Ermuedung (Ausdauer) beginnen bei jeder Rueckkehr neu; ab `suddenAb` wachsende Wucht gibt es hier nicht (die Uhr beendet das Spiel).
+  const TDM_RESPAWN_GRUND=Object.freeze({spielSek:240, taktWand:2.5, dehnung:1.5, rueckSek:5, schutzSek:1.5, schlussSek:30, verlSek:30, torAbstand:30, torSpreizung:38});
+  let TDM_RESP=JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND));
+  let TDM_FORMAT_EXPLIZIT=null; // Messhebel `window.__arena.tdmFormat("respawn"|"serie"|null)`
+  // Gilt das Respawn-Format? Messhebel vor Kader-Umschlag (`formatByDisciplineId.tdmFormat`, nur der Rueckweg "serie" reist mit, lib/resolve/tdm-format.ts) vor der Vorgabe "respawn".
+  // Es braucht die neue Kampf-Regel (Orte): unter "alt" rechnet der Motor das Gefecht wie vorher.
+  function tdmFormatRespawn(){
+    if(TDM_FORMAT_EXPLIZIT!=null)return TDM_FORMAT_EXPLIZIT==="respawn"&&kampfZwNeu();
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.tdmFormat;
+    return f!=="serie"&&kampfZwNeu();
+  }
+  // Die Zeiten des Formats in Takten (eine Quelle fuer Rechnung, Wiedergabe und Anzeige).
+  function tdmRespZeiten(){
+    const Q=TDM_RESP, D=Q.taktWand;
+    const takte=Math.max(1,Math.round(Q.spielSek/D)), schluss=Math.max(0,Math.round(Q.schlussSek/D));
+    return {takte, rueck:Math.max(1,Math.round(Q.rueckSek/D)), schluss, verl:Math.max(1,Math.round(Q.verlSek/D)),
+      schutz:Math.max(0,Math.min(1,Q.schutzSek/D)),
+      // Letzter Takt, zu dessen BEGINN noch jemand zurueckkehren darf (die Uhr steht dann noch ueber 0:30); danach Schlussphase.
+      rueckLetzt:Math.min(takte,Math.ceil((Q.spielSek-Q.schlussSek)/D-1e-9)),
+      taktWand:D, dehnung:Q.dehnung, taktSek:D/Q.dehnung, spielSek:Q.spielSek};
+  }
+  function tdmSchlagwechselRespawn(kaempfer,saat,N){
+    const P=TDM_GEFECHT, Z=TDM_ZWECK, Q=tdmRespZeiten(), wurf=(wer,takt,zweck)=>mdffaZufall(saat,wer,takt,zweck);
+    const punkte=new Array(N).fill(0), rausTakt=new Array(N).fill(null), takte=[];
+    const kern=arenaKernAktiv();
+    const r10=(x)=>Math.round(x*10)/10;
+    kzwStartTdm(kaempfer,N,0); // Aufstellung "Linien" wie das erste Gefecht der Serie
+    const F=KZW.tdm.feld;
+    // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
+    for(let s=0;s<N;s++){
+      const eigene=kaempfer.filter(k=>k.side===s), n=eigene.length;
+      eigene.forEach((k,i)=>{ k.tor={x:s%2===0?F.x0+TDM_RESP.torAbstand:F.x1-TDM_RESP.torAbstand, y:r10(kzwKlemme(F.mitteY+(i-(n-1)/2)*TDM_RESP.torSpreizung,F.y0,F.y1))}; });
+    }
+    for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
+    const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0})),
+      punkte:punkte.slice(), rausTakt:rausTakt.slice()});
+    const start=schnapp();
+    const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
+    let gespielt=0;
+    for(let t=1;t<=Q.takte+Q.verl;t++){
+      if(rausTakt.some(x=>x!=null))break;                  // eine Seite ist ausgeloescht (nur nach der letzten Rueckkehr moeglich)
+      if(t>Q.takte&&fuehrende().length<2)break;            // Verlaengerung nur bei Gleichstand, die naechste Ausschaltung entscheidet
+      gespielt=t;
+      const ereignisse=[];
+      // 0) DAS TOR: Rueckkehr (voller Stand, neuer Letzter Atem, Schutz im Rueckkehr-Takt), Schlussphase, Verlaengerung.
+      if(t===Q.rueckLetzt+1&&t<=Q.takte)ereignisse.push({typ:"schlussphase"});
+      if(t===Q.takte+1)ereignisse.push({typ:"verlaengerung"});
+      for(const k of kaempfer){
+        if(!k.raus||k.rueckTakt!==t)continue;
+        k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.schutz=Q.schutz>0;
+        ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
+      }
+      // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
+      const angriffe=[];
+      for(const A of kaempfer){
+        if(A.raus)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
+        if(!feinde.length)continue;
+        const {ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
+        if(schwach)A.st.schwachstellen++;
+        angriffe.push({A,ziel,schwach});
+      }
+      kzwBewegen("tdm",angriffe,kaempfer);
+      for(const x of angriffe)x.A.kzwZiel=x.ziel.kzwI;
+      // 2) SCHLAEGE, gleichzeitig. Ermuedung zaehlt ab der Rueckkehr (Alter des Lebens), Schutz nimmt dem Schlag von und auf die Figur 60 % des Taktes.
+      const schadenJe=new Map();
+      const koKontext=[];
+      const muede=(k)=>{ const a=t-k.geboren+1; return a>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(a-P.muedeAb+1)*k.ermuedung):1; };
+      const sf=(k)=>k.schutz?1-Q.schutz:1;
+      for(const x of angriffe){
+        const {A,ziel,schwach}=x;
+        if(!x.reicht){ ereignisse.push({typ:"anlauf", wer:A.idx, ziel:ziel.idx}); continue; }
+        A.st.schlaege++;
+        if(wurf(A.idx,t,Z.treffer)>=A.treffer){ ereignisse.push({typ:"daneben", wer:A.idx, ziel:ziel.idx}); continue; }
+        const dmg=A.wucht*muede(A)*(schwach?1+P.schwachstelle.bonus:1)*A.befehl*(1-ziel.deckung)*sf(A)*sf(ziel);
+        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
+        const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
+        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:ziel.idx, wucht:r10(dmg)});
+      }
+      // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
+      // ausser sie fiele in die Schlussphase: dann bleibt die Figur liegen.
+      for(const k of kaempfer){
+        if(k.raus||k.stand>0)continue;
+        if(!k.atemWeg&&wurf(k.idx,t,Z.atem)<k.atem){
+          k.atemWeg=true; k.stand=1; ereignisse.push({typ:"atem", wer:k.idx}); continue;
+        }
+        k.raus=true; k.rausTakt=t; k.stand=0; k.st.tode++;
+        const r=t+1+Q.rueck; k.rueckTakt=r<=Q.rueckLetzt?r:null;
+        const m=schadenJe.get(k);
+        let bester=null,bw=-1;
+        if(m)for(const [A,w] of m)if(w>bw||(w===bw&&A.idx<bester.idx)){bester=A;bw=w;}
+        const vorKo=kern?punkte.slice():null;
+        if(bester){ bester.wert+=P.wertung.ko; bester.st.kos++; punkte[bester.side]++; }
+        ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
+        if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
+      }
+      // 4) AUSGELOESCHT: eine Seite ohne Stehende UND ohne ausstehende Rueckkehr ist raus (nur in der Schlussphase moeglich); das Spiel endet mit diesem Takt.
+      for(let s=0;s<N;s++){
+        if(rausTakt[s]!=null||kaempfer.some(k=>k.side===s&&(!k.raus||k.rueckTakt!=null)))continue;
+        rausTakt[s]=t; ereignisse.push({typ:"seite-raus", side:s});
+      }
+      // PRAESENZ nur auf dem Feld (wer in diesem Takt fiel, bekommt sie nicht, wie im alten Format).
+      for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
+      // Der Schutz endet 1,5 s nach der Rueckkehr, also noch in diesem Takt.
+      const schutzEnde=kaempfer.filter(k=>k.schutz);
+      for(const k of schutzEnde)if(!k.raus)ereignisse.push({typ:"schutz-ende", wer:k.idx});
+      if(kern)tdmTaktMarkieren(ereignisse,koKontext);
+      takte.push({t, ereignisse, ...schnapp()});
+      for(const k of schutzEnde)k.schutz=false;
+    }
+    const verlaengert=gespielt>Q.takte, ausgeloescht=rausTakt.some(x=>x!=null);
+    const ende=ausgeloescht?"ausgeloescht":(verlaengert?"verlaengerung":"zeit");
+    // Wer nach einer Loeschung allein auf dem Feld steht, steht die restlichen Takte (Praesenz wie im alten Format), sonst kostete ein schneller Sieg Punkte.
+    if(ausgeloescht&&gespielt<Q.takte)for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*(Q.takte-gespielt);
+    // Wie das Spiel entschieden wurde: "zeit" (mehr Ausschaltungen nach 4:00), "ausschaltung" (die naechste in der Verlaengerung), "impact" (nach 30 s Gleichstand der hoehere Team-Impact).
+    const entscheidung=fuehrende().length>1?"impact":(verlaengert?"ausschaltung":"zeit");
+    return {kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
+      regel:{takte:Q.takte, rueck:Q.rueck, schutz:Q.schutz, rueckLetzt:Q.rueckLetzt, schluss:Q.schluss, verl:Q.verl, taktWand:Q.taktWand, dehnung:Q.dehnung, taktSek:Q.taktSek, spielSek:Q.spielSek}};
+  }
+  function tdmGefechtRespawn(seiten,saat,jeSeite){
+    const N=seiten.length;
+    if(N<2)throw new Error("tdmGefecht: braucht mindestens zwei Seiten, bekam "+N+".");
+    const k=jeSeite||seiten[0].length||ARENA_ART.tdm.jeSeite;
+    const rollen=slotsVon("tdm").slice(0,Math.max(1,Math.min(6,Math.round(k))));
+    const saatN=normalisiereSaat(saat);
+    let idx=0;
+    const kaempfer=[];
+    seiten.forEach((team,side)=>{
+      team.forEach((p,i)=>{
+        const slotId=rollen[i%rollen.length].id;
+        kaempfer.push(tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++));
+      });
+    });
+    const g=tdmSchlagwechselRespawn(kaempfer,saatN,N);
+    const lebend=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s&&!x.raus).length);
+    const teamWert=Array.from({length:N},(_,s)=>kaempfer.filter(x=>x.side===s).reduce((a,x)=>a+x.wert,0));
+    // RANG: Ausschaltungen, bei Gleichstand (nach der Verlaengerung) der Team-Impact; Lebende und Ausscheidezeit zaehlen hier nicht.
+    const pl=bfPodPlatzierungAus(N,g.punkte,new Array(N).fill(0),new Array(N).fill(null),teamWert,true);
+    const summe=kaempfer.reduce((a,x)=>a+Math.max(0,x.wert),0)||1;
+    // BUCHUNG: der Seitenstand sind die Ausschaltungen; entscheidet der Team-Impact bei Gleichstand, bekommt der Sieger einen Entscheidungspunkt dazu (sonst buchte das Spiel ein Unentschieden).
+    const impactSieger=g.entscheidung==="impact"&&pl.sieger!=null?pl.sieger:null;
+    return {disziplin:"tdm", saat:saatN, format:"respawn", ende:g.ende, entscheidung:g.entscheidung, takte:g.gespielt,
+      teams:Array.from({length:N},(_,s)=>({side:s, punkte:g.punkte[s], seite:g.punkte[s]+(impactSieger===s?1:0),
+        lebend:lebend[s], rausT:g.rausTakt[s], eventPlatz:pl.platz[s], ligaPunkte:pl.ligaPunkte[s], wertung:+teamWert[s].toFixed(3)})),
+      kaempfer:kaempfer.map(x=>({n:x.n, side:x.side, slot:x.slot, eig:x.eigOhneMutator,
+        wert:+(Math.max(0,x.wert)/summe*100).toFixed(3), roh:+x.wert.toFixed(3), ko:x.st.kos, tode:x.st.tode, down:!!x.raus})),
       gefecht:g};
   }
 
@@ -451,7 +619,9 @@
     const {mine,gegner,n}=tdmDuellRoster();
     if(!mine.length||!gegner.length)return null;
     const g=tdmGefecht([mine,gegner],saat,n);
-    return {disziplin:fd, seiten:[g.teams[0].punkte,g.teams[1].punkte],
+    // RESPAWN (P7): der Seitenstand der Buchung ist `seite` (Ausschaltungen, plus ein Entscheidungspunkt, wenn der Team-Impact ein Gleichstand entscheidet); die alten Formate haben kein `seite`.
+    const st=(tm)=>tm.seite!=null?tm.seite:tm.punkte;
+    return {disziplin:fd, seiten:[st(g.teams[0]),st(g.teams[1])],
       boxscore:g.kaempfer.map(k=>({name:k.n, wert:k.wert}))};
   }
 
@@ -461,6 +631,8 @@
   // `null` ausserhalb TDM oder vor dem ersten `tdmReplayStarten()`-Aufruf.
   let tdmReplay=null;
 
+  // Dauer eines Anzeige-Taktes in Simulationssekunden: im Format "respawn" steht sie im Protokoll (2,5 Zuschauersekunden / Dehnung), sonst `TDM_GEFECHT.taktSek`.
+  const tdmTaktSek=(R)=>(R&&R.taktSek)||TDM_GEFECHT.taktSek;
   // build()s TDM-Zweig ruft dies NACH dem Bau von U (s. dort) -- `g` ist dasselbe Objekt, das
   // `tdmGefecht()` zurueckgibt; `g.gefecht.takte` ist das fertige Takt-Protokoll aus
   // `tdmSchlagwechsel()`. `taktSek` kommt aus `TDM_GEFECHT` (additiv ergaenzt, s.
@@ -472,8 +644,10 @@
     // (Wert je Kaempfer, Siege). Die Uhr (`t`) laeuft ueber die ganze Serie, `tStart` ist der Beginn des laufenden Gefechts.
     const serie=g.gefechte&&g.gefechte.length?g:null, g0=serie?serie.gefechte[0]:g;
     const mitOrt=!!(g0.gefecht.start&&g0.gefecht.start.k&&g0.gefecht.start.k[0]&&g0.gefecht.start.k[0].x!=null);
-    tdmReplay={g:g0, serie, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
-      erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*TDM_GEFECHT.taktSek,
+    // FORMAT "RESPAWN" (P7): ein Gefecht mit Rueckkehr; sein Anzeige-Takt steht im Protokoll (`gefecht.regel.taktSek`), `ab` merkt je Figur den Ort der Rueckkehr (Start des Laufwegs im Rueckkehr-Takt).
+    const respawn=g0.format==="respawn";
+    tdmReplay={g:g0, serie, respawn, taktSek:respawn?g0.gefecht.regel.taktSek:null, ab:{}, idx:0, tStart:0, tafel:0, tafelMax:0, siege:[0,0], vorRoh:g0.kaempfer.map(()=>0), vorKo:[0,0], gezaehlt:false,
+      erledigt:new Set(), ende:TDM_REPLAY_ANMARSCH+g0.gefecht.gespielt*(respawn?g0.gefecht.regel.taktSek:TDM_GEFECHT.taktSek),
       mitOrt, aufbau:U.map(u=>({x:u.x,y:u.y}))};
   }
   // BEST OF 3: das Gefecht, das gerade endet, in Siege/Beitrag/K.o. verbuchen (einmal je Gefecht), Tafel starten.
@@ -557,10 +731,98 @@
     feed(tg.side,tg.n+" fällt.",big,waehleCaption(CAPTION_KO,tg.n),kind,undefined,von?von.n:undefined,"ereignis");
   }
 
+  // <hash-aus> FORMAT "RESPAWN" (P7): reine Anzeige (Wartezeit, Schutzring, Uhr, Tore); kein rr(), kein Feld an Kaempfer-/Spielerobjekten, nur am Anzeige-Objekt U und an tdmReplay.
+  // FORMAT "RESPAWN" (P7), ANZEIGE DER WARTE- UND SCHUTZZEIT: reine Anzeige am Anzeige-Objekt U (Felder, die es schon gibt: `downBis` fuer die Wartezeit wie im alten Echtzeit-Respawn,
+  // `invuln` fuer den Schutz). Die Wertung liest nichts davon (sie steht im Protokoll).
+  // Der Takt, in dem eine Figur nach `nach` (ein Takt) zurueckkehrt, oder null (bleibt liegen).
+  function tdmRespRueckEreignis(R,idx,nach){
+    const tk=R.g.gefecht.takte;
+    for(let i=nach;i<tk.length;i++)for(const e of tk[i].ereignisse)if(e.typ==="rueckkehr"&&e.wer===idx)return {takt:i+1,e};
+    return null;
+  }
+  function tdmRespWartet(Z,idx,takt){
+    const R=tdmReplay; if(!R||!R.respawn||takt==null)return;
+    const r=tdmRespRueckEreignis(R,idx,takt);
+    Z.downBis=r?(R.tStart||0)+TDM_REPLAY_ANMARSCH+(r.takt-1)*tdmTaktSek(R):null;
+    if(!R.tor)R.tor={};
+    if(r)R.tor[idx]={x:r.e.x,y:r.e.y};
+  }
+  // Respawn-Licht am Tor (Bild: P4 `fx_respawn_licht`): Ort in Leinwandpunkten und Beginn in Wanduhr (Schmuck, beruehrt keine Rechnung).
+  const tdmRespLicht=[];
+  function tdmRespZurueck(Z,e,takt,still){
+    const R=tdmReplay, rg=R.g.gefecht.regel;
+    Z.down=false; Z.downBis=null; Z.hp=Z.max; Z.x=e.x; Z.y=e.y; Z.vx=0; Z.vy=0; Z.tgt=null; Z.lunge=0; Z.invuln=still?0:t+rg.schutz*rg.taktSek;   // invuln = Ablaufzeit (Simulationszeit) des Schutzes, nur Anzeige
+    R.ab[U.indexOf(Z)]={x:e.x,y:e.y,takt};
+    if(still)return;
+    feedEreignis(Z.side,Z.n+" ist zurück im Kampf.");
+    tdmRespLicht.push({x:e.x,y:e.y,ab:jetztMs()}); if(tdmRespLicht.length>40)tdmRespLicht.shift();
+  }
+  // Zeitpunkt eines Ereignisses im Takt (Anteil), nur Format "respawn": Rueckkehr, Schlussphase und Verlaengerung gleich zu Beginn, das Ende des Schutzes nach 60 % (= 1,5 s), das K.o. am Ende des Taktes
+  // (so sind es vom Fall bis zur Rueckkehr 5,0 s). Die Regie (82-04, tdmRegieZeitpunkt) rechnet dieselbe Formel.
+  function tdmRespZeitpunkt(e,R){
+    switch(e.typ){
+      case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
+      case "schutz-ende": return R.g.gefecht.regel.schutz;
+      case "ko": return 0.98;
+      default: return 0.9;
+    }
+  }
+  // Lesestand der Uhr im Format "respawn" (fuer #clock/#phase, die Tore der Buehne und das Scorebug): Takt (Bruchteil), Restzeit in Zuschauersekunden, Phase
+  // "laeuft" | "schluss" (letzte 30 Sekunden, keine Rueckkehr mehr) | "verlaengerung" (Gleichstand, naechster Treffer entscheidet) | "vorbei"; null ausserhalb des Formats.
+  function tdmRespStand(){
+    const R=tdmReplay;
+    if(disc!=="tdm"||!R||!R.respawn)return null;
+    const gf=R.g.gefecht, rg=gf.regel, D=tdmTaktSek(R), tl=t-(R.tStart||0);
+    const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,(tl-TDM_REPLAY_ANMARSCH)/D));
+    let schlT=rg.takte-rg.schluss, verlT=rg.takte;
+    for(let i=0;i<gf.takte.length;i++)for(const e of gf.takte[i].ereignisse){ if(e.typ==="schlussphase")schlT=i; else if(e.typ==="verlaengerung")verlT=i; }
+    const verl=gf.gespielt>rg.takte&&takt>=verlT;
+    const rest=verl?Math.max(0,(rg.takte+rg.verl-takt)*rg.taktWand):Math.max(0,(rg.takte-takt)*rg.taktWand);
+    const vorbei=!!R.gezaehlt||done;
+    return {takt,restSek:rest,phase:vorbei?"vorbei":verl?"verlaengerung":(takt>=schlT?"schluss":"laeuft"),tore:(!vorbei&&takt>=schlT)?"zu":"offen",gespielt:gf.gespielt,regulaer:rg.takte};
+  }
+  // Zeichnet die Respawn-Anzeige ueber die Figuren: Wartezeit am Tor (Marke "Name 3 s"), Schutzring (blinkt, 1,5 s) und das Respawn-Licht der gemalten Buehne (P4, fx_respawn_licht).
+  // Aufruf aus draw() (70-01) nach den Zielstrichen; liest nur Anzeigezustand (U, tdmReplay), schreibt nichts in die Rechnung.
+  function zeichneTdmRespawn(){
+    const R=tdmReplay; if(!R||!R.respawn||!R.mitOrt||disc!=="tdm")return;
+    const kr=kernAktuell, ms=jetztMs(), zf=zeitFaktor(), b=KERN_BUEHNEN.tdm;
+    const pkt=(x,y)=>kr?kernPunkt(kr,x,y):[x,y];
+    // Respawn-Licht (nur auf der gemalten Buehne)
+    for(let i=tdmRespLicht.length-1;i>=0;i--){
+      const L=tdmRespLicht[i], a=(ms-L.ab)/1000;
+      if(a>0.9||a<0){ tdmRespLicht.splice(i,1); continue; }
+      if(kr&&kr.gemalt&&typeof tdmBFxSetzen==="function")tdmBFxSetzen(kr,"fx_respawn_licht",L.x*b.breite/W,L.y*b.tiefe/H,0.9,a);
+    }
+    ctx.save();
+    // Schutzring: blinkt, solange der Schutz laeuft (Ablaufzeit in `invuln`); ein geschuetzter Kaempfer teilt auch nicht aus.
+    for(const u of U){
+      if(u.down||!(u.invuln>t))continue;
+      const p=pkt(u.x,u.y), rx=kr&&kr.ringRx?kr.ringRx*1.35:22, ry=kr&&kr.ringRy?kr.ringRy*1.35:10, rest=(u.invuln-t)*zf;
+      const puls=0.5+0.5*Math.sin(ms/1000*Math.PI*6);
+      ctx.globalAlpha=0.35+0.5*puls*Math.min(1,rest/0.4);
+      ctx.lineWidth=2.4; ctx.strokeStyle="#f6e08a"; ctx.fillStyle="rgba(246,224,138,.16)";
+      ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+    // Wartezeit am eigenen Tor
+    ctx.font="700 13px 'Barlow Condensed',sans-serif"; ctx.textBaseline="middle"; ctx.textAlign="left";
+    U.forEach((u,i)=>{
+      if(!u.down||u.downBis==null||!R.tor||!R.tor[i])return;
+      const rest=(u.downBis-t)*zf; if(!(rest>0))return;
+      const p=pkt(R.tor[i].x,R.tor[i].y), nm=(u.n||"").length>14?u.n.slice(0,13)+".":u.n, txt="\u21bb "+nm+" "+Math.ceil(rest)+" s";
+      const w=ctx.measureText(txt).width+14, h=19, x0=p[0]-w/2, y0=p[1]-(kr?kr.koerperHoch:20)-h-4;
+      ctx.globalAlpha=0.92; ctx.fillStyle="rgba(10,13,19,.88)";
+      ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x0,y0,w,h,5); else ctx.rect(x0,y0,w,h); ctx.fill();
+      ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(x0,y0+2,3,h-4);
+      ctx.globalAlpha=1; ctx.fillStyle="#eef2f8"; ctx.fillText(txt,x0+8,y0+h/2+0.5);
+    });
+    ctx.restore();
+  }
+  // </hash-aus>
+
   // EIN TAKT-EREIGNIS DES PROTOKOLLS SICHTBAR MACHEN — dieselbe Bauart wie
   // `bfPodReplayEreignis()`, ohne Orte/Eroberung (TDM hat beides nicht). `still`: nur den
   // Endzustand nachziehen (Zahlen, ohne Spur/Schwebeschrift/Feed-Zeile).
-  function tdmReplayEreignis(e,still){
+  function tdmReplayEreignis(e,still,takt){
     const U_=(i)=>i!=null?U[i]:null;
     switch(e.typ){
       case "treffer": case "schwachstelle": {
@@ -579,7 +841,13 @@
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still); } break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still); tdmRespWartet(Z,e.ziel,takt); } break; }
+      // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
+      case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
+      case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
+      case "schlussphase": if(!still)feed(0,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
+      case "verlaengerung": if(!still)feed(0,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
+      case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
       default: break;
     }
   }
@@ -605,7 +873,8 @@
         ort=kzwAnzeigeOrt(R.aufbau[i],start.k[i],p); laeuft=p<1;
         // Blick beim Anmarsch: zum Gegner (Mitte des Feldes).
       }else{
-        const vor=takt<=1?start.k[i]:takte[takt-2].k[i], nach=takte[takt-1].k[i];
+        const ab=R.respawn&&R.ab[i]&&R.ab[i].takt===takt?R.ab[i]:null;   // Rueckkehr in diesem Takt: der Laufweg beginnt am Tor
+        const vor=ab||(takt<=1?start.k[i]:takte[takt-2].k[i]), nach=takte[takt-1].k[i];
         const p=kzwGlatt(anteil/KZW_ANZEIGE.laufBis);
         ort=kzwAnzeigeOrt(vor,nach,p); laeuft=p<1&&Math.hypot(nach.x-vor.x,nach.y-vor.y)>2;
         ziel=nach.ziel!=null?U[nach.ziel]:null;
@@ -630,7 +899,7 @@
       return;
     }
     t+=dt;
-    const R=tdmReplay, g=R.g, D=TDM_GEFECHT.taktSek, takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
+    const R=tdmReplay, g=R.g, D=tdmTaktSek(R), takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
     const tl=t-R.tStart;
     const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gespielt,1+Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
     const imTakt=takt>=1?takte[takt-1]:null;
@@ -644,16 +913,16 @@
         const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
         // Mit Orten: erst laufen (erste Takthaelfte), dann schlagen -- der Schlag faellt, wenn der Angreifer am Ziel steht.
         const zeitpunkt=istSchlag?(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)
-          :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):0.9;
+          :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):(R.respawn?tdmRespZeitpunkt(e,R):0.9);
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
-        tdmReplayEreignis(e,false);
+        tdmReplayEreignis(e,false,takt);
       });
     }
     if(tl>=R.ende){
       takte.forEach((tk,ti)=>tk.ereignisse.forEach((e,ei)=>{
         const schl=(ti+1)+":"+ei;
-        if(!R.erledigt.has(schl)){ R.erledigt.add(schl); tdmReplayEreignis(e,true); }
+        if(!R.erledigt.has(schl)){ R.erledigt.add(schl); tdmReplayEreignis(e,true,ti+1); }
       }));
       if(R.serie&&R.idx<R.serie.gefechte.length-1){ tdmReplayGefechtEnde(R); updateHud(); return; }
       tdmReplayGefechtZaehlen(R);
@@ -678,7 +947,7 @@
   // Der gezeigte Stand des TDM-Gefechts: Anteil je Kaempfer und K.o.s je Seite bis zum laufenden Takt (nur fertig gezeigte
   // Takte zaehlen), aus denselben Ereignissen, die die Anzeige abspielt. Reine Anzeige, je Takt zwischengespeichert.
   function tdmLiveStand(R){
-    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const g=R.g, gf=g.gefecht, D=tdmTaktSek(R), tl=t-(R.tStart||0);
     const takt=tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D));
     if(R.liveCache&&R.liveCache.takt===takt&&R.liveCache.idx===R.idx&&R.liveCache.gez===R.gezaehlt)return R.liveCache;
     const n=g.kaempfer.length, roh=new Array(n).fill(0), ko=[0,0];
@@ -711,10 +980,15 @@
   // ROLLE: festes Rollenfeld aus P2 (`kampfRolleEintrag`, data/generated/kampfrollen.json); fehlt der Eintrag, zeigt die Anzeige nur, was der Motor sicher kennt (Heiler), sonst null (nie geraten).
   // SUPPORT: gezaehlt wird erst in P6; bis dahin immer null (Anzeige "–").
   function tdmHudRolle(u){ const e=u?kampfRolleEintrag(u):null; return e?e[0]:(u&&u.heiler?"heiler":null); }
+  // Format-Teil der Lesesonde: Kennung, Restzeit in Zuschauersekunden, Phase und Tore (nur "respawn"; sonst null, das HUD zeigt dann nichts Neues).
+  function tdmKampfFormat(){
+    const r=tdmRespStand(); if(!r)return null;
+    return {id:"respawn", restSek:Math.ceil(r.restSek), phase:r.phase, tore:r.tore};
+  }
   function tdmKampfStand(){
     const R=tdmReplay;
     if(disc!=="tdm"||!R||!arenaKernAktiv())return null;
-    const g=R.g, gf=g.gefecht, D=TDM_GEFECHT.taktSek, tl=t-(R.tStart||0);
+    const g=R.g, gf=g.gefecht, D=tdmTaktSek(R), tl=t-(R.tStart||0);
     const takt=R.gezaehlt?gf.gespielt:(tl<TDM_REPLAY_ANMARSCH?0:Math.min(gf.gespielt,Math.floor((tl-TDM_REPLAY_ANMARSCH)/D)));
     const n=g.kaempfer.length, ko=new Array(n).fill(0), gefallen=new Array(n).fill(0);
     const zaehle=(f,bis)=>{ for(let i=0;i<bis&&i<f.takte.length;i++)for(const e of f.takte[i].ereignisse){
@@ -724,9 +998,11 @@
     return {spieler:g.kaempfer.map((k,i)=>{
       const u=U.find(x=>x.n===k.n&&x.side===k.side)||null;
       const sl=k.slot&&SLOTVON[k.slot];
+      const wartet=(R.respawn&&u&&u.down&&u.downBis!=null)?Math.max(0,Math.ceil((u.downBis-t)*zeitFaktor())):null;
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down),
-        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null, heilt:!!(u&&u.heiler)};
-    })};
+        leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:null, heilt:!!(u&&u.heiler),
+        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
+    }), format:tdmKampfFormat()};
   }
   // </hash-aus>
 
@@ -767,5 +1043,11 @@
     tdmGefechtEinfluss,
     tdmGefechtParameter,
     spieleTdmGefecht,
+    // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten
+    // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
+    tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
+    tdmRespZeiten:()=>tdmRespZeiten(),
+    tdmRespStand:()=>{ const r=tdmRespStand(); return r?JSON.parse(JSON.stringify(r)):null; },   // Lesestand der Uhr im Format respawn (Takt, Restsekunden, Phase, Tore) fuer Tests und Aufnahmen
+    tdmRespawnParameter:(neu)=>{ TDM_RESP=neu?Object.assign(JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND)),JSON.parse(JSON.stringify(neu))):JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND)); return JSON.parse(JSON.stringify(TDM_RESP)); },
   }; }
 

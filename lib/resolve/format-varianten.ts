@@ -29,6 +29,7 @@
  * hockey-modus.ts, breaking-format.ts und wertungs-modus.ts lesen DIESE Datei.
  */
 import type { SeasonState } from "@/lib/data/olyDataTypes";
+import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 
 /** Wertungsmodus, als Text gespiegelt (wertungs-modus.ts importiert diese Datei, nicht umgekehrt). */
 export type FormatWertungsModus = "team" | "solo";
@@ -62,6 +63,11 @@ export type FormatDisziplin = {
    * sonst Team-Score. Gezogen einmal je Saison (der Modus bleibt je Saison, Chris 29.11.).
    */
   soloAnteil?: number;
+  /**
+   * Disziplinen, deren Format NICHT je Spiel gezogen wird, sondern ein eigener Regel-Stempel regiert (TDM: `seasonState.tdmFormat`,
+   * Hauptformat Respawn, Chris 13.12.): `formatVarianteFuer` fragt dann diese Funktion statt der Ziehung.
+   */
+  stempelFormat?: (gameState: StempelQuelle, matchdayId: string | null | undefined) => string;
 };
 
 /**
@@ -126,6 +132,20 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
         id: "goalline", name: "Goal-Line-Stand", kurzName: "Goal-Line", modi: ["team", "solo"],
         kurz: "Zehn Serien zu vier Versuchen an der Torlinie (1 bis 5 Yards): blocken, verteidigen, laufen; es zählen die Touchdowns.",
       },
+    ],
+  },
+  // TDM (13.12., P7, docs/design/tdm-benchmark-bau-13-12.md): Hauptformat „Respawn“ (4:00, Rueckkehr nach 5 s, letzte 30 s ohne Rueckkehr; Chris 13.12.), dazu das
+  // heutige Best of 3 als „Serie“ (Rueckweg). KEINE Ziehung je Spiel (`freigegeben: false`): das Format regiert der Stempel `seasonState.tdmFormat`
+  // (lib/resolve/tdm-format.ts, Rueckweg `OLY_TDM_FORMAT=alt`); `formatVarianteFuer` liest ihn ueber `stempelFormat`. „Last Team Standing“ hoechstens spaeter.
+  // Umschlag `formatByDisciplineId.tdmFormat = "serie"` (nur der Rueckweg reist mit).
+  tdm: {
+    standard: "respawn",
+    freigegeben: false,
+    umschlag: "formatByDisciplineId.tdmFormat",
+    stempelFormat: (gameState, matchdayId) => tdmFormatIdFuer(gameState as never, matchdayId),
+    formate: [
+      { id: "respawn", name: "Respawn", modi: ["team"], kurz: "Vier Minuten: wer fällt, kommt nach 5 Sekunden am eigenen Tor zurück; in den letzten 30 Sekunden ohne Rückkehr." },
+      { id: "serie", name: "Best of 3", kurzName: "Serie", modi: ["team"], kurz: "Drei bis sieben Gefechte ohne Rückkehr, gewertet nach gewonnenen Gefechten." },
     ],
   },
   // NOCH NICHT FREIGEGEBEN: Platz in der Registry, keine Ziehung, kein Umschlag (Anschluss-Anleitung in der Bau-Doku).
@@ -424,6 +444,9 @@ export function formatVarianteFuer(
   const standard = standardFormat(disziplinId);
   if (!standard || !disziplinId) return null;
   const md = spieltagVon(gameState, matchdayId);
+  // Disziplin mit eigenem Format-Stempel (TDM): nicht gezogen, sondern vom Regel-Stempel bestimmt (gilt nur im Battle-Modus).
+  const eigener = FORMAT_VARIANTEN[disziplinId]?.stempelFormat;
+  if (eigener) return gameState?.scenarioMeta?.gameMode === "battle" ? eigener(gameState, md) : standard;
   if (!md || !formatVariantenRegieren(gameState, disziplinId, md)) return standard;
   const s = stempelVon(gameState)!;
   const f = s.ziehung?.[md]?.[disziplinId] ?? zieheFormat(s.seasonId, md, disziplinId);

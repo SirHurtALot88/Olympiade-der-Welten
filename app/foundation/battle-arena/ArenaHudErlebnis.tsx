@@ -42,7 +42,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfProfilGilt, kampfRolleVon, kampfSupportText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfProfilGilt, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import {
   HUD_SKALA_MAX,
@@ -759,6 +759,7 @@ export default function ArenaHudErlebnis({
   // Bei Stempel „alt“ sieht TDM aus wie vorher. Das Profil traegt nur Anzeige (Rolle, Ausschaltungen, Support-Spalte), nie Wertung.
   const kampfProfil = useMemo(() => kampfProfilGilt(disc, arenaKernAktivFuer(gameState, matchdayId)), [gameState, matchdayId, disc]);
   const kampfAn = kampfProfil && !!kampfStand;
+  const formatBanner = kampfAn ? kampfFormatBanner(kampfStand?.format) : null;
   const kampfJeKey = useMemo(() => new Map<string, HudKampfSpieler>((kampfStand?.spieler ?? []).map((k): [string, HudKampfSpieler] => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k])), [kampfStand]);
   // REGIE (TDM-Benchmark P5): Regie-Feld, kleines Fenster und Karte nur fuer TDM hinter dem Stempel `arenaKern` (gezeigt = gebucht, dieselbe Abfrage wie im Motor-Umschlag).
   const regieAn = useMemo(() => disc === "tdm" && arenaKernAktivFuer(gameState, matchdayId), [gameState, matchdayId, disc]);
@@ -1404,7 +1405,7 @@ export default function ArenaHudErlebnis({
     return (
       <a
         key={x.key}
-        className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""}`}
+        className={`sk glas ${plusMinus} ${x.zf ? "zfk" : ""} ${x.wartet ? "wartet" : ""} ${x.dran ? "dran" : ""} ${flach && !fokus ? "flach" : ""} ${fokus ? "fokus" : ""} ${k?.raus ? "liegt" : ""} ${k?.wartet != null ? "wartet-tor" : ""} ${k?.schutz ? "geschuetzt" : ""}`}
         data-sp={x.key}
         {...(k ? { "data-rolle": rolle?.id ?? "offen" } : {})}
         data-pp={x.impact}
@@ -1429,7 +1430,15 @@ export default function ArenaHudErlebnis({
           {k ? (
             <>
               {/* wie im Mockup EINE Zeile: vor dem ersten Ausschalten und Fallen Slot und Eignung, danach die Bilanz (spart die Hoehe fuer die Rollen-Legende) */}
-              {k.ko + k.gefallen === 0 ? (
+              {k.wartet != null ? (
+                <span className="kz rueck" data-testid="arena-kampf-wartet" title="Wartet am eigenen Tor auf die Rückkehr">
+                  <span aria-hidden="true">↻</span> {kampfWartetText(k.wartet)}
+                </span>
+              ) : k.schutz ? (
+                <span className="kz schutz" data-testid="arena-kampf-schutz" title="Gerade zurück: 1,5 s geschützt, teilt auch keinen Schaden aus">
+                  Geschützt · <b className="t">{k.ko}</b> Aussch.
+                </span>
+              ) : k.ko + k.gefallen === 0 ? (
                 <span className="kz" data-testid="arena-kampf-slot" title={k.slot ?? undefined}>
                   <span className="slot">{k.slot ?? "–"}</span>
                   {eignungText ? <span className="eg t">· Eignung {eignungText}</span> : null}
@@ -1595,7 +1604,14 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""}`} data-testid="arena-hud-stand">
+      {kampfAn && formatBanner ? (
+        <div className={`hud kr-banner glas ${kampfStand?.format?.phase ?? ""}`} data-testid="arena-kampf-banner" role="status">
+          <b>{formatBanner.titel}</b>
+          <small>{formatBanner.unter}</small>
+        </div>
+      ) : null}
+
+            <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""}`} data-testid="arena-hud-stand">
         {istPod ? (
           <div className="sbz pod">
             <div className="tm h">

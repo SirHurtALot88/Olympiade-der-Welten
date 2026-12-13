@@ -659,36 +659,55 @@ try {
     const tdmEinzel = [];
     if (A.dauerBloecke && A.spieleTdmGefecht) {
       for (const s of SAATEN) {
-        try { A.dauerBloecke("neu"); tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, A.spieleTdmGefecht("tdm", s)]); }
+        try { A.dauerBloecke("neu"); A.tdmFormat?.("serie"); tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, A.spieleTdmGefecht("tdm", s)]); }
         catch (e) { tdmEinzel.push([`spieleTdmGefecht/einzel ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_FEST); }
+        finally { A.dauerBloecke(DAUER_FEST); A.tdmFormat?.(null); }
       }
       for (const s of SAATEN) {
-        try { A.dauerBloecke("neu"); tdmEinzel.push([`spiele tdm/einzel ${s}`, A.spiele("tdm", s)]); }
+        try { A.dauerBloecke("neu"); A.tdmFormat?.("serie"); tdmEinzel.push([`spiele tdm/einzel ${s}`, A.spiele("tdm", s)]); }
         catch (e) { tdmEinzel.push([`spiele tdm/einzel ${s}`, "FEHLER " + String(e)]); }
-        finally { A.dauerBloecke(DAUER_FEST); }
+        finally { A.dauerBloecke(DAUER_FEST); A.tdmFormat?.(null); }
       }
-      try { A.dauerBloecke("neu"); tdmEinzel.push(["disziplinProbe tdm/einzel", A.disziplinProbe("tdm", { n: 6 })]); }
+      try { A.dauerBloecke("neu"); A.tdmFormat?.("serie"); tdmEinzel.push(["disziplinProbe tdm/einzel", A.disziplinProbe("tdm", { n: 6 })]); }
       catch (e) { tdmEinzel.push(["disziplinProbe tdm/einzel", "FEHLER " + String(e)]); }
-      finally { A.dauerBloecke(DAUER_FEST); }
+      finally { A.dauerBloecke(DAUER_FEST); A.tdmFormat?.(null); }
     }
     // KANTERSIEG-DAUER (06.12.): TDM-Serie darf bis zu 7 Gefechte spielen, solange die Mindestdauer (60 Takte) nicht erreicht ist. Der Stand davor (hoechstens 5 Gefechte)
     // als `TDM-SERIE-MAX5` AUSSERHALB von GESAMT: `spieleTdmGefecht`, `spiele tdm`, `disziplinProbe tdm` mit tdmSerieMax(5); jede Zeile muss ihren frueheren Wert treffen.
     const tdmSerieMax5 = [];
     if (A.tdmSerieMax && A.spieleTdmGefecht) {
       for (const s of SAATEN) {
-        try { A.tdmSerieMax(5); tdmSerieMax5.push([`spieleTdmGefecht/max5 ${s}`, A.spieleTdmGefecht("tdm", s)]); }
+        try { A.tdmSerieMax(5); A.tdmFormat?.("serie"); tdmSerieMax5.push([`spieleTdmGefecht/max5 ${s}`, A.spieleTdmGefecht("tdm", s)]); }
         catch (e) { tdmSerieMax5.push([`spieleTdmGefecht/max5 ${s}`, "FEHLER " + String(e)]); }
-        finally { A.tdmSerieMax(null); }
+        finally { A.tdmSerieMax(null); A.tdmFormat?.(null); }
       }
       for (const s of SAATEN) {
-        try { A.tdmSerieMax(5); tdmSerieMax5.push([`spiele tdm/max5 ${s}`, A.spiele("tdm", s)]); }
+        try { A.tdmSerieMax(5); A.tdmFormat?.("serie"); tdmSerieMax5.push([`spiele tdm/max5 ${s}`, A.spiele("tdm", s)]); }
         catch (e) { tdmSerieMax5.push([`spiele tdm/max5 ${s}`, "FEHLER " + String(e)]); }
-        finally { A.tdmSerieMax(null); }
+        finally { A.tdmSerieMax(null); A.tdmFormat?.(null); }
       }
-      try { A.tdmSerieMax(5); tdmSerieMax5.push(["disziplinProbe tdm/max5", A.disziplinProbe("tdm", { n: 6 })]); }
+      try { A.tdmSerieMax(5); A.tdmFormat?.("serie"); tdmSerieMax5.push(["disziplinProbe tdm/max5", A.disziplinProbe("tdm", { n: 6 })]); }
       catch (e) { tdmSerieMax5.push(["disziplinProbe tdm/max5", "FEHLER " + String(e)]); }
-      finally { A.tdmSerieMax(null); }
+      finally { A.tdmSerieMax(null); A.tdmFormat?.(null); }
+    }
+    // TDM-FORMAT RESPAWN (P7, 13.12., lib/resolve/tdm-format.ts): GESAMT und `TDM-GEFECHT` rechnen TDM im neuen Hauptformat "respawn" (Motor-Vorgabe). Der Stand davor (Best of 3,
+    // Rueckweg OLY_TDM_FORMAT=alt, Messhebel tdmFormat("serie")) als `TDM-SERIE-ALT` AUSSERHALB von GESAMT: `spieleTdmGefecht`, `spiele tdm`, `disziplinProbe tdm`; jede Zeile muss
+    // den Wert treffen, den die Zeile ohne Suffix vor P7 hatte (bit-gleich zum Motor von vorher). TDM-EINZEL und TDM-SERIE-MAX5 laufen ebenfalls im Format "serie".
+    const tdmSerieAlt = [];
+    if (A.tdmFormat && A.spieleTdmGefecht) {
+      for (const s of SAATEN) {
+        try { A.tdmFormat("serie"); tdmSerieAlt.push([`spieleTdmGefecht/serie-alt ${s}`, A.spieleTdmGefecht("tdm", s)]); }
+        catch (e) { tdmSerieAlt.push([`spieleTdmGefecht/serie-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.tdmFormat(null); }
+      }
+      for (const s of SAATEN) {
+        try { A.tdmFormat("serie"); tdmSerieAlt.push([`spiele tdm/serie-alt ${s}`, A.spiele("tdm", s)]); }
+        catch (e) { tdmSerieAlt.push([`spiele tdm/serie-alt ${s}`, "FEHLER " + String(e)]); }
+        finally { A.tdmFormat(null); }
+      }
+      try { A.tdmFormat("serie"); tdmSerieAlt.push(["disziplinProbe tdm/serie-alt", A.disziplinProbe("tdm", { n: 6 })]); }
+      catch (e) { tdmSerieAlt.push(["disziplinProbe tdm/serie-alt", "FEHLER " + String(e)]); }
+      finally { A.tdmFormat(null); }
     }
     // GAST-RUECKFALL SYMMETRISCH (07.12., lib/resolve/gast-rueckfall.ts, Rueckweg OLY_GAST_RUECKFALL=alt): ohne Aufstellung nimmt die
     // Gastseite jetzt ihre besten n wie die Heimseite. GESAMT rechnet mit der neuen Regel (Motor-Vorgabe); die alte Regel (Gast = erste n
@@ -698,16 +717,17 @@ try {
     // Disziplinen prueft tests/gast-rueckfall-motor.test.ts mit eigenem Gastkader (Kampf, Buehne, Feldspiel, Bahn; "neu" und "alt").
     const gastAlt = [];
     if (A.gastRueckfall) {
-      const ga = (name, f) => { try { A.gastRueckfall("alt"); gastAlt.push([`${name}/gast-alt`, f()]); } catch (e) { gastAlt.push([`${name}/gast-alt`, "FEHLER " + String(e)]); } finally { A.gastRueckfall(null); } };
-      for (const d of ["tdm", "spurt"]) for (const s of SAATEN) ga(`spiele ${d} ${s}`, () => A.spiele(d, s));
-      ga("disziplinProbe tdm", () => A.disziplinProbe("tdm", { n: 6 }));
+      // P7 (13.12.): die TDM-Zeilen laufen im Format "serie" (Best of 3), damit diese Schutzsumme weiter nur die Gast-Regel prueft und ihren Wert von vor P7 behaelt.
+      const ga = (name, f, serie = false) => { try { A.gastRueckfall("alt"); if (serie) A.tdmFormat?.("serie"); gastAlt.push([`${name}/gast-alt`, f()]); } catch (e) { gastAlt.push([`${name}/gast-alt`, "FEHLER " + String(e)]); } finally { A.gastRueckfall(null); if (serie) A.tdmFormat?.(null); } };
+      for (const d of ["tdm", "spurt"]) for (const s of SAATEN) ga(`spiele ${d} ${s}`, () => A.spiele(d, s), d === "tdm");
+      ga("disziplinProbe tdm", () => A.disziplinProbe("tdm", { n: 6 }), true);
       for (const fmt of ["hatz", "hyrox"]) for (const s of SAATEN) ga(`spiele spurt/${fmt} ${s}`, () => {
         A.bahnFlags({ spurtFormat: fmt });
         try { return A.spiele("spurt", s); } finally { A.bahnFlags({ spurtFormat: "klassisch" }); }
       });
-      if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s));
+      if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s), true);
     }
-    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, tdmSerieAlt, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, streckeDicht, kontaktNeu, zeitfahrenTyp, rundfahrt, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -752,6 +772,8 @@ try {
   if (ergebnis.tdmEinzel?.length) console.log(`TDM-EINZEL ${h(ergebnis.tdmEinzel)} (${ergebnis.tdmEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmSerieMax5 || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmSerieMax5?.length) console.log(`TDM-SERIE-MAX5 ${h(ergebnis.tdmSerieMax5)} (${ergebnis.tdmSerieMax5.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.tdmSerieAlt || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.tdmSerieAlt?.length) console.log(`TDM-SERIE-ALT ${h(ergebnis.tdmSerieAlt)} (${ergebnis.tdmSerieAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.tdmGefechtAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.tdmGefechtAlt?.length) console.log(`TDM-GEFECHT-ALT ${h(ergebnis.tdmGefechtAlt)} (${ergebnis.tdmGefechtAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.miniDmFfa || []) console.log(`${h(wert)}  ${name}`);
