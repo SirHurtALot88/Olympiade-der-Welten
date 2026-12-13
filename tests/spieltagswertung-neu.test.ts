@@ -223,6 +223,25 @@ describe("Spieltagswertung neu: Anzeige", () => {
     expect(html).not.toContain('data-testid="spieltagswertung-tabelle"');
   });
 
+  it("zeigt in der Ligen-Tabelle je Disziplin das offizielle Ergebnis (E1, 0 bis 10) neben S/N und Punkten", () => {
+    const html = render({
+      teamResults: [
+        {
+          teamId: "a", d1DisciplineId: "basket", d1Points: 2, d2DisciplineId: "bf", d2Points: 0, totalPoints: 2,
+          d1Ergebnis: { art: "duell", eigen: 3, gegner: 0, gegnerTeamId: "b", skala: [8, 2] },
+          d2Ergebnis: { art: "duell", eigen: 1, gegner: 4, gegnerTeamId: "b", skala: [3, 7] },
+        },
+        {
+          teamId: "b", d1DisciplineId: "basket", d1Points: 0, d2DisciplineId: "bf", d2Points: 2, totalPoints: 2,
+          d1Ergebnis: { art: "duell", eigen: 0, gegner: 3, gegnerTeamId: "a", skala: [2, 8] },
+          d2Ergebnis: { art: "duell", eigen: 4, gegner: 1, gegnerTeamId: "a", skala: [7, 3] },
+        },
+      ],
+    });
+    expect(html).toContain('data-testid="spieltagswertung-offiziell"');
+    for (const ergebnis of ["8:2", "3:7", "2:8", "7:3"]) expect(html).toContain(`>${ergebnis}</span>`);
+  });
+
   it("zeigt ohne Ligatrennung die volle Tabelle mit Form/Captain in eigener Spaltengruppe", () => {
     const html = render({ leagueByTeam: null });
     expect(html).toContain('data-testid="spieltagswertung-tabelle"');

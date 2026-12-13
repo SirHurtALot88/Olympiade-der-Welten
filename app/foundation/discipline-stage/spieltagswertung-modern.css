@@ -141,7 +141,7 @@
  * Kompakte Spalten (#, Team, D1, D2, Gesamt, Saison-Rang); Form, Captain und Mutator stehen im Blatt rechts.
  * ------------------------------------------------------------------------------------------- */
 .swm .ligen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(0.72 * var(--u)); min-height: 0; }
-.swm .ligen .tab.kompakt { --sp: calc(2 * var(--u)) minmax(0, 1fr) calc(4.6 * var(--u)) calc(4.6 * var(--u)) calc(3.4 * var(--u)) calc(5.4 * var(--u)); }
+.swm .ligen .tab.kompakt { --sp: calc(2 * var(--u)) minmax(0, 1fr) calc(6.3 * var(--u)) calc(6.3 * var(--u)) calc(3.4 * var(--u)) calc(5.4 * var(--u)); }
 .swm .ligen .tab.kompakt .grp { display: none; }
 .swm .ligen .tab.eigene { border-color: rgba(240, 195, 90, 0.45); }
 .swm .ligen .lk { display: flex; align-items: center; gap: calc(0.6 * var(--u)); padding: calc(0.45 * var(--u)) calc(0.8 * var(--u)); border-bottom: 1px solid var(--linie); flex: none; }
@@ -192,3 +192,4 @@
 .swm .begs .gp.e { background: rgba(240, 195, 90, 0.12); }
 .swm .begs .leer svg { color: var(--stumm); }
 .swm .tab .zr .dz + .dz { border-left: 1px solid var(--linie); padding-left: calc(0.5 * var(--u)); }
+.swm .tab .dz .of { font-size: calc(1 * var(--u)); font-weight: 700; color: var(--creme); letter-spacing: 0.02em; }
