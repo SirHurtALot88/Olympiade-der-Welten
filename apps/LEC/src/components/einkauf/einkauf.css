@@ -59,3 +59,8 @@
 .eik-fest { table-layout: fixed; }
 .eik-fest td { overflow-wrap: anywhere; }
 .eik-fest { min-width: 0; }
+.eik-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.eik-chips .eik-pill small { color: var(--faint); font-weight: 400; margin-left: 4px; }
+.eik-eingabe { width: 100%; box-sizing: border-box; font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; resize: vertical; }
+.eik-verweis { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.eik-verweis a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
