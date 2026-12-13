@@ -14,4 +14,6 @@ Wächter: `tests/sound-grundstock-quellen.test.ts` (jede Datei mit Eintrag, CC0,
 
 **Eintrag im Katalog:** `{datei: G+"name.mp3"}` oder Feld für Varianten (Wechsel reihum, nie über `rr()`); Schleifen `{loop:true, datei:..., pegel:0.3}`. Ton darf die Wertung nie bewegen (Regel im Modulkopf).
 
+**Leitplanken gegen Überladung (Chris, 13.12.: man soll von den Sounds nicht erschlagen werden):** Datei-Töne spielen mit 60 % der Aufruferlautstärke (`TON_SPARSAM`), haben einen Mindestabstand je Ereignis (`abstand`, Standard 0,6 s, Jubel 6 s, Pfiff 2 s), es laufen höchstens 2 Datei-Effekte gleichzeitig (`prio:"hoch"` bis 4), und hohe Ereignisse (Ausschaltung, Jubel, Pfiff) drücken die Publikum-Schleife kurz auf 45 % (`duck`). Schleifen sind leise (Stadion 0,16, Lava 0,2). Neue Einträge: `abstand` setzen, nur echte Höhepunkte als `prio:"hoch"`.
+
 **Pegel sind nach Zahlen angeglichen, nicht nach Gehör abgenommen.** Wer zuhört, korrigiert `pegel` bzw. `vol` im Katalog.

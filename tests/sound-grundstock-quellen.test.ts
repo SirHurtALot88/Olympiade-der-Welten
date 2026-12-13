@@ -46,4 +46,17 @@ describe("Sound-Grundstock", () => {
     expect(verweise.length).toBeGreaterThan(10);
     for (const v of verweise) expect(existsSync(path.join(ordner, v)), v).toBe(true);
   });
+
+  it("Leitplanken: Schleifen leise, Jubel mit Mindestabstand, Bremse im sfx()-Zweig", () => {
+    const quelle = readFileSync(
+      path.join(process.cwd(), "arena-engine", "61-01-kern-boden-kulisse-ton.js"),
+      "utf8",
+    );
+    for (const m of quelle.matchAll(/loop:true, datei:G\+"[a-z_]+\.mp3", pegel:([0-9.]+)/g)) {
+      expect(Number(m[1])).toBeLessThanOrEqual(0.25);
+    }
+    expect(quelle).toMatch(/touchdown:\s*\{datei:G\+"jubel_kurz\.mp3", abstand:6/);
+    expect(quelle).toMatch(/tonDateiLaufend\(\)>=\(hoch\?4:2\)/);
+    expect(quelle).toMatch(/const TON_SPARSAM=0\.6/);
+  });
 });
