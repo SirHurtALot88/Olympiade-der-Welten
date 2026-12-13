@@ -7,7 +7,7 @@
    wie vorher. */
 .oly-hud-erlebnis-host{position:absolute;inset:0;z-index:30;pointer-events:none}
 .oly-hud-erlebnis,.oly-battle-arena[data-hud-erlebnis="1"]{
-  --r:calc(clamp(12.5px,min(0.8333vw,1.4815vh),34px)*var(--hud-skala,1));
+  --r:calc(clamp(12.5px,min(0.8333vw,1.4815vh),34px)*var(--hud-skala,1)); --rg:var(--r);
   --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
   --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
   --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
@@ -562,3 +562,26 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-pod="mini-dm"] #p2 :is(#mdffaEndstandKopf,#mdffaEndstand){display:none}
 /* Mittelfeld der Anzeigetafel: lange Format-Titel ("BASKETBALL · MANNSCHAFTSSPIEL") werden nicht mehr gekappt. */
 .oly-hud-erlebnis .mi .dn{letter-spacing:.09em}
+
+/* GROESSER ALS 100 % (13.12., H3b, docs/design/arena-hud-groesser-h3b): Karten, Stand und Fussleiste fuellen schon bei 100 % die volle
+   Breite. Ab > 100 % (Attribut data-hud-gross, von ArenaHudErlebnis gesetzt) wird deshalb umgebrochen statt nur eingepasst:
+   Spielerkarten und Stand wachsen nur noch mit 86 % der Stufe (--r dort kleiner, --rg bleibt die volle Stufe), der Stand nimmt nur
+   den Platz zwischen den Spalten, die Fussleiste steht zweizeilig (je Team eine Zeile, Portraets wieder da) und die Leinwand bekommt
+   oben/unten passend Luft. Breite/r ist auf jedem Bildschirm gleich, die Schwelle haengt deshalb nur an der Stufe. Nur Anzeige. */
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis :is(.kol,.sb){--r:calc(var(--rg)*.86)}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .sb{width:min(calc(70*var(--r)),calc(100% - 36.4*var(--rg)))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .bogen{left:calc(18.4*var(--r));right:calc(18.4*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rating:not(.pod){height:calc(5.1*var(--r));flex-direction:column}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rating:not(.pod) .rg+.rg{border-left:0;border-top:1px solid var(--linie-2)}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .por{display:block}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .pw>i{position:absolute;left:calc(-.2*var(--r));top:calc(-.25*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc .nm{font-size:calc(.9*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .rg:has(.rc:nth-child(6)) .rc strong{font-size:calc(1.3*var(--r))}
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-gross]:not([data-hud-pod="mini-dm"]) #p2 .arenaHaupt{padding-top:calc(12*var(--r));padding-bottom:calc(5.7*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .sb .tm b{font-size:calc(1.18*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .sb .tm{gap:calc(.5*var(--r));padding:0 calc(.7*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .sb .pt{font-size:calc(3*var(--r));padding:0 calc(.7*var(--r))}
+/* Fuenf Duelle/Paare in der Stand-Leiste (Tennis, Fechten ...): bei knapper Breite entfallen die Portraets, die Namen bleiben ganz. */
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:calc(.3*var(--r))}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .por{display:none}
+.oly-battle-arena[data-hud-gross] .oly-hud-erlebnis .pips.eng .pip .st{font-size:calc(1.2*var(--r))}
