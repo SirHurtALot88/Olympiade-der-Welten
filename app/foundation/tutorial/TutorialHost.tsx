@@ -18,6 +18,7 @@ import {
   istKapitelDurch,
   istSchrittEntfallen,
   istSeitenTourDurchKapitelAbgedeckt,
+  ansichtKanonisch,
   naechsterGeeigneterSchritt,
   waehleErsteSaisonSchritt,
   zaehleErsteSaisonSchritte,
@@ -82,7 +83,8 @@ function ladeGezeigt(besitzer: string): Record<string, string[]> {
 }
 
 export default function TutorialHost(props: TutorialHostProps) {
-  const { gameState, activeView, activeManagerTeamId, readOnly, onAktion } = props;
+  const { gameState, activeManagerTeamId, readOnly, onAktion } = props;
+  const activeView = ansichtKanonisch(props.activeView);
   const [erlaubt, setErlaubt] = useState<boolean | null>(null);
   const [manuell, setManuell] = useState<Manuell>(null);
   const [pausiert, setPausiert] = useState(false);

@@ -137,3 +137,12 @@ describe("Tutorial-Logik", () => {
     expect(findeSeitenTour({ activeView: "marketV2", zielDa: () => false })).toBeNull();
   });
 });
+
+import { ansichtKanonisch } from "@/lib/tutorial/tutorial-logik";
+
+describe("Ansichts-Alias", () => {
+  it("home zaehlt als homeV2 (neue Spiele oeffnen view=home)", () => {
+    expect(ansichtKanonisch("home")).toBe("homeV2");
+    expect(ansichtKanonisch("lineup")).toBe("lineup");
+  });
+});

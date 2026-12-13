@@ -25,6 +25,12 @@ import {
   type TourSchritt,
 } from "@/lib/tutorial/touren";
 
+/** Alte Ansichts-Namen, die dieselbe Seite zeigen wie ihr V2-Gegenstueck (neue Spiele oeffnen `view=home`, nicht `homeV2`). */
+const ANSICHT_ALIAS: Record<string, string> = { home: "homeV2", season: "seasonV2", market: "marketV2" };
+export function ansichtKanonisch(view: string): string {
+  return ANSICHT_ALIAS[view] ?? view;
+}
+
 export type TutorialUmfeld = {
   activeView: string;
   /** Steht das Ziel (Auswahl) sichtbar auf der Seite? */
@@ -60,7 +66,7 @@ export function istSchrittEntfallen(schritt: TourSchritt, u: Pick<TutorialUmfeld
 }
 
 export function istSchrittGeeignet(schritt: TourSchritt, u: TutorialUmfeld): boolean {
-  if (schritt.ansichten && !schritt.ansichten.includes(u.activeView)) return false;
+  if (schritt.ansichten && !schritt.ansichten.includes(ansichtKanonisch(u.activeView))) return false;
   if (istSchrittEntfallen(schritt, u)) return false;
   return u.zielDa(schritt.ziel);
 }
@@ -108,7 +114,7 @@ export function zaehleErsteSaisonSchritte(gameState: GameState, teamId: string |
 
 /** Die Seiten-Tour dieser Ansicht (die erste, deren Anker auf der Seite steht). */
 export function findeSeitenTour(u: Pick<TutorialUmfeld, "activeView" | "zielDa">): SeitenTour | null {
-  const treffer = SEITEN_TOUREN.filter((tour) => (tour.ansichten.length === 0 || tour.ansichten.includes(u.activeView)) && u.zielDa(tour.anker));
+  const treffer = SEITEN_TOUREN.filter((tour) => (tour.ansichten.length === 0 || tour.ansichten.includes(ansichtKanonisch(u.activeView))) && u.zielDa(tour.anker));
   // Der engere Anker gewinnt (Office vor Uebersicht, Budget-Gespraech vor Startseite): die Liste steht vom Speziellen zum Allgemeinen.
   return treffer.length > 0 ? treffer[treffer.length - 1]! : null;
 }
