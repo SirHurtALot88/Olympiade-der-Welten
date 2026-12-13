@@ -34,6 +34,7 @@ import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
 import { bauzeitRegelFuer, bauzeitWirktFuer } from "@/lib/resolve/bauzeit-regel";
+import { vorstandGespraechRegelFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 import { berechneArenaEingabeHash } from "@/lib/battle/arena-eingabe-hash";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { berechneVorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -85,6 +86,7 @@ import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { advanceSeasonTransitionStep, advanceSeasonTransitionToTransferWindow, buildSeasonTransitionPreview } from "@/lib/season/season-transition-service";
 import { getSeasonSponsorCashByTeam } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneErwartungsraenge } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { budgetHebelFuer } from "@/lib/resolve/budget-hebel";
 import { trainingsWunschFuer } from "@/lib/resolve/trainings-wunsch";
 
 const t0 = Date.now();
@@ -209,6 +211,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("basketballPuste", "basketballPuste", basketballPusteFuer(gs, md)),
     z("climbingFormat", "climbingFormat", climbingFormatFuer(gs, md)),
     z("trainingsWunsch", "trainingsWunsch", trainingsWunschFuer(gs, md)),
+    z("budgetHebel", "budgetHebel", budgetHebelFuer(gs, md)),
     z("wertungsSkalen (pp/ergebnis/tagesanker)", "wertungsSkalen", `pp=${ppSkalaModus(gs, md)} ergebnis=${ergebnisSkalaVersionFuer(gs)} tagesanker=${ppTagesankerFuer(gs, md)}`),
     z("sponsorRegel", "sponsorRegel", sponsorRegelFuer(gs)),
     z("formkartenRegel", "formkartenRegel", formkartenRegelFuer(gs)),
@@ -223,6 +226,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ausruestungRegel", "ausruestungRegel", JSON.stringify(ausruestungRegelFuer(gs, md))),
     z("ruhmRegel", "ruhmRegel", ruhmRegelFuer(gs, md)),
     z("transferBilanzRegel", "transferBilanzRegel", `${transferBilanzRegelFuer(gs, md)} wirkt=${transferBilanzWirktFuer(gs, md)}`),
+    z("vorstandGespraechRegel", "vorstandGespraechRegel", vorstandGespraechRegelFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };

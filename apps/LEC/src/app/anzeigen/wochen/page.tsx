@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { AppShell } from "@/components/shell/AppShell";
 import { WochenTabelle } from "@/components/ads/WochenTabelle";
 import { ArtikelVergleichTabelle, SatzAuswertung, VergleichKopf } from "@/components/ads/VergleichKarten";
@@ -49,10 +50,10 @@ export default async function Page() {
                 : "Noch nicht mit eBay verbunden (Einstellungen, eBay-Schnittstelle): ohne Verbindung gibt es kein Wochen-Tracking."}
             </p>
           )}
-          <p className="bst-foot">
+          <Erklaerung>
             Automatisch aus den Zahlen und dem Verlauf der Sätze, ohne KI. Wochenabruf: jeden Montag nachts für die Vorwoche (Mo bis So, Berliner Zeit).
             {sync.lastOkAt ? ` Letzter Abruf: ${dmy(sync.lastOkAt)}.` : ""}
-          </p>
+          </Erklaerung>
           {sync.lastError && <div className="bst-note">Letzter Wochenabruf fehlgeschlagen: {sync.lastError} Die gespeicherten Wochen bleiben stehen; LEC versucht es in der nächsten Nacht wieder.</div>}
         </section>
         <section className="bst-card">

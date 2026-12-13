@@ -3,22 +3,24 @@
 import { useEffect, useState } from "react";
 
 /**
- * Vormerkung „von privat gekauft“ (Chris 09.12.2026): neue Artikel, deren Bestand privat gekauft wurde, gehören in Topf § 25a statt 19 %,
- * auch wenn sie am Stichtag 0 Verkäufe haben. Ein Klick genügt; gilt für den Stichtag und für den ersten Zugang neuer Artikel.
+ * Haken „privat gekauft“ (Chris 09.12.2026, neu gefasst 13.12.2026): zeigt den echten Steuer-Topf. Angehakt = § 25a, ob nach der Regel
+ * (schon verkauft, neu mit EK) oder von Hand. Ein Klick stellt den Artikel gegen die Regel um („außer ich sage was anderes“); ein zweiter
+ * Klick bringt ihn zurück zur Regel. Gilt für den Stichtag und für den ersten Zugang neuer Artikel.
  */
+type Stand = { privat: boolean; topf: string | null; grund: string | null; vonHand?: boolean; regelTopf?: string | null };
 export function PrivatGekauftSchalter({ articleId }: { articleId: string }) {
   const [privat, setPrivat] = useState<boolean | null>(null);
-  const [prognose, setPrognose] = useState<{ topf: string | null; grund: string | null } | null>(null);
+  const [prognose, setPrognose] = useState<{ topf: string | null; grund: string | null; vonHand: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   useEffect(() => {
     let ab = false;
     fetch(`/api/tax/privat?articleId=${encodeURIComponent(articleId)}`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ privat: boolean; topf: string | null; grund: string | null }>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) => (r.ok ? (r.json() as Promise<Stand>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         if (!ab) {
           setPrivat(d.privat);
-          setPrognose({ topf: d.topf, grund: d.grund });
+          setPrognose({ topf: d.topf, grund: d.grund, vonHand: d.vonHand === true });
         }
       })
       .catch(() => {
@@ -33,10 +35,10 @@ export function PrivatGekauftSchalter({ articleId }: { articleId: string }) {
     setFehler(null);
     try {
       const r = await fetch("/api/tax/privat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleId, privat: v }) });
-      const b = (await r.json().catch(() => ({}))) as { privat?: boolean; topf?: string | null; grund?: string | null; error?: string };
+      const b = (await r.json().catch(() => ({}))) as Partial<Stand> & { error?: string };
       if (r.ok) {
         setPrivat(b.privat === true);
-        setPrognose({ topf: b.topf ?? null, grund: b.grund ?? null });
+        setPrognose({ topf: b.topf ?? null, grund: b.grund ?? null, vonHand: b.vonHand === true });
       }
       else setFehler(b.error ?? `Fehler ${r.status}`);
     } catch {
@@ -46,7 +48,7 @@ export function PrivatGekauftSchalter({ articleId }: { articleId: string }) {
     }
   }
   return (
-    <div className="bd-kurz-kv" title="Regel (Chris 12.12.): alles § 25a, außer nie verkauft oder ab 12.12. neu eingestellt (Display-Ware, 19 %). Der Schalter setzt einen neuen Artikel trotzdem auf § 25a.">
+    <div className="bd-kurz-kv" title="Regel (Chris 12./13.12.): alles § 25a, außer nie verkauft oder ab 12.12. neu eingestellt ohne EK (Display-Ware, 19 %). Neu eingestellt mit EK = privat gekauft (§ 25a). Der Haken zeigt den Topf; ein Klick stellt den Artikel gegen die Regel um, ein zweiter zurück.">
       <span>Steuer-Topf</span>
       <b>
         {prognose?.topf && (
@@ -58,6 +60,7 @@ export function PrivatGekauftSchalter({ articleId }: { articleId: string }) {
         <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer", fontWeight: 600 }}>
           <input type="checkbox" checked={privat === true} disabled={privat === null || busy} onChange={(e) => void umschalten(e.target.checked)} />
           privat gekauft
+          {prognose?.vonHand && <span style={{ fontWeight: 400, color: "var(--muted)" }}> (von Hand)</span>}
         </label>
         {fehler && <span style={{ color: "var(--crit)", marginLeft: 8, fontWeight: 400 }}>{fehler}</span>}
       </b>

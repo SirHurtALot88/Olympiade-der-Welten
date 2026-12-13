@@ -59,3 +59,8 @@ Jede Entscheidung von Chris kommt sofort hier hinein, mit Datum und Kernaussage.
 **13.12., früh**
 - Pilot-Welten-Baukasten: „sieht sehr nach 08/15-Baukasten aus“. Maßstab ist der Look der I-Spy-Szenen (schön gezeichnete Landschaften). Geht das prozedural nicht, wird handgemacht gebaut. Erst eine Welt in drei Fassungen vergleichen (Baukasten, Mittelweg mit gemalten Abschnitten, 100 % handgemacht).
 - Spöttische Aufnahmen: Kein Vorlacher vor Namen oder Sätzen, das klingt auf Dauer repetitiv. Lacher und Laute (Kichern, Giggeln, derpige Lacher …) kommen als eigene, einzelne Einwürfe.
+
+**PM-Entscheid 13.12. (Vorstandsgespräch-Umbau, nach Chris' „ok passt für mich dann bitte so einbauen“)**
+- PM-Entscheid 13.12.: „Gehaltsbudget einfrieren“ wird weich. Umschichten bleibt möglich und kostet dann 0,3 Vertrauen, keine harte Sperre (keine Geldstrafe, kein Deckel). Gilt nur bei Regel `vorstandGespraechRegel` = neu.
+- PM-Entscheid 13.12.: Vor Spieltag 1 ist der Lieblingsspieler des Vorstands der teuerste Spieler (höchster Marktwert) des Teams, danach wie bisher (bester Spieler nach PP).
+- PM-Entscheid 13.12.: „Marketing-Termin des Stars“ wird nicht gebaut.

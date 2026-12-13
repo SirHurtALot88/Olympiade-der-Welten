@@ -15,6 +15,7 @@ import { VeloPendingRanking } from "@/components/foundation/velo-ui";
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import TutorialHost from "@/app/foundation/tutorial/TutorialHost";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
 import SaisonInfoModern from "@/app/foundation/season-briefing/SaisonInfoModern";
@@ -1307,6 +1308,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         }
         headerActions={
           <>
+            <TutorialHost
+              gameState={gameState}
+              activeView={activeView}
+              activeManagerTeamId={activeManagerTeamId}
+              readOnly={Boolean(readMeta.readOnly) || readMeta.source === "prisma"}
+              onAktion={props.schreibeTutorialAktion}
+            />
             {screenPrimaryAction ? (
               <button
                 className={`secondary-button foundation-screen-action-button${screenPrimaryAction.disabled ? " is-disabled" : ""}`}

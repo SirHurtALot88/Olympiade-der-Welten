@@ -115,8 +115,12 @@ describe("Vertraege Host / CSS / Motor", () => {
     expect(css).toContain('.oly-arena-buehne[data-seite-zu="1"]>.oly-arena-buehne-koerper{height:0;overflow:hidden;visibility:hidden');
   });
   it("Weiter zu Disziplin 2 haengt an der Kopfleiste der Vollflaeche (erst nach dem Spielende)", () => {
-    expect(host).toContain('data-testid="oly-arena-buehne-weiter"');
-    expect(host).toMatch(/const weiterKnopf = endeInfo != null && endeInfo\.disziplin === disziplin && spieltag\.weiter/);
+    // Seit 13.12. sitzt der Knopf in ArenaSpielende (Hauptknopf nach dem Spielende), der Host haengt ihn nur ein.
+    const spielende = readFileSync(path.join(wurzel, "app/foundation/battle-arena/ArenaSpielende.tsx"), "utf8");
+    expect(spielende).toContain('data-testid="oly-arena-buehne-weiter"');
+    expect(host).toContain("<SpielendeWeiterKnopf");
+    expect(host).toMatch(/const spielEnde = endeInfo != null && endeInfo\.disziplin === disziplin;/);
+    expect(host).toMatch(/const weiterKnopf = spielEnde \? \(spieltag\.weiter \?\? null\) : null;/);
     expect(stage).toContain("weiter: weiterZuZweiter,");
   });
 

@@ -238,6 +238,8 @@ export type TeamWriteAction =
   | "inbox_gelesen"
   /** Saisonende-Feier: gesehen-Marke je Manager (29.11.). */
   | "feier_gesehen"
+  /** Tutorial: Stand je Manager (13.12.). */
+  | "tutorial_stand"
   | "player_generator_commit"
   | "team_identity_update"
   | "team_control_update"

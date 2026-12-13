@@ -35,7 +35,7 @@
  *     marketingAushaengeschild, arena, scoutIntelByTeamId (Scouting/Fog of War), teamRosterStressByTeamId, aiManager*-Zustaende,
  *     aiCashBufferDipLedger, trainingIntensityConfirmations, teamDoctrines, aiSeasonStrategyState, kiMerkliste
  *   seasonState, Records mit Schluessel ownerId
- *     inboxGelesen, feierGesehen                    (Eintraege anderer Besitzer)
+ *     inboxGelesen, feierGesehen, tutorialStand     (Eintraege anderer Besitzer)
  *
  * BEWUSST NICHT ANGEFASST (ligaweit, bucht der Server selbst, nicht Teil dieses Fixes): season, matchdayState, schedule, standings,
  * Ergebnis- und Audit-Listen (matchdayResults, disciplineResults ...), transferHistory, logs, Ligadraft (`ligaDraft`), leagueByTeamId,
@@ -118,7 +118,7 @@ const SEASON_RECORDS_JE_TEAM = [
 ] as const;
 
 /** Records in `seasonState`, Schluessel = ownerId. */
-const SEASON_RECORDS_JE_BESITZER = ["inboxGelesen", "feierGesehen"] as const;
+const SEASON_RECORDS_JE_BESITZER = ["inboxGelesen", "feierGesehen", "tutorialStand"] as const;
 
 /** Listen auf oberster Ebene mit teamId (Wert = Feldname). */
 const OBERSTE_LISTEN: ReadonlyArray<readonly [string, string]> = [

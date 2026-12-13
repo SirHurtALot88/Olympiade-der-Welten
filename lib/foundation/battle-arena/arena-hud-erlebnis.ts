@@ -21,6 +21,9 @@
 import { WERTUNGS_MODUS_TABELLE, wertungsModusAnzeige, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 
 /** Ein Spieler, wie ihn `window.__arena.hudErlebnis()` liefert (s. hudErlebnisStand() in battle-mode.engine.js). */
+/** Teamhilfe eines Spielers in einem Spiel (Zaehler des Motors, keine Wertung). */
+export type TeamHilfe = { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number; gespartSek: number };
+
 export type HudMotorSpieler = {
   n: string;
   seite: number;
@@ -56,6 +59,9 @@ export type HudMotorSpieler = {
   /** Gewichtheben „Die Schicht“ (29.11.): Beitrag zum Silo-kg (ganze kg, wie der Boxscore), Slot, Start- und Stationspfad, Wechsel, Saecke. */
   gs?: { kg: number; slot: number | null; station: number | null; stationen: number[]; wechsel: number; saecke: number } | null;
   /** Football-Goal-Line-Stand (30.11.): Touchdowns, Laeufe, Yards, Blocks (gewonnen / alle) und Guete auf dem gezeigten Stand. */
+  /** Teamhilfe (Climbing-Canyon, nur Anzeige): am Seil hochgezogen/angeschoben, selbst Hilfe bekommen, Zeit, die der Helfer dafuer stand, und
+   * (geschaetzt) was der Geholfene dadurch gewann; Sekunden in Zuschauzeit. `null`/fehlt = nichts gegeben, nichts bekommen. */
+  team?: TeamHilfe | null;
   gf?: { tds: number; laeufe: number; yards: number; bloecke: number; blockSiege: number; guete: number; dran: boolean } | null;
 };
 

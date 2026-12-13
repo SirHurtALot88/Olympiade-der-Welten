@@ -1,0 +1,840 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- lokale Wappen, Portraits und Icons, wie in den Blaettern des HUD */
+
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+
+import "./arena-spielende.css";
+import { kennzahlSpalten, sortWertAusText, useMotorDetails, useMotorTabelle, vergleiche } from "./ArenaOverlayBlaetter";
+
+import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { de1, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
+import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
+import {
+  filtereVerlauf,
+  parseProtokollZeile,
+  spielendeUrteil,
+  spielerDesSpiels,
+  teamHilfeText,
+  teamplayerDesSpiels,
+  type TeamHilfeWerte,
+  weiterAnsicht,
+  zeitDerSzene,
+  type VerlaufEintrag,
+  type VerlaufFilter,
+  type WeiterEingabe,
+} from "@/lib/foundation/battle-arena/arena-spielende";
+
+/**
+ * SPIELENDE DER ARENA (13.12., Mockup public/mockups/arena-spielende-modern-07-12.html, Erklaerung docs/design/arena-spielende-modern-07-12.md).
+ * Glas-Tafeln ueber der stehenden Arena (keine eigene Seite), sobald das Spiel zu Ende ist: Ergebnisband, Urteil aus Sicht des gesteuerten
+ * Teams, Spielerleistung, Spielverlauf (Szene des Spiels nur als Text), „Fuer den Spieltag“ mit Live-Tabelle. Taste E blendet die Tafeln
+ * aus; dann steht die Arena mit Stand und Impact-Leiste des HUD.
+ *
+ * Reine Anzeige: alles kommt aus dem, was ArenaHudErlebnis ohnehin liest (Motor-Lesesonden, Live-Spieltag, Live-Tabelle, gebuchte PP) --
+ * keine zweite Rechenstelle, keine neuen Felder am Motor. Der Hauptknopf „Weiter“ steht in der Kopfleiste der Buehne (`SpielendeWeiterKnopf`).
+ */
+
+export type SpielendeSpieler = {
+  key: string;
+  n: string;
+  seite: 0 | 1;
+  playerId: string | null;
+  portrait: string | null;
+  klasse: string | null;
+  impact: number;
+  erwartung: number;
+  erwartungSpanne: [number, number] | null;
+  delta: number;
+  nebel: { von: number; bis: number; mitte: number; exakt: boolean } | null;
+  gebucht: boolean;
+  /** Teamhilfe (Climbing: hochgezogen/angeschoben); fehlt, wenn die Disziplin keine Hilfsaktionen kennt oder nichts passiert ist. */
+  team?: TeamHilfeWerte | null;
+};
+
+export type SpielendePodTeam = { seite: number; name: string; platz: number | null; anzeige: string; farbe?: string; liga?: number | null };
+
+const KLASSE_HEX: Record<string, string> = { red: "#ff8b86", green: "#a8e7aa", blue: "#a9ccff", yellow: "#ffd987" };
+
+function Ico({ n }: { n: "stern" | "tab" | "auge" | "vor" | "team" }) {
+  const pfad = {
+    stern: <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z" />,
+    tab: <path d="M4 5h16v14H4zM4 10h16M10 5v14" />,
+    auge: (
+      <>
+        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
+    vor: <path d="M5 12h14M13 6l6 6-6 6" />,
+    team: <path d="M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 100-5M17 14c2.8.3 5 2.6 5 6" />,
+  }[n];
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      {pfad}
+    </svg>
+  );
+}
+
+function Wappen({ teamId }: { teamId: string }) {
+  const url = getStaticTeamLogoUrl(teamId);
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt="" /> : <span className="wapleer" />;
+}
+
+function Portrait({ src, name }: { src: string | null; name: string }) {
+  const [kaputt, setKaputt] = useState<string | null>(null);
+  if (!src || kaputt === src) {
+    return <span className="po ini">{name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase()}</span>;
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="po" src={src} alt="" loading="lazy" onError={() => setKaputt(src)} />;
+}
+
+// ============================================================ Hauptknopf in der Kopfleiste ============================================================
+
+/** Der EINE Hauptknopf (Leertaste) nach dem Spielende: Weiter zu Disziplin 2, Spieltagswertung oder (Mehrspieler) Bereit. */
+export function SpielendeWeiterKnopf({ weiter, onZurSeite }: { weiter: (WeiterEingabe & { onWeiter: () => void }) | null; onZurSeite: () => void }) {
+  const a = weiterAnsicht(weiter);
+  const klick = () => {
+    if (a.gesperrt) return;
+    if (a.aktion === "bereit") weiter?.onBereit?.();
+    else if (a.aktion === "weiter") weiter?.onWeiter();
+    else onZurSeite();
+  };
+  return (
+    <span className="oly-spielende-weiter" data-testid="oly-arena-spielende-weiter-gruppe" data-aktion={a.aktion}>
+      {a.marken.length ? (
+        <span className="sw-marken" data-testid="oly-arena-spielende-bereit-marken" title="Mitspieler im Raum: weiter geht es, wenn alle bereit sind">
+          {a.marken.map((m) => (
+            <span key={m.id} className={`sw-marke ${m.bereit ? "bereit" : ""}`}>
+              {m.bereit ? <i>✓</i> : null}
+              {m.name}
+            </span>
+          ))}
+        </span>
+      ) : null}
+      {a.satz ? <span className="sw-satz" data-testid="oly-arena-spielende-satz">{a.satz}</span> : null}
+      <button
+        type="button"
+        className={`sw-haupt ${a.aktion === "bereit" && a.bereitSelbst ? "bereit" : ""}`}
+        data-testid="oly-arena-buehne-weiter"
+        data-aktion={a.aktion}
+        disabled={a.gesperrt}
+        onClick={klick}
+        title={a.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : a.text}
+      >
+        <span>
+          <b>{a.text}</b>
+          {a.unter ? <small>{a.unter}</small> : null}
+        </span>
+        <kbd>Leertaste</kbd>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </button>
+    </span>
+  );
+}
+
+// ============================================================ Ansicht ============================================================
+
+export type ArenaSpielendeProps = {
+  tafeln: boolean;
+  onTafeln: (an: boolean) => void;
+  ownTeamId: string | null;
+  heimTeamId: string;
+  gastTeamId: string;
+  teamsById: Map<string, GameState["teams"][number]>;
+  playersById: Map<string, Player>;
+  istKi: (teamId: string) => boolean;
+  istPod: boolean;
+  podTeams: SpielendePodTeam[] | null;
+  /** Seitenstand [heim, gast] im Mass der Buchung; `null` ohne. */
+  zahlen: [number, number] | null;
+  /** Die grossen Zahlen als Text (auch Zeitmass). */
+  zahlText: [string, string];
+  discName: string;
+  disc: string;
+  formatText: string | null;
+  massMarke: { zeichen: string; marke: string };
+  dauer: string | null;
+  spieler: SpielendeSpieler[];
+  duelle: HudMotorDuell[] | null;
+  liveSpieltag: LiveSpieltag | null;
+  liveTabelle: LiveZeile[];
+  kontext: ArenaHudKontext | null;
+  wurzel: HTMLElement;
+  /** Vierergruppe bzw. Spiel ohne Spielerkarten: das bestehende Leistungsblatt des HUD als Inhalt. */
+  leistungSlot: ReactNode;
+  /** Wiederholung auf dem heutigen Spielstand: ohne gebuchte Punkte. */
+  gebuchtZeigen: boolean;
+};
+
+type LeistungSort = { spalte: string; richtung: 1 | -1 };
+
+export default function ArenaSpielende(p: ArenaSpielendeProps) {
+  const { istPod, kontext } = p;
+  const ligaName = kontext?.ligaName ?? null;
+  const teamName = (id: string) => p.teamsById.get(id)?.name ?? id;
+
+  // ---- Gruppe: Plaetze und Punkte
+  const eigeneGruppe = p.liveSpieltag?.gruppen?.find((g) => g.eigenes) ?? null;
+  const podZeilen = useMemo(() => {
+    if (!istPod || !p.podTeams) return [];
+    return [...p.podTeams]
+      .map((t, i) => {
+        const teamId = [...p.teamsById.values()].find((x) => x.name === t.name)?.teamId ?? null;
+        const punkte = eigeneGruppe?.reihe.find((r) => r.teamId === teamId)?.punkte ?? t.liga ?? null;
+        return { ...t, i, teamId, punkte };
+      })
+      .sort((a, b) => (a.platz ?? 99) - (b.platz ?? 99) || a.i - b.i);
+  }, [istPod, p.podTeams, p.teamsById, eigeneGruppe]);
+
+  // ---- Punkte des gesteuerten Teams in dieser Disziplin (gebucht), nie aus einem festen Team
+  const punkteEigen = (() => {
+    if (!p.ownTeamId || !p.gebuchtZeigen) return null;
+    if (istPod) return podZeilen.find((z) => z.teamId === p.ownTeamId)?.punkte ?? null;
+    const d = p.liveSpieltag?.duelle.find((x) => x.eigenes && x.punkte);
+    if (!d?.punkte) return null;
+    return p.ownTeamId === d.heimTeamId ? d.punkte[0] : p.ownTeamId === d.gastTeamId ? d.punkte[1] : null;
+  })();
+  const urteil = spielendeUrteil({
+    ownTeamId: p.ownTeamId,
+    heimTeamId: p.heimTeamId,
+    gastTeamId: p.gastTeamId,
+    zahlen: p.zahlen,
+    gruppe: istPod ? podZeilen.filter((z) => z.teamId).map((z) => ({ teamId: z.teamId!, platz: z.platz })) : null,
+    punkteEigen,
+  });
+  const stern = spielerDesSpiels(p.spieler);
+  const teamplayer = teamplayerDesSpiels(p.spieler);
+  const details = useMotorDetails();
+
+  const marken = (teamId: string | null, sieger: boolean) => (
+    <>
+      {teamId && teamId === p.ownTeamId ? <span className="marke du">Dein Team</span> : null}
+      {sieger ? <span className="marke sieg">Sieger</span> : null}
+      {teamId && p.istKi(teamId) ? <span className="marke ki">KI</span> : null}
+      {ligaName ? <span className="marke liga">{ligaName}</span> : null}
+    </>
+  );
+  const icon = getDisciplineIconSrc(p.disc, p.discName);
+
+  const mitte = (
+    <div className="mi">
+      <span className="dn">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {icon ? <img src={icon} alt="" /> : null}
+        Endstand{p.dauer ? ` · ${p.dauer} gespielt` : ""}
+      </span>
+      <b>{p.discName}</b>
+      {p.formatText ? <small>{p.formatText}</small> : null}
+      <span className="mut">
+        <span className="mk">
+          {p.massMarke.zeichen} {p.massMarke.marke}
+        </span>
+        {details && details.mutatoren.length ? (
+          <>
+            Mutator
+            {details.mutatoren.map((m) => (
+              <em key={m.name}>{m.name}</em>
+            ))}
+          </>
+        ) : null}
+      </span>
+    </div>
+  );
+
+  // ---- Ergebnisband
+  let bandOben: ReactNode;
+  if (istPod) {
+    bandOben = (
+      <div className="rng">
+        {podZeilen.map((t) => {
+          const farbe = t.farbe ? ({ "--tf": t.farbe } as CSSProperties) : undefined;
+          return (
+            <div key={t.seite} className={`rf ${t.farbe ? "" : ["heim", "gast", "drei", "vier"][t.seite] ?? "heim"} ${t.teamId && t.teamId === p.ownTeamId ? "ich2" : ""}`} style={farbe} data-testid="arena-spielende-rangfeld">
+              <span className="pl">{t.platz != null ? `${t.platz}.` : "–"}</span>
+              {t.teamId ? <Wappen teamId={t.teamId} /> : <span className="wapleer" />}
+              <div>
+                <h2>{t.name}</h2>
+                <p>{marken(t.teamId, t.platz === 1)}</p>
+              </div>
+              <div className="z">
+                <b>{t.anzeige || "–"}</b>
+                <small>{t.punkte != null ? `${t.punkte > 0 ? "+" : ""}${t.punkte} Pkt` : ""}</small>
+              </div>
+            </div>
+          );
+        })}
+        {mitte}
+      </div>
+    );
+  } else {
+    const [zh, zg] = p.zahlen ?? [0, 0];
+    const siegerSeite = p.zahlen && zh !== zg ? (zh > zg ? 0 : 1) : null;
+    const seiteBlock = (seite: 0 | 1) => {
+      const teamId = seite === 0 ? p.heimTeamId : p.gastTeamId;
+      const re = seite === 1;
+      return (
+        <div className={`tm ${re ? "re" : ""} ${seite === 0 ? "heim" : "gast"} ${teamId === p.ownTeamId ? "ich2" : ""}`} data-testid="arena-spielende-team">
+          <Wappen teamId={teamId} />
+          <div>
+            <h2>{teamName(teamId)}</h2>
+            <p>{marken(teamId, siegerSeite === seite)}</p>
+          </div>
+        </div>
+      );
+    };
+    bandOben = (
+      <div className="sbz">
+        {seiteBlock(0)}
+        <div className={`pt heim ${siegerSeite === 0 ? "vorn" : ""}`}>{p.zahlText[0]}</div>
+        {mitte}
+        <div className={`pt gast ${siegerSeite === 1 ? "vorn" : ""}`}>{p.zahlText[1]}</div>
+        {seiteBlock(1)}
+      </div>
+    );
+  }
+
+  const streifen = !istPod && p.duelle && p.duelle.length ? p.duelle : null;
+
+  const band = (
+    <section className="band glas" data-testid="arena-spielende-band">
+      {bandOben}
+      <div className="unten">
+        <div className={`urt ${urteil.klasse}`} data-testid="arena-spielende-urteil" data-urteil={urteil.art}>
+          <h3>{urteil.wort}</h3>
+          {urteil.punkteText ? (
+            <div className="pk2">
+              <b>{urteil.punkteText}</b>
+              <small>für {p.ownTeamId ? teamName(p.ownTeamId) : "dein Team"} gebucht</small>
+            </div>
+          ) : null}
+        </div>
+        <div className="ser">
+          {streifen ? (
+            <>
+              <small>Duelle</small>
+              {streifen.map((d, i) => {
+                const heimGewinnt = d.status === "fertig" && d.punkte != null && d.punkte > 0.5;
+                const gastGewinnt = d.status === "fertig" && d.punkte != null && d.punkte < 0.5;
+                const f = heimGewinnt ? "heim" : gastGewinnt ? "gast" : "";
+                return (
+                  <div key={d.brett} className={`${f} ${f ? "voll" : ""}`} title={`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`}>
+                    <small>{d.label ?? `Duell ${i + 1}`}</small>
+                    <b>{d.stand ? `${d.stand[0]}:${d.stand[1]}` : "–"}</b>
+                  </div>
+                );
+              })}
+            </>
+          ) : null}
+        </div>
+        <div className="rechts">
+          {stern ? (
+            <div className="sds" data-testid="arena-spielende-spieler-des-spiels">
+              <Portrait src={stern.portrait} name={stern.n} />
+              <div>
+                <small>★ Spieler des Spiels</small>
+                <b>{stern.n}</b>
+                <span>
+                  Impact {de1(stern.impact)} · <i className={stern.delta > 0.04 ? "plus" : stern.delta < -0.04 ? "minus" : "null"}>{vorzeichen1(stern.delta)}</i> zur Erwartung
+                </span>
+              </div>
+            </div>
+          ) : null}
+          {teamplayer?.team ? (
+            <div className="sds tp" data-testid="arena-spielende-teamplayer" title="Die meisten Hilfen im Spiel: am Seil hochgezogen oder angeschoben. Der Helfer zahlt mit Stillstand und Puste.">
+              <Portrait src={teamplayer.portrait} name={teamplayer.n} />
+              <div>
+                <small>
+                  <Ico n="team" /> Teamplayer des Spiels
+                </small>
+                <b>{teamplayer.n}</b>
+                <span>{teamHilfeText(teamplayer.team)}</span>
+              </div>
+            </div>
+          ) : null}
+          <a className="glas ansehen" data-testid="arena-spielende-arena-ansehen" onClick={() => p.onTafeln(false)} title="Tafeln ausblenden, die stehende Arena ansehen (Taste E)">
+            <Ico n="auge" />
+            Arena ansehen <kbd>E</kbd>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+
+  if (!p.tafeln) {
+    return (
+      <div className="oly-spielende frei" data-testid="arena-spielende" data-ansicht="arena">
+        <div className="platzh">
+          <a className="glas" data-testid="arena-spielende-einblenden" onClick={() => p.onTafeln(true)}>
+            <Ico n="tab" />
+            Ergebnis einblenden <kbd>E</kbd>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="oly-spielende" data-testid="arena-spielende" data-ansicht="ergebnis" data-urteil={urteil.art}>
+      <div className="abdunkeln" />
+      <main className="erg">
+        {band}
+        <TafelLeistung p={p} stern={stern?.key ?? null} />
+        <TafelVerlauf p={p} />
+        <TafelSpieltag p={p} />
+      </main>
+    </div>
+  );
+}
+
+// ============================================================ Spielerleistung ============================================================
+
+function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | null }) {
+  const tabelle = useMotorTabelle();
+  const kz = useMemo(() => kennzahlSpalten(tabelle).slice(0, 7), [tabelle]);
+  const [tab, setTab] = useState<"team" | "alle">("team");
+  const [s, setS] = useState<LeistungSort>({ spalte: "imp", richtung: -1 });
+  const mitImpact = !p.istPod && p.spieler.length > 0;
+
+  if (!mitImpact) {
+    return (
+      <section className="pan" data-testid="arena-spielende-leistung" data-art="slot">
+        <div className="pk">
+          <h2>Spielerleistung</h2>
+          <small>{p.istPod ? "Vierergruppe · Klick auf eine Spalte sortiert" : "Wertungstabelle des Spiels"}</small>
+        </div>
+        <div className="slot">{p.leistungSlot}</div>
+      </section>
+    );
+  }
+
+  const motorZeile = (seite: number, n: string) => tabelle?.zeilen.find((z) => z.seite === seite && z.n === n) ?? null;
+  const rangNachImpact = [...p.spieler].sort((a, b) => b.impact - a.impact);
+  const zellen = (x: SpielendeSpieler) => {
+    const m = motorZeile(x.seite, x.n);
+    return kz.map((c) => m?.zellen[c.i] ?? null);
+  };
+  // Bestwert je Kennzahl ueber alle Spieler des Spiels (Gold)
+  const best = kz.map((c) => {
+    let mx = Number.NEGATIVE_INFINITY;
+    for (const x of p.spieler) {
+      const v = sortWertAusText(motorZeile(x.seite, x.n)?.zellen[c.i]);
+      if (typeof v === "number" && v > mx) mx = v;
+    }
+    return mx;
+  });
+  const wert = (x: SpielendeSpieler, k: string): number | string => {
+    if (k === "name") return x.n;
+    if (k === "imp") return x.impact;
+    if (k === "erw") return x.erwartung;
+    if (k === "dif") return x.delta;
+    if (k === "eig") return x.nebel ? x.nebel.mitte : -1;
+    const i = kz.findIndex((c) => c.id === k);
+    return i >= 0 ? sortWertAusText(zellen(x)[i]) : 0;
+  };
+  const sortiere = (l: SpielendeSpieler[]) => [...l].sort((a, b) => vergleiche(wert(a, s.spalte), wert(b, s.spalte)) * s.richtung || b.impact - a.impact);
+  const maxAbw = Math.max(0.5, ...p.spieler.map((x) => Math.abs(x.delta)));
+  const festeSpalten: Array<{ id: string; kopf: string; tip: string; w: string }> = [
+    { id: "imp", kopf: "Imp", tip: p.spieler.every((x) => x.gebucht) ? "Gebuchte PP des Spielers" : "Spielerwert der Buchung: diese Zahl wird gebucht", w: "3.9" },
+    { id: "erw", kopf: "Erw.", tip: "Impact, den seine Eignung im Mittel bringt", w: "3.6" },
+    { id: "dif", kopf: "± Erw.", tip: "Impact gegen Erwartung: grün = mehr geliefert als die Eignung erwarten ließ", w: "8" },
+    { id: "eig", kopf: "Eig", tip: "Eignung für diese Disziplin", w: "3" },
+  ];
+  const sp = ["1.7", "minmax(0,1fr)", ...kz.map(() => "3.5"), ...festeSpalten.map((c) => c.w)].map((w) => (w.startsWith("minmax") ? w : `calc(${w}*var(--r))`)).join(" ");
+  const setze = (spalte: string) => setS((alt) => (alt.spalte === spalte ? { spalte, richtung: (alt.richtung * -1) as 1 | -1 } : { spalte, richtung: spalte === "name" ? 1 : -1 }));
+  const pfeil = (k: string) => (s.spalte === k ? (s.richtung < 0 ? " ▼" : " ▲") : "");
+  const kopfzeile = (
+    <div className="tk">
+      <span />
+      <span className={`li ${s.spalte === "name" ? "so" : ""}`} data-so="name" onClick={() => setze("name")}>
+        Spieler{pfeil("name")}
+      </span>
+      {kz.map((c) => (
+        <span key={c.id} data-so={c.id} className={s.spalte === c.id ? "so" : ""} title={c.titel ?? undefined} onClick={() => setze(c.id)}>
+          {c.kopf}
+          {pfeil(c.id)}
+        </span>
+      ))}
+      {festeSpalten.map((c) => (
+        <span key={c.id} data-so={c.id} className={s.spalte === c.id ? "so" : ""} title={c.tip} onClick={() => setze(c.id)}>
+          {c.kopf}
+          {pfeil(c.id)}
+        </span>
+      ))}
+    </div>
+  );
+
+  const zeile = (x: SpielendeSpieler) => {
+    const player = x.playerId ? p.playersById.get(x.playerId) : undefined;
+    const token = getClassColorToken(x.klasse);
+    const kf = token ? KLASSE_HEX[token] : undefined;
+    const klassenIcon = getClassIconSrc(x.klasse);
+    const grob = !!(x.nebel && !x.nebel.exakt);
+    const b = Math.min(50, (Math.abs(x.delta) / maxAbw) * 50);
+    const z = zellen(x);
+    const rang = rangNachImpact.indexOf(x) + 1;
+    const bestImp = x.impact >= Math.max(...p.spieler.map((y) => y.impact));
+    const dk = x.delta > 0.04 ? "plus" : x.delta < -0.04 ? "minus" : "null";
+    return (
+      <div key={x.key} className={`tz ${x.seite === 0 ? "heim" : "gast"} ${stern === x.key ? "stern" : ""}`} data-testid="arena-spielende-spieler">
+        <span className="nr">{rang}</span>
+        <span className="sp1">
+          <Portrait src={x.portrait} name={x.n} />
+          <div>
+            <b>
+              <u>{teamKurzVon(p, x.seite === 0 ? p.heimTeamId : p.gastTeamId)}</u> {x.n}
+              {stern === x.key ? <Ico n="stern" /> : null}
+              {x.team?.gegeben ? (
+                <em className="hilfe" title={teamHilfeText(x.team)} data-testid="arena-spielende-hilfe-marke">
+                  <Ico n="team" />
+                  {x.team.gegeben}
+                </em>
+              ) : null}
+            </b>
+            {x.klasse ? (
+              <small style={{ color: kf }} title={player?.className ?? undefined}>
+                {klassenIcon ? <img src={klassenIcon} alt="" /> : null}
+                {x.klasse}
+              </small>
+            ) : null}
+          </div>
+        </span>
+        {kz.map((c, i) => {
+          const v = sortWertAusText(z[i]);
+          const gold = typeof v === "number" && Number.isFinite(v) && v > 0 && v === best[i];
+          return (
+            <span key={c.id} className={z[i] == null || z[i] === "—" ? "leer" : gold ? "best" : ""}>
+              {z[i] == null || z[i] === "—" ? "–" : z[i]}
+            </span>
+          );
+        })}
+        <span className={`imp ${bestImp ? "best" : ""}`}>{de1(x.impact)}</span>
+        <span className="erw">{grob && x.erwartungSpanne ? `${de1(x.erwartungSpanne[0])}–${de1(x.erwartungSpanne[1])}` : de1(x.erwartung)}</span>
+        <span className={`dif ${dk}`}>
+          <span>
+            {grob ? "≈" : ""}
+            {vorzeichen1(x.delta)}
+          </span>
+          <span className="dfb">
+            <i className={x.delta < 0 ? "m" : ""} style={{ [x.delta < 0 ? "right" : "left"]: "50%", width: `${b.toFixed(1)}%` }} />
+          </span>
+        </span>
+        <span className="eig">{x.nebel ? (grob ? `${x.nebel.von}–${x.nebel.bis}` : Math.round(x.nebel.mitte)) : "–"}</span>
+      </div>
+    );
+  };
+
+  const teamBlock = (seite: 0 | 1) => {
+    const teamId = seite === 0 ? p.heimTeamId : p.gastTeamId;
+    const l = p.spieler.filter((x) => x.seite === seite);
+    const si = l.reduce((a, x) => a + x.impact, 0);
+    const se = l.reduce((a, x) => a + x.erwartung, 0);
+    const nebelig = l.some((x) => x.nebel && !x.nebel.exakt);
+    const dd = Math.round((si - se) * 10) / 10;
+    return (
+      <div key={seite} className={`blk ${seite === 0 ? "heim" : "gast"}`}>
+        <div className="bk">
+          <Wappen teamId={teamId} />
+          <b>{p.teamsById.get(teamId)?.name ?? teamId}</b>
+          {teamId === p.ownTeamId ? <span className="marke du">Dein Team</span> : null}
+          <span className="sp" />
+          <small>
+            Team-Impact <b>{de1(si)}</b>
+            {nebelig ? null : (
+              <>
+                {" "}
+                · Erwartung <b>{de1(se)}</b> · <i className={dd > 0.04 ? "plus" : dd < -0.04 ? "minus" : "null"}>{vorzeichen1(dd)}</i>
+              </>
+            )}
+          </small>
+        </div>
+        <div className="zl fest">{sortiere(l).map(zeile)}</div>
+      </div>
+    );
+  };
+
+  const legende = [
+    ...kz.filter((c) => c.titel).map((c) => [c.kopf, c.titel!] as const),
+    ["Imp", "Spielerwert der Buchung"],
+    ["Erw.", "Impact, den die Eignung im Mittel bringt"],
+    ["Eig", "Eignung"],
+  ];
+  return (
+    <section className="pan" style={{ ["--sp" as string]: sp } as CSSProperties} data-testid="arena-spielende-leistung" data-art="duell">
+      <div className="pk">
+        <h2>Spielerleistung</h2>
+        <small>Impact gegen Erwartung · Klick auf eine Spalte sortiert · Rang 1 ist der beste</small>
+        <span className="sp" />
+        <div className="umsch">
+          <a className={tab === "team" ? "an" : ""} onClick={() => setTab("team")}>Je Team</a>
+          <a className={tab === "alle" ? "an" : ""} onClick={() => setTab("alle")}>Alle {p.spieler.length}</a>
+        </div>
+      </div>
+      {kopfzeile}
+      <div className={`bloecke ${p.spieler.length > 12 ? "dicht" : ""}`}>
+        {tab === "team" ? (
+          <>{teamBlock(0)}{teamBlock(1)}</>
+        ) : (
+          <div className="blk">
+            <div className="zl fest">{sortiere(p.spieler).map(zeile)}</div>
+          </div>
+        )}
+      </div>
+      <div className="leg">
+        {legende.map(([k, t], i) => (
+          <span key={k}>
+            {i ? " · " : ""}
+            <b>{k}</b> {t}
+          </span>
+        ))}
+        {" · "}Gold = Bestwert des Spiels, ★ = Spieler des Spiels.
+      </div>
+    </section>
+  );
+}
+
+// ============================================================ Spielverlauf ============================================================
+
+function useProtokoll(wurzel: HTMLElement, vierergruppe: boolean) {
+  const [daten, setDaten] = useState<{ eintraege: VerlaufEintrag[]; szene: { titel: string | null; satz: string } | null }>({ eintraege: [], szene: null });
+  useEffect(() => {
+    const lies = () => {
+      const quelle = wurzel.querySelector("#protokoll") ?? wurzel.querySelector("#feed") ?? wurzel.querySelector("#mdffaTicker");
+      const eintraege: VerlaufEintrag[] = [];
+      if (quelle) {
+        for (const zeile of Array.from(quelle.children)) {
+          const tk = zeile.querySelector(".tk")?.textContent ?? "";
+          const text = zeile.querySelector(":scope > span:not(.tk)");
+          const e = parseProtokollZeile(tk, text?.className ?? "", text?.textContent ?? zeile.textContent ?? "", vierergruppe);
+          if (e) eintraege.push(e);
+        }
+      }
+      const sz = wurzel.querySelector("#eszene .ehzeile");
+      let szene: { titel: string | null; satz: string } | null = null;
+      if (sz) {
+        const titel = sz.querySelector(".eht")?.textContent?.trim() || null;
+        const rest = Array.from(sz.children).filter((c) => !c.classList.contains("eht")).map((c) => c.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
+        if (rest) szene = { titel, satz: rest };
+      }
+      setDaten((alt) => (alt.eintraege.length === eintraege.length && alt.szene?.satz === szene?.satz && alt.eintraege[alt.eintraege.length - 1]?.text === eintraege[eintraege.length - 1]?.text ? alt : { eintraege, szene }));
+    };
+    lies();
+    const uhr = window.setInterval(lies, 1000);
+    return () => window.clearInterval(uhr);
+  }, [wurzel, vierergruppe]);
+  return daten;
+}
+
+function TafelVerlauf({ p }: { p: ArenaSpielendeProps }) {
+  const { eintraege, szene } = useProtokoll(p.wurzel, p.istPod);
+  const [filter, setFilter] = useState<VerlaufFilter>("hoch");
+  const eigeneSeite: 0 | 1 | null = p.istPod ? null : p.ownTeamId === p.heimTeamId ? 0 : p.ownTeamId === p.gastTeamId ? 1 : null;
+  const n = {
+    hoch: filtereVerlauf(eintraege, "hoch", eigeneSeite).length,
+    alles: eintraege.length,
+    ich: filtereVerlauf(eintraege, "ich", eigeneSeite).length,
+  };
+  const liste = filtereVerlauf(eintraege, filter, eigeneSeite);
+  const szeneZeit = szene ? zeitDerSzene(eintraege, szene.satz) : null;
+  const istSzene = (e: VerlaufEintrag) => !!szene && (e.text.includes(szene.satz) || (szene.satz.includes(" — ") && e.text.includes(szene.satz.slice(szene.satz.lastIndexOf(" — ") + 3))));
+  const szeneZeile = szene ? [...liste].reverse().find(istSzene) ?? null : null;
+  const filterKnopf = (k: VerlaufFilter, t: string) => (
+    <a key={k} className={filter === k ? "an" : ""} onClick={() => setFilter(k)}>
+      {t}
+      <i>{n[k]}</i>
+    </a>
+  );
+  return (
+    <section className="pan" data-testid="arena-spielende-verlauf">
+      <div className="pk">
+        <h2>Spielverlauf</h2>
+        <span className="sp" />
+        <div className="umsch">
+          {filterKnopf("hoch", "Höhepunkte")}
+          {filterKnopf("alles", "Alles")}
+          {eigeneSeite != null ? filterKnopf("ich", "Dein Team") : null}
+        </div>
+      </div>
+      {szene ? (
+        <div className="szene" data-testid="arena-spielende-szene">
+          <small>Szene des Spiels{szene.titel ? ` · ${szene.titel}` : ""}</small>
+          {szeneZeit ? <span className="z">{szeneZeit}</span> : null}
+          <b style={szeneZeit ? undefined : { gridColumn: "1 / -1" }}>{szene.satz}</b>
+        </div>
+      ) : null}
+      <div className={`zlist ${filter === "alles" ? "alles" : ""}`}>
+        {liste.length ? (
+          liste.slice(filter === "alles" ? -250 : undefined).map((e, i) => {
+            const teamId = e.seite === 0 ? p.heimTeamId : e.seite === 1 ? p.gastTeamId : null;
+            return (
+              <div key={`${e.zeit}-${i}`} className={`ze ${e.seite === 0 ? "heim" : e.seite === 1 ? "gast" : ""} ${e.hoch ? "hoch" : ""} ${e === szeneZeile ? "sz" : ""}`}>
+                <span className="zt">{e.zeit}</span>
+                <span className={`tc ${teamId ? "" : "neutral"}`}>{teamId ? teamKurzVon(p, teamId) : "alle"}</span>
+                <span className="tx">
+                  <span>{e.text}</span>
+                </span>
+                <span className="sd" />
+              </div>
+            );
+          })
+        ) : (
+          <div className="leerhinweis">{eintraege.length ? "In diesem Filter gibt es keine Einträge." : "Noch nichts passiert."}</div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function teamKurzVon(p: ArenaSpielendeProps, teamId: string): string {
+  return p.teamsById.get(teamId)?.shortCode ?? teamId.slice(0, 3).toUpperCase();
+}
+
+// ============================================================ Fuer den Spieltag ============================================================
+
+function TafelSpieltag({ p }: { p: ArenaSpielendeProps }) {
+  const { kontext } = p;
+  const [s, setS] = useState<{ spalte: "rg" | "bw" | "tn" | "pk" | "he"; richtung: 1 | -1 }>({ spalte: "rg", richtung: 1 });
+  const eigene = p.ownTeamId ? p.liveTabelle.find((z) => z.teamId === p.ownTeamId) ?? null : null;
+  const gegner = new Set<string>(p.istPod ? [] : [p.heimTeamId, p.gastTeamId]);
+  if (p.istPod) for (const z of p.liveSpieltag?.gruppen?.find((g) => g.eigenes)?.reihe ?? []) gegner.add(z.teamId);
+  const wert = (z: LiveZeile): number | string => {
+    switch (s.spalte) {
+      case "rg":
+        return z.platz;
+      case "bw":
+        return z.rang - z.platz;
+      case "tn":
+        return z.name;
+      case "pk":
+        return z.jetzt;
+      default:
+        return z.plus;
+    }
+  };
+  const zeilen = [...p.liveTabelle].sort((a, b) => {
+    // Rang 1 ist der beste: bei Punkten, Bewegung und Heute zuerst der groesste Wert
+    const dir = s.spalte === "rg" || s.spalte === "tn" ? s.richtung : -s.richtung;
+    return vergleiche(wert(a), wert(b)) * dir || a.platz - b.platz;
+  });
+  const setze = (spalte: typeof s.spalte) =>
+    setS((alt) => (alt.spalte === spalte ? { spalte, richtung: (alt.richtung * -1) as 1 | -1 } : { spalte, richtung: spalte === "tn" || spalte === "rg" ? 1 : -1 }));
+  const kopf = (id: typeof s.spalte, t: string, li: boolean, tip: string) => (
+    <span key={id} data-lso={id} className={`${li ? "li " : ""}${s.spalte === id ? "so" : ""}`} title={tip} onClick={() => setze(id)}>
+      {t}
+      {s.spalte === id ? (s.richtung > 0 ? " ▲" : " ▼") : ""}
+    </span>
+  );
+  const nr = kontext?.disziplinNr ?? 1;
+  const anzahl = kontext?.disziplinAnzahl ?? 1;
+  const urteilWort = spielendeUrteil({
+    ownTeamId: p.ownTeamId,
+    heimTeamId: p.heimTeamId,
+    gastTeamId: p.gastTeamId,
+    zahlen: p.zahlen,
+    gruppe: p.istPod ? (p.liveSpieltag?.gruppen?.find((g) => g.eigenes)?.reihe ?? []).map((r) => ({ teamId: r.teamId, platz: r.platz })) : null,
+    punkteEigen: null,
+  }).wort;
+  const eigenPunkte = (() => {
+    if (!p.ownTeamId) return null;
+    if (p.istPod) return p.liveSpieltag?.gruppen?.find((g) => g.eigenes)?.reihe.find((r) => r.teamId === p.ownTeamId)?.punkte ?? null;
+    const d = p.liveSpieltag?.duelle.find((x) => x.eigenes && x.punkte);
+    if (!d?.punkte) return null;
+    return p.ownTeamId === d.heimTeamId ? d.punkte[0] : p.ownTeamId === d.gastTeamId ? d.punkte[1] : null;
+  })();
+  const bewegung = eigene ? eigene.rang - eigene.platz : 0;
+  const naechsteIcon = kontext?.danachName ? getDisciplineIconSrc(null, kontext.danachName) : null;
+  const ligaText = kontext?.ligaName ?? "Liga";
+  return (
+    <section className="pan" data-testid="arena-spielende-spieltag">
+      <div className="pk">
+        <h2>Für den Spieltag</h2>
+        <span className="sp" />
+        <small>
+          {ligaText}
+          {eigene ? (
+            <>
+              {" · Platz "}
+              <b style={{ color: "var(--creme)" }}>{eigene.platz}</b> von {p.liveTabelle.length}
+            </>
+          ) : null}
+        </small>
+      </div>
+      <div className="bil">
+        <div>
+          <small>Dieses Spiel</small>
+          <b>
+            {eigenPunkte != null ? `${eigenPunkte > 0 ? "+" : ""}${eigenPunkte}` : "–"} <i>Pkt</i>
+          </b>
+          <em>
+            {urteilWort} in Disziplin {nr}
+          </em>
+        </div>
+        <div>
+          <small>Spieltag {kontext?.matchdayNummer ?? ""}</small>
+          <b>
+            {nr} <i>von {anzahl}</i>
+          </b>
+          <em>{nr < anzahl ? `${anzahl - nr} Disziplin${anzahl - nr === 1 ? "" : "en"} noch offen` : "letzte Disziplin"}</em>
+        </div>
+        <div>
+          <small>Tabelle jetzt</small>
+          <b>
+            {eigene ? `${eigene.platz}.` : "–"}
+            {bewegung !== 0 ? <i className={bewegung > 0 ? "plus" : "minus"}> {bewegung > 0 ? "▲" : "▼"}{Math.abs(bewegung)}</i> : null}
+          </b>
+          <em>{eigene ? `${eigene.jetzt} Pkt` : ""}</em>
+        </div>
+      </div>
+      <div className="pk" style={{ height: "calc(2.3*var(--r))" }}>
+        <h2 style={{ fontSize: "calc(1.1*var(--r))" }}>Live-Tabelle {ligaText}</h2>
+        <span className="sp" />
+        <small>Disziplin {nr} von {anzahl} gewertet</small>
+      </div>
+      <div className="lt" data-testid="arena-spielende-tabelle">
+        <div className="tk">
+          {kopf("rg", "#", false, "Rang (1 ist der beste)")}
+          {kopf("bw", "±", false, "Bewegung gegen die Tabelle vor dieser Disziplin")}
+          {kopf("tn", "Team", true, "Team")}
+          {kopf("pk", "Pkt", false, "Punkte der Saison")}
+          {kopf("he", "Heute", false, "Punkte aus dieser Disziplin")}
+        </div>
+        <div className="zl">
+          {zeilen.map((z) => {
+            const bw = z.rang - z.platz;
+            return (
+              <div key={z.teamId} className={`tz ${z.teamId === p.ownTeamId ? "ich2" : gegner.has(z.teamId) ? "geg" : ""}`}>
+                <span className="rg">{z.platz}</span>
+                <span className={`bw ${bw > 0 ? "plus" : bw < 0 ? "minus" : "null"}`}>{bw > 0 ? `▲${bw}` : bw < 0 ? `▼${-bw}` : "–"}</span>
+                <span className="tn">
+                  <Wappen teamId={z.teamId} />
+                  <b>{z.name}</b>
+                </span>
+                <span className="pk3">{z.jetzt}</span>
+                <span className={z.plus > 0 ? "plus" : "null"}>{z.plus > 0 ? `+${z.plus}` : "0"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="nae">
+        {naechsteIcon ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={naechsteIcon} alt="" />
+        ) : (
+          <span className="nae-icon"><Ico n="tab" /></span>
+        )}
+        <small>{kontext?.danachName ? `Als Nächstes · Disziplin ${Math.min(anzahl, nr + 1)} von ${anzahl}` : "Als Nächstes"}</small>
+        <b>{kontext?.danachName ?? "Spieltagswertung"}</b>
+        <span>{kontext?.danachName ? `Spieltag ${kontext.matchdayNummer ?? ""}` : `Punkte und Tabelle von Spieltag ${kontext?.matchdayNummer ?? ""}`}</span>
+      </div>
+    </section>
+  );
+}

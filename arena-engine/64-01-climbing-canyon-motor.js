@@ -245,7 +245,7 @@
         form:1+(rr()-0.5)*2*P.formStreu, si:0, d:0, res:1, pause:0, zustand:"los", aussen:null, aussenFrei:false,
         vorstieg:false, ziel:null, splits:{}, versuche:0, x:K.sx, y:BODEN, wartet:false, schritt:0, schub:0,
         schiebt:0, hilfeCd:0, zuege:0, rangelN:0, warteLauf:0, warteSumme:0, engWarte:0, gegner:null,
-        nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gewechselt:0, obenrum:false, wegStart:S.weg});
+        nachRangel:null, rasten:{}, gegeben:0, bekommen:0, gezogen:0, geschoben:0, opferS:0, gespartS:0, gewechselt:0, obenrum:false, wegStart:S.weg});
       K.pfad=canyonKopf(K,0,K.weg).concat(canyonSchwanz(K.weg,K)); canyonVermessen(K);
     });
     for(const u of LAEUFER){ u.pos=0; u.hoch=0; }
@@ -344,6 +344,7 @@
         if(vorn&&dist>100&&K.zuege<H.zugMax&&kletter&&K.res>.22&&s.typ!=="dach"&&s.typ!=="lippe"&&s.typ!=="bruecke"){
           K.pause=H.zugPause; K.zustand="zieht"; K.res=Math.max(.05,K.res-.05); p.schub=H.zugSchub; K.hilfeCd=H.zugCd;
           K.zuege++; K.gegeben++; p.bekommen++; K.seil.hilfen++; Z.zaehler.zieht++;
+          K.gezogen++; K.opferS+=H.zugPause; K.gespartS+=H.zugSchub*(1-1/H.zugFaktor); // Teamstatistik (reine Anzeige, nie gelesen)
           canyonMelde("zieht",K,K.u.n+" zieht "+p.u.n+" am Seil hoch","ZIEHT HOCH!",p);
           break;
         }
@@ -351,6 +352,7 @@
            &&K.res>.4&&!p.aussen&&!K.aussen){
           K.res=Math.max(.05,K.res-.04); p.schub=H.schiebSchub; K.schiebt=1.3; K.hilfeCd=H.schiebCd;
           K.gegeben++; p.bekommen++; K.seil.hilfen++; Z.zaehler.schiebt++;
+          K.geschoben++; K.gespartS+=H.schiebSchub*(1-1/H.zugFaktor); // Teamstatistik (reine Anzeige, nie gelesen)
           canyonMelde("schiebt",K,K.u.n+" schiebt "+p.u.n+" an",K.seil.hilfen===1?"ANGESCHOBEN!":"",p);
           break;
         }
@@ -528,11 +530,18 @@
       canyonLetzteMessung=canyonMesswerte();
     }
   }
+  // TEAMSTATISTIK fuer Anzeige (Spielende-Bildschirm, Tabellenspalte "Hilf"): wer wie oft hochgezogen/angeschoben hat, was ihn das
+  // an Zeit gekostet hat (Stillstand beim Hochziehen) und was der Geholfene (geschaetzt) gewonnen hat. Liest nur die Zaehler von
+  // CANYON.K, schreibt nichts, haengt nichts an Laeufer-/Spielerobjekte. Sekunden in Rennzeit (Welt-Sekunden durch Tempo), der Aufrufer rechnet mit bahnRealSek in Zuschauzeit um.
+  function canyonTeamStat(u){
+    const K=bahnCanyonAktiv&&CANYON&&CANYON.K?CANYON.K.get(u.id):null; if(!K)return null;
+    return {gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen||0, geschoben:K.geschoben||0, opferS:(K.opferS||0)/CANYON_P.tempo, gespartS:(K.gespartS||0)/CANYON_P.tempo};
+  }
   function canyonMesswerte(){
     const Z=CANYON; if(!Z)return null;
     const laeufer=LAEUFER.map(u=>{ const K=Z.K.get(u.id);
       return {n:u.n, id:u.id, seite:u.seite, eig:u.eig, weg:K.weg, wegStart:K.wegStart, eigen:K.eigen, seilNr:K.seil.nr,
-        seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen,
+        seilGroesse:K.seil.m.length, zeit:u.fertig, warte:+K.warteSumme.toFixed(3), gegeben:K.gegeben, bekommen:K.bekommen, gezogen:K.gezogen, geschoben:K.geschoben, opferS:+K.opferS.toFixed(3), gespartS:+K.gespartS.toFixed(3),
         rangeln:K.rangelN, gewechselt:K.gewechselt, obenrum:K.obenrum, hochgerechnet:!!K.hochgerechnet,
         splits:{...K.splits}}; });
     return {zeit:rennT, weltZeit:Z.t, warteMax:Z.warteMax, warteMaxT:Z.warteMaxT??null, warteMaxOrte:Z.warteMaxOrte||[], warteDreiSek:Z.warteDreiSek, warteVierSek:Z.warteVierSek, laengste:Z.laengste,

@@ -385,6 +385,7 @@ export function buildLegacyMatchdayResolvePreview(
     arenaTeamPointsByDisciplineId: options?.arenaTeamPointsByDisciplineId ?? null,
     arenaIndividualBoxscorePpsByDisciplineId: options?.arenaIndividualBoxscorePpsByDisciplineId ?? null,
     arenaIndividualBoxscorePpsVorAnkerByDisciplineId: options?.arenaIndividualBoxscorePpsVorAnkerByDisciplineId ?? null,
+    arenaSupportByDisciplineId: options?.arenaSupportByDisciplineId ?? null,
     arenaAusfallByDisciplineId: options?.arenaAusfallByDisciplineId ?? null,
     // MINI-DM-FFA-ROHDATEN (PR 4, 21.10.): kein heutiger Aufrufer setzt dieses Feld (s.
     // Kommentar an `LegacyResolvePreviewOptions.miniDmFfaPodRohdatenByDisciplineId`) -- der
@@ -1226,6 +1227,8 @@ export function buildLegacyMatchdayResolvePreview(
       // und wird neu gerechnet. EINE Funktion fuer beide Leser unten (Buehne `rankedTeam.entries` und
       // persistierte Zeile `rawPlayerEntries`), damit gezeigt == gebucht bleibt.
       const arenaPpsFuer = (playerId: string): number | null => arenaIndividualPpsForThisDiscipline?.get(playerId) ?? null;
+      // SUPPORT (Teamhilfe, 13.12.): reine Statistik aus dem Arena-Boxscore, gleiche Gueltigkeit wie die Arena-PP (nur arena-aufgeloeste Zeilen), beruehrt keine Wertung.
+      const arenaSupportFuerDisziplin = isBattleModeArenaEligible ? resolveOptions.arenaSupportByDisciplineId?.get(disciplineId) ?? null : null;
 
       const distributedPoints = distributeRankPointsToPlayers({
         // REVIEW-FIX (PR #930, 14.09.): s. Kommentar an der `teamPoints`-Zuweisung oben.
@@ -1347,6 +1350,7 @@ export function buildLegacyMatchdayResolvePreview(
         mutatorBonus: entry.mutatorBonus ?? null,
         mutatorPpsBonus: entry.mutatorPpsBonus ?? null,
         mutatorHits: entry.mutatorHits ?? null,
+        ...(rankedTeam?.resolutionSource === "arena" && arenaSupportFuerDisziplin?.get(entry.playerId) ? { support: arenaSupportFuerDisziplin.get(entry.playerId)! } : {}),
         formShare: entry.formShare ?? null,
         formSystematisch: entry.formSystematisch == null ? null : scalePlayerScore(entry.formSystematisch),
         intensityShare: entry.intensityShare ?? null,

@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { APP_BUILD_DATE, APP_BUILD_SHA_SHORT } from "@/lib/app-version";
-import { getDatabase } from "@/lib/persistence/sqlite";
+import { getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
+import { speicherStandFuer } from "@/lib/persistence/speicher-stand";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { leseSelftestStatusOhneZuWarten } from "@/lib/battle/arena-chromium-selftest";
 
@@ -42,6 +43,10 @@ export async function GET() {
         ok: true,
         activeSaveId: activeSave?.save_id ?? null,
       },
+      // Freier Platz auf dem Laufwerk des Spielstands (13.12.). `ok` oben bleibt bewusst true, auch wenn es knapp
+      // wird: der Healthcheck soll den Container nicht neu starten lassen, nur warnen. Der Live-Save-Waechter
+      // (.github/workflows/live-save-waechter.yml) wertet `speicher.knapp` aus und schlaegt rot an.
+      speicher: speicherStandFuer(getDatabasePath()),
       arenaChromium: "status" in arenaChromium ? "pruefe" : arenaChromium.ok ? "ok" : "fehlt",
       arenaChromiumDetail: "status" in arenaChromium ? null : arenaChromium.detail,
     });

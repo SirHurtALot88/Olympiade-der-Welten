@@ -22,19 +22,19 @@ export function buildCardmarketUrl(base: string, packQty: number, language: "DE"
 }
 
 /**
- * Cardmarket-Produktsuche als Basis-URL fuer `buildCardmarketUrl` (KONZEPT §7.1):
- * Chris pflegt keine Produkt-Slug-Datenbank, daher verlinkt die App auf die
- * Cardmarket-SUCHE mit Name/Set-Code als `searchString` -- Chris klickt sich
- * von dort zum exakten Produkt durch. Die harten DE/DE-Parameter gelten auch
- * fuer die Suchergebnisliste.
+ * Cardmarket-Produktsuche (KONZEPT §7.1): Chris pflegt keine Produkt-Slug-Datenbank, daher verlinkt die App auf die
+ * Cardmarket-SUCHE mit Name/Set-Code als `searchString`.
+ * WICHTIG (13.12.): NUR `searchString` (+ `category=-1`, wie das Suchformular). Die Verkaeufer-/Sprach-/Zustandsfilter
+ * (sellerCountry, language, minCondition, amount) gehoeren zu Angebotslisten von Produktseiten; auf der Suchseite lieferten
+ * sie "Keine Ergebnisse", bis Chris im Formular erneut auf Suchen drueckte (das Formular schickt sie nicht mit).
+ * Die harten Filter gelten weiter fuer Direktlinks auf Produktseiten (`buildCardmarketUrl`).
  */
 export function buildCardmarketSearchUrl(
   nameOrSetCode: string,
-  packQty: number,
+  _packQty: number,
   opts: { game?: "YuGiOh" | "Pokemon"; language?: "DE" | "EN" } = {}
 ): string {
-  const base = `https://www.cardmarket.com/de/${opts.game ?? "YuGiOh"}/Products/Search?searchString=${encodeURIComponent(nameOrSetCode)}`;
-  return buildCardmarketUrl(base, packQty, opts.language ?? "DE");
+  return `https://www.cardmarket.com/de/${opts.game ?? "YuGiOh"}/Products/Search?category=-1&searchString=${encodeURIComponent(nameOrSetCode)}`;
 }
 
 export type MarketStatus = "zu_guenstig" | "im_korridor" | "zu_teuer";

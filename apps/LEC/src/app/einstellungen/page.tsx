@@ -1,32 +1,16 @@
 import { prisma } from "@/lib/db/client";
-import { loadActiveCostSettings, listRecentImportBatches } from "@/lib/dashboard/queries";
+import { loadActiveCostSettings } from "@/lib/dashboard/queries";
 import { loadArticleAggregatesCached } from "@/lib/dashboard/sortimentCache";
 import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
-import { getAuthConfig } from "@/lib/auth/config";
 import { EinstellungenPage } from "@/components/einstellungen/EinstellungenPage";
 
 export const dynamic = "force-dynamic";
 
+/** Einstellungen › Kostensätze. Die übrigen Themen liegen auf eigenen Unterseiten (/einstellungen/zugaenge usw.). */
 export default async function Page() {
   const costSettings = await loadActiveCostSettings(prisma);
-  // Shopweite 365-Tage-Menge (N, N_T) aus dem letzten Import -- gleiche Quelle wie Dashboard/Sortiment.
+  // Shopweite 365-Tage-Menge (N, N_T) aus dem letzten Import -- gleiche Quelle wie Heute/Sortiment.
   const { allAggregates: aggregates } = await loadArticleAggregatesCached(prisma);
   const shopVolume = shopVolumeFromAggregates(aggregates, costSettings);
-  const importBatchesRaw = await listRecentImportBatches(prisma, 20);
-  const importBatches = importBatchesRaw.map((b) => ({
-    ...b,
-    createdAt: b.createdAt.toISOString(),
-    windowFrom: b.windowFrom ? b.windowFrom.toISOString() : null,
-    windowTo: b.windowTo ? b.windowTo.toISOString() : null,
-  }));
-  const auth = getAuthConfig();
-
-  return (
-    <EinstellungenPage
-      costSettings={costSettings}
-      importBatches={importBatches}
-      authEnabled={auth.enabled}
-      shopVolume={shopVolume}
-    />
-  );
+  return <EinstellungenPage costSettings={costSettings} shopVolume={shopVolume} />;
 }
