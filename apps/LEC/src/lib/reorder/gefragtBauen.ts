@@ -6,13 +6,14 @@
  */
 import { resolveMarket, type CatalogIndex, type RarityMap } from "../market/catalog";
 import { imTrendBereich, type GefragtDruck, type GefragtKarte } from "./gefragt";
+import type { DeckZaehlung } from "./gefragtDecks";
 import { rarityKey } from "../market/rarity";
 
 export interface YgoKarteRoh {
   id?: number;
   name?: string;
   card_sets?: { set_code?: string; set_rarity?: string }[];
-  misc_info?: { views?: number; viewsweek?: number }[];
+  card_images?: { id?: number }[];
 }
 
 export interface BauBericht {
@@ -24,7 +25,7 @@ export interface BauBericht {
   druckeInSpanne: number;
 }
 
-export function baueGefragtKarten(en: YgoKarteRoh[], deNamen: Map<number, string>, index: CatalogIndex, rarityMap: RarityMap): { karten: GefragtKarte[]; bericht: BauBericht } {
+export function baueGefragtKarten(en: YgoKarteRoh[], deNamen: Map<number, string>, zaehlung: Pick<DeckZaehlung, "decks" | "kopien">, index: CatalogIndex, rarityMap: RarityMap): { karten: GefragtKarte[]; bericht: BauBericht } {
   const bericht: BauBericht = { karten: 0, mitDeutschemNamen: 0, mitDruckInSpanne: 0, druckeGeprueft: 0, druckeEindeutig: 0, druckeInSpanne: 0 };
   const karten: GefragtKarte[] = [];
   for (const c of en) {
@@ -46,13 +47,12 @@ export function baueGefragtKarten(en: YgoKarteRoh[], deNamen: Map<number, string
       const rarity = s.set_rarity && /[A-Za-z]{3}/.test(s.set_rarity) && !/^force-/i.test(s.set_rarity) ? s.set_rarity : "ohne Angabe";
       const k = `${code}|${rarityKey(rarity)}`;
       if (!drucke.has(k)) {
-        drucke.set(k, { setCode: code, rarity, trend });
+        drucke.set(k, { setCode: code, rarity, trend, avg7: r.price.avg7, avg30: r.price.avg30 });
         bericht.druckeInSpanne++;
       }
     }
-    const mi = c.misc_info?.[0];
     const nameDe = deNamen.get(c.id) ?? null;
-    karten.push({ ygoId: c.id, nameEn: c.name, nameDe, views: mi?.views ?? 0, viewsWeek: mi?.viewsweek ?? 0, codes: [...codes], drucke: [...drucke.values()] });
+    karten.push({ ygoId: c.id, nameEn: c.name, nameDe, decks: zaehlung.decks.get(c.id) ?? 0, kopien: zaehlung.kopien.get(c.id) ?? 0, codes: [...codes], drucke: [...drucke.values()] });
     bericht.karten++;
     if (nameDe) bericht.mitDeutschemNamen++;
     if (drucke.size > 0) bericht.mitDruckInSpanne++;

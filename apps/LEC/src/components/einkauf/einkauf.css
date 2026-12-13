@@ -64,3 +64,29 @@
 .eik-eingabe { width: 100%; box-sizing: border-box; font: inherit; background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; resize: vertical; }
 .eik-verweis { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .eik-verweis a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+
+/* „Gefragt und fehlt“: Hinweis „steigt“, Handy-Ansicht. Ursache der Seitenbreite am Handy: globals.css gibt jeder Tabelle min-width 940px; das Raster
+   .eik lässt seine Karten mit min-width:auto mitwachsen, also weitete die Tabelle die ganze Seite auf ~1000 px. Hier: Spalte darf schrumpfen. */
+.eik-gf { grid-template-columns: minmax(0, 1fr); }
+.eik-gf .eik-card { min-width: 0; }
+.eik-gf table { min-width: 0; }
+.eik-steigt { margin-left: 6px; color: var(--crit); font-weight: 700; }
+.eik-gf .eik-pill { white-space: normal; }
+@media (max-width: 700px) {
+  .eik-gf .eik-card { padding: 14px 12px; }
+  .eik-gf .eik-tw { overflow-x: visible; }
+  .eik-gf table, .eik-gf tbody { display: block; }
+  .eik-gf thead { display: none; }
+  .eik-gf tr { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); column-gap: 8px; row-gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .eik-gf td { display: block; padding: 0; border: 0; min-width: 0; }
+  .eik-gf .eik-rang { grid-column: 1; grid-row: 1; font-weight: 700; color: var(--muted); font-size: 1.05rem; }
+  .eik-gf .eik-name { grid-column: 2; grid-row: 1; overflow-wrap: anywhere; }
+  .eik-gf .eik-name b { font-size: 1rem; }
+  .eik-gf .eik-name small { font-size: 0.75rem; }
+  .eik-gf td.eik-decks { grid-column: 1 / -1; text-align: left; color: var(--muted); font-size: 0.85rem; }
+  .eik-gf .eik-sel { grid-column: 1 / -1; }
+  .eik-gf .eik-akt { grid-column: 1 / -1; }
+  .eik-gf .eik-akt .eik-btns { display: block; }
+  .eik-gf .eik-akt .eik-btn { display: block; width: 100%; box-sizing: border-box; text-align: center; padding: 10px 12px; font-size: 0.9rem; }
+  .eik-gf .eik-eingabe { font-size: 16px; }
+}

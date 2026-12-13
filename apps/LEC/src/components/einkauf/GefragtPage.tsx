@@ -18,6 +18,11 @@ function Chips({ s }: { s: Seltenheit[] }) {
       {s.map((x) => (
         <span key={x.rarity} className="eik-pill mute" title={`günstigster Druck: ${x.setCode}`}>
           {x.rarity}: {eur(x.trend)} <small>{x.setCode}</small>
+          {x.steigtProzent !== null && (
+            <span className="eik-steigt" title="7-Tage-Schnitt liegt über dem 30-Tage-Schnitt">
+              ▲ steigt +{x.steigtProzent} %
+            </span>
+          )}
         </span>
       ))}
     </span>
@@ -34,7 +39,9 @@ function Kaufen({ url }: { url: string | null }) {
 
 const minSel = (s: Seltenheit[]) => (s.length ? Math.min(...s.map((x) => x.trend)) : Infinity);
 
-/** Eigene Seite „Gefragt und fehlt“: Top 50 nach Beliebtheit und die zweite Quelle (eingefügte Namensliste). */
+const inDecks = (decks: number, gesamt: number) => `in ${zahl(decks)} von ${zahl(gesamt)} Decks`;
+
+/** Eigene Seite „Gefragt und fehlt“: Top 50 nach Vorkommen in Turnierdecks und die zweite Quelle (eingefügte Namensliste). */
 export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: string }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
@@ -77,7 +84,7 @@ export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: stri
   const colsTop: Col<GefragtZeile>[] = [
     { key: "rang", label: "#", value: (r) => block.zeilen.indexOf(r), first: "asc" },
     { key: "name", label: "Karte", value: (r) => r.name.toLowerCase() },
-    { key: "views", label: "Beliebtheit", num: true, value: (r) => r.views },
+    { key: "decks", label: "in Decks", num: true, value: (r) => r.decks },
     { key: "sel", label: "Seltenheit: Trend", value: (r) => minSel(r.seltenheiten), first: "asc" },
     { key: "aktion", label: "" },
   ];
@@ -94,7 +101,7 @@ export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: stri
   const namen = useSortierung(zeilenNamen, colsNamen, "rang", "asc");
 
   return (
-    <div className="eik">
+    <div className="eik eik-gf">
       {msg && (
         <div className="eik-msg" role="alert">
           {msg}
@@ -110,7 +117,8 @@ export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: stri
           <button type="button" className="eik-btn" disabled={busy} onClick={aktualisieren}>
             Jetzt aktualisieren
           </button>{" "}
-          · Quelle der Beliebtheit: <a href="https://ygoprodeck.com" target="_blank" rel="noopener noreferrer">YGOPRODeck</a>
+          · Quelle: <a href="https://ygoprodeck.com" target="_blank" rel="noopener noreferrer">YGOPRODeck</a>
+          {block.decksGesamt > 0 && <> · ausgewertet: {zahl(block.decksGesamt)} Turnierdecks der letzten 4 Wochen</>}
         </p>
         {block.fehler && <p className="eik-hint">Letzter Abruf fehlgeschlagen: {block.fehler}</p>}
         {block.stand === null ? (
@@ -126,17 +134,17 @@ export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: stri
               <tbody>
                 {top.sorted.map((z) => (
                   <tr key={z.ygoId}>
-                    <td>{block.zeilen.indexOf(z) + 1}</td>
+                    <td className="eik-rang">{block.zeilen.indexOf(z) + 1}</td>
                     <td className="eik-name">
                       <b>{z.name}</b>
                       {z.name !== z.nameEn && <small>{z.nameEn}</small>}
                       {z.status === "unsicher" && <span className="eik-alt">Unsicher: ein Artikel mit ähnlichem Namen ist vorrätig; bitte prüfen.</span>}
                     </td>
-                    <td className="n">{zahl(z.views)}</td>
-                    <td>
+                    <td className="n eik-decks">{inDecks(z.decks, block.decksGesamt)}</td>
+                    <td className="eik-sel">
                       <Chips s={z.seltenheiten} />
                     </td>
-                    <td>
+                    <td className="eik-akt">
                       <div className="eik-btns">
                         <Kaufen url={z.kaufUrl} />
                       </div>
@@ -169,18 +177,18 @@ export function GefragtPage({ block, regel }: { block: GefragtBlock; regel: stri
                   <tbody>
                     {namen.sorted.map((z) => (
                       <tr key={z.ygoId}>
-                        <td>{zeilenNamen.indexOf(z) + 1}</td>
+                        <td className="eik-rang">{zeilenNamen.indexOf(z) + 1}</td>
                         <td className="eik-name">
                           <b>{z.name}</b>
                           {z.name !== z.nameEn && <small>{z.nameEn}</small>}
                         </td>
-                        <td>
+                        <td className="eik-decks">
                           <span className={`eik-pill ${z.status === "da" ? "good" : z.status === "fehlt" ? "crit" : "warn"}`}>{z.status === "da" ? "vorrätig" : z.status === "fehlt" ? "fehlt" : "unsicher"}</span>
                         </td>
-                        <td>
+                        <td className="eik-sel">
                           <Chips s={z.seltenheiten} />
                         </td>
-                        <td>
+                        <td className="eik-akt">
                           <div className="eik-btns">
                             <Kaufen url={z.kaufUrl} />
                           </div>

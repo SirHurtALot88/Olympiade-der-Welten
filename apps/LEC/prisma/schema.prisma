@@ -702,14 +702,19 @@ model GefragtKarte {
   ygoId     Int      @id
   nameEn    String
   nameDe    String?
-  /// Aufrufe der Karte bei YGOPRODeck (gesamt) und der letzten Woche.
+  /// Veraltet (seit 13.12.): Aufrufe gesamt waren eine Alltime-Liste; bleibt 0. Beliebtheit = decks.
   views     Int
   viewsWeek Int
+  /// Vorkommen in Turnierdecks der letzten 4 Wochen: Decks mit der Karte (je Deck einmal), Kopien gesamt, ausgewertete Decks insgesamt.
+  decks       Int @default(0)
+  kopien      Int @default(0)
+  decksGesamt Int @default(0)
   /// JSON: alle Set-Codes (englisch) der Karte, zum Abgleich mit dem Bestand.
   codes     String
-  /// JSON: [{ setCode, rarity, trend }] mit Trend 1,00 bis 10,00 Euro.
+  /// JSON: [{ setCode, rarity, trend, avg7, avg30 }] mit Trend 1,00 bis 10,00 Euro.
   drucke    String
   updatedAt DateTime
 
   @@index([views])
+  @@index([decks])
 }

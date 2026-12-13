@@ -11,6 +11,7 @@ import { YGO_CARDINFO_URL } from "../images/ygoprodeck";
 import { CM_PRICE_GUIDE_URL, CM_PRODUCTS_URL, buildCatalogIndex, type CmPrice, type CmProduct, type RarityMap } from "../market/catalog";
 import rarityMapData from "../market/rarityMap.json";
 import { rememberRun } from "../syncMemory";
+import { baueIdKarte, holeTurnierDecks, zaehleDecks } from "./gefragtDecks";
 import { baueGefragtKarten, type BauBericht, type YgoKarteRoh } from "./gefragtBauen";
 
 const RARITY_MAP = rarityMapData as RarityMap;
@@ -25,6 +26,9 @@ async function getJson<T>(url: string, fetchFn: typeof fetch): Promise<T> {
 }
 
 export interface GefragtSyncReport extends BauBericht {
+  /** Ausgewertete Turnierdecks der letzten 4 Wochen (Y) und Zahl der Abrufe dafür. */
+  decksGesamt: number;
+  deckSeiten: number;
   priceGuideDate: string | null;
   startedAt: string;
   finishedAt: string;
@@ -36,14 +40,18 @@ export async function syncGefragt(prisma: PrismaClient, fetchFn: typeof fetch = 
   const [guide, products, ygo, ygoDe] = await Promise.all([
     getJson<{ createdAt?: string; priceGuides: CmPrice[] }>(CM_PRICE_GUIDE_URL, fetchFn),
     getJson<{ products: CmProduct[] }>(CM_PRODUCTS_URL, fetchFn),
-    getJson<{ data?: YgoKarteRoh[] }>(`${YGO_CARDINFO_URL}?misc=yes`, fetchFn),
+    getJson<{ data?: YgoKarteRoh[] }>(YGO_CARDINFO_URL, fetchFn),
     // Deutsche Namen: Fällt der Abruf aus, laufen die Karten mit englischem Namen weiter.
     getJson<{ data?: { id?: number; name?: string }[] }>(`${YGO_CARDINFO_URL}?language=de`, fetchFn).catch(() => null),
   ]);
   const deNamen = new Map<number, string>();
   for (const c of ygoDe?.data ?? []) if (c.id !== undefined && c.name) deNamen.set(c.id, c.name);
+  // Beliebtheit: Turnierdecks der letzten 4 Wochen, nacheinander mit Pause (höchstens ~20 Abrufe).
+  const { decks: deckListe, seiten: deckSeiten } = await holeTurnierDecks(fetchFn);
+  const zaehlung = zaehleDecks(deckListe, baueIdKarte(ygo.data ?? []));
+  if (zaehlung.anzahl === 0) throw new Error("YGOPRODeck lieferte keine Turnierdecks");
   const index = buildCatalogIndex(ygo.data ?? [], products.products, guide.priceGuides);
-  const { karten, bericht } = baueGefragtKarten(ygo.data ?? [], deNamen, index, RARITY_MAP);
+  const { karten, bericht } = baueGefragtKarten(ygo.data ?? [], deNamen, zaehlung, index, RARITY_MAP);
   if (karten.length === 0) throw new Error("YGOPRODeck lieferte keine Karten");
 
   const jetzt = new Date();
@@ -51,8 +59,12 @@ export async function syncGefragt(prisma: PrismaClient, fetchFn: typeof fetch = 
     ygoId: k.ygoId,
     nameEn: k.nameEn,
     nameDe: k.nameDe,
-    views: k.views,
-    viewsWeek: k.viewsWeek,
+    // views/viewsWeek (Aufrufe gesamt) sind seit 13.12. nicht mehr die Beliebtheit; die Spalten bleiben (additive Migration) und bleiben 0.
+    views: 0,
+    viewsWeek: 0,
+    decks: k.decks,
+    kopien: k.kopien,
+    decksGesamt: zaehlung.anzahl,
     codes: JSON.stringify(k.codes),
     drucke: JSON.stringify(k.drucke),
     updatedAt: jetzt,
@@ -65,7 +77,7 @@ export async function syncGefragt(prisma: PrismaClient, fetchFn: typeof fetch = 
     },
     { timeout: 120_000, maxWait: 30_000 }
   );
-  return { ...bericht, priceGuideDate: guide.createdAt ?? null, startedAt, finishedAt: new Date().toISOString() };
+  return { ...bericht, decksGesamt: zaehlung.anzahl, deckSeiten, priceGuideDate: guide.createdAt ?? null, startedAt, finishedAt: new Date().toISOString() };
 }
 
 export interface GefragtSyncState {
@@ -94,6 +106,11 @@ export async function gefragtStand(prisma: PrismaClient): Promise<Date | null> {
   return z?.updatedAt ?? null;
 }
 
+/** Stand ohne Turnierdeck-Zahlen (Tabelle noch aus der Zeit der Aufrufe gesamt): muss neu gebaut werden, auch wenn sie jung ist. */
+export async function gefragtOhneDecks(prisma: PrismaClient): Promise<boolean> {
+  return (await prisma.gefragtKarte.findFirst({ where: { decks: { gt: 0 } }, select: { ygoId: true } })) === null;
+}
+
 /** Im Hintergrund starten; false, wenn schon einer läuft. `mitAbstand`: nur, wenn der letzte Stand älter als der Mindestabstand ist. */
 export async function startGefragtSync(prisma: PrismaClient, opts: { mitAbstand?: boolean } = {}): Promise<boolean> {
   const s = state();
@@ -107,7 +124,7 @@ export async function startGefragtSync(prisma: PrismaClient, opts: { mitAbstand?
   syncGefragt(prisma)
     .then(async (r) => {
       s.lastReport = r;
-      await rememberRun(prisma, MEMORY_KEY, { finishedAt: r.finishedAt, error: null, detail: `${r.karten} Karten, ${r.mitDruckInSpanne} mit Druck von 1 bis 10 €` });
+      await rememberRun(prisma, MEMORY_KEY, { finishedAt: r.finishedAt, error: null, detail: `${r.karten} Karten, ${r.mitDruckInSpanne} mit Druck von 1 bis 10 €, ${r.decksGesamt} Turnierdecks` });
     })
     .catch(async (e: unknown) => {
       s.lastError = e instanceof Error ? e.message : String(e);

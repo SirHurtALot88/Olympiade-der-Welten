@@ -35,14 +35,19 @@ export interface GefragtDruck {
   /** Seltenheit laut YGOPRODeck, z. B. „Super Rare“. */
   rarity: string;
   trend: number;
+  /** Cardmarket-Durchschnitt der letzten 7 und 30 Tage (für den Hinweis „Preis steigt“); null = unbekannt. */
+  avg7?: number | null;
+  avg30?: number | null;
 }
 
 export interface GefragtKarte {
   ygoId: number;
   nameEn: string;
   nameDe: string | null;
-  views: number;
-  viewsWeek: number;
+  /** In wie vielen der ausgewerteten Turnierdecks (letzte 4 Wochen) die Karte vorkommt (je Deck einmal). */
+  decks: number;
+  /** Kopien über alle ausgewerteten Decks. */
+  kopien: number;
   /** Alle englischen Set-Codes der Karte (auch außerhalb der Spanne), zum Bestandsabgleich. */
   codes: string[];
   drucke: GefragtDruck[];
@@ -53,6 +58,15 @@ export interface Seltenheit {
   rarity: string;
   trend: number;
   setCode: string;
+  /** Prozent, um die der 7-Tage-Schnitt über dem 30-Tage-Schnitt liegt (nur ab 15 %), sonst null. */
+  steigtProzent: number | null;
+}
+
+/** „Preis steigt“: 7-Tage-Schnitt mindestens 15 % über dem 30-Tage-Schnitt. */
+export const STEIGT_FAKTOR = 1.15;
+export function steigtProzent(avg7: number | null | undefined, avg30: number | null | undefined): number | null {
+  if (typeof avg7 !== "number" || typeof avg30 !== "number" || !(avg30 > 0) || !Number.isFinite(avg7)) return null;
+  return avg7 >= avg30 * STEIGT_FAKTOR ? Math.round((avg7 / avg30 - 1) * 100) : null;
 }
 
 export const imTrendBereich = (trend: number | null | undefined): trend is number =>
@@ -65,7 +79,7 @@ export function seltenheiten(drucke: GefragtDruck[]): Seltenheit[] {
     if (!imTrendBereich(d.trend)) continue;
     const k = rarityKey(d.rarity);
     const cur = beste.get(k);
-    if (!cur || d.trend < cur.trend || (d.trend === cur.trend && d.setCode < cur.setCode)) beste.set(k, { rarity: d.rarity, trend: d.trend, setCode: d.setCode });
+    if (!cur || d.trend < cur.trend || (d.trend === cur.trend && d.setCode < cur.setCode)) beste.set(k, { rarity: d.rarity, trend: d.trend, setCode: d.setCode, steigtProzent: steigtProzent(d.avg7, d.avg30) });
   }
   return [...beste.values()].sort((a, b) => a.trend - b.trend || a.rarity.localeCompare(b.rarity, "en"));
 }
@@ -140,27 +154,29 @@ export interface GefragtZeile {
   name: string;
   /** Englischer Name, wenn der deutsche Name angezeigt wird (zum Wiederfinden). */
   nameEn: string;
-  views: number;
-  viewsWeek: number;
+  decks: number;
+  kopien: number;
   seltenheiten: Seltenheit[];
   status: "fehlt" | "unsicher";
   /** Cardmarket-Link zum günstigsten Druck (setzt der Lader). */
   kaufUrl: string | null;
 }
 
-/** Beliebtheitsreihenfolge: Aufrufe absteigend, dann Name. */
-export const nachBeliebtheit = (a: Pick<GefragtKarte, "views" | "nameEn">, b: Pick<GefragtKarte, "views" | "nameEn">) => b.views - a.views || a.nameEn.localeCompare(b.nameEn, "en");
+/** Beliebtheitsreihenfolge: Decks absteigend, dann Kopien, dann Name. */
+export const nachBeliebtheit = (a: Pick<GefragtKarte, "decks" | "kopien" | "nameEn">, b: Pick<GefragtKarte, "decks" | "kopien" | "nameEn">) =>
+  b.decks - a.decks || b.kopien - a.kopien || a.nameEn.localeCompare(b.nameEn, "en");
 
 /** Top-Liste: Karten mit mindestens einem Druck in der Spanne, nicht vorrätig (unsichere bleiben, gekennzeichnet), nach Beliebtheit. */
 export function gefragtFehlt(karten: GefragtKarte[], vorrat: Vorrat, top: number = GEFRAGT_REGELN.top): GefragtZeile[] {
   const out: GefragtZeile[] = [];
   for (const k of [...karten].sort(nachBeliebtheit)) {
     if (out.length >= top) break;
+    if (k.decks <= 0) continue;
     const s = seltenheiten(k.drucke);
     if (s.length === 0) continue;
     const st = vorratStatus(k, vorrat);
     if (st === "da") continue;
-    out.push({ ygoId: k.ygoId, name: anzeigeName(k), nameEn: k.nameEn, views: k.views, viewsWeek: k.viewsWeek, seltenheiten: s, status: st, kaufUrl: null });
+    out.push({ ygoId: k.ygoId, name: anzeigeName(k), nameEn: k.nameEn, decks: k.decks, kopien: k.kopien, seltenheiten: s, status: st, kaufUrl: null });
   }
   return out;
 }
@@ -175,7 +191,8 @@ export interface NamenZeile {
   ygoId: number;
   name: string;
   nameEn: string;
-  views: number;
+  decks: number;
+  kopien: number;
   /** Leer = kein Druck zwischen 1 und 10 €. */
   seltenheiten: Seltenheit[];
   /** da = vorrätig, fehlt, unsicher. */
@@ -240,7 +257,7 @@ export function auswertenNamen(text: string, karten: GefragtKarte[], vorrat: Vor
     const k = karten[i];
     if (gesehen.has(k.ygoId)) continue;
     gesehen.add(k.ygoId);
-    zeilen.push({ eingabe, ygoId: k.ygoId, name: anzeigeName(k), nameEn: k.nameEn, views: k.views, seltenheiten: seltenheiten(k.drucke), status: vorratStatus(k, vorrat), kaufUrl: null });
+    zeilen.push({ eingabe, ygoId: k.ygoId, name: anzeigeName(k), nameEn: k.nameEn, decks: k.decks, kopien: k.kopien, seltenheiten: seltenheiten(k.drucke), status: vorratStatus(k, vorrat), kaufUrl: null });
   }
   return { zeilen, nichtGefunden };
 }
@@ -249,5 +266,5 @@ export function auswertenNamen(text: string, karten: GefragtKarte[], vorrat: Vor
 export function gefragtRegelText(): string {
   const R = GEFRAGT_REGELN;
   const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
-  return `Beliebteste Karten laut YGOPRODeck (Aufrufe gesamt), die du nicht vorrätig hast und die es in einer Seltenheit mit Cardmarket-Trend von ${eur(R.trendMin)} bis ${eur(R.trendMax)} gibt. Je Seltenheit steht der günstigste Druck; teurere und billigere Drucke bleiben unsichtbar. Hast du die Karte in irgendeiner Seltenheit auf Lager, fehlt sie hier.`;
+  return `Karten, die in den Turnierdecks der letzten 4 Wochen (YGOPRODeck) am häufigsten vorkommen, die du nicht vorrätig hast und die es in einer Seltenheit mit Cardmarket-Trend von ${eur(R.trendMin)} bis ${eur(R.trendMax)} gibt. Je Seltenheit steht der günstigste Druck; teurere und billigere Drucke bleiben unsichtbar. Hast du die Karte in irgendeiner Edition oder Seltenheit auf Lager, fehlt sie hier. „steigt“ heißt: der 7-Tage-Schnitt liegt mindestens 15 % über dem 30-Tage-Schnitt.`;
 }
