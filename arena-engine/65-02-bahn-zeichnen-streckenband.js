@@ -71,6 +71,9 @@
     zfEtik=[];
     // Vorgemerkte Etikettentexte (s. `ctx.fillText=bahnTextMerkF` in der Laeuferschleife unten).
     const bahnSpaeteTexte=[], bahnTextOrigF=ctx.fillText, bahnTextOrigS=ctx.strokeText;
+    // <hash-aus> O44 (13.12.): Besitzer-Marken fuer die Etiketten-Entzerrung (reine Anzeige, kein rr(), nichts am Laeuferobjekt).
+    const bahnTextBesitzer=[];
+    // </hash-aus>
     // LESBARKEIT TAKESHI-POD (Welle 4, 22.11., Chris: "unuebersichtlich"): bei 24 Laeufern auf einer Route stapelten
     // sich 24 dreizeilige Etiketten. Im Vier-Team-Pod tragen nur noch die Hauptdarsteller Name/Plan/Punkte: das eigene
     // Team (Seite 0, Heim), der Fuehrende JEDES Teams und alle im Ziel. Alle anderen bekommen eine kleine Marke in
@@ -96,6 +99,9 @@
     // zwischen Vormerken und Zeichnen darf deshalb kein translate/Schatten um die Etiketten gelegt werden.
     try{
     for(const u of reihe){
+      // <hash-aus> O44: ab hier gehoeren die vorgemerkten Etikettentexte diesem Laeufer.
+      bahnTextBesitzer.push({von:bahnSpaeteTexte.length,u});
+      // </hash-aus>
       const platz=rennFertig.indexOf(u);
       if(zfIsoAn)zfIsoSzeneBis(zfIsoSchluessel(u,platz));   // alles, was hinter ihm liegt und ihn nicht verdecken darf, ist jetzt gemalt
       let {x,y}=laeuferXY(u);
@@ -519,6 +525,91 @@
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
     if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
+    // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
+    // Ursache: die Stufung oben (bahnLabelVersatz) zaehlt nur Figuren-Naehe und ist nach oben gedeckelt; im dichten Startpulk lagen die
+    // Namen, Plan- und Punktzeilen verschiedener Laeufer trotzdem uebereinander. Jetzt wird der fertig vorgemerkte Textblock je Laeufer
+    // (Plan, Name, Punkte ... = ein Block) nach Rang der Wichtigkeit gelegt: Fokus-Laeufer, eigene Seite (Seite 0), Fuehrende, Rest.
+    // Kollidiert ein Block mit einem schon gelegten, rutscht er hoch (gerade so weit, dass er frei steht), mit duenner Haltelinie zur
+    // Figur. Passt ein fremder Block nicht in die Hoehe, entfaellt er (Lesbarkeit vor Vollstaendigkeit); der eigene bleibt immer.
+    // Reine Anzeige: aendert nur die Zeichenliste dieses Bildes (Position/Entfall), keine Wertung, kein rr().
+    if(bahnSpaeteTexte.length>2&&bahnTextBesitzer.length){
+      const BLK_MAX_HOCH=110, BLK_MAX_HOCH_EIGEN=260;
+      const bloecke=[]; let bi=-1;
+      for(let i=0;i<bahnSpaeteTexte.length;i++){
+        while(bi+1<bahnTextBesitzer.length&&bahnTextBesitzer[bi+1].von<=i)bi++;
+        if(bi<0)continue;
+        const own=bahnTextBesitzer[bi];
+        let blk=bloecke.length&&bloecke[bloecke.length-1].u===own.u?bloecke[bloecke.length-1]:null;
+        if(!blk){ blk={u:own.u,eintraege:[],items:new Map()}; bloecke.push(blk); }
+        const q=bahnSpaeteTexte[i], key=q.t+"|"+q.x+"|"+q.y;
+        let it=blk.items.get(key);
+        if(!it){ it={q,idx:[]}; blk.items.set(key,it); blk.eintraege.push(it); }
+        it.idx.push(i);
+      }
+      const prio=(u)=>u.id===bahnFokus?0:(u.seite===0?1:(takeshiHaupt.has(u)?2:3));
+      const reihenfolge=bloecke.map((b,i)=>({b,i,p:prio(b.u)})).sort((a,b)=>a.p-b.p||a.i-b.i);
+      // Sichtgrenzen in Weltkoordinaten (Kamera-Transform ohne Drehung; sonst keine Grenze): unterhalb der Kopfleiste, oberhalb der Fusszeile.
+      const tr=ctx.getTransform(), kam=Math.abs(tr.b)<1e-6&&Math.abs(tr.c)<1e-6&&tr.d>0;
+      const sichtOben=kam?(54-tr.f)/tr.d:null, sichtUnten=kam?(ctx.canvas.height-34-tr.f)/tr.d:null;
+      ctx.save();
+      const gelegt=[], haltelinien=[], weg=new Set();
+      for(const {b,p} of reihenfolge){
+        for(const it of b.eintraege){
+          const q=it.q, m=/(\d+(?:\.\d+)?)px/.exec(q.font||""), px=m?+m[1]:9.5;
+          ctx.font=q.font; const w=ctx.measureText(q.t).width+3;
+          const x0=q.ta==="left"?q.x:(q.ta==="right"?q.x-w:q.x-w/2);
+          it.box={l:x0-1,r:x0+w,t:q.y-px*0.9,b:q.y+px*0.2};
+        }
+        // Suche: erst nach oben (gerade so weit, dass der Block frei steht und noch im Bild bleibt), sonst nach unten unter den Pulk.
+        const hoch=(sichtOben)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.t-it.box.b-1; if(stoss===null||z<stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtOben===null||Math.min(...b.eintraege.map(c=>c.box.t))+dy>=sichtOben)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        const runter=(sichtUnten)=>{
+          let dy=0;
+          for(let runde=0;runde<14;runde++){
+            let stoss=null;
+            for(const it of b.eintraege)for(const g of gelegt){
+              if(it.box.r>g.l&&it.box.l<g.r&&it.box.b+dy>g.t&&it.box.t+dy<g.b){ const z=g.b-it.box.t+1; if(stoss===null||z>stoss)stoss=z; }
+            }
+            if(stoss===null)return (sichtUnten===null||Math.max(...b.eintraege.map(c=>c.box.b))+dy<=sichtUnten)?dy:null;
+            dy=stoss;
+          }
+          return null;
+        };
+        let dy=hoch(sichtOben);
+        const maxHoch=p<=1?BLK_MAX_HOCH_EIGEN:BLK_MAX_HOCH;
+        if(dy!==null&&-dy>maxHoch)dy=null;
+        if(dy===null){ const d2=runter(sichtUnten); if(d2!==null&&d2<=maxHoch)dy=d2; }
+        if(dy===null){
+          if(p>1){ for(const it of b.eintraege)for(const i of it.idx)weg.add(i); continue; }
+          dy=hoch(null)||0;   // eigener Block bleibt immer, notfalls auch angeschnitten
+        }
+        for(const it of b.eintraege){
+          const box={l:it.box.l,r:it.box.r,t:it.box.t+dy,b:it.box.b+dy};
+          gelegt.push(box);
+          if(dy!==0){ for(const i of it.idx)bahnSpaeteTexte[i].y+=dy; if(it.q.ta!=="right")bahnLabelSchwebeBoxen.push({x:(box.l+box.r)/2,y:it.q.y+dy,halbBreite:(box.r-box.l)/2}); }
+        }
+        if(Math.abs(dy)>14){
+          const nameIt=b.eintraege.reduce((a,c)=>(c.box.b>a.box.b?c:a));
+          const unten=Math.max(...b.eintraege.map(c=>c.box.b))+dy, oben=Math.min(...b.eintraege.map(c=>c.box.t))+dy;
+          haltelinien.push(dy<0?{x:nameIt.q.x,y0:unten+1,y1:nameIt.box.b+1,fs:nameIt.q.fs}:{x:nameIt.q.x,y0:nameIt.box.b+1,y1:oben-1,fs:nameIt.q.fs});
+        }
+      }
+      if(weg.size){ const rest=bahnSpaeteTexte.filter((_,i)=>!weg.has(i)); bahnSpaeteTexte.length=0; for(const q of rest)bahnSpaeteTexte.push(q); }
+      ctx.globalAlpha=0.55; ctx.lineWidth=1;
+      for(const l of haltelinien){ ctx.strokeStyle=l.fs; ctx.beginPath(); ctx.moveTo(l.x,l.y0); ctx.lineTo(l.x,l.y1); ctx.stroke(); }
+      ctx.restore();
+    }
+    // </hash-aus>
     if(bahnSpaeteTexte.length){
       ctx.save();
       for(const q of bahnSpaeteTexte){

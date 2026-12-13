@@ -708,6 +708,21 @@
     ttVerlauf.slice().reverse().slice(0,5).forEach((e,i)=>ttText(e.txt,vx+px(10),fy+px(38)+i*px(17),px(12),e.haelt?"#eef2f8":"#ff8a7c","left"));
     // ---- Wechselfenster: zwischen den beiden Ring-Spielern, damit die Figuren frei bleiben ----
     // Beim Ende (Aufgabe-Stempel) steht genau EIN Banner: das WECHSEL-Fenster des letzten Gangs entfaellt dann ganz, auch nach dem Stempel.
+    // <hash-aus> O9 (13.12.): EINE EINBLENDUNG ZUR ZEIT. Das WECHSEL-Fenster (y 214-300) und der Aufgabe-Stempel („GIBT AUF“/„GEBROCHEN“, y 270-292)
+    // liegen auf derselben Mitte und lagen ineinander, wenn ein Wechsel und ein Ausscheiden in dieselben ~2 s fielen (der Bruch loest den Wechsel aus).
+    // Der Stempel hat Vorrang (er ist der Moment); das Fenster wartet und erscheint danach noch mindestens 1,6 s, ausser der Kampf ist zu Ende
+    // (dann gilt die Regel direkt darunter: genau ein Banner). Nur Anzeige-Zustand (ttFenster.bis), kein rr(), keine Wertung.
+    if(ttFenster&&!ttFenster.weg&&letzterGauntletBruch&&!ttTafelSteht()){
+      const seitB=buehneT-letzterGauntletBruch.bruchT;
+      if(seitB>=0&&seitB<2.2){
+        if(ttFenster.bisMerk==null)ttFenster.bisMerk=Math.max(ttFenster.bis,letzterGauntletBruch.bruchT+2.2+1.6);
+        ttFenster.bis=-1;
+      } else if(ttFenster.bisMerk!=null){
+        ttFenster.bis=ttFenster.bisMerk; ttFenster.bisMerk=null;
+        if(done)ttFenster.weg=true;
+      }
+    }
+    // </hash-aus>
     if(ttFenster&&done&&letzterGauntletBruch&&buehneT-letzterGauntletBruch.bruchT<2.2)ttFenster.weg=true;
     if(ttFenster&&!ttFenster.weg&&buehneT<ttFenster.bis&&!ttTafelSteht()){
       const fw=px(300), fh2=px(86), x=px(620)-fw/2, y=px(214);
