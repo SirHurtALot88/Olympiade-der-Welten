@@ -50,19 +50,51 @@ export interface ZugangZeile {
   menge: number;
   rest: number;
   am: string;
+  /** Wann Chris den Topf bestätigt hat (ISO); null = offen (Pflicht beim Wareneingang). */
+  bestaetigt: string | null;
 }
 
-/** Zugänge seit dem Stichtag (für die Steuerseite, mit Umschalter 19 % / § 25a). */
+/** Zugänge seit dem Stichtag (für die Steuerseite): offene zuerst, dann die neuesten. */
 export async function loadZugaenge(prisma: PrismaClient, take = 200): Promise<ZugangZeile[]> {
-  const rows = await prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" } }, orderBy: { am: "desc" }, take, select: { id: true, articleId: true, topf: true, herkunft: true, menge: true, rest: true, am: true, article: { select: { nameRaw: true } } } });
-  return rows.map((r) => ({ id: r.id, articleId: r.articleId, name: r.article.nameRaw, topf: r.topf === "25a" ? "25a" : "19", herkunft: r.herkunft, menge: r.menge, rest: r.rest, am: r.am.toISOString() }));
+  const sel = { id: true, articleId: true, topf: true, herkunft: true, menge: true, rest: true, am: true, topfBestaetigt: true, article: { select: { nameRaw: true } } } as const;
+  const [offen, rest] = await Promise.all([
+    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: null }, orderBy: { am: "asc" }, take, select: sel }),
+    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: { not: null } }, orderBy: { am: "desc" }, take, select: sel }),
+  ]);
+  return [...offen, ...rest].slice(0, Math.max(take, offen.length)).map((r) => ({
+    id: r.id,
+    articleId: r.articleId,
+    name: r.article.nameRaw,
+    topf: r.topf === "25a" ? "25a" : "19",
+    herkunft: r.herkunft,
+    menge: r.menge,
+    rest: r.rest,
+    am: r.am.toISOString(),
+    bestaetigt: r.topfBestaetigt ? r.topfBestaetigt.toISOString() : null,
+  }));
 }
 
-/** Topf eines Zugangs-Loses von Hand umstellen („ausdrücklich 19 %“ oder zurück auf § 25a). Stichtag-Lose bleiben fest. */
-export async function setzeTopf(prisma: PrismaClient, lotId: string, topf: Topf): Promise<boolean> {
-  const lot = await prisma.stockLot.findUnique({ where: { id: lotId }, select: { herkunft: true } });
-  if (!lot || lot.herkunft === "stichtag") return false;
-  const herkunft = lot.herkunft === "neu" ? "neu" : topf === "19" ? "nachkauf_19" : "nachkauf";
-  await prisma.stockLot.update({ where: { id: lotId }, data: { topf, herkunft } });
-  return true;
+/** Offene Wareneingänge (Topf noch nicht bestätigt): Anzahl und das jüngste Los (für den Pflicht-Eintrag auf „Heute“). */
+export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null }> {
+  const where = { herkunft: { not: "stichtag" }, topfBestaetigt: null };
+  const [anzahl, neu] = await Promise.all([prisma.stockLot.count({ where }), prisma.stockLot.findFirst({ where, orderBy: { createdAt: "desc" }, select: { id: true } })]);
+  return { anzahl, neuestesId: neu?.id ?? null };
+}
+
+/** Herkunft nach dem Umstellen: neue Artikel bleiben „neu“ (19 %) bzw. werden „hand“ (privat, § 25a); Nachkäufe „nachkauf_19“ bzw. „nachkauf“. */
+export function herkunftNach(alt: string, topf: Topf): string {
+  if (alt === "neu" || alt === "hand") return topf === "19" ? "neu" : "hand";
+  return topf === "19" ? "nachkauf_19" : "nachkauf";
+}
+
+/**
+ * Topf eines Zugangs-Loses setzen und bestätigen (Pflicht beim Wareneingang, Review 13.12.2026): Rechnung mit ausgewiesener USt → 19 %,
+ * ohne (privat, Kleinunternehmer, Händler mit § 25a) → § 25a. Stichtag-Lose bleiben fest. Schon verkaufte Stücke behalten die Zuteilung,
+ * mit der sie abgerechnet wurden; gibt deshalb auch zurück, wie viele Stücke schon weg sind.
+ */
+export async function setzeTopf(prisma: PrismaClient, lotId: string, topf: Topf, now: Date = new Date()): Promise<{ ok: boolean; verkauft: number }> {
+  const lot = await prisma.stockLot.findUnique({ where: { id: lotId }, select: { herkunft: true, menge: true, rest: true } });
+  if (!lot || lot.herkunft === "stichtag") return { ok: false, verkauft: 0 };
+  await prisma.stockLot.update({ where: { id: lotId }, data: { topf, herkunft: herkunftNach(lot.herkunft, topf), topfBestaetigt: now } });
+  return { ok: true, verkauft: Math.max(0, lot.menge - lot.rest) };
 }

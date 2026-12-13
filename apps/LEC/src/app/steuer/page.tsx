@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { DeleteVoucher, FiledButton, SteuerartSchalter, TopfUmschalter, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -18,6 +18,8 @@ import { STICHTAG_GRUND, vatModeLabel } from "@/lib/tax/lots";
 import { loadZugaenge } from "@/lib/tax/lotsSync";
 import { loadEbayVatStand } from "@/lib/tax/ebayVat";
 import { annahmeHinweis, BELEGQUOTE, ersparnisBeiZiel, euroProPunkt } from "@/lib/tax/belegquote";
+import { loadAufzeichnung } from "@/lib/tax/aufzeichnungLoad";
+import { loadAbschluesse, monatName } from "@/lib/tax/monatsabschluss";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     m.mess("USt-Automatik", vatModeAuto(prisma)),
     m.mess("Zugänge", loadZugaenge(prisma)),
     m.mess("eBay-USt", loadEbayVatStand(prisma)),
+    m.mess("§ 25a-Aufzeichnung", loadAufzeichnung(prisma, id)),
+    m.mess("Monatsabschluss", loadAbschluesse(prisma, today)),
   ]);
   const [t, filed, vouchers, euYear, euPrev, quote, zp, wechsel] = await Promise.all([
     m.mess("Quartal", loadQuarterTax(prisma, id, today)),
@@ -53,8 +57,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
-  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat]] = await Promise.all([stichtagP, zweiteP]);
-  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf, ausdrücklich 19 %", hand: "von Hand" };
+  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse]] = await Promise.all([stichtagP, zweiteP]);
+  const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
+  const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
   const quoteHint = annahmeHinweis(quote.rows);
@@ -140,6 +145,50 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
           <UstRegelForm modus={regel.modus} dfv={regel.dfv} />
           <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+        </section>
+
+        <section className="bst-card" id="abschluss">
+          <h3>Monatsabschluss</h3>
+          {abschluesse.length === 0 ? (
+            <p className="bst-sub">Der erste Abschluss ist für Dezember 2026 vorgesehen, am 1. bis 5. Januar 2027. Ab dann steht er auch auf „Heute“, bis alles abgehakt ist.</p>
+          ) : (
+            abschluesse.slice(0, 3).map((a, i) => (
+              <details key={a.month} open={i === 0 && !a.zu} style={{ marginTop: i ? 6 : 0 }}>
+                <summary style={{ cursor: "pointer" }}>
+                  <b>{monatName(a.month)}</b> · {a.zu ? <span className="bst-pill good">zu</span> : <span className={`bst-pill ${today > a.bis ? "crit" : "warn"}`}>{a.offen} von {a.punkte.length} offen · bis {dmy(a.bis)}</span>}
+                </summary>
+                <ul className="tax-check">
+                  {a.punkte.map((p) => (
+                    <li key={p.key}>
+                      {p.auto ? <input type="checkbox" checked={p.erledigt} disabled aria-label="prüft LEC" /> : <AbschlussHaken month={a.month} punkt={p.key} erledigt={p.erledigt} />}
+                      <span><b>{p.label}</b>{p.auto && !p.erledigt ? <> · {p.offen} offen, <a href="#zugaenge">unten bestätigen</a></> : null}{p.am ? <> · abgehakt am {dmy(p.am)}</> : null}<br /><small className="bst-sub">{p.hilfe}</small></span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))
+          )}
+          <p className="bst-foot">Ein Monat ist erst zu, wenn alles abgehakt ist. Die Wareneingänge prüft LEC selbst. Die Rücklage überweist du auf dein eigenes Konto; den Betrag nennt der Morgenbericht am Monatsersten.</p>
+        </section>
+
+        <section className="bst-card" id="zugaenge">
+          <h3>Wareneingang: Topf je Einkauf{offeneZugaenge > 0 ? <> · <span className="bst-pill warn">{offeneZugaenge} offen</span></> : null}</h3>
+          {zugaenge.length === 0 ? (
+            <p className="bst-sub">Ab 01.01.2027 wird jeder Einkauf und jeder neue Artikel ein Zugang mit Topf. Hier bestätigst du je Zugang: Rechnung mit ausgewiesener Umsatzsteuer (19 %) oder ohne (§ 25a). Bis dahin steht er als offen auf „Heute“.</p>
+          ) : (
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Artikel</th><th>Datum</th><th>Herkunft</th><th className="num">Stück</th><th className="num">davon übrig</th><th>Topf</th><th>Rechnung mit USt?</th></tr></thead>
+              <tbody>
+                {zugaenge.map((z) => (
+                  <tr key={z.id}>
+                    <td>{z.name}</td><td>{dmy(dayKey(z.am))}</td><td>{HERKUNFT[z.herkunft] ?? z.herkunft}</td><td className="num">{z.menge}</td><td className="num">{z.rest}</td><td>{z.topf === "19" ? "19 %" : "§ 25a"}{z.bestaetigt ? "" : " (Vorschlag)"}</td>
+                    <td><TopfBestaetigen lotId={z.id} topf={z.topf} bestaetigt={!!z.bestaetigt} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          <p className="bst-foot">Vorschlag, bis du bestätigst: neuer Artikel 19 % (Display-Ware), Nachkauf § 25a, „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</p>
         </section>
 
         <section className="bst-card">
@@ -256,23 +305,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           {ebayVat.fehler.length > 0 && <p className="bst-sub neg">Letzte Fehler am eBay-Angebot: {ebayVat.fehler.map((f) => `${f.itemId}: ${f.text}`).join(" · ")}</p>}
           <SteuerartSchalter auto={autoVat} ebayAuto={ebayVat.auto} />
-          {zugaenge.length > 0 && (
-            <details style={{ marginTop: 8 }}>
-              <summary style={{ cursor: "pointer" }}>Zugänge seit 01.01.2027 ({zugaenge.length}): Topf je Einkauf</summary>
-              <div className="tax-scroll"><table className="tax-table">
-                <thead><tr><th>Artikel</th><th>Datum</th><th>Herkunft</th><th className="num">Stück</th><th className="num">davon übrig</th><th>Topf</th><th /></tr></thead>
-                <tbody>
-                  {zugaenge.map((z) => (
-                    <tr key={z.id}>
-                      <td>{z.name}</td><td>{dmy(dayKey(z.am))}</td><td>{HERKUNFT[z.herkunft] ?? z.herkunft}</td><td className="num">{z.menge}</td><td className="num">{z.rest}</td><td>{z.topf === "19" ? "19 %" : "§ 25a"}</td>
-                      <td>{z.herkunft === "neu" ? null : <TopfUmschalter lotId={z.id} topf={z.topf} />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-            </details>
-          )}
           <p className="bst-foot">Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</p>
+        </section>
+
+        <section className="bst-card" id="aufzeichnung">
+          <h3>§ 25a-Aufzeichnung {quarterLabel(id)}: Dateien für Prüfer und Lexoffice</h3>
+          {aufz.bestellungen === 0 ? (
+            <p className="bst-sub">{id.year < 2027 ? "Die Aufzeichnung beginnt mit den Verkäufen ab 01.01.2027." : "In diesem Quartal ist noch keine Bestellung den Töpfen zugeteilt."}</p>
+          ) : (
+            <>
+              <div className="bst-kv"><span>Bestellungen (Steuertag = Versanddatum)</span><b className="bst-num">{aufz.bestellungen}</b></div>
+              <div className="bst-kv"><span>Differenzbesteuerung § 25a: Verkauf · Einkauf · Gesamtdifferenz</span><b className="bst-num">{eur(aufz.summe.differenz.vk)} · {eur(aufz.summe.differenz.ek)} · <span className={aufz.summe.differenz.gesamtdifferenz < 0 ? "neg" : undefined}>{eur(aufz.summe.differenz.gesamtdifferenz)}</span></b></div>
+              <div className="bst-kv"><span>Differenzbesteuerung: Bemessungsgrundlage netto · Steuer</span><b className="bst-num">{eur(aufz.summe.differenz.bemessung)} · {eur(aufz.summe.differenz.steuer)}</b></div>
+              <div className="bst-kv"><span>Regelbesteuerung 19 % (auch gemischte Bestellungen): Verkauf · Steuer</span><b className="bst-num">{eur(aufz.summe.regel.vk)} · {eur(aufz.summe.regel.steuer)}</b></div>
+              {aufz.summe.ohneEk > 0 && <p className="bst-sub neg">{aufz.summe.ohneEk} Zeilen ohne Einkaufspreis: in der Datei als 0 gerechnet (eher zu viel Steuer). EK im Artikel nachtragen, dann stimmen künftige Lose.</p>}
+            </>
+          )}
+          <div className="tax-dl">
+            <a className="bst-btn pri" href={`/api/tax/export?art=verkaeufe&q=${quarterKey(id)}`} download>Verkäufe {quarterLabel(id)} (CSV)</a>
+            <a className="bst-btn" href={`/api/tax/export?art=zugaenge&q=${quarterKey(id)}`} download>Wareneingänge {quarterLabel(id)} (CSV)</a>
+            <a className="bst-btn" href="/api/tax/export?art=stichtag" download>Stichtagsliste 31.12.2026{stichtagStand ? "" : " (Vorschau)"} (CSV)</a>
+          </div>
+          <p className="bst-foot">Je Verkauf: Steuertag, Bestellung, Artikel, Topf, Besteuerung, Einkaufs- und Verkaufspreis, Differenz, Bemessungsgrundlage und Steuer (§ 25a Abs. 6 UStG). Nur Bestellungen, die ganz aus §-25a-Stücken bestehen, laufen mit Differenzbesteuerung; gemischte ganz mit 19 %. Die Steuer der Differenzbesteuerung entsteht aus der Gesamtdifferenz des Zeitraums, ein negativer Rest wird 0. Versand steht als eigene Zeile (EK 0, Steuer in beiden Lesarten gleich). Die Stichtagsliste wird beim Festschreiben am 01.01.2027 eingefroren. Keine Steuerberatung.</p>
         </section>
 
         <section className="bst-card" id="stichtag">
