@@ -571,6 +571,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
     bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
+    // QA/Aufnahme (14.12.): im laufenden Rennen zwei fahrende Laeufer (Gast und Heim) dicht an die Bruecke der Rechnung stellen (Opfer 0,505, Angreifer 0,495, Angreifer schneller)
+    // und den naechsten Rempler zum Lava-Sturz erzwingen; bahnKontaktSturz(false) hebt das wieder auf. Nur Messhebel, nie im Spiel.
+    bahnKontaktSturz:(an)=>{
+      if(an===false){ ZF_KO_TEST=null; return null; }
+      const f=LAEUFER.filter(u=>u.fertig==null&&(u.startT||0)<=rennT), b=f.find(u=>u.seite===1)||f[1], a=f.find(u=>u.seite===0&&u!==b)||f.find(u=>u!==b);
+      if(!a||!b)return null;
+      ZF_KO_TEST={stoss:true,sturz:true,hilfe:false}; b.pos=0.505; a.pos=0.495; a.v=300; b.v=100;
+      return {angreifer:a.n,opfer:b.n};
+    },
     // BAHN-KONTAKT-PROBE (H4b): stellt zwei Laeufer an eine feste Stelle und erzwingt "raus", "sturz" oder "hilfe"; liefert Ausgangspunkt, Verlauf von
     // u.pos waehrend der Sperre und den Wiedereinstieg (Test: der Gesperrte laeuft erst nach der Rueckkehr an den Ausgangspunkt weiter).
     bahnKontaktProbe:(modus,saat)=>{
@@ -613,7 +622,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfAnsicht:(v)=>{ if(v!==undefined)zfAnsichtQa=(v==="seite")?"seite":null; return zfIso()?"iso":(zfSeite()?"seite":"keine"); },
     // Lesesonde der Iso-Regie: Stufe, Einstellung, Grund, Ansage, Kamera, Laeufer im Bild (nur Anzeige, schreibt nichts)
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei,
-      kamera:[zfIsoK.x,zfIsoK.y], folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
