@@ -33,7 +33,11 @@ echo "=============================================="
 
 echo
 echo "[1/4] Vorher:"
-df -h / | sed 's/^/    /'
+# Seit 16.11. liegen Docker und Containerd (Images, Volumes, also auch der Spielstand) auf dem Hetzner-Volume,
+# nicht mehr auf der Root-Platte. Bis 13.12. sah dieses Skript nur `/` an und warnte nie, wenn das Volume
+# volllief. Jetzt werden beide gezeigt und beide geprueft.
+VOLUME="${OLY_VOLUME:-/mnt/HC_Volume_106761772}"
+df -h / "$VOLUME" 2>/dev/null | sed 's/^/    /'
 VORHER_FREI="$(df -B1 --output=avail / 2>/dev/null | tail -1 | tr -d ' ')"
 
 echo
@@ -47,7 +51,7 @@ journalctl --vacuum-time=14d 2>&1 | sed 's/^/    /' || true
 
 echo
 echo "[4/4] Nachher:"
-df -h / | sed 's/^/    /'
+df -h / "$VOLUME" 2>/dev/null | sed 's/^/    /'
 NACHHER_FREI="$(df -B1 --output=avail / 2>/dev/null | tail -1 | tr -d ' ')"
 if [ -n "$VORHER_FREI" ] && [ -n "$NACHHER_FREI" ]; then
   GEWONNEN=$(( (NACHHER_FREI - VORHER_FREI) / 1024 / 1024 ))
@@ -65,6 +69,15 @@ if [ -n "$BELEGT_PROZENT" ] && [ "$BELEGT_PROZENT" -ge 85 ]; then
   echo "           deploy/hetzner/docker-datenwurzel-auf-volume-umziehen.sh"
   echo "           deploy/hetzner/containerd-datenwurzel-auf-volume-umziehen.sh"
   echo "           deploy/hetzner/save-sicherungen-auf-volume-umziehen.sh"
+fi
+
+VOLUME_PROZENT="$(df --output=pcent "$VOLUME" 2>/dev/null | tail -1 | tr -d ' %')"
+if [ -n "$VOLUME_PROZENT" ] && [ "$VOLUME_PROZENT" -ge 85 ]; then
+  echo
+  echo "WARNUNG: Volume $VOLUME trotz Aufraeumen bei ${VOLUME_PROZENT}% — dort liegen Docker und der Spielstand."
+  echo "         Groesste Verbraucher:"
+  du -sh "$VOLUME"/* 2>/dev/null | sort -h | tail -8 | sed 's/^/           /'
+  echo "         Den Bericht an Claude geben; Volume ggf. in der Hetzner-Konsole vergroessern."
 fi
 
 echo

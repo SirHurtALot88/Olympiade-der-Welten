@@ -1,5 +1,6 @@
 "use client";
 
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -100,7 +101,7 @@ export function RennerBlock({ karten }: { karten: RennerKarte[] }) {
         {knapp.length > 0 && <div className="hx-renner-gruppe warn">Fast leer · {knapp.length}</div>}
         {knapp.map((k) => <Karte key={k.id} k={k} />)}
       </div>
-      <p className="hx-fuss hx-fuss0">Renner = mindestens 4 Stück in 365 Tagen und Bestand höchstens 1. Leere zuerst, darin die mit den meisten Verkäufen oben. „Nachbestellt“ und „Erstmal nicht“ wirken wie im Sortiment (30 Tage Ruhe).</p>
+      <Erklaerung>Renner = mindestens 4 Stück in 365 Tagen und Bestand höchstens 1. Leere zuerst, darin die mit den meisten Verkäufen oben. „Nachbestellt“ und „Erstmal nicht“ wirken wie im Sortiment (30 Tage Ruhe).</Erklaerung>
     </aside>
   );
 }

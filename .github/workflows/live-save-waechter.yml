@@ -86,3 +86,60 @@ jobs:
 
           HINWEIS
           exit 1
+
+  # Speicherplatz und Datenbank (13.12.): Eine volle Platte laesst Lesen weiter zu, nur Schreiben scheitert.
+  # Der Healthcheck blieb deshalb gruen, waehrend kein Spieltag mehr gespeichert werden konnte, und der
+  # Spielstand-Spiegel oben lief ebenfalls weiter (er liest nur). Dieser Job fragt /api/health nach dem freien
+  # Platz auf dem Laufwerk des Spielstands (Feld `speicher`, lib/persistence/speicher-stand.ts) und faellt rot
+  # aus, wenn es knapp wird (unter 10 % oder unter 3 GB frei) oder die Datenbank nicht antwortet. GitHub meldet
+  # einen roten Lauf von selbst per Mail -- kein Push-Dienst noetig (ntfy-Waechter verworfen, Chris 05.12.).
+  speicher-pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Freien Speicher und Datenbank auf dem Server pruefen
+        env:
+          HEALTH_URL: https://olympiade.duckdns.org/api/health
+        run: |
+          set -uo pipefail
+
+          # Drei Versuche mit Pause: ein Deploy startet den Container neu, eine Minute Stille ist kein Ausfall.
+          KOERPER=""
+          for versuch in 1 2 3; do
+            if KOERPER="$(curl -sS -m 20 --fail "$HEALTH_URL")"; then break; fi
+            KOERPER=""
+            echo "Versuch $versuch: /api/health nicht erreichbar, warte 60 s ..."
+            sleep 60
+          done
+          if [ -z "$KOERPER" ]; then
+            echo "::error title=Server antwortet nicht::$HEALTH_URL war in drei Versuchen nicht erreichbar."
+            exit 1
+          fi
+          echo "$KOERPER"
+
+          printf '%s' "$KOERPER" | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          if d.get("ok") is not True or (d.get("database") or {}).get("ok") is not True:
+              print("::error title=Datenbank meldet Fehler::/api/health: " + json.dumps(d)[:300])
+              sys.exit(1)
+          sp = d.get("speicher")
+          if sp is None:
+              print("Speicher: noch unbekannt (laufender Build kennt das Feld noch nicht) -- kein Alarm.")
+              sys.exit(0)
+          if sp.get("ok") is not True:
+              print("::warning title=Speicher nicht messbar::" + str(sp.get("fehler")))
+              sys.exit(0)
+          zeile = "%s GB frei von %s GB (%s %%)" % (sp.get("freiGb"), sp.get("gesamtGb"), sp.get("freiProzent"))
+          if sp.get("knapp"):
+              print("::error title=Speicher auf dem Server wird knapp::" + zeile)
+              print()
+              print("Auf dem Server (ssh root@135.181.102.2) nacheinander:")
+              print("    cd /root/Olympiade-der-Welten")
+              print("    bash deploy/hetzner/docker-aufraeumen.sh")
+              print("    df -h / /mnt/HC_Volume_106761772")
+              print("Hilft das nicht, den Bericht an Claude geben:")
+              print("    du -sh /var/lib/docker /var/lib/containerd /mnt/HC_Volume_106761772/* /root/oly-save-sicherungen /var/log")
+              sys.exit(1)
+          print("Speicher in Ordnung: " + zeile)
+          '

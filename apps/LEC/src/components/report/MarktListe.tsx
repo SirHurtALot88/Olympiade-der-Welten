@@ -1,5 +1,6 @@
 "use client";
 
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterSortiere, START_FILTER, START_SORT, type MarktFilter, type MarktSort, type MarktZeile, type Richtung, type SortKey } from "@/lib/report/marktZeilen";
@@ -53,6 +54,15 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
   const rich = (v: Richtung, text: string) => (
     <button type="button" className={filter.richtung === v ? "an" : undefined} onClick={() => setFilter((f) => ({ ...f, richtung: v }))}>{text}</button>
   );
+  // Leerer Zustand klein (Review 13.12.2026): ohne Bewegung eine Zeile statt Filterleiste und leerer Tabelle.
+  if (zeilen.length === 0 && weg.length === 0) {
+    return (
+      <section className="hx-card hx-einzeiler" id="markt">
+        <h3 className="hx-h3">Marktwert bewegt · 14 Tage</h3>
+        <span className="hx-mute">Nichts offen: keine Karte mit Bestand hat sich um 10 % und 0,30 € oder mehr bewegt.</span>
+      </section>
+    );
+  }
   return (
     <section className="hx-card" id="markt">
       <div className="hx-kartenkopf">
@@ -95,7 +105,7 @@ export function MarktListe({ zeilen, anzahlGesamt }: { zeilen: MarktZeile[]; anz
       </div>
       {vk.summe && <p className="hx-fuss" role="status">{vk.summe}</p>}
       {hakenFehler && <p className="hx-fuss hx-fehler" role="alert">{hakenFehler}</p>}
-      <p className="hx-fuss">Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</p>
+      <Erklaerung>Je Karte eine Zeile über die letzten 14 Tage: MW alt ist der Stand vor 14 Tagen (bzw. vom Tag, an dem du die Karte zuletzt abgehakt oder ihren VK gesetzt hast), MW neu der jüngste Stand. Abhaken = gecheckt: die Karte verschwindet und kommt erst wieder, wenn sich der Marktwert danach erneut um 10 % und 0,30 € bewegt; „VK setzen“ hakt mit ab. Sortiert nach der Änderung in Euro, ein Klick auf eine Spaltenüberschrift sortiert um. „Ø 30“ ist der Trend gegen den 30-Tage-Schnitt, „EK“ dein letzter Einkaufspreis als Vergleich. MW ist derselbe Marktwert wie im Artikel (Cardmarket-Trend und Ø 1/7/30 plus dein EK doppelt, ohne „ab“). „VK setzen“ setzt den Preis sofort bei eBay (mit − und + vorher anpassen); der Vorschlag bleibt in der Zielspanne, beim Senken auf deren obere ,99-Stufe. Änderungen ab ±80 % stehen unten unter „Erst prüfen“ und bekommen keinen VK-Vorschlag.</Erklaerung>
     </section>
   );
 }
