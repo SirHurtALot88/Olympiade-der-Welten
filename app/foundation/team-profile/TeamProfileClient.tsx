@@ -37,7 +37,7 @@ export type TeamProfileClientProps = {
   darfVerwalten?: boolean;
   control?: TeamControlSettings | null;
   /** Reiter der Team-Seite fuer dieses Team oeffnen. */
-  onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "liga") => void;
+  onOpenTeamTab?: (teamId: string, tab: "roster" | "depth" | "contracts" | "transfer" | "kapitaen" | "liga") => void;
   onOpenTeam?: (teamId: string) => void;
   onOpenBereich?: (bereich: "finanzen" | "sponsor" | "marketing") => void;
 };

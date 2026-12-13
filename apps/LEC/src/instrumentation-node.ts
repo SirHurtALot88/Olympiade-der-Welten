@@ -9,7 +9,8 @@ import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
-import { dailyRunDue } from "./lib/dailyRun";
+import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
+import { gefragtStand, startGefragtSync } from "./lib/reorder/gefragtSync";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
@@ -66,6 +67,23 @@ if (process.env.NODE_ENV === "production") {
     if (d.due) {
       marketDay = d.day;
       startMarketSync(prisma);
+    }
+  }, 5 * 60_000);
+  // Einkauf-Radar „Gefragt und fehlt“ (Chris 13.12.2026): YGOPRODeck (Aufrufe, deutsche Namen) plus Cardmarket-Trend einmal pro Nacht um 1 Uhr Berliner Zeit,
+  // nie 6 bis 9 Uhr. Beim Start nur, wenn die Tabelle leer oder über 20 Stunden alt ist. YGOPRODeck wird nie je Seitenaufruf abgerufen.
+  setTimeout(() => {
+    const h = berlinDayAndHour(new Date()).hour;
+    if (h >= 6 && h <= 8) return;
+    void gefragtStand(prisma)
+      .then((stand) => (!stand || Date.now() - stand.getTime() > 20 * HOUR_MS ? startGefragtSync(prisma) : false))
+      .catch(() => undefined);
+  }, 5 * 60_000);
+  let gefragtDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), gefragtDay, 1);
+    if (d.due) {
+      gefragtDay = d.day;
+      void startGefragtSync(prisma).catch(() => undefined);
     }
   }, 5 * 60_000);
   // Differenzbesteuerung ab 01.01.2027: Stichtag festschreiben und Steuerart der Bestellungen setzen (vorher ohne Wirkung).

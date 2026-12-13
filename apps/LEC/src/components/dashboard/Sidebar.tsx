@@ -16,6 +16,7 @@ type NavKey =
   | "sortiment"
   | "bestellungen"
   | "einkauf"
+  | "gefragt"
   | "einstellungen"
   | "ranking";
 
@@ -28,6 +29,7 @@ const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "sortiment", label: "Sortiment", href: "/sortiment" },
   { key: "bestellungen", label: "Bestellungen", href: "/bestellungen" },
   { key: "einkauf", label: "Einkauf", href: "/einkauf" },
+  { key: "gefragt", label: "Gefragt und fehlt", href: "/einkauf/gefragt" },
   { key: "cockpit", label: "Finanzen", href: "/cockpit" },
   { key: "forecast", label: "Forecast", href: "/forecast" },
   { key: "steuer", label: "Steuer", href: "/steuer" },
@@ -48,6 +50,7 @@ function navKeyForPath(pathname: string): NavKey {
   if (pathname.startsWith("/tests")) return "tests";
   if (pathname.startsWith("/sortiment")) return "sortiment";
   if (pathname.startsWith("/bestellungen")) return "bestellungen";
+  if (pathname.startsWith("/einkauf/gefragt")) return "gefragt";
   if (pathname.startsWith("/einkauf")) return "einkauf";
   if (pathname.startsWith("/einstellungen")) return "einstellungen";
   if (pathname.startsWith("/game-ranking")) return "ranking";
