@@ -30,7 +30,7 @@ import {
   type SeasonDisciplineKey,
 } from "@/lib/season/season-discipline-area-groups";
 import { LEAGUE_SIZE } from "@/lib/season/league-split";
-import { beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
+import { BILANZ_KOPF, beschreibeBilanz, formatiereBilanz } from "@/lib/standings/standings-bilanz";
 import {
   abstandZumFuehrer,
   baueVerlaufsLinien,
@@ -328,11 +328,11 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "transfer": return z.transferNet ?? Number.NEGATIVE_INFINITY;
         case "guv": return z.guv ?? Number.NEGATIVE_INFINITY;
         case "formRest": return formPunkteVon(z.teamId)?.remainingPositive ?? Number.NEGATIVE_INFINITY;
-        // ± = Platzbewegung zum Spieltag davor; S-U-N nach Siegen, dann Unentschieden; Form = Punkte der letzten Spieltage.
+        // ± = Platzbewegung zum Spieltag davor; 3P-2P-U-N nach 3P-Siegen, dann Unentschieden; Form = Punkte der letzten Spieltage.
         case "bew": return z.fieldRaceRankDelta ?? Number.NEGATIVE_INFINITY;
         case "sun": {
           const b = teamBilanzByTeamId?.get(z.teamId);
-          return b ? b.siege * 1000 + b.unentschieden : Number.NEGATIVE_INFINITY;
+          return b ? (b.siege3 ?? 0) * 1000000 + (b.siege - (b.siege3 ?? 0)) * 1000 + b.unentschieden : Number.NEGATIVE_INFINITY;
         }
         case "form": {
           const f = formVon(z.teamId);
@@ -487,7 +487,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "rang", kopf: "#", breite: "46px", ...sk("rank", "asc"), render: rangZelle },
       ...(phone ? [] : [{ key: "bew", kopf: "±", breite: "40px", ...sk("bew"), render: bewegungZelle } as BcTableColumn<Zeile>]),
       { key: "team", kopf: "Team", breite: "minmax(0,1fr)", ...sk("team", "asc"), render: teamZelle },
-      { key: "sun", kopf: "S-U-N", breite: phone ? "58px" : "64px", rechts: true, ...sk("sun"), render: bilanzZelle },
+      { key: "sun", kopf: BILANZ_KOPF, breite: phone ? "72px" : "84px", rechts: true, ...sk("sun"), render: bilanzZelle },
       ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: "Verh.", breite: "52px", rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
       ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : "100px", ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
       ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: "Formpkt.", breite: "76px", rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
@@ -633,7 +633,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       <dl className="ssm-karte__zahlen">
         <div><dt>Rang</dt><dd className="bc-t">{kartenTeam.rank ?? "–"}</dd></div>
         <div><dt>Punkte</dt><dd className="bc-t">{zahl(kartenTeam.points)}</dd></div>
-        <div><dt>S-U-N</dt><dd className="bc-t">{teamBilanzByTeamId?.get(kartenTeam.teamId) ? formatiereBilanz(teamBilanzByTeamId.get(kartenTeam.teamId)!) : "–"}</dd></div>
+        <div className="ssm-karte__sun"><dt>{BILANZ_KOPF}</dt><dd className="bc-t">{teamBilanzByTeamId?.get(kartenTeam.teamId) ? formatiereBilanz(teamBilanzByTeamId.get(kartenTeam.teamId)!) : "–"}</dd></div>
         {hatVerhaeltnis ? <div><dt>Verh.</dt><dd className="bc-t">{kartenTeam.verhaeltnis == null ? "–" : <Delta wert={kartenTeam.verhaeltnis} nk={1} />}</dd></div> : null}
         {formPunkteVon(kartenTeam.teamId) ? (
           <div data-bc-tip="Noch nicht eingesetzte Formpunkte (Pluskarten) von allen der Saison; ungespielte verfallen am Saisonende"><dt>Formpkt.</dt><dd className="bc-t">{zahl(formPunkteVon(kartenTeam.teamId)!.remainingPositive)} / {zahl(formPunkteVon(kartenTeam.teamId)!.poolPositive)}</dd></div>

@@ -22,7 +22,7 @@
  *  - KEINE Zeile mit `resolutionSource: "pps"` (Rangtabellen-Pfad) in einem Battle-Save, egal ob
  *    arena-aufgelöst oder nicht — das ist die eine Invariante, die K1 (Arena nie am Auto-Run) NICHT
  *    verletzt: die PPS-Duell-Brücke bucht immer 0/1/2, nie die Rangtabelle
- *  - je Fixture: Punkte-Summe genau 2, Verhältnis-Summe genau 0
+ *  - je Fixture: Punkte-Summe genau 2 (3 bei Drei-Punkte-Sieg), Verhältnis-Summe genau 0
  *  - Verhältnis-Summe je Liga in der Tabelle = 0
  *
  * BEWUSST NICHT GEPRÜFT (vor PR 3): ob eine Disziplin über die Arena oder die Brücke lief — dafür
@@ -203,8 +203,8 @@ describe.skipIf(UEBERSPRINGEN)(
       const zeilen = ende.gameState.seasonState.disciplineResults ?? [];
       expect(zeilen.length).toBeGreaterThan(0);
 
-      // KEINE Zeile mit teamPoints außerhalb {0,1,2}.
-      const verletztTeamPoints = zeilen.filter((zeile) => !([0, 1, 2] as const).includes(zeile.teamPoints as 0 | 1 | 2));
+      // KEINE Zeile mit teamPoints außerhalb {0,1,2,3} (3 = Drei-Punkte-Regel, 5er/6er-Disziplin).
+      const verletztTeamPoints = zeilen.filter((zeile) => !([0, 1, 2, 3] as const).includes(zeile.teamPoints as 0 | 1 | 2 | 3));
       expect(verletztTeamPoints, JSON.stringify(verletztTeamPoints.slice(0, 3))).toHaveLength(0);
 
       // KEINE Zeile mit resolutionSource "pps" (Rangtabellen-Pfad) in einem Battle-Save.
@@ -214,7 +214,7 @@ describe.skipIf(UEBERSPRINGEN)(
       const rankToPointsZeilen = zeilen.filter((zeile) => (zeile.pointSource ?? "").startsWith("rank_to_points"));
       expect(rankToPointsZeilen, JSON.stringify(rankToPointsZeilen.slice(0, 3))).toHaveLength(0);
 
-      // Je Fixture: Punkte-Summe genau 2, Verhältnis-Summe genau 0.
+      // Je Fixture: Punkte-Summe genau 2 (Drei-Punkte-Regel: 3 bei 3:0 in 5er/6er-Disziplin), Verhältnis-Summe genau 0.
       const proFixture = new Map<string, DisciplineResultRecord[]>();
       for (const zeile of zeilen) {
         const schluessel = `${zeile.matchdayResultId}|${zeile.disciplineId}`;
@@ -231,7 +231,8 @@ describe.skipIf(UEBERSPRINGEN)(
           gepruefteFixtures += 1;
           const punkteSumme = (zeile.teamPoints ?? 0) + (gegner.teamPoints ?? 0);
           const verhaeltnisSumme = (zeile.verhaeltnis ?? 0) + (gegner.verhaeltnis ?? 0);
-          if (punkteSumme !== 2 || verhaeltnisSumme !== 0) fixtureFehler += 1;
+          const dreiPunkteSieg = punkteSumme === 3 && Math.max(zeile.teamPoints ?? 0, gegner.teamPoints ?? 0) === 3;
+          if ((punkteSumme !== 2 && !dreiPunkteSieg) || verhaeltnisSumme !== 0) fixtureFehler += 1;
         }
       }
       expect(gepruefteFixtures).toBeGreaterThan(0);

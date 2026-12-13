@@ -4697,6 +4697,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** DREI_PUNKTE (13.12., lib/resolve/drei-punkte.ts): Wechselliste der laufenden Saison. */
+  dreiPunkte?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SCOUT_AUFTRAG_REGEL (13.12., lib/resolve/scout-auftrag-regel.ts): Wechselliste der laufenden Saison. */
   scoutAuftragRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SAISON_ZUWACHS_DECKEL (13.12., lib/resolve/saison-zuwachs-deckel.ts): Wechselliste der laufenden Saison. */

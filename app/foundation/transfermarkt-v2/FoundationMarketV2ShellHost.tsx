@@ -27,6 +27,7 @@ import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { baueDisziplinBedarf } from "@/lib/market/transfermarkt-disziplin-bedarf";
+import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
@@ -205,7 +206,12 @@ export default function FoundationMarketV2ShellHost({
   );
   // Wichtigkeit je Disziplin aus dem echten Spielplan der laufenden bzw. kommenden Saison (beim Draft aus der Saisonvorlage).
   const disziplinBedarf = useMemo(
-    () => baueDisziplinBedarf(getSeasonDisciplineSchedule(gameState, { saveId: activeSaveId }).map((entry) => [entry.discipline1, entry.discipline2])),
+    () =>
+      baueDisziplinBedarf(
+        getSeasonDisciplineSchedule(gameState, { saveId: activeSaveId }).map((entry) =>
+          [entry.discipline1, entry.discipline2].map((slot) => (slot ? { ...slot, siegPunkte: siegPunkteFuer(gameState, entry.matchdayId, slot.playerCount) } : slot)),
+        ),
+      ),
     [gameState, activeSaveId],
   );
 

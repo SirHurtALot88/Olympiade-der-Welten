@@ -7,9 +7,13 @@
  * Kaderstärke ergibt sich ein kleiner Bedarfs-Hinweis. Der Draft-Neubau bekommt später denselben Block.
  */
 
+import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
+
 export type BedarfSlot = {
   disciplineId: string;
   playerCount: number | null;
+  /** Siegpunkte dieses Auftritts (2, in Disziplinen mit 5 oder 6 Slots bei aktiver Drei-Punkte-Regel 3; `siegPunkteFuer`). */
+  siegPunkte?: number;
 };
 
 export type BedarfEintrag = {
@@ -28,7 +32,7 @@ export type BedarfEintrag = {
    * Wann sie drankommt (Chris, 19.11.: „bei Saison sollte stehen an welchem Slot in der Season die Diszi dran kommt“):
    * `spieltag` 1-basiert, `platz` = Disziplin 1 oder 2 des Spieltags, `nr` = laufende Nummer über die ganze Saison.
    */
-  auftritte: Array<{ spieltag: number; platz: number; nr: number; slots: number | null }>;
+  auftritte: Array<{ spieltag: number; platz: number; nr: number; slots: number | null; siegPunkte?: number }>;
 };
 
 export type DisziplinBedarf = Record<string, BedarfEintrag>;
@@ -43,7 +47,7 @@ export function baueDisziplinBedarf(eintraege: ReadonlyArray<ReadonlyArray<Bedar
       const z = (summe[slot.disciplineId] ??= { vorkommen: 0, slotSumme: 0, slotAnzahl: 0, auftritte: [] });
       z.vorkommen += 1;
       const anzahl = typeof slot.playerCount === "number" && Number.isFinite(slot.playerCount) && slot.playerCount > 0 ? slot.playerCount : null;
-      z.auftritte.push({ spieltag: tagIndex + 1, platz: platzIndex + 1, nr, slots: anzahl });
+      z.auftritte.push({ spieltag: tagIndex + 1, platz: platzIndex + 1, nr, slots: anzahl, ...(slot.siegPunkte != null ? { siegPunkte: slot.siegPunkte } : {}) });
       if (anzahl != null) {
         z.slotSumme += anzahl;
         z.slotAnzahl += 1;
@@ -70,7 +74,7 @@ export function spielplanLang(eintrag: BedarfEintrag | undefined, slotsGesamt: n
   return eintrag.auftritte
     .map(
       (a) =>
-        `Spieltag ${a.spieltag}, ${a.platz}. Disziplin, ${a.slots ?? "?"} Slots (Platz ${a.nr}${slotsGesamt > 0 ? ` von ${slotsGesamt}` : ""} im Spielplan)`,
+        `Spieltag ${a.spieltag}, ${a.platz}. Disziplin, ${a.slots ?? "?"} Slots${a.siegPunkte === 3 ? ", Sieg = 3 Punkte" : istGrosseDisziplin(a.slots) ? " (3 Punkte für den Sieg ab der nächsten Saison)" : ""} (Platz ${a.nr}${slotsGesamt > 0 ? ` von ${slotsGesamt}` : ""} im Spielplan)`,
     )
     .join("; ");
 }

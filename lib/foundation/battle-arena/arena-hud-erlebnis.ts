@@ -436,9 +436,9 @@ export function andereSpieleFertigBei(heimTeamId: string, gastTeamId: string): n
   return 0.55 + 0.4 * ((h % 1000) / 1000);
 }
 
-/** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.). */
-export function teamPunkteAusStand(a: number, b: number): [number, number] {
-  return a > b ? [2, 0] : a < b ? [0, 2] : [1, 1];
+/** Team-Punkte aus einem Stand (2/1/0, Chris 30.08.; `sieg` = 3 in Disziplinen mit 5 oder 6 Slots, 13.12.). */
+export function teamPunkteAusStand(a: number, b: number, sieg = 2): [number, number] {
+  return a > b ? [sieg, 0] : a < b ? [0, sieg] : [1, 1];
 }
 
 /**
