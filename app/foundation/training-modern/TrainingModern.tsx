@@ -28,6 +28,7 @@ import {
 } from "@/lib/training/spieltag-training";
 import { waehleTopWirkung } from "@/lib/training/training-wirkung";
 import type { SpieltagsTransparenz, TransparenzAttribut } from "@/lib/training/spieltag-training";
+import { SAISON_ZUWACHS_MAX } from "@/lib/training/saison-zuwachs-deckel";
 import { getTrainingModePresentation } from "@/lib/training/training-mode-presentation";
 import {
   STATIONEN,
@@ -44,6 +45,7 @@ import {
   moralErklaerung,
   moralTipp,
   moralZustandText,
+  nettoSaison,
   potenzialKurz,
   potenzialTipp,
   wunschFolge,
@@ -530,9 +532,10 @@ function WunschMoral({ zeile }: { zeile: TrainingZeile }) {
 /** Zerlegung der Netto-Spalte: Training + Leistung − Abbau bis Saisonende, dazu Wunsch und Überlastung (gezeigt = gebucht). */
 function nettoTipp(z: TrainingZeile): string {
   const t = z.nettoTeile;
-  if (!t) return `Netto bis Saisonende ${vz(z.netto, 1)} Attributpunkte.`;
+  const saison = `Netto Saison ${vz(nettoSaison(z), 1)} = bisher gebucht ${vz(z.nettoBisher, 1)} + bis Saisonende ${vz(z.netto, 1)} (Summe der zwölf Attribute; mehr als ${SAISON_ZUWACHS_MAX} legt kein Spieler in einer Saison zu).`;
+  if (!t) return saison;
   const teile = [
-    `Netto bis Saisonende ${vz(z.netto, 1)} Attributpunkte = Training ${vz(t.training, 1)}`,
+    `${saison} Die Prognose bis Saisonende: Training ${vz(t.training, 1)}`,
     t.leistung !== 0 ? ` · Leistung (Erwartung) ${vz(t.leistung, 1)}` : "",
     ` · Abbau ${vz(-t.abbau, 1)}.`,
     t.wunschFaktor !== 1 ? ` Wunsch ×${zahl(t.wunschFaktor, 2)} auf das Training.` : "",
@@ -621,8 +624,8 @@ function KaderTabelle({
       rechts: true,
       ...kopf("netto", "Netto Saison"),
       render: (z) => (
-        <b className={`bc-t ${ton(z.netto)}`} data-testid="training-kader-netto" data-bc-tip={nettoTipp(z)}>
-          {vz(z.netto, 1)}
+        <b className={`bc-t ${ton(nettoSaison(z))}`} data-testid="training-kader-netto" data-bc-tip={nettoTipp(z)}>
+          {vz(nettoSaison(z), 1)}
         </b>
       ),
     },

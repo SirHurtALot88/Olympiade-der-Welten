@@ -48,6 +48,7 @@ function zeile(teil: Partial<TrainingZeile> & { playerId: string; name: string }
     potenzial: 60,
     potenzialRest: 10,
     netto: 1,
+    nettoBisher: 0,
     transparenz: null,
     wunsch: null,
     wunschDaten: null,
