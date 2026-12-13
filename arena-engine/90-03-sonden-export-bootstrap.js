@@ -773,6 +773,18 @@
       M.zurueck(g);
       return anzeige?{disziplin:bd, seiten, boxscore, anzeige}:{disziplin:bd, seiten, boxscore};
     },
+    // SUPPORT (Climbing-Canyon, 13.12.): wie spieleBahn(), plus Seilschaft-Hilfen je Kletterer als EIGENES Feld `support` im Boxscore --
+    // reine Statistik fuer Spielerakte und Rekordbuch. Bewusst ein eigener Einstieg: spieleBahn() selbst bleibt unberuehrt, weil der
+    // Wertungs-Fingerabdruck dessen ganzes Ergebnis hasht. Nur gesetzt, wenn jemand geholfen oder Hilfe bekommen hat.
+    spieleBahnMitSupport:(bd,saat)=>{
+      const vorher=canyonLetzteMessung;
+      const r=window.__arena.spieleBahn(bd,saat);
+      if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
+      const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
+        {gegeben:l.gegeben, bekommen:l.bekommen, gezogen:l.gezogen||0, geschoben:l.geschoben||0, opferSek:+bahnRealSek((l.opferS||0)/CANYON_P.tempo).toFixed(1)}]));
+      for(const e of r.boxscore)if(vonName.has(e.name))e.support=vonName.get(e.name);
+      return r;
+    },
     // POD-FORMAT (01.11.): N Teams auf einer Bahn, s. spieleBahnPod()/bahnPodSonde() oben.
     // Eigener Einstieg neben spieleBahn() — der Duell-Pfad bleibt unangefasst.
     spieleBahnPod,

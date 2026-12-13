@@ -246,7 +246,7 @@
           wert:z=>{const k=kontaktBoxscore(z.u); return (k.zeitZugefuegt||k.zeitBezahlt)?"+"+k.zeitZugefuegt.toFixed(1)+"/−"+k.zeitBezahlt.toFixed(1):null;}}]:[]),
       // TEAMHILFE (Climbing-Canyon, reine Anzeige): wie oft er jemanden am Seil hochgezogen oder angeschoben hat. Wer hilft, zahlt
       // beim Hochziehen mit Stillstand und Puste -- die Zeit steht im Teamplayer-Kasten des Spielende-Bildschirms.
-      ...(bahnCanyonAktiv?[{id:"hilf", kopf:"Hilf", titel:"Hilfen gegeben: am Seil hochgezogen oder angeschoben (der Helfer zahlt mit Stillstand und Puste)", top:true,
+      ...(bahnCanyonAktiv?[{id:"support", kopf:"Support", titel:"Support: wie oft er jemanden am Seil hochgezogen oder angeschoben hat (der Helfer zahlt mit Stillstand und Puste)", top:true,
         wert:z=>{ const t=canyonTeamStat(z.u); return t&&t.gegeben?t.gegeben:null; }}]:[]),
       {id:"weit", kopf:"Weit", titel:"erreichte Strecke", top:true, wert:z=>Math.round(z.u.pos*100), fmt:v=>v+"%"},
       {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",

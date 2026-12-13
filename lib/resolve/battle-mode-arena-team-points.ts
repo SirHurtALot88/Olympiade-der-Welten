@@ -186,6 +186,7 @@ import { ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppFuerArenaBoxscoreEintrag, resolveArenaPpsReferenz } from "@/lib/resolve/arena-pp-referenz";
 // PP-Referenzen und Impact-Kurve liegen seit 28.11. client-sicher in arena-pp-referenz.ts; alle Exporte bleiben hier erreichbar.
 export * from "@/lib/resolve/arena-pp-referenz";
+import { addiereSupport, leereSupportWerte, type SupportWerte } from "@/lib/resolve/arena-support";
 import { ppTagesankerFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
 
 /**
@@ -610,6 +611,8 @@ export type RunBattleModeArenaMatchdayResult = {
   individualBoxscorePpsByPlayerId: Map<string, number>;
   /** Nur mit Tagesanker: C2-PP VOR dem Anker (gedeckelt wie kalibriert), ausschliesslich fuer E1. */
   individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>;
+  /** SUPPORT (Teamhilfe, 13.12.): Hilfen je Spieler aus dem Boxscore (nur Climbing-Canyon); reine Statistik, keine Wertung. Fehlt, wenn niemand geholfen hat. */
+  supportByPlayerId?: Map<string, SupportWerte>;
   warnings: string[];
 };
 
@@ -858,6 +861,15 @@ export async function runBattleModeArenaMatchday(
     dauerWertFaktorFuer(gameState, disciplineId, fieldSizeGewuerfelt, matchdayId),
   );
 
+  // SUPPORT: nur Statistik, nie in `wert`/PP; fehlt das Feld im Boxscore (jede andere Disziplin), bleibt die Map leer und wird nicht zurueckgegeben.
+  const supportByPlayerId = new Map<string, SupportWerte>();
+  for (const result of alleFixtureErgebnisse) {
+    for (const eintrag of result.boxscore) {
+      if (eintrag.playerId === null || !eintrag.support) continue;
+      supportByPlayerId.set(eintrag.playerId, addiereSupport(supportByPlayerId.get(eintrag.playerId) ?? leereSupportWerte(), eintrag.support));
+    }
+  }
+
   // Ein Team ohne Fixture an diesem Spieltag (z. B. unvollstaendige `leagueTeamIds`) bekommt
   // schlicht keinen Eintrag in `overridesByTeamId` — der Aufrufer (die Resolve-Pipeline) faellt
   // fuer dieses Team automatisch auf den bestehenden PPS-Pfad zurueck, weil die Map dafuer keinen
@@ -866,6 +878,7 @@ export async function runBattleModeArenaMatchday(
     overridesByTeamId,
     individualBoxscorePpsByPlayerId,
     ...(vorAnkerAus.ppVorAnker ? { individualBoxscorePpsVorAnkerByPlayerId: vorAnkerAus.ppVorAnker } : {}),
+    ...(supportByPlayerId.size > 0 ? { supportByPlayerId } : {}),
     warnings,
   };
 }

@@ -77,7 +77,7 @@ if (istKlettern) {
 for (const x of spieler) if (x.nebel && !x.nebel.exakt) x.erwartungSpanne = [Math.max(0, x.erwartung - 0.7), x.erwartung + 0.7];
 
 // ---- Motor-Lesesonden (nachgebaut)
-const kennzahl = istKlettern ? ["Grif", "Saub", "ÖGrif", "Hilf", "Weit", "Zeit", "Stand"] : ["TD", "Lf", "Yd", "Bl", "St", "Güte"];
+const kennzahl = istKlettern ? ["Grif", "Saub", "ÖGrif", "Support", "Weit", "Zeit", "Stand"] : ["TD", "Lf", "Yd", "Bl", "St", "Güte"];
 const zeilenMotor = spieler.map((x) => ({
   n: x.n,
   seite: x.seite,
@@ -89,7 +89,7 @@ const zeilenMotor = spieler.map((x) => ({
     : [String(Math.round(rnd() * 2)), String(Math.round(rnd() * 5)), (rnd() * 3).toFixed(1).replace(".", ","), `${Math.round(rnd() * 12)}/${12 + Math.round(rnd() * 8)}`, "–", (25 + rnd() * 10).toFixed(1).replace(".", ",")],
 }));
 (window as unknown as { __arena: unknown }).__arena = {
-  hudErlebnisTabelle: () => ({ namen: "Spieler", spalten: (istPod ? ["Etappe", "Verl"] : kennzahl).map((k, i) => ({ id: `k${i}`, kopf: k, titel: istKlettern ? ({ Hilf: "Hilfen gegeben: am Seil hochgezogen oder angeschoben (der Helfer zahlt mit Stillstand und Puste)" } as Record<string, string>)[k] ?? k : istPod ? (k === "Etappe" ? "Zeit für den eigenen Abschnitt" : "Verlorene Zeit bei Übergaben") : ["Touchdowns", "Läufe", "Yards", "Blocks gewonnen/alle", "Stände am letzten Versuch", "Erwartete Leistung aus den Duellen"][i]! })), zeilen: zeilenMotor }),
+  hudErlebnisTabelle: () => ({ namen: "Spieler", spalten: (istPod ? ["Etappe", "Verl"] : kennzahl).map((k, i) => ({ id: `k${i}`, kopf: k, titel: istKlettern ? ({ Support: "Support gegeben: am Seil hochgezogen oder angeschoben (der Helfer zahlt mit Stillstand und Puste)" } as Record<string, string>)[k] ?? k : istPod ? (k === "Etappe" ? "Zeit für den eigenen Abschnitt" : "Verlorene Zeit bei Übergaben") : ["Touchdowns", "Läufe", "Yards", "Blocks gewonnen/alle", "Stände am letzten Versuch", "Erwartete Leistung aus den Duellen"][i]! })), zeilen: zeilenMotor }),
   hudDetails: () => ({ disc, mutatoren: [{ name: "Diligent", neg: false }, { name: "Healthy", neg: false }], spieler: [] }),
 };
 

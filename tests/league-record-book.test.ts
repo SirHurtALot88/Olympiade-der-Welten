@@ -32,6 +32,7 @@ type Eingabe = {
   rank: number;
   isTop10?: boolean;
   formModifier?: number;
+  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number };
 };
 
 function spielstand(eingaben: Eingabe[]): GameState {
@@ -102,6 +103,7 @@ function spielstand(eingaben: Eingabe[]): GameState {
         rankInDiscipline: e.rank,
         isTop10: e.isTop10 ?? false,
         isMvpCandidate: false,
+        ...(e.support ? { support: e.support } : {}),
       })),
       lineupDrafts: [],
     },
@@ -239,5 +241,29 @@ describe("Rekordbuch: jeder Eintrag erklaert sich selbst", () => {
     const leer = buildLeagueRecordBook(spielstand([]));
     expect(leer.spieltagsSuperlative).toHaveLength(0);
     expect(leer.serien).toHaveLength(0);
+  });
+});
+
+describe("Support im Rekordbuch (Teamhilfe)", () => {
+  const sup = (gegeben: number, opferSek = 0) => ({ gegeben, bekommen: 0, gezogen: gegeben, geschoben: 0, opferSek });
+  it("ohne Hilfe im Spielstand entsteht kein Support-Eintrag", () => {
+    const buch = buildLeagueRecordBook(spielstand([{ matchday: 1, teamId: "A", playerId: "p1", score: 10, rank: 1 }]));
+    expect([...buch.spieltagsSuperlative, ...buch.serien].some((e) => e.id.includes("support") || e.id.includes("helpful"))).toBe(false);
+  });
+  it("meiste Hilfen in einem Spiel und Hilfsbereitester Spieler der Saison", () => {
+    const buch = buildLeagueRecordBook(
+      spielstand([
+        { matchday: 1, teamId: "A", playerId: "p1", score: 10, rank: 1, support: sup(2, 1) },
+        { matchday: 2, teamId: "A", playerId: "p1", score: 10, rank: 1, support: sup(2, 1) },
+        { matchday: 2, teamId: "B", playerId: "p2", score: 10, rank: 2, support: sup(3, 0.5) },
+      ]),
+    );
+    const einzel = buch.spieltagsSuperlative.find((e) => e.id === "most-support-single-game");
+    expect(einzel?.halter).toBe("Spieler p2");
+    expect(einzel?.displayValue).toBe("3 Hilfen");
+    const saison = buch.serien.find((e) => e.id === "most-helpful-player-season");
+    expect(saison?.halter).toBe("Spieler p1");
+    expect(saison?.displayValue).toBe("4 Hilfen");
+    expect(saison?.kontext).toContain("2 Spielen");
   });
 });

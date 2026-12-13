@@ -59222,7 +59222,7 @@
           wert:z=>{const k=kontaktBoxscore(z.u); return (k.zeitZugefuegt||k.zeitBezahlt)?"+"+k.zeitZugefuegt.toFixed(1)+"/−"+k.zeitBezahlt.toFixed(1):null;}}]:[]),
       // TEAMHILFE (Climbing-Canyon, reine Anzeige): wie oft er jemanden am Seil hochgezogen oder angeschoben hat. Wer hilft, zahlt
       // beim Hochziehen mit Stillstand und Puste -- die Zeit steht im Teamplayer-Kasten des Spielende-Bildschirms.
-      ...(bahnCanyonAktiv?[{id:"hilf", kopf:"Hilf", titel:"Hilfen gegeben: am Seil hochgezogen oder angeschoben (der Helfer zahlt mit Stillstand und Puste)", top:true,
+      ...(bahnCanyonAktiv?[{id:"support", kopf:"Support", titel:"Support: wie oft er jemanden am Seil hochgezogen oder angeschoben hat (der Helfer zahlt mit Stillstand und Puste)", top:true,
         wert:z=>{ const t=canyonTeamStat(z.u); return t&&t.gegeben?t.gegeben:null; }}]:[]),
       {id:"weit", kopf:"Weit", titel:"erreichte Strecke", top:true, wert:z=>Math.round(z.u.pos*100), fmt:v=>v+"%"},
       {id:"res",  kopf:"Pus", titel:"Puste — der disziplineigene Kraftvorrat aus STEHEN und ROBUST, NICHT die Saison-Fatigue. Wer einbricht, wird langsamer und kann sich wieder fangen.", wert:z=>z.u.leer?"leer":Math.round(z.u.reserve/Math.max(1,z.u.reserveMax)*100)+"%",
@@ -82372,6 +82372,18 @@
       const anzeige=st.zeiten?{art:"zeit",werte:[st.zeiten[0],st.zeiten[1]]}:null;
       M.zurueck(g);
       return anzeige?{disziplin:bd, seiten, boxscore, anzeige}:{disziplin:bd, seiten, boxscore};
+    },
+    // SUPPORT (Climbing-Canyon, 13.12.): wie spieleBahn(), plus Seilschaft-Hilfen je Kletterer als EIGENES Feld `support` im Boxscore --
+    // reine Statistik fuer Spielerakte und Rekordbuch. Bewusst ein eigener Einstieg: spieleBahn() selbst bleibt unberuehrt, weil der
+    // Wertungs-Fingerabdruck dessen ganzes Ergebnis hasht. Nur gesetzt, wenn jemand geholfen oder Hilfe bekommen hat.
+    spieleBahnMitSupport:(bd,saat)=>{
+      const vorher=canyonLetzteMessung;
+      const r=window.__arena.spieleBahn(bd,saat);
+      if(!r||!canyonLetzteMessung||canyonLetzteMessung===vorher)return r;
+      const vonName=new Map(canyonLetzteMessung.laeufer.filter(l=>l.gegeben||l.bekommen).map(l=>[l.n,
+        {gegeben:l.gegeben, bekommen:l.bekommen, gezogen:l.gezogen||0, geschoben:l.geschoben||0, opferSek:+bahnRealSek((l.opferS||0)/CANYON_P.tempo).toFixed(1)}]));
+      for(const e of r.boxscore)if(vonName.has(e.name))e.support=vonName.get(e.name);
+      return r;
     },
     // POD-FORMAT (01.11.): N Teams auf einer Bahn, s. spieleBahnPod()/bahnPodSonde() oben.
     // Eigener Einstieg neben spieleBahn() — der Duell-Pfad bleibt unangefasst.

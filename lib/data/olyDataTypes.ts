@@ -3410,6 +3410,12 @@ export type PlayerDisciplinePerformanceRecord = {
    * `mutatorScoreBonus / 6` zurueck (s. spielplan-mutator-summary.ts).
    */
   mutatorHits?: number | null;
+  /**
+   * SUPPORT (Teamhilfe, 13.12., lib/resolve/arena-support.ts): Hilfen dieses Auftritts (Climbing: am Seil hochgezogen/angeschoben,
+   * selbst Hilfe bekommen, geopferte Zeit). Reine Statistik fuer Spielerakte und Rekordbuch, nie Teil von Wertung oder PP. Fehlt
+   * bei allen Zeilen ohne Hilfe und bei aelteren Zeilen.
+   */
+  support?: { gegeben: number; bekommen: number; gezogen: number; geschoben: number; opferSek: number };
   scoreContribution: number;
   rankInTeam: number;
   rankInDiscipline: number;
@@ -3786,6 +3792,8 @@ export type SeasonSnapshotPlayerDisciplineBreakdownRecord = {
    *   - `spielerDesSpieltags`: Spieltage mit `isMvpCandidate === true` -- deckt sich heute mit
    *     `siege` (derselbe Rang-1-Wurf bestimmt beide), bleibt aber ein eigener Schluessel, falls ein
    *     Chassis `isMvpCandidate` einmal unabhaengig vom Rang vergibt.
+   *   - `hilfen`, `hilfenBekommen`, `hochgezogen`, `angeschoben`, `opferSek` (SUPPORT, 13.12.): Hilfen im Spiel (Climbing: am Seil
+   *     hochgezogen/angeschoben), selbst Hilfe bekommen und geopferte Zeit in Sekunden; nur gesetzt, wenn es dazu Daten gibt.
    *   - `verletzungen`: Verletzungen dieser Saison, deren Spieltags-Einsatzliste (`lineupDrafts`,
    *     ueber `resolveInjuryMatchdayDisciplines`) diese Disziplin traegt. Steht ein Spieler am
    *     Verletzungs-Spieltag in BEIDEN Disziplinen, zaehlt die Verletzung bei beiden -- der Wurf
