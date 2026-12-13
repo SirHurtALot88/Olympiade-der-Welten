@@ -1,0 +1,272 @@
+/* SPIELENDE DER ARENA (13.12., Mockup public/mockups/arena-spielende-modern-07-12.html, Erklaerung docs/design/arena-spielende-modern-07-12.md).
+   Glas-Tafeln ueber der stehenden Arena (ArenaSpielende.tsx), eigener Baum neben dem HUD (`.oly-hud-erlebnis`), deshalb alles unter
+   `.oly-spielende`. Masse in `--r` (= die rem des Mockups, 16 px bei 1920 x 1080). Die Regeln unter "Mockup" sind die des Mockups,
+   mechanisch von rem auf calc(N*var(--r)) umgestellt und auf `.oly-spielende` begrenzt. Reine Anzeige. */
+.oly-spielende{position:absolute;inset:0;z-index:35;pointer-events:none;
+  --r:clamp(12.5px,min(0.8333vw,1.4815vh),34px);
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --drei:#B58BE8; --vier:#EC7AA6; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --pow:#ff8b86; --spe:#a8e7aa; --men:#a9ccff; --soc:#ffd987;
+  --haus:var(--schrift-haus,"RaniraSeason"),Georgia,"Times New Roman",serif;
+  --zahl:var(--schrift-zahl,"Barlow Condensed"),"Roboto Condensed","Arial Narrow",Arial,sans-serif;
+  --glas:rgba(8,11,17,.88); --glas2:rgba(14,19,29,.93);
+  font-family:var(--zahl);color:var(--tinte);font-size:var(--r);line-height:1.25;-webkit-font-smoothing:antialiased}
+.oly-spielende *{box-sizing:border-box}
+.oly-spielende button,.oly-spielende a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+.oly-spielende img{display:block}
+.oly-spielende .t{font-variant-numeric:tabular-nums}
+.oly-spielende .plus{color:var(--gut)} .oly-spielende .minus{color:var(--warn)} .oly-spielende .null{color:var(--stumm)}
+.oly-spielende kbd{font:700 calc(.72*var(--r))/1 var(--zahl);padding:calc(.16*var(--r)) calc(.34*var(--r));border:1px solid var(--linie-2);border-radius:calc(.2*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.oly-spielende .heim{--tf:var(--heim)} .oly-spielende .gast{--tf:var(--gast)} .oly-spielende .drei{--tf:var(--drei)} .oly-spielende .vier{--tf:var(--vier)}
+.oly-spielende .glas{background:var(--glas);border:1px solid var(--linie);border-radius:calc(.625*var(--r));backdrop-filter:blur(7px)}
+.oly-spielende .abdunkeln{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(5,7,10,.5) 20%,rgba(5,7,10,.86) 100%);pointer-events:none}
+/* ---- Mockup (mechanisch umgestellt) ---- */
+.oly-spielende .erg{display:grid;grid-template-columns:minmax(0,66fr) minmax(0,26fr) minmax(0,25fr);grid-template-rows:auto minmax(0,1fr);gap:calc(.7*var(--r));padding:calc(.7*var(--r)) calc(.8*var(--r)) calc(.8*var(--r));min-height:0}
+.oly-spielende .band{grid-column:1 / -1;overflow:hidden}
+.oly-spielende .sbz{display:grid;grid-template-columns:minmax(0,1fr) auto calc(24*var(--r)) auto minmax(0,1fr);align-items:stretch;height:calc(6.4*var(--r))}
+.oly-spielende .tm{position:relative;display:flex;align-items:center;gap:calc(.9*var(--r));padding:0 calc(1.1*var(--r));min-width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--tf) 32%,transparent),transparent);border-left:calc(.35*var(--r)) solid var(--tf)}
+.oly-spielende .tm.re{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,color-mix(in srgb,var(--tf) 32%,transparent),transparent);border-left:0;border-right:calc(.35*var(--r)) solid var(--tf)}
+.oly-spielende .tm>img{width:calc(4.3*var(--r));height:calc(4.3*var(--r));border-radius:calc(.5*var(--r));border:1px solid var(--linie-2);object-fit:cover;flex:none}
+.oly-spielende .tm>div{min-width:0}
+.oly-spielende .tm h2{margin:0;font:400 calc(2.15*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende .tm p{margin:calc(.3*var(--r)) 0 0;display:flex;gap:calc(.4*var(--r));align-items:center;font-size:calc(.9*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende .tm.re p{justify-content:flex-end}
+.oly-spielende .marke{display:inline-flex;align-items:center;gap:calc(.3*var(--r));font-size:calc(.7*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:calc(.14*var(--r)) calc(.5*var(--r));border-radius:calc(.2*var(--r));white-space:nowrap;line-height:1.2}
+.oly-spielende .marke.du{background:var(--gold);color:#17120a}
+.oly-spielende .marke.sieg{background:var(--gut);color:#06140c}
+.oly-spielende .marke.ki{border:1px solid var(--linie);color:var(--stumm)}
+.oly-spielende .marke.liga{border:1px solid var(--linie-2);color:var(--creme)}
+.oly-spielende .pt{display:grid;place-items:center;padding:0 calc(1.5*var(--r));font-size:calc(5*var(--r));font-weight:700;line-height:1;color:var(--stumm);font-variant-numeric:tabular-nums}
+.oly-spielende .pt.vorn{color:var(--tf)}
+.oly-spielende .mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.28*var(--r));border-left:1px solid var(--linie);border-right:1px solid var(--linie);background:rgba(0,0,0,.38);white-space:nowrap}
+.oly-spielende .mi .dn{display:flex;align-items:center;gap:calc(.4*var(--r));font-size:calc(.8*var(--r));letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-spielende .mi .dn img{width:calc(1.3*var(--r));height:calc(1.3*var(--r))}
+.oly-spielende .mi b{font:400 calc(1.5*var(--r))/1 var(--haus);color:#fff}
+.oly-spielende .mi small{font-size:calc(.86*var(--r));color:var(--leise)}
+.oly-spielende .mi .mut{display:flex;gap:calc(.3*var(--r));align-items:center;font-size:calc(.78*var(--r));color:var(--stumm)}
+.oly-spielende .mi .mut em{font-style:normal;padding:calc(.04*var(--r)) calc(.45*var(--r));border:1px solid var(--linie-2);border-radius:calc(1*var(--r));color:var(--creme);font-weight:600}
+.oly-spielende .mk{display:inline-flex;align-items:center;gap:calc(.4*var(--r));height:calc(1.5*var(--r));padding:0 calc(.7*var(--r)) 0 calc(.55*var(--r));font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:calc(.78*var(--r));color:#10131a;background:var(--creme);clip-path:polygon(calc(.35*var(--r)) 0,100% 0,calc(100% - calc(.35*var(--r))) 100%,0 100%);white-space:nowrap}
+.oly-spielende .rng{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) calc(21*var(--r));height:calc(6.4*var(--r))}
+.oly-spielende .rf{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:calc(.8*var(--r));padding:0 calc(1*var(--r)) 0 calc(.8*var(--r));border-left:calc(.35*var(--r)) solid var(--tf);background:linear-gradient(90deg,color-mix(in srgb,var(--tf) 26%,transparent),transparent 75%);min-width:0}
+.oly-spielende .rf+.rf{box-shadow:-1px 0 0 var(--linie)}
+.oly-spielende .rf .pl{font-size:calc(3.6*var(--r));font-weight:700;line-height:1;color:var(--tf);font-variant-numeric:tabular-nums}
+.oly-spielende .rf img{width:calc(3.3*var(--r));height:calc(3.3*var(--r));border-radius:calc(.45*var(--r));border:1px solid var(--linie-2);object-fit:cover}
+.oly-spielende .rf h2{margin:0;font:400 calc(1.42*var(--r))/1.05 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende .rf p{margin:calc(.25*var(--r)) 0 0;display:flex;gap:calc(.35*var(--r));align-items:center;font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende .rf .z{text-align:right;line-height:1}
+.oly-spielende .rf .z b{display:block;font-size:calc(1.75*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-spielende .rf .z small{font-size:calc(.9*var(--r));color:var(--leise);font-weight:600}
+.oly-spielende .rf.ich2,.oly-spielende .tm.ich2{box-shadow:inset 0 0 0 2px var(--gold)}
+.oly-spielende .unten{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:calc(1.4*var(--r));height:calc(4.2*var(--r));padding:0 calc(1.1*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.42)}
+.oly-spielende .urt{display:flex;align-items:center;gap:calc(.9*var(--r));white-space:nowrap}
+.oly-spielende .urt h3{margin:0;font:400 calc(2.2*var(--r))/1 var(--haus);color:var(--gut)}
+.oly-spielende .urt.nd h3{color:var(--warn)}
+.oly-spielende .urt.un h3{color:var(--creme)}
+.oly-spielende .urt .pk2{display:flex;flex-direction:column;line-height:1.05}
+.oly-spielende .urt .pk2 b{font-size:calc(1.5*var(--r));font-weight:700;color:var(--creme)}
+.oly-spielende .urt .pk2 small{font-size:calc(.8*var(--r));color:var(--leise);letter-spacing:.06em}
+.oly-spielende .ser{display:flex;align-items:center;gap:calc(.3*var(--r));min-width:0;justify-content:center}
+.oly-spielende .ser>small{font-size:calc(.7*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm);margin-right:calc(.4*var(--r));white-space:nowrap}
+.oly-spielende .ser div{flex:1;max-width:calc(6.2*var(--r));min-width:0;height:calc(2.9*var(--r));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.1*var(--r));border-radius:calc(.3*var(--r));border:1px solid color-mix(in srgb,var(--tf) 55%,transparent);border-bottom:calc(.2*var(--r)) solid var(--tf);white-space:nowrap;line-height:1}
+.oly-spielende .ser div small{font-size:calc(.66*var(--r));letter-spacing:.08em;color:var(--leise);font-weight:600}
+.oly-spielende .ser div b{font-size:calc(1.05*var(--r));font-weight:700;color:var(--stumm)}
+.oly-spielende .ser div.voll{background:color-mix(in srgb,var(--tf) 26%,transparent)}
+.oly-spielende .ser div.voll b{color:#fff}
+.oly-spielende .ser div.sz{box-shadow:0 0 0 2px var(--gold)}
+.oly-spielende .sds{display:flex;align-items:center;gap:calc(.7*var(--r));white-space:nowrap}
+.oly-spielende .sds img{width:calc(3.1*var(--r));height:calc(3.1*var(--r));border-radius:calc(.4*var(--r));border:2px solid var(--gold);object-fit:cover}
+.oly-spielende .sds small{display:block;font-size:calc(.68*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-spielende .sds b{display:block;font:400 calc(1.3*var(--r))/1.1 var(--haus);color:#fff}
+.oly-spielende .sds span{font-size:calc(.9*var(--r));color:var(--leise)}
+.oly-spielende .sds span i{font-style:normal;font-weight:700}
+.oly-spielende .pan{display:flex;flex-direction:column;background:var(--glas2);border:1px solid var(--linie);border-radius:calc(.625*var(--r));overflow:hidden;min-width:0;min-height:0;backdrop-filter:blur(7px)}
+.oly-spielende .pk{display:flex;align-items:center;gap:calc(.6*var(--r));padding:0 calc(.8*var(--r));border-bottom:1px solid var(--linie);height:calc(2.7*var(--r));flex:none}
+.oly-spielende .pk h2{margin:0;font:400 calc(1.25*var(--r))/1 var(--haus);color:var(--creme);white-space:nowrap}
+.oly-spielende .pk .sp{flex:1}
+.oly-spielende .pk small{font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende .umsch{display:flex;border:1px solid var(--linie-2);border-radius:calc(.4*var(--r));overflow:hidden}
+.oly-spielende .umsch a{padding:calc(.22*var(--r)) calc(.65*var(--r));font-size:calc(.88*var(--r));font-weight:600;color:var(--leise);white-space:nowrap;border-left:1px solid var(--linie)}
+.oly-spielende .umsch a:first-child{border-left:0}
+.oly-spielende .umsch a.an{background:var(--gold);color:#17120a}
+.oly-spielende .umsch a:not(.an):hover{color:var(--tinte)}
+.oly-spielende .umsch a i{font-style:normal;opacity:.7;margin-left:calc(.2*var(--r))}
+.oly-spielende .tk,.oly-spielende .tz{display:grid;grid-template-columns:var(--sp);gap:0 calc(.4*var(--r));align-items:center;padding:0 calc(.7*var(--r))}
+.oly-spielende .tk{height:calc(1.9*var(--r));flex:none;border-bottom:1px solid var(--linie);background:rgba(0,0,0,.3)}
+.oly-spielende .tk span{font-size:calc(.76*var(--r));letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--leise);text-align:right;white-space:nowrap;cursor:pointer}
+.oly-spielende .tk span.li{text-align:left}
+.oly-spielende .tk span:hover{color:var(--tinte)}
+.oly-spielende .tk span.so{color:var(--gold)}
+.oly-spielende .bloecke{flex:1;min-height:0;display:grid;gap:0;grid-template-columns:minmax(0,1fr)}
+.oly-spielende .bloecke.vier{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.oly-spielende .bloecke.vier .blk:nth-child(odd){border-right:1px solid var(--linie)}
+.oly-spielende .blk{display:flex;flex-direction:column;min-height:0;min-width:0}
+.oly-spielende .bk{display:flex;align-items:center;gap:calc(.6*var(--r));height:calc(2.25*var(--r));flex:none;padding:0 calc(.7*var(--r));border-left:calc(.3*var(--r)) solid var(--tf);background:linear-gradient(90deg,color-mix(in srgb,var(--tf) 24%,transparent),transparent 70%);border-top:1px solid var(--linie);border-bottom:1px solid var(--linie);white-space:nowrap}
+.oly-spielende .blk:first-child .bk,.oly-spielende .bloecke.vier .blk:nth-child(2) .bk{border-top:0}
+.oly-spielende .bk img{width:calc(1.6*var(--r));height:calc(1.6*var(--r));border-radius:calc(.25*var(--r));object-fit:cover}
+.oly-spielende .bk b{font:400 calc(1.14*var(--r))/1 var(--haus);color:#fff}
+.oly-spielende .bk .rg{font-size:calc(1.2*var(--r));font-weight:700;color:var(--tf)}
+.oly-spielende .bk .sp{flex:1}
+.oly-spielende .bk small{font-size:calc(.88*var(--r));color:var(--leise)}
+.oly-spielende .bk small b{font:700 calc(1*var(--r))/1 var(--zahl);color:var(--creme)}
+.oly-spielende .bk small i{font-style:normal;font-weight:700}
+.oly-spielende .zl{flex:1;min-height:0;display:flex;flex-direction:column}
+.oly-spielende .tz{flex:1;min-height:0;max-height:calc(3.6*var(--r));border-bottom:1px solid rgba(244,230,196,.06);font-size:calc(1.08*var(--r));font-variant-numeric:tabular-nums}
+.oly-spielende .tz:last-child{border-bottom:0}
+.oly-spielende .tz:hover{background:rgba(255,255,255,.04)}
+.oly-spielende .tz>span{text-align:right;white-space:nowrap;color:var(--tinte)}
+.oly-spielende .tz .nr{font-size:calc(.92*var(--r));color:var(--stumm);font-weight:700;text-align:center}
+.oly-spielende .tz .sp1{display:flex;align-items:center;gap:calc(.6*var(--r));text-align:left;min-width:0}
+.oly-spielende .tz .sp1 img.po{width:calc(2.6*var(--r));height:calc(2.6*var(--r));border-radius:calc(.35*var(--r));object-fit:cover;object-position:center 15%;flex:none;border-bottom:calc(.16*var(--r)) solid var(--tf);background:var(--flaeche-3)}
+.oly-spielende .tz .sp1 div{min-width:0;line-height:1.05}
+.oly-spielende .tz .sp1 b{display:block;font:400 calc(1.14*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende .tz .sp1 b svg{color:var(--gold);font-size:calc(.95*var(--r));margin-left:calc(.25*var(--r));fill:var(--gold)}
+.oly-spielende .tz .sp1 small{display:flex;align-items:center;gap:calc(.25*var(--r));font-size:calc(.82*var(--r));font-weight:600;color:var(--kf);white-space:nowrap}
+.oly-spielende .tz .sp1 small img{width:calc(.95*var(--r));height:calc(.95*var(--r))}
+.oly-spielende .tz .sp1 small i{font-style:normal;color:var(--stumm);font-weight:500}
+.oly-spielende .tz .leer{color:var(--stumm)}
+.oly-spielende .tz .best{color:var(--gold);font-weight:700}
+.oly-spielende .tz .imp{font-size:calc(1.3*var(--r));font-weight:700;color:var(--creme)}
+.oly-spielende .tz .imp.best{color:var(--gold)}
+.oly-spielende .tz .erw{color:var(--leise)}
+.oly-spielende .tz .eig{color:var(--leise)}
+.oly-spielende .tz .dif{display:grid;grid-template-columns:calc(3.1*var(--r)) minmax(0,1fr);align-items:center;gap:calc(.45*var(--r));font-weight:700}
+.oly-spielende .tz .dif.kurz{display:block}
+.oly-spielende .dfb{position:relative;height:calc(.6*var(--r));background:rgba(255,255,255,.08);transform:skewX(-14deg);border-radius:1px}
+.oly-spielende .dfb::before{content:"";position:absolute;left:50%;top:calc(-.2*var(--r));bottom:calc(-.2*var(--r));width:calc(.12*var(--r));background:#fff;opacity:.8}
+.oly-spielende .dfb i{position:absolute;top:0;bottom:0;background:var(--gut)}
+.oly-spielende .dfb i.m{background:var(--warn)}
+.oly-spielende .tz.stern{background:linear-gradient(90deg,rgba(240,195,90,.16),transparent 60%)}
+.oly-spielende .tz .pz{display:inline-block;width:calc(.5*var(--r));height:calc(.5*var(--r));border-radius:50%;background:var(--warn);margin-left:calc(.3*var(--r));vertical-align:calc(.08*var(--r))}
+.oly-spielende .bloecke.dicht .tz{font-size:calc(.98*var(--r));max-height:calc(2*var(--r))}
+.oly-spielende .bloecke.dicht .tz .sp1 img.po{display:none}
+.oly-spielende .bloecke.dicht .tz .sp1 div{display:flex;align-items:baseline;gap:calc(.5*var(--r))}
+.oly-spielende .bloecke.dicht .tz .sp1 b{font-size:calc(1*var(--r))}
+.oly-spielende .bloecke.dicht .tz .imp{font-size:calc(1.08*var(--r))}
+.oly-spielende .bloecke.dicht .tz .sp1 u{text-decoration:none;font:700 calc(.74*var(--r))/1 var(--zahl);color:var(--tf);letter-spacing:.06em}
+.oly-spielende .tz .sp1 u{display:none}
+.oly-spielende .bloecke.dicht .tz .sp1 u{display:inline}
+.oly-spielende .bloecke.vier .tz .sp1 img.po{width:calc(2.2*var(--r));height:calc(2.2*var(--r))}
+.oly-spielende .bloecke.vier .tz .sp1 b{font-size:calc(1.04*var(--r))}
+.oly-spielende .bloecke.vier .tz .sp1{gap:calc(.45*var(--r))}
+.oly-spielende .leg{flex:none;padding:calc(.4*var(--r)) calc(.8*var(--r)) calc(.45*var(--r));border-top:1px solid var(--linie);font-size:calc(.84*var(--r));line-height:1.3;color:var(--leise);background:rgba(0,0,0,.25)}
+.oly-spielende .leg b{color:var(--creme);font-weight:700}
+.oly-spielende .szene{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.2*var(--r)) calc(.8*var(--r));margin:calc(.7*var(--r)) calc(.7*var(--r)) calc(.5*var(--r));padding:calc(.6*var(--r)) calc(.8*var(--r)) calc(.65*var(--r));border:1px solid var(--gold);border-radius:calc(.5*var(--r));background:linear-gradient(135deg,rgba(240,195,90,.2),rgba(240,195,90,.04))}
+.oly-spielende .szene small{grid-column:1 / -1;font-size:calc(.7*var(--r));letter-spacing:.15em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-spielende .szene .z{font-size:calc(1.9*var(--r));font-weight:700;line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
+.oly-spielende .szene b{font:400 calc(1.22*var(--r))/1.15 var(--haus);color:#fff}
+.oly-spielende .szene p{grid-column:1 / -1;margin:calc(.15*var(--r)) 0 0;font-size:calc(.92*var(--r));line-height:1.25;color:var(--leise)}
+.oly-spielende .zlist{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 calc(.7*var(--r)) calc(.5*var(--r));overflow:hidden}
+.oly-spielende .ze{flex:1;min-height:0;max-height:calc(3.9*var(--r));display:grid;grid-template-columns:calc(2.7*var(--r)) calc(2.7*var(--r)) minmax(0,1fr) auto;gap:calc(.6*var(--r));align-items:center;border-bottom:1px solid rgba(244,230,196,.07)}
+.oly-spielende .ze:last-child{border-bottom:0}
+.oly-spielende .ze .zt{font-size:calc(1.05*var(--r));font-weight:700;color:var(--leise);font-variant-numeric:tabular-nums;text-align:right}
+.oly-spielende .ze .tc{display:grid;place-items:center;height:calc(1.45*var(--r));border-radius:calc(.2*var(--r));font-size:calc(.76*var(--r));font-weight:700;letter-spacing:.04em;color:#10131a;background:var(--tf);transform:skewX(-10deg)}
+.oly-spielende .ze .tc.neutral{background:var(--flaeche-3);color:var(--leise)}
+.oly-spielende .ze .tx{min-width:0;line-height:1.15}
+.oly-spielende .ze .tx small{display:block;font-size:calc(.68*var(--r));letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--tf)}
+.oly-spielende .ze .tx span{font-size:calc(1.02*var(--r));color:var(--tinte)}
+.oly-spielende .ze .sd{font-size:calc(1.25*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oly-spielende .ze.sz{background:linear-gradient(90deg,rgba(240,195,90,.16),transparent)}
+.oly-spielende .ze.sz .zt{color:var(--gold)}
+.oly-spielende .zlist.alles .ze{max-height:calc(2.1*var(--r))}
+.oly-spielende .zlist.alles .ze .tx small{display:none}
+.oly-spielende .zlist.alles .ze .tx span{font-size:calc(.95*var(--r));white-space:nowrap}
+.oly-spielende .zlist.alles .ze:not(.hoch) .tx span{color:var(--leise)}
+.oly-spielende .zlist.alles .ze:not(.hoch) .tc{opacity:.55}
+.oly-spielende .zlist.alles .ze .sd{font-size:calc(1.05*var(--r))}
+.oly-spielende .zlist.alles .ze .zt{font-size:calc(.95*var(--r))}
+.oly-spielende .zlist.alles .ze.hoch .tx span{font-weight:600;color:#fff}
+.oly-spielende .bil{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--linie)}
+.oly-spielende .bil div{padding:calc(.6*var(--r)) calc(.8*var(--r)) calc(.65*var(--r));line-height:1.05}
+.oly-spielende .bil div+div{border-left:1px solid var(--linie)}
+.oly-spielende .bil small{display:block;font-size:calc(.68*var(--r));letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.oly-spielende .bil b{display:block;margin-top:calc(.25*var(--r));font-size:calc(2*var(--r));font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oly-spielende .bil b i{font-style:normal;font-size:calc(1*var(--r));color:var(--leise);font-weight:600}
+.oly-spielende .bil em{display:block;font-style:normal;margin-top:calc(.15*var(--r));font-size:calc(.86*var(--r));color:var(--leise);white-space:nowrap}
+.oly-spielende .lt{flex:1;min-height:0;display:flex;flex-direction:column;--sp:calc(1.9*var(--r)) calc(2.2*var(--r)) minmax(0,1fr) calc(2.6*var(--r)) calc(3.1*var(--r))}
+.oly-spielende .lt .tk{padding:0 calc(.7*var(--r))}
+.oly-spielende .lt .tz{font-size:calc(1*var(--r));max-height:calc(2.3*var(--r));padding:0 calc(.7*var(--r))}
+.oly-spielende .lt .tz .rg{font-weight:700;color:var(--creme);text-align:center}
+.oly-spielende .lt .tz .bw{font-size:calc(.84*var(--r));font-weight:700;text-align:center}
+.oly-spielende .lt .tz .tn{display:flex;align-items:center;gap:calc(.45*var(--r));text-align:left;min-width:0}
+.oly-spielende .lt .tz .tn img{width:calc(1.45*var(--r));height:calc(1.45*var(--r));border-radius:calc(.2*var(--r));object-fit:cover;flex:none}
+.oly-spielende .lt .tz .tn b{font-weight:600;color:var(--tinte);white-space:nowrap}
+.oly-spielende .lt .tz .pk3{font-size:calc(1.15*var(--r));font-weight:700;color:var(--creme)}
+.oly-spielende .lt .tz.ich2{background:linear-gradient(90deg,rgba(240,195,90,.22),rgba(240,195,90,.05));box-shadow:inset calc(.25*var(--r)) 0 0 var(--gold)}
+.oly-spielende .lt .tz.ich2 .tn b{color:#fff;font-weight:700}
+.oly-spielende .lt .tz.geg .tn b{color:var(--creme)}
+.oly-spielende .nae{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(.1*var(--r)) calc(.8*var(--r));align-items:center;padding:calc(.65*var(--r)) calc(.8*var(--r)) calc(.7*var(--r));border-top:1px solid var(--linie-2);background:linear-gradient(90deg,rgba(240,195,90,.14),transparent)}
+.oly-spielende .nae img{grid-row:1 / span 3;width:calc(3.4*var(--r));height:calc(3.4*var(--r));border-radius:calc(.4*var(--r))}
+.oly-spielende .nae small{font-size:calc(.68*var(--r));letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.oly-spielende .nae b{font:400 calc(1.3*var(--r))/1.1 var(--haus);color:#fff;white-space:nowrap}
+.oly-spielende .nae span{font-size:calc(.92*var(--r));color:var(--leise);white-space:nowrap}
+/* ---- Zusaetze der App ---- */
+/* Die Ergebnisansicht fuellt die Flaeche; nur die Tafeln fangen Klicks. */
+.oly-spielende .erg{position:absolute;inset:0;pointer-events:none}
+.oly-spielende .erg>*{pointer-events:auto}
+.oly-spielende .erg>.band{grid-column:1 / -1}
+.oly-spielende .pan .slot{flex:1;min-height:0;overflow:auto;position:relative}
+.oly-spielende .oly-hud-erlebnis.ohe-slot{position:relative;inset:auto;min-height:100%;pointer-events:auto;font-size:var(--r)}
+.oly-spielende .oly-hud-erlebnis.ohe-slot .bb{padding:calc(.4*var(--r)) calc(.6*var(--r))}
+.oly-spielende .tz .sp1 small,.oly-spielende .tz .sp1 b{overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .tz{cursor:default}
+.oly-spielende .zlist{overflow:auto}
+.oly-spielende .zlist .ze{flex:none;height:calc(3.2*var(--r));max-height:none}
+.oly-spielende .zlist.alles .ze{height:calc(2.1*var(--r))}
+.oly-spielende .leerhinweis{padding:calc(1*var(--r));font-size:calc(.95*var(--r));color:var(--leise)}
+.oly-spielende .szene p:empty{display:none}
+.oly-spielende .lt .zl{overflow:auto}
+.oly-spielende .lt .tz{flex:none;height:calc(2*var(--r))}
+.oly-spielende .zl.fest .tz{flex:none;height:calc(3.2*var(--r));max-height:none}
+.oly-spielende .bloecke.dicht .zl.fest .tz{height:calc(2*var(--r))}
+.oly-spielende .tk span,.oly-spielende .pk .umsch a,.oly-spielende [data-so]{cursor:pointer}
+/* Arena ansehen: die Tafeln sind weg, nur das Eck-Knoepfchen bleibt (der Stand oben und die Impact-Leiste unten sind das HUD). */
+.oly-spielende.frei{pointer-events:none}
+.oly-spielende .platzh{position:absolute;left:50%;top:calc(7.2*var(--r));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--r));white-space:nowrap;pointer-events:auto}
+.oly-spielende .platzh a{display:flex;align-items:center;gap:calc(.5*var(--r));height:calc(2.7*var(--r));padding:0 calc(1*var(--r));font-size:calc(1.02*var(--r));font-weight:600;color:var(--creme)}
+.oly-spielende .platzh a:hover{border-color:var(--gold)}
+/* ---- Hauptknopf "Weiter" in der Kopfleiste der Buehne (liegt ausserhalb von .oly-spielende) ---- */
+.oly-spielende-weiter{display:flex;align-items:center;gap:8px;flex:none}
+.oly-spielende-weiter .sw-marken{display:flex;align-items:center;gap:4px}
+.oly-spielende-weiter .sw-marke{display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;border:1px solid rgba(244,230,196,.13);font-size:13px;color:#9aa7ba;white-space:nowrap}
+.oly-spielende-weiter .sw-marke::before{content:"";width:7px;height:7px;border-radius:50%;background:#f3b54a}
+.oly-spielende-weiter .sw-marke.bereit{color:#eef2f8}
+.oly-spielende-weiter .sw-marke.bereit::before{display:none}
+.oly-spielende-weiter .sw-marke.bereit i{font-style:normal;color:#62d394;font-weight:700}
+.oly-spielende-weiter .sw-satz{font-size:13px;color:#9aa7ba;white-space:nowrap}
+.oly-spielende-weiter .sw-haupt{display:flex;align-items:center;gap:10px;height:44px;padding:0 20px 0 24px;background:#f0c35a;color:#17120a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);white-space:nowrap;border:0;cursor:pointer;font-family:var(--schrift-zahl,"Barlow Condensed"),"Arial Narrow",Arial,sans-serif}
+.oly-spielende-weiter .sw-haupt:hover:not(:disabled){filter:brightness(1.08)}
+.oly-spielende-weiter .sw-haupt:disabled{opacity:.55;cursor:not-allowed}
+.oly-spielende-weiter .sw-haupt.bereit{background:#62d394}
+.oly-spielende-weiter .sw-haupt span{display:flex;flex-direction:column;line-height:1;text-align:left}
+.oly-spielende-weiter .sw-haupt b{font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.oly-spielende-weiter .sw-haupt small{font-size:12px;font-weight:600;margin-top:3px;opacity:.8}
+.oly-spielende-weiter .sw-haupt kbd{font:700 12px/1 var(--schrift-zahl,"Barlow Condensed"),Arial,sans-serif;padding:3px 6px;border:1px solid #17120a;border-radius:3px;color:#17120a}
+/* Alter Motor-Endstand: im HUD-Modus ab Spielende unsichtbar, solange die neue Ansicht im HUD steht (spaeter loeschen). */
+.oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] #p2 .endstand,
+.oly-battle-arena[data-hud-erlebnis="1"][data-hud-spielende="1"] .mdffa-endstand{display:none!important}
+/* Tafeln offen: das HUD darunter (Stand, Karten, Impact-Leiste, Blaetter) tritt zurueck. */
+.oly-hud-erlebnis.sp-verdeckt .hud{display:none!important}
+.oly-spielende .rechts{display:flex;align-items:center;gap:calc(1.1*var(--r))}
+.oly-spielende .ansehen{display:flex;align-items:center;gap:calc(.5*var(--r));height:calc(2.5*var(--r));padding:0 calc(.9*var(--r));font-size:calc(.95*var(--r));font-weight:600;white-space:nowrap;cursor:pointer}
+.oly-spielende .ansehen:hover{border-color:var(--gold)}
+.oly-spielende .wapleer{display:block;width:calc(4.3*var(--r));height:calc(4.3*var(--r));border-radius:calc(.5*var(--r));background:var(--flaeche-3)}
+.oly-spielende .po.ini{display:grid;place-items:center;width:calc(2.6*var(--r));height:calc(2.6*var(--r));border-radius:calc(.35*var(--r));background:var(--flaeche-3);font:700 calc(.9*var(--r))/1 var(--zahl);color:var(--creme);flex:none}
+.oly-spielende .sds .po.ini{width:calc(3.1*var(--r));height:calc(3.1*var(--r));border:2px solid var(--gold)}
+.oly-spielende .sds .po{width:calc(3.1*var(--r));height:calc(3.1*var(--r));border-radius:calc(.4*var(--r));border:2px solid var(--gold);object-fit:cover}
+.oly-spielende .sds i{font-style:normal;font-weight:700}
+.oly-spielende .tz .sp1 img.po{width:calc(2.6*var(--r));height:calc(2.6*var(--r));border-radius:calc(.35*var(--r));object-fit:cover;object-position:center 15%;flex:none;border-bottom:calc(.16*var(--r)) solid var(--tf);background:var(--flaeche-3)}
+.oly-spielende .tz .sp1 u{display:none;text-decoration:none}
+.oly-spielende .bloecke:not(.dicht) .tz .sp1 b svg{color:var(--gold);fill:var(--gold)}
+.oly-spielende .nae-icon{grid-row:1 / span 3;font-size:calc(2.6*var(--r));color:var(--gold);display:grid;place-items:center;width:calc(3.4*var(--r))}
+/* Vierergruppe: lange Teamnamen kuerzen statt die Zeit zu ueberdecken; Mutatoren duerfen umbrechen. */
+.oly-spielende .rf>div:nth-of-type(1){min-width:0}
+.oly-spielende .rf h2{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.oly-spielende .rf p{overflow:hidden}
+.oly-spielende .rng .mi{overflow:hidden;padding:0 calc(.5*var(--r))}
+.oly-spielende .tm h2{overflow:hidden;text-overflow:ellipsis}
+.oly-spielende .tm>div{overflow:hidden}
+.oly-spielende .rng .mi .mut{display:none}
+.oly-spielende .rng .mi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}

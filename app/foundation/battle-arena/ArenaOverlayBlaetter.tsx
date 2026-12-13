@@ -69,7 +69,7 @@ function sortKopf(spalten: Array<[string, string, boolean]>, s: Sortierung, setS
 }
 
 /** Zellentext des Motors als Sortierwert: Zahl (auch „1:23,4“, „12 %“, „3/5“), sonst Text. */
-function sortWertAusText(t: string | null | undefined): number | string {
+export function sortWertAusText(t: string | null | undefined): number | string {
   if (t == null || t === "—" || t === "") return Number.NEGATIVE_INFINITY;
   const zeit = /^(\d+):(\d{1,2}(?:[.,]\d+)?)/.exec(t);
   if (zeit) return -(Number(zeit[1]) * 60 + Number(zeit[2]!.replace(",", ".")));
@@ -81,7 +81,7 @@ function sortWertAusText(t: string | null | undefined): number | string {
   return Number.isFinite(n) && /\d/.test(t) ? n : t;
 }
 
-function vergleiche(a: number | string, b: number | string): number {
+export function vergleiche(a: number | string, b: number | string): number {
   if (typeof a === "number" && typeof b === "number") return a === b ? 0 : a < b ? -1 : 1;
   return String(a).localeCompare(String(b), "de");
 }
@@ -394,7 +394,7 @@ export type LeistungSpieler = {
   gebucht: boolean;
 };
 
-type MotorTabelle = {
+export type MotorTabelle = {
   namen: string;
   spalten: Array<{ id: string; kopf: string; titel: string | null }>;
   zeilen: Array<{ n: string; seite: number; raus: boolean; zellen: Array<string | null>; wert?: number }>;
@@ -404,7 +404,7 @@ type MotorTabelle = {
  * DETAILS JE SPIELER (O11, 13.12.): Lesesonde `__arena.hudDetails` des Motors. Mutatoren des Spieltags, je Duell-Spieler die
  * Aufschluesselung der Eignung (Summe = die Zahl, mit der die Einheit antritt) und beim Basketball die Skillkarte.
  */
-type MotorDetails = {
+export type MotorDetails = {
   disc: string;
   mutatoren: Array<{ name: string; neg: boolean }>;
   spieler: Array<{
@@ -425,7 +425,7 @@ type MotorDetails = {
 type Fenster = { __arena?: { hudErlebnisTabelle?: () => MotorTabelle | null; hudDetails?: () => MotorDetails | null } };
 
 /** Lesesonde der Details, alle 1000 ms, solange das Blatt offen ist (die Zahlen sind nach dem Bau fest). */
-function useMotorDetails(): MotorDetails | null {
+export function useMotorDetails(): MotorDetails | null {
   const [d, setD] = useState<MotorDetails | null>(null);
   useEffect(() => {
     let sig = "";
@@ -535,7 +535,7 @@ function SpielerDetail({ d: roh, spalte }: { d: MotorDetails["spieler"][number];
 }
 
 /** Die Wertungstabelle des Motors (Lesesonde), alle 500 ms neu, solange das Blatt offen ist. */
-function useMotorTabelle(): MotorTabelle | null {
+export function useMotorTabelle(): MotorTabelle | null {
   const [t, setT] = useState<MotorTabelle | null>(null);
   useEffect(() => {
     let sig = "";
@@ -562,7 +562,7 @@ function useMotorTabelle(): MotorTabelle | null {
 
 /** Spalten, die das Blatt schon selbst fuehrt (Eignung, Impact) oder die nichts sagen, bleiben weg; hoechstens acht Kennzahlen. */
 const OHNE_SPALTEN = new Set(["eig", "imp", "res"]);
-function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kopf: string; titel: string | null; i: number }> {
+export function kennzahlSpalten(t: MotorTabelle | null): Array<{ id: string; kopf: string; titel: string | null; i: number }> {
   if (!t) return [];
   return t.spalten
     .map((s, i) => ({ ...s, i }))

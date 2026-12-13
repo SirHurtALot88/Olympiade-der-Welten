@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import "./arena-hud-erlebnis.css";
 import { maleFortsetzung } from "./arena-szenen-fortsetzung";
+import ArenaSpielende from "./ArenaSpielende";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -298,6 +299,9 @@ export default function ArenaHudErlebnis({
   const [tabHalt, setTabHalt] = useState(false);
   const tabVorherRef = useRef<{ blatt: Blatt | null } | null>(null);
   const [istVollbild, setIstVollbild] = useState(false);
+  // SPIELENDE (13.12.): Glas-Tafeln ueber der stehenden Arena, sobald das Spiel zu Ende ist; Taste E blendet sie aus und wieder ein.
+  const [tafelnAus, setTafelnAus] = useState(false);
+  const spielEnde = !!stand?.done;
   // Spielerkarten: gemerkter Zustand des Betrachters. Das HUD zeichnet erst nach dem ersten Motor-Takt (aktiv), also nie
   // auf dem Server -- der Speicher darf deshalb direkt beim Anlegen gelesen werden.
   const [karten, setKarten] = useState(() => (typeof window === "undefined" ? true : liesSpielerkartenSichtbar()));
@@ -413,6 +417,14 @@ export default function ArenaHudErlebnis({
     };
   }, [container]);
 
+  useEffect(() => {
+    // Neues Spiel: die Tafeln stehen wieder offen. Solange das Spiel zu Ende ist, ist der alte Motor-Endstand unsichtbar (CSS).
+    // Zustand zuruecksetzen, wenn ein neues Spiel beginnt -- bewusst aus dem Spielstand des Motors abgeleitet.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!spielEnde) setTafelnAus(false);
+    ziele?.wurzel.toggleAttribute("data-hud-spielende", spielEnde);
+    return () => ziele?.wurzel.removeAttribute("data-hud-spielende");
+  }, [ziele, spielEnde]);
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-klein", klein);
   }, [ziele, klein]);
@@ -793,6 +805,13 @@ export default function ArenaHudErlebnis({
           setBlatt("leistung");
           setTabHalt(true);
         }
+      } else if (k === "e" && !ev.repeat && spielEnde) {
+        nimm();
+        setTafelnAus((v) => !v);
+      } else if (k === " " && spielEnde && ziele?.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLElement>('[data-testid="oly-arena-spielende-weiter"]')) {
+        // Nach dem Spielende gehoert die Leertaste dem Hauptknopf „Weiter“ (Kopfleiste der Buehne), nicht mehr der Pause.
+        nimm();
+        if (!ev.repeat) ziele.wurzel.closest(".oly-arena-buehne")?.querySelector<HTMLButtonElement>('[data-testid="oly-arena-spielende-weiter"]')?.click();
       } else if (k === " ") {
         // Pause-Fix 30.11.: die Leertaste gehoert der Pause, auch wenn ein anderer Knopf (Tempo, Vollbild, Ton ...) den Fokus hat.
         // Frueher liess `danach` Knoepfe aus, der Browser klickte den fokussierten Knopf, und das Spiel lief weiter.
@@ -845,7 +864,7 @@ export default function ArenaHudErlebnis({
       document.removeEventListener("visibilitychange", wechsel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- vollbild liest nur `ziele`, das in den Abhaengigkeiten steht
-  }, [aktiv, blatt, hilfe, ziele, stand?.pod?.art, kartenUmschalten]);
+  }, [aktiv, blatt, hilfe, ziele, stand?.pod?.art, kartenUmschalten, spielEnde]);
 
   // Beim Verlassen der Arena darf keine Tab-Tafel haengen bleiben (nicht im Tasten-Effekt: der baut sich bei jedem Blattwechsel neu auf).
   useEffect(
@@ -1161,8 +1180,13 @@ export default function ArenaHudErlebnis({
   const ratingGruppen = impactRatingGruppen(alle, { ownTeamId, heimTeamId, gastTeamId });
   const einb = einblender && !blatt ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
+  const leistungBlatt = (
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
+  );
+
+  const spielendeOffen = stand.done && !tafelnAus;
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"}`} data-testid="arena-hud-erlebnis">
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -1403,7 +1427,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelleLive liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} />
+              {leistungBlatt}
             ) : (
               <BlattVerlaufLive wurzel={ziele.wurzel} />
             )}
@@ -1441,9 +1465,40 @@ export default function ArenaHudErlebnis({
     </>
   ) : null;
 
+  const spielende = stand.done ? (
+    <ArenaSpielende
+      tafeln={!tafelnAus}
+      onTafeln={(an) => setTafelnAus(!an)}
+      ownTeamId={ownTeamId}
+      heimTeamId={heimTeamId}
+      gastTeamId={gastTeamId}
+      teamsById={teamsById}
+      playersById={playersById}
+      istKi={(id) => gameState.seasonState?.teamControlSettings?.[id]?.controlMode === "ai"}
+      istPod={istPod}
+      podTeams={stand.pod?.teams ?? null}
+      zahlen={zahlen && !istPod ? [zahlen[0], zahlen[1]] : null}
+      zahlText={[zahlA, zahlB]}
+      discName={disziplinName || disc}
+      disc={disc}
+      formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
+      massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
+      dauer={/^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      spieler={spieler}
+      duelle={stand.duelle}
+      liveSpieltag={liveSpieltag}
+      liveTabelle={liveTabelle}
+      kontext={kontext}
+      wurzel={ziele.wurzel}
+      leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
+      gebuchtZeigen={wiedergabe !== "heute"}
+    />
+  ) : null;
+
   return (
     <>
       {createPortal(overlay, ziele.overlay)}
+      {spielende ? createPortal(spielende, ziele.overlay) : null}
       {ziele.leiste && bedien ? createPortal(bedien, ziele.leiste) : null}
     </>
   );
