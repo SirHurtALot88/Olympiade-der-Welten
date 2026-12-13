@@ -154,3 +154,6 @@
 {"typ":"start","id":"toolu_01Wot1AFeecnadJzpHzjkjto","t":1797123271304,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","modell":"sonnet","beschreibung":"Fix: Vorstandsgespräch-Fehler beheben","bereich":"Fix","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01CfYMZ6rZ1KYswnGyiy8PLA","t":1797123271343,"agent_id":"a6b7d728995c0f23a"}
 {"typ":"zuordnung","id":"toolu_01Wot1AFeecnadJzpHzjkjto","t":1797123271379,"agent_id":"aaad461bc69076683"}
+{"typ":"nachtrag","id":"toolu_01AGN7oTMiYVyknWed2Rd19h","t":1797123574888,"tokens":{"input":0,"output":0,"cache_read":0,"cache_creation":0,"gesamt":243943},"manuell":true}
+{"typ":"nachtrag","id":"toolu_01A3Rz4RSYNZtiWH2VQPJfD9","t":1797123574915,"tokens":{"input":0,"output":0,"cache_read":0,"cache_creation":0,"gesamt":190786},"manuell":true}
+{"typ":"nachtrag","id":"toolu_01Wot1AFeecnadJzpHzjkjto","t":1797123574939,"tokens":{"input":0,"output":0,"cache_read":0,"cache_creation":0,"gesamt":121284},"manuell":true}
