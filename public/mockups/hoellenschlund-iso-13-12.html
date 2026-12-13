@@ -6,67 +6,250 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+@font-face{font-family:"RaniraSeason";src:url("../fonts/ranira-bold-italic.otf") format("opentype");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");font-display:swap}
+:root{
+  --grund:#06080c; --flaeche-1:#0c1017; --flaeche-2:#121824; --flaeche-3:#1a2231;
+  --linie:rgba(244,230,196,.13); --linie-2:rgba(244,230,196,.30);
+  --creme:#f4e6c4; --gold:#f0c35a; --tinte:#eef2f8; --leise:#9aa7ba; --stumm:#66738a;
+  --heim:#F2A03D; --gast:#45B0C9; --gut:#62d394; --warn:#ff6058; --acht:#f3b54a;
+  --haus:"RaniraSeason",Georgia,"Times New Roman",serif;
+  --zahl:"Barlow Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --schrift-haus:var(--haus); --schrift-zahl:var(--zahl);
+  --kopf:2.25rem;
+}
+/* VOLLE FLAECHE wie im 28.11.-Mockup: Entwurfsmass 120 x 67,5 rem (= 1920 x 1080 bei 16 px), waechst mit Breite UND Hoehe */
+html{font-size:clamp(10px,min(0.8333vw,1.4815vh),34px)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#120808;overflow:hidden;color:#f1e2cf;font-family:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;user-select:none}
+html,body{margin:0;height:100%;background:#120808;overflow:hidden;color:var(--tinte);font-family:var(--zahl);-webkit-font-smoothing:antialiased;user-select:none}
+body{font-size:1rem}
+body.still{--kopf:0rem}
+button,a{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+img{display:block}
+.t{font-variant-numeric:tabular-nums}
+.plus{color:var(--gut)} .minus{color:var(--warn)} .null{color:var(--stumm)} .acht{color:var(--acht)}
+img.wap{width:1.9rem;height:1.9rem;border-radius:.3rem;object-fit:cover;flex:none;border:1px solid var(--linie-2)}
+img.dic{width:1.6rem;height:1.6rem;display:inline-block;vertical-align:-.3rem;border-radius:.2rem}
 canvas#welt{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated;cursor:grab}
-.tafel{position:fixed;background:rgba(18,10,10,.78);border:1px solid rgba(240,170,90,.35);border-radius:6px;backdrop-filter:blur(2px)}
-#kopf{left:12px;top:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:820px}
-#kopf h1{margin:0;font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:#ffb35a;font-weight:700}
-#kopf .zeile{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-size:16px;color:#f1e2cf;background:#2b1a16;border:1px solid #7a4a2e;border-radius:4px;padding:3px 10px;cursor:pointer;letter-spacing:.03em}
-button:hover{background:#43261c}
-button.an{background:#b8501f;border-color:#ffb35a;color:#fff}
-button kbd{font:inherit;font-size:13px;opacity:.7;margin-right:4px}
-#regie{left:12px;top:112px;padding:7px 10px;width:340px;font-size:16px;line-height:1.25}
-#regie .art{color:#ffb35a;font-weight:700;text-transform:uppercase;letter-spacing:.07em;font-size:15px}
-#regie .ansage{color:#ffe08a;margin-top:2px}
-#regie .modus{color:#9fd3a8;font-size:14px;margin-top:3px}
-#steuer{right:12px;top:10px;padding:6px 8px;display:flex;gap:5px;flex-wrap:nowrap;justify-content:flex-end}
-#turm{right:12px;top:58px;width:250px;padding:6px 8px}
-#turm h2{margin:0 0 4px;font-size:15px;color:#ffb35a;letter-spacing:.08em;text-transform:uppercase}
-#turm .z{display:flex;align-items:center;gap:6px;font-size:17px;padding:2px 3px;border-radius:3px;cursor:pointer;border-left:4px solid transparent}
-#turm .z:hover{background:rgba(255,255,255,.08)}
-#turm .z.fokus{background:rgba(255,200,110,.18)}
-#turm .z .pl{width:18px;text-align:right;color:#aaa}
-#turm .z .nm{flex:1}
-#turm .z .ab{color:#ffd9a0;min-width:62px;text-align:right}
-#turm .fuss{font-size:13px;color:#b9a48f;margin-top:4px;line-height:1.2}
-#profil{left:12px;bottom:12px;width:min(900px,52vw);height:104px;padding:0}
-#profil canvas{width:100%;height:100%;display:block}
-#karte{right:12px;bottom:12px;padding:0;width:330px;height:250px}
-#karte canvas{width:100%;height:100%;display:block;cursor:crosshair}
-#hinweis{left:12px;bottom:124px;font-size:14px;color:#c9b199;padding:3px 8px;background:rgba(18,10,10,.6);border-radius:4px}
 #blitz{position:fixed;inset:0;background:#ff9a50;opacity:0;pointer-events:none}
-#lade{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:#120808;color:#ffb35a;letter-spacing:.1em}
+#lade{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:#120808;color:#ffb35a;letter-spacing:.1em;z-index:200}
 .versch{display:none}
+/* graue Demo-Leiste (gehoert nicht zum UI, wie im 28.11.-Mockup) */
+.demo{position:fixed;left:0;right:0;top:0;height:2.25rem;z-index:90;display:flex;align-items:center;gap:.9rem;padding:0 .9rem;background:rgba(13,16,22,.96);border-bottom:1px solid #222a38;font-size:.875rem;color:var(--leise);white-space:nowrap;overflow:hidden}
+.demo b{color:var(--creme);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:.75rem}
+.demo a{color:var(--leise);padding:.1rem .55rem;border:1px solid var(--linie);border-radius:1rem;cursor:pointer}
+.demo a.an{color:#17120a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.demo i.tr{width:1px;height:1.1rem;background:#2a3344;flex:none}
+body.still .demo,body.hudaus .demo{display:none}
+/* HUD-Ebene ueber der Iso-Welt: die Welt bleibt Vollbild, das HUD liegt darueber */
+#hud{position:fixed;left:0;right:0;bottom:0;top:var(--kopf);z-index:20;pointer-events:none;overflow:hidden}
+#hud .hud{pointer-events:auto}
+body.hudaus #hud{display:none}
+
+/* ---------- HUD "Spielerlebnis" (aus public/mockups/arena-hud-spielerlebnis-28-11.html) ---------- */
+
+:root{--glas:rgba(8,11,17,.86);--glas2:rgba(18,24,36,.92);--feuer:#ff8a3c;--kalt:#7fb4e6}
+.hud{position:absolute;z-index:5}
+.glas{background:var(--glas);border:1px solid var(--linie);border-radius:.5rem;backdrop-filter:blur(6px)}
+
+/* ---------- Ecken ---------- */
+.eck{top:.7rem;display:flex;gap:.4rem;align-items:center}
+.eck.l{left:.8rem} .eck.r{right:.8rem}
+.eck a{display:inline-flex;align-items:center;gap:.45rem;height:2.1rem;padding:0 .7rem;font-size:.86rem;font-weight:600;color:var(--leise);white-space:nowrap}
+.eck a b{color:var(--creme);font-weight:700} .eck a:hover{border-color:var(--gold);color:var(--tinte)}
+.eck a .auf{color:var(--gut);font-weight:700}
+
+/* ---------- Scorebug ---------- */
+.sb{top:.7rem;left:50%;transform:translateX(-50%);width:70rem;overflow:hidden}
+.sbz{display:grid;grid-template-columns:minmax(0,1fr) auto 13rem auto minmax(0,1fr);align-items:center;height:4.5rem}
+.tm{display:flex;align-items:center;gap:.7rem;padding:0 .9rem;min-width:0;height:100%}
+.tm.h{background:linear-gradient(90deg,rgba(242,160,61,.3),transparent);border-left:.3rem solid var(--heim)}
+.tm.g{flex-direction:row-reverse;text-align:right;background:linear-gradient(270deg,rgba(69,176,201,.3),transparent);border-right:.3rem solid var(--gast)}
+.tm img{width:2.9rem;height:2.9rem;border-radius:.4rem;border:1px solid var(--linie-2);flex:none}
+.tm div{min-width:0} .tm b{display:block;font:400 1.35rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm small{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--leise);font-weight:600}
+.pt{font-size:3.3rem;font-weight:700;line-height:1;padding:0 1rem;color:var(--tinte);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt.zeit{font-size:2.4rem;padding:0 .8rem} .pt.fuehrt.h{color:var(--heim)} .pt.fuehrt.g{color:var(--gast)}
+.mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;height:100%;border-left:1px solid var(--linie);border-right:1px solid var(--linie);background:rgba(0,0,0,.35);white-space:nowrap}
+.mi .dn{display:flex;align-items:center;gap:.35rem;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--gold)} .mi .dn img{width:1.1rem;height:1.1rem}
+.mi b{font-size:1.35rem;line-height:1;color:var(--creme);font-variant-numeric:tabular-nums} .mi small{font-size:.74rem;color:var(--leise)}
+/* Wertungsmass: der wichtigste neue Baustein */
+.mass{display:flex;align-items:center;gap:.7rem;height:2.1rem;padding:0 .8rem;border-top:1px solid var(--linie);background:rgba(0,0,0,.4);font-size:.9rem;color:var(--tinte);white-space:nowrap}
+.mass .mk{display:inline-flex;align-items:center;gap:.4rem;height:1.5rem;padding:0 .65rem 0 .2rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:.8rem;color:#10131a;background:var(--creme);clip-path:polygon(.35rem 0,100% 0,calc(100% - .35rem) 100%,0 100%)}
+.mass .mk i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.2rem;margin-left:.3rem;background:#10131a;color:var(--creme);font-size:.82rem;letter-spacing:0;border-radius:.15rem;padding:0 .25rem}
+.mass.duell .mk{background:var(--gold)} .mass.duell .mk i{color:var(--gold)}
+.mass.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
+.mass .sp{flex:1} .mass .e1{color:var(--leise)} .mass .e1 b{color:var(--creme);font-size:1.1rem;margin-left:.3rem}
+.viz{padding:.45rem .8rem .55rem;border-top:1px solid var(--linie)}
+/* Team-Summe: wer traegt wie viel bei */
+.btr{display:grid;grid-template-columns:2.6rem minmax(0,1fr) 5.4rem;gap:.5rem;align-items:center;height:1.45rem}
+.btr+.btr{margin-top:.25rem}
+.btr>b{font-size:.78rem;letter-spacing:.08em;color:var(--leise)} .btr>span.s{text-align:right;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:2px;height:100%}
+.seg i{--c:var(--heim);position:relative;display:flex;align-items:center;gap:.25rem;padding:0 .4rem;font-style:normal;font-size:.76rem;font-weight:700;color:#10131a;background:var(--c);white-space:nowrap;overflow:hidden;transition:flex-grow .5s ease;min-width:0;transform:skewX(-12deg)}
+.seg i>*{transform:skewX(12deg)} .seg i em{font-style:normal;opacity:.7;font-weight:600}
+.seg.g i{--c:var(--gast)} .seg i:nth-child(2){filter:brightness(.86)} .seg i:nth-child(3){filter:brightness(.72)} .seg i:nth-child(4){filter:brightness(.6)} .seg i:nth-child(n+5){filter:brightness(.5)}
+.seg i.fire{box-shadow:inset 0 0 0 2px #fff,0 0 .7rem var(--feuer);filter:none;background:linear-gradient(90deg,var(--feuer),var(--c))}
+.seg i.kalt{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,#1a2231) 0 .3rem,color-mix(in srgb,var(--c) 25%,#1a2231) .3rem .6rem);color:var(--tinte)}
+/* Duell fuer Duell: ein Feld je Matchup */
+.pips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.4rem}
+.pip{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:.35rem;height:3.1rem;padding:0 .4rem;border-radius:.35rem;border:1px solid var(--linie);background:rgba(18,24,36,.7);position:relative;overflow:hidden;white-space:nowrap}
+.pip .por{width:2.2rem;height:2.2rem;border-radius:.3rem}
+.pip .n{font-size:.8rem;font-weight:600;color:var(--tinte);overflow:hidden;text-overflow:ellipsis} .pip .n.r{text-align:right}
+.pip .st{font-size:1.5rem;font-weight:700;color:var(--creme);font-variant-numeric:tabular-nums}
+.pip small{position:absolute;left:50%;top:.08rem;transform:translateX(-50%);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--stumm)}
+.pips.eng .pip{gap:.22rem;padding:0 .3rem} .pips.eng .pip .por{width:1.8rem;height:1.8rem} .pips.eng .pip .n{font-size:.72rem} .pips.eng .pip .st{font-size:1.3rem}
+.pip.offen{opacity:.5} .pip.offen .st{color:var(--stumm)}
+.pip.live{border-color:var(--gold);background:rgba(240,195,90,.14);box-shadow:0 0 0 1px var(--gold)} .pip.live small{color:var(--gold)}
+.pip.h{box-shadow:inset .25rem 0 0 var(--heim)} .pip.g{box-shadow:inset -.25rem 0 0 var(--gast)}
+.pip.h .n:not(.r),.pip.g .n.r{color:#fff;font-weight:700} .pip.h .n.r,.pip.g .n:not(.r){color:var(--stumm)}
+
+/* ---------- Spielerkarten links und rechts ---------- */
+.kol{top:3.5rem;width:19.5rem;display:flex;flex-direction:column;gap:.42rem}
+.kol.l{left:.8rem} .kol.r{right:.8rem}
+.sph{display:flex;align-items:baseline;gap:.5rem;padding:0 .2rem;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.sph b{font:400 1.05rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--heim)} .kol.r .sph b{color:var(--gast)} .sph .x{flex:1}
+.kol.dl{gap:.8rem} .kol.dl .sph{margin-bottom:-.1rem}
+.sk{--tf:var(--heim);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:.3rem .6rem;padding:.45rem .6rem .5rem .5rem;border-left:.25rem solid var(--tf);cursor:pointer;transition:opacity .2s,box-shadow .2s,border-color .2s}
+.kol.r .sk{--tf:var(--gast)}
+.sk:hover{border-color:var(--gold)}
+.sk .pw{position:relative;width:3.5rem;height:3.5rem;grid-row:1}
+.sk .pw .por{width:100%;height:100%;border-radius:.35rem}
+.sk .pw .rnr{position:absolute;left:-.3rem;top:-.3rem;min-width:1.2rem;height:1.2rem;border-radius:.2rem;background:#10131a;border:1px solid var(--linie-2);font-size:.76rem;font-weight:700;text-align:center;line-height:1.15rem;color:var(--creme)}
+.sk .pw svg{position:absolute;right:-.4rem;bottom:-.35rem;width:1.5rem;height:1.5rem}
+.sk .na{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.14rem}
+.sk .na b{font:400 1.12rem/1.05 var(--haus);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .na span{font-size:.82rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sk .na span b{font:700 .9rem/1 var(--zahl);color:var(--tinte);display:inline}
+.sk .zu{font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:.05rem .4rem;border-radius:.15rem;align-self:flex-start;white-space:nowrap}
+.sk .zu.fire{background:var(--feuer);color:#170c02} .sk .zu.kalt{background:rgba(127,180,230,.2);color:var(--kalt);border:1px solid rgba(127,180,230,.5)}
+.sk .zu.gut{color:var(--gut);border:1px solid rgba(98,211,148,.5)} .sk .zu.norm{color:var(--stumm);border:1px solid var(--linie)} .sk .zu.schw{color:var(--warn);border:1px solid rgba(255,96,88,.45)}
+.sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}
+.sk .im small{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700}
+.sk .im b{font-size:2.05rem;color:var(--creme);font-variant-numeric:tabular-nums}
+.sk .im em{font-style:normal;font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums}
+.sk .ib{grid-column:1 / span 3;display:grid;grid-template-columns:minmax(0,1fr) 5.2rem;gap:.6rem;align-items:center}
+.imb{position:relative;height:.55rem;background:rgba(255,255,255,.1);transform:skewX(-14deg);border-radius:1px}
+.imb i{position:absolute;left:0;top:0;bottom:0;background:var(--creme);transition:width .4s ease}
+.imb u{position:absolute;top:-.25rem;bottom:-.25rem;width:.14rem;background:#fff;box-shadow:0 0 0 1px #10131a}
+.sk.plus .im b,.sk.plus .im em{color:var(--gut)} .sk.plus .imb i{background:var(--gut)}
+.sk.minus .im b,.sk.minus .im em{color:var(--warn)} .sk.minus .imb i{background:var(--warn)}
+.sk.fire{border-color:var(--feuer);box-shadow:0 0 1.3rem rgba(255,138,60,.45),inset 0 0 0 1px rgba(255,138,60,.7);background:linear-gradient(90deg,rgba(255,138,60,.22),var(--glas) 70%)}
+.sk.fire .im b,.sk.fire .im em{color:var(--feuer)} .sk.fire .imb i{background:linear-gradient(90deg,var(--gold),var(--feuer))}
+.sk.kalt{background:rgba(10,14,22,.9)} .sk.kalt .por{filter:grayscale(.85) brightness(.75)} .sk.kalt .im b,.sk.kalt .im em{color:var(--kalt)} .sk.kalt .imb i{background:var(--kalt)} .sk.kalt .na b{color:var(--leise)}
+.sk svg.spk{width:100%;height:1.15rem;overflow:visible}
+.sk.wartet{opacity:.5} .sk.dran{box-shadow:0 0 0 1px var(--gold)} .sk.dran.fire{box-shadow:0 0 0 1px var(--gold),0 0 1.3rem rgba(255,138,60,.45)}
+.sk .du{position:absolute;right:.55rem;top:-.5rem;font-size:.58rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;padding:.02rem .4rem;border-radius:.15rem;background:#10131a;border:1px solid var(--linie-2);color:var(--leise);white-space:nowrap}
+.sk.dran .du{background:var(--gold);color:#10131a;border-color:var(--gold)}
+@keyframes flacker{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.14) rotate(2deg)}}
+.sk.fire .pw svg{animation:flacker .7s ease-in-out infinite;transform-origin:50% 90%}
+
+/* ---------- Top 3 ---------- */
+.top{left:.8rem;bottom:.8rem;display:flex;align-items:stretch;height:3.9rem;overflow:hidden}
+.top .ti{display:flex;flex-direction:column;justify-content:center;padding:0 .8rem;background:rgba(240,195,90,.14);border-right:1px solid var(--linie);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold);line-height:1.3;white-space:nowrap}
+.top .ti b{font:400 1.2rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)}
+.tc{--tf:var(--heim);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:0 .8rem 0 .6rem;border-right:1px solid var(--linie);width:15rem;box-shadow:inset 0 -.2rem 0 var(--tf);cursor:pointer}
+.tc.g{--tf:var(--gast)} .tc>i{font-style:normal;font-weight:700;font-size:1.3rem;color:var(--gold)} .tc .por{width:2.5rem;height:2.5rem;border-radius:.3rem}
+.tc span{min-width:0;font-size:.74rem;color:var(--leise);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15} .tc span b{display:block;font:400 1rem/1.1 var(--haus);color:#fff;overflow:hidden;text-overflow:ellipsis}
+.tc strong{font-size:1.6rem;color:var(--creme);font-variant-numeric:tabular-nums}
+.tc.flop{box-shadow:inset 0 -.2rem 0 var(--kalt);border-right:0;background:rgba(127,180,230,.07)} .tc.flop>i{color:var(--kalt);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;writing-mode:vertical-rl;transform:rotate(180deg)} .tc.flop strong{color:var(--kalt)} .tc.flop .por{filter:grayscale(.8)}
+
+/* ---------- EINE Bedienleiste ---------- */
+.bed{right:.8rem;bottom:.8rem;display:flex;align-items:center;gap:.15rem;height:3.9rem;padding:0 .4rem}
+.bed button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.12rem;min-width:3.6rem;height:3.1rem;padding:0 .6rem;border-radius:.35rem;color:var(--tinte);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;text-align:center;white-space:nowrap}
+.bed button:hover{background:var(--flaeche-3)} .bed button svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bed button kbd{font:600 .62rem/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:.15rem;padding:.06rem .25rem;margin-left:.3rem;letter-spacing:0}
+.bed button span{display:flex;align-items:center}
+.bed button.haupt{background:var(--gold);color:#17120a;min-width:5.4rem} .bed button.haupt kbd{color:#17120a;border-color:rgba(23,18,10,.5)}
+.bed button.an{background:rgba(240,195,90,.2);color:var(--gold);box-shadow:inset 0 -.18rem 0 var(--gold)}
+.bed button b{font-size:1.15rem;line-height:1.35rem}
+.bed i.tr{width:1px;height:2.2rem;background:var(--linie-2);margin:0 .3rem}
+.bed .grp{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--stumm);font-weight:700;writing-mode:vertical-rl;transform:rotate(180deg);margin-right:.1rem}
+
+/* ---------- Blatt: Spieltag / Tabelle / Leistung ueber dem Bild ---------- */
+.bogen{left:21.2rem;right:21.2rem;bottom:5.5rem;max-height:calc(100% - 17.2rem);display:none;flex-direction:column;overflow:hidden;box-shadow:0 1.5rem 4rem rgba(0,0,0,.7);border-color:var(--linie-2);animation:hochb .22s ease both}
+@keyframes hochb{from{transform:translateY(1.2rem);opacity:0}to{transform:none;opacity:1}}
+.bogen.auf{display:flex}
+.bk{display:flex;align-items:stretch;height:2.7rem;border-bottom:1px solid var(--linie);flex:none;padding-left:.4rem}
+.bk a{position:relative;display:flex;align-items:center;gap:.35rem;padding:0 .9rem;font-size:.86rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.bk a.an{color:var(--creme)} .bk a.an::after{content:"";position:absolute;left:.6rem;right:.6rem;bottom:-1px;height:.19rem;background:var(--gold);transform:skewX(-14deg)}
+.bk a kbd{font:600 .62rem/1 var(--zahl);color:var(--stumm);border:1px solid var(--linie-2);border-radius:.15rem;padding:.06rem .25rem}
+.bk .x{flex:1} .bk small{align-self:center;font-size:.76rem;color:var(--stumm);margin-right:.8rem;white-space:nowrap} .bk button{width:2.7rem;text-align:center;font-size:1.2rem;color:var(--leise);border-left:1px solid var(--linie)}
+.bb{padding:.6rem .9rem .8rem;min-height:0;display:grid;gap:.9rem}
+.bb h4{margin:0 0 .3rem;font:400 1.05rem/1 var(--haus);color:var(--creme);display:flex;align-items:baseline;gap:.5rem;white-space:nowrap} .bb h4 small{font:600 .68rem/1 var(--zahl);letter-spacing:.12em;text-transform:uppercase;color:var(--stumm)}
+.z{display:grid;grid-template-columns:var(--sp);gap:.5rem;align-items:center;height:2.05rem;padding:0 .5rem;border-top:1px solid rgba(244,230,196,.07);font-size:.96rem;white-space:nowrap;border-left:.2rem solid transparent}
+.z>span{min-width:0;overflow:hidden;text-overflow:ellipsis} .z>span.r{text-align:right} .z>span.c{text-align:center}
+.z.k{height:1.5rem;border-top:0;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase;color:var(--stumm);font-weight:700} .z.k [data-so]{cursor:pointer} .z.k .so{color:var(--gold)}
+.z.ich{background:rgba(242,160,61,.12);border-left-color:var(--heim)} .z .wap{width:1.5rem;height:1.5rem;border-radius:.2rem;display:inline-block;vertical-align:-.35rem;margin-right:.4rem}
+.z b{color:var(--creme)} .z .por{width:1.6rem;height:1.6rem;display:inline-block;vertical-align:-.4rem;margin-right:.45rem;border-radius:.2rem}
+.z.fire{border-left-color:var(--feuer)} .z.kalt{border-left-color:var(--kalt)}
+.z .live{font-size:.62rem;letter-spacing:.12em;font-weight:700;color:#10131a;background:var(--gold);padding:.02rem .3rem;border-radius:.15rem;margin-left:.4rem}
+.dvb{position:relative;height:.6rem;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--linie-2) calc(50% - 1px),var(--linie-2) calc(50% + 1px),transparent calc(50% + 1px))}
+.dvb i{position:absolute;top:0;bottom:0;border-radius:1px}
+.einb{top:11.6rem;left:50%;transform:translateX(-50%) skewX(-10deg);display:none;align-items:center;gap:.8rem;padding:.4rem 1.4rem .45rem .5rem;background:linear-gradient(90deg,var(--feuer),#c2410c);color:#fff;box-shadow:0 .8rem 2rem rgba(0,0,0,.6);white-space:nowrap}
+.einb.auf{display:flex;animation:wisch .35s cubic-bezier(.2,.8,.3,1) both} .einb>*{transform:skewX(10deg)}
+.einb.kalt{background:linear-gradient(90deg,#2a4a6e,#17283d)}
+@keyframes wisch{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.einb .por{width:3rem;height:3rem;border-radius:.3rem;border:2px solid #fff} .einb b{font:400 1.7rem/1 var(--haus)} .einb span{font-size:.95rem;line-height:1.15} .einb span b{font:700 1.05rem/1.1 var(--zahl);display:block}
+body.hudklein .kol,body.hudklein .top,body.hudklein .eck,body.hudklein .viz,body.hudklein .einb{display:none!important}
+
+/* ---------- Anpassungen fuer die Iso-Welt (Zeitfahren, Team-Score) ---------- */
+.kol .grp{display:flex;flex-direction:column;gap:.42rem}
+.kol.l,.kol.r{top:3.5rem}
+.tc{width:14rem}
+.bed button{min-width:3.35rem;padding:0 .45rem}
+.sk.wartet .im b{color:var(--stumm)}
+.rg{padding:.5rem .75rem .6rem;line-height:1.2}
+.rg .rk{font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rt{margin-top:.2rem;font-size:.98rem;color:var(--tinte);min-height:2.35rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rg .ra{margin-top:.1rem;font-size:.88rem;color:var(--feuer);font-weight:600;min-height:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg .rm{margin-top:.25rem;font-size:.8rem;color:var(--stumm);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.km{display:flex;flex-direction:column}
+.km .kk{display:flex;align-items:baseline;gap:.5rem;padding:.35rem .6rem .25rem;font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--leise);white-space:nowrap}
+.km .kk b{font:400 1.05rem/1 var(--haus);letter-spacing:0;text-transform:none;color:var(--creme)} .km .kk .x{flex:1}
+.km canvas{display:block;width:100%;height:14.2rem;cursor:crosshair;border-radius:0 0 .5rem .5rem}
+.prof{left:21.2rem;right:21.2rem;bottom:5.5rem;height:5.6rem;overflow:hidden}
+.prof canvas{display:block;width:100%;height:100%}
+body.blatt .prof{display:none}
+body.hudklein .prof{display:none!important}
+body.keinekarte .km{display:none}
+body.keinprofil .prof{display:none}
+.einb{top:11.6rem}
+.hud.bogen{bottom:5.5rem}
+
 </style>
 </head>
 <body>
 <canvas id="welt"></canvas>
 <div id="blitz"></div>
-<div id="kopf" class="tafel">
-  <h1>Höllenschlund · Zeitfahren · <span id="fname">Fassung A</span></h1>
-  <div class="zeile">
-    <button id="b1" data-v="1"><kbd>1</kbd>A Kachel-Iso</button>
-    <button id="b2" data-v="2"><kbd>2</kbd>B Mixed</button>
-    <button id="b3" data-v="3"><kbd>3</kbd>C Handgemalt</button>
-    <button id="b4" data-v="4"><kbd>4</kbd>B-Iso Gemalt-Iso</button>
-    <button id="b5" data-v="5"><kbd>5</kbd>D Gemalte Wege</button>
-  </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="h-feuer" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.500 5 10.500A5 5 0 0 1 12 18a5 5 0 0 1-5-5.500C7 10 9 9 9.500 6.500 11 8 12 5 12 2z" fill="#ff8a3c" stroke="#170c02" stroke-width="1.2"/><path d="M12 11c.6 1.600 2 2.200 2 4a2 2 0 0 1-4 0c0-1.500 1.300-2 2-4z" fill="#ffe08a"/></symbol>
+  <symbol id="h-kalt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#17283d" stroke="#7fb4e6" stroke-width="1.6"/><path d="M12 6v12M7 9l10 6M17 9L7 15" stroke="#7fb4e6" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="b-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="b-pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="4"/></symbol>
+  <symbol id="b-kam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></symbol>
+  <symbol id="b-tag" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="b-tab" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="b-lei" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="b-hud" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></symbol>
+  <symbol id="b-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="b-karte" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="b-prof" viewBox="0 0 24 24"><path d="M2 19l5-7 4 3 5-9 6 13z"/></symbol>
+</defs></svg>
+<div class="demo" id="demo"></div>
+<div id="hud">
+  <div class="hud eck l" id="eckl"></div><div class="hud eck r" id="eckr"></div>
+  <div class="hud sb glas" id="sb"></div>
+  <div class="hud kol l" id="kolL"><div class="grp" id="spl"></div><div class="glas rg" id="regie"><div class="rk" id="rArt">Regie</div><div class="rt" id="rTxt"></div><div class="ra" id="rAns"></div><div class="rm" id="rMod"></div></div></div>
+  <div class="hud kol r" id="kolR"><div class="grp" id="spr"></div><div class="glas km" id="karte"><div class="kk"><b>Karte</b><span class="x"></span><span id="kartenInfo"></span></div><canvas id="cKarte"></canvas></div></div>
+  <div class="hud einb" id="einb"></div>
+  <div class="hud prof glas" id="profil"><canvas id="cProfil"></canvas></div>
+  <div class="hud bogen glas" id="blatt"></div>
+  <div class="hud top glas" id="top"></div>
+  <div class="hud bed glas" id="bed"></div>
 </div>
-<div id="regie" class="tafel"><div class="art" id="rArt">Regie</div><div id="rTxt"></div><div class="ansage" id="rAns"></div><div class="modus" id="rMod"></div></div>
-<div id="steuer" class="tafel">
-  <button id="bPause"><kbd>Leertaste</kbd>Pause</button>
-  <button id="bTempo">Tempo 1×</button>
-  <button id="bZm">−</button><button id="bZp">+</button>
-  <button id="bRegie"><kbd>Esc</kbd>Regie</button>
-  <button id="bKarte"><kbd>M</kbd>Karte</button>
-  <button id="bNeu"><kbd>R</kbd>Neustart</button>
-</div>
-<div id="turm" class="tafel"><h2>Zeitfahren · Live</h2><div id="turmZ"></div><div class="fuss" id="turmF"></div></div>
-<div id="hinweis">Klick auf Läufer = Kamera folgt · Klick in die Karte = freie Kamera · Esc = Regie · 1–5 = Fassung</div>
-<div id="profil" class="tafel"><canvas id="cProfil"></canvas></div>
-<div id="karte" class="tafel"><canvas id="cKarte"></canvas></div>
 <div id="lade">Höllenschlund wird geladen …</div>
 <script>
 //<MANIFEST>
@@ -185,7 +368,30 @@ const MANIFEST={
 "p_iso_g2": "../sprites/welten/hoellenschlund-iso/iso_g2.png",
 "p_iso_p2": "../sprites/welten/hoellenschlund-iso/iso_p2.png",
 "p_iso_p3": "../sprites/welten/hoellenschlund-iso/iso_p3.png",
-"p_boden": "../sprites/welten/hoellenschlund-iso/boden.png"
+"p_boden": "../sprites/welten/hoellenschlund-iso/boden.png",
+"h_p_alyssa": "../portraits/alyssa.jpg",
+"h_p_bubblegrim": "../portraits/bubblegrim.jpg",
+"h_p_camille": "../portraits/camille.jpg",
+"h_p_devlish": "../portraits/devlish.jpg",
+"h_p_ithuriel": "../portraits/ithuriel.jpg",
+"h_p_rahel": "../portraits/rahel.jpg",
+"h_l_C-C": "../team-logos/C-C.jpg",
+"h_l_D-P": "../team-logos/D-P.jpg",
+"h_l_L-K": "../team-logos/L-K.jpg",
+"h_l_A-A": "../team-logos/A-A.jpg",
+"h_l_U-A": "../team-logos/U-A.jpg",
+"h_l_R-C": "../team-logos/R-C.jpg",
+"h_l_M-S": "../team-logos/M-S.jpg",
+"h_l_V-W": "../team-logos/V-W.jpg",
+"h_l_B-B": "../team-logos/B-B.jpg",
+"h_l_V-V": "../team-logos/V-V.jpg",
+"h_l_D-L": "../team-logos/D-L.jpg",
+"h_l_S-C": "../team-logos/S-C.jpg",
+"h_l_R-R": "../team-logos/R-R.jpg",
+"h_l_T-C": "../team-logos/T-C.jpg",
+"h_l_T-G": "../team-logos/T-G.jpg",
+"h_l_P-C": "../team-logos/P-C.jpg",
+"h_d_tt": "../discipline-icons/Time Trial.png"
 };
 const PIECEMETA={"b_g2": [-1.0, -0.8], "b_g3": [1.3, 0.1], "b_steg": [1.6, 1.4], "c_r0b": [-7.0, 2.4], "c_r0c": [0.2, 0.2], "c_r1a": [1.5, 3.4], "c_r1c": [3.4, 0.8], "c_r2a": [-6.6, -7.7], "c_r2b": [-2.0, 3.8], "c_r2c": [1.1, 1.2], "c_steg": [3.1, 0.2], "c_v1": [1.1, -0.4], "c_v2": [-1.5, -1.1], "t_gerade": [1.3, 2.1]};
 //</MANIFEST>
@@ -1106,11 +1312,11 @@ let VULKAN=null;
 // =====================================================================================
 // Steuerung, Karte, Höhenprofil, Zeitturm, Hauptschleife
 // =====================================================================================
-const Z={v:+Q.get("v")||4,T:+Q.get("t")||0,play:Q.get("pause")!=="1",rate:1,mode:"regie",folge:null,frei:null,bias:1,karte:Q.get("karte")!=="0",hud:Q.get("hud")!=="0",blend:0,regieSicht:true};
+const Z={v:+Q.get("v")||4,T:+Q.get("t")||0,play:Q.get("pause")!=="1",rate:1,mode:"regie",folge:null,frei:null,bias:1,karte:Q.get("karte")!=="0",profil:Q.get("profil")!=="0",hud:Q.get("hud")!=="0",blend:0,regieSicht:true};
 const TEMPI=[1,2,4,.5];
 const cProfil=$("cProfil"),pg=cProfil.getContext("2d"),cKarte=$("cKarte"),kg=cKarte.getContext("2d");
-function setzeFassung(v){ if((v===5)!==MODE_D){ const u=new URLSearchParams(location.search); u.set("v",v); u.set("t",Z.T.toFixed(1)); location.search=u.toString(); return; } if(!VULKAN&&bi("w_vulkan")){ const cx=30,cy=1; VULKAN={img:"w_vulkan",x:cx+.5,y:cy+.5,z:H[cy*NX+cx]-6,sc:1.7,tag:"wahr"}; } Z.v=v; $("fname").textContent=FNAMEN[v]; for(let i=1;i<=5;i++)$("b"+i).classList.toggle("an",i===v); kartenBild=null; bereiteWaende(); bereiteVor(v); }
-function neustart(){ Z.T=0; Z.bias=1; Z.mode="regie"; Z.folge=null; Z.frei=null; Z.blend=0; Z.play=true; $("bPause").lastChild.textContent="Pause"; snapKamera(); }
+function setzeFassung(v){ if((v===5)!==MODE_D){ const u=new URLSearchParams(location.search); u.set("v",v); u.set("t",Z.T.toFixed(1)); location.search=u.toString(); return; } if(!VULKAN&&bi("w_vulkan")){ const cx=30,cy=1; VULKAN={img:"w_vulkan",x:cx+.5,y:cy+.5,z:H[cy*NX+cx]-6,sc:1.7,tag:"wahr"}; } Z.v=v; demoZeichne(); kartenBild=null; bereiteWaende(); bereiteVor(v); }
+function neustart(){ Z.T=0; Z.bias=1; Z.mode="regie"; Z.folge=null; Z.frei=null; Z.blend=0; Z.play=true; HB.autoEnde=false; HB.einb=null; snapKamera(); }
 function regieSetzen(){ Z.mode="regie"; Z.folge=null; Z.frei=null; Z.blend=1.4; }
 function folgen(i){ Z.mode="folgen"; Z.folge=i; Z.frei=null; }
 function zoomBias(f){ Z.bias=klemm(Z.bias*f,.45,2.4); }
@@ -1132,22 +1338,170 @@ function kameraSchritt(dt){
   CAM.z=klemm(CAM.z,.35,3.2);
 }
 
-// ---------- Zeitturm ----------
-let turmStand="";
-function turm(t){
-  const rows=[];
-  for(let i=0;i<NR;i++){ const p=lauf(i,t); const z=SIM.ziel[i]; const fertig=z&&t>=z.t; rows.push({i,s:p.s,zu:p.zu,fertig,zeit:fertig?z.zeit:null,start:LAEUFER[i].start}); }
-  rows.sort((a,b)=>{ if(a.fertig!==b.fertig)return a.fertig?-1:1; if(a.fertig&&b.fertig)return a.zeit-b.zeit; return (b.zu===1?b.s:-99)-(a.zu===1?a.s:-99); });
-  // Rückstand: bei Zielzeit Differenz, sonst Streckenabstand zur Spitze in m
-  const lead=rows[0]; let html="";
-  rows.forEach((r,n)=>{ const L=LAEUFER[r.i]; let ab="";
-    if(r.fertig){ ab=n===0?fmt(r.zeit):"+"+(r.zeit-lead.zeit).toFixed(1).replace(".",","); }
-    else if(r.zu===1){ ab=(n===0||lead.fertig)?(lead.fertig?"+"+Math.max(0,(ZIEL_S-r.s)).toFixed(0)+" m":"läuft"):"−"+Math.max(0,(lead.s-r.s)).toFixed(0)+" m"; }
-    else ab=t<r.start?"Start "+(r.start-t).toFixed(0)+" s":"";
-    html+=`<div class="z${Z.folge===r.i&&Z.mode==="folgen"?" fokus":""}" data-i="${r.i}" style="border-left-color:${L.col}"><span class="pl">${n+1}</span><span class="nm">${L.name}</span><span class="ab">${ab}</span></div>`; });
-  if(html!==turmStand){ $("turmZ").innerHTML=html; turmStand=html; }
-}
 const fmt=s=>{const m=Math.floor(s/60);return m+":"+(s%60).toFixed(1).padStart(4,"0").replace(".",",");};
+
+// =====================================================================================
+// ARENA-HUD "Spielerlebnis" (Mockup 28.11., public/mockups/arena-hud-spielerlebnis-28-11.html) als Overlay ueber der Iso-Welt.
+// Auspraegung "Zeitfahren · Team-Score": Kopfband mit Stand und Wertungsband, Team-Spalten mit Spielerkarten, Impact, On Fire,
+// Top 3, Blatt (Spieltag / Tabelle / Leistung), eine Bedienleiste. Alle Zahlen kommen aus der laufenden Simulation (lauf(), SIM.ziel);
+// Eignung, Erwartung und Teams sind Beispielwerte (Abbild 24.11.). Reine Anzeige, keine Wertung.
+// =====================================================================================
+const HTEAMS=[{c:"D-P",n:"Death Peaches",rang:2,pts:27,liga:2,col:"#F2A03D"},{c:"S-C",n:"Stronghold Crusaders",rang:12,pts:17,liga:2,col:"#45B0C9"}];
+const LAEUFER_TEAM=[0,1,1,0,1,0];   // Alyssa, Bubblegrim, Camille, Devlish, Ithuriel, Rahel
+const LIGA2=[["C-C","Cash Creators",28,1],["D-P","Death Peaches",27,2],["L-K","Lost Kingdom",26,3],["A-A","Armageddon Aftermath",26,4],["U-A","Undercover Agents",26,5],["R-C","Royal Court",26,6],["M-S","Mortal Sin",23,7],["V-W","Vigilante Wranglers",21,8],["B-B","Blazing Beasts",18,9],["V-V","Vigorous Vikings",18,10],["D-L","Dire Legion",18,11],["S-C","Stronghold Crusaders",17,12],["R-R","Riptide Rivers",17,13],["T-C","The Chantry",16,14],["T-G","The Giants",15,15],["P-C","Pirate Crew",14,16]].map(r=>({c:r[0],n:r[1],pts:r[2],rank:r[3]}));
+const LIGA2_PAARE=[["R-C","C-C"],["V-V","A-A"],["B-B","P-C"],["T-C","D-L"],["U-A","V-W"],["D-P","S-C"],["R-R","M-S"],["L-K","T-G"]];
+const HSPIELTAG=12, HDANACH="Basketball";
+// Beispielwerte: Eignung je Laeufer (Abweichung DELTA vom Tempo, damit es Ueber- und Unterperformer gibt, wie im 28.11.-Mockup); 1 % schneller als erwartet = +0,4 Impact
+const DELTA=[0,-.03,-.012,-.02,.026,.022], KIMP=40;
+const KALS=[1.0511,1.0466,1.0637,1.1088,1.1524,1.1613];   // gemessenes Verhaeltnis Zielzeit / (Weg / Tempo) je Laeufer in dieser Simulation (Steigung, Ueberholen): die Erwartung rechnet es ein
+LAEUFER.forEach((r,i)=>{ r.team=LAEUFER_TEAM[i]; r.col=HTEAMS[r.team].col; r.vEig=r.v*(1+DELTA[i]); r.eig=Math.round(28+(r.vEig-3.4)*20); r.erw=klemm(Math.round((r.eig-26)/11.5*10)/10,.6,5.2); });
+const S0=[]; const hS0=i=>S0[i]!=null?S0[i]:(S0[i]=lauf(i,LAEUFER[i].start).s);   // Warteposition beim Start (die Zeit zaehlt ab Freigabe)
+const hDist=i=>ZIEL_S-hS0(i);
+const sm=x=>{x=klemm(x,0,1);return x*x*(3-2*x)};
+const de=(x,n)=>Number(x).toFixed(n==null?1:n).replace(".",",");
+const vz=(x,n)=>(x>.0499?"+":x<-.0499?"−":"±")+de(Math.abs(x),n);
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const zeitFmt=s=>{const m=Math.floor(s/60),r=s-m*60;return m+":"+(r<10?"0":"")+de(r,1)};
+const hSrc=k=>MANIFEST[k]||"";
+const por=(i,cls)=>'<img class="por '+(cls||"")+'" src="'+hSrc("h_p_"+LAEUFER[i].slug)+'" alt="">';
+const wap=(c,cls)=>'<img class="wap '+(cls||"")+'" src="'+hSrc("h_l_"+c)+'" alt="">';
+const dic='<img class="dic" src="'+(MANIFEST.h_d_tt||"")+'" alt="">';
+const seite=ti=>LAEUFER.filter(r=>r.team===ti).map(r=>r.i);
+function hZeit(i,t){ // Prognose der Fahrzeit: im Ziel exakt, davor Hochrechnung aus dem bisherigen Schnitt, vor dem Start die Erwartung
+  const r=LAEUFER[i],exp=hErw(i),z=SIM.ziel[i];
+  if(z&&t>=z.t)return z.zeit;
+  if(t<r.start)return exp;
+  const p=lauf(i,t),prog=klemm((p.s-hS0(i))/hDist(i),0,1); if(prog<.02)return exp;
+  const w=sm(prog/.3); return exp*(1-w)+(t-r.start)/prog*w;
+}
+const hErw=i=>hDist(i)/LAEUFER[i].vEig*KALS[i];
+function imp(i,t){ const r=LAEUFER[i]; return klemm(r.erw+KIMP*(1-hZeit(i,t)/hErw(i)),.2,5.9); }
+function hPhase(i,t){ const r=LAEUFER[i],z=SIM.ziel[i]; if(z&&t>=z.t)return "ziel"; if(t<r.start)return "wartet"; return "lauf"; }
+function zustand(i,t){ const w=imp(i,t),d=w-LAEUFER[i].erw,st=w-imp(i,Math.max(0,t-2)),vor=LAEUFER.filter(r=>imp(r.i,t)>w).length;
+  if(hPhase(i,t)==="wartet")return "norm";
+  return d>=.8&&st>-.06&&vor<NR/2?"fire":d<=-.8?"kalt":d>=.35?"gut":d<=-.35?"schw":"norm"; }
+const ZW={fire:"On Fire",kalt:"läuft nicht",gut:"stark",schw:"unter Wert",norm:"wie erwartet"};
+function stand(t){ const R={}; R.a=seite(0).reduce((x,i)=>x+hZeit(i,t),0); R.b=seite(1).reduce((x,i)=>x+hZeit(i,t),0);
+  R.fa=zeitFmt(R.a); R.fb=zeitFmt(R.b); R.vor=R.b-R.a; R.rel=klemm(R.vor/10,-1,1);
+  R.e1=[Math.round(klemm(5.5+R.rel*4.5,0,10)),Math.round(klemm(5.5-R.rel*4.5,0,10))];
+  R.imZiel=LAEUFER.filter(r=>hPhase(r.i,t)==="ziel").length; return R; }
+function spark(i,t,farbe){ const n=22,pts=[],e=17-LAEUFER[i].erw/6*15; for(let k=0;k<=n;k++){ pts.push((k/n*100).toFixed(1)+","+(17-imp(i,t*k/n)/6*15).toFixed(1)); }
+  return '<svg class="spk" viewBox="0 0 100 18" preserveAspectRatio="none"><path d="M0 '+e.toFixed(1)+'H100" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="'+farbe+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'; }
+function hKarte(i,rang,t){
+  const r=LAEUFER[i],w=imp(i,t),d=w-r.erw,zu=zustand(i,t),ph=hPhase(i,t),cls=zu==="fire"?"fire":zu==="kalt"?"kalt":d>=.35?"plus":d<=-.35?"minus":"",
+    best=Math.min.apply(null,LAEUFER.map(x=>hZeit(x.i,t))),z=hZeit(i,t),sum=seite(r.team).reduce((a,k)=>a+imp(k,t),0)||1;
+  const zw=ph==="wartet"?"wartet":ZW[zu];
+  const zeile='<b class="t">'+zeitFmt(z)+'</b> · '+(z-best<.05?"Bestzeit":"+"+de(z-best)+" s")+' · trägt '+Math.round(w/sum*100)+' %';
+  const prog=klemm((lauf(i,t).s-hS0(i))/hDist(i),0,1);
+  const du=ph==="ziel"?"im Ziel":ph==="wartet"?"Start in "+de(Math.max(0,r.start-t),0)+" s":"unterwegs · "+Math.round(prog*100)+" %";
+  const extra=ph==="wartet"?" wartet":ph==="lauf"?" dran":"";
+  const farbe=zu==="fire"?"#ff8a3c":zu==="kalt"?"#7fb4e6":d>=.35?"#62d394":d<=-.35?"#ff6058":"#f4e6c4";
+  return '<a class="sk glas '+cls+extra+'" data-sp="'+i+'" title="'+esc(r.name)+' · Eignung '+r.eig+' · erwarteter Impact '+de(r.erw)+' · jetzt '+de(w)+' · Klick: Kamera folgt"><span class="du">'+du+'</span>'+
+    '<span class="pw">'+por(i)+'<span class="rnr t">'+rang+'</span>'+(zu==="fire"?'<svg><use href="#h-feuer"/></svg>':zu==="kalt"?'<svg><use href="#h-kalt"/></svg>':"")+'</span>'+
+    '<span class="na"><b>'+esc(r.name)+'</b><span>'+zeile+'</span><span class="zu '+(ph==="wartet"?"norm":zu)+'">'+zw+'</span></span>'+
+    '<span class="im"><small>Impact</small><b class="t">'+de(w)+'</b><em class="t">'+vz(d)+'</em></span>'+
+    '<span class="ib"><span class="imb" title="Balken = Impact jetzt, weißer Strich = Erwartung aus der Eignung"><i style="width:'+(w/6*100).toFixed(1)+'%"></i><u style="left:'+(r.erw/6*100).toFixed(1)+'%"></u></span>'+spark(i,t,farbe)+'</span></a>';
+}
+const HC={}; function setze(id,html){ if(HC[id]!==html){ $(id).innerHTML=html; HC[id]=html; } }
+const HB={blatt:Q.get("blatt")||null,so:"imp",dir:-1,einb:null,einbBis:0,gemeldet:{},autoEnde:false};
+function liveTab(R,t){ const z=mulberry(hashS("live12")),L=[];
+  LIGA2_PAARE.forEach(pr=>{ const A=LIGA2.find(x=>x.c===pr[0]),B=LIGA2.find(x=>x.c===pr[1]),ich=A.c==="D-P"||B.c==="D-P"; let a,b,fert;
+    if(ich){ const e=A.c==="D-P"?R.e1:[R.e1[1],R.e1[0]]; a=e[0];b=e[1]; fert=R.imZiel===NR; }
+    else { const r=(z()-.5)*2*.8+(B.rank-A.rank)/30; a=Math.round(klemm(5.5+r*4.5,0,10)); b=Math.round(klemm(5.5-r*4.5,0,10)); fert=z()<.35; }
+    const pa=a>b?2:a===b?1:0,pb=b>a?2:a===b?1:0; L.push({T:A,geg:B,e:a,ge:b,plus:pa,fert,heim:true},{T:B,geg:A,e:b,ge:a,plus:pb,fert,heim:false}); });
+  L.forEach(x=>{x.pkt=x.T.pts+x.plus}); L.sort((a,b)=>b.pkt-a.pkt||a.T.rank-b.T.rank); L.forEach((x,i)=>{x.platz=i+1}); return L; }
+function hashS(s){let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;return h}
+function hudZeichne(t){
+  const R=stand(t),H0=HTEAMS[0],G0=HTEAMS[1],fuehrtH=R.vor>.05,fuehrtG=R.vor<-.05,hudklein=document.body.classList.contains("hudklein");
+  // Ecken
+  setze("eckl",'<a class="glas" title="Zurück zum Spieltag">‹ <b>Spieltag '+HSPIELTAG+'</b></a><a class="glas" data-blatt="spieltag">Disziplin <b>1 von 2</b> · danach '+HDANACH+'</a>');
+  const lt=liveTab(R,t),ich=lt.find(x=>x.T.c==="D-P");
+  setze("eckr",'<a class="glas" data-blatt="tabelle" title="Live-Tabelle einblenden (Taste 2)">Live-Tabelle <b>'+ich.platz+'.</b>'+(ich.platz<ich.T.rank?' <span class="auf">▲'+(ich.T.rank-ich.platz)+'</span>':ich.platz>ich.T.rank?' <span class="minus">▼'+(ich.platz-ich.T.rank)+'</span>':"")+' · <b>'+ich.pkt+'</b> Pkt</a>');
+  // Kopfband: Stand, Wertungsmass, Beitrag je Spieler (Team-Summe)
+  const mitte='<b>'+(R.imZiel===NR?"Ende":R.imZiel+" von "+NR+" im Ziel")+'</b><small>'+(Math.abs(R.vor)<.05?"gleichauf":(R.vor>0?H0.c:G0.c)+" führt um "+de(Math.abs(R.vor))+" s")+'</small>';
+  const sums=[0,1].map(ti=>seite(ti).reduce((a,i)=>a+imp(i,t),0)),mxs=Math.max(sums[0],sums[1]);
+  const viz=[0,1].map(ti=>{ const l=seite(ti).slice().sort((a,b)=>imp(b,t)-imp(a,t)),sum=sums[ti];
+    return '<div class="btr"><b>'+HTEAMS[ti].c+'</b><div class="seg '+(ti?"g":"")+'" style="width:'+(sum/mxs*100).toFixed(1)+'%">'+l.map(i=>{ const zu=zustand(i,t); return '<i class="'+(zu==="fire"||zu==="kalt"?zu:"")+'" style="flex-grow:'+imp(i,t).toFixed(2)+';flex-basis:0" title="'+esc(LAEUFER[i].name)+' trägt '+Math.round(imp(i,t)/sum*100)+' % zur Team-Leistung bei"><span>'+esc(LAEUFER[i].name)+' <em>'+Math.round(imp(i,t)/sum*100)+' %</em></span></i>'; }).join("")+'</div><span class="s t">Σ '+de(sum)+'</span></div>'; }).join("");
+  setze("sb",'<div class="sbz"><div class="tm h">'+wap(H0.c,"")+'<div><b>'+H0.n+'</b><small>Heim · '+H0.rang+'. Liga '+H0.liga+'</small></div></div>'+
+    '<div class="pt h zeit '+(fuehrtH?"fuehrt":"")+'">'+R.fa+'</div><div class="mi"><span class="dn">'+dic+'Time Trial</span>'+mitte+'</div><div class="pt g zeit '+(fuehrtG?"fuehrt":"")+'">'+R.fb+'</div>'+
+    '<div class="tm g">'+wap(G0.c,"")+'<div><b>'+G0.n+'</b><small>Gast · '+G0.rang+'. Liga '+G0.liga+'</small></div></div></div>'+
+    '<div class="mass summe" title="Wertungsmaß dieser Disziplin"><span class="mk"><i>Σ</i>Team-Summe</span><span>Alle drei Zeiten zählen zusammen. Die niedrigere Summe gewinnt.</span><span class="sp"></span><span class="e1" title="Ergebnisskala E1: 0 bis 10 je Seite">Stand als Ergebnis <b class="t">'+R.e1[0]+' : '+R.e1[1]+'</b></span></div>'+
+    '<div class="viz">'+viz+'</div>');
+  // Spielerkarten, nach Impact sortiert; Rang ueber alle sechs
+  const alle=LAEUFER.map(r=>r.i).sort((a,b)=>imp(b,t)-imp(a,t));
+  [0,1].forEach(ti=>{ const l=seite(ti).sort((a,b)=>imp(b,t)-imp(a,t));
+    setze(ti?"spr":"spl",'<div class="sph"><b>'+HTEAMS[ti].n+'</b><span class="x"></span><span>nach Impact</span></div>'+l.map(i=>hKarte(i,alle.indexOf(i)+1,t)).join("")); });
+  // Top 3 und Sorgenkind
+  const fl=alle.slice(3).sort((a,b)=>(imp(a,t)-LAEUFER[a].erw)-(imp(b,t)-LAEUFER[b].erw))[0];
+  setze("top",'<div class="ti"><span>Top 3</span><b>Impact</b></div>'+alle.slice(0,3).map((i,n)=>'<a class="tc '+(LAEUFER[i].team?"g":"")+'" data-sp="'+i+'"><i>'+(n+1)+'</i>'+por(i)+'<span><b>'+esc(LAEUFER[i].name)+'</b>'+vz(imp(i,t)-LAEUFER[i].erw)+' zur Erwartung</span><strong class="t">'+de(imp(i,t))+'</strong></a>').join("")+
+    '<a class="tc flop" data-sp="'+fl+'" title="Größter Rückstand auf die eigene Erwartung"><i>läuft nicht</i>'+por(fl)+'<span><b>'+esc(LAEUFER[fl].name)+'</b>'+vz(imp(fl,t)-LAEUFER[fl].erw)+' zur Erwartung</span><strong class="t">'+de(imp(fl,t))+'</strong></a>');
+  hEinblender(t); hBedien(); if(HB.blatt)hBlatt(R,t,lt);
+  // Ende: Blatt Leistung kommt von selbst, sobald alle im Ziel sind (einmal)
+  if(R.imZiel===NR&&Z.play&&!HB.autoEnde&&t>Math.max(...SIM.ziel.map(z=>z.t))+3){ HB.autoEnde=true; if(!HB.blatt)hSetzeBlatt("leistung"); }
+  if(R.imZiel<NR)HB.autoEnde=false;
+}
+function hEinblender(t){
+  const jetzt=Date.now(),e=$("einb");
+  LAEUFER.forEach(r=>{ const zu=zustand(r.i,t); if((zu==="fire"||zu==="kalt")&&HB.gemeldet[r.i]!==zu&&Z.play){ HB.gemeldet[r.i]=zu; HB.einb={i:r.i,zu}; HB.einbBis=jetzt+2800; } else if(zu!=="fire"&&zu!=="kalt")HB.gemeldet[r.i]=null; });
+  if(!Z.play&&!HB.einb&&Q.get("einb")!=="aus"){ const f=LAEUFER.find(r=>zustand(r.i,t)==="fire"); if(f){ HB.einb={i:f.i,zu:"fire"}; HB.einbBis=Infinity; } }
+  if(HB.einb&&jetzt<HB.einbBis&&!HB.blatt){ const i=HB.einb.i,r=LAEUFER[i]; e.className="hud einb auf "+(HB.einb.zu==="kalt"?"kalt":"");
+    const h=por(i,"")+'<b>'+(HB.einb.zu==="fire"?"On Fire!":"Läuft nicht")+'</b><span><b>'+esc(r.name)+' · '+HTEAMS[r.team].c+'</b>Impact '+de(imp(i,t))+' · '+vz(imp(i,t)-r.erw)+' zur Erwartung</span>'; if(HC.einb!==h){ e.innerHTML=h; HC.einb=h; } }
+  else { e.className="hud einb"; if(jetzt>=HB.einbBis){ HB.einb=null; HC.einb=""; } }
+}
+function hBedien(){
+  const kn=(id,ic,txt,k,cls,tip)=>'<button data-b="'+id+'" class="'+(cls||"")+'" title="'+tip+'">'+ic+'<span>'+txt+(k?'<kbd>'+k+'</kbd>':"")+'</span></button>',sv=n=>'<svg><use href="#b-'+n+'"/></svg>',
+    kl_=document.body.classList;
+  const fertig=Z.T>=TMAX-1-.05;
+  setze("bed",kn("lauf",sv(Z.play&&!fertig?"pause":"play"),Z.play&&!fertig?"Pause":fertig?"Neu":"Start","␣","haupt","Start und Pause (Leertaste)")+kn("tempo",'<b class="t">'+(Z.rate+"").replace(".",",")+'×</b>',"Tempo","T","","Tempo 1× · 2× · 4× · 0,5×")+
+    kn("kam",sv("kam"),Z.mode==="regie"?"Regie":"Folgen","K",Z.mode!=="regie"?"an":"","Kamera: Regie, dann den Läufern folgen (Esc = Regie)")+
+    '<i class="tr"></i><span class="grp">Einblenden</span>'+kn("spieltag",sv("tag"),"Spieltag","1",HB.blatt==="spieltag"?"an":"","Alle Spiele dieses Spieltags")+kn("tabelle",sv("tab"),"Tabelle","2",HB.blatt==="tabelle"?"an":"","Live-Tabelle der Liga")+kn("leistung",sv("lei"),"Leistung","3",HB.blatt==="leistung"?"an":"","Leistung aller Läufer dieses Rennens")+
+    kn("karte",sv("karte"),"Karte","M",Z.karte?"an":"","Karte der Welt ein und aus")+kn("profil",sv("prof"),"Profil","P",Z.profil?"an":"","Höhenprofil der Strecke ein und aus")+
+    '<i class="tr"></i>'+kn("hud",sv("hud"),"HUD","H",kl_.contains("hudklein")?"an":"","HUD klein: nur Stand und Bedienleiste")+kn("voll",sv("voll"),"Vollbild","F","","Vollbild"));
+}
+// ---------- Blatt ----------
+function hBlatt(R,t,L){
+  let inh="",hin="";
+  const ich=x=>x.T.c==="D-P"||x.geg.c==="D-P";
+  if(HB.blatt==="spieltag"){ const sp="auto minmax(0,1fr) 5.2rem minmax(0,1fr) 5.5rem";
+    inh='<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.4rem"><div><h4>Liga 2 · Spieltag '+HSPIELTAG+' <small>Time Trial · Team-Summe</small></h4>'+
+      L.filter(x=>x.heim).map(x=>'<div class="z '+(ich(x)?"ich":"")+'" style="--sp:'+sp+'"><span>'+wap(x.T.c,"")+'</span><span><b>'+x.T.n+'</b></span><span class="c"><b class="t" style="font-size:1.25rem">'+x.e+' : '+x.ge+'</b></span><span class="r"><b>'+x.geg.n+'</b>'+wap(x.geg.c,"").replace('class="wap','style="margin:0 0 0 .4rem;display:inline-block;vertical-align:-.35rem" class="wap')+'</span><span class="r">'+(ich(x)?'<span class="live">dieses Spiel</span>':x.fert?'<span style="color:var(--stumm)">beendet</span>':'<span class="acht">läuft</span>')+'</span></div>').join("")+'</div>'+
+      '<div><h4>Dein Spieltag <small>zwei Disziplinen</small></h4>'+[0,1].map(k=>{ const live=k===0; return '<div class="z '+(live?"ich":"")+'" style="--sp:auto minmax(0,1fr) auto;height:2.9rem"><span>'+(live?dic:"")+'</span><span><b>'+(live?"Time Trial":HDANACH)+'</b><br><small style="color:var(--leise)">'+(live?"Team-Summe · "+(R.imZiel===NR?"beendet":"läuft"):"danach · Start nach dieser Disziplin")+'</small></span><span class="r"><b class="t" style="font-size:1.35rem">'+(live?R.e1[0]+" : "+R.e1[1]:"– : –")+'</b></span></div>'; }).join("")+
+      '<h4 style="margin-top:1rem">Was auf dem Spiel steht</h4><div style="font-size:.92rem;color:var(--tinte);line-height:1.4">Mit dem Stand jetzt: <b style="color:var(--creme)">'+L.find(x=>x.T.c==="D-P").platz+'. Platz</b> in der Live-Tabelle. '+HTEAMS[1].n+' steht dann auf Platz '+L.find(x=>x.T.c==="S-C").platz+'.</div></div></div>'; hin="Ergebnisse der anderen Spiele: Beispiel"; }
+  else if(HB.blatt==="tabelle"){ const sp2="2rem 2.6rem minmax(0,1fr) 3.4rem 3.2rem 3.4rem",h=Math.ceil(L.length/2);
+    const tz=x=>{ const dif=x.T.rank-x.platz; return '<div class="z '+(x.T.c==="D-P"?"ich":"")+'" style="--sp:'+sp2+'"><span class="r"><b class="t">'+x.platz+'.</b></span><span class="'+(dif>0?"plus":dif<0?"minus":"null")+' t">'+(dif>0?"▲"+dif:dif<0?"▼"+(-dif):"–")+'</span><span>'+wap(x.T.c,"")+x.T.n+'</span><span class="r t">'+x.T.pts+'</span><span class="r t '+(x.plus===2?"plus":x.plus===1?"acht":"null")+'">+'+x.plus+'</span><span class="r"><b class="t" style="font-size:1.12rem">'+x.pkt+'</b></span></div>'; };
+    const kopf='<div class="z k" style="--sp:'+sp2+'"><span class="r">Pl.</span><span>live</span><span>Team</span><span class="r">vorher</span><span class="r">jetzt</span><span class="r">Punkte</span></div>';
+    inh='<h4>Live-Tabelle Liga 2 <small>Stand, wenn alle Spiele so enden wie jetzt</small></h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4rem"><div>'+kopf+L.slice(0,h).map(tz).join("")+'</div><div>'+kopf+L.slice(h).map(tz).join("")+'</div></div>'; hin="Rang 1 ist der beste · Pfeil = Veränderung gegen die Tabelle vor dem Spieltag"; }
+  else { const cols=[["rang","#","1.6rem",1],["name","Läufer","minmax(0,1fr)",0],["eig","Eign.","2.8rem",1],["erw","Erwart.","3.2rem",1],["imp","Impact","3.4rem",1],["dif","± Erwartung","6.6rem",0],["wert","Zeit","4.2rem",1]],
+      sp3=cols.map(c=>c[2]).join(" "),alle=LAEUFER.map(r=>r.i).sort((a,b)=>imp(b,t)-imp(a,t));
+    const wf=(i,k)=>k==="name"?LAEUFER[i].name:k==="eig"?LAEUFER[i].eig:k==="erw"?LAEUFER[i].erw:k==="dif"?imp(i,t)-LAEUFER[i].erw:k==="wert"?-hZeit(i,t):k==="rang"?-alle.indexOf(i):imp(i,t);
+    inh='<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4rem">'+[0,1].map(ti=>{ const l=seite(ti).slice().sort((a,b)=>{ const x=wf(a,HB.so),y=wf(b,HB.so); return (typeof x==="string"?x.localeCompare(y):x-y)*HB.dir; }),sum=seite(ti).reduce((a,i)=>a+imp(i,t),0),es=seite(ti).reduce((a,i)=>a+LAEUFER[i].erw,0);
+      return '<div><h4 style="color:'+(ti?"var(--gast)":"var(--heim)")+'">'+HTEAMS[ti].n+' <small>Impact '+de(sum)+' · erwartet '+de(es)+' · <span class="'+(sum>=es?"plus":"minus")+'">'+vz(sum-es)+'</span></small></h4>'+
+        '<div class="z k" style="--sp:'+sp3+'">'+cols.map(c=>'<span class="'+(c[3]?"r ":"")+(HB.so===c[0]?"so":"")+'" data-so="'+c[0]+'">'+c[1]+(HB.so===c[0]?(HB.dir<0?" ▼":" ▲"):"")+'</span>').join("")+'</div>'+
+        l.map(i=>{ const w=imp(i,t),d=w-LAEUFER[i].erw,zu=zustand(i,t),b=Math.min(50,Math.abs(d)/2.2*50);
+          return '<div class="z '+(zu==="fire"||zu==="kalt"?zu:"")+'" style="--sp:'+sp3+'"><span class="r t">'+(alle.indexOf(i)+1)+'</span><span>'+por(i)+'<b>'+esc(LAEUFER[i].name)+'</b>'+(zu==="fire"?' <span class="live" style="background:var(--feuer)">On Fire</span>':zu==="kalt"?' <span class="live" style="background:var(--kalt)">läuft nicht</span>':"")+'</span><span class="r t">'+LAEUFER[i].eig+'</span><span class="r t">'+de(LAEUFER[i].erw)+'</span><span class="r"><b class="t" style="font-size:1.12rem">'+de(w)+'</b></span>'+
+            '<span style="display:grid;grid-template-columns:minmax(0,1fr) 2.4rem;gap:.4rem;align-items:center"><span class="dvb"><i style="'+(d>=0?"left:50%":"right:50%")+';width:'+b.toFixed(1)+'%;background:'+(d>=0?"var(--gut)":"var(--warn)")+'"></i></span><b class="t '+(d>=0?"plus":"minus")+'" style="text-align:right">'+vz(d)+'</b></span>'+
+            '<span class="r t">'+zeitFmt(hZeit(i,t))+'</span></div>'; }).join("")+'</div>'; }).join("")+'</div>'; hin="Klick auf eine Spalte sortiert · Erwartung kommt aus der Eignung"; }
+  const el=$("blatt"); el.className="hud bogen glas auf";
+  const h='<div class="bk">'+[["spieltag","Spieltag","1"],["tabelle","Tabelle","2"],["leistung","Leistung","3"]].map(r=>'<a class="'+(HB.blatt===r[0]?"an":"")+'" data-blatt="'+r[0]+'">'+r[1]+' <kbd>'+r[2]+'</kbd></a>').join("")+'<span class="x"></span><small>'+hin+'</small><button data-blattzu title="Schließen (Esc)">×</button></div><div class="bb">'+inh+'</div>';
+  if(HC.blatt!==h){ el.innerHTML=h; HC.blatt=h; }
+}
+function hSetzeBlatt(b){ HB.blatt=HB.blatt===b?null:b; document.body.classList.toggle("blatt",!!HB.blatt); if(!HB.blatt){ $("blatt").className="hud bogen glas"; HC.blatt=""; } hudZeichne(Z.T); }
+function hudTaste(b){
+  if(b==="lauf"){ if(Z.T>=TMAX-1-.05){ neustart(); } else Z.play=!Z.play; HB.einb=null; }
+  else if(b==="tempo")Z.rate=TEMPI[(TEMPI.indexOf(Z.rate)+1)%TEMPI.length];
+  else if(b==="kam")kameraWechsel();
+  else if(b==="spieltag"||b==="tabelle"||b==="leistung")return hSetzeBlatt(b);
+  else if(b==="karte"){ Z.karte=!Z.karte; document.body.classList.toggle("keinekarte",!Z.karte); }
+  else if(b==="profil"){ Z.profil=!Z.profil; document.body.classList.toggle("keinprofil",!Z.profil); }
+  else if(b==="hud")document.body.classList.toggle("hudklein");
+  else if(b==="voll"){ if(document.fullscreenElement)document.exitFullscreen(); else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen(); }
+  hudZeichne(Z.T);
+}
+function kameraWechsel(){ // Regie -> dem Ersten folgen -> naechster in der Rangfolge -> ... -> Regie
+  const t=Z.T,rang=LAEUFER.map(r=>r.i).sort((a,b)=>imp(b,t)-imp(a,t));
+  if(Z.mode!=="folgen"){ folgen(rang[0]); return; }
+  const k=rang.indexOf(Z.folge); if(k>=0&&k<rang.length-1)folgen(rang[k+1]); else regieSetzen();
+}
 
 // ---------- Höhenprofil mit allen Läufern ----------
 function profil(t){
@@ -1205,7 +1559,7 @@ function karte(t){
   const cs=[inv(0,0),inv(W,0),inv(W,Hh),inv(0,Hh)].map(p=>M(p[0],p[1]));
   kg.strokeStyle="#ffe08a";kg.lineWidth=2;kg.beginPath();cs.forEach((p,i)=>i?kg.lineTo(p[0],p[1]):kg.moveTo(p[0],p[1]));kg.closePath();kg.stroke();
   for(let i=0;i<NR;i++){const p=lauf(i,t),m=M(p.x,p.y),L=LAEUFER[i];kg.fillStyle=L.col;kg.strokeStyle=(Z.mode==="folgen"&&Z.folge===i)?"#fff":"#000";kg.lineWidth=2;kg.beginPath();kg.arc(m[0],m[1],4.5,0,7);kg.fill();kg.stroke();}
-  kg.fillStyle="#ffb35a";kg.font="700 13px 'Barlow Condensed','Arial Narrow',sans-serif";kg.textAlign="left";kg.fillText("KARTE · "+NX+"×"+NY+" Kacheln",6,14);
+  $("kartenInfo").textContent=NX+"×"+NY+" Kacheln";
   cKarte._m={ox,oy,sk};
 }
 cKarte.addEventListener("click",e=>{ const m=cKarte._m; if(!m)return; const r=cKarte.getBoundingClientRect(); const x=(e.clientX-r.left-m.ox)/m.sk,y=(e.clientY-r.top-m.oy)/m.sk; if(x<0||y<0||x>NX||y>NY)return;
@@ -1214,26 +1568,42 @@ cKarte.addEventListener("click",e=>{ const m=cKarte._m; if(!m)return; const r=cK
 // ---------- Regie-Feld ----------
 function regieFeld(t){
   const k=klemm(Math.floor(t*FPS),0,SIM.frames-1); const an=REGIE.ans[k];
-  if(Z.mode==="regie"){ $("rArt").textContent="Regie · "+REGIE.art[k]; $("rTxt").textContent=REGIE.txt[k]; $("rAns").textContent=an?"Schnitt in "+an.in.toFixed(1).replace(".",",")+" s → "+an.txt:""; $("rMod").textContent="Kamera: automatische Regie"; }
-  else if(Z.mode==="folgen"){ $("rArt").textContent="Freie Kamera"; $("rTxt").textContent="folgt "+LAEUFER[Z.folge].name; $("rAns").textContent=""; $("rMod").textContent="Esc oder Knopf Regie = zurück zur Regie"; }
-  else { $("rArt").textContent="Freie Kamera"; $("rTxt").textContent="Kartenposition"; $("rAns").textContent=""; $("rMod").textContent="Esc oder Knopf Regie = zurück zur Regie"; }
+  if(Z.mode==="regie"){ $("rArt").textContent="Regie · "+REGIE.art[k]; $("rTxt").textContent=REGIE.txt[k]; $("rAns").textContent=an?"Schnitt in "+an.in.toFixed(1).replace(".",",")+" s → "+an.txt:""; $("rMod").textContent="Kamera: automatische Regie · Klick auf eine Spielerkarte oder einen Läufer = Kamera folgt"; }
+  else if(Z.mode==="folgen"){ $("rArt").textContent="Freie Kamera"; $("rTxt").textContent="folgt "+LAEUFER[Z.folge].name; $("rAns").textContent=""; $("rMod").textContent="Esc = zurück zur Regie · K = nächster Läufer"; }
+  else { $("rArt").textContent="Freie Kamera"; $("rTxt").textContent="Kartenposition"; $("rAns").textContent=""; $("rMod").textContent="Esc = zurück zur Regie"; }
 }
 let blitzBis=0, letzteSchnitte=0;
 function schnittBlitz(t){ const n=REGIE.schnitte.filter(s=>s.t<=t).length; if(n!==letzteSchnitte){ if(n>letzteSchnitte&&Z.mode==="regie"&&t>3){ $("blitz").style.transition="none";$("blitz").style.opacity=.16;requestAnimationFrame(()=>{$("blitz").style.transition="opacity .35s";$("blitz").style.opacity=0;}); } letzteSchnitte=n; } }
 
 // ---------- Eingaben ----------
+function demoZeichne(){
+  const f=[[1,"A Kachel-Iso"],[2,"B Mixed"],[3,"C Handgemalt"],[4,"B-Iso Gemalt-Iso"],[5,"D Gemalte Wege"]];
+  $("demo").innerHTML='<b>Mockup 13.12. · Höllenschlund Zeitfahren</b><span>Fassung</span>'+f.map(x=>'<a data-v="'+x[0]+'" class="'+(Z.v===x[0]?"an":"")+'" title="Umschalten: Shift+'+x[0]+'">'+x[1]+'</a>').join(" ")+
+    '<i class="tr"></i><span style="color:var(--stumm)">Graue Leiste gehört nicht zum UI (G blendet sie aus). Zeiten, Abstände und Impact kommen aus der laufenden Simulation; Eignung, Erwartung und Ligadaten sind Beispielwerte.</span>';
+}
 function ereignisse(){
-  [1,2,3,4,5].forEach(i=>$("b"+i).onclick=()=>setzeFassung(i));
-  $("bPause").onclick=()=>{Z.play=!Z.play;$("bPause").lastChild.textContent=Z.play?"Pause":"Weiter";};
-  $("bTempo").onclick=()=>{Z.rate=TEMPI[(TEMPI.indexOf(Z.rate)+1)%TEMPI.length];$("bTempo").textContent="Tempo "+(Z.rate+"").replace(".",",")+"×";};
-  $("bZm").onclick=()=>zoomBias(.8);$("bZp").onclick=()=>zoomBias(1.25);
-  $("bRegie").onclick=regieSetzen;
-  $("bKarte").onclick=()=>{Z.karte=!Z.karte;$("karte").style.display=Z.karte?"":"none";};
-  $("bNeu").onclick=neustart;
-  addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT")return; const k=e.key;
-    if(k==="1"||k==="2"||k==="3"||k==="4"||k==="5")setzeFassung(+k); else if(k==="r"||k==="R")neustart(); else if(k==="m"||k==="M")$("bKarte").onclick(); else if(k==="Escape")regieSetzen();
-    else if(k===" "){e.preventDefault();$("bPause").onclick();} else if(k==="+"||k==="=")zoomBias(1.25); else if(k==="-")zoomBias(.8); else if(k==="d"||k==="D")Z.mess=!Z.mess; });
-  $("turmZ").addEventListener("click",e=>{ const z=e.target.closest(".z"); if(z)folgen(+z.dataset.i); });
+  demoZeichne();
+  // HUD-Bedienung auf mousedown, damit ein Neuzeichnen zwischen Druecken und Loslassen den Klick nicht verschluckt
+  document.addEventListener("mousedown",e=>{ const t=e.target; let x;
+    if(!t.closest)return;
+    if(x=t.closest("[data-v]")){ setzeFassung(+x.getAttribute("data-v")); return; }
+    if(x=t.closest("[data-b]")){ hudTaste(x.getAttribute("data-b")); return; }
+    if(x=t.closest("[data-blattzu]")){ hSetzeBlatt(HB.blatt); return; }
+    if(x=t.closest("[data-so]")){ const k=x.getAttribute("data-so"); if(HB.so===k)HB.dir=-HB.dir; else { HB.so=k; HB.dir=k==="name"?1:-1; } hudZeichne(Z.T); return; }
+    if(x=t.closest("[data-blatt]")){ const b=x.getAttribute("data-blatt"); if(HB.blatt!==b)hSetzeBlatt(b); return; }
+    if(x=t.closest("[data-sp]")){ folgen(+x.getAttribute("data-sp")); hudZeichne(Z.T); return; } });
+  addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT")return; const k=e.key,c=e.code;
+    if(e.shiftKey&&/^Digit[1-5]$/.test(c)){ setzeFassung(+c.slice(5)); return; }
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(k===" "){ e.preventDefault(); hudTaste("lauf"); }
+    else if(k==="t"||k==="T")hudTaste("tempo"); else if(k==="k"||k==="K")hudTaste("kam");
+    else if(k==="1")hudTaste("spieltag"); else if(k==="2")hudTaste("tabelle"); else if(k==="3")hudTaste("leistung");
+    else if(k==="m"||k==="M")hudTaste("karte"); else if(k==="p"||k==="P")hudTaste("profil");
+    else if(k==="h"||k==="H")hudTaste("hud"); else if(k==="f"||k==="F")hudTaste("voll");
+    else if(k==="g"||k==="G")document.body.classList.toggle("still");
+    else if(k==="r"||k==="R")neustart();
+    else if(k==="Escape"){ if(HB.blatt)hSetzeBlatt(HB.blatt); else regieSetzen(); }
+    else if(k==="+"||k==="=")zoomBias(1.25); else if(k==="-")zoomBias(.8); else if(k==="d"||k==="D")Z.mess=!Z.mess; });
   let drag=null;
   cv.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY,moved:false,cx:CAM.x,cy:CAM.y};});
   addEventListener("mousemove",e=>{ if(!drag)return; const dx=e.clientX-drag.x,dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true; if(drag.moved){ Z.mode="frei";Z.folge=null;Z.frei=[drag.cx-dx/CAM.z,drag.cy-dy/CAM.z]; } });
@@ -1248,8 +1618,8 @@ function bild(jetzt){
   if(Z.play)Z.T=Math.min(TMAX-1,Z.T+dt*Z.rate);
   groesse(); kameraSchritt(dt);
   zeichneWelt(Z.v,Z.T,Z.mode==="folgen"?Z.folge:-1);
-  if(jetzt-lastHud>66){ lastHud=jetzt; turm(Z.T); regieFeld(Z.T); profil(Z.T); if(Z.karte)karte(Z.T);
-    $("turmF").textContent=(Z.mess?"Abstand: Ø min "+MESS.mittelMinAbstand+" · min "+MESS.absolutMin+" · längste Überdeckung "+MESS.laengsteUeberdeckungS+" s · Überholungen "+MESS.ueberholungen:"t = "+Z.T.toFixed(1).replace(".",",")+" s · Welt "+NX+"×"+NY+" Kacheln")+" · "+Math.round(fps)+" B/s"; }
+  if(jetzt-lastHud>66){ lastHud=jetzt; hudZeichne(Z.T); regieFeld(Z.T); if(Z.profil&&!HB.blatt&&!document.body.classList.contains("hudklein"))profil(Z.T); if(Z.karte&&!document.body.classList.contains("hudklein"))karte(Z.T);
+    if(Z.mess)console.log("Abstand: Ø min "+MESS.mittelMinAbstand+" · min "+MESS.absolutMin+" · längste Überdeckung "+MESS.laengsteUeberdeckungS+" s · Überholungen "+MESS.ueberholungen); }
   schnittBlitz(Z.T);
   fps=lerp(fps,1/Math.max(.001,dt),.05);
   requestAnimationFrame(bild);
@@ -1259,8 +1629,8 @@ function start(){
   if(MODE_D)baueGelaendeD();
   simuliere(); regieRechnen(); MESS=messAbstand();
   ereignisse();
-  setzeFassung(Z.v); $("karte").style.display=Z.karte?"":"none";
-  if(!Z.hud){ for(const id of ["kopf","regie","steuer","turm","hinweis","profil","karte"])$(id).style.display="none"; }
+  setzeFassung(Z.v); document.body.classList.toggle("keinekarte",!Z.karte); document.body.classList.toggle("keinprofil",!Z.profil); if(Q.get("still")==="1")document.body.classList.add("still"); if(Q.get("hud")==="klein")document.body.classList.add("hudklein"); if(HB.blatt){ document.body.classList.add("blatt"); }
+  if(!Z.hud)document.body.classList.add("hudaus");
   snapKamera();
   $("lade").style.display="none"; window.__bereit=true;
   requestAnimationFrame(bild);
