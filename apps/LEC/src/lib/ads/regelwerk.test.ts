@@ -57,10 +57,19 @@ describe("Zielspanne", () => {
     expect(zielspanne(art({ organicSold: 5, adSold: 5 })).stufe).toBe("selbstlaeufer");
     expect(zielspanne(art({ organicSold: 25, adSold: 75 })).stufe).toBe("laeufer");
   });
-  it("kaum Verkäufe: wenig Impressions im unteren Viertel → 10–13, sonst normal 8–10", () => {
-    const kaum = { organicSold: 1, adSold: 1, daysSinceSale: 40 };
-    expect(zielspanne(art({ ...kaum, organicImpressions: 100, adImpressions: 200, lowQuartileImpressions: 20 }))).toMatchObject({ stufe: "schwach", min: 10, max: 13, organischerAnteil: null });
-    expect(zielspanne(art({ ...kaum, organicImpressions: 9000, adImpressions: 9000 })).stufe).toBe("normal");
+  it("kein Verkauf in 90 Tagen: wenig Impressions im unteren Viertel → 10–13, sonst normal 8–10; 1–2 Verkäufe sind nie „schwach“", () => {
+    const keiner = { organicSold: 0, adSold: 0, daysSinceSale: 120 };
+    expect(zielspanne(art({ ...keiner, organicImpressions: 100, adImpressions: 200, lowQuartileImpressions: 20 }))).toMatchObject({ stufe: "schwach", min: 10, max: 13, organischerAnteil: null });
+    expect(zielspanne(art({ ...keiner, organicImpressions: 9000, adImpressions: 9000 })).stufe).toBe("normal");
+    // Review 12.12.2026: wer 1–2× verkauft hat, wird nicht als „schwach“ wieder angehoben
+    expect(zielspanne(art({ organicSold: 1, adSold: 1, daysSinceSale: 40, organicImpressions: 100, adImpressions: 200, lowQuartileImpressions: 20 })).stufe).toBe("normal");
+  });
+  it("nach einer Rücknahme kein Anheben in der Sperrzeit (kein Hin und Her)", () => {
+    const lade = art({ organicSold: 0, adSold: 0, daysSinceSale: 300 });
+    const h = verlaufOf(entry({ rate: 11, since: "2026-11-20", reason: "zurück auf 11 %: angehoben, aber kein Verkauf", prevRate: 15, batch: "runde-2026-11-20" }));
+    const r = planeRunde("2026-12-14", [lade], h).vorschlaege[0];
+    expect(r.aktion).toBe("halten");
+    expect(r.grund).toContain("gesperrt");
   });
   it("über 180 Tage ohne Verkauf (Marge trägt es): bis 15 %", () => {
     expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: 200 }))).toMatchObject({ stufe: "ladenhueter", min: 13, max: 15, margeTraegt: true });

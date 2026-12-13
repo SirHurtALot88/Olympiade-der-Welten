@@ -413,7 +413,9 @@ export function buildDashboardViewModel(
   /** Alle Artikel inkl. ausgeblendeter: Basis fuer shopweite Mengen (Fixkosten je Stueck). */
   shopArticles?: ArticleAggregate[],
   /** Laufende eBay-Gebuehrenaktion fuer "Gewinn heute". */
-  promo: EbayPromo | null = null
+  promo: EbayPromo | null = null,
+  /** Fertige Sortiment-Zeilen aus dem Zwischenspeicher (Startseite, Chris 12.12.2026: schneller); ohne werden sie hier gebaut. */
+  sortimentRows?: SortimentRow[]
 ): DashboardViewModel {
   const windowKeys: SaleWindowKey[] = ["30", "90", "365", "all"];
 
@@ -459,7 +461,7 @@ export function buildDashboardViewModel(
   // revenue>0-Filter mehr -- Ladenhueter mit 0 € muessen auf /sortiment
   // sichtbar sein). Die Dashboard-Vorschau schneidet clientseitig auf die
   // ersten N Zeilen.
-  const sortiment: SortimentRow[] = buildFullSortiment(articles, classified, costSettings, shopArticles, promo);
+  const sortiment: SortimentRow[] = sortimentRows ?? buildFullSortiment(articles, classified, costSettings, shopArticles, promo);
 
   return {
     windows,

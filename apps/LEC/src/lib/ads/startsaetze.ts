@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { dayKey, startOfBerlinDay } from "../orders/days";
-import { ladenhueterDeckel, REGEL_LADENHUETER_TAGE, RUNDE_PREFIX, type RegelArtikel } from "./regelwerk";
+import { addDays } from "./weeks";
+import { istMontag, ladenhueterDeckel, REGEL_LADENHUETER_TAGE, RUNDE_PREFIX, type RegelArtikel } from "./regelwerk";
 import { ladeRegelArtikel } from "./regelwerkLoad";
 import { clampRate, type RateEntry } from "./rates";
 import { adCap, RATE_START } from "./step";
@@ -130,10 +131,13 @@ export interface StartErgebnis {
  * `ersetzen`: die Startsätze von heute (Charge von heute und Quelle „start“ von heute) werden vorher gelöscht und neu geplant; der alte eBay-Satz
  * kommt dann aus ihrem `prevRate`, nicht aus dem jetzigen Stand bei eBay (der ist schon der LEC-Satz).
  */
-export async function uebernehmeStartsaetze(prisma: PrismaClient, alt: Map<string, number | null>, now: Date = new Date(), o: { ersetzen?: boolean; trocken?: boolean } = {}): Promise<StartErgebnis & { plan: StartVorschlag[] }> {
-  const heute = dayKey(now.toISOString());
+export async function uebernehmeStartsaetze(prisma: PrismaClient, alt: Map<string, number | null>, now: Date = new Date(), o: { ersetzen?: boolean; trocken?: boolean; tag?: string } = {}): Promise<StartErgebnis & { plan: StartVorschlag[] }> {
+  // `tag`: die Startsätze eines bestimmten Tages ersetzen (z. B. „2026-12-12“ nach Mitternacht), sonst heute.
+  const heute = o.tag && /^\d{4}-\d{2}-\d{2}$/.test(o.tag) ? o.tag : dayKey(now.toISOString());
+  // Montags hieße die Charge wie die Montagsrunde (`runde-<Tag>`): dann würden sich Runde und Startsätze gegenseitig sperren oder löschen.
+  if (istMontag(heute)) throw new Error("Startsätze nicht an einem Montag planen: die Charge würde mit der Montagsrunde zusammenfallen.");
   const charge = `${RUNDE_PREFIX}${heute}`;
-  const wo = { OR: [{ batch: charge }, { source: "start", since: { gte: startOfBerlinDay(heute) } }] };
+  const wo = { OR: [{ batch: charge }, { source: "start", since: { gte: startOfBerlinDay(heute), lt: startOfBerlinDay(addDays(heute, 1)) } }] };
   const alte = o.ersetzen ? await prisma.adRate.findMany({ where: wo, select: { articleId: true, prevRate: true } }) : [];
   const vorherJeArtikel = new Map(alte.map((r) => [r.articleId, r.prevRate]));
   const { artikel, history } = await ladeRegelArtikel(prisma, now);

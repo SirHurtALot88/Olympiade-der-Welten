@@ -414,7 +414,30 @@ export async function setzeSaetze(prisma: PrismaClient, ziele: Ziel[], opts: Set
       if (war && alt) zurueck.set(id, { satz: alt.satz, kampagne: alt.campaignName, kid: alt.campaignId });
     }
   }
-  // Verschieben schiefgegangen: das Angebot soll nicht ohne Anzeige dastehen, also zurück in die alte Kampagne.
+  // Verschieben schiefgegangen: das Angebot soll nicht ohne Anzeige dastehen, also zurück in die alte Kampagne. Vorher neu lesen: lief nur die
+  // Antwort in eine Zeitüberschreitung, hat eBay die Anzeige in der LEC-Kampagne vielleicht doch angelegt; dann nicht zurücklegen, sonst steckt
+  // das Angebot in zwei Kampagnen (Review 12.12.2026).
+  if (zurueck.size > 0) {
+    try {
+      const jetzt = await ladeKampagnenStand(token, fetchFn);
+      for (const id of [...zurueck.keys()]) {
+        const liste = jetzt.karte.get(id) ?? [];
+        if (liste.length === 0) continue;
+        zurueck.delete(id);
+        const e = nachId.get(id) as Eintrag;
+        if (liste.some((x) => x.campaignId === lecId)) {
+          e.status = "verschoben";
+          e.hinweis = `aus „${e.altKampagne}“ in „${lec.name}“ verschoben (Antwort von eBay kam verspätet)`;
+        } else e.hinweis += `; steckt noch in „${liste[0].campaignName}“, nicht zurückgelegt`;
+      }
+    } catch {
+      // Stand nicht lesbar: lieber nicht zurücklegen als doppelt anlegen; das Rücklesen unten meldet den Zustand.
+      for (const id of [...zurueck.keys()]) {
+        zurueck.delete(id);
+        (nachId.get(id) as Eintrag).hinweis += "; Stand bei eBay nicht lesbar, nicht zurückgelegt (bitte prüfen)";
+      }
+    }
+  }
   const zurueckJeKampagne = new Map<string, string[]>();
   for (const [id, z] of zurueck) (zurueckJeKampagne.get(z.kid) ?? zurueckJeKampagne.set(z.kid, []).get(z.kid)!).push(id);
   for (const [kid, ids] of zurueckJeKampagne) {
@@ -442,12 +465,18 @@ export async function setzeSaetze(prisma: PrismaClient, ziele: Ziel[], opts: Set
   }
 
   // 4. Rücklesen: jedes bearbeitete Angebot genau in einer Kampagne, mit dem gewollten Satz.
-  const geaendert = eintraege.filter((e) => e.status === "gesetzt" || e.status === "aktualisiert" || e.status === "verschoben" || e.status === "unveraendert");
+  const geaendert = eintraege.filter((e) => e.status === "gesetzt" || e.status === "aktualisiert" || e.status === "verschoben" || e.status === "unveraendert" || e.status === "fehler");
   if (geaendert.length > 0) {
     try {
       const danach = await ladeKampagnenStand(token, fetchFn);
       for (const e of geaendert) {
         const liste = danach.karte.get(e.listingId) ?? [];
+        // Fehler-Einträge: nur melden, was wirklich schiefsteht (keine Anzeige oder doppelt); ein unveränderter alter Satz ist dort erwartet.
+        if (e.status === "fehler") {
+          if (liste.length === 0) e.abweichung = "beim Rücklesen steckt das Angebot in keiner Kampagne";
+          else if (liste.length > 1) e.abweichung = `beim Rücklesen in ${liste.length} Kampagnen: ${liste.map((x) => `„${x.campaignName}“`).join(", ")}`;
+          continue;
+        }
         if (liste.length === 0) e.abweichung = "beim Rücklesen steckt das Angebot in keiner Kampagne";
         else if (liste.length > 1) e.abweichung = `beim Rücklesen in ${liste.length} Kampagnen: ${liste.map((x) => `„${x.campaignName}“`).join(", ")}`;
         else if (liste[0].campaignId !== lecId) e.abweichung = `beim Rücklesen in „${liste[0].campaignName}“ statt in „${lec.name}“`;
