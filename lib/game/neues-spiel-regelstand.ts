@@ -38,7 +38,9 @@ import { stempleArenaKern } from "@/lib/resolve/arena-kern";
 import { stempleGastRueckfall } from "@/lib/resolve/gast-rueckfall";
 import { stempleTransferBilanzRegel } from "@/lib/resolve/transfer-bilanz-regel";
 import { stempleTrainingsWunsch } from "@/lib/resolve/trainings-wunsch";
+import { stempleDreiPunkte } from "@/lib/resolve/drei-punkte";
 import { stempleSaisonZuwachsDeckel } from "@/lib/resolve/saison-zuwachs-deckel";
+import { stempleScoutAuftragRegel } from "@/lib/resolve/scout-auftrag-regel";
 import { stempleBauzeitRegel } from "@/lib/resolve/bauzeit-regel";
 import { stempleVorstandGespraechRegel } from "@/lib/resolve/vorstand-gespraech-regel";
 import { stempleVorstandVerhandlung } from "@/lib/resolve/vorstand-verhandlung";
@@ -94,7 +96,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandBaufreigabe(stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleSaisonZuwachsDeckel(stempleTrainingsWunsch(gameState))))))))))))))),
+                                      stempleVorstandVerhandlung(stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleDreiPunkte(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleArenaKern(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleScoutAuftragRegel(stempleSaisonZuwachsDeckel(stempleVorstandBaufreigabe(stempleTrainingsWunsch(gameState))))))))))))))))),
                                     ),
                                   ),
                                 ),

@@ -131,7 +131,7 @@ export function berechneZielKurs(gameState: GameState, objective: TeamSeasonObje
     const beste = bestReachableRank(
       objective.teamId,
       punkteListe(gameState),
-      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState)), remainingMatchdays: rest },
+      { maxPointsPerMatchday: maxPointsPerMatchdayFor(isBattleModeSave(gameState), gameState), remainingMatchdays: rest },
     );
     if (beste != null && beste > zielRang) {
       return info("verfehlt", `Selbst mit allen Punkten ${letzte} höchstens Platz ${beste}, Ziel war Platz ${zielRang}.`);

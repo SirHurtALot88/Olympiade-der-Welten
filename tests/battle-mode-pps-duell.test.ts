@@ -205,7 +205,7 @@ describe("INVARIANTE: Battle-Save, jede Zeile mit Fixture zahlt 0/1/2 — nie di
     expect(preview.disciplinePreviews).toHaveLength(2);
     for (const disziplin of preview.disciplinePreviews) {
       for (const team of disziplin.teamResults) {
-        expect([0, 1, 2]).toContain(team.teamPoints);
+        expect([0, 1, 2, 3]).toContain(team.teamPoints);
         expect(team.resolutionSource).toBe("pps_duell");
         expect(team.pointSource).toBe("battle_mode_pps_duell_win_draw_loss");
         expect(team.pointSource.startsWith("rank_to_points")).toBe(false);

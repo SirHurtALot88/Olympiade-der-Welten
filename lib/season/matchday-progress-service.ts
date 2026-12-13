@@ -371,6 +371,7 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
         ],
       },
       phase: "matchday",
+      matchdayId: prepared.currentMatchdayId,
     })),
     prepared.saveId,
   );
