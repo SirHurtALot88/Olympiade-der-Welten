@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
 import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
@@ -85,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <AppShell title="Steuer" subtitle="Umsatzsteuer je Quartal: was sich ansammelt, welche Vorsteuer zurückkommt, was ans Finanzamt geht">
-      <div className="bst tax">
+      <div className="bst tax steuer">
         <TaxDueBanner />
         <nav className="tax-nav" aria-label="Quartal wählen">
           <Link className="bst-btn" href={`/steuer?q=${quarterKey(prevQuarter(id))}`}>‹</Link>
@@ -144,7 +145,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div><span>Frist</span> {filings.map((f) => `${f.label} bis ${dmy(f.due)}`).join(" · ")}{regel.dfv ? " (mit Dauerfristverlängerung)" : " (ohne Dauerfristverlängerung)"}</div>
           </div>
           <UstRegelForm modus={regel.modus} dfv={regel.dfv} />
-          <p className="bst-foot">Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</p>
+          <Erklaerung>Lexware Office erstellt die Voranmeldung aus deinen Buchungen. LEC ist die Kontrolle daneben und zeigt die Rücklage schon während des Quartals. Weichen die Zahlen ab, fehlt meist ein Beleg auf einer der beiden Seiten.</Erklaerung>
         </section>
 
         <section className="bst-card" id="abschluss">
@@ -168,7 +169,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </details>
             ))
           )}
-          <p className="bst-foot">Ein Monat ist erst zu, wenn alles abgehakt ist. Die Wareneingänge prüft LEC selbst. Die Rücklage überweist du auf dein eigenes Konto; den Betrag nennt der Morgenbericht am Monatsersten.</p>
+          <Erklaerung>Ein Monat ist erst zu, wenn alles abgehakt ist. Die Wareneingänge prüft LEC selbst. Die Rücklage überweist du auf dein eigenes Konto; den Betrag nennt der Morgenbericht am Monatsersten.</Erklaerung>
         </section>
 
         <section className="bst-card" id="zugaenge">
@@ -188,7 +189,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
-          <p className="bst-foot">Vorschlag, bis du bestätigst: neuer Artikel 19 % (Display-Ware), Nachkauf § 25a, „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</p>
+          <Erklaerung>Vorschlag, bis du bestätigst: neuer Artikel 19 % (Display-Ware), Nachkauf § 25a, „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -199,7 +200,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <tbody>{plan.map((p) => <tr key={p.key}><td>{p.label}</td><td>{dmy(p.due)}</td><td className="num">{eur(p.betrag)}</td><td className="bst-sub">{p.quelle === "ist" ? "echte Zahllast" : p.quelle === "hochrechnung" ? "Hochrechnung" : "Forecast-Schätzung"}</td></tr>)}</tbody>
             </table></div>
           )}
-          <p className="bst-foot">Zeiträume, die vorbei sind, zeigen die echte Zahllast aus Bestellungen und Belegen (dieselbe Zahl wie im Morgenbericht), das laufende Quartal die Hochrechnung, spätere die Schätzung des Forecasts, jeweils im Fälligkeitsmonat. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung oben bei der Rücklage).</p>
+          <Erklaerung>Zeiträume, die vorbei sind, zeigen die echte Zahllast aus Bestellungen und Belegen (dieselbe Zahl wie im Morgenbericht), das laufende Quartal die Hochrechnung, spätere die Schätzung des Forecasts, jeweils im Fälligkeitsmonat. Voranmeldung {regel.modus === "quartal" ? "vierteljährlich" : "monatlich"}, {regel.dfv ? "mit" : "ohne"} Dauerfristverlängerung (Einstellung oben bei der Rücklage).</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -226,7 +227,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {t.vorsteuer.length === 0 ? <p className="bst-sub">Noch keine Vorsteuer in diesem Quartal.</p> : t.vorsteuer.map((v) => (
             <div key={v.kind} className="bst-kv"><span>{v.label}</span><b className="bst-num">{eur(v.amount)}</b></div>
           ))}
-          <p className="bst-foot">Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</p>
+          <Erklaerung>Vorsteuer gibt es nur mit Rechnung, auf der die Umsatzsteuer ausgewiesen ist (bis 250 € reicht eine Kleinbetragsrechnung mit Steuersatz). Käufe von Privatleuten, Kleinunternehmern und differenzbesteuerten Händlern bringen keine. Faustregel beim Einkauf: Händler lohnt sich, solange sein Preis höchstens Privatpreis × 1,19 ist.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -305,7 +306,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           {ebayVat.fehler.length > 0 && <p className="bst-sub neg">Letzte Fehler am eBay-Angebot: {ebayVat.fehler.map((f) => `${f.itemId}: ${f.text}`).join(" · ")}</p>}
           <SteuerartSchalter auto={autoVat} ebayAuto={ebayVat.auto} />
-          <p className="bst-foot">Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</p>
+          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
         </section>
 
         <section className="bst-card" id="aufzeichnung">
@@ -326,7 +327,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <a className="bst-btn" href={`/api/tax/export?art=zugaenge&q=${quarterKey(id)}`} download>Wareneingänge {quarterLabel(id)} (CSV)</a>
             <a className="bst-btn" href="/api/tax/export?art=stichtag" download>Stichtagsliste 31.12.2026{stichtagStand ? "" : " (Vorschau)"} (CSV)</a>
           </div>
-          <p className="bst-foot">Je Verkauf: Steuertag, Bestellung, Artikel, Topf, Besteuerung, Einkaufs- und Verkaufspreis, Differenz, Bemessungsgrundlage und Steuer (§ 25a Abs. 6 UStG). Nur Bestellungen, die ganz aus §-25a-Stücken bestehen, laufen mit Differenzbesteuerung; gemischte ganz mit 19 %. Die Steuer der Differenzbesteuerung entsteht aus der Gesamtdifferenz des Zeitraums, ein negativer Rest wird 0. Versand steht als eigene Zeile (EK 0, Steuer in beiden Lesarten gleich). Die Stichtagsliste wird beim Festschreiben am 01.01.2027 eingefroren. Keine Steuerberatung.</p>
+          <Erklaerung>Je Verkauf: Steuertag, Bestellung, Artikel, Topf, Besteuerung, Einkaufs- und Verkaufspreis, Differenz, Bemessungsgrundlage und Steuer (§ 25a Abs. 6 UStG). Nur Bestellungen, die ganz aus §-25a-Stücken bestehen, laufen mit Differenzbesteuerung; gemischte ganz mit 19 %. Die Steuer der Differenzbesteuerung entsteht aus der Gesamtdifferenz des Zeitraums, ein negativer Rest wird 0. Versand steht als eigene Zeile (EK 0, Steuer in beiden Lesarten gleich). Die Stichtagsliste wird beim Festschreiben am 01.01.2027 eingefroren. Keine Steuerberatung.</Erklaerung>
         </section>
 
         <section className="bst-card" id="stichtag">
@@ -358,9 +359,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </details>
             </>
           ) : null}
-          <p className="bst-foot">
+          <Erklaerung>
             Regel (Chris, 12.12.2026): Alles ist § 25a (Nachkäufe von privat), außer Artikel, die noch nie verkauft wurden, und Artikel, die ab 12.12.2026 neu eingestellt werden (Display-Ware): die gehen in den Topf 19 %. Ein Artikel mit dem Schalter „privat gekauft“ im Drawer geht immer in § 25a. Ab 01.01.2027: neu eingestellte Artikel 19 %, Nachkauf von Bestandskarten § 25a (außer ausdrücklich 19 %). Verkauft wird zuerst aus dem Topf 19 %.
-          </p>
+          </Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -388,11 +389,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </tbody>
             </table></div>
           )}
-          <p className="bst-foot">
+          <Erklaerung>
             Schätzung: Was die Zahllast mit Differenzbesteuerung (§ 25a UStG, Gesamtdifferenz) gewesen wäre. Minus beim Unterschied heißt: günstiger als die Regelbesteuerung. Ab 2027 gilt die Differenzbesteuerung mit zwei Töpfen (Entscheidung 08.12.2026); die echte Rechnung aus den Töpfen ersetzt diese Schätzung.
             Annahmen: Ware mit USt-Rechnung (Belegquote) bleibt regulär besteuert, der Rest des Einkaufs (Privat, Kleinunternehmer) wird als Gesamtdifferenz besteuert; die Verkäufe verteilen sich wie der Einkauf; Gebühren und übrige Vorsteuer wie in der echten Rechnung. Fehlen EÜR-Werte, gelten der Wareneinkauf des Forecasts und die Belegquote-Annahme der App.
             Die Quartalszeilen sind je Quartal gerechnet (negative Differenz = 0); die Summe verrechnet die Quartale im Jahr, so wie § 25a Abs. 4 UStG die Gesamtdifferenz für das Kalenderjahr ermittelt{diff.jahresVerrechnung !== 0 ? <> (Verrechnung in der Summe: {eur(diff.jahresVerrechnung)})</> : null}. Mit dem Steuerberater bestätigen. Keine Steuerberatung. Laut Finanzamt (26.11.2026) fallen Yu-Gi-Oh-Karten, die ohne ausgewiesene Umsatzsteuer eingekauft wurden, grundsätzlich unter § 25a.
-          </p>
+          </Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -401,9 +402,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="bst-kv"><span>EU-Privatkunden {id.year - 1}, netto (die Schwelle gilt für das Vorjahr und das laufende Jahr)</span><b className={`bst-num${eu.vorjahrUeber ? " neg" : ""}`}>{eur(eu.nettoVorjahr)}</b></div>
           <div className="bst-kv"><span>EU in diesem Quartal</span><b className="bst-num">{t.eu.orders} · {eur(t.eu.gross)}</b></div>
           <div className="bst-kv"><span>Außerhalb der EU (z. B. Schweiz) in diesem Quartal</span><b className="bst-num">{t.drittland.orders} · {eur(t.drittland.gross)}</b></div>
-          <p className="bst-foot">
+          <Erklaerung>
             Unter der Schwelle von 10.000 € netto im Vorjahr und im laufenden Jahr gilt für EU-Privatkunden die deutsche Umsatzsteuer, darüber die des Ziellands (OSS). Lieferungen außerhalb der EU sind nur mit Ausfuhrnachweis steuerfrei; LEC rechnet sie sicherheitshalber mit 19 %. Beides mit dem Steuerberater klären.
-          </p>
+          </Erklaerung>
         </section>
       </div>
       <p className="bst-foot" style={{ textAlign: "right", opacity: 0.6 }}>{m.text()}</p>

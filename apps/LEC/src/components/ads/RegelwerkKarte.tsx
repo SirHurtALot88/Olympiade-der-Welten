@@ -1,5 +1,6 @@
 "use client";
 
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { LaufendeAenderung, RegelwerkStand } from "@/lib/ads/regelwerkLoad";
@@ -158,19 +159,19 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
               : `Gesamtbremse aus: Tempo der Anzeigenverkäufe ${stand.bremse.tempo === null ? "noch unbekannt" : `${nf(stand.bremse.tempo, 1)} Stück/Tag`} (Basis ${nf(stand.bremse.basis, 1)}, Bremse unter ${nf(stand.bremse.basis * 0.9, 1)}).`}
           </li>
         </ul>
-        <p className="bst-foot">
+        <Erklaerung>
           Regeln: Zielspanne nach organischem Verkaufsanteil (≥ 50 % → 4–6 %, 25–50 % → 6–8 %, darunter 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %.
           Nur montags in Runden, höchstens ein Schritt je 14 Tage, 1 bis 2 Punkte. Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor, bereinigt um die unveränderten Artikel derselben Stufe.
-        </p>
+        </Erklaerung>
       </section>
 
       <section className="bst-card">
         <h3>Laufende Änderungen: Stand der Bewertung</h3>
         <Laufende list={stand.laufende} />
-        <p className="bst-foot">
+        <Erklaerung>
           Ersparnis = (alter − neuer Satz) × Anzeigenumsatz je Woche. Verlust = fehlende Stück (bereinigt um die Vergleichsgruppe) × DB II je Stück; beim Anheben kehrt es sich um (Mehr-DB als negativer Verlust).
           Netto = Ersparnis − Verlust, € je Woche. Netto negativ oder Impressions &gt; 30 % und Stück &gt; 25 % gesunken: zurück, danach 60 Tage Sweetspot-Sperre.
-        </p>
+        </Erklaerung>
       </section>
 
       <section className="bst-card">
@@ -219,7 +220,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
             </tbody>
           </table>
         </div>
-        <p className="bst-foot">Übernehmen speichert nur den Satz in LEC (eine Charge je Runde, zurücknehmbar auf der Anzeigen-Seite); bei eBay wird nichts geschrieben, die Sätze gehen weiter per CSV in den Seller Hub.</p>
+        <Erklaerung>Übernehmen speichert nur den Satz in LEC (eine Charge je Runde, zurücknehmbar auf der Anzeigen-Seite); bei eBay wird nichts geschrieben, die Sätze gehen weiter per CSV in den Seller Hub.</Erklaerung>
       </section>
 
       <section className="bst-card">

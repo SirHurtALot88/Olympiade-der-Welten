@@ -196,15 +196,16 @@ export interface AutoAdsInput {
 /**
  * Vorgabe-Termine, solange noch kein eigener Kalender gespeichert ist (der Kalender ist auf der Seite „Heute“ pflegbar; beim ersten
  * Speichern wandern diese Vorgaben mit in den gespeicherten Kalender und lassen sich löschen).
- * Gebührenaktion endet am 31.03.2027; Wiedervorlage Differenzbesteuerung 14.06.2027 (Steuer-Plan 2); Auswertung Anzeigen-Test 30.12.2026.
+ * Gebührenaktion endet am 31.03.2027; Halbjahres-Check § 25a am 14.06.2027; Auswertung Anzeigen-Test 30.12.2026.
+ * (Bis 13.12.2026 hieß der Juni-Termin „Entscheidung mit Steuerberater“; die Entscheidung ist gefallen, § 25a gilt ab 01.01.2027.)
  */
 export const DEFAULT_CALENDAR: CalendarItem[] = [
   { day: "2026-12-30", text: "Auswertung Anzeigen-Test (9 % Basis, seit 02.12.)" },
   { day: "2027-03-17", text: "Gebührenaktion endet am 31.03. – Preise für April prüfen" },
-  { day: "2027-06-14", text: "Wiedervorlage Differenzbesteuerung (§ 25a) – Entscheidung mit Steuerberater" },
+  { day: "2027-06-14", text: "Halbjahres-Check § 25a (Differenzbesteuerung)" },
 ];
 
-/** Wiedervorlage-Termin, der immer da sein soll (Chris: „14.06.2027 Wiedervorlage Differenzbesteuerung“). */
+/** Termin, der immer da sein soll (Chris: „14.06.2027 Wiedervorlage Differenzbesteuerung“, seit 13.12.2026 als Halbjahres-Check § 25a). */
 export const PFLICHT_TERMIN: CalendarItem = DEFAULT_CALENDAR[2];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -244,7 +245,10 @@ export function cleanCalendar(raw: unknown): CalendarItem[] {
   if (!Array.isArray(raw)) return DEFAULT_CALENDAR;
   return raw.flatMap((v) => {
     const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-    return typeof o.day === "string" && DAY.test(o.day) && typeof o.text === "string" && o.text.trim() ? [{ day: o.day, text: o.text.trim() }] : [];
+    if (!(typeof o.day === "string" && DAY.test(o.day) && typeof o.text === "string" && o.text.trim())) return [];
+    // Der alte Vorgabe-Text („… Entscheidung mit Steuerberater“) ist überholt; gespeicherte Kalender zeigen den neuen Text.
+    if (o.day === PFLICHT_TERMIN.day && /Entscheidung mit Steuerberater/.test(o.text)) return [PFLICHT_TERMIN];
+    return [{ day: o.day, text: o.text.trim() }];
   });
 }
 

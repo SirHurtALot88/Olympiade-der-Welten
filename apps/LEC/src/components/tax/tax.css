@@ -36,3 +36,12 @@
 .tax-topf { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .tax-topf .tax-msg { flex-basis: auto; }
 .tax-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* Steuer auf breiten Schirmen zweispaltig (Review 13.12.2026: „nutzt nur etwa 70 % der Breite“). Kopfzeile und Hinweise über beide Spalten. */
+@media (min-width: 1500px) {
+  .bst.tax.steuer { max-width: 2300px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; align-items: start; }
+  .bst.tax.steuer > :not(.bst-card) { grid-column: 1 / -1; }
+}
+/* Unter 2200 px reicht eine halbe Breite nicht für die Tabellen: Karten mit Tabelle über beide Spalten. */
+@media (min-width: 1500px) and (max-width: 2199px) {
+  .bst.tax.steuer > .bst-card:has(> .tax-scroll) { grid-column: 1 / -1; }
+}
