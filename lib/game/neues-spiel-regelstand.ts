@@ -90,7 +90,7 @@ function mitLadeStempeln(gameState: GameState): GameState {
                                 stempleBreakingFormat(
                                   stempleBasketballRegel(
                                     stempleBasketballPuste(
-                                      stempleVorstandGespraechRegel(stempleBudgetHebel(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleRuhmRegel(stempleBahnKontakt(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleTrainingsWunsch(gameState)))))))))),
+                                      stempleVorstandGespraechRegel(stempleBahnKontakt(stempleBudgetHebel(stempleBauzeitRegel(stempleTransferBilanzRegel(stempleGastRueckfall(stempleRuhmRegel(stempleHockeyTorwart(stempleBattlefieldFormat(stempleClimbingFormat(stempleTrainingsWunsch(gameState))))))))))),
                                     ),
                                   ),
                                 ),

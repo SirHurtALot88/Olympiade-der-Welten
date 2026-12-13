@@ -66215,11 +66215,15 @@
   let ZF_KO_EXPLIZIT=null, zfKoAn=false, zfKoR=null, ZF_KO_TEST=null;   // ZF_KO_TEST: nur die Probe (bahnKontaktProbe) erzwingt Rempler/Sturz/Hilfe
   const zfKoU=new WeakMap(), zfKoAttr=new WeakMap();
   function zfKoWaehlen(){
-    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu";
+    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qa";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
-  const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
+  // QA-Aufnahme (nur Messhebel bahnKontakt("qa"), nie im Spiel): jede Begegnung mit einem Gegner wird zum erfolgreichen Rempler, auf der Bruecke zum Sturz,
+// jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
+const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true,weit:12});
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT==="qa"?ZF_KO_QA:null);
+const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
   function zfKoEngstelle(pos){
@@ -66238,6 +66242,8 @@
   const zfKoTempo=(u)=>{ const z=zfKoU.get(u); return z&&z.rest>0?z.f:1; };
   // Sperre in ANZEIGE-Sekunden `dauerS` mit Tempofaktor f (0 = steht); verloren geht dauerS*(1-f).
   function zfKoSperre(u,z,art,dauerS,f){
+    // Regie (nur Anzeige, bahnFokus liest keine Wertung): die Kamera schneidet auf den Getackelten, Gestuerzten bzw. Geholfenen.
+    if((art==="raus"||art==="sturz"||art==="geschoben")&&bahnFokusAuto){ bahnFokus=u.id; ttRegieSeit=rennT; }
     z.art=art; z.f=f; z.dauer=dauerS/zfKoDS(); z.rest=z.dauer; z.pos0=u.pos; z.pos1=u.pos;
     zfKoR.verlustS+=dauerS*(1-f);
   }
@@ -66248,7 +66254,7 @@
       z.rest-=dt;
       if(z.rest<=0){ z.rest=0; if(z.art==="sturz")u.pos=z.pos1; z.art=null; z.f=1; }
     }
-    const NAEHE=ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
+    const QW=(zfKoT()&&zfKoT().weit)||1, NAEHE=QW*ZF_KO.naeheM/ZF_KO.weltM, fahrend=(u)=>u.fertig==null&&(u.startT||0)<=rennT;
     // Eine Begegnung je Annaeherung: das Paar ist gesperrt, bis der Verfolger vorbei ist oder sich wieder mehr als die doppelte Naehe loest.
     for(const [key,p] of R.paarAktiv){ const g=p.b.pos-p.a.pos; if(g<0||g>2*NAEHE||p.a.fertig!=null||p.b.fertig!=null)R.paarAktiv.delete(key); }
     for(const a of LAEUFER){
@@ -66257,7 +66263,7 @@
       let b=null, bg=1;
       for(const o of LAEUFER){
         if(o===a||!fahrend(o))continue;
-        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
+        const g=o.pos-a.pos, grenze=zfKoEngstelle(o.pos)==="bruecke"?QW*ZF_KO.bruckeNaeheM/ZF_KO.weltM:NAEHE;
         if(g>0&&g<grenze&&g<bg){ b=o; bg=g; }
       }
       if(!b)continue;
@@ -66277,12 +66283,12 @@
     const stossP=eng?(pa.kb/100)*(ZF_KO.stossNeigung-0.5*pa.di/100)*(eng==="bruecke"?1:ZF_KO.kehreFaktor):0;
     const klemme=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
     const ereignis=(art,extra)=>R.log.push({t:+rennT.toFixed(3),art,a:a.n,b:b.n,pos:+b.pos.toFixed(4),...(extra||{})});
-    const T=ZF_KO_TEST;
+    const T=zfKoT();
     // MANNSCHAFT: kein Rempler gegen den eigenen Mann. Am Anstieg oder an der Engstelle schiebt der Schnellere den Langsameren an (Support),
     // sonst macht der Vordere Platz.
-    if(a.seite===b.seite&&!T){
+    if(a.seite===b.seite&&!(T&&!T.team)){
       const art=gelaendeAn(b.pos), hs=zfKoSk(a,"HILFE");
-      if(((art&&art.art==="steigung")||eng)&&g(1)<Math.max(0.15,Math.min(0.9,0.25+0.9*(hs-0.3)))){
+      if((T||(art&&art.art==="steigung")||eng)&&(T||g(1)<Math.max(0.15,Math.min(0.9,0.25+0.9*(hs-0.3))))){
         const dauerS=3, f=1.15, gewinnS=dauerS*(1-1/f);
         zfKoSperre(b,zb,"geschoben",dauerS,f); zfKoSperre(a,za,"schiebt",dauerS,1-0.5*gewinnS/dauerS);
         za.supSim+=gewinnS/DS; R.hilfen++;
@@ -66346,7 +66352,7 @@
     }
     if(!h)return;
     const hs=zfKoSk(h,"HILFE"), p=Math.max(0.15,Math.min(0.9,0.2+0.9*(hs-0.3)));
-    if(!(ZF_KO_TEST?ZF_KO_TEST.hilfe:gl<p))return;
+    const T=zfKoT(); if(!(T?T.hilfe:gl<p))return;
     const anteil=0.25+0.5*hs, gewinnS=zb.rest*DS*anteil, zo=zfKoU.get(h);
     zb.rest=zb.rest*(1-anteil);   // dauer bleibt: der Geholfene springt im Bild ein Stueck Richtung Rueckweg
     zfKoSperre(h,zo,"hilft",0.45*gewinnS,0);
@@ -66366,8 +66372,9 @@
     if(z.art==="raus"){ const s=p<0.25?p/0.25:(p<0.65?1:(1-p)/0.35); return {quer:z.vorz*s*(rand+1.3),runter:0}; }
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
   }
-  const zfKoDown=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return !!(z&&z.rest>0&&(z.art==="raus"||z.art==="sturz")); };
-  const zfKoTreffer=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return !!(z&&z.rest>0&&z.art==="raus"); };
+  // Pose des Gesperrten: Rausschub = Treffer-Blatt (schnell), Lava-Sturz = Tod-Blatt; Fortschritt 0..1, danach bleibt das letzte Bild stehen.
+  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0?(z.art==="raus"?"treffer":z.art==="sturz"?"tod":undefined):undefined; };
+  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0)return undefined; const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:0.4)); };
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKontaktStand(){
     const R=zfKoR||{};
@@ -66383,7 +66390,7 @@
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
-    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt')?r:null; return vorher; },
+    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qa')?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
     // BAHN-KONTAKT-PROBE (H4b): stellt zwei Laeufer an eine feste Stelle und erzwingt "raus", "sturz" oder "hilfe"; liefert Ausgangspunkt, Verlauf von
     // u.pos waehrend der Sperre und den Wiedereinstieg (Test: der Gesperrte laeuft erst nach der Rueckkehr an den Ausgangspunkt weiter).
@@ -68182,9 +68189,11 @@
         lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge,zfKoLunge(u)),
         // STAFFEL (07.12.): u.stolper>0 ist dort die Uebergabe (der Nehmer laeuft mit 35 % Tempo an), kein
         // Sturz -- die Treffer-Pose zeigt nur ein echter Fehlwechsel (ovalBew.sturz), sonst laeuft er.
-        down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0||zfKoDown(u))),
-        // BAHN-KONTAKT (H4b): Rausschub zeigt die Treffer-Pose, der Lava-Sturz die Tod-Pose (down ohne vizSturz).
-        vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0||zfKoTreffer(u))),
+        down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        // BAHN-KONTAKT (H4b): Rausschub = Treffer-Blatt, Lava-Sturz = Tod-Blatt, ueber die eigene Anzeige-Art (vizArt/vizArtProg, Fortschritt 0..1, letztes Bild
+        // gehalten); die Bahn zaehlt `t` nicht hoch, ein down/vizSturz-Blatt bliebe deshalb auf dem ersten Bild stehen. Beide undefined ausserhalb des Kontakts.
+        vizArt:zfKoArt(u), vizArtProg:zfKoProg(u),
         hyroxPose:hyroxAktivPose, hyroxProg,
         hp:1,max:1,
         // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die
