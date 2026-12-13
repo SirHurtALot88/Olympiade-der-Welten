@@ -150,3 +150,7 @@
 {"typ":"zuordnung","id":"toolu_01AGN7oTMiYVyknWed2Rd19h","t":1797122802421,"agent_id":"a6fae1746c04ede03"}
 {"typ":"start","id":"toolu_01A3Rz4RSYNZtiWH2VQPJfD9","t":1797123075027,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","modell":"sonnet","beschreibung":"Fix: Regel-Wächter reparieren","bereich":"Fix","grund":"","hintergrund":true}
 {"typ":"zuordnung","id":"toolu_01A3Rz4RSYNZtiWH2VQPJfD9","t":1797123075401,"agent_id":"abbaf4906085a8d87"}
+{"typ":"start","id":"toolu_01CfYMZ6rZ1KYswnGyiy8PLA","t":1797123259563,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","modell":"sonnet","beschreibung":"Fix: fremde Kader beim Speichern schützen","bereich":"Fix","grund":"","hintergrund":true}
+{"typ":"start","id":"toolu_01Wot1AFeecnadJzpHzjkjto","t":1797123271304,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","modell":"sonnet","beschreibung":"Fix: Vorstandsgespräch-Fehler beheben","bereich":"Fix","grund":"","hintergrund":true}
+{"typ":"zuordnung","id":"toolu_01CfYMZ6rZ1KYswnGyiy8PLA","t":1797123271343,"agent_id":"a6b7d728995c0f23a"}
+{"typ":"zuordnung","id":"toolu_01Wot1AFeecnadJzpHzjkjto","t":1797123271379,"agent_id":"aaad461bc69076683"}
