@@ -18,6 +18,7 @@
 // Rein visuell/lesend — keine Engine-Logik. Werte kommen 1:1 aus der Resolve-Preview
 // (teamResults) und der Standings-Preview (items).
 
+import { mutatorTexte } from "@/lib/battle/mutator-texte";
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
 import { Fragment, useState } from "react";
 
@@ -219,6 +220,8 @@ export type DisciplineStageMatchdayPanelProps = {
    * Buchung stehen darin — wer fehlt, bekommt keine Marke.
    */
   injuryMarksByTeam?: Map<string, SpieltagsVerletzungsMarke> | null;
+  /** Battle-Save (aus `isBattleModeSave(gameState)`): Mutator-Texte nennen Form statt Score/PP. Fehlt: Manager-Texte. */
+  battleModus?: boolean;
 };
 
 /**
@@ -700,7 +703,9 @@ export default function DisciplineStageMatchdayPanel({
   playersByTeam,
   modifiersByTeam,
   injuryMarksByTeam,
+  battleModus = false,
 }: DisciplineStageMatchdayPanelProps) {
+  const mutText = mutatorTexte(battleModus);
   // Ausgeklappte Disziplin-Spalte (null = keine). Hook steht vor jedem fruehen Return.
   // `null` heisst hier "noch nichts angefasst" — dann entscheidet `autoExpandedSide` unten.
   // Erst ein Klick auf einen Spaltenkopf macht die Wahl explizit (`expandTouched`).
@@ -951,7 +956,7 @@ export default function DisciplineStageMatchdayPanel({
             versprach „Rang vor → nach dem Spieltag" eine Bewegung, die an der Rang-Spalte nie
             existierte (dort stand das Modifikator-Δ aus #474). */}
         <div style={{ fontSize: 11.5, color: "var(--nl-mut)" }}>
-          S-Rang: Saisonrang <b style={{ color: "var(--nl-ink)" }}>vor</b> → <b style={{ color: "var(--nl-ink)" }}>nach</b> dem Spieltag · PP-Rang: nur dieser Spieltag, nach der <b style={{ color: "var(--nl-ink)" }}>Gesamt</b>-Spalte (Punkte + Mutator) — das Spieltags-Ergebnis ordnet nach den <b style={{ color: "var(--nl-ink)" }}>gebuchten Punkten</b> und kann deshalb abweichen · <b style={{ color: "var(--nl-ink)" }}>Mod ▲▼</b> = Plätze durch Fatigue, Form, Captain &amp; Mutatoren · <span style={{ color: "var(--nl-warn)" }}>◆ Mutator-PP</span> dem Spieler gutgeschrieben
+          S-Rang: Saisonrang <b style={{ color: "var(--nl-ink)" }}>vor</b> → <b style={{ color: "var(--nl-ink)" }}>nach</b> dem Spieltag · PP-Rang: nur dieser Spieltag, nach der <b style={{ color: "var(--nl-ink)" }}>Gesamt</b>-Spalte (Punkte + Mutator) — das Spieltags-Ergebnis ordnet nach den <b style={{ color: "var(--nl-ink)" }}>gebuchten Punkten</b> und kann deshalb abweichen · <b style={{ color: "var(--nl-ink)" }}>Mod ▲▼</b> = Plätze durch Fatigue, Form, Captain &amp; Mutatoren · <span style={{ color: "var(--nl-warn)" }}>◆ {mutText.legende}</span> dem Spieler gutgeschrieben
         </div>
       </div>
 
@@ -1040,8 +1045,8 @@ export default function DisciplineStageMatchdayPanel({
               "Captain-Score",
               "Beitrag des eingesetzten Captains zum SCORE der aufgedeckten Disziplinen — dieselbe Einheit wie Form-Score, nicht Punkte. Auch diese Zahl laesst sich nicht zur Punkte-Spalte addieren; sie zeigt, was die Captain-Entscheidung im Score gebracht hat. Steht kein Captain in der Diszi, bleibt die Zelle leer.",
             )}
-            {sortButton("mutator", "◆ Mutator", "Mutator-Bonus-PP (0,3er) — dem Spieler gutgeschrieben, separat vom Team-PP")}
-            {sortButton("total", "Gesamt", "Gesamt = Spieltags-Punkte + Mutator-Bonus")}
+            {sortButton("mutator", "◆ Mutator", mutText.spalteTitel)}
+            {sortButton("total", "Gesamt", mutText.gesamtTitel)}
           </div>
 
           {/* Zeilen */}
@@ -1074,7 +1079,7 @@ export default function DisciplineStageMatchdayPanel({
             const hasMut = mutPp > 0.0001;
             const mutatorTitle = hasMut
               ? mutPlayers.map((p) => `${p.name} +${p.pp.toFixed(1)} PP`).join(" · ")
-              : "Kein Mutator-Bonus in den aufgedeckten Disziplinen.";
+              : mutText.keinBonusTitel;
             // Zeile 1 ist das Team, danach je Disziplin eine — das Wappen laeuft ueber alle.
             const blockRowCount = 1 + openSideRows.length;
             return (
