@@ -9,7 +9,8 @@ import { startImageSync } from "./lib/images/runner";
 import { startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { triggerOrderSync } from "./lib/billbee/webhookRun";
-import { dailyRunDue } from "./lib/dailyRun";
+import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
+import { gefragtStand, startGefragtSync } from "./lib/reorder/gefragtSync";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
@@ -18,6 +19,7 @@ import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
 import { warmPurchaseSheet } from "./lib/orders/purchaseSheet";
 import { steuerTakt } from "./lib/tax/steuerTakt";
+import { abschlussLauf } from "./lib/cache/nachtlauf";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -68,8 +70,36 @@ if (process.env.NODE_ENV === "production") {
       startMarketSync(prisma);
     }
   }, 5 * 60_000);
+  // Einkauf-Radar „Gefragt und fehlt“ (Chris 13.12.2026): YGOPRODeck (Aufrufe, deutsche Namen) plus Cardmarket-Trend einmal pro Nacht um 1 Uhr Berliner Zeit,
+  // nie 6 bis 9 Uhr. Beim Start nur, wenn die Tabelle leer oder über 20 Stunden alt ist. YGOPRODeck wird nie je Seitenaufruf abgerufen.
+  setTimeout(() => {
+    const h = berlinDayAndHour(new Date()).hour;
+    if (h >= 6 && h <= 8) return;
+    void gefragtStand(prisma)
+      .then((stand) => (!stand || Date.now() - stand.getTime() > 20 * HOUR_MS ? startGefragtSync(prisma) : false))
+      .catch(() => undefined);
+  }, 5 * 60_000);
+  let gefragtDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), gefragtDay, 1);
+    if (d.due) {
+      gefragtDay = d.day;
+      void startGefragtSync(prisma).catch(() => undefined);
+    }
+  }, 5 * 60_000);
   // Differenzbesteuerung ab 01.01.2027: Stichtag festschreiben und Steuerart der Bestellungen setzen (vorher ohne Wirkung).
   setInterval(() => void steuerTakt(prisma).catch((e: unknown) => console.error("[steuer] Takt fehlgeschlagen:", e)), 5 * 60_000);
+  // Abgeschlossene Monate und Quartale (Bestellungen, Steuer) einfrieren (Review 13.12.2026, Ladezeit): Bestellungen und Steuer lesen sie aus dem Zwischenspeicher
+  // und rechnen live nur den laufenden Monat bzw. das laufende Quartal. Nachts um 5 Uhr Berliner Zeit alles neu; zwei Minuten nach dem Start nur Fehlendes ergänzen.
+  setTimeout(() => void abschlussLauf(prisma, { neu: false }).catch((e: unknown) => console.error("[abschluss] Vorwärmen fehlgeschlagen:", e)), 2 * 60_000);
+  let abschlussDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), abschlussDay, 5);
+    if (d.due) {
+      abschlussDay = d.day;
+      void abschlussLauf(prisma, { neu: true }).catch((e: unknown) => console.error("[abschluss] Nachtlauf fehlgeschlagen:", e));
+    }
+  }, 5 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(() => void runMorningReport(prisma).catch(() => undefined), 5 * 60_000);
   // Anzeigenzahlen über die eBay-Schnittstelle (P8b): stündlich prüfen, ob etwas fällig ist (Artikelzahlen 90 Tage täglich nachts, nie 6 bis 9 Uhr; Anzeigen-Schnappschuss 14 Tage alle 14 Tage; nur wenn verbunden).

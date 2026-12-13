@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
+import { abschlussHolen, bestellFingerabdruck, hash, kostenFingerabdruck } from "../cache/abschluss";
 import { dayKey, startOfBerlinDay } from "../orders/days";
 import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
 import { quoteRow, type QuoteRow } from "./belegquote";
@@ -36,8 +37,8 @@ export function steuerTag(placedAt: string, lieferdatum?: string | null): string
   return dayKey(lieferdatum ?? placedAt);
 }
 
-/** Bestellungen eines Zeitraums (Berliner Tage, einschließlich) in der Form, die die Steuer braucht. */
-export async function loadTaxOrders(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
+/** Bestellungen eines Zeitraums (Berliner Tage, einschließlich) in der Form, die die Steuer braucht, ohne Zwischenspeicher. */
+export async function loadTaxOrdersLive(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
   const ctx = await loadOrdersContext(prisma);
   const end = new Date(startOfBerlinDay(to).getTime() + 36 * 3_600_000);
   const rows = await prisma.shopOrder.findMany({ where: { excluded: false, OR: [{ placedAt: { gte: startOfBerlinDay(from), lt: end } }, { shippedAt: { gte: startOfBerlinDay(from), lt: end } }] }, include: ORDER_INCLUDE });
@@ -50,6 +51,38 @@ export async function loadTaxOrders(prisma: PrismaClient, from: string, to: stri
       return { day: steuerTag(o.placedAt, o.shippedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
     })
     .filter((o) => o.day >= from && o.day <= to);
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const letzterTag = (year: number, month: number) => `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
+const TAGE36 = 36 * 3_600_000;
+
+/**
+ * Wie `loadTaxOrdersLive`, aber abgeschlossene volle Quartale kommen aus dem Zwischenspeicher (`lib/cache/abschluss.ts`, Fingerabdruck aus den
+ * Bestellungen des Quartals und den Kostenannahmen); nur das laufende Quartal und Randstücke werden live gerechnet. `neu` rechnet alles neu
+ * (Nachtlauf). Das Ergebnis ist dasselbe wie live, nur schneller (Review 13.12.2026: EU-Schwelle und Differenzjahr riefen die Rechnung je Jahr auf).
+ */
+export async function loadTaxOrders(prisma: PrismaClient, from: string, to: string, opts: { heute?: string; neu?: boolean } = {}): Promise<TaxOrder[]> {
+  const heute = opts.heute ?? dayKey(new Date().toISOString());
+  const out: TaxOrder[] = [];
+  let kostenFp: string | null = null;
+  let cur = from;
+  while (cur <= to) {
+    const y = Number(cur.slice(0, 4));
+    const q = Math.floor((Number(cur.slice(5, 7)) - 1) / 3) + 1;
+    const qVon = `${y}-${pad((q - 1) * 3 + 1)}-01`;
+    const qBis = letzterTag(y, q * 3);
+    const segBis = qBis < to ? qBis : to;
+    if (cur === qVon && segBis === qBis && qBis < heute) {
+      kostenFp ??= await kostenFingerabdruck(prisma);
+      const bFp = await bestellFingerabdruck(prisma, startOfBerlinDay(qVon), new Date(startOfBerlinDay(qBis).getTime() + TAGE36));
+      out.push(...(await abschlussHolen(prisma, `steuer-bestellungen:${y}-Q${q}`, hash([kostenFp, bFp]), () => loadTaxOrdersLive(prisma, qVon, qBis), opts.neu)));
+    } else {
+      out.push(...(await loadTaxOrdersLive(prisma, cur, segBis)));
+    }
+    cur = new Date(Date.parse(`${segBis}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  }
+  return out;
 }
 
 export async function loadQuarterTax(prisma: PrismaClient, id: QuarterId, today?: string): Promise<QuarterTax> {

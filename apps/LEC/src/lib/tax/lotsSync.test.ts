@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { applyStichtag, STICHTAG_AM } from "./lotsDb";
-import { abgleichLose, loadZugaenge, setzeTopf } from "./lotsSync";
+import { abgleichLose, herkunftNach, loadOffeneZugaenge, loadZugaenge, setzeTopf } from "./lotsSync";
 import { loadEbayVatStand, setEbayVatAuto, syncEbayVat } from "./ebayVat";
 import { saveEbayKeys, saveRefreshToken, clearAccessTokenCache } from "../ebay/credentials";
 
@@ -50,16 +50,26 @@ describe("Zugänge ab 01.01.2027 und Steuer am eBay-Angebot", () => {
     expect((await db.prisma.stockLot.findFirst({ where: { articleId: neu.id } }))?.topf).toBe("19");
   }, DB_TEST_TIMEOUT_MS);
 
-  it("Umschalter: Nachkauf ausdrücklich 19 %, Stichtag-Lose bleiben fest", async () => {
+  it("Pflicht beim Wareneingang: Zugang ist offen, bis der Topf bestätigt ist; Stichtag-Lose bleiben fest", async () => {
     await db.prisma.purchase.create({ data: { articleId: alt, date: new Date("2027-01-03T10:00:00Z"), qty: 1, unitEk: 2, source: "Billbee-Abgleich" } });
     await abgleichLose(db.prisma);
     const [z] = await loadZugaenge(db.prisma);
-    expect(z).toMatchObject({ topf: "25a", herkunft: "nachkauf", name: "Alt" });
-    expect(await setzeTopf(db.prisma, z.id, "19")).toBe(true);
-    expect((await db.prisma.stockLot.findUnique({ where: { id: z.id } }))).toMatchObject({ topf: "19", herkunft: "nachkauf_19" });
+    expect(z).toMatchObject({ topf: "25a", herkunft: "nachkauf", name: "Alt", bestaetigt: null });
+    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 1, neuestesId: z.id });
+    expect(await setzeTopf(db.prisma, z.id, "19", JAN)).toEqual({ ok: true, verkauft: 0 });
+    expect((await db.prisma.stockLot.findUnique({ where: { id: z.id } }))).toMatchObject({ topf: "19", herkunft: "nachkauf_19", topfBestaetigt: JAN });
+    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 0, neuestesId: null });
+    expect((await loadZugaenge(db.prisma))[0].bestaetigt).toBe(JAN.toISOString());
     const stichtagLot = await db.prisma.stockLot.findFirst({ where: { herkunft: "stichtag" } });
-    expect(await setzeTopf(db.prisma, stichtagLot!.id, "19")).toBe(false);
+    expect((await setzeTopf(db.prisma, stichtagLot!.id, "19")).ok).toBe(false);
   }, DB_TEST_TIMEOUT_MS);
+
+  it("Herkunft nach dem Bestätigen: neuer Artikel ohne Rechnung wird „hand“ (§ 25a), zurück auf 19 % wieder „neu“", () => {
+    expect(herkunftNach("neu", "25a")).toBe("hand");
+    expect(herkunftNach("hand", "19")).toBe("neu");
+    expect(herkunftNach("nachkauf", "19")).toBe("nachkauf_19");
+    expect(herkunftNach("nachkauf_19", "25a")).toBe("nachkauf");
+  });
 
   it("eBay: 19 % solange Topf-19-Ware da ist, sonst 0; nur Änderungen werden geschrieben; Notschalter", async () => {
     await saveEbayKeys(db.prisma, { appId: "App-ID-ABCD1234", certId: "Cert-ID-WXYZ9876", ruName: "Chris-LEC-PRD-xyz-abcd" }, SECRET);

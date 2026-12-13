@@ -469,6 +469,51 @@ export type TeamCaptainRecord = {
   };
   traitSignals: string[];
   source: string;
+  /**
+   * KAPITAENS-PROFIL (07.12., docs/design/kapitaen-bau-07-12.md): der Vize-Kapitaen. Gibt die Haelfte seiner besten Wirkung dazu und
+   * traegt die Binde mit eigenem Profil, solange der Kapitaen verletzt ist oder das Team verlassen hat. Fehlt = kein Vize.
+   */
+  vizePlayerId?: string | null;
+  vizePlayerName?: string | null;
+  /**
+   * Der eine Wechsel mitten in der Saison (ganzer Kader −3 Moral fuer zwei Spieltage, der Neue wirkt am ersten Spieltag `matchdayId`
+   * halb, der Abgesetzte verliert Moral). Fehlt = kein Wechsel in dieser Saison. Zur Saisonpause frei.
+   */
+  wechsel?: { matchdayId: string | null; vonPlayerId: string; vonPlayerName: string; anzahlGebuchtBeimWechsel: number } | null;
+  /**
+   * Schnappschuss der Profile (Stufen je Wirkung vor dem Gesamtdeckel), vom Server bei Ernennung, beim Laden und nach jedem Spieltag frisch
+   * aus den Attributen gerechnet. Browser und Server lesen dieselben Stufen (der Browser kennt die Attributblaetter fremder Teams nicht).
+   */
+  profilStand?: {
+    kapitaen: Record<string, number>;
+    kapitaenRolle: TeamCaptainRecord["style"];
+    vize?: Record<string, number> | null;
+    vizeRolle?: TeamCaptainRecord["style"] | null;
+  } | null;
+};
+
+/**
+ * KAPITAENS-BILANZ (07.12.): was die Binde an einem gebuchten Spieltag bewirkt hat, je Team und Seite. Rein Anzeige (Kachel „Was die Binde
+ * in dieser Saison bewirkt hat“); die Wirkungen selbst bucht jede Stelle aus `lib/morale/kapitaens-binde.ts`.
+ */
+export type KapitaensBilanzEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  side: "d1" | "d2";
+  disciplineId: string;
+  traegerId: string;
+  traegerName: string;
+  vertretung: boolean;
+  halb: boolean;
+  gegnerTeamIds: string[];
+  rivale: boolean;
+  kapitaenAufgestellt: boolean;
+  /** Kapitaens-Karte dieser Seite (Spielplan), sonst null. */
+  karte: { farbe: string; wert: number } | null;
+  /** Gebuchte Kapitaens-Form je Aufgestelltem (nach Deckel). */
+  form: Array<{ playerId: string; plan: number; nerven: number; summe: number }>;
+  stufen: Record<string, number>;
 };
 
 export type StandingRecord = {
@@ -1407,7 +1452,7 @@ export type TeamControlSettings = {
 };
 
 /** Die Bereiche, die ein menschlicher Manager selbst entscheidet oder an die KI abgibt. */
-export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand";
+export type DelegationBereich = "einsatzliste" | "draft" | "transfers" | "training" | "gebaeude" | "sponsor" | "ausruestung" | "vorstand" | "kapitaen";
 
 /** Die drei festen Stufen; Einzelschalter in `TeamDelegation.bereiche` gehen ihnen vor. */
 export type DelegationStufe = "voll_selbst" | "halbautomatik" | "voll_ki";
@@ -2368,7 +2413,22 @@ export type VorstandBudgetZustand = {
   /** Budget-Gespraech (23.11.): Zusage „Ruecklage voll halten“ — die volle Ruecklage gilt auch in Saison 1 / im ersten Fenster. */
   ruecklageVoll?: boolean;
   /** Budget-Gespraech (23.11.): Ambition „Bescheiden“ — zusaetzliches Rang-Ziel zwei Plaetze unter dem Ziel des Vorstands. */
-  zielTief?: { zielRang: number; basisRang: number } | null;
+  zielTief?: { zielRang: number; basisRang: number; plaetze?: number } | null;
+  /**
+   * BUDGET-HEBEL (13.12., `lib/resolve/budget-hebel.ts`): Schritte der Freigabe-Quote gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff) auf der
+   * Leiter 50/70/80/90/100/110 %. Ersetzt unter der Hebel-Regel `stufenAnhebung`/`stufenSenkung`.
+   */
+  quoteSchritte?: number;
+  /** BUDGET-HEBEL: Ruecklage-Stufe „eisern“ / „vorsichtig“ (halten mehr als die Regel); locker/mutig laufen ueber das Anzapfen. */
+  ruecklageStufe?: "eisern" | "vorsichtig" | null;
+  /** BUDGET-HEBEL: Gehaltsrahmen des Gespraechs (Stars holen, Grosszuegig, Diszipliniert, Sparkurs); null/fehlend = Vorschlag. */
+  gehaltsRahmen?: "stars" | "grosszuegig" | "diszipliniert" | "sparkurs" | null;
+  /** BUDGET-HEBEL: Rang-Ziel dieser Wahl; verfehlt der Rang es, kostet „Stars holen“ / „Grosszuegig“ zusaetzlich Vertrauen. */
+  gehaltsRahmenZielRang?: number | null;
+  /** BUDGET-HEBEL: Anteil des Transfertopfs, der fuer Arena und Gebaeude gebunden ist (0,05 / 0,10 / 0,15); 0 oder fehlend = nichts gebunden. */
+  investitionAnteil?: number;
+  /** BUDGET-HEBEL: der beim Vereinbaren gebundene Betrag in C (eingefroren; das Ziel „investiert“ misst die Gebaeude- und Arena-Ausgaben dagegen). */
+  investitionBetrag?: number;
 };
 
 /**
@@ -2386,7 +2446,11 @@ export type BudgetVereinbarungStempel = {
   quote: number;
   ambition: "tief" | "ziel" | "hoch" | "alles";
   zielRang: number | null;
-  ruecklageStufe: "vorsichtig" | "normal" | "mutig";
+  ruecklageStufe: "eisern" | "vorsichtig" | "normal" | "locker" | "mutig";
+  /** BUDGET-HEBEL (13.12.): Schritte der Ambition gegen den Vorschlag, Gehaltsrahmen, gebundener Anteil. */
+  ambitionSchritt?: number;
+  gehaltsrahmen?: "stars" | "grosszuegig" | "vorschlag" | "diszipliniert" | "sparkurs";
+  investition?: number;
   umschichtung: number;
   zusagen: string[];
   transferTopf: number;
@@ -2428,7 +2492,7 @@ export type VorstandGespraechZustand = {
   genutzt: number;
   offen: VorstandGespraechOffen | null;
   /** Gebundene Zusagen dieser Saison (wirken als Vorstandsziele bzw. Sperren). */
-  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string }>;
+  zusagen: Array<{ art: VorstandZusageArt; seit: string; zielRang?: number; playerId?: string; plaetze?: number }>;
   /** Der Lieblingsspieler darf ohne Vertrauensverlust verkauft werden. */
   lieblingFreigegeben: boolean;
   protokoll: VorstandGespraechProtokollEintrag[];
@@ -4526,6 +4590,16 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BUDGET_HEBEL (13.12., lib/resolve/budget-hebel.ts): Wechselliste der laufenden Saison. */
+  budgetHebel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * KAPITAENS-PROFIL (07.12., lib/resolve/kapitaens-profil.ts, docs/design/kapitaen-bau-07-12.md): welche Regel der Saison-Kapitaen
+   * dieser Saison rechnet. "profil" = acht Wirkungen (Rueckhalt ... Haerte), "alt" = Fuehrungswert-Formel. Gesetzt beim Anlegen und
+   * beim Saisonwechsel; ein laufender Spielstand bekommt beim Laden "alt" fuer die laufende Saison.
+   */
+  kapitaensProfil?: { seasonId: string; regel: "profil" | "alt" } | null;
+  /** KAPITAENS-BILANZ (07.12.): gebuchte Kapitaens-Wirkungen je Spieltag, Team und Seite (nur Anzeige, `KapitaensBilanzEintrag`). */
+  kapitaensBilanz?: KapitaensBilanzEintrag[] | null;
   /** TRAININGS_WUNSCH (07.12., lib/resolve/trainings-wunsch.ts): Wechselliste der laufenden Saison. */
   trainingsWunsch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GAST_RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): Wechselliste der laufenden Saison. */

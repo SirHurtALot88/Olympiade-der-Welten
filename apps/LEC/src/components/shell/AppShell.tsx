@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BottomNav, Sidebar } from "@/components/dashboard/Sidebar";
+import { BereichTabs, BottomNav, Sidebar } from "@/components/dashboard/Sidebar";
 
 interface Props {
   title: string;
@@ -30,6 +30,7 @@ export function AppShell({ title, subtitle, topbarRight, footer, children }: Pro
           <div className="spacer" />
           {topbarRight}
         </div>
+        <BereichTabs />
 
         {children}
 

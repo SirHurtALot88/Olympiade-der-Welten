@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/sortiment/SortierListe";
 import "@/components/orders/bestellungen.css";
@@ -44,10 +43,6 @@ export default async function Page() {
   return (
     <AppShell title="Abverkauf Ladenhüter" subtitle="Karten mit Bestand, die seit über einem Jahr nicht verkauft wurden oder nie verkauft und seit einem Jahr gelistet sind">
       <div className="bst tax">
-        <nav className="tax-nav">
-          <Link className="bst-btn" href="/sortiment">‹ Sortiment</Link>
-          <Link className="bst-btn" href="/sortiment/preisrunde">Preisrunde</Link>
-        </nav>
         <section className="bst-card">
           <h3>Gebundenes Geld zum Einkaufspreis: {eur(tot.bound)}</h3>
           <p className="bst-sub">{tot.cards.toLocaleString("de-DE")} Karten, {tot.pieces.toLocaleString("de-DE")} Stück. Das Geld, das frei wird, fließt in die Nachbestell-Liste der Artikel, die sich gut verkaufen. Ladenhüter: nie verkauft und seit mindestens 365 Tagen gelistet, oder letzter Verkauf vor über 365 Tagen. Ohne EK gilt der Cardmarket-Marktwert als EK (* = geschätzt{geschaetzt > 0 ? `, ${eur(geschaetzt)} davon` : ""}), wie im Kapital-Panel.</p>

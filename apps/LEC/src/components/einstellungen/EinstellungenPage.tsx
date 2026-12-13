@@ -1,23 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { CostSettingsValues } from "@/lib/pricing/costSettings";
 import { DB_MARGIN_MIN, DB_MARGIN_OPT, totalFixedYearly, type PriceStatus, type ShopVolume } from "@/lib/pricing/costEngine";
 import { PREVIEW_EXAMPLES, buildCostPreview, buildNettoSicht, deriveCostFacts, type CostPreview } from "@/lib/pricing/costPreview";
 import { formatEuroCents } from "@/lib/format";
 import { STATUS_PILL } from "@/components/sortiment/preisAnzeige";
 import { AppShell } from "@/components/shell/AppShell";
-import { ImportHistoryCard, type ImportBatchRow } from "./ImportHistoryCard";
-import { ImageSyncCard } from "./ImageSyncCard";
-import { BillbeeSyncCard } from "./BillbeeSyncCard";
-import { EbayApiCard } from "./EbayApiCard";
-import { KampagnenCheckCard } from "./KampagnenCheckCard";
-import { MeldungenCard } from "./MeldungenCard";
-import { WidgetCard } from "./WidgetCard";
-import { AktualisierenCard } from "./AktualisierenCard";
-import { EbayAktionCard } from "./EbayAktionCard";
-import { PortoCard } from "./PortoCard";
-import { EinkaufTabelleCard } from "./EinkaufTabelleCard";
 
 type Unit = "eur" | "percent" | "x" | "count";
 
@@ -162,18 +151,11 @@ function toDisplay(value: number, unit: Unit): string {
 
 interface Props {
   costSettings: CostSettingsValues;
-  importBatches: (Omit<ImportBatchRow, "createdAt" | "windowFrom" | "windowTo"> & {
-    createdAt: string;
-    windowFrom: string | null;
-    windowTo: string | null;
-  })[];
-  authEnabled: boolean;
   /** Shopweite 365-Tage-Mengen aus dem letzten Import (null = noch kein Import). */
   shopVolume: ShopVolume | null;
 }
 
-export function EinstellungenPage({ costSettings, importBatches, authEnabled, shopVolume }: Props) {
-  const [loggingOut, setLoggingOut] = useState(false);
+export function EinstellungenPage({ costSettings, shopVolume }: Props) {
 
   // Reine Anzeige (Chris, 13.10.: "dort soll nichts per Hand eingepflegt werden").
   // Die Kostensaetze kommen aus der aktiven, versionierten DB-Version bzw. den
@@ -192,20 +174,10 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
   );
   const facts = useMemo(() => deriveCostFacts(parsed, shopVolume), [parsed, shopVolume]);
 
-  async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      window.location.href = "/login";
-    } finally {
-      setLoggingOut(false);
-    }
-  }
-
   return (
     <AppShell
       title="Einstellungen"
-      subtitle="Kostensätze der Preis-Engine, Datenstand, Konto"
+      subtitle="Kostensätze der Preis-Engine"
       footer={<span>Reine Anzeige. Kostensätze werden per Datei/Code gepflegt, nicht hier.</span>}
     >
       <section className="grid-2" style={{ alignItems: "start" }}>
@@ -334,46 +306,6 @@ export function EinstellungenPage({ costSettings, importBatches, authEnabled, sh
             )}
           </div>
 
-          <ImportHistoryCard batches={importBatches} />
-
-          <BillbeeSyncCard />
-
-          <EbayApiCard />
-          <KampagnenCheckCard />
-
-          <AktualisierenCard />
-
-          <MeldungenCard />
-
-          <WidgetCard />
-
-          <EbayAktionCard />
-
-          <PortoCard />
-          <EinkaufTabelleCard />
-
-          <ImageSyncCard />
-
-          <div className="card" style={{ padding: "15px 16px 16px" }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 10 }}>Konto</div>
-            <div style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 12 }}>
-              Zugangsschutz:{" "}
-              <span className={authEnabled ? "up" : undefined} style={{ fontWeight: 600 }}>
-                {authEnabled ? "aktiv" : "deaktiviert (Entwicklung)"}
-              </span>
-            </div>
-            {authEnabled && (
-              <button
-                type="button"
-                className="chip c-crit"
-                disabled={loggingOut}
-                onClick={handleLogout}
-                style={{ padding: "8px 16px" }}
-              >
-                {loggingOut ? "Abmelden …" : "Abmelden"}
-              </button>
-            )}
-          </div>
         </div>
       </section>
     </AppShell>

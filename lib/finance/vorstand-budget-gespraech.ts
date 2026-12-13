@@ -55,9 +55,33 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
+import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
+import {
+  AMBITION_FOLGE,
+  AMBITION_PLAETZE,
+  AMBITION_PREIS_ZIEL_TIEF,
+  AMBITION_ZUSAGE_STUFE_TIEF,
+  AMBITION_ZUSAGE_ZIEL,
+  ambitionPreisHoch,
+  ambitionSchrittAusAmbition,
+  charakterPreis,
+  GEHALTSRAHMEN_FOLGE_VERFEHLT,
+  GEHALTSRAHMEN_PREIS_GRUND,
+  GEHALTSRAHMEN_ZUSAGE,
+  INVESTITION_FOLGE,
+  INVESTITION_ZUSAGE,
+  quoteFuerSchritt,
+  RUECKLAGE_ANZAPF_ANTEIL,
+  RUECKLAGE_ANZAPF_VIERTEL,
+  RUECKLAGE_SOFORT,
+  RUECKLAGE_ZUSAGE,
+  type AmbitionSchritt,
+  type GehaltsrahmenStufe,
+  type InvestitionStufe,
+} from "@/lib/finance/budget-hebel-tabellen";
 
 export type BudgetAmbition = "tief" | "ziel" | "hoch" | "alles";
-export type BudgetRuecklage = "vorsichtig" | "normal" | "mutig";
+export type BudgetRuecklage = "eisern" | "vorsichtig" | "normal" | "locker" | "mutig";
 export type BudgetZusage = "deckel" | "vertrauen";
 
 export type BudgetWahl = {
@@ -67,7 +91,82 @@ export type BudgetWahl = {
   umschichtung: number;
   /** Zusagen, die der Vorstand beim Gegenangebot zusaetzlich verlangt (oder die der Mensch von sich aus gibt). */
   zusagen: BudgetZusage[];
+  /** BUDGET-HEBEL (13.12.): Schritte gegen den Vorschlag (−2 Sicherheitskurs … +2 Angriff); fehlt er, gilt `ambition` (tief −1, hoch +1). */
+  ambitionSchritt?: AmbitionSchritt;
+  /** BUDGET-HEBEL: Gehaltsrahmen; fehlt er, gilt die Zusage „deckel“ als „Diszipliniert“, sonst der Vorschlag. */
+  gehaltsrahmen?: GehaltsrahmenStufe;
+  /** BUDGET-HEBEL: gebundener Anteil des Transfertopfs fuer Arena und Gebaeude. */
+  investition?: InvestitionStufe;
 };
+
+/** Ein Schritt des Gegenangebots unter der Hebel-Regel: welcher Hebel, was in Worten, wie viele Punkte, und was er an der Wahl aendert. */
+export type BudgetSchritt = {
+  hebel: "ruecklage" | "gehaltsrahmen" | "investition" | "extra";
+  text: string;
+  punkte: number;
+  patch: Partial<BudgetWahl>;
+};
+
+/** Die Wahl in der Form der Hebel-Regel (alle vier Hebel gesetzt, „deckel“ ist der Gehaltsrahmen). */
+export type BudgetWahlHebel = {
+  alles: boolean;
+  schritt: AmbitionSchritt;
+  ruecklage: BudgetRuecklage;
+  gehaltsrahmen: GehaltsrahmenStufe;
+  investition: InvestitionStufe;
+  vertrauen: boolean;
+  umschichtung: number;
+};
+
+export function normalisiereHebelWahl(wahl: BudgetWahl): BudgetWahlHebel {
+  const alles = wahl.ambition === "alles";
+  return {
+    alles,
+    schritt: alles ? 0 : wahl.ambitionSchritt ?? ambitionSchrittAusAmbition(wahl.ambition),
+    ruecklage: alles ? "normal" : wahl.ruecklage,
+    gehaltsrahmen: wahl.gehaltsrahmen ?? (wahl.zusagen.includes("deckel") ? "diszipliniert" : "vorschlag"),
+    investition: wahl.investition ?? 0,
+    vertrauen: wahl.zusagen.includes("vertrauen"),
+    umschichtung: wahl.umschichtung,
+  };
+}
+
+/** Punkte einer Stufe je Charakter: Zusage positiv (bringt Gewicht), Bitte negativ (kostet Preis). */
+export function punkteRuecklage(stufe: BudgetRuecklage, charakter: GespraechCharakter): number {
+  if (stufe === "eisern" || stufe === "vorsichtig") return RUECKLAGE_ZUSAGE[stufe][charakter];
+  if (stufe === "locker" || stufe === "mutig") return -r1(RUECKLAGE_ANZAPF_VIERTEL[stufe] * BITTE_PREIS.anzapfJeViertel * ANZAPF_FAKTOR[charakter]);
+  return 0;
+}
+export function punkteGehaltsrahmen(stufe: GehaltsrahmenStufe, charakter: GespraechCharakter): number {
+  if (stufe === "stars" || stufe === "grosszuegig") return -charakterPreis(GEHALTSRAHMEN_PREIS_GRUND[stufe], charakter);
+  if (stufe === "diszipliniert" || stufe === "sparkurs") return GEHALTSRAHMEN_ZUSAGE[stufe][charakter];
+  return 0;
+}
+export function punkteInvestition(stufe: InvestitionStufe, charakter: GespraechCharakter): number {
+  return stufe === 0 ? 0 : INVESTITION_ZUSAGE[stufe][charakter];
+}
+/** Punkte der Ambition-Stufe: Zusage minus Bitte (negativ = kostet). `null`, wenn die Stufe bei diesem Vorschlag nicht geht. */
+export function punkteAmbition(
+  schritt: AmbitionSchritt,
+  charakter: GespraechCharakter,
+  q0: number,
+  saisonNr: number,
+  zielRang: number | null,
+): { punkte: number; bitte: number; zusage: number; quote: number } | null {
+  const quote = quoteFuerSchritt(q0, schritt, saisonNr, S1_QUOTE_UNTERGRENZE);
+  if (quote == null) return null;
+  if (schritt === 0) return { punkte: 0, bitte: 0, zusage: 0, quote };
+  if (schritt > 0) {
+    const bitte = ambitionPreisHoch(q0, schritt as 1 | 2);
+    const plaetze = zielRang != null && zielRang > 1 ? Math.min(schritt, zielRang - 1) : 0;
+    const zusage = plaetze >= 1 ? AMBITION_ZUSAGE_ZIEL[plaetze as 1 | 2][charakter] : 0;
+    return { punkte: zusage - bitte, bitte, zusage, quote };
+  }
+  const n = (-schritt) as 1 | 2;
+  const bitte = AMBITION_PREIS_ZIEL_TIEF[n][charakter];
+  const zusage = AMBITION_ZUSAGE_STUFE_TIEF[n];
+  return { punkte: zusage - bitte, bitte, zusage, quote };
+}
 
 /** Der Vorschlag des Vorstands: keine Bitte ueber ihn hinaus. */
 export const BUDGET_VORSCHLAG: BudgetWahl = { ambition: "ziel", ruecklage: "normal", umschichtung: 0, zusagen: [] };
@@ -108,6 +207,14 @@ export type BudgetUrteil = {
   standVorschlag: VorstandBudgetStand;
   /** Die Wahl, die tatsaechlich wirkt (bei Zusage die gewaehlte, sonst der Vorschlag). */
   wirksam: BudgetWahl;
+  /** BUDGET-HEBEL: rechnet dieses Urteil mit den vier Hebeln? */
+  hebel: boolean;
+  /** BUDGET-HEBEL: das Gegenangebot als Hebel-Schritte (leer ohne Gegenangebot); `vorschlag` bleibt dann leer. */
+  gegenangebot: BudgetSchritt[];
+  /** BUDGET-HEBEL: der Stand, der gaelte, WENN der Vorstand zusagte (bei Zusage gleich `stand`); `null` ohne Hebel-Regel. */
+  standAntrag: VorstandBudgetStand | null;
+  /** BUDGET-HEBEL: Vertrauen am Saisonende, wenn das gebundene Geld investiert wurde / nicht (null ohne Bindung). */
+  investFolge: { ok: number; nein: number } | null;
 };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -191,6 +298,12 @@ function ohneWahl(gameState: GameState, teamId: string): GameState {
     stufenSenkung: 0,
     ruecklageVoll: false,
     zielTief: null,
+    quoteSchritte: 0,
+    ruecklageStufe: null,
+    gehaltsRahmen: null,
+    gehaltsRahmenZielRang: null,
+    investitionAnteil: 0,
+    investitionBetrag: 0,
     letzterAntragAbgelehnt: null,
   };
   const alt = gameState.seasonState.budgetVereinbarung?.[teamId];
@@ -215,7 +328,7 @@ function ohneWahl(gameState: GameState, teamId: string): GameState {
   return gs;
 }
 
-function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZusageArt, zielRang?: number): GameState {
+function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZusageArt, zielRang?: number, plaetze?: number): GameState {
   const g = lesVorstandGespraech(gameState, teamId);
   if (g.zusagen.some((x) => x.art === art)) return gameState;
   return {
@@ -224,7 +337,7 @@ function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZu
       ...gameState.seasonState,
       vorstandGespraeche: {
         ...(gameState.seasonState.vorstandGespraeche ?? {}),
-        [teamId]: { ...g, zusagen: [...g.zusagen, { art, seit: new Date().toISOString(), ...(zielRang != null ? { zielRang } : {}) }] },
+        [teamId]: { ...g, zusagen: [...g.zusagen, { art, seit: new Date().toISOString(), ...(zielRang != null ? { zielRang } : {}), ...(plaetze != null && plaetze > 1 ? { plaetze } : {}) }] },
       },
     },
   };
@@ -232,6 +345,7 @@ function bindeBudgetZusage(gameState: GameState, teamId: string, art: VorstandZu
 
 /** Wendet eine (bereits als zugesagt beurteilte) Wahl an. Reine Funktion; die Wirkfunktionen halten ihre harten Grenzen ein. */
 function wendeWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
+  if (budgetHebelAktivFuer(gameState)) return wendeHebelWahl(gameState, teamId, wahl, quelle);
   let gs = ohneWahl(gameState, teamId);
   const gebunden: string[] = [];
   const stand0 = berechneVorstandBudgetStand(gs, teamId);
@@ -278,6 +392,67 @@ function wendeWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, quell
   return { gameState: gs, gebunden };
 }
 
+/** Wendet eine als zugesagt beurteilte Wahl unter der Hebel-Regel an (vier Hebel). Die Wirkfunktionen halten ihre harten Grenzen ein. */
+function wendeHebelWahl(gameState: GameState, teamId: string, wahl: BudgetWahl, quelle: "mensch" | "ki"): { gameState: GameState; gebunden: string[] } {
+  let gs = ohneWahl(gameState, teamId);
+  const gebunden: string[] = [];
+  const w = normalisiereHebelWahl(wahl);
+  const zielRang = vorstandZielRang(gs, teamId);
+  const saison = saisonNr(gameState);
+  const q0 = berechneVorstandBudgetStand(gs, teamId).anteil;
+  const mitZustand = (f: (z: VorstandBudgetZustand) => VorstandBudgetZustand) => {
+    const z = lesVorstandZustand(gs, teamId);
+    gs = { ...gs, seasonState: { ...gs.seasonState, vorstandBudget: { ...(gs.seasonState.vorstandBudget ?? {}), [teamId]: f(z) } } };
+  };
+  let wirksamerZielRang: number | null = zielRang;
+  if (w.alles) {
+    const r = beantrageAlleAufEineKarte(gs, teamId, quelle === "ki" ? "ki" : "mensch", "Im Budget-Gespräch mit dem Vorstand vereinbart.");
+    if (r.ok) gs = r.gameState;
+  } else {
+    if (w.schritt !== 0 && quoteFuerSchritt(q0, w.schritt, saison, S1_QUOTE_UNTERGRENZE) != null) {
+      mitZustand((z) => ({ ...z, quoteSchritte: w.schritt }));
+      if (w.schritt > 0 && zielRang != null && zielRang > 1) {
+        const plaetze = Math.min(w.schritt, zielRang - 1);
+        gs = bindeBudgetZusage(gs, teamId, "zielhoch", zielRang - plaetze, plaetze);
+        gebunden.push("budget:zielhoch");
+        wirksamerZielRang = zielRang - plaetze;
+      }
+      if (w.schritt < 0) {
+        const plaetze = -AMBITION_PLAETZE[w.schritt];
+        wirksamerZielRang = zielRang != null ? zielRang + plaetze : null;
+        mitZustand((z) => ({ ...z, zielTief: zielRang != null ? { zielRang: zielRang + plaetze, basisRang: zielRang, plaetze } : null }));
+      }
+    }
+    if (w.ruecklage === "eisern" || w.ruecklage === "vorsichtig") mitZustand((z) => ({ ...z, ruecklageStufe: w.ruecklage as "eisern" | "vorsichtig" }));
+    if (w.ruecklage === "locker" || w.ruecklage === "mutig") {
+      const s = berechneVorstandBudgetStand(gs, teamId);
+      const r = zapfeRuecklageAn(gs, teamId, r2(s.herleitung.ruecklageZiel * RUECKLAGE_ANZAPF_ANTEIL[w.ruecklage]));
+      if (r.ok) gs = r.gameState;
+    }
+  }
+  if (w.gehaltsrahmen !== "vorschlag") {
+    mitZustand((z) => ({ ...z, gehaltsRahmen: w.gehaltsrahmen === "vorschlag" ? null : w.gehaltsrahmen, gehaltsRahmenZielRang: wirksamerZielRang }));
+    if (w.gehaltsrahmen === "diszipliniert" || w.gehaltsrahmen === "sparkurs") {
+      gs = bindeBudgetZusage(gs, teamId, "deckel");
+      gebunden.push("budget:deckel");
+    }
+  }
+  if (w.investition > 0) mitZustand((z) => ({ ...z, investitionAnteil: w.investition }));
+  if (w.vertrauen) {
+    gs = bindeBudgetZusage(gs, teamId, "vertrauen");
+    gebunden.push("budget:vertrauen");
+  }
+  if (Math.abs(w.umschichtung) > 1e-9) {
+    const r = setzeUmschichtung(gs, teamId, w.umschichtung);
+    if (r.ok) gs = r.gameState;
+  }
+  if (w.investition > 0) {
+    const betrag = berechneVorstandBudgetStand(gs, teamId).hebel?.gebunden ?? 0;
+    mitZustand((z) => ({ ...z, investitionBetrag: betrag }));
+  }
+  return { gameState: gs, gebunden };
+}
+
 /* ============================================================== Urteil */
 
 /** Die Sperre vor dem Beurteilen: wann das Gespraech gar nicht geht (null = geht). */
@@ -293,8 +468,15 @@ export function kaeufeDieserSaison(gameState: GameState, teamId: string): number
   return (gameState.transferHistory ?? []).filter((e) => e.seasonId === gameState.season.id && e.transferType === "buy" && e.toTeamId === teamId).length;
 }
 
-/** Beurteilt eine Wahl: Preis, Gewicht, Urteil, und den Stand, der danach gilt. Rein lesend. */
+/**
+ * Beurteilt eine Wahl: Preis, Gewicht, Urteil, und den Stand, der danach gilt. Rein lesend. Unter der Regel BUDGET_HEBEL (Stempel im
+ * Spielstand) rechnet sie mit vier Hebeln, sonst mit den drei Karten von heute (`beurteileAlt`, bit-gleich zum Stand vor dem Umbau).
+ */
 export function beurteileBudgetWahl(gameState: GameState, teamId: string, wahl: BudgetWahl): BudgetUrteil {
+  return budgetHebelAktivFuer(gameState) ? beurteileHebel(gameState, teamId, wahl) : beurteileAlt(gameState, teamId, wahl);
+}
+
+function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): BudgetUrteil {
   const basisGs = ohneWahl(gameState, teamId);
   const standVorschlag = berechneVorstandBudgetStand(basisGs, teamId);
   const { charakter } = gespraechCharakter(gameState, teamId);
@@ -373,7 +555,171 @@ export function beurteileBudgetWahl(gameState: GameState, teamId: string, wahl: 
       (wirksam.ruecklage === "vorsichtig" && amb !== "alles" ? 0.2 : 0),
   );
   const zielRangWirksam = zielRang == null ? null : amb === "alles" ? Math.max(1, zielRang - 2) : amb === "hoch" ? Math.max(1, zielRang - 1) : amb === "tief" ? zielRang + 2 : zielRang;
-  return { charakter, vertrauen, quoteBasis: q0, bitten, zusagen, preis, basis, gewicht, luecke, urteil, vorschlag, sperre, zielRang: zielRangWirksam, folge: { ...folge, sofort }, stand, standVorschlag, wirksam };
+  return { charakter, vertrauen, quoteBasis: q0, bitten, zusagen, preis, basis, gewicht, luecke, urteil, vorschlag, sperre, zielRang: zielRangWirksam, folge: { ...folge, sofort }, stand, standVorschlag, wirksam, hebel: false, gegenangebot: [], standAntrag: null, investFolge: null };
+}
+
+/* ============================================================== Urteil unter der Hebel-Regel */
+
+/** Alle Posten einer Wahl unter der Hebel-Regel (Bitten kosten Preis, Zusagen bringen Gewicht) und die Sperre, falls sie nicht geht. */
+function hebelPosten(gameState: GameState, teamId: string, wahl: BudgetWahl, q0: number, zielRang: number | null, vertrauen: number | null, charakter: GespraechCharakter) {
+  const w = normalisiereHebelWahl(wahl);
+  const saison = saisonNr(gameState);
+  const bitten: BudgetPosten[] = [];
+  const zusagen: BudgetPosten[] = [];
+  let sperre: string | null = budgetGespraechSperre(gameState, teamId);
+  if (w.alles) {
+    bitten.push({ text: "Alles auf eine Karte", punkte: BITTE_PREIS.alles });
+    if (vertrauen == null || vertrauen < 4) sperre ??= `Unter Vertrauen 4 gibt es „Alles auf eine Karte“ nicht (jetzt ${vertrauen == null ? "—" : vertrauen.toFixed(1).replace(".", ",")}).`;
+  } else {
+    const a = punkteAmbition(w.schritt, charakter, q0, saison, zielRang);
+    if (a == null) {
+      sperre ??= saison <= 1 && w.schritt < 0 ? "In Saison 1 gibt der Vorstand mindestens 80 % frei: so tief geht es nicht." : "Diese Stufe gibt es bei diesem Vertrauen nicht (höchstens zwei Stufen vom Vorschlag, 70 bis 110 %).";
+    } else if (w.schritt > 0) {
+      if (a.zusage > 0) zusagen.push({ text: `Ziel ${Math.min(w.schritt, (zielRang ?? 1) - 1) === 1 ? "einen Platz" : "zwei Plätze"} besser`, punkte: a.zusage });
+      bitten.push({ text: w.schritt === 2 ? "Freigabe zwei Stufen höher" : "Freigabe eine Stufe höher", punkte: a.bitte });
+    } else if (w.schritt < 0) {
+      bitten.push({ text: w.schritt === -2 ? "Ziel drei Plätze tiefer" : "Ziel zwei Plätze tiefer", punkte: AMBITION_PREIS_ZIEL_TIEF[(-w.schritt) as 1 | 2][charakter] });
+      zusagen.push({ text: w.schritt === -2 ? "Freigabe zwei Stufen tiefer" : "Freigabe eine Stufe tiefer", punkte: a.zusage });
+    }
+    if (w.ruecklage === "eisern" || w.ruecklage === "vorsichtig") zusagen.push({ text: w.ruecklage === "eisern" ? "Rücklage eisern halten" : "Rücklage voll halten", punkte: punkteRuecklage(w.ruecklage, charakter) });
+    if (w.ruecklage === "locker" || w.ruecklage === "mutig") bitten.push({ text: w.ruecklage === "locker" ? "Rücklage zu einem Viertel anzapfen" : "Rücklage zur Hälfte anzapfen", punkte: -punkteRuecklage(w.ruecklage, charakter) });
+  }
+  if (w.gehaltsrahmen === "stars" || w.gehaltsrahmen === "grosszuegig") bitten.push({ text: w.gehaltsrahmen === "stars" ? "Gehaltsrahmen Stars holen (+10 %)" : "Gehaltsrahmen großzügig (+5 %)", punkte: -punkteGehaltsrahmen(w.gehaltsrahmen, charakter) });
+  if (w.gehaltsrahmen === "diszipliniert" || w.gehaltsrahmen === "sparkurs") {
+    zusagen.push({ text: w.gehaltsrahmen === "sparkurs" ? "Gehalt: Sparkurs (−10 %)" : "Gehalt: diszipliniert (kein Umschichten ins Gehalt)", punkte: punkteGehaltsrahmen(w.gehaltsrahmen, charakter) });
+    if (w.umschichtung > 1e-9) sperre ??= "Ein disziplinierter Gehaltsrahmen verträgt sich nicht mit Umschichten ins Gehalt.";
+  }
+  if (w.investition > 0) zusagen.push({ text: `${Math.round(w.investition * 100)} % des Transfertopfs für Arena und Gebäude binden`, punkte: punkteInvestition(w.investition, charakter) });
+  if (w.vertrauen) zusagen.push({ text: BUDGET_ZUSAGE_TEXT.vertrauen, punkte: ZUSAGE_WERT.vertrauen[charakter] });
+  return { w, bitten, zusagen, sperre };
+}
+
+/** Die Schritte, die ein Gegenangebot machen kann, mit ihrem Gewinn an Punkten gegenueber dem, was jetzt gewaehlt ist. Die Ambition fasst der Vorstand nie an. */
+function hebelKandidaten(gameState: GameState, teamId: string, wahl: BudgetWahl, charakter: GespraechCharakter): BudgetSchritt[] {
+  const w = normalisiereHebelWahl(wahl);
+  const out: BudgetSchritt[] = [];
+  if (!w.alles) {
+    const jetzt = punkteRuecklage(w.ruecklage, charakter);
+    for (const st of ["vorsichtig", "eisern"] as const) {
+      const gewinn = punkteRuecklage(st, charakter) - jetzt;
+      if (gewinn > 0) out.push({ hebel: "ruecklage", text: st === "eisern" ? "Rücklage eisern halten" : "Rücklage voll halten", punkte: gewinn, patch: { ruecklage: st } });
+    }
+  }
+  const rahmenJetzt = punkteGehaltsrahmen(w.gehaltsrahmen, charakter);
+  if (!(w.umschichtung > 1e-9)) {
+    for (const st of ["diszipliniert", "sparkurs"] as const) {
+      const gewinn = punkteGehaltsrahmen(st, charakter) - rahmenJetzt;
+      if (gewinn > 0) out.push({ hebel: "gehaltsrahmen", text: st === "sparkurs" ? "Gehaltsrahmen auf Sparkurs stellen" : "Gehaltsrahmen diszipliniert halten", punkte: gewinn, patch: { gehaltsrahmen: st } });
+    }
+  }
+  const invJetzt = punkteInvestition(w.investition, charakter);
+  for (const st of [0.05, 0.1, 0.15] as const) {
+    const gewinn = punkteInvestition(st, charakter) - invJetzt;
+    if (gewinn > 0) out.push({ hebel: "investition", text: `${Math.round(st * 100)} % für Arena und Gebäude binden`, punkte: gewinn, patch: { investition: st } });
+  }
+  if (!w.vertrauen) out.push({ hebel: "extra", text: "Vertrauen einsetzen", punkte: ZUSAGE_WERT.vertrauen[charakter], patch: { zusagen: [...new Set([...wahl.zusagen, "vertrauen" as const])] } });
+  void gameState;
+  void teamId;
+  return out;
+}
+
+/** Der kleinste einzelne Schritt, der reicht; sonst die groessten je Hebel zusammen, solange es reicht (sonst leer = Ablehnung). */
+export function waehleGegenangebot(kandidaten: BudgetSchritt[], luecke: number): BudgetSchritt[] {
+  const einzeln = kandidaten.filter((k) => k.punkte + 1e-9 >= luecke).sort((a, b) => a.punkte - b.punkte);
+  if (einzeln.length > 0) return [einzeln[0]!];
+  const besteJeHebel = (["ruecklage", "gehaltsrahmen", "investition", "extra"] as const)
+    .map((h) => kandidaten.filter((k) => k.hebel === h).sort((a, b) => b.punkte - a.punkte)[0])
+    .filter((k): k is BudgetSchritt => k != null)
+    .sort((a, b) => b.punkte - a.punkte);
+  const gewaehlt: BudgetSchritt[] = [];
+  let rest = luecke;
+  for (const k of besteJeHebel) {
+    if (rest <= 1e-9) break;
+    gewaehlt.push(k);
+    rest -= k.punkte;
+  }
+  return rest <= 1e-9 ? gewaehlt : [];
+}
+
+/** Wendet die Patches eines Gegenangebots auf eine Wahl an. */
+export function wendeGegenangebotAn(wahl: BudgetWahl, schritte: BudgetSchritt[]): BudgetWahl {
+  return schritte.reduce<BudgetWahl>((w, k) => ({ ...w, ...k.patch }), wahl);
+}
+
+function beurteileHebel(gameState: GameState, teamId: string, wahl: BudgetWahl): BudgetUrteil {
+  const basisGs = ohneWahl(gameState, teamId);
+  const standVorschlag = berechneVorstandBudgetStand(basisGs, teamId);
+  const { charakter } = gespraechCharakter(gameState, teamId);
+  const vertrauen = standVorschlag.vertrauen;
+  const q0 = standVorschlag.anteil;
+  const zielRang = vorstandZielRang(basisGs, teamId);
+  const { w, bitten, zusagen, sperre } = hebelPosten(gameState, teamId, wahl, q0, zielRang, vertrauen, charakter);
+  const preis = r1(bitten.reduce((x, b) => x + b.punkte, 0));
+  const basis = r1((vertrauen ?? 5) * 2);
+  const gewicht = r1(basis + zusagen.reduce((x, z) => x + z.punkte, 0));
+  const luecke = r1(Math.max(0, preis - gewicht));
+  let urteil: BudgetUrteil["urteil"] = luecke <= 0 ? "zustimmung" : luecke <= GEGENANGEBOT_SPANNE ? "gegenangebot" : "ablehnung";
+  let gegenangebot: BudgetSchritt[] = [];
+  if (sperre) urteil = "ablehnung";
+  else if (urteil === "gegenangebot") {
+    gegenangebot = waehleGegenangebot(hebelKandidaten(gameState, teamId, wahl, charakter), luecke);
+    if (gegenangebot.length === 0) urteil = "ablehnung";
+  }
+  const umschichtungVorschlag = Math.max(standVorschlag.umschichten.moeglichVon, Math.min(standVorschlag.umschichten.moeglichBis, wahl.umschichtung));
+  const wirksam: BudgetWahl = urteil === "zustimmung" ? wahl : { ...BUDGET_VORSCHLAG, umschichtung: Math.abs(umschichtungVorschlag) > 1e-9 ? umschichtungVorschlag : 0 };
+  const { gameState: nach } = wendeWahl(gameState, teamId, wirksam, "mensch");
+  const stand = urteil === "zustimmung" || Math.abs(wirksam.umschichtung) > 1e-9 ? berechneVorstandBudgetStand(nach, teamId) : standVorschlag;
+  // Was gaelte, wenn der Vorstand zusagte (fuer die Anzeige des Antrags beim Gegenangebot): nur gerechnet, wenn es etwas anderes ist.
+  let standAntrag: VorstandBudgetStand = stand;
+  if (urteil !== "zustimmung" && !sperre) {
+    const { gameState: antrag } = wendeWahl(gameState, teamId, wahl, "mensch");
+    standAntrag = berechneVorstandBudgetStand(antrag, teamId);
+  }
+  const alles = wirksam.ambition === "alles" && stand.alleAufEineKarte.aktiv;
+  const wirksamW = normalisiereHebelWahl(wirksam);
+  const schritt = alles ? 0 : wirksamW.schritt;
+  const folgeAmbition = alles ? { ok: 0.75, nein: -1 } : AMBITION_FOLGE[schritt];
+  const rahmenExtra = wirksamW.gehaltsrahmen === "stars" || wirksamW.gehaltsrahmen === "grosszuegig" ? GEHALTSRAHMEN_FOLGE_VERFEHLT[wirksamW.gehaltsrahmen] : 0;
+  const sofort = r2(
+    (urteil === "zustimmung" && wirksamW.vertrauen ? -0.25 : 0) +
+      (alles ? 0 : RUECKLAGE_SOFORT[wirksamW.ruecklage]),
+  );
+  const plaetze = alles ? 2 : AMBITION_PLAETZE[schritt];
+  const zielRangWirksam = zielRang == null ? null : Math.max(1, zielRang - plaetze);
+  const investFolge = wirksamW.investition > 0 ? { ok: INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15], nein: -INVESTITION_FOLGE[wirksamW.investition as 0.05 | 0.1 | 0.15] } : null;
+  void w;
+  return {
+    charakter,
+    vertrauen,
+    quoteBasis: q0,
+    bitten,
+    zusagen,
+    preis,
+    basis,
+    gewicht,
+    luecke,
+    urteil,
+    vorschlag: [],
+    sperre,
+    zielRang: zielRangWirksam,
+    folge: { ok: folgeAmbition.ok, nein: r2(folgeAmbition.nein + rahmenExtra), sofort },
+    stand,
+    standVorschlag,
+    wirksam,
+    hebel: true,
+    gegenangebot,
+    standAntrag,
+    investFolge,
+  };
+}
+
+/**
+ * Der Stand, der gaelte, wenn der Vorstand dieser Wahl zustimmte (auch bei Gegenangebot oder Ablehnung): die Zeilen der Hebel-Spalten zeigen
+ * damit, was jede Stufe an den Toepfen aendert. Rein lesend; ohne Hebel-Regel null.
+ */
+export function standFuerWahl(gameState: GameState, teamId: string, wahl: BudgetWahl): VorstandBudgetStand | null {
+  if (!budgetHebelAktivFuer(gameState)) return null;
+  return berechneVorstandBudgetStand(wendeWahl(gameState, teamId, wahl, "mensch").gameState, teamId);
 }
 
 /* ============================================================== Vereinbarung stempeln */
@@ -391,9 +737,15 @@ function stempelDaten(gs: GameState, teamId: string, wahl: BudgetWahl, gebunden:
     vertrauenStart: stand.vertrauen,
     quoteBasis,
     quote: stand.wirksamerAnteil,
-    ambition: alles ? "alles" : wahl.ambition,
+    ambition: alles ? "alles" : wahl.ambitionSchritt != null ? (wahl.ambitionSchritt > 0 ? "hoch" : wahl.ambitionSchritt < 0 ? "tief" : "ziel") : wahl.ambition,
     zielRang: alles ? stand.alleAufEineKarte.zustand?.zielRang ?? null : vorstandZielRang(gs, teamId),
     ruecklageStufe: alles ? "normal" : wahl.ruecklage,
+    ...(budgetHebelAktivFuer(gs)
+      ? (() => {
+          const w = normalisiereHebelWahl(wahl);
+          return { ambitionSchritt: alles ? 0 : w.schritt, gehaltsrahmen: w.gehaltsrahmen, investition: w.investition };
+        })()
+      : {}),
     umschichtung: stand.umschichten.aktuell,
     zusagen: gebunden,
     transferTopf: stand.investition.gesamt,
@@ -443,6 +795,7 @@ export function stempleVorschlag(gameState: GameState, teamId: string, ownerId: 
  * (Risikobereitschaft unter 4 vorsichtig, ueber 7 aggressiv). Nimmt der Vorstand nicht zu, gilt der Vorschlag.
  */
 export function kiBudgetWahl(gameState: GameState, teamId: string): BudgetWahl {
+  if (budgetHebelAktivFuer(gameState)) return kiHebelWahl(gameState, teamId);
   const charakter = kiCharakter(gameState, teamId);
   const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
   const ambition = typeof identity?.ambition === "number" ? (identity.ambition > 10 ? identity.ambition / 10 : identity.ambition) : 5;
@@ -467,6 +820,82 @@ export function kiBudgetWahl(gameState: GameState, teamId: string): BudgetWahl {
   const u = beurteileBudgetWahl(gameState, teamId, wahl);
   if (u.urteil === "zustimmung") return wahl;
   if (u.urteil === "gegenangebot" && u.vorschlag.length === 1 && u.vorschlag[0] === "vertrauen") return { ...wahl, zusagen: ["vertrauen"] };
+  return BUDGET_VORSCHLAG;
+}
+
+/**
+ * Die Wahl der KI unter der Hebel-Regel: dieselben vier Hebel, dieselbe Funktion `beurteileBudgetWahl` wie beim Menschen (Konzept Abschnitt 5).
+ * Die Auswahl kommt aus Groessen, die es an der Identitaet schon gibt (Risikobereitschaft vorsichtig / normal / aggressiv, Ambition, Finanzwert).
+ * Lehnt der Vorstand ab, nimmt sie ein Gegenangebot an, wenn es hoechstens zwei Schritte verlangt und keiner ihrer Richtung widerspricht.
+ */
+function kiHebelWahl(gameState: GameState, teamId: string): BudgetWahl {
+  const charakter = kiCharakter(gameState, teamId);
+  const identity = gameState.teamIdentities?.find((i) => i.teamId === teamId);
+  const norm = (v: unknown) => (typeof v === "number" ? (v > 10 ? v / 10 : v) : 5);
+  const ambition = norm(identity?.ambition);
+  const finanzwert = norm(identity?.finances);
+  const saison = saisonNr(gameState);
+  const basisGs = ohneWahl(gameState, teamId);
+  const stand0 = berechneVorstandBudgetStand(basisGs, teamId);
+  const zielRang = vorstandZielRang(basisGs, teamId);
+  const vertrauen = stand0.vertrauen ?? 5;
+  const rosterCount = gameState.rosters.filter((r) => r.teamId === teamId).length;
+  const sollKader = Math.max(8, Math.round(identity?.playerOpt ?? 11));
+  const wahl: BudgetWahl = { ambition: "ziel", ruecklage: "normal", umschichtung: 0, zusagen: [], ambitionSchritt: 0, gehaltsrahmen: "vorschlag", investition: 0 };
+  // Aufteilung zuerst bestimmen (hilft dem Gehaltsrahmen bei „bindet der Gehaltstopf zuerst“).
+  const fee = Math.max(1, stand0.kaderpflicht.platzAbloese);
+  const geh = Math.max(0.1, stand0.kaderpflicht.platzGehalt);
+  const gehaltBindet = stand0.gehalt.gesamt / geh < stand0.investition.gesamt / fee;
+  if (charakter === "vorsichtig") {
+    if (finanzwert >= 8 && ambition < 4 && quoteFuerSchritt(stand0.anteil, -1, saison, S1_QUOTE_UNTERGRENZE) != null) wahl.ambitionSchritt = -1;
+    wahl.ruecklage = finanzwert >= 8 ? "eisern" : "vorsichtig";
+    wahl.gehaltsrahmen = stand0.gehalt.ausgegeben > stand0.herleitung.tragbaresGehalt ? "sparkurs" : "diszipliniert";
+    wahl.investition = finanzwert >= 7 ? 0.1 : 0;
+  } else if (charakter === "normal") {
+    wahl.investition = rosterCount >= sollKader ? 0.05 : 0;
+  } else {
+    if (ambition >= 9 && vertrauen >= 6 && zielRang != null && zielRang > 2 && quoteFuerSchritt(stand0.anteil, 2, saison, S1_QUOTE_UNTERGRENZE) != null) wahl.ambitionSchritt = 2;
+    else if (ambition >= 7 && zielRang != null && zielRang > 1 && quoteFuerSchritt(stand0.anteil, 1, saison, S1_QUOTE_UNTERGRENZE) != null) wahl.ambitionSchritt = 1;
+    if (saison >= 2 && rosterCount < sollKader) wahl.ruecklage = ambition >= 8 ? "mutig" : "locker";
+    if (gehaltBindet) {
+      const rang = zielRang ?? 99;
+      wahl.gehaltsrahmen = ambition >= 8 && rang <= 4 ? "stars" : "grosszuegig";
+    }
+  }
+  wahl.ambition = wahl.ambitionSchritt! > 0 ? "hoch" : wahl.ambitionSchritt! < 0 ? "tief" : "ziel";
+  // Aufteilung: in den Topf, der zuerst bindet; vorsichtig 0, normal halbe Grenze, aggressiv volle (wie heute). Diszipliniert/Sparkurs: nie ins Gehalt.
+  const anteil = charakter === "vorsichtig" ? 0 : charakter === "normal" ? 0.5 : 1;
+  if (anteil > 0) {
+    const gehaltGesperrt = wahl.gehaltsrahmen === "diszipliniert" || wahl.gehaltsrahmen === "sparkurs";
+    const richtungGehalt = gehaltBindet && !gehaltGesperrt;
+    const grenze = richtungGehalt ? stand0.umschichten.moeglichBis : -stand0.umschichten.moeglichVon;
+    const betrag = Math.floor(grenze * anteil * 2) / 2;
+    if (betrag >= 0.5 && (richtungGehalt || !gehaltBindet)) wahl.umschichtung = richtungGehalt ? betrag : -betrag;
+  }
+  // Der Vorstand sagt zu, macht ein Gegenangebot (hoechstens zwei Schritte, keiner gegen die Richtung der KI) oder lehnt ab. Bei Ablehnung
+  // bittet die KI kleiner: erst Gehaltsrahmen, dann Ruecklage, dann Ambition eine Stufe weniger, bis es passt oder der Vorschlag gilt.
+  let versuch: BudgetWahl = wahl;
+  for (let n = 0; n < 8; n += 1) {
+    const u = beurteileBudgetWahl(gameState, teamId, versuch);
+    if (u.urteil === "zustimmung") return versuch;
+    if (u.urteil === "gegenangebot" && u.gegenangebot.length > 0 && u.gegenangebot.length <= 2) {
+      const widerspricht = u.gegenangebot.some((k) => charakter === "aggressiv" && k.patch.gehaltsrahmen === "sparkurs");
+      if (!widerspricht) {
+        const nach = wendeGegenangebotAn(versuch, u.gegenangebot);
+        if (beurteileBudgetWahl(gameState, teamId, nach).urteil === "zustimmung") return nach;
+      }
+    }
+    const r = versuch.gehaltsrahmen;
+    const rl = versuch.ruecklage;
+    if (r === "stars") versuch = { ...versuch, gehaltsrahmen: "grosszuegig" };
+    else if (r === "grosszuegig") versuch = { ...versuch, gehaltsrahmen: "vorschlag" };
+    else if (rl === "mutig") versuch = { ...versuch, ruecklage: "locker" };
+    else if (rl === "locker") versuch = { ...versuch, ruecklage: "normal" };
+    else if ((versuch.ambitionSchritt ?? 0) > 0) {
+      const schritt = ((versuch.ambitionSchritt ?? 0) - 1) as AmbitionSchritt;
+      versuch = { ...versuch, ambitionSchritt: schritt, ambition: schritt > 0 ? "hoch" : "ziel" };
+    } else break;
+  }
   return BUDGET_VORSCHLAG;
 }
 

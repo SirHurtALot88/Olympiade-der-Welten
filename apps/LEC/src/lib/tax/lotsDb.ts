@@ -10,6 +10,8 @@ import { loadSetDates, setPrefix } from "./setDates";
  */
 
 const STICHTAG_KEY = "steuer.stichtag";
+/** Eingefrorene Stichtagsliste je Artikel (Topf, Grund, Stück, EK), beim Festschreiben gespeichert; Datei über /api/tax/export?art=stichtag. */
+export const STICHTAG_LISTE_KEY = "steuer.stichtag.liste";
 
 
 /** Topf, den ein Artikel nach der Stichtag-Regel bekäme (für die Anzeige im Artikel): verkauft je, vorgemerkt, angelegt. */
@@ -106,6 +108,8 @@ export async function applyStichtag(prisma: PrismaClient, now: Date = new Date()
   await prisma.$transaction(async (tx) => {
     for (let i = 0; i < data.length; i += 500) await tx.stockLot.createMany({ data: data.slice(i, i + 500) });
     await tx.appSetting.create({ data: { key: STICHTAG_KEY, value: JSON.stringify(stand) } });
+    const liste = plan.rows.map((r) => ({ id: r.id, name: r.name, topf: r.topf, grund: r.grund, stueck: r.stock, ek: r.ek }));
+    await tx.appSetting.upsert({ where: { key: STICHTAG_LISTE_KEY }, create: { key: STICHTAG_LISTE_KEY, value: JSON.stringify(liste) }, update: { value: JSON.stringify(liste) } });
   });
   return stand;
 }

@@ -46,6 +46,8 @@ import {
   isBoardObjectivesV2Enabled,
 } from "@/lib/board/board-objectives-config";
 import { selectTeamCaptain } from "@/lib/morale/player-demands-service";
+import { kapitaensVorstandsDaempfung } from "@/lib/morale/kapitaens-binde";
+import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { buildSeasonFormCardBonusByTeamId } from "@/lib/foundation/season-form-card-bonus";
 import {
   buildLeagueMetricStanding,
@@ -2192,20 +2194,61 @@ function buildVorstandBudgetObjectiveDrafts(input: {
       targetValue: `Top ${zustand.zielTief.zielRang}`,
       currentValue: rank ?? "offen",
       status,
-      boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.4 : 0,
+      boardConfidenceDelta: status === "completed" ? ((zustand.zielTief.plaetze ?? 2) >= 3 ? 0.2 : 0.3) : status === "failed" ? ((zustand.zielTief.plaetze ?? 2) >= 3 ? -0.3 : -0.4) : 0,
       source: "vorstand_budget_gespraech",
     });
   }
-  if (zustand.ruecklageVoll && !karte) {
+  // BUDGET-HEBEL (13.12.): Gehaltsrahmen „Stars holen“ / „Grosszuegig“: verfehlt der Rang das Ziel, kostet es zusaetzlich Vertrauen (−0,20 / −0,10).
+  if ((zustand.gehaltsRahmen === "stars" || zustand.gehaltsRahmen === "grosszuegig") && zustand.gehaltsRahmenZielRang != null) {
+    const rank = input.row.rank ?? null;
+    const geschafft = rank != null && rank <= zustand.gehaltsRahmenZielRang;
+    const aus = getRemainingMatchdays(input.gameState) === 0;
+    const status: TeamSeasonObjectiveStatus = rank == null ? "open" : geschafft ? "completed" : aus ? "failed" : "open";
+    const stars = zustand.gehaltsRahmen === "stars";
+    drafts.push({
+      objectiveId: "vorstand-budget-gehaltsrahmen",
+      category: "finance",
+      label: `Gehaltsrahmen ${stars ? "Stars holen" : "großzügig"}: Top ${zustand.gehaltsRahmenZielRang}`,
+      detail: `Im Budget-Gespräch vereinbart: ${stars ? "10" : "5"} % mehr Gehaltstopf. Verfehlt das Team das Ziel, kostet es zusätzlich ${stars ? "0,2" : "0,1"} Vertrauen. Kein Geldabzug.`,
+      targetValue: `Top ${zustand.gehaltsRahmenZielRang}`,
+      currentValue: rank ?? "offen",
+      status,
+      boardConfidenceDelta: status === "failed" ? (stars ? -0.2 : -0.1) : 0,
+      source: "vorstand_budget_gespraech",
+    });
+  }
+  // BUDGET-HEBEL: Investitionen: der gebundene Betrag soll in Arena und Gebaeude fliessen (+ / − 0,10 bis 0,20 am Saisonende). Das Geld bleibt sonst in der Kasse.
+  if ((zustand.investitionAnteil ?? 0) > 0 && (zustand.investitionBetrag ?? 0) > 0) {
+    const betrag = zustand.investitionBetrag ?? 0;
+    const ausgegeben = (input.gameState.seasonState?.facilityEvents ?? [])
+      .filter((ev) => ev.seasonId === input.gameState.season.id && ev.teamId === input.team.teamId && Number.isFinite(ev.cost))
+      .reduce((x, ev) => x + ev.cost, 0);
+    const aus = getRemainingMatchdays(input.gameState) === 0;
+    const geschafft = ausgegeben + 1e-9 >= betrag;
+    const status: TeamSeasonObjectiveStatus = geschafft ? "completed" : aus ? "failed" : "open";
+    const folge = (zustand.investitionAnteil ?? 0) >= 0.15 ? 0.2 : (zustand.investitionAnteil ?? 0) >= 0.1 ? 0.15 : 0.1;
+    drafts.push({
+      objectiveId: "vorstand-budget-investition",
+      category: "finance",
+      label: `Investiert: ${betrag.toFixed(1)} C in Arena und Gebäude`,
+      detail: `Im Budget-Gespräch vereinbart: ${Math.round((zustand.investitionAnteil ?? 0) * 100)} % des Transfertopfs sind für Arena und Gebäude gebunden. Bis Saisonende investiert bringt +${folge.toFixed(2)} Vertrauen, nicht investiert kostet ${folge.toFixed(2)}. Das Geld bleibt in der Kasse; keine Geldstrafe.`,
+      targetValue: `${betrag.toFixed(1)} C`,
+      currentValue: `${ausgegeben.toFixed(1)} C`,
+      status,
+      boardConfidenceDelta: status === "completed" ? folge : status === "failed" ? -folge : 0,
+      source: "vorstand_budget_gespraech",
+    });
+  }
+  if ((zustand.ruecklageVoll || zustand.ruecklageStufe) && !karte) {
     drafts.push({
       objectiveId: "vorstand-budget-ruecklage-voll",
       category: "finance",
-      label: "Rücklage voll gehalten",
-      detail: "Im Budget-Gespräch zugesagt: die volle Rücklage. Der Vorstand honoriert es mit +0,2 Vertrauen bei der nächsten Festlegung.",
+      label: zustand.ruecklageStufe === "eisern" ? "Rücklage eisern gehalten" : "Rücklage voll gehalten",
+      detail: `Im Budget-Gespräch zugesagt: ${zustand.ruecklageStufe === "eisern" ? "mehr als die volle Rücklage" : "die volle Rücklage"}. Der Vorstand honoriert es mit +${zustand.ruecklageStufe === "eisern" ? "0,3" : "0,2"} Vertrauen bei der nächsten Festlegung.`,
       targetValue: "Rücklage voll",
       currentValue: "voll",
       status: "open",
-      boardConfidenceDelta: 0.2,
+      boardConfidenceDelta: zustand.ruecklageStufe === "eisern" ? 0.3 : 0.2,
       source: "vorstand_budget_gespraech",
     });
   }
@@ -2572,6 +2615,8 @@ export function calculateBoardConfidence(input: {
   initialSeason?: boolean;
   /** Slice 4 (F2): team captain's leadership score; dampens perceivedPressure under V2. */
   captainLeadershipScore?: number | null;
+  /** KAPITAENS-PROFIL: Daempfung aus „Draht zum Vorstand“ (`kapitaensVorstandsDaempfung`); gesetzt = gilt statt des Fuehrungswerts. */
+  captainDampProfil?: number | null;
 }): TeamBoardConfidenceRecord {
   const boardV2 = isBoardObjectivesV2Enabled();
   if (input.neutralPreseasonBoard) {
@@ -2602,7 +2647,7 @@ export function calculateBoardConfidence(input: {
   }
   // Die Zusage „Vertrauen einsetzen" (Office 21.11) wirkt erst bei der naechsten Festlegung (Abrechnung), nicht sofort.
   const delta = input.objectives.reduce(
-    (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" ? 0 : objective.boardConfidenceDelta ?? 0),
+    (sum, objective) => sum + (objective.objectiveId === GESPRAECH_VERTRAUEN_ID || objective.objectiveId === "vorstand-budget-ziel-tief" || objective.objectiveId === "vorstand-budget-ruecklage-voll" || objective.objectiveId === "vorstand-budget-gehaltsrahmen" || objective.objectiveId === "vorstand-budget-investition" ? 0 : objective.boardConfidenceDelta ?? 0),
     0,
   );
   // Optionale Zusatzziele (herabgestufte Rang-Ziele) erzeugen keinen Druck: Der Vorstand hat sie
@@ -2628,7 +2673,12 @@ export function calculateBoardConfidence(input: {
     const patienceDamp = 2.5 * patience;
     // Slice 4 (F2): a strong captain absorbs pressure — lowers perceivedPressure (and thereby GM-firing
     // risk + AI panic, which read it). Goals are untouched.
-    const captainDamp = clamp((input.captainLeadershipScore ?? 0) / BOARD_V2_CAPTAIN.leadershipDivisor, 0, BOARD_V2_CAPTAIN.maxDamp);
+    // KAPITAENS-PROFIL (07.12.): mit Regel "profil" kommt die Daempfung aus „Draht zum Vorstand“ (0,4 je Stufe, −0,8 … +2,0); ein Skandal-
+    // Kapitaen macht den Vorstand nervoeser (negativ). Keine Geldstrafe, keine Sperre. Mit "alt" wie bisher aus dem Fuehrungswert.
+    const captainDamp =
+      typeof input.captainDampProfil === "number"
+        ? clamp(input.captainDampProfil, -BOARD_V2_CAPTAIN.maxDamp, BOARD_V2_CAPTAIN.maxDamp)
+        : clamp((input.captainLeadershipScore ?? 0) / BOARD_V2_CAPTAIN.leadershipDivisor, 0, BOARD_V2_CAPTAIN.maxDamp);
     perceivedPressure = roundValue(clamp(11 - value + pressureMomentum - patienceDamp - captainDamp, 1, 10), 1);
   }
 
@@ -2771,7 +2821,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
     const gmChangedThisSeason = gmAssignment?.assignedSeasonId === gameState.season.id;
     // Slice 4 (F2): captain leadership dampens perceivedPressure under V2. selectTeamCaptain auto-derives
     // the top-leadership roster player, so this works even when no captain was manually assigned.
-    const captainLeadershipScore = isBoardObjectivesV2Enabled()
+    const captainLeadershipScore = isBoardObjectivesV2Enabled() && !kapitaensProfilAktiv(gameState)
       ? selectTeamCaptain(gameState, team.teamId)?.leadershipScore ?? null
       : null;
     const board = calculateBoardConfidence({
@@ -2784,6 +2834,7 @@ export function buildTeamObjectiveOverview(gameState: GameState): TeamObjectiveO
       neutralPreseasonBoard,
       initialSeason,
       captainLeadershipScore,
+      captainDampProfil: isBoardObjectivesV2Enabled() ? kapitaensVorstandsDaempfung(gameState, team.teamId) : null,
     });
     boardConfidence[team.teamId] = board;
     // Die neuen Vorstandsziele (Office 21.11) steuern die KI-Kaeufe nicht mit: erst nach einer Messung mit 32 KI-Teams.

@@ -672,6 +672,8 @@ model StockLot {
   herkunft   String
   purchaseId String?
   am         DateTime
+  /// Topf von Chris bestätigt (Wareneingang: Rechnung mit USt oder nicht); null = offen. Stichtag-Lose brauchen keine Bestätigung.
+  topfBestaetigt DateTime?
   createdAt  DateTime @default(now())
 
   @@index([articleId, topf])
@@ -695,3 +697,21 @@ model OrderTax {
   @@index([placedAt])
 }
 
+
+/// Beliebteste Karten laut YGOPRODeck (Einkauf-Radar, „Gefragt und fehlt“, 13.12.2026). Nachts neu gebaut (src/lib/reorder/gefragtSync.ts),
+/// nie je Seitenaufruf abgerufen. Eine Zeile je Karte; `drucke` enthaelt nur Drucke mit Cardmarket-Trend in der Spanne 1 bis 10 Euro.
+model GefragtKarte {
+  ygoId     Int      @id
+  nameEn    String
+  nameDe    String?
+  /// Aufrufe der Karte bei YGOPRODeck (gesamt) und der letzten Woche.
+  views     Int
+  viewsWeek Int
+  /// JSON: alle Set-Codes (englisch) der Karte, zum Abgleich mit dem Bestand.
+  codes     String
+  /// JSON: [{ setCode, rarity, trend }] mit Trend 1,00 bis 10,00 Euro.
+  drucke    String
+  updatedAt DateTime
+
+  @@index([views])
+}
