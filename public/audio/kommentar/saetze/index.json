@@ -1,6 +1,6 @@
 {
  "stand": "2026-12-13",
- "format": "mono Opus 32 kbit/s, ogg",
+ "format": "mono Opus 32 kbit/s, ogg, Lautheit einheitlich -19 LUFS (13.12.), Spitze begrenzt auf -1,5 dBFS, Stille vorn und hinten gekürzt",
  "saetze": [
   {
    "id": "zf_etappe_ansage__gorrak_1",

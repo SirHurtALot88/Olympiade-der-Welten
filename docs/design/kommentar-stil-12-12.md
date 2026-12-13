@@ -80,6 +80,7 @@ Jede Zeile trägt drei Felder: `emotion` (Fish-Marke für den Satz), `stimmung` 
 - **Spott klingt jetzt mit `(deadpan)` statt `(sarcastic)`** (Chris nach Hörprobe 13.12.): 65 Sätze und die Spott-Namen von 439 Kaderspielern und 32 Teams, beide Stimmen, neu vertont. Der Pool (2.545 Spieler) hat noch die alte Spott-Fassung. Tempo 1,0 (so wie in der Hörprobe), die Aufnahmen sind dadurch etwas länger als die alten; `max_dauer_s` der betroffenen 22 Zeilen wurde auf die gemessene Dauer angehoben.
 - **Neue Ereignisse:** `allg_wow` (aufgeregter Wow-Moment, Marke `excited`, Namensfassung `ruf`) und `allg_aufreger` (empört, Marke `angry`, Namensfassung `wuetend`), je 6 Zeilen Gorrak und Vex. Dazu 12 neue Vex-Zeilen in bestehenden Ereignissen (6 aufgeregt, 6 empört), weil Vex bisher fast nur spöttisch oder trocken sprach.
 - **Namensfassung `wuetend` gibt es jetzt auch für die 439 Kaderspieler** (878 Dateien); für den Pool noch nicht.
+- **Lautstärke (Chris 13.12.):** alle Satz- und Namensaufnahmen sind auf −19 LUFS (integriert) angeglichen, Spitze begrenzt auf −1,5 dBFS; Messung mit ffmpeg `ebur128`, Streuung danach unter ±1 LUFS für 29 von 4.963 Dateien ausgenommen (sehr kurze, spitze Namen, bis −23 LUFS). Neue Aufnahmen immer mit denselben Werten angleichen; Laute (`laute/`) sind nicht angeglichen. Der Pool auf `kommentar-audio-pool` ist noch nicht angeglichen.
 - Vertont mit `scripts/kommentar-vertonen.py` (Auftragsliste rein, fertige Opus-Dateien raus).
 
 ## Für die nächste Lieferung

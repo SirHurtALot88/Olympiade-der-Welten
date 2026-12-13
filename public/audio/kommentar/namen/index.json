@@ -1,7 +1,7 @@
 {
  "stand": "2026-12-13",
  "anzahl": 3016,
- "hinweis": "Einträge mit pool=true: Dateien liegen auf dem Daten-Branch kommentar-audio-pool (index-pool.json) Spieler mit Namensfassung enttaeuscht (12.12.): nur die 439 Kaderspieler (prioritaet 1), nicht der Pool. Spott-Fassung seit 13.12. mit der Marke (deadpan) statt (sarcastic). Namensfassung wuetend (13.12.): jetzt auch fuer die 439 Kaderspieler, nicht fuer den Pool.",
+ "hinweis": "Einträge mit pool=true: Dateien liegen auf dem Daten-Branch kommentar-audio-pool (index-pool.json) Spieler mit Namensfassung enttaeuscht (12.12.): nur die 439 Kaderspieler (prioritaet 1), nicht der Pool. Spott-Fassung seit 13.12. mit der Marke (deadpan) statt (sarcastic). Namensfassung wuetend (13.12.): jetzt auch fuer die 439 Kaderspieler, nicht fuer den Pool. Alle Namen- und Satzaufnahmen sind seit 13.12. auf -19 LUFS angeglichen (Laute nicht).",
  "namen": [
   {
    "name": "Aelindra",
@@ -13,11 +13,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/aelindra-ruhig.ogg",
-      "dauerMs": 1286
+      "dauerMs": 1287
      },
      "ruf": {
       "datei": "gorrak/aelindra-ruf.ogg",
-      "dauerMs": 1347
+      "dauerMs": 1348
      },
      "spott": {
       "datei": "gorrak/aelindra-spott.ogg",
@@ -35,7 +35,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/aelindra-ruhig.ogg",
-      "dauerMs": 1118
+      "dauerMs": 1119
      },
      "ruf": {
       "datei": "vex/aelindra-ruf.ogg",
@@ -66,7 +66,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/aeloria-ruhig.ogg",
-      "dauerMs": 1337
+      "dauerMs": 1338
      },
      "ruf": {
       "datei": "gorrak/aeloria-ruf.ogg",
@@ -92,7 +92,7 @@
      },
      "ruf": {
       "datei": "vex/aeloria-ruf.ogg",
-      "dauerMs": 1188
+      "dauerMs": 1189
      },
      "spott": {
       "datei": "vex/aeloria-spott.ogg",
@@ -119,11 +119,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/aerius-marrel-ruhig.ogg",
-      "dauerMs": 1669
+      "dauerMs": 1670
      },
      "ruf": {
       "datei": "gorrak/aerius-marrel-ruf.ogg",
-      "dauerMs": 1809
+      "dauerMs": 1810
      },
      "spott": {
       "datei": "gorrak/aerius-marrel-spott.ogg",
@@ -176,7 +176,7 @@
      },
      "ruf": {
       "datei": "gorrak/afro-ruf.ogg",
-      "dauerMs": 1076
+      "dauerMs": 1077
      },
      "spott": {
       "datei": "gorrak/afro-spott.ogg",
@@ -198,7 +198,7 @@
      },
      "ruf": {
       "datei": "vex/afro-ruf.ogg",
-      "dauerMs": 1112
+      "dauerMs": 1113
      },
      "spott": {
       "datei": "vex/afro-spott.ogg",
@@ -225,11 +225,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/akame-quicktooth-ruhig.ogg",
-      "dauerMs": 2255
+      "dauerMs": 2256
      },
      "ruf": {
       "datei": "gorrak/akame-quicktooth-ruf.ogg",
-      "dauerMs": 2142
+      "dauerMs": 2143
      },
      "spott": {
       "datei": "gorrak/akame-quicktooth-spott.ogg",
@@ -247,11 +247,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/akame-quicktooth-ruhig.ogg",
-      "dauerMs": 1904
+      "dauerMs": 1905
      },
      "ruf": {
       "datei": "vex/akame-quicktooth-ruf.ogg",
-      "dauerMs": 1663
+      "dauerMs": 1664
      },
      "spott": {
       "datei": "vex/akame-quicktooth-spott.ogg",
@@ -331,11 +331,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/alarm-ruhig.ogg",
-      "dauerMs": 979
+      "dauerMs": 980
      },
      "ruf": {
       "datei": "gorrak/alarm-ruf.ogg",
-      "dauerMs": 1135
+      "dauerMs": 1136
      },
      "spott": {
       "datei": "gorrak/alarm-spott.ogg",
@@ -357,7 +357,7 @@
      },
      "ruf": {
       "datei": "vex/alarm-ruf.ogg",
-      "dauerMs": 934
+      "dauerMs": 935
      },
      "spott": {
       "datei": "vex/alarm-spott.ogg",
@@ -384,11 +384,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/alastor-ruhig.ogg",
-      "dauerMs": 1180
+      "dauerMs": 1181
      },
      "ruf": {
       "datei": "gorrak/alastor-ruf.ogg",
-      "dauerMs": 1557
+      "dauerMs": 1558
      },
      "spott": {
       "datei": "gorrak/alastor-spott.ogg",
@@ -410,7 +410,7 @@
      },
      "ruf": {
       "datei": "vex/alastor-ruf.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "spott": {
       "datei": "vex/alastor-spott.ogg",
@@ -459,11 +459,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/alyssa-ruhig.ogg",
-      "dauerMs": 852
+      "dauerMs": 853
      },
      "ruf": {
       "datei": "vex/alyssa-ruf.ogg",
-      "dauerMs": 901
+      "dauerMs": 902
      },
      "spott": {
       "datei": "vex/alyssa-spott.ogg",
@@ -569,7 +569,7 @@
      },
      "ruf": {
       "datei": "vex/amber-ruf.ogg",
-      "dauerMs": 779
+      "dauerMs": 780
      },
      "spott": {
       "datei": "vex/amber-spott.ogg",
@@ -618,11 +618,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/amoreus-ruhig.ogg",
-      "dauerMs": 1173
+      "dauerMs": 1174
      },
      "ruf": {
       "datei": "vex/amoreus-ruf.ogg",
-      "dauerMs": 1211
+      "dauerMs": 1212
      },
      "spott": {
       "datei": "vex/amoreus-spott.ogg",
@@ -653,7 +653,7 @@
      },
      "ruf": {
       "datei": "gorrak/andromeda-ruf.ogg",
-      "dauerMs": 1408
+      "dauerMs": 1409
      },
      "spott": {
       "datei": "gorrak/andromeda-spott.ogg",
@@ -671,11 +671,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/andromeda-ruhig.ogg",
-      "dauerMs": 1106
+      "dauerMs": 1107
      },
      "ruf": {
       "datei": "vex/andromeda-ruf.ogg",
-      "dauerMs": 1105
+      "dauerMs": 1106
      },
      "spott": {
       "datei": "vex/andromeda-spott.ogg",
@@ -702,11 +702,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/arachna-ruhig.ogg",
-      "dauerMs": 1310
+      "dauerMs": 1311
      },
      "ruf": {
       "datei": "gorrak/arachna-ruf.ogg",
-      "dauerMs": 1227
+      "dauerMs": 1228
      },
      "spott": {
       "datei": "gorrak/arachna-spott.ogg",
@@ -724,11 +724,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/arachna-ruhig.ogg",
-      "dauerMs": 1006
+      "dauerMs": 1007
      },
      "ruf": {
       "datei": "vex/arachna-ruf.ogg",
-      "dauerMs": 1004
+      "dauerMs": 1005
      },
      "spott": {
       "datei": "vex/arachna-spott.ogg",
@@ -755,7 +755,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/armored-wraith-ruhig.ogg",
-      "dauerMs": 1613
+      "dauerMs": 1614
      },
      "ruf": {
       "datei": "gorrak/armored-wraith-ruf.ogg",
@@ -777,11 +777,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/armored-wraith-ruhig.ogg",
-      "dauerMs": 1442
+      "dauerMs": 1443
      },
      "ruf": {
       "datei": "vex/armored-wraith-ruf.ogg",
-      "dauerMs": 1229
+      "dauerMs": 1230
      },
      "spott": {
       "datei": "vex/armored-wraith-spott.ogg",
@@ -808,11 +808,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/arun-shimmermore-ruhig.ogg",
-      "dauerMs": 2050
+      "dauerMs": 2051
      },
      "ruf": {
       "datei": "gorrak/arun-shimmermore-ruf.ogg",
-      "dauerMs": 2360
+      "dauerMs": 2361
      },
      "spott": {
       "datei": "gorrak/arun-shimmermore-spott.ogg",
@@ -830,7 +830,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/arun-shimmermore-ruhig.ogg",
-      "dauerMs": 1774
+      "dauerMs": 1775
      },
      "ruf": {
       "datei": "vex/arun-shimmermore-ruf.ogg",
@@ -865,7 +865,7 @@
      },
      "ruf": {
       "datei": "gorrak/atchu-ruf.ogg",
-      "dauerMs": 1121
+      "dauerMs": 1122
      },
      "spott": {
       "datei": "gorrak/atchu-spott.ogg",
@@ -883,11 +883,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/atchu-ruhig.ogg",
-      "dauerMs": 1027
+      "dauerMs": 1028
      },
      "ruf": {
       "datei": "vex/atchu-ruf.ogg",
-      "dauerMs": 955
+      "dauerMs": 956
      },
      "spott": {
       "datei": "vex/atchu-spott.ogg",
@@ -914,7 +914,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/auza-ruhig.ogg",
-      "dauerMs": 805
+      "dauerMs": 806
      },
      "ruf": {
       "datei": "gorrak/auza-ruf.ogg",
@@ -936,7 +936,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/auza-ruhig.ogg",
-      "dauerMs": 734
+      "dauerMs": 735
      },
      "ruf": {
       "datei": "vex/auza-ruf.ogg",
@@ -967,11 +967,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/avilia-ruhig.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "ruf": {
       "datei": "gorrak/avilia-ruf.ogg",
-      "dauerMs": 1310
+      "dauerMs": 1311
      },
      "spott": {
       "datei": "gorrak/avilia-spott.ogg",
@@ -1020,7 +1020,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/babuschinka-ruhig.ogg",
-      "dauerMs": 1461
+      "dauerMs": 1462
      },
      "ruf": {
       "datei": "gorrak/babuschinka-ruf.ogg",
@@ -1042,11 +1042,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/babuschinka-ruhig.ogg",
-      "dauerMs": 1304
+      "dauerMs": 1305
      },
      "ruf": {
       "datei": "vex/babuschinka-ruf.ogg",
-      "dauerMs": 1375
+      "dauerMs": 1376
      },
      "spott": {
       "datei": "vex/babuschinka-spott.ogg",
@@ -1077,7 +1077,7 @@
      },
      "ruf": {
       "datei": "gorrak/balrik-ruf.ogg",
-      "dauerMs": 931
+      "dauerMs": 932
      },
      "spott": {
       "datei": "gorrak/balrik-spott.ogg",
@@ -1126,11 +1126,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bana-ruhig.ogg",
-      "dauerMs": 902
+      "dauerMs": 903
      },
      "ruf": {
       "datei": "gorrak/bana-ruf.ogg",
-      "dauerMs": 967
+      "dauerMs": 968
      },
      "spott": {
       "datei": "gorrak/bana-spott.ogg",
@@ -1152,7 +1152,7 @@
      },
      "ruf": {
       "datei": "vex/bana-ruf.ogg",
-      "dauerMs": 822
+      "dauerMs": 823
      },
      "spott": {
       "datei": "vex/bana-spott.ogg",
@@ -1179,7 +1179,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/barkwing-ruhig.ogg",
-      "dauerMs": 1349
+      "dauerMs": 1350
      },
      "ruf": {
       "datei": "gorrak/barkwing-ruf.ogg",
@@ -1232,7 +1232,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bastian-ruhig.ogg",
-      "dauerMs": 1174
+      "dauerMs": 1175
      },
      "ruf": {
       "datei": "gorrak/bastian-ruf.ogg",
@@ -1254,11 +1254,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/bastian-ruhig.ogg",
-      "dauerMs": 1100
+      "dauerMs": 1101
      },
      "ruf": {
       "datei": "vex/bastian-ruf.ogg",
-      "dauerMs": 924
+      "dauerMs": 925
      },
      "spott": {
       "datei": "vex/bastian-spott.ogg",
@@ -1289,7 +1289,7 @@
      },
      "ruf": {
       "datei": "gorrak/becky-ruf.ogg",
-      "dauerMs": 1011
+      "dauerMs": 1012
      },
      "spott": {
       "datei": "gorrak/becky-spott.ogg",
@@ -1307,11 +1307,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/becky-ruhig.ogg",
-      "dauerMs": 730
+      "dauerMs": 731
      },
      "ruf": {
       "datei": "vex/becky-ruf.ogg",
-      "dauerMs": 784
+      "dauerMs": 785
      },
      "spott": {
       "datei": "vex/becky-spott.ogg",
@@ -1342,7 +1342,7 @@
      },
      "ruf": {
       "datei": "gorrak/berzerk-ruf.ogg",
-      "dauerMs": 1060
+      "dauerMs": 1061
      },
      "spott": {
       "datei": "gorrak/berzerk-spott.ogg",
@@ -1391,7 +1391,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/black-knight-ruhig.ogg",
-      "dauerMs": 1457
+      "dauerMs": 1458
      },
      "ruf": {
       "datei": "gorrak/black-knight-ruf.ogg",
@@ -1417,7 +1417,7 @@
      },
      "ruf": {
       "datei": "vex/black-knight-ruf.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "spott": {
       "datei": "vex/black-knight-spott.ogg",
@@ -1470,7 +1470,7 @@
      },
      "ruf": {
       "datei": "vex/bladewalker-ruf.ogg",
-      "dauerMs": 1286
+      "dauerMs": 1287
      },
      "spott": {
       "datei": "vex/bladewalker-spott.ogg",
@@ -1497,7 +1497,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bloater-ruhig.ogg",
-      "dauerMs": 1174
+      "dauerMs": 1175
      },
      "ruf": {
       "datei": "gorrak/bloater-ruf.ogg",
@@ -1572,7 +1572,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/bombblitzer-ruhig.ogg",
-      "dauerMs": 1364
+      "dauerMs": 1365
      },
      "ruf": {
       "datei": "vex/bombblitzer-ruf.ogg",
@@ -1656,7 +1656,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bonethrone-ruhig.ogg",
-      "dauerMs": 1842
+      "dauerMs": 1843
      },
      "ruf": {
       "datei": "gorrak/bonethrone-ruf.ogg",
@@ -1709,7 +1709,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bongo-skydrop-ruhig.ogg",
-      "dauerMs": 1988
+      "dauerMs": 1989
      },
      "ruf": {
       "datei": "gorrak/bongo-skydrop-ruf.ogg",
@@ -1735,7 +1735,7 @@
      },
      "ruf": {
       "datei": "vex/bongo-skydrop-ruf.ogg",
-      "dauerMs": 1612
+      "dauerMs": 1613
      },
      "spott": {
       "datei": "vex/bongo-skydrop-spott.ogg",
@@ -1784,7 +1784,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/bovarox-ruhig.ogg",
-      "dauerMs": 1348
+      "dauerMs": 1349
      },
      "ruf": {
       "datei": "vex/bovarox-ruf.ogg",
@@ -1837,7 +1837,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/breeze-ruhig.ogg",
-      "dauerMs": 1109
+      "dauerMs": 1110
      },
      "ruf": {
       "datei": "vex/breeze-ruf.ogg",
@@ -1872,7 +1872,7 @@
      },
      "ruf": {
       "datei": "gorrak/brimlina-ruf.ogg",
-      "dauerMs": 1459
+      "dauerMs": 1460
      },
      "spott": {
       "datei": "gorrak/brimlina-spott.ogg",
@@ -1947,7 +1947,7 @@
      },
      "ruf": {
       "datei": "vex/brobot-ruf.ogg",
-      "dauerMs": 980
+      "dauerMs": 981
      },
      "spott": {
       "datei": "vex/brobot-spott.ogg",
@@ -1978,7 +1978,7 @@
      },
      "ruf": {
       "datei": "gorrak/brontar-ruf.ogg",
-      "dauerMs": 1478
+      "dauerMs": 1479
      },
      "spott": {
       "datei": "gorrak/brontar-spott.ogg",
@@ -2000,7 +2000,7 @@
      },
      "ruf": {
       "datei": "vex/brontar-ruf.ogg",
-      "dauerMs": 1205
+      "dauerMs": 1206
      },
      "spott": {
       "datei": "vex/brontar-spott.ogg",
@@ -2027,7 +2027,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bronzebrow-ruhig.ogg",
-      "dauerMs": 1627
+      "dauerMs": 1628
      },
      "ruf": {
       "datei": "gorrak/bronzebrow-ruf.ogg",
@@ -2053,7 +2053,7 @@
      },
      "ruf": {
       "datei": "vex/bronzebrow-ruf.ogg",
-      "dauerMs": 1240
+      "dauerMs": 1241
      },
      "spott": {
       "datei": "vex/bronzebrow-spott.ogg",
@@ -2080,11 +2080,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/brother-kokonutt-ruhig.ogg",
-      "dauerMs": 1865
+      "dauerMs": 1866
      },
      "ruf": {
       "datei": "gorrak/brother-kokonutt-ruf.ogg",
-      "dauerMs": 1743
+      "dauerMs": 1744
      },
      "spott": {
       "datei": "gorrak/brother-kokonutt-spott.ogg",
@@ -2102,11 +2102,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/brother-kokonutt-ruhig.ogg",
-      "dauerMs": 1851
+      "dauerMs": 1852
      },
      "ruf": {
       "datei": "vex/brother-kokonutt-ruf.ogg",
-      "dauerMs": 1567
+      "dauerMs": 1568
      },
      "spott": {
       "datei": "vex/brother-kokonutt-spott.ogg",
@@ -2133,11 +2133,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/bubblegrim-ruhig.ogg",
-      "dauerMs": 1396
+      "dauerMs": 1397
      },
      "ruf": {
       "datei": "gorrak/bubblegrim-ruf.ogg",
-      "dauerMs": 1281
+      "dauerMs": 1282
      },
      "spott": {
       "datei": "gorrak/bubblegrim-spott.ogg",
@@ -2155,11 +2155,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/bubblegrim-ruhig.ogg",
-      "dauerMs": 1169
+      "dauerMs": 1170
      },
      "ruf": {
       "datei": "vex/bubblegrim-ruf.ogg",
-      "dauerMs": 1124
+      "dauerMs": 1125
      },
      "spott": {
       "datei": "vex/bubblegrim-spott.ogg",
@@ -2186,7 +2186,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/butcher-ruhig.ogg",
-      "dauerMs": 996
+      "dauerMs": 997
      },
      "ruf": {
       "datei": "gorrak/butcher-ruf.ogg",
@@ -2212,7 +2212,7 @@
      },
      "ruf": {
       "datei": "vex/butcher-ruf.ogg",
-      "dauerMs": 1009
+      "dauerMs": 1010
      },
      "spott": {
       "datei": "vex/butcher-spott.ogg",
@@ -2239,11 +2239,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/buttercup-ruhig.ogg",
-      "dauerMs": 1098
+      "dauerMs": 1099
      },
      "ruf": {
       "datei": "gorrak/buttercup-ruf.ogg",
-      "dauerMs": 948
+      "dauerMs": 949
      },
      "spott": {
       "datei": "gorrak/buttercup-spott.ogg",
@@ -2261,7 +2261,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/buttercup-ruhig.ogg",
-      "dauerMs": 1024
+      "dauerMs": 1025
      },
      "ruf": {
       "datei": "vex/buttercup-ruf.ogg",
@@ -2292,11 +2292,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/butterfly-ruhig.ogg",
-      "dauerMs": 1368
+      "dauerMs": 1369
      },
      "ruf": {
       "datei": "gorrak/butterfly-ruf.ogg",
-      "dauerMs": 1276
+      "dauerMs": 1277
      },
      "spott": {
       "datei": "gorrak/butterfly-spott.ogg",
@@ -2318,7 +2318,7 @@
      },
      "ruf": {
       "datei": "vex/butterfly-ruf.ogg",
-      "dauerMs": 1096
+      "dauerMs": 1097
      },
      "spott": {
       "datei": "vex/butterfly-spott.ogg",
@@ -2371,7 +2371,7 @@
      },
      "ruf": {
       "datei": "vex/byrnja-ruf.ogg",
-      "dauerMs": 1236
+      "dauerMs": 1237
      },
      "spott": {
       "datei": "vex/byrnja-spott.ogg",
@@ -2398,7 +2398,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/caldor-ruhig.ogg",
-      "dauerMs": 1190
+      "dauerMs": 1191
      },
      "ruf": {
       "datei": "gorrak/caldor-ruf.ogg",
@@ -2420,7 +2420,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/caldor-ruhig.ogg",
-      "dauerMs": 991
+      "dauerMs": 992
      },
      "ruf": {
       "datei": "vex/caldor-ruf.ogg",
@@ -2451,11 +2451,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/callistra-ruhig.ogg",
-      "dauerMs": 1238
+      "dauerMs": 1239
      },
      "ruf": {
       "datei": "gorrak/callistra-ruf.ogg",
-      "dauerMs": 1192
+      "dauerMs": 1193
      },
      "spott": {
       "datei": "gorrak/callistra-spott.ogg",
@@ -2473,11 +2473,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/callistra-ruhig.ogg",
-      "dauerMs": 1131
+      "dauerMs": 1132
      },
      "ruf": {
       "datei": "vex/callistra-ruf.ogg",
-      "dauerMs": 1040
+      "dauerMs": 1041
      },
      "spott": {
       "datei": "vex/callistra-spott.ogg",
@@ -2504,7 +2504,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/camille-ruhig.ogg",
-      "dauerMs": 1123
+      "dauerMs": 1124
      },
      "ruf": {
       "datei": "gorrak/camille-ruf.ogg",
@@ -2557,11 +2557,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/cassian-ruhig.ogg",
-      "dauerMs": 999
+      "dauerMs": 1000
      },
      "ruf": {
       "datei": "gorrak/cassian-ruf.ogg",
-      "dauerMs": 1067
+      "dauerMs": 1068
      },
      "spott": {
       "datei": "gorrak/cassian-spott.ogg",
@@ -2579,7 +2579,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cassian-ruhig.ogg",
-      "dauerMs": 898
+      "dauerMs": 899
      },
      "ruf": {
       "datei": "vex/cassian-ruf.ogg",
@@ -2632,7 +2632,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/celebrimbor-ruhig.ogg",
-      "dauerMs": 1571
+      "dauerMs": 1572
      },
      "ruf": {
       "datei": "vex/celebrimbor-ruf.ogg",
@@ -2667,7 +2667,7 @@
      },
      "ruf": {
       "datei": "gorrak/cerberus-ruf.ogg",
-      "dauerMs": 1156
+      "dauerMs": 1157
      },
      "spott": {
       "datei": "gorrak/cerberus-spott.ogg",
@@ -2685,11 +2685,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cerberus-ruhig.ogg",
-      "dauerMs": 1196
+      "dauerMs": 1197
      },
      "ruf": {
       "datei": "vex/cerberus-ruf.ogg",
-      "dauerMs": 1117
+      "dauerMs": 1118
      },
      "spott": {
       "datei": "vex/cerberus-spott.ogg",
@@ -2716,7 +2716,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/cerenna-garstochter-ruhig.ogg",
-      "dauerMs": 2331
+      "dauerMs": 2332
      },
      "ruf": {
       "datei": "gorrak/cerenna-garstochter-ruf.ogg",
@@ -2738,11 +2738,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cerenna-garstochter-ruhig.ogg",
-      "dauerMs": 2049
+      "dauerMs": 2050
      },
      "ruf": {
       "datei": "vex/cerenna-garstochter-ruf.ogg",
-      "dauerMs": 1842
+      "dauerMs": 1843
      },
      "spott": {
       "datei": "vex/cerenna-garstochter-spott.ogg",
@@ -2773,7 +2773,7 @@
      },
      "ruf": {
       "datei": "gorrak/chandra-ruf.ogg",
-      "dauerMs": 1290
+      "dauerMs": 1291
      },
      "spott": {
       "datei": "gorrak/chandra-spott.ogg",
@@ -2791,11 +2791,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/chandra-ruhig.ogg",
-      "dauerMs": 935
+      "dauerMs": 936
      },
      "ruf": {
       "datei": "vex/chandra-ruf.ogg",
-      "dauerMs": 1083
+      "dauerMs": 1084
      },
      "spott": {
       "datei": "vex/chandra-spott.ogg",
@@ -2826,7 +2826,7 @@
      },
      "ruf": {
       "datei": "gorrak/charity-ruf.ogg",
-      "dauerMs": 1292
+      "dauerMs": 1293
      },
      "spott": {
       "datei": "gorrak/charity-spott.ogg",
@@ -2875,11 +2875,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/chonk-seraph-ruhig.ogg",
-      "dauerMs": 1793
+      "dauerMs": 1794
      },
      "ruf": {
       "datei": "gorrak/chonk-seraph-ruf.ogg",
-      "dauerMs": 1444
+      "dauerMs": 1445
      },
      "spott": {
       "datei": "gorrak/chonk-seraph-spott.ogg",
@@ -2932,7 +2932,7 @@
      },
      "ruf": {
       "datei": "gorrak/chou-ruf.ogg",
-      "dauerMs": 957
+      "dauerMs": 958
      },
      "spott": {
       "datei": "gorrak/chou-spott.ogg",
@@ -2950,11 +2950,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/chou-ruhig.ogg",
-      "dauerMs": 631
+      "dauerMs": 632
      },
      "ruf": {
       "datei": "vex/chou-ruf.ogg",
-      "dauerMs": 663
+      "dauerMs": 664
      },
      "spott": {
       "datei": "vex/chou-spott.ogg",
@@ -3003,7 +3003,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/chronenhirte-ruhig.ogg",
-      "dauerMs": 1350
+      "dauerMs": 1351
      },
      "ruf": {
       "datei": "vex/chronenhirte-ruf.ogg",
@@ -3034,11 +3034,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/chyros-ruhig.ogg",
-      "dauerMs": 1137
+      "dauerMs": 1138
      },
      "ruf": {
       "datei": "gorrak/chyros-ruf.ogg",
-      "dauerMs": 1002
+      "dauerMs": 1003
      },
      "spott": {
       "datei": "gorrak/chyros-spott.ogg",
@@ -3056,11 +3056,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/chyros-ruhig.ogg",
-      "dauerMs": 1015
+      "dauerMs": 1016
      },
      "ruf": {
       "datei": "vex/chyros-ruf.ogg",
-      "dauerMs": 970
+      "dauerMs": 971
      },
      "spott": {
       "datei": "vex/chyros-spott.ogg",
@@ -3109,11 +3109,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cinderbound-pentinent-ruhig.ogg",
-      "dauerMs": 2216
+      "dauerMs": 2217
      },
      "ruf": {
       "datei": "vex/cinderbound-pentinent-ruf.ogg",
-      "dauerMs": 1776
+      "dauerMs": 1777
      },
      "spott": {
       "datei": "vex/cinderbound-pentinent-spott.ogg",
@@ -3162,11 +3162,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/ciri-eisblatt-ruhig.ogg",
-      "dauerMs": 1899
+      "dauerMs": 1900
      },
      "ruf": {
       "datei": "vex/ciri-eisblatt-ruf.ogg",
-      "dauerMs": 1738
+      "dauerMs": 1739
      },
      "spott": {
       "datei": "vex/ciri-eisblatt-spott.ogg",
@@ -3197,7 +3197,7 @@
      },
      "ruf": {
       "datei": "gorrak/clara-ruf.ogg",
-      "dauerMs": 1059
+      "dauerMs": 1060
      },
      "spott": {
       "datei": "gorrak/clara-spott.ogg",
@@ -3250,7 +3250,7 @@
      },
      "ruf": {
       "datei": "gorrak/cogfina-skyforge-ruf.ogg",
-      "dauerMs": 2303
+      "dauerMs": 2304
      },
      "spott": {
       "datei": "gorrak/cogfina-skyforge-spott.ogg",
@@ -3272,7 +3272,7 @@
      },
      "ruf": {
       "datei": "vex/cogfina-skyforge-ruf.ogg",
-      "dauerMs": 1966
+      "dauerMs": 1967
      },
      "spott": {
       "datei": "vex/cogfina-skyforge-spott.ogg",
@@ -3303,7 +3303,7 @@
      },
      "ruf": {
       "datei": "gorrak/colonys-sting-ruf.ogg",
-      "dauerMs": 1710
+      "dauerMs": 1711
      },
      "spott": {
       "datei": "gorrak/colonys-sting-spott.ogg",
@@ -3321,11 +3321,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/colonys-sting-ruhig.ogg",
-      "dauerMs": 1468
+      "dauerMs": 1469
      },
      "ruf": {
       "datei": "vex/colonys-sting-ruf.ogg",
-      "dauerMs": 1463
+      "dauerMs": 1464
      },
      "spott": {
       "datei": "vex/colonys-sting-spott.ogg",
@@ -3356,7 +3356,7 @@
      },
      "ruf": {
       "datei": "gorrak/columbra-und-dovian-ruf.ogg",
-      "dauerMs": 2692
+      "dauerMs": 2693
      },
      "spott": {
       "datei": "gorrak/columbra-und-dovian-spott.ogg",
@@ -3405,11 +3405,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/com-clarksson-ruhig.ogg",
-      "dauerMs": 1679
+      "dauerMs": 1680
      },
      "ruf": {
       "datei": "gorrak/com-clarksson-ruf.ogg",
-      "dauerMs": 1497
+      "dauerMs": 1498
      },
      "spott": {
       "datei": "gorrak/com-clarksson-spott.ogg",
@@ -3427,7 +3427,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/com-clarksson-ruhig.ogg",
-      "dauerMs": 1400
+      "dauerMs": 1401
      },
      "ruf": {
       "datei": "vex/com-clarksson-ruf.ogg",
@@ -3458,11 +3458,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/concrypto-ruhig.ogg",
-      "dauerMs": 1569
+      "dauerMs": 1570
      },
      "ruf": {
       "datei": "gorrak/concrypto-ruf.ogg",
-      "dauerMs": 1579
+      "dauerMs": 1580
      },
      "spott": {
       "datei": "gorrak/concrypto-spott.ogg",
@@ -3480,7 +3480,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/concrypto-ruhig.ogg",
-      "dauerMs": 1285
+      "dauerMs": 1286
      },
      "ruf": {
       "datei": "vex/concrypto-ruf.ogg",
@@ -3511,7 +3511,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/coral-ruhig.ogg",
-      "dauerMs": 959
+      "dauerMs": 960
      },
      "ruf": {
       "datei": "gorrak/coral-ruf.ogg",
@@ -3537,7 +3537,7 @@
      },
      "ruf": {
       "datei": "vex/coral-ruf.ogg",
-      "dauerMs": 769
+      "dauerMs": 770
      },
      "spott": {
       "datei": "vex/coral-spott.ogg",
@@ -3643,7 +3643,7 @@
      },
      "ruf": {
       "datei": "vex/corven-ruf.ogg",
-      "dauerMs": 918
+      "dauerMs": 919
      },
      "spott": {
       "datei": "vex/corven-spott.ogg",
@@ -3723,11 +3723,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/crumbsage-ruhig.ogg",
-      "dauerMs": 1422
+      "dauerMs": 1423
      },
      "ruf": {
       "datei": "gorrak/crumbsage-ruf.ogg",
-      "dauerMs": 1380
+      "dauerMs": 1381
      },
      "spott": {
       "datei": "gorrak/crumbsage-spott.ogg",
@@ -3745,7 +3745,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/crumbsage-ruhig.ogg",
-      "dauerMs": 1294
+      "dauerMs": 1295
      },
      "ruf": {
       "datei": "vex/crumbsage-ruf.ogg",
@@ -3776,11 +3776,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/cyra-ruhig.ogg",
-      "dauerMs": 1084
+      "dauerMs": 1085
      },
      "ruf": {
       "datei": "gorrak/cyra-ruf.ogg",
-      "dauerMs": 1055
+      "dauerMs": 1056
      },
      "spott": {
       "datei": "gorrak/cyra-spott.ogg",
@@ -3798,7 +3798,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cyra-ruhig.ogg",
-      "dauerMs": 869
+      "dauerMs": 870
      },
      "ruf": {
       "datei": "vex/cyra-ruf.ogg",
@@ -3829,7 +3829,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/dalinya-ruhig.ogg",
-      "dauerMs": 1268
+      "dauerMs": 1269
      },
      "ruf": {
       "datei": "gorrak/dalinya-ruf.ogg",
@@ -3882,7 +3882,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/danada-ruhig.ogg",
-      "dauerMs": 1259
+      "dauerMs": 1260
      },
      "ruf": {
       "datei": "gorrak/danada-ruf.ogg",
@@ -3904,11 +3904,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/danada-ruhig.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "ruf": {
       "datei": "vex/danada-ruf.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "spott": {
       "datei": "vex/danada-spott.ogg",
@@ -3935,7 +3935,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/dark-cloud-ruhig.ogg",
-      "dauerMs": 1807
+      "dauerMs": 1808
      },
      "ruf": {
       "datei": "gorrak/dark-cloud-ruf.ogg",
@@ -3957,7 +3957,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/dark-cloud-ruhig.ogg",
-      "dauerMs": 1718
+      "dauerMs": 1719
      },
      "ruf": {
       "datei": "vex/dark-cloud-ruf.ogg",
@@ -3988,7 +3988,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/darkbow-ruhig.ogg",
-      "dauerMs": 1537
+      "dauerMs": 1538
      },
      "ruf": {
       "datei": "gorrak/darkbow-ruf.ogg",
@@ -4010,7 +4010,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/darkbow-ruhig.ogg",
-      "dauerMs": 1363
+      "dauerMs": 1364
      },
      "ruf": {
       "datei": "vex/darkbow-ruf.ogg",
@@ -4041,11 +4041,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/darkfish-ruhig.ogg",
-      "dauerMs": 1502
+      "dauerMs": 1503
      },
      "ruf": {
       "datei": "gorrak/darkfish-ruf.ogg",
-      "dauerMs": 1144
+      "dauerMs": 1145
      },
      "spott": {
       "datei": "gorrak/darkfish-spott.ogg",
@@ -4067,7 +4067,7 @@
      },
      "ruf": {
       "datei": "vex/darkfish-ruf.ogg",
-      "dauerMs": 989
+      "dauerMs": 990
      },
      "spott": {
       "datei": "vex/darkfish-spott.ogg",
@@ -4094,7 +4094,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/darkray-ruhig.ogg",
-      "dauerMs": 1390
+      "dauerMs": 1391
      },
      "ruf": {
       "datei": "gorrak/darkray-ruf.ogg",
@@ -4169,11 +4169,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/deadface-ruhig.ogg",
-      "dauerMs": 1238
+      "dauerMs": 1239
      },
      "ruf": {
       "datei": "vex/deadface-ruf.ogg",
-      "dauerMs": 931
+      "dauerMs": 932
      },
      "spott": {
       "datei": "vex/deadface-spott.ogg",
@@ -4222,7 +4222,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/delamare-ruhig.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "ruf": {
       "datei": "vex/delamare-ruf.ogg",
@@ -4253,7 +4253,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/demiora-ruhig.ogg",
-      "dauerMs": 1332
+      "dauerMs": 1333
      },
      "ruf": {
       "datei": "gorrak/demiora-ruf.ogg",
@@ -4332,7 +4332,7 @@
      },
      "ruf": {
       "datei": "vex/demonicon-ruf.ogg",
-      "dauerMs": 1264
+      "dauerMs": 1265
      },
      "spott": {
       "datei": "vex/demonicon-spott.ogg",
@@ -4363,7 +4363,7 @@
      },
      "ruf": {
       "datei": "gorrak/desiree-ruf.ogg",
-      "dauerMs": 1225
+      "dauerMs": 1226
      },
      "spott": {
       "datei": "gorrak/desiree-spott.ogg",
@@ -4385,7 +4385,7 @@
      },
      "ruf": {
       "datei": "vex/desiree-ruf.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "spott": {
       "datei": "vex/desiree-spott.ogg",
@@ -4412,11 +4412,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/devi-ruhig.ogg",
-      "dauerMs": 1052
+      "dauerMs": 1053
      },
      "ruf": {
       "datei": "gorrak/devi-ruf.ogg",
-      "dauerMs": 1016
+      "dauerMs": 1017
      },
      "spott": {
       "datei": "gorrak/devi-spott.ogg",
@@ -4469,7 +4469,7 @@
      },
      "ruf": {
       "datei": "gorrak/devlish-ruf.ogg",
-      "dauerMs": 1203
+      "dauerMs": 1204
      },
      "spott": {
       "datei": "gorrak/devlish-spott.ogg",
@@ -4487,11 +4487,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/devlish-ruhig.ogg",
-      "dauerMs": 1133
+      "dauerMs": 1134
      },
      "ruf": {
       "datei": "vex/devlish-ruf.ogg",
-      "dauerMs": 831
+      "dauerMs": 832
      },
      "spott": {
       "datei": "vex/devlish-spott.ogg",
@@ -4540,11 +4540,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/die-liebenden-ruhig.ogg",
-      "dauerMs": 1083
+      "dauerMs": 1084
      },
      "ruf": {
       "datei": "vex/die-liebenden-ruf.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "spott": {
       "datei": "vex/die-liebenden-spott.ogg",
@@ -4575,7 +4575,7 @@
      },
      "ruf": {
       "datei": "gorrak/don-micelio-valens-ruf.ogg",
-      "dauerMs": 2413
+      "dauerMs": 2414
      },
      "spott": {
       "datei": "gorrak/don-micelio-valens-spott.ogg",
@@ -4624,7 +4624,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/dorothy-ruhig.ogg",
-      "dauerMs": 1155
+      "dauerMs": 1156
      },
      "ruf": {
       "datei": "gorrak/dorothy-ruf.ogg",
@@ -4681,7 +4681,7 @@
      },
      "ruf": {
       "datei": "gorrak/dorya-ruf.ogg",
-      "dauerMs": 1169
+      "dauerMs": 1170
      },
      "spott": {
       "datei": "gorrak/dorya-spott.ogg",
@@ -4699,11 +4699,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/dorya-ruhig.ogg",
-      "dauerMs": 1041
+      "dauerMs": 1042
      },
      "ruf": {
       "datei": "vex/dorya-ruf.ogg",
-      "dauerMs": 1023
+      "dauerMs": 1024
      },
      "spott": {
       "datei": "vex/dorya-spott.ogg",
@@ -4734,7 +4734,7 @@
      },
      "ruf": {
       "datei": "gorrak/dr-ironmind-ruf.ogg",
-      "dauerMs": 1781
+      "dauerMs": 1782
      },
      "spott": {
       "datei": "gorrak/dr-ironmind-spott.ogg",
@@ -4752,7 +4752,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/dr-ironmind-ruhig.ogg",
-      "dauerMs": 1747
+      "dauerMs": 1748
      },
      "ruf": {
       "datei": "vex/dr-ironmind-ruf.ogg",
@@ -4783,7 +4783,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/drash-ruhig.ogg",
-      "dauerMs": 1037
+      "dauerMs": 1038
      },
      "ruf": {
       "datei": "gorrak/drash-ruf.ogg",
@@ -4805,11 +4805,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/drash-ruhig.ogg",
-      "dauerMs": 998
+      "dauerMs": 999
      },
      "ruf": {
       "datei": "vex/drash-ruf.ogg",
-      "dauerMs": 822
+      "dauerMs": 823
      },
      "spott": {
       "datei": "vex/drash-spott.ogg",
@@ -4840,7 +4840,7 @@
      },
      "ruf": {
       "datei": "gorrak/drift-marrow-ruf.ogg",
-      "dauerMs": 1687
+      "dauerMs": 1688
      },
      "spott": {
       "datei": "gorrak/drift-marrow-spott.ogg",
@@ -4862,7 +4862,7 @@
      },
      "ruf": {
       "datei": "vex/drift-marrow-ruf.ogg",
-      "dauerMs": 1463
+      "dauerMs": 1464
      },
      "spott": {
       "datei": "vex/drift-marrow-spott.ogg",
@@ -4889,7 +4889,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/dromekar-ruhig.ogg",
-      "dauerMs": 1516
+      "dauerMs": 1517
      },
      "ruf": {
       "datei": "gorrak/dromekar-ruf.ogg",
@@ -4915,7 +4915,7 @@
      },
      "ruf": {
       "datei": "vex/dromekar-ruf.ogg",
-      "dauerMs": 1185
+      "dauerMs": 1186
      },
      "spott": {
       "datei": "vex/dromekar-spott.ogg",
@@ -4942,7 +4942,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/duskwhisper-ruhig.ogg",
-      "dauerMs": 1586
+      "dauerMs": 1587
      },
      "ruf": {
       "datei": "gorrak/duskwhisper-ruf.ogg",
@@ -4968,7 +4968,7 @@
      },
      "ruf": {
       "datei": "vex/duskwhisper-ruf.ogg",
-      "dauerMs": 1072
+      "dauerMs": 1073
      },
      "spott": {
       "datei": "vex/duskwhisper-spott.ogg",
@@ -4995,7 +4995,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/etppc-ruhig.ogg",
-      "dauerMs": 2288
+      "dauerMs": 2289
      },
      "ruf": {
       "datei": "gorrak/etppc-ruf.ogg",
@@ -5017,7 +5017,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/etppc-ruhig.ogg",
-      "dauerMs": 1879
+      "dauerMs": 1880
      },
      "ruf": {
       "datei": "vex/etppc-ruf.ogg",
@@ -5048,11 +5048,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/elaine-ruhig.ogg",
-      "dauerMs": 1235
+      "dauerMs": 1236
      },
      "ruf": {
       "datei": "gorrak/elaine-ruf.ogg",
-      "dauerMs": 1042
+      "dauerMs": 1043
      },
      "spott": {
       "datei": "gorrak/elaine-spott.ogg",
@@ -5101,11 +5101,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/elara-ruhig.ogg",
-      "dauerMs": 1183
+      "dauerMs": 1184
      },
      "ruf": {
       "datei": "gorrak/elara-ruf.ogg",
-      "dauerMs": 1209
+      "dauerMs": 1210
      },
      "spott": {
       "datei": "gorrak/elara-spott.ogg",
@@ -5154,7 +5154,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/eldara-ruhig.ogg",
-      "dauerMs": 1384
+      "dauerMs": 1385
      },
      "ruf": {
       "datei": "gorrak/eldara-ruf.ogg",
@@ -5207,11 +5207,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/eldwyn-ruhig.ogg",
-      "dauerMs": 1039
+      "dauerMs": 1040
      },
      "ruf": {
       "datei": "gorrak/eldwyn-ruf.ogg",
-      "dauerMs": 1063
+      "dauerMs": 1064
      },
      "spott": {
       "datei": "gorrak/eldwyn-spott.ogg",
@@ -5260,11 +5260,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/elyndra-ruhig.ogg",
-      "dauerMs": 1305
+      "dauerMs": 1306
      },
      "ruf": {
       "datei": "gorrak/elyndra-ruf.ogg",
-      "dauerMs": 1123
+      "dauerMs": 1124
      },
      "spott": {
       "datei": "gorrak/elyndra-spott.ogg",
@@ -5282,7 +5282,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/elyndra-ruhig.ogg",
-      "dauerMs": 1107
+      "dauerMs": 1108
      },
      "ruf": {
       "datei": "vex/elyndra-ruf.ogg",
@@ -5335,7 +5335,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/elyu-ruhig.ogg",
-      "dauerMs": 981
+      "dauerMs": 982
      },
      "ruf": {
       "datei": "vex/elyu-ruf.ogg",
@@ -5366,11 +5366,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ember-callahan-ruhig.ogg",
-      "dauerMs": 1929
+      "dauerMs": 1930
      },
      "ruf": {
       "datei": "gorrak/ember-callahan-ruf.ogg",
-      "dauerMs": 1870
+      "dauerMs": 1871
      },
      "spott": {
       "datei": "gorrak/ember-callahan-spott.ogg",
@@ -5419,7 +5419,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/enforcer-ruhig.ogg",
-      "dauerMs": 1374
+      "dauerMs": 1375
      },
      "ruf": {
       "datei": "gorrak/enforcer-ruf.ogg",
@@ -5441,11 +5441,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/enforcer-ruhig.ogg",
-      "dauerMs": 1189
+      "dauerMs": 1190
      },
      "ruf": {
       "datei": "vex/enforcer-ruf.ogg",
-      "dauerMs": 1071
+      "dauerMs": 1072
      },
      "spott": {
       "datei": "vex/enforcer-spott.ogg",
@@ -5476,7 +5476,7 @@
      },
      "ruf": {
       "datei": "gorrak/enoma-ruf.ogg",
-      "dauerMs": 1390
+      "dauerMs": 1391
      },
      "spott": {
       "datei": "gorrak/enoma-spott.ogg",
@@ -5525,7 +5525,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/eorialia-ruhig.ogg",
-      "dauerMs": 1811
+      "dauerMs": 1812
      },
      "ruf": {
       "datei": "gorrak/eorialia-ruf.ogg",
@@ -5547,11 +5547,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/eorialia-ruhig.ogg",
-      "dauerMs": 1944
+      "dauerMs": 1945
      },
      "ruf": {
       "datei": "vex/eorialia-ruf.ogg",
-      "dauerMs": 1522
+      "dauerMs": 1523
      },
      "spott": {
       "datei": "vex/eorialia-spott.ogg",
@@ -5604,7 +5604,7 @@
      },
      "ruf": {
       "datei": "vex/eremal-ruf.ogg",
-      "dauerMs": 898
+      "dauerMs": 899
      },
      "spott": {
       "datei": "vex/eremal-spott.ogg",
@@ -5631,11 +5631,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/etherealmind-ruhig.ogg",
-      "dauerMs": 1967
+      "dauerMs": 1968
      },
      "ruf": {
       "datei": "gorrak/etherealmind-ruf.ogg",
-      "dauerMs": 1974
+      "dauerMs": 1975
      },
      "spott": {
       "datei": "gorrak/etherealmind-spott.ogg",
@@ -5657,7 +5657,7 @@
      },
      "ruf": {
       "datei": "vex/etherealmind-ruf.ogg",
-      "dauerMs": 1621
+      "dauerMs": 1622
      },
      "spott": {
       "datei": "vex/etherealmind-spott.ogg",
@@ -5688,7 +5688,7 @@
      },
      "ruf": {
       "datei": "gorrak/etwas-m-ruf.ogg",
-      "dauerMs": 1452
+      "dauerMs": 1453
      },
      "spott": {
       "datei": "gorrak/etwas-m-spott.ogg",
@@ -5710,7 +5710,7 @@
      },
      "ruf": {
       "datei": "vex/etwas-m-ruf.ogg",
-      "dauerMs": 1196
+      "dauerMs": 1197
      },
      "spott": {
       "datei": "vex/etwas-m-spott.ogg",
@@ -5741,7 +5741,7 @@
      },
      "ruf": {
       "datei": "gorrak/executioner-ruf.ogg",
-      "dauerMs": 1625
+      "dauerMs": 1626
      },
      "spott": {
       "datei": "gorrak/executioner-spott.ogg",
@@ -5759,11 +5759,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/executioner-ruhig.ogg",
-      "dauerMs": 1388
+      "dauerMs": 1389
      },
      "ruf": {
       "datei": "vex/executioner-ruf.ogg",
-      "dauerMs": 1379
+      "dauerMs": 1380
      },
      "spott": {
       "datei": "vex/executioner-spott.ogg",
@@ -5812,11 +5812,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/eylgrin-ruhig.ogg",
-      "dauerMs": 915
+      "dauerMs": 916
      },
      "ruf": {
       "datei": "vex/eylgrin-ruf.ogg",
-      "dauerMs": 972
+      "dauerMs": 973
      },
      "spott": {
       "datei": "vex/eylgrin-spott.ogg",
@@ -5843,7 +5843,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/facecloak-ruhig.ogg",
-      "dauerMs": 1300
+      "dauerMs": 1301
      },
      "ruf": {
       "datei": "gorrak/facecloak-ruf.ogg",
@@ -5865,11 +5865,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/facecloak-ruhig.ogg",
-      "dauerMs": 1242
+      "dauerMs": 1243
      },
      "ruf": {
       "datei": "vex/facecloak-ruf.ogg",
-      "dauerMs": 1161
+      "dauerMs": 1162
      },
      "spott": {
       "datei": "vex/facecloak-spott.ogg",
@@ -5896,11 +5896,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/faith-ruhig.ogg",
-      "dauerMs": 877
+      "dauerMs": 878
      },
      "ruf": {
       "datei": "gorrak/faith-ruf.ogg",
-      "dauerMs": 811
+      "dauerMs": 812
      },
      "spott": {
       "datei": "gorrak/faith-spott.ogg",
@@ -5922,7 +5922,7 @@
      },
      "ruf": {
       "datei": "vex/faith-ruf.ogg",
-      "dauerMs": 734
+      "dauerMs": 735
      },
      "spott": {
       "datei": "vex/faith-spott.ogg",
@@ -5971,7 +5971,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/falcon-ruhig.ogg",
-      "dauerMs": 885
+      "dauerMs": 886
      },
      "ruf": {
       "datei": "vex/falcon-ruf.ogg",
@@ -6002,7 +6002,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/fallen-angel-ruhig.ogg",
-      "dauerMs": 1934
+      "dauerMs": 1935
      },
      "ruf": {
       "datei": "gorrak/fallen-angel-ruf.ogg",
@@ -6028,7 +6028,7 @@
      },
      "ruf": {
       "datei": "vex/fallen-angel-ruf.ogg",
-      "dauerMs": 1518
+      "dauerMs": 1519
      },
      "spott": {
       "datei": "vex/fallen-angel-spott.ogg",
@@ -6055,7 +6055,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/familie-flauschwinge-ruhig.ogg",
-      "dauerMs": 2257
+      "dauerMs": 2258
      },
      "ruf": {
       "datei": "gorrak/familie-flauschwinge-ruf.ogg",
@@ -6077,7 +6077,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/familie-flauschwinge-ruhig.ogg",
-      "dauerMs": 1921
+      "dauerMs": 1922
      },
      "ruf": {
       "datei": "vex/familie-flauschwinge-ruf.ogg",
@@ -6108,11 +6108,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/father-slurpentine-ruhig.ogg",
-      "dauerMs": 2278
+      "dauerMs": 2279
      },
      "ruf": {
       "datei": "gorrak/father-slurpentine-ruf.ogg",
-      "dauerMs": 2005
+      "dauerMs": 2006
      },
      "spott": {
       "datei": "gorrak/father-slurpentine-spott.ogg",
@@ -6130,11 +6130,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/father-slurpentine-ruhig.ogg",
-      "dauerMs": 1963
+      "dauerMs": 1964
      },
      "ruf": {
       "datei": "vex/father-slurpentine-ruf.ogg",
-      "dauerMs": 1575
+      "dauerMs": 1576
      },
      "spott": {
       "datei": "vex/father-slurpentine-spott.ogg",
@@ -6161,7 +6161,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ferramina-ruhig.ogg",
-      "dauerMs": 1332
+      "dauerMs": 1333
      },
      "ruf": {
       "datei": "gorrak/ferramina-ruf.ogg",
@@ -6183,7 +6183,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/ferramina-ruhig.ogg",
-      "dauerMs": 1244
+      "dauerMs": 1245
      },
      "ruf": {
       "datei": "vex/ferramina-ruf.ogg",
@@ -6214,7 +6214,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/flamira-ruhig.ogg",
-      "dauerMs": 1199
+      "dauerMs": 1200
      },
      "ruf": {
       "datei": "gorrak/flamira-ruf.ogg",
@@ -6236,7 +6236,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/flamira-ruhig.ogg",
-      "dauerMs": 1006
+      "dauerMs": 1007
      },
      "ruf": {
       "datei": "vex/flamira-ruf.ogg",
@@ -6271,7 +6271,7 @@
      },
      "ruf": {
       "datei": "gorrak/flarewing-ruf.ogg",
-      "dauerMs": 1191
+      "dauerMs": 1192
      },
      "spott": {
       "datei": "gorrak/flarewing-spott.ogg",
@@ -6293,7 +6293,7 @@
      },
      "ruf": {
       "datei": "vex/flarewing-ruf.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "spott": {
       "datei": "vex/flarewing-spott.ogg",
@@ -6320,11 +6320,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/flayed-star-reaver-ruhig.ogg",
-      "dauerMs": 2525
+      "dauerMs": 2526
      },
      "ruf": {
       "datei": "gorrak/flayed-star-reaver-ruf.ogg",
-      "dauerMs": 2305
+      "dauerMs": 2306
      },
      "spott": {
       "datei": "gorrak/flayed-star-reaver-spott.ogg",
@@ -6342,7 +6342,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/flayed-star-reaver-ruhig.ogg",
-      "dauerMs": 2155
+      "dauerMs": 2156
      },
      "ruf": {
       "datei": "vex/flayed-star-reaver-ruf.ogg",
@@ -6395,7 +6395,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/flimmera-ruhig.ogg",
-      "dauerMs": 938
+      "dauerMs": 939
      },
      "ruf": {
       "datei": "vex/flimmera-ruf.ogg",
@@ -6426,7 +6426,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/floodspirit-ruhig.ogg",
-      "dauerMs": 1600
+      "dauerMs": 1601
      },
      "ruf": {
       "datei": "gorrak/floodspirit-ruf.ogg",
@@ -6448,7 +6448,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/floodspirit-ruhig.ogg",
-      "dauerMs": 1373
+      "dauerMs": 1374
      },
      "ruf": {
       "datei": "vex/floodspirit-ruf.ogg",
@@ -6479,7 +6479,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/floralis-ruhig.ogg",
-      "dauerMs": 1248
+      "dauerMs": 1249
      },
      "ruf": {
       "datei": "gorrak/floralis-ruf.ogg",
@@ -6501,11 +6501,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/floralis-ruhig.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "ruf": {
       "datei": "vex/floralis-ruf.ogg",
-      "dauerMs": 1124
+      "dauerMs": 1125
      },
      "spott": {
       "datei": "vex/floralis-spott.ogg",
@@ -6532,11 +6532,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/fog-ruhig.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "ruf": {
       "datei": "gorrak/fog-ruf.ogg",
-      "dauerMs": 949
+      "dauerMs": 950
      },
      "spott": {
       "datei": "gorrak/fog-spott.ogg",
@@ -6554,11 +6554,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/fog-ruhig.ogg",
-      "dauerMs": 853
+      "dauerMs": 854
      },
      "ruf": {
       "datei": "vex/fog-ruf.ogg",
-      "dauerMs": 926
+      "dauerMs": 927
      },
      "spott": {
       "datei": "vex/fog-spott.ogg",
@@ -6585,11 +6585,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/fox-ruhig.ogg",
-      "dauerMs": 956
+      "dauerMs": 957
      },
      "ruf": {
       "datei": "gorrak/fox-ruf.ogg",
-      "dauerMs": 869
+      "dauerMs": 870
      },
      "spott": {
       "datei": "gorrak/fox-spott.ogg",
@@ -6607,7 +6607,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/fox-ruhig.ogg",
-      "dauerMs": 830
+      "dauerMs": 831
      },
      "ruf": {
       "datei": "vex/fox-ruf.ogg",
@@ -6642,7 +6642,7 @@
      },
      "ruf": {
       "datei": "gorrak/frayja-accounting-ruf.ogg",
-      "dauerMs": 2025
+      "dauerMs": 2026
      },
      "spott": {
       "datei": "gorrak/frayja-accounting-spott.ogg",
@@ -6664,7 +6664,7 @@
      },
      "ruf": {
       "datei": "vex/frayja-accounting-ruf.ogg",
-      "dauerMs": 1546
+      "dauerMs": 1547
      },
      "spott": {
       "datei": "vex/frayja-accounting-spott.ogg",
@@ -6691,7 +6691,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/freyla-ruhig.ogg",
-      "dauerMs": 1060
+      "dauerMs": 1061
      },
      "ruf": {
       "datei": "gorrak/freyla-ruf.ogg",
@@ -6717,7 +6717,7 @@
      },
      "ruf": {
       "datei": "vex/freyla-ruf.ogg",
-      "dauerMs": 1002
+      "dauerMs": 1003
      },
      "spott": {
       "datei": "vex/freyla-spott.ogg",
@@ -6770,7 +6770,7 @@
      },
      "ruf": {
       "datei": "vex/frosthoof-ruf.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "spott": {
       "datei": "vex/frosthoof-spott.ogg",
@@ -6819,7 +6819,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/frosttitan-ruhig.ogg",
-      "dauerMs": 1530
+      "dauerMs": 1531
      },
      "ruf": {
       "datei": "vex/frosttitan-ruf.ogg",
@@ -6850,7 +6850,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/fyrin-ruhig.ogg",
-      "dauerMs": 1029
+      "dauerMs": 1030
      },
      "ruf": {
       "datei": "gorrak/fyrin-ruf.ogg",
@@ -6907,7 +6907,7 @@
      },
      "ruf": {
       "datei": "gorrak/fyrn-ruf.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "spott": {
       "datei": "gorrak/fyrn-spott.ogg",
@@ -6925,11 +6925,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/fyrn-ruhig.ogg",
-      "dauerMs": 822
+      "dauerMs": 823
      },
      "ruf": {
       "datei": "vex/fyrn-ruf.ogg",
-      "dauerMs": 862
+      "dauerMs": 863
      },
      "spott": {
       "datei": "vex/fyrn-spott.ogg",
@@ -6978,11 +6978,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/galactus-ruhig.ogg",
-      "dauerMs": 1283
+      "dauerMs": 1284
      },
      "ruf": {
       "datei": "vex/galactus-ruf.ogg",
-      "dauerMs": 1101
+      "dauerMs": 1102
      },
      "spott": {
       "datei": "vex/galactus-spott.ogg",
@@ -7009,7 +7009,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/garnis-brinemaw-ruhig.ogg",
-      "dauerMs": 2084
+      "dauerMs": 2085
      },
      "ruf": {
       "datei": "gorrak/garnis-brinemaw-ruf.ogg",
@@ -7031,7 +7031,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/garnis-brinemaw-ruhig.ogg",
-      "dauerMs": 1886
+      "dauerMs": 1887
      },
      "ruf": {
       "datei": "vex/garnis-brinemaw-ruf.ogg",
@@ -7062,11 +7062,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/gary-the-keeper-ruhig.ogg",
-      "dauerMs": 1912
+      "dauerMs": 1913
      },
      "ruf": {
       "datei": "gorrak/gary-the-keeper-ruf.ogg",
-      "dauerMs": 1564
+      "dauerMs": 1565
      },
      "spott": {
       "datei": "gorrak/gary-the-keeper-spott.ogg",
@@ -7088,7 +7088,7 @@
      },
      "ruf": {
       "datei": "vex/gary-the-keeper-ruf.ogg",
-      "dauerMs": 1353
+      "dauerMs": 1354
      },
      "spott": {
       "datei": "vex/gary-the-keeper-spott.ogg",
@@ -7119,7 +7119,7 @@
      },
      "ruf": {
       "datei": "gorrak/general-maneketh-ruf.ogg",
-      "dauerMs": 2082
+      "dauerMs": 2083
      },
      "spott": {
       "datei": "gorrak/general-maneketh-spott.ogg",
@@ -7137,7 +7137,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/general-maneketh-ruhig.ogg",
-      "dauerMs": 1849
+      "dauerMs": 1850
      },
      "ruf": {
       "datei": "vex/general-maneketh-ruf.ogg",
@@ -7168,7 +7168,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/genta-ruhig.ogg",
-      "dauerMs": 996
+      "dauerMs": 997
      },
      "ruf": {
       "datei": "gorrak/genta-ruf.ogg",
@@ -7190,11 +7190,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/genta-ruhig.ogg",
-      "dauerMs": 898
+      "dauerMs": 899
      },
      "ruf": {
       "datei": "vex/genta-ruf.ogg",
-      "dauerMs": 824
+      "dauerMs": 825
      },
      "spott": {
       "datei": "vex/genta-spott.ogg",
@@ -7243,7 +7243,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/glibbera-onboarding-ruhig.ogg",
-      "dauerMs": 2047
+      "dauerMs": 2048
      },
      "ruf": {
       "datei": "vex/glibbera-onboarding-ruf.ogg",
@@ -7274,11 +7274,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/goldweaver-ruhig.ogg",
-      "dauerMs": 1516
+      "dauerMs": 1517
      },
      "ruf": {
       "datei": "gorrak/goldweaver-ruf.ogg",
-      "dauerMs": 1315
+      "dauerMs": 1316
      },
      "spott": {
       "datei": "gorrak/goldweaver-spott.ogg",
@@ -7300,7 +7300,7 @@
      },
      "ruf": {
       "datei": "vex/goldweaver-ruf.ogg",
-      "dauerMs": 1137
+      "dauerMs": 1138
      },
      "spott": {
       "datei": "vex/goldweaver-spott.ogg",
@@ -7327,11 +7327,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/gravemind-atoll-ruhig.ogg",
-      "dauerMs": 2132
+      "dauerMs": 2133
      },
      "ruf": {
       "datei": "gorrak/gravemind-atoll-ruf.ogg",
-      "dauerMs": 2119
+      "dauerMs": 2120
      },
      "spott": {
       "datei": "gorrak/gravemind-atoll-spott.ogg",
@@ -7349,7 +7349,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/gravemind-atoll-ruhig.ogg",
-      "dauerMs": 1953
+      "dauerMs": 1954
      },
      "ruf": {
       "datei": "vex/gravemind-atoll-ruf.ogg",
@@ -7380,11 +7380,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/greenkraut-ruhig.ogg",
-      "dauerMs": 1433
+      "dauerMs": 1434
      },
      "ruf": {
       "datei": "gorrak/greenkraut-ruf.ogg",
-      "dauerMs": 1161
+      "dauerMs": 1162
      },
      "spott": {
       "datei": "gorrak/greenkraut-spott.ogg",
@@ -7455,7 +7455,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/greybeard-ruhig.ogg",
-      "dauerMs": 1182
+      "dauerMs": 1183
      },
      "ruf": {
       "datei": "vex/greybeard-ruf.ogg",
@@ -7486,11 +7486,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grieving-colossus-ruhig.ogg",
-      "dauerMs": 2194
+      "dauerMs": 2195
      },
      "ruf": {
       "datei": "gorrak/grieving-colossus-ruf.ogg",
-      "dauerMs": 1848
+      "dauerMs": 1849
      },
      "spott": {
       "datei": "gorrak/grieving-colossus-spott.ogg",
@@ -7565,7 +7565,7 @@
      },
      "ruf": {
       "datei": "vex/grimborg-ruf.ogg",
-      "dauerMs": 1063
+      "dauerMs": 1064
      },
      "spott": {
       "datei": "vex/grimborg-spott.ogg",
@@ -7592,11 +7592,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grimflora-ruhig.ogg",
-      "dauerMs": 1904
+      "dauerMs": 1905
      },
      "ruf": {
       "datei": "gorrak/grimflora-ruf.ogg",
-      "dauerMs": 1742
+      "dauerMs": 1743
      },
      "spott": {
       "datei": "gorrak/grimflora-spott.ogg",
@@ -7645,7 +7645,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grok-na-ruhig.ogg",
-      "dauerMs": 1523
+      "dauerMs": 1524
      },
      "ruf": {
       "datei": "gorrak/grok-na-ruf.ogg",
@@ -7698,11 +7698,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grokka-ruhig.ogg",
-      "dauerMs": 1077
+      "dauerMs": 1078
      },
      "ruf": {
       "datei": "gorrak/grokka-ruf.ogg",
-      "dauerMs": 1170
+      "dauerMs": 1171
      },
      "spott": {
       "datei": "gorrak/grokka-spott.ogg",
@@ -7751,11 +7751,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grondak-ruhig.ogg",
-      "dauerMs": 1169
+      "dauerMs": 1170
      },
      "ruf": {
       "datei": "gorrak/grondak-ruf.ogg",
-      "dauerMs": 1079
+      "dauerMs": 1080
      },
      "spott": {
       "datei": "gorrak/grondak-spott.ogg",
@@ -7830,7 +7830,7 @@
      },
      "ruf": {
       "datei": "vex/gronkslime-ruf.ogg",
-      "dauerMs": 1374
+      "dauerMs": 1375
      },
      "spott": {
       "datei": "vex/gronkslime-spott.ogg",
@@ -7857,7 +7857,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grossmutter-igid-ruhig.ogg",
-      "dauerMs": 1997
+      "dauerMs": 1998
      },
      "ruf": {
       "datei": "gorrak/grossmutter-igid-ruf.ogg",
@@ -7879,7 +7879,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/grossmutter-igid-ruhig.ogg",
-      "dauerMs": 1681
+      "dauerMs": 1682
      },
      "ruf": {
       "datei": "vex/grossmutter-igid-ruf.ogg",
@@ -7914,7 +7914,7 @@
      },
      "ruf": {
       "datei": "gorrak/grumpp-ruf.ogg",
-      "dauerMs": 953
+      "dauerMs": 954
      },
      "spott": {
       "datei": "gorrak/grumpp-spott.ogg",
@@ -7963,7 +7963,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/grunak-crumbhand-ruhig.ogg",
-      "dauerMs": 2165
+      "dauerMs": 2166
      },
      "ruf": {
       "datei": "gorrak/grunak-crumbhand-ruf.ogg",
@@ -7985,7 +7985,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/grunak-crumbhand-ruhig.ogg",
-      "dauerMs": 1986
+      "dauerMs": 1987
      },
      "ruf": {
       "datei": "vex/grunak-crumbhand-ruf.ogg",
@@ -8020,7 +8020,7 @@
      },
      "ruf": {
       "datei": "gorrak/guardian-nurukan-ruf.ogg",
-      "dauerMs": 2145
+      "dauerMs": 2146
      },
      "spott": {
       "datei": "gorrak/guardian-nurukan-spott.ogg",
@@ -8038,11 +8038,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/guardian-nurukan-ruhig.ogg",
-      "dauerMs": 1819
+      "dauerMs": 1820
      },
      "ruf": {
       "datei": "vex/guardian-nurukan-ruf.ogg",
-      "dauerMs": 1664
+      "dauerMs": 1665
      },
      "spott": {
       "datei": "vex/guardian-nurukan-spott.ogg",
@@ -8095,7 +8095,7 @@
      },
      "ruf": {
       "datei": "vex/gunther-ruf.ogg",
-      "dauerMs": 854
+      "dauerMs": 855
      },
      "spott": {
       "datei": "vex/gunther-spott.ogg",
@@ -8144,7 +8144,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/haekazura-ruhig.ogg",
-      "dauerMs": 1306
+      "dauerMs": 1307
      },
      "ruf": {
       "datei": "vex/haekazura-ruf.ogg",
@@ -8175,7 +8175,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/haldor-ruhig.ogg",
-      "dauerMs": 1224
+      "dauerMs": 1225
      },
      "ruf": {
       "datei": "gorrak/haldor-ruf.ogg",
@@ -8197,7 +8197,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/haldor-ruhig.ogg",
-      "dauerMs": 1030
+      "dauerMs": 1031
      },
      "ruf": {
       "datei": "vex/haldor-ruf.ogg",
@@ -8232,7 +8232,7 @@
      },
      "ruf": {
       "datei": "gorrak/hammertime-ruf.ogg",
-      "dauerMs": 1480
+      "dauerMs": 1481
      },
      "spott": {
       "datei": "gorrak/hammertime-spott.ogg",
@@ -8250,11 +8250,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hammertime-ruhig.ogg",
-      "dauerMs": 1202
+      "dauerMs": 1203
      },
      "ruf": {
       "datei": "vex/hammertime-ruf.ogg",
-      "dauerMs": 1120
+      "dauerMs": 1121
      },
      "spott": {
       "datei": "vex/hammertime-spott.ogg",
@@ -8303,7 +8303,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hargorin-todbringer-ruhig.ogg",
-      "dauerMs": 2207
+      "dauerMs": 2208
      },
      "ruf": {
       "datei": "vex/hargorin-todbringer-ruf.ogg",
@@ -8360,7 +8360,7 @@
      },
      "ruf": {
       "datei": "vex/harold-ruf.ogg",
-      "dauerMs": 855
+      "dauerMs": 856
      },
      "spott": {
       "datei": "vex/harold-spott.ogg",
@@ -8391,7 +8391,7 @@
      },
      "ruf": {
       "datei": "gorrak/hegrun-ruf.ogg",
-      "dauerMs": 1112
+      "dauerMs": 1113
      },
      "spott": {
       "datei": "gorrak/hegrun-spott.ogg",
@@ -8409,11 +8409,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hegrun-ruhig.ogg",
-      "dauerMs": 1029
+      "dauerMs": 1030
      },
      "ruf": {
       "datei": "vex/hegrun-ruf.ogg",
-      "dauerMs": 1000
+      "dauerMs": 1001
      },
      "spott": {
       "datei": "vex/hegrun-spott.ogg",
@@ -8440,11 +8440,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hellraiser-ruhig.ogg",
-      "dauerMs": 1494
+      "dauerMs": 1495
      },
      "ruf": {
       "datei": "gorrak/hellraiser-ruf.ogg",
-      "dauerMs": 1371
+      "dauerMs": 1372
      },
      "spott": {
       "datei": "gorrak/hellraiser-spott.ogg",
@@ -8462,7 +8462,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hellraiser-ruhig.ogg",
-      "dauerMs": 1260
+      "dauerMs": 1261
      },
      "ruf": {
       "datei": "vex/hellraiser-ruf.ogg",
@@ -8493,7 +8493,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hisihida-ruhig.ogg",
-      "dauerMs": 1396
+      "dauerMs": 1397
      },
      "ruf": {
       "datei": "gorrak/hisihida-ruf.ogg",
@@ -8515,7 +8515,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hisihida-ruhig.ogg",
-      "dauerMs": 1222
+      "dauerMs": 1223
      },
      "ruf": {
       "datei": "vex/hisihida-ruf.ogg",
@@ -8546,7 +8546,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hitomi-ruhig.ogg",
-      "dauerMs": 1251
+      "dauerMs": 1252
      },
      "ruf": {
       "datei": "gorrak/hitomi-ruf.ogg",
@@ -8568,11 +8568,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hitomi-ruhig.ogg",
-      "dauerMs": 919
+      "dauerMs": 920
      },
      "ruf": {
       "datei": "vex/hitomi-ruf.ogg",
-      "dauerMs": 1058
+      "dauerMs": 1059
      },
      "spott": {
       "datei": "vex/hitomi-spott.ogg",
@@ -8599,7 +8599,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hollowmonk-ruhig.ogg",
-      "dauerMs": 1185
+      "dauerMs": 1186
      },
      "ruf": {
       "datei": "gorrak/hollowmonk-ruf.ogg",
@@ -8621,11 +8621,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hollowmonk-ruhig.ogg",
-      "dauerMs": 1191
+      "dauerMs": 1192
      },
      "ruf": {
       "datei": "vex/hollowmonk-ruf.ogg",
-      "dauerMs": 1023
+      "dauerMs": 1024
      },
      "spott": {
       "datei": "vex/hollowmonk-spott.ogg",
@@ -8678,7 +8678,7 @@
      },
      "ruf": {
       "datei": "vex/horst-wilhelm-ruf.ogg",
-      "dauerMs": 1370
+      "dauerMs": 1371
      },
      "spott": {
       "datei": "vex/horst-wilhelm-spott.ogg",
@@ -8709,7 +8709,7 @@
      },
      "ruf": {
       "datei": "gorrak/houndmaster-riaje-ruf.ogg",
-      "dauerMs": 2001
+      "dauerMs": 2002
      },
      "spott": {
       "datei": "gorrak/houndmaster-riaje-spott.ogg",
@@ -8758,7 +8758,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hydra-ruhig.ogg",
-      "dauerMs": 1040
+      "dauerMs": 1041
      },
      "ruf": {
       "datei": "gorrak/hydra-ruf.ogg",
@@ -8811,11 +8811,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hyeliaze-ruhig.ogg",
-      "dauerMs": 1568
+      "dauerMs": 1569
      },
      "ruf": {
       "datei": "gorrak/hyeliaze-ruf.ogg",
-      "dauerMs": 1191
+      "dauerMs": 1192
      },
      "spott": {
       "datei": "gorrak/hyeliaze-spott.ogg",
@@ -8833,7 +8833,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hyeliaze-ruhig.ogg",
-      "dauerMs": 1367
+      "dauerMs": 1368
      },
      "ruf": {
       "datei": "vex/hyeliaze-ruf.ogg",
@@ -8992,7 +8992,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/illyra-fay-ruhig.ogg",
-      "dauerMs": 1294
+      "dauerMs": 1295
      },
      "ruf": {
       "datei": "vex/illyra-fay-ruf.ogg",
@@ -9023,7 +9023,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/inefinna-ruhig.ogg",
-      "dauerMs": 1325
+      "dauerMs": 1326
      },
      "ruf": {
       "datei": "gorrak/inefinna-ruf.ogg",
@@ -9080,7 +9080,7 @@
      },
      "ruf": {
       "datei": "gorrak/inge-ruf.ogg",
-      "dauerMs": 974
+      "dauerMs": 975
      },
      "spott": {
       "datei": "gorrak/inge-spott.ogg",
@@ -9098,7 +9098,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/inge-ruhig.ogg",
-      "dauerMs": 688
+      "dauerMs": 689
      },
      "ruf": {
       "datei": "vex/inge-ruf.ogg",
@@ -9129,7 +9129,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ironclaw-ruhig.ogg",
-      "dauerMs": 1459
+      "dauerMs": 1460
      },
      "ruf": {
       "datei": "gorrak/ironclaw-ruf.ogg",
@@ -9208,7 +9208,7 @@
      },
      "ruf": {
       "datei": "vex/ironstride-ruf.ogg",
-      "dauerMs": 1143
+      "dauerMs": 1144
      },
      "spott": {
       "datei": "vex/ironstride-spott.ogg",
@@ -9239,7 +9239,7 @@
      },
      "ruf": {
       "datei": "gorrak/ishtui-ruf.ogg",
-      "dauerMs": 1448
+      "dauerMs": 1449
      },
      "spott": {
       "datei": "gorrak/ishtui-spott.ogg",
@@ -9288,7 +9288,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/iska-ruhig.ogg",
-      "dauerMs": 913
+      "dauerMs": 914
      },
      "ruf": {
       "datei": "gorrak/iska-ruf.ogg",
@@ -9310,7 +9310,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/iska-ruhig.ogg",
-      "dauerMs": 773
+      "dauerMs": 774
      },
      "ruf": {
       "datei": "vex/iska-ruf.ogg",
@@ -9341,7 +9341,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/issyria-ruhig.ogg",
-      "dauerMs": 1238
+      "dauerMs": 1239
      },
      "ruf": {
       "datei": "gorrak/issyria-ruf.ogg",
@@ -9394,11 +9394,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ithuriel-ruhig.ogg",
-      "dauerMs": 1540
+      "dauerMs": 1541
      },
      "ruf": {
       "datei": "gorrak/ithuriel-ruf.ogg",
-      "dauerMs": 1231
+      "dauerMs": 1232
      },
      "spott": {
       "datei": "gorrak/ithuriel-spott.ogg",
@@ -9420,7 +9420,7 @@
      },
      "ruf": {
       "datei": "vex/ithuriel-ruf.ogg",
-      "dauerMs": 1068
+      "dauerMs": 1069
      },
      "spott": {
       "datei": "vex/ithuriel-spott.ogg",
@@ -9451,7 +9451,7 @@
      },
      "ruf": {
       "datei": "gorrak/ivera-ruf.ogg",
-      "dauerMs": 1513
+      "dauerMs": 1514
      },
      "spott": {
       "datei": "gorrak/ivera-spott.ogg",
@@ -9500,11 +9500,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/jack-bot-ruhig.ogg",
-      "dauerMs": 1311
+      "dauerMs": 1312
      },
      "ruf": {
       "datei": "gorrak/jack-bot-ruf.ogg",
-      "dauerMs": 1181
+      "dauerMs": 1182
      },
      "spott": {
       "datei": "gorrak/jack-bot-spott.ogg",
@@ -9522,7 +9522,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/jack-bot-ruhig.ogg",
-      "dauerMs": 1273
+      "dauerMs": 1274
      },
      "ruf": {
       "datei": "vex/jack-bot-ruf.ogg",
@@ -9575,11 +9575,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/jeraziah-ruhig.ogg",
-      "dauerMs": 1613
+      "dauerMs": 1614
      },
      "ruf": {
       "datei": "vex/jeraziah-ruf.ogg",
-      "dauerMs": 1472
+      "dauerMs": 1473
      },
      "spott": {
       "datei": "vex/jeraziah-spott.ogg",
@@ -9610,7 +9610,7 @@
      },
      "ruf": {
       "datei": "gorrak/jhin-fate-ruf.ogg",
-      "dauerMs": 1166
+      "dauerMs": 1167
      },
      "spott": {
       "datei": "gorrak/jhin-fate-spott.ogg",
@@ -9632,7 +9632,7 @@
      },
      "ruf": {
       "datei": "vex/jhin-fate-ruf.ogg",
-      "dauerMs": 1203
+      "dauerMs": 1204
      },
      "spott": {
       "datei": "vex/jhin-fate-spott.ogg",
@@ -9659,7 +9659,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/jihanna-ruhig.ogg",
-      "dauerMs": 1254
+      "dauerMs": 1255
      },
      "ruf": {
       "datei": "gorrak/jihanna-ruf.ogg",
@@ -9685,7 +9685,7 @@
      },
      "ruf": {
       "datei": "vex/jihanna-ruf.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "spott": {
       "datei": "vex/jihanna-spott.ogg",
@@ -9712,7 +9712,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/johnny-smoke-ruhig.ogg",
-      "dauerMs": 1638
+      "dauerMs": 1639
      },
      "ruf": {
       "datei": "gorrak/johnny-smoke-ruf.ogg",
@@ -9840,7 +9840,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/jump-und-slash-ruhig.ogg",
-      "dauerMs": 2074
+      "dauerMs": 2075
      },
      "ruf": {
       "datei": "vex/jump-und-slash-ruf.ogg",
@@ -9871,11 +9871,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/kael-rex-ruhig.ogg",
-      "dauerMs": 1604
+      "dauerMs": 1605
      },
      "ruf": {
       "datei": "gorrak/kael-rex-ruf.ogg",
-      "dauerMs": 1402
+      "dauerMs": 1403
      },
      "spott": {
       "datei": "gorrak/kael-rex-spott.ogg",
@@ -9893,7 +9893,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/kael-rex-ruhig.ogg",
-      "dauerMs": 1392
+      "dauerMs": 1393
      },
      "ruf": {
       "datei": "vex/kael-rex-ruf.ogg",
@@ -9946,11 +9946,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/kaelith-ruhig.ogg",
-      "dauerMs": 964
+      "dauerMs": 965
      },
      "ruf": {
       "datei": "vex/kaelith-ruf.ogg",
-      "dauerMs": 841
+      "dauerMs": 842
      },
      "spott": {
       "datei": "vex/kaelith-spott.ogg",
@@ -9981,7 +9981,7 @@
      },
      "ruf": {
       "datei": "gorrak/kappa-waterboard-ruf.ogg",
-      "dauerMs": 1775
+      "dauerMs": 1776
      },
      "spott": {
       "datei": "gorrak/kappa-waterboard-spott.ogg",
@@ -10003,7 +10003,7 @@
      },
      "ruf": {
       "datei": "vex/kappa-waterboard-ruf.ogg",
-      "dauerMs": 1534
+      "dauerMs": 1535
      },
      "spott": {
       "datei": "vex/kappa-waterboard-spott.ogg",
@@ -10030,7 +10030,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/kardenbelak-ruhig.ogg",
-      "dauerMs": 1577
+      "dauerMs": 1578
      },
      "ruf": {
       "datei": "gorrak/kardenbelak-ruf.ogg",
@@ -10083,11 +10083,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/kebet-ruhig.ogg",
-      "dauerMs": 819
+      "dauerMs": 820
      },
      "ruf": {
       "datei": "gorrak/kebet-ruf.ogg",
-      "dauerMs": 768
+      "dauerMs": 769
      },
      "spott": {
       "datei": "gorrak/kebet-spott.ogg",
@@ -10109,7 +10109,7 @@
      },
      "ruf": {
       "datei": "vex/kebet-ruf.ogg",
-      "dauerMs": 938
+      "dauerMs": 939
      },
      "spott": {
       "datei": "vex/kebet-spott.ogg",
@@ -10140,7 +10140,7 @@
      },
      "ruf": {
       "datei": "gorrak/keg-ruf.ogg",
-      "dauerMs": 877
+      "dauerMs": 878
      },
      "spott": {
       "datei": "gorrak/keg-spott.ogg",
@@ -10158,7 +10158,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/keg-ruhig.ogg",
-      "dauerMs": 677
+      "dauerMs": 678
      },
      "ruf": {
       "datei": "vex/keg-ruf.ogg",
@@ -10189,7 +10189,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/killian-ruhig.ogg",
-      "dauerMs": 991
+      "dauerMs": 992
      },
      "ruf": {
       "datei": "gorrak/killian-ruf.ogg",
@@ -10215,7 +10215,7 @@
      },
      "ruf": {
       "datei": "vex/killian-ruf.ogg",
-      "dauerMs": 949
+      "dauerMs": 950
      },
      "spott": {
       "datei": "vex/killian-spott.ogg",
@@ -10246,7 +10246,7 @@
      },
      "ruf": {
       "datei": "gorrak/king-aethar-ruf.ogg",
-      "dauerMs": 1445
+      "dauerMs": 1446
      },
      "spott": {
       "datei": "gorrak/king-aethar-spott.ogg",
@@ -10268,7 +10268,7 @@
      },
      "ruf": {
       "datei": "vex/king-aethar-ruf.ogg",
-      "dauerMs": 1433
+      "dauerMs": 1434
      },
      "spott": {
       "datei": "vex/king-aethar-spott.ogg",
@@ -10299,7 +10299,7 @@
      },
      "ruf": {
       "datei": "gorrak/king-arlen-morgolor-ruf.ogg",
-      "dauerMs": 2642
+      "dauerMs": 2643
      },
      "spott": {
       "datei": "gorrak/king-arlen-morgolor-spott.ogg",
@@ -10321,7 +10321,7 @@
      },
      "ruf": {
       "datei": "vex/king-arlen-morgolor-ruf.ogg",
-      "dauerMs": 2190
+      "dauerMs": 2191
      },
      "spott": {
       "datei": "vex/king-arlen-morgolor-spott.ogg",
@@ -10370,7 +10370,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/king-gorak-ruhig.ogg",
-      "dauerMs": 1467
+      "dauerMs": 1468
      },
      "ruf": {
       "datei": "vex/king-gorak-ruf.ogg",
@@ -10405,7 +10405,7 @@
      },
      "ruf": {
       "datei": "gorrak/king-leoric-ruf.ogg",
-      "dauerMs": 1302
+      "dauerMs": 1303
      },
      "spott": {
       "datei": "gorrak/king-leoric-spott.ogg",
@@ -10423,11 +10423,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/king-leoric-ruhig.ogg",
-      "dauerMs": 1517
+      "dauerMs": 1518
      },
      "ruf": {
       "datei": "vex/king-leoric-ruf.ogg",
-      "dauerMs": 1196
+      "dauerMs": 1197
      },
      "spott": {
       "datei": "vex/king-leoric-spott.ogg",
@@ -10454,7 +10454,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/kloeschen-ruhig.ogg",
-      "dauerMs": 1305
+      "dauerMs": 1306
      },
      "ruf": {
       "datei": "gorrak/kloeschen-ruf.ogg",
@@ -10476,7 +10476,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/kloeschen-ruhig.ogg",
-      "dauerMs": 1005
+      "dauerMs": 1006
      },
      "ruf": {
       "datei": "vex/kloeschen-ruf.ogg",
@@ -10507,11 +10507,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/knisterl-ruhig.ogg",
-      "dauerMs": 1223
+      "dauerMs": 1224
      },
      "ruf": {
       "datei": "gorrak/knisterl-ruf.ogg",
-      "dauerMs": 1172
+      "dauerMs": 1173
      },
      "spott": {
       "datei": "gorrak/knisterl-spott.ogg",
@@ -10560,11 +10560,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/knoedelsohn-ruhig.ogg",
-      "dauerMs": 1602
+      "dauerMs": 1603
      },
      "ruf": {
       "datei": "gorrak/knoedelsohn-ruf.ogg",
-      "dauerMs": 1413
+      "dauerMs": 1414
      },
      "spott": {
       "datei": "gorrak/knoedelsohn-spott.ogg",
@@ -10582,7 +10582,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/knoedelsohn-ruhig.ogg",
-      "dauerMs": 1362
+      "dauerMs": 1363
      },
      "ruf": {
       "datei": "vex/knoedelsohn-ruf.ogg",
@@ -10613,11 +10613,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/knorpsel-ruhig.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "ruf": {
       "datei": "gorrak/knorpsel-ruf.ogg",
-      "dauerMs": 1074
+      "dauerMs": 1075
      },
      "spott": {
       "datei": "gorrak/knorpsel-spott.ogg",
@@ -10639,7 +10639,7 @@
      },
      "ruf": {
       "datei": "vex/knorpsel-ruf.ogg",
-      "dauerMs": 1093
+      "dauerMs": 1094
      },
      "spott": {
       "datei": "vex/knorpsel-spott.ogg",
@@ -10719,11 +10719,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/krag-zul-ruhig.ogg",
-      "dauerMs": 1651
+      "dauerMs": 1652
      },
      "ruf": {
       "datei": "gorrak/krag-zul-ruf.ogg",
-      "dauerMs": 1567
+      "dauerMs": 1568
      },
      "spott": {
       "datei": "gorrak/krag-zul-spott.ogg",
@@ -10741,11 +10741,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/krag-zul-ruhig.ogg",
-      "dauerMs": 1579
+      "dauerMs": 1580
      },
      "ruf": {
       "datei": "vex/krag-zul-ruf.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "spott": {
       "datei": "vex/krag-zul-spott.ogg",
@@ -10772,11 +10772,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/kranoth-ruhig.ogg",
-      "dauerMs": 1240
+      "dauerMs": 1241
      },
      "ruf": {
       "datei": "gorrak/kranoth-ruf.ogg",
-      "dauerMs": 1013
+      "dauerMs": 1014
      },
      "spott": {
       "datei": "gorrak/kranoth-spott.ogg",
@@ -10794,11 +10794,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/kranoth-ruhig.ogg",
-      "dauerMs": 1105
+      "dauerMs": 1106
      },
      "ruf": {
       "datei": "vex/kranoth-ruf.ogg",
-      "dauerMs": 1008
+      "dauerMs": 1009
      },
      "spott": {
       "datei": "vex/kranoth-spott.ogg",
@@ -10847,7 +10847,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/krissy-ruhig.ogg",
-      "dauerMs": 858
+      "dauerMs": 859
      },
      "ruf": {
       "datei": "vex/krissy-ruf.ogg",
@@ -10878,11 +10878,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/krosis-ruhig.ogg",
-      "dauerMs": 1207
+      "dauerMs": 1208
      },
      "ruf": {
       "datei": "gorrak/krosis-ruf.ogg",
-      "dauerMs": 1029
+      "dauerMs": 1030
      },
      "spott": {
       "datei": "gorrak/krosis-spott.ogg",
@@ -10935,7 +10935,7 @@
      },
      "ruf": {
       "datei": "gorrak/kush-mora-ruf.ogg",
-      "dauerMs": 1716
+      "dauerMs": 1717
      },
      "spott": {
       "datei": "gorrak/kush-mora-spott.ogg",
@@ -10953,11 +10953,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/kush-mora-ruhig.ogg",
-      "dauerMs": 1448
+      "dauerMs": 1449
      },
      "ruf": {
       "datei": "vex/kush-mora-ruf.ogg",
-      "dauerMs": 1324
+      "dauerMs": 1325
      },
      "spott": {
       "datei": "vex/kush-mora-spott.ogg",
@@ -10988,7 +10988,7 @@
      },
      "ruf": {
       "datei": "gorrak/kyori-ruf.ogg",
-      "dauerMs": 1152
+      "dauerMs": 1153
      },
      "spott": {
       "datei": "gorrak/kyori-spott.ogg",
@@ -11010,7 +11010,7 @@
      },
      "ruf": {
       "datei": "vex/kyori-ruf.ogg",
-      "dauerMs": 1053
+      "dauerMs": 1054
      },
      "spott": {
       "datei": "vex/kyori-spott.ogg",
@@ -11090,7 +11090,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lakshmi-ekelmann-ruhig.ogg",
-      "dauerMs": 2074
+      "dauerMs": 2075
      },
      "ruf": {
       "datei": "gorrak/lakshmi-ekelmann-ruf.ogg",
@@ -11112,7 +11112,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lakshmi-ekelmann-ruhig.ogg",
-      "dauerMs": 1818
+      "dauerMs": 1819
      },
      "ruf": {
       "datei": "vex/lakshmi-ekelmann-ruf.ogg",
@@ -11147,7 +11147,7 @@
      },
      "ruf": {
       "datei": "gorrak/lamayan-ruf.ogg",
-      "dauerMs": 1416
+      "dauerMs": 1417
      },
      "spott": {
       "datei": "gorrak/lamayan-spott.ogg",
@@ -11169,7 +11169,7 @@
      },
      "ruf": {
       "datei": "vex/lamayan-ruf.ogg",
-      "dauerMs": 1209
+      "dauerMs": 1210
      },
      "spott": {
       "datei": "vex/lamayan-spott.ogg",
@@ -11218,11 +11218,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lawuth-ruhig.ogg",
-      "dauerMs": 1712
+      "dauerMs": 1713
      },
      "ruf": {
       "datei": "vex/lawuth-ruf.ogg",
-      "dauerMs": 1059
+      "dauerMs": 1060
      },
      "spott": {
       "datei": "vex/lawuth-spott.ogg",
@@ -11253,7 +11253,7 @@
      },
      "ruf": {
       "datei": "gorrak/leif-eriksson-ruf.ogg",
-      "dauerMs": 1460
+      "dauerMs": 1461
      },
      "spott": {
       "datei": "gorrak/leif-eriksson-spott.ogg",
@@ -11271,7 +11271,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/leif-eriksson-ruhig.ogg",
-      "dauerMs": 1658
+      "dauerMs": 1659
      },
      "ruf": {
       "datei": "vex/leif-eriksson-ruf.ogg",
@@ -11302,7 +11302,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/leira-ruhig.ogg",
-      "dauerMs": 1085
+      "dauerMs": 1086
      },
      "ruf": {
       "datei": "gorrak/leira-ruf.ogg",
@@ -11324,7 +11324,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/leira-ruhig.ogg",
-      "dauerMs": 887
+      "dauerMs": 888
      },
      "ruf": {
       "datei": "vex/leira-ruf.ogg",
@@ -11355,11 +11355,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/leviathan-ruhig.ogg",
-      "dauerMs": 1509
+      "dauerMs": 1510
      },
      "ruf": {
       "datei": "gorrak/leviathan-ruf.ogg",
-      "dauerMs": 1590
+      "dauerMs": 1591
      },
      "spott": {
       "datei": "gorrak/leviathan-spott.ogg",
@@ -11381,7 +11381,7 @@
      },
      "ruf": {
       "datei": "vex/leviathan-ruf.ogg",
-      "dauerMs": 1309
+      "dauerMs": 1310
      },
      "spott": {
       "datei": "vex/leviathan-spott.ogg",
@@ -11408,7 +11408,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lightning-ruhig.ogg",
-      "dauerMs": 1213
+      "dauerMs": 1214
      },
      "ruf": {
       "datei": "gorrak/lightning-ruf.ogg",
@@ -11465,7 +11465,7 @@
      },
      "ruf": {
       "datei": "gorrak/lilithara-ruf.ogg",
-      "dauerMs": 1506
+      "dauerMs": 1507
      },
      "spott": {
       "datei": "gorrak/lilithara-spott.ogg",
@@ -11483,7 +11483,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lilithara-ruhig.ogg",
-      "dauerMs": 1300
+      "dauerMs": 1301
      },
      "ruf": {
       "datei": "vex/lilithara-ruf.ogg",
@@ -11536,11 +11536,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lilly-ruhig.ogg",
-      "dauerMs": 781
+      "dauerMs": 782
      },
      "ruf": {
       "datei": "vex/lilly-ruf.ogg",
-      "dauerMs": 889
+      "dauerMs": 890
      },
      "spott": {
       "datei": "vex/lilly-spott.ogg",
@@ -11567,11 +11567,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lionfrog-ruhig.ogg",
-      "dauerMs": 1676
+      "dauerMs": 1677
      },
      "ruf": {
       "datei": "gorrak/lionfrog-ruf.ogg",
-      "dauerMs": 1540
+      "dauerMs": 1541
      },
      "spott": {
       "datei": "gorrak/lionfrog-spott.ogg",
@@ -11624,7 +11624,7 @@
      },
      "ruf": {
       "datei": "gorrak/liora-somnia-ruf.ogg",
-      "dauerMs": 2078
+      "dauerMs": 2079
      },
      "spott": {
       "datei": "gorrak/liora-somnia-spott.ogg",
@@ -11646,7 +11646,7 @@
      },
      "ruf": {
       "datei": "vex/liora-somnia-ruf.ogg",
-      "dauerMs": 1532
+      "dauerMs": 1533
      },
      "spott": {
       "datei": "vex/liora-somnia-spott.ogg",
@@ -11673,7 +11673,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lithara-ruhig.ogg",
-      "dauerMs": 1302
+      "dauerMs": 1303
      },
      "ruf": {
       "datei": "gorrak/lithara-ruf.ogg",
@@ -11699,7 +11699,7 @@
      },
      "ruf": {
       "datei": "vex/lithara-ruf.ogg",
-      "dauerMs": 978
+      "dauerMs": 979
      },
      "spott": {
       "datei": "vex/lithara-spott.ogg",
@@ -11748,11 +11748,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/loli-ruhig.ogg",
-      "dauerMs": 752
+      "dauerMs": 753
      },
      "ruf": {
       "datei": "vex/loli-ruf.ogg",
-      "dauerMs": 890
+      "dauerMs": 891
      },
      "spott": {
       "datei": "vex/loli-spott.ogg",
@@ -11836,7 +11836,7 @@
      },
      "ruf": {
       "datei": "gorrak/lord-zedd-ruf.ogg",
-      "dauerMs": 1436
+      "dauerMs": 1437
      },
      "spott": {
       "datei": "gorrak/lord-zedd-spott.ogg",
@@ -11854,11 +11854,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lord-zedd-ruhig.ogg",
-      "dauerMs": 1358
+      "dauerMs": 1359
      },
      "ruf": {
       "datei": "vex/lord-zedd-ruf.ogg",
-      "dauerMs": 1044
+      "dauerMs": 1045
      },
      "spott": {
       "datei": "vex/lord-zedd-spott.ogg",
@@ -11938,7 +11938,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/luluria-ruhig.ogg",
-      "dauerMs": 1317
+      "dauerMs": 1318
      },
      "ruf": {
       "datei": "gorrak/luluria-ruf.ogg",
@@ -11964,7 +11964,7 @@
      },
      "ruf": {
       "datei": "vex/luluria-ruf.ogg",
-      "dauerMs": 1325
+      "dauerMs": 1326
      },
      "spott": {
       "datei": "vex/luluria-spott.ogg",
@@ -11991,7 +11991,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lumen-serene-ruhig.ogg",
-      "dauerMs": 1862
+      "dauerMs": 1863
      },
      "ruf": {
       "datei": "gorrak/lumen-serene-ruf.ogg",
@@ -12013,7 +12013,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lumen-serene-ruhig.ogg",
-      "dauerMs": 1447
+      "dauerMs": 1448
      },
      "ruf": {
       "datei": "vex/lumen-serene-ruf.ogg",
@@ -12048,7 +12048,7 @@
      },
      "ruf": {
       "datei": "gorrak/lunaro-ruf.ogg",
-      "dauerMs": 1405
+      "dauerMs": 1406
      },
      "spott": {
       "datei": "gorrak/lunaro-spott.ogg",
@@ -12066,11 +12066,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lunaro-ruhig.ogg",
-      "dauerMs": 1282
+      "dauerMs": 1283
      },
      "ruf": {
       "datei": "vex/lunaro-ruf.ogg",
-      "dauerMs": 1338
+      "dauerMs": 1339
      },
      "spott": {
       "datei": "vex/lunaro-spott.ogg",
@@ -12119,7 +12119,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lurker-ruhig.ogg",
-      "dauerMs": 938
+      "dauerMs": 939
      },
      "ruf": {
       "datei": "vex/lurker-ruf.ogg",
@@ -12150,7 +12150,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lys-puppenkopf-ruhig.ogg",
-      "dauerMs": 1966
+      "dauerMs": 1967
      },
      "ruf": {
       "datei": "gorrak/lys-puppenkopf-ruf.ogg",
@@ -12172,11 +12172,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lys-puppenkopf-ruhig.ogg",
-      "dauerMs": 1619
+      "dauerMs": 1620
      },
      "ruf": {
       "datei": "vex/lys-puppenkopf-ruf.ogg",
-      "dauerMs": 1353
+      "dauerMs": 1354
      },
      "spott": {
       "datei": "vex/lys-puppenkopf-spott.ogg",
@@ -12225,11 +12225,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/lyselith-ruhig.ogg",
-      "dauerMs": 1067
+      "dauerMs": 1068
      },
      "ruf": {
       "datei": "vex/lyselith-ruf.ogg",
-      "dauerMs": 1003
+      "dauerMs": 1004
      },
      "spott": {
       "datei": "vex/lyselith-spott.ogg",
@@ -12260,7 +12260,7 @@
      },
      "ruf": {
       "datei": "gorrak/mira-k4-ruf.ogg",
-      "dauerMs": 2454
+      "dauerMs": 2455
      },
      "spott": {
       "datei": "gorrak/mira-k4-spott.ogg",
@@ -12278,7 +12278,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mira-k4-ruhig.ogg",
-      "dauerMs": 1765
+      "dauerMs": 1766
      },
      "ruf": {
       "datei": "vex/mira-k4-ruf.ogg",
@@ -12309,11 +12309,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/madora-ruhig.ogg",
-      "dauerMs": 1318
+      "dauerMs": 1319
      },
      "ruf": {
       "datei": "gorrak/madora-ruf.ogg",
-      "dauerMs": 1401
+      "dauerMs": 1402
      },
      "spott": {
       "datei": "gorrak/madora-spott.ogg",
@@ -12335,7 +12335,7 @@
      },
      "ruf": {
       "datei": "vex/madora-ruf.ogg",
-      "dauerMs": 1033
+      "dauerMs": 1034
      },
      "spott": {
       "datei": "vex/madora-spott.ogg",
@@ -12366,7 +12366,7 @@
      },
      "ruf": {
       "datei": "gorrak/magmus-ruf.ogg",
-      "dauerMs": 1160
+      "dauerMs": 1161
      },
      "spott": {
       "datei": "gorrak/magmus-spott.ogg",
@@ -12384,7 +12384,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/magmus-ruhig.ogg",
-      "dauerMs": 1092
+      "dauerMs": 1093
      },
      "ruf": {
       "datei": "vex/magmus-ruf.ogg",
@@ -12419,7 +12419,7 @@
      },
      "ruf": {
       "datei": "gorrak/malagor-ruf.ogg",
-      "dauerMs": 1707
+      "dauerMs": 1708
      },
      "spott": {
       "datei": "gorrak/malagor-spott.ogg",
@@ -12437,11 +12437,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/malagor-ruhig.ogg",
-      "dauerMs": 1302
+      "dauerMs": 1303
      },
      "ruf": {
       "datei": "vex/malagor-ruf.ogg",
-      "dauerMs": 1146
+      "dauerMs": 1147
      },
      "spott": {
       "datei": "vex/malagor-spott.ogg",
@@ -12472,7 +12472,7 @@
      },
      "ruf": {
       "datei": "gorrak/marenna-ruf.ogg",
-      "dauerMs": 1175
+      "dauerMs": 1176
      },
      "spott": {
       "datei": "gorrak/marenna-spott.ogg",
@@ -12490,11 +12490,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/marenna-ruhig.ogg",
-      "dauerMs": 912
+      "dauerMs": 913
      },
      "ruf": {
       "datei": "vex/marenna-ruf.ogg",
-      "dauerMs": 1027
+      "dauerMs": 1028
      },
      "spott": {
       "datei": "vex/marenna-spott.ogg",
@@ -12543,11 +12543,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mary-estelle-wren-ruhig.ogg",
-      "dauerMs": 2238
+      "dauerMs": 2239
      },
      "ruf": {
       "datei": "vex/mary-estelle-wren-ruf.ogg",
-      "dauerMs": 1903
+      "dauerMs": 1904
      },
      "spott": {
       "datei": "vex/mary-estelle-wren-spott.ogg",
@@ -12578,7 +12578,7 @@
      },
      "ruf": {
       "datei": "gorrak/marzipella-ruf.ogg",
-      "dauerMs": 1624
+      "dauerMs": 1625
      },
      "spott": {
       "datei": "gorrak/marzipella-spott.ogg",
@@ -12596,11 +12596,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/marzipella-ruhig.ogg",
-      "dauerMs": 1295
+      "dauerMs": 1296
      },
      "ruf": {
       "datei": "vex/marzipella-ruf.ogg",
-      "dauerMs": 1404
+      "dauerMs": 1405
      },
      "spott": {
       "datei": "vex/marzipella-spott.ogg",
@@ -12627,7 +12627,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/maura-ruhig.ogg",
-      "dauerMs": 1009
+      "dauerMs": 1010
      },
      "ruf": {
       "datei": "gorrak/maura-ruf.ogg",
@@ -12680,11 +12680,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/mawroot-titan-ruhig.ogg",
-      "dauerMs": 2016
+      "dauerMs": 2017
      },
      "ruf": {
       "datei": "gorrak/mawroot-titan-ruf.ogg",
-      "dauerMs": 1712
+      "dauerMs": 1713
      },
      "spott": {
       "datei": "gorrak/mawroot-titan-spott.ogg",
@@ -12702,11 +12702,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mawroot-titan-ruhig.ogg",
-      "dauerMs": 1772
+      "dauerMs": 1773
      },
      "ruf": {
       "datei": "vex/mawroot-titan-ruf.ogg",
-      "dauerMs": 1467
+      "dauerMs": 1468
      },
      "spott": {
       "datei": "vex/mawroot-titan-spott.ogg",
@@ -12737,7 +12737,7 @@
      },
      "ruf": {
       "datei": "gorrak/melody-ruf.ogg",
-      "dauerMs": 1214
+      "dauerMs": 1215
      },
      "spott": {
       "datei": "gorrak/melody-spott.ogg",
@@ -12755,7 +12755,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/melody-ruhig.ogg",
-      "dauerMs": 816
+      "dauerMs": 817
      },
      "ruf": {
       "datei": "vex/melody-ruf.ogg",
@@ -12786,11 +12786,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/mentorax-ruhig.ogg",
-      "dauerMs": 1444
+      "dauerMs": 1445
      },
      "ruf": {
       "datei": "gorrak/mentorax-ruf.ogg",
-      "dauerMs": 1332
+      "dauerMs": 1333
      },
      "spott": {
       "datei": "gorrak/mentorax-spott.ogg",
@@ -12808,7 +12808,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mentorax-ruhig.ogg",
-      "dauerMs": 1337
+      "dauerMs": 1338
      },
      "ruf": {
       "datei": "vex/mentorax-ruf.ogg",
@@ -12843,7 +12843,7 @@
      },
      "ruf": {
       "datei": "gorrak/messiah-ruf.ogg",
-      "dauerMs": 1361
+      "dauerMs": 1362
      },
      "spott": {
       "datei": "gorrak/messiah-spott.ogg",
@@ -12861,11 +12861,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/messiah-ruhig.ogg",
-      "dauerMs": 1089
+      "dauerMs": 1090
      },
      "ruf": {
       "datei": "vex/messiah-ruf.ogg",
-      "dauerMs": 1090
+      "dauerMs": 1091
      },
      "spott": {
       "datei": "vex/messiah-spott.ogg",
@@ -12914,11 +12914,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mhu-thak-ruhig.ogg",
-      "dauerMs": 1225
+      "dauerMs": 1226
      },
      "ruf": {
       "datei": "vex/mhu-thak-ruf.ogg",
-      "dauerMs": 1061
+      "dauerMs": 1062
      },
      "spott": {
       "datei": "vex/mhu-thak-spott.ogg",
@@ -12971,7 +12971,7 @@
      },
      "ruf": {
       "datei": "vex/mictone-ruf.ogg",
-      "dauerMs": 1133
+      "dauerMs": 1134
      },
      "spott": {
       "datei": "vex/mictone-spott.ogg",
@@ -12998,7 +12998,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/migraya-ruhig.ogg",
-      "dauerMs": 1389
+      "dauerMs": 1390
      },
      "ruf": {
       "datei": "gorrak/migraya-ruf.ogg",
@@ -13055,7 +13055,7 @@
      },
      "ruf": {
       "datei": "gorrak/mindtamer-ruf.ogg",
-      "dauerMs": 1410
+      "dauerMs": 1411
      },
      "spott": {
       "datei": "gorrak/mindtamer-spott.ogg",
@@ -13077,7 +13077,7 @@
      },
      "ruf": {
       "datei": "vex/mindtamer-ruf.ogg",
-      "dauerMs": 1233
+      "dauerMs": 1234
      },
      "spott": {
       "datei": "vex/mindtamer-spott.ogg",
@@ -13108,7 +13108,7 @@
      },
      "ruf": {
       "datei": "gorrak/minion-master-ruf.ogg",
-      "dauerMs": 1527
+      "dauerMs": 1528
      },
      "spott": {
       "datei": "gorrak/minion-master-spott.ogg",
@@ -13126,11 +13126,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/minion-master-ruhig.ogg",
-      "dauerMs": 1637
+      "dauerMs": 1638
      },
      "ruf": {
       "datei": "vex/minion-master-ruf.ogg",
-      "dauerMs": 1522
+      "dauerMs": 1523
      },
      "spott": {
       "datei": "vex/minion-master-spott.ogg",
@@ -13157,7 +13157,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/mirrojor-ruhig.ogg",
-      "dauerMs": 1500
+      "dauerMs": 1501
      },
      "ruf": {
       "datei": "gorrak/mirrojor-ruf.ogg",
@@ -13210,11 +13210,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/mongrel-ruhig.ogg",
-      "dauerMs": 1262
+      "dauerMs": 1263
      },
      "ruf": {
       "datei": "gorrak/mongrel-ruf.ogg",
-      "dauerMs": 1214
+      "dauerMs": 1215
      },
      "spott": {
       "datei": "gorrak/mongrel-spott.ogg",
@@ -13232,11 +13232,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/mongrel-ruhig.ogg",
-      "dauerMs": 1117
+      "dauerMs": 1118
      },
      "ruf": {
       "datei": "vex/mongrel-ruf.ogg",
-      "dauerMs": 1025
+      "dauerMs": 1026
      },
      "spott": {
       "datei": "vex/mongrel-spott.ogg",
@@ -13263,11 +13263,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/monk-ambra-ruhig.ogg",
-      "dauerMs": 1923
+      "dauerMs": 1924
      },
      "ruf": {
       "datei": "gorrak/monk-ambra-ruf.ogg",
-      "dauerMs": 1908
+      "dauerMs": 1909
      },
      "spott": {
       "datei": "gorrak/monk-ambra-spott.ogg",
@@ -13320,7 +13320,7 @@
      },
      "ruf": {
       "datei": "gorrak/monochrome-ruf.ogg",
-      "dauerMs": 1586
+      "dauerMs": 1587
      },
      "spott": {
       "datei": "gorrak/monochrome-spott.ogg",
@@ -13338,11 +13338,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/monochrome-ruhig.ogg",
-      "dauerMs": 1168
+      "dauerMs": 1169
      },
      "ruf": {
       "datei": "vex/monochrome-ruf.ogg",
-      "dauerMs": 1157
+      "dauerMs": 1158
      },
      "spott": {
       "datei": "vex/monochrome-spott.ogg",
@@ -13369,11 +13369,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/morb-ruhig.ogg",
-      "dauerMs": 1040
+      "dauerMs": 1041
      },
      "ruf": {
       "datei": "gorrak/morb-ruf.ogg",
-      "dauerMs": 1263
+      "dauerMs": 1264
      },
      "spott": {
       "datei": "gorrak/morb-spott.ogg",
@@ -13422,11 +13422,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/moro-ruhig.ogg",
-      "dauerMs": 1180
+      "dauerMs": 1181
      },
      "ruf": {
       "datei": "gorrak/moro-ruf.ogg",
-      "dauerMs": 1495
+      "dauerMs": 1496
      },
      "spott": {
       "datei": "gorrak/moro-spott.ogg",
@@ -13448,7 +13448,7 @@
      },
      "ruf": {
       "datei": "vex/moro-ruf.ogg",
-      "dauerMs": 1025
+      "dauerMs": 1026
      },
      "spott": {
       "datei": "vex/moro-spott.ogg",
@@ -13475,11 +13475,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/morvak-ruhig.ogg",
-      "dauerMs": 1214
+      "dauerMs": 1215
      },
      "ruf": {
       "datei": "gorrak/morvak-ruf.ogg",
-      "dauerMs": 1009
+      "dauerMs": 1010
      },
      "spott": {
       "datei": "gorrak/morvak-spott.ogg",
@@ -13501,7 +13501,7 @@
      },
      "ruf": {
       "datei": "vex/morvak-ruf.ogg",
-      "dauerMs": 915
+      "dauerMs": 916
      },
      "spott": {
       "datei": "vex/morvak-spott.ogg",
@@ -13532,7 +13532,7 @@
      },
      "ruf": {
       "datei": "gorrak/moses-ruf.ogg",
-      "dauerMs": 1119
+      "dauerMs": 1120
      },
      "spott": {
       "datei": "gorrak/moses-spott.ogg",
@@ -13554,7 +13554,7 @@
      },
      "ruf": {
       "datei": "vex/moses-ruf.ogg",
-      "dauerMs": 969
+      "dauerMs": 970
      },
      "spott": {
       "datei": "vex/moses-spott.ogg",
@@ -13634,7 +13634,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/muradin-ruhig.ogg",
-      "dauerMs": 1236
+      "dauerMs": 1237
      },
      "ruf": {
       "datei": "gorrak/muradin-ruf.ogg",
@@ -13660,7 +13660,7 @@
      },
      "ruf": {
       "datei": "vex/muradin-ruf.ogg",
-      "dauerMs": 1015
+      "dauerMs": 1016
      },
      "spott": {
       "datei": "vex/muradin-spott.ogg",
@@ -13740,11 +13740,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/murky-ruhig.ogg",
-      "dauerMs": 1230
+      "dauerMs": 1231
      },
      "ruf": {
       "datei": "gorrak/murky-ruf.ogg",
-      "dauerMs": 1136
+      "dauerMs": 1137
      },
      "spott": {
       "datei": "gorrak/murky-spott.ogg",
@@ -13797,7 +13797,7 @@
      },
      "ruf": {
       "datei": "gorrak/myrkos-ruf.ogg",
-      "dauerMs": 1193
+      "dauerMs": 1194
      },
      "spott": {
       "datei": "gorrak/myrkos-spott.ogg",
@@ -13846,11 +13846,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/myrth-ruhig.ogg",
-      "dauerMs": 1056
+      "dauerMs": 1057
      },
      "ruf": {
       "datei": "gorrak/myrth-ruf.ogg",
-      "dauerMs": 1183
+      "dauerMs": 1184
      },
      "spott": {
       "datei": "gorrak/myrth-spott.ogg",
@@ -13868,11 +13868,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/myrth-ruhig.ogg",
-      "dauerMs": 908
+      "dauerMs": 909
      },
      "ruf": {
       "datei": "vex/myrth-ruf.ogg",
-      "dauerMs": 898
+      "dauerMs": 899
      },
      "spott": {
       "datei": "vex/myrth-spott.ogg",
@@ -13921,7 +13921,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/myth-ruhig.ogg",
-      "dauerMs": 790
+      "dauerMs": 791
      },
      "ruf": {
       "datei": "vex/myth-ruf.ogg",
@@ -13974,11 +13974,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nachtschatten-ruhig.ogg",
-      "dauerMs": 1210
+      "dauerMs": 1211
      },
      "ruf": {
       "datei": "vex/nachtschatten-ruf.ogg",
-      "dauerMs": 1061
+      "dauerMs": 1062
      },
      "spott": {
       "datei": "vex/nachtschatten-spott.ogg",
@@ -14009,7 +14009,7 @@
      },
      "ruf": {
       "datei": "gorrak/nahli-ke-ruf.ogg",
-      "dauerMs": 1699
+      "dauerMs": 1700
      },
      "spott": {
       "datei": "gorrak/nahli-ke-spott.ogg",
@@ -14058,7 +14058,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/nebelkind-ruhig.ogg",
-      "dauerMs": 1409
+      "dauerMs": 1410
      },
      "ruf": {
       "datei": "gorrak/nebelkind-ruf.ogg",
@@ -14084,7 +14084,7 @@
      },
      "ruf": {
       "datei": "vex/nebelkind-ruf.ogg",
-      "dauerMs": 1264
+      "dauerMs": 1265
      },
      "spott": {
       "datei": "vex/nebelkind-spott.ogg",
@@ -14133,7 +14133,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nebrauk-ruhig.ogg",
-      "dauerMs": 1095
+      "dauerMs": 1096
      },
      "ruf": {
       "datei": "vex/nebrauk-ruf.ogg",
@@ -14164,11 +14164,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/necromancer-ruhig.ogg",
-      "dauerMs": 1779
+      "dauerMs": 1780
      },
      "ruf": {
       "datei": "gorrak/necromancer-ruf.ogg",
-      "dauerMs": 1530
+      "dauerMs": 1531
      },
      "spott": {
       "datei": "gorrak/necromancer-spott.ogg",
@@ -14186,7 +14186,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/necromancer-ruhig.ogg",
-      "dauerMs": 1553
+      "dauerMs": 1554
      },
      "ruf": {
       "datei": "vex/necromancer-ruf.ogg",
@@ -14217,7 +14217,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/necrophos-ruhig.ogg",
-      "dauerMs": 1483
+      "dauerMs": 1484
      },
      "ruf": {
       "datei": "gorrak/necrophos-ruf.ogg",
@@ -14243,7 +14243,7 @@
      },
      "ruf": {
       "datei": "vex/necrophos-ruf.ogg",
-      "dauerMs": 1181
+      "dauerMs": 1182
      },
      "spott": {
       "datei": "vex/necrophos-spott.ogg",
@@ -14274,7 +14274,7 @@
      },
      "ruf": {
       "datei": "gorrak/nefruet-pixelwick-ruf.ogg",
-      "dauerMs": 2125
+      "dauerMs": 2126
      },
      "spott": {
       "datei": "gorrak/nefruet-pixelwick-spott.ogg",
@@ -14292,11 +14292,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nefruet-pixelwick-ruhig.ogg",
-      "dauerMs": 2445
+      "dauerMs": 2446
      },
      "ruf": {
       "datei": "vex/nefruet-pixelwick-ruf.ogg",
-      "dauerMs": 1941
+      "dauerMs": 1942
      },
      "spott": {
       "datei": "vex/nefruet-pixelwick-spott.ogg",
@@ -14323,7 +14323,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/nemenlirea-ruhig.ogg",
-      "dauerMs": 1776
+      "dauerMs": 1777
      },
      "ruf": {
       "datei": "gorrak/nemenlirea-ruf.ogg",
@@ -14433,7 +14433,7 @@
      },
      "ruf": {
       "datei": "gorrak/nestinats-ruf.ogg",
-      "dauerMs": 1367
+      "dauerMs": 1368
      },
      "spott": {
       "datei": "gorrak/nestinats-spott.ogg",
@@ -14451,11 +14451,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nestinats-ruhig.ogg",
-      "dauerMs": 1410
+      "dauerMs": 1411
      },
      "ruf": {
       "datei": "vex/nestinats-ruf.ogg",
-      "dauerMs": 1126
+      "dauerMs": 1127
      },
      "spott": {
       "datei": "vex/nestinats-spott.ogg",
@@ -14482,7 +14482,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/neyrissa-ruhig.ogg",
-      "dauerMs": 1247
+      "dauerMs": 1248
      },
      "ruf": {
       "datei": "gorrak/neyrissa-ruf.ogg",
@@ -14504,7 +14504,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/neyrissa-ruhig.ogg",
-      "dauerMs": 1101
+      "dauerMs": 1102
      },
      "ruf": {
       "datei": "vex/neyrissa-ruf.ogg",
@@ -14539,7 +14539,7 @@
      },
      "ruf": {
       "datei": "gorrak/nightshade-ruf.ogg",
-      "dauerMs": 1211
+      "dauerMs": 1212
      },
      "spott": {
       "datei": "gorrak/nightshade-spott.ogg",
@@ -14588,11 +14588,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/nimri-ruhig.ogg",
-      "dauerMs": 1146
+      "dauerMs": 1147
      },
      "ruf": {
       "datei": "gorrak/nimri-ruf.ogg",
-      "dauerMs": 1082
+      "dauerMs": 1083
      },
      "spott": {
       "datei": "gorrak/nimri-spott.ogg",
@@ -14614,7 +14614,7 @@
      },
      "ruf": {
       "datei": "vex/nimri-ruf.ogg",
-      "dauerMs": 915
+      "dauerMs": 916
      },
      "spott": {
       "datei": "vex/nimri-spott.ogg",
@@ -14645,7 +14645,7 @@
      },
      "ruf": {
       "datei": "gorrak/nimril-ruf.ogg",
-      "dauerMs": 1173
+      "dauerMs": 1174
      },
      "spott": {
       "datei": "gorrak/nimril-spott.ogg",
@@ -14667,7 +14667,7 @@
      },
      "ruf": {
       "datei": "vex/nimril-ruf.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "spott": {
       "datei": "vex/nimril-spott.ogg",
@@ -14698,7 +14698,7 @@
      },
      "ruf": {
       "datei": "gorrak/nobunaga-ruf.ogg",
-      "dauerMs": 1558
+      "dauerMs": 1559
      },
      "spott": {
       "datei": "gorrak/nobunaga-spott.ogg",
@@ -14716,7 +14716,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nobunaga-ruhig.ogg",
-      "dauerMs": 1204
+      "dauerMs": 1205
      },
      "ruf": {
       "datei": "vex/nobunaga-ruf.ogg",
@@ -14751,7 +14751,7 @@
      },
      "ruf": {
       "datei": "gorrak/noface-ruf.ogg",
-      "dauerMs": 1089
+      "dauerMs": 1090
      },
      "spott": {
       "datei": "gorrak/noface-spott.ogg",
@@ -14800,7 +14800,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/nrogor-ruhig.ogg",
-      "dauerMs": 1433
+      "dauerMs": 1434
      },
      "ruf": {
       "datei": "gorrak/nrogor-ruf.ogg",
@@ -14822,7 +14822,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/nrogor-ruhig.ogg",
-      "dauerMs": 1335
+      "dauerMs": 1336
      },
      "ruf": {
       "datei": "vex/nrogor-ruf.ogg",
@@ -14963,7 +14963,7 @@
      },
      "ruf": {
       "datei": "gorrak/nyxiel-ruf.ogg",
-      "dauerMs": 1271
+      "dauerMs": 1272
      },
      "spott": {
       "datei": "gorrak/nyxiel-spott.ogg",
@@ -14985,7 +14985,7 @@
      },
      "ruf": {
       "datei": "vex/nyxiel-ruf.ogg",
-      "dauerMs": 1015
+      "dauerMs": 1016
      },
      "spott": {
       "datei": "vex/nyxiel-spott.ogg",
@@ -15016,7 +15016,7 @@
      },
      "ruf": {
       "datei": "gorrak/nyxor-ruf.ogg",
-      "dauerMs": 1161
+      "dauerMs": 1162
      },
      "spott": {
       "datei": "gorrak/nyxor-spott.ogg",
@@ -15069,7 +15069,7 @@
      },
      "ruf": {
       "datei": "gorrak/omniclops-ruf.ogg",
-      "dauerMs": 1241
+      "dauerMs": 1242
      },
      "spott": {
       "datei": "gorrak/omniclops-spott.ogg",
@@ -15087,11 +15087,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/omniclops-ruhig.ogg",
-      "dauerMs": 1304
+      "dauerMs": 1305
      },
      "ruf": {
       "datei": "vex/omniclops-ruf.ogg",
-      "dauerMs": 1147
+      "dauerMs": 1148
      },
      "spott": {
       "datei": "vex/omniclops-spott.ogg",
@@ -15118,11 +15118,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/orichalcos-ruhig.ogg",
-      "dauerMs": 1632
+      "dauerMs": 1633
      },
      "ruf": {
       "datei": "gorrak/orichalcos-ruf.ogg",
-      "dauerMs": 1496
+      "dauerMs": 1497
      },
      "spott": {
       "datei": "gorrak/orichalcos-spott.ogg",
@@ -15140,11 +15140,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/orichalcos-ruhig.ogg",
-      "dauerMs": 1511
+      "dauerMs": 1512
      },
      "ruf": {
       "datei": "vex/orichalcos-ruf.ogg",
-      "dauerMs": 1347
+      "dauerMs": 1348
      },
      "spott": {
       "datei": "vex/orichalcos-spott.ogg",
@@ -15175,7 +15175,7 @@
      },
      "ruf": {
       "datei": "gorrak/pix-e-ruf.ogg",
-      "dauerMs": 1170
+      "dauerMs": 1171
      },
      "spott": {
       "datei": "gorrak/pix-e-spott.ogg",
@@ -15193,11 +15193,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/pix-e-ruhig.ogg",
-      "dauerMs": 1133
+      "dauerMs": 1134
      },
      "ruf": {
       "datei": "vex/pix-e-ruf.ogg",
-      "dauerMs": 1003
+      "dauerMs": 1004
      },
      "spott": {
       "datei": "vex/pix-e-spott.ogg",
@@ -15224,7 +15224,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/panzerblitz-ruhig.ogg",
-      "dauerMs": 1347
+      "dauerMs": 1348
      },
      "ruf": {
       "datei": "gorrak/panzerblitz-ruf.ogg",
@@ -15246,11 +15246,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/panzerblitz-ruhig.ogg",
-      "dauerMs": 1367
+      "dauerMs": 1368
      },
      "ruf": {
       "datei": "vex/panzerblitz-ruf.ogg",
-      "dauerMs": 1182
+      "dauerMs": 1183
      },
      "spott": {
       "datei": "vex/panzerblitz-spott.ogg",
@@ -15281,7 +15281,7 @@
      },
      "ruf": {
       "datei": "gorrak/peter-poison-ruf.ogg",
-      "dauerMs": 1526
+      "dauerMs": 1527
      },
      "spott": {
       "datei": "gorrak/peter-poison-spott.ogg",
@@ -15299,7 +15299,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/peter-poison-ruhig.ogg",
-      "dauerMs": 1600
+      "dauerMs": 1601
      },
      "ruf": {
       "datei": "vex/peter-poison-ruf.ogg",
@@ -15356,7 +15356,7 @@
      },
      "ruf": {
       "datei": "vex/pha-tul-ruf.ogg",
-      "dauerMs": 953
+      "dauerMs": 954
      },
      "spott": {
       "datei": "vex/pha-tul-spott.ogg",
@@ -15387,7 +15387,7 @@
      },
      "ruf": {
       "datei": "gorrak/phoebe-ruf.ogg",
-      "dauerMs": 1056
+      "dauerMs": 1057
      },
      "spott": {
       "datei": "gorrak/phoebe-spott.ogg",
@@ -15405,11 +15405,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/phoebe-ruhig.ogg",
-      "dauerMs": 843
+      "dauerMs": 844
      },
      "ruf": {
       "datei": "vex/phoebe-ruf.ogg",
-      "dauerMs": 742
+      "dauerMs": 743
      },
      "spott": {
       "datei": "vex/phoebe-spott.ogg",
@@ -15436,7 +15436,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/phoenix-ruhig.ogg",
-      "dauerMs": 1119
+      "dauerMs": 1120
      },
      "ruf": {
       "datei": "gorrak/phoenix-ruf.ogg",
@@ -15489,7 +15489,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/phyriel-ruhig.ogg",
-      "dauerMs": 1199
+      "dauerMs": 1200
      },
      "ruf": {
       "datei": "gorrak/phyriel-ruf.ogg",
@@ -15511,7 +15511,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/phyriel-ruhig.ogg",
-      "dauerMs": 940
+      "dauerMs": 941
      },
      "ruf": {
       "datei": "vex/phyriel-ruf.ogg",
@@ -15542,7 +15542,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/pinkypie-ruhig.ogg",
-      "dauerMs": 1551
+      "dauerMs": 1552
      },
      "ruf": {
       "datei": "gorrak/pinkypie-ruf.ogg",
@@ -15705,7 +15705,7 @@
      },
      "ruf": {
       "datei": "gorrak/prototype-ruf.ogg",
-      "dauerMs": 1128
+      "dauerMs": 1129
      },
      "spott": {
       "datei": "gorrak/prototype-spott.ogg",
@@ -15723,11 +15723,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/prototype-ruhig.ogg",
-      "dauerMs": 1151
+      "dauerMs": 1152
      },
      "ruf": {
       "datei": "vex/prototype-ruf.ogg",
-      "dauerMs": 1089
+      "dauerMs": 1090
      },
      "spott": {
       "datei": "vex/prototype-spott.ogg",
@@ -15758,7 +15758,7 @@
      },
      "ruf": {
       "datei": "gorrak/puschelix-ruf.ogg",
-      "dauerMs": 1023
+      "dauerMs": 1024
      },
      "spott": {
       "datei": "gorrak/puschelix-spott.ogg",
@@ -15811,7 +15811,7 @@
      },
      "ruf": {
       "datei": "gorrak/pvt-smith-ruf.ogg",
-      "dauerMs": 1123
+      "dauerMs": 1124
      },
      "spott": {
       "datei": "gorrak/pvt-smith-spott.ogg",
@@ -15829,7 +15829,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/pvt-smith-ruhig.ogg",
-      "dauerMs": 1661
+      "dauerMs": 1662
      },
      "ruf": {
       "datei": "vex/pvt-smith-ruf.ogg",
@@ -15860,7 +15860,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/qafsiel-ruhig.ogg",
-      "dauerMs": 1216
+      "dauerMs": 1217
      },
      "ruf": {
       "datei": "gorrak/qafsiel-ruf.ogg",
@@ -15939,7 +15939,7 @@
      },
      "ruf": {
       "datei": "vex/quarris-ruf.ogg",
-      "dauerMs": 1017
+      "dauerMs": 1018
      },
      "spott": {
       "datei": "vex/quarris-spott.ogg",
@@ -15966,7 +15966,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/queen-butterfly-ruhig.ogg",
-      "dauerMs": 2091
+      "dauerMs": 2092
      },
      "ruf": {
       "datei": "gorrak/queen-butterfly-ruf.ogg",
@@ -15988,11 +15988,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/queen-butterfly-ruhig.ogg",
-      "dauerMs": 1842
+      "dauerMs": 1843
      },
      "ruf": {
       "datei": "vex/queen-butterfly-ruf.ogg",
-      "dauerMs": 1615
+      "dauerMs": 1616
      },
      "spott": {
       "datei": "vex/queen-butterfly-spott.ogg",
@@ -16023,7 +16023,7 @@
      },
      "ruf": {
       "datei": "gorrak/radditz-ruf.ogg",
-      "dauerMs": 903
+      "dauerMs": 904
      },
      "spott": {
       "datei": "gorrak/radditz-spott.ogg",
@@ -16072,7 +16072,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ragnarok-ruhig.ogg",
-      "dauerMs": 1305
+      "dauerMs": 1306
      },
      "ruf": {
       "datei": "gorrak/ragnarok-ruf.ogg",
@@ -16098,7 +16098,7 @@
      },
      "ruf": {
       "datei": "vex/ragnarok-ruf.ogg",
-      "dauerMs": 1135
+      "dauerMs": 1136
      },
      "spott": {
       "datei": "vex/ragnarok-spott.ogg",
@@ -16125,7 +16125,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/rahel-ruhig.ogg",
-      "dauerMs": 1137
+      "dauerMs": 1138
      },
      "ruf": {
       "datei": "gorrak/rahel-ruf.ogg",
@@ -16178,7 +16178,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ralazar-the-balanced-ruhig.ogg",
-      "dauerMs": 2429
+      "dauerMs": 2430
      },
      "ruf": {
       "datei": "gorrak/ralazar-the-balanced-ruf.ogg",
@@ -16204,7 +16204,7 @@
      },
      "ruf": {
       "datei": "vex/ralazar-the-balanced-ruf.ogg",
-      "dauerMs": 1732
+      "dauerMs": 1733
      },
      "spott": {
       "datei": "vex/ralazar-the-balanced-spott.ogg",
@@ -16231,11 +16231,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ranya-ruhig.ogg",
-      "dauerMs": 1113
+      "dauerMs": 1114
      },
      "ruf": {
       "datei": "gorrak/ranya-ruf.ogg",
-      "dauerMs": 1128
+      "dauerMs": 1129
      },
      "spott": {
       "datei": "gorrak/ranya-spott.ogg",
@@ -16257,7 +16257,7 @@
      },
      "ruf": {
       "datei": "vex/ranya-ruf.ogg",
-      "dauerMs": 1049
+      "dauerMs": 1050
      },
      "spott": {
       "datei": "vex/ranya-spott.ogg",
@@ -16341,7 +16341,7 @@
      },
      "ruf": {
       "datei": "gorrak/ravenor-ruf.ogg",
-      "dauerMs": 1508
+      "dauerMs": 1509
      },
      "spott": {
       "datei": "gorrak/ravenor-spott.ogg",
@@ -16363,7 +16363,7 @@
      },
      "ruf": {
       "datei": "vex/ravenor-ruf.ogg",
-      "dauerMs": 1194
+      "dauerMs": 1195
      },
      "spott": {
       "datei": "vex/ravenor-spott.ogg",
@@ -16390,11 +16390,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/reefstrike-ruhig.ogg",
-      "dauerMs": 1263
+      "dauerMs": 1264
      },
      "ruf": {
       "datei": "gorrak/reefstrike-ruf.ogg",
-      "dauerMs": 1174
+      "dauerMs": 1175
      },
      "spott": {
       "datei": "gorrak/reefstrike-spott.ogg",
@@ -16412,7 +16412,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/reefstrike-ruhig.ogg",
-      "dauerMs": 1307
+      "dauerMs": 1308
      },
      "ruf": {
       "datei": "vex/reefstrike-ruf.ogg",
@@ -16443,11 +16443,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/remiel-ruhig.ogg",
-      "dauerMs": 1203
+      "dauerMs": 1204
      },
      "ruf": {
       "datei": "gorrak/remiel-ruf.ogg",
-      "dauerMs": 1257
+      "dauerMs": 1258
      },
      "spott": {
       "datei": "gorrak/remiel-spott.ogg",
@@ -16465,11 +16465,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/remiel-ruhig.ogg",
-      "dauerMs": 1042
+      "dauerMs": 1043
      },
      "ruf": {
       "datei": "vex/remiel-ruf.ogg",
-      "dauerMs": 1153
+      "dauerMs": 1154
      },
      "spott": {
       "datei": "vex/remiel-spott.ogg",
@@ -16496,11 +16496,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/rex-ruhig.ogg",
-      "dauerMs": 963
+      "dauerMs": 964
      },
      "ruf": {
       "datei": "gorrak/rex-ruf.ogg",
-      "dauerMs": 799
+      "dauerMs": 800
      },
      "spott": {
       "datei": "gorrak/rex-spott.ogg",
@@ -16522,7 +16522,7 @@
      },
      "ruf": {
       "datei": "vex/rex-ruf.ogg",
-      "dauerMs": 749
+      "dauerMs": 750
      },
      "spott": {
       "datei": "vex/rex-spott.ogg",
@@ -16571,7 +16571,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/rhyx-tal-ruhig.ogg",
-      "dauerMs": 1395
+      "dauerMs": 1396
      },
      "ruf": {
       "datei": "vex/rhyx-tal-ruf.ogg",
@@ -16602,7 +16602,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/robocop-ruhig.ogg",
-      "dauerMs": 1309
+      "dauerMs": 1310
      },
      "ruf": {
       "datei": "gorrak/robocop-ruf.ogg",
@@ -16624,11 +16624,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/robocop-ruhig.ogg",
-      "dauerMs": 1282
+      "dauerMs": 1283
      },
      "ruf": {
       "datei": "vex/robocop-ruf.ogg",
-      "dauerMs": 1132
+      "dauerMs": 1133
      },
      "spott": {
       "datei": "vex/robocop-spott.ogg",
@@ -16655,11 +16655,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/roddox-harthelm-ruhig.ogg",
-      "dauerMs": 2062
+      "dauerMs": 2063
      },
      "ruf": {
       "datei": "gorrak/roddox-harthelm-ruf.ogg",
-      "dauerMs": 1983
+      "dauerMs": 1984
      },
      "spott": {
       "datei": "gorrak/roddox-harthelm-spott.ogg",
@@ -16730,11 +16730,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/rok-kyl-ruhig.ogg",
-      "dauerMs": 1332
+      "dauerMs": 1333
      },
      "ruf": {
       "datei": "vex/rok-kyl-ruf.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "spott": {
       "datei": "vex/rok-kyl-spott.ogg",
@@ -16761,7 +16761,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/rook-mareth-ruhig.ogg",
-      "dauerMs": 1793
+      "dauerMs": 1794
      },
      "ruf": {
       "datei": "gorrak/rook-mareth-ruf.ogg",
@@ -16814,7 +16814,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/rootheart-ruhig.ogg",
-      "dauerMs": 1126
+      "dauerMs": 1127
      },
      "ruf": {
       "datei": "gorrak/rootheart-ruf.ogg",
@@ -16867,11 +16867,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/runo-ruhig.ogg",
-      "dauerMs": 1012
+      "dauerMs": 1013
      },
      "ruf": {
       "datei": "gorrak/runo-ruf.ogg",
-      "dauerMs": 1159
+      "dauerMs": 1160
      },
      "spott": {
       "datei": "gorrak/runo-spott.ogg",
@@ -16889,7 +16889,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/runo-ruhig.ogg",
-      "dauerMs": 875
+      "dauerMs": 876
      },
      "ruf": {
       "datei": "vex/runo-ruf.ogg",
@@ -16977,7 +16977,7 @@
      },
      "ruf": {
       "datei": "gorrak/ruxiliaa-ruf.ogg",
-      "dauerMs": 1525
+      "dauerMs": 1526
      },
      "spott": {
       "datei": "gorrak/ruxiliaa-spott.ogg",
@@ -17026,11 +17026,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/rynna-ruhig.ogg",
-      "dauerMs": 988
+      "dauerMs": 989
      },
      "ruf": {
       "datei": "gorrak/rynna-ruf.ogg",
-      "dauerMs": 975
+      "dauerMs": 976
      },
      "spott": {
       "datei": "gorrak/rynna-spott.ogg",
@@ -17052,7 +17052,7 @@
      },
      "ruf": {
       "datei": "vex/rynna-ruf.ogg",
-      "dauerMs": 839
+      "dauerMs": 840
      },
      "spott": {
       "datei": "vex/rynna-spott.ogg",
@@ -17083,7 +17083,7 @@
      },
      "ruf": {
       "datei": "gorrak/sage-mage-ruf.ogg",
-      "dauerMs": 1510
+      "dauerMs": 1511
      },
      "spott": {
       "datei": "gorrak/sage-mage-spott.ogg",
@@ -17101,7 +17101,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sage-mage-ruhig.ogg",
-      "dauerMs": 1547
+      "dauerMs": 1548
      },
      "ruf": {
       "datei": "vex/sage-mage-ruf.ogg",
@@ -17132,11 +17132,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sanctrix-ruhig.ogg",
-      "dauerMs": 1266
+      "dauerMs": 1267
      },
      "ruf": {
       "datei": "gorrak/sanctrix-ruf.ogg",
-      "dauerMs": 1168
+      "dauerMs": 1169
      },
      "spott": {
       "datei": "gorrak/sanctrix-spott.ogg",
@@ -17154,11 +17154,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sanctrix-ruhig.ogg",
-      "dauerMs": 1213
+      "dauerMs": 1214
      },
      "ruf": {
       "datei": "vex/sanctrix-ruf.ogg",
-      "dauerMs": 1111
+      "dauerMs": 1112
      },
      "spott": {
       "datei": "vex/sanctrix-spott.ogg",
@@ -17238,7 +17238,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sarna-ruhig.ogg",
-      "dauerMs": 1015
+      "dauerMs": 1016
      },
      "ruf": {
       "datei": "gorrak/sarna-ruf.ogg",
@@ -17295,7 +17295,7 @@
      },
      "ruf": {
       "datei": "gorrak/schattenwind-ruf.ogg",
-      "dauerMs": 1350
+      "dauerMs": 1351
      },
      "spott": {
       "datei": "gorrak/schattenwind-spott.ogg",
@@ -17313,7 +17313,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/schattenwind-ruhig.ogg",
-      "dauerMs": 1212
+      "dauerMs": 1213
      },
      "ruf": {
       "datei": "vex/schattenwind-ruf.ogg",
@@ -17344,11 +17344,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/schlurff-ruhig.ogg",
-      "dauerMs": 1264
+      "dauerMs": 1265
      },
      "ruf": {
       "datei": "gorrak/schlurff-ruf.ogg",
-      "dauerMs": 1239
+      "dauerMs": 1240
      },
      "spott": {
       "datei": "gorrak/schlurff-spott.ogg",
@@ -17370,7 +17370,7 @@
      },
      "ruf": {
       "datei": "vex/schlurff-ruf.ogg",
-      "dauerMs": 856
+      "dauerMs": 857
      },
      "spott": {
       "datei": "vex/schlurff-spott.ogg",
@@ -17401,7 +17401,7 @@
      },
      "ruf": {
       "datei": "gorrak/scrappy-ruf.ogg",
-      "dauerMs": 1292
+      "dauerMs": 1293
      },
      "spott": {
       "datei": "gorrak/scrappy-spott.ogg",
@@ -17419,7 +17419,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/scrappy-ruhig.ogg",
-      "dauerMs": 1217
+      "dauerMs": 1218
      },
      "ruf": {
       "datei": "vex/scrappy-ruf.ogg",
@@ -17450,7 +17450,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/ser-camelot-ruhig.ogg",
-      "dauerMs": 1501
+      "dauerMs": 1502
      },
      "ruf": {
       "datei": "gorrak/ser-camelot-ruf.ogg",
@@ -17476,7 +17476,7 @@
      },
      "ruf": {
       "datei": "vex/ser-camelot-ruf.ogg",
-      "dauerMs": 1283
+      "dauerMs": 1284
      },
      "spott": {
       "datei": "vex/ser-camelot-spott.ogg",
@@ -17507,7 +17507,7 @@
      },
      "ruf": {
       "datei": "gorrak/seraph-11-ruf.ogg",
-      "dauerMs": 1627
+      "dauerMs": 1628
      },
      "spott": {
       "datei": "gorrak/seraph-11-spott.ogg",
@@ -17525,11 +17525,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/seraph-11-ruhig.ogg",
-      "dauerMs": 1517
+      "dauerMs": 1518
      },
      "ruf": {
       "datei": "vex/seraph-11-ruf.ogg",
-      "dauerMs": 1364
+      "dauerMs": 1365
      },
      "spott": {
       "datei": "vex/seraph-11-spott.ogg",
@@ -17556,7 +17556,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/seraphene-ruhig.ogg",
-      "dauerMs": 1344
+      "dauerMs": 1345
      },
      "ruf": {
       "datei": "gorrak/seraphene-ruf.ogg",
@@ -17609,7 +17609,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/shadowrunner-ruhig.ogg",
-      "dauerMs": 1484
+      "dauerMs": 1485
      },
      "ruf": {
       "datei": "gorrak/shadowrunner-ruf.ogg",
@@ -17684,7 +17684,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/shadowsage-ruhig.ogg",
-      "dauerMs": 1422
+      "dauerMs": 1423
      },
      "ruf": {
       "datei": "vex/shadowsage-ruf.ogg",
@@ -17719,7 +17719,7 @@
      },
      "ruf": {
       "datei": "gorrak/shin-chan-ruf.ogg",
-      "dauerMs": 1315
+      "dauerMs": 1316
      },
      "spott": {
       "datei": "gorrak/shin-chan-spott.ogg",
@@ -17737,11 +17737,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/shin-chan-ruhig.ogg",
-      "dauerMs": 1011
+      "dauerMs": 1012
      },
      "ruf": {
       "datei": "vex/shin-chan-ruf.ogg",
-      "dauerMs": 1002
+      "dauerMs": 1003
      },
      "spott": {
       "datei": "vex/shin-chan-spott.ogg",
@@ -17768,7 +17768,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/silentblade-ruhig.ogg",
-      "dauerMs": 1758
+      "dauerMs": 1759
      },
      "ruf": {
       "datei": "gorrak/silentblade-ruf.ogg",
@@ -17794,7 +17794,7 @@
      },
      "ruf": {
       "datei": "vex/silentblade-ruf.ogg",
-      "dauerMs": 1252
+      "dauerMs": 1253
      },
      "spott": {
       "datei": "vex/silentblade-spott.ogg",
@@ -17825,7 +17825,7 @@
      },
      "ruf": {
       "datei": "gorrak/sir-finley-ruf.ogg",
-      "dauerMs": 1288
+      "dauerMs": 1289
      },
      "spott": {
       "datei": "gorrak/sir-finley-spott.ogg",
@@ -17843,11 +17843,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sir-finley-ruhig.ogg",
-      "dauerMs": 1205
+      "dauerMs": 1206
      },
      "ruf": {
       "datei": "vex/sir-finley-ruf.ogg",
-      "dauerMs": 1196
+      "dauerMs": 1197
      },
      "spott": {
       "datei": "vex/sir-finley-spott.ogg",
@@ -17874,7 +17874,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sir-ruckus-ruhig.ogg",
-      "dauerMs": 1436
+      "dauerMs": 1437
      },
      "ruf": {
       "datei": "gorrak/sir-ruckus-ruf.ogg",
@@ -17927,11 +17927,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sir-turlin-pfahlhut-ruhig.ogg",
-      "dauerMs": 2488
+      "dauerMs": 2489
      },
      "ruf": {
       "datei": "gorrak/sir-turlin-pfahlhut-ruf.ogg",
-      "dauerMs": 2030
+      "dauerMs": 2031
      },
      "spott": {
       "datei": "gorrak/sir-turlin-pfahlhut-spott.ogg",
@@ -17984,7 +17984,7 @@
      },
      "ruf": {
       "datei": "gorrak/siren-ruf.ogg",
-      "dauerMs": 1087
+      "dauerMs": 1088
      },
      "spott": {
       "datei": "gorrak/siren-spott.ogg",
@@ -18037,7 +18037,7 @@
      },
      "ruf": {
       "datei": "gorrak/skag-ruf.ogg",
-      "dauerMs": 1056
+      "dauerMs": 1057
      },
      "spott": {
       "datei": "gorrak/skag-spott.ogg",
@@ -18086,7 +18086,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/skittermind-ruhig.ogg",
-      "dauerMs": 1579
+      "dauerMs": 1580
      },
      "ruf": {
       "datei": "gorrak/skittermind-ruf.ogg",
@@ -18108,7 +18108,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/skittermind-ruhig.ogg",
-      "dauerMs": 1323
+      "dauerMs": 1324
      },
      "ruf": {
       "datei": "vex/skittermind-ruf.ogg",
@@ -18192,7 +18192,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sloth-ruhig.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "ruf": {
       "datei": "gorrak/sloth-ruf.ogg",
@@ -18214,7 +18214,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sloth-ruhig.ogg",
-      "dauerMs": 962
+      "dauerMs": 963
      },
      "ruf": {
       "datei": "vex/sloth-ruf.ogg",
@@ -18245,11 +18245,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/small-red-machine-ruhig.ogg",
-      "dauerMs": 2408
+      "dauerMs": 2409
      },
      "ruf": {
       "datei": "gorrak/small-red-machine-ruf.ogg",
-      "dauerMs": 2069
+      "dauerMs": 2070
      },
      "spott": {
       "datei": "gorrak/small-red-machine-spott.ogg",
@@ -18271,7 +18271,7 @@
      },
      "ruf": {
       "datei": "vex/small-red-machine-ruf.ogg",
-      "dauerMs": 1840
+      "dauerMs": 1841
      },
      "spott": {
       "datei": "vex/small-red-machine-spott.ogg",
@@ -18298,7 +18298,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/snow-eagle-ruhig.ogg",
-      "dauerMs": 1705
+      "dauerMs": 1706
      },
      "ruf": {
       "datei": "gorrak/snow-eagle-ruf.ogg",
@@ -18320,7 +18320,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/snow-eagle-ruhig.ogg",
-      "dauerMs": 1471
+      "dauerMs": 1472
      },
      "ruf": {
       "datei": "vex/snow-eagle-ruf.ogg",
@@ -18461,7 +18461,7 @@
      },
      "ruf": {
       "datei": "gorrak/soulstorm-ruf.ogg",
-      "dauerMs": 1777
+      "dauerMs": 1778
      },
      "spott": {
       "datei": "gorrak/soulstorm-spott.ogg",
@@ -18479,7 +18479,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/soulstorm-ruhig.ogg",
-      "dauerMs": 1562
+      "dauerMs": 1563
      },
      "ruf": {
       "datei": "vex/soulstorm-ruf.ogg",
@@ -18510,11 +18510,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/starweaver-ruhig.ogg",
-      "dauerMs": 1580
+      "dauerMs": 1581
      },
      "ruf": {
       "datei": "gorrak/starweaver-ruf.ogg",
-      "dauerMs": 1392
+      "dauerMs": 1393
      },
      "spott": {
       "datei": "gorrak/starweaver-spott.ogg",
@@ -18536,7 +18536,7 @@
      },
      "ruf": {
       "datei": "vex/starweaver-ruf.ogg",
-      "dauerMs": 1182
+      "dauerMs": 1183
      },
      "spott": {
       "datei": "vex/starweaver-spott.ogg",
@@ -18563,7 +18563,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/steamhorse-ruhig.ogg",
-      "dauerMs": 1506
+      "dauerMs": 1507
      },
      "ruf": {
       "datei": "gorrak/steamhorse-ruf.ogg",
@@ -18585,11 +18585,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/steamhorse-ruhig.ogg",
-      "dauerMs": 1453
+      "dauerMs": 1454
      },
      "ruf": {
       "datei": "vex/steamhorse-ruf.ogg",
-      "dauerMs": 1224
+      "dauerMs": 1225
      },
      "spott": {
       "datei": "vex/steamhorse-spott.ogg",
@@ -18620,7 +18620,7 @@
      },
      "ruf": {
       "datei": "gorrak/steel-sinister-ruf.ogg",
-      "dauerMs": 2140
+      "dauerMs": 2141
      },
      "spott": {
       "datei": "gorrak/steel-sinister-spott.ogg",
@@ -18638,11 +18638,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/steel-sinister-ruhig.ogg",
-      "dauerMs": 2006
+      "dauerMs": 2007
      },
      "ruf": {
       "datei": "vex/steel-sinister-ruf.ogg",
-      "dauerMs": 1644
+      "dauerMs": 1645
      },
      "spott": {
       "datei": "vex/steel-sinister-spott.ogg",
@@ -18669,7 +18669,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/steroid-ruhig.ogg",
-      "dauerMs": 1296
+      "dauerMs": 1297
      },
      "ruf": {
       "datei": "gorrak/steroid-ruf.ogg",
@@ -18695,7 +18695,7 @@
      },
      "ruf": {
       "datei": "vex/steroid-ruf.ogg",
-      "dauerMs": 1134
+      "dauerMs": 1135
      },
      "spott": {
       "datei": "vex/steroid-spott.ogg",
@@ -18722,11 +18722,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/stormfang-ruhig.ogg",
-      "dauerMs": 1610
+      "dauerMs": 1611
      },
      "ruf": {
       "datei": "gorrak/stormfang-ruf.ogg",
-      "dauerMs": 1523
+      "dauerMs": 1524
      },
      "spott": {
       "datei": "gorrak/stormfang-spott.ogg",
@@ -18744,11 +18744,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/stormfang-ruhig.ogg",
-      "dauerMs": 1462
+      "dauerMs": 1463
      },
      "ruf": {
       "datei": "vex/stormfang-ruf.ogg",
-      "dauerMs": 1250
+      "dauerMs": 1251
      },
      "spott": {
       "datei": "vex/stormfang-spott.ogg",
@@ -18775,11 +18775,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/stryker-ruhig.ogg",
-      "dauerMs": 1146
+      "dauerMs": 1147
      },
      "ruf": {
       "datei": "gorrak/stryker-ruf.ogg",
-      "dauerMs": 1085
+      "dauerMs": 1086
      },
      "spott": {
       "datei": "gorrak/stryker-spott.ogg",
@@ -18797,7 +18797,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/stryker-ruhig.ogg",
-      "dauerMs": 945
+      "dauerMs": 946
      },
      "ruf": {
       "datei": "vex/stryker-ruf.ogg",
@@ -18828,7 +18828,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/suzuna-ruhig.ogg",
-      "dauerMs": 1328
+      "dauerMs": 1329
      },
      "ruf": {
       "datei": "gorrak/suzuna-ruf.ogg",
@@ -18854,7 +18854,7 @@
      },
      "ruf": {
       "datei": "vex/suzuna-ruf.ogg",
-      "dauerMs": 1074
+      "dauerMs": 1075
      },
      "spott": {
       "datei": "vex/suzuna-spott.ogg",
@@ -18907,7 +18907,7 @@
      },
      "ruf": {
       "datei": "vex/sweet-dreams-ruf.ogg",
-      "dauerMs": 1235
+      "dauerMs": 1236
      },
      "spott": {
       "datei": "vex/sweet-dreams-spott.ogg",
@@ -18938,7 +18938,7 @@
      },
      "ruf": {
       "datei": "gorrak/swordmaster-yamira-ruf.ogg",
-      "dauerMs": 2079
+      "dauerMs": 2080
      },
      "spott": {
       "datei": "gorrak/swordmaster-yamira-spott.ogg",
@@ -18987,11 +18987,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sylith-ruhig.ogg",
-      "dauerMs": 989
+      "dauerMs": 990
      },
      "ruf": {
       "datei": "gorrak/sylith-ruf.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "spott": {
       "datei": "gorrak/sylith-spott.ogg",
@@ -19009,7 +19009,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sylith-ruhig.ogg",
-      "dauerMs": 1021
+      "dauerMs": 1022
      },
      "ruf": {
       "datei": "vex/sylith-ruf.ogg",
@@ -19040,11 +19040,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/sylvara-ruhig.ogg",
-      "dauerMs": 1555
+      "dauerMs": 1556
      },
      "ruf": {
       "datei": "gorrak/sylvara-ruf.ogg",
-      "dauerMs": 1523
+      "dauerMs": 1524
      },
      "spott": {
       "datei": "gorrak/sylvara-spott.ogg",
@@ -19062,7 +19062,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sylvara-ruhig.ogg",
-      "dauerMs": 1266
+      "dauerMs": 1267
      },
      "ruf": {
       "datei": "vex/sylvara-ruf.ogg",
@@ -19115,11 +19115,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/sylzhe-ruhig.ogg",
-      "dauerMs": 918
+      "dauerMs": 919
      },
      "ruf": {
       "datei": "vex/sylzhe-ruf.ogg",
-      "dauerMs": 1137
+      "dauerMs": 1138
      },
      "spott": {
       "datei": "vex/sylzhe-spott.ogg",
@@ -19146,7 +19146,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/synthra-ruhig.ogg",
-      "dauerMs": 1275
+      "dauerMs": 1276
      },
      "ruf": {
       "datei": "gorrak/synthra-ruf.ogg",
@@ -19168,7 +19168,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/synthra-ruhig.ogg",
-      "dauerMs": 1139
+      "dauerMs": 1140
      },
      "ruf": {
       "datei": "vex/synthra-ruf.ogg",
@@ -19221,11 +19221,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/t-mask-ruhig.ogg",
-      "dauerMs": 1226
+      "dauerMs": 1227
      },
      "ruf": {
       "datei": "vex/t-mask-ruf.ogg",
-      "dauerMs": 998
+      "dauerMs": 999
      },
      "spott": {
       "datei": "vex/t-mask-spott.ogg",
@@ -19274,7 +19274,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/talissa-ruhig.ogg",
-      "dauerMs": 891
+      "dauerMs": 892
      },
      "ruf": {
       "datei": "vex/talissa-ruf.ogg",
@@ -19331,7 +19331,7 @@
      },
      "ruf": {
       "datei": "vex/taurimoth-ruf.ogg",
-      "dauerMs": 1155
+      "dauerMs": 1156
      },
      "spott": {
       "datei": "vex/taurimoth-spott.ogg",
@@ -19362,7 +19362,7 @@
      },
      "ruf": {
       "datei": "gorrak/tenchu-ruf.ogg",
-      "dauerMs": 1354
+      "dauerMs": 1355
      },
      "spott": {
       "datei": "gorrak/tenchu-spott.ogg",
@@ -19437,7 +19437,7 @@
      },
      "ruf": {
       "datei": "vex/tentacle-ruf.ogg",
-      "dauerMs": 909
+      "dauerMs": 910
      },
      "spott": {
       "datei": "vex/tentacle-spott.ogg",
@@ -19468,7 +19468,7 @@
      },
      "ruf": {
       "datei": "gorrak/teravolt-ruf.ogg",
-      "dauerMs": 1099
+      "dauerMs": 1100
      },
      "spott": {
       "datei": "gorrak/teravolt-spott.ogg",
@@ -19486,11 +19486,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/teravolt-ruhig.ogg",
-      "dauerMs": 1090
+      "dauerMs": 1091
      },
      "ruf": {
       "datei": "vex/teravolt-ruf.ogg",
-      "dauerMs": 1034
+      "dauerMs": 1035
      },
      "spott": {
       "datei": "vex/teravolt-spott.ogg",
@@ -19517,7 +19517,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/terratron-ruhig.ogg",
-      "dauerMs": 1265
+      "dauerMs": 1266
      },
      "ruf": {
       "datei": "gorrak/terratron-ruf.ogg",
@@ -19570,11 +19570,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tetora-ruhig.ogg",
-      "dauerMs": 1221
+      "dauerMs": 1222
      },
      "ruf": {
       "datei": "gorrak/tetora-ruf.ogg",
-      "dauerMs": 1276
+      "dauerMs": 1277
      },
      "spott": {
       "datei": "gorrak/tetora-spott.ogg",
@@ -19592,11 +19592,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/tetora-ruhig.ogg",
-      "dauerMs": 883
+      "dauerMs": 884
      },
      "ruf": {
       "datei": "vex/tetora-ruf.ogg",
-      "dauerMs": 918
+      "dauerMs": 919
      },
      "spott": {
       "datei": "vex/tetora-spott.ogg",
@@ -19623,11 +19623,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/the-thing-ruhig.ogg",
-      "dauerMs": 1325
+      "dauerMs": 1326
      },
      "ruf": {
       "datei": "gorrak/the-thing-ruf.ogg",
-      "dauerMs": 1153
+      "dauerMs": 1154
      },
      "spott": {
       "datei": "gorrak/the-thing-spott.ogg",
@@ -19645,11 +19645,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/the-thing-ruhig.ogg",
-      "dauerMs": 1110
+      "dauerMs": 1111
      },
      "ruf": {
       "datei": "vex/the-thing-ruf.ogg",
-      "dauerMs": 1082
+      "dauerMs": 1083
      },
      "spott": {
       "datei": "vex/the-thing-spott.ogg",
@@ -19698,11 +19698,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/thornstrike-ruhig.ogg",
-      "dauerMs": 1209
+      "dauerMs": 1210
      },
      "ruf": {
       "datei": "vex/thornstrike-ruf.ogg",
-      "dauerMs": 1113
+      "dauerMs": 1114
      },
      "spott": {
       "datei": "vex/thornstrike-spott.ogg",
@@ -19729,11 +19729,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/thorun-ruhig.ogg",
-      "dauerMs": 1356
+      "dauerMs": 1357
      },
      "ruf": {
       "datei": "gorrak/thorun-ruf.ogg",
-      "dauerMs": 1313
+      "dauerMs": 1314
      },
      "spott": {
       "datei": "gorrak/thorun-spott.ogg",
@@ -19751,7 +19751,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/thorun-ruhig.ogg",
-      "dauerMs": 1146
+      "dauerMs": 1147
      },
      "ruf": {
       "datei": "vex/thorun-ruf.ogg",
@@ -19804,11 +19804,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/thorwald-ruhig.ogg",
-      "dauerMs": 1157
+      "dauerMs": 1158
      },
      "ruf": {
       "datei": "vex/thorwald-ruf.ogg",
-      "dauerMs": 1087
+      "dauerMs": 1088
      },
      "spott": {
       "datei": "vex/thorwald-spott.ogg",
@@ -19835,7 +19835,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tidalwave-ruhig.ogg",
-      "dauerMs": 1429
+      "dauerMs": 1430
      },
      "ruf": {
       "datei": "gorrak/tidalwave-ruf.ogg",
@@ -19861,7 +19861,7 @@
      },
      "ruf": {
       "datei": "vex/tidalwave-ruf.ogg",
-      "dauerMs": 1217
+      "dauerMs": 1218
      },
      "spott": {
       "datei": "vex/tidalwave-spott.ogg",
@@ -19888,11 +19888,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tidelord-ruhig.ogg",
-      "dauerMs": 1483
+      "dauerMs": 1484
      },
      "ruf": {
       "datei": "gorrak/tidelord-ruf.ogg",
-      "dauerMs": 1378
+      "dauerMs": 1379
      },
      "spott": {
       "datei": "gorrak/tidelord-spott.ogg",
@@ -19910,7 +19910,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/tidelord-ruhig.ogg",
-      "dauerMs": 1105
+      "dauerMs": 1106
      },
      "ruf": {
       "datei": "vex/tidelord-ruf.ogg",
@@ -19941,11 +19941,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tidesinger-ruhig.ogg",
-      "dauerMs": 1399
+      "dauerMs": 1400
      },
      "ruf": {
       "datei": "gorrak/tidesinger-ruf.ogg",
-      "dauerMs": 1374
+      "dauerMs": 1375
      },
      "spott": {
       "datei": "gorrak/tidesinger-spott.ogg",
@@ -19967,7 +19967,7 @@
      },
      "ruf": {
       "datei": "vex/tidesinger-ruf.ogg",
-      "dauerMs": 1037
+      "dauerMs": 1038
      },
      "spott": {
       "datei": "vex/tidesinger-spott.ogg",
@@ -19994,11 +19994,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/timantha-ruhig.ogg",
-      "dauerMs": 1154
+      "dauerMs": 1155
      },
      "ruf": {
       "datei": "gorrak/timantha-ruf.ogg",
-      "dauerMs": 1427
+      "dauerMs": 1428
      },
      "spott": {
       "datei": "gorrak/timantha-spott.ogg",
@@ -20016,11 +20016,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/timantha-ruhig.ogg",
-      "dauerMs": 972
+      "dauerMs": 973
      },
      "ruf": {
       "datei": "vex/timantha-ruf.ogg",
-      "dauerMs": 1011
+      "dauerMs": 1012
      },
      "spott": {
       "datei": "vex/timantha-spott.ogg",
@@ -20047,11 +20047,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tollim-ks-ruhig.ogg",
-      "dauerMs": 2098
+      "dauerMs": 2099
      },
      "ruf": {
       "datei": "gorrak/tollim-ks-ruf.ogg",
-      "dauerMs": 1884
+      "dauerMs": 1885
      },
      "spott": {
       "datei": "gorrak/tollim-ks-spott.ogg",
@@ -20073,7 +20073,7 @@
      },
      "ruf": {
       "datei": "vex/tollim-ks-ruf.ogg",
-      "dauerMs": 1619
+      "dauerMs": 1620
      },
      "spott": {
       "datei": "vex/tollim-ks-spott.ogg",
@@ -20100,7 +20100,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/toothkrix-ruhig.ogg",
-      "dauerMs": 1120
+      "dauerMs": 1121
      },
      "ruf": {
       "datei": "gorrak/toothkrix-ruf.ogg",
@@ -20126,7 +20126,7 @@
      },
      "ruf": {
       "datei": "vex/toothkrix-ruf.ogg",
-      "dauerMs": 1034
+      "dauerMs": 1035
      },
      "spott": {
       "datei": "vex/toothkrix-spott.ogg",
@@ -20179,7 +20179,7 @@
      },
      "ruf": {
       "datei": "vex/toxic-ruf.ogg",
-      "dauerMs": 920
+      "dauerMs": 921
      },
      "spott": {
       "datei": "vex/toxic-spott.ogg",
@@ -20232,7 +20232,7 @@
      },
      "ruf": {
       "datei": "vex/treantos-ruf.ogg",
-      "dauerMs": 1201
+      "dauerMs": 1202
      },
      "spott": {
       "datei": "vex/treantos-spott.ogg",
@@ -20259,11 +20259,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/tremble-ruhig.ogg",
-      "dauerMs": 1394
+      "dauerMs": 1395
      },
      "ruf": {
       "datei": "gorrak/tremble-ruf.ogg",
-      "dauerMs": 1400
+      "dauerMs": 1401
      },
      "spott": {
       "datei": "gorrak/tremble-spott.ogg",
@@ -20281,11 +20281,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/tremble-ruhig.ogg",
-      "dauerMs": 1169
+      "dauerMs": 1170
      },
      "ruf": {
       "datei": "vex/tremble-ruf.ogg",
-      "dauerMs": 1070
+      "dauerMs": 1071
      },
      "spott": {
       "datei": "vex/tremble-spott.ogg",
@@ -20316,7 +20316,7 @@
      },
      "ruf": {
       "datei": "gorrak/tsubaki-cleaning-ruf.ogg",
-      "dauerMs": 1998
+      "dauerMs": 1999
      },
      "spott": {
       "datei": "gorrak/tsubaki-cleaning-spott.ogg",
@@ -20334,7 +20334,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/tsubaki-cleaning-ruhig.ogg",
-      "dauerMs": 1785
+      "dauerMs": 1786
      },
      "ruf": {
       "datei": "vex/tsubaki-cleaning-ruf.ogg",
@@ -20369,7 +20369,7 @@
      },
      "ruf": {
       "datei": "gorrak/tulpia-ruf.ogg",
-      "dauerMs": 1062
+      "dauerMs": 1063
      },
      "spott": {
       "datei": "gorrak/tulpia-spott.ogg",
@@ -20440,7 +20440,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/tyriana-ruhig.ogg",
-      "dauerMs": 1088
+      "dauerMs": 1089
      },
      "ruf": {
       "datei": "vex/tyriana-ruf.ogg",
@@ -20528,7 +20528,7 @@
      },
      "ruf": {
       "datei": "gorrak/udjnyna-ruf.ogg",
-      "dauerMs": 1358
+      "dauerMs": 1359
      },
      "spott": {
       "datei": "gorrak/udjnyna-spott.ogg",
@@ -20546,7 +20546,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/udjnyna-ruhig.ogg",
-      "dauerMs": 1089
+      "dauerMs": 1090
      },
      "ruf": {
       "datei": "vex/udjnyna-ruf.ogg",
@@ -20577,7 +20577,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/umbra-ruhig.ogg",
-      "dauerMs": 905
+      "dauerMs": 906
      },
      "ruf": {
       "datei": "gorrak/umbra-ruf.ogg",
@@ -20603,7 +20603,7 @@
      },
      "ruf": {
       "datei": "vex/umbra-ruf.ogg",
-      "dauerMs": 855
+      "dauerMs": 856
      },
      "spott": {
       "datei": "vex/umbra-spott.ogg",
@@ -20634,7 +20634,7 @@
      },
      "ruf": {
       "datei": "gorrak/umbrafond-ruf.ogg",
-      "dauerMs": 1384
+      "dauerMs": 1385
      },
      "spott": {
       "datei": "gorrak/umbrafond-spott.ogg",
@@ -20652,11 +20652,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/umbrafond-ruhig.ogg",
-      "dauerMs": 1259
+      "dauerMs": 1260
      },
      "ruf": {
       "datei": "vex/umbrafond-ruf.ogg",
-      "dauerMs": 1124
+      "dauerMs": 1125
      },
      "spott": {
       "datei": "vex/umbrafond-spott.ogg",
@@ -20683,7 +20683,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/untaught-scribe-ruhig.ogg",
-      "dauerMs": 1883
+      "dauerMs": 1884
      },
      "ruf": {
       "datei": "gorrak/untaught-scribe-ruf.ogg",
@@ -20789,7 +20789,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/valtheris-ruhig.ogg",
-      "dauerMs": 1433
+      "dauerMs": 1434
      },
      "ruf": {
       "datei": "gorrak/valtheris-ruf.ogg",
@@ -20811,7 +20811,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/valtheris-ruhig.ogg",
-      "dauerMs": 1359
+      "dauerMs": 1360
      },
      "ruf": {
       "datei": "vex/valtheris-ruf.ogg",
@@ -20846,7 +20846,7 @@
      },
      "ruf": {
       "datei": "gorrak/vaprix-ruf.ogg",
-      "dauerMs": 1371
+      "dauerMs": 1372
      },
      "spott": {
       "datei": "gorrak/vaprix-spott.ogg",
@@ -20895,7 +20895,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/vega-ruhig.ogg",
-      "dauerMs": 1039
+      "dauerMs": 1040
      },
      "ruf": {
       "datei": "gorrak/vega-ruf.ogg",
@@ -20917,11 +20917,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/vega-ruhig.ogg",
-      "dauerMs": 893
+      "dauerMs": 894
      },
      "ruf": {
       "datei": "vex/vega-ruf.ogg",
-      "dauerMs": 1061
+      "dauerMs": 1062
      },
      "spott": {
       "datei": "vex/vega-spott.ogg",
@@ -20952,7 +20952,7 @@
      },
      "ruf": {
       "datei": "gorrak/velveth-howl-ruf.ogg",
-      "dauerMs": 2209
+      "dauerMs": 2210
      },
      "spott": {
       "datei": "gorrak/velveth-howl-spott.ogg",
@@ -20974,7 +20974,7 @@
      },
      "ruf": {
       "datei": "vex/velveth-howl-ruf.ogg",
-      "dauerMs": 1472
+      "dauerMs": 1473
      },
      "spott": {
       "datei": "vex/velveth-howl-spott.ogg",
@@ -21005,7 +21005,7 @@
      },
      "ruf": {
       "datei": "gorrak/venanli-ruf.ogg",
-      "dauerMs": 1450
+      "dauerMs": 1451
      },
      "spott": {
       "datei": "gorrak/venanli-spott.ogg",
@@ -21023,11 +21023,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/venanli-ruhig.ogg",
-      "dauerMs": 1170
+      "dauerMs": 1171
      },
      "ruf": {
       "datei": "vex/venanli-ruf.ogg",
-      "dauerMs": 1028
+      "dauerMs": 1029
      },
      "spott": {
       "datei": "vex/venanli-spott.ogg",
@@ -21054,11 +21054,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/venom-ruhig.ogg",
-      "dauerMs": 1113
+      "dauerMs": 1114
      },
      "ruf": {
       "datei": "gorrak/venom-ruf.ogg",
-      "dauerMs": 1095
+      "dauerMs": 1096
      },
      "spott": {
       "datei": "gorrak/venom-spott.ogg",
@@ -21076,7 +21076,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/venom-ruhig.ogg",
-      "dauerMs": 963
+      "dauerMs": 964
      },
      "ruf": {
       "datei": "vex/venom-ruf.ogg",
@@ -21111,7 +21111,7 @@
      },
      "ruf": {
       "datei": "gorrak/venomouth-ruf.ogg",
-      "dauerMs": 1302
+      "dauerMs": 1303
      },
      "spott": {
       "datei": "gorrak/venomouth-spott.ogg",
@@ -21133,7 +21133,7 @@
      },
      "ruf": {
       "datei": "vex/venomouth-ruf.ogg",
-      "dauerMs": 1022
+      "dauerMs": 1023
      },
      "spott": {
       "datei": "vex/venomouth-spott.ogg",
@@ -21160,7 +21160,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/venosk-ruhig.ogg",
-      "dauerMs": 1093
+      "dauerMs": 1094
      },
      "ruf": {
       "datei": "gorrak/venosk-ruf.ogg",
@@ -21182,7 +21182,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/venosk-ruhig.ogg",
-      "dauerMs": 1041
+      "dauerMs": 1042
      },
      "ruf": {
       "datei": "vex/venosk-ruf.ogg",
@@ -21217,7 +21217,7 @@
      },
      "ruf": {
       "datei": "gorrak/verla-compliance-ruf.ogg",
-      "dauerMs": 2061
+      "dauerMs": 2062
      },
      "spott": {
       "datei": "gorrak/verla-compliance-spott.ogg",
@@ -21270,7 +21270,7 @@
      },
      "ruf": {
       "datei": "gorrak/vero-ruf.ogg",
-      "dauerMs": 1326
+      "dauerMs": 1327
      },
      "spott": {
       "datei": "gorrak/vero-spott.ogg",
@@ -21288,11 +21288,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/vero-ruhig.ogg",
-      "dauerMs": 984
+      "dauerMs": 985
      },
      "ruf": {
       "datei": "vex/vero-ruf.ogg",
-      "dauerMs": 1219
+      "dauerMs": 1220
      },
      "spott": {
       "datei": "vex/vero-spott.ogg",
@@ -21345,7 +21345,7 @@
      },
      "ruf": {
       "datei": "vex/vervain-ruf.ogg",
-      "dauerMs": 1051
+      "dauerMs": 1052
      },
      "spott": {
       "datei": "vex/vervain-spott.ogg",
@@ -21372,11 +21372,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/violetscale-ruhig.ogg",
-      "dauerMs": 1700
+      "dauerMs": 1701
      },
      "ruf": {
       "datei": "gorrak/violetscale-ruf.ogg",
-      "dauerMs": 1538
+      "dauerMs": 1539
      },
      "spott": {
       "datei": "gorrak/violetscale-spott.ogg",
@@ -21394,11 +21394,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/violetscale-ruhig.ogg",
-      "dauerMs": 1297
+      "dauerMs": 1298
      },
      "ruf": {
       "datei": "vex/violetscale-ruf.ogg",
-      "dauerMs": 1298
+      "dauerMs": 1299
      },
      "spott": {
       "datei": "vex/violetscale-spott.ogg",
@@ -21429,7 +21429,7 @@
      },
      "ruf": {
       "datei": "gorrak/vireetha-ruf.ogg",
-      "dauerMs": 1377
+      "dauerMs": 1378
      },
      "spott": {
       "datei": "gorrak/vireetha-spott.ogg",
@@ -21447,11 +21447,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/vireetha-ruhig.ogg",
-      "dauerMs": 1171
+      "dauerMs": 1172
      },
      "ruf": {
       "datei": "vex/vireetha-ruf.ogg",
-      "dauerMs": 1088
+      "dauerMs": 1089
      },
      "spott": {
       "datei": "vex/vireetha-spott.ogg",
@@ -21482,7 +21482,7 @@
      },
      "ruf": {
       "datei": "gorrak/vision-ruf.ogg",
-      "dauerMs": 998
+      "dauerMs": 999
      },
      "spott": {
       "datei": "gorrak/vision-spott.ogg",
@@ -21504,7 +21504,7 @@
      },
      "ruf": {
       "datei": "vex/vision-ruf.ogg",
-      "dauerMs": 925
+      "dauerMs": 926
      },
      "spott": {
       "datei": "vex/vision-spott.ogg",
@@ -21531,11 +21531,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/volcano-ruhig.ogg",
-      "dauerMs": 1359
+      "dauerMs": 1360
      },
      "ruf": {
       "datei": "gorrak/volcano-ruf.ogg",
-      "dauerMs": 1671
+      "dauerMs": 1672
      },
      "spott": {
       "datei": "gorrak/volcano-spott.ogg",
@@ -21553,7 +21553,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/volcano-ruhig.ogg",
-      "dauerMs": 1270
+      "dauerMs": 1271
      },
      "ruf": {
       "datei": "vex/volcano-ruf.ogg",
@@ -21584,11 +21584,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/voltus-ruhig.ogg",
-      "dauerMs": 1199
+      "dauerMs": 1200
      },
      "ruf": {
       "datei": "gorrak/voltus-ruf.ogg",
-      "dauerMs": 1089
+      "dauerMs": 1090
      },
      "spott": {
       "datei": "gorrak/voltus-spott.ogg",
@@ -21659,7 +21659,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/vortex-ruhig.ogg",
-      "dauerMs": 1198
+      "dauerMs": 1199
      },
      "ruf": {
       "datei": "vex/vortex-ruf.ogg",
@@ -21690,7 +21690,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/vraccs-ruhig.ogg",
-      "dauerMs": 1052
+      "dauerMs": 1053
      },
      "ruf": {
       "datei": "gorrak/vraccs-ruf.ogg",
@@ -21716,7 +21716,7 @@
      },
      "ruf": {
       "datei": "vex/vraccs-ruf.ogg",
-      "dauerMs": 837
+      "dauerMs": 838
      },
      "spott": {
       "datei": "vex/vraccs-spott.ogg",
@@ -21743,7 +21743,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/waechterbot-ruhig.ogg",
-      "dauerMs": 1381
+      "dauerMs": 1382
      },
      "ruf": {
       "datei": "gorrak/waechterbot-ruf.ogg",
@@ -21765,11 +21765,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/waechterbot-ruhig.ogg",
-      "dauerMs": 1297
+      "dauerMs": 1298
      },
      "ruf": {
       "datei": "vex/waechterbot-ruf.ogg",
-      "dauerMs": 1185
+      "dauerMs": 1186
      },
      "spott": {
       "datei": "vex/waechterbot-spott.ogg",
@@ -21849,11 +21849,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/waxia-ruhig.ogg",
-      "dauerMs": 1216
+      "dauerMs": 1217
      },
      "ruf": {
       "datei": "gorrak/waxia-ruf.ogg",
-      "dauerMs": 1291
+      "dauerMs": 1292
      },
      "spott": {
       "datei": "gorrak/waxia-spott.ogg",
@@ -21871,7 +21871,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/waxia-ruhig.ogg",
-      "dauerMs": 967
+      "dauerMs": 968
      },
      "ruf": {
       "datei": "vex/waxia-ruf.ogg",
@@ -21902,11 +21902,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/weevil-ruhig.ogg",
-      "dauerMs": 1105
+      "dauerMs": 1106
      },
      "ruf": {
       "datei": "gorrak/weevil-ruf.ogg",
-      "dauerMs": 1091
+      "dauerMs": 1092
      },
      "spott": {
       "datei": "gorrak/weevil-spott.ogg",
@@ -21924,7 +21924,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/weevil-ruhig.ogg",
-      "dauerMs": 971
+      "dauerMs": 972
      },
      "ruf": {
       "datei": "vex/weevil-ruf.ogg",
@@ -21977,11 +21977,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/weird-ruhig.ogg",
-      "dauerMs": 923
+      "dauerMs": 924
      },
      "ruf": {
       "datei": "vex/weird-ruf.ogg",
-      "dauerMs": 965
+      "dauerMs": 966
      },
      "spott": {
       "datei": "vex/weird-spott.ogg",
@@ -22061,7 +22061,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/whisperveil-ruhig.ogg",
-      "dauerMs": 1575
+      "dauerMs": 1576
      },
      "ruf": {
       "datei": "gorrak/whisperveil-ruf.ogg",
@@ -22087,7 +22087,7 @@
      },
      "ruf": {
       "datei": "vex/whisperveil-ruf.ogg",
-      "dauerMs": 1281
+      "dauerMs": 1282
      },
      "spott": {
       "datei": "vex/whisperveil-spott.ogg",
@@ -22114,7 +22114,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/whispra-ruhig.ogg",
-      "dauerMs": 1138
+      "dauerMs": 1139
      },
      "ruf": {
       "datei": "gorrak/whispra-ruf.ogg",
@@ -22171,7 +22171,7 @@
      },
      "ruf": {
       "datei": "gorrak/wingless-ruf.ogg",
-      "dauerMs": 1023
+      "dauerMs": 1024
      },
      "spott": {
       "datei": "gorrak/wingless-spott.ogg",
@@ -22189,7 +22189,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wingless-ruhig.ogg",
-      "dauerMs": 1116
+      "dauerMs": 1117
      },
      "ruf": {
       "datei": "vex/wingless-ruf.ogg",
@@ -22220,7 +22220,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/wispwhisker-ruhig.ogg",
-      "dauerMs": 1600
+      "dauerMs": 1601
      },
      "ruf": {
       "datei": "gorrak/wispwhisker-ruf.ogg",
@@ -22242,7 +22242,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wispwhisker-ruhig.ogg",
-      "dauerMs": 1556
+      "dauerMs": 1557
      },
      "ruf": {
       "datei": "vex/wispwhisker-ruf.ogg",
@@ -22273,11 +22273,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/witzkralle-ruhig.ogg",
-      "dauerMs": 1347
+      "dauerMs": 1348
      },
      "ruf": {
       "datei": "gorrak/witzkralle-ruf.ogg",
-      "dauerMs": 1513
+      "dauerMs": 1514
      },
      "spott": {
       "datei": "gorrak/witzkralle-spott.ogg",
@@ -22295,7 +22295,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/witzkralle-ruhig.ogg",
-      "dauerMs": 1248
+      "dauerMs": 1249
      },
      "ruf": {
       "datei": "vex/witzkralle-ruf.ogg",
@@ -22330,7 +22330,7 @@
      },
      "ruf": {
       "datei": "gorrak/wu-tang-ruf.ogg",
-      "dauerMs": 1151
+      "dauerMs": 1152
      },
      "spott": {
       "datei": "gorrak/wu-tang-spott.ogg",
@@ -22348,7 +22348,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wu-tang-ruhig.ogg",
-      "dauerMs": 1146
+      "dauerMs": 1147
      },
      "ruf": {
       "datei": "vex/wu-tang-ruf.ogg",
@@ -22401,7 +22401,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wurzelbert-ruhig.ogg",
-      "dauerMs": 1329
+      "dauerMs": 1330
      },
      "ruf": {
       "datei": "vex/wurzelbert-ruf.ogg",
@@ -22458,7 +22458,7 @@
      },
      "ruf": {
       "datei": "vex/xelara-ruf.ogg",
-      "dauerMs": 1005
+      "dauerMs": 1006
      },
      "spott": {
       "datei": "vex/xelara-spott.ogg",
@@ -22507,7 +22507,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/xhya-ruhig.ogg",
-      "dauerMs": 708
+      "dauerMs": 709
      },
      "ruf": {
       "datei": "vex/xhya-ruf.ogg",
@@ -22542,7 +22542,7 @@
      },
      "ruf": {
       "datei": "gorrak/xil-vera-ruf.ogg",
-      "dauerMs": 1810
+      "dauerMs": 1811
      },
      "spott": {
       "datei": "gorrak/xil-vera-spott.ogg",
@@ -22560,7 +22560,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/xil-vera-ruhig.ogg",
-      "dauerMs": 1423
+      "dauerMs": 1424
      },
      "ruf": {
       "datei": "vex/xil-vera-ruf.ogg",
@@ -22591,7 +22591,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/xuteria-ruhig.ogg",
-      "dauerMs": 1340
+      "dauerMs": 1341
      },
      "ruf": {
       "datei": "gorrak/xuteria-ruf.ogg",
@@ -22613,11 +22613,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/xuteria-ruhig.ogg",
-      "dauerMs": 1290
+      "dauerMs": 1291
      },
      "ruf": {
       "datei": "vex/xuteria-ruf.ogg",
-      "dauerMs": 1214
+      "dauerMs": 1215
      },
      "spott": {
       "datei": "vex/xuteria-spott.ogg",
@@ -22666,7 +22666,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/xylaris-ruhig.ogg",
-      "dauerMs": 1246
+      "dauerMs": 1247
      },
      "ruf": {
       "datei": "vex/xylaris-ruf.ogg",
@@ -22697,7 +22697,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/xyrena-ruhig.ogg",
-      "dauerMs": 1097
+      "dauerMs": 1098
      },
      "ruf": {
       "datei": "gorrak/xyrena-ruf.ogg",
@@ -22719,11 +22719,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/xyrena-ruhig.ogg",
-      "dauerMs": 1103
+      "dauerMs": 1104
      },
      "ruf": {
       "datei": "vex/xyrena-ruf.ogg",
-      "dauerMs": 1033
+      "dauerMs": 1034
      },
      "spott": {
       "datei": "vex/xyrena-spott.ogg",
@@ -22754,7 +22754,7 @@
      },
      "ruf": {
       "datei": "gorrak/yaorenwo-ruf.ogg",
-      "dauerMs": 2147
+      "dauerMs": 2148
      },
      "spott": {
       "datei": "gorrak/yaorenwo-spott.ogg",
@@ -22772,7 +22772,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/yaorenwo-ruhig.ogg",
-      "dauerMs": 2090
+      "dauerMs": 2091
      },
      "ruf": {
       "datei": "vex/yaorenwo-ruf.ogg",
@@ -22807,7 +22807,7 @@
      },
      "ruf": {
       "datei": "gorrak/yarden-ruf.ogg",
-      "dauerMs": 1075
+      "dauerMs": 1076
      },
      "spott": {
       "datei": "gorrak/yarden-spott.ogg",
@@ -22825,11 +22825,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/yarden-ruhig.ogg",
-      "dauerMs": 994
+      "dauerMs": 995
      },
      "ruf": {
       "datei": "vex/yarden-ruf.ogg",
-      "dauerMs": 936
+      "dauerMs": 937
      },
      "spott": {
       "datei": "vex/yarden-spott.ogg",
@@ -22860,7 +22860,7 @@
      },
      "ruf": {
       "datei": "gorrak/yinen-ruf.ogg",
-      "dauerMs": 971
+      "dauerMs": 972
      },
      "spott": {
       "datei": "gorrak/yinen-spott.ogg",
@@ -22909,11 +22909,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/yssara-ruhig.ogg",
-      "dauerMs": 1186
+      "dauerMs": 1187
      },
      "ruf": {
       "datei": "gorrak/yssara-ruf.ogg",
-      "dauerMs": 1224
+      "dauerMs": 1225
      },
      "spott": {
       "datei": "gorrak/yssara-spott.ogg",
@@ -22931,11 +22931,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/yssara-ruhig.ogg",
-      "dauerMs": 989
+      "dauerMs": 990
      },
      "ruf": {
       "datei": "vex/yssara-ruf.ogg",
-      "dauerMs": 972
+      "dauerMs": 973
      },
      "spott": {
       "datei": "vex/yssara-spott.ogg",
@@ -22984,7 +22984,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/yukine-ruhig.ogg",
-      "dauerMs": 1011
+      "dauerMs": 1012
      },
      "ruf": {
       "datei": "vex/yukine-ruf.ogg",
@@ -23072,7 +23072,7 @@
      },
      "ruf": {
       "datei": "gorrak/yurei-ruf.ogg",
-      "dauerMs": 1215
+      "dauerMs": 1216
      },
      "spott": {
       "datei": "gorrak/yurei-spott.ogg",
@@ -23090,7 +23090,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/yurei-ruhig.ogg",
-      "dauerMs": 953
+      "dauerMs": 954
      },
      "ruf": {
       "datei": "vex/yurei-ruf.ogg",
@@ -23174,7 +23174,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/zhyrra-ruhig.ogg",
-      "dauerMs": 941
+      "dauerMs": 942
      },
      "ruf": {
       "datei": "gorrak/zhyrra-ruf.ogg",
@@ -23200,7 +23200,7 @@
      },
      "ruf": {
       "datei": "vex/zhyrra-ruf.ogg",
-      "dauerMs": 835
+      "dauerMs": 836
      },
      "spott": {
       "datei": "vex/zhyrra-spott.ogg",
@@ -23249,11 +23249,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/zinnik-ruhig.ogg",
-      "dauerMs": 830
+      "dauerMs": 831
      },
      "ruf": {
       "datei": "vex/zinnik-ruf.ogg",
-      "dauerMs": 796
+      "dauerMs": 797
      },
      "spott": {
       "datei": "vex/zinnik-spott.ogg",
@@ -23280,15 +23280,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/armageddon-aftermath-ruhig.ogg",
-      "dauerMs": 2468
+      "dauerMs": 2469
      },
      "ruf": {
       "datei": "gorrak/armageddon-aftermath-ruf.ogg",
-      "dauerMs": 2335
+      "dauerMs": 2336
      },
      "wuetend": {
       "datei": "gorrak/armageddon-aftermath-wuetend.ogg",
-      "dauerMs": 2479
+      "dauerMs": 2480
      },
      "spott": {
       "datei": "gorrak/armageddon-aftermath-spott.ogg",
@@ -23302,15 +23302,15 @@
     "vex": {
      "ruhig": {
       "datei": "vex/armageddon-aftermath-ruhig.ogg",
-      "dauerMs": 2175
+      "dauerMs": 2176
      },
      "ruf": {
       "datei": "vex/armageddon-aftermath-ruf.ogg",
-      "dauerMs": 2009
+      "dauerMs": 2010
      },
      "wuetend": {
       "datei": "vex/armageddon-aftermath-wuetend.ogg",
-      "dauerMs": 2099
+      "dauerMs": 2100
      },
      "spott": {
       "datei": "vex/armageddon-aftermath-spott.ogg",
@@ -23333,7 +23333,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/blazing-beasts-ruhig.ogg",
-      "dauerMs": 2105
+      "dauerMs": 2106
      },
      "ruf": {
       "datei": "gorrak/blazing-beasts-ruf.ogg",
@@ -23341,7 +23341,7 @@
      },
      "wuetend": {
       "datei": "gorrak/blazing-beasts-wuetend.ogg",
-      "dauerMs": 1900
+      "dauerMs": 1901
      },
      "spott": {
       "datei": "gorrak/blazing-beasts-spott.ogg",
@@ -23349,13 +23349,13 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/blazing-beasts-enttaeuscht.ogg",
-      "dauerMs": 2099
+      "dauerMs": 2100
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/blazing-beasts-ruhig.ogg",
-      "dauerMs": 1893
+      "dauerMs": 1894
      },
      "ruf": {
       "datei": "vex/blazing-beasts-ruf.ogg",
@@ -23390,11 +23390,11 @@
      },
      "ruf": {
       "datei": "gorrak/black-panthers-ruf.ogg",
-      "dauerMs": 1589
+      "dauerMs": 1590
      },
      "wuetend": {
       "datei": "gorrak/black-panthers-wuetend.ogg",
-      "dauerMs": 1603
+      "dauerMs": 1604
      },
      "spott": {
       "datei": "gorrak/black-panthers-spott.ogg",
@@ -23408,7 +23408,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/black-panthers-ruhig.ogg",
-      "dauerMs": 1615
+      "dauerMs": 1616
      },
      "ruf": {
       "datei": "vex/black-panthers-ruf.ogg",
@@ -23424,7 +23424,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/black-panthers-enttaeuscht.ogg",
-      "dauerMs": 1542
+      "dauerMs": 1543
      }
     }
    }
@@ -23439,7 +23439,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/cash-creators-ruhig.ogg",
-      "dauerMs": 1778
+      "dauerMs": 1779
      },
      "ruf": {
       "datei": "gorrak/cash-creators-ruf.ogg",
@@ -23447,7 +23447,7 @@
      },
      "wuetend": {
       "datei": "gorrak/cash-creators-wuetend.ogg",
-      "dauerMs": 1740
+      "dauerMs": 1741
      },
      "spott": {
       "datei": "gorrak/cash-creators-spott.ogg",
@@ -23461,11 +23461,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/cash-creators-ruhig.ogg",
-      "dauerMs": 1631
+      "dauerMs": 1632
      },
      "ruf": {
       "datei": "vex/cash-creators-ruf.ogg",
-      "dauerMs": 1463
+      "dauerMs": 1464
      },
      "wuetend": {
       "datei": "vex/cash-creators-wuetend.ogg",
@@ -23492,11 +23492,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/cold-steel-ruhig.ogg",
-      "dauerMs": 1931
+      "dauerMs": 1932
      },
      "ruf": {
       "datei": "gorrak/cold-steel-ruf.ogg",
-      "dauerMs": 1660
+      "dauerMs": 1661
      },
      "wuetend": {
       "datei": "gorrak/cold-steel-wuetend.ogg",
@@ -23508,13 +23508,13 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/cold-steel-enttaeuscht.ogg",
-      "dauerMs": 1936
+      "dauerMs": 1937
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/cold-steel-ruhig.ogg",
-      "dauerMs": 1728
+      "dauerMs": 1729
      },
      "ruf": {
       "datei": "vex/cold-steel-ruf.ogg",
@@ -23522,7 +23522,7 @@
      },
      "wuetend": {
       "datei": "vex/cold-steel-wuetend.ogg",
-      "dauerMs": 1342
+      "dauerMs": 1343
      },
      "spott": {
       "datei": "vex/cold-steel-spott.ogg",
@@ -23530,7 +23530,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/cold-steel-enttaeuscht.ogg",
-      "dauerMs": 1713
+      "dauerMs": 1714
      }
     }
    }
@@ -23549,7 +23549,7 @@
      },
      "ruf": {
       "datei": "gorrak/dire-legion-ruf.ogg",
-      "dauerMs": 1662
+      "dauerMs": 1663
      },
      "wuetend": {
       "datei": "gorrak/dire-legion-wuetend.ogg",
@@ -23567,7 +23567,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/dire-legion-ruhig.ogg",
-      "dauerMs": 1608
+      "dauerMs": 1609
      },
      "ruf": {
       "datei": "vex/dire-legion-ruf.ogg",
@@ -23575,7 +23575,7 @@
      },
      "wuetend": {
       "datei": "vex/dire-legion-wuetend.ogg",
-      "dauerMs": 1401
+      "dauerMs": 1402
      },
      "spott": {
       "datei": "vex/dire-legion-spott.ogg",
@@ -23602,7 +23602,7 @@
      },
      "ruf": {
       "datei": "gorrak/death-peaches-ruf.ogg",
-      "dauerMs": 1458
+      "dauerMs": 1459
      },
      "wuetend": {
       "datei": "gorrak/death-peaches-wuetend.ogg",
@@ -23620,15 +23620,15 @@
     "vex": {
      "ruhig": {
       "datei": "vex/death-peaches-ruhig.ogg",
-      "dauerMs": 1708
+      "dauerMs": 1709
      },
      "ruf": {
       "datei": "vex/death-peaches-ruf.ogg",
-      "dauerMs": 1201
+      "dauerMs": 1202
      },
      "wuetend": {
       "datei": "vex/death-peaches-wuetend.ogg",
-      "dauerMs": 1521
+      "dauerMs": 1522
      },
      "spott": {
       "datei": "vex/death-peaches-spott.ogg",
@@ -23655,11 +23655,11 @@
      },
      "ruf": {
       "datei": "gorrak/golden-gladiators-ruf.ogg",
-      "dauerMs": 2137
+      "dauerMs": 2138
      },
      "wuetend": {
       "datei": "gorrak/golden-gladiators-wuetend.ogg",
-      "dauerMs": 2111
+      "dauerMs": 2112
      },
      "spott": {
       "datei": "gorrak/golden-gladiators-spott.ogg",
@@ -23667,7 +23667,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/golden-gladiators-enttaeuscht.ogg",
-      "dauerMs": 2183
+      "dauerMs": 2184
      }
     },
     "vex": {
@@ -23689,7 +23689,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/golden-gladiators-enttaeuscht.ogg",
-      "dauerMs": 1840
+      "dauerMs": 1841
      }
     }
    }
@@ -23704,15 +23704,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/hell-raisers-ruhig.ogg",
-      "dauerMs": 1601
+      "dauerMs": 1602
      },
      "ruf": {
       "datei": "gorrak/hell-raisers-ruf.ogg",
-      "dauerMs": 1511
+      "dauerMs": 1512
      },
      "wuetend": {
       "datei": "gorrak/hell-raisers-wuetend.ogg",
-      "dauerMs": 1420
+      "dauerMs": 1421
      },
      "spott": {
       "datei": "gorrak/hell-raisers-spott.ogg",
@@ -23726,11 +23726,11 @@
     "vex": {
      "ruhig": {
       "datei": "vex/hell-raisers-ruhig.ogg",
-      "dauerMs": 1419
+      "dauerMs": 1420
      },
      "ruf": {
       "datei": "vex/hell-raisers-ruf.ogg",
-      "dauerMs": 1270
+      "dauerMs": 1271
      },
      "wuetend": {
       "datei": "vex/hell-raisers-wuetend.ogg",
@@ -23742,7 +23742,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/hell-raisers-enttaeuscht.ogg",
-      "dauerMs": 1427
+      "dauerMs": 1428
      }
     }
    }
@@ -23757,11 +23757,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/lost-kingdom-ruhig.ogg",
-      "dauerMs": 1935
+      "dauerMs": 1936
      },
      "ruf": {
       "datei": "gorrak/lost-kingdom-ruf.ogg",
-      "dauerMs": 1644
+      "dauerMs": 1645
      },
      "wuetend": {
       "datei": "gorrak/lost-kingdom-wuetend.ogg",
@@ -23773,13 +23773,13 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/lost-kingdom-enttaeuscht.ogg",
-      "dauerMs": 1725
+      "dauerMs": 1726
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/lost-kingdom-ruhig.ogg",
-      "dauerMs": 1743
+      "dauerMs": 1744
      },
      "ruf": {
       "datei": "vex/lost-kingdom-ruf.ogg",
@@ -23787,7 +23787,7 @@
      },
      "wuetend": {
       "datei": "vex/lost-kingdom-wuetend.ogg",
-      "dauerMs": 1660
+      "dauerMs": 1661
      },
      "spott": {
       "datei": "vex/lost-kingdom-spott.ogg",
@@ -23810,7 +23810,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/last-ride-ruhig.ogg",
-      "dauerMs": 1644
+      "dauerMs": 1645
      },
      "ruf": {
       "datei": "gorrak/last-ride-ruf.ogg",
@@ -23818,7 +23818,7 @@
      },
      "wuetend": {
       "datei": "gorrak/last-ride-wuetend.ogg",
-      "dauerMs": 1761
+      "dauerMs": 1762
      },
      "spott": {
       "datei": "gorrak/last-ride-spott.ogg",
@@ -23832,7 +23832,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/last-ride-ruhig.ogg",
-      "dauerMs": 1535
+      "dauerMs": 1536
      },
      "ruf": {
       "datei": "vex/last-ride-ruf.ogg",
@@ -23848,7 +23848,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/last-ride-enttaeuscht.ogg",
-      "dauerMs": 1459
+      "dauerMs": 1460
      }
     }
    }
@@ -23879,7 +23879,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/mayhem-mavericks-enttaeuscht.ogg",
-      "dauerMs": 1952
+      "dauerMs": 1953
      }
     },
     "vex": {
@@ -23932,13 +23932,13 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/mortal-sin-enttaeuscht.ogg",
-      "dauerMs": 1851
+      "dauerMs": 1852
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mortal-sin-ruhig.ogg",
-      "dauerMs": 1658
+      "dauerMs": 1659
      },
      "ruf": {
       "datei": "vex/mortal-sin-ruf.ogg",
@@ -23954,7 +23954,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/mortal-sin-enttaeuscht.ogg",
-      "dauerMs": 1461
+      "dauerMs": 1462
      }
     }
    }
@@ -23969,7 +23969,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/nunchuck-ninjas-ruhig.ogg",
-      "dauerMs": 2188
+      "dauerMs": 2189
      },
      "ruf": {
       "datei": "gorrak/nunchuck-ninjas-ruf.ogg",
@@ -23977,7 +23977,7 @@
      },
      "wuetend": {
       "datei": "gorrak/nunchuck-ninjas-wuetend.ogg",
-      "dauerMs": 1857
+      "dauerMs": 1858
      },
      "spott": {
       "datei": "gorrak/nunchuck-ninjas-spott.ogg",
@@ -24022,15 +24022,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/natures-wrath-ruhig.ogg",
-      "dauerMs": 1866
+      "dauerMs": 1867
      },
      "ruf": {
       "datei": "gorrak/natures-wrath-ruf.ogg",
-      "dauerMs": 1639
+      "dauerMs": 1640
      },
      "wuetend": {
       "datei": "gorrak/natures-wrath-wuetend.ogg",
-      "dauerMs": 1738
+      "dauerMs": 1739
      },
      "spott": {
       "datei": "gorrak/natures-wrath-spott.ogg",
@@ -24038,7 +24038,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/natures-wrath-enttaeuscht.ogg",
-      "dauerMs": 1816
+      "dauerMs": 1817
      }
     },
     "vex": {
@@ -24048,7 +24048,7 @@
      },
      "ruf": {
       "datei": "vex/natures-wrath-ruf.ogg",
-      "dauerMs": 1370
+      "dauerMs": 1371
      },
      "wuetend": {
       "datei": "vex/natures-wrath-wuetend.ogg",
@@ -24060,7 +24060,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/natures-wrath-enttaeuscht.ogg",
-      "dauerMs": 1726
+      "dauerMs": 1727
      }
     }
    }
@@ -24079,11 +24079,11 @@
      },
      "ruf": {
       "datei": "gorrak/pirate-crew-ruf.ogg",
-      "dauerMs": 1448
+      "dauerMs": 1449
      },
      "wuetend": {
       "datei": "gorrak/pirate-crew-wuetend.ogg",
-      "dauerMs": 1501
+      "dauerMs": 1502
      },
      "spott": {
       "datei": "gorrak/pirate-crew-spott.ogg",
@@ -24091,7 +24091,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/pirate-crew-enttaeuscht.ogg",
-      "dauerMs": 1609
+      "dauerMs": 1610
      }
     },
     "vex": {
@@ -24113,7 +24113,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/pirate-crew-enttaeuscht.ogg",
-      "dauerMs": 1447
+      "dauerMs": 1448
      }
     }
    }
@@ -24128,15 +24128,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/project-suicide-ruhig.ogg",
-      "dauerMs": 2203
+      "dauerMs": 2204
      },
      "ruf": {
       "datei": "gorrak/project-suicide-ruf.ogg",
-      "dauerMs": 2006
+      "dauerMs": 2007
      },
      "wuetend": {
       "datei": "gorrak/project-suicide-wuetend.ogg",
-      "dauerMs": 2050
+      "dauerMs": 2051
      },
      "spott": {
       "datei": "gorrak/project-suicide-spott.ogg",
@@ -24150,7 +24150,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/project-suicide-ruhig.ogg",
-      "dauerMs": 1971
+      "dauerMs": 1972
      },
      "ruf": {
       "datei": "vex/project-suicide-ruf.ogg",
@@ -24158,7 +24158,7 @@
      },
      "wuetend": {
       "datei": "vex/project-suicide-wuetend.ogg",
-      "dauerMs": 1839
+      "dauerMs": 1840
      },
      "spott": {
       "datei": "vex/project-suicide-spott.ogg",
@@ -24166,7 +24166,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/project-suicide-enttaeuscht.ogg",
-      "dauerMs": 1918
+      "dauerMs": 1919
      }
     }
    }
@@ -24181,7 +24181,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/royal-court-ruhig.ogg",
-      "dauerMs": 1417
+      "dauerMs": 1418
      },
      "ruf": {
       "datei": "gorrak/royal-court-ruf.ogg",
@@ -24189,7 +24189,7 @@
      },
      "wuetend": {
       "datei": "gorrak/royal-court-wuetend.ogg",
-      "dauerMs": 1527
+      "dauerMs": 1528
      },
      "spott": {
       "datei": "gorrak/royal-court-spott.ogg",
@@ -24211,7 +24211,7 @@
      },
      "wuetend": {
       "datei": "vex/royal-court-wuetend.ogg",
-      "dauerMs": 1409
+      "dauerMs": 1410
      },
      "spott": {
       "datei": "vex/royal-court-spott.ogg",
@@ -24234,7 +24234,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/raging-lunatics-ruhig.ogg",
-      "dauerMs": 2269
+      "dauerMs": 2270
      },
      "ruf": {
       "datei": "gorrak/raging-lunatics-ruf.ogg",
@@ -24242,7 +24242,7 @@
      },
      "wuetend": {
       "datei": "gorrak/raging-lunatics-wuetend.ogg",
-      "dauerMs": 2163
+      "dauerMs": 2164
      },
      "spott": {
       "datei": "gorrak/raging-lunatics-spott.ogg",
@@ -24250,7 +24250,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/raging-lunatics-enttaeuscht.ogg",
-      "dauerMs": 2344
+      "dauerMs": 2345
      }
     },
     "vex": {
@@ -24272,7 +24272,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/raging-lunatics-enttaeuscht.ogg",
-      "dauerMs": 2098
+      "dauerMs": 2099
      }
     }
    }
@@ -24287,7 +24287,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/riptide-rivers-ruhig.ogg",
-      "dauerMs": 2021
+      "dauerMs": 2022
      },
      "ruf": {
       "datei": "gorrak/riptide-rivers-ruf.ogg",
@@ -24295,7 +24295,7 @@
      },
      "wuetend": {
       "datei": "gorrak/riptide-rivers-wuetend.ogg",
-      "dauerMs": 1833
+      "dauerMs": 1834
      },
      "spott": {
       "datei": "gorrak/riptide-rivers-spott.ogg",
@@ -24303,7 +24303,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/riptide-rivers-enttaeuscht.ogg",
-      "dauerMs": 2141
+      "dauerMs": 2142
      }
     },
     "vex": {
@@ -24317,7 +24317,7 @@
      },
      "wuetend": {
       "datei": "vex/riptide-rivers-wuetend.ogg",
-      "dauerMs": 1764
+      "dauerMs": 1765
      },
      "spott": {
       "datei": "vex/riptide-rivers-spott.ogg",
@@ -24340,11 +24340,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/stronghold-crusaders-ruhig.ogg",
-      "dauerMs": 2313
+      "dauerMs": 2314
      },
      "ruf": {
       "datei": "gorrak/stronghold-crusaders-ruf.ogg",
-      "dauerMs": 2305
+      "dauerMs": 2306
      },
      "wuetend": {
       "datei": "gorrak/stronghold-crusaders-wuetend.ogg",
@@ -24356,13 +24356,13 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/stronghold-crusaders-enttaeuscht.ogg",
-      "dauerMs": 2513
+      "dauerMs": 2514
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/stronghold-crusaders-ruhig.ogg",
-      "dauerMs": 2250
+      "dauerMs": 2251
      },
      "ruf": {
       "datei": "vex/stronghold-crusaders-ruf.ogg",
@@ -24397,7 +24397,7 @@
      },
      "ruf": {
       "datei": "gorrak/silver-soldiers-ruf.ogg",
-      "dauerMs": 1750
+      "dauerMs": 1751
      },
      "wuetend": {
       "datei": "gorrak/silver-soldiers-wuetend.ogg",
@@ -24415,15 +24415,15 @@
     "vex": {
      "ruhig": {
       "datei": "vex/silver-soldiers-ruhig.ogg",
-      "dauerMs": 1862
+      "dauerMs": 1863
      },
      "ruf": {
       "datei": "vex/silver-soldiers-ruf.ogg",
-      "dauerMs": 1599
+      "dauerMs": 1600
      },
      "wuetend": {
       "datei": "vex/silver-soldiers-wuetend.ogg",
-      "dauerMs": 1630
+      "dauerMs": 1631
      },
      "spott": {
       "datei": "vex/silver-soldiers-spott.ogg",
@@ -24431,7 +24431,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/silver-soldiers-enttaeuscht.ogg",
-      "dauerMs": 1786
+      "dauerMs": 1787
      }
     }
    }
@@ -24446,11 +24446,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/the-chantry-ruhig.ogg",
-      "dauerMs": 1458
+      "dauerMs": 1459
      },
      "ruf": {
       "datei": "gorrak/the-chantry-ruf.ogg",
-      "dauerMs": 1284
+      "dauerMs": 1285
      },
      "wuetend": {
       "datei": "gorrak/the-chantry-wuetend.ogg",
@@ -24476,7 +24476,7 @@
      },
      "wuetend": {
       "datei": "vex/the-chantry-wuetend.ogg",
-      "dauerMs": 1284
+      "dauerMs": 1285
      },
      "spott": {
       "datei": "vex/the-chantry-spott.ogg",
@@ -24499,7 +24499,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/the-giants-ruhig.ogg",
-      "dauerMs": 1404
+      "dauerMs": 1405
      },
      "ruf": {
       "datei": "gorrak/the-giants-ruf.ogg",
@@ -24521,7 +24521,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/the-giants-ruhig.ogg",
-      "dauerMs": 1416
+      "dauerMs": 1417
      },
      "ruf": {
       "datei": "vex/the-giants-ruf.ogg",
@@ -24529,7 +24529,7 @@
      },
      "wuetend": {
       "datei": "vex/the-giants-wuetend.ogg",
-      "dauerMs": 1310
+      "dauerMs": 1311
      },
      "spott": {
       "datei": "vex/the-giants-spott.ogg",
@@ -24537,7 +24537,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/the-giants-enttaeuscht.ogg",
-      "dauerMs": 1320
+      "dauerMs": 1321
      }
     }
    }
@@ -24568,7 +24568,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/terrible-teachers-enttaeuscht.ogg",
-      "dauerMs": 1886
+      "dauerMs": 1887
      }
     },
     "vex": {
@@ -24578,7 +24578,7 @@
      },
      "ruf": {
       "datei": "vex/terrible-teachers-ruf.ogg",
-      "dauerMs": 1664
+      "dauerMs": 1665
      },
      "wuetend": {
       "datei": "vex/terrible-teachers-wuetend.ogg",
@@ -24605,11 +24605,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/undercover-agents-ruhig.ogg",
-      "dauerMs": 2024
+      "dauerMs": 2025
      },
      "ruf": {
       "datei": "gorrak/undercover-agents-ruf.ogg",
-      "dauerMs": 1985
+      "dauerMs": 1986
      },
      "wuetend": {
       "datei": "gorrak/undercover-agents-wuetend.ogg",
@@ -24658,11 +24658,11 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/vicious-und-delicious-ruhig.ogg",
-      "dauerMs": 2495
+      "dauerMs": 2496
      },
      "ruf": {
       "datei": "gorrak/vicious-und-delicious-ruf.ogg",
-      "dauerMs": 1970
+      "dauerMs": 1971
      },
      "wuetend": {
       "datei": "gorrak/vicious-und-delicious-wuetend.ogg",
@@ -24674,21 +24674,21 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/vicious-und-delicious-enttaeuscht.ogg",
-      "dauerMs": 2800
+      "dauerMs": 2801
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/vicious-und-delicious-ruhig.ogg",
-      "dauerMs": 2445
+      "dauerMs": 2446
      },
      "ruf": {
       "datei": "vex/vicious-und-delicious-ruf.ogg",
-      "dauerMs": 1899
+      "dauerMs": 1900
      },
      "wuetend": {
       "datei": "vex/vicious-und-delicious-wuetend.ogg",
-      "dauerMs": 2030
+      "dauerMs": 2031
      },
      "spott": {
       "datei": "vex/vicious-und-delicious-spott.ogg",
@@ -24711,7 +24711,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/vigorous-vikings-ruhig.ogg",
-      "dauerMs": 2033
+      "dauerMs": 2034
      },
      "ruf": {
       "datei": "gorrak/vigorous-vikings-ruf.ogg",
@@ -24727,7 +24727,7 @@
      },
      "enttaeuscht": {
       "datei": "gorrak/vigorous-vikings-enttaeuscht.ogg",
-      "dauerMs": 2086
+      "dauerMs": 2087
      }
     },
     "vex": {
@@ -24764,15 +24764,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/vigilante-wranglers-ruhig.ogg",
-      "dauerMs": 2327
+      "dauerMs": 2328
      },
      "ruf": {
       "datei": "gorrak/vigilante-wranglers-ruf.ogg",
-      "dauerMs": 2111
+      "dauerMs": 2112
      },
      "wuetend": {
       "datei": "gorrak/vigilante-wranglers-wuetend.ogg",
-      "dauerMs": 2277
+      "dauerMs": 2278
      },
      "spott": {
       "datei": "gorrak/vigilante-wranglers-spott.ogg",
@@ -24790,11 +24790,11 @@
      },
      "ruf": {
       "datei": "vex/vigilante-wranglers-ruf.ogg",
-      "dauerMs": 2024
+      "dauerMs": 2025
      },
      "wuetend": {
       "datei": "vex/vigilante-wranglers-wuetend.ogg",
-      "dauerMs": 2061
+      "dauerMs": 2062
      },
      "spott": {
       "datei": "vex/vigilante-wranglers-spott.ogg",
@@ -24802,7 +24802,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/vigilante-wranglers-enttaeuscht.ogg",
-      "dauerMs": 2241
+      "dauerMs": 2242
      }
     }
    }
@@ -24817,7 +24817,7 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/wrecking-legionnaires-ruhig.ogg",
-      "dauerMs": 2112
+      "dauerMs": 2113
      },
      "ruf": {
       "datei": "gorrak/wrecking-legionnaires-ruf.ogg",
@@ -24839,7 +24839,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wrecking-legionnaires-ruhig.ogg",
-      "dauerMs": 2049
+      "dauerMs": 2050
      },
      "ruf": {
       "datei": "vex/wrecking-legionnaires-ruf.ogg",
@@ -24847,7 +24847,7 @@
      },
      "wuetend": {
       "datei": "vex/wrecking-legionnaires-wuetend.ogg",
-      "dauerMs": 1781
+      "dauerMs": 1782
      },
      "spott": {
       "datei": "vex/wrecking-legionnaires-spott.ogg",
@@ -24870,15 +24870,15 @@
     "gorrak": {
      "ruhig": {
       "datei": "gorrak/wicked-wizards-ruhig.ogg",
-      "dauerMs": 1979
+      "dauerMs": 1980
      },
      "ruf": {
       "datei": "gorrak/wicked-wizards-ruf.ogg",
-      "dauerMs": 1564
+      "dauerMs": 1565
      },
      "wuetend": {
       "datei": "gorrak/wicked-wizards-wuetend.ogg",
-      "dauerMs": 1674
+      "dauerMs": 1675
      },
      "spott": {
       "datei": "gorrak/wicked-wizards-spott.ogg",
@@ -24892,7 +24892,7 @@
     "vex": {
      "ruhig": {
       "datei": "vex/wicked-wizards-ruhig.ogg",
-      "dauerMs": 1777
+      "dauerMs": 1778
      },
      "ruf": {
       "datei": "vex/wicked-wizards-ruf.ogg",
@@ -24908,7 +24908,7 @@
      },
      "enttaeuscht": {
       "datei": "vex/wicked-wizards-enttaeuscht.ogg",
-      "dauerMs": 1785
+      "dauerMs": 1786
      }
     }
    }
@@ -24927,7 +24927,7 @@
      },
      "ruf": {
       "datei": "gorrak/zero-heroes-ruf.ogg",
-      "dauerMs": 1762
+      "dauerMs": 1763
      },
      "wuetend": {
       "datei": "gorrak/zero-heroes-wuetend.ogg",
@@ -24949,7 +24949,7 @@
      },
      "ruf": {
       "datei": "vex/zero-heroes-ruf.ogg",
-      "dauerMs": 1532
+      "dauerMs": 1533
      },
      "wuetend": {
       "datei": "vex/zero-heroes-wuetend.ogg",

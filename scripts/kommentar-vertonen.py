@@ -6,6 +6,7 @@ Aufruf:  python3 scripts/kommentar-vertonen.py <auftraege.json> [--parallel 4] [
 Auftragsliste: JSON-Array aus {"datei": "<Zielpfad .ogg>", "text": "(marke) Satz", "stimme": "gorrak|vex", "tempo": 1.0}
 - Der Schluessel steht nicht im Repo: der Cloud-Proxy setzt ihn (Header ist ein Platzhalter).
 - Nachbearbeitung wie bei allen Kommentar-Dateien: Stille vorn und hinten kuerzen, Spitze auf -3 dBFS, mono Opus 32 kbit/s.
+- Danach die Lautheit angleichen: Ziel -19 LUFS integriert (Messung ffmpeg ebur128), Spitze auf -1,5 dBFS begrenzen, siehe docs/design/kommentar-stil-12-12.md.
 - Ohne --neu werden vorhandene Zieldateien uebersprungen (Wiederaufnahme nach Abbruch).
 - Regeln: docs/bereiche/kommentar-stimmen.md, docs/design/kommentar-stil-12-12.md. Fair Use: in Schueben laufen lassen.
 """
