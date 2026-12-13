@@ -82824,9 +82824,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // battlefieldPodEinfluss(), aber mit SQUAD/OPP direkt als die zwei TDM-Seiten — TDM braucht,
   // anders als Battlefields Vier-Team-Pod, keine Zusatzteams, weil es schon im echten Spiel nur
   // zwei Seiten hat.
-  function tdmGefechtEinfluss(n,plus,saatVersatz,mutatorModus,jeSeite){
+  function tdmGefechtEinfluss(n,plus,saatVersatz,mutatorModus,jeSeite,abschneiden){
     const hoehe=plus||15, versatz=saatVersatz||0, modus=mutatorModus||"je-lauf";
-    const teams=[SQUAD,OPP];
+    // P7 (13.12.): `abschneiden` kuerzt beide Kader auf die besten k (echte Kadergroesse, wie tdmDuellRoster); ohne Angabe kaempft der volle Kader wie bisher.
+    const teams=abschneiden&&jeSeite?[SQUAD.slice(0,jeSeite),OPP.slice(0,jeSeite)]:[SQUAD,OPP];
     const hebungVorher=ATTR_HEBUNG, mutVorher=MUTATOREN, formVorher=FORMKARTE;
     const lauf=(i)=>{
       FORMKARTE={};
@@ -83287,7 +83288,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Format-Teil der Lesesonde: Kennung, Restzeit in Zuschauersekunden, Phase und Tore (nur "respawn"; sonst null, das HUD zeigt dann nichts Neues).
   function tdmKampfFormat(){
     const r=tdmRespStand(); if(!r)return null;
-    return {id:"respawn", restSek:Math.ceil(r.restSek), phase:r.phase, tore:r.tore};
+    return {id:"respawn", restSek:Math.ceil(r.restSek), phase:r.phase, tore:r.tore, gespieltSek:Math.round(r.gespielt*TDM_RESP.taktWand)};
   }
   function tdmKampfStand(){
     const R=tdmReplay;

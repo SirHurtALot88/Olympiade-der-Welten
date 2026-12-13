@@ -55,9 +55,10 @@
 .oly-hud-erlebnis.kampf .sk .na .kz.rueck span:first-child{font-size:calc(.95*var(--r))}
 .oly-hud-erlebnis.kampf .sk.geschuetzt{box-shadow:0 0 0 calc(.12*var(--r)) rgba(246,224,138,.55),0 0 calc(1.2*var(--r)) rgba(246,224,138,.28)}
 .oly-hud-erlebnis.kampf .sk .na .kz.schutz{color:#f6e08a;font-weight:700}
-.oly-hud-erlebnis .hud.kr-banner{position:absolute;top:calc(8.6*var(--r));left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:calc(.12*var(--r));
-  padding:calc(.45*var(--r)) calc(2.2*var(--r)) calc(.5*var(--r));border-color:var(--warn);text-align:center;white-space:nowrap}
-.oly-hud-erlebnis .hud.kr-banner b{font:400 calc(1.9*var(--r))/1.05 var(--haus);font-style:italic;color:var(--creme);letter-spacing:.02em}
-.oly-hud-erlebnis .hud.kr-banner small{font:700 calc(.74*var(--r))/1.1 var(--zahl);letter-spacing:.16em;text-transform:uppercase;color:var(--warn)}
-.oly-hud-erlebnis .hud.kr-banner.verlaengerung{border-color:var(--gold)}
-.oly-hud-erlebnis .hud.kr-banner.verlaengerung small{color:var(--gold)}
+/* Format-Streifen (P7, 13.12.): letzte Zeile des Spielstands, rot in den letzten 30 Sekunden, golden in der Verlaengerung (Mockup tdm-benchmark-13-12, Szene 6) */
+.oly-hud-erlebnis .sb .kr-banner{display:flex;align-items:baseline;justify-content:center;gap:calc(1.2*var(--r));padding:calc(.3*var(--r)) calc(1*var(--r)) calc(.35*var(--r));border-top:1px solid var(--warn);
+  background:linear-gradient(90deg,rgba(255,96,88,.10),rgba(255,96,88,.28) 50%,rgba(255,96,88,.10));white-space:nowrap;overflow:hidden}
+.oly-hud-erlebnis .sb .kr-banner b{font:400 calc(1.55*var(--r))/1.05 var(--haus);font-style:italic;color:var(--creme);letter-spacing:.02em}
+.oly-hud-erlebnis .sb .kr-banner small{font:700 calc(.78*var(--r))/1.1 var(--zahl);letter-spacing:.14em;text-transform:uppercase;color:var(--warn)}
+.oly-hud-erlebnis .sb .kr-banner.verlaengerung{border-top-color:var(--gold);background:linear-gradient(90deg,rgba(243,181,74,.08),rgba(243,181,74,.24) 50%,rgba(243,181,74,.08))}
+.oly-hud-erlebnis .sb .kr-banner.verlaengerung small{color:var(--gold)}

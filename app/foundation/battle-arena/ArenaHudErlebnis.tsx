@@ -66,7 +66,7 @@ import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitAnkerVariante } from "@/lib/resolve/spielzeit-regel";
-import { dauerAnkerVariante, dauerWertFaktorFuer, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { dauerAnkerVariante, dauerWertFaktorFuer, tdmAnkerRespawn, tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { berechneDuellErgebnisE1 } from "@/lib/resolve/ergebnis-skala";
 import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
@@ -1027,6 +1027,8 @@ export default function ArenaHudErlebnis({
       const goalline = disc === "football" && (stand.footballFormat === "goalline" || (regel as string) === "goalline");
       // BEST OF 3 (01.12.): TDM-Serie -> Anker `duellSerie` (Seitenstand = gewonnene Gefechte, E1 aus dem Leistungsabstand), wie die Buchung.
       const tdmSerie = disc === "tdm" && dauerAnkerVariante(gameState, disc, matchdayId) === "serie";
+      // TDM-RESPAWN (13.12.): Seitenstand = Ausschaltungen, E1 aus dem eigenen Anker `duellRespawn`, wie die Buchung.
+      const tdmRespawn = tdmAnkerRespawn(gameState, disc, matchdayId) === "respawn";
       e1 = berechneDuellErgebnisE1({
         disciplineId: disc,
         playerCount,
@@ -1035,7 +1037,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: tdmRespawn ? "respawn" : tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt -- nicht im Replay auf dem heutigen
@@ -1604,14 +1606,7 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {kampfAn && formatBanner ? (
-        <div className={`hud kr-banner glas ${kampfStand?.format?.phase ?? ""}`} data-testid="arena-kampf-banner" role="status">
-          <b>{formatBanner.titel}</b>
-          <small>{formatBanner.unter}</small>
-        </div>
-      ) : null}
-
-            <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""}`} data-testid="arena-hud-stand">
+      <div className={`hud sb glas ${stand.zf && !istPod ? "zf" : ""}`} data-testid="arena-hud-stand">
         {istPod ? (
           <div className="sbz pod">
             <div className="tm h">
@@ -1685,6 +1680,12 @@ export default function ArenaHudErlebnis({
           ) : null}
         </div>
         <div className={`viz ${stand.zf && !istPod ? "zfb" : ""}`}>{viz}</div>
+        {kampfAn && formatBanner ? (
+          <div className={`kr-banner ${kampfStand?.format?.phase ?? ""}`} data-testid="arena-kampf-banner" role="status">
+            <b>{formatBanner.titel}</b>
+            <small>{formatBanner.unter}</small>
+          </div>
+        ) : null}
       </div>
 
       {!istPod
@@ -1968,7 +1969,7 @@ export default function ArenaHudErlebnis({
       disc={disc}
       formatText={[formatAnzeige?.kurzName ?? null, istPod ? "Vierergruppe" : playerCount ? `${playerCount} gegen ${playerCount}` : null].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
-      dauer={/^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      dauer={kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
       duelle={stand.duelle}
       liveSpieltag={liveSpieltag}

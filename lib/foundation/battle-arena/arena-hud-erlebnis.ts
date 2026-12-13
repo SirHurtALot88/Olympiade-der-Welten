@@ -541,8 +541,8 @@ export function hudWertungsMass(
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
   formatVariante?: "dreier" | "schicht" | "goalline" | null,
-  /** TDM (05.12.): `false` = Einzelgefecht statt Serie (`tdmSerieFuer`). */
-  tdmSerie?: boolean | null,
+  /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
+  tdmSerie?: boolean | "respawn" | null,
 ): HudWertungsMass {
   if (disciplineId === "basketball" && formatVariante === "dreier") {
     return modus === "solo"

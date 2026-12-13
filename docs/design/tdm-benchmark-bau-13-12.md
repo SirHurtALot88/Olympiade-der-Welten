@@ -217,3 +217,101 @@ Chris (14.12.): „ein paar verschiedene Arenen, nicht so krass unterschiedlich 
 - **Neue Bilder (5 PixelLab-Generationen, `public/sprites/arena/tdm/eis/`):** `boden_eis_a` (klares Eis mit Rissen, Hauptfläche), `boden_schnee_b` (Pulverschnee, Rand), `boden_matsch_c` (zertretener Schneematsch, Mitte), `eis_saeule`, `eis_barrikade` (Iso, freigestellt). Bestellung `scripts/pixellab-tdm-arena-eis-15-12.py` (ein POST je Name, Schranke 5), Rohbilder `data/generated/tdm-arena-eis-roh/`, Protokoll `data/generated/tdm-arena-eis-bestellung.json`, Bau `scripts/tdm-arena-eis-assets-bauen.py`, Herkunft `eis/quellen.json`.
 - **Ohne neue Bestellung:** Mauer, Stein, Tore, Kabine und zwei zerbrochene Säulen sind die Bilder der Sandarena, zur Laufzeit kalt eingefärbt (`tint` im Thema, nur auf die gezeichneten Pixel). Publikum, Feuerschalen, Fackeln, Effekte unverändert.
 - **QA:** `__arena.kulisseQa("frost")` (oder `"basis"` für Sand), `__arena.tdmBuehne()` meldet jetzt `thema`. Aufnahme: `scripts/aufnahme-tdm-regie-p5.mjs ... --kulisse=frost`.
+
+## P7: Format „Respawn“ (Stand 13.12.)
+
+Wertungs-Schritt. Chris am 13.12.: TDM behält den Respawn (die Aussage vom 21.11. „keine Respawns“ gilt nicht mehr). Hauptformat: 4:00 Spielzeit, wer fällt, kehrt nach 5 s am eigenen Tor zurück (danach 1,5 s Schutz, ein Geschützter richtet auch keinen Schaden an), in den letzten 30 Sekunden ohne Rückkehr. Teamwertung = Ausschaltungen; Gleichstand nach 4:00: die nächste Ausschaltung entscheidet, nach 30 s ohne Entscheidung gewinnt der höhere Team-Impact. Einzelwertung unverändert (Schaden, K.o.-Bonus 15, Präsenz 0,5 je Takt, Präsenz nur auf dem Feld). „Last Team Standing“ ist nicht gebaut (höchstens spätere Variante), neue Animationen kommen später.
+
+### Regel, Stempel, Rückweg
+
+- **Registry:** `FORMAT_VARIANTEN.tdm` (`lib/resolve/format-varianten.ts`), Kennungen `"respawn"` (neu, Vorgabe) und `"serie"` (das heutige Best of 3 bzw. das Einzelgefecht je Dauer-Regel). TDM zieht **nicht** je Spiel (`freigegeben: false`): `formatVarianteFuer(gameState, "tdm", matchdayId)` liest den Stempel (Haken `stempelFormat`). Abfrage nur dort.
+- **Stempel `seasonState.tdmFormat`** (`lib/resolve/tdm-format.ts`, angelegt mit `node scripts/neue-regel.mjs tdm-format --env OLY_TDM_FORMAT --umschlag`): neues Spiel ab Saison 1, **laufender Spielstand erst ab dem nächsten Saisonwechsel** (`neuErstAbSaisonwechsel`), gebuchte Spieltage behalten ihr Format. `tdmFormatAktivFuer`, `tdmFormatIdFuer` (Respawn nur mit der neuen Kampf-Regel `kampfRegel: "neu"`, sonst „serie“), `tdmFormatUmschlag`.
+- **Rückweg** `OLY_TDM_FORMAT=alt` (Notbremse `alt-sofort`), nur Server (compose + `deploy/hetzner/.env.example`). Der Umschlag trägt nur den Rückweg (`formatByDisciplineId.tdmFormat = "serie"`), ohne Feld rechnet der Motor „respawn“.
+- **Eingabe-Hash des Vorlaufs** (`lib/battle/arena-eingabe-hash.ts`) trägt jetzt das TDM-Format (P1 ließ ihn aus, weil nichts gewertet wurde; hier ändert das Format das Ergebnis). Motor-Hash ändert sich, weil der Motortext (außerhalb `hash-aus`) sich ändert: erwartet bei einer Wertungsänderung.
+- **Schutzsumme `TDM-SERIE-ALT`** im Fingerabdruck (7 Zeilen `…/serie-alt`): rechnet unter `tdmFormat("serie")` und hat Zeichen für Zeichen die alten Werte. TDM-EINZEL, TDM-SERIE-MAX5 und GAST-RUECKFALL-ALT (TDM-Zeilen) laufen ebenfalls unter `tdmFormat("serie")` und blieben unverändert.
+
+### Der Kampf (Motor, `arena-engine/82-02`, Takt-Modell)
+
+- 96 Takte × 2,5 Zuschauersekunden = 4:00 (`TDM_RESPAWN_GRUND`: `spielSek 240, taktWand 2.5, dehnung 1.5, rueckSek 5, schutzSek 1.5, schlussSek 30, verlSek 30`). Alle Hebel über `tdmRespawnParameter`; Lesesonden `tdmRespStand`, `tdmRespZeiten`, `tdmFormat`.
+- Rückkehr genau drei Takte nach dem K.o.-Takt (Ereignis `rueckkehr`, in 60 Saaten geprüft); Schutz = 0,6 Takt, in diesem Takt ×0,4 Schaden (Geschützter richtet dort keinen vollen Schaden an). Schlussphase = die letzten 12 Takte (Ereignis `schlussphase` bei Takt 84), danach keine Rückkehr. Verlängerung bis 12 Takte (`verlaengerung` bei Takt 96), die nächste Ausschaltung entscheidet; bleibt es gleich, entscheidet der höhere `teamWert`. Eine Seite ohne Stehende und ohne ausstehende Rückkehr ist ausgelöscht (`seite-raus`).
+- **Entscheidungspunkt:** `seite` = Ausschaltungen, bei Entscheidung durch Verlängerung oder Team-Impact **plus ein Punkt** für den Sieger: so gibt es nie ein Unentschieden und die E1-Marge ist mindestens 1.
+- Deterministisch aus dem Saatwert, kein neuer Zufall außerhalb `mdffaZufall`, kein Zustand außerhalb der Argumente. Heiler, Körper, Support und Schiedsrichter sind **nicht** Teil (P8/P9/P10).
+- **Neue Ereignisse (P1-Strom):** `rueckkehr`, `schutz-ende`, `schlussphase`, `verlaengerung` mit Wichtigkeit und Etiketten über `tdmEreignisInfo`.
+
+### Anzeige
+
+- Scorebug: Marke „TDM · RESPAWN“ und die Restzeit als Uhr (Zähler läuft von 4:00 rückwärts); Zeile unter dem Spielstand nennt die Regel (Text aus `lib/resolve/wertungs-modus.ts`, Block `TDM_RESPAWN`, über `tdmSerieFuer` → `"respawn"`).
+- **Streifen „Letzte 30 Sekunden“** (rot) bzw. „Verlängerung“ (gold) als letzte Zeile des Spielstands (kein eigenes Schwebe-Panel, damit er nie den Spielstand überdeckt).
+- Karte einer Figur: „Rückkehr in N s“ solange sie wartet, „Geschützt“ in der Schutzzeit. Wartemarke „↻ Name N s“ am Tor, blinkender Ring beim Schutz, Respawn-Licht (`fx_respawn_licht`) am Tor; Tore der gemalten Bühne (P4, `61-10`) in Schlussphase und Verlängerung zu (`tdmBToreOffen` liest `tdmRespStand().tore`; der QA-Hebel `tdmBuehne({tore})` hat Vorrang).
+- Endstand-Tafel: „Respawn · 4 gegen 4“, gespielte Zeit samt Verlängerung. Alles Anzeige in `hash-aus`-Blöcken; keine neuen Animationen (Wartende sind am Tor ausgeblendet, Rückkehrer erscheinen am Tor).
+
+### E1- und PP-Anker für das Respawn-Format (wichtig, erst spät gefunden)
+
+PP-Quantil-Abbildung (`dauerWertFaktorFuer`) und Ergebnisskala E1 waren auf **ein Gefecht bis zur Ausschaltung** (bzw. die Serie) gezogen. Das Respawn-Spiel hat eine andere Verteilung des Anteils und als Seitenstand Ausschaltungen. Deshalb eigene Anker, gemessen mit `scripts/werte-tdm-respawn-anker.ts 6 --schreibe` (alle 45 Paare der Kader-Familie, **jeder Kader auf die besten k gekürzt wie die echte Aufstellung**, Saatströme 0 und 10000000; Prüfung auf Strom 4242424):
+
+- `data/generated/dauer-wert-faktor.json` → `faktoren["tdm-respawn"][k]` (Quantile `qAlt` = Einzelgefecht auf derselben gekürzten Familie, `qNeu` = Respawn; `marge: 1`). Wirkt nur im Format Respawn, unabhängig von der Dauer-Regel (`dauerWertFaktorFuer`; `dauerAnkerVariante` liefert dafür `undefined`).
+- `data/generated/ergebnis-skala-kalibrierung.json` → `disziplinen.tdm.duellRespawn` (Margen-Quelle „marge“ = Unterschied der Ausschaltungen, Knoten je k; Marge-Median k=2: 9, k=3: 15, k=4: 19, k=5: 23, k=6: 27; p95 k=6: 71,5). Variante `"respawn"` in `ergebnisSkalaAnker`, Auswahl in `legacy-matchday-resolve-engine.ts` (`tdmAnkerRespawn`) und im HUD (`ArenaHudErlebnis.tsx`): gezeigt = gebucht.
+- **PP-Prüfung der Anker (Strom 4242424):** PP-Mittel Einzelgefecht gegen Respawn mit Faktor je k: 1,69/1,70, 1,48/1,47, 1,43/1,44, 1,58/1,59, 1,51/1,51 (k=2..6); p90 3,29/3,24, 3,41/3,45, 3,14/3,12, 3,25/3,25, 3,24/3,25: „ANKER STIMMEN“ (Toleranz ΔMittel 0,3, Δp90 0,5).
+
+### Messung (Wertung)
+
+**Fund am Messwerkzeug:** `tdmGefechtSonde`/`tdmGefechtEinfluss` und `miss-tdm-gefecht-abnahme.mjs` gaben bisher die **vollen Familien-Kader** (9 bis 14 Spieler je Seite) hinein; `jeSeite` begrenzte nur die Rollen-Plätze. Das echte Spiel kürzt über `tdmDuellRoster()` auf k. Alle alten Zahlen (und die ersten dieses Schritts) sind „volle Kader“-Zahlen (rho fast unabhängig von k). Neu: Schalter `--abschneiden` (kürzt jeden Kader auf die besten k) und sechster Parameter `abschneiden` von `tdmGefechtEinfluss`. Beide Zahlen stehen unten; „volle Kader“ ist mit den alten Dokumenten vergleichbar (Gegenprobe: Serie k=6 Pp 12,5/12,6 wie 12,5/12,5 im alten Eintrag), „echte Kadergröße“ ist die ehrlichere.
+
+**rho je Spiel (Median über 30 Paare × 8 Spiele, Saatströme 0 / 10000000, `OLY_FORM_MODUS=echt`, Gast wie Heim nach Disziplinwert):**
+
+| k | Serie (vorher), volle Kader | Respawn, volle Kader | Serie, echte Größe | Respawn, echte Größe |
+|---|---|---|---|---|
+| 2 | 0.902 / 0.903 | 0.940 / 0.944 | 0.925 / 0.912 | 0.912 / 0.925 |
+| 3 | 0.902 / 0.902 | 0.946 / 0.953 | 0.936 / 0.939 | 0.943 / 0.943 |
+| 4 | 0.896 / 0.897 | 0.940 / 0.943 | 0.926 / 0.921 | 0.951 / 0.952 |
+| 5 | 0.886 / 0.886 | 0.947 / 0.947 | 0.936 / 0.927 | 0.960 / 0.959 |
+| 6 | 0.901 / 0.904 | 0.940 / 0.946 | 0.911 / 0.913 | 0.953 / 0.951 |
+
+Respawn, echte Kadergröße, k=6: Star auf Rang 1 82,5 / 85,4 %, Star unter den ersten zwei 95,8 / 97,1 %, Paartreue (Abstand ≥ 15) 99,9 / 99,9 %, bestes Team gewinnt 92,5 / 92,9 %, rho Saison 0,951 / 0,953. k=2 (schwächster Fall): rho 0,912 / 0,925, 5 und 7 von 30 Paaren unter 0,80 (Serie echt 2 und 5), Star auf Rang 1 82,1 / 87,5 %. Ende: 67 % nach Zeit, der Rest durch Auslöschung in der Schlussphase bzw. Verlängerung. Das Spiel dauert 94 bis 96 Takte (Serie: 65 bis 72).
+
+**Kopfwert** (`node scripts/miss-alle-disziplinen.mjs --node 24 tdm`, 5 Kader-Varianten × 24 Spiele, echte Aufstellung k=6, Messcache neu gemessen): rho je Spiel **0,930** (vorher 0,930, Basislinie 0,929), Spannweite 0,064 (vorher 0,038), rho Saison **0,965** (vorher 0,958). `HUD_RANGTREUE_JE_SPIEL.tdm` bleibt 0,93.
+
+**Pp-Abweichung** (`miss-tdm-gefecht-abnahme.mjs 4 --nur-pp --pp=48 --pp-je-seite=2,3,6 --node [--abschneiden] --format=…`, n=48, Saatströme 0 / 10000000; Pflichtschranke ≤ 25, Optimum < 15):
+
+| k | Serie vorher, volle Kader | Respawn, volle Kader | Serie, echte Größe | Respawn, echte Größe |
+|---|---|---|---|---|
+| 2 | 13,6 / 13,5 (alter Eintrag) | 17,4 / 18,0 | 25,5 / 21,9 | **30,7 / 31,9** |
+| 3 | 14,2 / 15,2 (alter Eintrag) | 17,7 / 17,4 | 18,9 / 17,3 | **25,2 / 25,2** |
+| 6 | 12,5 / 12,6 | 17,0 / 15,5 | 11,9 / 10,2 | 13,9 / 17,1 |
+
+Aufteilung k=6 Respawn, Strom 0: power 25,2 (Matrix 28), charisma 15,9 (10), health 15,1 (20), stamina 15,1 (14), spirit 11,8 (12). Der K.o.-Bonus 15 zählt bei ~40 Ausschaltungen je Seite viel stärker als im Einzelgefecht und verschiebt Anteil von power/health nach charisma. Der K.o.-Bonus ist Chris-Vorgabe (13.12.), deshalb **nicht** angefasst. **Offener Punkt für den Review:** mit echter Kadergröße liegt Respawn bei k=2 (30,7 / 31,9) und k=3 (25,2 / 25,2) über der Pflichtschranke 25; das alte Format hatte bei k=2 schon 25,5 / 21,9 (nie so gemessen, weil das Werkzeug volle Kader nahm). Nach dem eingeführten Protokoll (volle Kader) liegt alles ≤ 18.
+
+**Spieldauer** (`node scripts/miss-spieldauer-gebucht.mjs tdm --k=2,4,6 --saaten=1,7,42`): Wand k=6 **241 s** (4:01), Sechzigstel 246 s (3 Saaten gleich), k=2: 238/246/238 s, k=4: 246 s. Ziel etwa 4:00, Fenster 3 bis 5 min, keine Zeitlupe (Abspieltempo gleich).
+
+### Fingerabdruck der Wertung (geänderte Zeilen)
+
+`node scripts/pruefe-wertung-fingerabdruck.mjs --node --soll-schreiben` (alte Sollwerte vorher gesichert), Sollwerte in `data/generated/wertung-fingerabdruck-soll.json`:
+
+- GESAMT `651201f3ecfb` → `cf85db924945` (93 Einträge); `TDM-GEFECHT` `b29ded6e81af` → `b2b4a7f85aea`; neue Schutzsumme `TDM-SERIE-ALT` `466810452eca` (7 Zeilen).
+- Geändert: `disziplinProbe tdm` cdd5212b9d17 → 73c98fc2937c; `spiele tdm 1|7|42` f0753f1bbb8e → 10d1ca72355c, e65799ad7a99 → d6dca5885855, 8ecd7372e938 → 6d6f35d21a67; `spieleTdmGefecht 1|7|42` 9356499e6a9b → f29298298853, a20f183a4972 → 7335939e722e, e13b38906745 → 8ce6c829ae52.
+- Neu (= die alten Werte Zeichen für Zeichen): `spieleTdmGefecht/serie-alt 1|7|42`, `spiele tdm/serie-alt 1|7|42`, `disziplinProbe tdm/serie-alt`. Alle übrigen Summen (TDM-EINZEL, TDM-SERIE-MAX5, TDM-GEFECHT-ALT, GAST-RUECKFALL-ALT, Mini-DM, alle anderen Disziplinen) unverändert.
+
+### Prüfung
+
+- `tests/tdm-format-respawn.test.ts` (9: 5 s Rückkehr, 1,5 s Schutz, Schlussphase ohne Rückkehr, Gleichstand, Verlängerung, Impact-Entscheidung, Determinismus, Ereignis-Info, „serie“ bit-gleich zu vor P7 für Saaten 1/7/42), `tdm-format-stempel`, `tdm-format-anker` (4), `tdm-team-text-dauer-regel`, `dauer-tdm-01-12` (Stempel „alt“), `format-varianten-29-11`, `arena-regie`, `arena-hud-kampf`, `arena-sonden-schluessel` (325 Sonden), `engine-module-konsistent`, `arena-eingabe-stabil/instabil`, Saisonwechsel-Wächter `scripts/pruefe-saisonwechsel-stempel.ts stempel` (0 Fehler).
+- Wächter `node --import tsx scripts/pruefe-rangtreue-schranke.mjs`: bestanden (TDM 0,939 gegen Basislinie 0,929, +0,010; alle Disziplinen ok). Fingerabdruck `--node --soll-pruefen`: gleich Soll (GESAMT `cf85db924945`). `arena-node-runner-paritaet` 28 Tests grün (Playwright mit `PLAYWRIGHT_BROWSERS_PATH`, weil die installierte Version Chromium 1223 erwartet). `tsc --noEmit -p tsconfig.next.json` sauber.
+- Sichtprüfung: `scripts/aufnahme-tdm-format-p7.mjs` (Modi `stills`, `film`, `verlaengerung`), Bilder unter `/mnt/project-files/tdm-benchmark-13-12/p7-format/`, Vergleichsliste siehe PR-Text.
+
+### Sichtprüfung am echten Spielstand und Abgleich mit dem Mockup (Szenen 1, 2, 6)
+
+Aufnahmen aus der echten App (Dev-Server auf einer Kopie des Spielstands, Spieltag 6 mit TDM und fertigem Vorlauf, Saison mit den Stempeln `arenaKern` und `tdmFormat` auf „neu“ von Hand gesetzt, weil ein laufender Spielstand das Format erst nach dem Saisonwechsel bekommt), 1920×1080 und 2560×1440, Ordner `/mnt/project-files/tdm-benchmark-13-12/p7-format/`: `format-anpfiff-*`, `format-rueckkehr-*` (Regie-Kamera) und `format-rueckkehr-totale-*` (feste Totale mit Wartemarke und Schutzring), `format-schluss-*` und `format-schluss-totale-*` (Streifen „Letzte 30 Sekunden“, Tore zu), `format-verlaengerung-*` (QA-Lauf mit verkürzter Spielzeit, damit ein Gleichstand sicher vorkommt), `format-ende-*`, Video `tdm-respawn-p7-film.mp4` (ganzes Spiel bei Tempo 4×, 1920×1080), Messprotokoll `format.json` (kein Seitenscroll, nichts außerhalb des Fensters, kein abgeschnittener Text, keine Überlappung der Hauptteile in allen Bildern).
+
+| Szene | drin | angepasst | fehlt (gehört zu späteren Schritten) |
+|---|---|---|---|
+| 1 Anpfiff | Scorebug mit „TDM · RESPAWN“ und 4:00, Regelzeile, Spielstand-Balken, Karten mit Rolle und Eignung, Respawn-Licht an beiden Toren | Zeile unter der Uhr „bereit · Ausschaltungen“ statt „Respawn nach 5 s · 1,5 s Schutz“ (die Regel steht in der Regelzeile); Bühne ist die gemalte P4-Bühne (rechteckig), nicht die ovale des Mockups | Anpfiff-Karte des Schiedsrichters, Kommentatorenfeld „Gorrak & Vex“ (P9, P10) |
+| 2 Mittelphase | Kartenzeile „Rückkehr in 5 s“, „Geschützt“; Wartemarke „↻ Name N s“ am eigenen Tor, Schutzring um den Rückkehrer; Regie-Kamera zoomt auf den Kampf | Wartende sind am Tor ausgeblendet statt als eigene Figur gezeigt (keine neue Animation) | Revanche-Banner, Etiketten-Kommentar, Support-Werte, Heiler-Figur mit „heilt“ (P6, P8, P9) |
+| 6 Schlussphase | Streifen „Letzte 30 Sekunden · keine Rückkehr mehr · die Tore sind zu“, Tore der Bühne geschlossen, Uhr 0:27, in der Verlängerung gold „Verlängerung · die nächste Ausschaltung entscheidet“ | Streifen ist die letzte Zeile des Spielstands (rot), nicht ein schwebendes Banner mit großem Spielstand 16 : 16 (das hätte den Spielstand überdeckt); Spielstand steht im Scorebug | „On Fire!“-Einblender in dieser Lage (kam in den Aufnahmen nicht vor), Schiedsrichter-Zeile „Tore zu“ |
+
+Bei der Sichtprüfung gefunden und behoben: (1) der Format-Streifen lag hinter dem Scorebug (jetzt in ihm), (2) die Regelzeile nannte noch „gewonnene Gefechte (Serie …)“ und „Gleiche Summe = Unentschieden“ (jetzt Text für Respawn, ohne Unentschieden), (3) die Endstand-Tafel zeigte „0:00 gespielt“ (jetzt „4:00 gespielt“, mit Verlängerung länger). Beobachtung, nicht von P7: bei stark herangezoomter Regie-Kamera zeigt der Boden der gemalten Bühne die Kachelfugen (Übersicht ohne Zoom sauber); gehört zu P4/P5.
+
+### Offene Punkte
+
+1. **Pp bei echter Kadergröße k=2 (30,7 / 31,9) und k=3 (25,2 / 25,2) über der Pflichtschranke 25**, nach altem Protokoll (volle Kader) ≤ 18. Hebel wäre nur der K.o.-Bonus (Chris-Vorgabe 15) oder Kanalstärken nur für Respawn; nicht ohne Chris angefasst.
+2. Messwerkzeuge `miss-tdm-gefecht-abnahme.mjs`/`tdmGefechtEinfluss` nahmen bisher volle Kader; für andere Disziplinen mit „Kader auf k kürzen“ prüfen, ob dieselbe Lücke besteht.
+3. Laufender Spielstand bekommt das Format erst nach dem nächsten Saisonwechsel; Aufnahmen mit handgesetztem Stempel.
+4. `FORMAT_VARIANTEN.tdm` ist `freigegeben: false` (kein Ziehen je Spiel, Hauptformat Respawn): Last Team Standing könnte später als dritte Kennung dazukommen.

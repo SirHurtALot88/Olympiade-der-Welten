@@ -95,7 +95,7 @@ export type HudKampfSpieler = {
 export type HudKampfPhase = "laeuft" | "schluss" | "verlaengerung" | "vorbei";
 
 /** Format-Teil der Lesesonde (P7): nur im Format Respawn, sonst `null`. */
-export type HudKampfFormat = { id: "respawn"; restSek: number; phase: HudKampfPhase; tore: "offen" | "zu" };
+export type HudKampfFormat = { id: "respawn"; restSek: number; phase: HudKampfPhase; tore: "offen" | "zu"; /** Gespielte Zeit des ganzen Spiels in Sekunden (Endstand-Tafel), mit Verlaengerung. */ gespieltSek?: number };
 
 export type HudKampfStand = { spieler: HudKampfSpieler[]; format?: HudKampfFormat | null };
 
