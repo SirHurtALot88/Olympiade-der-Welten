@@ -45,3 +45,87 @@ Regeln dazu:
 - `tests/arena-kern-stempel.test.ts`: Schalter, neues Spiel, laufender Spielstand, Saisonwechsel, Umschlag nur als Rückweg und nur für Kampf-Disziplinen, Manager-Spielstand.
 - Wächter: `tests/engine-module-konsistent.test.ts`, `tests/arena-sonden-schluessel.test.ts` (zwei neue Sonden `arenaKern`, `tdmEreignisInfo`; Fixture auf 303 Schlüssel), `scripts/pruefe-saisonwechsel-stempel.ts`.
 - Fingerabdruck der Wertung (`--node --soll-pruefen`): siehe PR-Text; unverändert gegen `data/generated/wertung-fingerabdruck-soll.json`.
+
+## P2: Rolle und Waffe je Figur (Stand 13.12.)
+
+**Was P2 tut.** Jede erfasste Figur hat jetzt zwei feste Felder: eine von fünf **Rollen** (Nahkampf, Fernkampf, Magie, Heiler, Assassine) und eine **Waffe**. Vorher hat der Code geraten: `istHeiler(p)` schaute in die Unterklasse (Cleric, Healer, Shaman, Druid), `p.fern` gab es in den echten Spielerdaten gar nicht (alle echten Spieler waren Nahkämpfer). Die Felder stehen in **`data/generated/kampfrollen.json`**, eine Zeile je Figur, leicht zu ändern.
+
+**Bildsichtung.** Alle Figuren mit Sprite (386) und alle Figuren, die in den beiden aktiven Spielständen (Chris, Franky) in einem Kader stehen (weitere 401) wurden auf ihrem Portrait (`public/portraits/`) angesehen; Rolle und Waffe sind nach dem Bild gesetzt, die Unterklassen (Hunter, Assassin, Mage, Cleric ...) dienten als zweite Quelle. Das sind **787 Figuren**; wer nicht in der Datei steht, fällt auf das alte Raten zurück. Die Kontaktbögen mit Bild, Name, Rolle und Waffe liegen unter `/mnt/project-files/tdm-benchmark-13-12/rollen-vorschlag/` (`nahkampf-01.jpg` bis `assassine-03.jpg`, 28 Bögen, nach Rolle sortiert; farbiger Rand = Rolle; orangenes `?` = nach Bild geschätzt, bitte prüfen; rote Zeile = die Unterklasse widerspricht der Rolle, siehe unten).
+
+| Rolle | Figuren gesamt | davon mit Sprite |
+|---|---|---|
+| Nahkampf | 387 | 195 |
+| Fernkampf | 42 | 18 |
+| Magie | 205 | 101 |
+| Heiler | 67 | 28 |
+| Assassine | 86 | 44 |
+| **Summe** | **787** | **386** |
+
+**Unsicher:** 322 von 787 Einträgen sind mit `sicher: false` markiert (Bild zeigt keine Waffe, Wesen ohne klare Rolle, Mischtypen). Die Unsicherheit liegt vor allem bei unbewaffneten Wesen (Fäuste oder Klauen? Nahkampf oder Magie?), bei Figuren ohne Waffe im Bild, die nach Klasse und Unterklasse einsortiert wurden, und bei Mischbildern (Magierin mit Schwert). Chris korrigiert in der Datei; `sicher` auf `true` setzen, wenn er eine Zeile bestätigt hat.
+
+**So ändert man eine Zeile.** In `data/generated/kampfrollen.json` die Rolle oder Waffe ändern (nur Wörter aus den Listen `rollen` und `waffen` oben in der Datei), dann `node scripts/generiere-kampfrollen.mjs --schreiben` und `node scripts/engine-zusammensetzen.mjs`, beide Ergebnisse committen. Der Test `tests/arena-kern-kampfrollen.test.ts` meldet, wenn die Datei falsch ist oder das Engine-Modul nicht dazu passt.
+
+### Die Liste (nach Rolle und Waffe; `?` = unsicher)
+
+**Nahkampf (387)**
+
+- Fäuste (unbewaffnet) (125): Abu-T, Aerius Marrel ?, Ampelato, Aqualina Bubbles ?, Ash, Bana ?, Biteback ?, Bloater, Bollum, Bombblitzer, Bongo Skydrop ?, Bovarox, Brontar, Bronzebrow, Bumblecrank, Cassian ?, Cinderbound Pentinent, Coralville, Crucible Warden, Curtis ?, Dalinya ?, Desiree ?, Devi ?, Die Liebenden ?, Dorya ?, Floralis ?, Frosttitan, Genta, Gideon, Glockenfresser, Glorpix ?, Greenkraut, Grieving Colossus, Grizz ?, Grommok One-Eye ?, Gronkslime, Grossmutter Igid, Haldor ?, Harold, Hartmut ?, Hippo ?, Hollow ?, Holzfaust ?, Horst Schlurff ?, Horst Wilhelm ?, Hulk, Iron Warlord, Ironstride ?, Italo-Delta ?, JACK-BOT ?, Johnny Smoke ?, Kaelith ?, Kebet ?, Keg ?, Kloeschen ?, Kogoro Mori ?, Korgo Velvetmane ?, Krag'Zul, Krolach, Kush'Mora ?, Lakshmi Ekelmann, Lava Golem, Lightning ?, Lionfrog, Lord Amaranth ?, Lucien Vellmoor ?, Magmus, Maribel ?, Maru, Mephisto, Milena Purchase ?, Moleman ?, Mora Schleck ?, Morb, Morphobrick, Morvak, Murky, Myrth ?, Nahli-Ke ?, Nefruet Pixelwick ?, Nessara ?, Node ?, Officer Jenny ?, Ogbor, Omniclops, Orkessa Glamcrusher ?, Pestilence ?, Petra Brezelstein, Phyriel ?, PIX-E ?, Prototype ?, Quarris, Ragnarok, Raven ?, Reefstrike, Remiel ?, Rhyx'Tal, Rustfire Golem, Schlurk, Scrappy, Sir Quacksalot ?, Snow Eagle, Steel Sentinel, Steroid, Stinger, Swiftfoot ?, Talahon ?, Terradon, Tidalwave, Towlie ?, Treantos, Vaprix ?, Varric Frankenstein, Velkin ?, Vero ?, Vexana ?, Vexon ?, Vladik Flotescu ?, Volcano, Vorrak, Whaam, Wurzelbert, Xelara ?, Xerathis ?, Yabbo ?
+- Klauen, Zähne, Hörner (87): Abyssalfin ?, Abysskraken, Aquilla ?, Asher Caligo, Barkwing ?, Brightpaw, Brinefang, Burster, Buttercup ?, Butterfly ?, Cerberus, Chyros, Ciacia, Clankette, Cogfina Skyforge ?, Columbra & Dovian ?, Coral, Demonicon ?, Drift Marrow ?, Dyrth ?, Exsukkator ?, Falcon ?, Flarewing, Fog ?, Fyrn ?, Galactus, Garnis Brinemaw ?, Gralakar ?, Grimchoc ?, Grimflora, Grok'Na, Grondak, Grumpp ?, Hoptimus ?, Hydra, Ironclaw, Kaelthra ?, Kardenbelak, Kesselkind ?, King Gorak, Kirin ?, Knoedelsohn ?, Kraken, Kranoth, Lawuth, Lazkul, Leviathan ?, Lurker, Mawroot Titan, Mokra, Monochrome, Moro, Mushu ?, Nebrauk, Nemo, Nestinats ?, Nightshade ?, Nytharos, Orakelpfropf ?, Panzerblitz, Phoenix ?, Puschelix ?, Razorleaf, Rex, Rok Kyl ?, Skag, Skarn, Squawklyn ?, Steamhorse, Stormfang ?, Sunken Crown, Taurimoth ?, Terratron, Thornstrike, Tidelord ?, Tollim KS ?, Toothkrix, Tremble, Varkon Darkheed, Venanli, Venom, Venomouth, Vexel ?, Vigil ?, Volithor ?, Waechterbot, Warrior
+- Schwert (77): Alyssa ?, Amber, Arabelle Stormtide, Avatar of Slaughter, Becky, Black Knight, Bladewarden, Bone, Caldor ?, Calista ?, Chonk Seraph ?, Countess Flint, D'Artagnon, Dark Cloud, Darrag Battlebender, Devastator, Elyon, Enoma, Eradicator ?, Eternia, Facecloak, Fallen Angel, Fox, Gary the Keeper, General Maneketh, Grimborg, Haekazura, Haki, Hargorin Todbringer, Inefinna ?, Ione the Unbreakable, Ivera, Jara ?, Jeraziah, Kael Rex, Kerrilandra ?, Killian, King Arlen Morgolor ?, King Garawall, Kyori, Lord Gildnor, Lord Zedd, Lucien Valecroft ?, Lyselith, Messiah, Muradin ?, Necrophos, Neyrissa, Nobunaga, Odr, Olivia ?, Oras Saftblut ?, Pha'tul, Phoebe ?, Qafsiel, Queen Loriana, Radditz ?, Ralazar the Balanced ?, Ronin, Runo, Rynna, Sarah ?, Serena, Shin Chan, Sir Percival, Sir Ruckus ?, Siren ?, Skull Knight, Small Red Machine ?, Tahra ?, Tenchu, The Thing, Thorun, Udjnyna ?, Voryne Darkclaw ?, Weevil ?, Zeynorr Driftblade ?
+- Axt (28): Abe Lincoln, Apex, Armored Wraith, Avilia, Berzerk, Bjorn ?, Blood Cook Brutta, Brunhilde, Draco, Executioner, Gallahad ?, Gram, Grokka ?, Gunther, Ironhoof, Leif Eriksson, Mavra, Moonscourge, Ravok, Ser Camelot, Skeleton King, Sunny, Thrax, Tzeentch, Vega, Wahiru, Xhya, Zyra
+- Speer (25): Amarie ?, Azuris ?, Chana ?, Com Clarksson, Concrypto, Cyrn, Demiora ?, Eiravelle, Furomar ?, Guardian Nurukan, Ieloma, Lamayan, Lucy, Pyrrhakos, Sir Finley, Sir Turlin Pfahlhut, Skenhylde, Sterling ?, Tidesprinter, Tyriana, Valkyrie, Vargan, Watcher, Yukine, Zhyrak ?
+- Keule (21): Bearington, Byrd ?, Cerenna Garstochter ?, Chou ?, Grunak Crumbhand, Hereticus ?, Kappa Waterboard ?, Knorpsel ?, Lionel ?, Lizard, Minion Master ?, MIRA-K4, Myrkos ?, Nrogor ?, Rhazgul Icebound, Roddox Harthelm, Rootheart, Shield, Spineshard, Tartarus, Wavebreaker ?
+- Hammer (15): Blacksmith, Blorgh, Broxingar, Catherine, Eisenherz, Enforcer, Hammertime, Johanna, Kora, Rubio Stone, Scavenger, Strider, Talissa, Vraccs, Zarrok
+- Dolch (4): Afro ?, Jhin Fate ?, Mhu'Thak ?, Thorwald ?
+- Sense (3): Black Death, Drash, Mortadello
+- Schild (2): Bastian, Titania
+
+**Fernkampf (42)**
+
+- Schusswaffe (23): Angrod, Bladefin, Bond, Corven, Cpt Desert, Cyra, ETPPC, Harbinger ?, Leroy the Gunner, Pvt Smith, Ravager, Reiko, Robocop ?, Scout, Shas El T'Vara, Stryker ?, Tavascron, Tetora, Tucker, Umbra, Voltus ?, VX-88, Xyrena ?
+- Bogen (10): Ashanti, Camille, Cassandra, Darkbow, Diana, Eclipsera, Elara, Mictone, Nyrell Winterfang, Vaelynn
+- Kanone (9): Aegirion ?, Brother Kokonutt, Colonys Sting, Cyrven ?, Dromekar ?, Kreischende Kogge, Madcat, Nukka ?, Skye EX30
+
+**Magie (205)**
+
+- Zauber ohne Waffe (155): A'Kalya ?, Alarm ?, Andromeda ?, Arachna ?, Arun Shimmermore ?, Atchu ?, Aurora ?, Babuschinka ?, Belandria ?, Bluschel ?, Bonethrone ?, Brainvenom, Breeze, Brujo Oso, Calawynn ?, Callistra ?, Cardinal Richelieu, Chandra, Charity, Clara, Conan ?, Corsair, Corvus, Crumbsage, Darkfish ?, Darkray, Delamare ?, Don Micelio Valens ?, Dorothy ?, Dreadknight ?, Duskwhisper, Elaine, Eldara ?, Elyndra ?, Elyu ?, Emilia, Emissary Corwan, Eorialia ?, Etwas M ?, Eylgrin ?, Ferramina ?, Flamira ?, Flimmera ?, Frayja Accounting ?, Fungor ?, Glibbera Onboarding ?, Goldweaver ?, Gravemind Atoll ?, Hellraiser, Hollowmonk, Houndmaster Riaje ?, Hyperion, Illyra Fay ?, Ishtui, Iska ?, Issyria, Katniss ?, Kaya, Kelektros ?, King Aethar ?, Knisterl, Lady Mournvale ?, Lady Owen ?, Lili, Lilithara ?, Liluth ?, Lithara ?, Lord of Darkness ?, Luluria, Lunaro, Lynara ?, Lys Puppenkopf ?, Madora ?, Malagor ?, Marin Solis ?, Marzipella ?, Maura, Mentorax, Midas ?, Migraya, Mindflayer, Mindtamer, Mortivane, Muria Sisters ?, Myth, Nebelkind ?, Necromancer, Nefar Safety ?, Nelchael ?, Nevermore ?, Nhyra-Vel ?, Nimri ?, Nocture ?, Nula ?, Nyxiel ?, Nyxor ?, Orichalcos, Orun Hale, Pandemonium ?, Peter Poison, Pinkypie, Pitchblack, Prinz Faelyn ?, Prinz Morven ?, Professor Paranoix, Queen Butterfly ?, Rahel ?, Ravenor ?, Rook Mareth ?, Sage Mage, Salvador Mare ?, Seraphene, Shroud, Sloth ?, Soora Moonshadow ?, Soulstorm, Starbound, Starweaver, Steel Sinister, Sylzhe ?, Tentacle, Teravolt, Thalorien, The Unseen ?, Therella ?, Tidesinger, Timantha, Toxic ?, Tulpia ?, Umbrafond ?, Untaught Scribe, Vaal, Valara, Valtheris ?, Velveth Howl ?, Verla Compliance ?, Vireetha, Vision, Vodianoi, Voidbringer, Voidseer, Voldemort, Vortex, Webweaver ?, Weird, Wheatley ?, Wingless, Wispwhisker ?, Witzkralle, Wu Tang ?, Yaorenwo, Yuko ?, Zephyra, Zhauron, Zognkzod
+- Stab (38): Anub'Ra, Auza ?, Brimlina, Celebrimbor, Danada, Devlish, Dreamsmash, Eike, Elythra, Emphi, Eremal, Etherealmind, Freyla, Frosthoof, Goddess of RNG, Hitomi, Jorund ?, King Leoric, Knochenrichter, Kols, Krosis, Moonveil, Moses, Mossbound ?, Nezhet, Prince Ravel, Ruxiliaa, Sage, Sage Arogur, Selara, Shadowsage ?, Starflame, Suzuna, Sweet Dreams, Weaver of Time, Zephie, Zorp, Zynara
+- Instrument (10): Amalyth, Ember Callahan, Erna Wellenlaut ?, Hellvoice, Loli ?, Melody, Nekara ?, Soulsinger ?, Threnox, Violetscale ?
+- Speer (1): Floodspirit ?
+- Dolch (1): Hollowmind ?
+
+**Heiler (67)**
+
+- Zauber ohne Waffe (48): Aelindra ?, Amoreus, Asera ?, Aurelian the Blinded ?, Balrik, Dawnwhisper, Dr Ironmind, Earthshaper ?, Elda, Elea Cinnamora ?, Elum Kaa ?, Father Slurpentine ?, Frostseer, Fyrin, Hegrun ?, Humility, Hyeliaze, Inge ?, Leira, Liora Somnia, Lulu, Lumen Serene ?, Marenna ?, Mary Estelle Wren, Midorina ?, Mina Pumpkinveil ?, Mongrel ?, Monk Ambra, Neera, Nimril ?, Nunva Skyclaw, Nyrven ?, Sanctrix, Seraph-11, Seraphel Luxori, Sister Ilora, Sonnenherz, Sylvara, Toddy ?, Tropfina, Tsubaki Cleaning ?, Velza, Waxia ?, Whisperveil, Wurzelbart, Xaleth ?, Zhen Mu ?, Zhyrra ?
+- Stab (18): Aeloria, Alara Silverlight ?, Belinda, Cadrael, Chronenhirte ?, Eldwyn, Faith, Greybeard ?, Hisihida, Isuzu, Krissy, Lady Yueqin, Matcha, Prinzessin Valeria, Runtha, Sarna, Xylaris, Yssara
+- Fäuste (unbewaffnet) (1): Medibull ?
+
+**Assassine (86)**
+
+- Dolch (42): Adam Tricky, Akali, Aquamarino ?, Bladewalker, Byrnja ?, Darkblade, Drop Dead, Dutchess Vayne ?, Elyssa Nightclaw, Flayed Star Reaver, Jihanna, Jump & Slash ?, Kaijo Murane, Kati ?, Kiti ?, Lady Syrla, Lilly, Lorelei Lorafir, Lucky, Nachtschatten, Phantomblade, Pialina ?, Ranya, Schlurff ?, Scraddle ?, Shadowforge ?, Shadowrunner, Shadowsong, Shadowwing, Shady, Silentblade, Skrixx Patchborn, Synthra, T Mask ?, Taryn, The Dark Lady ?, The Surgeon, Van Zorring, Veza-Null ?, Xuteria, Yinen, Zolara ?
+- Klauen, Zähne, Hörner (24): Alastor, Brobot ?, Circe ?, Evolve, Familie Flauschwinge ?, Ink, Mirrojor, Nekira ?, Nemenlirea ?, Noface ?, Othrama ?, PixiKat ?, Schattenwind, Sepik, Skittermind ?, Sylith, Umbramantis, Venosk, Vhor'Nath, Voidrake ?, Whispra ?, Xil'Vera, Yurei, Zephros ?
+- Schwert (18): Aeon Flux ?, Akame Quicktooth, Butcher, Ciri Eisblatt, Deadface ?, Holly ?, Impulse ?, Ithuriel, Jolia Noireclair, Kento, Lhyor, Riley Le Rogue ?, Swordmaster Yamira, Talina, Vervain, Wavepiercer ?, Yarden, Zinnik
+- Peitsche, Kette (2): Bubblegrim ?, Chain
+
+### Wie die Figuren im Spiel erkannt werden (Wertung unverändert)
+
+- **Nachschlagetabelle, kein neues Feld am Spielerobjekt.** Die Datei wird von `scripts/generiere-kampfrollen.mjs` als Tabelle `KAMPFROLLEN` in `arena-engine/20-01` geschrieben. Die Spieler, die der Fingerabdruck und der Eingabe-Hash der Wertung hashen, bekommen kein neues Feld.
+- **Zugriffe im Motor:** `kampfRolle(p)` (nahkampf, fernkampf, magie, heiler, assassine), `kampfWaffe(p)` (Waffe oder `null`), `istHeiler(p)`. Messhebel am Motor: `window.__arena.kampfRolle`, `kampfWaffe`, `istHeiler`, `kampfRollenHeilerSchalter`.
+- **Stempel.** Dieselbe Regel wie P1 (`seasonState.arenaKern`, Rückweg `OLY_ARENA_KERN=alt`). Unter „alt“ und für jede Figur ohne Eintrag gilt das alte Raten **bit-gleich** (Heiler = Unterklasse, Fernkampf = `p.fern`, sonst Nahkampf, Waffe unbekannt). Im Motor liest eine eigene Abfrage den Umschlag (`formatByDisciplineId.arenaKern`), weil die P1-Abfrage in einem späteren Modul steht.
+- **Heiler-Kreis: das Bild widerspricht bei 39 Figuren der Unterklasse.** 38 Figuren haben eine Heiler-Unterklasse (Cleric, Healer, Shaman, Druid), sehen aber nicht nach Heilern aus; 1 Figur sieht nach Heiler aus, hat aber keine Heiler-Unterklasse. Würde `istHeiler(p)` das Feld sofort lesen, würden diese Figuren im TDM, Mini-DM und Battlefield anders spielen (der Heiler heilt statt Schaden zu machen): das ist eine **Wertungsänderung**. Darum liest `istHeiler(p)` das Feld erst, wenn der **Heilerkreis-Schalter** an ist (`kampfRollenHeilerSchalter(true)`, Standard **aus**). Mit dem Schalter aus ist die Wertung Zeichen für Zeichen die alte (Test: gleiche Saat, gleiche Gefechte).
+  - Unterklasse heilt, Bild sagt etwas anderes (38): A'Kalya (Magie), Arun Shimmermore (Magie), Atchu (Magie), Brimlina (Magie), Catherine (Nahkampf), Celebrimbor (Magie), Chonk Seraph (Nahkampf), Cyrn (Nahkampf), Eike (Magie), Elyssa Nightclaw (Assassine), Elythra (Magie), Flamira (Magie), Frosthoof (Magie), Glockenfresser (Nahkampf), Greenkraut (Nahkampf), Johnny Smoke (Nahkampf), Katniss (Magie), Kaya (Magie), Kelektros (Magie), Kirin (Nahkampf), Knochenrichter (Magie), Kush'Mora (Nahkampf), Lyselith (Nahkampf), Maura (Magie), Mossbound (Magie), Nefar Safety (Magie), Nezhet (Magie), Ruxiliaa (Magie), Sage Mage (Magie), Selara (Magie), Shadowsage (Magie), Sir Percival (Nahkampf), Soora Moonshadow (Magie), Soulstorm (Magie), The Unseen (Magie), Umbrafond (Magie), Velveth Howl (Magie), Weird (Magie).
+  - Bild sagt Heiler, Unterklasse nicht (1): Medibull.
+  - **Entscheidung für Chris/PM:** (a) bei diesen Figuren die Rolle in der Datei auf „heiler“ setzen (dann stimmt Rolle = Verhalten, aber das Bild passt nicht), oder (b) den Heilerkreis-Schalter später mit P8 (Verhalten nach Rolle) als Stempel-Version scharf schalten, mit neuer Soll-Datei und Abnahme. Bis dahin zeigt die Rolle (P3) das Bild, der Motor heilt nach Unterklasse.
+- **Nicht angefasst:** `p.fern` (steuert heute Reichweite und Rückzug im Kampf) bleibt wie es war. Alle echten Spieler sind darum im Kampf weiter Nahkämpfer, auch Bogenschützen. Rolle Fernkampf als Verhalten ist P8.
+
+### Was P2 NICHT tut
+
+- Keine Anzeige (Bodensymbol, Rolle in Karte und Blatt): P3.
+- Kein Verhalten nach Rolle, keine Waffe im Kampf, kein Fernkampf aus dem Feld: P8.
+- Keine neuen Bilder oder Sprites, keine Messläufe (rho, Pp, Dauer).
+
+### Prüfung
+
+- `tests/arena-kern-kampfrollen.test.ts`: Datei gültig (fünf Rollen, Waffen aus der Liste, jeder Schlüssel ein echter Spieler, jede Figur mit Sprite erfasst); Engine-Modul passt zur Datei; `kampfRolle`/`kampfWaffe` geben für jede erfasste Figur den Eintrag; ohne Eintrag und unter „alt“ das alte Raten; `istHeiler` ist im Standard für alle 2984 Spieler das alte Raten; mit Heilerkreis-Schalter genau die Abweichungsliste; **gleiche Saat gibt bit-gleiche Gefechte** (Stempel neu, Messhebel alt, Umschlag alt).
+- Wächter: `tests/arena-sonden-schluessel.test.ts` (vier neue Sonden, Fixture auf 307), `tests/engine-module-konsistent.test.ts`.
+- Fingerabdruck der Wertung (`--node --soll-pruefen`): **gleich Soll** (GESAMT `651201f3ecfb`), gemessen am 13.12. nach dem Bau von P2.

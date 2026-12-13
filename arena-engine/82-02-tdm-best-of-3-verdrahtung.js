@@ -713,8 +713,15 @@
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
-    arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; return vorher; },
+    arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
+    // ARENA-KERN P2 (13.12.): Rolle und Waffe je Figur (Nachschlagetabelle aus data/generated/kampfrollen.json, Modul 20-01). `kampfRolle(p)` gibt
+    // nahkampf|fernkampf|magie|heiler|assassine, `kampfWaffe(p)` die Waffe oder null. Unter "alt" und ohne Eintrag das alte Raten. Messhebel
+    // `kampfRollenHeilerSchalter(true|false)` (Standard false, gibt den Stand davor zurueck): true laesst istHeiler() das Feld lesen (aendert die Wertung).
+    kampfRolle,
+    kampfWaffe,
+    istHeiler,
+    kampfRollenHeilerSchalter,
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },

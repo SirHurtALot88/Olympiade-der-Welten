@@ -19,7 +19,7 @@ Ein gemeinsamer Kern für alle 20 Disziplinen statt 20 Einzellösungen: Kampfrol
 
 ## Stand
 - Kontakt-Regler existieren (`arena-engine/20-02`, Kampf `52-01`), wirken aber nur in wenigen Disziplinen. Persönlichkeiten existieren als Daten, wirken kaum auf dem Feld.
-- Rollenfeld in den Spielerdaten: Chris hat freigegeben, **offen**: noch nicht gebaut.
+- Rollenfeld in den Spielerdaten: Chris hat freigegeben; **gebaut als P2 (13.12.)**: `data/generated/kampfrollen.json` (787 Figuren, Rolle + Waffe, Bildsichtung, von Chris korrigierbar), Zugriffe `kampfRolle`/`kampfWaffe`/`istHeiler` im Motor hinter dem Stempel `arenaKern`; Heiler-Kreis (39 Abweichungen) bleibt bis zur Entscheidung beim alten Raten. Details `docs/design/tdm-benchmark-bau-13-12.md`.
 - Kern-Konzept (Fable): **offen**, wartet auf Chris' „Go“ (PM-Übergabe 12.12.). Pilot TDM danach.
 - Verletzungen sind noch Eignungsdifferenz, nicht simuliert (Konzept nötig).
 
