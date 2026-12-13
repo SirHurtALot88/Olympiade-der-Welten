@@ -226,3 +226,16 @@ describe("Termine", () => {
     expect(sortCalendar([{ day: "2027-02-01", text: "b" }, { day: "2026-12-01", text: "a" }]).map((t) => t.text)).toEqual(["a", "b"]);
   });
 });
+
+describe("Pflicht: Topf beim Wareneingang und Monatsabschluss (13.12.2026)", () => {
+  it("offene Zugänge und offener Monatsabschluss stehen als Steuer-Einträge da, ohne Nachhalten im Merker", () => {
+    const r = buildMorningReport(input({ zugaenge: { anzahl: 2, neuestesId: "lot9" }, abschluss: [{ month: "2027-01", label: "Januar 2027", offen: 3, gesamt: 7, bis: "2027-02-05" }] }), "2027-02-06");
+    const zg = r.entries.find((e) => e.key === "steuer:zugaenge:lot9");
+    const ab = r.entries.find((e) => e.key === "steuer:abschluss:2027-01");
+    expect(zg).toMatchObject({ kind: "steuer", title: "Topf beim Wareneingang: 2 Einkäufe offen", href: "/steuer#zugaenge" });
+    expect(ab).toMatchObject({ title: "Monatsabschluss Januar 2027: 3 von 7 offen", detail: "vorgesehen bis 05.02.2027, überfällig" });
+    expect(zg?.until).toBeUndefined();
+    expect(r.summary).toMatch(/Topf beim Wareneingang offen · Monatsabschluss offen/);
+    expect(buildMorningReport(input({ zugaenge: { anzahl: 0, neuestesId: null }, abschluss: [] }), "2027-02-06").entries).toEqual([]);
+  });
+});
