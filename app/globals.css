@@ -69918,6 +69918,30 @@ button.foundation-team-portrait-card {
 .sf-blau, .sf-gruen, .sf-gelb, .sf-orange, .sf-rot { color: var(--sf-farbe) !important; }
 .sf-blau.sf-kante, .sf-gruen.sf-kante, .sf-gelb.sf-kante, .sf-orange.sf-kante, .sf-rot.sf-kante { border-color: color-mix(in srgb, var(--sf-farbe) 55%, transparent) !important; }
 
+/* VORSPIEL „Vor dem Anpfiff“ (O43, 13.12.): auf breiten Bildschirmen die ganze Breite nutzen statt schmaler Mittelspalte.
+   Links Disziplin 1, rechts Disziplin 2 (je mit Aufstellung), in der Mitte Kopf, Wartestatus und beobachtete Teams. */
+@media (min-width: 1400px) {
+  .arena-prematch {
+    max-width: none;
+    box-sizing: border-box;
+    padding: 20px 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-content: stretch;
+    gap: 18px 24px;
+  }
+  .arena-prematch-kopf { grid-column: 2; grid-row: 1; text-align: center; }
+  .arena-prematch-hero { grid-column: 2; grid-row: 2; justify-content: center; text-align: center; }
+  .arena-prematch-hero-state { justify-items: center; }
+  .arena-prematch-ctx { grid-column: 2; grid-row: 3; min-height: 0; overflow: auto; }
+  .arena-prematch-disc-grid { display: contents; }
+  .arena-prematch-disc.is-d1 { grid-column: 1; grid-row: 1 / -1; }
+  .arena-prematch-disc.is-d2 { grid-column: 3; grid-row: 1 / -1; }
+  .arena-prematch-disc { min-height: 0; align-content: start; align-self: stretch; }
+  .arena-prematch-ctx, .arena-prematch-hero { align-self: start; }
+  .arena-prematch-athletes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+
 /* Seiten-Waechter (13.12.): lange Seiten (Changelog, Generator, Battle-Arena-Entwurf, Sponsoren-Rueckfall) scrollen in sich,
    nie das Dokument. Hoehe wie die modernen Seiten (.so-seite, .te): Fenster minus Kopf und Rahmen. */
 .seite-eigenscroll {

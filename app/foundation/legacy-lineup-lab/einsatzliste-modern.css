@@ -1708,3 +1708,7 @@ button.elm-pr:hover {
   line-clamp: 2;
   line-height: 1.05;
 }
+
+/* WERTUNGSMODUS (O12, 13.12.): Marke je Disziplin im Reiterkopf. Team grün, Solo blau (wie die Aufstellungs-Marke der klassischen Ansicht). */
+.elm .elm-wm { margin-left: 0.5em; font: 700 0.95em/1 var(--schrift-zahl, "Barlow Condensed", sans-serif); letter-spacing: 0.08em; text-transform: uppercase; font-style: normal; vertical-align: middle; padding: 0.15em 0.4em; border: 1px solid currentColor; border-radius: 0.3em; white-space: nowrap; color: var(--bc-gut, #7ad19b); }
+.elm .elm-wm.is-solo { color: var(--bc-akzent, #8ab4ff); }
