@@ -99,6 +99,10 @@ Spielstand ohne Login. `server.ts` packt `/api/`-JSON mit gzip (Spielstand 15 MB
 beides. Eigene SQL-Abfragen auf `season_states.payload_json` über `lib/persistence/blob-ablage.ts` (Python: `gzip.decompress` bei `bytes`).
 Nie auf ein Image von vor dieser Änderung zurückgehen, solange gepackte Zeilen liegen. Messung und Plan: `docs/design/spielstand-verkleinern-13-12.md`.
 
+**Alte Spielstände löschen (Chris, 13.12.: „alles außer CF1 kann weg“):** `bash deploy/hetzner/alte-spielstaende-loeschen.sh` (ohne Schalter nur Liste,
+`--apply` sichert, hält die App an, löscht über `deleteSaves`, entfernt Zeiger anderer Besitzer auf gelöschte Stände, `VACUUM`; `--zurueck`
+spielt die Sicherung ein). An der Kopie des Abbilds: Datei 240 MB → 33 MB. Läuft erst, wenn das Image `scripts/loesche-alte-spielstaende.ts` enthält.
+
 Lokale Prod-Starts für Prüfläufe zusätzlich mit `OLY_FEHLERPROTOKOLL=aus` (sonst schiebt der lokale Server Auto-Fehlermeldungen
 auf den Branch `bug-reports`) und, wenn der Arena-Vorlauf über Chromium laufen soll,
 `OLY_ARENA_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.

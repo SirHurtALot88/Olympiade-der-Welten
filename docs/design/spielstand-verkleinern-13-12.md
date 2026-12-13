@@ -31,8 +31,10 @@ Messwerkzeug: `node scripts/messe-spielstand-blob.mjs <abbild.sqlite> [saveId]`.
    und gehört deshalb in eigene PRs mit Fingerabdruck-Prüfung. Im Arbeitsspeicher und im Netz bleibt der Blob bis dahin so groß wie heute
    (das Netz ist schon per gzip auf etwa ein Zehntel gepackt, `stabilitaet-07-12.md` Abschnitt 6).
 
-Nicht Teil des Plans, Chris entscheidet: **alte Test-Spielstände auf dem Server löschen** (etwa 220 MB, unwiderruflich) und danach einmal
-`VACUUM`. Die Datei schrumpft sonst nicht von selbst, freie Seiten werden nur wiederverwendet (im Abbild sind 30 MB frei).
+**Alte Spielstände löschen (Chris, 13.12.: „alles außer CF1 kann weg“):** `scripts/loesche-alte-spielstaende.ts` über
+`deploy/hetzner/alte-spielstaende-loeschen.sh` (Liste, `--apply`, `--zurueck`). An einer Kopie des Abbilds: 6 Spiele gelöscht, Datei 240 MB → 33 MB,
+`integrity_check` ok, `getActiveSave` für Chris und Franky liefert danach CF1. Der alte Zeiger von Franky auf sein Spiel vom 30.7. wird entfernt.
+Die Datei schrumpft nur durch `VACUUM`, freie Seiten werden sonst nur wiederverwendet.
 
 ## Sicherheit und Rückweg
 
