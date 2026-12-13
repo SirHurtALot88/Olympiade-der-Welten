@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupByDay } from "./days";
-import { basketStats, monthSeries, todoEntries, topSellersThisWeek } from "./overview";
+import { basketStats, bestellKennzahlen, monthSeries, todoEntries, topSellersThisWeek } from "./overview";
 import type { OrderView } from "./view";
 
 type It = { articleId: string | null; title: string; shortTitle: string; qty: number; unitPrice: number; stock: number | null; verdict: { answer: string } | null; line: { revenue: number } | null };
@@ -91,5 +91,27 @@ describe("Warenkorb je Jahr aus den Verkäufen", () => {
     expect(s.avgItems).toBeCloseTo(2, 6);
     expect(s.shareUnder5).toBeCloseTo(0.5, 6);
     expect(basketFromSales([])).toBeNull();
+  });
+});
+
+describe("bestellKennzahlen", () => {
+  const mit = (id: string, placedAt: string, units: number, profit: number | null) =>
+    ({ id, placedAt, items: [], rating: { revenue: 10, units, profit } }) as unknown as OrderView;
+  const orders = [
+    mit("a", "2026-12-13T09:00:00Z", 1, 1),
+    mit("b", "2026-12-08T09:00:00Z", 3, 5),
+    mit("c", "2026-12-06T09:00:00Z", 1, null),
+    mit("d", "2026-12-01T09:00:00Z", 1, 2),
+    mit("e", "2026-11-15T09:00:00Z", 2, 9),
+  ];
+  const k = bestellKennzahlen(orders, "2026-12-13");
+  it("Woche = letzte 7 Tage mit heute", () => {
+    expect(k.woche).toMatchObject({ orders: 2, dbJeBestellung: 3, anteilEinzel: 0.5 });
+  });
+  it("Vergleich = 21 Tage davor, Bestellung ohne EK zählt nur beim Anteil", () => {
+    expect(k.vorher).toMatchObject({ orders: 2, dbJeBestellung: 2, anteilEinzel: 1 });
+  });
+  it("ohne Bestellungen null", () => {
+    expect(bestellKennzahlen([], "2026-12-13")).toEqual({ woche: null, vorher: null });
   });
 });

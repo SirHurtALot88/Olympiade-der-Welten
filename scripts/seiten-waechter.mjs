@@ -205,6 +205,8 @@ const PRUEFUNG = `(() => {
     if (hatFarbklasse(e)) continue;
     // Delta-Baustein: traegt ein Kind (Klasse bc-delta) die Farbe, ist die Zahl gefaerbt (Fehlalarm 06.12.)
     if (e.querySelector('[class*="bc-delta"]')) continue;
+    // Huelle um genau ein Blatt (Zelle mit farbigem Chip): das Blatt wird selbst geprueft, die Huelle nur, wenn das Kind nicht eigens gefaerbt ist
+    if (e.firstElementChild && getComputedStyle(e.firstElementChild).color !== getComputedStyle(e).color) continue;
     const eltern = e.parentElement;
     const farbe = getComputedStyle(e).color;
     const elternFarbe = eltern ? getComputedStyle(eltern).color : farbe;

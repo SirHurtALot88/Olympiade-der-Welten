@@ -30,6 +30,7 @@ loadEnvConfig(process.cwd());
 
 import { fuehreKiPreseasonLaufAus } from "@/lib/ai/ai-preseason-background-service";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { parseJsonSpalte } from "@/lib/persistence/blob-ablage";
 import { ausruestungRegelFuer } from "@/lib/ausruestung/ausruestung-regel";
 import { ruhmRegelFuer } from "@/lib/resolve/ruhm-regel";
 import { transferBilanzRegelFuer, transferBilanzWirktFuer } from "@/lib/resolve/transfer-bilanz-regel";
@@ -112,8 +113,8 @@ const hinweis = (text: string) => {
 // ------------------------------------------------------------------------------------------------ Stempel
 
 function roheSeasonState(saveId: string): Record<string, unknown> {
-  const row = getDatabase().prepare("SELECT payload_json FROM season_states WHERE save_id = ?").get(saveId) as { payload_json?: string } | undefined;
-  return row?.payload_json ? (JSON.parse(row.payload_json) as Record<string, unknown>) : {};
+  const row = getDatabase().prepare("SELECT payload_json FROM season_states WHERE save_id = ?").get(saveId) as { payload_json?: string | Uint8Array } | undefined;
+  return row?.payload_json ? parseJsonSpalte<Record<string, unknown>>(row.payload_json) : {};
 }
 
 function kurz(wert: unknown): string {

@@ -1,0 +1,531 @@
+{
+ "stand": "2026-12-12",
+ "format": "mono Opus 32 kbit/s, ogg, Spitze auf -3 dBFS, Stille vorn und hinten gekürzt",
+ "hinweis": "Eigene Einwürfe zwischen Sätzen. Nie an einen Namen oder Satzanfang kleben, nie zweimal derselbe Laut kurz hintereinander. Regel: docs/design/kommentar-laute-regel-12-12.md. lautstaerke = integrierte Lautheit in LUFS (nach Spitzenpegel-Angleichung); dauer_ms gemessen an der fertigen Datei.",
+ "arten": [
+  "kichern",
+  "giggeln",
+  "haemisch",
+  "droehnend",
+  "derpig",
+  "prusten",
+  "schnauben",
+  "grunzen",
+  "schnalzen",
+  "pfff",
+  "ohhh",
+  "uff",
+  "autsch",
+  "seufzen",
+  "leise",
+  "losbruellen",
+  "lachanfall"
+ ],
+ "anzahl": 56,
+ "laute": [
+  {
+   "id": "gorrak/kichern-1",
+   "art": "kichern",
+   "stimme": "gorrak",
+   "datei": "gorrak/kichern-1.ogg",
+   "dauer_ms": 1593,
+   "lautstaerke": -19.3,
+   "prompt": "(chuckling) Hihihi."
+  },
+  {
+   "id": "gorrak/kichern-2",
+   "art": "kichern",
+   "stimme": "gorrak",
+   "datei": "gorrak/kichern-2.ogg",
+   "dauer_ms": 1935,
+   "lautstaerke": -17.1,
+   "prompt": "(giggling) Hihihihi!"
+  },
+  {
+   "id": "gorrak/giggeln-1",
+   "art": "giggeln",
+   "stimme": "gorrak",
+   "datei": "gorrak/giggeln-1.ogg",
+   "dauer_ms": 1039,
+   "lautstaerke": -17.6,
+   "prompt": "(giggling) Hehehe."
+  },
+  {
+   "id": "gorrak/giggeln-2",
+   "art": "giggeln",
+   "stimme": "gorrak",
+   "datei": "gorrak/giggeln-2.ogg",
+   "dauer_ms": 1656,
+   "lautstaerke": -16.0,
+   "prompt": "(giggling) Hihihi, hihi."
+  },
+  {
+   "id": "gorrak/haemisch-1",
+   "art": "haemisch",
+   "stimme": "gorrak",
+   "datei": "gorrak/haemisch-1.ogg",
+   "dauer_ms": 1043,
+   "lautstaerke": -19.0,
+   "prompt": "(sarcastic) (chuckling) Heh heh heh."
+  },
+  {
+   "id": "gorrak/haemisch-2",
+   "art": "haemisch",
+   "stimme": "gorrak",
+   "datei": "gorrak/haemisch-2.ogg",
+   "dauer_ms": 1830,
+   "lautstaerke": -16.8,
+   "prompt": "(laughing) Muhahaha!"
+  },
+  {
+   "id": "gorrak/droehnend-1",
+   "art": "droehnend",
+   "stimme": "gorrak",
+   "datei": "gorrak/droehnend-1.ogg",
+   "dauer_ms": 1803,
+   "lautstaerke": -17.2,
+   "prompt": "(laughing loudly) HAHAHAHA!"
+  },
+  {
+   "id": "gorrak/droehnend-2",
+   "art": "droehnend",
+   "stimme": "gorrak",
+   "datei": "gorrak/droehnend-2.ogg",
+   "dauer_ms": 2495,
+   "lautstaerke": -18.0,
+   "prompt": "(laughing) (shouting) HAHAHAHAHA!"
+  },
+  {
+   "id": "gorrak/derpig-1",
+   "art": "derpig",
+   "stimme": "gorrak",
+   "datei": "gorrak/derpig-1.ogg",
+   "dauer_ms": 1742,
+   "lautstaerke": -21.4,
+   "prompt": "(laughing) Hurr hurr hurr."
+  },
+  {
+   "id": "gorrak/derpig-2",
+   "art": "derpig",
+   "stimme": "gorrak",
+   "datei": "gorrak/derpig-2.ogg",
+   "dauer_ms": 1949,
+   "lautstaerke": -19.5,
+   "prompt": "(laughing) Hö hö hö hö."
+  },
+  {
+   "id": "gorrak/prusten-1",
+   "art": "prusten",
+   "stimme": "gorrak",
+   "datei": "gorrak/prusten-1.ogg",
+   "dauer_ms": 2058,
+   "lautstaerke": -17.9,
+   "prompt": "(snorting) Pfft, pffft!"
+  },
+  {
+   "id": "gorrak/prusten-2",
+   "art": "prusten",
+   "stimme": "gorrak",
+   "datei": "gorrak/prusten-2.ogg",
+   "dauer_ms": 2607,
+   "lautstaerke": -21.0,
+   "prompt": "(laughing) Pffffh, hahaha!"
+  },
+  {
+   "id": "gorrak/schnauben-1",
+   "art": "schnauben",
+   "stimme": "gorrak",
+   "datei": "gorrak/schnauben-1.ogg",
+   "dauer_ms": 546,
+   "lautstaerke": -16.9,
+   "prompt": "(snorting) Hmpf."
+  },
+  {
+   "id": "gorrak/schnauben-2",
+   "art": "schnauben",
+   "stimme": "gorrak",
+   "datei": "gorrak/schnauben-2.ogg",
+   "dauer_ms": 670,
+   "lautstaerke": -16.5,
+   "prompt": "Pff."
+  },
+  {
+   "id": "gorrak/grunzen-1",
+   "art": "grunzen",
+   "stimme": "gorrak",
+   "datei": "gorrak/grunzen-1.ogg",
+   "dauer_ms": 1400,
+   "lautstaerke": -15.5,
+   "prompt": "(grunting) Hrrngh."
+  },
+  {
+   "id": "gorrak/grunzen-2",
+   "art": "grunzen",
+   "stimme": "gorrak",
+   "datei": "gorrak/grunzen-2.ogg",
+   "dauer_ms": 2330,
+   "lautstaerke": -17.5,
+   "prompt": "(grunting) Hrrr. Hrrr."
+  },
+  {
+   "id": "gorrak/schnalzen-1",
+   "art": "schnalzen",
+   "stimme": "gorrak",
+   "datei": "gorrak/schnalzen-1.ogg",
+   "dauer_ms": 431,
+   "lautstaerke": -19.0,
+   "prompt": "Tsk."
+  },
+  {
+   "id": "gorrak/schnalzen-2",
+   "art": "schnalzen",
+   "stimme": "gorrak",
+   "datei": "gorrak/schnalzen-2.ogg",
+   "dauer_ms": 1220,
+   "lautstaerke": -18.8,
+   "prompt": "Tsss, tsk."
+  },
+  {
+   "id": "gorrak/pfff-1",
+   "art": "pfff",
+   "stimme": "gorrak",
+   "datei": "gorrak/pfff-1.ogg",
+   "dauer_ms": 600,
+   "lautstaerke": -18.4,
+   "prompt": "Pfff."
+  },
+  {
+   "id": "gorrak/pfff-2",
+   "art": "pfff",
+   "stimme": "gorrak",
+   "datei": "gorrak/pfff-2.ogg",
+   "dauer_ms": 901,
+   "lautstaerke": -22.8,
+   "prompt": "Pfffff!"
+  },
+  {
+   "id": "gorrak/ohhh-1",
+   "art": "ohhh",
+   "stimme": "gorrak",
+   "datei": "gorrak/ohhh-1.ogg",
+   "dauer_ms": 1184,
+   "lautstaerke": -17.2,
+   "prompt": "Ohhh!"
+  },
+  {
+   "id": "gorrak/ohhh-2",
+   "art": "ohhh",
+   "stimme": "gorrak",
+   "datei": "gorrak/ohhh-2.ogg",
+   "dauer_ms": 1247,
+   "lautstaerke": -14.9,
+   "prompt": "Oooh!"
+  },
+  {
+   "id": "gorrak/uff-1",
+   "art": "uff",
+   "stimme": "gorrak",
+   "datei": "gorrak/uff-1.ogg",
+   "dauer_ms": 1078,
+   "lautstaerke": -16.7,
+   "prompt": "(groaning) Uuuugh."
+  },
+  {
+   "id": "gorrak/autsch-1",
+   "art": "autsch",
+   "stimme": "gorrak",
+   "datei": "gorrak/autsch-1.ogg",
+   "dauer_ms": 1059,
+   "lautstaerke": -13.3,
+   "prompt": "Auuuutsch!"
+  },
+  {
+   "id": "gorrak/seufzen-1",
+   "art": "seufzen",
+   "stimme": "gorrak",
+   "datei": "gorrak/seufzen-1.ogg",
+   "dauer_ms": 1163,
+   "lautstaerke": -18.7,
+   "prompt": "(sighing) Aaach."
+  },
+  {
+   "id": "gorrak/leise-1",
+   "art": "leise",
+   "stimme": "gorrak",
+   "datei": "gorrak/leise-1.ogg",
+   "dauer_ms": 1755,
+   "lautstaerke": -22.4,
+   "prompt": "(soft laughing) Hehe, hehe."
+  },
+  {
+   "id": "gorrak/losbruellen-1",
+   "art": "losbruellen",
+   "stimme": "gorrak",
+   "datei": "gorrak/losbruellen-1.ogg",
+   "dauer_ms": 2029,
+   "lautstaerke": -17.5,
+   "prompt": "(laughing) HAAAHAHAHA!"
+  },
+  {
+   "id": "gorrak/lachanfall-1",
+   "art": "lachanfall",
+   "stimme": "gorrak",
+   "datei": "gorrak/lachanfall-1.ogg",
+   "dauer_ms": 2645,
+   "lautstaerke": -16.7,
+   "prompt": "(laughing) Hahahaha, hahahaha!"
+  },
+  {
+   "id": "vex/kichern-1",
+   "art": "kichern",
+   "stimme": "vex",
+   "datei": "vex/kichern-1.ogg",
+   "dauer_ms": 904,
+   "lautstaerke": -14.3,
+   "prompt": "(giggling) Hihihihi!"
+  },
+  {
+   "id": "vex/kichern-2",
+   "art": "kichern",
+   "stimme": "vex",
+   "datei": "vex/kichern-2.ogg",
+   "dauer_ms": 1554,
+   "lautstaerke": -18.2,
+   "prompt": "(giggling) Hihi, hihihi."
+  },
+  {
+   "id": "vex/giggeln-1",
+   "art": "giggeln",
+   "stimme": "vex",
+   "datei": "vex/giggeln-1.ogg",
+   "dauer_ms": 872,
+   "lautstaerke": -18.9,
+   "prompt": "(giggling) Hehehe."
+  },
+  {
+   "id": "vex/giggeln-2",
+   "art": "giggeln",
+   "stimme": "vex",
+   "datei": "vex/giggeln-2.ogg",
+   "dauer_ms": 1552,
+   "lautstaerke": -16.9,
+   "prompt": "(giggling) Hihihi, hihi."
+  },
+  {
+   "id": "vex/haemisch-1",
+   "art": "haemisch",
+   "stimme": "vex",
+   "datei": "vex/haemisch-1.ogg",
+   "dauer_ms": 1040,
+   "lautstaerke": -22.1,
+   "prompt": "(sarcastic) (chuckling) Heh heh heh."
+  },
+  {
+   "id": "vex/haemisch-2",
+   "art": "haemisch",
+   "stimme": "vex",
+   "datei": "vex/haemisch-2.ogg",
+   "dauer_ms": 1548,
+   "lautstaerke": -18.1,
+   "prompt": "(laughing) Muhahaha!"
+  },
+  {
+   "id": "vex/droehnend-1",
+   "art": "droehnend",
+   "stimme": "vex",
+   "datei": "vex/droehnend-1.ogg",
+   "dauer_ms": 2113,
+   "lautstaerke": -17.2,
+   "prompt": "(laughing loudly) HAHAHAHA!"
+  },
+  {
+   "id": "vex/droehnend-2",
+   "art": "droehnend",
+   "stimme": "vex",
+   "datei": "vex/droehnend-2.ogg",
+   "dauer_ms": 2697,
+   "lautstaerke": -20.2,
+   "prompt": "(laughing) Hohoho, hahaha!"
+  },
+  {
+   "id": "vex/derpig-1",
+   "art": "derpig",
+   "stimme": "vex",
+   "datei": "vex/derpig-1.ogg",
+   "dauer_ms": 1153,
+   "lautstaerke": -21.9,
+   "prompt": "(laughing) Hö hö hö hö."
+  },
+  {
+   "id": "vex/derpig-2",
+   "art": "derpig",
+   "stimme": "vex",
+   "datei": "vex/derpig-2.ogg",
+   "dauer_ms": 1594,
+   "lautstaerke": -22.7,
+   "prompt": "(laughing) Hurr hurr hurr."
+  },
+  {
+   "id": "vex/prusten-1",
+   "art": "prusten",
+   "stimme": "vex",
+   "datei": "vex/prusten-1.ogg",
+   "dauer_ms": 1016,
+   "lautstaerke": -19.9,
+   "prompt": "(snorting) Pfft, pffft!"
+  },
+  {
+   "id": "vex/prusten-2",
+   "art": "prusten",
+   "stimme": "vex",
+   "datei": "vex/prusten-2.ogg",
+   "dauer_ms": 2725,
+   "lautstaerke": -19.9,
+   "prompt": "(laughing) Prrfft, hihihi!"
+  },
+  {
+   "id": "vex/schnauben-1",
+   "art": "schnauben",
+   "stimme": "vex",
+   "datei": "vex/schnauben-1.ogg",
+   "dauer_ms": 628,
+   "lautstaerke": -18.1,
+   "prompt": "Pff."
+  },
+  {
+   "id": "vex/schnauben-2",
+   "art": "schnauben",
+   "stimme": "vex",
+   "datei": "vex/schnauben-2.ogg",
+   "dauer_ms": 1108,
+   "lautstaerke": -17.1,
+   "prompt": "(snorting) Pfnrrr."
+  },
+  {
+   "id": "vex/grunzen-1",
+   "art": "grunzen",
+   "stimme": "vex",
+   "datei": "vex/grunzen-1.ogg",
+   "dauer_ms": 1738,
+   "lautstaerke": -18.5,
+   "prompt": "(grunting) Hrrr. Hrrr."
+  },
+  {
+   "id": "vex/grunzen-2",
+   "art": "grunzen",
+   "stimme": "vex",
+   "datei": "vex/grunzen-2.ogg",
+   "dauer_ms": 1993,
+   "lautstaerke": -17.5,
+   "prompt": "(grunting) Hrrngh."
+  },
+  {
+   "id": "vex/schnalzen-1",
+   "art": "schnalzen",
+   "stimme": "vex",
+   "datei": "vex/schnalzen-1.ogg",
+   "dauer_ms": 1263,
+   "lautstaerke": -17.8,
+   "prompt": "Tzz, tzz, tzz."
+  },
+  {
+   "id": "vex/schnalzen-2",
+   "art": "schnalzen",
+   "stimme": "vex",
+   "datei": "vex/schnalzen-2.ogg",
+   "dauer_ms": 1848,
+   "lautstaerke": -15.4,
+   "prompt": "Tss, tss."
+  },
+  {
+   "id": "vex/pfff-1",
+   "art": "pfff",
+   "stimme": "vex",
+   "datei": "vex/pfff-1.ogg",
+   "dauer_ms": 612,
+   "lautstaerke": -19.6,
+   "prompt": "Pfffff!"
+  },
+  {
+   "id": "vex/pfff-2",
+   "art": "pfff",
+   "stimme": "vex",
+   "datei": "vex/pfff-2.ogg",
+   "dauer_ms": 647,
+   "lautstaerke": -20.4,
+   "prompt": "Pfff."
+  },
+  {
+   "id": "vex/ohhh-1",
+   "art": "ohhh",
+   "stimme": "vex",
+   "datei": "vex/ohhh-1.ogg",
+   "dauer_ms": 968,
+   "lautstaerke": -10.9,
+   "prompt": "Oooh!"
+  },
+  {
+   "id": "vex/ohhh-2",
+   "art": "ohhh",
+   "stimme": "vex",
+   "datei": "vex/ohhh-2.ogg",
+   "dauer_ms": 1003,
+   "lautstaerke": -12.4,
+   "prompt": "Ohhh!"
+  },
+  {
+   "id": "vex/uff-1",
+   "art": "uff",
+   "stimme": "vex",
+   "datei": "vex/uff-1.ogg",
+   "dauer_ms": 1195,
+   "lautstaerke": -18.7,
+   "prompt": "Uff, uff!"
+  },
+  {
+   "id": "vex/autsch-1",
+   "art": "autsch",
+   "stimme": "vex",
+   "datei": "vex/autsch-1.ogg",
+   "dauer_ms": 811,
+   "lautstaerke": -14.2,
+   "prompt": "(shouting) Autsch!"
+  },
+  {
+   "id": "vex/seufzen-1",
+   "art": "seufzen",
+   "stimme": "vex",
+   "datei": "vex/seufzen-1.ogg",
+   "dauer_ms": 1079,
+   "lautstaerke": -19.2,
+   "prompt": "(sighing) Aaach."
+  },
+  {
+   "id": "vex/leise-1",
+   "art": "leise",
+   "stimme": "vex",
+   "datei": "vex/leise-1.ogg",
+   "dauer_ms": 978,
+   "lautstaerke": -18.3,
+   "prompt": "(whispering) Hihihi."
+  },
+  {
+   "id": "vex/losbruellen-1",
+   "art": "losbruellen",
+   "stimme": "vex",
+   "datei": "vex/losbruellen-1.ogg",
+   "dauer_ms": 2214,
+   "lautstaerke": -17.7,
+   "prompt": "(laughing) HAAAHAHAHA!"
+  },
+  {
+   "id": "vex/lachanfall-1",
+   "art": "lachanfall",
+   "stimme": "vex",
+   "datei": "vex/lachanfall-1.ogg",
+   "dauer_ms": 2613,
+   "lautstaerke": -21.2,
+   "prompt": "(laughing) Hahahaha, hahahaha!"
+  }
+ ]
+}

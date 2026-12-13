@@ -108,6 +108,7 @@ services:
       # Rueckwege Stabilitaet 07.12. (docs/design/stabilitaet-07-12.md): API ohne Login (=aus), API-gzip aus (=aus).
       OLY_API_LOGIN: ${OLY_API_LOGIN:-}
       OLY_API_GZIP: ${OLY_API_GZIP:-}
+      OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}
       OLY_USER_CHRIS_PASSWORD: ${OLY_USER_CHRIS_PASSWORD:-}
       OLY_USER_FRANKY_PASSWORD: ${OLY_USER_FRANKY_PASSWORD:-}

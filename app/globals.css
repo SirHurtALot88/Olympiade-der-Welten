@@ -69917,3 +69917,12 @@ button.foundation-team-portrait-card {
 .sf-rot { --sf-farbe: #ff6058; }
 .sf-blau, .sf-gruen, .sf-gelb, .sf-orange, .sf-rot { color: var(--sf-farbe) !important; }
 .sf-blau.sf-kante, .sf-gruen.sf-kante, .sf-gelb.sf-kante, .sf-orange.sf-kante, .sf-rot.sf-kante { border-color: color-mix(in srgb, var(--sf-farbe) 55%, transparent) !important; }
+
+/* Seiten-Waechter (13.12.): lange Seiten (Changelog, Generator, Battle-Arena-Entwurf, Sponsoren-Rueckfall) scrollen in sich,
+   nie das Dokument. Hoehe wie die modernen Seiten (.so-seite, .te): Fenster minus Kopf und Rahmen. */
+.seite-eigenscroll {
+  height: max(600px, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04)));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
