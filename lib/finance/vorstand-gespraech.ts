@@ -20,6 +20,7 @@ import { bereichDesZiels, ersterWiderspruch, kaderUnterSoll, lieblingFuerSaison,
 import { getTeamObjectivePool } from "@/lib/board/team-season-objectives-service";
 import { angebotAufschlag, tauscheZielMitAngebot, zielTauschAngebote, ZIELTAUSCH_BEVORZUGT, type ZielTauschAngebot } from "@/lib/board/ziel-tausch-angebote";
 import { vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
+import { vorstandVerhandlungNeuFuer } from "@/lib/resolve/vorstand-verhandlung";
 import type {
   GameState,
   VorstandBitteArt,
@@ -111,6 +112,54 @@ export const BITTE_TEXT: Record<VorstandBitteArt, { titel: string; kurz: string 
 
 /** Feste Preise der Bitten (Startwerte, zum Messen). */
 export const BITTE_PREIS = { stufe: 14, sonder: 4, sonderSpanne: 10, anzapfJeViertel: 5, alles: 20, ziel: 6, liebling: 8 };
+
+/**
+ * REGEL VORSTAND_VERHANDLUNG „neu" (Chris, 13.12.: der Basiswert war zu hoch, die Preise sollen je Forderung und je Vorstands-Typ
+ * verschieden sein). Das Vertrauen zaehlt x1,25 statt x2, die Grundpreise steigen leicht, und jeder Typ hat je Bitte einen Faktor.
+ * Zahlen und Messung: `docs/design/vorstand-verhandlung-13-12.md`.
+ */
+export const VERHANDLUNG_VERTRAUEN_FAKTOR = 1.25;
+export const BITTE_PREIS_NEU = { stufe: 15, sonder: 6, sonderSpanne: 10, anzapfJeViertel: 6, alles: 22, ziel: 8, liebling: 9 };
+/** Faktor je Bitte und Vorstands-Typ auf den Grundpreis (Anzapfen hat seinen eigenen Faktor `ANZAPF_FAKTOR`). */
+export const BITTE_TYP_FAKTOR: Record<"stufe" | "sonder" | "alles" | "ziel" | "liebling", Record<GespraechCharakter, number>> = {
+  ziel: { antreiber: 1.25, kaufmann: 1, kassenwart: 0.75 },
+  liebling: { antreiber: 1.3, kaufmann: 1, kassenwart: 0.7 },
+  sonder: { antreiber: 0.7, kaufmann: 1, kassenwart: 1.5 },
+  stufe: { antreiber: 0.85, kaufmann: 1, kassenwart: 1.3 },
+  alles: { antreiber: 0.9, kaufmann: 1, kassenwart: 1.25 },
+};
+/** Bei neuer Verhandlung fehlt hoechstens so viel fuer ein Gegenangebot (sonst Ablehnung). */
+export const GEGENANGEBOT_SPANNE_NEU = 12;
+export const CHARAKTER_TEXT_VERHANDLUNG: Record<GespraechCharakter, { name: string; satz: string }> = {
+  antreiber: { name: "Der Antreiber", satz: "Er will Ergebnisse und gibt dafür eher Geld frei. Seinen Lieblingsspieler und ein weicheres Ziel gibt er nur ungern her." },
+  kaufmann: { name: "Der Kaufmann", satz: "Er wägt ab: kein Preis ist besonders hoch oder niedrig, jede Zusage zählt ähnlich." },
+  kassenwart: { name: "Der Kassenwart", satz: "Er hütet die Kasse: Geld gibt er nur zäh frei, den Lieblingsspieler und ein anderes Ziel dafür leicht." },
+};
+
+/** Gilt die neue Verhandlung? Nur zusammen mit dem neuen Gespraech (Regel `vorstandGespraechRegel`). EINE Frage fuer Rechnung und Anzeige. */
+export function verhandlungNeuFuer(gameState: GameState): boolean {
+  return vorstandGespraechNeuFuer(gameState) && vorstandVerhandlungNeuFuer(gameState);
+}
+
+/** Das Gewicht des Vertrauens im Gespraech (alt x2, neu x1,25). Anzeige und Rechnung lesen dieselbe Funktion. */
+export function vertrauensGewicht(gameState: GameState, vertrauen: number | null): number {
+  return r1((vertrauen ?? 5) * (verhandlungNeuFuer(gameState) ? VERHANDLUNG_VERTRAUEN_FAKTOR : 2));
+}
+
+export function gegenangebotSpanneFuer(gameState: GameState): number {
+  return verhandlungNeuFuer(gameState) ? GEGENANGEBOT_SPANNE_NEU : GEGENANGEBOT_SPANNE;
+}
+
+/** Preis einer festen Bitte je Regel und Typ (alt: bit-gleich der Grundpreis). */
+export function festerBittePreis(gameState: GameState, bitte: "stufe" | "alles" | "ziel" | "liebling", charakter: GespraechCharakter): number {
+  if (!verhandlungNeuFuer(gameState)) return BITTE_PREIS[bitte];
+  return r1(BITTE_PREIS_NEU[bitte] * BITTE_TYP_FAKTOR[bitte][charakter]);
+}
+
+/** Preis des Anzapfens je Viertel (alt 5, neu 6; der Typ-Faktor `ANZAPF_FAKTOR` kommt dazu). */
+export function anzapfPreisJeViertel(gameState: GameState): number {
+  return verhandlungNeuFuer(gameState) ? BITTE_PREIS_NEU.anzapfJeViertel : BITTE_PREIS.anzapfJeViertel;
+}
 const ANZAPF_FAKTOR: Record<GespraechCharakter, number> = { antreiber: 0.8, kaufmann: 1, kassenwart: 1.6 };
 /** Fehlt weniger als so viel, macht der Vorstand ein Gegenangebot, sonst lehnt er ab. */
 export const GEGENANGEBOT_SPANNE = 10;
@@ -148,6 +197,8 @@ export type GespraechEinschaetzung = {
   begruendung: string;
   /** Welche Zusagen sich mit dieser Bitte vertragen, mit Grund fuer die gesperrten. */
   zusagenVerfuegbar: Record<VorstandZusageArt, string | null>;
+  /** Verhandlung „neu": der Betrag (C), den der Vorstand bei Sonderbudget oder Anzapfen noch mittraegt (kleinerer Gegenvorschlag), sonst `null`. */
+  kleiner?: number | null;
   /** Regel „neu", Ziel tauschen: das gewaehlte Angebot und der Aufschlag auf den Grundpreis. */
   angebot?: ZielTauschAngebot | null;
   aufschlag?: number;
@@ -380,29 +431,56 @@ function zusageSperre(gameState: GameState, teamId: string, antrag: GespraechAnt
 }
 
 
-function preisDerBitte(antrag: GespraechAntrag, stand: VorstandBudgetStand, charakter: GespraechCharakter, angebot: ZielTauschAngebot | null = null): number {
+function preisDerBitte(gameState: GameState, antrag: GespraechAntrag, stand: VorstandBudgetStand, charakter: GespraechCharakter, angebot: ZielTauschAngebot | null = null): number {
+  const neu = verhandlungNeuFuer(gameState);
   switch (antrag.bitte) {
     case "stufe":
-      return BITTE_PREIS.stufe;
+      return festerBittePreis(gameState, "stufe", charakter);
     case "sonder": {
       const vorbehalt = Math.max(0.5, stand.gehalt.gesperrt);
-      return r1(BITTE_PREIS.sonder + BITTE_PREIS.sonderSpanne * Math.min(1, (antrag.betrag ?? 0) / vorbehalt));
+      const anteil = Math.min(1, (antrag.betrag ?? 0) / vorbehalt);
+      if (neu) return r1((BITTE_PREIS_NEU.sonder + BITTE_PREIS_NEU.sonderSpanne * anteil) * BITTE_TYP_FAKTOR.sonder[charakter]);
+      return r1(BITTE_PREIS.sonder + BITTE_PREIS.sonderSpanne * anteil);
     }
     case "anzapf": {
       const ziel = stand.herleitung.ruecklageZiel;
       const viertel = ziel > 0 ? Math.max(1, Math.ceil(Math.min(antrag.betrag ?? 0, ziel * 0.5) / (ziel / 4) - 1e-6)) : 1;
-      return r1(BITTE_PREIS.anzapfJeViertel * viertel * ANZAPF_FAKTOR[charakter]);
+      return r1(anzapfPreisJeViertel(gameState) * viertel * ANZAPF_FAKTOR[charakter]);
     }
     case "alles":
-      return BITTE_PREIS.alles;
+      return festerBittePreis(gameState, "alles", charakter);
     case "ziel": {
       // Regel „neu": Grundpreis plus Aufschlag des gewaehlten Angebots je Charakter (Konzept Abschnitt 2).
-      if (angebot) return BITTE_PREIS.ziel + angebotAufschlag(angebot, charakter);
-      return BITTE_PREIS.ziel;
+      if (angebot) return festerBittePreis(gameState, "ziel", charakter) + angebotAufschlag(angebot, charakter);
+      return festerBittePreis(gameState, "ziel", charakter);
     }
     case "liebling":
-      return BITTE_PREIS.liebling;
+      return festerBittePreis(gameState, "liebling", charakter);
   }
+}
+
+/**
+ * Regel Verhandlung „neu", der „kleinere Ja"-Vorschlag: bei Sonderbudget und Anzapfen der groesste Betrag, den der Vorstand mit dem
+ * jetzigen Gewicht gerade noch mitträgt. `null`, wenn nichts zu kuerzen ist oder auch der kleinste Betrag zu teuer waere.
+ */
+export function kleinererBetragFuer(gameState: GameState, antrag: GespraechAntrag, stand: VorstandBudgetStand, charakter: GespraechCharakter, gewicht: number): number | null {
+  if (antrag.bitte !== "sonder" && antrag.bitte !== "anzapf") return null;
+  const aktuell = antrag.betrag ?? 0;
+  const passt = (betrag: number) => preisDerBitte(gameState, { ...antrag, betrag }, stand, charakter) <= gewicht + 1e-9;
+  // Der Regler der Oberflaeche geht in Schritten von 0,5 C: der Vorschlag liegt immer auf einem Schritt.
+  if (antrag.bitte === "sonder") {
+    const vorbehalt = Math.max(0.5, stand.gehalt.gesperrt);
+    for (let b = Math.floor(Math.min(aktuell, vorbehalt) * 2) / 2 - 0.5; b >= 0.5 - 1e-9; b -= 0.5) {
+      if (passt(b)) return r1(b);
+    }
+    return null;
+  }
+  const ziel = stand.herleitung.ruecklageZiel;
+  if (!(ziel > 0)) return null;
+  for (let b = Math.floor(Math.min(aktuell, ziel * 0.5) * 2) / 2 - 0.5; b >= 0.5 - 1e-9; b -= 0.5) {
+    if (passt(b)) return r1(b);
+  }
+  return null;
 }
 
 /**
@@ -419,10 +497,11 @@ export function beurteileGespraech(gameState: GameState, teamId: string, antrag:
   const gueltig = antrag.zusagen.filter((a) => zusagenVerfuegbar[a] == null);
   const sperre = bitteSperre(gameState, teamId, stand, antrag);
   const angebot = neu && antrag.bitte === "ziel" && antrag.zielId && antrag.angebotId ? zielTauschAngebote(gameState, teamId, antrag.zielId, charakter).find((a) => a.id === antrag.angebotId) ?? null : null;
-  const verlangt = preisDerBitte(antrag, stand, charakter, angebot);
-  const gewicht = r1((vertrauen ?? 5) * 2 + gueltig.reduce((s, a) => s + ZUSAGE_WERT[a][charakter], 0));
+  const verlangt = preisDerBitte(gameState, antrag, stand, charakter, angebot);
+  const gewicht = r1(vertrauensGewicht(gameState, vertrauen) + gueltig.reduce((s, a) => s + ZUSAGE_WERT[a][charakter], 0));
   const luecke = r1(Math.max(0, verlangt - gewicht));
-  let urteil: GespraechUrteil = luecke <= 0 ? "zustimmung" : luecke <= GEGENANGEBOT_SPANNE ? "gegenangebot" : "ablehnung";
+  const verhandlung = verhandlungNeuFuer(gameState);
+  let urteil: GespraechUrteil = luecke <= 0 ? "zustimmung" : luecke <= gegenangebotSpanneFuer(gameState) ? "gegenangebot" : "ablehnung";
   let vorschlag: VorstandZusageArt[] = [];
   if (sperre) {
     urteil = "ablehnung";
@@ -430,7 +509,10 @@ export function beurteileGespraech(gameState: GameState, teamId: string, antrag:
     const frei = arten.filter((a) => zusagenVerfuegbar[a] == null && !gueltig.includes(a));
     if (neu) {
       // Regel „neu": die KLEINSTE passende Gegenleistung, die die Luecke schliesst; reicht keine allein, die groessten der Reihe nach.
-      const passend = frei.filter((a) => ZUSAGE_WERT[a][charakter] >= luecke).sort((a, b) => ZUSAGE_WERT[a][charakter] - ZUSAGE_WERT[b][charakter]);
+      // Verhandlung „neu": von den passenden nennt er zuerst die, die sein Typ am liebsten hat (hoechster Wert); sonst die kleinste.
+      const passend = frei
+        .filter((a) => ZUSAGE_WERT[a][charakter] >= luecke)
+        .sort((a, b) => (verhandlung ? ZUSAGE_WERT[b][charakter] - ZUSAGE_WERT[a][charakter] : ZUSAGE_WERT[a][charakter] - ZUSAGE_WERT[b][charakter]));
       if (passend.length > 0) {
         vorschlag = [passend[0]!];
       } else {
@@ -460,19 +542,23 @@ export function beurteileGespraech(gameState: GameState, teamId: string, antrag:
     }
   }
   const text = neu ? ZUSAGE_TEXT_NEU : ZUSAGE_TEXT;
+  // Verhandlung „neu": der „kleinere Ja"-Vorschlag, auch wenn die Luecke fuer ein Gegenangebot zu gross ist (ein Ausweg statt Ablehnung).
+  const kleiner = verhandlung && !sperre && luecke > 0 ? kleinererBetragFuer(gameState, antrag, stand, charakter, gewicht) : null;
+  const kleinerText = kleiner != null ? ` Kleiner geht es: ${String(kleiner).replace(".", ",")} C trägt er mit.` : "";
   const begruendung = sperre
     ? sperre
     : urteil === "zustimmung"
       ? `Er stimmt zu: Gewicht ${String(gewicht).replace(".", ",")} gegen ${String(verlangt).replace(".", ",")}.`
       : urteil === "gegenangebot"
-        ? `Es fehlen ${String(luecke).replace(".", ",")} Punkte. Er würde zustimmen mit: ${vorschlag.map((a) => text[a].titel).join(", ")}.`
-        : `Es fehlen ${String(luecke).replace(".", ",")} Punkte, mehr als der Vorstand durch Zusagen ausgleichen lässt. Kleiner bitten oder später fragen.`;
+        ? `Es fehlen ${String(luecke).replace(".", ",")} Punkte. Er würde zustimmen mit: ${vorschlag.map((a) => text[a].titel).join(", ")}.${kleinerText}`
+        : `Es fehlen ${String(luecke).replace(".", ",")} Punkte, mehr als der Vorstand durch Zusagen ausgleichen lässt. Kleiner bitten oder später fragen.${kleinerText}`;
   const basis: GespraechEinschaetzung = { charakter, sparneigung, vertrauen, gewicht, verlangt, luecke, urteil, vorschlag, sperre, begruendung, zusagenVerfuegbar };
   if (!neu) return basis;
   const zusatzGefragt = gueltig.includes("zusatz") || vorschlag.includes("zusatz") || zusagenVerfuegbar.zusatz == null;
   return {
     ...basis,
     angebot,
+    kleiner,
     aufschlag: angebot ? angebotAufschlag(angebot, charakter) : 0,
     zusatzZiel: zusatzGefragt ? zusatzZielFuer(gameState, teamId, antrag) : null,
   };
@@ -754,7 +840,7 @@ function vereinbareNeu(
     // Die Wirkfunktion hat abgelehnt (Systemablehnung): der Spielstand bleibt, auch ein offenes Gegenangebot, nichts verbraucht.
     return ergebnis(gameState, false, w.reason ?? "wirkung_abgelehnt", `${w.meldung} Das hat kein Gespräch gekostet.`, null);
   }
-  const { gebunden, zurueck } = benoetigteZusagen(gameState, teamId, gueltigeZusagen, r1((stand.vertrauen ?? 5) * 2), einschaetzung.verlangt);
+  const { gebunden, zurueck } = benoetigteZusagen(gameState, teamId, gueltigeZusagen, vertrauensGewicht(gameState, stand.vertrauen), einschaetzung.verlangt);
   let next = bindeZusagen(w.gameState, teamId, gebunden, zusatzId);
   const z2 = lesVorstandGespraech(next, teamId);
   const text = ZUSAGE_TEXT_NEU;

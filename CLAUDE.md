@@ -71,6 +71,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `https://olympiade.d
 - Test- und Messläufe: 32 KI-Teams von Anfang an, kein Preset mit nachträglich auf KI umgestelltem Menschenteam.
 - **Liga-Faktor wirkt auf alle Einnahmen, kein Kader-Ersatz** (Chris 07.12., nur neue Spiele; Sponsor voll, Marketing 0,8, Arena 0,6, Medaillen konstant; GuV ≈ 0 bei Faktor 1; Rückweg `OLY_LIGA_FAKTOR=alt`).
 - **Vorstandsgespräch neu (Chris, 13.12.):** Stempel `vorstandGespraechRegel`, Rückweg `OLY_VORSTAND_GESPRAECH=alt`/`alt-sofort`; immer drei Ersatzangebote beim Ziel-Tausch, Einfrieren weich (−0,3 Vertrauen); `docs/design/vorstand-gespraech-bau-13-12.md`.
+- **Vorstandsgespräch Balance (Chris, 13.12.):** Vertrauen zählt ×1,25 statt ×2, jede Bitte hat je Vorstands-Typ (Antreiber, Kaufmann, Kassenwart) einen eigenen Preis, der Vorstand macht Gegenvorschläge (Zusage nach Typ-Geschmack, kleinerer Betrag); Stempel `vorstandVerhandlung` (nur zusammen mit `vorstandGespraechRegel` „neu“), Rückweg `OLY_VORSTAND_VERHANDLUNG=alt`/`alt-sofort`; `docs/design/vorstand-verhandlung-13-12.md`.
 - Sponsor-Topf (seit 07.12. mit Sternen, Version `sterne`, Rückweg `OLY_SPONSOR_STERNE=alt`), Marketing, Arena-Einnahmen, Medaillen, Saisonende-Feier: je ein Stempel (`sponsorRegel`, `marketingRegel`, `arenaRegel`/`medaillenRegel`, `feierRegel`), Rückweg `OLY_SPONSOR_REGEL`, `OLY_MARKETING`, `OLY_ARENA`, `OLY_MEDAILLEN`, `OLY_FEIER` jeweils `=aus`.
 
 ## Stil und Bau (Details `docs/regeln/ui-stil.md`)

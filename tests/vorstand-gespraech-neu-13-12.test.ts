@@ -25,13 +25,15 @@ import {
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { stempleVorstandGespraechRegel, vorstandGespraechNeuFuer } from "@/lib/resolve/vorstand-gespraech-regel";
 
-const ENV = ["OLY_VORSTAND_GESPRAECH", "NEXT_PUBLIC_OLY_VORSTAND_GESPRAECH"] as const;
+const ENV = ["OLY_VORSTAND_GESPRAECH", "NEXT_PUBLIC_OLY_VORSTAND_GESPRAECH", "OLY_VORSTAND_VERHANDLUNG", "NEXT_PUBLIC_OLY_VORSTAND_VERHANDLUNG"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 beforeEach(() => {
   for (const n of ENV) {
     gemerkt[n] = process.env[n];
     delete process.env[n];
   }
+  // Dieses Gespraech-Test prueft die Rechnung vor der Verhandlungs-Regel (x2, Grundpreise); die neue Rechnung steht in `tests/vorstand-verhandlung-13-12.test.ts`.
+  process.env.OLY_VORSTAND_VERHANDLUNG = "alt-sofort";
 });
 afterEach(() => {
   for (const n of ENV) {

@@ -44,7 +44,9 @@ import {
   BITTE_PREIS,
   BUDGET_PREIS_ZIEL_SENKEN,
   BUDGET_ZUSAGE_WERT,
-  GEGENANGEBOT_SPANNE,
+  festerBittePreis,
+  gegenangebotSpanneFuer,
+  vertrauensGewicht,
   gespraechCharakter,
   imFenster,
   ZUSAGE_WERT,
@@ -490,14 +492,14 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
   const zusagen: BudgetPosten[] = [];
   let sperre: string | null = budgetGespraechSperre(gameState, teamId);
   if (wahl.ambition === "alles") {
-    bitten.push({ text: "Alles auf eine Karte", punkte: BITTE_PREIS.alles });
+    bitten.push({ text: "Alles auf eine Karte", punkte: festerBittePreis(gameState, "alles", charakter) });
     if (vertrauen == null || vertrauen < 4) {
       sperre ??= `Unter Vertrauen 4 gibt es „Alles auf eine Karte“ nicht (jetzt ${vertrauen == null ? "—" : vertrauen.toFixed(1).replace(".", ",")}).`;
     }
   } else {
     if (wahl.ambition === "hoch") {
       if (zielRang != null && zielRang > 1) zusagen.push({ text: "Ziel einen Platz besser", punkte: ZUSAGE_WERT.zielhoch[charakter] });
-      if (q0 < 1 - 1e-9) bitten.push({ text: "Freigabe eine Stufe höher", punkte: BITTE_PREIS.stufe });
+      if (q0 < 1 - 1e-9) bitten.push({ text: "Freigabe eine Stufe höher", punkte: festerBittePreis(gameState, "stufe", charakter) });
     }
     if (wahl.ambition === "tief" && q0 <= S1_QUOTE_UNTERGRENZE + 1e-9 && saisonNr(gameState) <= 1) {
       sperre ??= "In Saison 1 gibt der Vorstand mindestens 80 % frei: eine Stufe tiefer geht nicht.";
@@ -514,10 +516,10 @@ function beurteileAlt(gameState: GameState, teamId: string, wahl: BudgetWahl): B
     zusagen.push({ text: BUDGET_ZUSAGE_TEXT[a], punkte: ZUSAGE_WERT[a === "deckel" ? "deckel" : "vertrauen"][charakter] });
   }
   const preis = r1(bitten.reduce((s, b) => s + b.punkte, 0));
-  const basis = r1((vertrauen ?? 5) * 2);
+  const basis = vertrauensGewicht(gameState, vertrauen);
   const gewicht = r1(basis + zusagen.reduce((s, z) => s + z.punkte, 0));
   const luecke = r1(Math.max(0, preis - gewicht));
-  let urteil: BudgetUrteil["urteil"] = luecke <= 0 ? "zustimmung" : luecke <= GEGENANGEBOT_SPANNE ? "gegenangebot" : "ablehnung";
+  let urteil: BudgetUrteil["urteil"] = luecke <= 0 ? "zustimmung" : luecke <= gegenangebotSpanneFuer(gameState) ? "gegenangebot" : "ablehnung";
   let vorschlag: BudgetZusage[] = [];
   if (sperre) urteil = "ablehnung";
   else if (urteil === "gegenangebot") {
@@ -571,7 +573,7 @@ function hebelPosten(gameState: GameState, teamId: string, wahl: BudgetWahl, q0:
   const zusagen: BudgetPosten[] = [];
   let sperre: string | null = budgetGespraechSperre(gameState, teamId);
   if (w.alles) {
-    bitten.push({ text: "Alles auf eine Karte", punkte: BITTE_PREIS.alles });
+    bitten.push({ text: "Alles auf eine Karte", punkte: festerBittePreis(gameState, "alles", charakter) });
     if (vertrauen == null || vertrauen < 4) sperre ??= `Unter Vertrauen 4 gibt es „Alles auf eine Karte“ nicht (jetzt ${vertrauen == null ? "—" : vertrauen.toFixed(1).replace(".", ",")}).`;
   } else {
     const a = punkteAmbition(w.schritt, charakter, q0, saison, zielRang);
@@ -658,10 +660,10 @@ function beurteileHebel(gameState: GameState, teamId: string, wahl: BudgetWahl):
   const zielRang = vorstandZielRang(basisGs, teamId);
   const { w, bitten, zusagen, sperre } = hebelPosten(gameState, teamId, wahl, q0, zielRang, vertrauen, charakter);
   const preis = r1(bitten.reduce((x, b) => x + b.punkte, 0));
-  const basis = r1((vertrauen ?? 5) * 2);
+  const basis = vertrauensGewicht(gameState, vertrauen);
   const gewicht = r1(basis + zusagen.reduce((x, z) => x + z.punkte, 0));
   const luecke = r1(Math.max(0, preis - gewicht));
-  let urteil: BudgetUrteil["urteil"] = luecke <= 0 ? "zustimmung" : luecke <= GEGENANGEBOT_SPANNE ? "gegenangebot" : "ablehnung";
+  let urteil: BudgetUrteil["urteil"] = luecke <= 0 ? "zustimmung" : luecke <= gegenangebotSpanneFuer(gameState) ? "gegenangebot" : "ablehnung";
   let gegenangebot: BudgetSchritt[] = [];
   if (sperre) urteil = "ablehnung";
   else if (urteil === "gegenangebot") {
