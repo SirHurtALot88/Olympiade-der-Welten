@@ -237,3 +237,4 @@
 {"typ":"stop-offen","id":"toolu_01EuUrZBU5jHpJbj72yNSDcn","t":1797136375825,"agent_id":"a038e0ccb22852901","offen":4}
 {"typ":"ende","id":"toolu_01EuUrZBU5jHpJbj72yNSDcn","t":1797137441080,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","agent_id":"a038e0ccb22852901","quelle":"Abgleich","grund":"fertig","tokens":{"input":38,"output":11115,"cache_read":1764389,"cache_creation":113052,"gesamt":124205},"geschaetzt":false}
 {"typ":"stop-offen","id":"toolu_01BqknXCnLnqW6gUy12pR79p","t":1797138083992,"agent_id":"ab046d23d6e830adc","offen":1}
+{"typ":"ende","id":"toolu_01BqknXCnLnqW6gUy12pR79p","t":1797139419957,"session_id":"6cb399a5-893c-5fd0-85d0-ddcf10867469","agent_id":"ab046d23d6e830adc","quelle":"Abgleich","grund":"fertig","tokens":{"input":164,"output":51932,"cache_read":15353212,"cache_creation":260813,"gesamt":312909},"geschaetzt":false}
