@@ -505,6 +505,18 @@ try {
         }
       }
     }
+    // BAHN-KONTAKT (13.12., H4b, lib/resolve/bahn-kontakt.ts): die Motor-Vorgabe ohne Umschlag bleibt "alt" (GESAMT unveraendert, bit-gleich);
+    // die neue Regel (Begegnung, Rausschub, Sturz, Support im Zeitfahren) als `BAHN-KONTAKT-NEU` AUSSERHALB von GESAMT -- sechs Zeilen.
+    const kontaktNeu = [];
+    if (A.bahnKontakt) {
+      for (const [name, f] of [["spiele time-trial", (s) => A.spiele("time-trial", s)], ["spieleBahn time-trial", (s) => A.spieleBahn("time-trial", s)]]) {
+        for (const s of SAATEN) {
+          try { A.bahnKontakt("neu"); kontaktNeu.push([`${name}/kontakt-neu ${s}`, f(s)]); }
+          catch (e) { kontaktNeu.push([`${name}/kontakt-neu ${s}`, "FEHLER " + String(e)]); }
+          finally { A.bahnKontakt(null); }
+        }
+      }
+    }
     // TAKESHI-KURS (29.11., docs/design/spieldauer-runde2-29-11.md): GESAMT rechnet den langen Kurs (Motor-Vorgabe "lang"). Der
     // Grundkurs (Rueckweg OLY_TAKESHI_KURS=alt) als `TAKESHI-KURS-ALT` AUSSERHALB von GESAMT -- die vier Zeilen muessen die frueheren
     // GESAMT-Zeilen `spiele takeshis-castle 1|7|42` und `spieleBahnPod takeshis-castle` treffen.
@@ -660,7 +672,7 @@ try {
       });
       if (A.spieleTdmGefecht) for (const s of SAATEN) ga(`spieleTdmGefecht ${s}`, () => A.spieleTdmGefecht("tdm", s));
     }
-    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kursAlt, kursLang, inhaltAlt, routeKurz };
+    return { gastAlt, dauerNeu, gauntletNeu2, tdmEinzel, tdmSerieMax5, spielzeitAlt, dauerAlt, aus, kontakt, standard, orte3, d5, tdmGefecht, tdmGefechtAlt, miniDmFfa, miniDmFfaAlt, miniDmFfaEinzel, torwartAlt, pusteAlt, defenseAlt, rangAlt, rollenAlt, shootout, dreier, schicht, goalline, gauntletAlt, einMassAlt, wmAnders, wmHeute, streckeAlt, kontaktNeu, kursAlt, kursLang, inhaltAlt, routeKurz };
   }, { DISZIPLINEN, SAATEN, vierKader, vierTeams, KULISSEN_EFFEKT, KONTAKT_FLAG, KONTAKT_AUS, KONTAKT_ZWANG, DAUER_FEST });
 
   for (const [name, wert] of ergebnis.aus) console.log(`${h(wert)}  ${name}`);
@@ -715,6 +727,8 @@ try {
   if (ergebnis.miniDmFfaEinzel?.length) console.log(`MINI-DM-FFA-EINZEL ${h(ergebnis.miniDmFfaEinzel)} (${ergebnis.miniDmFfaEinzel.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.streckeAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.streckeAlt?.length) console.log(`ZEITFAHREN-STRECKE-ALT ${h(ergebnis.streckeAlt)} (${ergebnis.streckeAlt.length} Eintraege, nicht in GESAMT)`);
+  for (const [name, wert] of ergebnis.kontaktNeu || []) console.log(`${h(wert)}  ${name}`);
+  if (ergebnis.kontaktNeu?.length) console.log(`BAHN-KONTAKT-NEU ${h(ergebnis.kontaktNeu)} (${ergebnis.kontaktNeu.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursAlt || []) console.log(`${h(wert)}  ${name}`);
   if (ergebnis.kursAlt?.length) console.log(`TAKESHI-KURS-ALT ${h(ergebnis.kursAlt)} (${ergebnis.kursAlt.length} Eintraege, nicht in GESAMT)`);
   for (const [name, wert] of ergebnis.kursLang || []) console.log(`${h(wert)}  ${name}`);

@@ -1,0 +1,46 @@
+{
+ "bilder": [
+  {
+   "name": "h4b-tackel.png",
+   "ereignis": {
+    "t": 3.467,
+    "art": "raus",
+    "a": "Marzipella",
+    "b": "Seraphene",
+    "pos": 0.2319,
+    "dauerS": 1.39
+   },
+   "rennT": 3.483333333333326
+  },
+  {
+   "name": "h4b-support.png",
+   "ereignis": {
+    "t": 21.75,
+    "art": "anschieben",
+    "a": "Lady Owen",
+    "b": "Ivera",
+    "pos": 0.4866,
+    "gewinnS": 0.39
+   },
+   "rennT": 21.766666666666712
+  },
+  {
+   "name": "h4b-sturz.png",
+   "ereignis": {
+    "t": 23.433,
+    "art": "sturz",
+    "a": "Lady Owen",
+    "b": "Amber",
+    "pos": 0.5158,
+    "verlorenM": 5.3
+   },
+   "rennT": 23.466666666666615
+  }
+ ],
+ "konsole": [],
+ "fertig": [
+  "raus",
+  "anschieben",
+  "sturz"
+ ]
+}

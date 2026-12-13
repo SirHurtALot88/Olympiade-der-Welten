@@ -294,11 +294,14 @@
         // Hyrox bleiben beide false (DOWN NUR AUSSERHALB VON HYROX, s. Kommentar oben) -- sonst
         // wuerde u.stolper>0 (hier der Arbeitspose-Zeitgeber, kein echter Sturz) ueber `vizSturz`
         // denselben istUnten-Zweig ausloesen und die HYROX-Arbeitspose (hyroxGid) nie erreichen.
-        lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge),
+        lunge:Math.max((u.lungeVis>0||stationsDuellStoss(u))?0.15:0,hyroxLunge,zfKoLunge(u)),
         // STAFFEL (07.12.): u.stolper>0 ist dort die Uebergabe (der Nehmer laeuft mit 35 % Tempo an), kein
         // Sturz -- die Treffer-Pose zeigt nur ein echter Fehlwechsel (ovalBew.sturz), sonst laeuft er.
         down:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
         vizSturz:bahnHyroxAktiv?false:(ovalBew?ovalBew.sturz:(u.stolper>0)),
+        // BAHN-KONTAKT (H4b): Rausschub = Treffer-Blatt, Lava-Sturz = Tod-Blatt, ueber die eigene Anzeige-Art (vizArt/vizArtProg, Fortschritt 0..1, letztes Bild
+        // gehalten); die Bahn zaehlt `t` nicht hoch, ein down/vizSturz-Blatt bliebe deshalb auf dem ersten Bild stehen. Beide undefined ausserhalb des Kontakts.
+        vizArt:zfKoArt(u), vizArtProg:zfKoProg(u),
         hyroxPose:hyroxAktivPose, hyroxProg,
         hp:1,max:1,
         // GROESSE (Chris 12.12.: 5 ist Standard, ein 10er wirkt gegen einen 5er massiv): nur in der Iso-Welt reicht die Bahn die Spielergroesse an die

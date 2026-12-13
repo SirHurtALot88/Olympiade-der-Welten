@@ -130,6 +130,7 @@ const FB_FORMAT = (schalter.find((a) => a.startsWith("--football-format=")) ?? "
 const BB_REGEL = (schalter.find((a) => a.startsWith("--basketball-regel=")) ?? "").slice("--basketball-regel=".length) || null;
 // --zeitfahren-strecke=alt|lang|<json> (28.11., additiv): Messhebel `zeitfahrenStrecke` des Motors (docs/design/zeitfahren-laenger-28-11.md);
 // ohne den Schalter die Motor-Vorgabe "lang".
+const BAHN_KONTAKT = (schalter.find((a) => a.startsWith("--bahn-kontakt=")) ?? "").slice("--bahn-kontakt=".length) || null;   // 13.12. H4b: neu|alt
 const ZF_STRECKE = (schalter.find((a) => a.startsWith("--zeitfahren-strecke=")) ?? "").slice("--zeitfahren-strecke=".length) || null;
 // --takeshi-kurs=alt|lang|<json> (29.11., additiv): Messhebel `takeshiKurs` des Motors (docs/design/spieldauer-runde2-29-11.md);
 // ohne den Schalter die Motor-Vorgabe "lang".
@@ -191,6 +192,8 @@ if (FB_FORMAT) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_
 if (FB_FORMAT) console.log(`Football-Format: ${FB_FORMAT}`);
 if (ZF_STRECKE) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE.startsWith("{") ? JSON.parse(ZF_STRECKE) : ZF_STRECKE);
 if (ZF_STRECKE) console.log(`Zeitfahren-Strecke: ${ZF_STRECKE}`);
+if (BAHN_KONTAKT) await seite.evaluate((w) => window.__arena.bahnKontakt(w), BAHN_KONTAKT);
+if (BAHN_KONTAKT) console.log(`Bahn-Kontakt: ${BAHN_KONTAKT}`);
 if (TK_KURS) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS.startsWith("{") ? JSON.parse(TK_KURS) : TK_KURS);
 if (TK_KURS) console.log(`Takeshi-Kurs: ${TK_KURS}`);
 if (DAUER) await seite.evaluate((w) => window.__arena.dauerBloecke(w), DAUER);
