@@ -88,7 +88,7 @@
   function kernRegieKrBauen(basis,zoom,gx,gy,px,py,alt){
     const buehne=KERN_BUEHNEN[basis.disc]||KERN_BUEHNEN.tdm;
     let o=alt;
-    if(!o||o.basisVon!==basis){ o=kernKameraBauen(basis.ans,buehne,basis.variante); o.basisVon=basis; o.karte=basis.karte; o.bodenSchluessel=null; o.boden=null; o.kamSchluessel=""; }
+    if(!o||o.basisVon!==basis){ o=kernKameraBauen(basis.ans,buehne,basis.variante,basis.gemalt); o.gemalt=basis.gemalt; o.basisVon=basis; o.karte=basis.karte; o.bodenSchluessel=null; o.boden=null; o.kamSchluessel=""; }
     const a=basis.ans, T=basis.T*zoom;
     const ex=Math.round((px-T*(a.a*gx+a.c*gy))*2)/2, ey=Math.round((py-T*(a.b*gx+a.d*gy))*2)/2;   // auf halbe Bildpunkte gerastert: ein ruhiger Ausschnitt malt den Boden nicht neu
     const s=T.toFixed(2)+"|"+ex+"|"+ey;
