@@ -13,6 +13,9 @@
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueBuchungsKontext, bucheTransferEintrag } from "@/lib/season/transferbilanz-buchung";
+import {
+  apronText, baueSpielerNamen, baueTeamNamen, gebaeudeName, notfallKasseText, sponsorAuszahlungText, transferZeilenText,
+} from "@/lib/finance/kontoauszug-texte";
 
 export type KontoauszugArt =
   /** Startkasse des Teams beim Anlegen des Spiels (Startbudget + Staffel-Aufschlag + Kader-Zuschlag), einmalig in Saison 1. */
@@ -118,12 +121,14 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   //    zeigen. Die Zeile bleibt in der Saison, in der das Geld floss.
   //    KAEUFE zaehlen mit `fee` (wie die Cash-Abstimmung in `transfer-finance-audit.ts`): die Nula-Sonderregel schreibt bei einem KAUF
   //    `netCashImpact = -fee` (schon mit Vorzeichen); `-(netCashImpact ?? fee)` hat sie als Zufluss gezeigt (Auszug 2 x Preis zu hoch).
+  const spielerNamen = baueSpielerNamen(gameState);
+  const teamName = baueTeamNamen(gameState);
   const buchungsKontext = baueBuchungsKontext(gameState.transferHistory ?? [], gameState.season?.matchdayIds?.length ?? null);
   for (const e of gameState.transferHistory ?? []) {
     const kaderaufbau =
       (e.transferType === "buy" || e.transferType === "sell") &&
       bucheTransferEintrag(e, buchungsKontext).art === "kaderaufbau";
-    const text = `${e.playerName ?? e.playerId} (${e.source ?? "transfer"})`;
+    const text = transferZeilenText(e, spielerNamen, teamName);
     const phase = e.matchdayId ? "saison" : "kaufphase";
     if (e.transferType === "buy") {
       add(e.toTeamId, {
@@ -159,7 +164,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     add(l.teamId, {
       seasonId: l.seasonId, matchdayId: null, phase: l.phase === "season_end" ? "saisonende" : "unbekannt",
       art: l.phase === "season_end" ? "gehalt_und_sponsor_saisonende" : "sponsor",
-      quelle: "sponsorPayoutLogs", text: `${l.phase}${l.componentId ? `:${l.componentId}` : ""}`, betrag: l.cashDelta, zeit: l.createdAt,
+      quelle: "sponsorPayoutLogs", text: sponsorAuszahlungText(l.phase, l.componentId), betrag: l.cashDelta, zeit: l.createdAt,
     });
   }
 
@@ -215,7 +220,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const l of gameState.seasonState.apronSettlementLogs ?? []) {
     add(l.teamId, {
       seasonId: l.seasonId, matchdayId: null, phase: "saisonende", art: "apron", quelle: "apronSettlementLogs",
-      text: l.kind, betrag: l.cashDelta, zeit: l.createdAt,
+      text: apronText(l.kind), betrag: l.cashDelta, zeit: l.createdAt,
     });
   }
 
@@ -243,7 +248,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   for (const i of gameState.seasonState.aiEmergencyCashInjections ?? []) {
     add(i.teamId, {
       seasonId: i.seasonId, matchdayId: null, phase: "kaufphase", art: "notfall_kasse", quelle: "aiEmergencyCashInjections",
-      text: i.reason, betrag: i.amount, zeit: i.createdAt,
+      text: notfallKasseText(i.reason), betrag: i.amount, zeit: i.createdAt,
     });
   }
 
@@ -251,9 +256,9 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
   const kredite = new Map((gameState.seasonState.loans ?? []).map((l) => [l.loanId, l] as const));
   for (const l of gameState.seasonState.loanOriginationLogs ?? []) {
     const basis = { seasonId: l.seasonId, matchdayId: null, phase: "kaufphase" as const, quelle: "loanOriginationLogs", zeit: l.createdAt };
-    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${l.lenderTeamId}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
+    add(l.borrowerTeamId, { ...basis, art: "kredit_aufnahme", text: l.lenderType === "team" && l.lenderTeamId ? `Kredit von ${teamName(l.lenderTeamId) ?? "einem Team"}` : "Kredit (Bank)", betrag: l.borrowerCashDelta });
     if (l.lenderType === "team" && l.lenderTeamId) {
-      add(l.lenderTeamId, { ...basis, art: "kredit_vergabe", text: `Kredit an ${l.borrowerTeamId}`, betrag: l.lenderCashDelta ?? -l.principal });
+      add(l.lenderTeamId, { ...basis, art: "kredit_vergabe", text: `Kredit an ${teamName(l.borrowerTeamId) ?? "ein Team"}`, betrag: l.lenderCashDelta ?? -l.principal });
     }
   }
   for (const l of gameState.seasonState.loanApplyLogs ?? []) {
@@ -266,7 +271,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     };
     add(kredit.borrowerTeamId, { ...basis, text: abloesung ? "Kredit vorzeitig abgelöst" : "Kreditrate Saisonende", betrag: -l.installmentCharged });
     if (kredit.lenderType === "team" && kredit.lenderTeamId) {
-      add(kredit.lenderTeamId, { ...basis, text: abloesung ? `Kreditablösung von ${kredit.borrowerTeamId}` : `Kreditrate von ${kredit.borrowerTeamId}`, betrag: l.installmentCharged });
+      add(kredit.lenderTeamId, { ...basis, text: abloesung ? `Kreditablösung von ${teamName(kredit.borrowerTeamId) ?? "einem Team"}` : `Kreditrate von ${teamName(kredit.borrowerTeamId) ?? "einem Team"}`, betrag: l.installmentCharged });
     }
   }
 
@@ -276,7 +281,7 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
     if (e.facilityId === "arena_upgrade") continue;
     const stufe = `Stufe ${e.previousLevel} → ${e.nextLevel}`;
     const basis = { seasonId: e.seasonId, matchdayId: null, quelle: "facilityEvents", zeit: e.timestamp };
-    const name = e.facilityId;
+    const name = gebaeudeName(e.facilityId);
     if (e.source === "manual_facility_upgrade") {
       add(e.teamId, { ...basis, phase: "saison", art: "gebaeude_bau", text: `Gebäudebau ${name} (${stufe})`, betrag: -e.cost });
     } else if (e.source === "facility_build_started") {
