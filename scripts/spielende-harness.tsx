@@ -74,7 +74,12 @@ if (istKlettern) {
     x.team = g || b ? { gegeben: g, bekommen: b, gezogen: z, geschoben: sch, opferSek: o, gespartSek: g * 0.4 } : null;
   });
 }
-for (const x of spieler) if (x.nebel && !x.nebel.exakt) x.erwartungSpanne = [Math.max(0, x.erwartung - 0.7), x.erwartung + 0.7];
+if (variante === "erwartung") {
+  // ?v=erwartung: das GEBUCHTE Spiel der Kopie mit echter Erwartung und Erklär-Satz (scripts/spielende-erwartung-daten.ts)
+  spieler.length = 0;
+  spieler.push(...((await (await fetch("/erwartung.json")).json()) as SpielendeSpieler[]));
+}
+for (const x of spieler) if (variante !== "erwartung" && x.nebel && !x.nebel.exakt) x.erwartungSpanne = [Math.max(0, x.erwartung - 0.7), x.erwartung + 0.7];
 
 // ---- Motor-Lesesonden (nachgebaut)
 const kennzahl = istKlettern ? ["Grif", "Saub", "ÖGrif", "Support", "Weit", "Zeit", "Stand"] : ["TD", "Lf", "Yd", "Bl", "St", "Güte"];

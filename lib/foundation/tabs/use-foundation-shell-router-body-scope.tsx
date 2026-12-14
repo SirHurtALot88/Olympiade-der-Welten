@@ -3119,6 +3119,22 @@ export function useFoundationShellRouterBodyScope({
     );
   }
 
+  /**
+   * Schreibweg der Seite „Scouting-Aufträge“: wie `toggleScoutingWatch` ueber den Spielstand der Schale (Besitz und Schreibschutz
+   * werden hier geprueft, der Speicherweg der Schale schreibt serverseitig mit der Sitzungs-Identitaet).
+   */
+  function aendereScoutAuftraege(aenderung: (aktuell: GameState) => GameState) {
+    if (readMeta.readOnly) {
+      showReadOnlyNotice();
+      return;
+    }
+    if (!selectedTeamCanManage || !activeManagerTeamId) {
+      showTeamManagementLockedNotice();
+      return;
+    }
+    setGameState(aenderung);
+  }
+
   function toggleTransferSellMarker(input: {
     teamId: string;
     playerId: string;
@@ -5324,7 +5340,7 @@ export function useFoundationShellRouterBodyScope({
     if (requestedView === "scoutingCenterV2") {
       if (istAlterMerklisteLink(new URL(window.location.href).searchParams.get("view"))) {
         setScoutingCenterTab("merkliste");
-      } else if (requestedTab === "reports" || requestedTab === "recommended" || requestedTab === "overview" || requestedTab === "merkliste") {
+      } else if (requestedTab === "reports" || requestedTab === "recommended" || requestedTab === "overview" || requestedTab === "merkliste" || requestedTab === "auftraege") {
         setScoutingCenterTab(requestedTab);
       }
     }
@@ -13576,6 +13592,7 @@ export function useFoundationShellRouterBodyScope({
     teamStrategyMessage,
     toggleGameModeOwnershipTeam,
     toggleScoutingWatch,
+    aendereScoutAuftraege,
     toggleTableSort,
     toggleTransferSellMarker,
     toggleTransferWishlist,
