@@ -45,7 +45,8 @@ try {
   if (CVG) await seite.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g.split("x")[0]}px!important;height:${g.split("x")[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, CVG);
   await seite.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
   await seite.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
-  if (TYP) await seite.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
+  if (flag("rundfahrt", null) !== null) await seite.evaluate((a) => window.__arena.zeitfahrenRundfahrt([{ art: "feld", typ: a.typ, gebiet: "frostpass", profil: a.profil || undefined }, { art: "zeitfahren", typ: "flach", gebiet: "frostpass" }, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }]), { typ: TYP || "bergig", profil: flag("profil", "") });   // --rundfahrt [--profil=zwei|abfahrt]: Berg-Profile der Rundfahrt (61-12), Etappe 1
+  if (TYP && flag("rundfahrt", null) === null) await seite.evaluate((t) => window.__arena.zeitfahrenTyp(t), TYP);
   await seite.evaluate(() => window.__arena.setDisc("time-trial"));
   await seite.evaluate(() => document.getElementById("t2").click());
   await sendungsrahmenAus(seite, { countdown: true, finale: true, nachlauf: false });
@@ -76,6 +77,8 @@ try {
     protokoll.bilder.push({ name, probe: await seite.evaluate(() => window.__arena.zfIsoProbe ? window.__arena.zfIsoProbe() : null), relief: await seite.evaluate(() => window.__arena.zfRelief && window.__arena.zfRelief()) });
   }
   protokoll.typStand = await seite.evaluate(() => window.__arena.zeitfahrenTypStand && (({ waehlt, rennen, gelaende }) => ({ waehlt, rennen, zonen: gelaende.length }))(window.__arena.zeitfahrenTypStand()));
+  protokoll.rfStand = await seite.evaluate(() => window.__arena.zeitfahrenRundfahrtStand && window.__arena.zeitfahrenRundfahrtStand());
+  protokoll.strecke = await seite.evaluate(() => { const p = window.__arena.zfStreckeProbe && window.__arena.zfStreckeProbe(); return p && { erzeugt: p.erzeugt && { form: p.erzeugt.form, versuche: p.erzeugt.versuche, laenge: p.erzeugt.laenge }, laenge: p.laenge, zonen: p.zonen }; });   // erzeugt null = feste Notstrecke
   if (flag("atlas", null) !== null) {   // --atlas=<breite>: die ganze gebackene Welt (Atlas) als Bild, zur Pruefung des Reliefs
     const url = await seite.evaluate((b) => window.__arena.zfStreckeKarte(b), Number(flag("atlas", "2688")));
     if (url) writeFileSync(path.join(aus, `${praefix}-atlas.png`), Buffer.from(url.split(",")[1], "base64"));

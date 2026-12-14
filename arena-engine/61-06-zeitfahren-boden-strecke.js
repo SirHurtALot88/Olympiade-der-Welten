@@ -76,7 +76,7 @@
     const zonen=BA().gelaende; let h=0;
     for(const z of zonen){
       if(pos<=z.von)return h;
-      const d=z.art==="steigung"?ZF_SEITE_STEIG:z.art==="abfahrt"?-ZF_SEITE_ABF:0;
+      const d=z.art==="steigung"?(z.h??ZF_SEITE_STEIG):z.art==="abfahrt"?-(z.h??ZF_SEITE_ABF):0;   // z.h (Rundfahrt, 61-12): eigene Hoehe der Zone, sonst die festen 50/25
       if(pos>=z.bis){ h=Math.max(0,h+d); continue; }
       const q=(pos-z.von)/(z.bis-z.von);
       return Math.max(0,h+d*q*q*(3-2*q));

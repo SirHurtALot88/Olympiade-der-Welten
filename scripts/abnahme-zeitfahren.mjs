@@ -36,6 +36,9 @@ if (!GEBIETE[GEBIET]) { console.error(`--gebiet unbekannt: ${GEBIET} (${Object.k
 if (!TYPEN.includes(TYP)) { console.error(`--typ unbekannt: ${TYP} (${TYPEN.join("|")})`); process.exit(2); }
 if (!Number.isFinite(SAAT)) { console.error("--saat muss eine Zahl sein"); process.exit(2); }
 const [KULISSE, WELT] = GEBIETE[GEBIET];
+// --rundfahrt [--profil=zwei|abfahrt]: die Rundfahrt (14.12.) schaltet die Berg-Profile der Berg-Etappe ein; Etappe 1 ist die gewaehlte (Feld), danach folgen ein Zeitfahren und eine Kopfstein-Etappe.
+const RUNDFAHRT = hat("rundfahrt"), PROFIL = flag("profil", "");
+const RF_SATZ = [{ art: "feld", typ: TYP, gebiet: GEBIET, ...(PROFIL ? { profil: PROFIL } : {}) }, { art: "zeitfahren", typ: "flach", gebiet: "frostpass" }, { art: "feld", typ: "kopfstein", gebiet: "wuestenpfad" }];
 const HEUTE = new Date().toISOString().slice(0, 10);
 const NAME = flag("name", `zeitfahren-${GEBIET}-${TYP}-s${SAAT}`);
 const AUSGABE = path.resolve(flag("ausgabe", path.join("/mnt/project-files/abnahme", `${HEUTE}-${NAME}`)));
@@ -48,7 +51,8 @@ const seite = await oeffneSichtSeite(path.join(PUBLIC, "mockups"));
 let spur, namenNode = new Map(), typStand = null, logNode = [];
 try {
   const A = seite.arena();
-  A.zeitfahrenTyp(TYP === "klassisch" ? "klassisch" : TYP);   // Messhebel, wirkt auf das naechste gebaute Rennen (Falle aus PR #2236: vor dem Bau setzen)
+  if (RUNDFAHRT) A.zeitfahrenRundfahrt(RF_SATZ);   // Rundfahrt an (Stempel zeitfahrenRundfahrt=rundfahrt): Etappe 1 ist die gewaehlte Etappe, Berg-Profile aus 61-12
+  if (!RUNDFAHRT) A.zeitfahrenTyp(TYP === "klassisch" ? "klassisch" : TYP);   // Messhebel, wirkt auf das naechste gebaute Rennen (Falle aus PR #2236: vor dem Bau setzen)
   spur = seite.spur({ saat: SAAT, kontakt: KONTAKT, kulisse: KULISSE, welt: WELT });
   typStand = A.zeitfahrenTypStand ? A.zeitfahrenTypStand() : null;
   logNode = A.bahnKontaktStand().log;
@@ -108,7 +112,18 @@ const FESTE = [
   { name: "mitte", t: tMitte, was: "Mitte (halbe Rennzeit des Ersten)" },
   { name: "ziel", t: Math.min(tEnde, tErsterZiel + 1.0), was: "Ziel (eine Sekunde nach dem ersten Fahrer)" },
 ];
-const ziele = FESTE.map((f) => ({ ...f, art: "fest" })).sort((a, b) => a.t - b.t);
+// Rundfahrt (14.12., "echte Berge"): vier Bilder am Berg statt des einen Anstiegs: Fuss, Mitte, Gipfel des hoechsten Anstiegs (Zonen mit Hoehe `h`), dazu ein Huegel (niedrigster Anstieg) zum Vergleich.
+if (RUNDFAHRT && steigungen.length) {
+  const hoch = steigungen.reduce((a, b) => ((b.h ?? 50) > (a.h ?? 50) ? b : a)), tief = steigungen.reduce((a, b) => ((b.h ?? 50) < (a.h ?? 50) ? b : a)), br = hoch.bis - hoch.von;
+  const mach = (name, pos, was) => FESTE.push({ name, t: zeitBeiFuehrung(pos) ?? tErsterZiel * pos, pos, was });
+  mach("berg-fuss", hoch.von + 0.02 * br, `Fuß des Berges (${((hoch.h ?? 50) * 0.08).toFixed(1)} m hoch, Führender bei ${Math.round((hoch.von + 0.02 * br) * 100)} %)`);
+  mach("berg-mitte", hoch.von + 0.5 * br, "Berg, Mitte des Anstiegs");
+  mach("berg-gipfel", hoch.bis - 0.02 * br, "Gipfel des Berges");
+  if (tief !== hoch) mach("huegel", (tief.von + tief.bis) / 2, `Hügel zum Vergleich (${((tief.h ?? 50) * 0.08).toFixed(1)} m hoch)`);
+}
+// Rundfahrt: die Live-Seite rechnet nicht exakt wie die Spur (siehe Gegenprobe unten), darum gelten fuer ALLE festen Bilder Streckenpositionen des Fuehrenden statt Rennuhr-Zeiten.
+if (RUNDFAHRT) { const P = { start: 0.012, anstieg: anstiegPos, mitte: 0.5, ziel: 0.99 }; for (const f of FESTE) if (f.pos == null) f.pos = P[f.name]; FESTE.sort((a, b) => a.pos - b.pos); }
+const ziele = FESTE.map((f) => ({ ...f, art: "fest" })).sort((a, b) => (RUNDFAHRT ? a.pos - b.pos : a.t - b.t));
 
 // ---------------------------------------------------------------------------------------------------------------- 5. Bilder in der Motor-Seite (Chromium)
 mkdirSync(AUSGABE, { recursive: true });
@@ -140,7 +155,7 @@ else {
       await s.addInitScript((g) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = `#cv{position:fixed!important;left:0!important;top:0!important;z-index:99999!important;width:${g[0]}px!important;height:${g[1]}px!important;max-width:none!important}`; document.head.appendChild(st); }); }, [VW, VH]);
       await s.goto(`http://127.0.0.1:${server.address().port}/mockups/battle-mode.html`, { waitUntil: "domcontentloaded" });
       await s.waitForFunction(() => window.__arena && window.__arena.setDisc, null, { timeout: 60000 });
-      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE });   // Typ und Kontakt VOR dem Neubau
+      await s.evaluate((a) => { const A = window.__arena; A.bahnKontakt(a.kontakt); if (a.rf) A.zeitfahrenRundfahrt(a.rf); else A.zeitfahrenTyp(a.typ); A.kulisseQa(a.kulisse); }, { kontakt: KONTAKT, typ: TYP, kulisse: KULISSE, rf: RUNDFAHRT ? RF_SATZ : null });   // Typ und Kontakt VOR dem Neubau
       await s.evaluate(() => window.__arena.setDisc("time-trial"));
       await s.evaluate(() => document.getElementById("t2").click());
       await sendungsrahmenAus(s, { countdown: true, finale: true, nachlauf: false });
@@ -217,9 +232,10 @@ else {
         }
         // 2. feste Bilder nach Rennuhr
         const z = festeOffen[0];
-        if (z && st.rennT >= z.t) { festeOffen.shift(); await schiessen(z.name, z.was, "fest"); continue; }
+        const fuehrung = Math.max(0, ...st.pos.map((x) => x[1]));
+        if (z && (z.pos != null ? fuehrung >= z.pos : st.rennT >= z.t)) { festeOffen.shift(); await schiessen(z.name, z.was, "fest"); continue; }
         if (st.done) { fertigLauf = true; break; }
-        if ((z && z.t - st.rennT < 1.2) || KONTAKT === "qaabprall") await stelle("1×"); else await stelle("4×");   // qaabprall: immer 1×, sonst ist der kurze Abprall schon vorbei, bevor das Bild kommt
+        if ((z && (z.pos != null ? z.pos - fuehrung < 0.03 : z.t - st.rennT < 1.2)) || KONTAKT === "qaabprall") await stelle("1×"); else await stelle("4×");   // qaabprall: immer 1×, sonst ist der kurze Abprall schon vorbei, bevor das Bild kommt
         await s.waitForTimeout(30);
         if (!z && VW !== 1920) fertigLauf = true;   // 2560: nur die festen Bilder
         if (!z && gezeigteKontakte.length >= MAX_EREIGNISSE) fertigLauf = true;
