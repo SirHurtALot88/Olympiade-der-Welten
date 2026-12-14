@@ -205,3 +205,11 @@ Wörtlich: „wenn du zb assets erstellst etc bitte erst sichtprüfung machen be
 - **Assets und jede sichtbare Änderung gelten erst als fertig, wenn der Agent selbst eine Aufnahme bzw. die Darstellung im Spiel angesehen hat.** Bild bestellt, Datei da oder Test grün genügt nicht.
 - Im Bericht steht, was angesehen wurde (Pfad der Aufnahme) und was dabei auffiel; Mängel werden vor der Fertigmeldung behoben oder offen genannt.
 - Ergänzt die Kontaktbogen-Pflicht (`docs/regeln/ui-stil.md`) und die Sichtprüfung am echten Spielstand; ersetzt sie nicht.
+
+## Aus der Wurzel-CLAUDE.md (wörtlich verschoben 14.12.): PixelLab und Assets (Details `docs/regeln/pixellab.md`)
+
+- **Keine neuen PixelLab-Figuren oder -Animationen ohne ausdrückliche Chris-Freigabe für genau diesen Fall** (auch nicht „nur probeweise“); fehlende Pose vorschlagen mit Umfang- und Kostenschätzung. Requisiten, Kulissen, VFX bleiben frei bestellbar (Fable darf selbst bestellen).
+- **Eigener Kader (menschliche Teams): alle Figuren mit Basis-Animationen immer vorhanden**, ohne Rückfrage. **Reparaturen an bestehenden Animationen** (falsche Richtung, Drehung zur Kamera, doppelte Waffen) sofort nachbestellen, nie nur beschreiben.
+- **Jedes neue sichtbare Asset aus PixelLab** (keine OpenGameArt-/Kenney-Pakete, keine Canvas-Primitive, keine alten Szenen-HTMLs); **REMAKE statt Übertragung**; ein einheitlicher PixelLab-Stil für alle zwanzig Disziplinen. Herkunft in `quellen.json`.
+- **Bestellregeln:** Kosten vorher schätzen, `/balance` lesen, `usage.generations` protokollieren, **ein POST nie wiederholen**, `flock /tmp/pixellab-bestell.lock`, Stilprobe zuerst, nichts zur Laufzeit von PixelLab nachladen, alles lokal unter `public/sprites/`. Rahmen und Reserve in `docs/regeln/pixellab.md`.
+- Tod-Animationen passend zum Charakter (auch blutig/brutal), kein 0815-Umkippen.
