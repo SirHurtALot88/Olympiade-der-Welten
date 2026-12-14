@@ -356,8 +356,8 @@
       const zfErsch=zfAufStrecke?Math.max(0,Math.min(1,u.vizErschoepft||0)):0;
       if(zfIsoAn)zfIsoBodenmarke(u,x,y,u.fertig!=null);   // Ring und Kuerzel am Boden statt Namen und Zahlen ueber dem Kopf
       // BAHN-KONTAKT (H4b, Anzeige): das getackelte Opfer hebt ab und kippt zur Seite des Versatzes (Drehpunkt Fuss), danach steht es wieder auf
-      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?zfKoSprung(u)*10*sk0:0;
-      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel);
+      const zfKoKipp=zfIsoAn?zfKoKippen(u):0, zfKoWinkel=zfKoKipp>0?zfKoKipp*(x>=zfKoKontaktXY(u).x?1:-1):0, zfKoDeck=zfIsoAn?zfKoDeckkraft(u):1, zfKoHopPx=zfIsoAn?(zfKoSprung(u)+zfKoTaumelSprung(u)*0.6)*10*sk0:0, zfKoTaumelW=zfIsoAn?zfKoTaumelWinkel(u,x):0;
+      ctx.save(); ctx.translate(x,y+16-parcHop-huerdeHop+feierDy-zfKoHopPx); if(parcTaumel||zfTilt||zfSeiteWinkel||zfErsch||zfKoWinkel||zfKoTaumelW)ctx.rotate(parcTaumel+zfTilt+zfSeiteWinkel+zfErsch*0.12+zfKoWinkel+zfKoTaumelW);
       ctx.scale(sk,sk*parcDuck*zfHaltung*huerdeHaltung*hyroxKraftHaltung*(1-zfErsch*0.06)); ctx.translate(-x,-(y+16));
       if(zfKoDeck<1)ctx.globalAlpha*=zfKoDeck;
       // ENTSAETTIGT STATT VOLLFARBIG (s. Kommentar an `raus` oben): `ctx.filter` gilt nur

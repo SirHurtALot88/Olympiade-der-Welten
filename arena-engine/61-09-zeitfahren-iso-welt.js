@@ -510,7 +510,7 @@
     }else if(halt){
       // REGIE-HALT (nur Anzeige, 64-06 zfKontaktHalt): Tackle bzw. Lava-Sturz. Sofort schneiden (keine Schnittsperre, keine Vorankuendigung), nah, Angreifer und Opfer
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
-      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
+      const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=halt.art==="abprall"?0.5:(Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q);   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
       const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){

@@ -306,8 +306,9 @@
   // Nur im Auto-Modus: wer selbst einen Laeufer angeklickt hat, behaelt seine Kamera. Liest und schreibt keine Wertung (bahnFokus liest sie nicht), kein rr().
   const ZF_KO_HALT=Object.freeze({raus:2.6, sturz:3.2, abprall:1.8});
   let zfKoSchnitt=null, zfKoVersatzAus=false;
+  const ZF_KO_TAUMEL_S=1.8, zfKoTaumelN=new WeakMap();   // Anzeige: Angreifer -> {t0,dauer (Rennsekunden),b}; nur Bild, kein Feld am Laeuferobjekt (Fingerabdruck)
   function zfKoWaehlen(){
-    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
+    if(ZF_KO_EXPLIZIT!=null)return ZF_KO_EXPLIZIT==="neu"||ZF_KO_EXPLIZIT==="qaabprall"||/^qa\d*$/.test(ZF_KO_EXPLIZIT);
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bahnKontakt;
     return f==="neu";
   }
@@ -315,7 +316,9 @@
 // jede Begegnung im eigenen Team zum Anschieben -- derselbe Rechenweg, nur ohne Wuerfel, damit ein Tackel- und ein Support-Moment im Bild zu sehen sind.
 // Seit 13.12. (Fehler "Lolli rausgetackelt von Rahel bei 24 % zu 3 %") erzeugen qa, qa1, qa2, qa3 ... alle nur echte Naehe; die Zahl hinter "qa" ist wirkungslos (alte Aufnahme-Skripte laufen weiter).
 const ZF_KO_QA=Object.freeze({stoss:true,sturz:true,hilfe:true,team:true});
-const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?ZF_KO_QA:null);
+// Messhebel "qaabprall" (14.12., nur Aufnahme, nie im Spiel): wie qa, aber jeder Rempler MISSLINGT -- damit der sichtbare Abprall im Bild aufgenommen werden kann (bei qa gelingt jeder Angriff).
+const ZF_KO_QA_ABPRALL=Object.freeze({stoss:true,sturz:false,hilfe:true,team:true,abprall:true});
+const zfKoT=()=>ZF_KO_TEST||(ZF_KO_EXPLIZIT==="qaabprall"?ZF_KO_QA_ABPRALL:(ZF_KO_EXPLIZIT&&/^qa\d*$/.test(ZF_KO_EXPLIZIT)?ZF_KO_QA:null));
 const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZEPT[name])/100:0.5; };
   const zfKoDS=()=>ZEIT_DEHNUNG["time-trial"];
   // Engstelle: die Bruecke (kein Platz) und die Kehren (enge Kurven, halbe Neigung). Sonst ist der Weg breit.
@@ -395,7 +398,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // REMPLER an der Engstelle
       R.rempler++;
       const pE=klemme(0.5+2.5*(st-ha),0.08,0.92);
-      if(T||g(3)<pE){
+      if(T?!T.abprall:g(3)<pE){
         zfKoSperre(a,za,"stoss",0.3,0.5);
         const sturz=eng==="bruecke"&&(T?T.sturz:g(4)<klemme(0.2+1.5*(st-ha),0.05,0.4));
         zb.vorz=g(6)<0.5?1:-1;
@@ -419,6 +422,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       } else {
         R.abgeprallt++; zfKoSperre(a,za,"abprall",0.6,0);
         ereignis("abprall");
+        // SICHTBARER ABPRALL (nur Anzeige, 14.12., Chris: "nicht jeder Angriff gelingt, der Angreifer kann auch aus dem Gleichgewicht geraten"): Angreifer taumelt kurz zurueck, Funken am Aufprall,
+        // Einblender; Sperre und Wertung bleiben, wie sie waren (0,6 s Stillstand).
+        zfKoTaumelN.set(a,{t0:rennT,dauer:ZF_KO_TAUMEL_S/zfKoDS(),b});
+        feed(a.seite,a.n+" prallt an "+b.n+" ab.",true,"Angriff misslungen · "+a.n+" taumelt kurz","abprall");
         zfKoSchnittSetzen(a,b,"abprall");   // Sicht-Waechter (Kamera): auch der misslungene Angriff ist ein Koerperkontakt, Angreifer und Vorderer bleiben im Bild
       }
       return;
@@ -472,8 +479,46 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=Math.min(1,p/0.12); return {quer:z.vorz*s*(rand+0.9),runter:Math.max(0,Math.min(1,(p-0.12)/0.25))*2.4};
   }
   // Pose des Gesperrten: Rausschub = Treffer-Blatt (schnell), Lava-Sturz = Tod-Blatt; Fortschritt 0..1, danach bleibt das letzte Bild stehen.
-  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0?(z.art==="raus"?"treffer":z.art==="sturz"?"tod":undefined):undefined; };
-  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0)return undefined; const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:0.4)); };
+  // Taumeln nach misslungenem Angriff: {p 0..1, b} solange die Anzeige laeuft, sonst null (reine Anzeige, kein rr())
+  function zfKoTaumel(u){
+    const r=zfKoAn?zfKoTaumelN.get(u):null; if(!r||rennT<r.t0||rennT>=r.t0+r.dauer)return null;
+    return {p:(rennT-r.t0)/r.dauer,b:r.b};
+  }
+  const zfKoArt=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(z&&z.rest>0)return z.art==="raus"?"treffer":z.art==="sturz"?"tod":(z.art==="abprall"?"treffer":undefined); const k=zfKoTaumel(u); return k&&k.p<0.33?"treffer":undefined; };
+  const zfKoProg=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; if(!z||z.rest<=0){ const k=zfKoTaumel(u); return k&&k.p<0.33?Math.min(1,k.p/0.2):undefined; } const p=1-z.rest/Math.max(1e-6,z.dauer); return Math.min(1,p/(z.art==="sturz"?0.3:(z.art==="abprall"?0.5:0.4))); };
+  // Drehwinkel des Taumelnden (Bogenmass, Vorzeichen nach der Bildseite: weg vom Getroffenen): erst kippt der Oberkoerper zurueck, dann schwingt er gedaempft aus.
+  function zfKoTaumelWinkel(u,x){
+    const k=zfKoTaumel(u); if(!k)return 0;
+    const sg=x>=laeuferXY(k.b).x?1:-1, p=k.p;
+    return sg*(p<0.12?0.7*p/0.12:0.7*Math.exp(-3.5*(p-0.12))*Math.cos(Math.PI*6*(p-0.12)));
+  }
+  // kleiner Rueckhuepfer (0..1) im Moment des Abpralls
+  function zfKoTaumelSprung(u){ const k=zfKoTaumel(u); return (k&&k.p<0.15)?Math.sin(Math.PI*k.p/0.15):0; }
+  // ABPRALL-EFFEKT (Pixel-Block-Optik wie der Treffer-Effekt, aber kalt weiss/blau statt orange): Stossblitz zwischen den beiden Figuren, Staub am Fuss des Angreifers, kreisende Sternchen ueber seinem Kopf.
+  function zfKoAbprallEffekt(u,x,y,sk){
+    const k=zfKoTaumel(u); if(!k)return;
+    const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), bx=laeuferXY(k.b);
+    const blk=(px,py,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(px/g)*g,Math.round(py/g)*g,w*g,w*g); };
+    const mx=(x+bx.x)/2, my=(y+bx.y)/2+16-8*g*sk;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    if(p<0.2){
+      const q=p/0.2, r=(3+q*8)*g*sk, a=1-q*q;
+      for(let i=0;i<8;i++){
+        const w=i*Math.PI/4, l=(i%2?0.6:1)*r;
+        for(let n=1;n<=Math.ceil(l/g);n++)blk(mx+Math.cos(w)*n*g,my+Math.sin(w)*n*g*0.7,1,n<l/g*0.5?"#ffffff":"#8fc4ff",a);
+      }
+      blk(mx-g,my-g,2,"#ffffff",a);
+    }
+    if(p>0.03&&p<0.4){
+      const q=(p-0.03)/0.37, a=0.6*(1-q);
+      for(let i=0;i<6;i++){ const w=(i+u.id*0.7)*1.05, r0=(2+q*5)*g*sk*(0.6+0.4*((i*37)%5)/5); blk(x+Math.cos(w)*r0,y+16+Math.sin(w)*r0*0.45-q*3*g,2,i%2?"#b9aa8f":"#8d8070",a); }
+    }
+    if(p>0.1){
+      const q=(p-0.1)/0.9, a=Math.min(1,(1-q)*2.2);
+      for(let i=0;i<3;i++){ const w=q*9+i*2.094; blk(x+Math.cos(w)*7*g*sk,y+16-44*sk+Math.sin(w)*2.2*g*sk,3,i%2?"#ffe27a":"#ffffff",a); }
+    }
+    ctx.restore();
+  }
   const zfKoLunge=(u)=>{ const z=zfKoAn?zfKoU.get(u):null; return z&&z.rest>0&&z.art==="stoss"?0.15:0; };
   function zfKoSchnittSetzen(a,b,art){
     if(!bahnFokusAuto)return;
@@ -516,7 +561,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // TREFFER-EFFEKT (Pixel-Block-Optik, deterministisch aus Fortschritt und Laeufer-Id, kein Zufall): Raute mit Stern am Aufprall, Staubringe,
   // beim Lava-Sturz Lavaspritzer am Aufschlag. x,y = Bildpunkt des Opfers (mit Versatz), g = Pixelblock in Bildpunkten, sk = Figurenmass.
   function zfKoEffektZeichnen(u,x,y,sk){
-    const k=zfKoAnim(u); if(!k)return;
+    const k=zfKoAnim(u); if(!k){ zfKoAbprallEffekt(u,x,y,sk); return; }
     const p=k.p, g=Math.max(2,Math.round(zfIsoStufe()/18)), kx=zfKoKontaktXY(u), fx=kx.x, fy=kx.y+16;
     const blk=(bx,by,w,farbe,a)=>{ ctx.globalAlpha=a; ctx.fillStyle=farbe; ctx.fillRect(Math.round(bx/g)*g,Math.round(by/g)*g,w*g,w*g); };
     ctx.save(); ctx.imageSmoothingEnabled=false;
@@ -919,7 +964,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
     // BAHN-KONTAKT (H4b): Messhebel bahnKontakt("neu"|"alt"|null) (vor dem Umschlag), Stand des zuletzt gebauten Rennens mit Zaehlern und Ereignisliste.
-    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
+    bahnKontakt:(r)=>{ const vorher=ZF_KO_EXPLIZIT; ZF_KO_EXPLIZIT=(r==='neu'||r==='alt'||r==='qaabprall'||/^qa\d*$/.test(String(r)))?r:null; return vorher; },
     bahnKontaktStand:()=>zfKontaktStand(),
     // QA/Aufnahme (14.12.): im laufenden Rennen zwei fahrende Laeufer (Gast und Heim) dicht an die Bruecke der Rechnung stellen (Opfer 0,505, Angreifer 0,495, Angreifer schneller)
     // und den naechsten Rempler zum Lava-Sturz erzwingen; bahnKontaktSturz(false) hebt das wieder auf. Nur Messhebel, nie im Spiel.
