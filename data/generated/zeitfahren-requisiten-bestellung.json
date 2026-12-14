@@ -3742,5 +3742,38 @@
    64,
    96
   ]
+ },
+ "f_zuschauer_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": false
+  },
+  "prompt": "three small cheering people in thick fur coats with scarves and a blue flag, standing close together, seen from slightly above at a three quarter angle, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, three quarter view from slightly above, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9733,
+  "zweck": "Zuschauer-Grueppchen Frostpass (Iso, ohne Platte, Versuch 1)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:00:29Z",
+  "gen_vorher": 1688.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1687.046,
+  "dateien": [
+   "f_zuschauer_iso2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
  }
 }

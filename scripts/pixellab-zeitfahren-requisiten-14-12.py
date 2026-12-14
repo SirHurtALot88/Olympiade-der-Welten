@@ -148,6 +148,11 @@ for _p in "hfwm":
         pixen(_k + "_iso", _a["gen"], _pr, _a["saat"] + 61, _a["zweck"] + " (Iso)", isometric=True, view="low top-down")
 
 
+# Nachbestellung der Iso-Teile mit Sockel/Platte (14.12., nach Sichtung durch den Koordinator). Versuch 1: Frost-Zuschauer ohne isometric-Schalter, nur Blick
+# von schraeg oben (view low top-down, isometric=False), Prompt nennt nur die Gestalten und keinen Boden.
+pixen("f_zuschauer_iso2", (96, 64), "three small cheering people in thick fur coats with scarves and a blue flag, standing close together, seen from slightly above at a three quarter angle, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, " + FREI.replace("side view", "three quarter view from slightly above"), 9600 + 13 + 120, "Zuschauer-Grueppchen Frostpass (Iso, ohne Platte, Versuch 1)", isometric=False, view="low top-down")
+
+
 def protokoll():
     return json.load(open(PROTOKOLL)) if os.path.exists(PROTOKOLL) else {}
 
