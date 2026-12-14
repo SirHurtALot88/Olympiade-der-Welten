@@ -414,6 +414,8 @@ export function fuehreTagZusammen(input: {
     let aa = Math.max(0, input.a[attribute] ?? 0);
     let pp = input.l[attribute] ?? 0;
     if (pp > 0) pp *= Math.max(0.3, ertragsFaktor(deckel - vorher));
+    // Weiche Bremse des Saison-Deckels ("neu4"): nur die Leistung; das Training kommt schon gebremst aus `berechneSpieltagsZuwachs`.
+    if (pp > 0 && input.saisonRest && (input.saisonRest.faktor ?? 1) < 1) pp *= input.saisonRest.faktor;
     const platz = Math.max(0, Math.min(deckel - vorher, input.saisonRest?.jeAttribut[attribute] ?? Infinity));
     let pPlus = Math.max(0, pp);
     let pMinus = Math.max(0, -pp);
