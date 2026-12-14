@@ -703,6 +703,15 @@ function schattenAnwenden(g,sh){ // Schattenebene auf die Farbebene rechnen
   g.putImageData(A,0,0);
 }
 const scrD=(x,y,z)=>[(x-y)*HALB+D_AX0,(x+y)*12-z+D_AY0];
+// Steigungs-Pfeile auf dem Weg wie im Spiel (arena-engine/61-10, zfRZonenpfeile): bergauf orange, bergab blau, in Laufrichtung.
+// Dieselbe Schwelle wie in der Rechnung (windGelaende): wo ein Pfeil liegt, wirkt die Steigung auch.
+function steigArt(s){ const dh=steigung(EI,s); return dh>.8?1:dh<-.8?-1:0; }
+function zonenPfeile(g){ g.save();
+  for(let s=START_S+1.2;s<ZIEL_S-1;s+=2){ const a=steigArt(s); if(!a)continue;
+    const pt=(da,q)=>{ const r=routeAt(s+da),hw=hwD(s+da)*.2*q; return scrD(r.x-r.ty*hw,r.y+r.tx*hw,psAt(s+da)); };
+    g.beginPath(); [[.55,0],[-.2,-1.9],[-.65,-1.9],[.05,0],[-.65,1.9],[-.2,1.9]].forEach(([da,q],i)=>{ const P=pt(da,q); i?g.lineTo(P[0],P[1]):g.moveTo(P[0],P[1]); }); g.closePath();
+    g.fillStyle=a>0?"rgba(240,150,100,.62)":"rgba(140,195,245,.6)"; g.fill(); g.strokeStyle=a>0?"rgba(60,24,10,.55)":"rgba(10,30,60,.5)"; g.lineWidth=1; g.stroke(); }
+  g.restore(); }
 function linieQuer(g,s,farbe,breit){ const hw=hwD(s)-.25,z=psAt(s),r=routeAt(s),a=scrD(r.x+r.ty*hw,r.y-r.tx*hw,z),b=scrD(r.x-r.ty*hw,r.y+r.tx*hw,z);
   g.save(); g.lineCap="butt"; g.strokeStyle="rgba(0,0,0,.55)"; g.lineWidth=breit+2; g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
   g.strokeStyle=farbe; g.lineWidth=breit; g.setLineDash([5,5]); g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke(); g.restore(); }
@@ -767,7 +776,7 @@ function baueWeltD(){
       g.strokeStyle=GB_.steg[2]; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_);g.lineTo(p1[0],p1[1]-Hh_);g.stroke();
       g.strokeStyle="rgba(10,4,4,.9)"; g.lineWidth=1; g.beginPath(); g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1]);g.stroke(); } }
   // Geröll am Rand und Bruchstücke
-  linieQuer(g,START_S,"#f4e6c4",4); linieQuer(g,ZIEL_S,"#ffffff",7);
+  zonenPfeile(g); linieQuer(g,START_S,"#f4e6c4",4); linieQuer(g,ZIEL_S,"#ffffff",7);
   const R=mulberry(404), farben=GB_.geroell;
   for(let i=0;i<2400;i++){ const s=R()*LEN, sg=R()<.5?-1:1, off=hwD(s)+.12+Math.pow(R(),2.2)*2.4, p=posAt(s,sg*off);
     if(p.x<1||p.y<1||p.x>NX-1||p.y>NY-1)continue; if(gS(DG.gk,p.x,p.y)>.05||gS(DG.lk,p.x,p.y)>.05)continue;
@@ -908,14 +917,12 @@ function sogZeichnen(t){
   const z=CAM.z; c.save(); c.lineCap="round";
   for(let i=0;i<NR;i++){ const p=lauf(i,t); if(p.zu!==1)continue;
     if(p.wind>=2&&p.vor>=0){ const o=lauf(p.vor,t), fx0=SX(o.x,o.y),fy0=SY(o.x,o.y,o.z), fx1=SX(p.x,p.y),fy1=SY(p.x,p.y,p.z), dx=fx1-fx0,dy=fy1-fy0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l, st=p.wind===3?1:.8;
-      // Sog-Keil am Boden: schmal am Vordermann, breit am Nutzer
-      const gr=c.createLinearGradient(fx0,fy0,fx1,fy1); gr.addColorStop(0,"rgba("+GB_.sog+",0)"); gr.addColorStop(.3,"rgba("+GB_.sog+","+(.3*st)+")"); gr.addColorStop(1,"rgba("+GB_.sog+","+(.62*st)+")");
-      c.fillStyle=gr; c.beginPath(); c.moveTo(fx0+nx*3*z,fy0+ny*3*z); c.lineTo(fx1+nx*13*z,fy1+ny*8*z); c.lineTo(fx1-nx*13*z,fy1-ny*8*z); c.lineTo(fx0-nx*3*z,fy0-ny*3*z); c.closePath(); c.fill();
-      // Luftstriche auf Schulterhöhe, sie ziehen vom Vordermann zum Nutzer
-      c.setLineDash([]); c.shadowColor="rgba("+GB_.sog+",.9)"; c.shadowBlur=6*z;
-      for(let n=0;n<3;n++){ const ph=((t*1.7+n/3+i*.29)%1), off=(n-1)*6, hh=(20+n*7)*z, k0=.05+ph*.6, k1=k0+.34;
-        c.strokeStyle="rgba(255,255,255,"+(.95*Math.sin(ph*Math.PI)).toFixed(2)+")"; c.lineWidth=3*z; c.beginPath(); c.moveTo(fx0+dx*k0+nx*off*z,fy0+dy*k0+ny*off*z*.5-hh); c.lineTo(fx0+dx*k1+nx*off*z,fy0+dy*k1+ny*off*z*.5-hh); c.stroke(); }
-      c.shadowBlur=0; }
+      // Dezent (Chris, 14.12.): nur ein Hauch am Boden und zwei feine Luftstriche, kein Leuchten
+      const gr=c.createLinearGradient(fx0,fy0,fx1,fy1); gr.addColorStop(0,"rgba("+GB_.sog+",0)"); gr.addColorStop(1,"rgba("+GB_.sog+","+(.2*st)+")");
+      c.fillStyle=gr; c.beginPath(); c.moveTo(fx0+nx*2*z,fy0+ny*2*z); c.lineTo(fx1+nx*8*z,fy1+ny*5*z); c.lineTo(fx1-nx*8*z,fy1-ny*5*z); c.lineTo(fx0-nx*2*z,fy0-ny*2*z); c.closePath(); c.fill();
+      c.setLineDash([]);
+      for(let n=0;n<2;n++){ const ph=((t*1.3+n/2+i*.29)%1), off=(n?4:-4), hh=(22+n*8)*z, k0=.1+ph*.5, k1=k0+.34;
+        c.strokeStyle="rgba(255,255,255,"+(.6*st*Math.sin(ph*Math.PI)).toFixed(2)+")"; c.lineWidth=1.6*z; c.beginPath(); c.moveTo(fx0+dx*k0+nx*off*z,fy0+dy*k0+ny*off*z*.5-hh); c.lineTo(fx0+dx*k1+nx*off*z,fy0+dy*k1+ny*off*z*.5-hh); c.stroke(); } }
     if(p.wind===1&&(p.modus===6||p.modus===1||p.grp===0)){ // läuft im Wind: Windstriche von vorn
       const rt=routeAt(p.s), fx=(rt.tx-rt.ty)*HALB, fy=(rt.tx+rt.ty)*12, l=Math.hypot(fx,fy)||1, ux=fx/l,uy=fy/l, sx=SX(p.x,p.y), sy=SY(p.x,p.y,p.z+22);
       c.setLineDash([]); for(let n=0;n<3;n++){ const ph=((t*1.9+n/3+i*.37)%1), d=(34-ph*22)*z, al=.55*(1-ph); c.strokeStyle="rgba("+GB_.sog+","+al.toFixed(2)+")"; c.lineWidth=1.8*z;
@@ -1165,6 +1172,12 @@ function profil(t){
   pg.beginPath();pg.moveTo(X(START_S),tp+ph);for(let s=START_S;s<=ZIEL_S;s+=1)pg.lineTo(X(s),Y(profilH(s)));pg.lineTo(X(ZIEL_S),tp+ph);pg.closePath();
   const gr=pg.createLinearGradient(0,tp,0,tp+ph);gr.addColorStop(0,GB_.profil[0]);gr.addColorStop(1,GB_.profil[1]);pg.fillStyle=gr;pg.fill();
   pg.strokeStyle=GB_.profil[2];pg.lineWidth=1.5;pg.beginPath();for(let s=START_S;s<=ZIEL_S;s+=1){const y=Y(profilH(s));s>START_S?pg.lineTo(X(s),y):pg.moveTo(X(s),y);}pg.stroke();
+  // Steigung und Gefälle in den Farben der Pfeile auf dem Weg, mit Prozent
+  { let z0=null,art=0; const zonen=[]; for(let s=START_S;s<=ZIEL_S+.5;s+=.5){ const a=s<=ZIEL_S?steigArt(s):0; if(a!==art){ if(art)zonen.push([z0,s,art]); z0=s; art=a; } }
+    pg.font="800 11px 'Barlow Condensed','Arial Narrow',sans-serif"; pg.textAlign="center";
+    for(const [a0,a1,ar] of zonen){ if(a1-a0<3)continue; const f=ar>0?"#f0a070":"#8fc3f5"; pg.strokeStyle=f; pg.lineWidth=3; pg.beginPath(); for(let s=a0;s<=a1;s+=.5){ const y=Y(profilH(s)); s>a0?pg.lineTo(X(s),y):pg.moveTo(X(s),y); } pg.stroke();
+      const proz=Math.round(Math.abs(profilH(a1)-profilH(a0))/9/((a1-a0)*4)*100), m=(a0+a1)/2, tx=(ar>0?"▲ ":"▼ ")+proz+" %", tw=pg.measureText(tx).width, x=X(m), y=Math.max(tp+12,Y(profilH(m))-10);
+      pg.fillStyle="rgba(8,10,14,.82)"; pg.fillRect(x-tw/2-4,y-10,tw+8,13); pg.fillStyle=f; pg.fillText(tx,x,y); } }
   pg.font="600 12px 'Barlow Condensed','Arial Narrow',sans-serif"; pg.textAlign="center";
   for(const b of ET.belag){ const x0=X(sVonAnteil(EI,b[0])),x1=X(sVonAnteil(EI,b[1])); pg.fillStyle="rgba(240,195,90,.9)"; pg.fillRect(x0,tp+ph+2,x1-x0,5); pg.fillStyle="#f0c35a"; pg.fillText(b[2].toUpperCase(),(x0+x1)/2,h-4); }
   pg.fillStyle="#f4e6c4"; [[0,"Start"],[1,"Ziel"]].concat(ET.marken||[]).forEach(([a,n])=>{ const x=X(sVonAnteil(EI,a)); pg.strokeStyle="rgba(255,255,255,.22)";pg.beginPath();pg.moveTo(x,tp);pg.lineTo(x,tp+ph);pg.stroke(); pg.textAlign=a===0?"left":a===1?"right":"center"; pg.fillText(n,x,13); });

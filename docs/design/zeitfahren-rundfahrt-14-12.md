@@ -176,7 +176,7 @@ Die Anzeige rechnet während der Etappe hoch (bisherige Gesamtzeit plus Lage im 
 
 | Gerechnet | Im Bild |
 |---|---|
-| Windschatten spart Kraft | Heller Keil am Boden vom Vordermann zum Nutzer, Luftstriche auf Schulterhöhe, Karte „am Hinterrad“ oder „im Feld“, Kraft-Balken bleibt voll |
+| Windschatten spart Kraft | Dezent (Chris, 14.12.): feine Luftstriche zwischen Vordermann und Nutzer und ein Hauch am Boden, kein Leuchten. Dazu Karte „am Hinterrad“ oder „im Feld“, Kraft-Balken bleibt voll |
 | Im Wind laufen | Windstriche von vorn, Karte „führt, voll im Wind“, Kraft-Balken sinkt |
 | Ablösung | Der Vorderste schert aus und lässt sich zurückfallen, Karte sagt es |
 | Attacke | Figur tritt an, Staub, pulsierender Ring, Einblender, Kamera auf Angreifer und Feld zusammen |
@@ -184,7 +184,7 @@ Die Anzeige rechnet während der Etappe hoch (bisherige Gesamtzeit plus Lage im 
 | Gestellt | Gruppen laufen im Bild zusammen, Einblender, Gruppenleiste schrumpft auf einen Kasten |
 | Abgehängt, Kraft leer | Läufer fällt aus der Gruppe, eigener Kasten „Abgehängt“, Balken rot |
 | Belag wirkt | Belag ist im Boden gemalt und im Profil markiert, Einblender am Sektor |
-| Berg wirkt | Der Berg ist ein Berg (Hang, Felswand, Tal), Profil unten, Feld zieht sich auseinander |
+| Berg wirkt | Der Berg ist ein Berg (Hang, Felswand, Tal). Auf dem Weg liegen die Steigungs-Pfeile wie im Spiel (orange bergauf, blau bergab, `arena-engine/61-10`), im Profil unten dieselben Farben mit Prozent. Feld zieht sich auseinander |
 
 ## 9. Kontakt-Check der Bibel
 
