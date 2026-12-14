@@ -57140,7 +57140,7 @@
       // auf der Strecke vor dem Start (der Weg beginnt EXT = 6 m davor), Eingelaufene hinter dem Ziel (ebenso EXT), beide folgen der Kurve.
       const rand=(s)=>Math.max(0.3,zfHHalbBreite(s)-0.7);
       if(u.fertig==null&&(u.startT||0)>rennT){
-        const k=zfWarteIndex(u), r=Math.floor(Math.min(k,ZF_RAMPE_SICHT+2)/2), s=w.EXT-(1.4+r*0.8), q=(k%2)?0.8:-0.8, a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q)));
+        const k=zfWarteIndex(u), r=Math.floor(Math.min(k,11)/3), s=w.EXT-(1.8+r*1.15), q=[-1.5,0,1.5][k%3], a=w.stelle(s,Math.max(-rand(s),Math.min(rand(s),q)));   // 14.12.: drei Spuren nebeneinander statt zwei, mehr Abstand, damit die Startgruppe nicht uebereinander steht
         return {gx:a.gx,gy:a.gy,h:a.h};
       }
       if(platz>=0){
@@ -57973,9 +57973,9 @@
     { const a=wp(0,0), b=wp(1,0);
       // START UND ZIEL (14.12.): Startbogen mit Banner ueber der Strasse, Startbloecke am Rand der Aufstellung, Zielbogen mit Zielflagge; der Zielbogen wird so gespiegelt, dass er quer zur Strasse steht
       const quer=(t)=>Math.abs(t.tx)>Math.abs(t.ty);
-      prop("p_startbogen",a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,3.0,{tor:true});
-      for(const sg of [-1,1]){ const sb=wp(0,sg*4.9); prop("p_startblock",sb.gx-sb.tx*0.6,sb.gy-sb.ty*0.6,sb.h*ZFH_PX,1.7); }
-      prop("p_zielbogen",b.gx,b.gy,b.h*ZFH_PX,2.9,{tor:true,spiegel:quer(b)}); }
+      prop("p_startbogen",a.gx+a.tx*3.4,a.gy+a.ty*3.4,a.h*ZFH_PX,4.7,{tor:true});
+      for(const sg of [-1,1]){ const sb=wp(0,sg*5.2); prop("p_startblock",sb.gx-sb.tx*0.6,sb.gy-sb.ty*0.6,sb.h*ZFH_PX,2.3); }
+      prop("p_zielbogen",b.gx,b.gy,b.h*ZFH_PX,4.5,{tor:true,spiegel:quer(b)}); }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop("p_runentafel",a.gx,a.gy,a.h*ZFH_PX,1.5,{tafel:true}); });
     for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?"t_feuerkessel":"t_flammenduese"; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
