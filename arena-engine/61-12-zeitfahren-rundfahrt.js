@@ -149,7 +149,7 @@
   function zfRfStrecke(){
     if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
     const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
-    return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(zfAbAn()?ZF_AB_DAUER_F:1),startAbstand:t.startAbstand}:null;   // S1: der Weg ist etwa 2,1-mal so lang wie die alte Strecke (300 bis 340 m statt 126 bis 164 m): derselbe Faktor mal 2,1 laesst die Figuren im Bild gleich schnell laufen (Ausdauer je Meter bleibt, 64-02)
   }
   // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
   // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
@@ -158,7 +158,7 @@
   // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
   // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
   const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
-  const ZF_AB_WELT_L=310, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
+  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=2.1, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
   const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
   const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
   const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
@@ -192,8 +192,8 @@
       const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
       // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
       const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
-      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-(reihe*ZF_RF_REIHE_M+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
-      zfRfRaster.set(u,{reihe,quer:vz*(0.6+(ab?spur:k)*ZF_RF_SPUR_M)});
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-((ab?ZF_AB_VORN_M:0)+reihe*(ab?ZF_AB_REIHE_M:ZF_RF_REIHE_M)+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
+      zfRfRaster.set(u,{reihe,quer:vz*(ab?1.0+spur*ZF_AB_SPUR_M:0.6+k*ZF_RF_SPUR_M)});
     }));
   }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.

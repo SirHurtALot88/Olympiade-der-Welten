@@ -57638,9 +57638,12 @@
       // Die Strasse ist je Bogenlaenge unterschiedlich breit (zfHHalbBreite); davon gehen Randstein und Fussbreite (0,7 m) ab. Wartende stehen
       // auf der Strecke vor dem Start (der Weg beginnt EXT = 6 m davor), Eingelaufene hinter dem Ziel (ebenso EXT), beide folgen der Kurve.
       const rand=(s)=>Math.max(0.3,zfHHalbBreite(s)-0.7);
+      // S1 (v2): im Massenstart mit Stempel laufen die Zwoelf ueber die GANZE Wegbreite (je Platz ein Streifen, 0,9 der Breite), nicht in einer 1,9 m schmalen Reihe: so sieht man den Trichter von sechs auf drei Spuren (nur Anzeige)
+      const abBreit=zfAbAn()&&zfRfGridAn(), qAb=(s)=>abBreit?((u.bahnZ+0.5)/n-0.5)*1.8*rand(s):quer;
       { const rs=zfRfRasterVon(u);   // 61-12 (R3): Massenstart-Raster, sechs Spuren in zwei Reihen nach Slots, hinter der Linie; ab 12 % Strecke gleitet die Spur ganz in die gewohnte Lage
-        if(rs&&u.fertig==null&&u.pos<0.12){
-          const lq=rs.quer, t=Math.max(0,u.pos)/0.12, s0=w.EXT+u.pos*w.L, m0=rand(s0)+0.4, q=Math.max(-m0,Math.min(m0,lq*(1-t)+quer*t));
+        const uebergang=abBreit?0.06:0.12;   // S1: auf dem langen Weg etwa 18 m statt 37 m
+        if(rs&&u.fertig==null&&u.pos<uebergang){
+          const lq=rs.quer, t=Math.max(0,u.pos)/uebergang, s0=w.EXT+u.pos*w.L, m0=rand(s0)+0.4, q=Math.max(-m0,Math.min(m0,lq*(1-t)+qAb(s0)*t));
           if(u.pos<0){ const a=w.stelle(s0,q); return {gx:a.gx,gy:a.gy,h:a.h}; }
           const a=w.wp(u.pos,q); return {gx:a.gx,gy:a.gy,h:a.h};
         } }
@@ -57656,7 +57659,7 @@
       // BAHN-KONTAKT (H4b): Rausschub und Lava-Sturz stehen dort, wo die Rechnung sie hat (u.pos bleibt am Ausgangspunkt, quer ueber den Wegrand hinaus).
       const ko=zfKontaktVersatz(u,m);
       if(ko){ const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer))+ko.quer); return {gx:a.gx,gy:a.gy,h:a.h-ko.runter}; }
-      const a=w.wp(u.pos,Math.max(-m,Math.min(m,quer)));
+      const a=w.wp(u.pos,Math.max(-m,Math.min(m,qAb(sp))));
       return {gx:a.gx,gy:a.gy,h:a.h};
     }
     if(u.fertig==null&&(u.startT||0)>rennT){
@@ -57981,14 +57984,17 @@
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
     let zx, zy;
     // Totale: vor dem ersten Start und wenn alle im Ziel sind
-    const total=rennT<2.5||(!aktiv.length&&!wartend);
+    // S1 (v2): im Massenstart mit Stempel zeigt die Regie den TRICHTER (sechs Spuren werden drei) als Totale auf das Feld, solange das Feld (der mittlere Laeufer) noch nicht bei 17 % der Strecke ist (nur Bild)
+    const abTrichter=zfAbAn()&&zfRfGridAn()&&rennT>=2.5&&aktiv.length>0&&[...aktiv].map(o=>o.pos).sort((x,y)=>x-y)[aktiv.length>>1]<0.17&&!zfKontaktHalt();
+    const total=rennT<2.5||(!aktiv.length&&!wartend)||abTrichter;
     const halt=zfKontaktHalt();
     if(total&&!k.frei){
       const w=zfIsoWelt(), vorStart=rennT<2.5&&w.gemalt&&w.wp, sw=vorStart?(zfRfGridAn()?w.stelle(w.EXT-2.4,0):w.wp(0.07,0)):null, m=sw?zfIsoZiel(sw.gx,sw.gy,sw.h):zfIsoZiel(w.WB/2,w.HB/2,1);   // 14.12.: vor dem Start liegt Start und Aufstellung in der Bildmitte (nicht unter der Seitenleiste)
       zx=m[0]; zy=m[1];
-      const stu=(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
+      if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
+      const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?(zfAbAn()?"nah":"mittel"):"weit";   // 61-12 (R3): die Startaufstellung im Massenstart (zwei Reihen) steht gross im Bild, damit die Namen nicht uebereinanderliegen
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
-      k.einstellung="Totale"; k.grund=aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
+      k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
     }else if(k.frei){
       zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
@@ -58029,7 +58035,8 @@
       const lauf=ak.fertig==null&&(ak.startT||0)<=rennT;
       zx=lauf?z2[0]*0.65+vz[0]*0.35:z2[0]; zy=lauf?z2[1]*0.65+vz[1]*0.35:z2[1];
       // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
-      if(lauf&&zfRfAn()&&ak.pos>0.88){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
+      // S1: bei dem langen Weg steht das breite Zieltor mit der Linie voll im Bild (Kamera fast ganz auf der Linie)
+      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+zz[1]*b; }
       // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
       let wunsch="mittel", grundZ="";
       if(lauf){
@@ -58299,7 +58306,7 @@
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
       tor:"r_tor",torSk:2.6,tafel:"r_tafel",tafelSk:2.0,zentrum:"r_zentrum",zentrumSk:2.8,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
-    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder)),fuss:ZFH_REQ_FROSTPASS.fuss,licht:Object.freeze({t_fackel:[0,-24,70],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
+    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder,{r_tor8:"welten/zf-strecken/frostpass/tor_8.png"})),fuss:Object.freeze(Object.assign({},ZFH_REQ_FROSTPASS.fuss,{r_tor8:[250,357]})),torBreit:"r_tor8",licht:Object.freeze({t_fackel:[0,-24,70],r_tor:[0,-60,120],r_tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
       himmel:Object.freeze(["#16283f","#0e1a2b","#070d16"]),vig:0.3,fade:"7,13,22",dunst:Object.freeze(["30,60,95","30,60,95","30,60,95"]),grund:"#0e1a2b",
       russ:0.72,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([1.08,1.14,1.2]),schlund:Object.freeze([0.55,0.72,0.95]),gefahrBild:"gefahr",gluehen:"kalt",gluehStaerke:0.3,
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
@@ -58437,17 +58444,19 @@
         if(f>0&&f<1)for(let i=0;i<ab.length;i++){ const a=ab[i]; if(f>=a.von&&f<a.bis){ dth=P.w[i]*qAt(P.pr[i],(f-a.von)/(a.bis-a.von))/((a.bis-a.von)*L)*DS; break; } }
         th+=dth; x+=Math.cos(th)*DS; y+=Math.sin(th)*DS; xs[k]=x; ys[k]=y;
       }
-      return {xs,ys,N};
+      return {xs,ys,N,th};
     };
     // Ueberstand ueber die Welt (Rand M) bei Drehung t
     const ueber=(xs,ys,N,t)=>{ const co=Math.cos(t), si=Math.sin(t); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
       for(let k=0;k<=N;k++){ const u=xs[k]*co-ys[k]*si, v=xs[k]*si+ys[k]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
       return Math.max(0,(x1-x0)-(WB-2*M))+Math.max(0,(y1-y0)-(HB-2*M)); };
     const kosten=(P)=>{
-      const {xs,ys,N}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
+      const {xs,ys,N,th}=abtasten(P), Z=Math.ceil(24/DS); let c=0, best=1e9;
       for(let a=0;a<=N;a++)for(let b=a+Z;b<=N;b++){ const dx=xs[a]-xs[b], dy=ys[a]-ys[b], d2=dx*dx+dy*dy; if(d2<MIN*MIN)c+=MIN-Math.sqrt(d2); }
-      for(let r=0;r<24;r++){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }
-      return {c:c+best*2,xs,ys,N};
+      for(let r=0;r<24;r+=(gross?6:1)){ const o=ueber(xs,ys,N,r*PI/12); if(o<best)best=o; }   // S1 (gross): nur Drehungen um 90 Grad (Start- und Zieltor stehen nur dann genau quer zum Weg)
+      // S1 (gross): auch die Richtung am Ziel muss eine Achse der Welt sein (Gesamtdrehung ein Vielfaches von 90 Grad), sonst steht das Zieltor schief zum Weg
+      let off=0; if(gross){ const q=th/(PI/2); off=Math.abs(q-Math.round(q))*PI/2; if(off<0.02)off=0; }
+      return {c:c+best*2+off*60,xs,ys,N};
     };
     const FORMEN=gross?ZFH_FORMEN_GROSS:ZFH_FORMEN, form0=FORMEN[Math.floor(R()*FORMEN.length)];
     for(let versuch=0;versuch<30;versuch++){
@@ -58473,7 +58482,7 @@
       }
       if(K.c>0)continue;
       // in die Welt legen: zufaellige Drehung unter allen, bei denen der Weg passt (72 Stufen), zufaellig gespiegelt, zufaellig verschoben
-      const N=K.N, rots=[]; for(let r=0;r<72;r++)if(ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);
+      const N=K.N, rots=[]; for(let r=0;r<72;r++)if((!gross||r%18===0)&&ueber(K.xs,K.ys,N,r*PI/36)<=0)rots.push(r*PI/36);   // gross: nur 0, 90, 180, 270 Grad
       if(!rots.length)continue;
       let rot=rots[Math.floor(R()*rots.length)], spieg=R()<0.5?-1:1;
       // BERGE (14.12., 61-12): ein Berg (Steigung ab 5 m Hoehe) muss VON DER KAMERA WEG nach hinten fuehren (kleine x+y), sonst zeigen alle Haenge nach hinten und der Berg
@@ -58594,7 +58603,7 @@
   let zfHBreitePh=[0,0];                      // Phasen der Wegbreite (je Strecke aus dem Seed, zfHWelt setzt sie); [0,0] = die feste Strecke
   // S1 STRECKEN-ABSCHNITTE (61-12 zfAbAn): die Strasse als SPUREN (eine Spur = 1,25 m fuer einen mittelgrossen Laeufer, dazu je Seite 0,7 m Randstein). Start und Ziel sechs Spuren breit (Aufstellung 6 x 2, Sprint),
   // dazwischen drei; Trichter: nach dem Startfeld laeuft die Strasse auf einer Laenge von ZF_AB_TRICHTER_M Metern auf drei Spuren zusammen, vor dem Ziel ebenso wieder auseinander. zfHBreiteAb = {EXT,L} der Welt oder null.
-  const ZF_AB_HALB6=4.45, ZF_AB_HALB3=2.6, ZF_AB_FELD_M=14, ZF_AB_TRICHTER_M=46;
+  const ZF_AB_HALB6=6.6, ZF_AB_HALB3=2.6, ZF_AB_FELD_M=14, ZF_AB_TRICHTER_M=46;
   let zfHBreiteAb=null;
   const ZF_AB_TOR_F=1.2, ZF_AB_TOR_Q=2.25;   // Massstab und Querabstand (m von der Mitte) der zwei Tore
   const zfHAbSpur=(m)=>{ const t=zfHK((m-ZF_AB_FELD_M)/ZF_AB_TRICHTER_M,0,1); return t*t*(3-2*t); };    // 0 = sechs Spuren, 1 = drei Spuren, weiche Flanke
@@ -58764,7 +58773,10 @@
         // S1: die Strasse ist am Start und Ziel sechs Spuren breit (8,9 m), ein Tor deckt nur etwa vier: ZWEI vorhandene Tore nebeneinander (das breite Tor aus PR #2269 ersetzt das spaeter). Das Starttor steht HINTER der Aufstellung
         // am Ende des Anlaufs (die Figuren stehen zwischen Tor und karierter Linie und werden nicht verdeckt), das Zieltor auf der Linie.
         const dop=(s0,ref,sp)=>{ for(const sg of [-1,1]){ const p=stelle(s0,sg*ZF_AB_TOR_Q); prop(gc.tor,p.gx,p.gy,ref.h*ZFH_PX,gc.torSk*ZF_AB_TOR_F,{tor:true,spiegel:sp}); } };
-        dop(EXT-5.6,a,quer(a)); dop(EXT+L,b,quer(b));
+        // S1 v2 (Koordinator-Sichtung): das BREITE Tor aus PR #2269 (zusammengesetzt fuer acht Spuren (12,3 m Durchfahrt), Frostpass: public/sprites/welten/zf-strecken/frostpass/tor_8.png, Fusspunkt = Mitte zwischen den Pfeilerfuessen)
+        // steht EIN Mal quer ueber der Strasse; Gebiete ohne breites Tor behalten vorerst die zwei Tore nebeneinander.
+        const breit=(s0,ref,sp)=>{ const p=stelle(s0,0); prop(gc.torBreit,p.gx,p.gy,ref.h*ZFH_PX,1,{tor:true,spiegel:sp}); };
+        if(gc.torBreit){ breit(EXT-6.0,a,quer(a)); breit(EXT+L,b,quer(b)); } else { dop(EXT-5.6,a,quer(a)); dop(EXT+L,b,quer(b)); }
       } else {
       prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(a)}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer(b)});
       }
@@ -59521,7 +59533,7 @@
   function zfRfStrecke(){
     if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
     const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
-    return t?{regel:t.regel||"etappe",faktor:t.faktor,startAbstand:t.startAbstand}:null;
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(zfAbAn()?ZF_AB_DAUER_F:1),startAbstand:t.startAbstand}:null;   // S1: der Weg ist etwa 2,1-mal so lang wie die alte Strecke (300 bis 340 m statt 126 bis 164 m): derselbe Faktor mal 2,1 laesst die Figuren im Bild gleich schnell laufen (Ausdauer je Meter bleibt, 64-02)
   }
   // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
   // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
@@ -59530,7 +59542,7 @@
   // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
   // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
   const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
-  const ZF_AB_WELT_L=310, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
+  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=2.1, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
   const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
   const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
   const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;
@@ -59564,8 +59576,8 @@
       const reihe=Math.floor(i/ZF_RF_REIHE_N), k=i%ZF_RF_REIHE_N, vz=ti===0?-1:1;
       // S1: Slot 1 steht vorn Mitte (Spur 1 von aussen = Mitte), Slot 2 aussen, Slot 3 innen neben dem Gegner; hinten ebenso (4 hinter dem Kapitaen, 5 aussen, 6 innen). Der Versatz nach hinten bleibt je Platz in der Reihe.
       const spur=ZF_AB_SPUR_VON_RANG[k];     // 0 = innen (neben dem Gegner), 2 = aussen
-      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-(reihe*ZF_RF_REIHE_M+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
-      zfRfRaster.set(u,{reihe,quer:vz*(0.6+(ab?spur:k)*ZF_RF_SPUR_M)});
+      u.startT=ZF_RF_AUFSTELLUNG_S; u.pos=-((ab?ZF_AB_VORN_M:0)+reihe*(ab?ZF_AB_REIHE_M:ZF_RF_REIHE_M)+k*ZF_RF_VERSATZ_M)/(ab?ZF_AB_WELT_L:ZF_RF_WELT_L);
+      zfRfRaster.set(u,{reihe,quer:vz*(ab?1.0+spur*ZF_AB_SPUR_M:0.6+k*ZF_RF_SPUR_M)});
     }));
   }
   // Der Gebiets-Teil des Strecken-Seeds (zfIsoStreckeSetzen): "" ausserhalb der Rundfahrt, sonst die Etappe.

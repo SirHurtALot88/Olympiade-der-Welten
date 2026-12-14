@@ -66,9 +66,14 @@ describe("Strecken-Abschnitte im Motor", () => {
     expect(beides.laeufer.every((l) => l.zeit != null && l.zeit > 0)).toBe(true);
   });
 
-  it("die Rundfahrt mit Feld bleibt in der Groessenordnung der Rundfahrt ohne Feld (Start- und Rasterlage aendern nur wenig)", () => {
+  it("mit Feld ist der Weg etwa 2,1-mal so lang wie die alte Strecke: die Rennzeit waechst im selben Mass (Figuren laufen im Bild gleich schnell)", () => {
     const a = Math.min(...rundfahrt.laeufer.map((l) => l.zeit!));
     const b = Math.min(...beides.laeufer.map((l) => l.zeit!));
-    expect(Math.abs(b - a) / a).toBeLessThan(0.1);
+    expect(b / a).toBeGreaterThan(1.8);
+    expect(b / a).toBeLessThan(2.4);
+    const da = rundfahrt.rundfahrt!.dauer;
+    const db = beides.rundfahrt!.dauer;
+    expect(db.length).toBe(da.length);
+    db.forEach((d, i) => expect(d / da[i]!).toBeGreaterThan(1.2));   // Zeitfahr-Etappe: der Einzelstart (12 x 2,0 s) waechst nicht mit, daher nur etwa 1,2-fach; Feld-Etappen etwa 2-fach (Saat 7: 17,9/25,9/19,5 s ohne, 36,2/32,0/39,8 s mit, mal 4,38 = Anzeigesekunden)
   });
 });
