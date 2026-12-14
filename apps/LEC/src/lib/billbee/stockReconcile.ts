@@ -85,7 +85,7 @@ export async function reconcileStockFromBillbee(
     if (after < a.stock) tooHigh++;
     else tooLow++;
     items.push({ name: a.nameRaw, before: a.stock, after });
-    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now });
+    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now, ekChanged: ekDiffers });
   }
   return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }

@@ -123,9 +123,9 @@ export async function persistBillbeeArtikel(
   let upserted = 0;
   // Bestand VOR dem Import merken: jede Abweichung wird als Warenbewegung mitgeschrieben
   // (Billbee liefert keine Lagerhistorie; der erste Stand eines Artikels ist nur Ausgangswert).
-  const before = new Map<string, { id: string; stock: number; active: boolean; vk: number | null; ek: number | null; vkGesetztAt: Date | null }>();
-  for (const a of await prisma.article.findMany({ select: { id: true, nameNormalized: true, stock: true, active: true, currentVk: true, currentEk: true, vkGesetztAt: true } })) {
-    before.set(a.nameNormalized, { id: a.id, stock: a.stock, active: a.active, vk: a.currentVk, ek: a.currentEk, vkGesetztAt: a.vkGesetztAt });
+  const before = new Map<string, { id: string; stock: number; active: boolean; vk: number | null; ek: number | null; vkGesetztAt: Date | null; reorderedEk: number | null }>();
+  for (const a of await prisma.article.findMany({ select: { id: true, nameNormalized: true, stock: true, active: true, currentVk: true, currentEk: true, vkGesetztAt: true, reorderedEk: true } })) {
+    before.set(a.nameNormalized, { id: a.id, stock: a.stock, active: a.active, vk: a.currentVk, ek: a.currentEk, vkGesetztAt: a.vkGesetztAt, reorderedEk: a.reorderedEk });
   }
   const now = new Date();
   // Erster Abgleich ueber die API = Startbestand: der alte Stand stammt aus einem Datei-Import und waere
@@ -142,11 +142,13 @@ export async function persistBillbeeArtikel(
     const prev = before.get(row.nameNormalized);
     if (hadApiRun && prev && prev.active && prev.stock !== row.stock) {
       // Letzte Bewegung VOR der neuen merken: ab dort fehlen verkaufte Stueck noch im Bestand (der kompakte Abruf zieht Verkaeufe schon nach).
-      const increase = row.stock > prev.stock && row.currentEk !== null && row.currentEk > 0;
+      const ekUnveraendert = prev.ek === null ? row.currentEk === null : row.currentEk !== null && Math.abs(prev.ek - row.currentEk) <= 0.004;
+      const nachbestelltEk = prev.reorderedEk && prev.reorderedEk > 0 && ekUnveraendert ? prev.reorderedEk : null;
+      const increase = row.stock > prev.stock && ((row.currentEk !== null && row.currentEk > 0) || nachbestelltEk !== null);
       const lastMove = increase ? await prisma.stockMovement.findFirst({ where: { articleId: prev.id }, orderBy: { at: "desc" }, select: { at: true } }) : null;
       await prisma.stockMovement.create({ data: { articleId: prev.id, before: prev.stock, after: row.stock } });
       if (increase) {
-        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: row.currentEk as number, since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
+        stockIncreases.push({ articleId: prev.id, before: prev.stock, after: row.stock, ek: nachbestelltEk ?? (row.currentEk as number), since: laterOf(lastApiRun?.createdAt, lastMove?.at) });
       }
     }
     // VK von LEC direkt bei eBay gesetzt (09.12.2026): Billbee kennt den neuen Preis erst nach seinem Artikelimport aus eBay. Bis dahin
@@ -189,7 +191,7 @@ export async function persistBillbeeArtikel(
         currentEk: row.currentEk,
         ...(prev?.vkGesetztAt && !vkSchutz ? { vkGesetztAt: null } : {}),
         // "Gerade nachbestellt" ist erledigt, sobald der Bestand steigt.
-        ...(prev && row.stock > prev.stock ? { reorderedAt: null, reorderedQty: null } : {}),
+        ...(prev && row.stock > prev.stock ? { reorderedAt: null, reorderedQty: null, reorderedEk: null } : {}),
       },
     });
     upserted++;

@@ -69,4 +69,14 @@ describe("reconcileStockFromBillbee", () => {
     expect((await db.prisma.purchase.findUnique({ where: { id: pu.id } }))!.unitEk).toBe(3);
     expect((await db.prisma.stockLot.findUnique({ where: { id: lot.id } }))!.ekBrutto).toBe(3);
   });
+
+  it("nimmt den bei „Gerade nachbestellt“ angegebenen EK, solange Billbee den EK nicht geändert hat", async () => {
+    await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 0, reorderedAt: new Date(), reorderedQty: 3, reorderedEk: 1.5 } });
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 3 }]);
+    await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    const p = await db.prisma.purchase.findMany();
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ qty: 3, unitEk: 1.5 });
+    expect((await db.prisma.article.findFirst())!).toMatchObject({ reorderedAt: null, reorderedEk: null });
+  });
 });
