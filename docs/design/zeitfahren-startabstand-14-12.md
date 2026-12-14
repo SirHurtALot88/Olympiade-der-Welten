@@ -1,6 +1,6 @@
 # Zeitfahren: dichtere Startfolge (14.12.)
 
-**Auftrag (Chris, 13.12.):** Die Läufer sollen sich im Zeitfahren öfter einholen, damit es mehr Interaktion gibt. Ziel etwa ein sichtbarer Kontakt je Rennen. Die 2-m-Regel (PR #2225) bleibt, mehr Kontakte nur über dichtere Felder, nie über größere Abstände.
+**Auftrag (Chris, 13.12.):** Die Läufer sollen sich im Zeitfahren öfter einholen, damit es mehr Interaktion gibt. Ziel etwa ein sichtbarer Kontakt je Rennen. Die Nähe-Regel (PR #2225, Kontakt nur bei echter Nähe, jetzt 1,4 m) bleibt, mehr Kontakte nur über dichtere Felder, nie über größere Abstände.
 
 ## Stand 14.12. (Chris: „verkürze mal auf 2 Sekunden Abstand sogar beim T-T“)
 
@@ -13,32 +13,33 @@ Chris hat nach der ersten Fassung (2,75 s) **2,0 s** verlangt. Bei 2,0 s und der
 - **Rückweg:** `OLY_ZEITFAHREN_STRECKE=lang` (neue Saisons wieder 3,0 s und Faktor 1,4), `=alt` (alte Strecke), Notbremse `=aus-sofort`.
 - Die Motor-Vorgabe ohne Umschlag bleibt `lang`, damit GESAMT im Fingerabdruck unverändert ist. Die neue Regel steht als eigene Schutzsumme `ZEITFAHREN-DICHT` (6 Zeilen, mit Kontakt-Regel `neu`).
 
-## Messung (Node-Motor, Kontakt `neu`, je 200 Spiele, zwei Saatstämme)
+## Messung (Node-Motor, Kontakt `neu`, Nähe 1,4 m nach #2225, je 200 Spiele, zwei Saatstämme)
 
 | | `lang` (3,0 s, Faktor 1,4) | `dicht` (2,0 s, Faktor 1,7) |
 |---|---|---|
-| gegnerische Kontakte je Spiel (Rausschub, Abprall, Sturz), Saatstamm 9000 / 20000 | 0,10 / 0,24 | **1,82 / 2,03** |
-| dazu Teamhilfe (Anschieben, Hilfe) je Spiel | 0 | 0,63 / 0,63 |
-| Spiele mit mindestens einem Kontakt (ohne Teamhilfe) | 20 / 46 von 200 | 171 / 188 von 200 |
-| Begegnungen je Spiel (auch ruhiges Überholen) | 6,7 / 6,9 | 19,1 / 18,8 |
-| größter Abstand bei einem Kontakt | 2,00 m | **2,00 m** |
-| rho je Spiel (80 Spiele) | 0,914 | **0,915** (Spannweite 0,032) |
-| Pp-Abweichung Saatstamm 1 / 2 | 11,2 / 15,4 | **14,4 / 14,6** |
+| gegnerische Kontakte je Spiel (Rausschub, Abprall, Sturz), Saatstamm 9000 / 20000 | 0,09 / 0,09 | **1,73 / 1,79** |
+| dazu Teamhilfe (Anschieben, Hilfe) je Spiel | 0 | 0,47 / 0,44 |
+| Spiele mit mindestens einem Kontakt (ohne Teamhilfe) | 16 / 15 von 200 | 168 / 177 von 200 |
+| Begegnungen je Spiel (auch ruhiges Überholen) | 6,5 / 6,6 | 17,9 / 17,3 |
+| größter Abstand bei einem Kontakt | 1,40 m | **1,40 m** |
+| rho je Spiel (80 Spiele) | 0,914 | **0,914** (Spannweite 0,034) |
+| Pp-Abweichung Saatstamm 1 / 2 | 11,2 / 15,4 (Messung vor #2225) | **14,5 / 14,0** |
 | Spieldauer (Wanduhr, k=6) | 3:27 | **3:06** |
+| Sicht-Wächter (`naehe`, `kamera`, `weg`), 16 Saaten, 279 Ereignisse | grün | **grün** (`blick` bleibt die bekannte Erwartet-rot-Zeile) |
 
 Zwischenschritte zur Dauer bei 2,0 s: Faktor 1,4 gibt 2:47 (zu kurz, 1,9 gegnerische Kontakte), Faktor 1,7 gibt 3:06, Faktor 1,9 gäbe etwa 3:27, dann aber 7,6 Kontakte je Spiel (zu viele). Die Startstaffel wird mit der Zeitdehnung des Zeitfahrens (etwa 3,6 Wandsekunden je Sim-Sekunde) in Wanduhr umgerechnet, elf Abstände sparen sonst rund 40 s.
 
-Chris' Ziel war etwa ein sichtbarer Kontakt je Rennen. Mit 2,0 s liegt es bei etwa zwei gegnerischen Kontakten, das ist Chris' ausdrücklicher Wunsch (2 Sekunden). Wer weniger will, nimmt 2,4 s.
+Chris' Ziel war etwa ein sichtbarer Kontakt je Rennen. Mit 2,0 s liegt es bei knapp zwei gegnerischen Kontakten, das ist Chris' ausdrücklicher Wunsch (2 Sekunden). Wer weniger will, nimmt 2,4 s.
 
 ## Abnahme
 
-- **rho** 0,915 (Schranke 0,75, Ziel 0,80, angestrebt 0,85). **Pp** 14,4 und 14,6 (Pflichtschranke 25, Optimum unter 15 erfüllt). **Dauer** 3:06 (3 bis 5 Minuten). Größter Kontaktabstand 2,00 m, die 2-m-Regel hält.
-- **Fingerabdruck:** GESAMT `651201f3ecfb` unverändert; `ZEITFAHREN-DICHT b511d15f55ac` (6 Zeilen) in `data/generated/wertung-fingerabdruck-soll.json`.
+- **rho** 0,914 (Schranke 0,75, Ziel 0,80, angestrebt 0,85). **Pp** 14,5 und 14,0 (Pflichtschranke 25, Optimum unter 15 erfüllt). **Dauer** 3:06 (3 bis 5 Minuten). Größter Kontaktabstand 1,40 m, die Nähe-Regel von #2225 hält.
+- **Fingerabdruck:** GESAMT `651201f3ecfb` unverändert; `ZEITFAHREN-DICHT caf3fea9e25d` (6 Zeilen) in `data/generated/wertung-fingerabdruck-soll.json`.
 - **Tests:** `tests/zeitfahren-strecke-28-11.test.ts` (Stempel, Schalter, Rückweg, Konstanten, Umschlag `dicht`) und 23 Wächter-Dateien.
 
-## Bildfolge (Sichtprüfung)
+## Bildfolge (Sichtprüfung, nach #2225 mit Nähe 1,4 m)
 
-`battle-mode.html`, Höllenschlund, `dicht`, Kontakt `neu`, Saat 1, 1920×1080 bei zweifacher Auflösung: `/mnt/project-files/zeitfahren-startabstand/bildfolge-2s-faktor17-1876.jpg`, Protokoll `protokoll-2s-faktor17-saat1.json`. Krag'Zul holt Lava Golem ein (Nahaufnahme „Einholen: Krag'Zul 2 m dahinter“), beide stehen im Bild direkt nebeneinander, bei 11,58 s Abprall mit 1,99 m Abstand in der Rechnung, die Kamera bleibt auf dem Paar. Ein Rausschub bei 2,0 s und Faktor 1,4 ist in `bildfolge-kontakt-2s-1876.jpg` zu sehen (Tidesprinter und Draco, 1,77 m, „Rausgetackelt“). Im Live-Feld der Motor-Seite trat bei Faktor 1,7 in den geprüften Saaten kein Rausschub auf, die Zählung über 400 Spiele im Node-Motor zeigt 263 und 292 Rausschübe je 200 Spiele, alle mit Abstand höchstens 2,00 m.
+`battle-mode.html`, Höllenschlund, `dicht`, Kontakt `neu`, Saat 1, 1920×1080 bei zweifacher Auflösung: `/mnt/project-files/zeitfahren-startabstand/bildfolge-2s-faktor17-naehe14-1876.jpg`, Protokoll `protokoll-2s-faktor17-naehe14.json`. Krag'Zul holt Lava Golem ein (Nahaufnahme „Einholen: Krag'Zul 2 m dahinter“, dann „1 m dahinter“), bei 11,98 s Abprall mit 1,40 m Abstand in der Rechnung, die Einblendung „Positionskampf“ steht, die Kamera bleibt auf dem Paar. **Schwäche im Bild:** Krag'Zul steht in der Iso-Ansicht direkt hinter dem großen Lava Golem und ist teilweise verdeckt (sein Name steht darunter). Das ist die Darstellung der Welt, nicht der Startabstand. Ältere Bilder: Rausschub „Rausgetackelt“ mit Tidesprinter und Draco bei 2,0 s und Faktor 1,4 (`bildfolge-kontakt-2s-1876.jpg`). Im Live-Feld der Motor-Seite trat in den geprüften Saaten kein Rausschub auf, die Zählung im Node-Motor über 400 Spiele zeigt 248 und 253 Rausschübe je 200 Spiele, alle mit Abstand höchstens 1,40 m.
 
 ## Zwischenstand 2,75 s und Strecke Faktor 1,4 (erste Fassung, Dauer 3:19)
 
