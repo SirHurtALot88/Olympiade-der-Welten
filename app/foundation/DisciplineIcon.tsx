@@ -7,6 +7,7 @@ const DISCIPLINE_ICON_BY_KEY: Record<string, string> = {
   breakingpoint: "/discipline-icons/Breaking Point.png",
   climbing: "/discipline-icons/Climbing.png",
   eiskunst: "/discipline-icons/Eiskunst.png",
+  eiskunstlauf: "/discipline-icons/Eiskunst.png",
   fechten: "/discipline-icons/Fechten.png",
   football: "/discipline-icons/Football.png",
   gewichtheben: "/discipline-icons/Gewichtheben.png",
@@ -16,6 +17,7 @@ const DISCIPLINE_ICON_BY_KEY: Record<string, string> = {
   minidm: "/discipline-icons/MiniDM.png",
   pow: "/discipline-icons/POW.png",
   schach: "/discipline-icons/Schach.png",
+  speedschach: "/discipline-icons/Schach.png",
   showcase: "/discipline-icons/Showcase.png",
   soc: "/discipline-icons/SOC.png",
   spe: "/discipline-icons/SPE.png",
@@ -23,6 +25,7 @@ const DISCIPLINE_ICON_BY_KEY: Record<string, string> = {
   staffel: "/discipline-icons/Staffel.png",
   tdm: "/discipline-icons/TDM.png",
   takeshi: "/discipline-icons/Takeshi.png",
+  takeshiscastle: "/discipline-icons/Takeshi.png",
   tennis: "/discipline-icons/Tennis.png",
   timetrial: "/discipline-icons/Time Trial.png",
   wettessen: "/discipline-icons/Wettessen.png",
@@ -93,5 +96,40 @@ export default function DisciplineIcon({
       )}
       {showLabel ? <span className="discipline-icon-label">{resolvedLabel}</span> : null}
     </span>
+  );
+}
+
+/**
+ * Kleines Disziplin-Icon vor einem Namen oder Kürzel (Icons-Stufe, Chris 14.12.): Größe folgt der Schrift, Maße inline,
+ * damit weder `.xyz img{display:block}` noch `position:absolute` einzelner Seiten (Home, Spieler) dazwischenfunken.
+ * Ohne Icon-Datei bleibt nichts stehen (der Text daneben trägt die Bedeutung).
+ */
+export function DisziplinIkon({
+  disciplineId,
+  label,
+  size = "1.15em",
+  rand = "0.3em",
+}: {
+  disciplineId?: string | null | undefined;
+  label?: string | null | undefined;
+  size?: string;
+  /** Abstand nach rechts; „0“ für Icon über dem Text. */
+  rand?: string;
+}) {
+  const src = getDisciplineIconSrc(disciplineId, label);
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      width={16}
+      height={16}
+      loading="lazy"
+      decoding="async"
+      className="disz-ikon"
+      style={{ display: "inline-block", position: "static", width: size, height: size, objectFit: "contain", flex: "none", verticalAlign: "-0.2em", marginRight: rand, boxSizing: "border-box", padding: "0.07em", borderRadius: "0.3em", background: "rgba(255,255,255,0.13)" }}
+    />
   );
 }

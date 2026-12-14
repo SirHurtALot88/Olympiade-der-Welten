@@ -7,7 +7,7 @@
 import { istGrosseDisziplin } from "@/lib/resolve/drei-punkte";
 import type { CSSProperties } from "react";
 
-import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { SpAchse, SpielplanModell, SpSlot, SpTeam } from "@/lib/foundation/spielplan-modell";
 import { SP_ACHSE_KURZ } from "@/lib/foundation/spielplan-modell";
 
@@ -90,6 +90,7 @@ export function DiszMarke({ slot, extra, zusatz }: { slot: Pick<SpSlot, "diszipl
       className={`spl-dt a-${slot.achse}${slot.pod ? " pod" : ""}${slot.formatVariante ? " fv" : ""}${istGrosseDisziplin(slot.spieler) ? " gross" : ""}`}
       title={`${slot.formatMarke ?? slot.name}${slot.pod ? " · Vierergruppe" : slot.modusMarke ? ` · ${slot.modusMarke}` : ""}${grosseDisziplinHinweis(slot)}`}
     >
+      <DisziplinIkon disciplineId={slot.disziplinId} label={slot.name} size="1.15em" rand="0.2em" />
       {kuerzelVon(slot.disziplinId, slot.name)}
       {zusatz ? <small>{zusatz}</small> : null}
       {extra ? <small>{extra}</small> : null}

@@ -64,3 +64,23 @@ export default function RaceIcon({ race, showLabel = true, className = "", iconC
     </span>
   );
 }
+
+/** Kleines Rassen-Icon vor dem Rassennamen (Icons-Stufe, Chris 14.12.); Maße inline, siehe `DisziplinIkon`. */
+export function RasseIkon({ race, size = "1.15em" }: { race: string | null | undefined; size?: string }) {
+  const src = getRaceIconSrc(race);
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      width={16}
+      height={16}
+      loading="lazy"
+      decoding="async"
+      className="rasse-ikon"
+      style={{ display: "inline-block", position: "static", width: size, height: size, objectFit: "contain", flex: "none", verticalAlign: "-0.2em", marginRight: "0.3em" }}
+    />
+  );
+}

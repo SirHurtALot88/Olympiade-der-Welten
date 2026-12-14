@@ -67,6 +67,7 @@ import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 
 import PlanR2 from "./PlanR2";
 import "./training-modern.css";
+import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -602,7 +603,7 @@ function KaderTabelle({
           </span>
         ) : z.ziel ? (
           <span className="te-ziel">
-            <b className="te-kurz">{zielLabel(z.ziel.disziplinId).slice(0, 3).toUpperCase()}</b>
+            <b className="te-kurz"><DisziplinIkon disciplineId={z.ziel.disziplinId} label={zielLabel(z.ziel.disziplinId)} size="1.15em" rand="0.25em" />{zielLabel(z.ziel.disziplinId).slice(0, 3).toUpperCase()}</b>
             <ArtMarke art={z.art} />
             <AttributBalken eintraege={z.profil.slice(0, 2)} transparenz={z.transparenz} />
             <BremseZeichen bremse={bremseKurz(z.transparenz)} />
@@ -763,7 +764,7 @@ function Radar({
               data-bc-tip={`${k.label}: ${k.offen} Auftritte offen, ${k.plaetze ?? "?"} Plätze, ${trainieren} trainieren darauf`}
               onClick={() => onFilter(filter === k.disziplinId ? null : k.disziplinId)}
             >
-              <b>{k.label.slice(0, 3).toUpperCase()}</b>
+              <b>{getDisciplineIconSrc(k.disziplinId, k.label) ? <DisziplinIkon disciplineId={k.disziplinId} label={k.label} size="1.3em" rand="0" /> : k.label.slice(0, 3).toUpperCase()}</b>
               <span className="bc-t">×{k.offen}</span>
               <small className="bc-t">{k.plaetze != null ? `${k.plaetze} Pl.` : "—"}</small>
               <i className="te-rk__bar" style={{ opacity: trainieren > 0 ? 1 : 0.25 }}>
