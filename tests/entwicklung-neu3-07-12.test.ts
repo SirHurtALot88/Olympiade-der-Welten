@@ -50,9 +50,9 @@ describe("Entwicklung neu3: Vorgabe und Parameter", () => {
   it("die Vorgabe ist seit 13.12. neu4; neu3 und neu2 sind Rueckwege, neu und alt bleiben", () => {
     delete process.env.OLY_ENTWICKLUNG;
     delete process.env.OLY_TRAINING_JE_SPIELTAG;
-    expect(ENTWICKLUNGS_REGEL_VORGABE).toBe("neu4");
-    expect(entwicklungsRegelSchalter()).toBe("neu4");
-    for (const [wert, erwartet] of [["neu4", "neu4"], ["an", "neu4"], ["neu3", "neu3"], ["neu2", "neu2"], ["neu", "neu"], ["alt", "alt"], ["aus", "alt"]] as const) {
+    expect(ENTWICKLUNGS_REGEL_VORGABE).toBe("neu5");
+    expect(entwicklungsRegelSchalter()).toBe("neu5");
+    for (const [wert, erwartet] of [["neu5", "neu5"], ["neu4", "neu4"], ["an", "neu5"], ["neu3", "neu3"], ["neu2", "neu2"], ["neu", "neu"], ["alt", "alt"], ["aus", "alt"]] as const) {
       process.env.OLY_ENTWICKLUNG = wert;
       expect(entwicklungsRegelSchalter()).toBe(erwartet);
     }
@@ -61,8 +61,8 @@ describe("Entwicklung neu3: Vorgabe und Parameter", () => {
   it("neues Spiel bekommt neu4 ab Saison 1, der Saisonwechsel ebenso (mit OLY_ENTWICKLUNG=neu3 die Fassung vom 07.12.)", () => {
     delete process.env.OLY_ENTWICKLUNG;
     const neu = { scenarioMeta: { gameMode: "battle" }, season: { id: "season-1" }, seasonState: { seasonId: "season-1" } } as unknown as GameState;
-    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu4" });
-    expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu4" });
+    expect(stempleEntwicklungsRegelBeimAnlegen(neu).seasonState.entwicklungsRegel).toEqual({ seasonId: "season-1", regel: "neu5" });
+    expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu5" });
     process.env.OLY_ENTWICKLUNG = "neu3";
     expect(entwicklungsRegelFuerSpielmodus(neu, "season-2")).toEqual({ seasonId: "season-2", regel: "neu3" });
   });

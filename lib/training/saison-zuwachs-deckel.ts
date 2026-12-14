@@ -36,6 +36,8 @@ export type SaisonRest = {
   jeAttribut: Werte;
   /** Weiche Bremse (nur "neu4", 0..1): Faktor auf die Zuwaechse des Tages, der gegen den Deckel auf 0 faellt; 1 = keine Bremse. */
   faktor: number;
+  /** Weiche Bremse nach unten (nur "neu5", 0..1): Faktor auf Abbau und negative Leistung des Tages, der gegen `saisonMinusMax` auf 0 faellt; fehlt/1 = keine Bremse. */
+  minusFaktor?: number;
 };
 
 /** Bremsfaktor aus dem bisherigen Netto der Saison; 1 bis zum Start, danach 1 - x^Exponent, am Deckel 0. */
@@ -43,6 +45,14 @@ export function saisonBremsFaktor(netto: number, p: { saisonZuwachsMax: number; 
   if (p.saisonTaperStart >= p.saisonZuwachsMax || netto <= p.saisonTaperStart) return 1;
   const x = Math.min(1, (netto - p.saisonTaperStart) / (p.saisonZuwachsMax - p.saisonTaperStart));
   return Math.max(0, 1 - Math.pow(x, p.saisonTaperExponent));
+}
+
+/** Bremsfaktor nach unten aus dem bisherigen Netto der Saison (negativ = Minus); 1 bis zum Start, danach 1 - x^Exponent, bei `saisonMinusMax` 0. */
+export function saisonMinusBremsFaktor(netto: number, p: { saisonMinusStart: number; saisonMinusMax: number; saisonMinusExponent: number }): number {
+  const minus = -netto;
+  if (p.saisonMinusStart >= p.saisonMinusMax || minus <= p.saisonMinusStart) return 1;
+  const x = Math.min(1, (minus - p.saisonMinusStart) / (p.saisonMinusMax - p.saisonMinusStart));
+  return Math.max(0, 1 - Math.pow(x, p.saisonMinusExponent));
 }
 
 function r3(wert: number): number {
@@ -90,7 +100,7 @@ export function saisonRestFuer(input: {
     bisher += delta;
     jeAttribut[a] = r3(Math.max(0, max - delta));
   }
-  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(saisonBremsFaktor(bisher, parameter)) };
+  return { summe: r3(Math.max(0, max - bisher)), jeAttribut, faktor: r3(saisonBremsFaktor(bisher, parameter)), minusFaktor: r3(saisonMinusBremsFaktor(bisher, parameter)) };
 }
 
 /**
