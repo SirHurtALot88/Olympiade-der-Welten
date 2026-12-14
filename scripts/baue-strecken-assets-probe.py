@@ -40,7 +40,7 @@ GEBIETE = {
                      fuss_l=(75, 280), fuss_r=(240, 350), halb=45, w0=75, platte=None, tuch=dict(x0=118, x1=190, oben_links=100, neigung=0.4, unten=232)),
     # Hoellenschlund: Balken liegt hinter dem Tuch, deshalb besteht das Mittelstueck aus Balken samt Tuch (Tuch wird einfach laenger, der Saum unten ist eine Schraege),
     # Schnitt mitten im Tuch (x_b1 = x_r), Pfeiler und Tuchende rechts wandern weiter
-    "hoellenschlund": dict(roh="h_tor_breit", boden="hoellenschlund-iso/boden.png", modus="rechts", x_l=140, x_r=155, dy=9, x_b1=155, zu_rechts=[], balken_y=(80, 230),
+    "hoellenschlund": dict(roh="h_tor_breit", boden="hoellenschlund-iso/boden.png", modus="rechts", tuch_kurz=(104, 0.6, 70, 250), x_l=140, x_r=155, dy=9, x_b1=155, zu_rechts=[], balken_y=(80, 230),
                            saum=(201, 0.6), fuss_l=(95, 292), fuss_r=(232, 372), halb=38, w0=61, platte=None, tuch=dict(x0=131, x1=170, oben_links=82, neigung=0.6, unten=222)),
 }
 
@@ -78,7 +78,23 @@ def tor_roh(g):
     if c.get("spiegeln"): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if c.get("weiss_weg"):   # helle Fehlpixel (weisser Strich neben dem Tuch)
         a = np.array(im); a[(a[..., :3].min(axis=2) > 235) & (a[..., 3] > 8), 3] = 0; im = Image.fromarray(a, "RGBA")
+    if c.get("tuch_kurz"): im = tuch_kuerzen(im, c)
     return platte_weg(im, c["platte"]) if c["platte"] else G.bereinige(im, anteil=0.02)
+
+
+def tuch_kuerzen(im, c):
+    """S1: Tuch, das den ganzen Weg zuhaengt (Hoellenschlund), auf einen schmalen Fransenstreifen unter dem Balken kuerzen: alle Tuch-Bildpunkte (rotes Tuch, nicht Stein oder Lava)
+    unterhalb der Schraege (ya bei x_l, Steigung wie der Balken, kleine Zaehne) fallen weg. tuch_kurz = (ya, steigung, x0, x1): nur Spalten x0 bis x1 (zwischen den Pfeilern)."""
+    ya, steig, x0, x1 = c["tuch_kurz"]
+    a = np.array(im); h, w = a.shape[:2]; a16 = a.astype(np.int16)
+    tuch = (a16[..., 0] > a16[..., 1] * 2 + 10) & (a16[..., 0] > a16[..., 2] + 30) & (a16[..., 0] < 200) & (a16[..., 3] > 8)
+    for x in range(x0, min(x1, w)):
+        y0 = int(ya + (x - c["x_l"]) * steig) + (3 if (x // 3) % 2 else 0)
+        col = tuch[:, x].copy()
+        if 138 <= x < 192: col = a[:, x, 3] > 0   # zwischen den Pfeilern fliegt unter der Schraege alles weg (auch die dunkle Umrisslinie des Tuchs)
+        col[:max(0, y0)] = False
+        a[col, x, 3] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 def streifen_rechts(g):
