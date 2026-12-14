@@ -1,0 +1,17 @@
+# Zeitfahren: Tor, Tafel, Zentrum ohne Sockel (14.12.)
+
+Chris, 14.12.: Start-/Ziel-Tor, Zwischenzeit-Tafel und Zentrum (Wahrzeichen) stehen noch auf Sockeln und wirken aufgesetzt. Neu: freigestellte Iso-Bilder wie die Requisiten in `zeitfahren-requisiten-14-12.md`, gleiche Lehren (pixflux, `isometric=true`, `view low top-down`, ein Gegenstand je Bild, nur positive Beschreibung, Stil „grimy, dark fantasy, gritty“).
+Nur Bilder, Bestell- und Bauskript. Der Einbau in die Welt (`arena-engine/61-09`, `ZFH_GEBIET.<gebiet>.tor|tafel|zentrum`) ist ein eigener Auftrag.
+
+- Bestellung: `flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-zeitfahren-tor-tafel-zentrum-14-12.py bestelle <name>` (ein Name = ein POST; Protokoll `data/generated/zeitfahren-tor-bestellung.json`, Rohbilder `data/generated/zeitfahren-tor-roh/`). Eigene Obergrenze 40 Generationen.
+- Bau: `python3 -I scripts/baue-zeitfahren-tor-tafel-zentrum.py <gebiet> [--bogen]` nach `public/sprites/welten/zf-tor/<gebiet>/` (`tor.png`, `tafel.png`, `zentrum.png`, je mit `_schatten.png`, `index.json`, `quellen.json`). Schnitt von Platte und Schneefleck über `PLATTE` (Farbe ab Höhenanteil, dünne Reste öffnen) und `WEG` (Rechtecke), keine Neubestellung nötig.
+- Kontaktbogen auf dem echten Boden: `/mnt/project-files/tor-tafel-zentrum/<gebiet>.jpg`.
+
+## Stand
+
+| Gebiet | Tor | Tafel | Zentrum |
+|---|---|---|---|
+| Frostpass | Probe `f_tor` (1 Generation), Raute aus Schnee weggeschnitten | offen | offen |
+| Wüstenpfad, Moorwald, Höllenschlund | offen (nach Freigabe) | offen | offen |
+
+Frost-Tor: zwei Steinpfeiler mit Schneekappen, blau-weiß kariertes Start-/Ziel-Banner mit Eiszapfen, Kristall-Laterne; Pfeilerfüße enden flach (Schnitt), der Schatten kommt aus dem Bauskript.

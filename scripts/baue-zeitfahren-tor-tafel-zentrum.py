@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Zeitfahren: Tor, Tafel, Zentrum ohne Sockel (14.12.): aus den PixelLab-Rohbildern (data/generated/zeitfahren-tor-roh/<k>_<art>.png) die Spielbilder unter
+public/sprites/welten/zf-tor/<gebiet>/ bauen. Deterministisch, ohne Netz. Nutzt Schnitt und Fleck-Werkzeuge aus baue-zeitfahren-requisiten.py.
+
+    python3 -I scripts/baue-zeitfahren-tor-tafel-zentrum.py [frostpass|wuestenpfad|moorwald|hoellenschlund ...] [--bogen]
+    --bogen: Kontaktbogen auf dem echten Boden nach /mnt/project-files/tor-tafel-zentrum/<gebiet>.jpg
+
+Je Teil entstehen <art>.png (zugeschnitten, Platte/Bodenfleck weggeschnitten bzw. weich ausgeblendet) und <art>_schatten.png (Anker: Mitte = Fusspunkt, wie bei
+zf-requisiten); index.json und quellen.json. Der Einbau in die Welt (arena-engine/61-09) ist ein eigener Schritt.
+"""
+import importlib.util, json, os, sys
+import numpy as np
+from PIL import Image
+
+WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROH = os.path.join(WURZEL, "data", "generated", "zeitfahren-tor-roh")
+AUS = os.path.join(WURZEL, "public", "sprites", "welten", "zf-tor")
+spec = importlib.util.spec_from_file_location("req", os.path.join(WURZEL, "scripts", "baue-zeitfahren-requisiten.py"))
+R = importlib.util.module_from_spec(spec); spec.loader.exec_module(R)
+G = R.G
+
+GEBIETE = {"frostpass": "f", "wuestenpfad": "w", "moorwald": "m", "hoellenschlund": "h"}
+ARTEN = ["tor", "tafel", "zentrum"]
+R.BODENTON["f"] = "zf-frostpass/boden.png"
+# Schneefleck des Frostpass: hell, leicht bläulich
+R.FARBEN["schnee_hell"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0])
+R.FARBEN_FLECK["schnee"] = lambda a: (a[..., :3].min(axis=2) > 150) & (a[..., 2] >= a[..., 0]) & (a[..., 2] > 195)
+
+# Nachbereitung je Teil (nach Sichtung der Rohbilder). FLECK: Bodenfleck zum Bodenton abdunkeln und Rand weich ausblenden (ab = Hoehenanteil, ab dem gesucht wird);
+# PLATTE: Schnitt auf Hoehenanteil und/oder Farbe (siehe baue-zeitfahren-requisiten.py)
+FLECK = {}
+# Frost-Tor: die Raute aus hellem Schnee unter den Pfeilern fliegt raus (Farbe), Reste duenner Randlinien auch (offnen); Pfeiler-Fuesse bleiben
+PLATTE = {("f", "tor"): dict(schnitt=1.0, farbe=("schnee_hell", 0.66), offnen=True)}
+
+
+# Rechtecke (x0, x1, y0, y1 als Anteil des zugeschnittenen Bildes), die nach dem Schnitt wegfallen: Reste von Platte und Schneekruemeln zwischen und neben den Pfeilern
+WEG = {("f", "tor"): [(0.26, 0.62, 0.66, 1.0), (0.84, 1.0, 0.80, 1.0), (0.0, 0.08, 0.80, 1.0)]}
+
+
+def rechtecke_weg(im, rects):
+    a = np.array(im); h, w = a.shape[:2]
+    for x0, x1, y0, y1 in rects:
+        a[int(h * y0):int(h * y1), int(w * x0):int(w * x1), 3] = 0
+    im = Image.fromarray(a, "RGBA")
+    return im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+
+
+def teil(k, art):
+    name = f"{k}_{art}"
+    if not os.path.exists(os.path.join(ROH, name + ".png")):
+        return None, None
+    im = Image.open(os.path.join(ROH, name + ".png")).convert("RGBA")
+    if (k, art) in PLATTE:
+        im = R.platte_weg(im, PLATTE[(k, art)])
+    if (k, art) in FLECK:
+        im = R.fleck_weich(im, k, FLECK[(k, art)])
+    im = G.bereinige(im, anteil=0.3)
+    bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    im = im.crop(bb)
+    if (k, art) in WEG:
+        im = rechtecke_weg(im, WEG[(k, art)])
+    return im, name
+
+
+def baue(gebiet):
+    k = GEBIETE[gebiet]
+    ziel = os.path.join(AUS, gebiet); os.makedirs(ziel, exist_ok=True)
+    index, quellen = {}, {}
+    for art in ARTEN:
+        im, roh = teil(k, art)
+        if im is None: continue
+        im.save(os.path.join(ziel, art + ".png"), "PNG")
+        s, mitte = R.schatten(im)
+        s.save(os.path.join(ziel, art + "_schatten.png"), "PNG")
+        index[art] = {"w": im.width, "h": im.height, "fuss": [im.width // 2, im.height], "schatten": {"w": s.width, "h": s.height, "mitte": list(mitte)}}
+        quellen[art + ".png"] = roh
+    json.dump(index, open(os.path.join(ziel, "index.json"), "w"), indent=1)
+    json.dump({"ansicht": "iso (isometric=true, view low top-down)", "quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-tor-tafel-zentrum-14-12.py, Protokoll data/generated/zeitfahren-tor-bestellung.json",
+               "datum": "2026-12-14", "bau": "python3 -I scripts/baue-zeitfahren-tor-tafel-zentrum.py " + gebiet, "dateien": quellen,
+               "hinweis": "freigestellt ohne Boden und Sockel; zu jedem Teil <art>_schatten.png (Anker = Fusspunkt); keine Figuren, keine Animationen"},
+              open(os.path.join(ziel, "quellen.json"), "w"), indent=1, ensure_ascii=False)
+    print(gebiet, "->", ziel, len(index), "Teile")
+
+
+def bogen(gebiet, aus):
+    ziel = os.path.join(AUS, gebiet)
+    index = json.load(open(os.path.join(ziel, "index.json")))
+    boden = Image.open(os.path.join(WURZEL, "public", "sprites", "welten", R.BODEN[gebiet])).convert("RGBA")
+    Z = 3; W = 1500; H = max(i["h"] for i in index.values()) * Z + 80
+    sc = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    for y in range(0, H, boden.height):
+        for x in range(0, W, boden.width): sc.paste(boden, (x, y))
+    x = 30
+    for n in index:
+        im = Image.open(os.path.join(ziel, n + ".png")); s = Image.open(os.path.join(ziel, n + "_schatten.png"))
+        im = im.resize((im.width * Z, im.height * Z), Image.NEAREST); s = s.resize((s.width * Z, s.height * Z), Image.NEAREST)
+        fx, fy = x + im.width // 2, H - 40
+        sc.alpha_composite(s, (fx - index[n]["schatten"]["mitte"][0] * Z, fy - index[n]["schatten"]["mitte"][1] * Z))
+        sc.alpha_composite(im, (fx - im.width // 2, fy - im.height))
+        x += im.width + 40
+    os.makedirs(aus, exist_ok=True)
+    pfad = os.path.join(aus, f"{gebiet}.jpg"); sc.convert("RGB").save(pfad, "JPEG", quality=90); print("Bogen", pfad)
+
+
+if __name__ == "__main__":
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    gl = a or list(GEBIETE)
+    for g in gl: baue(g)
+    if "--bogen" in sys.argv:
+        for g in gl: bogen(g, "/mnt/project-files/tor-tafel-zentrum")
