@@ -148,8 +148,10 @@
   const zfRfGebiet=()=>zfRfAn()&&zfRfSatz[zfRfIdx]?(zfRfSatz[zfRfIdx].gebiet||null):null;
   function zfRfStrecke(){
     if(!zfRfAn()||!zfRfSatz[zfRfIdx])return null;
-    const t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld"];
-    return t?{regel:t.regel||"etappe",faktor:t.faktor*(zfAbAn()?ZF_AB_DAUER_F:1),startAbstand:t.startAbstand}:null;   // S1: der Weg ist etwa 2,1-mal so lang wie die alte Strecke (300 bis 340 m statt 126 bis 164 m): derselbe Faktor mal 2,1 laesst die Figuren im Bild gleich schnell laufen (Ausdauer je Meter bleibt, 64-02)
+    const art=zfRfSatz[zfRfIdx].art==="zeitfahren"?"zeitfahren":"feld", t=(ZF_RF_STRECKE_QA||ZF_RF_STRECKE)[art], ab=zfAbAn();
+    // S1: der Weg ist etwa 2-mal so lang wie die alte Strecke (280 bis 300 m statt 126 bis 164 m): der Faktor mal ZF_AB_DAUER_F[art] haelt das Bildtempo (Ausdauer je Meter bleibt, 64-02) und
+    // die Rundfahrt bei etwa 6:22 (Chris' Wahl B: Feld 2:30 und 2:40, Zeitfahren 1:00, zwei Tafeln); Einzelstart im Zeitfahren 2,0 s ANZEIGE-Zeit (ZF_AB_START_S) statt 2,0 Sim-s
+    return t?{regel:t.regel||"etappe",faktor:t.faktor*(ab?ZF_AB_DAUER_F[art]:1),startAbstand:ab&&art==="zeitfahren"?ZF_AB_START_S:t.startAbstand}:null;
   }
   // MASSENSTART ALS RASTER NACH SLOTS (Chris 14.12.: "bei allen anderen Modi starten ALLE gleichzeitig im Peloton"; "beide Teams haben 3 Leute in der ersten Reihe und 3 in der zweiten ... je nachdem,
   // wie man seine Aufstellung markiert"). Nur in Feld-Etappen der Rundfahrt (zfRfGridAn). Alle starten zur selben Zeit (nach 1,0 Sim-s Aufstellung im Bild, ZF_RF_AUFSTELLUNG_S; startT ist fuer alle gleich, die Wertung zaehlt ab dort), die zweite Reihe steht HINTER der Startlinie: ihr Fortschritt `pos`
@@ -158,7 +160,7 @@
   // Der Slot-Rang kommt aus der Aufstellung (63-02 meldet ihn mit zfRfSlotMerken), nie aus der Eignung. Zustand nur in WeakMaps (nie am Laeufer, Fingerabdruck).
   // Kontakte (zfKontaktSchritt, 64-06) beginnen im Raster erst ab 10 % der Strecke statt 3 %: bis dahin hat sich das Feld auseinandergezogen und die Reihen stehen nicht mehr aufeinander.
   const ZF_RF_AUFSTELLUNG_S=1.0, ZF_RF_REIHE_M=2.6, ZF_RF_VERSATZ_M=0.7, ZF_RF_WELT_L=126, ZF_RF_SPUR_M=1.25, ZF_RF_REIHE_N=3, ZF_RF_KONTAKT_AB_RASTER=0.10;
-  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=2.1, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
+  const ZF_AB_WELT_L=310, ZF_AB_DAUER_F=Object.freeze({feld:1.956,zeitfahren:1.64}), ZF_AB_START_S=2.0/4.38, ZF_AB_SPUR_M=2.0, ZF_AB_REIHE_M=3.0, ZF_AB_VORN_M=0.8, ZF_AB_SPUR_VON_RANG=Object.freeze([1,2,0]);   // S1: Nennlaenge fuer die Meter-Abstaende der Aufstellung (die groessere Karte, 61-09); Rang in der Reihe -> Spur (0 innen, 1 Mitte, 2 aussen): Slot 1 Mitte, Slot 2 aussen, Slot 3 innen
   const zfRfRaster=new WeakMap(), zfRfSlot=new WeakMap();
   const zfRfGridAn=()=>zfRfAn()&&!!zfRfSatz[zfRfIdx]&&zfRfSatz[zfRfIdx].art==="feld";
   const zfRfRasterVon=(u)=>zfRfRaster.get(u)||null;

@@ -66,14 +66,20 @@ describe("Strecken-Abschnitte im Motor", () => {
     expect(beides.laeufer.every((l) => l.zeit != null && l.zeit > 0)).toBe(true);
   });
 
-  it("mit Feld ist der Weg etwa 2,1-mal so lang wie die alte Strecke: die Rennzeit waechst im selben Mass (Figuren laufen im Bild gleich schnell)", () => {
-    const a = Math.min(...rundfahrt.laeufer.map((l) => l.zeit!));
-    const b = Math.min(...beides.laeufer.map((l) => l.zeit!));
-    expect(b / a).toBeGreaterThan(1.8);
-    expect(b / a).toBeLessThan(2.4);
-    const da = rundfahrt.rundfahrt!.dauer;
-    const db = beides.rundfahrt!.dauer;
-    expect(db.length).toBe(da.length);
-    db.forEach((d, i) => expect(d / da[i]!).toBeGreaterThan(1.2));   // Zeitfahr-Etappe: der Einzelstart (12 x 2,0 s) waechst nicht mit, daher nur etwa 1,2-fach; Feld-Etappen etwa 2-fach (Saat 7: 17,9/25,9/19,5 s ohne, 36,2/32,0/39,8 s mit, mal 4,38 = Anzeigesekunden)
+  it("mit Feld liegt die Rundfahrt bei etwa 6:22 inkl. zwei Tafeln (Feld 2:30 und 2:40, Zeitfahren 1:00; Chris' Wahl B)", () => {
+    const d = beides.rundfahrt!.dauer.map((x) => x * 4.38);   // Sim-s mal 4,38 = Anzeigesekunden
+    expect(d).toHaveLength(3);
+    expect(d[0]!).toBeGreaterThan(140);
+    expect(d[0]!).toBeLessThan(160);
+    expect(d[1]!).toBeGreaterThan(52);
+    expect(d[1]!).toBeLessThan(68);
+    expect(d[2]!).toBeGreaterThan(150);
+    expect(d[2]!).toBeLessThan(172);
+    const gesamt = d.reduce((a, b) => a + b, 0) + 12;
+    expect(gesamt).toBeGreaterThan(370);
+    expect(gesamt).toBeLessThan(395);
+    // ohne Stempel ist die Rundfahrt kuerzer (alte, kurze Strecke): Bildtempo gleich, Weg etwa doppelt so lang
+    const alt = rundfahrt.rundfahrt!.dauer.reduce((a, b) => a + b, 0) * 4.38;
+    expect(gesamt - 12).toBeGreaterThan(alt);
   });
 });
