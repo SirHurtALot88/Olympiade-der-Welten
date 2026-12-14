@@ -43,6 +43,9 @@ Design und Entscheidungen: `ANZEIGENSATZ_JE_ARTIKEL_KONZEPT_12_12.md`, Abschnitt
   inkl. neuer Angebote; nie 6–9 Uhr. Protokoll und Ergebnis auf `/anzeigen/wochen` (Karte „Sätze bei eBay setzen“).
 - **Bekannt offen:** 47 Angebote meldet eBay als beendet, LEC hält sie bis zum nächsten Shop-Abgleich für aktiv; sie erscheinen jede Nacht als
   „Fehler“. Erledigt (Branch `claude/lec-beendete-angebote-13-12`): Status „beendet“ (Textmatch `istBeendetMeldung`, Fehlercode nicht belegt), Angebot bekommt `ebayActive=false`, zählt nicht als Fehler.
+- **Reste in der alten Kampagne (14.12.):** 57 Angebote steckten noch in „Kampagne für Alle“ (nicht in den LEC-Zielen, z. B. ohne Bestand). Die Automatik holt jetzt
+  solche Angebote mit Startsatz 9 % in die LEC-Kampagne (`waisenUebernehmen`, Hinweis „nicht in LEC geführt“); Umzugsdatum steht im Protokoll auf `/anzeigen/wochen`.
+  Für die Bewertung 21./28.12. gilt: diese Angebote ohne Satzverlauf aus der Vergleichsrechnung lassen.
 - Bewusst so gelassen (siehe 3d): Gesamtbremse mit festem Basiswert 7,4; 1 Angebot mit erfundenem Vorher-Satz 9 %; Knopf „Runde“ und
   Automatik nicht atomar gegeneinander gesichert.
 

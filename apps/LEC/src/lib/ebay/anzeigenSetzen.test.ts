@@ -192,6 +192,19 @@ describe("Setzen in der LEC-Kampagne", () => {
     expect(r.eintraege.map((e) => e.listingId)).toEqual(["2"]);
     expect(f.kampagnen[0].ads.get("1")).toBe(5);
   });
+  it("waisenUebernehmen holt Angebote aus der alten Kampagne, die nicht in den Zielen stehen, mit Startsatz in die LEC-Kampagne", async () => {
+    const f = fakeEbay([{ id: "M1", name: "Kampagne für Alle", ads: ads({ "7": 11, "8": 11 }) }, { id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({ "1": 5 }) }]);
+    const r = await setzeSaetze(db.prisma, [{ listingId: "1", satz: 5 }], opts(f, { waisenUebernehmen: true }));
+    expect(r.zaehler.verschoben).toBe(2);
+    expect(f.kampagnen[0].ads.size).toBe(0);
+    expect(lec(f)?.ads.get("7")).toBe(9);
+    expect(r.zaehler.abweichungen).toBe(0);
+  });
+  it("ohne waisenUebernehmen bleiben fremde Angebote unberührt", async () => {
+    const f = fakeEbay([{ id: "M1", name: "Kampagne für Alle", ads: ads({ "7": 11 }) }, { id: "L1", name: LEC_KAMPAGNE_NAME, ads: ads({}) }]);
+    await setzeSaetze(db.prisma, [{ listingId: "1", satz: 5 }], opts(f));
+    expect(f.kampagnen[0].ads.has("7")).toBe(true);
+  });
   it("403 wird verständlich: einmal neu mit eBay verbinden", async () => {
     const fetchFn = (async () => ({ ok: false, status: 403, text: async () => "{}", headers: { get: () => null } })) as unknown as typeof fetch;
     await expect(ladeKampagnenStand("tok", fetchFn)).rejects.toThrow(/neu mit eBay verbinden/);
