@@ -75,6 +75,16 @@ function Kachel({
           </>
         )}
       </span>
+      {!nebel ? (
+        <span className="spr-fu spr-fu--zeit" data-testid={`spielerprofil-diszi-alltime-${zeile.id}`} title="Alle Saisons zusammen: PP in dieser Disziplin und Rang unter allen Spielern">
+          <span>
+            All-Time PP <b>{zeile.allTimePoints != null ? zahl(zeile.allTimePoints, 1) : "—"}</b>
+            {zeile.allTimePointsRank != null ? <> · Rang #{zeile.allTimePointsRank}</> : null}
+          </span>
+          <span className="spr-sp" />
+          {zeile.allTimeAppearances != null ? <span title="Einsätze in allen Saisons">{zeile.allTimeAppearances}×</span> : null}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -165,6 +175,16 @@ function Erklaerung({ data, modell, zeile }: { data: PlayerDetailDrawerData; mod
               </strong>
             </div>
           ) : null}
+          <div className="spr-zeile" data-testid="spielerprofil-diszi-alltime-zeile">
+            <span>
+              All-Time
+              <small>{zeile.allTimeAppearances != null ? `${zeile.allTimeAppearances} ${zeile.allTimeAppearances === 1 ? "Einsatz" : "Einsätze"} in allen Saisons` : "alle Saisons zusammen"}</small>
+            </span>
+            <strong>
+              {zeile.allTimePoints != null ? `${zahl(zeile.allTimePoints, 1)} PP` : "—"}
+              {zeile.allTimePointsRank != null ? ` · Rang #${zeile.allTimePointsRank}` : ""}
+            </strong>
+          </div>
           <span className="spr-gk">Die besten 6 des Kaders (Kaderstärke)</span>
           <div className="spr-k6" data-testid="spielerprofil-kader-beste6">
             {mitEigenem.map((eintrag) => {

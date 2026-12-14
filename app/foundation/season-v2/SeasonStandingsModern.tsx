@@ -67,7 +67,7 @@ import "./saisonstand-modern.css";
 type Zeile = SeasonV2StandingsRow;
 type Ansicht = "tabelle" | "matrix" | "verlauf" | "spieltage" | "bestenliste";
 type Satz = "sport" | "verein";
-type SortKey = "rank" | "team" | "verh" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "bew" | "sun" | "form" | "abst";
+type SortKey = "rank" | "team" | "verh" | "points" | "pow" | "spe" | "men" | "soc" | "kader" | "mw" | "cash" | "sponsor" | "salary" | "gebaeude" | "transfer" | "guv" | "formRest" | "injuries" | "bew" | "sun" | "form" | "abst";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const zahl = (w: number | null | undefined) => (w == null || !Number.isFinite(w) ? "–" : ZAHL.format(w));
@@ -328,6 +328,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         case "transfer": return z.transferNet ?? Number.NEGATIVE_INFINITY;
         case "guv": return z.guv ?? Number.NEGATIVE_INFINITY;
         case "formRest": return formPunkteVon(z.teamId)?.remainingPositive ?? Number.NEGATIVE_INFINITY;
+        // Verletzungen: weniger ist besser (Rang 1 = bester), deshalb als negativer Wert; „nicht gezählt" ganz nach hinten.
+        case "injuries": return z.injuries != null && Number.isFinite(z.injuries) ? -z.injuries : Number.NEGATIVE_INFINITY;
         // ± = Platzbewegung zum Spieltag davor; 3P-2P-U-N nach 3P-Siegen, dann Unentschieden; Form = Punkte der letzten Spieltage.
         case "bew": return z.fieldRaceRankDelta ?? Number.NEGATIVE_INFINITY;
         case "sun": {
@@ -364,6 +366,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   }, [verlauf, standingsRows]);
   const hatSparkline = useMemo(() => [...linienJeTeam.values()].some((r) => r.filter((x) => x != null).length >= 2), [linienJeTeam]);
   const hatGegner = gegnerVon.size > 0;
+  const hatVerletzungen = useMemo(() => standingsRows.some((z) => z.injuries != null && Number.isFinite(z.injuries)), [standingsRows]);
   const gesamtPlatz = (z: Zeile) => (z.rank == null ? null : z.leagueTier === "liga2" ? z.rank + LEAGUE_SIZE : z.rank);
 
   const waehleTeam = (teamId: string) => {
@@ -434,6 +437,21 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     );
   };
 
+  const verletzungenZelle = (z: Zeile) => {
+    if (z.injuries == null || !Number.isFinite(z.injuries)) {
+      return <span className="bc-null" data-bc-tip={`Verletzungen nicht gezählt — ${z.teamName}`}>–</span>;
+    }
+    return (
+      <span
+        className={`bc-t ssm-verl${z.injuries === 0 ? " bc-delta bc-plus" : ""}`}
+        data-testid="ssm-verletzungen"
+        data-bc-tip={`${z.teamName}: ${z.injuries} Verletzung${z.injuries === 1 ? "" : "en"} in dieser Saison`}
+      >
+        {z.injuries}
+      </span>
+    );
+  };
+
   const verlaufZelle = (z: Zeile) => {
     const raenge = linienJeTeam.get(z.teamId);
     const gruppe = ligaDerZeile(z);
@@ -491,6 +509,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       ...(hatVerhaeltnis && !phone ? [{ key: "verh", kopf: "Verh.", breite: "52px", rechts: true, ...sk("verh"), render: (z: Zeile) => <span className="bc-t">{z.verhaeltnis == null ? "–" : <Delta wert={z.verhaeltnis} nk={1} />}</span> } as BcTableColumn<Zeile>] : []),
       ...(formSinnvoll ? [{ key: "form", kopf: "Form", breite: phone ? "76px" : "100px", ...sk("form"), render: formZelle } as BcTableColumn<Zeile>] : []),
       ...(hatFormPunkte && !phone ? [{ key: "formpkt", kopf: "Formpkt.", breite: "76px", rechts: true, ...sk("formRest"), render: formPunkteZelle } as BcTableColumn<Zeile>] : []),
+      ...(hatVerletzungen && !phone ? [{ key: "verl", kopf: "Verl.", breite: "46px", rechts: true, ...sk("injuries"), render: verletzungenZelle } as BcTableColumn<Zeile>] : []),
       ...(hatSparkline && !phone ? [{ key: "verlauf", kopf: "Verlauf", breite: "92px", rechts: true, render: verlaufZelle } as BcTableColumn<Zeile>] : []),
       ...(phone ? [] : (["pow", "spe", "men", "soc"] as const).map(bereich)),
       ...(hatGegner && !phone ? [{ key: "naech", kopf: "Nä.", breite: "40px", render: gegnerZelle } as BcTableColumn<Zeile>] : []),
@@ -498,7 +517,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       { key: "pkt", kopf: "Pkt", breite: "52px", rechts: true, ...sk("points"), render: (z) => <strong className="ssm-pkt bc-t">{zahl(z.points)}</strong> },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phone, hatWertung, hatVerhaeltnis, formSinnvoll, hatFormPunkte, formPunkteVon, teamBilanzByTeamId, sort, aktiveLiga, isSeasonEnded, rivalTeamIds, formVon, bereichsRaenge, hatSparkline, hatGegner, linienJeTeam, gegnerVon, standingsRows, nachLiga, bereichWert]);
+  }, [phone, hatWertung, hatVerhaeltnis, hatVerletzungen, formSinnvoll, hatFormPunkte, formPunkteVon, teamBilanzByTeamId, sort, aktiveLiga, isSeasonEnded, rivalTeamIds, formVon, bereichsRaenge, hatSparkline, hatGegner, linienJeTeam, gegnerVon, standingsRows, nachLiga, bereichWert]);
 
   const spaltenVerein = useMemo<BcTableColumn<Zeile>[]>(() => {
     const sk = (key: SortKey, d: "asc" | "desc" = "desc") => ({ onKopf: () => klickSort(key, d), aktiv: sort.key === key });
@@ -696,6 +715,14 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     return m;
   }, [zeilenFuer, aktiveLiga, matrixSchluessel, disziplinWert]);
 
+  // Platz je Disziplin in der angezeigten Liga (Gleichstand teilt den schlechteren Platz, wie bei POW/SPE/MEN/SOC).
+  const matrixRaenge = useMemo(() => {
+    const basis = zeilenFuer(aktiveLiga);
+    const r: Partial<Record<SeasonDisciplineKey, Map<string, number>>> = {};
+    for (const key of matrixSchluessel) r[key] = wertRaenge(basis, (z) => z.teamId, (z) => disziplinWert(z, key));
+    return r;
+  }, [zeilenFuer, aktiveLiga, matrixSchluessel, disziplinWert]);
+
   const matrix = (
     <BcPanel
       className="ssm-tafel"
@@ -779,14 +806,14 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
                         const zelle = duellZelle(z.teamId, key);
                         const stufe = anteilStufe(zelle);
                         return (
-                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${zelle.punkte} von ${zelle.moeglich} möglichen Punkten`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
-                            {zelle ? zelle.punkte : "·"}
+                          <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={zelle ? [`${SEASON_DISCIPLINE_LABELS[key]}: ${zelle.punkte} von ${zelle.moeglich} möglichen Punkten · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`, ...zelle.einsaetze.map((e) => einsatzZeile(e, teamNameVon))].join("\n") : `${SEASON_DISCIPLINE_LABELS[key]}: noch nicht gespielt`}>
+                            {zelle ? <>{zelle.punkte}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></> : "·"}
                           </td>
                         );
                       }
                       const w = z.disciplineValues[key];
                       const stufe = matrixStufe(w, matrixSpalten[key] ?? []);
-                      return <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`}>{w == null ? "·" : zahl(w)}</td>;
+                      return <td key={key} className={`bc-t ssm-zelle${stufe == null ? "" : ` ssm-stufe-${stufe}`}`} data-bc-tip={w == null ? undefined : `${SEASON_DISCIPLINE_LABELS[key]}: ${zahl(w)} PP · Platz ${matrixRaenge[key]?.get(z.teamId) ?? "–"} in der Liga`}>{w == null ? "·" : <>{zahl(w)}<sup className="ssm-zelle__rang" data-testid="ssm-zelle-rang">{matrixRaenge[key]?.get(z.teamId) ?? ""}</sup></>}</td>;
                     }
                     const r = staerkeInLiga(z.teamId, SEASON_DISCIPLINE_KEY_TO_CATALOG_ID[key]);
                     const stufe = rangStufe(r, zeilenFuer(aktiveLiga).length);
