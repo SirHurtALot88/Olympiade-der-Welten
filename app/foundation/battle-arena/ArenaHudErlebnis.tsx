@@ -289,7 +289,7 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
     <>
       <div className="zfband" data-testid="arena-zf-band" style={{ gridTemplateColumns: `repeat(${Math.max(1, zf.reihe.length)}, minmax(0, 1fr))` }}>
         {zf.reihe.map((r, i) => {
-          const zeit = r.art === "wartet" ? "Rampe" : r.zeit == null ? "gestartet" : `${r.art === "faehrt" ? "~" : ""}${zeitText(r.zeit)}`;
+          const zeit = r.art === "wartet" ? "Rampe" : r.zeit == null ? (r.pos < 0.1 ? "gestartet" : "unterwegs") : `${r.art === "faehrt" ? "~" : ""}${zeitText(r.zeit)}`;
           const unten =
             r.art === "ziel" ? (r.platz === 1 ? "Bestzeit" : `+${de1(r.zumErsten ?? 0)}`) : r.art === "faehrt" ? `${Math.round(r.pos * 100)} %` : r.art === "wartet" ? `in ${zeitText(r.startIn ?? 0)}` : "";
           const titel = `${r.n} · ${r.platz ? `Platz ${r.platz}` : "noch ohne Platz"}${r.zeit != null ? ` · ${zeitText(r.zeit)}${r.art === "faehrt" ? " (Hochrechnung)" : ""}` : ""}${r.zumVorder != null && r.vorder ? ` · +${de1(r.zumVorder)} s auf ${r.vorder}` : ""} · ${de1(r.punkte)} Punkte`;
@@ -709,7 +709,8 @@ export default function ArenaHudErlebnis({
   // statt ihn zu ueberdecken oder verschluckt zu werden (Attribut steuert nur die Lage, arena-hud-erlebnis.css).
   useEffect(() => {
     ziele?.wurzel.toggleAttribute("data-hud-einb", !!einblender);
-  }, [ziele, einblender]);
+    ziele?.wurzel.toggleAttribute("data-hud-zf", !!stand?.zf);
+  }, [ziele, einblender, stand?.zf]);
 
   // ---------- feste Daten je Spiel: Spieler, Eignung, Nebel, Erwartung ----------
   const disc = stand?.disc ?? disciplineId;
@@ -908,6 +909,13 @@ export default function ArenaHudErlebnis({
       x.zustand = x.wartet ? "wartet" : hudZustand({ impact: x.impact, erwartung: x.erwartung, trend: x.impact - vorher, obereHaelfte: x.rang <= spieler.length / 2, fortschritt: eigen });
       // Wer sein Duell gewonnen hat oder vorne liegt, „läuft“ nicht „nicht“ (Abgleich 29.11.: Crumbsage 8:2 stand als „läuft
       // nicht“): bei Sieg oder Führung höchstens „unter Wert“.
+      // ZEITFAHREN: dieselben Zustände wie Band und Zeile. Ohne Zeit (vor Messpunkt 1) gibt es noch keine Aussage, ein Platz in der
+      // oberen Hälfte ist nie „läuft nicht“ und einer in der unteren nie „On Fire“.
+      if (x.zf && !x.wartet && x.zustand !== "norm") {
+        if (x.zf.zeit == null) x.zustand = "norm";
+        else if (x.zustand === "kalt" && x.zf.platz != null && x.zf.platz <= spieler.length / 2) x.zustand = "schw";
+        else if (x.zustand === "fire" && x.zf.platz != null && x.zf.platz > spieler.length / 2) x.zustand = "norm";
+      }
       if (x.zustand === "kalt") {
         const d = sortierteDuelle?.find((dd) => dd.brett === x.brett) ?? null;
         if (d && duellVorn(d, x.seite)) x.zustand = "schw";

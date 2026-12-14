@@ -628,3 +628,5 @@ body:has(.oly-arena-buehne[data-voll="1"])>*:not(.oly-arena-buehne){max-height:1
 .oly-hud-erlebnis .sk .mess em{font-style:normal;font-weight:700}
 .oly-hud-erlebnis .sk .mess>span.offen{opacity:.5}
 .oly-hud-erlebnis:has(.sb.zf) .einb{top:calc(20*var(--r))}
+/* Zeitfahren: der Einblender steht unter der Legende des Bandes (top 20r), die Meldung des Motors rutscht darunter, nie darüber. */
+.oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf][data-hud-einb] #p2 .arenaraum>.bbugcallout{top:calc(9.4*var(--r))!important}
