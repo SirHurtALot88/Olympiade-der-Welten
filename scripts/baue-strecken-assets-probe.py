@@ -31,6 +31,15 @@ GEBIETE = {
                       fuss_l=(100, 205), fuss_r=(242, 275), halb=36, w0=80, platte=185, tuch=dict(x0=3, x1=58, oben_links=66, neigung=0.5, unten=192)),
     "wuestenpfad": dict(roh="w_tor_breit", boden="zf-wuestenpfad/boden.png", x_l=194, x_r=206, x_b0=112, x_b1=192, balken_y=(86, 132), tuch_ende=None,
                         fuss_l=(80, 295), fuss_r=(247, 378), halb=40, w0=85, platte=None, splitter=(0, 13, 140), oben_weg=(0, 9, 56), tuch=dict(x0=3, x1=78, oben_links=57, neigung=0.5, unten=190)),
+    # Moorwald: Rohbild fiel nach rechts steigend aus und wird gespiegelt (Balken faellt dann wie bei den anderen nach rechts ab). Tuch bleibt links am Pfeiler, die Balkenstuecke
+    # (nur Holz, Tuch weg) kommen rechts vom Tuch hinein; Wurzelfuesse des rechten Pfeilers, die unter das Tuch ragen, wandern mit dem rechten Pfeiler.
+    "moorwald": dict(roh="m_tor_breit", boden="zf-moorwald/boden.png", modus="rechts", spiegeln=True, weiss_weg=True, nur_holz=True,
+                     x_l=157, x_r=182, dy=10, x_b1=192, zu_rechts=[(165, 192, 236)], balken_y=(80, 140),
+                     fuss_l=(75, 280), fuss_r=(240, 350), halb=45, w0=75, platte=None, tuch=dict(x0=118, x1=190, oben_links=100, neigung=0.4, unten=232)),
+    # Hoellenschlund: Balken liegt hinter dem Tuch, deshalb besteht das Mittelstueck aus Balken samt Tuch (Tuch wird einfach laenger, der Saum unten ist eine Schraege),
+    # Schnitt mitten im Tuch (x_b1 = x_r), Pfeiler und Tuchende rechts wandern weiter
+    "hoellenschlund": dict(roh="h_tor_breit", boden="hoellenschlund-iso/boden.png", modus="rechts", x_l=140, x_r=155, dy=9, x_b1=155, zu_rechts=[], balken_y=(80, 230),
+                           saum=(201, 0.6), fuss_l=(95, 292), fuss_r=(232, 372), halb=38, w0=61, platte=None, tuch=dict(x0=131, x1=170, oben_links=82, neigung=0.6, unten=222)),
 }
 
 
@@ -64,7 +73,27 @@ def platte_weg(im, ab, breite=9):
 def tor_roh(g):
     c = GEBIETE[g]
     im = Image.open(os.path.join(ROH, c["roh"] + ".png")).convert("RGBA")
+    if c.get("spiegeln"): im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if c.get("weiss_weg"):   # helle Fehlpixel (weisser Strich neben dem Tuch)
+        a = np.array(im); a[(a[..., :3].min(axis=2) > 235) & (a[..., 3] > 8), 3] = 0; im = Image.fromarray(a, "RGBA")
     return platte_weg(im, c["platte"]) if c["platte"] else G.bereinige(im, anteil=0.02)
+
+
+def streifen_rechts(g):
+    """Mittelstueck im Modus 'rechts': nur Holz (Tuch weg, alles unter dem Tuch weg) oder Balken samt Tuch mit schraegem Saum."""
+    c = GEBIETE[g]; im = tor_roh(g)
+    st = im.crop((c["x_l"], c["balken_y"][0], c["x_r"], c["balken_y"][1]))
+    a = np.array(st); h, w = a.shape[:2]; a16 = a.astype(np.int16)
+    if c.get("nur_holz"):
+        lila = (a16[..., 2] > a16[..., 1] + 15) & (a16[..., 0] > a16[..., 1] + 8)   # auch der dunkle Schattenstreifen des Tuchs
+        for x in range(w):
+            ys = np.nonzero(lila[:, x])[0]
+            if len(ys): a[ys[0]:, x, 3] = 0
+    if c.get("saum"):   # Saum des Tuchs als Schraege wie der Balken: unterhalb der Linie (Zeile ya bei x_l, Steigung) alles weg
+        ya, steig = c["saum"]
+        for x in range(w):
+            a[max(0, int(ya - c["balken_y"][0] + x * steig)):, x, 3] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 def tuch_zone(im, c):
@@ -93,8 +122,40 @@ def bausteine(g):
             im.crop((c["x_r"], 0, w, h)))
 
 
+def rechts_teile(g):
+    """Modus 'rechts': (links, rechts, cx0, mitte): links = Spalten bis x_b1, rechts = ab cx0 (x_b1 oder weiter links wegen Pfeilerfuessen aus 'zu_rechts'), mitte = Balkenstueck."""
+    c = GEBIETE[g]; im = tor_roh(g)
+    arr = np.array(im)
+    links = arr.copy(); links[:, c["x_b1"]:, 3] = 0
+    rechts = arr.copy(); rechts[:, :c["x_b1"], 3] = 0
+    cx0 = c["x_b1"]
+    for x0, x1, ry in c.get("zu_rechts", []):
+        links[ry:, x0:x1, 3] = 0
+        rechts[ry:, x0:x1] = arr[ry:, x0:x1]
+        cx0 = min(cx0, x0)
+    lb = Image.fromarray(links, "RGBA"); lb = lb.crop(lb.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    return Image.fromarray(links, "RGBA"), Image.fromarray(rechts[:, cx0:], "RGBA"), cx0, streifen_rechts(g)
+
+
+def tor_zusammen_rechts(g, spuren):
+    """Modus 'rechts': links (bis x_b1) | a Mittelstuecke | rechts (ab x_b1, samt Pfeilerfuessen aus 'zu_rechts'). Rueckgabe wie tor_zusammen, k = a + 1."""
+    c = GEBIETE[g]; w, h = tor_roh(g).size
+    P = c["x_r"] - c["x_l"]; DY = c["dy"]
+    a = max(0, round((LANE * spuren - c["w0"]) / P))
+    links, rechts, cx0, mitte = rechts_teile(g)
+    out = Image.new("RGBA", (w + a * P + 4, h + a * DY + 4), (0, 0, 0, 0))
+    out.alpha_composite(links, (0, 0))
+    y0 = c["balken_y"][0] + round((c["x_b1"] - c["x_l"]) * DY / P)
+    for j in range(a):
+        out.alpha_composite(mitte, (c["x_b1"] + j * P, y0 + j * DY))
+    out.alpha_composite(rechts, (cx0 + a * P, a * DY))
+    bb = out.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    return out.crop(bb), a + 1, (bb[0], bb[1])
+
+
 def tor_zusammen(g, spuren):
     """links | k1 Mittelstuecke | Tuchzone | k2 Mittelstuecke | rechts. Rueckgabe (Bild, k, (Abschnitt x, y) des Zuschnitts gegenueber dem Zusammenbau-Ursprung)."""
+    if GEBIETE[g].get("modus") == "rechts": return tor_zusammen_rechts(g, spuren)
     c = GEBIETE[g]; links, tuch, mitte, rechts = bausteine(g)
     P = c["x_r"] - c["x_l"]; DY = P // 2
     k = max(1, 1 + round((LANE * spuren - c["w0"]) / P)); k1 = k // 2; k2 = k - k1
@@ -123,9 +184,9 @@ def figur(d, fx, fy, hoehe, farbe, aussen=False):
 
 
 def tor_mit_figuren(g, spuren, figuren=True, riese=True):
-    c = GEBIETE[g]; P = c["x_r"] - c["x_l"]
+    c = GEBIETE[g]; P = c["x_r"] - c["x_l"]; dy = c.get("dy", P // 2)
     img, k, (ox, oy) = tor_zusammen(g, spuren)
-    fl = (c["fuss_l"][0] - ox, c["fuss_l"][1] - oy); fr = (c["fuss_r"][0] + (k - 1) * P - ox, c["fuss_r"][1] + (k - 1) * (P // 2) - oy)
+    fl = (c["fuss_l"][0] - ox, c["fuss_l"][1] - oy); fr = (c["fuss_r"][0] + (k - 1) * P - ox, c["fuss_r"][1] + (k - 1) * dy - oy)
     ex, ey = fr[0] - fl[0], fr[1] - fl[1]; n = (ex * ex + ey * ey) ** 0.5; ux, uy = ex / n, ey / n
     a0 = (fl[0] + ux * c["halb"], fl[1] + uy * c["halb"]); a1 = (fr[0] - ux * c["halb"], fr[1] - uy * c["halb"])
     szene = Image.new("RGBA", (img.width, img.height + 40), (0, 0, 0, 0)); szene.alpha_composite(img, (0, 40))
@@ -159,7 +220,25 @@ def bogen(g, aus):
     print("Bogen", g, "->", aus)
 
 
+def baue_rechts(g):
+    c = GEBIETE[g]; ziel = os.path.join(AUS, g); os.makedirs(ziel, exist_ok=True)
+    l, r, cx0, m = rechts_teile(g)
+    for n, b in (("links", l), ("mitte", m), ("rechts", r)): b.save(os.path.join(ziel, f"tor_{n}.png"))
+    P = c["x_r"] - c["x_l"]
+    index = {"tor": {"modus": "rechts", "links": list(l.size), "mitte": list(m.size), "rechts": list(r.size), "tuch_flaeche": c["tuch"],
+                     "regel": {"x_b1": c["x_b1"], "x_l": c["x_l"], "x_r": c["x_r"], "rechts_ursprung_x": cx0, "periode_dx": P, "periode_dy": c["dy"], "balken_y": list(c["balken_y"]),
+                               "spiegeln": bool(c.get("spiegeln")), "spur_px": LANE, "durchgang_w0": c["w0"], "fuss_links": list(c["fuss_l"]), "fuss_rechts": list(c["fuss_r"]), "pfeiler_halb": c["halb"],
+                               "text": "a = max(0, round((spur_px*spuren - w0) / dx)). Zusammenbau: links bei (0,0) (volle Rohbildgroesse, durchsichtig ab x_b1); Mittelstueck j < a bei (x_b1 + j*dx, balken_y0 + round((x_b1 - x_l)*dy/dx) + j*dy); "
+                                       "rechts bei (rechts_ursprung_x + a*dx, a*dy). Reihenfolge links, Mitte, rechts. Referenz: tor_zusammen_rechts() in scripts/baue-strecken-assets-probe.py"}}}
+    json.dump(index, open(os.path.join(ziel, "index.json"), "w"), indent=1)
+    json.dump({"quelle": "PixelLab v2/create-image-pixflux, bestellt mit scripts/pixellab-strecken-assets-probe-14-12.py, Protokoll data/generated/strecken-assets-probe-bestellung.json",
+               "datum": "2026-12-14", "bau": "python3 -I scripts/baue-strecken-assets-probe.py " + g, "dateien": {"tor_*.png": c["roh"] + (" (gespiegelt)" if c.get("spiegeln") else "")},
+               "hinweis": "freigestellt ohne Boden; nicht eingebaut; keine Figuren, keine Animationen"}, open(os.path.join(ziel, "quellen.json"), "w"), indent=1, ensure_ascii=False)
+    print("gebaut", g, "(rechts) ->", ziel)
+
+
 def baue(g):
+    if GEBIETE[g].get("modus") == "rechts": return baue_rechts(g)
     c = GEBIETE[g]; ziel = os.path.join(AUS, g); os.makedirs(ziel, exist_ok=True)
     l, t, m, r = bausteine(g)
     for n, b in (("links", l), ("tuch", t), ("mitte", m), ("rechts", r)): b.save(os.path.join(ziel, f"tor_{n}.png"))

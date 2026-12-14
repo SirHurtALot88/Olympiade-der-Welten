@@ -1,4 +1,4 @@
-# Strecken-Assets: breites Start-/Ziel-Tor (Probe Frostpass, Wüstenpfad) (14.12.)
+# Strecken-Assets: breites Start-/Ziel-Tor für vier Gebiete (14.12.)
 
 Zu `docs/design/strecken-abschnitte-14-12.md` Abschnitt 9. Nur Bilder, Bestell- und Bauskript, **nichts eingebaut** (kein `arena-engine/`, Wertung und Fingerabdruck unberührt). Gesamtlimit des Threads 12 Generationen (Koordinator), je Gebiet höchstens 2 Versuche.
 
@@ -12,7 +12,15 @@ Zu `docs/design/strecken-abschnitte-14-12.md` Abschnitt 9. Nur Bilder, Bestell- 
 | `f_tor_breit` (Frostpass, 320 × 300, 1 Generation) | gut im ersten Versuch; Durchfahrt aber nur 115 bis 125 Bildpunkte hoch |
 | 4 Belag-Bestellungen `f_b_*` | **verworfen** (Koordinator 14.12.: wirken als gekachelte Muster mit hartem Rand). „road“ im Prompt lieferte Asphalt, Wegkreuz und Autos, nur „zugefrorener Fluss“ klappte. Bilder und Streifen sind aus dem PR entfernt, die Bestellungen stehen noch im Protokoll (zählen zum Limit). Belag kommt später im Einbau als Einfärbung des gemalten Wegs plus kleine freistehende Flecken |
 | `w_tor_breit` (Wüstenpfad, 320 × 400, 1 Generation) | gut im ersten Versuch, **1,4-fach höher**: Durchfahrt etwa 160 bis 190 Bildpunkte, ein Riese (164) passt unter den Balken |
-| Moorwald, Höllenschlund | noch nicht bestellt (siehe Thread) |
+| `m_tor_breit` (Moorwald, 320 × 400, 1 Generation) | gut im ersten Versuch (Wurzelpfeiler mit grünen Laternen, violettes Tuch). Rohbild steigt nach rechts, wird im Bauskript gespiegelt |
+| `h_tor_breit` (Höllenschlund, 320 × 400, 1 Generation) | gut im ersten Versuch (Basaltpfeiler mit Lavarissen, Hörnerschädel, rotes Tuch) |
+
+Gesamt **8 von 12 Generationen**. Chris hat Moorwald und Höllenschlund auf der Entscheidungskarte freigegeben (14.12. 23:01 MEZ).
+
+## Zwei Zusammenbau-Arten
+
+- **„mitte“ (Frostpass, Wüstenpfad):** links | Balkenstücke | Tuchzone | Balkenstücke | rechts, das Tuch bleibt ungefähr mittig. Der Balken ist neben dem Tuch sichtbar und glatt.
+- **„rechts“ (Moorwald, Höllenschlund):** links (bis `x_b1`) | a Mittelstücke | rechts. Moorwald: Tuch bleibt am linken Pfeiler, die Mittelstücke sind reines Holz (Tuch maschinell entfernt) und kommen rechts vom Tuch; Wurzelfüße des rechten Pfeilers, die unter das Tuch ragen, wandern mit dem rechten Pfeiler (`zu_rechts`). Höllenschlund: Der Balken liegt hinter dem Tuch, also besteht das Mittelstück aus Balken samt Tuch, das Tuch wird einfach länger, sein Saum ist eine Schräge (`saum`), die Zipfel am Tuchende bleiben rechts. Die Steigung des Balkens ist je Gebiet verschieden (0,4 bis 0,6), deshalb hat jedes Gebiet ein eigenes `dy` je Mittelstück.
 
 ## Tor: Bausteine statt Fertigteile
 
