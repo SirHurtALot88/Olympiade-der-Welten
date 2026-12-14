@@ -2257,5 +2257,1853 @@
    96,
    64
   ]
+ },
+ "f_fels_gross_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large slate grey boulder with cracks and a cap of snow and a few icicles, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9663,
+  "zweck": "grosser Felsbrocken (Iso-Probe)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T16:44:45Z",
+  "gen_vorher": 1733.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1732.046,
+  "dateien": [
+   "f_fels_gross_iso.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall glowing pale blue ice crystal, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9670,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso-Probe)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:45:07Z",
+  "gen_vorher": 1732.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1731.046,
+  "dateien": [
+   "f_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_bergwertung_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall frost covered stone pillars joined by a wooden beam with a blue king of the mountain banner and hanging icicles, the pillar feet end in rough uneven rock, wide enough for runners to pass through, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9672,
+  "zweck": "Bergwertungs-Bogen ohne Sockel (Iso-Probe)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T16:45:21Z",
+  "gen_vorher": 1731.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1730.046,
+  "dateien": [
+   "f_bergwertung_iso.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "h_fels_klein_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small black basalt boulder with a glowing orange crack, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9562,
+  "zweck": "kleiner Felsbrocken (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:47:35Z",
+  "gen_vorher": 1730.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1729.046,
+  "dateien": [
+   "h_fels_klein_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "h_fels_gross_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large black basalt boulder with glowing orange lava veins and ash on top, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9563,
+  "zweck": "grosser Felsbrocken (Iso)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T16:47:49Z",
+  "gen_vorher": 1729.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1728.046,
+  "dateien": [
+   "h_fels_gross_iso.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "h_fels_spitz_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall slender black basalt spire with glowing orange cracks, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9564,
+  "zweck": "hohe Felsnadel (Hang) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:48:09Z",
+  "gen_vorher": 1728.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1727.046,
+  "dateien": [
+   "h_fels_spitz_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_fels_breit_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one wide low black basalt rock mass with glowing orange cracks, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9565,
+  "zweck": "breiter flacher Fels (Hang, Kante) (Iso)",
+  "gen": [
+   128,
+   64
+  ],
+  "datum": "2026-12-14T16:48:20Z",
+  "gen_vorher": 1727.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1726.046,
+  "dateien": [
+   "h_fels_breit_iso.png"
+  ],
+  "groesse": [
+   128,
+   64
+  ]
+ },
+ "h_baum_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall charred dead tree with glowing embers in its bark, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9566,
+  "zweck": "Baum A (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:48:48Z",
+  "gen_vorher": 1726.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1725.046,
+  "dateien": [
+   "h_baum_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_baum_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one twisted burnt tree trunk with a glowing red hollow, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9567,
+  "zweck": "Baum B (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:49:00Z",
+  "gen_vorher": 1725.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1724.046,
+  "dateien": [
+   "h_baum_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_pflanze_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one thorny black bramble bush with glowing red thorns, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9568,
+  "zweck": "Pflanze (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:49:23Z",
+  "gen_vorher": 1724.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1723.046,
+  "dateien": [
+   "h_pflanze_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "h_busch_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one low dry black thorn shrub with a few embers, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9569,
+  "zweck": "niedriger Busch (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:49:33Z",
+  "gen_vorher": 1723.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1722.046,
+  "dateien": [
+   "h_busch_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "h_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall glowing orange lava crystal, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9570,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:49:50Z",
+  "gen_vorher": 1722.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1721.046,
+  "dateien": [
+   "h_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_spez_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one horned skull on a small pile of bones, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9571,
+  "zweck": "Gebietsteil B (Splitter/Obelisk/Grabstein) (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:50:08Z",
+  "gen_vorher": 1721.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1720.046,
+  "dateien": [
+   "h_spez_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "h_bergwertung_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall black basalt pillars with glowing lava cracks joined by a beam with a tattered red king of the mountain banner and skull ornaments, the pillar feet end in rough uneven rock, wide enough for runners to pass through, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9572,
+  "zweck": "Bergwertungs-Bogen ohne Sockel (Iso)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T16:50:27Z",
+  "gen_vorher": 1720.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1719.046,
+  "dateien": [
+   "h_bergwertung_iso.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "h_gipfel_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a tall black basalt stone pole with a tattered red summit flag and a small glowing ember bowl, a few rocks at its foot, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9573,
+  "zweck": "Gipfelmarke ohne Sockel (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:50:49Z",
+  "gen_vorher": 1719.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1718.046,
+  "dateien": [
+   "h_gipfel_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "h_zuschauer_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "three cheering horned demon spectators with red flags standing together, dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9574,
+  "zweck": "Zuschauer-Grueppchen (ruhend) (Iso)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T16:51:03Z",
+  "gen_vorher": 1718.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1717.046,
+  "dateien": [
+   "h_zuschauer_iso.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "f_fels_klein_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small slate grey boulder with a thin cap of snow, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9662,
+  "zweck": "kleiner Felsbrocken (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:51:16Z",
+  "gen_vorher": 1717.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1716.046,
+  "dateien": [
+   "f_fels_klein_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_fels_spitz_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall slender slate grey rock spire with a snow cap, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9664,
+  "zweck": "hohe Felsnadel (Hang) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:51:25Z",
+  "gen_vorher": 1716.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1715.046,
+  "dateien": [
+   "f_fels_spitz_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_fels_breit_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one wide low slate grey rock mass with snow on top, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9665,
+  "zweck": "breiter flacher Fels (Hang, Kante) (Iso)",
+  "gen": [
+   128,
+   64
+  ],
+  "datum": "2026-12-14T16:51:44Z",
+  "gen_vorher": 1715.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1714.046,
+  "dateien": [
+   "f_fels_breit_iso.png"
+  ],
+  "groesse": [
+   128,
+   64
+  ]
+ },
+ "f_baum_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall snow laden dark fir tree, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9666,
+  "zweck": "Baum A (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:51:56Z",
+  "gen_vorher": 1714.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1713.046,
+  "dateien": [
+   "f_baum_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_baum_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one bare dead tree covered in frost, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9667,
+  "zweck": "Baum B (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:52:15Z",
+  "gen_vorher": 1713.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1712.046,
+  "dateien": [
+   "f_baum_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_pflanze_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one frozen thorny shrub covered in frost, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9668,
+  "zweck": "Pflanze (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:52:25Z",
+  "gen_vorher": 1712.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1711.046,
+  "dateien": [
+   "f_pflanze_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_busch_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one low snowy shrub with a few dry twigs, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9669,
+  "zweck": "niedriger Busch (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:52:43Z",
+  "gen_vorher": 1711.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1710.046,
+  "dateien": [
+   "f_busch_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_spez_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one sharp ice shard leaning sideways with icicles, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9671,
+  "zweck": "Gebietsteil B (Splitter/Obelisk/Grabstein) (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:53:00Z",
+  "gen_vorher": 1710.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1709.046,
+  "dateien": [
+   "f_spez_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_gipfel_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a snow capped stone cairn with a wooden pole and a small blue summit flag, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9673,
+  "zweck": "Gipfelmarke ohne Sockel (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:53:14Z",
+  "gen_vorher": 1709.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1708.046,
+  "dateien": [
+   "f_gipfel_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_zuschauer_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "three cheering fur clad spectators with scarves and blue flags standing together, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9674,
+  "zweck": "Zuschauer-Grueppchen (ruhend) (Iso)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T16:53:32Z",
+  "gen_vorher": 1708.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1707.046,
+  "dateien": [
+   "f_zuschauer_iso.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "w_fels_klein_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small golden sandstone boulder, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9762,
+  "zweck": "kleiner Felsbrocken (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:53:46Z",
+  "gen_vorher": 1707.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1706.046,
+  "dateien": [
+   "w_fels_klein_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_fels_gross_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large terracotta sandstone boulder with wind carved layers, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9763,
+  "zweck": "grosser Felsbrocken (Iso)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T16:53:59Z",
+  "gen_vorher": 1706.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1705.046,
+  "dateien": [
+   "w_fels_gross_iso.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_fels_spitz_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall slender terracotta sandstone rock spire with wind carved bands, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9764,
+  "zweck": "hohe Felsnadel (Hang) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:54:14Z",
+  "gen_vorher": 1705.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1704.046,
+  "dateien": [
+   "w_fels_spitz_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_fels_breit_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one wide low golden sandstone mesa rock with layered bands, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9765,
+  "zweck": "breiter flacher Fels (Hang, Kante) (Iso)",
+  "gen": [
+   128,
+   64
+  ],
+  "datum": "2026-12-14T16:54:30Z",
+  "gen_vorher": 1704.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1703.046,
+  "dateien": [
+   "w_fels_breit_iso.png"
+  ],
+  "groesse": [
+   128,
+   64
+  ]
+ },
+ "w_baum_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall green saguaro cactus with two arms, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9766,
+  "zweck": "Baum A (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:54:50Z",
+  "gen_vorher": 1703.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1702.046,
+  "dateien": [
+   "w_baum_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_baum_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall dry palm tree with a few drooping fronds, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9767,
+  "zweck": "Baum B (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:55:15Z",
+  "gen_vorher": 1702.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1701.046,
+  "dateien": [
+   "w_baum_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_pflanze_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one wild round barrel cactus with yellow flowers growing straight out of the sand, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9768,
+  "zweck": "Pflanze (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:55:31Z",
+  "gen_vorher": 1701.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1700.046,
+  "dateien": [
+   "w_pflanze_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_busch_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one low dry thorn bush, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9769,
+  "zweck": "niedriger Busch (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:55:40Z",
+  "gen_vorher": 1700.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1699.046,
+  "dateien": [
+   "w_busch_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one bleached giant ribcage standing upright, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9770,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:55:59Z",
+  "gen_vorher": 1699.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1698.046,
+  "dateien": [
+   "w_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_spez_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one broken sandstone obelisk with turquoise glyphs, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9771,
+  "zweck": "Gebietsteil B (Splitter/Obelisk/Grabstein) (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:56:10Z",
+  "gen_vorher": 1698.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1697.046,
+  "dateien": [
+   "w_spez_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_bergwertung_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall carved sandstone pillars joined by a heavy beam with a turquoise cloth king of the mountain banner, the pillar feet end in rough uneven rock, wide enough for runners to pass through, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9772,
+  "zweck": "Bergwertungs-Bogen ohne Sockel (Iso)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T16:56:25Z",
+  "gen_vorher": 1697.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1696.046,
+  "dateien": [
+   "w_bergwertung_iso.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "w_gipfel_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a sandstone cairn with a wooden pole and a torn turquoise summit flag, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9773,
+  "zweck": "Gipfelmarke ohne Sockel (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:56:44Z",
+  "gen_vorher": 1696.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1695.046,
+  "dateien": [
+   "w_gipfel_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "w_zuschauer_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "three cheering desert nomad spectators in turbans and robes with turquoise flags standing together, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9774,
+  "zweck": "Zuschauer-Grueppchen (ruhend) (Iso)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T16:56:57Z",
+  "gen_vorher": 1695.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1694.046,
+  "dateien": [
+   "w_zuschauer_iso.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_fels_klein_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small dark mossy boulder, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9862,
+  "zweck": "kleiner Felsbrocken (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T16:57:17Z",
+  "gen_vorher": 1694.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1693.046,
+  "dateien": [
+   "m_fels_klein_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_fels_gross_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large dark mossy boulder with hanging moss and tiny fungi, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9863,
+  "zweck": "grosser Felsbrocken (Iso)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T16:57:30Z",
+  "gen_vorher": 1693.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1692.046,
+  "dateien": [
+   "m_fels_gross_iso.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "m_fels_spitz_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall slender dark mossy rock spire with hanging moss, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9864,
+  "zweck": "hohe Felsnadel (Hang) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:57:56Z",
+  "gen_vorher": 1692.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1691.046,
+  "dateien": [
+   "m_fels_spitz_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_fels_breit_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one wide low dark mossy rock mass with ferns, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9865,
+  "zweck": "breiter flacher Fels (Hang, Kante) (Iso)",
+  "gen": [
+   128,
+   64
+  ],
+  "datum": "2026-12-14T16:58:09Z",
+  "gen_vorher": 1691.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1690.046,
+  "dateien": [
+   "m_fels_breit_iso.png"
+  ],
+  "groesse": [
+   128,
+   64
+  ]
+ },
+ "m_baum_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one tall gnarled dead swamp tree with hanging moss, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9866,
+  "zweck": "Baum A (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:58:23Z",
+  "gen_vorher": 1690.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1689.046,
+  "dateien": [
+   "m_baum_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_baum_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one twisted willow like swamp tree with drooping branches, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9867,
+  "zweck": "Baum B (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T16:58:48Z",
+  "gen_vorher": 1689.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1688.046,
+  "dateien": [
+   "m_baum_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "f_zuschauer_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": false
+  },
+  "prompt": "three small cheering people in thick fur coats with scarves and a blue flag, standing close together, seen from slightly above at a three quarter angle, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, three quarter view from slightly above, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9733,
+  "zweck": "Zuschauer-Grueppchen Frostpass (Iso, ohne Platte, Versuch 1)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:00:29Z",
+  "gen_vorher": 1688.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1687.046,
+  "dateien": [
+   "f_zuschauer_iso2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_zuschauer_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "three small horned demon spectators with tattered red flags standing close together, black skin, glowing red eyes, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9653,
+  "zweck": "Zuschauer Hoellenschlund (Iso, Probe grimy)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:03:41Z",
+  "gen_vorher": 1687.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1686.046,
+  "dateien": [
+   "h_zuschauer_iso2.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "h_bergwertung_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall black basalt pillars with skull ornaments joined by a wooden beam with a tattered red banner, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9651,
+  "zweck": "Bergwertung Hoellenschlund (Iso, Probe grimy)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T17:03:53Z",
+  "gen_vorher": 1686.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1685.046,
+  "dateien": [
+   "h_bergwertung_iso2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "w_fels_gross_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large terracotta sandstone boulder with wind carved layers and cracks, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta",
+  "saat": 9842,
+  "zweck": "Grosser Fels Wuestenpfad (Iso, Probe grimy)",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-14T17:04:29Z",
+  "gen_vorher": 1685.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1684.046,
+  "dateien": [
+   "w_fels_gross_iso2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "h_zuschauer_iso3": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a crowd of three small horned demons raising tattered red flags, standing directly on bare cracked black ground, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy hellish volcano, black basalt, glowing orange lava veins",
+  "saat": 9693,
+  "zweck": "Zuschauer Hoellenschlund (Iso, Versuch 3, einziger)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-14T17:05:49Z",
+  "gen_vorher": 1684.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1683.046,
+  "dateien": [
+   "h_zuschauer_iso3.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_bergwertung_iso2": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "two tall mossy dead tree trunks joined by a wooden beam with a tattered purple banner and hanging lanterns, wide enough for runners to pass through, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+  "saat": 9951,
+  "zweck": "Bergwertung Moorwald (Iso, Probeteil grimy)",
+  "gen": [
+   128,
+   96
+  ],
+  "datum": "2026-12-14T17:06:07Z",
+  "gen_vorher": 1683.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1682.046,
+  "dateien": [
+   "m_bergwertung_iso2.png"
+  ],
+  "groesse": [
+   128,
+   96
+  ]
+ },
+ "m_pflanze_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one clump of tall swamp reeds and cattails, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9868,
+  "zweck": "Pflanze (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:07:20Z",
+  "gen_vorher": 1682.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1681.046,
+  "dateien": [
+   "m_pflanze_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_busch_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one low clump of dark purple ferns and brambles, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9869,
+  "zweck": "niedriger Busch (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:07:35Z",
+  "gen_vorher": 1681.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1680.046,
+  "dateien": [
+   "m_busch_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_spez_a_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one large glowing green mushroom, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9870,
+  "zweck": "Gebietsteil A (Kristall/Rippen/Pilz) (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T17:07:52Z",
+  "gen_vorher": 1680.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1679.046,
+  "dateien": [
+   "m_spez_a_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
+ },
+ "m_spez_b_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "one small crooked mossy stone cross grave marker with a few vines, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9871,
+  "zweck": "Gebietsteil B (Splitter/Obelisk/Grabstein) (Iso)",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-14T17:08:06Z",
+  "gen_vorher": 1679.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1678.046,
+  "dateien": [
+   "m_spez_b_iso.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_gipfel_iso": {
+  "endpunkt": "/v2/create-image-pixflux",
+  "extra": {
+   "outline": "single color black outline",
+   "detail": "highly detailed",
+   "view": "low top-down",
+   "no_background": true,
+   "isometric": true
+  },
+  "prompt": "a mossy stone cairn with a crooked wooden pole and a small purple summit flag, dark fantasy undead swamp forest, murky green and deep purple, glowing green mist, a single isolated object cut out on a fully transparent background, natural free standing silhouette with a ragged irregular bottom edge, isometric view, hand painted chunky 16-bit pixel art, soft dithered shading, no text, no characters",
+  "saat": 9873,
+  "zweck": "Gipfelmarke ohne Sockel (Iso)",
+  "gen": [
+   64,
+   96
+  ],
+  "datum": "2026-12-14T17:08:24Z",
+  "gen_vorher": 1678.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 1677.046,
+  "dateien": [
+   "m_gipfel_iso.png"
+  ],
+  "groesse": [
+   64,
+   96
+  ]
  }
 }

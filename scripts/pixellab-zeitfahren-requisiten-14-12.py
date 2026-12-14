@@ -6,7 +6,7 @@ Gipfelmarke, Zuschauer-Grueppchen) - ohne Boden, Platte oder Sockel, damit sie i
     python3 -I scripts/pixellab-zeitfahren-requisiten-14-12.py guthaben | summe | liste
 
 Je Name genau EIN POST (create-image-pixflux, 1 Generation), keine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; eine Neubestellung
-heisst eine neue Namensendung, z. B. f_fels_gross2, von Hand). Obergrenze 80 Generationen. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header).
+heisst eine neue Namensendung, z. B. f_fels_gross2, von Hand). Obergrenze 130 Generationen (80 + 50 Iso). Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header).
 Keine Figuren, keine Animationen: nur Requisiten (Zuschauer-Gruppen sind ruhende Bilder). Rohbilder data/generated/zeitfahren-requisiten-roh/,
 Protokoll data/generated/zeitfahren-requisiten-bestellung.json. Nachbereiten (Zuschnitt, Schatten): scripts/baue-zeitfahren-requisiten.py
 """
@@ -17,7 +17,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "zeitfahren-requisiten-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "zeitfahren-requisiten-bestellung.json")
-OBERGRENZE, SCHRANKE = 80.0, 78.0
+OBERGRENZE, SCHRANKE = 130.0, 128.0   # 80 laut Auftrag, +50 fuer den Iso-Satz (Chris 14.12., Entscheidungskarte)
 A = {}
 
 
@@ -25,7 +25,7 @@ def pixen(name, gen, prompt, saat, zweck, ep="/create-image-pixflux", **extra):
     e = {"outline": "single color black outline", "detail": "highly detailed", "view": "side", "no_background": True, "enhance_prompt": False}
     e.update(extra)
     if ep.endswith("pixflux"):
-        e.pop("enhance_prompt", None); e["isometric"] = False
+        e.pop("enhance_prompt", None); e.setdefault("isometric", False)
     A[name] = dict(gen=gen, prompt=prompt, saat=saat, zweck=zweck, ep=ep, extra={k: v for k, v in e.items() if v is not None})
 
 
@@ -134,6 +134,35 @@ for _n, _t in _NEU.items():
 
 # m_zuschauer2 kam wieder mit Baumrahmen; dritte Fassung ohne Baeume im Text, Figuren vor leerem Hintergrund
 pixen("m_zuschauer3", (96, 64), "three small hooded figures in purple robes holding up glowing lanterns, standing side by side on a small patch of bare mud, plain empty background, dark fantasy undead swamp forest, murky green and deep purple, " + FREI, 9800 + 13 + 80, "Zuschauer-Grueppchen (ruhend), dritte Fassung")
+
+
+# Iso-Fassung (Chris 14.12.: die Seitenansicht wirkt flach, Arena ist immer 2D-isometrisch; Probe f_fels_gross_iso, f_spez_a_iso, f_bergwertung_iso war gut):
+# alle Teile aller Gebiete noch einmal mit isometric=True, view "low top-down", Endung _iso. Die Texte der Nachbestellungen (_NEU) gelten gleich von Anfang an.
+for _p in "hfwm":
+    for _n in GROESSE:
+        _k = _p + "_" + _n
+        _a = A[_k]
+        _pr = _a["prompt"].replace("side view", "isometric view").replace(", seen from the front", "")
+        if _k in _NEU:
+            _pr = _pr.replace(_a["prompt"].split(", ", 1)[0], _NEU[_k], 1).replace("side view", "isometric view").replace(", seen from the front", "")
+        pixen(_k + "_iso", _a["gen"], _pr, _a["saat"] + 61, _a["zweck"] + " (Iso)", isometric=True, view="low top-down")
+
+
+# Nachbestellung der Iso-Teile mit Sockel/Platte (14.12., nach Sichtung durch den Koordinator). Versuch 1: Frost-Zuschauer ohne isometric-Schalter, nur Blick
+# von schraeg oben (view low top-down, isometric=False), Prompt nennt nur die Gestalten und keinen Boden.
+pixen("f_zuschauer_iso2", (96, 64), "three small cheering people in thick fur coats with scarves and a blue flag, standing close together, seen from slightly above at a three quarter angle, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, " + FREI.replace("side view", "three quarter view from slightly above"), 9600 + 13 + 120, "Zuschauer-Grueppchen Frostpass (Iso, ohne Platte, Versuch 1)", isometric=False, view="low top-down")
+
+
+# Proben fuer die drei nicht schneidbaren Iso-Teile (Freigabe Koordinator 14.12.): "grimy, dark fantasy, gritty", isometrisch, Boden nicht erwaehnt
+_GRIMY = "grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft dithered shading, isometric view, a single isolated object cut out on a fully transparent background, no text"
+pixen("h_zuschauer_iso2", (96, 64), "three small horned demon spectators with tattered red flags standing close together, black skin, glowing red eyes, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 13 + 140, "Zuschauer Hoellenschlund (Iso, Probe grimy)", isometric=True, view="low top-down")
+pixen("h_bergwertung_iso2", (128, 96), "two tall black basalt pillars with skull ornaments joined by a wooden beam with a tattered red banner, wide enough for runners to pass through, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 11 + 140, "Bergwertung Hoellenschlund (Iso, Probe grimy)", isometric=True, view="low top-down")
+pixen("w_fels_gross_iso2", (96, 96), "one large terracotta sandstone boulder with wind carved layers and cracks, " + _GRIMY + ", dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta", 9700 + 2 + 140, "Grosser Fels Wuestenpfad (Iso, Probe grimy)", isometric=True, view="low top-down")
+
+
+# Freigabe Koordinator 14.12.: genau ein Versuch fuer die Hoellen-Zuschauer ohne Platte; ein Probeteil Moorwald mit Grimy-Prompt
+pixen("h_zuschauer_iso3", (96, 64), "a crowd of three small horned demons raising tattered red flags, standing directly on bare cracked black ground, " + _GRIMY + ", dark fantasy hellish volcano, black basalt, glowing orange lava veins", 9500 + 13 + 180, "Zuschauer Hoellenschlund (Iso, Versuch 3, einziger)", isometric=True, view="low top-down")
+pixen("m_bergwertung_iso2", (128, 96), "two tall mossy dead tree trunks joined by a wooden beam with a tattered purple banner and hanging lanterns, wide enough for runners to pass through, " + _GRIMY + ", dark fantasy undead swamp forest, murky green and deep purple, glowing green mist", 9800 + 11 + 140, "Bergwertung Moorwald (Iso, Probeteil grimy)", isometric=True, view="low top-down")
 
 
 def protokoll():

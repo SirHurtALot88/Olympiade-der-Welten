@@ -2,7 +2,7 @@
 """Zeitfahren-Requisiten ohne Sockel (14.12.): aus den PixelLab-Rohbildern (data/generated/zeitfahren-requisiten-roh/) die Spielbilder unter
 public/sprites/welten/zf-requisiten/<gebiet>/ bauen. Deterministisch, ohne Netz.
 
-    python3 -I scripts/baue-zeitfahren-requisiten.py [hoellenschlund|frostpass|wuestenpfad|moorwald ...]
+    python3 -I scripts/baue-zeitfahren-requisiten.py [hoellenschlund|frostpass|wuestenpfad|moorwald ...] [--seite]
     python3 -I scripts/baue-zeitfahren-requisiten.py --bogen    # Kontaktboegen nach /mnt/project-files/requisiten-neu/
 
 Je Gebiet entstehen:
@@ -39,6 +39,93 @@ GRUPPEN = {
 }
 
 
+# Iso-Fassung: Teile, die das Modell auf eine Platte (Raute, Block) gestellt hat. Platte wird im Bau weggeschnitten, der weiche Schatten ersetzt sie.
+# schnitt = Anteil der Bildhoehe, ab dem alles wegfaellt; farbe = (Farbname, ab Anteil): Bildpunkte dieser Farbe fallen ab dieser Hoehe weg (Plattenoberflaeche).
+# Rohbilder in data/generated/zeitfahren-requisiten-roh/<k>_<art>_iso.png. Nach Sichtung der Rohbilder mit Hoehenlineal gesetzt (14.12.).
+PLATTE = {
+    ("f", "baum_a"): dict(schnitt=0.77),
+    ("f", "zuschauer"): dict(schnitt=0.62, farbe=[("weiss", 0.45), ("dunkelblau", 0.5)], offnen=True),
+    ("h", "busch"): dict(schnitt=0.74),
+    ("h", "gipfel"): dict(schnitt=0.85),
+    ("w", "spez_a"): dict(schnitt=0.77),
+    ("m", "spez_b"): dict(schnitt=0.60, offnen=True),
+    ("m", "pflanze"): dict(schnitt=1.0, farbe=[("scheibe", 0.62), ("gruenspur", 0.82)]),                      # dunkle Scheibe unter dem Gras
+    ("m", "busch"): dict(schnitt=1.0, farbe=("violett", 0.55)),                        # dunkel-lila Scheibe unter dem Farn
+    ("m", "gipfel"): dict(schnitt=0.81, farbe=("moos", 0.62), offnen=True),            # Rasenblock unter dem Turm
+    ("w", "zuschauer"): dict(schnitt=0.72, farbe=[("sand", 0.36), ("braun", 0.5)], offnen=True),
+}
+# nicht sauber wegzuschneiden (Platte hat dieselben Farben wie das Teil oder hoeher als der Fuss): Nachbestell-Liste
+NACHBESTELLEN = [("h", "zuschauer")]   # Probe h_zuschauer_iso2 stand wieder auf Platte
+FARBEN = {"gruenspur": lambda a: (a[..., 1] > a[..., 0] + 30) & (a[..., 1] > a[..., 2] + 25) & (a[..., 1] < 150),
+          "scheibe": lambda a: (((a[..., 2] > a[..., 1] + 18) & (a[..., 2] > a[..., 0])) | ((abs(a[..., 0] - a[..., 1]) < 10) & (a[..., 2] > a[..., 0] + 8))) & (a[..., :3].max(axis=2) < 130),
+          "violett": lambda a: (a[..., 2] > a[..., 1] + 18) & (a[..., 2] > a[..., 0]) & (a[..., :3].max(axis=2) < 130),
+          "moos": lambda a: (a[..., 1] > a[..., 0] + 35) & (a[..., 1] > a[..., 2] + 35) & (a[..., 1] > 110),
+          "dunkelblau": lambda a: (a[..., 2] > a[..., 0] + 25) & (a[..., :3].max(axis=2) < 120),
+          "braun": lambda a: (a[..., 0] > 130) & (a[..., 1] > 80) & (a[..., 2] < 95) & (a[..., 0] - a[..., 1] > 35) & (a[..., 1] > 75),
+          "weiss": lambda a: a[..., :3].min(axis=2) > 185, "sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 160) & (a[..., 1] > a[..., 2] + 30)}
+
+
+# Rohnamen der Iso-Proben "grimy" (Nachbestellung 14.12.), wo sie die erste Iso-Fassung ersetzen
+ISO_ROH = {("m", "bergwertung"): "m_bergwertung_iso2", ("h", "bergwertung"): "h_bergwertung_iso2", ("w", "fels_gross"): "w_fels_gross_iso2"}
+# Bodenflecken, die zu hell und zu scharf am Rand sind (Wuestenpfad: helle Sandinseln): Fleckfarbe zum Bodenton hin abdunkeln und den Rand weich ausblenden.
+# (ab = Hoehenanteil, ab dem der Fleck gesucht wird; farbe = Farbname; ton = Bodenton gemischt mit Anteil tint; breite = Auslaufbreite in Bildpunkten)
+FLECK = {
+    ("w", "fels_klein"): dict(ab=0.55), ("w", "fels_gross"): dict(ab=0.6), ("w", "fels_spitz"): dict(ab=0.7), ("w", "fels_breit"): dict(ab=0.45),
+    ("w", "baum_a"): dict(ab=0.8), ("w", "baum_b"): dict(ab=0.88), ("w", "pflanze"): dict(ab=0.7), ("w", "busch"): dict(ab=0.7),
+    ("w", "spez_b"): dict(ab=0.65), ("w", "bergwertung"): dict(ab=0.65), ("w", "gipfel"): dict(ab=0.7),
+    ("h", "bergwertung"): dict(ab=0.72, farbe="dunkel", tint=0.0),
+    # Moorwald: hellgruene Moosflecken zum Bodenton abdunkeln und weich auslaufen lassen
+    ("m", "fels_klein"): dict(ab=0.7, farbe="moos"), ("m", "fels_gross"): dict(ab=0.78, farbe="moos"), ("m", "fels_spitz"): dict(ab=0.8, farbe="moos"),
+    ("m", "fels_breit"): dict(ab=0.6, farbe="moos"), ("m", "baum_a"): dict(ab=0.88, farbe="moos"), ("m", "baum_b"): dict(ab=0.88, farbe="moos"),
+    ("m", "spez_a"): dict(ab=0.85, farbe="moos"),
+}
+BODENTON = {"m": "zf-moorwald/boden.png", "w": "zf-wuestenpfad/boden.png", "h": "hoellenschlund-iso/boden.png"}
+FARBEN_FLECK = {"sand": lambda a: (a[..., 0] > 190) & (a[..., 1] > 125) & (a[..., 2] < 165) & (a[..., 1] > a[..., 2] + 25),
+                "dunkel": lambda a: a[..., :3].max(axis=2) < 110,
+                "moos": lambda a: (a[..., 1] > a[..., 0] + 35) & (a[..., 1] > a[..., 2] + 35) & (a[..., 1] > 110)}
+
+
+def abstand(a, maxi):
+    """Abstand jedes deckenden Bildpunkts zum Rand der Silhouette (Schritte der 4er-Nachbarschaft, bis maxi)."""
+    d = np.zeros(a.shape, np.int32); cur = a.copy()
+    for i in range(1, maxi + 1):
+        e = cur.copy(); e[1:-1, 1:-1] = cur[1:-1, 1:-1] & cur[:-2, 1:-1] & cur[2:, 1:-1] & cur[1:-1, :-2] & cur[1:-1, 2:]
+        e[0, :] = e[-1, :] = e[:, 0] = e[:, -1] = False
+        d[cur & ~e] = i; cur = e
+    d[cur] = maxi + 1
+    return d
+
+
+def fleck_weich(im, k, spec):
+    arr = np.array(im).astype(np.float32); h = arr.shape[0]
+    boden = np.array(Image.open(os.path.join(WURZEL, "public", "sprites", "welten", BODENTON[k])).convert("RGB")).reshape(-1, 3).astype(np.float32).mean(axis=0)
+    m = FARBEN_FLECK[spec.get("farbe", "sand")](arr) & (arr[..., 3] > 8); m[:int(h * spec["ab"])] = False
+    t = spec.get("tint", 0.55)
+    arr[..., :3][m] = arr[..., :3][m] * (1 - t) + boden * t
+    br = spec.get("breite", 6)
+    d = abstand(arr[..., 3] > 8, br)
+    f = np.clip(d / (br + 1.0), 0.0, 1.0); f = f * f * (3 - 2 * f)
+    arr[..., 3] = np.where(m, arr[..., 3] * np.maximum(f, 0.0), arr[..., 3])
+    return Image.fromarray(arr.astype(np.uint8), "RGBA")
+
+
+def platte_weg(im, spec):
+    arr = np.array(im); h = arr.shape[0]
+    arr[int(h * spec["schnitt"]):, :, 3] = 0
+    f = spec.get("farbe", [])
+    for name, ab in ([f] if isinstance(f, tuple) else f):
+        m = FARBEN[name](arr.astype(np.int16)); m[:int(h * ab)] = False
+        arr[m, 3] = 0
+    if spec.get("offnen"):   # duenne Restlinien (Plattenkante) verschwinden, Figuren (>= 2 Bildpunkte dick) bleiben
+        a = arr[..., 3] > 8; y0 = int(h * 0.45)
+        e = a.copy(); e[1:-1, 1:-1] = a[1:-1, 1:-1] & a[:-2, 1:-1] & a[2:, 1:-1] & a[1:-1, :-2] & a[1:-1, 2:]
+        d = e.copy(); d[1:-1, 1:-1] = e[1:-1, 1:-1] | e[:-2, 1:-1] | e[2:, 1:-1] | e[1:-1, :-2] | e[1:-1, 2:]
+        d &= a
+        a2 = a.copy(); a2[y0:] = d[y0:]
+        arr[..., 3] = np.where(a2, arr[..., 3], 0)
+    return Image.fromarray(arr, "RGBA")
+
+
 def lade(n):
     return Image.open(os.path.join(ROH, n + ".png")).convert("RGBA")
 
@@ -50,15 +137,32 @@ def weich_unten(im, stufen):
     return Image.fromarray(arr.astype(np.uint8), "RGBA")
 
 
+ISO = "--seite" not in sys.argv   # Standard seit 14.12.: Iso-Fassung (Rohnamen mit Endung _iso); --seite baut die Seitenansicht aus #2258
+
+
+# Teile, die es in der Iso-Fassung (noch) nicht gibt: Zuschauer Hoellenschlund (drei Versuche, immer auf Platte), Moorwald-Zuschauer
+AUSLASSEN = {("h", "zuschauer"), ("m", "zuschauer")}
+
+
 def teil(k, art):
-    name = ROHNAME.get((k, art), f"{k}_{art}")
+    if ISO and (k, art) in AUSLASSEN:
+        return None, None
+    name = ISO_ROH.get((k, art), f"{k}_{art}_iso") if ISO else ROHNAME.get((k, art), f"{k}_{art}")
+    if not os.path.exists(os.path.join(ROH, name + ".png")):
+        return None, None
     if name is None:
         return None, None
     im = lade(name)
     # Zuschauer sind drei getrennte Figuren: niedrige Schwelle, damit keine wegfaellt
+    if ISO and (k, art) in PLATTE:
+        im = platte_weg(im, PLATTE[(k, art)])
+    if ISO and (k, art) in FLECK:
+        im = fleck_weich(im, k, FLECK[(k, art)])
     im = G.bereinige(im, anteil=0.08 if art == "zuschauer" else 0.3)
     bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     im = im.crop(bb)
+    if ISO and (k, art) in PLATTE:
+        im = weich_unten(im, 4)
     if (k, art) in WEICH_UNTEN:
         im = weich_unten(im, WEICH_UNTEN[(k, art)])
     return im, name
@@ -113,6 +217,8 @@ def gruppe(teile, liste):
 def baue(gebiet):
     k = GEBIETE[gebiet]
     ziel = os.path.join(AUS, gebiet); os.makedirs(ziel, exist_ok=True)
+    for alt in os.listdir(ziel):   # keine Reste aus einer anderen Ansicht (Seite/Iso) stehen lassen
+        if alt.endswith(".png"): os.remove(os.path.join(ziel, alt))
     index, quellen, teile = {}, {}, {}
     for art in TEILE:
         im, roh = teil(k, art)
@@ -129,7 +235,7 @@ def baue(gebiet):
         s.save(os.path.join(ziel, n + "_schatten.png"), "PNG")
         index[n] = {"w": im.width, "h": im.height, "fuss": [im.width // 2, im.height], "schatten": {"w": s.width, "h": s.height, "mitte": list(mitte)}}
     json.dump(index, open(os.path.join(ziel, "index.json"), "w"), indent=1)
-    json.dump({"quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-requisiten-14-12.py, Protokoll data/generated/zeitfahren-requisiten-bestellung.json",
+    json.dump({"ansicht": "iso (isometric=true, view low top-down)" if ISO else "seite", "quelle": "PixelLab pixflux (v2/create-image-pixflux), bestellt mit scripts/pixellab-zeitfahren-requisiten-14-12.py, Protokoll data/generated/zeitfahren-requisiten-bestellung.json",
                "datum": "2026-12-14", "bau": "python3 -I scripts/baue-zeitfahren-requisiten.py " + gebiet, "dateien": quellen,
                "hinweis": "freigestellte Requisiten ohne Boden und Sockel; zu jedem Teil <name>_schatten.png (weicher Bodenschatten, Anker = Fusspunkt); Gruppen aus Einzelteilen zusammengesetzt; keine Figuren, keine Animationen"},
               open(os.path.join(ziel, "quellen.json"), "w"), indent=1, ensure_ascii=False)
