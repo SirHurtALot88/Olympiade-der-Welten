@@ -37,3 +37,12 @@ Kosten: 127 Generationen (je 1), davon 16 Stilprobe mit `pixen`, 52 für die Iso
 ## Sichtprüfung
 
 Kontaktbögen auf dem echten Boden des Gebiets, mit Schatten, 2-fach: `/mnt/project-files/requisiten-neu/final-iso-<gebiet>.jpg`. Angesehen: kein Teil hat Platte, Sockel oder Rahmen; Teile stehen auf Fleck oder im Boden. Schwächen: Höllenschlund und Moorwald haben keine Zuschauer; Moorwald-Bogen ist braun statt moosgrün, oben goldene Ringe; manche Höllen-Teile (Bäume, Pflanze, Busch) sehen wie Lava-Kegel und Stümpfe aus, die Vielfalt ist gering.
+
+## Einbau in die Welt (Probe Frostpass, 14.12.)
+
+Nur der **Frostpass** ist eingebaut, die drei anderen Gebiete folgen nach der Sichtung. `ZFH_GEBIET.frostpass.req` (`zfHReq`, Modul `arena-engine/61-09`) lädt die 17 Teile samt Schatten (`r_<name>`, `r_<name>_s`); `zfHReqSetzen` setzt sie, `zfHPropZeichnen` zeichnet den Schatten mit der Mitte auf dem Fußpunkt vor dem Teil (und deckt ihn mit hinter Hängen ab, 61-10).
+- Regeln: nur Zellen Rand/Ebene, mindestens 4,7 vom Weg, nie in der Schlucht; Maßstab immer 1; feste Hashes (kein `rr()`), Dichte wechselt abschnittsweise (nie ein Raster). Hänge (Neigung > 9) bekommen `gruppe_hang`, `fels_gross`, `fels_spitz`; Engstelle an der Schlucht `gruppe_felsen`, `fels_breit`; flacher Wegrand Gruppen und Bäume, weiter weg Büsche; Zuschauer sparsam (alle 4,2 m).
+- Berge: `r_bergwertung` quer über den Weg, `r_gipfel` daneben, `fels_spitz`/`fels_gross`/`gruppe_hang` an den Hängen.
+- Entfallen im Frostpass: die alten `t_tanne/kristall/knochen/statue`, die Start-Fackeln und die Sockel-Fassungen `zf-berge/f_*`. **Bleiben bewusst**: Tor, Zwischenzeit-Tafel und Zentrum (`tor.png`, `tafel.png`, `zentrum.png`), die selbst auf Sockeln stehen; sie sind nicht Teil dieser Bestellung.
+- Sonde: `window.__arena.zfIsoWelt("frostpass").requisiten` zählt Gruppen, Einzelteile, Hangteile.
+- Aufnahme: `scripts/aufnahme-zeitfahren-hoehen-13-12.mjs <ordner> <praefix> --welt=frostpass --zeiten=2,30,50 --canvas=1 --cvgroesse=1920x1080` (Berg: zusätzlich `--rundfahrt=1 --typ=bergig`). Nur Darstellung, Fingerabdruck gleich (GESAMT 651201f3ecfb).

@@ -58267,6 +58267,17 @@
     for(const n of props)o["t_"+n]=d+"t_"+n+".png";
     return Object.freeze(o);
   }
+  // EINGEBETTETE REQUISITEN (14.12., public/sprites/welten/zf-requisiten/<gebiet>/, docs/design/zeitfahren-requisiten-14-12.md): freistehende Iso-Teile ohne Sockel, je Teil ein
+  // Schattenbild. idx: Name -> [Fusspunkt x, y, Schatten-Mitte x, y] (aus index.json); der Schatten liegt mit seiner Mitte auf dem Fusspunkt und wird VOR dem Teil gezeichnet.
+  // Schluessel im Bilder-Satz: r_<name> und r_<name>_s; fuss gilt fuer r_<name>, schAnker fuer r_<name>.
+  function zfHReq(ordner,idx){
+    const bilder={}, fuss={}, schAnker={};
+    for(const n of Object.keys(idx)){ bilder["r_"+n]="welten/zf-requisiten/"+ordner+"/"+n+".png"; bilder["r_"+n+"_s"]="welten/zf-requisiten/"+ordner+"/"+n+"_schatten.png"; fuss["r_"+n]=[idx[n][0],idx[n][1]]; schAnker["r_"+n]=[idx[n][2],idx[n][3]]; }
+    return Object.freeze({bilder:Object.freeze(bilder),fuss:Object.freeze(fuss),schAnker:Object.freeze(schAnker)});
+  }
+  const ZFH_REQ_FROSTPASS=zfHReq("frostpass",{fels_klein:[19,38,27,13],fels_gross:[44,68,52,20],fels_spitz:[22,86,30,14],fels_breit:[46,51,54,21],baum_a:[24,65,32,14],baum_b:[21,84,29,13],
+    pflanze:[23,57,31,14],busch:[23,47,31,14],spez_a:[20,86,28,13],spez_b:[24,55,32,14],bergwertung:[51,71,59,21],gipfel:[26,74,34,15],zuschauer:[23,31,31,14],
+    gruppe_felsen:[68,80,76,21],gruppe_hang:[63,100,71,21],gruppe_wald:[62,100,70,21],gruppe_gebiet:[54,100,62,21]});
   const ZFH_LICHT_HOELLE=["255,150,50","255,90,20","255,60,10"];
   const ZFH_GEFAHR_HOELLE=Object.freeze({wort:"Lava",titel:"Lava-Sturz",fall:"in die Lava",spritzer:Object.freeze(["#ffd23a","#ff6a1a"]),ring:"#ff8a2a",blasen:Object.freeze(["#ffd23a","#ff7a1a"])});
   // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
@@ -58276,7 +58287,7 @@
       russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
       geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
       tor:"p_knochentor_f",torSk:1.9,tafel:"p_runentafel",tafelSk:1.5,zentrum:"w_vulkan",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
-    frostpass:Object.freeze({bilder:zfHGebietBilder("frostpass",["tanne","kristall","knochen","fackel","statue"]),fuss:Object.freeze({}),licht:Object.freeze({t_fackel:[0,-24,70],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
+    frostpass:Object.freeze({req:ZFH_REQ_FROSTPASS,bilder:Object.freeze(Object.assign({},zfHGebietBilder("frostpass",[]),ZFH_REQ_FROSTPASS.bilder)),fuss:ZFH_REQ_FROSTPASS.fuss,licht:Object.freeze({t_fackel:[0,-24,70],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
       himmel:Object.freeze(["#16283f","#0e1a2b","#070d16"]),vig:0.3,fade:"7,13,22",dunst:Object.freeze(["30,60,95","30,60,95","30,60,95"]),grund:"#0e1a2b",
       russ:0.72,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([1.08,1.14,1.2]),schlund:Object.freeze([0.55,0.72,0.95]),gefahrBild:"gefahr",gluehen:"kalt",gluehStaerke:0.3,
       geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
@@ -58322,7 +58333,7 @@
 
   // ---- Bilder -----------------------------------------------------------------------------------------------------------------------
   function zfHBilderStart(wid){
-    wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
+    wid=wid||zfHWid; const Z=zfHZ(wid), liste=Object.assign({},zfHGb(wid).bilder,zfHGb(wid).req?{}:zfRfBergBilder(wid));   // 61-12: Berg-Requisiten je Gebiet
     if(Z.gestartet)return; Z.gestartet=true;
     for(const name of Object.keys(liste)){
       const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
@@ -58574,6 +58585,56 @@
     const fx=zfHK(x*D.DR,0,D.gw-1.001), fy=zfHK(y*D.DR,0,D.gh-1.001), i=fx|0, j=fy|0, u=fx-i, v=fy-j, w=D.gw;
     return zfHL(zfHL(arr[j*w+i],arr[j*w+i+1],u),zfHL(arr[(j+1)*w+i],arr[(j+1)*w+i+1],u),v);
   }
+  // EINGEBETTETE REQUISITEN setzen (nur Gebiete mit gc.req). Regeln (docs/design/zeitfahren-requisiten-14-12.md): nichts auf dem Weg und nichts auf der freien Flaeche,
+  // sondern Gruppen am Wegrand und Felsen an Haengen und Kanten; sparsam und ungleichmaessig; Massstab immer 1 (kein Skalieren), Abwechslung ueber Spiegeln und die Wahl der Teile.
+  // Feste Hashes (zfHMul), kein rr(): Darstellung, nicht Wertung.
+  function zfHReqSetzen(w,gc,thema,c){
+    const {prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,S}=c, R=zfHMul((thema.deko.saat||77)+9001), gesetzt=[], ph=R()*6.283;
+    const nah=(x,y,d)=>{ for(const q of gesetzt)if(Math.hypot(q[0]-x,q[1]-y)<d)return true; return false; };
+    // Hangneigung in Bildpunkten Hoehe je Kachel (aus dem Hoehenfeld des Gelaendes)
+    const steil=(x,y)=>Math.hypot(hAt(x+1.4,y)-hAt(x-1.4,y),hAt(x,y+1.4)-hAt(x,y-1.4))/2.8;
+    const setze=(name,p,extra)=>{ prop("r_"+name,p.gx,p.gy,hAt(p.gx,p.gy),1,Object.assign({spiegel:R()<0.5},extra||{})); gesetzt.push([p.gx,p.gy]); };
+    const ok=(p,min)=>{ const cx=Math.floor(p.gx), cy=Math.floor(p.gy); if(cx<2||cy<2||cx>=WB-2||cy>=HB-2)return false; const ct=cellTyp[cy*WB+cx]; if(ct!==1&&ct!==2)return false;
+      if(w.nahe(p.gx,p.gy)[1]<min)return false;   // nie auf den Weg, auch nicht an seinen Rand
+      if(Math.abs((p.gx-S.x)*(S.ny==null?1:S.ny)-(p.gy-S.y)*(S.nx||0))<5&&Math.abs((p.gx-S.x)*(S.nx||0)+(p.gy-S.y)*(S.ny==null?1:S.ny))<13)return false;   // nicht in die Schlucht
+      return true; };
+    // 1) Am Wegrand und an den Haengen daneben: Gruppen als Hauptmittel, Einzelteile zum Auffuellen
+    const stat={gruppen:0,einzel:0,hang:0};
+    for(let s=EXT+6;s<len-4;s+=3.6+R()*3.6){
+      for(const sg of [-1,1]){
+        if(R()<0.62-0.42*Math.sin(s*0.23+ph*(sg+2)))continue;   // ungleichmaessig: dichte und leere Abschnitte wechseln, nie ein Raster
+        let quer=0, p=null;
+        for(let v=0;v<5&&!p;v++){ quer=5.3+R()*5.8; const q=posS(s+R()*3,sg*quer); if(ok(q,4.7))p=q; }   // bis zu fuenf Versuche je Stelle: erste freie Stelle am Rand
+        if(!p)continue;
+        const st=steil(p.gx,p.gy), nahSchlucht=Math.hypot(p.gx-S.x,p.gy-S.y)<17, r=R();
+        let name, gross=true;
+        if(st>9){ name=r<0.4?"gruppe_hang":r<0.7?"fels_gross":"fels_spitz"; stat.hang++; }
+        else if(nahSchlucht){ name=r<0.3?"gruppe_felsen":r<0.65?"fels_breit":"fels_gross"; }
+        else if(quer>7.4){ name=r<0.3?"baum_a":r<0.5?"baum_b":r<0.78?"busch":"pflanze"; gross=false; }
+        else { name=r<0.3?"gruppe_wald":r<0.55?"gruppe_gebiet":r<0.7?"baum_a":r<0.82?"baum_b":r<0.9?"busch":r<0.95?"spez_a":"spez_b"; gross=/^gruppe/.test(name); }
+        if(nah(p.gx,p.gy,gross?5.6:3.4))continue;
+        setze(name,p); if(gross)stat.gruppen++; else stat.einzel++;
+      }
+    }
+    // 2) Zuschauer an den Zuschauer-Abschnitten, ruhig am Wegrand (sparsamer als frueher)
+    for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=4.2){
+      const p=posS(s,(R()<0.5?-1:1)*(4.3+R()*0.5)); if(!ok(p,3.9)||nah(p.gx,p.gy,3.2))continue; setze("zuschauer",p); } }
+    // 3) Berge (Rundfahrt): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben, Felsnadeln und Brocken an den Haengen beiderseits
+    for(const z of (BA().gelaende||[])){
+      if(z.art!=="steigung"||(z.h??50)<62)continue;
+      const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
+      prop("r_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,1,{tor:true,spiegel:quer}); gesetzt.push([gipfel.gx,gipfel.gy]);
+      const gm=wp(Math.max(z.von,z.bis-0.03),4.6); prop("r_gipfel",gm.gx,gm.gy,gm.h*ZFH_PX,1); gesetzt.push([gm.gx,gm.gy]);
+      for(let s2=EXT+(z.von+0.015)*L;s2<EXT+(z.bis-0.04)*L;s2+=6.5+Rb()*6){
+        for(const sg of [-1,1]){
+          if(Rb()<0.5)continue;
+          const p=posS(s2,sg*(5.8+Rb()*3.4)); if(!ok(p,5.0)||nah(p.gx,p.gy,4.2))continue;
+          const r=Rb(); setze(r<0.35?"fels_spitz":r<0.6?"gruppe_hang":"fels_gross",p); stat.hang++;
+        }
+      }
+    }
+    w.reqStat=stat;
+  }
   function zfHWelt(wid,thema,schl){
     const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
     zfHBreitePh=G.breitePh||[0,0];
@@ -58629,8 +58690,10 @@
         prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true});
       } }
     (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
-    for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
+    if(!gc.req)for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
+    if(gc.req)zfHReqSetzen(w,gc,thema,{prop,posS,hAt,cellTyp,wp,WB,HB,EXT,L,len,D,S});
+    else{
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
         if(R()<(thema.deko.seite?thema.deko.seite[sg<0?0:1]:0.28))continue;
@@ -58644,10 +58707,11 @@
     for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=2.6){
       const p=posS(s,(R()<0.5?-1:1)*(4.1+R()*0.4)), ct=cellTyp[Math.floor(p.gy)*WB+Math.floor(p.gx)];
       const nm="t_zuschauer_"+(R()<0.5?"a":"b"); if(ct!==1&&ct!==2)continue; prop(nm,p.gx,p.gy,hAt(p.gx,p.gy),1); } }
+    }
     { const vx=G.vulkan[0], vy=G.vulkan[1]; prop(gc.zentrum,vx+0.5,vy+0.5,hAt(vx,vy)-gc.zentrumTief,gc.zentrumSk,{vulkan:true}); }
     // BERGE (14.12., 61-12): nur wenn die Zonenliste echte Berge hat (Rundfahrt, Steigung ab 5 m): Bergwertungs-Bogen quer ueber den Weg kurz vor dem Gipfel, Gipfelmarke daneben,
     // Felsnadeln an den Haengen beiderseits des Weges (feste Hashes, kein rr()). Dieselbe Zonenliste wie die Rechnung, nichts im Node-Motor.
-    for(const z of (BA().gelaende||[])){
+    if(!gc.req)for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"||(z.h??50)<62)continue;
       const gipfel=wp(Math.max(z.von,z.bis-0.025),0), quer=Math.abs(gipfel.tx)>Math.abs(gipfel.ty), Rb=zfHMul(Math.round(z.von*1000)+4711);
       prop("b_bergwertung",gipfel.gx,gipfel.gy,gipfel.h*ZFH_PX,gc.torSk,{tor:true,spiegel:quer});
@@ -58876,13 +58940,22 @@
   // Ein Prop aus der Szene (Bild mit Fusspunkt, Massstab = Zoom * sc); true, wenn gezeichnet
   function zfHPropZeichnen(s,p){
     const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid); if(!im)return;
-    const fu=zfHGb(wid).fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
+    const gb=zfHGb(wid), fu=gb.fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=z<1;
     const bx=Math.round(p[0]-fu[0]*z), by=Math.round(p[1]-fu[1]*z), bw=Math.round(im.naturalWidth*z), bh=Math.round(im.naturalHeight*z);
+    // eingebettetes Requisit: weicher Schatten mit seiner Mitte auf dem Fusspunkt, VOR dem Teil (Sockel-Look entfaellt)
+    let ux0=bx, uy0=by, ux1=bx+bw, uy1=by+bh;
+    const sch=gb.req&&gb.req.schAnker[s.name]?zfHBild(s.name+"_s",wid):null;
+    if(sch){
+      const ma=gb.req.schAnker[s.name], sw=Math.round(sch.naturalWidth*z), sh=Math.round(sch.naturalHeight*z), sy=Math.round(p[1]-ma[1]*z), sx=s.spiegel?Math.round(p[0]-(sch.naturalWidth-ma[0])*z):Math.round(p[0]-ma[0]*z);
+      if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(sch,Math.round(-ma[0]*z),sy,sw,sh); ctx.restore(); }
+      else ctx.drawImage(sch,sx,sy,sw,sh);
+      ux0=Math.min(ux0,sx); uy0=Math.min(uy0,sy); ux1=Math.max(ux1,sx+sw); uy1=Math.max(uy1,sy+sh);
+    }
     if(s.spiegel){ ctx.save(); ctx.translate(Math.round(p[0]),0); ctx.scale(-1,1); ctx.drawImage(im,Math.round(-fu[0]*z),by,bw,bh); ctx.restore(); }
     else ctx.drawImage(im,bx,by,bw,bh);
     ctx.imageSmoothingEnabled=imS;
-    if(s.key!=null)zfRVerdeckung(s.key,bx,by,bx+bw,by+bh);   // hinter einem Hang: das Gelaende davor zudecken (61-10)
+    if(s.key!=null)zfRVerdeckung(s.key,ux0,uy0,ux1,uy1);   // hinter einem Hang: das Gelaende davor zudecken (61-10)
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand
   function zfHEffekte(w){
@@ -69413,7 +69486,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
-    zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null}; },
+    zfIsoWelt:(id)=>{ if(id!==undefined)zfIsoWeltQa=id||null; const w=zfIsoWelt(); let hmax=-9,hmin=9; for(const v of w.c){ hmax=Math.max(hmax,v); hmin=Math.min(hmin,v); } return {WB:w.WB,HB:w.HB,L:w.L,hmax,hmin,szene:w.szene.length,bruecke:Array.from(w.typ).filter(t=>t===3).length,welt:w.welt,gemalt:!!w.gemalt,atlas:!!w.atlas,atlasFehler:w.atlasFehler||null,requisiten:w.reqStat||null}; },
     // ZEITFAHREN-FOLGEKAMERA (Rework 16.11.): Lesesonde fuer QA/Screenshots -- wer ist Fokus, wo steht die Kamera,
     // wie weit sind die Laeufer, wie voll ist ihre Puste und in welche Richtung bewegt sie sich. Schreibt nichts.
     zfProbe:()=>({rennT, fokus:bahnFokus, auto:bahnFokusAuto, done, zoom:cam.zoom, cx:cam.cx, seite:zfSeite(),
