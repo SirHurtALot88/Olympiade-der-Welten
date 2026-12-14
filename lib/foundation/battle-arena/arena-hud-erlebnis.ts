@@ -104,6 +104,44 @@ export type HudZfEintrag = {
   startIn: number | null;
   mp: Array<number | null>;
   fokus: boolean;
+  /** Rundfahrt (R2): Zeit je Etappe in Zuschauzeit (null = noch nicht gelaufen); `zeit` ist dann die Gesamtzeit. */
+  etappen?: Array<number | null>;
+};
+/** Zeitfahren-Rundfahrt (R2, 14.12., docs/design/zeitfahren-rundfahrt-14-12.md Abschnitt 2a): eine Etappe des Satzes. Profil in Metern (Anteil der Strecke, Hoehe), nur bei Berg-Etappen. */
+export type HudZfEtappe = {
+  nr: number;
+  art: "zeitfahren" | "feld";
+  typ: string;
+  gebiet: string;
+  profil: Array<[number, number]> | null;
+  berge: number;
+  huegel: number;
+  bergankunft: boolean;
+  abfahrtZiel: boolean;
+  stufe?: "fertig" | "laeuft" | "offen";
+};
+/** Rundfahrt: Etappentafel zwischen zwei Etappen (Daten der gelaufenen Etappe, Gesamtwertung mit Veraenderung, die naechste Etappe). Zeiten in Zuschauzeit. */
+export type HudZfTafel = {
+  rest: number;
+  nr: number;
+  von: number;
+  art: string;
+  typ: string;
+  gebiet: string;
+  letzte: boolean;
+  etappe: Array<{ n: string; seite: number; platz: number; zeit: number; ab: number }>;
+  gesamt: Array<{ n: string; seite: number; platz: number; zeit: number; ab: number; vorher: number | null }>;
+  naechste: HudZfEtappe | null;
+};
+export type HudZfRundfahrt = {
+  etappe: number;
+  von: number;
+  satz: HudZfEtappe[];
+  /** Noch keine Zeit und kein Platz in dieser Rundfahrt: die Anzeige schreibt „offen“ statt einer Hochrechnung. */
+  offen: boolean;
+  /** Etappensieger der gelaufenen Etappen (nur Ehrung, keine Punkte); null = noch ohne Zeit. */
+  sieger: Array<{ n: string; seite: number; zeit: number } | null>;
+  tafel: HudZfTafel | null;
 };
 /** Zeitfahren, Scheibe 2: ein Rennmoment als Einblender (Zwischenzeit, neue Bestzeit, knapp, Entscheidung, Sieg steht fest). Texte kommen fertig aus der Engine. */
 export type HudZfEinblender = {
@@ -139,6 +177,8 @@ export type HudZfStand = {
   zielBest: HudZfMessBeste;
   /** Scheiben 2 und 3: Rennmomente, Tabelle in ruhigen Phasen, Geist; fehlt ausserhalb des Zeitfahrens. */
   regie?: HudZfRegie | null;
+  /** Rundfahrt (R2): nur mit Stempel zeitfahrenRundfahrt=rundfahrt; die Zeiten im Rangband sind dann Gesamtzeiten. */
+  rundfahrt?: HudZfRundfahrt | null;
 };
 
 export type HudMotorStand = {

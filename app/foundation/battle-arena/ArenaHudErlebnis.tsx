@@ -8,7 +8,7 @@ import { maleFortsetzung } from "./arena-szenen-fortsetzung";
 import ArenaSpielende from "./ArenaSpielende";
 import { KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import ArenaHudRegie from "./ArenaHudRegie";
-import { ZfEinblenderKarte, ZfEndKette, ZfGegenDieUhr, ZfGesamtTabelle } from "./ArenaHudZeitfahren";
+import { ZfEinblenderKarte, ZfEndKette, ZfEtappenLeiste, ZfEtappenTafel, ZfGegenDieUhr, ZfGesamtTabelle, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -158,7 +158,7 @@ function hudMaengel(host: HTMLElement): number {
 
 export type ArenaHudKaderSpieler = { n: string; id: string };
 
-type Fenster = { __arena?: { hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
+type Fenster = { __arena?: { zeitfahrenRundfahrtWeiter?: () => boolean; hudErlebnis?: () => HudMotorStand; hudKampf?: () => HudKampfStand | null; seitenRand?: (l?: number, r?: number, ul?: number, ur?: number) => number[] } };
 
 type SpielerModell = {
   key: string;
@@ -254,8 +254,9 @@ function portraitVon(player: Player | undefined): string | null {
 }
 
 function zeitText(sek: number): string {
-  const m = Math.floor(sek / 60);
-  const r = sek - m * 60;
+  const zehntel = Math.round(sek * 10) / 10;
+  const m = Math.floor(zehntel / 60);
+  const r = zehntel - m * 60;
   return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
 }
 
@@ -300,12 +301,13 @@ function ZfRangband({ zf }: { zf: HudZfStand }) {
               {r.zumVorder != null ? <span className={`ab t ${r.zumVorder < 0.5 ? "eng" : ""}`}>+{de1(r.zumVorder)}</span> : null}
               <div className="k"><i className="t">{r.platz ?? "–"}</i><b>{r.n}</b></div>
               <div className="z t">{zeit}</div>
-              <div className="p t"><span>{unten}</span><b>{r.platz ? "" : "~"}{de1(r.punkte)} P</b></div>
+              <div className="p t"><span>{unten}</span><b>{zf.rundfahrt?.offen ? "offen" : <>{r.platz ? "" : "~"}{de1(r.punkte)} P</>}</b></div>
             </div>
           );
         })}
       </div>
       <div className="zfleg">
+        {zf.rundfahrt ? <span className="rf"><b>Zeit = Gesamtzeit</b>{zf.rundfahrt.offen ? " · Wertung noch offen" : ""}</span> : null}
         <span><i />im Ziel · Zeit steht</span>
         <span><i className="f" />fährt · Hochrechnung</span>
         <span><i className="w" />wartet auf der Rampe</span>
@@ -1553,6 +1555,14 @@ export default function ArenaHudErlebnis({
       />
     );
   })();
+  const zfRf = stand.zf?.rundfahrt ?? null;
+  const zfEndOben = stand.zf && zfRf && stand.done ? (
+    <>
+      <ZfRundfahrtEnde rf={zfRf} zf={stand.zf} portrait={zfPortrait} />
+      {zfEndKette}
+    </>
+  ) : zfEndKette;
+  const zfTafel = zfRf?.tafel ?? null;
   const zfTeamSieger = stand.zf && stand.done ? (stand.zf.seiten[0] === stand.zf.seiten[1] ? "Unentschieden" : `${team(stand.zf.seiten[0] > stand.zf.seiten[1] ? 0 : 1)?.name ?? ""} gewinnt`) : null;
   const einb = einblender && !blatt && !zfEinb ? spieler.find((x) => x.key === einblender.key) ?? null : null;
 
@@ -1630,7 +1640,11 @@ export default function ArenaHudErlebnis({
             <i>{mass.zeichen}</i>
             {mass.marke}
           </span>
-          <span className="satz" title={mass.satz}>{stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}</span>
+          {stand.zf?.rundfahrt ? (
+            <ZfEtappenLeiste rf={stand.zf.rundfahrt} />
+          ) : (
+            <span className="satz" title={mass.satz}>{stand.zf && stand.einMass ? zfSatz(stand.zf, stand.done) : mass.satz}</span>
+          )}
           <span className="sp" />
           {zeitInfo ? (
             <span className="zinfo" title="Zeitsummen der Teams – nur Info, gewertet wird die Punktesumme">
@@ -1691,13 +1705,21 @@ export default function ArenaHudErlebnis({
         </div>
       ) : null}
 
-      {zfEinb && !blatt ? (
+      {zfTafel ? (
+        <ZfEtappenTafel
+          tafel={zfTafel}
+          teamName={[team(0)?.name ?? "", team(1)?.name ?? ""]}
+          portrait={zfPortrait}
+          onWeiter={() => (window as unknown as Fenster).__arena?.zeitfahrenRundfahrtWeiter?.()}
+        />
+      ) : null}
+      {zfEinb && !blatt && !zfTafel ? (
         <ZfEinblenderKarte e={zfEinb} portrait={zfPortrait(zfEinb.n, zfEinb.seite)} teamKurz={team(zfEinb.seite as 0 | 1)?.shortCode ?? ""} />
       ) : null}
-      {zfRegie?.geist && !blatt && !stand.done ? (
+      {zfRegie?.geist && !blatt && !stand.done && !zfTafel ? (
         <ZfGegenDieUhr n={zfRegie.geist.n} abstand={zfRegie.geist.abstand} zeit={zfRegie.geist.zeit} fahrer={stand.zf?.reihe.find((r) => r.fokus)?.n ?? null} />
       ) : null}
-      {zfRegie?.tabelle && !blatt && !stand.done && !zfEinb ? (
+      {zfRegie?.tabelle && !blatt && !stand.done && !zfEinb && !zfTafel ? (
         <div className="hud zftab auto glas" data-testid="arena-zf-tabelle-auto">{zfTabelleNode({ titel: <>Gesamttabelle <em>die Regie zeigt die Lage</em></> })}</div>
       ) : null}
 
@@ -1822,7 +1844,7 @@ export default function ArenaHudErlebnis({
             ) : blatt === "tabelle" ? (
               <BlattTabelleLive liveTabelle={liveTabelle} ownTeamId={ownTeamId} ligaName={kontext?.ligaName ?? null} bereitsGewertet={!!kontext?.bereitsGewertet} />
             ) : blatt === "leistung" ? (
-              stand.zf ? zfTabelleNode({ tab: true, ende: stand.done, kette: stand.done ? zfEndKette : null }) : leistungBlatt
+              stand.zf ? zfTabelleNode({ tab: true, ende: stand.done, kette: stand.done ? zfEndOben : null }) : leistungBlatt
             ) : (
               <BlattVerlaufLive wurzel={ziele.wurzel} />
             )}
@@ -1937,7 +1959,7 @@ export default function ArenaHudErlebnis({
       kontext={kontext}
       wurzel={ziele.wurzel}
       leistungSlot={<div className="oly-hud-erlebnis ohe-slot"><div className="bb">{leistungBlatt}</div></div>}
-      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndKette, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {de1(stand.zf.seiten[0])} : {de1(stand.zf.seiten[1])}</> : null}</> })}</div> : null}
+      zfEndstand={stand.zf ? <div className="oly-hud-erlebnis ohe-slot zfend">{zfTabelleNode({ ende: true, kette: zfEndOben, titel: <>Endstand{zfTeamSieger ? <> · {zfTeamSieger} {de1(stand.zf.seiten[0])} : {de1(stand.zf.seiten[1])}</> : null}</> })}</div> : null}
       gebuchtZeigen={wiedergabe !== "heute"}
     />
   ) : null;
