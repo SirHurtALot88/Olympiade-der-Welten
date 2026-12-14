@@ -1,0 +1,1406 @@
+{
+ "f_boden": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling ground texture, packed snow with thin frozen cracks, small dark rock fragments, patches of blue ice and frost crystals, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9101,
+  "zweck": "Boden (nahtlos, gespiegelt gekachelt)",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T21:04:41Z",
+  "gen_vorher": 2438.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2437.046,
+  "dateien": [
+   "f_boden.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "f_boden2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling natural terrain texture, a field of deep snow with wind blown drifts, irregular patches of blue glacier ice with thin cracks, scattered small dark rocks and frost crystals, organic irregular shapes, no bricks, no tiles, no grid, no square slabs, no straight lines, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9111,
+  "zweck": "Boden Frostpass, zweite Fassung (ohne Platten)",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T21:06:15Z",
+  "gen_vorher": 2437.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2436.046,
+  "dateien": [
+   "f_boden2.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "w_boden": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling natural terrain texture, sun baked golden sand with soft wind ripples and dunes, scattered pebbles, irregular cracked dry clay patches and bone fragments, organic irregular shapes, no bricks, no tiles, no grid, no square slabs, no straight lines, beautifully hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9201,
+  "zweck": "Boden (nahtlos, gespiegelt gekachelt)",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T21:07:32Z",
+  "gen_vorher": 2436.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2435.046,
+  "dateien": [
+   "w_boden.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "m_boden": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling natural terrain texture, dark mossy forest floor with winding roots, fallen leaves, irregular mud patches and small glowing mushrooms, organic irregular shapes, no bricks, no tiles, no grid, no square slabs, no straight lines, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9301,
+  "zweck": "Boden (nahtlos, gespiegelt gekachelt)",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T21:08:47Z",
+  "gen_vorher": 2435.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2434.046,
+  "dateien": [
+   "m_boden.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "f_weg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible darker slate blue-grey cobblestone racing road with pale frosted curbs and worn cracks, about 100 pixels wide, that stands out in contrast from the white snow ground, the ground around the road is a field of deep snow with wind blown drifts, irregular patches of blue glacier ice with thin cracks, scattered small dark rocks and frost crystals, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, no text, no letters, no characters, no people",
+  "saat": 9102,
+  "zweck": "Wegstreifen (waagerecht, Band in der Mitte)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:10:55Z",
+  "gen_vorher": 2434.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2433.046,
+  "dateien": [
+   "f_weg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "w_weg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible darker terracotta red-brown sandstone brick caravan road with pale sandstone curbs and worn cracks, about 100 pixels wide, that stands out in contrast from the golden sand ground, the ground around the road is sun baked golden sand with soft wind ripples and dunes, scattered pebbles, irregular cracked dry clay patches and bone fragments, beautifully hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, no text, no letters, no characters, no people",
+  "saat": 9202,
+  "zweck": "Wegstreifen (waagerecht, Band in der Mitte)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:11:27Z",
+  "gen_vorher": 2433.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2432.046,
+  "dateien": [
+   "w_weg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_weg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a clearly visible lighter grey-green mossy cobblestone road with dark overgrown curbs and worn cracks, about 100 pixels wide, that stands out in contrast from the dark forest ground, the ground around the road is dark mossy forest floor with winding roots, fallen leaves, irregular mud patches and small glowing mushrooms, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, no text, no letters, no characters, no people",
+  "saat": 9302,
+  "zweck": "Wegstreifen (waagerecht, Band in der Mitte)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:12:02Z",
+  "gen_vorher": 2432.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2431.046,
+  "dateien": [
+   "m_weg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "f_steg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a short bridge of dark frosted wooden planks with rope rails, the bridge deck fills the exact middle band of the picture over its whole width, with nothing but the plain deck surface and its low side rails, about 100 pixels wide, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, no text, no letters, no characters, no people",
+  "saat": 9103,
+  "zweck": "Bruecken-Deck (waagerecht)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:12:29Z",
+  "gen_vorher": 2431.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2430.046,
+  "dateien": [
+   "f_steg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "f_gefahr": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling top-down texture of dark teal freezing water between broken floating ice floes with white cracks and a few frozen bubbles, beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9104,
+  "zweck": "Gefahren-Flaeche (See und Schlund-Grund)",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:12:57Z",
+  "gen_vorher": 2430.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2429.046,
+  "dateien": [
+   "f_gefahr.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "f_tor": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a gate arch made of two tall ice covered stone pillars joined by a frozen wooden beam with hanging icicles and two blue flame bowls on top, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9108,
+  "zweck": "Tor fuer Start, Ziel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-13T21:13:21Z",
+  "gen_vorher": 2429.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2428.046,
+  "dateien": [
+   "f_tor.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "f_zentrum": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a huge frozen glacier peak with a glowing blue ice cave, tall blue crystal spires and drifting snow, front side view, hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, no text, no characters",
+  "saat": 9107,
+  "zweck": "Wahrzeichen im Hintergrund",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:13:39Z",
+  "gen_vorher": 2428.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2427.046,
+  "dateien": [
+   "f_zentrum.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "f_tafel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing slate stone tablet covered in frost with glowing cyan carved runes and a small blue flame brazier at its foot, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9109,
+  "zweck": "Tafel fuer Zwischenzeit",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:14:10Z",
+  "gen_vorher": 2427.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2426.046,
+  "dateien": [
+   "f_tafel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_klippe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless horizontally tiling vertical cliff wall texture seen from the front: glacier ice wall with pale blue ice layers and dark rock bands and hanging icicles, flat even lighting, hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, no text, no characters",
+  "saat": 9105,
+  "zweck": "Klippenwand-Textur",
+  "gen": [
+   256,
+   128
+  ],
+  "datum": "2026-12-13T21:14:44Z",
+  "gen_vorher": 2426.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2425.046,
+  "dateien": [
+   "f_klippe.png"
+  ],
+  "groesse": [
+   256,
+   128
+  ]
+ },
+ "f_horizont": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "horizon panorama seen from the side: pale pink and blue arctic sky with a faint green aurora, snow covered jagged mountain peaks and ice spires on the horizon, seamless left and right edges, hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, no text, no characters",
+  "saat": 9106,
+  "zweck": "Horizont-Kulisse",
+  "gen": [
+   512,
+   192
+  ],
+  "datum": "2026-12-13T21:15:26Z",
+  "gen_vorher": 2425.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2424.046,
+  "dateien": [
+   "f_horizont.png"
+  ],
+  "groesse": [
+   512,
+   192
+  ]
+ },
+ "f_zentrum2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a huge snow covered mountain with glowing blue ice rivers running down its slopes and a crater full of blue ice crystals, pale blue rock, a snow cloud above, front side view, hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, no text, no characters",
+  "saat": 9108,
+  "zweck": "Wahrzeichen Frostpass, zweite Fassung",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:15:59Z",
+  "gen_vorher": 2424.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2423.046,
+  "dateien": [
+   "f_zentrum2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "f_tanne": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a dead snow covered black pine tree, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9110,
+  "zweck": "Requisit tanne",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:16:37Z",
+  "gen_vorher": 2423.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2422.046,
+  "dateien": [
+   "f_tanne.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_kristall": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a cluster of tall blue ice crystal spires, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9111,
+  "zweck": "Requisit kristall",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:17:05Z",
+  "gen_vorher": 2422.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2421.046,
+  "dateien": [
+   "f_kristall.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_knochen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a snow mound with a frozen skeleton and a rusty broken sword, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9112,
+  "zweck": "Requisit knochen",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:17:38Z",
+  "gen_vorher": 2421.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2420.046,
+  "dateien": [
+   "f_knochen.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_fackel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "an iron torch post with a blue flame, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9113,
+  "zweck": "Requisit fackel",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:18:04Z",
+  "gen_vorher": 2420.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2419.046,
+  "dateien": [
+   "f_fackel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_statue": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a frozen warrior statue covered in ice, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9114,
+  "zweck": "Requisit statue",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:18:52Z",
+  "gen_vorher": 2419.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2418.046,
+  "dateien": [
+   "f_statue.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "f_zuschauer_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a group of small cheering creatures wrapped in furs and scarves standing behind a rope barrier in the snow, flags waving, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9120,
+  "zweck": "Zuschauer-Gruppe zuschauer_a (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:19:18Z",
+  "gen_vorher": 2418.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2417.046,
+  "dateien": [
+   "f_zuschauer_a.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "f_zuschauer_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a wooden stand covered with snow, with a crowd of small cheering fur wrapped creatures and colorful pennants, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold blue light, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9121,
+  "zweck": "Zuschauer-Gruppe zuschauer_b (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:19:49Z",
+  "gen_vorher": 2417.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2416.046,
+  "dateien": [
+   "f_zuschauer_b.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "w_steg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a short bridge of sandstone slabs with low carved stone rails, the bridge deck fills the exact middle band of the picture over its whole width, with nothing but the plain deck surface and its low side rails, about 100 pixels wide, beautifully hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, no text, no letters, no characters, no people",
+  "saat": 9203,
+  "zweck": "Bruecken-Deck (waagerecht)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:20:24Z",
+  "gen_vorher": 2416.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2415.046,
+  "dateien": [
+   "w_steg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "w_gefahr": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling top-down texture of dark golden quicksand with swirling spiral ripples, a few bleached bones sinking in it, beautifully hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9204,
+  "zweck": "Gefahren-Flaeche (See und Schlund-Grund)",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:20:58Z",
+  "gen_vorher": 2415.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2414.046,
+  "dateien": [
+   "w_gefahr.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "w_tor": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a gate arch made of two tall carved sandstone pillars joined by a heavy beam with a hanging cloth banner and two flame bowls on top, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9208,
+  "zweck": "Tor fuer Start, Ziel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-13T21:21:23Z",
+  "gen_vorher": 2414.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2413.046,
+  "dateien": [
+   "w_tor.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_zentrum": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a giant weathered sandstone pyramid with a ruined colossal statue head half buried in the sand, a single isolated landmark with soft faded edges at its base, front side view, no frame, no border, no vignette, no ground around it, hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, no text, no characters",
+  "saat": 9207,
+  "zweck": "Wahrzeichen im Hintergrund",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:21:44Z",
+  "gen_vorher": 2413.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2412.046,
+  "dateien": [
+   "w_zentrum.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "w_tafel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing sandstone tablet with glowing turquoise carved glyphs and a small flame brazier at its foot, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9209,
+  "zweck": "Tafel fuer Zwischenzeit",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:22:22Z",
+  "gen_vorher": 2412.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2411.046,
+  "dateien": [
+   "w_tafel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_klippe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless horizontally tiling vertical cliff wall texture seen from the front: layered red and orange sandstone cliff wall with dark crevices and wind carved holes, flat even lighting, hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, no text, no characters",
+  "saat": 9205,
+  "zweck": "Klippenwand-Textur",
+  "gen": [
+   256,
+   128
+  ],
+  "datum": "2026-12-13T21:22:58Z",
+  "gen_vorher": 2411.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2410.046,
+  "dateien": [
+   "w_klippe.png"
+  ],
+  "groesse": [
+   256,
+   128
+  ]
+ },
+ "w_tor2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a single isolated gate arch made of two tall carved sandstone pillars joined by a heavy beam with a hanging cloth banner and two flame bowls on top, standing on a small square sandstone slab, nothing else around it, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9208,
+  "zweck": "Tor Wuestenpfad, zweite Fassung",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-13T21:23:36Z",
+  "gen_vorher": 2410.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2409.046,
+  "dateien": [
+   "w_tor2.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "w_horizont": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "horizon panorama seen from the side: orange and purple desert sky with a huge low sun, golden dunes, flat topped mesas and ruined temple silhouettes on the horizon, seamless left and right edges, hand painted chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, no text, no characters",
+  "saat": 9206,
+  "zweck": "Horizont-Kulisse",
+  "gen": [
+   512,
+   192
+  ],
+  "datum": "2026-12-13T21:23:55Z",
+  "gen_vorher": 2409.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2408.046,
+  "dateien": [
+   "w_horizont.png"
+  ],
+  "groesse": [
+   512,
+   192
+  ]
+ },
+ "w_kaktus": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a twisted thorny desert cactus with a bleached skull at its base, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9210,
+  "zweck": "Requisit kaktus",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:24:15Z",
+  "gen_vorher": 2408.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2407.046,
+  "dateien": [
+   "w_kaktus.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_rippen": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a giant bleached ribcage skeleton half buried in sand, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9211,
+  "zweck": "Requisit rippen",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:24:43Z",
+  "gen_vorher": 2407.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2406.046,
+  "dateien": [
+   "w_rippen.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_obelisk": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a broken sandstone obelisk with carved glyphs, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9212,
+  "zweck": "Requisit obelisk",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:25:09Z",
+  "gen_vorher": 2406.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2405.046,
+  "dateien": [
+   "w_obelisk.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_fels": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a wind carved sandstone rock arch, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9213,
+  "zweck": "Requisit fels",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:25:36Z",
+  "gen_vorher": 2405.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2404.046,
+  "dateien": [
+   "w_fels.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_palme": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a withered dead palm tree, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9214,
+  "zweck": "Requisit palme",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:26:17Z",
+  "gen_vorher": 2404.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2403.046,
+  "dateien": [
+   "w_palme.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "w_zuschauer_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a group of small cheering nomad creatures in turbans and cloaks standing behind a rope barrier in the sand, flags waving, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9220,
+  "zweck": "Zuschauer-Gruppe zuschauer_a (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:26:42Z",
+  "gen_vorher": 2403.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2402.046,
+  "dateien": [
+   "w_zuschauer_a.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "w_zuschauer_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a striped cloth awning with a crowd of small cheering nomad creatures and colorful pennants, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, hot sunlight with turquoise accents, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9221,
+  "zweck": "Zuschauer-Gruppe zuschauer_b (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:27:41Z",
+  "gen_vorher": 2402.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2401.046,
+  "dateien": [
+   "w_zuschauer_b.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_boden2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling flat ground texture of a dark swamp forest floor seen from directly above, soft green moss patches, wet brown mud, scattered fallen leaves, small roots lying flat on the ground and a few tiny glowing mushrooms, no trees, no tree trunks, no standing objects, organic irregular shapes, no bricks, no tiles, no grid, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9311,
+  "zweck": "Boden Moorwald, zweite Fassung (nur Boden)",
+  "gen": [
+   512,
+   512
+  ],
+  "datum": "2026-12-13T21:28:13Z",
+  "gen_vorher": 2401.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2400.046,
+  "dateien": [
+   "m_boden2.png"
+  ],
+  "groesse": [
+   512,
+   512
+  ]
+ },
+ "m_steg": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, at both edges the road is horizontal and exactly at the vertical middle of the picture; the road is a perfectly straight horizontal road with a few cracks on it, a short bridge of rotting wooden planks with moss and rope rails, the bridge deck fills the exact middle band of the picture over its whole width, with nothing but the plain deck surface and its low side rails, about 100 pixels wide, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, no text, no letters, no characters, no people",
+  "saat": 9303,
+  "zweck": "Bruecken-Deck (waagerecht)",
+  "gen": [
+   384,
+   256
+  ],
+  "datum": "2026-12-13T21:29:28Z",
+  "gen_vorher": 2400.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2399.046,
+  "dateien": [
+   "m_steg.png"
+  ],
+  "groesse": [
+   384,
+   256
+  ]
+ },
+ "m_gefahr": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling top-down texture of toxic bright green swamp water with algae, rising bubbles, lily pads and a few bones, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9304,
+  "zweck": "Gefahren-Flaeche (See und Schlund-Grund)",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:29:57Z",
+  "gen_vorher": 2399.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2398.046,
+  "dateien": [
+   "m_gefahr.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "m_tor": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a gate arch made of two twisted tree trunks joined by a mossy beam with hanging moss and two glowing green lanterns, wide enough for runners to pass through, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9308,
+  "zweck": "Tor fuer Start, Ziel",
+  "gen": [
+   96,
+   96
+  ],
+  "datum": "2026-12-13T21:30:22Z",
+  "gen_vorher": 2398.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2397.046,
+  "dateien": [
+   "m_tor.png"
+  ],
+  "groesse": [
+   96,
+   96
+  ]
+ },
+ "m_zentrum": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a gigantic ancient gnarled dead tree with a glowing hollow trunk and hanging lanterns, a single isolated landmark with soft faded edges at its base, front side view, no frame, no border, no vignette, no ground around it, hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, no text, no characters",
+  "saat": 9307,
+  "zweck": "Wahrzeichen im Hintergrund",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:30:40Z",
+  "gen_vorher": 2397.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2396.046,
+  "dateien": [
+   "m_zentrum.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "m_tafel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a standing mossy gravestone slab with glowing green runes and a small candle at its foot, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9309,
+  "zweck": "Tafel fuer Zwischenzeit",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:31:07Z",
+  "gen_vorher": 2396.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2395.046,
+  "dateien": [
+   "m_tafel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_klippe": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless horizontally tiling vertical cliff wall texture seen from the front: dark earth cliff wall covered in moss with twisted tree roots hanging down, flat even lighting, hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, no text, no characters",
+  "saat": 9305,
+  "zweck": "Klippenwand-Textur",
+  "gen": [
+   256,
+   128
+  ],
+  "datum": "2026-12-13T21:31:27Z",
+  "gen_vorher": 2395.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2394.046,
+  "dateien": [
+   "m_klippe.png"
+  ],
+  "groesse": [
+   256,
+   128
+  ]
+ },
+ "m_horizont": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "horizon panorama seen from the side: misty swamp forest panorama in purple green twilight with a giant pale moon, crooked dead tree silhouettes and low fog, seamless left and right edges, hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, no text, no characters",
+  "saat": 9306,
+  "zweck": "Horizont-Kulisse",
+  "gen": [
+   512,
+   192
+  ],
+  "datum": "2026-12-13T21:32:04Z",
+  "gen_vorher": 2394.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2393.046,
+  "dateien": [
+   "m_horizont.png"
+  ],
+  "groesse": [
+   512,
+   192
+  ]
+ },
+ "m_baum": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a twisted dead swamp tree with hanging moss, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9310,
+  "zweck": "Requisit baum",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:32:37Z",
+  "gen_vorher": 2393.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2392.046,
+  "dateien": [
+   "m_baum.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_gefahr2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "seamless tiling flat top-down texture of toxic bright green swamp water seen from directly above, algae swirls, rising bubbles, a few lily pads and small bones, no trees, no tree trunks, no roots, no frame, no border, beautifully hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green and deep purple, flat top-down map view straight from above with no perspective, even flat lighting, no text, no letters, no characters, no people, no creatures",
+  "saat": 9314,
+  "zweck": "Gefahren-Flaeche Moorwald, zweite Fassung (nur Wasser)",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:33:08Z",
+  "gen_vorher": 2392.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2391.046,
+  "dateien": [
+   "m_gefahr2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "m_pilz": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a cluster of giant glowing toadstool mushrooms, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9311,
+  "zweck": "Requisit pilz",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:33:24Z",
+  "gen_vorher": 2391.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2390.046,
+  "dateien": [
+   "m_pilz.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_zentrum2": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a huge gnarled ancient dead tree with a glowing orange hollow in its trunk and several hanging lanterns, twisted bare branches, mossy roots, front side view, a single isolated landmark with soft faded edges at its base, no frame, no border, no vignette, no ground around it, hand painted chunky 16-bit pixel art, dark fantasy undead swamp forest, no text, no characters",
+  "saat": 9317,
+  "zweck": "Wahrzeichen Moorwald, zweite Fassung",
+  "gen": [
+   256,
+   256
+  ],
+  "datum": "2026-12-13T21:33:48Z",
+  "gen_vorher": 2390.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2389.046,
+  "dateien": [
+   "m_zentrum2.png"
+  ],
+  "groesse": [
+   256,
+   256
+  ]
+ },
+ "m_grab": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a leaning mossy gravestone with a rusty cross, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9312,
+  "zweck": "Requisit grab",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:34:19Z",
+  "gen_vorher": 2389.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2388.046,
+  "dateien": [
+   "m_grab.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_laterne": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a crooked wooden lantern post with a glowing green lantern, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9313,
+  "zweck": "Requisit laterne",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:34:49Z",
+  "gen_vorher": 2388.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2387.046,
+  "dateien": [
+   "m_laterne.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_wurzel": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a tangled pile of gnarled roots with a small skull, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9314,
+  "zweck": "Requisit wurzel",
+  "gen": [
+   64,
+   64
+  ],
+  "datum": "2026-12-13T21:35:15Z",
+  "gen_vorher": 2387.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2386.046,
+  "dateien": [
+   "m_wurzel.png"
+  ],
+  "groesse": [
+   64,
+   64
+  ]
+ },
+ "m_zuschauer_a": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a group of small cheering swamp creatures and ghostly will-o-wisps holding lanterns behind a rope barrier, flags waving, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9320,
+  "zweck": "Zuschauer-Gruppe zuschauer_a (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:35:44Z",
+  "gen_vorher": 2386.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2385.046,
+  "dateien": [
+   "m_zuschauer_a.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ },
+ "m_zuschauer_b": {
+  "endpunkt": "/v2/create-image-pixen",
+  "prompt": "a rotten wooden stand with a crowd of small cheering gnomes and ghosts and colorful pennants, isometric pixel art game prop, chunky 16-bit pixel art, dark fantasy undead swamp forest, murky green, deep purple and rotten brown, glowing green light and fog, grimy, soft dithered shading, small sprite on transparent background, no text, no letters, no characters, no people",
+  "saat": 9321,
+  "zweck": "Zuschauer-Gruppe zuschauer_b (ruhend)",
+  "gen": [
+   96,
+   64
+  ],
+  "datum": "2026-12-13T21:36:17Z",
+  "gen_vorher": 2385.046,
+  "status": "ok",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0,
+  "gen_nachher": 2384.046,
+  "dateien": [
+   "m_zuschauer_b.png"
+  ],
+  "groesse": [
+   96,
+   64
+  ]
+ }
+}

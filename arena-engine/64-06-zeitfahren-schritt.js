@@ -402,7 +402,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(sturz){
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
-          feed(b.seite,b.n+" stürzt von der Brücke in die Lava — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
+          feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
           zfKoSchnittSetzen(a,b,"sturz");
@@ -540,20 +540,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }
     } else {
-      // Lava-Sturz: Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      // Sturz in die Gefahr des Gebiets (Lava, Gletscherspalte, Treibsand, Sumpf; Farben aus zfGefahr()): Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      const gf=zfGefahr();
       if(p>0.14&&p<0.85){
         const q=(p-0.14)/0.71, a=1-q*q;
         for(let i=0;i<14;i++){
           const w=(i/14)*6.283+u.id, v=(0.55+((i*53)%7)/9)*g*sk*10;
           const px=x+Math.cos(w)*v*q*0.9, py=y+16-Math.sin(q*Math.PI)*v*(0.6+((i*29)%5)/6)+Math.sin(w)*v*q*0.25;
-          blk(px,py,(i%3===0)?2:1,i%2?"#ffd23a":"#ff6a1a",a);
+          blk(px,py,(i%3===0)?2:1,i%2?gf.spritzer[0]:gf.spritzer[1],a);
         }
-        ctx.globalAlpha=a*0.6; ctx.strokeStyle="#ff8a2a"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
+        ctx.globalAlpha=a*0.6; ctx.strokeStyle=gf.ring; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
       }
       // Blasen an der Stelle, wo er versunken ist: die Lava blubbert, bis er am Brueckenkopf wieder auftaucht
       if(p>0.42&&p<0.95){
         const q=(p-0.42)/0.53;
-        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?"#ffd23a":"#ff7a1a",ph<0.8?0.9:0.9*(1-ph)*5); }
+        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?gf.blasen[0]:gf.blasen[1],ph<0.8?0.9:0.9*(1-ph)*5); }
       }
     }
     ctx.restore();
@@ -686,6 +687,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
     zfStreckeProbe:()=>zfIsoStreckeProbe(),
+    zfRelief:()=>zfRProbe(),   // Hoehenrelief (61-10): hoechster Punkt, Tiefenbild da, wie oft Gelaende Figuren/Requisiten zugedeckt hat
     zfStreckeKarte:(breite)=>{ const w=zfIsoWelt(); if(!w.gemalt||!w.atlas)return null; const b=breite||1344, k=document.createElement("canvas"); k.width=b; k.height=Math.round(w.AH*b/w.AW); k.getContext("2d").drawImage(w.atlas.atl,0,0,k.width,k.height); return k.toDataURL("image/jpeg",0.85); },   // QA/Kontaktbogen: der ganze gemalte Atlas der Strecke als Bild
     zfBlickProbe:()=>zfIsoBlickProbe(),   // Laufrichtung (13.12.): Sektor, gezeigte Richtung, Bildposition je Laeufer (61-09)
     zfFussProbe:()=>zfIsoFussProbe(),   // H2 Nachbesserung 2: Randlage der angezeigten Fuesse (61-09)
@@ -743,19 +745,30 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       return rennen;
     },
-    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang"|"dicht") setzt die Regel ausdruecklich
     // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
     // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
     zeitfahrenStrecke:(r)=>{
       const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
       if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
       else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
+      else if(r==="dicht")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.dicht;
       else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
       else ZF_STRECKE_EXPLIZIT=null;
       return vorher;
     },
     // Die Regel, die ein jetzt gebautes Zeitfahren nehmen wuerde, und die des zuletzt gebauten Bahnrennens (Tests/HUD-Sonden).
     zeitfahrenStreckeStand:()=>({waehlt:{...zeitfahrenStreckeWaehlen()}, rennen:{...bahnZfStrecke}}),
+    // ZEITFAHREN-STRECKENTYP (14.12., 61-11) -- MESSHEBEL: zeitfahrenTyp("flach"|"bergig"|"kopfstein"|"dirt"|"klassisch") setzt den Typ ausdruecklich (vor dem
+    // Kader-Umschlag), null = Umschlag/Klassik. Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel zurueck.
+    zeitfahrenTyp:(r)=>{
+      const vorher={typ:ZF_TYP_EXPLIZIT, ueber:ZF_TYP_UEBER};
+      // Objekt {typ, ueber:{feld:wert}} (nur Kalibrierung): einzelne Felder des Typs ueberschreiben, z. B. {typ:"kopfstein",ueber:{pflasterKosten:0.3}}
+      if(r&&typeof r==="object"){ ZF_TYP_EXPLIZIT=ZF_TYPEN[r.typ]?r.typ:null; ZF_TYP_UEBER=r.ueber||null; }
+      else { ZF_TYP_EXPLIZIT=(typeof r==="string"&&ZF_TYPEN[r])?r:null; ZF_TYP_UEBER=null; }
+      return vorher; },
+    // Typ, den ein jetzt gebautes Zeitfahren nehmen wuerde, und der des zuletzt gebauten Rennens samt Zonen und Belag (Tests, HUD-Sonden).
+    zeitfahrenTypStand:()=>({waehlt:zfTypWaehlen(), rennen:bahnZfTyp, gelaende:(BA().gelaende||[]).map(z=>({...z})), belag:(BAHN_ART["time-trial"].belag||[]).map(z=>({...z}))}),
     // ZEITFAHR-WESTE GEGEN DEN VOLLEN KADER (Review-Fund an PR #952, 16.09.): derselbe
     // Fehler wie beim urspruenglichen Aero-Helm-Entwurf darf sich hier nicht wiederholen —
     // "an ein, zwei Beispielfiguren sieht gut aus" ist keine Verifikation gegen die 17

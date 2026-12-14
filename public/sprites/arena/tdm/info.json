@@ -1,0 +1,138 @@
+{
+ "fuss": {
+  "saeule_heil_a": [
+   20,
+   80
+  ],
+  "saeule_heil_b": [
+   24,
+   84
+  ],
+  "saeule_bruch_a": [
+   26,
+   64
+  ],
+  "saeule_bruch_b": [
+   26,
+   72
+  ],
+  "barrikade_a": [
+   38,
+   51
+  ],
+  "barrikade_b": [
+   42,
+   47
+  ],
+  "kabine": [
+   36,
+   83
+  ],
+  "tor_heim_zu": [
+   64,
+   104
+  ],
+  "tor_heim_offen": [
+   64,
+   99
+  ],
+  "tor_gast_zu": [
+   49,
+   84
+  ],
+  "tor_gast_offen": [
+   56,
+   83
+  ],
+  "publikum_jubel_a": [
+   32,
+   32
+  ],
+  "publikum_jubel_b": [
+   32,
+   34
+  ],
+  "publikum_sitz_a": [
+   32,
+   30
+  ],
+  "publikum_sitz_b": [
+   32,
+   32
+  ]
+ },
+ "fx": {
+  "fx_zauberkreis": {
+   "w": 193,
+   "h": 107,
+   "n": 12,
+   "sp": 4,
+   "fps": 12,
+   "ax": 125,
+   "ay": 72
+  },
+  "fx_heilstrahl": {
+   "w": 96,
+   "h": 24,
+   "n": 12,
+   "sp": 4,
+   "fps": 12,
+   "ax": 48,
+   "ay": 12
+  },
+  "fx_heilpuls": {
+   "w": 128,
+   "h": 100,
+   "n": 16,
+   "sp": 4,
+   "fps": 12,
+   "ax": 64,
+   "ay": 56
+  },
+  "fx_schutzbogen": {
+   "w": 96,
+   "h": 80,
+   "n": 16,
+   "sp": 4,
+   "fps": 12,
+   "ax": 48,
+   "ay": 40
+  },
+  "fx_respawn_licht": {
+   "w": 64,
+   "h": 112,
+   "n": 12,
+   "sp": 4,
+   "fps": 12,
+   "ax": 32,
+   "ay": 98
+  },
+  "fx_pfeil": {
+   "w": 108,
+   "h": 24,
+   "n": 8,
+   "sp": 3,
+   "fps": 12,
+   "ax": 54,
+   "ay": 12
+  },
+  "fx_lavakugel": {
+   "w": 83,
+   "h": 44,
+   "n": 12,
+   "sp": 4,
+   "fps": 12,
+   "ax": 51,
+   "ay": 22
+  },
+  "fx_zauberkugel": {
+   "w": 78,
+   "h": 35,
+   "n": 8,
+   "sp": 3,
+   "fps": 12,
+   "ax": 53,
+   "ay": 17
+  }
+ }
+}

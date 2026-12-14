@@ -49,6 +49,8 @@ services:
         # Format-Varianten je Spiel (29.11., lib/resolve/format-varianten.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_FORMAT_VARIANTEN. Leer = Ziehung je Spiel.
         NEXT_PUBLIC_OLY_FORMAT_VARIANTEN: ${NEXT_PUBLIC_OLY_FORMAT_VARIANTEN:-${OLY_FORMAT_VARIANTEN:-}}
+        # Server-Schalter OLY_ZEITFAHREN_TYP (Zeitfahren-Streckentyp). Leer = Ziehung je Spiel.
+        NEXT_PUBLIC_OLY_ZEITFAHREN_TYP: ${NEXT_PUBLIC_OLY_ZEITFAHREN_TYP:-${OLY_ZEITFAHREN_TYP:-}}
         # Breaking-Format (22.11., lib/resolve/breaking-format.ts): derselbe Weg, ohne eigenen Wert gilt der
         # Server-Schalter OLY_BREAKING_FORMAT. Leer = Tag-Team.
         NEXT_PUBLIC_OLY_BREAKING_FORMAT: ${NEXT_PUBLIC_OLY_BREAKING_FORMAT:-${OLY_BREAKING_FORMAT:-}}
@@ -178,6 +180,9 @@ services:
       # neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "aus" = Rueckweg (neue Saisons nur Standard);
       # "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Standard; gebuchte Spieltage behalten ihr Format).
       OLY_FORMAT_VARIANTEN: ${OLY_FORMAT_VARIANTEN:-}
+      # Zeitfahren-Streckentyp (14.12., docs/design/zeitfahren-streckentypen-14-12.md): leer = Flach/Bergig/Kopfstein/Dirt werden je Spiel gezogen,
+      # "alt" = Rueckweg (neue Saisons nur die Klassik-Strecke), "aus-sofort" = Notbremse (auch schon gezogene Spiele zeigen die Klassik-Strecke).
+      OLY_ZEITFAHREN_TYP: ${OLY_ZEITFAHREN_TYP:-}
       OLY_QUOTE_UEBER_PFLICHTKADER: ${OLY_QUOTE_UEBER_PFLICHTKADER:-}
       OLY_BOARD_ERWARTUNG_ANKER: ${OLY_BOARD_ERWARTUNG_ANKER:-}
       OLY_ERWARTUNGSRANG_AUFSTEIGER: ${OLY_ERWARTUNGSRANG_AUFSTEIGER:-}

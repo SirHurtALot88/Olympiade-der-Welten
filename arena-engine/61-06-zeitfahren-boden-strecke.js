@@ -256,7 +256,7 @@
   let zfBandPunkte=[];
   function zeichneZfProfilstreifen(){
     const A=BA(), cps=A.zwischenzeiten||[];
-    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40:H-66, yB=iso?H-15:H-19, hPx=iso?14:28;
+    const iso=zfIso(), bx0=40, bx1=W-40, bw=bx1-bx0, yT=iso?H-40-ZFR_PROFIL_EXTRA:H-66, yB=iso?H-15:H-19, hPx=iso?14+ZFR_PROFIL_EXTRA-6:28;   // Iso: hoeher (61-10), damit die Berge des Bildes im Profil zu sehen sind
     let hMax=1; for(let i=0;i<=100;i++)hMax=Math.max(hMax,zfHoehe(i/100));
     const bandX=f=>bx0+Math.max(0,Math.min(1,f))*bw;
     const profY=f=>yB-zfHoehe(f)/hMax*hPx;
@@ -280,6 +280,14 @@
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
       ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText("HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      zfRProfilBeschriftung(bandX,profY,yT);
+    }
+    // Belag (61-11, Streckentyp Kopfstein/Dirt): farbiges Band am Fuss des Streifens, damit die gerechnete Wirkung auch im Profil steht
+    for(const bz of (A.belag||[])){
+      const x0=bandX(bz.von), x1=bandX(bz.bis), pf=bz.art==="pflaster";
+      ctx.fillStyle=pf?"rgba(190,184,172,.78)":"rgba(214,166,96,.8)"; ctx.fillRect(x0,yB-1,x1-x0,4);
+      ctx.font="800 8px "+ZF_SCHRIFT; ctx.textAlign="center"; ctx.fillStyle=pf?"#d8d2c4":"#e8bf80";
+      ctx.fillText(pf?"KOPFSTEIN":"DIRT",(x0+x1)/2,yB-4);
     }
     // Zwischenzeiten
     for(let ci=0;ci<cps.length;ci++){
@@ -936,7 +944,13 @@
     }}
     return null;
   }
+  // STRECKENTYP (14.12., 61-11): der Belag (Pflaster, Dirt) liegt als eigener Faktor ueber der Gelaendezone; ohne `belag` (Klassik) bleibt es
+  // exakt der alte Wert (bit-gleich).
   function gelaendeFaktor(u){
+    const f=gelaendeFaktorZone(u);
+    return BA().belag?f*zfBelagFaktor(u):f;
+  }
+  function gelaendeFaktorZone(u){
     const z=gelaendeAn(u.pos); if(!z)return 1;
     const A=BA();
     // STEIGUNG: kostet Tempo, abgefedert durch die Bergfaehigkeit (ENDTEMPO — "wer hinten
@@ -977,6 +991,10 @@
   // ZONAL statt ueber die ganze Strecke — eine Wand ist durchgehend steil, ein Zeitfahren
   // nur an den Huegeln.
   function gelaendeZehrFaktor(pos){
+    const f=gelaendeZehrFaktorZone(pos);
+    return BA().belag?f*zfBelagZehr(pos):f;
+  }
+  function gelaendeZehrFaktorZone(pos){
     const z=gelaendeAn(pos); if(!z||z.art!=="steigung")return 1;
     return 1+((BA().bergZehr??1)-1)*z.staerke;
   }

@@ -58,20 +58,66 @@ describe("Zeitfahren Iso-Welt (Z1 bis Z3)", () => {
       expect(pfade.length).toBeGreaterThanOrEqual(15);
       for (const pfad of pfade) expect(existsSync(join(wurzel, "public/sprites", pfad)), pfad).toBe(true);
       expect(code).not.toMatch(/https?:\/\//);
-      expect(code).toContain('engineBild("../sprites/"+ZFH_BILDER[name])');
+      expect(code).toContain('engineBild("../sprites/"+liste[name])');
+      expect(code).toContain("bilder:ZFH_BILDER");
     });
     it("die Quelle der gemalten Bilder ist vermerkt", () => {
       const q = JSON.parse(readFileSync(join(wurzel, "public/sprites/welten/hoellenschlund-iso/quellen.json"), "utf8"));
       expect(String(q.quelle)).toContain("PixelLab");
     });
     it("Laeufer stehen dort, wo die Rechnung sie hat: wp(u.pos) liest die Zonenhoehe zfHoehe, Hoehen nur aus der Welt, kein Zufall", () => {
-      expect(code).toContain("roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*G.pxm");
+      expect(code).toContain("roh[k]=zfHoehe(rf[k])*ZF_ISO_HM*ZFR_PXM");   // 14.12.: Massstab aus 61-10 (Hoehenrelief), die Hoehe bleibt zfHoehe
       expect(code).toContain("zfIsoFuss");
       expect(code).not.toMatch(/Math\.random|\brr\(/);
     });
     it("fehlendes Bild gibt einen Platzhalter, keinen Absturz (Atlas-Fehler wird gefangen)", () => {
       expect(code).toContain("atlasFehler");
       expect(code).toMatch(/try\{ w\.atlas=zfHAtlas\(w\); \}catch\(e\)/);
+    });
+  });
+  // Gebiete (13.12.): drei weitere gemalte Welten auf der Bauart des Hoellenschlunds, Daten statt Code; Gefahr je Gebiet
+  describe("Gebiete Frostpass, Wuestenpfad, Moorwald", () => {
+    const gebiete = ["frostpass", "wuestenpfad", "moorwald"];
+    const tabelle = /const ZFH_GEBIET=Object\.freeze\(\{([\s\S]*?)\n  \}\);/.exec(modul)?.[1] ?? "";
+    it("stehen als Welten-Eintraege und in der Kulissen-Zuordnung (Berg/Pass, Hitze, Mittelgebirge/Weinberg)", () => {
+      for (const g of gebiete) {
+        expect(code).toMatch(new RegExp(g + ":zfHGebietEintrag\\("));
+        expect(tabelle).toContain(g + ":Object.freeze({bilder:zfHGebietBilder(\"" + g + "\"");
+      }
+      const zuordnung = /ZF_ISO_WELT_JE_KULISSE=Object\.freeze\(\{([\s\S]*?)\}\);/.exec(modul)?.[1] ?? "";
+      for (const k of ["bergzeitfahren-alpen", "etappe-pass", "abfahrt-kamm", "wueste-hitze", "etappe-mittelgebirge", "huegel-weinberge"]) expect(zuordnung).toContain('"' + k + '":');
+      expect(zuordnung).toContain('"etappe-vulkan":"hoellenschlund"');
+    });
+    it("jede Bilddatei der drei Gebiete gibt es lokal unter public/sprites, mit vermerkter Quelle", () => {
+      const ordner: Record<string, string> = { frostpass: "zf-frostpass", wuestenpfad: "zf-wuestenpfad", moorwald: "zf-moorwald" };
+      const props: Record<string, string[]> = {
+        frostpass: ["tanne", "kristall", "knochen", "fackel", "statue"],
+        wuestenpfad: ["kaktus", "rippen", "obelisk", "fels", "palme"],
+        moorwald: ["baum", "pilz", "grab", "laterne", "wurzel"],
+      };
+      for (const g of gebiete) {
+        const d = join(wurzel, "public/sprites/welten", ordner[g]);
+        const namen = ["boden", "weg", "steg", "gefahr", "klippe", "horizont", "zentrum", "tor", "tafel", "t_zuschauer_a", "t_zuschauer_b", ...props[g].map((p) => "t_" + p)];
+        for (const n of namen) expect(existsSync(join(d, n + ".png")), g + "/" + n).toBe(true);
+        const q = JSON.parse(readFileSync(join(d, "quellen.json"), "utf8"));
+        expect(String(q.quelle)).toContain("PixelLab");
+      }
+    });
+    it("die Gefahr heisst je Gebiet anders; Node-Motor und Hoellenschlund bleiben bei der Lava", () => {
+      expect(code).toContain('const ZFH_GEFAHR_HOELLE=Object.freeze({wort:"Lava",titel:"Lava-Sturz",fall:"in die Lava"');
+      for (const w of ["Gletscherspalte", "Treibsand", "Sumpf", "Schlucht"]) expect(code).toContain('wort:"' + w + '"');
+      // ohne Kulisse (zfSeite() falsch) liefert zfGefahr() die Lava
+      expect(code).toMatch(/function zfGefahr\(\)\{\s*try\{ if\(zfSeite\(\)\)\{[^}]*\}[^}]*\}catch\(e\)\{\}\s*return ZFH_GEFAHR_HOELLE;/);
+      const schritt = readFileSync(join(wurzel, "arena-engine/64-06-zeitfahren-schritt.js"), "utf8");
+      expect(schritt).toContain('"+zfGefahr().fall+"');
+      expect(schritt).not.toContain("in die Lava —");
+    });
+    it("jedes Gebiet hat Farben, Wetter und eine Bilderliste (nichts Feuriges fest eingebaut)", () => {
+      for (const g of gebiete) {
+        const teil = tabelle.slice(tabelle.indexOf("    " + g + ":Object.freeze({"));
+        for (const k of ["himmel:", "dunst:", "effekt:", "gefahr:", "lichtTon:", "russ:", "ufer:", "schlund:", "geroell:", "steg:"]) expect(teil, g + " " + k).toContain(k);
+      }
+      expect(code).toContain("const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid)");
     });
   });
 });
