@@ -53126,7 +53126,7 @@
   // Welche Kachelkarte und Ansicht eine Disziplin bekommt. Nur TDM; die anderen Kampf-Disziplinen (Mini-DM, Battlefield)
   // und alle Chassis behalten ihre Zeichnung, bis sie dran sind (Fahrplan Abschnitt 7).
   const KERN_BUEHNEN=Object.freeze({
-    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
+    tdm:Object.freeze({ansicht:"raute",breite:28,tiefe:18,innen:2.4,innenGemalt:0.2,zone:3.4,kreis:2.6,saeulen:Object.freeze([[-0.9,-0.9],[28.9,-0.9],[-0.9,18.9],[28.9,18.9]])})
   });
   // Kachelbilder je Kulisse der Disziplin (kulisseAktiv.id): Bild aus A_TEILE, Farbton, Abdunklung, Fugenfarbe.
   const KERN_BODEN_TDM=Object.freeze({
@@ -53187,10 +53187,10 @@
   function kernTiefe(kr,x,y){ return kr.ey+kr.T*(kr.ans.b*x*kr.mx+kr.ans.d*y*kr.my); }
 
   // ---- Die Totale: ganze Karte im Bild, Leinwand voll ausgenutzt ----------------------------------------------
-  function kernKameraBauen(ans,buehne,variante){
+  function kernKameraBauen(ans,buehne,variante,gemalt){
     const reserveOben=1.0, reserveUnten=38, rand=4;  // oben Platz fuer Koepfe an der hinteren Ecke (in T), unten fuer Name und Balken (in Punkten)
     // Eingepasst wird der Innenbereich (`innen` Meter Abstand zum Rand): die Raute fuellt das Bildfeld, die aeussersten Kacheln laufen aus dem Bild; die Figuren stehen im Innenbereich.
-    const ni=buehne.innen||0;
+    const ni=(gemalt&&buehne.innenGemalt!=null)?buehne.innenGemalt:(buehne.innen||0);
     const ecken=[[ni,ni],[buehne.breite-ni,ni],[ni,buehne.tiefe-ni],[buehne.breite-ni,buehne.tiefe-ni]].map(p=>[ans.a*p[0]+ans.c*p[1],ans.b*p[0]+ans.d*p[1]]);
     const xs=ecken.map(e=>e[0]), ys=ecken.map(e=>e[1]);
     const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
@@ -53201,7 +53201,8 @@
       // Matrix Leinwandpunkt -> Bild (fuer Zeichnungen, die in Leinwandpunkten gerechnet sind, z. B. Blutflecken am Boden)
       m:[T*ans.a*mx,T*ans.b*mx,T*ans.c*my,T*ans.d*my,ex,ey],
       koerperHoch:19,   // Fuss/Ring liegen 19 Punkte unter der Koerpermitte der Simulation
-      fig:Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
+      // P4 (gemalte TDM-Buehne, 61-10): Figur etwa 1,7 Kacheln hoch (Sprite 80 Punkte bei Kachel 48), damit sie zur Welt (Tribuene, Saeulen, Tore) passt
+      fig:gemalt?Math.max(0.5,Math.min(1.5,T*0.0205)):Math.max(0.6,Math.min(1.5,T*0.0285)), // Figurenmass ueber T (eine Stelle): Figur etwa 2 Kacheln hoch wie im Mockup, mindestens so gross wie in der alten Draufsicht
       mass:Math.max(0.35,T*0.021),              // Laengenmass fuer Wellen und Strahlen (Leinwandpunkte -> Bild)
       ringRx:ans.ringRx*0.5*T, ringRy:ans.ringRy*0.5*T,
       variante,boden:null,bodenSchluessel:null};
@@ -53211,12 +53212,17 @@
     const ans=kernAnsichtFuer(disc); if(!ans)return null;
     const b=KERN_BUEHNEN[disc];
     const variante=(kulisseAktiv&&kulisseAktiv.disc===disc&&KERN_BODEN_TDM[kulisseAktiv.id])?kulisseAktiv.id:"basis";
-    const s=ans.id+"|"+disc+"|"+variante+"|"+W+"x"+H;
+    const gemalt=disc==="tdm"&&typeof arenaKernAktiv==="function"&&arenaKernAktiv();   // P4: gemalte Buehne nur mit Stempel (61-10), sonst das alte Bild
+    const s=ans.id+"|"+disc+"|"+variante+"|"+W+"x"+H+(gemalt?"|gemalt":"");
     if(!kernKameraSpeicher||kernKameraSpeicher.schluessel!==s){
-      const kr=kernKameraBauen(ans,b,variante);
+      const kr=kernKameraBauen(ans,b,variante,gemalt);
+      kr.gemalt=gemalt;
       kr.karte=kernKarteFuer(disc,variante);
       kernKameraSpeicher={schluessel:s,kr};
     }
+    // <hash-aus> P5 (13.12.): die Regie-Kamera (82-04) liefert die Totale selbst (weit, Stempel "alt", kein Replay) oder eine Kamera mit Zoom; reine Anzeige.
+    if(typeof kernRegieKameraFuer==="function")return kernRegieKameraFuer(kernKameraSpeicher.kr);
+    // </hash-aus>
     return kernKameraSpeicher.kr;
   }
 
@@ -53272,13 +53278,15 @@
   let kernRequisitenListe=[], kernRequisitenNaechste=0;
   function kernRequisitenBereitstellen(kr){
     const k=kr.karte;
+    if(kr.gemalt){ kernRequisitenListe=tdmBRequisiten(kr); kernRequisitenNaechste=0; return; }   // P4 (61-10): Saeulen, Barrikaden, Kessel, Tor
     kernRequisitenListe=(k&&k.saeulen?k.saeulen:[]).map(s=>({gx:s[0],gy:s[1],t:kernProjekt(kr,s[0],s[1])[1]}));
     kernRequisitenListe.sort((p,q)=>p.t-q.t);
     kernRequisitenNaechste=0;
   }
   function kernRequisitenBis(kr,grenze){
     while(kernRequisitenNaechste<kernRequisitenListe.length&&kernRequisitenListe[kernRequisitenNaechste].t<=grenze){
-      kernSaeuleZeichnen(kr,kernRequisitenListe[kernRequisitenNaechste++]);
+      const it=kernRequisitenListe[kernRequisitenNaechste++];
+      if(it.zeichne)it.zeichne(kr,it); else kernSaeuleZeichnen(kr,it);
     }
   }
   function kernSaeuleZeichnen(kr,s){
@@ -53333,6 +53341,7 @@
 
   // ---- Der Boden in der Zwischenflaeche -----------------------------------------------------------------------------
   function kernBodenZeichnen(kr){
+    if(kr.gemalt){ tdmBBodenZeichnen(kr); return; }   // P4 (61-10): gemalte Buehne (Atlas), nur mit Stempel arenaKern
     const k=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
     const pal=KERN_BODEN_TDM[kr.variante]||KERN_BODEN_TDM.basis;
     const texDa=aDa(pal.tex);
@@ -53419,6 +53428,457 @@
         oc.fillStyle="#ffcf7a"; oc.fillRect(x-T*0.04,y-T*0.06,T*0.08,T*0.16);
       }
     }
+  }
+  // ==================== TDM-BUEHNE (Benchmark-Schritt P4, 13.12.): DIE GEMALTE ARENA ====================
+  // Konzept: docs/design/tdm-benchmark-bau-13-12.md (Abschnitt P4), Mockup tdm-benchmark-13-12 (Szene 1). Chris, 13.12.: Pixel-Look ja, aber "gemalt statt Kachelfugen":
+  // kein Raster aus viereckigen Kaesten, erkennbare Dinge. NUR DARSTELLUNG, hinter dem Stempel `arenaKern` (arenaKernAktiv(), 82-02): unter "alt" zeichnet 61-00
+  // weiter das alte Kachelbild. Kein rr(), kein Zufall (feste Hashes), kein Feld an Laeufer-/Spielerobjekten, nichts im Node-Motor (draw() laeuft dort nicht):
+  // der Fingerabdruck der Wertung bewegt sich nicht.
+  //
+  // WAS ES GIBT
+  //  1. EIN ATLAS der ganzen Welt (Tribuene ringsum, Mauer, Sandboden, Kreide, Spawnzonen), EINMAL gebacken (Kachelbreite TDM_AT = 48 Bildpunkte) und je Bild
+  //     passend zur Kamera (kr.ex, kr.ey, kr.T) ausgeschnitten: gilt fuer jede Kamera (auch eine spaetere Regie, P5), ohne neu zu backen.
+  //  2. SANDBODEN: kein Kachelraster. Jeder Bildpunkt des Bodens wird in Weltmetern zurueckgerechnet und aus den drei PixelLab-Sandbildern (ocker, hell verweht,
+  //     dunkel zertreten) gelesen: je 7-Meter-Zelle eine feste Drehung/Spiegelung, die Uebergaenge sind Punktstreuung (kein Verlauf), dazu Trampelspur in der
+  //     Mitte, aufgewehter Sand am Rand, Schatten an der hinteren Mauer, Kreide (Mittellinie, Anstosskreis), verblasste Spawnzonen in Teamfarbe, alter Blutfleck.
+  //  3. TRIBUENE: Ring aus fuenf Stufen mit Publikum (PixelLab-Gruppen); hinten steigt sie an (Mauer, dann Stufen mit Bogenoeffnungen), vorn faellt sie ab
+  //     (Zuschauer von hinten, abgedunkelt). Steinflaechen aus den PixelLab-Bildern Mauer und Stein, Perspektive ueber eine Matrix je Flaeche.
+  //  4. REQUISITEN (tiefensortiert mit den Figuren, wie die alten Eck-Saeulen): zwei Saeulen heil, zwei zerbrochen, vier Barrikaden (je zwei Varianten, gespiegelt),
+  //     vier Feuerkessel, Knochenhaufen. Deckungsobjekte sind ZUNAECHST NUR BILD: die Simulation kennt sie nicht, Figuren laufen hindurch (Wertung unberuehrt).
+  //  5. TORE: Heim = Bogen mit Gitter in der linken hinteren Mauer, Gast = zwei Fahnenpfosten am rechten Rand; offen oder zu (QA-Hebel; "zu" braucht P7 fuer die
+  //     letzten 30 Sekunden). Dazu Kabine der Kommentatoren hinter der Tribuene, Wandfackeln (vorhandene Fackel-Bilder) und Lichtschein.
+  //  6. EFFEKTE (PixelLab-VFX-Blaetter, 8 Stueck): Zauberkreis, Heilstrahl, Heilpuls, Schutzbogen, Respawn-Licht, Pfeil, Lavakugel, Zauberkugel. Das Respawn-Licht
+  //     steht schon am offenen Tor; die anderen sind fuer P8/P9 bereit und ueber tdmBuehne({effekte:true}) im Bild zu pruefen.
+  //
+  // STEMPEL: tdmBGemaltAktiv(kr) = Kamera ist TDM und arenaKernAktiv(). Alles Alte (kernBodenMalen, kernSaeuleZeichnen) bleibt unveraendert darunter.
+  const TDM_B_ORDNER="../sprites/arena/tdm/";
+  const TDM_B_DATEIEN=Object.freeze({
+    boden_a:"boden_sand_ocker.png", boden_b:"boden_sand_verweht.png", boden_c:"boden_dreck_dunkel.png",
+    mauer:"mauer_front.png", stein:"stein_oben.png",
+    saeule_h0:"saeule_heil_a.png", saeule_h1:"saeule_heil_b.png", saeule_b0:"saeule_bruch_a.png", saeule_b1:"saeule_bruch_b.png",
+    barri0:"barrikade_a.png", barri1:"barrikade_b.png", kabine:"kabine.png",
+    tor_heim_zu:"tor_heim_zu.png", tor_heim_offen:"tor_heim_offen.png", tor_gast_zu:"tor_gast_zu.png", tor_gast_offen:"tor_gast_offen.png",
+    pub_j0:"publikum_jubel_a.png", pub_j1:"publikum_jubel_b.png", pub_s0:"publikum_sitz_a.png", pub_s1:"publikum_sitz_b.png",
+    fx_zauberkreis:"fx_zauberkreis.png", fx_heilstrahl:"fx_heilstrahl.png", fx_heilpuls:"fx_heilpuls.png", fx_schutzbogen:"fx_schutzbogen.png",
+    fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png"});
+  // Schon vorhandene Bilder (Hoellen-Welt, Fackel): nichts neu bestellt.
+  const TDM_B_VORHANDEN=Object.freeze({fackel:"../sprites/arena/fackel.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", knochen:"../sprites/welten/hoelle/knochenhaufen.png",
+    zus_a:"../sprites/welten/hoelle/zuschauer_a.png", zus_b:"../sprites/welten/hoelle/zuschauer_b.png"});
+  // info.json (geschrieben von scripts/tdm-buehne-assets-bauen.py): Fusspunkt je Prop und Rahmentabelle je Effekt-Blatt (Breite, Hoehe, Anzahl, Spalten, Bildrate,
+  // Ankerpunkt im Rahmen laut PixelLab-Antwort). Gelesen beim ersten Zeichnen; bis dahin gilt der Rueckfall (Mitte unten).
+  let TDM_B_FX={}, TDM_B_FUSS={};
+  const tdmBSt={map:Object.create(null),dunkel:Object.create(null),gesamt:0,fertig:0,gestartet:false,atlas:null,atlasSchluessel:null,atlasFehler:null,plant:false,
+    tore:null,effekte:false};
+  const TDM_B_SAND=Object.freeze([[58,43,28],[102,78,50],[148,116,72],[188,154,100],[218,188,134]]);   // eine Rampe fuer alle Sandbilder
+  const TDM_AT=48;                 // Bildpunkte je Meter-Kachelbreite im Atlas (eine Kachel = ein Meter am Boden)
+  const TDM_AZ=24;                 // Bildpunkte je Meter Hoehe (0,5 Kachelbreiten)
+  const TDM_B_PUBLIKUM_ABSTAND=2.3, TDM_B_PUBLIKUM_MASS=0.75;   // Meter zwischen Zuschauergruppen, Verkleinerung der Gruppenbilder (ein Zuschauer etwa 0,35 Kacheln hoch)
+  const TDM_AR=2.8;                // Eckenradius der Arena (Figuren laufen bis dicht an die Ecken, deshalb kein grosser Radius)
+  const TDM_KR=5, TDM_DT=1.15;     // fuenf Tribuenenstufen zu je 1,15 Metern Tiefe
+  const TDM_SEITE={x:28,y:18};
+  const tdmBK=(v,a,b)=>v<a?a:v>b?b:v;
+  const tdmBL=(a,b,t)=>a+(b-a)*t;
+  const tdmBSt3=(a,b,x)=>{ const t=tdmBK((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+  function tdmBHash(x,y,s){ return kernHash(x|0,y|0,s|0); }
+  function tdmBRausch(x,y,s){
+    const ix=Math.floor(x), iy=Math.floor(y), fx=x-ix, fy=y-iy, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy);
+    const a=tdmBHash(ix,iy,s), b=tdmBHash(ix+1,iy,s), c=tdmBHash(ix,iy+1,s), d=tdmBHash(ix+1,iy+1,s);
+    return tdmBL(tdmBL(a,b,u),tdmBL(c,d,u),v);
+  }
+  const tdmBFbm=(x,y,s)=>tdmBRausch(x,y,s)*0.5+tdmBRausch(x*2.1,y*2.1,s+7)*0.3+tdmBRausch(x*4.3,y*4.3,s+13)*0.2;
+
+  function tdmBGemaltAktiv(kr){
+    if(!kr||kr.disc!=="tdm")return false;
+    if(typeof arenaKernAktiv!=="function")return false;
+    return arenaKernAktiv();
+  }
+
+  // ---- Bilder -------------------------------------------------------------------------------------------------------------------------
+  function tdmBBilderStart(){
+    if(tdmBSt.gestartet)return; tdmBSt.gestartet=true;
+    const alle=[];
+    for(const n of Object.keys(TDM_B_DATEIEN))alle.push([n,TDM_B_ORDNER+TDM_B_DATEIEN[n]]);
+    for(const n of Object.keys(TDM_B_VORHANDEN))alle.push([n,TDM_B_VORHANDEN[n]]);
+    for(const [n,pfad] of alle){
+      const im=engineBild(pfad); tdmBSt.map[n]=im; tdmBSt.gesamt++;
+      const fertig=()=>{ tdmBSt.fertig++; tdmBBackenPlanen(); };
+      im.addEventListener("load",fertig); im.addEventListener("error",fertig);
+    }
+    // Effekt-Tabelle (Rahmenmasse je Blatt), kleine JSON-Datei neben den Bildern
+    try{
+      const r=new XMLHttpRequest(); r.open("GET",ENGINE_BILD_BASIS+TDM_B_ORDNER+"info.json",true);
+      r.onload=()=>{ try{ if(r.status===200){ const j=JSON.parse(r.responseText)||{}; TDM_B_FX=j.fx||{}; TDM_B_FUSS=j.fuss||{}; } }catch(e){} };
+      r.send();
+    }catch(e){}
+  }
+  const tdmBBild=(n)=>{ const im=tdmBSt.map[n]; return im&&im.complete&&im.naturalWidth>0?im:null; };
+  function tdmBBackenPlanen(){
+    if(tdmBSt.plant||tdmBSt.fertig<tdmBSt.gesamt)return; tdmBSt.plant=true;
+    setTimeout(()=>{ tdmBSt.plant=false; try{ tdmBAtlas(); if(!running)draw(); }catch(e){} },0);
+  }
+  // Abgedunkelte Kopie eines Bildes (Zuschauer von hinten auf den vorderen, abfallenden Raengen)
+  function tdmBDunkel(n,f){
+    const k=n+"|"+f; if(tdmBSt.dunkel[k])return tdmBSt.dunkel[k];
+    const im=tdmBBild(n); if(!im)return null;
+    const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
+    const g=c.getContext("2d"); g.drawImage(im,0,0); g.globalCompositeOperation="source-atop"; g.fillStyle="rgba(6,5,10,"+f+")"; g.fillRect(0,0,c.width,c.height);
+    return (tdmBSt.dunkel[k]=c);
+  }
+
+  // ---- Geometrie des Rings (eine Liste von Stuetzpunkten, fuer jeden Abstand zur Arena gleich) --------------------------------------------
+  let tdmBRing=null;
+  function tdmBRingBauen(){
+    if(tdmBRing)return tdmBRing;
+    const AR=TDM_AR, cx=14-AR, cy=9-AR, L=[];
+    const E=(x0,y0,x1,y1,nx,ny,n)=>{ for(let i=0;i<n;i++){ const t=i/n; L.push({bx:tdmBL(x0,x1,t),by:tdmBL(y0,y1,t),nx,ny}); } };
+    const C=(mx,my,a0,n)=>{ for(let i=0;i<n;i++){ const a=a0+i/n*Math.PI/2; L.push({bx:mx,by:my,nx:Math.cos(a),ny:Math.sin(a)}); } };
+    const NX=26, NY=14, NC=8;
+    E(14-cx,9-cy,14+cx,9-cy,0,-1,NX); C(14+cx,9-cy,-Math.PI/2,NC); E(14+cx,9-cy,14+cx,9+cy,1,0,NY); C(14+cx,9+cy,0,NC);
+    E(14+cx,9+cy,14-cx,9+cy,0,1,NX); C(14-cx,9+cy,Math.PI/2,NC); E(14-cx,9+cy,14-cx,9-cy,-1,0,NY); C(14-cx,9-cy,Math.PI,NC);
+    // hinten (Normale zeigt nach links/oben) = 1: die Tribuene steigt an; vorn = 0: sie faellt ab
+    for(const p of L)p.fern=tdmBSt3(-0.25,0.25,-(p.nx+p.ny)/1.4142);
+    tdmBRing=L; return L;
+  }
+  const tdmBRP=(L,i,d)=>{ const p=L[((i%L.length)+L.length)%L.length]; return [p.bx+p.nx*(TDM_AR+d),p.by+p.ny*(TDM_AR+d)]; };
+  const tdmBTH=(L,i,k)=>{ const f=L[((i%L.length)+L.length)%L.length].fern; return k<0?0:tdmBL(0.45-0.5*k,1.5+0.8*k,f); };
+
+  // Abstand zum Rand der Arena (negativ = drinnen): abgerundetes Rechteck 28 x 18, Radius TDM_AR
+  function tdmBAbstand(gx,gy){
+    const qx=Math.abs(gx-14)-(14-TDM_AR), qy=Math.abs(gy-9)-(9-TDM_AR), ax=Math.max(qx,0), ay=Math.max(qy,0);
+    return Math.hypot(ax,ay)+Math.min(Math.max(qx,qy),0)-TDM_AR;
+  }
+
+  // ---- Atlas: Umrechnung Welt -> Atlasbild ----------------------------------------------------------------------------------------------
+  function tdmBAtlasMasse(){
+    const R=TDM_KR*TDM_DT+TDM_AR+1, xs=[], ys=[];
+    for(const [gx,gy,gz] of [[-R,-R,7],[TDM_SEITE.x+R,-R,7],[-R,TDM_SEITE.y+R,0],[TDM_SEITE.x+R,TDM_SEITE.y+R,0],[-R,-R,0],[TDM_SEITE.x+R,TDM_SEITE.y+R,-3]]){
+      xs.push(TDM_AT*(0.5*gx-0.5*gy)); ys.push(TDM_AT*0.25*(gx+gy)-gz*TDM_AZ);
+    }
+    const x0=Math.floor(Math.min(...xs))-8, x1=Math.ceil(Math.max(...xs))+8, y0=Math.floor(Math.min(...ys))-8, y1=Math.ceil(Math.max(...ys))+8;
+    return {OX:-x0,OY:-y0,B:x1-x0,H:y1-y0};
+  }
+
+  // Verkleinerte, in eine Leinwand gemalte Flaeche mit Bild als Muster: poly in Atlas-Bildpunkten, Matrix [a,b,c,d,e,f] bildet Bildpunkte des Musters auf Atlaspunkte ab.
+  function tdmBMuster(oc,poly,bild,m,dunkel){
+    if(!bild){ oc.beginPath(); poly.forEach((p,i)=>i?oc.lineTo(p[0],p[1]):oc.moveTo(p[0],p[1])); oc.closePath(); oc.fillStyle="#2a2630"; oc.fill(); return; }
+    oc.save();
+    oc.beginPath(); poly.forEach((p,i)=>i?oc.lineTo(p[0],p[1]):oc.moveTo(p[0],p[1])); oc.closePath(); oc.clip();
+    oc.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]);
+    const det=m[0]*m[3]-m[1]*m[2];
+    let xa=1e9,xb=-1e9,ya=1e9,yb=-1e9;
+    for(const p of poly){ const dx=p[0]-m[4], dy=p[1]-m[5]; const u=(m[3]*dx-m[2]*dy)/det, v=(-m[1]*dx+m[0]*dy)/det; xa=Math.min(xa,u); xb=Math.max(xb,u); ya=Math.min(ya,v); yb=Math.max(yb,v); }
+    oc.fillStyle=oc.createPattern(bild,"repeat"); oc.fillRect(xa-2,ya-2,xb-xa+4,yb-ya+4);
+    oc.restore();
+    if(dunkel>0){ oc.beginPath(); poly.forEach((p,i)=>i?oc.lineTo(p[0],p[1]):oc.moveTo(p[0],p[1])); oc.closePath(); oc.fillStyle="rgba(8,6,12,"+dunkel+")"; oc.fill(); }
+  }
+
+  function tdmBAtlas(){
+    if(tdmBSt.atlas)return tdmBSt.atlas;
+    if(tdmBSt.atlasFehler)return null;
+    tdmBBilderStart(); if(tdmBSt.fertig<tdmBSt.gesamt)return null;
+    try{ tdmBSt.atlas=tdmBAtlasBauen(); }catch(e){ tdmBSt.atlasFehler=String(e&&e.message||e); try{ console.warn("TDM-Buehne: Atlas nicht gebacken: "+tdmBSt.atlasFehler); }catch(x){} }
+    return tdmBSt.atlas;
+  }
+
+  function tdmBAtlasBauen(){
+    const ms=tdmBAtlasMasse(), OX=ms.OX, OY=ms.OY;
+    const cv=document.createElement("canvas"); cv.width=ms.B; cv.height=ms.H;
+    const oc=cv.getContext("2d",{willReadFrequently:true});
+    oc.imageSmoothingEnabled=false;
+    const P=(gx,gy,gz)=>[OX+TDM_AT*(0.5*gx-0.5*gy), OY+TDM_AT*0.25*(gx+gy)-(gz||0)*TDM_AZ];
+    oc.fillStyle="#06080c"; oc.fillRect(0,0,ms.B,ms.H);
+    const L=tdmBRingBauen(), NP=L.length;
+    const R=(i,d)=>tdmBRP(L,i,d), Th=(i,k)=>tdmBTH(L,i,k);
+    const seg=(i,fern)=>((L[i%NP].fern+L[(i+1)%NP].fern)/2>=0.5)===fern;
+    const poly=(pts)=>pts.map(p=>P(p[0],p[1],p[2]));
+    const mauerB=tdmBBild("mauer"), steinB=tdmBBild("stein");
+    // Matrix eines Musters, das auf einer waagerechten Flaeche in der Hoehe h liegt (Pixel je Meter ppm)
+    const mOben=(h,ppm)=>{ const s=TDM_AT/ppm; return [0.5*s,0.25*s,-0.5*s,0.25*s,OX,OY-h*TDM_AZ]; };
+    // Matrix einer senkrechten Flaeche entlang a->b (Weltpunkte, gleiche Grundhoehe hg); Muster waechst nach oben, Unterkante des Musters sitzt auf hg
+    const mSenkrecht=(a,b,hg,ppmU,ppmV,hoeheBild)=>{
+      const A=P(a[0],a[1],hg), B=P(b[0],b[1],hg), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+      const ux=(B[0]-A[0])/len/ppmU, uy=(B[1]-A[1])/len/ppmU;
+      return [ux,uy,0,TDM_AZ/ppmV,A[0],A[1]-hoeheBild*TDM_AZ/ppmV];
+    };
+    // Zuschauer-Gruppen: hinten (fern) normal, vorn (nah) von hinten, abgedunkelt
+    const pubName=["pub_j0","pub_j1","pub_s0","pub_s1"];
+    const zusatz=["zus_a","zus_b"];
+    const setzeZuschauer=(i,k,fern)=>{
+      const j=i+1, d=k*TDM_DT+TDM_DT*0.62, a=R(i,d), b=R(j,d), len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const n=Math.max(1,Math.round(len/TDM_B_PUBLIKUM_ABSTAND));
+      for(let q=0;q<n;q++){
+        const u=(q+0.5)/n, gx=tdmBL(a[0],b[0],u), gy=tdmBL(a[1],b[1],u), h=tdmBL(Th(i,k),Th(j,k),u);
+        const z=tdmBHash(i*31+q,k,71);
+        if(z>0.74-0.07*k)continue;                                  // Luecken, nach hinten mehr (nicht jeder Platz ist besetzt)
+        const sel=z<0.20?0:z<0.34?1:z<0.55?2:3, name=pubName[sel];
+        const dunkel=fern?Math.min(0.62,0.10+0.11*k):Math.min(0.80,0.50+0.07*k);   // hinten und aussen dunkler (Tiefe), vorn Rueckenansicht
+        const base=tdmBDunkel(name,dunkel);
+        if(!base)continue;
+        const sp=P(gx,gy,h), w=base.width, hh=base.height;
+        const spiegel=tdmBHash(i,q,k+5)<0.5, sk=TDM_B_PUBLIKUM_MASS;
+        oc.save(); oc.translate(Math.round(sp[0]),Math.round(sp[1])+2);
+        if(spiegel)oc.scale(-1,1);
+        oc.drawImage(base,-Math.round(w*sk/2),-Math.round(hh*sk)+3,Math.round(w*sk),Math.round(hh*sk));
+        oc.restore();
+      }
+    };
+
+    // ---- 1. hintere Raenge und Aussenmauer, von aussen nach innen ----------------------------------------------------------------------
+    // Aussenmauer (ganz hinten, senkrecht, mit Bogenoeffnungen)
+    for(let i=0;i<NP;i++){
+      if(!seg(i,true))continue;
+      const a=R(i,TDM_KR*TDM_DT), b=R(i+1,TDM_KR*TDM_DT), h0=Th(i,TDM_KR-1), h1=Th(i+1,TDM_KR-1), hh=3.4;
+      const q=[[a[0],a[1],h0],[b[0],b[1],h1],[b[0],b[1],h1+hh],[a[0],a[1],h0+hh]];
+      tdmBMuster(oc,poly(q),mauerB,mSenkrecht(a,b,(h0+h1)/2,44,44,2.9),[1,.9,.8].length*0+0.18+0.12*tdmBHash(i,1,3));
+      if(i%3===1){
+        const m=[(a[0]+b[0])/2,(a[1]+b[1])/2], hm=(h0+h1)/2, C0=P(m[0],m[1],hm+1.5);
+        oc.fillStyle="#0c0807"; oc.beginPath(); oc.ellipse(C0[0],C0[1],7,15,0,0,6.3); oc.fill();
+        const g=oc.createRadialGradient(C0[0],C0[1]+8,1,C0[0],C0[1]+8,14); g.addColorStop(0,"rgba(255,150,60,.35)"); g.addColorStop(1,"rgba(255,150,60,0)");
+        oc.fillStyle=g; oc.fillRect(C0[0]-16,C0[1]-12,32,36);
+      }
+    }
+    for(let k=TDM_KR-1;k>=0;k--){
+      const d0=k*TDM_DT, d1=(k+1)*TDM_DT;
+      for(let i=0;i<NP;i++){
+        if(!seg(i,true))continue;
+        const j=i+1, ha=Th(i,k), hb=Th(j,k), la=Th(i,k-1), lb=Th(j,k-1);
+        const a=R(i,d0), b=R(j,d0), c=R(j,d1), e=R(i,d1), t=0.08+0.1*tdmBHash(i,k,9);
+        // Stirnflaeche der Stufe (senkrecht, zur Arena hin): Mauerbild
+        tdmBMuster(oc,poly([[a[0],a[1],la],[b[0],b[1],lb],[b[0],b[1],hb],[a[0],a[1],ha]]),mauerB,mSenkrecht(a,b,(la+lb)/2,44,44,(ha+hb)/2-(la+lb)/2+0.01),k?0.3+t:t*0.5);
+        // Oberflaeche der Stufe: Steinplatten, nach hinten dunkler
+        tdmBMuster(oc,poly([[a[0],a[1],ha],[b[0],b[1],hb],[c[0],c[1],hb],[e[0],e[1],ha]]),steinB,mOben((ha+hb)/2,34),0.34+0.07*k+t);
+        if(k===0){ // Mauerkrone und Sockelschatten
+          const A=P(a[0],a[1],ha), B=P(b[0],b[1],hb);
+          oc.strokeStyle="rgba(222,190,140,.7)"; oc.lineWidth=1.5; oc.beginPath(); oc.moveTo(A[0],A[1]+0.5); oc.lineTo(B[0],B[1]+0.5); oc.stroke();
+        }
+      }
+      for(let i=0;i<NP;i++) if(seg(i,true))setzeZuschauer(i,k,true);
+    }
+
+    // ---- 2. Sandboden ------------------------------------------------------------------------------------------------------------------
+    tdmBBodenMalen(oc,ms);
+
+    // ---- 3. vordere (abfallende) Raenge: nur Oberflaechen, Zuschauer von hinten ------------------------------------------------------------
+    for(let k=0;k<TDM_KR;k++){
+      const d0=k*TDM_DT, d1=(k+1)*TDM_DT;
+      for(let i=0;i<NP;i++){
+        if(!seg(i,false))continue;
+        const j=i+1, ha=Th(i,k), hb=Th(j,k), la=Th(i,k-1), lb=Th(j,k-1);
+        const a=R(i,d0), b=R(j,d0), c=R(j,d1), e=R(i,d1), t=0.08+0.1*tdmBHash(i,k,19);
+        // Die Stirnflaeche (Stufenkante) schaut vom Betrachter weg und ist nur als dunkler Rand sichtbar
+        tdmBMuster(oc,poly([[a[0],a[1],la],[b[0],b[1],lb],[b[0],b[1],hb],[a[0],a[1],ha]]),null,[1,0,0,1,0,0],0);
+        oc.fillStyle="#1a1613"; oc.beginPath(); poly([[a[0],a[1],la],[b[0],b[1],lb],[b[0],b[1],hb],[a[0],a[1],ha]]).forEach((p,q)=>q?oc.lineTo(p[0],p[1]):oc.moveTo(p[0],p[1])); oc.closePath(); oc.fill();
+        tdmBMuster(oc,poly([[a[0],a[1],ha],[b[0],b[1],hb],[c[0],c[1],hb],[e[0],e[1],ha]]),steinB,mOben((ha+hb)/2,34),(k?0.40:0.22)+t+0.05*k);
+      }
+      for(let i=0;i<NP;i++) if(seg(i,false))setzeZuschauer(i,k,false);
+    }
+    return {cv,OX,OY,B:ms.B,H:ms.H};
+  }
+
+  // ---- Sandboden, Punkt fuer Punkt aus den PixelLab-Bildern gelesen -----------------------------------------------------------------------
+  function tdmBBodenMalen(oc,ms){
+    const OX=ms.OX, OY=ms.OY;
+    const TX=[tdmBBild("boden_a"),tdmBBild("boden_b"),tdmBBild("boden_c")], DATA=[];
+    for(const im of TX){
+      if(!im){ DATA.push(null); continue; }
+      const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
+      const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,c.width,c.height).data, hist=new Uint32Array(256);
+      for(let i=0;i<d.length;i+=4)hist[Math.round(d[i]*0.30+d[i+1]*0.59+d[i+2]*0.11)]++;
+      const n=d.length/4; let acc=0, lo=0, hi=255;
+      for(let v=0;v<256;v++){ acc+=hist[v]; if(acc>=n*0.04){ lo=v; break; } }
+      acc=0; for(let v=255;v>=0;v--){ acc+=hist[v]; if(acc>=n*0.04){ hi=v; break; } }
+      DATA.push({w:c.width,h:c.height,d,lo,hi:Math.max(hi,lo+8)});
+    }
+    const bx0=Math.floor(OX-TDM_AT*0.5*TDM_SEITE.y)-2, bx1=Math.ceil(OX+TDM_AT*0.5*TDM_SEITE.x)+2, by0=Math.floor(OY)-2, by1=Math.ceil(OY+TDM_AT*0.25*(TDM_SEITE.x+TDM_SEITE.y))+2;
+    const bw=bx1-bx0, bh=by1-by0;
+    const img=oc.getImageData(bx0,by0,bw,bh), D=img.data;
+    const PPM=36;                    // Texturpunkte je Meter: eine Stiefelspur ist rund 0,6 Meter lang
+    const ZELLE=7.1;                 // Kantenlaenge einer Zelle in Metern (256 / 36)
+    const ALTBLUT=[[11.5,8.2,1.0],[15.8,10.4,1.2],[13.2,12.6,0.9],[18.5,6.6,0.8],[8.2,11.4,0.7],[20.6,10.2,0.9],[6.4,7.6,0.6],[14.2,5.6,0.7],[16.9,13.2,0.6],[22.8,8.2,0.5],[4.6,10.2,0.5]];
+    const SPAWN=[[1.4,9,[242,160,61]],[26.6,9,[69,176,201]]];
+    for(let py=0;py<bh;py++){
+      const v=(by0+py+0.5-OY)/TDM_AT;
+      for(let px=0;px<bw;px++){
+        const u=(bx0+px+0.5-OX)/TDM_AT, gx=u+2*v, gy=2*v-u;
+        if(gx<-0.3||gx>TDM_SEITE.x+0.3||gy<-0.3||gy>TDM_SEITE.y+0.3)continue;
+        const d=tdmBAbstand(gx,gy); if(d>0.02)continue;
+        // Mischung der drei Sandbilder: hell verweht am Rand, dunkel zertreten in der Mitte und auf den Spawnzonen, sonst ocker
+        const mitte=Math.exp(-Math.pow((gy-9)/3.6,2))*tdmBSt3(3,8,gx)*tdmBSt3(25,20,gx)*(0.5+tdmBRausch(gx*0.5,gy*0.5,31));
+        const rand=tdmBSt3(-2.2,-0.2,d);
+        const n1=tdmBFbm(gx*0.22,gy*0.22,5);
+        let wC=tdmBK(mitte*1.1+(n1-0.5)*0.5,0,1), wB=tdmBK(rand*0.9+(tdmBFbm(gx*0.3,gy*0.3,8)-0.62)*0.8,0,1);
+        const z=tdmBHash(px*3+7,py*5+3,1);
+        const wahl=z<wC?2:(z<wC+wB*(1-wC)?1:0);
+        // feste Drehung/Spiegelung je Zelle: dieselbe Spur kehrt nie am selben Ort wieder
+        const cx=Math.floor(gx/ZELLE), cy=Math.floor(gy/ZELLE), hz=tdmBHash(cx,cy,wahl+11);
+        let tu=(gx/ZELLE-cx)*256, tv=(gy/ZELLE-cy)*256;
+        const rot=Math.floor(hz*4); let su=tu, sv=tv;
+        if(rot===1){ su=255-tv; sv=tu; } else if(rot===2){ su=255-tu; sv=255-tv; } else if(rot===3){ su=tv; sv=255-tu; }
+        const T=DATA[wahl]||DATA[0];
+        let r=110,g=88,b=58;
+        if(T){
+          const ix=(Math.min(T.h-1,Math.max(0,Math.floor(sv*T.h/256)))*T.w+Math.min(T.w-1,Math.max(0,Math.floor(su*T.w/256))))*4;
+          // Alle drei Bilder laufen ueber EINE Sandrampe (nach Helligkeit): die Zeichnung (Spuren, Risse, Wellen) bleibt die von PixelLab, die Farbe ist einheitlich warmer Sand.
+          let t=((T.d[ix]*0.30+T.d[ix+1]*0.59+T.d[ix+2]*0.11)-T.lo)/(T.hi-T.lo); t=t<0?0:t>1?1:t;
+          t=wahl===2?0.10+t*0.52:wahl===1?0.42+t*0.58:0.22+t*0.66;
+          const q=t*(TDM_B_SAND.length-1), q0=Math.min(TDM_B_SAND.length-2,Math.floor(q)), qf=q-q0, A0=TDM_B_SAND[q0], A1=TDM_B_SAND[q0+1];
+          r=A0[0]+(A1[0]-A0[0])*qf; g=A0[1]+(A1[1]-A0[1])*qf; b=A0[2]+(A1[2]-A0[2])*qf;
+        }
+        let f=1;
+        f*=0.80+0.22*tdmBFbm(gx*0.35,gy*0.35,3);                                   // grosse Flecken
+        f*=1-0.30*tdmBSt3(-2.4,-0.1,d)*tdmBSt3(0.28,-0.28,(gx-14)/14+(gy-9)/9);     // Schatten der hinteren Mauer
+        f*=1-0.12*(1-tdmBSt3(-3,0,d)) ;
+        // Altblut (fester Ort, ausgefranst)
+        let bl=0;
+        for(const B of ALTBLUT){ const dd=Math.hypot(gx-B[0],gy-B[1])/B[2]+(tdmBRausch(gx*1.9,gy*1.9,41)-0.5)*0.95; if(dd<1)bl=Math.max(bl,1-dd); }
+        r*=f; g*=f; b*=f;
+        if(bl>0){ const a=Math.min(0.72,bl*1.8)*(0.75+0.25*tdmBHash(px,py,3)); r=tdmBL(r,78,a); g=tdmBL(g,20,a); b=tdmBL(b,16,a); }
+        // Kreide: Mittellinie und Anstosskreis
+        const dm=Math.hypot(gx-14,gy-9), kr=Math.abs(dm-2.3)<0.10||(Math.abs(gx-14)<0.07&&dm>2.3);
+        if(kr&&tdmBRausch(gx*2.6,gy*2.6,51)>0.26){ r=tdmBL(r,240,0.68); g=tdmBL(g,230,0.68); b=tdmBL(b,204,0.68); }
+        // Spawnzonen in Teamfarbe, verblasst, mit Kreidering
+        for(const sp of SPAWN){ const ds=Math.hypot(gx-sp[0],(gy-sp[1])*1.0); if(ds<4.4){ const a=0.10+((Math.abs(ds-4.3)<0.09&&tdmBRausch(gx*2.2,gy*2.2,61)>0.3)?0.45:0); r=tdmBL(r,sp[2][0],a); g=tdmBL(g,sp[2][1],a); b=tdmBL(b,sp[2][2],a); } }
+        const o=(py*bw+px)*4; D[o]=r>255?255:r; D[o+1]=g>255?255:g; D[o+2]=b>255?255:b; D[o+3]=255;
+      }
+    }
+    oc.putImageData(img,bx0,by0);
+  }
+
+  // ---- Zeichnen: Atlas passend zur Kamera ---------------------------------------------------------------------------------------------------
+  function tdmBBodenZeichnen(kr){
+    tdmBBilderStart();
+    const at=tdmBAtlas();
+    if(!at){ ctx.fillStyle="#06080c"; ctx.fillRect(0,0,W,H); return; }
+    const s=kr.T/TDM_AT;
+    const dx=kr.ex-at.OX*s, dy=kr.ey-at.OY*s;
+    // Quelle auf die Leinwand zuschneiden
+    const sx0=Math.max(0,Math.floor(-dx/s)), sy0=Math.max(0,Math.floor(-dy/s)), sx1=Math.min(at.B,Math.ceil((W-dx)/s)), sy1=Math.min(at.H,Math.ceil((H-dy)/s));
+    ctx.fillStyle="#06080c"; ctx.fillRect(0,0,W,H);
+    if(sx1<=sx0||sy1<=sy0)return;
+    const glatt=ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled=s<0.95;
+    ctx.drawImage(at.cv,sx0,sy0,sx1-sx0,sy1-sy0,dx+sx0*s,dy+sy0*s,(sx1-sx0)*s,(sy1-sy0)*s);
+    ctx.imageSmoothingEnabled=glatt;
+    tdmBHintergrund(kr,s);
+  }
+
+  // Weltpunkt (Meter, Hoehe) -> Leinwand
+  const tdmBPunkt=(kr,gx,gy,gz)=>{ const p=kernProjekt(kr,gx,gy); return [p[0],p[1]-(gz||0)*kr.T*0.5]; };
+  const tdmBFlackern=(x)=>0.78+0.22*Math.sin(jetztMs()/97+x*3.1)*Math.sin(jetztMs()/53+x);
+
+  // Alles, was hinter den Figuren steht und sich bewegt oder leuchtet: Kabine, Heim-Tor, Wandfackeln, Schein
+  function tdmBHintergrund(kr,s){
+    const T=kr.T;
+    // Kabine der Kommentatoren hinter der hinteren Mauer (oben mittig)
+    const kab=tdmBBild("kabine");
+    if(kab){
+      const p=tdmBPunkt(kr,16.5,-3.9,3.4), f=tdmBFuss("kabine",kab), sc=s*1.15;
+      ctx.drawImage(kab,Math.round(p[0]-f[0]*sc),Math.round(p[1]-f[1]*sc),kab.naturalWidth*sc,kab.naturalHeight*sc);
+    }
+    // Heim-Tor in der linken hinteren Mauer (x = 0), Mittelpunkt y = 9
+    const tor=tdmBBild(tdmBToreOffen()?"tor_heim_offen":"tor_heim_zu");
+    if(tor){
+      const p=tdmBPunkt(kr,0.55,9,0.0), f=tdmBFuss(tdmBToreOffen()?"tor_heim_offen":"tor_heim_zu",tor);
+      const sc=s*1.5, w=tor.naturalWidth*sc, h=tor.naturalHeight*sc;
+      ctx.drawImage(tor,Math.round(p[0]-f[0]*sc),Math.round(p[1]-f[1]*sc),w,h);
+      if(tdmBToreOffen()){ tdmBFxSetzen(kr,"fx_respawn_licht",1.9,9,0.9,jetztMs()/1000+0.4); // Respawn-Licht und warmer Schein auf dem Sand vor dem Tor
+        const q=tdmBPunkt(kr,2.0,9,0), g=ctx.createRadialGradient(q[0],q[1],2,q[0],q[1],T*2.6);
+        g.addColorStop(0,"rgba(255,176,80,"+(0.30*tdmBFlackern(1))+")"); g.addColorStop(1,"rgba(255,150,40,0)");
+        ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; ctx.fillRect(q[0]-T*3,q[1]-T*2,T*6,T*4); ctx.restore();
+      }
+    }
+    // Wandfackeln auf der hinteren Mauerkrone (vorhandene Fackel-Bilder, Blatt aus neun Bildern 32 x 64)
+    const fa=tdmBBild("fackel");
+    if(fa){
+      const fr=Math.floor(jetztMs()/90)%9;
+      const stellen=[[3.5,0],[0,3.4],[0,14.4],[10,0],[19.5,0],[24.6,0]];
+      for(const [gx,gy] of stellen){
+        const p=tdmBPunkt(kr,gx,gy,1.5), fw=32*s*0.9, fh=64*s*0.9;
+        ctx.drawImage(fa,fr*32,0,32,64,Math.round(p[0]-fw/2),Math.round(p[1]-fh+fh*0.04),fw,fh);
+        const gl=ctx.createRadialGradient(p[0],p[1]-fh*0.55,1,p[0],p[1]-fh*0.55,T*1.1);
+        gl.addColorStop(0,"rgba(255,170,70,"+(0.26*tdmBFlackern(gx+gy))+")"); gl.addColorStop(1,"rgba(255,140,40,0)");
+        ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=gl; ctx.fillRect(p[0]-T*1.2,p[1]-fh*0.55-T*1.2,T*2.4,T*2.4); ctx.restore();
+      }
+    }
+  }
+
+  // ---- Tore: Zustand ---------------------------------------------------------------------------------------------------------------
+  // Offen waehrend des Spiels. "zu" kommt mit dem Format (P7: letzte 30 Sekunden ohne Rueckkehr); bis dahin nur ueber den QA-Hebel.
+  function tdmBToreOffen(){ return tdmBSt.tore!=="zu"; }
+
+  // ---- Requisiten (mit den Figuren tiefensortiert) ---------------------------------------------------------------------------------------
+  const TDM_B_SAEULEN=Object.freeze([[10.5,4.6,"saeule_h0"],[17.5,13.4,"saeule_h1"],[17.5,4.6,"saeule_b0"],[10.5,13.4,"saeule_b1"]]);
+  const TDM_B_BARRIKADEN=Object.freeze([[8.4,6.6,"barri0",false],[19.6,11.4,"barri0",true],[8.4,12.2,"barri1",false],[19.6,5.8,"barri1",true]]);
+  const TDM_B_KESSEL=Object.freeze([[5.2,3.6],[22.8,14.4],[22.6,3.4],[5.4,14.6]]);
+  const TDM_B_KNOCHEN=Object.freeze([[12.6,3.4,false],[15.6,15.0,true],[7.6,9.8,false],[20.6,8.2,true]]);
+  const TDM_B_FUSS_VORHANDEN={kessel:[17,34],knochen:[21,28]};   // schon vorhandene Bilder: Fusspunkt wie in der Hoellen-Welt (61-09)
+  const TDM_B_FUSS_NAME={saeule_h0:"saeule_heil_a",saeule_h1:"saeule_heil_b",saeule_b0:"saeule_bruch_a",saeule_b1:"saeule_bruch_b",barri0:"barrikade_a",barri1:"barrikade_b",
+    tor_heim_zu:"tor_heim_zu",tor_heim_offen:"tor_heim_offen",tor_gast_zu:"tor_gast_zu",tor_gast_offen:"tor_gast_offen",kabine:"kabine"};
+  function tdmBRequisiten(kr){
+    const liste=[];
+    const dazu=(gx,gy,fn)=>liste.push({gx,gy,t:kr.ey+kr.T*0.25*(gx+gy),zeichne:fn});
+    for(const [gx,gy,n] of TDM_B_SAEULEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,false,1.0,true));
+    for(const [gx,gy,n,sp] of TDM_B_BARRIKADEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,n,sp,1.0,false));
+    for(const [gx,gy] of TDM_B_KESSEL)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"kessel",false,1.0,true));
+    for(const [gx,gy,sp] of TDM_B_KNOCHEN)dazu(gx,gy,(k,it)=>tdmBSprite(k,it,"knochen",sp,1.0,false));
+    // Gast-Tor: zwei Fahnenpfosten am rechten Rand
+    dazu(27.5,9,(k,it)=>tdmBTorGast(k,it));
+    if(tdmBSt.effekte){ // QA: alle Effekte einmal ins Bild (nur Sichtpruefung, tdmBuehne({effekte:true}))
+      dazu(14,9.01,(k,it)=>tdmBEffekteZeigen(k));
+    }
+    liste.sort((p,q)=>p.t-q.t);
+    return liste;
+  }
+  function tdmBFuss(name,bild){ return TDM_B_FUSS_VORHANDEN[name]||TDM_B_FUSS[TDM_B_FUSS_NAME[name]||name]||[bild.naturalWidth/2,bild.naturalHeight-4]; }
+  function tdmBSprite(kr,it,name,spiegel,mass,licht){
+    const bild=tdmBBild(name); if(!bild)return;
+    const s=kr.T/TDM_AT*mass, f=tdmBFuss(name,bild);
+    const p=tdmBPunkt(kr,it.gx,it.gy,0), w=bild.naturalWidth*s, h=bild.naturalHeight*s;
+    // Schlagschatten
+    ctx.fillStyle="rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(p[0]+kr.T*0.06,p[1]+kr.T*0.02,kr.T*0.42,kr.T*0.21,0,0,6.283); ctx.fill();
+    ctx.save(); ctx.translate(Math.round(p[0]),Math.round(p[1])); if(spiegel)ctx.scale(-1,1);
+    const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+    ctx.drawImage(bild,-f[0]*s,-f[1]*s,w,h);
+    ctx.imageSmoothingEnabled=gl; ctx.restore();
+    if(licht&&(name==="saeule_h0"||name==="kessel")){ // Schein der Feuerschale
+      const q=[p[0],p[1]-(name==="kessel"?kr.T*0.7:kr.T*1.7)], g=ctx.createRadialGradient(q[0],q[1],1,q[0],q[1],kr.T*1.3);
+      g.addColorStop(0,"rgba(255,170,70,"+(0.34*tdmBFlackern(it.gx))+")"); g.addColorStop(1,"rgba(255,140,40,0)");
+      ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.fillStyle=g; ctx.fillRect(q[0]-kr.T*1.4,q[1]-kr.T*1.4,kr.T*2.8,kr.T*2.8); ctx.restore();
+    }
+  }
+  function tdmBTorGast(kr,it){
+    const bild=tdmBBild(tdmBToreOffen()?"tor_gast_offen":"tor_gast_zu"); if(!bild)return;
+    const s=kr.T/TDM_AT*1.0, p=tdmBPunkt(kr,it.gx,it.gy,0), w=bild.naturalWidth*s, h=bild.naturalHeight*s, f=tdmBFuss(tdmBToreOffen()?"tor_gast_offen":"tor_gast_zu",bild);
+    ctx.drawImage(bild,Math.round(p[0]-f[0]*s),Math.round(p[1]-f[1]*s),w,h);
+    if(tdmBToreOffen()){ // Respawn-Licht auf dem Sand zwischen den Pfosten
+      tdmBFxSetzen(kr,"fx_respawn_licht",27.2,9,0.9,jetztMs()/1000);
+    }
+  }
+
+  // ---- Effekt-Blaetter (PixelLab-VFX) ---------------------------------------------------------------------------------------------
+  // Ein Blatt ist ein Streifen aus Rahmen; Rahmenmasse und Bildrate stehen in effekte.json (siehe scripts/tdm-buehne-assets-bauen.py).
+  function tdmBFxSetzen(kr,name,gx,gy,mass,zeitSek,optionen){
+    const bild=tdmBBild(name), fx=TDM_B_FX[name]; if(!bild||!fx)return;
+    const o=optionen||{}, fr=Math.floor(zeitSek*(fx.fps||12))%fx.n, sx=(fr%fx.sp)*fx.w, sy=Math.floor(fr/fx.sp)*fx.h;
+    const s=kr.T/TDM_AT*mass, p=tdmBPunkt(kr,gx,gy,o.hoehe||0);
+    ctx.save(); ctx.translate(Math.round(p[0]),Math.round(p[1])); if(o.winkel)ctx.rotate(o.winkel); if(o.spiegel)ctx.scale(-1,1);
+    if(o.alpha!=null)ctx.globalAlpha=o.alpha;
+    const gl=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=s<0.95;
+    ctx.drawImage(bild,sx,sy,fx.w,fx.h,-fx.ax*s,-fx.ay*s,fx.w*s,fx.h*s);
+    ctx.imageSmoothingEnabled=gl; ctx.restore();
+  }
+  // QA-Bild: alle acht Effekte in einer Reihe auf der Arena (nur Sichtpruefung)
+  function tdmBEffekteZeigen(kr){
+    const t=jetztMs()/1000;
+    tdmBFxSetzen(kr,"fx_zauberkreis",9.5,9.0,1.0,t);
+    tdmBFxSetzen(kr,"fx_heilpuls",13.0,12.5,1.0,t);
+    tdmBFxSetzen(kr,"fx_respawn_licht",16.5,12.5,1.0,t);
+    tdmBFxSetzen(kr,"fx_schutzbogen",19.0,9.5,1.0,t);
+    tdmBFxSetzen(kr,"fx_heilstrahl",12.5,7.0,1.0,t,{hoehe:1.0});
+    tdmBFxSetzen(kr,"fx_pfeil",16.0,6.5,1.0,t,{hoehe:1.2});
+    tdmBFxSetzen(kr,"fx_lavakugel",19.0,6.0,1.0,t,{hoehe:1.2});
+    tdmBFxSetzen(kr,"fx_zauberkugel",21.5,7.0,1.0,t,{hoehe:1.2});
   }
   // ===================================================================================
   // DER BODEN, auf dem gekaempft wird.
@@ -57025,6 +57485,7 @@
   function zfIsoWelt(){
     const zonen=BA().gelaende||[];
     const wid=zfIsoWeltId(), thema0=ZF_ISO_WELTEN[wid], sk=thema0.gemalt?zfIsoStreckeSchluessel():"", schl=wid+(sk?"|"+sk:"")+JSON.stringify(zonen);
+    if(thema0.gemalt)zfHWid=wid;
     if(zfIsoWeltSpeicher&&zfIsoWeltSpeicher.schluessel===schl)return zfIsoWeltSpeicher.welt;
     if(thema0.gemalt){ const wg=zfHWelt(wid,zfHThemaFuerSeed(thema0,sk),schl); zfIsoWeltSpeicher={schluessel:schl,welt:wg}; return wg; }
     const thema=thema0;
@@ -57198,6 +57659,16 @@
   // Kulisse (ZF_ISO_WELT_JE_KULISSE) und faellt auf "standard" (neutral) zurueck. Neue Welten sind neue Eintraege, kein neuer Code;
   // der Welten- und Hindernis-Generator (Branch claude/welten-hindernisse-12-12) liefert Eintraege und Segmentlisten dazu.
   // Deko-Arten: baum (Palette-Stil), fels, zuschauer; weitere Arten kommen mit den Assets. Hindernis-Eintraege: {art,x,y,r} in Kacheln.
+  // Gebiet-Eintrag: gleiche Welt-Masse und Notweg wie der Hoellenschlund (Weg und Schlucht kommen aus dem Seed), eigener See-Pegel, eigene Requisiten.
+  const ZFH_FESTWEG=Object.freeze([[2,8],[8,8],[15,8.4],[22,10],[29,9.4],[36,7.2],[43,7.6],[48,8],[53.7,10.3],[56,16],[53.7,21.7],[48,24],[38,23],[33,24],[27,24],[21,25.4],[15.5,24.3],[14,24],[8.3,26.3],[6,32],[8.3,37.7],[14,40],[20,40],[26,41.4],[33,39.2],[40,38.8],[46,40.8],[52,40],[57.5,39.4]]);
+  function zfHGebietEintrag(name,pegel,kennung,typen){
+    const saat={frost:131,wueste:151,moor:171}[kennung];
+    return Object.freeze({name,
+      gemalt:Object.freeze({WB:64,HB:48,pxm:9,vulkan:Object.freeze([30,1]),schlucht:Object.freeze({x:30,y:24,br:2.9,halb:10.5,boden:-60}),lava:Object.freeze({niveau:pegel}),punkte:ZFH_FESTWEG}),
+      deko:Object.freeze({saat,dicht:4.6,abstand:3.4,baum:0,zuschauerStellen:Object.freeze([]),zuschauer:Object.freeze([[0.1,0.16],[0.3,0.36],[0.5,0.56],[0.8,0.86]]),
+        typen:Object.freeze(typen.map(([n,g])=>Object.freeze(["" +n,g])))}),
+      hindernisse:Object.freeze([])});
+  }
   const ZF_ISO_WELTEN=Object.freeze({
     standard:Object.freeze({name:"Neutral (Platzhalter)",deko:Object.freeze({baum:0.07,abstand:3.4,zuschauerStellen:Object.freeze([0.28,0.64])}),
       hindernisse:Object.freeze([...[0,1,2,3,4].flatMap(q=>[{art:"fels",x:34.6+q*2.1,y:8.45,r:0.55+0.25*(q%2)},{art:"fels",x:35.6+q*2.1,y:13.55,r:0.6}])])}),
@@ -57208,10 +57679,18 @@
         punkte:Object.freeze([[2,8],[8,8],[15,8.4],[22,10],[29,9.4],[36,7.2],[43,7.6],[48,8],[53.7,10.3],[56,16],[53.7,21.7],[48,24],[38,23],[33,24],[27,24],[21,25.4],[15.5,24.3],[14,24],[8.3,26.3],[6,32],[8.3,37.7],[14,40],[20,40],[26,41.4],[33,39.2],[40,38.8],[46,40.8],[52,40],[57.5,39.4]])}),
       deko:Object.freeze({saat:77,dicht:4.6,abstand:3.4,baum:0,zuschauerStellen:Object.freeze([]),zuschauer:Object.freeze([[0.1,0.16],[0.3,0.36],[0.5,0.56],[0.8,0.86]]),
         typen:Object.freeze([["feuerkessel",0.3],["knochenhaufen",0.25],["schaedelpfeiler",0.15],["daemonenstatue",0.1],["schwefelquelle",0.1],["ketten",0.1]])}),
-      hindernisse:Object.freeze([])})
+      hindernisse:Object.freeze([])}),
+    // GEBIETE (13.12., Chris: "lieber verschiedene Gebiete"): dieselbe gemalte Bauart wie der Hoellenschlund, andere Bilder, Farben, Requisiten und Gefahr
+    // (ZFH_GEBIET unten). Fester Notweg (wenn der Generator keine Strecke findet) ist der des Hoellenschlunds; See und Schlund-Grund = die Gefahr des Gebiets.
+    frostpass:zfHGebietEintrag("Frostpass",-26,"frost",[["tanne",0.3],["kristall",0.25],["knochen",0.15],["fackel",0.15],["statue",0.15]]),
+    wuestenpfad:zfHGebietEintrag("Wüstenpfad",-30,"wueste",[["kaktus",0.28],["rippen",0.17],["obelisk",0.17],["fels",0.2],["palme",0.18]]),
+    moorwald:zfHGebietEintrag("Moorwald",-34,"moor",[["baum",0.32],["pilz",0.2],["grab",0.16],["laterne",0.16],["wurzel",0.16]])
   });
   // Kulissen-Id -> Welt-Id. "etappe-vulkan" ist die einzige Zeitfahr-Karte am Vulkan: dort laeuft die Iso-Welt im Hoellenschlund (H2, 13.12.).
-  const ZF_ISO_WELT_JE_KULISSE=Object.freeze({"etappe-vulkan":"hoellenschlund"});
+  // Gebiete (13.12.): Berg- und Passkarten laufen im Frostpass, die Hitzekarten im Wuestenpfad, die Mittelgebirgs- und Weinbergkarten im Moorwald;
+  // die zwei Kuestenkarten und "standard" bleiben auf der Platzhalter-Welt.
+  const ZF_ISO_WELT_JE_KULISSE=Object.freeze({"etappe-vulkan":"hoellenschlund","bergzeitfahren-alpen":"frostpass","etappe-pass":"frostpass","abfahrt-kamm":"frostpass",
+    "wueste-hitze":"wuestenpfad","etappe-strade-bianche":"wuestenpfad","etappe-mittelgebirge":"moorwald","huegel-weinberge":"moorwald"});
   let zfIsoWeltQa=null;                       // QA-Schalter: Welt-Id erzwingen (window.__arena.zfIsoWelt("hoellenschlund")), null = Wahl nach Kulisse
   function zfIsoWeltId(){ if(zfIsoWeltQa&&ZF_ISO_WELTEN[zfIsoWeltQa])return zfIsoWeltQa; const k=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:""; const w=ZF_ISO_WELT_JE_KULISSE[k]||"standard"; return ZF_ISO_WELTEN[w]?w:"standard"; }
   // Asset-Tabelle: "welt/name" -> {w,h,ax,ay,bild:Image} (Bildgroesse im Raster 48 je Meter, Anker = Fusspunkt). Chris hat 300 Generationen
@@ -57428,7 +57907,7 @@
       // gemeinsam im Bild; im letzten Drittel gleitet die Kamera zum Opfer, das aufsteht und an den Ausgangspunkt zurueckkehrt.
       const za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), q=Math.max(0,Math.min(1,((rennT-halt.t0)/halt.dauer-0.4)/0.4)), w=Math.hypot(za[0]-zb[0],za[1]-zb[1])>12?1:0.5+0.5*q;   // ueber etwa 24 m Abstand (Messhebel qa) nur das Opfer
       zx=za[0]*(1-w)+zb[0]*w; zy=za[1]*(1-w)+zb[1]*w;
-      const titel=halt.art==="sturz"?"Lava-Sturz":halt.art==="abprall"?"Abprall":"Tackle";
+      const titel=halt.art==="sturz"?zfGefahr().titel:halt.art==="abprall"?"Abprall":"Tackle";
       if(k.einstellung!==titel||k.id!==halt.b.id){
         k.id=halt.b.id; k.cutSeit=rennT; k.cutBis=null; k.ansage="";
         k.x=zx; k.y=zy;      // harter Schnitt: Opfer sofort in der Bildmitte (bisher nur bei mehr als 3 Einheiten Abstand; bei Abfahrten und laengeren Strecken lag das Opfer sonst anfangs unten ausserhalb des Bildes)
@@ -57452,7 +57931,7 @@
           if(rennT>=k.cutBis){ k.id=k.cutId; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }
           else k.ansage="in "+Math.max(0,k.cutBis-rennT).toFixed(1).replace(".",",")+" s: "+grund;
         }
-      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung==="Lava-Sturz")k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
+      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung===zfGefahr().titel)k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
       const ak=LAEUFER.find(o=>o.id===k.id)||fok, z2=zfIsoLaeuferZiel(ak);
       // ein Stueck vor dem Laeufer, damit der Weg voraus im Bild liegt
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
@@ -57662,9 +58141,57 @@
   const ZFH_FUSS={t_daemonenstatue:[24,49],t_feuerkessel:[17,32],t_knochenhaufen:[21,24],t_ketten:[23,46],t_schaedelpfeiler:[19,52],t_schwefelquelle:[24,28],
     t_flammenduese:[20,46],t_zuschauer_a:[35,24],t_zuschauer_b:[35,28],p_knochentor_f:[48,74],p_knochentor:[48,90],p_runentafel:[32,56]};
   const ZFH_LICHT={t_feuerkessel:[0,-26,70],t_flammenduese:[0,-46,80],p_knochentor_f:[0,-72,150],p_runentafel:[6,-14,70],t_schwefelquelle:[0,-12,60],t_daemonenstatue:[0,-20,60],t_schaedelpfeiler:[0,-30,50]};
+  // ---- GEBIETE (13.12.): alles, was eine gemalte Welt vom Hoellenschlund unterscheidet, steht hier als Daten --------------------------------------------
+  // bilder: Schluessel -> Datei unter public/sprites (Schluessel c_v1 = Wegstreifen, c_steg = Bruecken-Deck, w_klippe, w_horizont, boden, gefahr = Fläche für See und
+  // Schlundgrund; tor/tafel/zentrum benennen die Props). Der Hoellenschlund liest weiter seine Stuecke (Lavastueck aus c_steg, Streifen ab Zeile 80), die neuen Gebiete
+  // haben fertig zugeschnittene Streifen (96 Zeilen hoch, streifenZ0 = 0). gefahr = was beim Sturz im Text, in der Regie und als Spritzer erscheint.
+  const ZFH_ORDNER={frostpass:"zf-frostpass",wuestenpfad:"zf-wuestenpfad",moorwald:"zf-moorwald"};
+  function zfHGebietBilder(wid,props){
+    const d="welten/"+ZFH_ORDNER[wid]+"/", o={boden:d+"boden.png",c_v1:d+"weg.png",c_steg:d+"steg.png",gefahr:d+"gefahr.png",w_klippe:d+"klippe.png",w_horizont:d+"horizont.png",
+      zentrum:d+"zentrum.png",tor:d+"tor.png",tafel:d+"tafel.png",t_zuschauer_a:d+"t_zuschauer_a.png",t_zuschauer_b:d+"t_zuschauer_b.png"};
+    for(const n of props)o["t_"+n]=d+"t_"+n+".png";
+    return Object.freeze(o);
+  }
+  const ZFH_LICHT_HOELLE=["255,150,50","255,90,20","255,60,10"];
+  const ZFH_GEFAHR_HOELLE=Object.freeze({wort:"Lava",titel:"Lava-Sturz",fall:"in die Lava",spritzer:Object.freeze(["#ffd23a","#ff6a1a"]),ring:"#ff8a2a",blasen:Object.freeze(["#ffd23a","#ff7a1a"])});
+  // Platzhalter-Welt (Kuestenkarten): keine Lava, eine Schlucht
+  const ZFH_GEFAHR_SCHLUCHT=Object.freeze({wort:"Schlucht",titel:"Schlucht-Sturz",fall:"in die Schlucht",spritzer:Object.freeze(["#d8c8a0","#8d8070"]),ring:"#b9aa8f",blasen:Object.freeze(["#d8c8a0","#8d8070"])});
+  const ZFH_GEBIET=Object.freeze({
+    hoellenschlund:Object.freeze({bilder:ZFH_BILDER,fuss:ZFH_FUSS,licht:ZFH_LICHT,lichtTon:ZFH_LICHT_HOELLE,himmel:Object.freeze(["#3a0f0d","#1d0a0a","#0b0505"]),vig:0.5,fade:"11,5,5",dunst:Object.freeze(["58,16,12","48,14,10","40,10,8"]),grund:"#1d1a1c",
+      russ:0.48,streifenZ0:80,stegX:Object.freeze([118,272]),wegHell:Object.freeze([1.22,64]),ufer:Object.freeze([0.5,0.42,0.4]),schlund:Object.freeze([0.78,0.62,0.6]),gefahrBild:null,gluehen:"lava",gluehStaerke:0.42,
+      geroell:Object.freeze(["#3b3330","#4a403b","#2d2624","#5b4f47"]),geroellLicht:"#7a6a5e",steg:Object.freeze(["#2b2321","#3a302c","#8a7767"]),
+      tor:"p_knochentor_f",torSk:1.9,tafel:"p_runentafel",tafelSk:1.5,zentrum:"w_vulkan",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_feuerkessel","t_flammenduese"]),effekt:"funken",gefahr:ZFH_GEFAHR_HOELLE}),
+    frostpass:Object.freeze({bilder:zfHGebietBilder("frostpass",["tanne","kristall","knochen","fackel","statue"]),fuss:Object.freeze({}),licht:Object.freeze({t_fackel:[0,-24,70],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["120,190,255","60,120,240","30,80,230"]),
+      himmel:Object.freeze(["#16283f","#0e1a2b","#070d16"]),vig:0.3,fade:"7,13,22",dunst:Object.freeze(["30,60,95","30,60,95","30,60,95"]),grund:"#0e1a2b",
+      russ:0.72,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([1.08,1.14,1.2]),schlund:Object.freeze([0.55,0.72,0.95]),gefahrBild:"gefahr",gluehen:"kalt",gluehStaerke:0.3,
+      geroell:Object.freeze(["#aab8c8","#8fa0b4","#6f8197","#c8d6e4"]),geroellLicht:"#eef6ff",steg:Object.freeze(["#2a3340","#3e4a5a","#9fb4c8"]),
+      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_fackel","t_fackel"]),effekt:"schnee",
+      gefahr:Object.freeze({wort:"Gletscherspalte",titel:"Spalten-Sturz",fall:"in die Gletscherspalte",spritzer:Object.freeze(["#ffffff","#9fe0ff"]),ring:"#bfeaff",blasen:Object.freeze(["#e8f8ff","#7fd0ff"])})}),
+    wuestenpfad:Object.freeze({bilder:zfHGebietBilder("wuestenpfad",["kaktus","rippen","obelisk","fels","palme"]),fuss:Object.freeze({}),licht:Object.freeze({tor:[0,-60,110],tafel:[4,-14,60]}),lichtTon:Object.freeze(["255,200,110","255,150,50","255,110,20"]),
+      himmel:Object.freeze(["#7a3b2a","#4a2218","#24100c"]),vig:0.38,fade:"36,16,12",dunst:Object.freeze(["120,60,30","120,60,30","120,60,30"]),grund:"#3a2a1c",
+      russ:0.8,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.7,0.62,0.5]),schlund:Object.freeze([0.6,0.55,0.5]),gefahrBild:"gefahr",gluehen:null,gluehStaerke:0,
+      geroell:Object.freeze(["#8a6a44","#a07a4c","#6e5233","#b78e5a"]),geroellLicht:"#e0c08a",steg:Object.freeze(["#3a2a1c","#5a4430","#c9a66e"]),
+      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_obelisk","t_obelisk"]),effekt:"sand",
+      gefahr:Object.freeze({wort:"Treibsand",titel:"Treibsand-Sturz",fall:"in den Treibsand",spritzer:Object.freeze(["#f0d28a","#c8963c"]),ring:"#e0b868",blasen:Object.freeze(["#f0d28a","#b8863a"])})}),
+    moorwald:Object.freeze({bilder:zfHGebietBilder("moorwald",["baum","pilz","grab","laterne","wurzel"]),fuss:Object.freeze({}),licht:Object.freeze({t_laterne:[0,-24,70],t_pilz:[0,-12,50],tor:[0,-60,120],tafel:[4,-14,60]}),lichtTon:Object.freeze(["150,255,120","70,200,70","30,160,40"]),
+      himmel:Object.freeze(["#16241c","#0e1812","#060b08"]),vig:0.45,fade:"6,11,8",dunst:Object.freeze(["40,70,50","40,70,50","40,70,50"]),grund:"#0e1812",
+      russ:0.6,streifenZ0:0,stegX:null,wegHell:null,ufer:Object.freeze([0.45,0.5,0.38]),schlund:Object.freeze([0.6,0.72,0.55]),gefahrBild:"gefahr",gluehen:"gruen",gluehStaerke:0.34,
+      geroell:Object.freeze(["#2a3a2a","#3a4a32","#1e2a1e","#4a5a3c"]),geroellLicht:"#7a9a6a",steg:Object.freeze(["#241c16","#352a20","#6a5a44"]),
+      tor:"tor",torSk:1.9,tafel:"tafel",tafelSk:1.5,zentrum:"zentrum",zentrumSk:1.7,zentrumTief:6,start:Object.freeze(["t_laterne","t_laterne"]),effekt:"irrlicht",
+      gefahr:Object.freeze({wort:"Sumpf",titel:"Sumpf-Sturz",fall:"in den Sumpf",spritzer:Object.freeze(["#b6ff7a","#3fbf3a"]),ring:"#7fe060",blasen:Object.freeze(["#b6ff7a","#4fcf4a"])})})
+  });
+  let zfHWid="hoellenschlund";                // Welt, deren Bilder und Daten die Zeichner gerade lesen (setzt zfIsoWelt)
+  const zfHGb=(wid)=>ZFH_GEBIET[wid||zfHWid]||ZFH_GEBIET.hoellenschlund;
+  // Die Gefahr unter der Bruecke des laufenden Gebiets (Text, Regie-Titel, Spritzerfarben). Im Node-Motor (keine Kulisse, zfSeite() falsch) immer die Lava des Hoellenschlunds,
+  // damit dort kein Zeichen anders ist; im Browser auf der Platzhalter-Welt eine Schlucht.
+  function zfGefahr(){
+    try{ if(zfSeite()){ const g=ZFH_GEBIET[zfIsoWeltId()]; return g?g.gefahr:ZFH_GEFAHR_SCHLUCHT; } }catch(e){}
+    return ZFH_GEFAHR_HOELLE;
+  }
   const ZFH_PX=24;                            // Bildpunkte je Meter Hoehe bei Kachelbreite 48 (eine Stufe = halbe Kachel)
   const ZFH_AY0=420;                          // Kopfraum des Atlas ueber der Weltspitze (Hoehen bis etwa +250 Bildpunkte, 61-10)
-  const zfHSt={map:Object.create(null),gesamt:0,fertig:0,gestartet:false,plant:false};
+  const zfHSt={welten:Object.create(null)};   // Bilder-Zustand je Welt: {map,gesamt,fertig,gestartet,plant}
+  const zfHZ=(wid)=>zfHSt.welten[wid]||(zfHSt.welten[wid]={map:Object.create(null),gesamt:0,fertig:0,gestartet:false,plant:false});
   let zfHFunken=null;
   const zfHK=(v,a,b)=>v<a?a:v>b?b:v;
   const zfHL=(a,b,t)=>a+(b-a)*t;
@@ -57679,28 +58206,30 @@
   const zfHLeinwand=(w,h,lesen)=>{ const k=document.createElement("canvas"); k.width=w; k.height=h; if(lesen)k.getContext("2d",{willReadFrequently:true}); return k; };
 
   // ---- Bilder -----------------------------------------------------------------------------------------------------------------------
-  function zfHBilderStart(){
-    if(zfHSt.gestartet)return; zfHSt.gestartet=true;
-    for(const name of Object.keys(ZFH_BILDER)){
-      const im=engineBild("../sprites/"+ZFH_BILDER[name]); zfHSt.map[name]=im; zfHSt.gesamt++;
-      const fertig=()=>{ zfHSt.fertig++; zfHBackenPlanen(); };
+  function zfHBilderStart(wid){
+    wid=wid||zfHWid; const Z=zfHZ(wid), liste=zfHGb(wid).bilder;
+    if(Z.gestartet)return; Z.gestartet=true;
+    for(const name of Object.keys(liste)){
+      const im=engineBild("../sprites/"+liste[name]); Z.map[name]=im; Z.gesamt++;
+      const fertig=()=>{ Z.fertig++; zfHBackenPlanen(wid); };
       im.addEventListener("load",fertig); im.addEventListener("error",fertig);
     }
   }
-  const zfHBild=(name)=>{ const im=zfHSt.map[name]; return im&&im.complete&&im.naturalWidth>0?im:null; };
-  function zfHBackenPlanen(){
-    if(zfHSt.plant||zfHSt.fertig<zfHSt.gesamt)return; zfHSt.plant=true;
+  const zfHBild=(name,wid)=>{ const im=zfHZ(wid||zfHWid).map[name]; return im&&im.complete&&im.naturalWidth>0?im:null; };
+  function zfHBackenPlanen(wid){
+    wid=wid||zfHWid; const Z=zfHZ(wid);
+    if(Z.plant||Z.fertig<Z.gesamt)return; Z.plant=true;
     setTimeout(()=>{
-      zfHSt.plant=false;
+      Z.plant=false;
       const w=zfIsoWeltSpeicher&&zfIsoWeltSpeicher.welt;
-      if(w&&w.gemalt&&!w.atlas&&!w.atlasFehler){ zfHAtlasPruefen(w); try{ if(!running)draw(); }catch{} }
+      if(w&&w.gemalt&&w.welt===wid&&!w.atlas&&!w.atlasFehler){ zfHAtlasPruefen(w); try{ if(!running)draw(); }catch{} }
     },0);
   }
   // true, wenn der Atlas steht (backt ihn, sobald alle Bilder da sind); sonst Platzhalter
   function zfHAtlasPruefen(w){
     if(w.atlas)return true; if(w.atlasFehler)return false;
-    zfHBilderStart(); if(zfHSt.fertig<zfHSt.gesamt)return false;
-    try{ w.atlas=zfHAtlas(w); }catch(e){ w.atlasFehler=String(e&&e.message||e); try{ console.warn("Hoellenschlund: Atlas nicht gebacken, Platzhalter: "+w.atlasFehler); }catch{} }
+    zfHWid=w.welt; zfHBilderStart(w.welt); { const Z=zfHZ(w.welt); if(Z.fertig<Z.gesamt)return false; }
+    try{ w.atlas=zfHAtlas(w); }catch(e){ w.atlasFehler=String(e&&e.message||e); try{ console.warn("Zeitfahren-Welt "+w.welt+": Atlas nicht gebacken, Platzhalter: "+w.atlasFehler); }catch{} }
     return !!w.atlas;
   }
 
@@ -57913,7 +58442,7 @@
     return zfHL(zfHL(arr[j*w+i],arr[j*w+i+1],u),zfHL(arr[(j+1)*w+i],arr[(j+1)*w+i+1],u),v);
   }
   function zfHWelt(wid,thema,schl){
-    const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25;
+    const G=thema.gemalt, WB=G.WB, HB=G.HB, EXT=6, DS=0.25, gc=zfHGb(wid);
     zfHBreitePh=G.breitePh||[0,0];
     const pts=zfHCatmull(G.punkte), cum=[0];
     for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -57954,9 +58483,9 @@
     const hAt=(x,y)=>zfHSamp(D,D.fh,x,y);
     const posS=(s,d)=>stelle(s,d);
     { const a=wp(0,0), b=wp(1,0);
-      prop("p_knochentor_f",a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,1.9,{tor:true}); prop("p_knochentor_f",b.gx,b.gy,b.h*ZFH_PX,1.9,{tor:true}); }
-    (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop("p_runentafel",a.gx,a.gy,a.h*ZFH_PX,1.5,{tafel:true}); });
-    for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?"t_feuerkessel":"t_flammenduese"; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
+      prop(gc.tor,a.gx+a.tx*3.2,a.gy+a.ty*3.2,a.h*ZFH_PX,gc.torSk,{tor:true}); prop(gc.tor,b.gx,b.gy,b.h*ZFH_PX,gc.torSk,{tor:true}); }
+    (BA().zwischenzeiten||[]).forEach((fr)=>{ const a=wp(fr,4.6); prop(gc.tafel,a.gx,a.gy,a.h*ZFH_PX,gc.tafelSk,{tafel:true}); });
+    for(let s=1.2,k=0;s<EXT;s+=2.4,k++){ const m=k%2?gc.start[0]:gc.start[1]; for(const sg of [-3.7,3.7]){ const a=posS(s,sg); prop(m,a.gx,a.gy,a.h*ZFH_PX,1.4); } }
     const R=zfHMul(thema.deko.saat||77), dekoTypen=thema.deko.typen, tot=dekoTypen.reduce((a,b)=>a+b[1],0), S=G.schlucht;
     for(let s=14;s<len-4;s+=thema.deko.dicht*(0.7+R()*0.6)){
       for(const sg of [-1,1]){
@@ -57971,24 +58500,27 @@
     for(const [a0,b0] of thema.deko.zuschauer){ for(let s=EXT+a0*L;s<EXT+b0*L;s+=2.6){
       const p=posS(s,(R()<0.5?-1:1)*(4.1+R()*0.4)), ct=cellTyp[Math.floor(p.gy)*WB+Math.floor(p.gx)];
       const nm="t_zuschauer_"+(R()<0.5?"a":"b"); if(ct!==1&&ct!==2)continue; prop(nm,p.gx,p.gy,hAt(p.gx,p.gy),1); } }
-    { const vx=G.vulkan[0], vy=G.vulkan[1]; prop("w_vulkan",vx+0.5,vy+0.5,hAt(vx,vy)-6,1.7,{vulkan:true}); }
+    { const vx=G.vulkan[0], vy=G.vulkan[1]; prop(gc.zentrum,vx+0.5,vy+0.5,hAt(vx,vy)-gc.zentrumTief,gc.zentrumSk,{vulkan:true}); }
     szene.sort((a,b)=>a.key-b.key);
     return w;
   }
 
+  // Untergrund-Stimmung je Seed: im Hoellenschlund voll (Asche, Rost, Schwefel, Basalt, Blut); in den anderen Gebieten nur zur Haelfte bzw. gedaempft, damit Eis nicht rot und Sumpf nicht gelb wird
+  function zfHBodenTon(b,gb){ if(!b)return null; if(gb.gluehen==="lava")return b; const m=(v,f)=>1+(v-1)*f; return {name:b.name,t:[m(b.t[0],0.3),m(b.t[1],0.3),m(b.t[2],0.3)],sat:m(b.sat,0.4),hell:m(b.hell,0.4)}; }
   // ---- Der Atlas: die ganze Welt einmal gemalt (Mockup baueWeltD) ----------------------------------------------------------------------
   function zfHAtlas(w){
     const G=w.thema.gemalt, WB=w.WB, HB=w.HB, D=w.D, PPT=24, PPR=16, HALB=24, AX0=w.AX0, AY0=ZFH_AY0, AW=w.AW, AH=w.AH, MZ=2, SV=G.sv||0;   // SV: Seed-Versatz der Rauschfelder (0 = feste Strecke)
-    const scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
+    const gb=zfHGb(w.welt), scr=(x,y,z)=>[(x-y)*HALB+AX0,(x+y)*12-z+AY0];
+    zfHWid=w.welt;
     const hD=(x,y)=>zfHSamp(D,D.fh,x,y);
     // --- Boden (gemalt, gespiegelt gekachelt) ---
     const TW=WB*PPT, TH=HB*PPT, GT=zfHLeinwand(TW,TH,true), g0=GT.getContext("2d"); g0.imageSmoothingEnabled=false;
-    const base=zfHBild("boden"), R=zfHMul(88+SV), BT=G.boden||null;
-    if(base){ for(let by=0;by<TH;by+=512)for(let bx=0;bx<TW;bx+=512){ g0.save(); const fx=R()<0.5, fy=R()<0.5; g0.translate(bx+(fx?512:0),by+(fy?512:0)); g0.scale(fx?-1:1,fy?-1:1); g0.drawImage(base,0,0); g0.restore(); } }
-    else { g0.fillStyle="#1d1a1c"; g0.fillRect(0,0,TW,TH); }
+    const base=zfHBild("boden"), R=zfHMul(88+SV), BT=zfHBodenTon(G.boden,gb);
+    if(base){ const bw=base.naturalWidth, bh=base.naturalHeight; for(let by=0;by<TH;by+=bh)for(let bx=0;bx<TW;bx+=bw){ g0.save(); const fx=R()<0.5, fy=R()<0.5; g0.translate(bx+(fx?bw:0),by+(fy?bh:0)); g0.scale(fx?-1:1,fy?-1:1); g0.drawImage(base,0,0); g0.restore(); } }
+    else { g0.fillStyle=gb.grund; g0.fillRect(0,0,TW,TH); }
     const gd=g0.getImageData(0,0,TW,TH), P=gd.data;
-    const st=zfHBild("c_steg"), LW=48, LH=64, lc=zfHLeinwand(LW,LH,true);
-    if(st)lc.getContext("2d").drawImage(st,172,4,LW,LH,0,0,LW,LH); else { const q=lc.getContext("2d"); q.fillStyle="#d8561c"; q.fillRect(0,0,LW,LH); }
+    const st=zfHBild("c_steg"), gz=gb.gefahrBild?zfHBild(gb.gefahrBild):null, LW=gz?gz.naturalWidth:48, LH=gz?gz.naturalHeight:64, lc=zfHLeinwand(LW,LH,true);
+    if(gz)lc.getContext("2d").drawImage(gz,0,0); else if(st)lc.getContext("2d").drawImage(st,172,4,LW,LH,0,0,LW,LH); else { const q=lc.getContext("2d"); q.fillStyle="#d8561c"; q.fillRect(0,0,LW,LH); }
     const LVd=lc.getContext("2d").getImageData(0,0,LW,LH).data;
     const mir=(i,nn)=>{ i=((i%(2*nn))+2*nn)%(2*nn); return i<nn?i:2*nn-1-i; };
     for(let ty=0;ty<TH;ty++)for(let tx=0;tx<TW;tx++){
@@ -57996,19 +58528,19 @@
       let r=P[o], gg=P[o+1], b=P[o+2];
       const mv=0.82+0.34*zfHRausch(tx,ty,70,51+SV)+0.1*(zfHRausch(tx,ty,19,52+SV)-0.5); r*=mv; gg*=mv; b*=mv;       // grosse Helligkeitsschwankung
       if(BT){ const y0=0.3*r+0.59*gg+0.11*b; r=(y0+(r-y0)*BT.sat)*BT.t[0]*BT.hell; gg=(y0+(gg-y0)*BT.sat)*BT.t[1]*BT.hell; b=(y0+(b-y0)*BT.sat)*BT.t[2]*BT.hell; }   // Untergrund-Stimmung je Seed (Asche, Rost, Schwefel, Basalt, Blut)
-      if(dr<1.6){ const f=0.48+0.52*zfHGl(0,1.6,dr); r*=f; gg*=f; b*=f; }                                        // Russ neben der Strasse
+      if(dr<1.6){ const f=gb.russ+(1-gb.russ)*zfHGl(0,1.6,dr); r*=f; gg*=f; b*=f; }                              // Russ (Schnee-/Sandstaub, Moos) neben der Strasse
       const ed=Math.min(x,y,WB-x,HB-y); if(ed<4){ const f=0.5+0.5*zfHGl(0,4,ed); r*=f; gg*=f; b*=f; }           // Weltrand dunkel
       const lv=Math.max(l,gk>0.1?1:0), thr=0.46+(zfHHash(tx,ty,9+SV)-0.5)*0.2;
       if(lv>0.14){
         const k=(mir(Math.floor(ty*0.9+gk*40),LH)*LW+mir(Math.floor(tx*0.9),LW))*4;
-        if(lv>Math.max(thr,0.3)){ r=LVd[k]; gg=LVd[k+1]; b=LVd[k+2]; if(gk>0.1){ r*=0.78; gg*=0.62; b*=0.6; } }
-        else { r*=0.5; gg*=0.42; b*=0.4; }                                                                       // Kruste am Ufer
+        if(lv>Math.max(thr,0.3)){ r=LVd[k]; gg=LVd[k+1]; b=LVd[k+2]; if(gk>0.1){ r*=gb.schlund[0]; gg*=gb.schlund[1]; b*=gb.schlund[2]; } }
+        else { r*=gb.ufer[0]; gg*=gb.ufer[1]; b*=gb.ufer[2]; }                                                      // Kruste am Ufer
       }
       P[o]=zfHK(r,0,255); P[o+1]=zfHK(gg,0,255); P[o+2]=zfHK(b,0,255);
     }
     g0.putImageData(gd,0,0);
     // --- Strassenstreifen aus c_v1 (nahtloser Ring, gespiegelt) und Bruecke aus c_steg ---
-    const ZH=96, Z0=80, v1=zfHBild("c_v1");
+    const ZH=96, Z0=gb.streifenZ0, v1=zfHBild("c_v1");
     const streifen=(img,x0,x1)=>{ const k=zfHLeinwand(x1-x0,ZH,true), q=k.getContext("2d"); q.imageSmoothingEnabled=false; if(img)q.drawImage(img,x0,Z0,x1-x0,ZH,0,0,x1-x0,ZH); else { q.fillStyle="#6a5f55"; q.fillRect(0,0,x1-x0,ZH); } return k; };
     const nahtlos=(k,per,ueb)=>{
       const o=zfHLeinwand(per,ZH,true), q=o.getContext("2d"), src=k.getContext("2d").getImageData(0,0,k.width,ZH), dst=q.createImageData(per,ZH);
@@ -58017,7 +58549,8 @@
       q.putImageData(dst,0,0); return o; };
     const heller=(k,f,c0)=>{ const q=k.getContext("2d"), d=q.getImageData(0,0,k.width,k.height), p=d.data; for(let i=0;i<p.length;i+=4)for(let qq=0;qq<3;qq++)p[i+qq]=zfHK((p[i+qq]-c0)*f+c0+8,0,255); q.putImageData(d,0,0); return k; };
     const spiegel=(o)=>{ const k=zfHLeinwand(o.width*2,o.height,true), q=k.getContext("2d"); q.imageSmoothingEnabled=false; q.drawImage(o,0,0); q.translate(o.width*2,0); q.scale(-1,1); q.drawImage(o,0,0); return k; };
-    const ring=heller(spiegel(nahtlos(streifen(v1,0,384),320,64)),1.22,64), br=heller(streifen(st,118,272),1.22,64);
+    const hell=(k)=>gb.wegHell?heller(k,gb.wegHell[0],gb.wegHell[1]):k, sx=gb.stegX||[0,st?st.naturalWidth:384];
+    const ring=hell(spiegel(nahtlos(streifen(v1,0,384),320,64))), br=hell(streifen(st,sx[0],sx[1]));
     if(BT){ for(const k of [ring,br]){ const q=k.getContext("2d"), d=q.getImageData(0,0,k.width,k.height), p2=d.data; for(let o=0;o<p2.length;o+=4)for(let c=0;c<3;c++)p2[o+c]=zfHK(p2[o+c]*(1+(BT.t[c]-1)*0.5)*(1+(BT.hell-1)*0.5),0,255); q.putImageData(d,0,0); } }   // Pflaster nimmt die Stimmung des Untergrunds zur Haelfte an
     const ramp=zfHLeinwand(2,ZH,true), rq=ramp.getContext("2d"); for(let y=0;y<ZH;y++){ const e=Math.abs(y+0.5-ZH/2)/(ZH/2); rq.fillStyle="rgb("+Math.round(e*255)+",0,0)"; rq.fillRect(0,y,2,1); }
     // --- Dreiecke mit Textur ---
@@ -58093,7 +58626,7 @@
     rg.putImageData(RD,0,0);
     g.setTransform(1,0,0,1,0,0);
     for(const q of brueckenSeite){ const hin=q.a1[0]+q.a1[1]>q.a0[0]+q.a0[1], n0=hin?q.a1:q.a0, n1=hin?q.b1:q.b0, p0=scr(...n0), p1=scr(...n1), H_=14;
-      g.fillStyle="#2b2321"; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.lineTo(p1[0],p1[1]+H_); g.lineTo(p0[0],p0[1]+H_); g.closePath(); g.fill();
+      g.fillStyle=gb.steg[0]; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.lineTo(p1[0],p1[1]+H_); g.lineTo(p0[0],p0[1]+H_); g.closePath(); g.fill();
       g.fillStyle="rgba(0,0,0,.35)"; g.fill(); g.strokeStyle="rgba(20,10,8,.8)"; g.lineWidth=1; g.stroke(); }
     g.drawImage(RL,0,0);
     zfRZonenpfeile(g,w,scr);
@@ -58103,26 +58636,28 @@
       g.putImageData(AD0,0,0);
     }
     for(const q of brueckenSeite){ for(const sgn of [0,1]){ const e0=sgn?q.a1:q.a0, e1=sgn?q.b1:q.b0, p0=scr(...e0), p1=scr(...e1), Hh_=9;
-      g.save(); g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]+0.5); g.lineTo(p1[0],p1[1]-Hh_); g.lineTo(p0[0],p0[1]-Hh_); g.closePath(); g.clip(); g.fillStyle="#3a302c"; g.fillRect(0,0,AW,AH); g.restore();
-      g.strokeStyle="#8a7767"; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_); g.lineTo(p1[0],p1[1]-Hh_); g.stroke();
+      g.save(); g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]+0.5); g.lineTo(p1[0],p1[1]-Hh_); g.lineTo(p0[0],p0[1]-Hh_); g.closePath(); g.clip(); g.fillStyle=gb.steg[1]; g.fillRect(0,0,AW,AH); g.restore();
+      g.strokeStyle=gb.steg[2]; g.lineWidth=1.5; g.beginPath(); g.moveTo(p0[0],p0[1]-Hh_); g.lineTo(p1[0],p1[1]-Hh_); g.stroke();
       g.strokeStyle="rgba(10,4,4,.9)"; g.lineWidth=1; g.beginPath(); g.moveTo(p0[0],p0[1]); g.lineTo(p1[0],p1[1]); g.stroke(); } }
     // Geroell am Rand
-    const RR=zfHMul(404+SV), farben=["#3b3330","#4a403b","#2d2624","#5b4f47"];
+    const RR=zfHMul(404+SV), farben=gb.geroell;
     for(let i=0;i<2400;i++){
       const s=RR()*w.len, sgn=RR()<0.5?-1:1, off=zfHHalbBreite(s)+0.12+Math.pow(RR(),2.2)*2.4, p=w.stelle(s,sgn*off);
       if(p.gx<1||p.gy<1||p.gx>WB-1||p.gy>HB-1)continue; if(zfHSamp(D,D.gk,p.gx,p.gy)>0.05||zfHSamp(D,D.lk,p.gx,p.gy)>0.05)continue;
       const sc=scr(p.gx,p.gy,hD(p.gx,p.gy)), sz=RR()<0.2?3:RR()<0.5?2:1, x=Math.round(sc[0]), y=Math.round(sc[1]);
       g.fillStyle="rgba(0,0,0,.45)"; g.fillRect(x-sz,y+1,sz*2+1,1);
-      g.fillStyle=farben[Math.floor(RR()*4)]; g.fillRect(x-sz,y-sz+1,sz*2,sz); g.fillStyle="#7a6a5e"; g.fillRect(x-sz,y-sz+1,Math.max(1,sz-1),1);
+      g.fillStyle=farben[Math.floor(RR()*4)]; g.fillRect(x-sz,y-sz+1,sz*2,sz); g.fillStyle=gb.geroellLicht; g.fillRect(x-sz,y-sz+1,Math.max(1,sz-1),1);
     }
-    // Glueh-Schichten: Lava fliesst (zwei Rauschphasen, ueberblendet)
-    const AD=g.getImageData(0,0,AW,AH), ap=AD.data, GA=zfHLeinwand(AW,AH,false), GB=zfHLeinwand(AW,AH,false), ga=GA.getContext("2d"), gb=GB.getContext("2d");
-    const da=ga.createImageData(AW,AH), db=gb.createImageData(AW,AH);
+    // Glueh-Schichten: die Gefahr fliesst bzw. schimmert (zwei Rauschphasen, ueberblendet; Lava glueht, Sumpf glimmt gruen, Gletscherwasser schimmert kalt, Treibsand nicht)
+    if(!gb.gluehen)return {atl,GA:null,GB:null};
+    const AD=g.getImageData(0,0,AW,AH), ap=AD.data, GA=zfHLeinwand(AW,AH,false), GB=zfHLeinwand(AW,AH,false), ga=GA.getContext("2d"), gbc=GB.getContext("2d");
+    const da=ga.createImageData(AW,AH), db=gbc.createImageData(AW,AH), art=gb.gluehen;
+    const glut=(r,gr,b)=>art==="lava"?!(r<175||r-b<110||gr<38||gr>205||b>110):art==="gruen"?(gr>130&&gr-r>45&&gr-b>35):(b>150&&b-r>50&&r<150);
     for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){ const o=(y*AW+x)*4, r=ap[o], gr=ap[o+1], b=ap[o+2];
-      if(ap[o+3]<200||r<175||r-b<110||gr<38||gr>205||b>110)continue;
+      if(ap[o+3]<200||!glut(r,gr,b))continue;
       if(zfHRausch(x,y,46,71+SV)>0.42){ da.data[o]=r; da.data[o+1]=gr; da.data[o+2]=b; da.data[o+3]=255; }
       if(zfHRausch(x,y,46,72+SV)>0.42){ db.data[o]=r; db.data[o+1]=gr; db.data[o+2]=b; db.data[o+3]=255; } }
-    ga.putImageData(da,0,0); gb.putImageData(db,0,0);
+    ga.putImageData(da,0,0); gbc.putImageData(db,0,0);
     return {atl,GA,GB,tiefe:TF};
   }
   // Atlas (oder eine Glueh-Schicht) ins Bild: Atlas-Punkt (X,Y) liegt bei ox+T*((X-AX0)/48-cx), oy+T*((Y-AY0)/48-cy); nur der sichtbare Teil
@@ -58134,12 +58669,12 @@
     ctx.drawImage(bild,sx0,sy0,sx1-sx0,sy1-sy0,dx0+sx0*z,dy0+sy0*z,(sx1-sx0)*z,(sy1-sy0)*z);
   }
   function zfHHimmel(){
-    const T=zfIsoF.T, g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#3a0f0d"); g.addColorStop(0.55,"#1d0a0a"); g.addColorStop(1,"#0b0505");
+    const T=zfIsoF.T, gc=zfHGb(zfIsoF.welt.welt), g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,gc.himmel[0]); g.addColorStop(0.55,gc.himmel[1]); g.addColorStop(1,gc.himmel[2]);
     ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
     const hz=zfHBild("w_horizont"); if(!hz)return;
     const sc=Math.max(1,Math.round(H*0.34/hz.naturalHeight)), bw=hz.naturalWidth*sc, par=-(zfIsoF.cx*T*0.12), im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=false;
     for(let x=((par%bw)+bw)%bw-bw;x<W;x+=bw)ctx.drawImage(hz,Math.round(x),0,bw+1,hz.naturalHeight*sc);
-    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba(11,5,5,0)"); gg.addColorStop(1,"rgba(11,5,5,1)");
+    const gg=ctx.createLinearGradient(0,hz.naturalHeight*sc*0.7,0,hz.naturalHeight*sc+80); gg.addColorStop(0,"rgba("+gc.fade+",0)"); gg.addColorStop(1,"rgba("+gc.fade+",1)");
     ctx.fillStyle=gg; ctx.fillRect(0,hz.naturalHeight*sc*0.7,W,hz.naturalHeight*sc*0.3+90); ctx.imageSmoothingEnabled=im;
   }
   // Der Boden einer gemalten Welt: Himmel, Horizont, Atlas, Gluehen; ohne Atlas (Bilder laden noch / fehlen) ein Platzhalter (Weg als Band)
@@ -58152,11 +58687,14 @@
     if(zfHAtlasPruefen(w)){
       const im=ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled=T<48;
       zfHAtlasZeichnen(w,w.atlas.atl);
-      const t=jetztMs()/1000, wv=0.5+0.5*Math.sin(t*1.05), fl=0.42+0.06*Math.sin(t*3.1);
-      ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=fl*wv; zfHAtlasZeichnen(w,w.atlas.GA); ctx.globalAlpha=fl*(1-wv); zfHAtlasZeichnen(w,w.atlas.GB);
-      ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over"; ctx.imageSmoothingEnabled=im;
+      if(w.atlas.GA){
+        const gc=zfHGb(w.welt), t=jetztMs()/1000, wv=0.5+0.5*Math.sin(t*1.05), fl=gc.gluehStaerke+0.06*Math.sin(t*3.1)*(gc.gluehStaerke/0.42);
+        ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=fl*wv; zfHAtlasZeichnen(w,w.atlas.GA); ctx.globalAlpha=fl*(1-wv); zfHAtlasZeichnen(w,w.atlas.GB);
+        ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+      }
+      ctx.imageSmoothingEnabled=im;
     }else{
-      ctx.fillStyle="#1d1a1c"; ctx.beginPath();
+      ctx.fillStyle=zfHGb(w.welt).grund; ctx.beginPath();
       const a=KERN_ANSICHTEN.raute; let p;
       p=zfIsoBild(0,0,0); ctx.moveTo(p[0],p[1]); p=zfIsoBild(w.WB,0,0); ctx.lineTo(p[0],p[1]); p=zfIsoBild(w.WB,w.HB,0); ctx.lineTo(p[0],p[1]); p=zfIsoBild(0,w.HB,0); ctx.lineTo(p[0],p[1]); ctx.closePath(); ctx.fill();
       ctx.strokeStyle="#6a5f55"; ctx.lineWidth=Math.max(6,T*0.55*1.4); ctx.lineJoin="round"; ctx.lineCap="round"; ctx.beginPath();
@@ -58167,8 +58705,8 @@
   }
   // Ein Prop aus der Szene (Bild mit Fusspunkt, Massstab = Zoom * sc); true, wenn gezeichnet
   function zfHPropZeichnen(s,p){
-    const im=zfHBild(s.name); if(!im)return;
-    const fu=ZFH_FUSS[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
+    const wid=zfIsoF.welt.welt, im=zfHBild(s.name,wid); if(!im)return;
+    const fu=zfHGb(wid).fuss[s.name]||[im.naturalWidth/2,im.naturalHeight-2], z=zfIsoF.T/48*s.sc, imS=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=z<1;
     const bx=Math.round(p[0]-fu[0]*z), by=Math.round(p[1]-fu[1]*z), bw=Math.round(im.naturalWidth*z), bh=Math.round(im.naturalHeight*z);
     ctx.drawImage(im,bx,by,bw,bh);
@@ -58177,30 +58715,48 @@
   }
   // Nach der Szene: Lichtschein der Feuer (additiv), Funken und Asche, Glutdunst oben, dunkler Rand
   function zfHEffekte(w){
-    const f=zfIsoF, T=f.T, t=jetztMs()/1000;
+    const f=zfIsoF, T=f.T, t=jetztMs()/1000, gc=zfHGb(w.welt), LT=gc.lichtTon, ef=gc.effekt;
     ctx.save(); ctx.globalCompositeOperation="lighter";
     for(const s of w.szene){
-      if(s.k!=="bild")continue; const L=ZFH_LICHT[s.name]; if(!L)continue;
+      if(s.k!=="bild")continue; const L=gc.licht[s.name]; if(!L)continue;
       const p=zfIsoBild(s.gx,s.gy,s.h), z=T/48*s.sc, sx=p[0], sy=p[1]+L[1]*z*0.9;
       if(sx<-200||sx>W+200||sy<-200||sy>H+200)continue;
-      const R=L[2]*z*(s.name==="p_knochentor_f"?0.9:0.8), fl=0.2+0.07*Math.sin(t*9+s.gx*3)+0.05*Math.sin(t*13+s.gy*5);
+      const R=L[2]*z*(s.name===gc.tor?0.9:0.8), fl=0.2+0.07*Math.sin(t*9+s.gx*3)+0.05*Math.sin(t*13+s.gy*5);
       const g=ctx.createRadialGradient(sx+L[0]*z,sy,2,sx+L[0]*z,sy+R*0.2,R);
-      g.addColorStop(0,"rgba(255,150,50,"+fl.toFixed(3)+")"); g.addColorStop(0.45,"rgba(255,90,20,"+(fl*0.4).toFixed(3)+")"); g.addColorStop(1,"rgba(255,60,10,0)");
+      g.addColorStop(0,"rgba("+LT[0]+","+fl.toFixed(3)+")"); g.addColorStop(0.45,"rgba("+LT[1]+","+(fl*0.4).toFixed(3)+")"); g.addColorStop(1,"rgba("+LT[2]+",0)");
       ctx.fillStyle=g; ctx.fillRect(sx-R,sy-R,2*R,2*R+R*0.4);
     }
     ctx.restore();
     if(!zfHFunken){ const r=zfHMul(11); zfHFunken=[]; for(let i=0;i<120;i++)zfHFunken.push({x:r(),y:r(),v:0.03+r()*0.09,s:1+Math.floor(r()*2.4),p:r()*6,asche:r()<0.4,w:r()}); }
     ctx.save();
     for(const e of zfHFunken){
-      const dir=e.asche?-0.4:1, y=((e.y-t*e.v*dir)%1+1)%1, x=((e.x+Math.sin(t*0.6+e.p)*0.03+(e.asche?t*0.012:0))%1+1)%1;
-      if(e.asche){ ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=0.28+0.2*Math.abs(Math.sin(t*0.8+e.p)); ctx.fillStyle="#9c8f88"; }
-      else { ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=0.35+0.5*Math.abs(Math.sin(t*5+e.p)); ctx.fillStyle=e.w>0.5?"#ffb347":"#ff6a1f"; }
-      ctx.fillRect(Math.round(x*W),Math.round(y*H),e.s,e.s);
+      if(ef==="funken"){
+        const dir=e.asche?-0.4:1, y=((e.y-t*e.v*dir)%1+1)%1, x=((e.x+Math.sin(t*0.6+e.p)*0.03+(e.asche?t*0.012:0))%1+1)%1;
+        if(e.asche){ ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=0.28+0.2*Math.abs(Math.sin(t*0.8+e.p)); ctx.fillStyle="#9c8f88"; }
+        else { ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=0.35+0.5*Math.abs(Math.sin(t*5+e.p)); ctx.fillStyle=e.w>0.5?"#ffb347":"#ff6a1f"; }
+        ctx.fillRect(Math.round(x*W),Math.round(y*H),e.s,e.s);
+      }else if(ef==="schnee"){
+        // Schneefall: langsam nach unten, leicht schaukelnd
+        const y=((e.y+t*e.v*0.8)%1+1)%1, x=((e.x+Math.sin(t*0.7+e.p)*0.035+t*0.006)%1+1)%1;
+        ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=0.45+0.35*Math.abs(Math.sin(t*1.3+e.p)); ctx.fillStyle=e.w>0.5?"#ffffff":"#cfe8ff";
+        ctx.fillRect(Math.round(x*W),Math.round(y*H),e.s,e.s);
+      }else if(ef==="sand"){
+        // Wehender Sand: kurze waagerechte Striche, vom Wind getrieben
+        const x=((e.x+t*e.v*2.4)%1+1)%1, y=((e.y+Math.sin(t*0.9+e.p)*0.008)%1+1)%1;
+        ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=0.16+0.2*Math.abs(Math.sin(t*1.1+e.p)); ctx.fillStyle=e.w>0.5?"#f0d6a0":"#d8b070";
+        ctx.fillRect(Math.round(x*W),Math.round(y*H),e.s*3,1);
+      }else if(ef==="irrlicht"){
+        // Irrlichter und Gluehwuermchen: wandern langsam, flackern, nur in der unteren Bildhaelfte
+        if(e.asche)continue;
+        const x=((e.x+Math.sin(t*0.3+e.p)*0.05)%1+1)%1, y=0.3+0.7*((e.y*0.6+Math.cos(t*0.37+e.p)*0.04+1)%1);
+        ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=0.25+0.6*Math.abs(Math.sin(t*2.2+e.p*3)); ctx.fillStyle=e.w>0.5?"#d6ff7a":"#7dffb0";
+        ctx.fillRect(Math.round(x*W),Math.round(y*H),e.s+1,e.s+1);
+      }
     }
     ctx.restore();
-    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba(58,16,12,.5)"); gn.addColorStop(0.5,"rgba(48,14,10,.2)"); gn.addColorStop(1,"rgba(40,10,8,0)");
+    const gn=ctx.createLinearGradient(0,0,0,H*0.55); gn.addColorStop(0,"rgba("+gc.dunst[0]+",.5)"); gn.addColorStop(0.5,"rgba("+gc.dunst[1]+",.2)"); gn.addColorStop(1,"rgba("+gc.dunst[2]+",0)");
     ctx.save(); ctx.fillStyle=gn; ctx.fillRect(0,0,W,H*0.55);
-    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.5)");
+    const vg=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.35,W*0.5,H*0.5,Math.max(W,H)*0.75); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,"+gc.vig+")");
     ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();
   }
   // Mini-Karte: der Atlas verkleinert (statt der Kachelmalerei der Standardwelt)
@@ -58211,7 +58767,7 @@
     ctx.imageSmoothingEnabled=im; return true;
   }
   // Vorladen beim Neustart des Rennens (aus zfIsoReset): Welt bauen, Bilder starten, Atlas backen sobald alle Bilder da sind
-  function zfHVorladen(){ try{ if(zfIso()){ const w=zfIsoWelt(); if(w.gemalt){ zfHBilderStart(); zfHBackenPlanen(); } } }catch(e){ try{ console.warn("Hoellenschlund Vorladen: "+(e&&e.message||e)); }catch{} } }
+  function zfHVorladen(){ try{ if(zfIso()){ const w=zfIsoWelt(); if(w.gemalt){ zfHBilderStart(w.welt); zfHBackenPlanen(w.welt); } } }catch(e){ try{ console.warn("Zeitfahren-Welt Vorladen: "+(e&&e.message||e)); }catch{} } }
   // ==================== ZEITFAHREN: ECHTES HOEHENRELIEF (14.12.): BERGE, HAENGE, TIEFENSORTIERUNG ====================
   // Chris, 13.12.: "Rahel rennt einen Berg hoch, aber optisch sieht es aus, als wuerde sie in ein Tal laufen. Wenn da ein Berg ist, muss er aussehen wie
   // ein richtiger Berg; man muss in der Hoehe unterscheiden koennen, was Berg ist und was nicht." Allgemeiner Baustein fuer die gemalten Zeitfahr-Welten
@@ -59190,6 +59746,149 @@
     }
   }
 
+  // <hash-aus> KERN-REGIE (TDM-Benchmark P5, 13.12.): reine Anzeige, kein rr(), kein Schreibzugriff auf Spieler- oder Laeuferobjekte; zaehlt nicht zum Motor-Hash.
+  // ==================== KERN-REGIE: DER KAMERAMANN ALS REINE FUNKTION (Konzept iso-alle-20-konzept-12-12.md 1.8, tdm-benchmark Abschnitt 3 "Regie") ====================
+  // EINE Funktion, die nichts ueber TDM weiss: Ereignisse (mit Wichtigkeit, Etiketten, Ort, Zeit) + Uhr + bisheriger Zustand -> neuer Zustand mit der Einstellung der
+  // Kamera, der Ansage vor dem Schnitt und dem Inhalt des kleinen Fensters. Mini-DM und Battlefield nutzen sie spaeter mit ihrem eigenen Ereignisstrom; die Anbindung an
+  // TDM steht in 82-04. Alle Zeiten sind Sekunden EINER Uhr (hier: Zuschauersekunden bei Tempo 1), alle Orte Bodenmeter (gx, gy).
+  //
+  // SCHNITTREGELN (verbindlich, je Regel ein Test in tests/arena-regie.test.ts):
+  //  1. PRIORITAET: das wichtigste Ereignis im Vorlauf gewinnt (Wichtigkeit 1 bis 10); bei Gleichstand Verletzung, Entscheidung, Kontakt mit Folgen, Fuehrungswechsel,
+  //     Revanche, Rest (REGIE_ETIKETT_RANG), danach das frueheste.
+  //  2. VOR DEM EREIGNIS DA SEIN: der Schnitt liegt mindestens `vorlaufSek` (0,5 s) vor dem Ereignis. Das geht, weil die Simulation vorausgerechnet ist.
+  //  3. ANSAGE: eine Sekunde vor jedem harten Schnitt steht im Regie-Feld, wohin und warum ("in 1,0 s: Schnitt -> rechte Flanke, weil ...").
+  //  4. MINDESTDAUER: eine Einstellung steht mindestens 2 s, zwischen zwei harten Schnitten liegen mindestens 3 s. Liegt das Ziel im selben Ausschnitt
+  //     (gleiche Naehe, nah genug), faehrt die Kamera, statt zu schneiden.
+  //  5. ZWEITES EREIGNIS kommt in das kleine Fenster, nie als hektischer Gegenschnitt (das Fenster wechselt auch erst nach 2 s).
+  //  6. KNAPPES ENDE: bleibt die Totale, kein Schnitt vor der Entscheidung (`ende.knapp`, vom Aufrufer bestimmt).
+  //  7. BEGRUENDUNG: jede Einstellung nennt ihren Grund.
+  //  8. DREI NAEHEN, ganze Faktoren: weit (Totale, 1), mittel (2), nah (3); der Zoom springt, nur Fahrten sind stufenlos.
+  //  9. KEINE ZEITLUPE: die Uhr laeuft in echter Geschwindigkeit; die Regie kennt keine Dehnung.
+  // 10. FREIER MODUS: die Kamera folgt dem Klick (Figur oder Karte); die Regie rechnet weiter und meldet sich im kleinen Fenster.
+  const REGIE_REGELN=Object.freeze({
+    ansageSek:1.0, vorlaufSek:0.5, minEinstellungSek:2.0, minSchnittAbstandSek:3.0,
+    horizontSek:4.5,      // so weit schaut die Regie voraus; innerhalb dieses Fensters gewinnt das wichtigste Ereignis
+    vorgriffSek:0.3,      // Spielraum, damit auch grobe Bildschritte (hohes Tempo) die Ansage nicht verpassen
+    schwelleSchnitt:4,    // ab dieser Wichtigkeit lohnt eine andere Einstellung (darunter bleibt es bei der Totale)
+    naheAb:7,             // ab dieser Wichtigkeit Nahaufnahme, darunter (ab der Schwelle) mittel
+    ruheSek:3.0,          // so lange nichts Wichtiges laeuft, bevor die Kamera zur Totale zurueckkehrt
+    fahrtAnteil:0.8,      // Ziel innerhalb dieses Anteils der Sichtweite derselben Naehe: Fahrt statt Schnitt
+    fensterSchwelle:3, fensterMinSek:2.0, fensterVorSek:2.5, fensterNachSek:1.5
+  });
+  const REGIE_NAEHEN=Object.freeze({
+    weit:Object.freeze({id:"weit",name:"Totale",zoom:1}),
+    mittel:Object.freeze({id:"mittel",name:"Mittel",zoom:2}),
+    nah:Object.freeze({id:"nah",name:"Nahaufnahme",zoom:3})
+  });
+  // Rang bei gleicher Wichtigkeit: kleiner = vorrangig, alles Unbekannte ist 5 ("Rest").
+  const REGIE_ETIKETT_RANG=Object.freeze({verletzung:0,"seite-raus":1,"letzter-gegner":1,entscheidung:1,ko:2,foul:2,sturz:2,comeback:3,fuehrung:3,revanche:4});
+  function regieEtikettRang(et){
+    let r=5;
+    if(Array.isArray(et))for(const w of et){ const q=REGIE_ETIKETT_RANG[w]; if(q!=null&&q<r)r=q; }
+    return r;
+  }
+  // Sortierfunktion: das Vorrangige zuerst.
+  function regieVorrang(a,b){
+    return (b.wichtigkeit-a.wichtigkeit)||(regieEtikettRang(a.etiketten)-regieEtikettRang(b.etiketten))||(a.zeit-b.zeit)||(String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
+  }
+  // Welche Naehe ein Ereignis verdient (nur ab der Schnitt-Schwelle sinnvoll).
+  function regieNaeheFuer(w){ return w>=REGIE_REGELN.naheAb?"nah":w>=REGIE_REGELN.schwelleSchnitt?"mittel":"weit"; }
+  function regieZeitText(s){ return (Math.round(Math.max(0,s)*10)/10).toFixed(1).replace(".",","); }
+  function regieAbstand(a,b){ return (a&&b)?Math.hypot((a.gx||0)-(b.gx||0),(a.gy||0)-(b.gy||0)):1e9; }
+
+  // Anfangszustand einer Szene (neues Gefecht, Zwischenstand): Totale, nichts geplant. `uhr` ist der Beginn der Szene.
+  function regieNeu(uhr){
+    const u=Number.isFinite(uhr)?uhr:0;
+    return {
+      aktuell:{naehe:"weit",ziel:null,text:"Lage im Überblick",grund:"die Lage im Überblick bleibt",ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null,seit:u,art:"start"},
+      letzterHart:-1e9, geplant:null, fenster:null, kamera:null, ansage:null, uhr:u
+    };
+  }
+
+  // DER SCHRITT. `z` ist der Zustand von vorher (wird nie veraendert), `e`:
+  //   uhr        jetzt (Sekunden)
+  //   ereignisse [{id, zeit, ort:{gx,gy,figuren?}, wichtigkeit 1..10, etiketten:[...], text:"Hauptsatz", grund:"Nebensatz nach weil", ortName:"..."}] (Vergangenes der letzten Sekunden und Kommendes im Horizont)
+  //   sicht      {mittel:m, nah:m} Bodenmeter, innerhalb derer ein Ziel im selben Bild liegt (fuer "Fahrt statt Schnitt")
+  //   ende       {knapp:bool, voraus:bool}   knappes Ende: Totale halten, kein Schnitt vor der Entscheidung; `voraus`: es wird gleich knapp, dann beginnt kein Schnitt mehr auf ein Ereignis
+  //   frei       null oder {gx,gy,figuren?,naehe?,grund?}  freier Modus: die Kamera folgt dem Klick
+  // Rueckgabe: neuer Zustand {aktuell, letzterHart, geplant, fenster, kamera, ansage, uhr}. `aktuell` ist die Einstellung der Regie, `kamera` das, was wirklich gezeigt wird
+  // (im freien Modus das Klickziel), `ansage` null oder {inSek, text, naehe, ziel}.
+  function regieSchritt(z,e){
+    const R=REGIE_REGELN, uhr=e.uhr, evs=e.ereignisse||[], sicht=e.sicht||{mittel:6,nah:4};
+    const knapp=!!(e.ende&&e.ende.knapp), bald=knapp||!!(e.ende&&e.ende.voraus);   // knapp: jetzt; voraus: wird es innerhalb der naechsten Sekunden
+    let aktuell=z.aktuell, geplant=z.geplant, letzterHart=z.letzterHart;
+    const sichtVon=(n)=>sicht[n]||0;
+
+    // 1) Wird das Ende knapp, waehrend ein Schnitt auf ein Ereignis angesagt ist, wird er zurueckgenommen (Regel 6; der Ruecksprung zur Totale bleibt).
+    if(geplant&&knapp&&geplant.naehe!=="weit")geplant=null;
+    // Ein angesagter Schnitt wird ausgefuehrt, sobald seine Zeit da ist (Zeitpunkt des Schnitts = angesagte Zeit, nicht der Bildschritt).
+    if(geplant&&uhr>=geplant.cutZeit-1e-9){
+      aktuell={naehe:geplant.naehe,ziel:geplant.ziel,text:geplant.text,grund:geplant.grund,ortName:geplant.ortName,etiketten:geplant.etiketten,wichtigkeit:geplant.wichtigkeit,ereignisId:geplant.ereignisId,seit:geplant.cutZeit,art:"schnitt"};
+      letzterHart=geplant.cutZeit; geplant=null;
+    }
+
+    // 2) Neue Einstellung planen (nur wenn gerade nichts angesagt ist).
+    if(!geplant){
+      const fruehestSchnitt=Math.max(aktuell.seit+R.minEinstellungSek,letzterHart+R.minSchnittAbstandSek);
+      if(uhr>=fruehestSchnitt-R.ansageSek-1e-9){
+        const cutMin=uhr+R.ansageSek;
+        const planWeit=(text,grund)=>({angesagtSeit:uhr,cutZeit:cutMin,naehe:"weit",ziel:null,text,grund,ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:null});
+        if(knapp){
+          if(aktuell.naehe!=="weit")geplant=planWeit("Das Ende ist knapp: die Totale bleibt bis zur Entscheidung","das Ende knapp ist und die Totale bis zur Entscheidung bleibt");
+        }else if(!bald){
+          // Kandidaten: wichtig genug, noch vor uns (die Kamera muss `vorlaufSek` vorher da sein), im Horizont.
+          const kand=evs.filter(ev=>ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit>=cutMin+R.vorlaufSek-0.05&&ev.zeit<=uhr+R.horizontSek).sort(regieVorrang);
+          // Was die laufende Einstellung schon zeigt (gleiche oder naehere Einstellung, im Bild), braucht keinen Schnitt.
+          const gedeckt=(ev)=>aktuell.naehe!=="weit"&&REGIE_NAEHEN[aktuell.naehe].zoom>=REGIE_NAEHEN[regieNaeheFuer(ev.wichtigkeit)].zoom&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil;
+          const best=kand.find(ev=>!gedeckt(ev));
+          if(best){
+            // Faellig, wenn die Ansage jetzt beginnen muss, damit Schnitt und Vorlauf noch vor dem Ereignis liegen.
+            if(uhr+R.ansageSek+R.vorlaufSek+R.vorgriffSek>=best.zeit-1e-9){
+              const naehe=regieNaeheFuer(best.wichtigkeit);
+              const plan={angesagtSeit:uhr,cutZeit:cutMin,naehe,ziel:best.ort,text:best.text||best.grund||"wichtigstes Geschehen",grund:best.grund||"wichtigstes Geschehen",ortName:best.ortName||"",etiketten:best.etiketten||[],wichtigkeit:best.wichtigkeit,ereignisId:best.id};
+              const fahrt=naehe!=="weit"&&naehe===aktuell.naehe&&regieAbstand(best.ort,aktuell.ziel)<=sichtVon(naehe)*R.fahrtAnteil*1.6&&uhr>=aktuell.seit+R.minEinstellungSek;
+              if(fahrt){
+                // Gleiche Naehe, nahes Ziel: die Kamera faehrt, kein harter Schnitt, keine Ansage.
+                aktuell={naehe,ziel:plan.ziel,text:plan.text,grund:plan.grund,ortName:plan.ortName,etiketten:plan.etiketten,wichtigkeit:plan.wichtigkeit,ereignisId:plan.ereignisId,seit:uhr,art:"fahrt"};
+              }else geplant=plan;
+            }
+          }else if(aktuell.naehe!=="weit"){
+            // Zurueck zur Totale, wenn eine Weile nichts Wichtiges lief und nichts Wichtiges kommt.
+            let letztes=-1e9; for(const ev of evs)if(ev.wichtigkeit>=R.schwelleSchnitt&&ev.zeit<=uhr&&ev.zeit>letztes)letztes=ev.zeit;
+            const kommt=kand.length>0;
+            if(!kommt&&uhr>=aktuell.seit+R.ruheSek&&uhr-letztes>=R.ruheSek)geplant=planWeit("Nichts Wichtiges in Sicht: zurück zur Lage im Überblick","nichts Wichtiges mehr in Sicht ist");
+          }
+        }
+      }
+    }
+
+    // 3) Zweites Geschehen fuer das kleine Fenster: das wichtigste, das die Hauptkamera nicht schon zeigt. Es wechselt erst nach `fensterMinSek`.
+    let fenster=z.fenster;
+    const zeigt=(ev)=>ev.id===aktuell.ereignisId||(aktuell.naehe!=="weit"&&regieAbstand(ev.ort,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil);
+    const fKand=evs.filter(ev=>ev.wichtigkeit>=R.fensterSchwelle&&ev.zeit>=uhr-R.fensterNachSek&&ev.zeit<=uhr+R.fensterVorSek&&!zeigt(ev)).sort(regieVorrang);
+    const doppelt=!!fenster&&fenster.quelle==="geschehen"&&(fenster.ereignisId===aktuell.ereignisId||(aktuell.naehe!=="weit"&&regieAbstand(fenster.ziel,aktuell.ziel)<=sichtVon(aktuell.naehe)*R.fahrtAnteil));
+    if(!fenster||doppelt||uhr>=fenster.seit+R.fensterMinSek){
+      const f=fKand[0];
+      if(f&&(!fenster||f.id!==fenster.ereignisId)){
+        fenster={naehe:"mittel",ziel:f.ort,text:f.text||f.grund||"",grund:f.grund||"",ortName:f.ortName||"",etiketten:f.etiketten||[],wichtigkeit:f.wichtigkeit,ereignisId:f.id,seit:uhr,quelle:"geschehen"};
+      }else if(!f&&fenster&&fenster.quelle==="geschehen"){
+        const nochDa=!doppelt&&evs.some(ev=>ev.id===fenster.ereignisId&&ev.zeit>=uhr-R.fensterNachSek);
+        if(!nochDa)fenster=null;
+      }
+    }
+    // 4) Freier Modus: die Kamera zeigt das Klickziel, die Regie bleibt im kleinen Fenster.
+    let kamera, fensterAus=fenster;
+    if(e.frei){
+      const fr=e.frei;
+      kamera={naehe:fr.naehe||"mittel",ziel:{gx:fr.gx,gy:fr.gy,figuren:fr.figuren||null},text:fr.text||"Freie Kamera",grund:fr.grund||"du die Kamera führst",quelle:"frei"};
+      fensterAus={naehe:aktuell.naehe,ziel:aktuell.ziel,text:aktuell.text,grund:aktuell.grund,ortName:aktuell.ortName,etiketten:aktuell.etiketten,wichtigkeit:aktuell.wichtigkeit,ereignisId:aktuell.ereignisId,seit:aktuell.seit,quelle:"regie"};
+    }else{
+      kamera={naehe:aktuell.naehe,ziel:aktuell.ziel,text:aktuell.text,grund:aktuell.grund,quelle:"regie"};
+    }
+    const ansage=geplant?{inSek:Math.max(0,geplant.cutZeit-uhr),text:"in "+regieZeitText(geplant.cutZeit-uhr)+" s: Schnitt → "+geplant.ortName+", weil "+geplant.grund,naehe:geplant.naehe,ziel:geplant.ziel,grund:geplant.grund}:null;
+    return {aktuell,letzterHart,geplant,fenster,fensterAus,kamera,ansage,uhr};
+  }
+  // </hash-aus>
   // ===================================================================================
   // SPURT — ein Rennen, kein Kampf.
   //
@@ -67612,7 +68311,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(sturz){
           R.stuerze++; zfKoSperre(b,zb,"sturz",ZF_KO.sturzAnzS,0); zb.pos1=ZF_KO.bruecke[0];
           const verlorenM=Math.max(0,(b.pos-ZF_KO.bruecke[0])*ZF_KO.weltM);
-          feed(b.seite,b.n+" stürzt von der Brücke in die Lava — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
+          feed(b.seite,b.n+" stürzt von der Brücke "+zfGefahr().fall+" — "+a.n+" hat gerempelt.",true,"Wiedereinstieg am Brückenkopf nach "+ZF_KO.sturzAnzS.toFixed(1).replace(".",",")+" s","lavasturz");
           kommentarEreignis("zf_sturz",{name:b.n,von:a.n});   // Kommentar (70-02): nur Ton
           ereignis("sturz",{verlorenM:+verlorenM.toFixed(1)});
           zfKoSchnittSetzen(a,b,"sturz");
@@ -67750,20 +68449,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }
     } else {
-      // Lava-Sturz: Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      // Sturz in die Gefahr des Gebiets (Lava, Gletscherspalte, Treibsand, Sumpf; Farben aus zfGefahr()): Spritzer ab dem Aufschlag (Opfer sinkt zwischen 12 % und 37 % der Sperre), Funken steigen auf
+      const gf=zfGefahr();
       if(p>0.14&&p<0.85){
         const q=(p-0.14)/0.71, a=1-q*q;
         for(let i=0;i<14;i++){
           const w=(i/14)*6.283+u.id, v=(0.55+((i*53)%7)/9)*g*sk*10;
           const px=x+Math.cos(w)*v*q*0.9, py=y+16-Math.sin(q*Math.PI)*v*(0.6+((i*29)%5)/6)+Math.sin(w)*v*q*0.25;
-          blk(px,py,(i%3===0)?2:1,i%2?"#ffd23a":"#ff6a1a",a);
+          blk(px,py,(i%3===0)?2:1,i%2?gf.spritzer[0]:gf.spritzer[1],a);
         }
-        ctx.globalAlpha=a*0.6; ctx.strokeStyle="#ff8a2a"; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
+        ctx.globalAlpha=a*0.6; ctx.strokeStyle=gf.ring; ctx.lineWidth=g; ctx.beginPath(); ctx.ellipse(x,y+16,(2+q*9)*g*sk,(2+q*9)*g*sk*0.5,0,0,6.283); ctx.stroke();
       }
       // Blasen an der Stelle, wo er versunken ist: die Lava blubbert, bis er am Brueckenkopf wieder auftaucht
       if(p>0.42&&p<0.95){
         const q=(p-0.42)/0.53;
-        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?"#ffd23a":"#ff7a1a",ph<0.8?0.9:0.9*(1-ph)*5); }
+        for(let i=0;i<4;i++){ const ph=(q*3+i*0.27)%1; blk(x+(i-1.5)*g*3,y+16-ph*g*7,ph<0.8?1:2,i%2?gf.blasen[0]:gf.blasen[1],ph<0.8?0.9:0.9*(1-ph)*5); }
       }
     }
     ctx.restore();
@@ -71233,6 +71933,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
     if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
+    // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
+    if(kr)kernRegieOben();
+    // </hash-aus>
   }
 
   // DIE VIER-TEAM-TAFEL (Battlefield-Pod, 02.11.): oben ueber dem Feld je Team ein Kaestchen in
@@ -71572,7 +72275,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zwischenstand:"ZWISCHENSTAND",
     endstand:"ENDSTAND",
   };
-  const highlightTitel=(kind)=>(kind&&HIGHLIGHT_TITEL[kind])||null;
+  // Zeitfahren (13.12.): der Sturz heisst je Gebiet anders (Lava-, Spalten-, Treibsand-, Sumpf-Sturz); im Node-Motor und im Hoellenschlund bleibt es LAVA-STURZ
+  const highlightTitel=(kind)=>(kind&&(kind==="lavasturz"?zfGefahr().titel.toUpperCase():HIGHLIGHT_TITEL[kind]))||null;
   // D3 -- welcher Sender-Sting (TON_KATALOG.broadcast, s.o.) zu welchem `kind` gehoert.
   // Bewusst nur die fuenf Momentarten, die D3 selbst benennt -- nicht jedes `kind`, das
   // HIGHLIGHT_TITEL kennt: ein Sting je `big`-Ereignis waere wieder Play-by-Play-Laerm,
@@ -80636,6 +81340,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTdm(){ return {
+    // <hash-aus> P5 (13.12.): Sonden der TDM-Regie (82-04).
+    ...sondenTdmRegie(),
+    // </hash-aus>
     // ARENA-KERN P1 (13.12.): Messhebel `arenaKern("alt"|"neu"|null)` (gibt den Stand davor zurueck) und die Leseschnittstelle `tdmEreignisInfo(e)` des Ereignisstroms.
     arenaKern:(r)=>{ const vorher=ARENA_KERN_EXPLIZIT; ARENA_KERN_EXPLIZIT=(r==="alt"||r==="neu")?r:null; arenaKernRollenHebel(r); return vorher; },
     tdmEreignisInfo,
@@ -80646,6 +81353,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     kampfWaffe,
     istHeiler,
     kampfHeilt,
+    // TDM-BUEHNE P4 (13.12., 61-10): QA-Hebel der gemalten Buehne (nur Darstellung). tdmBuehne({tore:"offen"|"zu"|null, effekte:true|false}) setzt, ohne Argument liest er nur; gibt den Stand zurueck.
+    tdmBuehne:(o)=>{ if(o){ if("tore" in o)tdmBSt.tore=(o.tore==="zu"||o.tore==="offen")?o.tore:null; if("effekte" in o)tdmBSt.effekte=!!o.effekte; } return {tore:tdmBSt.tore,effekte:tdmBSt.effekte,atlas:!!tdmBSt.atlas,atlasFehler:tdmBSt.atlasFehler,bilder:[tdmBSt.fertig,tdmBSt.gesamt],gemalt:!!(kernAktuell&&kernAktuell.gemalt)}; },
     // BEST OF 3 (01.12.): Messhebel `tdmSerie(true|false|null)` schaltet die TDM-Serie unabhaengig von der Dauer-Regel (null = Regel gilt); gibt den Stand davor zurueck.
     tdmSerieMax:(v)=>{ const vorher=TDM_SERIE_MAX; TDM_SERIE_MAX=(v===5||v===7)?v:null; return vorher; },
     tdmSerie:(v)=>{ const vorher=TDM_SERIE_EXPLIZIT; TDM_SERIE_EXPLIZIT=(v===true||v===false)?v:null; return vorher; },
@@ -80831,6 +81540,270 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.restore();
   }
 
+  // <hash-aus> TDM-REGIE (TDM-Benchmark P5, 13.12.): reine Anzeige (Kamera, kleines Fenster, Lesesonde); kein rr(), kein Feld an Kaempfer- oder Einheitenobjekten; zaehlt nicht zum Motor-Hash.
+  // ==================== TDM-REGIE: ANBINDUNG DER KERN-REGIE (61-10) AN DAS ABGESPIELTE GEFECHT ====================
+  // Die Kern-Regie (61-10, reine Funktion) bekommt hier ihren Ereignisstrom: das fertig gerechnete Gefecht (`tdmGefecht()`, die Takte sind vorab bekannt) liefert je Ereignis
+  // Zeit, Ort, Wichtigkeit und Etiketten (P1: `tdmEreignisInfo`). Die Kamera selbst haengt in `kernBuehneBereit()` (61-00): sie bekommt die Totale (`kr`) und gibt entweder
+  // dieselbe Totale zurueck (weit, Stempel "alt", kein Replay) oder eine abgeleitete Kamera mit Zoom (mittel x2, nah x3) und neuem Mittelpunkt. Alles wird beim ZEICHNEN
+  // gerechnet; die Simulation liest nichts davon, im Node-Motor (kein draw()) laeuft es nie. Stempel: `arenaKernAktiv()` (seasonState.arenaKern); mit "alt" bleibt die feste Totale.
+  //
+  // UHR: Zuschauersekunden = Simulationszeit x zeitFaktor() (die Dehnung der Serie), damit "2 s je Einstellung" und "1,0 s Ansage" bei Tempo 1 echte Sekunden sind.
+  // ORTE: Bodenmeter (gx, gy) der Kachelkarte (28 x 18); die Simulation rechnet in Leinwandpunkten (1240 x 470): gx = x * breite / W, gy = y * tiefe / H.
+
+  // Wann ein Ereignis im Abspielen faellt (Anteil des Taktes): dieselbe Formel wie tdmReplaySchritt() in 82-02 (dort steht sie inline; ein Test haelt beide gleich).
+  function tdmRegieZeitpunkt(e,mitOrt){
+    const istSchlag=e.typ==="treffer"||e.typ==="schwachstelle"||e.typ==="daneben";
+    const f=(((e.wer==null?0:e.wer)*0.6180339887)%1);
+    return istSchlag?(mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*f:0.12+0.66*f):0.9;
+  }
+  // Ortsname fuer die Ansage (aus dem Bild des Betrachters: Heimtor links oben, Gasttor rechts unten, die hintere Kante rechts, die vordere links).
+  function tdmRegieOrtName(gx,gy){
+    const b=KERN_BUEHNEN.tdm, u=gx/b.breite, v=gy/b.tiefe;
+    if(u<0.14)return "vor dem Heimtor";
+    if(u>0.86)return "vor dem Gasttor";
+    if(v<0.30)return "rechte Flanke";
+    if(v>0.70)return "linke Flanke";
+    return "Mitte";
+  }
+  // Satz zum Ereignis: `text` (Hauptsatz) und `grund` (Nebensatz nach "weil"), aus Typ und Etiketten des Ereignisstroms (P1), mit den Namen der Kaempfer.
+  function tdmRegieTexte(e,info,namen,teams){
+    const w=e.wer!=null&&namen[e.wer]?namen[e.wer]:null, z=e.ziel!=null&&namen[e.ziel]?namen[e.ziel]:null, et=info.etiketten||[];
+    switch(e.typ){
+      case "ko":
+        if(!w)return {text:z+" fällt",grund:z+" fällt"};
+        if(et.indexOf("letzter-gegner")>=0)return {text:w+" schaltet "+z+" aus: der letzte Gegner fällt",grund:w+" "+z+" ausschaltet und damit der letzte Gegner fällt"};
+        if(et.indexOf("comeback")>=0)return {text:w+" schaltet "+z+" aus und dreht die Führung",grund:w+" "+z+" ausschaltet und damit die Führung dreht"};
+        return {text:w+" schaltet "+z+" aus",grund:w+" "+z+" ausschaltet"};
+      case "atem": return {text:w+" bleibt mit letzter Kraft stehen",grund:w+" mit letzter Kraft stehen bleibt"};
+      case "schwachstelle": return {text:w+" trifft die Schwachstelle von "+z,grund:w+" die Schwachstelle von "+z+" trifft"};
+      case "treffer": return {text:w+" trifft "+z,grund:w+" "+z+" trifft"};
+      case "daneben": return {text:w+" schlägt daneben",grund:w+" danebenschlägt"};
+      case "anlauf": return {text:w+" läuft an",grund:w+" anläuft"};
+      case "seite-raus": { const s=teams&&teams[e.side]?teams[e.side]:(e.side===0?"Heim":"Gast"); return {text:s+" hat keinen Kämpfer mehr",grund:s+" keinen Kämpfer mehr hat"}; }
+      default: return {text:e.typ,grund:e.typ};
+    }
+  }
+  // Der Ereignisstrom EINES Gefechts fuer die Regie. `g` ist das Einzelgefecht (Ergebnis von tdmGefechtEinzel); `tStart` Beginn in Simulationszeit, `zf` Dehnung (Uhr = Zeit x zf),
+  // `teams` optionale Teamnamen. Gibt je Ereignis zurueck: {id, zeit, ort:{gx,gy,figuren}, wichtigkeit, etiketten, text, grund, ortName, meta:{typ, zielSeite}}; leer bei Stempel "alt".
+  function tdmRegieEreignisseAus(g,tStart,zf,teams){
+    const gf=g.gefecht, takte=gf.takte, D=TDM_GEFECHT.taktSek, A=TDM_REPLAY_ANMARSCH, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    const mitOrt=!!(gf.start&&gf.start.k&&gf.start.k[0]&&gf.start.k[0].x!=null);
+    const namen=g.kaempfer.map(k=>k.n), seiten=g.kaempfer.map(k=>k.side);
+    const aus=[];
+    takte.forEach((tk,ti)=>{
+      let letzterKo=null;
+      tk.ereignisse.forEach((e,ei)=>{
+        const info=tdmEreignisInfo(e); if(!info)return;
+        const figuren=(e.typ==="seite-raus")?null:[e.wer,e.ziel].filter(i=>i!=null);
+        let ort=null;
+        const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
+        const ps=(figuren||[]).map(pos).filter(Boolean);
+        if(ps.length)ort={gx:ps.reduce((s,p)=>s+p.gx,0)/ps.length,gy:ps.reduce((s,p)=>s+p.gy,0)/ps.length,figuren:figuren.slice()};
+        else if(e.typ==="seite-raus"&&letzterKo)ort=Object.assign({},letzterKo.ort);
+        else ort={gx:b.breite/2,gy:b.tiefe/2,figuren:figuren&&figuren.length?figuren.slice():null};
+        const tx=tdmRegieTexte(e,info,namen,teams);
+        const zeit=(tStart+A+ti*D+tdmRegieZeitpunkt(e,mitOrt)*D)*zf;
+        const eintrag={id:(ti+1)+":"+ei,zeit,ort,wichtigkeit:info.wichtigkeit,etiketten:info.etiketten.slice(),text:tx.text,grund:tx.grund,ortName:tdmRegieOrtName(ort.gx,ort.gy),
+          meta:{typ:e.typ,zielSeite:e.typ==="ko"?seiten[e.ziel]:null}};
+        aus.push(eintrag);
+        if(e.typ==="ko")letzterKo=eintrag;
+      });
+    });
+    aus.sort((p,q)=>p.zeit-q.zeit);
+    return aus;
+  }
+  // Knappes Ende: kein Schnitt vor der Entscheidung. Nach allen K.o. bis `bis` stehen je Seite noch s0 und s1 Kaempfer; knapp, wenn beide noch stehen, hoechstens drei und hoechstens einer Unterschied.
+  function tdmRegieKnapp(ereignisse,start,bis){
+    const s=start.slice();
+    for(const x of ereignisse)if(x.meta&&x.meta.typ==="ko"&&x.zeit<=bis&&x.meta.zielSeite!=null)s[x.meta.zielSeite]--;
+    return s[0]>=1&&s[1]>=1&&Math.max(s[0],s[1])<=3&&Math.abs(s[0]-s[1])<=1;
+  }
+
+  // ---- Kamera: Zustand, Anbindung an die Totale aus 61-00 -----------------------------------------------------------------------
+  const REGIE_FAHRT_RATE=4.5;        // Fahrten: je Sekunde dieser Anteil des Restwegs (weich, stufenlos)
+  let regieZ=null, regieR=null, regieIdx=-1, regieEv=[], regieKam=null, regieUhr=0, regieUhrLetzte=null, regieFrei=null, regieFreiSprung=false, regieEnde=null;
+  let regieKamAus=false;             // QA-Schalter (window.__arena.regieKamera(false)): feste Totale
+  let regieKrAbgeleitet=null, regieKrFenster=null, regieFensterRect=null, regieVerdrahtet=false, regieAnfang=[0,0];
+  function tdmRegieAktiv(){ return !regieKamAus&&disc==="tdm"&&tdmReplayAktiv()&&arenaKernAktiv(); }
+
+  // Kamera mit Zoom und neuem Mittelpunkt aus der Totale ableiten. Ein dauerhaftes Objekt je Zweck (Hauptbild, kleines Fenster); der Boden wird nur neu gemalt, wenn sich der Ausschnitt aendert.
+  function kernRegieKrBauen(basis,zoom,gx,gy,px,py,alt){
+    const buehne=KERN_BUEHNEN[basis.disc]||KERN_BUEHNEN.tdm;
+    let o=alt;
+    if(!o||o.basisVon!==basis){ o=kernKameraBauen(basis.ans,buehne,basis.variante,basis.gemalt); o.gemalt=basis.gemalt; o.basisVon=basis; o.karte=basis.karte; o.bodenSchluessel=null; o.boden=null; o.kamSchluessel=""; }
+    const a=basis.ans, T=basis.T*zoom;
+    const ex=Math.round((px-T*(a.a*gx+a.c*gy))*2)/2, ey=Math.round((py-T*(a.b*gx+a.d*gy))*2)/2;   // auf halbe Bildpunkte gerastert: ein ruhiger Ausschnitt malt den Boden nicht neu
+    const s=T.toFixed(2)+"|"+ex+"|"+ey;
+    if(o.kamSchluessel!==s){ o.kamSchluessel=s; o.boden=null; o.bodenSchluessel=null; }
+    o.ans=a; o.disc=basis.disc; o.T=T; o.ex=ex; o.ey=ey; o.mx=basis.mx; o.my=basis.my;
+    o.m=[T*a.a*o.mx,T*a.b*o.mx,T*a.c*o.my,T*a.d*o.my,ex,ey];
+    o.koerperHoch=basis.koerperHoch; o.fig=basis.fig*zoom; o.mass=basis.mass*zoom; o.ringRx=basis.ringRx*zoom; o.ringRy=basis.ringRy*zoom;
+    o.zoom=zoom;
+    return o;
+  }
+  // Bodenpunkt eines Regie-Ziels: bei Figuren der LEBENDE Ort (die Kamera folgt), sonst der feste Ort des Ereignisses.
+  function tdmRegieZielBoden(ziel,live){
+    if(!ziel)return null;
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    if(live&&ziel.figuren&&ziel.figuren.length){
+      let sx=0,sy=0,n=0;
+      for(const i of ziel.figuren){ const u=U[i]; if(u){ sx+=u.x*mx; sy+=u.y*my; n++; } }
+      if(n)return {gx:sx/n,gy:sy/n};
+    }
+    return {gx:ziel.gx,gy:ziel.gy};
+  }
+  function tdmRegieSicht(basis){
+    // Bodenmeter, innerhalb derer ein Ziel im selben Bild liegt: aus der Bildbreite und -hoehe der Naehe (Iso: eine Bodenstrecke d bewegt das Bild um hoechstens 0,707 T d waagerecht, 0,354 T d senkrecht).
+    const f=(zoom)=>Math.min(0.5*W*0.99/(basis.T*zoom*0.7071),0.5*H*0.99/(basis.T*zoom*0.3536))*0.85;
+    return {mittel:f(REGIE_NAEHEN.mittel.zoom),nah:f(REGIE_NAEHEN.nah.zoom)};
+  }
+  // Freier Modus: Figur (folgt) oder Bodenpunkt (springt hin); gibt die Eingabe fuer regieSchritt oder null.
+  function tdmRegieFreiAufloesen(){
+    const f=regieFrei; if(!f)return null;
+    if(f.figur!=null){
+      const u=U[f.figur]; if(!u){ regieFrei=null; return null; }
+      const b=KERN_BUEHNEN.tdm;
+      return {gx:u.x*b.breite/W,gy:u.y*b.tiefe/H,figuren:[f.figur],naehe:"mittel",text:"Freie Kamera: folgt "+u.n,grund:"du der Kamera auf "+u.n+" folgst"};
+    }
+    return {gx:f.gx,gy:f.gy,figuren:null,naehe:"mittel",text:"Freie Kamera: "+tdmRegieOrtName(f.gx,f.gy),grund:"du die Kamera hierhin gelegt hast"};
+  }
+
+  // Aufruf aus kernBuehneBereit() (61-00) in jedem Bild: Regie-Schritt rechnen und die Kamera liefern. `basis` ist die Totale.
+  function kernRegieKameraFuer(basis){
+    if(!basis||!tdmRegieAktiv()){ regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
+    kernRegieVerdrahten();
+    const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
+    const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
+    if(!regieZ||regieR!==R||regieIdx!==R.idx){
+      regieR=R; regieIdx=R.idx; regieZ=regieNeu(uhr); regieKam=null;
+      const teams=[VEREIN[0]&&VEREIN[0].name,VEREIN[1]&&VEREIN[1].name];
+      regieEv=tdmRegieEreignisseAus(R.g,R.tStart||0,zf,teams);
+      const n=[0,0]; for(const k of R.g.kaempfer)if(k.side<2)n[k.side]++; regieAnfang=n;
+    }
+    // Zwischenstand-Tafel und Spielende: Totale, nichts planen.
+    if(R.tafel>0||done){ regieZ=regieNeu(uhr); regieKam=null; return basis; }
+    const sicht=tdmRegieSicht(basis);
+    const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
+    const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
+    regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
+    const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;
+    if(k.naehe==="weit"){ regieKam=null; return basis; }
+    const tg=tdmRegieZielBoden(k.ziel,true); if(!tg)return basis;
+    // Mittelpunkt innerhalb der Innenflaeche halten (dort stehen die Figuren), damit das Bild nie ueber den Rand hinaus ins Leere zielt.
+    const ni=b.innen||0, gx0=Math.max(ni,Math.min(b.breite-ni,tg.gx)), gy0=Math.max(ni,Math.min(b.tiefe-ni,tg.gy));
+    const seit=regieZ.aktuell.seit, schnitt=!regieFrei&&regieZ.aktuell.art==="schnitt";
+    if(!regieKam||regieKam.naehe!==k.naehe||regieFreiSprung||(schnitt&&regieKam.seit!==seit)){ regieKam={naehe:k.naehe,gx:gx0,gy:gy0,seit}; regieFreiSprung=false; }
+    else{ const a=1-Math.exp(-dtU*REGIE_FAHRT_RATE); regieKam.gx+=(gx0-regieKam.gx)*a; regieKam.gy+=(gy0-regieKam.gy)*a; }
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*(zoom>=3?0.66:0.6),regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
+
+  // Das kleine Fenster (Bild im Bild): Boden und Figuren um das zweitwichtigste Geschehen, in den Rahmen, den das HUD angibt. Nach allem anderen gezeichnet (Aufruf am Ende von draw()).
+  function kernRegieOben(basisOderAbgeleitet){
+    if(!regieZ||!regieFensterRect||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
+    const basis=kernKameraSpeicher&&kernKameraSpeicher.kr; if(!basis)return;
+    const r=regieFensterRect, x=Math.round(r.x*W), y=Math.round(r.y*H), bw=Math.round(r.b*W), bh=Math.round(r.h*H);
+    if(!(bw>20&&bh>12))return;
+    const f=regieZ.fensterAus, b=KERN_BUEHNEN.tdm;
+    let gx=b.breite/2, gy=b.tiefe/2, zoom=Math.max(0.2,Math.min(1,bw/W*3.2));
+    if(f&&f.ziel&&f.naehe!=="weit"){ gx=Math.max(b.innen,Math.min(b.breite-b.innen,f.ziel.gx)); gy=Math.max(b.innen,Math.min(b.tiefe-b.innen,f.ziel.gy)); zoom=1; }
+    else if(f&&f.ziel){ gx=f.ziel.gx; gy=f.ziel.gy; zoom=1; }
+    regieKrFenster=kernRegieKrBauen(basis,zoom,gx,gy,x+bw/2,y+bh*0.7,regieKrFenster);
+    const kf=regieKrFenster;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x,y,bw,bh); ctx.clip();
+    ctx.fillStyle="#06080c"; ctx.fillRect(x,y,bw,bh);
+    kernBodenZeichnen(kf);
+    for(const u of kernTiefeSortiert(kf,U)){
+      const p=kernKoerper(kf,u.x,u.y);
+      if(p[0]<x-40||p[0]>x+bw+40||p[1]<y-60||p[1]>y+bh+60)continue;
+      const fuss=kernPunkt(kf,u.x,u.y);
+      ctx.save();
+      ctx.strokeStyle=kampfSeitenFarbe(u.side); ctx.lineWidth=Math.max(1,kf.ringRy*0.5); ctx.globalAlpha=u.down?0.35:0.95;
+      ctx.beginPath(); ctx.ellipse(fuss[0],fuss[1],kf.ringRx,kf.ringRy,0,0,6.283); ctx.stroke();
+      ctx.restore();
+      kernFigurZeichnen(kf,u,p[0],p[1]);
+    }
+    ctx.restore();
+  }
+
+  // ---- Freier Modus: Klick auf Figur, Esc ------------------------------------------------------------------------------------------
+  function kernRegieVerdrahten(){
+    if(regieVerdrahtet||typeof cv==="undefined"||!cv)return;
+    regieVerdrahtet=true;
+    cv.addEventListener("click",ev=>{
+      if(!tdmRegieAktiv()||!kernAktuell)return;
+      const rc=cv.getBoundingClientRect(); if(!rc.width||!rc.height)return;
+      const mx=(ev.clientX-rc.left)*(W/rc.width), my=(ev.clientY-rc.top)*(H/rc.height), kr=kernAktuell;
+      let best=null, bd=1e18;
+      U.forEach((u,i)=>{ const p=kernKoerper(kr,u.x,u.y), rad=Math.max(16,24*kr.fig), dx=mx-p[0], dy=my-p[1], q=dx*dx+dy*dy; if(q<=rad*rad&&q<bd){ bd=q; best=i; } });
+      if(best!=null){ regieFrei={figur:best}; regieFreiSprung=true; }
+      else if(regieFrei){ regieFrei=null; }   // Klick ins Leere gibt die Kamera an die Regie zurueck
+    });
+    const taste=ev=>{
+      if(instanzGestoppt||cv.isConnected===false){ document.removeEventListener("keydown",taste); return; }
+      if(ev.key==="Escape"&&regieFrei){ regieFrei=null; ev.preventDefault(); ev.arenaVerbraucht=true; }   // verbraucht: die App-Huelle verlaesst die Arena dann nicht zugleich
+    };
+    document.addEventListener("keydown",taste);
+  }
+
+  // Karte fuer das HUD: der Boden in Iso-Kacheleinheiten (derselbe Faktor wie die Raute), Figuren, Bildausschnitt der Hauptkamera.
+  function tdmRegieKarte(basis){
+    const a=basis.ans, b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    const P=(gx,gy)=>[a.a*gx+a.c*gy,a.b*gx+a.d*gy];
+    const umriss=[P(0,0),P(b.breite,0),P(b.breite,b.tiefe),P(0,b.tiefe)];
+    const cam=(regieZ&&regieKam&&regieKrAbgeleitet&&regieZ.kamera.naehe!=="weit")?regieKrAbgeleitet:basis;
+    const ausschnitt={x0:(0-cam.ex)/cam.T,y0:(0-cam.ey)/cam.T,x1:(W-cam.ex)/cam.T,y1:(H-cam.ey)/cam.T};
+    const fokus=regieFrei&&regieFrei.figur!=null?regieFrei.figur:null;
+    const punkte=U.map((u,i)=>{ const p=P(u.x*mx,u.y*my); return {n:u.n,seite:u.side,sx:p[0],sy:p[1],raus:!!u.down,fokus:i===fokus,i}; });
+    const ziel=regieZ&&regieZ.kamera&&regieZ.kamera.ziel&&regieZ.kamera.naehe!=="weit"?tdmRegieZielBoden(regieZ.kamera.ziel,false):null;
+    return {umriss,punkte,ausschnitt,breite:b.breite,tiefe:b.tiefe,marke:ziel?P(ziel.gx,ziel.gy):null};
+  }
+  function tdmRegieStand(){
+    const basis=kernKameraSpeicher&&kernKameraSpeicher.kr;
+    if(!regieZ||!regieZ.kamera||!regieZ.aktuell||!basis||!tdmRegieAktiv())return null;
+    const z=regieZ, k=z.kamera, ak=z.aktuell, frei=!!regieFrei;
+    const nm=(n)=>REGIE_NAEHEN[n].name;
+    const fk=(x)=>x?{text:x.text||"",grund:x.grund||"",ortName:x.ortName||"",etiketten:(x.etiketten||[]).slice(),wichtigkeit:x.wichtigkeit||0,einstellung:nm(x.naehe||"mittel"),quelle:x.quelle||"geschehen"}:null;
+    const tg=k.naehe!=="weit"?tdmRegieZielBoden(k.ziel,false):null;
+    return {
+      aktiv:true, ende:regieEnde?{knapp:!!regieEnde.knapp,voraus:!!regieEnde.voraus}:null, modus:frei?"frei":"regie", naehe:k.naehe, zoom:REGIE_NAEHEN[k.naehe].zoom, einstellung:nm(k.naehe),
+      ortName:frei&&tg?tdmRegieOrtName(tg.gx,tg.gy):ak.ortName, text:frei?k.text:ak.text, grund:frei?k.grund:ak.grund,
+      etiketten:frei?[]:ak.etiketten.slice(), wichtigkeit:frei?0:ak.wichtigkeit, art:ak.art, seit:ak.seit, uhr:regieUhr,
+      regie:{einstellung:nm(ak.naehe),ortName:ak.ortName,text:ak.text,grund:ak.grund,etiketten:ak.etiketten.slice(),wichtigkeit:ak.wichtigkeit},
+      ansage:z.ansage?{inSek:Math.max(0,z.geplant.cutZeit-regieUhr),text:z.ansage.text,naehe:z.ansage.naehe}:null,
+      fenster:fk(z.fensterAus),
+      karte:tdmRegieKarte(basis),
+      kartenText:KERN_BUEHNEN.tdm.breite+" × "+KERN_BUEHNEN.tdm.tiefe+" m · "+nm(k.naehe).toLowerCase()
+    };
+  }
+  function tdmRegieFreiSetzen(arg){
+    if(arg==null){ regieFrei=null; return null; }
+    const b=KERN_BUEHNEN.tdm, basis=kernKameraSpeicher&&kernKameraSpeicher.kr;
+    if(arg.figur!=null){ regieFrei=U[arg.figur]?{figur:arg.figur}:null; regieFreiSprung=true; return regieFrei; }
+    let gx=arg.gx, gy=arg.gy;
+    if(arg.sx!=null&&basis){ const a=basis.ans, det=a.a*a.d-a.c*a.b; gx=(arg.sx*a.d-arg.sy*a.c)/det; gy=(arg.sy*a.a-arg.sx*a.b)/det; }
+    if(!Number.isFinite(gx)||!Number.isFinite(gy))return regieFrei;
+    gx=Math.max(0,Math.min(b.breite,gx)); gy=Math.max(0,Math.min(b.tiefe,gy));
+    // Ein Klick nahe einer Figur folgt der Figur, sonst springt die Kamera zum Punkt.
+    let best=null, bd=1.8*1.8; const mx=b.breite/W, my=b.tiefe/H;
+    U.forEach((u,i)=>{ const dx=u.x*mx-gx, dy=u.y*my-gy, q=dx*dx+dy*dy; if(q<bd){ bd=q; best=i; } });
+    regieFrei=best!=null?{figur:best}:{gx,gy}; regieFreiSprung=true;
+    return regieFrei;
+  }
+  function sondenTdmRegie(){ return {
+    // TDM-REGIE (P5, 13.12.): die reine Kern-Regie, ihr Ereignisstrom, die Lesesonde fuers HUD und die Hebel (freier Modus, Rahmen des kleinen Fensters, QA-Schalter).
+    regieNeu, regieSchritt,
+    regieRegeln:()=>({regeln:REGIE_REGELN,naehen:REGIE_NAEHEN}),
+    tdmRegieEreignisse:(g,tStart,zf,teams)=>tdmRegieEreignisseAus(g,tStart||0,zf||1,teams),
+    tdmRegieKnapp,
+    regieStand:()=>tdmRegieStand(),
+    regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
+    regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
+    regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
+  }; }
+  // </hash-aus>
   // ===================================================================================
   // MINI-DM ALS 4-TEAM-FREE-FOR-ALL — Chris' Sonderregel (06.09.), recherchiert in
   // docs/design/mini-dm-4-team-ffa-recherche-06-09.md: vier Teams, je ein Kaempfer, vier
