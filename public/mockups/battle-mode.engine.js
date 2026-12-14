@@ -62020,14 +62020,17 @@
     alt:Object.freeze({regel:"alt", faktor:1, startAbstand:0.8}),
     // Startabstand 2,6 -> 3,0 Sim-s (29.11., Chris: „beim Zeitfahren kannst du auf 3 Sekunden Abstand gehen“; innerhalb von „lang“, weil
     // noch kein Spielstand den Stempel traegt -- docs/design/spieldauer-angleichen-29-11.md).
-    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0})
+    lang:Object.freeze({regel:"lang", faktor:1.4, startAbstand:3.0}),
+    // DICHT (14.12., Chris: sich oefter einholen, mehr Interaktion): Strecke Faktor 1,7 (statt 1,4, haelt die Spieldauer ueber 3:00), Startabstand 2,0 statt 3,0 Sim-s (Chris 14.12.: "verkuerze auf 2 Sekunden Abstand sogar beim T-T"). Die Motor-Vorgabe
+    // ohne Umschlag bleibt "lang" (GESAMT unveraendert); "dicht" kommt nur ueber den Umschlag (Stempel `seasonState.zeitfahrenStrecke`) oder den Messhebel.
+    dicht:Object.freeze({regel:"dicht", faktor:1.7, startAbstand:2.0})
   });
   let ZF_STRECKE_EXPLIZIT=null;
   let bahnZfStrecke=ZF_STRECKE_KONSTANTE.alt;
   function zeitfahrenStreckeWaehlen(){
     if(ZF_STRECKE_EXPLIZIT)return ZF_STRECKE_EXPLIZIT;
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenStrecke;
-    return f==="alt"?ZF_STRECKE_KONSTANTE.alt:ZF_STRECKE_KONSTANTE.lang;
+    return f==="alt"?ZF_STRECKE_KONSTANTE.alt:f==="dicht"?ZF_STRECKE_KONSTANTE.dicht:ZF_STRECKE_KONSTANTE.lang;
   }
   // Streckenfaktor des laufenden Rennens (1 fuer jede andere Bahn und fuer die alte Strecke).
   const zfStreckeF=()=>bahnZfStrecke.faktor;
@@ -67764,13 +67767,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       return rennen;
     },
-    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang") setzt die Regel ausdruecklich
+    // ZEITFAHREN-STRECKE (28.11., s. ZF_STRECKE_KONSTANTE) -- MESSHEBEL: zeitfahrenStrecke("alt"|"lang"|"dicht") setzt die Regel ausdruecklich
     // (vor dem Kader-Umschlag), ein Objekt {faktor, startAbstand} misst eine Variante der langen Strecke, null = Umschlag/Vorgabe.
     // Wirkt ab dem naechsten gebauten Rennen. Liefert den vorherigen Hebel (null = keiner) und die Konstanten zurueck.
     zeitfahrenStrecke:(r)=>{
       const vorher={explizit:ZF_STRECKE_EXPLIZIT?{...ZF_STRECKE_EXPLIZIT}:null, konstante:JSON.parse(JSON.stringify(ZF_STRECKE_KONSTANTE))};
       if(r==="alt")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.alt;
       else if(r==="lang")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.lang;
+      else if(r==="dicht")ZF_STRECKE_EXPLIZIT=ZF_STRECKE_KONSTANTE.dicht;
       else if(r&&typeof r==="object")ZF_STRECKE_EXPLIZIT={...ZF_STRECKE_KONSTANTE.lang,...r,regel:"lang"};
       else ZF_STRECKE_EXPLIZIT=null;
       return vorher;
