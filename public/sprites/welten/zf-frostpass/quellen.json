@@ -1,0 +1,24 @@
+{
+ "quelle": "PixelLab pixen (v2/create-image-pixen), bestellt mit scripts/pixellab-zeitfahren-gebiete-13-12.py, Protokoll data/generated/zeitfahren-gebiete-bestellung.json",
+ "datum": "2026-12-13",
+ "bau": "python3 -I scripts/baue-zeitfahren-gebiete.py frostpass",
+ "dateien": {
+  "boden.png": "f_boden2",
+  "weg.png": "f_weg",
+  "steg.png": "f_steg",
+  "gefahr.png": "f_gefahr",
+  "klippe.png": "f_klippe",
+  "horizont.png": "f_horizont",
+  "tor.png": "f_tor",
+  "tafel.png": "f_tafel",
+  "zentrum.png": "f_zentrum2",
+  "t_tanne.png": "f_tanne",
+  "t_kristall.png": "f_kristall",
+  "t_knochen.png": "f_knochen",
+  "t_fackel.png": "f_fackel",
+  "t_statue.png": "f_statue",
+  "t_zuschauer_a.png": "f_zuschauer_a",
+  "t_zuschauer_b.png": "f_zuschauer_b"
+ },
+ "hinweis": "weg/steg auf 384x96 geschnitten, horizont gespiegelt verdoppelt, Sprites auf die sichtbare Flaeche zugeschnitten; keine Figuren, keine Animationen"
+}

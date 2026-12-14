@@ -1,0 +1,24 @@
+{
+ "quelle": "PixelLab pixen (v2/create-image-pixen), bestellt mit scripts/pixellab-zeitfahren-gebiete-13-12.py, Protokoll data/generated/zeitfahren-gebiete-bestellung.json",
+ "datum": "2026-12-13",
+ "bau": "python3 -I scripts/baue-zeitfahren-gebiete.py moorwald",
+ "dateien": {
+  "boden.png": "m_boden2",
+  "weg.png": "m_weg",
+  "steg.png": "m_steg",
+  "gefahr.png": "m_gefahr2",
+  "klippe.png": "m_klippe",
+  "horizont.png": "m_horizont",
+  "tor.png": "m_tor",
+  "tafel.png": "m_tafel",
+  "zentrum.png": "m_zentrum2",
+  "t_baum.png": "m_baum",
+  "t_pilz.png": "m_pilz",
+  "t_grab.png": "m_grab",
+  "t_laterne.png": "m_laterne",
+  "t_wurzel.png": "m_wurzel",
+  "t_zuschauer_a.png": "m_zuschauer_a",
+  "t_zuschauer_b.png": "m_zuschauer_b"
+ },
+ "hinweis": "weg/steg auf 384x96 geschnitten, horizont gespiegelt verdoppelt, Sprites auf die sichtbare Flaeche zugeschnitten; keine Figuren, keine Animationen"
+}
