@@ -1,34 +1,24 @@
-# Strecken-Assets Probe Frostpass: breites Tor und Beläge (14.12.)
+# Strecken-Assets: breites Start-/Ziel-Tor (Probe Frostpass, Wüstenpfad) (14.12.)
 
-Probe zu `docs/design/strecken-abschnitte-14-12.md` Abschnitt 9 (Chris hat die Probe am 14.12. freigegeben, hartes Limit 5 Generationen, danach Halt). Nur Bilder, Bestell- und Bauskript, **nichts eingebaut** (kein `arena-engine/`, Wertung und Fingerabdruck unberührt). Weitere Gebiete erst nach Freigabe des Koordinators.
+Zu `docs/design/strecken-abschnitte-14-12.md` Abschnitt 9. Nur Bilder, Bestell- und Bauskript, **nichts eingebaut** (kein `arena-engine/`, Wertung und Fingerabdruck unberührt). Gesamtlimit des Threads 12 Generationen (Koordinator), je Gebiet höchstens 2 Versuche.
 
-- Bestellung: `flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-strecken-assets-probe-14-12.py bestelle <name>` (ein Name = ein POST, Obergrenze 5; Protokoll `data/generated/strecken-assets-probe-bestellung.json`, Rohbilder `data/generated/strecken-assets-probe-roh/`).
-- Bau: `python3 -I scripts/baue-strecken-assets-probe.py [--bogen]` nach `public/sprites/welten/zf-strecken/frostpass/`; Kontaktbogen auf dem echten Boden unter `/mnt/project-files/strecken-assets-probe/`.
+- Bestellung: `flock /tmp/pixellab-bestell.lock python3 -I scripts/pixellab-strecken-assets-probe-14-12.py bestelle <k>_tor_breit` (ein Name = ein POST, Protokoll `data/generated/strecken-assets-probe-bestellung.json`, Rohbilder `data/generated/strecken-assets-probe-roh/`).
+- Bau: `python3 -I scripts/baue-strecken-assets-probe.py [gebiet] [--bogen]` nach `public/sprites/welten/zf-strecken/<gebiet>/`; Kontaktbogen auf dem echten Boden unter `/mnt/project-files/strecken-assets-probe/`.
 
-## Verbrauch: 5 von 5 Generationen
+## Verbrauch
 
-| Name | Art | Ergebnis |
-|---|---|---|
-| `f_tor_breit` | pixflux 320 × 300 (1 Generation, nicht 2) | **gut**, ein Versuch: zwei Pfeiler, Balken mit Schneekappe, Eistuch, Laternen |
-| `f_b_geraeumt` | pixen 384 × 256 | Wegkreuz mit Asphalt und Mittelstrich, nur der Wegarm nutzbar |
-| `f_b_schnee` | pixen 384 × 256 | Wegkreuz mit Asphalt, unbrauchbar (Schneewehen aus dem Geräumt-Bild genommen) |
-| `f_b_eis` | pixen 384 × 256 | Asphalt mit Eisrissen und **drei Autos**, unbrauchbar |
-| `f_b_eis2` | pixen 384 × 256 | zugefrorener Fluss, Eis sehr gut, aber diagonal statt waagerecht (Ausschnitt genommen) |
+| Name | Ergebnis |
+|---|---|
+| `f_tor_breit` (Frostpass, 320 × 300, 1 Generation) | gut im ersten Versuch; Durchfahrt aber nur 115 bis 125 Bildpunkte hoch |
+| 4 Belag-Bestellungen `f_b_*` | **verworfen** (Koordinator 14.12.: wirken als gekachelte Muster mit hartem Rand). „road“ im Prompt lieferte Asphalt, Wegkreuz und Autos, nur „zugefrorener Fluss“ klappte. Bilder und Streifen sind aus dem PR entfernt, die Bestellungen stehen noch im Protokoll (zählen zum Limit). Belag kommt später im Einbau als Einfärbung des gemalten Wegs plus kleine freistehende Flecken |
+| `w_tor_breit` (Wüstenpfad, 320 × 400, 1 Generation) | gut im ersten Versuch, **1,4-fach höher**: Durchfahrt etwa 160 bis 190 Bildpunkte, ein Riese (164) passt unter den Balken |
+| Moorwald, Höllenschlund | noch nicht bestellt (siehe Thread) |
 
 ## Tor: Bausteine statt Fertigteile
 
-Das Bauskript schneidet das Rohbild (Schneeplatte unter dem Tor weich weggenommen, kein Sockel) in vier Teile: `tor_links.png` (linker Pfeiler mit Balkenansatz), `tor_tuch.png` (Balken mit Eistuch), `tor_mitte.png` (wiederholbares Balkenstück, 20 × 10 Bildpunkte versetzt, also genau Iso 2:1 und ohne Naht), `tor_rechts.png`. `tor_zusammen(spuren)` setzt Tore für 2 bis 8 Spuren zusammen (Durchgang 60 + 20·k Bildpunkte, Spur 36 Bildpunkte, 6 Spuren = 8 Mittelstücke, Tuch mittig). Die Zusammenbau-Regel steht in `index.json` (`tor.regel`), die Tuchfläche für Schrift und Teamfarbe in `tor.tuch_flaeche`.
+Das Bauskript schneidet das Rohbild in `tor_links.png` (linker Pfeiler), `tor_tuch.png` (Balken mit Tuch), `tor_mitte.png` (wiederholbares Balkenstück, um P × P/2 versetzt, Iso 2:1; Frostpass P = 20, Wüstenpfad P = 12) und `tor_rechts.png`. `tor_zusammen(gebiet, spuren)` setzt Tore für 2 bis 8 Spuren zusammen (Spur 36 Bildpunkte, 6 Spuren = 216), das Tuch bleibt ungefähr mittig. Regel und Tuchfläche (für Schrift und Teamfarbe) in `index.json`.
 
-- Maßstab: 82 px = Normalfigur (Größe 5), 164 px = Riese. Das Tor lässt unter dem Balken rund 115 bis 125 Bildpunkte frei (Rohgröße). Für einen Riesen (165) muss die Engine das Tor um etwa 1,4 vergrößern oder höher bestellen; in der Mitte der Torachse passt der Riesenumriss im Bogen gerade eben.
-- Zwei Beobachtungen: Der Balken zeigt alle 20 Bildpunkte eine Schneekappen-Kante (wirkt wie aneinandergereihte Platten, gewollt akzeptabel). Der rechte Pfeiler steht weit tiefer im Bild als der linke (Iso-Schräge), das ist richtig, die Engine muss Start-/Ziellinie und Figuren entlang derselben Achse legen.
-
-## Beläge: Wortlaut war der Fehler
-
-Das Wort „road“ liefert in PixelLab Asphaltstraßen mit Mittelstrich und Fahrzeugen, zwei von drei Bildern kamen als Wegkreuz (wie schon bei `b_bergig`). Der vierte Versuch mit **„zugefrorener Fluss“ ohne Straßenwortlaut** lieferte sofort Eis ohne Autos und Striche. Für die Masse: Wege als Naturband beschreiben (zugefrorener Fluss, Schneeband, geräumte Schneise), nie „road“, „lane“, „marking“.
-
-Gebaut sind trotzdem drei Ausschnitte, ungespiegelt wie `b_flach` (die Welt spiegelt beim Legen):
-- `b_geraeumt.png` 108 × 96: linker Wegarm, Mittelstrich und Randstriche aus den Nachbarpixeln wegretuschiert (wirkt als dunkler nasser Schiefer mit Schneewall; kleine Randpfosten bleiben als Leitpfosten). Brauchbar, aber fleckig.
-- `b_schnee.png` 68 × 80: Schneewehen aus dem Geräumt-Bild, gespiegelt ein Bogenmuster. Nur Notbehelf.
-- `b_eis.png` 166 × 96: reines Eis aus dem Fluss. Sehr dunkel gegenüber dem türkisen Eis des Bodens; gespiegelt entsteht in der Mitte ein symmetrisches „Gesicht“. Gut genug als Probe, nicht als Ergebnis.
-
-Empfehlung: Tor ist reif für die Masse (je Gebiet 1 bis 2 Generationen). Beläge neu bestellen mit Naturband-Wortlaut, Eis und Schnee je 1 Generation, geräumten Weg als „von Schnee freigeschaufelte Schneise aus dunklem nassem Schiefer“; Probe-Maßstab 1 Bild je Belag, dann sichten.
+- Frostpass: Schneeplatte unter dem Tor weich weggenommen. Wüstenpfad: kein Boden im Rohbild; Pfeilerfuß und Balkenende, die über die Schnittlinie in die Tuchzone ragen, werden dort weggeschnitten (`splitter`, `oben_weg`).
+- Maßstab: Frostpass ist noch das niedrige Tor (1,0-fach); für den Riesen vergrößert die Engine es um etwa 1,4 oder es wird mit dem neuen, höheren Prompt (`TOR_HOCH`) nachbestellt (1 Generation).
+- Der Balken zeigt im Frostpass alle 20 Bildpunkte eine Schneekappen-Kante (wirkt wie aneinandergereihte Platten), im Wüstenpfad ist er glatt. Der rechte Pfeiler steht in der Iso-Schräge tiefer im Bild, die Engine muss Linie und Figuren entlang derselben Achse legen.
+- Der Fuß der Wüsten-Pfeiler steht auf einer flachen Stufe (kein Sockel im Sinn einer Platte, aber sichtbar). Die Sandfunken am Fuß sind Teil des Bildes.

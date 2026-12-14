@@ -35,19 +35,17 @@
     150
    ],
    "spur_px": 36,
-   "text": "k = round((spur_px*spuren - 60) / dx), k1 = k // 2, k2 = k - k1. Zusammenbau: links bei (0,0); Mittelstueck i < k1 bei (x_b0 + i*dx, balken_y0 + (x_b0 - x_l)/2 + i*dy); Tuchzone bei (x_b0 + k1*dx, k1*dy); Mittelstueck j < k2 bei (x_b1 + (k1+j)*dx, balken_y0 + (k1+j)*dy); rechts bei (x_r + (k-1)*dx, (k-1)*dy). Reihenfolge links, Mitte, Tuch, Mitte, rechts (rechts zuletzt). Referenz: tor_zusammen() in scripts/baue-strecken-assets-probe.py"
+   "durchgang_w0": 80,
+   "fuss_links": [
+    100,
+    205
+   ],
+   "fuss_rechts": [
+    242,
+    275
+   ],
+   "pfeiler_halb": 36,
+   "text": "k = max(1, 1 + round((spur_px*spuren - w0) / dx)), k1 = k // 2, k2 = k - k1. Zusammenbau: links bei (0,0); Mittelstueck i < k1 bei (x_b0 + i*dx, balken_y0 + (x_b0 - x_l)/2 + i*dy); Tuchzone bei (x_b0 + k1*dx, k1*dy); Mittelstueck j < k2 bei (x_b1 + (k1+j)*dx, balken_y0 + (x_b1 - x_l)/2 + (k1+j)*dy); rechts bei (x_r + (k-1)*dx, (k-1)*dy). Reihenfolge links, Mitte, Tuch, Mitte, rechts (rechts zuletzt). Referenz: tor_zusammen() in scripts/baue-strecken-assets-probe.py"
   }
- },
- "b_eis": {
-  "w": 166,
-  "h": 96
- },
- "b_schnee": {
-  "w": 68,
-  "h": 80
- },
- "b_geraeumt": {
-  "w": 108,
-  "h": 96
  }
 }

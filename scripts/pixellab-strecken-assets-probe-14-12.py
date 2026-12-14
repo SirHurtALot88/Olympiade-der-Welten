@@ -5,8 +5,7 @@
     python3 -I scripts/pixellab-strecken-assets-probe-14-12.py summe | liste | guthaben
 
 Je Name genau EIN POST, nie eine Wiederholung (ein Name im Protokoll wird nie ein zweites Mal bestellt; Neubestellung = neue Namensendung von Hand).
-HARTES Limit 5 Generationen fuer die ganze Probe (Chris 14.12.), danach Pflicht-Halt. Tor: create-image-pixflux (Iso, freigestellt), Belaege:
-create-image-pixen (wie die Streckentypen, 384x256, danach in der Mitte als Streifen geschnitten). Rohbilder data/generated/strecken-assets-probe-roh/,
+Limit: Probe Frostpass 5 Generationen (Chris 14.12.), Gesamtlimit des Threads 12 (Koordinator). Tor: create-image-pixflux (Iso, freigestellt). Belaege sind nicht freigegeben. Rohbilder data/generated/strecken-assets-probe-roh/,
 Protokoll data/generated/strecken-assets-probe-bestellung.json. Der Netzwerk-Proxy setzt den Schluessel (Platzhalter-Header). Keine Figuren, keine Animationen.
 """
 import base64, io, json, os, sys, time, urllib.error, urllib.request
@@ -16,7 +15,7 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "https://api.pixellab.ai/v2"
 ROH = os.path.join(WURZEL, "data", "generated", "strecken-assets-probe-roh")
 PROTOKOLL = os.path.join(WURZEL, "data", "generated", "strecken-assets-probe-bestellung.json")
-OBERGRENZE = 5.0
+OBERGRENZE = 12.0   # Probe 5 (14.12.), Koordinator-Freigabe weiterer Tore: Gesamtlimit des Threads 12
 A = {}
 
 STIL_ISO = ("grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
@@ -28,28 +27,36 @@ A["f_tor_breit"] = dict(
             "thick snow and ice crusts and short icicles on the beam, a burning iron lantern with blue flame on each pillar, snow drifting softly around the pillar feet, "
             "an open wide passage between the pillars, the gate is much wider than the runners, " + STIL_ISO),
     extra={"outline": "single color black outline", "detail": "highly detailed", "view": "low top-down", "no_background": True, "isometric": True})
-
-STIL_BELAG = "beautifully hand painted chunky 16-bit pixel art, dark fantasy frozen glacier pass, pale blue, white and slate grey, cold light, grimy"
-RICHTUNG = ("race route ground segment, oblique top-down map view, the racing road runs HORIZONTALLY across the whole picture from the left edge to the right edge, "
-            "at both edges the road is horizontal and exactly at the vertical middle of the picture, about 100 pixels wide, a perfectly straight horizontal road, ")
-RAND = ", the ground left and right of the road is soft untouched deep snow, no text, no letters, no characters, no people, no creatures, no grid, no tiles, no bricks, "
-EXTRA_BELAG = {"outline": "single color black outline", "detail": "highly detailed", "view": "high top-down", "no_background": False}
+TOR_HOCH = ("very tall slender pillars and a very high open passage under the beam, the whole gate is tall and imposing, "
+            "the passage is about one and a half times as high as a normal doorway, ")
 
 
-def belag(name, saat, text, zweck):
-    A[name] = dict(endpunkt="/create-image-pixen", gen=(384, 256), saat=saat, zweck=zweck, prompt=RICHTUNG + text + RAND + STIL_BELAG, extra=EXTRA_BELAG)
+def tor(k, gebiet_stil, text, saat):
+    A[k + "_tor_breit"] = dict(
+        endpunkt="/create-image-pixflux", gen=(320, 400), saat=saat, zweck="breites Start-/Ziel-Tor 1,4x hoch (6 Spuren), Bauskript schneidet Pfeiler + Mittelstueck",
+        prompt=text + ", " + TOR_HOCH + "grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, "
+               "natural free standing silhouette with a ragged irregular bottom edge, no text, no characters, " + gebiet_stil,
+        extra={"outline": "single color black outline", "detail": "highly detailed", "view": "low top-down", "no_background": True, "isometric": True})
 
 
-belag("f_b_geraeumt", 14211, "a freshly cleared path of dark wet slate grey packed frozen earth and flattened grit, smooth and even, with low piled snow banks along both sides", "Belag geraeumter Weg Frostpass")
-belag("f_b_schnee", 14212, "a road of deep soft white powder snow with gentle wind drifts, wavy ripples and a few boot tracks, one continuous soft snowy surface", "Belag Schnee Frostpass")
-belag("f_b_eis", 14213, "a road of one smooth sheet of glossy blue black ice with fine white scratches, soft frost patches and a few thin hairline cracks, shiny reflections", "Belag Eis Frostpass")
+tor("w", "dark fantasy desert of bleached bones and ruins, warm gold, ochre and terracotta, turquoise accents",
+    "a very wide weathered sandstone gate turned 45 degrees and seen diagonally from a corner, two massive cracked carved sandstone pillars far apart with both side faces visible, "
+    "joined by one long straight heavy sandstone beam, a long plain turquoise cloth banner hanging evenly under the whole beam, the same thickness all along, "
+    "bleached skulls on the beam, a burning iron brazier with orange flame at the foot of each pillar, sand drifting softly around the pillar feet, "
+    "an open wide passage between the pillars, the gate is much wider than the runners", 14301)
+tor("m", "dark fantasy undead swamp forest, murky green and deep purple, glowing green mist",
+    "a very wide mossy stone gate turned 45 degrees and seen diagonally from a corner, two massive cracked mossy stone pillars wrapped in twisted tree roots far apart with both side faces visible, "
+    "joined by one long straight heavy gnarled beam of mossy stone and roots, a long plain purple cloth banner hanging evenly under the whole beam, the same thickness all along, "
+    "glowing green lanterns on each pillar, roots sinking softly into the mud around the pillar feet, "
+    "an open wide passage between the pillars, the gate is much wider than the runners", 14302)
+tor("h", "dark fantasy hellish volcano, black basalt, glowing orange lava veins, ash and embers",
+    "a very wide black basalt gate turned 45 degrees and seen diagonally from a corner, two massive cracked basalt pillars with glowing orange lava cracks far apart with both side faces visible, "
+    "joined by one long straight heavy basalt beam, a long plain tattered red cloth banner hanging evenly under the whole beam, the same thickness all along, "
+    "horned skull ornaments, a burning iron brazier at the foot of each pillar, rough broken rocks and ash heaped around the pillar feet, "
+    "an open wide passage between the pillars, the gate is much wider than the runners", 14303)
 
-# Die drei ersten Belaege kamen als Asphaltstrasse mit Mittelstrich (Wegkreuz, bei Eis dazu drei Autos): das Wort "road" zieht Strasse und Fahrzeuge. Letzte Generation der
-# Probe: Eis als zugefrorener Fluss, ohne Strassenwortlaut (b_bergig3-Lehre: kein "Weg", keine "Kreuzung").
-A["f_b_eis2"] = dict(endpunkt="/create-image-pixen", gen=(384, 256), saat=14214, zweck="Belag Eis Frostpass (zweiter Versuch, zugefrorener Fluss)", extra=EXTRA_BELAG,
-    prompt=("oblique top-down map view of one single wide frozen river, a long band of one smooth sheet of glossy dark blue black ice, running HORIZONTALLY across the whole picture "
-            "from the left edge to the right edge, exactly in the vertical middle of the picture, about 100 pixels wide, perfectly straight, empty ice surface with fine white scratches, "
-            "soft pale frost patches and a few thin hairline cracks, the river banks left and right are soft deep white snow with small snow drifts, " + STIL_BELAG))
+# Beispiel Belaege: in der Probe (14.12.) mit "road" als Asphalt, Wegkreuz und Autos gescheitert und vom Koordinator nicht freigegeben, daher nicht mehr bestellbar
+# (Protokoll behaelt die vier Bestellungen f_b_*, sie zaehlen zu den 5 Generationen der Probe).
 
 
 def protokoll():
